@@ -1,0 +1,39 @@
+{
+  "kind": "table",
+  "op": "@is_scalar_nonsparse_matrix",
+  "arg": null,
+  "desc": [
+    "table",
+    "is_scalar_nonsparse_matrix",
+    4,
+    [
+      [
+        "$tuple",
+        [
+          [
+            "$ST",
+            "quantum.UGate",
+            [
+              [
+                "$tuple",
+                [
+                  0
+                ]
+              ],
+              [
+                "$ST",
+                "zeros",
+                [
+                  2
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      1,
+      false
+    ],
+    {}
+  ]
+}

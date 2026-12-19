@@ -1,0 +1,33 @@
+[package]
+name = "bela-ode"
+description = "bela ordinary and partial differential equation solvers"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+bela-solvers.workspace = true
+bela-result-checkers.workspace = true
+bela-sets.workspace = true
+bela-polytools.workspace = true
+bela-matrix.workspace = true
+bela-simplify.workspace = true
+bela-parsing.workspace = true
+bela-core.workspace = true
+bela-polys.workspace = true
+num-rational = "0.4"
+num-traits = "0.2.19"
+
+[dev-dependencies]
+proptest = "1.11"
+bela-polys-factor.workspace = true
+bela-logic.workspace = true
+bela-concrete.workspace = true
+bela-special.workspace = true
+bela-assumptions.workspace = true
+bela-stats.workspace = true
+bela-vector.workspace = true

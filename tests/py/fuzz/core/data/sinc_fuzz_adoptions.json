@@ -1,0 +1,26 @@
+{
+  "Piecewise((sinc(I), x), (x, True)) ;; E.nseries(x, 0, 3)": {
+    "input": "Piecewise((sinc(I), x), (x, True))-E.nseries(x, 0, 3)",
+    "pr": "#30562",
+    "old": "ERR TypeError",
+    "expression": "Piecewise((sinh(1)+O(x**3),x),(x,True))",
+    "expected": "Piecewise(ExprCondPair(Add(sinh(Integer(1)), Order(Pow(Symbol('x'), Integer(3)), Tuple(Symbol('x'), Integer(0)))), Symbol('x')), ExprCondPair(Symbol('x'), true))",
+    "master": "Piecewise(ExprCondPair(Add(Order(Pow(Symbol('x'), Integer(3)), Tuple(Symbol('x'), Integer(0))), sinh(Integer(1))), Symbol('x')), ExprCondPair(Symbol('x'), true))"
+  },
+  "Piecewise((sinc(y), x), (x, True)) ;; E.nseries(x, 0, 3)": {
+    "input": "Piecewise((sinc(y), x), (x, True))-E.nseries(x, 0, 3)",
+    "pr": "#30562",
+    "old": "Piecewise(ExprCondPair(Add(Integer(1), Mul(Integer(-1), Rational(1, 6), Pow(Symbol('y'), Integer(2))), Order(Pow(Symbol('y'), Integer(3)), Tuple(Symbol('y'), Integer(0)))), Symbol('x')), ExprCondPair(Symbol('x'), true))",
+    "expression": "Piecewise((sinc(y),x),(x,True))",
+    "expected": "Piecewise(ExprCondPair(sinc(Symbol('y')), Symbol('x')), ExprCondPair(Symbol('x'), true))",
+    "master": "Piecewise(ExprCondPair(Mul(Pow(Symbol('y'), Integer(-1)), sin(Symbol('y'))), Symbol('x')), ExprCondPair(Symbol('x'), true))"
+  },
+  "sinc(y) ;; E._eval_nseries(x, 3, None)": {
+    "input": "sinc(y)-E._eval_nseries(x, 3, None)",
+    "pr": "#30562",
+    "old": "Add(Integer(1), Mul(Integer(-1), Rational(1, 6), Pow(Symbol('y'), Integer(2))), Order(Pow(Symbol('y'), Integer(3)), Tuple(Symbol('y'), Integer(0))))",
+    "expression": "sinc(y)",
+    "expected": "sinc(Symbol('y'))",
+    "master": "Mul(Pow(Symbol('y'), Integer(-1)), sin(Symbol('y')))"
+  }
+}

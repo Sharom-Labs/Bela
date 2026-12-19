@@ -1,0 +1,37 @@
+{
+  "desc": [
+    "table",
+    "nilradical_mod_p",
+    0,
+    [
+      [
+        "$ST",
+        "_obj_slot",
+        [
+          [
+            "$ST",
+            "round_two",
+            [
+              [
+                "$s",
+                "P",
+                "x**3 - 2"
+              ]
+            ]
+          ],
+          [
+            "$s",
+            "T",
+            "getitem"
+          ],
+          0
+        ]
+      ],
+      1
+    ],
+    {}
+  ],
+  "kind": "table-c",
+  "op": "@C:nilradical_mod_p",
+  "arg": null
+}

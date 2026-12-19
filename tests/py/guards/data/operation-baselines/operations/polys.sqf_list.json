@@ -1,0 +1,65 @@
+{
+  "certificate": false,
+  "checker": "SquareFreeFactors",
+  "context_affinity": "same_context",
+  "cost": "bounded_native",
+  "determinism": "fixed_context_and_thread_parameters",
+  "domain": "nonzero QQ[x] of degree at most 16; monic square-free pairwise coprime blocks of distinct multiplicities",
+  "evidence": {
+    "audit": {
+      "native": {
+        "crate": "bela-result-checkers",
+        "kinds": {
+          "repeated-block": 24,
+          "unit": 24
+        },
+        "mutants": 48,
+        "rejected": 48,
+        "test": "poly_cert::tests::polynomial_hunt_mutation_audit"
+      },
+      "scope": "Rust promotion audit for admitted certificate fragment",
+      "source": "just/fuzzing/poly_hunt/audit.py"
+    },
+    "check_supported": false,
+    "completeness_levels": [
+      "unknown"
+    ],
+    "default_minimum": "unsupported",
+    "fails_closed": true,
+    "highest": "proved",
+    "levels": [
+      "proved",
+      "checked",
+      "inconclusive",
+      "unsupported",
+      "failed"
+    ],
+    "minimum_parameter": "minimum_evidence"
+  },
+  "example": "check (x²−1)² with unit 1 and block x²−1 of multiplicity 2",
+  "id": "polys.sqf_list",
+  "name": "SqfList",
+  "owner_lane": "polynomials",
+  "parameters": [
+    {
+      "name": "f",
+      "required": true,
+      "type": "Expr"
+    },
+    {
+      "name": "x",
+      "required": true,
+      "type": "Symbol"
+    }
+  ],
+  "purity": "context_read",
+  "result": "Factorization",
+  "revision": 1,
+  "run_supported": false,
+  "side_conditions": "nonzero QQ[x] of degree at most 16; monic square-free pairwise coprime blocks of distinct multiplicities",
+  "status": "agent_pilot",
+  "summary": "Check a square-free polynomial decomposition.",
+  "surfaces": [],
+  "trace": false,
+  "unknown_conditions": "reject_or_preserve_explicit_guard"
+}

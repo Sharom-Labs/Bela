@@ -1,0 +1,25 @@
+/target/
+/.venv/
+__pycache__/
+*.py[cod]
+*.so
+*.pyd
+*.dylib
+*.dll
+.pytest_cache/
+.ruff_cache/
+/dist/
+
+# Offline operation reference is rendered on demand from the current schema.
+/docs/reference/*.md
+!/docs/reference/*.compat.md
+
+# Per-person agent instructions (see AGENTS.md)
+CLAUDE.local.md
+
+# Built native API docs site: Docs and API reference (just docs-native)
+docs/site/site/
+docs/site/.cache/
+
+# Local publication identity filters
+/.release-identities

@@ -1,0 +1,59 @@
+{
+  "certificate": false,
+  "checker": "JordanSimilarity",
+  "context_affinity": "same_context",
+  "cost": "bounded_native",
+  "determinism": "fixed_context_and_thread_parameters",
+  "domain": "square exact rational matrices of size 1 through 6 with rational basis and Jordan form",
+  "evidence": {
+    "audit": {
+      "native": {
+        "crate": "bela-result-checkers",
+        "kinds": {
+          "wrong-jordan-form": 6
+        },
+        "mutants": 6,
+        "rejected": 6,
+        "test": "matrix::coverage_audit::matrix_hunt_mutation_audit"
+      },
+      "scope": "Rust promotion audit for admitted certificate fragment",
+      "source": "just/fuzzing/exact_matrix_hunt/audit.py"
+    },
+    "check_supported": false,
+    "completeness_levels": [
+      "unknown"
+    ],
+    "default_minimum": "unsupported",
+    "fails_closed": true,
+    "highest": "proved",
+    "levels": [
+      "proved",
+      "checked",
+      "inconclusive",
+      "unsupported",
+      "failed"
+    ],
+    "minimum_parameter": "minimum_evidence"
+  },
+  "example": "check AP=PJ with invertible P and canonical block shape",
+  "id": "matrix.jordan_form",
+  "name": "Jordan",
+  "owner_lane": "matrices",
+  "parameters": [
+    {
+      "name": "matrix",
+      "required": true,
+      "type": "Matrix"
+    }
+  ],
+  "purity": "context_read",
+  "result": "JordanFactors",
+  "revision": 1,
+  "run_supported": false,
+  "side_conditions": "square exact rational matrices of size 1 through 6 with rational basis and Jordan form",
+  "status": "agent_pilot",
+  "summary": "Check a Jordan decomposition.",
+  "surfaces": [],
+  "trace": false,
+  "unknown_conditions": "reject_or_preserve_explicit_guard"
+}

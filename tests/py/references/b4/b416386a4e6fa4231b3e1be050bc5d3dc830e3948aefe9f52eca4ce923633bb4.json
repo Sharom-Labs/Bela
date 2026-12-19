@@ -1,0 +1,56 @@
+{
+  "answer": [
+    "err",
+    "ValueError"
+  ],
+  "call": {
+    "expression": "unpatched relational-parameter witness: normalised text or exception class",
+    "inputs": {
+      "arg": null,
+      "desc": [
+        "rel",
+        "Le",
+        [
+          "fn",
+          "gamma_lower",
+          [
+            "sym",
+            "x"
+          ],
+          [
+            "int",
+            -1
+          ]
+        ],
+        [
+          "pow",
+          [
+            "fn",
+            "sin",
+            [
+              "sym",
+              "r"
+            ]
+          ],
+          [
+            "rat",
+            1,
+            2
+          ]
+        ]
+      ],
+      "index": 261,
+      "kind": "expr",
+      "op": "simplify",
+      "seed": 1794744423
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.0",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

@@ -1,0 +1,37 @@
+# SymPy operations that are Python-adapter-only by design (`just
+# native-coverage` reports them apart and leaves them out of the
+# denominator; see "Python-only operations" in
+# docs/design/shared-native-api.md). Each produces or consumes Python
+# objects that have no C counterpart: a Python callable, a printer
+# instance a user subclasses, an IPython/matplotlib/pyglet session.
+# C gets the equivalent capability through the table (the code printers
+# for lambdify, the printing functions for printer instances).
+#
+# One `fnmatch` pattern over `module.qualname` per line, then `  # reason`.
+# Besides these, every public method of a `sympy.printing.printer.Printer`
+# subclass is Python-only (the probe applies that rule by class).
+# Keep the list short and principled: an operation whose result C can
+# express (a string, an expression, a list of numbers) does not belong.
+
+sympy.utilities.lambdify.lambdify  # returns a Python callable
+sympy.utilities.lambdify.implemented_function  # attaches a Python callable to a function class
+sympy.plotting.experimental_lambdify.*  # Python callables for the plotting backends
+sympy.utilities.autowrap.*  # compiles and imports Python extension modules
+sympy.interactive.*  # IPython sessions and display hooks (init_printing, init_session)
+sympy.printing.preview.preview  # runs LaTeX and opens a viewer
+sympy.printing.gtk.print_gtk  # opens a GTK viewer
+sympy.plotting.plot.*  # matplotlib figures
+sympy.plotting.plot_implicit.*  # matplotlib figures
+sympy.plotting.plotgrid.*  # matplotlib figures
+sympy.plotting.backends.*  # matplotlib and text plotting backends
+sympy.plotting.series.*  # numeric data series of the plotting backends (NumPy)
+sympy.plotting.pygletplot.*  # pyglet windows
+sympy.plotting.intervalmath.*  # interval arithmetic on Python floats for plot_implicit
+sympy.physics.quantum.circuitplot.*  # matplotlib figures
+sympy.physics.quantum.qasm.Qasm.plot  # matplotlib figure
+sympy.physics.control.control_plots.*_plot  # matplotlib figures
+sympy.integrals.intpoly.plot_polytope  # matplotlib figure
+sympy.integrals.intpoly.plot_polynomial  # matplotlib figure
+sympy.physics.mechanics.*.visualize  # matplotlib figures
+sympy.physics.continuum_mechanics.*.draw  # matplotlib figures
+sympy.physics.continuum_mechanics.*.plot_*  # matplotlib figures

@@ -1,0 +1,18 @@
+[package]
+name = "bela-patterns"
+description = "Structural pattern matching and rule rewriting over native expressions"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+bela-core.workspace = true
+bela-result-checkers.workspace = true
+
+[dev-dependencies]
+proptest = "1"
+
+[lints]
+workspace = true

@@ -1,0 +1,46 @@
+{
+  "scope": "Fresh unchanged complete original comparison calls, with literal 1.14, pinned master and live native observations.",
+  "upstream_pr": "SymPy PR 30589",
+  "rows": [
+    {
+      "key": [
+        "assoc_legendre(x,1,2)",
+        "Ne(x,{f}).simplify()"
+      ],
+      "source": "Ne(x,assoc_legendre(x,1,2)).simplify()",
+      "reference": "('ValueError', \"assoc_legendre : abs('2nd index') must be <= '1st index' (got 0, 1)\")",
+      "native": "\"Unequality(Symbol('x'), assoc_legendre(Symbol('x'), Integer(1), Integer(2)))\"",
+      "pin": "\"Unequality(Symbol('x'), assoc_legendre(Symbol('x'), Integer(1), Integer(2)))\""
+    },
+    {
+      "key": [
+        "assoc_legendre(x,1,2)",
+        "Eq(x,{f}).simplify()"
+      ],
+      "source": "Eq(x,assoc_legendre(x,1,2)).simplify()",
+      "reference": "('ValueError', \"assoc_legendre : abs('2nd index') must be <= '1st index' (got 0, 1)\")",
+      "native": "\"Equality(Symbol('x'), assoc_legendre(Symbol('x'), Integer(1), Integer(2)))\"",
+      "pin": "\"Equality(Symbol('x'), assoc_legendre(Symbol('x'), Integer(1), Integer(2)))\""
+    },
+    {
+      "key": [
+        "assoc_legendre(x,1,2)",
+        "polylog(2,Piecewise((0,Ne(x,{f})),(1,True)))"
+      ],
+      "source": "polylog(2,Piecewise((0,Ne(x,assoc_legendre(x,1,2))),(1,True)))",
+      "reference": "('ValueError', \"assoc_legendre : abs('2nd index') must be <= '1st index' (got 0, 1)\")",
+      "native": "\"polylog(Integer(2), Piecewise(ExprCondPair(Integer(0), Unequality(Symbol('x'), assoc_legendre(Symbol('x'), Integer(1), Integer(2)))), ExprCondPair(Integer(1), true)))\"",
+      "pin": "\"polylog(Integer(2), Piecewise(ExprCondPair(Integer(0), Unequality(Symbol('x'), assoc_legendre(Symbol('x'), Integer(1), Integer(2)))), ExprCondPair(Integer(1), true)))\""
+    },
+    {
+      "key": [
+        "sort_key_numeric_failure_callers",
+        "simplify_logic(Ne(1,legendre(Float(\"2.0e10\"),x)))"
+      ],
+      "source": "simplify_logic(Ne(1,legendre(Float(\"2.0e10\"),x)))",
+      "reference": "('err', 'NoConvergence')",
+      "native": "('ok', \"Unequality(legendre(Float('20000000000.0', precision=53), Symbol('x')), Integer(1))\")",
+      "pin": "('ok', \"Unequality(legendre(Float('20000000000.0', precision=53), Symbol('x')), Integer(1))\")"
+    }
+  ]
+}

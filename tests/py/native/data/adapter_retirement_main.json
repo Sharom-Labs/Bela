@@ -1,0 +1,387 @@
+{
+  "sympy_bela.core.assumptions.assumptions": {
+    "__module__": "sympy_bela._sympy_bela.core.assumptions",
+    "__name__": "assumptions",
+    "__qualname__": "assumptions",
+    "__text_signature__": "(expr, _check=None)",
+    "cases": [
+      {
+        "args": "[]",
+        "kw": "{}",
+        "result": {
+          "error": "TypeError",
+          "message": "assumptions() missing 1 required positional argument: 'expr'"
+        }
+      },
+      {
+        "args": "[x]",
+        "kw": "{}",
+        "result": {
+          "type": "dict",
+          "value": "{'commutative': True}"
+        }
+      },
+      {
+        "args": "[x, y, x]",
+        "kw": "{}",
+        "result": {
+          "error": "TypeError",
+          "message": "assumptions() takes from 1 to 2 positional arguments but 3 were given"
+        }
+      },
+      {
+        "args": "[x]",
+        "kw": "{'bogus': 1}",
+        "result": {
+          "error": "TypeError",
+          "message": "assumptions() got an unexpected keyword argument 'bogus'"
+        }
+      },
+      {
+        "args": "[]",
+        "kw": "{'bogus': 1}",
+        "result": {
+          "error": "TypeError",
+          "message": "assumptions() got an unexpected keyword argument 'bogus'"
+        }
+      },
+      {
+        "args": "[x]",
+        "kw": "{'expr': y}",
+        "result": {
+          "error": "TypeError",
+          "message": "assumptions() got multiple values for argument 'expr'"
+        }
+      },
+      {
+        "args": "[x]",
+        "kw": "{'item': y}",
+        "result": {
+          "error": "TypeError",
+          "message": "assumptions() got an unexpected keyword argument 'item'"
+        }
+      },
+      {
+        "args": "[x]",
+        "kw": "{'exprs': y}",
+        "result": {
+          "error": "TypeError",
+          "message": "assumptions() got an unexpected keyword argument 'exprs'"
+        }
+      },
+      {
+        "args": "[None]",
+        "kw": "{}",
+        "result": {
+          "type": "dict",
+          "value": "{}"
+        }
+      },
+      {
+        "args": "[1]",
+        "kw": "{}",
+        "result": {
+          "type": "dict",
+          "value": "{'algebraic': True, 'commutative': True, 'complex': True, 'composite': False, 'even': False, 'extended_negative': False, 'extended_nonnegative': True, 'extended_nonpositive': False, 'extended_nonzero': True, 'extended_positive': True, 'extended_real': True, 'finite': True, 'hermitian': True, 'imaginary': False, 'infinite': False, 'integer': True, 'irrational': False, 'negative': False, 'noninteger': False, 'nonnegative': True, 'nonpositive': False, 'nonzero': True, 'odd': True, 'positive': True, 'prime': False, 'rational': True, 'real': True, 'transcendental': False, 'zero': False}"
+        }
+      },
+      {
+        "args": "[x, False]",
+        "kw": "{}",
+        "result": {
+          "error": "TypeError",
+          "message": "'bool' object is not iterable"
+        }
+      },
+      {
+        "args": "[x, 3]",
+        "kw": "{}",
+        "result": {
+          "error": "TypeError",
+          "message": "'int' object is not iterable"
+        }
+      },
+      {
+        "args": "[x]",
+        "kw": "{'_check': ['real', 'positive']}",
+        "result": {
+          "type": "dict",
+          "value": "{}"
+        }
+      },
+      {
+        "args": "[1]",
+        "kw": "{}",
+        "result": {
+          "type": "dict",
+          "value": "{'algebraic': True, 'commutative': True, 'complex': True, 'composite': False, 'even': False, 'extended_negative': False, 'extended_nonnegative': True, 'extended_nonpositive': False, 'extended_nonzero': True, 'extended_positive': True, 'extended_real': True, 'finite': True, 'hermitian': True, 'imaginary': False, 'infinite': False, 'integer': True, 'irrational': False, 'negative': False, 'noninteger': False, 'nonnegative': True, 'nonpositive': False, 'nonzero': True, 'odd': True, 'positive': True, 'prime': False, 'rational': True, 'real': True, 'transcendental': False, 'zero': False}"
+        }
+      }
+    ],
+    "doc_sha256": "9e67955e58006f8bb4833bda1bc34d2283ea4822bae45b361db5131dde46d42d",
+    "signature": "(expr, _check=None)",
+    "type": "builtin_function_or_method"
+  },
+  "sympy_bela.core.assumptions.common_assumptions": {
+    "__module__": "sympy_bela._sympy_bela.core.assumptions",
+    "__name__": "common_assumptions",
+    "__qualname__": "common_assumptions",
+    "__text_signature__": "(exprs, check=None)",
+    "cases": [
+      {
+        "args": "[]",
+        "kw": "{}",
+        "result": {
+          "error": "TypeError",
+          "message": "common_assumptions() missing 1 required positional argument: 'exprs'"
+        }
+      },
+      {
+        "args": "[x]",
+        "kw": "{}",
+        "result": {
+          "error": "TypeError",
+          "message": "'Symbol' object is not iterable"
+        }
+      },
+      {
+        "args": "[x, y, x]",
+        "kw": "{}",
+        "result": {
+          "error": "TypeError",
+          "message": "common_assumptions() takes from 1 to 2 positional arguments but 3 were given"
+        }
+      },
+      {
+        "args": "[x]",
+        "kw": "{'bogus': 1}",
+        "result": {
+          "error": "TypeError",
+          "message": "common_assumptions() got an unexpected keyword argument 'bogus'"
+        }
+      },
+      {
+        "args": "[]",
+        "kw": "{'bogus': 1}",
+        "result": {
+          "error": "TypeError",
+          "message": "common_assumptions() got an unexpected keyword argument 'bogus'"
+        }
+      },
+      {
+        "args": "[x]",
+        "kw": "{'expr': y}",
+        "result": {
+          "error": "TypeError",
+          "message": "common_assumptions() got an unexpected keyword argument 'expr'"
+        }
+      },
+      {
+        "args": "[x]",
+        "kw": "{'item': y}",
+        "result": {
+          "error": "TypeError",
+          "message": "common_assumptions() got an unexpected keyword argument 'item'"
+        }
+      },
+      {
+        "args": "[x]",
+        "kw": "{'exprs': y}",
+        "result": {
+          "error": "TypeError",
+          "message": "common_assumptions() got multiple values for argument 'exprs'"
+        }
+      },
+      {
+        "args": "[None]",
+        "kw": "{}",
+        "result": {
+          "error": "TypeError",
+          "message": "'NoneType' object is not iterable"
+        }
+      },
+      {
+        "args": "[1]",
+        "kw": "{}",
+        "result": {
+          "error": "TypeError",
+          "message": "'int' object is not iterable"
+        }
+      },
+      {
+        "args": "[x, False]",
+        "kw": "{}",
+        "result": {
+          "error": "TypeError",
+          "message": "'bool' object is not iterable"
+        }
+      },
+      {
+        "args": "[x, 3]",
+        "kw": "{}",
+        "result": {
+          "error": "TypeError",
+          "message": "'int' object is not iterable"
+        }
+      },
+      {
+        "args": "[[x, y]]",
+        "kw": "{}",
+        "result": {
+          "type": "dict",
+          "value": "{'commutative': True}"
+        }
+      },
+      {
+        "args": "[[1, 2]]",
+        "kw": "{}",
+        "result": {
+          "type": "dict",
+          "value": "{'algebraic': True, 'commutative': True, 'complex': True, 'composite': False, 'extended_negative': False, 'extended_nonnegative': True, 'extended_nonpositive': False, 'extended_nonzero': True, 'extended_positive': True, 'extended_real': True, 'finite': True, 'hermitian': True, 'imaginary': False, 'infinite': False, 'integer': True, 'irrational': False, 'negative': False, 'noninteger': False, 'nonnegative': True, 'nonpositive': False, 'nonzero': True, 'positive': True, 'rational': True, 'real': True, 'transcendental': False, 'zero': False}"
+        }
+      },
+      {
+        "args": "[[x, y]]",
+        "kw": "{'check': ['real']}",
+        "result": {
+          "type": "dict",
+          "value": "{}"
+        }
+      }
+    ],
+    "doc_sha256": "ff8bd8478f6863468905e2fd5d0e2ff541800adb25a0060b70d402a173c2ef9e",
+    "signature": "(exprs, check=None)",
+    "type": "builtin_function_or_method"
+  },
+  "sympy_bela.core.sorting.default_sort_key": {
+    "__module__": "sympy_bela.core.sorting",
+    "__name__": "default_sort_key",
+    "__qualname__": "default_sort_key",
+    "__text_signature__": "(item, order=None)",
+    "cases": [
+      {
+        "args": "[]",
+        "kw": "{}",
+        "result": {
+          "error": "TypeError",
+          "message": "default_sort_key() missing 1 required positional argument: 'item'"
+        }
+      },
+      {
+        "args": "[x]",
+        "kw": "{}",
+        "result": {
+          "type": "tuple",
+          "value": "((2, 0, 'Symbol'), (1, ('x',)), ((1, 0, 'Number'), (0, ()), (), 1), 1)"
+        }
+      },
+      {
+        "args": "[x, y, x]",
+        "kw": "{}",
+        "result": {
+          "error": "TypeError",
+          "message": "default_sort_key() takes from 1 to 2 positional arguments but 3 were given"
+        }
+      },
+      {
+        "args": "[x]",
+        "kw": "{'bogus': 1}",
+        "result": {
+          "error": "TypeError",
+          "message": "default_sort_key() got an unexpected keyword argument 'bogus'"
+        }
+      },
+      {
+        "args": "[]",
+        "kw": "{'bogus': 1}",
+        "result": {
+          "error": "TypeError",
+          "message": "default_sort_key() got an unexpected keyword argument 'bogus'"
+        }
+      },
+      {
+        "args": "[x]",
+        "kw": "{'expr': y}",
+        "result": {
+          "error": "TypeError",
+          "message": "default_sort_key() got an unexpected keyword argument 'expr'"
+        }
+      },
+      {
+        "args": "[x]",
+        "kw": "{'item': y}",
+        "result": {
+          "error": "TypeError",
+          "message": "default_sort_key() got multiple values for argument 'item'"
+        }
+      },
+      {
+        "args": "[x]",
+        "kw": "{'exprs': y}",
+        "result": {
+          "error": "TypeError",
+          "message": "default_sort_key() got an unexpected keyword argument 'exprs'"
+        }
+      },
+      {
+        "args": "[None]",
+        "kw": "{}",
+        "result": {
+          "type": "tuple",
+          "value": "((0, 0, 'NoneType'), (1, ('None',)), ((1, 0, 'Number'), (0, ()), (), 1), 1)"
+        }
+      },
+      {
+        "args": "[1]",
+        "kw": "{}",
+        "result": {
+          "type": "tuple",
+          "value": "((1, 0, 'Number'), (0, ()), (), 1)"
+        }
+      },
+      {
+        "args": "[x, False]",
+        "kw": "{}",
+        "result": {
+          "type": "tuple",
+          "value": "((2, 0, 'Symbol'), (1, ('x',)), ((1, 0, 'Number'), (0, ()), (), 1), 1)"
+        }
+      },
+      {
+        "args": "[x, 3]",
+        "kw": "{}",
+        "result": {
+          "type": "tuple",
+          "value": "((2, 0, 'Symbol'), (1, ('x',)), ((1, 0, 'Number'), (0, ()), (), 1), 1)"
+        }
+      },
+      {
+        "args": "[['a', x, None]]",
+        "kw": "{}",
+        "result": {
+          "type": "tuple",
+          "value": "((10, 0, 'list'), (3, (((0, 0, 'str'), (1, ('a',)), ((1, 0, 'Number'), (0, ()), (), 1), 1), ((2, 0, 'Symbol'), (1, ('x',)), ((1, 0, 'Number'), (0, ()), (), 1), 1), ((0, 0, 'NoneType'), (1, ('None',)), ((1, 0, 'Number'), (0, ()), (), 1), 1))), ((1, 0, 'Number'), (0, ()), (), 1), 1)"
+        }
+      },
+      {
+        "args": "[x]",
+        "kw": "{'order': 'lex'}",
+        "result": {
+          "type": "tuple",
+          "value": "((2, 0, 'Symbol'), (1, ('x',)), ((1, 0, 'Number'), (0, ()), (), 1), 1)"
+        }
+      },
+      {
+        "args": "[x]",
+        "kw": "{'order': False}",
+        "result": {
+          "type": "tuple",
+          "value": "((2, 0, 'Symbol'), (1, ('x',)), ((1, 0, 'Number'), (0, ()), (), 1), 1)"
+        }
+      }
+    ],
+    "doc_sha256": "2e1c0d4a2636c839671b094493b7b4e6cec1005d64be073a0cbd8d45b4f0b279",
+    "signature": "(item, order=None)",
+    "type": "builtin_function_or_method"
+  }
+}

@@ -1,0 +1,162 @@
+{
+  "diff(G(x)*G(x), x)": {
+    "input": "diff(G(x)*G(x), x)",
+    "pr": "#28893",
+    "old": "Mul(Integer(2), Pow(Function('G')(Symbol('x')), Integer(2)), Derivative(Function('G')(Symbol('x')), Tuple(Symbol('x'), Integer(1))), Pow(Function('G')(Symbol('x')), Integer(-1))) | 2*G(x)**2*Derivative(G(x), x)*G(x)**(-1)",
+    "expression": "Derivative(G(x)**2, x, evaluate=False)",
+    "expected": "Derivative(Pow(Function('G')(Symbol('x')), Integer(2)), Tuple(Symbol('x'), Integer(1))) | Derivative(G(x)**2, x)",
+    "master": "Derivative(Pow(Function('G')(Symbol('x')), Integer(2)), Tuple(Symbol('x'), Integer(1))) | Derivative(G(x)**2, x)"
+  },
+  "diff(G(x)**2, x)": {
+    "input": "diff(G(x)**2, x)",
+    "pr": "#28893",
+    "old": "Mul(Integer(2), Pow(Function('G')(Symbol('x')), Integer(2)), Derivative(Function('G')(Symbol('x')), Tuple(Symbol('x'), Integer(1))), Pow(Function('G')(Symbol('x')), Integer(-1))) | 2*G(x)**2*Derivative(G(x), x)*G(x)**(-1)",
+    "expression": "Derivative(G(x)**2, x, evaluate=False)",
+    "expected": "Derivative(Pow(Function('G')(Symbol('x')), Integer(2)), Tuple(Symbol('x'), Integer(1))) | Derivative(G(x)**2, x)",
+    "master": "Derivative(Pow(Function('G')(Symbol('x')), Integer(2)), Tuple(Symbol('x'), Integer(1))) | Derivative(G(x)**2, x)"
+  },
+  "diff(G(x)**-1, x)": {
+    "input": "diff(G(x)**-1, x)",
+    "pr": "#28893",
+    "old": "Mul(Integer(-1), Pow(Function('G')(Symbol('x')), Integer(-1)), Derivative(Function('G')(Symbol('x')), Tuple(Symbol('x'), Integer(1))), Pow(Function('G')(Symbol('x')), Integer(-1))) | -G(x)**(-1)*Derivative(G(x), x)*G(x)**(-1)",
+    "expression": "Derivative(G(x)**-1, x, evaluate=False)",
+    "expected": "Derivative(Pow(Function('G')(Symbol('x')), Integer(-1)), Tuple(Symbol('x'), Integer(1))) | Derivative(G(x)**(-1), x)",
+    "master": "Derivative(Pow(Function('G')(Symbol('x')), Integer(-1)), Tuple(Symbol('x'), Integer(1))) | Derivative(G(x)**(-1), x)"
+  },
+  "diff(A**2, A)": {
+    "input": "diff(A**2, A)",
+    "pr": "#28893",
+    "old": "Mul(Integer(2), Symbol('A', commutative=False)) | 2*A",
+    "expression": "Derivative(A**2, A, evaluate=False)",
+    "expected": "Derivative(Pow(Symbol('A', commutative=False), Integer(2)), Tuple(Symbol('A', commutative=False), Integer(1))) | Derivative(A**2, A)",
+    "master": "Derivative(Pow(Symbol('A', commutative=False), Integer(2)), Tuple(Symbol('A', commutative=False), Integer(1))) | Derivative(A**2, A)"
+  },
+  "diff((x*A + B)**2, x)": {
+    "input": "diff((x*A + B)**2, x)",
+    "pr": "#28893",
+    "old": "Mul(Integer(2), Pow(Add(Mul(Symbol('x'), Symbol('A', commutative=False)), Symbol('B', commutative=False)), Integer(2)), Symbol('A', commutative=False), Pow(Add(Mul(Symbol('x'), Symbol('A', commutative=False)), Symbol('B', commutative=False)), Integer(-1))) | 2*(x*A + B)**2*A*(x*A + B)**(-1)",
+    "expression": "Derivative((x*A + B)**2, x, evaluate=False)",
+    "expected": "Derivative(Pow(Add(Mul(Symbol('x'), Symbol('A', commutative=False)), Symbol('B', commutative=False)), Integer(2)), Tuple(Symbol('x'), Integer(1))) | Derivative((x*A + B)**2, x)",
+    "master": "Derivative(Pow(Add(Symbol('B', commutative=False), Mul(Symbol('x'), Symbol('A', commutative=False))), Integer(2)), Tuple(Symbol('x'), Integer(1))) | Derivative((x*A + B)**2, x)"
+  },
+  "diff((A + x)**2, x)": {
+    "input": "diff((A + x)**2, x)",
+    "pr": "#28893",
+    "old": "Mul(Integer(2), Add(Symbol('x'), Symbol('A', commutative=False))) | 2*(x + A)",
+    "expression": "Derivative((A + x)**2, x, evaluate=False)",
+    "expected": "Derivative(Pow(Add(Symbol('x'), Symbol('A', commutative=False)), Integer(2)), Tuple(Symbol('x'), Integer(1))) | Derivative((x + A)**2, x)",
+    "master": "Derivative(Pow(Add(Symbol('x'), Symbol('A', commutative=False)), Integer(2)), Tuple(Symbol('x'), Integer(1))) | Derivative((x + A)**2, x)"
+  },
+  "diff(G(x)*G(x)*A, x)": {
+    "input": "diff(G(x)*G(x)*A, x)",
+    "pr": "#28893",
+    "old": "Mul(Integer(2), Pow(Function('G')(Symbol('x')), Integer(2)), Derivative(Function('G')(Symbol('x')), Tuple(Symbol('x'), Integer(1))), Pow(Function('G')(Symbol('x')), Integer(-1)), Symbol('A', commutative=False)) | 2*G(x)**2*Derivative(G(x), x)*G(x)**(-1)*A",
+    "expression": "Derivative(G(x)**2, x, evaluate=False)*A",
+    "expected": "Mul(Derivative(Pow(Function('G')(Symbol('x')), Integer(2)), Tuple(Symbol('x'), Integer(1))), Symbol('A', commutative=False)) | Derivative(G(x)**2, x)*A",
+    "master": "Mul(Derivative(Pow(Function('G')(Symbol('x')), Integer(2)), Tuple(Symbol('x'), Integer(1))), Symbol('A', commutative=False)) | Derivative(G(x)**2, x)*A"
+  },
+  "diff(G(x)*G(x)*G(x), x)": {
+    "input": "diff(G(x)*G(x)*G(x), x)",
+    "pr": "#28893",
+    "old": "Mul(Integer(3), Pow(Function('G')(Symbol('x')), Integer(3)), Derivative(Function('G')(Symbol('x')), Tuple(Symbol('x'), Integer(1))), Pow(Function('G')(Symbol('x')), Integer(-1))) | 3*G(x)**3*Derivative(G(x), x)*G(x)**(-1)",
+    "expression": "Derivative(G(x)**3, x, evaluate=False)",
+    "expected": "Derivative(Pow(Function('G')(Symbol('x')), Integer(3)), Tuple(Symbol('x'), Integer(1))) | Derivative(G(x)**3, x)",
+    "master": "Derivative(Pow(Function('G')(Symbol('x')), Integer(3)), Tuple(Symbol('x'), Integer(1))) | Derivative(G(x)**3, x)"
+  },
+  "diff(G(x)**3, x)": {
+    "input": "diff(G(x)**3, x)",
+    "pr": "#28893",
+    "old": "Mul(Integer(3), Pow(Function('G')(Symbol('x')), Integer(3)), Derivative(Function('G')(Symbol('x')), Tuple(Symbol('x'), Integer(1))), Pow(Function('G')(Symbol('x')), Integer(-1))) | 3*G(x)**3*Derivative(G(x), x)*G(x)**(-1)",
+    "expression": "Derivative(G(x)**3, x, evaluate=False)",
+    "expected": "Derivative(Pow(Function('G')(Symbol('x')), Integer(3)), Tuple(Symbol('x'), Integer(1))) | Derivative(G(x)**3, x)",
+    "master": "Derivative(Pow(Function('G')(Symbol('x')), Integer(3)), Tuple(Symbol('x'), Integer(1))) | Derivative(G(x)**3, x)"
+  },
+  "diff(G(x)**y, x)": {
+    "input": "diff(G(x)**y, x)",
+    "pr": "#28893",
+    "old": "Mul(Symbol('y'), Pow(Function('G')(Symbol('x')), Symbol('y')), Derivative(Function('G')(Symbol('x')), Tuple(Symbol('x'), Integer(1))), Pow(Function('G')(Symbol('x')), Integer(-1))) | y*G(x)**y*Derivative(G(x), x)*G(x)**(-1)",
+    "expression": "Derivative(G(x)**y, x, evaluate=False)",
+    "expected": "Derivative(Pow(Function('G')(Symbol('x')), Symbol('y')), Tuple(Symbol('x'), Integer(1))) | Derivative(G(x)**y, x)",
+    "master": "Derivative(Pow(Function('G')(Symbol('x')), Symbol('y')), Tuple(Symbol('x'), Integer(1))) | Derivative(G(x)**y, x)"
+  },
+  "diff(A**x, x)": {
+    "input": "diff(A**x, x)",
+    "pr": "#28893",
+    "old": "Mul(Pow(Symbol('A', commutative=False), Symbol('x')), log(Symbol('A', commutative=False))) | A**x*log(A)",
+    "expression": "Derivative(A**x, x, evaluate=False)",
+    "expected": "Derivative(Pow(Symbol('A', commutative=False), Symbol('x')), Tuple(Symbol('x'), Integer(1))) | Derivative(A**x, x)",
+    "master": "Derivative(Pow(Symbol('A', commutative=False), Symbol('x')), Tuple(Symbol('x'), Integer(1))) | Derivative(A**x, x)"
+  },
+  "diff(G(x)*G(x)*G(y), x)": {
+    "input": "diff(G(x)*G(x)*G(y), x)",
+    "pr": "#28893",
+    "old": "Mul(Integer(2), Pow(Function('G')(Symbol('x')), Integer(2)), Derivative(Function('G')(Symbol('x')), Tuple(Symbol('x'), Integer(1))), Pow(Function('G')(Symbol('x')), Integer(-1)), Function('G')(Symbol('y'))) | 2*G(x)**2*Derivative(G(x), x)*G(x)**(-1)*G(y)",
+    "expression": "Derivative(G(x)**2, x, evaluate=False)*G(y)",
+    "expected": "Mul(Derivative(Pow(Function('G')(Symbol('x')), Integer(2)), Tuple(Symbol('x'), Integer(1))), Function('G')(Symbol('y'))) | Derivative(G(x)**2, x)*G(y)",
+    "master": "Mul(Derivative(Pow(Function('G')(Symbol('x')), Integer(2)), Tuple(Symbol('x'), Integer(1))), Function('G')(Symbol('y'))) | Derivative(G(x)**2, x)*G(y)"
+  },
+  "diff(A*G(x)**2*B, x)": {
+    "input": "diff(A*G(x)**2*B, x)",
+    "pr": "#28893",
+    "old": "Mul(Integer(2), Symbol('A', commutative=False), Pow(Function('G')(Symbol('x')), Integer(2)), Derivative(Function('G')(Symbol('x')), Tuple(Symbol('x'), Integer(1))), Pow(Function('G')(Symbol('x')), Integer(-1)), Symbol('B', commutative=False)) | 2*A*G(x)**2*Derivative(G(x), x)*G(x)**(-1)*B",
+    "expression": "A*Derivative(G(x)**2, x, evaluate=False)*B",
+    "expected": "Mul(Symbol('A', commutative=False), Derivative(Pow(Function('G')(Symbol('x')), Integer(2)), Tuple(Symbol('x'), Integer(1))), Symbol('B', commutative=False)) | A*Derivative(G(x)**2, x)*B",
+    "master": "Mul(Symbol('A', commutative=False), Derivative(Pow(Function('G')(Symbol('x')), Integer(2)), Tuple(Symbol('x'), Integer(1))), Symbol('B', commutative=False)) | A*Derivative(G(x)**2, x)*B"
+  },
+  "diff(G(x)**2*G(y)**2, y)": {
+    "input": "diff(G(x)**2*G(y)**2, y)",
+    "pr": "#28893",
+    "old": "Mul(Integer(2), Pow(Function('G')(Symbol('x')), Integer(2)), Pow(Function('G')(Symbol('y')), Integer(2)), Derivative(Function('G')(Symbol('y')), Tuple(Symbol('y'), Integer(1))), Pow(Function('G')(Symbol('y')), Integer(-1))) | 2*G(x)**2*G(y)**2*Derivative(G(y), y)*G(y)**(-1)",
+    "expression": "G(x)**2*Derivative(G(y)**2, y, evaluate=False)",
+    "expected": "Mul(Pow(Function('G')(Symbol('x')), Integer(2)), Derivative(Pow(Function('G')(Symbol('y')), Integer(2)), Tuple(Symbol('y'), Integer(1)))) | G(x)**2*Derivative(G(y)**2, y)",
+    "master": "Mul(Pow(Function('G')(Symbol('x')), Integer(2)), Derivative(Pow(Function('G')(Symbol('y')), Integer(2)), Tuple(Symbol('y'), Integer(1)))) | G(x)**2*Derivative(G(y)**2, y)"
+  },
+  "diff(x/G(x), x)": {
+    "input": "diff(x/G(x), x)",
+    "pr": "#28893",
+    "old": "Add(Mul(Integer(-1), Symbol('x'), Pow(Function('G')(Symbol('x')), Integer(-1)), Derivative(Function('G')(Symbol('x')), Tuple(Symbol('x'), Integer(1))), Pow(Function('G')(Symbol('x')), Integer(-1))), Pow(Function('G')(Symbol('x')), Integer(-1))) | -x*G(x)**(-1)*Derivative(G(x), x)*G(x)**(-1) + G(x)**(-1)",
+    "expression": "x*Derivative(G(x)**-1, x, evaluate=False)+G(x)**-1",
+    "expected": "Add(Mul(Symbol('x'), Derivative(Pow(Function('G')(Symbol('x')), Integer(-1)), Tuple(Symbol('x'), Integer(1)))), Pow(Function('G')(Symbol('x')), Integer(-1))) | x*Derivative(G(x)**(-1), x) + G(x)**(-1)",
+    "master": "Add(Pow(Function('G')(Symbol('x')), Integer(-1)), Mul(Symbol('x'), Derivative(Pow(Function('G')(Symbol('x')), Integer(-1)), Tuple(Symbol('x'), Integer(1))))) | x*Derivative(G(x)**(-1), x) + G(x)**(-1)"
+  },
+  "diff(1/G(x), x)": {
+    "input": "diff(1/G(x), x)",
+    "pr": "#28893",
+    "old": "Mul(Integer(-1), Pow(Function('G')(Symbol('x')), Integer(-1)), Derivative(Function('G')(Symbol('x')), Tuple(Symbol('x'), Integer(1))), Pow(Function('G')(Symbol('x')), Integer(-1))) | -G(x)**(-1)*Derivative(G(x), x)*G(x)**(-1)",
+    "expression": "Derivative(G(x)**-1, x, evaluate=False)",
+    "expected": "Derivative(Pow(Function('G')(Symbol('x')), Integer(-1)), Tuple(Symbol('x'), Integer(1))) | Derivative(G(x)**(-1), x)",
+    "master": "Derivative(Pow(Function('G')(Symbol('x')), Integer(-1)), Tuple(Symbol('x'), Integer(1))) | Derivative(G(x)**(-1), x)"
+  },
+  "diff(G(x)**-2, x)": {
+    "input": "diff(G(x)**-2, x)",
+    "pr": "#28893",
+    "old": "Mul(Integer(-1), Integer(2), Pow(Function('G')(Symbol('x')), Integer(-2)), Derivative(Function('G')(Symbol('x')), Tuple(Symbol('x'), Integer(1))), Pow(Function('G')(Symbol('x')), Integer(-1))) | -2*G(x)**(-2)*Derivative(G(x), x)*G(x)**(-1)",
+    "expression": "Derivative(G(x)**-2, x, evaluate=False)",
+    "expected": "Derivative(Pow(Function('G')(Symbol('x')), Integer(-2)), Tuple(Symbol('x'), Integer(1))) | Derivative(G(x)**(-2), x)",
+    "master": "Derivative(Pow(Function('G')(Symbol('x')), Integer(-2)), Tuple(Symbol('x'), Integer(1))) | Derivative(G(x)**(-2), x)"
+  },
+  "diff(G(x)**S.Half, x)": {
+    "input": "diff(G(x)**S.Half, x)",
+    "pr": "#28893",
+    "old": "Mul(Rational(1, 2), Pow(Function('G')(Symbol('x')), Rational(1, 2)), Derivative(Function('G')(Symbol('x')), Tuple(Symbol('x'), Integer(1))), Pow(Function('G')(Symbol('x')), Integer(-1))) | sqrt(G(x))*Derivative(G(x), x)*G(x)**(-1)/2",
+    "expression": "Derivative(G(x)**S.Half, x, evaluate=False)",
+    "expected": "Derivative(Pow(Function('G')(Symbol('x')), Rational(1, 2)), Tuple(Symbol('x'), Integer(1))) | Derivative(sqrt(G(x)), x)",
+    "master": "Derivative(Pow(Function('G')(Symbol('x')), Rational(1, 2)), Tuple(Symbol('x'), Integer(1))) | Derivative(sqrt(G(x)), x)"
+  },
+  "diff(A**3, A)": {
+    "input": "diff(A**3, A)",
+    "pr": "#28893",
+    "old": "Mul(Integer(3), Pow(Symbol('A', commutative=False), Integer(2))) | 3*A**2",
+    "expression": "Derivative(A**3, A, evaluate=False)",
+    "expected": "Derivative(Pow(Symbol('A', commutative=False), Integer(3)), Tuple(Symbol('A', commutative=False), Integer(1))) | Derivative(A**3, A)",
+    "master": "Derivative(Pow(Symbol('A', commutative=False), Integer(3)), Tuple(Symbol('A', commutative=False), Integer(1))) | Derivative(A**3, A)"
+  },
+  "diff(A**-1, A)": {
+    "input": "diff(A**-1, A)",
+    "pr": "#28893",
+    "old": "Mul(Integer(-1), Pow(Symbol('A', commutative=False), Integer(-2))) | -A**(-2)",
+    "expression": "Derivative(A**-1, A, evaluate=False)",
+    "expected": "Derivative(Pow(Symbol('A', commutative=False), Integer(-1)), Tuple(Symbol('A', commutative=False), Integer(1))) | Derivative(A**(-1), A)",
+    "master": "Derivative(Pow(Symbol('A', commutative=False), Integer(-1)), Tuple(Symbol('A', commutative=False), Integer(1))) | Derivative(A**(-1), A)"
+  }
+}

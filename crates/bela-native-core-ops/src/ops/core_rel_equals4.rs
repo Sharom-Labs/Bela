@@ -1,0 +1,111 @@
+//! Relational equality composes the shared expression-equality proof.
+use crate::{
+    Value,
+    bind::{Args, bind},
+    context::Ctx,
+    error::Result,
+    op::{Lit, Op, Ty, opt, pos},
+};
+use bela_core::{Compound, Expr, Node};
+fn kind(e: &Expr) -> Option<Compound> {
+    match e.node() {
+        Node::Compound(k, _) if k.is_relational() => Some(*k),
+        _ => None,
+    }
+}
+fn equals(c: &Ctx<'_>, a: &Args) -> Result<Value> {
+    let e = a.basic(c, 0)?;
+    let Some(mut other) = c.host.basic_expr(&a.value(1))? else {
+        return Ok(Value::None);
+    };
+    let Some(mut bk) = kind(&other) else {
+        return Ok(Value::None);
+    };
+    let ak = kind(&e).ok_or_else(|| bela_core::Error::Type("expected a Relational".into()))?;
+    let rev = c.core.rel_reversed(&e).unwrap();
+    if c.host
+        .eq(&Value::Expr(other.clone()), &Value::Expr(e.clone()))?
+        || c.host.eq(&Value::Expr(other.clone()), &Value::Expr(rev))?
+    {
+        return Ok(Value::Bool(true));
+    }
+    let side = |left: &Expr, right: &Expr| -> Result<Value> {
+        let l = Value::Expr(left.clone());
+        let r = Value::Expr(right.clone());
+        if c.host.overrides(&l, "equals") {
+            let v = c.host.call_method_preserving(
+                &l,
+                "equals",
+                vec![r],
+                vec![("failing_expression".into(), a.value(2))],
+            )?;
+            return Ok(if c.host.same_object(&v, &Value::Bool(true)) {
+                Value::Bool(true)
+            } else if c.host.same_object(&v, &Value::Bool(false)) {
+                Value::Bool(false)
+            } else {
+                v
+            });
+        }
+        let op = &super::expr_equals::EXPR_EQUALS;
+        op.run(c, &bind::<String>(op, vec![l, r, a.value(2)], vec![])?)
+    };
+    let eqne = |k| matches!(k, Compound::Equality | Compound::Unequality);
+    if eqne(ak) || eqne(bk) {
+        if ak != bk {
+            return Ok(Value::Bool(false));
+        }
+        let left = side(&e.args()[0], &other.args()[0])?;
+        let right = side(&e.args()[1], &other.args()[1])?;
+        if matches!(left, Value::Bool(true)) {
+            return Ok(right);
+        }
+        if matches!(right, Value::Bool(true)) {
+            return Ok(left);
+        }
+        let lr = side(&e.args()[0], &other.args()[1])?;
+        let rl = side(&e.args()[1], &other.args()[0])?;
+        if matches!(lr, Value::Bool(true)) {
+            return Ok(rl);
+        }
+        if matches!(rl, Value::Bool(true)) {
+            return Ok(lr);
+        }
+        let values = [left, right, lr, rl];
+        if values.iter().all(|v| matches!(v, Value::Bool(false))) {
+            return Ok(Value::Bool(false));
+        }
+        return Ok(values
+            .into_iter()
+            .find(|v| !matches!(v, Value::Bool(_)))
+            .unwrap_or(Value::None));
+    }
+    if ak != bk {
+        other = c.core.rel_reversed(&other).unwrap();
+        bk = kind(&other).unwrap();
+    }
+    if ak != bk {
+        return Ok(Value::Bool(false));
+    }
+    let left = side(&e.args()[0], &other.args()[0])?;
+    if matches!(left, Value::Bool(false)) {
+        return Ok(left);
+    }
+    let right = side(&e.args()[1], &other.args()[1])?;
+    if matches!(right, Value::Bool(false)) || matches!(left, Value::Bool(true)) {
+        return Ok(right);
+    }
+    Ok(left)
+}
+pub static EQUALS: Op = Op::method(
+    "Relational.equals",
+    "sympy.core.relational.Relational.equals",
+    "Relational",
+    &[
+        pos("self", Ty::Basic),
+        pos("other", Ty::Any),
+        opt("failing_expression", Ty::Any, Lit::Bool(false)),
+    ],
+    Ty::Any,
+    equals,
+);

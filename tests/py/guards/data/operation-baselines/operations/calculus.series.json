@@ -1,0 +1,77 @@
+{
+  "certificate": true,
+  "checker": "TaylorResidual",
+  "context_affinity": "same_context",
+  "cost": "bounded_native",
+  "determinism": "fixed_context_and_thread_parameters",
+  "domain": "right-hand analytic QQ germ at a finite rational point, order 1 through 12; exact coefficient majorant",
+  "evidence": {
+    "audit": {
+      "native": {
+        "crate": "bela-result-checkers",
+        "kinds": {
+          "coefficient": 48,
+          "order": 48,
+          "side": 48
+        },
+        "mutants": 144,
+        "rejected": 144,
+        "test": "local::coverage_audit::analytic_hunt_mutation_audit"
+      },
+      "scope": "Rust promotion audit for admitted certificate fragment",
+      "source": "just/fuzzing/series_hunt/audit.py"
+    },
+    "check_supported": false,
+    "completeness_levels": [
+      "unknown"
+    ],
+    "default_minimum": "unsupported",
+    "fails_closed": true,
+    "highest": "proved",
+    "levels": [
+      "proved",
+      "checked",
+      "inconclusive",
+      "unsupported",
+      "failed"
+    ],
+    "minimum_parameter": "minimum_evidence"
+  },
+  "example": "series(exp(x), x, 0, 3) -> 1+x+x**2/2+O(x**3)",
+  "id": "calculus.series",
+  "name": "Series",
+  "owner_lane": "calculus",
+  "parameters": [
+    {
+      "name": "expr",
+      "required": true,
+      "type": "Expr"
+    },
+    {
+      "name": "x",
+      "required": true,
+      "type": "Symbol"
+    },
+    {
+      "name": "point",
+      "required": true,
+      "type": "Expr"
+    },
+    {
+      "name": "order",
+      "required": true,
+      "type": "Order"
+    }
+  ],
+  "purity": "context_read",
+  "result": "Expr",
+  "revision": 2,
+  "side_conditions": "right-hand analytic QQ germ at a finite rational point, order 1 through 12; exact coefficient majorant",
+  "status": "agent_pilot",
+  "summary": "Compute a local series including its order term when present.",
+  "surfaces": [
+    "c_schema_v1"
+  ],
+  "trace": false,
+  "unknown_conditions": "reject_or_preserve_explicit_guard"
+}

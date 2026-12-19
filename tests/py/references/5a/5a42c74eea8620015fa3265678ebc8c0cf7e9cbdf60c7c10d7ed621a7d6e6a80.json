@@ -1,0 +1,17 @@
+{
+  "answer": "Mul(Pow(Symbol('x'), Symbol('z')), Pow(Symbol('y'), Symbol('z')))",
+  "call": {
+    "expression": "srepr(eval(call)) in SymPy's namespace with symbols x, y, z",
+    "inputs": {
+      "call": "expand_power_base((x*y)**z, deep=None, force=True)"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.3",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

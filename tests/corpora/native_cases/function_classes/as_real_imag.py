@@ -1,0 +1,40 @@
+"""Reviewed shared-API cases: function classes, ``as_real_imag``."""
+
+from _native_case_types import (
+    E,
+)
+
+CASES = [
+    ("re.as_real_imag", [E("re(x)")], {}),
+    ("re.as_real_imag", [E("re(x)")], {"deep": False}),
+    ("im.as_real_imag", [E("im(x)")], {}),
+    ("im.as_real_imag", [E("im(x)")], {"deep": False}),
+    ("exp.as_real_imag", [E("exp(x)")], {}),
+    ("exp.as_real_imag", [E("exp(x)")], {"deep": False}),
+    ("log.as_real_imag", [E("log(x)")], {}),
+    ("log.as_real_imag", [E("log(x)")], {"deep": False}),
+    ("sinh.as_real_imag", [E("sinh(x)")], {}),
+    ("sinh.as_real_imag", [E("sinh(x)")], {"deep": False}),
+    ("cosh.as_real_imag", [E("cosh(x)")], {}),
+    ("cosh.as_real_imag", [E("cosh(x)")], {"deep": False}),
+    ("tanh.as_real_imag", [E("tanh(x)")], {}),
+    ("tanh.as_real_imag", [E("tanh(x)")], {"deep": False}),
+    ("coth.as_real_imag", [E("coth(x)")], {}),
+    ("coth.as_real_imag", [E("coth(x)")], {"deep": False}),
+    ("ReciprocalHyperbolicFunction.as_real_imag", [E("sech(x)")], {}),
+    ("ReciprocalHyperbolicFunction.as_real_imag", [E("sech(x)")], {"deep": False}),
+    ("sin.as_real_imag", [E("sin(x)")], {}),
+    ("sin.as_real_imag", [E("sin(x)")], {"deep": False}),
+    ("cos.as_real_imag", [E("cos(x)")], {}),
+    ("cos.as_real_imag", [E("cos(x)")], {"deep": False}),
+    ("tan.as_real_imag", [E("tan(x)")], {}),
+    ("tan.as_real_imag", [E("tan(x)")], {"deep": False}),
+    ("cot.as_real_imag", [E("cot(x)")], {}),
+    ("cot.as_real_imag", [E("cot(x)")], {"deep": False}),
+    ("ReciprocalTrigonometricFunction.as_real_imag", [E("sec(x)")], {}),
+    ("ReciprocalTrigonometricFunction.as_real_imag", [E("sec(x)")], {"deep": False}),
+    ("AiryBase.as_real_imag", [E("airyai(x)")], {}),
+    ("AiryBase.as_real_imag", [E("airyai(x)")], {"deep": False}),
+    ("Ynm.as_real_imag", [E("Ynm(x, y, z, n)")], {}),
+    ("Ynm.as_real_imag", [E("Ynm(x, y, z, n)")], {"deep": False}),
+]

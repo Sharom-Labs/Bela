@@ -1,0 +1,44 @@
+{
+  "checker": "None",
+  "domain": "Dense exact rational matrix, 1 through 6 in both dimensions; ASCII text, no printing side effects.",
+  "evidence": {
+    "check_supported": false,
+    "default_minimum": "unsupported",
+    "fails_closed": true,
+    "highest": "unsupported",
+    "levels": [
+      "unsupported",
+      "failed"
+    ],
+    "minimum_parameter": "minimum_evidence"
+  },
+  "example": {
+    "args": [
+      "1,2"
+    ],
+    "python": "pretty(Matrix([[1,2]]),use_unicode=False)",
+    "result": "[1  2]"
+  },
+  "id": "printing.pretty_matrix",
+  "legacy_registration": "sympy.printing.pretty.pretty.pretty",
+  "name": "pretty_matrix",
+  "owner_lane": "printing",
+  "parameters": [
+    {
+      "name": "matrix",
+      "required": true,
+      "type": "Matrix"
+    }
+  ],
+  "result": "Text",
+  "revision": 1,
+  "side_conditions": "Dense exact rational matrix, 1 through 6 in both dimensions; ASCII text, no printing side effects.",
+  "status": "typed_core",
+  "summary": "Run pretty_matrix on the declared native fragment.",
+  "surfaces": [
+    "rust",
+    "python_native",
+    "c_schema_v1"
+  ],
+  "usage_weight": 621.0
+}

@@ -1,0 +1,532 @@
+{
+  "scope": "Twelve exact original drift cases; literal parameter-domain-safe relational simplification, not generalized numerical polynomial evaluation.",
+  "upstream_pr": "SymPy PR 30589",
+  "rows": [
+    {
+      "tsv_line": 1863,
+      "id": "f4901d733211459eb",
+      "case": {
+        "desc": [
+          "rel",
+          "Ge",
+          [
+            "fn",
+            "assoc_legendre_1",
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "int",
+              1
+            ]
+          ],
+          [
+            "int",
+            1
+          ]
+        ],
+        "kind": "bool",
+        "op": "simplify_logic",
+        "arg": null
+      },
+      "source": "Ge(assoc_legendre(x, 1, Integer(1)), Integer(1))",
+      "symbols": {
+        "x": {}
+      },
+      "reference_error": [
+        "ValueError",
+        "assoc_legendre : abs('2nd index') must be <= '1st index' (got 0, 1)"
+      ],
+      "native": "GreaterThan(assoc_legendre(Symbol('x'), Integer(1), Integer(1)), Integer(1))",
+      "pin": "GreaterThan(assoc_legendre(Symbol('x'), Integer(1), Integer(1)), Integer(1))",
+      "extension_sha256": "1a653c253649b37ebe947ed4f00fd7ea1a61edbbb24157262147de3048791176"
+    },
+    {
+      "tsv_line": 1864,
+      "id": "fd403268c1c80be90",
+      "case": {
+        "desc": [
+          "rel",
+          "Lt",
+          [
+            "int",
+            -1
+          ],
+          [
+            "fn",
+            "assoc_legendre_1",
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "int",
+              1
+            ]
+          ]
+        ],
+        "kind": "bool",
+        "op": "simplify_logic",
+        "arg": null
+      },
+      "source": "Lt(Integer(-1), assoc_legendre(x, 1, Integer(1)))",
+      "symbols": {
+        "x": {}
+      },
+      "reference_error": [
+        "ValueError",
+        "assoc_legendre : abs('2nd index') must be <= '1st index' (got 0, 1)"
+      ],
+      "native": "StrictGreaterThan(assoc_legendre(Symbol('x'), Integer(1), Integer(1)), Integer(-1))",
+      "pin": "StrictGreaterThan(assoc_legendre(Symbol('x'), Integer(1), Integer(1)), Integer(-1))",
+      "extension_sha256": "1a653c253649b37ebe947ed4f00fd7ea1a61edbbb24157262147de3048791176"
+    },
+    {
+      "tsv_line": 1865,
+      "id": "f6fc70b8f616f67d4",
+      "case": {
+        "desc": [
+          "rel",
+          "Ne",
+          [
+            "int",
+            1
+          ],
+          [
+            "fn",
+            "assoc_legendre_1",
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "int",
+              1
+            ]
+          ]
+        ],
+        "kind": "bool",
+        "op": "simplify_logic",
+        "arg": null
+      },
+      "source": "Ne(Integer(1), assoc_legendre(x, 1, Integer(1)))",
+      "symbols": {
+        "x": {}
+      },
+      "reference_error": [
+        "ValueError",
+        "assoc_legendre : abs('2nd index') must be <= '1st index' (got 0, 1)"
+      ],
+      "native": "Unequality(assoc_legendre(Symbol('x'), Integer(1), Integer(1)), Integer(1))",
+      "pin": "Unequality(assoc_legendre(Symbol('x'), Integer(1), Integer(1)), Integer(1))",
+      "extension_sha256": "1a653c253649b37ebe947ed4f00fd7ea1a61edbbb24157262147de3048791176"
+    },
+    {
+      "tsv_line": 1866,
+      "id": "f8f9875fd2a848c35",
+      "case": {
+        "desc": [
+          "rel",
+          "Gt",
+          [
+            "fn",
+            "assoc_legendre_1",
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "int",
+              1
+            ]
+          ],
+          [
+            "int",
+            1
+          ]
+        ],
+        "kind": "bool",
+        "op": "simplify_logic",
+        "arg": null
+      },
+      "source": "Gt(assoc_legendre(x, 1, Integer(1)), Integer(1))",
+      "symbols": {
+        "x": {}
+      },
+      "reference_error": [
+        "ValueError",
+        "assoc_legendre : abs('2nd index') must be <= '1st index' (got 0, 1)"
+      ],
+      "native": "StrictGreaterThan(assoc_legendre(Symbol('x'), Integer(1), Integer(1)), Integer(1))",
+      "pin": "StrictGreaterThan(assoc_legendre(Symbol('x'), Integer(1), Integer(1)), Integer(1))",
+      "extension_sha256": "1a653c253649b37ebe947ed4f00fd7ea1a61edbbb24157262147de3048791176"
+    },
+    {
+      "tsv_line": 1867,
+      "id": "f482b06d29c5d1fad",
+      "case": {
+        "desc": [
+          "rel",
+          "Le",
+          [
+            "fn",
+            "beta",
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "int",
+              1
+            ]
+          ],
+          [
+            "fn",
+            "chebyshevt",
+            [
+              "rat",
+              3,
+              4
+            ],
+            [
+              "sym",
+              "x"
+            ]
+          ]
+        ],
+        "kind": "bool",
+        "op": "simplify_logic",
+        "arg": null
+      },
+      "source": "Le(beta(x, Integer(1)), chebyshevt(Rational(3, 4), x))",
+      "symbols": {
+        "x": {}
+      },
+      "reference_error": [
+        "TypeError",
+        "bad operand type for unary -: 'NoneType'"
+      ],
+      "native": "LessThan(Pow(Symbol('x'), Integer(-1)), chebyshevt(Rational(3, 4), Symbol('x')))",
+      "pin": "LessThan(Pow(Symbol('x'), Integer(-1)), chebyshevt(Rational(3, 4), Symbol('x')))",
+      "extension_sha256": "1a653c253649b37ebe947ed4f00fd7ea1a61edbbb24157262147de3048791176"
+    },
+    {
+      "tsv_line": 1869,
+      "id": "f704c6dee942e2d57",
+      "case": {
+        "desc": [
+          "rel",
+          "Ne",
+          [
+            "int",
+            1
+          ],
+          [
+            "fn",
+            "legendre",
+            [
+              "float",
+              "2.0e+10",
+              null
+            ],
+            [
+              "sym",
+              "x"
+            ]
+          ]
+        ],
+        "kind": "bool",
+        "op": "simplify_logic",
+        "arg": null
+      },
+      "source": "Ne(Integer(1), legendre(Float('2.0e+10'), x))",
+      "symbols": {
+        "x": {}
+      },
+      "reference_error": [
+        "NoConvergence",
+        "Hypergeometric series converges too slowly. Try increasing maxterms."
+      ],
+      "native": "Unequality(legendre(Float('20000000000.0', precision=53), Symbol('x')), Integer(1))",
+      "pin": "Unequality(legendre(Float('20000000000.0', precision=53), Symbol('x')), Integer(1))",
+      "extension_sha256": "1a653c253649b37ebe947ed4f00fd7ea1a61edbbb24157262147de3048791176"
+    },
+    {
+      "tsv_line": 1930,
+      "id": "f3746aa782cd51789",
+      "case": {
+        "desc": [
+          "rel",
+          "Lt",
+          [
+            "fn",
+            "assoc_legendre_1",
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "int",
+              1
+            ]
+          ],
+          [
+            "int",
+            1
+          ]
+        ],
+        "kind": "bool",
+        "op": "simplify",
+        "arg": null
+      },
+      "source": "Lt(assoc_legendre(x, 1, Integer(1)), Integer(1))",
+      "symbols": {
+        "x": {}
+      },
+      "reference_error": [
+        "ValueError",
+        "assoc_legendre : abs('2nd index') must be <= '1st index' (got 0, 1)"
+      ],
+      "native": "StrictLessThan(assoc_legendre(Symbol('x'), Integer(1), Integer(1)), Integer(1))",
+      "pin": "StrictLessThan(assoc_legendre(Symbol('x'), Integer(1), Integer(1)), Integer(1))",
+      "extension_sha256": "1a653c253649b37ebe947ed4f00fd7ea1a61edbbb24157262147de3048791176"
+    },
+    {
+      "tsv_line": 1932,
+      "id": "f70873010578fd888",
+      "case": {
+        "desc": [
+          "rel",
+          "Le",
+          [
+            "int",
+            1
+          ],
+          [
+            "fn",
+            "gamma_lower",
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "int",
+              -1
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "simplify",
+        "arg": null
+      },
+      "source": "Le(Integer(1), lowergamma(x, Integer(-1)))",
+      "symbols": {
+        "x": {}
+      },
+      "reference_error": [
+        "ValueError",
+        "gamma function pole"
+      ],
+      "native": "GreaterThan(lowergamma(Symbol('x'), Integer(-1)), Integer(1))",
+      "pin": "GreaterThan(lowergamma(Symbol('x'), Integer(-1)), Integer(1))",
+      "extension_sha256": "1a653c253649b37ebe947ed4f00fd7ea1a61edbbb24157262147de3048791176"
+    },
+    {
+      "tsv_line": 1933,
+      "id": "f26a061d00bd15c86",
+      "case": {
+        "desc": [
+          "rel",
+          "Ne",
+          [
+            "fn",
+            "laguerre",
+            [
+              "add",
+              [
+                "sym",
+                "x"
+              ],
+              [
+                "const",
+                "pi"
+              ]
+            ],
+            [
+              "int",
+              1
+            ]
+          ],
+          [
+            "int",
+            0
+          ]
+        ],
+        "kind": "expr",
+        "op": "simplify",
+        "arg": null
+      },
+      "source": "Ne(laguerre((x + pi), Integer(1)), Integer(0))",
+      "symbols": {
+        "x": {}
+      },
+      "reference_error": [
+        "ValueError",
+        "Error: n should be an integer."
+      ],
+      "native": "Unequality(laguerre(Add(Symbol('x'), pi), Integer(1)), Integer(0))",
+      "pin": "Unequality(laguerre(Add(pi, Symbol('x')), Integer(1)), Integer(0))",
+      "extension_sha256": "1a653c253649b37ebe947ed4f00fd7ea1a61edbbb24157262147de3048791176",
+      "equivalence_certificate": "Only commutative Add argument order in the unchanged SymPy 1.14 srepr printer: Add(x, pi) and Add(pi, x). No function evaluation or argument changed."
+    },
+    {
+      "tsv_line": 1938,
+      "id": "fdbdab1f0164a8009",
+      "case": {
+        "desc": [
+          "rel",
+          "Ge",
+          [
+            "div",
+            [
+              "int",
+              1
+            ],
+            [
+              "sym",
+              "x"
+            ]
+          ],
+          [
+            "fn",
+            "chebyshevt",
+            [
+              "float",
+              "1e-20",
+              30
+            ],
+            [
+              "sym",
+              "x"
+            ]
+          ]
+        ],
+        "kind": "bool",
+        "op": "simplify",
+        "arg": null
+      },
+      "source": "Ge((Integer(1)/x), chebyshevt(Float('1e-20', 30), x))",
+      "symbols": {
+        "x": {}
+      },
+      "reference_error": [
+        "TypeError",
+        "bad operand type for unary -: 'NoneType'"
+      ],
+      "native": "LessThan(chebyshevt(Float('9.99999999999999999999999999999951e-21', precision=103), Symbol('x')), Pow(Symbol('x'), Integer(-1)))",
+      "pin": "LessThan(chebyshevt(Float('9.99999999999999999999999999999951e-21', precision=103), Symbol('x')), Pow(Symbol('x'), Integer(-1)))",
+      "extension_sha256": "1a653c253649b37ebe947ed4f00fd7ea1a61edbbb24157262147de3048791176"
+    },
+    {
+      "tsv_line": 1941,
+      "id": "f3c356fddf877cc33",
+      "case": {
+        "desc": [
+          "rel",
+          "Gt",
+          [
+            "fn",
+            "cosh",
+            [
+              "int",
+              18446744073709551617
+            ]
+          ],
+          [
+            "fn",
+            "rf",
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "sym",
+              "x"
+            ]
+          ]
+        ],
+        "kind": "bool",
+        "op": "simplify",
+        "arg": null
+      },
+      "source": "Gt(cosh(Integer(18446744073709551617)), rf(x, x))",
+      "symbols": {
+        "x": {}
+      },
+      "reference_error": [
+        "OverflowError",
+        "too many digits in integer"
+      ],
+      "native": "StrictLessThan(RisingFactorial(Symbol('x'), Symbol('x')), cosh(Integer(18446744073709551617)))",
+      "pin": "StrictLessThan(RisingFactorial(Symbol('x'), Symbol('x')), cosh(Integer(18446744073709551617)))",
+      "extension_sha256": "1a653c253649b37ebe947ed4f00fd7ea1a61edbbb24157262147de3048791176"
+    },
+    {
+      "tsv_line": 1942,
+      "id": "f5d0a213ab674f33c",
+      "case": {
+        "desc": [
+          "fn",
+          "polylog_2",
+          [
+            "pw",
+            [
+              "int",
+              0
+            ],
+            [
+              "rel",
+              "Ne",
+              [
+                "sym",
+                "x"
+              ],
+              [
+                "fn",
+                "assoc_legendre_1",
+                [
+                  "sym",
+                  "x"
+                ],
+                [
+                  "int",
+                  2
+                ]
+              ]
+            ],
+            [
+              "int",
+              1
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "trigsimp",
+        "arg": null
+      },
+      "source": "polylog(2, Piecewise((Integer(0), Ne(x, assoc_legendre(x, 1, Integer(2)))), (Integer(1), True)))",
+      "symbols": {
+        "x": {}
+      },
+      "reference_error": [
+        "ValueError",
+        "assoc_legendre : abs('2nd index') must be <= '1st index' (got 0, 1)"
+      ],
+      "native": "polylog(Integer(2), Piecewise(ExprCondPair(Integer(0), Unequality(Symbol('x'), assoc_legendre(Symbol('x'), Integer(1), Integer(2)))), ExprCondPair(Integer(1), true)))",
+      "pin": "polylog(Integer(2), Piecewise(ExprCondPair(Integer(0), Unequality(Symbol('x'), assoc_legendre(Symbol('x'), Integer(1), Integer(2)))), ExprCondPair(Integer(1), true)))",
+      "extension_sha256": "1a653c253649b37ebe947ed4f00fd7ea1a61edbbb24157262147de3048791176"
+    }
+  ],
+  "verified_interval_guard_extension_sha256": "d0c86d2369ab5f4eff65ebb698401e04924b3b481cd9216f1ea3c63daaa86b86"
+}

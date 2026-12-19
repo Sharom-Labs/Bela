@@ -1,0 +1,24 @@
+{
+  "answer": "(x**2 + y**3, 1)",
+  "call": {
+    "expression": "call(lib, op, args, kwargs) of just/capi/gen_capi_native_tests.py",
+    "inputs": {
+      "args": [
+        [
+          "E",
+          "x**2 + y**3"
+        ]
+      ],
+      "kwargs": {},
+      "op": "Mul.as_base_exp"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.3",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

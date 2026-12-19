@@ -1,0 +1,62 @@
+{
+  "answer": "HolonomicFunction((2) + (-2*x)*Dx + (x - 1/2)*Dx**2, x, 0, [1, 4])",
+  "call": {
+    "expression": "outcome of eval(call) with E = eval(setup): srepr, str with dummy names, or exception class",
+    "inputs": {
+      "call": "str(E)",
+      "fresh_process": false,
+      "setup": "expr_to_holonomic(2*x + exp(2*x), x)",
+      "symbols": {
+        "A": {
+          "commutative": false
+        },
+        "B": {
+          "commutative": false
+        },
+        "c": {
+          "complex": true,
+          "finite": true
+        },
+        "e": {
+          "even": true
+        },
+        "k": {
+          "integer": true
+        },
+        "m": {
+          "integer": true,
+          "nonnegative": true
+        },
+        "n": {
+          "negative": true
+        },
+        "o": {
+          "odd": true
+        },
+        "p": {
+          "positive": true
+        },
+        "q": {
+          "rational": true
+        },
+        "r": {
+          "real": true
+        },
+        "w": {
+          "nonzero": true
+        },
+        "x": {},
+        "y": {},
+        "z": {}
+      }
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.3",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

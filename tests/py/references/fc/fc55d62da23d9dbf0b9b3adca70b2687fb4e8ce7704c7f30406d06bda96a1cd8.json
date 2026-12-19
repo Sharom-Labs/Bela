@@ -1,0 +1,18 @@
+{
+  "answer": "(Integer(1), [(Add(Pow(Symbol('x0'), Integer(2)), Mul(Integer(-1), Integer(6), Symbol('x0'), Pow(Symbol('x4'), Integer(2)), Symbol('x5')), Mul(Integer(20), Symbol('x1'), Symbol('x2')), Mul(Integer(10), Symbol('x1'), Symbol('x3')), Mul(Integer(-1), Integer(25), Symbol('x2'), Symbol('x5')), Mul(Integer(8), Symbol('x5')), Integer(-27)), 1), (Add(Pow(Symbol('x0'), Integer(2)), Mul(Integer(21), Symbol('x0'), Symbol('x3')), Mul(Integer(22), Symbol('x1'), Symbol('x3'), Symbol('x4')), Mul(Integer(-1), Integer(8), Symbol('x2'), Symbol('x4'), Symbol('x5')), Mul(Integer(25), Pow(Symbol('x4'), Integer(2)), Symbol('x5'), Symbol('x6')), Mul(Integer(-1), Integer(20), Symbol('x5'), Symbol('x6')), Integer(-9)), 1), (Add(Pow(Symbol('x0'), Integer(3)), Mul(Integer(8), Symbol('x0'), Symbol('x5')), Mul(Integer(11), Symbol('x2'), Symbol('x4'), Symbol('x6')), Mul(Integer(-1), Integer(7), Symbol('x2'), Symbol('x4')), Mul(Integer(29), Symbol('x2')), Symbol('x4'), Integer(6)), 1)])",
+  "call": {
+    "expression": "factor_list of an expanded sparse polynomial, with seed 0 (srepr)",
+    "inputs": {
+      "source": "(((8) + (-25)*x2**1*1**1 + (-6)*x0**1*x4**2)*x5 + x0**2 + (10)*x1**1*x3**1 + (-27) + (20)*x1**1*x2**1*1**1)*(((25)*x4**2*x6**1 + (-8)*x2**1*x4**1 + (-20)*x6**1)*x5 + x0**2 + (22)*x1**1*x3**1*x4**1 + (21)*x0**1*x3**1 + (-9))*(((-7)*x2**1 + (1)*1**1 + (11)*x2**1*1**1*x6**1)*x4 + x0**3 + (29)*x2**1 + (8)*x0**1*1**1*x5**1 + (6))",
+      "variables": 7
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.0",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

@@ -1,0 +1,1 @@
+{"kind":"expr","op":"simplify","arg":null,"desc":["fn","acoth",["sub",["sym","y"],["sym","x"]]]}

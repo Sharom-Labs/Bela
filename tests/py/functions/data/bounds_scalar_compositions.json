@@ -1,0 +1,607 @@
+{
+  "note": "34 composed complex/hyperbolic/Fu observations follow only the inspected full-real-bounds real-scalar domain guard. No other error/output is waived.",
+  "cases": [
+    {
+      "id": 0,
+      "spec": {
+        "kind": "complex",
+        "source": "sec(oo)/0",
+        "deep": false
+      },
+      "old": [
+        "ok",
+        [
+          "AccumulationBounds(-oo, oo)",
+          "AccumulationBounds(-oo, oo)"
+        ]
+      ],
+      "expected": [
+        "ok",
+        [
+          "Mul(nan, AccumulationBounds(-oo, oo))",
+          "Mul(nan, AccumulationBounds(-oo, oo))"
+        ]
+      ],
+      "hits": 2
+    },
+    {
+      "id": 1,
+      "spec": {
+        "kind": "complex",
+        "source": "sec(oo)/0",
+        "deep": true
+      },
+      "old": [
+        "ok",
+        [
+          "AccumulationBounds(-oo, oo)",
+          "AccumulationBounds(-oo, oo)"
+        ]
+      ],
+      "expected": [
+        "ok",
+        [
+          "Mul(nan, AccumulationBounds(-oo, oo))",
+          "Mul(nan, AccumulationBounds(-oo, oo))"
+        ]
+      ],
+      "hits": 2
+    },
+    {
+      "id": 2,
+      "spec": {
+        "kind": "complex",
+        "source": "AccumBounds(-oo,oo)*x",
+        "deep": false
+      },
+      "old": [
+        "ok",
+        [
+          "AccumulationBounds(-oo, oo)",
+          "Integer(0)"
+        ]
+      ],
+      "expected": [
+        "ok",
+        [
+          "AccumulationBounds(-oo, oo)",
+          "AccumulationBounds(-oo, oo)"
+        ]
+      ],
+      "hits": 1
+    },
+    {
+      "id": 3,
+      "spec": {
+        "kind": "complex",
+        "source": "AccumBounds(-oo,oo)*x",
+        "deep": true
+      },
+      "old": [
+        "ok",
+        [
+          "AccumulationBounds(-oo, oo)",
+          "Integer(0)"
+        ]
+      ],
+      "expected": [
+        "ok",
+        [
+          "AccumulationBounds(-oo, oo)",
+          "AccumulationBounds(-oo, oo)"
+        ]
+      ],
+      "hits": 1
+    },
+    {
+      "id": 4,
+      "spec": {
+        "kind": "hyperbolic",
+        "source": "I*oo",
+        "function": "tanh"
+      },
+      "old": [
+        "ok",
+        "AccumulationBounds(-oo, oo)"
+      ],
+      "expected": [
+        "ok",
+        "Mul(I, AccumulationBounds(-oo, oo))"
+      ],
+      "hits": 1
+    },
+    {
+      "id": 5,
+      "spec": {
+        "kind": "hyperbolic",
+        "source": "I*oo",
+        "function": "coth"
+      },
+      "old": [
+        "ok",
+        "AccumulationBounds(-oo, oo)"
+      ],
+      "expected": [
+        "ok",
+        "Mul(Mul(Integer(-1), I), AccumulationBounds(-oo, oo))"
+      ],
+      "hits": 1
+    },
+    {
+      "id": 6,
+      "spec": {
+        "kind": "hyperbolic",
+        "source": "-I*oo",
+        "function": "tanh"
+      },
+      "old": [
+        "ok",
+        "AccumulationBounds(-oo, oo)"
+      ],
+      "expected": [
+        "ok",
+        "Mul(Mul(Integer(-1), I), AccumulationBounds(-oo, oo))"
+      ],
+      "hits": 1
+    },
+    {
+      "id": 7,
+      "spec": {
+        "kind": "hyperbolic",
+        "source": "-I*oo",
+        "function": "coth"
+      },
+      "old": [
+        "ok",
+        "AccumulationBounds(-oo, oo)"
+      ],
+      "expected": [
+        "ok",
+        "Mul(I, AccumulationBounds(-oo, oo))"
+      ],
+      "hits": 1
+    },
+    {
+      "id": 8,
+      "spec": {
+        "kind": "hyperbolic",
+        "source": "sqrt(-oo)",
+        "function": "tanh"
+      },
+      "old": [
+        "ok",
+        "AccumulationBounds(-oo, oo)"
+      ],
+      "expected": [
+        "ok",
+        "Mul(I, AccumulationBounds(-oo, oo))"
+      ],
+      "hits": 1
+    },
+    {
+      "id": 9,
+      "spec": {
+        "kind": "hyperbolic",
+        "source": "sqrt(-oo)",
+        "function": "coth"
+      },
+      "old": [
+        "ok",
+        "AccumulationBounds(-oo, oo)"
+      ],
+      "expected": [
+        "ok",
+        "Mul(Mul(Integer(-1), I), AccumulationBounds(-oo, oo))"
+      ],
+      "hits": 1
+    },
+    {
+      "id": 10,
+      "spec": {
+        "kind": "hyperbolic",
+        "source": "(-oo)**Rational(3,2)",
+        "function": "tanh"
+      },
+      "old": [
+        "ok",
+        "AccumulationBounds(-oo, oo)"
+      ],
+      "expected": [
+        "ok",
+        "Mul(Mul(Integer(-1), I), AccumulationBounds(-oo, oo))"
+      ],
+      "hits": 1
+    },
+    {
+      "id": 11,
+      "spec": {
+        "kind": "hyperbolic",
+        "source": "(-oo)**Rational(3,2)",
+        "function": "coth"
+      },
+      "old": [
+        "ok",
+        "AccumulationBounds(-oo, oo)"
+      ],
+      "expected": [
+        "ok",
+        "Mul(I, AccumulationBounds(-oo, oo))"
+      ],
+      "hits": 1
+    },
+    {
+      "id": 12,
+      "spec": {
+        "kind": "hyperbolic",
+        "source": "asin(Abs(-oo))",
+        "function": "tanh"
+      },
+      "old": [
+        "ok",
+        "AccumulationBounds(-oo, oo)"
+      ],
+      "expected": [
+        "ok",
+        "Mul(Mul(Integer(-1), I), AccumulationBounds(-oo, oo))"
+      ],
+      "hits": 1
+    },
+    {
+      "id": 13,
+      "spec": {
+        "kind": "hyperbolic",
+        "source": "asin(Abs(-oo))",
+        "function": "coth"
+      },
+      "old": [
+        "ok",
+        "AccumulationBounds(-oo, oo)"
+      ],
+      "expected": [
+        "ok",
+        "Mul(I, AccumulationBounds(-oo, oo))"
+      ],
+      "hits": 1
+    },
+    {
+      "id": 14,
+      "spec": {
+        "kind": "hyperbolic",
+        "source": "I*AccumBounds(-1,1)",
+        "function": "coth"
+      },
+      "old": [
+        "ok",
+        "AccumulationBounds(-oo, oo)"
+      ],
+      "expected": [
+        "ok",
+        "Mul(Mul(Integer(-1), I), AccumulationBounds(-oo, oo))"
+      ],
+      "hits": 1
+    },
+    {
+      "id": 15,
+      "spec": {
+        "kind": "hyperbolic",
+        "source": "-I*AccumBounds(-1,1)",
+        "function": "coth"
+      },
+      "old": [
+        "ok",
+        "AccumulationBounds(-oo, oo)"
+      ],
+      "expected": [
+        "ok",
+        "Mul(Mul(Integer(-1), I), AccumulationBounds(-oo, oo))"
+      ],
+      "hits": 1
+    },
+    {
+      "id": 16,
+      "spec": {
+        "kind": "hyperbolic",
+        "source": "I*AccumBounds(1,2)",
+        "function": "tanh"
+      },
+      "old": [
+        "ok",
+        "AccumulationBounds(-oo, oo)"
+      ],
+      "expected": [
+        "ok",
+        "Mul(I, AccumulationBounds(-oo, oo))"
+      ],
+      "hits": 1
+    },
+    {
+      "id": 17,
+      "spec": {
+        "kind": "hyperbolic",
+        "source": "-I*AccumBounds(1,2)",
+        "function": "tanh"
+      },
+      "old": [
+        "ok",
+        "AccumulationBounds(-oo, oo)"
+      ],
+      "expected": [
+        "ok",
+        "Mul(I, AccumulationBounds(-oo, oo))"
+      ],
+      "hits": 1
+    },
+    {
+      "id": 18,
+      "spec": {
+        "kind": "hyperbolic",
+        "source": "I*AccumBounds(-oo,oo)",
+        "function": "sinh"
+      },
+      "old": [
+        "ok",
+        "sinh(AccumulationBounds(-oo, oo))"
+      ],
+      "expected": [
+        "ok",
+        "Mul(I, AccumulationBounds(Integer(-1), Integer(1)))"
+      ],
+      "hits": 1
+    },
+    {
+      "id": 19,
+      "spec": {
+        "kind": "hyperbolic",
+        "source": "I*AccumBounds(-oo,oo)",
+        "function": "cosh"
+      },
+      "old": [
+        "ok",
+        "cosh(AccumulationBounds(-oo, oo))"
+      ],
+      "expected": [
+        "ok",
+        "AccumulationBounds(Integer(-1), Integer(1))"
+      ],
+      "hits": 1
+    },
+    {
+      "id": 20,
+      "spec": {
+        "kind": "hyperbolic",
+        "source": "I*AccumBounds(-oo,oo)",
+        "function": "tanh"
+      },
+      "old": [
+        "ok",
+        "tanh(AccumulationBounds(-oo, oo))"
+      ],
+      "expected": [
+        "ok",
+        "Mul(I, AccumulationBounds(-oo, oo))"
+      ],
+      "hits": 2
+    },
+    {
+      "id": 21,
+      "spec": {
+        "kind": "hyperbolic",
+        "source": "I*AccumBounds(-oo,oo)",
+        "function": "coth"
+      },
+      "old": [
+        "ok",
+        "coth(AccumulationBounds(-oo, oo))"
+      ],
+      "expected": [
+        "ok",
+        "Mul(Mul(Integer(-1), I), AccumulationBounds(-oo, oo))"
+      ],
+      "hits": 2
+    },
+    {
+      "id": 22,
+      "spec": {
+        "kind": "hyperbolic",
+        "source": "I*AccumBounds(-oo,oo)",
+        "function": "sech"
+      },
+      "old": [
+        "ok",
+        "sech(AccumulationBounds(-oo, oo))"
+      ],
+      "expected": [
+        "ok",
+        "AccumulationBounds(-oo, oo)"
+      ],
+      "hits": 1
+    },
+    {
+      "id": 23,
+      "spec": {
+        "kind": "hyperbolic",
+        "source": "I*AccumBounds(-oo,oo)",
+        "function": "csch"
+      },
+      "old": [
+        "ok",
+        "csch(AccumulationBounds(-oo, oo))"
+      ],
+      "expected": [
+        "ok",
+        "Mul(I, AccumulationBounds(-oo, oo))"
+      ],
+      "hits": 1
+    },
+    {
+      "id": 24,
+      "spec": {
+        "kind": "hyperbolic",
+        "source": "-I*AccumBounds(-oo,oo)",
+        "function": "sinh"
+      },
+      "old": [
+        "ok",
+        "sinh(AccumulationBounds(-oo, oo))"
+      ],
+      "expected": [
+        "ok",
+        "Mul(I, AccumulationBounds(Integer(-1), Integer(1)))"
+      ],
+      "hits": 1
+    },
+    {
+      "id": 25,
+      "spec": {
+        "kind": "hyperbolic",
+        "source": "-I*AccumBounds(-oo,oo)",
+        "function": "cosh"
+      },
+      "old": [
+        "ok",
+        "cosh(AccumulationBounds(-oo, oo))"
+      ],
+      "expected": [
+        "ok",
+        "AccumulationBounds(Integer(-1), Integer(1))"
+      ],
+      "hits": 1
+    },
+    {
+      "id": 26,
+      "spec": {
+        "kind": "hyperbolic",
+        "source": "-I*AccumBounds(-oo,oo)",
+        "function": "tanh"
+      },
+      "old": [
+        "ok",
+        "tanh(AccumulationBounds(-oo, oo))"
+      ],
+      "expected": [
+        "ok",
+        "Mul(I, AccumulationBounds(-oo, oo))"
+      ],
+      "hits": 2
+    },
+    {
+      "id": 27,
+      "spec": {
+        "kind": "hyperbolic",
+        "source": "-I*AccumBounds(-oo,oo)",
+        "function": "coth"
+      },
+      "old": [
+        "ok",
+        "coth(AccumulationBounds(-oo, oo))"
+      ],
+      "expected": [
+        "ok",
+        "Mul(Mul(Integer(-1), I), AccumulationBounds(-oo, oo))"
+      ],
+      "hits": 2
+    },
+    {
+      "id": 28,
+      "spec": {
+        "kind": "hyperbolic",
+        "source": "-I*AccumBounds(-oo,oo)",
+        "function": "sech"
+      },
+      "old": [
+        "ok",
+        "sech(AccumulationBounds(-oo, oo))"
+      ],
+      "expected": [
+        "ok",
+        "AccumulationBounds(-oo, oo)"
+      ],
+      "hits": 1
+    },
+    {
+      "id": 29,
+      "spec": {
+        "kind": "hyperbolic",
+        "source": "-I*AccumBounds(-oo,oo)",
+        "function": "csch"
+      },
+      "old": [
+        "ok",
+        "csch(AccumulationBounds(-oo, oo))"
+      ],
+      "expected": [
+        "ok",
+        "Mul(I, AccumulationBounds(-oo, oo))"
+      ],
+      "hits": 1
+    },
+    {
+      "id": 30,
+      "spec": {
+        "kind": "trig",
+        "source": "tan(x-oo)",
+        "operation": "matching"
+      },
+      "old": [
+        "ok",
+        "AccumulationBounds(-oo, oo)"
+      ],
+      "expected": [
+        "ok",
+        "tan(Add(Symbol('x'), -oo))"
+      ],
+      "hits": 5
+    },
+    {
+      "id": 31,
+      "spec": {
+        "kind": "trig",
+        "source": "tan(x-oo)",
+        "operation": "TR12"
+      },
+      "old": [
+        "ok",
+        "Mul(Add(tan(Symbol('x')), AccumulationBounds(-oo, oo)), AccumulationBounds(-oo, oo))"
+      ],
+      "expected": [
+        "ok",
+        "Mul(Pow(Add(Mul(Integer(-1), tan(Symbol('x')), AccumulationBounds(-oo, oo)), Integer(1)), Integer(-1)), Add(tan(Symbol('x')), AccumulationBounds(-oo, oo)))"
+      ],
+      "hits": 1
+    },
+    {
+      "id": 32,
+      "spec": {
+        "kind": "trig",
+        "source": "tan(x+oo)",
+        "operation": "matching"
+      },
+      "old": [
+        "ok",
+        "AccumulationBounds(-oo, oo)"
+      ],
+      "expected": [
+        "ok",
+        "tan(Add(Symbol('x'), oo))"
+      ],
+      "hits": 5
+    },
+    {
+      "id": 33,
+      "spec": {
+        "kind": "trig",
+        "source": "tan(x+oo)",
+        "operation": "TR12"
+      },
+      "old": [
+        "ok",
+        "Mul(Add(tan(Symbol('x')), AccumulationBounds(-oo, oo)), AccumulationBounds(-oo, oo))"
+      ],
+      "expected": [
+        "ok",
+        "Mul(Pow(Add(Mul(Integer(-1), tan(Symbol('x')), AccumulationBounds(-oo, oo)), Integer(1)), Integer(-1)), Add(tan(Symbol('x')), AccumulationBounds(-oo, oo)))"
+      ],
+      "hits": 1
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "answer": "Add(Mul(Rational(331813888, 81), Pow(Symbol('u'), Integer(18))), Mul(Rational(2959267818151, 14580), Pow(Symbol('u'), Integer(17))), Mul(Integer(-1), Rational(284799129136657, 36450), Pow(Symbol('u'), Integer(16))), Mul(Rational(36951540711815347, 729000), Pow(Symbol('u'), Integer(15))), Mul(Rational(1019815820760087203, 9720000), Pow(Symbol('u'), Integer(14))), Mul(Rational(4125844361830314817, 29160000), Pow(Symbol('u'), Integer(13))), Mul(Rational(36240541340273939981, 233280000), Pow(Symbol('u'), Integer(12))), Mul(Rational(370976721302209672199, 2916000000), Pow(Symbol('u'), Integer(11))), Mul(Rational(10038331521737237713961, 116640000000), Pow(Symbol('u'), Integer(10))), Mul(Rational(5694776375915245913749, 116640000000), Pow(Symbol('u'), Integer(9))), Mul(Rational(32633416889250236911183, 1555200000000), Pow(Symbol('u'), Integer(8))), Mul(Rational(62944208620530524341019, 8294400000000), Pow(Symbol('u'), Integer(7))), Mul(Rational(3817854351895282392120091, 1866240000000000), Pow(Symbol('u'), Integer(6))), Mul(Rational(16782911955281310803203, 46656000000000), Pow(Symbol('u'), Integer(5))), Mul(Rational(32122779036534183677, 388800000000), Pow(Symbol('u'), Integer(4))), Mul(Rational(93118537969266053, 9720000000), Pow(Symbol('u'), Integer(3))), Mul(Rational(96371728653719, 10800000), Pow(Symbol('u'), Integer(2))), Mul(Rational(4101759522989, 4050000), Symbol('u')), Rational(154540559171, 405000))",
+  "call": {
+    "expression": "ordered resultant in v, with row-block parity for degree swaps (srepr)",
+    "inputs": {
+      "f": "Rational(-6, 3)*v**0*u**1+Rational(-11, 4)*v**0*u**2+Rational(17, 1)*v**1*u**2+Rational(-16, 5)*v**2*u**0+Rational(-12, 1)*v**2*u**2+Rational(4, 4)*v**3*u**1+Rational(5, 2)*v**4*u**0+Rational(4, 1)*v**4*u**2+Rational(-9, 6)*v**5*u**0+Rational(-20, 1)*v**5*u**1+Rational(14, 5)*v**6*u**0+Rational(-1, 1)*v**6*u**1",
+      "g": "Rational(6, 3)*v**0*u**0+Rational(9, 5)*v**0*u**1+Rational(4, 1)*v**0*u**2+Rational(2, 1)*v**1*u**0+Rational(-3, 1)*v**1*u**1+Rational(2, 6)*v**1*u**2+Rational(-10, 3)*v**2*u**1+Rational(-11, 4)*v**3*u**0+Rational(19, 6)*v**4*u**0+Rational(8, 1)*v**4*u**1"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.0",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

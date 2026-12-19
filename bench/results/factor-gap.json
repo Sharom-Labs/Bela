@@ -1,0 +1,2499 @@
+{
+  "baseline_revision": "3ceee2d8b09b9b08c98edeaa51dbb2277c521a97",
+  "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+  "python": "3.14.0 (main, Oct 10 2025, 12:54:13) [Clang 20.1.4 ]",
+  "sympy_version": "1.14.0",
+  "flint_version": "0.9.0",
+  "threads": 1,
+  "repetitions": 3,
+  "manifest": [
+    {
+      "id": "degree50",
+      "size": 50,
+      "setup": "x,y=symbols('x y')",
+      "prep": "p=Poly(expand(prod(x**k+k for k in range(1,10))*(x**5+11)),x)",
+      "code": "result=factor_list(p)",
+      "origin": "bench/bigint_univariate.py and bench/workloads/scaling.py; degree50 same product family"
+    },
+    {
+      "id": "degree100",
+      "size": 100,
+      "setup": "x,y=symbols('x y')",
+      "prep": "p=Poly(expand(prod(x**k+2*k+1 for k in range(1,14))*(x**9-7)),x)",
+      "code": "result=factor_list(p)",
+      "origin": "bench/bigint_univariate.py and bench/workloads/scaling.py; degree50 same product family"
+    },
+    {
+      "id": "degree200",
+      "size": 200,
+      "setup": "x,y=symbols('x y')",
+      "prep": "p=Poly(expand(prod(x**(2*k)-k*x+1 for k in range(1,14))*(x**18+x+11)),x)",
+      "code": "result=factor_list(p)",
+      "origin": "bench/bigint_univariate.py and bench/workloads/scaling.py; degree50 same product family"
+    },
+    {
+      "id": "dense_bivariate4",
+      "size": 4,
+      "setup": "x,y=symbols('x y')",
+      "prep": "p=Poly(expand((x**2+y+1)**4*(x*y-2)**4*(x+y**2-3)),x,y)",
+      "code": "result=factor_list(p)",
+      "origin": "bench/bigint_univariate.py and bench/workloads/scaling.py; degree50 same product family"
+    }
+  ],
+  "measurements": [
+    {
+      "case": "degree50",
+      "before": {
+        "wall": [
+          0.010288957506418228,
+          0.00753241591155529,
+          0.005897084251046181
+        ],
+        "cpu": [
+          0.0063790000000000235,
+          0.007442000000000004,
+          0.005876999999999966
+        ],
+        "median": 0.00753241591155529,
+        "median_cpu": 0.0063790000000000235
+      },
+      "after": {
+        "wall": [
+          0.005187457427382469,
+          0.005164957605302334,
+          0.004855874925851822
+        ],
+        "cpu": [
+          0.005192000000000002,
+          0.005170000000000008,
+          0.004840999999999984
+        ],
+        "median": 0.005164957605302334,
+        "median_cpu": 0.005170000000000008
+      },
+      "flint": {
+        "wall": [
+          0.010029874742031097,
+          0.0027692504227161407,
+          0.002099834382534027
+        ],
+        "cpu": [
+          0.004390999999999978,
+          0.0027639999999999887,
+          0.0021039999999999948
+        ],
+        "median": 0.0027692504227161407,
+        "median_cpu": 0.0027639999999999887
+      },
+      "python": {
+        "wall": [
+          0.1599140428006649,
+          0.19929820764809847,
+          0.17318354081362486
+        ],
+        "cpu": [
+          0.15968,
+          0.183752,
+          0.172624
+        ],
+        "median": 0.17318354081362486,
+        "median_cpu": 0.172624
+      },
+      "byte_identical": true,
+      "native_speedup": 1.4583693588931939
+    },
+    {
+      "case": "degree100",
+      "before": {
+        "wall": [
+          0.06128570903092623,
+          0.06761083379387856,
+          0.06698387488722801
+        ],
+        "cpu": [
+          0.059961000000000014,
+          0.06487399999999999,
+          0.06601099999999999
+        ],
+        "median": 0.06698387488722801,
+        "median_cpu": 0.06487399999999999
+      },
+      "after": {
+        "wall": [
+          0.049738625064492226,
+          0.0532041247934103,
+          0.06435674987733364
+        ],
+        "cpu": [
+          0.049604999999999955,
+          0.053096000000000004,
+          0.05985099999999999
+        ],
+        "median": 0.0532041247934103,
+        "median_cpu": 0.053096000000000004
+      },
+      "flint": {
+        "wall": [
+          0.005845208652317524,
+          0.005124333314597607,
+          0.005465958267450333
+        ],
+        "cpu": [
+          0.00553300000000001,
+          0.005112000000000005,
+          0.005459000000000047
+        ],
+        "median": 0.005465958267450333,
+        "median_cpu": 0.005459000000000047
+      },
+      "python": {
+        "wall": [
+          1.0383541658520699,
+          1.0504436660557985,
+          0.9249479584395885
+        ],
+        "cpu": [
+          1.013366,
+          0.9919509999999999,
+          0.9232060000000001
+        ],
+        "median": 1.0383541658520699,
+        "median_cpu": 0.9919509999999999
+      },
+      "byte_identical": true,
+      "native_speedup": 1.2589977778475632
+    },
+    {
+      "case": "degree200",
+      "before": {
+        "wall": [
+          0.5010179998353124,
+          0.4248085003346205,
+          0.4585139574483037
+        ],
+        "cpu": [
+          0.485518,
+          0.424053,
+          0.452593
+        ],
+        "median": 0.4585139574483037,
+        "median_cpu": 0.452593
+      },
+      "after": {
+        "wall": [
+          0.45454325061291456,
+          0.36138750053942204,
+          0.349333374761045
+        ],
+        "cpu": [
+          0.383735,
+          0.354371,
+          0.34479400000000004
+        ],
+        "median": 0.36138750053942204,
+        "median_cpu": 0.354371
+      },
+      "flint": {
+        "wall": [
+          0.018121457658708096,
+          0.014470583759248257,
+          0.015026458539068699
+        ],
+        "cpu": [
+          0.016106999999999982,
+          0.014475000000000016,
+          0.01500900000000005
+        ],
+        "median": 0.015026458539068699,
+        "median_cpu": 0.01500900000000005
+      },
+      "python": {
+        "wall": [
+          11.926154750399292,
+          11.44465845823288,
+          12.695717916823924
+        ],
+        "cpu": [
+          11.63728,
+          11.057077999999999,
+          12.017506000000001
+        ],
+        "median": 11.926154750399292,
+        "median_cpu": 11.63728
+      },
+      "byte_identical": true,
+      "native_speedup": 1.268759867908842
+    },
+    {
+      "case": "dense_bivariate4",
+      "before": {
+        "wall": [
+          0.0019512074068188667,
+          0.002534625120460987,
+          0.0017479173839092255
+        ],
+        "cpu": [
+          0.001707000000000014,
+          0.0025249999999999995,
+          0.0017469999999999986
+        ],
+        "median": 0.0019512074068188667,
+        "median_cpu": 0.0017469999999999986
+      },
+      "after": {
+        "wall": [
+          0.001533416099846363,
+          0.0015992922708392143,
+          0.0020067915320396423
+        ],
+        "cpu": [
+          0.0015359999999999818,
+          0.001593000000000011,
+          0.002004999999999979
+        ],
+        "median": 0.0015992922708392143,
+        "median_cpu": 0.001593000000000011
+      },
+      "flint": {
+        "wall": [
+          0.007630707696080208,
+          0.008022790774703026,
+          0.0069175418466329575
+        ],
+        "cpu": [
+          0.007219999999999949,
+          0.008012000000000019,
+          0.0069210000000000105
+        ],
+        "median": 0.007630707696080208,
+        "median_cpu": 0.007219999999999949
+      },
+      "python": {
+        "wall": [
+          0.006376749835908413,
+          0.005751500837504864,
+          0.005750499665737152
+        ],
+        "cpu": [
+          0.0063249999999999695,
+          0.00575500000000001,
+          0.005753000000000008
+        ],
+        "median": 0.005751500837504864,
+        "median_cpu": 0.00575500000000001
+      },
+      "byte_identical": true,
+      "native_speedup": 1.2200442923387531
+    }
+  ],
+  "stage_clock_diagnostics": [
+    {
+      "case": "50",
+      "baseline": true,
+      "stage": "arithmetic.monic_mod_div",
+      "calls": [
+        144,
+        144,
+        144
+      ],
+      "inclusive": [
+        0.001487583,
+        0.001412624,
+        0.001391297
+      ],
+      "exclusive": [
+        0.001487583,
+        0.001412624,
+        0.001391297
+      ],
+      "median_inclusive": 0.001412624,
+      "median_exclusive": 0.001412624
+    },
+    {
+      "case": "50",
+      "baseline": true,
+      "stage": "arithmetic.poly_mul",
+      "calls": [
+        666,
+        666,
+        666
+      ],
+      "inclusive": [
+        0.000860148,
+        0.00077651,
+        0.000774842
+      ],
+      "exclusive": [
+        0.000860148,
+        0.00077651,
+        0.000774842
+      ],
+      "median_inclusive": 0.00077651,
+      "median_exclusive": 0.00077651
+    },
+    {
+      "case": "50",
+      "baseline": true,
+      "stage": "hensel.factor_correction",
+      "calls": [
+        72,
+        72,
+        72
+      ],
+      "inclusive": [
+        0.001761877,
+        0.001655285,
+        0.001605876
+      ],
+      "exclusive": [
+        0.000620654,
+        0.000595947,
+        0.000559497
+      ],
+      "median_inclusive": 0.001655285,
+      "median_exclusive": 0.000595947
+    },
+    {
+      "case": "50",
+      "baseline": true,
+      "stage": "hensel.lift",
+      "calls": [
+        37,
+        37,
+        37
+      ],
+      "inclusive": [
+        0.003860416,
+        0.003591375,
+        0.00352175
+      ],
+      "exclusive": [
+        0.000187828,
+        0.000154043,
+        0.000148626
+      ],
+      "median_inclusive": 0.003591375,
+      "median_exclusive": 0.000154043
+    },
+    {
+      "case": "50",
+      "baseline": true,
+      "stage": "hensel.step",
+      "calls": [
+        72,
+        72,
+        72
+      ],
+      "inclusive": [
+        0.003672588,
+        0.003437332,
+        0.003373124
+      ],
+      "exclusive": [
+        0.000716122,
+        0.000664126,
+        0.000658364
+      ],
+      "median_inclusive": 0.003437332,
+      "median_exclusive": 0.000664126
+    },
+    {
+      "case": "50",
+      "baseline": true,
+      "stage": "modular.edf",
+      "calls": [
+        1,
+        1,
+        1
+      ],
+      "inclusive": [
+        0.000130125,
+        0.000109292,
+        0.000114959
+      ],
+      "exclusive": [
+        0.000130125,
+        0.000109292,
+        0.000114959
+      ],
+      "median_inclusive": 0.000114959,
+      "median_exclusive": 0.000114959
+    },
+    {
+      "case": "50",
+      "baseline": true,
+      "stage": "modular.prime_ddf",
+      "calls": [
+        1,
+        1,
+        1
+      ],
+      "inclusive": [
+        0.001966417,
+        0.001674792,
+        0.001798875
+      ],
+      "exclusive": [
+        0.001966417,
+        0.001674792,
+        0.001798875
+      ],
+      "median_inclusive": 0.001798875,
+      "median_exclusive": 0.001798875
+    },
+    {
+      "case": "50",
+      "baseline": true,
+      "stage": "total",
+      "calls": [
+        1,
+        1,
+        1
+      ],
+      "inclusive": [
+        0.006927458,
+        0.005676542,
+        0.005728292
+      ],
+      "exclusive": [
+        0.006927458,
+        0.005676542,
+        0.005728292
+      ],
+      "median_inclusive": 0.005728292,
+      "median_exclusive": 0.005728292
+    },
+    {
+      "case": "50",
+      "baseline": false,
+      "stage": "arithmetic.monic_mod_div",
+      "calls": [
+        126,
+        126,
+        126
+      ],
+      "inclusive": [
+        0.00108942,
+        0.00109238,
+        0.001035459
+      ],
+      "exclusive": [
+        0.00108942,
+        0.00109238,
+        0.001035459
+      ],
+      "median_inclusive": 0.00108942,
+      "median_exclusive": 0.00108942
+    },
+    {
+      "case": "50",
+      "baseline": false,
+      "stage": "arithmetic.poly_mul",
+      "calls": [
+        576,
+        576,
+        576
+      ],
+      "inclusive": [
+        0.000505172,
+        0.000542578,
+        0.000524685
+      ],
+      "exclusive": [
+        0.000505172,
+        0.000542578,
+        0.000524685
+      ],
+      "median_inclusive": 0.000524685,
+      "median_exclusive": 0.000524685
+    },
+    {
+      "case": "50",
+      "baseline": false,
+      "stage": "hensel.factor_correction",
+      "calls": [
+        72,
+        72,
+        72
+      ],
+      "inclusive": [
+        0.001590756,
+        0.001671415,
+        0.001578625
+      ],
+      "exclusive": [
+        0.000551791,
+        0.00058025,
+        0.000554072
+      ],
+      "median_inclusive": 0.001590756,
+      "median_exclusive": 0.000554072
+    },
+    {
+      "case": "50",
+      "baseline": false,
+      "stage": "hensel.lift",
+      "calls": [
+        37,
+        37,
+        37
+      ],
+      "inclusive": [
+        0.002630583,
+        0.002729333,
+        0.002615875
+      ],
+      "exclusive": [
+        0.000139705,
+        0.000148088,
+        0.000141671
+      ],
+      "median_inclusive": 0.002630583,
+      "median_exclusive": 0.000141671
+    },
+    {
+      "case": "50",
+      "baseline": false,
+      "stage": "hensel.step",
+      "calls": [
+        54,
+        54,
+        54
+      ],
+      "inclusive": [
+        0.001738086,
+        0.001786456,
+        0.001751287
+      ],
+      "exclusive": [
+        0.00035562,
+        0.000377915,
+        0.000370777
+      ],
+      "median_inclusive": 0.001751287,
+      "median_exclusive": 0.000370777
+    },
+    {
+      "case": "50",
+      "baseline": false,
+      "stage": "modular.edf",
+      "calls": [
+        1,
+        1,
+        1
+      ],
+      "inclusive": [
+        0.000101917,
+        0.000159458,
+        0.000109459
+      ],
+      "exclusive": [
+        0.000101917,
+        0.000159458,
+        0.000109459
+      ],
+      "median_inclusive": 0.000109459,
+      "median_exclusive": 0.000109459
+    },
+    {
+      "case": "50",
+      "baseline": false,
+      "stage": "modular.prime_ddf",
+      "calls": [
+        1,
+        1,
+        1
+      ],
+      "inclusive": [
+        0.001686875,
+        0.001802125,
+        0.001800625
+      ],
+      "exclusive": [
+        0.001686875,
+        0.001802125,
+        0.001800625
+      ],
+      "median_inclusive": 0.001800625,
+      "median_exclusive": 0.001800625
+    },
+    {
+      "case": "50",
+      "baseline": false,
+      "stage": "total",
+      "calls": [
+        1,
+        1,
+        1
+      ],
+      "inclusive": [
+        0.004709041,
+        0.004991166,
+        0.004813625
+      ],
+      "exclusive": [
+        0.004709041,
+        0.004991166,
+        0.004813625
+      ],
+      "median_inclusive": 0.004813625,
+      "median_exclusive": 0.004813625
+    },
+    {
+      "case": "100",
+      "baseline": true,
+      "stage": "arithmetic.monic_mod_div",
+      "calls": [
+        352,
+        352,
+        352
+      ],
+      "inclusive": [
+        0.018023785,
+        0.014566957,
+        0.011908216
+      ],
+      "exclusive": [
+        0.018023785,
+        0.014566957,
+        0.011908216
+      ],
+      "median_inclusive": 0.014566957,
+      "median_exclusive": 0.014566957
+    },
+    {
+      "case": "100",
+      "baseline": true,
+      "stage": "arithmetic.poly_mul",
+      "calls": [
+        1522,
+        1522,
+        1522
+      ],
+      "inclusive": [
+        0.009442566,
+        0.010740231,
+        0.008870664
+      ],
+      "exclusive": [
+        0.009442566,
+        0.010740231,
+        0.008870664
+      ],
+      "median_inclusive": 0.009442566,
+      "median_exclusive": 0.009442566
+    },
+    {
+      "case": "100",
+      "baseline": true,
+      "stage": "hensel.factor_correction",
+      "calls": [
+        162,
+        162,
+        162
+      ],
+      "inclusive": [
+        0.012464995,
+        0.012438039,
+        0.011067739
+      ],
+      "exclusive": [
+        0.002669145,
+        0.002742656,
+        0.002412467
+      ],
+      "median_inclusive": 0.012438039,
+      "median_exclusive": 0.002669145
+    },
+    {
+      "case": "100",
+      "baseline": true,
+      "stage": "hensel.lift",
+      "calls": [
+        55,
+        55,
+        55
+      ],
+      "inclusive": [
+        0.030805125,
+        0.026752459,
+        0.023718125
+      ],
+      "exclusive": [
+        0.000432579,
+        0.000477081,
+        0.000399289
+      ],
+      "median_inclusive": 0.026752459,
+      "median_exclusive": 0.000432579
+    },
+    {
+      "case": "100",
+      "baseline": true,
+      "stage": "hensel.step",
+      "calls": [
+        162,
+        162,
+        162
+      ],
+      "inclusive": [
+        0.030372546,
+        0.026275378,
+        0.023318836
+      ],
+      "exclusive": [
+        0.002860425,
+        0.003026912,
+        0.002656031
+      ],
+      "median_inclusive": 0.026275378,
+      "median_exclusive": 0.002860425
+    },
+    {
+      "case": "100",
+      "baseline": true,
+      "stage": "lll.exact_div",
+      "calls": [
+        43818,
+        43818,
+        43818
+      ],
+      "inclusive": [
+        0.018404495,
+        0.011924406,
+        0.011667726
+      ],
+      "exclusive": [
+        0.018404495,
+        0.011924406,
+        0.011667726
+      ],
+      "median_inclusive": 0.011924406,
+      "median_exclusive": 0.011924406
+    },
+    {
+      "case": "100",
+      "baseline": true,
+      "stage": "lll.gram",
+      "calls": [
+        3,
+        3,
+        3
+      ],
+      "inclusive": [
+        0.002287416,
+        0.002180708,
+        0.002152457
+      ],
+      "exclusive": [
+        0.001296356,
+        0.001221032,
+        0.001212275
+      ],
+      "median_inclusive": 0.002180708,
+      "median_exclusive": 0.001221032
+    },
+    {
+      "case": "100",
+      "baseline": true,
+      "stage": "lll.reduce",
+      "calls": [
+        3,
+        3,
+        3
+      ],
+      "inclusive": [
+        0.033260585,
+        0.034972542,
+        0.025700459
+      ],
+      "exclusive": [
+        0.013559734,
+        0.021827104,
+        0.012820458
+      ],
+      "median_inclusive": 0.033260585,
+      "median_exclusive": 0.013559734
+    },
+    {
+      "case": "100",
+      "baseline": true,
+      "stage": "modular.edf",
+      "calls": [
+        1,
+        1,
+        1
+      ],
+      "inclusive": [
+        0.000767667,
+        0.000684584,
+        0.000481875
+      ],
+      "exclusive": [
+        0.000767667,
+        0.000684584,
+        0.000481875
+      ],
+      "median_inclusive": 0.000684584,
+      "median_exclusive": 0.000684584
+    },
+    {
+      "case": "100",
+      "baseline": true,
+      "stage": "modular.prime_ddf",
+      "calls": [
+        1,
+        1,
+        1
+      ],
+      "inclusive": [
+        0.006444,
+        0.006415458,
+        0.006411708
+      ],
+      "exclusive": [
+        0.006444,
+        0.006415458,
+        0.006411708
+      ],
+      "median_inclusive": 0.006415458,
+      "median_exclusive": 0.006415458
+    },
+    {
+      "case": "100",
+      "baseline": true,
+      "stage": "recombine.hnf",
+      "calls": [
+        3,
+        3,
+        3
+      ],
+      "inclusive": [
+        0.000543124,
+        0.000462833,
+        0.000459416
+      ],
+      "exclusive": [
+        0.000543124,
+        0.000462833,
+        0.000459416
+      ],
+      "median_inclusive": 0.000462833,
+      "median_exclusive": 0.000462833
+    },
+    {
+      "case": "100",
+      "baseline": true,
+      "stage": "recombine.reconstruct",
+      "calls": [
+        4,
+        4,
+        4
+      ],
+      "inclusive": [
+        0.000988,
+        0.001268458,
+        0.000948042
+      ],
+      "exclusive": [
+        0.000925126,
+        0.001209831,
+        0.000893376
+      ],
+      "median_inclusive": 0.000988,
+      "median_exclusive": 0.000925126
+    },
+    {
+      "case": "100",
+      "baseline": true,
+      "stage": "recombine.total",
+      "calls": [
+        1,
+        1,
+        1
+      ],
+      "inclusive": [
+        0.069538584,
+        0.07062675,
+        0.054502917
+      ],
+      "exclusive": [
+        0.000337083,
+        0.000202541,
+        0.000189833
+      ],
+      "median_inclusive": 0.069538584,
+      "median_exclusive": 0.000202541
+    },
+    {
+      "case": "100",
+      "baseline": true,
+      "stage": "recombine.traces",
+      "calls": [
+        1,
+        1,
+        1
+      ],
+      "inclusive": [
+        0.003604667,
+        0.006967917,
+        0.003487042
+      ],
+      "exclusive": [
+        0.001044166,
+        0.002225166,
+        0.001013166
+      ],
+      "median_inclusive": 0.003604667,
+      "median_exclusive": 0.001044166
+    },
+    {
+      "case": "100",
+      "baseline": true,
+      "stage": "total",
+      "calls": [
+        1,
+        1,
+        1
+      ],
+      "inclusive": [
+        0.07724825,
+        0.078206667,
+        0.061872458
+      ],
+      "exclusive": [
+        0.07724825,
+        0.078206667,
+        0.061872458
+      ],
+      "median_inclusive": 0.07724825,
+      "median_exclusive": 0.07724825
+    },
+    {
+      "case": "100",
+      "baseline": false,
+      "stage": "arithmetic.monic_mod_div",
+      "calls": [
+        325,
+        325,
+        325
+      ],
+      "inclusive": [
+        0.010235115,
+        0.01013642,
+        0.009973802
+      ],
+      "exclusive": [
+        0.010235115,
+        0.01013642,
+        0.009973802
+      ],
+      "median_inclusive": 0.01013642,
+      "median_exclusive": 0.01013642
+    },
+    {
+      "case": "100",
+      "baseline": false,
+      "stage": "arithmetic.poly_mul",
+      "calls": [
+        1387,
+        1387,
+        1387
+      ],
+      "inclusive": [
+        0.006512187,
+        0.006418014,
+        0.006281176
+      ],
+      "exclusive": [
+        0.006512187,
+        0.006418014,
+        0.006281176
+      ],
+      "median_inclusive": 0.006418014,
+      "median_exclusive": 0.006418014
+    },
+    {
+      "case": "100",
+      "baseline": false,
+      "stage": "hensel.factor_correction",
+      "calls": [
+        162,
+        162,
+        162
+      ],
+      "inclusive": [
+        0.011225742,
+        0.011106251,
+        0.010976456
+      ],
+      "exclusive": [
+        0.002452527,
+        0.002410355,
+        0.002398283
+      ],
+      "median_inclusive": 0.011106251,
+      "median_exclusive": 0.002410355
+    },
+    {
+      "case": "100",
+      "baseline": false,
+      "stage": "hensel.lift",
+      "calls": [
+        55,
+        55,
+        55
+      ],
+      "inclusive": [
+        0.018889583,
+        0.018729875,
+        0.018597125
+      ],
+      "exclusive": [
+        0.000405959,
+        0.000394076,
+        0.000384578
+      ],
+      "median_inclusive": 0.018729875,
+      "median_exclusive": 0.000394076
+    },
+    {
+      "case": "100",
+      "baseline": false,
+      "stage": "hensel.step",
+      "calls": [
+        135,
+        135,
+        135
+      ],
+      "inclusive": [
+        0.014327958,
+        0.014279423,
+        0.014211087
+      ],
+      "exclusive": [
+        0.001933335,
+        0.001922674,
+        0.001953828
+      ],
+      "median_inclusive": 0.014279423,
+      "median_exclusive": 0.001933335
+    },
+    {
+      "case": "100",
+      "baseline": false,
+      "stage": "lll.exact_div",
+      "calls": [
+        39758,
+        39758,
+        39758
+      ],
+      "inclusive": [
+        0.008343377,
+        0.00807203,
+        0.007860801
+      ],
+      "exclusive": [
+        0.008343377,
+        0.00807203,
+        0.007860801
+      ],
+      "median_inclusive": 0.00807203,
+      "median_exclusive": 0.00807203
+    },
+    {
+      "case": "100",
+      "baseline": false,
+      "stage": "lll.gram",
+      "calls": [
+        3,
+        3,
+        3
+      ],
+      "inclusive": [
+        0.000503125,
+        0.000497043,
+        0.000496542
+      ],
+      "exclusive": [
+        0.00035827,
+        0.000354266,
+        0.000356546
+      ],
+      "median_inclusive": 0.000497043,
+      "median_exclusive": 0.000356546
+    },
+    {
+      "case": "100",
+      "baseline": false,
+      "stage": "lll.reduce",
+      "calls": [
+        3,
+        3,
+        3
+      ],
+      "inclusive": [
+        0.021832751,
+        0.021138875,
+        0.021041417
+      ],
+      "exclusive": [
+        0.013131104,
+        0.012712579,
+        0.01282407
+      ],
+      "median_inclusive": 0.021138875,
+      "median_exclusive": 0.01282407
+    },
+    {
+      "case": "100",
+      "baseline": false,
+      "stage": "modular.edf",
+      "calls": [
+        1,
+        1,
+        1
+      ],
+      "inclusive": [
+        0.000532042,
+        0.0004995,
+        0.000543
+      ],
+      "exclusive": [
+        0.000532042,
+        0.0004995,
+        0.000543
+      ],
+      "median_inclusive": 0.000532042,
+      "median_exclusive": 0.000532042
+    },
+    {
+      "case": "100",
+      "baseline": false,
+      "stage": "modular.prime_ddf",
+      "calls": [
+        1,
+        1,
+        1
+      ],
+      "inclusive": [
+        0.00646825,
+        0.006402958,
+        0.006612
+      ],
+      "exclusive": [
+        0.00646825,
+        0.006402958,
+        0.006612
+      ],
+      "median_inclusive": 0.00646825,
+      "median_exclusive": 0.00646825
+    },
+    {
+      "case": "100",
+      "baseline": false,
+      "stage": "recombine.hnf",
+      "calls": [
+        3,
+        3,
+        3
+      ],
+      "inclusive": [
+        0.000462708,
+        0.000457584,
+        0.000462374
+      ],
+      "exclusive": [
+        0.000462708,
+        0.000457584,
+        0.000462374
+      ],
+      "median_inclusive": 0.000462374,
+      "median_exclusive": 0.000462374
+    },
+    {
+      "case": "100",
+      "baseline": false,
+      "stage": "recombine.reconstruct",
+      "calls": [
+        4,
+        4,
+        4
+      ],
+      "inclusive": [
+        0.000961042,
+        0.000946209,
+        0.000939583
+      ],
+      "exclusive": [
+        0.000903749,
+        0.000893921,
+        0.000884958
+      ],
+      "median_inclusive": 0.000946209,
+      "median_exclusive": 0.000893921
+    },
+    {
+      "case": "100",
+      "baseline": false,
+      "stage": "recombine.total",
+      "calls": [
+        1,
+        1,
+        1
+      ],
+      "inclusive": [
+        0.045988417,
+        0.044967375,
+        0.044524375
+      ],
+      "exclusive": [
+        0.000198249,
+        0.000188624,
+        0.000191793
+      ],
+      "median_inclusive": 0.044967375,
+      "median_exclusive": 0.000191793
+    },
+    {
+      "case": "100",
+      "baseline": false,
+      "stage": "recombine.traces",
+      "calls": [
+        1,
+        1,
+        1
+      ],
+      "inclusive": [
+        0.003644084,
+        0.003506208,
+        0.003292083
+      ],
+      "exclusive": [
+        0.001051837,
+        0.001006832,
+        0.000952166
+      ],
+      "median_inclusive": 0.003506208,
+      "median_exclusive": 0.001006832
+    },
+    {
+      "case": "100",
+      "baseline": false,
+      "stage": "total",
+      "calls": [
+        1,
+        1,
+        1
+      ],
+      "inclusive": [
+        0.053475334,
+        0.052349625,
+        0.05215925
+      ],
+      "exclusive": [
+        0.053475334,
+        0.052349625,
+        0.05215925
+      ],
+      "median_inclusive": 0.052349625,
+      "median_exclusive": 0.052349625
+    },
+    {
+      "case": "200",
+      "baseline": true,
+      "stage": "arithmetic.monic_mod_div",
+      "calls": [
+        556,
+        556,
+        556
+      ],
+      "inclusive": [
+        0.095320873,
+        0.100185548,
+        0.105995337
+      ],
+      "exclusive": [
+        0.095320873,
+        0.100185548,
+        0.105995337
+      ],
+      "median_inclusive": 0.100185548,
+      "median_exclusive": 0.100185548
+    },
+    {
+      "case": "200",
+      "baseline": true,
+      "stage": "arithmetic.poly_mul",
+      "calls": [
+        2408,
+        2408,
+        2408
+      ],
+      "inclusive": [
+        0.064582993,
+        0.063878633,
+        0.063919379
+      ],
+      "exclusive": [
+        0.064582993,
+        0.063878633,
+        0.063919379
+      ],
+      "median_inclusive": 0.063919379,
+      "median_exclusive": 0.063919379
+    },
+    {
+      "case": "200",
+      "baseline": true,
+      "stage": "hensel.factor_correction",
+      "calls": [
+        259,
+        259,
+        259
+      ],
+      "inclusive": [
+        0.073486863,
+        0.076554044,
+        0.084642962
+      ],
+      "exclusive": [
+        0.008370339,
+        0.008864365,
+        0.00893638
+      ],
+      "median_inclusive": 0.076554044,
+      "median_exclusive": 0.008864365
+    },
+    {
+      "case": "200",
+      "baseline": true,
+      "stage": "hensel.lift",
+      "calls": [
+        75,
+        75,
+        75
+      ],
+      "inclusive": [
+        0.159890791,
+        0.16357,
+        0.170278041
+      ],
+      "exclusive": [
+        0.001097787,
+        0.001193038,
+        0.001315659
+      ],
+      "median_inclusive": 0.16357,
+      "median_exclusive": 0.001193038
+    },
+    {
+      "case": "200",
+      "baseline": true,
+      "stage": "hensel.step",
+      "calls": [
+        259,
+        259,
+        259
+      ],
+      "inclusive": [
+        0.158793004,
+        0.162376962,
+        0.168962382
+      ],
+      "exclusive": [
+        0.008725173,
+        0.009102376,
+        0.008854289
+      ],
+      "median_inclusive": 0.162376962,
+      "median_exclusive": 0.008854289
+    },
+    {
+      "case": "200",
+      "baseline": true,
+      "stage": "lll.exact_div",
+      "calls": [
+        214135,
+        214135,
+        214135
+      ],
+      "inclusive": [
+        0.133142284,
+        0.140342881,
+        0.151085883
+      ],
+      "exclusive": [
+        0.133142284,
+        0.140342881,
+        0.151085883
+      ],
+      "median_inclusive": 0.140342881,
+      "median_exclusive": 0.140342881
+    },
+    {
+      "case": "200",
+      "baseline": true,
+      "stage": "lll.gram",
+      "calls": [
+        1,
+        1,
+        1
+      ],
+      "inclusive": [
+        0.011031542,
+        0.011112041,
+        0.01174925
+      ],
+      "exclusive": [
+        0.004645865,
+        0.004618175,
+        0.004956804
+      ],
+      "median_inclusive": 0.011112041,
+      "median_exclusive": 0.004645865
+    },
+    {
+      "case": "200",
+      "baseline": true,
+      "stage": "lll.reduce",
+      "calls": [
+        1,
+        1,
+        1
+      ],
+      "inclusive": [
+        0.242643,
+        0.25513575,
+        0.294921709
+      ],
+      "exclusive": [
+        0.104854851,
+        0.110174694,
+        0.138879022
+      ],
+      "median_inclusive": 0.25513575,
+      "median_exclusive": 0.110174694
+    },
+    {
+      "case": "200",
+      "baseline": true,
+      "stage": "modular.edf",
+      "calls": [
+        1,
+        1,
+        1
+      ],
+      "inclusive": [
+        0.000784209,
+        0.00056625,
+        0.001008542
+      ],
+      "exclusive": [
+        0.000784209,
+        0.00056625,
+        0.001008542
+      ],
+      "median_inclusive": 0.000784209,
+      "median_exclusive": 0.000784209
+    },
+    {
+      "case": "200",
+      "baseline": true,
+      "stage": "modular.prime_ddf",
+      "calls": [
+        1,
+        1,
+        1
+      ],
+      "inclusive": [
+        0.034912875,
+        0.041269541,
+        0.050473042
+      ],
+      "exclusive": [
+        0.034912875,
+        0.041269541,
+        0.050473042
+      ],
+      "median_inclusive": 0.041269541,
+      "median_exclusive": 0.041269541
+    },
+    {
+      "case": "200",
+      "baseline": true,
+      "stage": "recombine.hnf",
+      "calls": [
+        1,
+        1,
+        1
+      ],
+      "inclusive": [
+        0.000203708,
+        0.000201959,
+        0.000205375
+      ],
+      "exclusive": [
+        0.000203708,
+        0.000201959,
+        0.000205375
+      ],
+      "median_inclusive": 0.000203708,
+      "median_exclusive": 0.000203708
+    },
+    {
+      "case": "200",
+      "baseline": true,
+      "stage": "recombine.reconstruct",
+      "calls": [
+        2,
+        2,
+        2
+      ],
+      "inclusive": [
+        0.003265375,
+        0.003331416,
+        0.003445876
+      ],
+      "exclusive": [
+        0.002955836,
+        0.003020042,
+        0.003131085
+      ],
+      "median_inclusive": 0.003331416,
+      "median_exclusive": 0.003020042
+    },
+    {
+      "case": "200",
+      "baseline": true,
+      "stage": "recombine.total",
+      "calls": [
+        1,
+        1,
+        1
+      ],
+      "inclusive": [
+        0.428594584,
+        0.446460375,
+        0.492253166
+      ],
+      "exclusive": [
+        0.000246044,
+        0.000239625,
+        0.000342123
+      ],
+      "median_inclusive": 0.446460375,
+      "median_exclusive": 0.000246044
+    },
+    {
+      "case": "200",
+      "baseline": true,
+      "stage": "recombine.traces",
+      "calls": [
+        1,
+        1,
+        1
+      ],
+      "inclusive": [
+        0.022345666,
+        0.023981625,
+        0.023060042
+      ],
+      "exclusive": [
+        0.004448831,
+        0.004639039,
+        0.00463183
+      ],
+      "median_inclusive": 0.023060042,
+      "median_exclusive": 0.00463183
+    },
+    {
+      "case": "200",
+      "baseline": true,
+      "stage": "total",
+      "calls": [
+        1,
+        1,
+        1
+      ],
+      "inclusive": [
+        0.46558925,
+        0.489956792,
+        0.545248292
+      ],
+      "exclusive": [
+        0.46558925,
+        0.489956792,
+        0.545248292
+      ],
+      "median_inclusive": 0.489956792,
+      "median_exclusive": 0.489956792
+    },
+    {
+      "case": "200",
+      "baseline": false,
+      "stage": "arithmetic.monic_mod_div",
+      "calls": [
+        519,
+        519,
+        519
+      ],
+      "inclusive": [
+        0.077617522,
+        0.075233271,
+        0.085172043
+      ],
+      "exclusive": [
+        0.077617522,
+        0.075233271,
+        0.085172043
+      ],
+      "median_inclusive": 0.077617522,
+      "median_exclusive": 0.077617522
+    },
+    {
+      "case": "200",
+      "baseline": false,
+      "stage": "arithmetic.poly_mul",
+      "calls": [
+        2223,
+        2223,
+        2223
+      ],
+      "inclusive": [
+        0.046779828,
+        0.044559659,
+        0.050522234
+      ],
+      "exclusive": [
+        0.046779828,
+        0.044559659,
+        0.050522234
+      ],
+      "median_inclusive": 0.046779828,
+      "median_exclusive": 0.046779828
+    },
+    {
+      "case": "200",
+      "baseline": false,
+      "stage": "hensel.factor_correction",
+      "calls": [
+        259,
+        259,
+        259
+      ],
+      "inclusive": [
+        0.07674042,
+        0.071888758,
+        0.083922722
+      ],
+      "exclusive": [
+        0.008594422,
+        0.008125953,
+        0.009121562
+      ],
+      "median_inclusive": 0.07674042,
+      "median_exclusive": 0.008594422
+    },
+    {
+      "case": "200",
+      "baseline": false,
+      "stage": "hensel.lift",
+      "calls": [
+        75,
+        75,
+        75
+      ],
+      "inclusive": [
+        0.122602042,
+        0.117034709,
+        0.133570208
+      ],
+      "exclusive": [
+        0.001125043,
+        0.00117845,
+        0.001236211
+      ],
+      "median_inclusive": 0.122602042,
+      "median_exclusive": 0.00117845
+    },
+    {
+      "case": "200",
+      "baseline": false,
+      "stage": "hensel.step",
+      "calls": [
+        222,
+        222,
+        222
+      ],
+      "inclusive": [
+        0.090959916,
+        0.086356716,
+        0.098559455
+      ],
+      "exclusive": [
+        0.006015264,
+        0.005878962,
+        0.006558118
+      ],
+      "median_inclusive": 0.090959916,
+      "median_exclusive": 0.006015264
+    },
+    {
+      "case": "200",
+      "baseline": false,
+      "stage": "lll.exact_div",
+      "calls": [
+        204255,
+        204255,
+        204255
+      ],
+      "inclusive": [
+        0.085998074,
+        0.085922119,
+        0.094243436
+      ],
+      "exclusive": [
+        0.085998074,
+        0.085922119,
+        0.094243436
+      ],
+      "median_inclusive": 0.085998074,
+      "median_exclusive": 0.085998074
+    },
+    {
+      "case": "200",
+      "baseline": false,
+      "stage": "lll.gram",
+      "calls": [
+        1,
+        1,
+        1
+      ],
+      "inclusive": [
+        7.5625e-05,
+        7.0959e-05,
+        0.000110125
+      ],
+      "exclusive": [
+        7.5625e-05,
+        7.0959e-05,
+        0.000110125
+      ],
+      "median_inclusive": 7.5625e-05,
+      "median_exclusive": 7.5625e-05
+    },
+    {
+      "case": "200",
+      "baseline": false,
+      "stage": "lll.reduce",
+      "calls": [
+        1,
+        1,
+        1
+      ],
+      "inclusive": [
+        0.2105965,
+        0.198204083,
+        0.231615917
+      ],
+      "exclusive": [
+        0.124522801,
+        0.112211005,
+        0.137262356
+      ],
+      "median_inclusive": 0.2105965,
+      "median_exclusive": 0.124522801
+    },
+    {
+      "case": "200",
+      "baseline": false,
+      "stage": "modular.edf",
+      "calls": [
+        1,
+        1,
+        1
+      ],
+      "inclusive": [
+        0.000563333,
+        0.00130025,
+        0.001071292
+      ],
+      "exclusive": [
+        0.000563333,
+        0.00130025,
+        0.001071292
+      ],
+      "median_inclusive": 0.001071292,
+      "median_exclusive": 0.001071292
+    },
+    {
+      "case": "200",
+      "baseline": false,
+      "stage": "modular.prime_ddf",
+      "calls": [
+        1,
+        1,
+        1
+      ],
+      "inclusive": [
+        0.035230917,
+        0.044861375,
+        0.049879541
+      ],
+      "exclusive": [
+        0.035230917,
+        0.044861375,
+        0.049879541
+      ],
+      "median_inclusive": 0.044861375,
+      "median_exclusive": 0.044861375
+    },
+    {
+      "case": "200",
+      "baseline": false,
+      "stage": "recombine.hnf",
+      "calls": [
+        1,
+        1,
+        1
+      ],
+      "inclusive": [
+        0.000451625,
+        0.000228208,
+        0.000204542
+      ],
+      "exclusive": [
+        0.000451625,
+        0.000228208,
+        0.000204542
+      ],
+      "median_inclusive": 0.000228208,
+      "median_exclusive": 0.000228208
+    },
+    {
+      "case": "200",
+      "baseline": false,
+      "stage": "recombine.reconstruct",
+      "calls": [
+        2,
+        2,
+        2
+      ],
+      "inclusive": [
+        0.003934333,
+        0.003742625,
+        0.003369291
+      ],
+      "exclusive": [
+        0.003457087,
+        0.003268543,
+        0.003058955
+      ],
+      "median_inclusive": 0.003742625,
+      "median_exclusive": 0.003268543
+    },
+    {
+      "case": "200",
+      "baseline": false,
+      "stage": "recombine.total",
+      "calls": [
+        1,
+        1,
+        1
+      ],
+      "inclusive": [
+        0.359287166,
+        0.341311,
+        0.392584709
+      ],
+      "exclusive": [
+        0.000349,
+        0.000384334,
+        0.000354251
+      ],
+      "median_inclusive": 0.359287166,
+      "median_exclusive": 0.000354251
+    },
+    {
+      "case": "200",
+      "baseline": false,
+      "stage": "recombine.traces",
+      "calls": [
+        1,
+        1,
+        1
+      ],
+      "inclusive": [
+        0.021353666,
+        0.021717041,
+        0.0234705
+      ],
+      "exclusive": [
+        0.004300875,
+        0.004249537,
+        0.004740876
+      ],
+      "median_inclusive": 0.021717041,
+      "median_exclusive": 0.004300875
+    },
+    {
+      "case": "200",
+      "baseline": false,
+      "stage": "total",
+      "calls": [
+        1,
+        1,
+        1
+      ],
+      "inclusive": [
+        0.397668375,
+        0.389537667,
+        0.444833291
+      ],
+      "exclusive": [
+        0.397668375,
+        0.389537667,
+        0.444833291
+      ],
+      "median_inclusive": 0.397668375,
+      "median_exclusive": 0.397668375
+    },
+    {
+      "case": "dense_bivariate4",
+      "baseline": true,
+      "stage": "arithmetic.monic_mod_div",
+      "calls": [
+        58,
+        58,
+        58
+      ],
+      "inclusive": [
+        3.5123e-05,
+        3.2623e-05,
+        3.2289e-05
+      ],
+      "exclusive": [
+        3.5123e-05,
+        3.2623e-05,
+        3.2289e-05
+      ],
+      "median_inclusive": 3.2623e-05,
+      "median_exclusive": 3.2623e-05
+    },
+    {
+      "case": "dense_bivariate4",
+      "baseline": true,
+      "stage": "arithmetic.poly_mul",
+      "calls": [
+        692,
+        692,
+        692
+      ],
+      "inclusive": [
+        0.000181281,
+        0.000177545,
+        0.000177048
+      ],
+      "exclusive": [
+        0.000181281,
+        0.000177545,
+        0.000177048
+      ],
+      "median_inclusive": 0.000177545,
+      "median_exclusive": 0.000177545
+    },
+    {
+      "case": "dense_bivariate4",
+      "baseline": true,
+      "stage": "hensel.factor_correction",
+      "calls": [
+        29,
+        29,
+        29
+      ],
+      "inclusive": [
+        0.0001275,
+        0.000120415,
+        0.000120292
+      ],
+      "exclusive": [
+        7.7205e-05,
+        7.3788e-05,
+        7.3875e-05
+      ],
+      "median_inclusive": 0.000120415,
+      "median_exclusive": 7.3875e-05
+    },
+    {
+      "case": "dense_bivariate4",
+      "baseline": true,
+      "stage": "hensel.lift",
+      "calls": [
+        22,
+        22,
+        22
+      ],
+      "inclusive": [
+        0.000287501,
+        0.000271833,
+        0.000271708
+      ],
+      "exclusive": [
+        3.2873e-05,
+        2.7205e-05,
+        2.7583e-05
+      ],
+      "median_inclusive": 0.000271833,
+      "median_exclusive": 2.7583e-05
+    },
+    {
+      "case": "dense_bivariate4",
+      "baseline": true,
+      "stage": "hensel.step",
+      "calls": [
+        29,
+        29,
+        29
+      ],
+      "inclusive": [
+        0.000254628,
+        0.000244628,
+        0.000244125
+      ],
+      "exclusive": [
+        8.1386e-05,
+        7.9301e-05,
+        7.9001e-05
+      ],
+      "median_inclusive": 0.000244628,
+      "median_exclusive": 7.9301e-05
+    },
+    {
+      "case": "dense_bivariate4",
+      "baseline": true,
+      "stage": "modular.edf",
+      "calls": [
+        4,
+        4,
+        4
+      ],
+      "inclusive": [
+        1.9042e-05,
+        1.6165e-05,
+        1.9333e-05
+      ],
+      "exclusive": [
+        1.9042e-05,
+        1.6165e-05,
+        1.9333e-05
+      ],
+      "median_inclusive": 1.9042e-05,
+      "median_exclusive": 1.9042e-05
+    },
+    {
+      "case": "dense_bivariate4",
+      "baseline": true,
+      "stage": "modular.prime_ddf",
+      "calls": [
+        4,
+        4,
+        4
+      ],
+      "inclusive": [
+        2.4169e-05,
+        1.7457e-05,
+        1.6709e-05
+      ],
+      "exclusive": [
+        2.4169e-05,
+        1.7457e-05,
+        1.6709e-05
+      ],
+      "median_inclusive": 1.7457e-05,
+      "median_exclusive": 1.7457e-05
+    },
+    {
+      "case": "dense_bivariate4",
+      "baseline": true,
+      "stage": "multivariate.factor",
+      "calls": [
+        3,
+        3,
+        3
+      ],
+      "inclusive": [
+        0.001668708,
+        0.001351583,
+        0.00134775
+      ],
+      "exclusive": [
+        0.001217629,
+        0.000927499,
+        0.000921912
+      ],
+      "median_inclusive": 0.001351583,
+      "median_exclusive": 0.000927499
+    },
+    {
+      "case": "dense_bivariate4",
+      "baseline": true,
+      "stage": "total",
+      "calls": [
+        1,
+        1,
+        1
+      ],
+      "inclusive": [
+        0.001669208,
+        0.001351917,
+        0.001347917
+      ],
+      "exclusive": [
+        0.001669208,
+        0.001351917,
+        0.001347917
+      ],
+      "median_inclusive": 0.001351917,
+      "median_exclusive": 0.001351917
+    },
+    {
+      "case": "dense_bivariate4",
+      "baseline": false,
+      "stage": "arithmetic.monic_mod_div",
+      "calls": [
+        49,
+        49,
+        49
+      ],
+      "inclusive": [
+        2.9335e-05,
+        2.8332e-05,
+        2.7999e-05
+      ],
+      "exclusive": [
+        2.9335e-05,
+        2.8332e-05,
+        2.7999e-05
+      ],
+      "median_inclusive": 2.8332e-05,
+      "median_exclusive": 2.8332e-05
+    },
+    {
+      "case": "dense_bivariate4",
+      "baseline": false,
+      "stage": "arithmetic.poly_mul",
+      "calls": [
+        647,
+        647,
+        647
+      ],
+      "inclusive": [
+        0.0001745,
+        0.000167203,
+        0.000167833
+      ],
+      "exclusive": [
+        0.0001745,
+        0.000167203,
+        0.000167833
+      ],
+      "median_inclusive": 0.000167833,
+      "median_exclusive": 0.000167833
+    },
+    {
+      "case": "dense_bivariate4",
+      "baseline": false,
+      "stage": "hensel.factor_correction",
+      "calls": [
+        29,
+        29,
+        29
+      ],
+      "inclusive": [
+        0.000123957,
+        0.000120582,
+        0.000120372
+      ],
+      "exclusive": [
+        7.4957e-05,
+        7.2875e-05,
+        7.3534e-05
+      ],
+      "median_inclusive": 0.000120582,
+      "median_exclusive": 7.3534e-05
+    },
+    {
+      "case": "dense_bivariate4",
+      "baseline": false,
+      "stage": "hensel.lift",
+      "calls": [
+        22,
+        22,
+        22
+      ],
+      "inclusive": [
+        0.000242207,
+        0.000235542,
+        0.000235708
+      ],
+      "exclusive": [
+        2.8916e-05,
+        2.7247e-05,
+        2.7127e-05
+      ],
+      "median_inclusive": 0.000235708,
+      "median_exclusive": 2.7247e-05
+    },
+    {
+      "case": "dense_bivariate4",
+      "baseline": false,
+      "stage": "hensel.step",
+      "calls": [
+        20,
+        20,
+        20
+      ],
+      "inclusive": [
+        0.000178959,
+        0.00017467,
+        0.00017479
+      ],
+      "exclusive": [
+        5.7197e-05,
+        5.5798e-05,
+        5.5835e-05
+      ],
+      "median_inclusive": 0.00017479,
+      "median_exclusive": 5.5835e-05
+    },
+    {
+      "case": "dense_bivariate4",
+      "baseline": false,
+      "stage": "modular.edf",
+      "calls": [
+        4,
+        4,
+        4
+      ],
+      "inclusive": [
+        2.4542e-05,
+        1.6416e-05,
+        1.5e-05
+      ],
+      "exclusive": [
+        2.4542e-05,
+        1.6416e-05,
+        1.5e-05
+      ],
+      "median_inclusive": 1.6416e-05,
+      "median_exclusive": 1.6416e-05
+    },
+    {
+      "case": "dense_bivariate4",
+      "baseline": false,
+      "stage": "modular.prime_ddf",
+      "calls": [
+        4,
+        4,
+        4
+      ],
+      "inclusive": [
+        1.9333e-05,
+        1.7084e-05,
+        1.6749e-05
+      ],
+      "exclusive": [
+        1.9333e-05,
+        1.7084e-05,
+        1.6749e-05
+      ],
+      "median_inclusive": 1.7084e-05,
+      "median_exclusive": 1.7084e-05
+    },
+    {
+      "case": "dense_bivariate4",
+      "baseline": false,
+      "stage": "multivariate.factor",
+      "calls": [
+        3,
+        3,
+        3
+      ],
+      "inclusive": [
+        0.001351125,
+        0.0013015,
+        0.001295291
+      ],
+      "exclusive": [
+        0.000942345,
+        0.000916545,
+        0.000911214
+      ],
+      "median_inclusive": 0.0013015,
+      "median_exclusive": 0.000916545
+    },
+    {
+      "case": "dense_bivariate4",
+      "baseline": false,
+      "stage": "total",
+      "calls": [
+        1,
+        1,
+        1
+      ],
+      "inclusive": [
+        0.001351417,
+        0.001301667,
+        0.001295458
+      ],
+      "exclusive": [
+        0.001351417,
+        0.001301667,
+        0.001295458
+      ],
+      "median_inclusive": 0.001301667,
+      "median_exclusive": 0.001301667
+    }
+  ],
+  "default_build_sample_before": {
+    "native_samples": 3190,
+    "exclusive_stage_partition": {
+      "other factorization / adapter": 7,
+      "other recombination (traces/HNF/reconstruction)": 182,
+      "LLL": 1553,
+      "Hensel": 1128,
+      "modular factorization": 320
+    },
+    "overlapping_crosscuts": {
+      "bigint division": 1022,
+      "allocation": 553,
+      "bigint multiplication": 1295,
+      "gcd": 105
+    }
+  },
+  "default_build_sample_after": {
+    "native_samples": 3522,
+    "exclusive_stage_partition": {
+      "other factorization / adapter": 13,
+      "other recombination (traces/HNF/reconstruction)": 211,
+      "LLL": 1685,
+      "Hensel": 1174,
+      "modular factorization": 439
+    },
+    "overlapping_crosscuts": {
+      "allocation": 758,
+      "bigint division": 204,
+      "bigint multiplication": 1411,
+      "gcd": 160
+    }
+  },
+  "proof": {
+    "polys": {
+      "identities": 21518,
+      "raw_srepr": 43238,
+      "differences": 0,
+      "before_dummy_base": 5706837,
+      "after_dummy_base": 5706837
+    },
+    "compat": {
+      "identities": 5326,
+      "raw_srepr": 4850,
+      "differences": 0,
+      "before_dummy_base": 5706837,
+      "after_dummy_base": 5706837
+    },
+    "plain": {
+      "identities": 3188,
+      "raw_srepr": 3137,
+      "differences": 0,
+      "before_dummy_base": 2199951,
+      "after_dummy_base": 3000670
+    },
+    "budgets": {
+      "before_exceedances": [
+        "25 in sieve",
+        "AG.free_module(2)",
+        "AG.ideal(x**2, y**2)",
+        "AG.quotient_ring(AGI)",
+        "AG: _print_DMF(DMF)",
+        "AG: sstr(DMF)",
+        "AI: AGI.is_zero()",
+        "AI: AGZ.is_zero()",
+        "AI: repr(AGI)",
+        "AI: repr(AGZ)",
+        "M.tolist()",
+        "PropKB(x | y).ask(y)",
+        "R.gf_add(t + 1, 3*t + 2) over GF(5)",
+        "R.gf_factor(t**3 + 1) over GF(5)",
+        "R.to_gf_dense(t + 1) over GF(5)",
+        "bridge: M.add(M)",
+        "bridge: M.lll_transform()",
+        "e.as_base_exp()",
+        "e.as_numer_denom()",
+        "f.could_extract_minus_sign()",
+        "f.removeO()",
+        "factor(x**2 - 1)",
+        "ring('x,y', ZZ)",
+        "ring-gcd: func_field_modgcd(f, g)",
+        "sieve.search(25)",
+        "sieve[10]",
+        "special: R.dmp_trunc(f, g)",
+        "special: R.fateman_poly_F_1()",
+        "special: R.fateman_poly_F_2()",
+        "special: R.fateman_poly_F_3()",
+        "special: f_polys()",
+        "special: w_polys()",
+        "sympify(7)"
+      ],
+      "after_exceedances": [
+        "25 in sieve",
+        "AG.free_module(2)",
+        "AG.ideal(x**2, y**2)",
+        "AG.quotient_ring(AGI)",
+        "AG: _print_DMF(DMF)",
+        "AG: sstr(DMF)",
+        "AI: AGI.is_zero()",
+        "AI: AGZ.is_zero()",
+        "AI: repr(AGI)",
+        "AI: repr(AGZ)",
+        "M.tolist()",
+        "PropKB(x | y).ask(y)",
+        "R.gf_add(t + 1, 3*t + 2) over GF(5)",
+        "R.gf_factor(t**3 + 1) over GF(5)",
+        "R.to_gf_dense(t + 1) over GF(5)",
+        "bridge: M.add(M)",
+        "bridge: M.lll_transform()",
+        "e.as_base_exp()",
+        "e.as_numer_denom()",
+        "f.could_extract_minus_sign()",
+        "f.removeO()",
+        "factor(x**2 - 1)",
+        "ring('x,y', ZZ)",
+        "ring-gcd: func_field_modgcd(f, g)",
+        "sieve.search(25)",
+        "sieve[10]",
+        "special: R.dmp_trunc(f, g)",
+        "special: R.fateman_poly_F_1()",
+        "special: R.fateman_poly_F_2()",
+        "special: R.fateman_poly_F_3()",
+        "special: f_polys()",
+        "special: w_polys()",
+        "sympify(7)"
+      ],
+      "new_labels": [],
+      "new_exceedances": [],
+      "limits_changed": false
+    },
+    "clippy": {
+      "primary_spans": 6,
+      "new_diagnostics": []
+    },
+    "native_sha256": {
+      "before": "eed73fbbcf3647ac6fb02f2af37f9d8a723147460e598eb20cdf4914d2f3f10d",
+      "after": "ed60fa76a8f3d765616b9e9d713228dea6c2fd7ffbb89f95bd77e425d70aa276"
+    },
+    "native_outputs_compared": 24,
+    "sympy_measurements": 24
+  }
+}

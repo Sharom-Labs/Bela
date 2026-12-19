@@ -1,0 +1,39 @@
+{
+  "kind": "table",
+  "op": "@PermutationGroup.is_normal",
+  "arg": null,
+  "desc": [
+    "table",
+    "PermutationGroup.is_normal",
+    0,
+    [
+      [
+        "$ST",
+        "_obj_construct",
+        [
+          [
+            "$s",
+            "T",
+            "sympy.combinatorics.named_groups.CyclicGroup"
+          ],
+          3
+        ]
+      ],
+      [
+        "$ST",
+        "_obj_construct",
+        [
+          [
+            "$s",
+            "T",
+            "sympy.combinatorics.named_groups.SymmetricGroup"
+          ],
+          4
+        ]
+      ]
+    ],
+    {
+      "strict": false
+    }
+  ]
+}

@@ -1,0 +1,313 @@
+[
+  {
+    "index": 33,
+    "call": "apart((((Rational(-1, 2) + x)*arg(Rational(-1, 2))) + (Integer(10) + (x/x)) + ((z + zoo + r) - sqrt(Integer(100)))), x)",
+    "case": {
+      "desc": [
+        "add",
+        [
+          "mul",
+          [
+            "add",
+            [
+              "rat",
+              -1,
+              2
+            ],
+            [
+              "sym",
+              "x"
+            ]
+          ],
+          [
+            "fn",
+            "arg",
+            [
+              "rat",
+              -1,
+              2
+            ]
+          ]
+        ],
+        [
+          "add",
+          [
+            "int",
+            10
+          ],
+          [
+            "div",
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "sym",
+              "x"
+            ]
+          ]
+        ],
+        [
+          "sub",
+          [
+            "add",
+            [
+              "sym",
+              "z"
+            ],
+            [
+              "const",
+              "zoo"
+            ],
+            [
+              "sym",
+              "r"
+            ]
+          ],
+          [
+            "fn",
+            "sqrt",
+            [
+              "int",
+              100
+            ]
+          ]
+        ]
+      ],
+      "kind": "expr",
+      "op": "apart",
+      "arg": null
+    }
+  },
+  {
+    "index": 53,
+    "call": "apart(((m/r) + zoo), x)",
+    "case": {
+      "desc": [
+        "add",
+        [
+          "div",
+          [
+            "sym",
+            "m"
+          ],
+          [
+            "sym",
+            "r"
+          ]
+        ],
+        [
+          "const",
+          "zoo"
+        ]
+      ],
+      "kind": "expr",
+      "op": "apart",
+      "arg": null
+    }
+  },
+  {
+    "index": 75,
+    "call": "apart((tan(binomial(Float('1.0', 5), p))*((Rational(1, 3) + z)*loggamma(zoo))*(Integer(-1) + (y)**(Integer(3)))), x)",
+    "case": {
+      "desc": [
+        "mul",
+        [
+          "fn",
+          "tan",
+          [
+            "fn",
+            "binomial",
+            [
+              "float",
+              "1.0",
+              5
+            ],
+            [
+              "sym",
+              "p"
+            ]
+          ]
+        ],
+        [
+          "mul",
+          [
+            "add",
+            [
+              "rat",
+              1,
+              3
+            ],
+            [
+              "sym",
+              "z"
+            ]
+          ],
+          [
+            "fn",
+            "loggamma",
+            [
+              "const",
+              "zoo"
+            ]
+          ]
+        ],
+        [
+          "add",
+          [
+            "int",
+            -1
+          ],
+          [
+            "pow",
+            [
+              "sym",
+              "y"
+            ],
+            [
+              "int",
+              3
+            ]
+          ]
+        ]
+      ],
+      "kind": "expr",
+      "op": "apart",
+      "arg": null
+    }
+  },
+  {
+    "index": 133,
+    "call": "apart((sqrt(exp_polar(y)) + ((r + w)/(oo - x))), x)",
+    "case": {
+      "desc": [
+        "add",
+        [
+          "fn",
+          "sqrt",
+          [
+            "fn",
+            "exp_polar",
+            [
+              "sym",
+              "y"
+            ]
+          ]
+        ],
+        [
+          "div",
+          [
+            "add",
+            [
+              "sym",
+              "r"
+            ],
+            [
+              "sym",
+              "w"
+            ]
+          ],
+          [
+            "sub",
+            [
+              "const",
+              "oo"
+            ],
+            [
+              "sym",
+              "x"
+            ]
+          ]
+        ]
+      ],
+      "kind": "expr",
+      "op": "apart",
+      "arg": null
+    }
+  },
+  {
+    "index": 135,
+    "call": "apart((Si(p)/(oo - c)), x)",
+    "case": {
+      "desc": [
+        "div",
+        [
+          "fn",
+          "Si",
+          [
+            "sym",
+            "p"
+          ]
+        ],
+        [
+          "sub",
+          [
+            "const",
+            "oo"
+          ],
+          [
+            "sym",
+            "c"
+          ]
+        ]
+      ],
+      "kind": "expr",
+      "op": "apart",
+      "arg": null
+    }
+  },
+  {
+    "index": 312,
+    "call": "apart(((Rational(3, 4))**(Integer(-7)) + ((y)**(Integer(2))*x*(Rational(1, 2)/Integer(0)))), x)",
+    "case": {
+      "desc": [
+        "add",
+        [
+          "pow",
+          [
+            "rat",
+            3,
+            4
+          ],
+          [
+            "int",
+            -7
+          ]
+        ],
+        [
+          "mul",
+          [
+            "pow",
+            [
+              "sym",
+              "y"
+            ],
+            [
+              "int",
+              2
+            ]
+          ],
+          [
+            "sym",
+            "x"
+          ],
+          [
+            "div",
+            [
+              "rat",
+              1,
+              2
+            ],
+            [
+              "int",
+              0
+            ]
+          ]
+        ]
+      ],
+      "kind": "expr",
+      "op": "apart",
+      "arg": null
+    }
+  }
+]

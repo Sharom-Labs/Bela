@@ -1,0 +1,28 @@
+{
+  "answer": "744",
+  "call": {
+    "expression": "call(lib, op, args, kwargs) of just/capi/gen_capi_native_tests.py",
+    "inputs": {
+      "args": [
+        [
+          "E",
+          "[87, 4, 80, 17, 9, 12, 49, 26]"
+        ],
+        [
+          "E",
+          "ZZ"
+        ]
+      ],
+      "kwargs": {},
+      "op": "dup_zz_mignotte_bound"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.3",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

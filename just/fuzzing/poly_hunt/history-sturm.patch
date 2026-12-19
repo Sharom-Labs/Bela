@@ -1,0 +1,25 @@
+diff --git a/crates/bela-polys/src/rootisolation/sturm_zz.rs b/crates/bela-polys/src/rootisolation/sturm_zz.rs
+index f0f26d55f..94f81e44e 100644
+--- a/crates/bela-polys/src/rootisolation/sturm_zz.rs
++++ b/crates/bela-polys/src/rootisolation/sturm_zz.rs
+@@ -93,17 +93,13 @@ fn sturm(f: ZPoly) -> Vec<ZPoly> {
+ /// The sign of `q**deg * s(p/q)` (the sign of `s(p/q)` for `q > 0`).
+ fn homogeneous_sign(s: &[BigInt], p: &BigInt, q: &BigInt) -> i32 {
+     // sum_{i} s[i] * p**(d - i) * q**i, with s[0] the leading coefficient.
++    // Horner in p from the leading term, the i-th term times q**i.
+     let mut acc = BigInt::zero();
+     let mut qpow = BigInt::one();
+-    let mut terms = Vec::with_capacity(s.len());
+-    for c in s.iter().rev() {
+-        terms.push(c * &qpow);
++    for c in s {
++        acc = acc * p + c * &qpow;
+         qpow *= q;
+     }
+-    // terms[j] = s[d - j] * q**j; Horner in p from the leading term.
+-    for t in terms.iter().rev() {
+-        acc = acc * p + t;
+-    }
+     match acc.sign() {
+         num_bigint::Sign::Plus => 1,
+         num_bigint::Sign::Minus => -1,

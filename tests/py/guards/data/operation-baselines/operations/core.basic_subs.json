@@ -1,0 +1,56 @@
+{
+  "checker": "None",
+  "domain": "Bounded ordinary QQ polynomial, total arithmetic only; explicit ordinary symbol where required. Single substitution of a small exact rational constant.",
+  "evidence": {
+    "check_supported": false,
+    "default_minimum": "unsupported",
+    "fails_closed": true,
+    "highest": "unsupported",
+    "levels": [
+      "unsupported",
+      "failed"
+    ],
+    "minimum_parameter": "minimum_evidence"
+  },
+  "example": {
+    "args": [
+      "x**2",
+      "x",
+      "3"
+    ],
+    "python": "(x**2).subs(x,3)",
+    "result": "9"
+  },
+  "id": "core.basic_subs",
+  "legacy_registration": "sympy.core.basic.Basic.subs",
+  "name": "basic_subs",
+  "owner_lane": "core",
+  "parameters": [
+    {
+      "name": "expr",
+      "required": true,
+      "type": "Expr"
+    },
+    {
+      "name": "variable",
+      "required": true,
+      "type": "Symbol"
+    },
+    {
+      "name": "replacement",
+      "required": true,
+      "type": "Expr"
+    }
+  ],
+  "result": "Expr",
+  "revision": 1,
+  "side_conditions": "Bounded ordinary QQ polynomial, total arithmetic only; explicit ordinary symbol where required. Single substitution of a small exact rational constant.",
+  "status": "typed_core",
+  "summary": "Run basic_subs on the declared native fragment.",
+  "surfaces": [
+    "rust",
+    "python_native",
+    "c_schema_v1"
+  ],
+  "usage_weight": 1076.0
+}

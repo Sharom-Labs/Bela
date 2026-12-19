@@ -1,0 +1,70 @@
+{
+  "checker": "MatrixRank",
+  "claim": "unique exact solution for every right-hand column",
+  "domain": "Nonsingular square rational coefficient matrix with matching dense right side.",
+  "evidence": {
+    "audit": {
+      "checker_audit": {
+        "native": {
+          "crate": "bela-result-checkers",
+          "kinds": {
+            "nullity": 1024,
+            "particular": 1024,
+            "rank": 1024
+          },
+          "mutants": 3072,
+          "rejected": 3072,
+          "test": "families::rank_nullity_hunt_mutation_audit"
+        },
+        "scope": "Rust promotion audit for admitted certificate fragment",
+        "source": "just/fuzzing/matrix_hunt/audit.py"
+      },
+      "output_shape_audit": "bela::typed_core::audit::matrix_solution_mutation_audit"
+    },
+    "check_supported": false,
+    "default_minimum": "unsupported",
+    "fails_closed": true,
+    "highest": "proved",
+    "levels": [
+      "proved",
+      "inconclusive",
+      "unsupported",
+      "failed"
+    ],
+    "minimum_parameter": "minimum_evidence"
+  },
+  "example": {
+    "args": [
+      "2,0;0,3",
+      "4;9"
+    ],
+    "python": "Matrix([[2,0],[0,3]]).LUsolve(Matrix([4,9]))",
+    "result": "2;3"
+  },
+  "id": "matrix.matrix_solve",
+  "legacy_registration": "sympy.matrices.matrixbase.MatrixBase.LUsolve",
+  "name": "matrix_solve",
+  "owner_lane": "matrix",
+  "parameters": [
+    {
+      "name": "a",
+      "required": true,
+      "type": "Matrix"
+    },
+    {
+      "name": "b",
+      "required": true,
+      "type": "Matrix"
+    }
+  ],
+  "result": "Matrix",
+  "revision": 1,
+  "side_conditions": "Square rational coefficient matrix of size 1 through 6, matching rational RHS; same output shape as RHS, exact rank and substitution for every column within budget.",
+  "status": "typed_core",
+  "summary": "Run matrix_solve on the declared native fragment.",
+  "surfaces": [
+    "rust",
+    "c_schema_v1"
+  ],
+  "usage_weight": 31.0
+}

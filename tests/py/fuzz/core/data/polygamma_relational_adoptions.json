@@ -1,0 +1,13 @@
+{
+  "simplify(Gt(polygamma(x,-oo),1))": {
+    "input": "Gt(polygamma(x,-oo),1)",
+    "operation": "simplify",
+    "pr": "#30589 safety subset",
+    "old": "ERR ValueError",
+    "expected": "StrictGreaterThan(polygamma(Symbol('x'), -oo), Integer(1))",
+    "master": "StrictGreaterThan(polygamma(Symbol('x'), -oo), Integer(1))",
+    "old_detailed": ["err", "ValueError", "cannot convert inf or nan to int"],
+    "expected_detailed": ["ok", "StrictGreaterThan(polygamma(Symbol('x'), -oo), Integer(1))"],
+    "master_detailed": ["ok", "StrictGreaterThan(polygamma(Symbol('x'), -oo), Integer(1))"]
+  }
+}

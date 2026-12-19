@@ -1,0 +1,510 @@
+[
+  {
+    "id": "original",
+    "case": {
+      "desc": [
+        "mul",
+        [
+          "fn",
+          "frac",
+          [
+            "mul",
+            [
+              "const",
+              "E"
+            ],
+            [
+              "div",
+              [
+                "sym",
+                "x"
+              ],
+              [
+                "sym",
+                "r"
+              ]
+            ],
+            [
+              "sym",
+              "x"
+            ]
+          ]
+        ],
+        [
+          "mul",
+          [
+            "div",
+            [
+              "mul",
+              [
+                "int",
+                4
+              ],
+              [
+                "int",
+                4
+              ]
+            ],
+            [
+              "pow",
+              [
+                "sym",
+                "k"
+              ],
+              [
+                "sym",
+                "x"
+              ]
+            ]
+          ],
+          [
+            "pow",
+            [
+              "sym",
+              "r"
+            ],
+            [
+              "int",
+              -1
+            ]
+          ]
+        ]
+      ],
+      "kind": "expr",
+      "op": "limit",
+      "arg": [
+        "1",
+        "+-"
+      ],
+      "seed": 1794710114,
+      "index": 9
+    },
+    "wrong": [
+      "ok",
+      "Mul(Integer(16), E, Pow(Symbol('k', integer=True), Integer(-1)), Pow(Symbol('r', real=True), Integer(-2)))"
+    ],
+    "right": [
+      "ok",
+      "Mul(Integer(16), Pow(Symbol('k', integer=True), Integer(-1)), Pow(Symbol('r', real=True), Integer(-1)), frac(Mul(E, Pow(Symbol('r', real=True), Integer(-1)))))"
+    ],
+    "finding": {
+      "signature": "self-check|limit|limit|ef5278de5eca08d4",
+      "severity": "wrong-result",
+      "flags": [
+        "self-check"
+      ],
+      "module": "series",
+      "op": "limit",
+      "minimal": {
+        "desc": [
+          "mul",
+          [
+            "fn",
+            "frac",
+            [
+              "mul",
+              [
+                "const",
+                "E"
+              ],
+              [
+                "div",
+                [
+                  "sym",
+                  "x"
+                ],
+                [
+                  "sym",
+                  "r"
+                ]
+              ],
+              [
+                "sym",
+                "x"
+              ]
+            ]
+          ],
+          [
+            "mul",
+            [
+              "div",
+              [
+                "mul",
+                [
+                  "int",
+                  4
+                ],
+                [
+                  "int",
+                  4
+                ]
+              ],
+              [
+                "pow",
+                [
+                  "sym",
+                  "k"
+                ],
+                [
+                  "sym",
+                  "x"
+                ]
+              ]
+            ],
+            [
+              "pow",
+              [
+                "sym",
+                "r"
+              ],
+              [
+                "int",
+                -1
+              ]
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "limit",
+        "arg": [
+          "1",
+          "+-"
+        ]
+      },
+      "original": {
+        "desc": [
+          "mul",
+          [
+            "fn",
+            "frac",
+            [
+              "mul",
+              [
+                "const",
+                "E"
+              ],
+              [
+                "div",
+                [
+                  "sym",
+                  "x"
+                ],
+                [
+                  "sym",
+                  "r"
+                ]
+              ],
+              [
+                "sym",
+                "x"
+              ]
+            ]
+          ],
+          [
+            "mul",
+            [
+              "div",
+              [
+                "mul",
+                [
+                  "int",
+                  4
+                ],
+                [
+                  "int",
+                  4
+                ]
+              ],
+              [
+                "pow",
+                [
+                  "sym",
+                  "k"
+                ],
+                [
+                  "sym",
+                  "x"
+                ]
+              ]
+            ],
+            [
+              "pow",
+              [
+                "sym",
+                "r"
+              ],
+              [
+                "int",
+                -1
+              ]
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "limit",
+        "arg": [
+          "1",
+          "+-"
+        ],
+        "seed": 1794710114,
+        "index": 9
+      },
+      "sympy": [
+        "ok",
+        "Mul(Integer(16), E, Pow(Symbol('k', integer=True), Integer(-1)), Pow(Symbol('r', real=True), Integer(-2)))"
+      ],
+      "sympy_bela": [
+        "ok",
+        "Mul(Integer(16), Pow(Symbol('k', integer=True), Integer(-1)), Pow(Symbol('r', real=True), Integer(-1)), frac(Mul(E, Pow(Symbol('r', real=True), Integer(-1)))))"
+      ],
+      "self_check": {
+        "family": "limit",
+        "precision_bits": 384,
+        "sympy_bela": {
+          "status": "passed",
+          "reason": "finite neighbourhood enclosures",
+          "checked": 19
+        },
+        "sympy": {
+          "status": "wrong",
+          "reason": "limit excluded by neighbourhood enclosure",
+          "witness": {
+            "point": {
+              "k": {
+                "real": "2",
+                "imag": "0"
+              },
+              "r": {
+                "real": "1/1067",
+                "imag": "0"
+              }
+            },
+            "h": "2^-16",
+            "difference_ball": "[-2.475e+7 +/- 5.16e+3]",
+            "precision_bits": 384
+          }
+        }
+      },
+      "sympy_bug_candidate": true,
+      "sympy_has_same_failure": false,
+      "occurrences": 1,
+      "shrink_tries": 0,
+      "test": "def test_self_check_ef5278de5eca08d4():\n    import sympy_bela\n    from _fuzz_ops import outcome\n    from _fuzz_self_check import run\n    case = {'desc': ['mul', ['fn', 'frac', ['mul', ['const', 'E'], ['div', ['sym', 'x'], ['sym', 'r']], ['sym', 'x']]], ['mul', ['div', ['mul', ['int', 4], ['int', 4]], ['pow', ['sym', 'k'], ['sym', 'x']]], ['pow', ['sym', 'r'], ['int', -1]]]], 'kind': 'expr', 'op': 'limit', 'arg': ['1', '+-']}\n    observed = outcome(case, bela)\n    certificate = run(case, {'sympy_bela': observed}, budget=5)\n    assert certificate['sympy_bela']['status'] == 'passed'\n"
+    }
+  },
+  {
+    "id": "shrunk",
+    "case": {
+      "desc": [
+        "mul",
+        [
+          "fn",
+          "frac",
+          [
+            "div",
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "sym",
+              "r"
+            ]
+          ]
+        ],
+        [
+          "pow",
+          [
+            "sym",
+            "k"
+          ],
+          [
+            "sym",
+            "x"
+          ]
+        ]
+      ],
+      "kind": "expr",
+      "op": "limit",
+      "arg": [
+        "1",
+        "+-"
+      ],
+      "seed": 1794710114,
+      "index": 9
+    },
+    "wrong": [
+      "ok",
+      "Mul(Symbol('k', integer=True), Pow(Symbol('r', real=True), Integer(-1)))"
+    ],
+    "right": [
+      "ok",
+      "Mul(Symbol('k', integer=True), frac(Pow(Symbol('r', real=True), Integer(-1))))"
+    ],
+    "finding": {
+      "signature": "self-check|limit|limit|f427b558780ba34a",
+      "severity": "wrong-result",
+      "flags": [
+        "self-check"
+      ],
+      "module": "series",
+      "op": "limit",
+      "minimal": {
+        "desc": [
+          "mul",
+          [
+            "fn",
+            "frac",
+            [
+              "div",
+              [
+                "sym",
+                "x"
+              ],
+              [
+                "sym",
+                "r"
+              ]
+            ]
+          ],
+          [
+            "pow",
+            [
+              "sym",
+              "k"
+            ],
+            [
+              "sym",
+              "x"
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "limit",
+        "arg": [
+          "1",
+          "+-"
+        ]
+      },
+      "original": {
+        "desc": [
+          "mul",
+          [
+            "fn",
+            "frac",
+            [
+              "mul",
+              [
+                "const",
+                "E"
+              ],
+              [
+                "div",
+                [
+                  "sym",
+                  "x"
+                ],
+                [
+                  "sym",
+                  "r"
+                ]
+              ],
+              [
+                "sym",
+                "x"
+              ]
+            ]
+          ],
+          [
+            "mul",
+            [
+              "div",
+              [
+                "mul",
+                [
+                  "int",
+                  4
+                ],
+                [
+                  "int",
+                  4
+                ]
+              ],
+              [
+                "pow",
+                [
+                  "sym",
+                  "k"
+                ],
+                [
+                  "sym",
+                  "x"
+                ]
+              ]
+            ],
+            [
+              "pow",
+              [
+                "sym",
+                "r"
+              ],
+              [
+                "int",
+                -1
+              ]
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "limit",
+        "arg": [
+          "1",
+          "+-"
+        ],
+        "seed": 1794710114,
+        "index": 9
+      },
+      "sympy": [
+        "ok",
+        "Mul(Symbol('k', integer=True), Pow(Symbol('r', real=True), Integer(-1)))"
+      ],
+      "sympy_bela": [
+        "ok",
+        "Mul(Symbol('k', integer=True), frac(Pow(Symbol('r', real=True), Integer(-1))))"
+      ],
+      "self_check": {
+        "family": "limit",
+        "precision_bits": 384,
+        "sympy_bela": {
+          "status": "passed",
+          "reason": "finite neighbourhood enclosures",
+          "checked": 29
+        },
+        "sympy": {
+          "status": "wrong",
+          "reason": "limit excluded by neighbourhood enclosure",
+          "witness": {
+            "point": {
+              "k": {
+                "real": "1",
+                "imag": "0"
+              },
+              "r": {
+                "real": "-678/679",
+                "imag": "0"
+              }
+            },
+            "h": "2^-16",
+            "difference_ball": "[2.0000 +/- 1.53e-5]",
+            "precision_bits": 384
+          }
+        }
+      },
+      "sympy_bug_candidate": true,
+      "sympy_has_same_failure": false,
+      "occurrences": 1,
+      "shrink_tries": 80,
+      "test": "def test_self_check_f427b558780ba34a():\n    import sympy_bela\n    from _fuzz_ops import outcome\n    from _fuzz_self_check import run\n    case = {'desc': ['mul', ['fn', 'frac', ['div', ['sym', 'x'], ['sym', 'r']]], ['pow', ['sym', 'k'], ['sym', 'x']]], 'kind': 'expr', 'op': 'limit', 'arg': ['1', '+-']}\n    observed = outcome(case, bela)\n    certificate = run(case, {'sympy_bela': observed}, budget=5)\n    assert certificate['sympy_bela']['status'] == 'passed'\n"
+    }
+  }
+]

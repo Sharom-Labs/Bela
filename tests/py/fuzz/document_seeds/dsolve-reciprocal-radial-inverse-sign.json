@@ -1,0 +1,23 @@
+{
+  "kind": "table",
+  "op": "@dsolve",
+  "arg": null,
+  "desc": [
+    "table",
+    "dsolve",
+    0,
+    [
+      [
+        "$s",
+        "E",
+        "x/Derivative(f(x), x) - sqrt(x**2 + f(x)**2) + f(x)"
+      ],
+      [
+        "$s",
+        "E",
+        "f(x)"
+      ]
+    ],
+    {}
+  ]
+}

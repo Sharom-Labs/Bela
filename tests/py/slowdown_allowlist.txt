@@ -1,0 +1,4 @@
+# Guarded SymPy tests `just slowdown-guard` may report as slower on bela
+# than on SymPy without failing. One per line: FILE::TEST  # reason.
+# Only for a proven measurement artifact (e.g. the slowdown is in SymPy's
+# own harness code the test calls, not in bela), never for a real one.

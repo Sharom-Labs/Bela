@@ -1,0 +1,49 @@
+{
+  "checker": "None",
+  "domain": "Closed finite real expression; digits 2 through 50; approximate, not certified.",
+  "evidence": {
+    "check_supported": false,
+    "default_minimum": "unsupported",
+    "fails_closed": true,
+    "highest": "unsupported",
+    "levels": [
+      "unsupported",
+      "failed"
+    ],
+    "minimum_parameter": "minimum_evidence"
+  },
+  "example": {
+    "args": [
+      "1/2",
+      "20"
+    ],
+    "python": "N(Rational(1,2),20)",
+    "result": "0.5"
+  },
+  "id": "core.n",
+  "legacy_registration": "sympy.core.evalf.N",
+  "name": "n",
+  "owner_lane": "core",
+  "parameters": [
+    {
+      "name": "expr",
+      "required": true,
+      "type": "Expr"
+    },
+    {
+      "name": "digits",
+      "required": true,
+      "type": "Size"
+    }
+  ],
+  "result": "Approx",
+  "revision": 1,
+  "side_conditions": "Closed finite real expression; digits 2 through 50; approximate, not certified.",
+  "status": "typed_core",
+  "summary": "Run n on the declared native fragment.",
+  "surfaces": [
+    "rust",
+    "c_schema_v1"
+  ],
+  "usage_weight": 47.0
+}

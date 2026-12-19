@@ -1,0 +1,92 @@
+"""Reviewed shared-API cases: polys/numberfields."""
+
+from _native_case_types import (
+    D,
+    E,
+    M,
+    P,
+    T,
+    X,
+)
+
+CASES = [
+    # round 7A: minimal polynomials, construct_domain, itermonomials, poly
+    ("minimal_polynomial", [E("sqrt(2)"), E("x")], {}),
+    ("minimal_polynomial", [E("sqrt(2) + sqrt(3)"), E("x")], {}),
+    ("minimal_polynomial", [E("sqrt(2)")], {"polys": True}),
+    ("minimal_polynomial", [E("sqrt(2)"), E("x")], {"polys": True}),
+    ("minimal_polynomial", [E("sqrt(y)"), E("x")], {"domain": T("QQ(y)")}),
+    ("minimal_polynomial", [E("sqrt(2)"), E("x")], {"domain": T("QQ")}),
+    ("minimal_polynomial", [E("sqrt(2)"), E("x")], {"domain": D("ZZ[y]")}),
+    ("minimal_polynomial", [E("sqrt(2)"), E("x")], {"domain": D("QQ<sqrt(2)>")}),
+    ("minimal_polynomial", [E("2**(1/3)"), E("x")], {"compose": False}),
+    ("minimal_polynomial", [E("x"), E("y")], {}),
+    ("minpoly", [E("1 + I"), E("x")], {}),
+    ("minpoly", [E("GoldenRatio"), E("x")], {}),
+    ("to_col", [[1, 2, 3]], {}),
+    ("to_col", [[]], {}),
+    ("to_col", [(1, E("2"), 3.0)], {}),
+    ("to_col", [[2.5, E("1/2"), True]], {}),
+    ("to_col", [5], {}),
+]
+
+# Number-field discriminants: raw numeric operators precede strict indexing.
+for _a in (
+    -432,
+    -4,
+    -3,
+    0,
+    1,
+    2,
+    3,
+    4,
+    8,
+    12,
+    45,
+    81,
+    256,
+    2**80,
+    True,
+    False,
+    0.0,
+    1.0,
+    -0.0,
+    4.0,
+    -3.0,
+    5.0,
+    2.0,
+    E("0"),
+    E("1"),
+    E("4"),
+    E("Rational(1,2)"),
+    E("Float(0)"),
+    E("Float(1)"),
+    E("Float(4)"),
+    E("x"),
+    E("I"),
+    E("true"),
+    None,
+    [],
+    {},
+    T("4"),
+    D("QQ"),
+    X("QQ", "0"),
+    X("QQ", "4"),
+    X("GF(5)", "0"),
+    X("GF(5)", "1"),
+    X("GF(5)", "2"),
+    X("GF(5)", "4"),
+    P("x"),
+    P("x+1"),
+    M("((0, 1), (4, 5))"),
+):
+    CASES.append(("extract_fundamental_discriminant", [_a], {}))
+CASES.extend(
+    [
+        ("extract_fundamental_discriminant", [], {}),
+        ("extract_fundamental_discriminant", [], {"a": -432}),
+        ("extract_fundamental_discriminant", [4, 5], {}),
+        ("extract_fundamental_discriminant", [4], {"a": 5}),
+        ("extract_fundamental_discriminant", [], {"bad": 4}),
+    ]
+)

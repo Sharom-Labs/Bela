@@ -1,0 +1,57 @@
+//! `sympy.polys.euclidtools`: the shared table's operations
+//! (`bela_native::ops::polys::dense::euclid`).
+
+use pyo3::prelude::*;
+
+pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    crate::native::add_functions(
+        m,
+        &[
+            "dup_half_gcdex",
+            "dmp_half_gcdex",
+            "dup_gcdex",
+            "dmp_gcdex",
+            "dup_invert",
+            "dmp_invert",
+            "dup_euclidean_prs",
+            "dmp_euclidean_prs",
+            "dup_primitive_prs",
+            "dmp_primitive_prs",
+            "dup_inner_subresultants",
+            "dmp_inner_subresultants",
+            "dup_subresultants",
+            "dmp_subresultants",
+            "dup_prs_resultant",
+            "dmp_prs_resultant",
+            "dup_resultant",
+            "dmp_resultant",
+            "dmp_zz_modular_resultant",
+            "dmp_zz_collins_resultant",
+            "dmp_qq_collins_resultant",
+            "dup_discriminant",
+            "dmp_discriminant",
+            "dup_rr_prs_gcd",
+            "dup_ff_prs_gcd",
+            "dmp_rr_prs_gcd",
+            "dmp_ff_prs_gcd",
+            "dup_zz_heu_gcd",
+            "dmp_zz_heu_gcd",
+            "dup_qq_heu_gcd",
+            "dmp_qq_heu_gcd",
+            "dup_inner_gcd",
+            "dmp_inner_gcd",
+            "dup_gcd",
+            "dmp_gcd",
+            "dup_lcm",
+            "dup_rr_lcm",
+            "dup_ff_lcm",
+            "dmp_rr_lcm",
+            "dmp_ff_lcm",
+            "dmp_lcm",
+            "dmp_content",
+            "dmp_primitive",
+            "dup_cancel",
+            "dmp_cancel",
+        ],
+    )
+}

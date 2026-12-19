@@ -1,0 +1,120 @@
+{
+  "answer": "Add(Mul(Integer(2), Pow(Symbol('x'), Integer(4))), Mul(Integer(-1), Integer(7), Pow(Symbol('x'), Integer(3)), Symbol('y')), Mul(Integer(-1), Integer(18), Pow(Symbol('x'), Integer(3))), Mul(Integer(-1), Integer(178), Pow(Symbol('x'), Integer(2)), Pow(Symbol('y'), Integer(2))), Mul(Integer(239), Pow(Symbol('x'), Integer(2)), Symbol('y')), Mul(Integer(-1), Integer(103), Pow(Symbol('x'), Integer(2))), Mul(Integer(85), Symbol('x'), Pow(Symbol('y'), Integer(3))), Mul(Integer(-1), Integer(241), Symbol('x'), Pow(Symbol('y'), Integer(2))), Mul(Integer(201), Symbol('x'), Symbol('y')), Mul(Integer(-1), Integer(21), Symbol('x')), Mul(Integer(-1), Pow(Symbol('y'), Integer(4))), Mul(Integer(40), Pow(Symbol('y'), Integer(3))), Mul(Integer(-1), Integer(51), Pow(Symbol('y'), Integer(2))), Mul(Integer(22), Symbol('y')), Integer(-4))",
+  "call": {
+    "expression": "sympy.srepr(m.det())",
+    "inputs": {
+      "entry": "a*x + b*y + c; divide by x+shift if present",
+      "matrix": {
+        "coefficients": [
+          [
+            -1,
+            2,
+            -2,
+            null
+          ],
+          [
+            0,
+            -2,
+            1,
+            null
+          ],
+          [
+            1,
+            1,
+            1,
+            null
+          ],
+          [
+            -1,
+            -2,
+            1,
+            null
+          ],
+          [
+            -2,
+            1,
+            1,
+            null
+          ],
+          [
+            2,
+            -2,
+            1,
+            null
+          ],
+          [
+            0,
+            -1,
+            2,
+            null
+          ],
+          [
+            -2,
+            0,
+            -2,
+            null
+          ],
+          [
+            -2,
+            -2,
+            2,
+            null
+          ],
+          [
+            -2,
+            1,
+            -1,
+            null
+          ],
+          [
+            1,
+            -2,
+            2,
+            null
+          ],
+          [
+            -1,
+            1,
+            1,
+            null
+          ],
+          [
+            2,
+            -1,
+            0,
+            null
+          ],
+          [
+            -1,
+            -1,
+            1,
+            null
+          ],
+          [
+            0,
+            -2,
+            1,
+            null
+          ],
+          [
+            2,
+            -2,
+            -1,
+            null
+          ]
+        ],
+        "cols": 4,
+        "kind": "Matrix",
+        "rows": 4
+      }
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.0",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

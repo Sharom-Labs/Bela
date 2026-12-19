@@ -1,0 +1,23 @@
+[package]
+name = "bela-native-poly-values"
+description = "Shared native polynomial value types and transports"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+doctest = false
+test = false
+
+[dependencies]
+bela-native-base.workspace = true
+bela-core.workspace = true
+bela-polys.workspace = true
+bela-polytools.workspace = true
+num-rational = "0.4"
+num-traits = "0.2.19"
+
+[lints]
+workspace = true

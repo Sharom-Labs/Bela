@@ -1,0 +1,118 @@
+{
+  "answer": [
+    "ok",
+    "\"Piecewise(ExprCondPair(Mul(Integer(5), Pow(tan(Symbol('B', commutative=False)), Integer(-1))), GreaterThan(Pow(sin(Symbol('r', real=True)), Rational(1, 2)), Add(Symbol('c', complex=True, finite=True), lowergamma(Symbol('p', positive=True), Integer(-1))))), ExprCondPair(nan, true))\""
+  ],
+  "call": {
+    "expression": "unpatched relational-parameter witness: normalised text or exception class",
+    "inputs": {
+      "arg": null,
+      "desc": [
+        "pw",
+        [
+          "div",
+          [
+            "int",
+            5
+          ],
+          [
+            "fn",
+            "tan",
+            [
+              "sym",
+              "B"
+            ]
+          ]
+        ],
+        [
+          "rel",
+          "Le",
+          [
+            "add",
+            [
+              "fn",
+              "gamma_lower",
+              [
+                "sym",
+                "p"
+              ],
+              [
+                "int",
+                -1
+              ]
+            ],
+            [
+              "mul",
+              [
+                "sym",
+                "c"
+              ],
+              [
+                "int",
+                1
+              ]
+            ],
+            [
+              "float",
+              "-0.0",
+              null
+            ]
+          ],
+          [
+            "pow",
+            [
+              "fn",
+              "sin",
+              [
+                "sym",
+                "r"
+              ]
+            ],
+            [
+              "rat",
+              1,
+              2
+            ]
+          ]
+        ],
+        [
+          "mul",
+          [
+            "pow",
+            [
+              "const",
+              "nan"
+            ],
+            [
+              "const",
+              "pi"
+            ]
+          ],
+          [
+            "add",
+            [
+              "int",
+              2
+            ],
+            [
+              "sym",
+              "r"
+            ]
+          ]
+        ]
+      ],
+      "index": 261,
+      "kind": "expr",
+      "op": "srepr",
+      "seed": 1794744423
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.0",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

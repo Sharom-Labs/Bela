@@ -1,0 +1,120 @@
+{
+  "answer": "Mul(Pow(Add(Pow(Symbol('x'), Integer(8)), Mul(Integer(18), Pow(Symbol('x'), Integer(7))), Mul(Integer(139), Pow(Symbol('x'), Integer(6))), Mul(Integer(600), Pow(Symbol('x'), Integer(5))), Mul(Integer(1579), Pow(Symbol('x'), Integer(4))), Mul(Integer(2586), Pow(Symbol('x'), Integer(3))), Mul(Integer(2565), Pow(Symbol('x'), Integer(2))), Mul(Integer(1404), Symbol('x')), Integer(324)), Integer(-1)), Add(Pow(Symbol('x'), Integer(8)), Mul(Integer(21), Pow(Symbol('x'), Integer(7)), Symbol('y')), Pow(Symbol('x'), Integer(7)), Mul(Integer(-1), Integer(61), Pow(Symbol('x'), Integer(6)), Pow(Symbol('y'), Integer(2))), Mul(Integer(234), Pow(Symbol('x'), Integer(6)), Symbol('y')), Mul(Integer(-1), Integer(53), Pow(Symbol('x'), Integer(6))), Mul(Integer(52), Pow(Symbol('x'), Integer(5)), Pow(Symbol('y'), Integer(3))), Mul(Integer(-1), Integer(542), Pow(Symbol('x'), Integer(5)), Pow(Symbol('y'), Integer(2))), Mul(Integer(1025), Pow(Symbol('x'), Integer(5)), Symbol('y')), Mul(Integer(-1), Integer(388), Pow(Symbol('x'), Integer(5))), Mul(Integer(-1), Integer(14), Pow(Symbol('x'), Integer(4)), Pow(Symbol('y'), Integer(4))), Mul(Integer(409), Pow(Symbol('x'), Integer(4)), Pow(Symbol('y'), Integer(3))), Mul(Integer(-1), Integer(1843), Pow(Symbol('x'), Integer(4)), Pow(Symbol('y'), Integer(2))), Mul(Integer(2159), Pow(Symbol('x'), Integer(4)), Symbol('y')), Mul(Integer(-1), Integer(979), Pow(Symbol('x'), Integer(4))), Mul(Integer(-1), Integer(107), Pow(Symbol('x'), Integer(3)), Pow(Symbol('y'), Integer(4))), Mul(Integer(1226), Pow(Symbol('x'), Integer(3)), Pow(Symbol('y'), Integer(3))), Mul(Integer(-1), Integer(2879), Pow(Symbol('x'), Integer(3)), Pow(Symbol('y'), Integer(2))), Mul(Integer(1844), Pow(Symbol('x'), Integer(3)), Symbol('y')), Mul(Integer(-1), Integer(633), Pow(Symbol('x'), Integer(3))), Mul(Integer(-1), Integer(318), Pow(Symbol('x'), Integer(2)), Pow(Symbol('y'), Integer(4))), Mul(Integer(1717), Pow(Symbol('x'), Integer(2)), Pow(Symbol('y'), Integer(3))), Mul(Integer(-1), Integer(1638), Pow(Symbol('x'), Integer(2)), Pow(Symbol('y'), Integer(2))), Mul(Integer(-1), Integer(657), Pow(Symbol('x'), Integer(2)), Symbol('y')), Mul(Integer(923), Pow(Symbol('x'), Integer(2))), Mul(Integer(-1), Integer(447), Symbol('x'), Pow(Symbol('y'), Integer(4))), Mul(Integer(1056), Symbol('x'), Pow(Symbol('y'), Integer(3))), Mul(Integer(705), Symbol('x'), Pow(Symbol('y'), Integer(2))), Mul(Integer(-1), Integer(2210), Symbol('x'), Symbol('y')), Mul(Integer(1188), Symbol('x')), Mul(Integer(-1), Integer(254), Pow(Symbol('y'), Integer(4))), Mul(Integer(160), Pow(Symbol('y'), Integer(3))), Mul(Integer(1002), Pow(Symbol('y'), Integer(2))), Mul(Integer(-1), Integer(1008), Symbol('y')), Integer(132)))",
+  "call": {
+    "expression": "sympy.srepr(m.det())",
+    "inputs": {
+      "entry": "a*x + b*y + c; divide by x+shift if present",
+      "matrix": {
+        "coefficients": [
+          [
+            -1,
+            2,
+            -2,
+            2
+          ],
+          [
+            -2,
+            1,
+            1,
+            2
+          ],
+          [
+            1,
+            -1,
+            -2,
+            2
+          ],
+          [
+            -2,
+            1,
+            1,
+            3
+          ],
+          [
+            -2,
+            1,
+            0,
+            3
+          ],
+          [
+            -1,
+            2,
+            -2,
+            2
+          ],
+          [
+            -2,
+            -2,
+            -2,
+            3
+          ],
+          [
+            2,
+            -2,
+            1,
+            3
+          ],
+          [
+            -1,
+            1,
+            -2,
+            3
+          ],
+          [
+            -1,
+            1,
+            1,
+            3
+          ],
+          [
+            -1,
+            0,
+            -1,
+            3
+          ],
+          [
+            -1,
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            2,
+            -2,
+            1
+          ],
+          [
+            0,
+            -2,
+            0,
+            3
+          ],
+          [
+            2,
+            1,
+            2,
+            3
+          ],
+          [
+            -1,
+            0,
+            0,
+            3
+          ]
+        ],
+        "cols": 4,
+        "kind": "Matrix",
+        "rows": 4
+      }
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.0",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

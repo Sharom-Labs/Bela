@@ -1,0 +1,62 @@
+{
+  "checker": "PolynomialScalar",
+  "claim": "exact scalar polynomial claim",
+  "domain": "Bounded exact scalar inputs; existing default options; no certified equivalence or pole preservation.",
+  "evidence": {
+    "audit": {
+      "mutants_rejected": "40/40",
+      "output_shape_audit": "bela_result_checkers::typed_poly::tests::polynomial_projection_mutation_audit"
+    },
+    "check_supported": false,
+    "default_minimum": "unsupported",
+    "fails_closed": true,
+    "highest": "proved",
+    "levels": [
+      "proved",
+      "inconclusive",
+      "unsupported",
+      "failed"
+    ],
+    "minimum_parameter": "minimum_evidence"
+  },
+  "example": {
+    "args": [
+      "x",
+      "x**2-1",
+      "x"
+    ],
+    "python": "invert(x,x**2-1,x)",
+    "result": "x"
+  },
+  "id": "polys.invert",
+  "legacy_registration": "sympy.polys.polytools.invert",
+  "name": "invert",
+  "owner_lane": "polys",
+  "parameters": [
+    {
+      "name": "a",
+      "required": true,
+      "type": "Expr"
+    },
+    {
+      "name": "b",
+      "required": true,
+      "type": "Expr"
+    },
+    {
+      "name": "c",
+      "required": true,
+      "type": "Expr"
+    }
+  ],
+  "result": "Expr",
+  "revision": 1,
+  "side_conditions": "Bounded QQ[x] degree at most 16 in the supplied symbol. Division requires nonzero divisor; exact variants require zero remainder. Inverse requires a nonconstant modulus and reduced degree; square-free part admits monic nonzero input.",
+  "status": "typed_core",
+  "summary": "Run invert on the declared native fragment.",
+  "surfaces": [
+    "rust",
+    "c_schema_v1"
+  ],
+  "usage_weight": 10.0
+}

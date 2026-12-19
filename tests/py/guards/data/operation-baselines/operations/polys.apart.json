@@ -1,0 +1,56 @@
+{
+  "checker": "RationalIdentity",
+  "claim": "exact rational equivalence on the original domain",
+  "domain": "Bounded exact scalar inputs; existing default options; no certified equivalence or pole preservation.",
+  "evidence": {
+    "audit": {
+      "mutants_rejected": "20/20",
+      "output_shape_audit": "bela_result_checkers::typed_rational::tests::rational_projection_mutation_audit"
+    },
+    "check_supported": false,
+    "default_minimum": "unsupported",
+    "fails_closed": true,
+    "highest": "proved",
+    "levels": [
+      "proved",
+      "inconclusive",
+      "unsupported",
+      "failed"
+    ],
+    "minimum_parameter": "minimum_evidence"
+  },
+  "example": {
+    "args": [
+      "1/(x*(x+1))",
+      "x"
+    ],
+    "python": "apart(1/(x*(x+1)),x)",
+    "result": "1/x-1/(x+1)"
+  },
+  "id": "polys.apart",
+  "legacy_registration": "sympy.polys.partfrac.apart",
+  "name": "apart",
+  "owner_lane": "polys",
+  "parameters": [
+    {
+      "name": "a",
+      "required": true,
+      "type": "Expr"
+    },
+    {
+      "name": "b",
+      "required": true,
+      "type": "Expr"
+    }
+  ],
+  "result": "Expr",
+  "revision": 1,
+  "side_conditions": "Bounded univariate QQ rational expressions. Exact re-expansion after cross multiplication; no new denominator zeros on the admitted input domain. Cancel checks coprimality, together checks a single fraction, and apart checks a proper linear-pole expansion. Factor-terms certifies semantic equivalence only, not factor maximality. No historical poles erased before admission are certified.",
+  "status": "typed_core",
+  "summary": "Run apart on the declared native fragment.",
+  "surfaces": [
+    "rust",
+    "c_schema_v1"
+  ],
+  "usage_weight": 44.0
+}

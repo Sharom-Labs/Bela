@@ -1,0 +1,47 @@
+[package]
+name = "bela-native-polys"
+description = "polys operations of the shared native API"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+doctest = false
+test = false
+
+[features]
+flint = ["bela-polys/flint"]
+
+[dependencies]
+bela-result-checkers.workspace = true
+bela-native-report.workspace = true
+bela-result-traces.workspace = true
+hashbrown = "0.17.1"
+bela-native-ntheory-support.workspace = true
+bela-native-base.workspace = true
+bela-native-poly-values.workspace = true
+bela-core.workspace = true
+bela-assumptions-checked.workspace = true
+
+bela-polys.workspace = true
+bela-polys-roots.workspace = true
+bela-polytools.workspace = true
+
+num-bigint = "0.4"
+num-integer = "0.1.47"
+num-rational = "0.4"
+num-traits = "0.2.19"
+bela-mp.workspace = true
+bela-ntheory.workspace = true
+bela-parsing.workspace = true
+bela-printing.workspace = true
+bela-resultants.workspace = true
+bela-simplify.workspace = true
+
+[build-dependencies]
+bela-native-build.workspace = true
+
+[lints]
+workspace = true

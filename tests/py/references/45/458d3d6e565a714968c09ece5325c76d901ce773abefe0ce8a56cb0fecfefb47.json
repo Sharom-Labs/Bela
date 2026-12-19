@@ -1,0 +1,18 @@
+{
+  "answer": "3.12341533858201557227388632654",
+  "call": {
+    "expression": "decimal text from RootSum evalf, including exact imaginary-part printing",
+    "inputs": {
+      "digits": 30,
+      "expression": "RootSum(t**5 - 11*t + 1, Lambda(t, t*log(t + 2)))"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.3",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

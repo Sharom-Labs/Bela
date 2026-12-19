@@ -1,0 +1,22 @@
+{
+  "answer": [
+    "MutableDenseMatrix([[Mul(Pow(Symbol('x'), Rational(1, 2)), Pow(Add(Pow(Abs(Pow(Symbol('x'), Rational(1, 2))), Integer(2)), Pow(Abs(cos(Symbol('y'))), Integer(2)), Integer(1)), Rational(-1, 2)))], [Mul(Pow(Add(Pow(Abs(Pow(Symbol('x'), Rational(1, 2))), Integer(2)), Pow(Abs(cos(Symbol('y'))), Integer(2)), Integer(1)), Rational(-1, 2)), cos(Symbol('y')))], [Pow(Add(Pow(Abs(Pow(Symbol('x'), Rational(1, 2))), Integer(2)), Pow(Abs(cos(Symbol('y'))), Integer(2)), Integer(1)), Rational(-1, 2))]])",
+    "MutableDenseMatrix([[Pow(Add(Pow(Abs(Pow(Symbol('x'), Rational(1, 2))), Integer(2)), Pow(Abs(cos(Symbol('y'))), Integer(2)), Integer(1)), Rational(1, 2)), Pow(Add(Pow(Abs(Pow(Symbol('x'), Rational(1, 2))), Integer(2)), Pow(Abs(cos(Symbol('y'))), Integer(2)), Integer(1)), Rational(1, 2))]])"
+  ],
+  "call": {
+    "expression": "two complete QR factors, including rank-deficient cases (srepr)",
+    "inputs": {
+      "builder": "elementary_points",
+      "case": "dependent",
+      "matrix": "def elementary_points(s, case):\n    \"\"\"Certificates evaluate elementary functions only at exact special values.\"\"\"\n    x, y = s.symbols(\"x y\")\n    if case == \"dependent\":\n        v = [s.sqrt(x), s.cos(y), s.Integer(1)]\n        # Identical columns make the dependent control exact even in\n        # SymPy 1.14, whose proportional-column path has a separate known\n        # zero-testing bug for complex trigonometric/surd expressions.\n        return s.Matrix([[a, a] for a in v])\n    # Raw backlog 1794856025:97. The actual fuzzer shrink replaces sqrt(x)\n    # with x but keeps the complete-reference/native-timeout failure.\n    shrunk = case == \"fuzzer-shrunk\"\n    return s.Matrix([[0, x if shrunk else s.sqrt(x), 0], [2, 1, 1], [x, s.cos(y), 0]])\n"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.0",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

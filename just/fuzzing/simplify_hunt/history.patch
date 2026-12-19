@@ -1,0 +1,114 @@
+diff --git a/crates/bela-polytools/src/partfrac/mod.rs b/crates/bela-polytools/src/partfrac/mod.rs
+index 653953967..fc8c496ed 100644
+--- a/crates/bela-polytools/src/partfrac/mod.rs
++++ b/crates/bela-polytools/src/partfrac/mod.rs
+@@ -17,7 +17,7 @@ pub mod undetermined;
+ use crate::Result;
+ use crate::assume::commutes;
+ use crate::error::Error;
+-use crate::expr::{Compound, Context, Expr, Node};
++use crate::expr::{Compound, Context, Expr, Node, Special};
+ use crate::hash::ExprMap;
+ use crate::options::PolyOpts;
+ use crate::poly::{Poly, dom_coef_to_expr, is_polynomial_error, poly_err};
+@@ -257,6 +257,31 @@ impl PartfracContextInternal for crate::Context {
+             )));
+         }
+         let (p, q) = self.as_numer_denom(f);
++        if opts.domain.is_none()
++            && q.is_one()
++            && let Node::Mul(factors) = f.node()
++        {
++            let is_inf = |e: &Expr| {
++                matches!(
++                    e.node(),
++                    Node::Special(Special::Infinity | Special::NegativeInfinity)
++                )
++            };
++            let has_add = factors.iter().any(|a| matches!(a.node(), Node::Add(_)));
++            let infinity_factor = factors.iter().any(is_inf);
++            let infinity_sum = factors
++                .iter()
++                .any(|a| matches!(a.node(), Node::Add(terms) if terms.iter().any(is_inf)));
++            let sums = factors
++                .iter()
++                .filter(|a| matches!(a.node(), Node::Add(_)))
++                .count();
++            if has_add && (infinity_factor || infinity_sum && sums >= 2) {
++                // Nothing to decompose. Distributing signed infinity over
++                // finite sums can introduce indeterminate opposite infinities.
++                return Ok(f.clone());
++            }
++        }
+         let opts = PolyOpts {
+             gens: x.into_iter().cloned().collect(),
+             ..opts.clone()
+diff --git a/crates/bela-simplify/src/radsimp.rs b/crates/bela-simplify/src/radsimp.rs
+index 8c2cb1ffe..043916e58 100644
+--- a/crates/bela-simplify/src/radsimp.rs
++++ b/crates/bela-simplify/src/radsimp.rs
+@@ -10,7 +10,7 @@ use crate::Result;
+ use crate::assume::{Fact, ask};
+ use crate::build::expr_factors::is_number_node;
+ use crate::error::Error;
+-use crate::expr::{Context, Expr, Node, Special};
++use crate::expr::{Compound, Context, Expr, Node, Special};
+ use crate::number::{Integer, Number};
+ use crate::order::{Key, iterable_key, node_count, ordered, sort_key, sympy_args};
+ use crate::traverse::post_order;
+@@ -302,7 +302,16 @@ impl RadsimpContext for crate::Context {
+             }
+         }
+         let coeff = coeff.expr(self);
++        let guarded = symbolic && old.1 != d && self.explicit_radical_conjugate(&old.1);
+         let rest = self.unevaluated_mul(vec![n, self.recip(&d)]);
++        if guarded {
++            let zero = self.relational(Compound::Equality, &d, &self.zero())?;
++            let rationalized = self.add_(vec![coeff, rest]);
++            return Ok(self.piecewise(
++                vec![(expr.clone(), zero), (rationalized, self.boolean(true))],
++                true,
++            ));
++        }
+         // `coeff + rest` is `Number.__add__`: two numbers are added as
+         // numbers (`Float._new`: `0.0 + 0` is the integer 0).
+         if let (Some(a), Some(b)) = (coeff.as_number(), rest.as_number())
+@@ -327,6 +336,7 @@ pub(crate) trait RadsimpContextInternal {
+     /// `ispow2(d, log2)` inside `radsimp`.
+     fn ispow2(&self, d: &Expr, log2: bool, symbolic: bool) -> bool;
+     fn radsimp_handle(&self, expr: &Expr, symbolic: bool, max_terms: usize) -> Result<Expr>;
++    fn explicit_radical_conjugate(&self, den: &Expr) -> bool;
+     /// `_num(rterms)` inside `radsimp`: the multiplier that clears the
+     /// radicals of `sum(sqrt(A)*a for A, a in rterms)`.
+     fn radsimp_num(&self, rterms: &[(Expr, Expr)]) -> Expr;
+@@ -427,6 +437,30 @@ impl RadsimpContextInternal for crate::Context {
+         }
+         false
+     }
++    /// In this two-term class the conjugate removes a genuine positive
++    /// square root without any forced branch identity. Multiplication by
++    /// it is valid except when it vanishes; preserve the original there.
++    fn explicit_radical_conjugate(&self, den: &Expr) -> bool {
++        let Node::Add(terms) = den.node() else {
++            return false;
++        };
++        let [a, b] = terms.as_ref() else { return false };
++        let body = |term: &Expr| {
++            let (c, e) = self.as_coeff_mul_rational(term);
++            c.is_rational().then_some(e)
++        };
++        let real_symbol =
++            |e: &Expr| matches!(e.node(), Node::Symbol(_)) && ask(e, Fact::Real) == Some(true);
++        let positive_root = |e: &Expr| {
++            matches!(e.node(), Node::Pow([y, exp]) if matches!(y.node(), Node::Symbol(_))
++                && ask(y, Fact::Positive) == Some(true)
++                && exp.as_number() == Some(&Number::rational(1.into(), 2.into()).unwrap()))
++        };
++        let (Some(a), Some(b)) = (body(a), body(b)) else {
++            return false;
++        };
++        (real_symbol(&a) && positive_root(&b)) || (real_symbol(&b) && positive_root(&a))
++    }
+     fn radsimp_handle(&self, expr: &Expr, symbolic: bool, max_terms: usize) -> Result<Expr> {
+         if expr.args().is_empty() {
+             return Ok(expr.clone());

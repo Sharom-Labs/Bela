@@ -1,0 +1,28 @@
+{
+  "desc": [
+    "table",
+    "PermutationGroup.commutator",
+    1,
+    [
+      [
+        "$s",
+        "R",
+        "(lambda Permutation, PermutationGroup, SymmetricGroup, AlternatingGroup, DihedralGroup, CyclicGroup, AbelianGroup, RubikGroup, Coset, SymmetricPermutationGroup: AbelianGroup(2, 3))(*(getattr(__import__(__name__.split('.')[0] + '.combinatorics').combinatorics, n) for n in ('Permutation', 'PermutationGroup', 'SymmetricGroup', 'AlternatingGroup', 'DihedralGroup', 'CyclicGroup', 'AbelianGroup', 'RubikGroup', 'Coset', 'SymmetricPermutationGroup')))"
+      ],
+      [
+        "$s",
+        "R",
+        "(lambda Permutation, PermutationGroup, SymmetricGroup, AlternatingGroup, DihedralGroup, CyclicGroup, AbelianGroup, RubikGroup, Coset, SymmetricPermutationGroup: AbelianGroup(2, 3))(*(getattr(__import__(__name__.split('.')[0] + '.combinatorics').combinatorics, n) for n in ('Permutation', 'PermutationGroup', 'SymmetricGroup', 'AlternatingGroup', 'DihedralGroup', 'CyclicGroup', 'AbelianGroup', 'RubikGroup', 'Coset', 'SymmetricPermutationGroup')))"
+      ],
+      [
+        "$s",
+        "R",
+        "(lambda Permutation, PermutationGroup, SymmetricGroup, AlternatingGroup, DihedralGroup, CyclicGroup, AbelianGroup, RubikGroup, Coset, SymmetricPermutationGroup: AlternatingGroup(3))(*(getattr(__import__(__name__.split('.')[0] + '.combinatorics').combinatorics, n) for n in ('Permutation', 'PermutationGroup', 'SymmetricGroup', 'AlternatingGroup', 'DihedralGroup', 'CyclicGroup', 'AbelianGroup', 'RubikGroup', 'Coset', 'SymmetricPermutationGroup')))"
+      ]
+    ],
+    {}
+  ],
+  "kind": "table",
+  "op": "@PermutationGroup.commutator",
+  "arg": null
+}

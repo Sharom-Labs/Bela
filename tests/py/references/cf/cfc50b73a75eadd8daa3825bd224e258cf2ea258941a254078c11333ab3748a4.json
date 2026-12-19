@@ -1,0 +1,24 @@
+{
+  "answer": [
+    "err",
+    "PoleError",
+    "Cannot expand sin(1/x) around 0",
+    "('Cannot expand sin(1/x) around 0',)"
+  ],
+  "call": {
+    "expression": "expr.nseries(x, 0, order): srepr or error class, text, and args",
+    "inputs": {
+      "expr": "sin(1/x)",
+      "order": 3,
+      "positive": true
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.0",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

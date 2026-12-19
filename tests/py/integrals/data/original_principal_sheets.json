@@ -1,0 +1,51 @@
+[
+  {
+    "id": "hebisch-1056",
+    "input": "(exp(x)*log(5*exp(x)/(log(5)-exp(5)))+6*exp(x)-1)/(exp(x)*log(5*exp(x)/(log(5)-exp(5)))+5*exp(x)-x)",
+    "minimized": "log(-exp(x))",
+    "witness": "4*I",
+    "strict": "log(-x/(x - log(-log(5) + exp(5)) + log(5) + 5 + I*pi) + exp(x)) + log(x - log(-log(5) + exp(5)) + log(5) + 5 + I*pi)"
+  },
+  {
+    "id": "hebisch-2880",
+    "input": "1/3*(4*x*log(-x**2)**2+8*x*log(-x**2)-6*x**2-12*x)*log(x)+2/3*x*log(-x**2)**2-2/3*x**2-2*x",
+    "minimized": "log(x)*log(-x**2)",
+    "witness": "4*I",
+    "strict": "8*x**2*log(x)**3/3 + 8*I*pi*x**2*log(x)**2/3 + (-2*x**3/3 - 2*pi**2*x**2/3 - 2*x**2)*log(x)"
+  },
+  {
+    "id": "hebisch-7449",
+    "input": "((2*x**2+x)*log(x*exp(-1+x))+(2*x**2+x)*log(2*x)+x**3+13*x**2+7*x+1)/x",
+    "minimized": "log(x)+log(x*exp(x))",
+    "witness": "-3103/1067-193*I/1261",
+    "strict": "x**3 + x**2*(5 - log(2)) + x*(4 - log(2)) + (2*x**2 + 2*x)*log(2*x) + log(x)"
+  },
+  {
+    "id": "hebisch-9271",
+    "input": "((3*x**2+5*x-5)*exp(x)*log(81*x**4)+(3*x**2+5*x-5)*exp(x)*log(x)-5*exp(x)**2+(-3*x**3+10*x**2+15*x-45)*exp(x))/(x**2*log(81*x**4)**2+(2*x**2*log(x)+2*exp(x)*x**2-2*x**3+8*x**2)*log(81*x**4)+x**2*log(x)**2+(2*exp(x)*x**2-2*x**3+8*x**2)*log(x)+exp(x)**2*x**2+(-2*x**3+8*x**2)*exp(x)+x**4-8*x**3+16*x**2)",
+    "minimized": "log(x)+log(x**4)",
+    "witness": "-3103/1067-193*I/1261",
+    "strict": "(3*x**2 - 15*x*log(x) - 12*x*log(3) - 7*x - 25*log(x) - 20*log(3) - 20)/(-x**2 + x*exp(x) + 5*x*log(x) + 4*x + 4*x*log(3)) + 5/x"
+  },
+  {
+    "id": "blake-95",
+    "input": "(x**5-1)**(3/4)*(x**5+4)/x**8",
+    "minimized": "(x**2-1)**(3/4)",
+    "witness": "2620/1067-193*I/679",
+    "strict": "-exp(-I*pi/4)*gamma(-2/5)*hyper((-3/4, -2/5), (3/5,), x**5)/(5*x**2*gamma(3/5)) - 4*exp(-I*pi/4)*gamma(-7/5)*hyper((-7/5, -3/4), (-2/5,), x**5)/(5*x**7*gamma(-2/5))"
+  },
+  {
+    "id": "blake-1695",
+    "input": "x**10*(x**3-1)**(1/3)",
+    "minimized": "(x**2-1)**(1/3)",
+    "witness": "2620/1067-193*I/679",
+    "strict": "x**11*exp(I*pi/3)*gamma(11/3)*hyper((-1/3, 11/3), (14/3,), x**3)/(3*gamma(14/3))"
+  },
+  {
+    "id": "blake-1762",
+    "input": "x**13*(x**3-1)**(1/3)",
+    "minimized": "(x**3-1)**(1/3)",
+    "witness": "2620/1067-193*I/679",
+    "strict": "x**14*exp(I*pi/3)*gamma(14/3)*hyper((-1/3, 14/3), (17/3,), x**3)/(3*gamma(17/3))"
+  }
+]

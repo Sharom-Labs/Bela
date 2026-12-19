@@ -1,0 +1,70 @@
+{
+  "checker": "LinearRank",
+  "claim": "complete singleton rational solution set",
+  "domain": "Finite explicit rational solutions only, up to four equations and symbols; solution tuples flattened by row, sorted numerically.",
+  "evidence": {
+    "audit": {
+      "checker_audit": {
+        "native": {
+          "crate": "bela-result-checkers",
+          "kinds": {
+            "nullity": 1024,
+            "particular": 1024,
+            "rank": 1024
+          },
+          "mutants": 3072,
+          "rejected": 3072,
+          "test": "families::rank_nullity_hunt_mutation_audit"
+        },
+        "scope": "Rust promotion audit for admitted certificate fragment",
+        "source": "just/fuzzing/matrix_hunt/audit.py"
+      },
+      "output_shape_audit": "bela::typed_core::audit::linear_tuple_mutation_audit"
+    },
+    "check_supported": false,
+    "default_minimum": "unsupported",
+    "fails_closed": true,
+    "highest": "proved",
+    "levels": [
+      "proved",
+      "inconclusive",
+      "unsupported",
+      "failed"
+    ],
+    "minimum_parameter": "minimum_evidence"
+  },
+  "example": {
+    "args": [
+      "x-1;y-2",
+      "x;y"
+    ],
+    "python": "next(iter(linsolve([x-1,y-2],(x,y))))",
+    "result": "1;2"
+  },
+  "id": "solvers.linsolve",
+  "legacy_registration": "sympy.solvers.solveset.linsolve",
+  "name": "linsolve",
+  "owner_lane": "solvers",
+  "parameters": [
+    {
+      "name": "equations",
+      "required": true,
+      "type": "List"
+    },
+    {
+      "name": "variables",
+      "required": true,
+      "type": "List"
+    }
+  ],
+  "result": "List",
+  "revision": 1,
+  "side_conditions": "At most four exact rational linear residuals and variables; independent exact reconstruction of the augmented system, full column rank and one complete ordered rational tuple.",
+  "status": "typed_core",
+  "summary": "Run linsolve on the declared native fragment.",
+  "surfaces": [
+    "rust",
+    "c_schema_v1"
+  ],
+  "usage_weight": 54.0
+}

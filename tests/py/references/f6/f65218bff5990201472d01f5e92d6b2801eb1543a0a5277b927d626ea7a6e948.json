@@ -1,0 +1,18 @@
+{
+  "answer": "AttributeError",
+  "call": {
+    "expression": "repr(<path>(eval(src))) with symbols x, y, or the exception class",
+    "inputs": {
+      "path": "core.numbers.Float.ceiling",
+      "src": "x + y"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.3",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

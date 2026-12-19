@@ -1,0 +1,360 @@
+{
+  "legacy_ids": [
+    "1794850614:272",
+    "1794860091:241"
+  ],
+  "shrinker": {
+    "tries": 40,
+    "cost_before": 31,
+    "cost_after": 13
+  },
+  "cases": [
+    {
+      "id": "tanh-original",
+      "case": {
+        "desc": [
+          "add",
+          [
+            "pow",
+            [
+              "sub",
+              [
+                "sym",
+                "y"
+              ],
+              [
+                "sym",
+                "y"
+              ]
+            ],
+            [
+              "int",
+              -2
+            ]
+          ],
+          [
+            "sub",
+            [
+              "fn",
+              "tanh",
+              [
+                "sym",
+                "x"
+              ]
+            ],
+            [
+              "add",
+              [
+                "int",
+                0
+              ],
+              [
+                "sym",
+                "c"
+              ]
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "solveset",
+        "arg": null,
+        "seed": 1794850614,
+        "index": 272
+      },
+      "sympy": [
+        "ok",
+        "ImageSet(Lambda(Tuple(Dummy('n', integer=True, dummy_index=N)), Add(Mul(Dummy('n', integer=True, dummy_index=N), I, pi), atanh(Add(Symbol('c', complex=True, finite=True), zoo)))), Integers)"
+      ],
+      "native_before": [
+        "ok",
+        "EmptySet"
+      ],
+      "reviewed": [
+        "ok",
+        "EmptySet"
+      ],
+      "hits": [
+        "Add(Mul(Integer(-1), Symbol('c', complex=True, finite=True)), tanh(Dummy('C', complex=True, dummy_index=N)), zoo)"
+      ]
+    },
+    {
+      "id": "rational-original",
+      "case": {
+        "desc": [
+          "add",
+          [
+            "div",
+            [
+              "mul",
+              [
+                "pow",
+                [
+                  "sym",
+                  "z"
+                ],
+                [
+                  "int",
+                  3
+                ]
+              ],
+              [
+                "mul",
+                [
+                  "int",
+                  2
+                ],
+                [
+                  "sym",
+                  "r"
+                ]
+              ]
+            ],
+            [
+              "int",
+              6
+            ]
+          ],
+          [
+            "add",
+            [
+              "int",
+              -7
+            ],
+            [
+              "add",
+              [
+                "div",
+                [
+                  "sym",
+                  "y"
+                ],
+                [
+                  "int",
+                  0
+                ]
+              ],
+              [
+                "div",
+                [
+                  "sym",
+                  "c"
+                ],
+                [
+                  "sym",
+                  "x"
+                ]
+              ],
+              [
+                "pow",
+                [
+                  "rat",
+                  3,
+                  4
+                ],
+                [
+                  "int",
+                  3
+                ]
+              ]
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "solveset",
+        "arg": null,
+        "seed": 1794860091,
+        "index": 241
+      },
+      "sympy": [
+        "ok",
+        "Complement(FiniteSet(Mul(Integer(-1), Integer(192), Symbol('c', complex=True, finite=True), Pow(Add(Mul(Integer(64), Symbol('r', real=True), Pow(Symbol('z'), Integer(3))), Mul(zoo, Symbol('y')), Integer(-1263)), Integer(-1)))), FiniteSet(Integer(0)))"
+      ],
+      "native_before": [
+        "ok",
+        "Complement(FiniteSet(Mul(Integer(192), Symbol('c', complex=True, finite=True), Pow(Add(Mul(Integer(-1), Integer(64), Symbol('r', real=True), Pow(Symbol('z'), Integer(3))), Mul(zoo, Symbol('y')), Integer(1263)), Integer(-1)))), FiniteSet(Integer(0)))"
+      ],
+      "reviewed": [
+        "ok",
+        "EmptySet"
+      ],
+      "hits": [
+        "Add(Mul(Rational(1, 3), Symbol('r', real=True), Pow(Symbol('z'), Integer(3))), Mul(zoo, Symbol('y')), Rational(-421, 64), Mul(Pow(Dummy('C', complex=True, dummy_index=N), Integer(-1)), Symbol('c', complex=True, finite=True)))"
+      ]
+    },
+    {
+      "id": "rational-minimum",
+      "case": {
+        "desc": [
+          "add",
+          [
+            "div",
+            [
+              "sym",
+              "y"
+            ],
+            [
+              "int",
+              0
+            ]
+          ],
+          [
+            "div",
+            [
+              "int",
+              1
+            ],
+            [
+              "sym",
+              "x"
+            ]
+          ],
+          [
+            "pow",
+            [
+              "rat",
+              3,
+              4
+            ],
+            [
+              "int",
+              3
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "solveset",
+        "arg": null,
+        "seed": 1794860091,
+        "index": 241
+      },
+      "sympy": [
+        "ok",
+        "Complement(FiniteSet(Mul(Integer(-1), Integer(64), Pow(Add(Mul(zoo, Symbol('y')), Integer(27)), Integer(-1)))), FiniteSet(Integer(0)))"
+      ],
+      "native_before": [
+        "ok",
+        "Complement(FiniteSet(Mul(Integer(-1), Integer(64), Pow(Add(Mul(zoo, Symbol('y')), Integer(27)), Integer(-1)))), FiniteSet(Integer(0)))"
+      ],
+      "reviewed": [
+        "ok",
+        "EmptySet"
+      ],
+      "hits": [
+        "Add(Mul(zoo, Symbol('y')), Rational(27, 64), Pow(Dummy('C', complex=True, dummy_index=N), Integer(-1)))"
+      ]
+    }
+  ],
+  "compositions": [
+    {
+      "coefficient": "oo",
+      "source": "x*(x+a)",
+      "operation": "solveset(f,x,S.Reals)",
+      "constructor": "Mul(Symbol('x'), Add(Symbol('x'), oo))",
+      "old": [
+        "ok",
+        "FiniteSet(Integer(0))"
+      ],
+      "expected": [
+        "ok",
+        "EmptySet"
+      ],
+      "hits": [
+        "Mul(oo, Dummy('R', real=True, dummy_index=N))"
+      ]
+    },
+    {
+      "coefficient": "-oo",
+      "source": "x*(x+a)",
+      "operation": "solveset(f,x,S.Reals)",
+      "constructor": "Mul(Symbol('x'), Add(Symbol('x'), -oo))",
+      "old": [
+        "ok",
+        "FiniteSet(Integer(0))"
+      ],
+      "expected": [
+        "ok",
+        "EmptySet"
+      ],
+      "hits": [
+        "Mul(Integer(-1), oo, Dummy('R', real=True, dummy_index=N))"
+      ]
+    },
+    {
+      "coefficient": "zoo",
+      "source": "x*(x+a)",
+      "operation": "solveset(f,x,S.Reals)",
+      "constructor": "Mul(Symbol('x'), Add(Symbol('x'), zoo))",
+      "old": [
+        "ok",
+        "FiniteSet(Integer(0))"
+      ],
+      "expected": [
+        "ok",
+        "EmptySet"
+      ],
+      "hits": [
+        "Mul(zoo, Dummy('R', real=True, dummy_index=N))"
+      ]
+    }
+  ],
+  "inverses": [
+    {
+      "source": "exp(x)+elliptic_k(1)",
+      "old": [
+        "err",
+        "KeyError",
+        "b_"
+      ],
+      "expected": [
+        "ok",
+        "EmptySet"
+      ],
+      "hits": [
+        "Add(exp(Dummy('C', complex=True, dummy_index=N)), zoo)"
+      ]
+    },
+    {
+      "source": "exp(x)+oo",
+      "old": [
+        "ok",
+        "ImageSet(Lambda(Tuple(Dummy('n', dummy_index=N)), Add(Mul(I, Add(Mul(Integer(2), Dummy('n', dummy_index=N), pi), pi)), oo)), Integers)"
+      ],
+      "expected": [
+        "ok",
+        "EmptySet"
+      ],
+      "hits": [
+        "Add(exp(Dummy('C', complex=True, dummy_index=N)), oo)"
+      ]
+    },
+    {
+      "source": "exp(x)-oo",
+      "old": [
+        "ok",
+        "ImageSet(Lambda(Tuple(Dummy('n', dummy_index=N)), Add(Mul(Integer(2), Dummy('n', dummy_index=N), I, pi), oo)), Integers)"
+      ],
+      "expected": [
+        "ok",
+        "EmptySet"
+      ],
+      "hits": [
+        "Add(exp(Dummy('C', complex=True, dummy_index=N)), -oo)"
+      ]
+    },
+    {
+      "source": "exp(x)+zoo",
+      "old": [
+        "err",
+        "KeyError",
+        "b_"
+      ],
+      "expected": [
+        "ok",
+        "EmptySet"
+      ],
+      "hits": [
+        "Add(exp(Dummy('C', complex=True, dummy_index=N)), zoo)"
+      ]
+    }
+  ]
+}

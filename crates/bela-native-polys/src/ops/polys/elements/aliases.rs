@@ -1,0 +1,793 @@
+//! The domain subclasses that define the element methods themselves in
+//! SymPy (`IntegerRing.from_sympy`, `Field.gcd`, ...): the same operations
+//! under their names there.
+
+use super::*;
+use crate::ops::polys::domains::{GET_EXACT, GET_FIELD, GET_RING};
+#[allow(unused_imports)]
+use crate::{CtxPolysExt as _, HostPolysExt as _, ValueExt as _};
+
+alias!(
+    INTEGER_RING_FROM_SYMPY,
+    FROM_SYMPY,
+    "integerring",
+    "IntegerRing",
+    "from_sympy"
+);
+alias!(
+    INTEGER_RING_TO_SYMPY,
+    TO_SYMPY,
+    "integerring",
+    "IntegerRing",
+    "to_sympy"
+);
+alias!(
+    RATIONAL_FIELD_FROM_SYMPY,
+    FROM_SYMPY,
+    "rationalfield",
+    "RationalField",
+    "from_sympy"
+);
+alias!(
+    RATIONAL_FIELD_TO_SYMPY,
+    TO_SYMPY,
+    "rationalfield",
+    "RationalField",
+    "to_sympy"
+);
+alias!(
+    FINITE_FIELD_FROM_SYMPY,
+    FROM_SYMPY,
+    "finitefield",
+    "FiniteField",
+    "from_sympy"
+);
+alias!(
+    FINITE_FIELD_TO_SYMPY,
+    TO_SYMPY,
+    "finitefield",
+    "FiniteField",
+    "to_sympy"
+);
+alias!(
+    REAL_FIELD_FROM_SYMPY,
+    FROM_SYMPY,
+    "realfield",
+    "RealField",
+    "from_sympy"
+);
+alias!(
+    REAL_FIELD_TO_SYMPY,
+    TO_SYMPY,
+    "realfield",
+    "RealField",
+    "to_sympy"
+);
+alias!(
+    COMPLEX_FIELD_FROM_SYMPY,
+    FROM_SYMPY,
+    "complexfield",
+    "ComplexField",
+    "from_sympy"
+);
+alias!(
+    COMPLEX_FIELD_TO_SYMPY,
+    TO_SYMPY,
+    "complexfield",
+    "ComplexField",
+    "to_sympy"
+);
+alias!(
+    ALGEBRAIC_FIELD_FROM_SYMPY,
+    FROM_SYMPY,
+    "algebraicfield",
+    "AlgebraicField",
+    "from_sympy"
+);
+alias!(
+    ALGEBRAIC_FIELD_TO_SYMPY,
+    TO_SYMPY,
+    "algebraicfield",
+    "AlgebraicField",
+    "to_sympy"
+);
+alias!(
+    EX_FROM_SYMPY,
+    FROM_SYMPY,
+    "expressiondomain",
+    "ExpressionDomain",
+    "from_sympy"
+);
+alias!(
+    EX_TO_SYMPY,
+    TO_SYMPY,
+    "expressiondomain",
+    "ExpressionDomain",
+    "to_sympy"
+);
+alias!(
+    EXRAW_FROM_SYMPY,
+    FROM_SYMPY,
+    "expressionrawdomain",
+    "ExpressionRawDomain",
+    "from_sympy"
+);
+alias!(
+    EXRAW_TO_SYMPY,
+    TO_SYMPY,
+    "expressionrawdomain",
+    "ExpressionRawDomain",
+    "to_sympy"
+);
+alias!(
+    EXRAW_CONVERT_FROM,
+    CONVERT_FROM,
+    "expressionrawdomain",
+    "ExpressionRawDomain",
+    "convert_from"
+);
+alias!(
+    POLY_RING_FROM_SYMPY,
+    FROM_SYMPY,
+    "polynomialring",
+    "PolynomialRing",
+    "from_sympy"
+);
+alias!(
+    POLY_RING_TO_SYMPY,
+    TO_SYMPY,
+    "polynomialring",
+    "PolynomialRing",
+    "to_sympy"
+);
+alias!(
+    POLY_RING_OF_TYPE,
+    OF_TYPE,
+    "polynomialring",
+    "PolynomialRing",
+    "of_type"
+);
+alias!(
+    FRAC_FIELD_FROM_SYMPY,
+    FROM_SYMPY,
+    "fractionfield",
+    "FractionField",
+    "from_sympy"
+);
+alias!(
+    FRAC_FIELD_TO_SYMPY,
+    TO_SYMPY,
+    "fractionfield",
+    "FractionField",
+    "to_sympy"
+);
+alias!(
+    FRAC_FIELD_OF_TYPE,
+    OF_TYPE,
+    "fractionfield",
+    "FractionField",
+    "of_type"
+);
+alias!(
+    EX_GET_FIELD,
+    GET_FIELD,
+    "expressiondomain",
+    "ExpressionDomain",
+    "get_field"
+);
+alias!(
+    EXRAW_GET_FIELD,
+    GET_FIELD,
+    "expressionrawdomain",
+    "ExpressionRawDomain",
+    "get_field"
+);
+alias!(FIELD_GET_FIELD, GET_FIELD, "field", "Field", "get_field");
+alias!(
+    FINITE_FIELD_GET_FIELD,
+    GET_FIELD,
+    "finitefield",
+    "FiniteField",
+    "get_field"
+);
+alias!(
+    GAUSSIAN_INTEGER_RING_GET_FIELD,
+    GET_FIELD,
+    "gaussiandomains",
+    "GaussianIntegerRing",
+    "get_field"
+);
+alias!(
+    INTEGER_RING_GET_FIELD,
+    GET_FIELD,
+    "integerring",
+    "IntegerRing",
+    "get_field"
+);
+alias!(
+    POLY_RING_GET_FIELD,
+    GET_FIELD,
+    "polynomialring",
+    "PolynomialRing",
+    "get_field"
+);
+alias!(
+    ALGEBRAIC_FIELD_GET_RING,
+    GET_RING,
+    "algebraicfield",
+    "AlgebraicField",
+    "get_ring"
+);
+alias!(
+    COMPLEX_FIELD_GET_RING,
+    GET_RING,
+    "complexfield",
+    "ComplexField",
+    "get_ring"
+);
+alias!(
+    EX_GET_RING,
+    GET_RING,
+    "expressiondomain",
+    "ExpressionDomain",
+    "get_ring"
+);
+alias!(FIELD_GET_RING, GET_RING, "field", "Field", "get_ring");
+alias!(
+    FRAC_FIELD_GET_RING,
+    GET_RING,
+    "fractionfield",
+    "FractionField",
+    "get_ring"
+);
+alias!(
+    GAUSSIAN_RATIONAL_FIELD_GET_RING,
+    GET_RING,
+    "gaussiandomains",
+    "GaussianRationalField",
+    "get_ring"
+);
+alias!(
+    RATIONAL_FIELD_GET_RING,
+    GET_RING,
+    "rationalfield",
+    "RationalField",
+    "get_ring"
+);
+alias!(
+    REAL_FIELD_GET_RING,
+    GET_RING,
+    "realfield",
+    "RealField",
+    "get_ring"
+);
+alias!(RING_GET_RING, GET_RING, "ring", "Ring", "get_ring");
+alias!(
+    COMPLEX_FIELD_GET_EXACT,
+    GET_EXACT,
+    "complexfield",
+    "ComplexField",
+    "get_exact"
+);
+alias!(
+    REAL_FIELD_GET_EXACT,
+    GET_EXACT,
+    "realfield",
+    "RealField",
+    "get_exact"
+);
+alias!(
+    ALGEBRAICFIELD_IS_POSITIVE,
+    IS_POSITIVE,
+    "algebraicfield",
+    "AlgebraicField",
+    "is_positive"
+);
+alias!(
+    ALGEBRAICFIELD_IS_NEGATIVE,
+    IS_NEGATIVE,
+    "algebraicfield",
+    "AlgebraicField",
+    "is_negative"
+);
+alias!(
+    ALGEBRAICFIELD_IS_NONPOSITIVE,
+    IS_NONPOSITIVE,
+    "algebraicfield",
+    "AlgebraicField",
+    "is_nonpositive"
+);
+alias!(
+    ALGEBRAICFIELD_IS_NONNEGATIVE,
+    IS_NONNEGATIVE,
+    "algebraicfield",
+    "AlgebraicField",
+    "is_nonnegative"
+);
+alias!(
+    ALGEBRAICFIELD_NUMER,
+    NUMER,
+    "algebraicfield",
+    "AlgebraicField",
+    "numer"
+);
+alias!(
+    ALGEBRAICFIELD_DENOM,
+    DENOM,
+    "algebraicfield",
+    "AlgebraicField",
+    "denom"
+);
+alias!(
+    CHARACTERISTICZERO_CHARACTERISTIC,
+    CHARACTERISTIC,
+    "characteristiczero",
+    "CharacteristicZero",
+    "characteristic"
+);
+alias!(
+    COMPLEXFIELD_IS_POSITIVE,
+    IS_POSITIVE,
+    "complexfield",
+    "ComplexField",
+    "is_positive"
+);
+alias!(
+    COMPLEXFIELD_IS_NEGATIVE,
+    IS_NEGATIVE,
+    "complexfield",
+    "ComplexField",
+    "is_negative"
+);
+alias!(
+    COMPLEXFIELD_IS_NONPOSITIVE,
+    IS_NONPOSITIVE,
+    "complexfield",
+    "ComplexField",
+    "is_nonpositive"
+);
+alias!(
+    COMPLEXFIELD_IS_NONNEGATIVE,
+    IS_NONNEGATIVE,
+    "complexfield",
+    "ComplexField",
+    "is_nonnegative"
+);
+alias!(COMPLEXFIELD_GCD, GCD, "complexfield", "ComplexField", "gcd");
+alias!(COMPLEXFIELD_LCM, LCM, "complexfield", "ComplexField", "lcm");
+alias!(
+    COMPOSITEDOMAIN_CHARACTERISTIC,
+    CHARACTERISTIC,
+    "compositedomain",
+    "CompositeDomain",
+    "characteristic"
+);
+alias!(
+    EXPRESSIONDOMAIN_IS_POSITIVE,
+    IS_POSITIVE,
+    "expressiondomain",
+    "ExpressionDomain",
+    "is_positive"
+);
+alias!(
+    EXPRESSIONDOMAIN_IS_NEGATIVE,
+    IS_NEGATIVE,
+    "expressiondomain",
+    "ExpressionDomain",
+    "is_negative"
+);
+alias!(
+    EXPRESSIONDOMAIN_IS_NONPOSITIVE,
+    IS_NONPOSITIVE,
+    "expressiondomain",
+    "ExpressionDomain",
+    "is_nonpositive"
+);
+alias!(
+    EXPRESSIONDOMAIN_IS_NONNEGATIVE,
+    IS_NONNEGATIVE,
+    "expressiondomain",
+    "ExpressionDomain",
+    "is_nonnegative"
+);
+alias!(
+    EXPRESSIONDOMAIN_NUMER,
+    NUMER,
+    "expressiondomain",
+    "ExpressionDomain",
+    "numer"
+);
+alias!(
+    EXPRESSIONDOMAIN_DENOM,
+    DENOM,
+    "expressiondomain",
+    "ExpressionDomain",
+    "denom"
+);
+alias!(
+    EXPRESSIONDOMAIN_GCD,
+    GCD,
+    "expressiondomain",
+    "ExpressionDomain",
+    "gcd"
+);
+alias!(
+    EXPRESSIONDOMAIN_LCM,
+    LCM,
+    "expressiondomain",
+    "ExpressionDomain",
+    "lcm"
+);
+alias!(FIELD_GCD, GCD, "field", "Field", "gcd");
+alias!(FIELD_LCM, LCM, "field", "Field", "lcm");
+alias!(FIELD_QUO, QUO, "field", "Field", "quo");
+alias!(FIELD_REM, REM, "field", "Field", "rem");
+alias!(FIELD_DIV, DIV, "field", "Field", "div");
+alias!(FIELD_EXQUO, EXQUO, "field", "Field", "exquo");
+alias!(
+    FINITEFIELD_IS_POSITIVE,
+    IS_POSITIVE,
+    "finitefield",
+    "FiniteField",
+    "is_positive"
+);
+alias!(
+    FINITEFIELD_IS_NEGATIVE,
+    IS_NEGATIVE,
+    "finitefield",
+    "FiniteField",
+    "is_negative"
+);
+alias!(
+    FINITEFIELD_IS_NONPOSITIVE,
+    IS_NONPOSITIVE,
+    "finitefield",
+    "FiniteField",
+    "is_nonpositive"
+);
+alias!(
+    FINITEFIELD_IS_NONNEGATIVE,
+    IS_NONNEGATIVE,
+    "finitefield",
+    "FiniteField",
+    "is_nonnegative"
+);
+alias!(
+    FINITEFIELD_CHARACTERISTIC,
+    CHARACTERISTIC,
+    "finitefield",
+    "FiniteField",
+    "characteristic"
+);
+alias!(
+    FRACTIONFIELD_IS_POSITIVE,
+    IS_POSITIVE,
+    "fractionfield",
+    "FractionField",
+    "is_positive"
+);
+alias!(
+    FRACTIONFIELD_IS_NEGATIVE,
+    IS_NEGATIVE,
+    "fractionfield",
+    "FractionField",
+    "is_negative"
+);
+alias!(
+    FRACTIONFIELD_IS_NONPOSITIVE,
+    IS_NONPOSITIVE,
+    "fractionfield",
+    "FractionField",
+    "is_nonpositive"
+);
+alias!(
+    FRACTIONFIELD_IS_NONNEGATIVE,
+    IS_NONNEGATIVE,
+    "fractionfield",
+    "FractionField",
+    "is_nonnegative"
+);
+alias!(
+    FRACTIONFIELD_NUMER,
+    NUMER,
+    "fractionfield",
+    "FractionField",
+    "numer"
+);
+alias!(
+    FRACTIONFIELD_DENOM,
+    DENOM,
+    "fractionfield",
+    "FractionField",
+    "denom"
+);
+alias!(
+    GAUSSIANINTEGERRING_GCD,
+    GCD,
+    "gaussiandomains",
+    "GaussianIntegerRing",
+    "gcd"
+);
+alias!(
+    GAUSSIANINTEGERRING_LCM,
+    LCM,
+    "gaussiandomains",
+    "GaussianIntegerRing",
+    "lcm"
+);
+alias!(INTEGERRING_GCD, GCD, "integerring", "IntegerRing", "gcd");
+alias!(INTEGERRING_LCM, LCM, "integerring", "IntegerRing", "lcm");
+alias!(
+    POLYNOMIALRING_IS_POSITIVE,
+    IS_POSITIVE,
+    "polynomialring",
+    "PolynomialRing",
+    "is_positive"
+);
+alias!(
+    POLYNOMIALRING_IS_NEGATIVE,
+    IS_NEGATIVE,
+    "polynomialring",
+    "PolynomialRing",
+    "is_negative"
+);
+alias!(
+    POLYNOMIALRING_IS_NONPOSITIVE,
+    IS_NONPOSITIVE,
+    "polynomialring",
+    "PolynomialRing",
+    "is_nonpositive"
+);
+alias!(
+    POLYNOMIALRING_IS_NONNEGATIVE,
+    IS_NONNEGATIVE,
+    "polynomialring",
+    "PolynomialRing",
+    "is_nonnegative"
+);
+alias!(
+    POLYNOMIALRING_CANONICAL_UNIT,
+    CANONICAL_UNIT,
+    "polynomialring",
+    "PolynomialRing",
+    "canonical_unit"
+);
+alias!(
+    POLYNOMIALRING_GCD,
+    GCD,
+    "polynomialring",
+    "PolynomialRing",
+    "gcd"
+);
+alias!(
+    POLYNOMIALRING_LCM,
+    LCM,
+    "polynomialring",
+    "PolynomialRing",
+    "lcm"
+);
+alias!(
+    RATIONALFIELD_NUMER,
+    NUMER,
+    "rationalfield",
+    "RationalField",
+    "numer"
+);
+alias!(
+    RATIONALFIELD_DENOM,
+    DENOM,
+    "rationalfield",
+    "RationalField",
+    "denom"
+);
+alias!(
+    RATIONALFIELD_QUO,
+    QUO,
+    "rationalfield",
+    "RationalField",
+    "quo"
+);
+alias!(
+    RATIONALFIELD_REM,
+    REM,
+    "rationalfield",
+    "RationalField",
+    "rem"
+);
+alias!(
+    RATIONALFIELD_DIV,
+    DIV,
+    "rationalfield",
+    "RationalField",
+    "div"
+);
+alias!(
+    RATIONALFIELD_EXQUO,
+    EXQUO,
+    "rationalfield",
+    "RationalField",
+    "exquo"
+);
+alias!(REALFIELD_GCD, GCD, "realfield", "RealField", "gcd");
+alias!(REALFIELD_LCM, LCM, "realfield", "RealField", "lcm");
+alias!(RING_NUMER, NUMER, "ring", "Ring", "numer");
+alias!(RING_DENOM, DENOM, "ring", "Ring", "denom");
+alias!(RING_QUO, QUO, "ring", "Ring", "quo");
+alias!(RING_REM, REM, "ring", "Ring", "rem");
+alias!(RING_DIV, DIV, "ring", "Ring", "div");
+alias!(RING_EXQUO, EXQUO, "ring", "Ring", "exquo");
+alias!(
+    COMPLEXFIELD_IS_SQUARE,
+    IS_SQUARE,
+    "complexfield",
+    "ComplexField",
+    "is_square"
+);
+alias!(
+    COMPLEXFIELD_EXSQRT,
+    EXSQRT,
+    "complexfield",
+    "ComplexField",
+    "exsqrt"
+);
+alias!(FIELD_IS_UNIT, IS_UNIT, "field", "Field", "is_unit");
+alias!(FIELD_REVERT, REVERT, "field", "Field", "revert");
+alias!(FIELD_GCDEX, GCDEX, "field", "Field", "gcdex");
+alias!(
+    FINITEFIELD_IS_SQUARE,
+    IS_SQUARE,
+    "finitefield",
+    "FiniteField",
+    "is_square"
+);
+alias!(
+    FINITEFIELD_EXSQRT,
+    EXSQRT,
+    "finitefield",
+    "FiniteField",
+    "exsqrt"
+);
+alias!(
+    INTEGERRING_IS_SQUARE,
+    IS_SQUARE,
+    "integerring",
+    "IntegerRing",
+    "is_square"
+);
+alias!(
+    INTEGERRING_EXSQRT,
+    EXSQRT,
+    "integerring",
+    "IntegerRing",
+    "exsqrt"
+);
+alias!(INTEGERRING_SQRT, SQRT, "integerring", "IntegerRing", "sqrt");
+alias!(
+    INTEGERRING_GCDEX,
+    GCDEX,
+    "integerring",
+    "IntegerRing",
+    "gcdex"
+);
+alias!(
+    POLYNOMIALRING_IS_UNIT,
+    IS_UNIT,
+    "polynomialring",
+    "PolynomialRing",
+    "is_unit"
+);
+alias!(
+    POLYNOMIALRING_GCDEX,
+    GCDEX,
+    "polynomialring",
+    "PolynomialRing",
+    "gcdex"
+);
+alias!(
+    RATIONALFIELD_IS_SQUARE,
+    IS_SQUARE,
+    "rationalfield",
+    "RationalField",
+    "is_square"
+);
+alias!(
+    RATIONALFIELD_EXSQRT,
+    EXSQRT,
+    "rationalfield",
+    "RationalField",
+    "exsqrt"
+);
+alias!(
+    REALFIELD_IS_SQUARE,
+    IS_SQUARE,
+    "realfield",
+    "RealField",
+    "is_square"
+);
+alias!(REALFIELD_EXSQRT, EXSQRT, "realfield", "RealField", "exsqrt");
+alias!(RING_REVERT, REVERT, "ring", "Ring", "revert");
+alias!(RING_INVERT, INVERT, "ring", "Ring", "invert");
+
+// The old-ring classes override these signatures in SymPy, but share the
+// existing domain kernels and transport policy in both adapters.
+macro_rules! old_ring_binary {
+    ($id:ident, $name:literal, $base:ident) => {
+        pub static $id: Op = Op::method(
+            concat!("PolynomialRingBase.", $name),
+            concat!(
+                "sympy.polys.domains.old_polynomialring.PolynomialRingBase.",
+                $name
+            ),
+            "PolynomialRingBase",
+            $base.params,
+            Ty::Any,
+            |ctx, a| {
+                let k = this(ctx, a)?;
+                if let Some(ring) = k.agca() {
+                    match ring {
+                        bela_polys::agca::AgcaRing::Local(_) => {
+                            return Err(Error::Attribute(
+                                concat!("'DMF' object has no attribute '", $name, "'").into(),
+                            )
+                            .into());
+                        }
+                        bela_polys::agca::AgcaRing::Global(r) if $name == "gcdex" => {
+                            if r.ring.symbols.len() != 1 {
+                                return Err(Error::InvalidArgument(
+                                    "univariate polynomial expected".into(),
+                                )
+                                .into());
+                            }
+                            if !r.dom.is_field() {
+                                return Err(super::super::dense::poly_error(
+                                    "DomainError",
+                                    "ground domain must be a field".into(),
+                                ));
+                            }
+                        }
+                        _ => {}
+                    }
+                }
+                $base.run(ctx, a)
+            },
+        );
+    };
+}
+old_ring_binary!(OLD_RING_GCD, "gcd", GCD);
+old_ring_binary!(OLD_RING_GCDEX, "gcdex", GCDEX);
+old_ring_binary!(OLD_RING_LCM, "lcm", LCM);
+alias!(
+    GLOBAL_RING_TO_SYMPY,
+    TO_SYMPY,
+    "old_polynomialring",
+    "GlobalPolynomialRing",
+    "to_sympy"
+);
+alias!(
+    GLOBAL_RING_IS_POSITIVE,
+    IS_POSITIVE,
+    "old_polynomialring",
+    "GlobalPolynomialRing",
+    "is_positive"
+);
+alias!(
+    GLOBAL_RING_IS_NEGATIVE,
+    IS_NEGATIVE,
+    "old_polynomialring",
+    "GlobalPolynomialRing",
+    "is_negative"
+);
+alias!(
+    GLOBAL_RING_IS_NONPOSITIVE,
+    IS_NONPOSITIVE,
+    "old_polynomialring",
+    "GlobalPolynomialRing",
+    "is_nonpositive"
+);
+alias!(
+    GLOBAL_RING_IS_NONNEGATIVE,
+    IS_NONNEGATIVE,
+    "old_polynomialring",
+    "GlobalPolynomialRing",
+    "is_nonnegative"
+);

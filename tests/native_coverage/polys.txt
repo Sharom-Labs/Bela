@@ -1,0 +1,12 @@
+sympy.polys.agca.extensions.MonogenicFiniteExtension.characteristic
+sympy.polys.agca.extensions.MonogenicFiniteExtension.is_negative
+sympy.polys.agca.extensions.ExtensionElement.parent
+sympy.polys.agca.extensions.ExtensionElement.to_ground
+sympy.polys.agca.extensions.MonogenicFiniteExtension.from_sympy
+sympy.polys.agca.extensions.MonogenicFiniteExtension.to_sympy
+sympy.polys.agca.modules.FreeModuleQuotientRing.lift
+sympy.polys.agca.modules.FreeModuleQuotientRing.unlift
+sympy.polys.agca.extensions.ExtensionElement.as_expr
+sympy.polys.agca.extensions.MonogenicFiniteExtension.is_unit
+sympy.polys.polyoptions.Options.clone
+sympy.polys.matrices.domainmatrix.DomainMatrix.applyfunc

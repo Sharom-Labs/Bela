@@ -1,0 +1,6 @@
+{
+  "kind": "expr",
+  "op": "subs",
+  "desc": ["pw", ["int", 1], ["rel", "Eq", ["sym", "x"], ["sub", ["sym", "x"], ["int", 1]]], ["int", 0]],
+  "arg": [["sym", "x"], ["const", "oo"]]
+}

@@ -1,0 +1,9 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc c555087570fe62ddde5142935e359397528848372909e5357450c13af2d67ae9 # shrinks to rs = [Func(Exp, Int(1))]
+cc 1f57454aeda76b19d1630ae312a9bb3c89135ded0dd8cddbf438bf2059a1c380 # shrinks to rs = [Func(Sin, Pow(Mul([Var(2), Int(-4), Int(2), Int(3)]), 5))]
+cc 4a6846c4a9fd06715d7c31d88dd92df4a97cee6563e1ab8e1af5321bcb6597bf # shrinks to rs = [Mul([Add([Int(2), Var(3), Int(1), Mul([Int(-3), Var(3)])]), Var(0)]), Add([Add([Int(-3), Var(3), Int(-2)]), Int(2), Add([Var(3), Var(0)])])]

@@ -1,0 +1,131 @@
+{
+  "answer": [
+    "err",
+    "NotImplementedError"
+  ],
+  "call": {
+    "expression": "outcome(case, sympy)",
+    "inputs": {
+      "arg": [
+        "oo",
+        "+"
+      ],
+      "desc": [
+        "div",
+        [
+          "fn",
+          "Max",
+          [
+            "pw",
+            [
+              "add",
+              [
+                "sym",
+                "x"
+              ],
+              [
+                "int",
+                2
+              ],
+              [
+                "rat",
+                3,
+                4
+              ]
+            ],
+            [
+              "rel",
+              "Eq",
+              [
+                "div",
+                [
+                  "sym",
+                  "r"
+                ],
+                [
+                  "sym",
+                  "z"
+                ]
+              ],
+              [
+                "fn",
+                "sqrt",
+                [
+                  "sym",
+                  "z"
+                ]
+              ]
+            ],
+            [
+              "div",
+              [
+                "rat",
+                3,
+                4
+              ],
+              [
+                "sym",
+                "x"
+              ]
+            ]
+          ],
+          [
+            "rat",
+            2,
+            3
+          ]
+        ],
+        [
+          "add",
+          [
+            "add",
+            [
+              "sub",
+              [
+                "sym",
+                "r"
+              ],
+              [
+                "int",
+                10
+              ]
+            ],
+            [
+              "fn",
+              "exp",
+              [
+                "sym",
+                "k"
+              ]
+            ]
+          ],
+          [
+            "fn",
+            "airyai",
+            [
+              "add",
+              [
+                "int",
+                5
+              ],
+              [
+                "sym",
+                "y"
+              ]
+            ]
+          ]
+        ]
+      ],
+      "kind": "expr",
+      "op": "limit"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.0",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

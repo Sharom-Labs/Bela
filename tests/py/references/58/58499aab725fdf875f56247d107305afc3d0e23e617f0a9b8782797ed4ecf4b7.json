@@ -1,0 +1,132 @@
+{
+  "answer": [
+    "MutableDenseMatrix([[Integer(1), Integer(0), Integer(0), Integer(0)], [Integer(0), Integer(1), Integer(0), Integer(0)], [Integer(0), Integer(0), Integer(1), Integer(0)], [Integer(0), Integer(0), Integer(0), Integer(1)]])",
+    [
+      "tuple",
+      [
+        0,
+        1,
+        2,
+        3
+      ]
+    ],
+    []
+  ],
+  "call": {
+    "expression": "with dotprodsimp(False): srepr of m.rref(), pivots, and srepr of m.nullspace()",
+    "inputs": {
+      "entry": "a*x + b*y + c; divide by x+shift if present",
+      "matrix": {
+        "coefficients": [
+          [
+            -2,
+            -2,
+            -2,
+            null
+          ],
+          [
+            0,
+            -1,
+            0,
+            null
+          ],
+          [
+            0,
+            2,
+            -1,
+            null
+          ],
+          [
+            2,
+            -2,
+            2,
+            null
+          ],
+          [
+            -1,
+            1,
+            1,
+            null
+          ],
+          [
+            2,
+            0,
+            2,
+            null
+          ],
+          [
+            1,
+            2,
+            0,
+            null
+          ],
+          [
+            -2,
+            -2,
+            0,
+            null
+          ],
+          [
+            1,
+            0,
+            1,
+            null
+          ],
+          [
+            1,
+            2,
+            -1,
+            null
+          ],
+          [
+            2,
+            -1,
+            -1,
+            null
+          ],
+          [
+            -1,
+            -2,
+            -1,
+            null
+          ],
+          [
+            0,
+            -1,
+            -1,
+            null
+          ],
+          [
+            2,
+            2,
+            0,
+            null
+          ],
+          [
+            2,
+            2,
+            -1,
+            null
+          ],
+          [
+            1,
+            1,
+            2,
+            null
+          ]
+        ],
+        "cols": 4,
+        "kind": "Matrix",
+        "rows": 4
+      }
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.0",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

@@ -1,0 +1,41 @@
+diff --git b/crates/bela-concrete/src/summations.rs a/crates/bela-concrete/src/summations.rs
+index 51a7d52de..1f43c11a2 100644
+--- b/crates/bela-concrete/src/summations.rs
++++ a/crates/bela-concrete/src/summations.rs
+@@ -312,7 +312,7 @@ impl SummationsContext for crate::Context {
+         if is_pw {
+             return Ok(None);
+         }
+-        if let Some(value) = None::<Expr> {
++        if let Some(value) = self.try_rational_gosper_sum(f, i, a, b) {
+             return Ok(Some(value));
+         }
+         let value = self.eval_sum_symbolic(&self.expand_(f), i, a, b)?;
+diff --git b/crates/bela-concrete/src/summations/hypergeometric.rs a/crates/bela-concrete/src/summations/hypergeometric.rs
+index ebec1bcab..a59198a54 100644
+--- b/crates/bela-concrete/src/summations/hypergeometric.rs
++++ a/crates/bela-concrete/src/summations/hypergeometric.rs
+@@ -133,8 +133,8 @@ impl SummationsHypergeometricContext for crate::Context {
+             if is_false(&cond) {
+                 return Ok(None);
+             }
+-            if !is_true(&cond) {
+-                return Err(unsupported("cond.as_set() of a convergence condition"));
++            if !is_true(&cond) && self.as_set(&cond)? == self.empty_set() {
++                return Ok(None);
+             }
+             let (x1, _) = parts(&r1)?;
+             let (x2, _) = parts(&r2)?;
+diff --git b/crates/bela-concrete/src/summations/residues.rs a/crates/bela-concrete/src/summations/residues.rs
+index 50ca7def3..47078e469 100644
+--- b/crates/bela-concrete/src/summations/residues.rs
++++ a/crates/bela-concrete/src/summations/residues.rs
+@@ -73,7 +73,7 @@ impl SummationsResiduesContext for crate::Context {
+         let deg = |p: &bela_polytools::poly::Poly| self.poly_degree(p, 0).unwrap_or(i64::MIN);
+         // The zero numerator's degree is -oo: the difference is oo, and
+         // the sum goes on (to 0), as in SymPy.
+-        if deg(&denom).wrapping_sub(deg(&numer)) < 2 {
++        if !self.poly_is_zero(&numer) && deg(&denom).saturating_sub(deg(&numer)) < 2 {
+             return Ok(None);
+         }
+         // get_poles: `all_roots` of the square-free part sifted by

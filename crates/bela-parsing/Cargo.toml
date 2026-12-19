@@ -1,0 +1,18 @@
+[package]
+name = "bela-parsing"
+description = "bela parsers of other systems' syntax (Mathematica)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+bela-sets.workspace = true
+bela-matrices.workspace = true
+bela-core.workspace = true
+num-bigint = "0.4"
+fancy-regex = "0.14"
+
+[lints]
+workspace = true

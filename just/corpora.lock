@@ -1,0 +1,6 @@
+# Full Git revision of the corpus mirror and SHA-256 of each manifest.
+commit = "05993e5442391787f40dcd43c21c9d7c3ab8fc4d"
+
+[manifests]
+"notebooks/mathematica.json" = "5a61413bf673248e6f882c24128de5f1790fb531c1ab825957c6bda2aba1cbbe"
+"notebooks/sympy-the-stack.jsonl" = "6de78d97395f669445115f8df069d245c663e64313046068aeb49ca933d0a47c"

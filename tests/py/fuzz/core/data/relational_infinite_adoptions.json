@@ -1,0 +1,11 @@
+{
+  "integrate(Piecewise((0,Eq(cos(x-Symbol(\"y\")),0)),(x,True)),x)": {
+    "pr": "#30589 additive cancellation safety subset",
+    "old": "ERR TypeError",
+    "master": "Integral(Piecewise(ExprCondPair(Integer(0), Equality(cos(Add(Symbol('x'), Mul(Integer(-1), Symbol('y')))), Integer(0))), ExprCondPair(Symbol('x'), true)), Tuple(Symbol('x')))",
+    "expected": "Integral(Piecewise(ExprCondPair(Integer(0), Equality(cos(Add(Symbol('x'), Mul(Integer(-1), Symbol('y')))), Integer(0))), ExprCondPair(Symbol('x'), true)), Tuple(Symbol('x')))",
+    "certificate": "The returned Integral retains the original integrand and integration variable; no primitive is asserted.",
+    "source_pin": "33ba4758383a77c8a49a97f01ba08d7184fb59db",
+    "source_sha256": "2388862f42b4bdbace73799475d6141dc983768e2a3888743875987f445f1ecc"
+  }
+}

@@ -1,0 +1,110 @@
+{
+  "answer": [
+    "MutableSparseMatrix",
+    "MutableSparseMatrix([[Integer(1), Integer(0), Integer(0), Mul(Add(Mul(Integer(-1), Integer(16), Pow(Symbol('x'), Integer(3))), Mul(Integer(8), Pow(Symbol('x'), Integer(2))), Mul(Integer(-1), Integer(5), Symbol('x'), Pow(Symbol('y'), Integer(2))), Mul(Integer(6), Symbol('x'), Symbol('y')), Mul(Integer(26), Symbol('x')), Mul(Integer(2), Pow(Symbol('y'), Integer(3))), Pow(Symbol('y'), Integer(2)), Mul(Integer(-1), Integer(9), Symbol('y')), Integer(-6)), Pow(Add(Mul(Integer(8), Pow(Symbol('x'), Integer(3))), Mul(Integer(-1), Pow(Symbol('x'), Integer(2)), Symbol('y')), Mul(Integer(-1), Integer(20), Pow(Symbol('x'), Integer(2))), Mul(Integer(11), Symbol('x'), Pow(Symbol('y'), Integer(2))), Mul(Integer(-1), Integer(19), Symbol('x'), Symbol('y')), Mul(Integer(-1), Integer(4), Symbol('x')), Mul(Integer(4), Pow(Symbol('y'), Integer(3))), Mul(Integer(-1), Integer(14), Pow(Symbol('y'), Integer(2))), Mul(Integer(18), Symbol('y')), Integer(24)), Integer(-1)))], [Integer(0), Integer(1), Integer(0), Mul(Add(Mul(Integer(-1), Integer(8), Pow(Symbol('x'), Integer(3))), Mul(Integer(-1), Integer(19), Pow(Symbol('x'), Integer(2)), Symbol('y')), Mul(Integer(4), Pow(Symbol('x'), Integer(2))), Mul(Integer(4), Symbol('x'), Pow(Symbol('y'), Integer(2))), Mul(Integer(-1), Integer(19), Symbol('x'), Symbol('y')), Mul(Integer(16), Symbol('x')), Mul(Integer(-1), Integer(2), Pow(Symbol('y'), Integer(3))), Mul(Integer(11), Pow(Symbol('y'), Integer(2))), Mul(Integer(3), Symbol('y')), Integer(-4)), Pow(Add(Mul(Integer(8), Pow(Symbol('x'), Integer(3))), Mul(Integer(-1), Pow(Symbol('x'), Integer(2)), Symbol('y')), Mul(Integer(-1), Integer(20), Pow(Symbol('x'), Integer(2))), Mul(Integer(11), Symbol('x'), Pow(Symbol('y'), Integer(2))), Mul(Integer(-1), Integer(19), Symbol('x'), Symbol('y')), Mul(Integer(-1), Integer(4), Symbol('x')), Mul(Integer(4), Pow(Symbol('y'), Integer(3))), Mul(Integer(-1), Integer(14), Pow(Symbol('y'), Integer(2))), Mul(Integer(18), Symbol('y')), Integer(24)), Integer(-1)))], [Integer(0), Integer(0), Integer(1), Mul(Add(Mul(Integer(-1), Integer(8), Pow(Symbol('x'), Integer(3))), Mul(Integer(11), Pow(Symbol('x'), Integer(2)), Symbol('y')), Mul(Integer(12), Pow(Symbol('x'), Integer(2))), Mul(Symbol('x'), Pow(Symbol('y'), Integer(2))), Mul(Integer(8), Symbol('x'), Symbol('y')), Mul(Integer(14), Symbol('x')), Mul(Integer(-1), Integer(6), Pow(Symbol('y'), Integer(3))), Mul(Integer(9), Pow(Symbol('y'), Integer(2))), Mul(Integer(-1), Integer(19), Symbol('y')), Integer(-22)), Pow(Add(Mul(Integer(8), Pow(Symbol('x'), Integer(3))), Mul(Integer(-1), Pow(Symbol('x'), Integer(2)), Symbol('y')), Mul(Integer(-1), Integer(20), Pow(Symbol('x'), Integer(2))), Mul(Integer(11), Symbol('x'), Pow(Symbol('y'), Integer(2))), Mul(Integer(-1), Integer(19), Symbol('x'), Symbol('y')), Mul(Integer(-1), Integer(4), Symbol('x')), Mul(Integer(4), Pow(Symbol('y'), Integer(3))), Mul(Integer(-1), Integer(14), Pow(Symbol('y'), Integer(2))), Mul(Integer(18), Symbol('y')), Integer(24)), Integer(-1)))]])",
+    [
+      "tuple",
+      [
+        0,
+        1,
+        2
+      ]
+    ],
+    [
+      "MutableSparseMatrix([[Mul(Integer(-1), Add(Mul(Integer(-1), Integer(16), Pow(Symbol('x'), Integer(3))), Mul(Integer(8), Pow(Symbol('x'), Integer(2))), Mul(Integer(-1), Integer(5), Symbol('x'), Pow(Symbol('y'), Integer(2))), Mul(Integer(6), Symbol('x'), Symbol('y')), Mul(Integer(26), Symbol('x')), Mul(Integer(2), Pow(Symbol('y'), Integer(3))), Pow(Symbol('y'), Integer(2)), Mul(Integer(-1), Integer(9), Symbol('y')), Integer(-6)), Pow(Add(Mul(Integer(8), Pow(Symbol('x'), Integer(3))), Mul(Integer(-1), Pow(Symbol('x'), Integer(2)), Symbol('y')), Mul(Integer(-1), Integer(20), Pow(Symbol('x'), Integer(2))), Mul(Integer(11), Symbol('x'), Pow(Symbol('y'), Integer(2))), Mul(Integer(-1), Integer(19), Symbol('x'), Symbol('y')), Mul(Integer(-1), Integer(4), Symbol('x')), Mul(Integer(4), Pow(Symbol('y'), Integer(3))), Mul(Integer(-1), Integer(14), Pow(Symbol('y'), Integer(2))), Mul(Integer(18), Symbol('y')), Integer(24)), Integer(-1)))], [Mul(Integer(-1), Add(Mul(Integer(-1), Integer(8), Pow(Symbol('x'), Integer(3))), Mul(Integer(-1), Integer(19), Pow(Symbol('x'), Integer(2)), Symbol('y')), Mul(Integer(4), Pow(Symbol('x'), Integer(2))), Mul(Integer(4), Symbol('x'), Pow(Symbol('y'), Integer(2))), Mul(Integer(-1), Integer(19), Symbol('x'), Symbol('y')), Mul(Integer(16), Symbol('x')), Mul(Integer(-1), Integer(2), Pow(Symbol('y'), Integer(3))), Mul(Integer(11), Pow(Symbol('y'), Integer(2))), Mul(Integer(3), Symbol('y')), Integer(-4)), Pow(Add(Mul(Integer(8), Pow(Symbol('x'), Integer(3))), Mul(Integer(-1), Pow(Symbol('x'), Integer(2)), Symbol('y')), Mul(Integer(-1), Integer(20), Pow(Symbol('x'), Integer(2))), Mul(Integer(11), Symbol('x'), Pow(Symbol('y'), Integer(2))), Mul(Integer(-1), Integer(19), Symbol('x'), Symbol('y')), Mul(Integer(-1), Integer(4), Symbol('x')), Mul(Integer(4), Pow(Symbol('y'), Integer(3))), Mul(Integer(-1), Integer(14), Pow(Symbol('y'), Integer(2))), Mul(Integer(18), Symbol('y')), Integer(24)), Integer(-1)))], [Mul(Integer(-1), Add(Mul(Integer(-1), Integer(8), Pow(Symbol('x'), Integer(3))), Mul(Integer(11), Pow(Symbol('x'), Integer(2)), Symbol('y')), Mul(Integer(12), Pow(Symbol('x'), Integer(2))), Mul(Symbol('x'), Pow(Symbol('y'), Integer(2))), Mul(Integer(8), Symbol('x'), Symbol('y')), Mul(Integer(14), Symbol('x')), Mul(Integer(-1), Integer(6), Pow(Symbol('y'), Integer(3))), Mul(Integer(9), Pow(Symbol('y'), Integer(2))), Mul(Integer(-1), Integer(19), Symbol('y')), Integer(-22)), Pow(Add(Mul(Integer(8), Pow(Symbol('x'), Integer(3))), Mul(Integer(-1), Pow(Symbol('x'), Integer(2)), Symbol('y')), Mul(Integer(-1), Integer(20), Pow(Symbol('x'), Integer(2))), Mul(Integer(11), Symbol('x'), Pow(Symbol('y'), Integer(2))), Mul(Integer(-1), Integer(19), Symbol('x'), Symbol('y')), Mul(Integer(-1), Integer(4), Symbol('x')), Mul(Integer(4), Pow(Symbol('y'), Integer(3))), Mul(Integer(-1), Integer(14), Pow(Symbol('y'), Integer(2))), Mul(Integer(18), Symbol('y')), Integer(24)), Integer(-1)))], [Integer(1)]])"
+    ]
+  ],
+  "call": {
+    "expression": "type and srepr of m.rref(); pivots; srepr of m.nullspace()",
+    "inputs": {
+      "entry": "a*x + b*y + c; divide by x+shift if present",
+      "matrix": {
+        "coefficients": [
+          [
+            -1,
+            2,
+            2,
+            null
+          ],
+          [
+            -1,
+            0,
+            2,
+            null
+          ],
+          [
+            1,
+            2,
+            -2,
+            null
+          ],
+          [
+            2,
+            -2,
+            1,
+            null
+          ],
+          [
+            0,
+            2,
+            -1,
+            null
+          ],
+          [
+            -1,
+            1,
+            2,
+            null
+          ],
+          [
+            2,
+            1,
+            1,
+            null
+          ],
+          [
+            -1,
+            -1,
+            -1,
+            null
+          ],
+          [
+            2,
+            1,
+            -2,
+            null
+          ],
+          [
+            -2,
+            -1,
+            2,
+            null
+          ],
+          [
+            -2,
+            0,
+            -2,
+            null
+          ],
+          [
+            0,
+            1,
+            2,
+            null
+          ]
+        ],
+        "cols": 4,
+        "kind": "SparseMatrix",
+        "rows": 3
+      }
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.0",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

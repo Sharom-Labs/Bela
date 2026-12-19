@@ -1,0 +1,5 @@
+sympy.physics.secondquant.NO.get_subNO
+sympy.physics.secondquant.NO.doit
+sympy.physics.secondquant.matrix_rep
+sympy.physics.secondquant.Commutator.doit
+sympy.physics.vector.point.Point.pos_from

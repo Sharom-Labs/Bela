@@ -1,0 +1,1 @@
+{"kind":"expr","op":"collect","arg":null,"desc":["mul",["pow",["pw",["mul",["sym","k"],["sym","r"]],["rel","Ne",["sym","y"],["add",["sym","y"],["const","I"]]],["pow",["const","E"],["int",2]]],["int",-2]],["fn","cos",["pow",["sym","y"],["sym","n"]]]]}

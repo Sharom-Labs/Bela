@@ -1,0 +1,18 @@
+{
+  "answer": "Add(Mul(Rational(7507012488417788114149, 518400000000), Pow(Symbol('u'), Integer(21))), Mul(Rational(1356086699732453400374953, 1555200000000), Pow(Symbol('u'), Integer(20))), Mul(Integer(-1), Rational(1028109938060046078293526577, 9331200000000), Pow(Symbol('u'), Integer(19))), Mul(Integer(-1), Rational(734742765775681955167473119, 7464960000000), Pow(Symbol('u'), Integer(18))), Mul(Rational(14506049156866544322166630639, 74649600000000), Pow(Symbol('u'), Integer(17))), Mul(Rational(9159889400751204618477206903, 29859840000000), Pow(Symbol('u'), Integer(16))), Mul(Integer(-1), Rational(432253012960126071134647974923, 238878720000000), Pow(Symbol('u'), Integer(15))), Mul(Rational(316974659946998792773136011639, 199065600000000), Pow(Symbol('u'), Integer(14))), Mul(Integer(-1), Rational(5817341058427732346766490759, 1194393600000000), Pow(Symbol('u'), Integer(13))), Mul(Integer(-1), Rational(74066168788472440085015430269, 49766400000000), Pow(Symbol('u'), Integer(12))), Mul(Rational(1872741302633809996349458561, 1194393600000), Pow(Symbol('u'), Integer(11))), Mul(Integer(-1), Rational(458502388189497693996331967, 1492992000000), Pow(Symbol('u'), Integer(10))), Mul(Integer(-1), Rational(52725550768286422725887808283, 124416000000000), Pow(Symbol('u'), Integer(9))), Mul(Rational(190095040371013604198060525927, 186624000000000), Pow(Symbol('u'), Integer(8))), Mul(Rational(39831296042656246559097413719, 373248000000000), Pow(Symbol('u'), Integer(7))), Mul(Integer(-1), Rational(2361898563236617760570043989, 14929920000000), Pow(Symbol('u'), Integer(6))), Mul(Rational(17003112653525879293400192813, 74649600000000), Pow(Symbol('u'), Integer(5))), Mul(Rational(5653632811918321973496217, 29859840000), Pow(Symbol('u'), Integer(4))), Mul(Rational(8134795517096598650017643, 149299200000), Pow(Symbol('u'), Integer(3))), Mul(Rational(114567499306981716020431, 14929920000), Pow(Symbol('u'), Integer(2))), Mul(Rational(803022711094113804469, 1492992000), Symbol('u')), Rational(7498432653102184423, 497664000))",
+  "call": {
+    "expression": "ordered resultant in v, with row-block parity for degree swaps (srepr)",
+    "inputs": {
+      "f": "Rational(1, 4)*v**2*u**1+Rational(-9, 6)*v**3*u**0+Rational(-15, 1)*v**3*u**1+Rational(13, 1)*v**4*u**0+Rational(16, 4)*v**5*u**0+Rational(-9, 4)*v**6*u**0+Rational(14, 5)*v**6*u**1",
+      "g": "Rational(14, 6)*v**0*u**0+Rational(17, 1)*v**0*u**1+Rational(-16, 2)*v**1*u**2+Rational(12, 5)*v**2*u**0+Rational(15, 6)*v**2*u**2+Rational(-16, 2)*v**2*u**3+Rational(16, 6)*v**3*u**0+Rational(8, 6)*v**3*u**2+Rational(-2, 5)*v**3*u**3+Rational(-15, 5)*v**4*u**0+Rational(-10, 6)*v**4*u**1+Rational(20, 3)*v**4*u**3+Rational(-1, 6)*v**5*u**0+Rational(-20, 2)*v**5*u**1+Rational(19, 4)*v**5*u**2+Rational(4, 3)*v**5*u**3+Rational(-13, 6)*v**6*u**0+Rational(12, 5)*v**6*u**1+Rational(-1, 1)*v**6*u**3+Rational(-17, 5)*v**7*u**0+Rational(17, 6)*v**7*u**2+Rational(-19, 3)*v**7*u**3"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.0",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

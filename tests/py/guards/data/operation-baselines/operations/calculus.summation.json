@@ -1,0 +1,57 @@
+{
+  "certificate": false,
+  "checker": "None",
+  "context_affinity": "same_context",
+  "cost": "bounded_native",
+  "determinism": "fixed_context_and_thread_parameters",
+  "domain": "one inclusive, ordered integer range of at most 256 terms",
+  "evidence": {
+    "check_supported": false,
+    "completeness_levels": [
+      "unknown"
+    ],
+    "default_minimum": "unsupported",
+    "fails_closed": true,
+    "levels": [
+      "unsupported",
+      "failed"
+    ],
+    "minimum_parameter": "minimum_evidence"
+  },
+  "example": "summation(i, i, 1, 3) -> 6",
+  "id": "calculus.summation",
+  "name": "Summation",
+  "owner_lane": "calculus",
+  "parameters": [
+    {
+      "name": "f",
+      "required": true,
+      "type": "Expr"
+    },
+    {
+      "name": "index",
+      "required": true,
+      "type": "Symbol"
+    },
+    {
+      "name": "lower",
+      "required": true,
+      "type": "Integer"
+    },
+    {
+      "name": "upper",
+      "required": true,
+      "type": "Integer"
+    }
+  ],
+  "purity": "context_read",
+  "result": "Expr",
+  "revision": 1,
+  "status": "agent_pilot",
+  "summary": "Evaluate a finite symbolic sum.",
+  "surfaces": [
+    "c_schema_v1"
+  ],
+  "trace": false,
+  "unknown_conditions": "reject_or_preserve_explicit_guard"
+}

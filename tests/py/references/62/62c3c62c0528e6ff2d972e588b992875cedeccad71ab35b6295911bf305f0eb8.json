@@ -1,0 +1,17 @@
+{
+  "answer": "ERR ValueError",
+  "call": {
+    "expression": "fuzz exception witness with a plain symbol x: srepr or exception class",
+    "inputs": {
+      "source": "integrate(Piecewise((-x/2,Eq(cos(Piecewise((-2,Le(5,x)),(2**64+1,True)))+EulerGamma,sqrt(Symbol('y')))),(hermite(Piecewise((-1,Le(Symbol('y'),1)),(Symbol('n',negative=True),True)),4)/fresnels(Float('1e-20',5)**x),True)),x)"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.0",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

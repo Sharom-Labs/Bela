@@ -1,0 +1,50 @@
+{
+  "checker": "IntegerEnumeration",
+  "claim": "exact bounded integer value",
+  "domain": "Small exact positive integer operands up to 256.",
+  "evidence": {
+    "audit": {
+      "mutants_rejected": "70/70",
+      "output_shape_audit": "bela_result_checkers::typed_integer::tests::integer_projection_mutation_audit"
+    },
+    "check_supported": false,
+    "default_minimum": "unsupported",
+    "fails_closed": true,
+    "highest": "proved",
+    "levels": [
+      "proved",
+      "inconclusive",
+      "unsupported",
+      "failed"
+    ],
+    "minimum_parameter": "minimum_evidence"
+  },
+  "example": {
+    "args": [
+      "12"
+    ],
+    "python": "divisor_count(12)",
+    "result": "6"
+  },
+  "id": "number.divisor_count",
+  "legacy_registration": "sympy.ntheory.factor_.divisor_count",
+  "name": "divisor_count",
+  "owner_lane": "number",
+  "parameters": [
+    {
+      "name": "a",
+      "required": true,
+      "type": "Expr"
+    }
+  ],
+  "result": "Expr",
+  "revision": 1,
+  "side_conditions": "Exact positive integer inputs from 1 through 256, result an exact integer. First-n-prime product limited to n ≤ 32. A previous prime or modular inverse must exist.",
+  "status": "typed_core",
+  "summary": "Run divisor_count on the declared native fragment.",
+  "surfaces": [
+    "rust",
+    "c_schema_v1"
+  ],
+  "usage_weight": 14.0
+}

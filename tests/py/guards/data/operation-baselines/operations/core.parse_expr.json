@@ -1,0 +1,50 @@
+{
+  "checker": "ArithmeticText",
+  "claim": "exact structural arithmetic text round-trip",
+  "domain": "Restricted arithmetic syntax with bounded integer literals; no calls or attributes.",
+  "evidence": {
+    "audit": {
+      "mutants_rejected": "34/34",
+      "output_shape_audit": "bela_result_checkers::typed_text::tests::typed_text_mutation_audit"
+    },
+    "check_supported": false,
+    "default_minimum": "unsupported",
+    "fails_closed": true,
+    "highest": "proved",
+    "levels": [
+      "proved",
+      "inconclusive",
+      "unsupported",
+      "failed"
+    ],
+    "minimum_parameter": "minimum_evidence"
+  },
+  "example": {
+    "args": [
+      "x**2+1"
+    ],
+    "python": "parse_expr('x**2+1')",
+    "result": "x**2+1"
+  },
+  "id": "core.parse_expr",
+  "legacy_registration": "sympy.parsing.sympy_parser.parse_expr",
+  "name": "parse_expr",
+  "owner_lane": "core",
+  "parameters": [
+    {
+      "name": "source",
+      "required": true,
+      "type": "Text"
+    }
+  ],
+  "result": "Expr",
+  "revision": 1,
+  "side_conditions": "Audited explicit scalar arithmetic notation with small integers, single lowercase symbols, and syntax-specific operators/layout. Structural equality after decoding; no execution, machine arithmetic, or claims outside the grammar.",
+  "status": "typed_core",
+  "summary": "Run parse_expr on the declared native fragment.",
+  "surfaces": [
+    "rust",
+    "c_schema_v1"
+  ],
+  "usage_weight": 134.0
+}

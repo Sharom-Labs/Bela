@@ -1,0 +1,20 @@
+{
+  "answer": [
+    "MutableDenseMatrix",
+    "MutableDenseMatrix([[log(Symbol('l')), Pow(Symbol('l'), Integer(-1)), Mul(Integer(-1), Rational(1, 2), Pow(Symbol('l'), Integer(-2)))], [Integer(0), log(Symbol('l')), Pow(Symbol('l'), Integer(-1))], [Integer(0), Integer(0), log(Symbol('l'))]])"
+  ],
+  "call": {
+    "expression": "eval(source, sympy exports with ordinary Symbols x, y, t, l)",
+    "inputs": {
+      "source": "Matrix([[l, 1, 0], [0, l, 1], [0, 0, l]])._eval_matrix_log_jblock()"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.0",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

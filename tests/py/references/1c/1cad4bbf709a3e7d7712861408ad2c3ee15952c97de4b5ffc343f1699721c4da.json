@@ -1,0 +1,21 @@
+{
+  "answer": [
+    "ok",
+    "Add(Integer(-180), Mul(Integer(180), Pow(pi, Integer(-1)), Add(atan(Mul(Pow(re(Mul(Pow(Add(Integer(1), Mul(Rational(1, 3), Pow(Integer(3), Rational(1, 2)), I, Pow(Add(Integer(656), Mul(Integer(3), Pow(Integer(47829), Rational(1, 2)))), Rational(-1, 6)), Pow(Add(Integer(-10), Pow(Add(Integer(656), Mul(Integer(3), Pow(Integer(47829), Rational(1, 2)))), Rational(1, 3)), Mul(Integer(2), Pow(Add(Integer(656), Mul(Integer(3), Pow(Integer(47829), Rational(1, 2)))), Rational(2, 3)))), Rational(1, 2)))), Integer(-1)), Pow(Add(Mul(Integer(-1), Rational(1, 3), Pow(Add(Integer(656), Mul(Integer(3), Pow(Integer(47829), Rational(1, 2)))), Rational(-1, 3)), Add(Integer(-10), Pow(Add(Integer(656), Mul(Integer(3), Pow(Integer(47829), Rational(1, 2)))), Rational(1, 3)), Mul(Integer(2), Pow(Add(Integer(656), Mul(Integer(3), Pow(Integer(47829), Rational(1, 2)))), Rational(2, 3))))), Integer(3), Mul(Rational(2, 3), Pow(Integer(3), Rational(1, 2)), I, Pow(Add(Integer(656), Mul(Integer(3), Pow(Integer(47829), Rational(1, 2)))), Rational(-1, 6)), Pow(Add(Integer(-10), Pow(Add(Integer(656), Mul(Integer(3), Pow(Integer(47829), Rational(1, 2)))), Rational(1, 3)), Mul(Integer(2), Pow(Add(Integer(656), Mul(Integer(3), Pow(Integer(47829), Rational(1, 2)))), Rational(2, 3)))), Rational(1, 2)))), Integer(-1)))), Integer(-1)), im(Mul(Pow(Add(Integer(1), Mul(Rational(1, 3), Pow(Integer(3), Rational(1, 2)), I, Pow(Add(Integer(656), Mul(Integer(3), Pow(Integer(47829), Rational(1, 2)))), Rational(-1, 6)), Pow(Add(Integer(-10), Pow(Add(Integer(656), Mul(Integer(3), Pow(Integer(47829), Rational(1, 2)))), Rational(1, 3)), Mul(Integer(2), Pow(Add(Integer(656), Mul(Integer(3), Pow(Integer(47829), Rational(1, 2)))), Rational(2, 3)))), Rational(1, 2)))), Integer(-1)), Pow(Add(Mul(Integer(-1), Rational(1, 3), Pow(Add(Integer(656), Mul(Integer(3), Pow(Integer(47829), Rational(1, 2)))), Rational(-1, 3)), Add(Integer(-10), Pow(Add(Integer(656), Mul(Integer(3), Pow(Integer(47829), Rational(1, 2)))), Rational(1, 3)), Mul(Integer(2), Pow(Add(Integer(656), Mul(Integer(3), Pow(Integer(47829), Rational(1, 2)))), Rational(2, 3))))), Integer(3), Mul(Rational(2, 3), Pow(Integer(3), Rational(1, 2)), I, Pow(Add(Integer(656), Mul(Integer(3), Pow(Integer(47829), Rational(1, 2)))), Rational(-1, 6)), Pow(Add(Integer(-10), Pow(Add(Integer(656), Mul(Integer(3), Pow(Integer(47829), Rational(1, 2)))), Rational(1, 3)), Mul(Integer(2), Pow(Add(Integer(656), Mul(Integer(3), Pow(Integer(47829), Rational(1, 2)))), Rational(2, 3)))), Rational(1, 2)))), Integer(-1)))))), pi)))"
+  ],
+  "call": {
+    "expression": "sympy.physics.control.lti.phase_margin(Series(TransferFunction(2, s + 1, s), TransferFunction(10, s**2 + 2*s + 3, s)))",
+    "inputs": {
+      "s": "Symbol('s')",
+      "t": "Symbol('t')"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.0",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

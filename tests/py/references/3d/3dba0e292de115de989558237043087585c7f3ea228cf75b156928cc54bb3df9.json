@@ -1,0 +1,32 @@
+{
+  "answer": [
+    2,
+    [
+      "1",
+      "2"
+    ],
+    1,
+    [
+      [
+        1,
+        0
+      ],
+      [
+        2,
+        3
+      ]
+    ]
+  ],
+  "call": {
+    "expression": "[dmp_ground_nth(f=f, N=(1, 0), u=1, K=ZZ), [str(c) for c in dup_convert(f=[1, 2], K0=ZZ, K1=QQ)], dmp_ground_LC(f, 1, K=ZZ), dmp_permute(f, P=[1, 0], u=1, K=ZZ)] for f = [[1, 2], [3]]",
+    "inputs": {}
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.3",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

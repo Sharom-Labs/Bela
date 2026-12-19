@@ -1,0 +1,20 @@
+{
+  "answer": [
+    "MutableDenseMatrix",
+    "MutableDenseMatrix([[Integer(95799031216999), Integer(139620104992450)], [Integer(209430157488675), Integer(305229188705674)]])"
+  ],
+  "call": {
+    "expression": "eval(source, sympy exports with ordinary Symbols x, y, t, l)",
+    "inputs": {
+      "source": "Matrix([[1, 2], [3, 4]]).pow(20, method='cayley')"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.0",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

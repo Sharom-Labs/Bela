@@ -1,0 +1,52 @@
+{
+  "certificate": false,
+  "checker": "None",
+  "context_affinity": "same_context",
+  "cost": "bounded_native",
+  "determinism": "fixed_context_and_thread_parameters",
+  "domain": "single scalar symbol substitution",
+  "evidence": {
+    "check_supported": false,
+    "completeness_levels": [
+      "unknown"
+    ],
+    "default_minimum": "unsupported",
+    "fails_closed": true,
+    "levels": [
+      "unsupported",
+      "failed"
+    ],
+    "minimum_parameter": "minimum_evidence"
+  },
+  "example": "subs(x**2, x, 3) -> 9",
+  "id": "core.subs",
+  "name": "Subs",
+  "owner_lane": "core",
+  "parameters": [
+    {
+      "name": "expr",
+      "required": true,
+      "type": "Expr"
+    },
+    {
+      "name": "x",
+      "required": true,
+      "type": "Symbol"
+    },
+    {
+      "name": "replacement",
+      "required": true,
+      "type": "Expr"
+    }
+  ],
+  "purity": "context_read",
+  "result": "Expr",
+  "revision": 1,
+  "status": "agent_pilot",
+  "summary": "Substitute a scalar expression for one symbol.",
+  "surfaces": [
+    "c_schema_v1"
+  ],
+  "trace": false,
+  "unknown_conditions": "reject_or_preserve_explicit_guard"
+}

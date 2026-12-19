@@ -1,0 +1,44 @@
+{
+  "checker": "None",
+  "domain": "Bounded QQ polynomial or sin, cos, exp of one bounded QQ polynomial; explicit ordinary symbol. Also finite sums of squared trigonometric terms. No Boolean or receiver-specific dispatch.",
+  "evidence": {
+    "check_supported": false,
+    "default_minimum": "unsupported",
+    "fails_closed": true,
+    "highest": "unsupported",
+    "levels": [
+      "unsupported",
+      "failed"
+    ],
+    "minimum_parameter": "minimum_evidence"
+  },
+  "example": {
+    "args": [
+      "sin(x)**2+cos(x)**2"
+    ],
+    "python": "(sin(x)**2+cos(x)**2).simplify()",
+    "result": "1"
+  },
+  "id": "simplify.basic_simplify",
+  "legacy_registration": "sympy.core.basic.Basic.simplify",
+  "name": "basic_simplify",
+  "owner_lane": "simplify",
+  "parameters": [
+    {
+      "name": "expr",
+      "required": true,
+      "type": "Expr"
+    }
+  ],
+  "result": "Expr",
+  "revision": 1,
+  "side_conditions": "Bounded QQ polynomial or sin, cos, exp of one bounded QQ polynomial; explicit ordinary symbol. Also finite sums of squared trigonometric terms. No Boolean or receiver-specific dispatch.",
+  "status": "typed_core",
+  "summary": "Run basic_simplify on the declared native fragment.",
+  "surfaces": [
+    "rust",
+    "python_native",
+    "c_schema_v1"
+  ],
+  "usage_weight": 222.5
+}

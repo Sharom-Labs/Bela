@@ -1,0 +1,9 @@
+{"expected": null, "id": "sage/polynomial-antiderivative", "op": "integrate", "sage_output": "x^3 - x^2 + 7*x", "source": "3*x**2 - 2*x + 7", "symbols": {"x": {}}, "variable": "x"}
+{"attribution": "stackoverflow/68138204", "expected": "4/3", "id": "sage/finite-polynomial-integral", "lower": "0", "op": "definite", "sage_output": "4/3", "source": "x*(2-x)", "symbols": {"x": {}}, "upper": "2", "variable": "x"}
+{"expected": "E-1", "id": "sage/exponential-integral", "lower": "0", "op": "definite", "sage_output": "e - 1", "source": "exp(x)", "symbols": {"x": {}}, "upper": "1", "variable": "x"}
+{"expected": "3", "id": "sage/trigonometric-limit", "op": "limit", "point": "0", "sage_output": "3", "source": "sin(3*x)/x", "symbols": {"x": {}}, "variable": "x"}
+{"expected": "140", "id": "sage/finite-square-sum", "lower": "1", "op": "summation", "sage_output": "140", "source": "n**2", "symbols": {"n": {}}, "upper": "7", "variable": "n"}
+{"expected": ["-3", "3"], "id": "sage/quadratic-roots", "op": "solve", "sage_output": ["-3", "3"], "source": "x**2-9", "symbols": {"x": {}}, "variable": "x"}
+{"attribution": "stackoverflow/64963167", "expected": "2+sqrt(5)", "id": "sage/constant-radical", "op": "simplify", "sage_output": "sqrt(4*sqrt(5) + 9)", "source": "sqrt(9+4*sqrt(5))", "symbols": {}}
+{"attribution": "ask-sage/63336", "expected": null, "id": "sage/cosine-fourth", "op": "integrate", "sage_output": "1/4*cos(x)^3*sin(x) + 3/8*cos(x)*sin(x) + 3/8*x", "source": "cos(x)**4", "symbols": {"x": {}}, "variable": "x"}
+{"expected": "sin(x)+2/7", "id": "sage/expression-conversion", "op": "sympify", "sage_output": "sin(x) + 2/7", "source": "sin(x)+2/7", "symbols": {"x": {}}}

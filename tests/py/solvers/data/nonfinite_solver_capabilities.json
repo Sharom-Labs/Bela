@@ -1,0 +1,113 @@
+{
+  "pin": "33ba4758383a77c8a49a97f01ba08d7184fb59db",
+  "native_binary_sha256": "0d9c30919bc72203802c3386fb4acd6bbae85de634a434249ae532ad64430c23",
+  "note": "Immutable unchanged old/pin/before/native calls. Three false finite linear answers and one NaN solution-set member are independently rejected, not called master matches. Four EmptySet solvesets follow master. No reference-cache mutation.",
+  "rows": [
+    {
+      "key": [
+        "linear",
+        "solve_linear_system(Matrix([[zoo, 1, 0], [1, -1, I*z]]), x, y)"
+      ],
+      "reference": "'{x: 0, y: nan}'",
+      "pin": "'{x: 0, y: -I*z}'",
+      "before": "'{x: 0, y: -I*z}'",
+      "native": "'ERR TypeError'",
+      "matches_pin": false,
+      "certificate": "EX ground numerical storage is not a field certificate. At the old master/native candidate x=0 the original zoo*x term is undefined, not zero. Existing explicit CC conversion rejects the nonfinite coefficient; finite and opaque symbolic paths remain tested."
+    },
+    {
+      "key": [
+        "linear",
+        "solve_linear_system(Matrix([[zoo, 1, 0], [1, -1, 1]]), x, y)"
+      ],
+      "reference": "'{x: 0, y: nan}'",
+      "pin": "'{x: 0, y: -1}'",
+      "before": "'{x: 0, y: -1}'",
+      "native": "'ERR TypeError'",
+      "matches_pin": false,
+      "certificate": "EX ground numerical storage is not a field certificate. At the old master/native candidate x=0 the original zoo*x term is undefined, not zero. Existing explicit CC conversion rejects the nonfinite coefficient; finite and opaque symbolic paths remain tested."
+    },
+    {
+      "key": [
+        "linear",
+        "solve([zoo*x + y, x - y - 1], [x, y])"
+      ],
+      "reference": "'{x: 0, y: nan}'",
+      "pin": "'{x: 0, y: -1}'",
+      "before": "'{x: 0, y: -1}'",
+      "native": "'ERR TypeError'",
+      "matches_pin": false,
+      "certificate": "EX ground numerical storage is not a field certificate. At the old master/native candidate x=0 the original zoo*x term is undefined, not zero. Existing explicit CC conversion rejects the nonfinite coefficient; finite and opaque symbolic paths remain tested."
+    },
+    {
+      "key": [
+        "solveset",
+        "I*oo",
+        "x**2+a",
+        "solveset(f,x)"
+      ],
+      "reference": "('err', 'TypeError')",
+      "pin": "('ok', 'EmptySet')",
+      "before": "('ok', 'EmptySet')",
+      "native": "('ok', 'EmptySet')",
+      "matches_pin": true,
+      "certificate": "No finite zero: with coefficient I/u as u approaches 0+, denominator-cleared leading polynomials are I or I*x. The only suggested point x=0 in the latter cases is excluded by the ORIGINAL undefined product or pole. NaN is not a member of either requested finite domain."
+    },
+    {
+      "key": [
+        "solveset",
+        "I*oo",
+        "x*(x+a)",
+        "solveset(f,x)"
+      ],
+      "reference": "('err', 'TypeError')",
+      "pin": "('ok', 'EmptySet')",
+      "before": "('ok', 'EmptySet')",
+      "native": "('ok', 'EmptySet')",
+      "matches_pin": true,
+      "certificate": "No finite zero: with coefficient I/u as u approaches 0+, denominator-cleared leading polynomials are I or I*x. The only suggested point x=0 in the latter cases is excluded by the ORIGINAL undefined product or pole. NaN is not a member of either requested finite domain."
+    },
+    {
+      "key": [
+        "solveset",
+        "I*oo",
+        "x+a+1/x",
+        "solveset(f,x)"
+      ],
+      "reference": "('err', 'TypeError')",
+      "pin": "('ok', 'FiniteSet(nan)')",
+      "before": "('ok', 'FiniteSet(nan)')",
+      "native": "('ok', 'EmptySet')",
+      "matches_pin": false,
+      "certificate": "No finite zero: with coefficient I/u as u approaches 0+, denominator-cleared leading polynomials are I or I*x. The only suggested point x=0 in the latter cases is excluded by the ORIGINAL undefined product or pole. NaN is not a member of either requested finite domain."
+    },
+    {
+      "key": [
+        "solveset",
+        "I*oo",
+        "x*(x+a)",
+        "solveset(f,x,S.Reals)"
+      ],
+      "reference": "('err', 'TypeError')",
+      "pin": "('ok', 'EmptySet')",
+      "before": "('ok', 'EmptySet')",
+      "native": "('ok', 'EmptySet')",
+      "matches_pin": true,
+      "certificate": "No finite zero: with coefficient I/u as u approaches 0+, denominator-cleared leading polynomials are I or I*x. The only suggested point x=0 in the latter cases is excluded by the ORIGINAL undefined product or pole. NaN is not a member of either requested finite domain."
+    },
+    {
+      "key": [
+        "solveset",
+        "I*oo",
+        "x+a+1/x",
+        "solveset(f,x,S.Reals)"
+      ],
+      "reference": "('err', 'TypeError')",
+      "pin": "('ok', 'EmptySet')",
+      "before": "('ok', 'EmptySet')",
+      "native": "('ok', 'EmptySet')",
+      "matches_pin": true,
+      "certificate": "No finite zero: with coefficient I/u as u approaches 0+, denominator-cleared leading polynomials are I or I*x. The only suggested point x=0 in the latter cases is excluded by the ORIGINAL undefined product or pole. NaN is not a member of either requested finite domain."
+    }
+  ]
+}

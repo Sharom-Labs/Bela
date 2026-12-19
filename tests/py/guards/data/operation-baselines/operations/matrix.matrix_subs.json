@@ -1,0 +1,56 @@
+{
+  "checker": "None",
+  "domain": "Bounded ordinary QQ polynomial, total arithmetic only; explicit ordinary symbol where required. Dense matrix of 1 to 6 rows and columns, single substitution of a small exact rational.",
+  "evidence": {
+    "check_supported": false,
+    "default_minimum": "unsupported",
+    "fails_closed": true,
+    "highest": "unsupported",
+    "levels": [
+      "unsupported",
+      "failed"
+    ],
+    "minimum_parameter": "minimum_evidence"
+  },
+  "example": {
+    "args": [
+      "x",
+      "x",
+      "2"
+    ],
+    "python": "Matrix([[x]]).subs(x,2)",
+    "result": "2"
+  },
+  "id": "matrix.matrix_subs",
+  "legacy_registration": "sympy.matrices.matrixbase.MatrixBase.subs",
+  "name": "matrix_subs",
+  "owner_lane": "matrix",
+  "parameters": [
+    {
+      "name": "matrix",
+      "required": true,
+      "type": "Matrix"
+    },
+    {
+      "name": "variable",
+      "required": true,
+      "type": "Symbol"
+    },
+    {
+      "name": "replacement",
+      "required": true,
+      "type": "Expr"
+    }
+  ],
+  "result": "Matrix",
+  "revision": 1,
+  "side_conditions": "Bounded ordinary QQ polynomial, total arithmetic only; explicit ordinary symbol where required. Dense matrix of 1 to 6 rows and columns, single substitution of a small exact rational.",
+  "status": "typed_core",
+  "summary": "Run matrix_subs on the declared native fragment.",
+  "surfaces": [
+    "rust",
+    "python_native",
+    "c_schema_v1"
+  ],
+  "usage_weight": 881.0
+}

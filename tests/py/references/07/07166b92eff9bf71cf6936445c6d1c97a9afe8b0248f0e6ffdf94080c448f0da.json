@@ -1,0 +1,20 @@
+{
+  "answer": [
+    "TypeError",
+    "cannot create mpf from I"
+  ],
+  "call": {
+    "expression": "('ok', srepr or repr of eval(src)) or (exception class, message), with symbols x, y, p",
+    "inputs": {
+      "src": "Float(I)"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.3",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

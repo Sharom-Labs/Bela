@@ -1,0 +1,27 @@
+diff --git a/crates/bela-special/src/rewrite.rs b/crates/bela-special/src/rewrite.rs
+index 9a11af493..6c97003e3 100644
+--- a/crates/bela-special/src/rewrite.rs
++++ b/crates/bela-special/src/rewrite.rs
+@@ -383,7 +383,21 @@ impl RewriteContextInternal for crate::Context {
+             }
+             (F::Ei, _, Some(F::LogIntegral)) => match func_args(z, F::Log) {
+                 Some(a) => self.sf1(F::LogIntegral, &a[0]),
+-                None => self.sf1(F::LogIntegral, &self.exp1(z)),
++                None => {
++                    // li uses the principal logarithm. Outside the open
++                    // strip, log(exp(z)) need not recover z.
++                    let magnitude = self.sf1(F::Abs, &self.im_(z));
++                    let in_strip =
++                        self.relational(Compound::StrictLessThan, &magnitude, &self.pi_())?;
++                    let candidate = self.sf1(F::LogIntegral, &self.exp1(z));
++                    self.piecewise(
++                        vec![
++                            (candidate, in_strip),
++                            (self.sf1(F::Ei, z), self.boolean(true)),
++                        ],
++                        true,
++                    )
++                }
+             },
+             (F::Ei, _, Some(F::Si | F::Ci | F::Shi | F::Chi)) => {
+                 let s = self.a2(&self.sf1(F::Shi, z), &self.sf1(F::Chi, z));

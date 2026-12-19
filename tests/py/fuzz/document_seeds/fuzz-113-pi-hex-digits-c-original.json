@@ -1,0 +1,15 @@
+{
+  "desc": [
+    "table",
+    "pi_hex_digits",
+    1,
+    [
+      1,
+      100000000000000000000
+    ],
+    {}
+  ],
+  "kind": "table-c",
+  "op": "@C:pi_hex_digits",
+  "arg": null
+}

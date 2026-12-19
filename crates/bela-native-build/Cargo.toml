@@ -1,0 +1,14 @@
+[package]
+name = "bela-native-build"
+description = "Build-time discovery and registration generation for bela native operations"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+doctest = false
+
+[lints]
+workspace = true

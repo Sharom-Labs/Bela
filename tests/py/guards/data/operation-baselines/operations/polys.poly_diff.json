@@ -1,0 +1,50 @@
+{
+  "checker": "None",
+  "domain": "Bounded ordinary QQ polynomial, total arithmetic only; explicit ordinary symbol where required. Univariate in the supplied symbol; return the expression, not a Poly receiver.",
+  "evidence": {
+    "check_supported": false,
+    "default_minimum": "unsupported",
+    "fails_closed": true,
+    "highest": "unsupported",
+    "levels": [
+      "unsupported",
+      "failed"
+    ],
+    "minimum_parameter": "minimum_evidence"
+  },
+  "example": {
+    "args": [
+      "x**2+1",
+      "x"
+    ],
+    "python": "Poly(x**2+1,x).diff().as_expr()",
+    "result": "2*x"
+  },
+  "id": "polys.poly_diff",
+  "legacy_registration": "sympy.polys.polytools.Poly.diff",
+  "name": "poly_diff",
+  "owner_lane": "polys",
+  "parameters": [
+    {
+      "name": "polynomial",
+      "required": true,
+      "type": "Expr"
+    },
+    {
+      "name": "variable",
+      "required": true,
+      "type": "Symbol"
+    }
+  ],
+  "result": "Expr",
+  "revision": 1,
+  "side_conditions": "Bounded ordinary QQ polynomial, total arithmetic only; explicit ordinary symbol where required. Univariate in the supplied symbol; return the expression, not a Poly receiver.",
+  "status": "typed_core",
+  "summary": "Run poly_diff on the declared native fragment.",
+  "surfaces": [
+    "rust",
+    "python_native",
+    "c_schema_v1"
+  ],
+  "usage_weight": 380.167
+}

@@ -1,0 +1,18 @@
+{
+  "answer": "Add(Mul(Integer(-1), Integer(202015013014), Pow(Symbol('u'), Integer(24))), Mul(Integer(-1), Integer(1245539699475), Pow(Symbol('u'), Integer(23))), Mul(Integer(-1), Integer(3183002979609), Pow(Symbol('u'), Integer(22))), Mul(Integer(-1), Integer(4419487063757), Pow(Symbol('u'), Integer(21))), Mul(Integer(-1), Integer(3916591000189), Pow(Symbol('u'), Integer(20))), Mul(Integer(-1), Integer(3151558827294), Pow(Symbol('u'), Integer(19))), Mul(Integer(-1), Integer(3823100240337), Pow(Symbol('u'), Integer(18))), Mul(Integer(-1), Integer(6049733268298), Pow(Symbol('u'), Integer(17))), Mul(Integer(-1), Integer(8787442880358), Pow(Symbol('u'), Integer(16))), Mul(Integer(-1), Integer(10366611657812), Pow(Symbol('u'), Integer(15))), Mul(Integer(-1), Integer(9859953627961), Pow(Symbol('u'), Integer(14))), Mul(Integer(-1), Integer(7255501297901), Pow(Symbol('u'), Integer(13))), Mul(Integer(-1), Integer(3050050135509), Pow(Symbol('u'), Integer(12))), Mul(Integer(589955408050), Pow(Symbol('u'), Integer(11))), Mul(Integer(1504234427364), Pow(Symbol('u'), Integer(10))), Mul(Integer(290225678158), Pow(Symbol('u'), Integer(9))), Mul(Integer(-1), Integer(1713732722199), Pow(Symbol('u'), Integer(8))), Mul(Integer(-1), Integer(4390862504801), Pow(Symbol('u'), Integer(7))), Mul(Integer(-1), Integer(7110665168800), Pow(Symbol('u'), Integer(6))), Mul(Integer(-1), Integer(8166394791776), Pow(Symbol('u'), Integer(5))), Mul(Integer(-1), Integer(6723475525846), Pow(Symbol('u'), Integer(4))), Mul(Integer(-1), Integer(3886056987972), Pow(Symbol('u'), Integer(3))), Mul(Integer(-1), Integer(1488456731385), Pow(Symbol('u'), Integer(2))), Mul(Integer(-1), Integer(336355585650), Symbol('u')), Integer(-33668989421))",
+  "call": {
+    "expression": "ordered resultant in v, with row-block parity for degree swaps (srepr)",
+    "inputs": {
+      "f": "(-15)*v**0*u**0+(-17)*v**0*u**1+(-4)*v**1*u**0+(-13)*v**1*u**2+(-19)*v**1*u**3",
+      "g": "(-11)*v**0*u**0+(-15)*v**1*u**0+(9)*v**1*u**1+(1)*v**1*u**2+(-8)*v**2*u**0+(3)*v**2*u**1+(2)*v**2*u**2+(9)*v**3*u**0+(20)*v**3*u**1+(-1)*v**3*u**2+(-16)*v**5*u**0+(3)*v**5*u**1+(-2)*v**5*u**2+(9)*v**6*u**0+(-12)*v**6*u**1+(10)*v**6*u**2+(4)*v**7*u**0+(11)*v**7*u**2+(-13)*v**8*u**0+(-10)*v**8*u**1+(-5)*v**8*u**2"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.0",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

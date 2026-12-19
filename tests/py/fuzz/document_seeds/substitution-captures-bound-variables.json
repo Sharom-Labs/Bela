@@ -1,0 +1,16 @@
+{
+  "kind": "table",
+  "op": "@Basic.subs",
+  "arg": null,
+  "desc": [
+    "table",
+    "Basic.subs",
+    8,
+    [
+      ["$s", "E", "Integral(x*y, (x, 0, z))"],
+      ["$s", "E", "y"],
+      ["$s", "E", "x"]
+    ],
+    {}
+  ]
+}

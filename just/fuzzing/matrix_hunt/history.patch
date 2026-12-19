@@ -1,0 +1,37 @@
+diff --git b/crates/bela-matrix/src/analytic.rs a/crates/bela-matrix/src/analytic.rs
+index 9be74047a..01821eef2 100644
+--- b/crates/bela-matrix/src/analytic.rs
++++ a/crates/bela-matrix/src/analytic.rs
+@@ -180,7 +180,7 @@ impl AnalyticContext for crate::Context {
+         Ok(ans)
+     }
+     fn matrix_singular_values(&self, m: &Matrix) -> MResult<Vec<Expr>> {
+-        let h = self.matrix_conjugate(&m.transpose());
++        let h = self.mat_h(m)?;
+         let p = if m.rows >= m.cols {
+             self.matrix_multiply(&h, m, None)
+         } else {
+diff --git b/crates/bela-matrix/src/jordan.rs a/crates/bela-matrix/src/jordan.rs
+index a915f61a6..d49053797 100644
+--- b/crates/bela-matrix/src/jordan.rs
++++ a/crates/bela-matrix/src/jordan.rs
+@@ -349,7 +349,7 @@ impl JordanContext for crate::Context {
+                 } else {
+                     false
+                 };
+-            let factors = if false && factorable {
++            let factors = if factorable {
+                 let factors = self.poly_numeric_real_factors(&poly)?;
+                 let degree: usize = factors
+                     .iter()
+--- b/crates/bela-matrix/src/solve.rs
++++ a/crates/bela-matrix/src/solve.rs
+@@ -161,7 +161,7 @@
+                 // Its residual is identically zero on the same defined generic
+                 // domain as the existing QR formulas. Do not expand that zero:
+                 // retaining it can dwarf the actual projection coefficients.
+-                let full_span = false && !ranked.is_empty()
++                let full_span = !ranked.is_empty()
+                     && ranked.len() == m.rows
+                     && ranked.iter().all(|&i| independent[i])
+                     && ((0..m.rows).all(|i| {

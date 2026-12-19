@@ -1,0 +1,1 @@
+{"kind":"expr","op":"subs","arg":[["sym","x"],["fn","sin",["int",-7]]],"desc":["sub",["pw",["sym","y"],["rel","Gt",["add",["int",18446744073709551617],["sym","r"]],["int",-1]],["fn","Max",["int",-1],["sym","n"]]],["fn","acoth",["mul",["sym","x"],["sym","r"]]]]}

@@ -1,0 +1,56 @@
+{
+  "checker": "RationalRoot",
+  "claim": "exact rational root with prescribed branch",
+  "domain": "Bounded scalar expressions; default options; no validity or equivalence certificate.",
+  "evidence": {
+    "audit": {
+      "mutants_rejected": "25/25",
+      "output_shape_audit": "bela_result_checkers::typed_root::tests::root_projection_mutation_audit"
+    },
+    "check_supported": false,
+    "default_minimum": "unsupported",
+    "fails_closed": true,
+    "highest": "proved",
+    "levels": [
+      "proved",
+      "inconclusive",
+      "unsupported",
+      "failed"
+    ],
+    "minimum_parameter": "minimum_evidence"
+  },
+  "example": {
+    "args": [
+      "-8",
+      "3"
+    ],
+    "python": "real_root(-8,3)",
+    "result": "-2"
+  },
+  "id": "simplify.real_root",
+  "legacy_registration": "sympy.functions.elementary.miscellaneous.real_root",
+  "name": "real_root",
+  "owner_lane": "simplify",
+  "parameters": [
+    {
+      "name": "a",
+      "required": true,
+      "type": "Expr"
+    },
+    {
+      "name": "b",
+      "required": true,
+      "type": "Expr"
+    }
+  ],
+  "result": "Expr",
+  "revision": 1,
+  "side_conditions": "Exact rational radicand and returned root with ≤256-bit numerator and denominator. Positive integer root degree ≤16; negative inputs only for odd real_root or degree 1; principal roots otherwise nonnegative.",
+  "status": "typed_core",
+  "summary": "Run real_root on the declared native fragment.",
+  "surfaces": [
+    "rust",
+    "c_schema_v1"
+  ],
+  "usage_weight": 17.0
+}

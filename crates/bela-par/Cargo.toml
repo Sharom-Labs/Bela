@@ -1,0 +1,13 @@
+[package]
+name = "bela-par"
+description = "bela's worker pool: one crate-owned rayon pool, index-ordered maps and races"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+rayon = "1.11"

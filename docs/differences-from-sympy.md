@@ -1,0 +1,88 @@
+# How bela differs from SymPy
+
+bela is designed as a drop-in replacement for SymPy 1.14: the same API, the
+same results, byte for byte. This page summarizes where it differs, and why.
+For a case-by-case reference, see the [evidence index](known-differences-index.md).
+
+## Switching
+
+```python
+import sympy_bela.auto  # before anything imports SymPy
+import sympy
+```
+
+The alias reports its version as `1.14.0+bela` and never falls back to the
+real SymPy. To use bela only in one module, use
+`import sympy_bela.sympy as sympy` instead. Do not mix objects from the two
+engines. Bela supports CPython 3.11 and newer.
+
+## How close it is
+
+- The SymPy 1.14.0 function-suite inventory had 739 entries absent from the
+  passing guard. This is not a failure count: 469 were decorated (including
+  expected failures, skips and slow tests), and 256 were optional,
+  explicitly skipped or excluded infrastructure. Of the 14 eligible for a
+  paired probe, **four** passed upstream in under a second and reproducibly
+  failed under bela. The other ten were not confirmed fast failures.
+  The suite also tracks 4,404 passing doctests.
+- The test suites of eight projects built on SymPy (51,345 tests) give
+  unchanged results.
+- Every guarded test is re-run on each change, so a passing test stays passing.
+
+## Kinds of difference
+
+**1. Fixes SymPy has already made.** About 100 corrections from SymPy's
+development branch, made after the 1.14 release, are included early. You get
+the answer the next SymPy release is expected to give.
+
+**2. Differences supported by independent checks.** A derivative or
+substitution can establish whether a candidate matches an integrand or
+satisfies an equation. When these checks justify a difference, the
+[evidence index](known-differences-index.md) records the inputs, results,
+and the conditions under which they differ.
+
+**3. Implementation details that rarely matter.**
+- **Deterministic results.** A few SymPy algorithms give different answers
+  depending on `PYTHONHASHSEED`; bela gives one deterministic answer.
+- **Object identity.** Equal expressions compare equal, but `a is b` may differ
+  from SymPy, which depends on its cache state. Compare with `==`.
+- **Symbol names are immutable.** Renaming a `Symbol` after creation raises
+  `AttributeError`; in SymPy it can silently corrupt dictionaries and sets.
+- **Error messages** can name bela classes, and some internal orderings (for
+  example sparse matrix storage) differ where SymPy does not promise an order.
+- **User `Expr` subclasses** without `is_commutative` are treated as
+  commutative in `Mul`, where SymPy treats them as noncommutative.
+
+**4. Numeric range limits.** bela's arbitrary-precision floats keep the binary
+exponent in a 64-bit integer. Results beyond about `exp(2**62)` stay
+unevaluated instead of becoming astronomically large floats, and a few
+assumptions SymPy decides numerically there answer `None`.
+
+**5. Not finished yet.** The four confirmed fast failures above are in
+`core`, `matrices` and `printing`. This is a scoped measurement, not a claim
+that the rest of the upstream suite passes. `sympy.testing` (SymPy's own test
+runner) is not provided.
+
+**6. Mathematica parsing.** `parse_mathematica` follows the Wolfram Language
+grammar more closely than SymPy's parser (operator precedence, Unicode names,
+`Rule` spellings and others); see the "Mathematica" entries in
+[evidence index](known-differences-index.md).
+
+## What bela adds without changing SymPy behavior
+
+Extra options on SymPy operations use `bela=`. For example,
+`simplify(expr, bela={"full_simplify": True})` enables a broader search, and
+`solve(expr, x, bela={"conditions": True})` attaches the input's definedness
+premises to the ordinary result. Calls without `bela=` do not opt in.
+
+## Exact comparisons and domain information
+
+- `Min` and `Max` compare a binary `Float` and an exact rational by their
+  represented values. `Float(0.1)` is slightly larger than `Rational(1, 10)`.
+- An integer or rational symbol can be zero. `atan(k)` stays undecided about
+  zero and irrationality until the relevant information about `k` is known;
+  `atan(Abs(k))` is nonnegative but not necessarily positive.
+- `Abs(0**r)` retains the magnitude until the exponent is known. Substituting
+  `r = -1/2` gives `oo` because the magnitude of complex infinity is infinite.
+- Plain-text inequalities display in increasing direction (`x > 0` prints as
+  `0 < x`). Use `srepr` when the original relational class must round-trip.

@@ -1,0 +1,18 @@
+{
+  "answer": "0.0512788051842870",
+  "call": {
+    "expression": "decimal text from RootSum evalf, including exact imaginary-part printing",
+    "inputs": {
+      "digits": 15,
+      "expression": "integrate(1/(x**5 + 11*x + 1), x).subs(x, 3) - integrate(1/(x**5 + 11*x + 1), x).subs(x, 1)"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.3",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

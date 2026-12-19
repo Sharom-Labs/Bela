@@ -1,0 +1,2 @@
+# Operations whose Python and C adapters still differ on a verifier
+# case (just/native/native_parity.py). A burn-down list: fix one, remove it.

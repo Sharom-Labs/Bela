@@ -1,0 +1,27 @@
+{
+  "answer": [
+    "AttributeError",
+    "'ExprCondPair' object has no attribute '_diff_wrt'"
+  ],
+  "call": {
+    "expression": "call(lib, op, args, kwargs) of just/capi/gen_capi_native_tests.py",
+    "inputs": {
+      "args": [
+        [
+          "E",
+          "Piecewise((x, x > 0), (1, True))"
+        ]
+      ],
+      "kwargs": {},
+      "op": "Function.fdiff"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.3",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

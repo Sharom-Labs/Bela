@@ -1,0 +1,235 @@
+{
+  "pin": "33ba4758383a77c8a49a97f01ba08d7184fb59db",
+  "before_extension_sha256": "211d6ca2e6e598ab0621ec5f193e4f81b1bb74df7fe8f4018c3bb8219bae9d36",
+  "rows": [
+    {
+      "tsv_line": 1948,
+      "id": "fd6b2a7275a62a889",
+      "case": {
+        "desc": [
+          "fn",
+          "bessely",
+          [
+            "div",
+            [
+              "sym",
+              "r"
+            ],
+            [
+              "int",
+              0
+            ]
+          ],
+          [
+            "int",
+            1
+          ]
+        ],
+        "kind": "expr",
+        "op": "solve",
+        "arg": null
+      },
+      "source": "bessely((r/Integer(0)), Integer(1))",
+      "symbols": {
+        "r": {
+          "real": true
+        }
+      },
+      "unknown": "x",
+      "reference_error": "ValueError",
+      "before_error": "ValueError",
+      "expected": null,
+      "expected_error": "ValueError",
+      "rejected_pin_outcome": "The earlier [] proposal and fresh 25s nontermination both follow undefined NaN-order simplification, not a certified constancy result.",
+      "certificate": "The unchanged 1.14 numerical difference bessely(zoo,1)-bessely(nan,1) raises ValueError. Simplifying it to NaN cannot certify unequal sample values. Preserve the numerical validation error instead of adopting undefined evidence."
+    },
+    {
+      "tsv_line": 1953,
+      "id": "fd38dbf20f5a93b44",
+      "case": {
+        "desc": [
+          "fn",
+          "hermite",
+          [
+            "fn",
+            "tan",
+            [
+              "int",
+              1
+            ]
+          ],
+          [
+            "sym",
+            "q"
+          ]
+        ],
+        "kind": "expr",
+        "op": "solve",
+        "arg": null
+      },
+      "source": "hermite(tan(Integer(1)), q)",
+      "symbols": {
+        "q": {
+          "rational": true
+        }
+      },
+      "unknown": "x",
+      "reference_error": "RecursionError",
+      "before_error": "RecursionError",
+      "expected": []
+    },
+    {
+      "tsv_line": 1957,
+      "id": "fc98853eec7faa262",
+      "case": {
+        "desc": [
+          "fn",
+          "acosh",
+          [
+            "sub",
+            [
+              "sym",
+              "w"
+            ],
+            [
+              "pow",
+              [
+                "int",
+                -2
+              ],
+              [
+                "rat",
+                -1,
+                2
+              ]
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "solve",
+        "arg": null
+      },
+      "source": "acosh((w - (Integer(-2))**(Rational(-1, 2))))",
+      "symbols": {
+        "w": {
+          "nonzero": true
+        }
+      },
+      "unknown": "x",
+      "reference_error": "AttributeError",
+      "before_error": "AttributeError",
+      "expected": []
+    },
+    {
+      "tsv_line": 1960,
+      "id": "f9d801517065c1976",
+      "case": {
+        "desc": [
+          "fn",
+          "ff",
+          [
+            "fn",
+            "tan",
+            [
+              "int",
+              1
+            ]
+          ],
+          [
+            "mul",
+            [
+              "sym",
+              "e"
+            ],
+            [
+              "float",
+              "-2.5",
+              5
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "solve",
+        "arg": null
+      },
+      "source": "ff(tan(Integer(1)), (e*Float('-2.5', 5)))",
+      "symbols": {
+        "e": {
+          "even": true
+        }
+      },
+      "unknown": "x",
+      "reference_error": "RecursionError",
+      "before_error": "RecursionError",
+      "expected": []
+    },
+    {
+      "tsv_line": 1961,
+      "id": "fc4de97e649af58a4",
+      "case": {
+        "desc": [
+          "fn",
+          "assoc_legendre_1",
+          [
+            "fn",
+            "tan",
+            [
+              "int",
+              1
+            ]
+          ],
+          [
+            "sym",
+            "y"
+          ]
+        ],
+        "kind": "expr",
+        "op": "solve",
+        "arg": null
+      },
+      "source": "assoc_legendre(tan(Integer(1)), 1, y)",
+      "symbols": {
+        "y": {}
+      },
+      "unknown": "x",
+      "reference_error": "RecursionError",
+      "before_error": "RecursionError",
+      "expected": []
+    },
+    {
+      "tsv_line": 1963,
+      "id": "ffd438c5c9538ea09",
+      "case": {
+        "desc": [
+          "fn",
+          "binomial",
+          [
+            "sym",
+            "p"
+          ],
+          [
+            "fn",
+            "tan",
+            [
+              "int",
+              1
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "solve",
+        "arg": null
+      },
+      "source": "binomial(p, tan(Integer(1)))",
+      "symbols": {
+        "p": {
+          "positive": true
+        }
+      },
+      "unknown": "x",
+      "reference_error": "RecursionError",
+      "before_error": "RecursionError",
+      "expected": []
+    }
+  ]
+}

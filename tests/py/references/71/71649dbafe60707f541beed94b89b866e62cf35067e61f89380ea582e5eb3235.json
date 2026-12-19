@@ -1,0 +1,315 @@
+{
+  "answer": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+  ],
+  "call": {
+    "expression": "SymPy ask of an exponential ordering given each block of linear premises",
+    "inputs": {
+      "cases": [
+        {
+          "answer": true,
+          "premises": [
+            [
+              1,
+              0,
+              2,
+              0,
+              true
+            ]
+          ],
+          "query": [
+            1,
+            0,
+            2,
+            0,
+            true
+          ]
+        },
+        {
+          "answer": true,
+          "premises": [
+            [
+              1,
+              0,
+              2,
+              0,
+              false
+            ]
+          ],
+          "query": [
+            1,
+            0,
+            2,
+            0,
+            false
+          ]
+        },
+        {
+          "answer": false,
+          "premises": [
+            [
+              2,
+              0,
+              1,
+              0,
+              false
+            ]
+          ],
+          "query": [
+            1,
+            0,
+            2,
+            0,
+            true
+          ]
+        },
+        {
+          "answer": false,
+          "premises": [
+            [
+              2,
+              0,
+              1,
+              0,
+              true
+            ]
+          ],
+          "query": [
+            1,
+            0,
+            2,
+            0,
+            false
+          ]
+        },
+        {
+          "answer": true,
+          "premises": [
+            [
+              0,
+              0,
+              1,
+              0,
+              true
+            ]
+          ],
+          "query": [
+            0,
+            0,
+            1,
+            0,
+            true
+          ]
+        },
+        {
+          "answer": false,
+          "premises": [
+            [
+              1,
+              0,
+              0,
+              0,
+              false
+            ]
+          ],
+          "query": [
+            0,
+            0,
+            1,
+            0,
+            true
+          ]
+        },
+        {
+          "answer": true,
+          "premises": [
+            [
+              1,
+              0,
+              2,
+              0,
+              true
+            ],
+            [
+              2,
+              0,
+              3,
+              0,
+              false
+            ]
+          ],
+          "query": [
+            1,
+            0,
+            3,
+            0,
+            true
+          ]
+        },
+        {
+          "answer": false,
+          "premises": [
+            [
+              3,
+              0,
+              2,
+              0,
+              false
+            ],
+            [
+              2,
+              0,
+              1,
+              0,
+              false
+            ]
+          ],
+          "query": [
+            1,
+            0,
+            3,
+            0,
+            true
+          ]
+        },
+        {
+          "answer": true,
+          "premises": [
+            [
+              1,
+              0,
+              2,
+              0,
+              false
+            ],
+            [
+              2,
+              0,
+              3,
+              0,
+              true
+            ],
+            [
+              3,
+              0,
+              4,
+              0,
+              false
+            ]
+          ],
+          "query": [
+            1,
+            0,
+            4,
+            0,
+            true
+          ]
+        },
+        {
+          "answer": true,
+          "premises": [
+            [
+              1,
+              1,
+              2,
+              0,
+              false
+            ],
+            [
+              2,
+              0,
+              3,
+              0,
+              false
+            ],
+            [
+              3,
+              0,
+              4,
+              0,
+              false
+            ]
+          ],
+          "query": [
+            1,
+            0,
+            4,
+            0,
+            true
+          ]
+        },
+        {
+          "answer": true,
+          "premises": [
+            [
+              1,
+              1,
+              2,
+              0,
+              false
+            ],
+            [
+              2,
+              2,
+              3,
+              0,
+              false
+            ]
+          ],
+          "query": [
+            1,
+            2,
+            3,
+            0,
+            true
+          ]
+        },
+        {
+          "answer": true,
+          "premises": [
+            [
+              1,
+              1,
+              2,
+              0,
+              false
+            ],
+            [
+              2,
+              1,
+              3,
+              0,
+              true
+            ]
+          ],
+          "query": [
+            1,
+            2,
+            3,
+            0,
+            true
+          ]
+        }
+      ]
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.3",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

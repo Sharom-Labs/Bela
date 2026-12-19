@@ -1,0 +1,567 @@
+{
+  "answer": [
+    "Add(Integer(1), Order(Symbol('x'), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Symbol('x'), Order(Pow(Symbol('x'), Integer(2)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Symbol('x'), Mul(Rational(1, 2), Pow(Symbol('x'), Integer(2))), Order(Pow(Symbol('x'), Integer(3)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Symbol('x'), Mul(Rational(1, 2), Pow(Symbol('x'), Integer(2))), Mul(Integer(-1), Rational(1, 8), Pow(Symbol('x'), Integer(4))), Order(Pow(Symbol('x'), Integer(5)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Symbol('x'), Mul(Rational(1, 2), Pow(Symbol('x'), Integer(2))), Mul(Integer(-1), Rational(1, 8), Pow(Symbol('x'), Integer(4))), Mul(Integer(-1), Rational(1, 15), Pow(Symbol('x'), Integer(5))), Mul(Integer(-1), Rational(1, 240), Pow(Symbol('x'), Integer(6))), Mul(Rational(1, 90), Pow(Symbol('x'), Integer(7))), Order(Pow(Symbol('x'), Integer(8)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Order(Symbol('x'), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Symbol('x'), Order(Pow(Symbol('x'), Integer(2)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Symbol('x'), Mul(Rational(1, 2), Pow(Symbol('x'), Integer(2))), Order(Pow(Symbol('x'), Integer(3)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Symbol('x'), Mul(Rational(1, 2), Pow(Symbol('x'), Integer(2))), Mul(Rational(1, 6), Pow(Symbol('x'), Integer(3))), Mul(Rational(1, 24), Pow(Symbol('x'), Integer(4))), Order(Pow(Symbol('x'), Integer(5)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Symbol('x'), Mul(Rational(1, 2), Pow(Symbol('x'), Integer(2))), Mul(Rational(1, 6), Pow(Symbol('x'), Integer(3))), Mul(Rational(1, 24), Pow(Symbol('x'), Integer(4))), Mul(Rational(1, 120), Pow(Symbol('x'), Integer(5))), Mul(Rational(1, 720), Pow(Symbol('x'), Integer(6))), Mul(Rational(1, 5040), Pow(Symbol('x'), Integer(7))), Order(Pow(Symbol('x'), Integer(8)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Order(Symbol('x'), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Mul(Rational(1, 2), Symbol('x')), Order(Pow(Symbol('x'), Integer(2)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Mul(Rational(1, 2), Symbol('x')), Mul(Rational(1, 8), Pow(Symbol('x'), Integer(2))), Order(Pow(Symbol('x'), Integer(3)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Mul(Rational(1, 2), Symbol('x')), Mul(Rational(1, 8), Pow(Symbol('x'), Integer(2))), Mul(Rational(49, 48), Pow(Symbol('x'), Integer(3))), Mul(Rational(193, 384), Pow(Symbol('x'), Integer(4))), Order(Pow(Symbol('x'), Integer(5)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Mul(Rational(1, 2), Symbol('x')), Mul(Rational(1, 8), Pow(Symbol('x'), Integer(2))), Mul(Rational(49, 48), Pow(Symbol('x'), Integer(3))), Mul(Rational(193, 384), Pow(Symbol('x'), Integer(4))), Mul(Rational(481, 3840), Pow(Symbol('x'), Integer(5))), Mul(Rational(24001, 46080), Pow(Symbol('x'), Integer(6))), Mul(Rational(162961, 645120), Pow(Symbol('x'), Integer(7))), Order(Pow(Symbol('x'), Integer(8)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Order(Symbol('x'), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Symbol('x'), Order(Pow(Symbol('x'), Integer(2)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Symbol('x'), Mul(Rational(1, 2), Pow(Symbol('x'), Integer(2))), Order(Pow(Symbol('x'), Integer(3)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Symbol('x'), Mul(Rational(1, 2), Pow(Symbol('x'), Integer(2))), Mul(Rational(1, 2), Pow(Symbol('x'), Integer(3))), Mul(Rational(3, 8), Pow(Symbol('x'), Integer(4))), Order(Pow(Symbol('x'), Integer(5)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Symbol('x'), Mul(Rational(1, 2), Pow(Symbol('x'), Integer(2))), Mul(Rational(1, 2), Pow(Symbol('x'), Integer(3))), Mul(Rational(3, 8), Pow(Symbol('x'), Integer(4))), Mul(Rational(37, 120), Pow(Symbol('x'), Integer(5))), Mul(Rational(59, 240), Pow(Symbol('x'), Integer(6))), Mul(Rational(137, 720), Pow(Symbol('x'), Integer(7))), Order(Pow(Symbol('x'), Integer(8)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Order(Symbol('x'), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Mul(Rational(1, 3), Symbol('x')), Order(Pow(Symbol('x'), Integer(2)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Mul(Rational(1, 3), Symbol('x')), Mul(Integer(-1), Rational(17, 18), Pow(Symbol('x'), Integer(2))), Order(Pow(Symbol('x'), Integer(3)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Mul(Rational(1, 3), Symbol('x')), Mul(Integer(-1), Rational(17, 18), Pow(Symbol('x'), Integer(2))), Mul(Integer(-1), Rational(31, 81), Pow(Symbol('x'), Integer(3))), Mul(Rational(829, 1944), Pow(Symbol('x'), Integer(4))), Order(Pow(Symbol('x'), Integer(5)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Mul(Rational(1, 3), Symbol('x')), Mul(Integer(-1), Rational(17, 18), Pow(Symbol('x'), Integer(2))), Mul(Integer(-1), Rational(31, 81), Pow(Symbol('x'), Integer(3))), Mul(Rational(829, 1944), Pow(Symbol('x'), Integer(4))), Mul(Rational(1573, 7290), Pow(Symbol('x'), Integer(5))), Mul(Integer(-1), Rational(62333, 524880), Pow(Symbol('x'), Integer(6))), Mul(Integer(-1), Rational(7814, 98415), Pow(Symbol('x'), Integer(7))), Order(Pow(Symbol('x'), Integer(8)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Order(Symbol('x'), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Symbol('x'), Integer(1))",
+    "Add(Symbol('x'), Integer(1))",
+    "Add(Symbol('x'), Integer(1))",
+    "Add(Symbol('x'), Integer(1))",
+    "Add(Integer(1), Order(Symbol('x'), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Order(Pow(Symbol('x'), Integer(2)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Pow(Symbol('x'), Integer(2)), Order(Pow(Symbol('x'), Integer(3)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Pow(Symbol('x'), Integer(2)), Mul(Rational(1, 2), Pow(Symbol('x'), Integer(4))), Order(Pow(Symbol('x'), Integer(5)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Pow(Symbol('x'), Integer(2)), Mul(Rational(1, 2), Pow(Symbol('x'), Integer(4))), Mul(Rational(1, 6), Pow(Symbol('x'), Integer(6))), Order(Pow(Symbol('x'), Integer(8)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(E, Order(Symbol('x'), Tuple(Symbol('x'), Integer(0))))",
+    "Add(E, Mul(E, Symbol('x')), Order(Pow(Symbol('x'), Integer(2)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(E, Mul(E, Symbol('x')), Mul(Rational(1, 2), E, Pow(Symbol('x'), Integer(2))), Order(Pow(Symbol('x'), Integer(3)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(E, Mul(E, Symbol('x')), Mul(Rational(1, 2), E, Pow(Symbol('x'), Integer(2))), Mul(Rational(1, 6), E, Pow(Symbol('x'), Integer(3))), Mul(Rational(1, 24), E, Pow(Symbol('x'), Integer(4))), Order(Pow(Symbol('x'), Integer(5)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(E, Mul(E, Symbol('x')), Mul(Rational(1, 2), E, Pow(Symbol('x'), Integer(2))), Mul(Rational(1, 6), E, Pow(Symbol('x'), Integer(3))), Mul(Rational(1, 24), E, Pow(Symbol('x'), Integer(4))), Mul(Rational(1, 120), E, Pow(Symbol('x'), Integer(5))), Mul(Rational(1, 720), E, Pow(Symbol('x'), Integer(6))), Mul(Rational(1, 5040), E, Pow(Symbol('x'), Integer(7))), Order(Pow(Symbol('x'), Integer(8)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Order(Symbol('x'), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Symbol('x'), Order(Pow(Symbol('x'), Integer(2)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Symbol('x'), Mul(Rational(1, 2), Pow(Symbol('x'), Integer(2))), Order(Pow(Symbol('x'), Integer(3)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Symbol('x'), Mul(Rational(1, 2), Pow(Symbol('x'), Integer(2))), Mul(Rational(1, 3), Pow(Symbol('x'), Integer(3))), Mul(Rational(5, 24), Pow(Symbol('x'), Integer(4))), Order(Pow(Symbol('x'), Integer(5)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Symbol('x'), Mul(Rational(1, 2), Pow(Symbol('x'), Integer(2))), Mul(Rational(1, 3), Pow(Symbol('x'), Integer(3))), Mul(Rational(5, 24), Pow(Symbol('x'), Integer(4))), Mul(Rational(1, 6), Pow(Symbol('x'), Integer(5))), Mul(Rational(17, 144), Pow(Symbol('x'), Integer(6))), Mul(Rational(13, 126), Pow(Symbol('x'), Integer(7))), Order(Pow(Symbol('x'), Integer(8)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Order(Symbol('x'), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Symbol('x'), Order(Pow(Symbol('x'), Integer(2)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Symbol('x'), Pow(Symbol('x'), Integer(2)), Order(Pow(Symbol('x'), Integer(3)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Symbol('x'), Pow(Symbol('x'), Integer(2)), Mul(Rational(5, 6), Pow(Symbol('x'), Integer(3))), Mul(Rational(5, 8), Pow(Symbol('x'), Integer(4))), Order(Pow(Symbol('x'), Integer(5)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Symbol('x'), Pow(Symbol('x'), Integer(2)), Mul(Rational(5, 6), Pow(Symbol('x'), Integer(3))), Mul(Rational(5, 8), Pow(Symbol('x'), Integer(4))), Mul(Rational(13, 30), Pow(Symbol('x'), Integer(5))), Mul(Rational(203, 720), Pow(Symbol('x'), Integer(6))), Mul(Rational(877, 5040), Pow(Symbol('x'), Integer(7))), Order(Pow(Symbol('x'), Integer(8)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Order(Symbol('x'), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Symbol('x'), Order(Pow(Symbol('x'), Integer(2)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Symbol('x'), Order(Pow(Symbol('x'), Integer(3)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Symbol('x'), Mul(Integer(-1), Rational(1, 2), Pow(Symbol('x'), Integer(3))), Mul(Integer(-1), Rational(1, 3), Pow(Symbol('x'), Integer(4))), Order(Pow(Symbol('x'), Integer(5)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Symbol('x'), Mul(Integer(-1), Rational(1, 2), Pow(Symbol('x'), Integer(3))), Mul(Integer(-1), Rational(1, 3), Pow(Symbol('x'), Integer(4))), Mul(Integer(-1), Rational(1, 40), Pow(Symbol('x'), Integer(5))), Mul(Rational(7, 90), Pow(Symbol('x'), Integer(6))), Mul(Rational(31, 720), Pow(Symbol('x'), Integer(7))), Order(Pow(Symbol('x'), Integer(8)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Order(Symbol('x'), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Symbol('x'), Order(Pow(Symbol('x'), Integer(2)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Symbol('x'), Mul(Rational(3, 2), Pow(Symbol('x'), Integer(2))), Order(Pow(Symbol('x'), Integer(3)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Symbol('x'), Mul(Rational(3, 2), Pow(Symbol('x'), Integer(2))), Mul(Rational(5, 3), Pow(Symbol('x'), Integer(3))), Mul(Rational(41, 24), Pow(Symbol('x'), Integer(4))), Order(Pow(Symbol('x'), Integer(5)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Symbol('x'), Mul(Rational(3, 2), Pow(Symbol('x'), Integer(2))), Mul(Rational(5, 3), Pow(Symbol('x'), Integer(3))), Mul(Rational(41, 24), Pow(Symbol('x'), Integer(4))), Mul(Rational(49, 30), Pow(Symbol('x'), Integer(5))), Mul(Rational(1057, 720), Pow(Symbol('x'), Integer(6))), Mul(Rational(3161, 2520), Pow(Symbol('x'), Integer(7))), Order(Pow(Symbol('x'), Integer(8)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Order(Symbol('x'), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Mul(Integer(-1), Symbol('x')), Order(Pow(Symbol('x'), Integer(2)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Mul(Integer(-1), Symbol('x')), Mul(Rational(1, 2), Pow(Symbol('x'), Integer(2))), Order(Pow(Symbol('x'), Integer(3)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Mul(Integer(-1), Symbol('x')), Mul(Rational(1, 2), Pow(Symbol('x'), Integer(2))), Mul(Integer(-1), Rational(1, 6), Pow(Symbol('x'), Integer(3))), Mul(Rational(1, 24), Pow(Symbol('x'), Integer(4))), Order(Pow(Symbol('x'), Integer(5)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Mul(Integer(-1), Symbol('x')), Mul(Rational(1, 2), Pow(Symbol('x'), Integer(2))), Mul(Integer(-1), Rational(1, 6), Pow(Symbol('x'), Integer(3))), Mul(Rational(1, 24), Pow(Symbol('x'), Integer(4))), Mul(Integer(-1), Rational(1, 120), Pow(Symbol('x'), Integer(5))), Mul(Rational(1, 720), Pow(Symbol('x'), Integer(6))), Mul(Integer(-1), Rational(1, 5040), Pow(Symbol('x'), Integer(7))), Order(Pow(Symbol('x'), Integer(8)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Order(Symbol('x'), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Symbol('x'), Order(Pow(Symbol('x'), Integer(2)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Symbol('x'), Mul(Rational(1, 2), Pow(Symbol('x'), Integer(2))), Order(Pow(Symbol('x'), Integer(3)), Tuple(Symbol('x'), Integer(0))))",
+    [
+      "error",
+      "ValueError",
+      "Could not calculate 5 terms for exp(_x + O(_x**3))"
+    ],
+    [
+      "error",
+      "ValueError",
+      "Could not calculate 8 terms for exp(_x + O(_x**3))"
+    ],
+    "Add(Integer(1), Mul(Integer(3), Symbol('x')), Order(Pow(Symbol('x'), Integer(2)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Order(Symbol('x'), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Symbol('x'), Mul(Rational(1, 2), Pow(Symbol('x'), Integer(2))), Mul(Rational(1, 3), Pow(Symbol('x'), Integer(3))), Order(Pow(Symbol('x'), Integer(4)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Mul(Rational(1, 3), Symbol('x')), Mul(Rational(1, 18), Pow(Symbol('x'), Integer(2))), Order(Pow(Symbol('x'), Integer(3)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(2), Mul(Integer(2), Symbol('x')), Mul(Integer(2), Pow(Symbol('x'), Integer(2))), Mul(Rational(5, 3), Pow(Symbol('x'), Integer(3))), Mul(Rational(5, 4), Pow(Symbol('x'), Integer(4))), Mul(Rational(13, 15), Pow(Symbol('x'), Integer(5))), Mul(Rational(203, 360), Pow(Symbol('x'), Integer(6))), Mul(Rational(877, 2520), Pow(Symbol('x'), Integer(7))), Mul(Rational(23, 112), Pow(Symbol('x'), Integer(8))), Order(Pow(Symbol('x'), Integer(9)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Mul(Integer(-1), Symbol('x')), Mul(Rational(1, 2), Pow(Symbol('x'), Integer(2))), Order(Pow(Symbol('x'), Integer(3)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Order(Symbol('x'), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Mul(Integer(-1), Symbol('x')), Order(Pow(Symbol('x'), Integer(2)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Mul(Integer(-1), Symbol('x')), Mul(Rational(1, 2), Pow(Symbol('x'), Integer(2))), Order(Pow(Symbol('x'), Integer(3)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Mul(Integer(3), Symbol('x')), Mul(Integer(2), Pow(Symbol('x'), Integer(2))), Mul(Integer(2), Pow(Symbol('x'), Integer(3))), Mul(Integer(2), Pow(Symbol('x'), Integer(4))), Mul(Rational(28, 15), Pow(Symbol('x'), Integer(5))), Order(Pow(Symbol('x'), Integer(6)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(2), Mul(Integer(2), Symbol('x')), Pow(Symbol('x'), Integer(2)), Mul(Rational(1, 3), Pow(Symbol('x'), Integer(3))), Mul(Rational(1, 12), Pow(Symbol('x'), Integer(4))), Order(Pow(Symbol('x'), Integer(5)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Mul(Rational(1, 3), Symbol('x')), Mul(Rational(1, 18), Pow(Symbol('x'), Integer(2))), Order(Pow(Symbol('x'), Integer(3)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(2), Mul(Integer(2), Symbol('x')), Pow(Symbol('x'), Integer(2)), Mul(Rational(2, 3), Pow(Symbol('x'), Integer(3))), Mul(Rational(5, 12), Pow(Symbol('x'), Integer(4))), Order(Pow(Symbol('x'), Integer(5)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Mul(Rational(1, 3), Pow(Symbol('x'), Integer(2))), Mul(Rational(1, 18), Pow(Symbol('x'), Integer(4))), Mul(Rational(1, 162), Pow(Symbol('x'), Integer(6))), Order(Pow(Symbol('x'), Integer(8)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Order(Symbol('x'), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Mul(Integer(2), Symbol('x')), Mul(Rational(5, 2), Pow(Symbol('x'), Integer(2))), Mul(Rational(7, 3), Pow(Symbol('x'), Integer(3))), Mul(Rational(11, 6), Pow(Symbol('x'), Integer(4))), Mul(Rational(77, 60), Pow(Symbol('x'), Integer(5))), Mul(Rational(599, 720), Pow(Symbol('x'), Integer(6))), Mul(Rational(641, 1260), Pow(Symbol('x'), Integer(7))), Order(Pow(Symbol('x'), Integer(8)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(2), Mul(Integer(2), Symbol('x')), Pow(Symbol('x'), Integer(2)), Mul(Integer(-1), Rational(1, 3), Pow(Symbol('x'), Integer(3))), Mul(Integer(-1), Rational(7, 12), Pow(Symbol('x'), Integer(4))), Mul(Rational(1, 12), Pow(Symbol('x'), Integer(5))), Mul(Rational(29, 72), Pow(Symbol('x'), Integer(6))), Mul(Integer(-1), Rational(1, 504), Pow(Symbol('x'), Integer(7))), Order(Pow(Symbol('x'), Integer(8)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(2), Mul(Integer(2), Symbol('x')), Mul(Integer(2), Pow(Symbol('x'), Integer(2))), Mul(Rational(5, 3), Pow(Symbol('x'), Integer(3))), Mul(Rational(5, 4), Pow(Symbol('x'), Integer(4))), Mul(Rational(13, 15), Pow(Symbol('x'), Integer(5))), Mul(Rational(203, 360), Pow(Symbol('x'), Integer(6))), Mul(Rational(877, 2520), Pow(Symbol('x'), Integer(7))), Order(Pow(Symbol('x'), Integer(8)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Symbol('x'), Mul(Rational(1, 2), Pow(Symbol('x'), Integer(2))), Order(Pow(Symbol('x'), Integer(3)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Mul(Integer(3), Symbol('x')), Mul(Integer(4), Pow(Symbol('x'), Integer(2))), Mul(Rational(22, 3), Pow(Symbol('x'), Integer(3))), Mul(Rational(38, 3), Pow(Symbol('x'), Integer(4))), Mul(Rational(314, 15), Pow(Symbol('x'), Integer(5))), Mul(Rational(1504, 45), Pow(Symbol('x'), Integer(6))), Mul(Rational(16346, 315), Pow(Symbol('x'), Integer(7))), Order(Pow(Symbol('x'), Integer(8)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Order(Symbol('x'), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Mul(Integer(3), Symbol('x')), Mul(Integer(2), Pow(Symbol('x'), Integer(2))), Order(Pow(Symbol('x'), Integer(3)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Mul(Rational(3, 2), Symbol('x')), Pow(Symbol('x'), Integer(2)), Mul(Rational(7, 16), Pow(Symbol('x'), Integer(3))), Mul(Rational(17, 128), Pow(Symbol('x'), Integer(4))), Mul(Rational(23, 640), Pow(Symbol('x'), Integer(5))), Mul(Rational(73, 15360), Pow(Symbol('x'), Integer(6))), Mul(Rational(201, 71680), Pow(Symbol('x'), Integer(7))), Order(Pow(Symbol('x'), Integer(8)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(2), Mul(Integer(2), Pow(Symbol('x'), Integer(2))), Pow(Symbol('x'), Integer(4)), Mul(Rational(1, 3), Pow(Symbol('x'), Integer(6))), Mul(Rational(1, 12), Pow(Symbol('x'), Integer(8))), Order(Pow(Symbol('x'), Integer(9)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Mul(Integer(-1), Symbol('x')), Mul(Integer(-1), Rational(1, 2), Pow(Symbol('x'), Integer(2))), Mul(Integer(-1), Rational(1, 6), Pow(Symbol('x'), Integer(3))), Mul(Rational(1, 24), Pow(Symbol('x'), Integer(4))), Mul(Rational(19, 120), Pow(Symbol('x'), Integer(5))), Mul(Rational(151, 720), Pow(Symbol('x'), Integer(6))), Order(Pow(Symbol('x'), Integer(7)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Mul(Integer(3), Symbol('x')), Mul(Integer(2), Pow(Symbol('x'), Integer(2))), Mul(Rational(5, 3), Pow(Symbol('x'), Integer(3))), Mul(Rational(4, 3), Pow(Symbol('x'), Integer(4))), Mul(Rational(13, 12), Pow(Symbol('x'), Integer(5))), Order(Pow(Symbol('x'), Integer(6)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Mul(Rational(1, 3), Symbol('x')), Mul(Integer(-1), Rational(1, 9), Pow(Symbol('x'), Integer(2))), Mul(Rational(5, 81), Pow(Symbol('x'), Integer(3))), Mul(Integer(-1), Rational(10, 243), Pow(Symbol('x'), Integer(4))), Mul(Rational(22, 729), Pow(Symbol('x'), Integer(5))), Order(Pow(Symbol('x'), Integer(6)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Mul(Rational(1, 2), Symbol('x')), Mul(Rational(1, 48), Pow(Symbol('x'), Integer(3))), Mul(Integer(-1), Rational(5, 384), Pow(Symbol('x'), Integer(4))), Order(Pow(Symbol('x'), Integer(5)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Mul(Rational(1, 3), Symbol('x')), Mul(Rational(1, 18), Pow(Symbol('x'), Integer(2))), Mul(Integer(-1), Rational(17, 162), Pow(Symbol('x'), Integer(3))), Mul(Integer(-1), Rational(71, 1944), Pow(Symbol('x'), Integer(4))), Mul(Rational(353, 5832), Pow(Symbol('x'), Integer(5))), Mul(Rational(2909, 104976), Pow(Symbol('x'), Integer(6))), Mul(Integer(-1), Rational(92401, 2204496), Pow(Symbol('x'), Integer(7))), Order(Pow(Symbol('x'), Integer(8)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Order(Symbol('x'), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Mul(Integer(-1), Symbol('x')), Mul(Rational(1, 2), Pow(Symbol('x'), Integer(2))), Mul(Integer(-1), Rational(1, 3), Pow(Symbol('x'), Integer(3))), Mul(Rational(5, 24), Pow(Symbol('x'), Integer(4))), Mul(Integer(-1), Rational(1, 6), Pow(Symbol('x'), Integer(5))), Order(Pow(Symbol('x'), Integer(6)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(2), Mul(Integer(2), Symbol('x')), Mul(Integer(3), Pow(Symbol('x'), Integer(2))), Mul(Rational(13, 3), Pow(Symbol('x'), Integer(3))), Mul(Rational(73, 12), Pow(Symbol('x'), Integer(4))), Mul(Rational(167, 20), Pow(Symbol('x'), Integer(5))), Mul(Rational(4051, 360), Pow(Symbol('x'), Integer(6))), Mul(Rational(37633, 2520), Pow(Symbol('x'), Integer(7))), Mul(Rational(43817, 2240), Pow(Symbol('x'), Integer(8))), Order(Pow(Symbol('x'), Integer(9)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Mul(Integer(-1), Symbol('x')), Mul(Rational(1, 2), Pow(Symbol('x'), Integer(2))), Mul(Integer(-1), Rational(1, 6), Pow(Symbol('x'), Integer(3))), Mul(Rational(1, 24), Pow(Symbol('x'), Integer(4))), Mul(Integer(-1), Rational(1, 120), Pow(Symbol('x'), Integer(5))), Mul(Rational(1, 720), Pow(Symbol('x'), Integer(6))), Mul(Integer(-1), Rational(1, 5040), Pow(Symbol('x'), Integer(7))), Order(Pow(Symbol('x'), Integer(8)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Mul(Integer(3), Symbol('x')), Mul(Integer(2), Pow(Symbol('x'), Integer(2))), Mul(Integer(2), Pow(Symbol('x'), Integer(3))), Mul(Integer(2), Pow(Symbol('x'), Integer(4))), Mul(Rational(28, 15), Pow(Symbol('x'), Integer(5))), Mul(Rational(26, 15), Pow(Symbol('x'), Integer(6))), Mul(Rational(14, 9), Pow(Symbol('x'), Integer(7))), Mul(Rational(62, 45), Pow(Symbol('x'), Integer(8))), Order(Pow(Symbol('x'), Integer(9)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Symbol('x'), Mul(Rational(3, 2), Pow(Symbol('x'), Integer(2))), Mul(Rational(19, 6), Pow(Symbol('x'), Integer(3))), Mul(Rational(97, 24), Pow(Symbol('x'), Integer(4))), Mul(Rational(227, 40), Pow(Symbol('x'), Integer(5))), Mul(Rational(5971, 720), Pow(Symbol('x'), Integer(6))), Mul(Rational(55483, 5040), Pow(Symbol('x'), Integer(7))), Mul(Rational(65881, 4480), Pow(Symbol('x'), Integer(8))), Order(Pow(Symbol('x'), Integer(9)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Symbol('x'), Mul(Rational(1, 2), Pow(Symbol('x'), Integer(2))), Mul(Rational(1, 6), Pow(Symbol('x'), Integer(3))), Mul(Rational(1, 24), Pow(Symbol('x'), Integer(4))), Mul(Rational(1, 120), Pow(Symbol('x'), Integer(5))), Mul(Rational(1, 720), Pow(Symbol('x'), Integer(6))), Mul(Rational(1, 5040), Pow(Symbol('x'), Integer(7))), Mul(Rational(1, 40320), Pow(Symbol('x'), Integer(8))), Order(Pow(Symbol('x'), Integer(9)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Mul(Integer(3), Symbol('x')), Mul(Integer(2), Pow(Symbol('x'), Integer(2))), Mul(Integer(2), Pow(Symbol('x'), Integer(3))), Mul(Integer(2), Pow(Symbol('x'), Integer(4))), Mul(Rational(28, 15), Pow(Symbol('x'), Integer(5))), Mul(Rational(26, 15), Pow(Symbol('x'), Integer(6))), Mul(Rational(14, 9), Pow(Symbol('x'), Integer(7))), Order(Pow(Symbol('x'), Integer(8)), Tuple(Symbol('x'), Integer(0))))",
+    "Add(Integer(1), Symbol('x'), Mul(Rational(1, 2), Pow(Symbol('x'), Integer(2))), Mul(Integer(-1), Rational(1, 8), Pow(Symbol('x'), Integer(4))), Mul(Integer(-1), Rational(1, 15), Pow(Symbol('x'), Integer(5))), Mul(Integer(-1), Rational(1, 240), Pow(Symbol('x'), Integer(6))), Mul(Rational(1, 90), Pow(Symbol('x'), Integer(7))), Mul(Rational(31, 5760), Pow(Symbol('x'), Integer(8))), Mul(Rational(1, 5670), Pow(Symbol('x'), Integer(9))), Mul(Integer(-1), Rational(2951, 3628800), Pow(Symbol('x'), Integer(10))), Mul(Integer(-1), Rational(1, 3150), Pow(Symbol('x'), Integer(11))), Order(Pow(Symbol('x'), Integer(12)), Tuple(Symbol('x'), Integer(0))))"
+  ],
+  "call": {
+    "expression": "SymPy series of exponential compositions at x=0; srepr or exception",
+    "inputs": {
+      "cases": [
+        [
+          "exp(sin(x))",
+          1
+        ],
+        [
+          "exp(sin(x))",
+          2
+        ],
+        [
+          "exp(sin(x))",
+          3
+        ],
+        [
+          "exp(sin(x))",
+          5
+        ],
+        [
+          "exp(sin(x))",
+          8
+        ],
+        [
+          "exp(x)",
+          1
+        ],
+        [
+          "exp(x)",
+          2
+        ],
+        [
+          "exp(x)",
+          3
+        ],
+        [
+          "exp(x)",
+          5
+        ],
+        [
+          "exp(x)",
+          8
+        ],
+        [
+          "exp(x/2 + x**3)",
+          1
+        ],
+        [
+          "exp(x/2 + x**3)",
+          2
+        ],
+        [
+          "exp(x/2 + x**3)",
+          3
+        ],
+        [
+          "exp(x/2 + x**3)",
+          5
+        ],
+        [
+          "exp(x/2 + x**3)",
+          8
+        ],
+        [
+          "exp(tan(x))",
+          1
+        ],
+        [
+          "exp(tan(x))",
+          2
+        ],
+        [
+          "exp(tan(x))",
+          3
+        ],
+        [
+          "exp(tan(x))",
+          5
+        ],
+        [
+          "exp(tan(x))",
+          8
+        ],
+        [
+          "exp(sin(x)/3 - x**2)",
+          1
+        ],
+        [
+          "exp(sin(x)/3 - x**2)",
+          2
+        ],
+        [
+          "exp(sin(x)/3 - x**2)",
+          3
+        ],
+        [
+          "exp(sin(x)/3 - x**2)",
+          5
+        ],
+        [
+          "exp(sin(x)/3 - x**2)",
+          8
+        ],
+        [
+          "exp(log(1 + x))",
+          1
+        ],
+        [
+          "exp(log(1 + x))",
+          2
+        ],
+        [
+          "exp(log(1 + x))",
+          3
+        ],
+        [
+          "exp(log(1 + x))",
+          5
+        ],
+        [
+          "exp(log(1 + x))",
+          8
+        ],
+        [
+          "exp(x**2)",
+          1
+        ],
+        [
+          "exp(x**2)",
+          2
+        ],
+        [
+          "exp(x**2)",
+          3
+        ],
+        [
+          "exp(x**2)",
+          5
+        ],
+        [
+          "exp(x**2)",
+          8
+        ],
+        [
+          "exp(1 + x)",
+          1
+        ],
+        [
+          "exp(1 + x)",
+          2
+        ],
+        [
+          "exp(1 + x)",
+          3
+        ],
+        [
+          "exp(1 + x)",
+          5
+        ],
+        [
+          "exp(1 + x)",
+          8
+        ],
+        [
+          "exp(asin(x))",
+          1
+        ],
+        [
+          "exp(asin(x))",
+          2
+        ],
+        [
+          "exp(asin(x))",
+          3
+        ],
+        [
+          "exp(asin(x))",
+          5
+        ],
+        [
+          "exp(asin(x))",
+          8
+        ],
+        [
+          "exp(exp(x) - 1)",
+          1
+        ],
+        [
+          "exp(exp(x) - 1)",
+          2
+        ],
+        [
+          "exp(exp(x) - 1)",
+          3
+        ],
+        [
+          "exp(exp(x) - 1)",
+          5
+        ],
+        [
+          "exp(exp(x) - 1)",
+          8
+        ],
+        [
+          "exp(sin(x))*cos(x)",
+          1
+        ],
+        [
+          "exp(sin(x))*cos(x)",
+          2
+        ],
+        [
+          "exp(sin(x))*cos(x)",
+          3
+        ],
+        [
+          "exp(sin(x))*cos(x)",
+          5
+        ],
+        [
+          "exp(sin(x))*cos(x)",
+          8
+        ],
+        [
+          "exp(x*exp(x))",
+          1
+        ],
+        [
+          "exp(x*exp(x))",
+          2
+        ],
+        [
+          "exp(x*exp(x))",
+          3
+        ],
+        [
+          "exp(x*exp(x))",
+          5
+        ],
+        [
+          "exp(x*exp(x))",
+          8
+        ],
+        [
+          "exp(-x)",
+          1
+        ],
+        [
+          "exp(-x)",
+          2
+        ],
+        [
+          "exp(-x)",
+          3
+        ],
+        [
+          "exp(-x)",
+          5
+        ],
+        [
+          "exp(-x)",
+          8
+        ],
+        [
+          "exp(x + O(x**3))",
+          1
+        ],
+        [
+          "exp(x + O(x**3))",
+          2
+        ],
+        [
+          "exp(x + O(x**3))",
+          3
+        ],
+        [
+          "exp(x + O(x**3))",
+          5
+        ],
+        [
+          "exp(x + O(x**3))",
+          8
+        ],
+        [
+          "exp(2*(tan(x))) + x",
+          2
+        ],
+        [
+          "exp(-(sin(x)))",
+          1
+        ],
+        [
+          "exp(asin(x))",
+          4
+        ],
+        [
+          "exp((atan(x))/3)",
+          3
+        ],
+        [
+          "exp(exp(x) - 1)*2",
+          9
+        ],
+        [
+          "exp(-(tan(x)))",
+          3
+        ],
+        [
+          "exp(sin(x) + atan(x))",
+          1
+        ],
+        [
+          "exp(-(sinh(x)))",
+          2
+        ],
+        [
+          "exp(-(sin(x)))",
+          3
+        ],
+        [
+          "exp(2*(tan(x))) + x",
+          6
+        ],
+        [
+          "exp(x)*2",
+          5
+        ],
+        [
+          "exp((sin(x))/3)",
+          3
+        ],
+        [
+          "exp(sinh(x))*2",
+          5
+        ],
+        [
+          "exp((x**2)/3)",
+          8
+        ],
+        [
+          "exp(-(x/(1 - x)))",
+          1
+        ],
+        [
+          "exp(sin(x) + exp(x) - 1)",
+          8
+        ],
+        [
+          "exp(atan(x))*2",
+          8
+        ],
+        [
+          "exp(exp(x) - 1)*2",
+          8
+        ],
+        [
+          "exp(sinh(x))",
+          3
+        ],
+        [
+          "exp(2*(x/(1 - x))) + x",
+          8
+        ],
+        [
+          "exp(-(sqrt(1 + x) - 1))",
+          1
+        ],
+        [
+          "exp(2*(tan(x))) + x",
+          3
+        ],
+        [
+          "exp(x + sqrt(1 + x) - 1)",
+          8
+        ],
+        [
+          "exp(x**2)*2",
+          9
+        ],
+        [
+          "exp(-(x/(1 - x)))",
+          7
+        ],
+        [
+          "exp(2*(asin(x))) + x",
+          6
+        ],
+        [
+          "exp((log(1 + x))/3)",
+          6
+        ],
+        [
+          "exp(sqrt(1 + x) - 1)",
+          5
+        ],
+        [
+          "exp((atan(x))/3)",
+          8
+        ],
+        [
+          "exp(-(x))",
+          1
+        ],
+        [
+          "exp(-(asin(x)))",
+          6
+        ],
+        [
+          "exp(x/(1 - x))*2",
+          9
+        ],
+        [
+          "exp(-(x))",
+          8
+        ],
+        [
+          "exp(2*(tan(x))) + x",
+          9
+        ],
+        [
+          "exp(x/(1 - x) + x**3)",
+          9
+        ],
+        [
+          "exp(x)",
+          9
+        ],
+        [
+          "exp(2*(tan(x))) + x",
+          8
+        ],
+        [
+          "exp(sin(x))",
+          12
+        ]
+      ]
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.3",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

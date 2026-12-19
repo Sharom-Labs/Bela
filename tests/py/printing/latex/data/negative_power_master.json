@@ -1,0 +1,38 @@
+{
+  "[\"(x + 1)**-2\", {\"long_frac_ratio\": 0}]": {
+    "1.14": "\\frac{1}{\\left(x + 1\\right)^{2}} 1",
+    "master": "\\frac{1}{\\left(x + 1\\right)^{2}}"
+  },
+  "[\"1/(x + 1)\", {\"mode\": \"inline\"}]": {
+    "1.14": "$\\frac{1}{x + 1}$",
+    "master": "$1 / \\left(x + 1\\right)$"
+  },
+  "[\"1/(x + 1)\", {\"fold_short_frac\": true}]": {
+    "1.14": "\\frac{1}{x + 1}",
+    "master": "1 / \\left(x + 1\\right)"
+  },
+  "[\"1/(x + 1)\", {\"long_frac_ratio\": 0}]": {
+    "1.14": "\\frac{1}{x + 1} 1",
+    "master": "\\frac{1}{x + 1}"
+  },
+  "[\"x**-1\", {\"long_frac_ratio\": 0}]": {
+    "1.14": "\\frac{1}{x} 1",
+    "master": "\\frac{1}{x}"
+  },
+  "[\"x**Rational(-3, 2)\", {\"long_frac_ratio\": 0}]": {
+    "1.14": "\\frac{1}{x^{\\frac{3}{2}}} 1",
+    "master": "\\frac{1}{x^{\\frac{3}{2}}}"
+  },
+  "[\"Pow(x, -1, evaluate=False)\", {\"long_frac_ratio\": 0}]": {
+    "1.14": "\\frac{1}{x} 1",
+    "master": "\\frac{1}{x}"
+  },
+  "[\"exp(1/x)\", {\"long_frac_ratio\": 0}]": {
+    "1.14": "e^{\\frac{1}{x} 1}",
+    "master": "e^{\\frac{1}{x}}"
+  },
+  "[\"sin(x)**-1\", {\"long_frac_ratio\": 0}]": {
+    "1.14": "\\frac{1}{\\sin{\\left(x \\right)}} 1",
+    "master": "\\frac{1}{\\sin{\\left(x \\right)}}"
+  }
+}

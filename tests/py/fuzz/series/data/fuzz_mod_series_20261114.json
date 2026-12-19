@@ -1,0 +1,240 @@
+[
+  {
+    "index": 167,
+    "call": "Mod((binomial(m, k) + (Integer(18446744073709551617)*z)), x).nseries(x, 0, 3)",
+    "case": {
+      "desc": [
+        "fn",
+        "Mod",
+        [
+          "add",
+          [
+            "fn",
+            "binomial",
+            [
+              "sym",
+              "m"
+            ],
+            [
+              "sym",
+              "k"
+            ]
+          ],
+          [
+            "mul",
+            [
+              "int",
+              18446744073709551617
+            ],
+            [
+              "sym",
+              "z"
+            ]
+          ]
+        ],
+        [
+          "sym",
+          "x"
+        ]
+      ],
+      "kind": "expr",
+      "op": "nseries",
+      "arg": null
+    }
+  },
+  {
+    "index": 169,
+    "call": "Mod(m, x).nseries(x, 0, 3)",
+    "case": {
+      "desc": [
+        "fn",
+        "Mod",
+        [
+          "sym",
+          "m"
+        ],
+        [
+          "sym",
+          "x"
+        ]
+      ],
+      "kind": "expr",
+      "op": "nseries",
+      "arg": null
+    }
+  },
+  {
+    "index": 354,
+    "call": "series(Mod((q + ((Float('0.1', 60)*y) + (p*GoldenRatio) + tan(k)) + ((z + x) + (pi*c*y))), (cos(r) + root((x - k), (r*x)) + (-log(Float('-0.0'))))), x, 0, 4)",
+    "case": {
+      "desc": [
+        "fn",
+        "Mod",
+        [
+          "add",
+          [
+            "sym",
+            "q"
+          ],
+          [
+            "add",
+            [
+              "mul",
+              [
+                "float",
+                "0.1",
+                60
+              ],
+              [
+                "sym",
+                "y"
+              ]
+            ],
+            [
+              "mul",
+              [
+                "sym",
+                "p"
+              ],
+              [
+                "const",
+                "GoldenRatio"
+              ]
+            ],
+            [
+              "fn",
+              "tan",
+              [
+                "sym",
+                "k"
+              ]
+            ]
+          ],
+          [
+            "add",
+            [
+              "add",
+              [
+                "sym",
+                "z"
+              ],
+              [
+                "sym",
+                "x"
+              ]
+            ],
+            [
+              "mul",
+              [
+                "const",
+                "pi"
+              ],
+              [
+                "sym",
+                "c"
+              ],
+              [
+                "sym",
+                "y"
+              ]
+            ]
+          ]
+        ],
+        [
+          "add",
+          [
+            "fn",
+            "cos",
+            [
+              "sym",
+              "r"
+            ]
+          ],
+          [
+            "fn",
+            "root",
+            [
+              "sub",
+              [
+                "sym",
+                "x"
+              ],
+              [
+                "sym",
+                "k"
+              ]
+            ],
+            [
+              "mul",
+              [
+                "sym",
+                "r"
+              ],
+              [
+                "sym",
+                "x"
+              ]
+            ]
+          ],
+          [
+            "neg",
+            [
+              "fn",
+              "log",
+              [
+                "float",
+                "-0.0",
+                null
+              ]
+            ]
+          ]
+        ]
+      ],
+      "kind": "expr",
+      "op": "series",
+      "arg": [
+        "0",
+        4
+      ]
+    }
+  },
+  {
+    "index": 355,
+    "call": "series(Mod(Integer(1), root(k, (r*x))), x, 0, 4)",
+    "case": {
+      "desc": [
+        "fn",
+        "Mod",
+        [
+          "int",
+          1
+        ],
+        [
+          "fn",
+          "root",
+          [
+            "sym",
+            "k"
+          ],
+          [
+            "mul",
+            [
+              "sym",
+              "r"
+            ],
+            [
+              "sym",
+              "x"
+            ]
+          ]
+        ]
+      ],
+      "kind": "expr",
+      "op": "series",
+      "arg": [
+        "0",
+        4
+      ]
+    }
+  }
+]

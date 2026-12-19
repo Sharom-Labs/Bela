@@ -1,0 +1,228 @@
+{
+  "answer": {
+    "affine-inverse-sqrt": {
+      "output": [
+        "Pow",
+        "sqrt(2*x + 3)",
+        "Pow(Add(Mul(Integer(2), Symbol('x', positive=True)), Integer(3)), Rational(1, 2))"
+      ],
+      "version": "1.14.0"
+    },
+    "affine-rational": {
+      "output": [
+        "Mul",
+        "-1/(54*x**2 + 72*x + 24)",
+        "Mul(Integer(-1), Pow(Add(Mul(Integer(54), Pow(Symbol('x', positive=True), Integer(2))), Mul(Integer(72), Symbol('x', positive=True)), Integer(24)), Integer(-1)))"
+      ],
+      "version": "1.14.0"
+    },
+    "affine-sqrt": {
+      "output": [
+        "Mul",
+        "2*(x + 1)**(3/2)/3",
+        "Mul(Rational(2, 3), Pow(Add(Symbol('x', positive=True), Integer(1)), Rational(3, 2)))"
+      ],
+      "version": "1.14.0"
+    },
+    "bare-inverse-sqrt": {
+      "output": [
+        "Mul",
+        "-2/sqrt(x)",
+        "Mul(Integer(-1), Integer(2), Pow(Symbol('x', positive=True), Rational(-1, 2)))"
+      ],
+      "version": "1.14.0"
+    },
+    "bare-rational": {
+      "output": [
+        "Mul",
+        "-1/x",
+        "Mul(Integer(-1), Pow(Symbol('x', positive=True), Integer(-1)))"
+      ],
+      "version": "1.14.0"
+    },
+    "crossing-zero": {
+      "output": [
+        "Mul",
+        "2*(x - 1)**(3/2)/3",
+        "Mul(Rational(2, 3), Pow(Add(Symbol('x', positive=True), Integer(-1)), Rational(3, 2)))"
+      ],
+      "version": "1.14.0"
+    },
+    "descending": {
+      "output": [
+        "Mul",
+        "-2*(2 - x)**(3/2)/3",
+        "Mul(Integer(-1), Rational(2, 3), Pow(Add(Integer(2), Mul(Integer(-1), Symbol('x', positive=True))), Rational(3, 2)))"
+      ],
+      "version": "1.14.0"
+    },
+    "logarithmic": {
+      "output": [
+        "log",
+        "log(x + 1)",
+        "log(Add(Symbol('x', positive=True), Integer(1)))"
+      ],
+      "version": "1.14.0"
+    },
+    "plain-polynomial": {
+      "output": [
+        "Add",
+        "x**4/4 + x**3 + 3*x**2/2 + x",
+        "Add(Mul(Rational(1, 4), Pow(Symbol('x'), Integer(4))), Pow(Symbol('x'), Integer(3)), Mul(Rational(3, 2), Pow(Symbol('x'), Integer(2))), Symbol('x'))"
+      ],
+      "version": "1.14.0"
+    },
+    "polynomial": {
+      "output": [
+        "Add",
+        "x**4/4 + x**3 + 3*x**2/2 + x",
+        "Add(Mul(Rational(1, 4), Pow(Symbol('x', positive=True), Integer(4))), Pow(Symbol('x', positive=True), Integer(3)), Mul(Rational(3, 2), Pow(Symbol('x', positive=True), Integer(2))), Symbol('x', positive=True))"
+      ],
+      "version": "1.14.0"
+    },
+    "real-not-positive": {
+      "output": [
+        "Mul",
+        "2*(x + 1)**(3/2)/3",
+        "Mul(Rational(2, 3), Pow(Add(Symbol('x', real=True), Integer(1)), Rational(3, 2)))"
+      ],
+      "version": "1.14.0"
+    },
+    "scaled-sqrt": {
+      "output": [
+        "Mul",
+        "(2*x + 3)**(3/2)/3",
+        "Mul(Rational(1, 3), Pow(Add(Mul(Integer(2), Symbol('x', positive=True)), Integer(3)), Rational(3, 2)))"
+      ],
+      "version": "1.14.0"
+    },
+    "unsupported-flag": {
+      "output": [
+        "Mul",
+        "2*(x + 1)**(3/2)/3",
+        "Mul(Rational(2, 3), Pow(Add(Symbol('x', positive=True), Integer(1)), Rational(3, 2)))"
+      ],
+      "version": "1.14.0"
+    }
+  },
+  "call": {
+    "expression": "positive dialect pilot: type, str, srepr of the integrated affine power",
+    "inputs": {
+      "cases": {
+        "affine-inverse-sqrt": [
+          "positive",
+          2,
+          3,
+          -1,
+          2,
+          false
+        ],
+        "affine-rational": [
+          "positive",
+          3,
+          2,
+          -3,
+          1,
+          false
+        ],
+        "affine-sqrt": [
+          "positive",
+          1,
+          1,
+          1,
+          2,
+          false
+        ],
+        "bare-inverse-sqrt": [
+          "positive",
+          1,
+          0,
+          -3,
+          2,
+          false
+        ],
+        "bare-rational": [
+          "positive",
+          1,
+          0,
+          -2,
+          1,
+          false
+        ],
+        "crossing-zero": [
+          "positive",
+          1,
+          -1,
+          1,
+          2,
+          false
+        ],
+        "descending": [
+          "positive",
+          -1,
+          2,
+          1,
+          2,
+          false
+        ],
+        "logarithmic": [
+          "positive",
+          1,
+          1,
+          -1,
+          1,
+          false
+        ],
+        "plain-polynomial": [
+          "plain",
+          1,
+          1,
+          3,
+          1,
+          false
+        ],
+        "polynomial": [
+          "positive",
+          1,
+          1,
+          3,
+          1,
+          false
+        ],
+        "real-not-positive": [
+          "real",
+          1,
+          1,
+          1,
+          2,
+          false
+        ],
+        "scaled-sqrt": [
+          "positive",
+          2,
+          3,
+          1,
+          2,
+          false
+        ],
+        "unsupported-flag": [
+          "positive",
+          1,
+          1,
+          1,
+          2,
+          true
+        ]
+      },
+      "hash_seed": 0
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.0",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

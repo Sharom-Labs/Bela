@@ -1,0 +1,18 @@
+{
+  "answer": "Add(Mul(Integer(-1), Integer(374815616), Pow(Symbol('u'), Integer(22))), Mul(Integer(1042609056), Pow(Symbol('u'), Integer(21))), Mul(Integer(46437056), Pow(Symbol('u'), Integer(20))), Mul(Integer(-1), Integer(1317352504), Pow(Symbol('u'), Integer(19))), Mul(Integer(-1), Integer(1534993472), Pow(Symbol('u'), Integer(18))), Mul(Integer(-1), Integer(1596573020), Pow(Symbol('u'), Integer(17))), Mul(Integer(4570840738), Pow(Symbol('u'), Integer(16))), Mul(Integer(3468281162), Pow(Symbol('u'), Integer(15))), Mul(Integer(-1), Integer(2947069031), Pow(Symbol('u'), Integer(14))), Mul(Integer(-1), Integer(990454444), Pow(Symbol('u'), Integer(13))), Mul(Integer(-1), Integer(1467600681), Pow(Symbol('u'), Integer(12))), Mul(Integer(-1), Integer(1594415901), Pow(Symbol('u'), Integer(11))), Mul(Integer(3563378581), Pow(Symbol('u'), Integer(10))), Mul(Integer(3243389936), Pow(Symbol('u'), Integer(9))), Mul(Integer(-1), Integer(385280109), Pow(Symbol('u'), Integer(8))), Mul(Integer(-1), Integer(728581797), Pow(Symbol('u'), Integer(7))), Mul(Integer(32686163), Pow(Symbol('u'), Integer(6))), Mul(Integer(93419694), Pow(Symbol('u'), Integer(5))), Mul(Integer(16485939), Pow(Symbol('u'), Integer(4))), Mul(Integer(3898152), Pow(Symbol('u'), Integer(3))), Mul(Integer(1033236), Pow(Symbol('u'), Integer(2))), Mul(Integer(156006), Symbol('u')), Integer(10206))",
+  "call": {
+    "expression": "ordered resultant in v, with row-block parity for degree swaps (srepr)",
+    "inputs": {
+      "f": "(-17)*v**0*u**1+(-12)*v**0*u**2+(18)*v**0*u**3+(3)*v**1*u**0+(7)*v**1*u**1+(1)*v**1*u**2+(14)*v**1*u**3",
+      "g": "(14)*v**0*u**0+(18)*v**0*u**1+(11)*v**0*u**2+(-6)*v**0*u**3+(-14)*v**0*u**4+(-3)*v**1*u**1+(-9)*v**1*u**2+(-20)*v**1*u**3+(-10)*v**2*u**1+(10)*v**2*u**3+(10)*v**2*u**4+(11)*v**3*u**1+(-7)*v**3*u**2+(9)*v**3*u**4+(7)*v**4*u**0+(-4)*v**4*u**3+(11)*v**4*u**4+(5)*v**5*u**0+(4)*v**5*u**2+(8)*v**5*u**3+(18)*v**5*u**4+(-11)*v**6*u**0+(-14)*v**6*u**2"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.0",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

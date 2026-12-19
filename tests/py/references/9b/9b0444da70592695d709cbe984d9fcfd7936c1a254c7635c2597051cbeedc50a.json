@@ -1,0 +1,18 @@
+{
+  "answer": "Add(Mul(Integer(-1), Integer(238008), Pow(Symbol('u'), Integer(5))), Mul(Integer(529418), Pow(Symbol('u'), Integer(4))), Mul(Integer(-1), Integer(770290), Pow(Symbol('u'), Integer(3))), Mul(Integer(-1), Integer(314752), Pow(Symbol('u'), Integer(2))), Mul(Integer(58080), Symbol('u')), Integer(306441))",
+  "call": {
+    "expression": "ordered resultant in v, with row-block parity for degree swaps (srepr)",
+    "inputs": {
+      "f": "(9)*v**0*u**0+(-17)*v**0*u**2+(-20)*v**0*u**3+(10)*v**0*u**4+(-1)*v**1*u**1+(-20)*v**1*u**2+(6)*v**1*u**3+(-19)*v**1*u**4+(19)*v**1*u**5+(1)*v**2*u**4+(-4)*v**3*u**0+(-19)*v**3*u**1+(2)*v**3*u**2+(20)*v**3*u**3+(14)*v**3*u**4+(20)*v**4*u**1+(-17)*v**4*u**3+(-12)*v**4*u**4+(-7)*v**4*u**5+(-19)*v**5*u**0+(-18)*v**5*u**3+(18)*v**5*u**4",
+      "g": "(-3)*v**0*u**0+(-8)*v**1*u**0"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.0",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

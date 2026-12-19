@@ -1,0 +1,17 @@
+{
+  "answer": "PlotGrid object containing:\nPlot[0]:Plot object containing:\n[0]: cartesian line: -SingularityFunction(a, 0, 0) + SingularityFunction(a, 0, 1)/7 - 3*SingularityFunction(a, 10, 0)/7 - SingularityFunction(a, 10, 1)/7 - 15/7 for a over (0.0, 10.0)\nPlot[1]:Plot object containing:\n[0]: cartesian line: -SingularityFunction(a, 0, 1)/7 + 10*SingularityFunction(a, 10, 0)/7 + SingularityFunction(a, 10, 1)/7 - 20/7 for a over (0.0, 10.0)",
+  "call": {
+    "expression": "beam plot series and grid text or exception, without showing figure",
+    "inputs": {
+      "code": "(s.solve_for_ild_reactions(1, R0, R7), s.plot_ild_reactions())[1]"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.0",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

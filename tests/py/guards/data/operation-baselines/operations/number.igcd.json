@@ -1,0 +1,69 @@
+{
+  "checker": "ScalarGcd",
+  "claim": "exact nonnegative integer GCD",
+  "domain": "Small exact positive integer operands up to 256.",
+  "evidence": {
+    "audit": {
+      "checker_audit": {
+        "native": {
+          "crate": "bela-result-checkers",
+          "kinds": {
+            "nonmaximal-gcd": 24,
+            "wrong-cofactor": 24
+          },
+          "mutants": 48,
+          "rejected": 48,
+          "test": "poly_cert::tests::polynomial_hunt_mutation_audit"
+        },
+        "scope": "Rust promotion audit for admitted certificate fragment",
+        "source": "just/fuzzing/poly_hunt/audit.py"
+      },
+      "output_shape_audit": "bela::typed_core::audit::scalar_gcd_mutation_audit"
+    },
+    "check_supported": false,
+    "default_minimum": "unsupported",
+    "fails_closed": true,
+    "highest": "proved",
+    "levels": [
+      "proved",
+      "inconclusive",
+      "unsupported",
+      "failed"
+    ],
+    "minimum_parameter": "minimum_evidence"
+  },
+  "example": {
+    "args": [
+      "12",
+      "18"
+    ],
+    "python": "igcd(12,18)",
+    "result": "6"
+  },
+  "id": "number.igcd",
+  "legacy_registration": "sympy.core.intfunc.igcd",
+  "name": "igcd",
+  "owner_lane": "number",
+  "parameters": [
+    {
+      "name": "a",
+      "required": true,
+      "type": "Expr"
+    },
+    {
+      "name": "b",
+      "required": true,
+      "type": "Expr"
+    }
+  ],
+  "result": "Expr",
+  "revision": 1,
+  "side_conditions": "Two positive exact integers at most 256; exact integer candidate.",
+  "status": "typed_core",
+  "summary": "Run igcd on the declared native fragment.",
+  "surfaces": [
+    "rust",
+    "c_schema_v1"
+  ],
+  "usage_weight": 31.0
+}

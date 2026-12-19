@@ -1,0 +1,59 @@
+{
+  "answer": [
+    "err",
+    "NotImplementedError"
+  ],
+  "call": {
+    "expression": "original fuzz series outcome: normalised text or exception class",
+    "inputs": {
+      "arg": null,
+      "desc": [
+        "pow",
+        [
+          "fn",
+          "besselk",
+          [
+            "sym",
+            "x"
+          ],
+          [
+            "int",
+            1
+          ]
+        ],
+        [
+          "pow",
+          [
+            "sym",
+            "x"
+          ],
+          [
+            "fn",
+            "sqrt",
+            [
+              "mul",
+              [
+                "int",
+                1
+              ],
+              [
+                "sym",
+                "k"
+              ]
+            ]
+          ]
+        ]
+      ],
+      "kind": "expr",
+      "op": "nseries"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.0",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

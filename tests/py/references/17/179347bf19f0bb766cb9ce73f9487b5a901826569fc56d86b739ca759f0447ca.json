@@ -1,0 +1,62 @@
+{
+  "answer": "(re(Mul(Pow(zoo, Mul(Integer(-1), Rational(1, 2), I, Piecewise(ExprCondPair(Integer(1), Symbol('w', nonzero=True)), ExprCondPair(Integer(2), true)))), Pow(zoo, Mul(Rational(1, 2), Piecewise(ExprCondPair(Integer(1), Symbol('w', nonzero=True)), ExprCondPair(Integer(2), true)))))), im(Mul(Pow(zoo, Mul(Integer(-1), Rational(1, 2), I, Piecewise(ExprCondPair(Integer(1), Symbol('w', nonzero=True)), ExprCondPair(Integer(2), true)))), Pow(zoo, Mul(Rational(1, 2), Piecewise(ExprCondPair(Integer(1), Symbol('w', nonzero=True)), ExprCondPair(Integer(2), true)))))))",
+  "call": {
+    "expression": "outcome of eval(call) with E = eval(setup): srepr, str with dummy names, or exception class",
+    "inputs": {
+      "call": "E.as_real_imag()",
+      "fresh_process": false,
+      "setup": "log(0)**(Piecewise((1, w), (2, True))/(1 + I))",
+      "symbols": {
+        "A": {
+          "commutative": false
+        },
+        "B": {
+          "commutative": false
+        },
+        "c": {
+          "complex": true,
+          "finite": true
+        },
+        "e": {
+          "even": true
+        },
+        "k": {
+          "integer": true
+        },
+        "m": {
+          "integer": true,
+          "nonnegative": true
+        },
+        "n": {
+          "negative": true
+        },
+        "o": {
+          "odd": true
+        },
+        "p": {
+          "positive": true
+        },
+        "q": {
+          "rational": true
+        },
+        "r": {
+          "real": true
+        },
+        "w": {
+          "nonzero": true
+        },
+        "x": {},
+        "y": {},
+        "z": {}
+      }
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.3",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

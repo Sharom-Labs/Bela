@@ -1,0 +1,17 @@
+{
+  "answer": "MutableDenseMatrix([[Mul(Integer(-1), Rational(1, 2), I), Mul(Integer(-1), Rational(1, 2), Pow(Integer(3), Rational(1, 2)), I)], [Mul(Integer(-1), Rational(1, 2), Pow(Integer(3), Rational(1, 2)), I), Mul(Rational(1, 2), I)]])",
+  "call": {
+    "expression": "srepr(eval(src)) with the polarization functions and x, y",
+    "inputs": {
+      "src": "half_wave_retarder(pi/6)"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.3",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

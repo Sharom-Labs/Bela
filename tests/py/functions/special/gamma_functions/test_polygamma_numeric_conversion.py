@@ -1,0 +1,32 @@
+"""Polygamma's override does not catch _to_mpmath conversion failures."""
+
+import pytest
+import sympy
+import sympy_bela.sympy as sympy_bela
+from module_namespace import public
+
+
+@pytest.mark.parametrize("order", ["0", "1", "zoo"])
+@pytest.mark.parametrize("argument", ["zoo", "oo", "-oo", "nan", "0", "1", "-1", "I"])
+@pytest.mark.parametrize(
+    "operation",
+    [
+        "({e}).evalf()",
+        "({e}).is_comparable",
+        "Le(0,{e})",
+        "Eq(0,{e})",
+        "cos({e})",
+    ],
+)
+def test_polygamma_numeric_conversion(order, argument, operation):
+    source = operation.format(e=f"polygamma({order},{argument})")
+
+    def run(module):
+        try:
+            return module.srepr(eval(source, public(module)))
+        except NameError:
+            raise
+        except Exception as error:  # noqa: BLE001 - compare the error
+            return type(error).__name__, str(error)
+
+    assert run(sympy_bela) == run(sympy)

@@ -1,0 +1,705 @@
+[
+  {
+    "index": "outcomes-new-2.jsonl:20",
+    "case": {
+      "desc": [
+        "matrix",
+        3,
+        3,
+        [
+          [
+            "int",
+            1
+          ],
+          [
+            "fn",
+            "asec",
+            [
+              "rat",
+              2,
+              3
+            ]
+          ],
+          [
+            "int",
+            0
+          ],
+          [
+            "fn",
+            "sqrt",
+            [
+              "sym",
+              "n"
+            ]
+          ],
+          [
+            "pow",
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "int",
+              4
+            ]
+          ],
+          [
+            "mul",
+            [
+              "const",
+              "nan"
+            ],
+            [
+              "sym",
+              "z"
+            ]
+          ],
+          [
+            "int",
+            2
+          ],
+          [
+            "int",
+            3
+          ],
+          [
+            "fn",
+            "elliptic_k",
+            [
+              "sym",
+              "x"
+            ]
+          ]
+        ]
+      ],
+      "kind": "matrix",
+      "op": "eigenvals",
+      "arg": null
+    }
+  },
+  {
+    "index": "outcomes-new-2.jsonl:34",
+    "case": {
+      "desc": [
+        "matrix",
+        2,
+        2,
+        [
+          [
+            "mul",
+            [
+              "sym",
+              "y"
+            ],
+            [
+              "sym",
+              "y"
+            ]
+          ],
+          [
+            "mul",
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "const",
+              "-oo"
+            ]
+          ],
+          [
+            "int",
+            5
+          ],
+          [
+            "int",
+            -1
+          ]
+        ]
+      ],
+      "kind": "matrix",
+      "op": "eigenvals",
+      "arg": null
+    }
+  },
+  {
+    "index": "outcomes-new-2.jsonl:35",
+    "case": {
+      "desc": [
+        "matrix",
+        2,
+        2,
+        [
+          [
+            "mul",
+            [
+              "sym",
+              "y"
+            ],
+            [
+              "sym",
+              "y"
+            ]
+          ],
+          [
+            "const",
+            "-oo"
+          ],
+          [
+            "int",
+            1
+          ],
+          [
+            "int",
+            -1
+          ]
+        ]
+      ],
+      "kind": "matrix",
+      "op": "eigenvals",
+      "arg": null
+    }
+  },
+  {
+    "index": "outcomes-new-3.jsonl:62",
+    "case": {
+      "desc": [
+        "matrix",
+        3,
+        3,
+        [
+          [
+            "int",
+            1
+          ],
+          [
+            "int",
+            2
+          ],
+          [
+            "int",
+            0
+          ],
+          [
+            "int",
+            0
+          ],
+          [
+            "int",
+            0
+          ],
+          [
+            "mul",
+            [
+              "const",
+              "-oo"
+            ],
+            [
+              "sym",
+              "x"
+            ]
+          ],
+          [
+            "int",
+            1
+          ],
+          [
+            "int",
+            -1
+          ],
+          [
+            "int",
+            2
+          ]
+        ]
+      ],
+      "kind": "matrix",
+      "op": "eigenvals",
+      "arg": null
+    },
+    "known_difference": {
+      "reason": "Existing stored-coefficient formal lift preserves -oo = -1*oo; 1.14 temporarily treats both signs as independent polynomial generators.",
+      "sympy": [
+        "ok",
+        "{nan: 3}"
+      ],
+      "sympy_bela": [
+        "ok",
+        "{1: 1, Add(Integer(1), Mul(Integer(-1), Rational(1, 2), Pow(Add(Mul(oo, Symbol('x')), Integer(4)), Rational(1, 2)))): 1, Add(Mul(Rational(1, 2), Pow(Add(Mul(oo, Symbol('x')), Integer(4)), Rational(1, 2))), Integer(1)): 1}"
+      ]
+    }
+  },
+  {
+    "index": "outcomes-new-3.jsonl:91",
+    "case": {
+      "desc": [
+        "matrix",
+        3,
+        3,
+        [
+          [
+            "fn",
+            "ceiling",
+            [
+              "rat",
+              7,
+              3
+            ]
+          ],
+          [
+            "int",
+            1
+          ],
+          [
+            "int",
+            2
+          ],
+          [
+            "int",
+            -1
+          ],
+          [
+            "pow",
+            [
+              "int",
+              2
+            ],
+            [
+              "rat",
+              1,
+              3
+            ]
+          ],
+          [
+            "int",
+            -1
+          ],
+          [
+            "sub",
+            [
+              "sym",
+              "p"
+            ],
+            [
+              "sym",
+              "y"
+            ]
+          ],
+          [
+            "mul",
+            [
+              "const",
+              "nan"
+            ],
+            [
+              "int",
+              -1
+            ]
+          ],
+          [
+            "fn",
+            "polylog_2",
+            [
+              "float",
+              "2.0e+10",
+              5
+            ]
+          ]
+        ]
+      ],
+      "kind": "matrix",
+      "op": "eigenvals",
+      "arg": null
+    }
+  },
+  {
+    "index": "outcomes-new-3.jsonl:92",
+    "case": {
+      "desc": [
+        "matrix",
+        3,
+        3,
+        [
+          [
+            "int",
+            0
+          ],
+          [
+            "int",
+            1
+          ],
+          [
+            "int",
+            2
+          ],
+          [
+            "int",
+            -1
+          ],
+          [
+            "pow",
+            [
+              "int",
+              2
+            ],
+            [
+              "sym",
+              "x"
+            ]
+          ],
+          [
+            "int",
+            -1
+          ],
+          [
+            "sym",
+            "x"
+          ],
+          [
+            "const",
+            "nan"
+          ],
+          [
+            "int",
+            0
+          ]
+        ]
+      ],
+      "kind": "matrix",
+      "op": "eigenvals",
+      "arg": null
+    }
+  },
+  {
+    "index": "outcomes-new-3.jsonl:60",
+    "case": {
+      "desc": [
+        "matrix",
+        3,
+        3,
+        [
+          [
+            "int",
+            1
+          ],
+          [
+            "int",
+            2
+          ],
+          [
+            "pow",
+            [
+              "const",
+              "E"
+            ],
+            [
+              "int",
+              -1
+            ]
+          ],
+          [
+            "int",
+            3
+          ],
+          [
+            "sym",
+            "y"
+          ],
+          [
+            "mul",
+            [
+              "sym",
+              "y"
+            ],
+            [
+              "const",
+              "-oo"
+            ],
+            [
+              "sym",
+              "c"
+            ]
+          ],
+          [
+            "pow",
+            [
+              "int",
+              10
+            ],
+            [
+              "int",
+              -2
+            ]
+          ],
+          [
+            "int",
+            -1
+          ],
+          [
+            "int",
+            2
+          ]
+        ]
+      ],
+      "kind": "matrix",
+      "op": "eigenvals",
+      "arg": null
+    }
+  },
+  {
+    "index": "outcomes-new-4.jsonl:13",
+    "case": {
+      "desc": [
+        "matrix",
+        3,
+        3,
+        [
+          [
+            "int",
+            2
+          ],
+          [
+            "int",
+            1
+          ],
+          [
+            "int",
+            0
+          ],
+          [
+            "add",
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "sym",
+              "z"
+            ],
+            [
+              "sym",
+              "p"
+            ]
+          ],
+          [
+            "add",
+            [
+              "sym",
+              "w"
+            ],
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "const",
+              "-oo"
+            ]
+          ],
+          [
+            "pow",
+            [
+              "const",
+              "E"
+            ],
+            [
+              "rat",
+              -1,
+              2
+            ]
+          ],
+          [
+            "int",
+            1
+          ],
+          [
+            "int",
+            1
+          ],
+          [
+            "pow",
+            [
+              "sym",
+              "n"
+            ],
+            [
+              "rat",
+              3,
+              2
+            ]
+          ]
+        ]
+      ],
+      "kind": "matrix",
+      "op": "eigenvals",
+      "arg": null
+    }
+  },
+  {
+    "index": "outcomes-new-4.jsonl:14",
+    "case": {
+      "desc": [
+        "matrix",
+        3,
+        3,
+        [
+          [
+            "int",
+            2
+          ],
+          [
+            "int",
+            1
+          ],
+          [
+            "int",
+            0
+          ],
+          [
+            "sym",
+            "x"
+          ],
+          [
+            "const",
+            "-oo"
+          ],
+          [
+            "int",
+            1
+          ],
+          [
+            "int",
+            1
+          ],
+          [
+            "int",
+            1
+          ],
+          [
+            "int",
+            0
+          ]
+        ]
+      ],
+      "kind": "matrix",
+      "op": "eigenvals",
+      "arg": null
+    }
+  },
+  {
+    "index": "outcomes-new-4.jsonl:53",
+    "case": {
+      "desc": [
+        "matrix",
+        3,
+        3,
+        [
+          [
+            "div",
+            [
+              "const",
+              "-oo"
+            ],
+            [
+              "sym",
+              "z"
+            ]
+          ],
+          [
+            "int",
+            3
+          ],
+          [
+            "int",
+            2
+          ],
+          [
+            "int",
+            3
+          ],
+          [
+            "int",
+            -1
+          ],
+          [
+            "int",
+            5
+          ],
+          [
+            "int",
+            0
+          ],
+          [
+            "int",
+            2
+          ],
+          [
+            "int",
+            100
+          ]
+        ]
+      ],
+      "kind": "matrix",
+      "op": "eigenvals",
+      "arg": null
+    }
+  },
+  {
+    "index": "outcomes-new-4.jsonl:54",
+    "case": {
+      "desc": [
+        "matrix",
+        3,
+        3,
+        [
+          [
+            "div",
+            [
+              "const",
+              "-oo"
+            ],
+            [
+              "sym",
+              "x"
+            ]
+          ],
+          [
+            "int",
+            0
+          ],
+          [
+            "int",
+            2
+          ],
+          [
+            "int",
+            1
+          ],
+          [
+            "int",
+            -1
+          ],
+          [
+            "int",
+            0
+          ],
+          [
+            "int",
+            0
+          ],
+          [
+            "int",
+            2
+          ],
+          [
+            "int",
+            0
+          ]
+        ]
+      ],
+      "kind": "matrix",
+      "op": "eigenvals",
+      "arg": null
+    }
+  }
+]

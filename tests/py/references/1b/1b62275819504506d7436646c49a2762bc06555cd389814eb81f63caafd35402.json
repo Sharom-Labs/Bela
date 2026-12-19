@@ -1,0 +1,17 @@
+{
+  "answer": "TendonForceLengthDeGroote2016(Integer(1), Float('0.20000000000000001', precision=53), Float('0.995', precision=53), Float('0.25', precision=53), Float('33.93669377311688962', precision=56))",
+  "call": {
+    "expression": "repr or srepr of r after exec(code), or (exception, message)",
+    "inputs": {
+      "code": "from LIB.physics.biomechanics import TendonForceLengthDeGroote2016 as T; r = T.with_defaults(Integer(1))"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.3",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

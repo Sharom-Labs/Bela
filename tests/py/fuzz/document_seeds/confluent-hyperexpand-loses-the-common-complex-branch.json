@@ -1,0 +1,6 @@
+{
+  "kind": "table",
+  "op": "@hyperexpand",
+  "arg": null,
+  "desc": ["table", "hyperexpand", 0, [["$s", "E", "hyper([Rational(1,4)], [Rational(5,4)], x)"]], {}]
+}

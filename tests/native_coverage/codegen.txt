@@ -1,0 +1,9 @@
+sympy.codegen.ast.aug_assign
+sympy.codegen.cutils.render_as_source_file
+sympy.codegen.algorithms.newtons_method
+sympy.codegen.algorithms.newtons_method_function
+sympy.codegen.futils.render_as_module
+sympy.codegen.rewriting.create_expand_pow_optimization
+sympy.codegen.approximations.SeriesApprox.value
+sympy.codegen.approximations.SumApprox.value
+sympy.codegen.rewriting.FuncMinusOneOptim.replace_in_Add

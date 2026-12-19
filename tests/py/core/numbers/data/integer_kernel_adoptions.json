@@ -1,0 +1,125 @@
+{
+  "pin": "33ba4758383a77c8a49a97f01ba08d7184fb59db",
+  "native_binary_sha256": "0d9c30919bc72203802c3386fb4acd6bbae85de634a434249ae532ad64430c23",
+  "note": "Unchanged original full runners and calls. Comparable-before-integer conversion prevents non-real quotients from inventing numeric Mod remainders, and preserves unknown gamma realness. Actual results remain raw.",
+  "rows": [
+    {
+      "key": [
+        "test_mod_quotient_float_rounding",
+        "Mod(Float(\"1.01\",5)*(1+I/1000),2)"
+      ],
+      "reference": "('err', 'TypeError', 'Invalid comparison of non-real 2.02 + 0.00202*I')",
+      "pin": "('ok', \"Mod(Add(Float('1.0100002', precision=20), Mul(Float('0.0010100007', precision=20), I)), Integer(2))\")",
+      "native": "('ok', \"Mod(Add(Float('1.0100002', precision=20), Mul(Float('0.0010100007', precision=20), I)), Integer(2))\")",
+      "certificate": "Exact pinned-master outcome.",
+      "runner_ast_sha256": "6a13d9fa24e0fed586cd3cbff3e6288b534b5e089404ce4cb0c4328618b410aa"
+    },
+    {
+      "key": [
+        "test_mod_quotient_float_rounding",
+        "Mod(Float(\"1.01\",15)*(1+I/1000),2)"
+      ],
+      "reference": "('err', 'TypeError', 'Invalid comparison of non-real 2.02 + 0.00202*I')",
+      "pin": "('ok', \"Mod(Add(Float('1.01', precision=53), Mul(Float('0.00101', precision=53), I)), Integer(2))\")",
+      "native": "('ok', \"Mod(Add(Float('1.01', precision=53), Mul(Float('0.00101', precision=53), I)), Integer(2))\")",
+      "certificate": "Exact pinned-master outcome.",
+      "runner_ast_sha256": "6a13d9fa24e0fed586cd3cbff3e6288b534b5e089404ce4cb0c4328618b410aa"
+    },
+    {
+      "key": [
+        "test_mod_quotient_float_rounding",
+        "Mod(Float(\"1.01\",30)*(1+I/1000),2)"
+      ],
+      "reference": "('err', 'TypeError', 'Invalid comparison of non-real 2.02 + 0.00202*I')",
+      "pin": "('ok', \"Mod(Add(Float('1.00999999999999999999999999999999', precision=103), Mul(Float('0.00100999999999999999999999999999994', precision=103), I)), Integer(2))\")",
+      "native": "('ok', \"Mod(Add(Float('1.00999999999999999999999999999999', precision=103), Mul(Float('0.00100999999999999999999999999999994', precision=103), I)), Integer(2))\")",
+      "certificate": "Exact pinned-master outcome.",
+      "runner_ast_sha256": "6a13d9fa24e0fed586cd3cbff3e6288b534b5e089404ce4cb0c4328618b410aa"
+    },
+    {
+      "key": [
+        "test_mod_quotient_float_rounding",
+        "Mod(Float(\"1.01\",60)*(1+I/1000),2)"
+      ],
+      "reference": "('err', 'TypeError', 'Invalid comparison of non-real 2.02 + 0.00202*I')",
+      "pin": "('ok', \"Mod(Add(Float('1.00999999999999999999999999999999999999999999999999999999999999', precision=203), Mul(Float('0.00100999999999999999999999999999999999999999999999999999999999993', precision=203), I)), Integer(2))\")",
+      "native": "('ok', \"Mod(Add(Float('1.00999999999999999999999999999999999999999999999999999999999999', precision=203), Mul(Float('0.00100999999999999999999999999999999999999999999999999999999999993', precision=203), I)), Integer(2))\")",
+      "certificate": "Exact pinned-master outcome.",
+      "runner_ast_sha256": "6a13d9fa24e0fed586cd3cbff3e6288b534b5e089404ce4cb0c4328618b410aa"
+    },
+    {
+      "key": [
+        "test_gamma_intlike_realness",
+        "0**gamma(LambertW(nan))"
+      ],
+      "reference": "('err', 'AttributeError', \"'NaN' object has no attribute '_mpf_'\")",
+      "pin": "('ok', 'Pow(Integer(0), gamma(LambertW(nan)))')",
+      "native": "('ok', 'Pow(Integer(0), gamma(LambertW(nan)))')",
+      "certificate": "Exact pinned-master outcome.",
+      "runner_ast_sha256": "60dc36958cd2e7f832fb17ef032d8d402e189d5f3c4e7cf5c056b1b3b77f437f"
+    },
+    {
+      "key": [
+        "test_gamma_intlike_realness",
+        "gamma(LambertW(nan)).is_real"
+      ],
+      "reference": "('err', 'AttributeError', \"'NaN' object has no attribute '_mpf_'\")",
+      "pin": "('ok', 'None')",
+      "native": "('ok', 'None')",
+      "certificate": "Exact pinned-master outcome.",
+      "runner_ast_sha256": "60dc36958cd2e7f832fb17ef032d8d402e189d5f3c4e7cf5c056b1b3b77f437f"
+    },
+    {
+      "key": [
+        "test_gamma_intlike_realness",
+        "gamma(LambertW(-oo)).is_real"
+      ],
+      "reference": "('err', 'AttributeError', \"'Infinity' object has no attribute '_mpf_'\")",
+      "pin": "('ok', 'None')",
+      "native": "('ok', 'None')",
+      "certificate": "Exact pinned-master outcome.",
+      "runner_ast_sha256": "60dc36958cd2e7f832fb17ef032d8d402e189d5f3c4e7cf5c056b1b3b77f437f"
+    },
+    {
+      "key": [
+        "test_gamma_intlike_realness",
+        "gamma(LambertW(I*oo)).is_real"
+      ],
+      "reference": "('err', 'AttributeError', \"'Infinity' object has no attribute '_mpf_'\")",
+      "pin": "('ok', 'None')",
+      "native": "('ok', 'None')",
+      "certificate": "Exact pinned-master outcome.",
+      "runner_ast_sha256": "60dc36958cd2e7f832fb17ef032d8d402e189d5f3c4e7cf5c056b1b3b77f437f"
+    },
+    {
+      "key": [
+        "test_integers_mod",
+        "Mod(log(EulerGamma + pi), Rational(-1,2) + I + EulerGamma - 18)"
+      ],
+      "reference": "('error', 'TypeError', 'Invalid comparison of non-real (-37/2 + EulerGamma + I)*log(EulerGamma + pi)')",
+      "pin": "('Mod(log(Add(pi, EulerGamma)), Add(Rational(-37, 2), I, EulerGamma))', 'Mod(log(EulerGamma + pi), -37/2 + EulerGamma + I)')",
+      "native": "('Mod(log(Add(EulerGamma, pi)), Add(Rational(-37, 2), EulerGamma, I))', 'Mod(log(EulerGamma + pi), -37/2 + EulerGamma + I)')",
+      "certificate": "Independent 1.14 scalar constructors prove exact equality of both held Mod argument trees (without rerunning the buggy 1.14 Mod evaluator); full str output matches pin. Only native 1.14 rendering order differs."
+    },
+    {
+      "key": [
+        "test_integers_mod",
+        "Mod(sqrt(Rational(-2, 4))/(Rational(5,2)**2), -Rational(1,3)*6**4)"
+      ],
+      "reference": "('error', 'TypeError', 'Invalid comparison of non-real -864*sqrt(2)*I/25')",
+      "pin": "('Mod(Mul(Rational(2, 25), I, Pow(Integer(2), Rational(1, 2))), Integer(-432))', 'Mod(2*sqrt(2)*I/25, -432)')",
+      "native": "('Mod(Mul(Rational(2, 25), Pow(Integer(2), Rational(1, 2)), I), Integer(-432))', 'Mod(2*sqrt(2)*I/25, -432)')",
+      "certificate": "Independent 1.14 scalar constructors prove exact equality of both held Mod argument trees (without rerunning the buggy 1.14 Mod evaluator); full str output matches pin. Only native 1.14 rendering order differs."
+    },
+    {
+      "key": [
+        "test_integers_mod",
+        "Mod(I, -432)"
+      ],
+      "reference": "('error', 'TypeError', 'Invalid comparison of non-real -432*I')",
+      "pin": "('Mod(I, Integer(-432))', 'Mod(I, -432)')",
+      "native": "('Mod(I, Integer(-432))', 'Mod(I, -432)')",
+      "certificate": "Exact pinned-master outcome."
+    }
+  ]
+}

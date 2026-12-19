@@ -1,0 +1,210 @@
+//! Host interrupts in long native loops.
+//!
+//! A Python loop in SymPy can be stopped with Ctrl-C between any two
+//! bytecodes; the same loop ported to Rust runs without returning to the
+//! interpreter. Loops that may run for a long time (or, as in SymPy, never
+//! end) call [`check`] once per iteration, which runs the host's pending
+//! signal handlers and fails with the exception one raises
+//! (`KeyboardInterrupt`), so the loop stops where SymPy's would.
+//!
+//! On a worker of a parallel region, [`check`] never calls the host (a
+//! host such as CPython runs signal handlers only on its main thread): it
+//! reads the region's cancel token instead. The calling thread waits for
+//! the workers through the host's [`install_wait`] hook, which runs the
+//! signal handlers between polls and cancels the region when one raises.
+
+use std::cell::Cell;
+use std::sync::OnceLock;
+use std::time::{Duration, Instant};
+
+use crate::error::{Error, Result};
+
+static HOOK: OnceLock<fn() -> Result<()>> = OnceLock::new();
+
+/// How the calling thread waits for a parallel region's workers: given a
+/// poll that blocks for at most the given time and returns whether they
+/// are done, and a `cancel` for the region, wait until a poll returns true
+/// (also after cancelling), failing with what made it cancel.
+pub type WaitHook = fn(&mut dyn FnMut(Duration) -> bool, &dyn Fn()) -> Result<()>;
+
+static WAIT: OnceLock<WaitHook> = OnceLock::new();
+
+/// Install the host's signal check (`PyErr_CheckSignals`). Without a host,
+/// [`check`] never fails.
+pub fn install(hook: fn() -> Result<()>) {
+    let _ = HOOK.set(hook);
+}
+
+/// Install the host's wait for a parallel region (the Python binding
+/// releases the GIL and runs the signal handlers between polls). Without
+/// one the caller blocks until the workers are done.
+pub fn install_wait(hook: WaitHook) {
+    let _ = WAIT.set(hook);
+}
+
+/// The message of the error a cancelled region's tasks fail with (the
+/// region itself returns the error that cancelled it).
+pub const CANCELLED_MSG: &str = "parallel region cancelled";
+
+thread_local! { static DEADLINE: Cell<Option<Instant>> = const { Cell::new(None) }; }
+thread_local! { static WORK: Cell<Option<Work>> = const { Cell::new(None) }; }
+pub const DEADLINE_MSG: &str = "native work deadline expired";
+
+#[derive(Clone, Copy)]
+struct Work {
+    remaining: usize,
+    exhausted: bool,
+    /// The cut-short events ([`note_cut_short`]) this scope and the scopes
+    /// inside it recorded for running out of work.
+    trips: u64,
+}
+
+/// Record that something cut the running computation short: an interrupt,
+/// a cancelled region, a deadline or an exhausted work budget, also when a
+/// caller catches the error and goes on with a weaker answer. Every memo
+/// compares [`eval_stamp`](crate::build::func::eval_stamp) before and
+/// after computing, and this changes it, so what such a run returned is
+/// never stored (T0715).
+///
+/// The events of running out of work are forgiven when the outermost work
+/// scope closes: a budget opened with none outside it is part of what its
+/// caller computes (radsimp, a fullsimplify pass), so its weaker answer is
+/// the answer at every call. A nested budget may start at the outer scope's
+/// remaining fuel, so until then a memo inside must not keep what it cut.
+pub fn note_cut_short() {
+    crate::build::func::note_trips(1);
+}
+
+/// [`note_cut_short`] for running out of work (forgiven at the outermost
+/// work scope's end).
+fn note_out_of_work() {
+    note_cut_short();
+    WORK.with(|w| {
+        if let Some(mut work) = w.get() {
+            work.trips += 1;
+            w.set(Some(work));
+        }
+    });
+}
+
+/// Bound a cooperative computation by work checkpoints rather than elapsed
+/// time. Exhaustion is sticky even when a speculative algorithm catches an
+/// interrupt and falls back. Nested scopes also spend their parent's fuel.
+pub fn with_work_limit<T>(limit: usize, f: impl FnOnce() -> T) -> (T, bool) {
+    struct Restore {
+        outer: Option<Work>,
+        start: usize,
+    }
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            let inner = WORK.get().expect("work scope is installed");
+            if self.outer.is_none() {
+                crate::build::func::forgive_trips(inner.trips);
+            }
+            WORK.set(self.outer.map(|mut outer| {
+                outer.remaining -= self.start - inner.remaining;
+                outer.exhausted |= inner.exhausted && outer.remaining == 0;
+                outer.trips += inner.trips;
+                outer
+            }));
+        }
+    }
+    let outer = WORK.get();
+    let start = outer.map_or(limit, |outer| limit.min(outer.remaining));
+    WORK.set(Some(Work {
+        remaining: start,
+        exhausted: outer.is_some_and(|outer| outer.exhausted),
+        trips: 0,
+    }));
+    let _restore = Restore { outer, start };
+    let result = f();
+    let exhausted = WORK.get().expect("work scope is installed").exhausted;
+    if exhausted {
+        // The caller gives a weaker answer on this flag, even when nothing
+        // inside reached a checkpoint (an inherited exhaustion).
+        note_out_of_work();
+    }
+    (result, exhausted)
+}
+
+/// Opt-in cooperative deadline. Nested scopes cannot extend a caller's budget.
+pub fn with_deadline<T>(deadline: Instant, f: impl FnOnce() -> T) -> T {
+    struct Restore(Option<Instant>);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            DEADLINE.set(self.0);
+        }
+    }
+    let old = DEADLINE.get();
+    DEADLINE.set(Some(old.map_or(deadline, |outer| outer.min(deadline))));
+    let _restore = Restore(old);
+    f()
+}
+
+pub(crate) fn limits_at_default() -> bool {
+    DEADLINE.get().is_none() && WORK.get().is_none()
+}
+
+pub fn check_deadline() -> Result<()> {
+    if DEADLINE.get().is_some_and(|end| Instant::now() >= end) {
+        note_cut_short();
+        Err(Error::Unsupported(DEADLINE_MSG.into()))
+    } else {
+        Ok(())
+    }
+}
+
+/// Spend one unit at a cooperative work checkpoint, then check the safety deadline.
+pub fn check_work() -> Result<()> {
+    if let Some(mut work) = WORK.get() {
+        if work.remaining == 0 {
+            work.exhausted = true;
+        } else {
+            work.remaining -= 1;
+        }
+        WORK.set(Some(work));
+        if work.exhausted {
+            note_out_of_work();
+            return Err(Error::Unsupported("native work budget exhausted".into()));
+        }
+    }
+    check_deadline()
+}
+
+/// Run the host's pending signal handlers, failing with what they raise.
+pub fn check() -> Result<()> {
+    check_work()?;
+    if let Some(cancelled) = bela_par::worker_cancel_requested() {
+        return if cancelled {
+            note_cut_short();
+            Err(Error::Unsupported(CANCELLED_MSG.into()))
+        } else {
+            Ok(())
+        };
+    }
+    match HOOK.get() {
+        Some(hook) => hook().inspect_err(|_| note_cut_short()),
+        None => Ok(()),
+    }
+}
+
+/// Whether `deadline` has passed, for a computation that stops itself at
+/// its own deadline: a passed deadline is recorded as [`note_cut_short`].
+pub fn deadline_passed(deadline: Option<Instant>) -> bool {
+    let passed = deadline.is_some_and(|end| Instant::now() >= end);
+    if passed {
+        note_cut_short();
+    }
+    passed
+}
+
+/// Wait for a region's workers (see [`install_wait`]).
+pub(crate) fn wait(poll: &mut dyn FnMut(Duration) -> bool, cancel: &dyn Fn()) -> Result<()> {
+    match WAIT.get() {
+        Some(wait) => wait(poll, cancel).inspect_err(|_| note_cut_short()),
+        None => {
+            while !poll(Duration::from_millis(100)) {}
+            Ok(())
+        }
+    }
+}

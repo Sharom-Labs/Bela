@@ -1,0 +1,22 @@
+--- a/crates/bela-core/src/build/evalf/elementary.rs
++++ b/crates/bela-core/src/build/evalf/elementary.rs
+@@ -79,7 +79,7 @@
+         let mut re =
+             ef::mpf_log(&mp::mpf_abs(&xre, 0, FAST), prec, RND).map_err(|_| Fail::NotImpl)?;
+         let size = fastlog(Some(&re));
+-        if prec - size > workprec && re != Mpf::zero() {
++        if prec - size > workprec {
+             // #28790: even a rounded log(1) may hide a nonzero increment.
+             // Recover arg - 1 accurately before restoring the leading 1.
+             let add = self
+--- a/crates/bela-core/src/build/evalf/evalf_hypsum.rs
++++ b/crates/bela-core/src/build/evalf/evalf_hypsum.rs
+@@ -165,7 +165,7 @@
+                 if d.is_zero() {
+                     return Err(Fail::NotImpl);
+                 }
+-                term = (term * trunc(&at(&num, k - 1)?)).div_floor(&trunc(&d));
++                term = advance_fixed(&term, &at(&num, k - 1)?, &d);
+                 s += &term;
+                 k += 1;
+             }

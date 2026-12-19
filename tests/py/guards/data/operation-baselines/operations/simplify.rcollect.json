@@ -1,0 +1,49 @@
+{
+  "checker": "None",
+  "domain": "Bounded scalar expressions; default options; no validity or equivalence certificate.",
+  "evidence": {
+    "check_supported": false,
+    "default_minimum": "unsupported",
+    "fails_closed": true,
+    "highest": "unsupported",
+    "levels": [
+      "unsupported",
+      "failed"
+    ],
+    "minimum_parameter": "minimum_evidence"
+  },
+  "example": {
+    "args": [
+      "x*y+x",
+      "x"
+    ],
+    "python": "rcollect(x*y+x,x)",
+    "result": "x*(y+1)"
+  },
+  "id": "simplify.rcollect",
+  "legacy_registration": "sympy.simplify.radsimp.rcollect",
+  "name": "rcollect",
+  "owner_lane": "simplify",
+  "parameters": [
+    {
+      "name": "a",
+      "required": true,
+      "type": "Expr"
+    },
+    {
+      "name": "b",
+      "required": true,
+      "type": "Expr"
+    }
+  ],
+  "result": "Expr",
+  "revision": 1,
+  "side_conditions": "Bounded scalar expressions; default options; no validity or equivalence certificate.",
+  "status": "typed_core",
+  "summary": "Run rcollect on the declared native fragment.",
+  "surfaces": [
+    "rust",
+    "c_schema_v1"
+  ],
+  "usage_weight": 6.0
+}

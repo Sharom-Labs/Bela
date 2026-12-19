@@ -1,0 +1,2 @@
+sympy.functions.special.error_functions.real_to_real_as_real_imag
+sympy.functions.special.hyper.HyperRep.eval

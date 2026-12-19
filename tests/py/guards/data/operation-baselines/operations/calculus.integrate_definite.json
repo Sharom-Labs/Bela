@@ -1,0 +1,87 @@
+{
+  "certificate": false,
+  "checker": "IntegralEndpoints",
+  "context_affinity": "same_context",
+  "cost": "bounded_native",
+  "determinism": "fixed_context_and_thread_parameters",
+  "domain": "bounded univariate rational polynomial with finite rational endpoints",
+  "evidence": {
+    "audit": {
+      "kinds": {
+        "endpoint": 250,
+        "missing": 250,
+        "offset": 250,
+        "reversed": 250
+      },
+      "mutants": 1000,
+      "native": {
+        "interface": "retired local server",
+        "kinds": {
+          "endpoint": 250,
+          "missing": 250,
+          "offset": 250,
+          "reversed": 250
+        },
+        "mutants": 1000,
+        "reject_rate": 1.0,
+        "rejected": 1000,
+        "source": "historical external-claim audit"
+      },
+      "reject_rate": 1.0,
+      "rejected": 1000,
+      "revision": "bb1a3cf5f",
+      "scope": "offline reference oracle; native checker admits only independently certified fragments",
+      "source": "just/fuzzing/calculus_hunt/audit.py"
+    },
+    "check_supported": false,
+    "completeness_levels": [
+      "unknown"
+    ],
+    "default_minimum": "unsupported",
+    "fails_closed": true,
+    "levels": [
+      "proved",
+      "checked",
+      "inconclusive",
+      "unsupported",
+      "failed"
+    ],
+    "minimum_parameter": "minimum_evidence"
+  },
+  "example": "integrate_definite(x, x, 2, 0) -> -2",
+  "id": "calculus.integrate_definite",
+  "name": "IntegrateDefinite",
+  "owner_lane": "calculus",
+  "parameters": [
+    {
+      "name": "f",
+      "required": true,
+      "type": "Expr"
+    },
+    {
+      "name": "x",
+      "required": true,
+      "type": "Symbol"
+    },
+    {
+      "name": "lower",
+      "required": true,
+      "type": "Expr"
+    },
+    {
+      "name": "upper",
+      "required": true,
+      "type": "Expr"
+    }
+  ],
+  "purity": "context_read",
+  "result": "Expr",
+  "revision": 1,
+  "status": "agent_pilot",
+  "summary": "Integrate over one oriented interval.",
+  "surfaces": [
+    "c_schema_v1"
+  ],
+  "trace": false,
+  "unknown_conditions": "reject_or_preserve_explicit_guard"
+}

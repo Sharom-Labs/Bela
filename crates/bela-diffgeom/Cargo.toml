@@ -1,0 +1,20 @@
+[package]
+name = "bela-diffgeom"
+description = "bela differential geometry (sympy.diffgeom): manifolds, coordinate systems, fields, forms"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+bela-matrix.workspace = true
+bela-matrices.workspace = true
+bela-vector.workspace = true
+bela-solvers.workspace = true
+bela-core.workspace = true
+
+[dev-dependencies]
+bela-engine.workspace = true

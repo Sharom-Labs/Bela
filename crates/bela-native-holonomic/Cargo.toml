@@ -1,0 +1,27 @@
+[package]
+name = "bela-native-holonomic"
+description = "Holonomic operation modules for the shared native API"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+doctest = false
+test = false
+
+[dependencies]
+bela-core.workspace = true
+bela-holonomic.workspace = true
+bela-mp.workspace = true
+bela-native-base.workspace = true
+bela-native-poly-values.workspace = true
+bela-polys.workspace = true
+bela-polytools.workspace = true
+
+[build-dependencies]
+bela-native-build.workspace = true
+
+[lints]
+workspace = true

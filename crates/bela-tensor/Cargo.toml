@@ -1,0 +1,35 @@
+[package]
+name = "bela-tensor"
+description = "bela tensors (sympy.tensor): N-dimensional arrays, array expressions, tensors"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+bela-polytools.workspace = true
+bela-matrix.workspace = true
+bela-matrices.workspace = true
+bela-assumptions.workspace = true
+bela-printing.workspace = true
+bela-core.workspace = true
+bela-combinatorics.workspace = true
+num-bigint = "0.4"
+num-complex = "0.4"
+num-traits = "0.2.19"
+
+[dev-dependencies]
+bela-polys-factor.workspace = true
+bela-logic.workspace = true
+bela-sets.workspace = true
+bela-parsing.workspace = true
+bela-vector.workspace = true
+bela-stats.workspace = true
+bela-special.workspace = true
+bela-simplify.workspace = true
+bela-solvers.workspace = true
+bela-concrete.workspace = true
+num-traits = "0.2.19"

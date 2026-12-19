@@ -1,0 +1,34 @@
+[package]
+name = "bela-native-tensor"
+description = "tensor operations of the shared native API"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+doctest = false
+test = false
+
+[dependencies]
+bela-native-matrix-support.workspace = true
+bela-native-base.workspace = true
+bela-core.workspace = true
+
+# prep-N4
+bela-matrices.workspace = true
+bela-tensor.workspace = true
+
+# prep-N4
+bela-native-tensor-support.workspace = true
+
+# prep-N4/N14: explicitly used external crates.
+num-bigint = "0.4"
+num-traits = "0.2.19"
+
+[build-dependencies]
+bela-native-build.workspace = true
+
+[lints]
+workspace = true

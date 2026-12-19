@@ -1,0 +1,50 @@
+"""Identity-sensitive assumptions and builtin percent-formatting operands."""
+
+from _native_case_types import E
+
+CASES = [
+    ("as_property", ["integer"], {}),
+    ("as_property", [1], {}),
+    ("as_property", [None], {}),
+    ("as_property", [("real",)], {}),
+    ("as_property", [()], {}),
+    ("as_property", [("integer", "real")], {}),
+    ("as_property", [E("x")], {}),
+    ("failing_assumptions", [2], {"integer": True, "positive": True}),
+    ("failing_assumptions", [2], {"integer": 1, "positive": False}),
+    ("failing_assumptions", [2], {"number": True, "Number": True, "Symbol": True}),
+    ("failing_assumptions", [E("x")], {"Atom": True, "symbol": True}),
+    ("failing_assumptions", [True], {"Atom": True, "Boolean": True}),
+    ("failing_assumptions", [E("x")], {"integer": True, "nonexistent": True}),
+    ("failing_assumptions", [None], {"integer": True, "nonexistent": None}),
+    ("failing_assumptions", [[1, 2]], {"commutative": True}),
+    ("failing_assumptions", [True], {"integer": True, "commutative": True}),
+    ("failing_assumptions", [E("Matrix([[1]])")], {"commutative": True}),
+    ("failing_assumptions", [E("ImmutableMatrix([[1]])")], {"commutative": True}),
+    (
+        "failing_assumptions",
+        [E("Symbol('n', integer=True)")],
+        {"integer": True, "real": False},
+    ),
+    ("check_assumptions", [2], {"integer": True, "positive": True}),
+    ("check_assumptions", [2], {"integer": 1}),
+    ("check_assumptions", [2], {"integer": E("S.true")}),
+    ("check_assumptions", [2], {"integer": E("S.false")}),
+    ("failing_assumptions", [2], {"integer": E("S.true")}),
+    ("check_assumptions", [2], {"integer": False}),
+    ("check_assumptions", [E("x")], {"integer": True}),
+    ("check_assumptions", [E("x")], {"integer": None}),
+    ("check_assumptions", [None], {}),
+    ("check_assumptions", [None], {"integer": True}),
+    (
+        "check_assumptions",
+        [E("Symbol('n', integer=True)")],
+        {"against": E("Symbol('m', integer=True)")},
+    ),
+    ("check_assumptions", [2], {"against": 3}),
+    (
+        "check_assumptions",
+        [2],
+        {"against": E("Symbol('n', integer=True)"), "integer": True},
+    ),
+]

@@ -1,0 +1,1 @@
+sympy.liealgebras.weyl_group.WeylGroup.group_order

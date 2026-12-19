@@ -1,0 +1,42 @@
+[
+  {
+    "program": "('add', ('sub', ('pow', ('sqrt', ('sym', 'x')), ('int', -1)), ('sym', 'y')), ('div', ('acoth', ('sub', ('rat', 1, 4), ('sym', 'z'))), ('acot', ('sqrt', ('rat', 5, 2)))))",
+    "legacy": "Add(Mul(Integer(-1), Symbol('y')), Mul(Integer(-1), Pow(acot(Mul(Rational(1, 2), Pow(Integer(10), Rational(1, 2)))), Integer(-1)), acoth(Add(Symbol('z'), Rational(-1, 4)))), Pow(Symbol('x'), Rational(-1, 2)))",
+    "adopted": "Add(Mul(Integer(-1), Symbol('y')), Mul(Pow(acot(Mul(Rational(1, 2), Pow(Integer(10), Rational(1, 2)))), Integer(-1)), acoth(Add(Rational(1, 4), Mul(Integer(-1), Symbol('z'))))), Pow(Symbol('x'), Rational(-1, 2)))",
+    "structure": "Add(Pow(x, Rational(-1, 2)), Mul(Integer(-1), y), Mul(Pow(acot(Mul(Rational(1, 2), Pow(Integer(10), Rational(1, 2)))), Integer(-1)), acoth(Add(Rational(1, 4), Mul(Integer(-1), z)))))",
+    "str": "-y + acoth(1/4 - z)/acot(sqrt(10)/2) + 1/sqrt(x)",
+    "reason": "#30590: preserve possible branch point"
+  },
+  {
+    "program": "('pow', ('add', ('expand', ('expand', ('rat', -1, 3)), 'multinomial'), ('acoth', ('mul', ('int', -3), ('sym', 'y')))), ('rat', 3, 2))",
+    "legacy": "Pow(Add(Mul(Integer(-1), acoth(Mul(Integer(3), Symbol('y')))), Rational(-1, 3)), Rational(3, 2))",
+    "adopted": "Pow(Add(acoth(Mul(Integer(-1), Integer(3), Symbol('y'))), Rational(-1, 3)), Rational(3, 2))",
+    "structure": "Pow(Add(Rational(-1, 3), acoth(Mul(Integer(-3), y))), Rational(3, 2))",
+    "str": "(acoth(-3*y) - 1/3)**(3/2)",
+    "reason": "#30590: preserve possible branch point"
+  },
+  {
+    "program": "('pow', ('sub', ('acoth', ('sub', ('int', 12), ('sym', 'z'))), ('pow', ('mul', ('sym', 'y'), ('sym', 'y')), ('rat', 1, 3))), ('rat', 3, 3))",
+    "legacy": "Add(Mul(Integer(-1), Pow(Pow(Symbol('y'), Integer(2)), Rational(1, 3))), Mul(Integer(-1), acoth(Add(Symbol('z'), Integer(-12)))))",
+    "adopted": "Add(Mul(Integer(-1), Pow(Pow(Symbol('y'), Integer(2)), Rational(1, 3))), acoth(Add(Integer(12), Mul(Integer(-1), Symbol('z')))))",
+    "structure": "Add(Mul(Integer(-1), Pow(Pow(y, Integer(2)), Rational(1, 3))), acoth(Add(Integer(12), Mul(Integer(-1), z))))",
+    "str": "-(y**2)**(1/3) + acoth(12 - z)",
+    "reason": "#30590: preserve possible branch point"
+  },
+  {
+    "program": "('atanh', ('mul', ('acot', ('mul', ('sym', 'z'), ('rat', -2, 2))), ('div', ('div', ('rat', -1, 2), ('rat', -2, 4)), ('int', 3))))",
+    "legacy": "Mul(Integer(-1), atanh(Mul(Rational(1, 3), acot(Symbol('z')))))",
+    "adopted": "atanh(Mul(Rational(1, 3), acot(Mul(Integer(-1), Symbol('z')))))",
+    "structure": "atanh(Mul(Rational(1, 3), acot(Mul(Integer(-1), z))))",
+    "str": "atanh(acot(-z)/3)",
+    "reason": "#30590: preserve possible branch point"
+  },
+  {
+    "program": "('acoth', ('mul', ('div', ('sqrt', ('int', -2)), ('pow', ('sym', 'x'), ('rat', 1, 2))), ('sub', ('subs', ('rat', 3, 4), ('rat', 3, 4), ('sym', 'z')), ('mul', ('sym', 'y'), ('int', -1)))))",
+    "legacy": "Mul(Integer(-1), I, acot(Mul(Pow(Integer(2), Rational(1, 2)), Pow(Symbol('x'), Rational(-1, 2)), Add(Symbol('y'), Symbol('z')))))",
+    "adopted": "acoth(Mul(Pow(Integer(2), Rational(1, 2)), I, Pow(Symbol('x'), Rational(-1, 2)), Add(Symbol('y'), Symbol('z'))))",
+    "structure": "acoth(Mul(I, Pow(Integer(2), Rational(1, 2)), Pow(x, Rational(-1, 2)), Add(y, z)))",
+    "str": "acoth(sqrt(2)*I*(y + z)/sqrt(x))",
+    "reason": "#30590: preserve possible branch point (reject imaginary-acoth master regression; at zero value is +I*pi/2)"
+  }
+]

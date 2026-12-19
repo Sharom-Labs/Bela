@@ -1,0 +1,32 @@
+[package]
+name = "bela"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[features]
+flint = ["bela-native/flint"]
+
+[dependencies]
+bela-core.workspace = true
+bela-fullsimplify.workspace = true
+bela-result-checkers.workspace = true
+bela-simplify.workspace = true
+bela-solvers.workspace = true
+bela-result-traces.workspace = true
+bela-engine.workspace = true
+bela-physics.workspace = true
+bela-primitive-check = { path = "../bela-primitive-check" }
+
+bela-native.workspace = true
+bela-parsing.workspace = true
+bela-matrix.workspace = true
+bela-operation-schema.workspace = true
+
+[build-dependencies]
+bela-operation-schema.workspace = true
+
+[lints]
+workspace = true

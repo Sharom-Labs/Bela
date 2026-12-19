@@ -1,0 +1,12 @@
+{
+  "kind": "table",
+  "op": "@gauss_gen_laguerre",
+  "arg": null,
+  "desc": [
+    "table",
+    "gauss_gen_laguerre",
+    0,
+    [4, ["$s", "E", "-1 + Rational(1, 10**40)"], 20],
+    {}
+  ]
+}

@@ -1,0 +1,226 @@
+"""Reviewed shared-API cases: integrals."""
+
+from _native_case_types import (
+    E,
+    M,
+    T,
+)
+
+CASES = [
+    ("integrate", [E("x**2"), E("x")], {}),
+    # A nonfinite exponential tower declines Risch, preserving the integral.
+    ("integrate", [E("bessely(0.0**x,0)"), E("x")], {}),
+    ("integrate", [E("bessely(0.0**x,sin(cos(y)))"), E("x")], {}),
+    ("integrate", [E("sin(x)"), E("(x, 0, pi)")], {}),
+    ("integrate", [E("exp(-x**2)"), E("(x, -oo, oo)")], {}),
+    ("integrate", [E("x*y"), E("x"), E("y")], {}),
+    ("integrate", [E("1/x"), E("(x, 1, 2)")], {}),
+    ("integrate", [E("x**a"), E("x")], {}),
+    ("integrate", [E("x**a"), E("x")], {"conds": T("none")}),
+    ("integrate", [E("x**2"), E("x")], {"risch": True}),
+    ("integrate", [E("x**2"), E("x")], {"manual": True}),
+    ("integrate", [E("x**2"), E("x")], {"risch": True, "manual": True}),
+    ("integrate", [E("x"), E("(x, 0, 1)")], {"conds": T("bad")}),
+    ("integrate", [E("x**2")], {}),
+    ("integrate", [E("x*y")], {}),
+    ("integrate", [E("x"), E("(x, 1, 2, 3, 4, 5)")], {}),
+    ("integrate", [E("x"), E("(x, 2)")], {}),
+    ("Integral", [E("x**2"), E("x")], {}),
+    ("Integral", [E("x*y"), E("(x, 0, 3)"), E("y")], {}),
+    ("Integral.doit", [E("Integral(x, (x, 0, 1))")], {}),
+    ("Integral.doit", [E("Integral(x**2, x)")], {"integrals": False}),
+    ("Integral.doit", [E("Integral(x**a, x)")], {"conds": T("piecewise")}),
+]
+
+CASES.extend(
+    [
+        ("mellin_transform", [E("exp(-x)"), E("x"), E("s")], {}),
+        ("fourier_transform", [E("exp(-x ** 2)"), E("x"), E("k")], {}),
+        ("fourier_transform", [E("exp(-x ** 2)"), E("x"), E("k")], {"noconds": False}),
+        (
+            "inverse_fourier_transform",
+            [E("sqrt(pi) * exp(-(pi * k) ** 2)"), E("k"), E("x")],
+            {},
+        ),
+        (
+            "inverse_fourier_transform",
+            [E("sqrt(pi) * exp(-(pi * k) ** 2)"), E("k"), E("x")],
+            {"noconds": False},
+        ),
+        ("sine_transform", [E("x * exp(-a * x ** 2)"), E("x"), E("k")], {}),
+        ("sine_transform", [E("x ** (-a)"), E("x"), E("k")], {}),
+        (
+            "inverse_sine_transform",
+            [
+                E(
+                    "2 ** ((1 - 2 * a) / 2) * k ** (a - 1) * gamma(-a / 2 + 1) / gamma((a + 1) / 2)"
+                ),
+                E("k"),
+                E("x"),
+            ],
+            {},
+        ),
+        (
+            "inverse_sine_transform",
+            [
+                E("sqrt(2) * k * exp(-k ** 2 / (4 * a)) / (4 * sqrt(a) ** 3)"),
+                E("k"),
+                E("x"),
+            ],
+            {},
+        ),
+        ("cosine_transform", [E("exp(-a * x)"), E("x"), E("k")], {}),
+        (
+            "cosine_transform",
+            [E("exp(-a * sqrt(x)) * cos(a * sqrt(x))"), E("x"), E("k")],
+            {},
+        ),
+        (
+            "inverse_cosine_transform",
+            [E("sqrt(2) * a / (sqrt(pi) * (a ** 2 + k ** 2))"), E("k"), E("x")],
+            {},
+        ),
+        ("inverse_cosine_transform", [E("1 / sqrt(k)"), E("k"), E("x")], {}),
+        ("inverse_hankel_transform", [E("ht"), E("k"), E("r"), E("nu")], {}),
+        ("inverse_hankel_transform", [E("ht"), E("k"), E("r"), 0], {}),
+        ("laplace_transform", [E("t ** 4"), E("t"), E("s")], {}),
+        ("laplace_transform", [E("t ** a"), E("t"), E("s")], {}),
+        (
+            "laplace_transform",
+            [E("DiracDelta(t) - a * exp(-a * t)"), E("t"), E("s")],
+            {"simplify": True},
+        ),
+        ("inverse_laplace_transform", [E("exp(-a * s) / s"), E("s"), E("t")], {}),
+        ("Integral.transform", [E("i"), E("x"), E("u")], {}),
+        ("Integral.principal_value", [E("Integral(x + 1, (x, -oo, oo))")], {}),
+        ("Integral.principal_value", [E("Integral(f, (x, -oo, oo))")], {}),
+        ("Integral.principal_value", [E("Integral(f, (x, -10, 10))")], {}),
+        ("Integral.as_sum", [E("e"), 2, T("left")], {}),
+        ("Integral.as_sum", [E("e"), 2, T("midpoint")], {}),
+        ("Integral.as_sum", [E("e"), 2, T("right")], {}),
+        ("Integral.as_sum", [E("e"), 5, T("left")], {}),
+        ("Integral.as_sum", [E("e"), E("n"), T("midpoint")], {"evaluate": False}),
+        ("components", [E("sin(x) * cos(x) ** 2"), E("x")], {}),
+        ("heurisch", [E("y * tan(x)"), E("x")], {}),
+        ("heurisch_wrapper", [E("cos(n * x)"), E("x")], {}),
+        ("change_mul", [E("x * y * DiracDelta(x) * cos(x)"), E("x")], {}),
+        ("change_mul", [E("x * y * DiracDelta(x ** 2 - 1) * cos(x)"), E("x")], {}),
+        ("change_mul", [E("x * y * DiracDelta(cos(x)) * cos(x)"), E("x")], {}),
+        ("deltaintegrate", [E("x * sin(x) * cos(x) * DiracDelta(x - 1)"), E("x")], {}),
+        (
+            "deltaintegrate",
+            [E("y ** 2 * DiracDelta(x - z) * DiracDelta(y - z)"), E("y")],
+            {},
+        ),
+        ("singularityintegrate", [E("SingularityFunction(x, a, 3)"), E("x")], {}),
+        ("singularityintegrate", [E("5 * SingularityFunction(x, 5, -2)"), E("x")], {}),
+        ("singularityintegrate", [E("6 * SingularityFunction(x, 5, -1)"), E("x")], {}),
+        ("singularityintegrate", [E("x * SingularityFunction(x, 0, -1)"), E("x")], {}),
+        (
+            "singularityintegrate",
+            [E("SingularityFunction(x, 1, -1) * f(x)"), E("x")],
+            {},
+        ),
+        ("trigintegrate", [E("sin(x) * cos(x)"), E("x")], {}),
+        ("trigintegrate", [E("sin(x) ** 2"), E("x")], {}),
+        ("trigintegrate", [E("tan(x) * sec(x)"), E("x")], {}),
+        ("trigintegrate", [E("sin(x) * tan(x)"), E("x")], {}),
+        (
+            "ratint",
+            [E("36 / (x ** 5 - 2 * x ** 4 - 2 * x ** 3 + 4 * x ** 2 + x - 2)"), E("x")],
+            {},
+        ),
+        ("meijerint_definite", [E("exp(-x ** 2)"), E("x"), E("-oo"), E("oo")], {}),
+        ("meijerint_indefinite", [E("sin(x)"), E("x")], {}),
+        ("meijerint_inversion", [E("1 / x"), E("x"), E("t")], {}),
+    ]
+)
+
+CASES.extend(
+    [
+        ("inverse_mellin_transform", [E("gamma(s)"), E("s"), E("x"), (0, E("oo"))], {}),
+        ("hankel_transform", [E("1/r"), E("r"), E("k"), 0], {}),
+        ("IntegralTransform.doit", [E("MellinTransform(exp(-x),x,s)")], {}),
+        ("HankelTypeTransform.doit", [E("HankelTransform(1/r,r,k,0)")], {}),
+        ("LaplaceTransform.doit", [E("LaplaceTransform(t,t,s)")], {}),
+        ("InverseLaplaceTransform.doit", [E("InverseLaplaceTransform(1/s,s,t,0)")], {}),
+        ("expand_dirac_delta", [E("3+2*DiracDelta(x)")], {}),
+        ("expand_dirac_delta", [], {"expr": E("DiracDelta(x)+DiracDelta(y)")}),
+        ("Integral.transform", [E("Integral(x,(x,0,1))"), E("x"), E("u")], {}),
+        (
+            "Integral.transform",
+            [E("Integral(x,(x,0,1))"), E("x"), (E("2*u"), E("u"))],
+            {},
+        ),
+        ("Integral.principal_value", [E("Integral(1/x,(x,-1,1))")], {}),
+        ("Integral.as_sum", [E("Integral(x,(x,0,1))"), 2], {}),
+        ("Integral.as_sum", [E("Integral(x,(x,0,1))")], {"n": 3, "method": T("left")}),
+        ("Integral.as_sum", [E("Integral(x,(x,0,1))"), 3], {"evaluate": False}),
+        ("line_integrate", [E("x"), E("Curve((t,0),(t,0,1))"), [E("x"), E("y")]], {}),
+        ("manual_diff", [E("sin(x)"), E("x")], {}),
+        ("manual_subs", [E("x**a"), E("log(x)"), E("u")], {}),
+        ("manual_subs", [E("x+1"), {E("x"): E("y")}], {}),
+        ("manual_subs", [E("x+1"), [(E("x"), E("y"))]], {}),
+        ("find_substitutions", [E("sin(x)*cos(x)"), E("x"), E("u")], {}),
+        ("ratint_ratpart", [E("Poly(x,x)"), E("Poly((x+1)**2,x)"), E("x")], {}),
+        ("ratint_logpart", [E("Poly(x,x)"), E("Poly(x**2+1,x)"), E("x")], {}),
+        ("ratint_logpart", [E("Poly(x,x)"), E("Poly(x**2+1,x)"), E("x"), E("t")], {}),
+        ("log_to_atan", [E("Poly(x,x)"), E("Poly(1,x)")], {}),
+        ("log_to_real", [E("Poly(x**2-1,x)"), E("Poly(-2*t+1,t)"), E("x"), E("t")], {}),
+        ("ratint", [(E("x"), E("x**2+1")), E("x")], {}),
+        (
+            "laplace_transform",
+            [M("((t,1),)"), E("t"), E("s")],
+            {"legacy_matrix": False},
+        ),
+        ("laplace_transform", [M("((t,1),)"), E("t"), E("s")], {"noconds": True}),
+        ("laplace_transform", [M("((t,1),)"), E("t"), E("s")], {}),
+        (
+            "heurisch",
+            [E("x"), E("x")],
+            {
+                "rewrite": True,
+                "hints": [],
+                "retries": 2,
+                "degree_offset": 1,
+                "_try_heurisch": True,
+            },
+        ),
+        ("heurisch_wrapper", [E("x"), E("x")], {"rewrite": False, "hints": [E("x")]}),
+        ("components", [], {"f": E("sin(x)+x"), "x": E("x")}),
+        ("mellin_transform", [E("f(x)"), E("x"), E("s")], {"needeval": True}),
+        ("fourier_transform", [E("exp(-x**2)"), E("x"), E("k")], {"noconds": None}),
+        ("inverse_laplace_transform", [M("((1/s,0),(0,1/(s-1)))"), E("s"), E("t")], {}),
+        (
+            "inverse_laplace_transform",
+            [M("((1/s,),)"), E("s"), E("t")],
+            {"noconds": False},
+        ),
+    ]
+)
+
+CASES.extend(
+    [
+        ("manual_diff", [], {"f": E("sin(x)"), "symbol": E("x")}),
+        ("manual_diff", [1, E("x")], {}),
+        ("components", [1, E("x")], {}),
+        ("manual_subs", [E("x"), None], {}),
+        ("manual_subs", [E("x"), [(E("x"),)]], {}),
+        ("manual_subs", [E("x"), [(E("x"), E("y"), E("z"))]], {}),
+        ("manual_subs", [E("x"), [None]], {}),
+        (
+            "inverse_mellin_transform",
+            [E("gamma(s)"), E("s"), E("x"), (0, E("oo"), 7)],
+            {},
+        ),
+        (
+            "inverse_mellin_transform",
+            [E("gamma(s)"), E("s"), E("x"), {0: 0, 1: E("oo")}],
+            {},
+        ),
+        ("inverse_mellin_transform", [E("gamma(s)"), E("s"), E("x"), (0,)], {}),
+        ("inverse_mellin_transform", [E("gamma(s)"), E("s"), E("x"), [0]], {}),
+        ("inverse_mellin_transform", [E("gamma(s)"), E("s"), E("x"), None], {}),
+        ("ratint", [E("1/(x**5-x-1)"), E("x")], {"real": False, "symbol": T("y")}),
+    ]
+)

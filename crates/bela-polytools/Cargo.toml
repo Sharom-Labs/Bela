@@ -1,0 +1,30 @@
+[package]
+name = "bela-polytools"
+description = "bela polynomial expressions (sympy.polys over Expr): Poly, roots, CRootOf, RootSum, minpoly, partfrac"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+bela-sets.workspace = true
+bela-core.workspace = true
+bela-mp.workspace = true
+bela-ntheory.workspace = true
+bela-polys.workspace = true
+bela-polys-roots.workspace = true
+hashbrown = "0.17.1"
+num-bigint = "0.4"
+num-integer = "0.1.47"
+num-rational = "0.4"
+num-traits = "0.2.19"
+
+[dev-dependencies]
+bela-evalf.workspace = true
+bela-polys-factor.workspace = true
+num-integer = "0.1.47"
+num-rational = "0.4"
+num-traits = "0.2.19"

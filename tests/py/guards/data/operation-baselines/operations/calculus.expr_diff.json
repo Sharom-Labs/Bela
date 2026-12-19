@@ -1,0 +1,50 @@
+{
+  "checker": "None",
+  "domain": "Bounded ordinary QQ polynomial, total arithmetic only; explicit ordinary symbol where required. One derivative.",
+  "evidence": {
+    "check_supported": false,
+    "default_minimum": "unsupported",
+    "fails_closed": true,
+    "highest": "unsupported",
+    "levels": [
+      "unsupported",
+      "failed"
+    ],
+    "minimum_parameter": "minimum_evidence"
+  },
+  "example": {
+    "args": [
+      "x**2",
+      "x"
+    ],
+    "python": "(x**2).diff(x)",
+    "result": "2*x"
+  },
+  "id": "calculus.expr_diff",
+  "legacy_registration": "sympy.core.expr.Expr.diff",
+  "name": "expr_diff",
+  "owner_lane": "calculus",
+  "parameters": [
+    {
+      "name": "expr",
+      "required": true,
+      "type": "Expr"
+    },
+    {
+      "name": "variable",
+      "required": true,
+      "type": "Symbol"
+    }
+  ],
+  "result": "Expr",
+  "revision": 1,
+  "side_conditions": "Bounded ordinary QQ polynomial, total arithmetic only; explicit ordinary symbol where required. One derivative.",
+  "status": "typed_core",
+  "summary": "Run expr_diff on the declared native fragment.",
+  "surfaces": [
+    "rust",
+    "python_native",
+    "c_schema_v1"
+  ],
+  "usage_weight": 477.167
+}

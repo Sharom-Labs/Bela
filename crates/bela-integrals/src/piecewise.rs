@@ -1,0 +1,609 @@
+//! Integration of `Piecewise` (`sympy/functions/elementary/piecewise.py`):
+//! `Piecewise._eval_integral` (a continuous antiderivative),
+//! `Piecewise._eval_interval`, `_handle_irel` (conditions free of the
+//! variable) and `_clip`.
+//!
+//! Ported from SymPy 1.14, Copyright (c) SymPy Development Team,
+//! BSD-3-Clause.
+#[allow(unused_imports)]
+use crate::prelude::*;
+#[allow(unused_imports)]
+use bela_sets::prelude::*;
+use bela_simplify::prelude::PwintervalsContext as _;
+#[allow(unused_imports)]
+use bela_simplify::prelude::*;
+
+use crate::error::{Error, Result};
+use crate::expr::{Compound, Expr, Func, Node, Special};
+use crate::hash::ExprMap;
+use crate::traverse::post_order;
+
+use super::integral::EvalKw;
+
+fn is_piecewise(e: &Expr) -> bool {
+    matches!(e.node(), Node::Func(Func::Piecewise, _))
+}
+
+fn is_special(e: &Expr, s: Special) -> bool {
+    matches!(e.node(), Node::Special(t) if *t == s)
+}
+
+/// SymPy's `_illegal`: `nan`, `oo`, `-oo` and `zoo`.
+fn has_illegal(e: &Expr) -> bool {
+    post_order(std::slice::from_ref(e)).iter().any(|n| {
+        matches!(
+            n.node(),
+            Node::Special(
+                Special::NaN
+                    | Special::Infinity
+                    | Special::NegativeInfinity
+                    | Special::ComplexInfinity
+            )
+        )
+    })
+}
+
+/// A piece of `done`: `(a, b, index into abei or -1)`.
+type Done = (Expr, Expr, i64);
+
+/// How `_handle_irel` treats each specialized Piecewise.
+pub(crate) enum Handler<'a> {
+    Integral(&'a EvalKw),
+    Interval(&'a Expr, &'a Expr),
+}
+
+#[cfg(test)]
+#[path = "piecewise/tests.rs"]
+mod tests;
+
+/// `Context` methods of this module (an extension trait: inherent
+/// methods cannot be added to the kernel's type from this crate).
+pub(crate) trait PiecewiseContextInternal {
+    /// `f` with every inequality periodic in `x` inside it (`sin(x) >= 0`)
+    /// replaced by its solution on the finite interval between `a` and `b`,
+    /// where the two agree. Over all reals such a condition holds on
+    /// infinitely many intervals, so no finite list of pieces describes it.
+    fn pw_restrict_periodic(&self, f: &Expr, x: &Expr, a: &Expr, b: &Expr) -> Result<Expr>;
+    fn ipw_pairs(&self, pw: &Expr) -> Vec<(Expr, Expr)>;
+    /// `_clip(A, B, k)`: `B` split into the part covered by `A` (keyed `k`)
+    /// and the rest (keyed -1).
+    fn pw_clip(&self, aa: (&Expr, &Expr), bb: (&Expr, &Expr), k: i64) -> Vec<Done>;
+    /// The pieces of `[lo, hi]` covered by the intervals `pieces`, keyed
+    /// to the index of the first piece that covers them (-1 for none).
+    fn pw_done(&self, pieces: &[(Expr, Expr)], lo: &Expr, hi: &Expr) -> Vec<Done>;
+    /// The handler of `_handle_irel` applied to `ipw`.
+    fn pw_handle(&self, ipw: &Expr, x: &Expr, h: &Handler) -> Result<Expr>;
+    /// `Piecewise._handle_irel(x, handler)`: None when the conditions
+    /// depend only on `x`, else a Piecewise over the truth values of the
+    /// relationals free of `x`.
+    fn pw_handle_irel(&self, pw: &Expr, x: &Expr, h: &Handler) -> Result<Option<Expr>>;
+    /// `Piecewise._eval_integral(x, **kwargs)`: the antiderivative that is
+    /// continuous across the pieces.
+    fn piecewise_eval_integral(&self, pw: &Expr, x: &Expr, kw: &EvalKw) -> Result<Expr>;
+    fn piecewise_eval_integral_(
+        &self,
+        pw: &Expr,
+        x: &Expr,
+        kw: &EvalKw,
+        first: bool,
+    ) -> Result<Expr>;
+    /// `Piecewise._eval_interval(x, a, b)`.
+    fn piecewise_eval_interval(
+        &self,
+        pw: &Expr,
+        x: &Expr,
+        a: Option<&Expr>,
+        b: Option<&Expr>,
+    ) -> Result<Expr>;
+    fn piecewise_eval_interval_(
+        &self,
+        pw: &Expr,
+        x: &Expr,
+        lo: &Expr,
+        hi: &Expr,
+        first: bool,
+    ) -> Result<Expr>;
+    /// `_eval_interval` with limits of unknown order: both orders, as a
+    /// Piecewise on `lo < hi`.
+    fn pw_interval_symbolic(&self, pw: &Expr, x: &Expr, lo: &Expr, hi: &Expr) -> Result<Expr>;
+    /// `e.replace(Min/Max, lambda m: m.func(*m.args))`: every `Min` and
+    /// `Max` evaluated again.
+    fn touch_minmax(&self, e: &Expr) -> Result<Expr>;
+}
+
+impl PiecewiseContextInternal for crate::Context {
+    fn pw_restrict_periodic(&self, f: &Expr, x: &Expr, a: &Expr, b: &Expr) -> Result<Expr> {
+        let real = |e: &Expr| {
+            let known = crate::assume::facts(e);
+            known.real() == Some(true) && known.finite() == Some(true)
+        };
+        if !real(a) || !real(b) {
+            return Ok(f.clone());
+        }
+        let mut solved: ExprMap<Expr> = ExprMap::default();
+        for relation in post_order(std::slice::from_ref(f)) {
+            let Node::Compound(
+                Compound::StrictLessThan
+                | Compound::LessThan
+                | Compound::StrictGreaterThan
+                | Compound::GreaterThan,
+                sides,
+            ) = relation.node()
+            else {
+                continue;
+            };
+            let difference = self.sub(&sides[0], &sides[1])?;
+            if !self.free_symbols(&difference).contains(x)
+                || !matches!(self.periodicity(&difference, x, false)?, Some(p) if !p.is_zero())
+            {
+                continue;
+            }
+            let interval = if self.is_lt(a, b) == Some(true) {
+                self.interval(a, b, false, false)?
+            } else if self.is_lt(b, a) == Some(true) {
+                self.interval(b, a, false, false)?
+            } else {
+                return Ok(f.clone());
+            };
+            // An unsolved inequality stays; the piecewise code declines it.
+            match self.solve_univariate_inequality_full(&relation, x, true, &interval, false) {
+                Ok(solution) => {
+                    solved.insert(relation.clone(), solution);
+                }
+                Err(Error::NotImplemented(_) | Error::Unsupported(_)) => {}
+                Err(err) => return Err(err),
+            }
+        }
+        Ok(if solved.is_empty() {
+            f.clone()
+        } else {
+            self.xreplace_one(f, &solved)
+        })
+    }
+    fn ipw_pairs(&self, pw: &Expr) -> Vec<(Expr, Expr)> {
+        pw.args()
+            .iter()
+            .map(|p| (p.args()[0].clone(), p.args()[1].clone()))
+            .collect()
+    }
+    fn pw_clip(&self, aa: (&Expr, &Expr), bb: (&Expr, &Expr), k: i64) -> Vec<Done> {
+        let (a, b) = bb;
+        let (c, d) = aa;
+        let mn = |p: &Expr, q: &Expr| self.func_(Func::Min, vec![p.clone(), q.clone()]);
+        let mx = |p: &Expr, q: &Expr| self.func_(Func::Max, vec![p.clone(), q.clone()]);
+        let c = mn(&mx(c, a), b);
+        let d = mn(&mx(d, a), b);
+        let a = mn(a, b);
+        let mut p: Vec<Done> = vec![];
+        if a != c {
+            p.push((a.clone(), c.clone(), -1));
+        }
+        if c != d {
+            p.push((c.clone(), d.clone(), k));
+        }
+        if *b != d {
+            if d == c && p.last().is_some_and(|l| l.2 == -1) {
+                let l = p.last_mut().unwrap();
+                l.1 = b.clone();
+            } else {
+                p.push((d, b.clone(), -1));
+            }
+        }
+        p
+    }
+    fn pw_done(&self, pieces: &[(Expr, Expr)], lo: &Expr, hi: &Expr) -> Vec<Done> {
+        let (oo, noo) = (self.oo(), self.neg_oo());
+        let mut done: Vec<Done> = vec![(lo.clone(), hi.clone(), -1)];
+        for (k, p) in pieces.iter().enumerate() {
+            if p.0 == noo && p.1 == oo {
+                for d in done.iter_mut() {
+                    if d.2 == -1 {
+                        d.2 = k as i64;
+                    }
+                }
+                break;
+            }
+            for j in (0..done.len()).rev() {
+                if done[j].2 == -1 {
+                    let (a, b) = (done[j].0.clone(), done[j].1.clone());
+                    let clipped = self.pw_clip((&p.0, &p.1), (&a, &b), k as i64);
+                    done.splice(j..j + 1, clipped);
+                }
+            }
+        }
+        done.retain(|(a, b, _)| a != b);
+        done
+    }
+    fn pw_handle(&self, ipw: &Expr, x: &Expr, h: &Handler) -> Result<Expr> {
+        match h {
+            Handler::Integral(kw) => {
+                if is_piecewise(ipw) {
+                    self.piecewise_eval_integral_(ipw, x, kw, false)
+                } else {
+                    self.integrate_kw(ipw, x, kw)
+                }
+            }
+            Handler::Interval(lo, hi) => {
+                if is_piecewise(ipw) {
+                    self.piecewise_eval_interval_(ipw, x, lo, hi, false)
+                } else {
+                    self.eval_interval(ipw, x, Some(lo), Some(hi))
+                }
+            }
+        }
+    }
+    fn pw_handle_irel(&self, pw: &Expr, x: &Expr, h: &Handler) -> Result<Option<Expr>> {
+        let mut irel: Vec<Expr> = vec![];
+        for n in post_order(std::slice::from_ref(pw)) {
+            if matches!(n.node(), Node::Compound(k, _) if k.is_relational())
+                && !self.free_symbols(&n).contains(x)
+                && !irel.contains(&n)
+            {
+                irel.push(n);
+            }
+        }
+        if irel.is_empty() {
+            return Ok(None);
+        }
+        crate::order::ordered(&mut irel);
+        let n = irel.len();
+        let mut args: Vec<(Expr, Vec<Expr>)> = vec![];
+        let mut exprinorder: Vec<Expr> = vec![];
+        let mut expr = self.zero();
+        let tru = self.special(Special::True);
+        for mask in 0..(1u64 << n) {
+            // `product((1, 0), repeat=n)`: ones first, the first relational
+            // varying slowest.
+            let truth: Vec<bool> = (0..n).map(|i| (mask >> (n - 1 - i)) & 1 == 0).collect();
+            let reps: ExprMap<Expr> = irel
+                .iter()
+                .zip(&truth)
+                .map(|(r, t)| (r.clone(), self.boolean(*t)))
+                .collect();
+            let mut cond = if !truth.contains(&true) {
+                None
+            } else {
+                let andargs: Vec<Expr> = irel
+                    .iter()
+                    .zip(&truth)
+                    .filter(|(_, t)| **t)
+                    .map(|(r, _)| r.clone())
+                    .collect();
+                let mut free: Vec<Expr> = vec![];
+                for a in &andargs {
+                    for s in self.free_symbols(a) {
+                        if !free.contains(&s) {
+                            free.push(s);
+                        }
+                    }
+                }
+                // Solving over the reals loses the values where a side isn't
+                // real: `Ne(log(a), 0)` also holds for a negative `a`.
+                let real_sides = free.len() == 1 && {
+                    let r = self.dummy(None, &[(crate::assume::Fact::Real, true)], None)?;
+                    andargs.iter().all(|a| {
+                        a.args().iter().all(|side| {
+                            let (num, den) =
+                                self.as_numer_denom(&self.xreplace1(side, &free[0], &r));
+                            [num, den]
+                                .iter()
+                                .all(|e| crate::assume::facts(e).extended_real() == Some(true))
+                        })
+                    })
+                };
+                let t = if real_sides {
+                    match self.reduce_inequalities(&andargs, &free) {
+                        Ok(t) => t,
+                        Err(
+                            Error::InvalidArgument(_)
+                            | Error::NotImplemented(_)
+                            | Error::Unsupported(_),
+                        ) => {
+                            let parts = andargs
+                                .iter()
+                                .map(|a| self.solve_inequality_(a, &free[0], true))
+                                .collect::<Result<Vec<_>>>()?;
+                            self.and_or(true, parts)?
+                        }
+                        Err(e) => return Err(e),
+                    }
+                } else {
+                    self.and_or(true, andargs.clone())?
+                };
+                // A periodic condition holds on a lattice of intervals. An
+                // integral over its variable can solve the inequality on
+                // its own interval, but not read that membership.
+                let membership =
+                    |e: &Expr| matches!(e.node(), Node::Compound(Compound::Contains, _));
+                let t = if crate::traverse::has_where(&t, membership) {
+                    self.and_or(true, andargs)?
+                } else {
+                    t
+                };
+                if is_special(&t, Special::False) {
+                    continue;
+                }
+                Some(t)
+            };
+            // `self.xreplace(reps)` raises what rebuilding raises
+            // (`hermite(-1, 4)`: ValueError).
+            let replaced = crate::subs::xreplace(std::slice::from_ref(pw), &reps)?
+                .pop()
+                .unwrap();
+            expr = self.pw_handle(&replaced, x, h)?;
+            if is_piecewise(&expr) && expr.args().len() == 1 {
+                let (e, ec) = (
+                    expr.args()[0].args()[0].clone(),
+                    expr.args()[0].args()[1].clone(),
+                );
+                expr = e;
+                cond = Some(self.and_or(true, vec![ec, cond.unwrap_or_else(|| tru.clone())])?);
+            }
+            if let Some(c) = cond {
+                match args.iter_mut().find(|(e, _)| *e == expr) {
+                    Some((_, cs)) => cs.push(c),
+                    None => args.push((expr.clone(), vec![c])),
+                }
+                exprinorder.push(expr.clone());
+            }
+        }
+        let mut pairs = vec![];
+        let mut seen: Vec<Expr> = vec![];
+        for e in exprinorder {
+            if seen.contains(&e) {
+                continue;
+            }
+            seen.push(e.clone());
+            let cs = args.iter().find(|(k, _)| *k == e).unwrap().1.clone();
+            pairs.push((e, self.and_or(false, cs)?));
+        }
+        pairs.push((expr, tru));
+        Ok(Some(self.piecewise(pairs, true)))
+    }
+    fn piecewise_eval_integral(&self, pw: &Expr, x: &Expr, kw: &EvalKw) -> Result<Expr> {
+        self.piecewise_eval_integral_(pw, x, kw, true)
+    }
+    fn piecewise_eval_integral_(
+        &self,
+        pw: &Expr,
+        x: &Expr,
+        kw: &EvalKw,
+        first: bool,
+    ) -> Result<Expr> {
+        if first {
+            if let Some(r) = self.pw_handle_irel(pw, x, &Handler::Integral(kw))? {
+                return Ok(r);
+            }
+        }
+        let pairs = self.ipw_pairs(pw);
+        let Some(mut abei) = self.piecewise_intervals(&pairs, x, false)? else {
+            return self.integral_indef(pw, x);
+        };
+        let pieces: Vec<(Expr, Expr)> = abei
+            .iter()
+            .map(|(a, b, _, _)| (a.clone(), b.clone()))
+            .collect();
+        let (oo, noo) = (self.oo(), self.neg_oo());
+        let done = self.pw_done(&pieces, &noo, &oo);
+        let undefined = done.iter().any(|d| d.2 == -1);
+        if undefined {
+            abei.push((noo.clone(), oo.clone(), self.nan(), usize::MAX));
+        }
+        let entry = |i: i64| -> &(Expr, Expr, Expr, usize) {
+            if i < 0 {
+                abei.last().unwrap()
+            } else {
+                &abei[i as usize]
+            }
+        };
+        let mut out = vec![];
+        let mut sum: Option<Expr> = None;
+        for (a, b, i) in &done {
+            let (_, _, e, idx) = entry(*i);
+            let anti = self.integrate_kw(e, x, kw)?;
+            sum = Some(match sum {
+                None => anti.clone(),
+                Some(s) => {
+                    let s = self.subs_(&s, x, a)?;
+                    let e = self.eval_interval(&anti, x, Some(a), Some(x))?;
+                    if has_illegal(&s) || has_illegal(&e) {
+                        anti.clone()
+                    } else {
+                        self.add_(vec![s, e])
+                    }
+                }
+            });
+            let cond = if *b == oo {
+                self.special(Special::True)
+            } else {
+                let k = if *idx == usize::MAX {
+                    pairs.len() - 1
+                } else {
+                    *idx
+                };
+                let c = self.subs_(&pairs[k].1, x, b)?;
+                let kind = if is_special(&c, Special::False) {
+                    Compound::StrictLessThan
+                } else {
+                    Compound::LessThan
+                };
+                self.relational(kind, x, b)?
+            };
+            out.push((sum.clone().unwrap(), cond));
+        }
+        Ok(self.piecewise(out, true))
+    }
+    fn piecewise_eval_interval(
+        &self,
+        pw: &Expr,
+        x: &Expr,
+        a: Option<&Expr>,
+        b: Option<&Expr>,
+    ) -> Result<Expr> {
+        match (a, b) {
+            (Some(a), Some(b)) => self.piecewise_eval_interval_(pw, x, a, b, true),
+            _ => self.expr_eval_interval(pw, x, a, b),
+        }
+    }
+    fn piecewise_eval_interval_(
+        &self,
+        pw: &Expr,
+        x: &Expr,
+        lo: &Expr,
+        hi: &Expr,
+        first: bool,
+    ) -> Result<Expr> {
+        let (oo, noo) = (self.oo(), self.neg_oo());
+        if first {
+            if let Some(r) = self.pw_handle_irel(pw, x, &Handler::Interval(lo, hi))? {
+                return Ok(r);
+            }
+            let lt = self.relational(Compound::StrictLessThan, lo, hi)?;
+            if is_special(&lt, Special::False) || *lo == oo || *hi == noo {
+                let rv = self.piecewise_eval_interval_(pw, x, hi, lo, false)?;
+                return Ok(if is_piecewise(&rv) {
+                    let pairs = self
+                        .ipw_pairs(&rv)
+                        .into_iter()
+                        .map(|(e, c)| (self.neg_(&e), c))
+                        .collect();
+                    self.piecewise(pairs, true)
+                } else {
+                    self.neg_(&rv)
+                });
+            }
+            if !(is_special(&lt, Special::True) || *hi == oo || *lo == noo) {
+                return self.pw_interval_symbolic(pw, x, lo, hi);
+            }
+        }
+        let pairs = self.ipw_pairs(pw);
+        let Some(abei) = self.piecewise_intervals(&pairs, x, false)? else {
+            let d = self.diff1(pw, x)?;
+            return self.integral_opt(&d, x, Some(lo), Some(hi));
+        };
+        let pieces: Vec<(Expr, Expr)> = abei
+            .iter()
+            .map(|(a, b, _, _)| (a.clone(), b.clone()))
+            .collect();
+        let done = self.pw_done(&pieces, lo, hi);
+        let mut sum = self.zero();
+        let mut defined = Vec::new();
+        let count = done.len();
+        for (position, (a, b, i)) in done.into_iter().enumerate() {
+            let contribution = if i == -1 {
+                self.nan()
+            } else {
+                self.eval_interval(&abei[i as usize].2, x, Some(&a), Some(&b))?
+            };
+            // A gap or undefined contribution is harmless exactly when its
+            // clipped interval has zero length. Keep this condition even for
+            // an initial gap: a symbolic lower bound can lie inside the
+            // following defined piece. Poisoning the sum (or returning nan
+            // before seeing that piece) loses those valid parameter values.
+            if is_special(&contribution, Special::NaN) {
+                // Keep the usual closed upper-endpoint guard for a tail.
+                // Internal gaps use equality so coincident Min/Max bounds
+                // simplify after the symbolic-limit substitution.
+                let empty = if position + 1 == count {
+                    self.relational(Compound::LessThan, &b, &a)?
+                } else {
+                    self.relational(Compound::Equality, &a, &b)?
+                };
+                if is_special(&empty, Special::False) {
+                    return Ok(self.nan());
+                }
+                if !is_special(&empty, Special::True) {
+                    defined.push(empty);
+                }
+                continue;
+            }
+            sum = self.add_(vec![sum, contribution]);
+        }
+        if defined.is_empty() {
+            Ok(sum)
+        } else {
+            let condition = self.and_or(true, defined)?;
+            Ok(self.piecewise(
+                vec![(sum, condition), (self.nan(), self.special(Special::True))],
+                true,
+            ))
+        }
+    }
+    fn pw_interval_symbolic(&self, pw: &Expr, x: &Expr, lo: &Expr, hi: &Expr) -> Result<Expr> {
+        use crate::build::compare::is_comparable;
+        let da = self.dummy(Some("lo"), &[], None)?;
+        let db = self.dummy(Some("hi"), &[], None)?;
+        let a = if is_comparable(lo) {
+            lo.clone()
+        } else {
+            da.clone()
+        };
+        let b = if is_comparable(hi) {
+            hi.clone()
+        } else {
+            db.clone()
+        };
+        let pos = self.piecewise_eval_interval_(pw, x, &a, &b, false)?;
+        let m = |p: &[(&Expr, &Expr)]| -> ExprMap<Expr> {
+            p.iter()
+                .map(|(k, v)| ((*k).clone(), (*v).clone()))
+                .collect()
+        };
+        let (mut neg, mut pos) = if a == da && b == db {
+            (
+                self.neg_(&self.xreplace_one(&pos, &m(&[(&da, hi), (&db, lo)]))),
+                self.xreplace_one(&pos, &m(&[(&da, lo), (&db, hi)])),
+            )
+        } else {
+            (
+                self.neg_(&self.piecewise_eval_interval_(pw, x, hi, lo, false)?),
+                self.xreplace_one(&pos, &m(&[(&da, lo), (&db, hi)])),
+            )
+        };
+        let p = self.dummy(Some(""), &[(crate::assume::Fact::Positive, true)], None)?;
+        let is_sym = |e: &Expr| matches!(e.node(), Node::Symbol(_));
+        if is_sym(lo) {
+            pos = self.xreplace_one(&pos, &m(&[(lo, &self.sub_(hi, &p))]));
+            pos = self.xreplace_one(&pos, &m(&[(&p, &self.sub_(hi, lo))]));
+            neg = self.xreplace_one(&neg, &m(&[(lo, &self.add_(vec![hi.clone(), p.clone()]))]));
+            neg = self.xreplace_one(&neg, &m(&[(&p, &self.sub_(lo, hi))]));
+        } else if is_sym(hi) {
+            pos = self.xreplace_one(&pos, &m(&[(hi, &self.add_(vec![lo.clone(), p.clone()]))]));
+            pos = self.xreplace_one(&pos, &m(&[(&p, &self.sub_(hi, lo))]));
+            neg = self.xreplace_one(&neg, &m(&[(hi, &self.sub_(lo, &p))]));
+            neg = self.xreplace_one(&neg, &m(&[(&p, &self.sub_(lo, hi))]));
+        }
+        let neg = self.touch_minmax(&neg)?;
+        let pos = self.touch_minmax(&pos)?;
+        let tru = self.special(Special::True);
+        let rv = if a == da {
+            let c = self.relational(Compound::StrictLessThan, lo, hi)?;
+            self.piecewise(vec![(pos.clone(), c), (neg.clone(), tru)], true)
+        } else {
+            let c = self.relational(Compound::StrictLessThan, hi, lo)?;
+            self.piecewise(vec![(neg.clone(), c), (pos.clone(), tru)], true)
+        };
+        if is_special(&rv, Special::NaN) {
+            return Err(Error::InvalidArgument(
+                "Can't integrate across undefined region.".into(),
+            ));
+        }
+        if is_piecewise(&pos) || is_piecewise(&neg) {
+            return self.piecewise_fold(&rv, None);
+        }
+        Ok(rv)
+    }
+    fn touch_minmax(&self, e: &Expr) -> Result<Expr> {
+        let mut memo: ExprMap<Expr> = ExprMap::default();
+        for n in post_order(std::slice::from_ref(e)) {
+            let args: Vec<Expr> = n.args().iter().map(|a| memo[a].clone()).collect();
+            let r = match n.node() {
+                Node::Func(f @ (Func::Min | Func::Max), _) => self.func_(*f, args),
+                _ if args.as_slice() != n.args() => self.rebuild(n.node(), args)?,
+                _ => n.clone(),
+            };
+            memo.insert(n, r);
+        }
+        Ok(memo.remove(e).unwrap())
+    }
+}

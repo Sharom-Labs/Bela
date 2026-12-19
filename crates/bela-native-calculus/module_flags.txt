@@ -1,0 +1,3 @@
+# cfg/skip only (privacy is pub after the split); per-file comments override.
+epath9_reconstruct skip
+epath9_unicode skip

@@ -1,0 +1,993 @@
+[
+  {
+    "index": 12,
+    "call": "Matrix(1, 1, [(oo - Rational(-5, 6))]).diagonalize()",
+    "case": {
+      "desc": [
+        "matrix",
+        1,
+        1,
+        [
+          [
+            "sub",
+            [
+              "const",
+              "oo"
+            ],
+            [
+              "rat",
+              -5,
+              6
+            ]
+          ]
+        ]
+      ],
+      "kind": "matrix",
+      "op": "diagonalize",
+      "arg": null
+    }
+  },
+  {
+    "index": 16,
+    "call": "Matrix(1, 1, [oo]).diagonalize()",
+    "case": {
+      "desc": [
+        "matrix",
+        1,
+        1,
+        [
+          [
+            "const",
+            "oo"
+          ]
+        ]
+      ],
+      "kind": "matrix",
+      "op": "diagonalize",
+      "arg": null
+    }
+  },
+  {
+    "index": 59,
+    "call": "sorted(Matrix(3, 3, [Integer(5), Integer(-1), Integer(2), Integer(3), (n - Float('0.1')), Integer(3), Integer(1), zeta(nan, Float('1e-20')), y]).eigenvals().items(), key=str)",
+    "case": {
+      "desc": [
+        "matrix",
+        3,
+        3,
+        [
+          [
+            "int",
+            5
+          ],
+          [
+            "int",
+            -1
+          ],
+          [
+            "int",
+            2
+          ],
+          [
+            "int",
+            3
+          ],
+          [
+            "sub",
+            [
+              "sym",
+              "n"
+            ],
+            [
+              "float",
+              "0.1",
+              null
+            ]
+          ],
+          [
+            "int",
+            3
+          ],
+          [
+            "int",
+            1
+          ],
+          [
+            "fn",
+            "zeta",
+            [
+              "const",
+              "nan"
+            ],
+            [
+              "float",
+              "1e-20",
+              null
+            ]
+          ],
+          [
+            "sym",
+            "y"
+          ]
+        ]
+      ],
+      "kind": "matrix",
+      "op": "eigenvals",
+      "arg": null
+    }
+  },
+  {
+    "index": 60,
+    "call": "sorted(Matrix(3, 3, [Integer(0), Integer(-1), Integer(2), Integer(0), Integer(0), Integer(1), Integer(1), nan, Integer(0)]).eigenvals().items(), key=str)",
+    "case": {
+      "desc": [
+        "matrix",
+        3,
+        3,
+        [
+          [
+            "int",
+            0
+          ],
+          [
+            "int",
+            -1
+          ],
+          [
+            "int",
+            2
+          ],
+          [
+            "int",
+            0
+          ],
+          [
+            "int",
+            0
+          ],
+          [
+            "int",
+            1
+          ],
+          [
+            "int",
+            1
+          ],
+          [
+            "const",
+            "nan"
+          ],
+          [
+            "int",
+            0
+          ]
+        ]
+      ],
+      "kind": "matrix",
+      "op": "eigenvals",
+      "arg": null
+    }
+  },
+  {
+    "index": 64,
+    "call": "Matrix(2, 2, [(p + Rational(3, 4)), log(Float('-0.0')), Integer(3), (Rational(-1, 2)*r)]).diagonalize()",
+    "case": {
+      "desc": [
+        "matrix",
+        2,
+        2,
+        [
+          [
+            "add",
+            [
+              "sym",
+              "p"
+            ],
+            [
+              "rat",
+              3,
+              4
+            ]
+          ],
+          [
+            "fn",
+            "log",
+            [
+              "float",
+              "-0.0",
+              null
+            ]
+          ],
+          [
+            "int",
+            3
+          ],
+          [
+            "mul",
+            [
+              "rat",
+              -1,
+              2
+            ],
+            [
+              "sym",
+              "r"
+            ]
+          ]
+        ]
+      ],
+      "kind": "matrix",
+      "op": "diagonalize",
+      "arg": null
+    }
+  },
+  {
+    "index": 67,
+    "call": "Matrix(2, 2, [Integer(0), log(Integer(0)), Integer(1), Integer(0)]).diagonalize()",
+    "case": {
+      "desc": [
+        "matrix",
+        2,
+        2,
+        [
+          [
+            "int",
+            0
+          ],
+          [
+            "fn",
+            "log",
+            [
+              "int",
+              0
+            ]
+          ],
+          [
+            "int",
+            1
+          ],
+          [
+            "int",
+            0
+          ]
+        ]
+      ],
+      "kind": "matrix",
+      "op": "diagonalize",
+      "arg": null
+    }
+  },
+  {
+    "index": 83,
+    "call": "Matrix(3, 3, [(r - -oo), exp(Rational(1, 2)), Integer(-1), Integer(2), Integer(1), Integer(0), Integer(5), (x)**(Integer(-1)), Integer(2)]).eigenvects()",
+    "case": {
+      "desc": [
+        "matrix",
+        3,
+        3,
+        [
+          [
+            "sub",
+            [
+              "sym",
+              "r"
+            ],
+            [
+              "const",
+              "-oo"
+            ]
+          ],
+          [
+            "fn",
+            "exp",
+            [
+              "rat",
+              1,
+              2
+            ]
+          ],
+          [
+            "int",
+            -1
+          ],
+          [
+            "int",
+            2
+          ],
+          [
+            "int",
+            1
+          ],
+          [
+            "int",
+            0
+          ],
+          [
+            "int",
+            5
+          ],
+          [
+            "pow",
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "int",
+              -1
+            ]
+          ],
+          [
+            "int",
+            2
+          ]
+        ]
+      ],
+      "kind": "matrix",
+      "op": "eigenvects",
+      "arg": null
+    }
+  },
+  {
+    "index": 85,
+    "call": "Matrix(2, 2, [(Integer(0) - -oo), Integer(1), Integer(2), Integer(1)]).eigenvects()",
+    "case": {
+      "desc": [
+        "matrix",
+        2,
+        2,
+        [
+          [
+            "sub",
+            [
+              "int",
+              0
+            ],
+            [
+              "const",
+              "-oo"
+            ]
+          ],
+          [
+            "int",
+            1
+          ],
+          [
+            "int",
+            2
+          ],
+          [
+            "int",
+            1
+          ]
+        ]
+      ],
+      "kind": "matrix",
+      "op": "eigenvects",
+      "arg": null
+    }
+  },
+  {
+    "index": 131,
+    "call": "Matrix(2, 2, [Integer(3), -oo, Integer(0), (x - Integer(3))]).eigenvects()",
+    "case": {
+      "desc": [
+        "matrix",
+        2,
+        2,
+        [
+          [
+            "int",
+            3
+          ],
+          [
+            "const",
+            "-oo"
+          ],
+          [
+            "int",
+            0
+          ],
+          [
+            "sub",
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "int",
+              3
+            ]
+          ]
+        ]
+      ],
+      "kind": "matrix",
+      "op": "eigenvects",
+      "arg": null
+    }
+  },
+  {
+    "index": 132,
+    "call": "Matrix(2, 2, [Integer(0), -oo, Integer(0), x]).eigenvects()",
+    "case": {
+      "desc": [
+        "matrix",
+        2,
+        2,
+        [
+          [
+            "int",
+            0
+          ],
+          [
+            "const",
+            "-oo"
+          ],
+          [
+            "int",
+            0
+          ],
+          [
+            "sym",
+            "x"
+          ]
+        ]
+      ],
+      "kind": "matrix",
+      "op": "eigenvects",
+      "arg": null
+    }
+  },
+  {
+    "index": 206,
+    "call": "Matrix(3, 3, [(p - Integer(1)), Integer(3), (-z), (c - Float('-2.5', 5)), (r + -oo), Integer(2), Integer(-1), Integer(2), Integer(0)]).eigenvects()",
+    "case": {
+      "desc": [
+        "matrix",
+        3,
+        3,
+        [
+          [
+            "sub",
+            [
+              "sym",
+              "p"
+            ],
+            [
+              "int",
+              1
+            ]
+          ],
+          [
+            "int",
+            3
+          ],
+          [
+            "neg",
+            [
+              "sym",
+              "z"
+            ]
+          ],
+          [
+            "sub",
+            [
+              "sym",
+              "c"
+            ],
+            [
+              "float",
+              "-2.5",
+              5
+            ]
+          ],
+          [
+            "add",
+            [
+              "sym",
+              "r"
+            ],
+            [
+              "const",
+              "-oo"
+            ]
+          ],
+          [
+            "int",
+            2
+          ],
+          [
+            "int",
+            -1
+          ],
+          [
+            "int",
+            2
+          ],
+          [
+            "int",
+            0
+          ]
+        ]
+      ],
+      "kind": "matrix",
+      "op": "eigenvects",
+      "arg": null
+    }
+  },
+  {
+    "index": 208,
+    "call": "sorted(Matrix(2, 2, [Integer(1), (Float('3.14159')*p*Float('3.14159', 30)), -oo, Integer(5)]).eigenvals().items(), key=str)",
+    "case": {
+      "desc": [
+        "matrix",
+        2,
+        2,
+        [
+          [
+            "int",
+            1
+          ],
+          [
+            "mul",
+            [
+              "float",
+              "3.14159",
+              null
+            ],
+            [
+              "sym",
+              "p"
+            ],
+            [
+              "float",
+              "3.14159",
+              30
+            ]
+          ],
+          [
+            "const",
+            "-oo"
+          ],
+          [
+            "int",
+            5
+          ]
+        ]
+      ],
+      "kind": "matrix",
+      "op": "eigenvals",
+      "arg": null
+    }
+  },
+  {
+    "index": 211,
+    "call": "sorted(Matrix(2, 2, [Integer(1), x, -oo, Integer(5)]).eigenvals().items(), key=str)",
+    "case": {
+      "desc": [
+        "matrix",
+        2,
+        2,
+        [
+          [
+            "int",
+            1
+          ],
+          [
+            "sym",
+            "x"
+          ],
+          [
+            "const",
+            "-oo"
+          ],
+          [
+            "int",
+            5
+          ]
+        ]
+      ],
+      "kind": "matrix",
+      "op": "eigenvals",
+      "arg": null
+    }
+  },
+  {
+    "index": 213,
+    "call": "Matrix(3, 3, [(p - Integer(1)), Integer(1), Integer(0), Integer(0), -oo, Integer(2), Integer(-1), Integer(2), Integer(0)]).eigenvects()",
+    "case": {
+      "desc": [
+        "matrix",
+        3,
+        3,
+        [
+          [
+            "sub",
+            [
+              "sym",
+              "p"
+            ],
+            [
+              "int",
+              1
+            ]
+          ],
+          [
+            "int",
+            1
+          ],
+          [
+            "int",
+            0
+          ],
+          [
+            "int",
+            0
+          ],
+          [
+            "const",
+            "-oo"
+          ],
+          [
+            "int",
+            2
+          ],
+          [
+            "int",
+            -1
+          ],
+          [
+            "int",
+            2
+          ],
+          [
+            "int",
+            0
+          ]
+        ]
+      ],
+      "kind": "matrix",
+      "op": "eigenvects",
+      "arg": null
+    }
+  },
+  {
+    "index": 224,
+    "call": "sorted(Matrix(3, 3, [Integer(0), (Integer(10)/Integer(0)), Integer(1), (n*r), Abs(Integer(2)), Integer(-1), Integer(1), Integer(5), Integer(2)]).eigenvals().items(), key=str)",
+    "case": {
+      "desc": [
+        "matrix",
+        3,
+        3,
+        [
+          [
+            "int",
+            0
+          ],
+          [
+            "div",
+            [
+              "int",
+              10
+            ],
+            [
+              "int",
+              0
+            ]
+          ],
+          [
+            "int",
+            1
+          ],
+          [
+            "mul",
+            [
+              "sym",
+              "n"
+            ],
+            [
+              "sym",
+              "r"
+            ]
+          ],
+          [
+            "fn",
+            "Abs",
+            [
+              "int",
+              2
+            ]
+          ],
+          [
+            "int",
+            -1
+          ],
+          [
+            "int",
+            1
+          ],
+          [
+            "int",
+            5
+          ],
+          [
+            "int",
+            2
+          ]
+        ]
+      ],
+      "kind": "matrix",
+      "op": "eigenvals",
+      "arg": null
+    }
+  },
+  {
+    "index": 225,
+    "call": "sorted(Matrix(2, 2, [Integer(0), (Integer(1)/Integer(0)), x, Integer(2)]).eigenvals().items(), key=str)",
+    "case": {
+      "desc": [
+        "matrix",
+        2,
+        2,
+        [
+          [
+            "int",
+            0
+          ],
+          [
+            "div",
+            [
+              "int",
+              1
+            ],
+            [
+              "int",
+              0
+            ]
+          ],
+          [
+            "sym",
+            "x"
+          ],
+          [
+            "int",
+            2
+          ]
+        ]
+      ],
+      "kind": "matrix",
+      "op": "eigenvals",
+      "arg": null
+    }
+  },
+  {
+    "index": 255,
+    "call": "Matrix(2, 2, [fresnels(Rational(3, 4)), p, Integer(1), (z*x*-oo)]).charpoly(Symbol('lamda')).as_expr()",
+    "case": {
+      "desc": [
+        "matrix",
+        2,
+        2,
+        [
+          [
+            "fn",
+            "fresnels",
+            [
+              "rat",
+              3,
+              4
+            ]
+          ],
+          [
+            "sym",
+            "p"
+          ],
+          [
+            "int",
+            1
+          ],
+          [
+            "mul",
+            [
+              "sym",
+              "z"
+            ],
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "const",
+              "-oo"
+            ]
+          ]
+        ]
+      ],
+      "kind": "matrix",
+      "op": "charpoly",
+      "arg": null
+    }
+  },
+  {
+    "index": 257,
+    "call": "Matrix(2, 2, [Integer(0), Integer(0), Integer(1), -oo]).charpoly(Symbol('lamda')).as_expr()",
+    "case": {
+      "desc": [
+        "matrix",
+        2,
+        2,
+        [
+          [
+            "int",
+            0
+          ],
+          [
+            "int",
+            0
+          ],
+          [
+            "int",
+            1
+          ],
+          [
+            "const",
+            "-oo"
+          ]
+        ]
+      ],
+      "kind": "matrix",
+      "op": "charpoly",
+      "arg": null
+    }
+  },
+  {
+    "index": 263,
+    "call": "Matrix(2, 2, [(oo*z), Integer(2), Integer(3), (Rational(-1, 2) + Integer(0) + z)]).charpoly(Symbol('lamda')).as_expr()",
+    "case": {
+      "desc": [
+        "matrix",
+        2,
+        2,
+        [
+          [
+            "mul",
+            [
+              "const",
+              "oo"
+            ],
+            [
+              "sym",
+              "z"
+            ]
+          ],
+          [
+            "int",
+            2
+          ],
+          [
+            "int",
+            3
+          ],
+          [
+            "add",
+            [
+              "rat",
+              -1,
+              2
+            ],
+            [
+              "int",
+              0
+            ],
+            [
+              "sym",
+              "z"
+            ]
+          ]
+        ]
+      ],
+      "kind": "matrix",
+      "op": "charpoly",
+      "arg": null
+    }
+  },
+  {
+    "index": 264,
+    "call": "Matrix(2, 2, [oo, Integer(2), Integer(0), Integer(0)]).charpoly(Symbol('lamda')).as_expr()",
+    "case": {
+      "desc": [
+        "matrix",
+        2,
+        2,
+        [
+          [
+            "const",
+            "oo"
+          ],
+          [
+            "int",
+            2
+          ],
+          [
+            "int",
+            0
+          ],
+          [
+            "int",
+            0
+          ]
+        ]
+      ],
+      "kind": "matrix",
+      "op": "charpoly",
+      "arg": null
+    }
+  },
+  {
+    "index": 149,
+    "call": "Matrix(3, 3, [Integer(0), (Integer(-1))**(Rational(3, 2)), Integer(2), Integer(1), Integer(0), Integer(2), Integer(0), (Integer(4)*-oo), Integer(5)]).singular_values()",
+    "case": {
+      "desc": [
+        "matrix",
+        3,
+        3,
+        [
+          [
+            "int",
+            0
+          ],
+          [
+            "pow",
+            [
+              "int",
+              -1
+            ],
+            [
+              "rat",
+              3,
+              2
+            ]
+          ],
+          [
+            "int",
+            2
+          ],
+          [
+            "int",
+            1
+          ],
+          [
+            "int",
+            0
+          ],
+          [
+            "int",
+            2
+          ],
+          [
+            "int",
+            0
+          ],
+          [
+            "mul",
+            [
+              "int",
+              4
+            ],
+            [
+              "const",
+              "-oo"
+            ]
+          ],
+          [
+            "int",
+            5
+          ]
+        ]
+      ],
+      "kind": "matrix",
+      "op": "singular_values",
+      "arg": null
+    }
+  }
+]

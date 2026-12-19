@@ -1,0 +1,41 @@
+//! Low-level extension bindings, grouped by responsibility.
+
+mod arithmetic;
+mod assumptions;
+mod construction_profile;
+mod constructors;
+mod convert;
+mod elementary;
+mod evaluation;
+pub(super) mod exception_types;
+mod expr;
+pub(crate) mod expression;
+mod function;
+mod inspection;
+mod numbers;
+mod ordering;
+mod parameters;
+mod polys;
+mod printing;
+mod program;
+mod registry;
+mod simplify;
+
+pub(crate) use arithmetic::*;
+pub(crate) use assumptions::*;
+pub(crate) use construction_profile::*;
+pub(crate) use constructors::*;
+pub(crate) use convert::*;
+pub(crate) use elementary::*;
+pub(crate) use evaluation::*;
+pub(crate) use expr::*;
+pub(crate) use function::*;
+pub(crate) use inspection::*;
+pub(crate) use numbers::*;
+pub(crate) use ordering::*;
+pub(crate) use parameters::*;
+pub(crate) use polys::*;
+pub(crate) use printing::*;
+pub(crate) use program::*;
+pub(crate) use registry::*;
+pub(crate) use simplify::*;

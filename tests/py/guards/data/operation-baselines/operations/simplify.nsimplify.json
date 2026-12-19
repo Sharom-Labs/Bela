@@ -1,0 +1,50 @@
+{
+  "checker": "ScalarObligation",
+  "claim": "exact bounded scalar obligation",
+  "domain": "Bounded exact scalar inputs; existing default options; no certified equivalence or pole preservation.",
+  "evidence": {
+    "audit": {
+      "mutants_rejected": "32/32",
+      "output_shape_audit": "bela_result_checkers::typed_scalar::tests::typed_scalar_mutation_audit"
+    },
+    "check_supported": false,
+    "default_minimum": "unsupported",
+    "fails_closed": true,
+    "highest": "proved",
+    "levels": [
+      "proved",
+      "inconclusive",
+      "unsupported",
+      "failed"
+    ],
+    "minimum_parameter": "minimum_evidence"
+  },
+  "example": {
+    "args": [
+      "1/2"
+    ],
+    "python": "nsimplify(1/2)",
+    "result": "1/2"
+  },
+  "id": "simplify.nsimplify",
+  "legacy_registration": "sympy.simplify.simplify.nsimplify",
+  "name": "nsimplify",
+  "owner_lane": "simplify",
+  "parameters": [
+    {
+      "name": "a",
+      "required": true,
+      "type": "Expr"
+    }
+  ],
+  "result": "Expr",
+  "revision": 1,
+  "side_conditions": "Bounded ordinary commutative arithmetic. LCM for small integers; discriminant for degrees 1–2; count for nonnegative integer polynomial syntax; replacement by an atom; rational identity or polynomial equivalence with collected/separated shape where applicable.",
+  "status": "typed_core",
+  "summary": "Run nsimplify on the declared native fragment.",
+  "surfaces": [
+    "rust",
+    "c_schema_v1"
+  ],
+  "usage_weight": 57.0
+}

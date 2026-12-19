@@ -1,0 +1,2 @@
+sympy.holonomic.holonomic.DMFdiff
+sympy.holonomic.holonomic.DMFsubs

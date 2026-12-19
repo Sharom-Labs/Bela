@@ -1,0 +1,68 @@
+{
+  "checker": "ExactRewrite",
+  "claim": "exact semantic equivalence",
+  "domain": "Bounded exact scalar inputs; existing default options; no certified equivalence or pole preservation.",
+  "evidence": {
+    "audit": {
+      "checker_audit": {
+        "native": {
+          "crate": "bela-result-checkers",
+          "kinds": {
+            "domain-or-nonfinite": 5,
+            "imaginary-delta": 368,
+            "log-merge": 10,
+            "log-split": 10,
+            "power-merge": 10,
+            "power-split": 10,
+            "real-delta": 368
+          },
+          "mutants": 781,
+          "rejected": 781,
+          "test": "point_checks::branch_hunt_mutation_audit"
+        },
+        "scope": "Rust promotion audit for admitted certificate fragment",
+        "source": "just/fuzzing/simplify_hunt/audit.py"
+      },
+      "output_shape_audit": "bela::typed_core::audit::exact_rewrite_mutation_audit"
+    },
+    "check_supported": false,
+    "default_minimum": "unsupported",
+    "fails_closed": true,
+    "highest": "proved",
+    "levels": [
+      "proved",
+      "inconclusive",
+      "unsupported",
+      "failed"
+    ],
+    "minimum_parameter": "minimum_evidence"
+  },
+  "example": {
+    "args": [
+      "(x**2)**3"
+    ],
+    "python": "powdenest((x**2)**3)",
+    "result": "x**6"
+  },
+  "id": "simplify.powdenest",
+  "legacy_registration": "sympy.simplify.powsimp.powdenest",
+  "name": "powdenest",
+  "owner_lane": "simplify",
+  "parameters": [
+    {
+      "name": "a",
+      "required": true,
+      "type": "Expr"
+    }
+  ],
+  "result": "Expr",
+  "revision": 1,
+  "side_conditions": "Only exact identity or exact normalization of admitted total arithmetic and entire functions. Point agreement does not certify the rewrite. No canonical form or historical poles erased before admission are certified.",
+  "status": "typed_core",
+  "summary": "Run powdenest on the declared native fragment.",
+  "surfaces": [
+    "rust",
+    "c_schema_v1"
+  ],
+  "usage_weight": 52.0
+}

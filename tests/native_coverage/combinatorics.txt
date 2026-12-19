@@ -1,0 +1,8 @@
+sympy.combinatorics.schur_number.SchurNumber.lower_bound
+sympy.combinatorics.polyhedron.Polyhedron.reset
+sympy.combinatorics.polyhedron.Polyhedron.rotate
+sympy.combinatorics.partitions.Partition.sort_key
+sympy.combinatorics.homomorphisms.GroupHomomorphism.is_isomorphism
+sympy.combinatorics.homomorphisms.GroupHomomorphism.is_injective
+sympy.combinatorics.homomorphisms.GroupHomomorphism.is_trivial
+sympy.combinatorics.homomorphisms.GroupHomomorphism.is_surjective

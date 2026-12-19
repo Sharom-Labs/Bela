@@ -1,0 +1,24 @@
+[package]
+name = "bela-stats"
+description = "bela statistics (sympy.stats): random symbols, probability spaces, distributions, processes"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+bela-sets.workspace = true
+bela-polytools.workspace = true
+bela-matrix.workspace = true
+bela-matrices.workspace = true
+bela-simplify.workspace = true
+bela-core.workspace = true
+
+[dev-dependencies]
+bela-polys-factor.workspace = true
+bela-logic.workspace = true
+bela-special.workspace = true
+bela-codegen.workspace = true

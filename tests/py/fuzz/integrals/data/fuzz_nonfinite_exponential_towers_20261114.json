@@ -1,0 +1,66 @@
+[
+  {
+    "index": "outcomes-new-4.jsonl:7",
+    "case": {
+      "desc": [
+        "fn",
+        "bessely",
+        [
+          "pow",
+          [
+            "float",
+            "-0.0",
+            60
+          ],
+          [
+            "sym",
+            "x"
+          ]
+        ],
+        [
+          "fn",
+          "sin",
+          [
+            "fn",
+            "cos",
+            [
+              "sym",
+              "y"
+            ]
+          ]
+        ]
+      ],
+      "kind": "expr",
+      "op": "integrate",
+      "arg": null
+    }
+  },
+  {
+    "index": "outcomes-new-4.jsonl:11",
+    "case": {
+      "desc": [
+        "fn",
+        "bessely",
+        [
+          "pow",
+          [
+            "float",
+            "-0.0",
+            60
+          ],
+          [
+            "sym",
+            "x"
+          ]
+        ],
+        [
+          "int",
+          0
+        ]
+      ],
+      "kind": "expr",
+      "op": "integrate",
+      "arg": null
+    }
+  }
+]

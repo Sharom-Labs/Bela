@@ -1,0 +1,90 @@
+{
+  "certificate": true,
+  "checker": "Differentiate",
+  "context_affinity": "same_context",
+  "cost": "Polynomial",
+  "determinism": "fixed_context_and_thread_parameters",
+  "domain": "PolynomialInSymbol",
+  "errors": [
+    "context_mismatch",
+    "unsupported_domain",
+    "budget",
+    "kernel",
+    "verification"
+  ],
+  "evidence": {
+    "additional_verified_domain": "bounded rational arithmetic and entire sin/cos/exp grammar",
+    "audit": {
+      "kinds": {
+        "missing": 250,
+        "reversed": 250,
+        "scale": 250,
+        "spurious": 250
+      },
+      "mutants": 1000,
+      "native": {
+        "interface": "retired local server",
+        "kinds": {
+          "missing": 250,
+          "reversed": 250,
+          "scale": 250,
+          "spurious": 250
+        },
+        "mutants": 1000,
+        "reject_rate": 1.0,
+        "rejected": 1000,
+        "source": "historical external-claim audit"
+      },
+      "reject_rate": 1.0,
+      "rejected": 1000,
+      "revision": "bb1a3cf5f",
+      "scope": "offline reference oracle; native checker admits only independently certified fragments",
+      "source": "just/fuzzing/calculus_hunt/audit.py"
+    },
+    "checker": "Differentiate",
+    "completeness_levels": [
+      "unknown"
+    ],
+    "fails_closed": true,
+    "levels": [
+      "proved",
+      "checked",
+      "inconclusive",
+      "unsupported",
+      "failed"
+    ],
+    "minimum_parameter": "minimum_evidence"
+  },
+  "evidence_level": "inconclusive",
+  "example": "integrate(x**2, x) -> x**3/3",
+  "id": "calculus.integrate",
+  "legacy_registration": "sympy.integrals.integrals.integrate",
+  "name": "integrate",
+  "owner_lane": "integrals",
+  "parameters": [
+    {
+      "name": "f",
+      "required": true,
+      "type": "Expr"
+    },
+    {
+      "name": "x",
+      "required": true,
+      "type": "Expr"
+    }
+  ],
+  "purity": "context_read",
+  "result": "Expr",
+  "revision": 1,
+  "side_conditions": "The variable is a commutative symbol, and input and result are exact rational polynomials in it; the derivative checker is not mutation-qualified.",
+  "status": "pilot",
+  "summary": "Find an indefinite integral of an exact rational polynomial in x.",
+  "surfaces": [
+    "rust",
+    "python_native",
+    "c_schema_v1",
+    "native_docs"
+  ],
+  "trace": false,
+  "unknown_conditions": "RejectOutsideDomain"
+}

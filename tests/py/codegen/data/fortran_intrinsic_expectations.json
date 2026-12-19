@@ -1,0 +1,43 @@
+{
+  "reference_version": "1.14.0",
+  "method": "Complete original descriptors, unmodified 1.14 then local corrected legacy FunctionCall constructors; never bela values or module patches",
+  "descriptor_corpus_sha256": "aa194d51e60a2b8d7431c72a104087bd00b8badefd67067ecb592a15b9743601",
+  "prelude_sha256": "7d5e6a32ca502f993d08278d0091728b9a4986c88c7c701ab158f9582151486c",
+  "reference_fnodes_sha256": "99d38f90c5668e3369db65df1ec72fc7cb8cb54c5b52a4e5eba5a48bb39131af",
+  "cases": [
+    {
+      "key": [
+        "codegen-ast",
+        "allocated('x'), lbound('arr', dim=2), ubound('a', 0), shape('x'), size(x, 1, 4)"
+      ],
+      "reference": [
+        "FunctionCall(String('allocated'), function_args=(String('x'),))",
+        "FunctionCall(String('lbound'), function_args=(String('arr'), Integer(2)))",
+        "FunctionCall(String('ubound'), function_args=(String('a'),))",
+        "FunctionCall(String('shape'), function_args=(String('x'),))",
+        "FunctionCall(String('size'), function_args=(Symbol('x'), Integer(1), Integer(4)))"
+      ],
+      "corrected": [
+        "FunctionCall(String('allocated'), function_args=(String('x'),))",
+        "FunctionCall(String('lbound'), function_args=(String('arr'), Integer(2)))",
+        "FunctionCall(String('ubound'), function_args=(String('a'), Integer(0)))",
+        "FunctionCall(String('shape'), function_args=(String('x'),))",
+        "FunctionCall(String('size'), function_args=(Symbol('x'), Integer(1), Integer(4)))"
+      ]
+    },
+    {
+      "key": [
+        "codegen-ast",
+        "reshape('a', 'b', 1, 2), reshape('a', 'b', None, 2)"
+      ],
+      "reference": [
+        "FunctionCall(String('reshape'), function_args=(String('a'), String('b'), Integer(1), Integer(2)))",
+        "FunctionCall(String('reshape'), function_args=(String('a'), String('b')))"
+      ],
+      "corrected": [
+        "FunctionCall(String('reshape'), function_args=(String('a'), String('b'), Integer(1), Integer(2)))",
+        "FunctionCall(String('reshape'), function_args=(String('a'), String('b'), NoneToken(), Integer(2)))"
+      ]
+    }
+  ]
+}

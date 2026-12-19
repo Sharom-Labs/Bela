@@ -1,0 +1,44 @@
+{
+  "checker": "None",
+  "domain": "Bounded ordinary QQ polynomial, total arithmetic only; explicit ordinary symbol where required. Total degree at most 8; no expansion flags.",
+  "evidence": {
+    "check_supported": false,
+    "default_minimum": "unsupported",
+    "fails_closed": true,
+    "highest": "unsupported",
+    "levels": [
+      "unsupported",
+      "failed"
+    ],
+    "minimum_parameter": "minimum_evidence"
+  },
+  "example": {
+    "args": [
+      "(x+1)**2"
+    ],
+    "python": "((x+1)**2).expand()",
+    "result": "x**2+2*x+1"
+  },
+  "id": "algebra.expr_expand",
+  "legacy_registration": "sympy.core.expr.Expr.expand",
+  "name": "expr_expand",
+  "owner_lane": "algebra",
+  "parameters": [
+    {
+      "name": "expr",
+      "required": true,
+      "type": "Expr"
+    }
+  ],
+  "result": "Expr",
+  "revision": 1,
+  "side_conditions": "Bounded ordinary QQ polynomial, total arithmetic only; explicit ordinary symbol where required. Total degree at most 8; no expansion flags.",
+  "status": "typed_core",
+  "summary": "Run expr_expand on the declared native fragment.",
+  "surfaces": [
+    "rust",
+    "python_native",
+    "c_schema_v1"
+  ],
+  "usage_weight": 223.333
+}

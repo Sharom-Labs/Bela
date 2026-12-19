@@ -1,0 +1,51 @@
+# Temporarily deferred shared C-API coverage; these operations are NOT low value.
+# User decision: postpone uncovered sympy.parsing operations, not their public API.
+# module.qualname<TAB>deferred<TAB>reason; exact keys, sorted, no patterns.
+# Already-covered parsing operations remain counted and guarded.
+# Remove an entry when work resumes or it is migrated; stale/covered overlaps fail.
+sympy.parsing.ast_parser.Transform.visit_Constant	deferred	User-requested postponement of parsing C coverage; not a low-value or permanent scope rejection.
+sympy.parsing.ast_parser.Transform.visit_Lambda	deferred	User-requested postponement of parsing C coverage; not a low-value or permanent scope rejection.
+sympy.parsing.ast_parser.Transform.visit_Name	deferred	User-requested postponement of parsing C coverage; not a low-value or permanent scope rejection.
+sympy.parsing.ast_parser.parse_expr	deferred	User-requested postponement of parsing C coverage; not a low-value or permanent scope rejection.
+sympy.parsing.autolev.parse_autolev	deferred	User-requested postponement of parsing C coverage; not a low-value or permanent scope rejection.
+sympy.parsing.c.c_parser.parse_c	deferred	User-requested postponement of parsing C coverage; not a low-value or permanent scope rejection.
+sympy.parsing.fortran.fortran_parser.call_visitor	deferred	User-requested postponement of parsing C coverage; not a low-value or permanent scope rejection.
+sympy.parsing.fortran.fortran_parser.src_to_sympy	deferred	User-requested postponement of parsing C coverage; not a low-value or permanent scope rejection.
+sympy.parsing.latex.check_matrix_delimiters	deferred	User-requested postponement of parsing C coverage; not a low-value or permanent scope rejection.
+sympy.parsing.latex.lark.latex_parser.LarkLaTeXParser.doparse	deferred	User-requested postponement of parsing C coverage; not a low-value or permanent scope rejection.
+sympy.parsing.latex.lark.latex_parser.parse_latex_lark	deferred	User-requested postponement of parsing C coverage; not a low-value or permanent scope rejection.
+sympy.parsing.latex.lark.transformer.TransformToSymPyExpr.adjugate	deferred	User-requested postponement of parsing C coverage; not a low-value or permanent scope rejection.
+sympy.parsing.latex.lark.transformer.TransformToSymPyExpr.function_applied	deferred	User-requested postponement of parsing C coverage; not a low-value or permanent scope rejection.
+sympy.parsing.latex.parse_latex	deferred	User-requested postponement of parsing C coverage; not a low-value or permanent scope rejection.
+sympy.parsing.mathematica.MathematicaParser.parse	deferred	User-requested postponement of parsing C coverage; not a low-value or permanent scope rejection.
+sympy.parsing.mathematica.mathematica	deferred	User-requested postponement of parsing C coverage; not a low-value or permanent scope rejection.
+sympy.parsing.mathematica.parse_mathematica	deferred	User-requested postponement of parsing C coverage; not a low-value or permanent scope rejection.
+sympy.parsing.maxima.parse_maxima	deferred	User-requested postponement of parsing C coverage; not a low-value or permanent scope rejection.
+sympy.parsing.sym_expr.SymPyExpression.convert_to_c	deferred	User-requested postponement of parsing C coverage; not a low-value or permanent scope rejection.
+sympy.parsing.sym_expr.SymPyExpression.convert_to_expr	deferred	User-requested postponement of parsing C coverage; not a low-value or permanent scope rejection.
+sympy.parsing.sym_expr.SymPyExpression.convert_to_fortran	deferred	User-requested postponement of parsing C coverage; not a low-value or permanent scope rejection.
+sympy.parsing.sym_expr.SymPyExpression.convert_to_python	deferred	User-requested postponement of parsing C coverage; not a low-value or permanent scope rejection.
+sympy.parsing.sym_expr.SymPyExpression.return_expr	deferred	User-requested postponement of parsing C coverage; not a low-value or permanent scope rejection.
+sympy.parsing.sympy_parser.AppliedFunction.expand	deferred	User-requested postponement of parsing C coverage; not a low-value or permanent scope rejection.
+sympy.parsing.sympy_parser.EvaluateFalseTransformer.flatten	deferred	User-requested postponement of parsing C coverage; not a low-value or permanent scope rejection.
+sympy.parsing.sympy_parser.EvaluateFalseTransformer.visit_BinOp	deferred	User-requested postponement of parsing C coverage; not a low-value or permanent scope rejection.
+sympy.parsing.sympy_parser.EvaluateFalseTransformer.visit_Call	deferred	User-requested postponement of parsing C coverage; not a low-value or permanent scope rejection.
+sympy.parsing.sympy_parser.EvaluateFalseTransformer.visit_Compare	deferred	User-requested postponement of parsing C coverage; not a low-value or permanent scope rejection.
+sympy.parsing.sympy_parser.auto_number	deferred	User-requested postponement of parsing C coverage; not a low-value or permanent scope rejection.
+sympy.parsing.sympy_parser.auto_symbol	deferred	User-requested postponement of parsing C coverage; not a low-value or permanent scope rejection.
+sympy.parsing.sympy_parser.convert_equals_signs	deferred	User-requested postponement of parsing C coverage; not a low-value or permanent scope rejection.
+sympy.parsing.sympy_parser.convert_xor	deferred	User-requested postponement of parsing C coverage; not a low-value or permanent scope rejection.
+sympy.parsing.sympy_parser.eval_expr	deferred	User-requested postponement of parsing C coverage; not a low-value or permanent scope rejection.
+sympy.parsing.sympy_parser.evaluateFalse	deferred	User-requested postponement of parsing C coverage; not a low-value or permanent scope rejection.
+sympy.parsing.sympy_parser.factorial_notation	deferred	User-requested postponement of parsing C coverage; not a low-value or permanent scope rejection.
+sympy.parsing.sympy_parser.function_exponentiation	deferred	User-requested postponement of parsing C coverage; not a low-value or permanent scope rejection.
+sympy.parsing.sympy_parser.implicit_application	deferred	User-requested postponement of parsing C coverage; not a low-value or permanent scope rejection.
+sympy.parsing.sympy_parser.implicit_multiplication	deferred	User-requested postponement of parsing C coverage; not a low-value or permanent scope rejection.
+sympy.parsing.sympy_parser.implicit_multiplication_application	deferred	User-requested postponement of parsing C coverage; not a low-value or permanent scope rejection.
+sympy.parsing.sympy_parser.lambda_notation	deferred	User-requested postponement of parsing C coverage; not a low-value or permanent scope rejection.
+sympy.parsing.sympy_parser.parse_expr	deferred	User-requested postponement of parsing C coverage; not a low-value or permanent scope rejection.
+sympy.parsing.sympy_parser.rationalize	deferred	User-requested postponement of parsing C coverage; not a low-value or permanent scope rejection.
+sympy.parsing.sympy_parser.repeated_decimals	deferred	User-requested postponement of parsing C coverage; not a low-value or permanent scope rejection.
+sympy.parsing.sympy_parser.split_symbols_custom	deferred	User-requested postponement of parsing C coverage; not a low-value or permanent scope rejection.
+sympy.parsing.sympy_parser.split_symbols_custom.<locals>._split_symbols	deferred	User-requested postponement of parsing C coverage; not a low-value or permanent scope rejection.
+sympy.parsing.sympy_parser.stringify_expr	deferred	User-requested postponement of parsing C coverage; not a low-value or permanent scope rejection.

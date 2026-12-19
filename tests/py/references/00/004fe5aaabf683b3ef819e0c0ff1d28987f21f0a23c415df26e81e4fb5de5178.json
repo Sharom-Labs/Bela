@@ -1,0 +1,21 @@
+{
+  "answer": {
+    "raw": "Add(Pow(x, Integer(4)), Mul(Integer(-1), Pow(x, Integer(3))), Mul(Integer(-1), Pow(y, Integer(3))), Mul(x, Pow(y, Integer(3))), Mul(Integer(-3), x, Pow(y, Integer(2))), Mul(Integer(-3), y, Pow(x, Integer(2))), Mul(Integer(3), y, Pow(x, Integer(3))), Mul(Integer(3), Pow(x, Integer(2)), Pow(y, Integer(2))))",
+    "srepr": "Add(Pow(Symbol('x'), Integer(4)), Mul(Integer(3), Pow(Symbol('x'), Integer(3)), Symbol('y')), Mul(Integer(-1), Pow(Symbol('x'), Integer(3))), Mul(Integer(3), Pow(Symbol('x'), Integer(2)), Pow(Symbol('y'), Integer(2))), Mul(Integer(-1), Integer(3), Pow(Symbol('x'), Integer(2)), Symbol('y')), Mul(Symbol('x'), Pow(Symbol('y'), Integer(3))), Mul(Integer(-1), Integer(3), Symbol('x'), Pow(Symbol('y'), Integer(2))), Mul(Integer(-1), Pow(Symbol('y'), Integer(3))))",
+    "str": "x**4 + 3*x**3*y - x**3 + 3*x**2*y**2 - 3*x**2*y + x*y**3 - 3*x*y**2 - y**3"
+  },
+  "call": {
+    "expression": "{raw, str, srepr} of eval(src) in SymPy's namespace with symbols x, y, z",
+    "inputs": {
+      "src": "expand((x + y)**3*(x - 1))"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.3",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

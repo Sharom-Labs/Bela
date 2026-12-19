@@ -1,0 +1,31 @@
+[package]
+name = "bela-assumptions"
+description = "bela new-style assumptions (sympy.assumptions): ask, refine, predicate handlers"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[features]
+# The legacy reference engine, for the checked crate's shadow driver.
+shadow-reference = []
+
+[lints]
+workspace = true
+
+[dependencies]
+bela-sets.workspace = true
+bela-matrix.workspace = true
+bela-matrices.workspace = true
+bela-logic.workspace = true
+bela-core.workspace = true
+bela-vector-core.workspace = true
+
+bela-ntheory.workspace = true
+
+[dev-dependencies]
+bela-polys-factor.workspace = true
+bela-special.workspace = true
+bela-codegen.workspace = true
+bela-simplify.workspace = true
+bela-polytools.workspace = true

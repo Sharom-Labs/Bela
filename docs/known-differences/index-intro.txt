@@ -1,0 +1,11 @@
+# Evidence for known differences from SymPy
+
+These pages document specific observations against pinned SymPy versions.
+They record what each implementation returns, the conditions where the
+difference matters, and evidence from definitions, exact arithmetic, or
+certified numerical checks. Differences of convention such as ordering
+or printing are tracked separately in the [compatibility ledger](known-differences.md).
+
+Evidence pages live in `docs/known-differences/`. To add one, run
+`just add-known-difference stable-descriptive-name`. Use a descriptive filename
+and leave existing names and legacy anchors unchanged.

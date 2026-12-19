@@ -1,0 +1,22 @@
+# Python-idiom compatibility dialect (user-approved policy, 2026-11-28).
+# Implementations remain in Rust and must be exposed by the Python adapter.
+# These operations do not require C reachability or C catalog/client tests.
+# Core math remains subject to the ordinary two-adapter coverage check.
+# Exact SymPy target, tab, reason; keep sorted.
+sympy.assumptions.assume.AssumptionsContext.add	live superclass set insertion, subclass callbacks and raw assumption identity
+sympy.assumptions.satask.get_all_relevant_facts	live fact-provider callbacks and Python iteration/encoding orchestration; C reachability paused
+sympy.combinatorics.coset_table.CosetTable.conjugates	live relator/chain callbacks and mutable runtime set partitioning
+sympy.combinatorics.coset_table.CosetTable.coset_representative	mutable table lookups and live recursive method/word callbacks
+sympy.combinatorics.coset_table.CosetTable.modified_coincidence	mutable-table delegation and live callbacks
+sympy.combinatorics.coset_table.CosetTable.modified_define	mutable-table delegation and live callbacks
+sympy.combinatorics.coset_table.CosetTable.modified_merge	mutable Python queues, table delegation and live callbacks
+sympy.combinatorics.coset_table.CosetTable.modified_scan	mutable-table delegation and live callbacks
+sympy.combinatorics.coset_table.CosetTable.modified_scan_and_fill	mutable-table delegation and live callbacks
+sympy.combinatorics.coset_table.CosetTable.scan_and_fill	live mutable-table scan callback and discarded return semantics
+sympy.combinatorics.coset_table.modified_coset_enumeration_r	live enumeration callback, raw argument identity and mutable table return
+sympy.combinatorics.fp_groups.fp_group	bound-method value and tuple callback semantics; ambiguous factory wrapper classified Python-only by policy
+sympy.combinatorics.fp_groups.xfp_group	identity-preserving bound-method return; ambiguous factory wrapper classified Python-only by policy
+sympy.integrals.manualintegrate.cotcsc_pattern	live Wild predicate identities and source callback metadata
+sympy.integrals.manualintegrate.make_wilds	live Wild predicate identities and source callback metadata
+sympy.integrals.manualintegrate.sincos_pattern	live Wild predicate identities and source callback metadata
+sympy.integrals.manualintegrate.tansec_pattern	live Wild predicate identities and source callback metadata

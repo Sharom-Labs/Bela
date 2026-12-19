@@ -1,0 +1,58 @@
+{
+  "desc": [
+    "mul",
+    [
+      "int",
+      -7
+    ],
+    [
+      "fn",
+      "sinc",
+      [
+        "mul",
+        [
+          "fn",
+          "Max",
+          [
+            "int",
+            18446744073709551617
+          ],
+          [
+            "const",
+            "E"
+          ]
+        ],
+        [
+          "add",
+          [
+            "float",
+            "1e-20",
+            null
+          ],
+          [
+            "sym",
+            "x"
+          ]
+        ],
+        [
+          "add",
+          [
+            "sym",
+            "y"
+          ],
+          [
+            "const",
+            "GoldenRatio"
+          ],
+          [
+            "sym",
+            "p"
+          ]
+        ]
+      ]
+    ]
+  ],
+  "kind": "expr",
+  "op": "nseries",
+  "arg": null
+}

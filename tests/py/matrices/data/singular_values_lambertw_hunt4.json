@@ -1,0 +1,1 @@
+{"kind":"matrix","op":"singular_values","arg":null,"desc":["matrix",2,2,[["int",1],["fn","LambertW",["int",-1]],["sym","x"],["int",1]]]}

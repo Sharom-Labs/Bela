@@ -1,0 +1,27 @@
+{
+  "answer": "('error', 'TypeError', (\"'NoneType' object is not callable\",), False)",
+  "call": {
+    "expression": "matrix inverse callback protocol: result or exception and sentinel identity",
+    "inputs": {
+      "immutable": false,
+      "matrix": [
+        "sqrt(x**2)-x"
+      ],
+      "operation": "inv-LU",
+      "shape": [
+        1,
+        1
+      ],
+      "simplifier": "expand",
+      "zero_callback": "none"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.0",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

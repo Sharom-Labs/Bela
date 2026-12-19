@@ -1,0 +1,17 @@
+{
+  "answer": "Add(Mul(Integer(1048576), Pow(Symbol('u'), Integer(25))), Mul(Integer(78643200), Pow(Symbol('u'), Integer(24))), Mul(Integer(2818048000), Pow(Symbol('u'), Integer(23))), Mul(Integer(64212172800), Pow(Symbol('u'), Integer(22))), Mul(Integer(1044644823040), Pow(Symbol('u'), Integer(21))), Mul(Integer(12915178536960), Pow(Symbol('u'), Integer(20))), Mul(Integer(126101684224000), Pow(Symbol('u'), Integer(19))), Mul(Integer(997563098726400), Pow(Symbol('u'), Integer(18))), Mul(Integer(6508325995540480), Pow(Symbol('u'), Integer(17))), Mul(Integer(35461897505525760), Pow(Symbol('u'), Integer(16))), Mul(Integer(162802954474854400), Pow(Symbol('u'), Integer(15))), Mul(Integer(633557443486464000), Pow(Symbol('u'), Integer(14))), Mul(Integer(2097730379560034560), Pow(Symbol('u'), Integer(13))), Mul(Integer(5919717680218248960), Pow(Symbol('u'), Integer(12))), Mul(Integer(14235673151258924800), Pow(Symbol('u'), Integer(11))), Mul(Integer(29114445541473657600), Pow(Symbol('u'), Integer(10))), Mul(Integer(50437074079665414400), Pow(Symbol('u'), Integer(9))), Mul(Integer(73545728463481800960), Pow(Symbol('u'), Integer(8))), Mul(Integer(89444672753681491200), Pow(Symbol('u'), Integer(7))), Mul(Integer(89567085647961043200), Pow(Symbol('u'), Integer(6))), Mul(Integer(72524351652578578944), Pow(Symbol('u'), Integer(5))), Mul(Integer(46269701923335644160), Pow(Symbol('u'), Integer(4))), Mul(Integer(22372488062575257600), Pow(Symbol('u'), Integer(3))), Mul(Integer(7699468128500736000), Pow(Symbol('u'), Integer(2))), Mul(Integer(1678963905884160000), Symbol('u')), Integer(174215146291200000))",
+  "call": {
+    "expression": "resultant in v of the real and imaginary parts of prod(u + I*v + i) (srepr)",
+    "inputs": {
+      "n": 5
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.0",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

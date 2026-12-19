@@ -1,0 +1,97 @@
+"""``Plane`` and ``Curve`` against SymPy: construction, equations,
+intersections, projections, distances, angles and the transformations."""
+
+import pytest
+import sympy
+import sympy_bela.sympy as sympy_bela
+from geometry_compare import run
+
+PL = "Plane(Point3D(1, 1, 1), normal_vector=(1, 4, 7))"
+C = "Curve((t, t**2), (t, 0, 2))"
+CASES = [
+    # planes
+    "Plane((1, 1, 1), (1, 4, 7))",
+    "Plane((1, 2, 1), (2, 1, 0), (3, 1, 2))",
+    "Plane((0, 0, 0), (1, 1, 1), (2, 2, 2))",
+    "Plane((0, 0, 0), normal_vector=(0, 0, 0))",
+    "Plane((0, 0, 0))",
+    "Plane((0, 0, 0), normal_vector=(0.5, 1, 2))",
+    f"{PL}.equation()",
+    f"{PL}.equation(x, y, a)",
+    f"{PL}.normal_vector",
+    f"{PL}.p1",
+    f"{PL}.ambient_dimension",
+    f"{PL}.arbitrary_point()",
+    f"{PL}.arbitrary_point(u, t)",
+    "Plane((0, 0, 0), (0, 0, 1)).arbitrary_point()",
+    f"Point3D(1, 1, 1) in {PL}",
+    f"Point3D(1, 1, 2) in {PL}",
+    f"(2, 0, 2/7 + 1) in {PL}",
+    f"Line3D((1, 1, 1), (5, 0, 1)) in {PL}",
+    f"{PL}.intersection(Line3D((1, 2, 3), (4, 5, 6)))",
+    f"{PL}.intersection(Segment3D((10, 10, 10), (20, 20, 20)))",
+    f"{PL}.intersection(Point3D(1, 1, 1))",
+    f"{PL}.intersection(Plane((2, 2, 2), normal_vector=(1, 0, 0)))",
+    f"{PL}.intersection(Plane((2, 2, 2), normal_vector=(1, 4, 7)))",
+    f"{PL}.intersection({PL})",
+    f"{PL}.distance(Point3D(3, 4, 5))",
+    f"{PL}.distance(Line3D((0, 0, 0), (1, -1, 0)))",
+    f"{PL}.distance(Segment3D((10, 10, 10), (20, 20, 20)))",
+    f"{PL}.distance(Plane((5, 5, 5), normal_vector=(1, 4, 7)))",
+    f"{PL}.angle_between(Line3D((0, 0, 0), (1, 1, 1)))",
+    f"{PL}.angle_between(Plane((0, 0, 0), normal_vector=(1, 0, 0)))",
+    f"{PL}.is_parallel(Plane((2, 2, 2), normal_vector=(2, 8, 14)))",
+    f"{PL}.is_parallel(Line3D((0, 0, 0), (4, -1, 0)))",
+    f"{PL}.is_perpendicular(Line3D((0, 0, 0), (1, 4, 7)))",
+    f"{PL}.is_perpendicular(Plane((0, 0, 0), normal_vector=(4, -1, 0)))",
+    f"{PL}.is_coplanar(Plane((2, 2, 2), normal_vector=(2, 8, 14)))",
+    f"{PL}.is_coplanar(Point3D(1, 1, 1))",
+    f"{PL}.equals(Plane((2, 2, 2), normal_vector=(2, 8, 14)))",
+    f"{PL}.equals(Plane((1, 1, 1), normal_vector=(2, 8, 14)))",
+    f"{PL}.parallel_plane((2, 3, 5))",
+    f"{PL}.perpendicular_line((9, 8, 7))",
+    f"{PL}.perpendicular_plane()",
+    f"{PL}.perpendicular_plane((1, 2, 3), (4, 5, 6))",
+    "Plane((0, 0, 0), normal_vector=(0, 0, 1)).perpendicular_plane()",
+    f"{PL}.projection((0, 0, 0))",
+    f"{PL}.projection((1, 1))",
+    f"{PL}.projection_line(Line((0, 0), (1, 1)))",
+    f"{PL}.projection_line(Segment3D((0, 0, 0), (1, 1, 1)))",
+    f"{PL}.parameter_value((1, 1, 1), u)",
+    "Plane((0, 0, 0), (0, 0, 1)).parameter_value((1, 1, 0), u, t)",
+    "Plane.are_concurrent(Plane((0, 0, 0), (1, 1, 1)), Plane((1, 1, 1), (1, 2, 3)))",
+    "Plane.are_concurrent(Plane((0, 0, 0), (1, 1, 1)), Plane((0, 0, 1), (1, 1, 1)))",
+    "Plane((0, pi, 0), (0, 0, pi)).n(2)",
+    "Plane((x, 1, 1), (1, 1, 1)).subs(x, 2)",
+    # curves
+    C,
+    "Curve((t, t**2), (t, 0))",
+    "Curve(t, (t, 0, 1))",
+    f"{C}.functions",
+    f"{C}.limits",
+    f"{C}.parameter",
+    f"{C}.free_symbols",
+    "Curve((a*t, b), (t, 0, 1)).free_symbols",
+    f"{C}.ambient_dimension",
+    f"{C}.arbitrary_point()",
+    f"{C}.arbitrary_point(u)",
+    f"{C}.arbitrary_point(None)",
+    "Curve((a*t, t), (t, 0, 1)).arbitrary_point('a')",
+    f"{C}.plot_interval()",
+    f"{C}.plot_interval(u)",
+    f"{C}.length",
+    f"{C}(2)",
+    f"{C}.subs(t, 1)",
+    f"{C}.rotate(pi/2)",
+    f"{C}.rotate(pi/2, (1, 1))",
+    f"{C}.scale(2, 3)",
+    f"{C}.scale(2, 3, (1, 1))",
+    f"{C}.translate(1, 2)",
+    f"{C}.parameter_value((2, 4), u)",
+    "Curve((pi*t, pi), (t, 0, pi)).n(2)",
+]
+
+
+@pytest.mark.parametrize("src", CASES)
+def test_same_as_sympy(src):
+    assert run(sympy_bela, src) == run(sympy, src)

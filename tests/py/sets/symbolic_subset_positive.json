@@ -1,0 +1,211 @@
+{
+  "upstream_commits": [
+    "4236dda95dc2ab23cc439065fb11b9722c99a9d7",
+    "2ff53d4485e8e0759434748e877ac0b515db3b9c"
+  ],
+  "reviewed_seeds": [
+    0,
+    1,
+    42
+  ],
+  "scope": "Exact minimized #26872 adopted-subset outcomes. No claim that equivalent unevaluated forms are mathematically wrong. Actual native output is never rewritten.",
+  "cases": [
+    {
+      "id": "complement-base-inclusion",
+      "source_ids": [
+        "1794883073:92"
+      ],
+      "case": {
+        "desc": [
+          "setop",
+          "SymmetricDifference",
+          [
+            "finiteset",
+            [
+              "int",
+              0
+            ],
+            [
+              "sym",
+              "x"
+            ]
+          ],
+          [
+            "sconst",
+            "Reals"
+          ]
+        ],
+        "kind": "set",
+        "op": "set_complement",
+        "arg": [
+          "finiteset",
+          [
+            "sym",
+            "x"
+          ]
+        ]
+      },
+      "reviewed_references": [
+        [
+          "ok",
+          "Union(Complement(FiniteSet(Symbol('x')), Union(Reals, FiniteSet(Symbol('x')))), Complement(Union(Interval(-oo, Integer(0), true, true), Interval(Integer(0), oo, true, true)), FiniteSet(Symbol('x'))))"
+        ]
+      ],
+      "adopted": [
+        "ok",
+        "Complement(Union(Interval(-oo, Integer(0), true, true), Interval(Integer(0), oo, true, true)), FiniteSet(Symbol('x')))"
+      ]
+    },
+    {
+      "id": "positive-interval-containment",
+      "source_ids": [
+        "1794692569:224"
+      ],
+      "case": {
+        "desc": [
+          "interval",
+          [
+            "sym",
+            "p"
+          ],
+          [
+            "int",
+            2
+          ],
+          false,
+          false
+        ],
+        "kind": "set",
+        "op": "set_complement",
+        "arg": [
+          "interval",
+          [
+            "int",
+            -1
+          ],
+          [
+            "int",
+            2
+          ],
+          false,
+          false
+        ]
+      },
+      "reviewed_references": [
+        [
+          "ok",
+          "Union(Intersection(Interval(-oo, Integer(-1), true, true), Interval(Symbol('p', positive=True), Integer(2), false, false)), Intersection(Interval(Integer(2), oo, true, true), Interval(Symbol('p', positive=True), Integer(2), false, false)))"
+        ]
+      ],
+      "adopted": [
+        "ok",
+        "EmptySet"
+      ]
+    },
+    {
+      "id": "closed-halfopen-difference",
+      "source_ids": [
+        "1794859425:5"
+      ],
+      "case": {
+        "desc": [
+          "finiteset",
+          [
+            "sym",
+            "x"
+          ]
+        ],
+        "kind": "set",
+        "op": "set_union",
+        "arg": [
+          "setop",
+          "SymmetricDifference",
+          [
+            "interval",
+            [
+              "int",
+              0
+            ],
+            [
+              "sym",
+              "p"
+            ],
+            false,
+            false
+          ],
+          [
+            "interval",
+            [
+              "int",
+              0
+            ],
+            [
+              "sym",
+              "p"
+            ],
+            false,
+            true
+          ]
+        ]
+      },
+      "reviewed_references": [
+        [
+          "ok",
+          "Union(FiniteSet(Symbol('x')), Intersection(Interval(-oo, Integer(0), true, true), Interval(Integer(0), Symbol('p', positive=True), false, false)), Intersection(Interval(-oo, Integer(0), true, true), Interval(Integer(0), Symbol('p', positive=True), false, true)), Intersection(Interval(Integer(0), Symbol('p', positive=True), false, false), Interval(Symbol('p', positive=True), oo, false, true)), Intersection(Interval(Integer(0), Symbol('p', positive=True), false, true), Interval(Symbol('p', positive=True), oo, true, true)))"
+        ]
+      ],
+      "adopted": [
+        "ok",
+        "Union(FiniteSet(Symbol('x')), Intersection(Interval(-oo, Integer(0), true, true), Interval(Integer(0), Symbol('p', positive=True), false, false)), Intersection(Interval(Integer(0), Symbol('p', positive=True), false, false), Interval(Symbol('p', positive=True), oo, false, true)))"
+      ]
+    },
+    {
+      "id": "real-subset-complex-boundary",
+      "source_ids": [
+        "1794838958:289"
+      ],
+      "case": {
+        "desc": [
+          "setop",
+          "Complement",
+          [
+            "setop",
+            "SymmetricDifference",
+            [
+              "finiteset",
+              [
+                "int",
+                0
+              ],
+              [
+                "sym",
+                "r"
+              ]
+            ],
+            [
+              "sconst",
+              "Reals"
+            ]
+          ],
+          [
+            "sconst",
+            "Complexes"
+          ]
+        ],
+        "kind": "set",
+        "op": "set_boundary",
+        "arg": null
+      },
+      "reviewed_references": [
+        [
+          "err",
+          "NotImplementedError"
+        ]
+      ],
+      "adopted": [
+        "ok",
+        "EmptySet"
+      ]
+    }
+  ]
+}

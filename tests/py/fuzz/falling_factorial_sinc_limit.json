@@ -1,0 +1,1 @@
+{"kind":"expr","op":"limit","arg":["oo","+-"],"desc":["pow",["sym","p"],["fn","sinc",["add",["fn","ff",["int",10],["sym","x"]],["pow",["sym","r"],["int",-2]],["add",["sym","x"],["sym","n"]]]]]}

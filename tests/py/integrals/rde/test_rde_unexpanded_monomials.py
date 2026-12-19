@@ -1,0 +1,49 @@
+"""The polynomial RDE builds its monomials ``Poly(lc/lc*t**m, t,
+expand=False)``: with float coefficients the unexpanded leading
+coefficient keeps the EX domain and the remainder cancels exactly
+(issue 25886), against SymPy."""
+
+import pytest
+import sympy
+import sympy_bela.sympy as sympy_bela
+
+CASES = [
+    "risch_integrate((1 - x)*exp(Float('0.937098661')*I*x), x)",
+    "risch_integrate(x*exp(Float('0.937098661')*I*x), x)",
+    "risch_integrate((1 - x)*exp(Float('0.937098661')*x), x)",
+    "risch_integrate((2 - 3*x + x**2)*exp(Float('0.3')*I*x), x)",
+    "integrate((1 - x)*exp(0.937098661j*x), (x, y, 1.0))",
+    "integrate((1 - x)*exp(0.937098661j*x), x)",
+    (
+        "no_cancel_b_large(Poly(Float('0.937098661')*I, x, domain='CC'),"
+        " Poly(-1.0*x + 1.0, x, domain='CC'), 1, DifferentialExtension(x, x))"
+    ),
+    (
+        "no_cancel_b_large(Poly(Float('0.937098661')*I, x, domain='EX'),"
+        " Poly(-1.0*x + 1.0, x, domain='EX'), 1, DifferentialExtension(x, x))"
+    ),
+]
+
+
+def run(mod, expr):
+    ns = {}
+    exec(  # noqa: S102
+        f"from {mod} import *\n"
+        f"from {mod}.integrals.risch import risch_integrate, DifferentialExtension\n"
+        f"from {mod}.integrals.rde import no_cancel_b_large",
+        ns,
+    )
+    ns.update(x=ns["Symbol"]("x"), y=ns["Symbol"]("y"))
+    try:
+        e = eval(expr, ns)
+    except Exception as ex:  # noqa: BLE001
+        return ("err", type(ex).__name__)
+    return ("ok", ns["srepr"](e))
+
+
+@pytest.mark.parametrize("expr", CASES)
+def test_matches_sympy(expr, sympy_reference):
+    expected = sympy_reference.expected_value(
+        ("rde_unexpanded_monomials", expr), lambda: run(sympy.__name__, expr)
+    )
+    assert run(sympy_bela.__name__, expr) == expected

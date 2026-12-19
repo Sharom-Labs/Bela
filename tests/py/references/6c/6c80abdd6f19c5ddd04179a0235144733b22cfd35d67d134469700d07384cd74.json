@@ -1,0 +1,40 @@
+{
+  "answer": "ERR RecursionError",
+  "call": {
+    "expression": "solver regression outcome: repr, str with dummy names, or exception class",
+    "inputs": {
+      "source": "solveset(Piecewise((sqrt(r), Eq(((2**64 + 1 - q)/(-1 - EulerGamma))**2, cos(gamma(log(oo))))), (Piecewise((Abs(p), Ne(exp(y), Piecewise((1, Ne(x, r)), (-2, True)))), (pi + y, True))**tan(y/r), True)), x)",
+      "symbols": {
+        "B": {
+          "commutative": false
+        },
+        "k": {
+          "integer": true
+        },
+        "p": {
+          "positive": true
+        },
+        "q": {
+          "rational": true
+        },
+        "r": {
+          "real": true
+        },
+        "w": {
+          "nonzero": true
+        },
+        "x": {},
+        "y": {},
+        "z": {}
+      }
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.3",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

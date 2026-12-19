@@ -1,0 +1,220 @@
+{
+  "metadata": {
+    "source_sha256": "5bc61e32205d5fcd2d0fda37d8679fec91df43562e4e029a056f9ed7f5688b83",
+    "binary_sha256": "2417ddc07361c9701443494f27f82be11037be24e412d61dc045fe2f2a60e435",
+    "pr": "#28231",
+    "master_pin": "33ba4758383a77c8a49a97f01ba08d7184fb59db",
+    "scope": "Existing comparable-integer policy, not two new wrong-answer certificates. Non-real Mod stays held; no assertion that modular remainders of complex inputs have a numeric value.",
+    "shrinks": [
+      {
+        "id": "1794704572:69",
+        "tries": 63,
+        "cost_before": 15,
+        "cost_after": 7
+      },
+      {
+        "id": "1794876323:213",
+        "tries": 53,
+        "cost_before": 10,
+        "cost_after": 7
+      }
+    ]
+  },
+  "cases": {
+    "1794704572:69": {
+      "case": {
+        "desc": [
+          "fn",
+          "csch",
+          [
+            "fn",
+            "Mod",
+            [
+              "add",
+              [
+                "fn",
+                "log",
+                [
+                  "int",
+                  -1
+                ]
+              ],
+              [
+                "sub",
+                [
+                  "rat",
+                  3,
+                  4
+                ],
+                [
+                  "const",
+                  "E"
+                ]
+              ]
+            ],
+            [
+              "pow",
+              [
+                "int",
+                100
+              ],
+              [
+                "int",
+                4
+              ]
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "assumptions",
+        "arg": null,
+        "seed": 1794704572,
+        "index": 69
+      },
+      "old": [
+        "err",
+        "TypeError"
+      ],
+      "expected": [
+        "ok",
+        "[None, None, None, False, None, None, True, None, False, None, None, None, None, None, None, None, None, None, None, None, None, True, True, True, None, None]"
+      ],
+      "master": [
+        "ok",
+        "[None, None, None, False, None, None, True, None, False, None, None, None, None, None, None, None, None, None, None, None, None, True, True, True, None, None]"
+      ]
+    },
+    "1794876323:213": {
+      "case": {
+        "desc": [
+          "fn",
+          "beta",
+          [
+            "fn",
+            "Mod",
+            [
+              "const",
+              "I"
+            ],
+            [
+              "pow",
+              [
+                "int",
+                100
+              ],
+              [
+                "int",
+                4
+              ]
+            ]
+          ],
+          [
+            "sym",
+            "x"
+          ]
+        ],
+        "kind": "expr",
+        "op": "assumptions",
+        "arg": null,
+        "seed": 1794876323,
+        "index": 213
+      },
+      "old": [
+        "err",
+        "TypeError"
+      ],
+      "expected": [
+        "ok",
+        "[None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, True, False, None, None, None]"
+      ],
+      "master": [
+        "ok",
+        "[None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, True, False, None, None, None]"
+      ]
+    },
+    "1794704572:69-minimum": {
+      "case": {
+        "desc": [
+          "fn",
+          "Mod",
+          [
+            "fn",
+            "log",
+            [
+              "int",
+              -1
+            ]
+          ],
+          [
+            "pow",
+            [
+              "int",
+              100
+            ],
+            [
+              "int",
+              2
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "assumptions",
+        "arg": null,
+        "seed": 1794704572,
+        "index": 69
+      },
+      "old": [
+        "err",
+        "TypeError"
+      ],
+      "expected": [
+        "ok",
+        "[None, None, None, False, True, None, True, True, False, True, True, False, None, None, None, None, None, None, None, None, None, True, True, True, None, False]"
+      ],
+      "master": [
+        "ok",
+        "[None, None, None, False, True, None, True, True, False, True, True, False, None, None, None, None, None, None, None, None, None, True, True, True, None, False]"
+      ]
+    },
+    "1794876323:213-minimum": {
+      "case": {
+        "desc": [
+          "fn",
+          "Mod",
+          [
+            "const",
+            "I"
+          ],
+          [
+            "pow",
+            [
+              "int",
+              100
+            ],
+            [
+              "int",
+              2
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "assumptions",
+        "arg": null,
+        "seed": 1794876323,
+        "index": 213
+      },
+      "old": [
+        "err",
+        "TypeError"
+      ],
+      "expected": [
+        "ok",
+        "[None, None, None, False, True, None, True, True, False, True, True, False, None, None, None, None, None, None, None, None, None, True, True, True, None, False]"
+      ],
+      "master": [
+        "ok",
+        "[None, None, None, False, True, None, True, True, False, True, True, False, None, None, None, None, None, None, None, None, None, True, True, True, None, False]"
+      ]
+    }
+  }
+}

@@ -1,0 +1,232 @@
+[
+  {
+    "index": "outcomes-1.jsonl:321",
+    "case": {
+      "desc": [
+        "matrix",
+        2,
+        3,
+        [
+          [
+            "add",
+            [
+              "const",
+              "oo"
+            ],
+            [
+              "rat",
+              7,
+              3
+            ],
+            [
+              "int",
+              -1
+            ]
+          ],
+          [
+            "int",
+            3
+          ],
+          [
+            "mul",
+            [
+              "float",
+              "2.0e+10",
+              null
+            ],
+            [
+              "rat",
+              2,
+              3
+            ],
+            [
+              "sym",
+              "y"
+            ]
+          ],
+          [
+            "int",
+            2
+          ],
+          [
+            "div",
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "float",
+              "2.0e+10",
+              5
+            ]
+          ],
+          [
+            "mul",
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "rat",
+              3,
+              4
+            ]
+          ]
+        ]
+      ],
+      "kind": "matrix",
+      "op": "eigenvects",
+      "arg": null
+    }
+  },
+  {
+    "index": "outcomes-1.jsonl:322",
+    "case": {
+      "desc": [
+        "matrix",
+        2,
+        3,
+        [
+          [
+            "const",
+            "oo"
+          ],
+          [
+            "int",
+            0
+          ],
+          [
+            "int",
+            0
+          ],
+          [
+            "int",
+            2
+          ],
+          [
+            "sym",
+            "x"
+          ],
+          [
+            "sym",
+            "x"
+          ]
+        ]
+      ],
+      "kind": "matrix",
+      "op": "eigenvects",
+      "arg": null
+    }
+  },
+  {
+    "index": "outcomes-new-3.jsonl:46",
+    "case": {
+      "desc": [
+        "matrix",
+        2,
+        3,
+        [
+          [
+            "int",
+            -1
+          ],
+          [
+            "pow",
+            [
+              "int",
+              4
+            ],
+            [
+              "const",
+              "nan"
+            ]
+          ],
+          [
+            "mul",
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "float",
+              "-2.5",
+              null
+            ],
+            [
+              "int",
+              4
+            ]
+          ],
+          [
+            "mul",
+            [
+              "sym",
+              "m"
+            ],
+            [
+              "sym",
+              "z"
+            ]
+          ],
+          [
+            "mul",
+            [
+              "sym",
+              "z"
+            ],
+            [
+              "sym",
+              "y"
+            ]
+          ],
+          [
+            "int",
+            1
+          ]
+        ]
+      ],
+      "kind": "matrix",
+      "op": "eigenvects",
+      "arg": null
+    }
+  },
+  {
+    "index": "outcomes-new-3.jsonl:47",
+    "case": {
+      "desc": [
+        "matrix",
+        2,
+        3,
+        [
+          [
+            "int",
+            -1
+          ],
+          [
+            "const",
+            "nan"
+          ],
+          [
+            "sym",
+            "x"
+          ],
+          [
+            "int",
+            0
+          ],
+          [
+            "int",
+            0
+          ],
+          [
+            "int",
+            1
+          ]
+        ]
+      ],
+      "kind": "matrix",
+      "op": "eigenvects",
+      "arg": null
+    }
+  }
+]

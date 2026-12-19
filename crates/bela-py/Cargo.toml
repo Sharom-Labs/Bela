@@ -1,0 +1,93 @@
+[package]
+name = "bela-py"
+description = "Python bindings for bela"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+name = "_sympy_bela"
+crate-type = ["cdylib"]
+
+[features]
+flint = ["bela-polys-factor/flint"]
+# CPython 3.11 wheels use --no-default-features --features=mimalloc.
+default = ["abi3-py312", "mimalloc"]
+abi3-py312 = ["pyo3/abi3-py312"]
+# Native extension only; WASM always keeps its default allocator.
+mimalloc = ["dep:mimalloc"]
+
+[target.'cfg(all(not(target_family = "wasm"), not(target_os = "linux")))'.dependencies]
+mimalloc = { version = "0.1", optional = true, default-features = false }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# Python can dlopen the extension after other libraries have used static TLS.
+mimalloc = { version = "0.1", optional = true, default-features = false, features = ["local_dynamic_tls"] }
+
+[dependencies]
+hashbrown = "0.17.1"
+bela-native-polys.workspace = true
+bela-sets.workspace = true
+bela-native-integrals-support.workspace = true
+bela-polytools.workspace = true
+bela-matrices.workspace = true
+bela-resultants.workspace = true
+bela-series.workspace = true
+bela-engine.workspace = true
+bela-simplify.workspace = true
+bela-special.workspace = true
+bela-vector.workspace = true
+bela-stats.workspace = true
+bela-solvers.workspace = true
+bela-ode.workspace = true
+bela-logic.workspace = true
+bela-assumptions.workspace = true
+bela-assumptions-checked.workspace = true
+bela-concrete.workspace = true
+bela-printing.workspace = true
+bela-code-printing.workspace = true
+bela-integrals.workspace = true
+bela-geometry.workspace = true
+bela-diffgeom.workspace = true
+bela-categories.workspace = true
+bela-multipledispatch.workspace = true
+bela-tensor.workspace = true
+bela-physics.workspace = true
+bela-core.workspace = true
+bela-codegen.workspace = true
+bela-eval.workspace = true
+
+bela-ntheory.workspace = true
+bela-combinatorics.workspace = true
+bela-polys.workspace = true
+bela-polys-factor.workspace = true
+bela-polys-roots.workspace = true
+bela-parsing.workspace = true
+bela-holonomic.workspace = true
+bela-plotting.workspace = true
+bela-py-plotting = { path = "../bela-py-plotting" }
+# Link the full facade: all op_crates.toml areas are included by default.
+bela-native.workspace = true
+bela-operation-schema.workspace = true
+bela-docs.workspace = true
+pyo3 = { version = "0.30.1", features = ["num-bigint", "num-complex"] }
+num-bigint = "0.4"
+num-integer = "0.1.47"
+num-complex = "0.4"
+num-rational = "0.4"
+num-traits = "0.2.19"
+libloading = "0.8"
+# prep-N7
+bela-native-ntheory-support.workspace = true
+
+
+# prep-N4
+bela-native-tensor-support.workspace = true
+
+[lints]
+workspace = true
+
+[build-dependencies]
+bela-operation-schema.workspace = true

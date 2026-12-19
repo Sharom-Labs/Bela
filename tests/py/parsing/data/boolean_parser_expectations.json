@@ -1,0 +1,32 @@
+{
+  "upstream": "33ba4758383a77c8a49a97f01ba08d7184fb59db",
+  "method": "Unmodified full sympify calls in isolated pure-reference interpreters; original complete option corpus and result-formatting functions",
+  "descriptor_sha256": "9502d7de5080c21da92c5267d429636458b3af0dbb1184238e1e389e46a1ffd2",
+  "descriptor_count": 40,
+  "reference_version": "1.14.0",
+  "master_version": "1.15.0.dev",
+  "master_source_sha256": {
+    "core/operations.py": "181a1bd146e5472ad2a1bc473aa088f02eb7ee7c317ba19fa5b24f2444be203c",
+    "core/sympify.py": "a340f3bc6bae0504417a2cc6b8e2097d8aad0dc3141b75eda986f4ab457fc648",
+    "logic/boolalg.py": "673f9c57eacab5efe04acb92bad86c747ab1a05e039e1f92198ce351f60abae0",
+    "parsing/sympy_parser.py": "b1cbc041b034cec67d94ace174710c3d67ef697e249b2ec4152d5bd514600064"
+  },
+  "cases": [
+    {
+      "input": "1 < 2 <= 3 < 4",
+      "options": {
+        "evaluate": false
+      },
+      "reference": "And And(LessThan(Integer(2), Integer(3)), StrictLessThan(Integer(1), Integer(2)), StrictLessThan(Integer(3), Integer(4)))",
+      "master": "And And(StrictLessThan(Integer(1), Integer(2)), LessThan(Integer(2), Integer(3)), StrictLessThan(Integer(3), Integer(4)))"
+    },
+    {
+      "input": "True | False",
+      "options": {
+        "evaluate": false
+      },
+      "reference": "BooleanTrue true",
+      "master": "Or Or(true, false)"
+    }
+  ]
+}

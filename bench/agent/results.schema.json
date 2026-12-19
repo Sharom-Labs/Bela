@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CAS agent benchmark results v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "split", "split_sha256", "backend", "runner", "budget", "summary", "tasks"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "split": {"enum": ["public", "held-out"]},
+    "split_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+    "backend": {
+      "type": "object", "additionalProperties": false,
+      "required": ["name", "version"],
+      "properties": {"name": {"type": "string"}, "version": {"type": ["string", "null"]}}
+    },
+    "runner": {
+      "type": "object", "additionalProperties": false,
+      "required": ["label", "model", "settings"],
+      "properties": {"label": {"type": "string"}, "model": {"type": ["string", "null"]}, "settings": {"type": "object"}}
+    },
+    "budget": {
+      "type": "object", "additionalProperties": false,
+      "required": ["calls", "tokens_in", "tokens_out", "wall_seconds"],
+      "properties": {
+        "calls": {"$ref": "#/$defs/count"}, "tokens_in": {"$ref": "#/$defs/count"}, "tokens_out": {"$ref": "#/$defs/count"},
+        "wall_seconds": {"type": "number", "exclusiveMinimum": 0}
+      }
+    },
+    "summary": {
+      "type": "object", "additionalProperties": false,
+      "required": ["count", "score", "by_area"],
+      "properties": {
+        "count": {"$ref": "#/$defs/count"}, "score": {"$ref": "#/$defs/score"},
+        "by_area": {"type": "object", "additionalProperties": {"$ref": "#/$defs/area_summary"}}
+      }
+    },
+    "tasks": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/task"}}
+  },
+  "$defs": {
+    "count": {"type": "integer", "minimum": 0},
+    "optional_count": {"anyOf": [{"$ref": "#/$defs/count"}, {"type": "null"}]},
+    "score": {"type": "number", "minimum": 0, "maximum": 1},
+    "area_summary": {
+      "type": "object", "additionalProperties": false, "required": ["count", "score"],
+      "properties": {"count": {"$ref": "#/$defs/count"}, "score": {"$ref": "#/$defs/score"}}
+    },
+    "task": {
+      "type": "object", "additionalProperties": false,
+      "required": ["task_id", "area", "difficulty", "status", "score", "calls", "backend_requests", "tokens_in", "tokens_out", "wall_seconds", "budget_violation"],
+      "properties": {
+        "task_id": {"type": "string"},
+        "area": {"enum": ["integration", "conditional-solving", "simplification", "limits-series", "linear-algebra", "odes", "jacobian-codegen", "units"]},
+        "difficulty": {"enum": ["basic", "intermediate", "advanced"]},
+        "status": {"enum": ["answered", "unsupported", "error", "budget_exceeded", "unmetered"]},
+        "score": {"$ref": "#/$defs/score"},
+        "calls": {"$ref": "#/$defs/count"},
+        "backend_requests": {"$ref": "#/$defs/optional_count"},
+        "tokens_in": {"$ref": "#/$defs/optional_count"},
+        "tokens_out": {"$ref": "#/$defs/optional_count"},
+        "wall_seconds": {"type": "number", "minimum": 0},
+        "budget_violation": {"enum": [null, "calls", "tokens_in", "tokens_out", "wall_seconds"]}
+      },
+      "allOf": [
+        {"if": {"properties": {"status": {"const": "budget_exceeded"}}}, "then": {"properties": {"budget_violation": {"type": "string"}}}, "else": {"properties": {"budget_violation": {"type": "null"}}}},
+        {"if": {"properties": {"status": {"not": {"const": "answered"}}}}, "then": {"properties": {"score": {"const": 0}}}}
+      ]
+    }
+  }
+}

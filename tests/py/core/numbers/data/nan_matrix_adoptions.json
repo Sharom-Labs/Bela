@@ -1,0 +1,10 @@
+{
+  "eye(2)*nan": {
+    "input": "eye(2)*nan",
+    "pr": "#28454",
+    "old": "MutableDenseMatrix([[nan, Integer(0)], [Integer(0), nan]])",
+    "expression": "Matrix(2,2,[nan,nan,nan,nan])",
+    "expected": "MutableDenseMatrix([[nan, nan], [nan, nan]])",
+    "master": "MutableDenseMatrix([[nan, nan], [nan, nan]])"
+  }
+}

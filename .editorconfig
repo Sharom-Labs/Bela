@@ -1,0 +1,31 @@
+# Editor settings for contributors: most editors read this file directly or
+# through a plug-in (https://editorconfig.org). Formatters still decide the
+# details: rustfmt for Rust, ruff for Python.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{rs,py,c,h,cc,toml}]
+indent_style = space
+indent_size = 4
+
+[justfile]
+indent_style = space
+indent_size = 4
+
+[*.{json,yml,yaml}]
+indent_style = space
+indent_size = 2
+
+# Markdown uses two trailing spaces for a line break.
+[*.md]
+trim_trailing_whitespace = false
+
+# Recorded data, golden files and snapshots must stay byte-identical.
+[{tests,crates,bench}/**/{data,snapshots,golden}/**]
+trim_trailing_whitespace = unset
+insert_final_newline = unset

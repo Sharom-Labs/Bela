@@ -1,0 +1,285 @@
+[
+  {
+    "tsv_line": 1825,
+    "id": "fec18e7a6b9a648c1",
+    "case": {
+      "desc": [
+        "add",
+        [
+          "div",
+          [
+            "add",
+            [
+              "float",
+              "-0.0",
+              30
+            ],
+            [
+              "int",
+              1
+            ]
+          ],
+          [
+            "sym",
+            "c"
+          ]
+        ],
+        [
+          "div",
+          [
+            "sub",
+            [
+              "int",
+              1
+            ],
+            [
+              "sym",
+              "q"
+            ]
+          ],
+          [
+            "add",
+            [
+              "pw",
+              [
+                "sym",
+                "p"
+              ],
+              [
+                "rel",
+                "Eq",
+                [
+                  "sym",
+                  "x"
+                ],
+                [
+                  "sym",
+                  "x"
+                ]
+              ],
+              [
+                "sym",
+                "k"
+              ]
+            ],
+            [
+              "add",
+              [
+                "sym",
+                "x"
+              ],
+              [
+                "sym",
+                "x"
+              ]
+            ]
+          ]
+        ]
+      ],
+      "kind": "expr",
+      "op": "integrate",
+      "arg": null
+    }
+  },
+  {
+    "tsv_line": 1826,
+    "id": "fe9d76927c658ccfc",
+    "case": {
+      "desc": [
+        "add",
+        [
+          "fn",
+          "cos",
+          [
+            "const",
+            "oo"
+          ]
+        ],
+        [
+          "div",
+          [
+            "int",
+            1
+          ],
+          [
+            "sym",
+            "x"
+          ]
+        ]
+      ],
+      "kind": "expr",
+      "op": "integrate",
+      "arg": null
+    }
+  },
+  {
+    "tsv_line": 1830,
+    "id": "f43f3480d712e23a1",
+    "case": {
+      "desc": [
+        "sub",
+        [
+          "sym",
+          "x"
+        ],
+        [
+          "mul",
+          [
+            "pow",
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "int",
+              -1
+            ]
+          ],
+          [
+            "add",
+            [
+              "sym",
+              "y"
+            ],
+            [
+              "float",
+              "3.14159",
+              null
+            ]
+          ]
+        ]
+      ],
+      "kind": "expr",
+      "op": "integrate",
+      "arg": null
+    }
+  },
+  {
+    "tsv_line": 1837,
+    "id": "f972d94f2c09e8756",
+    "case": {
+      "desc": [
+        "sub",
+        [
+          "mul",
+          [
+            "float",
+            "1e-20",
+            null
+          ],
+          [
+            "float",
+            "3.14159",
+            null
+          ],
+          [
+            "div",
+            [
+              "sym",
+              "z"
+            ],
+            [
+              "sym",
+              "x"
+            ]
+          ]
+        ],
+        [
+          "int",
+          3
+        ]
+      ],
+      "kind": "expr",
+      "op": "integrate",
+      "arg": null
+    }
+  },
+  {
+    "tsv_line": 1854,
+    "id": "f283d3e459f5f651c",
+    "case": {
+      "desc": [
+        "pow",
+        [
+          "mul",
+          [
+            "add",
+            [
+              "sym",
+              "y"
+            ],
+            [
+              "float",
+              "1.0",
+              60
+            ]
+          ],
+          [
+            "sym",
+            "x"
+          ],
+          [
+            "sub",
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "int",
+              -1
+            ]
+          ]
+        ],
+        [
+          "int",
+          -1
+        ]
+      ],
+      "kind": "expr",
+      "op": "integrate",
+      "arg": null
+    }
+  },
+  {
+    "tsv_line": 1862,
+    "id": "fa72b9a2d7dcbc645",
+    "case": {
+      "desc": [
+        "mul",
+        [
+          "div",
+          [
+            "div",
+            [
+              "int",
+              1
+            ],
+            [
+              "sym",
+              "x"
+            ]
+          ],
+          [
+            "add",
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "sym",
+              "y"
+            ]
+          ]
+        ],
+        [
+          "float",
+          "3.14159",
+          60
+        ]
+      ],
+      "kind": "expr",
+      "op": "integrate",
+      "arg": null
+    }
+  }
+]

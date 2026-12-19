@@ -1,0 +1,39 @@
+diff --git a/crates/bela-geometry/src/entity.rs b/crates/bela-geometry/src/entity.rs
+index d925bd8ce..1842b1b3d 100644
+--- a/crates/bela-geometry/src/entity.rs
++++ b/crates/bela-geometry/src/entity.rs
+@@ -216,9 +216,24 @@ impl EntityContext for crate::Context {
+         let enc = |p: &Expr| -> Result<bool> {
+             Ok(self.entity_encloses_point(e, &GArg::Expr(p.clone()))? == Some(true))
+         };
++        // A segment with interior endpoints can still touch or cross a
++        // concave boundary. With no boundary intersection, the segment
++        // stays in the same interior component as its endpoints.
++        let polygon_outer = class(e).is_some_and(GeomClass::is_polygon);
++        let boundary_disjoint = || -> Result<bool> {
++            Ok(!polygon_outer
++                || self
++                    .polygon_intersection(e, &GArg::Expr(o.clone()))?
++                    .is_empty())
++        };
+         match class(o) {
+             Some(g) if g.is_point() => enc(o),
+-            Some(g) if g.is_segment() => Ok(enc(&o.args()[0])? && enc(&o.args()[1])?),
++            Some(g) if g.is_segment() => {
++                if !enc(&o.args()[0])? || !enc(&o.args()[1])? {
++                    return Ok(false);
++                }
++                boundary_disjoint()
++            }
+             Some(g) if g.is_ray() || g.is_line() => Ok(false),
+             Some(G::Ellipse | G::Circle) => {
+                 let c = self.ellipse_center(o);
+@@ -245,7 +260,7 @@ impl EntityContext for crate::Context {
+                         return Ok(false);
+                     }
+                 }
+-                Ok(true)
++                boundary_disjoint()
+             }
+             _ => Err(not_implemented("")),
+         }

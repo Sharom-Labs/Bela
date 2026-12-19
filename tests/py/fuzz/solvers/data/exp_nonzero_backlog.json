@@ -1,0 +1,222 @@
+{
+  "note": "Existing checked ordinary scalar exponential guard. No production change, new wrong-answer certificate, or claim that held Hermite has a finite numerical value.",
+  "cases": {
+    "1794754893:233-original": {
+      "legacy_id": "1794754893:233",
+      "case": {
+        "desc": [
+          "pow",
+          [
+            "const",
+            "E"
+          ],
+          [
+            "fn",
+            "sin",
+            [
+              "fn",
+              "hermite",
+              [
+                "float",
+                "1e-20",
+                null
+              ],
+              [
+                "sym",
+                "x"
+              ]
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "solve",
+        "arg": null,
+        "seed": 1794754893,
+        "index": 233
+      },
+      "old": [
+        "err",
+        "ValueError"
+      ],
+      "expected": [
+        "ok",
+        "[]"
+      ],
+      "construction": [
+        "ok",
+        "\"exp(sin(hermite(Float('9.9999999999999995e-21', precision=53), Symbol('x'))))\""
+      ],
+      "shrinker": {
+        "tries": 37,
+        "cost_before": 8,
+        "cost_after": 7
+      }
+    },
+    "1794754893:233-minimum": {
+      "legacy_id": "1794754893:233",
+      "case": {
+        "desc": [
+          "pow",
+          [
+            "const",
+            "E"
+          ],
+          [
+            "fn",
+            "hermite",
+            [
+              "float",
+              "1e-20",
+              null
+            ],
+            [
+              "sym",
+              "x"
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "solve",
+        "arg": null,
+        "seed": 1794754893,
+        "index": 233
+      },
+      "old": [
+        "err",
+        "ValueError"
+      ],
+      "expected": [
+        "ok",
+        "[]"
+      ],
+      "construction": [
+        "ok",
+        "\"exp(hermite(Float('9.9999999999999995e-21', precision=53), Symbol('x')))\""
+      ],
+      "shrinker": {
+        "tries": 37,
+        "cost_before": 8,
+        "cost_after": 7
+      }
+    },
+    "1794846618:266-original": {
+      "legacy_id": "1794846618:266",
+      "case": {
+        "desc": [
+          "fn",
+          "exp",
+          [
+            "add",
+            [
+              "neg",
+              [
+                "int",
+                4
+              ]
+            ],
+            [
+              "fn",
+              "polylog_2",
+              [
+                "sym",
+                "x"
+              ]
+            ],
+            [
+              "div",
+              [
+                "sym",
+                "e"
+              ],
+              [
+                "sym",
+                "x"
+              ]
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "solve",
+        "arg": null,
+        "seed": 1794846618,
+        "index": 266
+      },
+      "old": [
+        "err",
+        "NotImplementedError"
+      ],
+      "expected": [
+        "ok",
+        "[]"
+      ],
+      "construction": [
+        "ok",
+        "\"exp(Add(Mul(Symbol('e', even=True), Pow(Symbol('x'), Integer(-1))), polylog(Integer(2), Symbol('x')), Integer(-4)))\""
+      ],
+      "shrinker": {
+        "tries": 40,
+        "cost_before": 11,
+        "cost_after": 7
+      }
+    },
+    "1794846618:266-minimum": {
+      "legacy_id": "1794846618:266",
+      "case": {
+        "desc": [
+          "fn",
+          "exp",
+          [
+            "add",
+            [
+              "fn",
+              "polylog_2",
+              [
+                "sym",
+                "x"
+              ]
+            ],
+            [
+              "div",
+              [
+                "int",
+                1
+              ],
+              [
+                "sym",
+                "x"
+              ]
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "solve",
+        "arg": null,
+        "seed": 1794846618,
+        "index": 266
+      },
+      "old": [
+        "err",
+        "NotImplementedError"
+      ],
+      "expected": [
+        "ok",
+        "[]"
+      ],
+      "construction": [
+        "ok",
+        "\"exp(Add(polylog(Integer(2), Symbol('x')), Pow(Symbol('x'), Integer(-1))))\""
+      ],
+      "shrinker": {
+        "tries": 40,
+        "cost_before": 11,
+        "cost_after": 7
+      }
+    }
+  },
+  "capture": {
+    "head": "432cdf6242568425cf804982c2875ccede1723d9",
+    "binary_sha256": "f0ccb8e92efdfd10e399af285c46d27695e9c744d48f1ec4db87dcf1546144b3",
+    "input_count": 11,
+    "scope": "Fresh whole-outcome capture. No exception/timeout/shape/sampling credit."
+  }
+}

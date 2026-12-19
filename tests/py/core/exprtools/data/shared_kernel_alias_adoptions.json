@@ -1,0 +1,174 @@
+{
+  "solve(Max(x,cos(1)),x)": {
+    "old": "ERR ValueError",
+    "expected": "[]",
+    "raw_reference": "('err', 'ValueError', \"The argument '(1 + exp(2*I))*exp(-I)/2' is not comparable.\")",
+    "raw_pin": "('ok', '[]')",
+    "raw_native": "('ok', '[]')",
+    "probe_source": "solve(Max(x,cos(1)),x)",
+    "certificate": "Literal fresh pinned-master outcome.",
+    "native_binary_sha256": "994b6d653000ef032e5780bf476f03a36d6e40e9555beca9cc6e903be7fb8b31"
+  },
+  "airyaiprime(x).rewrite('besseli')": {
+    "old": "Add(Mul(Rational(1, 3), Pow(Symbol('x'), Integer(2)), Pow(Pow(Symbol('x'), Rational(3, 2)), Rational(-2, 3)), besseli(Rational(2, 3), Mul(Rational(2, 3), Pow(Symbol('x'), Rational(3, 2))))), Mul(Integer(-1), Rational(1, 3), Pow(Pow(Symbol('x'), Rational(3, 2)), Rational(2, 3)), besseli(Rational(-1, 3), Mul(Rational(2, 3), Pow(Symbol('x'), Rational(3, 2)))))) | x**2*besseli(2/3, 2*x**(3/2)/3)/(3*(x**(3/2))**(2/3)) - (x**(3/2))**(2/3)*besseli(-1/3, 2*x**(3/2)/3)/3",
+    "expected": "Add(Mul(Rational(1, 3), Pow(Symbol('x'), Integer(2)), Pow(Pow(Symbol('x'), Rational(3, 2)), Rational(-2, 3)), besseli(Rational(2, 3), Mul(Rational(2, 3), Pow(Symbol('x'), Rational(3, 2))))), Mul(Integer(-1), Rational(1, 3), Pow(Pow(Symbol('x'), Rational(3, 2)), Rational(2, 3)), besseli(Rational(-2, 3), Mul(Rational(2, 3), Pow(Symbol('x'), Rational(3, 2)))))) | x**2*besseli(2/3, 2*x**(3/2)/3)/(3*(x**(3/2))**(2/3)) - (x**(3/2))**(2/3)*besseli(-2/3, 2*x**(3/2)/3)/3",
+    "raw_reference": "('ok', \"Add(Mul(Rational(1, 3), Pow(Symbol('x'), Integer(2)), Pow(Pow(Symbol('x'), Rational(3, 2)), Rational(-2, 3)), besseli(Rational(2, 3), Mul(Rational(2, 3), Pow(Symbol('x'), Rational(3, 2))))), Mul(Integer(-1), Rational(1, 3), Pow(Pow(Symbol('x'), Rational(3, 2)), Rational(2, 3)), besseli(Rational(-1, 3), Mul(Rational(2, 3), Pow(Symbol('x'), Rational(3, 2))))))\")",
+    "raw_pin": "('ok', \"Add(Mul(Rational(-1, 3), Pow(Pow(Symbol('x'), Rational(3, 2)), Rational(2, 3)), besseli(Rational(-2, 3), Mul(Rational(2, 3), Pow(Symbol('x'), Rational(3, 2))))), Mul(Rational(1, 3), Pow(Symbol('x'), Integer(2)), Pow(Pow(Symbol('x'), Rational(3, 2)), Rational(-2, 3)), besseli(Rational(2, 3), Mul(Rational(2, 3), Pow(Symbol('x'), Rational(3, 2))))))\")",
+    "raw_native": "('ok', \"Add(Mul(Rational(1, 3), Pow(Symbol('x'), Integer(2)), Pow(Pow(Symbol('x'), Rational(3, 2)), Rational(-2, 3)), besseli(Rational(2, 3), Mul(Rational(2, 3), Pow(Symbol('x'), Rational(3, 2))))), Mul(Integer(-1), Rational(1, 3), Pow(Pow(Symbol('x'), Rational(3, 2)), Rational(2, 3)), besseli(Rational(-2, 3), Mul(Rational(2, 3), Pow(Symbol('x'), Rational(3, 2))))))\")",
+    "probe_source": "airyaiprime(x).rewrite('besseli')",
+    "certificate": "Exact equality of parsed scalar-expression/list/dict trees under independent SymPy 1.14 constructors; only master rendering conventions differ. Native retains 1.14 rendering.",
+    "native_binary_sha256": "994b6d653000ef032e5780bf476f03a36d6e40e9555beca9cc6e903be7fb8b31",
+    "full_pin": "Add(Mul(Rational(-1, 3), Pow(Pow(Symbol('x'), Rational(3, 2)), Rational(2, 3)), besseli(Rational(-2, 3), Mul(Rational(2, 3), Pow(Symbol('x'), Rational(3, 2))))), Mul(Rational(1, 3), Pow(Symbol('x'), Integer(2)), Pow(Pow(Symbol('x'), Rational(3, 2)), Rational(-2, 3)), besseli(Rational(2, 3), Mul(Rational(2, 3), Pow(Symbol('x'), Rational(3, 2)))))) | x**2*besseli(2/3, 2*x**(3/2)/3)/(3*(x**(3/2))**(2/3)) - (x**(3/2))**(2/3)*besseli(-2/3, 2*x**(3/2)/3)/3",
+    "renderer_source_sha256": "c4b6b09e339d19954749c2e35c7f948c0f800f532e73e887efdbbd383cc9e486",
+    "renderer_source_file": "tests/py/functions/special/bessel/test_bessel.py"
+  },
+  "airyaiprime(-p).rewrite('besseli')": {
+    "old": "Add(Mul(Integer(-1), Rational(1, 3), Pow(I, Rational(1, 3)), Symbol('p', positive=True), Pow(Mul(Integer(-1), I), Rational(1, 3)), besseli(Rational(-1, 3), Mul(Rational(2, 3), I, Pow(Symbol('p', positive=True), Rational(3, 2))))), Mul(Integer(-1), Rational(1, 3), Pow(I, Rational(4, 3)), Symbol('p', positive=True), besseli(Rational(2, 3), Mul(Rational(2, 3), I, Pow(Symbol('p', positive=True), Rational(3, 2)))))) | -I**(1/3)*p*(-I)**(1/3)*besseli(-1/3, 2*I*p**(3/2)/3)/3 - I**(4/3)*p*besseli(2/3, 2*I*p**(3/2)/3)/3",
+    "expected": "Add(Mul(Integer(-1), Rational(1, 3), Pow(I, Rational(2, 3)), Symbol('p', positive=True), besseli(Rational(-2, 3), Mul(Rational(2, 3), I, Pow(Symbol('p', positive=True), Rational(3, 2))))), Mul(Integer(-1), Rational(1, 3), Pow(I, Rational(4, 3)), Symbol('p', positive=True), besseli(Rational(2, 3), Mul(Rational(2, 3), I, Pow(Symbol('p', positive=True), Rational(3, 2)))))) | -I**(2/3)*p*besseli(-2/3, 2*I*p**(3/2)/3)/3 - I**(4/3)*p*besseli(2/3, 2*I*p**(3/2)/3)/3",
+    "raw_reference": "('ok', \"Add(Mul(Integer(-1), Rational(1, 3), Pow(I, Rational(1, 3)), Symbol('p', positive=True), Pow(Mul(Integer(-1), I), Rational(1, 3)), besseli(Rational(-1, 3), Mul(Rational(2, 3), I, Pow(Symbol('p', positive=True), Rational(3, 2))))), Mul(Integer(-1), Rational(1, 3), Pow(I, Rational(4, 3)), Symbol('p', positive=True), besseli(Rational(2, 3), Mul(Rational(2, 3), I, Pow(Symbol('p', positive=True), Rational(3, 2))))))\")",
+    "raw_pin": "('ok', \"Add(Mul(Rational(-1, 3), Symbol('p', positive=True), Pow(I, Rational(2, 3)), besseli(Rational(-2, 3), Mul(Rational(2, 3), I, Pow(Symbol('p', positive=True), Rational(3, 2))))), Mul(Rational(-1, 3), Symbol('p', positive=True), Pow(I, Rational(4, 3)), besseli(Rational(2, 3), Mul(Rational(2, 3), I, Pow(Symbol('p', positive=True), Rational(3, 2))))))\")",
+    "raw_native": "('ok', \"Add(Mul(Integer(-1), Rational(1, 3), Pow(I, Rational(2, 3)), Symbol('p', positive=True), besseli(Rational(-2, 3), Mul(Rational(2, 3), I, Pow(Symbol('p', positive=True), Rational(3, 2))))), Mul(Integer(-1), Rational(1, 3), Pow(I, Rational(4, 3)), Symbol('p', positive=True), besseli(Rational(2, 3), Mul(Rational(2, 3), I, Pow(Symbol('p', positive=True), Rational(3, 2))))))\")",
+    "probe_source": "airyaiprime(-p).rewrite('besseli')",
+    "certificate": "Exact equality of parsed scalar-expression/list/dict trees under independent SymPy 1.14 constructors; only master rendering conventions differ. Native retains 1.14 rendering.",
+    "native_binary_sha256": "994b6d653000ef032e5780bf476f03a36d6e40e9555beca9cc6e903be7fb8b31",
+    "full_pin": "Add(Mul(Rational(-1, 3), Symbol('p', positive=True), Pow(I, Rational(2, 3)), besseli(Rational(-2, 3), Mul(Rational(2, 3), I, Pow(Symbol('p', positive=True), Rational(3, 2))))), Mul(Rational(-1, 3), Symbol('p', positive=True), Pow(I, Rational(4, 3)), besseli(Rational(2, 3), Mul(Rational(2, 3), I, Pow(Symbol('p', positive=True), Rational(3, 2)))))) | -I**(2/3)*p*besseli(-2/3, 2*I*p**(3/2)/3)/3 - I**(4/3)*p*besseli(2/3, 2*I*p**(3/2)/3)/3",
+    "renderer_source_sha256": "c4b6b09e339d19954749c2e35c7f948c0f800f532e73e887efdbbd383cc9e486",
+    "renderer_source_file": "tests/py/functions/special/bessel/test_bessel.py"
+  },
+  "roots(legendre(4, x), x)": {
+    "old": "{Mul(Integer(-1), Pow(Add(Rational(3, 7), Mul(Integer(-1), Rational(2, 35), Pow(Integer(30), Rational(1, 2)))), Rational(1, 2))): 1, Pow(Add(Rational(3, 7), Mul(Integer(-1), Rational(2, 35), Pow(Integer(30), Rational(1, 2)))), Rational(1, 2)): 1, Mul(Integer(-1), Pow(Add(Mul(Rational(2, 35), Pow(Integer(30), Rational(1, 2))), Rational(3, 7)), Rational(1, 2))): 1, Pow(Add(Mul(Rational(2, 35), Pow(Integer(30), Rational(1, 2))), Rational(3, 7)), Rational(1, 2)): 1} | {-sqrt(3/7 - 2*sqrt(30)/35): 1, sqrt(3/7 - 2*sqrt(30)/35): 1, -sqrt(2*sqrt(30)/35 + 3/7): 1, sqrt(2*sqrt(30)/35 + 3/7): 1}",
+    "expected": "{Mul(Rational(1, 35), Pow(Integer(35), Rational(1, 2)), Pow(Add(Integer(15), Mul(Integer(-1), Integer(2), Pow(Integer(30), Rational(1, 2)))), Rational(1, 2))): 1, Mul(Integer(-1), Rational(1, 35), Pow(Integer(35), Rational(1, 2)), Pow(Add(Integer(15), Mul(Integer(-1), Integer(2), Pow(Integer(30), Rational(1, 2)))), Rational(1, 2))): 1, Mul(Integer(-1), Rational(1, 35), Pow(Integer(35), Rational(1, 2)), Pow(Add(Mul(Integer(2), Pow(Integer(30), Rational(1, 2))), Integer(15)), Rational(1, 2))): 1, Mul(Rational(1, 35), Pow(Integer(35), Rational(1, 2)), Pow(Add(Mul(Integer(2), Pow(Integer(30), Rational(1, 2))), Integer(15)), Rational(1, 2))): 1} | {sqrt(35)*sqrt(15 - 2*sqrt(30))/35: 1, -sqrt(35)*sqrt(15 - 2*sqrt(30))/35: 1, -sqrt(35)*sqrt(2*sqrt(30) + 15)/35: 1, sqrt(35)*sqrt(2*sqrt(30) + 15)/35: 1}",
+    "raw_reference": "('ok', '{Mul(Integer(-1), Pow(Add(Rational(3, 7), Mul(Integer(-1), Rational(2, 35), Pow(Integer(30), Rational(1, 2)))), Rational(1, 2))): 1, Pow(Add(Rational(3, 7), Mul(Integer(-1), Rational(2, 35), Pow(Integer(30), Rational(1, 2)))), Rational(1, 2)): 1, Mul(Integer(-1), Pow(Add(Mul(Rational(2, 35), Pow(Integer(30), Rational(1, 2))), Rational(3, 7)), Rational(1, 2))): 1, Pow(Add(Mul(Rational(2, 35), Pow(Integer(30), Rational(1, 2))), Rational(3, 7)), Rational(1, 2)): 1}')",
+    "raw_pin": "('ok', '{Mul(Rational(1, 35), Pow(Integer(35), Rational(1, 2)), Pow(Add(Integer(15), Mul(Integer(-2), Pow(Integer(30), Rational(1, 2)))), Rational(1, 2))): 1, Mul(Rational(-1, 35), Pow(Integer(35), Rational(1, 2)), Pow(Add(Integer(15), Mul(Integer(-2), Pow(Integer(30), Rational(1, 2)))), Rational(1, 2))): 1, Mul(Rational(-1, 35), Pow(Integer(35), Rational(1, 2)), Pow(Add(Integer(15), Mul(Integer(2), Pow(Integer(30), Rational(1, 2)))), Rational(1, 2))): 1, Mul(Rational(1, 35), Pow(Integer(35), Rational(1, 2)), Pow(Add(Integer(15), Mul(Integer(2), Pow(Integer(30), Rational(1, 2)))), Rational(1, 2))): 1}')",
+    "raw_native": "('ok', '{Mul(Rational(1, 35), Pow(Integer(35), Rational(1, 2)), Pow(Add(Integer(15), Mul(Integer(-1), Integer(2), Pow(Integer(30), Rational(1, 2)))), Rational(1, 2))): 1, Mul(Integer(-1), Rational(1, 35), Pow(Integer(35), Rational(1, 2)), Pow(Add(Integer(15), Mul(Integer(-1), Integer(2), Pow(Integer(30), Rational(1, 2)))), Rational(1, 2))): 1, Mul(Integer(-1), Rational(1, 35), Pow(Integer(35), Rational(1, 2)), Pow(Add(Mul(Integer(2), Pow(Integer(30), Rational(1, 2))), Integer(15)), Rational(1, 2))): 1, Mul(Rational(1, 35), Pow(Integer(35), Rational(1, 2)), Pow(Add(Mul(Integer(2), Pow(Integer(30), Rational(1, 2))), Integer(15)), Rational(1, 2))): 1}')",
+    "probe_source": "roots(legendre(4,x),x)",
+    "certificate": "Exact equality of parsed scalar-expression/list/dict trees under independent SymPy 1.14 constructors; only master rendering conventions differ. Native retains 1.14 rendering.",
+    "native_binary_sha256": "994b6d653000ef032e5780bf476f03a36d6e40e9555beca9cc6e903be7fb8b31",
+    "full_pin": "{Mul(Rational(1, 35), Pow(Integer(35), Rational(1, 2)), Pow(Add(Integer(15), Mul(Integer(-2), Pow(Integer(30), Rational(1, 2)))), Rational(1, 2))): 1, Mul(Rational(-1, 35), Pow(Integer(35), Rational(1, 2)), Pow(Add(Integer(15), Mul(Integer(-2), Pow(Integer(30), Rational(1, 2)))), Rational(1, 2))): 1, Mul(Rational(-1, 35), Pow(Integer(35), Rational(1, 2)), Pow(Add(Integer(15), Mul(Integer(2), Pow(Integer(30), Rational(1, 2)))), Rational(1, 2))): 1, Mul(Rational(1, 35), Pow(Integer(35), Rational(1, 2)), Pow(Add(Integer(15), Mul(Integer(2), Pow(Integer(30), Rational(1, 2)))), Rational(1, 2))): 1} | {sqrt(35)*sqrt(15 - 2*sqrt(30))/35: 1, -sqrt(35)*sqrt(15 - 2*sqrt(30))/35: 1, -sqrt(35)*sqrt(2*sqrt(30) + 15)/35: 1, sqrt(35)*sqrt(2*sqrt(30) + 15)/35: 1}",
+    "renderer_source_sha256": "64515773f2163e4f40b9238577098642f439929d6cf3c6c2cb2eb0e6ad7410f3",
+    "renderer_source_file": "tests/py/functions/special/polynomials/test_orthopolys.py"
+  },
+  "solve(2+x**Rational(3,2)/z,x)": {
+    "old": "[Mul(Pow(Integer(2), Rational(2, 3)), Pow(Mul(Integer(-1), Symbol('z')), Rational(2, 3))), Pow(Add(Mul(Integer(-1), Rational(1, 2), Pow(Integer(2), Rational(1, 3)), Pow(Mul(Integer(-1), Symbol('z')), Rational(1, 3))), Mul(Integer(-1), Rational(1, 2), Pow(Integer(2), Rational(1, 3)), Pow(Integer(3), Rational(1, 2)), I, Pow(Mul(Integer(-1), Symbol('z')), Rational(1, 3)))), Integer(2)), Pow(Add(Mul(Integer(-1), Rational(1, 2), Pow(Integer(2), Rational(1, 3)), Pow(Mul(Integer(-1), Symbol('z')), Rational(1, 3))), Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 3)), Pow(Integer(3), Rational(1, 2)), I, Pow(Mul(Integer(-1), Symbol('z')), Rational(1, 3)))), Integer(2))]",
+    "expected": "[Pow(Add(Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 3)), Pow(Symbol('z'), Rational(1, 3))), Mul(Integer(-1), Rational(1, 2), Pow(Integer(2), Rational(1, 3)), Pow(Integer(3), Rational(1, 2)), I, Pow(Symbol('z'), Rational(1, 3)))), Integer(2)), Pow(Add(Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 3)), Pow(Symbol('z'), Rational(1, 3))), Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 3)), Pow(Integer(3), Rational(1, 2)), I, Pow(Symbol('z'), Rational(1, 3)))), Integer(2))]",
+    "raw_reference": "('ok', \"[Mul(Pow(Integer(2), Rational(2, 3)), Pow(Mul(Integer(-1), Symbol('z')), Rational(2, 3))), Pow(Add(Mul(Integer(-1), Rational(1, 2), Pow(Integer(2), Rational(1, 3)), Pow(Mul(Integer(-1), Symbol('z')), Rational(1, 3))), Mul(Integer(-1), Rational(1, 2), Pow(Integer(2), Rational(1, 3)), Pow(Integer(3), Rational(1, 2)), I, Pow(Mul(Integer(-1), Symbol('z')), Rational(1, 3)))), Integer(2)), Pow(Add(Mul(Integer(-1), Rational(1, 2), Pow(Integer(2), Rational(1, 3)), Pow(Mul(Integer(-1), Symbol('z')), Rational(1, 3))), Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 3)), Pow(Integer(3), Rational(1, 2)), I, Pow(Mul(Integer(-1), Symbol('z')), Rational(1, 3)))), Integer(2))]\")",
+    "raw_pin": "('ok', \"[Pow(Add(Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 3)), Pow(Symbol('z'), Rational(1, 3))), Mul(Rational(-1, 2), I, Pow(Integer(2), Rational(1, 3)), Pow(Integer(3), Rational(1, 2)), Pow(Symbol('z'), Rational(1, 3)))), Integer(2)), Pow(Add(Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 3)), Pow(Symbol('z'), Rational(1, 3))), Mul(Rational(1, 2), I, Pow(Integer(2), Rational(1, 3)), Pow(Integer(3), Rational(1, 2)), Pow(Symbol('z'), Rational(1, 3)))), Integer(2))]\")",
+    "raw_native": "('ok', \"[Pow(Add(Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 3)), Pow(Symbol('z'), Rational(1, 3))), Mul(Integer(-1), Rational(1, 2), Pow(Integer(2), Rational(1, 3)), Pow(Integer(3), Rational(1, 2)), I, Pow(Symbol('z'), Rational(1, 3)))), Integer(2)), Pow(Add(Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 3)), Pow(Symbol('z'), Rational(1, 3))), Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 3)), Pow(Integer(3), Rational(1, 2)), I, Pow(Symbol('z'), Rational(1, 3)))), Integer(2))]\")",
+    "probe_source": "solve(2+x**Rational(3,2)/z,x)",
+    "certificate": "Exact equality of parsed scalar-expression/list/dict trees under independent SymPy 1.14 constructors; only master rendering conventions differ. Native retains 1.14 rendering.",
+    "native_binary_sha256": "994b6d653000ef032e5780bf476f03a36d6e40e9555beca9cc6e903be7fb8b31"
+  },
+  "ffa764c2848740712": {
+    "old": "'{nan} \u222a ([x, 0] \\\\ {nan, 0.1, x}) \u222a ({x} \\\\ ({0.1, x} \u222a [x, 0]))'",
+    "expected": "'{nan} \u222a ([x, 0] \\\\ {nan, 0.1, x})'",
+    "raw_reference": "('err', 'TypeError', 'Invalid NaN comparison')",
+    "raw_pin": "('ok', \"'{nan} \u222a ([x, 0] \\\\\\\\ {nan, 0.1, x})'\")",
+    "raw_native": "('ok', \"'{nan} \u222a ([x, 0] \\\\\\\\ {nan, 0.1, x})'\")",
+    "probe_source": "ffa764c2848740712",
+    "certificate": "Literal fresh pinned-master outcome.",
+    "native_binary_sha256": "994b6d653000ef032e5780bf476f03a36d6e40e9555beca9cc6e903be7fb8b31",
+    "old_is": "Previous master-derived fixture, NOT a 1.14 outcome; raw_reference above retains the actual 1.14 error.",
+    "old_fixture": [
+      "ok",
+      "'{nan} \u222a ([x, 0] \\\\ {nan, 0.1, x}) \u222a ({x} \\\\ ({0.1, x} \u222a [x, 0]))'"
+    ],
+    "case": {
+      "desc": [
+        "setop",
+        "Complement",
+        [
+          "setop",
+          "SymmetricDifference",
+          [
+            "finiteset",
+            [
+              "const",
+              "nan"
+            ],
+            [
+              "sym",
+              "x"
+            ]
+          ],
+          [
+            "interval",
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "int",
+              0
+            ],
+            false,
+            false
+          ]
+        ],
+        [
+          "finiteset",
+          [
+            "sym",
+            "x"
+          ],
+          [
+            "float",
+            "0.1",
+            null
+          ]
+        ]
+      ],
+      "kind": "set",
+      "op": "pretty_unicode",
+      "arg": null
+    },
+    "subset_certificate": "{x} is a subset of {0.1,x} union Interval(x,0), independently of endpoint assumptions; its complement is empty. Removing this empty union term is exact."
+  },
+  "chebyshevt(n, -x)": {
+    "old": "Mul(Pow(Integer(-1), Symbol('n')), chebyshevt(Symbol('n'), Symbol('x'))) | (-1)**n*chebyshevt(n, x)",
+    "expected": "chebyshevt(Symbol('n'), Mul(Integer(-1), Symbol('x'))) | chebyshevt(n, -x)",
+    "certificate": "Integer parity is not valid at fractional degree. See docs/known-differences/chebyshev-t-reflects-noninteger-orders-as-polynomials.md.",
+    "raw_reference": "('ok', \"Mul(Pow(Integer(-1), Symbol('n')), chebyshevt(Symbol('n'), Symbol('x')))\")",
+    "raw_pin": "('ok', \"chebyshevt(Symbol('n'), Mul(Integer(-1), Symbol('x')))\")",
+    "raw_native": "('ok', \"chebyshevt(Symbol('n'), Mul(Integer(-1), Symbol('x')))\")"
+  },
+  "chebyshevt(-n, -x)": {
+    "old": "Mul(Pow(Integer(-1), Mul(Integer(-1), Symbol('n'))), chebyshevt(Symbol('n'), Symbol('x'))) | chebyshevt(n, x)/(-1)**n",
+    "expected": "chebyshevt(Symbol('n'), Mul(Integer(-1), Symbol('x'))) | chebyshevt(n, -x)",
+    "certificate": "Integer parity is not valid at fractional degree. See docs/known-differences/chebyshev-t-reflects-noninteger-orders-as-polynomials.md.",
+    "raw_reference": "('ok', \"Mul(Pow(Integer(-1), Mul(Integer(-1), Symbol('n'))), chebyshevt(Symbol('n'), Symbol('x')))\")",
+    "raw_pin": "('ok', \"chebyshevt(Symbol('n'), Mul(Integer(-1), Symbol('x')))\")",
+    "raw_native": "('ok', \"chebyshevt(Symbol('n'), Mul(Integer(-1), Symbol('x')))\")"
+  },
+  "chebyshevt(n, -1)": {
+    "old": "Pow(Integer(-1), Symbol('n')) | (-1)**n",
+    "expected": "chebyshevt(Symbol('n'), Integer(-1)) | chebyshevt(n, -1)",
+    "certificate": "Integer parity is not valid at fractional degree. See docs/known-differences/chebyshev-t-reflects-noninteger-orders-as-polynomials.md.",
+    "raw_reference": "('ok', \"Pow(Integer(-1), Symbol('n'))\")",
+    "raw_pin": "('ok', \"chebyshevt(Symbol('n'), Integer(-1))\")",
+    "raw_native": "('ok', \"chebyshevt(Symbol('n'), Integer(-1))\")"
+  },
+  "chebyshevt(n + 1, -x)": {
+    "old": "Mul(Pow(Integer(-1), Add(Symbol('n'), Integer(1))), chebyshevt(Add(Symbol('n'), Integer(1)), Symbol('x'))) | (-1)**(n + 1)*chebyshevt(n + 1, x)",
+    "expected": "chebyshevt(Add(Symbol('n'), Integer(1)), Mul(Integer(-1), Symbol('x'))) | chebyshevt(n + 1, -x)",
+    "certificate": "Integer parity is not valid at fractional degree. See docs/known-differences/chebyshev-t-reflects-noninteger-orders-as-polynomials.md.",
+    "raw_reference": "('ok', \"Mul(Pow(Integer(-1), Add(Symbol('n'), Integer(1))), chebyshevt(Add(Symbol('n'), Integer(1)), Symbol('x')))\")",
+    "raw_pin": "('ok', \"chebyshevt(Add(Symbol('n'), Integer(1)), Mul(Integer(-1), Symbol('x')))\")",
+    "raw_native": "('ok', \"chebyshevt(Add(Symbol('n'), Integer(1)), Mul(Integer(-1), Symbol('x')))\")"
+  },
+  "chebyshevt(n, x).subs(x, -1)": {
+    "old": "Pow(Integer(-1), Symbol('n')) | (-1)**n",
+    "expected": "chebyshevt(Symbol('n'), Integer(-1)) | chebyshevt(n, -1)",
+    "certificate": "Integer parity is not valid at fractional degree. See docs/known-differences/chebyshev-t-reflects-noninteger-orders-as-polynomials.md.",
+    "raw_reference": "('ok', \"Pow(Integer(-1), Symbol('n'))\")",
+    "raw_pin": "('ok', \"chebyshevt(Symbol('n'), Integer(-1))\")",
+    "raw_native": "('ok', \"chebyshevt(Symbol('n'), Integer(-1))\")"
+  },
+  "conjugate(chebyshevt(n, I))": {
+    "old": "Mul(Pow(Integer(-1), Symbol('n')), chebyshevt(Symbol('n'), I)) | (-1)**n*chebyshevt(n, I)",
+    "expected": "chebyshevt(Symbol('n'), Mul(Integer(-1), I)) | chebyshevt(n, -I)",
+    "certificate": "After conjugating the argument, the Chebyshev T call must not use integer parity for unrestricted order.",
+    "raw_reference": "('ok', \"Mul(Pow(Integer(-1), Symbol('n')), chebyshevt(Symbol('n'), I))\")",
+    "raw_pin": "('ok', \"chebyshevt(Symbol('n'), Mul(Integer(-1), I))\")",
+    "raw_native": "('ok', \"chebyshevt(Symbol('n'), Mul(Integer(-1), I))\")"
+  }
+}

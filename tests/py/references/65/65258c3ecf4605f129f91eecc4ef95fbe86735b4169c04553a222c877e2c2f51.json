@@ -1,0 +1,85 @@
+{
+  "answer": [
+    "err",
+    "IndexError"
+  ],
+  "call": {
+    "expression": "graph_certificate(graph): ['ok', list(certificate)] or ['err', exception class]",
+    "inputs": {
+      "graph": [
+        [
+          0,
+          [
+            2,
+            1,
+            7
+          ]
+        ],
+        [
+          1,
+          [
+            4,
+            5,
+            7
+          ]
+        ],
+        [
+          2,
+          [
+            0,
+            4,
+            6
+          ]
+        ],
+        [
+          3,
+          [
+            0,
+            6,
+            7
+          ]
+        ],
+        [
+          4,
+          [
+            1,
+            4,
+            5
+          ]
+        ],
+        [
+          5,
+          [
+            1,
+            4,
+            6
+          ]
+        ],
+        [
+          6,
+          [
+            2,
+            3,
+            5
+          ]
+        ],
+        [
+          7,
+          [
+            0,
+            1,
+            3
+          ]
+        ]
+      ]
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.3",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

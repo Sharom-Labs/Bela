@@ -1,0 +1,17 @@
+{
+  "answer": "[('TensAdd', '-4*metric(i0, i1)*metric(i2, i4)*metric(i3, i5) - 4*metric(i0, i2)*metric(i1, i3)*metric(i4, i5) - 4*metric(i0, i2)*metric(i1, i5)*metric(i3, i4) - 4*metric(i0, i3)*metric(i1, i4)*metric(i2, i5) - 4*metric(i0, i4)*metric(i1, i2)*metric(i3, i5) - 4*metric(i0, i4)*metric(i1, i5)*metric(i2, i3) - 4*metric(i0, i5)*metric(i1, i3)*metric(i2, i4) + 4*metric(i0, i1)*metric(i2, i3)*metric(i4, i5) + 4*metric(i0, i1)*metric(i2, i5)*metric(i3, i4) + 4*metric(i0, i2)*metric(i1, i4)*metric(i3, i5) + 4*metric(i0, i3)*metric(i1, i2)*metric(i4, i5) + 4*metric(i0, i3)*metric(i1, i5)*metric(i2, i4) + 4*metric(i0, i4)*metric(i1, i3)*metric(i2, i5) + 4*metric(i0, i5)*metric(i1, i2)*metric(i3, i4) + 4*metric(i0, i5)*metric(i1, i4)*metric(i2, i3)')]",
+  "call": {
+    "expression": "gamma_trace: canonical tensor form and type",
+    "inputs": {
+      "product": "G(i0)*G(i1)*G(i2)*G(i3)*G(i4)*G(i5)"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.0",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

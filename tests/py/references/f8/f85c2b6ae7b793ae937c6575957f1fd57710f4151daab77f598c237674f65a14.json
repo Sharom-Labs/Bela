@@ -1,0 +1,17 @@
+{
+  "answer": [],
+  "call": {
+    "expression": "[[name, kind, repr(default)] for each parameter of sympy.<path>]",
+    "inputs": {
+      "path": "vector.VectorZero"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.3",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

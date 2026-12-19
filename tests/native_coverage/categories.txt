@@ -1,0 +1,9 @@
+sympy.categories.baseclasses.Diagram.is_subdiagram
+sympy.categories.diagram_drawing.XypicDiagramDrawer.draw
+sympy.categories.diagram_drawing.xypic_draw_diagram
+sympy.categories.baseclasses.CompositeMorphism.flatten
+sympy.categories.baseclasses.Diagram.hom
+sympy.categories.baseclasses.Diagram.subdiagram_from_objects
+sympy.categories.baseclasses.Morphism.compose
+sympy.categories.baseclasses.Category.all_morphisms
+sympy.categories.baseclasses.Category.hom

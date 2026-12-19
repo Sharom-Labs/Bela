@@ -1,0 +1,44 @@
+{
+  "answer": [
+    [
+      "-73355716078253758/46367925125733815",
+      "-88790691450038129/56124326134660892"
+    ],
+    [
+      [
+        "-2",
+        "-1"
+      ],
+      [
+        "-3/8",
+        "-15/8",
+        "-3/16",
+        "-27/16"
+      ]
+    ]
+  ],
+  "call": {
+    "expression": "rootof interval endpoints retained by core.cache.clear_cache, and fresh after CRootOf.clear_cache",
+    "inputs": {
+      "digits": 30,
+      "roots": [
+        [
+          "x**5 - 5*x + 2",
+          0
+        ],
+        [
+          "x**5 - 5*x + 12",
+          1
+        ]
+      ]
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.0",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

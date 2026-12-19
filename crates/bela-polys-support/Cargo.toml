@@ -1,0 +1,17 @@
+[package]
+name = "bela-polys-support"
+description = "Arithmetic and polynomial settings shared by the kernel and polynomial algorithms"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+num-bigint = "0.4"
+num-traits = "0.2.19"
+
+[dev-dependencies]
+num-integer = "0.1.47"

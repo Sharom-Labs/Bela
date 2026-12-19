@@ -1,0 +1,16 @@
+diff --git a/crates/bela-ntheory/src/factor/mod.rs b/crates/bela-ntheory/src/factor/mod.rs
+index ad6cacd5e..329ca78b3 100644
+--- a/crates/bela-ntheory/src/factor/mod.rs
++++ b/crates/bela-ntheory/src/factor/mod.rs
+@@ -341,8 +343,9 @@ impl Driver<'_> {
+                     for (k, v) in &facs.0 {
+                         factors.add(k.clone(), *v);
+                     }
+-                    let ks = facs.keys();
+-                    self.h.cache_add(&n, &ks);
++                    // #28624: a limited recursive factorization can retain
++                    // composite residuals. Only certified prime discoveries
++                    // may populate the prime-factor cache.
+                 }
+                 self.say(COMPLETE);
+                 return factors;

@@ -1,0 +1,43 @@
+{
+  "checker": "None",
+  "domain": "Emit a C expression, not files or executable code; safe identifiers and polynomial grammar only.",
+  "evidence": {
+    "check_supported": false,
+    "default_minimum": "unsupported",
+    "fails_closed": true,
+    "highest": "unsupported",
+    "levels": [
+      "unsupported",
+      "failed"
+    ],
+    "minimum_parameter": "minimum_evidence"
+  },
+  "example": {
+    "args": [
+      "x+1"
+    ],
+    "python": "ccode(x+1)",
+    "result": "x + 1"
+  },
+  "id": "codegen.codegen_expression",
+  "legacy_registration": "sympy.utilities.codegen.codegen",
+  "name": "codegen_expression",
+  "owner_lane": "codegen",
+  "parameters": [
+    {
+      "name": "expr",
+      "required": true,
+      "type": "Expr"
+    }
+  ],
+  "result": "Text",
+  "revision": 1,
+  "side_conditions": "Emit a C expression, not files or executable code; safe identifiers and polynomial grammar only.",
+  "status": "typed_core",
+  "summary": "Run codegen_expression on the declared native fragment.",
+  "surfaces": [
+    "rust",
+    "c_schema_v1"
+  ],
+  "usage_weight": 126.0
+}

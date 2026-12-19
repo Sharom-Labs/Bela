@@ -1,0 +1,1 @@
+{"kind":"expr","op":"apart","arg":null,"desc":["mul",["add",["int",2],["sym","x"]],["add",["sym","x"],["const","oo"]]]}

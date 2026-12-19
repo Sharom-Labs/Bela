@@ -1,0 +1,31 @@
+[package]
+name = "bela-native-utilities"
+description = "utilities operations of the shared native API"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+doctest = false
+test = false
+
+[dependencies]
+bela-native-poly-values.workspace = true
+bela-native-base.workspace = true
+bela-core.workspace = true
+
+# prep-N9
+num-bigint = "0.4"
+num-integer = "0.1.47"
+num-traits = "0.2.19"
+bela-combinatorics.workspace = true
+
+# prep-N9: ordered remains a kernel operation, not a copied utilities operation
+
+[build-dependencies]
+bela-native-build.workspace = true
+
+[lints]
+workspace = true

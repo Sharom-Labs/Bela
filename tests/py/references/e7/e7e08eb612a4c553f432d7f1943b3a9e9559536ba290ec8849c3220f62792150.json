@@ -1,0 +1,18 @@
+{
+  "answer": "(Integer(6), [(Add(Mul(Pow(Symbol('x0'), Integer(2)), Symbol('x1'), Symbol('x3')), Symbol('x2'), Integer(1)), 1), (Add(Mul(Pow(Symbol('x0'), Integer(2)), Symbol('x1'), Symbol('x3')), Symbol('x4'), Integer(-1)), 1)])",
+  "call": {
+    "expression": "factor_list of an expanded sparse polynomial, with seed 0 (srepr)",
+    "inputs": {
+      "source": "6*(x1*x3*x0**2 + x2 + 1)*(x1*x3*x0**2 + x4 - 1)",
+      "variables": 5
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.0",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

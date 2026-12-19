@@ -1,0 +1,187 @@
+//! `nsolve` from `sympy/solvers/solvers.py`: a numerical root by mpmath's
+//! `findroot` (`Secant` in one dimension, `MDNewton` with the symbolic
+//! Jacobian for systems). The functions are evaluated with `evalf` at
+//! the working precision where SymPy lambdifies them to mpmath.
+#[allow(unused_imports)]
+use crate::prelude::*;
+
+mod findroot;
+mod lu;
+mod mpnum;
+
+use bela_mp::mpf::{self as mp, Mpf, Rnd};
+
+pub use findroot::FindRootOpts;
+use findroot::{findroot_mdnewton, findroot_secant};
+use mpnum::MpN;
+
+use crate::error::{Error, Result};
+use crate::expr::{Expr, Node};
+use crate::hash::ExprMap;
+
+/// The solvers of `findroot`'s `str2solver`.
+const SOLVERS: [&str; 12] = [
+    "newton", "secant", "mnewton", "halley", "muller", "bisect", "illinois", "pegasus", "anderson",
+    "ridder", "anewton", "mdnewton",
+];
+
+/// What `nsolve` was given, its arguments interpreted.
+pub struct NsolveArgs {
+    /// The equations (differences for `Eq`).
+    pub f: Vec<Expr>,
+    /// The variables, `None` for one equation given without them.
+    pub fargs: Option<Vec<Expr>>,
+    /// The starting point(s).
+    pub x0: Vec<Expr>,
+    /// The equations came as a list or matrix (the multidimensional path).
+    pub system: bool,
+    /// `mpmath.mp.prec`.
+    pub prec: i64,
+    pub solver: Option<String>,
+    pub tol: Option<Expr>,
+    pub maxsteps: Option<usize>,
+    pub verify: bool,
+}
+
+/// `Context` methods of this module (an extension trait: inherent
+/// methods cannot be added to the kernel's type from this crate).
+pub trait NsolveContext {
+    /// `nsolve(*args, **kwargs)`: the root, one value per variable.
+    fn nsolve(&self, a: &NsolveArgs) -> Result<Vec<Expr>>;
+}
+
+impl NsolveContext for crate::Context {
+    fn nsolve(&self, a: &NsolveArgs) -> Result<Vec<Expr>> {
+        let wp = a.prec + 20;
+        let solver = a.solver.as_deref().unwrap_or("secant");
+        if !SOLVERS.contains(&solver) {
+            return Err(Error::InvalidArgument("could not recognize solver".into()));
+        }
+        let tol = match &a.tol {
+            Some(t) => match self.mp_convert(t, wp)? {
+                MpN::R(m) => Some(m),
+                MpN::C(_) => return Err(Error::Type("tol must be real".into())),
+            },
+            None => None,
+        };
+        let opts = FindRootOpts {
+            tol,
+            maxsteps: a.maxsteps,
+            verify: a.verify,
+        };
+        let x0 =
+            a.x0.iter()
+                .map(|x| self.mp_convert(x, wp))
+                .collect::<Result<Vec<_>>>()?;
+        if !a.system {
+            let f = &a.f[0];
+            if matches!(f.node(), Node::Compound(k, _) if k.is_relational()) {
+                return Err(Error::Type("nsolve cannot accept inequalities".into()));
+            }
+            let syms = self.free_symbols(f);
+            let fargs = match &a.fargs {
+                Some(v) => v.clone(),
+                None => match syms.iter().next() {
+                    Some(s) => vec![s.clone()],
+                    None => return Err(Error::Key("'pop from an empty set'".into())),
+                },
+            };
+            if !(syms.len() == 1 && fargs.first().is_some_and(|s| syms.contains(s))) {
+                return Err(Error::InvalidArgument(
+                    "\nexpected a one-dimensional and numerical function".into(),
+                ));
+            }
+            if solver != "secant" {
+                return Err(Error::NotImplemented(format!(
+                    "nsolve with solver={solver:?}"
+                )));
+            }
+            let x = &fargs[0];
+            let fun =
+                |v: &MpN| self.mp_eval(f, std::slice::from_ref(x), std::slice::from_ref(v), wp);
+            let r = findroot_secant(&fun, &x0, &opts, wp)?;
+            return Ok(vec![self.mp_to_expr(&r, a.prec)?]);
+        }
+        let fargs = a.fargs.clone().unwrap_or_default();
+        if fargs.len() > a.f.len() {
+            return Err(Error::NotImplemented(
+                "\nneed at least as many equations as variables".into(),
+            ));
+        }
+        let jac: Vec<Vec<Expr>> =
+            a.f.iter()
+                .map(|fi| fargs.iter().map(|x| crate::diff::diff(fi, x)).collect())
+                .collect::<Result<_>>()?;
+        let fun = |v: &[MpN]| -> Result<Vec<MpN>> {
+            a.f.iter()
+                .map(|fi| self.mp_eval(fi, &fargs, v, wp))
+                .collect()
+        };
+        let jfun = |v: &[MpN]| -> Result<Vec<Vec<MpN>>> {
+            jac.iter()
+                .map(|row| row.iter().map(|e| self.mp_eval(e, &fargs, v, wp)).collect())
+                .collect()
+        };
+        let r = findroot_mdnewton(&fun, &jfun, &x0, &opts, wp)?;
+        r.iter().map(|x| self.mp_to_expr(x, a.prec)).collect()
+    }
+}
+
+/// `Context` methods of this module (an extension trait: inherent
+/// methods cannot be added to the kernel's type from this crate).
+pub(crate) trait NsolveContextInternal {
+    /// `ctx.convert(x)` of a number at `wp` bits.
+    fn mp_convert(&self, x: &Expr, wp: i64) -> Result<MpN>;
+    fn has_imag_unit(&self, x: &Expr) -> bool;
+    /// The SymPy number of an mpmath one (`Expr._from_mpmath(x, prec)`).
+    fn mp_to_expr(&self, x: &MpN, prec: i64) -> Result<Expr>;
+    /// `f(*vals)` as the lambdified function computes it: `f` evaluated
+    /// at the values, complex when a value is.
+    fn mp_eval(&self, f: &Expr, vars: &[Expr], vals: &[MpN], wp: i64) -> Result<MpN>;
+}
+
+impl NsolveContextInternal for crate::Context {
+    fn mp_convert(&self, x: &Expr, wp: i64) -> Result<MpN> {
+        let (re, im) = self.evalf_complex(x, wp).ok_or_else(|| {
+            Error::Type(format!(
+                "cannot create mpf from {}",
+                crate::display::to_str(x)
+            ))
+        })?;
+        Ok(if im.is_zero() && !self.has_imag_unit(x) {
+            MpN::R(re)
+        } else {
+            MpN::C((re, im))
+        })
+    }
+    fn has_imag_unit(&self, x: &Expr) -> bool {
+        crate::util::has_where(x, |e| {
+            matches!(e.node(), Node::Special(crate::expr::Special::ImaginaryUnit))
+        })
+    }
+    fn mp_to_expr(&self, x: &MpN, prec: i64) -> Result<Expr> {
+        let fl = |m: &Mpf| self.float_mpf(mp::mpf_pos(m, prec, Rnd::Nearest), prec, true);
+        Ok(match x {
+            MpN::R(m) => fl(m),
+            MpN::C((re, im)) => self.add([fl(re), self.mul([fl(im), self.imaginary_unit()])?])?,
+        })
+    }
+    fn mp_eval(&self, f: &Expr, vars: &[Expr], vals: &[MpN], wp: i64) -> Result<MpN> {
+        let mut map: ExprMap<Expr> = ExprMap::default();
+        for (v, x) in vars.iter().zip(vals) {
+            map.insert(v.clone(), self.mp_to_expr(x, wp)?);
+        }
+        let e = self.xreplace_one(f, &map);
+        let (re, im) = self.evalf_complex(&e, wp).ok_or_else(|| {
+            Error::Type(format!(
+                "cannot create mpf from {}",
+                crate::display::to_str(&e)
+            ))
+        })?;
+        Ok(if im.is_zero() && !vals.iter().any(MpN::is_complex) {
+            MpN::R(re)
+        } else {
+            MpN::C((re, im))
+        })
+    }
+}

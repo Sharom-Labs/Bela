@@ -1,0 +1,190 @@
+# Every thread_local! static in the workspace, classified for parallel regions
+# (docs/design/parallelism.md, crates/bela-core/src/par/state.rs).
+#   memo     correct per thread: a memo, or per-call scratch at its default between operations
+#   setting  must reach workers: captured by ThreadState, or required at its default
+#            (the region runs serially otherwise); error channels must be empty at
+#            region start and a task that leaves one full is re-run serially
+#   host     host callbacks and binding state: regions run serially while set
+# Guarded by crates/bela-par/tests/thread_local_guard.rs: add a line for every new
+# thread_local!. Columns: path, static, class, note (tab-separated).
+
+crates/bela-fullsimplify/src/lib.rs	CLOCK	memo	frozen egg timing clock, scoped to the current search
+crates/bela-core/src/assume/handlers/sign_probe.rs	SIGN_PROBES	memo
+crates/bela-core/src/ext/certified_finite.rs	ACTIVE	memo	scratch: reentrancy flag of the certified finiteness hook
+crates/bela-core/src/ext/certified_sign.rs	ACTIVE	memo	scratch: reentrancy flag of the certified sign hook
+crates/bela-core/src/assume/mod.rs	RETAINED	memo	cleared by clear_memos
+crates/bela-core/src/assume/monotonic.rs	DUMMIES	memo	cached Dummies; a new one in a result triggers the Dummy watermark rerun
+crates/bela-assumptions/src/facts.rs	PUBLIC_FORMULAS	memo
+crates/bela-assumptions/src/memo.rs	MEMO	memo
+crates/bela-assumptions/src/memo.rs	KNOWN	memo
+crates/bela-assumptions/src/memo.rs	CONSISTENT	memo
+crates/bela-assumptions/src/shadow_reference.rs	ACTIVE	memo	test-only scoped legacy ask/satask selector (restored on exit)
+crates/bela-core/src/assume/structural_reference.rs	ACTIVE	memo	test-only scoped legacy structural selector (restored on exit)
+crates/bela-core/src/build/construction/assoc_memo.rs	ASSOC	memo
+crates/bela-core/src/build/assumptions/compare.rs	IS_GE	memo
+crates/bela-core/src/build/complex/mod.rs	REAL_IMAG	memo
+crates/bela-core/src/build/construction/ctor_memo.rs	CTOR	memo
+crates/bela-core/src/build/derivative/mod.rs	DERIVATIVE_SYMBOLS	memo	scoped to one differentiation
+crates/bela-core/src/build/derivative/mod.rs	DERIVATIVE_MEMO	memo	scoped to one differentiation
+crates/bela-core/src/build/derivative/mod.rs	NO_SIMPLIFY	memo	scratch: read and cleared by the outermost derivative call before any nested work
+crates/bela-core/src/build/derivative/derivative_subs.rs	INVALID_VARIABLE_DUMMIES	memo
+crates/bela-simplify/src/equals/constant.rs	RNG	setting	serial unless default: the scoped random stream of an equals call
+crates/bela-core/src/build/evalf/mod.rs	UNSUPPORTED	setting	error channel: empty at region start, a task leaving it full reruns serially
+crates/bela-evalf/src/evaluate/mod.rs	DIRECT_EVAL	memo
+crates/bela-evalf/src/evaluate/mpmath.rs	VALUES	memo	scoped: open during one evaluation request, cleared when it returns
+crates/bela-evalf/src/evaluate/function_accuracy.rs	MEASURING	memo	scoped: set, with the argument values measured so far, only while the rounding of one function's arguments is measured; cleared on exit
+crates/bela-core/src/build/evalf/evalf_ceiling.rs	CEILING	memo	scoped: set only while the Meijer-G branch check evaluates its probes, restored on exit
+crates/bela-core/src/build/expand/mod.rs	EXPANDED	memo
+crates/bela-core/src/expr/pure.rs	HITS	memo	current-thread diagnostic counter; never affects mathematical results
+crates/bela-core/src/expr/pure.rs	EVAL	memo	bounded pure function evaluation cache; cleared with engine memos
+crates/bela-core/src/expr/pure.rs	VERIFYING	host	debug callback re-evaluation; parallel regions must remain serial while active
+crates/bela-simplify/src/settings/mod.rs	PURE_MEASURE	host	per-call pure measure cache; MEASURE keeps its regions serial
+crates/bela-core/src/build/simplify/factor_support.rs	CONTENT_PRIMITIVE	memo
+crates/bela-core/src/build/functions/elementary/func/mod.rs	COS_PI	memo
+crates/bela-core/src/build/functions/elementary/func/mod.rs	EVAL_DEPTH	memo	scratch: nesting of eval calls
+crates/bela-core/src/build/functions/elementary/func/mod.rs	EVAL_TRIPS	memo	scratch: per-thread counter compared before and after a computation
+crates/bela-core/src/build/functions/elementary/func/mod.rs	EVAL_ERROR	setting	error channel: empty at region start, a task leaving it full reruns serially
+crates/bela-core/src/build/functions/elementary/func/mod.rs	FUNC	memo
+crates/bela-core/src/build/subs/binder/apart.rs	STAND_INS	memo	cached Dummies; a new one in a result triggers the Dummy watermark rerun
+crates/bela-core/src/build/subs/has_free.rs	HAS_FREE	memo
+crates/bela-core/src/build/subs/has_free.rs	COEFF_ADD	memo
+crates/bela-core/src/build/matching/mod.rs	MATCH_ERROR	setting	error channel: empty at region start, a task leaving it full reruns serially
+crates/bela-core/src/build/memo/mod.rs	FLAGS	setting	captured: evaluate, distribute, exp_is_pow, dotprodsimp, kept powers, dummy_generator, construction profile, ...
+crates/bela-core/src/build/state/evaluation_channels.rs	DEFERRED_ERROR	setting	error channel: empty at region start, a task leaving it full reruns serially
+crates/bela-ntheory-kernel/src/combinatorial/seq.rs	PARTITIONS	memo
+crates/bela-polytools/src/poly/mod.rs	GEN_KEYS	memo
+crates/bela-polytools/src/poly/mod.rs	CANCELED	memo
+crates/bela-core/src/build/arithmetic/pow/mod.rs	ROOT_POW	memo
+crates/bela-simplify/src/powsimp.rs	POWSIMP	memo
+crates/bela-stats/src/dist.rs	HINTS	setting	serial unless default: scoped integration hints
+crates/bela-simplify/src/radsimp.rs	MAX_TERMS_ERROR	setting	serial unless default: scoped max_terms error
+crates/bela-series/src/asymptotic/cache.rs	MEMO	memo
+crates/bela-series/src/asymptotic/local_minmax.rs	BINDER_DEPTH	memo	scratch: nesting depth
+crates/bela-series/src/asymptotic/mod.rs	DEPTH	memo	scratch: nesting depth
+crates/bela-series/src/sequences/coeff.rs	RECURSIVE_CACHES	memo
+crates/bela-core/src/build/simplify/simp.rs	NUMER_DENOM	memo
+crates/bela-simplify/src/simplify.rs	SIMPLIFY	memo
+crates/bela-simplify/src/settings/mod.rs	MEASURE	host	custom simplify measure (host callback): serial while set
+crates/bela-simplify/src/settings/mod.rs	KEYLESS	host	host comparison for measure=None: serial while set
+crates/bela-simplify/src/settings/mod.rs	RATIO_ERROR	setting	captured
+crates/bela-simplify/src/settings/mod.rs	QUANTITY_SIMPLIFIER	host	units callback: serial while set
+crates/bela-simplify/src/simplify.rs	QUANTITY_CALLS	memo	scratch: per-thread counter for memo validity
+crates/bela-simplify/src/simplify.rs	SIMPLIFY_RUNS	memo	test counter
+crates/bela-simplify/src/trigsimp.rs	FUTRIG	memo
+crates/bela-core/src/expr/context/keyed.rs	RECENT_SUBS	memo
+crates/bela-core/src/expr/context/keyed.rs	SUBS_KEYS	memo
+crates/bela-core/src/expr/context/lifetime.rs	PENDING_DROPS	memo	scratch: iterative drop queue
+crates/bela-core/src/expr/context/lifetime.rs	DRAINING	memo	scratch: iterative drop flag
+crates/bela-geometry/src/lib.rs	WARNINGS	setting	warning channel: empty at region start, a task leaving one reruns serially
+crates/bela-integrals/src/dispatch.rs	UNPORTED_HITS	memo	scratch: diagnostic counter
+crates/bela-integrals/src/heurisch/mod.rs	SYMBOLS	memo
+crates/bela-integrals/src/manual/mod.rs	CACHES	memo
+crates/bela-integrals/src/meijer/conditions/simp.rs	RULES	memo
+crates/bela-integrals/src/meijer/definite.rs	DUMMY	memo
+crates/bela-integrals/src/meijer/lookup.rs	REWRITE_SINGLE	memo
+crates/bela-integrals/src/meijer/mellin/mod.rs	DUMMIES	memo
+crates/bela-core/src/python_hash/atomic_hash.rs	STRING_HASHES	memo	kept on workers between tasks (process-constant values; refilling takes the GIL)
+crates/bela-core/src/python_hash/atomic_hash.rs	SYMBOL_HASHES	memo
+crates/bela-core/src/python_hash/atomic_hash.rs	FIXED_SEED	setting	captured
+crates/bela-matrices/src/expressions/blockcollapse.rs	GLOBAL	setting	serial unless default: scoped block-collapse state
+crates/bela-matrices/src/expressions/doit.rs	INV_EXPAND	setting	serial unless default: scoped inv_expand
+crates/bela-matrices/src/expressions/matpow.rs	EXPLICIT_POWER	memo
+crates/bela-core/src/order/key_cache.rs	KEYS	memo
+crates/bela-core/src/order/terms.rs	RADICAL_COMPLEX	memo	finite numeric values of closed exact radicals, cleared with order memos
+crates/bela-physics/src/models.rs	QHO_WAVES	memo
+crates/bela-physics/src/quantum/represent.rs	IMMUTABLE	setting	serial unless default: scoped flag of a represent call
+crates/bela-physics/src/secondquant/dummies.rs	COUNTER	setting	serial unless default: scoped _symbol_factory counter
+crates/bela-physics/src/secondquant/ordering.rs	WICKS	setting	serial unless default: scoped doit hint
+crates/bela-physics/src/secondquant/ordering.rs	KEEP_BRACKETS	setting	serial unless default: scoped doit hint
+crates/bela-physics/src/wigner.rs	FACTLIST	memo
+crates/bela-polytools/src/coefficient_domain.rs	VALIDATING	memo	scratch: re-entrancy flag
+crates/bela-polytools/src/options/construct.rs	POLY_FROM_EXPR	memo
+crates/bela-polytools/src/options/construct.rs	POLY_NEW	memo
+crates/bela-polytools/src/polytools/factor.rs	FACTOR_MEMO	memo
+crates/bela-code-printing/src/code/codegen/types.rs	DIGITS	memo
+crates/bela-code-printing/src/code/mod.rs	DEFAULTS	memo
+crates/bela-core/src/display/digits.rs	LIMIT	setting	captured: the scoped integer-formatting limit
+crates/bela-core/src/display/digits.rs	HOST_LIMIT_SNAPSHOT	setting	captured: the host's limit read once on the caller, so workers never query the host
+crates/bela-core/src/runtime/recursion.rs	STATE	setting	captured: depth (a worker trips at the serial depth); trips/abort are scratch
+crates/bela-ode/src/ode/single/algebraic.rs	NTH_ALGEBRAIC	memo
+crates/bela-solvers/src/solve/memo.rs	SOLVE	memo
+crates/bela-tensor/src/tens/mod.rs	MANAGER	setting	serial unless default: TensorManager commutation groups
+crates/bela-tensor/src/tens/mod.rs	TYPE_STATE	setting	serial unless default: index type state
+crates/bela-tensor/src/tens/valued/mod.rs	STORE	setting	serial unless default: tensor data store
+crates/bela-tensor/src/tens/data_views.rs	STORED	host	runtime tensor data owners; serial while views are retained (at_default hook)
+crates/bela-mp/src/bigprod/ntt.rs	CACHE	memo
+crates/bela-mp/src/elefun/exponential.rs	SERIES	memo
+crates/bela-mp/src/gammazeta/complex_gamma.rs	GAMMA	memo
+crates/bela-mp/src/mpf.rs	ARITHMETIC_ERROR	setting	error channel: empty at region start, a task leaving it full reruns serially
+crates/bela-mp/src/mpf.rs	ERROR_MAYBE_PENDING	setting	error channel flag, emptied with the channels
+crates/bela-mp/src/quadrature.rs	TS_NODES	memo
+crates/bela-mp/src/quadrature.rs	TS_TRANSFORMED	memo
+crates/bela-mp/src/quadrature.rs	GL_NODES	memo
+crates/bela-mp/src/special/bessel/airy.rs	CACHE	memo
+crates/bela-mp/src/special/bessel/zeros.rs	INTERVALS	memo
+crates/bela-mp/src/special/ctx.rs	PREC	setting	captured: mpmath working precision
+crates/bela-mp/src/special/gammainc.rs	DEPTH	memo	scratch: nesting depth
+crates/bela-mp/src/special/hypsum.rs	SUMS	memo
+crates/bela-mp/src/special/zeta_lib.rs	KERNELS	memo
+crates/bela-native-base/src/iter_host.rs	HOST	host	host of a lazy sequence draw; native regions run serially while set
+crates/bela-native-base/src/method_dispatch.rs	DEPTH	memo	scratch: re-entrancy depth
+crates/bela-native-base/src/object/export.rs	BEFORE_COMMIT	memo	test-only failpoint (cfg(test))
+crates/bela-native-base/src/object/key.rs	SCOPE	host	set only while host-keyed engine objects compare (content_scope), which starts no region
+crates/bela-native-base/src/object/repr.rs	ACTIVE	memo	scratch: recursive repr guard
+crates/bela-native-polys/src/ops/polys/ordering/monomial_objects.rs	DEPTH	memo	scratch: re-entrancy depth
+crates/bela-native-solvers/src/ops/solver_systems.rs	INTEGER_T	memo
+crates/bela-native-base/src/owned_data/mod.rs	RENDERING	memo	scratch: recursive render guard
+crates/bela-ntheory-kernel/src/factor/hooks.rs	SCOPED	host	factorint hooks (host callbacks): serial while set
+crates/bela-ntheory-kernel/src/partitions.rs	CACHE	memo
+crates/bela-ntheory-kernel/src/residue/mod.rs	PRIMITIVE_ROOTS	memo
+crates/bela-par/src/pool.rs	IN_WORKER	memo	pool worker marker set by the start handler
+crates/bela-par/src/region/tests.rs	SETTING	setting	test: captured setting
+crates/bela-par/src/region/tests.rs	MEMO	memo	test memo
+crates/bela-par/src/region.rs	CANCEL	memo	the running task's cancel token, set by the region
+crates/bela-par/src/size.rs	OVERRIDE	memo	per-thread region size; never read on a worker (nested regions run inline)
+crates/bela-polys-support/src/hensel.rs	METHOD	setting	captured: Hensel lifting override
+crates/bela-polys-support/src/polyconfig.rs	CONFIG	setting	captured: polys configuration (setup)
+crates/bela-polys-factor/src/factortools/mtshl/mod.rs	STATS	memo	scratch: diagnostic counters
+crates/bela-polys-factor/src/factortools.rs	WANG_RNG	memo	scratch: reset by every dmp_zz_wang call
+crates/bela-polys/src/factor_profile.rs	STATE	memo	diagnostic stage timings; disabled by default, per-thread scratch
+crates/bela-polys/src/factor_profile.rs	REFERENCE	memo	test-only (cfg(test)) reference-path switch
+crates/bela-polys/src/galoistools.rs	RNG	memo	per-thread stream; results are sorted, only timing depends on it
+crates/bela-polys-roots/src/rootisolation/disjoin.rs	CACHE	memo
+crates/bela-py/src/bindings/expr.rs	PENDING	host	Python binding state; binding code never runs on a worker
+crates/bela-py/src/codegen/args.rs	PENDING	host	Python binding state; binding code never runs on a worker
+crates/bela-py/src/native/object.rs	DEPTH	host	Python binding state; binding code never runs on a worker
+crates/bela-py/src/opaque.rs	RUNNING	host	Python binding state; binding code never runs on a worker
+crates/bela-py/src/opaque.rs	NUMBER_DEPTH	host	Python binding state; binding code never runs on a worker
+crates/bela-py/src/polys/conv/coef.rs	OUT_DOM	host	Python binding state; binding code never runs on a worker
+crates/bela-py/src/polys/domains/mod.rs	PENDING	host	Python binding state; binding code never runs on a worker
+crates/bela-py/src/printing/latex/settings.rs	LAST	host	Python binding state; binding code never runs on a worker
+crates/bela-integrals/src/meijer/branch_check.rs	CONDITIONAL	memo	per-thread counter compared before/after within one integrate call on the same thread
+crates/bela-integrals/src/meijer/branch_check.rs	DECLINED	memo	per-thread counter compared before/after within one integrate call on the same thread
+crates/bela-integrals/src/meijer/branch_check.rs	WRONG_KEPT	memo	per-thread counter compared before/after within one integrate call on the same thread
+crates/bela-native-assumptions/src/ops/tier1_assumptions.rs	FACT_OUTPUTS	memo	bounded runtime-free assumption tables; context/epoch keyed; no Python views
+
+crates/bela-py/src/native/host/protocol_modules.rs	STRING_KEYS	memo	key-shape proof only, validated by dictionary generation/revision; no values retained
+crates/bela-py/src/native/host/record_protocol.rs	READY	memo	weak module/type resolution metadata, revalidated before every use; no bindings cached
+crates/bela-py/src/native/host/module_cache.rs	RUNTIME	memo	bounded weak module/readiness resolution metadata; identity and initialization rechecked, no bindings cached
+crates/bela-py/src/native/host/module_cache.rs	SOURCE	memo	bounded source-name translation plus weak namespace metadata; no caller values or bindings cached
+crates/bela-py/src/native/host/record_protocol.rs	GLOBAL_PROOFS	memo	bounded compiled namespace-binding proofs; weak metadata and lifetime/revision dependencies only, no binding or mathematical values
+crates/bela-py/src/native/host/name_cache.rs	NAMES	memo	bounded exact immutable identifier strings only; no lookup results or mathematical data
+crates/bela-result-traces/src/lib.rs	ACTIVE	memo	explain() trace buffer; None between operations, per-call scratch
+crates/bela-core/src/runtime/interrupt.rs	DEADLINE	setting	cooperative deadline; a scoped deadline keeps regions serial
+crates/bela-core/src/runtime/interrupt.rs	WORK	setting	per-operation checkpoint fuel; a scoped limit keeps regions serial
+crates/bela/src/verified.rs	CLAIMS	memo	bounded context- and epoch-keyed verification reports
+crates/bela-assumptions/src/refine.rs	COMPLEX_EXPANSIONS	memo	per-call recursion stack for refine cycle detection; empty between operations
+crates/bela-polys/src/integer_backend/mod.rs	FORCE_RUST	setting	test-only override forcing the pure-Rust integer backend; always false outside tests (required at its default)
+crates/bela-assumptions-checked/src/native/scope.rs	SCOPES	setting	native assumption scopes stay on the calling thread via the lifecycle guard
+
+crates/bela-vector-core/src/frames.rs	POSE_MEMO	memo	bounded relative-frame poses, cleared through the subsystem lifecycle
+crates/bela-core/src/build/memo/profile.rs	TEST_RULE	memo	test-only (cfg(test)) construction-profile test rule switch, restored on exit
+crates/bela-native-physics/src/ops/msubs65/mod.rs	SCOPE	memo	per-call scratch: the running msubs call's shared substitution memo, restored on exit
+crates/bela-integrals/src/meijer/branch_check.rs	KNOWN	memo	pure probe values keyed by exact inputs and settings
+crates/bela-mp/src/special/hypercomb.rs	GAMMAS	memo
+crates/bela-ball/src/elementary.rs	CONSTANTS	memo
+crates/bela-result-traces/src/lib.rs	TOUCHES	memo	diagnostics: count of trace recorder entries on this thread (recorder_entries)
+crates/bela-core/src/expr/symbol.rs	DUMMY_COUNTER	setting	where this thread counts the Dummies it numbers: its region's DummiesMade, captured and installed by par::state
+crates/bela-core/src/par/mod.rs	SERIAL_SCOPES	setting	open serial scopes (a trace session): regions run serially while set
+crates/bela/tests/cut_short_memos.rs	INTERRUPT_IN	memo	test-only simulated Ctrl-C countdown of the calling thread
+crates/bela-integrals/src/collapse.rs	ORDINARY_ONLY	memo	tests only: switches the constant collapse off, at its default outside a test

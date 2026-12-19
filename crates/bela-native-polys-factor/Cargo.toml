@@ -1,0 +1,28 @@
+[package]
+name = "bela-native-polys-factor"
+description = "Dense polynomial factorization operations of the shared native API"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+doctest = false
+test = false
+
+[features]
+flint = ["bela-polys-factor/flint"]
+
+[dependencies]
+bela-core.workspace = true
+bela-native-polys.workspace = true
+bela-polys.workspace = true
+bela-polys-factor.workspace = true
+num-bigint = "0.4"
+
+[build-dependencies]
+bela-native-build.workspace = true
+
+[lints]
+workspace = true

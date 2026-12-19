@@ -1,0 +1,171 @@
+[
+  {
+    "id": "f3dcbd8b29ab2adf9",
+    "disposition": "reject-uncertified-primitive",
+    "case": {
+      "desc": [
+        "mul",
+        [
+          "const",
+          "-oo"
+        ],
+        [
+          "sym",
+          "x"
+        ],
+        [
+          "const",
+          "I"
+        ]
+      ],
+      "kind": "expr",
+      "op": "integrate",
+      "arg": null
+    },
+    "sympy114": [
+      "err",
+      "TypeError",
+      "cannot create mpf from -oo"
+    ],
+    "master_srepr": "Mul(Integer(-1), oo, I, Pow(Symbol('x'), Integer(2)))"
+  },
+  {
+    "id": "fbf0b428032f2cfb7",
+    "disposition": "reject-uncertified-primitive",
+    "case": {
+      "desc": [
+        "sub",
+        [
+          "fn",
+          "sqrt",
+          [
+            "const",
+            "-oo"
+          ]
+        ],
+        [
+          "sym",
+          "x"
+        ]
+      ],
+      "kind": "expr",
+      "op": "integrate",
+      "arg": null
+    },
+    "sympy114": [
+      "err",
+      "TypeError",
+      "cannot create mpf from oo"
+    ],
+    "master_srepr": "Add(Mul(Integer(-1), Rational(1, 2), Pow(Symbol('x'), Integer(2))), Mul(oo, I, Symbol('x')))"
+  },
+  {
+    "id": "f00a533cef8383847",
+    "disposition": "reject-uncertified-primitive",
+    "case": {
+      "desc": [
+        "div",
+        [
+          "add",
+          [
+            "const",
+            "oo"
+          ],
+          [
+            "sym",
+            "x"
+          ]
+        ],
+        [
+          "const",
+          "I"
+        ]
+      ],
+      "kind": "expr",
+      "op": "integrate",
+      "arg": null
+    },
+    "sympy114": [
+      "err",
+      "TypeError",
+      "cannot create mpf from -oo"
+    ],
+    "master_srepr": "Add(Mul(Integer(-1), Rational(1, 2), I, Pow(Symbol('x'), Integer(2))), Mul(Integer(-1), oo, I, Symbol('x')))"
+  },
+  {
+    "id": "fe29b715584778098",
+    "case": {
+      "desc": [
+        "matrix",
+        2,
+        2,
+        [
+          [
+            "int",
+            -1
+          ],
+          [
+            "int",
+            0
+          ],
+          [
+            "int",
+            0
+          ],
+          [
+            "add",
+            [
+              "const",
+              "I"
+            ],
+            [
+              "const",
+              "-oo"
+            ]
+          ]
+        ]
+      ],
+      "kind": "matrix",
+      "op": "eigenvals",
+      "arg": null
+    },
+    "sympy114": [
+      "err",
+      "TypeError",
+      "cannot create mpf from -oo"
+    ],
+    "master_srepr": "{Add(-oo, I): 1, Integer(-1): 1}"
+  },
+  {
+    "id": "f55485358fa2fe23a",
+    "case": {
+      "desc": [
+        "matrix",
+        1,
+        1,
+        [
+          [
+            "mul",
+            [
+              "const",
+              "I"
+            ],
+            [
+              "const",
+              "-oo"
+            ]
+          ]
+        ]
+      ],
+      "kind": "matrix",
+      "op": "inv",
+      "arg": null
+    },
+    "sympy114": [
+      "err",
+      "TypeError",
+      "cannot create mpf from -oo"
+    ],
+    "master_srepr": "MutableDenseMatrix([[Integer(0)]])"
+  }
+]

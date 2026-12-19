@@ -1,0 +1,3 @@
+sympy.core.evalf.quad_to_mpmath
+sympy.core.mul.Mul.as_coeff_mul
+sympy.core.numbers.int_valued

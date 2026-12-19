@@ -1,0 +1,129 @@
+[
+  {
+    "case": {
+      "desc": [
+        "pow",
+        [
+          "add",
+          [
+            "int",
+            1
+          ],
+          [
+            "fn",
+            "besselk",
+            [
+              "neg",
+              [
+                "sym",
+                "x"
+              ]
+            ],
+            [
+              "fn",
+              "tan",
+              [
+                "sym",
+                "m"
+              ]
+            ]
+          ]
+        ],
+        [
+          "pow",
+          [
+            "sub",
+            [
+              "sub",
+              [
+                "int",
+                0
+              ],
+              [
+                "int",
+                0
+              ]
+            ],
+            [
+              "mul",
+              [
+                "sym",
+                "z"
+              ],
+              [
+                "sym",
+                "x"
+              ]
+            ]
+          ],
+          [
+            "fn",
+            "sqrt",
+            [
+              "mul",
+              [
+                "int",
+                1
+              ],
+              [
+                "sym",
+                "k"
+              ]
+            ]
+          ]
+        ]
+      ],
+      "kind": "expr",
+      "op": "nseries",
+      "arg": null
+    },
+    "signature": "snapshot6-632 nseries",
+    "call": "((Integer(1) + besselk((-x), tan(m))))**((((Integer(0) - Integer(0)) - (z*x)))**(sqrt((Integer(1)*k)))).nseries(x, 0, 3)"
+  },
+  {
+    "case": {
+      "desc": [
+        "pow",
+        [
+          "fn",
+          "besselk",
+          [
+            "sym",
+            "x"
+          ],
+          [
+            "int",
+            1
+          ]
+        ],
+        [
+          "pow",
+          [
+            "sym",
+            "x"
+          ],
+          [
+            "fn",
+            "sqrt",
+            [
+              "mul",
+              [
+                "int",
+                1
+              ],
+              [
+                "sym",
+                "k"
+              ]
+            ]
+          ]
+        ]
+      ],
+      "kind": "expr",
+      "op": "nseries",
+      "arg": null
+    },
+    "signature": "snapshot6-633 nseries",
+    "call": "(besselk(x, Integer(1)))**((x)**(sqrt((Integer(1)*k)))).nseries(x, 0, 3)"
+  }
+]

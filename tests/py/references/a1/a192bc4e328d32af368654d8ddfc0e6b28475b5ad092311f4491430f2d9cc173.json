@@ -1,0 +1,110 @@
+{
+  "answer": [
+    "MutableSparseMatrix",
+    "MutableSparseMatrix([[Integer(1), Integer(0), Integer(0), Mul(Add(Mul(Integer(13), Pow(Symbol('x'), Integer(5))), Mul(Integer(3), Pow(Symbol('x'), Integer(4)), Pow(Symbol('y'), Integer(2))), Mul(Integer(7), Pow(Symbol('x'), Integer(4)), Symbol('y')), Mul(Integer(68), Pow(Symbol('x'), Integer(4))), Mul(Integer(12), Pow(Symbol('x'), Integer(3)), Pow(Symbol('y'), Integer(3))), Mul(Integer(-1), Integer(7), Pow(Symbol('x'), Integer(3)), Pow(Symbol('y'), Integer(2))), Mul(Integer(46), Pow(Symbol('x'), Integer(3)), Symbol('y')), Mul(Integer(94), Pow(Symbol('x'), Integer(3))), Mul(Integer(44), Pow(Symbol('x'), Integer(2)), Pow(Symbol('y'), Integer(3))), Mul(Integer(-1), Integer(69), Pow(Symbol('x'), Integer(2)), Pow(Symbol('y'), Integer(2))), Mul(Integer(138), Pow(Symbol('x'), Integer(2)), Symbol('y')), Mul(Integer(-1), Integer(58), Pow(Symbol('x'), Integer(2))), Mul(Integer(52), Symbol('x'), Pow(Symbol('y'), Integer(3))), Mul(Integer(-1), Integer(125), Symbol('x'), Pow(Symbol('y'), Integer(2))), Mul(Integer(210), Symbol('x'), Symbol('y')), Mul(Integer(-1), Integer(215), Symbol('x')), Mul(Integer(20), Pow(Symbol('y'), Integer(3))), Mul(Integer(-1), Integer(74), Pow(Symbol('y'), Integer(2))), Mul(Integer(127), Symbol('y')), Integer(-118)), Pow(Add(Mul(Integer(8), Pow(Symbol('x'), Integer(5)), Symbol('y')), Mul(Integer(19), Pow(Symbol('x'), Integer(5))), Mul(Pow(Symbol('x'), Integer(4)), Pow(Symbol('y'), Integer(2))), Mul(Integer(45), Pow(Symbol('x'), Integer(4)), Symbol('y')), Mul(Integer(89), Pow(Symbol('x'), Integer(4))), Mul(Integer(-1), Integer(12), Pow(Symbol('x'), Integer(3)), Pow(Symbol('y'), Integer(3))), Mul(Integer(-1), Integer(30), Pow(Symbol('x'), Integer(3)), Pow(Symbol('y'), Integer(2))), Mul(Integer(129), Pow(Symbol('x'), Integer(3)), Symbol('y')), Mul(Integer(131), Pow(Symbol('x'), Integer(3))), Mul(Integer(-1), Integer(40), Pow(Symbol('x'), Integer(2)), Pow(Symbol('y'), Integer(3))), Mul(Integer(-1), Integer(128), Pow(Symbol('x'), Integer(2)), Pow(Symbol('y'), Integer(2))), Mul(Integer(209), Pow(Symbol('x'), Integer(2)), Symbol('y')), Mul(Integer(21), Pow(Symbol('x'), Integer(2))), Mul(Integer(-1), Integer(36), Symbol('x'), Pow(Symbol('y'), Integer(3))), Mul(Integer(-1), Integer(158), Symbol('x'), Pow(Symbol('y'), Integer(2))), Mul(Integer(143), Symbol('x'), Symbol('y')), Mul(Integer(-1), Integer(114), Symbol('x')), Mul(Integer(-1), Integer(8), Pow(Symbol('y'), Integer(3))), Mul(Integer(-1), Integer(61), Pow(Symbol('y'), Integer(2))), Mul(Integer(26), Symbol('y')), Integer(-74)), Integer(-1)))], [Integer(0), Integer(1), Integer(0), Mul(Add(Mul(Integer(-1), Integer(12), Pow(Symbol('x'), Integer(4)), Symbol('y')), Mul(Integer(-1), Integer(9), Pow(Symbol('x'), Integer(4))), Mul(Integer(7), Pow(Symbol('x'), Integer(3)), Pow(Symbol('y'), Integer(2))), Mul(Integer(-1), Integer(97), Pow(Symbol('x'), Integer(3)), Symbol('y')), Mul(Integer(-1), Integer(80), Pow(Symbol('x'), Integer(3))), Mul(Integer(-1), Integer(4), Pow(Symbol('x'), Integer(2)), Pow(Symbol('y'), Integer(3))), Mul(Integer(38), Pow(Symbol('x'), Integer(2)), Pow(Symbol('y'), Integer(2))), Mul(Integer(-1), Integer(250), Pow(Symbol('x'), Integer(2)), Symbol('y')), Mul(Integer(-1), Integer(237), Pow(Symbol('x'), Integer(2))), Mul(Integer(-1), Integer(16), Symbol('x'), Pow(Symbol('y'), Integer(3))), Mul(Integer(67), Symbol('x'), Pow(Symbol('y'), Integer(2))), Mul(Integer(-1), Integer(203), Symbol('x'), Symbol('y')), Mul(Integer(-1), Integer(262), Symbol('x')), Mul(Integer(-1), Integer(12), Pow(Symbol('y'), Integer(3))), Mul(Integer(48), Pow(Symbol('y'), Integer(2))), Mul(Integer(-1), Integer(6), Symbol('y')), Integer(-84)), Pow(Add(Mul(Integer(8), Pow(Symbol('x'), Integer(4)), Symbol('y')), Mul(Integer(19), Pow(Symbol('x'), Integer(4))), Mul(Pow(Symbol('x'), Integer(3)), Pow(Symbol('y'), Integer(2))), Mul(Integer(37), Pow(Symbol('x'), Integer(3)), Symbol('y')), Mul(Integer(70), Pow(Symbol('x'), Integer(3))), Mul(Integer(-1), Integer(12), Pow(Symbol('x'), Integer(2)), Pow(Symbol('y'), Integer(3))), Mul(Integer(-1), Integer(31), Pow(Symbol('x'), Integer(2)), Pow(Symbol('y'), Integer(2))), Mul(Integer(92), Pow(Symbol('x'), Integer(2)), Symbol('y')), Mul(Integer(61), Pow(Symbol('x'), Integer(2))), Mul(Integer(-1), Integer(28), Symbol('x'), Pow(Symbol('y'), Integer(3))), Mul(Integer(-1), Integer(97), Symbol('x'), Pow(Symbol('y'), Integer(2))), Mul(Integer(117), Symbol('x'), Symbol('y')), Mul(Integer(-1), Integer(40), Symbol('x')), Mul(Integer(-1), Integer(8), Pow(Symbol('y'), Integer(3))), Mul(Integer(-1), Integer(61), Pow(Symbol('y'), Integer(2))), Mul(Integer(26), Symbol('y')), Integer(-74)), Integer(-1)))], [Integer(0), Integer(0), Integer(1), Mul(Add(Mul(Integer(4), Pow(Symbol('x'), Integer(5)), Symbol('y')), Mul(Integer(16), Pow(Symbol('x'), Integer(5))), Mul(Integer(18), Pow(Symbol('x'), Integer(4)), Pow(Symbol('y'), Integer(2))), Mul(Integer(48), Pow(Symbol('x'), Integer(4)), Symbol('y')), Mul(Integer(73), Pow(Symbol('x'), Integer(4))), Mul(Integer(8), Pow(Symbol('x'), Integer(3)), Pow(Symbol('y'), Integer(3))), Mul(Integer(84), Pow(Symbol('x'), Integer(3)), Pow(Symbol('y'), Integer(2))), Mul(Integer(196), Pow(Symbol('x'), Integer(3)), Symbol('y')), Mul(Integer(96), Pow(Symbol('x'), Integer(3))), Mul(Integer(32), Pow(Symbol('x'), Integer(2)), Pow(Symbol('y'), Integer(3))), Mul(Integer(130), Pow(Symbol('x'), Integer(2)), Pow(Symbol('y'), Integer(2))), Mul(Integer(356), Pow(Symbol('x'), Integer(2)), Symbol('y')), Mul(Integer(19), Pow(Symbol('x'), Integer(2))), Mul(Integer(40), Symbol('x'), Pow(Symbol('y'), Integer(3))), Mul(Integer(56), Symbol('x'), Pow(Symbol('y'), Integer(2))), Mul(Integer(304), Symbol('x'), Symbol('y')), Mul(Integer(14), Symbol('x')), Mul(Integer(16), Pow(Symbol('y'), Integer(3))), Mul(Integer(-1), Integer(16), Pow(Symbol('y'), Integer(2))), Mul(Integer(104), Symbol('y')), Integer(58)), Pow(Add(Mul(Integer(8), Pow(Symbol('x'), Integer(5)), Symbol('y')), Mul(Integer(19), Pow(Symbol('x'), Integer(5))), Mul(Pow(Symbol('x'), Integer(4)), Pow(Symbol('y'), Integer(2))), Mul(Integer(45), Pow(Symbol('x'), Integer(4)), Symbol('y')), Mul(Integer(89), Pow(Symbol('x'), Integer(4))), Mul(Integer(-1), Integer(12), Pow(Symbol('x'), Integer(3)), Pow(Symbol('y'), Integer(3))), Mul(Integer(-1), Integer(30), Pow(Symbol('x'), Integer(3)), Pow(Symbol('y'), Integer(2))), Mul(Integer(129), Pow(Symbol('x'), Integer(3)), Symbol('y')), Mul(Integer(131), Pow(Symbol('x'), Integer(3))), Mul(Integer(-1), Integer(40), Pow(Symbol('x'), Integer(2)), Pow(Symbol('y'), Integer(3))), Mul(Integer(-1), Integer(128), Pow(Symbol('x'), Integer(2)), Pow(Symbol('y'), Integer(2))), Mul(Integer(209), Pow(Symbol('x'), Integer(2)), Symbol('y')), Mul(Integer(21), Pow(Symbol('x'), Integer(2))), Mul(Integer(-1), Integer(36), Symbol('x'), Pow(Symbol('y'), Integer(3))), Mul(Integer(-1), Integer(158), Symbol('x'), Pow(Symbol('y'), Integer(2))), Mul(Integer(143), Symbol('x'), Symbol('y')), Mul(Integer(-1), Integer(114), Symbol('x')), Mul(Integer(-1), Integer(8), Pow(Symbol('y'), Integer(3))), Mul(Integer(-1), Integer(61), Pow(Symbol('y'), Integer(2))), Mul(Integer(26), Symbol('y')), Integer(-74)), Integer(-1)))]])",
+    [
+      "tuple",
+      [
+        0,
+        1,
+        2
+      ]
+    ],
+    [
+      "MutableSparseMatrix([[Mul(Integer(-1), Add(Mul(Integer(13), Pow(Symbol('x'), Integer(5))), Mul(Integer(3), Pow(Symbol('x'), Integer(4)), Pow(Symbol('y'), Integer(2))), Mul(Integer(7), Pow(Symbol('x'), Integer(4)), Symbol('y')), Mul(Integer(68), Pow(Symbol('x'), Integer(4))), Mul(Integer(12), Pow(Symbol('x'), Integer(3)), Pow(Symbol('y'), Integer(3))), Mul(Integer(-1), Integer(7), Pow(Symbol('x'), Integer(3)), Pow(Symbol('y'), Integer(2))), Mul(Integer(46), Pow(Symbol('x'), Integer(3)), Symbol('y')), Mul(Integer(94), Pow(Symbol('x'), Integer(3))), Mul(Integer(44), Pow(Symbol('x'), Integer(2)), Pow(Symbol('y'), Integer(3))), Mul(Integer(-1), Integer(69), Pow(Symbol('x'), Integer(2)), Pow(Symbol('y'), Integer(2))), Mul(Integer(138), Pow(Symbol('x'), Integer(2)), Symbol('y')), Mul(Integer(-1), Integer(58), Pow(Symbol('x'), Integer(2))), Mul(Integer(52), Symbol('x'), Pow(Symbol('y'), Integer(3))), Mul(Integer(-1), Integer(125), Symbol('x'), Pow(Symbol('y'), Integer(2))), Mul(Integer(210), Symbol('x'), Symbol('y')), Mul(Integer(-1), Integer(215), Symbol('x')), Mul(Integer(20), Pow(Symbol('y'), Integer(3))), Mul(Integer(-1), Integer(74), Pow(Symbol('y'), Integer(2))), Mul(Integer(127), Symbol('y')), Integer(-118)), Pow(Add(Mul(Integer(8), Pow(Symbol('x'), Integer(5)), Symbol('y')), Mul(Integer(19), Pow(Symbol('x'), Integer(5))), Mul(Pow(Symbol('x'), Integer(4)), Pow(Symbol('y'), Integer(2))), Mul(Integer(45), Pow(Symbol('x'), Integer(4)), Symbol('y')), Mul(Integer(89), Pow(Symbol('x'), Integer(4))), Mul(Integer(-1), Integer(12), Pow(Symbol('x'), Integer(3)), Pow(Symbol('y'), Integer(3))), Mul(Integer(-1), Integer(30), Pow(Symbol('x'), Integer(3)), Pow(Symbol('y'), Integer(2))), Mul(Integer(129), Pow(Symbol('x'), Integer(3)), Symbol('y')), Mul(Integer(131), Pow(Symbol('x'), Integer(3))), Mul(Integer(-1), Integer(40), Pow(Symbol('x'), Integer(2)), Pow(Symbol('y'), Integer(3))), Mul(Integer(-1), Integer(128), Pow(Symbol('x'), Integer(2)), Pow(Symbol('y'), Integer(2))), Mul(Integer(209), Pow(Symbol('x'), Integer(2)), Symbol('y')), Mul(Integer(21), Pow(Symbol('x'), Integer(2))), Mul(Integer(-1), Integer(36), Symbol('x'), Pow(Symbol('y'), Integer(3))), Mul(Integer(-1), Integer(158), Symbol('x'), Pow(Symbol('y'), Integer(2))), Mul(Integer(143), Symbol('x'), Symbol('y')), Mul(Integer(-1), Integer(114), Symbol('x')), Mul(Integer(-1), Integer(8), Pow(Symbol('y'), Integer(3))), Mul(Integer(-1), Integer(61), Pow(Symbol('y'), Integer(2))), Mul(Integer(26), Symbol('y')), Integer(-74)), Integer(-1)))], [Mul(Integer(-1), Add(Mul(Integer(-1), Integer(12), Pow(Symbol('x'), Integer(4)), Symbol('y')), Mul(Integer(-1), Integer(9), Pow(Symbol('x'), Integer(4))), Mul(Integer(7), Pow(Symbol('x'), Integer(3)), Pow(Symbol('y'), Integer(2))), Mul(Integer(-1), Integer(97), Pow(Symbol('x'), Integer(3)), Symbol('y')), Mul(Integer(-1), Integer(80), Pow(Symbol('x'), Integer(3))), Mul(Integer(-1), Integer(4), Pow(Symbol('x'), Integer(2)), Pow(Symbol('y'), Integer(3))), Mul(Integer(38), Pow(Symbol('x'), Integer(2)), Pow(Symbol('y'), Integer(2))), Mul(Integer(-1), Integer(250), Pow(Symbol('x'), Integer(2)), Symbol('y')), Mul(Integer(-1), Integer(237), Pow(Symbol('x'), Integer(2))), Mul(Integer(-1), Integer(16), Symbol('x'), Pow(Symbol('y'), Integer(3))), Mul(Integer(67), Symbol('x'), Pow(Symbol('y'), Integer(2))), Mul(Integer(-1), Integer(203), Symbol('x'), Symbol('y')), Mul(Integer(-1), Integer(262), Symbol('x')), Mul(Integer(-1), Integer(12), Pow(Symbol('y'), Integer(3))), Mul(Integer(48), Pow(Symbol('y'), Integer(2))), Mul(Integer(-1), Integer(6), Symbol('y')), Integer(-84)), Pow(Add(Mul(Integer(8), Pow(Symbol('x'), Integer(4)), Symbol('y')), Mul(Integer(19), Pow(Symbol('x'), Integer(4))), Mul(Pow(Symbol('x'), Integer(3)), Pow(Symbol('y'), Integer(2))), Mul(Integer(37), Pow(Symbol('x'), Integer(3)), Symbol('y')), Mul(Integer(70), Pow(Symbol('x'), Integer(3))), Mul(Integer(-1), Integer(12), Pow(Symbol('x'), Integer(2)), Pow(Symbol('y'), Integer(3))), Mul(Integer(-1), Integer(31), Pow(Symbol('x'), Integer(2)), Pow(Symbol('y'), Integer(2))), Mul(Integer(92), Pow(Symbol('x'), Integer(2)), Symbol('y')), Mul(Integer(61), Pow(Symbol('x'), Integer(2))), Mul(Integer(-1), Integer(28), Symbol('x'), Pow(Symbol('y'), Integer(3))), Mul(Integer(-1), Integer(97), Symbol('x'), Pow(Symbol('y'), Integer(2))), Mul(Integer(117), Symbol('x'), Symbol('y')), Mul(Integer(-1), Integer(40), Symbol('x')), Mul(Integer(-1), Integer(8), Pow(Symbol('y'), Integer(3))), Mul(Integer(-1), Integer(61), Pow(Symbol('y'), Integer(2))), Mul(Integer(26), Symbol('y')), Integer(-74)), Integer(-1)))], [Mul(Integer(-1), Add(Mul(Integer(4), Pow(Symbol('x'), Integer(5)), Symbol('y')), Mul(Integer(16), Pow(Symbol('x'), Integer(5))), Mul(Integer(18), Pow(Symbol('x'), Integer(4)), Pow(Symbol('y'), Integer(2))), Mul(Integer(48), Pow(Symbol('x'), Integer(4)), Symbol('y')), Mul(Integer(73), Pow(Symbol('x'), Integer(4))), Mul(Integer(8), Pow(Symbol('x'), Integer(3)), Pow(Symbol('y'), Integer(3))), Mul(Integer(84), Pow(Symbol('x'), Integer(3)), Pow(Symbol('y'), Integer(2))), Mul(Integer(196), Pow(Symbol('x'), Integer(3)), Symbol('y')), Mul(Integer(96), Pow(Symbol('x'), Integer(3))), Mul(Integer(32), Pow(Symbol('x'), Integer(2)), Pow(Symbol('y'), Integer(3))), Mul(Integer(130), Pow(Symbol('x'), Integer(2)), Pow(Symbol('y'), Integer(2))), Mul(Integer(356), Pow(Symbol('x'), Integer(2)), Symbol('y')), Mul(Integer(19), Pow(Symbol('x'), Integer(2))), Mul(Integer(40), Symbol('x'), Pow(Symbol('y'), Integer(3))), Mul(Integer(56), Symbol('x'), Pow(Symbol('y'), Integer(2))), Mul(Integer(304), Symbol('x'), Symbol('y')), Mul(Integer(14), Symbol('x')), Mul(Integer(16), Pow(Symbol('y'), Integer(3))), Mul(Integer(-1), Integer(16), Pow(Symbol('y'), Integer(2))), Mul(Integer(104), Symbol('y')), Integer(58)), Pow(Add(Mul(Integer(8), Pow(Symbol('x'), Integer(5)), Symbol('y')), Mul(Integer(19), Pow(Symbol('x'), Integer(5))), Mul(Pow(Symbol('x'), Integer(4)), Pow(Symbol('y'), Integer(2))), Mul(Integer(45), Pow(Symbol('x'), Integer(4)), Symbol('y')), Mul(Integer(89), Pow(Symbol('x'), Integer(4))), Mul(Integer(-1), Integer(12), Pow(Symbol('x'), Integer(3)), Pow(Symbol('y'), Integer(3))), Mul(Integer(-1), Integer(30), Pow(Symbol('x'), Integer(3)), Pow(Symbol('y'), Integer(2))), Mul(Integer(129), Pow(Symbol('x'), Integer(3)), Symbol('y')), Mul(Integer(131), Pow(Symbol('x'), Integer(3))), Mul(Integer(-1), Integer(40), Pow(Symbol('x'), Integer(2)), Pow(Symbol('y'), Integer(3))), Mul(Integer(-1), Integer(128), Pow(Symbol('x'), Integer(2)), Pow(Symbol('y'), Integer(2))), Mul(Integer(209), Pow(Symbol('x'), Integer(2)), Symbol('y')), Mul(Integer(21), Pow(Symbol('x'), Integer(2))), Mul(Integer(-1), Integer(36), Symbol('x'), Pow(Symbol('y'), Integer(3))), Mul(Integer(-1), Integer(158), Symbol('x'), Pow(Symbol('y'), Integer(2))), Mul(Integer(143), Symbol('x'), Symbol('y')), Mul(Integer(-1), Integer(114), Symbol('x')), Mul(Integer(-1), Integer(8), Pow(Symbol('y'), Integer(3))), Mul(Integer(-1), Integer(61), Pow(Symbol('y'), Integer(2))), Mul(Integer(26), Symbol('y')), Integer(-74)), Integer(-1)))], [Integer(1)]])"
+    ]
+  ],
+  "call": {
+    "expression": "type and srepr of m.rref(); pivots; srepr of m.nullspace()",
+    "inputs": {
+      "entry": "a*x + b*y + c; divide by x+shift if present",
+      "matrix": {
+        "coefficients": [
+          [
+            -1,
+            2,
+            2,
+            1
+          ],
+          [
+            0,
+            2,
+            1,
+            3
+          ],
+          [
+            2,
+            -2,
+            2,
+            1
+          ],
+          [
+            1,
+            0,
+            2,
+            1
+          ],
+          [
+            -1,
+            1,
+            2,
+            3
+          ],
+          [
+            1,
+            1,
+            -1,
+            1
+          ],
+          [
+            -1,
+            2,
+            1,
+            3
+          ],
+          [
+            -2,
+            -2,
+            -1,
+            3
+          ],
+          [
+            -2,
+            0,
+            -2,
+            2
+          ],
+          [
+            1,
+            2,
+            1,
+            3
+          ],
+          [
+            1,
+            1,
+            2,
+            2
+          ],
+          [
+            -1,
+            0,
+            -2,
+            1
+          ]
+        ],
+        "cols": 4,
+        "kind": "SparseMatrix",
+        "rows": 3
+      }
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.0",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

@@ -1,0 +1,49 @@
+{
+  "checker": "None",
+  "domain": "Emit one Python callable expression for a bounded polynomial in a safe identifier; never execute it.",
+  "evidence": {
+    "check_supported": false,
+    "default_minimum": "unsupported",
+    "fails_closed": true,
+    "highest": "unsupported",
+    "levels": [
+      "unsupported",
+      "failed"
+    ],
+    "minimum_parameter": "minimum_evidence"
+  },
+  "example": {
+    "args": [
+      "x",
+      "x+1"
+    ],
+    "python": "lambdastr(x,x+1)",
+    "result": "lambda x: x + 1"
+  },
+  "id": "codegen.lambdify_source",
+  "legacy_registration": "sympy.utilities.lambdify.lambdify",
+  "name": "lambdify_source",
+  "owner_lane": "codegen",
+  "parameters": [
+    {
+      "name": "variable",
+      "required": true,
+      "type": "Symbol"
+    },
+    {
+      "name": "expr",
+      "required": true,
+      "type": "Expr"
+    }
+  ],
+  "result": "Text",
+  "revision": 1,
+  "side_conditions": "Emit one Python callable expression for a bounded polynomial in a safe identifier; never execute it.",
+  "status": "typed_core",
+  "summary": "Run lambdify_source on the declared native fragment.",
+  "surfaces": [
+    "rust",
+    "c_schema_v1"
+  ],
+  "usage_weight": 466.0
+}

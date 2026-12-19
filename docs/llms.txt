@@ -1,0 +1,11 @@
+# bela
+
+> Offline symbolic mathematics through a SymPy-compatible Python API.
+
+Install `sympy-bela` and use `import sympy_bela.auto` before importing SymPy.
+For an explicit per-module backend, use `import sympy_bela.sympy as sympy`.
+
+- [Getting started](guide/getting-started.md)
+- [Compatibility and known differences](differences-from-sympy.md)
+- [Evidence for known differences](known-differences-index.md)
+- [Build from source and run focused tests](contributing/setup.md)

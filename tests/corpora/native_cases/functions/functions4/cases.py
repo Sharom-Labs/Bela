@@ -1,0 +1,47 @@
+"""Reference results for round-four scalar function helpers."""
+
+from _native_case_types import E
+
+CASES = [
+    ("Piecewise.doit", [E("Piecewise((x,x<0),(x**2,True))")], {}),
+    (
+        "Piecewise.piecewise_integrate",
+        [E("Piecewise((x,x<0),(x**2,True))"), E("x")],
+        {},
+    ),
+    ("beta.doit", [E("beta(x,y)")], {}),
+    ("sign.doit", [E("sign(x)")], {}),
+    ("ExpBase.as_numer_denom", [E("exp(-x)")], {}),
+    ("ExpBase.as_base_exp", [E("exp(x)")], {}),
+    ("exp_polar.as_base_exp", [E("exp_polar(x)")], {}),
+    ("ReciprocalTrigonometricFunction.fdiff", [E("csc(x)")], {}),
+    ("E1", [E("x")], {}),
+    ("Eijk", [1, 2, 3], {}),
+    ("eval_levicivita", [1, 2, 4], {}),
+    ("Ynm_c", [E("2"), E("1"), E("theta"), E("phi")], {}),
+    ("bspline_basis", [1, (0, 1, 2, 3), 0, E("x")], {}),
+    ("bspline_basis", [], {"x": E("x"), "n": 0, "knots": (0, 1, 2), "d": 1}),
+    ("bspline_basis_set", [1, [0, 1, 2, 3], E("x")], {}),
+    ("interpolating_spline", [1, E("x"), [0, 1, 2], [0, 2, 0]], {}),
+    ("jacobi_normalized", [E("2"), E("1"), E("1"), E("x")], {}),
+    ("jn_zeros", [0, 2], {}),
+    ("piecewise_fold", [E("x*Piecewise((1,x<0),(2,True))")], {}),
+    ("piecewise_exclusive", [E("Piecewise((1,x<0),(2,x<=1),(3,True))")], {}),
+    (
+        "piecewise_exclusive",
+        [],
+        {"skip_nan": True, "expr": E("Piecewise((x,x<1),(2,x<2))")},
+    ),
+    ("real_root", [E("-8"), E("3")], {}),
+    ("unbranched_argument", [E("-1")], {}),
+    ("polarify", [E("2*x")], {"subs": False}),
+    ("unpolarify", [E("polar_lift(-1)")], {}),
+    ("match_real_imag", [E("2+3*I")], {}),
+    ("stirling", [6, 3], {}),
+    ("carmichael.is_perfect_square", [25], {}),
+    ("carmichael.divides", [5, 25], {}),
+    ("carmichael.is_prime", [7], {}),
+    ("carmichael.is_carmichael", [561], {}),
+    ("carmichael.find_carmichael_numbers_in_range", [1, 600], {}),
+    ("carmichael.find_first_n_carmichaels", [2], {}),
+]

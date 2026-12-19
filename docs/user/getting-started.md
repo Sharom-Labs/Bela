@@ -1,0 +1,81 @@
+# Getting started with bela
+
+bela is an alpha symbolic mathematics library with a Python API modeled on
+SymPy 1.14. Install the release with `python -m pip install sympy-bela`, or
+follow the [source setup guide](../contributing/setup.md) to build it.
+
+Use `import sympy_bela.sympy as sympy` in your own module. It gives that module a familiar
+name without replacing the real SymPy in other modules. Don't pass objects
+between the two libraries as if they were interchangeable.
+
+For an existing application, [import `sympy_bela.auto` first](../../README.md#opt-in-sympy-imports)
+to make later `sympy` imports use bela throughout the process.
+
+Each example is standalone. For a short tour of the import options, see the
+[quick start](../guide/getting-started.md).
+
+## 1. Factor a polynomial
+
+Use a symbolic variable rather than a floating-point approximation.
+
+```python
+import sympy_bela.sympy as sympy
+
+x = sympy.Symbol("x")
+print(sympy.factor(x**2 - 1))
+```
+
+```text
+(x - 1)*(x + 1)
+```
+
+## 2. Differentiate an expression
+
+```python
+import sympy_bela.sympy as sympy
+
+x = sympy.Symbol("x")
+print(sympy.diff(sympy.sin(x**2), x))
+```
+
+```text
+2*x*cos(x**2)
+```
+
+## 3. Check an antiderivative by differentiating
+
+Indefinite integration returns one antiderivative, without adding an arbitrary
+constant. For this polynomial the residual simplifies exactly to zero.
+
+```python
+import sympy_bela.sympy as sympy
+
+x = sympy.Symbol("x")
+f = 3*x**2 + 2
+primitive = sympy.integrate(f, x)
+print(primitive)
+print(sympy.simplify(sympy.diff(primitive, x) - f))
+```
+
+```text
+x**3 + 2*x
+0
+```
+
+## 4. Solve a linear system exactly
+
+Use `Rational` for an exact fraction; `1/3` on its own is already a Python
+float by the time bela receives it.
+
+```python
+import sympy_bela.sympy as sympy
+
+rhs = sympy.Matrix([1, sympy.Rational(1, 3)])
+print(sympy.Matrix([[1, 1], [1, -1]]).LUsolve(rhs))
+```
+
+```text
+Matrix([[2/3], [1/3]])
+```
+
+Next: [differences from SymPy](differences-from-sympy.md).

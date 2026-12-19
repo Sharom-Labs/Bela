@@ -1,0 +1,218 @@
+{
+  "id": "1794854142:125",
+  "original": {
+    "id": "1794854142:125",
+    "case": {
+      "desc": [
+        "fn",
+        "Min",
+        [
+          "add",
+          [
+            "fn",
+            "atan",
+            [
+              "sym",
+              "x"
+            ]
+          ],
+          [
+            "add",
+            [
+              "float",
+              "-2.5",
+              5
+            ],
+            [
+              "sym",
+              "x"
+            ]
+          ],
+          [
+            "float",
+            "-0.0",
+            5
+          ]
+        ],
+        [
+          "pw",
+          [
+            "add",
+            [
+              "int",
+              12
+            ],
+            [
+              "sym",
+              "r"
+            ]
+          ],
+          [
+            "rel",
+            "Lt",
+            [
+              "add",
+              [
+                "sym",
+                "x"
+              ],
+              [
+                "sym",
+                "y"
+              ]
+            ],
+            [
+              "fn",
+              "log",
+              [
+                "float",
+                "0.1",
+                null
+              ],
+              [
+                "float",
+                "0.1",
+                null
+              ]
+            ]
+          ],
+          [
+            "mul",
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "sym",
+              "r"
+            ]
+          ]
+        ]
+      ],
+      "kind": "expr",
+      "op": "series",
+      "arg": [
+        "0",
+        3
+      ],
+      "seed": 1794854142,
+      "index": 125
+    },
+    "sympy": [
+      "err",
+      "NotImplementedError"
+    ],
+    "sympy_t": 0.0203,
+    "sympy_bela": [
+      "ok",
+      "Add(Float('-2.5', precision=20), Mul(Integer(2), Symbol('x')), Order(Pow(Symbol('x'), Integer(3)), Tuple(Symbol('x'), Integer(0))))"
+    ],
+    "bela_t": 0.002,
+    "self_check": {
+      "family": "series",
+      "precision_bits": 384,
+      "sympy_bela": {
+        "status": "unknown",
+        "reason": "rounded inputs do not claim an exact identity"
+      },
+      "sympy": {
+        "status": "unknown",
+        "reason": "no successful answer"
+      }
+    },
+    "self_check_t": 0.0078
+  },
+  "case": {
+    "desc": [
+      "fn",
+      "Min",
+      [
+        "int",
+        -1
+      ],
+      [
+        "pw",
+        [
+          "sym",
+          "r"
+        ],
+        [
+          "rel",
+          "Lt",
+          [
+            "add",
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "sym",
+              "y"
+            ]
+          ],
+          [
+            "float",
+            "0.1",
+            null
+          ]
+        ],
+        [
+          "mul",
+          [
+            "sym",
+            "x"
+          ],
+          [
+            "sym",
+            "r"
+          ]
+        ]
+      ]
+    ],
+    "kind": "expr",
+    "op": "series",
+    "arg": [
+      "0",
+      3
+    ],
+    "seed": 1794854142,
+    "index": 125
+  },
+  "tries": 100,
+  "before_cost": 30,
+  "after_cost": 16,
+  "sympy": [
+    "err",
+    "NotImplementedError"
+  ],
+  "sympy_t": 0.0088,
+  "sympy_bela": [
+    "ok",
+    "Integer(-1)"
+  ],
+  "bela_t": 0.0013,
+  "certificate": {
+    "parameters": {
+      "r": -20,
+      "y": 0
+    },
+    "correct_limit": "Integer(-20)",
+    "claimed_constant": "Integer(-1)",
+    "difference": "-19",
+    "arb_difference": "-19.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "precision_bits": 384,
+    "continuity": "Finite real Add/Mul/atan/Min composition; every selected Piecewise test has strict nonzero centre margin."
+  },
+  "original_certificate": {
+    "parameters": {
+      "r": -20,
+      "y": 0
+    },
+    "correct_limit": "Integer(-8)",
+    "claimed_constant": "Float('-2.5', precision=20)",
+    "difference": "-11/2",
+    "arb_difference": "-5.5000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "precision_bits": 384,
+    "continuity": "Finite real Add/Mul/atan/Min composition; every selected Piecewise test has strict nonzero centre margin."
+  }
+}

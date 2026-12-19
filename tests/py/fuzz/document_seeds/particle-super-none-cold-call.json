@@ -1,0 +1,15 @@
+{
+  "kind": "table",
+  "op": "@Particle.__init__",
+  "arg": null,
+  "desc": [
+    "table",
+    "Particle.__init__",
+    2,
+    [
+      null,
+      1
+    ],
+    {}
+  ]
+}

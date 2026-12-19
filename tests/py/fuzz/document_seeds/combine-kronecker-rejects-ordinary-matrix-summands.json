@@ -1,0 +1,6 @@
+{
+  "kind": "table",
+  "op": "@combine_kronecker",
+  "arg": null,
+  "desc": ["table", "combine_kronecker", 0, [["$s", "E", "KroneckerProduct(MatrixSymbol('A', 2, 2), MatrixSymbol('D', 2, 2)) + KroneckerProduct(MatrixSymbol('B', 2, 2), MatrixSymbol('D', 2, 2)) + MatrixSymbol('M', 4, 4)"]], {}]
+}

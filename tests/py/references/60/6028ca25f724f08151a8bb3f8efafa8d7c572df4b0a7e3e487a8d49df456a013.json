@@ -1,0 +1,379 @@
+{
+  "answer": [
+    "[\"ImmutableDenseMatrix([[Function('q')(Symbol('t'))]])\", \"Matrix([[q(t)]])\"]",
+    "[\"ImmutableDenseMatrix([[Function('q')(Symbol('t'))]])\", \"Matrix([[q(t)]])\"]",
+    "[\"ImmutableDenseMatrix([[Function('u')(Symbol('t'))]])\", \"Matrix([[u(t)]])\"]",
+    "[\"ImmutableDenseMatrix([[Derivative(Function('q')(Symbol('t')), Tuple(Symbol('t'), Integer(1)))]])\", \"Matrix([[Derivative(q(t), t)]])\"]",
+    "[\"ImmutableDenseMatrix([[Function('q')(Symbol('t'))]])\", \"Matrix([[q(t)]])\"]",
+    "[\"ImmutableDenseMatrix([[Function('q')(Symbol('t'))]])\", \"Matrix([[q(t)]])\"]",
+    "[\"ImmutableDenseMatrix([[Function('u')(Symbol('t'))]])\", \"Matrix([[u(t)]])\"]",
+    "[\"ImmutableDenseMatrix([[Derivative(Function('q')(Symbol('t')), Tuple(Symbol('t'), Integer(1)))]])\", \"Matrix([[Derivative(q(t), t)]])\"]",
+    "[\"ImmutableDenseMatrix(0, 1, [])\", \"Matrix(0, 1, [])\"]",
+    "[\"ImmutableDenseMatrix(0, 1, [])\", \"Matrix(0, 1, [])\"]",
+    "[\"ImmutableDenseMatrix(0, 1, [])\", \"Matrix(0, 1, [])\"]",
+    "[\"ImmutableDenseMatrix(0, 1, [])\", \"Matrix(0, 1, [])\"]",
+    "[\"ImmutableDenseMatrix(0, 1, [])\", \"Matrix(0, 1, [])\"]",
+    "[\"ImmutableDenseMatrix(0, 1, [])\", \"Matrix(0, 1, [])\"]",
+    "[\"ImmutableDenseMatrix([[Add(Function('u')(Symbol('t')), Mul(Integer(-1), Derivative(Function('q')(Symbol('t')), Tuple(Symbol('t'), Integer(1)))))]])\", \"Matrix([[u(t) - Derivative(q(t), t)]])\"]",
+    "[\"ImmutableDenseMatrix(0, 1, [])\", \"Matrix(0, 1, [])\"]",
+    "[\"ImmutableDenseMatrix(0, 1, [])\", \"Matrix(0, 1, [])\"]",
+    "[\"ImmutableDenseMatrix(0, 1, [])\", \"Matrix(0, 1, [])\"]",
+    "[\"ImmutableDenseMatrix(0, 1, [])\", \"Matrix(0, 1, [])\"]",
+    "[\"ImmutableDenseMatrix(0, 1, [])\", \"Matrix(0, 1, [])\"]",
+    "[\"ImmutableDenseMatrix(0, 1, [])\", \"Matrix(0, 1, [])\"]",
+    "[\"ImmutableDenseMatrix(0, 1, [])\", \"Matrix(0, 1, [])\"]",
+    "[\"str\", \"A_frame\"]",
+    "[\"str\", \"A_frame\"]",
+    "[\"str\", \"A_masscenter\"]",
+    "[\"str\", \"A_masscenter\"]",
+    "[\"ImmutableDenseMatrix([[Integer(0)], [Integer(0)], [Integer(0)]])\", \"Matrix([[0], [0], [0]])\"]",
+    "[\"ImmutableDenseMatrix([[Integer(0)], [Integer(0)], [Integer(0)]])\", \"Matrix([[0], [0], [0]])\"]",
+    "[\"tuple\", [[\"A\", \"A\"], [\"B\", \"B\"]]]",
+    "[\"tuple\", [[\"A\", \"A\"], [\"B\", \"B\"]]]",
+    "[\"tuple\", [[\"PrismaticJoint: J  parent: A  child: B\", \"PrismaticJoint: J  parent: A  child: B\"]]]",
+    "[\"tuple\", [[\"PrismaticJoint: J  parent: A  child: B\", \"PrismaticJoint: J  parent: A  child: B\"]]]",
+    "[\"tuple\", []]",
+    "[\"tuple\", []]",
+    "[\"tuple\", [[\"LinearSpring(k, LinearPathway(A_masscenter, B_masscenter))\", \"LinearSpring(k, LinearPathway(A_masscenter, B_masscenter))\"]]]",
+    "[\"tuple\", [[\"LinearSpring(k, LinearPathway(A_masscenter, B_masscenter))\", \"LinearSpring(k, LinearPathway(A_masscenter, B_masscenter))\"]]]",
+    "[\"NoneType\", null]",
+    "[\"NoneType\", null]",
+    "[\"AttributeError\", \"'NoneType' object has no attribute 'mass_matrix'\"]",
+    "[\"AttributeError\", \"'NoneType' object has no attribute 'mass_matrix'\"]",
+    "[\"str\", \"B\"]",
+    "[\"str\", \"B\"]",
+    "[\"str\", \"J\"]",
+    "[\"str\", \"J\"]",
+    "[\"NoneType\", null]",
+    "[\"NoneType\", null]",
+    "[\"NoneType\", null]",
+    "[\"ValueError\", \"\\nThe kinematic differential equations {0} used in joints are not added\\nto the system.\\n\\nThe number of generalized speeds 1 should be equal to the number of\\nkinematic differential equations 0.\"]",
+    "[\"ValueError\", \"\\nThe generalized speeds {u(t)} are not supported by this method. Only\\nderivatives of the generalized coordinates are supported. If these\\nsymbols are used in your expressions, then this will result in wrong\\nequations of motion.\"]",
+    "[\"NoneType\", null]",
+    "[\"MutableDenseMatrix([[Add(Mul(Integer(-1), Symbol('k', positive=True), Function('q')(Symbol('t'))), Mul(Integer(-1), Symbol('m', positive=True), Derivative(Function('u')(Symbol('t')), Tuple(Symbol('t'), Integer(1)))))]])\", \"Matrix([[-k*q(t) - m*Derivative(u(t), t)]])\"]",
+    "[\"AttributeError\", \"Create an instance of KanesMethod with kinematic differential equations to use this method.\"]",
+    "[\"MutableDenseMatrix([[Integer(0)]])\", \"Matrix([[0]])\"]",
+    "[\"MutableDenseMatrix([[Add(Mul(Symbol('k', positive=True), Function('q')(Symbol('t'))), Mul(Symbol('m', positive=True), Derivative(Function('q')(Symbol('t')), Tuple(Symbol('t'), Integer(2)))))]])\", \"Matrix([[k*q(t) + m*Derivative(q(t), (t, 2))]])\"]",
+    "[\"MutableDenseMatrix([[Symbol('m', positive=True)]])\", \"Matrix([[m]])\"]",
+    "[\"MutableDenseMatrix([[Symbol('m', positive=True)]])\", \"Matrix([[m]])\"]",
+    "[\"MutableDenseMatrix([[Mul(Integer(-1), Symbol('k', positive=True), Function('q')(Symbol('t')))]])\", \"Matrix([[-k*q(t)]])\"]",
+    "[\"MutableDenseMatrix([[Mul(Integer(-1), Symbol('k', positive=True), Function('q')(Symbol('t')))]])\", \"Matrix([[-k*q(t)]])\"]",
+    "[\"MutableDenseMatrix([[Integer(-1), Integer(0)], [Integer(0), Symbol('m', positive=True)]])\", \"Matrix([[-1, 0], [0, m]])\"]",
+    "[\"MutableDenseMatrix([[Integer(1), Integer(0)], [Integer(0), Symbol('m', positive=True)]])\", \"Matrix([[1, 0], [0, m]])\"]",
+    "[\"MutableDenseMatrix([[Mul(Integer(-1), Function('u')(Symbol('t')))], [Mul(Integer(-1), Symbol('k', positive=True), Function('q')(Symbol('t')))]])\", \"Matrix([[-u(t)], [-k*q(t)]])\"]",
+    "[\"MutableDenseMatrix([[Derivative(Function('q')(Symbol('t')), Tuple(Symbol('t'), Integer(1)))], [Mul(Integer(-1), Symbol('k', positive=True), Function('q')(Symbol('t')))]])\", \"Matrix([[Derivative(q(t), t)], [-k*q(t)]])\"]",
+    "[\"MutableDenseMatrix([[Function('u')(Symbol('t'))], [Mul(Integer(-1), Symbol('k', positive=True), Pow(Symbol('m', positive=True), Integer(-1)), Function('q')(Symbol('t')))]])\", \"Matrix([[u(t)], [-k*q(t)/m]])\"]",
+    "[\"MutableDenseMatrix([[Derivative(Function('q')(Symbol('t')), Tuple(Symbol('t'), Integer(1)))], [Mul(Integer(-1), Symbol('k', positive=True), Pow(Symbol('m', positive=True), Integer(-1)), Function('q')(Symbol('t')))]])\", \"Matrix([[Derivative(q(t), t)], [-k*q(t)/m]])\"]",
+    "[\"ValueError\", \"Inversion method unrecognized\"]",
+    "[\"ValueError\", \"Inversion method unrecognized\"]",
+    "[\"ValueError\", \"The following keyword arguments are not allowed to be overwritten in KanesMethod: {'frame'}.\"]",
+    "[\"ValueError\", \"The following keyword arguments are not allowed to be overwritten in KanesMethod: {'frame'}.\"]",
+    "[\"ValueError\", \"The following keyword arguments are not allowed to be overwritten in LagrangesMethod: {'qs'}.\"]",
+    "[\"ValueError\", \"The following keyword arguments are not allowed to be overwritten in LagrangesMethod: {'qs'}.\"]",
+    "[\"NotImplementedError\", \"<class 'int'> has not been implemented.\"]",
+    "[\"NotImplementedError\", \"<class 'int'> has not been implemented.\"]"
+  ],
+  "call": {
+    "expression": "SymPy mechanics System getters, validation and equations of motion",
+    "inputs": {
+      "cases": [
+        [
+          "s.q",
+          false
+        ],
+        [
+          "s.q",
+          true
+        ],
+        [
+          "s.u",
+          false
+        ],
+        [
+          "s.u",
+          true
+        ],
+        [
+          "s.q_ind",
+          false
+        ],
+        [
+          "s.q_ind",
+          true
+        ],
+        [
+          "s.u_ind",
+          false
+        ],
+        [
+          "s.u_ind",
+          true
+        ],
+        [
+          "s.q_dep",
+          false
+        ],
+        [
+          "s.q_dep",
+          true
+        ],
+        [
+          "s.u_dep",
+          false
+        ],
+        [
+          "s.u_dep",
+          true
+        ],
+        [
+          "s.u_aux",
+          false
+        ],
+        [
+          "s.u_aux",
+          true
+        ],
+        [
+          "s.kdes",
+          false
+        ],
+        [
+          "s.kdes",
+          true
+        ],
+        [
+          "s.holonomic_constraints",
+          false
+        ],
+        [
+          "s.holonomic_constraints",
+          true
+        ],
+        [
+          "s.nonholonomic_constraints",
+          false
+        ],
+        [
+          "s.nonholonomic_constraints",
+          true
+        ],
+        [
+          "s.velocity_constraints",
+          false
+        ],
+        [
+          "s.velocity_constraints",
+          true
+        ],
+        [
+          "s.frame.name",
+          false
+        ],
+        [
+          "s.frame.name",
+          true
+        ],
+        [
+          "s.fixed_point.name",
+          false
+        ],
+        [
+          "s.fixed_point.name",
+          true
+        ],
+        [
+          "s.fixed_point.vel(s.frame).to_matrix(s.frame)",
+          false
+        ],
+        [
+          "s.fixed_point.vel(s.frame).to_matrix(s.frame)",
+          true
+        ],
+        [
+          "s.bodies",
+          false
+        ],
+        [
+          "s.bodies",
+          true
+        ],
+        [
+          "s.joints",
+          false
+        ],
+        [
+          "s.joints",
+          true
+        ],
+        [
+          "s.loads",
+          false
+        ],
+        [
+          "s.loads",
+          true
+        ],
+        [
+          "s.actuators",
+          false
+        ],
+        [
+          "s.actuators",
+          true
+        ],
+        [
+          "s.eom_method",
+          false
+        ],
+        [
+          "s.eom_method",
+          true
+        ],
+        [
+          "s.mass_matrix",
+          false
+        ],
+        [
+          "s.mass_matrix",
+          true
+        ],
+        [
+          "s.get_body(\"B\").name",
+          false
+        ],
+        [
+          "s.get_body(\"B\").name",
+          true
+        ],
+        [
+          "s.get_joint(\"J\").name",
+          false
+        ],
+        [
+          "s.get_joint(\"J\").name",
+          true
+        ],
+        [
+          "s.get_body(\"missing\")",
+          false
+        ],
+        [
+          "s.get_body(\"missing\")",
+          true
+        ],
+        [
+          "s.validate_system()",
+          false
+        ],
+        [
+          "s.validate_system()",
+          true
+        ],
+        [
+          "s.validate_system(LagrangesMethod)",
+          false
+        ],
+        [
+          "s.validate_system(LagrangesMethod)",
+          true
+        ],
+        [
+          "s.form_eoms()",
+          false
+        ],
+        [
+          "s.form_eoms()",
+          true
+        ],
+        [
+          "s.form_eoms(LagrangesMethod)",
+          false
+        ],
+        [
+          "s.form_eoms(LagrangesMethod)",
+          true
+        ],
+        [
+          "formed.mass_matrix",
+          false
+        ],
+        [
+          "formed.mass_matrix",
+          true
+        ],
+        [
+          "formed.forcing",
+          false
+        ],
+        [
+          "formed.forcing",
+          true
+        ],
+        [
+          "formed.mass_matrix_full",
+          false
+        ],
+        [
+          "formed.mass_matrix_full",
+          true
+        ],
+        [
+          "formed.forcing_full",
+          false
+        ],
+        [
+          "formed.forcing_full",
+          true
+        ],
+        [
+          "formed.rhs()",
+          false
+        ],
+        [
+          "formed.rhs()",
+          true
+        ],
+        [
+          "formed.rhs(\"CRAMER\")",
+          false
+        ],
+        [
+          "formed.rhs(\"CRAMER\")",
+          true
+        ],
+        [
+          "s.form_eoms(frame=N)",
+          false
+        ],
+        [
+          "s.form_eoms(frame=N)",
+          true
+        ],
+        [
+          "s.form_eoms(LagrangesMethod,qs=[q])",
+          false
+        ],
+        [
+          "s.form_eoms(LagrangesMethod,qs=[q])",
+          true
+        ],
+        [
+          "s.form_eoms(int)",
+          false
+        ],
+        [
+          "s.form_eoms(int)",
+          true
+        ]
+      ]
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.3",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

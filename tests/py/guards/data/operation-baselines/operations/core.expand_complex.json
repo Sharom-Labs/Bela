@@ -1,0 +1,43 @@
+{
+  "checker": "None",
+  "domain": "Bounded exact scalar inputs; existing default options; no certified equivalence or pole preservation.",
+  "evidence": {
+    "check_supported": false,
+    "default_minimum": "unsupported",
+    "fails_closed": true,
+    "highest": "unsupported",
+    "levels": [
+      "unsupported",
+      "failed"
+    ],
+    "minimum_parameter": "minimum_evidence"
+  },
+  "example": {
+    "args": [
+      "1+2*I"
+    ],
+    "python": "expand_complex(1+2*I)",
+    "result": "1+2*I"
+  },
+  "id": "core.expand_complex",
+  "legacy_registration": "sympy.core.function.expand_complex",
+  "name": "expand_complex",
+  "owner_lane": "core",
+  "parameters": [
+    {
+      "name": "a",
+      "required": true,
+      "type": "Expr"
+    }
+  ],
+  "result": "Expr",
+  "revision": 1,
+  "side_conditions": "Bounded exact scalar inputs; existing default options; no certified equivalence or pole preservation.",
+  "status": "typed_core",
+  "summary": "Run expand_complex on the declared native fragment.",
+  "surfaces": [
+    "rust",
+    "c_schema_v1"
+  ],
+  "usage_weight": 6.0
+}

@@ -1,0 +1,57 @@
+[
+  {
+    "signature": "wrong-result|@MatrixBase.has|True vs False|table:MatrixBase.has",
+    "original": {
+      "desc": [
+        "table",
+        "MatrixBase.has",
+        0,
+        [
+          [
+            "$s",
+            "M",
+            "((x, 0), (1, y))"
+          ],
+          [
+            "$s",
+            "E",
+            "0"
+          ]
+        ],
+        {}
+      ],
+      "kind": "table",
+      "op": "@MatrixBase.has",
+      "arg": null,
+      "seed": 21,
+      "index": 95
+    },
+    "minimal": {
+      "desc": [
+        "table",
+        "MatrixBase.has",
+        0,
+        [
+          [
+            "$s",
+            "M",
+            "((x, 0), (1, y))"
+          ],
+          [
+            "$s",
+            "E",
+            "0"
+          ]
+        ],
+        {}
+      ],
+      "kind": "table",
+      "op": "@MatrixBase.has",
+      "arg": null
+    },
+    "sympy": [
+      "ok",
+      "True"
+    ]
+  }
+]

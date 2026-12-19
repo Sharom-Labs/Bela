@@ -1,0 +1,60 @@
+{
+  "certificate": false,
+  "checker": "PrimitiveWitness",
+  "context_affinity": "same_context",
+  "cost": "bounded_native",
+  "determinism": "fixed_context_and_thread_parameters",
+  "domain": "finite rational endpoints; entire primitive or admitted positive-real chart including both endpoints; result [value, primitive]",
+  "evidence": {
+    "check_supported": false,
+    "completeness_levels": [
+      "unknown"
+    ],
+    "default_minimum": "unsupported",
+    "fails_closed": true,
+    "highest": "proved",
+    "levels": [
+      "proved",
+      "checked",
+      "inconclusive",
+      "unsupported",
+      "failed"
+    ],
+    "minimum_parameter": "minimum_evidence"
+  },
+  "example": "integrate_certified(exp(x), x, 0, 1) -> [exp(1)-1, exp(x)]",
+  "id": "calculus.integrate_certified",
+  "name": "IntegralWitness",
+  "owner_lane": "calculus",
+  "parameters": [
+    {
+      "name": "f",
+      "required": true,
+      "type": "Expr"
+    },
+    {
+      "name": "x",
+      "required": true,
+      "type": "Symbol"
+    },
+    {
+      "name": "lower",
+      "required": true,
+      "type": "Expr"
+    },
+    {
+      "name": "upper",
+      "required": true,
+      "type": "Expr"
+    }
+  ],
+  "purity": "context_read",
+  "result": "ExprList",
+  "revision": 1,
+  "side_conditions": "finite rational endpoints; entire primitive or admitted positive-real chart including both endpoints; result [value, primitive]",
+  "status": "agent_pilot",
+  "summary": "Compute or check a definite integral with an explicit antiderivative witness.",
+  "surfaces": [],
+  "trace": false,
+  "unknown_conditions": "reject_or_preserve_explicit_guard"
+}

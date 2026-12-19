@@ -1,0 +1,35 @@
+[package]
+name = "bela-assumptions-checked"
+description = "Checked native side conditions and justified assumption queries"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[features]
+# The legacy reference engine for the explicit shadow driver
+# (just/assumptions_shadow.py); no other build enables it.
+shadow-reference = ["bela-assumptions/shadow-reference"]
+
+[lints]
+workspace = true
+
+[dependencies]
+num-rational = "0.4"
+serde_json = "1"
+bela-assumptions.workspace = true
+bela-core.workspace = true
+bela-vector-core.workspace = true
+
+[dev-dependencies]
+proptest = "1.11"
+bela-codegen.workspace = true
+bela-logic.workspace = true
+bela-matrices.workspace = true
+bela-matrix.workspace = true
+bela-polys-factor.workspace = true
+bela-polytools.workspace = true
+bela-series.workspace = true
+bela-sets.workspace = true
+bela-simplify.workspace = true
+bela-special.workspace = true

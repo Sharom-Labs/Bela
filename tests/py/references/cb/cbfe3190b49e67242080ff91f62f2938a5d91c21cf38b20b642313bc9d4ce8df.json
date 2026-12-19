@@ -1,0 +1,21 @@
+{
+  "answer": {
+    "raw": "Mul(cos(Add(im(x), re(y))), exp(Add(Mul(Integer(-1), im(y)), re(x))))",
+    "srepr": "Mul(exp(Add(re(Symbol('x')), Mul(Integer(-1), im(Symbol('y'))))), cos(Add(re(Symbol('y')), im(Symbol('x')))))",
+    "str": "exp(re(x) - im(y))*cos(re(y) + im(x))"
+  },
+  "call": {
+    "expression": "{raw, str, srepr} of eval(src) in SymPy's namespace with symbols x, y, z",
+    "inputs": {
+      "src": "re(exp(x + I*y))"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.3",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

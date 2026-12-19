@@ -1,0 +1,75 @@
+[
+  {
+    "case": {
+      "desc": [
+        "matrix",
+        2,
+        2,
+        [
+          [
+            "pow",
+            [
+              "float",
+              "-0.0",
+              null
+            ],
+            [
+              "int",
+              2
+            ]
+          ],
+          [
+            "int",
+            0
+          ],
+          [
+            "int",
+            5
+          ],
+          [
+            "int",
+            1
+          ]
+        ]
+      ],
+      "kind": "matrix",
+      "op": "cofactor_matrix",
+      "arg": null
+    },
+    "signature": "snapshot6-666 cofactor_matrix",
+    "call": "Matrix(2, 2, [(Float('-0.0'))**(Integer(2)), Integer(0), Integer(5), Integer(1)]).cofactor_matrix()"
+  },
+  {
+    "case": {
+      "desc": [
+        "matrix",
+        2,
+        2,
+        [
+          [
+            "float",
+            "-0.0",
+            null
+          ],
+          [
+            "int",
+            0
+          ],
+          [
+            "int",
+            0
+          ],
+          [
+            "int",
+            1
+          ]
+        ]
+      ],
+      "kind": "matrix",
+      "op": "cofactor_matrix",
+      "arg": null
+    },
+    "signature": "snapshot6-668 cofactor_matrix",
+    "call": "Matrix(2, 2, [Float('-0.0'), Integer(0), Integer(0), Integer(1)]).cofactor_matrix()"
+  }
+]

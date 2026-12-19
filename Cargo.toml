@@ -1,0 +1,186 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+# bela-py is built by maturin; linking it as a plain cargo test binary needs a Python interpreter.
+default-members = ["crates/bela-eval", "crates/bela-evalf", "crates/bela-par", "crates/bela-mp", "crates/bela-ball", "crates/bela-ball-eval", "crates/bela-fullsimplify", "crates/bela-result-traces", "crates/bela-ntheory", "crates/bela-ntheory-kernel", "crates/bela-combinatorics", "crates/bela-polys", "crates/bela-polys-factor", "crates/bela-polys-roots", "crates/bela-polys-support", "crates/bela-core", "crates/bela-sets", "crates/bela-polytools", "crates/bela-matrix", "crates/bela-matrices", "crates/bela-resultants", "crates/bela-series", "crates/bela-simplify", "crates/bela-special", "crates/bela-vector", "crates/bela-stats", "crates/bela-solvers", "crates/bela-ode", "crates/bela-ode-numeric", "crates/bela-logic", "crates/bela-assumptions", "crates/bela-assumptions-checked", "crates/bela-assumptions-typed", "crates/bela-concrete", "crates/bela-printing", "crates/bela-integrals", "crates/bela-geometry", "crates/bela-algebras", "crates/bela-diffgeom", "crates/bela-categories", "crates/bela-multipledispatch", "crates/bela-unify", "crates/bela-liealgebras", "crates/bela-tensor", "crates/bela-api", "crates/bela-physics", "crates/bela-engine", "crates/bela-codegen", "crates/bela-parsing", "crates/bela-holonomic", "crates/bela-plotting", "crates/bela-native", "crates/bela-native-base", "crates/bela-native-core-ops", "crates/bela-native-codegen", "crates/bela-native-calculus", "crates/bela-native-physics", "crates/bela-native-misc", "crates/bela-native-discrete", "crates/bela-workloads", "crates/bela-native-plotting", "crates/bela-native-algebras", "crates/bela-native-assumptions", "crates/bela-native-concrete", "crates/bela-native-diffgeom", "crates/bela-native-geometry", "crates/bela-native-integrals", "crates/bela-native-integrals-support", "crates/bela-native-logic", "crates/bela-native-matrices", "crates/bela-native-ntheory", "crates/bela-native-polys", "crates/bela-native-polys-factor", "crates/bela-native-printing", "crates/bela-native-simplify", "crates/bela-native-solvers", "crates/bela-native-special", "crates/bela-native-stats", "crates/bela-native-tensor", "crates/bela-native-utilities", "crates/bela-native-vector"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT OR Apache-2.0 OR BSD-3-Clause"
+
+[workspace.dependencies]
+bela-polys-support = { path = "crates/bela-polys-support" }
+bela-result-checkers = { path = "crates/bela-result-checkers" }
+bela-evalf = { path = "crates/bela-evalf" }
+bela-core = { path = "crates/bela-core" }
+bela-eval = { path = "crates/bela-eval" }
+bela-ode-numeric = { path = "crates/bela-ode-numeric" }
+bela-sets = { path = "crates/bela-sets" }
+bela-polytools = { path = "crates/bela-polytools" }
+bela-matrix = { path = "crates/bela-matrix" }
+bela-matrices = { path = "crates/bela-matrices" }
+bela-resultants = { path = "crates/bela-resultants" }
+bela-series = { path = "crates/bela-series" }
+bela-simplify = { path = "crates/bela-simplify" }
+bela-special = { path = "crates/bela-special" }
+bela-vector = { path = "crates/bela-vector" }
+bela-vector-core = { path = "crates/bela-vector-core" }
+bela-patterns = { path = "crates/bela-patterns" }
+bela-stats = { path = "crates/bela-stats" }
+bela-solvers = { path = "crates/bela-solvers" }
+bela-ode = { path = "crates/bela-ode" }
+bela-logic = { path = "crates/bela-logic" }
+bela-assumptions = { path = "crates/bela-assumptions" }
+bela-assumptions-checked = { path = "crates/bela-assumptions-checked" }
+bela-assumptions-typed = { path = "crates/bela-assumptions-typed" }
+bela-concrete = { path = "crates/bela-concrete" }
+bela-printing = { path = "crates/bela-printing" }
+bela-code-printing = { path = "crates/bela-code-printing" }
+bela-integrals = { path = "crates/bela-integrals" }
+bela-geometry = { path = "crates/bela-geometry" }
+bela-algebras = { path = "crates/bela-algebras" }
+bela-diffgeom = { path = "crates/bela-diffgeom" }
+bela-categories = { path = "crates/bela-categories" }
+bela-multipledispatch = { path = "crates/bela-multipledispatch" }
+bela-unify = { path = "crates/bela-unify" }
+bela-liealgebras = { path = "crates/bela-liealgebras" }
+bela-tensor = { path = "crates/bela-tensor" }
+bela-api = { path = "crates/bela-api" }
+bela-physics = { path = "crates/bela-physics" }
+bela-engine = { path = "crates/bela-engine" }
+bela-par = { path = "crates/bela-par" }
+bela-mp = { path = "crates/bela-mp" }
+bela-ball = { path = "crates/bela-ball" }
+bela-ball-eval = { path = "crates/bela-ball-eval" }
+bela-result-traces = { path = "crates/bela-result-traces" }
+bela-native-report = { path = "crates/bela-native-report" }
+bela-fullsimplify = { path = "crates/bela-fullsimplify" }
+bela-polys = { path = "crates/bela-polys" }
+bela-polys-factor = { path = "crates/bela-polys-factor" }
+bela-polys-roots = { path = "crates/bela-polys-roots" }
+# Engine consumers use the kernel; the native number-theory adapter also needs standalone BBP.
+bela-ntheory = { package = "bela-ntheory-kernel", path = "crates/bela-ntheory-kernel" }
+
+bela-combinatorics = { path = "crates/bela-combinatorics" }
+bela-codegen = { path = "crates/bela-codegen" }
+bela-parsing = { path = "crates/bela-parsing" }
+bela-holonomic = { path = "crates/bela-holonomic" }
+bela-native = { path = "crates/bela-native" }
+bela-operation-schema = { path = "crates/bela-operation-schema" }
+bela-evidence = { path = "crates/bela-evidence" }
+bela-native-base = { path = "crates/bela-native-base" }
+bela-native-build = { path = "crates/bela-native-build" }
+bela-native-core-ops = { path = "crates/bela-native-core-ops" }
+bela-native-codegen = { path = "crates/bela-native-codegen" }
+bela-native-calculus = { path = "crates/bela-native-calculus" }
+bela-native-physics = { path = "crates/bela-native-physics" }
+bela-native-misc = { path = "crates/bela-native-misc" }
+bela-native-discrete = { path = "crates/bela-native-discrete" }
+bela-native-plotting = { path = "crates/bela-native-plotting" }
+bela-native-algebras = { path = "crates/bela-native-algebras" }
+bela-native-assumptions = { path = "crates/bela-native-assumptions" }
+bela-native-concrete = { path = "crates/bela-native-concrete" }
+# prep-N14
+bela-native-concrete-support = { path = "crates/bela-native-concrete-support" }
+bela-native-diffgeom = { path = "crates/bela-native-diffgeom" }
+bela-native-geometry = { path = "crates/bela-native-geometry" }
+bela-native-holonomic = { path = "crates/bela-native-holonomic" }
+bela-native-integrals = { path = "crates/bela-native-integrals" }
+bela-native-integrals-support = { path = "crates/bela-native-integrals-support" }
+bela-native-logic = { path = "crates/bela-native-logic" }
+bela-native-matrices = { path = "crates/bela-native-matrices" }
+bela-native-matrix-support = { path = "crates/bela-native-matrix-support" }
+bela-native-ntheory = { path = "crates/bela-native-ntheory" }
+bela-native-polys = { path = "crates/bela-native-polys" }
+bela-native-poly-values = { path = "crates/bela-native-poly-values" }
+bela-native-polys-factor = { path = "crates/bela-native-polys-factor" }
+bela-native-finite-field = { path = "crates/bela-native-finite-field" }
+bela-native-printing = { path = "crates/bela-native-printing" }
+bela-native-simplify = { path = "crates/bela-native-simplify" }
+bela-native-solvers = { path = "crates/bela-native-solvers" }
+bela-native-special = { path = "crates/bela-native-special" }
+bela-native-stats = { path = "crates/bela-native-stats" }
+bela-native-tensor = { path = "crates/bela-native-tensor" }
+# prep-N4
+bela-native-tensor-support = { path = "crates/bela-native-tensor-support" }
+bela-native-utilities = { path = "crates/bela-native-utilities" }
+bela-native-vector = { path = "crates/bela-native-vector" }
+bela-plotting = { path = "crates/bela-plotting" }
+bela-docs = { path = "crates/bela-docs" }
+# prep-N7
+bela-native-ntheory-support = { path = "crates/bela-native-ntheory-support" }
+
+[workspace.lints.rust]
+# The ordinary gate builds reject warnings without a separate set of Rust flags.
+warnings = { level = "deny", priority = -1 }
+unsafe_op_in_unsafe_fn = "deny"
+ambiguous_glob_imported_traits = "deny"
+# Rust does not include linker stderr in its general warnings group.
+linker_messages = "deny"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+
+# The polys vector tests factor tens of thousands of polynomials; unoptimized
+# big-integer arithmetic makes them take minutes.
+# Line tables keep backtraces (function, file, line) without the variable
+# and type information that makes each worktree's target directory tens of
+# gigabytes larger and every link slower. Set CARGO_PROFILE_DEV_DEBUG=full
+# for a debugger session.
+[profile.dev]
+debug = "line-tables-only"
+
+# Keep the root-isolation loops at the polynomial crate's original optimization.
+[profile.dev.package.bela-polys-roots]
+opt-level = 3
+
+[profile.dev.package.bela-polys-factor]
+opt-level = 3
+
+[profile.dev.package.bela-polys]
+opt-level = 3
+
+# Keep the same optimization as the polynomial crate for the shared integer GCD.
+[profile.dev.package.bela-polys-support]
+opt-level = 3
+
+[profile.dev.package.num-bigint]
+opt-level = 3
+
+# Numerical vector batches are CPU-bound even in correctness tests. Optimize
+# only this package for tests; keep ordinary dev builds cheap and retain test
+# debug assertions/overflow checks. pydev/release builds are unchanged.
+[profile.test.package.bela-mp]
+opt-level = 3
+
+# The Python extension as `uv sync` builds it for tests: optimized like
+# release, but incremental, so a rebuild after a small edit takes seconds
+# rather than minutes. Wheels and benchmarks use `release`. 16 codegen units
+# (release's default) rather than 256: measured on 8 cores, a full build
+# takes 7.5 instead of 11.5 minutes, small-edit rebuilds are as fast, and
+# the extension runs as fast (docs/notes/build-speed-1.md).
+[profile.pydev]
+inherits = "release"
+incremental = true
+codegen-units = 16
+
+# The large native polynomial adapter benefits from smaller incremental LLVM
+# partitions after an operation body changes. Keep the optimization level and
+# the defaults for the math engine, other packages, and release wheels.
+[profile.pydev.package.bela-native-polys]
+codegen-units = 256
+
+# Compile the binding glue faster without changing optimization of the math
+# engine or release wheels (docs/notes/build-speed-1.md).
+[profile.pydev.package.bela-py]
+opt-level = 1
+
+[profile.pydev.package.bela-py-plotting]
+opt-level = 1
+
+# A smaller side module reduces download and compilation time in browsers.
+[profile.wasm]
+inherits = "release"
+opt-level = "s"

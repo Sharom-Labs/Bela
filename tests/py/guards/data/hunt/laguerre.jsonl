@@ -1,0 +1,2 @@
+{"backend":"sympy-correct","case":{"digits":20,"n":4,"numerator":1,"power":40},"certificate":"Positive nodes and weights; Gamma moment recurrence through degree 2*n-1.","gate":true,"id":"23ae8365bb2dc26ca098","source":"hunt22/220041","status":"checked"}
+{"backend":"c","case":{"digits":20,"n":4,"numerator":1,"power":40},"certificate":"Positive nodes and weights; Gamma moment recurrence through degree 2*n-1.","gate":true,"id":"d06b333b9c40f7a6a93c","source":"hunt22/220041","status":"checked"}

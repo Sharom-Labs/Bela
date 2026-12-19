@@ -1,0 +1,18 @@
+{
+  "answer": "Add(Mul(Integer(864), Pow(Symbol('u'), Integer(14))), Mul(Integer(455184), Pow(Symbol('u'), Integer(13))), Mul(Integer(11242932), Pow(Symbol('u'), Integer(12))), Mul(Integer(68172519), Pow(Symbol('u'), Integer(11))), Mul(Integer(224298356), Pow(Symbol('u'), Integer(10))), Mul(Integer(847916884), Pow(Symbol('u'), Integer(9))), Mul(Integer(1774482337), Pow(Symbol('u'), Integer(8))), Mul(Integer(4971728750), Pow(Symbol('u'), Integer(7))), Mul(Integer(8124628453), Pow(Symbol('u'), Integer(6))), Mul(Integer(16972184248), Pow(Symbol('u'), Integer(5))), Mul(Integer(1755301411), Pow(Symbol('u'), Integer(4))), Mul(Integer(-1), Integer(18448581065), Pow(Symbol('u'), Integer(3))), Mul(Integer(15065885883), Pow(Symbol('u'), Integer(2))), Mul(Integer(-1), Integer(5999394960), Symbol('u')), Integer(1042386300))",
+  "call": {
+    "expression": "ordered resultant in v, with row-block parity for degree swaps (srepr)",
+    "inputs": {
+      "f": "(18)*v**0*u**1+(-6)*v**1*u**0+(7)*v**1*u**1+(15)*v**2*u**0+(9)*v**2*u**1+(6)*v**2*u**2+(12)*v**3*u**0+(-13)*v**3*u**1+(19)*v**4*u**0+(3)*v**4*u**1",
+      "g": "(-15)*v**0*u**0+(14)*v**0*u**1+(-1)*v**0*u**2+(14)*v**1*u**2+(-19)*v**2*u**0+(-15)*v**2*u**1+(-12)*v**2*u**2+(-12)*v**3*u**0+(20)*v**3*u**1+(2)*v**3*u**2"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.0",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

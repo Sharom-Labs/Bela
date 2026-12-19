@@ -1,0 +1,14 @@
+{
+  "desc": [
+    "table",
+    "generate_bell",
+    0,
+    [
+      10
+    ],
+    {}
+  ],
+  "kind": "table-c",
+  "op": "@C:generate_bell",
+  "arg": null
+}

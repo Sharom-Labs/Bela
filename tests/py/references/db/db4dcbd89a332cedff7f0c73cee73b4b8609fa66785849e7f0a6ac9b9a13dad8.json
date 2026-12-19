@@ -1,0 +1,120 @@
+{
+  "answer": [
+    "ok",
+    "\"Piecewise(ExprCondPair(Rational(1, 2), ITE(StrictLessThan(Symbol('x'), Rational(-1, 2)), LessThan(Pow(Symbol('x'), cos(Symbol('z'))), Mul(Rational(3, 4), Pow(assoc_legendre(Mul(Symbol('m', integer=True, nonnegative=True), Pow(Symbol('x'), Integer(-1))), Integer(1), Rational(1, 2)), Integer(-1)))), LessThan(Pow(Symbol('x'), cos(Integer(2))), Mul(Rational(3, 4), Pow(assoc_legendre(Mul(Symbol('m', integer=True, nonnegative=True), Pow(Symbol('x'), Integer(-1))), Integer(1), Rational(1, 2)), Integer(-1)))))), ExprCondPair(exp(Rational(-1, 3)), true))\""
+  ],
+  "call": {
+    "expression": "unpatched relational-parameter witness: normalised text or exception class",
+    "inputs": {
+      "arg": null,
+      "desc": [
+        "pw",
+        [
+          "rat",
+          1,
+          2
+        ],
+        [
+          "rel",
+          "Ge",
+          [
+            "div",
+            [
+              "rat",
+              3,
+              4
+            ],
+            [
+              "fn",
+              "assoc_legendre_1",
+              [
+                "div",
+                [
+                  "sym",
+                  "m"
+                ],
+                [
+                  "sym",
+                  "x"
+                ]
+              ],
+              [
+                "fn",
+                "Abs",
+                [
+                  "rat",
+                  -1,
+                  2
+                ]
+              ]
+            ]
+          ],
+          [
+            "pow",
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "fn",
+              "cos",
+              [
+                "pw",
+                [
+                  "sym",
+                  "z"
+                ],
+                [
+                  "rel",
+                  "Lt",
+                  [
+                    "sym",
+                    "x"
+                  ],
+                  [
+                    "rat",
+                    -1,
+                    2
+                  ]
+                ],
+                [
+                  "int",
+                  2
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "pow",
+          [
+            "fn",
+            "exp",
+            [
+              "rat",
+              2,
+              3
+            ]
+          ],
+          [
+            "rat",
+            -1,
+            2
+          ]
+        ]
+      ],
+      "index": 105,
+      "kind": "expr",
+      "op": "srepr",
+      "seed": 1794747032
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.0",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

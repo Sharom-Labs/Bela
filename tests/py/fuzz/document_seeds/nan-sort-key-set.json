@@ -1,0 +1,17 @@
+{
+  "desc": [
+    "finiteset",
+    [
+      "const",
+      "nan"
+    ],
+    [
+      "float",
+      "1.0",
+      null
+    ]
+  ],
+  "kind": "set",
+  "op": "str",
+  "arg": null
+}

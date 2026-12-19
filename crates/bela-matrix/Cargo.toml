@@ -1,0 +1,28 @@
+[package]
+name = "bela-matrix"
+description = "bela dense matrix algorithms (sympy.matrices): elimination, decompositions, eigenvalues and matrix functions"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+bela-polytools.workspace = true
+bela-core.workspace = true
+bela-mp.workspace = true
+bela-polys.workspace = true
+hashbrown = "0.17.1"
+num-bigint = "0.4"
+num-rational = "0.4"
+num-traits = "0.2.19"
+
+[dev-dependencies]
+proptest = "1.11"
+bela-polys-factor.workspace = true
+bela-sets.workspace = true
+bela-special.workspace = true
+num-rational = "0.4"
+num-traits = "0.2.19"

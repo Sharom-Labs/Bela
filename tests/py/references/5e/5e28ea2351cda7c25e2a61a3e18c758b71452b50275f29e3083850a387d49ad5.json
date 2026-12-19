@@ -1,0 +1,34 @@
+{
+  "answer": [
+    "0",
+    "0"
+  ],
+  "call": {
+    "expression": "[call(lib, op, args, kwargs), the same with the fuzzer's typed rendering]",
+    "inputs": {
+      "args": [
+        [
+          0
+        ],
+        [
+          "E",
+          "0"
+        ],
+        [
+          "E",
+          "x"
+        ]
+      ],
+      "kwargs": {},
+      "op": "get_gen_sol_from_part_sol"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.3",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

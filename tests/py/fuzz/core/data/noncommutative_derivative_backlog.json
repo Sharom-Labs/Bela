@@ -1,0 +1,425 @@
+{
+  "metadata": {
+    "pristine_sha256": "e39cd8fd8ee9595ca5f5ebcf28e10e7ce54bf8edc03aeb0a6242e54e3b0673c5",
+    "master_method_sha256": "234367c8a255870a0285c28ae1af71bee9d7c9998d938feefb88d8dc3b3d557b",
+    "master_file_sha256": "af259c385789c2bba53a24d000cde8a13a57318956d643ce1f25071ce93e317b",
+    "binary_sha256": "2417ddc07361c9701443494f27f82be11037be24e412d61dc045fe2f2a60e435",
+    "pr": "#28893",
+    "master_pin": "33ba4758383a77c8a49a97f01ba08d7184fb59db",
+    "scope": "Existing uniform conservative adoption, not five newly proved wrong answers. In particular constant B**x has a valid 1.14 formula but follows the same master unevaluated policy.",
+    "shrink_tries": 71,
+    "cost_before": 27,
+    "cost_after": 4
+  },
+  "cases": {
+    "1794736368:283": {
+      "case": {
+        "desc": [
+          "add",
+          [
+            "fn",
+            "log",
+            [
+              "add",
+              [
+                "add",
+                [
+                  "sym",
+                  "x"
+                ],
+                [
+                  "sym",
+                  "y"
+                ]
+              ],
+              [
+                "int",
+                4
+              ]
+            ],
+            [
+              "add",
+              [
+                "int",
+                -2
+              ],
+              [
+                "div",
+                [
+                  "int",
+                  4
+                ],
+                [
+                  "sym",
+                  "p"
+                ]
+              ]
+            ]
+          ],
+          [
+            "pow",
+            [
+              "add",
+              [
+                "neg",
+                [
+                  "sym",
+                  "x"
+                ]
+              ],
+              [
+                "fn",
+                "loggamma",
+                [
+                  "sym",
+                  "x"
+                ]
+              ],
+              [
+                "sym",
+                "B"
+              ]
+            ],
+            [
+              "rat",
+              1,
+              2
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "diff",
+        "arg": "x",
+        "seed": 1794736368,
+        "index": 283
+      },
+      "old": [
+        "ok",
+        "Add(Mul(Add(Mul(Rational(1, 2), polygamma(Integer(0), Symbol('x'))), Rational(-1, 2)), Pow(Add(Mul(Integer(-1), Symbol('x')), loggamma(Symbol('x')), Symbol('B', commutative=False)), Rational(-1, 2))), Mul(Pow(Add(Symbol('x'), Symbol('y'), Integer(4)), Integer(-1)), Pow(log(Add(Integer(-2), Mul(Integer(4), Pow(Symbol('p', positive=True), Integer(-1))))), Integer(-1))))"
+      ],
+      "expected": [
+        "ok",
+        "Add(Derivative(Pow(Add(Mul(Integer(-1), Symbol('x')), loggamma(Symbol('x')), Symbol('B', commutative=False)), Rational(1, 2)), Tuple(Symbol('x'), Integer(1))), Mul(Pow(Add(Symbol('x'), Symbol('y'), Integer(4)), Integer(-1)), Pow(log(Add(Integer(-2), Mul(Integer(4), Pow(Symbol('p', positive=True), Integer(-1))))), Integer(-1))))"
+      ],
+      "master": [
+        "ok",
+        "Add(Mul(Pow(Add(Integer(4), Symbol('x'), Symbol('y')), Integer(-1)), Pow(log(Add(Integer(-2), Mul(Integer(4), Pow(Symbol('p', positive=True), Integer(-1))))), Integer(-1))), Derivative(Pow(Add(Symbol('B', commutative=False), Mul(Integer(-1), Symbol('x')), loggamma(Symbol('x'))), Rational(1, 2)), Tuple(Symbol('x'), Integer(1))))"
+      ]
+    },
+    "1794805240:252": {
+      "case": {
+        "desc": [
+          "pow",
+          [
+            "mul",
+            [
+              "sym",
+              "A"
+            ],
+            [
+              "float",
+              "0.5",
+              60
+            ],
+            [
+              "const",
+              "-oo"
+            ]
+          ],
+          [
+            "pw",
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "rel",
+              "Ge",
+              [
+                "int",
+                12
+              ],
+              [
+                "int",
+                1
+              ]
+            ],
+            [
+              "const",
+              "pi"
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "diff",
+        "arg": "x",
+        "seed": 1794805240,
+        "index": 252
+      },
+      "old": [
+        "ok",
+        "Mul(Pow(Mul(Integer(-1), oo, Symbol('A', commutative=False)), Symbol('x')), log(Mul(Integer(-1), oo, Symbol('A', commutative=False))))"
+      ],
+      "expected": [
+        "ok",
+        "Derivative(Pow(Mul(Integer(-1), oo, Symbol('A', commutative=False)), Symbol('x')), Tuple(Symbol('x'), Integer(1)))"
+      ],
+      "master": [
+        "ok",
+        "Derivative(Pow(Mul(-oo, Symbol('A', commutative=False)), Symbol('x')), Tuple(Symbol('x'), Integer(1)))"
+      ]
+    },
+    "1794836035:243": {
+      "case": {
+        "desc": [
+          "pow",
+          [
+            "add",
+            [
+              "pow",
+              [
+                "sym",
+                "p"
+              ],
+              [
+                "int",
+                2
+              ]
+            ],
+            [
+              "add",
+              [
+                "int",
+                12
+              ],
+              [
+                "sym",
+                "A"
+              ]
+            ],
+            [
+              "fn",
+              "Abs",
+              [
+                "sym",
+                "y"
+              ]
+            ]
+          ],
+          [
+            "rat",
+            1,
+            2
+          ]
+        ],
+        "kind": "expr",
+        "op": "diff",
+        "arg": "y",
+        "seed": 1794836035,
+        "index": 243
+      },
+      "old": [
+        "ok",
+        "Mul(Rational(1, 2), Pow(Symbol('y'), Integer(-1)), Add(Mul(re(Symbol('y')), Derivative(re(Symbol('y')), Tuple(Symbol('y'), Integer(1)))), Mul(im(Symbol('y')), Derivative(im(Symbol('y')), Tuple(Symbol('y'), Integer(1))))), sign(Symbol('y')), Pow(Add(Pow(Symbol('p', positive=True), Integer(2)), Abs(Symbol('y')), Integer(12), Symbol('A', commutative=False)), Rational(-1, 2)))"
+      ],
+      "expected": [
+        "ok",
+        "Derivative(Pow(Add(Pow(Symbol('p', positive=True), Integer(2)), Abs(Symbol('y')), Integer(12), Symbol('A', commutative=False)), Rational(1, 2)), Tuple(Symbol('y'), Integer(1)))"
+      ],
+      "master": [
+        "ok",
+        "Derivative(Pow(Add(Integer(12), Symbol('A', commutative=False), Pow(Symbol('p', positive=True), Integer(2)), Abs(Symbol('y'))), Rational(1, 2)), Tuple(Symbol('y'), Integer(1)))"
+      ]
+    },
+    "1794837540:252": {
+      "case": {
+        "desc": [
+          "fn",
+          "Abs",
+          [
+            "add",
+            [
+              "int",
+              18446744073709551617
+            ],
+            [
+              "add",
+              [
+                "pow",
+                [
+                  "sym",
+                  "A"
+                ],
+                [
+                  "rat",
+                  -1,
+                  2
+                ]
+              ],
+              [
+                "int",
+                -2
+              ],
+              [
+                "fn",
+                "Abs",
+                [
+                  "sym",
+                  "y"
+                ]
+              ]
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "diff",
+        "arg": "y",
+        "seed": 1794837540,
+        "index": 252
+      },
+      "old": [
+        "ok",
+        "Mul(Rational(1, 2), Pow(Add(Pow(Abs(Symbol('y')), Integer(2)), Mul(Integer(36893488147419103230), Abs(Symbol('y'))), Mul(Abs(Symbol('y')), Pow(Symbol('A', commutative=False), Rational(-1, 2))), Integer(340282366920938463426481119284349108225), Mul(Integer(18446744073709551615), Pow(Symbol('A', commutative=False), Rational(-1, 2))), Mul(I, Pow(Add(Pow(re(Symbol('A', commutative=False)), Integer(2)), Pow(im(Symbol('A', commutative=False)), Integer(2))), Rational(-1, 4)), sin(Mul(Rational(1, 2), atan2(im(Symbol('A', commutative=False)), re(Symbol('A', commutative=False))))), Abs(Symbol('y'))), Mul(Integer(18446744073709551615), I, Pow(Add(Pow(re(Symbol('A', commutative=False)), Integer(2)), Pow(im(Symbol('A', commutative=False)), Integer(2))), Rational(-1, 4)), sin(Mul(Rational(1, 2), atan2(im(Symbol('A', commutative=False)), re(Symbol('A', commutative=False)))))), Mul(I, Pow(Add(Pow(re(Symbol('A', commutative=False)), Integer(2)), Pow(im(Symbol('A', commutative=False)), Integer(2))), Rational(-1, 4)), sin(Mul(Rational(1, 2), atan2(im(Symbol('A', commutative=False)), re(Symbol('A', commutative=False))))), Pow(Symbol('A', commutative=False), Rational(-1, 2))), Mul(Pow(Add(Pow(re(Symbol('A', commutative=False)), Integer(2)), Pow(im(Symbol('A', commutative=False)), Integer(2))), Rational(-1, 4)), cos(Mul(Rational(1, 2), atan2(im(Symbol('A', commutative=False)), re(Symbol('A', commutative=False))))), Abs(Symbol('y'))), Mul(Integer(18446744073709551615), Pow(Add(Pow(re(Symbol('A', commutative=False)), Integer(2)), Pow(im(Symbol('A', commutative=False)), Integer(2))), Rational(-1, 4)), cos(Mul(Rational(1, 2), atan2(im(Symbol('A', commutative=False)), re(Symbol('A', commutative=False)))))), Mul(Pow(Add(Pow(re(Symbol('A', commutative=False)), Integer(2)), Pow(im(Symbol('A', commutative=False)), Integer(2))), Rational(-1, 4)), cos(Mul(Rational(1, 2), atan2(im(Symbol('A', commutative=False)), re(Symbol('A', commutative=False))))), Pow(Symbol('A', commutative=False), Rational(-1, 2)))), Rational(1, 2)), Add(Mul(Integer(2), Pow(Symbol('y'), Integer(-1)), Add(Mul(re(Symbol('y')), Derivative(re(Symbol('y')), Tuple(Symbol('y'), Integer(1)))), Mul(im(Symbol('y')), Derivative(im(Symbol('y')), Tuple(Symbol('y'), Integer(1))))), Abs(Symbol('y')), sign(Symbol('y'))), Mul(Integer(36893488147419103230), Pow(Symbol('y'), Integer(-1)), Add(Mul(re(Symbol('y')), Derivative(re(Symbol('y')), Tuple(Symbol('y'), Integer(1)))), Mul(im(Symbol('y')), Derivative(im(Symbol('y')), Tuple(Symbol('y'), Integer(1))))), sign(Symbol('y'))), Mul(Pow(Symbol('y'), Integer(-1)), Add(Mul(re(Symbol('y')), Derivative(re(Symbol('y')), Tuple(Symbol('y'), Integer(1)))), Mul(im(Symbol('y')), Derivative(im(Symbol('y')), Tuple(Symbol('y'), Integer(1))))), sign(Symbol('y')), Pow(Symbol('A', commutative=False), Rational(-1, 2))), Mul(I, Pow(Symbol('y'), Integer(-1)), Add(Mul(re(Symbol('y')), Derivative(re(Symbol('y')), Tuple(Symbol('y'), Integer(1)))), Mul(im(Symbol('y')), Derivative(im(Symbol('y')), Tuple(Symbol('y'), Integer(1))))), Pow(Add(Pow(re(Symbol('A', commutative=False)), Integer(2)), Pow(im(Symbol('A', commutative=False)), Integer(2))), Rational(-1, 4)), sin(Mul(Rational(1, 2), atan2(im(Symbol('A', commutative=False)), re(Symbol('A', commutative=False))))), sign(Symbol('y'))), Mul(Pow(Symbol('y'), Integer(-1)), Add(Mul(re(Symbol('y')), Derivative(re(Symbol('y')), Tuple(Symbol('y'), Integer(1)))), Mul(im(Symbol('y')), Derivative(im(Symbol('y')), Tuple(Symbol('y'), Integer(1))))), Pow(Add(Pow(re(Symbol('A', commutative=False)), Integer(2)), Pow(im(Symbol('A', commutative=False)), Integer(2))), Rational(-1, 4)), cos(Mul(Rational(1, 2), atan2(im(Symbol('A', commutative=False)), re(Symbol('A', commutative=False))))), sign(Symbol('y')))), Pow(Add(Pow(Abs(Symbol('y')), Integer(2)), Mul(Integer(36893488147419103230), Abs(Symbol('y'))), Mul(Abs(Symbol('y')), Pow(Symbol('A', commutative=False), Rational(-1, 2))), Integer(340282366920938463426481119284349108225), Mul(Integer(18446744073709551615), Pow(Symbol('A', commutative=False), Rational(-1, 2))), Mul(I, Pow(Add(Pow(re(Symbol('A', commutative=False)), Integer(2)), Pow(im(Symbol('A', commutative=False)), Integer(2))), Rational(-1, 4)), sin(Mul(Rational(1, 2), atan2(im(Symbol('A', commutative=False)), re(Symbol('A', commutative=False))))), Abs(Symbol('y'))), Mul(Integer(18446744073709551615), I, Pow(Add(Pow(re(Symbol('A', commutative=False)), Integer(2)), Pow(im(Symbol('A', commutative=False)), Integer(2))), Rational(-1, 4)), sin(Mul(Rational(1, 2), atan2(im(Symbol('A', commutative=False)), re(Symbol('A', commutative=False)))))), Mul(I, Pow(Add(Pow(re(Symbol('A', commutative=False)), Integer(2)), Pow(im(Symbol('A', commutative=False)), Integer(2))), Rational(-1, 4)), sin(Mul(Rational(1, 2), atan2(im(Symbol('A', commutative=False)), re(Symbol('A', commutative=False))))), Pow(Symbol('A', commutative=False), Rational(-1, 2))), Mul(Pow(Add(Pow(re(Symbol('A', commutative=False)), Integer(2)), Pow(im(Symbol('A', commutative=False)), Integer(2))), Rational(-1, 4)), cos(Mul(Rational(1, 2), atan2(im(Symbol('A', commutative=False)), re(Symbol('A', commutative=False))))), Abs(Symbol('y'))), Mul(Integer(18446744073709551615), Pow(Add(Pow(re(Symbol('A', commutative=False)), Integer(2)), Pow(im(Symbol('A', commutative=False)), Integer(2))), Rational(-1, 4)), cos(Mul(Rational(1, 2), atan2(im(Symbol('A', commutative=False)), re(Symbol('A', commutative=False)))))), Mul(Pow(Add(Pow(re(Symbol('A', commutative=False)), Integer(2)), Pow(im(Symbol('A', commutative=False)), Integer(2))), Rational(-1, 4)), cos(Mul(Rational(1, 2), atan2(im(Symbol('A', commutative=False)), re(Symbol('A', commutative=False))))), Pow(Symbol('A', commutative=False), Rational(-1, 2)))), Integer(-1)))"
+      ],
+      "expected": [
+        "ok",
+        "Derivative(Pow(Add(Pow(Abs(Symbol('y')), Integer(2)), Mul(Integer(36893488147419103230), Abs(Symbol('y'))), Mul(Abs(Symbol('y')), Pow(Symbol('A', commutative=False), Rational(-1, 2))), Integer(340282366920938463426481119284349108225), Mul(Integer(18446744073709551615), Pow(Symbol('A', commutative=False), Rational(-1, 2))), Mul(I, Pow(Add(Pow(re(Symbol('A', commutative=False)), Integer(2)), Pow(im(Symbol('A', commutative=False)), Integer(2))), Rational(-1, 4)), sin(Mul(Rational(1, 2), atan2(im(Symbol('A', commutative=False)), re(Symbol('A', commutative=False))))), Abs(Symbol('y'))), Mul(Integer(18446744073709551615), I, Pow(Add(Pow(re(Symbol('A', commutative=False)), Integer(2)), Pow(im(Symbol('A', commutative=False)), Integer(2))), Rational(-1, 4)), sin(Mul(Rational(1, 2), atan2(im(Symbol('A', commutative=False)), re(Symbol('A', commutative=False)))))), Mul(I, Pow(Add(Pow(re(Symbol('A', commutative=False)), Integer(2)), Pow(im(Symbol('A', commutative=False)), Integer(2))), Rational(-1, 4)), sin(Mul(Rational(1, 2), atan2(im(Symbol('A', commutative=False)), re(Symbol('A', commutative=False))))), Pow(Symbol('A', commutative=False), Rational(-1, 2))), Mul(Pow(Add(Pow(re(Symbol('A', commutative=False)), Integer(2)), Pow(im(Symbol('A', commutative=False)), Integer(2))), Rational(-1, 4)), cos(Mul(Rational(1, 2), atan2(im(Symbol('A', commutative=False)), re(Symbol('A', commutative=False))))), Abs(Symbol('y'))), Mul(Integer(18446744073709551615), Pow(Add(Pow(re(Symbol('A', commutative=False)), Integer(2)), Pow(im(Symbol('A', commutative=False)), Integer(2))), Rational(-1, 4)), cos(Mul(Rational(1, 2), atan2(im(Symbol('A', commutative=False)), re(Symbol('A', commutative=False)))))), Mul(Pow(Add(Pow(re(Symbol('A', commutative=False)), Integer(2)), Pow(im(Symbol('A', commutative=False)), Integer(2))), Rational(-1, 4)), cos(Mul(Rational(1, 2), atan2(im(Symbol('A', commutative=False)), re(Symbol('A', commutative=False))))), Pow(Symbol('A', commutative=False), Rational(-1, 2)))), Rational(1, 2)), Tuple(Symbol('y'), Integer(1)))"
+      ],
+      "master": [
+        "ok",
+        "Derivative(Pow(Add(Integer(340282366920938463426481119284349108225), Pow(Abs(Symbol('y')), Integer(2)), Mul(Integer(18446744073709551615), Pow(Symbol('A', commutative=False), Rational(-1, 2))), Mul(Integer(36893488147419103230), Abs(Symbol('y'))), Mul(Abs(Symbol('y')), Pow(Symbol('A', commutative=False), Rational(-1, 2))), Mul(Integer(18446744073709551615), Pow(Add(Pow(im(Symbol('A', commutative=False)), Integer(2)), Pow(re(Symbol('A', commutative=False)), Integer(2))), Rational(-1, 4)), cos(Mul(Rational(1, 2), atan2(im(Symbol('A', commutative=False)), re(Symbol('A', commutative=False)))))), Mul(Pow(Add(Pow(im(Symbol('A', commutative=False)), Integer(2)), Pow(re(Symbol('A', commutative=False)), Integer(2))), Rational(-1, 4)), Abs(Symbol('y')), cos(Mul(Rational(1, 2), atan2(im(Symbol('A', commutative=False)), re(Symbol('A', commutative=False)))))), Mul(Pow(Add(Pow(im(Symbol('A', commutative=False)), Integer(2)), Pow(re(Symbol('A', commutative=False)), Integer(2))), Rational(-1, 4)), cos(Mul(Rational(1, 2), atan2(im(Symbol('A', commutative=False)), re(Symbol('A', commutative=False))))), Pow(Symbol('A', commutative=False), Rational(-1, 2))), Mul(Integer(18446744073709551615), I, Pow(Add(Pow(im(Symbol('A', commutative=False)), Integer(2)), Pow(re(Symbol('A', commutative=False)), Integer(2))), Rational(-1, 4)), sin(Mul(Rational(1, 2), atan2(im(Symbol('A', commutative=False)), re(Symbol('A', commutative=False)))))), Mul(I, Pow(Add(Pow(im(Symbol('A', commutative=False)), Integer(2)), Pow(re(Symbol('A', commutative=False)), Integer(2))), Rational(-1, 4)), Abs(Symbol('y')), sin(Mul(Rational(1, 2), atan2(im(Symbol('A', commutative=False)), re(Symbol('A', commutative=False)))))), Mul(I, Pow(Add(Pow(im(Symbol('A', commutative=False)), Integer(2)), Pow(re(Symbol('A', commutative=False)), Integer(2))), Rational(-1, 4)), sin(Mul(Rational(1, 2), atan2(im(Symbol('A', commutative=False)), re(Symbol('A', commutative=False))))), Pow(Symbol('A', commutative=False), Rational(-1, 2)))), Rational(1, 2)), Tuple(Symbol('y'), Integer(1)))"
+      ]
+    },
+    "1794849048:242": {
+      "case": {
+        "desc": [
+          "fn",
+          "cbrt",
+          [
+            "mul",
+            [
+              "mul",
+              [
+                "fn",
+                "sqrt",
+                [
+                  "int",
+                  12
+                ]
+              ],
+              [
+                "mul",
+                [
+                  "int",
+                  10
+                ],
+                [
+                  "int",
+                  100
+                ],
+                [
+                  "sym",
+                  "A"
+                ]
+              ]
+            ],
+            [
+              "add",
+              [
+                "fn",
+                "bessely",
+                [
+                  "int",
+                  1
+                ],
+                [
+                  "int",
+                  2
+                ]
+              ],
+              [
+                "fn",
+                "cos",
+                [
+                  "int",
+                  -1
+                ]
+              ]
+            ],
+            [
+              "add",
+              [
+                "sym",
+                "x"
+              ],
+              [
+                "mul",
+                [
+                  "sym",
+                  "x"
+                ],
+                [
+                  "sym",
+                  "z"
+                ],
+                [
+                  "int",
+                  -2
+                ]
+              ]
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "diff",
+        "arg": "x",
+        "seed": 1794849048,
+        "index": 242
+      },
+      "old": [
+        "ok",
+        "Mul(Rational(10, 3), Pow(Integer(2), Rational(1, 3)), Pow(Integer(3), Rational(1, 6)), Add(Integer(1), Mul(Integer(-1), Integer(2), Symbol('z'))), Pow(Add(Mul(Integer(-1), Integer(2), Symbol('x'), Symbol('z')), Symbol('x')), Integer(-1)), Pow(Add(bessely(Integer(1), Integer(2)), cos(Integer(1))), Rational(1, 3)), Pow(Mul(Add(Mul(Integer(-1), Integer(2), Symbol('x'), Symbol('z')), Symbol('x')), Symbol('A', commutative=False)), Rational(1, 3)))"
+      ],
+      "expected": [
+        "ok",
+        "Mul(Integer(10), Pow(Integer(2), Rational(1, 3)), Pow(Integer(3), Rational(1, 6)), Pow(Add(bessely(Integer(1), Integer(2)), cos(Integer(1))), Rational(1, 3)), Derivative(Pow(Mul(Add(Mul(Integer(-1), Integer(2), Symbol('x'), Symbol('z')), Symbol('x')), Symbol('A', commutative=False)), Rational(1, 3)), Tuple(Symbol('x'), Integer(1))))"
+      ],
+      "master": [
+        "ok",
+        "Mul(Integer(10), Pow(Integer(2), Rational(1, 3)), Pow(Integer(3), Rational(1, 6)), Pow(Add(bessely(Integer(1), Integer(2)), cos(Integer(1))), Rational(1, 3)), Derivative(Pow(Mul(Add(Symbol('x'), Mul(Integer(-2), Symbol('x'), Symbol('z'))), Symbol('A', commutative=False)), Rational(1, 3)), Tuple(Symbol('x'), Integer(1))))"
+      ]
+    },
+    "actual-minimum": {
+      "case": {
+        "desc": [
+          "pow",
+          [
+            "sym",
+            "B"
+          ],
+          [
+            "sym",
+            "x"
+          ]
+        ],
+        "kind": "expr",
+        "op": "diff",
+        "arg": "x",
+        "seed": 1794736368,
+        "index": 283
+      },
+      "old": [
+        "ok",
+        "Mul(Pow(Symbol('B', commutative=False), Symbol('x')), log(Symbol('B', commutative=False)))"
+      ],
+      "expected": [
+        "ok",
+        "Derivative(Pow(Symbol('B', commutative=False), Symbol('x')), Tuple(Symbol('x'), Integer(1)))"
+      ],
+      "master": [
+        "ok",
+        "Derivative(Pow(Symbol('B', commutative=False), Symbol('x')), Tuple(Symbol('x'), Integer(1)))"
+      ]
+    }
+  }
+}

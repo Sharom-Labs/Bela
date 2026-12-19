@@ -1,0 +1,33 @@
+[package]
+name = "bela-code-printing"
+description = "bela source-code printers and native printer entry points"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+bela-codegen.workspace = true
+bela-core.workspace = true
+bela-matrices.workspace = true
+bela-mp.workspace = true
+bela-printing.workspace = true
+bela-sets.workspace = true
+bela-special.workspace = true
+bela-tensor.workspace = true
+num-bigint = "0.4"
+num-traits = "0.2.19"
+
+[dev-dependencies]
+bela-polys-factor.workspace = true
+bela-assumptions.workspace = true
+bela-logic.workspace = true
+bela-matrix.workspace = true
+bela-polytools.workspace = true
+bela-series.workspace = true
+bela-simplify.workspace = true
+bela-stats.workspace = true
+bela-vector.workspace = true

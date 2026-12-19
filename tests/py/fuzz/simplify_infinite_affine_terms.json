@@ -1,0 +1,1 @@
+{"kind":"bool","op":"simplify","arg":null,"desc":["rel","Le",["sub",["sym","x"],["const","oo"]],["mul",["sym","y"],["float","-2.5",null],["int",10]]]}

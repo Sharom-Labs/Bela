@@ -1,0 +1,205 @@
+use super::*;
+
+impl Evaluator<'_> {
+    // -- functions ------------------------------------------------------------
+
+    pub(super) fn evalf_trig(self, v: &Expr, f: Func, arg: &Expr, prec: i64, o: &mut Opts) -> R {
+        let func = |m: &Mpf, p: i64| -> Result<Mpf, Fail> {
+            match f {
+                Func::Cos => Ok(ef::mpf_cos(m, p, RND)),
+                Func::Sin => Ok(ef::mpf_sin(m, p, RND)),
+                _ => ef::mpf_tan(m, p, RND).map_err(|_| Fail::NotImpl),
+            }
+        };
+        let mut xprec = prec + 20;
+        let q = unpack(self.evalf_(arg, xprec, o)?)?;
+        if q.im.is_some() {
+            let v = match &o.subs {
+                Some(subs) => self.subs_all(v, &subs.clone()),
+                None => v.clone(),
+            };
+            let e = self.eval_evalf(&v, prec).ok_or(Fail::NotImpl)?;
+            return self.evalf_(&e, prec, o);
+        }
+        let Some(mut re) = q.re else {
+            return Ok(if f == Func::Cos {
+                real(Mpf::one(), prec)
+            } else {
+                zero()
+            });
+        };
+        let xsize = fastlog(Some(&re));
+        if xsize < 1 {
+            // cos(x) moves by x**2 times the relative error of x.
+            let loss = match f {
+                Func::Cos => (xsize.clone() + xsize + 2).min(0.into()),
+                _ => 0.into(),
+            };
+            return Ok(real(
+                func(&re, prec)?,
+                carried_accuracy(q.re_acc, &loss, prec),
+            ));
+        }
+        if xsize >= 10 {
+            xprec = evalf_workprec(&(prec + &xsize))?;
+            let q = unpack(self.evalf_(arg, xprec, o)?)?;
+            re = q.re.ok_or(Fail::NotImpl)?;
+        }
+        loop {
+            let y = func(&re, prec)?;
+            let ysize = fastlog(Some(&y));
+            let gap = -ysize;
+            let accuracy = accuracy_bound(&((xprec - &xsize) - &gap));
+            if accuracy < prec {
+                if xprec > o.maxprec() {
+                    return Ok(real(y, accuracy));
+                }
+                xprec = evalf_workprec(&(xprec + gap))?;
+                let q = unpack(self.evalf_(arg, xprec, o)?)?;
+                re = q.re.ok_or(Fail::NotImpl)?;
+                continue;
+            }
+            return Ok(real(y, prec));
+        }
+    }
+
+    pub(super) fn evalf_log(self, arg: &Expr, prec: i64, o: &mut Opts) -> R {
+        let workprec = prec + 10;
+        let Res::Val(q) = self.evalf_(arg, workprec, o)? else {
+            return Ok(Res::Zoo);
+        };
+        let (mut xre, xim, arg_acc) = (q.re, q.im, q.re_acc);
+        let arg_im_acc = q.im_acc;
+        // An exact zero, unlike a value without accurate bits, is no bound.
+        let exact_zero = xre.is_none() && xim.is_none();
+        if exact_zero {
+            xre = Some(Mpf::zero());
+        }
+        if let Some(xim) = xim {
+            // log(Abs(arg, evaluate=False), evaluate=False)
+            let abs = self.intern(Node::Func(Func::Abs, vec![arg.clone()].into()));
+            let Res::Val(re) = self.evalf_log(&abs, prec, o)? else {
+                return Err(Fail::NotImpl);
+            };
+            let im_acc = angle_accuracy(xre.as_ref(), &xim, (arg_acc, arg_im_acc), prec);
+            let im = ef::mpf_atan2(&xim, &xre.unwrap_or_else(Mpf::zero), prec, FAST)
+                .map_err(|_| Fail::NotImpl)?;
+            return Ok(val(re.re, Some(im), re.re_acc, im_acc));
+        }
+        let xre = xre.expect("set above");
+        if !exact_zero && arg_acc < 1 && super::function_accuracy::vanishes(&xre) {
+            // Only a bound of the argument is known.
+            return Err(Fail::NotImpl);
+        }
+        let imaginary_term = mp::mpf_cmp(&xre, &Mpf::zero()) < 0;
+        let mut re =
+            ef::mpf_log(&mp::mpf_abs(&xre, 0, FAST), prec, RND).map_err(|_| Fail::NotImpl)?;
+        let size = fastlog(Some(&re));
+        // The absolute error of a log is the relative one of its argument.
+        let mut acc = carried_accuracy(arg_acc, &-size.clone(), prec);
+        let substituted = |o: &Opts, arg: &Expr| match &o.subs {
+            Some(subs) => self.subs_all(arg, &subs.clone()),
+            None => arg.clone(),
+        };
+        if prec - &size > workprec
+            && !is_inf_nan(&re)
+            && arg.as_number().is_none()
+            && self.has_plain_unit_modulus(&substituted(o, arg))
+        {
+            // |arg| = 1, proved without expanding: log|arg| is exactly 0,
+            // where evaluating |arg| - 1 climbs to the most precision.
+            re = Mpf::zero();
+            acc = prec;
+        } else if prec - &size > workprec && !is_inf_nan(&re) {
+            // #28790: even a rounded log(1) may hide a nonzero increment.
+            // Recover |arg| - 1 accurately before restoring the leading 1.
+            let one = self.int(if imaginary_term { 1 } else { -1 });
+            // The sum is exact where the 1 in `arg` cancels.
+            let add = self.add([one, arg.clone()]).map_err(|_| Fail::NotImpl)?;
+            let Res::Val(xq) = self.evalf_(&add, prec, o)? else {
+                return Err(Fail::NotImpl);
+            };
+            if let Some(xre) = xq.re
+                && xre != Mpf::zero()
+                && xq.re_acc > 1
+            {
+                if fastlog(Some(&xre)) < -workprec {
+                    // log(1 + d) = d - d**2/2 + ...
+                    let d = if imaginary_term {
+                        mp::mpf_neg(&xre, 0, FAST)
+                    } else {
+                        xre
+                    };
+                    re = mp::mpf_pos(&d, prec, RND);
+                } else {
+                    let prec2 = evalf_workprec(&(workprec - fastlog(Some(&xre))))?;
+                    let one = if imaginary_term {
+                        Mpf::none()
+                    } else {
+                        Mpf::one()
+                    };
+                    let s = mp::mpf_add(&xre, &one, prec2, FAST);
+                    re = ef::mpf_log(&mp::mpf_abs(&s, 0, FAST), prec, RND)
+                        .map_err(|_| Fail::NotImpl)?;
+                }
+                acc = carried_accuracy(xq.re_acc, &0.into(), prec);
+            } else if acc < 1 {
+                let arg = substituted(o, arg);
+                if (arg.as_number().is_some() && re.is_zero()) || self.has_unit_modulus(&arg) {
+                    re = Mpf::zero();
+                    acc = prec;
+                } else {
+                    // Not told from log(1): the size of the error.
+                    re = mp::mpf_shift(&Mpf::one(), -arg_acc.max(1));
+                }
+            }
+        }
+        if imaginary_term {
+            // Without an accurate bit, not even the sign is known.
+            let im_acc = if arg_acc < 1 { -1 } else { prec };
+            Ok(val(Some(re), Some(ef::mpf_pi(prec, FAST)), acc, im_acc))
+        } else {
+            Ok(real(re, acc))
+        }
+    }
+
+    pub(super) fn evalf_atan(self, arg: &Expr, prec: i64, o: &mut Opts) -> R {
+        let result = self.evalf_(arg, prec + 5, o)?;
+        if matches!(result, Res::Zoo) {
+            // A non-directional infinity does not select a numerical atan.
+            // Fall back to the preserved symbolic expression, not infinity.
+            return Err(Fail::NotImpl);
+        }
+        let q = unpack(result)?;
+        if q.im.is_some() {
+            return Err(Fail::NotImpl);
+        }
+        let Some(xre) = q.re else { return Ok(zero()) };
+        Ok(real(
+            ef::mpf_atan(&xre, prec, RND),
+            carried_accuracy(q.re_acc, &0.into(), prec),
+        ))
+    }
+}
+
+/// The accuracy of `atan2(y, x)`, at most `prec`, from those of `x` and `y`.
+fn angle_accuracy(x: Option<&Mpf>, y: &Mpf, (x_acc, y_acc): (i64, i64), prec: i64) -> i64 {
+    let Some(x) = x else {
+        // On the imaginary axis only the sign of y counts.
+        return if y_acc < 1 { -1 } else { prec };
+    };
+    if x.sign == 1 && y_acc < 1 {
+        // On either side of the cut.
+        return -1;
+    }
+    // (x*dy - y*dx)/(x**2 + y**2)
+    let (x_size, y_size) = (fastlog(Some(x)), fastlog(Some(y)));
+    let size = x_size.clone().max(y_size.clone());
+    let angle = if x.sign == 1 {
+        0.into()
+    } else {
+        (y_size.clone() - x_size.clone()).min(0.into())
+    };
+    let loss = x_size + y_size - size.clone() - size - angle;
+    carried_accuracy(x_acc.min(y_acc), &loss.max(0.into()), prec)
+}

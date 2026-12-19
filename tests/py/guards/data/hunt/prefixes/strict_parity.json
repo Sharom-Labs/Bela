@@ -1,0 +1,46 @@
+{
+  "strict_parity": [
+    1283,
+    "fc51efb682bcc76f59cc13e5543158643b9493ffb1e8d990ae8b87afeebc6add"
+  ],
+  "strict_parity@poly-boundaries": [
+    4524,
+    "8e81684749ffa6813a80f554d04ab67513bd920e34ba4164f6fe8136f74f2c54"
+  ],
+  "strict_parity@dense-early": [
+    11040,
+    "6be1bbb5f76e4de49c69a7d3c8b5b86afd098d8bc94158727748bfb82171a883"
+  ],
+  "strict_parity@finite-field": [
+    13693,
+    "9ba97c5721681d7375b82c68175d1a7678dec1d82d812fbb7d640e952307877d"
+  ],
+  "strict_parity@wide-parameters": [
+    17942,
+    "fa08a509e8d5a91ba9fb3056f0ba7e042a68bb7e342a1a3000ee10e55c0c181f"
+  ],
+  "strict_parity@domain-root-boundaries": [
+    20563,
+    "89be7af9baea817d82fad66a0b5cf2e5b16fb1af2d736bb4785e3c4d34e1569d"
+  ],
+  "strict_parity@division-indices": [
+    27200,
+    "4ac209d3d3638a720863723b2bc20f39cebfad67756bbc19048dbfc07f2c9e39"
+  ],
+  "strict_parity@polynomial-scalar-carriers": [
+    30261,
+    "6265ba7264bb2b3d988ffadbef126cae82f9a75e524a2a88ec175f8b80eebb88"
+  ],
+  "strict_parity@matrix-shapes": [
+    36372,
+    "fadb648e2eafebd4bdcf3578a3ff38e7f1d3e03c90a2312961235c0f211bdf55"
+  ],
+  "strict_parity@composite-domain-errors": [
+    42267,
+    "9789c515201e5d24e731770155010a22aac31411ac63023a9862bd3611b11a36"
+  ],
+  "strict_parity@correct-polynomial-boundaries": [
+    44268,
+    "a7cdf097a404a0ae8a9233a9279793d07d8247153648285bf2710601e1c1ca38"
+  ]
+}

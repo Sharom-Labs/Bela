@@ -1,0 +1,120 @@
+[
+  {
+    "index": 319,
+    "call": "Matrix(3, 3, [Integer(3), Integer(2), Integer(1), Integer(3), Integer(0), (y/p), Integer(0), Integer(0), Integer(0)]).rref()",
+    "case": {
+      "desc": [
+        "matrix",
+        3,
+        3,
+        [
+          [
+            "int",
+            3
+          ],
+          [
+            "int",
+            2
+          ],
+          [
+            "int",
+            1
+          ],
+          [
+            "int",
+            3
+          ],
+          [
+            "int",
+            0
+          ],
+          [
+            "div",
+            [
+              "sym",
+              "y"
+            ],
+            [
+              "sym",
+              "p"
+            ]
+          ],
+          [
+            "int",
+            0
+          ],
+          [
+            "int",
+            0
+          ],
+          [
+            "int",
+            0
+          ]
+        ]
+      ],
+      "kind": "matrix",
+      "op": "rref",
+      "arg": null
+    }
+  },
+  {
+    "index": 320,
+    "call": "Matrix(3, 3, [Integer(1), Integer(2), Integer(1), Integer(1), Integer(0), (Integer(1)/x), Integer(0), Integer(0), Integer(0)]).rref()",
+    "case": {
+      "desc": [
+        "matrix",
+        3,
+        3,
+        [
+          [
+            "int",
+            1
+          ],
+          [
+            "int",
+            2
+          ],
+          [
+            "int",
+            1
+          ],
+          [
+            "int",
+            1
+          ],
+          [
+            "int",
+            0
+          ],
+          [
+            "div",
+            [
+              "int",
+              1
+            ],
+            [
+              "sym",
+              "x"
+            ]
+          ],
+          [
+            "int",
+            0
+          ],
+          [
+            "int",
+            0
+          ],
+          [
+            "int",
+            0
+          ]
+        ]
+      ],
+      "kind": "matrix",
+      "op": "rref",
+      "arg": null
+    }
+  }
+]

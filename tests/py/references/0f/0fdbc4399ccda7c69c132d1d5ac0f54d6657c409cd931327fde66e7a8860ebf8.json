@@ -1,0 +1,17 @@
+{
+  "answer": "ERR OverflowError",
+  "call": {
+    "expression": "fuzz exception witness with a plain symbol x: srepr or exception class",
+    "inputs": {
+      "source": "integrate(Piecewise((-(Rational(1,2)**Symbol('p',positive=True))*E*(Symbol('y')+x)*Abs(x)**(2**64+1),Lt(16,100)),(12+x**Symbol('y')+x*Float('3.14159'),True)),x)"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.0",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

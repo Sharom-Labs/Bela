@@ -1,0 +1,626 @@
+[
+  [
+    "BooleanFunction.simplify",
+    null,
+    "x > 2",
+    "2 < x"
+  ],
+  [
+    "Boundary.get_inequality",
+    null,
+    "x > 2",
+    "2 < x"
+  ],
+  [
+    "Boundary.get_inequality",
+    null,
+    "x >= 2",
+    "2 <= x"
+  ],
+  [
+    "Boundary.get_negated",
+    null,
+    "'Boundary(x > 2)'",
+    "'Boundary(2 < x)'"
+  ],
+  [
+    "ConditionSet.as_relational",
+    null,
+    "(-oo < x) & (x < oo) & (x**2 > 1)",
+    "(-oo < x) & (x < oo) & (1 < x**2)"
+  ],
+  [
+    "ConditionalContinuousDomain.as_boolean",
+    null,
+    "(0 <= x) & (x <= 1) & (x > 1/2)",
+    "(0 <= x) & (x <= 1) & (1/2 < x)"
+  ],
+  [
+    "ConditionalDomain.as_boolean",
+    null,
+    "(0 <= x) & (x <= 1) & (x > 1/2)",
+    "(0 <= x) & (x <= 1) & (1/2 < x)"
+  ],
+  [
+    "ContinuousPSpace.compute_quantile",
+    null,
+    "Lambda(_p, Piecewise((Intersection({_p}, Interval.Ropen(0, 1)), (_p >= 0) & (_p <= 1)), (nan, True)))",
+    "Lambda(_p, Piecewise((Intersection({_p}, Interval.Ropen(0, 1)), 0 <= _p <= 1), (nan, True)))"
+  ],
+  [
+    "ContinuousPSpace.where",
+    null,
+    "Domain: (x <= 1) & (1/2 < x)",
+    "Domain: 1/2 < x <= 1"
+  ],
+  [
+    "DiscretePSpace.conditional_space",
+    null,
+    "DiscretePSpace(Domain: (y > 1) & Contains(y, Range(1, 3, 1)), Lambda(y, 1))",
+    "DiscretePSpace(Domain: (1 < y) & Contains(y, Range(1, 3, 1)), Lambda(y, 1))"
+  ],
+  [
+    "Expr.fourier_series",
+    null,
+    "FourierSeries(x, (x, -pi, pi), (0, SeqFormula(0, (_k, 1, oo)), SeqFormula(Piecewise((-2*pi*cos(_n*pi)/_n + 2*sin(_n*pi)/_n**2, (_n > -oo) & (_n < oo) & Ne(_n, 0)), (0, True))*sin(_n*x)/pi, (_n, 1, oo))))",
+    "FourierSeries(x, (x, -pi, pi), (0, SeqFormula(0, (_k, 1, oo)), SeqFormula(Piecewise((-2*pi*cos(_n*pi)/_n + 2*sin(_n*pi)/_n**2, (-oo < _n) & (_n < oo) & Ne(_n, 0)), (0, True))*sin(_n*x)/pi, (_n, 1, oo))))"
+  ],
+  [
+    "FinitePSpace.compute_quantile",
+    null,
+    "Lambda(_p, Piecewise((nan, (_p > 1) | (_p < 0)), (1, _p <= 1/3), (2, _p <= 2/3), (3, _p <= 1)))",
+    "Lambda(_p, Piecewise((nan, (1 < _p) | (_p < 0)), (1, _p <= 1/3), (2, _p <= 2/3), (3, _p <= 1)))"
+  ],
+  [
+    "FourierSeries.scale",
+    null,
+    "FourierSeries(2*x, (x, -pi, pi), (0, SeqFormula(0, (_k, 1, oo)), SeqFormula(2*Piecewise((-2*pi*cos(_n*pi)/_n + 2*sin(_n*pi)/_n**2, (_n > -oo) & (_n < oo) & Ne(_n, 0)), (0, True))*sin(_n*x)/pi, (_n, 1, oo))))",
+    "FourierSeries(2*x, (x, -pi, pi), (0, SeqFormula(0, (_k, 1, oo)), SeqFormula(2*Piecewise((-2*pi*cos(_n*pi)/_n + 2*sin(_n*pi)/_n**2, (-oo < _n) & (_n < oo) & Ne(_n, 0)), (0, True))*sin(_n*x)/pi, (_n, 1, oo))))"
+  ],
+  [
+    "FourierSeries.scale",
+    null,
+    "FourierSeries(pi*x, (x, -pi, pi), (0, SeqFormula(0, (_k, 1, oo)), SeqFormula(Piecewise((-2*pi*cos(_n*pi)/_n + 2*sin(_n*pi)/_n**2, (_n > -oo) & (_n < oo) & Ne(_n, 0)), (0, True))*sin(_n*x), (_n, 1, oo))))",
+    "FourierSeries(pi*x, (x, -pi, pi), (0, SeqFormula(0, (_k, 1, oo)), SeqFormula(Piecewise((-2*pi*cos(_n*pi)/_n + 2*sin(_n*pi)/_n**2, (-oo < _n) & (_n < oo) & Ne(_n, 0)), (0, True))*sin(_n*x), (_n, 1, oo))))"
+  ],
+  [
+    "FourierSeries.scalex",
+    null,
+    "FourierSeries(2*x, (x, -pi, pi), (0, SeqFormula(0, (_k, 1, oo)), SeqFormula(Piecewise((-2*pi*cos(_n*pi)/_n + 2*sin(_n*pi)/_n**2, (_n > -oo) & (_n < oo) & Ne(_n, 0)), (0, True))*sin(2*_n*x)/pi, (_n, 1, oo))))",
+    "FourierSeries(2*x, (x, -pi, pi), (0, SeqFormula(0, (_k, 1, oo)), SeqFormula(Piecewise((-2*pi*cos(_n*pi)/_n + 2*sin(_n*pi)/_n**2, (-oo < _n) & (_n < oo) & Ne(_n, 0)), (0, True))*sin(2*_n*x)/pi, (_n, 1, oo))))"
+  ],
+  [
+    "FourierSeries.scalex",
+    null,
+    "FourierSeries(pi*x, (x, -pi, pi), (0, SeqFormula(0, (_k, 1, oo)), SeqFormula(Piecewise((-2*pi*cos(_n*pi)/_n + 2*sin(_n*pi)/_n**2, (_n > -oo) & (_n < oo) & Ne(_n, 0)), (0, True))*sin(_n*pi*x)/pi, (_n, 1, oo))))",
+    "FourierSeries(pi*x, (x, -pi, pi), (0, SeqFormula(0, (_k, 1, oo)), SeqFormula(Piecewise((-2*pi*cos(_n*pi)/_n + 2*sin(_n*pi)/_n**2, (-oo < _n) & (_n < oo) & Ne(_n, 0)), (0, True))*sin(_n*pi*x)/pi, (_n, 1, oo))))"
+  ],
+  [
+    "FourierSeries.shift",
+    null,
+    "FourierSeries(x + 2, (x, -pi, pi), (2, SeqFormula(0, (_k, 1, oo)), SeqFormula(Piecewise((-2*pi*cos(_n*pi)/_n + 2*sin(_n*pi)/_n**2, (_n > -oo) & (_n < oo) & Ne(_n, 0)), (0, True))*sin(_n*x)/pi, (_n, 1, oo))))",
+    "FourierSeries(x + 2, (x, -pi, pi), (2, SeqFormula(0, (_k, 1, oo)), SeqFormula(Piecewise((-2*pi*cos(_n*pi)/_n + 2*sin(_n*pi)/_n**2, (-oo < _n) & (_n < oo) & Ne(_n, 0)), (0, True))*sin(_n*x)/pi, (_n, 1, oo))))"
+  ],
+  [
+    "FourierSeries.shift",
+    null,
+    "FourierSeries(x + pi, (x, -pi, pi), (pi, SeqFormula(0, (_k, 1, oo)), SeqFormula(Piecewise((-2*pi*cos(_n*pi)/_n + 2*sin(_n*pi)/_n**2, (_n > -oo) & (_n < oo) & Ne(_n, 0)), (0, True))*sin(_n*x)/pi, (_n, 1, oo))))",
+    "FourierSeries(x + pi, (x, -pi, pi), (pi, SeqFormula(0, (_k, 1, oo)), SeqFormula(Piecewise((-2*pi*cos(_n*pi)/_n + 2*sin(_n*pi)/_n**2, (-oo < _n) & (_n < oo) & Ne(_n, 0)), (0, True))*sin(_n*x)/pi, (_n, 1, oo))))"
+  ],
+  [
+    "FourierSeries.shiftx",
+    null,
+    "FourierSeries(x + 2, (x, -pi, pi), (0, SeqFormula(0, (_k, 1, oo)), SeqFormula(Piecewise((-2*pi*cos(_n*pi)/_n + 2*sin(_n*pi)/_n**2, (_n > -oo) & (_n < oo) & Ne(_n, 0)), (0, True))*sin(_n*(x + 2))/pi, (_n, 1, oo))))",
+    "FourierSeries(x + 2, (x, -pi, pi), (0, SeqFormula(0, (_k, 1, oo)), SeqFormula(Piecewise((-2*pi*cos(_n*pi)/_n + 2*sin(_n*pi)/_n**2, (-oo < _n) & (_n < oo) & Ne(_n, 0)), (0, True))*sin(_n*(x + 2))/pi, (_n, 1, oo))))"
+  ],
+  [
+    "FourierSeries.shiftx",
+    null,
+    "FourierSeries(x + pi, (x, -pi, pi), (0, SeqFormula(0, (_k, 1, oo)), SeqFormula(Piecewise((-2*pi*cos(_n*pi)/_n + 2*sin(_n*pi)/_n**2, (_n > -oo) & (_n < oo) & Ne(_n, 0)), (0, True))*sin(_n*(x + pi))/pi, (_n, 1, oo))))",
+    "FourierSeries(x + pi, (x, -pi, pi), (0, SeqFormula(0, (_k, 1, oo)), SeqFormula(Piecewise((-2*pi*cos(_n*pi)/_n + 2*sin(_n*pi)/_n**2, (-oo < _n) & (_n < oo) & Ne(_n, 0)), (0, True))*sin(_n*(x + pi))/pi, (_n, 1, oo))))"
+  ],
+  [
+    "Interval.as_relational",
+    null,
+    "(0 <= x) & (x <= 2)",
+    "0 <= x <= 2"
+  ],
+  [
+    "Naturals.as_relational",
+    null,
+    "(x >= 1) & (x < oo) & Eq(floor(x), x)",
+    "(1 <= x) & (x < oo) & Eq(floor(x), x)"
+  ],
+  [
+    "Polygon.arbitrary_point",
+    null,
+    "Piecewise((Point2D(2*t*(sqrt(2) + 2), 0), (t >= 0) & (t < 2/(2*sqrt(2) + 4))), (Point2D(-sqrt(2)*(2*sqrt(2) + 4)*(t - 2/(2*sqrt(2) + 4))/2 + 2, sqrt(2)*(2*sqrt(2) + 4)*(t - 2/(2*sqrt(2) + 4))/2), (t >= 2/(2*sqrt(2) + 4)) & (t < 2/(2*sqrt(2) + 4) + 2*sqrt(2)/(2*sqrt(2) + 4))), (Point2D(0, -2*(sqrt(2) + 2)*(t - 2*sqrt(2)/(2*sqrt(2) + 4) - 2/(2*sqrt(2) + 4)) + 2), (t >= 2/(2*sqrt(2) + 4) + 2*sqrt(2)/(2*sqrt(2) + 4)) & (t < 2*sqrt(2)/(2*sqrt(2) + 4) + 4/(2*sqrt(2) + 4))))",
+    "Piecewise((Point2D(2*t*(sqrt(2) + 2), 0), 0 <= t < 2/(2*sqrt(2) + 4)), (Point2D(-sqrt(2)*(2*sqrt(2) + 4)*(t - 2/(2*sqrt(2) + 4))/2 + 2, sqrt(2)*(2*sqrt(2) + 4)*(t - 2/(2*sqrt(2) + 4))/2), 2/(2*sqrt(2) + 4) <= t < 2/(2*sqrt(2) + 4) + 2*sqrt(2)/(2*sqrt(2) + 4)), (Point2D(0, -2*(sqrt(2) + 2)*(t - 2*sqrt(2)/(2*sqrt(2) + 4) - 2/(2*sqrt(2) + 4)) + 2), 2/(2*sqrt(2) + 4) + 2*sqrt(2)/(2*sqrt(2) + 4) <= t < 2*sqrt(2)/(2*sqrt(2) + 4) + 4/(2*sqrt(2) + 4)))"
+  ],
+  [
+    "ProductContinuousDomain.as_boolean",
+    null,
+    "(0 <= x) & (1 <= y) & (x <= 1) & (y <= 2)",
+    "0 <= x <= 1 <= y <= 2"
+  ],
+  [
+    "ProductDomain.as_boolean",
+    null,
+    "(0 <= x) & (1 <= y) & (x <= 1) & (y <= 2)",
+    "0 <= x <= 1 <= y <= 2"
+  ],
+  [
+    "Range.as_relational",
+    null,
+    "(x >= 0) & (x <= 4) & Eq(Mod(x, 2), 0)",
+    "(0 <= x) & (x <= 4) & Eq(Mod(x, 2), 0)"
+  ],
+  [
+    "RegularPolygon.encloses_point",
+    "TypeError",
+    "cannot determine truth value of Relational: sqrt(x**2 + y**2) >= 2",
+    "cannot determine truth value of Relational: 2 <= sqrt(x**2 + y**2)"
+  ],
+  [
+    "Relational.__new__",
+    null,
+    "x >= 1",
+    "1 <= x"
+  ],
+  [
+    "Set.contains",
+    null,
+    "(0 <= x) & (x <= 2)",
+    "0 <= x <= 2"
+  ],
+  [
+    "SingleContinuousDistribution.compute_cdf",
+    null,
+    "Lambda(_z, Piecewise((Piecewise((0, _z < 0), (Min(1, _z), True)), _z >= 0), (0, True)))",
+    "Lambda(_z, Piecewise((Piecewise((0, _z < 0), (Min(1, _z), True)), 0 <= _z), (0, True)))"
+  ],
+  [
+    "SingleContinuousDistribution.compute_quantile",
+    null,
+    "Lambda(_p, Piecewise((Intersection({_p}, Interval.Ropen(0, 1)), (_p >= 0) & (_p <= 1)), (nan, True)))",
+    "Lambda(_p, Piecewise((Intersection({_p}, Interval.Ropen(0, 1)), 0 <= _p <= 1), (nan, True)))"
+  ],
+  [
+    "SingleContinuousDomain.as_boolean",
+    null,
+    "(0 <= x) & (x <= 1)",
+    "0 <= x <= 1"
+  ],
+  [
+    "SingleContinuousPSpace.compute_quantile",
+    null,
+    "Lambda(_p, Piecewise((Intersection({_p}, Interval.Ropen(0, 1)), (_p >= 0) & (_p <= 1)), (nan, True)))",
+    "Lambda(_p, Piecewise((Intersection({_p}, Interval.Ropen(0, 1)), 0 <= _p <= 1), (nan, True)))"
+  ],
+  [
+    "SingleDiscreteDistribution.cdf",
+    null,
+    "Piecewise((1 - 2*2**(-floor(x) - 1), x >= 1), (0, True))",
+    "Piecewise((1 - 2*2**(-floor(x) - 1), 1 <= x), (0, True))"
+  ],
+  [
+    "SingleDiscreteDistribution.compute_cdf",
+    null,
+    "Lambda(_z, Piecewise((1 - 2*2**(-floor(_z) - 1), _z >= 1), (0, True)))",
+    "Lambda(_z, Piecewise((1 - 2*2**(-floor(_z) - 1), 1 <= _z), (0, True)))"
+  ],
+  [
+    "SingleDiscretePSpace.compute_cdf",
+    null,
+    "Lambda(_x, Piecewise((1 - 2*2**(-floor(_x) - 1), _x >= 1), (0, True)))",
+    "Lambda(_x, Piecewise((1 - 2*2**(-floor(_x) - 1), 1 <= _x), (0, True)))"
+  ],
+  [
+    "SingleFinitePSpace.compute_quantile",
+    null,
+    "Lambda(_p, Piecewise((nan, (_p > 1) | (_p < 0)), (1, _p <= 1/3), (2, _p <= 2/3), (3, _p <= 1)))",
+    "Lambda(_p, Piecewise((nan, (1 < _p) | (_p < 0)), (1, _p <= 1/3), (2, _p <= 2/3), (3, _p <= 1)))"
+  ],
+  [
+    "TransformToSymPyExpr.gt",
+    null,
+    "x > 2",
+    "2 < x"
+  ],
+  [
+    "TransformToSymPyExpr.gte",
+    null,
+    "x >= 2",
+    "2 <= x"
+  ],
+  [
+    "Union.as_relational",
+    null,
+    "((0 <= x) & (x <= 1)) | ((2 <= x) & (x <= 3))",
+    "(0 <= x <= 1) | (2 <= x <= 3)"
+  ],
+  [
+    "_solve_inequality",
+    null,
+    "(-2 < x) & (x < 2)",
+    "-2 < x < 2"
+  ],
+  [
+    "allargs",
+    null,
+    "(x > 0) & (y > 0)",
+    "(0 < x) & (0 < y)"
+  ],
+  [
+    "anyarg",
+    null,
+    "(x > 0) | (y > 0)",
+    "(0 < x) | (0 < y)"
+  ],
+  [
+    "as_Boolean",
+    null,
+    "x > 1",
+    "1 < x"
+  ],
+  [
+    "asech.fdiff",
+    "ArgumentIndexError",
+    "Invalid operation with argument number 2 for Function Piecewise((x, x > 0), (1, True))",
+    "Invalid operation with argument number 2 for Function Piecewise((x, 0 < x), (1, True))"
+  ],
+  [
+    "bspline_basis",
+    null,
+    "Piecewise((x, (x >= 0) & (x <= 1)), (2 - x, (x >= 1) & (x <= 2)), (0, True))",
+    "Piecewise((x, 0 <= x <= 1), (2 - x, 1 <= x <= 2), (0, True))"
+  ],
+  [
+    "bspline_basis_set",
+    null,
+    "[Piecewise((x, (x >= 0) & (x <= 1)), (2 - x, (x >= 1) & (x <= 2)), (0, True)), Piecewise((x - 1, (x >= 1) & (x <= 2)), (3 - x, (x >= 2) & (x <= 3)), (0, True))]",
+    "[Piecewise((x, 0 <= x <= 1), (2 - x, 1 <= x <= 2), (0, True)), Piecewise((x - 1, 1 <= x <= 2), (3 - x, 2 <= x <= 3), (0, True))]"
+  ],
+  [
+    "cdf",
+    null,
+    "Lambda(_x, Piecewise((1 - 2*2**(-floor(_x) - 1), _x >= 1), (0, True)))",
+    "Lambda(_x, Piecewise((1 - 2*2**(-floor(_x) - 1), 1 <= _x), (0, True)))"
+  ],
+  [
+    "cdf",
+    null,
+    "Lambda(_z, Piecewise((Piecewise((0, _z < 0), (Min(1, _z), True)), _z >= 0), (0, True)))",
+    "Lambda(_z, Piecewise((Piecewise((0, _z < 0), (Min(1, _z), True)), 0 <= _z), (0, True)))"
+  ],
+  [
+    "critical_angle",
+    "TypeError",
+    "cannot determine truth value of Relational: 3/2 > 2*meter/second",
+    "cannot determine truth value of Relational: 2*meter/second < 3/2"
+  ],
+  [
+    "disjuncts",
+    null,
+    "frozenset({x > 1})",
+    "frozenset({1 < x})"
+  ],
+  [
+    "exactlyonearg",
+    null,
+    "((x <= 0) & (y > 0)) | ((y <= 0) & (x > 0))",
+    "(x <= 0 < y) | (y <= 0 < x)"
+  ],
+  [
+    "fourier_cos_seq",
+    null,
+    "(pi**2/3, SeqFormula(Piecewise((2*pi**2*sin(pi*n)/n + 4*pi*cos(pi*n)/n**2 - 4*sin(pi*n)/n**3, (n > -oo) & (n < oo) & Ne(n, 0)), (2*pi**3/3, True))*cos(n*x)/pi, (n, 1, oo)))",
+    "(pi**2/3, SeqFormula(Piecewise((2*pi**2*sin(pi*n)/n + 4*pi*cos(pi*n)/n**2 - 4*sin(pi*n)/n**3, (-oo < n) & (n < oo) & Ne(n, 0)), (2*pi**3/3, True))*cos(n*x)/pi, (n, 1, oo)))"
+  ],
+  [
+    "fourier_series",
+    null,
+    "FourierSeries(x**2, (x, -pi, pi), (pi**2/3, SeqFormula(Piecewise((2*pi**2*sin(_n*pi)/_n + 4*pi*cos(_n*pi)/_n**2 - 4*sin(_n*pi)/_n**3, (_n > -oo) & (_n < oo) & Ne(_n, 0)), (2*pi**3/3, True))*cos(_n*x)/pi, (_n, 1, oo)), SeqFormula(0, (_k, 1, oo))))",
+    "FourierSeries(x**2, (x, -pi, pi), (pi**2/3, SeqFormula(Piecewise((2*pi**2*sin(_n*pi)/_n + 4*pi*cos(_n*pi)/_n**2 - 4*sin(_n*pi)/_n**3, (-oo < _n) & (_n < oo) & Ne(_n, 0)), (2*pi**3/3, True))*cos(_n*x)/pi, (_n, 1, oo)), SeqFormula(0, (_k, 1, oo))))"
+  ],
+  [
+    "fourier_series",
+    null,
+    "FourierSeries(x, (x, -pi, pi), (0, SeqFormula(0, (_k, 1, oo)), SeqFormula(Piecewise((-2*pi*cos(_n*pi)/_n + 2*sin(_n*pi)/_n**2, (_n > -oo) & (_n < oo) & Ne(_n, 0)), (0, True))*sin(_n*x)/pi, (_n, 1, oo))))",
+    "FourierSeries(x, (x, -pi, pi), (0, SeqFormula(0, (_k, 1, oo)), SeqFormula(Piecewise((-2*pi*cos(_n*pi)/_n + 2*sin(_n*pi)/_n**2, (-oo < _n) & (_n < oo) & Ne(_n, 0)), (0, True))*sin(_n*x)/pi, (_n, 1, oo))))"
+  ],
+  [
+    "fourier_sin_seq",
+    null,
+    "SeqFormula(Piecewise((-2*pi*cos(pi*n)/n + 2*sin(pi*n)/n**2, (n > -oo) & (n < oo) & Ne(n, 0)), (0, True))*sin(n*x)/pi, (n, 1, oo))",
+    "SeqFormula(Piecewise((-2*pi*cos(pi*n)/n + 2*sin(pi*n)/n**2, (-oo < n) & (n < oo) & Ne(n, 0)), (0, True))*sin(n*x)/pi, (n, 1, oo))"
+  ],
+  [
+    "fresnel_coefficients",
+    "TypeError",
+    "cannot determine truth value of Relational: 3/2 > 2*meter/second",
+    "cannot determine truth value of Relational: 2*meter/second < 3/2"
+  ],
+  [
+    "interpolating_spline",
+    null,
+    "Piecewise((2*x, (x >= 0) & (x <= 1)), (4 - 2*x, (x >= 1) & (x <= 2)))",
+    "Piecewise((2*x, 0 <= x <= 1), (4 - 2*x, 1 <= x <= 2))"
+  ],
+  [
+    "intpoly.best_origin",
+    "TypeError",
+    "cannot determine truth value of Relational: n >= 0",
+    "cannot determine truth value of Relational: 0 <= n"
+  ],
+  [
+    "inverse_hankel_transform",
+    null,
+    "Piecewise((Piecewise((nan, Eq(ht*besselj(1, zoo*r)/r, 0)), (oo*ht*besselj(1, zoo*r)/(r*Abs(ht*besselj(1, zoo*r)/r)), True)), ((r > -oo) | (r > 0)) & ((r > -oo) | (r < oo)) & ((r > 0) | (r < 0)) & ((r < 0) | (r < oo))), (oo*ht/Abs(ht), r >= 0))",
+    "Piecewise((Piecewise((nan, Eq(ht*besselj(1, zoo*r)/r, 0)), (oo*ht*besselj(1, zoo*r)/(r*Abs(ht*besselj(1, zoo*r)/r)), True)), ((-oo < r) | (0 < r)) & ((-oo < r) | (r < oo)) & ((0 < r) | (r < 0)) & ((r < 0) | (r < oo))), (oo*ht/Abs(ht), 0 <= r))"
+  ],
+  [
+    "laplace_transform",
+    null,
+    "(gamma(a + 1)/(s*s**a), 0, re(a) > -1)",
+    "(gamma(a + 1)/(s*s**a), 0, -1 < re(a))"
+  ],
+  [
+    "lpmax",
+    "TypeError",
+    "\nonly equalities like Eq(x, y) or non-strict inequalities like x >= y\nare allowed in lp, not x > 0",
+    "\nonly equalities like Eq(x, y) or non-strict inequalities like x >= y\nare allowed in lp, not 0 < x"
+  ],
+  [
+    "lpmin",
+    "TypeError",
+    "\nonly equalities like Eq(x, y) or non-strict inequalities like x >= y\nare allowed in lp, not x > 0",
+    "\nonly equalities like Eq(x, y) or non-strict inequalities like x >= y\nare allowed in lp, not 0 < x"
+  ],
+  [
+    "newtons_method",
+    null,
+    "CodeBlock(\nDeclaration(Variable(dx, type=real, value=oo)),\nDeclaration(Variable(i, type=integer, value=0)),\nPrint((x,), format_string=x=%12.5g\\n),\nWhile((i < 5) & (Abs(dx) > 4.0e-16*Abs(x) + 1.0e-12), body=CodeBlock(\n    Assignment(dx, (2 - x**2)/(2*x)),\n    AddAugmentedAssignment(x, dx),\n    Assignment(x, Min(2, Max(0, x))),\n    Print((x, dx), format_string=x=%12.5g dx=%12.5g\\n),\n    AddAugmentedAssignment(i, 1)\n))\n)",
+    "CodeBlock(\nDeclaration(Variable(dx, type=real, value=oo)),\nDeclaration(Variable(i, type=integer, value=0)),\nPrint((x,), format_string=x=%12.5g\\n),\nWhile((i < 5) & (4.0e-16*Abs(x) + 1.0e-12 < Abs(dx)), body=CodeBlock(\n    Assignment(dx, (2 - x**2)/(2*x)),\n    AddAugmentedAssignment(x, dx),\n    Assignment(x, Min(2, Max(0, x))),\n    Print((x, dx), format_string=x=%12.5g dx=%12.5g\\n),\n    AddAugmentedAssignment(i, 1)\n))\n)"
+  ],
+  [
+    "newtons_method",
+    null,
+    "CodeBlock(\nDeclaration(Variable(dx, type=real, value=oo)),\nDeclaration(Variable(i, type=integer, value=0)),\nWhile((i < 5) & (Abs(dx) > 4.0e-16*Abs(x) + 1.0e-12), body=CodeBlock(\n    Assignment(dx, (2 - x**2)/(2*x)),\n    AddAugmentedAssignment(x, dx),\n    AddAugmentedAssignment(i, 1)\n))\n)",
+    "CodeBlock(\nDeclaration(Variable(dx, type=real, value=oo)),\nDeclaration(Variable(i, type=integer, value=0)),\nWhile((i < 5) & (4.0e-16*Abs(x) + 1.0e-12 < Abs(dx)), body=CodeBlock(\n    Assignment(dx, (2 - x**2)/(2*x)),\n    AddAugmentedAssignment(x, dx),\n    AddAugmentedAssignment(i, 1)\n))\n)"
+  ],
+  [
+    "newtons_method",
+    null,
+    "CodeBlock(\nDeclaration(Variable(dx, type=real, value=oo)),\nPrint((x,), format_string=x=%12.5g\\n),\nWhile(Abs(dx) > 4.0e-16*Abs(x) + 1.0e-12, body=CodeBlock(\n    Assignment(dx, (2 - x**2)/(2*x)),\n    AddAugmentedAssignment(x, dx),\n    Print((x, dx), format_string=x=%12.5g dx=%12.5g\\n)\n))\n)",
+    "CodeBlock(\nDeclaration(Variable(dx, type=real, value=oo)),\nPrint((x,), format_string=x=%12.5g\\n),\nWhile(4.0e-16*Abs(x) + 1.0e-12 < Abs(dx), body=CodeBlock(\n    Assignment(dx, (2 - x**2)/(2*x)),\n    AddAugmentedAssignment(x, dx),\n    Print((x, dx), format_string=x=%12.5g dx=%12.5g\\n)\n))\n)"
+  ],
+  [
+    "newtons_method",
+    null,
+    "CodeBlock(\nDeclaration(Variable(dx, type=real, value=oo)),\nWhile(Abs(dx) > 1/1000, body=CodeBlock(\n    Assignment(dx, (2 - x**2)/(2*x)),\n    AddAugmentedAssignment(x, dx)\n))\n)",
+    "CodeBlock(\nDeclaration(Variable(dx, type=real, value=oo)),\nWhile(1/1000 < Abs(dx), body=CodeBlock(\n    Assignment(dx, (2 - x**2)/(2*x)),\n    AddAugmentedAssignment(x, dx)\n))\n)"
+  ],
+  [
+    "newtons_method",
+    null,
+    "CodeBlock(\nDeclaration(Variable(dx, type=real, value=oo)),\nWhile(Abs(dx) > 4.0e-16*Abs(x) + 1.0e-12, body=CodeBlock(\n    Assignment(dx, (2 - x**2)/(2*x)),\n    AddAugmentedAssignment(x, dx)\n))\n)",
+    "CodeBlock(\nDeclaration(Variable(dx, type=real, value=oo)),\nWhile(4.0e-16*Abs(x) + 1.0e-12 < Abs(dx), body=CodeBlock(\n    Assignment(dx, (2 - x**2)/(2*x)),\n    AddAugmentedAssignment(x, dx)\n))\n)"
+  ],
+  [
+    "newtons_method",
+    null,
+    "CodeBlock(\nDeclaration(Variable(dx, type=real, value=oo)),\nWhile(Abs(dx) > 4.0e-16*Abs(x) + 1.0e-12, body=CodeBlock(\n    Assignment(dx, (2 - x**2)/(2*x)),\n    AddAugmentedAssignment(x, dx),\n    Assignment(x, Min(2, Max(0, x)))\n))\n)",
+    "CodeBlock(\nDeclaration(Variable(dx, type=real, value=oo)),\nWhile(4.0e-16*Abs(x) + 1.0e-12 < Abs(dx), body=CodeBlock(\n    Assignment(dx, (2 - x**2)/(2*x)),\n    AddAugmentedAssignment(x, dx),\n    Assignment(x, Min(2, Max(0, x)))\n))\n)"
+  ],
+  [
+    "newtons_method",
+    null,
+    "CodeBlock(\nDeclaration(Variable(dx, type=real, value=oo)),\nWhile(Abs(dx) > 4.0e-16*Abs(x) + 1.0e-12, body=CodeBlock(\n    Assignment(dx, (2 - x**2)/(2*x)),\n    While(isnan(dx), body=CodeBlock(\n        Return(x),\n        BreakToken()\n    )),\n    AddAugmentedAssignment(x, dx)\n))\n)",
+    "CodeBlock(\nDeclaration(Variable(dx, type=real, value=oo)),\nWhile(4.0e-16*Abs(x) + 1.0e-12 < Abs(dx), body=CodeBlock(\n    Assignment(dx, (2 - x**2)/(2*x)),\n    While(isnan(dx), body=CodeBlock(\n        Return(x),\n        BreakToken()\n    )),\n    AddAugmentedAssignment(x, dx)\n))\n)"
+  ],
+  [
+    "newtons_method",
+    null,
+    "CodeBlock(\nDeclaration(Variable(dx, type=real, value=oo)),\nWhile(Abs(dx) > 4.0e-16*Abs(x) + 1.0e-12, body=CodeBlock(\n    Assignment(dx, -(x**2 - 2)/(2*x)),\n    AddAugmentedAssignment(x, dx)\n))\n)",
+    "CodeBlock(\nDeclaration(Variable(dx, type=real, value=oo)),\nWhile(4.0e-16*Abs(x) + 1.0e-12 < Abs(dx), body=CodeBlock(\n    Assignment(dx, -(x**2 - 2)/(2*x)),\n    AddAugmentedAssignment(x, dx)\n))\n)"
+  ],
+  [
+    "newtons_method",
+    null,
+    "Scope(CodeBlock(\n    Declaration(Variable(_Dummy_0, type=real, value=oo)),\n    Declaration(Variable(_Dummy_1, type=integer, value=0)),\n    While((_Dummy_1 < 5) & (Abs(_Dummy_0) > 4.0e-16*Abs(x) + 1.0e-12), body=CodeBlock(\n        Assignment(_Dummy_0, (2 - x**2)/(2*x)),\n        AddAugmentedAssignment(x, _Dummy_0),\n        AddAugmentedAssignment(_Dummy_1, 1)\n    ))\n))",
+    "Scope(CodeBlock(\n    Declaration(Variable(_Dummy_0, type=real, value=oo)),\n    Declaration(Variable(_Dummy_1, type=integer, value=0)),\n    While((_Dummy_1 < 5) & (4.0e-16*Abs(x) + 1.0e-12 < Abs(_Dummy_0)), body=CodeBlock(\n        Assignment(_Dummy_0, (2 - x**2)/(2*x)),\n        AddAugmentedAssignment(x, _Dummy_0),\n        AddAugmentedAssignment(_Dummy_1, 1)\n    ))\n))"
+  ],
+  [
+    "newtons_method",
+    null,
+    "Scope(CodeBlock(\n    Declaration(Variable(_Dummy_0, type=real, value=oo)),\n    While(Abs(_Dummy_0) > 4.0e-16*Abs(x) + 1.0e-12, body=CodeBlock(\n        Assignment(_Dummy_0, (2 - x**2)/(2*x)),\n        AddAugmentedAssignment(x, _Dummy_0)\n    ))\n))",
+    "Scope(CodeBlock(\n    Declaration(Variable(_Dummy_0, type=real, value=oo)),\n    While(4.0e-16*Abs(x) + 1.0e-12 < Abs(_Dummy_0), body=CodeBlock(\n        Assignment(_Dummy_0, (2 - x**2)/(2*x)),\n        AddAugmentedAssignment(x, _Dummy_0)\n    ))\n))"
+  ],
+  [
+    "newtons_method_function",
+    null,
+    "FunctionDefinition(real, name=newton, parameters=(Variable(x, type=real), Variable(d_x, type=real)), body=CodeBlock(\n    CodeBlock(\n    Declaration(Variable(_Dummy_0, type=real, value=oo)),\n    While(Abs(_Dummy_0) > 4.0e-16*Abs(x) + 1.0e-12, body=CodeBlock(\n        Assignment(_Dummy_0, (d_x - x**2)/(2*x)),\n        AddAugmentedAssignment(x, _Dummy_0)\n    ))\n),\n    Return(x)\n))",
+    "FunctionDefinition(real, name=newton, parameters=(Variable(x, type=real), Variable(d_x, type=real)), body=CodeBlock(\n    CodeBlock(\n    Declaration(Variable(_Dummy_0, type=real, value=oo)),\n    While(4.0e-16*Abs(x) + 1.0e-12 < Abs(_Dummy_0), body=CodeBlock(\n        Assignment(_Dummy_0, (d_x - x**2)/(2*x)),\n        AddAugmentedAssignment(x, _Dummy_0)\n    ))\n),\n    Return(x)\n))"
+  ],
+  [
+    "newtons_method_function",
+    null,
+    "FunctionDefinition(real, name=newton, parameters=(Variable(x, type=real), Variable(y, type=real)), body=CodeBlock(\n    CodeBlock(\n    Declaration(Variable(d_x, type=real, value=oo)),\n    While(Abs(d_x) > 4.0e-16*Abs(x) + 1.0e-12, body=CodeBlock(\n        Assignment(d_x, (-x**2 + y)/(2*x)),\n        AddAugmentedAssignment(x, d_x)\n    ))\n),\n    Return(x)\n))",
+    "FunctionDefinition(real, name=newton, parameters=(Variable(x, type=real), Variable(y, type=real)), body=CodeBlock(\n    CodeBlock(\n    Declaration(Variable(d_x, type=real, value=oo)),\n    While(4.0e-16*Abs(x) + 1.0e-12 < Abs(d_x), body=CodeBlock(\n        Assignment(d_x, (-x**2 + y)/(2*x)),\n        AddAugmentedAssignment(x, d_x)\n    ))\n),\n    Return(x)\n))"
+  ],
+  [
+    "newtons_method_function",
+    null,
+    "FunctionDefinition(real, name=newton, parameters=(Variable(x, type=real),), body=CodeBlock(\n    CodeBlock(\n    Declaration(Variable(d_x, type=real, value=oo)),\n    Print((x,), format_string=x=%12.5g\\n),\n    While(Abs(d_x) > 4.0e-16*Abs(x) + 1.0e-12, body=CodeBlock(\n        Assignment(d_x, (2 - x**2)/(2*x)),\n        AddAugmentedAssignment(x, d_x),\n        Assignment(x, Min(2, Max(0, x))),\n        Print((x, d_x), format_string=x=%12.5g d_x=%12.5g\\n)\n    ))\n),\n    Return(x)\n))",
+    "FunctionDefinition(real, name=newton, parameters=(Variable(x, type=real),), body=CodeBlock(\n    CodeBlock(\n    Declaration(Variable(d_x, type=real, value=oo)),\n    Print((x,), format_string=x=%12.5g\\n),\n    While(4.0e-16*Abs(x) + 1.0e-12 < Abs(d_x), body=CodeBlock(\n        Assignment(d_x, (2 - x**2)/(2*x)),\n        AddAugmentedAssignment(x, d_x),\n        Assignment(x, Min(2, Max(0, x))),\n        Print((x, d_x), format_string=x=%12.5g d_x=%12.5g\\n)\n    ))\n),\n    Return(x)\n))"
+  ],
+  [
+    "newtons_method_function",
+    null,
+    "FunctionDefinition(real, name=newton, parameters=(Variable(x, type=real),), body=CodeBlock(\n    CodeBlock(\n    Declaration(Variable(d_x, type=real, value=oo)),\n    While(Abs(d_x) > 4.0e-16*Abs(x) + 1.0e-12, body=CodeBlock(\n        Assignment(d_x, (2 - x**2)/(2*x)),\n        AddAugmentedAssignment(x, d_x)\n    ))\n),\n    Return(x)\n))",
+    "FunctionDefinition(real, name=newton, parameters=(Variable(x, type=real),), body=CodeBlock(\n    CodeBlock(\n    Declaration(Variable(d_x, type=real, value=oo)),\n    While(4.0e-16*Abs(x) + 1.0e-12 < Abs(d_x), body=CodeBlock(\n        Assignment(d_x, (2 - x**2)/(2*x)),\n        AddAugmentedAssignment(x, d_x)\n    ))\n),\n    Return(x)\n))"
+  ],
+  [
+    "newtons_method_function",
+    null,
+    "FunctionDefinition(real, name=newton, parameters=(Variable(x, type=real),), body=CodeBlock(\n    CodeBlock(\n    Declaration(Variable(d_x, type=real, value=oo)),\n    While(Abs(d_x) > 4.0e-16*Abs(x) + 1.0e-12, body=CodeBlock(\n        Assignment(d_x, (x**3 - cos(x))/(-3*x**2 - sin(x))),\n        AddAugmentedAssignment(x, d_x)\n    ))\n),\n    Return(x)\n))",
+    "FunctionDefinition(real, name=newton, parameters=(Variable(x, type=real),), body=CodeBlock(\n    CodeBlock(\n    Declaration(Variable(d_x, type=real, value=oo)),\n    While(4.0e-16*Abs(x) + 1.0e-12 < Abs(d_x), body=CodeBlock(\n        Assignment(d_x, (x**3 - cos(x))/(-3*x**2 - sin(x))),\n        AddAugmentedAssignment(x, d_x)\n    ))\n),\n    Return(x)\n))"
+  ],
+  [
+    "newtons_method_function",
+    null,
+    "FunctionDefinition(real, name=newton, parameters=(Variable(x, type=real),), body=CodeBlock(\n    CodeBlock(\n    Declaration(Variable(dx, type=real, value=oo)),\n    While(Abs(dx) > 4.0e-16*Abs(x) + 1/100, body=CodeBlock(\n        Assignment(dx, (2 - x**2)/(2*x)),\n        AddAugmentedAssignment(x, dx)\n    ))\n),\n    Return(x)\n))",
+    "FunctionDefinition(real, name=newton, parameters=(Variable(x, type=real),), body=CodeBlock(\n    CodeBlock(\n    Declaration(Variable(dx, type=real, value=oo)),\n    While(4.0e-16*Abs(x) + 1/100 < Abs(dx), body=CodeBlock(\n        Assignment(dx, (2 - x**2)/(2*x)),\n        AddAugmentedAssignment(x, dx)\n    ))\n),\n    Return(x)\n))"
+  ],
+  [
+    "newtons_method_function",
+    null,
+    "FunctionDefinition(real, name=root, parameters=(Variable(x, type=real),), body=CodeBlock(\n    CodeBlock(\n    Declaration(Variable(d_x, type=real, value=oo)),\n    Declaration(Variable(i, type=integer, value=0)),\n    While((i < 4) & (Abs(d_x) > 4.0e-16*Abs(x) + 1.0e-12), body=CodeBlock(\n        Assignment(d_x, (2 - x**2)/(2*x)),\n        AddAugmentedAssignment(x, d_x),\n        AddAugmentedAssignment(i, 1)\n    ))\n),\n    Return(x)\n))",
+    "FunctionDefinition(real, name=root, parameters=(Variable(x, type=real),), body=CodeBlock(\n    CodeBlock(\n    Declaration(Variable(d_x, type=real, value=oo)),\n    Declaration(Variable(i, type=integer, value=0)),\n    While((i < 4) & (4.0e-16*Abs(x) + 1.0e-12 < Abs(d_x)), body=CodeBlock(\n        Assignment(d_x, (2 - x**2)/(2*x)),\n        AddAugmentedAssignment(x, d_x),\n        AddAugmentedAssignment(i, 1)\n    ))\n),\n    Return(x)\n))"
+  ],
+  [
+    "piecewise_exclusive",
+    null,
+    "Piecewise((1, x < 0), (2, (x >= 0) & (x <= 1)), (3, x > 1))",
+    "Piecewise((1, x < 0), (2, 0 <= x <= 1), (3, 1 < x))"
+  ],
+  [
+    "pl_true",
+    "ValueError",
+    "x > 0 is not a valid boolean expression",
+    "0 < x is not a valid boolean expression"
+  ],
+  [
+    "probability",
+    null,
+    "Probability(X > 1)",
+    "Probability(1 < X)"
+  ],
+  [
+    "probability",
+    "ValueError",
+    "Expression containing Random Variable expected, not x > 0",
+    "Expression containing Random Variable expected, not 0 < x"
+  ],
+  [
+    "pspace",
+    null,
+    "SingleContinuousPSpace(x, ContinuousDistributionHandmade(Lambda(x, Piecewise((exp(-x**2)/sqrt(pi), (x > -oo) & (x < oo)), (0, True))), Interval(-oo, oo)))",
+    "SingleContinuousPSpace(x, ContinuousDistributionHandmade(Lambda(x, Piecewise((exp(-x**2)/sqrt(pi), -oo < x < oo), (0, True))), Interval(-oo, oo)))"
+  ],
+  [
+    "quantile",
+    null,
+    "Lambda(_p, Piecewise((Intersection({_p}, Interval.Ropen(0, 1)), (_p >= 0) & (_p <= 1)), (nan, True)))",
+    "Lambda(_p, Piecewise((Intersection({_p}, Interval.Ropen(0, 1)), 0 <= _p <= 1), (nan, True)))"
+  ],
+  [
+    "random_integer_partition",
+    "TypeError",
+    "cannot determine truth value of Relational: a >= 1",
+    "cannot determine truth value of Relational: 1 <= a"
+  ],
+  [
+    "reduce_abs_inequalities",
+    null,
+    "(-2 < x) & (x < 2)",
+    "-2 < x < 2"
+  ],
+  [
+    "reduce_abs_inequality",
+    null,
+    "(2 < x) & (x < 8)",
+    "2 < x < 8"
+  ],
+  [
+    "reduce_inequalities",
+    null,
+    "((-oo < x) & (x < -1)) | ((1 < x) & (x < oo))",
+    "(-oo < x < -1) | (1 < x < oo)"
+  ],
+  [
+    "reduce_inequalities",
+    null,
+    "(1 < x) & (x < 3)",
+    "1 < x < 3"
+  ],
+  [
+    "reduce_rational_inequalities",
+    null,
+    "((-oo < x) & (x < -1)) | ((1 < x) & (x < oo))",
+    "(-oo < x < -1) | (1 < x < oo)"
+  ],
+  [
+    "sdm_monomial_lcm",
+    "TypeError",
+    "cannot determine truth value of Relational: y > -4",
+    "cannot determine truth value of Relational: -4 < y"
+  ],
+  [
+    "sdm_monomial_lcm",
+    "TypeError",
+    "cannot determine truth value of Relational: y > 1",
+    "cannot determine truth value of Relational: 1 < y"
+  ],
+  [
+    "sdm_monomial_lcm",
+    "TypeError",
+    "cannot determine truth value of Relational: y > 1.25",
+    "cannot determine truth value of Relational: 1.25 < y"
+  ],
+  [
+    "sdm_monomial_lcm",
+    "TypeError",
+    "cannot determine truth value of Relational: y > a",
+    "cannot determine truth value of Relational: a < y"
+  ],
+  [
+    "simplify_logic",
+    null,
+    "(x > 1) & (x < 2)",
+    "1 < x < 2"
+  ],
+  [
+    "simplify_logic",
+    null,
+    "(x > 1) | (x > 2)",
+    "(1 < x) | (2 < x)"
+  ],
+  [
+    "simplify_univariate",
+    null,
+    "(0 < x) & (x < 2)",
+    "0 < x < 2"
+  ],
+  [
+    "solve",
+    null,
+    "(1 < x) & (x < oo)",
+    "1 < x < oo"
+  ],
+  [
+    "solve_univariate_inequality",
+    null,
+    "((-oo < x) & (x < -1)) | ((1 < x) & (x < oo))",
+    "(-oo < x < -1) | (1 < x < oo)"
+  ],
+  [
+    "to_cnf",
+    null,
+    "x > 1",
+    "1 < x"
+  ],
+  [
+    "verify_numerically",
+    "TypeError",
+    "cannot determine truth value of Relational: Abs(x) > 1",
+    "cannot determine truth value of Relational: 1 < Abs(x)"
+  ],
+  [
+    "where",
+    "ValueError",
+    "Expression containing Random Variable expected, not x > 0",
+    "Expression containing Random Variable expected, not 0 < x"
+  ]
+]

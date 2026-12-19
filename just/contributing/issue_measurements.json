@@ -1,0 +1,2109 @@
+{
+  "sympy": [
+    {
+      "file": "core/tests/test_basic.py",
+      "tests": [
+        {
+          "name": "test__aresame",
+          "failure": "AssertionError",
+          "reference_ms": 1
+        }
+      ]
+    },
+    {
+      "file": "matrices/tests/test_domains.py",
+      "tests": [
+        {
+          "name": "test_Matrix_rep_domain",
+          "failure": "AssertionError",
+          "reference_ms": 26
+        },
+        {
+          "name": "test_Matrix_to_DM",
+          "failure": "AttributeError: 'sympy_bela._sympy_bela.DenseRep' object has no attribute 'domain'",
+          "reference_ms": 9
+        }
+      ],
+      "design": "What private `_rep` domain surface and equality guarantee should DenseRep expose? Keep the public conversions separate."
+    },
+    {
+      "file": "printing/tests/test_smtlib.py",
+      "tests": [
+        {
+          "name": "test_quantifier_extensions",
+          "failure": "KeyError: x",
+          "reference_ms": 20
+        }
+      ],
+      "design": "What extension hook should custom Boolean binder subclasses use to register symbols and scoped sorts?"
+    }
+  ],
+  "native": [
+    {
+      "setup": [
+        "from sympy.algebras.quaternion import Quaternion",
+        "q = Quaternion(2, 4, 2, 4)"
+      ],
+      "call": "q.index_vector()",
+      "expected": "0 + 4*sqrt(10)/3*i + 2*sqrt(10)/3*j + 4*sqrt(10)/3*k",
+      "target": "sympy.algebras.quaternion.Quaternion.index_vector",
+      "group": "algebras",
+      "weight": 3.0
+    },
+    {
+      "setup": [
+        "from sympy import Quaternion",
+        "q = Quaternion(1, 2, 3, 4)"
+      ],
+      "call": "q.pow_cos_sin(4)",
+      "expected": "900*cos(4*acos(sqrt(30)/30))\n+ 1800*sqrt(29)*sin(4*acos(sqrt(30)/30))/29*i\n+ 2700*sqrt(29)*sin(4*acos(sqrt(30)/30))/29*j\n+ 3600*sqrt(29)*sin(4*acos(sqrt(30)/30))/29*k",
+      "target": "sympy.algebras.quaternion.Quaternion.pow_cos_sin",
+      "group": "algebras",
+      "weight": 2.0
+    },
+    {
+      "setup": [
+        "from sympy import Quaternion",
+        "from sympy import symbols, trigsimp, cos, sin",
+        "x = symbols('x')",
+        "q = Quaternion(cos(x/2), 0, 0, sin(x/2))"
+      ],
+      "call": "trigsimp(Quaternion.rotate_point((1, 1, 1), q))",
+      "expected": "(sqrt(2)*cos(x + pi/4), sqrt(2)*sin(x + pi/4), 1)",
+      "target": "sympy.algebras.quaternion.Quaternion.rotate_point",
+      "group": "algebras",
+      "weight": 4
+    },
+    {
+      "setup": [
+        "from sympy.codegen.ast import integer, float32, int8"
+      ],
+      "call": "integer.cast_check(3.0) == 3",
+      "expected": "True",
+      "target": "sympy.codegen.ast.Type.cast_check",
+      "group": "codegen",
+      "weight": 43.0
+    },
+    {
+      "setup": [
+        "from sympy import log, Symbol",
+        "from sympy.codegen.rewriting import optims_c99, optimize",
+        "x = Symbol('x')"
+      ],
+      "call": "optimize(log(x+3)/log(2) + log(x**2 + 1), optims_c99)",
+      "expected": "log1p(x**2) + log2(x + 3)",
+      "design": "What is the shared public value shape for caller-provided optimization passes?",
+      "target": "sympy.codegen.rewriting.optimize",
+      "group": "codegen",
+      "weight": 78.0
+    },
+    {
+      "setup": [
+        "from sympy.combinatorics import GrayCode",
+        "a = GrayCode(3)"
+      ],
+      "call": "list(a.generate_gray())",
+      "expected": "['000', '001', '011', '010', '110', '111', '101', '100']",
+      "design": "What is the shared iterator representation for lazy, stateful GrayCode iteration?",
+      "target": "sympy.combinatorics.graycode.GrayCode.generate_gray",
+      "group": "combinatorics",
+      "weight": 13.0
+    },
+    {
+      "setup": [
+        "from sympy.combinatorics import GrayCode",
+        "a = GrayCode(3)"
+      ],
+      "call": "for i in a.generate_gray():\n    if i == '010':\n        a.skip()\n    print(i)",
+      "expected": "000\n001\n011\n010\n111\n101\n100",
+      "design": "What native iterator ownership is required to observe a skip on the active GrayCode iterator?",
+      "target": "sympy.combinatorics.graycode.GrayCode.skip",
+      "group": "combinatorics",
+      "weight": 0
+    },
+    {
+      "setup": [
+        "from sympy.combinatorics import free_group, Permutation",
+        "from sympy.combinatorics.perm_groups import PermutationGroup",
+        "from sympy.combinatorics.homomorphisms import group_isomorphism",
+        "from sympy.combinatorics.named_groups import DihedralGroup, AlternatingGroup",
+        "D = DihedralGroup(8)",
+        "p = Permutation(0, 1, 2, 3, 4, 5, 6, 7)",
+        "P = PermutationGroup(p)"
+      ],
+      "call": "group_isomorphism(D, P)",
+      "expected": "(False, None)",
+      "target": "sympy.combinatorics.homomorphisms.group_isomorphism",
+      "group": "combinatorics",
+      "weight": 4.0
+    },
+    {
+      "setup": [
+        "from sympy.core.assumptions import common_assumptions"
+      ],
+      "call": "sorted(common_assumptions([2, 4]).items())",
+      "expected": "[('algebraic', True), ('commutative', True), ('complex', True), ('even', True), ('extended_negative', False), ('extended_nonnegative', True), ('extended_nonpositive', False), ('extended_nonzero', True), ('extended_positive', True), ('extended_real', True), ('finite', True), ('hermitian', True), ('imaginary', False), ('infinite', False), ('integer', True), ('irrational', False), ('negative', False), ('noninteger', False), ('nonnegative', True), ('nonpositive', False), ('nonzero', True), ('odd', False), ('positive', True), ('rational', True), ('real', True), ('transcendental', False), ('zero', False)]",
+      "target": "sympy.core.assumptions.common_assumptions",
+      "group": "core",
+      "weight": 7.0
+    },
+    {
+      "setup": [
+        "from sympy import Tuple"
+      ],
+      "call": "Tuple.fromiter(i for i in range(5))",
+      "expected": "(0, 1, 2, 3, 4)",
+      "design": "Which shared iterable materialization boundary preserves the receiver class?",
+      "target": "sympy.core.basic.Basic.fromiter",
+      "group": "core",
+      "weight": 5.0
+    },
+    {
+      "setup": [
+        "from sympy import S",
+        "from sympy import Float",
+        "from sympy.core.numbers import equal_valued"
+      ],
+      "call": "(S.Half/4).is_same(Float(0.125, 1), equal_valued)",
+      "expected": "True",
+      "target": "sympy.core.basic.Basic.is_same",
+      "group": "core",
+      "weight": 6.0
+    },
+    {
+      "setup": [
+        "from sympy import symbols",
+        "x,y=symbols(\"x y\")"
+      ],
+      "call": "(2*x+3*y).as_coefficients_dict()",
+      "expected": "defaultdict(<class 'int'>, {x: 2, y: 3})",
+      "target": "sympy.core.expr.Expr.as_coefficients_dict",
+      "group": "core",
+      "weight": 17.0
+    },
+    {
+      "setup": [
+        "from sympy import symbols",
+        "from sympy.core.exprtools import Term",
+        "x,y = symbols(\"x y\")",
+        "a=Term(2*x**2/y)",
+        "b=Term(4*x/y**2)"
+      ],
+      "call": "a.as_expr()",
+      "expected": "2*x**2/y",
+      "target": "sympy.core.exprtools.Term.as_expr",
+      "group": "core",
+      "weight": 0
+    },
+    {
+      "setup": [
+        "from sympy import symbols",
+        "from sympy.core.exprtools import Term",
+        "x,y = symbols(\"x y\")",
+        "a=Term(2*x**2/y)",
+        "b=Term(4*x/y**2)"
+      ],
+      "call": "a.gcd(b).as_expr()",
+      "expected": "2*x/y",
+      "target": "sympy.core.exprtools.Term.gcd",
+      "group": "core",
+      "weight": 0
+    },
+    {
+      "setup": [
+        "from sympy import symbols",
+        "from sympy.core.exprtools import Term",
+        "x,y = symbols(\"x y\")",
+        "a=Term(2*x**2/y)",
+        "b=Term(4*x/y**2)"
+      ],
+      "call": "a.inv().as_expr()",
+      "expected": "y/(2*x**2)",
+      "target": "sympy.core.exprtools.Term.inv",
+      "group": "core",
+      "weight": 0
+    },
+    {
+      "setup": [
+        "from sympy import symbols",
+        "from sympy.core.exprtools import Term",
+        "x,y = symbols(\"x y\")",
+        "a=Term(2*x**2/y)",
+        "b=Term(4*x/y**2)"
+      ],
+      "call": "a.lcm(b).as_expr()",
+      "expected": "4*x**2/y**2",
+      "target": "sympy.core.exprtools.Term.lcm",
+      "group": "core",
+      "weight": 0
+    },
+    {
+      "setup": [
+        "from sympy import symbols",
+        "from sympy.core.exprtools import Term",
+        "x,y = symbols(\"x y\")",
+        "a=Term(2*x**2/y)",
+        "b=Term(4*x/y**2)"
+      ],
+      "call": "a.mul(b).as_expr()",
+      "expected": "8*x**3/y**3",
+      "target": "sympy.core.exprtools.Term.mul",
+      "group": "core",
+      "weight": 0
+    },
+    {
+      "setup": [
+        "from sympy import symbols",
+        "from sympy.core.exprtools import Term",
+        "x,y = symbols(\"x y\")",
+        "a=Term(2*x**2/y)",
+        "b=Term(4*x/y**2)"
+      ],
+      "call": "a.pow(2).as_expr()",
+      "expected": "4*x**4/y**2",
+      "target": "sympy.core.exprtools.Term.pow",
+      "group": "core",
+      "weight": 0
+    },
+    {
+      "setup": [
+        "from sympy import symbols",
+        "from sympy.core.exprtools import Term",
+        "x,y = symbols(\"x y\")",
+        "a=Term(2*x**2/y)",
+        "b=Term(4*x/y**2)"
+      ],
+      "call": "a.quo(b).as_expr()",
+      "expected": "x*y/2",
+      "target": "sympy.core.exprtools.Term.quo",
+      "group": "core",
+      "weight": 0
+    },
+    {
+      "setup": [
+        "from sympy import Function, WildFunction, symbols",
+        "x=symbols(\"x\")",
+        "F=WildFunction(\"F\", nargs=1)"
+      ],
+      "call": "F.matches(Function(\"g\")(x))",
+      "expected": "{F_: g(x)}",
+      "target": "sympy.core.function.WildFunction.matches",
+      "group": "core",
+      "weight": 17.143
+    },
+    {
+      "setup": [
+        "from sympy import Dummy",
+        "a,b=Dummy(\"a\"),Dummy(\"b\")"
+      ],
+      "call": "a.sort_key() < b.sort_key()",
+      "expected": "True",
+      "target": "sympy.core.symbol.Dummy.sort_key",
+      "group": "core",
+      "weight": 1.667
+    },
+    {
+      "setup": [
+        "from sympy import Symbol",
+        "a,b=Symbol(\"a\"),Symbol(\"b\")"
+      ],
+      "call": "a.sort_key() < b.sort_key()",
+      "expected": "True",
+      "target": "sympy.core.symbol.Symbol.sort_key",
+      "group": "core",
+      "weight": 1.667
+    },
+    {
+      "setup": [
+        "from sympy.core.symbol import uniquely_named_symbol, Symbol"
+      ],
+      "call": "uniquely_named_symbol('x', Symbol('x'))",
+      "expected": "x0",
+      "target": "sympy.core.symbol.uniquely_named_symbol",
+      "group": "core",
+      "weight": 5.0
+    },
+    {
+      "setup": [
+        "from sympy.core.traversal import bottom_up",
+        "from sympy import symbols, sin, cos, I, sinh",
+        "x,y=symbols(\"x y\")"
+      ],
+      "call": "bottom_up(sin(x+y), lambda a: a.subs(x, 2))",
+      "expected": "sin(y + 2)",
+      "design": "What traversal callback representation is portable across both adapters?",
+      "target": "sympy.core.traversal.bottom_up",
+      "group": "core",
+      "weight": 0
+    },
+    {
+      "setup": [
+        "from sympy import Integral, Function",
+        "from sympy.abc import x",
+        "f = Function('f')",
+        "from sympy.core.traversal import iterargs"
+      ],
+      "call": "list(iterargs(Integral(f(x), (f(x), 1))))",
+      "expected": "[Integral(f(x), (f(x), 1)), f(x), (f(x), 1), x, f(x), 1, x]",
+      "target": "sympy.core.traversal.iterargs",
+      "group": "core",
+      "weight": 2.0
+    },
+    {
+      "setup": [
+        "from sympy import Integral, Function",
+        "from sympy.abc import x",
+        "f = Function('f')",
+        "from sympy.core.traversal import iterfreeargs"
+      ],
+      "call": "list(iterfreeargs(Integral(f(x), (f(x), 1))))",
+      "expected": "[Integral(f(x), (f(x), 1)), 1]",
+      "target": "sympy.core.traversal.iterfreeargs",
+      "group": "core",
+      "weight": 2.0
+    },
+    {
+      "setup": [
+        "from sympy import postorder_traversal",
+        "from sympy.abc import w, x, y, z"
+      ],
+      "call": "list(postorder_traversal(w + (x + y)*z, keys=True))",
+      "expected": "[w, z, x, y, x + y, z*(x + y), w + z*(x + y)]",
+      "target": "sympy.core.traversal.postorder_traversal",
+      "group": "core",
+      "weight": 2.0
+    },
+    {
+      "setup": [
+        "from sympy import preorder_traversal, symbols",
+        "x, y, z = symbols('x y z')",
+        "pt = preorder_traversal((x + y*z)*z)"
+      ],
+      "call": "for i in pt:\n    print(i)\n    if i == x + y*z:\n            pt.skip()",
+      "expected": "z*(x + y*z)\nz\nx + y*z",
+      "design": "How are stateful traversal handles shared by the Python and C adapters?",
+      "target": "sympy.core.traversal.preorder_traversal.skip",
+      "group": "core",
+      "weight": 4.0
+    },
+    {
+      "setup": [
+        "from sympy import use, expand",
+        "from sympy.abc import x, y",
+        "f = (x + y)**2*x + 1"
+      ],
+      "call": "use(f, expand, level=2)",
+      "expected": "x*(x**2 + 2*x*y + y**2) + 1",
+      "design": "What traversal callback representation is portable across both adapters?",
+      "target": "sympy.core.traversal.use",
+      "group": "core",
+      "weight": 1.0
+    },
+    {
+      "setup": [
+        "from sympy.core.traversal import walk",
+        "from sympy import Min, Max",
+        "from sympy.abc import x, y, z"
+      ],
+      "call": "list(walk(Min(x, Max(y, Min(1, z))), Min))",
+      "expected": "[Min(x, Max(y, Min(1, z)))]",
+      "target": "sympy.core.traversal.walk",
+      "group": "core",
+      "weight": 2.0
+    },
+    {
+      "setup": [
+        "from sympy.functions.elementary.piecewise import piecewise_simplify",
+        "from sympy import symbols, sin, cos, I, sinh",
+        "x,y=symbols(\"x y\")",
+        "from sympy import Piecewise"
+      ],
+      "call": "piecewise_simplify(Piecewise((1, x<0), (1, x<1), (2, True)))",
+      "expected": "Piecewise((1, (x <= 0) | (x < 1)), (2, True))",
+      "target": "sympy.functions.elementary.piecewise.piecewise_simplify",
+      "group": "functions",
+      "weight": 0
+    },
+    {
+      "setup": [
+        "from sympy.functions.elementary.piecewise import piecewise_simplify_arguments",
+        "from sympy import symbols, sin, cos, I, sinh",
+        "x,y=symbols(\"x y\")",
+        "from sympy import Piecewise"
+      ],
+      "call": "piecewise_simplify_arguments(Piecewise((0, x<0), (1, True)))",
+      "expected": "Piecewise((0, x < 0), (1, True))",
+      "target": "sympy.functions.elementary.piecewise.piecewise_simplify_arguments",
+      "group": "functions",
+      "weight": 0
+    },
+    {
+      "setup": [
+        "from sympy.holonomic import expr_to_holonomic",
+        "from sympy import symbols, sin, exp",
+        "x = symbols('x')"
+      ],
+      "call": "expr_to_holonomic(sin(x)).change_ics(1)",
+      "expected": "HolonomicFunction((1) + (1)*Dx**2, x, 1, [sin(1), cos(1)])",
+      "target": "sympy.holonomic.holonomic.HolonomicFunction.change_ics",
+      "group": "holonomic",
+      "weight": 2.0
+    },
+    {
+      "setup": [
+        "from sympy.holonomic.holonomic import HolonomicFunction, DifferentialOperators",
+        "from sympy import QQ",
+        "from sympy import symbols",
+        "x = symbols('x')",
+        "R, Dx = DifferentialOperators(QQ.old_poly_ring(x),'Dx')"
+      ],
+      "call": "HolonomicFunction(Dx - 1, x).composition(x**2, 0, [1])  # e^(x**2)",
+      "expected": "HolonomicFunction((-2*x) + (1)*Dx, x, 0, [1])",
+      "target": "sympy.holonomic.holonomic.HolonomicFunction.composition",
+      "group": "holonomic",
+      "weight": 8
+    },
+    {
+      "setup": [
+        "from sympy.holonomic.holonomic import HolonomicFunction, DifferentialOperators",
+        "from sympy import ZZ",
+        "from sympy import symbols",
+        "x = symbols('x')",
+        "R, Dx = DifferentialOperators(ZZ.old_poly_ring(x),'Dx')"
+      ],
+      "call": "HolonomicFunction(Dx**2 + 1, x, 0, [0, 1]).diff().to_expr()",
+      "expected": "cos(x)",
+      "target": "sympy.holonomic.holonomic.HolonomicFunction.diff",
+      "group": "holonomic",
+      "weight": 2
+    },
+    {
+      "setup": [
+        "from sympy.holonomic.holonomic import HolonomicFunction, DifferentialOperators",
+        "from sympy import QQ",
+        "from sympy import symbols",
+        "x = symbols('x')",
+        "R, Dx = DifferentialOperators(QQ.old_poly_ring(x),'Dx')",
+        "r = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1]"
+      ],
+      "call": "HolonomicFunction(Dx - 1, x, 0, [1]).evalf(r)",
+      "expected": "[1.10517083333333, 1.22140257085069, 1.34985849706254, 1.49182424008069,\n1.64872063859684, 1.82211796209193, 2.01375162659678, 2.22553956329232,\n2.45960141378007, 2.71827974413517]",
+      "target": "sympy.holonomic.holonomic.HolonomicFunction.evalf",
+      "group": "holonomic",
+      "weight": 4
+    },
+    {
+      "setup": [
+        "from sympy.holonomic.holonomic import HolonomicFunction, DifferentialOperators",
+        "from sympy import QQ",
+        "from sympy import symbols",
+        "x = symbols('x')",
+        "R, Dx = DifferentialOperators(QQ.old_poly_ring(x),'Dx')"
+      ],
+      "call": "HolonomicFunction(Dx - 1, x, 0, [1]).integrate((x, 0, x))  # e^x - 1",
+      "expected": "HolonomicFunction((-1)*Dx + (1)*Dx**2, x, 0, [0, 1])",
+      "target": "sympy.holonomic.holonomic.HolonomicFunction.integrate",
+      "group": "holonomic",
+      "weight": 2
+    },
+    {
+      "setup": [
+        "from sympy.holonomic.holonomic import HolonomicFunction, DifferentialOperators",
+        "from sympy import QQ",
+        "from sympy import symbols",
+        "x = symbols('x')",
+        "R, Dx = DifferentialOperators(QQ.old_poly_ring(x),'Dx')"
+      ],
+      "call": "HolonomicFunction(Dx - 1, x, 0, [1]).series()  # e^x",
+      "expected": "1 + x + x**2/2 + x**3/6 + x**4/24 + x**5/120 + O(x**6)",
+      "target": "sympy.holonomic.holonomic.HolonomicFunction.series",
+      "group": "holonomic",
+      "weight": 5
+    },
+    {
+      "setup": [
+        "from sympy.holonomic.holonomic import HolonomicFunction, DifferentialOperators",
+        "from sympy import ZZ",
+        "from sympy import symbols, S",
+        "x = symbols('x')",
+        "R, Dx = DifferentialOperators(ZZ.old_poly_ring(x),'Dx')"
+      ],
+      "call": "HolonomicFunction(x**2*Dx**2 + x*Dx + (x**2 - 1), x, 0, [0, S(1)/2]).to_expr()",
+      "expected": "besselj(1, x)",
+      "target": "sympy.holonomic.holonomic.HolonomicFunction.to_expr",
+      "group": "holonomic",
+      "weight": 20.4
+    },
+    {
+      "setup": [
+        "from sympy.holonomic.holonomic import HolonomicFunction, DifferentialOperators",
+        "from sympy import ZZ",
+        "from sympy import symbols",
+        "x = symbols('x')",
+        "R, Dx = DifferentialOperators(ZZ.old_poly_ring(x),'Dx')"
+      ],
+      "call": "HolonomicFunction(Dx**2 + 1, x, 0, [0, 1]).to_hyper()",
+      "expected": "x*hyper((), (3/2,), -x**2/4)",
+      "target": "sympy.holonomic.holonomic.HolonomicFunction.to_hyper",
+      "group": "holonomic",
+      "weight": 9
+    },
+    {
+      "setup": [
+        "from sympy.holonomic import expr_to_holonomic",
+        "from sympy import sin, cos, hyperexpand, log, symbols",
+        "x = symbols('x')"
+      ],
+      "call": "hyperexpand(expr_to_holonomic(cos(x) + sin(x)).to_meijerg())",
+      "expected": "sin(x) + cos(x)",
+      "target": "sympy.holonomic.holonomic.HolonomicFunction.to_meijerg",
+      "group": "holonomic",
+      "weight": 12.0
+    },
+    {
+      "setup": [
+        "from sympy.holonomic.holonomic import HolonomicFunction, DifferentialOperators",
+        "from sympy import QQ",
+        "from sympy import symbols, S",
+        "x = symbols('x')",
+        "R, Dx = DifferentialOperators(QQ.old_poly_ring(x),'Dx')"
+      ],
+      "call": "HolonomicFunction(Dx - 1, x, 0, [1]).to_sequence()",
+      "expected": "[(HolonomicSequence((-1) + (n + 1)Sn, n), u(0) = 1, 0)]",
+      "target": "sympy.holonomic.holonomic.HolonomicFunction.to_sequence",
+      "group": "holonomic",
+      "weight": 14.0
+    },
+    {
+      "setup": [
+        "from sympy.holonomic.holonomic import expr_to_holonomic",
+        "from sympy import sin, exp, symbols",
+        "x = symbols('x')"
+      ],
+      "call": "expr_to_holonomic(sin(x))",
+      "expected": "HolonomicFunction((1) + (1)*Dx**2, x, 0, [0, 1])",
+      "target": "sympy.holonomic.holonomic.expr_to_holonomic",
+      "group": "holonomic",
+      "weight": 97.0
+    },
+    {
+      "setup": [
+        "from sympy.holonomic.holonomic import from_hyper",
+        "from sympy import symbols, hyper, S",
+        "x = symbols('x')"
+      ],
+      "call": "from_hyper(hyper([], [S(3)/2], x**2/4))",
+      "expected": "HolonomicFunction((-x) + (2)*Dx + (x)*Dx**2, x, 1, [sinh(1), -sinh(1) + cosh(1)])",
+      "target": "sympy.holonomic.holonomic.from_hyper",
+      "group": "holonomic",
+      "weight": 7.0
+    },
+    {
+      "setup": [
+        "from sympy.holonomic.holonomic import from_meijerg",
+        "from sympy import symbols, meijerg, S",
+        "x = symbols('x')"
+      ],
+      "call": "from_meijerg(meijerg(([], []), ([S(1)/2], [0]), x**2/4))",
+      "expected": "HolonomicFunction((1) + (1)*Dx**2, x, 0, [0, 1/sqrt(pi)])",
+      "target": "sympy.holonomic.holonomic.from_meijerg",
+      "group": "holonomic",
+      "weight": 5.0
+    },
+    {
+      "setup": [
+        "from sympy import Matrix, ImmutableMatrix, SparseMatrix, symbols, eye",
+        "x = symbols(\"x\")",
+        "A = Matrix([[1,2],[0,3]])"
+      ],
+      "call": "type(A.as_immutable()).__name__",
+      "expected": "'ImmutableDenseMatrix'",
+      "target": "sympy.matrices.dense.DenseMatrix.as_immutable",
+      "group": "matrices",
+      "weight": 2.857
+    },
+    {
+      "setup": [
+        "from sympy.matrices.expressions.kronecker import explicit_kronecker_product",
+        "from sympy import Matrix, KroneckerProduct",
+        "A=Matrix([[1,2],[0,1]])",
+        "B=Matrix([[0,1],[1,0]])"
+      ],
+      "call": "explicit_kronecker_product(KroneckerProduct(A,B))",
+      "expected": "Matrix([\n[0, 1, 0, 2],\n[1, 0, 2, 0],\n[0, 0, 0, 1],\n[0, 0, 1, 0]])",
+      "target": "sympy.matrices.expressions.kronecker.explicit_kronecker_product",
+      "group": "matrices",
+      "weight": 0
+    },
+    {
+      "setup": [
+        "from sympy.matrices.expressions.kronecker import extract_commutative",
+        "from sympy import MatrixSymbol, KroneckerProduct",
+        "A=MatrixSymbol(\"A\",2,2)",
+        "B=MatrixSymbol(\"B\",2,2)"
+      ],
+      "call": "extract_commutative(KroneckerProduct(2*A,B))",
+      "expected": "2*(KroneckerProduct(A, B))",
+      "target": "sympy.matrices.expressions.kronecker.extract_commutative",
+      "group": "matrices",
+      "weight": 0
+    },
+    {
+      "setup": [
+        "from sympy.matrices.expressions.kronecker import kronecker_mat_add",
+        "from sympy import MatrixSymbol, KroneckerProduct",
+        "A=MatrixSymbol(\"A\",2,2)",
+        "B=MatrixSymbol(\"B\",2,2)"
+      ],
+      "call": "kronecker_mat_add(KroneckerProduct(A,B)+KroneckerProduct(A,A))",
+      "expected": "KroneckerProduct(2*A, A + B)",
+      "target": "sympy.matrices.expressions.kronecker.kronecker_mat_add",
+      "group": "matrices",
+      "weight": 0
+    },
+    {
+      "setup": [
+        "from sympy.matrices.expressions.kronecker import kronecker_mat_mul",
+        "from sympy import MatrixSymbol, KroneckerProduct",
+        "A=MatrixSymbol(\"A\",2,2)",
+        "B=MatrixSymbol(\"B\",2,2)"
+      ],
+      "call": "kronecker_mat_mul(KroneckerProduct(A,B)*KroneckerProduct(B,A))",
+      "expected": "KroneckerProduct(A*B, B*A)",
+      "target": "sympy.matrices.expressions.kronecker.kronecker_mat_mul",
+      "group": "matrices",
+      "weight": 0
+    },
+    {
+      "setup": [
+        "from sympy.matrices.expressions.kronecker import kronecker_mat_pow",
+        "from sympy import MatrixSymbol, KroneckerProduct",
+        "A=MatrixSymbol(\"A\",2,2)",
+        "B=MatrixSymbol(\"B\",2,2)"
+      ],
+      "call": "kronecker_mat_pow(KroneckerProduct(A,B)**2)",
+      "expected": "KroneckerProduct(A**2, B**2)",
+      "target": "sympy.matrices.expressions.kronecker.kronecker_mat_pow",
+      "group": "matrices",
+      "weight": 0
+    },
+    {
+      "setup": [
+        "from sympy import Matrix",
+        "from sympy.matrices.expressions.kronecker import (\nmatrix_kronecker_product)",
+        "m1 = Matrix([[1,2],[3,4]])",
+        "m2 = Matrix([[1,0],[0,1]])"
+      ],
+      "call": "matrix_kronecker_product(m1, m2)",
+      "expected": "Matrix([\n[1, 0, 2, 0],\n[0, 1, 0, 2],\n[3, 0, 4, 0],\n[0, 3, 0, 4]])",
+      "target": "sympy.matrices.expressions.kronecker.matrix_kronecker_product",
+      "group": "matrices",
+      "weight": 3.0
+    },
+    {
+      "setup": [
+        "from sympy import Matrix, ImmutableMatrix, SparseMatrix, symbols, eye",
+        "x = symbols(\"x\")",
+        "A = Matrix([[1,2],[0,3]])"
+      ],
+      "call": "A.berkowitz()",
+      "expected": "((1,), (1, -1), (1, -4, 3))",
+      "target": "sympy.matrices.matrixbase.MatrixBase.berkowitz",
+      "group": "matrices",
+      "weight": 0
+    },
+    {
+      "setup": [
+        "from sympy import Matrix",
+        "d = {(0, 0): 1, (1, 2): 3, (2, 1): 4}"
+      ],
+      "call": "Matrix.from_dok(3, 3, d)",
+      "expected": "Matrix([\n[1, 0, 0],\n[0, 0, 3],\n[0, 4, 0]])",
+      "target": "sympy.matrices.matrixbase.MatrixBase.from_dok",
+      "group": "matrices",
+      "weight": 2.0
+    },
+    {
+      "setup": [
+        "from sympy import Matrix",
+        "m = Matrix([[0, 1], [2, 3]])"
+      ],
+      "call": "list(m.iter_values())",
+      "expected": "[1, 2, 3]",
+      "target": "sympy.matrices.matrixbase.MatrixBase.iter_values",
+      "group": "matrices",
+      "weight": 4.0
+    },
+    {
+      "setup": [
+        "from sympy import Matrix, ImmutableMatrix, SparseMatrix, symbols, eye",
+        "x = symbols(\"x\")",
+        "A = Matrix([[1,2],[0,3]])"
+      ],
+      "call": "A.multiply(2)",
+      "expected": "Matrix([\n[2, 4],\n[0, 6]])",
+      "target": "sympy.matrices.matrixbase.MatrixBase.multiply",
+      "group": "matrices",
+      "weight": 1.0
+    },
+    {
+      "setup": [
+        "from sympy import Matrix, ImmutableMatrix, SparseMatrix, symbols, eye",
+        "x = symbols(\"x\")",
+        "A = Matrix([[1,2],[0,3]])"
+      ],
+      "call": "A.rmultiply(Matrix([[0,1],[1,0]]))",
+      "expected": "Matrix([\n[0, 3],\n[1, 2]])",
+      "target": "sympy.matrices.matrixbase.MatrixBase.rmultiply",
+      "group": "matrices",
+      "weight": 0
+    },
+    {
+      "setup": [
+        "from sympy import Matrix, StrPrinter",
+        "M = Matrix([[1, 2], [-33, 4]])",
+        "printer = StrPrinter()"
+      ],
+      "call": "M.table(printer)",
+      "expected": "'[  1, 2]\\n[-33, 4]'",
+      "design": "How should a printer instance cross the adapter boundary without exposing Python callbacks as mathematical values?",
+      "target": "sympy.matrices.matrixbase.MatrixBase.table",
+      "group": "matrices",
+      "weight": 7.0
+    },
+    {
+      "setup": [
+        "from sympy.matrices.matrixbase import a2idx"
+      ],
+      "call": "a2idx(-1, 4)",
+      "expected": "3",
+      "target": "sympy.matrices.matrixbase.a2idx",
+      "group": "matrices",
+      "weight": 0
+    },
+    {
+      "setup": [
+        "from sympy.matrices.normalforms import invariant_factors",
+        "from sympy import Matrix, ImmutableMatrix, SparseMatrix, symbols, eye",
+        "x = symbols(\"x\")",
+        "A = Matrix([[1,2],[0,3]])",
+        "from sympy import ZZ"
+      ],
+      "call": "invariant_factors(A)",
+      "expected": "(1, 3)",
+      "target": "sympy.matrices.normalforms.invariant_factors",
+      "group": "matrices",
+      "weight": 2.0
+    },
+    {
+      "setup": [
+        "from sympy.matrices.normalforms import is_smith_normal_form",
+        "from sympy import Matrix, ImmutableMatrix, SparseMatrix, symbols, eye",
+        "x = symbols(\"x\")",
+        "A = Matrix([[1,2],[0,3]])",
+        "from sympy import ZZ"
+      ],
+      "call": "is_smith_normal_form(Matrix([[2,0],[0,4]]), ZZ)",
+      "expected": "True",
+      "target": "sympy.matrices.normalforms.is_smith_normal_form",
+      "group": "matrices",
+      "weight": 2.0
+    },
+    {
+      "setup": [
+        "from sympy import eye",
+        "M = eye(3)"
+      ],
+      "call": "M.col_op(1, lambda v, i: v + 2*M[i, 0]); M",
+      "expected": "Matrix([\n[1, 2, 0],\n[0, 1, 0],\n[0, 0, 1]])",
+      "design": "What is the shared callback lifetime and error protocol for mutating matrices? Preserve mutation/return semantics; fixed scalar row operations are independent follow-ups.",
+      "target": "sympy.matrices.repmatrix.MutableRepMatrix.col_op",
+      "group": "matrices",
+      "weight": 4.0
+    },
+    {
+      "setup": [
+        "from sympy import eye",
+        "M = eye(3)"
+      ],
+      "call": "M.row_add(0, 2,3); M",
+      "expected": "Matrix([\n[1, 0, 0],\n[0, 1, 0],\n[3, 0, 1]])",
+      "followup_to": "native-sympy-matrices-repmatrix-mutablerepmatrix-col-op",
+      "target": "sympy.matrices.repmatrix.MutableRepMatrix.row_add",
+      "group": "matrices",
+      "weight": 3.0
+    },
+    {
+      "setup": [
+        "from sympy import eye",
+        "M = eye(3)"
+      ],
+      "call": "M.row_mult(1,7); M",
+      "expected": "Matrix([\n[1, 0, 0],\n[0, 7, 0],\n[0, 0, 1]])",
+      "followup_to": "native-sympy-matrices-repmatrix-mutablerepmatrix-col-op",
+      "target": "sympy.matrices.repmatrix.MutableRepMatrix.row_mult",
+      "group": "matrices",
+      "weight": 3.0
+    },
+    {
+      "setup": [
+        "from sympy import eye",
+        "M = eye(3)"
+      ],
+      "call": "M.row_op(1, lambda v, j: v + 2*M[0, j]); M",
+      "expected": "Matrix([\n[1, 0, 0],\n[2, 1, 0],\n[0, 0, 1]])",
+      "design": "Can row_op reuse the shared callback protocol without aliasing the mutable receiver? Do not design it in the scalar mutation follow-ups.",
+      "target": "sympy.matrices.repmatrix.MutableRepMatrix.row_op",
+      "group": "matrices",
+      "weight": 3.0
+    },
+    {
+      "setup": [
+        "from sympy import eye",
+        "M = eye(3)"
+      ],
+      "call": "M.zip_row_op(1, 0, lambda v, u: v + 2*u); M",
+      "expected": "Matrix([\n[1, 0, 0],\n[2, 1, 0],\n[0, 0, 1]])",
+      "design": "How should the shared callback API read two rows while the receiver is mutably borrowed?",
+      "target": "sympy.matrices.repmatrix.MutableRepMatrix.zip_row_op",
+      "group": "matrices",
+      "weight": 5.0
+    },
+    {
+      "setup": [
+        "from sympy import Matrix, ImmutableMatrix, SparseMatrix, symbols, eye",
+        "x = symbols(\"x\")",
+        "A = Matrix([[1,2],[0,3]])"
+      ],
+      "call": "type(SparseMatrix(A).as_immutable()).__name__",
+      "expected": "'ImmutableSparseMatrix'",
+      "target": "sympy.matrices.sparse.SparseRepMatrix.as_immutable",
+      "group": "matrices",
+      "weight": 2.857
+    },
+    {
+      "setup": [
+        "from sympy import Matrix, ImmutableMatrix, SparseMatrix, symbols, eye",
+        "x = symbols(\"x\")",
+        "A = Matrix([[1,2],[0,3]])"
+      ],
+      "call": "type(SparseMatrix(A).as_mutable()).__name__",
+      "expected": "'MutableSparseMatrix'",
+      "target": "sympy.matrices.sparse.SparseRepMatrix.as_mutable",
+      "group": "matrices",
+      "weight": 1.375
+    },
+    {
+      "setup": [
+        "from sympy.ntheory.elliptic_curve import EllipticCurve",
+        "e1 = EllipticCurve(-10, -20, 0, -1, 1)"
+      ],
+      "call": "e1.minimal()",
+      "expected": "Poly(-x**3 + 13392*x*z**2 + y**2*z + 1080432*z**3, x, y, z, domain='QQ')",
+      "target": "sympy.ntheory.elliptic_curve.EllipticCurve.minimal",
+      "group": "ntheory",
+      "weight": 1.0
+    },
+    {
+      "setup": [
+        "from sympy import symbols",
+        "from sympy.ntheory.elliptic_curve import EllipticCurve",
+        "E=EllipticCurve(1,0,modulus=5)"
+      ],
+      "call": "sorted(E.points())",
+      "expected": "[(0, 0), (2, 0), (3, 0)]",
+      "target": "sympy.ntheory.elliptic_curve.EllipticCurve.points",
+      "group": "ntheory",
+      "weight": 1.0
+    },
+    {
+      "setup": [
+        "from sympy import symbols",
+        "from sympy.ntheory.elliptic_curve import EllipticCurve",
+        "E=EllipticCurve(1,0,modulus=5)"
+      ],
+      "call": "sorted(E.points_x(0))",
+      "expected": "[(0, 0)]",
+      "target": "sympy.ntheory.elliptic_curve.EllipticCurve.points_x",
+      "group": "ntheory",
+      "weight": 0
+    },
+    {
+      "setup": [
+        "from sympy.ntheory.elliptic_curve import EllipticCurve",
+        "e2 = EllipticCurve(-43, 166)"
+      ],
+      "call": "sorted(e2.torsion_points())",
+      "expected": "[(-5, -16), (-5, 16), O, (3, -8), (3, 8), (11, -32), (11, 32)]",
+      "target": "sympy.ntheory.elliptic_curve.EllipticCurve.torsion_points",
+      "group": "ntheory",
+      "weight": 2.0
+    },
+    {
+      "setup": [
+        "from sympy.physics.quantum.density import Density, entropy",
+        "from sympy.physics.quantum.spin import JzKet",
+        "from sympy import S",
+        "up = JzKet(S(1)/2,S(1)/2)",
+        "down = JzKet(S(1)/2,-S(1)/2)",
+        "d = Density((up,S(1)/2),(down,S(1)/2))"
+      ],
+      "call": "entropy(d)",
+      "expected": "log(2)/2",
+      "target": "sympy.physics.quantum.density.entropy",
+      "group": "physics",
+      "weight": 4.0
+    },
+    {
+      "setup": [
+        "from sympy.physics.quantum.qapply import qapply",
+        "from sympy.physics.quantum.qubit import IntQubit",
+        "from sympy.physics.quantum.grover import apply_grover",
+        "f = lambda qubits: qubits == IntQubit(2)"
+      ],
+      "call": "qapply(apply_grover(f, 2))",
+      "expected": "|2>",
+      "target": "sympy.physics.quantum.grover.apply_grover",
+      "group": "physics",
+      "weight": 3.0
+    },
+    {
+      "setup": [
+        "from sympy.physics.quantum.qubit import matrix_to_qubit, Qubit",
+        "from sympy.physics.quantum.represent import represent",
+        "q = Qubit('01')"
+      ],
+      "call": "matrix_to_qubit(represent(q))",
+      "expected": "|01>",
+      "target": "sympy.physics.quantum.qubit.matrix_to_qubit",
+      "group": "physics",
+      "weight": 10.0
+    },
+    {
+      "setup": [
+        "from sympy.physics.quantum.qubit import Qubit, measure_all",
+        "from sympy.physics.quantum.gate import H",
+        "from sympy.physics.quantum.qapply import qapply",
+        "c = H(0)*H(1)*Qubit('00')",
+        "q = qapply(c)"
+      ],
+      "call": "measure_all(q)",
+      "expected": "[(|00>, 1/4), (|01>, 1/4), (|10>, 1/4), (|11>, 1/4)]",
+      "target": "sympy.physics.quantum.qubit.measure_all",
+      "group": "physics",
+      "weight": 6.0
+    },
+    {
+      "setup": [
+        "from sympy.physics.quantum.qubit import Qubit, measure_partial",
+        "from sympy.physics.quantum.gate import H",
+        "from sympy.physics.quantum.qapply import qapply",
+        "c = H(0)*H(1)*Qubit('00')",
+        "q = qapply(c)"
+      ],
+      "call": "measure_partial(q, (0,))",
+      "expected": "[(sqrt(2)*|00>/2 + sqrt(2)*|10>/2, 1/2), (sqrt(2)*|01>/2 + sqrt(2)*|11>/2, 1/2)]",
+      "target": "sympy.physics.quantum.qubit.measure_partial",
+      "group": "physics",
+      "weight": 12.0
+    },
+    {
+      "setup": [
+        "from sympy.physics.quantum import Operator, represent, Ket",
+        "from sympy.physics.quantum.cartesian import XOp, XKet, XBra",
+        "X = XOp()",
+        "x = XKet()"
+      ],
+      "call": "represent(X*x)",
+      "expected": "x*DiracDelta(x - x_2)",
+      "target": "sympy.physics.quantum.represent.represent",
+      "group": "physics",
+      "weight": 255.0
+    },
+    {
+      "setup": [
+        "from sympy.physics.secondquant import Commutator, F, Fd",
+        "from sympy.abc import x",
+        "c1 = Commutator(F(x), Fd(x))",
+        "c2 = Commutator(Fd(x), F(x))"
+      ],
+      "call": "Commutator.eval(c1, c2)",
+      "expected": "0",
+      "design": "Which evaluation hooks are public in the native operation table rather than expression internals?",
+      "target": "sympy.physics.secondquant.Commutator.eval",
+      "group": "physics",
+      "weight": 0
+    },
+    {
+      "setup": [
+        "from sympy import symbols, Function",
+        "from sympy.physics.secondquant import simplify_index_permutations",
+        "from sympy.physics.secondquant import PermutationOperator",
+        "p,q,r,s = symbols('p,q,r,s')",
+        "f = Function('f')",
+        "g = Function('g')",
+        "PermutList = [PermutationOperator(p,q),PermutationOperator(r,s)]",
+        "expr = f(p,r)*g(q,s) - f(q,r)*g(p,s) + f(q,s)*g(p,r) - f(p,s)*g(q,r)"
+      ],
+      "call": "simplify_index_permutations(expr,PermutList)",
+      "expected": "f(p, r)*g(q, s)*PermutationOperator(p, q)*PermutationOperator(r, s)",
+      "target": "sympy.physics.secondquant.simplify_index_permutations",
+      "group": "physics",
+      "weight": 8.0
+    },
+    {
+      "setup": [
+        "from sympy import symbols, Dummy",
+        "from sympy.physics.secondquant import wicks, F, Fd",
+        "p, q, r = symbols('p,q,r')"
+      ],
+      "call": "wicks(Fd(p)*F(q))",
+      "expected": "KroneckerDelta(_i, q)*KroneckerDelta(p, q) + NO(CreateFermion(p)*AnnihilateFermion(q))",
+      "design": "How should generated dummy identities be compared across adapters without relying on printed dummy names?",
+      "target": "sympy.physics.secondquant.wicks",
+      "group": "physics",
+      "weight": 22.0
+    },
+    {
+      "setup": [
+        "from sympy.physics.units import speed_of_light, meter, second"
+      ],
+      "call": "speed_of_light.convert_to(meter/second)",
+      "expected": "299792458*meter/second",
+      "target": "sympy.physics.units.quantities.Quantity.convert_to",
+      "group": "physics",
+      "weight": 10.4
+    },
+    {
+      "setup": [
+        "from sympy.physics.units import mile, newton, kilogram, atomic_mass_constant",
+        "from sympy.physics.units import kilometer, centimeter",
+        "from sympy.physics.units import convert_to"
+      ],
+      "call": "convert_to(mile, kilometer)",
+      "expected": "25146*kilometer/15625",
+      "target": "sympy.physics.units.util.convert_to",
+      "group": "physics",
+      "weight": 106.0
+    },
+    {
+      "setup": [
+        "from sympy.physics.units.util import quantity_simplify",
+        "from sympy.physics.units.prefixes import kilo",
+        "from sympy.physics.units import foot, inch, joule, coulomb"
+      ],
+      "call": "quantity_simplify(kilo*foot*inch)",
+      "expected": "250*foot**2/3",
+      "target": "sympy.physics.units.util.quantity_simplify",
+      "group": "physics",
+      "weight": 26.0
+    },
+    {
+      "setup": [
+        "from sympy.physics.vector import ReferenceFrame, cross",
+        "N = ReferenceFrame('N')"
+      ],
+      "call": "cross(N.x, N.y)",
+      "expected": "N.z",
+      "target": "sympy.physics.vector.functions.cross",
+      "group": "physics",
+      "weight": 61.0
+    },
+    {
+      "setup": [
+        "from sympy.physics.vector import ReferenceFrame, dot",
+        "N = ReferenceFrame('N')"
+      ],
+      "call": "dot(N.x, N.x)",
+      "expected": "1",
+      "target": "sympy.physics.vector.functions.dot",
+      "group": "physics",
+      "weight": 86.0
+    },
+    {
+      "setup": [
+        "from sympy.physics.vector import ReferenceFrame, outer",
+        "N = ReferenceFrame('N')"
+      ],
+      "call": "outer(N.x, N.x)",
+      "expected": "(N.x|N.x)",
+      "target": "sympy.physics.vector.functions.outer",
+      "group": "physics",
+      "weight": 49.0
+    },
+    {
+      "setup": [
+        "from sympy.physics.vector import vlatex, ReferenceFrame, dynamicsymbols",
+        "N = ReferenceFrame('N')"
+      ],
+      "call": "vlatex(N.x + N.y)",
+      "expected": "'\\\\mathbf{\\\\hat{n}_x} + \\\\mathbf{\\\\hat{n}_y}'",
+      "target": "sympy.physics.vector.printing.vlatex",
+      "group": "physics",
+      "weight": 30.0
+    },
+    {
+      "setup": [
+        "from sympy.physics.vector import vprint, dynamicsymbols",
+        "u1 = dynamicsymbols('u1')"
+      ],
+      "call": "vprint(u1)",
+      "expected": "u1",
+      "design": "How should printing side effects be made equivalent in both adapters?",
+      "target": "sympy.physics.vector.printing.vprint",
+      "group": "physics",
+      "weight": 2.0
+    },
+    {
+      "setup": [
+        "from sympy.physics.vector import vsprint, dynamicsymbols",
+        "u1, u2 = dynamicsymbols('u1 u2')",
+        "u2d = dynamicsymbols('u2', level=1)"
+      ],
+      "call": "print(\"%s = %s\" % (vsprint(u1), vsprint(u2 + u2d)))",
+      "expected": "u1 = u2 + u2'",
+      "target": "sympy.physics.vector.printing.vsprint",
+      "group": "physics",
+      "weight": 12.0
+    },
+    {
+      "setup": [
+        "from sympy import Poly, symbols",
+        "from sympy.polys.agca.extensions import MonogenicFiniteExtension",
+        "x = symbols(\"x\")",
+        "E = MonogenicFiniteExtension(Poly(x**2-2,x,domain=\"QQ\"))"
+      ],
+      "call": "E.generator.inverse()",
+      "expected": "x/2",
+      "target": "sympy.polys.agca.extensions.ExtensionElement.inverse",
+      "group": "polys",
+      "weight": 0
+    },
+    {
+      "setup": [
+        "from sympy import Poly, symbols",
+        "from sympy.polys.agca.extensions import MonogenicFiniteExtension",
+        "x = symbols(\"x\")",
+        "E = MonogenicFiniteExtension(Poly(x**2-2,x,domain=\"QQ\"))"
+      ],
+      "call": "E.convert(3)",
+      "expected": "3",
+      "target": "sympy.polys.agca.extensions.MonogenicFiniteExtension.convert",
+      "group": "polys",
+      "weight": 0
+    },
+    {
+      "setup": [
+        "from sympy import Poly, symbols",
+        "from sympy.polys.agca.extensions import MonogenicFiniteExtension",
+        "x = symbols(\"x\")",
+        "E = MonogenicFiniteExtension(Poly(x**2-2,x,domain=\"QQ\"))"
+      ],
+      "call": "E.convert_from(3, E.domain)",
+      "expected": "3",
+      "target": "sympy.polys.agca.extensions.MonogenicFiniteExtension.convert_from",
+      "group": "polys",
+      "weight": 0
+    },
+    {
+      "setup": [
+        "from sympy import Poly, symbols",
+        "from sympy.polys.agca.extensions import MonogenicFiniteExtension",
+        "x = symbols(\"x\")",
+        "E = MonogenicFiniteExtension(Poly(x**2-2,x,domain=\"QQ\"))"
+      ],
+      "call": "E.exquo(E.generator,E.convert(2))",
+      "expected": "x/2",
+      "target": "sympy.polys.agca.extensions.MonogenicFiniteExtension.exquo",
+      "group": "polys",
+      "weight": 0
+    },
+    {
+      "setup": [
+        "from sympy import Poly, symbols",
+        "from sympy.polys.agca.extensions import MonogenicFiniteExtension",
+        "x = symbols(\"x\")",
+        "E = MonogenicFiniteExtension(Poly(x**2-2,x,domain=\"QQ\"))"
+      ],
+      "call": "E.new(3)",
+      "expected": "3",
+      "target": "sympy.polys.agca.extensions.MonogenicFiniteExtension.new",
+      "group": "polys",
+      "weight": 0
+    },
+    {
+      "setup": [
+        "from sympy import Poly, symbols",
+        "from sympy.polys.agca.extensions import MonogenicFiniteExtension",
+        "x = symbols(\"x\")",
+        "E = MonogenicFiniteExtension(Poly(x**2-2,x,domain=\"QQ\"))"
+      ],
+      "call": "E.quo(E.generator,E.convert(2))",
+      "expected": "x/2",
+      "target": "sympy.polys.agca.extensions.MonogenicFiniteExtension.quo",
+      "group": "polys",
+      "weight": 0
+    },
+    {
+      "setup": [
+        "from sympy import Poly, symbols",
+        "from sympy.polys.agca.extensions import MonogenicFiniteExtension",
+        "x = symbols(\"x\")",
+        "E = MonogenicFiniteExtension(Poly(x**2-2,x,domain=\"QQ\"))"
+      ],
+      "call": "E.set_domain(E.domain)",
+      "expected": "QQ[x]/(x**2 - 2)",
+      "design": "How do coefficient domain changes preserve extension identity and element compatibility?",
+      "target": "sympy.polys.agca.extensions.MonogenicFiniteExtension.set_domain",
+      "group": "polys",
+      "weight": 0
+    },
+    {
+      "setup": [
+        "from sympy import QQ, sqrt",
+        "K=QQ.algebraic_field(sqrt(5))"
+      ],
+      "call": "K.discriminant()",
+      "expected": "5",
+      "followup_to": "native-sympy-polys-domains-algebraicfield-algebraicfield-maximal-order",
+      "target": "sympy.polys.domains.algebraicfield.AlgebraicField.discriminant",
+      "group": "polys",
+      "weight": 3.0
+    },
+    {
+      "setup": [
+        "from sympy import QQ, sqrt",
+        "K=QQ.algebraic_field(sqrt(5))"
+      ],
+      "call": "K.galois_group()",
+      "expected": "(PermutationGroup([\n    (0 1)]), False)",
+      "design": "Which supported permutation-group result shape should represent the field Galois group?",
+      "target": "sympy.polys.domains.algebraicfield.AlgebraicField.galois_group",
+      "group": "polys",
+      "weight": 3.5
+    },
+    {
+      "setup": [
+        "from sympy import QQ, sqrt",
+        "K=QQ.algebraic_field(sqrt(5))"
+      ],
+      "call": "K.integral_basis(fmt=\"sympy\")",
+      "expected": "[1, 1/2 + sqrt(5)/2]",
+      "followup_to": "native-sympy-polys-domains-algebraicfield-algebraicfield-maximal-order",
+      "target": "sympy.polys.domains.algebraicfield.AlgebraicField.integral_basis",
+      "group": "polys",
+      "weight": 8.0
+    },
+    {
+      "setup": [
+        "from sympy import QQ, sqrt",
+        "K=QQ.algebraic_field(sqrt(5))"
+      ],
+      "call": "K.maximal_order()",
+      "expected": "Submodule[[2, 0], [1, 1]]/2",
+      "design": "What shared submodule representation should carry the basis and ambient field?",
+      "target": "sympy.polys.domains.algebraicfield.AlgebraicField.maximal_order",
+      "group": "polys",
+      "weight": 7.0
+    },
+    {
+      "setup": [
+        "from sympy import QQ, sqrt",
+        "K=QQ.algebraic_field(sqrt(5))"
+      ],
+      "call": "K.primes_above(3)",
+      "expected": "[[ (3, 0) e=1, f=2 ]]",
+      "design": "What shared prime-ideal representation carries the decomposition data?",
+      "target": "sympy.polys.domains.algebraicfield.AlgebraicField.primes_above",
+      "group": "polys",
+      "weight": 14.0
+    },
+    {
+      "setup": [
+        "from sympy.polys.matrices.sdm import sdm_berk",
+        "from sympy.polys.domains import ZZ",
+        "M = {0: {0: ZZ(1), 1:ZZ(2)}, 1: {0:ZZ(3), 1:ZZ(4)}}"
+      ],
+      "call": "sdm_berk(M, 2, ZZ)",
+      "expected": "{0: 1, 1: -5, 2: -2}",
+      "target": "sympy.polys.matrices.sdm.sdm_berk",
+      "group": "polys",
+      "weight": 1.0
+    },
+    {
+      "setup": [
+        "from sympy.polys.matrices.sdm import sdm_dotvec",
+        "from sympy import ZZ, QQ",
+        "A = {0: {0: ZZ(2), 1: ZZ(1)}, 1: {1: ZZ(3)}}",
+        "v = {0: ZZ(1), 1: ZZ(4)}"
+      ],
+      "call": "sdm_dotvec(v, v, ZZ)",
+      "expected": "17",
+      "target": "sympy.polys.matrices.sdm.sdm_dotvec",
+      "group": "polys",
+      "weight": 0
+    },
+    {
+      "setup": [
+        "from sympy.polys.matrices.sdm import sdm_matmul",
+        "from sympy import ZZ, QQ",
+        "A = {0: {0: ZZ(2), 1: ZZ(1)}, 1: {1: ZZ(3)}}",
+        "v = {0: ZZ(1), 1: ZZ(4)}"
+      ],
+      "call": "sdm_matmul(A, A, ZZ, 2, 2)",
+      "expected": "{0: {0: 4, 1: 5}, 1: {1: 9}}",
+      "target": "sympy.polys.matrices.sdm.sdm_matmul",
+      "group": "polys",
+      "weight": 0
+    },
+    {
+      "setup": [
+        "from sympy.polys.matrices.sdm import sdm_matmul_exraw",
+        "from sympy import EXRAW, S"
+      ],
+      "call": "sdm_matmul_exraw({0:{0:S(2)}}, {0:{0:S(3)}}, EXRAW, 1, 1)",
+      "expected": "{0: {0: 6}}",
+      "target": "sympy.polys.matrices.sdm.sdm_matmul_exraw",
+      "group": "polys",
+      "weight": 0
+    },
+    {
+      "setup": [
+        "from sympy.polys.matrices.sdm import sdm_matvecmul",
+        "from sympy import ZZ, QQ",
+        "A = {0: {0: ZZ(2), 1: ZZ(1)}, 1: {1: ZZ(3)}}",
+        "v = {0: ZZ(1), 1: ZZ(4)}"
+      ],
+      "call": "sdm_matvecmul(A, v, ZZ)",
+      "expected": "{0: 6, 1: 12}",
+      "target": "sympy.polys.matrices.sdm.sdm_matvecmul",
+      "group": "polys",
+      "weight": 0
+    },
+    {
+      "setup": [
+        "from sympy.polys.matrices.sdm import sdm_nullspace_from_rref",
+        "from sympy import ZZ, QQ",
+        "A = {0: {0: ZZ(2), 1: ZZ(1)}, 1: {1: ZZ(3)}}",
+        "v = {0: ZZ(1), 1: ZZ(4)}"
+      ],
+      "call": "sdm_nullspace_from_rref({0:{0:1,1:2}}, 1, 2, [0], {1:{0}})",
+      "expected": "([{1: 1, 0: -2}], [1])",
+      "target": "sympy.polys.matrices.sdm.sdm_nullspace_from_rref",
+      "group": "polys",
+      "weight": 0
+    },
+    {
+      "setup": [
+        "from sympy.polys.matrices.sdm import sdm_particular_from_rref",
+        "from sympy import ZZ, QQ",
+        "A = {0: {0: ZZ(2), 1: ZZ(1)}, 1: {1: ZZ(3)}}",
+        "v = {0: ZZ(1), 1: ZZ(4)}"
+      ],
+      "call": "sdm_particular_from_rref({0:{0:1,1:2}}, 2, [0])",
+      "expected": "{0: 2.0}",
+      "target": "sympy.polys.matrices.sdm.sdm_particular_from_rref",
+      "group": "polys",
+      "weight": 0
+    },
+    {
+      "setup": [
+        "from sympy.polys.matrices.sdm import sdm_rref_den",
+        "from sympy import ZZ, QQ",
+        "A = {0: {0: ZZ(2), 1: ZZ(1)}, 1: {1: ZZ(3)}}",
+        "v = {0: ZZ(1), 1: ZZ(4)}"
+      ],
+      "call": "sdm_rref_den(A, ZZ)",
+      "expected": "({0: {0: 6}, 1: {1: 6}}, 6, [0, 1])",
+      "target": "sympy.polys.matrices.sdm.sdm_rref_den",
+      "group": "polys",
+      "weight": 2.0
+    },
+    {
+      "setup": [
+        "from sympy import Poly, ZZ",
+        "from sympy.abc import x, y",
+        "from sympy.polys.polyclasses import DMP",
+        "a = Poly(x**2 + 1)"
+      ],
+      "call": "a.per(DMP([ZZ(1), ZZ(1)], ZZ), gens=[y])",
+      "expected": "Poly(y + 1, y, domain='ZZ')",
+      "target": "sympy.polys.polytools.Poly.per",
+      "group": "polys",
+      "weight": 5.0
+    },
+    {
+      "setup": [
+        "from sympy import Poly",
+        "from sympy.abc import x",
+        "def func(k, coeff):\n    k = k[0]\n    return coeff//10**(2-k)"
+      ],
+      "call": "Poly(x**2 + 20*x + 400).termwise(func)",
+      "expected": "Poly(x**2 + 2*x + 4, x, domain='ZZ')",
+      "design": "What is the shared callback ABI for termwise polynomial transforms?",
+      "target": "sympy.polys.polytools.Poly.termwise",
+      "group": "polys",
+      "weight": 3.0
+    },
+    {
+      "setup": [
+        "from sympy.polys.domains import QQ",
+        "from sympy.polys.puiseux import puiseux_ring",
+        "from sympy.polys.ring_series import rs_puiseux, rs_exp",
+        "R, x = puiseux_ring('x', QQ)",
+        "p = x**QQ(2,5) + x**QQ(2,3) + x"
+      ],
+      "call": "rs_puiseux(rs_exp,p, x, 1)",
+      "expected": "1 + x**(2/5) + x**(2/3) + 1/2*x**(4/5)",
+      "design": "How should a callable series kernel be named in the shared operation table?",
+      "target": "sympy.polys.ring_series.rs_puiseux",
+      "group": "polys",
+      "weight": 1.0
+    },
+    {
+      "setup": [
+        "from sympy import legendre_poly, Symbol",
+        "x = Symbol(\"x\")",
+        "p = legendre_poly(4, x, polys=True)",
+        "r = p.real_roots()[-1]"
+      ],
+      "call": "r.eval_rational(10**-8).n(6)",
+      "expected": "0.861136",
+      "target": "sympy.polys.rootoftools.ComplexRootOf.eval_rational",
+      "group": "polys",
+      "weight": 12.0
+    },
+    {
+      "setup": [
+        "from sympy import multiline_latex, symbols, sin, cos, exp, log, I",
+        "x, y, alpha = symbols('x y alpha')",
+        "expr = sin(alpha*y) + exp(I*alpha) - cos(log(y))"
+      ],
+      "call": "print(multiline_latex(x, expr))",
+      "expected": "\\begin{align*}\nx = & e^{i \\alpha} \\\\\n& + \\sin{\\left(\\alpha y \\right)} \\\\\n& - \\cos{\\left(\\log{\\left(y \\right)} \\right)}\n\\end{align*}",
+      "target": "sympy.printing.latex.multiline_latex",
+      "group": "printing",
+      "weight": 12.0
+    },
+    {
+      "setup": [
+        "from sympy import print_mathml",
+        "from sympy.abc import x"
+      ],
+      "call": "print_mathml(x+1) #doctest: +NORMALIZE_WHITESPACE",
+      "expected": "<apply>\n    <plus/>\n    <ci>x</ci>\n    <cn>1</cn>\n</apply>",
+      "design": "How should printing side effects be made equivalent in both adapters?",
+      "target": "sympy.printing.mathml.print_mathml",
+      "group": "printing",
+      "weight": 2.0
+    },
+    {
+      "setup": [
+        "from sympy import TableForm",
+        "t = TableForm([[5, 7], [4, 2], [10, 3]], headings='automatic')"
+      ],
+      "call": "t.as_matrix()",
+      "expected": "Matrix([\n[ 5, 7],\n[ 4, 2],\n[10, 3]])",
+      "target": "sympy.printing.tableform.TableForm.as_matrix",
+      "group": "printing",
+      "weight": 1.0
+    },
+    {
+      "setup": [
+        "from sympy.simplify.cse_main import opt_cse",
+        "from sympy import symbols, sin, cos, I, sinh",
+        "x,y=symbols(\"x y\")"
+      ],
+      "call": "opt_cse([x**-2, 1/(x+y), (x+y)**-2])",
+      "expected": "{x**(-2): Uneval<<class 'sympy.core.power.Pow'>>(x**2, -1), 1/(x + y): Uneval<<class 'sympy.core.power.Pow'>>(x + y, -1), (x + y)**(-2): Uneval<<class 'sympy.core.power.Pow'>>((x + y)**2, -1)}",
+      "target": "sympy.simplify.cse_main.opt_cse",
+      "group": "simplify",
+      "weight": 1.0
+    },
+    {
+      "setup": [
+        "from sympy.simplify.cse_main import tree_cse",
+        "from sympy import symbols, sin, cos, I, sinh",
+        "x,y=symbols(\"x y\")",
+        "from sympy import numbered_symbols"
+      ],
+      "call": "tree_cse([(x+y)*sin(x+y), cos(x+y)], numbered_symbols(\"t\"))",
+      "expected": "([(t0, x + y)], [t0*sin(t0), cos(t0)])",
+      "target": "sympy.simplify.cse_main.tree_cse",
+      "group": "simplify",
+      "weight": 0
+    },
+    {
+      "setup": [
+        "from sympy.simplify.fu import process_common_addends",
+        "from sympy import symbols, sin, cos, I, sinh",
+        "x,y=symbols(\"x y\")"
+      ],
+      "call": "process_common_addends(sin(x)+sin(y), lambda a: a)",
+      "expected": "sin(x) + sin(y)",
+      "design": "How should a user callback be supported by both adapters?",
+      "target": "sympy.simplify.fu.process_common_addends",
+      "group": "simplify",
+      "weight": 1.0
+    },
+    {
+      "setup": [
+        "from sympy.simplify.hyperexpand import (FormulaCollection,\n    Hyper_Function)",
+        "f = FormulaCollection()"
+      ],
+      "call": "f.lookup_origin(Hyper_Function((), ())).closed_form",
+      "expected": "exp(_z)",
+      "design": "What public shape represents a hyperexpand formula lookup result across adapters?",
+      "target": "sympy.simplify.hyperexpand.FormulaCollection.lookup_origin",
+      "group": "simplify",
+      "weight": 1.5
+    },
+    {
+      "setup": [
+        "from sympy.simplify.hyperexpand import reduce_order, Hyper_Function"
+      ],
+      "call": "reduce_order(Hyper_Function((1, 2), (3, 4)))",
+      "expected": "(Hyper_Function((1, 2), (3, 4)), [])",
+      "design": "How should nonempty rewrite plans be represented in the shared return value?",
+      "target": "sympy.simplify.hyperexpand.reduce_order",
+      "group": "simplify",
+      "weight": 4.0
+    },
+    {
+      "setup": [
+        "from sympy.simplify.hyperexpand import (reduce_order_meijer,\n                                        G_Function)"
+      ],
+      "call": "reduce_order_meijer(G_Function([3, 4], [5, 6], [3, 4], [1, 2]))[0]",
+      "expected": "G_Function((4, 3), (5, 6), (3, 4), (2, 1))",
+      "design": "How should Meijer-G rewrite plans be represented in the shared return value?",
+      "target": "sympy.simplify.hyperexpand.reduce_order_meijer",
+      "group": "simplify",
+      "weight": 5.0
+    },
+    {
+      "setup": [
+        "from sympy import Function, symbols",
+        "from sympy.solvers.pde import checkpdesol, pdsolve",
+        "x, y = symbols('x y')",
+        "f = Function('f')",
+        "eq = 2*f(x,y) + 3*f(x,y).diff(x) + 4*f(x,y).diff(y)",
+        "sol = pdsolve(eq)",
+        "eq = x*f(x,y) + f(x,y).diff(x)"
+      ],
+      "call": "checkpdesol(eq, sol)",
+      "expected": "(False, (x*F(4*x - 3*y) - 6*F(4*x - 3*y)/25 + 4*Subs(Derivative(F(_xi_1), _xi_1), _xi_1, 4*x - 3*y))*exp(-6*x/25 - 8*y/25))",
+      "target": "sympy.solvers.pde.checkpdesol",
+      "group": "solvers",
+      "weight": 18.0
+    },
+    {
+      "setup": [
+        "from sympy.solvers.solvers import recast_to_symbols",
+        "from sympy import symbols, Function",
+        "x, y = symbols('x y')",
+        "fx = Function('f')(x)",
+        "eqs, syms = [fx + 1, x, y], [fx, y]"
+      ],
+      "call": "e, s, d = recast_to_symbols(eqs, syms); (e, s, d)",
+      "expected": "([_X0 + 1, x, y], [_X0, y], {_X0: f(x)})",
+      "target": "sympy.solvers.solvers.recast_to_symbols",
+      "group": "solvers",
+      "weight": 1.0
+    },
+    {
+      "setup": [
+        "from sympy import symbols, substitution",
+        "x, y = symbols('x, y', real=True)"
+      ],
+      "call": "substitution([x + y], [x], [{y: 1}], [y], set([]), [x, y])",
+      "expected": "{(-1, 1)}",
+      "target": "sympy.solvers.solveset.substitution",
+      "group": "solvers",
+      "weight": 25.0
+    },
+    {
+      "setup": [
+        "from sympy.strategies.tools import subs",
+        "from sympy import Basic, S",
+        "mapping = {S(1): S(4), S(4): S(1), Basic(S(5)): Basic(S(6), S(7))}",
+        "expr = Basic(S(1), Basic(S(2), S(3)), Basic(S(4), Basic(S(5))))"
+      ],
+      "call": "subs(mapping)(expr)",
+      "expected": "Basic(4, Basic(2, 3), Basic(1, Basic(6, 7)))",
+      "target": "sympy.strategies.tools.subs",
+      "group": "strategies",
+      "weight": 3.0
+    },
+    {
+      "setup": [
+        "from sympy import shape, Array, ImmutableDenseMatrix, Integral",
+        "A = Array([1, 2])"
+      ],
+      "call": "shape(A)",
+      "expected": "(2,)",
+      "target": "sympy.tensor.functions.shape",
+      "group": "tensor",
+      "weight": 9.0
+    },
+    {
+      "setup": [
+        "from sympy.tensor.index_methods import get_contraction_structure",
+        "from sympy.tensor import IndexedBase, Idx",
+        "x, y, A = map(IndexedBase, ['x', 'y', 'A'])",
+        "i, j, k, l = map(Idx, ['i', 'j', 'k', 'l'])"
+      ],
+      "call": "get_contraction_structure(x[i]*y[i] + A[j, j])",
+      "expected": "{(i,): {x[i]*y[i]}, (j,): {A[j, j]}}",
+      "target": "sympy.tensor.index_methods.get_contraction_structure",
+      "group": "tensor",
+      "weight": 27.0
+    },
+    {
+      "setup": [
+        "from sympy.tensor.tensor import TensorIndexType, tensor_indices",
+        "from sympy.tensor.tensor import TensorHead",
+        "L = TensorIndexType(\"L\")",
+        "i, j = tensor_indices(\"i j\", L)",
+        "A = TensorHead(\"A\", [L])"
+      ],
+      "call": "A(i).replace_with_arrays({A(i): [1, 2]}, [i])",
+      "expected": "[1, 2]",
+      "target": "sympy.tensor.tensor.TensExpr.replace_with_arrays",
+      "group": "tensor",
+      "weight": 63.0
+    },
+    {
+      "setup": [
+        "from sympy.tensor.tensor import TensorIndexType, tensor_indices, tensor_heads",
+        "Lorentz = TensorIndexType('Lorentz', dummy_name='L')",
+        "m0, m1, m2 = tensor_indices('m0,m1,m2', Lorentz)",
+        "g = Lorentz.metric",
+        "p, q = tensor_heads('p,q', [Lorentz])",
+        "t = p(m1)*g(m0,m2)"
+      ],
+      "call": "t.get_free_indices()",
+      "expected": "[m1, m0, m2]",
+      "target": "sympy.tensor.tensor.TensMul.get_free_indices",
+      "group": "tensor",
+      "weight": 4.167
+    },
+    {
+      "setup": [
+        "from sympy.tensor.tensor import TensorIndexType, tensor_indices, tensor_heads",
+        "Lorentz = TensorIndexType('Lorentz', dummy_name='L')",
+        "m0, m1, m2 = tensor_indices('m0,m1,m2', Lorentz)",
+        "g = Lorentz.metric",
+        "p, q = tensor_heads('p,q', [Lorentz])",
+        "t = p(m1)*g(m0,m2)"
+      ],
+      "call": "t.get_indices()",
+      "expected": "[m1, m0, m2]",
+      "target": "sympy.tensor.tensor.TensMul.get_indices",
+      "group": "tensor",
+      "weight": 4.833
+    },
+    {
+      "setup": [
+        "from sympy.utilities.iterables import is_sequence"
+      ],
+      "call": "is_sequence([])",
+      "expected": "True",
+      "target": "sympy.utilities.iterables.is_sequence",
+      "group": "utilities",
+      "weight": 9.0
+    },
+    {
+      "setup": [
+        "from sympy.utilities.iterables import iterable"
+      ],
+      "call": "iterable({}, exclude=None)",
+      "expected": "True",
+      "target": "sympy.utilities.iterables.iterable",
+      "group": "utilities",
+      "weight": 22.0
+    },
+    {
+      "setup": [
+        "from sympy.vector import CoordSys3D, ParametricRegion, vector_integrate",
+        "from sympy.abc import x, y, t",
+        "C = CoordSys3D('C')",
+        "region = ParametricRegion((t, t**2), (t, 1, 5))"
+      ],
+      "call": "vector_integrate(C.x*C.i, region)",
+      "expected": "12",
+      "target": "sympy.vector.integrals.vector_integrate",
+      "group": "vector",
+      "weight": 21.0
+    }
+  ],
+  "checker": [
+    {
+      "op": "@MatrixBase.eigenvals",
+      "reason": "cannot adapt result: ValueError: outside bounded rational fragment",
+      "count": 51,
+      "cases": 80,
+      "seed": 101
+    },
+    {
+      "op": "@MatrixBase.eigenvects",
+      "reason": "cannot adapt result: ValueError: outside bounded rational fragment",
+      "count": 20,
+      "cases": 80,
+      "seed": 101
+    },
+    {
+      "op": "@MatrixBase.inv",
+      "reason": "cannot adapt result: ValueError: outside bounded rational fragment",
+      "count": 30,
+      "cases": 80,
+      "seed": 101
+    },
+    {
+      "op": "@MatrixBase.rank",
+      "reason": "cannot adapt result: ValueError: outside bounded rational fragment",
+      "count": 52,
+      "cases": 80,
+      "seed": 101
+    },
+    {
+      "op": "@limit",
+      "reason": "outside bounded local germ fragment",
+      "count": 26,
+      "cases": 80,
+      "seed": 101
+    },
+    {
+      "op": "@product",
+      "reason": "outside finite fold parameter fragment",
+      "count": 18,
+      "cases": 80,
+      "seed": 101
+    },
+    {
+      "op": "@reduce_inequalities",
+      "reason": "not one scalar real predicate",
+      "count": 27,
+      "cases": 80,
+      "seed": 101
+    },
+    {
+      "op": "@rubi_integrate",
+      "reason": "unsupported integration variable",
+      "count": 3,
+      "cases": 80,
+      "seed": 101
+    },
+    {
+      "op": "@series",
+      "reason": "outside bounded local germ fragment",
+      "count": 24,
+      "cases": 80,
+      "seed": 101
+    },
+    {
+      "op": "@solve_univariate_inequality",
+      "reason": "periodic inequality representative",
+      "count": 11,
+      "cases": 80,
+      "seed": 101
+    },
+    {
+      "op": "@solveset",
+      "reason": "not one scalar real predicate",
+      "count": 26,
+      "cases": 80,
+      "seed": 101
+    },
+    {
+      "op": "@summation",
+      "reason": "outside finite fold parameter fragment",
+      "count": 19,
+      "cases": 80,
+      "seed": 101
+    }
+  ],
+  "parity": [
+    {
+      "op": "FiniteSet.compare",
+      "case": "case\tFiniteSet.compare\t['left', 'right'] {}",
+      "args": "['left', 'right'] {}",
+      "observation": "unbound raw strings exercise hash-based ordering; Python and C differed in the result."
+    },
+    {
+      "op": "DMF.__hash__",
+      "case": "case\tDMF.__hash__\t[OB('sympy.polys.polyclasses.DMF', *(([1, 0], [1, 1]), 'ZZ'), **{'dom': 0})] {}",
+      "args": "[OB('sympy.polys.polyclasses.DMF', *(([1, 0], [1, 1]), 'ZZ'), **{'dom': 0})] {}",
+      "observation": "the case writes the domain slot to `0`; the adapter hash results differed even though this case supplies a portable domain input."
+    },
+    {
+      "op": "AND.__hash__",
+      "case": "case\tAND.__hash__\t[ST('_obj_construct', 'sympy.assumptions.cnf.AND')] {}",
+      "args": "[ST('_obj_construct', 'sympy.assumptions.cnf.AND')] {}",
+      "observation": "empty CNF objects returned different hashes."
+    },
+    {
+      "op": "OR.__hash__",
+      "case": "case\tOR.__hash__\t[ST('_obj_construct', 'sympy.assumptions.cnf.OR')] {}",
+      "args": "[ST('_obj_construct', 'sympy.assumptions.cnf.OR')] {}",
+      "observation": "empty CNF objects returned different hashes."
+    },
+    {
+      "op": "_is_extrinsic",
+      "case": "case\t_is_extrinsic\t['X\\ua7ce\\ua7cf'] {}",
+      "args": "['X\\ua7ce\\ua7cf'] {}",
+      "observation": "both adapters raised `ValueError` but permuted the two invalid axes in the message. The selected-operation rerun also reproduced the same mismatch class for `case _is_extrinsic ['ΣΣ1'] {}`."
+    }
+  ],
+  "rubi": [
+    {
+      "section": "1.1.1.3",
+      "index": 3084,
+      "case": "List[Times[Power[Plus[a,Times[b,x]],m],Power[Power[Plus[c,Times[d,x]],Plus[m,4]],-1],Power[Plus[e,Times[f,x]],3]],x,10,Plus[Times[Power[Plus[Times[d,e],Times[-1,Times[c,f]]],3],Power[Plus[a,Times[b,x]],Plus[1,m]],Power[Plus[c,Times[d,x]],Plus[-3,Times[-1,m]]],Power[Times[Power[d,3],Plus[Times[b,c],Times[-1,Times[a,d]]],Plus[3,m]],-1]],Times[3,f,Power[Plus[Times[d,e],Times[-1,Times[c,f]]],2],Power[Plus[a,Times[b,x]],Plus[1,m]],Power[Plus[c,Times[d,x]],Plus[-2,Times[-1,m]]],Power[Times[Power[d,3],Plus[Times[b,c],Times[-1,Times[a,d]]],Plus[2,m]],-1]],Times[2,b,Power[Plus[Times[d,e],Times[-1,Times[c,f]]],3],Power[Plus[a,Times[b,x]],Plus[1,m]],Power[Plus[c,Times[d,x]],Plus[-2,Times[-1,m]]],Power[Times[Power[d,3],Power[Plus[Times[b,c],Times[-1,Times[a,d]]],2],Plus[2,m],Plus[3,m]],-1]],Times[3,Power[f,2],Plus[Times[d,e],Times[-1,Times[c,f]]],Power[Plus[a,Times[b,x]],Plus[1,m]],Power[Plus[c,Times[d,x]],Plus[-1,Times[-1,m]]],Power[Times[Power[d,3],Plus[Times[b,c],Times[-1,Times[a,d]]],Plus[1,m]],-1]],Times[3,b,f,Power[Plus[Times[d,e],Times[-1,Times[c,f]]],2],Power[Plus[a,Times[b,x]],Plus[1,m]],Power[Plus[c,Times[d,x]],Plus[-1,Times[-1,m]]],Power[Times[Power[d,3],Power[Plus[Times[b,c],Times[-1,Times[a,d]]],2],Plus[1,m],Plus[2,m]],-1]],Times[2,Power[b,2],Power[Plus[Times[d,e],Times[-1,Times[c,f]]],3],Power[Plus[a,Times[b,x]],Plus[1,m]],Power[Plus[c,Times[d,x]],Plus[-1,Times[-1,m]]],Power[Times[Power[d,3],Power[Plus[Times[b,c],Times[-1,Times[a,d]]],3],Plus[1,m],Plus[2,m],Plus[3,m]],-1]],Times[-1,Times[Power[f,3],Power[Plus[a,Times[b,x]],m],Hypergeometric2F1[Times[-1,m],Times[-1,m],Plus[1,Times[-1,m]],Times[b,Plus[c,Times[d,x]],Power[Plus[Times[b,c],Times[-1,Times[a,d]]],-1]]],Power[Times[Power[Times[-1,Times[d,Plus[a,Times[b,x]],Power[Plus[Times[b,c],Times[-1,Times[a,d]]],-1]]],m],Power[Plus[c,Times[d,x]],m],Power[d,4],m],-1]]]]]",
+      "verified": 3186,
+      "processed": 3189,
+      "tests_sha256": "a50e182a067afc52ad5aef914e484fec2d19d71656f45ab570058a3418079b9e",
+      "positive_bits": "/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////+/n//////////////8f"
+    },
+    {
+      "section": "1.1.1.4",
+      "index": 42,
+      "case": "List[Times[Sqrt[Plus[c,Times[d,x]]],Sqrt[Plus[e,Times[f,x]]],Sqrt[Plus[g,Times[h,x]]],Power[Plus[a,Times[b,x]],-1]],x,12,Plus[Times[2,Sqrt[Plus[c,Times[d,x]]],Sqrt[Plus[e,Times[f,x]]],Sqrt[Plus[g,Times[h,x]]],Power[Times[3,b],-1]],Times[-2,Sqrt[Plus[Times[-1,d,e],Times[c,f]]],Plus[Times[3,a,d,f,h],Times[-1,Times[b,Plus[Times[d,f,g],Times[d,e,h],Times[c,f,h]]]]],Sqrt[Times[d,Plus[e,Times[f,x]],Power[Plus[Times[d,e],Times[-1,Times[c,f]]],-1]]],Sqrt[Plus[g,Times[h,x]]],EllipticE[ArcSin[Times[Sqrt[f],Sqrt[Plus[c,Times[d,x]]],Power[Sqrt[Plus[Times[-1,d,e],Times[c,f]]],-1]]],Times[Plus[Times[d,e],Times[-1,Times[c,f]]],h,Power[Times[f,Plus[Times[d,g],Times[-1,Times[c,h]]]],-1]]],Power[Times[3,Power[b,2],d,Sqrt[f],h,Sqrt[Plus[e,Times[f,x]]],Sqrt[Times[d,Plus[g,Times[h,x]],Power[Plus[Times[d,g],Times[-1,Times[c,h]]],-1]]]],-1]],Times[2,Sqrt[Plus[Times[-1,d,e],Times[c,f]]],Plus[Times[3,Power[a,2],d,f,Power[h,2]],Times[-3,a,b,Plus[Times[d,e],Times[c,f]],Power[h,2]],Times[-1,Times[Power[b,2],Plus[Times[d,g,Plus[Times[f,g],Times[-1,Times[e,h]]]],Times[-1,Times[c,h,Plus[Times[f,g],Times[2,e,h]]]]]]]],Sqrt[Times[d,Plus[e,Times[f,x]],Power[Plus[Times[d,e],Times[-1,Times[c,f]]],-1]]],Sqrt[Times[d,Plus[g,Times[h,x]],Power[Plus[Times[d,g],Times[-1,Times[c,h]]],-1]]],EllipticF[ArcSin[Times[Sqrt[f],Sqrt[Plus[c,Times[d,x]]],Power[Sqrt[Plus[Times[-1,d,e],Times[c,f]]],-1]]],Times[Plus[Times[d,e],Times[-1,Times[c,f]]],h,Power[Times[f,Plus[Times[d,g],Times[-1,Times[c,h]]]],-1]]],Power[Times[3,Power[b,3],d,Sqrt[f],h,Sqrt[Plus[e,Times[f,x]]],Sqrt[Plus[g,Times[h,x]]]],-1]],Times[-2,Plus[Times[b,e],Times[-1,Times[a,f]]],Sqrt[Plus[Times[-1,d,e],Times[c,f]]],Plus[Times[b,g],Times[-1,Times[a,h]]],Sqrt[Times[d,Plus[e,Times[f,x]],Power[Plus[Times[d,e],Times[-1,Times[c,f]]],-1]]],Sqrt[Times[d,Plus[g,Times[h,x]],Power[Plus[Times[d,g],Times[-1,Times[c,h]]],-1]]],EllipticPi[Times[-1,Times[b,Plus[Times[d,e],Times[-1,Times[c,f]]],Power[Times[Plus[Times[b,c],Times[-1,Times[a,d]]],f],-1]]],ArcSin[Times[Sqrt[f],Sqrt[Plus[c,Times[d,x]]],Power[Sqrt[Plus[Times[-1,d,e],Times[c,f]]],-1]]],Times[Plus[Times[d,e],Times[-1,Times[c,f]]],h,Power[Times[f,Plus[Times[d,g],Times[-1,Times[c,h]]]],-1]]],Power[Times[Power[b,3],Sqrt[f],Sqrt[Plus[e,Times[f,x]]],Sqrt[Plus[g,Times[h,x]]]],-1]]]]",
+      "verified": 140,
+      "processed": 159,
+      "tests_sha256": "4653215deb9a7d62e4213e43f25268e47640c93b09c91932adbf0d0bb6527abb",
+      "positive_bits": "///////7//kf8H+/m7P///+//38="
+    },
+    {
+      "section": "1.1.1.7",
+      "index": 3,
+      "case": "List[Times[Plus[A,Times[B,x]],Power[Times[Power[Plus[a,Times[b,x]],1],Sqrt[Plus[c,Times[d,x]]],Sqrt[Plus[e,Times[f,x]]],Sqrt[Plus[g,Times[h,x]]]],-1]],x,9,Plus[Times[2,B,Sqrt[Plus[Times[-1,d,e],Times[c,f]]],Sqrt[Times[d,Plus[e,Times[f,x]],Power[Plus[Times[d,e],Times[-1,Times[c,f]]],-1]]],Sqrt[Times[d,Plus[g,Times[h,x]],Power[Plus[Times[d,g],Times[-1,Times[c,h]]],-1]]],EllipticF[ArcSin[Times[Sqrt[f],Sqrt[Plus[c,Times[d,x]]],Power[Sqrt[Plus[Times[-1,d,e],Times[c,f]]],-1]]],Times[Plus[Times[d,e],Times[-1,Times[c,f]]],h,Power[Times[f,Plus[Times[d,g],Times[-1,Times[c,h]]]],-1]]],Power[Times[b,d,Sqrt[f],Sqrt[Plus[e,Times[f,x]]],Sqrt[Plus[g,Times[h,x]]]],-1]],Times[-2,Plus[A,Times[-1,Times[a,B,Power[b,-1]]]],Sqrt[Plus[Times[-1,d,e],Times[c,f]]],Sqrt[Times[d,Plus[e,Times[f,x]],Power[Plus[Times[d,e],Times[-1,Times[c,f]]],-1]]],Sqrt[Times[d,Plus[g,Times[h,x]],Power[Plus[Times[d,g],Times[-1,Times[c,h]]],-1]]],EllipticPi[Times[-1,Times[b,Plus[Times[d,e],Times[-1,Times[c,f]]],Power[Times[Plus[Times[b,c],Times[-1,Times[a,d]]],f],-1]]],ArcSin[Times[Sqrt[f],Sqrt[Plus[c,Times[d,x]]],Power[Sqrt[Plus[Times[-1,d,e],Times[c,f]]],-1]]],Times[Plus[Times[d,e],Times[-1,Times[c,f]]],h,Power[Times[f,Plus[Times[d,g],Times[-1,Times[c,h]]]],-1]]],Power[Times[Plus[Times[b,c],Times[-1,Times[a,d]]],Sqrt[f],Sqrt[Plus[e,Times[f,x]]],Sqrt[Plus[g,Times[h,x]]]],-1]]]]",
+      "verified": 16,
+      "processed": 35,
+      "tests_sha256": "03aa0b3fe8bf56a19ce6846a1790c1ea358aa94c92bea72c784daeaacf70f933",
+      "positive_bits": "B+ODDwQ="
+    },
+    {
+      "section": "1.1.2.5",
+      "index": 79,
+      "case": "List[Times[Power[Times[Plus[a,Times[b,Power[x,2]]],Power[Plus[e,Times[f,Power[x,2]]],Power[2,-1]]],-1],Power[Power[Plus[c,Times[d,Power[x,2]]],Power[2,-1]],-1]],x,3,Times[Sqrt[Times[-1,c]],Sqrt[Plus[1,Times[d,Power[x,2],Power[c,-1]]]],Sqrt[Plus[1,Times[f,Power[x,2],Power[e,-1]]]],EllipticPi[Times[b,c,Power[Times[a,d],-1]],ArcSin[Times[Sqrt[d],x,Power[Sqrt[Times[-1,c]],-1]]],Times[c,f,Power[Times[d,e],-1]]],Power[Times[a,Sqrt[d],Sqrt[Plus[c,Times[d,Power[x,2]]]],Sqrt[Plus[e,Times[f,Power[x,2]]]]],-1]]]",
+      "verified": 98,
+      "processed": 115,
+      "tests_sha256": "97f619bb3cecefabb9373fc153b31e507d97b584003b40345ef56c8729841b91",
+      "positive_bits": "////////////f/1/AxIC"
+    },
+    {
+      "section": "1.1.4.2",
+      "index": 384,
+      "case": "List[Sqrt[Times[Plus[a,Times[b,Power[x,n]]],Power[Power[x,2],-1]]],x,4,Plus[Times[2,x,Sqrt[Plus[Times[a,Power[Power[x,2],-1]],Times[b,Power[x,Plus[-2,n]]]]],Power[n,-1]],Times[-2,Sqrt[a],ArcTanh[Times[Sqrt[a],Power[Times[x,Sqrt[Plus[Times[a,Power[Power[x,2],-1]],Times[b,Power[x,Plus[-2,n]]]]]],-1]]],Power[n,-1]]]]",
+      "verified": 432,
+      "processed": 454,
+      "tests_sha256": "3f2c69b9c1b592808877ffa0a4531f8676e343896da567dd1c3257c2a17b472b",
+      "positive_bits": "////////////////////////////////////////////////////////////////7v//HfD/f0gQ"
+    },
+    {
+      "section": "1.2.1.2",
+      "index": 723,
+      "case": "List[Times[Power[Plus[d,Times[e,x]],m],Power[Power[Plus[a,Times[c,Power[x,2]]],1],-1]],x,4,Plus[Times[Power[Plus[d,Times[e,x]],Plus[1,m]],Hypergeometric2F1[1,Plus[1,m],Plus[2,m],Times[Sqrt[c],Plus[d,Times[e,x]],Power[Plus[Times[Sqrt[c],d],Times[-1,Times[Sqrt[Times[-1,a]],e]]],-1]]],Power[Times[2,Sqrt[Times[-1,a]],Plus[Times[Sqrt[c],d],Times[-1,Times[Sqrt[Times[-1,a]],e]]],Plus[1,m]],-1]],Times[-1,Times[Power[Plus[d,Times[e,x]],Plus[1,m]],Hypergeometric2F1[1,Plus[1,m],Plus[2,m],Times[Sqrt[c],Plus[d,Times[e,x]],Power[Plus[Times[Sqrt[c],d],Times[Sqrt[Times[-1,a]],e]],-1]]],Power[Times[2,Sqrt[Times[-1,a]],Plus[Times[Sqrt[c],d],Times[Sqrt[Times[-1,a]],e]],Plus[1,m]],-1]]]]]",
+      "verified": 2585,
+      "processed": 2590,
+      "tests_sha256": "bae6d9d8efbb39f36fb739657a2262aa74e96a170fc0fedfb961d380edfec354",
+      "positive_bits": "////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////x/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////z///8/"
+    },
+    {
+      "section": "1.2.1.3",
+      "index": 1085,
+      "case": "List[Times[Power[Times[e,x],m],Plus[A,Times[B,x]],Power[Power[Plus[a,Times[b,x],Times[c,Power[x,2]]],1],-1]],x,4,Plus[Times[Plus[B,Times[-1,Times[Plus[Times[b,B],Times[-2,A,c]],Power[Sqrt[Plus[Power[b,2],Times[-4,a,c]]],-1]]]],Power[Times[e,x],Plus[1,m]],Hypergeometric2F1[1,Plus[1,m],Plus[2,m],Times[-1,Times[2,c,x,Power[Plus[b,Times[-1,Sqrt[Plus[Power[b,2],Times[-4,a,c]]]]],-1]]]],Power[Times[Plus[b,Times[-1,Sqrt[Plus[Power[b,2],Times[-4,a,c]]]]],e,Plus[1,m]],-1]],Times[Plus[B,Times[Plus[Times[b,B],Times[-2,A,c]],Power[Sqrt[Plus[Power[b,2],Times[-4,a,c]]],-1]]],Power[Times[e,x],Plus[1,m]],Hypergeometric2F1[1,Plus[1,m],Plus[2,m],Times[-1,Times[2,c,x,Power[Plus[b,Sqrt[Plus[Power[b,2],Times[-4,a,c]]]],-1]]]],Power[Times[Plus[b,Sqrt[Plus[Power[b,2],Times[-4,a,c]]]],e,Plus[1,m]],-1]]]]",
+      "verified": 2636,
+      "processed": 2646,
+      "tests_sha256": "ed52fb70c26208e9881342bb5050e142befd3117407c3461b22c703238bc9f58",
+      "positive_bits": "////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////n///////////////////////////////////////////////////////////////////8f///////////////////////////P//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////Iw=="
+    },
+    {
+      "section": "1.2.1.4",
+      "index": 362,
+      "case": "List[Times[Power[x,4],Power[Plus[d,Times[e,x]],n],Power[Plus[a,Times[c,Power[x,2]]],-1]],x,6,Plus[Times[Plus[Times[c,Power[d,2]],Times[-1,Times[a,Power[e,2]]]],Power[Plus[d,Times[e,x]],Plus[1,n]],Power[Times[Power[c,2],Power[e,3],Plus[1,n]],-1]],Times[-2,d,Power[Plus[d,Times[e,x]],Plus[2,n]],Power[Times[c,Power[e,3],Plus[2,n]],-1]],Times[Power[Plus[d,Times[e,x]],Plus[3,n]],Power[Times[c,Power[e,3],Plus[3,n]],-1]],Times[Power[Times[-1,a],Times[3,Power[2,-1]]],Power[Plus[d,Times[e,x]],Plus[1,n]],Hypergeometric2F1[1,Plus[1,n],Plus[2,n],Times[Sqrt[c],Plus[d,Times[e,x]],Power[Plus[Times[Sqrt[c],d],Times[-1,Times[Sqrt[Times[-1,a]],e]]],-1]]],Power[Times[2,Power[c,2],Plus[Times[Sqrt[c],d],Times[-1,Times[Sqrt[Times[-1,a]],e]]],Plus[1,n]],-1]],Times[-1,Times[Power[Times[-1,a],Times[3,Power[2,-1]]],Power[Plus[d,Times[e,x]],Plus[1,n]],Hypergeometric2F1[1,Plus[1,n],Plus[2,n],Times[Sqrt[c],Plus[d,Times[e,x]],Power[Plus[Times[Sqrt[c],d],Times[Sqrt[Times[-1,a]],e]],-1]]],Power[Times[2,Power[c,2],Plus[Times[Sqrt[c],d],Times[Sqrt[Times[-1,a]],e]],Plus[1,n]],-1]]]]]",
+      "verified": 881,
+      "processed": 958,
+      "tests_sha256": "dd52671b686e3b71f71ea2a4eabcf55992f5f35ce5e4433ec3c2b3ad98cbc549",
+      "positive_bits": "////////////////////////////////////////////////////////////AwDz/////////////////////////w/4////////DwD+////5//////////////////////////////+/+H/////8Xjw4P8BgHcP"
+    }
+  ],
+  "ode": [
+    {
+      "id": 36,
+      "group": "[_Riccati]",
+      "source": "from sympy import *\nx = symbols(\"x\")\ny = Function(\"y\")\node = Eq(-x**2 + y(x)**2 + Derivative(y(x), x),0)\nics = {y(0): 1}\ndsolve(ode,func=y(x),ics=ics)"
+    },
+    {
+      "id": 40,
+      "group": "[[_Riccati, _special]]",
+      "source": "from sympy import *\nx = symbols(\"x\")\ny = Function(\"y\")\node = Eq(-x - y(x)**2/2 + Derivative(y(x), x),0)\nics = {y(-2): 0}\ndsolve(ode,func=y(x),ics=ics)"
+    },
+    {
+      "id": 2957,
+      "group": "[[_homogeneous, ‘class G‘], _rational]",
+      "source": "from sympy import *\nx = symbols(\"x\")\ny = Function(\"y\")\node = Eq(x*(x - y(x)**2)*Derivative(y(x), x) + (x + y(x)**2)*y(x),0)\nics = {y(2): 2}\ndsolve(ode,func=y(x),ics=ics)"
+    },
+    {
+      "id": 3002,
+      "group": "[[_1st_order, ‘_with_symmetry_[F(x)*G(y),0]‘]]",
+      "source": "from sympy import *\nx = symbols(\"x\")\ny = Function(\"y\")\node = Eq(x*(x*y(x)**2 + 1)*y(x)*Derivative(y(x), x) + 1,0)\nics = {y(1): 0}\ndsolve(ode,func=y(x),ics=ics)"
+    },
+    {
+      "id": 3054,
+      "group": "[[_homogeneous, ‘class G‘], _rational, [_Abel, ‘2nd type‘, ‘class B‘]]",
+      "source": "from sympy import *\nx = symbols(\"x\")\ny = Function(\"y\")\node = Eq((x**3 - 2*x*y(x))*Derivative(y(x), x) + y(x)**2,0)\nics = {y(2): 1}\ndsolve(ode,func=y(x),ics=ics)"
+    },
+    {
+      "id": 3273,
+      "group": "[[_2nd_order, _missing_x], [_2nd_order, _reducible, _mu_x_y1]]",
+      "source": "from sympy import *\nx = symbols(\"x\")\ny = Function(\"y\")\node = Eq(-exp(y(x)) + 2*Derivative(y(x), (x, 2)),0)\nics = {y(0): 0, Subs(Derivative(y(x), x), x, 0): 1}\ndsolve(ode,func=y(x),ics=ics)"
+    },
+    {
+      "id": 3463,
+      "group": "[_linear]",
+      "source": "from sympy import *\nx = symbols(\"x\")\ny = Function(\"y\")\node = Eq(4*x*y(x) - (1 - x**2)**(3/2) + (1 - x**2)*Derivative(y(x), x),0)\nics = {}\ndsolve(ode,func=y(x),ics=ics)"
+    },
+    {
+      "id": 3607,
+      "group": "[_separable]",
+      "source": "from sympy import *\nx = symbols(\"x\")\ny = Function(\"y\")\node = Eq(-y(x)**3*sin(x) + Derivative(y(x), x),0)\nics = {y(0): 0}\ndsolve(ode,func=y(x),ics=ics)"
+    }
+  ],
+  "simplify": [
+    {
+      "assumptions": {
+        "x": {
+          "real": true
+        }
+      },
+      "category": "algebra",
+      "expression": "1*(121*x**2+88*x+16)+(4)",
+      "id": "algebra-03",
+      "kind": "synthetic",
+      "points": [
+        [
+          "-7/4"
+        ],
+        [
+          "-1/5"
+        ],
+        [
+          "0"
+        ],
+        [
+          "1"
+        ],
+        [
+          "3/2"
+        ],
+        [
+          "2/7"
+        ],
+        [
+          "7/3"
+        ]
+      ],
+      "source": "synthetic:algebra:0",
+      "target": "1*((11*x+4)**2)+(4)",
+      "variables": [
+        "x"
+      ],
+      "result_size": 10,
+      "target_size": 9
+    },
+    {
+      "assumptions": {
+        "x": {
+          "real": true
+        },
+        "y": {
+          "real": true
+        }
+      },
+      "category": "hyperbolic",
+      "expression": "-1*(sinh((8*x+1))*cosh((12*y-1))-cosh((8*x+1))*sinh((12*y-1)))+(-3)",
+      "id": "hyperbolic-02",
+      "kind": "synthetic",
+      "points": [
+        [
+          "-7/4",
+          "2/3"
+        ],
+        [
+          "-1/5",
+          "5/4"
+        ],
+        [
+          "0",
+          "-3/8"
+        ],
+        [
+          "1",
+          "0"
+        ],
+        [
+          "3/2",
+          "1"
+        ],
+        [
+          "2/7",
+          "-1"
+        ],
+        [
+          "7/3",
+          "-4/3"
+        ]
+      ],
+      "source": "synthetic:hyperbolic:0",
+      "target": "-1*(sinh((8*x+1)-(12*y-1)))+(-3)",
+      "variables": [
+        "x",
+        "y"
+      ],
+      "result_size": 29,
+      "target_size": 13
+    },
+    {
+      "assumptions": {
+        "x": {
+          "real": true
+        }
+      },
+      "category": "radical",
+      "expression": "-3*((98)*(x**2+1)/(10-sqrt(2)))+(1)",
+      "id": "radical-01",
+      "kind": "synthetic",
+      "points": [
+        [
+          "-7/4"
+        ],
+        [
+          "-1/5"
+        ],
+        [
+          "0"
+        ],
+        [
+          "1"
+        ],
+        [
+          "3/2"
+        ],
+        [
+          "2/7"
+        ],
+        [
+          "7/3"
+        ]
+      ],
+      "source": "synthetic:radical:2",
+      "target": "-3*((x**2+1)*(10+sqrt(2)))+(1)",
+      "variables": [
+        "x"
+      ],
+      "result_size": 16,
+      "target_size": 14
+    }
+  ]
+}

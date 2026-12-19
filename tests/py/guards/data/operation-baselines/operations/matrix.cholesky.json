@@ -1,0 +1,59 @@
+{
+  "certificate": false,
+  "checker": "CholeskyReconstruction",
+  "context_affinity": "same_context",
+  "cost": "bounded_native",
+  "determinism": "fixed_context_and_thread_parameters",
+  "domain": "square exact rational matrices of size 1 through 6 with rational lower triangular factor and nonnegative diagonal",
+  "evidence": {
+    "audit": {
+      "native": {
+        "crate": "bela-result-checkers",
+        "kinds": {
+          "wrong-result": 1024
+        },
+        "mutants": 1024,
+        "rejected": 1024,
+        "test": "matrix::coverage_audit::matrix_hunt_mutation_audit"
+      },
+      "scope": "Rust promotion audit for admitted certificate fragment",
+      "source": "just/fuzzing/matrix_hunt/audit.py"
+    },
+    "check_supported": false,
+    "completeness_levels": [
+      "unknown"
+    ],
+    "default_minimum": "unsupported",
+    "fails_closed": true,
+    "highest": "proved",
+    "levels": [
+      "proved",
+      "checked",
+      "inconclusive",
+      "unsupported",
+      "failed"
+    ],
+    "minimum_parameter": "minimum_evidence"
+  },
+  "example": "check [[4,2],[2,2]] with lower factor [[2,0],[1,1]]",
+  "id": "matrix.cholesky",
+  "name": "Cholesky",
+  "owner_lane": "matrices",
+  "parameters": [
+    {
+      "name": "matrix",
+      "required": true,
+      "type": "Matrix"
+    }
+  ],
+  "purity": "context_read",
+  "result": "Matrix",
+  "revision": 1,
+  "run_supported": false,
+  "side_conditions": "square exact rational matrices of size 1 through 6 with rational lower triangular factor and nonnegative diagonal",
+  "status": "agent_pilot",
+  "summary": "Check a real Cholesky factor.",
+  "surfaces": [],
+  "trace": false,
+  "unknown_conditions": "reject_or_preserve_explicit_guard"
+}

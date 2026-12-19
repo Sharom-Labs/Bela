@@ -1,0 +1,18 @@
+{
+  "answer": [
+    "IndexError",
+    "A*B"
+  ],
+  "call": {
+    "expression": "[exception class of from_index_summation(Sum(exp(A[i, j]*B[j, k]), (j, 0, 2))), str(from_index_summation(Sum(A[i, j]*B[j, k], (j, 0, 2))))]",
+    "inputs": {}
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.3",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

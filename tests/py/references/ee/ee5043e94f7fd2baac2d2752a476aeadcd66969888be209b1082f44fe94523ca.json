@@ -1,0 +1,48 @@
+{
+  "answer": [
+    [
+      "a",
+      "POSITIONAL_OR_KEYWORD",
+      "<class 'inspect._empty'>"
+    ],
+    [
+      "locals",
+      "POSITIONAL_OR_KEYWORD",
+      "None"
+    ],
+    [
+      "convert_xor",
+      "POSITIONAL_OR_KEYWORD",
+      "True"
+    ],
+    [
+      "strict",
+      "POSITIONAL_OR_KEYWORD",
+      "False"
+    ],
+    [
+      "rational",
+      "POSITIONAL_OR_KEYWORD",
+      "False"
+    ],
+    [
+      "evaluate",
+      "POSITIONAL_OR_KEYWORD",
+      "None"
+    ]
+  ],
+  "call": {
+    "expression": "[[name, kind, repr(default)] for each parameter of sympy.<path>]",
+    "inputs": {
+      "path": "core.sympify.sympify"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.3",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

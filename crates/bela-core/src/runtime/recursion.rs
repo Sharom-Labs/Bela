@@ -1,0 +1,211 @@
+//! Bounded native recursion.
+//!
+//! SymPy's algorithms recurse over the expression tree in Python, so a deep
+//! enough expression raises `RecursionError` at Python's recursion limit.
+//! The Rust ports recurse on the native stack, where running out is a
+//! crash. The recursive functions that walk an expression run through
+//! [`nested`] (or [`nested_or`]), which
+//!
+//! - counts the nesting, failing with `RecursionError` past [`MAX_DEPTH`]
+//!   levels, a tree depth SymPy itself doesn't reach, and
+//! - grows the stack on the heap when little of it is left, so the limit
+//!   is reached before the stack runs out on any thread.
+
+use crate::error::{Error, Result};
+use std::cell::Cell;
+
+/// The message of the recursion error (raised as `RecursionError`).
+pub const RECURSION_MSG: &str = "maximum recursion depth exceeded";
+
+/// Nesting of the guarded functions beyond which bela raises
+/// `RecursionError`. SymPy's tree walks take two or more Python frames a
+/// level, so at its default recursion limit (1000) they fail at a few
+/// hundred levels.
+#[cfg(not(target_family = "wasm"))]
+pub const MAX_DEPTH: u32 = 1000;
+
+/// JavaScript engines have a separate stack for Wasm call frames that
+/// `stacker` cannot grow. Leave room for unguarded helper frames as well.
+#[cfg(target_family = "wasm")]
+pub const MAX_DEPTH: u32 = 160;
+
+/// The weight of a printer level: SymPy's printers fail at a depth of
+/// about 250.
+pub const PRINT_WEIGHT: u32 = 4;
+
+/// Grow the stack when less than this is left...
+const RED_ZONE: usize = 256 * 1024;
+/// ... by a segment of this size.
+const SEGMENT: usize = 4 * 1024 * 1024;
+
+/// The per-thread guard state, in one thread-local so that a guarded level
+/// costs one thread-local lookup to enter and one to leave (a lookup is a
+/// call into the dynamic loader in a macOS extension module).
+struct State {
+    depth: Cell<u32>,
+    /// How often the limit was hit (see [`trips`]).
+    trips: Cell<u64>,
+    /// Set when the limit is hit, until the outermost level is left: the
+    /// result is lost, so every guarded function fails at once instead of
+    /// going on with what was cut short (which can take exponential time
+    /// when nothing below can be cached).
+    abort: Cell<bool>,
+}
+
+thread_local! {
+    static STATE: State = const {
+        State {
+            depth: Cell::new(0),
+            trips: Cell::new(0),
+            abort: Cell::new(false),
+        }
+    };
+}
+
+/// A counter of the times the limit was hit on this thread. A function
+/// that caches what it computes compares it before and after: a change
+/// means a result below was cut short and must not be cached.
+#[inline]
+pub fn trips() -> u64 {
+    STATE.with(|s| s.trips.get())
+}
+
+/// This thread's nesting depth (captured for a parallel region, so a
+/// worker fails at the same depth as the serial loop would).
+pub(crate) fn depth() -> u32 {
+    STATE.with(|s| s.depth.get())
+}
+
+/// Replace this thread's nesting depth, returning the old one, and clear
+/// the abort flag: a parallel task starts at the caller's depth and ends
+/// at the worker's, so the outermost level that clears the flag is never
+/// left on the worker.
+pub(crate) fn replace_depth(d: u32) -> u32 {
+    STATE.with(|s| {
+        s.abort.set(false);
+        s.depth.replace(d)
+    })
+}
+
+/// The error raised past the limit.
+pub fn recursion_error() -> Error {
+    Error::Unsupported(RECURSION_MSG.into())
+}
+
+/// Whether `e` is the error [`nested`] raises.
+pub fn is_recursion_error(e: &Error) -> bool {
+    matches!(e, Error::Unsupported(m) if m.starts_with(RECURSION_MSG))
+}
+
+/// Restores the depth when a level is left, also when unwinding.
+struct Level(u32);
+
+impl Drop for Level {
+    fn drop(&mut self) {
+        STATE.with(|s| {
+            s.depth.set(self.0);
+            if self.0 == 0 {
+                s.abort.set(false);
+            }
+        });
+    }
+}
+
+/// Whether one more guarded level would be allowed. A cached leaf may
+/// return without stack growth only when this is true; otherwise it must
+/// enter the normal guard to preserve abort and deferred-error behavior.
+#[inline]
+pub fn can_enter() -> bool {
+    STATE.with(|s| s.depth.get() < MAX_DEPTH && !s.abort.get())
+}
+
+/// Run one level of a recursive function, or fail with `RecursionError`
+/// past [`MAX_DEPTH`] levels (the error is also deferred, see
+/// [`crate::take_deferred_error`]).
+pub fn nested<R>(f: impl FnOnce() -> R) -> Result<R> {
+    nested_n(1, f)
+}
+
+/// [`nested`] for a level that counts as `weight` levels: SymPy's
+/// printers, say, take several Python frames a level, so they fail at a
+/// smaller depth.
+pub fn nested_n<R>(weight: u32, f: impl FnOnce() -> R) -> Result<R> {
+    // The depth before this level, or whether the limit was hit just now
+    // (rather than earlier, aborting).
+    let entered = STATE.with(|s| {
+        if s.abort.get() {
+            return Err(false);
+        }
+        let d = s.depth.get();
+        if d + weight > MAX_DEPTH {
+            s.trips.set(s.trips.get() + 1);
+            s.abort.set(true);
+            return Err(true);
+        }
+        s.depth.set(d + weight);
+        Ok(d)
+    });
+    let d = match entered {
+        Ok(d) => d,
+        Err(hit) => {
+            if hit {
+                // Raised when the result reaches the caller, also if a
+                // caller below swallows this error.
+                crate::build::defer_error(recursion_error());
+            }
+            return Err(recursion_error());
+        }
+    };
+    let _level = Level(d);
+    Ok(stacker::maybe_grow(RED_ZONE, SEGMENT, f))
+}
+
+/// [`nested`] for functions that can't return an error: past the limit
+/// the error is deferred (raised when the result reaches the caller) and
+/// `fallback` is returned.
+pub fn nested_or<R>(fallback: impl FnOnce() -> R, f: impl FnOnce() -> R) -> R {
+    nested_n_or(1, fallback, f)
+}
+
+/// [`nested_or`] with a weight (see [`nested_n`]).
+pub fn nested_n_or<R>(weight: u32, fallback: impl FnOnce() -> R, f: impl FnOnce() -> R) -> R {
+    match nested_n(weight, f) {
+        Ok(r) => r,
+        Err(e) => {
+            crate::build::defer_error(e);
+            fallback()
+        }
+    }
+}
+
+#[cfg(test)]
+#[path = "recursion/tests.rs"]
+mod tests;
+
+/// The depth of `e`'s tree (an atom is 1), counted on the shared DAG so a
+/// tree exponentially larger than its DAG costs only its distinct nodes.
+/// For loops that rebuild a deeper expression each step where SymPy's
+/// per-step tree walk fails at its recursion limit and bela's cached
+/// construction never walks the tree.
+pub fn tree_depth(e: &crate::Expr) -> u32 {
+    use std::collections::HashMap;
+    let mut memo: HashMap<crate::Expr, u32> = HashMap::new();
+    let mut stack = vec![(e.clone(), false)];
+    while let Some((n, ready)) = stack.pop() {
+        if memo.contains_key(&n) {
+            continue;
+        }
+        if ready {
+            let d = 1 + n.args().iter().map(|a| memo[a]).max().unwrap_or(0);
+            memo.insert(n, d);
+        } else {
+            stack.push((n.clone(), true));
+            for a in n.args() {
+                if !memo.contains_key(a) {
+                    stack.push((a.clone(), false));
+                }
+            }
+        }
+    }
+    memo[e]
+}

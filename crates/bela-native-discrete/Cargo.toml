@@ -1,0 +1,36 @@
+[package]
+name = "bela-native-discrete"
+description = "Operation modules of the shared native API: quantum, statistics, tensors, combinatorics, sets, logic"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+doctest = false
+test = false
+
+[dependencies]
+bela-native-ntheory-support.workspace = true
+bela-native-matrix-support.workspace = true
+bela-sets.workspace = true
+bela-matrices.workspace = true
+bela-physics.workspace = true
+bela-native-base.workspace = true
+bela-native-physics.workspace = true
+bela-native-calculus.workspace = true
+bela-native-core-ops.workspace = true
+bela-core.workspace = true
+bela-combinatorics.workspace = true
+num-bigint = "0.4"
+num-integer = "0.1.47"
+num-traits = "0.2.19"
+# prep-N6: native free-group Symbol MRO checks.
+bela-printing.workspace = true
+
+[build-dependencies]
+bela-native-build.workspace = true
+
+[lints]
+workspace = true

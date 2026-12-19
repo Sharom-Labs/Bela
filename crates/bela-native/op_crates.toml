@@ -1,0 +1,122 @@
+# Operation discovery and default placement for new modules (N0).
+# This list is NOT a dependency staircase. Empty destinations reserve ownership;
+# existing sources stay discoverable at their current paths until their move.
+# Prefixes omit `sympy.`; longest prefix wins; exactly one `*` fallback.
+# Implementation-owner exceptions (e.g. simplify.cse -> codegen) use --crate.
+# Contract/path reservations: docs/notes/native-base-n0-routing.md.
+
+[[crate]]
+name = "bela-native-base"
+role = "base"
+
+[[crate]]
+name = "bela-native-core-ops"
+modules = ["core"]
+
+[[crate]]
+name = "bela-native-holonomic"
+modules = ["holonomic"]
+
+[[crate]]
+name = "bela-native-codegen"
+modules = ["categories", "codegen", "simplify.cse_main", "multipledispatch", "strategies", "unify"]
+
+[[crate]]
+name = "bela-native-calculus"
+modules = ["series", "calculus"]
+
+[[crate]]
+name = "bela-native-physics"
+modules = ["physics", "physics.quantum", "quantum"]
+
+[[crate]]
+name = "bela-native-discrete"
+modules = ["combinatorics", "sets"]
+
+[[crate]]
+name = "bela-native-algebras"
+modules = ["algebras"]
+
+[[crate]]
+name = "bela-native-assumptions"
+modules = ["assumptions"]
+
+[[crate]]
+name = "bela-native-concrete"
+modules = ["concrete"]
+
+[[crate]]
+name = "bela-native-diffgeom"
+modules = ["diffgeom"]
+
+[[crate]]
+name = "bela-native-geometry"
+modules = ["geometry", "integrals.intpoly"]
+
+[[crate]]
+name = "bela-native-integrals"
+modules = ["integrals", "sympy_bela.ext.verified"]
+
+[[crate]]
+name = "bela-native-logic"
+modules = ["logic"]
+
+[[crate]]
+name = "bela-native-matrices"
+modules = ["matrices"]
+
+[[crate]]
+name = "bela-native-ntheory"
+modules = ["ntheory"]
+
+[[crate]]
+name = "bela-native-polys"
+modules = ["polys"]
+
+[[crate]]
+name = "bela-native-polys-factor"
+modules = ["polys.factortools"]
+
+[[crate]]
+name = "bela-native-finite-field"
+modules = ["polys.galoistools"]
+
+[[crate]]
+name = "bela-native-printing"
+modules = ["printing"]
+
+[[crate]]
+name = "bela-native-simplify"
+modules = ["simplify"]
+
+[[crate]]
+name = "bela-native-solvers"
+modules = ["solvers", "ode"]
+
+[[crate]]
+name = "bela-native-special"
+modules = ["functions"]
+
+[[crate]]
+name = "bela-native-stats"
+modules = ["stats"]
+
+[[crate]]
+name = "bela-native-tensor"
+modules = ["tensor"]
+
+[[crate]]
+name = "bela-native-utilities"
+modules = ["utilities"]
+
+[[crate]]
+name = "bela-native-vector"
+modules = ["vector"]
+
+[[crate]]
+name = "bela-native-plotting"
+modules = ["plotting"]
+
+[[crate]]
+name = "bela-native-misc"
+modules = ["*"]

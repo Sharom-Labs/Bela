@@ -1,0 +1,2 @@
+# Differences between the Python adapter's default path and C
+# (just/coverage/print_parity.py). A burn-down list: fix one, remove it.

@@ -1,0 +1,139 @@
+{
+  "minimal": {
+    "case": {
+      "desc": [
+        "pw",
+        [
+          "int",
+          0
+        ],
+        [
+          "rel",
+          "Ge",
+          [
+            "fn",
+            "tan",
+            [
+              "sym",
+              "x"
+            ]
+          ],
+          [
+            "int",
+            0
+          ]
+        ],
+        [
+          "sym",
+          "x"
+        ]
+      ],
+      "kind": "expr",
+      "op": "simplify",
+      "arg": null
+    },
+    "reference": [
+      "ok",
+      "Piecewise(ExprCondPair(Integer(0), And(GreaterThan(Symbol('x'), Integer(0)), StrictLessThan(Symbol('x'), Mul(Rational(1, 2), pi)))), ExprCondPair(Symbol('x'), true))"
+    ]
+  },
+  "original": {
+    "case": {
+      "desc": [
+        "add",
+        [
+          "int",
+          12
+        ],
+        [
+          "add",
+          [
+            "mul",
+            [
+              "int",
+              6
+            ],
+            [
+              "div",
+              [
+                "sym",
+                "k"
+              ],
+              [
+                "sym",
+                "z"
+              ]
+            ],
+            [
+              "pow",
+              [
+                "sym",
+                "y"
+              ],
+              [
+                "int",
+                -1
+              ]
+            ]
+          ],
+          [
+            "pw",
+            [
+              "mul",
+              [
+                "int",
+                5
+              ],
+              [
+                "sym",
+                "y"
+              ],
+              [
+                "rat",
+                1,
+                3
+              ]
+            ],
+            [
+              "rel",
+              "Ge",
+              [
+                "fn",
+                "tan",
+                [
+                  "sym",
+                  "x"
+                ]
+              ],
+              [
+                "const",
+                "pi"
+              ]
+            ],
+            [
+              "fn",
+              "Abs",
+              [
+                "sym",
+                "x"
+              ]
+            ]
+          ]
+        ]
+      ],
+      "kind": "expr",
+      "op": "simplify",
+      "arg": null,
+      "seed": 164,
+      "index": 298
+    },
+    "reference": [
+      "ok",
+      "Piecewise(ExprCondPair(Add(Mul(Integer(6), Symbol('k', integer=True), Pow(Symbol('y'), Integer(-1)), Pow(Symbol('z'), Integer(-1))), Mul(Rational(5, 3), Symbol('y')), Integer(12)), And(GreaterThan(Symbol('x'), atan(pi)), StrictLessThan(Symbol('x'), Mul(Rational(1, 2), pi)))), ExprCondPair(Add(Mul(Integer(6), Symbol('k', integer=True), Pow(Symbol('y'), Integer(-1)), Pow(Symbol('z'), Integer(-1))), Abs(Symbol('x')), Integer(12)), true))"
+    ]
+  },
+  "signatures": [
+    "result-check|simplify|simplification-equivalence|python|0206ead441de4ce4",
+    "self-check|simplify|value|87c458af06d7191f"
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "checker": "None",
+  "domain": "Bounded ordinary QQ polynomial, total arithmetic only; explicit ordinary symbol where required. Dense matrix of 1 to 6 rows and columns, differentiated entrywise once.",
+  "evidence": {
+    "check_supported": false,
+    "default_minimum": "unsupported",
+    "fails_closed": true,
+    "highest": "unsupported",
+    "levels": [
+      "unsupported",
+      "failed"
+    ],
+    "minimum_parameter": "minimum_evidence"
+  },
+  "example": {
+    "args": [
+      "x**2,x",
+      "x"
+    ],
+    "python": "Matrix([[x**2,x]]).diff(x)",
+    "result": "2*x,1"
+  },
+  "id": "matrix.matrix_diff",
+  "legacy_registration": "sympy.matrices.matrixbase.MatrixBase.diff",
+  "name": "matrix_diff",
+  "owner_lane": "matrix",
+  "parameters": [
+    {
+      "name": "matrix",
+      "required": true,
+      "type": "Matrix"
+    },
+    {
+      "name": "variable",
+      "required": true,
+      "type": "Symbol"
+    }
+  ],
+  "result": "Matrix",
+  "revision": 1,
+  "side_conditions": "Bounded ordinary QQ polynomial, total arithmetic only; explicit ordinary symbol where required. Dense matrix of 1 to 6 rows and columns, differentiated entrywise once.",
+  "status": "typed_core",
+  "summary": "Run matrix_diff on the declared native fragment.",
+  "surfaces": [
+    "rust",
+    "python_native",
+    "c_schema_v1"
+  ],
+  "usage_weight": 369.167
+}

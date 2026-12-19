@@ -1,0 +1,16 @@
+{
+  "desc": [
+    "table",
+    "ecm",
+    6,
+    [
+      0
+    ],
+    {
+      "max_curve": 1
+    }
+  ],
+  "kind": "table-c",
+  "op": "@C:ecm",
+  "arg": null
+}

@@ -1,0 +1,1 @@
+{"kind":"expr","op":"xreplace","arg":[["sym","y"],["rat",-1,2]],"desc":["fn","acot",["neg",["fn","binomial",["fn","sech",["sym","c"]],["add",["sym","r"],["rat",3,4]]]]]}

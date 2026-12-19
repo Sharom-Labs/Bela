@@ -1,0 +1,59 @@
+name: Windows release wheels
+
+# This release job uses hosted Windows minutes; an operator must start it.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-wheels-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  wheels-x64:
+    runs-on: windows-latest
+    timeout-minutes: 80
+    env:
+      PYTHONUTF8: '1'
+      BELA_SLOTS_TOTAL: '4'
+      BELA_SLOTS_GATE_RESERVE: '0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v7
+      - name: Set up the x64 toolchains
+        timeout-minutes: 8
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          rustup update stable-x86_64-pc-windows-msvc --no-self-update
+          rustup default stable-x86_64-pc-windows-msvc
+          uv python install 3.11 3.12
+      - uses: Swatinem/rust-cache@v2
+        with:
+          # release_build compiles in a fresh extracted source distribution.
+          cache-targets: false
+      - name: Fetch build and guard dependencies
+        timeout-minutes: 10
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          cargo fetch --locked
+          uv sync --locked --no-install-project --python 3.12
+      - name: Build and smoke-test CPython 3.11 and abi3 wheels
+        timeout-minutes: 35
+        run: uv run --python 3.12 just/release_build.py --no-sdist --target x86_64-pc-windows-msvc
+      - name: Run the pinned SymPy guard on the installed abi3 wheel
+        timeout-minutes: 35
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $wheel = @(Get-ChildItem dist -Filter 'sympy_bela-*-cp312-abi3-win_amd64.whl')
+          if ($wheel.Count -ne 1) { throw 'Expected one bela Windows abi3 wheel' }
+          uv pip install --no-deps --python .venv/Scripts/python.exe ($wheel[0].FullName)
+          uv run --no-sync python just/testing/test_python.py --reference-mode=live --prestart-guards=suite -n 2 tests/py/guards/test_sympy_suite.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bela-win-amd64-wheels
+          path: dist/*.whl
+          if-no-files-found: error

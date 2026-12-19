@@ -1,0 +1,46 @@
+[package]
+name = "bela-engine"
+description = "bela engine: the kernel with every subsystem crate installed (bela_engine::install_all)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+bela-evalf.workspace = true
+bela-codegen.workspace = true
+bela-sets.workspace = true
+bela-logic.workspace = true
+bela-core.workspace = true
+bela-polytools.workspace = true
+bela-polys-factor.workspace = true
+bela-matrix.workspace = true
+bela-matrices.workspace = true
+bela-series.workspace = true
+bela-special.workspace = true
+bela-simplify.workspace = true
+bela-physics.workspace = true
+bela-tensor.workspace = true
+bela-concrete.workspace = true
+bela-geometry.workspace = true
+bela-stats.workspace = true
+bela-vector.workspace = true
+bela-parsing.workspace = true
+bela-api.workspace = true
+bela-assumptions.workspace = true
+bela-solvers.workspace = true
+bela-ode.workspace = true
+bela-integrals.workspace = true
+
+[dev-dependencies]
+bela-code-printing.workspace = true
+bela-codegen.workspace = true
+bela-mp.workspace = true
+num-bigint = "0.4"
+proptest = "1.11.0"
+bela-polys.workspace = true
+bela-resultants.workspace = true
+num-rational = "0.4"

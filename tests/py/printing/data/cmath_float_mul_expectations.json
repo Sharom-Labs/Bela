@@ -1,0 +1,35 @@
+{
+  "float_upstream": "4ae9d76a0fb9487d2b65032728be388f6be4b4f1",
+  "mul_upstream": "33ba4758383a77c8a49a97f01ba08d7184fb59db",
+  "mul_sha256": "6b6c760d4794b89075314caabdac4d3a3ae3e5801c7ba2caf17b2674d415b24b",
+  "cases": {
+    "('fuzz', ('div', ('acoth', ('add', ('sqrt', ('sym', 'z')), ('add', ('sym', 'x'), ('sym', 'x')))), ('mul', ('pow', ('sub', ('sym', 'x'), ('const', 'GoldenRatio')), ('int', 3)), ('add', ('Abs', ('rat', 1, 3)), ('add', ('int', 8), ('float', 0.25))))), 'cmath')": {
+      "before": "0.116504854368932*(-1/2*cmath.log(1 - 1/(2*x + cmath.sqrt(z))) + (1/2)*cmath.log(1 + 1/(2*x + cmath.sqrt(z))))/(x - 1.6180339887498948)**3",
+      "after": "0.116504854368932*(-(1/2)*cmath.log(1 - 1/(2*x + cmath.sqrt(z))) + (1/2)*cmath.log(1 + 1/(2*x + cmath.sqrt(z))))/(x - 1.6180339887498948)**3"
+    },
+    "('fuzz', ('mul', ('csch', ('sym', 'z')), ('pow', ('mul', ('pow', ('float', -1.5), ('int', 4)), ('mul', ('rat', -1, 2), ('sym', 'x'))), ('rat', 1, 3))), 'cmath')": {
+      "before": "1.3628404446241*(-x)**(1/3)*(1/((1/2)*cmath.exp(z) - 1/2*cmath.exp(-z)))",
+      "after": "1.3628404446241*(-x)**(1/3)*(1/((1/2)*cmath.exp(z) - (1/2)*cmath.exp(-z)))"
+    },
+    "('fuzz', ('mul', ('div', ('mul', ('sub', ('int', 1), ('int', 6)), ('add', ('int', 8), ('rat', 1, 3))), ('pow', ('pow', ('sym', 'y'), ('int', 4)), ('int', 4))), ('pow', ('pow', ('pow', ('const', 'GoldenRatio'), ('rat', 1, 2)), ('rat', -3, 3)), ('int', -2))), 'cmath')": {
+      "before": "-125/3*1.6180339887498948/y**16",
+      "after": "-(125/3)*1.6180339887498948/y**16"
+    },
+    "('fuzz', ('div', ('add', ('pow', ('div', ('sym', 'z'), ('int', 12)), ('rat', 1, 2)), ('add', ('mul', ('sym', 'z'), ('rat', -2, 4)), ('pow', ('float', -1.5), ('rat', 3, 2)))), ('add', ('sym', 'z'), ('sub', ('pow', ('sym', 'x'), ('int', -1)), ('sym', 'z')))), 'cmath')": {
+      "before": "x*((1/6)*cmath.sqrt(3)*cmath.sqrt(z) - 1/2*z - 1.83711730708738*1j)",
+      "after": "x*((1/6)*cmath.sqrt(3)*cmath.sqrt(z) - (1/2)*z - 1.83711730708738*1j)"
+    },
+    "('fuzz', ('sub', ('rat', -1, 3), ('mul', ('mul', ('sec', ('int', 8)), ('sqrt', ('const', 'EulerGamma'))), ('add', ('add', ('sym', 'z'), ('int', 12)), ('mul', ('sym', 'y'), ('rat', -2, 4))))), 'cmath')": {
+      "before": "-cmath.sqrt(0.57721566490153286)*(-1/2*y + z + 12)*(1/cmath.cos(8)) - 1/3",
+      "after": "-cmath.sqrt(0.57721566490153286)*(-(1/2)*y + z + 12)*(1/cmath.cos(8)) - 1/3"
+    },
+    "('fuzz', ('add', ('add', ('sqrt', ('add', ('rat', 1, 3), ('sym', 'y'))), ('mul', ('mul', ('const', 'EulerGamma'), ('rat', -2, 4)), ('sub', ('const', 'GoldenRatio'), ('int', 2)))), ('mul', ('sym', 'x'), ('pow', ('pow', ('sym', 'z'), ('rat', 3, 2)), ('rat', 1, 2)))), 'cmath')": {
+      "before": "x*cmath.sqrt(z**(3/2)) + cmath.sqrt(y + 1/3) - 1/2*0.57721566490153286*(-2 + 1.6180339887498948)",
+      "after": "x*cmath.sqrt(z**(3/2)) + cmath.sqrt(y + 1/3) - (1/2)*0.57721566490153286*(-2 + 1.6180339887498948)"
+    },
+    "('fuzz', ('mul', ('sqrt', ('sub', ('add', ('sym', 'y'), ('const', 'oo')), ('mul', ('const', 'GoldenRatio'), ('sym', 'x')))), ('div', ('cos', ('const', 'EulerGamma')), ('pow', ('rat', -2, 4), ('int', -1)))), 'cmath')": {
+      "before": "-1/2*cmath.sqrt(-1.6180339887498948*x + y + cmath.inf)*cmath.cos(0.57721566490153286)",
+      "after": "-(1/2)*cmath.sqrt(-1.6180339887498948*x + y + cmath.inf)*cmath.cos(0.57721566490153286)"
+    }
+  }
+}

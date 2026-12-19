@@ -1,0 +1,9 @@
+{
+  "integrate(asec(Rational(1,2))*(1/x-Float(\"1.0\",30)),x)": {
+    "pr": "#28189 certified-root fallback; retain existing solve nfloat(15)",
+    "old": "ERR ZeroDivisionError",
+    "expression": "-Float('1.0',30)*x*asec(Rational(1,2))+Float('1.0',30)*N(asec(Rational(1,2)),15)*log(x)",
+    "expected": "Add(Mul(Integer(-1), Float('1.0', precision=103), Symbol('x'), asec(Rational(1, 2))), Mul(Float('1.31695789692481679544755479582818', precision=103), I, log(Symbol('x'))))",
+    "master": "Add(Mul(Float('1.31695789692481679544755479582818', precision=103), I, log(Symbol('x'))), Mul(Float('-1.0', precision=103), Symbol('x'), asec(Rational(1, 2))))"
+  }
+}

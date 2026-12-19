@@ -1,0 +1,14 @@
+{
+  "audit18": [
+    9360,
+    "a83b6ee4c02bcf32336380f1126d301ca6f92d494ca116157b337cbb71300215"
+  ],
+  "audit18@c21-fix-2": [
+    10340,
+    "cf64afb74b8333b1decfba1ee9ce52c1cbd73f41b501b2d40ba1ae8111fffac7"
+  ],
+  "audit18@s5-affine-guards": [
+    12447,
+    "42fb5efa601b96b4559705e43b0e88de99f9533d67298b63dedd16a24ce0a329"
+  ]
+}

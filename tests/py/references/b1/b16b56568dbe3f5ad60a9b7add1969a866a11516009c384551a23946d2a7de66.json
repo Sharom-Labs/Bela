@@ -1,0 +1,1410 @@
+{
+  "answer": [
+    {
+      "error": null,
+      "events": [],
+      "result": null,
+      "shown": null,
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [],
+      "result": null,
+      "shown": null,
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "2/sqrt(pi)",
+        "str": "2/sqrt(pi)"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle \\frac{2}{\\sqrt{\\pi}}$",
+        "text/plain": "2/sqrt(pi)"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "(-exp(1/x) + exp(-exp(-x) + 1/x))*exp(x)",
+        "str": "(-exp(1/x) + exp(-exp(-x) + 1/x))*exp(x)"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle \\left(- e^{\\frac{1}{x}} + e^{- e^{- x} + \\frac{1}{x}}\\right) e^{x}$",
+        "text/plain": "(-exp(1/x) + exp(-exp(-x) + 1/x))*exp(x)"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "-1",
+        "str": "-1"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle -1$",
+        "text/plain": "-1"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "(-exp(-exp(-exp(x)) + 1/x) + exp(exp(-x**2) + exp(-x) + 1/x))*exp(x)",
+        "str": "(-exp(-exp(-exp(x)) + 1/x) + exp(exp(-x**2) + exp(-x) + 1/x))*exp(x)"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle \\left(- e^{- e^{- e^{x}} + \\frac{1}{x}} + e^{e^{- x^{2}} + e^{- x} + \\frac{1}{x}}\\right) e^{x}$",
+        "text/plain": "(-exp(-exp(-exp(x)) + 1/x) + exp(exp(-x**2) + exp(-x) + 1/x))*exp(x)"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "1",
+        "str": "1"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle 1$",
+        "text/plain": "1"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "exp(exp(x - exp(-x))/(1 - 1/x)) - exp(exp(x))",
+        "str": "exp(exp(x - exp(-x))/(1 - 1/x)) - exp(exp(x))"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle e^{\\frac{e^{x - e^{- x}}}{1 - \\frac{1}{x}}} - e^{e^{x}}$",
+        "text/plain": "exp(exp(x - exp(-x))/(1 - 1/x)) - exp(exp(x))"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "oo",
+        "str": "oo"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle \\infty$",
+        "text/plain": "oo"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "exp(exp(exp(x)/(1 - 1/x))) - exp(exp(exp(x)/(1 - 1/log(x)**log(x) - 1/x)))",
+        "str": "exp(exp(exp(x)/(1 - 1/x))) - exp(exp(exp(x)/(1 - 1/log(x)**log(x) - 1/x)))"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle e^{e^{\\frac{e^{x}}{1 - \\frac{1}{x}}}} - e^{e^{\\frac{e^{x}}{1 - \\log{\\left(x \\right)}^{- \\log{\\left(x \\right)}} - \\frac{1}{x}}}}$",
+        "text/plain": "exp(exp(exp(x)/(1 - 1/x))) - exp(exp(exp(x)/(1 - 1/log(x)**log(x) - 1/x)))"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "-oo",
+        "str": "-oo"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle -\\infty$",
+        "text/plain": "-oo"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "exp(-exp(exp(x)))*exp(exp(exp(x + exp(-x))))",
+        "str": "exp(-exp(exp(x)))*exp(exp(exp(x + exp(-x))))"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle e^{- e^{e^{x}}} e^{e^{e^{x + e^{- x}}}}$",
+        "text/plain": "exp(-exp(exp(x)))*exp(exp(exp(x + exp(-x))))"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "oo",
+        "str": "oo"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle \\infty$",
+        "text/plain": "oo"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "exp(exp(exp(x)))*exp(-exp(exp(x - exp(-exp(x)))))",
+        "str": "exp(exp(exp(x)))*exp(-exp(exp(x - exp(-exp(x)))))"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle e^{e^{e^{x}}} e^{- e^{e^{x - e^{- e^{x}}}}}$",
+        "text/plain": "exp(exp(exp(x)))*exp(-exp(exp(x - exp(-exp(x)))))"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "oo",
+        "str": "oo"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle \\infty$",
+        "text/plain": "oo"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "exp(exp(exp(x)))*exp(-exp(exp(x - exp(-exp(exp(x))))))",
+        "str": "exp(exp(exp(x)))*exp(-exp(exp(x - exp(-exp(exp(x))))))"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle e^{e^{e^{x}}} e^{- e^{e^{x - e^{- e^{e^{x}}}}}}$",
+        "text/plain": "exp(exp(exp(x)))*exp(-exp(exp(x - exp(-exp(exp(x))))))"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "1",
+        "str": "1"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle 1$",
+        "text/plain": "1"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "exp(exp(x))*exp(-exp(x - exp(-exp(exp(x)))))",
+        "str": "exp(exp(x))*exp(-exp(x - exp(-exp(exp(x)))))"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle e^{e^{x}} e^{- e^{x - e^{- e^{e^{x}}}}}$",
+        "text/plain": "exp(exp(x))*exp(-exp(x - exp(-exp(exp(x)))))"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "1",
+        "str": "1"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle 1$",
+        "text/plain": "1"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "exp(exp(sqrt(log(log(x)))*log(log(log(x)))**3)*sqrt(log(x))*log(log(x))**2)*log(x)**2/sqrt(x)",
+        "str": "exp(exp(sqrt(log(log(x)))*log(log(log(x)))**3)*sqrt(log(x))*log(log(x))**2)*log(x)**2/sqrt(x)"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle \\frac{e^{e^{\\sqrt{\\log{\\left(\\log{\\left(x \\right)} \\right)}} \\log{\\left(\\log{\\left(\\log{\\left(x \\right)} \\right)} \\right)}^{3}} \\sqrt{\\log{\\left(x \\right)}} \\log{\\left(\\log{\\left(x \\right)} \\right)}^{2}} \\log{\\left(x \\right)}^{2}}{\\sqrt{x}}$",
+        "text/plain": "exp(exp(sqrt(log(log(x)))*log(log(log(x)))**3)*sqrt(log(x))*log(log(x))**2)*log(x)**2/sqrt(x)"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "0",
+        "str": "0"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle 0$",
+        "text/plain": "0"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "x*log(x)*log(-x**2 + x*exp(x))**2/log(log(x**2 + 2*exp(exp(3*x**3*log(x)))))",
+        "str": "x*log(x)*log(-x**2 + x*exp(x))**2/log(log(x**2 + 2*exp(exp(3*x**3*log(x)))))"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle \\frac{x \\log{\\left(x \\right)} \\log{\\left(- x^{2} + x e^{x} \\right)}^{2}}{\\log{\\left(\\log{\\left(x^{2} + 2 e^{e^{3 x^{3} \\log{\\left(x \\right)}}} \\right)} \\right)}}$",
+        "text/plain": "x*log(x)*log(-x**2 + x*exp(x))**2/log(log(x**2 + 2*exp(exp(3*x**3*log(x)))))"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "1/3",
+        "str": "1/3"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle \\frac{1}{3}$",
+        "text/plain": "1/3"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "(-exp(x) + exp(x*exp(-x)/(exp(-2*x**2/(x + 1)) + exp(-x))))/x",
+        "str": "(-exp(x) + exp(x*exp(-x)/(exp(-2*x**2/(x + 1)) + exp(-x))))/x"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle \\frac{- e^{x} + e^{\\frac{x e^{- x}}{e^{- \\frac{2 x^{2}}{x + 1}} + e^{- x}}}}{x}$",
+        "text/plain": "(-exp(x) + exp(x*exp(-x)/(exp(-2*x**2/(x + 1)) + exp(-x))))/x"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "-exp(2)",
+        "str": "-exp(2)"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle - e^{2}$",
+        "text/plain": "-exp(2)"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "(3**x + 5**x)**(1/x)",
+        "str": "(3**x + 5**x)**(1/x)"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle \\left(3^{x} + 5^{x}\\right)^{\\frac{1}{x}}$",
+        "text/plain": "(3**x + 5**x)**(1/x)"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "5",
+        "str": "5"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle 5$",
+        "text/plain": "5"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "x/log(x**log(2))",
+        "str": "x/log(x**log(2))"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle \\frac{x}{\\log{\\left(x^{\\log{\\left(2 \\right)}} \\right)}}$",
+        "text/plain": "x/log(x**log(2))"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "oo",
+        "str": "oo"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle \\infty$",
+        "text/plain": "oo"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "exp(-exp(10*log(x)*log(log(x))))*exp(exp(2*log(x**5 + x)*log(log(x))))",
+        "str": "exp(-exp(10*log(x)*log(log(x))))*exp(exp(2*log(x**5 + x)*log(log(x))))"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle e^{- e^{10 \\log{\\left(x \\right)} \\log{\\left(\\log{\\left(x \\right)} \\right)}}} e^{e^{2 \\log{\\left(x^{5} + x \\right)} \\log{\\left(\\log{\\left(x \\right)} \\right)}}}$",
+        "text/plain": "exp(-exp(10*log(x)*log(log(x))))*exp(exp(2*log(x**5 + x)*log(log(x))))"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "oo",
+        "str": "oo"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle \\infty$",
+        "text/plain": "oo"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "4*exp(8*exp(54*x**(49/45)/17 + 21*x**(6/11)/8 + 2/x**8 + 5/(2*x**(5/7))))/(9*log(log(-log(4/(3*x**(5/14)))))**(7/6))",
+        "str": "4*exp(8*exp(54*x**(49/45)/17 + 21*x**(6/11)/8 + 2/x**8 + 5/(2*x**(5/7))))/(9*log(log(-log(4/(3*x**(5/14)))))**(7/6))"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle \\frac{4 e^{8 e^{\\frac{54 x^{\\frac{49}{45}}}{17} + \\frac{21 x^{\\frac{6}{11}}}{8} + \\frac{2}{x^{8}} + \\frac{5}{2 x^{\\frac{5}{7}}}}}}{9 \\log{\\left(\\log{\\left(- \\log{\\left(\\frac{4}{3 x^{\\frac{5}{14}}} \\right)} \\right)} \\right)}^{\\frac{7}{6}}}$",
+        "text/plain": "4*exp(8*exp(54*x**(49/45)/17 + 21*x**(6/11)/8 + 2/x**8 + 5/(2*x**(5/7))))/(9*log(log(-log(4/(3*x**(5/14)))))**(7/6))"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "oo",
+        "str": "oo"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle \\infty$",
+        "text/plain": "oo"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "(-exp(x) + exp(4*x*exp(-x)/(exp(-2*x**2/(x + 1)) + exp(-x))))*exp(-4*x)",
+        "str": "(-exp(x) + exp(4*x*exp(-x)/(exp(-2*x**2/(x + 1)) + exp(-x))))*exp(-4*x)"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle \\left(- e^{x} + e^{\\frac{4 x e^{- x}}{e^{- \\frac{2 x^{2}}{x + 1}} + e^{- x}}}\\right) e^{- 4 x}$",
+        "text/plain": "(-exp(x) + exp(4*x*exp(-x)/(exp(-2*x**2/(x + 1)) + exp(-x))))*exp(-4*x)"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "1",
+        "str": "1"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle 1$",
+        "text/plain": "1"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "exp(-x)*exp(x*exp(-x)/(exp(-2*x**2/(x + 1)) + exp(-x)))",
+        "str": "exp(-x)*exp(x*exp(-x)/(exp(-2*x**2/(x + 1)) + exp(-x)))"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle e^{- x} e^{\\frac{x e^{- x}}{e^{- \\frac{2 x^{2}}{x + 1}} + e^{- x}}}$",
+        "text/plain": "exp(-x)*exp(x*exp(-x)/(exp(-2*x**2/(x + 1)) + exp(-x)))"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "1",
+        "str": "1"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle 1$",
+        "text/plain": "1"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "x - exp(x) + exp(2*x/(1 + exp(-x)))*exp(-x/(1 + exp(-x/(1 + exp(-x)))))*exp(exp(-x/(1 + exp(-x))))*exp(exp(-x + exp(-x/(1 + exp(-x)))))",
+        "str": "x - exp(x) + exp(2*x/(1 + exp(-x)))*exp(-x/(1 + exp(-x/(1 + exp(-x)))))*exp(exp(-x/(1 + exp(-x))))*exp(exp(-x + exp(-x/(1 + exp(-x)))))"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle x - e^{x} + e^{\\frac{2 x}{1 + e^{- x}}} e^{- \\frac{x}{1 + e^{- \\frac{x}{1 + e^{- x}}}}} e^{e^{- \\frac{x}{1 + e^{- x}}}} e^{e^{- x + e^{- \\frac{x}{1 + e^{- x}}}}}$",
+        "text/plain": "x - exp(x) + exp(2*x/(1 + exp(-x)))*exp(-x/(1 + exp(-x/(1 + exp(-x)))))*exp(exp(-x/(1 + exp(-x))))*exp(exp(-x + exp(-x/(1 + exp(-x)))))"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "2",
+        "str": "2"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle 2$",
+        "text/plain": "2"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "(log(log(x) + log(log(x))) - log(log(x)))*log(x)/log(log(x) + log(log(log(x))))",
+        "str": "(log(log(x) + log(log(x))) - log(log(x)))*log(x)/log(log(x) + log(log(log(x))))"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle \\frac{\\left(\\log{\\left(\\log{\\left(x \\right)} + \\log{\\left(\\log{\\left(x \\right)} \\right)} \\right)} - \\log{\\left(\\log{\\left(x \\right)} \\right)}\\right) \\log{\\left(x \\right)}}{\\log{\\left(\\log{\\left(x \\right)} + \\log{\\left(\\log{\\left(\\log{\\left(x \\right)} \\right)} \\right)} \\right)}}$",
+        "text/plain": "(log(log(x) + log(log(x))) - log(log(x)))*log(x)/log(log(x) + log(log(log(x))))"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "1",
+        "str": "1"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle 1$",
+        "text/plain": "1"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "exp(log(log(x + exp(log(x)*log(log(x)))))/log(log(log(x + exp(x) + log(x)))))",
+        "str": "exp(log(log(x + exp(log(x)*log(log(x)))))/log(log(log(x + exp(x) + log(x)))))"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle e^{\\frac{\\log{\\left(\\log{\\left(x + e^{\\log{\\left(x \\right)} \\log{\\left(\\log{\\left(x \\right)} \\right)}} \\right)} \\right)}}{\\log{\\left(\\log{\\left(\\log{\\left(x + e^{x} + \\log{\\left(x \\right)} \\right)} \\right)} \\right)}}}$",
+        "text/plain": "exp(log(log(x + exp(log(x)*log(log(x)))))/log(log(log(x + exp(x) + log(x)))))"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "E",
+        "str": "E"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle e$",
+        "text/plain": "E"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "(sin(exp(-x) + 1/x) - sin(exp(-x**2) + 1/x))*exp(x)",
+        "str": "(sin(exp(-x) + 1/x) - sin(exp(-x**2) + 1/x))*exp(x)"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle \\left(\\sin{\\left(e^{- x} + \\frac{1}{x} \\right)} - \\sin{\\left(e^{- x^{2}} + \\frac{1}{x} \\right)}\\right) e^{x}$",
+        "text/plain": "(sin(exp(-x) + 1/x) - sin(exp(-x**2) + 1/x))*exp(x)"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "1",
+        "str": "1"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle 1$",
+        "text/plain": "1"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "(-exp(sin(1/x)) + exp(sin(exp(-exp(x)) + 1/x)))*exp(exp(x))",
+        "str": "(-exp(sin(1/x)) + exp(sin(exp(-exp(x)) + 1/x)))*exp(exp(x))"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle \\left(- e^{\\sin{\\left(\\frac{1}{x} \\right)}} + e^{\\sin{\\left(e^{- e^{x}} + \\frac{1}{x} \\right)}}\\right) e^{e^{x}}$",
+        "text/plain": "(-exp(sin(1/x)) + exp(sin(exp(-exp(x)) + 1/x)))*exp(exp(x))"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "1",
+        "str": "1"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle 1$",
+        "text/plain": "1"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "(-erf(x) + erf(x - exp(-exp(x))))*exp(x**2)*exp(exp(x))",
+        "str": "(-erf(x) + erf(x - exp(-exp(x))))*exp(x**2)*exp(exp(x))"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle \\left(- \\operatorname{erf}{\\left(x \\right)} + \\operatorname{erf}{\\left(x - e^{- e^{x}} \\right)}\\right) e^{x^{2}} e^{e^{x}}$",
+        "text/plain": "(-erf(x) + erf(x - exp(-exp(x))))*exp(x**2)*exp(exp(x))"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "-2/sqrt(pi)",
+        "str": "-2/sqrt(pi)"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle - \\frac{2}{\\sqrt{\\pi}}$",
+        "text/plain": "-2/sqrt(pi)"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "x*(-Ei(x) + Ei(x - exp(-exp(x))))*exp(-x)*exp(exp(x))",
+        "str": "x*(-Ei(x) + Ei(x - exp(-exp(x))))*exp(-x)*exp(exp(x))"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle x \\left(- \\operatorname{Ei}{\\left(x \\right)} + \\operatorname{Ei}{\\left(x - e^{- e^{x}} \\right)}\\right) e^{- x} e^{e^{x}}$",
+        "text/plain": "x*(-Ei(x) + Ei(x - exp(-exp(x))))*exp(-x)*exp(exp(x))"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "-1",
+        "str": "-1"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle -1$",
+        "text/plain": "-1"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "(-zeta(x) + zeta(x + exp(-x)))*exp(x*(log(2) + 1))",
+        "str": "(-zeta(x) + zeta(x + exp(-x)))*exp(x*(log(2) + 1))"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle \\left(- \\zeta\\left(x\\right) + \\zeta\\left(x + e^{- x}\\right)\\right) e^{x \\left(\\log{\\left(2 \\right)} + 1\\right)}$",
+        "text/plain": "(-zeta(x) + zeta(x + exp(-x)))*exp(x*(log(2) + 1))"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [],
+      "result": null,
+      "shown": null,
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "(-gamma(x) + gamma(x + exp(-x)))*exp(x)",
+        "str": "(-gamma(x) + gamma(x + exp(-x)))*exp(x)"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle \\left(- \\Gamma\\left(x\\right) + \\Gamma\\left(x + e^{- x}\\right)\\right) e^{x}$",
+        "text/plain": "(-gamma(x) + gamma(x + exp(-x)))*exp(x)"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "oo",
+        "str": "oo"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle \\infty$",
+        "text/plain": "oo"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "exp(exp(1/x)*gamma(x - exp(-x))) - exp(gamma(x))",
+        "str": "exp(exp(1/x)*gamma(x - exp(-x))) - exp(gamma(x))"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle e^{e^{\\frac{1}{x}} \\Gamma\\left(x - e^{- x}\\right)} - e^{\\Gamma\\left(x\\right)}$",
+        "text/plain": "exp(exp(1/x)*gamma(x - exp(-x))) - exp(gamma(x))"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [],
+      "result": null,
+      "shown": null,
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "(-gamma(x) + gamma(x + 1/gamma(x)))/log(x)",
+        "str": "(-gamma(x) + gamma(x + 1/gamma(x)))/log(x)"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle \\frac{- \\Gamma\\left(x\\right) + \\Gamma\\left(x + \\frac{1}{\\Gamma\\left(x\\right)}\\right)}{\\log{\\left(x \\right)}}$",
+        "text/plain": "(-gamma(x) + gamma(x + 1/gamma(x)))/log(x)"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "1",
+        "str": "1"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle 1$",
+        "text/plain": "1"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "x*(log(x) - gamma(x) + gamma(x - 1/gamma(x)))",
+        "str": "x*(log(x) - gamma(x) + gamma(x - 1/gamma(x)))"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle x \\left(\\log{\\left(x \\right)} - \\Gamma\\left(x\\right) + \\Gamma\\left(x - \\frac{1}{\\Gamma\\left(x\\right)}\\right)\\right)$",
+        "text/plain": "x*(log(x) - gamma(x) + gamma(x - 1/gamma(x)))"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "1/2",
+        "str": "1/2"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle \\frac{1}{2}$",
+        "text/plain": "1/2"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "x*((-gamma(x) + gamma(x + 1/gamma(x)))/log(x) - cos(1/x))*log(x)",
+        "str": "x*((-gamma(x) + gamma(x + 1/gamma(x)))/log(x) - cos(1/x))*log(x)"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle x \\left(\\frac{- \\Gamma\\left(x\\right) + \\Gamma\\left(x + \\frac{1}{\\Gamma\\left(x\\right)}\\right)}{\\log{\\left(x \\right)}} - \\cos{\\left(\\frac{1}{x} \\right)}\\right) \\log{\\left(x \\right)}$",
+        "text/plain": "x*((-gamma(x) + gamma(x + 1/gamma(x)))/log(x) - cos(1/x))*log(x)"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "-1/2",
+        "str": "-1/2"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle - \\frac{1}{2}$",
+        "text/plain": "-1/2"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "-(x**(x - 1/2)/12 + x**(x + 1/2))*exp(-x) + sqrt(2)*gamma(x + 1)/(2*sqrt(pi))",
+        "str": "-(x**(x - 1/2)/12 + x**(x + 1/2))*exp(-x) + sqrt(2)*gamma(x + 1)/(2*sqrt(pi))"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle - \\left(\\frac{x^{x - \\frac{1}{2}}}{12} + x^{x + \\frac{1}{2}}\\right) e^{- x} + \\frac{\\sqrt{2} \\Gamma\\left(x + 1\\right)}{2 \\sqrt{\\pi}}$",
+        "text/plain": "-(x**(x - 1/2)/12 + x**(x + 1/2))*exp(-x) + sqrt(2)*gamma(x + 1)/(2*sqrt(pi))"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "oo",
+        "str": "oo"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle \\infty$",
+        "text/plain": "oo"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "exp(-x)*log(gamma(gamma(x)))",
+        "str": "exp(-x)*log(gamma(gamma(x)))"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle e^{- x} \\log{\\left(\\Gamma\\left(\\Gamma\\left(x\\right)\\right) \\right)}$",
+        "text/plain": "exp(-x)*log(gamma(gamma(x)))"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "oo",
+        "str": "oo"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle \\infty$",
+        "text/plain": "oo"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "exp(exp(polygamma(0, polygamma(0, x))))/x",
+        "str": "exp(exp(polygamma(0, polygamma(0, x))))/x"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle \\frac{e^{e^{\\operatorname{polygamma}{\\left(0,\\operatorname{polygamma}{\\left(0,x \\right)} \\right)}}}}{x}$",
+        "text/plain": "exp(exp(polygamma(0, polygamma(0, x))))/x"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "exp(-1/2)",
+        "str": "exp(-1/2)"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle e^{- \\frac{1}{2}}$",
+        "text/plain": "exp(-1/2)"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "exp(exp(polygamma(0, log(x))))/x",
+        "str": "exp(exp(polygamma(0, log(x))))/x"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle \\frac{e^{e^{\\operatorname{polygamma}{\\left(0,\\log{\\left(x \\right)} \\right)}}}}{x}$",
+        "text/plain": "exp(exp(polygamma(0, log(x))))/x"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "exp(-1/2)",
+        "str": "exp(-1/2)"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle e^{- \\frac{1}{2}}$",
+        "text/plain": "exp(-1/2)"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "exp(exp(exp(polygamma(0, polygamma(0, polygamma(0, x))))))/x",
+        "str": "exp(exp(exp(polygamma(0, polygamma(0, polygamma(0, x))))))/x"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle \\frac{e^{e^{e^{\\operatorname{polygamma}{\\left(0,\\operatorname{polygamma}{\\left(0,\\operatorname{polygamma}{\\left(0,x \\right)} \\right)} \\right)}}}}}{x}$",
+        "text/plain": "exp(exp(exp(polygamma(0, polygamma(0, polygamma(0, x))))))/x"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [],
+      "result": null,
+      "shown": null,
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "sqrt(x)*exp(x*(-sqrt(3) + 2*log(sqrt(3) + 2)))*besselj(2, x)",
+        "str": "sqrt(x)*exp(x*(-sqrt(3) + 2*log(sqrt(3) + 2)))*besselj(2, x)"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle \\sqrt{x} e^{x \\left(- \\sqrt{3} + 2 \\log{\\left(\\sqrt{3} + 2 \\right)}\\right)} J_{2}\\left(x\\right)$",
+        "text/plain": "sqrt(x)*exp(x*(-sqrt(3) + 2*log(sqrt(3) + 2)))*besselj(2, x)"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [],
+      "result": null,
+      "shown": null,
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "Max(x, exp(x))/log(Min(exp(-x), exp(-exp(x))))",
+        "str": "Max(x, exp(x))/log(Min(exp(-x), exp(-exp(x))))"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle \\frac{\\max\\left(x, e^{x}\\right)}{\\log{\\left(\\min\\left(e^{- x}, e^{- e^{x}}\\right) \\right)}}$",
+        "text/plain": "Max(x, exp(x))/log(Min(exp(-x), exp(-exp(x))))"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [],
+      "result": null,
+      "shown": null,
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "polygamma(0, polygamma(0, polygamma(0, x)))",
+        "str": "polygamma(0, polygamma(0, polygamma(0, x)))"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle \\operatorname{polygamma}{\\left(0,\\operatorname{polygamma}{\\left(0,\\operatorname{polygamma}{\\left(0,x \\right)} \\right)} \\right)}$",
+        "text/plain": "polygamma(0, polygamma(0, polygamma(0, x)))"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "oo",
+        "str": "oo"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle \\infty$",
+        "text/plain": "oo"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "loggamma(loggamma(x))",
+        "str": "loggamma(loggamma(x))"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle \\operatorname{loggamma}{\\left(\\operatorname{loggamma}{\\left(x \\right)} \\right)}$",
+        "text/plain": "loggamma(loggamma(x))"
+      },
+      "warnings": []
+    },
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "result": {
+        "repr": "oo",
+        "str": "oo"
+      },
+      "shown": {
+        "text/latex": "$\\displaystyle \\infty$",
+        "text/plain": "oo"
+      },
+      "warnings": []
+    }
+  ],
+  "call": {
+    "expression": "IPython cell records from the pinned SymPy example runner",
+    "inputs": {
+      "backend": "Agg",
+      "cell_timeout": "300",
+      "child_hash_seed": 0,
+      "dependencies": {
+        "ipython": "9.17.1",
+        "matplotlib": "3.11.2",
+        "nbformat": "5.11.1",
+        "numpy": "2.5.4"
+      },
+      "notebook": "jupyter/limit_examples_advanced.ipynb",
+      "runner_sha256": "157b1a0841854f31bc48d900ce678e5ee5ab2e8826cb4f6b398a7f7ec5c14716",
+      "source_sha256": "c84066b3664a48353842e2d87f0d4d2974a48df4daabe8ff64940c335985698a"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.0",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

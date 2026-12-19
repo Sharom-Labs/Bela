@@ -1,0 +1,80 @@
+{
+  "answer": [
+    "err",
+    "ValueError"
+  ],
+  "call": {
+    "expression": "unpatched relational-parameter witness: normalised text or exception class",
+    "inputs": {
+      "arg": null,
+      "desc": [
+        "rel",
+        "Ge",
+        [
+          "fn",
+          "assoc_legendre_1",
+          [
+            "sym",
+            "m"
+          ],
+          [
+            "fn",
+            "Abs",
+            [
+              "rat",
+              -1,
+              2
+            ]
+          ]
+        ],
+        [
+          "pow",
+          [
+            "sym",
+            "x"
+          ],
+          [
+            "fn",
+            "cos",
+            [
+              "pw",
+              [
+                "sym",
+                "z"
+              ],
+              [
+                "rel",
+                "Lt",
+                [
+                  "sym",
+                  "x"
+                ],
+                [
+                  "rat",
+                  -1,
+                  2
+                ]
+              ],
+              [
+                "int",
+                2
+              ]
+            ]
+          ]
+        ]
+      ],
+      "index": 105,
+      "kind": "expr",
+      "op": "simplify",
+      "seed": 1794747032
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.0",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

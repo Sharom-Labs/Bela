@@ -1,0 +1,47 @@
+{
+  "certificate": false,
+  "checker": "None",
+  "context_affinity": "same_context",
+  "cost": "bounded_native",
+  "determinism": "fixed_context_and_thread_parameters",
+  "domain": "closed scalar real expression, decimal precision 2 through 50",
+  "evidence": {
+    "check_supported": false,
+    "completeness_levels": [
+      "unknown"
+    ],
+    "default_minimum": "unsupported",
+    "fails_closed": true,
+    "levels": [
+      "unsupported",
+      "failed"
+    ],
+    "minimum_parameter": "minimum_evidence"
+  },
+  "example": "evaluate(1/3, 20) -> a rounded real",
+  "id": "core.evaluate",
+  "name": "Evaluate",
+  "owner_lane": "core",
+  "parameters": [
+    {
+      "name": "expr",
+      "required": true,
+      "type": "Expr"
+    },
+    {
+      "name": "digits",
+      "required": true,
+      "type": "Precision"
+    }
+  ],
+  "purity": "context_read",
+  "result": "Approx",
+  "revision": 1,
+  "status": "agent_pilot",
+  "summary": "Numerically evaluate a closed real expression.",
+  "surfaces": [
+    "c_schema_v1"
+  ],
+  "trace": false,
+  "unknown_conditions": "reject_or_preserve_explicit_guard"
+}

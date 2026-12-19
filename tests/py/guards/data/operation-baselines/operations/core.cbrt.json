@@ -1,0 +1,50 @@
+{
+  "checker": "RationalRoot",
+  "claim": "exact rational root with prescribed branch",
+  "domain": "Bounded exact scalar inputs; existing default options; no certified equivalence or pole preservation.",
+  "evidence": {
+    "audit": {
+      "mutants_rejected": "25/25",
+      "output_shape_audit": "bela_result_checkers::typed_root::tests::root_projection_mutation_audit"
+    },
+    "check_supported": false,
+    "default_minimum": "unsupported",
+    "fails_closed": true,
+    "highest": "proved",
+    "levels": [
+      "proved",
+      "inconclusive",
+      "unsupported",
+      "failed"
+    ],
+    "minimum_parameter": "minimum_evidence"
+  },
+  "example": {
+    "args": [
+      "8"
+    ],
+    "python": "cbrt(8)",
+    "result": "2"
+  },
+  "id": "core.cbrt",
+  "legacy_registration": "sympy.functions.elementary.miscellaneous.cbrt",
+  "name": "cbrt",
+  "owner_lane": "core",
+  "parameters": [
+    {
+      "name": "a",
+      "required": true,
+      "type": "Expr"
+    }
+  ],
+  "result": "Expr",
+  "revision": 1,
+  "side_conditions": "Exact rational radicand and returned root with ≤256-bit numerator and denominator. Positive integer root degree ≤16; negative inputs only for odd real_root or degree 1; principal roots otherwise nonnegative.",
+  "status": "typed_core",
+  "summary": "Run cbrt on the declared native fragment.",
+  "surfaces": [
+    "rust",
+    "c_schema_v1"
+  ],
+  "usage_weight": 43.0
+}

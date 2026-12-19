@@ -1,0 +1,929 @@
+{
+  "source_head": "c3b38c0d9574aa60ac655d9df43a57635a28d41b",
+  "master_pin": "33ba4758383a77c8a49a97f01ba08d7184fb59db",
+  "patch_sha256": "5343d1161a8a828523b5b9ee45356af209d3f961906b69b86d7755eca82ce357",
+  "cases": [
+    {
+      "id": "1794699727:207:original",
+      "legacy_id": "1794699727:207",
+      "label": "original",
+      "case": {
+        "desc": [
+          "fn",
+          "Max",
+          [
+            "fn",
+            "cos",
+            [
+              "fn",
+              "cosh",
+              [
+                "sym",
+                "x"
+              ]
+            ]
+          ],
+          [
+            "sub",
+            [
+              "pow",
+              [
+                "sym",
+                "z"
+              ],
+              [
+                "rat",
+                7,
+                3
+              ]
+            ],
+            [
+              "add",
+              [
+                "const",
+                "E"
+              ],
+              [
+                "sym",
+                "x"
+              ]
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "solve",
+        "arg": null,
+        "seed": 1794699727,
+        "index": 207
+      },
+      "sympy": [
+        "err",
+        "NotImplementedError"
+      ],
+      "adopted": [
+        "ok",
+        "[Piecewise(ExprCondPair(Add(Pow(Symbol('z'), Rational(7, 3)), Mul(Integer(-1), E)), LessThan(cos(cosh(Add(Pow(Symbol('z'), Rational(7, 3)), Mul(Integer(-1), E)))), Integer(0))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Add(Mul(Integer(-1), Pow(Add(Integer(-1), Mul(Rational(3, 2), pi)), Rational(1, 2)), Pow(Add(Integer(1), Mul(Rational(3, 2), pi)), Rational(1, 2))), Mul(Rational(3, 2), pi))), StrictLessThan(Add(Pow(Symbol('z'), Rational(7, 3)), Mul(Integer(-1), E), log(Integer(2)), Mul(Integer(-1), log(Add(Mul(Integer(-1), Pow(Add(Integer(-4), Mul(Integer(9), Pow(pi, Integer(2)))), Rational(1, 2))), Mul(Integer(3), pi))))), Mul(Integer(-1), sin(Mul(Pow(Add(Integer(64), Mul(Integer(-1), Integer(288), Pow(pi, Integer(2)))), Integer(-1)), Add(Mul(Integer(-1), Integer(144), Pow(pi, Integer(3))), Mul(Integer(-1), Integer(16), pi, Pow(Add(Mul(Integer(-1), Integer(72), Pow(pi, Integer(2))), Integer(16), Mul(Integer(81), Pow(pi, Integer(4)))), Rational(1, 2))))))))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Add(Mul(Pow(Add(Integer(-1), Mul(Rational(3, 2), pi)), Rational(1, 2)), Pow(Add(Integer(1), Mul(Rational(3, 2), pi)), Rational(1, 2))), Mul(Rational(3, 2), pi))), StrictLessThan(Add(Pow(Symbol('z'), Rational(7, 3)), Mul(Integer(-1), log(Add(Pow(Add(Integer(-4), Mul(Integer(9), Pow(pi, Integer(2)))), Rational(1, 2)), Mul(Integer(3), pi)))), Mul(Integer(-1), E), log(Integer(2))), Mul(Integer(-1), sin(Mul(Pow(Add(Integer(64), Mul(Integer(-1), Integer(288), Pow(pi, Integer(2)))), Integer(-1)), Add(Mul(Integer(-1), Integer(144), Pow(pi, Integer(3))), Mul(Integer(-1), Integer(16), pi, Pow(Add(Mul(Integer(-1), Integer(72), Pow(pi, Integer(2))), Integer(16), Mul(Integer(81), Pow(pi, Integer(4)))), Rational(1, 2))))))))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Add(Mul(Integer(-1), Pow(Add(Integer(-1), Mul(Rational(1, 4), Pow(pi, Integer(2)))), Rational(1, 2))), Mul(Rational(1, 2), pi))), StrictLessThan(Add(Pow(Symbol('z'), Rational(7, 3)), Mul(Integer(-1), E), Mul(Integer(-1), log(Add(pi, Mul(Integer(-1), Pow(Add(Integer(-4), Pow(pi, Integer(2))), Rational(1, 2)))))), log(Integer(2))), Integer(0))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Add(Pow(Add(Integer(-1), Mul(Rational(1, 4), Pow(pi, Integer(2)))), Rational(1, 2)), Mul(Rational(1, 2), pi))), StrictLessThan(Add(Pow(Symbol('z'), Rational(7, 3)), Mul(Integer(-1), E), Mul(Integer(-1), log(Add(Pow(Add(Integer(-4), Pow(pi, Integer(2))), Rational(1, 2)), pi))), log(Integer(2))), Integer(0))), ExprCondPair(nan, true))]"
+      ],
+      "subset": [
+        "ok",
+        "[Piecewise(ExprCondPair(Add(Pow(Symbol('z'), Rational(7, 3)), Mul(Integer(-1), E)), LessThan(cos(cosh(Add(Pow(Symbol('z'), Rational(7, 3)), Mul(Integer(-1), E)))), Integer(0))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Add(Mul(Integer(-1), Pow(Add(Integer(-1), Mul(Rational(3, 2), pi)), Rational(1, 2)), Pow(Add(Integer(1), Mul(Rational(3, 2), pi)), Rational(1, 2))), Mul(Rational(3, 2), pi))), StrictLessThan(Add(Pow(Symbol('z'), Rational(7, 3)), Mul(Integer(-1), E), log(Integer(2)), Mul(Integer(-1), log(Add(Mul(Integer(-1), Pow(Add(Integer(-4), Mul(Integer(9), Pow(pi, Integer(2)))), Rational(1, 2))), Mul(Integer(3), pi))))), Mul(Integer(-1), sin(Mul(Pow(Add(Integer(64), Mul(Integer(-1), Integer(288), Pow(pi, Integer(2)))), Integer(-1)), Add(Mul(Integer(-1), Integer(144), Pow(pi, Integer(3))), Mul(Integer(-1), Integer(16), pi, Pow(Add(Mul(Integer(-1), Integer(72), Pow(pi, Integer(2))), Integer(16), Mul(Integer(81), Pow(pi, Integer(4)))), Rational(1, 2))))))))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Add(Mul(Pow(Add(Integer(-1), Mul(Rational(3, 2), pi)), Rational(1, 2)), Pow(Add(Integer(1), Mul(Rational(3, 2), pi)), Rational(1, 2))), Mul(Rational(3, 2), pi))), StrictLessThan(Add(Pow(Symbol('z'), Rational(7, 3)), Mul(Integer(-1), log(Add(Pow(Add(Integer(-4), Mul(Integer(9), Pow(pi, Integer(2)))), Rational(1, 2)), Mul(Integer(3), pi)))), Mul(Integer(-1), E), log(Integer(2))), Mul(Integer(-1), sin(Mul(Pow(Add(Integer(64), Mul(Integer(-1), Integer(288), Pow(pi, Integer(2)))), Integer(-1)), Add(Mul(Integer(-1), Integer(144), Pow(pi, Integer(3))), Mul(Integer(-1), Integer(16), pi, Pow(Add(Mul(Integer(-1), Integer(72), Pow(pi, Integer(2))), Integer(16), Mul(Integer(81), Pow(pi, Integer(4)))), Rational(1, 2))))))))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Add(Mul(Integer(-1), Pow(Add(Integer(-1), Mul(Rational(1, 4), Pow(pi, Integer(2)))), Rational(1, 2))), Mul(Rational(1, 2), pi))), StrictLessThan(Add(Pow(Symbol('z'), Rational(7, 3)), Mul(Integer(-1), E), Mul(Integer(-1), log(Add(pi, Mul(Integer(-1), Pow(Add(Integer(-4), Pow(pi, Integer(2))), Rational(1, 2)))))), log(Integer(2))), Integer(0))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Add(Pow(Add(Integer(-1), Mul(Rational(1, 4), Pow(pi, Integer(2)))), Rational(1, 2)), Mul(Rational(1, 2), pi))), StrictLessThan(Add(Pow(Symbol('z'), Rational(7, 3)), Mul(Integer(-1), E), Mul(Integer(-1), log(Add(Pow(Add(Integer(-4), Pow(pi, Integer(2))), Rational(1, 2)), pi))), log(Integer(2))), Integer(0))), ExprCondPair(nan, true))]"
+      ],
+      "whole_subset_matches_native": true,
+      "self_check": {
+        "family": "solutions",
+        "precision_bits": 384,
+        "sympy_bela": {
+          "status": "passed",
+          "reason": "solution substitutions checked",
+          "checked": 15
+        },
+        "sympy": {
+          "status": "passed",
+          "reason": "solution substitutions checked",
+          "checked": 15
+        }
+      }
+    },
+    {
+      "id": "1794699727:207:actual-shrink",
+      "legacy_id": "1794699727:207",
+      "label": "actual-shrink",
+      "case": {
+        "desc": [
+          "fn",
+          "Max",
+          [
+            "sym",
+            "x"
+          ],
+          [
+            "int",
+            1
+          ]
+        ],
+        "kind": "expr",
+        "op": "solve",
+        "arg": null,
+        "seed": 1794699727,
+        "index": 207
+      },
+      "sympy": [
+        "err",
+        "NotImplementedError"
+      ],
+      "adopted": [
+        "ok",
+        "[]"
+      ],
+      "subset": [
+        "ok",
+        "[]"
+      ],
+      "whole_subset_matches_native": true,
+      "self_check": {
+        "family": "solutions",
+        "precision_bits": 384,
+        "sympy_bela": {
+          "status": "unknown",
+          "reason": "no enumerable exact solution",
+          "checked": 0
+        },
+        "sympy": {
+          "status": "unknown",
+          "reason": "no enumerable exact solution",
+          "checked": 0
+        }
+      }
+    },
+    {
+      "id": "1794702872:173:original",
+      "legacy_id": "1794702872:173",
+      "label": "original",
+      "case": {
+        "desc": [
+          "fn",
+          "cos",
+          [
+            "fn",
+            "Min",
+            [
+              "sub",
+              [
+                "sym",
+                "r"
+              ],
+              [
+                "rat",
+                7,
+                3
+              ]
+            ],
+            [
+              "fn",
+              "sech",
+              [
+                "sym",
+                "x"
+              ]
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "solve",
+        "arg": null,
+        "seed": 1794702872,
+        "index": 173
+      },
+      "sympy": [
+        "err",
+        "NotImplementedError"
+      ],
+      "adopted": [
+        "ok",
+        "[Piecewise(ExprCondPair(log(Mul(Integer(-1), Rational(2, 3), Pow(pi, Integer(-1)), Add(Integer(-1), Mul(Integer(-1), Pow(Add(Integer(1), Mul(Integer(-1), Rational(3, 2), pi)), Rational(1, 2)), Pow(Add(Integer(1), Mul(Rational(3, 2), pi)), Rational(1, 2)))))), StrictGreaterThan(Symbol('r', real=True), Mul(Pow(Add(Mul(Integer(-1), Integer(1679616), Pow(pi, Integer(4))), Mul(Integer(1492992), Pow(pi, Integer(2)))), Integer(-1)), Add(Mul(Integer(-1), Integer(279936), Pow(pi, Integer(3)), Pow(Add(Mul(Integer(-1), Integer(72), Pow(pi, Integer(2))), Integer(16), Mul(Integer(81), Pow(pi, Integer(4)))), Rational(1, 2))), Mul(Integer(-1), Integer(435456), Pow(pi, Integer(2)), Pow(Add(Mul(Integer(-1), Integer(72), Pow(pi, Integer(2))), Integer(16), Mul(Integer(81), Pow(pi, Integer(4)))), Rational(1, 2))), Mul(Integer(1741824), Pow(pi, Integer(2))), Mul(Integer(1119744), Pow(pi, Integer(3))))))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Mul(Integer(-1), Rational(2, 3), Pow(pi, Integer(-1)), Add(Integer(-1), Mul(Pow(Add(Integer(1), Mul(Integer(-1), Rational(3, 2), pi)), Rational(1, 2)), Pow(Add(Integer(1), Mul(Rational(3, 2), pi)), Rational(1, 2)))))), StrictGreaterThan(Symbol('r', real=True), Mul(Pow(Add(Mul(Integer(-1), Integer(1679616), Pow(pi, Integer(4))), Mul(Integer(1492992), Pow(pi, Integer(2)))), Integer(-1)), Add(Mul(Integer(-1), Integer(279936), Pow(pi, Integer(3)), Pow(Add(Mul(Integer(-1), Integer(72), Pow(pi, Integer(2))), Integer(16), Mul(Integer(81), Pow(pi, Integer(4)))), Rational(1, 2))), Mul(Integer(-1), Integer(435456), Pow(pi, Integer(2)), Pow(Add(Mul(Integer(-1), Integer(72), Pow(pi, Integer(2))), Integer(16), Mul(Integer(81), Pow(pi, Integer(4)))), Rational(1, 2))), Mul(Integer(1741824), Pow(pi, Integer(2))), Mul(Integer(1119744), Pow(pi, Integer(3))))))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Mul(Integer(2), Pow(pi, Integer(-1)), Add(Integer(1), Mul(Integer(-1), Pow(Add(Integer(1), Mul(Integer(-1), Rational(1, 4), Pow(pi, Integer(2)))), Rational(1, 2)))))), StrictGreaterThan(Symbol('r', real=True), Mul(Rational(1, 144), Pow(pi, Integer(-2)), Add(Mul(Integer(72), Pow(pi, Integer(3))), Mul(Integer(336), Pow(pi, Integer(2))))))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Mul(Integer(2), Pow(pi, Integer(-1)), Add(Integer(1), Pow(Add(Integer(1), Mul(Integer(-1), Rational(1, 4), Pow(pi, Integer(2)))), Rational(1, 2))))), StrictGreaterThan(Symbol('r', real=True), Mul(Rational(1, 144), Pow(pi, Integer(-2)), Add(Mul(Integer(72), Pow(pi, Integer(3))), Mul(Integer(336), Pow(pi, Integer(2))))))), ExprCondPair(nan, true))]"
+      ],
+      "subset": [
+        "ok",
+        "[Piecewise(ExprCondPair(log(Mul(Integer(-1), Rational(2, 3), Pow(pi, Integer(-1)), Add(Integer(-1), Mul(Integer(-1), Pow(Add(Integer(1), Mul(Integer(-1), Rational(3, 2), pi)), Rational(1, 2)), Pow(Add(Integer(1), Mul(Rational(3, 2), pi)), Rational(1, 2)))))), StrictGreaterThan(Symbol('r', real=True), Mul(Pow(Add(Mul(Integer(-1), Integer(1679616), Pow(pi, Integer(4))), Mul(Integer(1492992), Pow(pi, Integer(2)))), Integer(-1)), Add(Mul(Integer(-1), Integer(279936), Pow(pi, Integer(3)), Pow(Add(Mul(Integer(-1), Integer(72), Pow(pi, Integer(2))), Integer(16), Mul(Integer(81), Pow(pi, Integer(4)))), Rational(1, 2))), Mul(Integer(-1), Integer(435456), Pow(pi, Integer(2)), Pow(Add(Mul(Integer(-1), Integer(72), Pow(pi, Integer(2))), Integer(16), Mul(Integer(81), Pow(pi, Integer(4)))), Rational(1, 2))), Mul(Integer(1741824), Pow(pi, Integer(2))), Mul(Integer(1119744), Pow(pi, Integer(3))))))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Mul(Integer(-1), Rational(2, 3), Pow(pi, Integer(-1)), Add(Integer(-1), Mul(Pow(Add(Integer(1), Mul(Integer(-1), Rational(3, 2), pi)), Rational(1, 2)), Pow(Add(Integer(1), Mul(Rational(3, 2), pi)), Rational(1, 2)))))), StrictGreaterThan(Symbol('r', real=True), Mul(Pow(Add(Mul(Integer(-1), Integer(1679616), Pow(pi, Integer(4))), Mul(Integer(1492992), Pow(pi, Integer(2)))), Integer(-1)), Add(Mul(Integer(-1), Integer(279936), Pow(pi, Integer(3)), Pow(Add(Mul(Integer(-1), Integer(72), Pow(pi, Integer(2))), Integer(16), Mul(Integer(81), Pow(pi, Integer(4)))), Rational(1, 2))), Mul(Integer(-1), Integer(435456), Pow(pi, Integer(2)), Pow(Add(Mul(Integer(-1), Integer(72), Pow(pi, Integer(2))), Integer(16), Mul(Integer(81), Pow(pi, Integer(4)))), Rational(1, 2))), Mul(Integer(1741824), Pow(pi, Integer(2))), Mul(Integer(1119744), Pow(pi, Integer(3))))))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Mul(Integer(2), Pow(pi, Integer(-1)), Add(Integer(1), Mul(Integer(-1), Pow(Add(Integer(1), Mul(Integer(-1), Rational(1, 4), Pow(pi, Integer(2)))), Rational(1, 2)))))), StrictGreaterThan(Symbol('r', real=True), Mul(Rational(1, 144), Pow(pi, Integer(-2)), Add(Mul(Integer(72), Pow(pi, Integer(3))), Mul(Integer(336), Pow(pi, Integer(2))))))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Mul(Integer(2), Pow(pi, Integer(-1)), Add(Integer(1), Pow(Add(Integer(1), Mul(Integer(-1), Rational(1, 4), Pow(pi, Integer(2)))), Rational(1, 2))))), StrictGreaterThan(Symbol('r', real=True), Mul(Rational(1, 144), Pow(pi, Integer(-2)), Add(Mul(Integer(72), Pow(pi, Integer(3))), Mul(Integer(336), Pow(pi, Integer(2))))))), ExprCondPair(nan, true))]"
+      ],
+      "whole_subset_matches_native": true,
+      "self_check": {
+        "family": "solutions",
+        "precision_bits": 384,
+        "sympy_bela": {
+          "status": "unknown",
+          "reason": "no enumerable exact solution",
+          "checked": 0
+        },
+        "sympy": {
+          "status": "unknown",
+          "reason": "no enumerable exact solution",
+          "checked": 0
+        }
+      }
+    },
+    {
+      "id": "1794702872:173:actual-shrink",
+      "legacy_id": "1794702872:173",
+      "label": "actual-shrink",
+      "case": {
+        "desc": [
+          "fn",
+          "Min",
+          [
+            "int",
+            0
+          ],
+          [
+            "fn",
+            "sech",
+            [
+              "sym",
+              "x"
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "solve",
+        "arg": null,
+        "seed": 1794702872,
+        "index": 173
+      },
+      "sympy": [
+        "err",
+        "NotImplementedError"
+      ],
+      "adopted": [
+        "ok",
+        "[]"
+      ],
+      "subset": [
+        "ok",
+        "[]"
+      ],
+      "whole_subset_matches_native": true,
+      "self_check": {
+        "family": "solutions",
+        "precision_bits": 384,
+        "sympy_bela": {
+          "status": "unknown",
+          "reason": "no enumerable exact solution",
+          "checked": 0
+        },
+        "sympy": {
+          "status": "unknown",
+          "reason": "no enumerable exact solution",
+          "checked": 0
+        }
+      }
+    },
+    {
+      "id": "1794710309:46:original",
+      "legacy_id": "1794710309:46",
+      "label": "original",
+      "case": {
+        "desc": [
+          "fn",
+          "Min",
+          [
+            "sym",
+            "x"
+          ],
+          [
+            "fn",
+            "cos",
+            [
+              "sym",
+              "x"
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "solve",
+        "arg": null,
+        "seed": 1794710309,
+        "index": 46
+      },
+      "sympy": [
+        "err",
+        "NotImplementedError"
+      ],
+      "adopted": [
+        "ok",
+        "[Integer(0), Mul(Rational(1, 2), pi), Mul(Rational(3, 2), pi)]"
+      ],
+      "subset": [
+        "ok",
+        "[Integer(0), Mul(Rational(1, 2), pi), Mul(Rational(3, 2), pi)]"
+      ],
+      "whole_subset_matches_native": true,
+      "self_check": {
+        "family": "solutions",
+        "precision_bits": 384,
+        "sympy_bela": {
+          "status": "passed",
+          "reason": "solution substitutions checked",
+          "checked": 60
+        },
+        "sympy": {
+          "status": "passed",
+          "reason": "solution substitutions checked",
+          "checked": 60
+        }
+      }
+    },
+    {
+      "id": "1794710309:46:actual-shrink",
+      "legacy_id": "1794710309:46",
+      "label": "actual-shrink",
+      "case": {
+        "desc": [
+          "fn",
+          "Min",
+          [
+            "sym",
+            "x"
+          ],
+          [
+            "int",
+            1
+          ]
+        ],
+        "kind": "expr",
+        "op": "solve",
+        "arg": null,
+        "seed": 1794710309,
+        "index": 46
+      },
+      "sympy": [
+        "err",
+        "NotImplementedError"
+      ],
+      "adopted": [
+        "ok",
+        "[Integer(0)]"
+      ],
+      "subset": [
+        "ok",
+        "[Integer(0)]"
+      ],
+      "whole_subset_matches_native": true,
+      "self_check": {
+        "family": "solutions",
+        "precision_bits": 384,
+        "sympy_bela": {
+          "status": "passed",
+          "reason": "solution substitutions checked",
+          "checked": 20
+        },
+        "sympy": {
+          "status": "passed",
+          "reason": "solution substitutions checked",
+          "checked": 20
+        }
+      }
+    }
+  ],
+  "master_original_audit": [
+    {
+      "id": "1794699727:207",
+      "label": "original",
+      "case": {
+        "desc": [
+          "fn",
+          "Max",
+          [
+            "fn",
+            "cos",
+            [
+              "fn",
+              "cosh",
+              [
+                "sym",
+                "x"
+              ]
+            ]
+          ],
+          [
+            "sub",
+            [
+              "pow",
+              [
+                "sym",
+                "z"
+              ],
+              [
+                "rat",
+                7,
+                3
+              ]
+            ],
+            [
+              "add",
+              [
+                "const",
+                "E"
+              ],
+              [
+                "sym",
+                "x"
+              ]
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "solve",
+        "arg": null,
+        "seed": 1794699727,
+        "index": 207
+      },
+      "sympy114": [
+        "err",
+        "NotImplementedError"
+      ],
+      "native": [
+        "ok",
+        "[Piecewise(ExprCondPair(Add(Pow(Symbol('z'), Rational(7, 3)), Mul(Integer(-1), E)), LessThan(cos(cosh(Add(Pow(Symbol('z'), Rational(7, 3)), Mul(Integer(-1), E)))), Integer(0))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Add(Mul(Integer(-1), Pow(Add(Integer(-1), Mul(Rational(3, 2), pi)), Rational(1, 2)), Pow(Add(Integer(1), Mul(Rational(3, 2), pi)), Rational(1, 2))), Mul(Rational(3, 2), pi))), StrictLessThan(Add(Pow(Symbol('z'), Rational(7, 3)), Mul(Integer(-1), E), log(Integer(2)), Mul(Integer(-1), log(Add(Mul(Integer(-1), Pow(Add(Integer(-4), Mul(Integer(9), Pow(pi, Integer(2)))), Rational(1, 2))), Mul(Integer(3), pi))))), Mul(Integer(-1), sin(Mul(Pow(Add(Integer(64), Mul(Integer(-1), Integer(288), Pow(pi, Integer(2)))), Integer(-1)), Add(Mul(Integer(-1), Integer(144), Pow(pi, Integer(3))), Mul(Integer(-1), Integer(16), pi, Pow(Add(Mul(Integer(-1), Integer(72), Pow(pi, Integer(2))), Integer(16), Mul(Integer(81), Pow(pi, Integer(4)))), Rational(1, 2))))))))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Add(Mul(Pow(Add(Integer(-1), Mul(Rational(3, 2), pi)), Rational(1, 2)), Pow(Add(Integer(1), Mul(Rational(3, 2), pi)), Rational(1, 2))), Mul(Rational(3, 2), pi))), StrictLessThan(Add(Pow(Symbol('z'), Rational(7, 3)), Mul(Integer(-1), log(Add(Pow(Add(Integer(-4), Mul(Integer(9), Pow(pi, Integer(2)))), Rational(1, 2)), Mul(Integer(3), pi)))), Mul(Integer(-1), E), log(Integer(2))), Mul(Integer(-1), sin(Mul(Pow(Add(Integer(64), Mul(Integer(-1), Integer(288), Pow(pi, Integer(2)))), Integer(-1)), Add(Mul(Integer(-1), Integer(144), Pow(pi, Integer(3))), Mul(Integer(-1), Integer(16), pi, Pow(Add(Mul(Integer(-1), Integer(72), Pow(pi, Integer(2))), Integer(16), Mul(Integer(81), Pow(pi, Integer(4)))), Rational(1, 2))))))))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Add(Mul(Integer(-1), Pow(Add(Integer(-1), Mul(Rational(1, 4), Pow(pi, Integer(2)))), Rational(1, 2))), Mul(Rational(1, 2), pi))), StrictLessThan(Add(Pow(Symbol('z'), Rational(7, 3)), Mul(Integer(-1), E), Mul(Integer(-1), log(Add(pi, Mul(Integer(-1), Pow(Add(Integer(-4), Pow(pi, Integer(2))), Rational(1, 2)))))), log(Integer(2))), Integer(0))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Add(Pow(Add(Integer(-1), Mul(Rational(1, 4), Pow(pi, Integer(2)))), Rational(1, 2)), Mul(Rational(1, 2), pi))), StrictLessThan(Add(Pow(Symbol('z'), Rational(7, 3)), Mul(Integer(-1), E), Mul(Integer(-1), log(Add(Pow(Add(Integer(-4), Pow(pi, Integer(2))), Rational(1, 2)), pi))), log(Integer(2))), Integer(0))), ExprCondPair(nan, true))]"
+      ],
+      "master": [
+        "ok",
+        "[Piecewise(ExprCondPair(Add(Pow(Symbol('z'), Rational(7, 3)), Mul(Integer(-1), E)), LessThan(cos(cosh(Add(Pow(Symbol('z'), Rational(7, 3)), Mul(Integer(-1), E)))), Integer(0))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Add(Mul(Rational(3, 2), pi), Mul(Integer(-1), Pow(Add(Integer(1), Mul(Rational(3, 2), pi)), Rational(1, 2)), Pow(Add(Integer(-1), Mul(Rational(3, 2), pi)), Rational(1, 2))))), StrictGreaterThan(Add(E, Mul(Integer(-1), Pow(Symbol('z'), Rational(7, 3))), log(Add(Mul(Rational(-1, 2), Pow(Add(Integer(-4), Mul(Integer(9), Pow(pi, Integer(2)))), Rational(1, 2))), Mul(Rational(3, 2), pi)))), sin(Mul(Pow(Add(Integer(16), Mul(Integer(-72), Pow(pi, Integer(2)))), Integer(-1)), Add(Mul(Integer(-36), Pow(pi, Integer(3))), Mul(Integer(-4), pi, Pow(Add(Integer(16), Mul(Integer(-72), Pow(pi, Integer(2))), Mul(Integer(81), Pow(pi, Integer(4)))), Rational(1, 2)))))))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Add(Mul(Rational(3, 2), pi), Mul(Pow(Add(Integer(1), Mul(Rational(3, 2), pi)), Rational(1, 2)), Pow(Add(Integer(-1), Mul(Rational(3, 2), pi)), Rational(1, 2))))), StrictGreaterThan(Add(E, Mul(Integer(-1), Pow(Symbol('z'), Rational(7, 3))), log(Add(Mul(Rational(1, 2), Pow(Add(Integer(-4), Mul(Integer(9), Pow(pi, Integer(2)))), Rational(1, 2))), Mul(Rational(3, 2), pi)))), sin(Mul(Pow(Add(Integer(16), Mul(Integer(-72), Pow(pi, Integer(2)))), Integer(-1)), Add(Mul(Integer(-36), Pow(pi, Integer(3))), Mul(Integer(-4), pi, Pow(Add(Integer(16), Mul(Integer(-72), Pow(pi, Integer(2))), Mul(Integer(81), Pow(pi, Integer(4)))), Rational(1, 2)))))))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Add(Mul(Rational(1, 2), pi), Mul(Integer(-1), Pow(Add(Integer(-1), Mul(Rational(1, 4), Pow(pi, Integer(2)))), Rational(1, 2))))), StrictGreaterThan(Add(E, Mul(Integer(-1), Pow(Symbol('z'), Rational(7, 3))), log(Add(Mul(Rational(1, 2), pi), Mul(Rational(-1, 2), Pow(Add(Integer(-4), Pow(pi, Integer(2))), Rational(1, 2)))))), Integer(0))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Add(Pow(Add(Integer(-1), Mul(Rational(1, 4), Pow(pi, Integer(2)))), Rational(1, 2)), Mul(Rational(1, 2), pi))), StrictGreaterThan(Add(E, Mul(Integer(-1), Pow(Symbol('z'), Rational(7, 3))), log(Add(Mul(Rational(1, 2), pi), Mul(Rational(1, 2), Pow(Add(Integer(-4), Pow(pi, Integer(2))), Rational(1, 2)))))), Integer(0))), ExprCondPair(nan, true))]"
+      ],
+      "whole_master_matches_native": false
+    },
+    {
+      "id": "1794702872:173",
+      "label": "original",
+      "case": {
+        "desc": [
+          "fn",
+          "cos",
+          [
+            "fn",
+            "Min",
+            [
+              "sub",
+              [
+                "sym",
+                "r"
+              ],
+              [
+                "rat",
+                7,
+                3
+              ]
+            ],
+            [
+              "fn",
+              "sech",
+              [
+                "sym",
+                "x"
+              ]
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "solve",
+        "arg": null,
+        "seed": 1794702872,
+        "index": 173
+      },
+      "sympy114": [
+        "err",
+        "NotImplementedError"
+      ],
+      "native": [
+        "ok",
+        "[Piecewise(ExprCondPair(log(Mul(Integer(-1), Rational(2, 3), Pow(pi, Integer(-1)), Add(Integer(-1), Mul(Integer(-1), Pow(Add(Integer(1), Mul(Integer(-1), Rational(3, 2), pi)), Rational(1, 2)), Pow(Add(Integer(1), Mul(Rational(3, 2), pi)), Rational(1, 2)))))), StrictGreaterThan(Symbol('r', real=True), Mul(Pow(Add(Mul(Integer(-1), Integer(1679616), Pow(pi, Integer(4))), Mul(Integer(1492992), Pow(pi, Integer(2)))), Integer(-1)), Add(Mul(Integer(-1), Integer(279936), Pow(pi, Integer(3)), Pow(Add(Mul(Integer(-1), Integer(72), Pow(pi, Integer(2))), Integer(16), Mul(Integer(81), Pow(pi, Integer(4)))), Rational(1, 2))), Mul(Integer(-1), Integer(435456), Pow(pi, Integer(2)), Pow(Add(Mul(Integer(-1), Integer(72), Pow(pi, Integer(2))), Integer(16), Mul(Integer(81), Pow(pi, Integer(4)))), Rational(1, 2))), Mul(Integer(1741824), Pow(pi, Integer(2))), Mul(Integer(1119744), Pow(pi, Integer(3))))))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Mul(Integer(-1), Rational(2, 3), Pow(pi, Integer(-1)), Add(Integer(-1), Mul(Pow(Add(Integer(1), Mul(Integer(-1), Rational(3, 2), pi)), Rational(1, 2)), Pow(Add(Integer(1), Mul(Rational(3, 2), pi)), Rational(1, 2)))))), StrictGreaterThan(Symbol('r', real=True), Mul(Pow(Add(Mul(Integer(-1), Integer(1679616), Pow(pi, Integer(4))), Mul(Integer(1492992), Pow(pi, Integer(2)))), Integer(-1)), Add(Mul(Integer(-1), Integer(279936), Pow(pi, Integer(3)), Pow(Add(Mul(Integer(-1), Integer(72), Pow(pi, Integer(2))), Integer(16), Mul(Integer(81), Pow(pi, Integer(4)))), Rational(1, 2))), Mul(Integer(-1), Integer(435456), Pow(pi, Integer(2)), Pow(Add(Mul(Integer(-1), Integer(72), Pow(pi, Integer(2))), Integer(16), Mul(Integer(81), Pow(pi, Integer(4)))), Rational(1, 2))), Mul(Integer(1741824), Pow(pi, Integer(2))), Mul(Integer(1119744), Pow(pi, Integer(3))))))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Mul(Integer(2), Pow(pi, Integer(-1)), Add(Integer(1), Mul(Integer(-1), Pow(Add(Integer(1), Mul(Integer(-1), Rational(1, 4), Pow(pi, Integer(2)))), Rational(1, 2)))))), StrictGreaterThan(Symbol('r', real=True), Mul(Rational(1, 144), Pow(pi, Integer(-2)), Add(Mul(Integer(72), Pow(pi, Integer(3))), Mul(Integer(336), Pow(pi, Integer(2))))))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Mul(Integer(2), Pow(pi, Integer(-1)), Add(Integer(1), Pow(Add(Integer(1), Mul(Integer(-1), Rational(1, 4), Pow(pi, Integer(2)))), Rational(1, 2))))), StrictGreaterThan(Symbol('r', real=True), Mul(Rational(1, 144), Pow(pi, Integer(-2)), Add(Mul(Integer(72), Pow(pi, Integer(3))), Mul(Integer(336), Pow(pi, Integer(2))))))), ExprCondPair(nan, true))]"
+      ],
+      "master": [
+        "ok",
+        "[Piecewise(ExprCondPair(log(Mul(Rational(-2, 3), Pow(pi, Integer(-1)), Add(Integer(-1), Mul(Integer(-1), Pow(Add(Integer(1), Mul(Rational(-3, 2), pi)), Rational(1, 2)), Pow(Add(Integer(1), Mul(Rational(3, 2), pi)), Rational(1, 2)))))), StrictGreaterThan(Add(Mul(Integer(18), pi), Mul(Integer(27), Symbol('r', real=True), Pow(pi, Integer(2)))), Add(Integer(-28), Mul(Integer(7), Pow(Add(Integer(16), Mul(Integer(-72), Pow(pi, Integer(2))), Mul(Integer(81), Pow(pi, Integer(4)))), Rational(1, 2))), Mul(Integer(24), Symbol('r', real=True)), Mul(Rational(9, 2), pi, Pow(Add(Integer(16), Mul(Integer(-72), Pow(pi, Integer(2))), Mul(Integer(81), Pow(pi, Integer(4)))), Rational(1, 2)))))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Mul(Rational(-2, 3), Pow(pi, Integer(-1)), Add(Integer(-1), Mul(Pow(Add(Integer(1), Mul(Rational(-3, 2), pi)), Rational(1, 2)), Pow(Add(Integer(1), Mul(Rational(3, 2), pi)), Rational(1, 2)))))), StrictGreaterThan(Add(Mul(Integer(18), pi), Mul(Integer(27), Symbol('r', real=True), Pow(pi, Integer(2)))), Add(Integer(-28), Mul(Integer(7), Pow(Add(Integer(16), Mul(Integer(-72), Pow(pi, Integer(2))), Mul(Integer(81), Pow(pi, Integer(4)))), Rational(1, 2))), Mul(Integer(24), Symbol('r', real=True)), Mul(Rational(9, 2), pi, Pow(Add(Integer(16), Mul(Integer(-72), Pow(pi, Integer(2))), Mul(Integer(81), Pow(pi, Integer(4)))), Rational(1, 2)))))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Mul(Integer(2), Pow(pi, Integer(-1)), Add(Integer(1), Mul(Integer(-1), Pow(Add(Integer(1), Mul(Rational(-1, 4), Pow(pi, Integer(2)))), Rational(1, 2)))))), StrictGreaterThan(Symbol('r', real=True), Add(Rational(7, 3), Mul(Rational(1, 2), pi)))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Mul(Integer(2), Pow(pi, Integer(-1)), Add(Integer(1), Pow(Add(Integer(1), Mul(Rational(-1, 4), Pow(pi, Integer(2)))), Rational(1, 2))))), StrictGreaterThan(Symbol('r', real=True), Add(Rational(7, 3), Mul(Rational(1, 2), pi)))), ExprCondPair(nan, true))]"
+      ],
+      "whole_master_matches_native": false
+    },
+    {
+      "id": "1794710309:46",
+      "label": "original",
+      "case": {
+        "desc": [
+          "fn",
+          "Min",
+          [
+            "sym",
+            "x"
+          ],
+          [
+            "fn",
+            "cos",
+            [
+              "sym",
+              "x"
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "solve",
+        "arg": null,
+        "seed": 1794710309,
+        "index": 46
+      },
+      "sympy114": [
+        "err",
+        "NotImplementedError"
+      ],
+      "native": [
+        "ok",
+        "[Integer(0), Mul(Rational(1, 2), pi), Mul(Rational(3, 2), pi)]"
+      ],
+      "master": [
+        "ok",
+        "[Integer(0), Mul(Rational(1, 2), pi), Mul(Rational(3, 2), pi)]"
+      ],
+      "whole_master_matches_native": true
+    }
+  ],
+  "shrink": [
+    {
+      "id": "1794699727:207",
+      "case": {
+        "desc": [
+          "fn",
+          "Max",
+          [
+            "sym",
+            "x"
+          ],
+          [
+            "int",
+            1
+          ]
+        ],
+        "kind": "expr",
+        "op": "solve",
+        "arg": null,
+        "seed": 1794699727,
+        "index": 207
+      },
+      "tries": 48
+    },
+    {
+      "id": "1794702872:173",
+      "case": {
+        "desc": [
+          "fn",
+          "Min",
+          [
+            "int",
+            0
+          ],
+          [
+            "fn",
+            "sech",
+            [
+              "sym",
+              "x"
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "solve",
+        "arg": null,
+        "seed": 1794702872,
+        "index": 173
+      },
+      "tries": 30
+    },
+    {
+      "id": "1794710309:46",
+      "case": {
+        "desc": [
+          "fn",
+          "Min",
+          [
+            "sym",
+            "x"
+          ],
+          [
+            "int",
+            1
+          ]
+        ],
+        "kind": "expr",
+        "op": "solve",
+        "arg": null,
+        "seed": 1794710309,
+        "index": 46
+      },
+      "tries": 17
+    }
+  ],
+  "scope": "Three existing #28435 adoptions, not a new solver or proof of solution-set completeness. Unknown Arb statuses are not successes.",
+  "confirmation": [
+    {
+      "seed": 0,
+      "id": "1794699727:207:original",
+      "sympy": [
+        "err",
+        "NotImplementedError"
+      ],
+      "sympy_t": 4.7288,
+      "sympy_bela": [
+        "ok",
+        "[Piecewise(ExprCondPair(Add(Pow(Symbol('z'), Rational(7, 3)), Mul(Integer(-1), E)), LessThan(cos(cosh(Add(Pow(Symbol('z'), Rational(7, 3)), Mul(Integer(-1), E)))), Integer(0))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Add(Mul(Integer(-1), Pow(Add(Integer(-1), Mul(Rational(3, 2), pi)), Rational(1, 2)), Pow(Add(Integer(1), Mul(Rational(3, 2), pi)), Rational(1, 2))), Mul(Rational(3, 2), pi))), StrictLessThan(Add(Pow(Symbol('z'), Rational(7, 3)), Mul(Integer(-1), E), log(Integer(2)), Mul(Integer(-1), log(Add(Mul(Integer(-1), Pow(Add(Integer(-4), Mul(Integer(9), Pow(pi, Integer(2)))), Rational(1, 2))), Mul(Integer(3), pi))))), Mul(Integer(-1), sin(Mul(Pow(Add(Integer(64), Mul(Integer(-1), Integer(288), Pow(pi, Integer(2)))), Integer(-1)), Add(Mul(Integer(-1), Integer(144), Pow(pi, Integer(3))), Mul(Integer(-1), Integer(16), pi, Pow(Add(Mul(Integer(-1), Integer(72), Pow(pi, Integer(2))), Integer(16), Mul(Integer(81), Pow(pi, Integer(4)))), Rational(1, 2))))))))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Add(Mul(Pow(Add(Integer(-1), Mul(Rational(3, 2), pi)), Rational(1, 2)), Pow(Add(Integer(1), Mul(Rational(3, 2), pi)), Rational(1, 2))), Mul(Rational(3, 2), pi))), StrictLessThan(Add(Pow(Symbol('z'), Rational(7, 3)), Mul(Integer(-1), log(Add(Pow(Add(Integer(-4), Mul(Integer(9), Pow(pi, Integer(2)))), Rational(1, 2)), Mul(Integer(3), pi)))), Mul(Integer(-1), E), log(Integer(2))), Mul(Integer(-1), sin(Mul(Pow(Add(Integer(64), Mul(Integer(-1), Integer(288), Pow(pi, Integer(2)))), Integer(-1)), Add(Mul(Integer(-1), Integer(144), Pow(pi, Integer(3))), Mul(Integer(-1), Integer(16), pi, Pow(Add(Mul(Integer(-1), Integer(72), Pow(pi, Integer(2))), Integer(16), Mul(Integer(81), Pow(pi, Integer(4)))), Rational(1, 2))))))))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Add(Mul(Integer(-1), Pow(Add(Integer(-1), Mul(Rational(1, 4), Pow(pi, Integer(2)))), Rational(1, 2))), Mul(Rational(1, 2), pi))), StrictLessThan(Add(Pow(Symbol('z'), Rational(7, 3)), Mul(Integer(-1), E), Mul(Integer(-1), log(Add(pi, Mul(Integer(-1), Pow(Add(Integer(-4), Pow(pi, Integer(2))), Rational(1, 2)))))), log(Integer(2))), Integer(0))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Add(Pow(Add(Integer(-1), Mul(Rational(1, 4), Pow(pi, Integer(2)))), Rational(1, 2)), Mul(Rational(1, 2), pi))), StrictLessThan(Add(Pow(Symbol('z'), Rational(7, 3)), Mul(Integer(-1), E), Mul(Integer(-1), log(Add(Pow(Add(Integer(-4), Pow(pi, Integer(2))), Rational(1, 2)), pi))), log(Integer(2))), Integer(0))), ExprCondPair(nan, true))]"
+      ],
+      "bela_t": 1.0494,
+      "isolated_subset": [
+        "ok",
+        "[Piecewise(ExprCondPair(Add(Pow(Symbol('z'), Rational(7, 3)), Mul(Integer(-1), E)), LessThan(cos(cosh(Add(Pow(Symbol('z'), Rational(7, 3)), Mul(Integer(-1), E)))), Integer(0))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Add(Mul(Integer(-1), Pow(Add(Integer(-1), Mul(Rational(3, 2), pi)), Rational(1, 2)), Pow(Add(Integer(1), Mul(Rational(3, 2), pi)), Rational(1, 2))), Mul(Rational(3, 2), pi))), StrictLessThan(Add(Pow(Symbol('z'), Rational(7, 3)), Mul(Integer(-1), E), log(Integer(2)), Mul(Integer(-1), log(Add(Mul(Integer(-1), Pow(Add(Integer(-4), Mul(Integer(9), Pow(pi, Integer(2)))), Rational(1, 2))), Mul(Integer(3), pi))))), Mul(Integer(-1), sin(Mul(Pow(Add(Integer(64), Mul(Integer(-1), Integer(288), Pow(pi, Integer(2)))), Integer(-1)), Add(Mul(Integer(-1), Integer(144), Pow(pi, Integer(3))), Mul(Integer(-1), Integer(16), pi, Pow(Add(Mul(Integer(-1), Integer(72), Pow(pi, Integer(2))), Integer(16), Mul(Integer(81), Pow(pi, Integer(4)))), Rational(1, 2))))))))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Add(Mul(Pow(Add(Integer(-1), Mul(Rational(3, 2), pi)), Rational(1, 2)), Pow(Add(Integer(1), Mul(Rational(3, 2), pi)), Rational(1, 2))), Mul(Rational(3, 2), pi))), StrictLessThan(Add(Pow(Symbol('z'), Rational(7, 3)), Mul(Integer(-1), log(Add(Pow(Add(Integer(-4), Mul(Integer(9), Pow(pi, Integer(2)))), Rational(1, 2)), Mul(Integer(3), pi)))), Mul(Integer(-1), E), log(Integer(2))), Mul(Integer(-1), sin(Mul(Pow(Add(Integer(64), Mul(Integer(-1), Integer(288), Pow(pi, Integer(2)))), Integer(-1)), Add(Mul(Integer(-1), Integer(144), Pow(pi, Integer(3))), Mul(Integer(-1), Integer(16), pi, Pow(Add(Mul(Integer(-1), Integer(72), Pow(pi, Integer(2))), Integer(16), Mul(Integer(81), Pow(pi, Integer(4)))), Rational(1, 2))))))))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Add(Mul(Integer(-1), Pow(Add(Integer(-1), Mul(Rational(1, 4), Pow(pi, Integer(2)))), Rational(1, 2))), Mul(Rational(1, 2), pi))), StrictLessThan(Add(Pow(Symbol('z'), Rational(7, 3)), Mul(Integer(-1), E), Mul(Integer(-1), log(Add(pi, Mul(Integer(-1), Pow(Add(Integer(-4), Pow(pi, Integer(2))), Rational(1, 2)))))), log(Integer(2))), Integer(0))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Add(Pow(Add(Integer(-1), Mul(Rational(1, 4), Pow(pi, Integer(2)))), Rational(1, 2)), Mul(Rational(1, 2), pi))), StrictLessThan(Add(Pow(Symbol('z'), Rational(7, 3)), Mul(Integer(-1), E), Mul(Integer(-1), log(Add(Pow(Add(Integer(-4), Pow(pi, Integer(2))), Rational(1, 2)), pi))), log(Integer(2))), Integer(0))), ExprCondPair(nan, true))]"
+      ]
+    },
+    {
+      "seed": 0,
+      "id": "1794699727:207:actual-shrink",
+      "sympy": [
+        "err",
+        "NotImplementedError"
+      ],
+      "sympy_t": 0.0868,
+      "sympy_bela": [
+        "ok",
+        "[]"
+      ],
+      "bela_t": 0.0004,
+      "isolated_subset": [
+        "ok",
+        "[]"
+      ]
+    },
+    {
+      "seed": 0,
+      "id": "1794702872:173:original",
+      "sympy": [
+        "err",
+        "NotImplementedError"
+      ],
+      "sympy_t": 2.0864,
+      "sympy_bela": [
+        "ok",
+        "[Piecewise(ExprCondPair(log(Mul(Integer(-1), Rational(2, 3), Pow(pi, Integer(-1)), Add(Integer(-1), Mul(Integer(-1), Pow(Add(Integer(1), Mul(Integer(-1), Rational(3, 2), pi)), Rational(1, 2)), Pow(Add(Integer(1), Mul(Rational(3, 2), pi)), Rational(1, 2)))))), StrictGreaterThan(Symbol('r', real=True), Mul(Pow(Add(Mul(Integer(-1), Integer(1679616), Pow(pi, Integer(4))), Mul(Integer(1492992), Pow(pi, Integer(2)))), Integer(-1)), Add(Mul(Integer(-1), Integer(279936), Pow(pi, Integer(3)), Pow(Add(Mul(Integer(-1), Integer(72), Pow(pi, Integer(2))), Integer(16), Mul(Integer(81), Pow(pi, Integer(4)))), Rational(1, 2))), Mul(Integer(-1), Integer(435456), Pow(pi, Integer(2)), Pow(Add(Mul(Integer(-1), Integer(72), Pow(pi, Integer(2))), Integer(16), Mul(Integer(81), Pow(pi, Integer(4)))), Rational(1, 2))), Mul(Integer(1741824), Pow(pi, Integer(2))), Mul(Integer(1119744), Pow(pi, Integer(3))))))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Mul(Integer(-1), Rational(2, 3), Pow(pi, Integer(-1)), Add(Integer(-1), Mul(Pow(Add(Integer(1), Mul(Integer(-1), Rational(3, 2), pi)), Rational(1, 2)), Pow(Add(Integer(1), Mul(Rational(3, 2), pi)), Rational(1, 2)))))), StrictGreaterThan(Symbol('r', real=True), Mul(Pow(Add(Mul(Integer(-1), Integer(1679616), Pow(pi, Integer(4))), Mul(Integer(1492992), Pow(pi, Integer(2)))), Integer(-1)), Add(Mul(Integer(-1), Integer(279936), Pow(pi, Integer(3)), Pow(Add(Mul(Integer(-1), Integer(72), Pow(pi, Integer(2))), Integer(16), Mul(Integer(81), Pow(pi, Integer(4)))), Rational(1, 2))), Mul(Integer(-1), Integer(435456), Pow(pi, Integer(2)), Pow(Add(Mul(Integer(-1), Integer(72), Pow(pi, Integer(2))), Integer(16), Mul(Integer(81), Pow(pi, Integer(4)))), Rational(1, 2))), Mul(Integer(1741824), Pow(pi, Integer(2))), Mul(Integer(1119744), Pow(pi, Integer(3))))))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Mul(Integer(2), Pow(pi, Integer(-1)), Add(Integer(1), Mul(Integer(-1), Pow(Add(Integer(1), Mul(Integer(-1), Rational(1, 4), Pow(pi, Integer(2)))), Rational(1, 2)))))), StrictGreaterThan(Symbol('r', real=True), Mul(Rational(1, 144), Pow(pi, Integer(-2)), Add(Mul(Integer(72), Pow(pi, Integer(3))), Mul(Integer(336), Pow(pi, Integer(2))))))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Mul(Integer(2), Pow(pi, Integer(-1)), Add(Integer(1), Pow(Add(Integer(1), Mul(Integer(-1), Rational(1, 4), Pow(pi, Integer(2)))), Rational(1, 2))))), StrictGreaterThan(Symbol('r', real=True), Mul(Rational(1, 144), Pow(pi, Integer(-2)), Add(Mul(Integer(72), Pow(pi, Integer(3))), Mul(Integer(336), Pow(pi, Integer(2))))))), ExprCondPair(nan, true))]"
+      ],
+      "bela_t": 0.1486,
+      "isolated_subset": [
+        "ok",
+        "[Piecewise(ExprCondPair(log(Mul(Integer(-1), Rational(2, 3), Pow(pi, Integer(-1)), Add(Integer(-1), Mul(Integer(-1), Pow(Add(Integer(1), Mul(Integer(-1), Rational(3, 2), pi)), Rational(1, 2)), Pow(Add(Integer(1), Mul(Rational(3, 2), pi)), Rational(1, 2)))))), StrictGreaterThan(Symbol('r', real=True), Mul(Pow(Add(Mul(Integer(-1), Integer(1679616), Pow(pi, Integer(4))), Mul(Integer(1492992), Pow(pi, Integer(2)))), Integer(-1)), Add(Mul(Integer(-1), Integer(279936), Pow(pi, Integer(3)), Pow(Add(Mul(Integer(-1), Integer(72), Pow(pi, Integer(2))), Integer(16), Mul(Integer(81), Pow(pi, Integer(4)))), Rational(1, 2))), Mul(Integer(-1), Integer(435456), Pow(pi, Integer(2)), Pow(Add(Mul(Integer(-1), Integer(72), Pow(pi, Integer(2))), Integer(16), Mul(Integer(81), Pow(pi, Integer(4)))), Rational(1, 2))), Mul(Integer(1741824), Pow(pi, Integer(2))), Mul(Integer(1119744), Pow(pi, Integer(3))))))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Mul(Integer(-1), Rational(2, 3), Pow(pi, Integer(-1)), Add(Integer(-1), Mul(Pow(Add(Integer(1), Mul(Integer(-1), Rational(3, 2), pi)), Rational(1, 2)), Pow(Add(Integer(1), Mul(Rational(3, 2), pi)), Rational(1, 2)))))), StrictGreaterThan(Symbol('r', real=True), Mul(Pow(Add(Mul(Integer(-1), Integer(1679616), Pow(pi, Integer(4))), Mul(Integer(1492992), Pow(pi, Integer(2)))), Integer(-1)), Add(Mul(Integer(-1), Integer(279936), Pow(pi, Integer(3)), Pow(Add(Mul(Integer(-1), Integer(72), Pow(pi, Integer(2))), Integer(16), Mul(Integer(81), Pow(pi, Integer(4)))), Rational(1, 2))), Mul(Integer(-1), Integer(435456), Pow(pi, Integer(2)), Pow(Add(Mul(Integer(-1), Integer(72), Pow(pi, Integer(2))), Integer(16), Mul(Integer(81), Pow(pi, Integer(4)))), Rational(1, 2))), Mul(Integer(1741824), Pow(pi, Integer(2))), Mul(Integer(1119744), Pow(pi, Integer(3))))))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Mul(Integer(2), Pow(pi, Integer(-1)), Add(Integer(1), Mul(Integer(-1), Pow(Add(Integer(1), Mul(Integer(-1), Rational(1, 4), Pow(pi, Integer(2)))), Rational(1, 2)))))), StrictGreaterThan(Symbol('r', real=True), Mul(Rational(1, 144), Pow(pi, Integer(-2)), Add(Mul(Integer(72), Pow(pi, Integer(3))), Mul(Integer(336), Pow(pi, Integer(2))))))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Mul(Integer(2), Pow(pi, Integer(-1)), Add(Integer(1), Pow(Add(Integer(1), Mul(Integer(-1), Rational(1, 4), Pow(pi, Integer(2)))), Rational(1, 2))))), StrictGreaterThan(Symbol('r', real=True), Mul(Rational(1, 144), Pow(pi, Integer(-2)), Add(Mul(Integer(72), Pow(pi, Integer(3))), Mul(Integer(336), Pow(pi, Integer(2))))))), ExprCondPair(nan, true))]"
+      ]
+    },
+    {
+      "seed": 0,
+      "id": "1794702872:173:actual-shrink",
+      "sympy": [
+        "err",
+        "NotImplementedError"
+      ],
+      "sympy_t": 0.2139,
+      "sympy_bela": [
+        "ok",
+        "[]"
+      ],
+      "bela_t": 0.0021,
+      "isolated_subset": [
+        "ok",
+        "[]"
+      ]
+    },
+    {
+      "seed": 0,
+      "id": "1794710309:46:original",
+      "sympy": [
+        "err",
+        "NotImplementedError"
+      ],
+      "sympy_t": 1.9795,
+      "sympy_bela": [
+        "ok",
+        "[Integer(0), Mul(Rational(1, 2), pi), Mul(Rational(3, 2), pi)]"
+      ],
+      "bela_t": 0.0034,
+      "isolated_subset": [
+        "ok",
+        "[Integer(0), Mul(Rational(1, 2), pi), Mul(Rational(3, 2), pi)]"
+      ]
+    },
+    {
+      "seed": 0,
+      "id": "1794710309:46:actual-shrink",
+      "sympy": [
+        "err",
+        "NotImplementedError"
+      ],
+      "sympy_t": 0.085,
+      "sympy_bela": [
+        "ok",
+        "[Integer(0)]"
+      ],
+      "bela_t": 0.0004,
+      "isolated_subset": [
+        "ok",
+        "[Integer(0)]"
+      ]
+    },
+    {
+      "seed": 1,
+      "id": "1794699727:207:original",
+      "sympy": [
+        "err",
+        "NotImplementedError"
+      ],
+      "sympy_t": 5.3132,
+      "sympy_bela": [
+        "ok",
+        "[Piecewise(ExprCondPair(Add(Pow(Symbol('z'), Rational(7, 3)), Mul(Integer(-1), E)), LessThan(cos(cosh(Add(Pow(Symbol('z'), Rational(7, 3)), Mul(Integer(-1), E)))), Integer(0))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Add(Mul(Integer(-1), Pow(Add(Integer(-1), Mul(Rational(3, 2), pi)), Rational(1, 2)), Pow(Add(Integer(1), Mul(Rational(3, 2), pi)), Rational(1, 2))), Mul(Rational(3, 2), pi))), StrictLessThan(Add(Pow(Symbol('z'), Rational(7, 3)), Mul(Integer(-1), E), log(Integer(2)), Mul(Integer(-1), log(Add(Mul(Integer(-1), Pow(Add(Integer(-4), Mul(Integer(9), Pow(pi, Integer(2)))), Rational(1, 2))), Mul(Integer(3), pi))))), Mul(Integer(-1), sin(Mul(Pow(Add(Integer(64), Mul(Integer(-1), Integer(288), Pow(pi, Integer(2)))), Integer(-1)), Add(Mul(Integer(-1), Integer(144), Pow(pi, Integer(3))), Mul(Integer(-1), Integer(16), pi, Pow(Add(Mul(Integer(-1), Integer(72), Pow(pi, Integer(2))), Integer(16), Mul(Integer(81), Pow(pi, Integer(4)))), Rational(1, 2))))))))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Add(Mul(Pow(Add(Integer(-1), Mul(Rational(3, 2), pi)), Rational(1, 2)), Pow(Add(Integer(1), Mul(Rational(3, 2), pi)), Rational(1, 2))), Mul(Rational(3, 2), pi))), StrictLessThan(Add(Pow(Symbol('z'), Rational(7, 3)), Mul(Integer(-1), log(Add(Pow(Add(Integer(-4), Mul(Integer(9), Pow(pi, Integer(2)))), Rational(1, 2)), Mul(Integer(3), pi)))), Mul(Integer(-1), E), log(Integer(2))), Mul(Integer(-1), sin(Mul(Pow(Add(Integer(64), Mul(Integer(-1), Integer(288), Pow(pi, Integer(2)))), Integer(-1)), Add(Mul(Integer(-1), Integer(144), Pow(pi, Integer(3))), Mul(Integer(-1), Integer(16), pi, Pow(Add(Mul(Integer(-1), Integer(72), Pow(pi, Integer(2))), Integer(16), Mul(Integer(81), Pow(pi, Integer(4)))), Rational(1, 2))))))))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Add(Mul(Integer(-1), Pow(Add(Integer(-1), Mul(Rational(1, 4), Pow(pi, Integer(2)))), Rational(1, 2))), Mul(Rational(1, 2), pi))), StrictLessThan(Add(Pow(Symbol('z'), Rational(7, 3)), Mul(Integer(-1), E), Mul(Integer(-1), log(Add(pi, Mul(Integer(-1), Pow(Add(Integer(-4), Pow(pi, Integer(2))), Rational(1, 2)))))), log(Integer(2))), Integer(0))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Add(Pow(Add(Integer(-1), Mul(Rational(1, 4), Pow(pi, Integer(2)))), Rational(1, 2)), Mul(Rational(1, 2), pi))), StrictLessThan(Add(Pow(Symbol('z'), Rational(7, 3)), Mul(Integer(-1), E), Mul(Integer(-1), log(Add(Pow(Add(Integer(-4), Pow(pi, Integer(2))), Rational(1, 2)), pi))), log(Integer(2))), Integer(0))), ExprCondPair(nan, true))]"
+      ],
+      "bela_t": 0.4884,
+      "isolated_subset": [
+        "ok",
+        "[Piecewise(ExprCondPair(Add(Pow(Symbol('z'), Rational(7, 3)), Mul(Integer(-1), E)), LessThan(cos(cosh(Add(Pow(Symbol('z'), Rational(7, 3)), Mul(Integer(-1), E)))), Integer(0))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Add(Mul(Integer(-1), Pow(Add(Integer(-1), Mul(Rational(3, 2), pi)), Rational(1, 2)), Pow(Add(Integer(1), Mul(Rational(3, 2), pi)), Rational(1, 2))), Mul(Rational(3, 2), pi))), StrictLessThan(Add(Pow(Symbol('z'), Rational(7, 3)), Mul(Integer(-1), E), log(Integer(2)), Mul(Integer(-1), log(Add(Mul(Integer(-1), Pow(Add(Integer(-4), Mul(Integer(9), Pow(pi, Integer(2)))), Rational(1, 2))), Mul(Integer(3), pi))))), Mul(Integer(-1), sin(Mul(Pow(Add(Integer(64), Mul(Integer(-1), Integer(288), Pow(pi, Integer(2)))), Integer(-1)), Add(Mul(Integer(-1), Integer(144), Pow(pi, Integer(3))), Mul(Integer(-1), Integer(16), pi, Pow(Add(Mul(Integer(-1), Integer(72), Pow(pi, Integer(2))), Integer(16), Mul(Integer(81), Pow(pi, Integer(4)))), Rational(1, 2))))))))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Add(Mul(Pow(Add(Integer(-1), Mul(Rational(3, 2), pi)), Rational(1, 2)), Pow(Add(Integer(1), Mul(Rational(3, 2), pi)), Rational(1, 2))), Mul(Rational(3, 2), pi))), StrictLessThan(Add(Pow(Symbol('z'), Rational(7, 3)), Mul(Integer(-1), log(Add(Pow(Add(Integer(-4), Mul(Integer(9), Pow(pi, Integer(2)))), Rational(1, 2)), Mul(Integer(3), pi)))), Mul(Integer(-1), E), log(Integer(2))), Mul(Integer(-1), sin(Mul(Pow(Add(Integer(64), Mul(Integer(-1), Integer(288), Pow(pi, Integer(2)))), Integer(-1)), Add(Mul(Integer(-1), Integer(144), Pow(pi, Integer(3))), Mul(Integer(-1), Integer(16), pi, Pow(Add(Mul(Integer(-1), Integer(72), Pow(pi, Integer(2))), Integer(16), Mul(Integer(81), Pow(pi, Integer(4)))), Rational(1, 2))))))))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Add(Mul(Integer(-1), Pow(Add(Integer(-1), Mul(Rational(1, 4), Pow(pi, Integer(2)))), Rational(1, 2))), Mul(Rational(1, 2), pi))), StrictLessThan(Add(Pow(Symbol('z'), Rational(7, 3)), Mul(Integer(-1), E), Mul(Integer(-1), log(Add(pi, Mul(Integer(-1), Pow(Add(Integer(-4), Pow(pi, Integer(2))), Rational(1, 2)))))), log(Integer(2))), Integer(0))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Add(Pow(Add(Integer(-1), Mul(Rational(1, 4), Pow(pi, Integer(2)))), Rational(1, 2)), Mul(Rational(1, 2), pi))), StrictLessThan(Add(Pow(Symbol('z'), Rational(7, 3)), Mul(Integer(-1), E), Mul(Integer(-1), log(Add(Pow(Add(Integer(-4), Pow(pi, Integer(2))), Rational(1, 2)), pi))), log(Integer(2))), Integer(0))), ExprCondPair(nan, true))]"
+      ]
+    },
+    {
+      "seed": 1,
+      "id": "1794699727:207:actual-shrink",
+      "sympy": [
+        "err",
+        "NotImplementedError"
+      ],
+      "sympy_t": 0.0884,
+      "sympy_bela": [
+        "ok",
+        "[]"
+      ],
+      "bela_t": 0.0006,
+      "isolated_subset": [
+        "ok",
+        "[]"
+      ]
+    },
+    {
+      "seed": 1,
+      "id": "1794702872:173:original",
+      "sympy": [
+        "err",
+        "NotImplementedError"
+      ],
+      "sympy_t": 2.127,
+      "sympy_bela": [
+        "ok",
+        "[Piecewise(ExprCondPair(log(Mul(Integer(-1), Rational(2, 3), Pow(pi, Integer(-1)), Add(Integer(-1), Mul(Integer(-1), Pow(Add(Integer(1), Mul(Integer(-1), Rational(3, 2), pi)), Rational(1, 2)), Pow(Add(Integer(1), Mul(Rational(3, 2), pi)), Rational(1, 2)))))), StrictGreaterThan(Symbol('r', real=True), Mul(Pow(Add(Mul(Integer(-1), Integer(1679616), Pow(pi, Integer(4))), Mul(Integer(1492992), Pow(pi, Integer(2)))), Integer(-1)), Add(Mul(Integer(-1), Integer(279936), Pow(pi, Integer(3)), Pow(Add(Mul(Integer(-1), Integer(72), Pow(pi, Integer(2))), Integer(16), Mul(Integer(81), Pow(pi, Integer(4)))), Rational(1, 2))), Mul(Integer(-1), Integer(435456), Pow(pi, Integer(2)), Pow(Add(Mul(Integer(-1), Integer(72), Pow(pi, Integer(2))), Integer(16), Mul(Integer(81), Pow(pi, Integer(4)))), Rational(1, 2))), Mul(Integer(1741824), Pow(pi, Integer(2))), Mul(Integer(1119744), Pow(pi, Integer(3))))))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Mul(Integer(-1), Rational(2, 3), Pow(pi, Integer(-1)), Add(Integer(-1), Mul(Pow(Add(Integer(1), Mul(Integer(-1), Rational(3, 2), pi)), Rational(1, 2)), Pow(Add(Integer(1), Mul(Rational(3, 2), pi)), Rational(1, 2)))))), StrictGreaterThan(Symbol('r', real=True), Mul(Pow(Add(Mul(Integer(-1), Integer(1679616), Pow(pi, Integer(4))), Mul(Integer(1492992), Pow(pi, Integer(2)))), Integer(-1)), Add(Mul(Integer(-1), Integer(279936), Pow(pi, Integer(3)), Pow(Add(Mul(Integer(-1), Integer(72), Pow(pi, Integer(2))), Integer(16), Mul(Integer(81), Pow(pi, Integer(4)))), Rational(1, 2))), Mul(Integer(-1), Integer(435456), Pow(pi, Integer(2)), Pow(Add(Mul(Integer(-1), Integer(72), Pow(pi, Integer(2))), Integer(16), Mul(Integer(81), Pow(pi, Integer(4)))), Rational(1, 2))), Mul(Integer(1741824), Pow(pi, Integer(2))), Mul(Integer(1119744), Pow(pi, Integer(3))))))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Mul(Integer(2), Pow(pi, Integer(-1)), Add(Integer(1), Mul(Integer(-1), Pow(Add(Integer(1), Mul(Integer(-1), Rational(1, 4), Pow(pi, Integer(2)))), Rational(1, 2)))))), StrictGreaterThan(Symbol('r', real=True), Mul(Rational(1, 144), Pow(pi, Integer(-2)), Add(Mul(Integer(72), Pow(pi, Integer(3))), Mul(Integer(336), Pow(pi, Integer(2))))))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Mul(Integer(2), Pow(pi, Integer(-1)), Add(Integer(1), Pow(Add(Integer(1), Mul(Integer(-1), Rational(1, 4), Pow(pi, Integer(2)))), Rational(1, 2))))), StrictGreaterThan(Symbol('r', real=True), Mul(Rational(1, 144), Pow(pi, Integer(-2)), Add(Mul(Integer(72), Pow(pi, Integer(3))), Mul(Integer(336), Pow(pi, Integer(2))))))), ExprCondPair(nan, true))]"
+      ],
+      "bela_t": 0.1229,
+      "isolated_subset": [
+        "ok",
+        "[Piecewise(ExprCondPair(log(Mul(Integer(-1), Rational(2, 3), Pow(pi, Integer(-1)), Add(Integer(-1), Mul(Integer(-1), Pow(Add(Integer(1), Mul(Integer(-1), Rational(3, 2), pi)), Rational(1, 2)), Pow(Add(Integer(1), Mul(Rational(3, 2), pi)), Rational(1, 2)))))), StrictGreaterThan(Symbol('r', real=True), Mul(Pow(Add(Mul(Integer(-1), Integer(1679616), Pow(pi, Integer(4))), Mul(Integer(1492992), Pow(pi, Integer(2)))), Integer(-1)), Add(Mul(Integer(-1), Integer(279936), Pow(pi, Integer(3)), Pow(Add(Mul(Integer(-1), Integer(72), Pow(pi, Integer(2))), Integer(16), Mul(Integer(81), Pow(pi, Integer(4)))), Rational(1, 2))), Mul(Integer(-1), Integer(435456), Pow(pi, Integer(2)), Pow(Add(Mul(Integer(-1), Integer(72), Pow(pi, Integer(2))), Integer(16), Mul(Integer(81), Pow(pi, Integer(4)))), Rational(1, 2))), Mul(Integer(1741824), Pow(pi, Integer(2))), Mul(Integer(1119744), Pow(pi, Integer(3))))))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Mul(Integer(-1), Rational(2, 3), Pow(pi, Integer(-1)), Add(Integer(-1), Mul(Pow(Add(Integer(1), Mul(Integer(-1), Rational(3, 2), pi)), Rational(1, 2)), Pow(Add(Integer(1), Mul(Rational(3, 2), pi)), Rational(1, 2)))))), StrictGreaterThan(Symbol('r', real=True), Mul(Pow(Add(Mul(Integer(-1), Integer(1679616), Pow(pi, Integer(4))), Mul(Integer(1492992), Pow(pi, Integer(2)))), Integer(-1)), Add(Mul(Integer(-1), Integer(279936), Pow(pi, Integer(3)), Pow(Add(Mul(Integer(-1), Integer(72), Pow(pi, Integer(2))), Integer(16), Mul(Integer(81), Pow(pi, Integer(4)))), Rational(1, 2))), Mul(Integer(-1), Integer(435456), Pow(pi, Integer(2)), Pow(Add(Mul(Integer(-1), Integer(72), Pow(pi, Integer(2))), Integer(16), Mul(Integer(81), Pow(pi, Integer(4)))), Rational(1, 2))), Mul(Integer(1741824), Pow(pi, Integer(2))), Mul(Integer(1119744), Pow(pi, Integer(3))))))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Mul(Integer(2), Pow(pi, Integer(-1)), Add(Integer(1), Mul(Integer(-1), Pow(Add(Integer(1), Mul(Integer(-1), Rational(1, 4), Pow(pi, Integer(2)))), Rational(1, 2)))))), StrictGreaterThan(Symbol('r', real=True), Mul(Rational(1, 144), Pow(pi, Integer(-2)), Add(Mul(Integer(72), Pow(pi, Integer(3))), Mul(Integer(336), Pow(pi, Integer(2))))))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Mul(Integer(2), Pow(pi, Integer(-1)), Add(Integer(1), Pow(Add(Integer(1), Mul(Integer(-1), Rational(1, 4), Pow(pi, Integer(2)))), Rational(1, 2))))), StrictGreaterThan(Symbol('r', real=True), Mul(Rational(1, 144), Pow(pi, Integer(-2)), Add(Mul(Integer(72), Pow(pi, Integer(3))), Mul(Integer(336), Pow(pi, Integer(2))))))), ExprCondPair(nan, true))]"
+      ]
+    },
+    {
+      "seed": 1,
+      "id": "1794702872:173:actual-shrink",
+      "sympy": [
+        "err",
+        "NotImplementedError"
+      ],
+      "sympy_t": 0.1867,
+      "sympy_bela": [
+        "ok",
+        "[]"
+      ],
+      "bela_t": 0.0023,
+      "isolated_subset": [
+        "ok",
+        "[]"
+      ]
+    },
+    {
+      "seed": 1,
+      "id": "1794710309:46:original",
+      "sympy": [
+        "err",
+        "NotImplementedError"
+      ],
+      "sympy_t": 1.8969,
+      "sympy_bela": [
+        "ok",
+        "[Integer(0), Mul(Rational(1, 2), pi), Mul(Rational(3, 2), pi)]"
+      ],
+      "bela_t": 0.0018,
+      "isolated_subset": [
+        "ok",
+        "[Integer(0), Mul(Rational(1, 2), pi), Mul(Rational(3, 2), pi)]"
+      ]
+    },
+    {
+      "seed": 1,
+      "id": "1794710309:46:actual-shrink",
+      "sympy": [
+        "err",
+        "NotImplementedError"
+      ],
+      "sympy_t": 0.1053,
+      "sympy_bela": [
+        "ok",
+        "[Integer(0)]"
+      ],
+      "bela_t": 0.0005,
+      "isolated_subset": [
+        "ok",
+        "[Integer(0)]"
+      ]
+    },
+    {
+      "seed": 42,
+      "id": "1794699727:207:original",
+      "sympy": [
+        "err",
+        "NotImplementedError"
+      ],
+      "sympy_t": 3.7709,
+      "sympy_bela": [
+        "ok",
+        "[Piecewise(ExprCondPair(Add(Pow(Symbol('z'), Rational(7, 3)), Mul(Integer(-1), E)), LessThan(cos(cosh(Add(Pow(Symbol('z'), Rational(7, 3)), Mul(Integer(-1), E)))), Integer(0))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Add(Mul(Integer(-1), Pow(Add(Integer(-1), Mul(Rational(3, 2), pi)), Rational(1, 2)), Pow(Add(Integer(1), Mul(Rational(3, 2), pi)), Rational(1, 2))), Mul(Rational(3, 2), pi))), StrictLessThan(Add(Pow(Symbol('z'), Rational(7, 3)), Mul(Integer(-1), E), log(Integer(2)), Mul(Integer(-1), log(Add(Mul(Integer(-1), Pow(Add(Integer(-4), Mul(Integer(9), Pow(pi, Integer(2)))), Rational(1, 2))), Mul(Integer(3), pi))))), Mul(Integer(-1), sin(Mul(Pow(Add(Integer(64), Mul(Integer(-1), Integer(288), Pow(pi, Integer(2)))), Integer(-1)), Add(Mul(Integer(-1), Integer(144), Pow(pi, Integer(3))), Mul(Integer(-1), Integer(16), pi, Pow(Add(Mul(Integer(-1), Integer(72), Pow(pi, Integer(2))), Integer(16), Mul(Integer(81), Pow(pi, Integer(4)))), Rational(1, 2))))))))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Add(Mul(Pow(Add(Integer(-1), Mul(Rational(3, 2), pi)), Rational(1, 2)), Pow(Add(Integer(1), Mul(Rational(3, 2), pi)), Rational(1, 2))), Mul(Rational(3, 2), pi))), StrictLessThan(Add(Pow(Symbol('z'), Rational(7, 3)), Mul(Integer(-1), log(Add(Pow(Add(Integer(-4), Mul(Integer(9), Pow(pi, Integer(2)))), Rational(1, 2)), Mul(Integer(3), pi)))), Mul(Integer(-1), E), log(Integer(2))), Mul(Integer(-1), sin(Mul(Pow(Add(Integer(64), Mul(Integer(-1), Integer(288), Pow(pi, Integer(2)))), Integer(-1)), Add(Mul(Integer(-1), Integer(144), Pow(pi, Integer(3))), Mul(Integer(-1), Integer(16), pi, Pow(Add(Mul(Integer(-1), Integer(72), Pow(pi, Integer(2))), Integer(16), Mul(Integer(81), Pow(pi, Integer(4)))), Rational(1, 2))))))))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Add(Mul(Integer(-1), Pow(Add(Integer(-1), Mul(Rational(1, 4), Pow(pi, Integer(2)))), Rational(1, 2))), Mul(Rational(1, 2), pi))), StrictLessThan(Add(Pow(Symbol('z'), Rational(7, 3)), Mul(Integer(-1), E), Mul(Integer(-1), log(Add(pi, Mul(Integer(-1), Pow(Add(Integer(-4), Pow(pi, Integer(2))), Rational(1, 2)))))), log(Integer(2))), Integer(0))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Add(Pow(Add(Integer(-1), Mul(Rational(1, 4), Pow(pi, Integer(2)))), Rational(1, 2)), Mul(Rational(1, 2), pi))), StrictLessThan(Add(Pow(Symbol('z'), Rational(7, 3)), Mul(Integer(-1), E), Mul(Integer(-1), log(Add(Pow(Add(Integer(-4), Pow(pi, Integer(2))), Rational(1, 2)), pi))), log(Integer(2))), Integer(0))), ExprCondPair(nan, true))]"
+      ],
+      "bela_t": 0.7561,
+      "isolated_subset": [
+        "ok",
+        "[Piecewise(ExprCondPair(Add(Pow(Symbol('z'), Rational(7, 3)), Mul(Integer(-1), E)), LessThan(cos(cosh(Add(Pow(Symbol('z'), Rational(7, 3)), Mul(Integer(-1), E)))), Integer(0))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Add(Mul(Integer(-1), Pow(Add(Integer(-1), Mul(Rational(3, 2), pi)), Rational(1, 2)), Pow(Add(Integer(1), Mul(Rational(3, 2), pi)), Rational(1, 2))), Mul(Rational(3, 2), pi))), StrictLessThan(Add(Pow(Symbol('z'), Rational(7, 3)), Mul(Integer(-1), E), log(Integer(2)), Mul(Integer(-1), log(Add(Mul(Integer(-1), Pow(Add(Integer(-4), Mul(Integer(9), Pow(pi, Integer(2)))), Rational(1, 2))), Mul(Integer(3), pi))))), Mul(Integer(-1), sin(Mul(Pow(Add(Integer(64), Mul(Integer(-1), Integer(288), Pow(pi, Integer(2)))), Integer(-1)), Add(Mul(Integer(-1), Integer(144), Pow(pi, Integer(3))), Mul(Integer(-1), Integer(16), pi, Pow(Add(Mul(Integer(-1), Integer(72), Pow(pi, Integer(2))), Integer(16), Mul(Integer(81), Pow(pi, Integer(4)))), Rational(1, 2))))))))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Add(Mul(Pow(Add(Integer(-1), Mul(Rational(3, 2), pi)), Rational(1, 2)), Pow(Add(Integer(1), Mul(Rational(3, 2), pi)), Rational(1, 2))), Mul(Rational(3, 2), pi))), StrictLessThan(Add(Pow(Symbol('z'), Rational(7, 3)), Mul(Integer(-1), log(Add(Pow(Add(Integer(-4), Mul(Integer(9), Pow(pi, Integer(2)))), Rational(1, 2)), Mul(Integer(3), pi)))), Mul(Integer(-1), E), log(Integer(2))), Mul(Integer(-1), sin(Mul(Pow(Add(Integer(64), Mul(Integer(-1), Integer(288), Pow(pi, Integer(2)))), Integer(-1)), Add(Mul(Integer(-1), Integer(144), Pow(pi, Integer(3))), Mul(Integer(-1), Integer(16), pi, Pow(Add(Mul(Integer(-1), Integer(72), Pow(pi, Integer(2))), Integer(16), Mul(Integer(81), Pow(pi, Integer(4)))), Rational(1, 2))))))))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Add(Mul(Integer(-1), Pow(Add(Integer(-1), Mul(Rational(1, 4), Pow(pi, Integer(2)))), Rational(1, 2))), Mul(Rational(1, 2), pi))), StrictLessThan(Add(Pow(Symbol('z'), Rational(7, 3)), Mul(Integer(-1), E), Mul(Integer(-1), log(Add(pi, Mul(Integer(-1), Pow(Add(Integer(-4), Pow(pi, Integer(2))), Rational(1, 2)))))), log(Integer(2))), Integer(0))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Add(Pow(Add(Integer(-1), Mul(Rational(1, 4), Pow(pi, Integer(2)))), Rational(1, 2)), Mul(Rational(1, 2), pi))), StrictLessThan(Add(Pow(Symbol('z'), Rational(7, 3)), Mul(Integer(-1), E), Mul(Integer(-1), log(Add(Pow(Add(Integer(-4), Pow(pi, Integer(2))), Rational(1, 2)), pi))), log(Integer(2))), Integer(0))), ExprCondPair(nan, true))]"
+      ]
+    },
+    {
+      "seed": 42,
+      "id": "1794699727:207:actual-shrink",
+      "sympy": [
+        "err",
+        "NotImplementedError"
+      ],
+      "sympy_t": 0.1015,
+      "sympy_bela": [
+        "ok",
+        "[]"
+      ],
+      "bela_t": 0.0005,
+      "isolated_subset": [
+        "ok",
+        "[]"
+      ]
+    },
+    {
+      "seed": 42,
+      "id": "1794702872:173:original",
+      "sympy": [
+        "err",
+        "NotImplementedError"
+      ],
+      "sympy_t": 1.8547,
+      "sympy_bela": [
+        "ok",
+        "[Piecewise(ExprCondPair(log(Mul(Integer(-1), Rational(2, 3), Pow(pi, Integer(-1)), Add(Integer(-1), Mul(Integer(-1), Pow(Add(Integer(1), Mul(Integer(-1), Rational(3, 2), pi)), Rational(1, 2)), Pow(Add(Integer(1), Mul(Rational(3, 2), pi)), Rational(1, 2)))))), StrictGreaterThan(Symbol('r', real=True), Mul(Pow(Add(Mul(Integer(-1), Integer(1679616), Pow(pi, Integer(4))), Mul(Integer(1492992), Pow(pi, Integer(2)))), Integer(-1)), Add(Mul(Integer(-1), Integer(279936), Pow(pi, Integer(3)), Pow(Add(Mul(Integer(-1), Integer(72), Pow(pi, Integer(2))), Integer(16), Mul(Integer(81), Pow(pi, Integer(4)))), Rational(1, 2))), Mul(Integer(-1), Integer(435456), Pow(pi, Integer(2)), Pow(Add(Mul(Integer(-1), Integer(72), Pow(pi, Integer(2))), Integer(16), Mul(Integer(81), Pow(pi, Integer(4)))), Rational(1, 2))), Mul(Integer(1741824), Pow(pi, Integer(2))), Mul(Integer(1119744), Pow(pi, Integer(3))))))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Mul(Integer(-1), Rational(2, 3), Pow(pi, Integer(-1)), Add(Integer(-1), Mul(Pow(Add(Integer(1), Mul(Integer(-1), Rational(3, 2), pi)), Rational(1, 2)), Pow(Add(Integer(1), Mul(Rational(3, 2), pi)), Rational(1, 2)))))), StrictGreaterThan(Symbol('r', real=True), Mul(Pow(Add(Mul(Integer(-1), Integer(1679616), Pow(pi, Integer(4))), Mul(Integer(1492992), Pow(pi, Integer(2)))), Integer(-1)), Add(Mul(Integer(-1), Integer(279936), Pow(pi, Integer(3)), Pow(Add(Mul(Integer(-1), Integer(72), Pow(pi, Integer(2))), Integer(16), Mul(Integer(81), Pow(pi, Integer(4)))), Rational(1, 2))), Mul(Integer(-1), Integer(435456), Pow(pi, Integer(2)), Pow(Add(Mul(Integer(-1), Integer(72), Pow(pi, Integer(2))), Integer(16), Mul(Integer(81), Pow(pi, Integer(4)))), Rational(1, 2))), Mul(Integer(1741824), Pow(pi, Integer(2))), Mul(Integer(1119744), Pow(pi, Integer(3))))))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Mul(Integer(2), Pow(pi, Integer(-1)), Add(Integer(1), Mul(Integer(-1), Pow(Add(Integer(1), Mul(Integer(-1), Rational(1, 4), Pow(pi, Integer(2)))), Rational(1, 2)))))), StrictGreaterThan(Symbol('r', real=True), Mul(Rational(1, 144), Pow(pi, Integer(-2)), Add(Mul(Integer(72), Pow(pi, Integer(3))), Mul(Integer(336), Pow(pi, Integer(2))))))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Mul(Integer(2), Pow(pi, Integer(-1)), Add(Integer(1), Pow(Add(Integer(1), Mul(Integer(-1), Rational(1, 4), Pow(pi, Integer(2)))), Rational(1, 2))))), StrictGreaterThan(Symbol('r', real=True), Mul(Rational(1, 144), Pow(pi, Integer(-2)), Add(Mul(Integer(72), Pow(pi, Integer(3))), Mul(Integer(336), Pow(pi, Integer(2))))))), ExprCondPair(nan, true))]"
+      ],
+      "bela_t": 0.1261,
+      "isolated_subset": [
+        "ok",
+        "[Piecewise(ExprCondPair(log(Mul(Integer(-1), Rational(2, 3), Pow(pi, Integer(-1)), Add(Integer(-1), Mul(Integer(-1), Pow(Add(Integer(1), Mul(Integer(-1), Rational(3, 2), pi)), Rational(1, 2)), Pow(Add(Integer(1), Mul(Rational(3, 2), pi)), Rational(1, 2)))))), StrictGreaterThan(Symbol('r', real=True), Mul(Pow(Add(Mul(Integer(-1), Integer(1679616), Pow(pi, Integer(4))), Mul(Integer(1492992), Pow(pi, Integer(2)))), Integer(-1)), Add(Mul(Integer(-1), Integer(279936), Pow(pi, Integer(3)), Pow(Add(Mul(Integer(-1), Integer(72), Pow(pi, Integer(2))), Integer(16), Mul(Integer(81), Pow(pi, Integer(4)))), Rational(1, 2))), Mul(Integer(-1), Integer(435456), Pow(pi, Integer(2)), Pow(Add(Mul(Integer(-1), Integer(72), Pow(pi, Integer(2))), Integer(16), Mul(Integer(81), Pow(pi, Integer(4)))), Rational(1, 2))), Mul(Integer(1741824), Pow(pi, Integer(2))), Mul(Integer(1119744), Pow(pi, Integer(3))))))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Mul(Integer(-1), Rational(2, 3), Pow(pi, Integer(-1)), Add(Integer(-1), Mul(Pow(Add(Integer(1), Mul(Integer(-1), Rational(3, 2), pi)), Rational(1, 2)), Pow(Add(Integer(1), Mul(Rational(3, 2), pi)), Rational(1, 2)))))), StrictGreaterThan(Symbol('r', real=True), Mul(Pow(Add(Mul(Integer(-1), Integer(1679616), Pow(pi, Integer(4))), Mul(Integer(1492992), Pow(pi, Integer(2)))), Integer(-1)), Add(Mul(Integer(-1), Integer(279936), Pow(pi, Integer(3)), Pow(Add(Mul(Integer(-1), Integer(72), Pow(pi, Integer(2))), Integer(16), Mul(Integer(81), Pow(pi, Integer(4)))), Rational(1, 2))), Mul(Integer(-1), Integer(435456), Pow(pi, Integer(2)), Pow(Add(Mul(Integer(-1), Integer(72), Pow(pi, Integer(2))), Integer(16), Mul(Integer(81), Pow(pi, Integer(4)))), Rational(1, 2))), Mul(Integer(1741824), Pow(pi, Integer(2))), Mul(Integer(1119744), Pow(pi, Integer(3))))))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Mul(Integer(2), Pow(pi, Integer(-1)), Add(Integer(1), Mul(Integer(-1), Pow(Add(Integer(1), Mul(Integer(-1), Rational(1, 4), Pow(pi, Integer(2)))), Rational(1, 2)))))), StrictGreaterThan(Symbol('r', real=True), Mul(Rational(1, 144), Pow(pi, Integer(-2)), Add(Mul(Integer(72), Pow(pi, Integer(3))), Mul(Integer(336), Pow(pi, Integer(2))))))), ExprCondPair(nan, true)), Piecewise(ExprCondPair(log(Mul(Integer(2), Pow(pi, Integer(-1)), Add(Integer(1), Pow(Add(Integer(1), Mul(Integer(-1), Rational(1, 4), Pow(pi, Integer(2)))), Rational(1, 2))))), StrictGreaterThan(Symbol('r', real=True), Mul(Rational(1, 144), Pow(pi, Integer(-2)), Add(Mul(Integer(72), Pow(pi, Integer(3))), Mul(Integer(336), Pow(pi, Integer(2))))))), ExprCondPair(nan, true))]"
+      ]
+    },
+    {
+      "seed": 42,
+      "id": "1794702872:173:actual-shrink",
+      "sympy": [
+        "err",
+        "NotImplementedError"
+      ],
+      "sympy_t": 0.5234,
+      "sympy_bela": [
+        "ok",
+        "[]"
+      ],
+      "bela_t": 0.0023,
+      "isolated_subset": [
+        "ok",
+        "[]"
+      ]
+    },
+    {
+      "seed": 42,
+      "id": "1794710309:46:original",
+      "sympy": [
+        "err",
+        "NotImplementedError"
+      ],
+      "sympy_t": 4.9498,
+      "sympy_bela": [
+        "ok",
+        "[Integer(0), Mul(Rational(1, 2), pi), Mul(Rational(3, 2), pi)]"
+      ],
+      "bela_t": 0.0021,
+      "isolated_subset": [
+        "ok",
+        "[Integer(0), Mul(Rational(1, 2), pi), Mul(Rational(3, 2), pi)]"
+      ]
+    },
+    {
+      "seed": 42,
+      "id": "1794710309:46:actual-shrink",
+      "sympy": [
+        "err",
+        "NotImplementedError"
+      ],
+      "sympy_t": 0.0776,
+      "sympy_bela": [
+        "ok",
+        "[Integer(0)]"
+      ],
+      "bela_t": 0.0006,
+      "isolated_subset": [
+        "ok",
+        "[Integer(0)]"
+      ]
+    }
+  ]
+}

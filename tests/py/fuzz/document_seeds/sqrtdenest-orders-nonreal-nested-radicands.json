@@ -1,0 +1,6 @@
+{
+  "kind": "table",
+  "op": "@sqrtdenest",
+  "arg": null,
+  "desc": ["table", "sqrtdenest", 0, [["$s", "E", "sqrt(I + sqrt(5 + 2*sqrt(6)))"]], {}]
+}

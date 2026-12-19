@@ -1,0 +1,207 @@
+{
+  "legacy_id": "1794874424:92",
+  "cases": {
+    "original": {
+      "case": {
+        "desc": [
+          "fn",
+          "assoc_legendre_1",
+          [
+            "add",
+            [
+              "add",
+              [
+                "pow",
+                [
+                  "int",
+                  6
+                ],
+                [
+                  "int",
+                  4
+                ]
+              ],
+              [
+                "fn",
+                "log",
+                [
+                  "sym",
+                  "x"
+                ]
+              ]
+            ],
+            [
+              "int",
+              3
+            ],
+            [
+              "pow",
+              [
+                "fn",
+                "Min",
+                [
+                  "sym",
+                  "r"
+                ],
+                [
+                  "sym",
+                  "x"
+                ]
+              ],
+              [
+                "sym",
+                "x"
+              ]
+            ]
+          ],
+          [
+            "pw",
+            [
+              "div",
+              [
+                "mul",
+                [
+                  "sym",
+                  "p"
+                ],
+                [
+                  "sym",
+                  "p"
+                ]
+              ],
+              [
+                "mul",
+                [
+                  "const",
+                  "oo"
+                ],
+                [
+                  "const",
+                  "EulerGamma"
+                ]
+              ]
+            ],
+            [
+              "rel",
+              "Eq",
+              [
+                "pow",
+                [
+                  "fn",
+                  "exp",
+                  [
+                    "rat",
+                    7,
+                    3
+                  ]
+                ],
+                [
+                  "int",
+                  2
+                ]
+              ],
+              [
+                "pow",
+                [
+                  "pow",
+                  [
+                    "int",
+                    -1
+                  ],
+                  [
+                    "int",
+                    2
+                  ]
+                ],
+                [
+                  "fn",
+                  "acos",
+                  [
+                    "sym",
+                    "r"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "fn",
+              "tanh",
+              [
+                "fn",
+                "exp",
+                [
+                  "int",
+                  18446744073709551617
+                ]
+              ]
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "simplify",
+        "arg": null,
+        "seed": 1794874424,
+        "index": 92
+      },
+      "before_native": [
+        "err",
+        "OverflowError"
+      ],
+      "source_error": [
+        "err",
+        "OverflowError"
+      ],
+      "expected": [
+        "ok",
+        "assoc_legendre(Add(log(Symbol('x')), Pow(Min(Symbol('r', real=True), Symbol('x')), Symbol('x')), Integer(1299)), Integer(1), tanh(exp(Integer(18446744073709551617))))"
+      ],
+      "construction": [
+        "ok",
+        "\"assoc_legendre(Add(log(Symbol('x')), Pow(Min(Symbol('r', real=True), Symbol('x')), Symbol('x')), Integer(1299)), Integer(1), tanh(exp(Integer(18446744073709551617))))\""
+      ]
+    },
+    "minimum": {
+      "case": {
+        "desc": [
+          "fn",
+          "tanh",
+          [
+            "fn",
+            "exp",
+            [
+              "int",
+              18446744073709551617
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "simplify",
+        "arg": null,
+        "seed": 1794874424,
+        "index": 92
+      },
+      "before_native": [
+        "err",
+        "OverflowError"
+      ],
+      "source_error": [
+        "err",
+        "OverflowError"
+      ],
+      "expected": [
+        "ok",
+        "tanh(exp(Integer(18446744073709551617)))"
+      ],
+      "construction": [
+        "ok",
+        "'tanh(exp(Integer(18446744073709551617)))'"
+      ]
+    }
+  },
+  "shrinker": {
+    "tries": 22,
+    "cost_before": 47,
+    "cost_after": 4
+  },
+  "note": "Native formerly overflows while simplifying a finite positive real tanh. Source raw outcomes vary between the unchanged constructor and OverflowError by assumption traversal/cache/hash order. Exact real-nonzero zero=False metadata, patched in both Source method and cached handler map, restores progress without output normalization. Whole original and true minimum retained."
+}

@@ -1,0 +1,65 @@
+{
+  "certificate": true,
+  "checker": "Equivalence",
+  "context_affinity": "same_context",
+  "cost": "bounded_native",
+  "determinism": "fixed_context_and_thread_parameters",
+  "domain": "exact total arithmetic and entire trigonometric identities, or bounded branch-aware certified real point observations; no sampled global proof",
+  "evidence": {
+    "audit": {
+      "native": {
+        "crate": "bela-result-checkers",
+        "kinds": {
+          "domain-or-nonfinite": 5,
+          "imaginary-delta": 368,
+          "log-merge": 10,
+          "log-split": 10,
+          "power-merge": 10,
+          "power-split": 10,
+          "real-delta": 368
+        },
+        "mutants": 781,
+        "rejected": 781,
+        "test": "point_checks::branch_hunt_mutation_audit"
+      },
+      "scope": "Rust promotion audit for admitted certificate fragment",
+      "source": "just/fuzzing/simplify_hunt/audit.py"
+    },
+    "check_supported": false,
+    "completeness_levels": [
+      "unknown"
+    ],
+    "default_minimum": "unsupported",
+    "fails_closed": true,
+    "highest": "proved",
+    "levels": [
+      "proved",
+      "checked",
+      "inconclusive",
+      "unsupported",
+      "failed"
+    ],
+    "minimum_parameter": "minimum_evidence"
+  },
+  "example": "check sin(x)^2 + cos(x)^2 = 1",
+  "id": "simplify.check_equivalence",
+  "name": "BranchEquivalence",
+  "owner_lane": "simplification",
+  "parameters": [
+    {
+      "name": "expr",
+      "required": true,
+      "type": "Expr"
+    }
+  ],
+  "purity": "context_read",
+  "result": "Expr",
+  "revision": 1,
+  "run_supported": false,
+  "side_conditions": "exact total arithmetic and entire trigonometric identities, or bounded branch-aware certified real point observations; no sampled global proof",
+  "status": "agent_pilot",
+  "summary": "Check exact equivalence or certify limited point agreement.",
+  "surfaces": [],
+  "trace": false,
+  "unknown_conditions": "reject_or_preserve_explicit_guard"
+}

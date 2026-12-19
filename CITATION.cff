@@ -1,0 +1,45 @@
+cff-version: 1.2.0
+message: "If you use bela in your research, please cite it as below."
+type: software
+title: "bela"
+abstract: >-
+  bela is a computer algebra system written in Rust, with a
+  SymPy-compatible Python API.
+  bela is an independent project, not affiliated with or endorsed by
+  the SymPy project.
+authors:
+  - name: "The bela developers"
+version: "0.1.0"
+license:
+  - MIT
+  - Apache-2.0
+  - BSD-3-Clause
+repository-code: "https://github.com/Sharom-Labs/Bela"
+url: "https://github.com/Sharom-Labs/Bela"
+keywords:
+  - computer algebra
+  - symbolic mathematics
+  - Rust
+  - Python
+  - SymPy
+# bela's Python API follows SymPy's, and parts of bela are ported from it
+# (BSD-3-Clause; see LICENSES/SymPy.txt). SymPy is the work of the SymPy
+# developers; this reference credits it and claims no affiliation.
+references:
+  - type: article
+    title: "SymPy: symbolic computing in Python"
+    authors:
+      - family-names: Meurer
+        given-names: Aaron
+      - family-names: Smith
+        given-names: Christopher P.
+      - family-names: Paprocki
+        given-names: Mateusz
+      - family-names: Čertík
+        given-names: Ondřej
+      - name: "and others"
+    journal: "PeerJ Computer Science"
+    volume: 3
+    start: e103
+    year: 2017
+    doi: "10.7717/peerj-cs.103"

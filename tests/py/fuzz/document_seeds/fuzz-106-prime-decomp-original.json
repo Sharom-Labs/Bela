@@ -1,0 +1,19 @@
+{
+  "desc": [
+    "table",
+    "prime_decomp",
+    0,
+    [
+      0,
+      [
+        "$s",
+        "P",
+        "x**3 - 2"
+      ]
+    ],
+    {}
+  ],
+  "kind": "table",
+  "op": "@prime_decomp",
+  "arg": null
+}

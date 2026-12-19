@@ -1,0 +1,18 @@
+{
+  "answer": "Integer(0)",
+  "call": {
+    "expression": "ordered resultant in v, with row-block parity for degree swaps (srepr)",
+    "inputs": {
+      "f": "(Rational(-8, 3)*v**0*u**0+Rational(-17, 4)*v**0*u**1+Rational(-10, 1)*v**1*u**2+Rational(9, 6)*v**2*u**2+Rational(-6, 1)*v**3*u**0+Rational(2, 6)*v**3*u**1+Rational(-3, 4)*v**3*u**2)*((-15)*v**0*u**1+(-16)*v**0*u**2+(9)*v**1*u**0+(6)*v**1*u**2)",
+      "g": "(Rational(18, 1)*v**0*u**2+Rational(1, 4)*v**0*u**5+Rational(-17, 4)*v**1*u**0+Rational(13, 1)*v**1*u**1+Rational(10, 4)*v**1*u**3+Rational(12, 6)*v**1*u**4+Rational(17, 1)*v**2*u**1+Rational(15, 3)*v**2*u**2+Rational(-3, 6)*v**2*u**3+Rational(-6, 4)*v**2*u**4+Rational(14, 5)*v**2*u**5+Rational(5, 2)*v**3*u**0+Rational(-20, 4)*v**3*u**2+Rational(-16, 5)*v**3*u**3+Rational(-12, 6)*v**3*u**4+Rational(-3, 6)*v**4*u**0+Rational(10, 6)*v**4*u**1+Rational(-17, 2)*v**4*u**3+Rational(18, 1)*v**4*u**4)*((-15)*v**0*u**1+(-16)*v**0*u**2+(9)*v**1*u**0+(6)*v**1*u**2)"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.0",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

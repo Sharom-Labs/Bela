@@ -1,0 +1,28 @@
+{
+  "desc": [
+    "table",
+    "groebner",
+    1,
+    [
+      [
+        "$s",
+        "E",
+        "[oo, e]"
+      ],
+      [
+        "$s",
+        "E",
+        "x"
+      ],
+      [
+        "$s",
+        "E",
+        "y"
+      ]
+    ],
+    {}
+  ],
+  "kind": "table",
+  "op": "@groebner",
+  "arg": null
+}

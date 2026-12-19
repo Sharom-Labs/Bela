@@ -1,0 +1,70 @@
+{
+  "certificate": false,
+  "checker": "CoprimeCofactors",
+  "context_affinity": "same_context",
+  "cost": "bounded_native",
+  "determinism": "fixed_context_and_thread_parameters",
+  "domain": "bounded QQ[x] with at least one nonzero input; claim [monic gcd, first cofactor, second cofactor]",
+  "evidence": {
+    "audit": {
+      "native": {
+        "crate": "bela-result-checkers",
+        "kinds": {
+          "nonmaximal-gcd": 24,
+          "wrong-cofactor": 24
+        },
+        "mutants": 48,
+        "rejected": 48,
+        "test": "poly_cert::tests::polynomial_hunt_mutation_audit"
+      },
+      "scope": "Rust promotion audit for admitted certificate fragment",
+      "source": "just/fuzzing/poly_hunt/audit.py"
+    },
+    "check_supported": false,
+    "completeness_levels": [
+      "unknown"
+    ],
+    "default_minimum": "unsupported",
+    "fails_closed": true,
+    "highest": "proved",
+    "levels": [
+      "proved",
+      "checked",
+      "inconclusive",
+      "unsupported",
+      "failed"
+    ],
+    "minimum_parameter": "minimum_evidence"
+  },
+  "example": "check gcd(x²−1, x−1) with [x−1, x+1, 1]",
+  "id": "polys.cofactors",
+  "name": "Cofactors",
+  "owner_lane": "polynomials",
+  "parameters": [
+    {
+      "name": "f",
+      "required": true,
+      "type": "Expr"
+    },
+    {
+      "name": "g",
+      "required": true,
+      "type": "Expr"
+    },
+    {
+      "name": "x",
+      "required": true,
+      "type": "Symbol"
+    }
+  ],
+  "purity": "context_read",
+  "result": "ExprList",
+  "revision": 1,
+  "run_supported": false,
+  "side_conditions": "bounded QQ[x] with at least one nonzero input; claim [monic gcd, first cofactor, second cofactor]",
+  "status": "agent_pilot",
+  "summary": "Check a polynomial GCD with both exact cofactors.",
+  "surfaces": [],
+  "trace": false,
+  "unknown_conditions": "reject_or_preserve_explicit_guard"
+}

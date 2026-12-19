@@ -1,0 +1,42 @@
+Sage-style release benchmark corpus (tests/corpora/sage/cases.jsonl)
+
+The corpus does not contain SageMath source, test inputs, or doctests. The
+unattributed inputs were independently written for this project and carry
+its ordinary licensing. `sage_output` is a recorded SageMath 10.9 result
+from executing the installed program as a black box. The `expected` field
+is our independent mathematical expectation, not a claim that Sage always
+produces the same printed form.
+
+Question-inspired mathematical inputs (normalized or independently changed;
+no question/answer prose, code blocks, or answers are copied):
+
+- stackoverflow/64963167, jonk:
+  https://stackoverflow.com/questions/64963167/
+  CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/
+  An independently chosen nested positive radical in the same problem class.
+- stackoverflow/68138204, Jorge Garcia:
+  https://stackoverflow.com/questions/68138204/
+  CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/
+  An independently chosen polynomial integral on a finite interval, standing
+  in for the outer integration step. No original program was transcribed.
+- ask-sage/63336, Ask Sage question and answer contributors:
+  https://ask.sagemath.org/question/63336/what-functionality-from-sympy-is-incorporated-in-sage/
+  The site notice specifies CC BY-SA 3.0,
+  https://creativecommons.org/licenses/by-sa/3.0/.
+  Independently written cosine-fourth input for the same choice of integration
+  algorithm. No Sage manual example or forum code was copied.
+
+Question pointers are included for attribution and reproducibility. Where a
+question-inspired input is considered an adaptation, the source's CC BY-SA
+version applies to the input row only, not to the runner or other inputs.
+
+Independent checks for the corpus (the Sage output is not the oracle):
+
+- Differentiate the two primitives. For the cosine case, use
+  cos(x)^4 = (3 + 4 cos(2x) + cos(4x))/8.
+- Evaluate x^2 - x^3/3 at 2 and 0 for the finite polynomial integral, and
+  exp(x) at 1 and 0 for the exponential integral.
+- For the limit use sin(3x)/(3x) -> 1. For the sum use 7*8*15/6 = 140.
+- Factor x^2-9 as (x-3)(x+3); both roots are listed and substituted.
+- Square the positive candidate 2+sqrt(5) to get 9+4*sqrt(5).
+- The conversion must preserve sin(x)+2/7, including the exact rational.

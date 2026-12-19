@@ -1,0 +1,28 @@
+{
+  "answer": [
+    "ValueError",
+    "Integers 0 through 10 must be present."
+  ],
+  "call": {
+    "expression": "call(lib, op, args, kwargs) of just/capi/gen_capi_native_tests.py",
+    "inputs": {
+      "args": [
+        "ST('tensor.array.expressions.array_expressions.ArraySymbol', 'X', (2, 1))",
+        [
+          10,
+          0
+        ]
+      ],
+      "kwargs": {},
+      "op": "permutedims"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.3",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

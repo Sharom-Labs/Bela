@@ -1,0 +1,6 @@
+{
+  "kind": "expr",
+  "op": "expand",
+  "arg": null,
+  "desc": ["fn", "riemann_xi", ["int", -2]]
+}

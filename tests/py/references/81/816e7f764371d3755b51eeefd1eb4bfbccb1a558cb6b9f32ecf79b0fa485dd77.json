@@ -1,0 +1,18 @@
+{
+  "answer": "Add(Mul(Integer(-1), Integer(29319412511232), Pow(Symbol('u'), Integer(16))), Mul(Integer(-1), Integer(221441281208064), Pow(Symbol('u'), Integer(15))), Mul(Integer(-1), Integer(202754260972128), Pow(Symbol('u'), Integer(14))), Mul(Integer(749324138934528), Pow(Symbol('u'), Integer(13))), Mul(Integer(-1), Integer(57554868475440), Pow(Symbol('u'), Integer(12))), Mul(Integer(2059186268717088), Pow(Symbol('u'), Integer(11))), Mul(Integer(-1), Integer(1060429561672310), Pow(Symbol('u'), Integer(10))), Mul(Integer(-1), Integer(251821839429276), Pow(Symbol('u'), Integer(9))), Mul(Integer(-1), Integer(371658382503042), Pow(Symbol('u'), Integer(8))), Mul(Integer(-1), Integer(1035275383854578), Pow(Symbol('u'), Integer(7))), Mul(Integer(783389511018643), Pow(Symbol('u'), Integer(6))), Mul(Integer(288162790226092), Pow(Symbol('u'), Integer(5))), Mul(Integer(-1), Integer(203066340931332), Pow(Symbol('u'), Integer(4))), Mul(Integer(524637926226916), Pow(Symbol('u'), Integer(3))), Mul(Integer(-1), Integer(457088325681032), Pow(Symbol('u'), Integer(2))), Mul(Integer(172553859691968), Symbol('u')), Integer(-64150925918904))",
+  "call": {
+    "expression": "ordered resultant in v, with row-block parity for degree swaps (srepr)",
+    "inputs": {
+      "f": "(-7)*v**0*u**0+(6)*v**0*u**1+(-14)*v**0*u**2+(6)*v**0*u**4+(19)*v**1*u**0+(-14)*v**1*u**4+(-16)*v**2*u**0+(-15)*v**2*u**2+(11)*v**2*u**3+(10)*v**2*u**4+(16)*v**3*u**2+(18)*v**3*u**3+(20)*v**3*u**4+(-4)*v**4*u**0+(16)*v**4*u**1+(-14)*v**5*u**4+(-12)*v**6*u**0+(3)*v**6*u**1+(-8)*v**6*u**2+(12)*v**6*u**3+(-4)*v**6*u**4+(-10)*v**7*u**0+(9)*v**7*u**2",
+      "g": "(18)*v**0*u**0+(-5)*v**1*u**0+(-10)*v**3*u**0+(-12)*v**4*u**0"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.0",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

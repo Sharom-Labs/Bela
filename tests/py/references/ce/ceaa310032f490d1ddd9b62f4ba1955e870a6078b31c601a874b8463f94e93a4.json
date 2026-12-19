@@ -1,0 +1,33 @@
+{
+  "answer": [
+    "tuple index out of range",
+    [
+      [
+        -1,
+        "0"
+      ],
+      [
+        0,
+        "-1"
+      ],
+      [
+        1,
+        "1"
+      ]
+    ]
+  ],
+  "call": {
+    "expression": "[IndexError message of SingleODEProblem(f(x).diff(x) - f(x), f(x), x).get_linear_coefficients(minimal ? (x, 0, 1) : (f(x).diff(x) + sin(f(x)), pi, 1)), sorted(get_linear_coefficients(f(x).diff(x) - f(x), f(x), 1).items())]",
+    "inputs": {
+      "minimal": true
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.3",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

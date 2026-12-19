@@ -1,0 +1,3 @@
+# Expr's hash and equality are fixed at creation; its interior mutability is
+# the owning context's intern table.
+ignore-interior-mutability = ["bela_core::Expr", "bela_core::expr::Expr"]

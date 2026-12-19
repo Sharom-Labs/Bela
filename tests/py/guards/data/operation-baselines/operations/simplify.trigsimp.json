@@ -1,0 +1,72 @@
+{
+  "certificate": false,
+  "checker": "Equivalence",
+  "context_affinity": "same_context",
+  "cost": "bounded_native",
+  "determinism": "fixed_context_and_thread_parameters",
+  "domain": "scalar expression; evidence certifies equivalence only",
+  "evidence": {
+    "audit": {
+      "kinds": {
+        "missing": 250,
+        "reversed": 250,
+        "scale": 250,
+        "spurious": 250
+      },
+      "mutants": 1000,
+      "native": {
+        "interface": "retired local server",
+        "kinds": {
+          "missing": 250,
+          "reversed": 250,
+          "scale": 250,
+          "spurious": 250
+        },
+        "mutants": 1000,
+        "reject_rate": 1.0,
+        "rejected": 1000,
+        "source": "historical external-claim audit"
+      },
+      "reject_rate": 1.0,
+      "rejected": 1000,
+      "revision": "bb1a3cf5f",
+      "scope": "offline reference oracle; native checker admits only independently certified fragments",
+      "source": "just/fuzzing/calculus_hunt/audit.py"
+    },
+    "check_supported": false,
+    "completeness_levels": [
+      "unknown"
+    ],
+    "default_minimum": "unsupported",
+    "fails_closed": true,
+    "levels": [
+      "proved",
+      "checked",
+      "inconclusive",
+      "unsupported",
+      "failed"
+    ],
+    "minimum_parameter": "minimum_evidence"
+  },
+  "example": "trigsimp(sin(x)**2+cos(x)**2) -> 1",
+  "id": "simplify.trigsimp",
+  "name": "Trigsimp",
+  "owner_lane": "simplification",
+  "parameters": [
+    {
+      "name": "expr",
+      "required": true,
+      "type": "Expr"
+    }
+  ],
+  "purity": "context_read",
+  "result": "Expr",
+  "revision": 1,
+  "status": "agent_pilot",
+  "summary": "Simplify trigonometric expressions.",
+  "surfaces": [
+    "c_schema_v1"
+  ],
+  "trace": false,
+  "unknown_conditions": "reject_or_preserve_explicit_guard"
+}

@@ -1,0 +1,6 @@
+{
+  "kind": "table",
+  "op": "@TR12i",
+  "arg": null,
+  "desc": ["table", "TR12i", 0, [["$s", "E", "(tan(x) + tan(y)) / (1 - tan(x) * tan(1))"]], {}]
+}

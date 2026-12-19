@@ -1,0 +1,50 @@
+{
+  "desc": [
+    "table",
+    "SingleODEProblem.get_linear_coefficients",
+    1,
+    [
+      [
+        "$ST",
+        "_obj_construct",
+        [
+          [
+            "$s",
+            "T",
+            "sympy.solvers.ode.single.SingleODEProblem"
+          ],
+          [
+            "$s",
+            "E",
+            "f(x).diff(x)-f(x)"
+          ],
+          [
+            "$s",
+            "E",
+            "f(x)"
+          ],
+          [
+            "$s",
+            "E",
+            "x"
+          ]
+        ]
+      ],
+      [
+        "$s",
+        "E",
+        "x"
+      ],
+      [
+        "$s",
+        "E",
+        "0"
+      ],
+      1
+    ],
+    {}
+  ],
+  "kind": "table",
+  "op": "@SingleODEProblem.get_linear_coefficients",
+  "arg": null
+}

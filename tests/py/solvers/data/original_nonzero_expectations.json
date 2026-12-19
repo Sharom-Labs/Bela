@@ -1,0 +1,19 @@
+{
+  "pin": "33ba4758383a77c8a49a97f01ba08d7184fb59db",
+  "nonzero_cases": [
+    {
+      "key": ["known", "solve(exp(re(x)/x), x)"],
+      "reference": "'[{x: (-1 + I)*im(x), re(x): -im(x)}]'",
+      "native": "'[]'",
+      "pin_result": "[{x: I*im(x), re(x): 0}]",
+      "certificate": "An exponential has inverse exp(-z) on C. Its argument here is finite for x!=0; x=0 is outside the original domain. Neither old nor pinned candidate family consists of roots."
+    },
+    {
+      "key": ["known", "solve(exp(im(x)/x), x)"],
+      "reference": "'[{x: (-1 + I)*im(x), re(x): -im(x)}]'",
+      "native": "'[]'",
+      "pin_result": "[{x: I*im(x), re(x): 0}]",
+      "certificate": "An exponential has inverse exp(-z) on C. Its argument here is finite for x!=0; x=0 is outside the original domain. Neither old nor pinned candidate family consists of roots."
+    }
+  ]
+}

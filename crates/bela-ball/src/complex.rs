@@ -1,0 +1,200 @@
+//! Finite complex rectangles. Every component is an outward-rounded real ball.
+use crate::{Ball, Dyadic, Error, Precision, Result};
+
+#[derive(Clone, Debug)]
+pub struct ComplexBall {
+    pub re: Ball,
+    pub im: Ball,
+}
+
+impl ComplexBall {
+    pub fn real(re: Ball) -> Result<Self> {
+        Ok(Self {
+            re,
+            im: Ball::integer(0)?,
+        })
+    }
+    pub fn integer(n: i64) -> Result<Self> {
+        Self::real(Ball::integer(n)?)
+    }
+    pub fn i() -> Result<Self> {
+        Ok(Self {
+            re: Ball::integer(0)?,
+            im: Ball::integer(1)?,
+        })
+    }
+    pub fn neg(&self) -> Self {
+        Self {
+            re: self.re.neg(),
+            im: self.im.neg(),
+        }
+    }
+    pub fn conj(&self) -> Self {
+        Self {
+            re: self.re.clone(),
+            im: self.im.neg(),
+        }
+    }
+    pub fn add(&self, b: &Self, p: Precision) -> Result<Self> {
+        Ok(Self {
+            re: self.re.add(&b.re, p)?,
+            im: self.im.add(&b.im, p)?,
+        })
+    }
+    pub fn sub(&self, b: &Self, p: Precision) -> Result<Self> {
+        self.add(&b.neg(), p)
+    }
+    pub fn scale(&self, b: &Ball, p: Precision) -> Result<Self> {
+        Ok(Self {
+            re: self.re.mul(b, p)?,
+            im: self.im.mul(b, p)?,
+        })
+    }
+    pub fn mul(&self, b: &Self, p: Precision) -> Result<Self> {
+        Ok(Self {
+            re: self.re.mul(&b.re, p)?.sub(&self.im.mul(&b.im, p)?, p)?,
+            im: self.re.mul(&b.im, p)?.add(&self.im.mul(&b.re, p)?, p)?,
+        })
+    }
+    pub fn div(&self, b: &Self, p: Precision) -> Result<Self> {
+        let n = b.norm_squared(p)?;
+        let a = self.mul(&b.conj(), p)?;
+        Ok(Self {
+            re: a.re.div(&n, p)?,
+            im: a.im.div(&n, p)?,
+        })
+    }
+    fn norm_squared(&self, p: Precision) -> Result<Ball> {
+        self.re
+            .abs()?
+            .mul(&self.re.abs()?, p)?
+            .add(&self.im.abs()?.mul(&self.im.abs()?, p)?, p)
+    }
+    pub fn abs(&self, p: Precision) -> Result<Ball> {
+        self.norm_squared(p)?.sqrt(p)
+    }
+    /// A rigorous bound on the modulus, using the sum of component magnitudes.
+    pub(crate) fn magnitude_upper(&self, p: Precision) -> Result<Dyadic> {
+        Ok(self.re.abs()?.add(&self.im.abs()?, p)?.bounds()?.1)
+    }
+    pub fn exp(&self, p: Precision) -> Result<Self> {
+        let r = self.re.exp(p)?;
+        Ok(Self {
+            re: self.im.cos(p)?.mul(&r, p)?,
+            im: self.im.sin(p)?.mul(&r, p)?,
+        })
+    }
+    /// Principal log on rectangles wholly off the nonpositive real axis.
+    pub fn log(&self, p: Precision) -> Result<Self> {
+        let (a, _) = self.re.bounds()?;
+        let (c, d) = self.im.bounds()?;
+        let pi_half = || Ball::pi(p)?.div(&Ball::integer(2)?, p);
+        let theta = if !a.negative() && !a.is_zero() {
+            self.im.div(&self.re, p)?.atan(p)?
+        } else if !c.negative() && !c.is_zero() {
+            pi_half()?.sub(&self.re.div(&self.im, p)?.atan(p)?, p)?
+        } else if d.negative() {
+            pi_half()?
+                .neg()
+                .sub(&self.re.div(&self.im, p)?.atan(p)?, p)?
+        } else {
+            return Err(Error::OutsideRealBranch);
+        };
+        Ok(Self {
+            re: self.norm_squared(p)?.log(p)?.div(&Ball::integer(2)?, p)?,
+            im: theta,
+        })
+    }
+    pub fn pow_integer(&self, exponent: i64, p: Precision) -> Result<Self> {
+        let mut n = exponent.unsigned_abs();
+        let mut base = self.clone();
+        let mut answer = Self::integer(1)?;
+        while n != 0 {
+            if n & 1 == 1 {
+                answer = answer.mul(&base, p)?;
+            }
+            n >>= 1;
+            if n != 0 {
+                base = base.mul(&base, p)?;
+            }
+        }
+        if exponent < 0 {
+            Self::integer(1)?.div(&answer, p)
+        } else {
+            Ok(answer)
+        }
+    }
+    pub fn pow(&self, b: &Self, p: Precision) -> Result<Self> {
+        self.log(p)?.mul(b, p)?.exp(p)
+    }
+    pub fn sqrt(&self, p: Precision) -> Result<Self> {
+        self.log(p)?
+            .scale(&Ball::rational(1.into(), 2.into(), p)?, p)?
+            .exp(p)
+    }
+    pub fn sin(&self, p: Precision) -> Result<Self> {
+        let iz = self.mul(&Self::i()?, p)?;
+        iz.exp(p)?
+            .sub(&iz.neg().exp(p)?, p)?
+            .div(&Self::i()?.scale(&Ball::integer(2)?, p)?, p)
+    }
+    pub fn cos(&self, p: Precision) -> Result<Self> {
+        let iz = self.mul(&Self::i()?, p)?;
+        iz.exp(p)?
+            .add(&iz.neg().exp(p)?, p)?
+            .scale(&Ball::rational(1.into(), 2.into(), p)?, p)
+    }
+    pub fn atan(&self, p: Precision) -> Result<Self> {
+        let iz = self.mul(&Self::i()?, p)?;
+        let one = Self::integer(1)?;
+        one.add(&iz, p)?
+            .log(p)?
+            .sub(&one.sub(&iz, p)?.log(p)?, p)?
+            .div(&Self::i()?.scale(&Ball::integer(2)?, p)?, p)
+    }
+    /// Principal arcsine, rejecting boxes that the logarithm or square root
+    /// cannot establish lie on their open branches.
+    pub fn asin(&self, p: Precision) -> Result<Self> {
+        let iz = self.mul(&Self::i()?, p)?;
+        let root = Self::integer(1)?.sub(&self.mul(self, p)?, p)?.sqrt(p)?;
+        iz.add(&root, p)?.log(p)?.div(&Self::i()?, p)
+    }
+    pub fn acos(&self, p: Precision) -> Result<Self> {
+        Self::real(Ball::pi(p)?.div(&Ball::integer(2)?, p)?)?.sub(&self.asin(p)?, p)
+    }
+}
+
+impl ComplexBall {
+    pub fn asinh(&self, p: Precision) -> Result<Self> {
+        self.add(&self.mul(self, p)?.add(&Self::integer(1)?, p)?.sqrt(p)?, p)?
+            .log(p)
+    }
+    pub fn acosh(&self, p: Precision) -> Result<Self> {
+        let one = Self::integer(1)?;
+        let product = self
+            .sub(&one, p)?
+            .sqrt(p)?
+            .mul(&self.add(&one, p)?.sqrt(p)?, p)?;
+        self.add(&product, p)?.log(p)
+    }
+    pub fn atanh(&self, p: Precision) -> Result<Self> {
+        let one = Self::integer(1)?;
+        one.add(self, p)?
+            .log(p)?
+            .sub(&one.sub(self, p)?.log(p)?, p)?
+            .scale(&Ball::rational(1.into(), 2.into(), p)?, p)
+    }
+    /// SymPy's real acot branch is atan(1/x), excluding the jump at zero.
+    pub fn acot(&self, p: Precision) -> Result<Self> {
+        Self::integer(1)?.div(self, p)?.atan(p)
+    }
+    pub fn acoth(&self, p: Precision) -> Result<Self> {
+        Self::integer(1)?.div(self, p)?.atanh(p)
+    }
+    pub fn asec(&self, p: Precision) -> Result<Self> {
+        Self::integer(1)?.div(self, p)?.acos(p)
+    }
+    pub fn acsc(&self, p: Precision) -> Result<Self> {
+        Self::integer(1)?.div(self, p)?.asin(p)
+    }
+}

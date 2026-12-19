@@ -1,0 +1,74 @@
+{
+  "fuzz_differential": [
+    1316,
+    "084acb1d065978ab31d3066dda81517ebe1b5f878eaf899d2515258666571916"
+  ],
+  "fuzz_differential@fuzz-103": [
+    7256,
+    "298a7ba6f58be3a377ed3310b27c6d2b02a908df52c555b9527e73c895e7cb0e"
+  ],
+  "fuzz_differential@fuzz-119": [
+    8578,
+    "632d9341943b504f7d841f0fe20da2a76a89e096ae3c373edcda14f780245042"
+  ],
+  "fuzz_differential@fuzz-268": [
+    8988,
+    "c968fca489a4554ce22d0e6ccedb8881f8add2c07663915162c5a55eeced104d"
+  ],
+  "fuzz_differential@fuzz-126": [
+    10552,
+    "ea07bbc4cefd3b4ef0e907af3ffceff18001db723b333c7c0c4225d8a75a0b1d"
+  ],
+  "fuzz_differential@fuzz-150": [
+    12719,
+    "e04e3ca50acd83653501af36a61d12239ebf4f51b15abdcd0f82a3d693b90a35"
+  ],
+  "fuzz_differential@fuzz-185": [
+    13232,
+    "183712409f78ed03bb0596b1cb260af46c19c63c6f324fa7687557eb216c8d2f"
+  ],
+  "fuzz_differential@fuzz-134": [
+    13617,
+    "2cfa3791c716fa5102de2ac8b3c299e592d2c8756ac12649155c3da175db4835"
+  ],
+  "fuzz_differential@fuzz-141": [
+    14133,
+    "c79907dde655229389d276af197808cb1e0178f840ff633b391bd23069f3334f"
+  ],
+  "fuzz_differential@fuzz-530": [
+    14563,
+    "c4bf73d597b4386b9de124c31a24262b9330872333ce6fd2774fcdac089926d2"
+  ],
+  "fuzz_differential@fuzz-251": [
+    15471,
+    "868336fa1f9acad93bd543c4f4f54304a651a07ed5e203330dbba0577abac5bd"
+  ],
+  "fuzz_differential@T0012": [
+    16324,
+    "edce34aab6fd90a7beebf60d77ff6f0ae76627b4e1311c1e16075fe0d434c466"
+  ],
+  "fuzz_differential@T0018": [
+    17180,
+    "4b315b8db451a62cbbbc14a7d93b891adf8e6da3961b5cfc518060cb448cf5ff"
+  ],
+  "fuzz_differential@T0152": [
+    17977,
+    "78a81c54e9dc50d4060a2afc2b4aa13849766917c07a50f9aa52ae5bf7f768d2"
+  ],
+  "fuzz_differential@T0379": [
+    19475,
+    "b75f1f77a653b894a6a2e987eb440b406fb442d3391f9d35938f0fedb956e380"
+  ],
+  "fuzz_differential@T0183": [
+    20399,
+    "eb27e1f1a84e35bee555774118dbe566ad744da256b2c56865b03dced1bc32e2"
+  ],
+  "fuzz_differential@T0136": [
+    21375,
+    "e127262e0371250b629ba8fdc7c746fd8f165e14ab0e16647322c80bc618adf8"
+  ],
+  "fuzz_differential@T0133": [
+    22331,
+    "8d81557f7ddc6e4e541b778c2cbc36558e00a4731c9c790a65ea339e104c363a"
+  ]
+}

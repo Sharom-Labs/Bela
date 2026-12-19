@@ -1,0 +1,128 @@
+{
+  "[[\"sub\", [\"int\", 0], [\"pw\", [\"int\", 0], [\"rel\", \"Le\", [\"add\", [\"mul\", [\"float\", \"2.0e+10\", 5], [\"sym\", \"x\"]], [\"sym\", \"r\"]], [\"const\", \"oo\"]], [\"sym\", \"x\"]]], \"simplify\", null]": {
+    "case": {
+      "desc": [
+        "sub",
+        [
+          "int",
+          0
+        ],
+        [
+          "pw",
+          [
+            "int",
+            0
+          ],
+          [
+            "rel",
+            "Le",
+            [
+              "add",
+              [
+                "mul",
+                [
+                  "float",
+                  "2.0e+10",
+                  5
+                ],
+                [
+                  "sym",
+                  "x"
+                ]
+              ],
+              [
+                "sym",
+                "r"
+              ]
+            ],
+            [
+              "const",
+              "oo"
+            ]
+          ],
+          [
+            "sym",
+            "x"
+          ]
+        ]
+      ],
+      "kind": "expr",
+      "op": "simplify",
+      "arg": null
+    },
+    "old": [
+      "err",
+      "TypeError",
+      "Invalid NaN comparison"
+    ],
+    "old_fixture": [
+      "err",
+      "TypeError",
+      "Invalid NaN comparison"
+    ],
+    "expected": [
+      "ok",
+      "Piecewise(ExprCondPair(Integer(0), LessThan(Add(Symbol('r', real=True), Mul(Float('2.0000014e+10', precision=20), Symbol('x'))), oo)), ExprCondPair(Mul(Integer(-1), Symbol('x')), true))"
+    ],
+    "master": [
+      "ok",
+      "Piecewise(ExprCondPair(Integer(0), LessThan(Add(Symbol('r', real=True), Mul(Float('2.0000014e+10', precision=20), Symbol('x'))), oo)), ExprCondPair(Mul(Integer(-1), Symbol('x')), true))"
+    ],
+    "pr": "#30589 safety subset after #30344",
+    "expression": "-Piecewise((0,Le(Float(\"2.0e+10\",5)*x+r,oo)),(x,True))"
+  },
+  "[[\"rel\", \"Gt\", [\"int\", 1], [\"fn\", \"atan2\", [\"sym\", \"x\"], [\"mul\", [\"int\", 0], [\"const\", \"oo\"]]]], \"simplify\", null]": {
+    "case": {
+      "desc": [
+        "rel",
+        "Gt",
+        [
+          "int",
+          1
+        ],
+        [
+          "fn",
+          "atan2",
+          [
+            "sym",
+            "x"
+          ],
+          [
+            "mul",
+            [
+              "int",
+              0
+            ],
+            [
+              "const",
+              "oo"
+            ]
+          ]
+        ]
+      ],
+      "kind": "expr",
+      "op": "simplify",
+      "arg": null
+    },
+    "old": [
+      "err",
+      "TypeError",
+      "Invalid NaN comparison"
+    ],
+    "old_fixture": [
+      "err",
+      "TypeError",
+      "Invalid NaN comparison"
+    ],
+    "expected": [
+      "ok",
+      "StrictLessThan(atan2(Symbol('x'), nan), Integer(1))"
+    ],
+    "master": [
+      "ok",
+      "StrictLessThan(atan2(Symbol('x'), nan), Integer(1))"
+    ],
+    "pr": "#30589 safety subset after #30344",
+    "expression": "Gt(1,atan2(x,0*oo))"
+  }
+}

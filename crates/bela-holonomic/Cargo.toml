@@ -1,0 +1,20 @@
+[package]
+name = "bela-holonomic"
+description = "bela holonomic functions: operator algebras and their arithmetic"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+bela-polytools.workspace = true
+bela-printing.workspace = true
+bela-integrals.workspace = true
+bela-api.workspace = true
+bela-core.workspace = true
+bela-polys.workspace = true
+num-bigint = "0.4"
+
+[lints]
+workspace = true

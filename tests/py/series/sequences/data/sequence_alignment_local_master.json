@@ -1,0 +1,10 @@
+{
+  "SeqAdd(per, per_bou)": {
+    "sympy114": "SeqPer(Tuple(Integer(2), Integer(4), Integer(4), Integer(3), Integer(3), Integer(5)), Tuple(Symbol('n'), Integer(1), Integer(5)))",
+    "master": "SeqPer(Tuple(Integer(3), Integer(5), Integer(2), Integer(4), Integer(4), Integer(3)), Tuple(Symbol('n'), Integer(1), Integer(5)))"
+  },
+  "SeqMul(per, per_bou)": {
+    "sympy114": "SeqPer(Tuple(Integer(1), Integer(4), Integer(3), Integer(2), Integer(2), Integer(6)), Tuple(Symbol('n'), Integer(1), Integer(5)))",
+    "master": "SeqPer(Tuple(Integer(2), Integer(6), Integer(1), Integer(4), Integer(3), Integer(2)), Tuple(Symbol('n'), Integer(1), Integer(5)))"
+  }
+}

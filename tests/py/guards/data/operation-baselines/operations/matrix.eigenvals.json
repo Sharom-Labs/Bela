@@ -1,0 +1,60 @@
+{
+  "certificate": false,
+  "checker": "CharacteristicPolynomial",
+  "context_affinity": "same_context",
+  "cost": "bounded_native",
+  "determinism": "fixed_context_and_thread_parameters",
+  "domain": "square exact rational matrix, size 1 through 6; all eigenvalues rational for exact coverage",
+  "evidence": {
+    "audit": {
+      "native": {
+        "crate": "bela-result-checkers",
+        "kinds": {
+          "wrong-result": 1024
+        },
+        "mutants": 1024,
+        "rejected": 1024,
+        "test": "matrix::coverage_audit::matrix_hunt_mutation_audit"
+      },
+      "scope": "Rust promotion audit for admitted certificate fragment",
+      "source": "just/fuzzing/matrix_hunt/audit.py"
+    },
+    "check_supported": false,
+    "completeness_levels": [
+      "unknown"
+    ],
+    "default_minimum": "unsupported",
+    "fails_closed": true,
+    "highest": "proved",
+    "levels": [
+      "proved",
+      "checked",
+      "inconclusive",
+      "unsupported",
+      "failed"
+    ],
+    "minimum_parameter": "minimum_evidence"
+  },
+  "example": "eigenvals([[2,0],[0,2]]) -> [{value:2,multiplicity:2}]",
+  "id": "matrix.eigenvals",
+  "name": "Eigenvals",
+  "owner_lane": "matrices",
+  "parameters": [
+    {
+      "name": "matrix",
+      "required": true,
+      "type": "Matrix"
+    }
+  ],
+  "purity": "context_read",
+  "result": "Eigenvalues",
+  "revision": 2,
+  "side_conditions": "square exact rational matrix, size 1 through 6; all eigenvalues rational for exact coverage",
+  "status": "agent_pilot",
+  "summary": "Compute eigenvalues and algebraic multiplicities.",
+  "surfaces": [
+    "c_schema_v1"
+  ],
+  "trace": false,
+  "unknown_conditions": "reject_or_preserve_explicit_guard"
+}

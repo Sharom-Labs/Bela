@@ -1,0 +1,376 @@
+{
+  "source_commit": "0d627bc4bc2870d022b5ef3419dd8e7e8e857d96",
+  "pin": "33ba4758383a77c8a49a97f01ba08d7184fb59db",
+  "note": "Explicit outcomes certified by exact stored-dyadic rational/log identities; pin unsorted srepr and inexact coefficient normalization are not adopted.",
+  "cases": [
+    {
+      "key": [
+        "integrate",
+        5,
+        "0.1",
+        "z+c/x"
+      ],
+      "reference": "\"Add(Mul(Float('1.0', precision=20), Symbol('x'), Symbol('z')), Mul(Float('0.10000000000000001', precision=53), log(Symbol('x'))))\"",
+      "native": "\"Add(Mul(Float('1.0', precision=20), Symbol('x'), Symbol('z')), Mul(Float('0.10000002', precision=20), log(Symbol('x'))))\"",
+      "pin": "\"Add(Mul(Float('0.10000000000000001', precision=53), log(Symbol('x'))), Mul(Float('1.0', precision=20), Symbol('x'), Symbol('z')))\""
+    },
+    {
+      "key": [
+        "integrate",
+        5,
+        "0.1",
+        "(k+x-c)/x"
+      ],
+      "reference": "\"Add(Mul(Float('1.0', precision=20), Symbol('x')), Mul(Float('1.0', precision=53), Add(Mul(Float('1.0', precision=53), Symbol('k', integer=True)), Float('-0.10000000000000001', precision=53)), log(Symbol('x'))))\"",
+      "native": "\"Add(Mul(Float('1.0', precision=20), Symbol('x')), Mul(Float('1.0', precision=20), Add(Mul(Float('1.0', precision=20), Symbol('k', integer=True)), Float('-0.10000002', precision=20)), log(Symbol('x'))))\"",
+      "pin": "\"Add(Mul(Float('1.0', precision=20), Symbol('x')), Mul(Float('1.0', precision=53), Add(Float('-0.10000000000000001', precision=53), Mul(Float('1.0', precision=53), Symbol('k', integer=True))), log(Symbol('x'))))\""
+    },
+    {
+      "key": [
+        "integrate",
+        5,
+        "0.1",
+        "c-x**-2"
+      ],
+      "reference": "\"Add(Mul(Float('0.10000002', precision=20), Symbol('x')), Mul(Float('1.0', precision=53), Pow(Symbol('x'), Integer(-1))))\"",
+      "native": "\"Add(Mul(Float('0.10000002', precision=20), Symbol('x')), Mul(Float('1.0', precision=20), Pow(Symbol('x'), Integer(-1))))\"",
+      "pin": "\"Add(Mul(Float('1.0', precision=53), Pow(Symbol('x'), Integer(-1))), Mul(Float('0.10000002', precision=20), Symbol('x')))\""
+    },
+    {
+      "key": [
+        "direct",
+        5,
+        "0.1",
+        "ratint"
+      ],
+      "reference": "\"Add(Mul(Float('0.10000002', precision=20), Symbol('x')), Mul(Float('1.0', precision=53), Pow(Symbol('x'), Integer(-1))))\"",
+      "native": "\"Add(Mul(Float('0.10000002', precision=20), Symbol('x')), Mul(Float('1.0', precision=20), Pow(Symbol('x'), Integer(-1))))\"",
+      "pin": "\"Add(Mul(Float('1.0', precision=53), Pow(Symbol('x'), Integer(-1))), Mul(Float('0.10000002', precision=20), Symbol('x')))\""
+    },
+    {
+      "key": [
+        "integrate",
+        5,
+        "1e-20",
+        "z+c/x"
+      ],
+      "reference": "\"Add(Mul(Float('1.0', precision=20), Symbol('x'), Symbol('z')), Mul(Float('9.9999999999999995e-21', precision=53), log(Symbol('x'))))\"",
+      "native": "\"Add(Mul(Float('1.0', precision=20), Symbol('x'), Symbol('z')), Mul(Float('1.0000006e-20', precision=20), log(Symbol('x'))))\"",
+      "pin": "\"Add(Mul(Float('9.9999999999999995e-21', precision=53), log(Symbol('x'))), Mul(Float('1.0', precision=20), Symbol('x'), Symbol('z')))\""
+    },
+    {
+      "key": [
+        "integrate",
+        5,
+        "1e-20",
+        "(k+x-c)/x"
+      ],
+      "reference": "\"Add(Mul(Float('1.0', precision=20), Symbol('x')), Mul(Float('1.0', precision=53), Add(Mul(Float('1.0', precision=53), Symbol('k', integer=True)), Float('-9.9999999999999995e-21', precision=53)), log(Symbol('x'))))\"",
+      "native": "\"Add(Mul(Float('1.0', precision=20), Symbol('x')), Mul(Float('1.0', precision=20), Add(Mul(Float('1.0', precision=20), Symbol('k', integer=True)), Float('-1.0000006e-20', precision=20)), log(Symbol('x'))))\"",
+      "pin": "\"Add(Mul(Float('1.0', precision=20), Symbol('x')), Mul(Float('1.0', precision=53), Add(Float('-9.9999999999999995e-21', precision=53), Mul(Float('1.0', precision=53), Symbol('k', integer=True))), log(Symbol('x'))))\""
+    },
+    {
+      "key": [
+        "integrate",
+        5,
+        "1e-20",
+        "c-x**-2"
+      ],
+      "reference": "\"Add(Mul(Float('1.0000006e-20', precision=20), Symbol('x')), Mul(Float('1.0', precision=53), Pow(Symbol('x'), Integer(-1))))\"",
+      "native": "\"Add(Mul(Float('1.0000006e-20', precision=20), Symbol('x')), Mul(Float('1.0', precision=20), Pow(Symbol('x'), Integer(-1))))\"",
+      "pin": "\"Add(Mul(Float('1.0', precision=53), Pow(Symbol('x'), Integer(-1))), Mul(Float('1.0000006e-20', precision=20), Symbol('x')))\""
+    },
+    {
+      "key": [
+        "direct",
+        5,
+        "1e-20",
+        "ratint"
+      ],
+      "reference": "\"Add(Mul(Float('1.0000006e-20', precision=20), Symbol('x')), Mul(Float('1.0', precision=53), Pow(Symbol('x'), Integer(-1))))\"",
+      "native": "\"Add(Mul(Float('1.0000006e-20', precision=20), Symbol('x')), Mul(Float('1.0', precision=20), Pow(Symbol('x'), Integer(-1))))\"",
+      "pin": "\"Add(Mul(Float('1.0', precision=53), Pow(Symbol('x'), Integer(-1))), Mul(Float('1.0000006e-20', precision=20), Symbol('x')))\""
+    },
+    {
+      "key": [
+        "integrate",
+        5,
+        "2e10",
+        "z+c/x"
+      ],
+      "reference": "\"Add(Mul(Float('1.0', precision=20), Symbol('x'), Symbol('z')), Mul(Float('20000000000.0', precision=53), log(Symbol('x'))))\"",
+      "native": "\"Add(Mul(Float('1.0', precision=20), Symbol('x'), Symbol('z')), Mul(Float('2.0000014e+10', precision=20), log(Symbol('x'))))\"",
+      "pin": "\"Add(Mul(Float('20000000000.0', precision=53), log(Symbol('x'))), Mul(Float('1.0', precision=20), Symbol('x'), Symbol('z')))\""
+    },
+    {
+      "key": [
+        "integrate",
+        5,
+        "2e10",
+        "(k+x-c)/x"
+      ],
+      "reference": "\"Add(Mul(Float('1.0', precision=20), Symbol('x')), Mul(Float('20000000000.0', precision=53), Add(Mul(Float('5.0000000000000002e-11', precision=53), Symbol('k', integer=True)), Float('-1.0', precision=53)), log(Symbol('x'))))\"",
+      "native": "\"Add(Mul(Float('1.0', precision=20), Symbol('x')), Mul(Float('1.0', precision=20), Add(Mul(Float('1.0', precision=20), Symbol('k', integer=True)), Float('-2.0000014e+10', precision=20)), log(Symbol('x'))))\"",
+      "pin": "\"Add(Mul(Float('1.0', precision=20), Symbol('x')), Mul(Float('20000000000.0', precision=53), Add(Float('-1.0', precision=53), Mul(Float('5.0000000000000002e-11', precision=53), Symbol('k', integer=True))), log(Symbol('x'))))\""
+    },
+    {
+      "key": [
+        "integrate",
+        5,
+        "2e10",
+        "c-x**-2"
+      ],
+      "reference": "\"Add(Mul(Float('2.0000014e+10', precision=20), Symbol('x')), Mul(Float('1.0', precision=53), Pow(Symbol('x'), Integer(-1))))\"",
+      "native": "\"Add(Mul(Float('2.0000014e+10', precision=20), Symbol('x')), Mul(Float('1.0', precision=20), Pow(Symbol('x'), Integer(-1))))\"",
+      "pin": "\"Add(Mul(Float('1.0', precision=53), Pow(Symbol('x'), Integer(-1))), Mul(Float('2.0000014e+10', precision=20), Symbol('x')))\""
+    },
+    {
+      "key": [
+        "direct",
+        5,
+        "2e10",
+        "ratint"
+      ],
+      "reference": "\"Add(Mul(Float('2.0000014e+10', precision=20), Symbol('x')), Mul(Float('1.0', precision=53), Pow(Symbol('x'), Integer(-1))))\"",
+      "native": "\"Add(Mul(Float('2.0000014e+10', precision=20), Symbol('x')), Mul(Float('1.0', precision=20), Pow(Symbol('x'), Integer(-1))))\"",
+      "pin": "\"Add(Mul(Float('1.0', precision=53), Pow(Symbol('x'), Integer(-1))), Mul(Float('2.0000014e+10', precision=20), Symbol('x')))\""
+    },
+    {
+      "key": [
+        "integrate",
+        15,
+        "2e10",
+        "(k+x-c)/x"
+      ],
+      "reference": "\"Add(Mul(Float('1.0', precision=53), Symbol('x')), Mul(Float('20000000000.0', precision=53), Add(Mul(Float('5.0000000000000002e-11', precision=53), Symbol('k', integer=True)), Float('-1.0', precision=53)), log(Symbol('x'))))\"",
+      "native": "\"Add(Mul(Float('1.0', precision=53), Symbol('x')), Mul(Float('1.0', precision=53), Add(Mul(Float('1.0', precision=53), Symbol('k', integer=True)), Float('-20000000000.0', precision=53)), log(Symbol('x'))))\"",
+      "pin": "\"Add(Mul(Float('1.0', precision=53), Symbol('x')), Mul(Float('20000000000.0', precision=53), Add(Float('-1.0', precision=53), Mul(Float('5.0000000000000002e-11', precision=53), Symbol('k', integer=True))), log(Symbol('x'))))\""
+    },
+    {
+      "key": [
+        "integrate",
+        30,
+        "0.1",
+        "z+c/x"
+      ],
+      "reference": "\"Add(Mul(Float('1.0', precision=103), Symbol('x'), Symbol('z')), Mul(Float('0.100000000000000005551115123125783', precision=103), log(Symbol('x'))))\"",
+      "native": "\"Add(Mul(Float('1.0', precision=103), Symbol('x'), Symbol('z')), Mul(Float('0.0999999999999999999999999999999951', precision=103), log(Symbol('x'))))\"",
+      "pin": "\"Add(Mul(Float('0.100000000000000005551115123125783', precision=103), log(Symbol('x'))), Mul(Float('1.0', precision=103), Symbol('x'), Symbol('z')))\""
+    },
+    {
+      "key": [
+        "integrate",
+        30,
+        "0.1",
+        "(k+x-c)/x"
+      ],
+      "reference": "\"Add(Mul(Float('1.0', precision=103), Symbol('x')), Mul(Float('1.0', precision=103), Add(Mul(Float('1.0', precision=53), Symbol('k', integer=True)), Float('-0.10000000000000001', precision=53)), log(Symbol('x'))))\"",
+      "native": "\"Add(Mul(Float('1.0', precision=103), Symbol('x')), Mul(Float('1.0', precision=103), Add(Mul(Float('1.0', precision=103), Symbol('k', integer=True)), Float('-0.0999999999999999999999999999999951', precision=103)), log(Symbol('x'))))\"",
+      "pin": "\"Add(Mul(Float('1.0', precision=103), Symbol('x')), Mul(Float('1.0', precision=103), Add(Float('-0.100000000000000005551115123125783', precision=103), Mul(Float('1.0', precision=103), Symbol('k', integer=True))), log(Symbol('x'))))\""
+    },
+    {
+      "key": [
+        "integrate",
+        30,
+        "1e-20",
+        "z+c/x"
+      ],
+      "reference": "\"Add(Mul(Float('1.0', precision=103), Symbol('x'), Symbol('z')), Mul(Float('9.99999999999999945153271454209572e-21', precision=103), log(Symbol('x'))))\"",
+      "native": "\"Add(Mul(Float('1.0', precision=103), Symbol('x'), Symbol('z')), Mul(Float('9.99999999999999999999999999999951e-21', precision=103), log(Symbol('x'))))\"",
+      "pin": "\"Add(Mul(Float('9.99999999999999945153271454209572e-21', precision=103), log(Symbol('x'))), Mul(Float('1.0', precision=103), Symbol('x'), Symbol('z')))\""
+    },
+    {
+      "key": [
+        "integrate",
+        30,
+        "1e-20",
+        "(k+x-c)/x"
+      ],
+      "reference": "\"Add(Mul(Float('1.0', precision=103), Symbol('x')), Mul(Float('1.0', precision=103), Add(Mul(Float('1.0', precision=53), Symbol('k', integer=True)), Float('-9.9999999999999995e-21', precision=53)), log(Symbol('x'))))\"",
+      "native": "\"Add(Mul(Float('1.0', precision=103), Symbol('x')), Mul(Float('1.0', precision=103), Add(Mul(Float('1.0', precision=103), Symbol('k', integer=True)), Float('-9.99999999999999999999999999999951e-21', precision=103)), log(Symbol('x'))))\"",
+      "pin": "\"Add(Mul(Float('1.0', precision=103), Symbol('x')), Mul(Float('1.0', precision=103), Add(Float('-9.99999999999999945153271454209572e-21', precision=103), Mul(Float('1.0', precision=103), Symbol('k', integer=True))), log(Symbol('x'))))\""
+    },
+    {
+      "key": [
+        "integrate",
+        30,
+        "2e10",
+        "(k+x-c)/x"
+      ],
+      "reference": "\"Add(Mul(Float('1.0', precision=103), Symbol('x')), Mul(Float('20000000000.0', precision=103), Add(Mul(Float('5.0000000000000002e-11', precision=53), Symbol('k', integer=True)), Float('-1.0', precision=53)), log(Symbol('x'))))\"",
+      "native": "\"Add(Mul(Float('1.0', precision=103), Symbol('x')), Mul(Float('1.0', precision=103), Add(Mul(Float('1.0', precision=103), Symbol('k', integer=True)), Float('-20000000000.0', precision=103)), log(Symbol('x'))))\"",
+      "pin": "\"Add(Mul(Float('1.0', precision=103), Symbol('x')), Mul(Float('20000000000.0', precision=103), Add(Float('-1.0', precision=103), Mul(Float('4.99999999999999999999999999999985e-11', precision=103), Symbol('k', integer=True))), log(Symbol('x'))))\""
+    },
+    {
+      "key": [
+        "integrate",
+        60,
+        "0.1",
+        "z+c/x"
+      ],
+      "reference": "\"Add(Mul(Float('1.0', precision=203), Symbol('x'), Symbol('z')), Mul(Float('0.1000000000000000055511151231257827021181583404541015625', precision=203), log(Symbol('x'))))\"",
+      "native": "\"Add(Mul(Float('1.0', precision=203), Symbol('x'), Symbol('z')), Mul(Float('0.0999999999999999999999999999999999999999999999999999999999999961', precision=203), log(Symbol('x'))))\"",
+      "pin": "\"Add(Mul(Float('0.1000000000000000055511151231257827021181583404541015625', precision=203), log(Symbol('x'))), Mul(Float('1.0', precision=203), Symbol('x'), Symbol('z')))\""
+    },
+    {
+      "key": [
+        "integrate",
+        60,
+        "0.1",
+        "(k+x-c)/x"
+      ],
+      "reference": "\"Add(Mul(Float('1.0', precision=203), Symbol('x')), Mul(Float('1.0', precision=203), Add(Mul(Float('1.0', precision=53), Symbol('k', integer=True)), Float('-0.10000000000000001', precision=53)), log(Symbol('x'))))\"",
+      "native": "\"Add(Mul(Float('1.0', precision=203), Symbol('x')), Mul(Float('1.0', precision=203), Add(Mul(Float('1.0', precision=203), Symbol('k', integer=True)), Float('-0.0999999999999999999999999999999999999999999999999999999999999961', precision=203)), log(Symbol('x'))))\"",
+      "pin": "\"Add(Mul(Float('1.0', precision=203), Symbol('x')), Mul(Float('1.0', precision=203), Add(Float('-0.1000000000000000055511151231257827021181583404541015625', precision=203), Mul(Float('1.0', precision=203), Symbol('k', integer=True))), log(Symbol('x'))))\""
+    },
+    {
+      "key": [
+        "integrate",
+        60,
+        "1e-20",
+        "z+c/x"
+      ],
+      "reference": "\"Add(Mul(Float('1.0', precision=203), Symbol('x'), Symbol('z')), Mul(Float('9.99999999999999945153271454209571651729503702787392447107715776e-21', precision=203), log(Symbol('x'))))\"",
+      "native": "\"Add(Mul(Float('1.0', precision=203), Symbol('x'), Symbol('z')), Mul(Float('9.9999999999999999999999999999999999999999999999999999999999997e-21', precision=203), log(Symbol('x'))))\"",
+      "pin": "\"Add(Mul(Float('9.99999999999999945153271454209571651729503702787392447107715776e-21', precision=203), log(Symbol('x'))), Mul(Float('1.0', precision=203), Symbol('x'), Symbol('z')))\""
+    },
+    {
+      "key": [
+        "integrate",
+        60,
+        "1e-20",
+        "(k+x-c)/x"
+      ],
+      "reference": "\"Add(Mul(Float('1.0', precision=203), Symbol('x')), Mul(Float('1.0', precision=203), Add(Mul(Float('1.0', precision=53), Symbol('k', integer=True)), Float('-9.9999999999999995e-21', precision=53)), log(Symbol('x'))))\"",
+      "native": "\"Add(Mul(Float('1.0', precision=203), Symbol('x')), Mul(Float('1.0', precision=203), Add(Mul(Float('1.0', precision=203), Symbol('k', integer=True)), Float('-9.9999999999999999999999999999999999999999999999999999999999997e-21', precision=203)), log(Symbol('x'))))\"",
+      "pin": "\"Add(Mul(Float('1.0', precision=203), Symbol('x')), Mul(Float('1.0', precision=203), Add(Float('-9.99999999999999945153271454209571651729503702787392447107715776e-21', precision=203), Mul(Float('1.0', precision=203), Symbol('k', integer=True))), log(Symbol('x'))))\""
+    },
+    {
+      "key": [
+        "integrate",
+        60,
+        "2e10",
+        "(k+x-c)/x"
+      ],
+      "reference": "\"Add(Mul(Float('1.0', precision=203), Symbol('x')), Mul(Float('20000000000.0', precision=203), Add(Mul(Float('5.0000000000000002e-11', precision=53), Symbol('k', integer=True)), Float('-1.0', precision=53)), log(Symbol('x'))))\"",
+      "native": "\"Add(Mul(Float('1.0', precision=203), Symbol('x')), Mul(Float('1.0', precision=203), Add(Mul(Float('1.0', precision=203), Symbol('k', integer=True)), Float('-20000000000.0', precision=203)), log(Symbol('x'))))\"",
+      "pin": "\"Add(Mul(Float('1.0', precision=203), Symbol('x')), Mul(Float('20000000000.0', precision=203), Add(Float('-1.0', precision=203), Mul(Float('0.0000000000500000000000000000000000000000000000000000000000000000000000011', precision=203), Symbol('k', integer=True))), log(Symbol('x'))))\""
+    },
+    {
+      "key": [
+        "polys",
+        "factor((x**2 + 0.25*y*z)*(x - y), x, y)"
+      ],
+      "native": "('Mul', \"Mul(Float('0.25', precision=53), Add(Symbol('x'), Mul(Integer(-1), Symbol('y'))), Add(Mul(Float('4.0', precision=53), Pow(Symbol('x'), Integer(2))), Mul(Float('1.0', precision=53), Symbol('y'), Symbol('z'))))\")",
+      "reference": "('error', 'TypeError')",
+      "pin_raw_outcome": {
+        "status": "ok",
+        "value": "Mul(Rational(1, 4), Add(Symbol('x'), Mul(Integer(-1), Symbol('y'))), Add(Mul(Integer(4), Pow(Symbol('x'), Integer(2))), Mul(Symbol('y'), Symbol('z'))))"
+      }
+    },
+    {
+      "key": [
+        "polys",
+        "factor_list(1.5*x*z + y, x, y)"
+      ],
+      "native": "(('Float', \"Float('0.5', precision=53)\"), [(('Add', \"Add(Mul(Float('3.0', precision=53), Symbol('x'), Symbol('z')), Mul(Float('2.0', precision=53), Symbol('y')))\"), ('int', 1))])",
+      "reference": "('error', 'TypeError')",
+      "pin_raw_outcome": {
+        "status": "ok",
+        "value": "(Rational(1, 2), [(Add(Mul(Integer(2), Symbol('y')), Mul(Integer(3), Symbol('x'), Symbol('z'))), 1)])"
+      }
+    },
+    {
+      "key": [
+        "risch_exception_propagation",
+        "1/((y+Float(\"1.0\",60))*x*(x+1))",
+        "integrate(f,x)"
+      ],
+      "reference": "('err', 'NotInvertible')",
+      "native": "('ok', \"Add(Mul(Float('1.0', precision=203), Pow(Add(Symbol('y'), Integer(1)), Integer(-1)), log(Add(Mul(Float('1.0', precision=203), Symbol('x')), Mul(Integer(-1), Float('0.5', precision=203), Symbol('y'), Pow(Add(Symbol('y'), Integer(1)), Integer(-1))), Float('0.5', precision=203), Mul(Integer(-1), Float('0.5', precision=203), Pow(Add(Symbol('y'), Integer(1)), Integer(-1)))))), Mul(Integer(-1), Float('1.0', precision=203), Pow(Add(Symbol('y'), Integer(1)), Integer(-1)), log(Add(Mul(Float('1.0', precision=203), Symbol('x')), Mul(Float('0.5', precision=203), Symbol('y'), Pow(Add(Symbol('y'), Integer(1)), Integer(-1))), Float('0.5', precision=203), Mul(Float('0.5', precision=203), Pow(Add(Symbol('y'), Integer(1)), Integer(-1)))))))\")",
+      "pin": "('ok', \"Add(Mul(Float('1.0', precision=203), Pow(Add(Integer(1), Symbol('y')), Integer(-1)), log(Add(Float('0.5', precision=203), Mul(Float('1.0', precision=203), Symbol('x')), Mul(Float('-0.5', precision=203), Pow(Add(Integer(1), Symbol('y')), Integer(-1))), Mul(Float('-0.5', precision=203), Symbol('y'), Pow(Add(Integer(1), Symbol('y')), Integer(-1)))))), Mul(Float('-1.0', precision=203), Pow(Add(Integer(1), Symbol('y')), Integer(-1)), log(Add(Float('0.5', precision=203), Mul(Float('0.5', precision=203), Pow(Add(Integer(1), Symbol('y')), Integer(-1))), Mul(Float('1.0', precision=203), Symbol('x')), Mul(Float('0.5', precision=203), Symbol('y'), Pow(Add(Integer(1), Symbol('y')), Integer(-1)))))))\")"
+    },
+    {
+      "key": [
+        "risch_exception_propagation",
+        "1/((y+Float(\"1.0\",60))*x*(x+1))",
+        "Integral(f,x).doit()"
+      ],
+      "reference": "('err', 'NotInvertible')",
+      "native": "('ok', \"Add(Mul(Float('1.0', precision=203), Pow(Add(Symbol('y'), Integer(1)), Integer(-1)), log(Add(Mul(Float('1.0', precision=203), Symbol('x')), Mul(Integer(-1), Float('0.5', precision=203), Symbol('y'), Pow(Add(Symbol('y'), Integer(1)), Integer(-1))), Float('0.5', precision=203), Mul(Integer(-1), Float('0.5', precision=203), Pow(Add(Symbol('y'), Integer(1)), Integer(-1)))))), Mul(Integer(-1), Float('1.0', precision=203), Pow(Add(Symbol('y'), Integer(1)), Integer(-1)), log(Add(Mul(Float('1.0', precision=203), Symbol('x')), Mul(Float('0.5', precision=203), Symbol('y'), Pow(Add(Symbol('y'), Integer(1)), Integer(-1))), Float('0.5', precision=203), Mul(Float('0.5', precision=203), Pow(Add(Symbol('y'), Integer(1)), Integer(-1)))))))\")",
+      "pin": "('ok', \"Add(Mul(Float('1.0', precision=203), Pow(Add(Integer(1), Symbol('y')), Integer(-1)), log(Add(Float('0.5', precision=203), Mul(Float('1.0', precision=203), Symbol('x')), Mul(Float('-0.5', precision=203), Pow(Add(Integer(1), Symbol('y')), Integer(-1))), Mul(Float('-0.5', precision=203), Symbol('y'), Pow(Add(Integer(1), Symbol('y')), Integer(-1)))))), Mul(Float('-1.0', precision=203), Pow(Add(Integer(1), Symbol('y')), Integer(-1)), log(Add(Float('0.5', precision=203), Mul(Float('0.5', precision=203), Pow(Add(Integer(1), Symbol('y')), Integer(-1))), Mul(Float('1.0', precision=203), Symbol('x')), Mul(Float('0.5', precision=203), Symbol('y'), Pow(Add(Integer(1), Symbol('y')), Integer(-1)))))))\")"
+    },
+    {
+      "key": [
+        "risch_exception_propagation",
+        "(1/x)/(x+y)*Float(\"3.14159\",60)",
+        "integrate(f,x)"
+      ],
+      "reference": "('err', 'NotInvertible')",
+      "native": "('ok', \"Mul(Float('3.14159000000000000000000000000000000000000000000000000000000011', precision=203), Pow(Symbol('y'), Integer(-1)), Add(Mul(Float('1.0', precision=203), log(Mul(Float('1.0', precision=203), Symbol('x')))), Mul(Integer(-1), Float('1.0', precision=203), log(Add(Mul(Float('1.0', precision=203), Symbol('x')), Mul(Float('1.0', precision=203), Symbol('y')))))))\")",
+      "pin": "('ok', \"Mul(Float('3.14159000000000000000000000000000000000000000000000000000000011', precision=203), Pow(Symbol('y'), Integer(-1)), Add(Mul(Float('1.0', precision=203), log(Mul(Float('1.0', precision=203), Symbol('x')))), Mul(Float('-1.0', precision=203), log(Add(Mul(Float('1.0', precision=203), Symbol('x')), Mul(Float('1.0', precision=203), Symbol('y')))))))\")"
+    },
+    {
+      "key": [
+        "risch_exception_propagation",
+        "(1/x)/(x+y)*Float(\"3.14159\",60)",
+        "Integral(f,x).doit()"
+      ],
+      "reference": "('err', 'NotInvertible')",
+      "native": "('ok', \"Mul(Float('3.14159000000000000000000000000000000000000000000000000000000011', precision=203), Pow(Symbol('y'), Integer(-1)), Add(Mul(Float('1.0', precision=203), log(Mul(Float('1.0', precision=203), Symbol('x')))), Mul(Integer(-1), Float('1.0', precision=203), log(Add(Mul(Float('1.0', precision=203), Symbol('x')), Mul(Float('1.0', precision=203), Symbol('y')))))))\")",
+      "pin": "('ok', \"Mul(Float('3.14159000000000000000000000000000000000000000000000000000000011', precision=203), Pow(Symbol('y'), Integer(-1)), Add(Mul(Float('1.0', precision=203), log(Mul(Float('1.0', precision=203), Symbol('x')))), Mul(Float('-1.0', precision=203), log(Add(Mul(Float('1.0', precision=203), Symbol('x')), Mul(Float('1.0', precision=203), Symbol('y')))))))\")"
+    },
+    {
+      "key": [
+        "risch_exception_propagation",
+        "(Float(\"-0.0\",30)+1)/c+(1-q)/(p+2*x)",
+        "integrate(f,x)"
+      ],
+      "reference": "('err', 'TypeError')",
+      "native": "('ok', \"Add(Mul(Integer(-1), Float('0.5', precision=103), Add(Symbol('q', rational=True), Integer(-1)), log(Add(Mul(Float('1.0', precision=103), Symbol('p', positive=True)), Mul(Float('2.0', precision=103), Symbol('x'))))), Mul(Float('1.0', precision=103), Pow(Symbol('c', complex=True, finite=True), Integer(-1)), Symbol('x')))\")",
+      "pin": "('ok', \"Add(Mul(Float('1.0', precision=103), Symbol('x'), Pow(Symbol('c', complex=True, finite=True), Integer(-1))), Mul(Float('-0.5', precision=103), Add(Integer(-1), Symbol('q', rational=True)), log(Add(Mul(Float('1.0', precision=103), Symbol('p', positive=True)), Mul(Float('2.0', precision=103), Symbol('x'))))))\")"
+    },
+    {
+      "key": [
+        "risch_exception_propagation",
+        "(Float(\"-0.0\",30)+1)/c+(1-q)/(p+2*x)",
+        "Integral(f,x).doit()"
+      ],
+      "reference": "('err', 'TypeError')",
+      "native": "('ok', \"Add(Mul(Integer(-1), Float('0.5', precision=103), Add(Symbol('q', rational=True), Integer(-1)), log(Add(Mul(Float('1.0', precision=103), Symbol('p', positive=True)), Mul(Float('2.0', precision=103), Symbol('x'))))), Mul(Float('1.0', precision=103), Pow(Symbol('c', complex=True, finite=True), Integer(-1)), Symbol('x')))\")",
+      "pin": "('ok', \"Add(Mul(Float('1.0', precision=103), Symbol('x'), Pow(Symbol('c', complex=True, finite=True), Integer(-1))), Mul(Float('-0.5', precision=103), Add(Integer(-1), Symbol('q', rational=True)), log(Add(Mul(Float('1.0', precision=103), Symbol('p', positive=True)), Mul(Float('2.0', precision=103), Symbol('x'))))))\")"
+    },
+    {
+      "key": [
+        "risch_exception_propagation",
+        "x-(y+Float(\"3.14159\"))/x",
+        "integrate(f,x)"
+      ],
+      "reference": "('err', 'TypeError')",
+      "native": "('ok', \"Add(Mul(Float('0.5', precision=53), Pow(Symbol('x'), Integer(2))), Mul(Float('1.0', precision=53), Add(Mul(Integer(-1), Float('1.0', precision=53), Symbol('y')), Float('-3.1415899999999999', precision=53)), log(Symbol('x'))))\")",
+      "pin": "('ok', \"Add(Mul(Float('0.5', precision=53), Pow(Symbol('x'), Integer(2))), Mul(Float('-2.3476331988262638e-12', precision=53), Add(Integer(1338194570417), Mul(Integer(425960921195), Symbol('y'))), log(Symbol('x'))))\")"
+    },
+    {
+      "key": [
+        "risch_exception_propagation",
+        "x-(y+Float(\"3.14159\"))/x",
+        "Integral(f,x).doit()"
+      ],
+      "reference": "('err', 'TypeError')",
+      "native": "('ok', \"Add(Mul(Float('0.5', precision=53), Pow(Symbol('x'), Integer(2))), Mul(Float('1.0', precision=53), Add(Mul(Integer(-1), Float('1.0', precision=53), Symbol('y')), Float('-3.1415899999999999', precision=53)), log(Symbol('x'))))\")",
+      "pin": "('ok', \"Add(Mul(Float('0.5', precision=53), Pow(Symbol('x'), Integer(2))), Mul(Float('-2.3476331988262638e-12', precision=53), Add(Integer(1338194570417), Mul(Integer(425960921195), Symbol('y'))), log(Symbol('x'))))\")"
+    },
+    {
+      "key": [
+        "inexact_term_order",
+        "integrate(1/((Float('1e-20') + z)*log(x)*(z + y)*x), x)"
+      ],
+      "reference": "'ERR TypeError'",
+      "native": "\"Mul(Pow(Add(Symbol('y'), Symbol('z')), Integer(-1)), Pow(Add(Symbol('z'), Float('9.9999999999999995e-21', precision=53)), Integer(-1)), log(log(Symbol('x'))))\"",
+      "pin": "\"Mul(Integer(18446744073709551616), Pow(Add(Symbol('y'), Symbol('z')), Integer(-1)), Pow(Add(Integer(1225996432692711), Mul(Integer(245199286538542203888956815943139328), Symbol('z')), Mul(Integer(12259964326927110866866776217202473468949912977468817408), Pow(Symbol('z'), Integer(2)))), Integer(-1)), Add(Integer(6646139978924579), Mul(Integer(664613997892457936451903530140172288), Symbol('z'))), log(Mul(Float('1.0', precision=53), log(Symbol('x')))))\""
+    }
+  ],
+  "policy_extraction_extension_sha256": "b3b86ed6aed267edb36fc98be5515bbe5803eab1ec0b0138c5a4150e858f5cba",
+  "additional_policy_extraction_extension_sha256": "374266d7f9ac773b3d83c0e54917bb8da91bd20e173f284f7c87ef345e7feec5",
+  "additional_policy_evidence": "offline reference, bela and pinned comparison"
+}

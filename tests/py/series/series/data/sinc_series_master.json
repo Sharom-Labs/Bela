@@ -1,0 +1,27 @@
+{
+  "sinc(2*x).nseries(x,0,4)": {
+    "expected": "Add(Integer(1), Mul(Integer(-1), Rational(2, 3), Pow(Symbol('x'), Integer(2))), Order(Pow(Symbol('x'), Integer(4)), Tuple(Symbol('x'), Integer(0))))",
+    "master_srepr": "Add(Integer(1), Mul(Rational(-2, 3), Pow(Symbol('x'), Integer(2))), Order(Pow(Symbol('x'), Integer(4)), Tuple(Symbol('x'), Integer(0))))",
+    "sympy114": "Mul(Rational(1, 2), Pow(Symbol('x'), Integer(-1)), sin(Mul(Integer(2), Symbol('x'))))"
+  },
+  "sinc(sin(x)).nseries(x,0,4)": {
+    "expected": "Add(Integer(1), Mul(Integer(-1), Rational(1, 6), Pow(Symbol('x'), Integer(2))), Order(Pow(Symbol('x'), Integer(4)), Tuple(Symbol('x'), Integer(0))))",
+    "master_srepr": "Add(Integer(1), Mul(Rational(-1, 6), Pow(Symbol('x'), Integer(2))), Order(Pow(Symbol('x'), Integer(4)), Tuple(Symbol('x'), Integer(0))))",
+    "sympy114": "Mul(Pow(sin(Symbol('x')), Integer(-1)), sin(sin(Symbol('x'))))"
+  },
+  "sinc(x**2).nseries(x,0,3)": {
+    "expected": "Add(Integer(1), Order(Pow(Symbol('x'), Integer(3)), Tuple(Symbol('x'), Integer(0))))",
+    "master_srepr": "Add(Integer(1), Order(Pow(Symbol('x'), Integer(3)), Tuple(Symbol('x'), Integer(0))))",
+    "sympy114": "Mul(Pow(Symbol('x'), Integer(-2)), sin(Pow(Symbol('x'), Integer(2))))"
+  },
+  "sinc(x+1).series(x,0,4)": {
+    "expected": "Add(sin(Integer(1)), Mul(Symbol('x'), Add(Mul(Integer(-1), sin(Integer(1))), cos(Integer(1)))), Mul(Pow(Symbol('x'), Integer(2)), Add(Mul(Integer(-1), cos(Integer(1))), Mul(Rational(1, 2), sin(Integer(1))))), Mul(Pow(Symbol('x'), Integer(3)), Add(Mul(Integer(-1), Rational(1, 2), sin(Integer(1))), Mul(Rational(5, 6), cos(Integer(1))))), Order(Pow(Symbol('x'), Integer(4)), Tuple(Symbol('x'), Integer(0))))",
+    "master_srepr": "Add(Mul(Symbol('x'), Add(Mul(Integer(-1), sin(Integer(1))), cos(Integer(1)))), Mul(Pow(Symbol('x'), Integer(2)), Add(Mul(Rational(1, 2), sin(Integer(1))), Mul(Integer(-1), cos(Integer(1))))), Mul(Pow(Symbol('x'), Integer(3)), Add(Mul(Rational(-1, 2), sin(Integer(1))), Mul(Rational(5, 6), cos(Integer(1))))), Order(Pow(Symbol('x'), Integer(4)), Tuple(Symbol('x'), Integer(0))), sin(Integer(1)))",
+    "sympy114": "Mul(Pow(Add(Symbol('x'), Integer(1)), Integer(-1)), sin(Add(Symbol('x'), Integer(1))))"
+  },
+  "sinc(x+y).series(x,0,3)": {
+    "expected": "Add(Mul(Pow(Symbol('y'), Integer(-1)), sin(Symbol('y'))), Mul(Symbol('x'), Add(Mul(Pow(Symbol('y'), Integer(-1)), cos(Symbol('y'))), Mul(Integer(-1), Pow(Symbol('y'), Integer(-2)), sin(Symbol('y'))))), Mul(Pow(Symbol('x'), Integer(2)), Add(Mul(Integer(-1), Rational(1, 2), Pow(Symbol('y'), Integer(-1)), sin(Symbol('y'))), Mul(Integer(-1), Pow(Symbol('y'), Integer(-2)), cos(Symbol('y'))), Mul(Pow(Symbol('y'), Integer(-3)), sin(Symbol('y'))))), Order(Pow(Symbol('x'), Integer(3)), Tuple(Symbol('x'), Integer(0))))",
+    "master_srepr": "Add(Mul(Symbol('x'), Add(Mul(Pow(Symbol('y'), Integer(-1)), cos(Symbol('y'))), Mul(Integer(-1), Pow(Symbol('y'), Integer(-2)), sin(Symbol('y'))))), Mul(Pow(Symbol('x'), Integer(2)), Add(Mul(Pow(Symbol('y'), Integer(-3)), sin(Symbol('y'))), Mul(Integer(-1), Pow(Symbol('y'), Integer(-2)), cos(Symbol('y'))), Mul(Rational(-1, 2), Pow(Symbol('y'), Integer(-1)), sin(Symbol('y'))))), Mul(Pow(Symbol('y'), Integer(-1)), sin(Symbol('y'))), Order(Pow(Symbol('x'), Integer(3)), Tuple(Symbol('x'), Integer(0))))",
+    "sympy114": "Mul(Pow(Add(Symbol('x'), Symbol('y')), Integer(-1)), sin(Add(Symbol('x'), Symbol('y'))))"
+  }
+}

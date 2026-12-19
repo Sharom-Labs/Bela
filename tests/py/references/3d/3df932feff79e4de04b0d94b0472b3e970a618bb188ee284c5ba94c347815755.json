@@ -1,0 +1,55 @@
+{
+  "answer": [
+    [
+      1,
+      0,
+      -136,
+      0,
+      6476,
+      0,
+      -141912,
+      0,
+      1513334,
+      0,
+      -7453176,
+      0,
+      13950764,
+      0,
+      -5596840,
+      0,
+      46225
+    ]
+  ],
+  "call": {
+    "expression": "sympy.polys.factortools.dup_zz_zassenhaus(coefficients, sympy.ZZ)",
+    "inputs": {
+      "coefficients": [
+        1,
+        0,
+        -136,
+        0,
+        6476,
+        0,
+        -141912,
+        0,
+        1513334,
+        0,
+        -7453176,
+        0,
+        13950764,
+        0,
+        -5596840,
+        0,
+        46225
+      ]
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.0",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

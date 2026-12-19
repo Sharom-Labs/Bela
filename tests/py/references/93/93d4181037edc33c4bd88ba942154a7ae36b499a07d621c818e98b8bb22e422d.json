@@ -1,0 +1,171 @@
+{
+  "answer": [
+    "err",
+    "ValueError"
+  ],
+  "call": {
+    "expression": "unpatched relational-parameter witness: normalised text or exception class",
+    "inputs": {
+      "arg": null,
+      "desc": [
+        "mul",
+        [
+          "pw",
+          [
+            "add",
+            [
+              "sym",
+              "y"
+            ],
+            [
+              "fn",
+              "acoth",
+              [
+                "rat",
+                1,
+                2
+              ]
+            ]
+          ],
+          [
+            "rel",
+            "Ne",
+            [
+              "fn",
+              "exp",
+              [
+                "mul",
+                [
+                  "sym",
+                  "y"
+                ],
+                [
+                  "rat",
+                  1,
+                  3
+                ]
+              ]
+            ],
+            [
+              "fn",
+              "assoc_legendre_1",
+              [
+                "sym",
+                "x"
+              ],
+              [
+                "fn",
+                "Max",
+                [
+                  "int",
+                  18446744073709551617
+                ],
+                [
+                  "float",
+                  "1e-20",
+                  null
+                ]
+              ]
+            ]
+          ],
+          [
+            "add",
+            [
+              "pw",
+              [
+                "int",
+                4
+              ],
+              [
+                "rel",
+                "Eq",
+                [
+                  "sym",
+                  "y"
+                ],
+                [
+                  "int",
+                  -1
+                ]
+              ],
+              [
+                "sym",
+                "x"
+              ]
+            ],
+            [
+              "fn",
+              "polygamma",
+              [
+                "int",
+                4
+              ],
+              [
+                "const",
+                "E"
+              ]
+            ]
+          ]
+        ],
+        [
+          "mul",
+          [
+            "sym",
+            "c"
+          ],
+          [
+            "add",
+            [
+              "mul",
+              [
+                "rat",
+                -1,
+                2
+              ],
+              [
+                "rat",
+                -5,
+                6
+              ]
+            ],
+            [
+              "mul",
+              [
+                "int",
+                100
+              ],
+              [
+                "rat",
+                2,
+                3
+              ]
+            ],
+            [
+              "div",
+              [
+                "int",
+                1
+              ],
+              [
+                "int",
+                3
+              ]
+            ]
+          ]
+        ]
+      ],
+      "index": 13,
+      "kind": "expr",
+      "op": "simplify",
+      "seed": 1794775521
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.0",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

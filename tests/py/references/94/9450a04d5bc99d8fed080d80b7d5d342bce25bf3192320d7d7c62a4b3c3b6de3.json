@@ -1,0 +1,112 @@
+{
+  "answer": [
+    {
+      "error": null,
+      "events": [
+        [
+          "stdout",
+          ""
+        ]
+      ],
+      "outputs": [
+        null,
+        {
+          "repr": "_md()",
+          "str": "_md()"
+        },
+        null,
+        null,
+        {
+          "repr": "Integral(log(sqrt(x**2 + 1)*(sin(x)**2 + 1)), (x, 0, y))",
+          "str": "Integral(log(sqrt(x**2 + 1)*(sin(x)**2 + 1)), (x, 0, y))"
+        },
+        {
+          "repr": "0.358090090085057",
+          "str": "0.358090090085057"
+        },
+        {
+          "repr": "<sympy.plotting.backends.matplotlibbackend.matplotlib.MatplotlibBackend object at 0x?>",
+          "str": "Plot object containing:\n[0]: cartesian line: Integral(log(sqrt(x**2 + 1)*(sin(x)**2 + 1)), (x, 0, y)) for y over (1.0, 5.0)"
+        },
+        {
+          "repr": "_md()",
+          "str": "_md()"
+        },
+        null,
+        {
+          "repr": "Piecewise((zeta(y), re(y) > 1), (Sum(x**(-y), (x, 1, oo)), True))",
+          "str": "Piecewise((zeta(y), re(y) > 1), (Sum(x**(-y), (x, 1, oo)), True))"
+        },
+        {
+          "repr": "<sympy.plotting.backends.matplotlibbackend.matplotlib.MatplotlibBackend object at 0x?>",
+          "str": "Plot object containing:\n[0]: cartesian line: Piecewise((zeta(y), re(y) > 1), (Sum(x**(-y), (x, 1, 1000)), True)) for y over (2.0, 10.0)"
+        },
+        {
+          "repr": "_md()",
+          "str": "_md()"
+        },
+        null,
+        null
+      ],
+      "warnings": [
+        [
+          "UserWarning",
+          "The evaluation with NumPy/SciPy failed.\nTypeError: '<' not supported between instances of 'complex' and 'int'\nTrying to evaluate the expression with Sympy, but it might be a slow operation."
+        ],
+        [
+          "UserWarning",
+          "FigureCanvasAgg is non-interactive, and thus cannot be shown"
+        ],
+        [
+          "UserWarning",
+          "NumPy is unable to evaluate with complex numbers some of the functions included in this symbolic expression: [zeta]. Hence, the evaluation will use real numbers. If you believe the resulting plot is incorrect, change the evaluation module by setting the `modules` keyword argument."
+        ],
+        [
+          "UserWarning",
+          "FigureCanvasAgg is non-interactive, and thus cannot be shown"
+        ],
+        [
+          "UserWarning",
+          "The evaluation with NumPy/SciPy failed.\nTypeError: ufunc '_zeta' not supported for the input types, and the inputs could not be safely coerced to any supported types according to the casting rule ''safe''\nTrying to evaluate the expression with Sympy, but it might be a slow operation."
+        ],
+        [
+          "UserWarning",
+          "FigureCanvasAgg is non-interactive, and thus cannot be shown"
+        ],
+        [
+          "UserWarning",
+          "The evaluation with NumPy/SciPy failed.\nTypeError: ufunc '_zeta' not supported for the input types, and the inputs could not be safely coerced to any supported types according to the casting rule ''safe''\nTrying to evaluate the expression with Sympy, but it might be a slow operation."
+        ],
+        [
+          "UserWarning",
+          "FigureCanvasAgg is non-interactive, and thus cannot be shown"
+        ]
+      ]
+    }
+  ],
+  "call": {
+    "expression": "marimo cell records from the pinned SymPy example runner",
+    "inputs": {
+      "backend": "Agg",
+      "cell_timeout": "300",
+      "child_hash_seed": 0,
+      "dependencies": {
+        "marimo": "0.25.2",
+        "matplotlib": "3.11.2",
+        "numpy": "2.5.4",
+        "scipy": "1.18.1"
+      },
+      "notebook": "marimo/plot_advanced.py",
+      "runner_sha256": "4603eaf0289febc0369cfd9b6ca5a4255a689f2c655ec18b4a9ed8e1981aa6a7",
+      "source_sha256": "8863ec783deee525d5cf8bad6134d10a8b2b1fceccfc34811e096dbb80d5e0d6"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.3",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

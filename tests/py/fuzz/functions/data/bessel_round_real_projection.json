@@ -1,0 +1,172 @@
+{
+  "legacy_id": "1794823660:26",
+  "cases": {
+    "original": {
+      "case": {
+        "desc": [
+          "fn",
+          "bessely",
+          [
+            "fn",
+            "Abs",
+            [
+              "sub",
+              [
+                "div",
+                [
+                  "sym",
+                  "y"
+                ],
+                [
+                  "sym",
+                  "y"
+                ]
+              ],
+              [
+                "fn",
+                "exp",
+                [
+                  "const",
+                  "I"
+                ]
+              ]
+            ]
+          ],
+          [
+            "mul",
+            [
+              "fn",
+              "besselj",
+              [
+                "div",
+                [
+                  "int",
+                  4
+                ],
+                [
+                  "sym",
+                  "z"
+                ]
+              ],
+              [
+                "div",
+                [
+                  "sym",
+                  "y"
+                ],
+                [
+                  "sym",
+                  "r"
+                ]
+              ]
+            ],
+            [
+              "sym",
+              "x"
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "simplify",
+        "arg": null,
+        "seed": 1794823660,
+        "index": 26
+      },
+      "old": [
+        "err",
+        "RecursionError"
+      ],
+      "expected": [
+        "ok",
+        "bessely(Pow(Add(Integer(2), Mul(Integer(-1), exp(I)), Mul(Integer(-1), exp(Mul(Integer(-1), I)))), Rational(1, 2)), Mul(Symbol('x'), besselj(Mul(Integer(4), Pow(Symbol('z'), Integer(-1))), Mul(Pow(Symbol('r', real=True), Integer(-1)), Symbol('y')))))"
+      ],
+      "construction": [
+        "ok",
+        "\"bessely(Pow(Add(Integer(2), Mul(Integer(-1), exp(I)), Mul(Integer(-1), exp(Mul(Integer(-1), I)))), Rational(1, 2)), Mul(Symbol('x'), besselj(Mul(Integer(4), Pow(Symbol('z'), Integer(-1))), Mul(Pow(Symbol('r', real=True), Integer(-1)), Symbol('y')))))\""
+      ]
+    },
+    "minimum": {
+      "case": {
+        "desc": [
+          "fn",
+          "bessely",
+          [
+            "fn",
+            "Abs",
+            [
+              "sub",
+              [
+                "int",
+                1
+              ],
+              [
+                "fn",
+                "exp",
+                [
+                  "const",
+                  "I"
+                ]
+              ]
+            ]
+          ],
+          [
+            "mul",
+            [
+              "fn",
+              "besselj",
+              [
+                "div",
+                [
+                  "int",
+                  4
+                ],
+                [
+                  "sym",
+                  "z"
+                ]
+              ],
+              [
+                "div",
+                [
+                  "sym",
+                  "y"
+                ],
+                [
+                  "sym",
+                  "r"
+                ]
+              ]
+            ],
+            [
+              "sym",
+              "x"
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "simplify",
+        "arg": null,
+        "seed": 1794823660,
+        "index": 26
+      },
+      "old": [
+        "err",
+        "RecursionError"
+      ],
+      "expected": [
+        "ok",
+        "bessely(Pow(Add(Integer(2), Mul(Integer(-1), exp(I)), Mul(Integer(-1), exp(Mul(Integer(-1), I)))), Rational(1, 2)), Mul(Symbol('x'), besselj(Mul(Integer(4), Pow(Symbol('z'), Integer(-1))), Mul(Pow(Symbol('r', real=True), Integer(-1)), Symbol('y')))))"
+      ],
+      "construction": [
+        "ok",
+        "\"bessely(Pow(Add(Integer(2), Mul(Integer(-1), exp(I)), Mul(Integer(-1), exp(Mul(Integer(-1), I)))), Rational(1, 2)), Mul(Symbol('x'), besselj(Mul(Integer(4), Pow(Symbol('z'), Integer(-1))), Mul(Pow(Symbol('r', real=True), Integer(-1)), Symbol('y')))))\""
+      ]
+    }
+  },
+  "shrinker": {
+    "tries": 40,
+    "cost_before": 24,
+    "cost_after": 20
+  },
+  "note": "Source Expr.round recursively calls itself with identical x,n after as_real_imag=(x,0) but unknown real facts. Exact real projection under proven imaginary zero restores progress without changing original inputs; Native already preserves whole constructors. Source nontermination is not a finite Arb wrong-answer finding. Native values retain about-20-point Arb sanity checks; singular/unsupported points are skipped."
+}

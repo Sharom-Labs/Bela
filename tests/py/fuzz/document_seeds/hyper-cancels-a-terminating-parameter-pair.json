@@ -1,0 +1,6 @@
+{
+  "kind": "table",
+  "op": "@expand",
+  "arg": null,
+  "desc": ["table", "expand", 0, [["$s", "E", "hyper([-2, 1], [-2], x)"]], {}]
+}

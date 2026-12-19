@@ -1,0 +1,56 @@
+{
+  "provenance": {
+    "pin": "33ba4758383a77c8a49a97f01ba08d7184fb59db",
+    "source": "sympy/discrete/convolutions.py",
+    "old_source_sha256": "f4bd9dd91ae7ea3a867d5da5071095e8b99c4cd05952e388a8ffdfb8c2333f39",
+    "master_source_sha256": "7ef86f851fbe8ac082ee7221f2ce9f1c21c8dfb7d69f43721303b9fb1f6aeee2",
+    "generator": "just/generators/gen_convolution_expectations.py"
+  },
+  "adoptions": {
+    "convolution([-1, -3, Rational(-9, 5), Rational(-1, 5), Rational(2, 2)], [Rational(-3, 2), Rational(-3, 5), Rational(-9, 1), Rational(-1, 2), 5], cycle=1)": {
+      "old": [
+        "Add(Mul(Rational(98, 5), Pow(Integer(2), Rational(1, 2)), Pow(Add(Rational(1, 2), Mul(Integer(-1), Rational(1, 4), Pow(Integer(2), Rational(1, 2)))), Rational(1, 2)), Pow(Add(Mul(Rational(1, 4), Pow(Integer(2), Rational(1, 2))), Rational(1, 2)), Rational(1, 2))), Rational(116, 5), Mul(Integer(-1), Rational(57, 20), I), Mul(Rational(57, 10), Pow(Integer(2), Rational(1, 2)), I, Pow(Add(Rational(1, 2), Mul(Integer(-1), Rational(1, 4), Pow(Integer(2), Rational(1, 2)))), Rational(1, 2)), Pow(Add(Mul(Rational(1, 4), Pow(Integer(2), Rational(1, 2))), Rational(1, 2)), Rational(1, 2))))"
+      ],
+      "expected": [
+        "Integer(33)"
+      ]
+    },
+    "convolution([Rational(-4, 5), Rational(-3, 1), Rational(6, 1)], [], cycle=3)": {
+      "old": [
+        "Integer(0)",
+        "Integer(0)",
+        0
+      ],
+      "expected": "ERR ValueError: max() iterable argument is empty"
+    },
+    "convolution([Rational(-8, 4)], [Rational(3, 1), 3, -3], cycle=2)": {
+      "old": [
+        "Integer(0)",
+        "Integer(-6)"
+      ],
+      "expected": [
+        0,
+        -6
+      ]
+    },
+    "convolution([Rational(3, 3), Rational(2, 2)], [-3, 1])": {
+      "old": [
+        "Integer(-3)",
+        "Integer(-2)",
+        "Integer(1)"
+      ],
+      "expected": [
+        -3,
+        -2,
+        1
+      ]
+    },
+    "convolution([], [-1, -6, Rational(6, 2)], cycle=2)": {
+      "old": [
+        "Integer(0)",
+        "Integer(0)"
+      ],
+      "expected": "ERR ValueError: max() iterable argument is empty"
+    }
+  }
+}

@@ -1,0 +1,94 @@
+diff --git b/crates/bela-core/src/assume/handlers/addition.rs a/crates/bela-core/src/assume/handlers/addition.rs
+index ba89c21ac..cbb8c6b2d 100644
+--- b/crates/bela-core/src/assume/handlers/addition.rs
++++ a/crates/bela-core/src/assume/handlers/addition.rs
+@@ -196,7 +196,7 @@ fn add_pos_neg<'a>(
+     if args.is_empty() {
+         return Some(false);
+     }
+-    for a in args {
++    for a in &args {
+         let ispos = is(a, same);
+         let infinite = is(a, Fact::Infinite);
+         if infinite == Some(true) {
+@@ -222,7 +222,9 @@ fn add_pos_neg<'a>(
+         unknown_sign = true;
+     }
+     if !saw_inf.is_empty() {
+-        if saw_inf.len() > 1 {
++        // An infinite real term dominates finite real terms, not complex
++        // terms. Do not infer that the sum is extended real from its sign.
++        if saw_inf.len() > 1 || (unknown_sign && args.iter().any(|a| !t(a, Fact::ExtendedReal))) {
+             return None;
+         }
+         return saw_inf[0];
+diff --git b/crates/bela-core/src/assume/handlers/functions.rs a/crates/bela-core/src/assume/handlers/functions.rs
+index 716ccab3c..ac5927602 100644
+--- b/crates/bela-core/src/assume/handlers/functions.rs
++++ a/crates/bela-core/src/assume/handlers/functions.rs
+@@ -421,7 +421,8 @@ pub(super) fn function(e: &Expr, func: Func, args: &[Expr], f: Fact) -> R {
+             fuzzy_and([is(a, Fact::Complex), fuzzy_not(is(a, Fact::Zero))])
+         }
+         (Func::Log, Fact::Finite) => {
+-            if t(a, Fact::Zero) { Some(false) } else { is(a, Fact::Finite) }
++            // Finite arguments can still be zero, where log is not finite.
++            fuzzy_and([is(a, Fact::Finite), fuzzy_not(is(a, Fact::Zero))])
+         }
+         (Func::Log, Fact::Zero) => is(&c.sub_(a, &c.one()), Fact::Zero),
+         (Func::Log, Fact::Rational) => {
+diff --git b/crates/bela-core/src/assume/handlers/trigonometric.rs a/crates/bela-core/src/assume/handlers/trigonometric.rs
+index 322bda4fe..49c887f7e 100644
+--- b/crates/bela-core/src/assume/handlers/trigonometric.rs
++++ a/crates/bela-core/src/assume/handlers/trigonometric.rs
+@@ -49,8 +49,30 @@ pub(super) fn cot_regular(c: &Context, a: &Expr) -> Option<bool> {
+     (t(a, Fact::Real) && fl(&c.div_(a, &pi), Fact::Integer)).then_some(true)
+ }
+
++/// For a finite nonzero real t, |coth(t)| > 1 exactly.
++pub(in crate::assume) fn coth_outside_unit(a: &Expr) -> bool {
++    let a = match a.node() {
++        Node::Mul(parts)
++            if parts.len() == 2 && parts[0].as_number().is_some_and(Number::is_minus_one) =>
++        {
++            &parts[1]
++        }
++        Node::Mul(parts)
++            if parts.len() == 2 && parts[1].as_number().is_some_and(Number::is_minus_one) =>
++        {
++            &parts[0]
++        }
++        _ => a,
++    };
++    matches!(a.node(), Node::Func(Func::Coth, args)
++        if t(&args[0], Fact::Real) && is(&args[0], Fact::Zero) == Some(false))
++}
++
+ /// `x.is_extended_real and (1 - abs(x)).is_nonnegative`.
+ pub(super) fn asin_real(c: &Context, a: &Expr) -> Option<bool> {
++    if coth_outside_unit(a) {
++        return Some(false);
++    }
+     py_and(is(a, Fact::ExtendedReal), || {
+         let v = c.sub_(&c.one(), &c.func_(Func::Abs, vec![a.clone()]));
+         is(&v, Fact::Nonnegative)
+diff --git b/crates/bela-core/src/assume/knowledge_base.rs a/crates/bela-core/src/assume/knowledge_base.rs
+index 925c7b3f8..9870359e8 100644
+--- b/crates/bela-core/src/assume/knowledge_base.rs
++++ a/crates/bela-core/src/assume/knowledge_base.rs
+@@ -230,8 +230,15 @@ impl Kb<'_> {
+             // Function._eval_is_commutative is a handler, not an instance
+             // fact. Seeding it early skips its prerequisite dispatch (and
+             // potentially numerical exceptions) in subsequent _ask queries.
+-            crate::expr::Node::Func(..) => {
++            crate::expr::Node::Func(f, args) => {
+                 self.deduce(class_defaults(class_of(e)));
++                if matches!(f, crate::expr::Func::Asin | crate::expr::Func::Acos)
++                    && super::handlers::trigonometric::coth_outside_unit(&args[0])
++                {
++                    // Record the exact branch domain before any numeric sign
++                    // probe can round the tiny imaginary component to zero.
++                    self.deduce(&[(Fact::ExtendedReal, false), (Fact::Complex, true)]);
++                }
+                 self.0.fetch_or(SEEDED, Ordering::AcqRel);
+                 return;
+             }

@@ -1,0 +1,20 @@
+{
+  "answer": [
+    "MutableDenseMatrix",
+    "MutableDenseMatrix([[Add(Mul(Rational(1, 2), log(Integer(3))), Mul(Rational(1, 2), I, pi)), Add(log(Integer(3)), Mul(Integer(-1), I, pi))], [Add(Mul(Rational(1, 4), log(Integer(3))), Mul(Integer(-1), Rational(1, 4), I, pi)), Add(Mul(Rational(1, 2), log(Integer(3))), Mul(Rational(1, 2), I, pi))]])"
+  ],
+  "call": {
+    "expression": "eval(source, sympy exports with ordinary Symbols x, y, t, l)",
+    "inputs": {
+      "source": "Matrix([[1, 4], [1, 1]]).analytic_func(log(x), x)"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.0",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

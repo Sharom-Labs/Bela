@@ -1,0 +1,354 @@
+//! `piecewise_fold`, the folding of a `Piecewise` out of an
+//! `ExprCondPair` condition, and `Piecewise._eval_rewrite_as_ITE`.
+//!
+//! Ported from SymPy 1.14 (`sympy/functions/elementary/piecewise.py`).
+//! The rewrite as `ITE` uses `as_set` of the conditions to see whether
+//! they cover the reals.
+//!
+//! TODO, the rest of piecewise.py: NumPy's printing of an `ITE`
+//! condition and the rewrite as `KroneckerDelta`. The set-based methods
+//! are in `pwintervals.rs` and `piecewise_simplify` in `pwsimp.rs`.
+//!
+//! Copyright (c) SymPy Development Team, BSD-3-Clause (ported code).
+
+use super::piecewise::pair;
+use crate::error::{Error, Result};
+use crate::expr::{Compound, Context, Expr, Func, Node, Special};
+use crate::order::{ordered, sympy_args};
+use crate::traverse::post_order;
+
+fn is_true(e: &Expr) -> bool {
+    matches!(e.node(), Node::Special(Special::True))
+}
+
+fn is_piecewise(e: &Expr) -> bool {
+    matches!(e.node(), Node::Func(Func::Piecewise, _))
+}
+
+/// `e.has(Piecewise)`.
+pub fn has_piecewise(e: &Expr) -> bool {
+    post_order(std::slice::from_ref(e)).iter().any(is_piecewise)
+}
+
+fn pairs_of(pw: &Expr) -> Vec<(Expr, Expr)> {
+    pw.args()
+        .iter()
+        .map(|p| {
+            let (e, c) = pair(p).expect("pairs");
+            (e.clone(), c.clone())
+        })
+        .collect()
+}
+
+impl Context {
+    // -- the rewrite as ITE -------------------------------------------------
+
+    /// `Piecewise._eval_rewrite_as_ITE(*args)`.
+    #[allow(clippy::needless_range_loop)]
+    pub(crate) fn piecewise_as_ite(&self, args: &[Expr]) -> Result<Expr> {
+        let mut pairs: Vec<(Expr, Expr)> = args
+            .iter()
+            .map(|p| {
+                let (e, c) = pair(p).expect("pairs");
+                (e.clone(), c.clone())
+            })
+            .collect();
+        let default = pairs.iter().any(|(_, c)| is_true(c));
+        let mut byfree: Vec<(Expr, Expr)> = vec![];
+        let mut end = None;
+        for i in 0..pairs.len() {
+            let (b, c) = pairs[i].clone();
+            if !super::logic::is_boolean(&b) && !is_true(&b) && !b.is_one() {
+                return Err(Error::Type(format!(
+                    "\nExpecting Boolean or bool but got `{}`",
+                    crate::order::class_name(&b)
+                )));
+            }
+            if is_true(&c) {
+                end = Some(i);
+                break;
+            }
+            let subs = match c.node() {
+                Node::Compound(Compound::Or, a) => a.to_vec(),
+                _ => vec![c.clone()],
+            };
+            let mut collapsed = false;
+            for sc in &subs {
+                let mut free: Vec<Expr> = self.free_symbols(sc).into_iter().collect();
+                ordered(&mut free);
+                let Some(x) = free.first().cloned() else {
+                    return Err(Error::Key("pop from an empty set".into()));
+                };
+                if !byfree.iter().any(|(s, _)| *s == x) {
+                    byfree.push((x.clone(), self.empty_set()));
+                }
+                match self.as_set(sc) {
+                    Ok(set) => {
+                        let slot = byfree.iter_mut().find(|(s, _)| *s == x).expect("slot");
+                        slot.1 = self.union2(&slot.1, &set)?;
+                    }
+                    // SymPy raises NotImplementedError for relationals with
+                    // periodic solutions (unless the set is trivial, which
+                    // bela does not decide: it treats them all so, as before)
+                    Err(Error::NotImplemented(_)) | Err(Error::Unsupported(_))
+                        if self.as_set_periodic(sc) =>
+                    {
+                        if !default {
+                            return Err(Error::Unsupported(format!("as_set of {sc}")));
+                        }
+                    }
+                    Err(Error::NotImplemented(_)) => {
+                        if !default {
+                            return Err(Error::NotImplemented(crate::error_text::filldedent(
+                                &format!(
+                                    "A method to determine whether a multivariate conditional is \
+                                 consistent with a complete coverage of all variables has not \
+                                 been implemented so the rewrite is being stopped after \
+                                 encountering `{sc}`. This error would not occur if a default \
+                                 expression like `(foo, True)` were given."
+                                ),
+                            )));
+                        }
+                    }
+                    Err(e) => return Err(e),
+                }
+                let full = byfree.iter().any(|(s, set)| {
+                    *s == x
+                        && (matches!(set.node(), Node::Compound(Compound::UniversalSet, _))
+                            || self.is_reals(set))
+                });
+                if full {
+                    pairs[i].1 = self.boolean(true);
+                    collapsed = true;
+                    break;
+                }
+            }
+            if collapsed {
+                end = Some(i);
+                break;
+            }
+        }
+        let Some(i) = end else {
+            return Err(Error::InvalidArgument(
+                "\nConditions must cover all reals or a final default condition `(foo,\nTrue)` must be given."
+                    .into(),
+            ));
+        };
+        let mut last = pairs[i].0.clone();
+        for (a, c) in pairs[..i].iter().rev() {
+            last = self.ite(c, a, &last)?;
+        }
+        self.canonical_relationals(&last)
+    }
+
+    /// `_canonical(cond)`: every relational in `cond` canonical.
+    pub fn canonical_relationals(&self, e: &Expr) -> Result<Expr> {
+        match e.node() {
+            Node::Compound(k, _) if k.is_relational() => self.rel_canonical(e),
+            _ => {
+                let args = e.args();
+                if args.is_empty() {
+                    return Ok(e.clone());
+                }
+                let new: Vec<Expr> = args
+                    .iter()
+                    .map(|a| self.canonical_relationals(a))
+                    .collect::<Result<_>>()?;
+                if new.as_slice() == args {
+                    Ok(e.clone())
+                } else {
+                    self.rebuild(e.node(), new)
+                }
+            }
+        }
+    }
+
+    // -- ExprCondPair and piecewise_fold --------------------------------------
+
+    /// The condition of `ExprCondPair(expr, cond)`: a `Piecewise` in it is
+    /// folded out and the result written with `ITE`.
+    pub fn expr_cond(&self, c: &Expr) -> Result<Expr> {
+        self.check(c)?;
+        // ExprCondPair tests equality to Python True/False before folding.
+        // Float zeros/ones are not equal to those exact Boolean atoms.
+        if let Some(crate::number::Number::Integer(i)) = c.as_number() {
+            if i.is_zero() || i.is_one() {
+                return Ok(self.boolean(i.is_one()));
+            }
+        }
+        let mut f = if has_piecewise(c) {
+            self.piecewise_fold(c, Some(true))?
+        } else {
+            c.clone()
+        };
+        if is_piecewise(&f) {
+            f = self.rewrite(&f, crate::rewrite::Target::ITE)?;
+        }
+        if !super::logic::is_boolean(&f) {
+            return Err(Error::Type(format!(
+                "\nSecond argument must be a Boolean, not `{}`",
+                crate::order::class_name(&f),
+            )));
+        }
+        Ok(f)
+    }
+
+    /// `Piecewise(*pairs, evaluate=evaluate)` with each condition through
+    /// `ExprCondPair`.
+    pub fn piecewise_new(&self, pairs: Vec<(Expr, Expr)>, evaluate: bool) -> Result<Expr> {
+        let pairs = pairs
+            .into_iter()
+            .map(|(e, c)| Ok((e, self.expr_cond(&c)?)))
+            .collect::<Result<Vec<_>>>()?;
+        let r = self.piecewise(pairs, evaluate);
+        if let Some(err) = super::func::take_eval_error() {
+            return Err(err);
+        }
+        Ok(r)
+    }
+
+    /// `piecewise_fold(expr, evaluate)`: `None` is SymPy's
+    /// `evaluate=None`, which only drops repeated conditions.
+    pub fn piecewise_fold(&self, e: &Expr, evaluate: Option<bool>) -> Result<Expr> {
+        self.check(e)?;
+        if !has_piecewise(e) {
+            return Ok(e.clone());
+        }
+        let mut new_args: Vec<(Expr, Expr)> = vec![];
+        if is_piecewise(e) {
+            for (ei, c) in pairs_of(e) {
+                let ei = if is_piecewise(&ei) {
+                    ei
+                } else {
+                    self.piecewise_fold(&ei, Some(true))?
+                };
+                let c = if matches!(c.node(), Node::Compound(Compound::ITE, _)) {
+                    let nnf = self.to_nnf(&c)?;
+                    self.simplify_logic(&nnf, Some(true), true, false, None)?
+                } else {
+                    c
+                };
+                if is_piecewise(&ei) {
+                    for (ej, cj) in pairs_of(&ei) {
+                        let ej = self.piecewise_fold(&ej, Some(true))?;
+                        new_args.push((ej, self.and_or(true, vec![cj, c.clone()])?));
+                    }
+                } else {
+                    new_args.push((ei, c));
+                }
+            }
+        } else {
+            let all = sympy_args(e);
+            // (a noncommutative product keeps its order)
+            let commutative_op = matches!(e.node(), Node::Add(_))
+                || (matches!(e.node(), Node::Mul(_)) && crate::assume::commutes(e));
+            let args: Vec<Expr> = if commutative_op {
+                let (p, mut args): (Vec<Expr>, Vec<Expr>) = all.into_iter().partition(is_piecewise);
+                // sift by the conditions
+                let mut pc: Vec<(Expr, Vec<Expr>)> = vec![];
+                for x in p {
+                    let conds: Vec<Expr> = pairs_of(&x).into_iter().map(|(_, c)| c).collect();
+                    let key = self.tuple_(conds);
+                    match pc.iter_mut().find(|(k, _)| *k == key) {
+                        Some(slot) => slot.1.push(x),
+                        None => pc.push((key, vec![x])),
+                    }
+                }
+                let mut keys: Vec<Expr> = pc.iter().map(|(k, _)| k.clone()).collect();
+                ordered(&mut keys);
+                for k in keys {
+                    let group = pc.iter().find(|(k2, _)| *k2 == k).expect("key").1.clone();
+                    if group.len() > 1 {
+                        // The conditions are the same: combine the
+                        // expressions condition by condition.
+                        let pargs: Vec<Vec<(Expr, Expr)>> = group.iter().map(pairs_of).collect();
+                        let n = pargs[0].len();
+                        let mut collected = vec![];
+                        for i in 0..n {
+                            let es: Vec<Expr> = pargs.iter().map(|a| a[i].0.clone()).collect();
+                            collected.push((self.rebuild(e.node(), es)?, pargs[0][i].1.clone()));
+                        }
+                        args.push(self.piecewise_new(collected, false)?);
+                        continue;
+                    }
+                    args.extend(group);
+                }
+                args
+            } else {
+                all
+            };
+            let folded: Vec<Expr> = args
+                .iter()
+                .map(|a| self.piecewise_fold(a, Some(true)))
+                .collect::<Result<_>>()?;
+            let options: Vec<Vec<(Expr, Expr)>> = folded
+                .iter()
+                .map(|f| {
+                    if is_piecewise(f) {
+                        pairs_of(f)
+                    } else {
+                        vec![(f.clone(), self.boolean(true))]
+                    }
+                })
+                .collect();
+            // itertools.product
+            let mut idx = vec![0usize; options.len()];
+            'outer: loop {
+                let es: Vec<Expr> = idx
+                    .iter()
+                    .zip(&options)
+                    .map(|(&i, o)| o[i].0.clone())
+                    .collect();
+                let cs: Vec<Expr> = idx
+                    .iter()
+                    .zip(&options)
+                    .map(|(&i, o)| o[i].1.clone())
+                    .collect();
+                new_args.push((self.rebuild(e.node(), es)?, self.and_or(true, cs)?));
+                let mut j = options.len();
+                loop {
+                    if j == 0 {
+                        break 'outer;
+                    }
+                    j -= 1;
+                    idx[j] += 1;
+                    if idx[j] < options[j].len() {
+                        break;
+                    }
+                    idx[j] = 0;
+                }
+            }
+        }
+        if evaluate.is_none() {
+            // `reversed([(e, c) for c, e in {c: e for e, c in
+            // reversed(new_args)}.items()])`: each condition once, where
+            // it last appears, with the expression of its first.
+            let mut out: Vec<(Expr, Expr)> = vec![];
+            for (i, (_, c)) in new_args.iter().enumerate() {
+                if new_args[i + 1..].iter().any(|(_, c2)| c2 == c) {
+                    continue;
+                }
+                let first = new_args.iter().find(|(_, c2)| c2 == c).expect("first");
+                out.push((first.0.clone(), c.clone()));
+            }
+            new_args = out;
+        }
+        let rv = self.piecewise_new(new_args, evaluate == Some(true))?;
+        if evaluate.is_none() && is_piecewise(&rv) {
+            if let [p] = rv.args() {
+                let (x, c) = pair(p).expect("pair");
+                if is_true(c) {
+                    return Ok(x.clone());
+                }
+            }
+        }
+        let nested = post_order(std::slice::from_ref(&rv))
+            .iter()
+            .filter(|n| is_piecewise(n))
+            .any(|p| pairs_of(p).iter().any(|(x, _)| has_piecewise(x)));
+        if nested {
+            return self.piecewise_fold(&rv, Some(true));
+        }
+        Ok(rv)
+    }
+}

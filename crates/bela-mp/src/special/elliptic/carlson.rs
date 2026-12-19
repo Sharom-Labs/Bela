@@ -1,0 +1,253 @@
+//! Carlson's symmetric elliptic integrals `R_F`, `R_C` and `R_J`
+//! (`RF_calc`, `RC_calc`, `RJ_calc`, `elliprf`, `elliprj` of
+//! `mpmath/functions/elliptic.py`), by duplication.
+//!
+//! `R_J` arguments that need mpmath's initial numerical integration
+//! (`quadsubdiv`, where Carlson's algorithm alone may pick the wrong
+//! branch) give `NotImplementedError`.
+
+use super::super::ctx::{Er, PrecGuard, R, add_prec, value_err};
+use super::super::elem::{power, sqrt};
+use super::super::elem_extra::{acos, acosh, conj, isnormal, root};
+use super::super::value::V;
+
+/// Python's `max(a, b, ...)`: the first of the largest.
+fn pymax(xs: &[V]) -> V {
+    let mut m = xs[0].clone();
+    for x in &xs[1..] {
+        if x.gt(&m) {
+            m = x.clone();
+        }
+    }
+    m
+}
+
+/// `x.real` (`x.imag`) of an mpf or mpc.
+fn real(x: &V) -> V {
+    x.cv().re_()
+}
+
+fn imag(x: &V) -> V {
+    x.cv().im_()
+}
+
+/// `RF_calc(ctx, x, y, z, r)`.
+pub(super) fn rf_calc(x: &V, y: &V, z: &V, r: &V) -> R<V> {
+    if y.eq(z) {
+        return rc_calc(x, y, true);
+    }
+    if x.eq(z) {
+        return rc_calc(y, x, true);
+    }
+    if x.eq(y) {
+        return rc_calc(z, x, true);
+    }
+    if !(isnormal(x) && isnormal(y) && isnormal(z)) {
+        if x.isnan() || y.isnan() || z.isnan() {
+            return Ok(x * y * z);
+        }
+        if x.isinf() || y.isinf() || z.isinf() {
+            return Ok(V::zero());
+        }
+    }
+    let (mut xm, mut ym, mut zm) = (x.clone(), y.clone(), z.clone());
+    let a0 = (x + y + z).div(&V::int(3))?;
+    let mut am = a0.clone();
+    let q = root(&(3 * r), -6)? * pymax(&[(&a0 - x).abs(), (&a0 - y).abs(), (&a0 - z).abs()]);
+    let g = V::f(0.25);
+    let mut pow4 = V::one();
+    loop {
+        let xs = sqrt(&xm)?;
+        let ys = sqrt(&ym)?;
+        let zs = sqrt(&zm)?;
+        let lm = &xs * &ys + &xs * &zs + &ys * &zs;
+        let am1 = (&am + &lm) * &g;
+        xm = (&xm + &lm) * &g;
+        ym = (&ym + &lm) * &g;
+        zm = (&zm + &lm) * &g;
+        if (&pow4 * &q).lt(&am.abs()) {
+            break;
+        }
+        am = am1;
+        pow4 = &pow4 * &g;
+    }
+    let t = pow4.div(&am)?;
+    let xx = (&a0 - x) * &t;
+    let yy = (&a0 - y) * &t;
+    let zz = -&xx - &yy;
+    let e2 = &xx * &yy - zz.pow(&V::int(2))?;
+    let e3 = &xx * &yy * &zz;
+    let poly = 9240 - 924 * &e2 + 385 * e2.pow(&V::int(2))? + 660 * &e3 - 630 * &e2 * &e3;
+    (power(&am, &V::f(-0.5))? * poly).div(&V::int(9240))
+}
+
+/// `RC_calc(ctx, x, y, r, pv)` (`r` is unused).
+pub(super) fn rc_calc(x: &V, y: &V, pv: bool) -> R<V> {
+    if !(isnormal(x) && isnormal(y)) {
+        if x.isinf() || y.isinf() {
+            return V::int(1).div(&(x * y));
+        }
+        if y.eqi(0) {
+            return Ok(V::inf());
+        }
+        if x.eqi(0) {
+            return V::pi().div(&sqrt(y)?)?.div(&V::int(2));
+        }
+        return value_err("RC_calc");
+    }
+    if pv && y.im_().eqi(0) && y.re_().lti(0) {
+        return Ok(sqrt(&x.div(&(x - y))?)? * rc_calc(&(x - y), &-y, true)?);
+    }
+    if x.eq(y) {
+        return V::int(1).div(&sqrt(x)?);
+    }
+    let mag = |v: &V| v.mag().expect("nonzero");
+    let extraprec = crate::mpf::precision(
+        &(2 * (-mag(&(x - y)) + mag(x)).max(crate::exponent::Exponent::ZERO)),
+    )?;
+    let _g = PrecGuard::new();
+    add_prec(extraprec);
+    if x.is_real_type() && y.is_real_type() {
+        let (x, y) = (x.re_(), y.re_());
+        let a = sqrt(&x.div(&y)?)?;
+        if x.lt(&y) {
+            let b = sqrt(&(&y - &x))?;
+            acos(&a)?.div(&b)
+        } else {
+            let b = sqrt(&(&x - &y))?;
+            acosh(&a)?.div(&b)
+        }
+    } else {
+        let sx = sqrt(x)?;
+        let sy = sqrt(y)?;
+        acos(&sx.div(&sy)?)?.div(&(sqrt(&(1 - x.div(y)?))? * sy))
+    }
+}
+
+/// Whether `RJ_calc` with `integration=1` proceeds without the initial
+/// integral.
+fn rj_ok(x: &V, y: &V, z: &V, p: &V) -> R<bool> {
+    if real(x).gei(0) && real(y).gei(0) && real(z).gei(0) && real(p).gti(0) {
+        return Ok(true);
+    }
+    if x.eq(p) || y.eq(p) || z.eq(p) {
+        return Ok(true);
+    }
+    if !imag(p).eqi(0) || real(p).gei(0) {
+        let real_nonneg = |t: &V| imag(t).eqi(0) && real(t).gei(0);
+        if real_nonneg(x) && conj(y)?.eq(z) {
+            return Ok(true);
+        }
+        if real_nonneg(y) && conj(x)?.eq(z) {
+            return Ok(true);
+        }
+        if real_nonneg(z) && conj(x)?.eq(y) {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+/// `RJ_calc(ctx, x, y, z, p, r, integration=1)`.
+fn rj_calc(x: &V, y: &V, z: &V, p: &V, r: &V) -> R<V> {
+    if !(isnormal(x) && isnormal(y) && isnormal(z) && isnormal(p)) {
+        if x.isnan() || y.isnan() || z.isnan() || p.isnan() {
+            return Ok(x * y * z);
+        }
+        if x.isinf() || y.isinf() || z.isinf() || p.isinf() {
+            return Ok(V::zero());
+        }
+    }
+    if p.is_zero() {
+        return Ok(V::inf());
+    }
+    if [x, y, z].iter().filter(|t| t.is_zero()).count() > 1 {
+        return Ok(V::inf());
+    }
+    if !rj_ok(x, y, z, p)? {
+        return Err(Er::NotImpl);
+    }
+    let (mut xm, mut ym, mut zm, mut pm) = (x.clone(), y.clone(), z.clone(), p.clone());
+    let a0 = (x + y + z + 2 * p).div(&V::int(5))?;
+    let mut am = a0.clone();
+    let delta = (p - x) * (p - y) * (p - z);
+    let devs = [
+        (&a0 - x).abs(),
+        (&a0 - y).abs(),
+        (&a0 - z).abs(),
+        (&a0 - p).abs(),
+    ];
+    let q = root(&(V::f(0.25) * r), -6)? * pymax(&devs);
+    let g = V::f(0.25);
+    let mut pow4 = V::one();
+    let mut s = V::int(0);
+    loop {
+        let sx = sqrt(&xm)?;
+        let sy = sqrt(&ym)?;
+        let sz = sqrt(&zm)?;
+        let sp = sqrt(&pm)?;
+        let lm = &sx * &sy + &sx * &sz + &sy * &sz;
+        let am1 = (&am + &lm) * &g;
+        xm = (&xm + &lm) * &g;
+        ym = (&ym + &lm) * &g;
+        zm = (&zm + &lm) * &g;
+        pm = (&pm + &lm) * &g;
+        let dm = (&sp + &sx) * (&sp + &sy) * (&sp + &sz);
+        let em = (&delta * pow4.pow(&V::int(3))?).div(&dm.pow(&V::int(2))?)?;
+        if (&pow4 * &q).lt(&am.abs()) {
+            break;
+        }
+        let t = (rc_calc(&V::one(), &(V::one() + &em), true)? * &pow4).div(&dm)?;
+        s = &s + &t;
+        pow4 = &pow4 * &g;
+        am = am1;
+    }
+    let t = pow4.div(&am)?;
+    let xx = (&a0 - x) * &t;
+    let yy = (&a0 - y) * &t;
+    let zz = (&a0 - z) * &t;
+    let pp = (-&xx - &yy - &zz).div(&V::int(2))?;
+    let p2 = pp.pow(&V::int(2))?;
+    let p3 = pp.pow(&V::int(3))?;
+    let e2 = &xx * &yy + &xx * &zz + &yy * &zz - 3 * &p2;
+    let xyz = &xx * &yy * &zz;
+    let e3 = &xyz + 2 * &e2 * &pp + 4 * &p3;
+    let e4 = (2 * &xx * &yy * &zz + &e2 * &pp + 3 * &p3) * &pp;
+    let e5 = &xyz * &p2;
+    let poly = 24024 - 5148 * &e2 + 2457 * e2.pow(&V::int(2))? + 4004 * &e3
+        - 4158 * &e2 * &e3
+        - 3276 * &e4
+        + 2772 * &e5;
+    let v1 = (pow4 * power(&am, &V::f(-1.5))? * poly).div(&V::int(24024))?;
+    let v2 = 6 * s;
+    Ok(V::zero() + v1 + v2)
+}
+
+/// `tol = ctx.eps * 2**10` at `ctx.prec + 20`, and the guard restoring
+/// the precision.
+fn tol() -> (PrecGuard, V) {
+    let g = PrecGuard::new();
+    add_prec(20);
+    (g, V::eps() * 1024)
+}
+
+/// `ctx.elliprf(x, y, z)`.
+pub(crate) fn elliprf(x: &V, y: &V, z: &V) -> R<V> {
+    let (g, r) = tol();
+    let v = rf_calc(&x.cv(), &y.cv(), &z.cv(), &r)?;
+    drop(g);
+    Ok(v.pos())
+}
+
+/// `ctx.elliprj(x, y, z, p)`.
+pub(crate) fn elliprj(x: &V, y: &V, z: &V, p: &V) -> R<V> {
+    let (g, r) = tol();
+    let v = rj_calc(&x.cv(), &y.cv(), &z.cv(), &p.cv(), &r)?;
+    drop(g);
+    Ok(v.pos())
+}
+
+/// `ctx.elliprd(x, y, z)`: `elliprj(x, y, z, z)`.
+pub(crate) fn elliprd(x: &V, y: &V, z: &V) -> R<V> {
+    elliprj(x, y, z, z)
+}

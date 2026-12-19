@@ -1,0 +1,28 @@
+{
+  "answer": [
+    "(-1 + sqrt(2), 1)",
+    "(Add(Integer(-1), Pow(Integer(2), Rational(1, 2))), Integer(1))"
+  ],
+  "call": {
+    "expression": "[call(lib, op, args, kwargs), the same with the fuzzer's typed rendering]",
+    "inputs": {
+      "args": [
+        1,
+        [
+          "E",
+          "1 + sqrt(2)"
+        ]
+      ],
+      "kwargs": {},
+      "op": "rad_rationalize"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.3",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

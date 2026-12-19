@@ -1,0 +1,58 @@
+{
+  "kind": "expr",
+  "op": "solve",
+  "desc": [
+    "add",
+    [
+      "pow",
+      [
+        "mul",
+        [
+          "sym",
+          "x"
+        ],
+        [
+          "sym",
+          "x"
+        ],
+        [
+          "sym",
+          "r"
+        ]
+      ],
+      [
+        "int",
+        4
+      ]
+    ],
+    [
+      "fn",
+      "besseli",
+      [
+        "pow",
+        [
+          "rat",
+          3,
+          4
+        ],
+        [
+          "int",
+          2
+        ]
+      ],
+      [
+        "div",
+        [
+          "float",
+          "1.0",
+          null
+        ],
+        [
+          "sym",
+          "y"
+        ]
+      ]
+    ]
+  ],
+  "arg": null
+}

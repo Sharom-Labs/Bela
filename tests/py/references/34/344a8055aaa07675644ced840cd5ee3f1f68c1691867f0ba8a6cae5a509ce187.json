@@ -1,0 +1,17 @@
+{
+  "answer": "4*p(L_0)*p(-L_0)",
+  "call": {
+    "expression": "str(gamma_trace(eval(factors))) with G, p, i, j, or the exception class",
+    "inputs": {
+      "factors": "G(i)*p(-i)*G(j)*p(-j)"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.3",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

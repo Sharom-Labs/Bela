@@ -1,0 +1,17 @@
+{
+  "answer": "TensorHead(Symbol('GammaMatrix'), Tuple(TensorIndexType(Symbol('LorentzIndex'), Symbol('L'), Integer(4), Integer(4), Integer(1), Symbol('metric'))), TensorSymmetry(Tuple(), Tuple(Permutation(2))), None)",
+  "call": {
+    "expression": "repr or srepr of r after exec(code), or (exception, message)",
+    "inputs": {
+      "code": "from LIB.physics.hep.gamma_matrices import GammaMatrix; r = GammaMatrix"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.3",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

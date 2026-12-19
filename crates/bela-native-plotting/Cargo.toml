@@ -1,0 +1,24 @@
+[package]
+name = "bela-native-plotting"
+description = "Plotting interval operations of the shared native API"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+doctest = false
+test = false
+
+[dependencies]
+bela-native-base.workspace = true
+bela-core.workspace = true
+bela-plotting.workspace = true
+bela-vector-core.workspace = true
+
+[build-dependencies]
+bela-native-build.workspace = true
+
+[lints]
+workspace = true

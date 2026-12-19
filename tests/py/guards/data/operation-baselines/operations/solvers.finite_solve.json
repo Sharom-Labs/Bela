@@ -1,0 +1,55 @@
+{
+  "certificate": true,
+  "checker": "FiniteEnumeration",
+  "context_affinity": "same_context",
+  "cost": "bounded_native",
+  "determinism": "fixed_context_and_thread_parameters",
+  "domain": "exact rational evaluation on an explicit finite domain of at most 64 distinct rational values",
+  "evidence": {
+    "check_supported": false,
+    "completeness_levels": [
+      "unknown",
+      "sound-only",
+      "complete-certified"
+    ],
+    "default_minimum": "unsupported",
+    "fails_closed": true,
+    "levels": [
+      "proved",
+      "checked",
+      "inconclusive",
+      "unsupported",
+      "failed"
+    ],
+    "minimum_parameter": "minimum_evidence"
+  },
+  "example": "finite_solve(x**2-1,x,[0,1,2]) -> [1]",
+  "id": "solvers.finite_solve",
+  "name": "FiniteSolve",
+  "owner_lane": "solvers",
+  "parameters": [
+    {
+      "name": "equation",
+      "required": true,
+      "type": "Expr"
+    },
+    {
+      "name": "x",
+      "required": true,
+      "type": "Symbol"
+    },
+    {
+      "name": "domain",
+      "required": true,
+      "type": "ExprList"
+    }
+  ],
+  "purity": "context_read",
+  "result": "ExprList",
+  "revision": 1,
+  "status": "agent_pilot",
+  "summary": "Enumerate all roots in an explicit finite domain.",
+  "surfaces": [],
+  "trace": false,
+  "unknown_conditions": "reject_or_preserve_explicit_guard"
+}

@@ -1,0 +1,30 @@
+{
+  "kind": "table",
+  "op": "@WeylGroup.matrix_form",
+  "arg": null,
+  "desc": [
+    "table",
+    "WeylGroup.matrix_form",
+    89,
+    [
+      [
+        "$OB",
+        "sympy.liealgebras.weyl_group.WeylGroup",
+        [
+          [
+            "$s",
+            "T",
+            "E6"
+          ]
+        ],
+        {}
+      ],
+      [
+        "$s",
+        "T",
+        "r1"
+      ]
+    ],
+    {}
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "answer": "Add(Mul(Integer(-1), Integer(37565788666176), Pow(Symbol('u'), Integer(37))), Mul(Integer(-1), Integer(22447106863975344), Pow(Symbol('u'), Integer(36))), Mul(Integer(-1), Integer(2560219526251018688), Pow(Symbol('u'), Integer(35))), Mul(Integer(-1), Integer(86853358668462573920), Pow(Symbol('u'), Integer(34))), Mul(Integer(-1), Integer(25280009886380497688), Pow(Symbol('u'), Integer(33))), Mul(Integer(-1), Integer(437635047172812511140), Pow(Symbol('u'), Integer(32))), Mul(Integer(-1), Integer(261553989288849804428), Pow(Symbol('u'), Integer(31))), Mul(Integer(-1), Integer(60859253563519274884), Pow(Symbol('u'), Integer(30))), Mul(Integer(-1), Integer(2147305758087464636880), Pow(Symbol('u'), Integer(29))), Mul(Integer(838832373480113715164), Pow(Symbol('u'), Integer(28))), Mul(Integer(-1), Integer(1121683754632831429752), Pow(Symbol('u'), Integer(27))), Mul(Integer(-1), Integer(6926461367731424739168), Pow(Symbol('u'), Integer(26))), Mul(Integer(5653102672770885694876), Pow(Symbol('u'), Integer(25))), Mul(Integer(-1), Integer(4014623413205407675608), Pow(Symbol('u'), Integer(24))), Mul(Integer(-1), Integer(13162346578227088762736), Pow(Symbol('u'), Integer(23))), Mul(Integer(17787943377610823283844), Pow(Symbol('u'), Integer(22))), Mul(Integer(-1), Integer(4901286309409561293512), Pow(Symbol('u'), Integer(21))), Mul(Integer(-1), Integer(16242947960910936889616), Pow(Symbol('u'), Integer(20))), Mul(Integer(27217979346922198545876), Pow(Symbol('u'), Integer(19))), Mul(Integer(-1), Integer(3875962813573100491188), Pow(Symbol('u'), Integer(18))), Mul(Integer(-1), Integer(18921161512565055999220), Pow(Symbol('u'), Integer(17))), Mul(Integer(17858833651553451163368), Pow(Symbol('u'), Integer(16))), Mul(Integer(-1), Integer(219214324341261826740), Pow(Symbol('u'), Integer(15))), Mul(Integer(-1), Integer(12651212363498475873744), Pow(Symbol('u'), Integer(14))), Mul(Integer(6630814986421675800360), Pow(Symbol('u'), Integer(13))), Mul(Integer(2341626182678261768992), Pow(Symbol('u'), Integer(12))), Mul(Integer(-1), Integer(3882263922615895295544), Pow(Symbol('u'), Integer(11))), Mul(Integer(1057929256921017636740), Pow(Symbol('u'), Integer(10))), Mul(Integer(876888769690977309788), Pow(Symbol('u'), Integer(9))), Mul(Integer(-1), Integer(431696235605334682504), Pow(Symbol('u'), Integer(8))), Mul(Integer(-1), Integer(48066962075654912960), Pow(Symbol('u'), Integer(7))), Mul(Integer(34552362378661897624), Pow(Symbol('u'), Integer(6))), Mul(Integer(907389809713246480), Pow(Symbol('u'), Integer(5))), Mul(Integer(-1), Integer(2552481547169009536), Pow(Symbol('u'), Integer(4))), Mul(Integer(-1), Integer(3724402063471080604), Pow(Symbol('u'), Integer(3))), Mul(Integer(432745537870153144), Pow(Symbol('u'), Integer(2))), Mul(Integer(-1), Integer(152238273062291096), Symbol('u')), Integer(2719700121694628))",
+  "call": {
+    "expression": "ordered resultant in v, with row-block parity for degree swaps (srepr)",
+    "inputs": {
+      "f": "(1)*v**0*u**0+(17)*v**0*u**1+(6)*v**2*u**0+(1)*v**2*u**1+(-1)*v**2*u**2+(9)*v**3*u**0+(-8)*v**3*u**2+(-10)*v**4*u**2+(-11)*v**5*u**1+(-3)*v**6*u**0+(-4)*v**7*u**0+(-12)*v**7*u**1",
+      "g": "(9)*v**0*u**0+(-14)*v**0*u**2+(2)*v**0*u**3+(5)*v**1*u**0+(19)*v**1*u**2+(11)*v**1*u**3+(18)*v**2*u**0+(14)*v**2*u**3+(2)*v**3*u**0+(-20)*v**3*u**2+(2)*v**3*u**3+(3)*v**4*u**1+(6)*v**4*u**2+(1)*v**4*u**3+(10)*v**5*u**1+(9)*v**6*u**0+(-14)*v**6*u**3+(3)*v**7*u**0+(-5)*v**7*u**1+(19)*v**7*u**3+(1)*v**8*u**0+(-2)*v**8*u**1+(-16)*v**9*u**0"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.0",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

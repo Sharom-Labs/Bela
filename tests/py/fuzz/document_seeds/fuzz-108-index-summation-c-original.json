@@ -1,0 +1,24 @@
+{
+  "desc": [
+    "table",
+    "MatrixExpr.from_index_summation",
+    5,
+    [
+      [
+        "$s",
+        "E",
+        "Sum(exp(MatrixSymbol('A', 3, 3)[i, j] * MatrixSymbol('B', 3, 3)[j, k]), (j, 0, 2))"
+      ]
+    ],
+    {
+      "first_index": [
+        "$s",
+        "E",
+        "k"
+      ]
+    }
+  ],
+  "kind": "table-c",
+  "op": "@C:MatrixExpr.from_index_summation",
+  "arg": null
+}

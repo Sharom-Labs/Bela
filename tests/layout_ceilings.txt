@@ -1,0 +1,24 @@
+# Directories over the direct-source-file limit (just/checks/layout_check.py), with
+# their ceiling. Ceilings only go down; `just layout-check --update` lowers
+# them. Never add a directory or raise a number here: split it instead.
+crates/bela-mp/src/special/ 28
+crates/bela-native-base/src/ 33
+crates/bela-native-base/src/object/ 30
+crates/bela-native-base/src/ops/polys/ 153
+crates/bela-native-core-ops/src/ops/ 59
+crates/bela-native-discrete/src/ops/ 31
+crates/bela-native-misc/src/ops/ 38
+crates/bela-physics/src/quantum/ 26
+crates/bela-polys/src/ 32
+crates/bela-py/src/ 36
+crates/bela-py/src/native/ 28
+crates/bela-py/src/physics/ 29
+crates/bela-stats/src/ 27
+just/_capi_native_tests/homes/ 31
+python/sympy_bela/ 26
+python/sympy_bela/printing/ 33
+tests/corpora/native_cases/polys/ 132
+tests/py/concrete/ 29
+tests/py/native/ 27
+tests/py/sets/ 34
+tests/py/support/ 30

@@ -1,0 +1,26 @@
+[package]
+name = "bela-algebras"
+description = "bela algebras (sympy.algebras): quaternions"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+bela-matrix.workspace = true
+bela-simplify.workspace = true
+bela-core.workspace = true
+
+[dev-dependencies]
+bela-polys-factor.workspace = true
+bela-logic.workspace = true
+bela-sets.workspace = true
+bela-special.workspace = true
+bela-codegen.workspace = true
+bela-series.workspace = true
+bela-polytools.workspace = true
+bela-assumptions.workspace = true
+bela-matrices.workspace = true

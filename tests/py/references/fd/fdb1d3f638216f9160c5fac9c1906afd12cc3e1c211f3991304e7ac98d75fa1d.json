@@ -1,0 +1,20 @@
+{
+  "answer": [
+    "AttributeError",
+    "'ExprCondPair' object has no attribute 'extract_multiplicatively'"
+  ],
+  "call": {
+    "expression": "('ok', str(<cls>.fdiff(Piecewise((x, x > 0), (1, True))))) or (exception, message)",
+    "inputs": {
+      "cls": "digamma"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.3",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

@@ -1,0 +1,90 @@
+{
+  "bool_bad": [
+    "error",
+    "OptionError",
+    "'expand' must have a boolean value assigned, got 2"
+  ],
+  "defaults": [
+    "value",
+    "{'field': True, 'auto': False}"
+  ],
+  "domain_composite": [
+    "value",
+    "QQ[x,y]"
+  ],
+  "extension_empty": [
+    "error",
+    "TypeError",
+    "'NoneType' object is not iterable"
+  ],
+  "extension_sqrt2": [
+    "value",
+    "{sqrt(2)}"
+  ],
+  "gens_duplicate": [
+    "error",
+    "GeneratorsError",
+    "duplicated generators: (x, x)"
+  ],
+  "method_surrogate": [
+    "error",
+    "UnicodeEncodeError",
+    "'utf-8' codec can't encode character '\\ud800' in position 0: surrogates not allowed"
+  ],
+  "modulus": [
+    "value",
+    "{'modulus': 5, 'domain': GF(5)}"
+  ],
+  "option_bad": [
+    "error",
+    "OptionError",
+    "'not_an_option' is not a valid option"
+  ],
+  "option_key_int": [
+    "error",
+    "TypeError",
+    "'int' object is not an instance of 'str'"
+  ],
+  "poly_const": [
+    "error",
+    "PolificationFailed",
+    "Cannot construct a polynomial from 1+1"
+  ],
+  "poly_domain": [
+    "value",
+    "(Poly(x, x, domain='QQ'), {'gens': (x,), 'domain': QQ, 'polys': True})"
+  ],
+  "poly_expr": [
+    "value",
+    "(Poly(x + y, x, y, domain='ZZ'), {'gens': (x, y), 'domain': ZZ, 'polys': False})"
+  ],
+  "sort_int": [
+    "error",
+    "OptionError",
+    "invalid argument for 'sort' option"
+  ],
+  "split": [
+    "error",
+    "NotImplementedError",
+    "'split' option is not implemented yet"
+  ],
+  "strict_flag": [
+    "error",
+    "OptionError",
+    "'auto' flag is not allowed in this context"
+  ],
+  "wrt_missing": [
+    "error",
+    "OptionError",
+    "Bad input: missing parameter."
+  ],
+  "wrt_surrogate": [
+    "error",
+    "UnicodeEncodeError",
+    "'utf-8' codec can't encode character '\\ud800' in position 0: surrogates not allowed"
+  ],
+  "wrt_whitespace": [
+    "value",
+    "['x', 'y', 'z']"
+  ]
+}

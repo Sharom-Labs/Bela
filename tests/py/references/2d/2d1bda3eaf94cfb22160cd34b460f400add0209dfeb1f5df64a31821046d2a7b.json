@@ -1,0 +1,52 @@
+{
+  "answer": [
+    "Add(Mul(Integer(12), Symbol('v0'), Symbol('v1')), Mul(Integer(-1), Integer(12), Symbol('v0'), Symbol('v7')), Mul(Integer(-1), Integer(12), Symbol('v1'), Symbol('v2')), Mul(Integer(6), Symbol('v2'), Symbol('v3')), Mul(Integer(-1), Integer(3), Symbol('v3'), Symbol('v4')), Mul(Integer(12), Symbol('v4'), Symbol('v5')), Mul(Integer(-1), Integer(3), Symbol('v5'), Symbol('v6')), Mul(Integer(-1), Integer(3), Symbol('v6'), Symbol('v7')), Integer(-3))",
+    "Add(Mul(Symbol('v0'), Symbol('v1')), Mul(Integer(4), Symbol('v0'), Symbol('v7')), Mul(Integer(-1), Integer(3), Symbol('v1'), Symbol('v2')), Mul(Symbol('v2'), Symbol('v3')), Mul(Integer(-1), Integer(3), Symbol('v3'), Symbol('v4')), Mul(Integer(2), Symbol('v4'), Symbol('v5')), Mul(Symbol('v5'), Symbol('v6')), Mul(Integer(-1), Integer(4), Symbol('v6'), Symbol('v7')), Integer(1))",
+    "Add(Mul(Integer(12), Symbol('v0'), Symbol('v1')), Mul(Integer(3), Symbol('v0'), Symbol('v7')), Mul(Integer(-1), Integer(12), Symbol('v1'), Symbol('v2')), Mul(Integer(-1), Integer(3), Symbol('v2'), Symbol('v3')), Mul(Integer(12), Symbol('v3'), Symbol('v4')), Mul(Integer(6), Symbol('v4'), Symbol('v5')), Mul(Integer(-1), Integer(6), Symbol('v5'), Symbol('v6')), Mul(Integer(-1), Integer(6), Symbol('v6'), Symbol('v7')), Integer(-3))",
+    "Add(Mul(Symbol('v0'), Symbol('v1')), Mul(Integer(-1), Integer(3), Symbol('v0'), Symbol('v4')), Mul(Integer(3), Symbol('v1'), Symbol('v2')), Mul(Integer(-1), Symbol('v2'), Symbol('v3')), Mul(Integer(3), Symbol('v3'), Symbol('v4')), Integer(1))",
+    "Add(Mul(Integer(12), Symbol('v0'), Symbol('v1')), Mul(Integer(9), Symbol('v1'), Symbol('v2')), Mul(Integer(-1), Integer(9), Symbol('v2'), Symbol('v3')), Integer(3))",
+    "Add(Mul(Symbol('v0'), Symbol('v1')), Mul(Integer(-1), Integer(4), Symbol('v0'), Symbol('v6')), Mul(Integer(3), Symbol('v1'), Symbol('v2')), Mul(Symbol('v2'), Symbol('v3')), Mul(Integer(-1), Integer(2), Symbol('v3'), Symbol('v4')), Mul(Integer(3), Symbol('v4'), Symbol('v5')), Mul(Integer(4), Symbol('v5'), Symbol('v6')), Integer(-1))",
+    "Add(Mul(Integer(12), Symbol('v0'), Symbol('v1')), Mul(Integer(9), Symbol('v0'), Symbol('v2')), Mul(Integer(-1), Integer(12), Symbol('v1'), Symbol('v2')), Integer(-3))",
+    "Add(Mul(Symbol('v0'), Symbol('v1')), Mul(Integer(-1), Symbol('v0'), Symbol('v2')), Mul(Integer(-1), Symbol('v1'), Symbol('v2')), Rational(1, 2))",
+    "Add(Mul(Integer(12), Symbol('v0'), Symbol('v1')), Mul(Integer(9), Symbol('v0'), Symbol('v3')), Mul(Integer(9), Symbol('v1'), Symbol('v2')), Integer(-3))",
+    "Add(Mul(Symbol('v0'), Symbol('v1')), Mul(Integer(-1), Integer(4), Symbol('v1'), Symbol('v2')), Integer(1))",
+    "Add(Mul(Integer(12), Symbol('v0'), Symbol('v1')), Mul(Integer(-1), Integer(12), Symbol('v0'), Symbol('v4')), Mul(Integer(12), Symbol('v3'), Symbol('v4')), Integer(-3))",
+    "Add(Mul(Symbol('v0'), Symbol('v1')), Mul(Rational(1, 2), Symbol('v0'), Symbol('v2')), Mul(Rational(1, 4), Symbol('v1'), Symbol('v2')), Rational(-1, 4))",
+    "Add(Mul(Integer(12), Symbol('v0'), Symbol('v1')), Mul(Integer(9), Symbol('v0'), Symbol('v3')), Mul(Integer(3), Symbol('v1'), Symbol('v2')), Mul(Integer(-1), Integer(12), Symbol('v2'), Symbol('v3')), Integer(3))",
+    "Add(Mul(Symbol('v0'), Symbol('v1')), Mul(Integer(-1), Rational(1, 2), Symbol('v0'), Symbol('v2')), Mul(Rational(1, 4), Symbol('v1'), Symbol('v2')), Rational(1, 4))",
+    "Add(Mul(Integer(9), Symbol('v0'), Symbol('v1')), Mul(Integer(6), Symbol('v0'), Symbol('v4')), Mul(Integer(6), Symbol('v1'), Symbol('v2')), Mul(Integer(12), Symbol('v2'), Symbol('v3')), Mul(Integer(6), Symbol('v3'), Symbol('v4')), Integer(3))",
+    "Add(Mul(Symbol('v0'), Symbol('v1')), Mul(Integer(2), Symbol('v0'), Symbol('v2')), Mul(Rational(1, 2), Symbol('v1'), Symbol('v2')), Rational(-1, 2))"
+  ],
+  "call": {
+    "expression": "srepr of the fixed sparse factor/gcd expressions (16 named generators)",
+    "inputs": {
+      "reference_random_seed": 0,
+      "sources": [
+        "gcd(expand(-6*((-4)*v[0]*v[1]+(4)*v[1]*v[2]+(-2)*v[2]*v[3]+(1)*v[3]*v[4]+(-4)*v[4]*v[5]+(1)*v[5]*v[6]+(1)*v[6]*v[7]+(4)*v[7]*v[0]+1)*(v[0]+(-2)*v[1]+(-2)*v[2]+(-2)*v[3]+(-2)*v[4]+(2)*v[5]+(3)*v[6]+(-1)*v[7]+2)), expand(9*((-4)*v[0]*v[1]+(4)*v[1]*v[2]+(-2)*v[2]*v[3]+(1)*v[3]*v[4]+(-4)*v[4]*v[5]+(1)*v[5]*v[6]+(1)*v[6]*v[7]+(4)*v[7]*v[0]+1)*(v[1]+(-2)*v[2]+(3)*v[3]+(3)*v[4]+(1)*v[5]+(-2)*v[6]+(-1)*v[7]-3)))",
+        "gcd(expand(Rational(-6,5)*((1)*v[0]*v[1]+(-3)*v[1]*v[2]+(1)*v[2]*v[3]+(-3)*v[3]*v[4]+(2)*v[4]*v[5]+(1)*v[5]*v[6]+(-4)*v[6]*v[7]+(4)*v[7]*v[0]+1)*(v[0]+(-2)*v[1]+(-3)*v[2]+(-1)*v[3]+(-2)*v[4]+(1)*v[5]+(-1)*v[6]+(-1)*v[7]+2)), expand(9*((1)*v[0]*v[1]+(-3)*v[1]*v[2]+(1)*v[2]*v[3]+(-3)*v[3]*v[4]+(2)*v[4]*v[5]+(1)*v[5]*v[6]+(-4)*v[6]*v[7]+(4)*v[7]*v[0]+1)*(v[1]+(3)*v[2]+(-1)*v[3]+(-1)*v[4]+(-1)*v[5]+(-2)*v[6]+(2)*v[7]-3)))",
+        "gcd(expand(-6*((-4)*v[0]*v[1]+(4)*v[1]*v[2]+(1)*v[2]*v[3]+(-4)*v[3]*v[4]+(-2)*v[4]*v[5]+(2)*v[5]*v[6]+(2)*v[6]*v[7]+(-1)*v[7]*v[0]+1)*(v[0]+(2)*v[1]+(-2)*v[2]+(-2)*v[3]+(-2)*v[4]+(2)*v[5]+(-3)*v[6]+(-1)*v[7]+2)), expand(9*((-4)*v[0]*v[1]+(4)*v[1]*v[2]+(1)*v[2]*v[3]+(-4)*v[3]*v[4]+(-2)*v[4]*v[5]+(2)*v[5]*v[6]+(2)*v[6]*v[7]+(-1)*v[7]*v[0]+1)*(v[1]+(1)*v[2]+(2)*v[3]+(-2)*v[4]+(-1)*v[5]+(0)*v[6]+(2)*v[7]-3)))",
+        "gcd(expand(Rational(-6,5)*((1)*v[0]*v[1]+(3)*v[1]*v[2]+(-1)*v[2]*v[3]+(3)*v[3]*v[4]+(-3)*v[4]*v[0]+1)*(v[0]+(-1)*v[1]+(2)*v[2]+(1)*v[3]+(2)*v[4]+2)), expand(9*((1)*v[0]*v[1]+(3)*v[1]*v[2]+(-1)*v[2]*v[3]+(3)*v[3]*v[4]+(-3)*v[4]*v[0]+1)*(v[1]+(0)*v[2]+(-3)*v[3]+(-3)*v[4]-3)))",
+        "gcd(expand(-6*((4)*v[0]*v[1]+(3)*v[1]*v[2]+(-3)*v[2]*v[3]+(0)*v[3]*v[0]+1)*(v[0]+(-1)*v[1]+(-3)*v[2]+(-2)*v[3]+2)), expand(9*((4)*v[0]*v[1]+(3)*v[1]*v[2]+(-3)*v[2]*v[3]+(0)*v[3]*v[0]+1)*(v[1]+(1)*v[2]+(2)*v[3]-3)))",
+        "gcd(expand(Rational(-6,5)*((-1)*v[0]*v[1]+(-3)*v[1]*v[2]+(-1)*v[2]*v[3]+(2)*v[3]*v[4]+(-3)*v[4]*v[5]+(-4)*v[5]*v[6]+(4)*v[6]*v[0]+1)*(v[0]+(3)*v[1]+(-2)*v[2]+(0)*v[3]+(3)*v[4]+(3)*v[5]+(0)*v[6]+2)), expand(9*((-1)*v[0]*v[1]+(-3)*v[1]*v[2]+(-1)*v[2]*v[3]+(2)*v[3]*v[4]+(-3)*v[4]*v[5]+(-4)*v[5]*v[6]+(4)*v[6]*v[0]+1)*(v[1]+(-1)*v[2]+(-3)*v[3]+(0)*v[4]+(0)*v[5]+(-3)*v[6]-3)))",
+        "gcd(expand(-6*((-4)*v[0]*v[1]+(4)*v[1]*v[2]+(-3)*v[2]*v[0]+1)*(v[0]+(-1)*v[1]+(1)*v[2]+2)), expand(9*((-4)*v[0]*v[1]+(4)*v[1]*v[2]+(-3)*v[2]*v[0]+1)*(v[1]+(1)*v[2]-3)))",
+        "gcd(expand(Rational(-6,5)*((2)*v[0]*v[1]+(-2)*v[1]*v[2]+(-2)*v[2]*v[0]+1)*(v[0]+(2)*v[1]+(2)*v[2]+2)), expand(9*((2)*v[0]*v[1]+(-2)*v[1]*v[2]+(-2)*v[2]*v[0]+1)*(v[1]+(0)*v[2]-3)))",
+        "gcd(expand(-6*((-4)*v[0]*v[1]+(-3)*v[1]*v[2]+(0)*v[2]*v[3]+(-3)*v[3]*v[0]+1)*(v[0]+(-1)*v[1]+(-2)*v[2]+(-1)*v[3]+2)), expand(9*((-4)*v[0]*v[1]+(-3)*v[1]*v[2]+(0)*v[2]*v[3]+(-3)*v[3]*v[0]+1)*(v[1]+(-1)*v[2]+(0)*v[3]-3)))",
+        "gcd(expand(Rational(-6,5)*((1)*v[0]*v[1]+(-4)*v[1]*v[2]+(0)*v[2]*v[0]+1)*(v[0]+(3)*v[1]+(1)*v[2]+2)), expand(9*((1)*v[0]*v[1]+(-4)*v[1]*v[2]+(0)*v[2]*v[0]+1)*(v[1]+(3)*v[2]-3)))",
+        "gcd(expand(-6*((-4)*v[0]*v[1]+(0)*v[1]*v[2]+(0)*v[2]*v[3]+(-4)*v[3]*v[4]+(4)*v[4]*v[0]+1)*(v[0]+(-2)*v[1]+(-1)*v[2]+(2)*v[3]+(1)*v[4]+2)), expand(9*((-4)*v[0]*v[1]+(0)*v[1]*v[2]+(0)*v[2]*v[3]+(-4)*v[3]*v[4]+(4)*v[4]*v[0]+1)*(v[1]+(-3)*v[2]+(0)*v[3]+(1)*v[4]-3)))",
+        "gcd(expand(Rational(-6,5)*((-4)*v[0]*v[1]+(-1)*v[1]*v[2]+(-2)*v[2]*v[0]+1)*(v[0]+(-2)*v[1]+(2)*v[2]+2)), expand(9*((-4)*v[0]*v[1]+(-1)*v[1]*v[2]+(-2)*v[2]*v[0]+1)*(v[1]+(2)*v[2]-3)))",
+        "gcd(expand(-6*((4)*v[0]*v[1]+(1)*v[1]*v[2]+(-4)*v[2]*v[3]+(3)*v[3]*v[0]+1)*(v[0]+(1)*v[1]+(0)*v[2]+(1)*v[3]+2)), expand(9*((4)*v[0]*v[1]+(1)*v[1]*v[2]+(-4)*v[2]*v[3]+(3)*v[3]*v[0]+1)*(v[1]+(3)*v[2]+(3)*v[3]-3)))",
+        "gcd(expand(Rational(-6,5)*((4)*v[0]*v[1]+(1)*v[1]*v[2]+(-2)*v[2]*v[0]+1)*(v[0]+(2)*v[1]+(1)*v[2]+2)), expand(9*((4)*v[0]*v[1]+(1)*v[1]*v[2]+(-2)*v[2]*v[0]+1)*(v[1]+(-1)*v[2]-3)))",
+        "gcd(expand(-6*((3)*v[0]*v[1]+(2)*v[1]*v[2]+(4)*v[2]*v[3]+(2)*v[3]*v[4]+(2)*v[4]*v[0]+1)*(v[0]+(3)*v[1]+(-3)*v[2]+(-2)*v[3]+(0)*v[4]+2)), expand(9*((3)*v[0]*v[1]+(2)*v[1]*v[2]+(4)*v[2]*v[3]+(2)*v[3]*v[4]+(2)*v[4]*v[0]+1)*(v[1]+(-1)*v[2]+(2)*v[3]+(3)*v[4]-3)))",
+        "gcd(expand(Rational(-6,5)*((-2)*v[0]*v[1]+(-1)*v[1]*v[2]+(-4)*v[2]*v[0]+1)*(v[0]+(-3)*v[1]+(-3)*v[2]+2)), expand(9*((-2)*v[0]*v[1]+(-1)*v[1]*v[2]+(-4)*v[2]*v[0]+1)*(v[1]+(-1)*v[2]-3)))"
+      ]
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.0",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

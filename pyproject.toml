@@ -1,0 +1,162 @@
+[build-system]
+requires = ["maturin>=1.15,<2"]
+build-backend = "maturin"
+
+[project]
+name = "sympy-bela"
+description = "bela: a SymPy-compatible backend in Rust. Not affiliated with the SymPy project."
+authors = [{ name = "The bela developers" }]
+keywords = ["computer algebra", "symbolic mathematics", "sympy"]
+readme = "python/README.md"
+requires-python = ">=3.11"
+# SymPy's own runtime dependency, with SymPy 1.14's bounds: bela computes
+# arbitrary-precision floats with mpmath where SymPy does.
+# Pyodide 314.0.8 bundles mpmath 1.4.1. Keep the pinned
+# SymPy range everywhere else.
+dependencies = [
+    "mpmath>=1.1.0,<1.4; sys_platform != 'emscripten'",
+    "mpmath==1.4.1; sys_platform == 'emscripten'",
+]
+license = "MIT OR Apache-2.0 OR BSD-3-Clause"
+# Third-party notices include SymPy/CPython-derived material and Unicode data.
+license-files = [
+    "LICENSE", "LICENSES/MIT.txt", "LICENSES/Apache-2.0.txt", "LICENSES/BSD-3-Clause.txt",
+    "LICENSES/SymPy.txt",
+    "LICENSES/CPython.txt", "LICENSES/egg.txt", "THIRD-PARTY-LICENSES",
+    "crates/bela-core/src/display/UNICODE-LICENSE.txt",
+]
+version = "0.1.0"
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: Implementation :: CPython",
+    "Operating System :: MacOS",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Environment :: WebAssembly :: Emscripten",
+
+    "Programming Language :: Rust",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Mathematics",
+]
+
+[project.urls]
+Homepage = "https://github.com/Sharom-Labs/Bela"
+Issues = "https://github.com/Sharom-Labs/Bela/issues"
+
+[dependency-groups]
+dev = [
+    "casadi>=3.8.1",
+    "cython>=3.3.0",
+    "hypothesis>=6",
+    "ipython>=8",
+    "lark>=1.3.1",
+    "marimo>=0.17",
+    "markdown-it-py>=3",
+    "matchpy>=0.5.5",
+    "matplotlib>=3.11.2",
+    "nbformat>=5.10",
+    "numexpr>=2.10",
+    "numpy>=2.5.4; python_version >= '3.12'",
+    "numpy>=2.4.6; python_version < '3.12'",
+    "pytest>=8",
+    "pytest-xdist>=3",
+    "python-flint>=0.7",
+    "ruff>=0.6",
+    "scipy>=1.14",
+    "setuptools>=80",
+    "symengine>=0.14.1",
+    "sympy>=1.13; sys_platform != 'emscripten'",
+]
+
+[tool.maturin]
+data = "packaging/wheel"
+manifest-path = "crates/bela-py/Cargo.toml"
+python-source = "python"
+module-name = "sympy_bela._sympy_bela"
+features = ["pyo3/extension-module"]
+# Keep phase-2 tests, embedded data, and workspace path dependencies that
+# maturin does not discover through the extension's enabled features.
+include = [
+    { path = "packaging/wheel/purelib/*.pth", format = "sdist" },
+    { path = "packaging/wheel/purelib/_sympy_bela_startup.py", format = "sdist" },
+    { path = "bench/phase2/*.rs", format = "sdist" },
+    { path = "docs/llms.txt", format = "sdist" },
+    { path = "just/native/native_coverage_weights.json", format = "sdist" },
+    { path = "tests/operation_schema/legacy-registrations.tsv", format = "sdist" },
+]
+
+[tool.uv]
+# Rebuild the extension whenever an input of its build changes: the Rust
+# sources and the files they embed or their build scripts read. Cargo lists
+# the inputs of the last build in target/pydev/lib_sympy_bela.d.
+cache-keys = [
+    { file = "pyproject.toml" },
+    { file = "packaging/wheel/purelib/*.pth" },
+    { file = "packaging/wheel/purelib/_sympy_bela_startup.py" },
+    { file = "Cargo.toml" },
+    { file = "Cargo.lock" },
+    { file = ".cargo/config.toml" },
+    { file = "crates/**/Cargo.toml" },
+    { file = "crates/**/*.rs" },
+    { file = "crates/**/*.in" },
+    { file = "crates/**/*.bin" },
+    { file = "crates/*/module_flags.txt" },
+    { file = "crates/bela-native/op_crates.toml" },
+    { file = "crates/bela-native-printing/src/ops/*.txt" },
+    { file = "crates/bela-operation-schema/src/*.json" },
+    { file = "crates/bela-operation-schema/src/*.tsv" },
+    { file = "crates/bela-physics/data/**/*.tsv" },
+    { file = "just/native/native_coverage_weights.json" },
+    { file = "tests/operation_schema/legacy-registrations.tsv" },
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests/py"]
+# tests/py mirrors bela's package layout, so test files in different
+# directories may share a name; the shared helpers live in tests/py/support.
+addopts = ["--import-mode=importlib", "--durations=30"]
+# No faulthandler_timeout: it only dumps stacks and leaves a hung test
+# running. just/testing/pytest_hard_timeout.py (loaded by tests/py/conftest.py)
+# fails a test over its limit (--test-timeout, default 300 s, or
+# @pytest.mark.timeout) and ends a worker it cannot stop.
+pythonpath = ["tests/py", "tests/py/support"]
+
+[tool.ruff]
+target-version = "py312"
+# Excluded files stay excluded when named on the command line (just pre-merge).
+force-exclude = true
+# Vendored SymPy printers keep their upstream style.
+extend-exclude = [
+    "python/sympy_bela/printing/conventions.py",
+    "python/sympy_bela/printing/latex.py",
+    "python/sympy_bela/printing/precedence.py",
+    "python/sympy_bela/printing/printer.py",
+    # Historical replay imports an oracle snapshot rather than rewriting it.
+    "just/fuzzing/hunt_guard/wrong_answer_oracles",
+    # Handoff notes quote code verbatim; formatting them rewrites history.
+    "docs",
+    # SymPy's examples keep their upstream code (examples/README.md).
+    "examples",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# A core module imports the modules loaded after it at its end, once its
+# own classes exist (as SymPy's core does).
+"python/sympy_bela/core/**/*.py" = ["E402"]
+# Promotion changes relative imports to absolute ones, not their load order.
+"python/sympy_bela/polys/domains/old_fractionfield/__init__.py" = ["I001"]
+"python/sympy_bela/polys/domains/old_polynomialring/__init__.py" = ["I001"]
+# Both facades explicitly bind their public names, with generated __all__s
+# that Ruff cannot infer. The dialect keeps the order of SymPy's __all__.
+"python/sympy_bela/__init__.py" = ["F401", "PLE0605"]
+"python/sympy_bela/sympy/__init__.py" = ["F401", "PLE0605"]
+
+# The checkout's editable build is optimized for iteration. Maturin itself
+# defaults to the release profile when another project installs the sdist.
+[tool.uv.config-settings-package.sympy-bela]
+build-args = "--profile pydev"

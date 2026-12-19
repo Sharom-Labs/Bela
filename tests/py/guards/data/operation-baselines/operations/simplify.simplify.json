@@ -1,0 +1,84 @@
+{
+  "certificate": true,
+  "checker": "Reconstruct",
+  "context_affinity": "same_context",
+  "cost": "Polynomial",
+  "determinism": "fixed_context_and_thread_parameters",
+  "domain": "RationalPolynomial",
+  "errors": [
+    "context_mismatch",
+    "unsupported_domain",
+    "budget",
+    "kernel",
+    "verification"
+  ],
+  "evidence": {
+    "audit": {
+      "kinds": {
+        "missing": 250,
+        "reversed": 250,
+        "scale": 250,
+        "spurious": 250
+      },
+      "mutants": 1000,
+      "native": {
+        "interface": "retired local server",
+        "kinds": {
+          "missing": 250,
+          "reversed": 250,
+          "scale": 250,
+          "spurious": 250
+        },
+        "mutants": 1000,
+        "reject_rate": 1.0,
+        "rejected": 1000,
+        "source": "historical external-claim audit"
+      },
+      "reject_rate": 1.0,
+      "rejected": 1000,
+      "revision": "bb1a3cf5f",
+      "scope": "offline reference oracle; native checker admits only independently certified fragments",
+      "source": "just/fuzzing/calculus_hunt/audit.py"
+    },
+    "checker": "Reconstruct",
+    "completeness_levels": [
+      "unknown"
+    ],
+    "fails_closed": true,
+    "levels": [
+      "proved",
+      "checked",
+      "inconclusive",
+      "unsupported",
+      "failed"
+    ],
+    "minimum_parameter": "minimum_evidence"
+  },
+  "evidence_level": "inconclusive",
+  "example": "simplify(x**2 + 2*x + 1) -> an equivalent polynomial",
+  "id": "simplify.simplify",
+  "legacy_registration": "sympy.simplify.simplify.simplify",
+  "name": "simplify",
+  "owner_lane": "simplification",
+  "parameters": [
+    {
+      "name": "expr",
+      "required": true,
+      "type": "Expr"
+    }
+  ],
+  "purity": "context_read",
+  "result": "Expr",
+  "revision": 1,
+  "side_conditions": "Input and candidate are exact rational univariate polynomials with equal expansions.",
+  "status": "pilot",
+  "summary": "Simplify an exact rational univariate polynomial; keep other expressions unchanged.",
+  "surfaces": [
+    "rust",
+    "python_native",
+    "c_schema_v1",
+    "native_docs"
+  ],
+  "trace": true,
+  "unknown_conditions": "KeepInput"
+}

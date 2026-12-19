@@ -1,0 +1,12 @@
+sympy.algebras.quaternion.Quaternion.from_axis_angle
+sympy.algebras.quaternion.Quaternion.axis
+sympy.algebras.quaternion.Quaternion.arc_coplanar
+sympy.algebras.quaternion.Quaternion.mul
+sympy.algebras.quaternion.Quaternion.inverse
+sympy.algebras.quaternion.Quaternion.pow
+sympy.algebras.quaternion.Quaternion.orthogonal
+sympy.algebras.quaternion.Quaternion.parallel
+sympy.algebras.quaternion.Quaternion.vector_coplanar
+sympy.algebras.quaternion.Quaternion.to_axis_angle
+sympy.algebras.quaternion.Quaternion.from_euler
+sympy.algebras.quaternion.Quaternion.to_euler

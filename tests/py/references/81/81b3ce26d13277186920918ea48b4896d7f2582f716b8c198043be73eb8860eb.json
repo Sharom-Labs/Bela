@@ -1,0 +1,17 @@
+{
+  "answer": "Add(Mul(Integer(-1), exp(Mul(Integer(-1), I, pi, Pow(Symbol('y'), Integer(-1)))), gamma(Add(Integer(1), Pow(Symbol('y'), Integer(-1)))), Pow(gamma(Add(Integer(2), Pow(Symbol('y'), Integer(-1)))), Integer(-1)), lowergamma(Add(Integer(1), Pow(Symbol('y'), Integer(-1))), Mul(Symbol('x'), exp_polar(Mul(I, pi))))), Mul(Integer(-1), Pow(Symbol('y'), Integer(-1)), exp(Mul(Integer(-1), I, pi, Pow(Symbol('y'), Integer(-1)))), gamma(Add(Integer(1), Pow(Symbol('y'), Integer(-1)))), Pow(gamma(Add(Integer(2), Pow(Symbol('y'), Integer(-1)))), Integer(-1)), lowergamma(Add(Integer(1), Pow(Symbol('y'), Integer(-1))), Mul(Symbol('x'), exp_polar(Mul(I, pi))))))",
+  "call": {
+    "expression": "fuzz exception witness with a plain symbol x: srepr or exception class",
+    "inputs": {
+      "source": "integrate(exp(x)*x**(1/Symbol('y')),x)"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.0",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

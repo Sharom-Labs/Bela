@@ -1,0 +1,18 @@
+{
+  "answer": "Equality(Add(Symbol('C1'), Mul(Rational(1, 2), Symbol('x')), Mul(Integer(-1), Rational(1, 2), Function('y')(Symbol('x'))), Mul(Integer(-1), Rational(1, 2), log(Add(Mul(Integer(-1), tan(Add(Symbol('x'), Function('y')(Symbol('x'))))), Integer(-1)))), Mul(Rational(1, 4), log(Add(Pow(tan(Add(Symbol('x'), Function('y')(Symbol('x')))), Integer(2)), Integer(1))))), Integer(0))",
+  "call": {
+    "expression": "sympy.srepr(sympy.dsolve(ode, y))",
+    "inputs": {
+      "ode": "Add(Mul(Integer(-1), sin(Add(Symbol('x'), Function('y')(Symbol('x'))))), Mul(cos(Add(Symbol('x'), Function('y')(Symbol('x')))), Derivative(Function('y')(Symbol('x')), Tuple(Symbol('x'), Integer(1)))))",
+      "y": "Function('y')(Symbol('x'))"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.0",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

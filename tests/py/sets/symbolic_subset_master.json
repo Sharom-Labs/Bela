@@ -1,0 +1,1178 @@
+{
+  "commit": "4236dda95dc2ab23cc439065fb11b9722c99a9d7",
+  "pin": "33ba4758383a77c8a49a97f01ba08d7184fb59db",
+  "cases": [
+    {
+      "tsv_line": 1813,
+      "id": "f0f188de22cd5c364",
+      "case": {
+        "desc": [
+          "setop",
+          "SymmetricDifference",
+          [
+            "setop",
+            "Union",
+            [
+              "sconst",
+              "Integers"
+            ],
+            [
+              "interval",
+              [
+                "int",
+                0
+              ],
+              [
+                "sym",
+                "x"
+              ],
+              false,
+              false
+            ]
+          ],
+          [
+            "interval",
+            [
+              "int",
+              -1
+            ],
+            [
+              "int",
+              0
+            ],
+            false,
+            false
+          ]
+        ],
+        "kind": "set",
+        "op": "subs",
+        "arg": [
+          [
+            "sym",
+            "z"
+          ],
+          [
+            "int",
+            0
+          ]
+        ]
+      },
+      "construction_source": "SymmetricDifference(Union(S.Integers, Interval(Integer(0), x, False, False)), Interval(Integer(-1), Integer(0), False, False))",
+      "pin_actual": {
+        "python_type": "sympy.sets.sets.Union",
+        "repr": "Union(Complement(Integers, Interval(-1, 0)), Complement(Intersection(Interval(-1, 0), Interval.open(x, oo)), Integers), Complement(Interval.Ropen(-1, 0), Integers), Intersection(Interval.open(-oo, -1), Interval(0, x)), Intersection(Interval.open(0, oo), Interval(0, x)))",
+        "str": "Union(Complement(Integers, Interval(-1, 0)), Complement(Intersection(Interval(-1, 0), Interval.open(x, oo)), Integers), Complement(Interval.Ropen(-1, 0), Integers), Intersection(Interval.open(-oo, -1), Interval(0, x)), Intersection(Interval.open(0, oo), Interval(0, x)))",
+        "srepr": "Union(Complement(Integers, Interval(Integer(-1), Integer(0), false, false)), Complement(Interval(Integer(-1), Integer(0), false, true), Integers), Intersection(Interval(-oo, Integer(-1), true, true), Interval(Integer(0), Symbol('x'), false, false)), Intersection(Interval(Integer(0), oo, true, true), Interval(Integer(0), Symbol('x'), false, false)), Complement(Intersection(Interval(Integer(-1), Integer(0), false, false), Interval(Symbol('x'), oo, true, true)), Integers))"
+      },
+      "symbol_assumptions": {
+        "x": {},
+        "z": {}
+      }
+    },
+    {
+      "tsv_line": 1879,
+      "id": "fe3703ca94c6f1c2f",
+      "case": {
+        "desc": [
+          "setop",
+          "Complement",
+          [
+            "sconst",
+            "Naturals"
+          ],
+          [
+            "setop",
+            "SymmetricDifference",
+            [
+              "interval",
+              [
+                "int",
+                1
+              ],
+              [
+                "int",
+                1
+              ],
+              false,
+              false
+            ],
+            [
+              "interval",
+              [
+                "sym",
+                "x"
+              ],
+              [
+                "int",
+                0
+              ],
+              false,
+              false
+            ]
+          ]
+        ],
+        "kind": "set",
+        "op": "str",
+        "arg": null
+      },
+      "construction_source": "Complement(S.Naturals, SymmetricDifference(Interval(Integer(1), Integer(1), False, False), Interval(x, Integer(0), False, False)))",
+      "pin_actual": {
+        "python_type": "builtins.str",
+        "value": "Complement(Naturals, Union({1}, Intersection(Interval.open(-oo, 1), Interval(x, 0)), Intersection(Interval.open(1, oo), Interval(x, 0))))",
+        "repr": "'Complement(Naturals, Union({1}, Intersection(Interval.open(-oo, 1), Interval(x, 0)), Intersection(Interval.open(1, oo), Interval(x, 0))))'",
+        "str": "Complement(Naturals, Union({1}, Intersection(Interval.open(-oo, 1), Interval(x, 0)), Intersection(Interval.open(1, oo), Interval(x, 0))))",
+        "srepr": "'Complement(Naturals, Union({1}, Intersection(Interval.open(-oo, 1), Interval(x, 0)), Intersection(Interval.open(1, oo), Interval(x, 0))))'"
+      },
+      "symbol_assumptions": {
+        "x": {}
+      }
+    },
+    {
+      "tsv_line": 1884,
+      "id": "fe09d5c46a96204f9",
+      "case": {
+        "desc": [
+          "setop",
+          "SymmetricDifference",
+          [
+            "sconst",
+            "Integers"
+          ],
+          [
+            "setop",
+            "SymmetricDifference",
+            [
+              "interval",
+              [
+                "int",
+                0
+              ],
+              [
+                "sym",
+                "x"
+              ],
+              false,
+              false
+            ],
+            [
+              "interval",
+              [
+                "int",
+                0
+              ],
+              [
+                "int",
+                1
+              ],
+              false,
+              false
+            ]
+          ]
+        ],
+        "kind": "set",
+        "op": "latex",
+        "arg": null
+      },
+      "construction_source": "SymmetricDifference(S.Integers, SymmetricDifference(Interval(Integer(0), x, False, False), Interval(Integer(0), Integer(1), False, False)))",
+      "pin_actual": {
+        "python_type": "builtins.str",
+        "value": "\\left(\\left(\\left(-\\infty, 0\\right) \\cap \\left[0, x\\right]\\right) \\setminus \\mathbb{Z}\\right) \\cup \\left(\\left(\\left[0, 1\\right] \\cap \\left(x, \\infty\\right)\\right) \\setminus \\mathbb{Z}\\right) \\cup \\left(\\left(\\left[0, x\\right] \\cap \\left(1, \\infty\\right)\\right) \\setminus \\mathbb{Z}\\right) \\cup \\left(\\mathbb{Z} \\setminus \\left(\\left(\\left(-\\infty, 0\\right) \\cap \\left[0, x\\right]\\right) \\cup \\left(\\left[0, 1\\right] \\cap \\left(x, \\infty\\right)\\right) \\cup \\left(\\left[0, x\\right] \\cap \\left(1, \\infty\\right)\\right)\\right)\\right)",
+        "repr": "'\\\\left(\\\\left(\\\\left(-\\\\infty, 0\\\\right) \\\\cap \\\\left[0, x\\\\right]\\\\right) \\\\setminus \\\\mathbb{Z}\\\\right) \\\\cup \\\\left(\\\\left(\\\\left[0, 1\\\\right] \\\\cap \\\\left(x, \\\\infty\\\\right)\\\\right) \\\\setminus \\\\mathbb{Z}\\\\right) \\\\cup \\\\left(\\\\left(\\\\left[0, x\\\\right] \\\\cap \\\\left(1, \\\\infty\\\\right)\\\\right) \\\\setminus \\\\mathbb{Z}\\\\right) \\\\cup \\\\left(\\\\mathbb{Z} \\\\setminus \\\\left(\\\\left(\\\\left(-\\\\infty, 0\\\\right) \\\\cap \\\\left[0, x\\\\right]\\\\right) \\\\cup \\\\left(\\\\left[0, 1\\\\right] \\\\cap \\\\left(x, \\\\infty\\\\right)\\\\right) \\\\cup \\\\left(\\\\left[0, x\\\\right] \\\\cap \\\\left(1, \\\\infty\\\\right)\\\\right)\\\\right)\\\\right)'",
+        "str": "\\left(\\left(\\left(-\\infty, 0\\right) \\cap \\left[0, x\\right]\\right) \\setminus \\mathbb{Z}\\right) \\cup \\left(\\left(\\left[0, 1\\right] \\cap \\left(x, \\infty\\right)\\right) \\setminus \\mathbb{Z}\\right) \\cup \\left(\\left(\\left[0, x\\right] \\cap \\left(1, \\infty\\right)\\right) \\setminus \\mathbb{Z}\\right) \\cup \\left(\\mathbb{Z} \\setminus \\left(\\left(\\left(-\\infty, 0\\right) \\cap \\left[0, x\\right]\\right) \\cup \\left(\\left[0, 1\\right] \\cap \\left(x, \\infty\\right)\\right) \\cup \\left(\\left[0, x\\right] \\cap \\left(1, \\infty\\right)\\right)\\right)\\right)",
+        "srepr": "'\\\\left(\\\\left(\\\\left(-\\\\infty, 0\\\\right) \\\\cap \\\\left[0, x\\\\right]\\\\right) \\\\setminus \\\\mathbb{Z}\\\\right) \\\\cup \\\\left(\\\\left(\\\\left[0, 1\\\\right] \\\\cap \\\\left(x, \\\\infty\\\\right)\\\\right) \\\\setminus \\\\mathbb{Z}\\\\right) \\\\cup \\\\left(\\\\left(\\\\left[0, x\\\\right] \\\\cap \\\\left(1, \\\\infty\\\\right)\\\\right) \\\\setminus \\\\mathbb{Z}\\\\right) \\\\cup \\\\left(\\\\mathbb{Z} \\\\setminus \\\\left(\\\\left(\\\\left(-\\\\infty, 0\\\\right) \\\\cap \\\\left[0, x\\\\right]\\\\right) \\\\cup \\\\left(\\\\left[0, 1\\\\right] \\\\cap \\\\left(x, \\\\infty\\\\right)\\\\right) \\\\cup \\\\left(\\\\left[0, x\\\\right] \\\\cap \\\\left(1, \\\\infty\\\\right)\\\\right)\\\\right)\\\\right)'"
+      },
+      "symbol_assumptions": {
+        "x": {}
+      }
+    },
+    {
+      "tsv_line": 1910,
+      "id": "f478e3750d275ce9e",
+      "case": {
+        "desc": [
+          "interval",
+          [
+            "int",
+            1
+          ],
+          [
+            "int",
+            2
+          ],
+          false,
+          true
+        ],
+        "kind": "set",
+        "op": "set_complement",
+        "arg": [
+          "setop",
+          "Union",
+          [
+            "interval",
+            [
+              "int",
+              0
+            ],
+            [
+              "sym",
+              "x"
+            ],
+            false,
+            false
+          ],
+          [
+            "sconst",
+            "Integers"
+          ]
+        ]
+      },
+      "construction_source": "Interval(Integer(1), Integer(2), False, True)",
+      "pin_actual": {
+        "python_type": "sympy.sets.sets.Complement",
+        "repr": "Complement(Intersection(Interval.Ropen(1, 2), Interval.open(x, oo)), Integers)",
+        "str": "Complement(Intersection(Interval.Ropen(1, 2), Interval.open(x, oo)), Integers)",
+        "srepr": "Complement(Intersection(Interval(Integer(1), Integer(2), false, true), Interval(Symbol('x'), oo, true, true)), Integers)"
+      },
+      "symbol_assumptions": {
+        "x": {}
+      }
+    },
+    {
+      "tsv_line": 1912,
+      "id": "f3d7cca95a34072e8",
+      "case": {
+        "desc": [
+          "setop",
+          "SymmetricDifference",
+          [
+            "setop",
+            "Union",
+            [
+              "sconst",
+              "Integers"
+            ],
+            [
+              "interval",
+              [
+                "int",
+                0
+              ],
+              [
+                "sym",
+                "x"
+              ],
+              true,
+              false
+            ]
+          ],
+          [
+            "interval",
+            [
+              "int",
+              2
+            ],
+            [
+              "rat",
+              7,
+              3
+            ],
+            false,
+            false
+          ]
+        ],
+        "kind": "set",
+        "op": "set_complement",
+        "arg": [
+          "finiteset",
+          [
+            "int",
+            0
+          ]
+        ]
+      },
+      "construction_source": "SymmetricDifference(Union(S.Integers, Interval(Integer(0), x, True, False)), Interval(Integer(2), Rational(7, 3), False, False))",
+      "pin_actual": {
+        "python_type": "sympy.sets.sets.Union",
+        "repr": "Union(Complement(Integers, Union({0}, Interval(2, 7/3))), Complement(Intersection(Interval.open(-oo, 2), Interval(0, x)), {0}), Complement(Intersection(Interval(0, x), Interval.open(7/3, oo)), {0}), Complement(Intersection(Interval(2, 7/3), Interval.open(x, oo)), Integers))",
+        "str": "Union(Complement(Integers, Union({0}, Interval(2, 7/3))), Complement(Intersection(Interval.open(-oo, 2), Interval(0, x)), {0}), Complement(Intersection(Interval(0, x), Interval.open(7/3, oo)), {0}), Complement(Intersection(Interval(2, 7/3), Interval.open(x, oo)), Integers))",
+        "srepr": "Union(Complement(Integers, Union(FiniteSet(Integer(0)), Interval(Integer(2), Rational(7, 3), false, false))), Complement(Intersection(Interval(Integer(2), Rational(7, 3), false, false), Interval(Symbol('x'), oo, true, true)), Integers), Complement(Intersection(Interval(-oo, Integer(2), true, true), Interval(Integer(0), Symbol('x'), false, false)), FiniteSet(Integer(0))), Complement(Intersection(Interval(Integer(0), Symbol('x'), false, false), Interval(Rational(7, 3), oo, true, true)), FiniteSet(Integer(0))))"
+      },
+      "symbol_assumptions": {
+        "x": {}
+      }
+    },
+    {
+      "tsv_line": 1913,
+      "id": "f88a0cdf6003422ac",
+      "case": {
+        "desc": [
+          "setop",
+          "Complement",
+          [
+            "setop",
+            "SymmetricDifference",
+            [
+              "interval",
+              [
+                "int",
+                0
+              ],
+              [
+                "sym",
+                "x"
+              ],
+              false,
+              false
+            ],
+            [
+              "sconst",
+              "Reals"
+            ]
+          ],
+          [
+            "setop",
+            "Complement",
+            [
+              "interval",
+              [
+                "int",
+                0
+              ],
+              [
+                "int",
+                1
+              ],
+              false,
+              false
+            ],
+            [
+              "sconst",
+              "Integers"
+            ]
+          ]
+        ],
+        "kind": "set",
+        "op": "srepr",
+        "arg": null
+      },
+      "construction_source": "Complement(SymmetricDifference(Interval(Integer(0), x, False, False), S.Reals), Complement(Interval(Integer(0), Integer(1), False, False), S.Integers))",
+      "pin_actual": {
+        "python_type": "builtins.str",
+        "value": "Union(Complement(Interval(-oo, Integer(0), true, true), Complement(Interval(Integer(0), Integer(1), false, false), Integers)), Complement(Interval(Symbol('x'), oo, true, true), Complement(Interval(Integer(0), Integer(1), false, false), Integers)))",
+        "repr": "\"Union(Complement(Interval(-oo, Integer(0), true, true), Complement(Interval(Integer(0), Integer(1), false, false), Integers)), Complement(Interval(Symbol('x'), oo, true, true), Complement(Interval(Integer(0), Integer(1), false, false), Integers)))\"",
+        "str": "Union(Complement(Interval(-oo, Integer(0), true, true), Complement(Interval(Integer(0), Integer(1), false, false), Integers)), Complement(Interval(Symbol('x'), oo, true, true), Complement(Interval(Integer(0), Integer(1), false, false), Integers)))",
+        "srepr": "\"Union(Complement(Interval(-oo, Integer(0), true, true), Complement(Interval(Integer(0), Integer(1), false, false), Integers)), Complement(Interval(Symbol('x'), oo, true, true), Complement(Interval(Integer(0), Integer(1), false, false), Integers)))\""
+      },
+      "symbol_assumptions": {
+        "x": {}
+      }
+    },
+    {
+      "tsv_line": 1927,
+      "id": "f0c5b085ad5d6819f",
+      "case": {
+        "desc": [
+          "sconst",
+          "Integers"
+        ],
+        "kind": "set",
+        "op": "set_complement",
+        "arg": [
+          "setop",
+          "SymmetricDifference",
+          [
+            "interval",
+            [
+              "int",
+              0
+            ],
+            [
+              "int",
+              0
+            ],
+            false,
+            false
+          ],
+          [
+            "interval",
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "int",
+              0
+            ],
+            false,
+            false
+          ]
+        ]
+      },
+      "construction_source": "S.Integers",
+      "pin_actual": {
+        "python_type": "sympy.sets.sets.Complement",
+        "repr": "Complement(Integers, Union(Complement({0}, Interval(x, 0)), Intersection(Interval.open(-oo, 0), Interval(x, 0)), Intersection(Interval.open(0, oo), Interval(x, 0))))",
+        "str": "Complement(Integers, Union(Complement({0}, Interval(x, 0)), Intersection(Interval.open(-oo, 0), Interval(x, 0)), Intersection(Interval.open(0, oo), Interval(x, 0))))",
+        "srepr": "Complement(Integers, Union(Complement(FiniteSet(Integer(0)), Interval(Symbol('x'), Integer(0), false, false)), Intersection(Interval(-oo, Integer(0), true, true), Interval(Symbol('x'), Integer(0), false, false)), Intersection(Interval(Integer(0), oo, true, true), Interval(Symbol('x'), Integer(0), false, false))))"
+      },
+      "symbol_assumptions": {
+        "x": {}
+      }
+    },
+    {
+      "tsv_line": 1928,
+      "id": "f7581c7ddfba9bd38",
+      "case": {
+        "desc": [
+          "setop",
+          "Complement",
+          [
+            "sconst",
+            "Integers"
+          ],
+          [
+            "setop",
+            "Complement",
+            [
+              "interval",
+              [
+                "sym",
+                "x"
+              ],
+              [
+                "int",
+                0
+              ],
+              false,
+              false
+            ],
+            [
+              "finiteset",
+              [
+                "int",
+                0
+              ],
+              [
+                "sym",
+                "x"
+              ]
+            ]
+          ]
+        ],
+        "kind": "set",
+        "op": "contains",
+        "arg": [
+          "int",
+          0
+        ]
+      },
+      "construction_source": "Complement(S.Integers, Complement(Interval(x, Integer(0), False, False), FiniteSet(Integer(0), x)))",
+      "pin_actual": {
+        "python_type": "sympy.logic.boolalg.BooleanTrue",
+        "repr": "True",
+        "str": "True",
+        "srepr": "true"
+      },
+      "symbol_assumptions": {
+        "x": {}
+      }
+    }
+  ],
+  "salted_expectations": {
+    "SymmetricDifference(Union(S.Integers, Interval(Integer(0), x, False, False)), Interval(Integer(-1), Integer(0), False, False))": {
+      "0": {
+        "reference": [
+          "err",
+          "TypeError",
+          "cannot determine truth value of Relational: ceiling(x) > -oo"
+        ],
+        "master": [
+          "ok",
+          "Union(Complement(Integers, Interval(Integer(-1), Integer(0), false, false)), Complement(Interval(Integer(-1), Integer(0), false, true), Integers), Intersection(Interval(-oo, Integer(-1), true, true), Interval(Integer(0), Symbol('x'), false, false)), Intersection(Interval(Integer(0), oo, true, true), Interval(Integer(0), Symbol('x'), false, false)), Complement(Intersection(Interval(Integer(-1), Integer(0), false, false), Interval(Symbol('x'), oo, true, true)), Integers))"
+        ]
+      },
+      "1": {
+        "reference": [
+          "err",
+          "TypeError",
+          "cannot determine truth value of Relational: ceiling(x) > -oo"
+        ],
+        "master": [
+          "ok",
+          "Union(Complement(Integers, Interval(Integer(-1), Integer(0), false, false)), Complement(Interval(Integer(-1), Integer(0), false, true), Integers), Intersection(Interval(-oo, Integer(-1), true, true), Interval(Integer(0), Symbol('x'), false, false)), Intersection(Interval(Integer(0), oo, true, true), Interval(Integer(0), Symbol('x'), false, false)), Complement(Intersection(Interval(Integer(-1), Integer(0), false, false), Interval(Symbol('x'), oo, true, true)), Integers))"
+        ]
+      },
+      "2": {
+        "reference": [
+          "err",
+          "TypeError",
+          "cannot determine truth value of Relational: ceiling(x) > -oo"
+        ],
+        "master": [
+          "ok",
+          "Union(Complement(Integers, Interval(Integer(-1), Integer(0), false, false)), Complement(Interval(Integer(-1), Integer(0), false, true), Integers), Intersection(Interval(-oo, Integer(-1), true, true), Interval(Integer(0), Symbol('x'), false, false)), Intersection(Interval(Integer(0), oo, true, true), Interval(Integer(0), Symbol('x'), false, false)), Complement(Intersection(Interval(Integer(-1), Integer(0), false, false), Interval(Symbol('x'), oo, true, true)), Integers))"
+        ]
+      },
+      "3": {
+        "reference": [
+          "err",
+          "TypeError",
+          "cannot determine truth value of Relational: ceiling(x) > -oo"
+        ],
+        "master": [
+          "ok",
+          "Union(Complement(Integers, Interval(Integer(-1), Integer(0), false, false)), Complement(Interval(Integer(-1), Integer(0), false, true), Integers), Intersection(Interval(-oo, Integer(-1), true, true), Interval(Integer(0), Symbol('x'), false, false)), Intersection(Interval(Integer(0), oo, true, true), Interval(Integer(0), Symbol('x'), false, false)), Complement(Intersection(Interval(Integer(-1), Integer(0), false, false), Interval(Symbol('x'), oo, true, true)), Integers))"
+        ]
+      },
+      "4": {
+        "reference": [
+          "err",
+          "TypeError",
+          "cannot determine truth value of Relational: ceiling(x) > -oo"
+        ],
+        "master": [
+          "ok",
+          "Union(Complement(Integers, Interval(Integer(-1), Integer(0), false, false)), Complement(Interval(Integer(-1), Integer(0), false, true), Integers), Intersection(Interval(-oo, Integer(-1), true, true), Interval(Integer(0), Symbol('x'), false, false)), Intersection(Interval(Integer(0), oo, true, true), Interval(Integer(0), Symbol('x'), false, false)), Complement(Intersection(Interval(Integer(-1), Integer(0), false, false), Interval(Symbol('x'), oo, true, true)), Integers))"
+        ]
+      },
+      "7": {
+        "reference": [
+          "err",
+          "TypeError",
+          "cannot determine truth value of Relational: ceiling(x) > -oo"
+        ],
+        "master": [
+          "ok",
+          "Union(Complement(Integers, Interval(Integer(-1), Integer(0), false, false)), Complement(Interval(Integer(-1), Integer(0), false, true), Integers), Intersection(Interval(-oo, Integer(-1), true, true), Interval(Integer(0), Symbol('x'), false, false)), Intersection(Interval(Integer(0), oo, true, true), Interval(Integer(0), Symbol('x'), false, false)), Complement(Intersection(Interval(Integer(-1), Integer(0), false, false), Interval(Symbol('x'), oo, true, true)), Integers))"
+        ]
+      },
+      "8": {
+        "reference": [
+          "err",
+          "TypeError",
+          "cannot determine truth value of Relational: ceiling(x) > -oo"
+        ],
+        "master": [
+          "ok",
+          "Union(Complement(Integers, Interval(Integer(-1), Integer(0), false, false)), Complement(Interval(Integer(-1), Integer(0), false, true), Integers), Intersection(Interval(-oo, Integer(-1), true, true), Interval(Integer(0), Symbol('x'), false, false)), Intersection(Interval(Integer(0), oo, true, true), Interval(Integer(0), Symbol('x'), false, false)), Complement(Intersection(Interval(Integer(-1), Integer(0), false, false), Interval(Symbol('x'), oo, true, true)), Integers))"
+        ]
+      },
+      "9": {
+        "reference": [
+          "err",
+          "TypeError",
+          "cannot determine truth value of Relational: ceiling(x) > -oo"
+        ],
+        "master": [
+          "ok",
+          "Union(Complement(Integers, Interval(Integer(-1), Integer(0), false, false)), Complement(Interval(Integer(-1), Integer(0), false, true), Integers), Intersection(Interval(-oo, Integer(-1), true, true), Interval(Integer(0), Symbol('x'), false, false)), Intersection(Interval(Integer(0), oo, true, true), Interval(Integer(0), Symbol('x'), false, false)), Complement(Intersection(Interval(Integer(-1), Integer(0), false, false), Interval(Symbol('x'), oo, true, true)), Integers))"
+        ]
+      },
+      "10": {
+        "reference": [
+          "err",
+          "TypeError",
+          "cannot determine truth value of Relational: ceiling(x) > -oo"
+        ],
+        "master": [
+          "ok",
+          "Union(Complement(Integers, Interval(Integer(-1), Integer(0), false, false)), Complement(Interval(Integer(-1), Integer(0), false, true), Integers), Intersection(Interval(-oo, Integer(-1), true, true), Interval(Integer(0), Symbol('x'), false, false)), Intersection(Interval(Integer(0), oo, true, true), Interval(Integer(0), Symbol('x'), false, false)), Complement(Intersection(Interval(Integer(-1), Integer(0), false, false), Interval(Symbol('x'), oo, true, true)), Integers))"
+        ]
+      },
+      "12": {
+        "reference": [
+          "err",
+          "TypeError",
+          "cannot determine truth value of Relational: ceiling(x) > -oo"
+        ],
+        "master": [
+          "ok",
+          "Union(Complement(Integers, Interval(Integer(-1), Integer(0), false, false)), Complement(Interval(Integer(-1), Integer(0), false, true), Integers), Intersection(Interval(-oo, Integer(-1), true, true), Interval(Integer(0), Symbol('x'), false, false)), Intersection(Interval(Integer(0), oo, true, true), Interval(Integer(0), Symbol('x'), false, false)), Complement(Intersection(Interval(Integer(-1), Integer(0), false, false), Interval(Symbol('x'), oo, true, true)), Integers))"
+        ]
+      },
+      "13": {
+        "reference": [
+          "err",
+          "TypeError",
+          "cannot determine truth value of Relational: ceiling(x) > -oo"
+        ],
+        "master": [
+          "ok",
+          "Union(Complement(Integers, Interval(Integer(-1), Integer(0), false, false)), Complement(Interval(Integer(-1), Integer(0), false, true), Integers), Intersection(Interval(-oo, Integer(-1), true, true), Interval(Integer(0), Symbol('x'), false, false)), Intersection(Interval(Integer(0), oo, true, true), Interval(Integer(0), Symbol('x'), false, false)), Complement(Intersection(Interval(Integer(-1), Integer(0), false, false), Interval(Symbol('x'), oo, true, true)), Integers))"
+        ]
+      },
+      "15": {
+        "reference": [
+          "err",
+          "TypeError",
+          "cannot determine truth value of Relational: ceiling(x) > -oo"
+        ],
+        "master": [
+          "ok",
+          "Union(Complement(Integers, Interval(Integer(-1), Integer(0), false, false)), Complement(Interval(Integer(-1), Integer(0), false, true), Integers), Intersection(Interval(-oo, Integer(-1), true, true), Interval(Integer(0), Symbol('x'), false, false)), Intersection(Interval(Integer(0), oo, true, true), Interval(Integer(0), Symbol('x'), false, false)), Complement(Intersection(Interval(Integer(-1), Integer(0), false, false), Interval(Symbol('x'), oo, true, true)), Integers))"
+        ]
+      }
+    },
+    "Complement(S.Naturals, SymmetricDifference(Interval(Integer(1), Integer(1), False, False), Interval(x, Integer(0), False, False)))": {
+      "0": {
+        "reference": [
+          "err",
+          "TypeError",
+          "cannot determine truth value of Relational: ceiling(x) > 1"
+        ],
+        "master": [
+          "ok",
+          "Complement(Naturals, Union(FiniteSet(Integer(1)), Intersection(Interval(-oo, Integer(1), true, true), Interval(Symbol('x'), Integer(0), false, false)), Intersection(Interval(Integer(1), oo, true, true), Interval(Symbol('x'), Integer(0), false, false))))"
+        ]
+      },
+      "1": {
+        "reference": [
+          "err",
+          "TypeError",
+          "cannot determine truth value of Relational: ceiling(x) > 1"
+        ],
+        "master": [
+          "ok",
+          "Complement(Naturals, Union(FiniteSet(Integer(1)), Intersection(Interval(-oo, Integer(1), true, true), Interval(Symbol('x'), Integer(0), false, false)), Intersection(Interval(Integer(1), oo, true, true), Interval(Symbol('x'), Integer(0), false, false))))"
+        ]
+      },
+      "2": {
+        "reference": [
+          "err",
+          "TypeError",
+          "cannot determine truth value of Relational: ceiling(x) > 1"
+        ],
+        "master": [
+          "ok",
+          "Complement(Naturals, Union(FiniteSet(Integer(1)), Intersection(Interval(-oo, Integer(1), true, true), Interval(Symbol('x'), Integer(0), false, false)), Intersection(Interval(Integer(1), oo, true, true), Interval(Symbol('x'), Integer(0), false, false))))"
+        ]
+      },
+      "5": {
+        "reference": [
+          "err",
+          "TypeError",
+          "cannot determine truth value of Relational: ceiling(x) > 1"
+        ],
+        "master": [
+          "ok",
+          "Complement(Naturals, Union(FiniteSet(Integer(1)), Intersection(Interval(-oo, Integer(1), true, true), Interval(Symbol('x'), Integer(0), false, false)), Intersection(Interval(Integer(1), oo, true, true), Interval(Symbol('x'), Integer(0), false, false))))"
+        ]
+      },
+      "6": {
+        "reference": [
+          "err",
+          "TypeError",
+          "cannot determine truth value of Relational: ceiling(x) > 1"
+        ],
+        "master": [
+          "ok",
+          "Complement(Naturals, Union(FiniteSet(Integer(1)), Intersection(Interval(-oo, Integer(1), true, true), Interval(Symbol('x'), Integer(0), false, false)), Intersection(Interval(Integer(1), oo, true, true), Interval(Symbol('x'), Integer(0), false, false))))"
+        ]
+      },
+      "7": {
+        "reference": [
+          "err",
+          "TypeError",
+          "cannot determine truth value of Relational: ceiling(x) > 1"
+        ],
+        "master": [
+          "ok",
+          "Complement(Naturals, Union(FiniteSet(Integer(1)), Intersection(Interval(-oo, Integer(1), true, true), Interval(Symbol('x'), Integer(0), false, false)), Intersection(Interval(Integer(1), oo, true, true), Interval(Symbol('x'), Integer(0), false, false))))"
+        ]
+      },
+      "8": {
+        "reference": [
+          "err",
+          "TypeError",
+          "cannot determine truth value of Relational: ceiling(x) > 1"
+        ],
+        "master": [
+          "ok",
+          "Complement(Naturals, Union(FiniteSet(Integer(1)), Intersection(Interval(-oo, Integer(1), true, true), Interval(Symbol('x'), Integer(0), false, false)), Intersection(Interval(Integer(1), oo, true, true), Interval(Symbol('x'), Integer(0), false, false))))"
+        ]
+      },
+      "10": {
+        "reference": [
+          "err",
+          "TypeError",
+          "cannot determine truth value of Relational: ceiling(x) > 1"
+        ],
+        "master": [
+          "ok",
+          "Complement(Naturals, Union(FiniteSet(Integer(1)), Intersection(Interval(-oo, Integer(1), true, true), Interval(Symbol('x'), Integer(0), false, false)), Intersection(Interval(Integer(1), oo, true, true), Interval(Symbol('x'), Integer(0), false, false))))"
+        ]
+      },
+      "11": {
+        "reference": [
+          "err",
+          "TypeError",
+          "cannot determine truth value of Relational: ceiling(x) > 1"
+        ],
+        "master": [
+          "ok",
+          "Complement(Naturals, Union(FiniteSet(Integer(1)), Intersection(Interval(-oo, Integer(1), true, true), Interval(Symbol('x'), Integer(0), false, false)), Intersection(Interval(Integer(1), oo, true, true), Interval(Symbol('x'), Integer(0), false, false))))"
+        ]
+      },
+      "12": {
+        "reference": [
+          "err",
+          "TypeError",
+          "cannot determine truth value of Relational: ceiling(x) > 1"
+        ],
+        "master": [
+          "ok",
+          "Complement(Naturals, Union(FiniteSet(Integer(1)), Intersection(Interval(-oo, Integer(1), true, true), Interval(Symbol('x'), Integer(0), false, false)), Intersection(Interval(Integer(1), oo, true, true), Interval(Symbol('x'), Integer(0), false, false))))"
+        ]
+      },
+      "13": {
+        "reference": [
+          "err",
+          "TypeError",
+          "cannot determine truth value of Relational: ceiling(x) > 1"
+        ],
+        "master": [
+          "ok",
+          "Complement(Naturals, Union(FiniteSet(Integer(1)), Intersection(Interval(-oo, Integer(1), true, true), Interval(Symbol('x'), Integer(0), false, false)), Intersection(Interval(Integer(1), oo, true, true), Interval(Symbol('x'), Integer(0), false, false))))"
+        ]
+      },
+      "14": {
+        "reference": [
+          "err",
+          "TypeError",
+          "cannot determine truth value of Relational: ceiling(x) > 1"
+        ],
+        "master": [
+          "ok",
+          "Complement(Naturals, Union(FiniteSet(Integer(1)), Intersection(Interval(-oo, Integer(1), true, true), Interval(Symbol('x'), Integer(0), false, false)), Intersection(Interval(Integer(1), oo, true, true), Interval(Symbol('x'), Integer(0), false, false))))"
+        ]
+      }
+    },
+    "SymmetricDifference(S.Integers, SymmetricDifference(Interval(Integer(0), x, False, False), Interval(Integer(0), Integer(1), False, False)))": {
+      "0": {
+        "reference": [
+          "err",
+          "TypeError",
+          "cannot determine truth value of Relational: ceiling(x) > -oo"
+        ],
+        "master": [
+          "ok",
+          "Union(Complement(Intersection(Interval(-oo, Integer(0), true, true), Interval(Integer(0), Symbol('x'), false, false)), Integers), Complement(Intersection(Interval(Integer(0), Integer(1), false, false), Interval(Symbol('x'), oo, true, true)), Integers), Complement(Intersection(Interval(Integer(0), Symbol('x'), false, false), Interval(Integer(1), oo, true, true)), Integers), Complement(Integers, Union(Intersection(Interval(-oo, Integer(0), true, true), Interval(Integer(0), Symbol('x'), false, false)), Intersection(Interval(Integer(0), Integer(1), false, false), Interval(Symbol('x'), oo, true, true)), Intersection(Interval(Integer(0), Symbol('x'), false, false), Interval(Integer(1), oo, true, true)))))"
+        ]
+      },
+      "1": {
+        "reference": [
+          "err",
+          "TypeError",
+          "cannot determine truth value of Relational: ceiling(x) > -oo"
+        ],
+        "master": [
+          "ok",
+          "Union(Complement(Intersection(Interval(-oo, Integer(0), true, true), Interval(Integer(0), Symbol('x'), false, false)), Integers), Complement(Intersection(Interval(Integer(0), Integer(1), false, false), Interval(Symbol('x'), oo, true, true)), Integers), Complement(Intersection(Interval(Integer(0), Symbol('x'), false, false), Interval(Integer(1), oo, true, true)), Integers), Complement(Integers, Union(Intersection(Interval(-oo, Integer(0), true, true), Interval(Integer(0), Symbol('x'), false, false)), Intersection(Interval(Integer(0), Integer(1), false, false), Interval(Symbol('x'), oo, true, true)), Intersection(Interval(Integer(0), Symbol('x'), false, false), Interval(Integer(1), oo, true, true)))))"
+        ]
+      },
+      "2": {
+        "reference": [
+          "err",
+          "TypeError",
+          "cannot determine truth value of Relational: ceiling(x) > -oo"
+        ],
+        "master": [
+          "ok",
+          "Union(Complement(Intersection(Interval(-oo, Integer(0), true, true), Interval(Integer(0), Symbol('x'), false, false)), Integers), Complement(Intersection(Interval(Integer(0), Integer(1), false, false), Interval(Symbol('x'), oo, true, true)), Integers), Complement(Intersection(Interval(Integer(0), Symbol('x'), false, false), Interval(Integer(1), oo, true, true)), Integers), Complement(Integers, Union(Intersection(Interval(-oo, Integer(0), true, true), Interval(Integer(0), Symbol('x'), false, false)), Intersection(Interval(Integer(0), Integer(1), false, false), Interval(Symbol('x'), oo, true, true)), Intersection(Interval(Integer(0), Symbol('x'), false, false), Interval(Integer(1), oo, true, true)))))"
+        ]
+      },
+      "3": {
+        "reference": [
+          "err",
+          "TypeError",
+          "cannot determine truth value of Relational: ceiling(x) > -oo"
+        ],
+        "master": [
+          "ok",
+          "Union(Complement(Intersection(Interval(-oo, Integer(0), true, true), Interval(Integer(0), Symbol('x'), false, false)), Integers), Complement(Intersection(Interval(Integer(0), Integer(1), false, false), Interval(Symbol('x'), oo, true, true)), Integers), Complement(Intersection(Interval(Integer(0), Symbol('x'), false, false), Interval(Integer(1), oo, true, true)), Integers), Complement(Integers, Union(Intersection(Interval(-oo, Integer(0), true, true), Interval(Integer(0), Symbol('x'), false, false)), Intersection(Interval(Integer(0), Integer(1), false, false), Interval(Symbol('x'), oo, true, true)), Intersection(Interval(Integer(0), Symbol('x'), false, false), Interval(Integer(1), oo, true, true)))))"
+        ]
+      },
+      "4": {
+        "reference": [
+          "err",
+          "TypeError",
+          "cannot determine truth value of Relational: ceiling(x) > -oo"
+        ],
+        "master": [
+          "ok",
+          "Union(Complement(Intersection(Interval(-oo, Integer(0), true, true), Interval(Integer(0), Symbol('x'), false, false)), Integers), Complement(Intersection(Interval(Integer(0), Integer(1), false, false), Interval(Symbol('x'), oo, true, true)), Integers), Complement(Intersection(Interval(Integer(0), Symbol('x'), false, false), Interval(Integer(1), oo, true, true)), Integers), Complement(Integers, Union(Intersection(Interval(-oo, Integer(0), true, true), Interval(Integer(0), Symbol('x'), false, false)), Intersection(Interval(Integer(0), Integer(1), false, false), Interval(Symbol('x'), oo, true, true)), Intersection(Interval(Integer(0), Symbol('x'), false, false), Interval(Integer(1), oo, true, true)))))"
+        ]
+      },
+      "8": {
+        "reference": [
+          "err",
+          "TypeError",
+          "cannot determine truth value of Relational: ceiling(x) > -oo"
+        ],
+        "master": [
+          "ok",
+          "Union(Complement(Intersection(Interval(-oo, Integer(0), true, true), Interval(Integer(0), Symbol('x'), false, false)), Integers), Complement(Intersection(Interval(Integer(0), Integer(1), false, false), Interval(Symbol('x'), oo, true, true)), Integers), Complement(Intersection(Interval(Integer(0), Symbol('x'), false, false), Interval(Integer(1), oo, true, true)), Integers), Complement(Integers, Union(Intersection(Interval(-oo, Integer(0), true, true), Interval(Integer(0), Symbol('x'), false, false)), Intersection(Interval(Integer(0), Integer(1), false, false), Interval(Symbol('x'), oo, true, true)), Intersection(Interval(Integer(0), Symbol('x'), false, false), Interval(Integer(1), oo, true, true)))))"
+        ]
+      },
+      "10": {
+        "reference": [
+          "err",
+          "TypeError",
+          "cannot determine truth value of Relational: ceiling(x) > -oo"
+        ],
+        "master": [
+          "ok",
+          "Union(Complement(Intersection(Interval(-oo, Integer(0), true, true), Interval(Integer(0), Symbol('x'), false, false)), Integers), Complement(Intersection(Interval(Integer(0), Integer(1), false, false), Interval(Symbol('x'), oo, true, true)), Integers), Complement(Intersection(Interval(Integer(0), Symbol('x'), false, false), Interval(Integer(1), oo, true, true)), Integers), Complement(Integers, Union(Intersection(Interval(-oo, Integer(0), true, true), Interval(Integer(0), Symbol('x'), false, false)), Intersection(Interval(Integer(0), Integer(1), false, false), Interval(Symbol('x'), oo, true, true)), Intersection(Interval(Integer(0), Symbol('x'), false, false), Interval(Integer(1), oo, true, true)))))"
+        ]
+      },
+      "15": {
+        "reference": [
+          "err",
+          "TypeError",
+          "cannot determine truth value of Relational: ceiling(x) > -oo"
+        ],
+        "master": [
+          "ok",
+          "Union(Complement(Intersection(Interval(-oo, Integer(0), true, true), Interval(Integer(0), Symbol('x'), false, false)), Integers), Complement(Intersection(Interval(Integer(0), Integer(1), false, false), Interval(Symbol('x'), oo, true, true)), Integers), Complement(Intersection(Interval(Integer(0), Symbol('x'), false, false), Interval(Integer(1), oo, true, true)), Integers), Complement(Integers, Union(Intersection(Interval(-oo, Integer(0), true, true), Interval(Integer(0), Symbol('x'), false, false)), Intersection(Interval(Integer(0), Integer(1), false, false), Interval(Symbol('x'), oo, true, true)), Intersection(Interval(Integer(0), Symbol('x'), false, false), Interval(Integer(1), oo, true, true)))))"
+        ]
+      }
+    },
+    "SymmetricDifference(Union(S.Integers, Interval(Integer(0), x, True, False)), Interval(Integer(2), Rational(7, 3), False, False))": {
+      "0": {
+        "reference": [
+          "err",
+          "TypeError",
+          "cannot determine truth value of Relational: ceiling(x) > -oo"
+        ],
+        "master": [
+          "ok",
+          "Union(Complement(Integers, Interval(Integer(2), Rational(7, 3), false, false)), Intersection(Interval(-oo, Integer(2), true, true), Interval(Integer(0), Symbol('x'), false, false)), Intersection(Interval(Integer(0), Symbol('x'), false, false), Interval(Rational(7, 3), oo, true, true)), Complement(Intersection(Interval(Integer(2), Rational(7, 3), false, false), Interval(Symbol('x'), oo, true, true)), Integers))"
+        ]
+      },
+      "1": {
+        "reference": [
+          "err",
+          "TypeError",
+          "cannot determine truth value of Relational: ceiling(x) > -oo"
+        ],
+        "master": [
+          "ok",
+          "Union(Complement(Integers, Interval(Integer(2), Rational(7, 3), false, false)), Intersection(Interval(-oo, Integer(2), true, true), Interval(Integer(0), Symbol('x'), false, false)), Intersection(Interval(Integer(0), Symbol('x'), false, false), Interval(Rational(7, 3), oo, true, true)), Complement(Intersection(Interval(Integer(2), Rational(7, 3), false, false), Interval(Symbol('x'), oo, true, true)), Integers))"
+        ]
+      },
+      "2": {
+        "reference": [
+          "err",
+          "TypeError",
+          "cannot determine truth value of Relational: ceiling(x) > -oo"
+        ],
+        "master": [
+          "ok",
+          "Union(Complement(Integers, Interval(Integer(2), Rational(7, 3), false, false)), Intersection(Interval(-oo, Integer(2), true, true), Interval(Integer(0), Symbol('x'), false, false)), Intersection(Interval(Integer(0), Symbol('x'), false, false), Interval(Rational(7, 3), oo, true, true)), Complement(Intersection(Interval(Integer(2), Rational(7, 3), false, false), Interval(Symbol('x'), oo, true, true)), Integers))"
+        ]
+      },
+      "8": {
+        "reference": [
+          "err",
+          "TypeError",
+          "cannot determine truth value of Relational: ceiling(x) > -oo"
+        ],
+        "master": [
+          "ok",
+          "Union(Complement(Integers, Interval(Integer(2), Rational(7, 3), false, false)), Intersection(Interval(-oo, Integer(2), true, true), Interval(Integer(0), Symbol('x'), false, false)), Intersection(Interval(Integer(0), Symbol('x'), false, false), Interval(Rational(7, 3), oo, true, true)), Complement(Intersection(Interval(Integer(2), Rational(7, 3), false, false), Interval(Symbol('x'), oo, true, true)), Integers))"
+        ]
+      },
+      "13": {
+        "reference": [
+          "err",
+          "TypeError",
+          "cannot determine truth value of Relational: ceiling(x) > -oo"
+        ],
+        "master": [
+          "ok",
+          "Union(Complement(Integers, Interval(Integer(2), Rational(7, 3), false, false)), Intersection(Interval(-oo, Integer(2), true, true), Interval(Integer(0), Symbol('x'), false, false)), Intersection(Interval(Integer(0), Symbol('x'), false, false), Interval(Rational(7, 3), oo, true, true)), Complement(Intersection(Interval(Integer(2), Rational(7, 3), false, false), Interval(Symbol('x'), oo, true, true)), Integers))"
+        ]
+      },
+      "14": {
+        "reference": [
+          "err",
+          "TypeError",
+          "cannot determine truth value of Relational: ceiling(x) > -oo"
+        ],
+        "master": [
+          "ok",
+          "Union(Complement(Integers, Interval(Integer(2), Rational(7, 3), false, false)), Intersection(Interval(-oo, Integer(2), true, true), Interval(Integer(0), Symbol('x'), false, false)), Intersection(Interval(Integer(0), Symbol('x'), false, false), Interval(Rational(7, 3), oo, true, true)), Complement(Intersection(Interval(Integer(2), Rational(7, 3), false, false), Interval(Symbol('x'), oo, true, true)), Integers))"
+        ]
+      },
+      "15": {
+        "reference": [
+          "err",
+          "TypeError",
+          "cannot determine truth value of Relational: ceiling(x) > -oo"
+        ],
+        "master": [
+          "ok",
+          "Union(Complement(Integers, Interval(Integer(2), Rational(7, 3), false, false)), Intersection(Interval(-oo, Integer(2), true, true), Interval(Integer(0), Symbol('x'), false, false)), Intersection(Interval(Integer(0), Symbol('x'), false, false), Interval(Rational(7, 3), oo, true, true)), Complement(Intersection(Interval(Integer(2), Rational(7, 3), false, false), Interval(Symbol('x'), oo, true, true)), Integers))"
+        ]
+      }
+    },
+    "Complement(SymmetricDifference(Interval(Integer(0), x, False, False), S.Reals), Complement(Interval(Integer(0), Integer(1), False, False), S.Integers))": {
+      "0": {
+        "reference": [
+          "err",
+          "TypeError",
+          "cannot determine truth value of Relational: ceiling(x) > -oo"
+        ],
+        "master": [
+          "ok",
+          "Union(Complement(Interval(-oo, Integer(0), true, true), Complement(Interval(Integer(0), Integer(1), false, false), Integers)), Complement(Interval(Symbol('x'), oo, true, true), Complement(Interval(Integer(0), Integer(1), false, false), Integers)))"
+        ]
+      },
+      "1": {
+        "reference": [
+          "err",
+          "TypeError",
+          "cannot determine truth value of Relational: ceiling(x) > -oo"
+        ],
+        "master": [
+          "ok",
+          "Union(Complement(Interval(-oo, Integer(0), true, true), Complement(Interval(Integer(0), Integer(1), false, false), Integers)), Complement(Interval(Symbol('x'), oo, true, true), Complement(Interval(Integer(0), Integer(1), false, false), Integers)))"
+        ]
+      },
+      "2": {
+        "reference": [
+          "err",
+          "TypeError",
+          "cannot determine truth value of Relational: ceiling(x) > -oo"
+        ],
+        "master": [
+          "ok",
+          "Union(Complement(Interval(-oo, Integer(0), true, true), Complement(Interval(Integer(0), Integer(1), false, false), Integers)), Complement(Interval(Symbol('x'), oo, true, true), Complement(Interval(Integer(0), Integer(1), false, false), Integers)))"
+        ]
+      },
+      "3": {
+        "reference": [
+          "err",
+          "TypeError",
+          "cannot determine truth value of Relational: ceiling(x) > -oo"
+        ],
+        "master": [
+          "ok",
+          "Union(Complement(Interval(-oo, Integer(0), true, true), Complement(Interval(Integer(0), Integer(1), false, false), Integers)), Complement(Interval(Symbol('x'), oo, true, true), Complement(Interval(Integer(0), Integer(1), false, false), Integers)))"
+        ]
+      },
+      "4": {
+        "reference": [
+          "err",
+          "TypeError",
+          "cannot determine truth value of Relational: ceiling(x) > -oo"
+        ],
+        "master": [
+          "ok",
+          "Union(Complement(Interval(-oo, Integer(0), true, true), Complement(Interval(Integer(0), Integer(1), false, false), Integers)), Complement(Interval(Symbol('x'), oo, true, true), Complement(Interval(Integer(0), Integer(1), false, false), Integers)))"
+        ]
+      },
+      "8": {
+        "reference": [
+          "err",
+          "TypeError",
+          "cannot determine truth value of Relational: ceiling(x) > -oo"
+        ],
+        "master": [
+          "ok",
+          "Union(Complement(Interval(-oo, Integer(0), true, true), Complement(Interval(Integer(0), Integer(1), false, false), Integers)), Complement(Interval(Symbol('x'), oo, true, true), Complement(Interval(Integer(0), Integer(1), false, false), Integers)))"
+        ]
+      },
+      "10": {
+        "reference": [
+          "err",
+          "TypeError",
+          "cannot determine truth value of Relational: ceiling(x) > -oo"
+        ],
+        "master": [
+          "ok",
+          "Union(Complement(Interval(-oo, Integer(0), true, true), Complement(Interval(Integer(0), Integer(1), false, false), Integers)), Complement(Interval(Symbol('x'), oo, true, true), Complement(Interval(Integer(0), Integer(1), false, false), Integers)))"
+        ]
+      },
+      "15": {
+        "reference": [
+          "err",
+          "TypeError",
+          "cannot determine truth value of Relational: ceiling(x) > -oo"
+        ],
+        "master": [
+          "ok",
+          "Union(Complement(Interval(-oo, Integer(0), true, true), Complement(Interval(Integer(0), Integer(1), false, false), Integers)), Complement(Interval(Symbol('x'), oo, true, true), Complement(Interval(Integer(0), Integer(1), false, false), Integers)))"
+        ]
+      }
+    },
+    "Complement(S.Integers, Complement(Interval(x, Integer(0), False, False), FiniteSet(Integer(0), x)))": {
+      "0": {
+        "reference": [
+          "err",
+          "TypeError",
+          "cannot determine truth value of Relational: ceiling(x) > -oo"
+        ],
+        "master": [
+          "ok",
+          "Complement(Integers, Union(Complement(Intersection(Interval(-oo, Integer(0), true, true), Interval(Symbol('x'), Integer(0), false, false)), FiniteSet(Symbol('x'))), Complement(Intersection(Interval(Integer(0), oo, true, true), Interval(Symbol('x'), Integer(0), false, false)), FiniteSet(Symbol('x')))))"
+        ]
+      },
+      "1": {
+        "reference": [
+          "err",
+          "TypeError",
+          "cannot determine truth value of Relational: ceiling(x) > -oo"
+        ],
+        "master": [
+          "ok",
+          "Complement(Integers, Union(Complement(Intersection(Interval(-oo, Integer(0), true, true), Interval(Symbol('x'), Integer(0), false, false)), FiniteSet(Symbol('x'))), Complement(Intersection(Interval(Integer(0), oo, true, true), Interval(Symbol('x'), Integer(0), false, false)), FiniteSet(Symbol('x')))))"
+        ]
+      },
+      "2": {
+        "reference": [
+          "err",
+          "TypeError",
+          "cannot determine truth value of Relational: ceiling(x) > -oo"
+        ],
+        "master": [
+          "ok",
+          "Complement(Integers, Union(Complement(Intersection(Interval(-oo, Integer(0), true, true), Interval(Symbol('x'), Integer(0), false, false)), FiniteSet(Symbol('x'))), Complement(Intersection(Interval(Integer(0), oo, true, true), Interval(Symbol('x'), Integer(0), false, false)), FiniteSet(Symbol('x')))))"
+        ]
+      },
+      "3": {
+        "reference": [
+          "err",
+          "TypeError",
+          "cannot determine truth value of Relational: ceiling(x) > -oo"
+        ],
+        "master": [
+          "ok",
+          "Complement(Integers, Union(Complement(Intersection(Interval(-oo, Integer(0), true, true), Interval(Symbol('x'), Integer(0), false, false)), FiniteSet(Symbol('x'))), Complement(Intersection(Interval(Integer(0), oo, true, true), Interval(Symbol('x'), Integer(0), false, false)), FiniteSet(Symbol('x')))))"
+        ]
+      },
+      "4": {
+        "reference": [
+          "err",
+          "TypeError",
+          "cannot determine truth value of Relational: ceiling(x) > -oo"
+        ],
+        "master": [
+          "ok",
+          "Complement(Integers, Union(Complement(Intersection(Interval(-oo, Integer(0), true, true), Interval(Symbol('x'), Integer(0), false, false)), FiniteSet(Symbol('x'))), Complement(Intersection(Interval(Integer(0), oo, true, true), Interval(Symbol('x'), Integer(0), false, false)), FiniteSet(Symbol('x')))))"
+        ]
+      },
+      "5": {
+        "reference": [
+          "err",
+          "TypeError",
+          "cannot determine truth value of Relational: ceiling(x) > -oo"
+        ],
+        "master": [
+          "ok",
+          "Complement(Integers, Union(Complement(Intersection(Interval(-oo, Integer(0), true, true), Interval(Symbol('x'), Integer(0), false, false)), FiniteSet(Symbol('x'))), Complement(Intersection(Interval(Integer(0), oo, true, true), Interval(Symbol('x'), Integer(0), false, false)), FiniteSet(Symbol('x')))))"
+        ]
+      },
+      "8": {
+        "reference": [
+          "err",
+          "TypeError",
+          "cannot determine truth value of Relational: ceiling(x) > -oo"
+        ],
+        "master": [
+          "ok",
+          "Complement(Integers, Union(Complement(Intersection(Interval(-oo, Integer(0), true, true), Interval(Symbol('x'), Integer(0), false, false)), FiniteSet(Symbol('x'))), Complement(Intersection(Interval(Integer(0), oo, true, true), Interval(Symbol('x'), Integer(0), false, false)), FiniteSet(Symbol('x')))))"
+        ]
+      },
+      "10": {
+        "reference": [
+          "err",
+          "TypeError",
+          "cannot determine truth value of Relational: ceiling(x) > -oo"
+        ],
+        "master": [
+          "ok",
+          "Complement(Integers, Union(Complement(Intersection(Interval(-oo, Integer(0), true, true), Interval(Symbol('x'), Integer(0), false, false)), FiniteSet(Symbol('x'))), Complement(Intersection(Interval(Integer(0), oo, true, true), Interval(Symbol('x'), Integer(0), false, false)), FiniteSet(Symbol('x')))))"
+        ]
+      },
+      "12": {
+        "reference": [
+          "err",
+          "TypeError",
+          "cannot determine truth value of Relational: ceiling(x) > -oo"
+        ],
+        "master": [
+          "ok",
+          "Complement(Integers, Union(Complement(Intersection(Interval(-oo, Integer(0), true, true), Interval(Symbol('x'), Integer(0), false, false)), FiniteSet(Symbol('x'))), Complement(Intersection(Interval(Integer(0), oo, true, true), Interval(Symbol('x'), Integer(0), false, false)), FiniteSet(Symbol('x')))))"
+        ]
+      },
+      "13": {
+        "reference": [
+          "err",
+          "TypeError",
+          "cannot determine truth value of Relational: ceiling(x) > -oo"
+        ],
+        "master": [
+          "ok",
+          "Complement(Integers, Union(Complement(Intersection(Interval(-oo, Integer(0), true, true), Interval(Symbol('x'), Integer(0), false, false)), FiniteSet(Symbol('x'))), Complement(Intersection(Interval(Integer(0), oo, true, true), Interval(Symbol('x'), Integer(0), false, false)), FiniteSet(Symbol('x')))))"
+        ]
+      },
+      "14": {
+        "reference": [
+          "err",
+          "TypeError",
+          "cannot determine truth value of Relational: ceiling(x) > -oo"
+        ],
+        "master": [
+          "ok",
+          "Complement(Integers, Union(Complement(Intersection(Interval(-oo, Integer(0), true, true), Interval(Symbol('x'), Integer(0), false, false)), FiniteSet(Symbol('x'))), Complement(Intersection(Interval(Integer(0), oo, true, true), Interval(Symbol('x'), Integer(0), false, false)), FiniteSet(Symbol('x')))))"
+        ]
+      },
+      "15": {
+        "reference": [
+          "err",
+          "TypeError",
+          "cannot determine truth value of Relational: ceiling(x) > -oo"
+        ],
+        "master": [
+          "ok",
+          "Complement(Integers, Union(Complement(Intersection(Interval(-oo, Integer(0), true, true), Interval(Symbol('x'), Integer(0), false, false)), FiniteSet(Symbol('x'))), Complement(Intersection(Interval(Integer(0), oo, true, true), Interval(Symbol('x'), Integer(0), false, false)), FiniteSet(Symbol('x')))))"
+        ]
+      }
+    }
+  },
+  "secondary_expectations": [
+    {
+      "source": "Complement(Interval(0, Float(0), False, False), Interval(Float(0), 0, False, False))",
+      "reference": "Interval(Integer(0), Float('0.0', precision=53), false, false)",
+      "master": "EmptySet"
+    },
+    {
+      "source": "Complement(Interval(Float(0), 0, False, False), Interval(0, Float(0), False, False))",
+      "reference": "Interval(Float('0.0', precision=53), Integer(0), false, false)",
+      "master": "EmptySet"
+    },
+    {
+      "source": "Complement(Interval(1, Float(1), False, False), Interval(Float(1), 1, False, False))",
+      "reference": "Interval(Integer(1), Float('1.0', precision=53), false, false)",
+      "master": "EmptySet"
+    },
+    {
+      "source": "Complement(Interval(Float(1), 1, False, False), Interval(1, Float(1), False, False))",
+      "reference": "Interval(Float('1.0', precision=53), Integer(1), false, false)",
+      "master": "EmptySet"
+    }
+  ],
+  "superseded_secondary_expectations": [
+    {
+      "source": "Intersection(SymmetricDifference(FiniteSet(x, x), S.Reals), Interval(-oo, oo))",
+      "reference": "Complement(Interval(-oo, oo, true, true), FiniteSet(Symbol('x')))",
+      "master": "Union(Complement(Interval(-oo, oo, true, true), FiniteSet(Symbol('x'))), Complement(Intersection(Interval(-oo, oo, true, true), FiniteSet(Symbol('x'))), Reals))"
+    },
+    {
+      "source": "Intersection(SymmetricDifference(FiniteSet(x, x), Interval(-oo, oo)), Interval(-oo, oo))",
+      "reference": "Complement(Interval(-oo, oo, true, true), FiniteSet(Symbol('x')))",
+      "master": "Union(Complement(Interval(-oo, oo, true, true), FiniteSet(Symbol('x'))), Complement(Intersection(Interval(-oo, oo, true, true), FiniteSet(Symbol('x'))), Interval(-oo, oo, true, true)))"
+    }
+  ]
+}

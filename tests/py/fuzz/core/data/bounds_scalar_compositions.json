@@ -1,0 +1,306 @@
+{
+  "note": "Complete existing core observations inheriting the verified real-scalar guard. Source errors are corrected only for these literal inputs and the inspected algorithm guard, never waived generally.",
+  "cases": [
+    {
+      "id": 0,
+      "spec": {
+        "kind": "derivative",
+        "source": "exp(tan(oo))**x",
+        "order": 1
+      },
+      "old": [
+        "ok",
+        "AccumulationBounds(-oo, oo)"
+      ],
+      "expected": [
+        "ok",
+        "Mul(AccumulationBounds(-oo, oo), Pow(AccumulationBounds(Integer(0), oo), Symbol('x')))"
+      ],
+      "hits": 1
+    },
+    {
+      "id": 1,
+      "spec": {
+        "kind": "derivative",
+        "source": "exp(tan(oo))**x",
+        "order": 2
+      },
+      "old": [
+        "err",
+        "AttributeError"
+      ],
+      "expected": [
+        "ok",
+        "Mul(AccumulationBounds(-oo, oo), Pow(AccumulationBounds(Integer(0), oo), Symbol('x')))"
+      ],
+      "hits": 3
+    },
+    {
+      "id": 2,
+      "spec": {
+        "kind": "derivative",
+        "source": "exp(tan(oo))**x",
+        "order": 3
+      },
+      "old": [
+        "err",
+        "AttributeError"
+      ],
+      "expected": [
+        "ok",
+        "Mul(AccumulationBounds(-oo, oo), Pow(AccumulationBounds(Integer(0), oo), Symbol('x')))"
+      ],
+      "hits": 5
+    },
+    {
+      "id": 3,
+      "spec": {
+        "kind": "derivative",
+        "source": "exp(tan(-oo))**x",
+        "order": 1
+      },
+      "old": [
+        "ok",
+        "AccumulationBounds(-oo, oo)"
+      ],
+      "expected": [
+        "ok",
+        "Mul(AccumulationBounds(-oo, oo), Pow(AccumulationBounds(Integer(0), oo), Symbol('x')))"
+      ],
+      "hits": 1
+    },
+    {
+      "id": 4,
+      "spec": {
+        "kind": "derivative",
+        "source": "exp(tan(-oo))**x",
+        "order": 2
+      },
+      "old": [
+        "err",
+        "AttributeError"
+      ],
+      "expected": [
+        "ok",
+        "Mul(AccumulationBounds(-oo, oo), Pow(AccumulationBounds(Integer(0), oo), Symbol('x')))"
+      ],
+      "hits": 3
+    },
+    {
+      "id": 5,
+      "spec": {
+        "kind": "derivative",
+        "source": "exp(tan(-oo))**x",
+        "order": 3
+      },
+      "old": [
+        "err",
+        "AttributeError"
+      ],
+      "expected": [
+        "ok",
+        "Mul(AccumulationBounds(-oo, oo), Pow(AccumulationBounds(Integer(0), oo), Symbol('x')))"
+      ],
+      "hits": 5
+    },
+    {
+      "id": 6,
+      "spec": {
+        "kind": "derivative",
+        "source": "AccumBounds(0,oo)**x",
+        "order": 1
+      },
+      "old": [
+        "ok",
+        "AccumulationBounds(-oo, oo)"
+      ],
+      "expected": [
+        "ok",
+        "Mul(AccumulationBounds(-oo, oo), Pow(AccumulationBounds(Integer(0), oo), Symbol('x')))"
+      ],
+      "hits": 1
+    },
+    {
+      "id": 7,
+      "spec": {
+        "kind": "derivative",
+        "source": "AccumBounds(0,oo)**x",
+        "order": 2
+      },
+      "old": [
+        "err",
+        "AttributeError"
+      ],
+      "expected": [
+        "ok",
+        "Mul(AccumulationBounds(-oo, oo), Pow(AccumulationBounds(Integer(0), oo), Symbol('x')))"
+      ],
+      "hits": 3
+    },
+    {
+      "id": 8,
+      "spec": {
+        "kind": "derivative",
+        "source": "AccumBounds(0,oo)**x",
+        "order": 3
+      },
+      "old": [
+        "err",
+        "AttributeError"
+      ],
+      "expected": [
+        "ok",
+        "Mul(AccumulationBounds(-oo, oo), Pow(AccumulationBounds(Integer(0), oo), Symbol('x')))"
+      ],
+      "hits": 5
+    },
+    {
+      "id": 9,
+      "spec": {
+        "kind": "derivative",
+        "source": "x**AccumBounds(0,oo)",
+        "order": 2
+      },
+      "old": [
+        "ok",
+        "AccumulationBounds(-oo, oo)"
+      ],
+      "expected": [
+        "ok",
+        "Mul(Mul(Pow(Symbol('x'), Integer(-2)), Pow(Symbol('x'), AccumulationBounds(Integer(0), oo))), AccumulationBounds(-oo, oo))"
+      ],
+      "hits": 1
+    },
+    {
+      "id": 10,
+      "spec": {
+        "kind": "derivative",
+        "source": "x**AccumBounds(0,oo)",
+        "order": 3
+      },
+      "old": [
+        "ok",
+        "AccumulationBounds(-oo, oo)"
+      ],
+      "expected": [
+        "ok",
+        "Mul(Integer(2), Mul(Pow(Symbol('x'), Integer(-3)), Pow(Symbol('x'), AccumulationBounds(Integer(0), oo))), AccumulationBounds(-oo, oo))"
+      ],
+      "hits": 1
+    },
+    {
+      "id": 11,
+      "spec": {
+        "kind": "gcd",
+        "common": "x",
+        "operation": "factor_terms(f)",
+        "left": "AccumBounds(-oo,0)",
+        "right": "AccumBounds(0,oo)"
+      },
+      "old": [
+        "ok",
+        "AccumulationBounds(-oo, oo)"
+      ],
+      "expected": [
+        "ok",
+        "Mul(Symbol('x'), AccumulationBounds(-oo, oo))"
+      ],
+      "hits": 1
+    },
+    {
+      "id": 12,
+      "spec": {
+        "kind": "gcd",
+        "common": "x",
+        "operation": "gcd_terms(f)",
+        "left": "AccumBounds(-oo,0)",
+        "right": "AccumBounds(0,oo)"
+      },
+      "old": [
+        "ok",
+        "AccumulationBounds(-oo, oo)"
+      ],
+      "expected": [
+        "ok",
+        "Mul(Symbol('x'), AccumulationBounds(-oo, oo))"
+      ],
+      "hits": 1
+    },
+    {
+      "id": 13,
+      "spec": {
+        "kind": "gcd",
+        "common": "x",
+        "operation": "gcd_terms(list(f.args))",
+        "left": "AccumBounds(-oo,0)",
+        "right": "AccumBounds(0,oo)"
+      },
+      "old": [
+        "ok",
+        "AccumulationBounds(-oo, oo)"
+      ],
+      "expected": [
+        "ok",
+        "Mul(Symbol('x'), AccumulationBounds(-oo, oo))"
+      ],
+      "hits": 1
+    },
+    {
+      "id": 14,
+      "spec": {
+        "kind": "gcd",
+        "common": "x**(-3)*x**AccumBounds(-1,1)",
+        "operation": "factor_terms(f)",
+        "left": "AccumBounds(-oo,0)",
+        "right": "AccumBounds(0,oo)"
+      },
+      "old": [
+        "ok",
+        "AccumulationBounds(-oo, oo)"
+      ],
+      "expected": [
+        "ok",
+        "Mul(Mul(Pow(Symbol('x'), Integer(-3)), Pow(Symbol('x'), AccumulationBounds(Integer(-1), Integer(1)))), AccumulationBounds(-oo, oo))"
+      ],
+      "hits": 1
+    },
+    {
+      "id": 15,
+      "spec": {
+        "kind": "gcd",
+        "common": "x**(-3)*x**AccumBounds(-1,1)",
+        "operation": "gcd_terms(f)",
+        "left": "AccumBounds(-oo,0)",
+        "right": "AccumBounds(0,oo)"
+      },
+      "old": [
+        "ok",
+        "AccumulationBounds(-oo, oo)"
+      ],
+      "expected": [
+        "ok",
+        "Mul(Mul(Pow(Symbol('x'), Integer(-3)), Pow(Symbol('x'), AccumulationBounds(Integer(-1), Integer(1)))), AccumulationBounds(-oo, oo))"
+      ],
+      "hits": 1
+    },
+    {
+      "id": 16,
+      "spec": {
+        "kind": "gcd",
+        "common": "x**(-3)*x**AccumBounds(-1,1)",
+        "operation": "gcd_terms(list(f.args))",
+        "left": "AccumBounds(-oo,0)",
+        "right": "AccumBounds(0,oo)"
+      },
+      "old": [
+        "ok",
+        "AccumulationBounds(-oo, oo)"
+      ],
+      "expected": [
+        "ok",
+        "Mul(Mul(Pow(Symbol('x'), Integer(-3)), Pow(Symbol('x'), AccumulationBounds(Integer(-1), Integer(1)))), AccumulationBounds(-oo, oo))"
+      ],
+      "hits": 1
+    }
+  ]
+}

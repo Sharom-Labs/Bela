@@ -1,0 +1,235 @@
+{
+  "cases": {
+    "original": {
+      "case": {
+        "desc": [
+          "pow",
+          [
+            "mul",
+            [
+              "add",
+              [
+                "pow",
+                [
+                  "sym",
+                  "m"
+                ],
+                [
+                  "int",
+                  2
+                ]
+              ],
+              [
+                "mul",
+                [
+                  "const",
+                  "EulerGamma"
+                ],
+                [
+                  "sym",
+                  "x"
+                ]
+              ]
+            ],
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "fn",
+              "cosh",
+              [
+                "fn",
+                "tan",
+                [
+                  "const",
+                  "oo"
+                ]
+              ]
+            ]
+          ],
+          [
+            "rat",
+            1,
+            2
+          ]
+        ],
+        "kind": "expr",
+        "op": "simplify",
+        "arg": null,
+        "seed": 1794829434,
+        "index": 268
+      },
+      "old": [
+        "ok",
+        "Mul(Pow(Mul(Symbol('x'), Add(Pow(Symbol('m', integer=True, nonnegative=True), Integer(2)), Mul(EulerGamma, Symbol('x')))), Rational(1, 2)), Pow(AccumulationBounds(Integer(-1), Integer(1)), Rational(1, 2)))"
+      ],
+      "expected": [
+        "ok",
+        "Mul(Pow(Mul(Symbol('x'), Add(Pow(Symbol('m', integer=True, nonnegative=True), Integer(2)), Mul(EulerGamma, Symbol('x')))), Rational(1, 2)), AccumulationBounds(Integer(0), oo))"
+      ],
+      "construction": [
+        "ok",
+        "\"Mul(Pow(Mul(Symbol('x'), Add(Pow(Symbol('m', integer=True, nonnegative=True), Integer(2)), Mul(EulerGamma, Symbol('x')))), Rational(1, 2)), Pow(cosh(AccumulationBounds(-oo, oo)), Rational(1, 2)))\""
+      ]
+    },
+    "minimum": {
+      "case": {
+        "desc": [
+          "mul",
+          [
+            "sym",
+            "x"
+          ],
+          [
+            "fn",
+            "cosh",
+            [
+              "fn",
+              "tan",
+              [
+                "const",
+                "oo"
+              ]
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "simplify",
+        "arg": null,
+        "seed": 1794829434,
+        "index": 268
+      },
+      "old": [
+        "ok",
+        "Mul(Symbol('x'), AccumulationBounds(Integer(-1), Integer(1)))"
+      ],
+      "expected": [
+        "ok",
+        "Mul(Symbol('x'), AccumulationBounds(Integer(0), oo))"
+      ],
+      "construction": [
+        "ok",
+        "\"Mul(Symbol('x'), cosh(AccumulationBounds(-oo, oo)))\""
+      ]
+    }
+  },
+  "primitive": {
+    "imaginary-right": {
+      "expression": "AccumBounds(-oo,oo)*I",
+      "old": [
+        "ok",
+        "AccumulationBounds(-oo, oo)"
+      ],
+      "expected": [
+        "ok",
+        "Mul(I, AccumulationBounds(-oo, oo))"
+      ]
+    },
+    "imaginary-left": {
+      "expression": "I*AccumBounds(-oo,oo)",
+      "old": [
+        "ok",
+        "AccumulationBounds(-oo, oo)"
+      ],
+      "expected": [
+        "ok",
+        "Mul(I, AccumulationBounds(-oo, oo))"
+      ]
+    },
+    "imaginary-double": {
+      "expression": "AccumBounds(-oo,oo)*(2*I)",
+      "old": [
+        "ok",
+        "AccumulationBounds(-oo, oo)"
+      ],
+      "expected": [
+        "ok",
+        "Mul(Mul(Integer(2), I), AccumulationBounds(-oo, oo))"
+      ]
+    },
+    "complex": {
+      "expression": "AccumBounds(-oo,oo)*(1+I)",
+      "old": [
+        "ok",
+        "AccumulationBounds(-oo, oo)"
+      ],
+      "expected": [
+        "ok",
+        "Mul(Add(Integer(1), I), AccumulationBounds(-oo, oo))"
+      ]
+    },
+    "unknown": {
+      "expression": "AccumBounds(-oo,oo)*Symbol(\"z\")",
+      "old": [
+        "ok",
+        "AccumulationBounds(-oo, oo)"
+      ],
+      "expected": [
+        "ok",
+        "Mul(Symbol('z'), AccumulationBounds(-oo, oo))"
+      ]
+    },
+    "imaginary-symbol": {
+      "expression": "AccumBounds(-oo,oo)*Symbol(\"z\",imaginary=True)",
+      "old": [
+        "ok",
+        "AccumulationBounds(-oo, oo)"
+      ],
+      "expected": [
+        "ok",
+        "Mul(Symbol('z', imaginary=True), AccumulationBounds(-oo, oo))"
+      ]
+    },
+    "cos-imaginary-bounds": {
+      "expression": "cos(I*AccumBounds(-oo,oo))",
+      "old": [
+        "ok",
+        "AccumulationBounds(Integer(-1), Integer(1))"
+      ],
+      "expected": [
+        "ok",
+        "cosh(AccumulationBounds(-oo, oo))"
+      ]
+    },
+    "nan-right": {
+      "expression": "AccumBounds(-oo,oo)*nan",
+      "old": [
+        "ok",
+        "AccumulationBounds(-oo, oo)"
+      ],
+      "expected": [
+        "ok",
+        "Mul(nan, AccumulationBounds(-oo, oo))"
+      ]
+    },
+    "zoo-right": {
+      "expression": "AccumBounds(-oo,oo)*zoo",
+      "old": [
+        "ok",
+        "AccumulationBounds(-oo, oo)"
+      ],
+      "expected": [
+        "ok",
+        "Mul(zoo, AccumulationBounds(-oo, oo))"
+      ]
+    },
+    "zoo-left": {
+      "expression": "zoo*AccumBounds(-oo,oo)",
+      "old": [
+        "ok",
+        "AccumulationBounds(-oo, oo)"
+      ],
+      "expected": [
+        "ok",
+        "Mul(zoo, AccumulationBounds(-oo, oo))"
+      ]
+    }
+  },
+  "shrinker": {
+    "tries": 29,
+    "cost_before": 18,
+    "cost_after": 6
+  },
+  "note": "Full real bounds can absorb only known extended-real scalars; unknown/complex scalars must not be projected onto the real line. Interval dependency loss may widen cosh to [0,oo], which is permitted by the AccumBounds contract. No exact-image claim."
+}

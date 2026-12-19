@@ -1,0 +1,50 @@
+{
+  "checker": "MatrixStructure",
+  "claim": "exact typed matrix structure or canonical row space",
+  "domain": "Identity of size 1 through 6.",
+  "evidence": {
+    "audit": {
+      "mutants_rejected": "25/25",
+      "output_shape_audit": "bela_result_checkers::typed_matrix::tests::typed_matrix_mutation_audit"
+    },
+    "check_supported": false,
+    "default_minimum": "unsupported",
+    "fails_closed": true,
+    "highest": "proved",
+    "levels": [
+      "proved",
+      "inconclusive",
+      "unsupported",
+      "failed"
+    ],
+    "minimum_parameter": "minimum_evidence"
+  },
+  "example": {
+    "args": [
+      "2"
+    ],
+    "python": "eye(2)",
+    "result": "1,0;0,1"
+  },
+  "id": "matrix.eye",
+  "legacy_registration": "sympy.matrices.dense.eye",
+  "name": "eye",
+  "owner_lane": "matrix",
+  "parameters": [
+    {
+      "name": "size",
+      "required": true,
+      "type": "Size"
+    }
+  ],
+  "result": "Matrix",
+  "revision": 1,
+  "side_conditions": "Exact rational matrices through 6×6. Cell predicates for constructors; RREF requires canonical pivots and equal row spaces via independent rank tests.",
+  "status": "typed_core",
+  "summary": "Run eye on the declared native fragment.",
+  "surfaces": [
+    "rust",
+    "c_schema_v1"
+  ],
+  "usage_weight": 362.0
+}

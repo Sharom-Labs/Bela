@@ -1,0 +1,84 @@
+"""nsolve (mpmath's findroot ported to Rust), compared with SymPy."""
+
+import importlib
+
+import mpmath
+import pytest
+import sympy
+import sympy_bela.sympy as sympy_bela
+
+
+def run(m, case):
+    ns = {k: getattr(m, k) for k in ("sin", "cos", "exp", "sqrt", "pi", "I", "Eq")}
+    ns.update(Matrix=m.Matrix, Piecewise=m.Piecewise, Integral=m.Integral)
+    ns["nsolve"] = importlib.import_module(m.__name__ + ".solvers").nsolve
+    ns.update(zip(("x", "y", "z"), m.symbols("x y z"), strict=True))
+    dps = mpmath.mp.dps
+    try:
+        v = eval(case, ns)
+    except Exception as e:  # noqa: BLE001
+        return f"ERR {type(e).__name__}"
+    finally:
+        assert mpmath.mp.dps == dps
+    if isinstance(v, list):
+        return [{m.srepr(k): m.srepr(w) for k, w in d.items()} for d in v]
+    if isinstance(v, m.MatrixBase):
+        return [m.srepr(e) for e in v]
+    return m.srepr(v)
+
+
+CASES = [
+    "nsolve(sin(x), 2)",
+    "nsolve(Eq(2*x, 2), x, -10)",
+    "nsolve(x**2 - pi, x, 3, prec=50)",
+    "nsolve((x**2 + 3*x + 2)/(x + 2), -2.1)",
+    "nsolve(Integral(x*y, (x, 5, 0)), y, 2)",
+    "nsolve(Integral(x*y, (x, 0, 2)), y, 2, prec=50)",
+    "nsolve(Integral(x*y - 1, (x, 0, 5)), y, 2)",
+    "nsolve(x**3 - 2, x, (1, 2))",
+    "nsolve([x**2 + y**2 - 5, x**2 - y**2 + 1], [x, y], [1, 1])",
+    "nsolve((y**2 - x, x**2 - pi), (x, y), (3, 3), prec=40)",
+    # (a root at z = 0 comes out as rounding noise, which depends on how
+    # the function is evaluated: evalf here, lambdified mpmath in SymPy)
+    "nsolve([-x + 2*y, (x**2 + x*(y**2 - 2) - 4*y)/(x + 4)], [x, y], (1, 1))",
+    "nsolve(x, (-1, 1), method='bisect')",
+    "nsolve(x + y, 1)",
+    "nsolve(x, 1, solver='nope')",
+    "nsolve(x**2 + 1, 1)",
+]
+
+
+@pytest.mark.parametrize("case", CASES)
+def test_matches_sympy(case):
+    assert run(sympy_bela, case) == run(sympy, case)
+
+
+@pytest.mark.parametrize("dictionary", (False, True))
+def test_numeric_matrix_and_dict(dictionary):
+    nsolve = importlib.import_module("sympy_bela.sympy.solvers").nsolve
+    x, y = sympy_bela.symbols("x y")
+    result = nsolve([x + y - 3, x - y - 1], [x, y], [1, 1], dict=dictionary)
+    if dictionary:
+        assert isinstance(result, list) and isinstance(result[0], dict)
+        assert set(result[0]) == {x, y}
+        assert [float(result[0][v]) for v in (x, y)] == [2, 1]
+    else:
+        assert isinstance(result, sympy_bela.MutableDenseMatrix)
+        assert result.shape == (2, 1)
+        assert list(map(float, result)) == [2, 1]
+
+
+def test_numeric_precision_is_restored():
+    nsolve = importlib.import_module("sympy_bela.sympy.solvers").nsolve
+    reference = importlib.import_module("sympy.solvers").nsolve
+    x = sympy_bela.Symbol("x")
+    before = mpmath.mp.prec
+    result = nsolve(x**2 - 2, 1, prec=45)
+    assert str(result) == str(reference(sympy.Symbol("x") ** 2 - 2, 1, prec=45))
+    assert mpmath.mp.prec == before
+    with pytest.raises(ValueError):
+        nsolve(x, 1, prec=45, solver="bad")
+    assert mpmath.mp.prec == before
+    with mpmath.workdps(30):
+        actual = nsolve(x**2 - 2, 1)
+        assert str(actual) == str(reference(sympy.Symbol("x") ** 2 - 2, 1))

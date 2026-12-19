@@ -1,0 +1,10 @@
+sympy.utilities.enumerative.factoring_visitor
+sympy.utilities.iterables.binary_partitions
+sympy.utilities.iterables.capture
+sympy.utilities.iterables.kbins
+sympy.utilities.iterables.multiset_derangements
+sympy.utilities.iterables.ordered_partitions
+sympy.utilities.iterables.random_derangement
+sympy.utilities.iterables.runs
+sympy.utilities.iterables.sift
+sympy.utilities.iterables.uniq

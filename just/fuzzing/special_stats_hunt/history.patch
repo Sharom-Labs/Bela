@@ -1,0 +1,36 @@
+diff --git a/crates/bela-series/src/asymptotic/nseries.rs b/crates/bela-series/src/asymptotic/nseries.rs
+index ebcd8ca41..0f0ce43e3 100644
+--- a/crates/bela-series/src/asymptotic/nseries.rs
++++ b/crates/bela-series/src/asymptotic/nseries.rs
+@@ -167,6 +167,31 @@ impl AsymptoticNseriesContext for crate::Context {
+         cdir = self.div_r(&cdir, &self.func_r(Func::Abs, vec![cdir.clone()])?)?;
+
+         if truthy(x0) && infinite(x0) == Some(true) {
++            // Pair the cancelling exponentials before the reciprocal
++            // substitution. Otherwise Mul._eval_nseries can drop the
++            // e**(-x) factor as flat before it is multiplied by Ei(x).
++            let scaled;
++            let e = if matches!(x0.node(), Node::Special(Special::Infinity))
++                && matches!(e.node(), Node::Mul(_))
++            {
++                let decay = self.func_r(Func::Exp, vec![self.neg_(&x)])?;
++                let ei = self.func_r(Func::Ei, vec![x.clone()])?;
++                if e.args().contains(&ei) && e.args().contains(&decay) {
++                    let mut args: Vec<_> = e
++                        .args()
++                        .iter()
++                        .filter(|a| **a != ei && **a != decay)
++                        .cloned()
++                        .collect();
++                    args.push(self.func_r(Func::Eis, vec![x.clone()])?);
++                    scaled = self.mul_r(args)?;
++                    &scaled
++                } else {
++                    e
++                }
++            } else {
++                e
++            };
+             let inv = self.div_r(&cdir, &x)?;
+             let r = self.subs1(e, &x, &inv).and_then(|s| {
+                 self.asymptotic_series(&s, Some(&x), &self.zero(), n, "+", None, &self.one())

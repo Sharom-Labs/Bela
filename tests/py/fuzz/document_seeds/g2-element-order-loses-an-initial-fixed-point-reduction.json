@@ -1,0 +1,30 @@
+{
+  "kind": "table",
+  "op": "@WeylGroup.element_order",
+  "arg": null,
+  "desc": [
+    "table",
+    "WeylGroup.element_order",
+    43,
+    [
+      [
+        "$OB",
+        "sympy.liealgebras.weyl_group.WeylGroup",
+        [
+          [
+            "$s",
+            "T",
+            "G2"
+          ]
+        ],
+        {}
+      ],
+      [
+        "$s",
+        "T",
+        "r1*r1"
+      ]
+    ],
+    {}
+  ]
+}

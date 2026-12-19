@@ -1,0 +1,37 @@
+[package]
+name = "bela-native-assumptions"
+description = "assumptions operations of the shared native API"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+doctest = false
+test = false
+
+[dependencies]
+serde_json = "1"
+bela-native-poly-values.workspace = true
+bela-polytools.workspace = true
+
+bela-native-base.workspace = true
+bela-core.workspace = true
+bela-patterns.workspace = true
+# prep-N11
+bela-assumptions.workspace = true
+bela-assumptions-checked.workspace = true
+bela-assumptions-typed.workspace = true
+bela-logic.workspace = true
+bela-native-logic.workspace = true
+num-bigint = "0.4"
+
+# combine: direct engine imports retained by moved operation bodies.
+bela-matrices.workspace = true
+
+[build-dependencies]
+bela-native-build.workspace = true
+
+[lints]
+workspace = true

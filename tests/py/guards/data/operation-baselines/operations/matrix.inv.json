@@ -1,0 +1,60 @@
+{
+  "certificate": false,
+  "checker": "Inverse",
+  "context_affinity": "same_context",
+  "cost": "bounded_native",
+  "determinism": "fixed_context_and_thread_parameters",
+  "domain": "nonsingular square exact rational matrix, size 1 through 6",
+  "evidence": {
+    "audit": {
+      "native": {
+        "crate": "bela-result-checkers",
+        "kinds": {
+          "wrong-result": 1024
+        },
+        "mutants": 1024,
+        "rejected": 1024,
+        "test": "matrix::coverage_audit::matrix_hunt_mutation_audit"
+      },
+      "scope": "Rust promotion audit for admitted certificate fragment",
+      "source": "just/fuzzing/matrix_hunt/audit.py"
+    },
+    "check_supported": false,
+    "completeness_levels": [
+      "unknown"
+    ],
+    "default_minimum": "unsupported",
+    "fails_closed": true,
+    "highest": "proved",
+    "levels": [
+      "proved",
+      "checked",
+      "inconclusive",
+      "unsupported",
+      "failed"
+    ],
+    "minimum_parameter": "minimum_evidence"
+  },
+  "example": "inv([[2,0],[0,3]]) -> [[1/2,0],[0,1/3]]",
+  "id": "matrix.inv",
+  "name": "Inv",
+  "owner_lane": "matrices",
+  "parameters": [
+    {
+      "name": "matrix",
+      "required": true,
+      "type": "Matrix"
+    }
+  ],
+  "purity": "context_read",
+  "result": "Matrix",
+  "revision": 1,
+  "side_conditions": "nonsingular square exact rational matrix, size 1 through 6",
+  "status": "agent_pilot",
+  "summary": "Invert a matrix.",
+  "surfaces": [
+    "c_schema_v1"
+  ],
+  "trace": false,
+  "unknown_conditions": "reject_or_preserve_explicit_guard"
+}

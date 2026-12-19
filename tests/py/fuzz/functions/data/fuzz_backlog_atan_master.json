@@ -1,0 +1,584 @@
+[
+  {
+    "id": "1794729785:233",
+    "case": {
+      "desc": [
+        "sub",
+        [
+          "fn",
+          "atan",
+          [
+            "div",
+            [
+              "rat",
+              1,
+              3
+            ],
+            [
+              "int",
+              0
+            ]
+          ]
+        ],
+        [
+          "sym",
+          "y"
+        ]
+      ],
+      "kind": "expr",
+      "op": "srepr",
+      "arg": null,
+      "seed": 1794729785,
+      "index": 233
+    },
+    "old_reference": [
+      "ok",
+      "\"Add(Mul(Integer(-1), Symbol('y')), AccumulationBounds(Mul(Integer(-1), Rational(1, 2), pi), Mul(Rational(1, 2), pi)))\""
+    ],
+    "adopted_reference": [
+      "ok",
+      "\"Add(Mul(Integer(-1), Symbol('y')), atan(zoo))\""
+    ]
+  },
+  {
+    "id": "1794738766:242",
+    "case": {
+      "desc": [
+        "mul",
+        [
+          "mul",
+          [
+            "sym",
+            "z"
+          ],
+          [
+            "add",
+            [
+              "mul",
+              [
+                "sym",
+                "A"
+              ],
+              [
+                "int",
+                100
+              ]
+            ],
+            [
+              "add",
+              [
+                "float",
+                "2.0e+10",
+                null
+              ],
+              [
+                "sym",
+                "x"
+              ]
+            ]
+          ],
+          [
+            "fn",
+            "digamma",
+            [
+              "mul",
+              [
+                "sym",
+                "x"
+              ],
+              [
+                "int",
+                1
+              ]
+            ]
+          ]
+        ],
+        [
+          "fn",
+          "atan",
+          [
+            "pow",
+            [
+              "fn",
+              "log",
+              [
+                "float",
+                "-0.0",
+                60
+              ]
+            ],
+            [
+              "int",
+              2
+            ]
+          ]
+        ]
+      ],
+      "kind": "expr",
+      "op": "xreplace",
+      "arg": [
+        [
+          "sym",
+          "x"
+        ],
+        [
+          "int",
+          0
+        ]
+      ],
+      "seed": 1794738766,
+      "index": 242
+    },
+    "old_reference": [
+      "ok",
+      "Mul(zoo, Symbol('z'))"
+    ],
+    "adopted_reference": [
+      "ok",
+      "Mul(zoo, Symbol('z'), atan(zoo))"
+    ]
+  },
+  {
+    "id": "1794789046:94",
+    "case": {
+      "desc": [
+        "add",
+        [
+          "add",
+          [
+            "fn",
+            "csch",
+            [
+              "const",
+              "I"
+            ]
+          ],
+          [
+            "add",
+            [
+              "sub",
+              [
+                "int",
+                3
+              ],
+              [
+                "sym",
+                "z"
+              ]
+            ],
+            [
+              "sym",
+              "r"
+            ]
+          ]
+        ],
+        [
+          "add",
+          [
+            "mul",
+            [
+              "fn",
+              "atan",
+              [
+                "const",
+                "zoo"
+              ]
+            ],
+            [
+              "sub",
+              [
+                "sym",
+                "m"
+              ],
+              [
+                "int",
+                10
+              ]
+            ]
+          ],
+          [
+            "sym",
+            "r"
+          ],
+          [
+            "sub",
+            [
+              "sub",
+              [
+                "int",
+                12
+              ],
+              [
+                "float",
+                "3.14159",
+                5
+              ]
+            ],
+            [
+              "pow",
+              [
+                "int",
+                10
+              ],
+              [
+                "sym",
+                "y"
+              ]
+            ]
+          ]
+        ]
+      ],
+      "kind": "expr",
+      "op": "together",
+      "arg": null,
+      "seed": 1794789046,
+      "index": 94
+    },
+    "old_reference": [
+      "ok",
+      "Mul(Add(Mul(Integer(-1), Pow(Integer(10), Symbol('y')), sin(Integer(1))), Mul(Integer(2), Symbol('r', real=True), sin(Integer(1))), Mul(Integer(-1), Symbol('z'), sin(Integer(1))), Mul(Add(Symbol('m', integer=True, nonnegative=True), Integer(-10)), sin(Integer(1)), AccumulationBounds(Mul(Integer(-1), Rational(1, 2), pi), Mul(Rational(1, 2), pi))), Mul(Float('11.858414', precision=20), sin(Integer(1))), Mul(Integer(-1), I)), Pow(sin(Integer(1)), Integer(-1)))"
+    ],
+    "adopted_reference": [
+      "ok",
+      "Mul(Add(Mul(Integer(-1), Pow(Integer(10), Symbol('y')), sin(Integer(1))), Mul(Integer(2), Symbol('r', real=True), sin(Integer(1))), Mul(Integer(-1), Symbol('z'), sin(Integer(1))), Mul(Add(Symbol('m', integer=True, nonnegative=True), Integer(-10)), sin(Integer(1)), atan(zoo)), Mul(Float('11.858414', precision=20), sin(Integer(1))), Mul(Integer(-1), I)), Pow(sin(Integer(1)), Integer(-1)))"
+    ]
+  },
+  {
+    "id": "1794798852:123",
+    "case": {
+      "desc": [
+        "matrix",
+        3,
+        3,
+        [
+          [
+            "int",
+            2
+          ],
+          [
+            "int",
+            0
+          ],
+          [
+            "fn",
+            "sqrt",
+            [
+              "sym",
+              "z"
+            ]
+          ],
+          [
+            "fn",
+            "atan",
+            [
+              "const",
+              "zoo"
+            ]
+          ],
+          [
+            "int",
+            2
+          ],
+          [
+            "int",
+            0
+          ],
+          [
+            "int",
+            0
+          ],
+          [
+            "sym",
+            "o"
+          ],
+          [
+            "pow",
+            [
+              "sym",
+              "p"
+            ],
+            [
+              "int",
+              2
+            ]
+          ]
+        ]
+      ],
+      "kind": "matrix",
+      "op": "inv",
+      "arg": null,
+      "seed": 1794798852,
+      "index": 123
+    },
+    "old_reference": [
+      "ok",
+      "MutableDenseMatrix([[Mul(Integer(2), Pow(Symbol('p', positive=True), Integer(2)), Pow(Add(Mul(Symbol('o', odd=True), Pow(Symbol('z'), Rational(1, 2)), AccumulationBounds(Mul(Integer(-1), Rational(1, 2), pi), Mul(Rational(1, 2), pi))), Mul(Integer(4), Pow(Symbol('p', positive=True), Integer(2)))), Integer(-1))), Mul(Symbol('o', odd=True), Pow(Symbol('z'), Rational(1, 2)), Pow(Add(Mul(Symbol('o', odd=True), Pow(Symbol('z'), Rational(1, 2)), AccumulationBounds(Mul(Integer(-1), Rational(1, 2), pi), Mul(Rational(1, 2), pi))), Mul(Integer(4), Pow(Symbol('p', positive=True), Integer(2)))), Integer(-1))), Mul(Integer(-1), Integer(2), Pow(Symbol('z'), Rational(1, 2)), Pow(Add(Mul(Symbol('o', odd=True), Pow(Symbol('z'), Rational(1, 2)), AccumulationBounds(Mul(Integer(-1), Rational(1, 2), pi), Mul(Rational(1, 2), pi))), Mul(Integer(4), Pow(Symbol('p', positive=True), Integer(2)))), Integer(-1)))], [Mul(Pow(Symbol('p', positive=True), Integer(2)), Pow(Add(Mul(Symbol('o', odd=True), Pow(Symbol('z'), Rational(1, 2)), AccumulationBounds(Mul(Integer(-1), Rational(1, 2), pi), Mul(Rational(1, 2), pi))), Mul(Integer(4), Pow(Symbol('p', positive=True), Integer(2)))), Integer(-1)), AccumulationBounds(Mul(Integer(-1), Rational(1, 2), pi), Mul(Rational(1, 2), pi))), Mul(Integer(2), Pow(Symbol('p', positive=True), Integer(2)), Pow(Add(Mul(Symbol('o', odd=True), Pow(Symbol('z'), Rational(1, 2)), AccumulationBounds(Mul(Integer(-1), Rational(1, 2), pi), Mul(Rational(1, 2), pi))), Mul(Integer(4), Pow(Symbol('p', positive=True), Integer(2)))), Integer(-1))), Mul(Pow(Symbol('z'), Rational(1, 2)), Pow(Add(Mul(Symbol('o', odd=True), Pow(Symbol('z'), Rational(1, 2)), AccumulationBounds(Mul(Integer(-1), Rational(1, 2), pi), Mul(Rational(1, 2), pi))), Mul(Integer(4), Pow(Symbol('p', positive=True), Integer(2)))), Integer(-1)), AccumulationBounds(Mul(Integer(-1), Rational(1, 2), pi), Mul(Rational(1, 2), pi)))], [Mul(Symbol('o', odd=True), Pow(Add(Mul(Symbol('o', odd=True), Pow(Symbol('z'), Rational(1, 2)), AccumulationBounds(Mul(Integer(-1), Rational(1, 2), pi), Mul(Rational(1, 2), pi))), Mul(Integer(4), Pow(Symbol('p', positive=True), Integer(2)))), Integer(-1)), AccumulationBounds(Mul(Integer(-1), Rational(1, 2), pi), Mul(Rational(1, 2), pi))), Mul(Integer(-1), Integer(2), Symbol('o', odd=True), Pow(Add(Mul(Symbol('o', odd=True), Pow(Symbol('z'), Rational(1, 2)), AccumulationBounds(Mul(Integer(-1), Rational(1, 2), pi), Mul(Rational(1, 2), pi))), Mul(Integer(4), Pow(Symbol('p', positive=True), Integer(2)))), Integer(-1))), Mul(Integer(4), Pow(Add(Mul(Symbol('o', odd=True), Pow(Symbol('z'), Rational(1, 2)), AccumulationBounds(Mul(Integer(-1), Rational(1, 2), pi), Mul(Rational(1, 2), pi))), Mul(Integer(4), Pow(Symbol('p', positive=True), Integer(2)))), Integer(-1)))]])"
+    ],
+    "adopted_reference": [
+      "ok",
+      "MutableDenseMatrix([[Mul(Integer(2), Pow(Symbol('p', positive=True), Integer(2)), Pow(Add(Mul(Symbol('o', odd=True), Pow(Symbol('z'), Rational(1, 2)), atan(zoo)), Mul(Integer(4), Pow(Symbol('p', positive=True), Integer(2)))), Integer(-1))), Mul(Symbol('o', odd=True), Pow(Symbol('z'), Rational(1, 2)), Pow(Add(Mul(Symbol('o', odd=True), Pow(Symbol('z'), Rational(1, 2)), atan(zoo)), Mul(Integer(4), Pow(Symbol('p', positive=True), Integer(2)))), Integer(-1))), Mul(Integer(-1), Integer(2), Pow(Symbol('z'), Rational(1, 2)), Pow(Add(Mul(Symbol('o', odd=True), Pow(Symbol('z'), Rational(1, 2)), atan(zoo)), Mul(Integer(4), Pow(Symbol('p', positive=True), Integer(2)))), Integer(-1)))], [Mul(Integer(-1), Pow(Symbol('p', positive=True), Integer(2)), Pow(Add(Mul(Symbol('o', odd=True), Pow(Symbol('z'), Rational(1, 2)), atan(zoo)), Mul(Integer(4), Pow(Symbol('p', positive=True), Integer(2)))), Integer(-1)), atan(zoo)), Mul(Integer(2), Pow(Symbol('p', positive=True), Integer(2)), Pow(Add(Mul(Symbol('o', odd=True), Pow(Symbol('z'), Rational(1, 2)), atan(zoo)), Mul(Integer(4), Pow(Symbol('p', positive=True), Integer(2)))), Integer(-1))), Mul(Pow(Symbol('z'), Rational(1, 2)), Pow(Add(Mul(Symbol('o', odd=True), Pow(Symbol('z'), Rational(1, 2)), atan(zoo)), Mul(Integer(4), Pow(Symbol('p', positive=True), Integer(2)))), Integer(-1)), atan(zoo))], [Mul(Symbol('o', odd=True), Pow(Add(Mul(Symbol('o', odd=True), Pow(Symbol('z'), Rational(1, 2)), atan(zoo)), Mul(Integer(4), Pow(Symbol('p', positive=True), Integer(2)))), Integer(-1)), atan(zoo)), Mul(Integer(-1), Integer(2), Symbol('o', odd=True), Pow(Add(Mul(Symbol('o', odd=True), Pow(Symbol('z'), Rational(1, 2)), atan(zoo)), Mul(Integer(4), Pow(Symbol('p', positive=True), Integer(2)))), Integer(-1))), Mul(Integer(4), Pow(Add(Mul(Symbol('o', odd=True), Pow(Symbol('z'), Rational(1, 2)), atan(zoo)), Mul(Integer(4), Pow(Symbol('p', positive=True), Integer(2)))), Integer(-1)))]])"
+    ]
+  },
+  {
+    "id": "1794805575:169",
+    "case": {
+      "desc": [
+        "fn",
+        "exp",
+        [
+          "sub",
+          [
+            "fn",
+            "atan",
+            [
+              "mul",
+              [
+                "sym",
+                "k"
+              ],
+              [
+                "rat",
+                -5,
+                6
+              ],
+              [
+                "const",
+                "zoo"
+              ]
+            ]
+          ],
+          [
+            "add",
+            [
+              "pow",
+              [
+                "sym",
+                "y"
+              ],
+              [
+                "int",
+                2
+              ]
+            ],
+            [
+              "sym",
+              "x"
+            ]
+          ]
+        ]
+      ],
+      "kind": "expr",
+      "op": "subs",
+      "arg": [
+        [
+          "sym",
+          "k"
+        ],
+        [
+          "float",
+          "1e-20",
+          null
+        ]
+      ],
+      "seed": 1794805575,
+      "index": 169
+    },
+    "old_reference": [
+      "ok",
+      "Mul(exp(Add(Mul(Integer(-1), Symbol('x')), Mul(Integer(-1), Pow(Symbol('y'), Integer(2))))), AccumulationBounds(exp(Mul(Integer(-1), Rational(1, 2), pi)), exp(Mul(Rational(1, 2), pi))))"
+    ],
+    "adopted_reference": [
+      "ok",
+      "exp(Add(Mul(Integer(-1), Symbol('x')), Mul(Integer(-1), Pow(Symbol('y'), Integer(2))), atan(zoo)))"
+    ]
+  },
+  {
+    "id": "1794839357:112",
+    "case": {
+      "desc": [
+        "mul",
+        [
+          "mul",
+          [
+            "sym",
+            "q"
+          ],
+          [
+            "sym",
+            "r"
+          ]
+        ],
+        [
+          "rat",
+          2,
+          3
+        ],
+        [
+          "fn",
+          "atan",
+          [
+            "const",
+            "zoo"
+          ]
+        ]
+      ],
+      "kind": "expr",
+      "op": "assumptions",
+      "arg": null,
+      "seed": 1794839357,
+      "index": 112
+    },
+    "old_reference": [
+      "ok",
+      "[None, None, None, None, None, None, True, True, False, True, True, False, None, None, None, None, None, None, None, None, None, True, False, True, None, None]"
+    ],
+    "adopted_reference": [
+      "ok",
+      "[None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, None, True, False, True, None, None]"
+    ]
+  },
+  {
+    "id": "1794850148:170",
+    "case": {
+      "desc": [
+        "ptext",
+        "latex",
+        [
+          "add",
+          [
+            "rat",
+            1,
+            2
+          ],
+          [
+            "fn",
+            "atan",
+            [
+              "div",
+              [
+                "int",
+                12
+              ],
+              [
+                "int",
+                0
+              ]
+            ]
+          ]
+        ]
+      ],
+      "kind": "parse",
+      "op": "parse",
+      "arg": null,
+      "seed": 1794850148,
+      "index": 170
+    },
+    "old_reference": [
+      "ok",
+      "AccumulationBounds(Add(Rational(1, 2), Mul(Integer(-1), Rational(1, 2), pi)), Add(Rational(1, 2), Mul(Rational(1, 2), pi)))"
+    ],
+    "adopted_reference": [
+      "ok",
+      "Add(atan(zoo), Rational(1, 2))"
+    ]
+  },
+  {
+    "id": "1794851598:157",
+    "case": {
+      "desc": [
+        "neg",
+        [
+          "div",
+          [
+            "fn",
+            "atan",
+            [
+              "div",
+              [
+                "int",
+                3
+              ],
+              [
+                "int",
+                0
+              ]
+            ]
+          ],
+          [
+            "add",
+            [
+              "add",
+              [
+                "sym",
+                "q"
+              ],
+              [
+                "sym",
+                "c"
+              ]
+            ],
+            [
+              "pow",
+              [
+                "rat",
+                3,
+                4
+              ],
+              [
+                "rat",
+                -1,
+                2
+              ]
+            ]
+          ]
+        ]
+      ],
+      "kind": "expr",
+      "op": "eq_rebuild",
+      "arg": null,
+      "seed": 1794851598,
+      "index": 157
+    },
+    "old_reference": [
+      "ok",
+      "[False, False, True]"
+    ],
+    "adopted_reference": [
+      "ok",
+      "[True, True, False]"
+    ]
+  },
+  {
+    "id": "shrunk",
+    "case": {
+      "desc": [
+        "fn",
+        "atan",
+        [
+          "div",
+          [
+            "int",
+            1
+          ],
+          [
+            "int",
+            0
+          ]
+        ]
+      ],
+      "kind": "expr",
+      "op": "srepr",
+      "arg": null,
+      "seed": 1794729785,
+      "index": 233
+    },
+    "old_reference": [
+      "ok",
+      "'AccumulationBounds(Mul(Integer(-1), Rational(1, 2), pi), Mul(Rational(1, 2), pi))'"
+    ],
+    "adopted_reference": [
+      "ok",
+      "'atan(zoo)'"
+    ]
+  }
+]

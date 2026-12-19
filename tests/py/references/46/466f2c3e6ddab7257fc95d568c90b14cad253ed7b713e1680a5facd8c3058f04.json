@@ -1,0 +1,29 @@
+{
+  "answer": "(SymmetricModularIntegerMod5(1), [([SymmetricModularIntegerMod5(1), SymmetricModularIntegerMod5(1)], 2)])",
+  "call": {
+    "expression": "call(lib, op, args, kwargs) of just/capi/gen_capi_native_tests.py",
+    "inputs": {
+      "args": [
+        [
+          2,
+          4,
+          2
+        ],
+        [
+          "D",
+          "GF(5)"
+        ]
+      ],
+      "kwargs": {},
+      "op": "dup_zz_factor"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.3",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

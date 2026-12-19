@@ -1,0 +1,1095 @@
+[
+ {
+  "key": [
+   "test_hyperexpand_formulae",
+   "integrate(1/sqrt((x - I)**2 - 1), x)"
+  ],
+  "sympy_sha256": "4f1ffcc1fc536f0e84f5eb6afd139da95a0f227d95944fed4e65b194f88fd608",
+  "bela_sha256": "6b7072f434d11fca547edba311f5f441249a8ffe70c28dffbac83648b9597ddf",
+  "bela_outcome": "log(Add(Mul(Integer(2), Symbol('x')), Mul(Integer(2), Pow(Add(Pow(Symbol('x'), Integer(2)), Mul(Integer(-1), Integer(2), I, Symbol('x')), Integer(-2)), Rational(1, 2))), Mul(Integer(-1), Integer(2), I)))"
+ },
+ {
+  "key": [
+   "test_manual_quadratic_eval_order",
+   "sqrt((z - 7)*Piecewise((12, 1 > x), (x, True))*(2*x + k))",
+   "integrate"
+  ],
+  "sympy_sha256": "a266481906f5bcb5d88fb96dc9bf21da9f7a67305744b7b8fc5130d0f47e44ce",
+  "bela_sha256": "ae13bae28ffd874d94a00e1d55c9b125f485f371e0cd1ca3e168bdd6ec452413",
+  "bela_outcome": "('ok', \"Piecewise(ExprCondPair(Mul(Integer(2), Pow(Integer(3), Rational(1, 2)), Integral(Pow(Add(Mul(Symbol('k', integer=True), Symbol('z')), Mul(Integer(-1), Integer(7), Symbol('k', integer=True)), Mul(Integer(2), Symbol('x'), Symbol('z')), Mul(Integer(-1), Integer(14), Symbol('x'))), Rational(1, 2)), Tuple(Symbol('x')))), StrictLessThan(Symbol('x'), Integer(1))), ExprCondPair(Piecewise(ExprCondPair(Add(Mul(Pow(Add(Mul(Pow(Symbol('x'), Integer(2)), Add(Mul(Integer(2), Symbol('z')), Integer(-14))), Mul(Symbol('x'), Add(Mul(Symbol('k', integer=True), Symbol('z')), Mul(Integer(-1), Integer(7), Symbol('k', integer=True))))), Rational(1, 2)), Add(Mul(Symbol('x'), Add(Mul(Integer(2), Symbol('z')), Integer(-14)), Pow(Add(Mul(Integer(4), Symbol('z')), Integer(-28)), Integer(-1))), Mul(Pow(Add(Mul(Integer(2), Symbol('z')), Integer(-14)), Integer(-1)), Add(Mul(Symbol('k', integer=True), Symbol('z')), Mul(Integer(-1), Integer(7), Symbol('k', integer=True)), Mul(Integer(-1), Add(Mul(Integer(2), Symbol('z')), Integer(-14)), Pow(Add(Mul(Integer(4), Symbol('z')), Integer(-28)), Integer(-1)), Add(Mul(Rational(3, 2), Symbol('k', integer=True), Symbol('z')), Mul(Integer(-1), Rational(21, 2), Symbol('k', integer=True)))))))), Mul(Integer(-1), Pow(Add(Mul(Integer(4), Symbol('z')), Integer(-28)), Integer(-1)), Add(Mul(Symbol('k', integer=True), Symbol('z')), Mul(Integer(-1), Integer(7), Symbol('k', integer=True))), Add(Mul(Symbol('k', integer=True), Symbol('z')), Mul(Integer(-1), Integer(7), Symbol('k', integer=True)), Mul(Integer(-1), Add(Mul(Integer(2), Symbol('z')), Integer(-14)), Pow(Add(Mul(Integer(4), Symbol('z')), Integer(-28)), Integer(-1)), Add(Mul(Rational(3, 2), Symbol('k', integer=True), Symbol('z')), Mul(Integer(-1), Rational(21, 2), Symbol('k', integer=True))))), Piecewise(ExprCondPair(Mul(Pow(Add(Mul(Integer(2), Symbol('z')), Integer(-14)), Rational(-1, 2)), log(Add(Mul(Symbol('k', integer=True), Symbol('z')), Mul(Integer(-1), Integer(7), Symbol('k', integer=True)), Mul(Symbol('x'), Add(Mul(Integer(4), Symbol('z')), Integer(-28))), Mul(Integer(2), Pow(Add(Mul(Integer(2), Symbol('z')), Integer(-14)), Rational(1, 2)), Pow(Add(Mul(Pow(Symbol('x'), Integer(2)), Add(Mul(Integer(2), Symbol('z')), Integer(-14))), Mul(Symbol('x'), Add(Mul(Symbol('k', integer=True), Symbol('z')), Mul(Integer(-1), Integer(7), Symbol('k', integer=True))))), Rational(1, 2)))))), Unequality(Mul(Pow(Add(Mul(Integer(8), Symbol('z')), Integer(-56)), Integer(-1)), Pow(Add(Mul(Symbol('k', integer=True), Symbol('z')), Mul(Integer(-1), Integer(7), Symbol('k', integer=True))), Integer(2))), Integer(0))), ExprCondPair(Mul(Pow(Mul(Pow(Add(Symbol('x'), Mul(Integer(-1), Pow(Add(Mul(Integer(4), Symbol('z')), Integer(-28)), Integer(-1)), Add(Mul(Integer(-1), Symbol('k', integer=True), Symbol('z')), Mul(Integer(7), Symbol('k', integer=True))))), Integer(2)), Add(Mul(Integer(2), Symbol('z')), Integer(-14))), Rational(-1, 2)), Add(Symbol('x'), Mul(Integer(-1), Pow(Add(Mul(Integer(4), Symbol('z')), Integer(-28)), Integer(-1)), Add(Mul(Integer(-1), Symbol('k', integer=True), Symbol('z')), Mul(Integer(7), Symbol('k', integer=True))))), log(Add(Symbol('x'), Mul(Integer(-1), Pow(Add(Mul(Integer(4), Symbol('z')), Integer(-28)), Integer(-1)), Add(Mul(Integer(-1), Symbol('k', integer=True), Symbol('z')), Mul(Integer(7), Symbol('k', integer=True))))))), true)))), Unequality(Symbol('z'), Integer(7))), ExprCondPair(Mul(Rational(2, 3), Pow(Mul(Symbol('x'), Add(Mul(Symbol('k', integer=True), Symbol('z')), Mul(Integer(-1), Integer(7), Symbol('k', integer=True)))), Rational(3, 2)), Pow(Add(Mul(Symbol('k', integer=True), Symbol('z')), Mul(Integer(-1), Integer(7), Symbol('k', integer=True))), Integer(-1))), Unequality(Add(Mul(Symbol('k', integer=True), Symbol('z')), Mul(Integer(-1), Integer(7), Symbol('k', integer=True))), Integer(0))), ExprCondPair(Integer(0), true)), true))\")"
+ },
+ {
+  "key": [
+   "test_meijer_hyperbolic_terms",
+   "meijerint_indefinite((tanh(y) - x**2)**Rational(1, 2), x)"
+  ],
+  "sympy_sha256": "f5f6a186d7fe8004de865e6f67f3bb484aa2a2dc8d8a607a700bd93ebf3b5a2b",
+  "bela_sha256": "35ae71f82067e252663a5d8025e05bae8daafa018c210c0241903e06f367be58",
+  "bela_outcome": "Piecewise(ExprCondPair(Add(Mul(Integer(-1), Rational(1, 2), Pow(Symbol('x'), Integer(3)), Pow(Add(Mul(Integer(-1), Pow(Symbol('x'), Integer(2)), Pow(tanh(Symbol('y')), Integer(-1))), Integer(1)), Rational(-1, 2)), Pow(tanh(Symbol('y')), Rational(-1, 2))), Mul(Rational(1, 2), Symbol('x'), Pow(Add(Mul(Integer(-1), Pow(Symbol('x'), Integer(2)), Pow(tanh(Symbol('y')), Integer(-1))), Integer(1)), Rational(-1, 2)), Pow(tanh(Symbol('y')), Rational(1, 2))), Mul(Rational(1, 2), Pow(Pow(tanh(Symbol('y')), Integer(-1)), Rational(-1, 2)), Pow(tanh(Symbol('y')), Rational(1, 2)), asin(Mul(Symbol('x'), Pow(Pow(tanh(Symbol('y')), Integer(-1)), Rational(1, 2)))))), StrictGreaterThan(Symbol('y'), Integer(0))), ExprCondPair(Integral(Pow(Add(Mul(Integer(-1), Pow(Symbol('x'), Integer(2))), tanh(Symbol('y'))), Rational(1, 2)), Tuple(Symbol('x'))), true))"
+ },
+ {
+  "key": [
+   "test_meijer_indefinite_polar_powdenest",
+   "((x - y)*(I*y))**Rational(1,3)",
+   "integrate"
+  ],
+  "sympy_sha256": "c1ffe902d91821c89182c122a391c6da08e2d2d642bcb33e08c301f12d9f872d",
+  "bela_sha256": "fc3d751782176ea4793245952fa69114964e7bdb8c8e8d5782a78da11f096ea9",
+  "bela_outcome": "('ok', \"Piecewise(ExprCondPair(Mul(Integer(-1), Rational(3, 4), I, Pow(Symbol('y'), Integer(-1)), Pow(Mul(I, Symbol('y'), Add(Symbol('x'), Mul(Integer(-1), Symbol('y')))), Rational(4, 3))), Unequality(Symbol('y'), Integer(0))), ExprCondPair(Integer(0), true))\")"
+ },
+ {
+  "key": [
+   "test_meijer_indefinite_polar_powdenest",
+   "((x - y)*(I*y))**Rational(1,3)",
+   "meijerint_indefinite"
+  ],
+  "sympy_sha256": "c1ffe902d91821c89182c122a391c6da08e2d2d642bcb33e08c301f12d9f872d",
+  "bela_sha256": "fe234ee9e90f826bb609242ba2d1d58d5296d295d03801d6305c1621ace6e0a6",
+  "bela_outcome": "('ok', 'None')"
+ },
+ {
+  "key": [
+   "test_meijer_integration_foundation",
+   "meijerint_indefinite((b+x)**(-a),x)"
+  ],
+  "sympy_sha256": "82d21c6afd3df7877f71834e7350f190c60cb552425b10141c8b2d6066b5f189",
+  "bela_sha256": "4a00f0678a73abb14be641829ae489562335f5a62a0029394250ac14637ba772",
+  "bela_outcome": "Piecewise(ExprCondPair(Mul(Integer(-1), Symbol('b'), Pow(Add(Integer(1), Mul(Pow(Symbol('b'), Integer(-1)), Symbol('x'))), Add(Integer(1), Mul(Integer(-1), Symbol('a')))), Pow(Add(Mul(Symbol('a'), Pow(Symbol('b'), Symbol('a'))), Mul(Integer(-1), Pow(Symbol('b'), Symbol('a')))), Integer(-1))), And(StrictGreaterThan(Symbol('a'), Integer(0)), StrictGreaterThan(Symbol('b'), Integer(0)))), ExprCondPair(Integral(Pow(Add(Symbol('b'), Symbol('x')), Mul(Integer(-1), Symbol('a'))), Tuple(Symbol('x'))), true))"
+ },
+ {
+  "key": [
+   "test_meijer_result_polar_projection",
+   "(x+y)*sqrt(x)",
+   "integrate"
+  ],
+  "sympy_sha256": "a35a0c914227e754247398e4f2d44a57449b84eec7368c43ef7f5c56c02e1461",
+  "bela_sha256": "7c72b0b25b97b5d683dcad65d117e58ff5c2f8040196731b2a20047055206aec",
+  "bela_outcome": "('ok', \"Add(Mul(Rational(2, 5), Pow(Symbol('x'), Rational(5, 2))), Mul(Rational(2, 3), Pow(Symbol('x'), Rational(3, 2)), Symbol('y')))\")"
+ },
+ {
+  "key": [
+   "test_meijer_result_polar_projection",
+   "(x+y)*sqrt(x)",
+   "meijerint_indefinite"
+  ],
+  "sympy_sha256": "a35a0c914227e754247398e4f2d44a57449b84eec7368c43ef7f5c56c02e1461",
+  "bela_sha256": "ac8ab848753430250e075fbd943379abee4a6aeb0b160253be97b6f06f6bcd7b",
+  "bela_outcome": "('ok', \"Piecewise(ExprCondPair(Add(Mul(Integer(-1), Rational(4, 15), Pow(Symbol('y'), Rational(5, 2)), Pow(Add(Integer(-1), Mul(Pow(Symbol('y'), Integer(-1)), Add(Symbol('x'), Symbol('y')))), Rational(1, 2))), Mul(Integer(-1), Rational(2, 15), Pow(Symbol('y'), Rational(3, 2)), Pow(Add(Integer(-1), Mul(Pow(Symbol('y'), Integer(-1)), Add(Symbol('x'), Symbol('y')))), Rational(1, 2)), Add(Symbol('x'), Symbol('y'))), Mul(Rational(2, 5), Pow(Symbol('y'), Rational(1, 2)), Pow(Add(Integer(-1), Mul(Pow(Symbol('y'), Integer(-1)), Add(Symbol('x'), Symbol('y')))), Rational(1, 2)), Pow(Add(Symbol('x'), Symbol('y')), Integer(2)))), StrictGreaterThan(Symbol('y'), Integer(0))), ExprCondPair(Integral(Mul(Pow(Symbol('x'), Rational(1, 2)), Add(Symbol('x'), Symbol('y'))), Tuple(Symbol('x'))), true))\")"
+ },
+ {
+  "key": [
+   "test_meijer_dispatch",
+   "1/(x*sqrt(1 - x**2))"
+  ],
+  "sympy_sha256": "eef69e0ee14153829768625cf9374ade2c332eb326c56d4e3addc81f1f6168f9",
+  "bela_sha256": "5a1024cb6fc6286e990da774f0766752b78a5dc30ef5436f472dff5cfa1542f9",
+  "bela_outcome": "Mul(Integer(-1), acosh(Pow(Pow(Symbol('x'), Integer(2)), Rational(-1, 2))))"
+ },
+ {
+  "key": [
+   "test_meijer_integration_foundation",
+   "meijerint_indefinite(erf(x**3), x)"
+  ],
+  "sympy_sha256": "58ee64aea12b2408be69a9fcf90cc3fecb96e3bf3f96f68283c105d49516b3d1",
+  "bela_sha256": "c838ba2cd297a41a54c5026471cd309d24e5c5a0f46f8be688852a620f10c5b7",
+  "bela_outcome": "Add(Mul(Integer(-1), Rational(2, 3), Pow(pi, Rational(-1, 2)), Pow(Symbol('x'), Integer(4)), Pow(Pow(Symbol('x'), Integer(6)), Rational(-2, 3)), gamma(Rational(2, 3)), Pow(gamma(Rational(5, 3)), Integer(-1)), lowergamma(Rational(2, 3), Pow(Symbol('x'), Integer(6)))), Mul(Rational(2, 3), Symbol('x'), erf(Pow(Symbol('x'), Integer(3))), gamma(Rational(2, 3)), Pow(gamma(Rational(5, 3)), Integer(-1))))"
+ },
+ {
+  "key": [
+   "test_meijer_exp_lookup_argument",
+   "integrate(exp(x**3),x)"
+  ],
+  "sympy_sha256": "ae08681c872653d73cfe9a348d7e150638a92c2bc3af53e6c38b5e6c4be9c486",
+  "bela_sha256": "0fef439da349e9173f32469334a27039c7bb29a4fbd680eae7c762cadb031e22",
+  "bela_outcome": "Mul(Rational(1, 9), Symbol('x'), Pow(Mul(Integer(-1), Pow(Symbol('x'), Integer(3))), Rational(-1, 3)), gamma(Rational(1, 3)), Pow(gamma(Rational(4, 3)), Integer(-1)), lowergamma(Rational(1, 3), Mul(Integer(-1), Pow(Symbol('x'), Integer(3)))))"
+ },
+ {
+  "key": [
+   "test_meijer_exp_lookup_argument",
+   "integrate(exp(2*x**3),x)"
+  ],
+  "sympy_sha256": "1c910e74ebe64be5a828c6344248ae9d844f8d4a122500db79d93c11947dd963",
+  "bela_sha256": "48f37c282bff8ac3174204567ea0eb3d1f518ce0af0c02593417bdc894194f8b",
+  "bela_outcome": "Mul(Rational(1, 18), Pow(Integer(2), Rational(2, 3)), Symbol('x'), Pow(Mul(Integer(-1), Pow(Symbol('x'), Integer(3))), Rational(-1, 3)), gamma(Rational(1, 3)), Pow(gamma(Rational(4, 3)), Integer(-1)), lowergamma(Rational(1, 3), Mul(Integer(-1), Integer(2), Pow(Symbol('x'), Integer(3)))))"
+ },
+ {
+  "key": [
+   "test_meijer_exp_lookup_argument",
+   "integrate(exp(-x**3),x)"
+  ],
+  "sympy_sha256": "98db1fa2afdef8a785196da3123a37b0c29a5ce9473074e4f12fd86dbcab52dd",
+  "bela_sha256": "82b267dd6d818c9e626b2f835e6de8663f1d3d6c397ea9c31c8d2b7031af215e",
+  "bela_outcome": "Mul(Rational(1, 9), Symbol('x'), Pow(Pow(Symbol('x'), Integer(3)), Rational(-1, 3)), gamma(Rational(1, 3)), Pow(gamma(Rational(4, 3)), Integer(-1)), lowergamma(Rational(1, 3), Pow(Symbol('x'), Integer(3))))"
+ },
+ {
+  "key": [
+   "test_meijer_exp_lookup_argument",
+   "integrate(exp(-2*x**3),x)"
+  ],
+  "sympy_sha256": "fe5c5c613000827d2d537af00e82cdb119a8d13bf34b20f5727c8f6c160c3f65",
+  "bela_sha256": "001c7ce6000fca7980036b81ab685500c73d23f2d1269f167cefbce915fb23fd",
+  "bela_outcome": "Mul(Rational(1, 18), Pow(Integer(2), Rational(2, 3)), Symbol('x'), Pow(Pow(Symbol('x'), Integer(3)), Rational(-1, 3)), gamma(Rational(1, 3)), Pow(gamma(Rational(4, 3)), Integer(-1)), lowergamma(Rational(1, 3), Mul(Integer(2), Pow(Symbol('x'), Integer(3)))))"
+ },
+ {
+  "key": [
+   "test_meijer_integration_foundation",
+   "Integral(erf(x**3),x).doit(meijerg=True)"
+  ],
+  "sympy_sha256": "58ee64aea12b2408be69a9fcf90cc3fecb96e3bf3f96f68283c105d49516b3d1",
+  "bela_sha256": "c838ba2cd297a41a54c5026471cd309d24e5c5a0f46f8be688852a620f10c5b7",
+  "bela_outcome": "Add(Mul(Integer(-1), Rational(2, 3), Pow(pi, Rational(-1, 2)), Pow(Symbol('x'), Integer(4)), Pow(Pow(Symbol('x'), Integer(6)), Rational(-2, 3)), gamma(Rational(2, 3)), Pow(gamma(Rational(5, 3)), Integer(-1)), lowergamma(Rational(2, 3), Pow(Symbol('x'), Integer(6)))), Mul(Rational(2, 3), Symbol('x'), erf(Pow(Symbol('x'), Integer(3))), gamma(Rational(2, 3)), Pow(gamma(Rational(5, 3)), Integer(-1))))"
+ },
+ {
+  "key": [
+   "test_meijer_exp_lookup_argument",
+   "integrate(exp(y*x**3),x)"
+  ],
+  "sympy_sha256": "15305d711c063ec67575fbde8ac62d33183a20be73b5753822755fa3a46c39fd",
+  "bela_sha256": "d28e8f9820645d176f7f7e5a2cb8c65294bfa34ff4b146c5e59a88bd7cc84ba6",
+  "bela_outcome": "Mul(Rational(1, 9), Symbol('x'), Pow(Mul(Integer(-1), Pow(Symbol('x'), Integer(3)), Symbol('y')), Rational(-1, 3)), gamma(Rational(1, 3)), Pow(gamma(Rational(4, 3)), Integer(-1)), lowergamma(Rational(1, 3), Mul(Integer(-1), Pow(Symbol('x'), Integer(3)), Symbol('y'))))"
+ },
+ {
+  "key": [
+   "test_meijer_exp_lookup_argument",
+   "integrate(exp(-y*x**3),x)"
+  ],
+  "sympy_sha256": "4bcb9aa52da91606b88b814b53e801ca0f7fac4c970b60fda49480dcc4b5dc98",
+  "bela_sha256": "910a257c8b6b6e2f19d78b88e645a4ccee816de72e1d2f40bd9d3955d9be717e",
+  "bela_outcome": "Mul(Rational(1, 9), Symbol('x'), Pow(Mul(Pow(Symbol('x'), Integer(3)), Symbol('y')), Rational(-1, 3)), gamma(Rational(1, 3)), Pow(gamma(Rational(4, 3)), Integer(-1)), lowergamma(Rational(1, 3), Mul(Pow(Symbol('x'), Integer(3)), Symbol('y'))))"
+ },
+ {
+  "key": [
+   "test_meijer_exp_lookup_argument",
+   "integrate(exp(I*x**3),x)"
+  ],
+  "sympy_sha256": "040edf2b213072fd80f5bdd1b5d4ffb0e0b76a3b083ff3885d0ca1d6a114d2c2",
+  "bela_sha256": "840ef0625d68f3442a57272853f0a53bdf2aac342cc166114adb6ca531fe8ef8",
+  "bela_outcome": "Mul(Rational(1, 9), Symbol('x'), Pow(Mul(Integer(-1), I, Pow(Symbol('x'), Integer(3))), Rational(-1, 3)), gamma(Rational(1, 3)), Pow(gamma(Rational(4, 3)), Integer(-1)), lowergamma(Rational(1, 3), Mul(Integer(-1), I, Pow(Symbol('x'), Integer(3)))))"
+ },
+ {
+  "key": [
+   "test_meijer_exp_lookup_argument",
+   "integrate(x*exp(x**3),x)"
+  ],
+  "sympy_sha256": "21e51bc02c4ed4397b93cf530d092a5a51b1efa4ac0a29db2d8889b2df01f527",
+  "bela_sha256": "d81e6d885e40b222fbb70b4e3820862c763e8e8f1dc7d15dbab3b6e211a4ef81",
+  "bela_outcome": "Mul(Rational(2, 9), Pow(Symbol('x'), Integer(2)), Pow(Mul(Integer(-1), Pow(Symbol('x'), Integer(3))), Rational(-2, 3)), gamma(Rational(2, 3)), Pow(gamma(Rational(5, 3)), Integer(-1)), lowergamma(Rational(2, 3), Mul(Integer(-1), Pow(Symbol('x'), Integer(3)))))"
+ },
+ {
+  "key": [
+   "test_meijer_exp_lookup_argument",
+   "integrate(AccumBounds(-1,1)*exp(x**3),x)"
+  ],
+  "sympy_sha256": "6f3c5e943c49419cc4ca2169f177b5d1c4125d2ab235778289bb7ad69db43222",
+  "bela_sha256": "4c8b8dbccf3e823a2a23db3f12f3941ab573c5afd1b95e41ff7d2e6bf3440e5f",
+  "bela_outcome": "Mul(Mul(Rational(1, 9), Symbol('x'), Pow(Mul(Integer(-1), Pow(Symbol('x'), Integer(3))), Rational(-1, 3)), gamma(Rational(1, 3)), Pow(gamma(Rational(4, 3)), Integer(-1)), lowergamma(Rational(1, 3), Mul(Integer(-1), Pow(Symbol('x'), Integer(3))))), AccumulationBounds(Integer(-1), Integer(1)))"
+ },
+ {
+  "key": [
+   "test_meijer_integration_foundation",
+   "meijerint_indefinite(sqrt(x)*exp(x**2),x)"
+  ],
+  "sympy_sha256": "f4e32085c5f876c5d29d1ddcc8db63bb590b80dd7b200a586c3453a9babb1999",
+  "bela_sha256": "ea6aa0484596af04c79490fecd0739f8b470426019275ed02e3c85ddc41b4ef4",
+  "bela_outcome": "Mul(Rational(3, 8), Pow(Symbol('x'), Rational(3, 2)), Pow(Mul(Integer(-1), Pow(Symbol('x'), Integer(2))), Rational(-3, 4)), gamma(Rational(3, 4)), Pow(gamma(Rational(7, 4)), Integer(-1)), lowergamma(Rational(3, 4), Mul(Integer(-1), Pow(Symbol('x'), Integer(2)))))"
+ },
+ {
+  "key": [
+   "test_meijer_exp_lookup_argument",
+   "integrate(-exp((2*x)**(-2/I)),x)"
+  ],
+  "sympy_sha256": "af8c5332c5ad8478dab2099a746929c39079090286da6aa088c5423edc605c0e",
+  "bela_sha256": "6d100d09cbffb0114d45d84948724237c8dee1343faf63ec465864c876e2e4d7",
+  "bela_outcome": "Mul(Rational(1, 4), Symbol('x'), Pow(Mul(Integer(-1), Pow(Integer(2), Mul(Integer(2), I)), Pow(Symbol('x'), Mul(Integer(2), I))), Mul(Rational(1, 2), I)), gamma(Mul(Integer(-1), Rational(1, 2), I)), Pow(gamma(Add(Integer(1), Mul(Integer(-1), Rational(1, 2), I))), Integer(-1)), lowergamma(Mul(Integer(-1), Rational(1, 2), I), Mul(Integer(-1), Pow(Integer(2), Mul(Integer(2), I)), Pow(Symbol('x'), Mul(Integer(2), I)))))"
+ },
+ {
+  "key": [
+   "test_heurisch",
+   "exp(x**2)*sqrt(x)",
+   "integrate"
+  ],
+  "sympy_sha256": "f4e32085c5f876c5d29d1ddcc8db63bb590b80dd7b200a586c3453a9babb1999",
+  "bela_sha256": "ea6aa0484596af04c79490fecd0739f8b470426019275ed02e3c85ddc41b4ef4",
+  "bela_outcome": "Mul(Rational(3, 8), Pow(Symbol('x'), Rational(3, 2)), Pow(Mul(Integer(-1), Pow(Symbol('x'), Integer(2))), Rational(-3, 4)), gamma(Rational(3, 4)), Pow(gamma(Rational(7, 4)), Integer(-1)), lowergamma(Rational(3, 4), Mul(Integer(-1), Pow(Symbol('x'), Integer(2)))))"
+ },
+ {
+  "key": [
+   "test_hyperexpand_formulae",
+   "integrate(asec(x), x)"
+  ],
+  "sympy_sha256": "06925aec24124ccf69d38a85c0d8a0fe3ac3d6ac089f08f0a7973ddaf832f461",
+  "bela_sha256": "0cb5b49ef25622e74e69623e9904e6d1e92e052e67522bbb037d01dee496a4a2",
+  "bela_outcome": "Add(Mul(Symbol('x'), asec(Symbol('x'))), Mul(Integer(-1), acosh(Pow(Pow(Symbol('x'), Integer(2)), Rational(1, 2)))))"
+ },
+ {
+  "key": [
+   "test_fuzz_exceptions",
+   "integrate(exp(x)*x**(1/Symbol('y')),x)"
+  ],
+  "sympy_sha256": "a640c26002ce22611086063e0bef75030ab666caea6e39252039f990f7e098d6",
+  "bela_sha256": "543f0a9eebd2fcea58f13db987296205f43c6d3da20ed34b5cc5379f5245e7a3",
+  "bela_outcome": "Add(Mul(Pow(Symbol('x'), Add(Integer(1), Pow(Symbol('y'), Integer(-1)))), Pow(Mul(Integer(-1), Symbol('x')), Add(Integer(-1), Mul(Integer(-1), Pow(Symbol('y'), Integer(-1))))), gamma(Add(Integer(1), Pow(Symbol('y'), Integer(-1)))), Pow(gamma(Add(Integer(2), Pow(Symbol('y'), Integer(-1)))), Integer(-1)), lowergamma(Add(Integer(1), Pow(Symbol('y'), Integer(-1))), Mul(Integer(-1), Symbol('x')))), Mul(Pow(Symbol('x'), Add(Integer(1), Pow(Symbol('y'), Integer(-1)))), Pow(Symbol('y'), Integer(-1)), Pow(Mul(Integer(-1), Symbol('x')), Add(Integer(-1), Mul(Integer(-1), Pow(Symbol('y'), Integer(-1))))), gamma(Add(Integer(1), Pow(Symbol('y'), Integer(-1)))), Pow(gamma(Add(Integer(2), Pow(Symbol('y'), Integer(-1)))), Integer(-1)), lowergamma(Add(Integer(1), Pow(Symbol('y'), Integer(-1))), Mul(Integer(-1), Symbol('x')))))"
+ },
+ {
+  "key": [
+   "test_meijer_lifted_parameters",
+   "besselk(log(z), x)",
+   "integrate"
+  ],
+  "sympy_sha256": "4d0b31cb9cee131b8cb9456b390cedb90a95de048293bf0d31e4240356b5a9e2",
+  "bela_sha256": "4eb18494cb17b54b101ac49c2aec50c6fbc530504bb96627d02a38ec75adfa65",
+  "bela_outcome": "('ok', \"Integral(besselk(log(Symbol('z')), Symbol('x')), Tuple(Symbol('x')))\")"
+ },
+ {
+  "key": [
+   "test_meijer_lifted_parameters",
+   "bessely(Abs(z), x)",
+   "integrate"
+  ],
+  "sympy_sha256": "dae2c541f0e92d0ef8302b4dae19ed4d7d273cd7e42a932a85b1c4862015b69b",
+  "bela_sha256": "83f2e2dd0ba376f8db1c37b0d6ab7ebe007e9b3ee341cba6bbafd3f8407ef3d3",
+  "bela_outcome": "('ok', \"Integral(bessely(Abs(Symbol('z')), Symbol('x')), Tuple(Symbol('x')))\")"
+ },
+ {
+  "key": [
+   "test_meijer_lifted_parameters",
+   "besselk(log(z), x)",
+   "meijerint_indefinite"
+  ],
+  "sympy_sha256": "4d0b31cb9cee131b8cb9456b390cedb90a95de048293bf0d31e4240356b5a9e2",
+  "bela_sha256": "fe234ee9e90f826bb609242ba2d1d58d5296d295d03801d6305c1621ace6e0a6",
+  "bela_outcome": "('ok', 'None')"
+ },
+ {
+  "key": [
+   "test_meijer_lifted_parameters",
+   "bessely(Abs(z), x)",
+   "meijerint_indefinite"
+  ],
+  "sympy_sha256": "dae2c541f0e92d0ef8302b4dae19ed4d7d273cd7e42a932a85b1c4862015b69b",
+  "bela_sha256": "fe234ee9e90f826bb609242ba2d1d58d5296d295d03801d6305c1621ace6e0a6",
+  "bela_outcome": "('ok', 'None')"
+ },
+ {
+  "key": [
+   "test_meijer_residual_hyper",
+   "bessely(n,x)",
+   "{}"
+  ],
+  "sympy_sha256": "722d810e3538a2122393954eb1b159e4c408a1ab37049e9b3f5d6965e177c661",
+  "bela_sha256": "2b9365b3a8a4f21378df4644b7b63ef1bb74a2e2adf5f4d2f678580f5067fd54",
+  "bela_outcome": "Integral(bessely(Symbol('n'), Symbol('x')), Tuple(Symbol('x')))"
+ },
+ {
+  "key": [
+   "test_meijer_residual_hyper",
+   "besselk(n,x)",
+   "{}"
+  ],
+  "sympy_sha256": "3bff0ac2ee33bb84f350aad7a07bd4627b90b088667eace0af4b40c4695b148d",
+  "bela_sha256": "a067e20ae818264504485ad00df9f3ed7c2daa7fb179febe6bf9a471e491dd76",
+  "bela_outcome": "Integral(besselk(Symbol('n'), Symbol('x')), Tuple(Symbol('x')))"
+ },
+ {
+  "key": [
+   "test_meijer_residual_hyper",
+   "bessely(n,2*x)",
+   "{}"
+  ],
+  "sympy_sha256": "458444127b43b7841d41e9a35774889de836de1230271c252137c161d125d7d4",
+  "bela_sha256": "aa6bfed808c5f587e69cbe158fd8bbb1128eed5a7eee82cf4f1732bf3fff57a0",
+  "bela_outcome": "Integral(bessely(Symbol('n'), Mul(Integer(2), Symbol('x'))), Tuple(Symbol('x')))"
+ },
+ {
+  "key": [
+   "test_meijer_residual_hyper",
+   "besselk(n,2*x)",
+   "{}"
+  ],
+  "sympy_sha256": "810f83379dc35861694feb6fa17e76a6ed9b99db945d722aadaedc14411d893d",
+  "bela_sha256": "f105b3487a41ee1d64b854072ce0da6464d2af4edf5814cf5bf36353a437c5e7",
+  "bela_outcome": "Integral(besselk(Symbol('n'), Mul(Integer(2), Symbol('x'))), Tuple(Symbol('x')))"
+ },
+ {
+  "key": [
+   "test_meijer_residual_hyper",
+   "bessely(n,x)",
+   "{'real': True}"
+  ],
+  "sympy_sha256": "75870487c75337e5cd9078809646ec59b17ede6b2dfaa692546ea678b4ab8f37",
+  "bela_sha256": "a48795fa2c15e356ef9d6b2a20ca2ce59dfe62b71778a90be5e448fe7d65072a",
+  "bela_outcome": "Integral(bessely(Symbol('n', real=True), Symbol('x')), Tuple(Symbol('x')))"
+ },
+ {
+  "key": [
+   "test_meijer_residual_hyper",
+   "besselk(n,x)",
+   "{'real': True}"
+  ],
+  "sympy_sha256": "614397b703a3231efc2117d11e61c5a4ab6a483dc94b1fb975ea0a7eff41b603",
+  "bela_sha256": "fe535cbf9691a97e23a7ea0cfcd96ae3f88c937c7b7e4937ccf772baecc2d0ad",
+  "bela_outcome": "Integral(besselk(Symbol('n', real=True), Symbol('x')), Tuple(Symbol('x')))"
+ },
+ {
+  "key": [
+   "test_meijer_residual_hyper",
+   "bessely(n,2*x)",
+   "{'real': True}"
+  ],
+  "sympy_sha256": "6485b059a8d16a69c602f2b1fbbe27623beba9375352259b52c269e13b9758f0",
+  "bela_sha256": "96cc1faf2abdcf603de722870c3e0e305f979dfb615fb243b06eb63a7643f35d",
+  "bela_outcome": "Integral(bessely(Symbol('n', real=True), Mul(Integer(2), Symbol('x'))), Tuple(Symbol('x')))"
+ },
+ {
+  "key": [
+   "test_meijer_residual_hyper",
+   "besselk(n,2*x)",
+   "{'real': True}"
+  ],
+  "sympy_sha256": "0f831466483eaba1e416139e9de611c0a037d907554024152a5b90b85940076c",
+  "bela_sha256": "d100ace3f4162b286eedf1d87999e50fb45b994613e3ccdee2d293db7959ddaa",
+  "bela_outcome": "Integral(besselk(Symbol('n', real=True), Mul(Integer(2), Symbol('x'))), Tuple(Symbol('x')))"
+ },
+ {
+  "key": [
+   "test_meijer_indefinite_polar_powdenest",
+   "(z*x**2 - 2)**Rational(1,3)",
+   "integrate"
+  ],
+  "sympy_sha256": "4728826af53b069f5a11cc590c3a6f4c278018224b5dd6d25de94c6a740a8394",
+  "bela_sha256": "df9bc54315d2a7347d8a0b6cd35bc3db70c8cb4d81546add66e67497aecfe067",
+  "bela_outcome": "('ok', \"Integral(Pow(Add(Mul(Pow(Symbol('x'), Integer(2)), Symbol('z')), Integer(-2)), Rational(1, 3)), Tuple(Symbol('x')))\")"
+ },
+ {
+  "key": [
+   "test_meijer_indefinite_polar_powdenest",
+   "(z*x**2 - 3)**Rational(2,3)",
+   "integrate"
+  ],
+  "sympy_sha256": "9708c9c206cb0d6b8bed72e58df214a1fe4babb575d31256da0d8952437a4dde",
+  "bela_sha256": "939247269b4e63dcdd6a9f57520da6e5e5eaa7ac65338cba0a6bb7374fbda31e",
+  "bela_outcome": "('ok', \"Integral(Pow(Add(Mul(Pow(Symbol('x'), Integer(2)), Symbol('z')), Integer(-3)), Rational(2, 3)), Tuple(Symbol('x')))\")"
+ },
+ {
+  "key": [
+   "test_meijer_indefinite_polar_powdenest",
+   "(z*x**2 - 2)**Rational(1,3)",
+   "meijerint_indefinite"
+  ],
+  "sympy_sha256": "4728826af53b069f5a11cc590c3a6f4c278018224b5dd6d25de94c6a740a8394",
+  "bela_sha256": "fe234ee9e90f826bb609242ba2d1d58d5296d295d03801d6305c1621ace6e0a6",
+  "bela_outcome": "('ok', 'None')"
+ },
+ {
+  "key": [
+   "test_meijer_indefinite_polar_powdenest",
+   "(z*x**2 - 3)**Rational(2,3)",
+   "meijerint_indefinite"
+  ],
+  "sympy_sha256": "9708c9c206cb0d6b8bed72e58df214a1fe4babb575d31256da0d8952437a4dde",
+  "bela_sha256": "fe234ee9e90f826bb609242ba2d1d58d5296d295d03801d6305c1621ace6e0a6",
+  "bela_outcome": "('ok', 'None')"
+ },
+ {
+  "key": [
+   "test_fuzz_campaign3_findings",
+   "Abs(2*x - 1)**cos(y)",
+   "integrate(E, x)"
+  ],
+  "sympy_sha256": "051c3ab4dd3963e4966efd38c21dd0bd347697e3557357070f847f6d5a4f9d6e",
+  "bela_sha256": "b64d920bed48b2eff1412b97a65a8a0f06862d7ad7416b93183ef9b4b74fe767",
+  "bela_outcome": "Integral(Pow(Abs(Add(Mul(Integer(2), Symbol('x')), Integer(-1))), cos(Symbol('y'))), Tuple(Symbol('x')))"
+ },
+ {
+  "key": [
+   "test_meijer_lifted_parameters",
+   "bessely(Abs(log(z/n)), y*(2*x + E)/3)",
+   "integrate"
+  ],
+  "sympy_sha256": "4e145ae0458d8a7196f2a234bddf5b232179a8bc73825f79dbf5ff1c42992355",
+  "bela_sha256": "4cbfc9df7531290f2d13117adf069dd15d591a387cd333e3496406b0e0d2bd20",
+  "bela_outcome": "('ok', \"Integral(bessely(Abs(log(Mul(Pow(Symbol('n', negative=True), Integer(-1)), Symbol('z')))), Mul(Rational(1, 3), Symbol('y'), Add(Mul(Integer(2), Symbol('x')), E))), Tuple(Symbol('x')))\")"
+ },
+ {
+  "key": [
+   "test_meijer_lifted_parameters",
+   "bessely(Abs(log(z/n)), y*(2*x + E)/3)",
+   "meijerint_indefinite"
+  ],
+  "sympy_sha256": "4e145ae0458d8a7196f2a234bddf5b232179a8bc73825f79dbf5ff1c42992355",
+  "bela_sha256": "d9edb0158b7180b9f228c256f357f49e3dc186c191819ad9e86f36c7fdbb894d",
+  "bela_outcome": "('ok', \"Integral(bessely(Abs(log(Mul(Pow(Symbol('n', negative=True), Integer(-1)), Symbol('z')))), Mul(Rational(2, 3), Symbol('x'), Symbol('y'))), Tuple(Symbol('x'), Add(Symbol('x'), Mul(Rational(1, 2), E))))\")"
+ },
+ {
+  "key": [
+   "test_fuzz_exceptions",
+   "integrate(exp(x)*(x+1)**(1/Symbol('y')),x)"
+  ],
+  "bug": 27,
+  "sympy_sha256": "a67ae4d1940b7128ab2a36f637329caab0e4f0584aea8c6d210d8c983f9902c6",
+  "bela_sha256": "c5529a6e8fcd9b44b774853865846fc1abcf202e178a5370565e35e9b728650a",
+  "bela_outcome": "Integral(Mul(Pow(Add(Symbol('x'), Integer(1)), Pow(Symbol('y'), Integer(-1))), exp(Symbol('x'))), Tuple(Symbol('x')))"
+ },
+ {
+  "key": [
+   "test_fuzz_exceptions",
+   "integrate(x+exp(x)*(x+100)**(Symbol('k',integer=True)/Symbol('y')),x)"
+  ],
+  "bug": 27,
+  "sympy_sha256": "a67ae4d1940b7128ab2a36f637329caab0e4f0584aea8c6d210d8c983f9902c6",
+  "bela_sha256": "fe46a33673ce45206297c607015c9bd3b82fbfbe259bcf078219f6ae2e66dec6",
+  "bela_outcome": "Integral(Add(Symbol('x'), Mul(Pow(Add(Symbol('x'), Integer(100)), Mul(Symbol('k', integer=True), Pow(Symbol('y'), Integer(-1)))), exp(Symbol('x')))), Tuple(Symbol('x')))"
+ },
+ {
+  "key": [
+   "test_fuzz_exceptions",
+   "integrate(Rational(209,2)*Float('0.1',60)/-2*Symbol('r',real=True)+exp(x-7)*(x+100)**(Symbol('k',integer=True)/Symbol('y')),x)"
+  ],
+  "bug": 27,
+  "sympy_sha256": "a67ae4d1940b7128ab2a36f637329caab0e4f0584aea8c6d210d8c983f9902c6",
+  "bela_sha256": "ed81b5de5c13f2531e980a206b964b42460c23605c760d9f0416f9a31a8da94b",
+  "bela_outcome": "Add(Mul(Integer(-1), Float('5.22499999999999999999999999999999999999999999999999999999999963', precision=203), Symbol('r', real=True), Symbol('x')), Mul(Pow(Add(Mul(Integer(-1), Symbol('x')), Integer(-100)), Mul(Integer(-1), Symbol('k', integer=True), Pow(Symbol('y'), Integer(-1)))), Pow(Add(Symbol('x'), Integer(100)), Mul(Symbol('k', integer=True), Pow(Symbol('y'), Integer(-1)))), exp(Integer(-107)), uppergamma(Add(Mul(Symbol('k', integer=True), Pow(Symbol('y'), Integer(-1))), Integer(1)), Add(Mul(Integer(-1), Symbol('x')), Integer(-100)))))"
+ },
+ {
+  "key": ["test_meijer_augmented_parameters", "besselk(0,x)", "integrate"],
+  "sympy_sha256": "930c56726a25523815feb25d6bb13ac5a113f4fbb8967de3c9ea430e76d54a9b",
+  "bela_sha256": "d38f9f8e2c11df5747b9e9b30844c43a3444f01a0f0147c2ec4e82fbbac46dd1",
+  "bela_outcome": "('ok', \"Integral(besselk(Integer(0), Symbol('x')), Tuple(Symbol('x')))\")"
+ },
+ {
+  "key": ["test_meijer_augmented_parameters", "besselk(0,x)", "meijerint_indefinite"],
+  "sympy_sha256": "930c56726a25523815feb25d6bb13ac5a113f4fbb8967de3c9ea430e76d54a9b",
+  "bela_sha256": "fe234ee9e90f826bb609242ba2d1d58d5296d295d03801d6305c1621ace6e0a6",
+  "bela_outcome": "('ok', 'None')"
+ },
+ {
+  "key": ["test_meijer_residual_hyper", "besselk(0,x)", "{}"],
+  "sympy_sha256": "a3339c927a7d50aba711e837aff6636f0edbb8a1c17fd57a5bd2e8536cded6a8",
+  "bela_sha256": "ee77424dcdcec050a46190d8d4eba51aa8898ebf836517acf001a4cc70e8d2cc",
+  "bela_outcome": "Integral(besselk(Integer(0), Symbol('x')), Tuple(Symbol('x')))"
+ },
+ {
+  "key": ["test_meijer_residual_hyper", "bessely(0,x)", "{}"],
+  "sympy_sha256": "56b0b55990e205b9a13242db86d0fd8299433330ee458179847418fb115596f3",
+  "bela_sha256": "2d00bb36eaad1e05a3b3e68ab3f53c08c654a862cf72bc2ec1eef0d507d68ac7",
+  "bela_outcome": "Integral(bessely(Integer(0), Symbol('x')), Tuple(Symbol('x')))"
+ },
+ {
+  "key": [
+   "test_meijer_compact_support",
+   "integrate(Heaviside(x - 1), (x, 0, 2))"
+  ],
+  "sympy_sha256": "4befb568c14ea3a3d8f27f198227509f947101e085efc2aacc056b667ed8595e",
+  "bela_sha256": "d96363b310b0db1bf9a66221363c5e1db946342a9455000c8e571dded86a5a80",
+  "bela_outcome": "Integer(1)"
+ },
+ {
+  "key": [
+   "test_meijer_compact_support",
+   "integrate(Heaviside(x - 3), (x, 0, 5))"
+  ],
+  "sympy_sha256": "788a7e4ae6c612e8a23da935699151432732bb93b5c7e6d7119f49aa15d15cec",
+  "bela_sha256": "189a6f4e839a7bd447d4a3cc599438b5db078422db5a2233c5fd683b32d31e70",
+  "bela_outcome": "Integer(2)"
+ },
+ {
+  "key": [
+   "test_meijer_compact_support",
+   "integrate(x*Heaviside(2 - x), (x, 0, 5))"
+  ],
+  "sympy_sha256": "8273295108041426aeb8db5181efa9b8bfd4ea42ce1070189adfbfaa07bdeb18",
+  "bela_sha256": "189a6f4e839a7bd447d4a3cc599438b5db078422db5a2233c5fd683b32d31e70",
+  "bela_outcome": "Integer(2)"
+ },
+ {
+  "key": [
+   "test_meijer_compact_support",
+   "integrate(DiracDelta(x - y)*DiracDelta(y - z)*Heaviside(1 - x), (x, 0, 1), (y, 0, 1), (z, 0, 1))"
+  ],
+  "sympy_sha256": "396f92ee99f9788beee5ea4fdd432ad527a014dcabe13515e6b831ee88c9c645",
+  "bela_sha256": "d96363b310b0db1bf9a66221363c5e1db946342a9455000c8e571dded86a5a80",
+  "bela_outcome": "Integer(1)"
+ },
+ {
+  "key": [
+   "test_meijer_truncated_powers",
+   "integrate((1 - x)*Heaviside(1 - x), x)"
+  ],
+  "sympy_sha256": "7c7e100c59695f335dde970fd974d4bd4f97493afdbb1987eca5325f1eac75d7",
+  "bela_sha256": "37ebc0f190d61a443ed488619f72a051b8439d6c64a84946e2bd08eea1402a1a",
+  "bela_outcome": "Mul(Add(Mul(Integer(-1), Rational(1, 2), Pow(Symbol('x'), Integer(2))), Symbol('x'), Rational(-1, 2)), Heaviside(Add(Integer(1), Mul(Integer(-1), Symbol('x')))))"
+ },
+ {
+  "key": [
+   "test_meijer_truncated_powers",
+   "integrate((1 - x)*Heaviside(1 - x), (x, 0, 3))"
+  ],
+  "sympy_sha256": "19a58cac1a27292925a71385c622bdc7042ec769caeeb0d75d9eb6c4be4b7745",
+  "bela_sha256": "08a5aec455987723721b71b329679d77dbab754119cd636add3a6c986a5fa2c5",
+  "bela_outcome": "Rational(1, 2)"
+ },
+ {
+  "key": [
+   "test_meijer_truncated_powers",
+   "integrate(Heaviside(1 - x), x)"
+  ],
+  "sympy_sha256": "f3f7ac5b4d6b51fb5508af76f3d1e8ed2a3f47bd21124d9bd7314d08f906af49",
+  "bela_sha256": "d833f1e95201be8b75a12b23ac7045cd107970c77eaa52ce9eee0c1ce82bd6c3",
+  "bela_outcome": "Mul(Add(Symbol('x'), Integer(-1)), Heaviside(Add(Integer(1), Mul(Integer(-1), Symbol('x')))))"
+ },
+ {
+  "key": [
+   "test_meijer_truncated_powers",
+   "integrate((2 - x)*Heaviside(2 - x), x)"
+  ],
+  "sympy_sha256": "6de266d082e41b01e101020d4dc8f32ce085d4b9c7735a7723045d6d9f84f639",
+  "bela_sha256": "662081dd20aaeefa0ed2912c9c93bc8abd440baea4d613c203ee8eba8aee94f1",
+  "bela_outcome": "Mul(Add(Mul(Integer(-1), Rational(1, 2), Pow(Symbol('x'), Integer(2))), Mul(Integer(2), Symbol('x')), Integer(-2)), Heaviside(Add(Integer(2), Mul(Integer(-1), Symbol('x')))))"
+ },
+ {
+  "key": [
+   "test_meijer_truncated_powers",
+   "integrate((1 - x)**2*Heaviside(1 - x), x)"
+  ],
+  "sympy_sha256": "8a6d94617d8fabbe69731fc430e66e179fea9c1b1244ddac772f9d24068fd129",
+  "bela_sha256": "4ed22d092b5fcca5e095fecc646b8cc52ffcba5c7ddb8cf08e93b518490cf7c9",
+  "bela_outcome": "Mul(Add(Mul(Rational(1, 3), Pow(Symbol('x'), Integer(3))), Mul(Integer(-1), Pow(Symbol('x'), Integer(2))), Symbol('x'), Rational(-1, 3)), Heaviside(Add(Integer(1), Mul(Integer(-1), Symbol('x')))))"
+ },
+ {
+  "key": [
+   "test_heaviside_polar_scale",
+   "x+y",
+   "integrate"
+  ],
+  "sympy_sha256": "0ca9f1a4c77ee36a4c244359768fb0c8a9ec10267cda7222de09401fc5078f06",
+  "bela_sha256": "afe33005d3f736db888357c511dd92e6ae21cc39ffea3d811b4c6e32f205285e",
+  "bela_outcome": "('ok', \"Mul(Add(Symbol('x'), Symbol('y')), Heaviside(Add(Symbol('x'), Symbol('y'))))\")"
+ },
+ {
+  "key": [
+   "test_heaviside_polar_scale",
+   "y-x",
+   "integrate"
+  ],
+  "sympy_sha256": "7f45b01c4dbd0aa40e5917c9a3c4af881b954cdc7dc0661f4cd8109c2e14922a",
+  "bela_sha256": "34b7d0de67ffd1f6b4ab50ea83d8f409a3368fafda56312b193b94fa798ad265",
+  "bela_outcome": "('ok', \"Mul(Add(Symbol('x'), Mul(Integer(-1), Symbol('y'))), Heaviside(Add(Mul(Integer(-1), Symbol('x')), Symbol('y'))))\")"
+ },
+ {
+  "key": [
+   "test_heaviside_polar_scale",
+   "x-y",
+   "integrate"
+  ],
+  "sympy_sha256": "92f4d8274faf8381d6669828120cd51ca6522e4931c6b89649595ea0861a8c90",
+  "bela_sha256": "18fee2bc13fc6a1edc1513ace355080d8b2ae38576dde2a46518c2f110ac5ae3",
+  "bela_outcome": "('ok', \"Mul(Add(Symbol('x'), Mul(Integer(-1), Symbol('y'))), Heaviside(Add(Symbol('x'), Mul(Integer(-1), Symbol('y')))))\")"
+ },
+ {
+  "key": [
+   "test_heaviside_polar_scale",
+   "-x-y",
+   "integrate"
+  ],
+  "sympy_sha256": "4e3deeeb08ed4a591b407157295326584991e5d5cbfa2749f7e59086d2258683",
+  "bela_sha256": "bac87661e73dc39868e3f1b51042afa968751ac0c14031ec9ab7291ff5597515",
+  "bela_outcome": "('ok', \"Mul(Add(Symbol('x'), Symbol('y')), Heaviside(Add(Mul(Integer(-1), Symbol('x')), Mul(Integer(-1), Symbol('y')))))\")"
+ },
+ {
+  "key": [
+   "test_heaviside_polar_scale",
+   "x+2",
+   "integrate"
+  ],
+  "sympy_sha256": "85f951d4e4ea5015cb8497a0fce5e32fe24d9e217b46017e5bb6a65608b9ff57",
+  "bela_sha256": "8cb1bcc3e2380f954dabf12b358ae260407cf518d63c805ad49042a470e77a87",
+  "bela_outcome": "('ok', \"Mul(Add(Symbol('x'), Integer(2)), Heaviside(Add(Symbol('x'), Integer(2))))\")"
+ },
+ {
+  "key": [
+   "test_heaviside_polar_scale",
+   "2-x",
+   "integrate"
+  ],
+  "sympy_sha256": "8b4cc1ace7baee3027a9de75ede76d0086504fba622c62e6bdc26eb082735a39",
+  "bela_sha256": "716470a94814c01dce72fd5b44a60070d3cd8b64cf185b66458ca4ea28cf13ea",
+  "bela_outcome": "('ok', \"Mul(Add(Symbol('x'), Integer(-2)), Heaviside(Add(Integer(2), Mul(Integer(-1), Symbol('x')))))\")"
+ },
+ {
+  "key": [
+   "test_heaviside_polar_scale",
+   "x-2",
+   "integrate"
+  ],
+  "sympy_sha256": "79a8f32625c62fe9a65ff30645343410053c4e0bcc5897a93795af5848298c70",
+  "bela_sha256": "b952276f70ed3fa6d42b4ea9251309e614ee249057c1599a0caf6c625b9cad12",
+  "bela_outcome": "('ok', \"Mul(Add(Symbol('x'), Integer(-2)), Heaviside(Add(Symbol('x'), Integer(-2))))\")"
+ },
+ {
+  "key": [
+   "test_heaviside_polar_scale",
+   "-2-x",
+   "integrate"
+  ],
+  "sympy_sha256": "f6fd7c109a6c0370a1d121f3b7c526b6b93ee78d7759ef4e478b86896fe846b1",
+  "bela_sha256": "7f8bf35460bd9560c62d6f2152564c93c3fc888bd59bdfbd1b7e2d1726613959",
+  "bela_outcome": "('ok', \"Mul(Add(Symbol('x'), Integer(2)), Heaviside(Add(Mul(Integer(-1), Symbol('x')), Integer(-2))))\")"
+ },
+ {
+  "key": [
+   "test_heaviside_polar_scale",
+   "x+y",
+   "meijerint_indefinite"
+  ],
+  "sympy_sha256": "0ca9f1a4c77ee36a4c244359768fb0c8a9ec10267cda7222de09401fc5078f06",
+  "bela_sha256": "fe234ee9e90f826bb609242ba2d1d58d5296d295d03801d6305c1621ace6e0a6",
+  "bela_outcome": "('ok', 'None')"
+ },
+ {
+  "key": [
+   "test_heaviside_polar_scale",
+   "y-x",
+   "meijerint_indefinite"
+  ],
+  "sympy_sha256": "7f45b01c4dbd0aa40e5917c9a3c4af881b954cdc7dc0661f4cd8109c2e14922a",
+  "bela_sha256": "fe234ee9e90f826bb609242ba2d1d58d5296d295d03801d6305c1621ace6e0a6",
+  "bela_outcome": "('ok', 'None')"
+ },
+ {
+  "key": [
+   "test_heaviside_polar_scale",
+   "x-y",
+   "meijerint_indefinite"
+  ],
+  "sympy_sha256": "92f4d8274faf8381d6669828120cd51ca6522e4931c6b89649595ea0861a8c90",
+  "bela_sha256": "fe234ee9e90f826bb609242ba2d1d58d5296d295d03801d6305c1621ace6e0a6",
+  "bela_outcome": "('ok', 'None')"
+ },
+ {
+  "key": [
+   "test_heaviside_polar_scale",
+   "-x-y",
+   "meijerint_indefinite"
+  ],
+  "sympy_sha256": "4e3deeeb08ed4a591b407157295326584991e5d5cbfa2749f7e59086d2258683",
+  "bela_sha256": "fe234ee9e90f826bb609242ba2d1d58d5296d295d03801d6305c1621ace6e0a6",
+  "bela_outcome": "('ok', 'None')"
+ },
+ {
+  "key": [
+   "test_heaviside_polar_scale",
+   "x+2",
+   "meijerint_indefinite"
+  ],
+  "sympy_sha256": "85f951d4e4ea5015cb8497a0fce5e32fe24d9e217b46017e5bb6a65608b9ff57",
+  "bela_sha256": "fe234ee9e90f826bb609242ba2d1d58d5296d295d03801d6305c1621ace6e0a6",
+  "bela_outcome": "('ok', 'None')"
+ },
+ {
+  "key": [
+   "test_heaviside_polar_scale",
+   "2-x",
+   "meijerint_indefinite"
+  ],
+  "sympy_sha256": "8b4cc1ace7baee3027a9de75ede76d0086504fba622c62e6bdc26eb082735a39",
+  "bela_sha256": "fe234ee9e90f826bb609242ba2d1d58d5296d295d03801d6305c1621ace6e0a6",
+  "bela_outcome": "('ok', 'None')"
+ },
+ {
+  "key": [
+   "test_heaviside_polar_scale",
+   "x-2",
+   "meijerint_indefinite"
+  ],
+  "sympy_sha256": "79a8f32625c62fe9a65ff30645343410053c4e0bcc5897a93795af5848298c70",
+  "bela_sha256": "fe234ee9e90f826bb609242ba2d1d58d5296d295d03801d6305c1621ace6e0a6",
+  "bela_outcome": "('ok', 'None')"
+ },
+ {
+  "key": [
+   "test_heaviside_polar_scale",
+   "-2-x",
+   "meijerint_indefinite"
+  ],
+  "sympy_sha256": "f6fd7c109a6c0370a1d121f3b7c526b6b93ee78d7759ef4e478b86896fe846b1",
+  "bela_sha256": "fe234ee9e90f826bb609242ba2d1d58d5296d295d03801d6305c1621ace6e0a6",
+  "bela_outcome": "('ok', 'None')"
+ },
+ {
+  "key": [
+   "test_meijer_antecedents",
+   "integrate(1/(x**2/2 + y**2/2 + 1)**2, (x, -oo, oo))"
+  ],
+  "sympy_sha256": "ed3f9b8b9dfb09906c03c18b2ce8c35cf32170b92dd56c17e6d3aefeda9db8f0",
+  "bela_sha256": "e267104b4da917f7e32c190f7ed322fbfa2943b4cf3e0a45f82b02982c82f553",
+  "bela_outcome": "Piecewise(ExprCondPair(Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), pi, Add(Mul(Rational(1, 2), Pow(Symbol('y'), Integer(2))), Integer(1)), Pow(polar_lift(Add(Mul(Rational(1, 2), Pow(Symbol('y'), Integer(2))), Integer(1))), Rational(-5, 2))), StrictLessThan(Abs(arg(Add(Mul(Rational(1, 2), Pow(Symbol('y'), Integer(2))), Integer(1)))), pi)), ExprCondPair(Integral(Pow(Add(Mul(Rational(1, 2), Pow(Symbol('x'), Integer(2))), Mul(Rational(1, 2), Pow(Symbol('y'), Integer(2))), Integer(1)), Integer(-2)), Tuple(Symbol('x'), -oo, oo)), true))"
+ },
+ {
+  "key": [
+   "test_meijer_antecedents",
+   "integrate(1/(x**2 + y**2 + 1), (x, 0, oo))"
+  ],
+  "sympy_sha256": "9322ab786a22398e45d7971d12ccdf39a27e21358432606783397f6578d64828",
+  "bela_sha256": "21d3cd67b87611825af55b002214ccd62fbd49e3e7d3f3630f3c149ea90ab12b",
+  "bela_outcome": "Piecewise(ExprCondPair(Mul(Rational(1, 2), pi, Add(Pow(Symbol('y'), Integer(2)), Integer(1)), Pow(polar_lift(Add(Pow(Symbol('y'), Integer(2)), Integer(1))), Rational(-3, 2))), StrictLessThan(Abs(arg(Add(Pow(Symbol('y'), Integer(2)), Integer(1)))), pi)), ExprCondPair(Integral(Pow(Add(Pow(Symbol('x'), Integer(2)), Pow(Symbol('y'), Integer(2)), Integer(1)), Integer(-1)), Tuple(Symbol('x'), Integer(0), oo)), true))"
+ },
+ {
+  "key": [
+   "test_meijer_antecedents",
+   "integrate(1/(x**2 + y**2 + 1)**2, (x, 0, oo))"
+  ],
+  "sympy_sha256": "091a99da9578c4593fa80ee7e74d06d984dfa0feadc56b07d75c0f17bd0bdf48",
+  "bela_sha256": "d241558e5ea27aa5e8a3b63dd0e2e6a232b5d79f3eac5dcafb187f97668a0859",
+  "bela_outcome": "Piecewise(ExprCondPair(Mul(Rational(1, 4), pi, Add(Pow(Symbol('y'), Integer(2)), Integer(1)), Pow(polar_lift(Add(Pow(Symbol('y'), Integer(2)), Integer(1))), Rational(-5, 2))), StrictLessThan(Abs(arg(Add(Pow(Symbol('y'), Integer(2)), Integer(1)))), pi)), ExprCondPair(Integral(Pow(Add(Pow(Symbol('x'), Integer(2)), Pow(Symbol('y'), Integer(2)), Integer(1)), Integer(-2)), Tuple(Symbol('x'), Integer(0), oo)), true))"
+ },
+ {
+  "key": [
+   "test_meijer_antecedents",
+   "integrate(1/(x**2 + a), (x, 0, oo))"
+  ],
+  "sympy_sha256": "ae14ebfcc4f1699d47811507a89bcde3ca44ed92d0974601c68a5845ea35060c",
+  "bela_sha256": "9038a5b3adc3a8fd819af798a2a6f1f80026a5fe1b2d3e38d15f62b9b61d95e7",
+  "bela_outcome": "Piecewise(ExprCondPair(Mul(Rational(1, 2), pi, Symbol('a'), Pow(polar_lift(Symbol('a')), Rational(-3, 2))), StrictLessThan(Abs(arg(Symbol('a'))), pi)), ExprCondPair(Integral(Pow(Add(Symbol('a'), Pow(Symbol('x'), Integer(2))), Integer(-1)), Tuple(Symbol('x'), Integer(0), oo)), true))"
+ },
+ {
+  "key": [
+   "test_meijer_antecedents",
+   "integrate(1/(x**2 + a)**3, (x, -oo, oo))"
+  ],
+  "sympy_sha256": "34ab0382cf240b5fde242508f41fa0bee18f15d8066149e30d475f9ff3fde5c2",
+  "bela_sha256": "17d3162a598e07f12498b0dfa47ad8c5df21a479d91728474f067ae476369556",
+  "bela_outcome": "Piecewise(ExprCondPair(Mul(Rational(3, 8), pi, Symbol('a'), Pow(polar_lift(Symbol('a')), Rational(-7, 2))), StrictLessThan(Abs(arg(Symbol('a'))), pi)), ExprCondPair(Integral(Pow(Add(Symbol('a'), Pow(Symbol('x'), Integer(2))), Integer(-3)), Tuple(Symbol('x'), -oo, oo)), true))"
+ },
+ {
+  "key": [
+   "test_meijer_antecedents",
+   "integrate(1/(x**4 + a), (x, 0, oo))"
+  ],
+  "sympy_sha256": "4d70a738b2e597316fdb61549e6ffdb4bef94a6f00a26a9dbe2f9b9ffb1dd9d4",
+  "bela_sha256": "a61c3e233835530db30fd2370e62a481649cfd88ff963b02ba08335bcf0d558d",
+  "bela_outcome": "Piecewise(ExprCondPair(Mul(Rational(1, 4), Pow(Integer(2), Rational(1, 2)), pi, Symbol('a'), Pow(polar_lift(Symbol('a')), Rational(-7, 4))), StrictLessThan(Abs(arg(Symbol('a'))), pi)), ExprCondPair(Integral(Pow(Add(Symbol('a'), Pow(Symbol('x'), Integer(4))), Integer(-1)), Tuple(Symbol('x'), Integer(0), oo)), true))"
+ },
+ {
+  "key": [
+   "test_meijer_antecedents",
+   "integrate(x/(x**2 + a)**2, (x, 0, oo))"
+  ],
+  "sympy_sha256": "8b1ea75287f58923d4f3a8da924c50e7516d82ccca1e44629746e3f3e6027170",
+  "bela_sha256": "bd04e1dd81fbe2f95c6c2bc2fbe68e37202061d6a9d20a8cf35fa17447f8c542",
+  "bela_outcome": "Piecewise(ExprCondPair(Mul(Rational(1, 2), Pow(Symbol('a'), Integer(-1))), StrictLessThan(Abs(arg(Symbol('a'))), pi)), ExprCondPair(Integral(Mul(Symbol('x'), Pow(Add(Symbol('a'), Pow(Symbol('x'), Integer(2))), Integer(-2))), Tuple(Symbol('x'), Integer(0), oo)), true))"
+ },
+ {
+  "key": [
+   "test_meijer_antecedents",
+   "integrate(exp(a*x)/(a*x + 1), (x, 0, oo))"
+  ],
+  "sympy_sha256": "a7ec0fdd3e5fd9c131663e3c0b935f5f6894c490ceb17f48909fe3a6f9e64c3a",
+  "bela_sha256": "6767f0536b5b3a68be534a4ce2e5daa3f50d0285f3b1534b246f1d70389d46bd",
+  "bela_outcome": "Piecewise(ExprCondPair(Mul(Pow(Symbol('a'), Integer(-1)), exp(Integer(-1)), expint(Integer(1), exp_polar(Mul(I, pi)))), Or(And(StrictLessThan(Abs(arg(Symbol('a'))), pi), Equality(Abs(Add(arg(Symbol('a')), pi)), Mul(Rational(1, 2), pi))), And(StrictLessThan(Abs(arg(Symbol('a'))), pi), StrictLessThan(Abs(Add(arg(Symbol('a')), pi)), Mul(Rational(1, 2), pi))))), ExprCondPair(Integral(Mul(Pow(Add(Mul(Symbol('a'), Symbol('x')), Integer(1)), Integer(-1)), exp(Mul(Symbol('a'), Symbol('x')))), Tuple(Symbol('x'), Integer(0), oo)), true))"
+ },
+ {
+  "key": [
+   "test_meijer_dispatch",
+   "Heaviside(2*x + 3)"
+  ],
+  "sympy_sha256": "5a93329a91504a6ed3301a90816b76cd68fb1b8f3fec1b38c29461e5d8734e07",
+  "bela_sha256": "4513af975bba9966ed26c6a49e803202cf3f47b8ec46a5562b151c50ec147495",
+  "bela_outcome": "Mul(Add(Symbol('x'), Rational(3, 2)), Heaviside(Add(Mul(Integer(2), Symbol('x')), Integer(3))))"
+ },
+ {
+  "key": [
+   "test_meijer_dispatch",
+   "log(x)**2*Heaviside(1 - x)"
+  ],
+  "sympy_sha256": "1e2476e85d3c9306fc3ff7c7642e35b094c737f430ad3a0c449e7b8b45256621",
+  "bela_sha256": "1225c1549ff6cb4805b5c5a116e40960124ae091e8d48c73175aa6dcca0a102b",
+  "bela_outcome": "Mul(Add(Mul(Symbol('x'), Pow(log(Symbol('x')), Integer(2))), Mul(Integer(-1), Integer(2), Symbol('x'), log(Symbol('x'))), Mul(Integer(2), Symbol('x')), Integer(-2)), Heaviside(Add(Integer(1), Mul(Integer(-1), Symbol('x')))))"
+ },
+ {
+  "key": [
+   "test_singularity",
+   "integrate(x*SingularityFunction(x, 2, 1), x)"
+  ],
+  "sympy_sha256": "7c00f179fd580cd3214c5eb5309396aca8ab49d29118c074f5d5e196aba79454",
+  "bela_sha256": "84dc59ae604b95a213c43137828e5041db29e20c71b448445e59702350d20dba",
+  "bela_outcome": "Mul(Add(Mul(Rational(1, 3), Pow(Symbol('x'), Integer(3))), Mul(Integer(-1), Pow(Symbol('x'), Integer(2))), Rational(4, 3)), SingularityFunction(Symbol('x'), Integer(2), Integer(0)))"
+ },
+ {
+  "key": [
+   "test_bessel_asymptotic_order",
+   "besseli",
+   "Float(\"1.1\")",
+   "oo"
+  ],
+  "sympy_sha256": "d1c6072a4979ee7ad45dd936ec6585249081d050695d843d8647feb6053f72bc",
+  "bela_sha256": "66290f901c2bee2cb682e41104f5a6b3db296286c40ace1d5cd824ce9f0886be",
+  "bela_outcome": "('ok', \"Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(-1, 2)), Add(Pow(Pow(Symbol('x'), Integer(-1)), Rational(1, 2)), Mul(Integer(-1), Rational(4867778304876401892539258330153, 10141204801825835211973625643008), Pow(Pow(Symbol('x'), Integer(-1)), Rational(3, 2))), Mul(Integer(-1), Rational(25669871094210814659530469513892004941046874681270233031016815, 205688069665150755269371147819668813122841983204197482918576128), Pow(Pow(Symbol('x'), Integer(-1)), Rational(5, 2))), Order(Pow(Pow(Symbol('x'), Integer(-1)), Rational(7, 2)), Tuple(Symbol('x'), oo))), exp(Symbol('x')))\")"
+ },
+ {
+  "key": [
+   "test_bessel_asymptotic_order",
+   "besselk",
+   "Float(\"1.1\")",
+   "oo"
+  ],
+  "sympy_sha256": "7315a979ea2dc8cfd1e404dec38a52430fe76f8a5963480c99310efbd7e4c561",
+  "bela_sha256": "1c33efcd6fc845ab4f8b46c9a4e0789b85615d099669801b8de122c6408280a5",
+  "bela_outcome": "('ok', \"Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Add(Pow(Pow(Symbol('x'), Integer(-1)), Rational(1, 2)), Mul(Rational(4867778304876401892539258330153, 10141204801825835211973625643008), Pow(Pow(Symbol('x'), Integer(-1)), Rational(3, 2))), Mul(Integer(-1), Rational(25669871094210814659530469513892004941046874681270233031016815, 205688069665150755269371147819668813122841983204197482918576128), Pow(Pow(Symbol('x'), Integer(-1)), Rational(5, 2))), Order(Pow(Pow(Symbol('x'), Integer(-1)), Rational(7, 2)), Tuple(Symbol('x'), oo))), exp(Mul(Integer(-1), Symbol('x'))))\")"
+ },
+ {
+  "key": [
+   "test_bessel_asymptotic_order",
+   "besseli",
+   "Float(\"1.1\",5)",
+   "oo"
+  ],
+  "sympy_sha256": "99948f550c0c931bd7b6c16dd26c01a3c2bb11904ffc09d9567f200a352168bf",
+  "bela_sha256": "2c223625278d2519f5924b429765c7d8ef123555f356d3194816f6b5e8f38dfe",
+  "bela_outcome": "('ok', \"Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(-1, 2)), Add(Pow(Pow(Symbol('x'), Integer(-1)), Rational(1, 2)), Mul(Integer(-1), Rational(263883021353, 549755813888), Pow(Pow(Symbol('x'), Integer(-1)), Rational(3, 2))), Mul(Integer(-1), Rational(75436976216755143999855, 604462909807314587353088), Pow(Pow(Symbol('x'), Integer(-1)), Rational(5, 2))), Order(Pow(Pow(Symbol('x'), Integer(-1)), Rational(7, 2)), Tuple(Symbol('x'), oo))), exp(Symbol('x')))\")"
+ },
+ {
+  "key": [
+   "test_bessel_asymptotic_order",
+   "besselk",
+   "Float(\"1.1\",5)",
+   "oo"
+  ],
+  "sympy_sha256": "7816f8524123f1b6abcf8b39744669eeaa68dcea72fa7ffaec91002ea6c48ed1",
+  "bela_sha256": "e8c5ac92840374e8641a766c916ad5c1530b0d0938cbcf2788a162fde775a64b",
+  "bela_outcome": "('ok', \"Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Add(Pow(Pow(Symbol('x'), Integer(-1)), Rational(1, 2)), Mul(Rational(263883021353, 549755813888), Pow(Pow(Symbol('x'), Integer(-1)), Rational(3, 2))), Mul(Integer(-1), Rational(75436976216755143999855, 604462909807314587353088), Pow(Pow(Symbol('x'), Integer(-1)), Rational(5, 2))), Order(Pow(Pow(Symbol('x'), Integer(-1)), Rational(7, 2)), Tuple(Symbol('x'), oo))), exp(Mul(Integer(-1), Symbol('x'))))\")"
+ },
+ {
+  "key": [
+   "test_bessel_asymptotic_order",
+   "besseli",
+   "Rational(2,3)",
+   "oo"
+  ],
+  "sympy_sha256": "f3f68039e2204ae1a09ddcf4220620e0b51966aa67f531ae1e97aeb346b0c371",
+  "bela_sha256": "473635e701d73586214f8ab48ee62e6e8b2cc623787fee95d015db7ed611a8ab",
+  "bela_outcome": "('ok', \"Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(-1, 2)), Add(Pow(Pow(Symbol('x'), Integer(-1)), Rational(1, 2)), Mul(Integer(-1), Rational(7, 72), Pow(Pow(Symbol('x'), Integer(-1)), Rational(3, 2))), Mul(Integer(-1), Rational(455, 10368), Pow(Pow(Symbol('x'), Integer(-1)), Rational(5, 2))), Order(Pow(Pow(Symbol('x'), Integer(-1)), Rational(7, 2)), Tuple(Symbol('x'), oo))), exp(Symbol('x')))\")"
+ },
+ {
+  "key": [
+   "test_bessel_asymptotic_order",
+   "besselk",
+   "Rational(2,3)",
+   "oo"
+  ],
+  "sympy_sha256": "0c371aa5d169343913442a8206e2a19f5d190230dd75bf24619f4b5f0ec7a78d",
+  "bela_sha256": "428d88dca374a2a40017d23f94d87690fde216fe8871aeb07557de762989ed8e",
+  "bela_outcome": "('ok', \"Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Add(Pow(Pow(Symbol('x'), Integer(-1)), Rational(1, 2)), Mul(Rational(7, 72), Pow(Pow(Symbol('x'), Integer(-1)), Rational(3, 2))), Mul(Integer(-1), Rational(455, 10368), Pow(Pow(Symbol('x'), Integer(-1)), Rational(5, 2))), Order(Pow(Pow(Symbol('x'), Integer(-1)), Rational(7, 2)), Tuple(Symbol('x'), oo))), exp(Mul(Integer(-1), Symbol('x'))))\")"
+ },
+ {
+  "key": [
+   "test_bessel_asymptotic_order",
+   "besseli",
+   "0",
+   "oo"
+  ],
+  "sympy_sha256": "641613d2cd82c2cb51aaa36724476bd1674bf0551dc259a0ad7aaa47dc766e0b",
+  "bela_sha256": "ac2478e2352cbbbe72a711d44717632c3971a9ed344b487a7604773f0b2fbc6f",
+  "bela_outcome": "('ok', \"Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(-1, 2)), Add(Pow(Pow(Symbol('x'), Integer(-1)), Rational(1, 2)), Mul(Rational(1, 8), Pow(Pow(Symbol('x'), Integer(-1)), Rational(3, 2))), Mul(Rational(9, 128), Pow(Pow(Symbol('x'), Integer(-1)), Rational(5, 2))), Order(Pow(Pow(Symbol('x'), Integer(-1)), Rational(7, 2)), Tuple(Symbol('x'), oo))), exp(Symbol('x')))\")"
+ },
+ {
+  "key": [
+   "test_bessel_asymptotic_order",
+   "besselk",
+   "0",
+   "oo"
+  ],
+  "sympy_sha256": "45afb511ea4265d5edaa5d3bfc05c34df605b5e8d992cf8d5514b31929e4aee8",
+  "bela_sha256": "3a51680e5584b5d8d3de7050b71b1d2371f171be09f7aed6bef89b7b36793189",
+  "bela_outcome": "('ok', \"Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Add(Pow(Pow(Symbol('x'), Integer(-1)), Rational(1, 2)), Mul(Integer(-1), Rational(1, 8), Pow(Pow(Symbol('x'), Integer(-1)), Rational(3, 2))), Mul(Rational(9, 128), Pow(Pow(Symbol('x'), Integer(-1)), Rational(5, 2))), Order(Pow(Pow(Symbol('x'), Integer(-1)), Rational(7, 2)), Tuple(Symbol('x'), oo))), exp(Mul(Integer(-1), Symbol('x'))))\")"
+ },
+ {
+  "key": [
+   "test_bessel_asymptotic_order",
+   "besseli",
+   "1",
+   "oo"
+  ],
+  "sympy_sha256": "a44c43496f591e70110c63c8835cd28a653557a8b20f2420178f48351b930725",
+  "bela_sha256": "d7f4ef28090c64a25a0f3d22621abd108c2096e2a41a817a81b1aa00ddd027ce",
+  "bela_outcome": "('ok', \"Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(-1, 2)), Add(Pow(Pow(Symbol('x'), Integer(-1)), Rational(1, 2)), Mul(Integer(-1), Rational(3, 8), Pow(Pow(Symbol('x'), Integer(-1)), Rational(3, 2))), Mul(Integer(-1), Rational(15, 128), Pow(Pow(Symbol('x'), Integer(-1)), Rational(5, 2))), Order(Pow(Pow(Symbol('x'), Integer(-1)), Rational(7, 2)), Tuple(Symbol('x'), oo))), exp(Symbol('x')))\")"
+ },
+ {
+  "key": [
+   "test_bessel_asymptotic_order",
+   "besselk",
+   "1",
+   "oo"
+  ],
+  "sympy_sha256": "ebf8d7f216f72c5a5d9df4a249523535bbd20bf1295a5c44db1e35f45d89c80d",
+  "bela_sha256": "2a7b9bbfc147590ec96b14a75b4f80ea06fcb1df219b394f3afb7fbb0cd41201",
+  "bela_outcome": "('ok', \"Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Add(Pow(Pow(Symbol('x'), Integer(-1)), Rational(1, 2)), Mul(Rational(3, 8), Pow(Pow(Symbol('x'), Integer(-1)), Rational(3, 2))), Mul(Integer(-1), Rational(15, 128), Pow(Pow(Symbol('x'), Integer(-1)), Rational(5, 2))), Order(Pow(Pow(Symbol('x'), Integer(-1)), Rational(7, 2)), Tuple(Symbol('x'), oo))), exp(Mul(Integer(-1), Symbol('x'))))\")"
+ },
+ {
+  "key": [
+   "test_bessel_asymptotic_order",
+   "besseli",
+   "Float(\"1.1\")",
+   "-oo"
+  ],
+  "sympy_sha256": "b912d5a95a5eaee73e06bf47315af52afc03790be4585db7762c266718f87e50",
+  "bela_sha256": "b746e2cc178d228970f49e4bf28cadd0969b3c016895b090c40b94f38ced9ebc",
+  "bela_outcome": "('ok', \"Add(Mul(Pow(Mul(Integer(-1), Pow(Symbol('x'), Integer(-1))), Rational(1, 2)), Add(Mul(Integer(-1), Float('0.47552825814757677', precision=53), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(-1, 2)), exp(Mul(Integer(-1), Symbol('x')))), Mul(Integer(-1), Float('0.15450849718747384', precision=53), Pow(Integer(2), Rational(1, 2)), I, Pow(pi, Rational(-1, 2)), exp(Mul(Integer(-1), Symbol('x')))))), Mul(Pow(Mul(Integer(-1), Pow(Symbol('x'), Integer(-1))), Rational(3, 2)), Add(Mul(Float('0.2282535639108369', precision=53), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(-1, 2)), exp(Mul(Integer(-1), Symbol('x')))), Mul(Float('0.074164078649987461', precision=53), Pow(Integer(2), Rational(1, 2)), I, Pow(pi, Rational(-1, 2)), exp(Mul(Integer(-1), Symbol('x')))))), Mul(Pow(Mul(Integer(-1), Pow(Symbol('x'), Integer(-1))), Rational(5, 2)), Add(Mul(Float('0.059345926616817583', precision=53), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(-1, 2)), exp(Mul(Integer(-1), Symbol('x')))), Mul(Float('0.019282660448996736', precision=53), Pow(Integer(2), Rational(1, 2)), I, Pow(pi, Rational(-1, 2)), exp(Mul(Integer(-1), Symbol('x')))))), Order(Mul(Pow(Mul(Integer(-1), Pow(Symbol('x'), Integer(-1))), Rational(7, 2)), exp(Mul(Integer(-1), Symbol('x')))), Tuple(Symbol('x'), -oo)))\")"
+ },
+ {
+  "key": [
+   "test_bessel_asymptotic_order",
+   "besselk",
+   "Float(\"1.1\")",
+   "-oo"
+  ],
+  "sympy_sha256": "beade0ea55af4824e61bfe55a13b13a4111b5e79b8cce6a668aadc15df4adfdf",
+  "bela_sha256": "29e48eeee5c77d74fa5c16dd928601341093b136a6e8bdb8dba9a08390c4133d",
+  "bela_outcome": "('ok', \"Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Add(Mul(Integer(-1), I, Pow(Mul(Integer(-1), Pow(Symbol('x'), Integer(-1))), Rational(1, 2))), Mul(Rational(4867778304876401892539258330153, 10141204801825835211973625643008), I, Pow(Mul(Integer(-1), Pow(Symbol('x'), Integer(-1))), Rational(3, 2))), Mul(Rational(25669871094210814659530469513892004941046874681270233031016815, 205688069665150755269371147819668813122841983204197482918576128), I, Pow(Mul(Integer(-1), Pow(Symbol('x'), Integer(-1))), Rational(5, 2))), Order(Pow(Mul(Integer(-1), Pow(Symbol('x'), Integer(-1))), Rational(7, 2)), Tuple(Symbol('x'), -oo))), exp(Mul(Integer(-1), Symbol('x'))))\")"
+ },
+ {
+  "key": [
+   "test_bessel_asymptotic_order",
+   "besseli",
+   "Float(\"1.1\",5)",
+   "-oo"
+  ],
+  "sympy_sha256": "d7502f6d07e68759de9dc1724d72f46c24ecdebde3fb2a440ed31c8d0d48edad",
+  "bela_sha256": "d8d0ddfc88c6fa8842d0d495f34bc2aacb4d4704fa1e9d5841daca964b62f506",
+  "bela_outcome": "('ok', \"Add(Mul(Pow(Mul(Integer(-1), Pow(Symbol('x'), Integer(-1))), Rational(1, 2)), Add(Mul(Integer(-1), Float('0.47552807298077732', precision=53), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(-1, 2)), exp(Mul(Integer(-1), Symbol('x')))), Mul(Integer(-1), Float('0.15450906707112222', precision=53), Pow(Integer(2), Rational(1, 2)), I, Pow(pi, Rational(-1, 2)), exp(Mul(Integer(-1), Symbol('x')))))), Mul(Pow(Mul(Integer(-1), Pow(Symbol('x'), Integer(-1))), Rational(3, 2)), Add(Mul(Float('0.22825367457032808', precision=53), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(-1, 2)), exp(Mul(Integer(-1), Symbol('x')))), Mul(Float('0.074164417028734636', precision=53), Pow(Integer(2), Rational(1, 2)), I, Pow(pi, Rational(-1, 2)), exp(Mul(Integer(-1), Symbol('x')))))), Mul(Pow(Mul(Integer(-1), Pow(Symbol('x'), Integer(-1))), Rational(5, 2)), Add(Mul(Float('0.059345907498750246', precision=53), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(-1, 2)), exp(Mul(Integer(-1), Symbol('x')))), Mul(Float('0.019282732867154369', precision=53), Pow(Integer(2), Rational(1, 2)), I, Pow(pi, Rational(-1, 2)), exp(Mul(Integer(-1), Symbol('x')))))), Order(Mul(Pow(Mul(Integer(-1), Pow(Symbol('x'), Integer(-1))), Rational(7, 2)), exp(Mul(Integer(-1), Symbol('x')))), Tuple(Symbol('x'), -oo)))\")"
+ },
+ {
+  "key": [
+   "test_bessel_asymptotic_order",
+   "besselk",
+   "Float(\"1.1\",5)",
+   "-oo"
+  ],
+  "sympy_sha256": "c58c7d5e8331e2dbbdd0e4e7f47f14732136c635cefd0a981263b54c01ab939e",
+  "bela_sha256": "23ff3a5b3939a36844a25d7ae28ea1d033657fd3231b77916e3499b7a9282172",
+  "bela_outcome": "('ok', \"Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Add(Mul(Integer(-1), I, Pow(Mul(Integer(-1), Pow(Symbol('x'), Integer(-1))), Rational(1, 2))), Mul(Rational(263883021353, 549755813888), I, Pow(Mul(Integer(-1), Pow(Symbol('x'), Integer(-1))), Rational(3, 2))), Mul(Rational(75436976216755143999855, 604462909807314587353088), I, Pow(Mul(Integer(-1), Pow(Symbol('x'), Integer(-1))), Rational(5, 2))), Order(Pow(Mul(Integer(-1), Pow(Symbol('x'), Integer(-1))), Rational(7, 2)), Tuple(Symbol('x'), -oo))), exp(Mul(Integer(-1), Symbol('x'))))\")"
+ },
+ {
+  "key": [
+   "test_bessel_asymptotic_order",
+   "besseli",
+   "Rational(2,3)",
+   "-oo"
+  ],
+  "sympy_sha256": "7ac529612f7a7a69be8c8fe15c7e1f95f3e5237992d2b977e1d5a5954df9bf00",
+  "bela_sha256": "ce515d0a6546c12fab3363599951e05c04911c342d7b640da10bc98d0300888a",
+  "bela_outcome": "('ok', \"Add(Mul(Rational(1, 2), Pow(Integer(-1), Rational(2, 3)), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(-1, 2)), Pow(Mul(Integer(-1), Pow(Symbol('x'), Integer(-1))), Rational(1, 2)), exp(Mul(Integer(-1), Symbol('x')))), Mul(Integer(-1), Rational(7, 144), Pow(Integer(-1), Rational(2, 3)), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(-1, 2)), Pow(Mul(Integer(-1), Pow(Symbol('x'), Integer(-1))), Rational(3, 2)), exp(Mul(Integer(-1), Symbol('x')))), Mul(Integer(-1), Rational(455, 20736), Pow(Integer(-1), Rational(2, 3)), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(-1, 2)), Pow(Mul(Integer(-1), Pow(Symbol('x'), Integer(-1))), Rational(5, 2)), exp(Mul(Integer(-1), Symbol('x')))), Order(Mul(Pow(Mul(Integer(-1), Pow(Symbol('x'), Integer(-1))), Rational(7, 2)), exp(Mul(Integer(-1), Symbol('x')))), Tuple(Symbol('x'), -oo)))\")"
+ },
+ {
+  "key": [
+   "test_bessel_asymptotic_order",
+   "besselk",
+   "Rational(2,3)",
+   "-oo"
+  ],
+  "sympy_sha256": "1c670255300f870df79c1f0425a024ad15781e22873225c01b2c10c189e40168",
+  "bela_sha256": "6685632414e2ce26da2a14d83505abf5e4b6706a53dcc35da9f14d9299c11e6b",
+  "bela_outcome": "('ok', \"Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Add(Mul(Integer(-1), I, Pow(Mul(Integer(-1), Pow(Symbol('x'), Integer(-1))), Rational(1, 2))), Mul(Rational(7, 72), I, Pow(Mul(Integer(-1), Pow(Symbol('x'), Integer(-1))), Rational(3, 2))), Mul(Rational(455, 10368), I, Pow(Mul(Integer(-1), Pow(Symbol('x'), Integer(-1))), Rational(5, 2))), Order(Pow(Mul(Integer(-1), Pow(Symbol('x'), Integer(-1))), Rational(7, 2)), Tuple(Symbol('x'), -oo))), exp(Mul(Integer(-1), Symbol('x'))))\")"
+ },
+ {
+  "key": [
+   "test_bessel_asymptotic_order",
+   "besseli",
+   "0",
+   "-oo"
+  ],
+  "sympy_sha256": "40fb449e9d5867bc01b5e09e9fd29d742fac3ad25aacfd4797dcc20d5a1f68fd",
+  "bela_sha256": "86bfe513b99eb31f7c392b94e26005c70fedc07db7b0c3053953e224fb06e2d2",
+  "bela_outcome": "('ok', \"Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(-1, 2)), Add(Pow(Mul(Integer(-1), Pow(Symbol('x'), Integer(-1))), Rational(1, 2)), Mul(Rational(1, 8), Pow(Mul(Integer(-1), Pow(Symbol('x'), Integer(-1))), Rational(3, 2))), Mul(Rational(9, 128), Pow(Mul(Integer(-1), Pow(Symbol('x'), Integer(-1))), Rational(5, 2))), Order(Pow(Mul(Integer(-1), Pow(Symbol('x'), Integer(-1))), Rational(7, 2)), Tuple(Symbol('x'), -oo))), exp(Mul(Integer(-1), Symbol('x'))))\")"
+ },
+ {
+  "key": [
+   "test_bessel_asymptotic_order",
+   "besselk",
+   "0",
+   "-oo"
+  ],
+  "sympy_sha256": "79d10d52817a94d3f1eb54dbd680a6e0dac519fd79a3e213e0414a0235e732f8",
+  "bela_sha256": "e571819232adf9108c72bec85cdbd31685f41049f15021589059696bb39bad08",
+  "bela_outcome": "('ok', \"Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Add(Mul(Integer(-1), I, Pow(Mul(Integer(-1), Pow(Symbol('x'), Integer(-1))), Rational(1, 2))), Mul(Integer(-1), Rational(1, 8), I, Pow(Mul(Integer(-1), Pow(Symbol('x'), Integer(-1))), Rational(3, 2))), Mul(Integer(-1), Rational(9, 128), I, Pow(Mul(Integer(-1), Pow(Symbol('x'), Integer(-1))), Rational(5, 2))), Order(Pow(Mul(Integer(-1), Pow(Symbol('x'), Integer(-1))), Rational(7, 2)), Tuple(Symbol('x'), -oo))), exp(Mul(Integer(-1), Symbol('x'))))\")"
+ },
+ {
+  "key": [
+   "test_bessel_asymptotic_order",
+   "besseli",
+   "1",
+   "-oo"
+  ],
+  "sympy_sha256": "2d591ab63a77796d6ec7005fa79dbefe795efd42579e7ac4ccd808fd635f1256",
+  "bela_sha256": "f7b9de71d032f56f15f1fc333d615b35c2d59b527f86d852327945e4d34e1e09",
+  "bela_outcome": "('ok', \"Add(Mul(Integer(-1), Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(-1, 2)), Pow(Mul(Integer(-1), Pow(Symbol('x'), Integer(-1))), Rational(1, 2)), exp(Mul(Integer(-1), Symbol('x')))), Mul(Rational(3, 16), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(-1, 2)), Pow(Mul(Integer(-1), Pow(Symbol('x'), Integer(-1))), Rational(3, 2)), exp(Mul(Integer(-1), Symbol('x')))), Mul(Rational(15, 256), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(-1, 2)), Pow(Mul(Integer(-1), Pow(Symbol('x'), Integer(-1))), Rational(5, 2)), exp(Mul(Integer(-1), Symbol('x')))), Order(Mul(Pow(Mul(Integer(-1), Pow(Symbol('x'), Integer(-1))), Rational(7, 2)), exp(Mul(Integer(-1), Symbol('x')))), Tuple(Symbol('x'), -oo)))\")"
+ },
+ {
+  "key": [
+   "test_bessel_asymptotic_order",
+   "besselk",
+   "1",
+   "-oo"
+  ],
+  "sympy_sha256": "99af9da28264a9880ea5dae6335d14b49255db66c7fc14685b1090b1c046deed",
+  "bela_sha256": "c84a8ee41123aad67a57fca5a5bc6be67a3accbd40fe50887d79e032016c038a",
+  "bela_outcome": "('ok', \"Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Add(Mul(Integer(-1), I, Pow(Mul(Integer(-1), Pow(Symbol('x'), Integer(-1))), Rational(1, 2))), Mul(Rational(3, 8), I, Pow(Mul(Integer(-1), Pow(Symbol('x'), Integer(-1))), Rational(3, 2))), Mul(Rational(15, 128), I, Pow(Mul(Integer(-1), Pow(Symbol('x'), Integer(-1))), Rational(5, 2))), Order(Pow(Mul(Integer(-1), Pow(Symbol('x'), Integer(-1))), Rational(7, 2)), Tuple(Symbol('x'), -oo))), exp(Mul(Integer(-1), Symbol('x'))))\")"
+ },
+ {
+  "key": [
+   "test_sums_products",
+   "fz",
+   "summation((-1)**i*binomial(n, i), (i, 0, n))"
+  ],
+  "sympy_sha256": "9937a9eb6b34cd5953bb3d90a0353df5266b6568f4040558fb75e05b051f598c",
+  "bela_sha256": "da6bf12b92b44a0afbc295034ca3b7b34a3a5a26719f8ab78c63310884eb8615",
+  "bela_outcome": "Piecewise(ExprCondPair(Integer(1), Equality(Symbol('n', integer=True), Integer(0))), ExprCondPair(Integer(0), true))"
+ },
+ {
+  "key": [
+   "test_sums_products",
+   "fz",
+   "summation(((2)*i**2 + (x)*i**3)/((2*i + 0)*(1*i + S(1)/2)), (i, 1, n))"
+  ],
+  "sympy_sha256": "161c20e9f3e616ee26c60f72399a90ebde1e77079cf450f492a180e071b58da7",
+  "bela_sha256": "a60fd9024d21b9f3bbae321f6c01718734d5881b58689d49252f4a618700fa79",
+  "bela_outcome": "Sum(Mul(Rational(1, 2), Pow(Symbol('i', integer=True), Integer(-1)), Pow(Add(Symbol('i', integer=True), Rational(1, 2)), Integer(-1)), Add(Mul(Pow(Symbol('i', integer=True), Integer(3)), Symbol('x')), Mul(Integer(2), Pow(Symbol('i', integer=True), Integer(2))))), Tuple(Symbol('i', integer=True), Integer(1), Symbol('n', integer=True)))"
+ },
+ {
+  "key": [
+   "test_bessel",
+   "besseli(0, x).series(x, oo, 4)"
+  ],
+  "sympy_sha256": "4bc37ef42b24299d8ad23941fa32e1cafc5c780a0d6d89289cd531806c6714a3",
+  "bela_sha256": "ef0d8544de337c469b08111d5ac261181754680a397851ef42fd38f75ad04771",
+  "bela_outcome": "Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(-1, 2)), Add(Pow(Pow(Symbol('x'), Integer(-1)), Rational(1, 2)), Mul(Rational(1, 8), Pow(Pow(Symbol('x'), Integer(-1)), Rational(3, 2))), Mul(Rational(9, 128), Pow(Pow(Symbol('x'), Integer(-1)), Rational(5, 2))), Mul(Rational(75, 1024), Pow(Pow(Symbol('x'), Integer(-1)), Rational(7, 2))), Order(Pow(Pow(Symbol('x'), Integer(-1)), Rational(9, 2)), Tuple(Symbol('x'), oo))), exp(Symbol('x'))) | sqrt(2)*(sqrt(1/x) + (1/x)**(3/2)/8 + 9*(1/x)**(5/2)/128 + 75*(1/x)**(7/2)/1024 + O((1/x)**(9/2), (x, oo)))*exp(x)/(2*sqrt(pi))"
+ },
+ {
+  "key": [
+   "test_bessel",
+   "besselk(0, x).series(x, oo, 4)"
+  ],
+  "sympy_sha256": "efe95950a1bfa28286d1bb7b1d959aa825778b4652a8a1080fa18119a05cfd76",
+  "bela_sha256": "a08f4985cb4ebacba1f962b842382582bc096e99f6d7e2fd1464deafe8773dc4",
+  "bela_outcome": "Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Add(Pow(Pow(Symbol('x'), Integer(-1)), Rational(1, 2)), Mul(Integer(-1), Rational(1, 8), Pow(Pow(Symbol('x'), Integer(-1)), Rational(3, 2))), Mul(Rational(9, 128), Pow(Pow(Symbol('x'), Integer(-1)), Rational(5, 2))), Mul(Integer(-1), Rational(75, 1024), Pow(Pow(Symbol('x'), Integer(-1)), Rational(7, 2))), Order(Pow(Pow(Symbol('x'), Integer(-1)), Rational(9, 2)), Tuple(Symbol('x'), oo))), exp(Mul(Integer(-1), Symbol('x')))) | sqrt(2)*sqrt(pi)*(sqrt(1/x) - (1/x)**(3/2)/8 + 9*(1/x)**(5/2)/128 - 75*(1/x)**(7/2)/1024 + O((1/x)**(9/2), (x, oo)))*exp(-x)/2"
+ },
+ {
+  "key": [
+   "test_fuzz_campaign3_findings",
+   "Heaviside(x - y)*(x - y)**Ei(k)",
+   "integrate(E, x)"
+  ],
+  "sympy_sha256": "a3200d805cf9830d8e1d95240d77e1c6e37103ad92c35b391fe869acdae06eac",
+  "bela_sha256": "dbab99de604af4f801988a00e88f8c8228941d614172f7cf1f213cedafc029c8",
+  "bela_outcome": "Piecewise(ExprCondPair(Mul(Pow(Add(Symbol('x'), Mul(Integer(-1), Symbol('y'))), Add(Ei(Symbol('k', integer=True)), Integer(1))), Pow(Add(Ei(Symbol('k', integer=True)), Integer(1)), Integer(-1)), Heaviside(Add(Symbol('x'), Mul(Integer(-1), Symbol('y'))))), Unequality(Ei(Symbol('k', integer=True)), Integer(-1))), ExprCondPair(Mul(log(Add(Symbol('x'), Mul(Integer(-1), Symbol('y')))), Heaviside(Add(Symbol('x'), Mul(Integer(-1), Symbol('y'))))), true))"
+ },
+ {
+  "key": [
+   "test_fuzz_campaign3_findings",
+   "Heaviside(p - x)*(p - x)**y",
+   "integrate(E, x)"
+  ],
+  "sympy_sha256": "63f62fa6081fb115eac811ffcec8c5118501d972ca78de162b77b535375d5f5b",
+  "bela_sha256": "e488b49040295834875ecc7692053bfcb69c8d530a2b38f6193fd8194f2b4645",
+  "bela_outcome": "Piecewise(ExprCondPair(Mul(Integer(-1), Pow(Add(Symbol('p', positive=True), Mul(Integer(-1), Symbol('x'))), Add(Symbol('y'), Integer(1))), Pow(Add(Symbol('y'), Integer(1)), Integer(-1)), Heaviside(Add(Symbol('p', positive=True), Mul(Integer(-1), Symbol('x'))))), Unequality(Symbol('y'), Integer(-1))), ExprCondPair(Mul(Integer(-1), log(Add(Symbol('p', positive=True), Mul(Integer(-1), Symbol('x')))), Heaviside(Add(Symbol('p', positive=True), Mul(Integer(-1), Symbol('x'))))), true))"
+ }
+]

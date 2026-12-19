@@ -1,0 +1,29 @@
+{
+  "kind": "table",
+  "op": "@dsolve",
+  "arg": null,
+  "desc": [
+    "table",
+    "dsolve",
+    0,
+    [
+      [
+        "$s",
+        "E",
+        "Derivative(f(x), x, 2) + x*Derivative(f(x), x) + f(x)"
+      ],
+      [
+        "$s",
+        "E",
+        "f(x)"
+      ]
+    ],
+    {
+      "ics": [
+        "$s",
+        "E",
+        "{f(0): 0, Subs(Derivative(f(x), x), x, 0): 1}"
+      ]
+    }
+  ]
+}

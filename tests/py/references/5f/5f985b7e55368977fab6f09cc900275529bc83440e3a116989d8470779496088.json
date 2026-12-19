@@ -1,0 +1,21 @@
+{
+  "answer": [
+    "ValueError",
+    "combine must be one of ('all', 'exp', 'base')."
+  ],
+  "call": {
+    "expression": "srepr(powsimp(eval(src), deep=deep, combine='bad')) or (exception, message)",
+    "inputs": {
+      "deep": false,
+      "src": "x + 2*y"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.3",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

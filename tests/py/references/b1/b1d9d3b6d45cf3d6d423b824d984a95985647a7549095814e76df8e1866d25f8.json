@@ -1,0 +1,18 @@
+{
+  "answer": "Matrix([[2, -1], [-1, 1]])",
+  "call": {
+    "expression": "str(sympy.MatPow(eval(source, sympy exports with integer i and j), exponent).as_explicit())",
+    "inputs": {
+      "exponent": -1,
+      "source": "FunctionMatrix(2, 2, Lambda((i, j), (i + 1)**j))"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.0",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

@@ -1,0 +1,21 @@
+[package]
+name = "bela-matrices"
+description = "bela matrix expressions (sympy.matrices.expressions): symbolic matrices and canonicalization"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+bela-polytools.workspace = true
+bela-core.workspace = true
+bela-matrix.workspace = true
+bela-combinatorics.workspace = true
+
+[dev-dependencies]
+bela-polys-factor.workspace = true
+bela-sets.workspace = true
+bela-special.workspace = true

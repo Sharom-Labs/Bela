@@ -1,0 +1,3039 @@
+{
+  "source_head": "3e667ffa4e551d22cf7b1c7214fe0fc17c9b24c7",
+  "master_pin": "33ba4758383a77c8a49a97f01ba08d7184fb59db",
+  "cases": [
+    {
+      "id": "1794748705:144:original",
+      "legacy_id": "1794748705:144",
+      "label": "original",
+      "case": {
+        "desc": [
+          "mul",
+          [
+            "sub",
+            [
+              "fn",
+              "root",
+              [
+                "add",
+                [
+                  "sym",
+                  "p"
+                ],
+                [
+                  "int",
+                  18446744073709551617
+                ]
+              ],
+              [
+                "div",
+                [
+                  "int",
+                  4
+                ],
+                [
+                  "rat",
+                  -1,
+                  2
+                ]
+              ]
+            ],
+            [
+              "mul",
+              [
+                "mul",
+                [
+                  "sym",
+                  "y"
+                ],
+                [
+                  "sym",
+                  "y"
+                ],
+                [
+                  "int",
+                  0
+                ]
+              ],
+              [
+                "const",
+                "I"
+              ],
+              [
+                "pow",
+                [
+                  "sym",
+                  "y"
+                ],
+                [
+                  "sym",
+                  "k"
+                ]
+              ]
+            ]
+          ],
+          [
+            "mul",
+            [
+              "pw",
+              [
+                "int",
+                1
+              ],
+              [
+                "rel",
+                "Ge",
+                [
+                  "mul",
+                  [
+                    "sym",
+                    "e"
+                  ],
+                  [
+                    "const",
+                    "zoo"
+                  ]
+                ],
+                [
+                  "int",
+                  0
+                ]
+              ],
+              [
+                "fn",
+                "fibonacci",
+                [
+                  "sym",
+                  "z"
+                ]
+              ]
+            ],
+            [
+              "mul",
+              [
+                "sym",
+                "p"
+              ],
+              [
+                "sym",
+                "p"
+              ]
+            ]
+          ],
+          [
+            "div",
+            [
+              "div",
+              [
+                "fn",
+                "sin",
+                [
+                  "sym",
+                  "y"
+                ]
+              ],
+              [
+                "pow",
+                [
+                  "sym",
+                  "y"
+                ],
+                [
+                  "sym",
+                  "k"
+                ]
+              ]
+            ],
+            [
+              "int",
+              -2
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "simplify",
+        "arg": null,
+        "seed": 1794748705,
+        "index": 144
+      },
+      "sympy": [
+        "err",
+        "TypeError"
+      ],
+      "adopted": [
+        "ok",
+        "Piecewise(ExprCondPair(Mul(Integer(-1), Rational(1, 2), Pow(Symbol('p', positive=True), Integer(2)), Pow(Symbol('y'), Mul(Integer(-1), Symbol('k', integer=True))), Pow(Add(Symbol('p', positive=True), Integer(18446744073709551617)), Rational(-1, 8)), sin(Symbol('y'))), StrictLessThan(Symbol('e', even=True), Integer(0))), ExprCondPair(Mul(Integer(-1), Rational(1, 2), Pow(Symbol('p', positive=True), Integer(2)), Pow(Symbol('y'), Mul(Integer(-1), Symbol('k', integer=True))), Pow(Add(Symbol('p', positive=True), Integer(18446744073709551617)), Rational(-1, 8)), sin(Symbol('y')), fibonacci(Symbol('z'))), true))"
+      ]
+    },
+    {
+      "id": "1794748705:144:actual-shrink",
+      "legacy_id": "1794748705:144",
+      "label": "actual-shrink",
+      "case": {
+        "desc": [
+          "mul",
+          [
+            "pw",
+            [
+              "int",
+              1
+            ],
+            [
+              "rel",
+              "Ge",
+              [
+                "mul",
+                [
+                  "sym",
+                  "x"
+                ],
+                [
+                  "const",
+                  "zoo"
+                ]
+              ],
+              [
+                "int",
+                0
+              ]
+            ],
+            [
+              "fn",
+              "fibonacci",
+              [
+                "sym",
+                "z"
+              ]
+            ]
+          ],
+          [
+            "mul",
+            [
+              "sym",
+              "p"
+            ],
+            [
+              "sym",
+              "p"
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "simplify",
+        "arg": null,
+        "seed": 1794748705,
+        "index": 144
+      },
+      "sympy": [
+        "err",
+        "TypeError"
+      ],
+      "adopted": [
+        "ok",
+        "Piecewise(ExprCondPair(Pow(Symbol('p', positive=True), Integer(2)), And(StrictGreaterThan(Symbol('x'), -oo), StrictLessThan(Symbol('x'), Integer(0)))), ExprCondPair(Mul(Pow(Symbol('p', positive=True), Integer(2)), fibonacci(Symbol('z'))), GreaterThan(Symbol('x'), Integer(0))))"
+      ]
+    },
+    {
+      "id": "1794749603:213:original",
+      "legacy_id": "1794749603:213",
+      "label": "original",
+      "case": {
+        "desc": [
+          "add",
+          [
+            "add",
+            [
+              "add",
+              [
+                "sub",
+                [
+                  "float",
+                  "-2.5",
+                  null
+                ],
+                [
+                  "const",
+                  "E"
+                ]
+              ],
+              [
+                "mul",
+                [
+                  "float",
+                  "-0.0",
+                  null
+                ],
+                [
+                  "sym",
+                  "q"
+                ]
+              ]
+            ],
+            [
+              "mul",
+              [
+                "mul",
+                [
+                  "sym",
+                  "y"
+                ],
+                [
+                  "int",
+                  -7
+                ]
+              ],
+              [
+                "div",
+                [
+                  "sym",
+                  "x"
+                ],
+                [
+                  "int",
+                  6
+                ]
+              ]
+            ]
+          ],
+          [
+            "add",
+            [
+              "pw",
+              [
+                "div",
+                [
+                  "sym",
+                  "p"
+                ],
+                [
+                  "const",
+                  "E"
+                ]
+              ],
+              [
+                "rel",
+                "Ge",
+                [
+                  "div",
+                  [
+                    "sym",
+                    "k"
+                  ],
+                  [
+                    "float",
+                    "-0.0",
+                    30
+                  ]
+                ],
+                [
+                  "sym",
+                  "x"
+                ]
+              ],
+              [
+                "float",
+                "0.5",
+                null
+              ]
+            ],
+            [
+              "pw",
+              [
+                "sym",
+                "p"
+              ],
+              [
+                "rel",
+                "Le",
+                [
+                  "div",
+                  [
+                    "sym",
+                    "y"
+                  ],
+                  [
+                    "int",
+                    18446744073709551617
+                  ]
+                ],
+                [
+                  "div",
+                  [
+                    "sym",
+                    "e"
+                  ],
+                  [
+                    "rat",
+                    -1,
+                    2
+                  ]
+                ]
+              ],
+              [
+                "fn",
+                "Mod",
+                [
+                  "int",
+                  2
+                ],
+                [
+                  "rat",
+                  3,
+                  4
+                ]
+              ]
+            ]
+          ],
+          [
+            "fn",
+            "sin",
+            [
+              "sym",
+              "k"
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "simplify",
+        "arg": null,
+        "seed": 1794749603,
+        "index": 213
+      },
+      "sympy": [
+        "err",
+        "TypeError"
+      ],
+      "adopted": [
+        "ok",
+        "Piecewise(ExprCondPair(Add(Mul(Symbol('p', positive=True), exp(Integer(-1))), Mul(Float('1.0', precision=53), Symbol('p', positive=True)), Mul(Integer(-1), Float('1.1666666666666665', precision=53), Symbol('x'), Symbol('y')), Mul(Float('1.0', precision=53), sin(Symbol('k', integer=True))), Mul(Integer(-1), Float('1.0', precision=53), E), Float('-2.5', precision=53)), And(LessThan(Symbol('x'), Mul(zoo, Symbol('k', integer=True))), LessThan(Symbol('y'), Mul(Integer(-1), Integer(36893488147419103234), Symbol('e', even=True))))), ExprCondPair(Add(Mul(Symbol('p', positive=True), exp(Integer(-1))), Mul(Integer(-1), Float('1.1666666666666665', precision=53), Symbol('x'), Symbol('y')), Mul(Float('1.0', precision=53), sin(Symbol('k', integer=True))), Mul(Integer(-1), Float('1.0', precision=53), E), Float('-2.0', precision=53)), LessThan(Symbol('x'), Mul(zoo, Symbol('k', integer=True)))), ExprCondPair(Add(Symbol('p', positive=True), Mul(Integer(-1), Rational(7, 6), Symbol('x'), Symbol('y')), sin(Symbol('k', integer=True)), Mul(Integer(-1), E), Float('-2.0', precision=53)), LessThan(Symbol('y'), Mul(Integer(-1), Integer(36893488147419103234), Symbol('e', even=True)))), ExprCondPair(Add(Mul(Integer(-1), Rational(7, 6), Symbol('x'), Symbol('y')), sin(Symbol('k', integer=True)), Mul(Integer(-1), E), Float('-1.5', precision=53)), true))"
+      ]
+    },
+    {
+      "id": "1794749603:213:actual-shrink",
+      "legacy_id": "1794749603:213",
+      "label": "actual-shrink",
+      "case": {
+        "desc": [
+          "rel",
+          "Ge",
+          [
+            "div",
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "int",
+              0
+            ]
+          ],
+          [
+            "sym",
+            "x"
+          ]
+        ],
+        "kind": "expr",
+        "op": "simplify",
+        "arg": null,
+        "seed": 1794749603,
+        "index": 213
+      },
+      "sympy": [
+        "err",
+        "TypeError"
+      ],
+      "adopted": [
+        "ok",
+        "LessThan(Symbol('x'), Mul(zoo, Symbol('x')))"
+      ]
+    },
+    {
+      "id": "1794766214:289:original",
+      "legacy_id": "1794766214:289",
+      "label": "original",
+      "case": {
+        "desc": [
+          "pw",
+          [
+            "sym",
+            "m"
+          ],
+          [
+            "rel",
+            "Gt",
+            [
+              "add",
+              [
+                "fn",
+                "fibonacci",
+                [
+                  "int",
+                  3
+                ]
+              ],
+              [
+                "mul",
+                [
+                  "int",
+                  1
+                ],
+                [
+                  "sym",
+                  "x"
+                ]
+              ]
+            ],
+            [
+              "div",
+              [
+                "pw",
+                [
+                  "sym",
+                  "z"
+                ],
+                [
+                  "rel",
+                  "Le",
+                  [
+                    "int",
+                    1
+                  ],
+                  [
+                    "int",
+                    1
+                  ]
+                ],
+                [
+                  "sym",
+                  "x"
+                ]
+              ],
+              [
+                "fn",
+                "binomial",
+                [
+                  "int",
+                  0
+                ],
+                [
+                  "int",
+                  -2
+                ]
+              ]
+            ]
+          ],
+          [
+            "add",
+            [
+              "add",
+              [
+                "sym",
+                "k"
+              ],
+              [
+                "int",
+                100
+              ]
+            ],
+            [
+              "sub",
+              [
+                "rat",
+                7,
+                3
+              ],
+              [
+                "sym",
+                "q"
+              ]
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "simplify",
+        "arg": null,
+        "seed": 1794766214,
+        "index": 289
+      },
+      "sympy": [
+        "err",
+        "TypeError"
+      ],
+      "adopted": [
+        "ok",
+        "Piecewise(ExprCondPair(Symbol('m', integer=True, nonnegative=True), StrictLessThan(Mul(zoo, Symbol('z')), Add(Symbol('x'), Integer(2)))), ExprCondPair(Add(Symbol('k', integer=True), Mul(Integer(-1), Symbol('q', rational=True)), Rational(307, 3)), true))"
+      ]
+    },
+    {
+      "id": "1794766214:289:actual-shrink",
+      "legacy_id": "1794766214:289",
+      "label": "actual-shrink",
+      "case": {
+        "desc": [
+          "rel",
+          "Gt",
+          [
+            "int",
+            0
+          ],
+          [
+            "div",
+            [
+              "pw",
+              [
+                "sym",
+                "z"
+              ],
+              [
+                "rel",
+                "Le",
+                [
+                  "int",
+                  1
+                ],
+                [
+                  "int",
+                  1
+                ]
+              ],
+              [
+                "sym",
+                "x"
+              ]
+            ],
+            [
+              "fn",
+              "binomial",
+              [
+                "int",
+                0
+              ],
+              [
+                "int",
+                -2
+              ]
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "simplify",
+        "arg": null,
+        "seed": 1794766214,
+        "index": 289
+      },
+      "sympy": [
+        "err",
+        "TypeError"
+      ],
+      "adopted": [
+        "ok",
+        "StrictLessThan(Mul(zoo, Symbol('z')), Integer(0))"
+      ]
+    },
+    {
+      "id": "1794772230:39:original",
+      "legacy_id": "1794772230:39",
+      "label": "original",
+      "case": {
+        "desc": [
+          "bool",
+          "Or",
+          [
+            "bool",
+            "Not",
+            [
+              "rel",
+              "Eq",
+              [
+                "neg",
+                [
+                  "int",
+                  -1
+                ]
+              ],
+              [
+                "fn",
+                "tan",
+                [
+                  "sym",
+                  "x"
+                ]
+              ]
+            ]
+          ],
+          [
+            "bool",
+            "ITE",
+            [
+              "rel",
+              "Ge",
+              [
+                "div",
+                [
+                  "sym",
+                  "x"
+                ],
+                [
+                  "sym",
+                  "x"
+                ]
+              ],
+              [
+                "div",
+                [
+                  "sym",
+                  "r"
+                ],
+                [
+                  "int",
+                  0
+                ]
+              ]
+            ],
+            [
+              "rel",
+              "Le",
+              [
+                "pow",
+                [
+                  "sym",
+                  "p"
+                ],
+                [
+                  "int",
+                  2
+                ]
+              ],
+              [
+                "fn",
+                "acosh",
+                [
+                  "sym",
+                  "y"
+                ]
+              ]
+            ],
+            [
+              "sym",
+              "z"
+            ]
+          ]
+        ],
+        "kind": "bool",
+        "op": "simplify",
+        "arg": null,
+        "seed": 1794772230,
+        "index": 39
+      },
+      "sympy": [
+        "err",
+        "TypeError"
+      ],
+      "adopted": [
+        "ok",
+        "Or(Unequality(tan(Symbol('x')), Integer(1)), And(Symbol('z'), GreaterThan(Mul(zoo, Symbol('r', real=True)), Integer(1))), And(StrictLessThan(Mul(zoo, Symbol('r', real=True)), Integer(1)), GreaterThan(acosh(Symbol('y')), Pow(Symbol('p', positive=True), Integer(2)))))"
+      ]
+    },
+    {
+      "id": "1794772230:39:actual-shrink",
+      "legacy_id": "1794772230:39",
+      "label": "actual-shrink",
+      "case": {
+        "desc": [
+          "rel",
+          "Ge",
+          [
+            "sym",
+            "x"
+          ],
+          [
+            "div",
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "int",
+              0
+            ]
+          ]
+        ],
+        "kind": "bool",
+        "op": "simplify",
+        "arg": null,
+        "seed": 1794772230,
+        "index": 39
+      },
+      "sympy": [
+        "err",
+        "TypeError"
+      ],
+      "adopted": [
+        "ok",
+        "GreaterThan(Symbol('x'), Mul(zoo, Symbol('x')))"
+      ]
+    }
+  ],
+  "shrink": [
+    {
+      "id": "1794748705:144",
+      "before_cost": 57,
+      "after_cost": 17,
+      "tries": 40
+    },
+    {
+      "id": "1794749603:213",
+      "before_cost": 60,
+      "after_cost": 5,
+      "tries": 40
+    },
+    {
+      "id": "1794766214:289",
+      "before_cost": 34,
+      "after_cost": 14,
+      "tries": 40
+    },
+    {
+      "id": "1794772230:39",
+      "before_cost": 26,
+      "after_cost": 5,
+      "tries": 40
+    }
+  ],
+  "master_audit": {
+    "pin": "33ba4758383a77c8a49a97f01ba08d7184fb59db",
+    "source": "target/sympy-master-33ba",
+    "rows": [
+      {
+        "id": "1794748705:144",
+        "label": "original",
+        "case": {
+          "desc": [
+            "mul",
+            [
+              "sub",
+              [
+                "fn",
+                "root",
+                [
+                  "add",
+                  [
+                    "sym",
+                    "p"
+                  ],
+                  [
+                    "int",
+                    18446744073709551617
+                  ]
+                ],
+                [
+                  "div",
+                  [
+                    "int",
+                    4
+                  ],
+                  [
+                    "rat",
+                    -1,
+                    2
+                  ]
+                ]
+              ],
+              [
+                "mul",
+                [
+                  "mul",
+                  [
+                    "sym",
+                    "y"
+                  ],
+                  [
+                    "sym",
+                    "y"
+                  ],
+                  [
+                    "int",
+                    0
+                  ]
+                ],
+                [
+                  "const",
+                  "I"
+                ],
+                [
+                  "pow",
+                  [
+                    "sym",
+                    "y"
+                  ],
+                  [
+                    "sym",
+                    "k"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "mul",
+              [
+                "pw",
+                [
+                  "int",
+                  1
+                ],
+                [
+                  "rel",
+                  "Ge",
+                  [
+                    "mul",
+                    [
+                      "sym",
+                      "e"
+                    ],
+                    [
+                      "const",
+                      "zoo"
+                    ]
+                  ],
+                  [
+                    "int",
+                    0
+                  ]
+                ],
+                [
+                  "fn",
+                  "fibonacci",
+                  [
+                    "sym",
+                    "z"
+                  ]
+                ]
+              ],
+              [
+                "mul",
+                [
+                  "sym",
+                  "p"
+                ],
+                [
+                  "sym",
+                  "p"
+                ]
+              ]
+            ],
+            [
+              "div",
+              [
+                "div",
+                [
+                  "fn",
+                  "sin",
+                  [
+                    "sym",
+                    "y"
+                  ]
+                ],
+                [
+                  "pow",
+                  [
+                    "sym",
+                    "y"
+                  ],
+                  [
+                    "sym",
+                    "k"
+                  ]
+                ]
+              ],
+              [
+                "int",
+                -2
+              ]
+            ]
+          ],
+          "kind": "expr",
+          "op": "simplify",
+          "arg": null,
+          "seed": 1794748705,
+          "index": 144
+        },
+        "sympy114": [
+          "err",
+          "TypeError"
+        ],
+        "native": [
+          "ok",
+          "Piecewise(ExprCondPair(Mul(Integer(-1), Rational(1, 2), Pow(Symbol('p', positive=True), Integer(2)), Pow(Symbol('y'), Mul(Integer(-1), Symbol('k', integer=True))), Pow(Add(Symbol('p', positive=True), Integer(18446744073709551617)), Rational(-1, 8)), sin(Symbol('y'))), StrictLessThan(Symbol('e', even=True), Integer(0))), ExprCondPair(Mul(Integer(-1), Rational(1, 2), Pow(Symbol('p', positive=True), Integer(2)), Pow(Symbol('y'), Mul(Integer(-1), Symbol('k', integer=True))), Pow(Add(Symbol('p', positive=True), Integer(18446744073709551617)), Rational(-1, 8)), sin(Symbol('y')), fibonacci(Symbol('z'))), true))"
+        ],
+        "master": [
+          "ok",
+          "Piecewise(ExprCondPair(Mul(Rational(-1, 2), Pow(Symbol('y'), Mul(Integer(-1), Symbol('k', integer=True))), Pow(Symbol('p', positive=True), Integer(2)), Pow(Add(Integer(18446744073709551617), Symbol('p', positive=True)), Rational(-1, 8)), sin(Symbol('y'))), StrictLessThan(Symbol('e', even=True), Integer(0))), ExprCondPair(Mul(Rational(-1, 2), Pow(Symbol('y'), Mul(Integer(-1), Symbol('k', integer=True))), Pow(Symbol('p', positive=True), Integer(2)), Pow(Add(Integer(18446744073709551617), Symbol('p', positive=True)), Rational(-1, 8)), fibonacci(Symbol('z')), sin(Symbol('y'))), true))"
+        ],
+        "master_t": 0.4967,
+        "whole_master_matches_native": false
+      },
+      {
+        "id": "1794748705:144",
+        "label": "actual-shrink",
+        "case": {
+          "desc": [
+            "mul",
+            [
+              "pw",
+              [
+                "int",
+                1
+              ],
+              [
+                "rel",
+                "Ge",
+                [
+                  "mul",
+                  [
+                    "sym",
+                    "x"
+                  ],
+                  [
+                    "const",
+                    "zoo"
+                  ]
+                ],
+                [
+                  "int",
+                  0
+                ]
+              ],
+              [
+                "fn",
+                "fibonacci",
+                [
+                  "sym",
+                  "z"
+                ]
+              ]
+            ],
+            [
+              "mul",
+              [
+                "sym",
+                "p"
+              ],
+              [
+                "sym",
+                "p"
+              ]
+            ]
+          ],
+          "kind": "expr",
+          "op": "simplify",
+          "arg": null,
+          "seed": 1794748705,
+          "index": 144
+        },
+        "sympy114": [
+          "err",
+          "TypeError"
+        ],
+        "native": [
+          "ok",
+          "Piecewise(ExprCondPair(Pow(Symbol('p', positive=True), Integer(2)), And(StrictGreaterThan(Symbol('x'), -oo), StrictLessThan(Symbol('x'), Integer(0)))), ExprCondPair(Mul(Pow(Symbol('p', positive=True), Integer(2)), fibonacci(Symbol('z'))), GreaterThan(Symbol('x'), Integer(0))))"
+        ],
+        "master": [
+          "ok",
+          "Piecewise(ExprCondPair(Pow(Symbol('p', positive=True), Integer(2)), And(StrictGreaterThan(Symbol('x'), -oo), StrictLessThan(Symbol('x'), Integer(0)))), ExprCondPair(Mul(Pow(Symbol('p', positive=True), Integer(2)), fibonacci(Symbol('z'))), GreaterThan(Symbol('x'), Integer(0))))"
+        ],
+        "master_t": 0.0296,
+        "whole_master_matches_native": true
+      },
+      {
+        "id": "1794749603:213",
+        "label": "original",
+        "case": {
+          "desc": [
+            "add",
+            [
+              "add",
+              [
+                "add",
+                [
+                  "sub",
+                  [
+                    "float",
+                    "-2.5",
+                    null
+                  ],
+                  [
+                    "const",
+                    "E"
+                  ]
+                ],
+                [
+                  "mul",
+                  [
+                    "float",
+                    "-0.0",
+                    null
+                  ],
+                  [
+                    "sym",
+                    "q"
+                  ]
+                ]
+              ],
+              [
+                "mul",
+                [
+                  "mul",
+                  [
+                    "sym",
+                    "y"
+                  ],
+                  [
+                    "int",
+                    -7
+                  ]
+                ],
+                [
+                  "div",
+                  [
+                    "sym",
+                    "x"
+                  ],
+                  [
+                    "int",
+                    6
+                  ]
+                ]
+              ]
+            ],
+            [
+              "add",
+              [
+                "pw",
+                [
+                  "div",
+                  [
+                    "sym",
+                    "p"
+                  ],
+                  [
+                    "const",
+                    "E"
+                  ]
+                ],
+                [
+                  "rel",
+                  "Ge",
+                  [
+                    "div",
+                    [
+                      "sym",
+                      "k"
+                    ],
+                    [
+                      "float",
+                      "-0.0",
+                      30
+                    ]
+                  ],
+                  [
+                    "sym",
+                    "x"
+                  ]
+                ],
+                [
+                  "float",
+                  "0.5",
+                  null
+                ]
+              ],
+              [
+                "pw",
+                [
+                  "sym",
+                  "p"
+                ],
+                [
+                  "rel",
+                  "Le",
+                  [
+                    "div",
+                    [
+                      "sym",
+                      "y"
+                    ],
+                    [
+                      "int",
+                      18446744073709551617
+                    ]
+                  ],
+                  [
+                    "div",
+                    [
+                      "sym",
+                      "e"
+                    ],
+                    [
+                      "rat",
+                      -1,
+                      2
+                    ]
+                  ]
+                ],
+                [
+                  "fn",
+                  "Mod",
+                  [
+                    "int",
+                    2
+                  ],
+                  [
+                    "rat",
+                    3,
+                    4
+                  ]
+                ]
+              ]
+            ],
+            [
+              "fn",
+              "sin",
+              [
+                "sym",
+                "k"
+              ]
+            ]
+          ],
+          "kind": "expr",
+          "op": "simplify",
+          "arg": null,
+          "seed": 1794749603,
+          "index": 213
+        },
+        "sympy114": [
+          "err",
+          "TypeError"
+        ],
+        "native": [
+          "ok",
+          "Piecewise(ExprCondPair(Add(Mul(Symbol('p', positive=True), exp(Integer(-1))), Mul(Float('1.0', precision=53), Symbol('p', positive=True)), Mul(Integer(-1), Float('1.1666666666666665', precision=53), Symbol('x'), Symbol('y')), Mul(Float('1.0', precision=53), sin(Symbol('k', integer=True))), Mul(Integer(-1), Float('1.0', precision=53), E), Float('-2.5', precision=53)), And(LessThan(Symbol('x'), Mul(zoo, Symbol('k', integer=True))), LessThan(Symbol('y'), Mul(Integer(-1), Integer(36893488147419103234), Symbol('e', even=True))))), ExprCondPair(Add(Mul(Symbol('p', positive=True), exp(Integer(-1))), Mul(Integer(-1), Float('1.1666666666666665', precision=53), Symbol('x'), Symbol('y')), Mul(Float('1.0', precision=53), sin(Symbol('k', integer=True))), Mul(Integer(-1), Float('1.0', precision=53), E), Float('-2.0', precision=53)), LessThan(Symbol('x'), Mul(zoo, Symbol('k', integer=True)))), ExprCondPair(Add(Symbol('p', positive=True), Mul(Integer(-1), Rational(7, 6), Symbol('x'), Symbol('y')), sin(Symbol('k', integer=True)), Mul(Integer(-1), E), Float('-2.0', precision=53)), LessThan(Symbol('y'), Mul(Integer(-1), Integer(36893488147419103234), Symbol('e', even=True)))), ExprCondPair(Add(Mul(Integer(-1), Rational(7, 6), Symbol('x'), Symbol('y')), sin(Symbol('k', integer=True)), Mul(Integer(-1), E), Float('-1.5', precision=53)), true))"
+        ],
+        "master": [
+          "ok",
+          "Piecewise(ExprCondPair(Add(Float('-2.5', precision=53), Mul(Float('1.0', precision=53), Symbol('p', positive=True)), Mul(Float('1.0', precision=53), sin(Symbol('k', integer=True))), Mul(Float('-1.0', precision=53), E), Mul(Symbol('p', positive=True), exp(Integer(-1))), Mul(Float('-1.1666666666666665', precision=53), Symbol('x'), Symbol('y'))), And(LessThan(Symbol('e', even=True), Mul(Rational(-1, 36893488147419103234), Symbol('y'))), LessThan(Symbol('x'), Mul(zoo, Symbol('k', integer=True))))), ExprCondPair(Add(Float('-2.0', precision=53), Symbol('p', positive=True), Mul(Integer(-1), E), Mul(Rational(-7, 6), Symbol('x'), Symbol('y')), sin(Symbol('k', integer=True))), LessThan(Symbol('e', even=True), Mul(Rational(-1, 36893488147419103234), Symbol('y')))), ExprCondPair(Add(Float('-2.0', precision=53), Mul(Float('1.0', precision=53), sin(Symbol('k', integer=True))), Mul(Float('-1.0', precision=53), E), Mul(Symbol('p', positive=True), exp(Integer(-1))), Mul(Float('-1.1666666666666665', precision=53), Symbol('x'), Symbol('y'))), LessThan(Symbol('x'), Mul(zoo, Symbol('k', integer=True)))), ExprCondPair(Add(Float('-1.5', precision=53), Mul(Integer(-1), E), Mul(Rational(-7, 6), Symbol('x'), Symbol('y')), sin(Symbol('k', integer=True))), true))"
+        ],
+        "master_t": 0.916,
+        "whole_master_matches_native": false
+      },
+      {
+        "id": "1794749603:213",
+        "label": "actual-shrink",
+        "case": {
+          "desc": [
+            "rel",
+            "Ge",
+            [
+              "div",
+              [
+                "sym",
+                "x"
+              ],
+              [
+                "int",
+                0
+              ]
+            ],
+            [
+              "sym",
+              "x"
+            ]
+          ],
+          "kind": "expr",
+          "op": "simplify",
+          "arg": null,
+          "seed": 1794749603,
+          "index": 213
+        },
+        "sympy114": [
+          "err",
+          "TypeError"
+        ],
+        "native": [
+          "ok",
+          "LessThan(Symbol('x'), Mul(zoo, Symbol('x')))"
+        ],
+        "master": [
+          "ok",
+          "LessThan(Symbol('x'), Mul(zoo, Symbol('x')))"
+        ],
+        "master_t": 0.0172,
+        "whole_master_matches_native": true
+      },
+      {
+        "id": "1794766214:289",
+        "label": "original",
+        "case": {
+          "desc": [
+            "pw",
+            [
+              "sym",
+              "m"
+            ],
+            [
+              "rel",
+              "Gt",
+              [
+                "add",
+                [
+                  "fn",
+                  "fibonacci",
+                  [
+                    "int",
+                    3
+                  ]
+                ],
+                [
+                  "mul",
+                  [
+                    "int",
+                    1
+                  ],
+                  [
+                    "sym",
+                    "x"
+                  ]
+                ]
+              ],
+              [
+                "div",
+                [
+                  "pw",
+                  [
+                    "sym",
+                    "z"
+                  ],
+                  [
+                    "rel",
+                    "Le",
+                    [
+                      "int",
+                      1
+                    ],
+                    [
+                      "int",
+                      1
+                    ]
+                  ],
+                  [
+                    "sym",
+                    "x"
+                  ]
+                ],
+                [
+                  "fn",
+                  "binomial",
+                  [
+                    "int",
+                    0
+                  ],
+                  [
+                    "int",
+                    -2
+                  ]
+                ]
+              ]
+            ],
+            [
+              "add",
+              [
+                "add",
+                [
+                  "sym",
+                  "k"
+                ],
+                [
+                  "int",
+                  100
+                ]
+              ],
+              [
+                "sub",
+                [
+                  "rat",
+                  7,
+                  3
+                ],
+                [
+                  "sym",
+                  "q"
+                ]
+              ]
+            ]
+          ],
+          "kind": "expr",
+          "op": "simplify",
+          "arg": null,
+          "seed": 1794766214,
+          "index": 289
+        },
+        "sympy114": [
+          "err",
+          "TypeError"
+        ],
+        "native": [
+          "ok",
+          "Piecewise(ExprCondPair(Symbol('m', integer=True, nonnegative=True), StrictLessThan(Mul(zoo, Symbol('z')), Add(Symbol('x'), Integer(2)))), ExprCondPair(Add(Symbol('k', integer=True), Mul(Integer(-1), Symbol('q', rational=True)), Rational(307, 3)), true))"
+        ],
+        "master": [
+          "ok",
+          "Piecewise(ExprCondPair(Symbol('m', integer=True, nonnegative=True), StrictLessThan(Mul(zoo, Symbol('z')), Add(Integer(2), Symbol('x')))), ExprCondPair(Add(Rational(307, 3), Symbol('k', integer=True), Mul(Integer(-1), Symbol('q', rational=True))), true))"
+        ],
+        "master_t": 0.0364,
+        "whole_master_matches_native": false
+      },
+      {
+        "id": "1794766214:289",
+        "label": "actual-shrink",
+        "case": {
+          "desc": [
+            "rel",
+            "Gt",
+            [
+              "int",
+              0
+            ],
+            [
+              "div",
+              [
+                "pw",
+                [
+                  "sym",
+                  "z"
+                ],
+                [
+                  "rel",
+                  "Le",
+                  [
+                    "int",
+                    1
+                  ],
+                  [
+                    "int",
+                    1
+                  ]
+                ],
+                [
+                  "sym",
+                  "x"
+                ]
+              ],
+              [
+                "fn",
+                "binomial",
+                [
+                  "int",
+                  0
+                ],
+                [
+                  "int",
+                  -2
+                ]
+              ]
+            ]
+          ],
+          "kind": "expr",
+          "op": "simplify",
+          "arg": null,
+          "seed": 1794766214,
+          "index": 289
+        },
+        "sympy114": [
+          "err",
+          "TypeError"
+        ],
+        "native": [
+          "ok",
+          "StrictLessThan(Mul(zoo, Symbol('z')), Integer(0))"
+        ],
+        "master": [
+          "ok",
+          "StrictLessThan(Mul(zoo, Symbol('z')), Integer(0))"
+        ],
+        "master_t": 0.0068,
+        "whole_master_matches_native": true
+      },
+      {
+        "id": "1794772230:39",
+        "label": "original",
+        "case": {
+          "desc": [
+            "bool",
+            "Or",
+            [
+              "bool",
+              "Not",
+              [
+                "rel",
+                "Eq",
+                [
+                  "neg",
+                  [
+                    "int",
+                    -1
+                  ]
+                ],
+                [
+                  "fn",
+                  "tan",
+                  [
+                    "sym",
+                    "x"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "bool",
+              "ITE",
+              [
+                "rel",
+                "Ge",
+                [
+                  "div",
+                  [
+                    "sym",
+                    "x"
+                  ],
+                  [
+                    "sym",
+                    "x"
+                  ]
+                ],
+                [
+                  "div",
+                  [
+                    "sym",
+                    "r"
+                  ],
+                  [
+                    "int",
+                    0
+                  ]
+                ]
+              ],
+              [
+                "rel",
+                "Le",
+                [
+                  "pow",
+                  [
+                    "sym",
+                    "p"
+                  ],
+                  [
+                    "int",
+                    2
+                  ]
+                ],
+                [
+                  "fn",
+                  "acosh",
+                  [
+                    "sym",
+                    "y"
+                  ]
+                ]
+              ],
+              [
+                "sym",
+                "z"
+              ]
+            ]
+          ],
+          "kind": "bool",
+          "op": "simplify",
+          "arg": null,
+          "seed": 1794772230,
+          "index": 39
+        },
+        "sympy114": [
+          "err",
+          "TypeError"
+        ],
+        "native": [
+          "ok",
+          "Or(Unequality(tan(Symbol('x')), Integer(1)), And(Symbol('z'), GreaterThan(Mul(zoo, Symbol('r', real=True)), Integer(1))), And(StrictLessThan(Mul(zoo, Symbol('r', real=True)), Integer(1)), GreaterThan(acosh(Symbol('y')), Pow(Symbol('p', positive=True), Integer(2)))))"
+        ],
+        "master": [
+          "ok",
+          "Or(Unequality(tan(Symbol('x')), Integer(1)), And(Symbol('z'), StrictGreaterThan(Mul(zoo, Symbol('r', real=True)), Integer(1))), And(LessThan(Mul(zoo, Symbol('r', real=True)), Integer(1)), GreaterThan(acosh(Symbol('y')), Pow(Symbol('p', positive=True), Integer(2)))))"
+        ],
+        "master_t": 0.1674,
+        "whole_master_matches_native": false
+      },
+      {
+        "id": "1794772230:39",
+        "label": "actual-shrink",
+        "case": {
+          "desc": [
+            "rel",
+            "Ge",
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "div",
+              [
+                "sym",
+                "x"
+              ],
+              [
+                "int",
+                0
+              ]
+            ]
+          ],
+          "kind": "bool",
+          "op": "simplify",
+          "arg": null,
+          "seed": 1794772230,
+          "index": 39
+        },
+        "sympy114": [
+          "err",
+          "TypeError"
+        ],
+        "native": [
+          "ok",
+          "GreaterThan(Symbol('x'), Mul(zoo, Symbol('x')))"
+        ],
+        "master": [
+          "ok",
+          "GreaterThan(Symbol('x'), Mul(zoo, Symbol('x')))"
+        ],
+        "master_t": 0.0139,
+        "whole_master_matches_native": true
+      }
+    ]
+  },
+  "safety_subset": {
+    "patch": "target/backlog43-safe-reference/sitecustomize.py",
+    "patch_sha256": "3d21d5ec83fed99202436e46b1b2510a7a17f7819053e8619ca8b69bf86f8afa",
+    "rows": [
+      {
+        "id": "1794748705:144",
+        "label": "original",
+        "case": {
+          "desc": [
+            "mul",
+            [
+              "sub",
+              [
+                "fn",
+                "root",
+                [
+                  "add",
+                  [
+                    "sym",
+                    "p"
+                  ],
+                  [
+                    "int",
+                    18446744073709551617
+                  ]
+                ],
+                [
+                  "div",
+                  [
+                    "int",
+                    4
+                  ],
+                  [
+                    "rat",
+                    -1,
+                    2
+                  ]
+                ]
+              ],
+              [
+                "mul",
+                [
+                  "mul",
+                  [
+                    "sym",
+                    "y"
+                  ],
+                  [
+                    "sym",
+                    "y"
+                  ],
+                  [
+                    "int",
+                    0
+                  ]
+                ],
+                [
+                  "const",
+                  "I"
+                ],
+                [
+                  "pow",
+                  [
+                    "sym",
+                    "y"
+                  ],
+                  [
+                    "sym",
+                    "k"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "mul",
+              [
+                "pw",
+                [
+                  "int",
+                  1
+                ],
+                [
+                  "rel",
+                  "Ge",
+                  [
+                    "mul",
+                    [
+                      "sym",
+                      "e"
+                    ],
+                    [
+                      "const",
+                      "zoo"
+                    ]
+                  ],
+                  [
+                    "int",
+                    0
+                  ]
+                ],
+                [
+                  "fn",
+                  "fibonacci",
+                  [
+                    "sym",
+                    "z"
+                  ]
+                ]
+              ],
+              [
+                "mul",
+                [
+                  "sym",
+                  "p"
+                ],
+                [
+                  "sym",
+                  "p"
+                ]
+              ]
+            ],
+            [
+              "div",
+              [
+                "div",
+                [
+                  "fn",
+                  "sin",
+                  [
+                    "sym",
+                    "y"
+                  ]
+                ],
+                [
+                  "pow",
+                  [
+                    "sym",
+                    "y"
+                  ],
+                  [
+                    "sym",
+                    "k"
+                  ]
+                ]
+              ],
+              [
+                "int",
+                -2
+              ]
+            ]
+          ],
+          "kind": "expr",
+          "op": "simplify",
+          "arg": null,
+          "seed": 1794748705,
+          "index": 144
+        },
+        "sympy114": [
+          "err",
+          "TypeError"
+        ],
+        "native": [
+          "ok",
+          "Piecewise(ExprCondPair(Mul(Integer(-1), Rational(1, 2), Pow(Symbol('p', positive=True), Integer(2)), Pow(Symbol('y'), Mul(Integer(-1), Symbol('k', integer=True))), Pow(Add(Symbol('p', positive=True), Integer(18446744073709551617)), Rational(-1, 8)), sin(Symbol('y'))), StrictLessThan(Symbol('e', even=True), Integer(0))), ExprCondPair(Mul(Integer(-1), Rational(1, 2), Pow(Symbol('p', positive=True), Integer(2)), Pow(Symbol('y'), Mul(Integer(-1), Symbol('k', integer=True))), Pow(Add(Symbol('p', positive=True), Integer(18446744073709551617)), Rational(-1, 8)), sin(Symbol('y')), fibonacci(Symbol('z'))), true))"
+        ],
+        "safety_subset": [
+          "ok",
+          "Piecewise(ExprCondPair(Mul(Integer(-1), Rational(1, 2), Pow(Symbol('p', positive=True), Integer(2)), Pow(Symbol('y'), Mul(Integer(-1), Symbol('k', integer=True))), Pow(Add(Symbol('p', positive=True), Integer(18446744073709551617)), Rational(-1, 8)), sin(Symbol('y'))), StrictLessThan(Symbol('e', even=True), Integer(0))), ExprCondPair(Mul(Integer(-1), Rational(1, 2), Pow(Symbol('p', positive=True), Integer(2)), Pow(Symbol('y'), Mul(Integer(-1), Symbol('k', integer=True))), Pow(Add(Symbol('p', positive=True), Integer(18446744073709551617)), Rational(-1, 8)), sin(Symbol('y')), fibonacci(Symbol('z'))), true))"
+        ],
+        "reference_t": 0.6359,
+        "whole_matches": true
+      },
+      {
+        "id": "1794748705:144",
+        "label": "actual-shrink",
+        "case": {
+          "desc": [
+            "mul",
+            [
+              "pw",
+              [
+                "int",
+                1
+              ],
+              [
+                "rel",
+                "Ge",
+                [
+                  "mul",
+                  [
+                    "sym",
+                    "x"
+                  ],
+                  [
+                    "const",
+                    "zoo"
+                  ]
+                ],
+                [
+                  "int",
+                  0
+                ]
+              ],
+              [
+                "fn",
+                "fibonacci",
+                [
+                  "sym",
+                  "z"
+                ]
+              ]
+            ],
+            [
+              "mul",
+              [
+                "sym",
+                "p"
+              ],
+              [
+                "sym",
+                "p"
+              ]
+            ]
+          ],
+          "kind": "expr",
+          "op": "simplify",
+          "arg": null,
+          "seed": 1794748705,
+          "index": 144
+        },
+        "sympy114": [
+          "err",
+          "TypeError"
+        ],
+        "native": [
+          "ok",
+          "Piecewise(ExprCondPair(Pow(Symbol('p', positive=True), Integer(2)), And(StrictGreaterThan(Symbol('x'), -oo), StrictLessThan(Symbol('x'), Integer(0)))), ExprCondPair(Mul(Pow(Symbol('p', positive=True), Integer(2)), fibonacci(Symbol('z'))), GreaterThan(Symbol('x'), Integer(0))))"
+        ],
+        "safety_subset": [
+          "ok",
+          "Piecewise(ExprCondPair(Pow(Symbol('p', positive=True), Integer(2)), And(StrictGreaterThan(Symbol('x'), -oo), StrictLessThan(Symbol('x'), Integer(0)))), ExprCondPair(Mul(Pow(Symbol('p', positive=True), Integer(2)), fibonacci(Symbol('z'))), GreaterThan(Symbol('x'), Integer(0))))"
+        ],
+        "reference_t": 0.0375,
+        "whole_matches": true
+      },
+      {
+        "id": "1794749603:213",
+        "label": "original",
+        "case": {
+          "desc": [
+            "add",
+            [
+              "add",
+              [
+                "add",
+                [
+                  "sub",
+                  [
+                    "float",
+                    "-2.5",
+                    null
+                  ],
+                  [
+                    "const",
+                    "E"
+                  ]
+                ],
+                [
+                  "mul",
+                  [
+                    "float",
+                    "-0.0",
+                    null
+                  ],
+                  [
+                    "sym",
+                    "q"
+                  ]
+                ]
+              ],
+              [
+                "mul",
+                [
+                  "mul",
+                  [
+                    "sym",
+                    "y"
+                  ],
+                  [
+                    "int",
+                    -7
+                  ]
+                ],
+                [
+                  "div",
+                  [
+                    "sym",
+                    "x"
+                  ],
+                  [
+                    "int",
+                    6
+                  ]
+                ]
+              ]
+            ],
+            [
+              "add",
+              [
+                "pw",
+                [
+                  "div",
+                  [
+                    "sym",
+                    "p"
+                  ],
+                  [
+                    "const",
+                    "E"
+                  ]
+                ],
+                [
+                  "rel",
+                  "Ge",
+                  [
+                    "div",
+                    [
+                      "sym",
+                      "k"
+                    ],
+                    [
+                      "float",
+                      "-0.0",
+                      30
+                    ]
+                  ],
+                  [
+                    "sym",
+                    "x"
+                  ]
+                ],
+                [
+                  "float",
+                  "0.5",
+                  null
+                ]
+              ],
+              [
+                "pw",
+                [
+                  "sym",
+                  "p"
+                ],
+                [
+                  "rel",
+                  "Le",
+                  [
+                    "div",
+                    [
+                      "sym",
+                      "y"
+                    ],
+                    [
+                      "int",
+                      18446744073709551617
+                    ]
+                  ],
+                  [
+                    "div",
+                    [
+                      "sym",
+                      "e"
+                    ],
+                    [
+                      "rat",
+                      -1,
+                      2
+                    ]
+                  ]
+                ],
+                [
+                  "fn",
+                  "Mod",
+                  [
+                    "int",
+                    2
+                  ],
+                  [
+                    "rat",
+                    3,
+                    4
+                  ]
+                ]
+              ]
+            ],
+            [
+              "fn",
+              "sin",
+              [
+                "sym",
+                "k"
+              ]
+            ]
+          ],
+          "kind": "expr",
+          "op": "simplify",
+          "arg": null,
+          "seed": 1794749603,
+          "index": 213
+        },
+        "sympy114": [
+          "err",
+          "TypeError"
+        ],
+        "native": [
+          "ok",
+          "Piecewise(ExprCondPair(Add(Mul(Symbol('p', positive=True), exp(Integer(-1))), Mul(Float('1.0', precision=53), Symbol('p', positive=True)), Mul(Integer(-1), Float('1.1666666666666665', precision=53), Symbol('x'), Symbol('y')), Mul(Float('1.0', precision=53), sin(Symbol('k', integer=True))), Mul(Integer(-1), Float('1.0', precision=53), E), Float('-2.5', precision=53)), And(LessThan(Symbol('x'), Mul(zoo, Symbol('k', integer=True))), LessThan(Symbol('y'), Mul(Integer(-1), Integer(36893488147419103234), Symbol('e', even=True))))), ExprCondPair(Add(Mul(Symbol('p', positive=True), exp(Integer(-1))), Mul(Integer(-1), Float('1.1666666666666665', precision=53), Symbol('x'), Symbol('y')), Mul(Float('1.0', precision=53), sin(Symbol('k', integer=True))), Mul(Integer(-1), Float('1.0', precision=53), E), Float('-2.0', precision=53)), LessThan(Symbol('x'), Mul(zoo, Symbol('k', integer=True)))), ExprCondPair(Add(Symbol('p', positive=True), Mul(Integer(-1), Rational(7, 6), Symbol('x'), Symbol('y')), sin(Symbol('k', integer=True)), Mul(Integer(-1), E), Float('-2.0', precision=53)), LessThan(Symbol('y'), Mul(Integer(-1), Integer(36893488147419103234), Symbol('e', even=True)))), ExprCondPair(Add(Mul(Integer(-1), Rational(7, 6), Symbol('x'), Symbol('y')), sin(Symbol('k', integer=True)), Mul(Integer(-1), E), Float('-1.5', precision=53)), true))"
+        ],
+        "safety_subset": [
+          "ok",
+          "Piecewise(ExprCondPair(Add(Mul(Symbol('p', positive=True), exp(Integer(-1))), Mul(Float('1.0', precision=53), Symbol('p', positive=True)), Mul(Integer(-1), Float('1.1666666666666665', precision=53), Symbol('x'), Symbol('y')), Mul(Float('1.0', precision=53), sin(Symbol('k', integer=True))), Mul(Integer(-1), Float('1.0', precision=53), E), Float('-2.5', precision=53)), And(LessThan(Symbol('x'), Mul(zoo, Symbol('k', integer=True))), LessThan(Symbol('y'), Mul(Integer(-1), Integer(36893488147419103234), Symbol('e', even=True))))), ExprCondPair(Add(Mul(Symbol('p', positive=True), exp(Integer(-1))), Mul(Integer(-1), Float('1.1666666666666665', precision=53), Symbol('x'), Symbol('y')), Mul(Float('1.0', precision=53), sin(Symbol('k', integer=True))), Mul(Integer(-1), Float('1.0', precision=53), E), Float('-2.0', precision=53)), LessThan(Symbol('x'), Mul(zoo, Symbol('k', integer=True)))), ExprCondPair(Add(Symbol('p', positive=True), Mul(Integer(-1), Rational(7, 6), Symbol('x'), Symbol('y')), sin(Symbol('k', integer=True)), Mul(Integer(-1), E), Float('-2.0', precision=53)), LessThan(Symbol('y'), Mul(Integer(-1), Integer(36893488147419103234), Symbol('e', even=True)))), ExprCondPair(Add(Mul(Integer(-1), Rational(7, 6), Symbol('x'), Symbol('y')), sin(Symbol('k', integer=True)), Mul(Integer(-1), E), Float('-1.5', precision=53)), true))"
+        ],
+        "reference_t": 0.6912,
+        "whole_matches": true
+      },
+      {
+        "id": "1794749603:213",
+        "label": "actual-shrink",
+        "case": {
+          "desc": [
+            "rel",
+            "Ge",
+            [
+              "div",
+              [
+                "sym",
+                "x"
+              ],
+              [
+                "int",
+                0
+              ]
+            ],
+            [
+              "sym",
+              "x"
+            ]
+          ],
+          "kind": "expr",
+          "op": "simplify",
+          "arg": null,
+          "seed": 1794749603,
+          "index": 213
+        },
+        "sympy114": [
+          "err",
+          "TypeError"
+        ],
+        "native": [
+          "ok",
+          "LessThan(Symbol('x'), Mul(zoo, Symbol('x')))"
+        ],
+        "safety_subset": [
+          "ok",
+          "LessThan(Symbol('x'), Mul(zoo, Symbol('x')))"
+        ],
+        "reference_t": 0.0055,
+        "whole_matches": true
+      },
+      {
+        "id": "1794766214:289",
+        "label": "original",
+        "case": {
+          "desc": [
+            "pw",
+            [
+              "sym",
+              "m"
+            ],
+            [
+              "rel",
+              "Gt",
+              [
+                "add",
+                [
+                  "fn",
+                  "fibonacci",
+                  [
+                    "int",
+                    3
+                  ]
+                ],
+                [
+                  "mul",
+                  [
+                    "int",
+                    1
+                  ],
+                  [
+                    "sym",
+                    "x"
+                  ]
+                ]
+              ],
+              [
+                "div",
+                [
+                  "pw",
+                  [
+                    "sym",
+                    "z"
+                  ],
+                  [
+                    "rel",
+                    "Le",
+                    [
+                      "int",
+                      1
+                    ],
+                    [
+                      "int",
+                      1
+                    ]
+                  ],
+                  [
+                    "sym",
+                    "x"
+                  ]
+                ],
+                [
+                  "fn",
+                  "binomial",
+                  [
+                    "int",
+                    0
+                  ],
+                  [
+                    "int",
+                    -2
+                  ]
+                ]
+              ]
+            ],
+            [
+              "add",
+              [
+                "add",
+                [
+                  "sym",
+                  "k"
+                ],
+                [
+                  "int",
+                  100
+                ]
+              ],
+              [
+                "sub",
+                [
+                  "rat",
+                  7,
+                  3
+                ],
+                [
+                  "sym",
+                  "q"
+                ]
+              ]
+            ]
+          ],
+          "kind": "expr",
+          "op": "simplify",
+          "arg": null,
+          "seed": 1794766214,
+          "index": 289
+        },
+        "sympy114": [
+          "err",
+          "TypeError"
+        ],
+        "native": [
+          "ok",
+          "Piecewise(ExprCondPair(Symbol('m', integer=True, nonnegative=True), StrictLessThan(Mul(zoo, Symbol('z')), Add(Symbol('x'), Integer(2)))), ExprCondPair(Add(Symbol('k', integer=True), Mul(Integer(-1), Symbol('q', rational=True)), Rational(307, 3)), true))"
+        ],
+        "safety_subset": [
+          "ok",
+          "Piecewise(ExprCondPair(Symbol('m', integer=True, nonnegative=True), StrictLessThan(Mul(zoo, Symbol('z')), Add(Symbol('x'), Integer(2)))), ExprCondPair(Add(Symbol('k', integer=True), Mul(Integer(-1), Symbol('q', rational=True)), Rational(307, 3)), true))"
+        ],
+        "reference_t": 0.0247,
+        "whole_matches": true
+      },
+      {
+        "id": "1794766214:289",
+        "label": "actual-shrink",
+        "case": {
+          "desc": [
+            "rel",
+            "Gt",
+            [
+              "int",
+              0
+            ],
+            [
+              "div",
+              [
+                "pw",
+                [
+                  "sym",
+                  "z"
+                ],
+                [
+                  "rel",
+                  "Le",
+                  [
+                    "int",
+                    1
+                  ],
+                  [
+                    "int",
+                    1
+                  ]
+                ],
+                [
+                  "sym",
+                  "x"
+                ]
+              ],
+              [
+                "fn",
+                "binomial",
+                [
+                  "int",
+                  0
+                ],
+                [
+                  "int",
+                  -2
+                ]
+              ]
+            ]
+          ],
+          "kind": "expr",
+          "op": "simplify",
+          "arg": null,
+          "seed": 1794766214,
+          "index": 289
+        },
+        "sympy114": [
+          "err",
+          "TypeError"
+        ],
+        "native": [
+          "ok",
+          "StrictLessThan(Mul(zoo, Symbol('z')), Integer(0))"
+        ],
+        "safety_subset": [
+          "ok",
+          "StrictLessThan(Mul(zoo, Symbol('z')), Integer(0))"
+        ],
+        "reference_t": 0.0043,
+        "whole_matches": true
+      },
+      {
+        "id": "1794772230:39",
+        "label": "original",
+        "case": {
+          "desc": [
+            "bool",
+            "Or",
+            [
+              "bool",
+              "Not",
+              [
+                "rel",
+                "Eq",
+                [
+                  "neg",
+                  [
+                    "int",
+                    -1
+                  ]
+                ],
+                [
+                  "fn",
+                  "tan",
+                  [
+                    "sym",
+                    "x"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "bool",
+              "ITE",
+              [
+                "rel",
+                "Ge",
+                [
+                  "div",
+                  [
+                    "sym",
+                    "x"
+                  ],
+                  [
+                    "sym",
+                    "x"
+                  ]
+                ],
+                [
+                  "div",
+                  [
+                    "sym",
+                    "r"
+                  ],
+                  [
+                    "int",
+                    0
+                  ]
+                ]
+              ],
+              [
+                "rel",
+                "Le",
+                [
+                  "pow",
+                  [
+                    "sym",
+                    "p"
+                  ],
+                  [
+                    "int",
+                    2
+                  ]
+                ],
+                [
+                  "fn",
+                  "acosh",
+                  [
+                    "sym",
+                    "y"
+                  ]
+                ]
+              ],
+              [
+                "sym",
+                "z"
+              ]
+            ]
+          ],
+          "kind": "bool",
+          "op": "simplify",
+          "arg": null,
+          "seed": 1794772230,
+          "index": 39
+        },
+        "sympy114": [
+          "err",
+          "TypeError"
+        ],
+        "native": [
+          "ok",
+          "Or(Unequality(tan(Symbol('x')), Integer(1)), And(Symbol('z'), GreaterThan(Mul(zoo, Symbol('r', real=True)), Integer(1))), And(StrictLessThan(Mul(zoo, Symbol('r', real=True)), Integer(1)), GreaterThan(acosh(Symbol('y')), Pow(Symbol('p', positive=True), Integer(2)))))"
+        ],
+        "safety_subset": [
+          "ok",
+          "Or(Unequality(tan(Symbol('x')), Integer(1)), And(Symbol('z'), GreaterThan(Mul(zoo, Symbol('r', real=True)), Integer(1))), And(StrictLessThan(Mul(zoo, Symbol('r', real=True)), Integer(1)), GreaterThan(acosh(Symbol('y')), Pow(Symbol('p', positive=True), Integer(2)))))"
+        ],
+        "reference_t": 1.4232,
+        "whole_matches": true
+      },
+      {
+        "id": "1794772230:39",
+        "label": "actual-shrink",
+        "case": {
+          "desc": [
+            "rel",
+            "Ge",
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "div",
+              [
+                "sym",
+                "x"
+              ],
+              [
+                "int",
+                0
+              ]
+            ]
+          ],
+          "kind": "bool",
+          "op": "simplify",
+          "arg": null,
+          "seed": 1794772230,
+          "index": 39
+        },
+        "sympy114": [
+          "err",
+          "TypeError"
+        ],
+        "native": [
+          "ok",
+          "GreaterThan(Symbol('x'), Mul(zoo, Symbol('x')))"
+        ],
+        "safety_subset": [
+          "ok",
+          "GreaterThan(Symbol('x'), Mul(zoo, Symbol('x')))"
+        ],
+        "reference_t": 0.0207,
+        "whole_matches": true
+      }
+    ]
+  },
+  "confirmation": [
+    {
+      "seed": 0,
+      "id": "1794748705:144:original",
+      "sympy": [
+        "err",
+        "TypeError"
+      ],
+      "sympy_t": 0.1622,
+      "sympy_bela": [
+        "ok",
+        "Piecewise(ExprCondPair(Mul(Integer(-1), Rational(1, 2), Pow(Symbol('p', positive=True), Integer(2)), Pow(Symbol('y'), Mul(Integer(-1), Symbol('k', integer=True))), Pow(Add(Symbol('p', positive=True), Integer(18446744073709551617)), Rational(-1, 8)), sin(Symbol('y'))), StrictLessThan(Symbol('e', even=True), Integer(0))), ExprCondPair(Mul(Integer(-1), Rational(1, 2), Pow(Symbol('p', positive=True), Integer(2)), Pow(Symbol('y'), Mul(Integer(-1), Symbol('k', integer=True))), Pow(Add(Symbol('p', positive=True), Integer(18446744073709551617)), Rational(-1, 8)), sin(Symbol('y')), fibonacci(Symbol('z'))), true))"
+      ],
+      "bela_t": 0.62
+    },
+    {
+      "seed": 0,
+      "id": "1794748705:144:actual-shrink",
+      "sympy": [
+        "err",
+        "TypeError"
+      ],
+      "sympy_t": 0.0108,
+      "sympy_bela": [
+        "ok",
+        "Piecewise(ExprCondPair(Pow(Symbol('p', positive=True), Integer(2)), And(StrictGreaterThan(Symbol('x'), -oo), StrictLessThan(Symbol('x'), Integer(0)))), ExprCondPair(Mul(Pow(Symbol('p', positive=True), Integer(2)), fibonacci(Symbol('z'))), GreaterThan(Symbol('x'), Integer(0))))"
+      ],
+      "bela_t": 0.0016
+    },
+    {
+      "seed": 0,
+      "id": "1794749603:213:original",
+      "sympy": [
+        "err",
+        "TypeError"
+      ],
+      "sympy_t": 0.0429,
+      "sympy_bela": [
+        "ok",
+        "Piecewise(ExprCondPair(Add(Mul(Symbol('p', positive=True), exp(Integer(-1))), Mul(Float('1.0', precision=53), Symbol('p', positive=True)), Mul(Integer(-1), Float('1.1666666666666665', precision=53), Symbol('x'), Symbol('y')), Mul(Float('1.0', precision=53), sin(Symbol('k', integer=True))), Mul(Integer(-1), Float('1.0', precision=53), E), Float('-2.5', precision=53)), And(LessThan(Symbol('x'), Mul(zoo, Symbol('k', integer=True))), LessThan(Symbol('y'), Mul(Integer(-1), Integer(36893488147419103234), Symbol('e', even=True))))), ExprCondPair(Add(Mul(Symbol('p', positive=True), exp(Integer(-1))), Mul(Integer(-1), Float('1.1666666666666665', precision=53), Symbol('x'), Symbol('y')), Mul(Float('1.0', precision=53), sin(Symbol('k', integer=True))), Mul(Integer(-1), Float('1.0', precision=53), E), Float('-2.0', precision=53)), LessThan(Symbol('x'), Mul(zoo, Symbol('k', integer=True)))), ExprCondPair(Add(Symbol('p', positive=True), Mul(Integer(-1), Rational(7, 6), Symbol('x'), Symbol('y')), sin(Symbol('k', integer=True)), Mul(Integer(-1), E), Float('-2.0', precision=53)), LessThan(Symbol('y'), Mul(Integer(-1), Integer(36893488147419103234), Symbol('e', even=True)))), ExprCondPair(Add(Mul(Integer(-1), Rational(7, 6), Symbol('x'), Symbol('y')), sin(Symbol('k', integer=True)), Mul(Integer(-1), E), Float('-1.5', precision=53)), true))"
+      ],
+      "bela_t": 0.0318
+    },
+    {
+      "seed": 0,
+      "id": "1794749603:213:actual-shrink",
+      "sympy": [
+        "err",
+        "TypeError"
+      ],
+      "sympy_t": 0.0086,
+      "sympy_bela": [
+        "ok",
+        "LessThan(Symbol('x'), Mul(zoo, Symbol('x')))"
+      ],
+      "bela_t": 0.0004
+    },
+    {
+      "seed": 0,
+      "id": "1794766214:289:original",
+      "sympy": [
+        "err",
+        "TypeError"
+      ],
+      "sympy_t": 0.0265,
+      "sympy_bela": [
+        "ok",
+        "Piecewise(ExprCondPair(Symbol('m', integer=True, nonnegative=True), StrictLessThan(Mul(zoo, Symbol('z')), Add(Symbol('x'), Integer(2)))), ExprCondPair(Add(Symbol('k', integer=True), Mul(Integer(-1), Symbol('q', rational=True)), Rational(307, 3)), true))"
+      ],
+      "bela_t": 0.0012
+    },
+    {
+      "seed": 0,
+      "id": "1794766214:289:actual-shrink",
+      "sympy": [
+        "err",
+        "TypeError"
+      ],
+      "sympy_t": 0.0058,
+      "sympy_bela": [
+        "ok",
+        "StrictLessThan(Mul(zoo, Symbol('z')), Integer(0))"
+      ],
+      "bela_t": 0.0004
+    },
+    {
+      "seed": 0,
+      "id": "1794772230:39:original",
+      "sympy": [
+        "err",
+        "TypeError"
+      ],
+      "sympy_t": 0.0653,
+      "sympy_bela": [
+        "ok",
+        "Or(Unequality(tan(Symbol('x')), Integer(1)), And(Symbol('z'), GreaterThan(Mul(zoo, Symbol('r', real=True)), Integer(1))), And(StrictLessThan(Mul(zoo, Symbol('r', real=True)), Integer(1)), GreaterThan(acosh(Symbol('y')), Pow(Symbol('p', positive=True), Integer(2)))))"
+      ],
+      "bela_t": 0.0042
+    },
+    {
+      "seed": 0,
+      "id": "1794772230:39:actual-shrink",
+      "sympy": [
+        "err",
+        "TypeError"
+      ],
+      "sympy_t": 0.0071,
+      "sympy_bela": [
+        "ok",
+        "GreaterThan(Symbol('x'), Mul(zoo, Symbol('x')))"
+      ],
+      "bela_t": 0.0004
+    },
+    {
+      "seed": 0,
+      "id": "1794748705:144:original",
+      "safety_subset": {
+        "sympy": [
+          "ok",
+          "Piecewise(ExprCondPair(Mul(Integer(-1), Rational(1, 2), Pow(Symbol('p', positive=True), Integer(2)), Pow(Symbol('y'), Mul(Integer(-1), Symbol('k', integer=True))), Pow(Add(Symbol('p', positive=True), Integer(18446744073709551617)), Rational(-1, 8)), sin(Symbol('y'))), StrictLessThan(Symbol('e', even=True), Integer(0))), ExprCondPair(Mul(Integer(-1), Rational(1, 2), Pow(Symbol('p', positive=True), Integer(2)), Pow(Symbol('y'), Mul(Integer(-1), Symbol('k', integer=True))), Pow(Add(Symbol('p', positive=True), Integer(18446744073709551617)), Rational(-1, 8)), sin(Symbol('y')), fibonacci(Symbol('z'))), true))"
+        ],
+        "sympy_t": 0.2559
+      }
+    },
+    {
+      "seed": 0,
+      "id": "1794748705:144:actual-shrink",
+      "safety_subset": {
+        "sympy": [
+          "ok",
+          "Piecewise(ExprCondPair(Pow(Symbol('p', positive=True), Integer(2)), And(StrictGreaterThan(Symbol('x'), -oo), StrictLessThan(Symbol('x'), Integer(0)))), ExprCondPair(Mul(Pow(Symbol('p', positive=True), Integer(2)), fibonacci(Symbol('z'))), GreaterThan(Symbol('x'), Integer(0))))"
+        ],
+        "sympy_t": 0.0262
+      }
+    },
+    {
+      "seed": 0,
+      "id": "1794749603:213:original",
+      "safety_subset": {
+        "sympy": [
+          "ok",
+          "Piecewise(ExprCondPair(Add(Mul(Symbol('p', positive=True), exp(Integer(-1))), Mul(Float('1.0', precision=53), Symbol('p', positive=True)), Mul(Integer(-1), Float('1.1666666666666665', precision=53), Symbol('x'), Symbol('y')), Mul(Float('1.0', precision=53), sin(Symbol('k', integer=True))), Mul(Integer(-1), Float('1.0', precision=53), E), Float('-2.5', precision=53)), And(LessThan(Symbol('x'), Mul(zoo, Symbol('k', integer=True))), LessThan(Symbol('y'), Mul(Integer(-1), Integer(36893488147419103234), Symbol('e', even=True))))), ExprCondPair(Add(Mul(Symbol('p', positive=True), exp(Integer(-1))), Mul(Integer(-1), Float('1.1666666666666665', precision=53), Symbol('x'), Symbol('y')), Mul(Float('1.0', precision=53), sin(Symbol('k', integer=True))), Mul(Integer(-1), Float('1.0', precision=53), E), Float('-2.0', precision=53)), LessThan(Symbol('x'), Mul(zoo, Symbol('k', integer=True)))), ExprCondPair(Add(Symbol('p', positive=True), Mul(Integer(-1), Rational(7, 6), Symbol('x'), Symbol('y')), sin(Symbol('k', integer=True)), Mul(Integer(-1), E), Float('-2.0', precision=53)), LessThan(Symbol('y'), Mul(Integer(-1), Integer(36893488147419103234), Symbol('e', even=True)))), ExprCondPair(Add(Mul(Integer(-1), Rational(7, 6), Symbol('x'), Symbol('y')), sin(Symbol('k', integer=True)), Mul(Integer(-1), E), Float('-1.5', precision=53)), true))"
+        ],
+        "sympy_t": 0.9597
+      }
+    },
+    {
+      "seed": 0,
+      "id": "1794749603:213:actual-shrink",
+      "safety_subset": {
+        "sympy": [
+          "ok",
+          "LessThan(Symbol('x'), Mul(zoo, Symbol('x')))"
+        ],
+        "sympy_t": 0.0044
+      }
+    },
+    {
+      "seed": 0,
+      "id": "1794766214:289:original",
+      "safety_subset": {
+        "sympy": [
+          "ok",
+          "Piecewise(ExprCondPair(Symbol('m', integer=True, nonnegative=True), StrictLessThan(Mul(zoo, Symbol('z')), Add(Symbol('x'), Integer(2)))), ExprCondPair(Add(Symbol('k', integer=True), Mul(Integer(-1), Symbol('q', rational=True)), Rational(307, 3)), true))"
+        ],
+        "sympy_t": 0.0208
+      }
+    },
+    {
+      "seed": 0,
+      "id": "1794766214:289:actual-shrink",
+      "safety_subset": {
+        "sympy": [
+          "ok",
+          "StrictLessThan(Mul(zoo, Symbol('z')), Integer(0))"
+        ],
+        "sympy_t": 0.0041
+      }
+    },
+    {
+      "seed": 0,
+      "id": "1794772230:39:original",
+      "safety_subset": {
+        "sympy": [
+          "ok",
+          "Or(Unequality(tan(Symbol('x')), Integer(1)), And(Symbol('z'), GreaterThan(Mul(zoo, Symbol('r', real=True)), Integer(1))), And(StrictLessThan(Mul(zoo, Symbol('r', real=True)), Integer(1)), GreaterThan(acosh(Symbol('y')), Pow(Symbol('p', positive=True), Integer(2)))))"
+        ],
+        "sympy_t": 1.5045
+      }
+    },
+    {
+      "seed": 0,
+      "id": "1794772230:39:actual-shrink",
+      "safety_subset": {
+        "sympy": [
+          "ok",
+          "GreaterThan(Symbol('x'), Mul(zoo, Symbol('x')))"
+        ],
+        "sympy_t": 0.0041
+      }
+    },
+    {
+      "seed": 1,
+      "id": "1794748705:144:original",
+      "sympy": [
+        "err",
+        "TypeError"
+      ],
+      "sympy_t": 0.1553,
+      "sympy_bela": [
+        "ok",
+        "Piecewise(ExprCondPair(Mul(Integer(-1), Rational(1, 2), Pow(Symbol('p', positive=True), Integer(2)), Pow(Symbol('y'), Mul(Integer(-1), Symbol('k', integer=True))), Pow(Add(Symbol('p', positive=True), Integer(18446744073709551617)), Rational(-1, 8)), sin(Symbol('y'))), StrictLessThan(Symbol('e', even=True), Integer(0))), ExprCondPair(Mul(Integer(-1), Rational(1, 2), Pow(Symbol('p', positive=True), Integer(2)), Pow(Symbol('y'), Mul(Integer(-1), Symbol('k', integer=True))), Pow(Add(Symbol('p', positive=True), Integer(18446744073709551617)), Rational(-1, 8)), sin(Symbol('y')), fibonacci(Symbol('z'))), true))"
+      ],
+      "bela_t": 0.2564
+    },
+    {
+      "seed": 1,
+      "id": "1794748705:144:actual-shrink",
+      "sympy": [
+        "err",
+        "TypeError"
+      ],
+      "sympy_t": 0.027,
+      "sympy_bela": [
+        "ok",
+        "Piecewise(ExprCondPair(Pow(Symbol('p', positive=True), Integer(2)), And(StrictGreaterThan(Symbol('x'), -oo), StrictLessThan(Symbol('x'), Integer(0)))), ExprCondPair(Mul(Pow(Symbol('p', positive=True), Integer(2)), fibonacci(Symbol('z'))), GreaterThan(Symbol('x'), Integer(0))))"
+      ],
+      "bela_t": 0.0015
+    },
+    {
+      "seed": 1,
+      "id": "1794749603:213:original",
+      "sympy": [
+        "err",
+        "TypeError"
+      ],
+      "sympy_t": 0.0552,
+      "sympy_bela": [
+        "ok",
+        "Piecewise(ExprCondPair(Add(Mul(Symbol('p', positive=True), exp(Integer(-1))), Mul(Float('1.0', precision=53), Symbol('p', positive=True)), Mul(Integer(-1), Float('1.1666666666666665', precision=53), Symbol('x'), Symbol('y')), Mul(Float('1.0', precision=53), sin(Symbol('k', integer=True))), Mul(Integer(-1), Float('1.0', precision=53), E), Float('-2.5', precision=53)), And(LessThan(Symbol('x'), Mul(zoo, Symbol('k', integer=True))), LessThan(Symbol('y'), Mul(Integer(-1), Integer(36893488147419103234), Symbol('e', even=True))))), ExprCondPair(Add(Mul(Symbol('p', positive=True), exp(Integer(-1))), Mul(Integer(-1), Float('1.1666666666666665', precision=53), Symbol('x'), Symbol('y')), Mul(Float('1.0', precision=53), sin(Symbol('k', integer=True))), Mul(Integer(-1), Float('1.0', precision=53), E), Float('-2.0', precision=53)), LessThan(Symbol('x'), Mul(zoo, Symbol('k', integer=True)))), ExprCondPair(Add(Symbol('p', positive=True), Mul(Integer(-1), Rational(7, 6), Symbol('x'), Symbol('y')), sin(Symbol('k', integer=True)), Mul(Integer(-1), E), Float('-2.0', precision=53)), LessThan(Symbol('y'), Mul(Integer(-1), Integer(36893488147419103234), Symbol('e', even=True)))), ExprCondPair(Add(Mul(Integer(-1), Rational(7, 6), Symbol('x'), Symbol('y')), sin(Symbol('k', integer=True)), Mul(Integer(-1), E), Float('-1.5', precision=53)), true))"
+      ],
+      "bela_t": 0.02
+    },
+    {
+      "seed": 1,
+      "id": "1794749603:213:actual-shrink",
+      "sympy": [
+        "err",
+        "TypeError"
+      ],
+      "sympy_t": 0.0087,
+      "sympy_bela": [
+        "ok",
+        "LessThan(Symbol('x'), Mul(zoo, Symbol('x')))"
+      ],
+      "bela_t": 0.0016
+    },
+    {
+      "seed": 1,
+      "id": "1794766214:289:original",
+      "sympy": [
+        "err",
+        "TypeError"
+      ],
+      "sympy_t": 0.0282,
+      "sympy_bela": [
+        "ok",
+        "Piecewise(ExprCondPair(Symbol('m', integer=True, nonnegative=True), StrictLessThan(Mul(zoo, Symbol('z')), Add(Symbol('x'), Integer(2)))), ExprCondPair(Add(Symbol('k', integer=True), Mul(Integer(-1), Symbol('q', rational=True)), Rational(307, 3)), true))"
+      ],
+      "bela_t": 0.0012
+    },
+    {
+      "seed": 1,
+      "id": "1794766214:289:actual-shrink",
+      "sympy": [
+        "err",
+        "TypeError"
+      ],
+      "sympy_t": 0.0141,
+      "sympy_bela": [
+        "ok",
+        "StrictLessThan(Mul(zoo, Symbol('z')), Integer(0))"
+      ],
+      "bela_t": 0.0005
+    },
+    {
+      "seed": 1,
+      "id": "1794772230:39:original",
+      "sympy": [
+        "err",
+        "TypeError"
+      ],
+      "sympy_t": 0.082,
+      "sympy_bela": [
+        "ok",
+        "Or(Unequality(tan(Symbol('x')), Integer(1)), And(Symbol('z'), GreaterThan(Mul(zoo, Symbol('r', real=True)), Integer(1))), And(StrictLessThan(Mul(zoo, Symbol('r', real=True)), Integer(1)), GreaterThan(acosh(Symbol('y')), Pow(Symbol('p', positive=True), Integer(2)))))"
+      ],
+      "bela_t": 0.0038
+    },
+    {
+      "seed": 1,
+      "id": "1794772230:39:actual-shrink",
+      "sympy": [
+        "err",
+        "TypeError"
+      ],
+      "sympy_t": 0.0079,
+      "sympy_bela": [
+        "ok",
+        "GreaterThan(Symbol('x'), Mul(zoo, Symbol('x')))"
+      ],
+      "bela_t": 0.0004
+    },
+    {
+      "seed": 1,
+      "id": "1794748705:144:original",
+      "safety_subset": {
+        "sympy": [
+          "ok",
+          "Piecewise(ExprCondPair(Mul(Integer(-1), Rational(1, 2), Pow(Symbol('p', positive=True), Integer(2)), Pow(Symbol('y'), Mul(Integer(-1), Symbol('k', integer=True))), Pow(Add(Symbol('p', positive=True), Integer(18446744073709551617)), Rational(-1, 8)), sin(Symbol('y'))), StrictLessThan(Symbol('e', even=True), Integer(0))), ExprCondPair(Mul(Integer(-1), Rational(1, 2), Pow(Symbol('p', positive=True), Integer(2)), Pow(Symbol('y'), Mul(Integer(-1), Symbol('k', integer=True))), Pow(Add(Symbol('p', positive=True), Integer(18446744073709551617)), Rational(-1, 8)), sin(Symbol('y')), fibonacci(Symbol('z'))), true))"
+        ],
+        "sympy_t": 0.259
+      }
+    },
+    {
+      "seed": 1,
+      "id": "1794748705:144:actual-shrink",
+      "safety_subset": {
+        "sympy": [
+          "ok",
+          "Piecewise(ExprCondPair(Pow(Symbol('p', positive=True), Integer(2)), And(StrictGreaterThan(Symbol('x'), -oo), StrictLessThan(Symbol('x'), Integer(0)))), ExprCondPair(Mul(Pow(Symbol('p', positive=True), Integer(2)), fibonacci(Symbol('z'))), GreaterThan(Symbol('x'), Integer(0))))"
+        ],
+        "sympy_t": 0.0213
+      }
+    },
+    {
+      "seed": 1,
+      "id": "1794749603:213:original",
+      "safety_subset": {
+        "sympy": [
+          "ok",
+          "Piecewise(ExprCondPair(Add(Mul(Symbol('p', positive=True), exp(Integer(-1))), Mul(Float('1.0', precision=53), Symbol('p', positive=True)), Mul(Integer(-1), Float('1.1666666666666665', precision=53), Symbol('x'), Symbol('y')), Mul(Float('1.0', precision=53), sin(Symbol('k', integer=True))), Mul(Integer(-1), Float('1.0', precision=53), E), Float('-2.5', precision=53)), And(LessThan(Symbol('x'), Mul(zoo, Symbol('k', integer=True))), LessThan(Symbol('y'), Mul(Integer(-1), Integer(36893488147419103234), Symbol('e', even=True))))), ExprCondPair(Add(Mul(Symbol('p', positive=True), exp(Integer(-1))), Mul(Integer(-1), Float('1.1666666666666665', precision=53), Symbol('x'), Symbol('y')), Mul(Float('1.0', precision=53), sin(Symbol('k', integer=True))), Mul(Integer(-1), Float('1.0', precision=53), E), Float('-2.0', precision=53)), LessThan(Symbol('x'), Mul(zoo, Symbol('k', integer=True)))), ExprCondPair(Add(Symbol('p', positive=True), Mul(Integer(-1), Rational(7, 6), Symbol('x'), Symbol('y')), sin(Symbol('k', integer=True)), Mul(Integer(-1), E), Float('-2.0', precision=53)), LessThan(Symbol('y'), Mul(Integer(-1), Integer(36893488147419103234), Symbol('e', even=True)))), ExprCondPair(Add(Mul(Integer(-1), Rational(7, 6), Symbol('x'), Symbol('y')), sin(Symbol('k', integer=True)), Mul(Integer(-1), E), Float('-1.5', precision=53)), true))"
+        ],
+        "sympy_t": 0.7606
+      }
+    },
+    {
+      "seed": 1,
+      "id": "1794749603:213:actual-shrink",
+      "safety_subset": {
+        "sympy": [
+          "ok",
+          "LessThan(Symbol('x'), Mul(zoo, Symbol('x')))"
+        ],
+        "sympy_t": 0.0041
+      }
+    },
+    {
+      "seed": 1,
+      "id": "1794766214:289:original",
+      "safety_subset": {
+        "sympy": [
+          "ok",
+          "Piecewise(ExprCondPair(Symbol('m', integer=True, nonnegative=True), StrictLessThan(Mul(zoo, Symbol('z')), Add(Symbol('x'), Integer(2)))), ExprCondPair(Add(Symbol('k', integer=True), Mul(Integer(-1), Symbol('q', rational=True)), Rational(307, 3)), true))"
+        ],
+        "sympy_t": 0.0205
+      }
+    },
+    {
+      "seed": 1,
+      "id": "1794766214:289:actual-shrink",
+      "safety_subset": {
+        "sympy": [
+          "ok",
+          "StrictLessThan(Mul(zoo, Symbol('z')), Integer(0))"
+        ],
+        "sympy_t": 0.0076
+      }
+    },
+    {
+      "seed": 1,
+      "id": "1794772230:39:original",
+      "safety_subset": {
+        "sympy": [
+          "ok",
+          "Or(Unequality(tan(Symbol('x')), Integer(1)), And(Symbol('z'), GreaterThan(Mul(zoo, Symbol('r', real=True)), Integer(1))), And(StrictLessThan(Mul(zoo, Symbol('r', real=True)), Integer(1)), GreaterThan(acosh(Symbol('y')), Pow(Symbol('p', positive=True), Integer(2)))))"
+        ],
+        "sympy_t": 1.4718
+      }
+    },
+    {
+      "seed": 1,
+      "id": "1794772230:39:actual-shrink",
+      "safety_subset": {
+        "sympy": [
+          "ok",
+          "GreaterThan(Symbol('x'), Mul(zoo, Symbol('x')))"
+        ],
+        "sympy_t": 0.004
+      }
+    },
+    {
+      "seed": 42,
+      "id": "1794748705:144:original",
+      "sympy": [
+        "err",
+        "TypeError"
+      ],
+      "sympy_t": 0.1707,
+      "sympy_bela": [
+        "ok",
+        "Piecewise(ExprCondPair(Mul(Integer(-1), Rational(1, 2), Pow(Symbol('p', positive=True), Integer(2)), Pow(Symbol('y'), Mul(Integer(-1), Symbol('k', integer=True))), Pow(Add(Symbol('p', positive=True), Integer(18446744073709551617)), Rational(-1, 8)), sin(Symbol('y'))), StrictLessThan(Symbol('e', even=True), Integer(0))), ExprCondPair(Mul(Integer(-1), Rational(1, 2), Pow(Symbol('p', positive=True), Integer(2)), Pow(Symbol('y'), Mul(Integer(-1), Symbol('k', integer=True))), Pow(Add(Symbol('p', positive=True), Integer(18446744073709551617)), Rational(-1, 8)), sin(Symbol('y')), fibonacci(Symbol('z'))), true))"
+      ],
+      "bela_t": 0.2361
+    },
+    {
+      "seed": 42,
+      "id": "1794748705:144:actual-shrink",
+      "sympy": [
+        "err",
+        "TypeError"
+      ],
+      "sympy_t": 0.0114,
+      "sympy_bela": [
+        "ok",
+        "Piecewise(ExprCondPair(Pow(Symbol('p', positive=True), Integer(2)), And(StrictGreaterThan(Symbol('x'), -oo), StrictLessThan(Symbol('x'), Integer(0)))), ExprCondPair(Mul(Pow(Symbol('p', positive=True), Integer(2)), fibonacci(Symbol('z'))), GreaterThan(Symbol('x'), Integer(0))))"
+      ],
+      "bela_t": 0.0032
+    },
+    {
+      "seed": 42,
+      "id": "1794749603:213:original",
+      "sympy": [
+        "err",
+        "TypeError"
+      ],
+      "sympy_t": 0.0593,
+      "sympy_bela": [
+        "ok",
+        "Piecewise(ExprCondPair(Add(Mul(Symbol('p', positive=True), exp(Integer(-1))), Mul(Float('1.0', precision=53), Symbol('p', positive=True)), Mul(Integer(-1), Float('1.1666666666666665', precision=53), Symbol('x'), Symbol('y')), Mul(Float('1.0', precision=53), sin(Symbol('k', integer=True))), Mul(Integer(-1), Float('1.0', precision=53), E), Float('-2.5', precision=53)), And(LessThan(Symbol('x'), Mul(zoo, Symbol('k', integer=True))), LessThan(Symbol('y'), Mul(Integer(-1), Integer(36893488147419103234), Symbol('e', even=True))))), ExprCondPair(Add(Mul(Symbol('p', positive=True), exp(Integer(-1))), Mul(Integer(-1), Float('1.1666666666666665', precision=53), Symbol('x'), Symbol('y')), Mul(Float('1.0', precision=53), sin(Symbol('k', integer=True))), Mul(Integer(-1), Float('1.0', precision=53), E), Float('-2.0', precision=53)), LessThan(Symbol('x'), Mul(zoo, Symbol('k', integer=True)))), ExprCondPair(Add(Symbol('p', positive=True), Mul(Integer(-1), Rational(7, 6), Symbol('x'), Symbol('y')), sin(Symbol('k', integer=True)), Mul(Integer(-1), E), Float('-2.0', precision=53)), LessThan(Symbol('y'), Mul(Integer(-1), Integer(36893488147419103234), Symbol('e', even=True)))), ExprCondPair(Add(Mul(Integer(-1), Rational(7, 6), Symbol('x'), Symbol('y')), sin(Symbol('k', integer=True)), Mul(Integer(-1), E), Float('-1.5', precision=53)), true))"
+      ],
+      "bela_t": 0.021
+    },
+    {
+      "seed": 42,
+      "id": "1794749603:213:actual-shrink",
+      "sympy": [
+        "err",
+        "TypeError"
+      ],
+      "sympy_t": 0.0085,
+      "sympy_bela": [
+        "ok",
+        "LessThan(Symbol('x'), Mul(zoo, Symbol('x')))"
+      ],
+      "bela_t": 0.0004
+    },
+    {
+      "seed": 42,
+      "id": "1794766214:289:original",
+      "sympy": [
+        "err",
+        "TypeError"
+      ],
+      "sympy_t": 0.0296,
+      "sympy_bela": [
+        "ok",
+        "Piecewise(ExprCondPair(Symbol('m', integer=True, nonnegative=True), StrictLessThan(Mul(zoo, Symbol('z')), Add(Symbol('x'), Integer(2)))), ExprCondPair(Add(Symbol('k', integer=True), Mul(Integer(-1), Symbol('q', rational=True)), Rational(307, 3)), true))"
+      ],
+      "bela_t": 0.0012
+    },
+    {
+      "seed": 42,
+      "id": "1794766214:289:actual-shrink",
+      "sympy": [
+        "err",
+        "TypeError"
+      ],
+      "sympy_t": 0.0074,
+      "sympy_bela": [
+        "ok",
+        "StrictLessThan(Mul(zoo, Symbol('z')), Integer(0))"
+      ],
+      "bela_t": 0.0005
+    },
+    {
+      "seed": 42,
+      "id": "1794772230:39:original",
+      "sympy": [
+        "err",
+        "TypeError"
+      ],
+      "sympy_t": 0.1295,
+      "sympy_bela": [
+        "ok",
+        "Or(Unequality(tan(Symbol('x')), Integer(1)), And(Symbol('z'), GreaterThan(Mul(zoo, Symbol('r', real=True)), Integer(1))), And(StrictLessThan(Mul(zoo, Symbol('r', real=True)), Integer(1)), GreaterThan(acosh(Symbol('y')), Pow(Symbol('p', positive=True), Integer(2)))))"
+      ],
+      "bela_t": 0.0046
+    },
+    {
+      "seed": 42,
+      "id": "1794772230:39:actual-shrink",
+      "sympy": [
+        "err",
+        "TypeError"
+      ],
+      "sympy_t": 0.0077,
+      "sympy_bela": [
+        "ok",
+        "GreaterThan(Symbol('x'), Mul(zoo, Symbol('x')))"
+      ],
+      "bela_t": 0.0011
+    },
+    {
+      "seed": 42,
+      "id": "1794748705:144:original",
+      "safety_subset": {
+        "sympy": [
+          "ok",
+          "Piecewise(ExprCondPair(Mul(Integer(-1), Rational(1, 2), Pow(Symbol('p', positive=True), Integer(2)), Pow(Symbol('y'), Mul(Integer(-1), Symbol('k', integer=True))), Pow(Add(Symbol('p', positive=True), Integer(18446744073709551617)), Rational(-1, 8)), sin(Symbol('y'))), StrictLessThan(Symbol('e', even=True), Integer(0))), ExprCondPair(Mul(Integer(-1), Rational(1, 2), Pow(Symbol('p', positive=True), Integer(2)), Pow(Symbol('y'), Mul(Integer(-1), Symbol('k', integer=True))), Pow(Add(Symbol('p', positive=True), Integer(18446744073709551617)), Rational(-1, 8)), sin(Symbol('y')), fibonacci(Symbol('z'))), true))"
+        ],
+        "sympy_t": 0.3252
+      }
+    },
+    {
+      "seed": 42,
+      "id": "1794748705:144:actual-shrink",
+      "safety_subset": {
+        "sympy": [
+          "ok",
+          "Piecewise(ExprCondPair(Pow(Symbol('p', positive=True), Integer(2)), And(StrictGreaterThan(Symbol('x'), -oo), StrictLessThan(Symbol('x'), Integer(0)))), ExprCondPair(Mul(Pow(Symbol('p', positive=True), Integer(2)), fibonacci(Symbol('z'))), GreaterThan(Symbol('x'), Integer(0))))"
+        ],
+        "sympy_t": 0.0354
+      }
+    },
+    {
+      "seed": 42,
+      "id": "1794749603:213:original",
+      "safety_subset": {
+        "sympy": [
+          "ok",
+          "Piecewise(ExprCondPair(Add(Mul(Symbol('p', positive=True), exp(Integer(-1))), Mul(Float('1.0', precision=53), Symbol('p', positive=True)), Mul(Integer(-1), Float('1.1666666666666665', precision=53), Symbol('x'), Symbol('y')), Mul(Float('1.0', precision=53), sin(Symbol('k', integer=True))), Mul(Integer(-1), Float('1.0', precision=53), E), Float('-2.5', precision=53)), And(LessThan(Symbol('x'), Mul(zoo, Symbol('k', integer=True))), LessThan(Symbol('y'), Mul(Integer(-1), Integer(36893488147419103234), Symbol('e', even=True))))), ExprCondPair(Add(Mul(Symbol('p', positive=True), exp(Integer(-1))), Mul(Integer(-1), Float('1.1666666666666665', precision=53), Symbol('x'), Symbol('y')), Mul(Float('1.0', precision=53), sin(Symbol('k', integer=True))), Mul(Integer(-1), Float('1.0', precision=53), E), Float('-2.0', precision=53)), LessThan(Symbol('x'), Mul(zoo, Symbol('k', integer=True)))), ExprCondPair(Add(Symbol('p', positive=True), Mul(Integer(-1), Rational(7, 6), Symbol('x'), Symbol('y')), sin(Symbol('k', integer=True)), Mul(Integer(-1), E), Float('-2.0', precision=53)), LessThan(Symbol('y'), Mul(Integer(-1), Integer(36893488147419103234), Symbol('e', even=True)))), ExprCondPair(Add(Mul(Integer(-1), Rational(7, 6), Symbol('x'), Symbol('y')), sin(Symbol('k', integer=True)), Mul(Integer(-1), E), Float('-1.5', precision=53)), true))"
+        ],
+        "sympy_t": 0.7351
+      }
+    },
+    {
+      "seed": 42,
+      "id": "1794749603:213:actual-shrink",
+      "safety_subset": {
+        "sympy": [
+          "ok",
+          "LessThan(Symbol('x'), Mul(zoo, Symbol('x')))"
+        ],
+        "sympy_t": 0.0043
+      }
+    },
+    {
+      "seed": 42,
+      "id": "1794766214:289:original",
+      "safety_subset": {
+        "sympy": [
+          "ok",
+          "Piecewise(ExprCondPair(Symbol('m', integer=True, nonnegative=True), StrictLessThan(Mul(zoo, Symbol('z')), Add(Symbol('x'), Integer(2)))), ExprCondPair(Add(Symbol('k', integer=True), Mul(Integer(-1), Symbol('q', rational=True)), Rational(307, 3)), true))"
+        ],
+        "sympy_t": 0.0239
+      }
+    },
+    {
+      "seed": 42,
+      "id": "1794766214:289:actual-shrink",
+      "safety_subset": {
+        "sympy": [
+          "ok",
+          "StrictLessThan(Mul(zoo, Symbol('z')), Integer(0))"
+        ],
+        "sympy_t": 0.0056
+      }
+    },
+    {
+      "seed": 42,
+      "id": "1794772230:39:original",
+      "safety_subset": {
+        "sympy": [
+          "ok",
+          "Or(Unequality(tan(Symbol('x')), Integer(1)), And(Symbol('z'), GreaterThan(Mul(zoo, Symbol('r', real=True)), Integer(1))), And(StrictLessThan(Mul(zoo, Symbol('r', real=True)), Integer(1)), GreaterThan(acosh(Symbol('y')), Pow(Symbol('p', positive=True), Integer(2)))))"
+        ],
+        "sympy_t": 1.5252
+      }
+    },
+    {
+      "seed": 42,
+      "id": "1794772230:39:actual-shrink",
+      "safety_subset": {
+        "sympy": [
+          "ok",
+          "GreaterThan(Symbol('x'), Mul(zoo, Symbol('x')))"
+        ],
+        "sympy_t": 0.0594
+      }
+    }
+  ]
+}

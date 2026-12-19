@@ -1,0 +1,75 @@
+diff --git a/crates/bela-integrals/src/risch/hyperexponential.rs b/crates/bela-integrals/src/risch/hyperexponential.rs
+index 95ba0cd77..d842b2b51 100644
+--- a/crates/bela-integrals/src/risch/hyperexponential.rs
++++ b/crates/bela-integrals/src/risch/hyperexponential.rs
+@@ -163,7 +163,7 @@ pub fn integrate_hyperexponential(
+         let rest = c.add_(vec![p.clone(), c.neg_(&i)]);
+         // SymPy substitutes `t = 1` here; bela substitutes the value `t`
+         // takes where its derivative vanishes (degenerate_value).
+-        let t0 = degenerate_value(c, de, &s)?;
++        let t0 = if (option_env!("BELA_HUNT2_BUILD").is_some() && std::env::var_os("BELA_HUNT2_DEGENERATE").is_some()) { c.one() } else { degenerate_value(c, de, &s)? };
+         let rest = subs_seq(c, &c.subs(&rest, &t, &t0)?, &s)?;
+         let hints = crate::IntegralHints {
+             deep: false,
+diff --git a/crates/bela-integrals/src/risch/integrate.rs b/crates/bela-integrals/src/risch/integrate.rs
+index a20d9276e..40917c0c4 100644
+--- a/crates/bela-integrals/src/risch/integrate.rs
++++ b/crates/bela-integrals/src/risch/integrate.rs
+@@ -47,7 +47,8 @@ pub fn risch_integrate_separate(
+     use bela_polytools::coefficient_domain::needs_coefficient_validation;
+     use bela_polytools::coefficient_domain::validate_coefficient_algorithm;
+     // bela correction: log(a**b) is not b*log(a) (see logpow.rs).
+-    if extension.is_none() && !bela_polytools::coefficient_domain::coefficient_validation_active()
++    if !(option_env!("BELA_HUNT2_BUILD").is_some() && std::env::var_os("BELA_HUNT2_LOGPOWER").is_some())
++        && extension.is_none() && !bela_polytools::coefficient_domain::coefficient_validation_active()
+     {
+         let held = super::logpow::log_power_constants(c, f, x)?;
+         if !held.is_empty() {
+diff --git a/crates/bela-simplify/src/factorization/gammasimp.rs b/crates/bela-simplify/src/factorization/gammasimp.rs
+index 99dc4116e..6d48ce839 100644
+--- a/crates/bela-simplify/src/factorization/gammasimp.rs
++++ b/crates/bela-simplify/src/factorization/gammasimp.rs
+@@ -67,7 +67,7 @@ pub trait GammasimpContext {
+ impl GammasimpContext for crate::Context {
+     fn gammasimp(&self, expr: &Expr) -> Result<Expr> {
+         self.check_owned(expr)?;
+-        if crate::build::factorial_support::has_nonfinite_factorial(expr) {
++        if !(option_env!("BELA_HUNT2_BUILD").is_some() && std::env::var_os("BELA_HUNT2_FACTORIAL").is_some()) && crate::build::factorial_support::has_nonfinite_factorial(expr) {
+             return Ok(expr.clone());
+         }
+         let expr = self.rewrite(expr, Target::Gamma { piecewise: true })?;
+@@ -111,7 +111,7 @@ impl GammasimpContext for crate::Context {
+     }
+     fn combsimp(&self, expr: &Expr) -> Result<Expr> {
+         self.check_owned(expr)?;
+-        if crate::build::factorial_support::has_nonfinite_factorial(expr) {
++        if !(option_env!("BELA_HUNT2_BUILD").is_some() && std::env::var_os("BELA_HUNT2_FACTORIAL").is_some()) && crate::build::factorial_support::has_nonfinite_factorial(expr) {
+             return Ok(expr.clone());
+         }
+         let expr = self.rewrite(expr, Target::Gamma { piecewise: false })?;
+diff --git a/crates/bela-special/src/classes/comb_rewrite.rs b/crates/bela-special/src/classes/comb_rewrite.rs
+index d7a9a72d8..49b519d70 100644
+--- a/crates/bela-special/src/classes/comb_rewrite.rs
++++ b/crates/bela-special/src/classes/comb_rewrite.rs
+@@ -27,7 +27,8 @@ pub(crate) trait CombRewriteContextInternal {
+ impl CombRewriteContextInternal for crate::Context {
+     fn comb_rule(&self, f: Func, args: &[Expr], t: Target) -> Result<Option<Expr>> {
+         use crate::assume::facts;
+-        if matches!(t, Target::Gamma { .. })
++        if !(option_env!("BELA_HUNT2_BUILD").is_some() && std::env::var_os("BELA_HUNT2_FACTORIAL").is_some())
++            && matches!(t, Target::Gamma { .. })
+             && crate::build::factorial_support::nonfinite_factorial_args(f, args)
+         {
+             return Ok(None);
+--- a/crates/bela-core/src/build/derivative/subs.rs
++++ b/crates/bela-core/src/build/derivative/subs.rs
+@@ -260,7 +260,8 @@
+     /// its comparison-key symbol as an actual differentiation variable.
+     fn subs_independent_partial(&self, d: &Expr, vs: &[Expr], ps: &[Expr]) -> Result<Expr> {
+         let is_dummy = |e: &Expr| matches!(e.node(), Node::Symbol(s) if s.dummy_index().is_some());
+-        if matches!(d.node(), Node::Mul(_)) && vs.iter().all(is_dummy) {
++        if !(option_env!("BELA_HUNT2_BUILD").is_some() && std::env::var_os("BELA_HUNT2_MIXED").is_some())
++            && matches!(d.node(), Node::Mul(_)) && vs.iter().all(is_dummy) {
+             let mut subs = d.args().iter().filter(|a| is_subs(a));
+             if let Some(inner) = subs.next()
+                 && subs.next().is_none()

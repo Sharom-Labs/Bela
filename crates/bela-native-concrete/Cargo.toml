@@ -1,0 +1,40 @@
+[package]
+name = "bela-native-concrete"
+description = "concrete operations of the shared native API"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+doctest = false
+test = false
+
+[dependencies]
+bela-native-poly-values.workspace = true
+bela-tensor.workspace = true
+bela-native-base.workspace = true
+bela-native-polys.workspace = true
+bela-core.workspace = true
+
+# prep-N14
+bela-concrete.workspace = true
+bela-native-core-ops.workspace = true
+bela-polytools.workspace = true
+
+# prep-N14: integral descriptors and shared limits transport.
+bela-native-concrete-support.workspace = true
+bela-native-integrals.workspace = true
+
+# prep-N4/N14: explicitly used external crates.
+bela-parsing.workspace = true
+
+# Combine: retained phase-two engine imports.
+bela-sets.workspace = true
+
+[build-dependencies]
+bela-native-build.workspace = true
+
+[lints]
+workspace = true

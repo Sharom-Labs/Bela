@@ -1,0 +1,22 @@
+{
+  "answer": [
+    "MutableDenseMatrix([[Mul(Rational(1, 2), Symbol('x'), Pow(Abs(Symbol('x')), Integer(-1)))], [Mul(Rational(1, 4), Pow(Integer(6), Rational(1, 2)), I, Symbol('x'), Pow(Abs(Symbol('x')), Integer(-1)))], [Mul(Integer(-1), Rational(1, 4), Pow(Integer(6), Rational(1, 2)), Symbol('x'), Pow(Abs(Symbol('x')), Integer(-1)))]])",
+    "MutableDenseMatrix([[Mul(Rational(2, 3), Pow(Integer(6), Rational(1, 2)), Abs(Symbol('x'))), Mul(Rational(4, 3), Pow(Integer(6), Rational(1, 2)), Abs(Symbol('x'))), Mul(Integer(-1), Rational(2, 3), Pow(Integer(6), Rational(1, 2)), Abs(Symbol('x')))]])"
+  ],
+  "call": {
+    "expression": "two complete QR factors, including rank-deficient cases (srepr)",
+    "inputs": {
+      "builder": "interval_witness",
+      "case": "dependent-complex-surd-columns",
+      "matrix": "def interval_witness(s, case):\n    \"\"\"Nonidentity uses rigorous complex/surd enclosures, not floating probes.\n\n    Legacy 1794695098:197. A rectangle overlapping zero cannot establish\n    that a residual is nonzero.\n    \"\"\"\n    x, y = s.symbols(\"x y\")\n    if case == \"raw-symbolic-roots\":\n        return s.Matrix([[s.sqrt(y), 1, 1], [0, 5, -1], [-1, 2, s.sqrt(x)]])\n    a = s.sqrt(s.Rational(2, 3))\n    if case == \"dependent-complex-surd-columns\":\n        v = [a * x, s.I * x, -x]\n        return s.Matrix([[e, 2 * e, -e] for e in v])\n    if case == \"fuzzer-shrunk\":\n        return s.Matrix([[1, a, 0], [0, s.I, 5], [-1, -y, s.Integer(12) ** x]])\n    return s.Matrix([[1, a, 3], [3, s.I + y, 5], [-1, -y, s.Integer(12) ** x]])\n"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.0",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

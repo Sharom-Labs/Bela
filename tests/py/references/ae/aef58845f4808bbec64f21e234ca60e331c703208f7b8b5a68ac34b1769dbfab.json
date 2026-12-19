@@ -1,0 +1,17 @@
+{
+  "answer": "[]",
+  "call": {
+    "expression": "repr or srepr of r after exec(code), or (exception, message)",
+    "inputs": {
+      "code": "from LIB.polys.densearith import dup_rshift; from LIB.polys.domains import ZZ; r = dup_rshift([ZZ(1), ZZ(2), ZZ(3)], 5*10**19, ZZ)"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.3",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

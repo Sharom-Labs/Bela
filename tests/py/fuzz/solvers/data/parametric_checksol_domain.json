@@ -1,0 +1,124 @@
+{
+  "legacy_id": "1794708740:198",
+  "shrinker": {
+    "tries": 40,
+    "cost_before": 11,
+    "cost_after": 9
+  },
+  "cases": [
+    {
+      "id": "original",
+      "case": {
+        "desc": [
+          "pow",
+          [
+            "fn",
+            "sqrt",
+            [
+              "fn",
+              "cot",
+              [
+                "sym",
+                "x"
+              ]
+            ]
+          ],
+          [
+            "pow",
+            [
+              "div",
+              [
+                "sym",
+                "k"
+              ],
+              [
+                "int",
+                -1
+              ]
+            ],
+            [
+              "rat",
+              1,
+              2
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "solve",
+        "arg": null,
+        "seed": 1794708740,
+        "index": 198
+      },
+      "sympy": [
+        "err",
+        "TypeError"
+      ],
+      "reviewed": [
+        "ok",
+        "[acot(Pow(Integer(0), Pow(Mul(Integer(-1), Symbol('k', integer=True)), Rational(-1, 2))))]"
+      ],
+      "hits": [
+        {
+          "before": "Pow(Pow(Integer(0), Pow(Mul(Integer(-1), Symbol('k', integer=True)), Rational(-1, 2))), Mul(Rational(1, 2), Pow(Mul(Integer(-1), Symbol('k', integer=True)), Rational(1, 2))))",
+          "after": "nan",
+          "parameters": [
+            "k"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "minimum",
+      "case": {
+        "desc": [
+          "pow",
+          [
+            "sym",
+            "x"
+          ],
+          [
+            "pow",
+            [
+              "div",
+              [
+                "sym",
+                "k"
+              ],
+              [
+                "int",
+                -1
+              ]
+            ],
+            [
+              "rat",
+              1,
+              2
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "solve",
+        "arg": null,
+        "seed": 1794708740,
+        "index": 198
+      },
+      "sympy": [
+        "err",
+        "TypeError"
+      ],
+      "reviewed": [
+        "ok",
+        "[Pow(Integer(0), Pow(Mul(Integer(-1), Symbol('k', integer=True)), Rational(-1, 2)))]"
+      ],
+      "hits": [
+        {
+          "before": "Pow(Pow(Integer(0), Pow(Mul(Integer(-1), Symbol('k', integer=True)), Rational(-1, 2))), Pow(Mul(Integer(-1), Symbol('k', integer=True)), Rational(1, 2)))",
+          "after": "nan",
+          "parameters": [
+            "k"
+          ]
+        }
+      ]
+    }
+  ]
+}

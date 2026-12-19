@@ -1,0 +1,20 @@
+{
+  "answer": [
+    "ok",
+    "Mul(Integer(4), Pow(Piecewise(ExprCondPair(Integer(0), Symbol('p')), ExprCondPair(true, true)), Integer(2)))"
+  ],
+  "call": {
+    "expression": "('ok', srepr or repr of eval(src)) or (exception class, message), with symbols x, y, p",
+    "inputs": {
+      "src": "(2*Piecewise((0, p), (True, True)))**2"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.3",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

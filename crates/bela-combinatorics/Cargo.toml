@@ -1,0 +1,17 @@
+[package]
+name = "bela-combinatorics"
+description = "Permutations, permutation groups and combinatorial objects, ported from SymPy's combinatorics"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+num-bigint = "0.4"
+num-integer = "0.1.47"
+num-traits = "0.2.19"
+bela-ntheory.workspace = true
+getrandom = { version = "0.3", features = ["std"] }

@@ -1,0 +1,12 @@
+{
+  "kind": "table",
+  "op": "@MatrixBase.tolist",
+  "arg": null,
+  "desc": [
+    "table",
+    "MatrixBase.tolist",
+    0,
+    [["$s", "M", "[Matrix(2, 0, []), Matrix(3, 0, [])]"]],
+    {}
+  ]
+}

@@ -1,0 +1,173 @@
+[
+  {
+    "id": "f1894d0540de325a4",
+    "source": "limit(((x)**(cos(x)))**((E*x)), x, -oo, '+')",
+    "expected": [
+      "err",
+      "AttributeError",
+      "'LazyExceptionMessage' object has no attribute 'startswith'"
+    ]
+  },
+  {
+    "id": "fd4ddd97db09a99d8",
+    "source": "limit(Min(Integer(1), x), x, oo, '+')",
+    "expected": [
+      "ok",
+      "Integer(1)"
+    ]
+  },
+  {
+    "id": "f411303e41a883550",
+    "source": "limit(Max(x, Integer(1)), x, oo, '+')",
+    "expected": [
+      "ok",
+      "oo"
+    ]
+  },
+  {
+    "id": "fb16bfae21ba104da",
+    "source": "series(chebyshevt(Max(Integer(2), x), x), x, 1, 6)",
+    "expected": [
+      "err",
+      "NotImplementedError",
+      "MRV set computation for functions in several variables not implemented."
+    ]
+  },
+  {
+    "id": "f39e006170fc02593",
+    "source": "tan(Min(x, Integer(1))).nseries(x, 0, 3)",
+    "expected": [
+      "err",
+      "NotImplementedError",
+      "not sure of order of Min(1, x)"
+    ]
+  },
+  {
+    "id": "fce79a50fe0afa83f",
+    "source": "limit((x)**(sin(x)), x, oo, '+')",
+    "expected": [
+      "err",
+      "NotImplementedError",
+      "\nThe _eval_nseries method should be added to <class\n'sympy.calculus.accumulationbounds.AccumulationBounds'> to give terms\nup to O(x**n) at x=0 from the positive direction so it is available\nwhen nseries calls it."
+    ]
+  },
+  {
+    "id": "fcdbbbd6262a817ab",
+    "source": "series(sin(Max(Integer(1), x)), x, 0, 4)",
+    "expected": [
+      "ok",
+      "Add(sin(Integer(1)), Order(Pow(Symbol('x'), Integer(4)), Tuple(Symbol('x'), Integer(0))))"
+    ]
+  },
+  {
+    "id": "fe7309be736ccd125",
+    "source": "cos(Min(Integer(1), x)).nseries(x, 0, 3)",
+    "expected": [
+      "err",
+      "NotImplementedError",
+      "not sure of order of Min(1, x)"
+    ]
+  },
+  {
+    "id": "f1128393c9aeeb2ef",
+    "source": "series(tan(Min(x, Integer(2))), x, 1, 4)",
+    "expected": [
+      "ok",
+      "Add(tan(Integer(1)), Mul(Add(Integer(1), Pow(tan(Integer(1)), Integer(2))), Add(Symbol('x'), Integer(-1))), Mul(Pow(Add(Symbol('x'), Integer(-1)), Integer(2)), Add(tan(Integer(1)), Pow(tan(Integer(1)), Integer(3)))), Mul(Pow(Add(Symbol('x'), Integer(-1)), Integer(3)), Add(Rational(1, 3), Mul(Rational(4, 3), Pow(tan(Integer(1)), Integer(2))), Pow(tan(Integer(1)), Integer(4)))), Order(Pow(Add(Symbol('x'), Integer(-1)), Integer(4)), Tuple(Symbol('x'), Integer(1))))"
+    ]
+  },
+  {
+    "id": "f4acdbb74d2d2d56a",
+    "source": "atanh(Min(Integer(1), x)).nseries(x, 0, 3)",
+    "expected": [
+      "err",
+      "NotImplementedError",
+      "not sure of order of Min(1, x)"
+    ]
+  },
+  {
+    "id": "f0ec5d974c37ec780",
+    "source": "limit(sign(Max(x, Integer(-1))), x, 0, '-')",
+    "expected": [
+      "ok",
+      "Integer(-1)"
+    ]
+  },
+  {
+    "id": "f11dfd930778eaec2",
+    "source": "series(zeta(Max(Integer(1), x)), x, 0, 4)",
+    "expected": [
+      "err",
+      "PoleError",
+      "Cannot expand zeta(Max(1, _x)) around 0"
+    ]
+  },
+  {
+    "id": "f241d1a26518a5e2b",
+    "source": "sinh(Max(Integer(1), x)).nseries(x, 0, 3)",
+    "expected": [
+      "ok",
+      "Add(sinh(Integer(1)), Order(Pow(Symbol('x'), Integer(3)), Tuple(Symbol('x'), Integer(0))))"
+    ]
+  },
+  {
+    "id": "ffcfdd5f0332b815f",
+    "source": "series(cos(Max(x, Integer(1))), x, 0, 2)",
+    "expected": [
+      "ok",
+      "Add(cos(Integer(1)), Order(Pow(Symbol('x'), Integer(2)), Tuple(Symbol('x'), Integer(0))))"
+    ]
+  },
+  {
+    "id": "f06cfd56ed5105128",
+    "source": "beta(Max(Integer(0), (Integer(1) - x)), Integer(0)).nseries(x, 0, 3)",
+    "expected": [
+      "err",
+      "PoleError",
+      "Cannot expand beta(Max(0, 1 - x), 0) around 0"
+    ]
+  },
+  {
+    "id": "f152d5db8b0fb7a3f",
+    "source": "series(hermite(Min(Integer(-1), (-x)), Integer(1)), x, 0, 3)",
+    "expected": [
+      "err",
+      "ValueError",
+      "The index n must be nonnegative integer (got -1)"
+    ]
+  },
+  {
+    "id": "f7a26d1c1da5b8124",
+    "source": "series(tanh(Min(Integer(1), x)), x, 0, 4)",
+    "expected": [
+      "err",
+      "NotImplementedError",
+      "not sure of order of Min(1, _x)"
+    ]
+  },
+  {
+    "id": "f975eac6bf657ab62",
+    "source": "series(fibonacci(Max(Integer(1), x)), x, 0, 3)",
+    "expected": [
+      "ok",
+      "Add(Integer(1), Order(Pow(Symbol('x'), Integer(3)), Tuple(Symbol('x'), Integer(0))))"
+    ]
+  },
+  {
+    "id": "fc701527ea2d3e00f",
+    "source": "series(sech(Min(Integer(2), x)), x, 1, 4)",
+    "expected": [
+      "ok",
+      "Add(sech(Integer(1)), Mul(Integer(-1), Add(Symbol('x'), Integer(-1)), tanh(Integer(1)), sech(Integer(1))), Mul(Pow(Add(Symbol('x'), Integer(-1)), Integer(2)), Add(Mul(Integer(-1), Rational(1, 2), sech(Integer(1))), Mul(Pow(tanh(Integer(1)), Integer(2)), sech(Integer(1))))), Mul(Pow(Add(Symbol('x'), Integer(-1)), Integer(3)), Add(Mul(Integer(-1), Pow(tanh(Integer(1)), Integer(3)), sech(Integer(1))), Mul(Rational(5, 6), tanh(Integer(1)), sech(Integer(1))))), Order(Pow(Add(Symbol('x'), Integer(-1)), Integer(4)), Tuple(Symbol('x'), Integer(1))))"
+    ]
+  },
+  {
+    "id": "f38a5ad4f63ec9ed7",
+    "source": "series(beta(Max(x, Integer(1)), Integer(0)), x, 0, 6)",
+    "expected": [
+      "err",
+      "PoleError",
+      "Cannot expand beta(Max(1, _x), 0) around 0"
+    ]
+  }
+]

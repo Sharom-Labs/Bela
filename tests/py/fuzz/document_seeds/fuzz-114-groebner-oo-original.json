@@ -1,0 +1,34 @@
+{
+  "desc": [
+    "table",
+    "groebner",
+    1,
+    [
+      [
+        "$s",
+        "E",
+        "[-oo - (GoldenRatio + r), e - x]"
+      ],
+      [
+        "$s",
+        "E",
+        "x"
+      ],
+      [
+        "$s",
+        "E",
+        "y"
+      ]
+    ],
+    {
+      "order": [
+        "$s",
+        "T",
+        "grlex"
+      ]
+    }
+  ],
+  "kind": "table",
+  "op": "@groebner",
+  "arg": null
+}

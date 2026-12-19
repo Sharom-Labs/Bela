@@ -1,0 +1,36 @@
+[package]
+name = "bela-polys"
+description = "Polynomial arithmetic, GCD and factorization, ported from SymPy's polys"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+# The default udeps build does not link FLINT. This dev dependency is used
+# by the differential tests only when the FLINT probe enables bela_flint.
+[package.metadata.cargo-udeps.ignore]
+development = ["proptest"]
+
+[features]
+flint = ["dep:cc"]
+factor-test-support = []
+
+[lints]
+workspace = true
+
+[dependencies]
+bela-polys-support.workspace = true
+bela-mp.workspace = true
+bela-par.workspace = true
+bela-ntheory.workspace = true
+bela-combinatorics.workspace = true
+num-bigint = "0.4"
+num-integer = "0.1.47"
+num-rational = "0.4"
+num-traits = "0.2.19"
+
+[build-dependencies]
+cc = { version = "1", optional = true }
+
+[dev-dependencies]
+proptest = "1.11"

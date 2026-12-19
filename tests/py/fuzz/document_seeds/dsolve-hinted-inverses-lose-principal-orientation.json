@@ -1,0 +1,29 @@
+{
+  "kind": "table",
+  "op": "@dsolve",
+  "arg": null,
+  "desc": [
+    "table",
+    "dsolve",
+    0,
+    [
+      [
+        "$s",
+        "E",
+        "Derivative(f(x), x, 2) - sqrt(1 - Derivative(f(x), x)**2)"
+      ],
+      [
+        "$s",
+        "E",
+        "f(x)"
+      ]
+    ],
+    {
+      "hint": [
+        "$s",
+        "T",
+        "nth_order_reducible"
+      ]
+    }
+  ]
+}

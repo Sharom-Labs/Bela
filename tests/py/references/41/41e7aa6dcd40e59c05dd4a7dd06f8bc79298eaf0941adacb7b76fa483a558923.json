@@ -1,0 +1,18 @@
+{
+  "answer": "Add(Mul(Integer(-1), Integer(134684506992), Pow(Symbol('u'), Integer(30))), Mul(Integer(-1), Integer(568663074788), Pow(Symbol('u'), Integer(29))), Mul(Integer(330303760268), Pow(Symbol('u'), Integer(28))), Mul(Integer(3412816622246), Pow(Symbol('u'), Integer(27))), Mul(Integer(1511254254612), Pow(Symbol('u'), Integer(26))), Mul(Integer(-1), Integer(1979310767342), Pow(Symbol('u'), Integer(25))), Mul(Integer(6619374154402), Pow(Symbol('u'), Integer(24))), Mul(Integer(5562686284999), Pow(Symbol('u'), Integer(23))), Mul(Integer(-1), Integer(7902065486802), Pow(Symbol('u'), Integer(22))), Mul(Integer(4458000278497), Pow(Symbol('u'), Integer(21))), Mul(Integer(11216346873936), Pow(Symbol('u'), Integer(20))), Mul(Integer(-1), Integer(4887776192570), Pow(Symbol('u'), Integer(19))), Mul(Integer(-1), Integer(8130165105148), Pow(Symbol('u'), Integer(18))), Mul(Integer(3371048265283), Pow(Symbol('u'), Integer(17))), Mul(Integer(20436450827014), Pow(Symbol('u'), Integer(16))), Mul(Integer(-1), Integer(13271551363671), Pow(Symbol('u'), Integer(15))), Mul(Integer(-1), Integer(27225727991909), Pow(Symbol('u'), Integer(14))), Mul(Integer(42926677446743), Pow(Symbol('u'), Integer(13))), Mul(Integer(-1), Integer(1598956939683), Pow(Symbol('u'), Integer(12))), Mul(Integer(-1), Integer(44872314268375), Pow(Symbol('u'), Integer(11))), Mul(Integer(39580579403339), Pow(Symbol('u'), Integer(10))), Mul(Integer(3837318892364), Pow(Symbol('u'), Integer(9))), Mul(Integer(-1), Integer(30908978435894), Pow(Symbol('u'), Integer(8))), Mul(Integer(21542907410989), Pow(Symbol('u'), Integer(7))), Mul(Integer(202422339092), Pow(Symbol('u'), Integer(6))), Mul(Integer(-1), Integer(9705138825915), Pow(Symbol('u'), Integer(5))), Mul(Integer(6259797280750), Pow(Symbol('u'), Integer(4))), Mul(Integer(-1), Integer(943699317000), Pow(Symbol('u'), Integer(3))), Mul(Integer(-1), Integer(941861471250), Pow(Symbol('u'), Integer(2))), Mul(Integer(595055221875), Symbol('u')), Integer(-110266328125))",
+  "call": {
+    "expression": "ordered resultant in v, with row-block parity for degree swaps (srepr)",
+    "inputs": {
+      "f": "(-13)*v**0*u**0+(19)*v**0*u**1+(17)*v**0*u**4+(12)*v**0*u**5+(-10)*v**1*u**1+(13)*v**1*u**2+(-17)*v**1*u**5+(2)*v**2*u**3+(1)*v**2*u**5+(-6)*v**3*u**0+(-1)*v**3*u**1+(1)*v**3*u**3+(-20)*v**3*u**4+(4)*v**3*u**5+(3)*v**4*u**0+(3)*v**4*u**1+(2)*v**4*u**2+(11)*v**4*u**4+(-1)*v**5*u**0+(4)*v**5*u**2+(-9)*v**5*u**3+(12)*v**5*u**5",
+      "g": "(-10)*v**0*u**0+(-1)*v**1*u**1+(13)*v**1*u**2+(-15)*v**2*u**0+(6)*v**2*u**1+(-19)*v**2*u**2+(20)*v**3*u**0+(-20)*v**3*u**1+(-15)*v**3*u**2+(10)*v**4*u**0+(3)*v**4*u**1+(-4)*v**4*u**2"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.0",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

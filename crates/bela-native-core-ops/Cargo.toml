@@ -1,0 +1,55 @@
+[package]
+name = "bela-native-core-ops"
+description = "Operation modules of the shared native API: core and shared compatibility helpers"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+doctest = false
+test = false
+
+[dependencies]
+bela-native-ntheory-support.workspace = true
+bela-native-polys.workspace = true
+bela-native-matrix-support.workspace = true
+bela-assumptions.workspace = true
+bela-assumptions-checked.workspace = true
+bela-assumptions-typed.workspace = true
+bela-logic.workspace = true
+bela-polytools.workspace = true
+bela-concrete.workspace = true
+bela-printing.workspace = true
+bela-native-base.workspace = true
+bela-native-solvers.workspace = true
+bela-patterns.workspace = true
+bela-core.workspace = true
+bela-polys.workspace = true
+bela-mp.workspace = true
+bela-ntheory.workspace = true
+num-bigint = "0.4"
+num-integer = "0.1.47"
+num-rational = "0.4"
+num-traits = "0.2.19"
+
+# combine: direct engine imports retained by moved operation bodies.
+
+# prep-N4
+bela-native-tensor-support.workspace = true
+
+# N3 mandatory coordinator patch: phase-two owner engine edges.
+bela-parsing.workspace = true
+bela-series.workspace = true
+bela-simplify.workspace = true
+
+[build-dependencies]
+bela-native-build.workspace = true
+
+[lints]
+workspace = true
+
+[[test]]
+name = "c1_arity"
+path = "tests/ops/slim_c1_function/arity.rs"

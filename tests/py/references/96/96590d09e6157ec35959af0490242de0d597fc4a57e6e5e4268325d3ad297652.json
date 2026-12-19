@@ -1,0 +1,18 @@
+{
+  "answer": [
+    "x",
+    "x"
+  ],
+  "call": {
+    "expression": "[str(log2(2**x)), str(log10(10**x))]",
+    "inputs": {}
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.0",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

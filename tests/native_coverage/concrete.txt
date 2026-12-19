@@ -1,0 +1,4 @@
+sympy.concrete.expr_with_intlimits.ExprWithIntLimits.change_index
+sympy.concrete.guess.guess_generating_function
+sympy.concrete.summations.Sum.euler_maclaurin
+sympy.concrete.guess.guess

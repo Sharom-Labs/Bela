@@ -1,0 +1,1500 @@
+{
+  "cases": [
+    {
+      "spec": {
+        "kind": "function_taylor",
+        "function": "sin",
+        "sign": -1,
+        "power": 1,
+        "n": 2,
+        "method": "nseries"
+      },
+      "old": "Add(AccumulationBounds(-oo, oo), Order(Pow(Symbol('x'), Integer(2)), Tuple(Symbol('x'), Integer(0))))",
+      "expected": "Add(AccumulationBounds(Integer(-1), Integer(1)), Mul(Symbol('x'), AccumulationBounds(-oo, oo)), Order(Pow(Symbol('x'), Integer(2)), Tuple(Symbol('x'), Integer(0))))",
+      "hits": [
+        {
+          "expression": "Symbol('x')",
+          "extended_real": null
+        },
+        {
+          "expression": "Symbol('x')",
+          "extended_real": null
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "function_taylor",
+        "function": "sin",
+        "sign": -1,
+        "power": 1,
+        "n": 3,
+        "method": "nseries"
+      },
+      "old": "Add(AccumulationBounds(-oo, oo), Order(Pow(Symbol('x'), Integer(3)), Tuple(Symbol('x'), Integer(0))))",
+      "expected": "Add(AccumulationBounds(Integer(-1), Integer(1)), Mul(Symbol('x'), AccumulationBounds(-oo, oo)), Mul(Pow(Symbol('x'), Integer(2)), AccumulationBounds(-oo, oo)), Order(Pow(Symbol('x'), Integer(3)), Tuple(Symbol('x'), Integer(0))))",
+      "hits": [
+        {
+          "expression": "Symbol('x')",
+          "extended_real": null
+        },
+        {
+          "expression": "Pow(Symbol('x'), Integer(2))",
+          "extended_real": null
+        },
+        {
+          "expression": "Symbol('x')",
+          "extended_real": null
+        },
+        {
+          "expression": "Pow(Symbol('x'), Integer(2))",
+          "extended_real": null
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "function_taylor",
+        "function": "sin",
+        "sign": -1,
+        "power": 1,
+        "n": 4,
+        "method": "nseries"
+      },
+      "old": "Add(AccumulationBounds(-oo, oo), Order(Pow(Symbol('x'), Integer(4)), Tuple(Symbol('x'), Integer(0))))",
+      "expected": "Add(AccumulationBounds(Integer(-1), Integer(1)), Mul(Symbol('x'), AccumulationBounds(-oo, oo)), Mul(Pow(Symbol('x'), Integer(2)), AccumulationBounds(-oo, oo)), Mul(Pow(Symbol('x'), Integer(3)), AccumulationBounds(-oo, oo)), Order(Pow(Symbol('x'), Integer(4)), Tuple(Symbol('x'), Integer(0))))",
+      "hits": [
+        {
+          "expression": "Symbol('x')",
+          "extended_real": null
+        },
+        {
+          "expression": "Pow(Symbol('x'), Integer(2))",
+          "extended_real": null
+        },
+        {
+          "expression": "Pow(Symbol('x'), Integer(3))",
+          "extended_real": null
+        },
+        {
+          "expression": "Symbol('x')",
+          "extended_real": null
+        },
+        {
+          "expression": "Pow(Symbol('x'), Integer(2))",
+          "extended_real": null
+        },
+        {
+          "expression": "Pow(Symbol('x'), Integer(3))",
+          "extended_real": null
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "function_taylor",
+        "function": "sin",
+        "sign": -1,
+        "power": 2,
+        "n": 2,
+        "method": "nseries"
+      },
+      "old": "Add(AccumulationBounds(-oo, oo), Order(Pow(Symbol('x'), Integer(2)), Tuple(Symbol('x'), Integer(0))))",
+      "expected": "Add(AccumulationBounds(Integer(-1), Integer(1)), Mul(Symbol('x'), AccumulationBounds(-oo, oo)), Order(Pow(Symbol('x'), Integer(2)), Tuple(Symbol('x'), Integer(0))))",
+      "hits": [
+        {
+          "expression": "Symbol('x')",
+          "extended_real": null
+        },
+        {
+          "expression": "Symbol('x')",
+          "extended_real": null
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "function_taylor",
+        "function": "sin",
+        "sign": -1,
+        "power": 2,
+        "n": 3,
+        "method": "nseries"
+      },
+      "old": "Add(AccumulationBounds(-oo, oo), Order(Pow(Symbol('x'), Integer(3)), Tuple(Symbol('x'), Integer(0))))",
+      "expected": "Add(AccumulationBounds(Integer(-1), Integer(1)), Mul(Symbol('x'), AccumulationBounds(-oo, oo)), Mul(Pow(Symbol('x'), Integer(2)), AccumulationBounds(-oo, oo)), Order(Pow(Symbol('x'), Integer(3)), Tuple(Symbol('x'), Integer(0))))",
+      "hits": [
+        {
+          "expression": "Symbol('x')",
+          "extended_real": null
+        },
+        {
+          "expression": "Pow(Symbol('x'), Integer(2))",
+          "extended_real": null
+        },
+        {
+          "expression": "Symbol('x')",
+          "extended_real": null
+        },
+        {
+          "expression": "Pow(Symbol('x'), Integer(2))",
+          "extended_real": null
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "function_taylor",
+        "function": "sin",
+        "sign": -1,
+        "power": 2,
+        "n": 4,
+        "method": "nseries"
+      },
+      "old": "Add(AccumulationBounds(-oo, oo), Order(Pow(Symbol('x'), Integer(4)), Tuple(Symbol('x'), Integer(0))))",
+      "expected": "Add(AccumulationBounds(Integer(-1), Integer(1)), Mul(Symbol('x'), AccumulationBounds(-oo, oo)), Mul(Pow(Symbol('x'), Integer(2)), AccumulationBounds(-oo, oo)), Mul(Pow(Symbol('x'), Integer(3)), AccumulationBounds(-oo, oo)), Order(Pow(Symbol('x'), Integer(4)), Tuple(Symbol('x'), Integer(0))))",
+      "hits": [
+        {
+          "expression": "Symbol('x')",
+          "extended_real": null
+        },
+        {
+          "expression": "Pow(Symbol('x'), Integer(2))",
+          "extended_real": null
+        },
+        {
+          "expression": "Pow(Symbol('x'), Integer(3))",
+          "extended_real": null
+        },
+        {
+          "expression": "Symbol('x')",
+          "extended_real": null
+        },
+        {
+          "expression": "Pow(Symbol('x'), Integer(2))",
+          "extended_real": null
+        },
+        {
+          "expression": "Pow(Symbol('x'), Integer(3))",
+          "extended_real": null
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "function_taylor",
+        "function": "sin",
+        "sign": 1,
+        "power": 1,
+        "n": 2,
+        "method": "nseries"
+      },
+      "old": "Add(AccumulationBounds(-oo, oo), Order(Pow(Symbol('x'), Integer(2)), Tuple(Symbol('x'), Integer(0))))",
+      "expected": "Add(AccumulationBounds(Integer(-1), Integer(1)), Mul(Symbol('x'), AccumulationBounds(-oo, oo)), Order(Pow(Symbol('x'), Integer(2)), Tuple(Symbol('x'), Integer(0))))",
+      "hits": [
+        {
+          "expression": "Symbol('x')",
+          "extended_real": null
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "function_taylor",
+        "function": "sin",
+        "sign": 1,
+        "power": 1,
+        "n": 3,
+        "method": "nseries"
+      },
+      "old": "Add(AccumulationBounds(-oo, oo), Order(Pow(Symbol('x'), Integer(3)), Tuple(Symbol('x'), Integer(0))))",
+      "expected": "Add(AccumulationBounds(Integer(-1), Integer(1)), Mul(Symbol('x'), AccumulationBounds(-oo, oo)), Mul(Pow(Symbol('x'), Integer(2)), AccumulationBounds(-oo, oo)), Order(Pow(Symbol('x'), Integer(3)), Tuple(Symbol('x'), Integer(0))))",
+      "hits": [
+        {
+          "expression": "Symbol('x')",
+          "extended_real": null
+        },
+        {
+          "expression": "Pow(Symbol('x'), Integer(2))",
+          "extended_real": null
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "function_taylor",
+        "function": "sin",
+        "sign": 1,
+        "power": 1,
+        "n": 4,
+        "method": "nseries"
+      },
+      "old": "Add(AccumulationBounds(-oo, oo), Order(Pow(Symbol('x'), Integer(4)), Tuple(Symbol('x'), Integer(0))))",
+      "expected": "Add(AccumulationBounds(Integer(-1), Integer(1)), Mul(Symbol('x'), AccumulationBounds(-oo, oo)), Mul(Pow(Symbol('x'), Integer(2)), AccumulationBounds(-oo, oo)), Mul(Pow(Symbol('x'), Integer(3)), AccumulationBounds(-oo, oo)), Order(Pow(Symbol('x'), Integer(4)), Tuple(Symbol('x'), Integer(0))))",
+      "hits": [
+        {
+          "expression": "Symbol('x')",
+          "extended_real": null
+        },
+        {
+          "expression": "Pow(Symbol('x'), Integer(2))",
+          "extended_real": null
+        },
+        {
+          "expression": "Pow(Symbol('x'), Integer(3))",
+          "extended_real": null
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "function_taylor",
+        "function": "sin",
+        "sign": 1,
+        "power": 2,
+        "n": 2,
+        "method": "nseries"
+      },
+      "old": "Add(AccumulationBounds(-oo, oo), Order(Pow(Symbol('x'), Integer(2)), Tuple(Symbol('x'), Integer(0))))",
+      "expected": "Add(AccumulationBounds(Integer(-1), Integer(1)), Mul(Symbol('x'), AccumulationBounds(-oo, oo)), Order(Pow(Symbol('x'), Integer(2)), Tuple(Symbol('x'), Integer(0))))",
+      "hits": [
+        {
+          "expression": "Symbol('x')",
+          "extended_real": null
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "function_taylor",
+        "function": "sin",
+        "sign": 1,
+        "power": 2,
+        "n": 3,
+        "method": "nseries"
+      },
+      "old": "Add(AccumulationBounds(-oo, oo), Order(Pow(Symbol('x'), Integer(3)), Tuple(Symbol('x'), Integer(0))))",
+      "expected": "Add(AccumulationBounds(Integer(-1), Integer(1)), Mul(Symbol('x'), AccumulationBounds(-oo, oo)), Mul(Pow(Symbol('x'), Integer(2)), AccumulationBounds(-oo, oo)), Order(Pow(Symbol('x'), Integer(3)), Tuple(Symbol('x'), Integer(0))))",
+      "hits": [
+        {
+          "expression": "Symbol('x')",
+          "extended_real": null
+        },
+        {
+          "expression": "Pow(Symbol('x'), Integer(2))",
+          "extended_real": null
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "function_taylor",
+        "function": "sin",
+        "sign": 1,
+        "power": 2,
+        "n": 4,
+        "method": "nseries"
+      },
+      "old": "Add(AccumulationBounds(-oo, oo), Order(Pow(Symbol('x'), Integer(4)), Tuple(Symbol('x'), Integer(0))))",
+      "expected": "Add(AccumulationBounds(Integer(-1), Integer(1)), Mul(Symbol('x'), AccumulationBounds(-oo, oo)), Mul(Pow(Symbol('x'), Integer(2)), AccumulationBounds(-oo, oo)), Mul(Pow(Symbol('x'), Integer(3)), AccumulationBounds(-oo, oo)), Order(Pow(Symbol('x'), Integer(4)), Tuple(Symbol('x'), Integer(0))))",
+      "hits": [
+        {
+          "expression": "Symbol('x')",
+          "extended_real": null
+        },
+        {
+          "expression": "Pow(Symbol('x'), Integer(2))",
+          "extended_real": null
+        },
+        {
+          "expression": "Pow(Symbol('x'), Integer(3))",
+          "extended_real": null
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "function_taylor",
+        "function": "cos",
+        "sign": -1,
+        "power": 1,
+        "n": 2,
+        "method": "nseries"
+      },
+      "old": "Add(AccumulationBounds(-oo, oo), Order(Pow(Symbol('x'), Integer(2)), Tuple(Symbol('x'), Integer(0))))",
+      "expected": "Add(AccumulationBounds(Integer(-1), Integer(1)), Mul(Symbol('x'), AccumulationBounds(-oo, oo)), Order(Pow(Symbol('x'), Integer(2)), Tuple(Symbol('x'), Integer(0))))",
+      "hits": [
+        {
+          "expression": "Symbol('x')",
+          "extended_real": null
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "function_taylor",
+        "function": "cos",
+        "sign": -1,
+        "power": 1,
+        "n": 3,
+        "method": "nseries"
+      },
+      "old": "Add(AccumulationBounds(-oo, oo), Order(Pow(Symbol('x'), Integer(3)), Tuple(Symbol('x'), Integer(0))))",
+      "expected": "Add(AccumulationBounds(Integer(-1), Integer(1)), Mul(Symbol('x'), AccumulationBounds(-oo, oo)), Mul(Pow(Symbol('x'), Integer(2)), AccumulationBounds(-oo, oo)), Order(Pow(Symbol('x'), Integer(3)), Tuple(Symbol('x'), Integer(0))))",
+      "hits": [
+        {
+          "expression": "Symbol('x')",
+          "extended_real": null
+        },
+        {
+          "expression": "Pow(Symbol('x'), Integer(2))",
+          "extended_real": null
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "function_taylor",
+        "function": "cos",
+        "sign": -1,
+        "power": 1,
+        "n": 4,
+        "method": "nseries"
+      },
+      "old": "Add(AccumulationBounds(-oo, oo), Order(Pow(Symbol('x'), Integer(4)), Tuple(Symbol('x'), Integer(0))))",
+      "expected": "Add(AccumulationBounds(Integer(-1), Integer(1)), Mul(Symbol('x'), AccumulationBounds(-oo, oo)), Mul(Pow(Symbol('x'), Integer(2)), AccumulationBounds(-oo, oo)), Mul(Pow(Symbol('x'), Integer(3)), AccumulationBounds(-oo, oo)), Order(Pow(Symbol('x'), Integer(4)), Tuple(Symbol('x'), Integer(0))))",
+      "hits": [
+        {
+          "expression": "Symbol('x')",
+          "extended_real": null
+        },
+        {
+          "expression": "Pow(Symbol('x'), Integer(2))",
+          "extended_real": null
+        },
+        {
+          "expression": "Pow(Symbol('x'), Integer(3))",
+          "extended_real": null
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "function_taylor",
+        "function": "cos",
+        "sign": -1,
+        "power": 2,
+        "n": 2,
+        "method": "nseries"
+      },
+      "old": "Add(AccumulationBounds(-oo, oo), Order(Pow(Symbol('x'), Integer(2)), Tuple(Symbol('x'), Integer(0))))",
+      "expected": "Add(AccumulationBounds(Integer(-1), Integer(1)), Mul(Symbol('x'), AccumulationBounds(-oo, oo)), Order(Pow(Symbol('x'), Integer(2)), Tuple(Symbol('x'), Integer(0))))",
+      "hits": [
+        {
+          "expression": "Symbol('x')",
+          "extended_real": null
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "function_taylor",
+        "function": "cos",
+        "sign": -1,
+        "power": 2,
+        "n": 3,
+        "method": "nseries"
+      },
+      "old": "Add(AccumulationBounds(-oo, oo), Order(Pow(Symbol('x'), Integer(3)), Tuple(Symbol('x'), Integer(0))))",
+      "expected": "Add(AccumulationBounds(Integer(-1), Integer(1)), Mul(Symbol('x'), AccumulationBounds(-oo, oo)), Mul(Pow(Symbol('x'), Integer(2)), AccumulationBounds(-oo, oo)), Order(Pow(Symbol('x'), Integer(3)), Tuple(Symbol('x'), Integer(0))))",
+      "hits": [
+        {
+          "expression": "Symbol('x')",
+          "extended_real": null
+        },
+        {
+          "expression": "Pow(Symbol('x'), Integer(2))",
+          "extended_real": null
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "function_taylor",
+        "function": "cos",
+        "sign": -1,
+        "power": 2,
+        "n": 4,
+        "method": "nseries"
+      },
+      "old": "Add(AccumulationBounds(-oo, oo), Order(Pow(Symbol('x'), Integer(4)), Tuple(Symbol('x'), Integer(0))))",
+      "expected": "Add(AccumulationBounds(Integer(-1), Integer(1)), Mul(Symbol('x'), AccumulationBounds(-oo, oo)), Mul(Pow(Symbol('x'), Integer(2)), AccumulationBounds(-oo, oo)), Mul(Pow(Symbol('x'), Integer(3)), AccumulationBounds(-oo, oo)), Order(Pow(Symbol('x'), Integer(4)), Tuple(Symbol('x'), Integer(0))))",
+      "hits": [
+        {
+          "expression": "Symbol('x')",
+          "extended_real": null
+        },
+        {
+          "expression": "Pow(Symbol('x'), Integer(2))",
+          "extended_real": null
+        },
+        {
+          "expression": "Pow(Symbol('x'), Integer(3))",
+          "extended_real": null
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "function_taylor",
+        "function": "cos",
+        "sign": 1,
+        "power": 1,
+        "n": 2,
+        "method": "nseries"
+      },
+      "old": "Add(AccumulationBounds(-oo, oo), Order(Pow(Symbol('x'), Integer(2)), Tuple(Symbol('x'), Integer(0))))",
+      "expected": "Add(AccumulationBounds(Integer(-1), Integer(1)), Mul(Symbol('x'), AccumulationBounds(-oo, oo)), Order(Pow(Symbol('x'), Integer(2)), Tuple(Symbol('x'), Integer(0))))",
+      "hits": [
+        {
+          "expression": "Symbol('x')",
+          "extended_real": null
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "function_taylor",
+        "function": "cos",
+        "sign": 1,
+        "power": 1,
+        "n": 3,
+        "method": "nseries"
+      },
+      "old": "Add(AccumulationBounds(-oo, oo), Order(Pow(Symbol('x'), Integer(3)), Tuple(Symbol('x'), Integer(0))))",
+      "expected": "Add(AccumulationBounds(Integer(-1), Integer(1)), Mul(Symbol('x'), AccumulationBounds(-oo, oo)), Mul(Pow(Symbol('x'), Integer(2)), AccumulationBounds(-oo, oo)), Order(Pow(Symbol('x'), Integer(3)), Tuple(Symbol('x'), Integer(0))))",
+      "hits": [
+        {
+          "expression": "Symbol('x')",
+          "extended_real": null
+        },
+        {
+          "expression": "Pow(Symbol('x'), Integer(2))",
+          "extended_real": null
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "function_taylor",
+        "function": "cos",
+        "sign": 1,
+        "power": 1,
+        "n": 4,
+        "method": "nseries"
+      },
+      "old": "Add(AccumulationBounds(-oo, oo), Order(Pow(Symbol('x'), Integer(4)), Tuple(Symbol('x'), Integer(0))))",
+      "expected": "Add(AccumulationBounds(Integer(-1), Integer(1)), Mul(Symbol('x'), AccumulationBounds(-oo, oo)), Mul(Pow(Symbol('x'), Integer(2)), AccumulationBounds(-oo, oo)), Mul(Pow(Symbol('x'), Integer(3)), AccumulationBounds(-oo, oo)), Order(Pow(Symbol('x'), Integer(4)), Tuple(Symbol('x'), Integer(0))))",
+      "hits": [
+        {
+          "expression": "Symbol('x')",
+          "extended_real": null
+        },
+        {
+          "expression": "Pow(Symbol('x'), Integer(2))",
+          "extended_real": null
+        },
+        {
+          "expression": "Pow(Symbol('x'), Integer(3))",
+          "extended_real": null
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "function_taylor",
+        "function": "cos",
+        "sign": 1,
+        "power": 2,
+        "n": 2,
+        "method": "nseries"
+      },
+      "old": "Add(AccumulationBounds(-oo, oo), Order(Pow(Symbol('x'), Integer(2)), Tuple(Symbol('x'), Integer(0))))",
+      "expected": "Add(AccumulationBounds(Integer(-1), Integer(1)), Mul(Symbol('x'), AccumulationBounds(-oo, oo)), Order(Pow(Symbol('x'), Integer(2)), Tuple(Symbol('x'), Integer(0))))",
+      "hits": [
+        {
+          "expression": "Symbol('x')",
+          "extended_real": null
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "function_taylor",
+        "function": "cos",
+        "sign": 1,
+        "power": 2,
+        "n": 3,
+        "method": "nseries"
+      },
+      "old": "Add(AccumulationBounds(-oo, oo), Order(Pow(Symbol('x'), Integer(3)), Tuple(Symbol('x'), Integer(0))))",
+      "expected": "Add(AccumulationBounds(Integer(-1), Integer(1)), Mul(Symbol('x'), AccumulationBounds(-oo, oo)), Mul(Pow(Symbol('x'), Integer(2)), AccumulationBounds(-oo, oo)), Order(Pow(Symbol('x'), Integer(3)), Tuple(Symbol('x'), Integer(0))))",
+      "hits": [
+        {
+          "expression": "Symbol('x')",
+          "extended_real": null
+        },
+        {
+          "expression": "Pow(Symbol('x'), Integer(2))",
+          "extended_real": null
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "function_taylor",
+        "function": "cos",
+        "sign": 1,
+        "power": 2,
+        "n": 4,
+        "method": "nseries"
+      },
+      "old": "Add(AccumulationBounds(-oo, oo), Order(Pow(Symbol('x'), Integer(4)), Tuple(Symbol('x'), Integer(0))))",
+      "expected": "Add(AccumulationBounds(Integer(-1), Integer(1)), Mul(Symbol('x'), AccumulationBounds(-oo, oo)), Mul(Pow(Symbol('x'), Integer(2)), AccumulationBounds(-oo, oo)), Mul(Pow(Symbol('x'), Integer(3)), AccumulationBounds(-oo, oo)), Order(Pow(Symbol('x'), Integer(4)), Tuple(Symbol('x'), Integer(0))))",
+      "hits": [
+        {
+          "expression": "Symbol('x')",
+          "extended_real": null
+        },
+        {
+          "expression": "Pow(Symbol('x'), Integer(2))",
+          "extended_real": null
+        },
+        {
+          "expression": "Pow(Symbol('x'), Integer(3))",
+          "extended_real": null
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "mul_bounds",
+        "source": "x/sin(oo)",
+        "n": 2,
+        "method": "nseries"
+      },
+      "old": [
+        "ok",
+        "Add(AccumulationBounds(-oo, oo), Order(Pow(Symbol('x'), Integer(2)), Tuple(Symbol('x'), Integer(0))))"
+      ],
+      "expected": [
+        "ok",
+        "Mul(Symbol('x'), AccumulationBounds(-oo, oo))"
+      ],
+      "hits": [
+        {
+          "expression": "Symbol('x')",
+          "extended_real": null
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "mul_bounds",
+        "source": "x/sin(oo)",
+        "n": 4,
+        "method": "nseries"
+      },
+      "old": [
+        "ok",
+        "Add(AccumulationBounds(-oo, oo), Order(Pow(Symbol('x'), Integer(4)), Tuple(Symbol('x'), Integer(0))))"
+      ],
+      "expected": [
+        "ok",
+        "Mul(Symbol('x'), AccumulationBounds(-oo, oo))"
+      ],
+      "hits": [
+        {
+          "expression": "Symbol('x')",
+          "extended_real": null
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "mul_bounds",
+        "source": "x/sin(-oo)",
+        "n": 2,
+        "method": "nseries"
+      },
+      "old": [
+        "ok",
+        "Add(AccumulationBounds(-oo, oo), Order(Pow(Symbol('x'), Integer(2)), Tuple(Symbol('x'), Integer(0))))"
+      ],
+      "expected": [
+        "ok",
+        "Mul(Symbol('x'), AccumulationBounds(-oo, oo))"
+      ],
+      "hits": [
+        {
+          "expression": "Symbol('x')",
+          "extended_real": null
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "mul_bounds",
+        "source": "x/sin(-oo)",
+        "n": 4,
+        "method": "nseries"
+      },
+      "old": [
+        "ok",
+        "Add(AccumulationBounds(-oo, oo), Order(Pow(Symbol('x'), Integer(4)), Tuple(Symbol('x'), Integer(0))))"
+      ],
+      "expected": [
+        "ok",
+        "Mul(Symbol('x'), AccumulationBounds(-oo, oo))"
+      ],
+      "hits": [
+        {
+          "expression": "Symbol('x')",
+          "extended_real": null
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "mul_bounds",
+        "source": "(x+1)/sin(oo)",
+        "n": 2,
+        "method": "nseries"
+      },
+      "old": [
+        "ok",
+        "Add(AccumulationBounds(-oo, oo), Order(Pow(Symbol('x'), Integer(2)), Tuple(Symbol('x'), Integer(0))))"
+      ],
+      "expected": [
+        "ok",
+        "Add(Mul(Symbol('x'), AccumulationBounds(-oo, oo)), AccumulationBounds(-oo, oo))"
+      ],
+      "hits": [
+        {
+          "expression": "Symbol('x')",
+          "extended_real": null
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "mul_bounds",
+        "source": "(x+1)/sin(oo)",
+        "n": 4,
+        "method": "nseries"
+      },
+      "old": [
+        "ok",
+        "Add(AccumulationBounds(-oo, oo), Order(Pow(Symbol('x'), Integer(4)), Tuple(Symbol('x'), Integer(0))))"
+      ],
+      "expected": [
+        "ok",
+        "Add(Mul(Symbol('x'), AccumulationBounds(-oo, oo)), AccumulationBounds(-oo, oo))"
+      ],
+      "hits": [
+        {
+          "expression": "Symbol('x')",
+          "extended_real": null
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "constant_integral",
+        "source": "tan(oo)",
+        "assumptions": "",
+        "operation": "integrate(f,x)"
+      },
+      "old": [
+        "ok",
+        "AccumulationBounds(-oo, oo)"
+      ],
+      "expected": [
+        "ok",
+        "Mul(Symbol('x'), AccumulationBounds(-oo, oo))"
+      ],
+      "hits": [
+        {
+          "expression": "Symbol('x')",
+          "extended_real": null
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "constant_integral",
+        "source": "tan(oo)",
+        "assumptions": "",
+        "operation": "Integral(f,x).doit()"
+      },
+      "old": [
+        "ok",
+        "AccumulationBounds(-oo, oo)"
+      ],
+      "expected": [
+        "ok",
+        "Mul(Symbol('x'), AccumulationBounds(-oo, oo))"
+      ],
+      "hits": [
+        {
+          "expression": "Symbol('x')",
+          "extended_real": null
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "constant_integral",
+        "source": "tan(-oo)",
+        "assumptions": "",
+        "operation": "integrate(f,x)"
+      },
+      "old": [
+        "ok",
+        "AccumulationBounds(-oo, oo)"
+      ],
+      "expected": [
+        "ok",
+        "Mul(Symbol('x'), AccumulationBounds(-oo, oo))"
+      ],
+      "hits": [
+        {
+          "expression": "Symbol('x')",
+          "extended_real": null
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "constant_integral",
+        "source": "tan(-oo)",
+        "assumptions": "",
+        "operation": "Integral(f,x).doit()"
+      },
+      "old": [
+        "ok",
+        "AccumulationBounds(-oo, oo)"
+      ],
+      "expected": [
+        "ok",
+        "Mul(Symbol('x'), AccumulationBounds(-oo, oo))"
+      ],
+      "hits": [
+        {
+          "expression": "Symbol('x')",
+          "extended_real": null
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "constant_integral",
+        "source": "cot(oo)",
+        "assumptions": "",
+        "operation": "integrate(f,x)"
+      },
+      "old": [
+        "ok",
+        "AccumulationBounds(-oo, oo)"
+      ],
+      "expected": [
+        "ok",
+        "Mul(Symbol('x'), AccumulationBounds(-oo, oo))"
+      ],
+      "hits": [
+        {
+          "expression": "Symbol('x')",
+          "extended_real": null
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "constant_integral",
+        "source": "cot(oo)",
+        "assumptions": "",
+        "operation": "Integral(f,x).doit()"
+      },
+      "old": [
+        "ok",
+        "AccumulationBounds(-oo, oo)"
+      ],
+      "expected": [
+        "ok",
+        "Mul(Symbol('x'), AccumulationBounds(-oo, oo))"
+      ],
+      "hits": [
+        {
+          "expression": "Symbol('x')",
+          "extended_real": null
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "constant_integral",
+        "source": "cot(-oo)",
+        "assumptions": "",
+        "operation": "integrate(f,x)"
+      },
+      "old": [
+        "ok",
+        "AccumulationBounds(-oo, oo)"
+      ],
+      "expected": [
+        "ok",
+        "Mul(Symbol('x'), AccumulationBounds(-oo, oo))"
+      ],
+      "hits": [
+        {
+          "expression": "Symbol('x')",
+          "extended_real": null
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "constant_integral",
+        "source": "cot(-oo)",
+        "assumptions": "",
+        "operation": "Integral(f,x).doit()"
+      },
+      "old": [
+        "ok",
+        "AccumulationBounds(-oo, oo)"
+      ],
+      "expected": [
+        "ok",
+        "Mul(Symbol('x'), AccumulationBounds(-oo, oo))"
+      ],
+      "hits": [
+        {
+          "expression": "Symbol('x')",
+          "extended_real": null
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "constant_integral",
+        "source": "sec(oo)",
+        "assumptions": "",
+        "operation": "integrate(f,x)"
+      },
+      "old": [
+        "ok",
+        "AccumulationBounds(-oo, oo)"
+      ],
+      "expected": [
+        "ok",
+        "Mul(Symbol('x'), AccumulationBounds(-oo, oo))"
+      ],
+      "hits": [
+        {
+          "expression": "Symbol('x')",
+          "extended_real": null
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "constant_integral",
+        "source": "sec(oo)",
+        "assumptions": "",
+        "operation": "Integral(f,x).doit()"
+      },
+      "old": [
+        "ok",
+        "AccumulationBounds(-oo, oo)"
+      ],
+      "expected": [
+        "ok",
+        "Mul(Symbol('x'), AccumulationBounds(-oo, oo))"
+      ],
+      "hits": [
+        {
+          "expression": "Symbol('x')",
+          "extended_real": null
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "constant_integral",
+        "source": "sec(-oo)",
+        "assumptions": "",
+        "operation": "integrate(f,x)"
+      },
+      "old": [
+        "ok",
+        "AccumulationBounds(-oo, oo)"
+      ],
+      "expected": [
+        "ok",
+        "Mul(Symbol('x'), AccumulationBounds(-oo, oo))"
+      ],
+      "hits": [
+        {
+          "expression": "Symbol('x')",
+          "extended_real": null
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "constant_integral",
+        "source": "sec(-oo)",
+        "assumptions": "",
+        "operation": "Integral(f,x).doit()"
+      },
+      "old": [
+        "ok",
+        "AccumulationBounds(-oo, oo)"
+      ],
+      "expected": [
+        "ok",
+        "Mul(Symbol('x'), AccumulationBounds(-oo, oo))"
+      ],
+      "hits": [
+        {
+          "expression": "Symbol('x')",
+          "extended_real": null
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "constant_integral",
+        "source": "csc(oo)",
+        "assumptions": "",
+        "operation": "integrate(f,x)"
+      },
+      "old": [
+        "ok",
+        "AccumulationBounds(-oo, oo)"
+      ],
+      "expected": [
+        "ok",
+        "Mul(Symbol('x'), AccumulationBounds(-oo, oo))"
+      ],
+      "hits": [
+        {
+          "expression": "Symbol('x')",
+          "extended_real": null
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "constant_integral",
+        "source": "csc(oo)",
+        "assumptions": "",
+        "operation": "Integral(f,x).doit()"
+      },
+      "old": [
+        "ok",
+        "AccumulationBounds(-oo, oo)"
+      ],
+      "expected": [
+        "ok",
+        "Mul(Symbol('x'), AccumulationBounds(-oo, oo))"
+      ],
+      "hits": [
+        {
+          "expression": "Symbol('x')",
+          "extended_real": null
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "constant_integral",
+        "source": "csc(-oo)",
+        "assumptions": "",
+        "operation": "integrate(f,x)"
+      },
+      "old": [
+        "ok",
+        "AccumulationBounds(-oo, oo)"
+      ],
+      "expected": [
+        "ok",
+        "Mul(Symbol('x'), AccumulationBounds(-oo, oo))"
+      ],
+      "hits": [
+        {
+          "expression": "Symbol('x')",
+          "extended_real": null
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "constant_integral",
+        "source": "csc(-oo)",
+        "assumptions": "",
+        "operation": "Integral(f,x).doit()"
+      },
+      "old": [
+        "ok",
+        "AccumulationBounds(-oo, oo)"
+      ],
+      "expected": [
+        "ok",
+        "Mul(Symbol('x'), AccumulationBounds(-oo, oo))"
+      ],
+      "hits": [
+        {
+          "expression": "Symbol('x')",
+          "extended_real": null
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "constant_integral",
+        "source": "1/sin(oo)",
+        "assumptions": "",
+        "operation": "integrate(f,x)"
+      },
+      "old": [
+        "ok",
+        "AccumulationBounds(-oo, oo)"
+      ],
+      "expected": [
+        "ok",
+        "Mul(Symbol('x'), AccumulationBounds(-oo, oo))"
+      ],
+      "hits": [
+        {
+          "expression": "Symbol('x')",
+          "extended_real": null
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "constant_integral",
+        "source": "1/sin(oo)",
+        "assumptions": "",
+        "operation": "Integral(f,x).doit()"
+      },
+      "old": [
+        "ok",
+        "AccumulationBounds(-oo, oo)"
+      ],
+      "expected": [
+        "ok",
+        "Mul(Symbol('x'), AccumulationBounds(-oo, oo))"
+      ],
+      "hits": [
+        {
+          "expression": "Symbol('x')",
+          "extended_real": null
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "constant_integral",
+        "source": "1/cos(-oo)",
+        "assumptions": "",
+        "operation": "integrate(f,x)"
+      },
+      "old": [
+        "ok",
+        "AccumulationBounds(-oo, oo)"
+      ],
+      "expected": [
+        "ok",
+        "Mul(Symbol('x'), AccumulationBounds(-oo, oo))"
+      ],
+      "hits": [
+        {
+          "expression": "Symbol('x')",
+          "extended_real": null
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "constant_integral",
+        "source": "1/cos(-oo)",
+        "assumptions": "",
+        "operation": "Integral(f,x).doit()"
+      },
+      "old": [
+        "ok",
+        "AccumulationBounds(-oo, oo)"
+      ],
+      "expected": [
+        "ok",
+        "Mul(Symbol('x'), AccumulationBounds(-oo, oo))"
+      ],
+      "hits": [
+        {
+          "expression": "Symbol('x')",
+          "extended_real": null
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "constant_integral",
+        "source": "AccumBounds(-oo,oo)",
+        "assumptions": "",
+        "operation": "integrate(f,x)"
+      },
+      "old": [
+        "ok",
+        "AccumulationBounds(-oo, oo)"
+      ],
+      "expected": [
+        "ok",
+        "Mul(Symbol('x'), AccumulationBounds(-oo, oo))"
+      ],
+      "hits": [
+        {
+          "expression": "Symbol('x')",
+          "extended_real": null
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "constant_integral",
+        "source": "AccumBounds(-oo,oo)",
+        "assumptions": "",
+        "operation": "Integral(f,x).doit()"
+      },
+      "old": [
+        "ok",
+        "AccumulationBounds(-oo, oo)"
+      ],
+      "expected": [
+        "ok",
+        "Mul(Symbol('x'), AccumulationBounds(-oo, oo))"
+      ],
+      "hits": [
+        {
+          "expression": "Symbol('x')",
+          "extended_real": null
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "factor_limits",
+        "source": "integrate((Rational(2,3)-tan(-oo))/log(Symbol('e',even=True)/x),x)"
+      },
+      "old": "AccumulationBounds(-oo, oo)",
+      "expected": "Mul(AccumulationBounds(-oo, oo), NonElementaryIntegral(Pow(log(Mul(Symbol('e', even=True), Pow(Symbol('x'), Integer(-1)))), Integer(-1)), Tuple(Symbol('x'))))",
+      "hits": [
+        {
+          "expression": "NonElementaryIntegral(Pow(log(Mul(Symbol('e', even=True), Pow(Symbol('x'), Integer(-1)))), Integer(-1)), Tuple(Symbol('x')))",
+          "extended_real": null
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "factor_limits",
+        "source": "integrate((Rational(2,3)-tan(-oo))/log(y/x),x)"
+      },
+      "old": "AccumulationBounds(-oo, oo)",
+      "expected": "Mul(AccumulationBounds(-oo, oo), NonElementaryIntegral(Pow(log(Mul(Pow(Symbol('x'), Integer(-1)), Symbol('y'))), Integer(-1)), Tuple(Symbol('x'))))",
+      "hits": [
+        {
+          "expression": "NonElementaryIntegral(Pow(log(Mul(Pow(Symbol('x'), Integer(-1)), Symbol('y'))), Integer(-1)), Tuple(Symbol('x')))",
+          "extended_real": null
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "factor_limits",
+        "source": "integrate(AccumBounds(-oo,oo)/log(x),x)"
+      },
+      "old": "AccumulationBounds(-oo, oo)",
+      "expected": "Mul(li(Symbol('x')), AccumulationBounds(-oo, oo))",
+      "hits": [
+        {
+          "expression": "li(Symbol('x'))",
+          "extended_real": null
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "factor_limits",
+        "source": "Integral(AccumBounds(-oo,oo)/log(x),x).factor()"
+      },
+      "old": "AccumulationBounds(-oo, oo)",
+      "expected": "Mul(AccumulationBounds(-oo, oo), Integral(Pow(log(Symbol('x')), Integer(-1)), Tuple(Symbol('x'))))",
+      "hits": [
+        {
+          "expression": "Integral(Pow(log(Symbol('x')), Integer(-1)), Tuple(Symbol('x')))",
+          "extended_real": null
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "factor_limits",
+        "source": "Sum(AccumBounds(-oo,oo)*x**y,(y,1,z)).factor()"
+      },
+      "old": "Sum(AccumulationBounds(-oo, oo), Tuple(Symbol('y'), Integer(1), Symbol('z')))",
+      "expected": "Mul(AccumulationBounds(-oo, oo), Sum(Pow(Symbol('x'), Symbol('y')), Tuple(Symbol('y'), Integer(1), Symbol('z'))))",
+      "hits": [
+        {
+          "expression": "Pow(Symbol('x'), Symbol('y'))",
+          "extended_real": null
+        },
+        {
+          "expression": "Sum(Pow(Symbol('x'), Symbol('y')), Tuple(Symbol('y'), Integer(1), Symbol('z')))",
+          "extended_real": null
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "pow_coeff",
+        "source": "series(x/assoc_legendre(2**x,1,atanh(zoo)),x,1,4)"
+      },
+      "old": [
+        "ok",
+        "Add(AccumulationBounds(-oo, oo), Order(Pow(Add(Symbol('x'), Integer(-1)), Integer(4)), Tuple(Symbol('x'), Integer(1))))"
+      ],
+      "expected": [
+        "ok",
+        "Add(Mul(I, AccumulationBounds(-oo, oo)), Mul(Add(Symbol('x'), Integer(-1)), Add(Mul(log(Integer(2)), AccumulationBounds(-oo, oo), Subs(Derivative(assoc_legendre(Dummy('xi_1', dummy_index=D0), Integer(1), Mul(I, AccumulationBounds(Mul(Integer(-1), Rational(1, 2), pi), Mul(Rational(1, 2), pi)))), Tuple(Dummy('xi_1', dummy_index=D0), Integer(1))), Tuple(Dummy('xi_1', dummy_index=D0)), Tuple(Integer(2)))), Mul(I, AccumulationBounds(-oo, oo)))), Mul(Pow(Add(Symbol('x'), Integer(-1)), Integer(2)), Add(Mul(I, Pow(log(Integer(2)), Integer(2)), AccumulationBounds(-oo, oo), Pow(Subs(Derivative(assoc_legendre(Dummy('xi_1', dummy_index=D0), Integer(1), Mul(I, AccumulationBounds(Mul(Integer(-1), Rational(1, 2), pi), Mul(Rational(1, 2), pi)))), Tuple(Dummy('xi_1', dummy_index=D0), Integer(1))), Tuple(Dummy('xi_1', dummy_index=D0)), Tuple(Integer(2))), Integer(2))), Mul(Pow(log(Integer(2)), Integer(2)), AccumulationBounds(-oo, oo), Subs(Derivative(assoc_legendre(Dummy('xi_1', dummy_index=D0), Integer(1), Mul(I, AccumulationBounds(Mul(Integer(-1), Rational(1, 2), pi), Mul(Rational(1, 2), pi)))), Tuple(Dummy('xi_1', dummy_index=D0), Integer(1))), Tuple(Dummy('xi_1', dummy_index=D0)), Tuple(Integer(2)))), Mul(log(Integer(2)), AccumulationBounds(-oo, oo), Subs(Derivative(assoc_legendre(Dummy('xi_1', dummy_index=D0), Integer(1), Mul(I, AccumulationBounds(Mul(Integer(-1), Rational(1, 2), pi), Mul(Rational(1, 2), pi)))), Tuple(Dummy('xi_1', dummy_index=D0), Integer(1))), Tuple(Dummy('xi_1', dummy_index=D0)), Tuple(Integer(2)))), Mul(Pow(log(Integer(2)), Integer(2)), AccumulationBounds(-oo, oo), Subs(Derivative(assoc_legendre(Dummy('xi_1', dummy_index=D0), Integer(1), Mul(I, AccumulationBounds(Mul(Integer(-1), Rational(1, 2), pi), Mul(Rational(1, 2), pi)))), Tuple(Dummy('xi_1', dummy_index=D0), Integer(2))), Tuple(Dummy('xi_1', dummy_index=D0)), Tuple(Integer(2)))))), Mul(Pow(Add(Symbol('x'), Integer(-1)), Integer(3)), Add(Mul(Pow(log(Integer(2)), Integer(3)), AccumulationBounds(-oo, oo), Pow(Subs(Derivative(assoc_legendre(Dummy('xi_1', dummy_index=D0), Integer(1), Mul(I, AccumulationBounds(Mul(Integer(-1), Rational(1, 2), pi), Mul(Rational(1, 2), pi)))), Tuple(Dummy('xi_1', dummy_index=D0), Integer(1))), Tuple(Dummy('xi_1', dummy_index=D0)), Tuple(Integer(2))), Integer(3))), Mul(I, Pow(log(Integer(2)), Integer(3)), AccumulationBounds(-oo, oo), Pow(Subs(Derivative(assoc_legendre(Dummy('xi_1', dummy_index=D0), Integer(1), Mul(I, AccumulationBounds(Mul(Integer(-1), Rational(1, 2), pi), Mul(Rational(1, 2), pi)))), Tuple(Dummy('xi_1', dummy_index=D0), Integer(1))), Tuple(Dummy('xi_1', dummy_index=D0)), Tuple(Integer(2))), Integer(2))), Mul(I, Pow(log(Integer(2)), Integer(2)), AccumulationBounds(-oo, oo), Pow(Subs(Derivative(assoc_legendre(Dummy('xi_1', dummy_index=D0), Integer(1), Mul(I, AccumulationBounds(Mul(Integer(-1), Rational(1, 2), pi), Mul(Rational(1, 2), pi)))), Tuple(Dummy('xi_1', dummy_index=D0), Integer(1))), Tuple(Dummy('xi_1', dummy_index=D0)), Tuple(Integer(2))), Integer(2))), Mul(I, Pow(log(Integer(2)), Integer(3)), AccumulationBounds(-oo, oo), Subs(Derivative(assoc_legendre(Dummy('xi_1', dummy_index=D0), Integer(1), Mul(I, AccumulationBounds(Mul(Integer(-1), Rational(1, 2), pi), Mul(Rational(1, 2), pi)))), Tuple(Dummy('xi_1', dummy_index=D0), Integer(1))), Tuple(Dummy('xi_1', dummy_index=D0)), Tuple(Integer(2))), Subs(Derivative(assoc_legendre(Dummy('xi_1', dummy_index=D0), Integer(1), Mul(I, AccumulationBounds(Mul(Integer(-1), Rational(1, 2), pi), Mul(Rational(1, 2), pi)))), Tuple(Dummy('xi_1', dummy_index=D0), Integer(2))), Tuple(Dummy('xi_1', dummy_index=D0)), Tuple(Integer(2)))), Mul(Pow(log(Integer(2)), Integer(3)), AccumulationBounds(-oo, oo), Subs(Derivative(assoc_legendre(Dummy('xi_1', dummy_index=D0), Integer(1), Mul(I, AccumulationBounds(Mul(Integer(-1), Rational(1, 2), pi), Mul(Rational(1, 2), pi)))), Tuple(Dummy('xi_1', dummy_index=D0), Integer(1))), Tuple(Dummy('xi_1', dummy_index=D0)), Tuple(Integer(2)))), Mul(Pow(log(Integer(2)), Integer(2)), AccumulationBounds(-oo, oo), Subs(Derivative(assoc_legendre(Dummy('xi_1', dummy_index=D0), Integer(1), Mul(I, AccumulationBounds(Mul(Integer(-1), Rational(1, 2), pi), Mul(Rational(1, 2), pi)))), Tuple(Dummy('xi_1', dummy_index=D0), Integer(1))), Tuple(Dummy('xi_1', dummy_index=D0)), Tuple(Integer(2)))), Mul(Pow(log(Integer(2)), Integer(3)), AccumulationBounds(-oo, oo), Subs(Derivative(assoc_legendre(Dummy('xi_1', dummy_index=D0), Integer(1), Mul(I, AccumulationBounds(Mul(Integer(-1), Rational(1, 2), pi), Mul(Rational(1, 2), pi)))), Tuple(Dummy('xi_1', dummy_index=D0), Integer(2))), Tuple(Dummy('xi_1', dummy_index=D0)), Tuple(Integer(2)))), Mul(Pow(log(Integer(2)), Integer(2)), AccumulationBounds(-oo, oo), Subs(Derivative(assoc_legendre(Dummy('xi_1', dummy_index=D0), Integer(1), Mul(I, AccumulationBounds(Mul(Integer(-1), Rational(1, 2), pi), Mul(Rational(1, 2), pi)))), Tuple(Dummy('xi_1', dummy_index=D0), Integer(2))), Tuple(Dummy('xi_1', dummy_index=D0)), Tuple(Integer(2)))), Mul(Pow(log(Integer(2)), Integer(3)), AccumulationBounds(-oo, oo), Subs(Derivative(assoc_legendre(Dummy('xi_1', dummy_index=D0), Integer(1), Mul(I, AccumulationBounds(Mul(Integer(-1), Rational(1, 2), pi), Mul(Rational(1, 2), pi)))), Tuple(Dummy('xi_1', dummy_index=D0), Integer(3))), Tuple(Dummy('xi_1', dummy_index=D0)), Tuple(Integer(2)))))), Order(Pow(Add(Symbol('x'), Integer(-1)), Integer(4)), Tuple(Symbol('x'), Integer(1))))"
+      ],
+      "hits": [
+        {
+          "expression": "I",
+          "extended_real": false
+        },
+        {
+          "expression": "I",
+          "extended_real": false
+        },
+        {
+          "expression": "I",
+          "extended_real": false
+        },
+        {
+          "expression": "I",
+          "extended_real": false
+        },
+        {
+          "expression": "I",
+          "extended_real": false
+        },
+        {
+          "expression": "I",
+          "extended_real": false
+        },
+        {
+          "expression": "I",
+          "extended_real": false
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "pow_coeff",
+        "source": "series(1/assoc_legendre(2**x,1,atanh(zoo)),x,1,3)"
+      },
+      "old": [
+        "ok",
+        "Add(AccumulationBounds(-oo, oo), Order(Pow(Add(Symbol('x'), Integer(-1)), Integer(3)), Tuple(Symbol('x'), Integer(1))))"
+      ],
+      "expected": [
+        "ok",
+        "Add(Mul(I, AccumulationBounds(-oo, oo)), Mul(Add(Symbol('x'), Integer(-1)), log(Integer(2)), AccumulationBounds(-oo, oo), Subs(Derivative(assoc_legendre(Dummy('xi_1', dummy_index=D0), Integer(1), Mul(I, AccumulationBounds(Mul(Integer(-1), Rational(1, 2), pi), Mul(Rational(1, 2), pi)))), Tuple(Dummy('xi_1', dummy_index=D0), Integer(1))), Tuple(Dummy('xi_1', dummy_index=D0)), Tuple(Integer(2)))), Mul(I, Pow(Add(Symbol('x'), Integer(-1)), Integer(2)), Add(Mul(Pow(log(Integer(2)), Integer(2)), AccumulationBounds(-oo, oo), Pow(Subs(Derivative(assoc_legendre(Dummy('xi_1', dummy_index=D0), Integer(1), Mul(I, AccumulationBounds(Mul(Integer(-1), Rational(1, 2), pi), Mul(Rational(1, 2), pi)))), Tuple(Dummy('xi_1', dummy_index=D0), Integer(1))), Tuple(Dummy('xi_1', dummy_index=D0)), Tuple(Integer(2))), Integer(2))), Mul(I, Pow(log(Integer(2)), Integer(2)), AccumulationBounds(-oo, oo), Subs(Derivative(assoc_legendre(Dummy('xi_1', dummy_index=D0), Integer(1), Mul(I, AccumulationBounds(Mul(Integer(-1), Rational(1, 2), pi), Mul(Rational(1, 2), pi)))), Tuple(Dummy('xi_1', dummy_index=D0), Integer(1))), Tuple(Dummy('xi_1', dummy_index=D0)), Tuple(Integer(2)))), Mul(I, Pow(log(Integer(2)), Integer(2)), AccumulationBounds(-oo, oo), Subs(Derivative(assoc_legendre(Dummy('xi_1', dummy_index=D0), Integer(1), Mul(I, AccumulationBounds(Mul(Integer(-1), Rational(1, 2), pi), Mul(Rational(1, 2), pi)))), Tuple(Dummy('xi_1', dummy_index=D0), Integer(2))), Tuple(Dummy('xi_1', dummy_index=D0)), Tuple(Integer(2))))), AccumulationBounds(-oo, oo)), Order(Pow(Add(Symbol('x'), Integer(-1)), Integer(3)), Tuple(Symbol('x'), Integer(1))))"
+      ],
+      "hits": [
+        {
+          "expression": "I",
+          "extended_real": false
+        },
+        {
+          "expression": "I",
+          "extended_real": false
+        },
+        {
+          "expression": "I",
+          "extended_real": false
+        },
+        {
+          "expression": "I",
+          "extended_real": false
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "pow_coeff",
+        "source": "series(1/(I*AccumBounds(-1,1)+x),x,0,4)"
+      },
+      "old": [
+        "ok",
+        "Add(AccumulationBounds(-oo, oo), Order(Pow(Symbol('x'), Integer(4)), Tuple(Symbol('x'), Integer(0))))"
+      ],
+      "expected": [
+        "ok",
+        "Add(Mul(I, AccumulationBounds(-oo, oo)), AccumulationBounds(-oo, oo), Mul(I, Pow(Symbol('x'), Integer(2)), AccumulationBounds(-oo, oo)), Order(Pow(Symbol('x'), Integer(4)), Tuple(Symbol('x'), Integer(0))))"
+      ],
+      "hits": [
+        {
+          "expression": "I",
+          "extended_real": false
+        },
+        {
+          "expression": "Mul(I, AccumulationBounds(-oo, oo))",
+          "extended_real": null
+        },
+        {
+          "expression": "I",
+          "extended_real": false
+        },
+        {
+          "expression": "Mul(I, AccumulationBounds(-oo, oo))",
+          "extended_real": null
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "pow_coeff",
+        "source": "collect(Add(AccumBounds(-oo,oo),Mul(x,AccumBounds(-oo,oo))),x)"
+      },
+      "old": [
+        "ok",
+        "AccumulationBounds(-oo, oo)"
+      ],
+      "expected": [
+        "ok",
+        "Add(Mul(Symbol('x'), AccumulationBounds(-oo, oo)), AccumulationBounds(-oo, oo))"
+      ],
+      "hits": [
+        {
+          "expression": "Symbol('x')",
+          "extended_real": null
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "pow_coeff",
+        "source": "series((I*AccumBounds(-1,1)+x)**2,x,0,4)"
+      },
+      "old": [
+        "ok",
+        "Add(AccumulationBounds(-oo, oo), Order(Pow(Symbol('x'), Integer(4)), Tuple(Symbol('x'), Integer(0))))"
+      ],
+      "expected": [
+        "ok",
+        "Add(AccumulationBounds(-oo, oo), Mul(I, Symbol('x'), AccumulationBounds(-oo, oo)), Mul(I, Pow(Symbol('x'), Integer(3)), AccumulationBounds(-oo, oo)), Order(Pow(Symbol('x'), Integer(4)), Tuple(Symbol('x'), Integer(0))))"
+      ],
+      "hits": [
+        {
+          "expression": "I",
+          "extended_real": false
+        },
+        {
+          "expression": "Mul(I, AccumulationBounds(-oo, oo))",
+          "extended_real": null
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "pow_coeff",
+        "source": "series(1/(I*AccumBounds(-2,3)+x+x**2),x,0,3)"
+      },
+      "old": [
+        "ok",
+        "Add(AccumulationBounds(-oo, oo), Order(Pow(Symbol('x'), Integer(3)), Tuple(Symbol('x'), Integer(0))))"
+      ],
+      "expected": [
+        "ok",
+        "Add(Mul(I, AccumulationBounds(-oo, oo)), AccumulationBounds(-oo, oo), Mul(I, Pow(Symbol('x'), Integer(2)), Add(AccumulationBounds(-oo, oo), Mul(I, AccumulationBounds(-oo, oo))), AccumulationBounds(-oo, oo)), Order(Pow(Symbol('x'), Integer(3)), Tuple(Symbol('x'), Integer(0))))"
+      ],
+      "hits": [
+        {
+          "expression": "I",
+          "extended_real": false
+        },
+        {
+          "expression": "I",
+          "extended_real": false
+        },
+        {
+          "expression": "I",
+          "extended_real": false
+        }
+      ]
+    },
+    {
+      "spec": {
+        "kind": "roots",
+        "source": "sorted(Matrix(3, 3, [-1, 0, x, 1, 0, 0, 1, -1, tan(-oo)]).eigenvals().items(), key=str)"
+      },
+      "old": [
+        "ok",
+        [
+          [
+            "Add(Mul(Integer(-1), Rational(1, 3), Pow(Add(Rational(-1, 2), Mul(Rational(1, 2), Pow(Integer(3), Rational(1, 2)), I)), Integer(-1)), Add(Add(Mul(Integer(3), Symbol('x')), AccumulationBounds(-oo, oo)), AccumulationBounds(Integer(0), oo)), Pow(Add(Mul(Rational(27, 2), Symbol('x')), Mul(Rational(1, 2), Pow(Add(Pow(Add(Mul(Integer(27), Symbol('x')), AccumulationBounds(-oo, oo)), Integer(2)), Mul(Integer(-1), Integer(4), Pow(Add(Add(Mul(Integer(3), Symbol('x')), AccumulationBounds(-oo, oo)), AccumulationBounds(Integer(0), oo)), Integer(3)))), Rational(1, 2))), AccumulationBounds(-oo, oo)), Rational(-1, 3))), Mul(Integer(-1), Rational(1, 3), Add(Rational(-1, 2), Mul(Rational(1, 2), Pow(Integer(3), Rational(1, 2)), I)), Pow(Add(Mul(Rational(27, 2), Symbol('x')), Mul(Rational(1, 2), Pow(Add(Pow(Add(Mul(Integer(27), Symbol('x')), AccumulationBounds(-oo, oo)), Integer(2)), Mul(Integer(-1), Integer(4), Pow(Add(Add(Mul(Integer(3), Symbol('x')), AccumulationBounds(-oo, oo)), AccumulationBounds(Integer(0), oo)), Integer(3)))), Rational(1, 2))), AccumulationBounds(-oo, oo)), Rational(1, 3))), AccumulationBounds(-oo, oo))",
+            "1"
+          ],
+          [
+            "Add(Mul(Integer(-1), Rational(1, 3), Pow(Add(Rational(-1, 2), Mul(Integer(-1), Rational(1, 2), Pow(Integer(3), Rational(1, 2)), I)), Integer(-1)), Add(Add(Mul(Integer(3), Symbol('x')), AccumulationBounds(-oo, oo)), AccumulationBounds(Integer(0), oo)), Pow(Add(Mul(Rational(27, 2), Symbol('x')), Mul(Rational(1, 2), Pow(Add(Pow(Add(Mul(Integer(27), Symbol('x')), AccumulationBounds(-oo, oo)), Integer(2)), Mul(Integer(-1), Integer(4), Pow(Add(Add(Mul(Integer(3), Symbol('x')), AccumulationBounds(-oo, oo)), AccumulationBounds(Integer(0), oo)), Integer(3)))), Rational(1, 2))), AccumulationBounds(-oo, oo)), Rational(-1, 3))), Mul(Integer(-1), Rational(1, 3), Add(Rational(-1, 2), Mul(Integer(-1), Rational(1, 2), Pow(Integer(3), Rational(1, 2)), I)), Pow(Add(Mul(Rational(27, 2), Symbol('x')), Mul(Rational(1, 2), Pow(Add(Pow(Add(Mul(Integer(27), Symbol('x')), AccumulationBounds(-oo, oo)), Integer(2)), Mul(Integer(-1), Integer(4), Pow(Add(Add(Mul(Integer(3), Symbol('x')), AccumulationBounds(-oo, oo)), AccumulationBounds(Integer(0), oo)), Integer(3)))), Rational(1, 2))), AccumulationBounds(-oo, oo)), Rational(1, 3))), AccumulationBounds(-oo, oo))",
+            "1"
+          ],
+          [
+            "Add(Mul(Integer(-1), Rational(1, 3), Add(Add(Mul(Integer(3), Symbol('x')), AccumulationBounds(-oo, oo)), AccumulationBounds(Integer(0), oo)), Pow(Add(Mul(Rational(27, 2), Symbol('x')), Mul(Rational(1, 2), Pow(Add(Pow(Add(Mul(Integer(27), Symbol('x')), AccumulationBounds(-oo, oo)), Integer(2)), Mul(Integer(-1), Integer(4), Pow(Add(Add(Mul(Integer(3), Symbol('x')), AccumulationBounds(-oo, oo)), AccumulationBounds(Integer(0), oo)), Integer(3)))), Rational(1, 2))), AccumulationBounds(-oo, oo)), Rational(-1, 3))), Mul(Integer(-1), Rational(1, 3), Pow(Add(Mul(Rational(27, 2), Symbol('x')), Mul(Rational(1, 2), Pow(Add(Pow(Add(Mul(Integer(27), Symbol('x')), AccumulationBounds(-oo, oo)), Integer(2)), Mul(Integer(-1), Integer(4), Pow(Add(Add(Mul(Integer(3), Symbol('x')), AccumulationBounds(-oo, oo)), AccumulationBounds(Integer(0), oo)), Integer(3)))), Rational(1, 2))), AccumulationBounds(-oo, oo)), Rational(1, 3))), AccumulationBounds(-oo, oo))",
+            "1"
+          ]
+        ]
+      ],
+      "expected": [
+        "ok",
+        [
+          [
+            "Add(Mul(Integer(-1), Rational(1, 3), Pow(Add(Rational(-1, 2), Mul(Rational(1, 2), Pow(Integer(3), Rational(1, 2)), I)), Integer(-1)), Add(Add(Mul(Integer(3), Symbol('x')), AccumulationBounds(-oo, oo)), AccumulationBounds(Integer(0), oo)), Pow(Add(Mul(Rational(27, 2), Symbol('x')), Mul(Integer(-1), Rational(1, 2), Add(Mul(Integer(-1), Symbol('x')), AccumulationBounds(-oo, oo)), AccumulationBounds(-oo, oo)), Mul(Rational(1, 2), Pow(Add(Mul(Integer(-1), Integer(4), Pow(Add(Add(Mul(Integer(3), Symbol('x')), AccumulationBounds(-oo, oo)), AccumulationBounds(Integer(0), oo)), Integer(3))), Pow(Add(Mul(Integer(27), Symbol('x')), Mul(Integer(-1), Add(Mul(Integer(-1), Symbol('x')), AccumulationBounds(-oo, oo)), AccumulationBounds(-oo, oo)), AccumulationBounds(-oo, oo)), Integer(2))), Rational(1, 2))), AccumulationBounds(-oo, oo)), Rational(-1, 3))), Mul(Integer(-1), Rational(1, 3), Add(Rational(-1, 2), Mul(Rational(1, 2), Pow(Integer(3), Rational(1, 2)), I)), Pow(Add(Mul(Rational(27, 2), Symbol('x')), Mul(Integer(-1), Rational(1, 2), Add(Mul(Integer(-1), Symbol('x')), AccumulationBounds(-oo, oo)), AccumulationBounds(-oo, oo)), Mul(Rational(1, 2), Pow(Add(Mul(Integer(-1), Integer(4), Pow(Add(Add(Mul(Integer(3), Symbol('x')), AccumulationBounds(-oo, oo)), AccumulationBounds(Integer(0), oo)), Integer(3))), Pow(Add(Mul(Integer(27), Symbol('x')), Mul(Integer(-1), Add(Mul(Integer(-1), Symbol('x')), AccumulationBounds(-oo, oo)), AccumulationBounds(-oo, oo)), AccumulationBounds(-oo, oo)), Integer(2))), Rational(1, 2))), AccumulationBounds(-oo, oo)), Rational(1, 3))), AccumulationBounds(-oo, oo))",
+            "1"
+          ],
+          [
+            "Add(Mul(Integer(-1), Rational(1, 3), Pow(Add(Rational(-1, 2), Mul(Integer(-1), Rational(1, 2), Pow(Integer(3), Rational(1, 2)), I)), Integer(-1)), Add(Add(Mul(Integer(3), Symbol('x')), AccumulationBounds(-oo, oo)), AccumulationBounds(Integer(0), oo)), Pow(Add(Mul(Rational(27, 2), Symbol('x')), Mul(Integer(-1), Rational(1, 2), Add(Mul(Integer(-1), Symbol('x')), AccumulationBounds(-oo, oo)), AccumulationBounds(-oo, oo)), Mul(Rational(1, 2), Pow(Add(Mul(Integer(-1), Integer(4), Pow(Add(Add(Mul(Integer(3), Symbol('x')), AccumulationBounds(-oo, oo)), AccumulationBounds(Integer(0), oo)), Integer(3))), Pow(Add(Mul(Integer(27), Symbol('x')), Mul(Integer(-1), Add(Mul(Integer(-1), Symbol('x')), AccumulationBounds(-oo, oo)), AccumulationBounds(-oo, oo)), AccumulationBounds(-oo, oo)), Integer(2))), Rational(1, 2))), AccumulationBounds(-oo, oo)), Rational(-1, 3))), Mul(Integer(-1), Rational(1, 3), Add(Rational(-1, 2), Mul(Integer(-1), Rational(1, 2), Pow(Integer(3), Rational(1, 2)), I)), Pow(Add(Mul(Rational(27, 2), Symbol('x')), Mul(Integer(-1), Rational(1, 2), Add(Mul(Integer(-1), Symbol('x')), AccumulationBounds(-oo, oo)), AccumulationBounds(-oo, oo)), Mul(Rational(1, 2), Pow(Add(Mul(Integer(-1), Integer(4), Pow(Add(Add(Mul(Integer(3), Symbol('x')), AccumulationBounds(-oo, oo)), AccumulationBounds(Integer(0), oo)), Integer(3))), Pow(Add(Mul(Integer(27), Symbol('x')), Mul(Integer(-1), Add(Mul(Integer(-1), Symbol('x')), AccumulationBounds(-oo, oo)), AccumulationBounds(-oo, oo)), AccumulationBounds(-oo, oo)), Integer(2))), Rational(1, 2))), AccumulationBounds(-oo, oo)), Rational(1, 3))), AccumulationBounds(-oo, oo))",
+            "1"
+          ],
+          [
+            "Add(Mul(Integer(-1), Rational(1, 3), Add(Add(Mul(Integer(3), Symbol('x')), AccumulationBounds(-oo, oo)), AccumulationBounds(Integer(0), oo)), Pow(Add(Mul(Rational(27, 2), Symbol('x')), Mul(Integer(-1), Rational(1, 2), Add(Mul(Integer(-1), Symbol('x')), AccumulationBounds(-oo, oo)), AccumulationBounds(-oo, oo)), Mul(Rational(1, 2), Pow(Add(Mul(Integer(-1), Integer(4), Pow(Add(Add(Mul(Integer(3), Symbol('x')), AccumulationBounds(-oo, oo)), AccumulationBounds(Integer(0), oo)), Integer(3))), Pow(Add(Mul(Integer(27), Symbol('x')), Mul(Integer(-1), Add(Mul(Integer(-1), Symbol('x')), AccumulationBounds(-oo, oo)), AccumulationBounds(-oo, oo)), AccumulationBounds(-oo, oo)), Integer(2))), Rational(1, 2))), AccumulationBounds(-oo, oo)), Rational(-1, 3))), Mul(Integer(-1), Rational(1, 3), Pow(Add(Mul(Rational(27, 2), Symbol('x')), Mul(Integer(-1), Rational(1, 2), Add(Mul(Integer(-1), Symbol('x')), AccumulationBounds(-oo, oo)), AccumulationBounds(-oo, oo)), Mul(Rational(1, 2), Pow(Add(Mul(Integer(-1), Integer(4), Pow(Add(Add(Mul(Integer(3), Symbol('x')), AccumulationBounds(-oo, oo)), AccumulationBounds(Integer(0), oo)), Integer(3))), Pow(Add(Mul(Integer(27), Symbol('x')), Mul(Integer(-1), Add(Mul(Integer(-1), Symbol('x')), AccumulationBounds(-oo, oo)), AccumulationBounds(-oo, oo)), AccumulationBounds(-oo, oo)), Integer(2))), Rational(1, 2))), AccumulationBounds(-oo, oo)), Rational(1, 3))), AccumulationBounds(-oo, oo))",
+            "1"
+          ]
+        ]
+      ],
+      "hits": [
+        {
+          "expression": "Add(Mul(Integer(-1), Symbol('x')), AccumulationBounds(-oo, oo))",
+          "extended_real": null
+        },
+        {
+          "expression": "Add(Mul(Integer(-1), Symbol('x')), AccumulationBounds(-oo, oo))",
+          "extended_real": null
+        }
+      ]
+    }
+  ]
+}

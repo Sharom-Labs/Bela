@@ -1,0 +1,44 @@
+{
+  "checker": "None",
+  "domain": "Two through four distinct ASCII identifiers separated by single spaces; default assumptions; no ranges or nesting.",
+  "evidence": {
+    "check_supported": false,
+    "default_minimum": "unsupported",
+    "fails_closed": true,
+    "highest": "unsupported",
+    "levels": [
+      "unsupported",
+      "failed"
+    ],
+    "minimum_parameter": "minimum_evidence"
+  },
+  "example": {
+    "args": [
+      "a b"
+    ],
+    "python": "symbols('a b')",
+    "result": "a;b"
+  },
+  "id": "core.symbol_list",
+  "legacy_registration": "sympy.core.symbol.symbols",
+  "name": "symbol_list",
+  "owner_lane": "core",
+  "parameters": [
+    {
+      "name": "names",
+      "required": true,
+      "type": "Text"
+    }
+  ],
+  "result": "List",
+  "revision": 1,
+  "side_conditions": "Two through four distinct ASCII identifiers separated by single spaces; default assumptions; no ranges or nesting.",
+  "status": "typed_core",
+  "summary": "Run symbol_list on the declared native fragment.",
+  "surfaces": [
+    "rust",
+    "python_native",
+    "c_schema_v1"
+  ],
+  "usage_weight": 3529.0
+}

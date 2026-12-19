@@ -1,0 +1,46 @@
+{
+  "desc": [
+    "mul",
+    [
+      "neg",
+      [
+        "sub",
+        [
+          "const",
+          "I"
+        ],
+        [
+          "sym",
+          "x"
+        ]
+      ]
+    ],
+    [
+      "pow",
+      [
+        "mul",
+        [
+          "float",
+          "-0.0",
+          null
+        ],
+        [
+          "sym",
+          "y"
+        ],
+        [
+          "float",
+          "1e-20",
+          null
+        ]
+      ],
+      [
+        "sym",
+        "x"
+      ]
+    ]
+  ],
+  "kind": "expr",
+  "op": "solve",
+  "arg": null
+}

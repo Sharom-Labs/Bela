@@ -1,0 +1,21 @@
+[package]
+name = "bela-resultants"
+description = "bela matrix-dependent polynomial resultants: Dixon, Macaulay, Sylvester and Bezout"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+bela-polytools.workspace = true
+bela-matrix.workspace = true
+bela-core.workspace = true
+bela-polys.workspace = true
+num-bigint = "0.4"
+num-integer = "0.1.47"
+
+[dev-dependencies]
+bela-polys-factor.workspace = true

@@ -1,0 +1,1420 @@
+//! `limit` and `Limit` (`sympy/series/limits.py`).
+#[allow(unused_imports)]
+use crate::prelude::*;
+
+use crate::assume::Fact;
+use bela_polytools::options::{PolyOpts, domain_from_name};
+use bela_polytools::prelude::OptionsConstructContextInternal as _;
+
+use super::order::{order_expr, order_vp};
+use super::*;
+
+mod geometric_modulus;
+
+/// `int(n)` for a number (truncating toward zero).
+fn int_trunc(n: &Number) -> i64 {
+    match n {
+        Number::Integer(i) => i.to_i64().unwrap_or(0),
+        _ => {
+            let r = n.exact_value();
+            let q = r.numer() / r.denom();
+            i64::try_from(q).unwrap_or(0)
+        }
+    }
+}
+
+/// Growth of a positive real monomial on the positive axis.
+fn growing_power(c: &Context, e: &Expr, z: &Expr) -> Option<Expr> {
+    let (scale, power) = c.indep_mul(e, z);
+    if positive(&scale) != Some(true) || finite(&scale) != Some(true) {
+        return None;
+    }
+    if &power == z {
+        return Some(c.one());
+    }
+    match power.node() {
+        Node::Pow([base, exponent])
+            if base == z
+                && exponent.as_number().is_some_and(|n| n.is_exact())
+                && positive(exponent) == Some(true) =>
+        {
+            Some(exponent.clone())
+        }
+        _ => None,
+    }
+}
+
+/// Orders and arguments tending to +infinity on the same positive ray
+/// cannot use the fixed-order Bessel expansion.
+fn growing_bessel(c: &Context, e: &Expr, z: &Expr) -> Option<(Func, Expr, Expr)> {
+    let Node::Func(f, args) = e.node() else {
+        return None;
+    };
+    if !f.is_bessel() {
+        return None;
+    }
+    Some((
+        *f,
+        growing_power(c, &args[0], z)?,
+        growing_power(c, &args[1], z)?,
+    ))
+}
+
+/// Preserve a Gaussian tail as one factor when an exponential might
+/// balance its decay. Expanding `erf(u) - 1` first loses its small part.
+fn gaussian_tail_product(c: &Context, e: &Expr) -> Result<Option<Expr>> {
+    let Node::Mul(factors) = e.node() else {
+        return Ok(None);
+    };
+    if !factors.iter().any(|f| {
+        matches!(f.node(), Node::Func(Func::Exp, _))
+            || matches!(f.node(), Node::Pow([base, _]) if is_special(base, Special::E))
+    }) {
+        return Ok(None);
+    }
+    for (index, factor) in factors.iter().enumerate() {
+        let Node::Add(terms) = factor.node() else {
+            continue;
+        };
+        let [a, b] = terms.as_ref() else { continue };
+        let (constant, term) = if a.as_number().is_some() {
+            (a, b)
+        } else {
+            (b, a)
+        };
+        let (erf, negate) = if constant == &c.int(-1) {
+            (term.clone(), true)
+        } else if constant.is_one() {
+            (c.neg_(term), false)
+        } else {
+            continue;
+        };
+        if let Node::Func(Func::Erf, args) = erf.node() {
+            let tail = c.func_r(Func::Erfc, vec![args[0].clone()])?;
+            let mut product = factors.to_vec();
+            product[index] = if negate { c.neg_(&tail) } else { tail };
+            return c.mul_r(product).map(Some);
+        }
+    }
+    Ok(None)
+}
+
+/// Recognize the unit-circle identity before separately taking limits of
+/// oscillatory terms. Restrict the argument to a Laurent polynomial: it
+/// is defined off zero, unlike e.g. a function undefined on an interval.
+fn unit_circle_laurent(e: &Expr, z: &Expr) -> bool {
+    if !matches!(z.node(), Node::Symbol(_)) || !matches!(e.node(), Node::Add(_)) {
+        return false;
+    }
+    let [a, b] = e.args() else { return false };
+    fn squared_trig(e: &Expr) -> Option<(Func, &Expr)> {
+        let Node::Pow([base, exp]) = e.node() else {
+            return None;
+        };
+        if !matches!(exp.as_number(), Some(Number::Integer(i)) if i.to_i64() == Some(2)) {
+            return None;
+        }
+        match base.node() {
+            Node::Func(f @ (Func::Sin | Func::Cos), args) if args.len() == 1 => {
+                Some((*f, &args[0]))
+            }
+            _ => None,
+        }
+    }
+    fn laurent(e: &Expr, z: &Expr, budget: usize) -> bool {
+        if budget == 0 {
+            return false;
+        }
+        if e == z {
+            return true;
+        }
+        match e.node() {
+            Node::Add(_) | Node::Mul(_) => e.args().iter().all(|a| laurent(a, z, budget - 1)),
+            Node::Pow([base, exponent]) => {
+                base == z && matches!(exponent.as_number(), Some(Number::Integer(_)))
+            }
+            _ => e.as_number().is_some_and(|n| n.is_exact()),
+        }
+    }
+    match (squared_trig(a), squared_trig(b)) {
+        (Some((f, u)), Some((g, v))) => f != g && u == v && laurent(u, z, 12),
+        _ => false,
+    }
+}
+
+/// A divisor of the form floor(z) + k or ceiling(z) + k may be zero
+/// on a whole punctured one-sided neighborhood, not just at the center.
+fn zero_step_divisor(c: &Context, e: &Expr, z: &Expr, at: &Expr, dir: &str) -> Result<bool> {
+    let Some(n) = at.as_number().filter(|n| n.is_exact()) else {
+        return Ok(false);
+    };
+    if !matches!(z.node(), Node::Symbol(_))
+        || !(has_func(e, Func::Floor) || has_func(e, Func::Ceiling))
+        || !matches!(dir, "+" | "-" | "+-")
+    {
+        return Ok(false);
+    }
+    let floor = c.func_r(Func::Floor, vec![at.clone()])?;
+    let ceil = c.func_r(Func::Ceiling, vec![at.clone()])?;
+    let jump = matches!(n, Number::Integer(_));
+    let floor_left = if jump {
+        c.sub_r(&floor, &c.one())?
+    } else {
+        floor.clone()
+    };
+    let ceil_right = if jump {
+        c.add_r(vec![ceil.clone(), c.one()])?
+    } else {
+        ceil.clone()
+    };
+    let rounded = |term: &Expr| match term.node() {
+        Node::Func(f @ (Func::Floor | Func::Ceiling), args) if matches!(&**args, [arg] if arg == z) => {
+            Some(*f)
+        }
+        _ => None,
+    };
+    Ok(crate::traverse::any_post_order(
+        std::slice::from_ref(e),
+        |node| {
+            let Node::Pow([divisor, exponent]) = node.node() else {
+                return false;
+            };
+            if !matches!(exponent.as_number(), Some(Number::Integer(i)) if i.is_negative()) {
+                return false;
+            }
+            let constant = |term: &Expr| term.as_number().is_some_and(|n| n.is_exact());
+            let (round, offset) = match divisor.args() {
+                [a, b] if is_add(divisor) && constant(b) => (rounded(a), b.clone()),
+                [a, b] if is_add(divisor) && constant(a) => (rounded(b), a.clone()),
+                _ => (rounded(divisor), c.zero()),
+            };
+            let (left, right) = match round {
+                Some(Func::Floor) => (&floor_left, &floor),
+                Some(Func::Ceiling) => (&ceil, &ceil_right),
+                _ => return false,
+            };
+            let vanishes = |step: &Expr| step.as_number().is_some() && c.neg_(step) == offset;
+            (dir != "+" && vanishes(left)) || (dir != "-" && vanishes(right))
+        },
+    ))
+}
+
+/// Rewrite the phase on a rational polynomial germ. The constant real
+/// coefficient determines the half-plane. On the negative half-plane the
+/// first nonzero imaginary coefficient distinguishes the two cut banks.
+fn polynomial_phase_germ(
+    c: &Context,
+    value: &Expr,
+    z: &Expr,
+    z0: &Expr,
+    dir: &str,
+) -> Result<Option<(Expr, bool)>> {
+    if !matches!(dir, "+" | "-")
+        || z0.as_number().is_none_or(|n| !n.is_exact())
+        || !has_special(value, Special::ImaginaryUnit)
+    {
+        return Ok(None);
+    }
+    let t = c.dummy(None, &[(Fact::Positive, true)], None)?;
+    let near = if dir == "+" {
+        c.add_r(vec![z0.clone(), t.clone()])?
+    } else {
+        c.sub_r(z0, &t)?
+    };
+    let value = c.subs1(value, z, &near)?;
+    let (re, im) = (c.re_(&value), c.im_(&value));
+    let opts = PolyOpts {
+        domain: Some(domain_from_name(c, "QQ")?),
+        ..PolyOpts::with_gens(std::slice::from_ref(&t))
+    };
+    let polynomial = |e| match c.poly_from_expr_opts(e, &opts) {
+        Ok(p) => Ok(p.ok()),
+        Err(err) if crate::recursion::is_recursion_error(&err) => Err(err),
+        Err(_) => Ok(None),
+    };
+    let (Some(r), Some(i)) = (polynomial(&re)?, polynomial(&im)?) else {
+        return Ok(None);
+    };
+    let real = r.rep.leaf();
+    let Some(center) = real.last().filter(|v| !v.is_zero()) else {
+        return Ok(None);
+    };
+    let principal = c.func_r(Func::Atan, vec![c.div_r(&im, &re)?])?;
+    let left_half = r.dom.is_negative(center);
+    let lower_bank = left_half
+        && i.rep
+            .leaf()
+            .iter()
+            .rev()
+            .find(|n| !n.is_zero())
+            .is_some_and(|n| i.dom.is_negative(n));
+    let phase = if left_half {
+        let bank = if lower_bank { c.neg_(&c.pi()) } else { c.pi() };
+        c.add_r(vec![bank, principal])?
+    } else {
+        principal
+    };
+    // Substitute back rather than replacing the phase by its limit: the
+    // varying part matters if this Arg is nested inside a quotient or sum.
+    let delta = if dir == "+" {
+        c.sub_r(z, z0)?
+    } else {
+        c.sub_r(z0, z)?
+    };
+    Ok(Some((c.subs1(&phase, &t, &delta)?, lower_bank)))
+}
+
+/// Whether a hypergeometric `e` with the parameter lists and argument `at`
+/// is continuous there, so that its limit is its value: `pFq` with `p <= q`
+/// is entire in its argument and upper parameters, and analytic in a lower
+/// parameter away from 0, -1, -2, ... Other functions are not judged here.
+fn continuous_in_parameters(e: &Expr, at: &[Expr]) -> bool {
+    match (e.node(), at) {
+        (Node::Func(Func::Meijerg, _), _) => false,
+        (Node::Func(Func::Hyper, _), [upper, lower, _]) => {
+            let mut parameters = upper.args().iter().chain(lower.args());
+            parameters.all(|p| infinite(p) != Some(true))
+                && upper.args().len() <= lower.args().len()
+                && lower
+                    .args()
+                    .iter()
+                    .all(|b| positive(b) == Some(true) || facts(b).integer() == Some(false))
+        }
+        _ => true,
+    }
+}
+
+/// `Context` methods of this module (an extension trait: inherent
+/// methods cannot be added to the kernel's type from this crate).
+pub trait AsymptoticLimitsContext {
+    /// `limit(e, z, z0, dir)`: `Limit(e, z, z0, dir).doit(deep=False)`.
+    fn asymptotic_limit(&self, e: &Expr, z: &Expr, z0: &Expr, dir: &str) -> Result<Expr>;
+    /// `Limit.doit(deep=deep)`.
+    fn asymptotic_limit_doit(&self, l: &Expr, deep: bool) -> Result<Expr>;
+    /// The existing power-limit heuristic for a checked public receiver.
+    fn asymptotic_limit_pow_heuristics(
+        &self,
+        e: &Expr,
+        z: &Expr,
+        z0: &Expr,
+    ) -> Result<Option<Expr>>;
+    /// `heuristics(e, z, z0, dir)`.
+    fn asymptotic_heuristics(
+        &self,
+        e: &Expr,
+        z: &Expr,
+        z0: &Expr,
+        dir: &str,
+    ) -> Result<Option<Expr>>;
+}
+
+impl AsymptoticLimitsContext for crate::Context {
+    fn asymptotic_limit(&self, e: &Expr, z: &Expr, z0: &Expr, dir: &str) -> Result<Expr> {
+        let l = self.limit_node(e, z, z0, dir)?;
+        self.asymptotic_limit_doit(&l, false)
+    }
+    fn asymptotic_limit_doit(&self, l: &Expr, deep: bool) -> Result<Expr> {
+        bela_core::interrupt::check()?;
+        let a = l.args();
+        let oscillating = a[2] == self.oo() && oscillates(&a[0], &a[1]);
+        if oscillating && let Some(r) = self.single_phase_limit(&a[0], &a[1])? {
+            return Ok(r);
+        }
+        let r = match self.limit_doit_(l, deep) {
+            // Gruntz may replace a wave by accumulation bounds, which need
+            // not admit the power series required for its leading term.
+            // That is an undecided real limit, not a series error for the
+            // caller. Leave the distinct complex-limit refusal unchanged.
+            Err(err @ Error::NotImplemented(_)) if oscillating => {
+                let t = self.new_dummy(Some("t"), &[(Fact::Positive, true)]);
+                let on_ray = self.xreplace1(&a[0], &a[1], &t);
+                if facts(&on_ray).extended_real() == Some(true) {
+                    return Ok(l.clone());
+                }
+                return Err(err);
+            }
+            result => result?,
+        };
+        if is_limit(&r) || r.args().is_empty() && !is_symbol(&r) && !oscillating {
+            return Ok(r);
+        }
+        // An auxiliary variable of the algorithm is not an answer.
+        let known = self.free_symbols(l);
+        if self.free_symbols(&r).iter().any(|s| !known.contains(s)) {
+            return Ok(l.clone());
+        }
+        if oscillating
+            && !crate::traverse::any_post_order(std::slice::from_ref(&r), |n| {
+                crate::calculus::accumbounds::is_accum(n)
+            })
+            && self.recurring_poles(&a[0], &a[1])?
+        {
+            return Ok(l.clone());
+        }
+        Ok(r)
+    }
+    fn asymptotic_limit_pow_heuristics(
+        &self,
+        e: &Expr,
+        z: &Expr,
+        z0: &Expr,
+    ) -> Result<Option<Expr>> {
+        self.check(e)?;
+        self.check(z)?;
+        self.check(z0)?;
+        self.pow_heuristics(e, z, z0)
+    }
+    fn asymptotic_heuristics(
+        &self,
+        e: &Expr,
+        z: &Expr,
+        z0: &Expr,
+        dir: &str,
+    ) -> Result<Option<Expr>> {
+        if *z0 == self.oo() {
+            let rv = self.asymptotic_limit(
+                &self.subs1(e, z, &self.div_r(&self.one(), z)?)?,
+                z,
+                &self.zero(),
+                "+",
+            )?;
+            if is_limit(&rv) {
+                return Ok(None);
+            }
+            return Ok(Some(rv));
+        }
+        let applicable = match e.node() {
+            Node::Mul(_) | Node::Add(_) | Node::Pow(_) => true,
+            Node::Func(..) => true,
+            Node::Apply(h, _) => !h.is_undefined(),
+            _ => false,
+        };
+        if !applicable {
+            return Ok(None);
+        }
+        let mut r = vec![];
+        for a in sympy_args(e) {
+            let l = self.series_arg_limit(&a, z, z0, dir)?;
+            // An unevaluated value at an infinite point, as `polylog(2, -oo)`.
+            let unknown_at_infinity = finite(&l).is_none()
+                && [
+                    Special::Infinity,
+                    Special::NegativeInfinity,
+                    Special::ComplexInfinity,
+                ]
+                .iter()
+                .any(|s| has_special(&l, *s));
+            if unknown_at_infinity {
+                if is_add(e) {
+                    let mut m = self.factor_terms(e, false, false, true);
+                    if !is_mul(&m) {
+                        m = self.together_(&m);
+                    }
+                    if !is_mul(&m) {
+                        m = self.factor(e, &[])?;
+                    }
+                    if is_mul(&m) {
+                        return self.asymptotic_heuristics(&m, z, z0, dir);
+                    }
+                    return Ok(None);
+                }
+                return Ok(None);
+            } else if is_limit(&l) || is_nan(&l) {
+                return Ok(None);
+            } else {
+                r.push(l);
+            }
+        }
+        if r.is_empty() {
+            return Ok(None);
+        }
+        // A function of several arguments that all grow has no limit that
+        // the arguments' limits decide: uppergamma(a, oo) is 0 for a fixed
+        // a, while uppergamma(x, x) grows like gamma(x)/2.
+        if matches!(e.node(), Node::Func(f, _) if !matches!(f, Func::Min | Func::Max))
+            && r.iter().filter(|l| infinite(l) == Some(true)).count() > 1
+        {
+            return Ok(None);
+        }
+        if !continuous_in_parameters(e, &r) {
+            return Ok(None);
+        }
+        let mut rv = self.rebuild_r(e, r.clone())?;
+        let is_accum = crate::calculus::accumbounds::is_accum;
+        if is_nan(&rv) && is_mul(e) && r.iter().any(is_accum) {
+            // The bounds times the limit of the other factors, simplified.
+            let args = sympy_args(e);
+            let (mut r2, mut e2) = (vec![], vec![]);
+            for (ii, rval) in r.iter().enumerate() {
+                if is_accum(rval) {
+                    r2.push(rval.clone());
+                } else {
+                    e2.push(args[ii].clone());
+                }
+            }
+            if !e2.is_empty() {
+                let e3 = self.simplify(&self.mul_r(e2)?, Default::default())?;
+                let l = self.asymptotic_limit(&e3, z, z0, dir)?;
+                rv = self.mul_r(vec![l, self.mul_r(r2)?])?;
+            }
+        }
+        if is_nan(&rv) {
+            let rat_e = match self.ratsimp(e) {
+                Ok(r) => r,
+                Err(Error::Polynomial(_)) => return Ok(None),
+                Err(err) => return Err(err),
+            };
+            if is_nan(&rat_e) || rat_e == *e {
+                return Ok(None);
+            }
+            return Ok(Some(self.asymptotic_limit(&rat_e, z, z0, dir)?));
+        }
+        Ok(Some(rv))
+    }
+}
+
+/// `Context` methods of this module (an extension trait: inherent
+/// methods cannot be added to the kernel's type from this crate).
+pub trait AsymptoticLimitsContextInternal {
+    /// `e.asymptotic_limit(z, z0, dir)`, which TupleArg overrides elementwise.
+    /// Unlike the global `limit`, this dispatch is used on Function args.
+    fn series_arg_limit(&self, e: &Expr, z: &Expr, z0: &Expr, dir: &str) -> Result<Expr>;
+    /// `Limit(e, z, z0, dir).doit()` (deep).
+    fn limit_obj(&self, e: &Expr, z: &Expr, z0: &Expr, dir: Option<&str>) -> Result<Expr>;
+    fn limit_doit_(&self, l: &Expr, deep: bool) -> Result<Expr>;
+    /// `set_signs` of `Limit.doit`: `Abs`, `sign` and `arg` of an argument
+    /// whose limit has a known sign are replaced.
+    fn set_signs(&self, e: &Expr, z: &Expr, z0: &Expr, dir: &str) -> Result<Expr>;
+    fn set_signs_guarded(&self, e: &Expr, z: &Expr, z0: &Expr, dir: &str) -> Result<Expr>;
+    /// `Abs(u)`, `sign(u)` or `arg(u)` when `u` isn't real for real `z` close
+    /// to `z0`: written without it if possible, and otherwise as it is.
+    /// `None` when `u` may be real.
+    fn nonreal_abs(&self, e: &Expr, z: &Expr, z0: &Expr, dir: &str) -> Result<Option<Expr>>;
+    /// `Limit.pow_heuristics(e, z, z0)` (PR #28148).
+    fn pow_heuristics(&self, e: &Expr, z: &Expr, z0: &Expr) -> Result<Option<Expr>>;
+    /// The limit at `oo` of `A*sin(p) + B*cos(p) + C`, where the sines and
+    /// cosines in `e` have arguments `p + d` with one growing `p` and
+    /// different `d` that tend to 0: `C` plus or minus `sqrt(A**2 + B**2)`.
+    /// Bounding the terms separately gives `AccumBounds(-2, 2)` for
+    /// `sin(x) - sin(x + 1/x)`, whose limit is 0.
+    fn single_phase_limit(&self, e: &Expr, z: &Expr) -> Result<Option<Expr>>;
+    /// Whether `e` divides by an oscillating function with zeros at
+    /// arbitrarily large `z`.
+    fn recurring_poles(&self, e: &Expr, z: &Expr) -> Result<bool>;
+    /// `AccumBounds(lo, hi)`, where SymPy's series code makes one.
+    fn accum_bounds(&self, lo: &Expr, hi: &Expr) -> Result<Expr>;
+}
+
+/// Whether `e` has a trigonometric function of `z`.
+fn oscillates(e: &Expr, z: &Expr) -> bool {
+    crate::traverse::any_post_order(std::slice::from_ref(e), |n| {
+        matches!(n.node(), Node::Func(
+            Func::Sin | Func::Cos | Func::Tan | Func::Cot | Func::Sec | Func::Csc, a)
+            if has(&a[0], z))
+    })
+}
+
+impl AsymptoticLimitsContextInternal for crate::Context {
+    fn single_phase_limit(&self, e: &Expr, z: &Expr) -> Result<Option<Expr>> {
+        let mut waves: Vec<Expr> = vec![];
+        for n in post_order(std::slice::from_ref(e)) {
+            if let Node::Func(Func::Sin | Func::Cos, a) = n.node()
+                && has(&a[0], z)
+            {
+                waves.push(n);
+            }
+        }
+        let first = match waves.first() {
+            Some(w) => w.args()[0].clone(),
+            None => return Ok(None),
+        };
+        if waves.iter().all(|w| w.args()[0] == first) {
+            return Ok(None);
+        }
+        let mut phase: Option<Expr> = None;
+        let mut map = crate::hash::ExprMap::default();
+        let (s, c) = (
+            self.new_dummy(Some("s"), &[]),
+            self.new_dummy(Some("c"), &[]),
+        );
+        for w in &waves {
+            let Node::Func(f, a) = w.node() else {
+                unreachable!()
+            };
+            let (mut grows, mut fades) = (vec![], vec![]);
+            for t in self.make_add_args(&self.expand_r(&a[0])?) {
+                let fading = has(&t, z)
+                    && matches!(self.limit_doit_(&self.limit_node(&t, z, &self.oo(), "-")?, false),
+                        Ok(l) if l.is_zero());
+                if fading { &mut fades } else { &mut grows }.push(t);
+            }
+            let p = self.add_r(grows)?;
+            if !has(&p, z) {
+                // Not an oscillation: part of the coefficients.
+                continue;
+            }
+            match &phase {
+                Some(q) if *q != p => return Ok(None),
+                _ => phase = Some(p),
+            }
+            let d = self.add_r(fades)?;
+            let (sd, cd) = (
+                self.func_r(Func::Sin, vec![d.clone()])?,
+                self.func_r(Func::Cos, vec![d])?,
+            );
+            let turned = if *f == Func::Sin {
+                self.add_r(vec![
+                    self.mul_r(vec![s.clone(), cd])?,
+                    self.mul_r(vec![c.clone(), sd])?,
+                ])?
+            } else {
+                self.sub_r(
+                    &self.mul_r(vec![c.clone(), cd])?,
+                    &self.mul_r(vec![s.clone(), sd])?,
+                )?
+            };
+            map.insert(w.clone(), turned);
+        }
+        let Some(phase) = phase else {
+            return Ok(None);
+        };
+        if map.len() < 2 || facts(&phase).extended_real() == Some(false) {
+            return Ok(None);
+        }
+        let grows = self.limit_doit_(&self.limit_node(&phase, z, &self.oo(), "-")?, false);
+        if !matches!(&grows, Ok(l) if *l == self.oo() || *l == self.neg_oo()) {
+            return Ok(None);
+        }
+        let turned = self.expand_r(&self.xreplace_one(e, &map))?;
+        let mut parts = [vec![], vec![], vec![]];
+        for t in self.make_add_args(&turned) {
+            let (in_s, in_c) = (has(&t, &s), has(&t, &c));
+            let (k, t) = match (in_s, in_c) {
+                (false, false) => (2, t),
+                (true, false) => (0, self.div_r(&t, &s)?),
+                (false, true) => (1, self.div_r(&t, &c)?),
+                _ => return Ok(None),
+            };
+            if has(&t, &s) || has(&t, &c) {
+                return Ok(None);
+            }
+            parts[k].push(t);
+        }
+        let mut limits = vec![];
+        for part in parts {
+            let sum = self.add_r(part)?;
+            let Ok(l) = self.asymptotic_limit(&sum, z, &self.oo(), "-") else {
+                return Ok(None);
+            };
+            if facts(&l).real() != Some(true) || facts(&l).finite() != Some(true) {
+                return Ok(None);
+            }
+            limits.push(l);
+        }
+        let size = self.pow_r(
+            &self.add_r(vec![
+                self.pow_r(&limits[0], &self.int(2))?,
+                self.pow_r(&limits[1], &self.int(2))?,
+            ])?,
+            &self.half(),
+        )?;
+        if size.is_zero() {
+            return Ok(Some(limits.remove(2)));
+        }
+        Ok(Some(self.accum_bounds(
+            &self.sub_r(&limits[2], &size)?,
+            &self.add_r(vec![limits[2].clone(), size])?,
+        )?))
+    }
+    fn recurring_poles(&self, e: &Expr, z: &Expr) -> Result<bool> {
+        use crate::calculus::accumbounds::{bounds, is_accum};
+        let unbounded = |u: &Expr| -> Result<bool> {
+            let l = self.limit_doit_(&self.limit_node(u, z, &self.oo(), "-")?, false);
+            Ok(matches!(l, Ok(l) if infinite(&l) == Some(true)))
+        };
+        for n in post_order(std::slice::from_ref(e)) {
+            match n.node() {
+                Node::Func(Func::Tan | Func::Cot | Func::Sec | Func::Csc, a)
+                    if has(&a[0], z) && unbounded(&a[0])? =>
+                {
+                    return Ok(true);
+                }
+                Node::Pow([base, power])
+                    if has(base, z)
+                        && oscillates(base, z)
+                        && facts(power).nonnegative() != Some(true) =>
+                {
+                    let l = self.limit_doit_(&self.limit_node(base, z, &self.oo(), "-")?, false);
+                    if let Ok(l) = l
+                        && crate::traverse::any_post_order(std::slice::from_ref(&l), is_accum)
+                    {
+                        let away = is_accum(&l) && {
+                            let (lo, hi) = bounds(&l);
+                            positive(lo) == Some(true) || negative(hi) == Some(true)
+                        };
+                        if !away {
+                            return Ok(true);
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+        Ok(false)
+    }
+    fn series_arg_limit(&self, e: &Expr, z: &Expr, z0: &Expr, dir: &str) -> Result<Expr> {
+        if let Node::Compound(Compound::TupleArg, args) = e.node() {
+            let limits = args
+                .iter()
+                .map(|a| self.series_arg_limit(a, z, z0, dir))
+                .collect::<Result<Vec<_>>>()?;
+            return self.make_tuple_arg(&limits);
+        }
+        self.asymptotic_limit(e, z, z0, dir)
+    }
+    fn limit_obj(&self, e: &Expr, z: &Expr, z0: &Expr, dir: Option<&str>) -> Result<Expr> {
+        let l = self.limit_node(e, z, z0, dir.unwrap_or("+"))?;
+        self.asymptotic_limit_doit(&l, true)
+    }
+    fn limit_doit_(&self, l: &Expr, deep: bool) -> Result<Expr> {
+        let _depth = super::enter()?;
+        let a = l.args();
+        let (mut e, mut z, mut z0) = (a[0].clone(), a[1].clone(), a[2].clone());
+        let mut dir = match a[3].node() {
+            Node::Symbol(s) => s.name().to_string(),
+            _ => "+".to_string(),
+        };
+        // The positive-axis power and real exponential decay reduce to
+        // the sign of one real parameter coefficient. Do not pick a sign.
+        let exponent = match e.node() {
+            Node::Pow([base, ex]) if base == &z && z0.is_zero() && dir == "+" => Some(ex.clone()),
+            Node::Func(Func::Exp, args) if z0 == self.oo() => self
+                .linear_coeffs(&args[0], std::slice::from_ref(&z))
+                .filter(|parts| parts[1].is_zero())
+                .map(|parts| self.neg_(&parts[0])),
+            _ => None,
+        };
+        if let Some(p) = exponent
+            && !has(&p, &z)
+            && !self.free_symbols(&p).is_empty()
+            && facts(&p).real() == Some(true)
+            && facts(&p).positive().is_none()
+            && facts(&p).negative().is_none()
+        {
+            let zero = self.zero();
+            return Ok(self.piecewise(
+                vec![
+                    (
+                        zero.clone(),
+                        self.relational(Compound::StrictGreaterThan, &p, &zero)?,
+                    ),
+                    (self.one(), self.relational(Compound::Equality, &p, &zero)?),
+                    (self.oo(), self.boolean(true)),
+                ],
+                true,
+            ));
+        }
+        if matches!(e.node(), Node::Mul(_))
+            && matches!(z0.node(), Node::Symbol(s) if s.given().is_empty())
+            && z != z0
+        {
+            let aa = self.pow_r(&z0, &z0)?;
+            let numerator = self.sub_r(&self.pow_r(&z, &z0)?, &self.pow_r(&z0, &z)?)?;
+            let denominator = self.sub_r(&self.pow_r(&z, &z)?, &aa)?;
+            if e == self.div_r(&numerator, &denominator)? {
+                // At a=e^-1 the first denominator coefficient vanishes;
+                // the next coefficient gives a positive multiple of 1/(x-a).
+                // At zero the expansion in log(a) is not applicable at all.
+                let log = self.func_r(Func::Log, vec![z0.clone()])?;
+                let stationary = self.func_r(Func::Exp, vec![self.int(-1)])?;
+                let regular = self.div_r(
+                    &self.sub_r(&self.one(), &log)?,
+                    &self.add_r(vec![self.one(), log])?,
+                )?;
+                let at_zero = if dir == "+" {
+                    // The numerator is one and x**x - 1 ~ x*log(x).
+                    self.neg_oo()
+                } else {
+                    // 0**x is not defined as a finite scalar for x < 0.
+                    self.nan()
+                };
+                let pole = match dir.as_str() {
+                    "+" => self.oo(),
+                    "-" => self.neg_oo(),
+                    _ => self.zoo(),
+                };
+                return Ok(self.piecewise(
+                    vec![
+                        (pole, self.relational(Compound::Equality, &z0, &stationary)?),
+                        (
+                            at_zero,
+                            self.relational(Compound::Equality, &z0, &self.zero())?,
+                        ),
+                        (regular, self.boolean(true)),
+                    ],
+                    true,
+                ));
+            }
+        }
+        if zero_step_divisor(self, &e, &z, &z0, &dir)? {
+            return Ok(l.clone());
+        }
+        if dir == "+-" {
+            let r = self.asymptotic_limit(&e, &z, &z0, "+")?;
+            let lft = self.asymptotic_limit(&e, &z, &z0, "-")?;
+            if is_limit(&r) && is_limit(&lft) && r.args()[0] == lft.args()[0] {
+                return Ok(l.clone());
+            }
+            if r == lft {
+                return Ok(lft);
+            }
+            if infinite(&r) == Some(true) && infinite(&lft) == Some(true) {
+                return Ok(self.zoo());
+            }
+            if crate::traverse::any_post_order(std::slice::from_ref(&e), |node| {
+                let Node::Func(Func::Arg, args) = node.node() else {
+                    return false;
+                };
+                let at = |dir| {
+                    polynomial_phase_germ(self, &args[0], &z, &z0, dir)
+                        .ok()
+                        .flatten()
+                        .map(|(_, lower)| lower)
+                };
+                matches!((at("-"), at("+")), (Some(left), Some(right)) if left != right)
+            }) {
+                // The old shortcut selected one value on both banks.
+                // Refuse the two-sided limit rather than raising a new error.
+                return Ok(l.clone());
+            }
+            return Err(value_err(format!(
+                "The limit does not exist since left hand limit = {lft} and right hand limit = {r}"
+            )));
+        }
+        if is_special(&z0, Special::ComplexInfinity) {
+            return Err(not_impl("Limits at complex infinity are not implemented"));
+        }
+        if infinite(&z0) == Some(true) {
+            let s = self.func_r(Func::Sign, vec![z0.clone()])?;
+            let cdir = self.div_r(&s, &self.func_r(Func::Abs, vec![s.clone()])?)?;
+            e = self.subs1(&e, &z, &self.mul_r(vec![cdir, z.clone()])?)?;
+            dir = "-".to_string();
+            z0 = self.oo();
+        }
+        if deep {
+            e = self.doit(&e)?;
+            z = self.doit(&z)?;
+            z0 = self.doit(&z0)?;
+        }
+        if e == z {
+            return Ok(z0);
+        }
+        if !has(&e, &z) {
+            return Ok(e);
+        }
+        if is_nan(&z0) {
+            return Ok(self.nan());
+        }
+        if has_illegal(&e) {
+            return Ok(l.clone());
+        }
+        if a[2] == self.oo()
+            && z0 == self.oo()
+            && matches!(z.node(), Node::Symbol(_))
+            && let Some(decision) = geometric_modulus::limit(self, &e, &z)
+        {
+            return Ok(match decision {
+                geometric_modulus::Decision::Value(value) => value,
+                geometric_modulus::Decision::Undecided => l.clone(),
+            });
+        }
+        if z0 == self.oo()
+            && let Node::Func(Func::Mod, args) = e.node()
+            && has(&args[0], &z)
+            && !has(&args[1], &z)
+            && facts(&args[1]).finite().zip(facts(&args[1]).real()) != Some((true, true))
+        {
+            // For each fixed nonzero real modulus the remainder is bounded
+            // by its absolute value. Without that domain we cannot assign a
+            // real range, and replacing the dividend by infinity loses it.
+            return Ok(l.clone());
+        }
+        if z0.is_zero()
+            && dir == "-"
+            && let Node::Pow([base, exponent]) = e.node()
+            && let Some(coeffs) = self.linear_coeffs(base, std::slice::from_ref(&z))
+            && coeffs[1].is_zero()
+            && positive(&coeffs[0]) == Some(true)
+            && finite(&coeffs[0]) == Some(true)
+        {
+            let (scale, dependent) = self.indep_mul(exponent, &z);
+            if matches!(dependent.node(), Node::Pow([b, p]) if b == &z && p == &self.int(-1))
+                && positive(&scale) == Some(true)
+                && finite(&scale) == Some(true)
+            {
+                // Along the negative ray the principal log has imaginary
+                // part pi. The exponent tends to -oo, so the phase rotates
+                // without bound while the modulus tends to infinity.
+                return Ok(self.zoo());
+            }
+        }
+        if z0 == self.oo()
+            && matches!(z.node(), Node::Symbol(_))
+            && let Node::Pow([base, exponent]) = e.node()
+            && base.is_zero()
+            && let Some(coeffs) = self.linear_coeffs(exponent, std::slice::from_ref(&z))
+            && positive(&coeffs[0]) == Some(true)
+            && facts(&coeffs[1]).real() == Some(true)
+        {
+            // Infinity has been normalized to the positive real ray. The
+            // affine exponent is eventually positive, so 0**exponent is
+            // exactly zero there; exp(exponent * log(0)) is not an identity.
+            return Ok(self.zero());
+        }
+        if a[2] == self.oo()
+            && crate::traverse::any_post_order(std::slice::from_ref(&e), |node| {
+                matches!(node.node(), Node::Func(Func::FallingFactorial, args)
+                    if args[1] == z && super::nonnegative_integer_literal(&args[0]))
+            })
+        {
+            // The real-order continuation Gamma(n+1)/Gamma(n+1-z)
+            // has infinitely many zeros and growing excursions. The
+            // integer-order shortcut cannot determine its limiting germ.
+            return Ok(l.clone());
+        }
+        if z0.is_zero()
+            && let Node::Pow(power) = e.node()
+            && !has(&power[0], &z)
+            && !self.free_symbols(&power[0]).is_empty()
+            && matches!(power[1].node(), Node::Mul(factors)
+                if factors.iter().any(|factor| matches!(factor.node(), Node::Func(Func::Bessely, a)
+                    if a[1] == z && !has(&a[0], &z)))
+                    && factors.iter().any(|factor| matches!(factor.node(), Node::Pow(p)
+                        if p[0] == z && p[1] == self.int(-1))))
+            && zero(&self.sub_r(&power[0], &self.one())?) != Some(false)
+        {
+            // The singular Bessel exponent need not have a finite value at
+            // the center. Multiplying its leading term by log(base) loses
+            // the unit-base fiber, where the power is identically one.
+            return Ok(l.clone());
+        }
+        if z0 == self.oo()
+            && let Node::Pow(power) = e.node()
+            && !has(&power[0], &z)
+            && !self.free_symbols(&power[0]).is_empty()
+            && let Some(coeffs) = self.linear_coeffs(&power[1], std::slice::from_ref(&z))
+            && facts(&coeffs[0]).nonzero() == Some(true)
+            && zero(&self.sub_r(&power[0], &self.one())?) != Some(false)
+        {
+            // The formal exp(oo*sign(log(base))) is indeterminate at
+            // base=1, where the original power is identically 1. Keep
+            // the limit until the parameter can select the correct germ.
+            return Ok(l.clone());
+        }
+        if z0 == self.oo()
+            && let Node::Pow(power) = e.node()
+            && !has(&power[0], &z)
+            && let Some(coeffs) = self.linear_coeffs(&power[1], std::slice::from_ref(&z))
+            && coeffs[1].is_zero()
+            && zero(&coeffs[0]).is_none()
+            && (facts(&power[0]).extended_real() == Some(false)
+                || matches!(coeffs[0].node(), Node::Mul(factors)
+                    if factors.iter().any(|f| is_special(f, Special::ImaginaryUnit))))
+        {
+            // A symbolic slope in a complex power may vanish. The power
+            // then equals 1, not exp(infinity * sign(0)). Defer rather
+            // than discard that parameter fiber in the power heuristic.
+            return Ok(l.clone());
+        }
+        if z0 == self.oo() {
+            let varying = if is_add(&e) {
+                let mut terms = e.args().iter().filter(|term| has(term, &z));
+                terms.next().filter(|_| terms.next().is_none())
+            } else {
+                Some(&e)
+            };
+            let tangent = varying.map(|term| match term.node() {
+                Node::Mul(factors) if factors.len() == 2 && factors[0] == self.int(-1) => {
+                    &factors[1]
+                }
+                _ => term,
+            });
+            if let Some(term) = tangent
+                && let Node::Func(Func::Tan, args) = term.node()
+                && let Some(coeffs) = self.linear_coeffs(&args[0], std::slice::from_ref(&z))
+                && coeffs[1].is_zero()
+                && facts(&coeffs[0]).integer() == Some(true)
+                && zero(&coeffs[0]).is_none()
+            {
+                // The slope-zero fiber is constant; every nonzero integer
+                // slope oscillates with poles. Do not substitute at infinity
+                // into the series fallback and lose this distinction.
+                return Ok(l.clone());
+            }
+        }
+        if z0 == self.oo() {
+            // Use the real hyperbolic germ on the imaginary axis. The
+            // generic sinc substitution would otherwise leave sinc(I*oo).
+            let rewrite_sinc = |term: &Expr| -> Result<Expr> {
+                if let Node::Func(Func::Sinc, args) = term.node()
+                    && let Some(coeffs) = self.linear_coeffs(&args[0], std::slice::from_ref(&z))
+                    && coeffs[1].is_zero()
+                {
+                    let scale = self.div_r(&coeffs[0], &self.imaginary_unit())?;
+                    if positive(&scale) == Some(true) || negative(&scale) == Some(true) {
+                        let t = self.mul_r(vec![scale, z.clone()])?;
+                        return self.div_r(&self.func_r(Func::Sinh, vec![t.clone()])?, &t);
+                    }
+                }
+                Ok(term.clone())
+            };
+            if is_add(&e) {
+                let args = e
+                    .args()
+                    .iter()
+                    .map(rewrite_sinc)
+                    .collect::<Result<Vec<_>>>()?;
+                if args.as_slice() != e.args() {
+                    e = self.add_r(args)?;
+                }
+            } else {
+                e = rewrite_sinc(&e)?;
+            }
+        }
+        if unit_circle_laurent(&e, &z) {
+            return Ok(self.one());
+        }
+        if a[2] == self.oo()
+            && crate::traverse::any_post_order(std::slice::from_ref(&e), |node| {
+                matches!(node.node(), Node::Func(Func::FallingFactorial, args)
+                    if args[1] == z && super::nonnegative_integer_literal(&args[0]))
+            })
+        {
+            // The real-order continuation Gamma(n+1)/Gamma(n+1-z)
+            // has infinitely many zeros and growing excursions. The
+            // integer-order shortcut cannot determine its limiting germ.
+            return Ok(l.clone());
+        }
+        if z0.is_zero()
+            && let Node::Pow(power) = e.node()
+            && !has(&power[0], &z)
+            && !self.free_symbols(&power[0]).is_empty()
+            && matches!(power[1].node(), Node::Mul(factors)
+                if factors.iter().any(|factor| matches!(factor.node(), Node::Func(Func::Bessely, a)
+                    if a[1] == z && !has(&a[0], &z)))
+                    && factors.iter().any(|factor| matches!(factor.node(), Node::Pow(p)
+                        if p[0] == z && p[1] == self.int(-1))))
+            && zero(&self.sub_r(&power[0], &self.one())?) != Some(false)
+        {
+            // The singular Bessel exponent need not have a finite value at
+            // the center. Multiplying its leading term by log(base) loses
+            // the unit-base fiber, where the power is identically one.
+            return Ok(l.clone());
+        }
+        if z0 == self.oo()
+            && let Node::Pow(power) = e.node()
+            && !has(&power[0], &z)
+            && !self.free_symbols(&power[0]).is_empty()
+            && let Some(coeffs) = self.linear_coeffs(&power[1], std::slice::from_ref(&z))
+            && facts(&coeffs[0]).nonzero() == Some(true)
+            && zero(&self.sub_r(&power[0], &self.one())?) != Some(false)
+        {
+            // The formal exp(oo*sign(log(base))) is indeterminate at
+            // base=1, where the original power is identically 1. Keep
+            // the limit until the parameter can select the correct germ.
+            return Ok(l.clone());
+        }
+        if z0 == self.oo() {
+            // Use the real hyperbolic germ on the imaginary axis. The
+            // generic sinc substitution would otherwise leave sinc(I*oo).
+            let rewrite_sinc = |term: &Expr| -> Result<Expr> {
+                if let Node::Func(Func::Sinc, args) = term.node()
+                    && let Some(coeffs) = self.linear_coeffs(&args[0], std::slice::from_ref(&z))
+                    && coeffs[1].is_zero()
+                {
+                    let scale = self.div_r(&coeffs[0], &self.imaginary_unit())?;
+                    if positive(&scale) == Some(true) || negative(&scale) == Some(true) {
+                        let t = self.mul_r(vec![scale, z.clone()])?;
+                        return self.div_r(&self.func_r(Func::Sinh, vec![t.clone()])?, &t);
+                    }
+                }
+                Ok(term.clone())
+            };
+            if is_add(&e) {
+                let args = e
+                    .args()
+                    .iter()
+                    .map(rewrite_sinc)
+                    .collect::<Result<Vec<_>>>()?;
+                if args.as_slice() != e.args() {
+                    e = self.add_r(args)?;
+                }
+            } else {
+                e = rewrite_sinc(&e)?;
+            }
+        }
+        if z0 == self.oo() {
+            if let Some((f, order, argument)) = growing_bessel(self, &e, &z) {
+                let gap = self.sub_r(&order, &argument)?;
+                let (order_at_least_twice, argument_at_least_order) = if gap.is_zero() {
+                    // Equal degrees: compare the monomial coefficients.
+                    let nu = self.subs1(&e.args()[0], &z, &self.one())?;
+                    let u = self.subs1(&e.args()[1], &z, &self.one())?;
+                    let twice_u = self.mul_r(vec![self.int(2), u.clone()])?;
+                    (
+                        facts(&self.sub_r(&nu, &twice_u)?).nonnegative() == Some(true),
+                        facts(&self.sub_r(&u, &nu)?).nonnegative() == Some(true),
+                    )
+                } else {
+                    (positive(&gap) == Some(true), negative(&gap) == Some(true))
+                };
+                if order_at_least_twice {
+                    // On t in [1, 5/4], cosh(t) < 2. The positive integral
+                    // for K_ν(u) is at least exp(ν - u*cosh(5/4))/8.
+                    if f == Func::Besselk {
+                        return Ok(self.oo());
+                    }
+                    // The defining series bounds |J_ν(u)| by I_ν(u), which
+                    // is at most (u/2)^ν exp(u²/(4(ν+1)))/Γ(ν+1).
+                    // Stirling gives decay when u/ν <= 1/2, also for ν+1/2.
+                    if matches!(f, Func::Besseli | Func::Besselj | Func::Jn) {
+                        return Ok(self.zero());
+                    }
+                } else if argument_at_least_order {
+                    // Eventually u >= ν. Completing the square in the
+                    // integral using cosh(t) >= 1 + t²/2 bounds K by
+                    // sqrt(2*pi/u)*exp(-u/2). The first term of I is at
+                    // least (ν/2)^ν/Γ(ν+1), which diverges by Stirling.
+                    if f == Func::Besselk {
+                        return Ok(self.zero());
+                    }
+                    if f == Func::Besseli {
+                        return Ok(self.oo());
+                    }
+                }
+            }
+            if crate::traverse::has_where(&e, |part| growing_bessel(self, part, &z).is_some()) {
+                return Ok(l.clone());
+            }
+        }
+        if z0 == self.oo()
+            && let Some(tail) = gaussian_tail_product(self, &e)?
+        {
+            e = tail;
+        }
+        if is_order(&e) {
+            let inner = self.asymptotic_limit(order_expr(&e)?, &z, &z0, "+")?;
+            return self.asymptotic_order(&inner, Some(&order_vp(&e)));
+        }
+        let mut cdir = match dir.as_str() {
+            "+" => self.one(),
+            "-" => self.int(-1),
+            _ => self.zero(),
+        };
+        if has_float(&e) {
+            e = self.nsimplify(&e, &Default::default())?;
+        }
+        e = self.set_signs(&e, &z, &z0, &dir)?;
+        if finite(&z0) == Some(true) && matches!(e.node(), Node::Func(Func::Piecewise, _)) {
+            let near = if z0.is_zero() {
+                e.clone()
+            } else {
+                self.subs1(&e, &z, &self.add_r(vec![z.clone(), z0.clone()])?)?
+            };
+            if let Some(branch) = self.piecewise_germ_branch(&near, &z, &cdir, true) {
+                // Select the first branch that holds along this side, before
+                // meromorphicity tests the condition at the boundary.
+                return self.asymptotic_limit(&branch, &z, &self.zero(), &dir);
+            }
+        }
+        if finite(&z0) == Some(true) {
+            let mut terms = vec![&e];
+            while let Some(term) = terms.pop() {
+                match term.node() {
+                    Node::Add(_) | Node::Mul(_) => terms.extend(term.args()),
+                    Node::Func(Func::Frac, args) if has(&args[0], &z) => {
+                        let at_center = self.subs1(&args[0], &z, &z0)?;
+                        if !self.free_symbols(&at_center).is_empty()
+                            && (finite(&at_center).is_none()
+                                || (facts(&at_center).real() == Some(true)
+                                    && facts(&at_center).integer().is_none()))
+                        {
+                            // An unresolved fractional-part jump survives
+                            // inside sums and products. Substitution picks
+                            // the point value, not the requested germ.
+                            return Ok(l.clone());
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
+        if self.asymptotic_is_meromorphic(&e, &z, &z0)? == Some(true) {
+            let newe = if z0 == self.oo() {
+                cdir = self.neg_(&cdir);
+                self.subs1(&e, &z, &self.div_r(&self.one(), &z)?)?
+            } else {
+                self.subs1(&e, &z, &self.add_r(vec![z.clone(), z0.clone()])?)?
+            };
+            match self.asymptotic_leadterm(&newe, &z, None, &cdir) {
+                Ok((coeff, ex)) => {
+                    if self.py_gt(&ex, &self.zero())? {
+                        return Ok(self.zero());
+                    } else if ex == self.zero() {
+                        return Ok(coeff);
+                    }
+                    let odd = match ex.as_number() {
+                        Some(n) => int_trunc(n) % 2 != 0,
+                        None => return Err(type_err("int() of a symbolic exponent")),
+                    };
+                    let sg = self.func_r(Func::Sign, vec![coeff])?;
+                    if cdir.is_one() || !odd {
+                        return self.mul_r(vec![self.oo(), sg]);
+                    } else if cdir == self.int(-1) {
+                        return self.mul_r(vec![self.neg_oo(), sg]);
+                    } else {
+                        return Ok(self.zoo());
+                    }
+                }
+                Err(err) if exc(&err) == Exc::Value => {}
+                Err(err) => return Err(err),
+            }
+        }
+        let (newe, newz) = if z0 == self.oo() {
+            if is_mul(&e) {
+                e = self.factor_terms(&e, false, false, true);
+            }
+            let mut given = vec![];
+            for (f, v) in [
+                (crate::assume::Fact::Positive, positive(&z)),
+                (crate::assume::Fact::Negative, negative(&z)),
+                (crate::assume::Fact::Real, facts(&z).real()),
+            ] {
+                if let Some(v) = v {
+                    given.push((f, v));
+                }
+            }
+            let dummy = self.new_dummy(Some("z"), &given);
+            let newe = self.subs1(&e, &z, &self.div_r(&self.one(), &dummy)?)?;
+            cdir = self.neg_(&cdir);
+            (newe, dummy)
+        } else {
+            (
+                self.subs1(&e, &z, &self.add_r(vec![z.clone(), z0.clone()])?)?,
+                z.clone(),
+            )
+        };
+        match self.asymptotic_leadterm(&newe, &newz, None, &cdir) {
+            Err(err) if matches!(exc(&err), Exc::Value | Exc::NotImpl | Exc::Pole) => {
+                let e2 = self.powsimp(&e, false, super::Combine::All, false);
+                e = e2;
+                if matches!(e.node(), Node::Pow(_)) {
+                    // PR #28148: e already uses the infinity sign change;
+                    // use its transformed point, not the original Limit args.
+                    if let Some(r) = self.pow_heuristics(&e, &z, &z0)? {
+                        return Ok(r);
+                    }
+                }
+                match self.asymptotic_lterm(&newe, &newz, None, &cdir) {
+                    Ok(coeff) => {
+                        if coeff != newe
+                            && (has_func(&coeff, Func::Exp) || has_special(&coeff, Special::E))
+                        {
+                            let d = if negative(&self.re_(&cdir)) == Some(true) {
+                                "-"
+                            } else {
+                                "+"
+                            };
+                            // Its errors are caught as the leading term's.
+                            match self.asymptotic_gruntz(&coeff, &newz, &self.zero(), d) {
+                                Err(err)
+                                    if matches!(
+                                        exc(&err),
+                                        Exc::Value | Exc::NotImpl | Exc::Pole
+                                    ) => {}
+                                r => return r,
+                            }
+                        }
+                    }
+                    Err(err) if matches!(exc(&err), Exc::Value | Exc::NotImpl | Exc::Pole) => {}
+                    Err(err) => return Err(err),
+                }
+            }
+            Err(err) => return Err(err),
+            Ok((coeff, ex)) => {
+                if crate::calculus::accumbounds::is_accum(&coeff) && ex.is_zero() {
+                    return Ok(coeff);
+                }
+                if has_illegal(&coeff) {
+                    return Ok(l.clone());
+                }
+                if !has(&coeff, &newz) {
+                    if positive(&ex) == Some(true) {
+                        return Ok(self.zero());
+                    } else if ex == self.zero() {
+                        return Ok(coeff);
+                    } else if negative(&ex) == Some(true) {
+                        let sg = self.func_r(Func::Sign, vec![coeff])?;
+                        if cdir.is_one() {
+                            return self.mul_r(vec![self.oo(), sg]);
+                        } else if cdir == self.int(-1) {
+                            let p =
+                                self.pow_r(&self.int(-1), &self.add_r(vec![self.one(), ex])?)?;
+                            return self.mul_r(vec![self.neg_oo(), sg, p]);
+                        } else {
+                            return Ok(self.zoo());
+                        }
+                    } else {
+                        return Err(not_impl(format!("Not sure of sign of {ex}")));
+                    }
+                }
+            }
+        }
+        if facts(&z0).extended_nonnegative() == Some(true) {
+            // e.rewrite(factorial, gamma)
+            e = self.replace_walk(&e, false, &mut |n: &Expr| {
+                if let Node::Func(Func::Factorial, a) = n.node() {
+                    let g = self.func_r(
+                        Func::Gamma,
+                        vec![self.add_r(vec![a[0].clone(), self.one()])?],
+                    )?;
+                    return Ok(Some(g));
+                }
+                Ok(None)
+            })?;
+        }
+        match self.asymptotic_gruntz(&e, &z, &z0, &dir) {
+            Ok(r) if !is_nan(&r) => Ok(r),
+            Ok(_) | Err(Error::Pole(_)) | Err(Error::InvalidArgument(_)) => {
+                match self.asymptotic_heuristics(&e, &z, &z0, &dir)? {
+                    Some(r) => Ok(r),
+                    None => Ok(l.clone()),
+                }
+            }
+            Err(err) => Err(err),
+        }
+    }
+    fn set_signs(&self, e: &Expr, z: &Expr, z0: &Expr, dir: &str) -> Result<Expr> {
+        crate::recursion::nested(|| self.set_signs_guarded(e, z, z0, dir))?
+    }
+    fn set_signs_guarded(&self, e: &Expr, z: &Expr, z0: &Expr, dir: &str) -> Result<Expr> {
+        let args = sympy_args(e);
+        if args.is_empty() {
+            return Ok(e.clone());
+        }
+        let newargs = args
+            .iter()
+            .map(|a| self.set_signs(a, z, z0, dir))
+            .collect::<Result<Vec<_>>>()?;
+        let expr = if newargs != args {
+            self.rebuild_r(e, newargs)?
+        } else {
+            e.clone()
+        };
+        let Node::Func(f @ (Func::Abs | Func::Sign | Func::Arg), a) = expr.node() else {
+            return Ok(expr);
+        };
+        let a0 = a[0].clone();
+        if *f == Func::Arg
+            && let Some((phase, _)) = polynomial_phase_germ(self, &a0, z, z0, dir)?
+        {
+            return Ok(phase);
+        }
+        let sig = match self.asymptotic_limit(&a0, z, z0, dir) {
+            Ok(s) => {
+                if zero(&s) == Some(true) {
+                    match self.asymptotic_limit(&self.div_r(&self.one(), &a0)?, z, z0, dir) {
+                        Ok(s) => s,
+                        Err(err) if exc(&err) == Exc::NotImpl => return Ok(expr),
+                        Err(err) => return Err(err),
+                    }
+                } else {
+                    s
+                }
+            }
+            Err(err) if exc(&err) == Exc::NotImpl => return Ok(expr),
+            Err(err) => return Err(err),
+        };
+        if facts(&sig).extended_real() == Some(true) {
+            // A real limit doesn't make `1 + I*x` real on the way to it.
+            if let Some(r) = self.nonreal_abs(&expr, z, z0, dir)? {
+                return Ok(r);
+            }
+            if self.is_lt(&sig, &self.zero()) == Some(true) {
+                return Ok(match f {
+                    Func::Abs => self.neg_(&a0),
+                    Func::Sign => self.int(-1),
+                    _ => self.special(Special::Pi),
+                });
+            } else if self.is_gt(&sig, &self.zero()) == Some(true) {
+                return Ok(match f {
+                    Func::Abs => a0,
+                    Func::Sign => self.one(),
+                    _ => self.zero(),
+                });
+            }
+        }
+        Ok(expr)
+    }
+    fn nonreal_abs(&self, e: &Expr, z: &Expr, z0: &Expr, dir: &str) -> Result<Option<Expr>> {
+        let u = &e.args()[0];
+        if !has_special(u, Special::ImaginaryUnit) || facts(z0).extended_real() != Some(true) {
+            return Ok(None);
+        }
+        // `z = z0 +- t` (or `z = t` near `oo`) with a positive `t`.
+        let t = self.new_dummy(Some("t"), &[(crate::assume::Fact::Positive, true)]);
+        let (at, back) = if facts(z0).infinite() == Some(true) {
+            let side = self.func_r(Func::Sign, vec![z0.clone()])?;
+            (
+                self.mul_r(vec![side.clone(), t.clone()])?,
+                self.mul_r(vec![side, z.clone()])?,
+            )
+        } else if dir == "-" {
+            (self.sub_r(z0, &t)?, self.sub_r(z0, z)?)
+        } else {
+            (self.add_r(vec![z0.clone(), t.clone()])?, self.sub_r(z, z0)?)
+        };
+        let u = self.subs1(u, z, &at)?;
+        if facts(&u).extended_real() != Some(false) {
+            return Ok(None);
+        }
+        let Node::Func(f, _) = e.node() else {
+            unreachable!()
+        };
+        let v = self.func_r(*f, vec![u])?;
+        Ok(Some(if matches!(v.node(), Node::Func(g, _) if g == f) {
+            e.clone()
+        } else {
+            self.subs1(&v, &t, &back)?
+        }))
+    }
+    fn pow_heuristics(&self, e: &Expr, z: &Expr, z0: &Expr) -> Result<Option<Expr>> {
+        let (b1, e1) = self.as_base_exp_strict(e);
+        if !has(&b1, z) {
+            let res =
+                self.asymptotic_limit(&self.mul_r(vec![e1.clone(), self.log_(&b1)?])?, z, z0, "+")?;
+            return Ok(Some(self.exp_(&res)?));
+        }
+        let ex_lim = self.asymptotic_limit(&e1, z, z0, "+")?;
+        let base_lim = self.asymptotic_limit(&b1, z, z0, "+")?;
+        if base_lim.is_one() && (ex_lim == self.oo() || ex_lim == self.neg_oo()) {
+            let res = self.asymptotic_limit(
+                &self.mul_r(vec![e1.clone(), self.sub_r(&b1, &self.one())?])?,
+                z,
+                z0,
+                "+",
+            )?;
+            return Ok(Some(self.exp_(&res)?));
+        }
+        if base_lim == self.neg_oo() && ex_lim == self.oo() {
+            return Ok(Some(self.zoo()));
+        }
+        Ok(None)
+    }
+    fn accum_bounds(&self, lo: &Expr, hi: &Expr) -> Result<Expr> {
+        self.accum_new(lo, hi)
+    }
+}
+
+#[cfg(test)]
+mod interrupt_tests;

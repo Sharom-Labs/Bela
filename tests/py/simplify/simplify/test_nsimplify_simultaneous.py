@@ -1,0 +1,66 @@
+"""Float rationalization uses symbolic simultaneous-substitution stages."""
+
+import pytest
+import sympy
+import sympy_bela.sympy as sympy_bela
+
+CHEBYSHEV_AT_ZERO = 'limit(chebyshevt(Float("3.14159"), -x), x, 0)'
+CHEBYSHEV_AT_NEGATIVE_INFINITY = 'limit(chebyshevt(Float("3.14159"),x),x,-oo)'
+
+
+def assert_principal_value(actual, expected):
+    error = abs(actual.evalf(30) - expected.evalf(30))
+    assert error < sympy_bela.Rational(1, 10**22)
+
+
+@pytest.mark.parametrize(
+    "family", ["chebyshevt", "chebyshevu", "hermite", "hermite_prob", "legendre"]
+)
+@pytest.mark.parametrize("argument", [0, 1, -1])
+@pytest.mark.parametrize("rational", [None, True])
+def test_rationalization_evaluates_through_symbolic_order(family, argument, rational):
+    def run(module):
+        x = module.Symbol("x")
+        expr = x * getattr(module, family)(module.Float("0.1"), argument)
+        return module.nsimplify(expr, rational=rational)
+
+    got = run(sympy_bela)
+    if family == "chebyshevt" and argument == -1:
+        # T_(1/10)(-1) = cos(pi/10), not (-1)**(1/10).
+        x = sympy_bela.Symbol("x")
+        assert not got.atoms(sympy_bela.Float)
+        assert_principal_value(got.subs(x, 1), sympy_bela.cos(sympy_bela.pi / 10))
+    else:
+        assert sympy_bela.srepr(got) == sympy.srepr(run(sympy)), (family, argument, rational)
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        CHEBYSHEV_AT_ZERO,
+        'limit(chebyshevt(Float("1e-20",30), 0)/x, x, 1, dir="+-")',
+        'limit(hermite(Float("0.1",5), -1)/x, x, 0)',
+        'nsimplify(x**hermite(Float("1e-20"),-1))',
+        'limit(Mod(-1,(Float("0.1")+x)/sqrt(2)),x,-oo)',
+        CHEBYSHEV_AT_NEGATIVE_INFINITY,
+    ],
+)
+def test_float_rationalization_symbolic_stage(source):
+    from module_namespace import public
+
+    def run(module):
+        ns = public(module)
+        ns["x"] = module.Symbol("x")
+        return eval(source, ns)
+
+    got = run(sympy_bela)
+    order = sympy_bela.Rational(314159, 100000)
+    if source == CHEBYSHEV_AT_ZERO:
+        # Continuity at zero gives cos(order*pi/2), without a reflection phase.
+        assert_principal_value(got, sympy_bela.cos(order * sympy_bela.pi / 2))
+    elif source == CHEBYSHEV_AT_NEGATIVE_INFINITY:
+        # At x=-cosh(t), cos(order*(pi-I*t)) has real and imaginary
+        # components tending to -infinity: order is in (3, 7/2).
+        assert got.evalf(25) == -sympy_bela.oo - sympy_bela.oo * sympy_bela.I
+    else:
+        assert sympy_bela.srepr(got) == sympy.srepr(run(sympy)), source

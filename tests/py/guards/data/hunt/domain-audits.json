@@ -1,0 +1,42 @@
+{
+  "111ffde53da1cdf26595": {
+    "reason": "the Bessel order and argument are not finite complex numbers",
+    "review": "a857646bbee4f44743a30793e71b3bdbdc210903"
+  },
+  "182b59d45c688e6b128b": {
+    "reason": "the Bessel order and argument are not finite complex numbers",
+    "review": "a857646bbee4f44743a30793e71b3bdbdc210903"
+  },
+  "2dd8a0bcf263e6853109": {
+    "reason": "the Bessel order and argument are not finite complex numbers",
+    "review": "a857646bbee4f44743a30793e71b3bdbdc210903"
+  },
+  "400d5bb479f8711906e7": {
+    "reason": "the Bessel order and argument are not finite complex numbers",
+    "review": "a857646bbee4f44743a30793e71b3bdbdc210903"
+  },
+  "5fb64fb90de53e8f84e6": {
+    "reason": "the Bessel order and argument are not finite complex numbers",
+    "review": "a857646bbee4f44743a30793e71b3bdbdc210903"
+  },
+  "9bb18b2b39d24ef1c7d3": {
+    "reason": "zero numerator is not coprime with the requested pole denominator",
+    "review": "85a267d26"
+  },
+  "9bddbd371cf8b670e232": {
+    "reason": "the Bessel order and argument are not finite complex numbers",
+    "review": "a857646bbee4f44743a30793e71b3bdbdc210903"
+  },
+  "9e507bd9d43c45ef7521": {
+    "reason": "the Bessel order and argument are not finite complex numbers",
+    "review": "a857646bbee4f44743a30793e71b3bdbdc210903"
+  },
+  "e811fe6e410c1d5fa87e": {
+    "reason": "zero numerator is not coprime with the requested pole denominator",
+    "review": "85a267d26"
+  },
+  "f7f26c364f00a29dd9f5": {
+    "reason": "the Bessel order and argument are not finite complex numbers",
+    "review": "a857646bbee4f44743a30793e71b3bdbdc210903"
+  }
+}

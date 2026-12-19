@@ -1,0 +1,19 @@
+[package]
+name = "bela-workloads"
+description = "Benchmark workloads for bela (internal)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+bela-core.workspace = true
+
+[lints]
+workspace = true
+
+# PROTOTYPE (docs/design/parallelism.md): thread pool for examples/parallel_kerr.rs
+[dev-dependencies]
+rayon = "1.11"
+bela-codegen.workspace = true

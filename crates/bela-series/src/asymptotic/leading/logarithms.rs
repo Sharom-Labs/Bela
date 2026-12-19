@@ -1,0 +1,120 @@
+use super::*;
+#[allow(unused_imports)]
+use crate::prelude::*;
+
+/// `Context` methods of this module (an extension trait: inherent
+/// methods cannot be added to the kernel's type from this crate).
+pub trait AsymptoticLeadingLogarithmsContextInternal {
+    /// `log._eval_as_leading_term`.
+    fn log_eval_as_leading_term(
+        &self,
+        arg: &Expr,
+        x: &Expr,
+        logx: Logx,
+        cdir: &Expr,
+    ) -> Result<Expr>;
+    /// `self.rewrite(log)._eval_as_leading_term(...)`.
+    fn log_form_leading_term(
+        &self,
+        e: &Expr,
+        x: &Expr,
+        logx: Logx,
+        cdir: &Expr,
+        expand: bool,
+    ) -> Result<Expr>;
+    /// The branch-cut term of `log`'s leading term and series:
+    /// `-2*I*pi*Heaviside(-im(coeff), 0)` from the first non-real term of
+    /// `z.asymptotic_lseries(t)` (among the first five), or 0.
+    fn log_branch_term(&self, z: &Expr, t: &Expr) -> Result<Expr>;
+}
+
+impl AsymptoticLeadingLogarithmsContextInternal for crate::Context {
+    fn log_eval_as_leading_term(
+        &self,
+        arg: &Expr,
+        x: &Expr,
+        logx: Logx,
+        cdir: &Expr,
+    ) -> Result<Expr> {
+        let arg0 = self.together_(arg);
+        let t = self.new_dummy(Some("t"), &[(crate::assume::Fact::Positive, true)]);
+        let cdir = if cdir.is_zero() {
+            self.one()
+        } else {
+            cdir.clone()
+        };
+        let z = self.subs1(&arg0, x, &self.mul_r(vec![cdir.clone(), t.clone()])?)?;
+        let (mut c, ex) = match self.asymptotic_leadterm(&z, &t, logx, &self.one()) {
+            Ok(r) => r,
+            Err(e) if exc(&e) == Exc::Value => {
+                let a = self.asymptotic_lterm(&arg0, x, logx, &cdir)?;
+                return self.log_(&a);
+            }
+            Err(e) => return Err(e),
+        };
+        if has(&c, &t) {
+            c = self.subs1(&c, &t, &self.div_r(x, &cdir)?)?;
+            if !ex.is_zero() {
+                return Err(pole(format!("Cannot expand log({arg}) around 0")));
+            }
+            return self.log_(&c);
+        }
+        if c.is_one() && ex.is_zero() {
+            return self.asymptotic_lterm(&self.sub_r(&arg0, &self.one())?, x, logx, &self.zero());
+        }
+        let mut res = self.sub_r(
+            &self.log_(&c)?,
+            &self.mul_r(vec![ex.clone(), self.log_(&cdir)?])?,
+        )?;
+        let lx = match logx {
+            Some(l) => l.clone(),
+            None => self.log_(x)?,
+        };
+        res = self.add_r(vec![res, self.mul_r(vec![ex, lx])?])?;
+        if negative(&c) == Some(true) && self.im_(&z) != self.zero() {
+            res = self.add_r(vec![res, self.log_branch_term(&z, &t)?])?;
+        }
+        Ok(res)
+    }
+    fn log_form_leading_term(
+        &self,
+        e: &Expr,
+        x: &Expr,
+        logx: Logx,
+        cdir: &Expr,
+        expand: bool,
+    ) -> Result<Expr> {
+        let r = self.rewrite(e, crate::rewrite::Target::Log)?;
+        let r = self.asymptotic_eval_as_leading_term(&r, x, logx, cdir)?;
+        Ok(if expand { self.expand_(&r) } else { r })
+    }
+    fn log_branch_term(&self, z: &Expr, t: &Expr) -> Result<Expr> {
+        let terms = self.lseries_first(z, t, 6)?;
+        let mut pick = None;
+        for (i, term) in terms.iter().enumerate() {
+            if facts(term).real() != Some(true) || i == 5 {
+                pick = Some((i, term.clone()));
+                break;
+            }
+        }
+        let (i, term) = match pick {
+            Some(p) => p,
+            None => match terms.last() {
+                Some(l) => (terms.len() - 1, l.clone()),
+                None => {
+                    return Err(not_impl("local variable 'i' referenced before assignment"));
+                }
+            },
+        };
+        if i >= 5 {
+            return Ok(self.zero());
+        }
+        let (coeff, _) = self.asymptotic_as_coeff_exponent(&term, t)?;
+        let h = self.func_r(
+            Func::Heaviside,
+            vec![self.neg_(&self.im_(&coeff)), self.zero()],
+        )?;
+        let pi = self.special(Special::Pi);
+        self.mul_r(vec![self.int(-2), self.imaginary_unit(), pi, h])
+    }
+}

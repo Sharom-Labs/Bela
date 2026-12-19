@@ -1,0 +1,184 @@
+{
+  "legacy_id": "1794868316:114",
+  "cases": {
+    "original": {
+      "case": {
+        "desc": [
+          "pow",
+          [
+            "int",
+            2
+          ],
+          [
+            "pw",
+            [
+              "fn",
+              "frac",
+              [
+                "int",
+                18446744073709551617
+              ]
+            ],
+            [
+              "rel",
+              "Eq",
+              [
+                "div",
+                [
+                  "sym",
+                  "k"
+                ],
+                [
+                  "int",
+                  0
+                ]
+              ],
+              [
+                "add",
+                [
+                  "sym",
+                  "o"
+                ],
+                [
+                  "sym",
+                  "x"
+                ]
+              ]
+            ],
+            [
+              "add",
+              [
+                "sym",
+                "x"
+              ],
+              [
+                "sym",
+                "w"
+              ],
+              [
+                "sym",
+                "k"
+              ]
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "simplify",
+        "arg": null,
+        "seed": 1794868316,
+        "index": 114
+      },
+      "old": [
+        "ok",
+        "Pow(Integer(2), Add(Symbol('k', integer=True), Symbol('w', nonzero=True), Symbol('x')))"
+      ],
+      "expected": [
+        "ok",
+        "Piecewise(ExprCondPair(Integer(1), Equality(Mul(zoo, Symbol('k', integer=True)), Add(Symbol('o', odd=True), Symbol('x')))), ExprCondPair(Pow(Integer(2), Add(Symbol('k', integer=True), Symbol('w', nonzero=True), Symbol('x'))), true))"
+      ],
+      "construction": [
+        "ok",
+        "\"Pow(Integer(2), Piecewise(ExprCondPair(Integer(0), Equality(Mul(zoo, Symbol('k', integer=True)), Add(Symbol('o', odd=True), Symbol('x')))), ExprCondPair(Add(Symbol('k', integer=True), Symbol('w', nonzero=True), Symbol('x')), true)))\""
+      ]
+    },
+    "minimum": {
+      "case": {
+        "desc": [
+          "rel",
+          "Eq",
+          [
+            "div",
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "int",
+              0
+            ]
+          ],
+          [
+            "add",
+            [
+              "sym",
+              "o"
+            ],
+            [
+              "sym",
+              "x"
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "simplify",
+        "arg": null,
+        "seed": 1794868316,
+        "index": 114
+      },
+      "old": [
+        "ok",
+        "false"
+      ],
+      "expected": [
+        "ok",
+        "Equality(Mul(zoo, Symbol('x')), Add(Symbol('o', odd=True), Symbol('x')))"
+      ],
+      "construction": [
+        "ok",
+        "\"Equality(Mul(zoo, Symbol('x')), Add(Symbol('o', odd=True), Symbol('x')))\""
+      ]
+    }
+  },
+  "shrinker": {
+    "tries": 40,
+    "cost_before": 21,
+    "cost_after": 8
+  },
+  "point": [
+    {
+      "label": "original",
+      "backend": "sympy",
+      "before": "Integer(1)",
+      "after": "nan",
+      "point": {
+        "k": "1",
+        "o": "1",
+        "w": "1",
+        "x": "zoo"
+      }
+    },
+    {
+      "label": "original",
+      "backend": "sympy_bela",
+      "before": "Integer(1)",
+      "after": "Integer(1)",
+      "point": {
+        "w": "1",
+        "o": "1",
+        "x": "zoo",
+        "k": "1"
+      }
+    },
+    {
+      "label": "minimum",
+      "backend": "sympy",
+      "before": "true",
+      "after": "false",
+      "point": {
+        "o": "1",
+        "x": "zoo"
+      }
+    },
+    {
+      "label": "minimum",
+      "backend": "sympy_bela",
+      "before": "true",
+      "after": "true",
+      "point": {
+        "o": "1",
+        "x": "zoo"
+      }
+    }
+  ],
+  "note": "One whole simplify call inherits the existing literal-nonfinite #30589 safety subset. Native unchanged. Exact admitted nonfinite substitutions are not claimed as finite-point Arb certificates."
+}

@@ -1,0 +1,26 @@
+[package]
+name = "bela-native-concrete-support"
+description = "Shared limits construction for concrete and integral owners"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+doctest = false
+
+[dependencies]
+bela-native-poly-values.workspace = true
+bela-core.workspace = true
+bela-polytools.workspace = true
+
+# prep-N4/N14: explicitly used external crates.
+num-bigint = "0.4"
+num-traits = "0.2.19"
+
+# Combine: canonical descriptor/shared codec dependency.
+bela-native-integrals-support.workspace = true
+
+[lints]
+workspace = true

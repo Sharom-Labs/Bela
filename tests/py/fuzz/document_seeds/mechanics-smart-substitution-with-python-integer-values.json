@@ -1,0 +1,26 @@
+{
+  "kind": "table",
+  "op": "@msubs",
+  "arg": null,
+  "desc": [
+    "table",
+    "msubs",
+    8,
+    [
+      [
+        "$s",
+        "E",
+        "x/y"
+      ],
+      [
+        "$ref",
+        [
+          1
+        ]
+      ]
+    ],
+    {
+      "smart": true
+    }
+  ]
+}

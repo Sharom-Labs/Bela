@@ -1,0 +1,20 @@
+{
+  "answer": [
+    "Matrix([[1, 2], [0, 0]])",
+    "MutableDenseMatrix([[Integer(1), Integer(2)], [Integer(0), Integer(0)]])"
+  ],
+  "call": {
+    "expression": "represent(sympy, eval(expression))",
+    "inputs": {
+      "expression": "Matrix([[1,2],[2,4]]).rref()[0]"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.0",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

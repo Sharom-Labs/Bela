@@ -1,0 +1,33 @@
+[package]
+name = "bela-geometry"
+description = "bela geometry (sympy.geometry): points, lines, curves, polygons, planes; intpoly"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+bela-simplify.workspace = true
+bela-polytools.workspace = true
+bela-matrix.workspace = true
+bela-vector.workspace = true
+bela-parsing.workspace = true
+bela-solvers.workspace = true
+bela-printing.workspace = true
+bela-core.workspace = true
+num-bigint = "0.4"
+num-rational = "0.4"
+
+[dev-dependencies]
+bela-polys-factor.workspace = true
+bela-logic.workspace = true
+bela-sets.workspace = true
+bela-stats.workspace = true
+bela-special.workspace = true
+bela-simplify.workspace = true
+bela-assumptions.workspace = true
+bela-concrete.workspace = true
+num-rational = "0.4"

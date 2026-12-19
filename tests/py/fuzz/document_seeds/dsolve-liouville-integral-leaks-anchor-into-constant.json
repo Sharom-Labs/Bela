@@ -1,0 +1,34 @@
+{
+  "kind": "table",
+  "op": "@dsolve",
+  "arg": null,
+  "desc": [
+    "table",
+    "dsolve",
+    0,
+    [
+      [
+        "$s",
+        "E",
+        "Derivative(f(x), x, 2) + 2*Derivative(f(x), x)**2/f(x)"
+      ],
+      [
+        "$s",
+        "E",
+        "f(x)"
+      ]
+    ],
+    {
+      "hint": [
+        "$s",
+        "T",
+        "Liouville_Integral"
+      ],
+      "ics": [
+        "$s",
+        "E",
+        "{f(1): 1, Subs(Derivative(f(x), x), x, 1): 1}"
+      ]
+    }
+  ]
+}

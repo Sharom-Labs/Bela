@@ -1,0 +1,17 @@
+{
+  "answer": "nan",
+  "call": {
+    "expression": "sympy.srepr(eval(source, sympy exports with x=Symbol('x'), n=Symbol('n')))",
+    "inputs": {
+      "source": "Pow(OneMatrix(2, 2), nan)"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.0",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

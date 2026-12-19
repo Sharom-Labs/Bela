@@ -1,0 +1,2 @@
+# cfg/skip only (privacy is pub after the split); per-file comments override.
+risch_tower_tests pub test

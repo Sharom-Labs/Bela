@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="44mm" height="44mm" viewBox="4 -3 44 44">
+  <title>bela icon</title>
+  <defs>
+    <!-- One open pincer, wrist at the origin, pointing up and to the left. -->
+    <mask id="pincer-notch" maskUnits="userSpaceOnUse" x="-12" y="-12" width="14" height="14">
+      <rect x="-12" y="-12" width="14" height="14" fill="#fff"/>
+      <polygon points="-3.4,-3.6 -8.6,-4.4 -7.4,-8.2" fill="#000"/>
+    </mask>
+    <g id="claw">
+      <path d="M0,0 L-2.2,-1.6" stroke="#b83a10" stroke-width="1.6" stroke-linecap="round"/>
+      <circle cx="-4" cy="-4" r="3.3" fill="#f05a22" stroke="#9c2f0b" stroke-width="0.35"
+              mask="url(#pincer-notch)"/>
+    </g>
+    <g id="leg" fill="none" stroke="#d9481a" stroke-width="1.1" stroke-linecap="round">
+      <path d="M0,0 q-2.6,0.6 -3.6,3.2 q-0.4,1.4 -1.4,2.4"/>
+    </g>
+  </defs>
+
+  <!-- The cube. -->
+  <g stroke="#5e4f27" stroke-width="0.45" stroke-linejoin="round">
+    <polygon points="13,14.5 26,19 26,36 13,31" fill="#e8d59f"/>
+    <polygon points="26,19 39,14.5 39,31 26,36" fill="#c8b06e"/>
+    <polygon points="13,14.5 26,10 39,14.5 26,19" fill="#f3e6bd"/>
+  </g>
+  <g fill="#7d6834" font-family="Georgia, 'Times New Roman', serif" text-anchor="middle">
+    <text transform="matrix(1,0.346,0,1,13,14.5)" x="6.5" y="12.8" font-size="13">Σ</text>
+    <text transform="matrix(1,-0.346,0,1,26,19)" x="6.4" y="11" font-size="7.2" font-style="italic"><tspan font-size="10.5" dy="0.6">∫</tspan><tspan font-size="6" dy="-0.2">dx</tspan></text>
+  </g>
+
+  <!-- The crab, sitting on the cube where the snake was. -->
+  <g>
+    <!-- legs: three per side, hanging over the cube's edges -->
+    <use xlink:href="#leg" x="19" y="14.6"/>
+    <use xlink:href="#leg" x="20.5" y="15.8"/>
+    <use xlink:href="#leg" x="22.5" y="16.6"/>
+    <use xlink:href="#leg" transform="translate(52,0) scale(-1,1)" x="19" y="14.6"/>
+    <use xlink:href="#leg" transform="translate(52,0) scale(-1,1)" x="20.5" y="15.8"/>
+    <use xlink:href="#leg" transform="translate(52,0) scale(-1,1)" x="22.5" y="16.6"/>
+    <!-- raised claws -->
+    <use xlink:href="#claw" x="18.6" y="10.6"/>
+    <use xlink:href="#claw" transform="translate(52,0) scale(-1,1)" x="18.6" y="10.6"/>
+    <!-- shell -->
+    <path d="M17,12.2 C17,6.8 35,6.8 35,12.2 C35,16.4 29.5,17.4 26,17.4 C22.5,17.4 17,16.4 17,12.2 Z"
+          fill="#f05a22" stroke="#9c2f0b" stroke-width="0.4"/>
+    <path d="M19.2,10.4 C21.5,8.6 30.5,8.6 32.8,10.4" fill="none" stroke="#ff8a55" stroke-width="0.7"
+          stroke-linecap="round" opacity="0.8"/>
+    <!-- eyes on stalks -->
+    <g stroke="#9c2f0b" stroke-width="0.6" stroke-linecap="round">
+      <line x1="23.6" y1="9" x2="23" y2="5.6"/>
+      <line x1="28.4" y1="9" x2="29" y2="5.6"/>
+    </g>
+    <circle cx="23" cy="5" r="1.35" fill="#fff" stroke="#3a1a0c" stroke-width="0.3"/>
+    <circle cx="29" cy="5" r="1.35" fill="#fff" stroke="#3a1a0c" stroke-width="0.3"/>
+    <circle cx="23.3" cy="5.1" r="0.6" fill="#1b1b1b"/>
+    <circle cx="28.7" cy="5.1" r="0.6" fill="#1b1b1b"/>
+    <!-- smile -->
+    <path d="M24,13.4 Q26,15 28,13.4" fill="none" stroke="#5a1c06" stroke-width="0.45" stroke-linecap="round"/>
+  </g>
+
+</svg>

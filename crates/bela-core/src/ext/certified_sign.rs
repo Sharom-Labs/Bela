@@ -1,0 +1,124 @@
+//! The certified sign of a number, from the ball evaluator
+//! (`bela-ball-eval`, registered by the subsystems at install time).
+//!
+//! Decisions that would otherwise trust a rounded `evalf` (an exact zero or
+//! an infinity from an argument rounded onto a branch point, as in
+//! `acosh(1 + 10**-30)`) ask here instead, and stay undecided when the
+//! interval does not exclude zero.
+
+use std::cell::Cell;
+use std::sync::OnceLock;
+
+use crate::expr::{Expr, Node, Special};
+use crate::number::Number;
+
+/// What the ball evaluator proved about a number.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CertifiedSign {
+    /// Real and strictly positive.
+    Positive,
+    /// Real and strictly negative.
+    Negative,
+    /// Not proved: unsupported, nonreal, or the enclosure contains zero.
+    Unknown,
+}
+
+/// The ball evaluator's sign test for a number (no free symbols).
+pub type CertifiedSignFn = fn(&Expr) -> CertifiedSign;
+
+static HOOK: OnceLock<CertifiedSignFn> = OnceLock::new();
+
+thread_local! {
+    /// The evaluator may consult the assumptions, which may come back here.
+    static ACTIVE: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Register the certified sign test (the first registration wins).
+pub fn register(f: CertifiedSignFn) {
+    let _ = HOOK.set(f);
+}
+
+/// The certified sign of `e`, or `Unknown` when nothing is installed, the
+/// evaluator cannot separate the value from zero, or this is a nested call.
+/// Errors deferred by the evaluator are discarded; errors already pending
+/// in the caller are kept.
+pub fn certified_sign(e: &Expr) -> CertifiedSign {
+    let Some(f) = HOOK.get() else {
+        return CertifiedSign::Unknown;
+    };
+    if ACTIVE.with(|a| a.replace(true)) {
+        return CertifiedSign::Unknown;
+    }
+    /// Clears the flag on every exit, unwinding included.
+    struct Reset;
+    impl Drop for Reset {
+        fn drop(&mut self) {
+            ACTIVE.with(|a| a.set(false));
+        }
+    }
+    let _reset = Reset;
+    let previous = crate::build::take_deferred_error();
+    let sign = f(e);
+    let _ = crate::build::take_deferred_error();
+    if let Some(error) = previous {
+        crate::build::defer_error(error);
+    }
+    sign
+}
+
+/// [`certified_sign`] as an ordering against zero.
+pub fn certified_ordering(e: &Expr) -> Option<std::cmp::Ordering> {
+    match certified_sign(e) {
+        CertifiedSign::Positive => Some(std::cmp::Ordering::Greater),
+        CertifiedSign::Negative => Some(std::cmp::Ordering::Less),
+        CertifiedSign::Unknown => None,
+    }
+}
+
+/// Whether `value`, a rounded evaluation of `e`, cannot decide a zero or
+/// sign test: an exact Float zero or an infinity from an expression that
+/// applies a function. evalf rounds function arguments, so a value close to
+/// a branch point or singularity comes out exactly 0 or oo; arithmetic
+/// alone evaluates with enough precision.
+pub fn untrusted_evaluation(e: &Expr, value: &Expr) -> bool {
+    let rounded = match value.node() {
+        Node::Number(n) => matches!(n, Number::Float(_)) && n.is_zero(),
+        Node::Special(s) => matches!(
+            s,
+            Special::Infinity | Special::NegativeInfinity | Special::ComplexInfinity
+        ),
+        _ => false,
+    };
+    rounded && applies_function(e) && !literal_infinity_dominates(e)
+}
+
+/// Whether `e` is a sum with one literal infinity whose other terms
+/// evaluate to finite numbers: `erfinv(1/2) - oo` is -oo, with no rounding
+/// involved (a rounded 0 among the other terms is finite all the same).
+fn literal_infinity_dominates(e: &Expr) -> bool {
+    let Node::Add(terms) = e.node() else {
+        return false;
+    };
+    let infinite = |x: &Expr| {
+        matches!(
+            x.node(),
+            Node::Special(Special::Infinity | Special::NegativeInfinity)
+        )
+    };
+    if terms.iter().filter(|x| infinite(x)).count() != 1 {
+        return false;
+    }
+    let c = e.context();
+    terms.iter().filter(|x| !infinite(x)).all(|x| {
+        x.as_number().is_some()
+            || c.evalf(x, 2, &crate::EvalfOptions::default())
+                .is_ok_and(|v| matches!(v.as_number(), Some(Number::Float(_))))
+    })
+}
+
+/// Whether `e` applies a function anywhere.
+pub fn applies_function(e: &Expr) -> bool {
+    crate::traverse::post_order(std::slice::from_ref(e))
+        .iter()
+        .any(|n| matches!(n.node(), Node::Func(..) | Node::Apply(..)))
+}

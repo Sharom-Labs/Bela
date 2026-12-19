@@ -1,0 +1,41 @@
+[package]
+name = "bela-solvers"
+description = "bela equation solvers (sympy.solvers): solve, solveset, linsolve, nonlinsolve, recurrences, Diophantine equations"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+bela-sets.workspace = true
+bela-polytools.workspace = true
+bela-matrices.workspace = true
+bela-simplify.workspace = true
+bela-parsing.workspace = true
+bela-core.workspace = true
+bela-result-checkers.workspace = true
+bela-mp.workspace = true
+bela-ntheory.workspace = true
+bela-polys.workspace = true
+num-bigint = "0.4"
+num-integer = "0.1.47"
+num-rational = "0.4"
+num-traits = "0.2.19"
+proptest = "1.11"
+stacker = "0.1.25"
+
+[dev-dependencies]
+bela-polys-factor.workspace = true
+bela-logic.workspace = true
+bela-concrete.workspace = true
+bela-special.workspace = true
+bela-assumptions.workspace = true
+bela-stats.workspace = true
+bela-vector.workspace = true
+num-integer = "0.1.47"
+num-rational = "0.4"
+num-traits = "0.2.19"
+proptest = "1.11"

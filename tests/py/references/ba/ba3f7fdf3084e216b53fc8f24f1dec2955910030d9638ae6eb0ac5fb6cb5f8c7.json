@@ -1,0 +1,17 @@
+{
+  "answer": "Mul(Rational(1, 3000), Pow(Integer(30), Rational(1, 2)), Add(Mul(Integer(-1), Rational(1, 1600000000), Pow(Integer(10), Rational(1, 2)), Add(Mul(Integer(75000), Symbol('r', real=True)), Rational(942477, 4)), Add(Mul(Integer(300000), Symbol('r', real=True)), Integer(942477)), log(Add(Mul(Integer(300000), Symbol('r', real=True)), Mul(Integer(800000), Symbol('x')), Mul(Integer(400), Pow(Integer(10), Rational(1, 2)), Pow(Add(Mul(Integer(400000), Pow(Symbol('x'), Integer(2))), Mul(Symbol('x'), Add(Mul(Integer(300000), Symbol('r', real=True)), Integer(942477)))), Rational(1, 2))), Integer(942477)))), Mul(Pow(Add(Mul(Integer(400000), Pow(Symbol('x'), Integer(2))), Mul(Symbol('x'), Add(Mul(Integer(300000), Symbol('r', real=True)), Integer(942477)))), Rational(1, 2)), Add(Mul(Rational(3, 16), Symbol('r', real=True)), Mul(Rational(1, 2), Symbol('x')), Rational(942477, 1600000)))))",
+  "call": {
+    "expression": "fuzz exception witness with a plain symbol x: srepr or exception class",
+    "inputs": {
+      "source": "integrate(sqrt(x*(Symbol(\"r\",real=True)+Rational(314159,100000)+x/Rational(3,4))),x)"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.0",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

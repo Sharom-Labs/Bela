@@ -1,0 +1,648 @@
+{
+  "callable_only": [
+    "error",
+    "AttributeError",
+    "'CallableOnly' object has no attribute 'doprint'"
+  ],
+  "ccode": [
+    "ok",
+    "((x > 0) ? (\n   x\n)\n: (\n   0\n))"
+  ],
+  "choose_['math']": [
+    "ok",
+    [
+      "PythonCodePrinter",
+      []
+    ]
+  ],
+  "choose_['mpmath']": [
+    "ok",
+    [
+      "MpmathPrinter",
+      []
+    ]
+  ],
+  "choose_['numpy', 'mpmath']": [
+    "ok",
+    [
+      "MpmathPrinter",
+      []
+    ]
+  ],
+  "choose_['numpy']": [
+    "ok",
+    [
+      "NumPyPrinter",
+      []
+    ]
+  ],
+  "choose_[]": [
+    "ok",
+    [
+      "PythonCodePrinter",
+      []
+    ]
+  ],
+  "choose_[{'u': 'one', 'v': 'two'}, {'v': 'three', 'w': 'four'}]": [
+    "ok",
+    [
+      "PythonCodePrinter",
+      [
+        [
+          "v",
+          "v"
+        ],
+        [
+          "w",
+          "w"
+        ],
+        [
+          "u",
+          "u"
+        ]
+      ]
+    ]
+  ],
+  "class_capture_trace": [
+    "key-hash"
+  ],
+  "cse": [
+    "ok",
+    "def made(x, y):\n    z = x + y\n    return z + 1\n"
+  ],
+  "cse_delete": [
+    "ok",
+    "def made(x):\n    del y\n    return x + 1\n"
+  ],
+  "derivative": [
+    "ok",
+    "def made(_Dummy_34):\n    return _Dummy_34 + 1\n"
+  ],
+  "dict": [
+    "ok",
+    "def made(x):\n    return {x: [x + 1]}\n"
+  ],
+  "doc_-1": [
+    "ok",
+    "Created with lambdify. Signature:\n\nfunc(x, y)\n\nExpression:\n\nEXPRESSION REDACTED DUE TO LENGTH, (see lambdify's `docstring_limit`)\n\nSource code:\n\nSOURCE CODE REDACTED DUE TO LENGTH, (see lambdify's `docstring_limit`)\n\nImported modules:\n\nfrom math import sin"
+  ],
+  "doc_0": [
+    "ok",
+    "Created with lambdify. Signature:\n\nfunc(x, y)\n\nExpression:\n\nEXPRESSION REDACTED DUE TO LENGTH, (see lambdify's `docstring_limit`)\n\nSource code:\n\nSOURCE CODE REDACTED DUE TO LENGTH, (see lambdify's `docstring_limit`)\n\nImported modules:\n\nfrom math import sin"
+  ],
+  "doc_1": [
+    "ok",
+    "Created with lambdify. Signature:\n\nfunc(x, y)\n\nExpression:\n\nEXPRESSION REDACTED DUE TO LENGTH, (see lambdify's `docstring_limit`)\n\nSource code:\n\nSOURCE CODE REDACTED DUE TO LENGTH, (see lambdify's `docstring_limit`)\n\nImported modules:\n\nfrom math import sin"
+  ],
+  "doc_100": [
+    "ok",
+    "Created with lambdify. Signature:\n\nfunc(x, y)\n\nExpression:\n\nx + y\n\nSource code:\n\ndef made(x,y):\n    return x + y\n\n\nImported modules:\n\nfrom math import sin"
+  ],
+  "doc_None": [
+    "ok",
+    "Created with lambdify. Signature:\n\nfunc(x, y)\n\nExpression:\n\nx + y\n\nSource code:\n\ndef made(x,y):\n    return x + y\n\n\nImported modules:\n\nfrom math import sin"
+  ],
+  "docstring_foreign_-1": [
+    "ok",
+    "Created with lambdify. Signature:\n\nfunc(x, y)\n\nExpression:\n\nEXPRESSION REDACTED DUE TO LENGTH, (see lambdify's `docstring_limit`)\n\nSource code:\n\nSOURCE CODE REDACTED DUE TO LENGTH, (see lambdify's `docstring_limit`)\n\nImported modules:\n\nfrom math import sin"
+  ],
+  "docstring_foreign_0": [
+    "ok",
+    "Created with lambdify. Signature:\n\nfunc(x, y)\n\nExpression:\n\nEXPRESSION REDACTED DUE TO LENGTH, (see lambdify's `docstring_limit`)\n\nSource code:\n\nSOURCE CODE REDACTED DUE TO LENGTH, (see lambdify's `docstring_limit`)\n\nImported modules:\n\nfrom math import sin"
+  ],
+  "docstring_foreign_1": [
+    "ok",
+    "Created with lambdify. Signature:\n\nfunc(x, y)\n\nExpression:\n\nEXPRESSION REDACTED DUE TO LENGTH, (see lambdify's `docstring_limit`)\n\nSource code:\n\nSOURCE CODE REDACTED DUE TO LENGTH, (see lambdify's `docstring_limit`)\n\nImported modules:\n\nfrom math import sin"
+  ],
+  "docstring_foreign_10": [
+    "ok",
+    "Created with lambdify. Signature:\n\nfunc(x, y)\n\nExpression:\n\nforeign graph\n\nSource code:\n\ndef func(x, y):\\n    return x + y\\n\n\nImported modules:\n\nfrom math import sin"
+  ],
+  "docstring_foreign_2": [
+    "ok",
+    "Created with lambdify. Signature:\n\nfunc(x, y)\n\nExpression:\n\nEXPRESSION REDACTED DUE TO LENGTH, (see lambdify's `docstring_limit`)\n\nSource code:\n\nSOURCE CODE REDACTED DUE TO LENGTH, (see lambdify's `docstring_limit`)\n\nImported modules:\n\nfrom math import sin"
+  ],
+  "docstring_foreign_3": [
+    "ok",
+    "Created with lambdify. Signature:\n\nfunc(x, y)\n\nExpression:\n\nEXPRESSION REDACTED DUE TO LENGTH, (see lambdify's `docstring_limit`)\n\nSource code:\n\nSOURCE CODE REDACTED DUE TO LENGTH, (see lambdify's `docstring_limit`)\n\nImported modules:\n\nfrom math import sin"
+  ],
+  "docstring_foreign_4": [
+    "ok",
+    "Created with lambdify. Signature:\n\nfunc(x, y)\n\nExpression:\n\nforeign graph\n\nSource code:\n\ndef func(x, y):\\n    return x + y\\n\n\nImported modules:\n\nfrom math import sin"
+  ],
+  "docstring_foreign_None": [
+    "ok",
+    "Created with lambdify. Signature:\n\nfunc(x, y)\n\nExpression:\n\nforeign graph\n\nSource code:\n\ndef func(x, y):\\n    return x + y\\n\n\nImported modules:\n\nfrom math import sin"
+  ],
+  "docstring_trace_-1": [
+    "doc-iter"
+  ],
+  "docstring_trace_0": [
+    "doc-iter"
+  ],
+  "docstring_trace_1": [
+    "doc-iter"
+  ],
+  "docstring_trace_10": [
+    "doc-iter",
+    "doc-str"
+  ],
+  "docstring_trace_2": [
+    "doc-iter"
+  ],
+  "docstring_trace_3": [
+    "doc-iter"
+  ],
+  "docstring_trace_4": [
+    "doc-iter",
+    "doc-str"
+  ],
+  "docstring_trace_None": [
+    "doc-str"
+  ],
+  "dummy": [
+    "ok",
+    "def made(Dummy_32, Dummy_31):\n    return Dummy_31 + Dummy_32\n"
+  ],
+  "empty_tuple": [
+    "ok",
+    "def made():\n    return ()\n"
+  ],
+  "exception_identity": [
+    true,
+    "RuntimeError",
+    "same printer exception"
+  ],
+  "fcode": [
+    "ok",
+    "      x + y"
+  ],
+  "function": [
+    "ok",
+    "def made(_Dummy_33):\n    return _Dummy_33 + 1\n"
+  ],
+  "inspect_capture": [
+    "ok",
+    "def made(x):\n    return x\n"
+  ],
+  "inspect_capture_trace": [
+    "isfunction",
+    "init",
+    [
+      "print",
+      "x"
+    ]
+  ],
+  "keyword": [
+    "ok",
+    "def made(Dummy_29):\n    return Dummy_29 + 1\n"
+  ],
+  "lambdastr_callback": [
+    "ok",
+    "lambda x: (x + 1)"
+  ],
+  "lambdastr_nested": [
+    "ok",
+    "lambda _0,_1: (lambda x,y,z: (x + y + z))(_0,_1[0],_1[1])"
+  ],
+  "lambdastr_trace": [
+    "x + 1"
+  ],
+  "lazy_cses": [
+    "ok",
+    "def made(x):\n    y = x + 1\n    return y\n"
+  ],
+  "lazy_trace": [
+    "outer-start",
+    "pair-first",
+    "pair-second",
+    "outer-end",
+    "y",
+    "x + 1",
+    "y"
+  ],
+  "legacy_default_dummify": [
+    "ok",
+    "lambda _Dummy_45: (_Dummy_45)"
+  ],
+  "legacy_derivative": [
+    "error",
+    "PrintMethodNotImplementedError",
+    "Unsupported by <class 'sympy.printing.lambdarepr.LambdaPrinter'>: <class 'sympy.core.function.Derivative'>\nPrinter has no method: _print_Derivative_f\nSet the printer option 'strict' to False in order to generate partially printed code."
+  ],
+  "legacy_dict": [
+    "ok",
+    "lambda x: ({x: [x + 1]})"
+  ],
+  "legacy_dummy": [
+    "ok",
+    "lambda _Dummy_41,_Dummy_42: (_Dummy_41 + _Dummy_42)"
+  ],
+  "legacy_empty_tuple": [
+    "ok",
+    "lambda : (())"
+  ],
+  "legacy_function": [
+    "error",
+    "PrintMethodNotImplementedError",
+    "Unsupported by <class 'sympy.printing.lambdarepr.LambdaPrinter'>: f\nSet the printer option 'strict' to False in order to generate partially printed code."
+  ],
+  "legacy_keyword": [
+    "ok",
+    "lambda lambda: (lambda_ + 1)"
+  ],
+  "legacy_matrix": [
+    "ok",
+    "lambda x: (ImmutableDenseMatrix([[x, x + 1]]))"
+  ],
+  "legacy_multiline": [
+    "ok",
+    "lambda x: (x\n+ 1)"
+  ],
+  "legacy_nested": [
+    "ok",
+    "lambda _0,_1: (lambda x,y,z: ([x + y, (z, x,)]))(_0,_1[0],_1[1])"
+  ],
+  "legacy_plain": [
+    "ok",
+    "lambda x,y: (x + y)"
+  ],
+  "legacy_printer_class": [
+    "ok",
+    "lambda _0,_1: (lambda x,y: (x + y))(_0,_1[0])"
+  ],
+  "legacy_printer_class_trace": [
+    "init",
+    "init",
+    [
+      "print",
+      "x + y"
+    ]
+  ],
+  "legacy_subs": [
+    "ok",
+    "lambda x,y: (Subs(x + y, x, y))"
+  ],
+  "matrix": [
+    "ok",
+    "def made(x):\n    return ImmutableDenseMatrix([[x, x + 1]])\n"
+  ],
+  "module_name_callback": [
+    "ok",
+    "NumPyPrinter"
+  ],
+  "module_name_trace": [
+    "module-name",
+    "module-name",
+    "module-name"
+  ],
+  "module_tables": {
+    "cmath": [
+      {},
+      [],
+      [
+        "import cmath; from cmath import *"
+      ]
+    ],
+    "cupy": [
+      {
+        "I": "1j"
+      },
+      [],
+      [
+        "import cupy"
+      ]
+    ],
+    "jax": [
+      {
+        "I": "1j"
+      },
+      [],
+      [
+        "import jax"
+      ]
+    ],
+    "math": [
+      {},
+      [
+        [
+          "ceiling",
+          "ceil"
+        ],
+        [
+          "E",
+          "e"
+        ],
+        [
+          "ln",
+          "log"
+        ]
+      ],
+      [
+        "from math import *"
+      ]
+    ],
+    "mpmath": [
+      {},
+      [
+        [
+          "Abs",
+          "fabs"
+        ],
+        [
+          "elliptic_k",
+          "ellipk"
+        ],
+        [
+          "elliptic_f",
+          "ellipf"
+        ],
+        [
+          "elliptic_e",
+          "ellipe"
+        ],
+        [
+          "elliptic_pi",
+          "ellippi"
+        ],
+        [
+          "ceiling",
+          "ceil"
+        ],
+        [
+          "chebyshevt",
+          "chebyt"
+        ],
+        [
+          "chebyshevu",
+          "chebyu"
+        ],
+        [
+          "assoc_legendre",
+          "legenp"
+        ],
+        [
+          "E",
+          "e"
+        ],
+        [
+          "I",
+          "j"
+        ],
+        [
+          "ln",
+          "log"
+        ],
+        [
+          "oo",
+          "inf"
+        ],
+        [
+          "LambertW",
+          "lambertw"
+        ],
+        [
+          "MutableDenseMatrix",
+          "matrix"
+        ],
+        [
+          "ImmutableDenseMatrix",
+          "matrix"
+        ],
+        [
+          "conjugate",
+          "conj"
+        ],
+        [
+          "dirichlet_eta",
+          "altzeta"
+        ],
+        [
+          "Ei",
+          "ei"
+        ],
+        [
+          "Shi",
+          "shi"
+        ],
+        [
+          "Chi",
+          "chi"
+        ],
+        [
+          "Si",
+          "si"
+        ],
+        [
+          "Ci",
+          "ci"
+        ],
+        [
+          "RisingFactorial",
+          "rf"
+        ],
+        [
+          "FallingFactorial",
+          "ff"
+        ],
+        [
+          "betainc_regularized",
+          "betainc"
+        ]
+      ],
+      [
+        "from mpmath import *"
+      ]
+    ],
+    "numexpr": [
+      {},
+      [],
+      [
+        "import_module('numexpr')"
+      ]
+    ],
+    "numpy": [
+      {
+        "I": "1j"
+      },
+      [
+        [
+          "Heaviside",
+          "heaviside"
+        ]
+      ],
+      [
+        "import numpy; from numpy import *; from numpy.linalg import *"
+      ]
+    ],
+    "scipy": [
+      {
+        "I": "1j"
+      },
+      [
+        [
+          "jn",
+          "spherical_jn"
+        ],
+        [
+          "yn",
+          "spherical_yn"
+        ]
+      ],
+      [
+        "import scipy; import numpy; from scipy.special import *"
+      ]
+    ],
+    "sympy": [
+      {},
+      [],
+      [
+        "from sympy_bela import *",
+        "from sympy_bela import pi, oo, nan, zoo, E, I"
+      ]
+    ],
+    "tensorflow": [
+      {},
+      [],
+      [
+        "import tensorflow"
+      ]
+    ],
+    "torch": [
+      {
+        "I": "1j"
+      },
+      [],
+      [
+        "import torch"
+      ]
+    ]
+  },
+  "multiline": [
+    "ok",
+    "def made(x):\n    return (x\n+ 1)\n"
+  ],
+  "namespace": [
+    true,
+    [
+      "sentinel",
+      "F",
+      "G"
+    ],
+    true,
+    true
+  ],
+  "namespace_comparison_trace": [
+    "implementation-ne"
+  ],
+  "namespace_conflict": [
+    "error",
+    "ValueError",
+    "We found more than one implementation with name \"F\""
+  ],
+  "namespace_exception_identity": [
+    true,
+    "RuntimeError",
+    "same comparison exception"
+  ],
+  "namespace_finalizer": [
+    "error",
+    "PanicException",
+    "dictionary keys changed during iteration"
+  ],
+  "namespace_finalizer_keys": [
+    "second",
+    "third"
+  ],
+  "namespace_finalizer_trace": [
+    "drop-func",
+    "drop-finalizer"
+  ],
+  "namespace_subclass": [
+    true,
+    [
+      "F",
+      "G"
+    ],
+    true
+  ],
+  "nested": [
+    "ok",
+    "def made(x, _Dummy_30):\n    [y, z] = _Dummy_30\n    return [x + y, (z, x,)]\n"
+  ],
+  "plain": [
+    "ok",
+    "def made(x, y):\n    return x + y\n"
+  ],
+  "pretty": [
+    [
+      "y\nz\nx",
+      2
+    ],
+    [
+      "x\ny\nz",
+      0
+    ],
+    [
+      " y\nxz",
+      1
+    ],
+    "prettyForm('x',0,0)",
+    [
+      "x",
+      [
+        "x"
+      ],
+      0,
+      0
+    ]
+  ],
+  "printer_class": [
+    "ok",
+    "def made(x, _Dummy_36):\n    [y, z] = _Dummy_36\n    z = x + y\n    return [x + y, z]\n"
+  ],
+  "printer_class_trace": [
+    "init",
+    [
+      "print",
+      "z"
+    ],
+    [
+      "print",
+      "x + y"
+    ],
+    [
+      "print",
+      "x + y"
+    ],
+    [
+      "print",
+      "z"
+    ]
+  ],
+  "printer_function": [
+    "ok",
+    "def made(x):\n    return (x, x + 1,)\n"
+  ],
+  "printer_function_trace": [
+    "x",
+    "x + 1"
+  ],
+  "printer_str_subclass": [
+    "ok",
+    "def made(x):\n    return raw\n"
+  ],
+  "printer_str_subclass_trace": [],
+  "pycode": [
+    "ok",
+    "math.sin(x) + 1/2"
+  ],
+  "selected_class_capture": [
+    "ok",
+    "NumPyPrinter"
+  ],
+  "subs": [
+    "ok",
+    "def made(x, y):\n    _Dummy_35 = y\n    return _Dummy_35 + y\n"
+  ]
+}

@@ -1,0 +1,552 @@
+[
+  {
+    "id": "1794715384:174",
+    "case": {
+      "desc": [
+        "add",
+        [
+          "mul",
+          [
+            "int",
+            10
+          ],
+          [
+            "sym",
+            "x"
+          ]
+        ],
+        [
+          "div",
+          [
+            "sym",
+            "y"
+          ],
+          [
+            "int",
+            0
+          ]
+        ],
+        [
+          "fn",
+          "loggamma",
+          [
+            "sym",
+            "y"
+          ]
+        ]
+      ],
+      "kind": "expr",
+      "op": "solveset",
+      "arg": null
+    },
+    "wrong": [
+      "ok",
+      "FiniteSet(Add(Mul(Rational(1, 10), zoo, Symbol('y')), Mul(Integer(-1), Rational(1, 10), loggamma(Symbol('y')))))"
+    ],
+    "right": [
+      "ok",
+      "EmptySet"
+    ]
+  },
+  {
+    "id": "1794716542:15",
+    "case": {
+      "desc": [
+        "add",
+        [
+          "add",
+          [
+            "rat",
+            2,
+            3
+          ],
+          [
+            "int",
+            12
+          ],
+          [
+            "sym",
+            "x"
+          ]
+        ],
+        [
+          "pow",
+          [
+            "int",
+            0
+          ],
+          [
+            "int",
+            -2
+          ]
+        ],
+        [
+          "sym",
+          "y"
+        ]
+      ],
+      "kind": "expr",
+      "op": "solveset",
+      "arg": null
+    },
+    "wrong": [
+      "ok",
+      "FiniteSet(Add(Mul(Integer(-1), Symbol('y')), zoo))"
+    ],
+    "right": [
+      "ok",
+      "EmptySet"
+    ]
+  },
+  {
+    "id": "1794744816:263",
+    "case": {
+      "desc": [
+        "add",
+        [
+          "mul",
+          [
+            "sym",
+            "k"
+          ],
+          [
+            "pow",
+            [
+              "sub",
+              [
+                "sym",
+                "y"
+              ],
+              [
+                "sym",
+                "z"
+              ]
+            ],
+            [
+              "rat",
+              -1,
+              2
+            ]
+          ]
+        ],
+        [
+          "sub",
+          [
+            "mul",
+            [
+              "mul",
+              [
+                "int",
+                1
+              ],
+              [
+                "sym",
+                "z"
+              ]
+            ],
+            [
+              "sub",
+              [
+                "rat",
+                -5,
+                6
+              ],
+              [
+                "sym",
+                "y"
+              ]
+            ],
+            [
+              "neg",
+              [
+                "sym",
+                "p"
+              ]
+            ]
+          ],
+          [
+            "add",
+            [
+              "fn",
+              "sin",
+              [
+                "rat",
+                3,
+                4
+              ]
+            ],
+            [
+              "add",
+              [
+                "sym",
+                "k"
+              ],
+              [
+                "sym",
+                "x"
+              ],
+              [
+                "const",
+                "zoo"
+              ]
+            ]
+          ]
+        ]
+      ],
+      "kind": "expr",
+      "op": "solveset",
+      "arg": null
+    },
+    "wrong": [
+      "ok",
+      "FiniteSet(Add(Mul(Symbol('k', integer=True), Pow(Add(Symbol('y'), Mul(Integer(-1), Symbol('z'))), Rational(-1, 2))), Mul(Rational(1, 6), Symbol('p', positive=True), Symbol('z'), Add(Mul(Integer(6), Symbol('y')), Integer(5))), zoo))"
+    ],
+    "right": [
+      "ok",
+      "EmptySet"
+    ]
+  },
+  {
+    "id": "1794747407:151",
+    "case": {
+      "desc": [
+        "add",
+        [
+          "mul",
+          [
+            "div",
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "int",
+              -2
+            ]
+          ],
+          [
+            "sym",
+            "x"
+          ],
+          [
+            "float",
+            "2.0e+10",
+            null
+          ]
+        ],
+        [
+          "add",
+          [
+            "div",
+            [
+              "const",
+              "zoo"
+            ],
+            [
+              "sym",
+              "k"
+            ]
+          ],
+          [
+            "sym",
+            "y"
+          ]
+        ],
+        [
+          "mul",
+          [
+            "fn",
+            "asin",
+            [
+              "sym",
+              "c"
+            ]
+          ],
+          [
+            "const",
+            "EulerGamma"
+          ]
+        ]
+      ],
+      "kind": "expr",
+      "op": "solveset",
+      "arg": null
+    },
+    "wrong": [
+      "ok",
+      "FiniteSet(Mul(Integer(-1), Float('1.0', precision=53), Pow(Mul(Pow(Symbol('k', integer=True), Integer(-1)), Add(Mul(Float('1.0e-10', precision=53), Symbol('k', integer=True), Symbol('y')), Mul(Float('1.0e-10', precision=53), EulerGamma, Symbol('k', integer=True), asin(Symbol('c', complex=True, finite=True))), zoo)), Rational(1, 2))), Mul(Float('1.0', precision=53), Pow(Mul(Pow(Symbol('k', integer=True), Integer(-1)), Add(Mul(Float('1.0e-10', precision=53), Symbol('k', integer=True), Symbol('y')), Mul(Float('1.0e-10', precision=53), EulerGamma, Symbol('k', integer=True), asin(Symbol('c', complex=True, finite=True))), zoo)), Rational(1, 2))))"
+    ],
+    "right": [
+      "ok",
+      "EmptySet"
+    ]
+  },
+  {
+    "id": "1794851817:198",
+    "case": {
+      "desc": [
+        "add",
+        [
+          "pow",
+          [
+            "sym",
+            "y"
+          ],
+          [
+            "sym",
+            "r"
+          ]
+        ],
+        [
+          "add",
+          [
+            "fn",
+            "tan",
+            [
+              "sym",
+              "p"
+            ]
+          ],
+          [
+            "mul",
+            [
+              "sym",
+              "p"
+            ],
+            [
+              "const",
+              "zoo"
+            ]
+          ],
+          [
+            "add",
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "sym",
+              "z"
+            ]
+          ]
+        ]
+      ],
+      "kind": "expr",
+      "op": "solveset",
+      "arg": null
+    },
+    "wrong": [
+      "ok",
+      "FiniteSet(Add(Mul(Integer(-1), Pow(Symbol('y'), Symbol('r', real=True))), Mul(Integer(-1), Symbol('z')), Mul(Integer(-1), tan(Symbol('p', positive=True))), zoo))"
+    ],
+    "right": [
+      "ok",
+      "EmptySet"
+    ]
+  },
+  {
+    "id": "1794882460:208",
+    "case": {
+      "desc": [
+        "sub",
+        [
+          "div",
+          [
+            "sym",
+            "p"
+          ],
+          [
+            "add",
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "sym",
+              "m"
+            ],
+            [
+              "float",
+              "-0.0",
+              30
+            ]
+          ]
+        ],
+        [
+          "add",
+          [
+            "mul",
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "rat",
+              -1,
+              2
+            ]
+          ],
+          [
+            "mul",
+            [
+              "const",
+              "-oo"
+            ],
+            [
+              "float",
+              "0.1",
+              null
+            ]
+          ],
+          [
+            "mul",
+            [
+              "sym",
+              "z"
+            ],
+            [
+              "sym",
+              "y"
+            ],
+            [
+              "sym",
+              "x"
+            ]
+          ]
+        ]
+      ],
+      "kind": "expr",
+      "op": "solveset",
+      "arg": null
+    },
+    "wrong": [
+      "ok",
+      "FiniteSet(nan)"
+    ],
+    "right": [
+      "ok",
+      "EmptySet"
+    ]
+  },
+  {
+    "id": "1794884486:280",
+    "case": {
+      "desc": [
+        "add",
+        [
+          "sub",
+          [
+            "const",
+            "oo"
+          ],
+          [
+            "sym",
+            "x"
+          ]
+        ],
+        [
+          "sub",
+          [
+            "sym",
+            "y"
+          ],
+          [
+            "int",
+            3
+          ]
+        ],
+        [
+          "mul",
+          [
+            "sym",
+            "x"
+          ],
+          [
+            "sym",
+            "k"
+          ]
+        ]
+      ],
+      "kind": "expr",
+      "op": "solveset",
+      "arg": null
+    },
+    "wrong": [
+      "ok",
+      "FiniteSet(Mul(Integer(-1), Pow(Add(Symbol('k', integer=True), Integer(-1)), Integer(-1)), Add(Symbol('y'), oo)))"
+    ],
+    "right": [
+      "ok",
+      "EmptySet"
+    ]
+  },
+  {
+    "id": "shrunk",
+    "case": {
+      "desc": [
+        "add",
+        [
+          "sym",
+          "x"
+        ],
+        [
+          "pow",
+          [
+            "int",
+            0
+          ],
+          [
+            "int",
+            -1
+          ]
+        ],
+        [
+          "sym",
+          "y"
+        ]
+      ],
+      "kind": "expr",
+      "op": "solveset",
+      "arg": null
+    },
+    "wrong": [
+      "ok",
+      "FiniteSet(Add(Mul(Integer(-1), Symbol('y')), zoo))"
+    ],
+    "right": [
+      "ok",
+      "EmptySet"
+    ]
+  },
+  {
+    "id": "minimal",
+    "case": {
+      "desc": [
+        "add",
+        [
+          "sym",
+          "x"
+        ],
+        [
+          "sym",
+          "y"
+        ],
+        [
+          "const",
+          "zoo"
+        ]
+      ],
+      "kind": "expr",
+      "op": "solveset",
+      "arg": null
+    },
+    "wrong": [
+      "ok",
+      "FiniteSet(Add(Mul(Integer(-1), Symbol('y')), zoo))"
+    ],
+    "right": [
+      "ok",
+      "EmptySet"
+    ]
+  }
+]

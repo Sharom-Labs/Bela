@@ -1,0 +1,77 @@
+{
+  "algebra.expand": {
+    "missing": 250,
+    "reversed": 250,
+    "scale": 250,
+    "spurious": 250
+  },
+  "calculus.diff": {
+    "missing": 250,
+    "reversed": 250,
+    "scale": 250,
+    "spurious": 250
+  },
+  "calculus.integrate": {
+    "missing": 250,
+    "reversed": 250,
+    "scale": 250,
+    "spurious": 250
+  },
+  "calculus.integrate_definite": {
+    "endpoint": 250,
+    "missing": 250,
+    "offset": 250,
+    "reversed": 250
+  },
+  "calculus.limit": {
+    "reverse-side": 168
+  },
+  "calculus.series": {
+    "false-remainder-order": 168,
+    "lower-coefficient": 168,
+    "wrong-expansion-point": 168
+  },
+  "polys.factor": {
+    "missing": 250,
+    "reversed": 250,
+    "scale": 250,
+    "spurious": 250
+  },
+  "polys.roots": {
+    "missing-root": 96,
+    "wrong-multiplicity": 96,
+    "wrong-value": 96
+  },
+  "simplify.full_simplify": {
+    "missing": 250,
+    "reversed": 250,
+    "scale": 250,
+    "spurious": 250
+  },
+  "simplify.simplify": {
+    "missing": 250,
+    "reversed": 250,
+    "scale": 250,
+    "spurious": 250
+  },
+  "simplify.trigsimp": {
+    "missing": 250,
+    "reversed": 250,
+    "scale": 250,
+    "spurious": 250
+  },
+  "solvers.solve": {
+    "drop-real-root": 96,
+    "duplicate-for-missing": 96,
+    "nonreal-in-real-domain": 96,
+    "shift-root": 96
+  },
+  "solvers.solveset": {
+    "drop-complex-root": 96,
+    "drop-real-root": 96,
+    "duplicate-for-missing": 96,
+    "nonreal-in-real-domain": 96,
+    "shift-root": 96,
+    "spurious-real-root": 96
+  }
+}

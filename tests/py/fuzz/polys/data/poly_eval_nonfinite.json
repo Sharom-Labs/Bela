@@ -1,0 +1,461 @@
+[
+  {
+    "id": "1794758045:20",
+    "case": {
+      "desc": [
+        "poly",
+        [
+          "add",
+          [
+            "mul",
+            [
+              "int",
+              -1
+            ],
+            [
+              "pow",
+              [
+                "sym",
+                "x"
+              ],
+              [
+                "int",
+                1
+              ]
+            ]
+          ],
+          [
+            "mul",
+            [
+              "int",
+              -3
+            ],
+            [
+              "pow",
+              [
+                "sym",
+                "x"
+              ],
+              [
+                "int",
+                3
+              ]
+            ]
+          ],
+          [
+            "mul",
+            [
+              "int",
+              1
+            ],
+            [
+              "pow",
+              [
+                "sym",
+                "x"
+              ],
+              [
+                "int",
+                2
+              ]
+            ]
+          ]
+        ],
+        "x"
+      ],
+      "kind": "poly",
+      "op": "subs",
+      "arg": [
+        [
+          "sym",
+          "x"
+        ],
+        [
+          "const",
+          "oo"
+        ]
+      ],
+      "seed": 1794758045,
+      "index": 20
+    },
+    "reference": [
+      "ok",
+      "nan"
+    ],
+    "before_native": [
+      "ok",
+      "-oo"
+    ],
+    "literal_evaluation": [
+      "ok",
+      "nan"
+    ]
+  },
+  {
+    "id": "1794813208:87",
+    "case": {
+      "desc": [
+        "poly",
+        [
+          "mul",
+          [
+            "add",
+            [
+              "mul",
+              [
+                "rat",
+                7,
+                3
+              ],
+              [
+                "pow",
+                [
+                  "sym",
+                  "x"
+                ],
+                [
+                  "int",
+                  2
+                ]
+              ]
+            ],
+            [
+              "rat",
+              1,
+              2
+            ],
+            [
+              "mul",
+              [
+                "int",
+                -1
+              ],
+              [
+                "pow",
+                [
+                  "sym",
+                  "x"
+                ],
+                [
+                  "int",
+                  4
+                ]
+              ]
+            ],
+            [
+              "mul",
+              [
+                "int",
+                -3
+              ],
+              [
+                "pow",
+                [
+                  "sym",
+                  "x"
+                ],
+                [
+                  "int",
+                  3
+                ]
+              ]
+            ]
+          ],
+          [
+            "add",
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "int",
+              3
+            ]
+          ]
+        ],
+        "x"
+      ],
+      "kind": "poly",
+      "op": "subs",
+      "arg": [
+        [
+          "sym",
+          "x"
+        ],
+        [
+          "const",
+          "oo"
+        ]
+      ],
+      "seed": 1794813208,
+      "index": 87
+    },
+    "reference": [
+      "ok",
+      "nan"
+    ],
+    "before_native": [
+      "ok",
+      "-oo"
+    ],
+    "literal_evaluation": [
+      "ok",
+      "nan"
+    ]
+  },
+  {
+    "id": "1794837205:164",
+    "case": {
+      "desc": [
+        "poly",
+        [
+          "mul",
+          [
+            "add",
+            [
+              "mul",
+              [
+                "int",
+                1
+              ],
+              [
+                "pow",
+                [
+                  "sym",
+                  "x"
+                ],
+                [
+                  "int",
+                  4
+                ]
+              ]
+            ],
+            [
+              "mul",
+              [
+                "int",
+                6
+              ],
+              [
+                "pow",
+                [
+                  "sym",
+                  "x"
+                ],
+                [
+                  "int",
+                  4
+                ]
+              ]
+            ],
+            [
+              "mul",
+              [
+                "rat",
+                1,
+                2
+              ],
+              [
+                "pow",
+                [
+                  "sym",
+                  "x"
+                ],
+                [
+                  "int",
+                  1
+                ]
+              ]
+            ]
+          ],
+          [
+            "add",
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "int",
+              -1
+            ]
+          ]
+        ],
+        "x"
+      ],
+      "kind": "poly",
+      "op": "subs",
+      "arg": [
+        [
+          "sym",
+          "x"
+        ],
+        [
+          "const",
+          "oo"
+        ]
+      ],
+      "seed": 1794837205,
+      "index": 164
+    },
+    "reference": [
+      "ok",
+      "nan"
+    ],
+    "before_native": [
+      "ok",
+      "oo"
+    ],
+    "literal_evaluation": [
+      "ok",
+      "nan"
+    ]
+  },
+  {
+    "id": "1794866720:232",
+    "case": {
+      "desc": [
+        "poly",
+        [
+          "mul",
+          [
+            "add",
+            [
+              "mul",
+              [
+                "int",
+                1
+              ],
+              [
+                "pow",
+                [
+                  "sym",
+                  "x"
+                ],
+                [
+                  "int",
+                  4
+                ]
+              ]
+            ],
+            [
+              "mul",
+              [
+                "int",
+                6
+              ],
+              [
+                "pow",
+                [
+                  "sym",
+                  "x"
+                ],
+                [
+                  "int",
+                  4
+                ]
+              ]
+            ]
+          ],
+          [
+            "add",
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "int",
+              -2
+            ]
+          ]
+        ],
+        "x"
+      ],
+      "kind": "poly",
+      "op": "subs",
+      "arg": [
+        [
+          "sym",
+          "x"
+        ],
+        [
+          "const",
+          "zoo"
+        ]
+      ],
+      "seed": 1794866720,
+      "index": 232
+    },
+    "reference": [
+      "ok",
+      "nan"
+    ],
+    "before_native": [
+      "ok",
+      "zoo"
+    ],
+    "literal_evaluation": [
+      "ok",
+      "nan"
+    ]
+  },
+  {
+    "id": "shrunk",
+    "case": {
+      "desc": [
+        "poly",
+        [
+          "add",
+          [
+            "mul",
+            [
+              "int",
+              -1
+            ],
+            [
+              "sym",
+              "x"
+            ]
+          ],
+          [
+            "pow",
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "int",
+              2
+            ]
+          ]
+        ],
+        "x"
+      ],
+      "kind": "poly",
+      "op": "subs",
+      "arg": [
+        [
+          "sym",
+          "x"
+        ],
+        [
+          "const",
+          "oo"
+        ]
+      ],
+      "seed": 1794758045,
+      "index": 20
+    },
+    "reference": [
+      "ok",
+      "nan"
+    ],
+    "before_native": [
+      "ok",
+      "oo"
+    ],
+    "literal_evaluation": [
+      "ok",
+      "nan"
+    ]
+  }
+]

@@ -1,0 +1,4 @@
+sympy.integrals.manualintegrate.uncurry
+sympy.integrals.manualintegrate.multiplexer
+sympy.integrals.manualintegrate.trig_rewriter
+sympy.integrals.manualintegrate.rewriter

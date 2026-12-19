@@ -1,0 +1,50 @@
+{
+  "checker": "None",
+  "domain": "Bounded QQ polynomial or sin, cos, exp of one bounded QQ polynomial; explicit ordinary symbol. Nonzero input, about zero.",
+  "evidence": {
+    "check_supported": false,
+    "default_minimum": "unsupported",
+    "fails_closed": true,
+    "highest": "unsupported",
+    "levels": [
+      "unsupported",
+      "failed"
+    ],
+    "minimum_parameter": "minimum_evidence"
+  },
+  "example": {
+    "args": [
+      "sin(x)",
+      "x"
+    ],
+    "python": "sin(x).as_leading_term(x)",
+    "result": "x"
+  },
+  "id": "calculus.leading_term",
+  "legacy_registration": "sympy.core.expr.Expr.as_leading_term",
+  "name": "leading_term",
+  "owner_lane": "calculus",
+  "parameters": [
+    {
+      "name": "expr",
+      "required": true,
+      "type": "Expr"
+    },
+    {
+      "name": "variable",
+      "required": true,
+      "type": "Symbol"
+    }
+  ],
+  "result": "Expr",
+  "revision": 1,
+  "side_conditions": "Bounded QQ polynomial or sin, cos, exp of one bounded QQ polynomial; explicit ordinary symbol. Nonzero input, about zero.",
+  "status": "typed_core",
+  "summary": "Run leading_term on the declared native fragment.",
+  "surfaces": [
+    "rust",
+    "python_native",
+    "c_schema_v1"
+  ],
+  "usage_weight": 362.0
+}

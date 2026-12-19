@@ -1,0 +1,120 @@
+{
+  "answer": [
+    "err",
+    "ValueError"
+  ],
+  "call": {
+    "expression": "unpatched relational-parameter witness: normalised text or exception class",
+    "inputs": {
+      "arg": null,
+      "desc": [
+        "pw",
+        [
+          "rat",
+          1,
+          2
+        ],
+        [
+          "rel",
+          "Ge",
+          [
+            "div",
+            [
+              "rat",
+              3,
+              4
+            ],
+            [
+              "fn",
+              "assoc_legendre_1",
+              [
+                "div",
+                [
+                  "sym",
+                  "m"
+                ],
+                [
+                  "sym",
+                  "x"
+                ]
+              ],
+              [
+                "fn",
+                "Abs",
+                [
+                  "rat",
+                  -1,
+                  2
+                ]
+              ]
+            ]
+          ],
+          [
+            "pow",
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "fn",
+              "cos",
+              [
+                "pw",
+                [
+                  "sym",
+                  "z"
+                ],
+                [
+                  "rel",
+                  "Lt",
+                  [
+                    "sym",
+                    "x"
+                  ],
+                  [
+                    "rat",
+                    -1,
+                    2
+                  ]
+                ],
+                [
+                  "int",
+                  2
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "pow",
+          [
+            "fn",
+            "exp",
+            [
+              "rat",
+              2,
+              3
+            ]
+          ],
+          [
+            "rat",
+            -1,
+            2
+          ]
+        ]
+      ],
+      "index": 105,
+      "kind": "expr",
+      "op": "simplify",
+      "seed": 1794747032
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.0",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

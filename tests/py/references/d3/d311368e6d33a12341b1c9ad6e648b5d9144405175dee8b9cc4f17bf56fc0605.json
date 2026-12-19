@@ -1,0 +1,884 @@
+{
+  "answer": [
+    "(Integer(-2), Integer(-1))",
+    "(Integer(0), Integer(0))",
+    "(-10, -10, Integer(20))",
+    "ERR TypeError: list[{(1, 1)}] is not a generic class",
+    "(-10, -10, Mul(Pow(Integer(2), Rational(3, 4)), Pow(Integer(5), Rational(1, 2))))",
+    "(-10, -10, Mul(Integer(-1), Integer(10), Pow(Integer(2), Rational(1, 2))))",
+    "(-10, -10, Add(Rational(1, 2), Mul(Integer(-1), Rational(1, 2), Pow(Integer(401), Rational(1, 2)))))",
+    "(Integer(0), Integer(-2))",
+    "(-2, 0, Integer(0))",
+    "(Rational(1, 2), Rational(-1, 4))",
+    "(Float('0.5', precision=53), Rational(-1, 4))",
+    "(Integer(-1), Integer(-1))",
+    "(Integer(3), Integer(-2))",
+    "(Integer(-1), Integer(-1))",
+    "(Rational(1, 2), Rational(-7, 10))",
+    "(Rational(11, 4), Rational(-13, 4))",
+    "ERR ValueError: Rational Point on the conic does not exist",
+    "ERR ValueError: Rational Point on the conic does not exist",
+    "ERR TypeError: list[{(0, 0)}] is not a generic class",
+    "ERR NotImplementedError: ",
+    "(-10, -10, Integer(20))",
+    "(Integer(-4),)",
+    "ERR IndexError: list index out of range",
+    "EmptySet",
+    "EmptySet",
+    "FiniteSet(Tuple(Add(Mul(Integer(-1), Symbol('y')), Mul(Integer(-1), Symbol('z'))), Symbol('y'), Symbol('z')))",
+    "FiniteSet(Tuple(Integer(1), Integer(1)))",
+    "FiniteSet(Tuple(Integer(0), Integer(0), Integer(0)))",
+    "FiniteSet(Tuple(Integer(0), Integer(0), Integer(0)))",
+    "FiniteSet(Tuple(Integer(0), Integer(0), Symbol('z')), Tuple(Symbol('x'), Integer(0), Integer(0)))",
+    "EmptySet",
+    "EmptySet",
+    "EmptySet",
+    "EmptySet",
+    "EmptySet",
+    "EmptySet",
+    "EmptySet",
+    "EmptySet",
+    "EmptySet",
+    "EmptySet",
+    "EmptySet",
+    "FiniteSet(Tuple(Integer(0), Integer(0)))",
+    "EmptySet",
+    "EmptySet",
+    "EmptySet",
+    "EmptySet",
+    "(Add(Mul(Integer(8), Symbol('t', real=True), Pow(Add(Pow(Symbol('t', real=True), Integer(2)), Integer(1)), Integer(-1))), Integer(-2)), Add(Mul(Integer(8), Pow(Symbol('t', real=True), Integer(2)), Pow(Add(Pow(Symbol('t', real=True), Integer(2)), Integer(1)), Integer(-1))), Integer(-1)))",
+    "(Mul(Integer(4), Symbol('t', real=True)), Mul(Integer(4), Pow(Symbol('t', real=True), Integer(2))))",
+    "ERR NotImplementedError: ",
+    "(Pow(Symbol('t', real=True), Integer(2)), Add(Mul(Integer(-1), Symbol('t', real=True), Add(Integer(1), Mul(Integer(-1), Pow(Symbol('t', real=True), Integer(2))))), Integer(1)))",
+    "ERR NotImplementedError: ",
+    "ERR AttributeError: 'int' object has no attribute 'subs'",
+    "ERR NotImplementedError: ",
+    "(Mul(Integer(4), Symbol('t', real=True), Pow(Add(Pow(Symbol('t', real=True), Integer(2)), Integer(1)), Integer(-1))), Add(Mul(Integer(4), Pow(Symbol('t', real=True), Integer(2)), Pow(Add(Pow(Symbol('t', real=True), Integer(2)), Integer(1)), Integer(-1))), Integer(-2)))",
+    "(Add(Integer(-2), Mul(Integer(4), Pow(Add(Pow(Symbol('s', real=True), Integer(2)), Pow(Symbol('t', real=True), Integer(2)), Integer(1)), Integer(-1)))), Mul(Integer(4), Symbol('s', real=True), Pow(Add(Pow(Symbol('s', real=True), Integer(2)), Pow(Symbol('t', real=True), Integer(2)), Integer(1)), Integer(-1))), Mul(Integer(4), Symbol('t', real=True), Pow(Add(Pow(Symbol('s', real=True), Integer(2)), Pow(Symbol('t', real=True), Integer(2)), Integer(1)), Integer(-1))))",
+    "(Add(Mul(Rational(1, 2), Symbol('t', real=True), Pow(Add(Pow(Symbol('t', real=True), Integer(2)), Integer(1)), Integer(-1))), Rational(1, 2)), Add(Mul(Rational(1, 2), Pow(Symbol('t', real=True), Integer(2)), Pow(Add(Pow(Symbol('t', real=True), Integer(2)), Integer(1)), Integer(-1))), Rational(-1, 4)))",
+    "(Add(Mul(Rational(1, 2), Symbol('t', real=True), Pow(Add(Pow(Symbol('t', real=True), Integer(2)), Integer(1)), Integer(-1))), Float('0.5', precision=53)), Add(Mul(Rational(1, 2), Pow(Symbol('t', real=True), Integer(2)), Pow(Add(Pow(Symbol('t', real=True), Integer(2)), Integer(1)), Integer(-1))), Rational(-1, 4)))",
+    "(Add(Integer(-1), Mul(Pow(Symbol('t', real=True), Integer(-1)), Add(Symbol('t', real=True), Integer(1)))), Symbol('t', real=True))",
+    "(Add(Integer(3), Mul(Pow(Symbol('t', real=True), Integer(-1)), Add(Integer(1), Mul(Integer(-1), Integer(3), Symbol('t', real=True))))), Add(Mul(Integer(-1), Integer(3), Symbol('t', real=True)), Integer(-1)))",
+    "(Add(Mul(Add(Mul(Integer(6), Symbol('t', real=True)), Integer(4)), Pow(Add(Mul(Integer(3), Pow(Symbol('t', real=True), Integer(2))), Integer(2)), Integer(-1))), Integer(-1)), Add(Mul(Symbol('t', real=True), Add(Mul(Integer(6), Symbol('t', real=True)), Integer(4)), Pow(Add(Mul(Integer(3), Pow(Symbol('t', real=True), Integer(2))), Integer(2)), Integer(-1))), Integer(-1)))",
+    "(Add(Mul(Add(Mul(Integer(6), Symbol('t', real=True)), Rational(27, 5)), Pow(Add(Mul(Integer(5), Pow(Symbol('t', real=True), Integer(2))), Mul(Integer(2), Symbol('t', real=True)), Integer(3)), Integer(-1))), Rational(1, 2)), Add(Mul(Symbol('t', real=True), Add(Mul(Integer(6), Symbol('t', real=True)), Rational(27, 5)), Pow(Add(Mul(Integer(5), Pow(Symbol('t', real=True), Integer(2))), Mul(Integer(2), Symbol('t', real=True)), Integer(3)), Integer(-1))), Rational(-7, 10)))",
+    "(Add(Mul(Symbol('t', real=True), Pow(Add(Pow(Symbol('t', real=True), Integer(2)), Mul(Integer(2), Symbol('t', real=True)), Integer(1)), Integer(-1))), Rational(11, 4)), Add(Mul(Pow(Symbol('t', real=True), Integer(2)), Pow(Add(Pow(Symbol('t', real=True), Integer(2)), Mul(Integer(2), Symbol('t', real=True)), Integer(1)), Integer(-1))), Rational(-13, 4)))",
+    "ERR ValueError: Rational Point on the conic does not exist",
+    "ERR ValueError: Rational Point on the conic does not exist",
+    "(Mul(Integer(3), Symbol('t', real=True), Pow(Add(Pow(Symbol('t', real=True), Integer(3)), Integer(1)), Integer(-1))), Mul(Integer(3), Pow(Symbol('t', real=True), Integer(2)), Pow(Add(Pow(Symbol('t', real=True), Integer(3)), Integer(1)), Integer(-1))))",
+    "(Symbol('x'), Add(Mul(Integer(3), Symbol('x')), Integer(2)))",
+    "ERR NotImplementedError: ",
+    "ERR NotImplementedError: ",
+    "ERR IndexError: list index out of range",
+    "(Add(Mul(Integer(8), Symbol('t'), Pow(Add(Pow(Symbol('t'), Integer(2)), Integer(1)), Integer(-1))), Integer(-2)), Add(Mul(Integer(8), Pow(Symbol('t'), Integer(2)), Pow(Add(Pow(Symbol('t'), Integer(2)), Integer(1)), Integer(-1))), Integer(-1)))",
+    "(Mul(Integer(4), Symbol('t')), Mul(Integer(4), Pow(Symbol('t'), Integer(2))))",
+    "ERR NotImplementedError: ",
+    "(Pow(Symbol('t'), Integer(2)), Add(Mul(Integer(-1), Symbol('t'), Add(Integer(1), Mul(Integer(-1), Pow(Symbol('t'), Integer(2))))), Integer(1)))",
+    "ERR NotImplementedError: ",
+    "ERR ValueError: not enough values to unpack (expected 2, got 1)",
+    "ERR NotImplementedError: ",
+    "(Mul(Integer(4), Symbol('t'), Pow(Add(Pow(Symbol('t'), Integer(2)), Integer(1)), Integer(-1))), Add(Mul(Integer(4), Pow(Symbol('t'), Integer(2)), Pow(Add(Pow(Symbol('t'), Integer(2)), Integer(1)), Integer(-1))), Integer(-2)))",
+    "ERR ValueError: not enough values to unpack (expected 2, got 1)",
+    "(Add(Mul(Rational(1, 2), Symbol('t'), Pow(Add(Pow(Symbol('t'), Integer(2)), Integer(1)), Integer(-1))), Rational(1, 2)), Add(Mul(Rational(1, 2), Pow(Symbol('t'), Integer(2)), Pow(Add(Pow(Symbol('t'), Integer(2)), Integer(1)), Integer(-1))), Rational(-1, 4)))",
+    "(Add(Mul(Rational(1, 2), Symbol('t'), Pow(Add(Pow(Symbol('t'), Integer(2)), Integer(1)), Integer(-1))), Float('0.5', precision=53)), Add(Mul(Rational(1, 2), Pow(Symbol('t'), Integer(2)), Pow(Add(Pow(Symbol('t'), Integer(2)), Integer(1)), Integer(-1))), Rational(-1, 4)))",
+    "(Add(Integer(-1), Mul(Pow(Symbol('t'), Integer(-1)), Add(Symbol('t'), Integer(1)))), Symbol('t'))",
+    "(Add(Integer(3), Mul(Pow(Symbol('t'), Integer(-1)), Add(Integer(1), Mul(Integer(-1), Integer(3), Symbol('t'))))), Add(Mul(Integer(-1), Integer(3), Symbol('t')), Integer(-1)))",
+    "(Add(Mul(Add(Mul(Integer(6), Symbol('t')), Integer(4)), Pow(Add(Mul(Integer(3), Pow(Symbol('t'), Integer(2))), Integer(2)), Integer(-1))), Integer(-1)), Add(Mul(Symbol('t'), Add(Mul(Integer(6), Symbol('t')), Integer(4)), Pow(Add(Mul(Integer(3), Pow(Symbol('t'), Integer(2))), Integer(2)), Integer(-1))), Integer(-1)))",
+    "(Add(Mul(Add(Mul(Integer(6), Symbol('t')), Rational(27, 5)), Pow(Add(Mul(Integer(5), Pow(Symbol('t'), Integer(2))), Mul(Integer(2), Symbol('t')), Integer(3)), Integer(-1))), Rational(1, 2)), Add(Mul(Symbol('t'), Add(Mul(Integer(6), Symbol('t')), Rational(27, 5)), Pow(Add(Mul(Integer(5), Pow(Symbol('t'), Integer(2))), Mul(Integer(2), Symbol('t')), Integer(3)), Integer(-1))), Rational(-7, 10)))",
+    "(Add(Mul(Symbol('t'), Pow(Add(Pow(Symbol('t'), Integer(2)), Mul(Integer(2), Symbol('t')), Integer(1)), Integer(-1))), Rational(11, 4)), Add(Mul(Pow(Symbol('t'), Integer(2)), Pow(Add(Pow(Symbol('t'), Integer(2)), Mul(Integer(2), Symbol('t')), Integer(1)), Integer(-1))), Rational(-13, 4)))",
+    "ERR ValueError: Rational Point on the conic does not exist",
+    "ERR ValueError: Rational Point on the conic does not exist",
+    "(Mul(Integer(3), Symbol('t'), Pow(Add(Pow(Symbol('t'), Integer(3)), Integer(1)), Integer(-1))), Mul(Integer(3), Pow(Symbol('t'), Integer(2)), Pow(Add(Pow(Symbol('t'), Integer(3)), Integer(1)), Integer(-1))))",
+    "(Symbol('x'), Add(Mul(Integer(3), Symbol('x')), Integer(2)))",
+    "ERR NotImplementedError: ",
+    "ERR NotImplementedError: ",
+    "ERR IndexError: list index out of range",
+    "(Add(Mul(Integer(8), Symbol('s', real=True), Pow(Add(Pow(Symbol('s', real=True), Integer(2)), Integer(1)), Integer(-1))), Integer(-2)), Add(Mul(Integer(8), Pow(Symbol('s', real=True), Integer(2)), Pow(Add(Pow(Symbol('s', real=True), Integer(2)), Integer(1)), Integer(-1))), Integer(-1)))",
+    "(Mul(Integer(4), Symbol('s', real=True)), Mul(Integer(4), Pow(Symbol('s', real=True), Integer(2))))",
+    "ERR NotImplementedError: ",
+    "(Pow(Symbol('s', real=True), Integer(2)), Add(Mul(Integer(-1), Symbol('s', real=True), Add(Integer(1), Mul(Integer(-1), Pow(Symbol('s', real=True), Integer(2))))), Integer(1)))",
+    "ERR NotImplementedError: ",
+    "ERR AttributeError: 'int' object has no attribute 'subs'",
+    "ERR NotImplementedError: ",
+    "(Mul(Integer(4), Symbol('s', real=True), Pow(Add(Pow(Symbol('s', real=True), Integer(2)), Integer(1)), Integer(-1))), Add(Mul(Integer(4), Pow(Symbol('s', real=True), Integer(2)), Pow(Add(Pow(Symbol('s', real=True), Integer(2)), Integer(1)), Integer(-1))), Integer(-2)))",
+    "(Add(Integer(-2), Mul(Integer(4), Pow(Add(Pow(Symbol('r', real=True), Integer(2)), Pow(Symbol('s', real=True), Integer(2)), Integer(1)), Integer(-1)))), Mul(Integer(4), Symbol('r', real=True), Pow(Add(Pow(Symbol('r', real=True), Integer(2)), Pow(Symbol('s', real=True), Integer(2)), Integer(1)), Integer(-1))), Mul(Integer(4), Symbol('s', real=True), Pow(Add(Pow(Symbol('r', real=True), Integer(2)), Pow(Symbol('s', real=True), Integer(2)), Integer(1)), Integer(-1))))",
+    "(Add(Mul(Rational(1, 2), Symbol('s', real=True), Pow(Add(Pow(Symbol('s', real=True), Integer(2)), Integer(1)), Integer(-1))), Rational(1, 2)), Add(Mul(Rational(1, 2), Pow(Symbol('s', real=True), Integer(2)), Pow(Add(Pow(Symbol('s', real=True), Integer(2)), Integer(1)), Integer(-1))), Rational(-1, 4)))",
+    "(Add(Mul(Rational(1, 2), Symbol('s', real=True), Pow(Add(Pow(Symbol('s', real=True), Integer(2)), Integer(1)), Integer(-1))), Float('0.5', precision=53)), Add(Mul(Rational(1, 2), Pow(Symbol('s', real=True), Integer(2)), Pow(Add(Pow(Symbol('s', real=True), Integer(2)), Integer(1)), Integer(-1))), Rational(-1, 4)))",
+    "(Add(Integer(-1), Mul(Pow(Symbol('s', real=True), Integer(-1)), Add(Symbol('s', real=True), Integer(1)))), Symbol('s', real=True))",
+    "(Add(Integer(3), Mul(Pow(Symbol('s', real=True), Integer(-1)), Add(Integer(1), Mul(Integer(-1), Integer(3), Symbol('s', real=True))))), Add(Mul(Integer(-1), Integer(3), Symbol('s', real=True)), Integer(-1)))",
+    "(Add(Mul(Add(Mul(Integer(6), Symbol('s', real=True)), Integer(4)), Pow(Add(Mul(Integer(3), Pow(Symbol('s', real=True), Integer(2))), Integer(2)), Integer(-1))), Integer(-1)), Add(Mul(Symbol('s', real=True), Add(Mul(Integer(6), Symbol('s', real=True)), Integer(4)), Pow(Add(Mul(Integer(3), Pow(Symbol('s', real=True), Integer(2))), Integer(2)), Integer(-1))), Integer(-1)))",
+    "(Add(Mul(Add(Mul(Integer(6), Symbol('s', real=True)), Rational(27, 5)), Pow(Add(Mul(Integer(5), Pow(Symbol('s', real=True), Integer(2))), Mul(Integer(2), Symbol('s', real=True)), Integer(3)), Integer(-1))), Rational(1, 2)), Add(Mul(Symbol('s', real=True), Add(Mul(Integer(6), Symbol('s', real=True)), Rational(27, 5)), Pow(Add(Mul(Integer(5), Pow(Symbol('s', real=True), Integer(2))), Mul(Integer(2), Symbol('s', real=True)), Integer(3)), Integer(-1))), Rational(-7, 10)))",
+    "(Add(Mul(Symbol('s', real=True), Pow(Add(Pow(Symbol('s', real=True), Integer(2)), Mul(Integer(2), Symbol('s', real=True)), Integer(1)), Integer(-1))), Rational(11, 4)), Add(Mul(Pow(Symbol('s', real=True), Integer(2)), Pow(Add(Pow(Symbol('s', real=True), Integer(2)), Mul(Integer(2), Symbol('s', real=True)), Integer(1)), Integer(-1))), Rational(-13, 4)))",
+    "ERR ValueError: Rational Point on the conic does not exist",
+    "ERR ValueError: Rational Point on the conic does not exist",
+    "(Mul(Integer(3), Symbol('s', real=True), Pow(Add(Pow(Symbol('s', real=True), Integer(3)), Integer(1)), Integer(-1))), Mul(Integer(3), Pow(Symbol('s', real=True), Integer(2)), Pow(Add(Pow(Symbol('s', real=True), Integer(3)), Integer(1)), Integer(-1))))",
+    "(Symbol('x'), Add(Mul(Integer(3), Symbol('x')), Integer(2)))",
+    "ERR NotImplementedError: ",
+    "ERR NotImplementedError: ",
+    "ERR IndexError: list index out of range",
+    "(Add(Mul(Integer(8), Symbol('t'), Pow(Add(Pow(Symbol('t'), Integer(2)), Integer(1)), Integer(-1))), Integer(-2)), Add(Mul(Integer(8), Pow(Symbol('t'), Integer(2)), Pow(Add(Pow(Symbol('t'), Integer(2)), Integer(1)), Integer(-1))), Integer(-1)))",
+    "(Mul(Integer(4), Symbol('t')), Mul(Integer(4), Pow(Symbol('t'), Integer(2))))",
+    "ERR NotImplementedError: ",
+    "(Pow(Symbol('t'), Integer(2)), Add(Mul(Integer(-1), Symbol('t'), Add(Integer(1), Mul(Integer(-1), Pow(Symbol('t'), Integer(2))))), Integer(1)))",
+    "ERR NotImplementedError: ",
+    "ERR AttributeError: 'int' object has no attribute 'subs'",
+    "ERR NotImplementedError: ",
+    "(Mul(Integer(4), Symbol('t'), Pow(Add(Pow(Symbol('t'), Integer(2)), Integer(1)), Integer(-1))), Add(Mul(Integer(4), Pow(Symbol('t'), Integer(2)), Pow(Add(Pow(Symbol('t'), Integer(2)), Integer(1)), Integer(-1))), Integer(-2)))",
+    "(Add(Integer(-2), Mul(Integer(4), Pow(Add(Pow(Symbol('s'), Integer(2)), Pow(Symbol('t'), Integer(2)), Integer(1)), Integer(-1)))), Mul(Integer(4), Symbol('s'), Pow(Add(Pow(Symbol('s'), Integer(2)), Pow(Symbol('t'), Integer(2)), Integer(1)), Integer(-1))), Mul(Integer(4), Symbol('t'), Pow(Add(Pow(Symbol('s'), Integer(2)), Pow(Symbol('t'), Integer(2)), Integer(1)), Integer(-1))))",
+    "(Add(Mul(Rational(1, 2), Symbol('t'), Pow(Add(Pow(Symbol('t'), Integer(2)), Integer(1)), Integer(-1))), Rational(1, 2)), Add(Mul(Rational(1, 2), Pow(Symbol('t'), Integer(2)), Pow(Add(Pow(Symbol('t'), Integer(2)), Integer(1)), Integer(-1))), Rational(-1, 4)))",
+    "(Add(Mul(Rational(1, 2), Symbol('t'), Pow(Add(Pow(Symbol('t'), Integer(2)), Integer(1)), Integer(-1))), Float('0.5', precision=53)), Add(Mul(Rational(1, 2), Pow(Symbol('t'), Integer(2)), Pow(Add(Pow(Symbol('t'), Integer(2)), Integer(1)), Integer(-1))), Rational(-1, 4)))",
+    "(Add(Integer(-1), Mul(Pow(Symbol('t'), Integer(-1)), Add(Symbol('t'), Integer(1)))), Symbol('t'))",
+    "(Add(Integer(3), Mul(Pow(Symbol('t'), Integer(-1)), Add(Integer(1), Mul(Integer(-1), Integer(3), Symbol('t'))))), Add(Mul(Integer(-1), Integer(3), Symbol('t')), Integer(-1)))",
+    "(Add(Mul(Add(Mul(Integer(6), Symbol('t')), Integer(4)), Pow(Add(Mul(Integer(3), Pow(Symbol('t'), Integer(2))), Integer(2)), Integer(-1))), Integer(-1)), Add(Mul(Symbol('t'), Add(Mul(Integer(6), Symbol('t')), Integer(4)), Pow(Add(Mul(Integer(3), Pow(Symbol('t'), Integer(2))), Integer(2)), Integer(-1))), Integer(-1)))",
+    "(Add(Mul(Add(Mul(Integer(6), Symbol('t')), Rational(27, 5)), Pow(Add(Mul(Integer(5), Pow(Symbol('t'), Integer(2))), Mul(Integer(2), Symbol('t')), Integer(3)), Integer(-1))), Rational(1, 2)), Add(Mul(Symbol('t'), Add(Mul(Integer(6), Symbol('t')), Rational(27, 5)), Pow(Add(Mul(Integer(5), Pow(Symbol('t'), Integer(2))), Mul(Integer(2), Symbol('t')), Integer(3)), Integer(-1))), Rational(-7, 10)))",
+    "(Add(Mul(Symbol('t'), Pow(Add(Pow(Symbol('t'), Integer(2)), Mul(Integer(2), Symbol('t')), Integer(1)), Integer(-1))), Rational(11, 4)), Add(Mul(Pow(Symbol('t'), Integer(2)), Pow(Add(Pow(Symbol('t'), Integer(2)), Mul(Integer(2), Symbol('t')), Integer(1)), Integer(-1))), Rational(-13, 4)))",
+    "ERR ValueError: Rational Point on the conic does not exist",
+    "ERR ValueError: Rational Point on the conic does not exist",
+    "(Mul(Integer(3), Symbol('t'), Pow(Add(Pow(Symbol('t'), Integer(3)), Integer(1)), Integer(-1))), Mul(Integer(3), Pow(Symbol('t'), Integer(2)), Pow(Add(Pow(Symbol('t'), Integer(3)), Integer(1)), Integer(-1))))",
+    "(Symbol('x'), Add(Mul(Integer(3), Symbol('x')), Integer(2)))",
+    "ERR NotImplementedError: ",
+    "ERR NotImplementedError: ",
+    "ERR IndexError: list index out of range",
+    "Integer(0)",
+    "Integer(1)",
+    "Integer(4)",
+    "Integer(0)",
+    "Integer(2)",
+    "Integer(2)",
+    "Integer(3)",
+    "Integer(0)",
+    "Integer(0)",
+    "Integer(0)",
+    "Integer(0)",
+    "Integer(0)",
+    "Integer(0)",
+    "Integer(0)",
+    "Integer(0)",
+    "Integer(0)",
+    "Integer(0)",
+    "Integer(0)",
+    "Integer(2)",
+    "Integer(0)",
+    "Integer(1)",
+    "Integer(0)",
+    "Integer(0)",
+    "[ParametricRegion(Tuple(Mul(Integer(2), sin(Symbol('t', real=True))), Mul(Integer(-1), Integer(2), cos(Symbol('t', real=True)))), Tuple(Symbol('t', real=True), Integer(0), Mul(Integer(2), pi)))]",
+    "[ParametricRegion(Tuple(Add(Mul(Integer(3), sin(Symbol('u', real=True))), Integer(3)), Mul(Integer(-1), Integer(3), cos(Symbol('u', real=True)))), Tuple(Symbol('u', real=True), Integer(0), Mul(Integer(2), pi)))]",
+    "[ParametricRegion(Tuple(Add(Integer(-2), Mul(Integer(4), Pow(Add(Pow(tan(Mul(Rational(1, 2), Symbol('s', real=True))), Integer(2)), Mul(Integer(2), Pow(Add(cos(Symbol('t', real=True)), Integer(1)), Integer(-1)))), Integer(-1)))), Mul(Integer(4), Pow(Add(Pow(tan(Mul(Rational(1, 2), Symbol('s', real=True))), Integer(2)), Mul(Integer(2), Pow(Add(cos(Symbol('t', real=True)), Integer(1)), Integer(-1)))), Integer(-1)), tan(Mul(Rational(1, 2), Symbol('s', real=True)))), Mul(Integer(4), Pow(Add(Mul(cos(Symbol('t', real=True)), Pow(tan(Mul(Rational(1, 2), Symbol('s', real=True))), Integer(2))), Pow(tan(Mul(Rational(1, 2), Symbol('s', real=True))), Integer(2)), Integer(2)), Integer(-1)), sin(Symbol('t', real=True)))), Tuple(Symbol('t', real=True), Integer(0), Mul(Integer(2), pi)), Tuple(Symbol('s', real=True), Integer(0), Mul(Integer(2), pi)))]",
+    "[ParametricRegion(Tuple(Symbol('x'), Mul(Integer(3), Symbol('x'))), Tuple(Symbol('t', real=True), Integer(0), Mul(Integer(2), pi)))]",
+    "[ParametricRegion(Tuple(Add(Symbol('x'), Integer(-3))))]",
+    "Mul(Integer(180), pi)",
+    "Mul(Integer(6), pi)",
+    "(Add(Float('0.75', precision=53), Mul(Integer(-1), Float('0.5', precision=53), Pow(Add(Pow(Symbol('t', real=True), Integer(2)), Integer(1)), Integer(-1)))), Mul(Integer(-1), Float('0.5', precision=53), Symbol('t', real=True), Pow(Add(Pow(Symbol('t', real=True), Integer(2)), Integer(1)), Integer(-1))))",
+    "(Add(Integer(2), Mul(Integer(-1), Integer(8), Pow(Add(Pow(Symbol('t', real=True), Integer(2)), Integer(1)), Integer(-1)))), Add(Mul(Integer(-1), Integer(8), Symbol('t', real=True), Pow(Add(Pow(Symbol('t', real=True), Integer(2)), Integer(1)), Integer(-1))), Integer(3)))",
+    "(Mul(Integer(4), Symbol('u', real=True), Pow(Add(Pow(Symbol('u', real=True), Integer(2)), Integer(1)), Integer(-1))), Add(Mul(Integer(4), Pow(Symbol('u', real=True), Integer(2)), Pow(Add(Pow(Symbol('u', real=True), Integer(2)), Integer(1)), Integer(-1))), Integer(-2)))",
+    "[ParametricRegion(Tuple(Mul(Integer(2), sin(Symbol('u', real=True))), Mul(Integer(-1), Integer(2), cos(Symbol('u', real=True)))), Tuple(Symbol('u', real=True), Integer(0), Mul(Integer(2), pi)))]",
+    "ERR TypeError: position should be an instance of Vector, not <class 'int'>"
+  ],
+  "call": {
+    "expression": "SymPy ImplicitRegion point and parametrization calls; srepr or exception",
+    "inputs": {
+      "cases": [
+        [
+          "r.regular_point()",
+          "(x, y), (x + 2)**2 + (y - 3)**2 - 16"
+        ],
+        [
+          "r.regular_point()",
+          "(x, y), x**2 - 4*y"
+        ],
+        [
+          "r.regular_point()",
+          "(x, y, z), (x + y + z)**4"
+        ],
+        [
+          "r.regular_point()",
+          "(x, y), (y-1)**2 - x**3 + 2*x**2 - x"
+        ],
+        [
+          "r.regular_point()",
+          "(x, y, z), x**2 + y**2 - z**4"
+        ],
+        [
+          "r.regular_point()",
+          "(x, y, z), z**2 - x**2 - y**2"
+        ],
+        [
+          "r.regular_point()",
+          "(x, y, z), x*y*z + y**4 - x**2*z**2"
+        ],
+        [
+          "r.regular_point()",
+          "(x, y), Eq(x**2 + y**2, 4)"
+        ],
+        [
+          "r.regular_point()",
+          "(x, y, z), x**2 + y**2 + z**2 - 4"
+        ],
+        [
+          "r.regular_point()",
+          "(x, y), (x - S(1)/2)**2 + y**2 - (S(1)/4)**2"
+        ],
+        [
+          "r.regular_point()",
+          "(x, y), (x - 1/2)**2 + y**2 - (1/4)**2"
+        ],
+        [
+          "r.regular_point()",
+          "(x, y), x*y - 1"
+        ],
+        [
+          "r.regular_point()",
+          "(x, y), x*y + x + 3"
+        ],
+        [
+          "r.regular_point()",
+          "(x, y), 2*x**2 + 3*y**2 - 5"
+        ],
+        [
+          "r.regular_point()",
+          "(x, y), 3*x**2 + 2*x*y + 5*y**2 - 7*x + 1"
+        ],
+        [
+          "r.regular_point()",
+          "(x, y), x**2 + 2*x*y + y**2 + x - 3"
+        ],
+        [
+          "r.regular_point()",
+          "(x, y), x**2 - 2*x*y + 3*y**2 - 2*x - 5*y + 3/2"
+        ],
+        [
+          "r.regular_point()",
+          "(x, y), x**2 + y**2 + 1"
+        ],
+        [
+          "r.regular_point()",
+          "(x, y), x**3 + y**3 - 3*x*y"
+        ],
+        [
+          "r.regular_point()",
+          "(x, y), Eq(y, 3*x + 2)"
+        ],
+        [
+          "r.regular_point()",
+          "(x, y, z), x + y + z"
+        ],
+        [
+          "r.regular_point()",
+          "(x,), x**2 - 16"
+        ],
+        [
+          "r.regular_point()",
+          "(x,), x**2 + 1"
+        ],
+        [
+          "r.singular_points()",
+          "(x, y), (x + 2)**2 + (y - 3)**2 - 16"
+        ],
+        [
+          "r.singular_points()",
+          "(x, y), x**2 - 4*y"
+        ],
+        [
+          "r.singular_points()",
+          "(x, y, z), (x + y + z)**4"
+        ],
+        [
+          "r.singular_points()",
+          "(x, y), (y-1)**2 - x**3 + 2*x**2 - x"
+        ],
+        [
+          "r.singular_points()",
+          "(x, y, z), x**2 + y**2 - z**4"
+        ],
+        [
+          "r.singular_points()",
+          "(x, y, z), z**2 - x**2 - y**2"
+        ],
+        [
+          "r.singular_points()",
+          "(x, y, z), x*y*z + y**4 - x**2*z**2"
+        ],
+        [
+          "r.singular_points()",
+          "(x, y), Eq(x**2 + y**2, 4)"
+        ],
+        [
+          "r.singular_points()",
+          "(x, y, z), x**2 + y**2 + z**2 - 4"
+        ],
+        [
+          "r.singular_points()",
+          "(x, y), (x - S(1)/2)**2 + y**2 - (S(1)/4)**2"
+        ],
+        [
+          "r.singular_points()",
+          "(x, y), (x - 1/2)**2 + y**2 - (1/4)**2"
+        ],
+        [
+          "r.singular_points()",
+          "(x, y), x*y - 1"
+        ],
+        [
+          "r.singular_points()",
+          "(x, y), x*y + x + 3"
+        ],
+        [
+          "r.singular_points()",
+          "(x, y), 2*x**2 + 3*y**2 - 5"
+        ],
+        [
+          "r.singular_points()",
+          "(x, y), 3*x**2 + 2*x*y + 5*y**2 - 7*x + 1"
+        ],
+        [
+          "r.singular_points()",
+          "(x, y), x**2 + 2*x*y + y**2 + x - 3"
+        ],
+        [
+          "r.singular_points()",
+          "(x, y), x**2 - 2*x*y + 3*y**2 - 2*x - 5*y + 3/2"
+        ],
+        [
+          "r.singular_points()",
+          "(x, y), x**2 + y**2 + 1"
+        ],
+        [
+          "r.singular_points()",
+          "(x, y), x**3 + y**3 - 3*x*y"
+        ],
+        [
+          "r.singular_points()",
+          "(x, y), Eq(y, 3*x + 2)"
+        ],
+        [
+          "r.singular_points()",
+          "(x, y, z), x + y + z"
+        ],
+        [
+          "r.singular_points()",
+          "(x,), x**2 - 16"
+        ],
+        [
+          "r.singular_points()",
+          "(x,), x**2 + 1"
+        ],
+        [
+          "r.rational_parametrization()",
+          "(x, y), (x + 2)**2 + (y - 3)**2 - 16"
+        ],
+        [
+          "r.rational_parametrization()",
+          "(x, y), x**2 - 4*y"
+        ],
+        [
+          "r.rational_parametrization()",
+          "(x, y, z), (x + y + z)**4"
+        ],
+        [
+          "r.rational_parametrization()",
+          "(x, y), (y-1)**2 - x**3 + 2*x**2 - x"
+        ],
+        [
+          "r.rational_parametrization()",
+          "(x, y, z), x**2 + y**2 - z**4"
+        ],
+        [
+          "r.rational_parametrization()",
+          "(x, y, z), z**2 - x**2 - y**2"
+        ],
+        [
+          "r.rational_parametrization()",
+          "(x, y, z), x*y*z + y**4 - x**2*z**2"
+        ],
+        [
+          "r.rational_parametrization()",
+          "(x, y), Eq(x**2 + y**2, 4)"
+        ],
+        [
+          "r.rational_parametrization()",
+          "(x, y, z), x**2 + y**2 + z**2 - 4"
+        ],
+        [
+          "r.rational_parametrization()",
+          "(x, y), (x - S(1)/2)**2 + y**2 - (S(1)/4)**2"
+        ],
+        [
+          "r.rational_parametrization()",
+          "(x, y), (x - 1/2)**2 + y**2 - (1/4)**2"
+        ],
+        [
+          "r.rational_parametrization()",
+          "(x, y), x*y - 1"
+        ],
+        [
+          "r.rational_parametrization()",
+          "(x, y), x*y + x + 3"
+        ],
+        [
+          "r.rational_parametrization()",
+          "(x, y), 2*x**2 + 3*y**2 - 5"
+        ],
+        [
+          "r.rational_parametrization()",
+          "(x, y), 3*x**2 + 2*x*y + 5*y**2 - 7*x + 1"
+        ],
+        [
+          "r.rational_parametrization()",
+          "(x, y), x**2 + 2*x*y + y**2 + x - 3"
+        ],
+        [
+          "r.rational_parametrization()",
+          "(x, y), x**2 - 2*x*y + 3*y**2 - 2*x - 5*y + 3/2"
+        ],
+        [
+          "r.rational_parametrization()",
+          "(x, y), x**2 + y**2 + 1"
+        ],
+        [
+          "r.rational_parametrization()",
+          "(x, y), x**3 + y**3 - 3*x*y"
+        ],
+        [
+          "r.rational_parametrization()",
+          "(x, y), Eq(y, 3*x + 2)"
+        ],
+        [
+          "r.rational_parametrization()",
+          "(x, y, z), x + y + z"
+        ],
+        [
+          "r.rational_parametrization()",
+          "(x,), x**2 - 16"
+        ],
+        [
+          "r.rational_parametrization()",
+          "(x,), x**2 + 1"
+        ],
+        [
+          "r.rational_parametrization(t)",
+          "(x, y), (x + 2)**2 + (y - 3)**2 - 16"
+        ],
+        [
+          "r.rational_parametrization(t)",
+          "(x, y), x**2 - 4*y"
+        ],
+        [
+          "r.rational_parametrization(t)",
+          "(x, y, z), (x + y + z)**4"
+        ],
+        [
+          "r.rational_parametrization(t)",
+          "(x, y), (y-1)**2 - x**3 + 2*x**2 - x"
+        ],
+        [
+          "r.rational_parametrization(t)",
+          "(x, y, z), x**2 + y**2 - z**4"
+        ],
+        [
+          "r.rational_parametrization(t)",
+          "(x, y, z), z**2 - x**2 - y**2"
+        ],
+        [
+          "r.rational_parametrization(t)",
+          "(x, y, z), x*y*z + y**4 - x**2*z**2"
+        ],
+        [
+          "r.rational_parametrization(t)",
+          "(x, y), Eq(x**2 + y**2, 4)"
+        ],
+        [
+          "r.rational_parametrization(t)",
+          "(x, y, z), x**2 + y**2 + z**2 - 4"
+        ],
+        [
+          "r.rational_parametrization(t)",
+          "(x, y), (x - S(1)/2)**2 + y**2 - (S(1)/4)**2"
+        ],
+        [
+          "r.rational_parametrization(t)",
+          "(x, y), (x - 1/2)**2 + y**2 - (1/4)**2"
+        ],
+        [
+          "r.rational_parametrization(t)",
+          "(x, y), x*y - 1"
+        ],
+        [
+          "r.rational_parametrization(t)",
+          "(x, y), x*y + x + 3"
+        ],
+        [
+          "r.rational_parametrization(t)",
+          "(x, y), 2*x**2 + 3*y**2 - 5"
+        ],
+        [
+          "r.rational_parametrization(t)",
+          "(x, y), 3*x**2 + 2*x*y + 5*y**2 - 7*x + 1"
+        ],
+        [
+          "r.rational_parametrization(t)",
+          "(x, y), x**2 + 2*x*y + y**2 + x - 3"
+        ],
+        [
+          "r.rational_parametrization(t)",
+          "(x, y), x**2 - 2*x*y + 3*y**2 - 2*x - 5*y + 3/2"
+        ],
+        [
+          "r.rational_parametrization(t)",
+          "(x, y), x**2 + y**2 + 1"
+        ],
+        [
+          "r.rational_parametrization(t)",
+          "(x, y), x**3 + y**3 - 3*x*y"
+        ],
+        [
+          "r.rational_parametrization(t)",
+          "(x, y), Eq(y, 3*x + 2)"
+        ],
+        [
+          "r.rational_parametrization(t)",
+          "(x, y, z), x + y + z"
+        ],
+        [
+          "r.rational_parametrization(t)",
+          "(x,), x**2 - 16"
+        ],
+        [
+          "r.rational_parametrization(t)",
+          "(x,), x**2 + 1"
+        ],
+        [
+          "r.rational_parametrization(('s', 'r'))",
+          "(x, y), (x + 2)**2 + (y - 3)**2 - 16"
+        ],
+        [
+          "r.rational_parametrization(('s', 'r'))",
+          "(x, y), x**2 - 4*y"
+        ],
+        [
+          "r.rational_parametrization(('s', 'r'))",
+          "(x, y, z), (x + y + z)**4"
+        ],
+        [
+          "r.rational_parametrization(('s', 'r'))",
+          "(x, y), (y-1)**2 - x**3 + 2*x**2 - x"
+        ],
+        [
+          "r.rational_parametrization(('s', 'r'))",
+          "(x, y, z), x**2 + y**2 - z**4"
+        ],
+        [
+          "r.rational_parametrization(('s', 'r'))",
+          "(x, y, z), z**2 - x**2 - y**2"
+        ],
+        [
+          "r.rational_parametrization(('s', 'r'))",
+          "(x, y, z), x*y*z + y**4 - x**2*z**2"
+        ],
+        [
+          "r.rational_parametrization(('s', 'r'))",
+          "(x, y), Eq(x**2 + y**2, 4)"
+        ],
+        [
+          "r.rational_parametrization(('s', 'r'))",
+          "(x, y, z), x**2 + y**2 + z**2 - 4"
+        ],
+        [
+          "r.rational_parametrization(('s', 'r'))",
+          "(x, y), (x - S(1)/2)**2 + y**2 - (S(1)/4)**2"
+        ],
+        [
+          "r.rational_parametrization(('s', 'r'))",
+          "(x, y), (x - 1/2)**2 + y**2 - (1/4)**2"
+        ],
+        [
+          "r.rational_parametrization(('s', 'r'))",
+          "(x, y), x*y - 1"
+        ],
+        [
+          "r.rational_parametrization(('s', 'r'))",
+          "(x, y), x*y + x + 3"
+        ],
+        [
+          "r.rational_parametrization(('s', 'r'))",
+          "(x, y), 2*x**2 + 3*y**2 - 5"
+        ],
+        [
+          "r.rational_parametrization(('s', 'r'))",
+          "(x, y), 3*x**2 + 2*x*y + 5*y**2 - 7*x + 1"
+        ],
+        [
+          "r.rational_parametrization(('s', 'r'))",
+          "(x, y), x**2 + 2*x*y + y**2 + x - 3"
+        ],
+        [
+          "r.rational_parametrization(('s', 'r'))",
+          "(x, y), x**2 - 2*x*y + 3*y**2 - 2*x - 5*y + 3/2"
+        ],
+        [
+          "r.rational_parametrization(('s', 'r'))",
+          "(x, y), x**2 + y**2 + 1"
+        ],
+        [
+          "r.rational_parametrization(('s', 'r'))",
+          "(x, y), x**3 + y**3 - 3*x*y"
+        ],
+        [
+          "r.rational_parametrization(('s', 'r'))",
+          "(x, y), Eq(y, 3*x + 2)"
+        ],
+        [
+          "r.rational_parametrization(('s', 'r'))",
+          "(x, y, z), x + y + z"
+        ],
+        [
+          "r.rational_parametrization(('s', 'r'))",
+          "(x,), x**2 - 16"
+        ],
+        [
+          "r.rational_parametrization(('s', 'r'))",
+          "(x,), x**2 + 1"
+        ],
+        [
+          "r.rational_parametrization(parameters=(t, s))",
+          "(x, y), (x + 2)**2 + (y - 3)**2 - 16"
+        ],
+        [
+          "r.rational_parametrization(parameters=(t, s))",
+          "(x, y), x**2 - 4*y"
+        ],
+        [
+          "r.rational_parametrization(parameters=(t, s))",
+          "(x, y, z), (x + y + z)**4"
+        ],
+        [
+          "r.rational_parametrization(parameters=(t, s))",
+          "(x, y), (y-1)**2 - x**3 + 2*x**2 - x"
+        ],
+        [
+          "r.rational_parametrization(parameters=(t, s))",
+          "(x, y, z), x**2 + y**2 - z**4"
+        ],
+        [
+          "r.rational_parametrization(parameters=(t, s))",
+          "(x, y, z), z**2 - x**2 - y**2"
+        ],
+        [
+          "r.rational_parametrization(parameters=(t, s))",
+          "(x, y, z), x*y*z + y**4 - x**2*z**2"
+        ],
+        [
+          "r.rational_parametrization(parameters=(t, s))",
+          "(x, y), Eq(x**2 + y**2, 4)"
+        ],
+        [
+          "r.rational_parametrization(parameters=(t, s))",
+          "(x, y, z), x**2 + y**2 + z**2 - 4"
+        ],
+        [
+          "r.rational_parametrization(parameters=(t, s))",
+          "(x, y), (x - S(1)/2)**2 + y**2 - (S(1)/4)**2"
+        ],
+        [
+          "r.rational_parametrization(parameters=(t, s))",
+          "(x, y), (x - 1/2)**2 + y**2 - (1/4)**2"
+        ],
+        [
+          "r.rational_parametrization(parameters=(t, s))",
+          "(x, y), x*y - 1"
+        ],
+        [
+          "r.rational_parametrization(parameters=(t, s))",
+          "(x, y), x*y + x + 3"
+        ],
+        [
+          "r.rational_parametrization(parameters=(t, s))",
+          "(x, y), 2*x**2 + 3*y**2 - 5"
+        ],
+        [
+          "r.rational_parametrization(parameters=(t, s))",
+          "(x, y), 3*x**2 + 2*x*y + 5*y**2 - 7*x + 1"
+        ],
+        [
+          "r.rational_parametrization(parameters=(t, s))",
+          "(x, y), x**2 + 2*x*y + y**2 + x - 3"
+        ],
+        [
+          "r.rational_parametrization(parameters=(t, s))",
+          "(x, y), x**2 - 2*x*y + 3*y**2 - 2*x - 5*y + 3/2"
+        ],
+        [
+          "r.rational_parametrization(parameters=(t, s))",
+          "(x, y), x**2 + y**2 + 1"
+        ],
+        [
+          "r.rational_parametrization(parameters=(t, s))",
+          "(x, y), x**3 + y**3 - 3*x*y"
+        ],
+        [
+          "r.rational_parametrization(parameters=(t, s))",
+          "(x, y), Eq(y, 3*x + 2)"
+        ],
+        [
+          "r.rational_parametrization(parameters=(t, s))",
+          "(x, y, z), x + y + z"
+        ],
+        [
+          "r.rational_parametrization(parameters=(t, s))",
+          "(x,), x**2 - 16"
+        ],
+        [
+          "r.rational_parametrization(parameters=(t, s))",
+          "(x,), x**2 + 1"
+        ],
+        [
+          "r.multiplicity((0, 0, 0)[:len(r.variables)])",
+          "(x, y), (x + 2)**2 + (y - 3)**2 - 16"
+        ],
+        [
+          "r.multiplicity((0, 0, 0)[:len(r.variables)])",
+          "(x, y), x**2 - 4*y"
+        ],
+        [
+          "r.multiplicity((0, 0, 0)[:len(r.variables)])",
+          "(x, y, z), (x + y + z)**4"
+        ],
+        [
+          "r.multiplicity((0, 0, 0)[:len(r.variables)])",
+          "(x, y), (y-1)**2 - x**3 + 2*x**2 - x"
+        ],
+        [
+          "r.multiplicity((0, 0, 0)[:len(r.variables)])",
+          "(x, y, z), x**2 + y**2 - z**4"
+        ],
+        [
+          "r.multiplicity((0, 0, 0)[:len(r.variables)])",
+          "(x, y, z), z**2 - x**2 - y**2"
+        ],
+        [
+          "r.multiplicity((0, 0, 0)[:len(r.variables)])",
+          "(x, y, z), x*y*z + y**4 - x**2*z**2"
+        ],
+        [
+          "r.multiplicity((0, 0, 0)[:len(r.variables)])",
+          "(x, y), Eq(x**2 + y**2, 4)"
+        ],
+        [
+          "r.multiplicity((0, 0, 0)[:len(r.variables)])",
+          "(x, y, z), x**2 + y**2 + z**2 - 4"
+        ],
+        [
+          "r.multiplicity((0, 0, 0)[:len(r.variables)])",
+          "(x, y), (x - S(1)/2)**2 + y**2 - (S(1)/4)**2"
+        ],
+        [
+          "r.multiplicity((0, 0, 0)[:len(r.variables)])",
+          "(x, y), (x - 1/2)**2 + y**2 - (1/4)**2"
+        ],
+        [
+          "r.multiplicity((0, 0, 0)[:len(r.variables)])",
+          "(x, y), x*y - 1"
+        ],
+        [
+          "r.multiplicity((0, 0, 0)[:len(r.variables)])",
+          "(x, y), x*y + x + 3"
+        ],
+        [
+          "r.multiplicity((0, 0, 0)[:len(r.variables)])",
+          "(x, y), 2*x**2 + 3*y**2 - 5"
+        ],
+        [
+          "r.multiplicity((0, 0, 0)[:len(r.variables)])",
+          "(x, y), 3*x**2 + 2*x*y + 5*y**2 - 7*x + 1"
+        ],
+        [
+          "r.multiplicity((0, 0, 0)[:len(r.variables)])",
+          "(x, y), x**2 + 2*x*y + y**2 + x - 3"
+        ],
+        [
+          "r.multiplicity((0, 0, 0)[:len(r.variables)])",
+          "(x, y), x**2 - 2*x*y + 3*y**2 - 2*x - 5*y + 3/2"
+        ],
+        [
+          "r.multiplicity((0, 0, 0)[:len(r.variables)])",
+          "(x, y), x**2 + y**2 + 1"
+        ],
+        [
+          "r.multiplicity((0, 0, 0)[:len(r.variables)])",
+          "(x, y), x**3 + y**3 - 3*x*y"
+        ],
+        [
+          "r.multiplicity((0, 0, 0)[:len(r.variables)])",
+          "(x, y), Eq(y, 3*x + 2)"
+        ],
+        [
+          "r.multiplicity((0, 0, 0)[:len(r.variables)])",
+          "(x, y, z), x + y + z"
+        ],
+        [
+          "r.multiplicity((0, 0, 0)[:len(r.variables)])",
+          "(x,), x**2 - 16"
+        ],
+        [
+          "r.multiplicity((0, 0, 0)[:len(r.variables)])",
+          "(x,), x**2 + 1"
+        ],
+        [
+          "parametric_region_list(ImplicitRegion((x, y), x**2 + y**2 - 4))",
+          null
+        ],
+        [
+          "parametric_region_list(ImplicitRegion((x, y), (x - 3)**2 + y**2 - 9), ('u',))",
+          null
+        ],
+        [
+          "parametric_region_list(ImplicitRegion((x, y, z), x**2 + y**2 + z**2 - 4))",
+          null
+        ],
+        [
+          "parametric_region_list(ImplicitRegion((x, y), y - 3*x))",
+          null
+        ],
+        [
+          "parametric_region_list(ImplicitRegion((x,), x - 3))",
+          null
+        ],
+        [
+          "vector_integrate(45, ImplicitRegion((x, y), x**2 + y**2 - 4))",
+          null
+        ],
+        [
+          "vector_integrate(1, ImplicitRegion((x, y), (x - 2)**2 + (y - 1)**2 - 9))",
+          null
+        ],
+        [
+          "ImplicitRegion((x, y), (x - 1/2)**2 + y**2 - (1/4)**2).rational_parametrization(reg_point=(3/4, 0))",
+          null
+        ],
+        [
+          "ImplicitRegion((x, y), (x + 2)**2 + (y - 3)**2 - 16).rational_parametrization(reg_point=(2, 3))",
+          null
+        ],
+        [
+          "ImplicitRegion((x, y), x**2 + y**2 - 4).rational_parametrization(parameters=('u', 'v'))",
+          null
+        ],
+        [
+          "parametric_region_list(ImplicitRegion((x, y), x**2 + y**2 - 4), parameters=('u', 'v'))",
+          null
+        ],
+        [
+          "parametric_region_list(Circle(Point(0, 0), 2), parameter='u')",
+          null
+        ]
+      ]
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.3",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

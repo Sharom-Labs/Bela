@@ -1,0 +1,27 @@
+[package]
+name = "bela-native-logic"
+description = "logic operations of the shared native API"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+doctest = false
+test = false
+
+[dependencies]
+bela-native-poly-values.workspace = true
+bela-native-base.workspace = true
+bela-core.workspace = true
+# prep-N11
+bela-logic.workspace = true
+bela-assumptions.workspace = true
+num-bigint = "0.4"
+
+[build-dependencies]
+bela-native-build.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,25 @@
+[package]
+name = "bela-native-integrals-support"
+description = "Typed integral payload codecs shared by native owners and adapters"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+doctest = false
+test = false
+
+[dependencies]
+bela-native-poly-values.workspace = true
+bela-native-matrix-support.workspace = true
+bela-core.workspace = true
+bela-native-base.workspace = true
+bela-integrals.workspace = true
+
+# prep-N13: direct imports of the relocated owner sources.
+bela-polys.workspace = true
+
+[lints]
+workspace = true

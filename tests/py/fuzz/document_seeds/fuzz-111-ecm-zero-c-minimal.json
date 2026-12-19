@@ -1,0 +1,14 @@
+{
+  "desc": [
+    "table",
+    "ecm",
+    6,
+    [
+      0
+    ],
+    {}
+  ],
+  "kind": "table-c",
+  "op": "@C:ecm",
+  "arg": null
+}

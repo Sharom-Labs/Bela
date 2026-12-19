@@ -1,0 +1,32 @@
+[package]
+name = "bela-printing"
+description = "bela printing (sympy.printing): LaTeX, pretty, MathML, code and SMT-LIB printers"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+bela-special.workspace = true
+bela-sets.workspace = true
+bela-stats.workspace = true
+bela-polytools.workspace = true
+bela-matrix.workspace = true
+bela-matrices.workspace = true
+bela-vector.workspace = true
+bela-codegen.workspace = true
+bela-core.workspace = true
+bela-mp.workspace = true
+bela-polys.workspace = true
+num-bigint = "0.4"
+num-complex = "0.4"
+num-traits = "0.2.19"
+
+[dev-dependencies]
+bela-polys-factor.workspace = true
+bela-logic.workspace = true
+bela-simplify.workspace = true
+num-traits = "0.2.19"

@@ -1,0 +1,1 @@
+{"kind":"expr","op":"subs","arg":[["sym","x"],["rat",-5,6]],"desc":["fn","Min",["fn","acoth",["fn","acot",["sub",["int",-7],["sym","k"]]]],["sub",["neg",["mul",["sym","z"],["sym","x"]]],["sym","y"]]]}

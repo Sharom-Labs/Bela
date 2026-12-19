@@ -1,0 +1,36 @@
+[package]
+name = "bela-series"
+description = "bela outer series algorithms and discrete transforms"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+hashbrown = "0.17.1"
+bela-ball.workspace = true
+bela-ball-eval.workspace = true
+bela-simplify.workspace = true
+bela-mp.workspace = true
+stacker = "0.1.25"
+bela-polytools.workspace = true
+bela-polys.workspace = true
+bela-polys-roots.workspace = true
+bela-core.workspace = true
+bela-printing.workspace = true
+bela-ntheory.workspace = true
+num-bigint = "0.4"
+num-integer = "0.1.47"
+num-rational = "0.4"
+num-traits = "0.2.19"
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+bela-polys-factor.workspace = true
+bela-logic.workspace = true
+bela-assumptions.workspace = true
+bela-special.workspace = true
+bela-sets.workspace = true

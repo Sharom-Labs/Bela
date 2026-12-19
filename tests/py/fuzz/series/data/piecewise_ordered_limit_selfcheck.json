@@ -1,0 +1,430 @@
+{
+  "id": "self-check:4919:23",
+  "original": {
+    "case": {
+      "desc": [
+        "pw",
+        [
+          "sub",
+          [
+            "rat",
+            7,
+            3
+          ],
+          [
+            "sym",
+            "y"
+          ]
+        ],
+        [
+          "rel",
+          "Le",
+          [
+            "fn",
+            "hermite",
+            [
+              "sym",
+              "o"
+            ],
+            [
+              "sym",
+              "e"
+            ]
+          ],
+          [
+            "div",
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "rat",
+              2,
+              3
+            ]
+          ]
+        ],
+        [
+          "sym",
+          "z"
+        ]
+      ],
+      "kind": "expr",
+      "op": "limit",
+      "arg": [
+        "1",
+        "-"
+      ],
+      "seed": 4919,
+      "index": 23
+    },
+    "sympy": [
+      "ok",
+      "Symbol('z')"
+    ],
+    "sympy_t": 0.0616,
+    "sympy_bela": [
+      "ok",
+      "Symbol('z')"
+    ],
+    "bela_t": 0.5366,
+    "self_check": {
+      "family": "limit",
+      "precision_bits": 384,
+      "sympy_bela": {
+        "status": "wrong",
+        "reason": "limit excluded by neighbourhood enclosure",
+        "witness": {
+          "point": {
+            "e": {
+              "real": "-4",
+              "imag": "0"
+            },
+            "o": {
+              "real": "5",
+              "imag": "0"
+            },
+            "y": {
+              "real": "2426/1067",
+              "imag": "-678/485"
+            },
+            "z": {
+              "real": "1068/1067",
+              "imag": "-1842/679"
+            }
+          },
+          "h": "2^-16",
+          "difference_ball": "[-0.94126835363948766010621680724773508278662917838175570134333020930959075288972196188691034051858794126835363949 +/- 2.35e-111] + [4.1107511045655375552282768777614138438880706921944035346097201767304860088365243004418262150220913107511045655 +/- 3.76e-110]j",
+          "precision_bits": 384
+        }
+      },
+      "sympy": {
+        "status": "wrong",
+        "reason": "limit excluded by neighbourhood enclosure",
+        "witness": {
+          "point": {
+            "e": {
+              "real": "-4",
+              "imag": "0"
+            },
+            "o": {
+              "real": "5",
+              "imag": "0"
+            },
+            "y": {
+              "real": "2426/1067",
+              "imag": "-678/485"
+            },
+            "z": {
+              "real": "1068/1067",
+              "imag": "-1842/679"
+            }
+          },
+          "h": "2^-16",
+          "difference_ball": "[-0.94126835363948766010621680724773508278662917838175570134333020930959075288972196188691034051858794126835363949 +/- 2.35e-111] + [4.1107511045655375552282768777614138438880706921944035346097201767304860088365243004418262150220913107511045655 +/- 3.76e-110]j",
+          "precision_bits": 384
+        }
+      }
+    },
+    "self_check_t": 0.1896
+  },
+  "case": {
+    "desc": [
+      "pw",
+      [
+        "int",
+        0
+      ],
+      [
+        "rel",
+        "Le",
+        [
+          "sym",
+          "o"
+        ],
+        [
+          "sym",
+          "x"
+        ]
+      ],
+      [
+        "sym",
+        "z"
+      ]
+    ],
+    "kind": "expr",
+    "op": "limit",
+    "arg": [
+      "1",
+      "-"
+    ],
+    "seed": 4919,
+    "index": 23
+  },
+  "sympy": [
+    "ok",
+    "Symbol('z')"
+  ],
+  "sympy_t": 0.0057,
+  "sympy_bela": [
+    "ok",
+    "Symbol('z')"
+  ],
+  "bela_t": 0.0004,
+  "self_check": {
+    "family": "limit",
+    "precision_bits": 384,
+    "sympy_bela": {
+      "status": "wrong",
+      "reason": "limit excluded by neighbourhood enclosure",
+      "witness": {
+        "point": {
+          "o": {
+            "real": "-1",
+            "imag": "0"
+          },
+          "z": {
+            "real": "-484/485",
+            "imag": "0"
+          }
+        },
+        "h": "2^-16",
+        "difference_ball": "[0.99793814432989690721649484536082474226804123711340206185567010309278350515463917525773195876288659793814432990 +/- 3.10e-111]",
+        "precision_bits": 384
+      }
+    },
+    "sympy": {
+      "status": "wrong",
+      "reason": "limit excluded by neighbourhood enclosure",
+      "witness": {
+        "point": {
+          "o": {
+            "real": "-1",
+            "imag": "0"
+          },
+          "z": {
+            "real": "-484/485",
+            "imag": "0"
+          }
+        },
+        "h": "2^-16",
+        "difference_ball": "[0.99793814432989690721649484536082474226804123711340206185567010309278350515463917525773195876288659793814432990 +/- 3.10e-111]",
+        "precision_bits": 384
+      }
+    }
+  },
+  "self_check_t": 0.002,
+  "tries": 80,
+  "before_cost": 18,
+  "after_cost": 8,
+  "source_head": "2f3bffded56748f97b83dd291b621ec6ec91095f",
+  "extension_sha256": "83df7c255b3433227f0db4747977f70d3a24993d5072177efaf3664892bf93e9",
+  "scope": "Shared wrong ordered-Piecewise finite limit, with domain-valid Arb witnesses.0 legacy credit until full attribution and proofs.",
+  "independent_positive_degree_proof": {
+    "point": {
+      "e": "0",
+      "o": "1",
+      "y": "65/97",
+      "z": "971/485"
+    },
+    "x_interval": "[1-2^-16,1]",
+    "identity": "H_1(0)=0",
+    "truth": "484/291",
+    "old_claim": "971/485",
+    "exact_residual": "-493/1455",
+    "residual_ball": "[-0.33883161512027491408934707903780068728522336769759450171821305841924398625429553264604810996563573883161512027 +/- 4.92e-111]",
+    "precision_bits": 384
+  },
+  "finding": {
+    "signature": "self-check|limit|limit|4f294aa1e69db56e",
+    "severity": "wrong-result",
+    "flags": [
+      "self-check"
+    ],
+    "module": "series",
+    "op": "limit",
+    "minimal": {
+      "desc": [
+        "pw",
+        [
+          "sub",
+          [
+            "rat",
+            7,
+            3
+          ],
+          [
+            "sym",
+            "y"
+          ]
+        ],
+        [
+          "rel",
+          "Le",
+          [
+            "fn",
+            "hermite",
+            [
+              "sym",
+              "o"
+            ],
+            [
+              "sym",
+              "e"
+            ]
+          ],
+          [
+            "div",
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "rat",
+              2,
+              3
+            ]
+          ]
+        ],
+        [
+          "sym",
+          "z"
+        ]
+      ],
+      "kind": "expr",
+      "op": "limit",
+      "arg": [
+        "1",
+        "-"
+      ]
+    },
+    "original": {
+      "desc": [
+        "pw",
+        [
+          "sub",
+          [
+            "rat",
+            7,
+            3
+          ],
+          [
+            "sym",
+            "y"
+          ]
+        ],
+        [
+          "rel",
+          "Le",
+          [
+            "fn",
+            "hermite",
+            [
+              "sym",
+              "o"
+            ],
+            [
+              "sym",
+              "e"
+            ]
+          ],
+          [
+            "div",
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "rat",
+              2,
+              3
+            ]
+          ]
+        ],
+        [
+          "sym",
+          "z"
+        ]
+      ],
+      "kind": "expr",
+      "op": "limit",
+      "arg": [
+        "1",
+        "-"
+      ],
+      "seed": 4919,
+      "index": 23
+    },
+    "sympy": [
+      "ok",
+      "Symbol('z')"
+    ],
+    "sympy_bela": [
+      "ok",
+      "Symbol('z')"
+    ],
+    "self_check": {
+      "family": "limit",
+      "precision_bits": 384,
+      "sympy_bela": {
+        "status": "wrong",
+        "reason": "limit excluded by neighbourhood enclosure",
+        "witness": {
+          "point": {
+            "e": {
+              "real": "-4",
+              "imag": "0"
+            },
+            "o": {
+              "real": "5",
+              "imag": "0"
+            },
+            "y": {
+              "real": "2426/1067",
+              "imag": "-678/485"
+            },
+            "z": {
+              "real": "1068/1067",
+              "imag": "-1842/679"
+            }
+          },
+          "h": "2^-16",
+          "difference_ball": "[-0.94126835363948766010621680724773508278662917838175570134333020930959075288972196188691034051858794126835363949 +/- 2.35e-111] + [4.1107511045655375552282768777614138438880706921944035346097201767304860088365243004418262150220913107511045655 +/- 3.76e-110]j",
+          "precision_bits": 384
+        }
+      },
+      "sympy": {
+        "status": "wrong",
+        "reason": "limit excluded by neighbourhood enclosure",
+        "witness": {
+          "point": {
+            "e": {
+              "real": "-4",
+              "imag": "0"
+            },
+            "o": {
+              "real": "5",
+              "imag": "0"
+            },
+            "y": {
+              "real": "2426/1067",
+              "imag": "-678/485"
+            },
+            "z": {
+              "real": "1068/1067",
+              "imag": "-1842/679"
+            }
+          },
+          "h": "2^-16",
+          "difference_ball": "[-0.94126835363948766010621680724773508278662917838175570134333020930959075288972196188691034051858794126835363949 +/- 2.35e-111] + [4.1107511045655375552282768777614138438880706921944035346097201767304860088365243004418262150220913107511045655 +/- 3.76e-110]j",
+          "precision_bits": 384
+        }
+      }
+    },
+    "sympy_bug_candidate": true,
+    "sympy_has_same_failure": true,
+    "occurrences": 1,
+    "shrink_tries": 0,
+    "test": "def test_self_check_4f294aa1e69db56e():\n    import sympy_bela\n    from _fuzz_ops import outcome\n    from _fuzz_self_check import run\n    case = {'desc': ['pw', ['sub', ['rat', 7, 3], ['sym', 'y']], ['rel', 'Le', ['fn', 'hermite', ['sym', 'o'], ['sym', 'e']], ['div', ['sym', 'x'], ['rat', 2, 3]]], ['sym', 'z']], 'kind': 'expr', 'op': 'limit', 'arg': ['1', '-']}\n    observed = outcome(case, bela)\n    certificate = run(case, {'sympy_bela': observed}, budget=5)\n    assert certificate['sympy_bela']['status'] == 'passed'\n"
+  }
+}

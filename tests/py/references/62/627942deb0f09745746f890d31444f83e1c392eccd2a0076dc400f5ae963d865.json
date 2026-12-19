@@ -1,0 +1,17 @@
+{
+  "answer": "Mul(Pow(Symbol('x'), Integer(2)), Pow(laguerre(Float('1.0', precision=53), Integer(0)), Integer(2)))",
+  "call": {
+    "expression": "fuzz exception witness with a plain symbol x: srepr or exception class",
+    "inputs": {
+      "source": "expand((laguerre(Float('1.0'),0)*x)**2)"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.0",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

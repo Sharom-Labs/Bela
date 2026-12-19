@@ -1,0 +1,25 @@
+[package]
+name = "bela-native-matrix-support"
+description = "Owned explicit-matrix transports and runtime policy"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+test = false
+doctest = false
+
+[dependencies]
+bela-native-base.workspace = true
+bela-core.workspace = true
+bela-matrices.workspace = true
+bela-matrix.workspace = true
+bela-printing.workspace = true
+
+num-bigint = "0.4.6"
+num-traits = "0.2.19"
+
+[lints]
+workspace = true

@@ -1,0 +1,1572 @@
+{
+  "metadata": {
+    "scope": "Existing locally ordered Min/Max series correction. Raw source errors, not new Arb wrong-answer findings or native fixes. Every reference branch input follows an independently stated local identity; native outputs are never normalized.",
+    "head": "2b859586a3ca477207fc2b13ec480143d2ebec66",
+    "binary_sha256": "2417ddc07361c9701443494f27f82be11037be24e412d61dc045fe2f2a60e435",
+    "master_pin": "33ba4758383a77c8a49a97f01ba08d7184fb59db",
+    "shrink_tries": 17,
+    "cost_before": 5,
+    "cost_after": 3
+  },
+  "cases": {
+    "1794693802:223": {
+      "case": {
+        "desc": [
+          "sub",
+          [
+            "div",
+            [
+              "fn",
+              "Min",
+              [
+                "sym",
+                "x"
+              ],
+              [
+                "fn",
+                "acsc",
+                [
+                  "const",
+                  "E"
+                ]
+              ]
+            ],
+            [
+              "sym",
+              "p"
+            ]
+          ],
+          [
+            "add",
+            [
+              "pow",
+              [
+                "mul",
+                [
+                  "int",
+                  4
+                ],
+                [
+                  "int",
+                  -2
+                ]
+              ],
+              [
+                "int",
+                4
+              ]
+            ],
+            [
+              "fn",
+              "log",
+              [
+                "sym",
+                "y"
+              ]
+            ],
+            [
+              "sub",
+              [
+                "fn",
+                "atanh",
+                [
+                  "float",
+                  "0.1",
+                  60
+                ]
+              ],
+              [
+                "sym",
+                "e"
+              ]
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "series",
+        "arg": [
+          "oo",
+          4
+        ],
+        "seed": 1794693802,
+        "index": 223
+      },
+      "branch_case": {
+        "desc": [
+          "sub",
+          [
+            "div",
+            [
+              "fn",
+              "acsc",
+              [
+                "const",
+                "E"
+              ]
+            ],
+            [
+              "sym",
+              "p"
+            ]
+          ],
+          [
+            "add",
+            [
+              "pow",
+              [
+                "mul",
+                [
+                  "int",
+                  4
+                ],
+                [
+                  "int",
+                  -2
+                ]
+              ],
+              [
+                "int",
+                4
+              ]
+            ],
+            [
+              "fn",
+              "log",
+              [
+                "sym",
+                "y"
+              ]
+            ],
+            [
+              "sub",
+              [
+                "fn",
+                "atanh",
+                [
+                  "float",
+                  "0.1",
+                  60
+                ]
+              ],
+              [
+                "sym",
+                "e"
+              ]
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "series",
+        "arg": [
+          "oo",
+          4
+        ],
+        "seed": 1794693802,
+        "index": 223
+      },
+      "branch_node": [
+        "fn",
+        "Min",
+        [
+          "sym",
+          "x"
+        ],
+        [
+          "fn",
+          "acsc",
+          [
+            "const",
+            "E"
+          ]
+        ]
+      ],
+      "choice": 1,
+      "certificate": "x > acsc(E)",
+      "old": [
+        "err",
+        "NotImplementedError"
+      ],
+      "expected": [
+        "ok",
+        "Add(Symbol('e', even=True), Mul(Integer(-1), log(Symbol('y'))), Float('-4096.10033534773107558063572655206003894526336286914595913587484', precision=203), Mul(Pow(Symbol('p', positive=True), Integer(-1)), acsc(E)))"
+      ],
+      "master": [
+        "err",
+        "NotImplementedError"
+      ]
+    },
+    "1794698334:147": {
+      "case": {
+        "desc": [
+          "add",
+          [
+            "rat",
+            1,
+            3
+          ],
+          [
+            "mul",
+            [
+              "fn",
+              "Min",
+              [
+                "int",
+                5
+              ],
+              [
+                "sym",
+                "x"
+              ]
+            ],
+            [
+              "mul",
+              [
+                "sym",
+                "o"
+              ],
+              [
+                "int",
+                -1
+              ],
+              [
+                "sym",
+                "w"
+              ]
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "series",
+        "arg": [
+          "1",
+          2
+        ],
+        "seed": 1794698334,
+        "index": 147
+      },
+      "branch_case": {
+        "desc": [
+          "add",
+          [
+            "rat",
+            1,
+            3
+          ],
+          [
+            "mul",
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "mul",
+              [
+                "sym",
+                "o"
+              ],
+              [
+                "int",
+                -1
+              ],
+              [
+                "sym",
+                "w"
+              ]
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "series",
+        "arg": [
+          "1",
+          2
+        ],
+        "seed": 1794698334,
+        "index": 147
+      },
+      "branch_node": [
+        "fn",
+        "Min",
+        [
+          "int",
+          5
+        ],
+        [
+          "sym",
+          "x"
+        ]
+      ],
+      "choice": 1,
+      "certificate": "0 < x < 5 around 1",
+      "old": [
+        "err",
+        "NotImplementedError"
+      ],
+      "expected": [
+        "ok",
+        "Add(Mul(Integer(-1), Symbol('o', odd=True), Symbol('w', nonzero=True), Add(Symbol('x'), Integer(-1))), Mul(Integer(-1), Symbol('o', odd=True), Symbol('w', nonzero=True)), Rational(1, 3))"
+      ],
+      "master": [
+        "err",
+        "NotImplementedError"
+      ]
+    },
+    "1794742323:95": {
+      "case": {
+        "desc": [
+          "mul",
+          [
+            "fn",
+            "Max",
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "sym",
+              "p"
+            ]
+          ],
+          [
+            "div",
+            [
+              "rat",
+              2,
+              3
+            ],
+            [
+              "int",
+              2
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "series",
+        "arg": [
+          "0",
+          6
+        ],
+        "seed": 1794742323,
+        "index": 95
+      },
+      "branch_case": {
+        "desc": [
+          "mul",
+          [
+            "sym",
+            "p"
+          ],
+          [
+            "div",
+            [
+              "rat",
+              2,
+              3
+            ],
+            [
+              "int",
+              2
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "series",
+        "arg": [
+          "0",
+          6
+        ],
+        "seed": 1794742323,
+        "index": 95
+      },
+      "branch_node": [
+        "fn",
+        "Max",
+        [
+          "sym",
+          "x"
+        ],
+        [
+          "sym",
+          "p"
+        ]
+      ],
+      "choice": 1,
+      "certificate": "0 < x < p for each fixed p > 0",
+      "old": [
+        "err",
+        "NotImplementedError"
+      ],
+      "expected": [
+        "ok",
+        "Mul(Rational(1, 3), Symbol('p', positive=True))"
+      ],
+      "master": [
+        "err",
+        "NotImplementedError"
+      ]
+    },
+    "1794791610:258": {
+      "case": {
+        "desc": [
+          "add",
+          [
+            "fn",
+            "exp",
+            [
+              "fn",
+              "Max",
+              [
+                "sym",
+                "x"
+              ],
+              [
+                "int",
+                1
+              ]
+            ]
+          ],
+          [
+            "sym",
+            "x"
+          ],
+          [
+            "fn",
+            "root",
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "sym",
+              "x"
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "series",
+        "arg": [
+          "0",
+          2
+        ],
+        "seed": 1794791610,
+        "index": 258
+      },
+      "branch_case": {
+        "desc": [
+          "add",
+          [
+            "fn",
+            "exp",
+            [
+              "int",
+              1
+            ]
+          ],
+          [
+            "sym",
+            "x"
+          ],
+          [
+            "fn",
+            "root",
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "sym",
+              "x"
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "series",
+        "arg": [
+          "0",
+          2
+        ],
+        "seed": 1794791610,
+        "index": 258
+      },
+      "branch_node": [
+        "fn",
+        "Max",
+        [
+          "sym",
+          "x"
+        ],
+        [
+          "int",
+          1
+        ]
+      ],
+      "choice": 1,
+      "certificate": "0 < x < 1",
+      "old": [
+        "err",
+        "TypeError"
+      ],
+      "expected": [
+        "ok",
+        "Add(E, Symbol('x'), Order(Pow(Symbol('x'), Integer(2)), Tuple(Symbol('x'), Integer(0))))"
+      ],
+      "master": [
+        "err",
+        "TypeError"
+      ]
+    },
+    "1794818888:123": {
+      "case": {
+        "desc": [
+          "add",
+          [
+            "fn",
+            "chebyshevt",
+            [
+              "fn",
+              "exp_polar",
+              [
+                "sym",
+                "z"
+              ]
+            ],
+            [
+              "fn",
+              "Min",
+              [
+                "int",
+                2
+              ],
+              [
+                "sym",
+                "x"
+              ]
+            ]
+          ],
+          [
+            "neg",
+            [
+              "neg",
+              [
+                "sym",
+                "e"
+              ]
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "series",
+        "arg": [
+          "oo",
+          3
+        ],
+        "seed": 1794818888,
+        "index": 123
+      },
+      "branch_case": {
+        "desc": [
+          "add",
+          [
+            "fn",
+            "chebyshevt",
+            [
+              "fn",
+              "exp_polar",
+              [
+                "sym",
+                "z"
+              ]
+            ],
+            [
+              "int",
+              2
+            ]
+          ],
+          [
+            "neg",
+            [
+              "neg",
+              [
+                "sym",
+                "e"
+              ]
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "series",
+        "arg": [
+          "oo",
+          3
+        ],
+        "seed": 1794818888,
+        "index": 123
+      },
+      "branch_node": [
+        "fn",
+        "Min",
+        [
+          "int",
+          2
+        ],
+        [
+          "sym",
+          "x"
+        ]
+      ],
+      "choice": 0,
+      "certificate": "x > 2",
+      "old": [
+        "err",
+        "TypeError"
+      ],
+      "expected": [
+        "ok",
+        "Add(Symbol('e', even=True), chebyshevt(exp_polar(Symbol('z')), Integer(2)))"
+      ],
+      "master": [
+        "err",
+        "ValueError"
+      ]
+    },
+    "1794827784:126": {
+      "case": {
+        "desc": [
+          "pow",
+          [
+            "add",
+            [
+              "fn",
+              "Max",
+              [
+                "int",
+                100
+              ],
+              [
+                "sym",
+                "x"
+              ]
+            ],
+            [
+              "pow",
+              [
+                "sym",
+                "e"
+              ],
+              [
+                "int",
+                10
+              ]
+            ]
+          ],
+          [
+            "int",
+            2
+          ]
+        ],
+        "kind": "expr",
+        "op": "series",
+        "arg": [
+          "1",
+          2
+        ],
+        "seed": 1794827784,
+        "index": 126
+      },
+      "branch_case": {
+        "desc": [
+          "pow",
+          [
+            "add",
+            [
+              "int",
+              100
+            ],
+            [
+              "pow",
+              [
+                "sym",
+                "e"
+              ],
+              [
+                "int",
+                10
+              ]
+            ]
+          ],
+          [
+            "int",
+            2
+          ]
+        ],
+        "kind": "expr",
+        "op": "series",
+        "arg": [
+          "1",
+          2
+        ],
+        "seed": 1794827784,
+        "index": 126
+      },
+      "branch_node": [
+        "fn",
+        "Max",
+        [
+          "int",
+          100
+        ],
+        [
+          "sym",
+          "x"
+        ]
+      ],
+      "choice": 0,
+      "certificate": "0 < x < 100 around 1",
+      "old": [
+        "err",
+        "NotImplementedError"
+      ],
+      "expected": [
+        "ok",
+        "Pow(Add(Pow(Symbol('e', even=True), Integer(10)), Integer(100)), Integer(2))"
+      ],
+      "master": [
+        "err",
+        "NotImplementedError"
+      ]
+    },
+    "1794836691:188": {
+      "case": {
+        "desc": [
+          "div",
+          [
+            "fn",
+            "bessely",
+            [
+              "mul",
+              [
+                "float",
+                "-2.5",
+                5
+              ],
+              [
+                "int",
+                100
+              ]
+            ],
+            [
+              "sym",
+              "z"
+            ]
+          ],
+          [
+            "add",
+            [
+              "fn",
+              "Max",
+              [
+                "sym",
+                "x"
+              ],
+              [
+                "int",
+                10
+              ]
+            ],
+            [
+              "mul",
+              [
+                "int",
+                100
+              ],
+              [
+                "int",
+                -1
+              ]
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "series",
+        "arg": [
+          "oo",
+          6
+        ],
+        "seed": 1794836691,
+        "index": 188
+      },
+      "branch_case": {
+        "desc": [
+          "div",
+          [
+            "fn",
+            "bessely",
+            [
+              "mul",
+              [
+                "float",
+                "-2.5",
+                5
+              ],
+              [
+                "int",
+                100
+              ]
+            ],
+            [
+              "sym",
+              "z"
+            ]
+          ],
+          [
+            "add",
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "mul",
+              [
+                "int",
+                100
+              ],
+              [
+                "int",
+                -1
+              ]
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "series",
+        "arg": [
+          "oo",
+          6
+        ],
+        "seed": 1794836691,
+        "index": 188
+      },
+      "branch_node": [
+        "fn",
+        "Max",
+        [
+          "sym",
+          "x"
+        ],
+        [
+          "int",
+          10
+        ]
+      ],
+      "choice": 0,
+      "certificate": "x > 100",
+      "old": [
+        "err",
+        "NotImplementedError"
+      ],
+      "expected": [
+        "ok",
+        "Add(Mul(Integer(100000000), Pow(Symbol('x'), Integer(-5)), bessely(Float('-250.0', precision=20), Symbol('z'))), Mul(Integer(1000000), Pow(Symbol('x'), Integer(-4)), bessely(Float('-250.0', precision=20), Symbol('z'))), Mul(Integer(10000), Pow(Symbol('x'), Integer(-3)), bessely(Float('-250.0', precision=20), Symbol('z'))), Mul(Integer(100), Pow(Symbol('x'), Integer(-2)), bessely(Float('-250.0', precision=20), Symbol('z'))), Mul(Pow(Symbol('x'), Integer(-1)), bessely(Float('-250.0', precision=20), Symbol('z'))), Order(Pow(Symbol('x'), Integer(-6)), Tuple(Symbol('x'), oo)))"
+      ],
+      "master": [
+        "err",
+        "NotImplementedError"
+      ]
+    },
+    "1794871047:142": {
+      "case": {
+        "desc": [
+          "fn",
+          "cos",
+          [
+            "fn",
+            "Min",
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "int",
+              3
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "series",
+        "arg": [
+          "0",
+          4
+        ],
+        "seed": 1794871047,
+        "index": 142
+      },
+      "branch_case": {
+        "desc": [
+          "fn",
+          "cos",
+          [
+            "sym",
+            "x"
+          ]
+        ],
+        "kind": "expr",
+        "op": "series",
+        "arg": [
+          "0",
+          4
+        ],
+        "seed": 1794871047,
+        "index": 142
+      },
+      "branch_node": [
+        "fn",
+        "Min",
+        [
+          "sym",
+          "x"
+        ],
+        [
+          "int",
+          3
+        ]
+      ],
+      "choice": 0,
+      "certificate": "0 < x < 3",
+      "old": [
+        "err",
+        "TypeError"
+      ],
+      "expected": [
+        "ok",
+        "Add(Integer(1), Mul(Integer(-1), Rational(1, 2), Pow(Symbol('x'), Integer(2))), Order(Pow(Symbol('x'), Integer(4)), Tuple(Symbol('x'), Integer(0))))"
+      ],
+      "master": [
+        "err",
+        "NotImplementedError"
+      ]
+    },
+    "1794698386:132": {
+      "case": {
+        "desc": [
+          "fn",
+          "frac",
+          [
+            "fn",
+            "Min",
+            [
+              "rat",
+              7,
+              3
+            ],
+            [
+              "sym",
+              "x"
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "nseries",
+        "arg": null,
+        "seed": 1794698386,
+        "index": 132
+      },
+      "branch_case": {
+        "desc": [
+          "fn",
+          "frac",
+          [
+            "sym",
+            "x"
+          ]
+        ],
+        "kind": "expr",
+        "op": "nseries",
+        "arg": null,
+        "seed": 1794698386,
+        "index": 132
+      },
+      "branch_node": [
+        "fn",
+        "Min",
+        [
+          "rat",
+          7,
+          3
+        ],
+        [
+          "sym",
+          "x"
+        ]
+      ],
+      "choice": 1,
+      "certificate": "0 < x < 1, hence frac(x)=x",
+      "old": [
+        "err",
+        "NotImplementedError"
+      ],
+      "expected": [
+        "ok",
+        "Symbol('x')"
+      ],
+      "master": [
+        "err",
+        "NotImplementedError"
+      ]
+    },
+    "1794731241:218": {
+      "case": {
+        "desc": [
+          "add",
+          [
+            "fn",
+            "Max",
+            [
+              "float",
+              "3.14159",
+              null
+            ],
+            [
+              "sym",
+              "x"
+            ]
+          ],
+          [
+            "rat",
+            -1,
+            2
+          ]
+        ],
+        "kind": "expr",
+        "op": "nseries",
+        "arg": null,
+        "seed": 1794731241,
+        "index": 218
+      },
+      "branch_case": {
+        "desc": [
+          "add",
+          [
+            "float",
+            "3.14159",
+            null
+          ],
+          [
+            "rat",
+            -1,
+            2
+          ]
+        ],
+        "kind": "expr",
+        "op": "nseries",
+        "arg": null,
+        "seed": 1794731241,
+        "index": 218
+      },
+      "branch_node": [
+        "fn",
+        "Max",
+        [
+          "float",
+          "3.14159",
+          null
+        ],
+        [
+          "sym",
+          "x"
+        ]
+      ],
+      "choice": 0,
+      "certificate": "0 < x < 1 < Float(3.14159)",
+      "old": [
+        "err",
+        "NotImplementedError"
+      ],
+      "expected": [
+        "ok",
+        "Float('2.6415899999999999', precision=53)"
+      ],
+      "master": [
+        "err",
+        "NotImplementedError"
+      ]
+    },
+    "1794823597:61": {
+      "case": {
+        "desc": [
+          "sub",
+          [
+            "pow",
+            [
+              "pow",
+              [
+                "sym",
+                "p"
+              ],
+              [
+                "rat",
+                1,
+                3
+              ]
+            ],
+            [
+              "add",
+              [
+                "sym",
+                "z"
+              ],
+              [
+                "sym",
+                "x"
+              ]
+            ]
+          ],
+          [
+            "add",
+            [
+              "fn",
+              "sqrt",
+              [
+                "sym",
+                "n"
+              ]
+            ],
+            [
+              "fn",
+              "Max",
+              [
+                "float",
+                "0.5",
+                null
+              ],
+              [
+                "sym",
+                "x"
+              ]
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "nseries",
+        "arg": null,
+        "seed": 1794823597,
+        "index": 61
+      },
+      "branch_case": {
+        "desc": [
+          "sub",
+          [
+            "pow",
+            [
+              "pow",
+              [
+                "sym",
+                "p"
+              ],
+              [
+                "rat",
+                1,
+                3
+              ]
+            ],
+            [
+              "add",
+              [
+                "sym",
+                "z"
+              ],
+              [
+                "sym",
+                "x"
+              ]
+            ]
+          ],
+          [
+            "add",
+            [
+              "fn",
+              "sqrt",
+              [
+                "sym",
+                "n"
+              ]
+            ],
+            [
+              "float",
+              "0.5",
+              null
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "nseries",
+        "arg": null,
+        "seed": 1794823597,
+        "index": 61
+      },
+      "branch_node": [
+        "fn",
+        "Max",
+        [
+          "float",
+          "0.5",
+          null
+        ],
+        [
+          "sym",
+          "x"
+        ]
+      ],
+      "choice": 0,
+      "certificate": "0 < x < Float(0.5)",
+      "old": [
+        "err",
+        "NotImplementedError"
+      ],
+      "expected": [
+        "ok",
+        "Add(Float('-0.5', precision=53), exp(Mul(Rational(1, 3), Symbol('z'), log(Symbol('p', positive=True)))), Mul(Rational(1, 3), Symbol('x'), exp(Mul(Rational(1, 3), Symbol('z'), log(Symbol('p', positive=True)))), log(Symbol('p', positive=True))), Mul(Rational(1, 18), Pow(Symbol('x'), Integer(2)), exp(Mul(Rational(1, 3), Symbol('z'), log(Symbol('p', positive=True)))), Pow(log(Symbol('p', positive=True)), Integer(2))), Mul(Integer(-1), Pow(Symbol('n', negative=True), Rational(1, 2))), Order(Pow(Symbol('x'), Integer(3)), Tuple(Symbol('x'), Integer(0))))"
+      ],
+      "master": [
+        "err",
+        "NotImplementedError"
+      ]
+    },
+    "1794851328:198": {
+      "case": {
+        "desc": [
+          "add",
+          [
+            "fn",
+            "sqrt",
+            [
+              "div",
+              [
+                "mul",
+                [
+                  "sym",
+                  "r"
+                ],
+                [
+                  "int",
+                  10
+                ]
+              ],
+              [
+                "div",
+                [
+                  "rat",
+                  7,
+                  3
+                ],
+                [
+                  "rat",
+                  -1,
+                  2
+                ]
+              ]
+            ]
+          ],
+          [
+            "add",
+            [
+              "add",
+              [
+                "sym",
+                "p"
+              ],
+              [
+                "pow",
+                [
+                  "sym",
+                  "x"
+                ],
+                [
+                  "sym",
+                  "y"
+                ]
+              ]
+            ],
+            [
+              "fn",
+              "Min",
+              [
+                "pow",
+                [
+                  "sym",
+                  "x"
+                ],
+                [
+                  "int",
+                  2
+                ]
+              ],
+              [
+                "fn",
+                "tan",
+                [
+                  "int",
+                  12
+                ]
+              ]
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "nseries",
+        "arg": null,
+        "seed": 1794851328,
+        "index": 198
+      },
+      "branch_case": {
+        "desc": [
+          "add",
+          [
+            "fn",
+            "sqrt",
+            [
+              "div",
+              [
+                "mul",
+                [
+                  "sym",
+                  "r"
+                ],
+                [
+                  "int",
+                  10
+                ]
+              ],
+              [
+                "div",
+                [
+                  "rat",
+                  7,
+                  3
+                ],
+                [
+                  "rat",
+                  -1,
+                  2
+                ]
+              ]
+            ]
+          ],
+          [
+            "add",
+            [
+              "add",
+              [
+                "sym",
+                "p"
+              ],
+              [
+                "pow",
+                [
+                  "sym",
+                  "x"
+                ],
+                [
+                  "sym",
+                  "y"
+                ]
+              ]
+            ],
+            [
+              "fn",
+              "tan",
+              [
+                "int",
+                12
+              ]
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "nseries",
+        "arg": null,
+        "seed": 1794851328,
+        "index": 198
+      },
+      "branch_node": [
+        "fn",
+        "Min",
+        [
+          "pow",
+          [
+            "sym",
+            "x"
+          ],
+          [
+            "int",
+            2
+          ]
+        ],
+        [
+          "fn",
+          "tan",
+          [
+            "int",
+            12
+          ]
+        ]
+      ],
+      "choice": 1,
+      "certificate": "tan(12) < 0 <= x**2 for real x",
+      "old": [
+        "err",
+        "NotImplementedError"
+      ],
+      "expected": [
+        "ok",
+        "Add(Symbol('p', positive=True), Pow(Symbol('x'), Symbol('y')), Mul(Rational(1, 7), Pow(Integer(105), Rational(1, 2)), Pow(Mul(Integer(-1), Symbol('r', real=True)), Rational(1, 2))), tan(Integer(12)))"
+      ],
+      "master": [
+        "err",
+        "NotImplementedError"
+      ]
+    },
+    "1794871087:2": {
+      "case": {
+        "desc": [
+          "mul",
+          [
+            "fn",
+            "sin",
+            [
+              "sym",
+              "x"
+            ]
+          ],
+          [
+            "fn",
+            "Max",
+            [
+              "float",
+              "0.5",
+              null
+            ],
+            [
+              "sym",
+              "x"
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "nseries",
+        "arg": null,
+        "seed": 1794871087,
+        "index": 2
+      },
+      "branch_case": {
+        "desc": [
+          "mul",
+          [
+            "fn",
+            "sin",
+            [
+              "sym",
+              "x"
+            ]
+          ],
+          [
+            "float",
+            "0.5",
+            null
+          ]
+        ],
+        "kind": "expr",
+        "op": "nseries",
+        "arg": null,
+        "seed": 1794871087,
+        "index": 2
+      },
+      "branch_node": [
+        "fn",
+        "Max",
+        [
+          "float",
+          "0.5",
+          null
+        ],
+        [
+          "sym",
+          "x"
+        ]
+      ],
+      "choice": 0,
+      "certificate": "0 < x < Float(0.5)",
+      "old": [
+        "err",
+        "NotImplementedError"
+      ],
+      "expected": [
+        "ok",
+        "Add(Mul(Float('0.5', precision=53), Symbol('x')), Order(Pow(Symbol('x'), Integer(3)), Tuple(Symbol('x'), Integer(0))))"
+      ],
+      "master": [
+        "err",
+        "NotImplementedError"
+      ]
+    },
+    "actual-minimum": {
+      "case": {
+        "desc": [
+          "fn",
+          "Min",
+          [
+            "sym",
+            "x"
+          ],
+          [
+            "int",
+            1
+          ]
+        ],
+        "kind": "expr",
+        "op": "series",
+        "arg": [
+          "0",
+          4
+        ],
+        "seed": 1794871047,
+        "index": 142
+      },
+      "branch_case": {
+        "desc": [
+          "sym",
+          "x"
+        ],
+        "kind": "expr",
+        "op": "series",
+        "arg": [
+          "0",
+          4
+        ],
+        "seed": 1794871047,
+        "index": 142
+      },
+      "branch_node": [
+        "fn",
+        "Min",
+        [
+          "sym",
+          "x"
+        ],
+        [
+          "int",
+          1
+        ]
+      ],
+      "choice": 0,
+      "certificate": "0 < x < 1/2; Min(x,1)=x",
+      "old": [
+        "err",
+        "NotImplementedError"
+      ],
+      "expected": [
+        "ok",
+        "Symbol('x')"
+      ]
+    }
+  }
+}

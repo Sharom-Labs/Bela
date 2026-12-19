@@ -1,0 +1,373 @@
+//! `_eval_evalf` of the special functions: mpmath's functions (ported in
+//! `bela_mp::special`), and the overrides of SymPy's classes (`Ei` on
+//! the negative real axis, `Li`, `dirichlet_eta`, the incomplete gamma
+//! functions, `meijerg`'s branch, the polar helpers).
+//!
+//! The class payload uses the kernel's generic numeric conversion bridge.
+#[allow(unused_imports)]
+use crate::prelude::*;
+
+use super::*;
+use crate::build::evalf::numeric_bridge::{from_num, to_num};
+use crate::build::hyper_node::{hyper_parts, meijerg_parts};
+use crate::number::Integer;
+use bela_mp::special::{self as sp, Num};
+
+/// `Context` methods of this module (an extension trait: inherent
+/// methods cannot be added to the kernel's type from this crate).
+pub trait NumericPayloadsSpecialNumericContext {
+    /// `meijerg(args)` at the polar argument `znum*exp_polar(I*branch)`,
+    /// `znum` a number on the principal branch and `branch` real: the tail
+    /// of `meijerg._eval_evalf`. The integral branch check (bela) calls it
+    /// with `znum` and `branch` read off an argument whose substitution
+    /// distributed the polar factor over a sum.
+    fn meijerg_branch_value(
+        &self,
+        args: &[Expr],
+        znum: &Expr,
+        branch: &Expr,
+        prec: i64,
+    ) -> Option<Expr>;
+    /// `hyper(args)` at the number `z` in place of its argument, as
+    /// `Function._eval_evalf` evaluates it (the integral branch check).
+    fn hyper_value_at(&self, args: &[Expr], z: &Expr, prec: i64) -> Option<Expr>;
+    /// `jn_zeros(n, k, dps=dps)`: the first `k` zeros of `jn(n, z)`,
+    /// `besseljzero(n + 0.5, l)` at mpmath's default precision.
+    fn jn_zeros(&self, n: f64, k: &Integer, dps: i64) -> crate::Result<Vec<Expr>>;
+}
+
+impl NumericPayloadsSpecialNumericContext for crate::Context {
+    fn meijerg_branch_value(
+        &self,
+        args: &[Expr],
+        znum: &Expr,
+        branch: &Expr,
+        prec: i64,
+    ) -> Option<Expr> {
+        let pi = self.special(Special::Pi);
+        let q = self.func_(Func::Abs, vec![self.div_(branch, &pi)]);
+        let n = self.add_(vec![self.func_(Func::Ceiling, vec![q]), self.one()]);
+        let ib = self.div_(&self.mul_(vec![self.imaginary_unit(), branch.clone()]), &n);
+        let znum = self.mul_(vec![
+            self.pow_(znum, &self.div_(&self.one(), &n)),
+            self.func_(Func::Exp, vec![ib]),
+        ]);
+        let zv = self.sp_arg(&znum, prec)?;
+        let r = self.sp_arg(&self.div_(&self.one(), &n), prec)?;
+        let [an, ao, bm, bo] = meijerg_parts(args);
+        let (an, ao) = (self.sp_args(an, prec)?, self.sp_args(ao, prec)?);
+        let (bm, bo) = (self.sp_args(bm, prec)?, self.sp_args(bo, prec)?);
+        self.sp_value(sp::meijerg(&an, &ao, &bm, &bo, &zv, &r, prec), prec)
+    }
+    fn hyper_value_at(&self, args: &[Expr], z: &Expr, prec: i64) -> Option<Expr> {
+        let mut args = args.to_vec();
+        *args.last_mut()? = z.clone();
+        self.sp_mpmath(Func::Hyper, &args, prec)
+    }
+    fn jn_zeros(&self, n: f64, k: &Integer, dps: i64) -> crate::Result<Vec<Expr>> {
+        let prec = mp::dps_to_prec(dps);
+        // range(1, k + 1) is empty for every negative integer, including
+        // counts outside machine range. Do not narrow before this decision.
+        if k.is_negative() {
+            return Ok(vec![]);
+        }
+        let k = k.to_i64().ok_or_else(|| {
+            crate::Error::Overflow("Python int too large to convert to C long".into())
+        })? as u64;
+        let v = Num::R(mp::from_float(n + 0.5, 53, RND));
+        (1..=k)
+            .map(|l| {
+                let r = sp::besseljzero(&v, l, 53)
+                    .map_err(|e| crate::Error::InvalidArgument(format!("{e:?}")))?;
+                Ok(self.mpmath_expr(from_num(r), prec))
+            })
+            .collect()
+    }
+}
+
+/// `Context` methods of this module (an extension trait: inherent
+/// methods cannot be added to the kernel's type from this crate).
+pub trait NumericPayloadsSpecialNumericContextInternal {
+    /// `Function._eval_evalf` of a special function: mpmath's function of
+    /// the arguments at five extra bits, at `prec`.
+    fn sp_mpmath(&self, f: Func, args: &[Expr], prec: i64) -> Option<Expr>;
+    /// `Function._eval_evalf` of an orthogonal polynomial of any degree:
+    /// mpmath's `legendre`, `legenp`, `hermite`, `chebyt`, `chebyu`,
+    /// `gegenbauer` or `jacobi` of the arguments at five extra bits.
+    fn orthopoly_evalf(&self, f: Func, args: &[Expr], prec: i64) -> Option<Expr>;
+    /// `Function._eval_evalf` of `zeta(s, a)`: `mpmath.zeta(s, a)` of the
+    /// arguments at five extra bits, including numeric poles and exceptions.
+    fn hurwitz_mpmath(&self, args: &[Expr], prec: i64) -> Option<Expr>;
+    /// `f(*args)._eval_evalf(prec)` of a special function.
+    fn special_eval_evalf_run(&self, f: Func, args: &[Expr], prec: i64) -> Option<Expr>;
+    /// `meijerg._eval_evalf`: the branch of the argument goes into `r`.
+    fn meijerg_evalf(&self, args: &[Expr], prec: i64) -> Option<Expr>;
+}
+
+impl NumericPayloadsSpecialNumericContextInternal for crate::Context {
+    fn sp_mpmath(&self, f: Func, args: &[Expr], prec: i64) -> Option<Expr> {
+        use Func as F;
+        if f == F::Hyper {
+            let (ap, bq, z) = hyper_parts(args);
+            let (ap, bq) = (self.sp_args(ap, prec + 5)?, self.sp_args(bq, prec + 5)?);
+            let z = self.sp_arg(z, prec + 5)?;
+            return self.sp_value(sp::hyper(&ap, &bq, &z, prec), prec);
+        }
+        if matches!(
+            f,
+            F::JacobiSn | F::JacobiCn | F::JacobiDn | F::JacobiAmplitude
+        ) {
+            return crate::jacobi_elliptic::evalf(self, f, args, prec);
+        }
+        let a = self.sp_function_args(args, prec + 5)?;
+        let v = match f {
+            F::Erf => sp::erf(&a[0], prec),
+            F::Erfc => sp::erfc(&a[0], prec),
+            F::Erfi => sp::erfi(&a[0], prec),
+            F::Erfinv => sp::erfinv(&a[0], prec),
+            F::Ei => sp::ei(&a[0], prec),
+            F::Expint => sp::expint(&a[0], &a[1], prec),
+            F::LogIntegral => sp::li(&a[0], false, prec),
+            F::Si => sp::si(&a[0], prec),
+            F::Ci => sp::ci(&a[0], prec),
+            F::Shi => sp::shi(&a[0], prec),
+            F::Chi => sp::chi(&a[0], prec),
+            F::Fresnels => sp::fresnels(&a[0], prec),
+            F::Fresnelc => sp::fresnelc(&a[0], prec),
+            F::Polylog => sp::polylog(&a[0], &a[1], prec),
+            F::Lerchphi => sp::lerchphi(&a[0], &a[1], &a[2], prec),
+            F::Stieltjes => {
+                let one = Num::R(Mpf::one());
+                sp::stieltjes(&a[0], a.get(1).unwrap_or(&one), prec)
+            }
+            F::Appellf1 => sp::appellf1(&a[0], &a[1], &a[2], &a[3], &a[4], &a[5], prec),
+            // betainc_mpmath_fix
+            F::Betainc | F::BetaincRegularized => {
+                if a[2] == a[3] {
+                    Ok(Num::R(Mpf::zero()))
+                } else {
+                    let reg = f == F::BetaincRegularized;
+                    sp::betainc(&a[0], &a[1], &a[2], &a[3], reg, prec)
+                }
+            }
+            F::Besselj => sp::besselj(&a[0], &a[1], prec),
+            F::Bessely => sp::bessely(&a[0], &a[1], prec),
+            F::Besseli => sp::besseli(&a[0], &a[1], prec),
+            F::Besselk => sp::besselk(&a[0], &a[1], prec),
+            F::Hankel1 => sp::hankel1(&a[0], &a[1], prec),
+            F::Hankel2 => sp::hankel2(&a[0], &a[1], prec),
+            F::Airyai => sp::airyai(&a[0], 0, prec),
+            F::Airybi => sp::airybi(&a[0], 0, prec),
+            F::EllipticK => sp::ellipk(&a[0], prec),
+            F::EllipticF => sp::ellipf(&a[0], &a[1], prec),
+            F::EllipticE => match a.len() {
+                1 => sp::ellipe(None, &a[0], prec),
+                _ => sp::ellipe(Some(&a[0]), &a[1], prec),
+            },
+            F::EllipticPi => match a.len() {
+                2 => sp::ellippi(&a[0], None, &a[1], prec),
+                _ => sp::ellippi(&a[0], Some(&a[1]), &a[2], prec),
+            },
+            F::LambertW => {
+                let k = match args.get(1).map(Expr::node) {
+                    None => 0,
+                    Some(Node::Number(crate::number::Number::Integer(k))) => k.to_i64()?,
+                    Some(_) => return None,
+                };
+                sp::lambertw(&a[0], k, prec)
+            }
+            _ => return None,
+        };
+        self.sp_value(v, prec)
+    }
+    fn orthopoly_evalf(&self, f: Func, args: &[Expr], prec: i64) -> Option<Expr> {
+        use Func as F;
+        if !matches!(
+            f,
+            F::Legendre
+                | F::AssocLegendre
+                | F::Hermite
+                | F::ChebyshevT
+                | F::ChebyshevU
+                | F::Gegenbauer
+                | F::Jacobi
+        ) {
+            return None;
+        }
+        let a = self.sp_function_args(args, prec + 5)?;
+        let v = match f {
+            F::Legendre => sp::legendre(&a[0], &a[1], prec),
+            F::AssocLegendre => sp::legenp(&a[0], &a[1], &a[2], prec),
+            F::Hermite => sp::hermite(&a[0], &a[1], prec),
+            F::ChebyshevT => sp::chebyt(&a[0], &a[1], prec),
+            F::ChebyshevU => sp::chebyu(&a[0], &a[1], prec),
+            F::Gegenbauer => sp::gegenbauer(&a[0], &a[1], &a[2], prec),
+            _ => sp::jacobi(&a[0], &a[1], &a[2], &a[3], prec),
+        };
+        self.sp_value(v, prec)
+    }
+    fn hurwitz_mpmath(&self, args: &[Expr], prec: i64) -> Option<Expr> {
+        let a = self.sp_function_args(args, prec + 5)?;
+        let v = match sp::zeta(&a[0], &a[1], prec) {
+            Ok(value) => value,
+            Err(error) => {
+                let error = if error == sp::NO_CONVERGENCE {
+                    crate::Error::NoConvergence("zeta: too much cancellation".into())
+                } else if error == bela_mp::mpf::MpError::ZeroDivision {
+                    crate::Error::ZeroDivision(String::new())
+                } else {
+                    return self.sp_value(Err(error), prec);
+                };
+                crate::build::defer_error(error);
+                return None;
+            }
+        };
+        let (re, im) = match &v {
+            Num::R(m) => (m.clone(), Mpf::zero()),
+            Num::C(z) => z.clone(),
+        };
+        if re.is_nan() && (im.is_nan() || im.is_zero()) {
+            return Some(self.nan());
+        }
+        if re.is_nan() {
+            return None;
+        }
+        self.sp_value(Ok(v), prec)
+    }
+    fn special_eval_evalf_run(&self, f: Func, args: &[Expr], prec: i64) -> Option<Expr> {
+        use Func as F;
+        match f {
+            // digamma/trigamma._eval_evalf: polygamma(k, z).evalf()
+            F::Digamma | F::Trigamma => {
+                let k = self.int(if f == F::Digamma { 0 } else { 1 });
+                let p = self.func_(F::Polygamma, vec![k, args[0].clone()]);
+                self.eval_evalf(&p, prec)
+            }
+            // Li._eval_evalf: self.rewrite(li).evalf(prec)
+            F::OffsetLogIntegral => {
+                let r = self.sub_(
+                    &self.func_(F::LogIntegral, vec![args[0].clone()]),
+                    &self.func_(F::LogIntegral, vec![self.int(2)]),
+                );
+                self.eval_evalf(&r, prec)
+            }
+            // dirichlet_eta._eval_evalf: self.rewrite(zeta)._eval_evalf(prec)
+            F::DirichletEta => {
+                if !args.iter().all(is_number) {
+                    return None;
+                }
+                // This is the existing function's numeric override. Running
+                // its constructor here re-enters automatic Float evaluation.
+                let e = self.intern(Node::Func(f, args.to_vec().into()));
+                let r = self.rewrite(&e, bela_core::rewrite::Target::Zeta).ok()?;
+                self.eval_evalf(&r, prec)
+            }
+            // Ei._eval_evalf: on the branch through polar_lift(-1), add I*pi
+            F::Ei => {
+                // `self.args[0]/polar_lift(-1)` first, by Python's operator
+                // (an AccumBounds argument raises ValueError there).
+                let pl = self.func_(F::PolarLift, vec![self.int(-1)]);
+                let q = match self.py_div(&args[0], &pl) {
+                    Ok(q) => q,
+                    Err(e) => {
+                        crate::build::defer_error(e);
+                        return None;
+                    }
+                };
+                let positive = facts(&q).positive() == Some(true);
+                let v = self.sp_mpmath(f, args, prec)?;
+                if positive {
+                    let ipi = self.mul_(vec![self.imaginary_unit(), self.special(Special::Pi)]);
+                    let ipi = self.eval_evalf(&ipi, prec)?;
+                    return Some(self.add_(vec![v, ipi]));
+                }
+                Some(v)
+            }
+            // gammainc(a, z, inf) and gammainc(a, 0, z), at `prec`
+            F::Uppergamma | F::Lowergamma => {
+                if !args.iter().all(is_number) {
+                    return None;
+                }
+                // Unlike Function._eval_evalf's argument-conversion try block,
+                // incomplete gamma's override lets conversion ValueErrors out.
+                let arg = |x: &Expr| self.to_mpmath_checked(x, prec, true).map(to_num);
+                let a = arg(&args[0])?;
+                let z = arg(&args[1])?;
+                let v = if f == F::Uppergamma {
+                    sp::gammainc(&a, Some(&z), Some(&Num::R(Mpf::inf())), false, prec)
+                } else {
+                    sp::gammainc(&a, Some(&Num::R(Mpf::zero())), Some(&z), false, prec)
+                };
+                self.sp_value(v, prec)
+            }
+            F::Meijerg => self.meijerg_evalf(args, prec),
+            // airyaiprime._eval_evalf: mp.airyai(z, derivative=1) at `prec`
+            F::Airyaiprime | F::Airybiprime => {
+                let z = self.sp_arg(&args[0], prec)?;
+                let v = if f == F::Airyaiprime {
+                    sp::airyai(&z, 1, prec)
+                } else {
+                    sp::airybi(&z, 1, prec)
+                };
+                self.sp_value(v, prec)
+            }
+            // jn._eval_evalf: self.rewrite(besselj)._eval_evalf(prec)
+            F::Jn | F::Yn | F::Hn1 | F::Hn2 => {
+                if !crate::build::func_util::is_integer_lit(&args[0]) {
+                    return None;
+                }
+                let g = if f == F::Yn { F::Bessely } else { F::Besselj };
+                let e = self.intern(Node::Func(f, args.to_vec().into()));
+                let r = self.rewrite(&e, bela_core::rewrite::Target::Fn(g)).ok()?;
+                self.eval_evalf(&r, prec)
+            }
+            F::Marcumq | F::BesseliTractable | F::BesselkTractable => None,
+            F::Erf2 | F::Erfcinv | F::Erf2inv | F::Erfs | F::Eis | F::RiemannXi => None,
+            _ => self.sp_mpmath(f, args, prec),
+        }
+    }
+    fn meijerg_evalf(&self, args: &[Expr], prec: i64) -> Option<Expr> {
+        let z = &args[2];
+        let znum = self.eval_evalf(z, prec).unwrap_or_else(|| z.clone());
+        let mut branch = self.zero();
+        let mut znum = znum;
+        let factors = self.make_mul_args(&znum);
+        let polar: Vec<&Expr> = factors
+            .iter()
+            .filter(|x| matches!(x.node(), Node::Func(Func::ExpPolar, _)))
+            .collect();
+        if !polar.is_empty() {
+            if polar.len() != 1 {
+                return None;
+            }
+            branch = self.div_(&polar[0].args()[0], &self.imaginary_unit());
+            let rest: Vec<Expr> = factors
+                .iter()
+                .filter(|x| !matches!(x.node(), Node::Func(Func::ExpPolar, _)))
+                .cloned()
+                .collect();
+            znum = self.mul_(rest);
+        }
+        self.meijerg_branch_value(args, &znum, &branch, prec)
+    }
+}
+
+#[cfg(test)]
+mod count_tests {
+    use super::*;
+    use crate::expr::Context;
+
+    #[test]
+    fn jn_zeros_nonpositive_counts_are_empty_before_narrowing() {
+        crate::install();
+        let c = Context::new();
+        for count in [
+            Integer::from(-1),
+            Integer::from(-2),
+            Integer::from_big("-1000000000000000000000000000000".parse().unwrap()),
+            Integer::ZERO,
+        ] {
+            assert!(c.jn_zeros(0.0, &count, 15).unwrap().is_empty());
+        }
+    }
+}

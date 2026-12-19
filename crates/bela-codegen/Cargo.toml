@@ -1,0 +1,25 @@
+[package]
+name = "bela-codegen"
+description = "bela common subexpression elimination and code generation"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+bela-matrices.workspace = true
+bela-core.workspace = true
+indexmap = "2"
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+bela-polys-factor.workspace = true
+bela-logic.workspace = true
+bela-sets.workspace = true
+bela-special.workspace = true
+bela-polytools.workspace = true
+bela-matrix.workspace = true
+proptest = "1.11"
+bela-mp.workspace = true

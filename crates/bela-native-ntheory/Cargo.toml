@@ -1,0 +1,35 @@
+[package]
+name = "bela-native-ntheory"
+description = "ntheory operations of the shared native API"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+doctest = false
+test = false
+
+[dependencies]
+bela-native-poly-values.workspace = true
+bela-native-base.workspace = true
+bela-core.workspace = true
+bela-sets.workspace = true
+# prep-N7
+bela-native-ntheory-support.workspace = true
+bela-ntheory = { path = "../bela-ntheory" }
+bela-polys.workspace = true
+num-bigint = "0.4"
+num-integer = "0.1.47"
+num-rational = "0.4"
+num-traits = "0.2.19"
+
+# combine: phase-two continued-fraction extension traits.
+bela-simplify.workspace = true
+
+[build-dependencies]
+bela-native-build.workspace = true
+
+[lints]
+workspace = true

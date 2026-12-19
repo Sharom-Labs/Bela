@@ -1,0 +1,407 @@
+{
+  "legacy_id": "1794824369:221",
+  "source_head": "bc581fa5b8c4d611bdedbf7c50af67c990625c45",
+  "shrink": {
+    "before_cost": 17,
+    "after_cost": 12,
+    "tries": 80
+  },
+  "cases": [
+    {
+      "id": "original",
+      "legacy_id": "1794824369:221",
+      "case": {
+        "desc": [
+          "bool",
+          "Equivalent",
+          [
+            "rel",
+            "Gt",
+            [
+              "int",
+              6
+            ],
+            [
+              "mul",
+              [
+                "float",
+                "-2.5",
+                5
+              ],
+              [
+                "sym",
+                "y"
+              ]
+            ]
+          ],
+          [
+            "bool",
+            "Xor",
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "rel",
+              "Lt",
+              [
+                "rat",
+                2,
+                3
+              ],
+              [
+                "sym",
+                "y"
+              ]
+            ]
+          ]
+        ],
+        "kind": "bool",
+        "op": "simplify",
+        "arg": null,
+        "seed": 1794824369,
+        "index": 221
+      },
+      "sympy": [
+        "ok",
+        "Or(LessThan(Symbol('y'), Float('-2.4000015', precision=20)), And(StrictGreaterThan(Symbol('y'), Rational(2, 3)), StrictLessThan(Symbol('y'), oo)))"
+      ],
+      "reviewed": [
+        "ok",
+        "Or(LessThan(Symbol('y'), Float('-2.4000015', precision=20)), StrictGreaterThan(Symbol('y'), Rational(2, 3)))"
+      ]
+    },
+    {
+      "id": "actual-shrink",
+      "legacy_id": "1794824369:221",
+      "case": {
+        "desc": [
+          "bool",
+          "Equivalent",
+          [
+            "rel",
+            "Gt",
+            [
+              "int",
+              0
+            ],
+            [
+              "mul",
+              [
+                "int",
+                -1
+              ],
+              [
+                "sym",
+                "y"
+              ]
+            ]
+          ],
+          [
+            "rel",
+            "Lt",
+            [
+              "rat",
+              2,
+              3
+            ],
+            [
+              "sym",
+              "y"
+            ]
+          ]
+        ],
+        "kind": "bool",
+        "op": "simplify",
+        "arg": null,
+        "seed": 1794824369,
+        "index": 221
+      },
+      "sympy": [
+        "ok",
+        "Or(LessThan(Symbol('y'), Integer(0)), And(StrictGreaterThan(Symbol('y'), Rational(2, 3)), StrictLessThan(Symbol('y'), oo)))"
+      ],
+      "reviewed": [
+        "ok",
+        "Or(LessThan(Symbol('y'), Integer(0)), StrictGreaterThan(Symbol('y'), Rational(2, 3)))"
+      ]
+    }
+  ],
+  "definition_proof": {
+    "rows": [
+      {
+        "label": "original",
+        "engine": "sympy",
+        "input": "Equivalent(StrictLessThan(Rational(2, 3), Symbol('y')), StrictGreaterThan(Integer(6), Mul(Integer(-1), Float('2.5', precision=20), Symbol('y'))))",
+        "result": "Or(LessThan(Symbol('y'), Float('-2.4000015', precision=20)), And(StrictGreaterThan(Symbol('y'), Rational(2, 3)), StrictLessThan(Symbol('y'), oo)))",
+        "points": [
+          {
+            "name": "positive-infinity",
+            "before": "true",
+            "after": "false"
+          },
+          {
+            "name": "negative-infinity",
+            "before": "true",
+            "after": "true"
+          },
+          {
+            "name": "exact-threshold",
+            "before": "true",
+            "after": "true"
+          },
+          {
+            "name": "below-threshold-22",
+            "before": "true",
+            "after": "true"
+          },
+          {
+            "name": "below-threshold-20",
+            "before": "true",
+            "after": "true"
+          },
+          {
+            "name": "above-threshold-22",
+            "before": "true",
+            "after": "true"
+          }
+        ]
+      },
+      {
+        "label": "original",
+        "engine": "sympy_bela",
+        "input": "Equivalent(StrictLessThan(Rational(2, 3), Symbol('y')), StrictGreaterThan(Integer(6), Mul(Integer(-1), Float('2.5', precision=20), Symbol('y'))))",
+        "result": "Or(LessThan(Symbol('y'), Float('-2.4000015', precision=20)), StrictGreaterThan(Symbol('y'), Rational(2, 3)))",
+        "points": [
+          {
+            "name": "positive-infinity",
+            "before": "true",
+            "after": "true"
+          },
+          {
+            "name": "negative-infinity",
+            "before": "true",
+            "after": "true"
+          },
+          {
+            "name": "exact-threshold",
+            "before": "true",
+            "after": "true"
+          },
+          {
+            "name": "below-threshold-22",
+            "before": "true",
+            "after": "true"
+          },
+          {
+            "name": "below-threshold-20",
+            "before": "true",
+            "after": "true"
+          },
+          {
+            "name": "above-threshold-22",
+            "before": "true",
+            "after": "true"
+          }
+        ]
+      },
+      {
+        "label": "actual-shrink",
+        "engine": "sympy",
+        "input": "Equivalent(StrictLessThan(Rational(2, 3), Symbol('y')), StrictGreaterThan(Integer(0), Mul(Integer(-1), Symbol('y'))))",
+        "result": "Or(LessThan(Symbol('y'), Integer(0)), And(StrictGreaterThan(Symbol('y'), Rational(2, 3)), StrictLessThan(Symbol('y'), oo)))",
+        "points": [
+          {
+            "name": "positive-infinity",
+            "before": "true",
+            "after": "false"
+          },
+          {
+            "name": "negative-infinity",
+            "before": "true",
+            "after": "true"
+          },
+          {
+            "name": "exact-threshold",
+            "before": "true",
+            "after": "true"
+          },
+          {
+            "name": "below-threshold-22",
+            "before": "true",
+            "after": "true"
+          },
+          {
+            "name": "below-threshold-20",
+            "before": "true",
+            "after": "true"
+          },
+          {
+            "name": "above-threshold-22",
+            "before": "true",
+            "after": "true"
+          }
+        ]
+      },
+      {
+        "label": "actual-shrink",
+        "engine": "sympy_bela",
+        "input": "Equivalent(StrictLessThan(Rational(2, 3), Symbol('y')), StrictGreaterThan(Integer(0), Mul(Integer(-1), Symbol('y'))))",
+        "result": "Or(LessThan(Symbol('y'), Integer(0)), StrictGreaterThan(Symbol('y'), Rational(2, 3)))",
+        "points": [
+          {
+            "name": "positive-infinity",
+            "before": "true",
+            "after": "true"
+          },
+          {
+            "name": "negative-infinity",
+            "before": "true",
+            "after": "true"
+          },
+          {
+            "name": "exact-threshold",
+            "before": "true",
+            "after": "true"
+          },
+          {
+            "name": "below-threshold-22",
+            "before": "true",
+            "after": "true"
+          },
+          {
+            "name": "below-threshold-20",
+            "before": "true",
+            "after": "true"
+          },
+          {
+            "name": "above-threshold-22",
+            "before": "true",
+            "after": "true"
+          }
+        ]
+      }
+    ],
+    "finite_witness": {
+      "precision_bits": 384,
+      "y": "[-2.400000238418579101562500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000 +/- 1.63e-115]",
+      "first_residual": "[-5.96046447753906250000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000e-7 +/- 6.60e-115]",
+      "second_residual": "[-3.066666905085245768229166666666666666666666666666666666666666666666666666666666666666666666666666666666666666666667 +/- 6.91e-115]",
+      "equivalent_truth": true
+    }
+  },
+  "confirmation": [
+    {
+      "seed": 0,
+      "id": "original",
+      "sympy": [
+        "ok",
+        "Or(LessThan(Symbol('y'), Float('-2.4000015', precision=20)), And(StrictGreaterThan(Symbol('y'), Rational(2, 3)), StrictLessThan(Symbol('y'), oo)))"
+      ],
+      "sympy_t": 0.6552,
+      "sympy_bela": [
+        "ok",
+        "Or(LessThan(Symbol('y'), Float('-2.4000015', precision=20)), StrictGreaterThan(Symbol('y'), Rational(2, 3)))"
+      ],
+      "bela_t": 0.8062,
+      "self_check": {
+        "status": "not-applicable"
+      },
+      "self_check_t": 0.2044
+    },
+    {
+      "seed": 0,
+      "id": "actual-shrink",
+      "sympy": [
+        "ok",
+        "Or(LessThan(Symbol('y'), Integer(0)), And(StrictGreaterThan(Symbol('y'), Rational(2, 3)), StrictLessThan(Symbol('y'), oo)))"
+      ],
+      "sympy_t": 0.3194,
+      "sympy_bela": [
+        "ok",
+        "Or(LessThan(Symbol('y'), Integer(0)), StrictGreaterThan(Symbol('y'), Rational(2, 3)))"
+      ],
+      "bela_t": 0.0012,
+      "self_check": {
+        "status": "not-applicable"
+      },
+      "self_check_t": 0.0005
+    },
+    {
+      "seed": 1,
+      "id": "original",
+      "sympy": [
+        "ok",
+        "Or(LessThan(Symbol('y'), Float('-2.4000015', precision=20)), And(StrictGreaterThan(Symbol('y'), Rational(2, 3)), StrictLessThan(Symbol('y'), oo)))"
+      ],
+      "sympy_t": 0.6026,
+      "sympy_bela": [
+        "ok",
+        "Or(LessThan(Symbol('y'), Float('-2.4000015', precision=20)), StrictGreaterThan(Symbol('y'), Rational(2, 3)))"
+      ],
+      "bela_t": 0.3535,
+      "self_check": {
+        "status": "not-applicable"
+      },
+      "self_check_t": 0.1213
+    },
+    {
+      "seed": 1,
+      "id": "actual-shrink",
+      "sympy": [
+        "ok",
+        "Or(LessThan(Symbol('y'), Integer(0)), And(StrictGreaterThan(Symbol('y'), Rational(2, 3)), StrictLessThan(Symbol('y'), oo)))"
+      ],
+      "sympy_t": 0.3591,
+      "sympy_bela": [
+        "ok",
+        "Or(LessThan(Symbol('y'), Integer(0)), StrictGreaterThan(Symbol('y'), Rational(2, 3)))"
+      ],
+      "bela_t": 0.001,
+      "self_check": {
+        "status": "not-applicable"
+      },
+      "self_check_t": 0.0004
+    },
+    {
+      "seed": 42,
+      "id": "original",
+      "sympy": [
+        "ok",
+        "Or(LessThan(Symbol('y'), Float('-2.4000015', precision=20)), And(StrictGreaterThan(Symbol('y'), Rational(2, 3)), StrictLessThan(Symbol('y'), oo)))"
+      ],
+      "sympy_t": 0.6107,
+      "sympy_bela": [
+        "ok",
+        "Or(LessThan(Symbol('y'), Float('-2.4000015', precision=20)), StrictGreaterThan(Symbol('y'), Rational(2, 3)))"
+      ],
+      "bela_t": 0.2854,
+      "self_check": {
+        "status": "not-applicable"
+      },
+      "self_check_t": 0.1143
+    },
+    {
+      "seed": 42,
+      "id": "actual-shrink",
+      "sympy": [
+        "ok",
+        "Or(LessThan(Symbol('y'), Integer(0)), And(StrictGreaterThan(Symbol('y'), Rational(2, 3)), StrictLessThan(Symbol('y'), oo)))"
+      ],
+      "sympy_t": 0.346,
+      "sympy_bela": [
+        "ok",
+        "Or(LessThan(Symbol('y'), Integer(0)), StrictGreaterThan(Symbol('y'), Rational(2, 3)))"
+      ],
+      "bela_t": 0.0019,
+      "self_check": {
+        "status": "not-applicable"
+      },
+      "self_check_t": 0.0003
+    }
+  ]
+}

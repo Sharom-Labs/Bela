@@ -1,0 +1,75 @@
+{
+  "certificate": false,
+  "checker": "UnitScale",
+  "context_affinity": "same_context",
+  "cost": "bounded_native",
+  "determinism": "fixed_context_and_thread_parameters",
+  "domain": "bounded rational magnitude and explicit compatible standard unit expressions; SI, MKS, MKSA, cgs_gauss or natural; exact scales only",
+  "evidence": {
+    "audit": {
+      "native": {
+        "crate": "bela-physics",
+        "kinds": {
+          "dropped_affine_offset": 1,
+          "opposite_sign": 112,
+          "shifted_scale": 112,
+          "wrong_dimension": 112
+        },
+        "mutants": 337,
+        "rejected": 337,
+        "test": "unit_conversion_mutations"
+      },
+      "scope": "exact scale and dimension vectors on the admitted units grammar"
+    },
+    "check_supported": false,
+    "completeness_levels": [
+      "unknown"
+    ],
+    "default_minimum": "unsupported",
+    "fails_closed": true,
+    "highest": "proved",
+    "levels": [
+      "proved",
+      "checked",
+      "inconclusive",
+      "unsupported",
+      "failed"
+    ],
+    "minimum_parameter": "minimum_evidence"
+  },
+  "example": "convert_to(36, km/h, m/s, SI) -> 10",
+  "id": "units.convert_to",
+  "name": "ConvertUnits",
+  "owner_lane": "physics",
+  "parameters": [
+    {
+      "name": "value",
+      "required": true,
+      "type": "Expr"
+    },
+    {
+      "name": "source",
+      "required": true,
+      "type": "UnitText"
+    },
+    {
+      "name": "target",
+      "required": true,
+      "type": "UnitText"
+    },
+    {
+      "name": "system",
+      "required": true,
+      "type": "UnitSystem"
+    }
+  ],
+  "purity": "context_read",
+  "result": "Expr",
+  "revision": 1,
+  "side_conditions": "bounded rational magnitude and explicit compatible standard unit expressions; SI, MKS, MKSA, cgs_gauss or natural; exact scales only",
+  "status": "agent_pilot",
+  "summary": "Convert an exact magnitude to the requested target unit.",
+  "surfaces": [],
+  "trace": false,
+  "unknown_conditions": "reject_or_preserve_explicit_guard"
+}

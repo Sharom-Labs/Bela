@@ -1,0 +1,5 @@
+# A pristine copy of this commit; update with `just examples-sync`,
+# never by hand.
+repo: https://github.com/sympy/sympy-notebooks
+commit: 1878319fce86df62bb8944492b8a211e259c8078
+date: 2024-08-16T19:21:16Z

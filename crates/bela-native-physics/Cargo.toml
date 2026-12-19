@@ -1,0 +1,52 @@
+[package]
+name = "bela-native-physics"
+description = "Operation modules of the shared native API: physics"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+doctest = false
+test = false
+
+[dependencies]
+bela-native-polys.workspace = true
+bela-printing.workspace = true
+bela-native-matrix-support.workspace = true
+bela-matrix.workspace = true
+bela-matrices.workspace = true
+bela-vector.workspace = true
+bela-solvers.workspace = true
+bela-ode.workspace = true
+bela-tensor.workspace = true
+bela-physics.workspace = true
+
+bela-native-base.workspace = true
+bela-native-concrete.workspace = true
+bela-native-special.workspace = true
+bela-native-simplify.workspace = true
+bela-native-core-ops.workspace = true
+bela-native-calculus.workspace = true
+bela-core.workspace = true
+bela-polys.workspace = true
+bela-polytools.workspace = true
+bela-ntheory.workspace = true
+num-bigint = "0.4"
+num-rational = "0.4"
+num-traits = "0.2.19"
+
+# combine: canonical operation owners moved by N9/N15.
+bela-native-vector.workspace = true
+bela-native-solvers.workspace = true
+
+# prep-N4/N14
+
+bela-logic.workspace = true
+
+[build-dependencies]
+bela-native-build.workspace = true
+
+[lints]
+workspace = true

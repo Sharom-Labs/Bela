@@ -1,0 +1,13 @@
+sympy.physics.quantum.matrixutils.matrix_tensor_product
+sympy.physics.quantum.qubit.matrix_to_density
+sympy.physics.quantum.identitysearch.is_reducible
+sympy.physics.quantum.identitysearch.random_identity_search
+sympy.physics.quantum.identitysearch.is_scalar_nonsparse_matrix
+sympy.physics.quantum.circuitutils.random_insert
+sympy.physics.quantum.anticommutator.AntiCommutator.doit
+sympy.physics.quantum.commutator.Commutator.doit
+sympy.physics.quantum.circuitutils.random_reduce
+sympy.physics.quantum.anticommutator.AntiCommutator.eval
+sympy.physics.quantum.commutator.Commutator.eval
+sympy.physics.quantum.identitysearch.bfs_identity_search
+sympy.physics.quantum.circuitutils.convert_to_real_indices

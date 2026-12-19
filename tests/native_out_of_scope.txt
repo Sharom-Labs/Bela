@@ -1,0 +1,207 @@
+# Reviewed SymPy coverage exclusions (module.qualname<TAB>category<TAB>reason).
+# Exact targets only, sorted by module.qualname; no patterns or blanket namespaces.
+# private-or-internal: private implementation or undocumented module-local helper.
+# deprecated: explicitly deprecated API, not merely a deprecated argument or option.
+# abstract: abstract/base-class stub, not a concrete operation missing an algorithm.
+# test-infrastructure: testing/doctest harness helpers, not mathematical user APIs.
+# optional-external-backend: optional tool/parser/printer/solver/rendering adapter.
+# This reviewed list may only shrink when SymPy makes an entry public again,
+# or when someone migrates an entry anyway. Remove migrated entries from this
+# list before adding them to the covered guard; stale/overlapping entries fail it.
+# Parsing is postponed, not low-value: see the separate native_deferred.txt.
+sympy.assumptions.ask.register_handler	deprecated	Deprecated since SymPy 1.8; use Predicate multipledispatch registration.
+sympy.assumptions.ask.remove_handler	deprecated	Deprecated since SymPy 1.8; use Predicate multipledispatch registration.
+sympy.assumptions.assume.UndefinedPredicate.add_handler	deprecated	Legacy AskHandler API deprecated since SymPy 1.8.
+sympy.assumptions.assume.UndefinedPredicate.eval	deprecated	Legacy AskHandler evaluation deprecated since SymPy 1.8.
+sympy.assumptions.assume.UndefinedPredicate.remove_handler	deprecated	Legacy AskHandler API deprecated since SymPy 1.8.
+sympy.categories.diagram_drawing.preview_diagram	optional-external-backend	External TeX compilation/viewer integration via printing.preview; text-only diagram generation stays in scope.
+sympy.core.assumptions.make_property	private-or-internal	Module-local factory for private assumption-query properties.
+sympy.core.evalf.as_mpmath	private-or-internal	Module-local numerical-evaluation worker using private precision/options or raw mpf tuples; public API is Expr.evalf/N.
+sympy.core.evalf.do_integral	private-or-internal	Module-local numerical-evaluation worker using private precision/options or raw mpf tuples; public API is Expr.evalf/N.
+sympy.core.evalf.evalf_abs	private-or-internal	Module-local numerical-evaluation worker using private precision/options or raw mpf tuples; public API is Expr.evalf/N.
+sympy.core.evalf.evalf_add	private-or-internal	Module-local numerical-evaluation worker using private precision/options or raw mpf tuples; public API is Expr.evalf/N.
+sympy.core.evalf.evalf_alg_num	private-or-internal	Module-local numerical-evaluation worker using private precision/options or raw mpf tuples; public API is Expr.evalf/N.
+sympy.core.evalf.evalf_atan	private-or-internal	Module-local numerical-evaluation worker using private precision/options or raw mpf tuples; public API is Expr.evalf/N.
+sympy.core.evalf.evalf_ceiling	private-or-internal	Module-local numerical-evaluation worker using private precision/options or raw mpf tuples; public API is Expr.evalf/N.
+sympy.core.evalf.evalf_exp	private-or-internal	Module-local numerical-evaluation worker using private precision/options or raw mpf tuples; public API is Expr.evalf/N.
+sympy.core.evalf.evalf_floor	private-or-internal	Module-local numerical-evaluation worker using private precision/options or raw mpf tuples; public API is Expr.evalf/N.
+sympy.core.evalf.evalf_im	private-or-internal	Module-local numerical-evaluation worker using private precision/options or raw mpf tuples; public API is Expr.evalf/N.
+sympy.core.evalf.evalf_integral	private-or-internal	Module-local numerical-evaluation worker using private precision/options or raw mpf tuples; public API is Expr.evalf/N.
+sympy.core.evalf.evalf_log	private-or-internal	Module-local numerical-evaluation worker using private precision/options or raw mpf tuples; public API is Expr.evalf/N.
+sympy.core.evalf.evalf_mul	private-or-internal	Module-local numerical-evaluation worker using private precision/options or raw mpf tuples; public API is Expr.evalf/N.
+sympy.core.evalf.evalf_piecewise	private-or-internal	Module-local numerical-evaluation worker using private precision/options or raw mpf tuples; public API is Expr.evalf/N.
+sympy.core.evalf.evalf_pow	private-or-internal	Module-local numerical-evaluation worker using private precision/options or raw mpf tuples; public API is Expr.evalf/N.
+sympy.core.evalf.evalf_prod	private-or-internal	Module-local numerical-evaluation worker using private precision/options or raw mpf tuples; public API is Expr.evalf/N.
+sympy.core.evalf.evalf_re	private-or-internal	Module-local numerical-evaluation worker using private precision/options or raw mpf tuples; public API is Expr.evalf/N.
+sympy.core.evalf.evalf_sum	private-or-internal	Module-local numerical-evaluation worker using private precision/options or raw mpf tuples; public API is Expr.evalf/N.
+sympy.core.evalf.evalf_symbol	private-or-internal	Module-local numerical-evaluation worker using private precision/options or raw mpf tuples; public API is Expr.evalf/N.
+sympy.core.evalf.evalf_trig	private-or-internal	Module-local numerical-evaluation worker using private precision/options or raw mpf tuples; public API is Expr.evalf/N.
+sympy.core.evalf.get_abs	private-or-internal	Module-local numerical-evaluation worker using private precision/options or raw mpf tuples; public API is Expr.evalf/N.
+sympy.core.evalf.get_complex_part	private-or-internal	Module-local numerical-evaluation worker using private precision/options or raw mpf tuples; public API is Expr.evalf/N.
+sympy.core.numbers.sympify_complex	private-or-internal	Private sympify-converter registry callback for Python complex values.
+sympy.core.numbers.sympify_fractions	private-or-internal	Private sympify-converter registry callback for fractions.Fraction values.
+sympy.core.numbers.sympify_mpmath	private-or-internal	Private sympify-converter registry callback for mpmath values.
+sympy.functions.special.bessel.assume_integer_order	private-or-internal	Module-local decorator for spherical-Bessel expansion hooks.
+sympy.functions.special.beta_functions.betainc_mpmath_fix	private-or-internal	Module-local mpmath compatibility callback for private incomplete-beta evaluation hooks.
+sympy.geometry.entity.GeometryEntity.intersection	abstract	Base-class hook only raises NotImplementedError; implementations belong to concrete subclasses.
+sympy.geometry.entity.GeometryEntity.is_similar	abstract	Base-class hook only raises NotImplementedError; implementations belong to concrete subclasses.
+sympy.integrals.intpoly.plot_polynomial	optional-external-backend	Matplotlib visualization helper; mathematical data operations remain in scope.
+sympy.integrals.intpoly.plot_polytope	optional-external-backend	Matplotlib visualization helper; mathematical data operations remain in scope.
+sympy.integrals.laplace.DEBUG_WRAP	private-or-internal	Module-local debugging decorator for Laplace implementation tracing.
+sympy.integrals.manualintegrate.Rule.contains_dont_know	abstract	Explicit abstractmethod on a base class; concrete subclasses supply the implementation.
+sympy.integrals.manualintegrate.Rule.eval	abstract	Explicit abstractmethod on a base class; concrete subclasses supply the implementation.
+sympy.integrals.manualintegrate.alternatives	private-or-internal	Module-local manual-integration strategy/callback factory; not the public integration API.
+sympy.integrals.manualintegrate.proxy_rewriter	private-or-internal	Module-local manual-integration strategy/callback factory; not the public integration API.
+sympy.integrals.manualintegrate.trig_rewriter.<locals>.trig_rewriter_rl	private-or-internal	Module-local manual-integration strategy/callback factory; not the public integration API.
+sympy.integrals.manualintegrate.uncurry.<locals>.uncurry_rl	private-or-internal	Module-local manual-integration strategy/callback factory; not the public integration API.
+sympy.integrals.transforms.FourierTypeTransform.a	abstract	Base-class hook only raises NotImplementedError; implementations belong to concrete subclasses.
+sympy.integrals.transforms.FourierTypeTransform.b	abstract	Base-class hook only raises NotImplementedError; implementations belong to concrete subclasses.
+sympy.integrals.transforms.SineCosineTypeTransform.a	abstract	Base-class hook only raises NotImplementedError; implementations belong to concrete subclasses.
+sympy.integrals.transforms.SineCosineTypeTransform.b	abstract	Base-class hook only raises NotImplementedError; implementations belong to concrete subclasses.
+sympy.logic.algorithms.minisat22_wrapper.minisat22_satisfiable	optional-external-backend	Optional python-sat MiniSat backend adapter.
+sympy.logic.algorithms.pycosat_wrapper.pycosat_satisfiable	optional-external-backend	Optional pycosat SAT-solver backend adapter.
+sympy.logic.algorithms.z3_wrapper.clause_to_assertion	optional-external-backend	Optional Z3 SAT-solver backend adapter.
+sympy.logic.algorithms.z3_wrapper.encoded_cnf_to_z3_solver	optional-external-backend	Optional Z3 SAT-solver backend adapter.
+sympy.logic.algorithms.z3_wrapper.z3_model_to_sympy_model	optional-external-backend	Optional Z3 SAT-solver backend adapter.
+sympy.logic.algorithms.z3_wrapper.z3_satisfiable	optional-external-backend	Optional Z3 SAT-solver backend adapter.
+sympy.matrices.expressions.matexpr.get_postprocessor	private-or-internal	Module-local factory for Basic constructor postprocessing callbacks.
+sympy.matrices.immutable.sympify_matrix	private-or-internal	Private sympify-converter registry callback for MatrixBase values.
+sympy.matrices.immutable.sympify_mpmath_matrix	private-or-internal	Private sympify-converter registry callback for mpmath matrices.
+sympy.physics.continuum_mechanics.arch.Arch.draw	optional-external-backend	Mechanics visualization through plotting backends, not the underlying mechanics computation.
+sympy.physics.continuum_mechanics.beam.Beam.draw	optional-external-backend	Mechanics visualization through plotting backends, not the underlying mechanics computation.
+sympy.physics.continuum_mechanics.beam.Beam.plot_bending_moment	optional-external-backend	Mechanics visualization through plotting backends, not the underlying mechanics computation.
+sympy.physics.continuum_mechanics.beam.Beam.plot_deflection	optional-external-backend	Mechanics visualization through plotting backends, not the underlying mechanics computation.
+sympy.physics.continuum_mechanics.beam.Beam.plot_ild_moment	optional-external-backend	Mechanics visualization through plotting backends, not the underlying mechanics computation.
+sympy.physics.continuum_mechanics.beam.Beam.plot_ild_reactions	optional-external-backend	Mechanics visualization through plotting backends, not the underlying mechanics computation.
+sympy.physics.continuum_mechanics.beam.Beam.plot_ild_shear	optional-external-backend	Mechanics visualization through plotting backends, not the underlying mechanics computation.
+sympy.physics.continuum_mechanics.beam.Beam.plot_loading_results	optional-external-backend	Mechanics visualization through plotting backends, not the underlying mechanics computation.
+sympy.physics.continuum_mechanics.beam.Beam.plot_shear_force	optional-external-backend	Mechanics visualization through plotting backends, not the underlying mechanics computation.
+sympy.physics.continuum_mechanics.beam.Beam.plot_shear_stress	optional-external-backend	Mechanics visualization through plotting backends, not the underlying mechanics computation.
+sympy.physics.continuum_mechanics.beam.Beam.plot_slope	optional-external-backend	Mechanics visualization through plotting backends, not the underlying mechanics computation.
+sympy.physics.continuum_mechanics.beam.Beam3D.plot_bending_moment	optional-external-backend	Mechanics visualization through plotting backends, not the underlying mechanics computation.
+sympy.physics.continuum_mechanics.beam.Beam3D.plot_deflection	optional-external-backend	Mechanics visualization through plotting backends, not the underlying mechanics computation.
+sympy.physics.continuum_mechanics.beam.Beam3D.plot_loading_results	optional-external-backend	Mechanics visualization through plotting backends, not the underlying mechanics computation.
+sympy.physics.continuum_mechanics.beam.Beam3D.plot_shear_force	optional-external-backend	Mechanics visualization through plotting backends, not the underlying mechanics computation.
+sympy.physics.continuum_mechanics.beam.Beam3D.plot_shear_stress	optional-external-backend	Mechanics visualization through plotting backends, not the underlying mechanics computation.
+sympy.physics.continuum_mechanics.beam.Beam3D.plot_slope	optional-external-backend	Mechanics visualization through plotting backends, not the underlying mechanics computation.
+sympy.physics.continuum_mechanics.cable.Cable.draw	optional-external-backend	Mechanics visualization through plotting backends, not the underlying mechanics computation.
+sympy.physics.continuum_mechanics.cable.Cable.plot_tension	optional-external-backend	Mechanics visualization through plotting backends, not the underlying mechanics computation.
+sympy.physics.continuum_mechanics.truss.Truss.draw	optional-external-backend	Mechanics visualization through plotting backends, not the underlying mechanics computation.
+sympy.physics.control.control_plots.bode_magnitude_plot	optional-external-backend	Control-system visualization entry point for plotting backends; numerical data APIs stay in scope.
+sympy.physics.control.control_plots.bode_phase_plot	optional-external-backend	Control-system visualization entry point for plotting backends; numerical data APIs stay in scope.
+sympy.physics.control.control_plots.bode_plot	optional-external-backend	Control-system visualization entry point for plotting backends; numerical data APIs stay in scope.
+sympy.physics.control.control_plots.impulse_response_plot	optional-external-backend	Control-system visualization entry point for plotting backends; numerical data APIs stay in scope.
+sympy.physics.control.control_plots.nichols_plot	optional-external-backend	Control-system visualization entry point for plotting backends; numerical data APIs stay in scope.
+sympy.physics.control.control_plots.nyquist_plot	optional-external-backend	Control-system visualization entry point for plotting backends; numerical data APIs stay in scope.
+sympy.physics.control.control_plots.pole_zero_plot	optional-external-backend	Control-system visualization entry point for plotting backends; numerical data APIs stay in scope.
+sympy.physics.control.control_plots.ramp_response_plot	optional-external-backend	Control-system visualization entry point for plotting backends; numerical data APIs stay in scope.
+sympy.physics.control.control_plots.step_response_plot	optional-external-backend	Control-system visualization entry point for plotting backends; numerical data APIs stay in scope.
+sympy.physics.quantum.circuitplot.CreateCGate	optional-external-backend	Optional Matplotlib circuit-rendering backend.
+sympy.physics.quantum.circuitplot.circuit_plot	optional-external-backend	Optional Matplotlib circuit-rendering backend.
+sympy.physics.quantum.circuitplot.labeller	optional-external-backend	Optional Matplotlib circuit-rendering backend.
+sympy.physics.quantum.gate.Gate.get_target_matrix	abstract	Base-class hook only raises NotImplementedError; implementations belong to concrete subclasses.
+sympy.physics.quantum.gate.Gate.plot_gate	abstract	Base-class hook only raises NotImplementedError; implementations belong to concrete subclasses.
+sympy.physics.quantum.operator.Operator.matrix_element	abstract	Base-class hook only raises NotImplementedError; implementations belong to concrete subclasses.
+sympy.physics.quantum.qasm.Qasm.plot	optional-external-backend	Matplotlib visualization helper; mathematical data operations remain in scope.
+sympy.physics.quantum.qexpr.QExpr.default_args	abstract	Base-class hook only raises NotImplementedError; implementations belong to concrete subclasses.
+sympy.physics.quantum.state.StateBase.dual_class	abstract	Base-class hook only raises NotImplementedError; implementations belong to concrete subclasses.
+sympy.physics.quantum.tensorproduct.tensor_product_simp	deprecated	Deprecated since SymPy 1.14; tensor products now simplify automatically.
+sympy.plotting.backends.base_backend.Plot.append	optional-external-backend	Plotting session/backend construction or rendering; not numerical series computation.
+sympy.plotting.backends.base_backend.Plot.close	abstract	Base-class hook only raises NotImplementedError; implementations belong to concrete subclasses.
+sympy.plotting.backends.base_backend.Plot.extend	optional-external-backend	Plotting session/backend construction or rendering; not numerical series computation.
+sympy.plotting.backends.base_backend.Plot.save	abstract	Base-class hook only raises NotImplementedError; implementations belong to concrete subclasses.
+sympy.plotting.backends.base_backend.Plot.show	abstract	Base-class hook only raises NotImplementedError; implementations belong to concrete subclasses.
+sympy.plotting.backends.base_backend.unset_show	optional-external-backend	Plotting session/backend construction or rendering; not numerical series computation.
+sympy.plotting.backends.matplotlibbackend.matplotlib.MatplotlibBackend.close	optional-external-backend	Optional Matplotlib rendering backend.
+sympy.plotting.backends.matplotlibbackend.matplotlib.MatplotlibBackend.get_segments	optional-external-backend	Optional Matplotlib rendering backend.
+sympy.plotting.backends.matplotlibbackend.matplotlib.MatplotlibBackend.process_series	optional-external-backend	Optional Matplotlib rendering backend.
+sympy.plotting.backends.matplotlibbackend.matplotlib.MatplotlibBackend.save	optional-external-backend	Optional Matplotlib rendering backend.
+sympy.plotting.backends.matplotlibbackend.matplotlib.MatplotlibBackend.show	optional-external-backend	Optional Matplotlib rendering backend.
+sympy.plotting.backends.matplotlibbackend.matplotlib._matplotlib_list	optional-external-backend	Optional Matplotlib rendering backend.
+sympy.plotting.plot.check_arguments	optional-external-backend	Plotting session/backend construction or rendering; not numerical series computation.
+sympy.plotting.plot.plot	optional-external-backend	Plotting session/backend construction or rendering; not numerical series computation.
+sympy.plotting.plot.plot3d	optional-external-backend	Plotting session/backend construction or rendering; not numerical series computation.
+sympy.plotting.plot.plot3d_parametric_line	optional-external-backend	Plotting session/backend construction or rendering; not numerical series computation.
+sympy.plotting.plot.plot3d_parametric_surface	optional-external-backend	Plotting session/backend construction or rendering; not numerical series computation.
+sympy.plotting.plot.plot_contour	optional-external-backend	Plotting session/backend construction or rendering; not numerical series computation.
+sympy.plotting.plot.plot_factory	optional-external-backend	Plotting session/backend construction or rendering; not numerical series computation.
+sympy.plotting.plot.plot_parametric	optional-external-backend	Plotting session/backend construction or rendering; not numerical series computation.
+sympy.plotting.plot_implicit.plot_implicit	optional-external-backend	Plotting session/backend construction or rendering; not numerical series computation.
+sympy.plotting.plotgrid.PlotGrid.close	optional-external-backend	Plotting session/backend construction or rendering; not numerical series computation.
+sympy.plotting.plotgrid.PlotGrid.save	optional-external-backend	Plotting session/backend construction or rendering; not numerical series computation.
+sympy.plotting.plotgrid.PlotGrid.show	optional-external-backend	Plotting session/backend construction or rendering; not numerical series computation.
+sympy.plotting.pygletplot.PygletPlot	optional-external-backend	Optional Pyglet/OpenGL rendering backend.
+sympy.plotting.pygletplot.plot_interval.PlotInterval.fill_from	optional-external-backend	Optional Pyglet/OpenGL rendering backend.
+sympy.plotting.pygletplot.plot_interval.PlotInterval.frange	optional-external-backend	Optional Pyglet/OpenGL rendering backend.
+sympy.plotting.pygletplot.plot_interval.PlotInterval.get_v	optional-external-backend	Optional Pyglet/OpenGL rendering backend.
+sympy.plotting.pygletplot.plot_interval.PlotInterval.get_v_max	optional-external-backend	Optional Pyglet/OpenGL rendering backend.
+sympy.plotting.pygletplot.plot_interval.PlotInterval.get_v_min	optional-external-backend	Optional Pyglet/OpenGL rendering backend.
+sympy.plotting.pygletplot.plot_interval.PlotInterval.get_v_steps	optional-external-backend	Optional Pyglet/OpenGL rendering backend.
+sympy.plotting.pygletplot.plot_interval.PlotInterval.require_all_args	optional-external-backend	Optional Pyglet/OpenGL rendering backend.
+sympy.plotting.pygletplot.plot_interval.PlotInterval.set_v	optional-external-backend	Optional Pyglet/OpenGL rendering backend.
+sympy.plotting.pygletplot.plot_interval.PlotInterval.set_v_max	optional-external-backend	Optional Pyglet/OpenGL rendering backend.
+sympy.plotting.pygletplot.plot_interval.PlotInterval.set_v_min	optional-external-backend	Optional Pyglet/OpenGL rendering backend.
+sympy.plotting.pygletplot.plot_interval.PlotInterval.set_v_steps	optional-external-backend	Optional Pyglet/OpenGL rendering backend.
+sympy.plotting.pygletplot.plot_interval.PlotInterval.try_parse	optional-external-backend	Optional Pyglet/OpenGL rendering backend.
+sympy.plotting.pygletplot.plot_object.PlotObject.draw	optional-external-backend	Optional Pyglet/OpenGL rendering backend.
+sympy.plotting.series.BaseSeries.get_data	abstract	Base-class hook only raises NotImplementedError; implementations belong to concrete subclasses.
+sympy.plotting.series.Line2DBaseSeries.get_segments	deprecated	Deprecated since SymPy 1.9; use get_data or backend segment construction.
+sympy.polys.domains.domain.Domain.log	abstract	Base-class hook only raises NotImplementedError; implementations belong to concrete subclasses.
+sympy.polys.domains.pythonrational.sympify_pythonrational	private-or-internal	Private sympify-converter registry callback for PythonRational values.
+sympy.polys.domains.ring.Ring.free_module	abstract	Base-class hook only raises NotImplementedError; implementations belong to concrete subclasses.
+sympy.polys.multivariate_resultants.DixonResultant.get_upper_degree	deprecated	Deprecated since SymPy 1.5; use get_max_degrees.
+sympy.printing.aesaracode.AesaraPrinter.doprint	optional-external-backend	Aesara-specific graph printer/compiler backend; optional Aesara integration.
+sympy.printing.aesaracode.AesaraPrinter.emptyPrinter	optional-external-backend	Aesara-specific graph printer/compiler backend; optional Aesara integration.
+sympy.printing.aesaracode.aesara_code	optional-external-backend	Aesara-specific graph printer/compiler backend; optional Aesara integration.
+sympy.printing.aesaracode.aesara_function	optional-external-backend	Aesara-specific graph printer/compiler backend; optional Aesara integration.
+sympy.printing.aesaracode.dim_handling	optional-external-backend	Aesara-specific graph printer/compiler backend; optional Aesara integration.
+sympy.printing.llvmjitcode.LLVMJitPrinter.emptyPrinter	optional-external-backend	LLVM JIT backend requiring optional llvmlite.
+sympy.printing.llvmjitcode.llvm_callable	optional-external-backend	LLVM JIT backend requiring optional llvmlite.
+sympy.printing.preview.preview	optional-external-backend	TeX compilation/viewer backend requiring external executables.
+sympy.printing.preview.pyglet_viewer	optional-external-backend	TeX compilation/viewer backend requiring external executables.
+sympy.printing.preview.system_default_viewer	optional-external-backend	TeX compilation/viewer backend requiring external executables.
+sympy.printing.theanocode.TheanoPrinter.doprint	optional-external-backend	Theano-specific graph printer/compiler backend; optional Theano integration.
+sympy.printing.theanocode.TheanoPrinter.emptyPrinter	optional-external-backend	Theano-specific graph printer/compiler backend; optional Theano integration.
+sympy.printing.theanocode.dim_handling	optional-external-backend	Theano-specific graph printer/compiler backend; optional Theano integration.
+sympy.printing.theanocode.theano_code	optional-external-backend	Theano-specific graph printer/compiler backend; optional Theano integration.
+sympy.printing.theanocode.theano_function	optional-external-backend	Theano-specific graph printer/compiler backend; optional Theano integration.
+sympy.simplify.hyperexpand.debug	private-or-internal	Module-local diagnostic output helper gated by SYMPY_DEBUG.
+sympy.simplify.hyperexpand.make_derivative_operator	private-or-internal	Module-local derivative-operator factory used by hyperexpand reduction.
+sympy.simplify.hyperexpand.make_simp	private-or-internal	Module-local coefficient-simplifier factory for hypergeometric expansion.
+sympy.stats.crv.ContinuousDomain.as_boolean	abstract	Base-class hook only raises NotImplementedError; implementations belong to concrete subclasses.
+sympy.stats.frv.SingleFiniteDistribution.pmf	abstract	Base-class hook only raises NotImplementedError; implementations belong to concrete subclasses.
+sympy.stats.rv.PSpace.compute_density	abstract	Base-class hook only raises NotImplementedError; implementations belong to concrete subclasses.
+sympy.stats.rv.PSpace.compute_expectation	abstract	Base-class hook only raises NotImplementedError; implementations belong to concrete subclasses.
+sympy.stats.rv.PSpace.probability	abstract	Base-class hook only raises NotImplementedError; implementations belong to concrete subclasses.
+sympy.stats.rv.PSpace.sample	abstract	Base-class hook only raises NotImplementedError; implementations belong to concrete subclasses.
+sympy.stats.rv.PSpace.where	abstract	Base-class hook only raises NotImplementedError; implementations belong to concrete subclasses.
+sympy.stats.rv.RandomDomain.compute_expectation	abstract	Base-class hook only raises NotImplementedError; implementations belong to concrete subclasses.
+sympy.stats.sampling.sample_numpy.do_sample_numpy	optional-external-backend	Optional NumPy sampling-backend dispatcher; public sample/distribution APIs stay in scope.
+sympy.stats.sampling.sample_pymc.do_sample_pymc	optional-external-backend	Optional PyMC sampling-backend dispatcher; public sample/distribution APIs stay in scope.
+sympy.stats.sampling.sample_scipy.do_sample_scipy	optional-external-backend	Optional SciPy sampling-backend dispatcher; public sample/distribution APIs stay in scope.
+sympy.stats.stochastic_process_types.StochasticProcess.expectation	abstract	Base-class hook only raises NotImplementedError; implementations belong to concrete subclasses.
+sympy.stats.stochastic_process_types.StochasticProcess.probability	abstract	Base-class hook only raises NotImplementedError; implementations belong to concrete subclasses.
+sympy.stats.stochastic_process_types.StochasticProcess.sample	abstract	Base-class hook only raises NotImplementedError; implementations belong to concrete subclasses.
+sympy.tensor.array.mutable_ndim_array.MutableNDimArray.as_immutable	abstract	Base-class hook only raises NotImplementedError; implementations belong to concrete subclasses.
+sympy.tensor.array.ndim_array.ImmutableNDimArray.as_mutable	abstract	Base-class hook only raises NotImplementedError; implementations belong to concrete subclasses.
+sympy.tensor.tensor.TensExpr.get_free_indices	abstract	Explicit abstractmethod on a base class; concrete subclasses supply the implementation.
+sympy.tensor.tensor.TensExpr.get_indices	abstract	Explicit abstractmethod on a base class; concrete subclasses supply the implementation.
+sympy.tensor.tensor.deprecate_call	private-or-internal	Module-local warning emitter for legacy tensor call syntax.
+sympy.tensor.tensor.deprecate_data	private-or-internal	Module-local warning emitter for legacy tensor data attributes.
+sympy.tensor.tensor.deprecate_fun_eval	private-or-internal	Module-local warning emitter for legacy tensor evaluation.
+sympy.tensor.tensor.get_postprocessor	private-or-internal	Module-local tensor constructor postprocessor factory.
+sympy.utilities.autowrap.CodeWrapper.wrap_code	optional-external-backend	External compiled-code wrapping backend (f2py/Cython and a compiler).
+sympy.utilities.autowrap.CythonCodeWrapper.dump_pyx	optional-external-backend	External compiled-code wrapping backend (f2py/Cython and a compiler).
+sympy.utilities.autowrap.UfuncifyCodeWrapper.dump_c	optional-external-backend	External compiled-code wrapping backend (f2py/Cython and a compiler).
+sympy.utilities.autowrap.UfuncifyCodeWrapper.dump_setup	optional-external-backend	External compiled-code wrapping backend (f2py/Cython and a compiler).
+sympy.utilities.autowrap.UfuncifyCodeWrapper.wrap_code	optional-external-backend	External compiled-code wrapping backend (f2py/Cython and a compiler).
+sympy.utilities.autowrap.autowrap	optional-external-backend	External compiled-code wrapping backend (f2py/Cython and a compiler).
+sympy.utilities.autowrap.binary_function	optional-external-backend	External compiled-code wrapping backend (f2py/Cython and a compiler).
+sympy.utilities.autowrap.ufuncify	optional-external-backend	External compiled-code wrapping backend (f2py/Cython and a compiler).
+sympy.utilities.decorator.doctest_depends_on	test-infrastructure	Decorator records dependency metadata for the SymPy doctest runner.
+sympy.utilities.matchpy_connector.Replacer.add	optional-external-backend	Optional MatchPy matching backend adapter.
+sympy.utilities.matchpy_connector.Replacer.replace	optional-external-backend	Optional MatchPy matching backend adapter.
+sympy.utilities.matchpy_connector.sympy_op_factory	optional-external-backend	Optional MatchPy matching backend adapter.
+sympy.utilities.mathml.apply_xsl	optional-external-backend	Optional lxml XSLT execution adapter; public MathML text conversion stays in scope.
+sympy.utilities.misc.find_executable	deprecated	Deprecated since SymPy 1.7; use shutil.which.
+sympy.vector.vector.get_postprocessor	private-or-internal	Module-local vector constructor postprocessor factory.

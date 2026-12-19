@@ -1,0 +1,75 @@
+{
+  "certificate": true,
+  "checker": "RootMultiplicities",
+  "context_affinity": "same_context",
+  "cost": "bounded_native",
+  "determinism": "fixed_context_and_thread_parameters",
+  "domain": "univariate polynomial in the named symbol; unfiltered complex roots with encodable values",
+  "evidence": {
+    "audit": {
+      "kinds": {
+        "wrong-multiplicity": 96
+      },
+      "mutants": 96,
+      "native": {
+        "interface": "retired local server",
+        "kinds": {
+          "missing-root": 96,
+          "wrong-multiplicity": 96,
+          "wrong-value": 96
+        },
+        "mutants": 288,
+        "reject_rate": 1.0,
+        "rejected": 288,
+        "source": "historical external-claim audit"
+      },
+      "reject_rate": 1.0,
+      "rejected": 96,
+      "revision": "bb1a3cf5f",
+      "scope": "offline reference oracle; native checker admits only independently certified fragments",
+      "source": "just/fuzzing/solve_hunt/audit.py"
+    },
+    "check_supported": false,
+    "completeness_levels": [
+      "unknown",
+      "sound-only",
+      "complete-certified"
+    ],
+    "default_minimum": "unsupported",
+    "fails_closed": true,
+    "levels": [
+      "proved",
+      "checked",
+      "inconclusive",
+      "unsupported",
+      "failed"
+    ],
+    "minimum_parameter": "minimum_evidence"
+  },
+  "example": "roots((x-1)**2, x) -> [{value:1,multiplicity:2}]",
+  "id": "polys.roots",
+  "name": "Roots",
+  "owner_lane": "polynomials",
+  "parameters": [
+    {
+      "name": "f",
+      "required": true,
+      "type": "Expr"
+    },
+    {
+      "name": "x",
+      "required": true,
+      "type": "Symbol"
+    }
+  ],
+  "purity": "context_read",
+  "result": "RootMultiplicities",
+  "revision": 1,
+  "status": "agent_pilot",
+  "summary": "Find complete roots with exact multiplicities in the admitted fragment.",
+  "surfaces": [
+    "c_schema_v1"
+  ],
+  "trace": false,
+  "unknown_conditions": "reject_or_preserve_explicit_guard"
+}

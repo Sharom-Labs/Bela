@@ -1,0 +1,40 @@
+[package]
+name = "bela-native-misc"
+description = "Operation modules of the shared native API: everything unowned"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+doctest = false
+test = false
+
+[dependencies]
+bela-native-polys.workspace = true
+bela-native-matrix-support.workspace = true
+bela-matrices.workspace = true
+bela-series.workspace = true
+bela-liealgebras.workspace = true
+bela-physics.workspace = true
+bela-native-base.workspace = true
+bela-native-concrete.workspace = true
+bela-native-core-ops.workspace = true
+bela-native-calculus.workspace = true
+bela-native-physics.workspace = true
+bela-core.workspace = true
+bela-polys.workspace = true
+bela-mp.workspace = true
+bela-ntheory.workspace = true
+bela-parsing.workspace = true
+num-bigint = "0.4"
+num-integer = "0.1.47"
+num-rational = "0.4"
+num-traits = "0.2.19"
+
+[build-dependencies]
+bela-native-build.workspace = true
+
+[lints]
+workspace = true

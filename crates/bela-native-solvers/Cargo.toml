@@ -1,0 +1,40 @@
+[package]
+name = "bela-native-solvers"
+description = "solvers operations of the shared native API"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+doctest = false
+test = false
+
+[dependencies]
+bela-native-polys.workspace = true
+bela-native-matrix-support.workspace = true
+bela-solvers.workspace = true
+bela-series.workspace = true
+bela-ode.workspace = true
+bela-native-base.workspace = true
+bela-core.workspace = true
+bela-evidence.workspace = true
+bela-ball.workspace = true
+bela-ball-eval.workspace = true
+bela-ode-numeric.workspace = true
+# prep-N15
+bela-matrices.workspace = true
+bela-polytools.workspace = true
+num-bigint = "0.4"
+num-rational = "0.4"
+num-traits = "0.2.19"
+
+# combine: phase-two set extension traits in moved operations.
+bela-sets.workspace = true
+
+[build-dependencies]
+bela-native-build.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,17 @@
+[package]
+name = "bela-plotting"
+description = "bela plotting engine: honest plot sampling and interval arithmetic for implicit plots"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+bela-core.workspace = true
+
+[dev-dependencies]
+proptest = "1.11.0"
+
+[lints]
+workspace = true

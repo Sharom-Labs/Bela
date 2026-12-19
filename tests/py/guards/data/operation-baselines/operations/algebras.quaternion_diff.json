@@ -1,0 +1,50 @@
+{
+  "checker": "None",
+  "domain": "Bounded ordinary QQ polynomial, total arithmetic only; explicit ordinary symbol where required. Exactly four ordered scalar components a,b,c,d; return their four derivatives in that order.",
+  "evidence": {
+    "check_supported": false,
+    "default_minimum": "unsupported",
+    "fails_closed": true,
+    "highest": "unsupported",
+    "levels": [
+      "unsupported",
+      "failed"
+    ],
+    "minimum_parameter": "minimum_evidence"
+  },
+  "example": {
+    "args": [
+      "x**2;x;0;1",
+      "x"
+    ],
+    "python": "Quaternion(x**2,x,0,1).diff(x)",
+    "result": "2*x;1;0;0"
+  },
+  "id": "algebras.quaternion_diff",
+  "legacy_registration": "sympy.algebras.quaternion.Quaternion.diff",
+  "name": "quaternion_diff",
+  "owner_lane": "algebras",
+  "parameters": [
+    {
+      "name": "components",
+      "required": true,
+      "type": "List"
+    },
+    {
+      "name": "variable",
+      "required": true,
+      "type": "Symbol"
+    }
+  ],
+  "result": "List",
+  "revision": 1,
+  "side_conditions": "Bounded ordinary QQ polynomial, total arithmetic only; explicit ordinary symbol where required. Exactly four ordered scalar components a,b,c,d; return their four derivatives in that order.",
+  "status": "typed_core",
+  "summary": "Run quaternion_diff on the declared native fragment.",
+  "surfaces": [
+    "rust",
+    "python_native",
+    "c_schema_v1"
+  ],
+  "usage_weight": 367.167
+}

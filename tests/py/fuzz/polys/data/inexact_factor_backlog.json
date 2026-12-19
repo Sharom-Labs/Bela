@@ -1,0 +1,804 @@
+{
+  "metadata": {
+    "source_sha256": "4b0ed4648f5a0d659d1bbe16b44d516b0d77ff136b5f2e9a55b752da3f949578",
+    "binary_sha256": "2417ddc07361c9701443494f27f82be11037be24e412d61dc045fe2f2a60e435",
+    "head": "c940f5fbaee3e2ac1e570eb2818ed0aac076959c",
+    "master_pin": "33ba4758383a77c8a49a97f01ba08d7184fb59db",
+    "scope": "Existing finite inexact composite factorization correction, not new Native fixes, master parity or numeric wrong-answer certificates. One original includes zoo; no claim of a defined finite numerical identity there.",
+    "shrink_tries": 36,
+    "cost_before": 9,
+    "cost_after": 8
+  },
+  "cases": {
+    "1794694402:90": {
+      "case": {
+        "desc": [
+          "div",
+          [
+            "sub",
+            [
+              "float",
+              "0.5",
+              30
+            ],
+            [
+              "div",
+              [
+                "pow",
+                [
+                  "int",
+                  100
+                ],
+                [
+                  "int",
+                  -1
+                ]
+              ],
+              [
+                "pow",
+                [
+                  "sym",
+                  "x"
+                ],
+                [
+                  "int",
+                  2
+                ]
+              ]
+            ]
+          ],
+          [
+            "fn",
+            "atanh",
+            [
+              "pow",
+              [
+                "sym",
+                "k"
+              ],
+              [
+                "rat",
+                1,
+                2
+              ]
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "apart",
+        "arg": null,
+        "seed": 1794694402,
+        "index": 90
+      },
+      "old": [
+        "err",
+        "TypeError"
+      ],
+      "expected": [
+        "ok",
+        "Add(Mul(Float('0.5', precision=103), Pow(atanh(Pow(Symbol('k', integer=True), Rational(1, 2))), Integer(-1))), Mul(Integer(-1), Float('0.0100000000000000002081668171172169', precision=103), Pow(Symbol('x'), Integer(-2)), Pow(atanh(Pow(Symbol('k', integer=True), Rational(1, 2))), Integer(-1))))"
+      ],
+      "master": [
+        "err",
+        "TypeError"
+      ]
+    },
+    "1794712704:286": {
+      "case": {
+        "desc": [
+          "mul",
+          [
+            "float",
+            "3.14159",
+            null
+          ],
+          [
+            "div",
+            [
+              "div",
+              [
+                "mul",
+                [
+                  "sym",
+                  "r"
+                ],
+                [
+                  "int",
+                  1
+                ]
+              ],
+              [
+                "add",
+                [
+                  "sym",
+                  "x"
+                ],
+                [
+                  "sym",
+                  "x"
+                ],
+                [
+                  "sym",
+                  "e"
+                ]
+              ]
+            ],
+            [
+              "mul",
+              [
+                "sym",
+                "k"
+              ],
+              [
+                "add",
+                [
+                  "sym",
+                  "x"
+                ],
+                [
+                  "rat",
+                  1,
+                  2
+                ]
+              ]
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "apart",
+        "arg": null,
+        "seed": 1794712704,
+        "index": 286
+      },
+      "old": [
+        "err",
+        "TypeError"
+      ],
+      "expected": [
+        "ok",
+        "Add(Mul(Float('3.1415900000000003', precision=53), Pow(Symbol('k', integer=True), Integer(-1)), Symbol('r', real=True), Pow(Add(Symbol('e', even=True), Integer(-1)), Integer(-1)), Pow(Add(Mul(Float('1.0', precision=53), Symbol('x')), Float('0.5', precision=53)), Integer(-1))), Mul(Integer(-1), Float('3.1415900000000003', precision=53), Pow(Symbol('k', integer=True), Integer(-1)), Symbol('r', real=True), Pow(Add(Mul(Float('0.5', precision=53), Symbol('e', even=True)), Mul(Float('1.0', precision=53), Symbol('x'))), Integer(-1)), Pow(Add(Symbol('e', even=True), Integer(-1)), Integer(-1))))"
+      ],
+      "master": [
+        "err",
+        "TypeError"
+      ]
+    },
+    "1794720336:54": {
+      "case": {
+        "desc": [
+          "div",
+          [
+            "fn",
+            "Abs",
+            [
+              "float",
+              "2.0e+10",
+              null
+            ]
+          ],
+          [
+            "mul",
+            [
+              "const",
+              "pi"
+            ],
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "sym",
+              "x"
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "apart",
+        "arg": null,
+        "seed": 1794720336,
+        "index": 54
+      },
+      "old": [
+        "err",
+        "TypeError"
+      ],
+      "expected": [
+        "ok",
+        "Mul(Float('6366197723.6758137', precision=53), Pow(Symbol('x'), Integer(-2)))"
+      ],
+      "master": [
+        "err",
+        "TypeError"
+      ]
+    },
+    "1794749776:115": {
+      "case": {
+        "desc": [
+          "mul",
+          [
+            "div",
+            [
+              "mul",
+              [
+                "sym",
+                "q"
+              ],
+              [
+                "sym",
+                "p"
+              ]
+            ],
+            [
+              "pow",
+              [
+                "sym",
+                "x"
+              ],
+              [
+                "int",
+                3
+              ]
+            ]
+          ],
+          [
+            "sub",
+            [
+              "div",
+              [
+                "sym",
+                "c"
+              ],
+              [
+                "sym",
+                "x"
+              ]
+            ],
+            [
+              "mul",
+              [
+                "sym",
+                "p"
+              ],
+              [
+                "sym",
+                "x"
+              ]
+            ]
+          ],
+          [
+            "div",
+            [
+              "neg",
+              [
+                "sym",
+                "n"
+              ]
+            ],
+            [
+              "add",
+              [
+                "sym",
+                "p"
+              ],
+              [
+                "int",
+                2
+              ],
+              [
+                "float",
+                "0.1",
+                null
+              ]
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "apart",
+        "arg": null,
+        "seed": 1794749776,
+        "index": 115
+      },
+      "old": [
+        "err",
+        "TypeError"
+      ],
+      "expected": [
+        "ok",
+        "Add(Mul(Integer(-1), Float('0.47619047619047616', precision=53), Symbol('c', complex=True, finite=True), Symbol('n', negative=True), Symbol('p', positive=True), Symbol('q', rational=True), Pow(Symbol('x'), Integer(-4)), Pow(Add(Mul(Float('0.47619047619047616', precision=53), Symbol('p', positive=True)), Float('1.0', precision=53)), Integer(-1))), Mul(Float('0.47619047619047616', precision=53), Symbol('n', negative=True), Pow(Symbol('p', positive=True), Integer(2)), Symbol('q', rational=True), Pow(Symbol('x'), Integer(-2)), Pow(Add(Mul(Float('0.47619047619047616', precision=53), Symbol('p', positive=True)), Float('1.0', precision=53)), Integer(-1))))"
+      ],
+      "master": [
+        "err",
+        "TypeError"
+      ]
+    },
+    "1794787601:35": {
+      "case": {
+        "desc": [
+          "neg",
+          [
+            "sub",
+            [
+              "mul",
+              [
+                "add",
+                [
+                  "float",
+                  "3.14159",
+                  null
+                ],
+                [
+                  "sym",
+                  "x"
+                ]
+              ],
+              [
+                "pow",
+                [
+                  "sym",
+                  "x"
+                ],
+                [
+                  "int",
+                  -2
+                ]
+              ]
+            ],
+            [
+              "mul",
+              [
+                "sub",
+                [
+                  "int",
+                  6
+                ],
+                [
+                  "const",
+                  "zoo"
+                ]
+              ],
+              [
+                "div",
+                [
+                  "sym",
+                  "x"
+                ],
+                [
+                  "float",
+                  "3.14159",
+                  null
+                ]
+              ]
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "apart",
+        "arg": null,
+        "seed": 1794787601,
+        "index": 35
+      },
+      "old": [
+        "err",
+        "TypeError"
+      ],
+      "expected": [
+        "ok",
+        "Add(Mul(zoo, Symbol('x')), Mul(Integer(-1), Float('1.0', precision=53), Pow(Symbol('x'), Integer(-1))), Mul(Integer(-1), Float('3.1415899999999999', precision=53), Pow(Symbol('x'), Integer(-2))))"
+      ],
+      "master": [
+        "err",
+        "PolynomialDivisionFailed"
+      ]
+    },
+    "1794804920:264": {
+      "case": {
+        "desc": [
+          "mul",
+          [
+            "pow",
+            [
+              "add",
+              [
+                "float",
+                "0.1",
+                null
+              ],
+              [
+                "sym",
+                "x"
+              ]
+            ],
+            [
+              "int",
+              -2
+            ]
+          ],
+          [
+            "mul",
+            [
+              "add",
+              [
+                "int",
+                -1
+              ],
+              [
+                "sym",
+                "x"
+              ]
+            ],
+            [
+              "fn",
+              "sqrt",
+              [
+                "sym",
+                "n"
+              ]
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "apart",
+        "arg": null,
+        "seed": 1794804920,
+        "index": 264
+      },
+      "old": [
+        "err",
+        "TypeError"
+      ],
+      "expected": [
+        "ok",
+        "Add(Mul(Float('1.0', precision=53), Pow(Symbol('n', negative=True), Rational(1, 2)), Pow(Add(Mul(Float('1.0', precision=53), Symbol('x')), Float('0.10000000000000001', precision=53)), Integer(-1))), Mul(Integer(-1), Float('1.1000000000000001', precision=53), Pow(Symbol('n', negative=True), Rational(1, 2)), Pow(Add(Mul(Float('1.0', precision=53), Symbol('x')), Float('0.10000000000000001', precision=53)), Integer(-2))))"
+      ],
+      "master": [
+        "err",
+        "TypeError"
+      ]
+    },
+    "1794862800:278": {
+      "case": {
+        "desc": [
+          "div",
+          [
+            "div",
+            [
+              "div",
+              [
+                "const",
+                "EulerGamma"
+              ],
+              [
+                "sym",
+                "y"
+              ]
+            ],
+            [
+              "fn",
+              "tanh",
+              [
+                "float",
+                "1e-20",
+                30
+              ]
+            ]
+          ],
+          [
+            "add",
+            [
+              "mul",
+              [
+                "sym",
+                "x"
+              ],
+              [
+                "sym",
+                "x"
+              ]
+            ],
+            [
+              "mul",
+              [
+                "sym",
+                "w"
+              ],
+              [
+                "rat",
+                1,
+                2
+              ]
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "apart",
+        "arg": null,
+        "seed": 1794862800,
+        "index": 278
+      },
+      "old": [
+        "err",
+        "TypeError"
+      ],
+      "expected": [
+        "ok",
+        "Mul(Float('57721566490153287680.0', precision=103), Pow(Symbol('y'), Integer(-1)), Pow(Add(Mul(Float('0.5', precision=103), Symbol('w', nonzero=True)), Mul(Float('1.0', precision=103), Pow(Symbol('x'), Integer(2)))), Integer(-1)))"
+      ],
+      "master": [
+        "err",
+        "TypeError"
+      ]
+    },
+    "actual-minimum": {
+      "case": {
+        "desc": [
+          "div",
+          [
+            "float",
+            "2.0e+10",
+            null
+          ],
+          [
+            "mul",
+            [
+              "const",
+              "pi"
+            ],
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "sym",
+              "x"
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "apart",
+        "arg": null,
+        "seed": 1794720336,
+        "index": 54
+      },
+      "old": [
+        "err",
+        "TypeError"
+      ],
+      "expected": [
+        "ok",
+        "Mul(Float('6366197723.6758137', precision=53), Pow(Symbol('x'), Integer(-2)))"
+      ]
+    }
+  },
+  "uncredited": {
+    "1794736889:215": {
+      "case": {
+        "desc": [
+          "add",
+          [
+            "div",
+            [
+              "sym",
+              "y"
+            ],
+            [
+              "pow",
+              [
+                "sym",
+                "z"
+              ],
+              [
+                "rat",
+                3,
+                2
+              ]
+            ]
+          ],
+          [
+            "pow",
+            [
+              "div",
+              [
+                "sym",
+                "m"
+              ],
+              [
+                "const",
+                "oo"
+              ]
+            ],
+            [
+              "int",
+              -2
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "apart",
+        "arg": null,
+        "seed": 1794736889,
+        "index": 215
+      },
+      "old": [
+        "ok",
+        "Mul(Pow(Symbol('z'), Rational(-3, 2)), Add(Symbol('y'), Mul(zoo, Pow(Symbol('z'), Rational(3, 2)))))"
+      ],
+      "native": [
+        "err",
+        "PolynomialError"
+      ]
+    },
+    "1794750053:102": {
+      "case": {
+        "desc": [
+          "mul",
+          [
+            "sub",
+            [
+              "mul",
+              [
+                "div",
+                [
+                  "sym",
+                  "x"
+                ],
+                [
+                  "const",
+                  "oo"
+                ]
+              ],
+              [
+                "fn",
+                "exp",
+                [
+                  "int",
+                  6
+                ]
+              ]
+            ],
+            [
+              "neg",
+              [
+                "sym",
+                "x"
+              ]
+            ]
+          ],
+          [
+            "mul",
+            [
+              "mul",
+              [
+                "fn",
+                "polygamma",
+                [
+                  "sym",
+                  "x"
+                ],
+                [
+                  "int",
+                  -2
+                ]
+              ],
+              [
+                "fn",
+                "sin",
+                [
+                  "int",
+                  -1
+                ]
+              ]
+            ],
+            [
+              "const",
+              "GoldenRatio"
+            ],
+            [
+              "add",
+              [
+                "fn",
+                "log",
+                [
+                  "sym",
+                  "k"
+                ]
+              ],
+              [
+                "pow",
+                [
+                  "sym",
+                  "z"
+                ],
+                [
+                  "rat",
+                  7,
+                  3
+                ]
+              ]
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "apart",
+        "arg": null,
+        "seed": 1794750053,
+        "index": 102
+      },
+      "old": [
+        "ok",
+        "Mul(Symbol('x'), Add(Mul(zoo, Pow(Symbol('z'), Rational(7, 3))), Mul(zoo, log(Symbol('k', integer=True)))))"
+      ],
+      "native": [
+        "err",
+        "PolynomialError"
+      ]
+    },
+    "1794843287:57": {
+      "case": {
+        "desc": [
+          "mul",
+          [
+            "add",
+            [
+              "sym",
+              "p"
+            ],
+            [
+              "sym",
+              "k"
+            ],
+            [
+              "sym",
+              "x"
+            ]
+          ],
+          [
+            "mul",
+            [
+              "fn",
+              "Abs",
+              [
+                "fn",
+                "sin",
+                [
+                  "sym",
+                  "y"
+                ]
+              ]
+            ],
+            [
+              "neg",
+              [
+                "add",
+                [
+                  "sym",
+                  "k"
+                ],
+                [
+                  "const",
+                  "-oo"
+                ],
+                [
+                  "sym",
+                  "x"
+                ]
+              ]
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "apart",
+        "arg": null,
+        "seed": 1794843287,
+        "index": 57
+      },
+      "old": [
+        "ok",
+        "Add(Mul(oo, Symbol('k', integer=True), Abs(sin(Symbol('y')))), Mul(Integer(-1), Pow(Symbol('x'), Integer(2)), Abs(sin(Symbol('y')))), Mul(Integer(-1), Symbol('x'), Add(Mul(Symbol('k', integer=True), Abs(sin(Symbol('y')))), Mul(Symbol('p', positive=True), Abs(sin(Symbol('y')))), Mul(Integer(-1), oo, Abs(sin(Symbol('y')))))), Mul(oo, Abs(sin(Symbol('y')))))"
+      ],
+      "native": [
+        "ok",
+        "Add(Mul(oo, Symbol('k', integer=True), Abs(sin(Symbol('y')))), Mul(Integer(-1), Pow(Symbol('x'), Integer(2)), Abs(sin(Symbol('y')))), Mul(Symbol('x'), Add(Mul(Integer(-1), Symbol('k', integer=True), Abs(sin(Symbol('y')))), Mul(Integer(-1), Symbol('p', positive=True), Abs(sin(Symbol('y')))), Mul(oo, Abs(sin(Symbol('y')))))), Mul(oo, Abs(sin(Symbol('y')))))"
+      ]
+    }
+  }
+}

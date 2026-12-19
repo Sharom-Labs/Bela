@@ -1,0 +1,1 @@
+import os; os.environ.get("BELA_AUTO") == "1" and __import__("_sympy_bela_startup")

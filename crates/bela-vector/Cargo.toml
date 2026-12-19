@@ -1,0 +1,28 @@
+[package]
+name = "bela-vector"
+description = "bela vector calculus (sympy.vector): coordinate systems, vectors, dyadics, operators, regions"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+bela-polytools.workspace = true
+bela-matrix.workspace = true
+bela-core.workspace = true
+bela-ntheory.workspace = true
+num-bigint = "0.4"
+num-integer = "0.1.47"
+num-traits = "0.2.19"
+
+[dev-dependencies]
+bela-polys-factor.workspace = true
+bela-logic.workspace = true
+bela-sets.workspace = true
+bela-simplify.workspace = true
+bela-special.workspace = true
+num-integer = "0.1.47"
+num-traits = "0.2.19"

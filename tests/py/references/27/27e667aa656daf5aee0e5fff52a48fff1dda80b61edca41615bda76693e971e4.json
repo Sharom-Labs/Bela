@@ -1,0 +1,96 @@
+{
+  "answer": [
+    "ok",
+    "\"Add(Piecewise(ExprCondPair(Mul(Pow(asinh(E), Integer(-1)), sech(Symbol('n', negative=True))), Unequality(Symbol('z'), Mul(Integer(-1), Pow(Symbol('y'), Integer(-2)), chebyshevt(Float('20000000000.0', precision=53), Symbol('y'))))), ExprCondPair(Symbol('k', integer=True), true)), Rational(3, 4))\""
+  ],
+  "call": {
+    "expression": "unpatched relational-parameter witness: normalised text or exception class",
+    "inputs": {
+      "arg": null,
+      "desc": [
+        "add",
+        [
+          "rat",
+          3,
+          4
+        ],
+        [
+          "pw",
+          [
+            "div",
+            [
+              "fn",
+              "sech",
+              [
+                "sym",
+                "n"
+              ]
+            ],
+            [
+              "fn",
+              "asinh",
+              [
+                "const",
+                "E"
+              ]
+            ]
+          ],
+          [
+            "rel",
+            "Ne",
+            [
+              "div",
+              [
+                "fn",
+                "chebyshevt",
+                [
+                  "float",
+                  "2.0e+10",
+                  null
+                ],
+                [
+                  "sym",
+                  "y"
+                ]
+              ],
+              [
+                "mul",
+                [
+                  "sym",
+                  "y"
+                ],
+                [
+                  "sym",
+                  "y"
+                ]
+              ]
+            ],
+            [
+              "neg",
+              [
+                "sym",
+                "z"
+              ]
+            ]
+          ],
+          [
+            "sym",
+            "k"
+          ]
+        ]
+      ],
+      "index": 117,
+      "kind": "expr",
+      "op": "srepr",
+      "seed": 1794866892
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.0",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

@@ -1,0 +1,332 @@
+{
+  "ARCH_CORRECTIONS": {
+    "keys": [
+      "('Arch.remove_load', 'shared-discontinuity', -1)",
+      "('Arch.remove_load', 'shared-discontinuity', 0)"
+    ],
+    "sha256": "e8c609871da39d5abb1767d027c44bcc7ab19b3caed0c5f79a8f99843a294de4"
+  },
+  "ATAN_MASTER_CORRECTIONS": {
+    "keys": [
+      "('atan.master-28361', '1794729785:233')",
+      "('atan.master-28361', '1794738766:242')",
+      "('atan.master-28361', '1794789046:94')",
+      "('atan.master-28361', '1794798852:123')",
+      "('atan.master-28361', '1794805575:169')",
+      "('atan.master-28361', '1794839357:112')",
+      "('atan.master-28361', '1794850148:170')",
+      "('atan.master-28361', '1794851598:157')",
+      "('atan.master-28361', 'shrunk')"
+    ],
+    "sha256": "c11184d2e1bf3d4a99e9a6b86b966945d37b00673162f4bf409ec27cb58c3034"
+  },
+  "BOOLEAN_INFINITY_CORRECTIONS": {
+    "keys": [
+      "('simplify.boolean-infinity', 'actual-shrink')",
+      "('simplify.boolean-infinity', 'original')"
+    ],
+    "sha256": "b4c534eb4d86f4d20571059667993733b5f02710e19452411f68234e82a8a0d5"
+  },
+  "CABLE_CORRECTIONS": {
+    "keys": [
+      "('Cable.apply_length', '3-4-5', 'length=4')",
+      "('Cable.change_support', 'point-label-vs-coordinate')",
+      "('Cable.remove_loads', 'distributed-w')"
+    ],
+    "sha256": "79591bc444d3fff7ced2267f4cfbb8d64cf1d18914dd76556535098f976d29ce"
+  },
+  "CHARPOLY_SORT_CORRECTIONS": {
+    "keys": [
+      "('charpoly.symbolic-block-order', 'golden-offdiagonal')",
+      "('charpoly.symbolic-block-order', 'sqrt-offdiagonal')"
+    ],
+    "sha256": "3f82382c600b65bd38df4995822884c7cb3590452b6f21d9de879531540439db"
+  },
+  "CONTROL_SERIES_CORRECTIONS": {
+    "keys": [
+      "('test_control_state_connections', 'one')",
+      "('test_control_state_connections', 'three')"
+    ],
+    "sha256": "d6ee24cbe6fe3ee59891833e7c2e306344f5da804d72916d29fbc035900e0c9f"
+  },
+  "DECLINED": {
+    "keys": [
+      "('test_fuzz_campaign3_findings', 'Abs(2*x - 1)**cos(y)', 'integrate(E, x)')",
+      "('test_fuzz_exceptions', \"integrate(Rational(209,2)*Float('0.1',60)/-2*Symbol('r',real=True)+exp(x-7)*(x+100)**(Symbol('k',integer=True)/Symbol('y')),x)\")",
+      "('test_fuzz_exceptions', \"integrate(exp(x)*(x+1)**(1/Symbol('y')),x)\")",
+      "('test_fuzz_exceptions', \"integrate(exp(x)*x**(1/Symbol('y')),x)\")",
+      "('test_fuzz_exceptions', \"integrate(x+exp(x)*(x+100)**(Symbol('k',integer=True)/Symbol('y')),x)\")",
+      "('test_heurisch', 'exp(x**2)*sqrt(x)', 'integrate')",
+      "('test_hyperexpand_formulae', 'integrate(1/sqrt((x - I)**2 - 1), x)')",
+      "('test_hyperexpand_formulae', 'integrate(asec(x), x)')",
+      "('test_manual_quadratic_eval_order', 'sqrt((z - 7)*Piecewise((12, 1 > x), (x, True))*(2*x + k))', 'integrate')",
+      "('test_meijer_dispatch', '1/(x*sqrt(1 - x**2))')",
+      "('test_meijer_exp_lookup_argument', 'integrate(-exp((2*x)**(-2/I)),x)')",
+      "('test_meijer_exp_lookup_argument', 'integrate(AccumBounds(-1,1)*exp(x**3),x)')",
+      "('test_meijer_exp_lookup_argument', 'integrate(exp(-2*x**3),x)')",
+      "('test_meijer_exp_lookup_argument', 'integrate(exp(-x**3),x)')",
+      "('test_meijer_exp_lookup_argument', 'integrate(exp(-y*x**3),x)')",
+      "('test_meijer_exp_lookup_argument', 'integrate(exp(2*x**3),x)')",
+      "('test_meijer_exp_lookup_argument', 'integrate(exp(I*x**3),x)')",
+      "('test_meijer_exp_lookup_argument', 'integrate(exp(x**3),x)')",
+      "('test_meijer_exp_lookup_argument', 'integrate(exp(y*x**3),x)')",
+      "('test_meijer_exp_lookup_argument', 'integrate(x*exp(x**3),x)')",
+      "('test_meijer_hyperbolic_terms', 'meijerint_indefinite((tanh(y) - x**2)**Rational(1, 2), x)')",
+      "('test_meijer_indefinite_polar_powdenest', '((x - y)*(I*y))**Rational(1,3)', 'integrate')",
+      "('test_meijer_indefinite_polar_powdenest', '((x - y)*(I*y))**Rational(1,3)', 'meijerint_indefinite')",
+      "('test_meijer_indefinite_polar_powdenest', '(z*x**2 - 2)**Rational(1,3)', 'integrate')",
+      "('test_meijer_indefinite_polar_powdenest', '(z*x**2 - 2)**Rational(1,3)', 'meijerint_indefinite')",
+      "('test_meijer_indefinite_polar_powdenest', '(z*x**2 - 3)**Rational(2,3)', 'integrate')",
+      "('test_meijer_indefinite_polar_powdenest', '(z*x**2 - 3)**Rational(2,3)', 'meijerint_indefinite')",
+      "('test_meijer_integration_foundation', 'Integral(erf(x**3),x).doit(meijerg=True)')",
+      "('test_meijer_integration_foundation', 'meijerint_indefinite((b+x)**(-a),x)')",
+      "('test_meijer_integration_foundation', 'meijerint_indefinite(erf(x**3), x)')",
+      "('test_meijer_integration_foundation', 'meijerint_indefinite(sqrt(x)*exp(x**2),x)')",
+      "('test_meijer_lifted_parameters', 'besselk(log(z), x)', 'integrate')",
+      "('test_meijer_lifted_parameters', 'besselk(log(z), x)', 'meijerint_indefinite')",
+      "('test_meijer_lifted_parameters', 'bessely(Abs(log(z/n)), y*(2*x + E)/3)', 'integrate')",
+      "('test_meijer_lifted_parameters', 'bessely(Abs(log(z/n)), y*(2*x + E)/3)', 'meijerint_indefinite')",
+      "('test_meijer_lifted_parameters', 'bessely(Abs(z), x)', 'integrate')",
+      "('test_meijer_lifted_parameters', 'bessely(Abs(z), x)', 'meijerint_indefinite')",
+      "('test_meijer_residual_hyper', 'besselk(n,2*x)', \"{'real': True}\")",
+      "('test_meijer_residual_hyper', 'besselk(n,2*x)', '{}')",
+      "('test_meijer_residual_hyper', 'besselk(n,x)', \"{'real': True}\")",
+      "('test_meijer_residual_hyper', 'besselk(n,x)', '{}')",
+      "('test_meijer_residual_hyper', 'bessely(n,2*x)', \"{'real': True}\")",
+      "('test_meijer_residual_hyper', 'bessely(n,2*x)', '{}')",
+      "('test_meijer_residual_hyper', 'bessely(n,x)', \"{'real': True}\")",
+      "('test_meijer_residual_hyper', 'bessely(n,x)', '{}')",
+      "('test_meijer_result_polar_projection', '(x+y)*sqrt(x)', 'integrate')",
+      "('test_meijer_result_polar_projection', '(x+y)*sqrt(x)', 'meijerint_indefinite')"
+    ],
+    "sha256": "dc746492b91c4544c763090ba06758054147283c4a641c2a86d5336fb044f1cb"
+  },
+  "DROPPED_PIECE": {
+    "keys": [
+      "('test_meijer_indefinite_polar_powdenest', '(I*x - 1)**Rational(1,3)', 'meijerint_indefinite')",
+      "('test_meijer_indefinite_polar_powdenest', 'x**Rational(1,3)*(x + pi)', 'integrate')",
+      "('test_meijer_indefinite_polar_powdenest', 'x**Rational(1,3)*(x + pi)', 'meijerint_indefinite')",
+      "('test_meijer_indefinite_polar_powdenest', 'x**Rational(2,3)*(x + pi)', 'meijerint_indefinite')",
+      "('test_meijer_result_polar_projection', '(x+1)*sqrt(x)', 'integrate')",
+      "('test_meijer_result_polar_projection', '(x+1)*sqrt(x)', 'meijerint_indefinite')",
+      "('test_meijer_result_polar_projection', '(x+1)*x**Rational(1,3)', 'integrate')",
+      "('test_meijer_result_polar_projection', '(x+1)*x**Rational(1,3)', 'meijerint_indefinite')",
+      "('test_meijer_result_polar_projection', '(x+1)*x**Rational(2,3)', 'meijerint_indefinite')"
+    ],
+    "sha256": "470fa739169adb14dda7fac56e9bbf649dea3ae9d169ced9cbb9409da1c8f119"
+  },
+  "DROPPED_PIECE_SREPR": {
+    "keys": [
+      "('test_hyperexpand_formulae', 'integrate(sqrt(sqrt(x) - 1), x)')",
+      "('test_hyperexpand_formulae', 'integrate(sqrt(x)*(1 + x), x)')",
+      "('test_hyperexpand_formulae', 'integrate(x**2*sqrt(5 - x**2), x)')",
+      "('test_hyperexpand_formulae', 'integrate(x**4*sqrt(1 - x**2), x)')"
+    ],
+    "sha256": "cc22cf5dd00a196f667c89e50980e70d9c209a07592b6f6e9d8718b41182f4bd"
+  },
+  "FLOAT_SECANT_SOLVE_CORRECTIONS": {
+    "keys": [
+      "('solve.float-secant-cancellation', 'actual-shrink')",
+      "('solve.float-secant-cancellation', 'original')"
+    ],
+    "sha256": "9213226778357aaeb71cdf209c442dab15b5e33eccabb01d13be7b097f4e3f30"
+  },
+  "FRAC_LIMIT_CORRECTIONS": {
+    "keys": [
+      "('limit.frac-constant', 'original')",
+      "('limit.frac-constant', 'shrunk')"
+    ],
+    "sha256": "a16559b00539151c48af681252bd9c325cec6ea5190aa2dbb004e635ab663ff9"
+  },
+  "MELLIN_STRIP_CRASHES": {
+    "keys": [
+      "('test_fuzz_exceptions', \"integrate(Rational(209,2)*Float('0.1',60)/-2*Symbol('r',real=True)+exp(x-7)*(x+100)**(Symbol('k',integer=True)/Symbol('y')),x)\")",
+      "('test_fuzz_exceptions', \"integrate(exp(x)*(x+1)**(1/Symbol('y')),x)\")",
+      "('test_fuzz_exceptions', \"integrate(x+exp(x)*(x+100)**(Symbol('k',integer=True)/Symbol('y')),x)\")"
+    ],
+    "sha256": "7dc42449be2a3a35ddc4d285e4601ef29e80ad92d4b194ca53db28d22e221514"
+  },
+  "MINMAX_SOLVE_MASTER_CORRECTIONS": {
+    "keys": [
+      "('solve.minmax-master', '1794699727:207:actual-shrink')",
+      "('solve.minmax-master', '1794699727:207:original')",
+      "('solve.minmax-master', '1794702872:173:actual-shrink')",
+      "('solve.minmax-master', '1794702872:173:original')",
+      "('solve.minmax-master', '1794710309:46:actual-shrink')",
+      "('solve.minmax-master', '1794710309:46:original')"
+    ],
+    "sha256": "2567e9e57d054e7b265ed1ae603389804bb7e036d13352d770c4988e22219fd8"
+  },
+  "MSUBS_INTEGER_CORRECTIONS": {
+    "keys": [
+      "('mechanics.msubs.integer-denominator', '_smart_subs')",
+      "('mechanics.msubs.integer-denominator', 'msubs')",
+      "('mechanics.msubs.integer-denominator', 'zero-oracle')"
+    ],
+    "sha256": "3b821758ad2e3ae05571c4213137a689eba22e59384eb4f9d0998e675e5e4c84"
+  },
+  "PIECEWISE_PUNCTURED_CORRECTIONS": {
+    "keys": [
+      "('limit.piecewise-punctured', 'actual-shrink')",
+      "('limit.piecewise-punctured', 'linear-hole')",
+      "('limit.piecewise-punctured', 'original')",
+      "('limit.piecewise-punctured', 'parameter-only-infinite')",
+      "('limit.piecewise-punctured-cos', 'general')",
+      "('limit.piecewise-punctured-cos', 'negative')",
+      "('limit.piecewise-punctured-cos', 'numeric')",
+      "('limit.piecewise-punctured-cos', 'positive')",
+      "('series.piecewise-punctured', 'parameter-only-mod-series')",
+      "('series.piecewise-punctured', 'zero-base-power')"
+    ],
+    "sha256": "2e2f271ad747e292a9a5273c47ea48eee1d0bf80aa2c5762a1831108caa37c83"
+  },
+  "PREDECREMENT_CORRECTIONS": {
+    "keys": [
+      "('parse_mathematica.predecrement', '(--x)^3')",
+      "('parse_mathematica.predecrement', '--(1/Pi)')",
+      "('parse_mathematica.predecrement', '--(2/3)')",
+      "('parse_mathematica.predecrement', '--0')",
+      "('parse_mathematica.predecrement', '--1')",
+      "('parse_mathematica.predecrement', '--10')",
+      "('parse_mathematica.predecrement', '--3 + ArcSin[x/x]')",
+      "('parse_mathematica.predecrement', '--Tan[2]')",
+      "('parse_mathematica.predecrement', '--x')",
+      "('parse_mathematica.predecrement', '--z')",
+      "('parse_mathematica.predecrement', 'Sinh[1] - 10 - --2')",
+      "('parse_mathematica.predecrement', 'z - --x')"
+    ],
+    "sha256": "3576cb5b076b8ffe294af94e16469267e2ba0f6f5bd73bb940e8a70c11c8135d"
+  },
+  "QR_FULL_SPAN_CORRECTIONS": {
+    "keys": [
+      "('qr.full-span', 'original')",
+      "('qr.full-span', 'small-control')"
+    ],
+    "sha256": "a57ddcf8ebfccd307990c7ff5ae7c8160dd2f9389ae11ebc0d9933f0e13bdbb9"
+  },
+  "QR_ROW_SUPPORT_CORRECTIONS": {
+    "keys": [
+      "('qr.single-row-support', 'minimal')",
+      "('qr.single-row-support', 'original')"
+    ],
+    "sha256": "38cdcac5ac2387c1d584f4691d88b72f2a726f496fce8769eea09009acf890e4"
+  },
+  "RECIPROCAL_TRIG_ZERO_CORRECTIONS": {
+    "keys": [
+      "('solveset.reciprocal-trig-zero', 'csc')",
+      "('solveset.reciprocal-trig-zero', 'csc-positive-product')",
+      "('solveset.reciprocal-trig-zero', 'sec')",
+      "('solveset.reciprocal-trig-zero', 'sec-log-quotient')"
+    ],
+    "sha256": "751808ce955d6b04aa3b931161917a3833ef55c2df6b635341784b0dd50bebdf"
+  },
+  "RELATIONAL_NONFINITE_MASTER_CORRECTIONS": {
+    "keys": [
+      "('relational.nonfinite-master', '1794748705:144:actual-shrink')",
+      "('relational.nonfinite-master', '1794748705:144:original')",
+      "('relational.nonfinite-master', '1794749603:213:actual-shrink')",
+      "('relational.nonfinite-master', '1794749603:213:original')",
+      "('relational.nonfinite-master', '1794766214:289:actual-shrink')",
+      "('relational.nonfinite-master', '1794766214:289:original')",
+      "('relational.nonfinite-master', '1794772230:39:actual-shrink')",
+      "('relational.nonfinite-master', '1794772230:39:original')"
+    ],
+    "sha256": "e9e9707a622e73d111339b475a101f2511f688dc3a239d47440ef9f49d9fc184"
+  },
+  "SOLVESET_DOMAIN_CORRECTIONS": {
+    "keys": [
+      "('solveset.nonfinite-domain', '1794715384:174')",
+      "('solveset.nonfinite-domain', '1794716542:15')",
+      "('solveset.nonfinite-domain', '1794744816:263')",
+      "('solveset.nonfinite-domain', '1794747407:151')",
+      "('solveset.nonfinite-domain', '1794851817:198')",
+      "('solveset.nonfinite-domain', '1794882460:208')",
+      "('solveset.nonfinite-domain', '1794884486:280')",
+      "('solveset.nonfinite-domain', 'minimal')",
+      "('solveset.nonfinite-domain', 'shrunk')"
+    ],
+    "sha256": "9b3fc26096aec27b2dc6869485a9eb3821514c6cd50530e951480ed0845edf7d"
+  },
+  "SOLVE_NONFINITE_CORRECTIONS": {
+    "keys": [
+      "('solve.nonfinite-polynomial', 'floating-backlog')",
+      "('solve.nonfinite-polynomial', 'nan-sort-master-square')",
+      "('solve.nonfinite-polynomial', 'polynomial')",
+      "('solve.nonfinite-polynomial', 'trig')"
+    ],
+    "sha256": "8e91444c96f80ffac10581b4d02834db8d94e85f62dc0bf37cb3e14468f22cc5"
+  },
+  "SYMSYS_CONSTANT_CORRECTIONS": {
+    "keys": [
+      "('SymbolicSystem.constant_symbols', 'empty')",
+      "('SymbolicSystem.constant_symbols', 'explicit')",
+      "('SymbolicSystem.constant_symbols', 'implicit')"
+    ],
+    "sha256": "6152532d91d74e37780cef1f0cd0cdf648e65a7d674c038a1ba281176e382fac"
+  },
+  "XOR_ENDPOINT_CORRECTIONS": {
+    "keys": [
+      "('simplify.xor-closed-endpoint', 'minimal')",
+      "('simplify.xor-closed-endpoint', 'original')"
+    ],
+    "sha256": "8f491cef35b012dfbbd0655b45059721dc9cde2b4094d14bee6ed5afcd010336"
+  },
+  "native_outcomes": {
+    "keys": [
+      "('AlternatingGroup', '[2]', '{}')",
+      "('ArrayContraction.flatten_contraction_of_diagonal', \"[ST('tensor.array.expressions.array_expressions.ArrayContraction', ST('tensor.array.expressions.array_expressions.ArrayDiagonal', ST('tensor.array.expressions.array_expressions.ArrayTensorProduct', ST('tensor.array.expressions.array_expressions.ArraySymbol', 'X', (2, 2)), ST('tensor.array.expressions.array_expressions.ArraySymbol', 'Y', (2, 2))), (0, 2)), (0, 1))]\", '{}')",
+      "('ArraySymbol.as_explicit', \"[ST('tensor.array.expressions.array_expressions.ArraySymbol', 'X', ())]\", '{}')",
+      "('DMP.sub_ground', \"[DMPV([1, 2], 'ZZ', 0), 0]\", '{}')",
+      "('MatrixBase.charpoly', \"['((0, -1, 2), (0, 0, 1), (1, nan, 0))']\", '{}')",
+      "('MatrixBase.charpoly', \"['((0, 0), (1, -oo))']\", '{}')",
+      "('NaN.sort_key', \"['nan']\", '{}')",
+      "('PermutationGroup.is_normal', '[\"(lambda Permutation, PermutationGroup, SymmetricGroup, AlternatingGroup, DihedralGroup, CyclicGroup, AbelianGroup, RubikGroup, Coset, SymmetricPermutationGroup: CyclicGroup(3))(*(getattr(__import__(__name__.split(\\'.\\')[0] + \\'.combinatorics\\').combinatorics, n) for n in (\\'Permutation\\', \\'PermutationGroup\\', \\'SymmetricGroup\\', \\'AlternatingGroup\\', \\'DihedralGroup\\', \\'CyclicGroup\\', \\'AbelianGroup\\', \\'RubikGroup\\', \\'Coset\\', \\'SymmetricPermutationGroup\\')))\", \"(lambda Permutation, PermutationGroup, SymmetricGroup, AlternatingGroup, DihedralGroup, CyclicGroup, AbelianGroup, RubikGroup, Coset, SymmetricPermutationGroup: SymmetricGroup(4))(*(getattr(__import__(__name__.split(\\'.\\')[0] + \\'.combinatorics\\').combinatorics, n) for n in (\\'Permutation\\', \\'PermutationGroup\\', \\'SymmetricGroup\\', \\'AlternatingGroup\\', \\'DihedralGroup\\', \\'CyclicGroup\\', \\'AbelianGroup\\', \\'RubikGroup\\', \\'Coset\\', \\'SymmetricPermutationGroup\\')))\"]', \"{'strict': False}\")",
+      "('PermutationGroup.random', '[\"(lambda Permutation, PermutationGroup, SymmetricGroup, AlternatingGroup, DihedralGroup, CyclicGroup, AbelianGroup, RubikGroup, Coset, SymmetricPermutationGroup: PermutationGroup(Permutation(3)))(*(getattr(__import__(__name__.split(\\'.\\')[0] + \\'.combinatorics\\').combinatorics, n) for n in (\\'Permutation\\', \\'PermutationGroup\\', \\'SymmetricGroup\\', \\'AlternatingGroup\\', \\'DihedralGroup\\', \\'CyclicGroup\\', \\'AbelianGroup\\', \\'RubikGroup\\', \\'Coset\\', \\'SymmetricPermutationGroup\\')))\"]', \"{'af': True}\")",
+      "('PermutationGroup.random', '[\"(lambda Permutation, PermutationGroup, SymmetricGroup, AlternatingGroup, DihedralGroup, CyclicGroup, AbelianGroup, RubikGroup, Coset, SymmetricPermutationGroup: PermutationGroup(Permutation(3)))(*(getattr(__import__(__name__.split(\\'.\\')[0] + \\'.combinatorics\\').combinatorics, n) for n in (\\'Permutation\\', \\'PermutationGroup\\', \\'SymmetricGroup\\', \\'AlternatingGroup\\', \\'DihedralGroup\\', \\'CyclicGroup\\', \\'AbelianGroup\\', \\'RubikGroup\\', \\'Coset\\', \\'SymmetricPermutationGroup\\')))\"]', '{}')",
+      "('Quaternion.exp', \"[ST('_obj_construct', 'sympy.algebras.quaternion.Quaternion', 'w', 'x', 'y', 'z')]\", '{}')",
+      "('Quaternion.exp', \"[ST('_obj_construct', 'sympy.algebras.quaternion.Quaternion', 0, 0, 0, 0)]\", '{}')",
+      "('Quaternion.exp', \"[ST('_obj_construct', 'sympy.algebras.quaternion.Quaternion', 0, 1, 0, 0)]\", '{}')",
+      "('Quaternion.exp', \"[ST('_obj_construct', 'sympy.algebras.quaternion.Quaternion', 1, 2, 3, 4)]\", '{}')",
+      "('Quaternion.log', \"[ST('_obj_construct', 'sympy.algebras.quaternion.Quaternion', 0, 0, 0, 0)]\", '{}')",
+      "('Quaternion.log', \"[ST('_obj_construct', 'sympy.algebras.quaternion.Quaternion', 1, 0, 0, 0)]\", '{}')",
+      "('WeylGroup.matrix_form', \"[OB('sympy.liealgebras.weyl_group.WeylGroup', *('E6',), **{}), 'r1']\", '{}')",
+      "('WeylGroup.matrix_form', \"[OB('sympy.liealgebras.weyl_group.WeylGroup', *('E6',), **{}), 'r1*r1']\", '{}')",
+      "('WeylGroup.matrix_form', \"[OB('sympy.liealgebras.weyl_group.WeylGroup', *('E7',), **{}), 'r1']\", '{}')",
+      "('WeylGroup.matrix_form', \"[OB('sympy.liealgebras.weyl_group.WeylGroup', *('E7',), **{}), 'r1*r1']\", '{}')",
+      "('WeylGroup.matrix_form', \"[OB('sympy.liealgebras.weyl_group.WeylGroup', *('E8',), **{}), 'r1']\", '{}')",
+      "('WeylGroup.matrix_form', \"[OB('sympy.liealgebras.weyl_group.WeylGroup', *('E8',), **{}), 'r1*r1']\", '{}')",
+      "('ZeroArray.as_explicit', \"[ST('tensor.array.expressions.array_expressions.ZeroArray', 0)]\", '{}')",
+      "('_smart_subs', \"['x/y', {'x': 6, 'y': 3}]\", '{}')",
+      "('asech.fdiff', \"['asech(x)', 1]\", '{}')",
+      "('asech.fdiff', \"['asech(x)']\", '{}')",
+      "('classify_ode', \"['f(x).diff(x, 2) + 3*f(x).diff(x) + 2*f(x) - 4']\", '{}')",
+      "('combine_kronecker', '[\"KroneckerProduct(MatrixSymbol(\\'A\\', 2, 2), MatrixSymbol(\\'B\\', 2, 2)) + KroneckerProduct(MatrixSymbol(\\'A\\', 2, 2), MatrixSymbol(\\'C\\', 2, 2))\"]', '{}')",
+      "('get_known_facts', \"['y']\", '{}')",
+      "('get_known_facts', \"['z']\", '{}')",
+      "('get_known_facts', '[2]', '{}')",
+      "('get_known_facts', '[None]', '{}')",
+      "('get_known_facts', '[]', \"{'x': '2'}\")",
+      "('get_known_facts', '[]', '{}')",
+      "('get_number_facts', \"['y']\", '{}')",
+      "('get_number_facts', \"['z']\", '{}')",
+      "('get_number_facts', '[2]', '{}')",
+      "('get_number_facts', '[None]', '{}')",
+      "('get_number_facts', '[]', \"{'x': '2'}\")",
+      "('get_number_facts', '[]', '{}')",
+      "('get_rank', '[\"MatrixSymbol(\\'M\\',2,3)[0,1]\"]', '{}')",
+      "('msubs', \"['x/y', {'x': 6, 'y': 3}]\", \"{'smart': True}\")",
+      "('nC', \"['', 2]\", '{}')",
+      "('nC', \"['', 3]\", '{}')",
+      "('nC', \"['', 4]\", '{}')",
+      "('nP', '[3, -1]', '{}')",
+      "('remove_identity_matrices', \"[ST('tensor.array.expressions.array_expressions.ArrayContraction', ST('tensor.array.expressions.array_expressions.ArrayTensorProduct', 'Identity(2)', ST('tensor.array.expressions.array_expressions.ArraySymbol', 'X', (2, 2))), (1, 2))]\", '{}')",
+      "('risch.laurent_series', \"[ST('Poly.__new__', 'Poly', '36', 't'), ST('Poly.__new__', 'Poly', '(t-2)*(t**2-1)**2', 't'), ST('Poly.__new__', 'Poly', 't**2-1', 't'), 2, ST('_diffext_given', [ST('Poly.__new__', 'Poly', '1', 'x'), ST('Poly.__new__', 'Poly', '1', 't')])]\", '{}')",
+      "('risch.recognize_log_derivative', \"[ST('Poly.__new__', 'Poly', '1', 't0'), 't0 + 1', ST('_diffext_build', 'log(x)', 'x')]\", \"{'z': 'z'}\")",
+      "('solve_riccati', \"['f(x)', 'x', 0, 0, 1]\", \"{'gensol': True}\")",
+      "('solve_riccati', \"['f(x)', 'x', 0, 0, 1]\", '{}')",
+      "('wigner_9j', '[1, 1, 1, 1, 1, 1, 1, 1, 0]', \"{'prec': 64}\")",
+      "('wigner_9j', '[1, 1, 1, 1, 1, 1, 1, 1, 1]', \"{'prec': 15}\")"
+    ],
+    "sha256": "655f59791cab1576db7040f33b34c8a1efaee303c910b6422eefbb8c0f5c3ebd"
+  }
+}

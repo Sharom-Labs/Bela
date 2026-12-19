@@ -1,0 +1,6 @@
+{
+  "kind": "table",
+  "op": "@combsimp",
+  "arg": null,
+  "desc": ["table", "combsimp", 0, [["$s", "E", "rf(2*Symbol('n', integer=True), Symbol('n', integer=True))"]], {}]
+}

@@ -1,0 +1,29 @@
+# LF everywhere, also in Windows checkouts: golden files, guard lists and
+# hashed sources must be byte-identical on every platform.
+* text=auto eol=lf
+
+# Lists that parallel branches only ever append to: keep both sides' lines
+# instead of conflicting. Coverage guards are checked by
+# `just native-coverage --check`; new entries live in owned area files.
+tests/native_coverage.txt merge=union
+tests/native_coverage/*.txt merge=union
+docs/known-differences.md merge=union
+
+# Keep the NIST fixed-width source snapshot byte-identical.
+crates/bela-physics/data/codata/*-source.txt whitespace=-blank-at-eol
+
+# Historical hunt rows may only be appended, never rewritten.
+tests/py/guards/data/hunt/*.jsonl merge=union
+
+# All .rs files are Rust. GitLab's language detection guesses RenderScript for
+# table files that hold C snippets (#include) or start with a macro call.
+*.rs linguist-language=Rust
+
+# Operation schema rows: one row per line in any order. The loader order is
+# derived from each row's coordinates, and a duplicated or stale row fails
+# the manifest, registry and schema-shadow checks.
+crates/bela-operation-schema/src/*_rows.rs merge=union
+crates/bela-operation-schema/src/agent_rows.rs !merge
+
+# Binding lists: one entry per line in any order; a duplicate fails to build.
+crates/bela-py/src/native/features.in merge=union

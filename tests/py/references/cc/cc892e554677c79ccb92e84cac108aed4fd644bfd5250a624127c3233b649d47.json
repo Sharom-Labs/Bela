@@ -1,0 +1,29 @@
+{
+  "answer": "((0, 5, 0, 3), None, 18446744073709551616, None)",
+  "call": {
+    "expression": "call(lib, op, args, kwargs) of just/capi/gen_capi_native_tests.py",
+    "inputs": {
+      "args": [
+        [
+          "E",
+          "Integer(5)"
+        ],
+        18446744073709551616,
+        [
+          "E",
+          "{}"
+        ]
+      ],
+      "kwargs": {},
+      "op": "evalf_integer"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.3",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

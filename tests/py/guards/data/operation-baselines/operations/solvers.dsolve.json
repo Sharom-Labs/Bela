@@ -1,0 +1,51 @@
+{
+  "certificate": false,
+  "checker": "Ode",
+  "context_affinity": "same_context",
+  "cost": "bounded_native",
+  "determinism": "fixed_context_and_thread_parameters",
+  "domain": "scalar ODE equality or zero residual, undefined function of one symbol",
+  "evidence": {
+    "check_supported": false,
+    "completeness_levels": [
+      "unknown",
+      "sound-only"
+    ],
+    "default_minimum": "unsupported",
+    "fails_closed": true,
+    "levels": [
+      "proved",
+      "checked",
+      "inconclusive",
+      "unsupported",
+      "failed"
+    ],
+    "minimum_parameter": "minimum_evidence"
+  },
+  "example": "dsolve(y'(x)-1, y(x)) -> [y(x)=C1+x]",
+  "id": "solvers.dsolve",
+  "name": "Dsolve",
+  "owner_lane": "solvers",
+  "parameters": [
+    {
+      "name": "equation",
+      "required": true,
+      "type": "Expr"
+    },
+    {
+      "name": "function",
+      "required": true,
+      "type": "Expr"
+    }
+  ],
+  "purity": "context_read",
+  "result": "ExprList",
+  "revision": 1,
+  "status": "agent_pilot",
+  "summary": "Find explicit scalar ODE solutions.",
+  "surfaces": [
+    "c_schema_v1"
+  ],
+  "trace": false,
+  "unknown_conditions": "reject_or_preserve_explicit_guard"
+}

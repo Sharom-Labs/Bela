@@ -1,0 +1,8 @@
+{
+  "solve(Abs(exp(x**-2)),x)": {
+    "old": "ERR ValueError",
+    "expected": "[]",
+    "master_probe": {"status": "timeout", "budget_seconds": 30},
+    "reason": "For every finite nonzero complex z, abs(exp(1/z**2))=exp(re(1/z**2))>0; zero is undefined, not a solution. Independent native correctness deviation, not a claimed master replay success."
+  }
+}

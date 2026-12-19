@@ -1,0 +1,775 @@
+{
+  "answer": [
+    {
+      "raw": "y",
+      "srepr": "Symbol('y')",
+      "str": "y"
+    },
+    {
+      "raw": "Add(Rational(-9, 4), Mul(Integer(2), Pow(Add(z, c), Integer(-1))))",
+      "srepr": "Add(Rational(-9, 4), Mul(Integer(2), Pow(Add(Symbol('c', complex=True), Symbol('z')), Integer(-1))))",
+      "str": "-9/4 + 2/(c + z)"
+    },
+    {
+      "raw": "Add(Integer(-1), x, w, Pow(c, Rational(2, 3)))",
+      "srepr": "Add(Pow(Symbol('c', complex=True), Rational(2, 3)), Symbol('w', positive=True, integer=True), Symbol('x'), Integer(-1))",
+      "str": "c**(2/3) + w + x - 1"
+    },
+    {
+      "raw": "cosh(z)",
+      "srepr": "cosh(Symbol('z'))",
+      "str": "cosh(z)"
+    },
+    {
+      "raw": "Integer(-1)",
+      "srepr": "Integer(-1)",
+      "str": "-1"
+    },
+    {
+      "raw": "Mul(Pow(w, Integer(3)), Add(x, Pow(y, Rational(1, 2))))",
+      "srepr": "Mul(Pow(Symbol('w', positive=True, integer=True), Integer(3)), Add(Symbol('x'), Pow(Symbol('y'), Rational(1, 2))))",
+      "str": "w**3*(x + sqrt(y))"
+    },
+    {
+      "raw": "z",
+      "srepr": "Symbol('z')",
+      "str": "z"
+    },
+    {
+      "raw": "y",
+      "srepr": "Symbol('y')",
+      "str": "y"
+    },
+    {
+      "raw": "Mul(w, Pow(y, Integer(-3)), Pow(c, Integer(-1)), loggamma(n))",
+      "srepr": "Mul(Pow(Symbol('c', complex=True), Integer(-1)), Symbol('w', positive=True, integer=True), Pow(Symbol('y'), Integer(-3)), loggamma(Symbol('n', negative=True)))",
+      "str": "w*loggamma(n)/(c*y**3)"
+    },
+    {
+      "raw": "Integer(0)",
+      "srepr": "Integer(0)",
+      "str": "0"
+    },
+    {
+      "raw": "Rational(5, 2)",
+      "srepr": "Rational(5, 2)",
+      "str": "5/2"
+    },
+    {
+      "raw": "Integer(0)",
+      "srepr": "Integer(0)",
+      "str": "0"
+    },
+    {
+      "raw": "Mul(Rational(-1, 3), e)",
+      "srepr": "Mul(Integer(-1), Rational(1, 3), Symbol('e', even=True))",
+      "str": "-e/3"
+    },
+    {
+      "raw": "x",
+      "srepr": "Symbol('x')",
+      "str": "x"
+    },
+    {
+      "raw": "Mul(Rational(1, 9), q, Pow(Add(Integer(2), z), Integer(-1)), Add(y, z))",
+      "srepr": "Mul(Rational(1, 9), Symbol('q', rational=True, nonzero=True), Add(Symbol('y'), Symbol('z')), Pow(Add(Symbol('z'), Integer(2)), Integer(-1)))",
+      "str": "q*(y + z)/(9*(z + 2))"
+    },
+    {
+      "raw": "e",
+      "srepr": "Symbol('e', even=True)",
+      "str": "e"
+    },
+    {
+      "raw": "Add(Integer(-3), Mul(Integer(-1), Pow(x, Rational(1, 2))), Mul(Integer(4), x), Mul(q, Pow(z, Integer(-1))))",
+      "srepr": "Add(Mul(Symbol('q', rational=True, nonzero=True), Pow(Symbol('z'), Integer(-1))), Mul(Integer(-1), Pow(Symbol('x'), Rational(1, 2))), Mul(Integer(4), Symbol('x')), Integer(-3))",
+      "str": "q/z - sqrt(x) + 4*x - 3"
+    },
+    {
+      "raw": "r",
+      "srepr": "Symbol('r', real=True)",
+      "str": "r"
+    },
+    {
+      "raw": "Rational(-2, 3)",
+      "srepr": "Rational(-2, 3)",
+      "str": "-2/3"
+    },
+    {
+      "raw": "Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 3)), Pow(Integer(5), Rational(2, 3)))",
+      "srepr": "Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 3)), Pow(Integer(5), Rational(2, 3)))",
+      "str": "2**(1/3)*5**(2/3)/2"
+    },
+    {
+      "raw": "Add(Mul(Pow(Integer(6), Rational(1, 2)), Pow(k, Rational(1, 2))), csch(Add(Rational(1, 3), Pow(y, Rational(1, 2)), Mul(Integer(-1), e))))",
+      "srepr": "Add(Mul(Pow(Integer(6), Rational(1, 2)), Pow(Symbol('k', integer=True), Rational(1, 2))), csch(Add(Mul(Integer(-1), Symbol('e', even=True)), Pow(Symbol('y'), Rational(1, 2)), Rational(1, 3))))",
+      "str": "sqrt(6)*sqrt(k) + csch(-e + sqrt(y) + 1/3)"
+    },
+    {
+      "raw": "Add(Integer(-3), z)",
+      "srepr": "Add(Symbol('z'), Integer(-3))",
+      "str": "z - 3"
+    },
+    {
+      "raw": "Mul(Integer(3), m, k, Add(q, Mul(Integer(-8), p)))",
+      "srepr": "Mul(Integer(3), Symbol('k', integer=True), Symbol('m', nonnegative=True), Add(Mul(Integer(-1), Integer(8), Symbol('p', positive=True)), Symbol('q', rational=True, nonzero=True)))",
+      "str": "3*k*m*(-8*p + q)"
+    },
+    {
+      "raw": "y",
+      "srepr": "Symbol('y')",
+      "str": "y"
+    },
+    {
+      "raw": "e",
+      "srepr": "Symbol('e', even=True)",
+      "str": "e"
+    },
+    {
+      "raw": "Integer(0)",
+      "srepr": "Integer(0)",
+      "str": "0"
+    },
+    {
+      "raw": "Add(Rational(-1, 2), z, Mul(Integer(-1), x), Mul(Integer(-1), p))",
+      "srepr": "Add(Mul(Integer(-1), Symbol('p', positive=True)), Mul(Integer(-1), Symbol('x')), Symbol('z'), Rational(-1, 2))",
+      "str": "-p - x + z - 1/2"
+    },
+    {
+      "raw": "Integer(512)",
+      "srepr": "Integer(512)",
+      "str": "512"
+    },
+    {
+      "raw": "Integer(0)",
+      "srepr": "Integer(0)",
+      "str": "0"
+    },
+    {
+      "raw": "Mul(y, Pow(Add(x, w), Rational(1, 3)))",
+      "srepr": "Mul(Symbol('y'), Pow(Add(Symbol('w', positive=True, integer=True), Symbol('x')), Rational(1, 3)))",
+      "str": "y*(w + x)**(1/3)"
+    },
+    {
+      "raw": "Integer(0)",
+      "srepr": "Integer(0)",
+      "str": "0"
+    },
+    {
+      "raw": "Integer(0)",
+      "srepr": "Integer(0)",
+      "str": "0"
+    },
+    {
+      "raw": "x",
+      "srepr": "Symbol('x')",
+      "str": "x"
+    },
+    {
+      "raw": "Mul(Rational(1, 4), n, Pow(Integer(2), Rational(1, 2)), Pow(Add(Integer(-1), y), Integer(-1)), Add(Rational(-9, 2), m), Add(Rational(1, 4), y))",
+      "srepr": "Mul(Rational(1, 4), Pow(Integer(2), Rational(1, 2)), Symbol('n', negative=True), Add(Symbol('m', nonnegative=True), Rational(-9, 2)), Pow(Add(Symbol('y'), Integer(-1)), Integer(-1)), Add(Symbol('y'), Rational(1, 4)))",
+      "str": "sqrt(2)*n*(m - 9/2)*(y + 1/4)/(4*(y - 1))"
+    },
+    {
+      "raw": "Integer(0)",
+      "srepr": "Integer(0)",
+      "str": "0"
+    },
+    {
+      "raw": "x",
+      "srepr": "Symbol('x')",
+      "str": "x"
+    },
+    {
+      "raw": "Pow(y, Rational(1, 2))",
+      "srepr": "Pow(Symbol('y'), Rational(1, 2))",
+      "str": "sqrt(y)"
+    },
+    {
+      "raw": "Integer(0)",
+      "srepr": "Integer(0)",
+      "str": "0"
+    },
+    {
+      "raw": "zoo",
+      "srepr": "zoo",
+      "str": "zoo"
+    },
+    {
+      "raw": "Pow(y, Rational(1, 2))",
+      "srepr": "Pow(Symbol('y'), Rational(1, 2))",
+      "str": "sqrt(y)"
+    },
+    {
+      "raw": "Integer(0)",
+      "srepr": "Integer(0)",
+      "str": "0"
+    },
+    {
+      "raw": "Integer(0)",
+      "srepr": "Integer(0)",
+      "str": "0"
+    },
+    {
+      "raw": "Integer(0)",
+      "srepr": "Integer(0)",
+      "str": "0"
+    },
+    {
+      "raw": "Integer(0)",
+      "srepr": "Integer(0)",
+      "str": "0"
+    },
+    {
+      "raw": "Add(x, Pow(y, Rational(2, 3)))",
+      "srepr": "Add(Symbol('x'), Pow(Symbol('y'), Rational(2, 3)))",
+      "str": "x + y**(2/3)"
+    },
+    {
+      "raw": "Integer(-2)",
+      "srepr": "Integer(-2)",
+      "str": "-2"
+    },
+    {
+      "raw": "Add(Rational(-2, 3), Pow(c, Integer(4)))",
+      "srepr": "Add(Pow(Symbol('c', complex=True), Integer(4)), Rational(-2, 3))",
+      "str": "c**4 - 2/3"
+    },
+    {
+      "raw": "Integer(0)",
+      "srepr": "Integer(0)",
+      "str": "0"
+    },
+    {
+      "raw": "coth(y)",
+      "srepr": "coth(Symbol('y'))",
+      "str": "coth(y)"
+    },
+    {
+      "raw": "Pow(Add(y, Mul(Integer(-1), y, z)), Integer(9))",
+      "srepr": "Pow(Add(Mul(Integer(-1), Symbol('y'), Symbol('z')), Symbol('y')), Integer(9))",
+      "str": "(-y*z + y)**9"
+    },
+    {
+      "raw": "z",
+      "srepr": "Symbol('z')",
+      "str": "z"
+    },
+    {
+      "raw": "Rational(15, 2)",
+      "srepr": "Rational(15, 2)",
+      "str": "15/2"
+    },
+    {
+      "raw": "acoth(Add(x, Mul(Rational(-1, 2), Pow(x, Integer(-1)))))",
+      "srepr": "acoth(Add(Symbol('x'), Mul(Integer(-1), Rational(1, 2), Pow(Symbol('x'), Integer(-1)))))",
+      "str": "acoth(x - 1/(2*x))"
+    },
+    {
+      "raw": "Add(w, Mul(Integer(-1), z, c, n))",
+      "srepr": "Add(Mul(Integer(-1), Symbol('c', complex=True), Symbol('n', negative=True), Symbol('z')), Symbol('w', positive=True, integer=True))",
+      "str": "-c*n*z + w"
+    },
+    {
+      "raw": "Mul(y, Add(Integer(3), Mul(n, w)), Add(Integer(8), e), atanh(z))",
+      "srepr": "Mul(Symbol('y'), Add(Symbol('e', even=True), Integer(8)), Add(Mul(Symbol('n', negative=True), Symbol('w', positive=True, integer=True)), Integer(3)), atanh(Symbol('z')))",
+      "str": "y*(e + 8)*(n*w + 3)*atanh(z)"
+    },
+    {
+      "raw": "Integer(0)",
+      "srepr": "Integer(0)",
+      "str": "0"
+    },
+    {
+      "raw": "Add(z, Mul(Integer(-1), acoth(Rational(2, 3))))",
+      "srepr": "Add(Symbol('z'), Mul(Integer(-1), acoth(Rational(2, 3))))",
+      "str": "z - acoth(2/3)"
+    },
+    {
+      "raw": "Mul(Pow(m, Rational(3, 2)), Pow(Mul(r, Pow(x, Integer(-1))), Rational(3, 2)))",
+      "srepr": "Mul(Pow(Symbol('m', nonnegative=True), Rational(3, 2)), Pow(Mul(Symbol('r', real=True), Pow(Symbol('x'), Integer(-1))), Rational(3, 2)))",
+      "str": "m**(3/2)*(r/x)**(3/2)"
+    },
+    {
+      "raw": "Integer(0)",
+      "srepr": "Integer(0)",
+      "str": "0"
+    },
+    {
+      "raw": "Integer(0)",
+      "srepr": "Integer(0)",
+      "str": "0"
+    },
+    {
+      "raw": "Integer(0)",
+      "srepr": "Integer(0)",
+      "str": "0"
+    },
+    {
+      "raw": "Mul(Pow(x, Integer(2)), Pow(y, Rational(1, 2)))",
+      "srepr": "Mul(Pow(Symbol('x'), Integer(2)), Pow(Symbol('y'), Rational(1, 2)))",
+      "str": "x**2*sqrt(y)"
+    },
+    {
+      "raw": "z",
+      "srepr": "Symbol('z')",
+      "str": "z"
+    },
+    {
+      "raw": "Add(zoo, Mul(Integer(-1), Pow(Mul(Integer(-1), x), Rational(-1, 3))))",
+      "srepr": "Add(zoo, Mul(Integer(-1), Pow(Mul(Integer(-1), Symbol('x')), Rational(-1, 3))))",
+      "str": "zoo - 1/(-x)**(1/3)"
+    },
+    {
+      "raw": "Add(Integer(1), z, q)",
+      "srepr": "Add(Symbol('q', rational=True, nonzero=True), Symbol('z'), Integer(1))",
+      "str": "q + z + 1"
+    },
+    {
+      "raw": "p",
+      "srepr": "Symbol('p', positive=True)",
+      "str": "p"
+    },
+    {
+      "raw": "Add(y, w)",
+      "srepr": "Add(Symbol('w', positive=True, integer=True), Symbol('y'))",
+      "str": "w + y"
+    },
+    {
+      "raw": "Add(zoo, x)",
+      "srepr": "Add(Symbol('x'), zoo)",
+      "str": "x + zoo"
+    },
+    {
+      "raw": "zoo",
+      "srepr": "zoo",
+      "str": "zoo"
+    },
+    {
+      "raw": "y",
+      "srepr": "Symbol('y')",
+      "str": "y"
+    },
+    {
+      "raw": "Pow(Add(p, Mul(Integer(-1), r)), Rational(1, 4))",
+      "srepr": "Pow(Add(Symbol('p', positive=True), Mul(Integer(-1), Symbol('r', real=True))), Rational(1, 4))",
+      "str": "(p - r)**(1/4)"
+    },
+    {
+      "raw": "Pow(o, Integer(-2))",
+      "srepr": "Pow(Symbol('o', odd=True), Integer(-2))",
+      "str": "o**(-2)"
+    },
+    {
+      "raw": "Mul(Integer(2), y, sec(Add(r, o)))",
+      "srepr": "Mul(Integer(2), Symbol('y'), sec(Add(Symbol('o', odd=True), Symbol('r', real=True))))",
+      "str": "2*y*sec(o + r)"
+    },
+    {
+      "raw": "Add(x, Mul(Pow(Pow(x, Integer(-1)), Rational(1, 3)), Add(Mul(Integer(-1), Pow(x, Rational(2, 3))), Mul(x, Pow(z, Integer(-1))))))",
+      "srepr": "Add(Symbol('x'), Mul(Add(Mul(Integer(-1), Pow(Symbol('x'), Rational(2, 3))), Mul(Symbol('x'), Pow(Symbol('z'), Integer(-1)))), Pow(Pow(Symbol('x'), Integer(-1)), Rational(1, 3))))",
+      "str": "x + (-x**(2/3) + x/z)*(1/x)**(1/3)"
+    },
+    {
+      "raw": "Mul(zoo, Pow(Mul(Pow(y, Rational(1, 2)), asin(o)), Rational(1, 2)))",
+      "srepr": "Mul(zoo, Pow(Mul(Pow(Symbol('y'), Rational(1, 2)), asin(Symbol('o', odd=True))), Rational(1, 2)))",
+      "str": "zoo*sqrt(sqrt(y)*asin(o))"
+    },
+    {
+      "raw": "Mul(Integer(-2), I, Pow(r, Integer(-2)), Add(Rational(1, 3), Mul(Integer(-1), z)))",
+      "srepr": "Mul(Integer(-1), Integer(2), I, Pow(Symbol('r', real=True), Integer(-2)), Add(Rational(1, 3), Mul(Integer(-1), Symbol('z'))))",
+      "str": "-2*I*(1/3 - z)/r**2"
+    },
+    {
+      "raw": "Integer(0)",
+      "srepr": "Integer(0)",
+      "str": "0"
+    },
+    {
+      "raw": "Integer(0)",
+      "srepr": "Integer(0)",
+      "str": "0"
+    },
+    {
+      "raw": "x",
+      "srepr": "Symbol('x')",
+      "str": "x"
+    },
+    {
+      "raw": "acsch(Mul(Rational(1, 3), Pow(Integer(3), Rational(1, 2)), Pow(Mul(Integer(-1), n), Rational(1, 2))))",
+      "srepr": "acsch(Mul(Rational(1, 3), Pow(Integer(3), Rational(1, 2)), Pow(Mul(Integer(-1), Symbol('n', negative=True)), Rational(1, 2))))",
+      "str": "acsch(sqrt(3)*sqrt(-n)/3)"
+    },
+    {
+      "raw": "Pow(Mul(Pow(y, Integer(3)), Pow(n, Integer(-3))), Rational(1, 4))",
+      "srepr": "Pow(Mul(Pow(Symbol('n', negative=True), Integer(-3)), Pow(Symbol('y'), Integer(3))), Rational(1, 4))",
+      "str": "(y**3/n**3)**(1/4)"
+    },
+    {
+      "raw": "Integer(0)",
+      "srepr": "Integer(0)",
+      "str": "0"
+    },
+    {
+      "raw": "q",
+      "srepr": "Symbol('q', rational=True, nonzero=True)",
+      "str": "q"
+    },
+    {
+      "raw": "factorial(acsch(z))",
+      "srepr": "factorial(acsch(Symbol('z')))",
+      "str": "factorial(acsch(z))"
+    },
+    {
+      "raw": "Add(Pow(y, Rational(-1, 4)), Mul(Integer(-1), r), Mul(Rational(-2, 5), y))",
+      "srepr": "Add(Mul(Integer(-1), Symbol('r', real=True)), Mul(Integer(-1), Rational(2, 5), Symbol('y')), Pow(Symbol('y'), Rational(-1, 4)))",
+      "str": "-r - 2*y/5 + y**(-1/4)"
+    },
+    {
+      "raw": "Integer(0)",
+      "srepr": "Integer(0)",
+      "str": "0"
+    },
+    {
+      "raw": "Mul(Pow(y, Integer(-4)), Pow(k, Integer(-4)))",
+      "srepr": "Mul(Pow(Symbol('k', integer=True), Integer(-4)), Pow(Symbol('y'), Integer(-4)))",
+      "str": "1/(k**4*y**4)"
+    },
+    {
+      "raw": "c",
+      "srepr": "Symbol('c', complex=True)",
+      "str": "c"
+    },
+    {
+      "raw": "Integer(0)",
+      "srepr": "Integer(0)",
+      "str": "0"
+    },
+    {
+      "raw": "Add(Pow(e, Integer(-3)), Mul(Integer(-1), Pow(r, Integer(4))), Mul(Integer(-1), loggamma(Rational(3, 4))), Mul(o, Pow(sinh(x), Integer(-1))))",
+      "srepr": "Add(Mul(Symbol('o', odd=True), Pow(sinh(Symbol('x')), Integer(-1))), Mul(Integer(-1), Pow(Symbol('r', real=True), Integer(4))), Mul(Integer(-1), loggamma(Rational(3, 4))), Pow(Symbol('e', even=True), Integer(-3)))",
+      "str": "o/sinh(x) - r**4 - loggamma(3/4) + e**(-3)"
+    },
+    {
+      "raw": "Mul(Rational(1, 144), x, z, k, Pow(m, Integer(-1)))",
+      "srepr": "Mul(Rational(1, 144), Symbol('k', integer=True), Pow(Symbol('m', nonnegative=True), Integer(-1)), Symbol('x'), Symbol('z'))",
+      "str": "k*x*z/(144*m)"
+    },
+    {
+      "raw": "Pow(z, Rational(-1, 3))",
+      "srepr": "Pow(Symbol('z'), Rational(-1, 3))",
+      "str": "z**(-1/3)"
+    },
+    {
+      "raw": "Integer(0)",
+      "srepr": "Integer(0)",
+      "str": "0"
+    },
+    {
+      "raw": "z",
+      "srepr": "Symbol('z')",
+      "str": "z"
+    },
+    {
+      "raw": "Integer(0)",
+      "srepr": "Integer(0)",
+      "str": "0"
+    },
+    {
+      "raw": "Pow(x, Rational(5, 2))",
+      "srepr": "Pow(Symbol('x'), Rational(5, 2))",
+      "str": "x**(5/2)"
+    },
+    {
+      "raw": "Pow(Add(k, Mul(Integer(-2), x)), Rational(1, 2))",
+      "srepr": "Pow(Add(Symbol('k', integer=True), Mul(Integer(-1), Integer(2), Symbol('x'))), Rational(1, 2))",
+      "str": "sqrt(k - 2*x)"
+    },
+    {
+      "raw": "Mul(zoo, loggamma(Mul(y, Pow(Integer(3), Rational(1, 2)))))",
+      "srepr": "Mul(zoo, loggamma(Mul(Pow(Integer(3), Rational(1, 2)), Symbol('y'))))",
+      "str": "zoo*loggamma(sqrt(3)*y)"
+    },
+    {
+      "raw": "Pow(Mul(y, Pow(acsch(Pow(z, Integer(3))), Integer(-1))), Rational(1, 2))",
+      "srepr": "Pow(Mul(Symbol('y'), Pow(acsch(Pow(Symbol('z'), Integer(3))), Integer(-1))), Rational(1, 2))",
+      "str": "sqrt(y/acsch(z**3))"
+    },
+    {
+      "raw": "Integer(0)",
+      "srepr": "Integer(0)",
+      "str": "0"
+    },
+    {
+      "raw": "Pow(Add(Integer(-4), Mul(q, Add(Rational(1, 3), x))), Rational(1, 2))",
+      "srepr": "Pow(Add(Mul(Symbol('q', rational=True, nonzero=True), Add(Symbol('x'), Rational(1, 3))), Integer(-4)), Rational(1, 2))",
+      "str": "sqrt(q*(x + 1/3) - 4)"
+    },
+    {
+      "raw": "Pow(x, Rational(1, 2))",
+      "srepr": "Pow(Symbol('x'), Rational(1, 2))",
+      "str": "sqrt(x)"
+    },
+    {
+      "raw": "Integer(0)",
+      "srepr": "Integer(0)",
+      "str": "0"
+    },
+    {
+      "raw": "o",
+      "srepr": "Symbol('o', odd=True)",
+      "str": "o"
+    },
+    {
+      "raw": "q",
+      "srepr": "Symbol('q', rational=True, nonzero=True)",
+      "str": "q"
+    },
+    {
+      "raw": "Add(Rational(1, 4), q)",
+      "srepr": "Add(Symbol('q', rational=True, nonzero=True), Rational(1, 4))",
+      "str": "q + 1/4"
+    },
+    {
+      "raw": "Integer(1)",
+      "srepr": "Integer(1)",
+      "str": "1"
+    },
+    {
+      "raw": "Integer(1)",
+      "srepr": "Integer(1)",
+      "str": "1"
+    },
+    {
+      "raw": "Integer(0)",
+      "srepr": "Integer(0)",
+      "str": "0"
+    },
+    {
+      "raw": "Integer(0)",
+      "srepr": "Integer(0)",
+      "str": "0"
+    },
+    {
+      "raw": "x",
+      "srepr": "Symbol('x')",
+      "str": "x"
+    },
+    {
+      "raw": "Integer(1)",
+      "srepr": "Integer(1)",
+      "str": "1"
+    },
+    {
+      "raw": "Mul(Integer(2), z, q, Pow(Mul(Integer(-1), z), Rational(-1, 2)))",
+      "srepr": "Mul(Integer(2), Symbol('q', rational=True, nonzero=True), Symbol('z'), Pow(Mul(Integer(-1), Symbol('z')), Rational(-1, 2)))",
+      "str": "2*q*z/sqrt(-z)"
+    },
+    {
+      "raw": "Add(Integer(1), Pow(Add(Pow(y, Integer(3)), Mul(x, y)), Rational(-1, 3)))",
+      "srepr": "Add(Integer(1), Pow(Add(Mul(Symbol('x'), Symbol('y')), Pow(Symbol('y'), Integer(3))), Rational(-1, 3)))",
+      "str": "1 + (x*y + y**3)**(-1/3)"
+    },
+    {
+      "raw": "zoo",
+      "srepr": "zoo",
+      "str": "zoo"
+    },
+    {
+      "raw": "e",
+      "srepr": "Symbol('e', even=True)",
+      "str": "e"
+    },
+    {
+      "raw": "p",
+      "srepr": "Symbol('p', positive=True)",
+      "str": "p"
+    },
+    {
+      "raw": "sech(x)",
+      "srepr": "sech(Symbol('x'))",
+      "str": "sech(x)"
+    },
+    {
+      "raw": "Mul(c, Pow(Pow(x, Integer(-2)), Rational(1, 2)), Pow(Add(Rational(-2, 3), x), Rational(1, 2)), Pow(Add(z, k), Rational(1, 2)))",
+      "srepr": "Mul(Symbol('c', complex=True), Pow(Add(Symbol('k', integer=True), Symbol('z')), Rational(1, 2)), Pow(Add(Symbol('x'), Rational(-2, 3)), Rational(1, 2)), Pow(Pow(Symbol('x'), Integer(-2)), Rational(1, 2)))",
+      "str": "c*sqrt(k + z)*sqrt(x - 2/3)*sqrt(x**(-2))"
+    },
+    {
+      "raw": "y",
+      "srepr": "Symbol('y')",
+      "str": "y"
+    },
+    {
+      "raw": "Mul(Add(y, z), csc(o))",
+      "srepr": "Mul(Add(Symbol('y'), Symbol('z')), csc(Symbol('o', odd=True)))",
+      "str": "(y + z)*csc(o)"
+    },
+    {
+      "raw": "Integer(0)",
+      "srepr": "Integer(0)",
+      "str": "0"
+    },
+    {
+      "raw": "Integer(0)",
+      "srepr": "Integer(0)",
+      "str": "0"
+    },
+    {
+      "raw": "Integer(0)",
+      "srepr": "Integer(0)",
+      "str": "0"
+    },
+    {
+      "raw": "Mul(x, q)",
+      "srepr": "Mul(Symbol('q', rational=True, nonzero=True), Symbol('x'))",
+      "str": "q*x"
+    },
+    {
+      "raw": "Integer(0)",
+      "srepr": "Integer(0)",
+      "str": "0"
+    },
+    {
+      "raw": "Add(Rational(1, 4), Mul(Integer(-1), z))",
+      "srepr": "Add(Rational(1, 4), Mul(Integer(-1), Symbol('z')))",
+      "str": "1/4 - z"
+    },
+    {
+      "raw": "Add(Rational(3, 2), Mul(Rational(1, 6), w))",
+      "srepr": "Add(Mul(Rational(1, 6), Symbol('w', positive=True, integer=True)), Rational(3, 2))",
+      "str": "w/6 + 3/2"
+    },
+    {
+      "raw": "Add(Mul(r, Add(Rational(-1, 3), z)), atanh(z))",
+      "srepr": "Add(Mul(Symbol('r', real=True), Add(Symbol('z'), Rational(-1, 3))), atanh(Symbol('z')))",
+      "str": "r*(z - 1/3) + atanh(z)"
+    },
+    {
+      "raw": "Mul(Integer(-3), r)",
+      "srepr": "Mul(Integer(-1), Integer(3), Symbol('r', real=True))",
+      "str": "-3*r"
+    },
+    {
+      "raw": "Mul(y, c)",
+      "srepr": "Mul(Symbol('c', complex=True), Symbol('y'))",
+      "str": "c*y"
+    },
+    {
+      "raw": "Integer(0)",
+      "srepr": "Integer(0)",
+      "str": "0"
+    },
+    {
+      "raw": "zoo",
+      "srepr": "zoo",
+      "str": "zoo"
+    },
+    {
+      "raw": "Pow(csch(e), Rational(-1, 2))",
+      "srepr": "Pow(csch(Symbol('e', even=True)), Rational(-1, 2))",
+      "str": "1/sqrt(csch(e))"
+    },
+    {
+      "raw": "Rational(5, 2)",
+      "srepr": "Rational(5, 2)",
+      "str": "5/2"
+    },
+    {
+      "raw": "Integer(0)",
+      "srepr": "Integer(0)",
+      "str": "0"
+    },
+    {
+      "raw": "Integer(0)",
+      "srepr": "Integer(0)",
+      "str": "0"
+    },
+    {
+      "raw": "Add(Rational(1, 3), x)",
+      "srepr": "Add(Symbol('x'), Rational(1, 3))",
+      "str": "x + 1/3"
+    },
+    {
+      "raw": "e",
+      "srepr": "Symbol('e', even=True)",
+      "str": "e"
+    },
+    {
+      "raw": "Add(Pow(Add(Rational(-1, 2), p), Rational(-1, 3)), Mul(x, z))",
+      "srepr": "Add(Mul(Symbol('x'), Symbol('z')), Pow(Add(Symbol('p', positive=True), Rational(-1, 2)), Rational(-1, 3)))",
+      "str": "x*z + (p - 1/2)**(-1/3)"
+    },
+    {
+      "raw": "Integer(0)",
+      "srepr": "Integer(0)",
+      "str": "0"
+    },
+    {
+      "raw": "Pow(w, Rational(-1, 2))",
+      "srepr": "Pow(Symbol('w', positive=True, integer=True), Rational(-1, 2))",
+      "str": "1/sqrt(w)"
+    },
+    {
+      "raw": "Mul(q, Add(x, z))",
+      "srepr": "Mul(Symbol('q', rational=True, nonzero=True), Add(Symbol('x'), Symbol('z')))",
+      "str": "q*(x + z)"
+    },
+    {
+      "raw": "Integer(0)",
+      "srepr": "Integer(0)",
+      "str": "0"
+    },
+    {
+      "raw": "tan(Integer(12))",
+      "srepr": "tan(Integer(12))",
+      "str": "tan(12)"
+    },
+    {
+      "raw": "Integer(0)",
+      "srepr": "Integer(0)",
+      "str": "0"
+    },
+    {
+      "raw": "Mul(Rational(625, 256), m, Pow(y, Integer(4)), Pow(p, Integer(-4)))",
+      "srepr": "Mul(Rational(625, 256), Symbol('m', nonnegative=True), Pow(Symbol('p', positive=True), Integer(-4)), Pow(Symbol('y'), Integer(4)))",
+      "str": "625*m*y**4/(256*p**4)"
+    },
+    {
+      "raw": "Mul(Rational(1, 256), Pow(pi, Integer(8)))",
+      "srepr": "Mul(Rational(1, 256), Pow(pi, Integer(8)))",
+      "str": "pi**8/256"
+    },
+    {
+      "raw": "Integer(0)",
+      "srepr": "Integer(0)",
+      "str": "0"
+    },
+    {
+      "raw": "Mul(Integer(20736), Pow(Abs(Add(x, q)), Integer(-4)))",
+      "srepr": "Mul(Integer(20736), Pow(Abs(Add(Symbol('q', rational=True, nonzero=True), Symbol('x'))), Integer(-4)))",
+      "str": "20736/Abs(q + x)**4"
+    }
+  ],
+  "call": {
+    "expression": "[{raw, str, srepr} of build(prog, sympy), or None (AccumBounds or reviewed adoption), for prog in cases(seed, n, **kw)]",
+    "inputs": {
+      "kw": {
+        "assumptions": true,
+        "diff": true,
+        "subs": true
+      },
+      "n": 150,
+      "programs": "33d43a9532bb535903c50ef5d948d598aa3c9071657a550c475e3cc97f52e6b0",
+      "seed": 14
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.3",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

@@ -1,0 +1,18 @@
+[package]
+name = "bela-ball-eval"
+description = "Opt-in adaptive certified evaluation of the symbolic expression DAG"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+bela-core.workspace = true
+bela-ball.workspace = true
+
+[dev-dependencies]
+proptest = "1.11.0"
+num-rational = "0.4"

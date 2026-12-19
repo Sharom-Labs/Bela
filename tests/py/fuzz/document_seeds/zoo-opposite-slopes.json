@@ -1,0 +1,63 @@
+{
+  "desc": [
+    "bool",
+    "Not",
+    [
+      "bool",
+      "Equivalent",
+      [
+        "sym",
+        "z"
+      ],
+      [
+        "rel",
+        "Ne",
+        [
+          "add",
+          [
+            "sym",
+            "w"
+          ],
+          [
+            "sym",
+            "y"
+          ]
+        ],
+        [
+          "mul",
+          [
+            "sym",
+            "y"
+          ],
+          [
+            "rat",
+            -1,
+            2
+          ]
+        ]
+      ],
+      [
+        "rel",
+        "Ne",
+        [
+          "fn",
+          "sin",
+          [
+            "const",
+            "oo"
+          ]
+        ],
+        [
+          "neg",
+          [
+            "sym",
+            "x"
+          ]
+        ]
+      ]
+    ]
+  ],
+  "kind": "bool",
+  "op": "simplify",
+  "arg": null
+}

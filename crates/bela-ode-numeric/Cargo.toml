@@ -1,0 +1,19 @@
+[package]
+name = "bela-ode-numeric"
+description = "Numeric integration of explicit ordinary differential equation systems compiled from bela expressions"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+bela-core.workspace = true
+bela-eval.workspace = true
+
+[dev-dependencies]
+proptest = "1.11.0"
+bela-simplify.workspace = true

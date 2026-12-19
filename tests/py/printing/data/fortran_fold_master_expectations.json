@@ -1,0 +1,32 @@
+{
+  "upstream": "33ba4758383a77c8a49a97f01ba08d7184fb59db",
+  "source": "sympy/printing/fortran.py",
+  "old_source_sha256": "cc755032984579e20697ed71dbd1f0e4b7a4c62e4d5a8bbe5772a7e0ed281d04",
+  "master_source_sha256": "97bb8b04427aaf63c1b27daf7b0f530a56ad4a1b7818ce38077d12776b1f6672",
+  "old_codeprinter_sha256": "41401633a1f8e5806477b7d7ea35d73b78feb5f55a1e1cf16d79fb3a74a6d04b",
+  "master_codeprinter_sha256": "6b6c760d4794b89075314caabdac4d3a3ae3e5801c7ba2caf17b2674d415b24b",
+  "generator": "just/generators/gen_fortran_fold_expectations.py",
+  "scope": "Only the two reviewed original negative folded-function descriptors, each in fixed/free form; no Mod type coercion or redundant cmplx grouping adoption",
+  "descriptors": [
+    "('add', ('mul', ('pow', ('sub', ('sym', 'z'), ('sym', 'y')), ('int', -1)), ('sec', ('sqrt', ('rat', 5, 2)))), ('add', ('div', ('add', ('int', 8), ('sym', 'x')), ('mul', ('rat', -1, 3), ('int', 4))), ('add', ('float', 0.25), ('sym', 'z'))))",
+    "('mul', ('sqrt', ('sym', 'n', (('negative', True),))), ('cot', ('pow', ('tan', ('int', -2)), ('int', 3))))"
+  ],
+  "code": {
+    "(\"Add(Mul(Integer(-1), Rational(3, 4), Symbol('x')), Symbol('z'), Float('-5.75', precision=53), Mul(Pow(Add(Mul(Integer(-1), Symbol('y')), Symbol('z')), Integer(-1)), sec(Mul(Rational(1, 2), Pow(Integer(10), Rational(1, 2))))))\", 'fortran', [])": {
+      "before": "'      -3.0d0/4.0d0*x + z - 5.75d0 - 96.690114583135554d0/(-y + z)'",
+      "after": "'      -(3.0d0/4.0d0)*x + z - 5.75d0 + (-96.690114583135554d0)/(-y + z)'"
+    },
+    "(\"Add(Mul(Integer(-1), Rational(3, 4), Symbol('x')), Symbol('z'), Float('-5.75', precision=53), Mul(Pow(Add(Mul(Integer(-1), Symbol('y')), Symbol('z')), Integer(-1)), sec(Mul(Rational(1, 2), Pow(Integer(10), Rational(1, 2))))))\", 'fortran-free', [])": {
+      "before": "'-3.0d0/4.0d0*x + z - 5.75d0 - 96.690114583135554d0/(-y + z)'",
+      "after": "'-(3.0d0/4.0d0)*x + z - 5.75d0 + (-96.690114583135554d0)/(-y + z)'"
+    },
+    "(\"Mul(Integer(-1), Pow(Symbol('n', negative=True), Rational(1, 2)), cot(Pow(tan(Integer(2)), Integer(3))))\", 'fortran', [])": {
+      "before": "'      -sqrt(n)*-0.63158656032785367d0'",
+      "after": "'      -sqrt(n)*(-0.63158656032785367d0)'"
+    },
+    "(\"Mul(Integer(-1), Pow(Symbol('n', negative=True), Rational(1, 2)), cot(Pow(tan(Integer(2)), Integer(3))))\", 'fortran-free', [])": {
+      "before": "'-sqrt(n)*-0.63158656032785367d0'",
+      "after": "'-sqrt(n)*(-0.63158656032785367d0)'"
+    }
+  }
+}

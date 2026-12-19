@@ -1,0 +1,221 @@
+{
+  "original_before": {
+    "id": "1794852377:285",
+    "case": {
+      "desc": [
+        "div",
+        [
+          "fn",
+          "sec",
+          [
+            "add",
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "fn",
+              "Abs",
+              [
+                "int",
+                0
+              ]
+            ]
+          ]
+        ],
+        [
+          "div",
+          [
+            "float",
+            "-2.5",
+            null
+          ],
+          [
+            "mul",
+            [
+              "add",
+              [
+                "sym",
+                "y"
+              ],
+              [
+                "sym",
+                "x"
+              ]
+            ],
+            [
+              "fn",
+              "cos",
+              [
+                "sym",
+                "x"
+              ]
+            ]
+          ]
+        ]
+      ],
+      "kind": "expr",
+      "op": "solve",
+      "arg": null,
+      "seed": 1794852377,
+      "index": 285
+    },
+    "sympy": [
+      "ok",
+      "[Float('1.5707963267948966', precision=53), Float('4.7123889803846897', precision=53), Mul(Integer(-1), Symbol('y'))]"
+    ],
+    "sympy_t": 1.4969,
+    "sympy_bela": [
+      "ok",
+      "[Mul(Integer(-1), Symbol('y'))]"
+    ],
+    "bela_t": 0.0609,
+    "self_check": {
+      "family": "solutions",
+      "precision_bits": 384,
+      "sympy_bela": {
+        "status": "unknown",
+        "reason": "rounded inputs do not claim an exact identity"
+      },
+      "sympy": {
+        "status": "unknown",
+        "reason": "rounded inputs do not claim an exact identity"
+      }
+    },
+    "self_check_t": 0.0053
+  },
+  "before_cost": 16,
+  "after_cost": 13,
+  "tries": 40,
+  "cases": [
+    {
+      "id": "original",
+      "case": {
+        "desc": [
+          "div",
+          [
+            "fn",
+            "sec",
+            [
+              "add",
+              [
+                "sym",
+                "x"
+              ],
+              [
+                "fn",
+                "Abs",
+                [
+                  "int",
+                  0
+                ]
+              ]
+            ]
+          ],
+          [
+            "div",
+            [
+              "float",
+              "-2.5",
+              null
+            ],
+            [
+              "mul",
+              [
+                "add",
+                [
+                  "sym",
+                  "y"
+                ],
+                [
+                  "sym",
+                  "x"
+                ]
+              ],
+              [
+                "fn",
+                "cos",
+                [
+                  "sym",
+                  "x"
+                ]
+              ]
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "solve",
+        "arg": null,
+        "seed": 1794852377,
+        "index": 285
+      },
+      "sympy": [
+        "ok",
+        "[Float('1.5707963267948966', precision=53), Float('4.7123889803846897', precision=53), Mul(Integer(-1), Symbol('y'))]"
+      ],
+      "reviewed": [
+        "ok",
+        "[Mul(Integer(-1), Symbol('y'))]"
+      ]
+    },
+    {
+      "id": "actual-shrink",
+      "case": {
+        "desc": [
+          "div",
+          [
+            "fn",
+            "sec",
+            [
+              "sym",
+              "x"
+            ]
+          ],
+          [
+            "div",
+            [
+              "float",
+              "-2.5",
+              null
+            ],
+            [
+              "mul",
+              [
+                "add",
+                [
+                  "sym",
+                  "y"
+                ],
+                [
+                  "sym",
+                  "x"
+                ]
+              ],
+              [
+                "fn",
+                "cos",
+                [
+                  "sym",
+                  "x"
+                ]
+              ]
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "solve",
+        "arg": null,
+        "seed": 1794852377,
+        "index": 285
+      },
+      "sympy": [
+        "ok",
+        "[Float('1.5707963267948966', precision=53), Float('4.7123889803846897', precision=53), Mul(Integer(-1), Symbol('y'))]"
+      ],
+      "reviewed": [
+        "ok",
+        "[Mul(Integer(-1), Symbol('y'))]"
+      ]
+    }
+  ]
+}

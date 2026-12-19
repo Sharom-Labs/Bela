@@ -1,0 +1,1145 @@
+[
+  {
+    "id": "f0c7038299fbd628d",
+    "case": {
+      "desc": [
+        "setop",
+        "Intersection",
+        [
+          "finiteset",
+          [
+            "sym",
+            "x"
+          ],
+          [
+            "const",
+            "nan"
+          ]
+        ],
+        [
+          "finiteset",
+          [
+            "int",
+            0
+          ],
+          [
+            "int",
+            1
+          ]
+        ]
+      ],
+      "kind": "set",
+      "op": "subs",
+      "arg": [
+        [
+          "sym",
+          "z"
+        ],
+        [
+          "int",
+          0
+        ]
+      ]
+    },
+    "expected": [
+      "ok",
+      "Intersection(FiniteSet(Integer(0), Integer(1)), FiniteSet(Symbol('x')))"
+    ]
+  },
+  {
+    "id": "f77e73b7c20c29a10",
+    "case": {
+      "desc": [
+        "mul",
+        [
+          "pw",
+          [
+            "int",
+            0
+          ],
+          [
+            "sym",
+            "x"
+          ],
+          [
+            "sym",
+            "x"
+          ]
+        ],
+        [
+          "pw",
+          [
+            "fn",
+            "tan",
+            [
+              "const",
+              "zoo"
+            ]
+          ],
+          [
+            "sym",
+            "x"
+          ],
+          [
+            "sym",
+            "x"
+          ]
+        ]
+      ],
+      "kind": "expr",
+      "op": "srepr",
+      "arg": null
+    },
+    "expected": [
+      "ok",
+      "\"Mul(Piecewise(ExprCondPair(nan, Symbol('x')), ExprCondPair(Symbol('x'), true)), Piecewise(ExprCondPair(Integer(0), Symbol('x')), ExprCondPair(Symbol('x'), true)))\""
+    ]
+  },
+  {
+    "id": "f458bbd40ea82fd2d",
+    "case": {
+      "desc": [
+        "mul",
+        [
+          "add",
+          [
+            "const",
+            "zoo"
+          ],
+          [
+            "fn",
+            "polygamma",
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "int",
+              1
+            ]
+          ]
+        ],
+        [
+          "sym",
+          "x"
+        ]
+      ],
+      "kind": "expr",
+      "op": "integrate",
+      "arg": null
+    },
+    "expected": [
+      "ok",
+      "nan"
+    ]
+  },
+  {
+    "id": "f73d37cea88b0178d",
+    "case": {
+      "desc": [
+        "pow",
+        [
+          "int",
+          0
+        ],
+        [
+          "mul",
+          [
+            "sym",
+            "x"
+          ],
+          [
+            "mul",
+            [
+              "const",
+              "zoo"
+            ],
+            [
+              "sym",
+              "x"
+            ]
+          ]
+        ]
+      ],
+      "kind": "expr",
+      "op": "integrate",
+      "arg": null
+    },
+    "expected": [
+      "err",
+      "NotImplementedError", "zero-base power requires conditions on its exponent"
+    ]
+  },
+  {
+    "id": "ff50dc27f14e704b4",
+    "case": {
+      "desc": [
+        "fn",
+        "cos",
+        [
+          "mul",
+          [
+            "sym",
+            "x"
+          ],
+          [
+            "div",
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "int",
+              0
+            ]
+          ]
+        ]
+      ],
+      "kind": "expr",
+      "op": "integrate",
+      "arg": null
+    },
+    "expected": [
+      "ok",
+      "nan"
+    ]
+  },
+  {
+    "id": "f6885ad454c90ded0",
+    "case": {
+      "desc": [
+        "fn",
+        "tan",
+        [
+          "pow",
+          [
+            "div",
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "int",
+              0
+            ]
+          ],
+          [
+            "int",
+            2
+          ]
+        ]
+      ],
+      "kind": "expr",
+      "op": "integrate",
+      "arg": null
+    },
+    "expected": [
+      "ok",
+      "nan"
+    ]
+  },
+  {
+    "id": "f2688aee3b571c080",
+    "case": {
+      "desc": [
+        "finiteset",
+        [
+          "const",
+          "nan"
+        ],
+        [
+          "float",
+          "-0.0",
+          null
+        ]
+      ],
+      "kind": "set",
+      "op": "str",
+      "arg": null
+    },
+    "expected": [
+      "ok",
+      "'{nan, 0.0}'"
+    ]
+  },
+  {
+    "id": "fcfcd506427728263",
+    "case": {
+      "desc": [
+        "finiteset",
+        [
+          "float",
+          "0.5",
+          60
+        ],
+        [
+          "const",
+          "nan"
+        ]
+      ],
+      "kind": "set",
+      "op": "pretty_unicode",
+      "arg": null
+    },
+    "expected": [
+      "ok",
+      "'{nan, 0.5}'"
+    ]
+  },
+  {
+    "id": "fbdef01833b239807",
+    "case": {
+      "desc": [
+        "finiteset",
+        [
+          "float",
+          "-2.5",
+          null
+        ],
+        [
+          "const",
+          "nan"
+        ]
+      ],
+      "kind": "set",
+      "op": "latex",
+      "arg": null
+    },
+    "expected": [
+      "ok",
+      "'\\\\left\\\\{\\\\text{NaN}, -2.5\\\\right\\\\}'"
+    ]
+  },
+  {
+    "id": "f90773688c61c41b3",
+    "case": {
+      "desc": [
+        "mul",
+        [
+          "pw",
+          [
+            "int",
+            0
+          ],
+          [
+            "sym",
+            "x"
+          ],
+          [
+            "int",
+            1
+          ]
+        ],
+        [
+          "pw",
+          [
+            "const",
+            "nan"
+          ],
+          [
+            "sym",
+            "x"
+          ],
+          [
+            "int",
+            0
+          ]
+        ]
+      ],
+      "kind": "expr",
+      "op": "str",
+      "arg": null
+    },
+    "expected": [
+      "ok",
+      "'Piecewise((nan, x), (0, True))*Piecewise((0, x), (1, True))'"
+    ]
+  },
+  {
+    "id": "f61f776e9ed41767b",
+    "case": {
+      "desc": [
+        "add",
+        [
+          "pw",
+          [
+            "const",
+            "nan"
+          ],
+          [
+            "sym",
+            "x"
+          ],
+          [
+            "int",
+            0
+          ]
+        ],
+        [
+          "pw",
+          [
+            "int",
+            0
+          ],
+          [
+            "sym",
+            "x"
+          ],
+          [
+            "int",
+            1
+          ]
+        ]
+      ],
+      "kind": "expr",
+      "op": "latex",
+      "arg": null
+    },
+    "expected": [
+      "ok",
+      "'\\\\begin{cases} \\\\text{NaN} & \\\\text{for}\\\\: x \\\\\\\\0 & \\\\text{otherwise} \\\\end{cases} + \\\\begin{cases} 0 & \\\\text{for}\\\\: x \\\\\\\\1 & \\\\text{otherwise} \\\\end{cases}'"
+    ]
+  },
+  {
+    "id": "f95e14d4208fbe8a6",
+    "case": {
+      "desc": [
+        "setop",
+        "Intersection",
+        [
+          "finiteset",
+          [
+            "const",
+            "nan"
+          ],
+          [
+            "sym",
+            "x"
+          ]
+        ],
+        [
+          "finiteset",
+          [
+            "int",
+            0
+          ],
+          [
+            "int",
+            1
+          ]
+        ]
+      ],
+      "kind": "set",
+      "op": "pretty_unicode",
+      "arg": null
+    },
+    "expected": [
+      "ok",
+      "'{0, 1} ∩ {x}'"
+    ]
+  },
+  {
+    "id": "f75bdd12361760683",
+    "case": {
+      "desc": [
+        "setop",
+        "SymmetricDifference",
+        [
+          "finiteset",
+          [
+            "sym",
+            "x"
+          ],
+          [
+            "int",
+            0
+          ]
+        ],
+        [
+          "finiteset",
+          [
+            "sym",
+            "n"
+          ],
+          [
+            "const",
+            "nan"
+          ]
+        ]
+      ],
+      "kind": "set",
+      "op": "pretty_unicode",
+      "arg": null
+    },
+    "expected": [
+      "ok",
+      "'({nan, n} \\\\ {x}) ∪ ({0, x} \\\\ {n})'"
+    ]
+  },
+  {
+    "id": "ffa764c2848740712",
+    "case": {
+      "desc": [
+        "setop",
+        "Complement",
+        [
+          "setop",
+          "SymmetricDifference",
+          [
+            "finiteset",
+            [
+              "const",
+              "nan"
+            ],
+            [
+              "sym",
+              "x"
+            ]
+          ],
+          [
+            "interval",
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "int",
+              0
+            ],
+            false,
+            false
+          ]
+        ],
+        [
+          "finiteset",
+          [
+            "sym",
+            "x"
+          ],
+          [
+            "float",
+            "0.1",
+            null
+          ]
+        ]
+      ],
+      "kind": "set",
+      "op": "pretty_unicode",
+      "arg": null
+    },
+    "expected": [
+      "ok",
+      "'{nan} ∪ ([x, 0] \\\\ {nan, 0.1, x}) ∪ ({x} \\\\ ({0.1, x} ∪ [x, 0]))'"
+    ]
+  },
+  {
+    "id": "f13c593b2fa0ebe53",
+    "case": {
+      "desc": [
+        "setop",
+        "SymmetricDifference",
+        [
+          "finiteset",
+          [
+            "int",
+            0
+          ],
+          [
+            "sym",
+            "x"
+          ]
+        ],
+        [
+          "finiteset",
+          [
+            "float",
+            "1.0",
+            60
+          ],
+          [
+            "const",
+            "nan"
+          ]
+        ]
+      ],
+      "kind": "set",
+      "op": "srepr",
+      "arg": null
+    },
+    "expected": [
+      "ok",
+      "\"Union(Complement(FiniteSet(Integer(0), Symbol('x')), FiniteSet(Float('1.0', precision=203))), Complement(FiniteSet(Float('1.0', precision=203), nan), FiniteSet(Symbol('x'))))\""
+    ]
+  },
+  {
+    "id": "fa30be957ea407f48",
+    "case": {
+      "desc": [
+        "setop",
+        "Complement",
+        [
+          "finiteset",
+          [
+            "int",
+            0
+          ],
+          [
+            "int",
+            1
+          ]
+        ],
+        [
+          "finiteset",
+          [
+            "sym",
+            "x"
+          ],
+          [
+            "const",
+            "nan"
+          ]
+        ]
+      ],
+      "kind": "set",
+      "op": "set_intersect",
+      "arg": [
+        "finiteset"
+      ]
+    },
+    "expected": [
+      "ok",
+      "EmptySet"
+    ]
+  },
+  {
+    "id": "ffba662dc47452ed2",
+    "case": {
+      "desc": [
+        "finiteset",
+        [
+          "int",
+          0
+        ],
+        [
+          "int",
+          1
+        ]
+      ],
+      "kind": "set",
+      "op": "set_intersect",
+      "arg": [
+        "finiteset",
+        [
+          "const",
+          "nan"
+        ],
+        [
+          "sym",
+          "x"
+        ]
+      ]
+    },
+    "expected": [
+      "ok",
+      "Intersection(FiniteSet(Integer(0), Integer(1)), FiniteSet(Symbol('x')))"
+    ]
+  },
+  {
+    "id": "f85e4c70f752faa57",
+    "case": {
+      "desc": [
+        "sconst",
+        "EmptySet"
+      ],
+      "kind": "set",
+      "op": "set_complement",
+      "arg": [
+        "setop",
+        "SymmetricDifference",
+        [
+          "sconst",
+          "Naturals"
+        ],
+        [
+          "finiteset",
+          [
+            "const",
+            "nan"
+          ],
+          [
+            "float",
+            "-2.5",
+            5
+          ]
+        ]
+      ]
+    },
+    "expected": [
+      "ok",
+      "EmptySet"
+    ]
+  },
+  {
+    "id": "f1e036da31660a62f",
+    "case": {
+      "desc": [
+        "setop",
+        "Intersection",
+        [
+          "finiteset",
+          [
+            "const",
+            "nan"
+          ]
+        ],
+        [
+          "finiteset",
+          [
+            "int",
+            0
+          ]
+        ]
+      ],
+      "kind": "set",
+      "op": "set_intersect",
+      "arg": [
+        "sconst",
+        "EmptySet"
+      ]
+    },
+    "expected": [
+      "ok",
+      "EmptySet"
+    ]
+  },
+  {
+    "id": "f1a4e306a1ef31f8e",
+    "case": {
+      "desc": [
+        "setop",
+        "Intersection",
+        [
+          "finiteset",
+          [
+            "int",
+            0
+          ]
+        ],
+        [
+          "finiteset",
+          [
+            "const",
+            "nan"
+          ]
+        ]
+      ],
+      "kind": "set",
+      "op": "set_boundary",
+      "arg": null
+    },
+    "expected": [
+      "ok",
+      "EmptySet"
+    ]
+  },
+  {
+    "id": "fa4f82b8cbf919718",
+    "case": {
+      "desc": [
+        "setop",
+        "Intersection",
+        [
+          "finiteset",
+          [
+            "sym",
+            "x"
+          ],
+          [
+            "const",
+            "nan"
+          ]
+        ],
+        [
+          "finiteset",
+          [
+            "int",
+            0
+          ],
+          [
+            "int",
+            1
+          ]
+        ]
+      ],
+      "kind": "set",
+      "op": "set_union",
+      "arg": [
+        "interval",
+        [
+          "int",
+          2
+        ],
+        [
+          "int",
+          2
+        ],
+        false,
+        false
+      ]
+    },
+    "expected": [
+      "ok",
+      "Union(FiniteSet(Integer(2)), Intersection(FiniteSet(Integer(0), Integer(1)), FiniteSet(Symbol('x'))))"
+    ]
+  },
+  {
+    "id": "f8e3c556b84ea4ca9",
+    "case": {
+      "desc": [
+        "setop",
+        "Intersection",
+        [
+          "finiteset",
+          [
+            "int",
+            0
+          ],
+          [
+            "int",
+            1
+          ]
+        ],
+        [
+          "finiteset",
+          [
+            "const",
+            "nan"
+          ],
+          [
+            "sym",
+            "x"
+          ]
+        ]
+      ],
+      "kind": "set",
+      "op": "contains",
+      "arg": [
+        "int",
+        0
+      ]
+    },
+    "expected": [
+      "ok",
+      "Equality(Symbol('x'), Integer(0))"
+    ]
+  },
+  {
+    "id": "ffd19d50c00eafee1",
+    "case": {
+      "desc": [
+        "sub",
+        [
+          "int",
+          0
+        ],
+        [
+          "pw",
+          [
+            "int",
+            0
+          ],
+          [
+            "rel",
+            "Le",
+            [
+              "add",
+              [
+                "mul",
+                [
+                  "float",
+                  "2.0e+10",
+                  5
+                ],
+                [
+                  "sym",
+                  "x"
+                ]
+              ],
+              [
+                "sym",
+                "r"
+              ]
+            ],
+            [
+              "const",
+              "oo"
+            ]
+          ],
+          [
+            "sym",
+            "x"
+          ]
+        ]
+      ],
+      "kind": "expr",
+      "op": "simplify",
+      "arg": null
+    },
+    "expected": [
+      "err",
+      "TypeError",
+      "Invalid NaN comparison"
+    ]
+  },
+  {
+    "id": "fcf22655a5974c32b",
+    "case": {
+      "desc": [
+        "rel",
+        "Gt",
+        [
+          "int",
+          1
+        ],
+        [
+          "fn",
+          "atan2",
+          [
+            "sym",
+            "x"
+          ],
+          [
+            "mul",
+            [
+              "int",
+              0
+            ],
+            [
+              "const",
+              "oo"
+            ]
+          ]
+        ]
+      ],
+      "kind": "expr",
+      "op": "simplify",
+      "arg": null
+    },
+    "expected": [
+      "err",
+      "TypeError",
+      "Invalid NaN comparison"
+    ]
+  },
+  {
+    "id": "fa61e2b0606b529de",
+    "case": {
+      "desc": [
+        "mul",
+        [
+          "pow",
+          [
+            "add",
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "const",
+              "oo"
+            ]
+          ],
+          [
+            "int",
+            2
+          ]
+        ],
+        [
+          "sym",
+          "x"
+        ]
+      ],
+      "kind": "expr",
+      "op": "solve",
+      "arg": null
+    },
+    "expected": [
+      "ok",
+      "[nan, Integer(0)]"
+    ],
+    "verified_sympy_bug": [
+      "solve.nonfinite-polynomial",
+      "nan-sort-master-square"
+    ]
+  },
+  {
+    "id": "f36d90df6610eaa94",
+    "case": {
+      "desc": [
+        "fn",
+        "besselk",
+        [
+          "const",
+          "zoo"
+        ],
+        [
+          "div",
+          [
+            "sym",
+            "p"
+          ],
+          [
+            "sym",
+            "c"
+          ]
+        ]
+      ],
+      "kind": "expr",
+      "op": "solve",
+      "arg": null
+    },
+    "expected": [
+      "ok",
+      "[]"
+    ]
+  },
+  {
+    "id": "f6e334d9d77881fe4",
+    "case": {
+      "desc": [
+        "fn",
+        "li",
+        [
+          "mul",
+          [
+            "sym",
+            "m"
+          ],
+          [
+            "neg",
+            [
+              "const",
+              "oo"
+            ]
+          ]
+        ]
+      ],
+      "kind": "expr",
+      "op": "solve",
+      "arg": null
+    },
+    "expected": [
+      "ok",
+      "[]"
+    ]
+  },
+  {
+    "id": "fed63cd971d76e512",
+    "case": {
+      "desc": [
+        "div",
+        [
+          "fn",
+          "exp",
+          [
+            "add",
+            [
+              "add",
+              [
+                "sym",
+                "x"
+              ],
+              [
+                "sym",
+                "z"
+              ]
+            ],
+            [
+              "pow",
+              [
+                "sym",
+                "x"
+              ],
+              [
+                "rat",
+                1,
+                2
+              ]
+            ]
+          ]
+        ],
+        [
+          "pw",
+          [
+            "int",
+            0
+          ],
+          [
+            "rel",
+            "Eq",
+            [
+              "int",
+              1
+            ],
+            [
+              "sym",
+              "w"
+            ]
+          ],
+          [
+            "int",
+            1
+          ]
+        ]
+      ],
+      "kind": "expr",
+      "op": "solveset",
+      "arg": null
+    },
+    "expected": [
+      "ok",
+      "EmptySet"
+    ]
+  },
+  {
+    "id": "fe99400ae3aac635c",
+    "case": {
+      "desc": [
+        "sub",
+        [
+          "int",
+          0
+        ],
+        [
+          "pow",
+          [
+            "fn",
+            "Si",
+            [
+              "div",
+              [
+                "sym",
+                "e"
+              ],
+              [
+                "sym",
+                "m"
+              ]
+            ]
+          ],
+          [
+            "int",
+            -1
+          ]
+        ]
+      ],
+      "kind": "expr",
+      "op": "solve",
+      "arg": null
+    },
+    "expected": [
+      "ok",
+      "[]"
+    ]
+  }
+]

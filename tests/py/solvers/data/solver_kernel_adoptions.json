@@ -1,0 +1,118 @@
+{
+  "pin": "33ba4758383a77c8a49a97f01ba08d7184fb59db",
+  "note": "Fresh actual old/pin/native outcomes for unchanged calls. Assert old want before adopting pin math, retaining 1.14 rendering in the one explicitly certified Add-order case. No reference-cache mutation. Production fixes shared rounding, inversion, Bessel order keys and Min/Max rewriting, not a no-unknown solver shortcut.",
+  "rows": [
+    {
+      "key": [
+        "gamma_round",
+        "polylog(2,1/gamma(tan(1)))"
+      ],
+      "reference": "('err', 'RecursionError')",
+      "pin": "('ok', 'polylog(Integer(2), Pow(gamma(tan(Integer(1))), Integer(-1)))')",
+      "native": "('ok', 'polylog(Integer(2), Pow(gamma(tan(Integer(1))), Integer(-1)))')"
+    },
+    {
+      "key": [
+        "gamma_round",
+        "simplify(1/gamma(tan(1))-1)"
+      ],
+      "reference": "('err', 'RecursionError')",
+      "pin": "('ok', 'Add(Integer(-1), Pow(gamma(tan(Integer(1))), Integer(-1)))')",
+      "native": "('ok', 'Add(Integer(-1), Pow(gamma(tan(Integer(1))), Integer(-1)))')"
+    },
+    {
+      "key": [
+        "gamma_round",
+        "(1/gamma(tan(1))-1).rewrite(exp)"
+      ],
+      "reference": "('err', 'RecursionError')",
+      "pin": "('ok', 'Add(Integer(-1), Pow(gamma(Mul(I, Pow(Add(exp(I), exp(Mul(Integer(-1), I))), Integer(-1)), Add(Mul(Integer(-1), exp(I)), exp(Mul(Integer(-1), I))))), Integer(-1)))')",
+      "native": "('ok', 'Add(Integer(-1), Pow(gamma(Mul(I, Pow(Add(exp(Mul(Integer(-1), I)), exp(I)), Integer(-1)), Add(Mul(Integer(-1), exp(I)), exp(Mul(Integer(-1), I))))), Integer(-1)))')",
+      "equivalence_certificate": "Only scalar Add argument order differs; native retains 1.14 ordering of exp(I)+exp(-I), while pin reverses it. AST comparison modulo Add commutativity proves identity. Original source and old exception remain unchanged."
+    },
+    {
+      "key": [
+        "known",
+        "solve(acosh(w - (-2)**Rational(-1, 2)), x)"
+      ],
+      "reference": "'ERR AttributeError'",
+      "pin": "'[]'",
+      "native": "'[]'"
+    },
+    {
+      "key": [
+        "known",
+        "solve(acosh(w + sqrt(2)*I/2), x)"
+      ],
+      "reference": "'ERR AttributeError'",
+      "pin": "'[]'",
+      "native": "'[]'"
+    },
+    {
+      "key": [
+        "known",
+        "solve(acosh(w + sqrt(3)*I/2), x)"
+      ],
+      "reference": "'ERR AttributeError'",
+      "pin": "'[]'",
+      "native": "'[]'"
+    },
+    {
+      "key": [
+        "empty",
+        "ff(tan(1),e*Float(\"-2.5\",5))",
+        ""
+      ],
+      "reference": "(('err', 'RecursionError'), \"Symbol('x')\")",
+      "pin": "(('ok', '[]'), \"Symbol('x')\")",
+      "native": "(('ok', '[]'), \"Symbol('x')\")"
+    },
+    {
+      "key": [
+        "empty",
+        "ff(tan(1),e*Float(\"-2.5\",5))",
+        "dict=True"
+      ],
+      "reference": "(('err', 'RecursionError'), \"Symbol('x')\")",
+      "pin": "(('ok', '[]'), \"Symbol('x')\")",
+      "native": "(('ok', '[]'), \"Symbol('x')\")"
+    },
+    {
+      "key": [
+        "empty",
+        "ff(tan(1),e*Float(\"-2.5\",5))",
+        "set=True"
+      ],
+      "reference": "(('err', 'RecursionError'), \"Symbol('x')\")",
+      "pin": "(('ok', '([x], set())'), \"Symbol('x')\")",
+      "native": "(('ok', '([x], set())'), \"Symbol('x')\")"
+    },
+    {
+      "key": [
+        "regressions",
+        "solve(Max(x, 1), x)"
+      ],
+      "reference": "'ERR NotImplementedError: \\nNo algorithms are implemented to solve equation Max(1, x)'",
+      "pin": "'[]'",
+      "native": "'[]'"
+    },
+    {
+      "key": [
+        "regressions",
+        "solve(floor(Max(0, x)), x)"
+      ],
+      "reference": "'ERR NotImplementedError: \\nNo algorithms are implemented to solve equation floor(Max(0, x))'",
+      "pin": "'ERR NotImplementedError: \\nAn expression is already zero when x <= 0. This means that in this\\n*region* the solution is zero but solve can only represent discrete,\\nnot interval, solutions. If this is a spurious interval it might be\\nresolved with simplification of the Piecewise conditions.'",
+      "native": "'ERR NotImplementedError: \\nAn expression is already zero when x <= 0. This means that in this\\n*region* the solution is zero but solve can only represent discrete,\\nnot interval, solutions. If this is a spurious interval it might be\\nresolved with simplification of the Piecewise conditions.'"
+    },
+    {
+      "key": [
+        "regressions",
+        "solve(Max(x, 1) - 2, x)"
+      ],
+      "reference": "'ERR NotImplementedError: \\nNo algorithms are implemented to solve equation Max(1, x) - 2'",
+      "pin": "'[2]'",
+      "native": "'[2]'"
+    }
+  ]
+}

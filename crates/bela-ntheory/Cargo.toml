@@ -1,0 +1,15 @@
+[package]
+name = "bela-ntheory"
+description = "Number theory and standalone number-theory algorithms"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+num-bigint = "0.4"
+num-traits = "0.2.19"
+bela-ntheory-kernel = { path = "../bela-ntheory-kernel" }

@@ -1,0 +1,1 @@
+sympy.ntheory.elliptic_curve.EllipticCurvePoint.point_at_infinity

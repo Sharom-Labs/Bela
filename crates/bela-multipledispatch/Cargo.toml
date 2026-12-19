@@ -1,0 +1,12 @@
+[package]
+name = "bela-multipledispatch"
+description = "bela multiple dispatch (sympy.multipledispatch): signature ordering and ambiguities"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]

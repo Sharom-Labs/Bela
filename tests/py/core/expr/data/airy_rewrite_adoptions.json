@@ -1,0 +1,50 @@
+{
+  "airyaiprime(x).rewrite(besseli)": {
+    "input": "airyaiprime(x).rewrite(besseli)",
+    "pr": "#30350",
+    "old": "Add(Mul(Rational(1, 3), Pow(Symbol('x'), Integer(2)), Pow(Pow(Symbol('x'), Rational(3, 2)), Rational(-2, 3)), besseli(Rational(2, 3), Mul(Rational(2, 3), Pow(Symbol('x'), Rational(3, 2))))), Mul(Integer(-1), Rational(1, 3), Pow(Pow(Symbol('x'), Rational(3, 2)), Rational(2, 3)), besseli(Rational(-1, 3), Mul(Rational(2, 3), Pow(Symbol('x'), Rational(3, 2))))))",
+    "expression": "(x)**2*besseli(Rational(2,3),2*(x)**Rational(3,2)/3)/(3*((x)**Rational(3,2))**Rational(2,3))-((x)**Rational(3,2))**Rational(2,3)*besseli(Rational(-2,3),2*(x)**Rational(3,2)/3)/3",
+    "expected": "Add(Mul(Rational(1, 3), Pow(Symbol('x'), Integer(2)), Pow(Pow(Symbol('x'), Rational(3, 2)), Rational(-2, 3)), besseli(Rational(2, 3), Mul(Rational(2, 3), Pow(Symbol('x'), Rational(3, 2))))), Mul(Integer(-1), Rational(1, 3), Pow(Pow(Symbol('x'), Rational(3, 2)), Rational(2, 3)), besseli(Rational(-2, 3), Mul(Rational(2, 3), Pow(Symbol('x'), Rational(3, 2))))))",
+    "master": "Add(Mul(Rational(-1, 3), Pow(Pow(Symbol('x'), Rational(3, 2)), Rational(2, 3)), besseli(Rational(-2, 3), Mul(Rational(2, 3), Pow(Symbol('x'), Rational(3, 2))))), Mul(Rational(1, 3), Pow(Symbol('x'), Integer(2)), Pow(Pow(Symbol('x'), Rational(3, 2)), Rational(-2, 3)), besseli(Rational(2, 3), Mul(Rational(2, 3), Pow(Symbol('x'), Rational(3, 2))))))"
+  },
+  "airyaiprime(r).rewrite(besseli)": {
+    "input": "airyaiprime(r).rewrite(besseli)",
+    "pr": "#30350",
+    "old": "Add(Mul(Rational(1, 3), Pow(Symbol('r', real=True), Integer(2)), Pow(Pow(Symbol('r', real=True), Rational(3, 2)), Rational(-2, 3)), besseli(Rational(2, 3), Mul(Rational(2, 3), Pow(Symbol('r', real=True), Rational(3, 2))))), Mul(Integer(-1), Rational(1, 3), Pow(Pow(Symbol('r', real=True), Rational(3, 2)), Rational(2, 3)), besseli(Rational(-1, 3), Mul(Rational(2, 3), Pow(Symbol('r', real=True), Rational(3, 2))))))",
+    "expression": "(r)**2*besseli(Rational(2,3),2*(r)**Rational(3,2)/3)/(3*((r)**Rational(3,2))**Rational(2,3))-((r)**Rational(3,2))**Rational(2,3)*besseli(Rational(-2,3),2*(r)**Rational(3,2)/3)/3",
+    "expected": "Add(Mul(Rational(1, 3), Pow(Symbol('r', real=True), Integer(2)), Pow(Pow(Symbol('r', real=True), Rational(3, 2)), Rational(-2, 3)), besseli(Rational(2, 3), Mul(Rational(2, 3), Pow(Symbol('r', real=True), Rational(3, 2))))), Mul(Integer(-1), Rational(1, 3), Pow(Pow(Symbol('r', real=True), Rational(3, 2)), Rational(2, 3)), besseli(Rational(-2, 3), Mul(Rational(2, 3), Pow(Symbol('r', real=True), Rational(3, 2))))))",
+    "master": "Add(Mul(Rational(-1, 3), Pow(Pow(Symbol('r', real=True), Rational(3, 2)), Rational(2, 3)), besseli(Rational(-2, 3), Mul(Rational(2, 3), Pow(Symbol('r', real=True), Rational(3, 2))))), Mul(Rational(1, 3), Pow(Symbol('r', real=True), Integer(2)), Pow(Pow(Symbol('r', real=True), Rational(3, 2)), Rational(-2, 3)), besseli(Rational(2, 3), Mul(Rational(2, 3), Pow(Symbol('r', real=True), Rational(3, 2))))))"
+  },
+  "airyaiprime(x + 1).rewrite(besseli)": {
+    "input": "airyaiprime(x + 1).rewrite(besseli)",
+    "pr": "#30350",
+    "old": "Add(Mul(Rational(1, 3), Pow(Add(Symbol('x'), Integer(1)), Integer(2)), Pow(Pow(Add(Symbol('x'), Integer(1)), Rational(3, 2)), Rational(-2, 3)), besseli(Rational(2, 3), Mul(Rational(2, 3), Pow(Add(Symbol('x'), Integer(1)), Rational(3, 2))))), Mul(Integer(-1), Rational(1, 3), Pow(Pow(Add(Symbol('x'), Integer(1)), Rational(3, 2)), Rational(2, 3)), besseli(Rational(-1, 3), Mul(Rational(2, 3), Pow(Add(Symbol('x'), Integer(1)), Rational(3, 2))))))",
+    "expression": "(x + 1)**2*besseli(Rational(2,3),2*(x + 1)**Rational(3,2)/3)/(3*((x + 1)**Rational(3,2))**Rational(2,3))-((x + 1)**Rational(3,2))**Rational(2,3)*besseli(Rational(-2,3),2*(x + 1)**Rational(3,2)/3)/3",
+    "expected": "Add(Mul(Rational(1, 3), Pow(Add(Symbol('x'), Integer(1)), Integer(2)), Pow(Pow(Add(Symbol('x'), Integer(1)), Rational(3, 2)), Rational(-2, 3)), besseli(Rational(2, 3), Mul(Rational(2, 3), Pow(Add(Symbol('x'), Integer(1)), Rational(3, 2))))), Mul(Integer(-1), Rational(1, 3), Pow(Pow(Add(Symbol('x'), Integer(1)), Rational(3, 2)), Rational(2, 3)), besseli(Rational(-2, 3), Mul(Rational(2, 3), Pow(Add(Symbol('x'), Integer(1)), Rational(3, 2))))))",
+    "master": "Add(Mul(Rational(-1, 3), Pow(Pow(Add(Integer(1), Symbol('x')), Rational(3, 2)), Rational(2, 3)), besseli(Rational(-2, 3), Mul(Rational(2, 3), Pow(Add(Integer(1), Symbol('x')), Rational(3, 2))))), Mul(Rational(1, 3), Pow(Pow(Add(Integer(1), Symbol('x')), Rational(3, 2)), Rational(-2, 3)), Pow(Add(Integer(1), Symbol('x')), Integer(2)), besseli(Rational(2, 3), Mul(Rational(2, 3), Pow(Add(Integer(1), Symbol('x')), Rational(3, 2))))))"
+  },
+  "airyaiprime(2*x).rewrite(besseli)": {
+    "input": "airyaiprime(2*x).rewrite(besseli)",
+    "pr": "#30350",
+    "old": "Add(Mul(Rational(2, 3), Pow(Symbol('x'), Integer(2)), Pow(Pow(Symbol('x'), Rational(3, 2)), Rational(-2, 3)), besseli(Rational(2, 3), Mul(Rational(4, 3), Pow(Integer(2), Rational(1, 2)), Pow(Symbol('x'), Rational(3, 2))))), Mul(Integer(-1), Rational(2, 3), Pow(Pow(Symbol('x'), Rational(3, 2)), Rational(2, 3)), besseli(Rational(-1, 3), Mul(Rational(4, 3), Pow(Integer(2), Rational(1, 2)), Pow(Symbol('x'), Rational(3, 2))))))",
+    "expression": "(2*x)**2*besseli(Rational(2,3),2*(2*x)**Rational(3,2)/3)/(3*((2*x)**Rational(3,2))**Rational(2,3))-((2*x)**Rational(3,2))**Rational(2,3)*besseli(Rational(-2,3),2*(2*x)**Rational(3,2)/3)/3",
+    "expected": "Add(Mul(Rational(2, 3), Pow(Symbol('x'), Integer(2)), Pow(Pow(Symbol('x'), Rational(3, 2)), Rational(-2, 3)), besseli(Rational(2, 3), Mul(Rational(4, 3), Pow(Integer(2), Rational(1, 2)), Pow(Symbol('x'), Rational(3, 2))))), Mul(Integer(-1), Rational(2, 3), Pow(Pow(Symbol('x'), Rational(3, 2)), Rational(2, 3)), besseli(Rational(-2, 3), Mul(Rational(4, 3), Pow(Integer(2), Rational(1, 2)), Pow(Symbol('x'), Rational(3, 2))))))",
+    "master": "Add(Mul(Rational(-2, 3), Pow(Pow(Symbol('x'), Rational(3, 2)), Rational(2, 3)), besseli(Rational(-2, 3), Mul(Rational(4, 3), Pow(Integer(2), Rational(1, 2)), Pow(Symbol('x'), Rational(3, 2))))), Mul(Rational(2, 3), Pow(Symbol('x'), Integer(2)), Pow(Pow(Symbol('x'), Rational(3, 2)), Rational(-2, 3)), besseli(Rational(2, 3), Mul(Rational(4, 3), Pow(Integer(2), Rational(1, 2)), Pow(Symbol('x'), Rational(3, 2))))))"
+  },
+  "airyaiprime(-x).rewrite(besseli)": {
+    "input": "airyaiprime(-x).rewrite(besseli)",
+    "pr": "#30350",
+    "old": "Add(Mul(Rational(1, 3), Pow(Symbol('x'), Integer(2)), Pow(Pow(Mul(Integer(-1), Symbol('x')), Rational(3, 2)), Rational(-2, 3)), besseli(Rational(2, 3), Mul(Rational(2, 3), Pow(Mul(Integer(-1), Symbol('x')), Rational(3, 2))))), Mul(Integer(-1), Rational(1, 3), Pow(Pow(Mul(Integer(-1), Symbol('x')), Rational(3, 2)), Rational(2, 3)), besseli(Rational(-1, 3), Mul(Rational(2, 3), Pow(Mul(Integer(-1), Symbol('x')), Rational(3, 2))))))",
+    "expression": "(-x)**2*besseli(Rational(2,3),2*(-x)**Rational(3,2)/3)/(3*((-x)**Rational(3,2))**Rational(2,3))-((-x)**Rational(3,2))**Rational(2,3)*besseli(Rational(-2,3),2*(-x)**Rational(3,2)/3)/3",
+    "expected": "Add(Mul(Rational(1, 3), Pow(Symbol('x'), Integer(2)), Pow(Pow(Mul(Integer(-1), Symbol('x')), Rational(3, 2)), Rational(-2, 3)), besseli(Rational(2, 3), Mul(Rational(2, 3), Pow(Mul(Integer(-1), Symbol('x')), Rational(3, 2))))), Mul(Integer(-1), Rational(1, 3), Pow(Pow(Mul(Integer(-1), Symbol('x')), Rational(3, 2)), Rational(2, 3)), besseli(Rational(-2, 3), Mul(Rational(2, 3), Pow(Mul(Integer(-1), Symbol('x')), Rational(3, 2))))))",
+    "master": "Add(Mul(Rational(-1, 3), Pow(Pow(Mul(Integer(-1), Symbol('x')), Rational(3, 2)), Rational(2, 3)), besseli(Rational(-2, 3), Mul(Rational(2, 3), Pow(Mul(Integer(-1), Symbol('x')), Rational(3, 2))))), Mul(Rational(1, 3), Pow(Symbol('x'), Integer(2)), Pow(Pow(Mul(Integer(-1), Symbol('x')), Rational(3, 2)), Rational(-2, 3)), besseli(Rational(2, 3), Mul(Rational(2, 3), Pow(Mul(Integer(-1), Symbol('x')), Rational(3, 2))))))"
+  },
+  "airyaiprime(I*x).rewrite(besseli)": {
+    "input": "airyaiprime(I*x).rewrite(besseli)",
+    "pr": "#30350",
+    "old": "Add(Mul(Integer(-1), Rational(1, 3), Pow(Symbol('x'), Integer(2)), Pow(Pow(Mul(I, Symbol('x')), Rational(3, 2)), Rational(-2, 3)), besseli(Rational(2, 3), Mul(Rational(2, 3), Pow(Mul(I, Symbol('x')), Rational(3, 2))))), Mul(Integer(-1), Rational(1, 3), Pow(Pow(Mul(I, Symbol('x')), Rational(3, 2)), Rational(2, 3)), besseli(Rational(-1, 3), Mul(Rational(2, 3), Pow(Mul(I, Symbol('x')), Rational(3, 2))))))",
+    "expression": "(I*x)**2*besseli(Rational(2,3),2*(I*x)**Rational(3,2)/3)/(3*((I*x)**Rational(3,2))**Rational(2,3))-((I*x)**Rational(3,2))**Rational(2,3)*besseli(Rational(-2,3),2*(I*x)**Rational(3,2)/3)/3",
+    "expected": "Add(Mul(Integer(-1), Rational(1, 3), Pow(Symbol('x'), Integer(2)), Pow(Pow(Mul(I, Symbol('x')), Rational(3, 2)), Rational(-2, 3)), besseli(Rational(2, 3), Mul(Rational(2, 3), Pow(Mul(I, Symbol('x')), Rational(3, 2))))), Mul(Integer(-1), Rational(1, 3), Pow(Pow(Mul(I, Symbol('x')), Rational(3, 2)), Rational(2, 3)), besseli(Rational(-2, 3), Mul(Rational(2, 3), Pow(Mul(I, Symbol('x')), Rational(3, 2))))))",
+    "master": "Add(Mul(Rational(-1, 3), Pow(Pow(Mul(I, Symbol('x')), Rational(3, 2)), Rational(2, 3)), besseli(Rational(-2, 3), Mul(Rational(2, 3), Pow(Mul(I, Symbol('x')), Rational(3, 2))))), Mul(Rational(-1, 3), Pow(Symbol('x'), Integer(2)), Pow(Pow(Mul(I, Symbol('x')), Rational(3, 2)), Rational(-2, 3)), besseli(Rational(2, 3), Mul(Rational(2, 3), Pow(Mul(I, Symbol('x')), Rational(3, 2))))))"
+  }
+}

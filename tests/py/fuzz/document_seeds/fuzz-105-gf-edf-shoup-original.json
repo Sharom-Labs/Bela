@@ -1,0 +1,28 @@
+{
+  "desc": [
+    "table",
+    "gf_edf_shoup",
+    0,
+    [
+      [
+        "$list",
+        [
+          1,
+          2837,
+          2277
+        ]
+      ],
+      1,
+      2,
+      [
+        "$s",
+        "D",
+        "ZZ"
+      ]
+    ],
+    {}
+  ],
+  "kind": "table",
+  "op": "@gf_edf_shoup",
+  "arg": null
+}

@@ -1,0 +1,99 @@
+[package]
+name = "bela-native"
+description = "The shared native API of bela: one operation table that the Python and C adapters bind mechanically"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[features]
+flint = ["bela-native-polys-factor/flint"]
+schema-shadow = []
+
+[dependencies]
+bela-core.workspace = true
+bela-operation-schema.workspace = true
+bela-native-tensor-support.workspace = true
+bela-native-integrals-support.workspace = true
+bela-polytools.workspace = true
+bela-parsing.workspace = true
+bela-printing.workspace = true
+bela-integrals.workspace = true
+bela-algebras.workspace = true
+bela-tensor.workspace = true
+bela-physics.workspace = true
+bela-native-base.workspace = true
+bela-native-core-ops.workspace = true
+bela-native-codegen.workspace = true
+bela-native-calculus.workspace = true
+bela-native-physics.workspace = true
+bela-native-misc.workspace = true
+bela-native-discrete.workspace = true
+bela-native-plotting.workspace = true
+
+bela-native-algebras.workspace = true
+bela-native-assumptions.workspace = true
+bela-native-concrete.workspace = true
+bela-native-diffgeom.workspace = true
+bela-native-geometry.workspace = true
+bela-native-holonomic.workspace = true
+bela-native-integrals.workspace = true
+bela-native-logic.workspace = true
+bela-native-matrices.workspace = true
+bela-native-matrix-support.workspace = true
+bela-native-ntheory.workspace = true
+bela-native-polys.workspace = true
+bela-native-polys-factor.workspace = true
+bela-native-finite-field.workspace = true
+bela-native-printing.workspace = true
+bela-native-simplify.workspace = true
+bela-native-solvers.workspace = true
+bela-native-special.workspace = true
+bela-native-stats.workspace = true
+bela-native-tensor.workspace = true
+bela-native-utilities.workspace = true
+bela-native-vector.workspace = true
+# prep-N7
+bela-native-ntheory-support.workspace = true
+
+[dev-dependencies]
+bela-ode.workspace = true
+bela-result-traces.workspace = true
+bela-matrices.workspace = true
+bela-engine.workspace = true
+bela-combinatorics.workspace = true
+bela-codegen.workspace = true
+bela-polys.workspace = true
+bela-mp.workspace = true
+bela-ntheory.workspace = true
+num-bigint = "0.4"
+num-integer = "0.1.47"
+num-rational = "0.4"
+num-traits = "0.2.19"
+proptest = "1.11"
+
+
+# prep-N4
+
+# These areas are referenced by the generated explicit operation re-exports
+# in OUT_DIR. cargo-shear only scans checked-in source.
+[package.metadata.cargo-shear]
+ignored = [
+  "bela-native-diffgeom",
+  "bela-native-geometry",
+  "bela-native-holonomic",
+  "bela-native-logic",
+  "bela-native-printing",
+  "bela-native-vector",
+]
+
+[build-dependencies]
+bela-native-build.workspace = true
+
+[lints]
+workspace = true
+
+[[example]]
+name = "schema_shadow"
+required-features = ["schema-shadow"]

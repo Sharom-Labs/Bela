@@ -1,0 +1,66 @@
+//! The extension traits holding this crate's `Context` methods.
+
+// A crate-private trait may be used only in the file that defines it.
+#![allow(unused_imports)]
+
+pub(crate) use crate::RootContextInternal;
+pub use crate::bessel::BesselContextInternal;
+pub use crate::bessel::airy::BesselAiryContextInternal;
+pub use crate::bessel::expand::BesselExpandContextInternal;
+pub use crate::bessel::marcumq::BesselMarcumqContext;
+pub use crate::bessel::marcumq::BesselMarcumqContextInternal;
+pub use crate::bessel::rewrite::BesselRewriteContextInternal;
+pub use crate::bessel::series::BesselSeriesContextInternal;
+pub use crate::beta::BetaContext;
+pub use crate::beta::BetaContextInternal;
+pub use crate::bsplines::BsplinesContext;
+pub(crate) use crate::bsplines::BsplinesContextInternal;
+pub(crate) use crate::class_rewrite::ClassRewriteContextInternal;
+pub(crate) use crate::comb_rewrite::CombRewriteContextInternal;
+pub use crate::digamma::DigammaContextInternal;
+pub(crate) use crate::distributions::DistributionsContextInternal;
+pub use crate::elliptic::EllipticContextInternal;
+pub use crate::error_functions::ErrorFunctionsContextInternal;
+pub use crate::error_functions::expint::ErrorFunctionsExpintContextInternal;
+pub use crate::error_functions::fresnel::ErrorFunctionsFresnelContextInternal;
+pub use crate::error_functions::trig::ErrorFunctionsTrigContextInternal;
+pub use crate::expand::ExpandContext;
+pub(crate) use crate::expand::ExpandContextInternal;
+pub use crate::factorials::FactorialsContextInternal;
+pub use crate::gamma::GammaContext;
+pub(crate) use crate::gamma::GammaContextInternal;
+pub use crate::gamma_inc::GammaIncContextInternal;
+pub use crate::hyper::HyperContext;
+pub use crate::hyper::HyperContextInternal;
+pub use crate::lambertw::LambertwContextInternal;
+pub use crate::mathieu::MathieuContextInternal;
+pub use crate::multigamma::MultigammaContextInternal;
+pub(crate) use crate::numbers::NumbersContextInternal;
+pub use crate::numbers::bell::NumbersBellContextInternal;
+pub use crate::numbers::bernoulli::NumbersBernoulliContextInternal;
+pub use crate::numbers::binomial_mod::NumbersBinomialModContextInternal;
+pub use crate::numbers::fibonacci::NumbersFibonacciContextInternal;
+pub use crate::numbers::harmonic::NumbersHarmonicContext;
+pub use crate::numbers::harmonic::NumbersHarmonicContextInternal;
+pub use crate::numbers::ntfunc::NumbersNtfuncContextInternal;
+pub use crate::numbers::partition::NumbersPartitionContextInternal;
+pub(crate) use crate::numbers::rewrite::NumbersRewriteContextInternal;
+pub(crate) use crate::numeric_payloads::numbers::NumericPayloadsNumbersContextInternal;
+pub use crate::numeric_payloads::special_numeric::NumericPayloadsSpecialNumericContext;
+pub use crate::numeric_payloads::special_numeric::NumericPayloadsSpecialNumericContextInternal;
+pub use crate::polynomials::PolynomialsContext;
+pub(crate) use crate::polynomials::PolynomialsContextInternal;
+pub use crate::polynomials::sums::PolynomialsSumsContext;
+pub use crate::polynomials::sums::PolynomialsSumsContextInternal;
+pub use crate::rewrite::RewriteContextInternal;
+pub use crate::rewrite_recipes::RewriteRecipesContext;
+pub(crate) use crate::rewrite_recipes::RewriteRecipesContextInternal;
+pub use crate::rewrite_recipes::cos_sqrt::RewriteRecipesCosSqrtContextInternal;
+pub use crate::rewrite_recipes::inverse::RewriteRecipesInverseContextInternal;
+pub use crate::rewrite_recipes::trig::RewriteRecipesTrigContextInternal;
+pub use crate::series::SeriesContextInternal;
+pub use crate::singularity::SingularityContextInternal;
+pub use crate::spherical_harmonics::SphericalHarmonicsContextInternal;
+pub use crate::tensor::TensorContext;
+pub use crate::tensor::TensorContextInternal;
+pub use crate::zeta::ZetaContextInternal;

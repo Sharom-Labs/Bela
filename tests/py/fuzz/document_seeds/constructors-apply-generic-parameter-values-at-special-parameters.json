@@ -1,0 +1,6 @@
+{
+  "kind": "expr",
+  "op": "expand",
+  "arg": null,
+  "desc": ["fn", "gegenbauer", ["sym", "m"], ["int", -1], ["sym", "x"]]
+}

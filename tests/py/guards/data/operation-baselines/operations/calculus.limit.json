@@ -1,0 +1,77 @@
+{
+  "certificate": true,
+  "checker": "DirectedLimit",
+  "context_affinity": "same_context",
+  "cost": "bounded_native",
+  "determinism": "fixed_context_and_thread_parameters",
+  "domain": "bounded analytic QQ germ at a finite rational point with certified denominator nonvanishing, or polynomial growth on the reciprocal chart at signed infinity",
+  "evidence": {
+    "audit": {
+      "native": {
+        "crate": "bela-result-checkers",
+        "kinds": {
+          "finite-shift": 170,
+          "pole-direction": 170,
+          "wrong-infinity": 170
+        },
+        "mutants": 510,
+        "rejected": 510,
+        "test": "local::coverage_audit::analytic_hunt_mutation_audit"
+      },
+      "scope": "Rust promotion audit for admitted certificate fragment",
+      "source": "just/fuzzing/limit_hunt/replay.py"
+    },
+    "check_supported": false,
+    "completeness_levels": [
+      "unknown"
+    ],
+    "default_minimum": "unsupported",
+    "fails_closed": true,
+    "highest": "proved",
+    "levels": [
+      "proved",
+      "checked",
+      "inconclusive",
+      "unsupported",
+      "failed"
+    ],
+    "minimum_parameter": "minimum_evidence"
+  },
+  "example": "limit(sin(x)/x, x, 0, '+') -> 1",
+  "id": "calculus.limit",
+  "name": "Limit",
+  "owner_lane": "calculus",
+  "parameters": [
+    {
+      "name": "expr",
+      "required": true,
+      "type": "Expr"
+    },
+    {
+      "name": "x",
+      "required": true,
+      "type": "Symbol"
+    },
+    {
+      "name": "point",
+      "required": true,
+      "type": "Expr"
+    },
+    {
+      "name": "direction",
+      "required": true,
+      "type": "Direction"
+    }
+  ],
+  "purity": "context_read",
+  "result": "Expr",
+  "revision": 2,
+  "side_conditions": "bounded analytic QQ germ at a finite rational point with certified denominator nonvanishing, or polynomial growth on the reciprocal chart at signed infinity",
+  "status": "agent_pilot",
+  "summary": "Compute a directed limit.",
+  "surfaces": [
+    "c_schema_v1"
+  ],
+  "trace": false,
+  "unknown_conditions": "reject_or_preserve_explicit_guard"
+}

@@ -1,0 +1,85 @@
+{
+  "checker": "ScalarRootSet",
+  "claim": "complete finite scalar root set",
+  "domain": "Finite explicit rational solutions only, up to four equations and symbols; solution tuples flattened by row, sorted numerically.",
+  "evidence": {
+    "audit": {
+      "checker_audit": {
+        "kinds": {
+          "drop-complex-root": 96,
+          "drop-real-root": 96,
+          "duplicate-for-missing": 96,
+          "nonreal-in-real-domain": 96,
+          "shift-root": 96
+        },
+        "mutants": 480,
+        "native": {
+          "interface": "retired local server",
+          "kinds": {
+            "drop-complex-root": 96,
+            "drop-real-root": 96,
+            "duplicate-for-missing": 96,
+            "nonreal-in-real-domain": 96,
+            "shift-root": 96,
+            "spurious-real-root": 96
+          },
+          "mutants": 576,
+          "reject_rate": 1.0,
+          "rejected": 576,
+          "source": "historical external-claim audit"
+        },
+        "reject_rate": 1.0,
+        "rejected": 480,
+        "revision": "bb1a3cf5f",
+        "scope": "offline reference oracle; native checker admits only independently certified fragments",
+        "source": "just/fuzzing/solve_hunt/audit.py"
+      },
+      "output_shape_audit": "bela::typed_core::audit::scalar_root_list_mutation_audit"
+    },
+    "check_supported": false,
+    "default_minimum": "unsupported",
+    "fails_closed": true,
+    "highest": "proved",
+    "levels": [
+      "proved",
+      "inconclusive",
+      "unsupported",
+      "failed"
+    ],
+    "minimum_parameter": "minimum_evidence"
+  },
+  "example": {
+    "args": [
+      "x**2-1;y-2",
+      "x;y"
+    ],
+    "python": "tuple(v for t in sorted(nonlinsolve([x**2-1,y-2],(x,y))) for v in t)",
+    "result": "-1;2;1;2"
+  },
+  "id": "solvers.nonlinsolve",
+  "legacy_registration": "sympy.solvers.solveset.nonlinsolve",
+  "name": "nonlinsolve",
+  "owner_lane": "solvers",
+  "parameters": [
+    {
+      "name": "equations",
+      "required": true,
+      "type": "List"
+    },
+    {
+      "name": "variables",
+      "required": true,
+      "type": "List"
+    }
+  ],
+  "result": "List",
+  "revision": 1,
+  "side_conditions": "One equation and one ordinary solving symbol, complete finite rational root list over the complex polynomial domain; only an exhaustive root certificate is accepted.",
+  "status": "typed_core",
+  "summary": "Run nonlinsolve on the declared native fragment.",
+  "surfaces": [
+    "rust",
+    "c_schema_v1"
+  ],
+  "usage_weight": 114.0
+}

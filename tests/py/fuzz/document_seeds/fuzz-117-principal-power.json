@@ -1,0 +1,156 @@
+[
+  {
+    "signature": "self-check|solve|solutions|09d9849468b4e359",
+    "original": {
+      "desc": [
+        "add",
+        [
+          "neg",
+          [
+            "pow",
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "rat",
+              1,
+              2
+            ]
+          ]
+        ],
+        [
+          "sym",
+          "k"
+        ]
+      ],
+      "kind": "expr",
+      "op": "solve",
+      "arg": null,
+      "seed": 80,
+      "index": 291
+    },
+    "minimal": {
+      "desc": [
+        "add",
+        [
+          "neg",
+          [
+            "pow",
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "rat",
+              1,
+              2
+            ]
+          ]
+        ],
+        [
+          "sym",
+          "k"
+        ]
+      ],
+      "kind": "expr",
+      "op": "solve",
+      "arg": null
+    },
+    "sympy": [
+      "ok",
+      "[Pow(Symbol('k', integer=True), Integer(2))]"
+    ]
+  },
+  {
+    "signature": "self-check|solve|solutions|99ee11c1367bf0b9",
+    "original": {
+      "desc": [
+        "add",
+        [
+          "sub",
+          [
+            "pow",
+            [
+              "sym",
+              "k"
+            ],
+            [
+              "int",
+              2
+            ]
+          ],
+          [
+            "pow",
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "sym",
+              "p"
+            ]
+          ]
+        ],
+        [
+          "sym",
+          "r"
+        ],
+        [
+          "sym",
+          "r"
+        ]
+      ],
+      "kind": "expr",
+      "op": "solve",
+      "arg": null,
+      "seed": 153,
+      "index": 246
+    },
+    "minimal": {
+      "desc": [
+        "add",
+        [
+          "sub",
+          [
+            "pow",
+            [
+              "sym",
+              "k"
+            ],
+            [
+              "int",
+              2
+            ]
+          ],
+          [
+            "pow",
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "sym",
+              "p"
+            ]
+          ]
+        ],
+        [
+          "sym",
+          "r"
+        ],
+        [
+          "sym",
+          "r"
+        ]
+      ],
+      "kind": "expr",
+      "op": "solve",
+      "arg": null
+    },
+    "sympy": [
+      "ok",
+      "[Pow(Add(Pow(Symbol('k', integer=True), Integer(2)), Mul(Integer(2), Symbol('r', real=True))), Pow(Symbol('p', positive=True), Integer(-1)))]"
+    ]
+  }
+]

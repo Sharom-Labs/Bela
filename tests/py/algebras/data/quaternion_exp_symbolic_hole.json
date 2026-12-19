@@ -1,0 +1,44 @@
+{
+  "kind": "table",
+  "op": "@Quaternion.exp",
+  "arg": null,
+  "desc": [
+    "table",
+    "Quaternion.exp",
+    2,
+    [
+      [
+        "$ST",
+        "_obj_construct",
+        [
+          [
+            "$s",
+            "T",
+            "sympy.algebras.quaternion.Quaternion"
+          ],
+          [
+            "$s",
+            "E",
+            "w"
+          ],
+          [
+            "$s",
+            "E",
+            "x"
+          ],
+          [
+            "$s",
+            "E",
+            "y"
+          ],
+          [
+            "$s",
+            "E",
+            "z"
+          ]
+        ]
+      ]
+    ],
+    {}
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "answer": "Piecewise(ExprCondPair(Piecewise(ExprCondPair(Mul(Integer(2), Pow(Add(Symbol('p', positive=True), Mul(Integer(-1), Symbol('x'))), Add(Ei(Symbol('k', integer=True)), Integer(1))), Pow(Add(Mul(Ei(Symbol('k', integer=True)), gamma(Add(Rational(1, 2), Mul(Integer(-1), Rational(1, 2), Ei(Symbol('k', integer=True))))), gamma(Add(Mul(Rational(1, 2), Ei(Symbol('k', integer=True))), Rational(1, 2)))), Mul(gamma(Add(Rational(1, 2), Mul(Integer(-1), Rational(1, 2), Ei(Symbol('k', integer=True))))), gamma(Add(Mul(Rational(1, 2), Ei(Symbol('k', integer=True))), Rational(1, 2))))), Integer(-1)), sin(Mul(Rational(1, 2), pi, Ei(Symbol('k', integer=True)))), gamma(Add(Ei(Symbol('k', integer=True)), Integer(1))), gamma(Mul(Integer(-1), Ei(Symbol('k', integer=True))))), StrictLessThan(Mul(Pow(Symbol('p', positive=True), Integer(-1)), Abs(Symbol('x'))), Integer(1))), ExprCondPair(Mul(Integer(-1), Integer(2), Pow(Symbol('p', positive=True), Ei(Symbol('k', integer=True))), Symbol('x'), meijerg(TupleArg(TupleArg(Integer(0), Add(Ei(Symbol('k', integer=True)), Integer(1))), TupleArg(Add(Mul(Rational(1, 2), Ei(Symbol('k', integer=True))), Rational(1, 2)))), TupleArg(TupleArg(Integer(0)), TupleArg(Integer(-1), Add(Mul(Rational(1, 2), Ei(Symbol('k', integer=True))), Rational(1, 2)))), Mul(Pow(Symbol('p', positive=True), Integer(-1)), Symbol('x'))), sin(Mul(Rational(1, 2), pi, Ei(Symbol('k', integer=True)))), gamma(Add(Ei(Symbol('k', integer=True)), Integer(1)))), true)), StrictGreaterThan(re(Ei(polar_lift(Symbol('k', integer=True)))), Integer(-1))), ExprCondPair(Integral(Pow(Abs(Add(Symbol('p', positive=True), Mul(Integer(-1), Symbol('x')))), Ei(Symbol('k', integer=True))), Tuple(Symbol('x'))), true))",
+  "call": {
+    "expression": "outcome of eval(call) with E = eval(setup): srepr, str with dummy names, or exception class",
+    "inputs": {
+      "call": "integrate(E, x)",
+      "fresh_process": false,
+      "setup": "Abs(x - p)**Ei(k)",
+      "symbols": {
+        "A": {
+          "commutative": false
+        },
+        "B": {
+          "commutative": false
+        },
+        "c": {
+          "complex": true,
+          "finite": true
+        },
+        "e": {
+          "even": true
+        },
+        "k": {
+          "integer": true
+        },
+        "m": {
+          "integer": true,
+          "nonnegative": true
+        },
+        "n": {
+          "negative": true
+        },
+        "o": {
+          "odd": true
+        },
+        "p": {
+          "positive": true
+        },
+        "q": {
+          "rational": true
+        },
+        "r": {
+          "real": true
+        },
+        "w": {
+          "nonzero": true
+        },
+        "x": {},
+        "y": {},
+        "z": {}
+      }
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.3",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

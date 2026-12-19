@@ -1,0 +1,28 @@
+{
+  "answer": [
+    "cos(x)**2",
+    "Pow(cos(Symbol('x')), Integer(2))"
+  ],
+  "call": {
+    "expression": "[call(lib, op, args, kwargs), the same with the fuzzer's typed rendering]",
+    "inputs": {
+      "args": [
+        [
+          "E",
+          "cos(x)**2"
+        ],
+        -18446744073709551616
+      ],
+      "kwargs": {},
+      "op": "TR6"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.3",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

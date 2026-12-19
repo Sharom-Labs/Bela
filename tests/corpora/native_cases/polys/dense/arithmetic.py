@@ -1,0 +1,176 @@
+"""Reviewed shared-API cases: polys/dense/arithmetic."""
+
+from _native_case_types import (
+    D,
+    X,
+)
+
+CASES = [
+    # round 8A: dense polynomials (densearith, densetools)
+    ("dup_add", [[1, 2], [3], D("ZZ")], {}),
+    ("dmp_add", [[[1], [2]], [[3]], 1, D("ZZ")], {}),
+    ("dup_sub", [[1, 2], [1, 2], D("ZZ")], {}),
+    ("dup_mul", [[1, 2], [1, -2], D("ZZ")], {}),
+    ("dmp_mul", [[[1], [2]], [[1], [-2]], 1, D("QQ")], {}),
+    ("dup_sqr", [[1, 1], D("ZZ")], {}),
+    ("dup_pow", [[1, 1], 3, D("ZZ")], {}),
+    ("dup_pow", [[1, 1], -1, D("ZZ")], {}),
+    ("dmp_pow", [[[1], [1]], 2, 1, D("ZZ")], {}),
+    ("dup_neg", [[1, -2], D("ZZ")], {}),
+    ("dup_abs", [[1, -2], D("ZZ")], {}),
+    ("dup_add_term", [[1, 2], 3, 2, D("ZZ")], {}),
+    ("dmp_add_term", [[[1], [2]], [3], 2, 1, D("ZZ")], {}),
+    ("dup_mul_ground", [[1, 2], 3, D("ZZ")], {}),
+    ("dup_quo_ground", [[3, 4], 2, D("ZZ")], {}),
+    ("dup_exquo_ground", [[4, 6], 2, D("ZZ")], {}),
+    ("dup_exquo_ground", [[4, 5], 2, D("ZZ")], {}),
+    ("dup_exquo_ground", [[4, 5], 2, D("QQ")], {}),
+    ("dup_lshift", [[1, 2], 2, D("ZZ")], {}),
+    ("dup_rshift", [[1, 2, 0, 0], 2, D("ZZ")], {}),
+    ("dup_div", [[1, 0, -1], [2, -4], D("ZZ")], {}),
+    ("dup_div", [[1, 0, -1], [2, -4], D("QQ")], {}),
+    ("dup_div", [[1, 0, -1], [], D("ZZ")], {}),
+    ("dup_rem", [[1, 0, -1], [1, 1], D("ZZ")], {}),
+    ("dup_quo", [[1, 0, -1], [1, 1], D("ZZ")], {}),
+    ("dup_exquo", [[1, 0, -1], [1, 1], D("ZZ")], {}),
+    ("dup_exquo", [[1, 0, 1], [1, 1], D("ZZ")], {}),
+    ("dmp_exquo", [[[1], [0], [-1]], [[1], [1]], 1, D("ZZ")], {}),
+    ("dup_pdiv", [[1, 0, -1], [2, -4], D("ZZ")], {}),
+    ("dup_prem", [[1, 0, -1], [2, -4], D("ZZ")], {}),
+    ("dup_pexquo", [[1, 0, 1], [1, 1], D("ZZ")], {}),
+    ("dup_max_norm", [[-1, 2, -3], D("ZZ")], {}),
+    ("dup_l1_norm", [[-1, 2, -3], D("ZZ")], {}),
+    ("dup_l2_norm_squared", [[-1, 2, -3], D("ZZ")], {}),
+    ("dup_expand", [[[1, 1], [1, -1]], D("ZZ")], {}),
+    ("dup_add", [[X("QQ", "1/2"), X("QQ", "2")], [X("QQ", "3")], D("QQ")], {}),
+    ("dup_add", [[1, 2], [3]], {}),
+    # Round 10A: the word-sized path over ZZ (`bela_polys::densesmall`)
+    # and its fallback on an overflow.
+    ("dup_add", [[1, 2, 3, 4, 5, 6, 7, 8], [3, 4, 5, 6, 7, 8, 9, 10], D("ZZ")], {}),
+    ("dup_add", [[1, 2], [-1, 5], D("ZZ")], {}),
+    ("dup_add", [[0, 0, 1], [], D("ZZ")], {}),
+    ("dup_add", [[9223372036854775807], [1], D("ZZ")], {}),
+    ("dup_sub", [[1, 2], [1, 5], D("ZZ")], {}),
+    ("dup_sub", [[], [1, -5], D("ZZ")], {}),
+    ("dup_sub", [[3], [1, 2, 3], D("ZZ")], {}),
+    ("dup_sub", [[-9223372036854775807 - 1], [1], D("ZZ")], {}),
+    ("dup_mul", [[1, 2], [3, 4], D("ZZ")], {}),
+    ("dup_mul", [[1, 2], [1, 2], D("ZZ")], {}),
+    ("dup_mul", [[4294967296, 1], [4294967296, 1], D("ZZ")], {}),
+    ("dup_mul", [[0, 1], [], D("ZZ")], {}),
+    ("dup_sqr", [[1, -2, 3], D("ZZ")], {}),
+    ("dup_sqr", [[3037000500], D("ZZ")], {}),
+    ("dup_pow", [[1, 1], 5, D("ZZ")], {}),
+    ("dup_pow", [[2, 1], 70, D("ZZ")], {}),
+    ("dup_pow", [[1], 1000000, D("ZZ")], {}),
+    ("dup_pow", [[1, 1], -1, D("ZZ")], {}),
+    ("dup_neg", [[1, -2, 0], D("ZZ")], {}),
+    ("dup_neg", [[-9223372036854775807 - 1], D("ZZ")], {}),
+    ("dup_abs", [[1, -2, 0], D("ZZ")], {}),
+    ("dup_max_norm", [[1, -7, 3], D("ZZ")], {}),
+    ("dup_max_norm", [[], D("ZZ")], {}),
+    ("dup_add_term", [[1, 2], 5, 4, D("ZZ")], {}),
+    ("dup_add_term", [[1, 2], -1, 1, D("ZZ")], {}),
+    ("dup_sub_term", [[1, 2], 5, 3, D("ZZ")], {}),
+    ("dup_sub_term", [[1, 2], 2, 0, D("ZZ")], {}),
+    ("dup_mul_term", [[1, 2], 3, 2, D("ZZ")], {}),
+    ("dup_mul_ground", [[1, 2, 3], -3, D("ZZ")], {}),
+    ("dup_mul_ground", [[1, 2, 3], 0, D("ZZ")], {}),
+    ("dmp_add", [[1, 2], [3], 0, D("ZZ")], {}),
+    ("dmp_add", [[[1], [2]], [[3]], 1, D("ZZ")], {}),
+    ("dmp_sub", [[1, 2], [1, 2], 0, D("ZZ")], {}),
+    ("dmp_mul", [[1, 2], [1, -2], 0, D("ZZ")], {}),
+    ("dmp_neg", [[1, 2], 0, D("ZZ")], {}),
+    ("dmp_mul_ground", [[1, 2], 4, 0, D("ZZ")], {}),
+    # round 12A: the dense functions' host coefficients (bools, ints over
+    # QQ, tuples)
+    ("dup_add", [[True, 2], [1], D("ZZ")], {}),
+    ("dup_add", [[1, 2], [3], D("QQ")], {}),
+    ("dup_add", [[1, 2, 3], [4, 5], D("QQ")], {}),
+    ("dup_add", [[1, 2], [X("QQ", "1/2")], D("QQ")], {}),
+    ("dup_add", [(1, 2), (3,), D("ZZ")], {}),
+    ("dup_add", [(1, 2), (3, 4), D("ZZ")], {}),
+    ("dup_add", [(), (3, 4), D("ZZ")], {}),
+    ("dup_add", [[1], (3, 4), D("ZZ")], {}),
+    ("dup_add", [[True], [False], D("ZZ")], {}),
+    ("dup_add", [[-1, 2], [1, 2], D("QQ")], {}),
+    ("dup_sub", [[1, 2, 3], [4, 5], D("QQ")], {}),
+    ("dup_sub", [[4, 5], [1, 2, 3], D("QQ")], {}),
+    ("dup_sub", [[], [True, 2], D("ZZ")], {}),
+    ("dup_sub", [(1, 2, 3), [4, 5], D("ZZ")], {}),
+    ("dup_mul", [[1, 2, 3], [4, 5], D("QQ")], {}),
+    ("dup_mul", [[True, 2], [True, 2], D("ZZ")], {}),
+    ("dup_mul", [(1, 2), [3], D("ZZ")], {}),
+    ("dup_mul", [[1, 2], [], D("QQ")], {}),
+    ("dup_sqr", [[1, 2, 3], D("QQ")], {}),
+    ("dup_sqr", [[True, 1], D("ZZ")], {}),
+    ("dup_pow", [[1, 2, 3], 2, D("QQ")], {}),
+    ("dup_pow", [[1, 2], 0, D("QQ")], {}),
+    ("dup_pow", [[1, 2], 1, D("QQ")], {}),
+    ("dup_pow", [[1], 5, D("QQ")], {}),
+    ("dup_pow", [(1, 2), 3, D("ZZ")], {}),
+    ("dup_pow", [[True, 1], -1, D("ZZ")], {}),
+    ("dup_neg", [[1, 2, 3], D("QQ")], {}),
+    ("dup_neg", [[True, 2], D("ZZ")], {}),
+    ("dup_neg", [(1, 2), D("ZZ")], {}),
+    ("dup_abs", [[-1, 2], D("QQ")], {}),
+    ("dup_abs", [[True, -2], D("ZZ")], {}),
+    ("dup_max_norm", [[1, -3, 2], D("QQ")], {}),
+    ("dup_max_norm", [[True, False], D("ZZ")], {}),
+    ("dup_max_norm", [[], D("QQ")], {}),
+    ("dup_add_term", [[1, 2, 3], 3, 1, D("QQ")], {}),
+    ("dup_add_term", [[1, 2, 3], 3, 2, D("QQ")], {}),
+    ("dup_add_term", [[1, 2, 3], 3, 5, D("QQ")], {}),
+    ("dup_add_term", [[1, 2, 3], True, 0, D("ZZ")], {}),
+    ("dup_add_term", [(1, 2, 3), 3, 1, D("ZZ")], {}),
+    ("dup_add_term", [(1, 2, 3), 0, 1, D("ZZ")], {}),
+    ("dup_add_term", [[-3, 2], 3, 1, D("QQ")], {}),
+    ("dup_sub_term", [[1, 2, 3], 3, 1, D("QQ")], {}),
+    ("dup_sub_term", [[1, 2, 3], 3, 4, D("QQ")], {}),
+    ("dup_mul_term", [[1, 2, 3], 3, 1, D("QQ")], {}),
+    ("dup_mul_term", [[True, 2], 3, 2, D("ZZ")], {}),
+    ("dup_mul_term", [[1, 2], 0, 2, D("QQ")], {}),
+    ("dup_add_ground", [[1, 2, 3], 3, D("QQ")], {}),
+    ("dup_sub_ground", [[1, 2, 3], 3, D("QQ")], {}),
+    ("dup_mul_ground", [[1, 2, 3], 3, D("QQ")], {}),
+    ("dup_mul_ground", [(1, 2), True, D("ZZ")], {}),
+    ("dmp_mul_ground", [[1, 2, 3], 3, 0, D("QQ")], {}),
+    ("dmp_add", [[1, 2], [3], 0, D("QQ")], {}),
+    ("dmp_sub", [[1, 2], [3], 0, D("QQ")], {}),
+    ("dmp_mul", [[1, 2], [3], 0, D("QQ")], {}),
+    ("dmp_neg", [[1, 2], 0, D("QQ")], {}),
+]
+
+# Raw multivariate coefficients must keep their Python numeric kinds.
+for _domain in ("ZZ", "QQ"):
+    for _level, _rep, _other in (
+        (1, [[True, 2], [3]], [[1]]),
+        (2, [[[True, 2]], [[3]]], [[[1]]]),
+    ):
+        for _method in (
+            "add",
+            "sub",
+            "mul",
+            "neg",
+            "abs",
+            "sqr",
+            "pow",
+            "add_ground",
+            "sub_ground",
+            "mul_ground",
+        ):
+            _args = (
+                [_other]
+                if _method in ("add", "sub", "mul")
+                else [3]
+                if _method == "pow"
+                else [2]
+                if _method.endswith("ground")
+                else []
+            )
+            CASES.append(("dmp_" + _method, [_rep, *_args, _level, D(_domain)], {}))
+
+for _domain in ("ZZ", "QQ"):
+    for _rep in ([[True, 2], [3]], [[], [False]], []):
+        for _method in ("max_norm", "l1_norm", "l2_norm_squared"):
+            CASES.append(("dmp_" + _method, [_rep, 1, D(_domain)], {}))

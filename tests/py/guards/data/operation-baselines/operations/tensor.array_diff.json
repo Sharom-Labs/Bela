@@ -1,0 +1,50 @@
+{
+  "checker": "None",
+  "domain": "Bounded ordinary QQ polynomial, total arithmetic only; explicit ordinary symbol where required. Nonempty rank-one array, at most four cells; result is the ordered element list.",
+  "evidence": {
+    "check_supported": false,
+    "default_minimum": "unsupported",
+    "fails_closed": true,
+    "highest": "unsupported",
+    "levels": [
+      "unsupported",
+      "failed"
+    ],
+    "minimum_parameter": "minimum_evidence"
+  },
+  "example": {
+    "args": [
+      "x;x**2",
+      "x"
+    ],
+    "python": "Array([x,x**2]).diff(x)",
+    "result": "1;2*x"
+  },
+  "id": "tensor.array_diff",
+  "legacy_registration": "sympy.tensor.array.ndim_array.NDimArray.diff",
+  "name": "array_diff",
+  "owner_lane": "tensor",
+  "parameters": [
+    {
+      "name": "items",
+      "required": true,
+      "type": "List"
+    },
+    {
+      "name": "variable",
+      "required": true,
+      "type": "Symbol"
+    }
+  ],
+  "result": "List",
+  "revision": 1,
+  "side_conditions": "Bounded ordinary QQ polynomial, total arithmetic only; explicit ordinary symbol where required. Nonempty rank-one array, at most four cells; result is the ordered element list.",
+  "status": "typed_core",
+  "summary": "Run array_diff on the declared native fragment.",
+  "surfaces": [
+    "rust",
+    "python_native",
+    "c_schema_v1"
+  ],
+  "usage_weight": 368.167
+}

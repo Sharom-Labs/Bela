@@ -1,0 +1,23 @@
+{
+  "kind": "table",
+  "op": "@dsolve",
+  "arg": null,
+  "desc": [
+    "table",
+    "dsolve",
+    0,
+    [
+      [
+        "$s",
+        "E",
+        "2*x**2*(Derivative(f(x), x) + f(x)/tan(x)) + x/tan(x) - 1"
+      ],
+      [
+        "$s",
+        "E",
+        "f(x)"
+      ]
+    ],
+    {}
+  ]
+}

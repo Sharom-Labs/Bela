@@ -1,0 +1,13 @@
+[package]
+name = "bela-docs"
+description = "SymPy's docstrings, compiled into bela's Python extension"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+
+[lints]
+workspace = true

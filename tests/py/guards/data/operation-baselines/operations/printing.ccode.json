@@ -1,0 +1,50 @@
+{
+  "checker": "ArithmeticText",
+  "claim": "exact structural arithmetic text round-trip",
+  "domain": "Bounded exact polynomial; safe ASCII identifiers; default printer options; output is text, not executable.",
+  "evidence": {
+    "audit": {
+      "mutants_rejected": "34/34",
+      "output_shape_audit": "bela_result_checkers::typed_text::tests::typed_text_mutation_audit"
+    },
+    "check_supported": false,
+    "default_minimum": "unsupported",
+    "fails_closed": true,
+    "highest": "proved",
+    "levels": [
+      "proved",
+      "inconclusive",
+      "unsupported",
+      "failed"
+    ],
+    "minimum_parameter": "minimum_evidence"
+  },
+  "example": {
+    "args": [
+      "x+1"
+    ],
+    "python": "ccode(x+1)",
+    "result": "x + 1"
+  },
+  "id": "printing.ccode",
+  "legacy_registration": "sympy.printing.codeprinter.ccode",
+  "name": "ccode",
+  "owner_lane": "printing",
+  "parameters": [
+    {
+      "name": "expr",
+      "required": true,
+      "type": "Expr"
+    }
+  ],
+  "result": "Text",
+  "revision": 1,
+  "side_conditions": "Audited explicit scalar arithmetic notation with small integers, single lowercase symbols, and syntax-specific operators/layout. Structural equality after decoding; no execution, machine arithmetic, or claims outside the grammar.",
+  "status": "typed_core",
+  "summary": "Run ccode on the declared native fragment.",
+  "surfaces": [
+    "rust",
+    "c_schema_v1"
+  ],
+  "usage_weight": 223.0
+}

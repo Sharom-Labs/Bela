@@ -1,0 +1,74 @@
+{
+  "checker": "Sylvester",
+  "claim": "exact signed scalar resultant",
+  "domain": "Bounded exact scalar inputs; existing default options; no certified equivalence or pole preservation.",
+  "evidence": {
+    "audit": {
+      "checker_audit": {
+        "native": {
+          "crate": "bela-result-checkers",
+          "kinds": {
+            "resultant-sign": 24
+          },
+          "mutants": 24,
+          "rejected": 24,
+          "test": "poly_cert::tests::polynomial_hunt_mutation_audit"
+        },
+        "scope": "Rust promotion audit for admitted certificate fragment",
+        "source": "just/fuzzing/poly_hunt/audit.py"
+      },
+      "output_shape_audit": "bela::typed_core::audit::signed_resultant_mutation_audit"
+    },
+    "check_supported": false,
+    "default_minimum": "unsupported",
+    "fails_closed": true,
+    "highest": "proved",
+    "levels": [
+      "proved",
+      "inconclusive",
+      "unsupported",
+      "failed"
+    ],
+    "minimum_parameter": "minimum_evidence"
+  },
+  "example": {
+    "args": [
+      "x-1",
+      "x-2",
+      "x"
+    ],
+    "python": "resultant(x-1,x-2,x)",
+    "result": "-1"
+  },
+  "id": "polys.resultant",
+  "legacy_registration": "sympy.polys.polytools.resultant",
+  "name": "resultant",
+  "owner_lane": "polys",
+  "parameters": [
+    {
+      "name": "a",
+      "required": true,
+      "type": "Expr"
+    },
+    {
+      "name": "b",
+      "required": true,
+      "type": "Expr"
+    },
+    {
+      "name": "c",
+      "required": true,
+      "type": "Expr"
+    }
+  ],
+  "result": "Expr",
+  "revision": 1,
+  "side_conditions": "Rational univariate polynomials in the supplied symbol, with combined degree at most 12 for nonzero inputs and bounded exact coefficients and elimination.",
+  "status": "typed_core",
+  "summary": "Run resultant on the declared native fragment.",
+  "surfaces": [
+    "rust",
+    "c_schema_v1"
+  ],
+  "usage_weight": 17.0
+}

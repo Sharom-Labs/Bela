@@ -1,0 +1,76 @@
+{
+  "certificate": true,
+  "checker": "Greatestness",
+  "context_affinity": "same_context",
+  "cost": "Polynomial",
+  "determinism": "fixed_context_and_thread_parameters",
+  "domain": "RationalPolynomial",
+  "errors": [
+    "context_mismatch",
+    "unsupported_domain",
+    "budget",
+    "kernel",
+    "verification"
+  ],
+  "evidence": {
+    "audit": {
+      "native": {
+        "crate": "bela-result-checkers",
+        "kinds": {
+          "nonmaximal-gcd": 24,
+          "wrong-cofactor": 24
+        },
+        "mutants": 48,
+        "rejected": 48,
+        "test": "poly_cert::tests::polynomial_hunt_mutation_audit"
+      },
+      "scope": "Rust promotion audit for admitted certificate fragment",
+      "source": "just/fuzzing/poly_hunt/audit.py"
+    },
+    "checker": "Greatestness",
+    "completeness_levels": [
+      "unknown"
+    ],
+    "fails_closed": true,
+    "levels": [
+      "proved",
+      "checked",
+      "inconclusive",
+      "unsupported",
+      "failed"
+    ],
+    "minimum_parameter": "minimum_evidence"
+  },
+  "evidence_level": "proved",
+  "example": "gcd(12, 18) -> 6",
+  "id": "polys.gcd",
+  "legacy_registration": "sympy.polys.polytools.gcd",
+  "name": "gcd",
+  "owner_lane": "polynomials",
+  "parameters": [
+    {
+      "name": "f",
+      "required": true,
+      "type": "Expr"
+    },
+    {
+      "name": "g",
+      "required": true,
+      "type": "Expr"
+    }
+  ],
+  "purity": "context_read",
+  "result": "Expr",
+  "revision": 1,
+  "side_conditions": "Both inputs are exact rational univariate polynomials in the same indeterminate (or constants); exact divisibility and cofactor coprimality establish greatestness.",
+  "status": "pilot",
+  "summary": "Compute a GCD of two exact rational univariate polynomials (or integers).",
+  "surfaces": [
+    "rust",
+    "python_native",
+    "c_schema_v1",
+    "native_docs"
+  ],
+  "trace": false,
+  "unknown_conditions": "RejectOutsideDomain"
+}

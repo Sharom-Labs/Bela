@@ -1,0 +1,27 @@
+[package]
+name = "bela-polys-factor"
+description = "Exact factorization and algebraic norms over bela polynomial values"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[features]
+flint = ["bela-polys/flint"]
+
+[lints]
+workspace = true
+
+[dependencies]
+bela-polys.workspace = true
+bela-polys-support.workspace = true
+bela-ntheory.workspace = true
+bela-par.workspace = true
+num-bigint = "0.4"
+num-integer = "0.1.47"
+num-rational = "0.4"
+num-traits = "0.2.19"
+
+[dev-dependencies]
+bela-polys = { workspace = true, features = ["factor-test-support"] }
+proptest = "1.11"

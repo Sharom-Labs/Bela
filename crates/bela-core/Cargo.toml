@@ -1,0 +1,31 @@
+[package]
+name = "bela-core"
+description = "bela expression engine"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+# Workspace test builds only. Not enabled in frontend or production builds.
+test-owners = []
+
+[dependencies]
+hashbrown = "0.17.1"
+num-bigint = "0.4"
+num-complex = "0.4"
+num-integer = "0.1.47"
+num-rational = "0.4"
+num-traits = "0.2.19"
+stacker = "0.1.25"
+bela-mp.workspace = true
+bela-par.workspace = true
+bela-polys-support.workspace = true
+bela-ntheory.workspace = true
+
+[dev-dependencies]
+proptest = "1.11.0"
+bela-evalf.workspace = true

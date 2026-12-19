@@ -1,0 +1,32 @@
+[package]
+name = "bela-native-integrals"
+description = "integrals operations of the shared native API"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+doctest = false
+test = false
+
+[dependencies]
+bela-result-checkers.workspace = true
+bela-native-polys.workspace = true
+bela-native-matrix-support.workspace = true
+bela-native-base.workspace = true
+bela-core.workspace = true
+
+# prep-N13: direct imports of the relocated owner sources.
+bela-integrals.workspace = true
+bela-native-integrals-support.workspace = true
+bela-polytools.workspace = true
+# prep-N14: integral descriptors and shared limits transport.
+bela-native-concrete-support.workspace = true
+
+[build-dependencies]
+bela-native-build.workspace = true
+
+[lints]
+workspace = true

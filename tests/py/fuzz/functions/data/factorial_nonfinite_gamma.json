@@ -1,0 +1,166 @@
+{
+  "legacy_id": "1794860461:131",
+  "cases": {
+    "original": {
+      "case": {
+        "desc": [
+          "fn",
+          "ff",
+          [
+            "mul",
+            [
+              "add",
+              [
+                "sym",
+                "n"
+              ],
+              [
+                "rat",
+                1,
+                2
+              ]
+            ],
+            [
+              "fn",
+              "digamma",
+              [
+                "int",
+                0
+              ]
+            ]
+          ],
+          [
+            "add",
+            [
+              "div",
+              [
+                "sym",
+                "y"
+              ],
+              [
+                "sym",
+                "y"
+              ]
+            ],
+            [
+              "pow",
+              [
+                "sym",
+                "p"
+              ],
+              [
+                "rat",
+                1,
+                2
+              ]
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "simplify",
+        "arg": null,
+        "seed": 1794860461,
+        "index": 131
+      },
+      "old": [
+        "ok",
+        "Integer(1)"
+      ],
+      "before_native": [
+        "ok",
+        "nan"
+      ],
+      "expected": [
+        "ok",
+        "FallingFactorial(Mul(zoo, Add(Symbol('n', negative=True), Rational(1, 2))), Add(Pow(Symbol('p', positive=True), Rational(1, 2)), Integer(1)))"
+      ],
+      "construction": [
+        "ok",
+        "\"FallingFactorial(Mul(zoo, Add(Symbol('n', negative=True), Rational(1, 2))), Add(Pow(Symbol('p', positive=True), Rational(1, 2)), Integer(1)))\""
+      ]
+    },
+    "minimum": {
+      "case": {
+        "desc": [
+          "fn",
+          "ff",
+          [
+            "mul",
+            [
+              "add",
+              [
+                "sym",
+                "n"
+              ],
+              [
+                "int",
+                1
+              ]
+            ],
+            [
+              "fn",
+              "digamma",
+              [
+                "int",
+                0
+              ]
+            ]
+          ],
+          [
+            "add",
+            [
+              "div",
+              [
+                "sym",
+                "y"
+              ],
+              [
+                "sym",
+                "y"
+              ]
+            ],
+            [
+              "pow",
+              [
+                "sym",
+                "p"
+              ],
+              [
+                "rat",
+                1,
+                2
+              ]
+            ]
+          ]
+        ],
+        "kind": "expr",
+        "op": "simplify",
+        "arg": null,
+        "seed": 1794860461,
+        "index": 131
+      },
+      "old": [
+        "ok",
+        "Integer(1)"
+      ],
+      "before_native": [
+        "ok",
+        "nan"
+      ],
+      "expected": [
+        "ok",
+        "FallingFactorial(Mul(zoo, Add(Symbol('n', negative=True), Integer(1))), Add(Pow(Symbol('p', positive=True), Rational(1, 2)), Integer(1)))"
+      ],
+      "construction": [
+        "ok",
+        "\"FallingFactorial(Mul(zoo, Add(Symbol('n', negative=True), Integer(1))), Add(Pow(Symbol('p', positive=True), Rational(1, 2)), Integer(1)))\""
+      ]
+    }
+  },
+  "shrinker": {
+    "tries": 40,
+    "cost_before": 20,
+    "cost_after": 19
+  },
+  "note": "Both old source and native lose valid positive integer-order polynomial specializations at complex infinity. Guard explicit nonfinite RF/FF base arithmetic against gamma quotient rewriting and finite-field gamma normalization. This is a definition/protocol certificate, NOT a finite-point Arb self-check finding."
+}

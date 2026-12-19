@@ -1,0 +1,48 @@
+"""Physics reference cases shared by both native adapters."""
+
+from _native_case_types import E
+
+CASES = [
+    ("physics.hydrogen.R_nl", [1, 0, E("r"), E("Z")], {}),
+    ("physics.hydrogen.R_nl", [2, 0, E("r"), E("Z")], {}),
+    ("physics.hydrogen.R_nl", [2, 1, E("r"), E("Z")], {}),
+    ("physics.hydrogen.R_nl", [1, 0, E("r")], {}),
+    ("physics.hydrogen.R_nl", [2, 0, E("r")], {}),
+    ("physics.hydrogen.R_nl", [3, 0, E("r")], {}),
+    ("physics.hydrogen.R_nl", [1, 0, E("r")], {"Z": 47}),
+    ("physics.hydrogen.R_nl", [2, 0, E("r")], {"Z": 47}),
+    ("physics.hydrogen.R_nl", [3, 0, E("r")], {"Z": 47}),
+    ("physics.hydrogen.Psi_nlm", [1, 0, 0, E("r"), E("phi"), E("theta"), E("Z")], {}),
+    ("physics.hydrogen.Psi_nlm", [2, 1, 1, E("r"), E("phi"), E("theta"), E("Z")], {}),
+    ("physics.hydrogen.E_nl", [E("n"), E("Z")], {}),
+    ("physics.hydrogen.E_nl", [1], {}),
+    ("physics.hydrogen.E_nl", [2], {}),
+    ("physics.hydrogen.E_nl", [3], {}),
+    ("physics.hydrogen.E_nl", [3, 47], {}),
+    ("physics.hydrogen.E_nl_dirac", [1, 0], {}),
+    ("physics.hydrogen.E_nl_dirac", [2, 0], {}),
+    ("physics.hydrogen.E_nl_dirac", [2, 1], {}),
+    ("physics.hydrogen.E_nl_dirac", [2, 1, False], {}),
+    ("physics.hydrogen.E_nl_dirac", [3, 0], {}),
+    ("physics.hydrogen.E_nl_dirac", [3, 1], {}),
+    ("physics.hydrogen.E_nl_dirac", [3, 1, False], {}),
+    ("physics.hydrogen.E_nl_dirac", [3, 2], {}),
+    ("physics.hydrogen.E_nl_dirac", [3, 2, False], {}),
+    ("physics.sho.R_nl", [0, 0, 1, E("r")], {}),
+    ("physics.sho.R_nl", [1, 0, 1, E("r")], {}),
+    ("physics.sho.R_nl", [0, 0, E("nu"), E("r")], {}),
+    ("physics.sho.R_nl", [0, E("l"), 1, E("r")], {}),
+    ("physics.sho.E_nl", [E("x"), E("y"), E("z")], {}),
+    ("wavefunction", [1, E("x")], {}),
+    ("wavefunction", [2, E("x")], {}),
+    ("wavefunction", [3, E("x")], {}),
+]
+CASES += [
+    ("coherent_state", [3, E("alpha")], {}),
+    ("coherent_state", [0, E("alpha")], {}),
+    ("physics.hydrogen.R_nl", [], {}),
+    ("physics.hydrogen.R_nl", [1, 0, E("r")], {"unexpected": 1}),
+    ("physics.hydrogen.E_nl", [0], {}),
+    ("physics.hydrogen.E_nl_dirac", [1, 0, False], {}),
+    ("physics.sho.E_nl", [], {}),
+]

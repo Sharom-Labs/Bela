@@ -1,0 +1,45 @@
+{
+  "desc": [
+    "table",
+    "FourierSeries.truncate",
+    1,
+    [
+      [
+        "$ST",
+        "series.fourier.fourier_series",
+        [
+          [
+            "$s",
+            "E",
+            "x"
+          ],
+          [
+            "$tuple",
+            [
+              [
+                "$s",
+                "E",
+                "x"
+              ],
+              [
+                "$s",
+                "E",
+                "-pi"
+              ],
+              [
+                "$s",
+                "E",
+                "pi"
+              ]
+            ]
+          ]
+        ]
+      ],
+      -2
+    ],
+    {}
+  ],
+  "kind": "table-c",
+  "op": "@C:FourierSeries.truncate",
+  "arg": null
+}

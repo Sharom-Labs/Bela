@@ -1,0 +1,17 @@
+{
+  "answer": "ERR ValueError: I.L.D. reaction equations not found. Please use solve_for_ild_reactions() to generate the I.L.D. reaction equations.",
+  "call": {
+    "expression": "beam plot series and grid text or exception, without showing figure",
+    "inputs": {
+      "code": "s.plot_ild_reactions()"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.0",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

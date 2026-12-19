@@ -1,0 +1,17 @@
+{
+  "answer": "MutableDenseMatrix([[Mul(Add(Mul(exp(Mul(I, Symbol('y'))), Pow(sin(Symbol('x')), Integer(2))), Pow(cos(Symbol('x')), Integer(2))), exp(Mul(Integer(-1), Rational(1, 2), I, Symbol('y')))), Mul(Add(Integer(1), Mul(Integer(-1), exp(Mul(I, Symbol('y'))))), exp(Mul(Integer(-1), Rational(1, 2), I, Symbol('y'))), sin(Symbol('x')), cos(Symbol('x')))], [Mul(Add(Integer(1), Mul(Integer(-1), exp(Mul(I, Symbol('y'))))), exp(Mul(Integer(-1), Rational(1, 2), I, Symbol('y'))), sin(Symbol('x')), cos(Symbol('x'))), Mul(Add(Mul(exp(Mul(I, Symbol('y'))), Pow(cos(Symbol('x')), Integer(2))), Pow(sin(Symbol('x')), Integer(2))), exp(Mul(Integer(-1), Rational(1, 2), I, Symbol('y'))))]])",
+  "call": {
+    "expression": "srepr(eval(src)) with the polarization functions and x, y",
+    "inputs": {
+      "src": "phase_retarder(x, y)"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.3",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

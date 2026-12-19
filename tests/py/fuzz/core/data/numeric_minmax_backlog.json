@@ -1,0 +1,12 @@
+[
+  {
+    "id": "1794744129:113",
+    "case": {"desc": ["fn", "Min", ["sym", "x"], ["const", "pi"]], "kind": "expr", "op": "N", "arg": 50, "seed": 1794744129, "index": 113},
+    "minimum": {"desc": ["fn", "Min", ["sym", "x"], ["const", "pi"]], "kind": "expr", "op": "N", "arg": 50}
+  },
+  {
+    "id": "1794823981:68",
+    "case": {"desc": ["fn", "Min", ["fn", "arg", ["int", -1]], ["fn", "ff", ["fn", "sin", ["int", 4]], ["add", ["sym", "k"], ["sym", "y"]]]], "kind": "expr", "op": "N", "arg": 5, "seed": 1794823981, "index": 68},
+    "minimum": {"desc": ["fn", "Min", ["fn", "arg", ["int", -1]], ["sym", "k"]], "kind": "expr", "op": "N", "arg": 5}
+  }
+]

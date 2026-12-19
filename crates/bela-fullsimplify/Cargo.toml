@@ -1,0 +1,22 @@
+[package]
+name = "bela-fullsimplify"
+description = "Bounded native equality saturation"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+egg = "=0.11.0"
+# egg times its rebuilds with quanta; see `untimed_egg` in lib.rs.
+quanta = { version = "=0.12.6", default-features = false }
+bela-core.workspace = true
+bela-assumptions-checked.workspace = true
+bela-simplify.workspace = true
+bela-ball-eval.workspace = true
+bela-ball.workspace = true
+bela-vector-core.workspace = true
+bela-result-traces.workspace = true

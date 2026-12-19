@@ -1,0 +1,47 @@
+[package]
+name = "bela-native-calculus"
+description = "Operation modules of the shared native API: solvers, integrals, series, simplification, functions, matrices"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+doctest = false
+test = false
+
+[dependencies]
+bela-native-poly-values.workspace = true
+bela-native-matrix-support.workspace = true
+bela-sets.workspace = true
+bela-polytools.workspace = true
+bela-matrix.workspace = true
+bela-matrices.workspace = true
+bela-series.workspace = true
+bela-ball.workspace = true
+bela-ball-eval.workspace = true
+bela-native-report.workspace = true
+bela-result-traces.workspace = true
+bela-assumptions.workspace = true
+bela-solvers.workspace = true
+bela-native-base.workspace = true
+bela-native-core-ops.workspace = true
+bela-native-integrals.workspace = true
+bela-integrals.workspace = true
+bela-core.workspace = true
+bela-polys.workspace = true
+num-bigint = "0.4"
+num-rational = "0.4"
+num-traits = "0.2.19"
+
+# prep-N4/N14
+bela-native-simplify.workspace = true
+bela-native-concrete.workspace = true
+bela-native-concrete-support.workspace = true
+
+[build-dependencies]
+bela-native-build.workspace = true
+
+[lints]
+workspace = true

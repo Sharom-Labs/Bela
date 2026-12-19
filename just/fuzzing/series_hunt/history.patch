@@ -1,0 +1,36 @@
+--- a/crates/bela-special/src/series.rs
++++ b/crates/bela-special/src/series.rs
+@@ -434,6 +434,33 @@
+                     && facts(&self.sub_(&z0, &self.one())).zero() == Some(false)
+                 {
+                     return Ok(None);
++                }
++                // At z0 = 1, li(z) = Ei(log(z)) (on every branch) with
++                // log(z) -> 0: Ei's expansion there is the series. SymPy's
++                // truncation in powers of log(z) (`li(1 + x).series(x)` gave
++                // `log(x + 1)**3/18 + ... + log(log(x + 1)) + EulerGamma`,
++                // no power series and no order term) is kept only at z0 = 0.
++                // Ei(w) = Shi(w) + Chi(w) off the negative axis; where log(z)
++                // approaches 0 through negative values (z -> 1 from below,
++                // li real), Chi's log(w) carries I*pi that Ei does not.
++                if facts(&self.sub_(&z0, &self.one())).zero() == Some(true) {
++                    let w = self.log1(z);
++                    let mut r = self.a2(&self.sf1(F::Shi, &w), &self.sf1(F::Chi, &w));
++                    let lead = self.as_leading_term(
++                        &self.sub_(z, &self.one()),
++                        std::slice::from_ref(x),
++                        logx,
++                        cdir,
++                    )?;
++                    let side = if cdir.is_zero() {
++                        self.one()
++                    } else {
++                        cdir.clone()
++                    };
++                    if facts(&self.subs1(&lead, x, &side)?).negative() == Some(true) {
++                        r = self.sub_(&r, &self.i_pi());
++                    }
++                    return Ok(Some(nser(&r)?));
+                 }
+                 let n = self.to_int(n)?;
+                 let lz = self.log1(z);

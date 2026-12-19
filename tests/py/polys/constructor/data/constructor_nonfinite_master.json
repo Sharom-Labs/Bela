@@ -1,0 +1,136 @@
+{
+  "construct_domain([-oo*I])": {
+    "master": [
+      "EX",
+      [
+        "EX(-oo*I)"
+      ]
+    ],
+    "sympy114": [
+      "error",
+      "TypeError",
+      "cannot create mpf from -oo"
+    ]
+  },
+  "construct_domain([-oo])": {
+    "master": [
+      "EX",
+      [
+        "EX(-oo)"
+      ]
+    ],
+    "sympy114": [
+      "ZZ[-oo]",
+      [
+        "(-oo)"
+      ]
+    ]
+  },
+  "construct_domain([acot(I)])": {
+    "master": [
+      "EX",
+      [
+        "EX(-oo*I)"
+      ]
+    ],
+    "sympy114": [
+      "error",
+      "TypeError",
+      "cannot create mpf from -oo"
+    ]
+  },
+  "construct_domain([asin(oo)])": {
+    "master": [
+      "EX",
+      [
+        "EX(-oo*I)"
+      ]
+    ],
+    "sympy114": [
+      "error",
+      "TypeError",
+      "cannot create mpf from -oo"
+    ]
+  },
+  "construct_domain([atan(I)])": {
+    "master": [
+      "EX",
+      [
+        "EX(oo*I)"
+      ]
+    ],
+    "sympy114": [
+      "error",
+      "TypeError",
+      "cannot create mpf from oo"
+    ]
+  },
+  "construct_domain([nan])": {
+    "master": [
+      "EX",
+      [
+        "EX(nan)"
+      ]
+    ],
+    "sympy114": [
+      "ZZ[nan]",
+      [
+        "nan"
+      ]
+    ]
+  },
+  "construct_domain([oo*I])": {
+    "master": [
+      "EX",
+      [
+        "EX(oo*I)"
+      ]
+    ],
+    "sympy114": [
+      "error",
+      "TypeError",
+      "cannot create mpf from oo"
+    ]
+  },
+  "construct_domain([oo])": {
+    "master": [
+      "EX",
+      [
+        "EX(oo)"
+      ]
+    ],
+    "sympy114": [
+      "ZZ[oo]",
+      [
+        "oo"
+      ]
+    ]
+  },
+  "construct_domain([sqrt(-oo)])": {
+    "master": [
+      "EX",
+      [
+        "EX(oo*I)"
+      ]
+    ],
+    "sympy114": [
+      "error",
+      "TypeError",
+      "cannot create mpf from oo"
+    ]
+  },
+  "construct_domain([zoo])": {
+    "master": [
+      "EX",
+      [
+        "EX(zoo)"
+      ]
+    ],
+    "sympy114": [
+      "ZZ[zoo]",
+      [
+        "zoo"
+      ]
+    ]
+  }
+}

@@ -1,0 +1,96 @@
+"""Cases of the `sympy.utilities` text helpers (`misc`, `source`, `mathml`)."""
+
+from _native_case_types import E, T
+
+CASES = [
+    # misc.ordinal
+    *[
+        ("ordinal", [n], {})
+        for n in (0, 1, 2, 3, 4, 11, 12, 13, 21, 101, 111, 112, -1, -12)
+    ],
+    ("ordinal", [E("22")], {}),
+    ("ordinal", [E("x")], {}),
+    ("ordinal", [True], {}),
+    ("ordinal", [E("1/2")], {}),
+    # misc.as_int
+    ("as_int", [3], {}),
+    ("as_int", [E("3")], {}),
+    ("as_int", [-7], {"strict": True}),
+    ("as_int", [3.0], {}),
+    ("as_int", [3.0], {"strict": False}),
+    ("as_int", [2.5], {"strict": False}),
+    ("as_int", [True], {}),
+    ("as_int", [True], {"strict": False}),
+    ("as_int", [E("1/2")], {"strict": False}),
+    ("as_int", [E("7/2")], {}),
+    ("as_int", [E("x")], {}),
+    ("as_int", [E("x")], {"strict": False}),
+    ("as_int", [E("pi")], {"strict": False}),
+    ("as_int", [None], {"strict": False}),
+    # misc.func_name
+    ("func_name", [E("x + 1")], {}),
+    ("func_name", [E("x")], {}),
+    ("func_name", [E("sin(x)")], {}),
+    ("func_name", [E("x < 1")], {}),
+    ("func_name", [E("x < 1")], {"short": True}),
+    ("func_name", [E("x >= 1"), True], {}),
+    ("func_name", [E("Eq(x, 1)")], {"short": True}),
+    ("func_name", [E("x*y")], {"short": True}),
+    ("func_name", [1], {}),
+    ("func_name", [T("a")], {}),
+    ("func_name", [], {}),
+    # misc.replace
+    ("misc.replace", [T("abc")], {}),
+    ("misc.replace", [T("abc"), (T("a"), T("b"))], {}),
+    ("misc.replace", [T("abc"), (T("a"), T("b")), (T("b"), T("c"))], {}),
+    ("misc.replace", [T("abc"), {T("a"): T("b"), T("ab"): T("x")}], {}),
+    ("misc.replace", [T("abc"), {T("ab"): T("x"), T("a"): T("b")}], {}),
+    ("misc.replace", [T("aaa"), (T("a"), T("b"), 2)], {}),
+    ("misc.replace", [T("abc"), {}], {}),
+    ("misc.replace", [T("a.b*c"), {T("."): T("+"), T("*"): T("-")}], {}),
+    ("misc.replace", [T("abc"), 1], {}),
+    ("misc.replace", [T("abc"), (T("a"),)], {}),
+    ("misc.replace", [T("abc"), (T("a"), 1)], {}),
+    ("misc.replace", [5, {T("a"): T("b")}], {}),
+    # misc.translate
+    ("translate", [T("abc"), None], {}),
+    ("translate", [T("abc"), None, T("b")], {}),
+    ("translate", [T("abc"), T("ab"), T("xy")], {}),
+    ("translate", [T("abc"), T("ab"), T("xy"), T("c")], {}),
+    ("translate", [T("abc"), T("aa"), T("xy")], {}),
+    ("translate", [T("abcd"), {T("ab"): T("x"), T("cd"): T("yy")}], {}),
+    ("translate", [T("abcd"), {T("ab"): T("x"), T("cd"): T("yy")}, T("x")], {}),
+    ("translate", [T("abc"), None, T("b"), T("c")], {}),
+    ("translate", [T("abc"), T("ab"), T("x")], {}),
+    ("translate", [T("abc"), T("a")], {}),
+    # misc.strlines
+    ("strlines", [T("abc")], {}),
+    ("strlines", [T("")], {}),
+    ("strlines", [T("abc"), 64, True], {}),
+    ("strlines", [T("a\\b")], {}),
+    ("strlines", [T("abcdefgh"), 4], {}),
+    ("strlines", [T("abcdefgh"), 4, True], {}),
+    ("strlines", [T("a\\bcdefgh")], {"c": 6}),
+    ("strlines", [T("it's")], {"short": True}),
+    ("strlines", [T("a\nb")], {}),
+    ("strlines", [5], {}),
+    # misc.rawlines
+    ("rawlines", [T("abc")], {}),
+    ("rawlines", [T("a\nb")], {}),
+    ("rawlines", [T("a \nb")], {}),
+    ("rawlines", [T("a\nb\n")], {}),
+    ("rawlines", [T("a\\\nb\n")], {}),
+    ("rawlines", [T("a'''\nb")], {}),
+    ("rawlines", [T('a"""\nb')], {}),
+    ("rawlines", [5], {}),
+    # source.get_mod_func
+    ("get_mod_func", [T("sympy.core.basic.Basic")], {}),
+    ("get_mod_func", [T("abc")], {}),
+    ("get_mod_func", [T(".a")], {}),
+    ("get_mod_func", [T("a.")], {}),
+    ("get_mod_func", [5], {}),
+    # mathml.add_mathml_headers
+    ("add_mathml_headers", [T("<ci>x</ci>")], {}),
+    ("add_mathml_headers", [T("")], {}),
+    ("add_mathml_headers", [5], {}),
+]

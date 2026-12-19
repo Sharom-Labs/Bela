@@ -1,0 +1,87 @@
+{
+  "certificate": true,
+  "checker": "Roots",
+  "context_affinity": "same_context",
+  "cost": "bounded_native",
+  "determinism": "fixed_context_and_thread_parameters",
+  "domain": "one scalar unknown; real or complex domain; finite and empty sets only",
+  "evidence": {
+    "audit": {
+      "kinds": {
+        "drop-complex-root": 96,
+        "drop-real-root": 96,
+        "duplicate-for-missing": 96,
+        "nonreal-in-real-domain": 96,
+        "shift-root": 96
+      },
+      "mutants": 480,
+      "native": {
+        "interface": "retired local server",
+        "kinds": {
+          "drop-complex-root": 96,
+          "drop-real-root": 96,
+          "duplicate-for-missing": 96,
+          "nonreal-in-real-domain": 96,
+          "shift-root": 96,
+          "spurious-real-root": 96
+        },
+        "mutants": 576,
+        "reject_rate": 1.0,
+        "rejected": 576,
+        "source": "historical external-claim audit"
+      },
+      "reject_rate": 1.0,
+      "rejected": 480,
+      "revision": "bb1a3cf5f",
+      "scope": "offline reference oracle; native checker admits only independently certified fragments",
+      "source": "just/fuzzing/solve_hunt/audit.py"
+    },
+    "check_supported": false,
+    "completeness_levels": [
+      "unknown",
+      "sound-only",
+      "complete-certified"
+    ],
+    "default_minimum": "unsupported",
+    "fails_closed": true,
+    "levels": [
+      "proved",
+      "checked",
+      "inconclusive",
+      "unsupported",
+      "failed"
+    ],
+    "minimum_parameter": "minimum_evidence"
+  },
+  "example": "solveset(x**2-1, x, real) -> [-1, 1]",
+  "id": "solvers.solveset",
+  "name": "SolveSet",
+  "owner_lane": "solvers",
+  "parameters": [
+    {
+      "name": "equation",
+      "required": true,
+      "type": "Expr"
+    },
+    {
+      "name": "x",
+      "required": true,
+      "type": "Symbol"
+    },
+    {
+      "name": "domain",
+      "required": true,
+      "type": "ScalarDomain"
+    }
+  ],
+  "purity": "context_read",
+  "result": "ExprList",
+  "revision": 1,
+  "status": "agent_pilot",
+  "summary": "Return the elements of a finite solution set, or decline a nonfinite or unresolved set.",
+  "surfaces": [
+    "c_schema_v1"
+  ],
+  "trace": false,
+  "unknown_conditions": "reject_or_preserve_explicit_guard"
+}

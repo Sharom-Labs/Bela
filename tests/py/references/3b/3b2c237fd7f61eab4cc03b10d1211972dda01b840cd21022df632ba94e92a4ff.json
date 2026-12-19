@@ -1,0 +1,18 @@
+{
+  "answer": "Add(Mul(Rational(1, 6436343), Pow(Symbol('u'), Integer(12))), Mul(Rational(3, 279841), Pow(Symbol('u'), Integer(9))), Mul(Integer(-1), Rational(300418, 1919429419), Pow(Symbol('u'), Integer(8))), Mul(Rational(5, 6859), Pow(Symbol('u'), Integer(7))), Mul(Integer(-1), Rational(101093, 83453453), Pow(Symbol('u'), Integer(6))), Mul(Rational(80516, 83453453), Pow(Symbol('u'), Integer(5))), Mul(Integer(-1), Rational(40258, 83453453), Pow(Symbol('u'), Integer(4))), Mul(Rational(7388, 3628411), Pow(Symbol('u'), Integer(3))), Mul(Integer(-1), Rational(3, 529), Pow(Symbol('u'), Integer(2))), Mul(Rational(3, 529), Symbol('u')), Rational(-1, 529))",
+  "call": {
+    "expression": "ordered resultant in v, with row-block parity for degree swaps (srepr)",
+    "inputs": {
+      "f": "u**4*v**5 - v**2 + u/19",
+      "g": "(u-1)*v**3 + Rational(1,23)"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.0",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

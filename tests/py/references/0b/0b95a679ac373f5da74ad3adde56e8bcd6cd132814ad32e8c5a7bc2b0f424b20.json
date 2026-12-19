@@ -1,0 +1,17 @@
+{
+  "answer": "Add(Float('-0.25', precision=56), Mul(Float('0.2000000000000000111', precision=56), exp(Mul(Float('33.93669377311688962', precision=56), UnevaluatedExpr(Float('0.505', precision=53))))))",
+  "call": {
+    "expression": "repr or srepr of r after exec(code), or (exception, message)",
+    "inputs": {
+      "code": "from LIB.physics.biomechanics import TendonForceLengthDeGroote2016 as T; r = T.with_defaults(Float(1.5))"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.3",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

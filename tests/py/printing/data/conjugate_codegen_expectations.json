@@ -1,0 +1,166 @@
+{
+  "upstream": "33ba4758383a77c8a49a97f01ba08d7184fb59db",
+  "provenance": [
+    {
+      "file": "printing/codeprinter.py",
+      "sha256": "6b6c760d4794b89075314caabdac4d3a3ae3e5801c7ba2caf17b2674d415b24b",
+      "method": "CodePrinter._print_Mul"
+    },
+    {
+      "file": "printing/pycode.py",
+      "sha256": "452158dc4ee7195fd5971f4331bf9032054e69c9f7873e1721e079b0a1e5027e",
+      "method": "AbstractPythonCodePrinter._print_Mod"
+    },
+    {
+      "file": "printing/jscode.py",
+      "sha256": "26d6ffd95913dbd95285e3fcf827d224d9f5598a2330b2a8cc07b51aaaed7470",
+      "method": "JavascriptCodePrinter._print_Mod"
+    },
+    {
+      "file": "printing/pycode.py",
+      "sha256": "452158dc4ee7195fd5971f4331bf9032054e69c9f7873e1721e079b0a1e5027e",
+      "method": "AbstractPythonCodePrinter._print_conjugate"
+    },
+    {
+      "file": "printing/numpy.py",
+      "sha256": "a118d8efb8c20f4cd7b5a3f735a3c454c5b745a3b28f44eef8f8e2cfa4ac0d92",
+      "method": "NumPyPrinter._print_conjugate"
+    }
+  ],
+  "lambdify": {
+    "('printer', 'conjugate(x)', 'pycode')": {
+      "before": "('error', 'PrintMethodNotImplementedError', \"Unsupported by <PythonCodePrinter>: conjugate\\nSet the printer option 'strict' to False in order to generate partially printed code.\")",
+      "after": "'(x).conjugate()'"
+    },
+    "('printer', 'conjugate(x)', 'python')": {
+      "before": "('error', 'PrintMethodNotImplementedError', \"Unsupported by <PythonCodePrinter>: conjugate\\nSet the printer option 'strict' to False in order to generate partially printed code.\")",
+      "after": "'(x).conjugate()'"
+    },
+    "('printer', 'conjugate(x)', 'mpmath')": {
+      "before": "('error', 'PrintMethodNotImplementedError', \"Unsupported by <MpmathPrinter>: conjugate\\nSet the printer option 'strict' to False in order to generate partially printed code.\")",
+      "after": "'(x).conjugate()'"
+    },
+    "('printer', 'conjugate(x)', 'numpy')": {
+      "before": "('error', 'PrintMethodNotImplementedError', \"Unsupported by <NumPyPrinter>: conjugate\\nSet the printer option 'strict' to False in order to generate partially printed code.\")",
+      "after": "'numpy.conjugate(x)'"
+    },
+    "('printer', 'conjugate(x)', 'scipy')": {
+      "before": "('error', 'PrintMethodNotImplementedError', \"Unsupported by <SciPyPrinter>: conjugate\\nSet the printer option 'strict' to False in order to generate partially printed code.\")",
+      "after": "'numpy.conjugate(x)'"
+    },
+    "('printer', 'conjugate(x)', 'lambda')": {
+      "before": "('error', 'PrintMethodNotImplementedError', \"Unsupported by <LambdaPrinter>: conjugate\\nSet the printer option 'strict' to False in order to generate partially printed code.\")",
+      "after": "'(x).conjugate()'"
+    },
+    "('printer', 'conjugate(x)', 'lambdarepr')": {
+      "before": "('error', 'PrintMethodNotImplementedError', \"Unsupported by <LambdaPrinter>: conjugate\\nSet the printer option 'strict' to False in order to generate partially printed code.\")",
+      "after": "'(x).conjugate()'"
+    },
+    "('printer', 'conjugate(x)', 'sympy')": {
+      "before": "'sympy.functions.elementary.complexes.conjugate(x)'",
+      "after": "'(x).conjugate()'"
+    },
+    "('printer', 'conjugate(x)', 'cmath')": {
+      "before": "('error', 'PrintMethodNotImplementedError', \"Unsupported by <CmathPrinter>: conjugate\\nSet the printer option 'strict' to False in order to generate partially printed code.\")",
+      "after": "'(x).conjugate()'"
+    },
+    "('printer', 'conjugate(x)', 'cmath-unqualified')": {
+      "before": "('error', 'PrintMethodNotImplementedError', \"Unsupported by <CmathPrinter>: conjugate\\nSet the printer option 'strict' to False in order to generate partially printed code.\")",
+      "after": "'(x).conjugate()'"
+    },
+    "('printer', 'conjugate(x)', 'lambdify-mpmath')": {
+      "before": "'conjugate(x)'",
+      "after": "'(x).conjugate()'"
+    },
+    "('printer', 'conjugate(x)', 'lambdify-python')": {
+      "before": "'conjugate(x)'",
+      "after": "'(x).conjugate()'"
+    },
+    "('printer', 'conjugate(x)', 'unstrict')": {
+      "before": "'  # Not supported in Python:\\n  # conjugate\\nconjugate(x)'",
+      "after": "'(x).conjugate()'"
+    },
+    "('printer', 'conjugate(x)', 'unqualified')": {
+      "before": "('error', 'PrintMethodNotImplementedError', \"Unsupported by <PythonCodePrinter>: conjugate\\nSet the printer option 'strict' to False in order to generate partially printed code.\")",
+      "after": "'(x).conjugate()'"
+    },
+    "('printer', 'conjugate(x)', 'not-inline')": {
+      "before": "('error', 'PrintMethodNotImplementedError', \"Unsupported by <PythonCodePrinter>: conjugate\\nSet the printer option 'strict' to False in order to generate partially printed code.\")",
+      "after": "'(x).conjugate()'"
+    },
+    "('printer', 'conjugate(x)', 'full-prec')": {
+      "before": "('error', 'PrintMethodNotImplementedError', \"Unsupported by <PythonCodePrinter>: conjugate\\nSet the printer option 'strict' to False in order to generate partially printed code.\")",
+      "after": "'(x).conjugate()'"
+    },
+    "('printer', 'conjugate(x)', 'user-functions')": {
+      "before": "('error', 'PrintMethodNotImplementedError', \"Unsupported by <PythonCodePrinter>: conjugate\\nSet the printer option 'strict' to False in order to generate partially printed code.\")",
+      "after": "'(x).conjugate()'"
+    },
+    "('fuzz', ('conjugate', ('sub', ('sym', 'z'), ('mul', ('csc', ('rat', 3, 4)), ('div', ('sym', 'x'), ('sym', 'x'))))), 'pycode')": {
+      "before": "('error', 'PrintMethodNotImplementedError', \"Unsupported by <PythonCodePrinter>: conjugate\\nSet the printer option 'strict' to False in order to generate partially printed code.\")",
+      "after": "'(z).conjugate() - (1/math.sin(3/4))'"
+    },
+    "('fuzz', ('conjugate', ('sub', ('sym', 'z'), ('mul', ('csc', ('rat', 3, 4)), ('div', ('sym', 'x'), ('sym', 'x'))))), 'mpmath')": {
+      "before": "('error', 'PrintMethodNotImplementedError', \"Unsupported by <MpmathPrinter>: conjugate\\nSet the printer option 'strict' to False in order to generate partially printed code.\")",
+      "after": "'(z).conjugate() - (1/mpmath.sin(mpmath.mpf(3)/mpmath.mpf(4)))'"
+    },
+    "('fuzz', ('conjugate', ('sub', ('sym', 'z'), ('mul', ('csc', ('rat', 3, 4)), ('div', ('sym', 'x'), ('sym', 'x'))))), 'numpy')": {
+      "before": "('error', 'PrintMethodNotImplementedError', \"Unsupported by <NumPyPrinter>: conjugate\\nSet the printer option 'strict' to False in order to generate partially printed code.\")",
+      "after": "'numpy.conjugate(z) - (numpy.sin(3/4)**(-1.0))'"
+    },
+    "('fuzz', ('conjugate', ('sub', ('sym', 'z'), ('mul', ('csc', ('rat', 3, 4)), ('div', ('sym', 'x'), ('sym', 'x'))))), 'lambda')": {
+      "before": "('error', 'PrintMethodNotImplementedError', \"Unsupported by <LambdaPrinter>: conjugate\\nSet the printer option 'strict' to False in order to generate partially printed code.\")",
+      "after": "'(z).conjugate() - (1/math.sin(3/4))'"
+    },
+    "('fuzz', ('conjugate', ('sub', ('sym', 'z'), ('mul', ('csc', ('rat', 3, 4)), ('div', ('sym', 'x'), ('sym', 'x'))))), 'unstrict')": {
+      "before": "'  # Not supported in Python:\\n  # conjugate\\nconjugate(z) - (1/math.sin(3/4))'",
+      "after": "'(z).conjugate() - (1/math.sin(3/4))'"
+    },
+    "('fuzz', ('conjugate', ('sub', ('sym', 'z'), ('mul', ('csc', ('rat', 3, 4)), ('div', ('sym', 'x'), ('sym', 'x'))))), 'cmath')": {
+      "before": "('error', 'PrintMethodNotImplementedError', \"Unsupported by <CmathPrinter>: conjugate\\nSet the printer option 'strict' to False in order to generate partially printed code.\")",
+      "after": "'(z).conjugate() - (1/cmath.sin(3/4))'"
+    },
+    "('fuzz', ('add', ('mul', ('add', ('asinh', ('sym', 'y')), ('div', ('rat', 1, 2), ('rat', -2, 2))), ('mul', ('mul', ('int', 1), ('int', -1)), ('conjugate', ('sym', 'x')))), ('add', ('pow', ('div', ('rat', -2, 2), ('sym', 'y')), ('rat', 2, 3)), ('sym', 'x'))), 'pycode')": {
+      "before": "('error', 'PrintMethodNotImplementedError', \"Unsupported by <PythonCodePrinter>: conjugate\\nSet the printer option 'strict' to False in order to generate partially printed code.\")",
+      "after": "'x + (-1/y)**(2/3) - (math.asinh(y) - 1/2)*(x).conjugate()'"
+    },
+    "('fuzz', ('add', ('mul', ('add', ('asinh', ('sym', 'y')), ('div', ('rat', 1, 2), ('rat', -2, 2))), ('mul', ('mul', ('int', 1), ('int', -1)), ('conjugate', ('sym', 'x')))), ('add', ('pow', ('div', ('rat', -2, 2), ('sym', 'y')), ('rat', 2, 3)), ('sym', 'x'))), 'mpmath')": {
+      "before": "('error', 'PrintMethodNotImplementedError', \"Unsupported by <MpmathPrinter>: conjugate\\nSet the printer option 'strict' to False in order to generate partially printed code.\")",
+      "after": "'x + (-1/y)**(mpmath.mpf(2)/mpmath.mpf(3)) - (mpmath.asinh(y) + mpmath.mpf(-1)/mpmath.mpf(2))*(x).conjugate()'"
+    },
+    "('fuzz', ('add', ('mul', ('add', ('asinh', ('sym', 'y')), ('div', ('rat', 1, 2), ('rat', -2, 2))), ('mul', ('mul', ('int', 1), ('int', -1)), ('conjugate', ('sym', 'x')))), ('add', ('pow', ('div', ('rat', -2, 2), ('sym', 'y')), ('rat', 2, 3)), ('sym', 'x'))), 'numpy')": {
+      "before": "('error', 'PrintMethodNotImplementedError', \"Unsupported by <NumPyPrinter>: conjugate\\nSet the printer option 'strict' to False in order to generate partially printed code.\")",
+      "after": "'x + (-1/y)**(2/3) - (numpy.arcsinh(y) - 1/2)*numpy.conjugate(x)'"
+    },
+    "('fuzz', ('add', ('mul', ('add', ('asinh', ('sym', 'y')), ('div', ('rat', 1, 2), ('rat', -2, 2))), ('mul', ('mul', ('int', 1), ('int', -1)), ('conjugate', ('sym', 'x')))), ('add', ('pow', ('div', ('rat', -2, 2), ('sym', 'y')), ('rat', 2, 3)), ('sym', 'x'))), 'lambda')": {
+      "before": "('error', 'PrintMethodNotImplementedError', \"Unsupported by <LambdaPrinter>: conjugate\\nSet the printer option 'strict' to False in order to generate partially printed code.\")",
+      "after": "'x + (-1/y)**(2/3) - (math.asinh(y) - 1/2)*(x).conjugate()'"
+    },
+    "('fuzz', ('add', ('mul', ('add', ('asinh', ('sym', 'y')), ('div', ('rat', 1, 2), ('rat', -2, 2))), ('mul', ('mul', ('int', 1), ('int', -1)), ('conjugate', ('sym', 'x')))), ('add', ('pow', ('div', ('rat', -2, 2), ('sym', 'y')), ('rat', 2, 3)), ('sym', 'x'))), 'unstrict')": {
+      "before": "'  # Not supported in Python:\\n  # conjugate\\nx + (-1/y)**(2/3) - (math.asinh(y) - 1/2)*conjugate(x)'",
+      "after": "'x + (-1/y)**(2/3) - (math.asinh(y) - 1/2)*(x).conjugate()'"
+    },
+    "('fuzz', ('add', ('mul', ('add', ('asinh', ('sym', 'y')), ('div', ('rat', 1, 2), ('rat', -2, 2))), ('mul', ('mul', ('int', 1), ('int', -1)), ('conjugate', ('sym', 'x')))), ('add', ('pow', ('div', ('rat', -2, 2), ('sym', 'y')), ('rat', 2, 3)), ('sym', 'x'))), 'cmath')": {
+      "before": "('error', 'PrintMethodNotImplementedError', \"Unsupported by <CmathPrinter>: conjugate\\nSet the printer option 'strict' to False in order to generate partially printed code.\")",
+      "after": "'x + (-1/y)**(2/3) - (cmath.asinh(y) - 1/2)*(x).conjugate()'"
+    },
+    "('lambdify', 'x', 'conjugate(x)', \"'mpmath'\", '{}')": {
+      "before": "['def _lambdifygenerated(x):\\n    return conjugate(x)\\n', 'Created with lambdify. Signature:\\n\\nfunc(x)\\n\\nExpression:\\n\\nconjugate(x)\\n\\nSource code:\\n\\ndef _lambdifygenerated(x):\\n    return conjugate(x)\\n\\n\\nImported modules:\\n\\n', ('mpc', \"mpc(real='1.0', imag='-2.0')\")]",
+      "after": "['def _lambdifygenerated(x):\\n    return (x).conjugate()\\n', 'Created with lambdify. Signature:\\n\\nfunc(x)\\n\\nExpression:\\n\\nconjugate(x)\\n\\nSource code:\\n\\ndef _lambdifygenerated(x):\\n    return (x).conjugate()\\n\\n\\nImported modules:\\n\\n', ('complex', '(1-2j)')]"
+    },
+    "('random_lambdify', ('add', ('sqrt', ('div', ('pow', ('int', 3), ('int', 3)), ('mul', ('int', 12), ('sym', 'z')))), ('add', ('sym', 'z'), ('mul', ('conjugate', ('sym', 'z')), ('div', ('sym', 'z'), ('int', 8))))), ['math', 'mpmath', 'sympy'])": {
+      "before": "['Created with lambdify. Signature:\\n\\nfunc(z)\\n\\nExpression:\\n\\nz*conjugate(z)/8 + z + 3*sqrt(1/z)/2\\n\\nSource code:\\n\\ndef _lambdifygenerated(z):\\n    return (mpf(1)/mpf(8))*z*conjugate(z) + z + (mpf(3)/mpf(2))*sqrt(1/z)\\n\\n\\nImported modules:\\n\\n', ('mpf', \"mpf('3.0498627875258304')\")]",
+      "after": "['Created with lambdify. Signature:\\n\\nfunc(z)\\n\\nExpression:\\n\\nz*conjugate(z)/8 + z + 3*sqrt(1/z)/2\\n\\nSource code:\\n\\ndef _lambdifygenerated(z):\\n    return (mpf(1)/mpf(8))*z*(z).conjugate() + z + (mpf(3)/mpf(2))*sqrt(1/z)\\n\\n\\nImported modules:\\n\\n', ('mpf', \"mpf('3.0498627875258304')\")]"
+    },
+    "('random_lambdify', ('sub', ('sqrt', ('add', ('add', ('int', 18), ('rat', -1, 2)), ('conjugate', ('sym', 'z')))), ('sqrt', ('sub', ('pow', ('rat', -2, 4), ('rat', -1, 3)), ('acosh', ('sym', 'x'))))), ['math', 'mpmath', 'sympy'])": {
+      "before": "['Created with lambdify. Signature:\\n\\nfunc(x, z)\\n\\nExpression:\\n\\nsqrt(conjugate(z) + 35/2) - sqrt(-acosh(x) - (-1)**(2/3)*2**(1/3))\\n\\nSource code:\\n\\ndef _lambdifygenerated(x, z):\\n    return sqrt(conjugate(z) + mpf(35)/mpf(2)) - sqrt(-acosh(x) - (-1)**(mpf(2)/mpf(3))*2**(mpf(1)/mpf(3)))\\n\\n\\nImported modules:\\n\\n', ('error', 'ValueError', 'expected argument value not less than 1, got 0.3')]",
+      "before_py313": "['Created with lambdify. Signature:\\n\\nfunc(x, z)\\n\\nExpression:\\n\\nsqrt(conjugate(z) + 35/2) - sqrt(-acosh(x) - (-1)**(2/3)*2**(1/3))\\n\\nSource code:\\n\\ndef _lambdifygenerated(x, z):\\n    return sqrt(conjugate(z) + mpf(35)/mpf(2)) - sqrt(-acosh(x) - (-1)**(mpf(2)/mpf(3))*2**(mpf(1)/mpf(3)))\\n\\n\\nImported modules:\\n\\n', ('error', 'ValueError', 'math domain error')]",
+      "after_py313": "['Created with lambdify. Signature:\\n\\nfunc(x, z)\\n\\nExpression:\\n\\nsqrt(conjugate(z) + 35/2) - sqrt(-acosh(x) - (-1)**(2/3)*2**(1/3))\\n\\nSource code:\\n\\ndef _lambdifygenerated(x, z):\\n    return sqrt((z).conjugate() + mpf(35)/mpf(2)) - sqrt(-acosh(x) - (-1)**(mpf(2)/mpf(3))*2**(mpf(1)/mpf(3)))\\n\\n\\nImported modules:\\n\\n', ('error', 'ValueError', 'math domain error')]",
+      "after": "['Created with lambdify. Signature:\\n\\nfunc(x, z)\\n\\nExpression:\\n\\nsqrt(conjugate(z) + 35/2) - sqrt(-acosh(x) - (-1)**(2/3)*2**(1/3))\\n\\nSource code:\\n\\ndef _lambdifygenerated(x, z):\\n    return sqrt((z).conjugate() + mpf(35)/mpf(2)) - sqrt(-acosh(x) - (-1)**(mpf(2)/mpf(3))*2**(mpf(1)/mpf(3)))\\n\\n\\nImported modules:\\n\\n', ('error', 'ValueError', 'expected argument value not less than 1, got 0.3')]"
+    },
+    "('printer_call', \"NumPyPrinter({'strict': False}).doprint(conjugate(x) + f(x))\")": {
+      "before": "'  # Not supported in Python with numpy:\\n  # conjugate\\n  # f\\nf(x) + conjugate(x)'",
+      "after": "'  # Not supported in Python with numpy:\\n  # f\\nf(x) + numpy.conjugate(x)'"
+    }
+  }
+}

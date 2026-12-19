@@ -1,0 +1,6 @@
+{
+  "integrate(Float('2.0')**exp(x),x)": {
+    "old": "NonElementaryIntegral(Pow(Float('2.0', precision=53), exp(Symbol('x'))), Tuple(Symbol('x')))",
+    "expected": "Ei(Mul(Float('0.69314718055994529', precision=53), exp(Symbol('x'))))"
+  }
+}

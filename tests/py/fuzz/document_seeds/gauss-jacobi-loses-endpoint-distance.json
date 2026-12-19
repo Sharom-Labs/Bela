@@ -1,0 +1,26 @@
+[
+  {
+    "kind": "table",
+    "op": "@gauss_jacobi",
+    "arg": null,
+    "desc": [
+      "table",
+      "gauss_jacobi",
+      0,
+      [2, ["$s", "E", "-1 + Rational(1, 10**40)"], ["$s", "E", "Rational(1, 2)"], 20],
+      {}
+    ]
+  },
+  {
+    "kind": "table",
+    "op": "@gauss_jacobi",
+    "arg": null,
+    "desc": [
+      "table",
+      "gauss_jacobi",
+      0,
+      [4, ["$s", "E", "-1 + Rational(1, 10**40)"], ["$s", "E", "Rational(1, 2)"], 20],
+      {}
+    ]
+  }
+]

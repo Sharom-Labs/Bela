@@ -1,0 +1,51 @@
+[package]
+name = "bela-simplify"
+description = "bela simplification (sympy.simplify): simplify, fu, trigsimp"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+bela-result-traces.workspace = true
+bela-par.workspace = true
+bela-logic.workspace = true
+bela-mp.workspace = true
+bela-ntheory.workspace = true
+num-bigint = "0.4"
+num-integer = "0.1.47"
+num-rational = "0.4"
+bela-polytools.workspace = true
+bela-matrices.workspace = true
+bela-core.workspace = true
+bela-polys.workspace = true
+num-traits = "0.2.19"
+
+[dev-dependencies]
+bela-polys-factor.workspace = true
+proc-macro2 = "1"
+bela-sets.workspace = true
+bela-special.workspace = true
+bela-codegen.workspace = true
+bela-matrix.workspace = true
+num-traits = "0.2.19"
+
+[features]
+# Diagnostic timings only; ordinary builds contain no clocks or logging.
+profile-stages = []
+fu-profile = []
+
+[build-dependencies]
+proc-macro2 = "1"
+syn = { version = "2", features = ["full", "visit-mut"] }
+quote = "1"
+
+[dev-dependencies.syn]
+version = "2"
+features = ["full", "visit-mut"]
+
+[dev-dependencies.quote]
+version = "1"

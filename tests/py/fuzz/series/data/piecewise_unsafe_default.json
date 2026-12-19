@@ -1,0 +1,169 @@
+{
+  "id": "1794811479:38",
+  "case": {
+    "desc": [
+      "div",
+      [
+        "fn",
+        "Max",
+        [
+          "pw",
+          [
+            "add",
+            [
+              "sym",
+              "x"
+            ],
+            [
+              "int",
+              2
+            ],
+            [
+              "rat",
+              3,
+              4
+            ]
+          ],
+          [
+            "rel",
+            "Eq",
+            [
+              "div",
+              [
+                "sym",
+                "r"
+              ],
+              [
+                "sym",
+                "z"
+              ]
+            ],
+            [
+              "fn",
+              "sqrt",
+              [
+                "sym",
+                "z"
+              ]
+            ]
+          ],
+          [
+            "div",
+            [
+              "rat",
+              3,
+              4
+            ],
+            [
+              "sym",
+              "x"
+            ]
+          ]
+        ],
+        [
+          "rat",
+          2,
+          3
+        ]
+      ],
+      [
+        "add",
+        [
+          "add",
+          [
+            "sub",
+            [
+              "sym",
+              "r"
+            ],
+            [
+              "int",
+              10
+            ]
+          ],
+          [
+            "fn",
+            "exp",
+            [
+              "sym",
+              "k"
+            ]
+          ]
+        ],
+        [
+          "fn",
+          "airyai",
+          [
+            "add",
+            [
+              "int",
+              5
+            ],
+            [
+              "sym",
+              "y"
+            ]
+          ]
+        ]
+      ]
+    ],
+    "kind": "expr",
+    "op": "limit",
+    "arg": [
+      "oo",
+      "+"
+    ],
+    "seed": 1794811479,
+    "index": 38
+  },
+  "sympy_before": [
+    "err",
+    "NotImplementedError"
+  ],
+  "native_before": [
+    "ok",
+    "Mul(Rational(2, 3), Pow(Add(Symbol('r', real=True), exp(Symbol('k', integer=True)), airyai(Add(Symbol('y'), Integer(5))), Integer(-10)), Integer(-1)))"
+  ],
+  "small_control": {
+    "desc": [
+      "pw",
+      [
+        "sym",
+        "x"
+      ],
+      [
+        "rel",
+        "Eq",
+        [
+          "sym",
+          "r"
+        ],
+        [
+          "int",
+          1
+        ]
+      ],
+      [
+        "int",
+        0
+      ]
+    ],
+    "kind": "expr",
+    "op": "limit",
+    "arg": [
+      "oo",
+      "+"
+    ],
+    "seed": 1794811479,
+    "index": 38
+  },
+  "small_sympy_before": [
+    "ok",
+    "Integer(0)"
+  ],
+  "reviewed": [
+    "err",
+    "NotImplementedError"
+  ],
+  "proof": "At r=z=1,k=y=0 the condition r/z=sqrt(z) is identically true, the numerator is x+11/4 for x>0, and denominator D=airyai(5)-8 is strictly between -8 and -7. Thus true limit is negative infinity, not former finite2/(3D). Current unsupported result is unknown, not a computed symbolic limit."
+}

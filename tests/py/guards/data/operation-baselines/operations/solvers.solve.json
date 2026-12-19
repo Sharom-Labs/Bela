@@ -1,0 +1,78 @@
+{
+  "certificate": true,
+  "checker": "Roots",
+  "context_affinity": "same_context",
+  "cost": "bounded_native",
+  "determinism": "fixed_context_and_thread_parameters",
+  "domain": "scalar equality or zero residual in one solving symbol",
+  "evidence": {
+    "audit": {
+      "kinds": {
+        "ball-nonzero": 1,
+        "insert-cancelled-pole": 96,
+        "positive-assumption": 1
+      },
+      "mutants": 98,
+      "native": {
+        "interface": "retired local server",
+        "kinds": {
+          "drop-real-root": 96,
+          "duplicate-for-missing": 96,
+          "nonreal-in-real-domain": 96,
+          "shift-root": 96
+        },
+        "mutants": 384,
+        "reject_rate": 1.0,
+        "rejected": 384,
+        "source": "historical external-claim audit"
+      },
+      "reject_rate": 1.0,
+      "rejected": 98,
+      "revision": "bb1a3cf5f",
+      "scope": "offline reference oracle; native checker admits only independently certified fragments",
+      "source": "just/fuzzing/solve_hunt/audit.py"
+    },
+    "check_supported": false,
+    "completeness_levels": [
+      "unknown",
+      "sound-only",
+      "complete-certified"
+    ],
+    "default_minimum": "unsupported",
+    "fails_closed": true,
+    "levels": [
+      "proved",
+      "checked",
+      "inconclusive",
+      "unsupported",
+      "failed"
+    ],
+    "minimum_parameter": "minimum_evidence"
+  },
+  "example": "solve(x**2-1, x) -> [-1, 1]",
+  "id": "solvers.solve",
+  "name": "Solve",
+  "owner_lane": "solvers",
+  "parameters": [
+    {
+      "name": "equation",
+      "required": true,
+      "type": "Expr"
+    },
+    {
+      "name": "x",
+      "required": true,
+      "type": "Symbol"
+    }
+  ],
+  "purity": "context_read",
+  "result": "ExprList",
+  "revision": 1,
+  "status": "agent_pilot",
+  "summary": "Solve for a scalar root set.",
+  "surfaces": [
+    "c_schema_v1"
+  ],
+  "trace": false,
+  "unknown_conditions": "reject_or_preserve_explicit_guard"
+}

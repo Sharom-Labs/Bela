@@ -1,0 +1,62 @@
+{
+  "checker": "None",
+  "domain": "Bounded QQ polynomial or sin, cos, exp of one bounded QQ polynomial; explicit ordinary symbol. Right-hand Taylor truncation at zero, orders 1 through 6; no infinity or branch selection.",
+  "evidence": {
+    "check_supported": false,
+    "default_minimum": "unsupported",
+    "fails_closed": true,
+    "highest": "unsupported",
+    "levels": [
+      "unsupported",
+      "failed"
+    ],
+    "minimum_parameter": "minimum_evidence"
+  },
+  "example": {
+    "args": [
+      "exp(x)",
+      "x",
+      "0",
+      "3"
+    ],
+    "python": "exp(x).series(x,0,3)",
+    "result": "1+x+x**2/2+O(x**3)"
+  },
+  "id": "calculus.expr_series",
+  "legacy_registration": "sympy.core.expr.Expr.series",
+  "name": "expr_series",
+  "owner_lane": "calculus",
+  "parameters": [
+    {
+      "name": "expr",
+      "required": true,
+      "type": "Expr"
+    },
+    {
+      "name": "variable",
+      "required": true,
+      "type": "Symbol"
+    },
+    {
+      "name": "point",
+      "required": true,
+      "type": "Expr"
+    },
+    {
+      "name": "order",
+      "required": true,
+      "type": "Size"
+    }
+  ],
+  "result": "Expr",
+  "revision": 1,
+  "side_conditions": "Bounded QQ polynomial or sin, cos, exp of one bounded QQ polynomial; explicit ordinary symbol. Right-hand Taylor truncation at zero, orders 1 through 6; no infinity or branch selection.",
+  "status": "typed_core",
+  "summary": "Run expr_series on the declared native fragment.",
+  "surfaces": [
+    "rust",
+    "python_native",
+    "c_schema_v1"
+  ],
+  "usage_weight": 446.0
+}

@@ -1,0 +1,26 @@
+[package]
+name = "bela-assumptions-typed"
+description = "Typed assumption refinements: ordered real sets, exact bounds and symbol and function declarations"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+num-bigint = "0.4"
+num-rational = "0.4"
+smallvec = "1.15"
+bela-ball.workspace = true
+bela-core.workspace = true
+bela-ntheory.workspace = true
+bela-polys.workspace = true
+bela-polys-roots.workspace = true
+bela-sets.workspace = true
+bela-vector-core.workspace = true
+
+[dev-dependencies]
+bela-polys-factor.workspace = true
+proptest = "1.11"

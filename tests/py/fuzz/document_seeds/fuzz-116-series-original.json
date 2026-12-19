@@ -1,0 +1,68 @@
+{
+  "desc": [
+    "mul",
+    [
+      "fn",
+      "sin",
+      [
+        "int",
+        -2
+      ]
+    ],
+    [
+      "add",
+      [
+        "fn",
+        "assoc_legendre_1",
+        [
+          "div",
+          [
+            "int",
+            5
+          ],
+          [
+            "sym",
+            "r"
+          ]
+        ],
+        [
+          "mul",
+          [
+            "const",
+            "I"
+          ],
+          [
+            "sym",
+            "k"
+          ]
+        ]
+      ],
+      [
+        "pow",
+        [
+          "div",
+          [
+            "sym",
+            "x"
+          ],
+          [
+            "const",
+            "GoldenRatio"
+          ]
+        ],
+        [
+          "sym",
+          "k"
+        ]
+      ]
+    ]
+  ],
+  "kind": "expr",
+  "op": "series",
+  "arg": [
+    "0",
+    2
+  ],
+  "seed": 186,
+  "index": 2
+}

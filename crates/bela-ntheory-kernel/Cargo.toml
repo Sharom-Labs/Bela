@@ -1,0 +1,22 @@
+[package]
+name = "bela-ntheory-kernel"
+description = "Number-theory algorithms shared by the bela engine"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+num-bigint = "0.4"
+num-integer = "0.1.47"
+num-traits = "0.2.19"
+num-rational = "0.4"
+bela-mp.workspace = true
+bela-par.workspace = true
+sha2 = "0.10"
+# `std` as the workspace's test build enables it anyway (through proptest),
+# so other packages reuse the engine crates `cargo test` compiled.
+getrandom = { version = "0.3", features = ["std"] }

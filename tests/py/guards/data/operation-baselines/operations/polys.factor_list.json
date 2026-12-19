@@ -1,0 +1,65 @@
+{
+  "certificate": false,
+  "checker": "IrreducibleFactors",
+  "context_affinity": "same_context",
+  "cost": "bounded_native",
+  "determinism": "fixed_context_and_thread_parameters",
+  "domain": "nonzero QQ[x] of degree at most 16; distinct monic irreducible linear or quadratic factors; rational unit",
+  "evidence": {
+    "audit": {
+      "native": {
+        "crate": "bela-result-checkers",
+        "kinds": {
+          "reducible-factor": 24,
+          "unit": 24
+        },
+        "mutants": 48,
+        "rejected": 48,
+        "test": "poly_cert::tests::polynomial_hunt_mutation_audit"
+      },
+      "scope": "Rust promotion audit for admitted certificate fragment",
+      "source": "just/fuzzing/poly_hunt/audit.py"
+    },
+    "check_supported": false,
+    "completeness_levels": [
+      "unknown"
+    ],
+    "default_minimum": "unsupported",
+    "fails_closed": true,
+    "highest": "proved",
+    "levels": [
+      "proved",
+      "checked",
+      "inconclusive",
+      "unsupported",
+      "failed"
+    ],
+    "minimum_parameter": "minimum_evidence"
+  },
+  "example": "check x²−1 with unit 1 and monic factors x−1 and x+1",
+  "id": "polys.factor_list",
+  "name": "FactorList",
+  "owner_lane": "polynomials",
+  "parameters": [
+    {
+      "name": "f",
+      "required": true,
+      "type": "Expr"
+    },
+    {
+      "name": "x",
+      "required": true,
+      "type": "Symbol"
+    }
+  ],
+  "purity": "context_read",
+  "result": "Factorization",
+  "revision": 1,
+  "run_supported": false,
+  "side_conditions": "nonzero QQ[x] of degree at most 16; distinct monic irreducible linear or quadratic factors; rational unit",
+  "status": "agent_pilot",
+  "summary": "Check an irreducible polynomial factorization.",
+  "surfaces": [],
+  "trace": false,
+  "unknown_conditions": "reject_or_preserve_explicit_guard"
+}

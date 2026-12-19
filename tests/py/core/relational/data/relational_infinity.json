@@ -1,0 +1,530 @@
+{
+  "master_commit": "33ba4758383a77c8a49a97f01ba08d7184fb59db",
+  "original_fuzz_id": "f385fc06b589bef14",
+  "cases": [
+    {
+      "tag": "original",
+      "op": "Eq",
+      "master": {
+        "result": "Eq(r, -oo*I*x)"
+      },
+      "sympy114": {
+        "error": "TypeError",
+        "message": "cannot create mpf from oo"
+      },
+      "native_before": {
+        "result": "False"
+      }
+    },
+    {
+      "tag": "original",
+      "op": "Ne",
+      "master": {
+        "result": "Ne(r, -oo*I*x)"
+      },
+      "sympy114": {
+        "error": "TypeError",
+        "message": "cannot create mpf from oo"
+      },
+      "native_before": {
+        "result": "True"
+      }
+    },
+    {
+      "tag": "original",
+      "op": "Lt",
+      "master": {
+        "result": "r > -oo*I*x"
+      },
+      "sympy114": {
+        "error": "TypeError",
+        "message": "cannot create mpf from oo"
+      },
+      "native_before": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      }
+    },
+    {
+      "tag": "original",
+      "op": "Le",
+      "master": {
+        "result": "r >= -oo*I*x"
+      },
+      "sympy114": {
+        "error": "TypeError",
+        "message": "cannot create mpf from oo"
+      },
+      "native_before": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      }
+    },
+    {
+      "tag": "original",
+      "op": "Gt",
+      "master": {
+        "result": "r < -oo*I*x"
+      },
+      "sympy114": {
+        "error": "TypeError",
+        "message": "cannot create mpf from oo"
+      },
+      "native_before": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      }
+    },
+    {
+      "tag": "original",
+      "op": "Ge",
+      "master": {
+        "result": "r <= -oo*I*x"
+      },
+      "sympy114": {
+        "error": "TypeError",
+        "message": "cannot create mpf from oo"
+      },
+      "native_before": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      }
+    },
+    {
+      "tag": "real-infinity",
+      "op": "Eq",
+      "expected_native": {
+        "result": "False"
+      },
+      "master": {
+        "result": "Eq(r, oo*x)"
+      },
+      "sympy114": {
+        "result": "False"
+      },
+      "native_before": {
+        "result": "False"
+      }
+    },
+    {
+      "tag": "real-infinity",
+      "op": "Ne",
+      "expected_native": {
+        "result": "True"
+      },
+      "master": {
+        "result": "Ne(r, oo*x)"
+      },
+      "sympy114": {
+        "result": "True"
+      },
+      "native_before": {
+        "result": "True"
+      }
+    },
+    {
+      "tag": "real-infinity",
+      "op": "Lt",
+      "master": {
+        "result": "r > oo*x"
+      },
+      "sympy114": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "native_before": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      }
+    },
+    {
+      "tag": "real-infinity",
+      "op": "Le",
+      "master": {
+        "result": "r >= oo*x"
+      },
+      "sympy114": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "native_before": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      }
+    },
+    {
+      "tag": "real-infinity",
+      "op": "Gt",
+      "master": {
+        "result": "r < oo*x"
+      },
+      "sympy114": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "native_before": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      }
+    },
+    {
+      "tag": "real-infinity",
+      "op": "Ge",
+      "master": {
+        "result": "r <= oo*x"
+      },
+      "sympy114": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "native_before": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      }
+    },
+    {
+      "tag": "negative-infinity",
+      "op": "Eq",
+      "expected_native": {
+        "result": "False"
+      },
+      "master": {
+        "result": "Eq(r, -oo*x)"
+      },
+      "sympy114": {
+        "result": "False"
+      },
+      "native_before": {
+        "result": "False"
+      }
+    },
+    {
+      "tag": "negative-infinity",
+      "op": "Ne",
+      "expected_native": {
+        "result": "True"
+      },
+      "master": {
+        "result": "Ne(r, -oo*x)"
+      },
+      "sympy114": {
+        "result": "True"
+      },
+      "native_before": {
+        "result": "True"
+      }
+    },
+    {
+      "tag": "negative-infinity",
+      "op": "Lt",
+      "master": {
+        "result": "r > -oo*x"
+      },
+      "sympy114": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "native_before": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      }
+    },
+    {
+      "tag": "negative-infinity",
+      "op": "Le",
+      "master": {
+        "result": "r >= -oo*x"
+      },
+      "sympy114": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "native_before": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      }
+    },
+    {
+      "tag": "negative-infinity",
+      "op": "Gt",
+      "master": {
+        "result": "r < -oo*x"
+      },
+      "sympy114": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "native_before": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      }
+    },
+    {
+      "tag": "negative-infinity",
+      "op": "Ge",
+      "master": {
+        "result": "r <= -oo*x"
+      },
+      "sympy114": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "native_before": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      }
+    },
+    {
+      "tag": "complex-infinity",
+      "op": "Eq",
+      "expected_native": {
+        "result": "False"
+      },
+      "master": {
+        "result": "Eq(r, zoo*x)"
+      },
+      "sympy114": {
+        "result": "False"
+      },
+      "native_before": {
+        "result": "False"
+      }
+    },
+    {
+      "tag": "complex-infinity",
+      "op": "Ne",
+      "expected_native": {
+        "result": "True"
+      },
+      "master": {
+        "result": "Ne(r, zoo*x)"
+      },
+      "sympy114": {
+        "result": "True"
+      },
+      "native_before": {
+        "result": "True"
+      }
+    },
+    {
+      "tag": "complex-infinity",
+      "op": "Lt",
+      "master": {
+        "result": "r > zoo*x"
+      },
+      "sympy114": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "native_before": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      }
+    },
+    {
+      "tag": "complex-infinity",
+      "op": "Le",
+      "master": {
+        "result": "r >= zoo*x"
+      },
+      "sympy114": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "native_before": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      }
+    },
+    {
+      "tag": "complex-infinity",
+      "op": "Gt",
+      "master": {
+        "result": "r < zoo*x"
+      },
+      "sympy114": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "native_before": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      }
+    },
+    {
+      "tag": "complex-infinity",
+      "op": "Ge",
+      "master": {
+        "result": "r <= zoo*x"
+      },
+      "sympy114": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "native_before": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      }
+    },
+    {
+      "tag": "finite-control",
+      "op": "Eq",
+      "master": {
+        "result": "Eq(r, x)"
+      },
+      "sympy114": {
+        "result": "Eq(r, x)"
+      },
+      "native_before": {
+        "result": "Eq(r, x)"
+      }
+    },
+    {
+      "tag": "finite-control",
+      "op": "Ne",
+      "master": {
+        "result": "Ne(r, x)"
+      },
+      "sympy114": {
+        "result": "Ne(r, x)"
+      },
+      "native_before": {
+        "result": "Ne(r, x)"
+      }
+    },
+    {
+      "tag": "finite-control",
+      "op": "Lt",
+      "master": {
+        "result": "r > x"
+      },
+      "sympy114": {
+        "result": "r > x"
+      },
+      "native_before": {
+        "result": "r > x"
+      }
+    },
+    {
+      "tag": "finite-control",
+      "op": "Le",
+      "master": {
+        "result": "r >= x"
+      },
+      "sympy114": {
+        "result": "r >= x"
+      },
+      "native_before": {
+        "result": "r >= x"
+      }
+    },
+    {
+      "tag": "finite-control",
+      "op": "Gt",
+      "master": {
+        "result": "r < x"
+      },
+      "sympy114": {
+        "result": "r < x"
+      },
+      "native_before": {
+        "result": "r < x"
+      }
+    },
+    {
+      "tag": "finite-control",
+      "op": "Ge",
+      "master": {
+        "result": "r <= x"
+      },
+      "sympy114": {
+        "result": "r <= x"
+      },
+      "native_before": {
+        "result": "r <= x"
+      }
+    },
+    {
+      "tag": "finite-factor",
+      "op": "Eq",
+      "expected_native": {"result": "Eq(x, oo)"},
+      "master_regression": "At x=oo, Eq(2*x,oo) is True, not False.",
+      "master": {
+        "result": "False"
+      },
+      "sympy114": {
+        "result": "Eq(x, oo)"
+      },
+      "native_before": {
+        "result": "Eq(x, oo)"
+      }
+    },
+    {
+      "tag": "finite-factor",
+      "op": "Ne",
+      "expected_native": {"result": "Ne(x, oo)"},
+      "master_regression": "At x=oo, Ne(2*x,oo) is False, not True.",
+      "master": {
+        "result": "True"
+      },
+      "sympy114": {
+        "result": "Ne(x, oo)"
+      },
+      "native_before": {
+        "result": "Ne(x, oo)"
+      }
+    },
+    {
+      "tag": "finite-factor",
+      "op": "Lt",
+      "master": {
+        "result": "2*x < oo"
+      },
+      "sympy114": {
+        "result": "x < oo"
+      },
+      "native_before": {
+        "result": "x < oo"
+      }
+    },
+    {
+      "tag": "finite-factor",
+      "op": "Le",
+      "master": {
+        "result": "2*x <= oo"
+      },
+      "sympy114": {
+        "result": "x <= oo"
+      },
+      "native_before": {
+        "result": "x <= oo"
+      }
+    },
+    {
+      "tag": "finite-factor",
+      "op": "Gt",
+      "master": {
+        "result": "2*x > oo"
+      },
+      "sympy114": {
+        "result": "x > oo"
+      },
+      "native_before": {
+        "result": "x > oo"
+      }
+    },
+    {
+      "tag": "finite-factor",
+      "op": "Ge",
+      "master": {
+        "result": "2*x >= oo"
+      },
+      "sympy114": {
+        "result": "x >= oo"
+      },
+      "native_before": {
+        "result": "x >= oo"
+      }
+    }
+  ]
+}

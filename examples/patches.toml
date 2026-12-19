@@ -1,0 +1,342 @@
+# How examples/{jupyter,marimo,scripts} are made from examples/upstream/
+# (a pristine copy of https://github.com/sympy/sympy-notebooks; never edit
+# it by hand, run `just examples-sync`). just/examples/_example_generate.py reads
+# this table: it says which upstream files become examples, and records,
+# one by one, every change to upstream code beyond the mechanical ones
+# (`import sympy` -> `import sympy_bela`, notebook format; see the README).
+#
+# A fix replaces `old` with `new` in the upstream file (in a notebook, in
+# its cells' sources, as upstream numbers them; `cell` limits it to one
+# cell). `old` must occur exactly `count` times (default 1), or the fix no
+# longer applies and `just examples-sync` reports it. Write `old` and `new`
+# with upstream's `sympy` imports: the package swap comes after.
+
+# Notebooks: each becomes jupyter/<name>.ipynb and marimo/<name>.py.
+notebooks = [
+    "notebooks/Bezout_Dixon_resultant.ipynb",
+    "notebooks/IntegrationOverPolytopes.ipynb",
+    "notebooks/Macaulay_resultant.ipynb",
+    "notebooks/Sylvester_resultant.ipynb",
+    "notebooks/density.ipynb",
+    "notebooks/fidelity.ipynb",
+    "notebooks/fresnel_integrals.ipynb",
+    "notebooks/qubits.ipynb",
+    "notebooks/sho1d_example.ipynb",
+    "notebooks/spin.ipynb",
+    "notebooks/trace.ipynb",
+    "advanced/identitysearch_example.ipynb",
+    "intermediate/limit_examples_advanced.ipynb",
+    "intermediate/schwarzschild.ipynb",
+    "beginner/sympy_in_10_minutes.ipynb",
+    "beginner/plot_advanced.ipynb",
+    "beginner/plot_colors.ipynb",
+    "beginner/plot_discont.ipynb",
+    "beginner/plot_gallery.ipynb",
+    "beginner/plot_intro.ipynb",
+]
+
+# These scripts use e for a whole expression. Only the generated copies
+# rename that Python variable to expr; symbol names and upstream stay intact.
+expression-alias-scripts = [
+    "advanced/fem.py",
+    "advanced/qft.py",
+    "advanced/relativity.py",
+    "beginner/basic.py",
+    "beginner/differentiation.py",
+    "beginner/expansion.py",
+    "beginner/functions.py",
+    "beginner/precision.py",
+    "beginner/series.py",
+    "beginner/substitution.py",
+]
+
+# Scripts: each becomes scripts/<the same path>.
+scripts = [
+    "advanced/curvilinear_coordinates.py",
+    "advanced/dense_coding_example.py",
+    "advanced/fem.py",
+    "advanced/gibbs_phenomenon.py",
+    "advanced/grover_example.py",
+    "advanced/hydrogen.py",
+    "advanced/qft.py",
+    "advanced/relativity.py",
+    "beginner/basic.py",
+    "beginner/differentiation.py",
+    "beginner/expansion.py",
+    "beginner/functions.py",
+    "beginner/limits_examples.py",
+    "beginner/plot_examples.py",
+    "beginner/precision.py",
+    "beginner/print_pretty.py",
+    "beginner/series.py",
+    "beginner/substitution.py",
+    "intermediate/coupled_cluster.py",
+    "intermediate/differential_equations.py",
+    "intermediate/infinite_1d_box.py",
+    "intermediate/partial_differential_eqs.py",
+    "intermediate/trees.py",
+    "intermediate/vandermonde.py",
+]
+
+# Every other upstream file, and why it is not an example here.
+[left-out]
+".gitignore" = "not an example"
+"LICENSE" = "not an example (examples/LICENSE-SymPy is a copy)"
+"README.md" = "not an example"
+"environment.yml" = "not an example (a conda environment for upstream)"
+"notebooks/README.txt" = "not an example"
+"styles/sympy.css" = "not an example (a stylesheet a notebook loads)"
+"intermediate/sample.py" = "not an example (a helper module of mplot2d/mplot3d)"
+"advanced/pidigits.py" = "interactive (asks for input), and pure mpmath"
+"advanced/autowrap_integrators.py" = "compiles C extensions with a system compiler"
+"advanced/autowrap_ufuncify.py" = "compiles C extensions with a system compiler"
+"advanced/pyglet_plotting.py" = "opens pyglet windows"
+"beginner/plotting_nice_plot.py" = "opens pyglet windows"
+"intermediate/print_gtk.py" = "opens a GTK window"
+"intermediate/mplot2d.py" = "opens interactive matplotlib windows"
+"intermediate/mplot3d.py" = "opens interactive matplotlib windows"
+
+# -- fixes ------------------------------------------------------------------
+
+[[patch]]
+file = "notebooks/density.ipynb"
+why = "%load_ext sympyprinting: an IPython extension SymPy removed long ago; init_printing() replaced it"
+old = "%load_ext sympyprinting"
+new = "init_printing()"
+
+[[patch]]
+file = "notebooks/density.ipynb"
+why = "Python 2 print statement"
+old = "print t.doit()"
+new = "print(t.doit())"
+
+[[patch]]
+file = "notebooks/fidelity.ipynb"
+why = "%load_ext sympyprinting: an IPython extension SymPy removed long ago; init_printing() replaced it"
+old = "%load_ext sympyprinting"
+new = "init_printing()"
+
+[[patch]]
+file = "notebooks/qubits.ipynb"
+why = "%load_ext sympyprinting: an IPython extension SymPy removed long ago; init_printing() replaced it"
+old = "%load_ext sympyprinting"
+new = """from sympy import init_printing
+init_printing()"""
+
+[[patch]]
+file = "notebooks/qubits.ipynb"
+why = "sympy.matrices.matrices no longer exports Matrix"
+old = "from sympy.matrices.matrices import Matrix"
+new = "from sympy.matrices import Matrix"
+
+[[patch]]
+file = "notebooks/trace.ipynb"
+why = "%load_ext sympyprinting: an IPython extension SymPy removed long ago; init_printing() replaced it"
+old = "%load_ext sympyprinting"
+new = """from sympy import init_printing
+init_printing()"""
+
+[[patch]]
+file = "notebooks/trace.ipynb"
+why = "sympy.matrices.matrices no longer exports Matrix"
+old = "from sympy.matrices.matrices import Matrix"
+new = "from sympy.matrices import Matrix"
+
+[[patch]]
+file = "notebooks/fresnel_integrals.ipynb"
+why = "%pylab is gone from IPython; pi is the one pylab name the notebook uses"
+old = "%pylab inline"
+new = "from numpy import pi"
+
+[[patch]]
+file = "notebooks/fresnel_integrals.ipynb"
+why = "figsize is no longer in matplotlib.pyplot (it was a pylab name)"
+old = "from matplotlib.pyplot import figsize"
+new = "from IPython.core.pylabtools import figsize"
+
+[[patch]]
+file = "notebooks/sho1d_example.ipynb"
+why = "SymPy's test modules are not shipped (bela has none), and the notebook uses nothing from this one"
+old = "from sympy.physics.quantum.tests.test_sho1d import *\n"
+new = ""
+
+[[patch]]
+file = "notebooks/sho1d_example.ipynb"
+why = "operators are no longer callable: N().rewrite -> N.rewrite"
+old = "N().rewrite("
+new = "N.rewrite("
+count = 3
+
+[[patch]]
+file = "notebooks/sho1d_example.ipynb"
+why = "operators are no longer callable: H().rewrite -> H.rewrite"
+old = "H().rewrite("
+new = "H.rewrite("
+count = 3
+
+[[patch]]
+file = "notebooks/sho1d_example.ipynb"
+why = "operators are no longer callable: ad().rewrite -> ad.rewrite"
+old = "ad().rewrite("
+new = "ad.rewrite("
+
+[[patch]]
+file = "notebooks/sho1d_example.ipynb"
+why = "operators are no longer callable: a().rewrite -> a.rewrite"
+old = "a().rewrite("
+new = "a.rewrite("
+
+[[patch]]
+file = "notebooks/IntegrationOverPolytopes.ipynb"
+why = "polygon_integrate takes the facet's hyperplane too (as its SymPy 1.14 docstring passes it)"
+old = "polygon_integrate(facet, 0, facets, vertices, 1, 0)"
+new = "polygon_integrate(facet, [(0, 1, 0), 5], 0, facets, vertices, 1, 0)"
+
+[[patch]]
+file = "notebooks/IntegrationOverPolytopes.ipynb"
+why = "distance_to_side takes the facet's normal too (as its SymPy 1.14 docstring passes it)"
+old = "distance_to_side(point, [(0, 0, 1), (0, 1, 0)])"
+new = "distance_to_side(point, [(0, 0, 1), (0, 1, 0)], (1, 0, 0))"
+
+[[patch]]
+file = "notebooks/IntegrationOverPolytopes.ipynb"
+why = "intersection takes the kind of geometry too (as its SymPy 1.14 docstring passes it)"
+old = "Segment2D(Point(1, 0), Point(0, 1)))"
+new = 'Segment2D(Point(1, 0), Point(0, 1)), "segment2D")'
+
+[[patch]]
+file = "notebooks/IntegrationOverPolytopes.ipynb"
+why = "intersection takes the kind of geometry too (as its SymPy 1.14 docstring passes it)"
+old = "Segment2D(Point(0, 0), Point(4, 4)))"
+new = 'Segment2D(Point(0, 0), Point(4, 4)), "segment2D")'
+
+[[patch]]
+file = "notebooks/Macaulay_resultant.ipynb"
+why = "MacaulayResultant.get_monomials_set was removed; this is what it returned"
+old = "mac.get_monomials_set()"
+new = "mac.get_monomials_of_certain_degree(mac.degree_m)"
+count = 2
+
+[[patch]]
+file = "intermediate/schwarzschild.ipynb"
+why = "the notebook uses exp, sin, simplify, f and g without defining them"
+old = """from sympy.diffgeom import *
+TP = TensorProduct"""
+new = """from sympy import Function, exp, simplify, sin
+from sympy.diffgeom import *
+TP = TensorProduct
+f, g = Function('f'), Function('g')"""
+
+[[patch]]
+file = "intermediate/limit_examples_advanced.ipynb"
+why = "SymPy 1.14 runs this limit (of exp(exp(exp(digamma(digamma(digamma(x))))))/x) for many minutes"
+cell = 109
+old = "limit(_, x, oo)"
+new = """# SymPy 1.14 runs this limit for many minutes (bela too), so it is
+# left out here: limit(_, x, oo)"""
+
+[[patch]]
+file = "beginner/sympy_in_10_minutes.ipynb"
+why = "the `notebook` (nbagg) backend needs the classic Notebook; `inline` works in every Jupyter"
+old = "%matplotlib notebook"
+new = "%matplotlib inline"
+
+[[patch]]
+file = "beginner/sympy_in_10_minutes.ipynb"
+why = "matplotlib 3.6 renamed the seaborn styles (`seaborn-v0_8-*`)"
+old = 'plt.style.use("seaborn-notebook")'
+new = 'plt.style.use("seaborn-v0_8-notebook")'
+
+[[patch]]
+file = "beginner/sympy_in_10_minutes.ipynb"
+why = "upstream's styles/ directory is in examples/upstream/"
+old = "open('../styles/sympy.css', 'r')"
+new = "open('../upstream/styles/sympy.css', 'r')"
+
+[[patch]]
+file = "beginner/plot_advanced.ipynb"
+why = "written for a session that had run `from sympy import *` and defined x and y (isympy)"
+old = "from sympy.plotting import plot"
+new = """from sympy import *
+from sympy.abc import x, y
+from sympy.plotting import plot"""
+
+[[patch]]
+file = "beginner/plot_colors.ipynb"
+why = "written for a session that had run `from sympy import *` and defined x and y (isympy)"
+old = "from sympy.plotting import plot, plot_parametric"
+new = """from sympy import *
+from sympy.abc import x, y
+from sympy.plotting import plot, plot_parametric"""
+
+[[patch]]
+file = "beginner/plot_discont.ipynb"
+why = "written for a session that had run `from sympy import *` and defined x and y (isympy)"
+old = "from sympy.plotting import plot"
+new = """from sympy import *
+from sympy.abc import x, y
+from sympy.plotting import plot"""
+
+[[patch]]
+file = "beginner/plot_gallery.ipynb"
+why = "written for a session that had run `from sympy import *` and defined x and y (isympy)"
+old = "from sympy.plotting import plot3d_parametric_surface"
+new = """from sympy import *
+from sympy.abc import x, y
+from sympy.plotting import plot3d_parametric_surface"""
+
+[[patch]]
+file = "beginner/plot_intro.ipynb"
+why = "written for a session that had run `from sympy import *` and defined x and y (isympy)"
+old = "from sympy.plotting import plot, plot_parametric"
+new = """from sympy import *
+from sympy.abc import x, y
+from sympy.plotting import plot, plot_parametric"""
+
+[[patch]]
+file = "beginner/plot_intro.ipynb"
+why = """plot_backends is not a top-level name (it lives in sympy.plotting.plot),
+and a plot's backend can no longer be changed after the fact (plot() returns
+the backend object); the plot is made again with the text backend"""
+old = "pt.backend = plot_backends['text']"
+new = """from sympy.plotting.plot import plot_backends
+pt = plot(sin(x), show=False, backend=plot_backends['text'])"""
+
+[[patch]]
+file = "advanced/qft.py"
+why = "The Re and Im equation labels are undefined functions, not native constructor spellings."
+old = "from sympy import Basic, Symbol, Matrix,"
+new = "from sympy import Basic, Function, Symbol, Matrix,"
+
+[[patch]]
+file = "advanced/qft.py"
+why = "Construct the display labels instead of asking the strict dialect parser to read native Re/Im notation."
+old = """    xprint('Re(M)', x)
+    xprint('Im(M)', y)"""
+new = """    xprint(Function('Re')(Symbol('M')), x)
+    xprint(Function('Im')(Symbol('M')), y)"""
+
+# -- marimo-only fixes --------------------------------------------------------
+# Applied to the generated Jupyter notebook's cells (so `old` and `new` say
+# `bela`) before just/examples/_example_marimo.py makes its marimo version, for
+# what a marimo app cannot do that a Jupyter kernel can.
+
+[[marimo-patch]]
+file = "beginner/sympy_in_10_minutes.ipynb"
+why = """init_session() sets up an IPython session (or starts a console when not
+in IPython); in marimo the cell does what it does: import everything, define
+the common symbols and functions, and turn on pretty printing"""
+cell = 4
+old = "init_session()"
+new = """from sympy_bela import *
+x, y, z, t = symbols('x y z t')
+k, m, n = symbols('k m n', integer=True)
+f, g, h = symbols('f g h', cls=Function)
+init_printing()"""
+
+[[marimo-patch]]
+file = "beginner/sympy_in_10_minutes.ipynb"
+why = "display is an IPython builtin; a marimo app imports it"
+old = "A = Matrix(["
+new = """from IPython.display import display
+A = Matrix(["""

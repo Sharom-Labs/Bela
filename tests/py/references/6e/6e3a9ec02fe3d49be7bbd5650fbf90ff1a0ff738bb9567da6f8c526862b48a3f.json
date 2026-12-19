@@ -1,0 +1,18 @@
+{
+  "answer": "Add(Mul(Rational(331402411, 8192), Pow(Symbol('u'), Integer(2))), Mul(Integer(-1), Rational(39399159, 4096), Symbol('u')), Integer(-320))",
+  "call": {
+    "expression": "ordered resultant in v, with row-block parity for degree swaps (srepr)",
+    "inputs": {
+      "f": "Rational(-10, 6)*v**0*u**1+Rational(11, 2)*v**0*u**2+Rational(7, 1)*v**2*u**2+Rational(-8, 2)*v**4*u**2+Rational(-10, 2)*v**6*u**0+Rational(19, 6)*v**6*u**1+Rational(3, 3)*v**6*u**2",
+      "g": "Rational(4, 2)*v**0*u**0+Rational(17, 4)*v**1*u**0"
+    }
+  },
+  "reference": {
+    "hash_seed": 0,
+    "mpmath": "1.3.0",
+    "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+    "python": "3.14.0",
+    "sympy": "1.14.0"
+  },
+  "schema_version": 1
+}

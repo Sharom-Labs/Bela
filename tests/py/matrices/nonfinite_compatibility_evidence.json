@@ -1,0 +1,2168 @@
+{
+  "pin": "33ba4758383a77c8a49a97f01ba08d7184fb59db",
+  "note": "Literal independent oracle replays. sort_only_30344 is real 1.14 with only the exact PR NaN.sort_key method applied, NOT current pinned master. Native expected is reviewed compatibility, not mathematical solutions at NaN. See docs/notes/matrix-nonfinite-compatibility.md.",
+  "cases": [
+    {
+      "id": "test_eigen_nan_generator.py::test_same_as_sympy[Matrix([[0, 2], [sin(nan), 0]]).eigenvects()]",
+      "kind": "expression",
+      "source": "Matrix([[0, 2], [sin(nan), 0]]).eigenvects()",
+      "sympy114": {
+        "error": "PolynomialError",
+        "message": "Cannot construct CRootOf object for nan"
+      },
+      "pinned_master": {
+        "ok": "[(nan, 2, [MutableDenseMatrix([[nan], [Integer(1)]])])]"
+      },
+      "sort_only_30344": {
+        "error": "PolynomialError",
+        "message": "Cannot construct CRootOf object for nan"
+      },
+      "native_before": {
+        "ok": "[(nan, 2, [MutableDenseMatrix([[nan], [Integer(1)]])])]"
+      },
+      "native_expected": {
+        "error": "PolynomialError",
+        "message": "Cannot construct CRootOf object for nan"
+      }
+    },
+    {
+      "id": "test_eigen_nan_generator.py::test_same_as_sympy[Matrix([[0, Abs(nan)], [2, e + x]]).eigenvects()]",
+      "kind": "expression",
+      "source": "Matrix([[0, Abs(nan)], [2, e + x]]).eigenvects()",
+      "sympy114": {
+        "error": "PolynomialError",
+        "message": "Cannot construct CRootOf object for nan"
+      },
+      "pinned_master": {
+        "ok": "[(nan, 2, [MutableDenseMatrix([[nan], [Integer(1)]])])]"
+      },
+      "sort_only_30344": {
+        "error": "PolynomialError",
+        "message": "Cannot construct CRootOf object for nan"
+      },
+      "native_before": {
+        "ok": "[(nan, 2, [MutableDenseMatrix([[nan], [Integer(1)]])])]"
+      },
+      "native_expected": {
+        "error": "PolynomialError",
+        "message": "Cannot construct CRootOf object for nan"
+      }
+    },
+    {
+      "id": "test_eigen_nan_generator.py::test_same_as_sympy[Matrix([[-1, 1], [nan**m, 0]]).diagonalize()]",
+      "kind": "expression",
+      "source": "Matrix([[-1, 1], [nan**m, 0]]).diagonalize()",
+      "sympy114": {
+        "error": "PolynomialError",
+        "message": "Cannot construct CRootOf object for nan"
+      },
+      "pinned_master": {
+        "error": "MatrixError",
+        "message": "Matrix is not diagonalizable"
+      },
+      "sort_only_30344": {
+        "error": "PolynomialError",
+        "message": "Cannot construct CRootOf object for nan"
+      },
+      "native_before": {
+        "error": "MatrixError",
+        "message": "Matrix is not diagonalizable"
+      },
+      "native_expected": {
+        "error": "PolynomialError",
+        "message": "Cannot construct CRootOf object for nan"
+      }
+    },
+    {
+      "id": "test_eigen_nan_generator.py::test_same_as_sympy[Matrix(2, 2, [0, Piecewise((1, p < -1), (z, True)), x, nan**2]).eigenvects()]",
+      "kind": "expression",
+      "source": "Matrix(2, 2, [0, Piecewise((1, p < -1), (z, True)), x, nan**2]).eigenvects()",
+      "sympy114": {
+        "error": "PolynomialError",
+        "message": "Cannot construct CRootOf object for nan"
+      },
+      "pinned_master": {
+        "ok": "[(nan, 2, [MutableDenseMatrix([[nan], [Integer(1)]])])]"
+      },
+      "sort_only_30344": {
+        "error": "PolynomialError",
+        "message": "Cannot construct CRootOf object for nan"
+      },
+      "native_before": {
+        "ok": "[(nan, 2, [MutableDenseMatrix([[nan], [Integer(1)]])])]"
+      },
+      "native_expected": {
+        "error": "PolynomialError",
+        "message": "Cannot construct CRootOf object for nan"
+      }
+    },
+    {
+      "id": "test_eigen_nan_generator.py::test_same_as_sympy[Matrix([[1, nan], [nan, 0]]).eigenvects()]",
+      "kind": "expression",
+      "source": "Matrix([[1, nan], [nan, 0]]).eigenvects()",
+      "sympy114": {
+        "error": "PolynomialError",
+        "message": "Cannot construct CRootOf object for nan"
+      },
+      "pinned_master": {
+        "ok": "[(nan, 2, [MutableDenseMatrix([[nan], [Integer(1)]])])]"
+      },
+      "sort_only_30344": {
+        "error": "PolynomialError",
+        "message": "Cannot construct CRootOf object for nan"
+      },
+      "native_before": {
+        "ok": "[(nan, 2, [MutableDenseMatrix([[nan], [Integer(1)]])])]"
+      },
+      "native_expected": {
+        "error": "PolynomialError",
+        "message": "Cannot construct CRootOf object for nan"
+      }
+    },
+    {
+      "id": "test_eigen_nan_generator.py::test_same_as_sympy[Matrix([[1, nan], [nan, 0]]).is_diagonalizable()]",
+      "kind": "expression",
+      "source": "Matrix([[1, nan], [nan, 0]]).is_diagonalizable()",
+      "sympy114": {
+        "error": "PolynomialError",
+        "message": "Cannot construct CRootOf object for nan"
+      },
+      "pinned_master": {
+        "ok": "False"
+      },
+      "sort_only_30344": {
+        "error": "PolynomialError",
+        "message": "Cannot construct CRootOf object for nan"
+      },
+      "native_before": {
+        "ok": "False"
+      },
+      "native_expected": {
+        "error": "PolynomialError",
+        "message": "Cannot construct CRootOf object for nan"
+      }
+    },
+    {
+      "id": "test_eigen_nan_generator.py::test_same_as_sympy[Matrix([[nan, 0], [0, 1]]).eigenvects()]",
+      "kind": "expression",
+      "source": "Matrix([[nan, 0], [0, 1]]).eigenvects()",
+      "sympy114": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "pinned_master": {
+        "ok": "[(nan, 1, [MutableDenseMatrix([[nan], [Integer(1)]])]), (Integer(1), 1, [MutableDenseMatrix([[nan], [Integer(1)]])])]"
+      },
+      "sort_only_30344": {
+        "ok": "[(nan, 1, [MutableDenseMatrix([[Integer(1)], [Integer(0)]])]), (Integer(1), 1, [MutableDenseMatrix([[Integer(0)], [Integer(1)]])])]"
+      },
+      "native_before": {
+        "ok": "[(nan, 1, [MutableDenseMatrix([[nan], [Integer(1)]])]), (Integer(1), 1, [MutableDenseMatrix([[nan], [Integer(1)]])])]"
+      },
+      "native_expected": {
+        "error": "PolynomialError",
+        "message": "Cannot construct CRootOf object for nan"
+      }
+    },
+    {
+      "id": "test_eigen_nan_generator.py::test_same_as_sympy[Matrix([[0, 2], [nan, 0]]).jordan_form()]",
+      "kind": "expression",
+      "source": "Matrix([[0, 2], [nan, 0]]).jordan_form()",
+      "sympy114": {
+        "error": "TypeError",
+        "message": "unsupported operand type(s) for +: 'MutableDenseMatrix' and 'NaN'"
+      },
+      "pinned_master": {
+        "error": "TypeError",
+        "message": "unsupported operand type(s) for +: 'MutableDenseMatrix' and 'NaN'"
+      },
+      "sort_only_30344": {
+        "error": "TypeError",
+        "message": "unsupported operand type(s) for +: 'MutableDenseMatrix' and 'NaN'"
+      },
+      "native_before": {
+        "error": "TypeError",
+        "message": "unsupported operand type(s) for +: 'MutableDenseMatrix' and 'NaN'"
+      },
+      "native_expected": {
+        "error": "TypeError",
+        "message": "unsupported operand type(s) for +: 'MutableDenseMatrix' and 'NaN'"
+      }
+    },
+    {
+      "id": "test_eigen_nan_generator.py::test_same_as_sympy[CRootOf(x**2 + nan, 0)]",
+      "kind": "expression",
+      "source": "CRootOf(x**2 + nan, 0)",
+      "sympy114": {
+        "error": "PolynomialError",
+        "message": "generator must be a Symbol"
+      },
+      "pinned_master": {
+        "error": "PolynomialError",
+        "message": "generator must be a Symbol"
+      },
+      "sort_only_30344": {
+        "error": "PolynomialError",
+        "message": "generator must be a Symbol"
+      },
+      "native_before": {
+        "error": "PolynomialError",
+        "message": "generator must be a Symbol"
+      },
+      "native_expected": {
+        "error": "PolynomialError",
+        "message": "generator must be a Symbol"
+      }
+    },
+    {
+      "id": "test_eigen_nan_generator.py::test_same_as_sympy[CRootOf(x**2 + oo, 0)]",
+      "kind": "expression",
+      "source": "CRootOf(x**2 + oo, 0)",
+      "sympy114": {
+        "error": "PolynomialError",
+        "message": "only univariate polynomials are allowed"
+      },
+      "pinned_master": {
+        "error": "PolynomialError",
+        "message": "only univariate polynomials are allowed"
+      },
+      "sort_only_30344": {
+        "error": "PolynomialError",
+        "message": "only univariate polynomials are allowed"
+      },
+      "native_before": {
+        "error": "PolynomialError",
+        "message": "only univariate polynomials are allowed"
+      },
+      "native_expected": {
+        "error": "PolynomialError",
+        "message": "only univariate polynomials are allowed"
+      }
+    },
+    {
+      "id": "test_eigen_root_literal_provenance.py::test_eigen_root_literal_provenance[False-none-Matrix]",
+      "kind": "eigenvals",
+      "matrix_class": "Matrix",
+      "extra": "none",
+      "multiple": false,
+      "sympy114": {
+        "ok": [
+          [
+            [
+              true,
+              "-1"
+            ],
+            [
+              false,
+              "nan"
+            ]
+          ],
+          [
+            1,
+            2
+          ]
+        ]
+      },
+      "pinned_master": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "sort_only_30344": {
+        "ok": [
+          [
+            [
+              true,
+              "-1"
+            ],
+            [
+              false,
+              "nan"
+            ]
+          ],
+          [
+            1,
+            2
+          ]
+        ]
+      },
+      "native_before": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "native_expected": {
+        "ok": [
+          [
+            [
+              true,
+              "-1"
+            ],
+            [
+              false,
+              "nan"
+            ]
+          ],
+          [
+            1,
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "id": "test_eigen_root_literal_provenance.py::test_eigen_root_literal_provenance[True-none-Matrix]",
+      "kind": "eigenvals",
+      "matrix_class": "Matrix",
+      "extra": "none",
+      "multiple": true,
+      "sympy114": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "pinned_master": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "sort_only_30344": {
+        "ok": [
+          [
+            [
+              false,
+              "nan"
+            ],
+            [
+              false,
+              "nan"
+            ],
+            [
+              true,
+              "-1"
+            ]
+          ],
+          []
+        ]
+      },
+      "native_before": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "native_expected": {
+        "ok": [
+          [
+            [
+              false,
+              "nan"
+            ],
+            [
+              false,
+              "nan"
+            ],
+            [
+              true,
+              "-1"
+            ]
+          ],
+          []
+        ]
+      }
+    },
+    {
+      "id": "test_eigen_root_literal_provenance.py::test_eigen_root_literal_provenance[False-before-Matrix]",
+      "kind": "eigenvals",
+      "matrix_class": "Matrix",
+      "extra": "before",
+      "multiple": false,
+      "sympy114": {
+        "ok": [
+          [
+            [
+              false,
+              "Integer(-1)"
+            ],
+            [
+              false,
+              "nan"
+            ]
+          ],
+          [
+            2,
+            2
+          ]
+        ]
+      },
+      "pinned_master": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "sort_only_30344": {
+        "ok": [
+          [
+            [
+              false,
+              "Integer(-1)"
+            ],
+            [
+              false,
+              "nan"
+            ]
+          ],
+          [
+            2,
+            2
+          ]
+        ]
+      },
+      "native_before": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "native_expected": {
+        "ok": [
+          [
+            [
+              false,
+              "Integer(-1)"
+            ],
+            [
+              false,
+              "nan"
+            ]
+          ],
+          [
+            2,
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "id": "test_eigen_root_literal_provenance.py::test_eigen_root_literal_provenance[True-before-Matrix]",
+      "kind": "eigenvals",
+      "matrix_class": "Matrix",
+      "extra": "before",
+      "multiple": true,
+      "sympy114": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "pinned_master": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "sort_only_30344": {
+        "ok": [
+          [
+            [
+              false,
+              "Integer(-1)"
+            ],
+            [
+              false,
+              "nan"
+            ],
+            [
+              false,
+              "nan"
+            ],
+            [
+              true,
+              "-1"
+            ]
+          ],
+          []
+        ]
+      },
+      "native_before": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "native_expected": {
+        "ok": [
+          [
+            [
+              false,
+              "Integer(-1)"
+            ],
+            [
+              false,
+              "nan"
+            ],
+            [
+              false,
+              "nan"
+            ],
+            [
+              true,
+              "-1"
+            ]
+          ],
+          []
+        ]
+      }
+    },
+    {
+      "id": "test_eigen_root_literal_provenance.py::test_eigen_root_literal_provenance[False-after-Matrix]",
+      "kind": "eigenvals",
+      "matrix_class": "Matrix",
+      "extra": "after",
+      "multiple": false,
+      "sympy114": {
+        "ok": [
+          [
+            [
+              true,
+              "-1"
+            ],
+            [
+              false,
+              "nan"
+            ]
+          ],
+          [
+            2,
+            2
+          ]
+        ]
+      },
+      "pinned_master": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "sort_only_30344": {
+        "ok": [
+          [
+            [
+              true,
+              "-1"
+            ],
+            [
+              false,
+              "nan"
+            ]
+          ],
+          [
+            2,
+            2
+          ]
+        ]
+      },
+      "native_before": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "native_expected": {
+        "ok": [
+          [
+            [
+              true,
+              "-1"
+            ],
+            [
+              false,
+              "nan"
+            ]
+          ],
+          [
+            2,
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "id": "test_eigen_root_literal_provenance.py::test_eigen_root_literal_provenance[True-after-Matrix]",
+      "kind": "eigenvals",
+      "matrix_class": "Matrix",
+      "extra": "after",
+      "multiple": true,
+      "sympy114": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "pinned_master": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "sort_only_30344": {
+        "ok": [
+          [
+            [
+              false,
+              "nan"
+            ],
+            [
+              false,
+              "nan"
+            ],
+            [
+              true,
+              "-1"
+            ],
+            [
+              false,
+              "Integer(-1)"
+            ]
+          ],
+          []
+        ]
+      },
+      "native_before": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "native_expected": {
+        "ok": [
+          [
+            [
+              false,
+              "nan"
+            ],
+            [
+              false,
+              "nan"
+            ],
+            [
+              true,
+              "-1"
+            ],
+            [
+              false,
+              "Integer(-1)"
+            ]
+          ],
+          []
+        ]
+      }
+    },
+    {
+      "id": "test_eigen_root_literal_provenance.py::test_eigen_root_literal_provenance[False-none-ImmutableMatrix]",
+      "kind": "eigenvals",
+      "matrix_class": "ImmutableMatrix",
+      "extra": "none",
+      "multiple": false,
+      "sympy114": {
+        "ok": [
+          [
+            [
+              true,
+              "-1"
+            ],
+            [
+              false,
+              "nan"
+            ]
+          ],
+          [
+            1,
+            2
+          ]
+        ]
+      },
+      "pinned_master": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "sort_only_30344": {
+        "ok": [
+          [
+            [
+              true,
+              "-1"
+            ],
+            [
+              false,
+              "nan"
+            ]
+          ],
+          [
+            1,
+            2
+          ]
+        ]
+      },
+      "native_before": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "native_expected": {
+        "ok": [
+          [
+            [
+              true,
+              "-1"
+            ],
+            [
+              false,
+              "nan"
+            ]
+          ],
+          [
+            1,
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "id": "test_eigen_root_literal_provenance.py::test_eigen_root_literal_provenance[True-none-ImmutableMatrix]",
+      "kind": "eigenvals",
+      "matrix_class": "ImmutableMatrix",
+      "extra": "none",
+      "multiple": true,
+      "sympy114": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "pinned_master": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "sort_only_30344": {
+        "ok": [
+          [
+            [
+              false,
+              "nan"
+            ],
+            [
+              false,
+              "nan"
+            ],
+            [
+              true,
+              "-1"
+            ]
+          ],
+          []
+        ]
+      },
+      "native_before": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "native_expected": {
+        "ok": [
+          [
+            [
+              false,
+              "nan"
+            ],
+            [
+              false,
+              "nan"
+            ],
+            [
+              true,
+              "-1"
+            ]
+          ],
+          []
+        ]
+      }
+    },
+    {
+      "id": "test_eigen_root_literal_provenance.py::test_eigen_root_literal_provenance[False-before-ImmutableMatrix]",
+      "kind": "eigenvals",
+      "matrix_class": "ImmutableMatrix",
+      "extra": "before",
+      "multiple": false,
+      "sympy114": {
+        "ok": [
+          [
+            [
+              false,
+              "Integer(-1)"
+            ],
+            [
+              false,
+              "nan"
+            ]
+          ],
+          [
+            2,
+            2
+          ]
+        ]
+      },
+      "pinned_master": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "sort_only_30344": {
+        "ok": [
+          [
+            [
+              false,
+              "Integer(-1)"
+            ],
+            [
+              false,
+              "nan"
+            ]
+          ],
+          [
+            2,
+            2
+          ]
+        ]
+      },
+      "native_before": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "native_expected": {
+        "ok": [
+          [
+            [
+              false,
+              "Integer(-1)"
+            ],
+            [
+              false,
+              "nan"
+            ]
+          ],
+          [
+            2,
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "id": "test_eigen_root_literal_provenance.py::test_eigen_root_literal_provenance[True-before-ImmutableMatrix]",
+      "kind": "eigenvals",
+      "matrix_class": "ImmutableMatrix",
+      "extra": "before",
+      "multiple": true,
+      "sympy114": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "pinned_master": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "sort_only_30344": {
+        "ok": [
+          [
+            [
+              false,
+              "Integer(-1)"
+            ],
+            [
+              false,
+              "nan"
+            ],
+            [
+              false,
+              "nan"
+            ],
+            [
+              true,
+              "-1"
+            ]
+          ],
+          []
+        ]
+      },
+      "native_before": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "native_expected": {
+        "ok": [
+          [
+            [
+              false,
+              "Integer(-1)"
+            ],
+            [
+              false,
+              "nan"
+            ],
+            [
+              false,
+              "nan"
+            ],
+            [
+              true,
+              "-1"
+            ]
+          ],
+          []
+        ]
+      }
+    },
+    {
+      "id": "test_eigen_root_literal_provenance.py::test_eigen_root_literal_provenance[False-after-ImmutableMatrix]",
+      "kind": "eigenvals",
+      "matrix_class": "ImmutableMatrix",
+      "extra": "after",
+      "multiple": false,
+      "sympy114": {
+        "ok": [
+          [
+            [
+              true,
+              "-1"
+            ],
+            [
+              false,
+              "nan"
+            ]
+          ],
+          [
+            2,
+            2
+          ]
+        ]
+      },
+      "pinned_master": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "sort_only_30344": {
+        "ok": [
+          [
+            [
+              true,
+              "-1"
+            ],
+            [
+              false,
+              "nan"
+            ]
+          ],
+          [
+            2,
+            2
+          ]
+        ]
+      },
+      "native_before": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "native_expected": {
+        "ok": [
+          [
+            [
+              true,
+              "-1"
+            ],
+            [
+              false,
+              "nan"
+            ]
+          ],
+          [
+            2,
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "id": "test_eigen_root_literal_provenance.py::test_eigen_root_literal_provenance[True-after-ImmutableMatrix]",
+      "kind": "eigenvals",
+      "matrix_class": "ImmutableMatrix",
+      "extra": "after",
+      "multiple": true,
+      "sympy114": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "pinned_master": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "sort_only_30344": {
+        "ok": [
+          [
+            [
+              false,
+              "nan"
+            ],
+            [
+              false,
+              "nan"
+            ],
+            [
+              true,
+              "-1"
+            ],
+            [
+              false,
+              "Integer(-1)"
+            ]
+          ],
+          []
+        ]
+      },
+      "native_before": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "native_expected": {
+        "ok": [
+          [
+            [
+              false,
+              "nan"
+            ],
+            [
+              false,
+              "nan"
+            ],
+            [
+              true,
+              "-1"
+            ],
+            [
+              false,
+              "Integer(-1)"
+            ]
+          ],
+          []
+        ]
+      }
+    },
+    {
+      "id": "test_eigen_root_literal_provenance.py::test_eigen_root_literal_provenance[False-none-SparseMatrix]",
+      "kind": "eigenvals",
+      "matrix_class": "SparseMatrix",
+      "extra": "none",
+      "multiple": false,
+      "sympy114": {
+        "ok": [
+          [
+            [
+              true,
+              "-1"
+            ],
+            [
+              false,
+              "nan"
+            ]
+          ],
+          [
+            1,
+            2
+          ]
+        ]
+      },
+      "pinned_master": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "sort_only_30344": {
+        "ok": [
+          [
+            [
+              true,
+              "-1"
+            ],
+            [
+              false,
+              "nan"
+            ]
+          ],
+          [
+            1,
+            2
+          ]
+        ]
+      },
+      "native_before": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "native_expected": {
+        "ok": [
+          [
+            [
+              true,
+              "-1"
+            ],
+            [
+              false,
+              "nan"
+            ]
+          ],
+          [
+            1,
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "id": "test_eigen_root_literal_provenance.py::test_eigen_root_literal_provenance[True-none-SparseMatrix]",
+      "kind": "eigenvals",
+      "matrix_class": "SparseMatrix",
+      "extra": "none",
+      "multiple": true,
+      "sympy114": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "pinned_master": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "sort_only_30344": {
+        "ok": [
+          [
+            [
+              false,
+              "nan"
+            ],
+            [
+              false,
+              "nan"
+            ],
+            [
+              true,
+              "-1"
+            ]
+          ],
+          []
+        ]
+      },
+      "native_before": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "native_expected": {
+        "ok": [
+          [
+            [
+              false,
+              "nan"
+            ],
+            [
+              false,
+              "nan"
+            ],
+            [
+              true,
+              "-1"
+            ]
+          ],
+          []
+        ]
+      }
+    },
+    {
+      "id": "test_eigen_root_literal_provenance.py::test_eigen_root_literal_provenance[False-before-SparseMatrix]",
+      "kind": "eigenvals",
+      "matrix_class": "SparseMatrix",
+      "extra": "before",
+      "multiple": false,
+      "sympy114": {
+        "ok": [
+          [
+            [
+              false,
+              "Integer(-1)"
+            ],
+            [
+              false,
+              "nan"
+            ]
+          ],
+          [
+            2,
+            2
+          ]
+        ]
+      },
+      "pinned_master": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "sort_only_30344": {
+        "ok": [
+          [
+            [
+              false,
+              "Integer(-1)"
+            ],
+            [
+              false,
+              "nan"
+            ]
+          ],
+          [
+            2,
+            2
+          ]
+        ]
+      },
+      "native_before": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "native_expected": {
+        "ok": [
+          [
+            [
+              false,
+              "Integer(-1)"
+            ],
+            [
+              false,
+              "nan"
+            ]
+          ],
+          [
+            2,
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "id": "test_eigen_root_literal_provenance.py::test_eigen_root_literal_provenance[True-before-SparseMatrix]",
+      "kind": "eigenvals",
+      "matrix_class": "SparseMatrix",
+      "extra": "before",
+      "multiple": true,
+      "sympy114": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "pinned_master": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "sort_only_30344": {
+        "ok": [
+          [
+            [
+              false,
+              "Integer(-1)"
+            ],
+            [
+              false,
+              "nan"
+            ],
+            [
+              false,
+              "nan"
+            ],
+            [
+              true,
+              "-1"
+            ]
+          ],
+          []
+        ]
+      },
+      "native_before": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "native_expected": {
+        "ok": [
+          [
+            [
+              false,
+              "Integer(-1)"
+            ],
+            [
+              false,
+              "nan"
+            ],
+            [
+              false,
+              "nan"
+            ],
+            [
+              true,
+              "-1"
+            ]
+          ],
+          []
+        ]
+      }
+    },
+    {
+      "id": "test_eigen_root_literal_provenance.py::test_eigen_root_literal_provenance[False-after-SparseMatrix]",
+      "kind": "eigenvals",
+      "matrix_class": "SparseMatrix",
+      "extra": "after",
+      "multiple": false,
+      "sympy114": {
+        "ok": [
+          [
+            [
+              true,
+              "-1"
+            ],
+            [
+              false,
+              "nan"
+            ]
+          ],
+          [
+            2,
+            2
+          ]
+        ]
+      },
+      "pinned_master": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "sort_only_30344": {
+        "ok": [
+          [
+            [
+              true,
+              "-1"
+            ],
+            [
+              false,
+              "nan"
+            ]
+          ],
+          [
+            2,
+            2
+          ]
+        ]
+      },
+      "native_before": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "native_expected": {
+        "ok": [
+          [
+            [
+              true,
+              "-1"
+            ],
+            [
+              false,
+              "nan"
+            ]
+          ],
+          [
+            2,
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "id": "test_eigen_root_literal_provenance.py::test_eigen_root_literal_provenance[True-after-SparseMatrix]",
+      "kind": "eigenvals",
+      "matrix_class": "SparseMatrix",
+      "extra": "after",
+      "multiple": true,
+      "sympy114": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "pinned_master": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "sort_only_30344": {
+        "ok": [
+          [
+            [
+              false,
+              "nan"
+            ],
+            [
+              false,
+              "nan"
+            ],
+            [
+              true,
+              "-1"
+            ],
+            [
+              false,
+              "Integer(-1)"
+            ]
+          ],
+          []
+        ]
+      },
+      "native_before": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "native_expected": {
+        "ok": [
+          [
+            [
+              false,
+              "nan"
+            ],
+            [
+              false,
+              "nan"
+            ],
+            [
+              true,
+              "-1"
+            ],
+            [
+              false,
+              "Integer(-1)"
+            ]
+          ],
+          []
+        ]
+      }
+    },
+    {
+      "id": "test_eigen_root_literal_provenance.py::test_eigen_root_literal_provenance[False-none-ImmutableSparseMatrix]",
+      "kind": "eigenvals",
+      "matrix_class": "ImmutableSparseMatrix",
+      "extra": "none",
+      "multiple": false,
+      "sympy114": {
+        "ok": [
+          [
+            [
+              true,
+              "-1"
+            ],
+            [
+              false,
+              "nan"
+            ]
+          ],
+          [
+            1,
+            2
+          ]
+        ]
+      },
+      "pinned_master": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "sort_only_30344": {
+        "ok": [
+          [
+            [
+              true,
+              "-1"
+            ],
+            [
+              false,
+              "nan"
+            ]
+          ],
+          [
+            1,
+            2
+          ]
+        ]
+      },
+      "native_before": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "native_expected": {
+        "ok": [
+          [
+            [
+              true,
+              "-1"
+            ],
+            [
+              false,
+              "nan"
+            ]
+          ],
+          [
+            1,
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "id": "test_eigen_root_literal_provenance.py::test_eigen_root_literal_provenance[True-none-ImmutableSparseMatrix]",
+      "kind": "eigenvals",
+      "matrix_class": "ImmutableSparseMatrix",
+      "extra": "none",
+      "multiple": true,
+      "sympy114": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "pinned_master": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "sort_only_30344": {
+        "ok": [
+          [
+            [
+              false,
+              "nan"
+            ],
+            [
+              false,
+              "nan"
+            ],
+            [
+              true,
+              "-1"
+            ]
+          ],
+          []
+        ]
+      },
+      "native_before": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "native_expected": {
+        "ok": [
+          [
+            [
+              false,
+              "nan"
+            ],
+            [
+              false,
+              "nan"
+            ],
+            [
+              true,
+              "-1"
+            ]
+          ],
+          []
+        ]
+      }
+    },
+    {
+      "id": "test_eigen_root_literal_provenance.py::test_eigen_root_literal_provenance[False-before-ImmutableSparseMatrix]",
+      "kind": "eigenvals",
+      "matrix_class": "ImmutableSparseMatrix",
+      "extra": "before",
+      "multiple": false,
+      "sympy114": {
+        "ok": [
+          [
+            [
+              false,
+              "Integer(-1)"
+            ],
+            [
+              false,
+              "nan"
+            ]
+          ],
+          [
+            2,
+            2
+          ]
+        ]
+      },
+      "pinned_master": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "sort_only_30344": {
+        "ok": [
+          [
+            [
+              false,
+              "Integer(-1)"
+            ],
+            [
+              false,
+              "nan"
+            ]
+          ],
+          [
+            2,
+            2
+          ]
+        ]
+      },
+      "native_before": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "native_expected": {
+        "ok": [
+          [
+            [
+              false,
+              "Integer(-1)"
+            ],
+            [
+              false,
+              "nan"
+            ]
+          ],
+          [
+            2,
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "id": "test_eigen_root_literal_provenance.py::test_eigen_root_literal_provenance[True-before-ImmutableSparseMatrix]",
+      "kind": "eigenvals",
+      "matrix_class": "ImmutableSparseMatrix",
+      "extra": "before",
+      "multiple": true,
+      "sympy114": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "pinned_master": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "sort_only_30344": {
+        "ok": [
+          [
+            [
+              false,
+              "Integer(-1)"
+            ],
+            [
+              false,
+              "nan"
+            ],
+            [
+              false,
+              "nan"
+            ],
+            [
+              true,
+              "-1"
+            ]
+          ],
+          []
+        ]
+      },
+      "native_before": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "native_expected": {
+        "ok": [
+          [
+            [
+              false,
+              "Integer(-1)"
+            ],
+            [
+              false,
+              "nan"
+            ],
+            [
+              false,
+              "nan"
+            ],
+            [
+              true,
+              "-1"
+            ]
+          ],
+          []
+        ]
+      }
+    },
+    {
+      "id": "test_eigen_root_literal_provenance.py::test_eigen_root_literal_provenance[False-after-ImmutableSparseMatrix]",
+      "kind": "eigenvals",
+      "matrix_class": "ImmutableSparseMatrix",
+      "extra": "after",
+      "multiple": false,
+      "sympy114": {
+        "ok": [
+          [
+            [
+              true,
+              "-1"
+            ],
+            [
+              false,
+              "nan"
+            ]
+          ],
+          [
+            2,
+            2
+          ]
+        ]
+      },
+      "pinned_master": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "sort_only_30344": {
+        "ok": [
+          [
+            [
+              true,
+              "-1"
+            ],
+            [
+              false,
+              "nan"
+            ]
+          ],
+          [
+            2,
+            2
+          ]
+        ]
+      },
+      "native_before": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "native_expected": {
+        "ok": [
+          [
+            [
+              true,
+              "-1"
+            ],
+            [
+              false,
+              "nan"
+            ]
+          ],
+          [
+            2,
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "id": "test_eigen_root_literal_provenance.py::test_eigen_root_literal_provenance[True-after-ImmutableSparseMatrix]",
+      "kind": "eigenvals",
+      "matrix_class": "ImmutableSparseMatrix",
+      "extra": "after",
+      "multiple": true,
+      "sympy114": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "pinned_master": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "sort_only_30344": {
+        "ok": [
+          [
+            [
+              false,
+              "nan"
+            ],
+            [
+              false,
+              "nan"
+            ],
+            [
+              true,
+              "-1"
+            ],
+            [
+              false,
+              "Integer(-1)"
+            ]
+          ],
+          []
+        ]
+      },
+      "native_before": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "native_expected": {
+        "ok": [
+          [
+            [
+              false,
+              "nan"
+            ],
+            [
+              false,
+              "nan"
+            ],
+            [
+              true,
+              "-1"
+            ],
+            [
+              false,
+              "Integer(-1)"
+            ]
+          ],
+          []
+        ]
+      }
+    },
+    {
+      "id": "test_eigen_root_literal_provenance.py::test_roots_literal_filters[False-None]",
+      "kind": "roots",
+      "filter": null,
+      "multiple": false,
+      "sympy114": {
+        "ok": [
+          [
+            true,
+            "-1"
+          ],
+          [
+            false,
+            "nan"
+          ]
+        ]
+      },
+      "pinned_master": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "sort_only_30344": {
+        "ok": [
+          [
+            true,
+            "-1"
+          ],
+          [
+            false,
+            "nan"
+          ]
+        ]
+      },
+      "native_before": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "native_expected": {
+        "ok": [
+          [
+            true,
+            "-1"
+          ],
+          [
+            false,
+            "nan"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "test_eigen_root_literal_provenance.py::test_roots_literal_filters[True-None]",
+      "kind": "roots",
+      "filter": null,
+      "multiple": true,
+      "sympy114": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "pinned_master": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "sort_only_30344": {
+        "ok": [
+          [
+            false,
+            "nan"
+          ],
+          [
+            false,
+            "nan"
+          ],
+          [
+            true,
+            "-1"
+          ]
+        ]
+      },
+      "native_before": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "native_expected": {
+        "ok": [
+          [
+            false,
+            "nan"
+          ],
+          [
+            false,
+            "nan"
+          ],
+          [
+            true,
+            "-1"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "test_eigen_root_literal_provenance.py::test_roots_literal_filters[False-Z]",
+      "kind": "roots",
+      "filter": "Z",
+      "multiple": false,
+      "sympy114": {
+        "error": "AttributeError",
+        "message": "'int' object has no attribute 'is_Integer'"
+      },
+      "pinned_master": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "sort_only_30344": {
+        "error": "AttributeError",
+        "message": "'int' object has no attribute 'is_Integer'"
+      },
+      "native_before": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "native_expected": {
+        "error": "AttributeError",
+        "message": "'int' object has no attribute 'is_Integer'"
+      }
+    },
+    {
+      "id": "test_eigen_root_literal_provenance.py::test_roots_literal_filters[True-Z]",
+      "kind": "roots",
+      "filter": "Z",
+      "multiple": true,
+      "sympy114": {
+        "error": "AttributeError",
+        "message": "'int' object has no attribute 'is_Integer'"
+      },
+      "pinned_master": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "sort_only_30344": {
+        "error": "AttributeError",
+        "message": "'int' object has no attribute 'is_Integer'"
+      },
+      "native_before": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "native_expected": {
+        "error": "AttributeError",
+        "message": "'int' object has no attribute 'is_Integer'"
+      }
+    },
+    {
+      "id": "test_eigen_root_literal_provenance.py::test_roots_literal_filters[False-Q]",
+      "kind": "roots",
+      "filter": "Q",
+      "multiple": false,
+      "sympy114": {
+        "error": "AttributeError",
+        "message": "'int' object has no attribute 'is_Rational'"
+      },
+      "pinned_master": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "sort_only_30344": {
+        "error": "AttributeError",
+        "message": "'int' object has no attribute 'is_Rational'"
+      },
+      "native_before": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "native_expected": {
+        "error": "AttributeError",
+        "message": "'int' object has no attribute 'is_Rational'"
+      }
+    },
+    {
+      "id": "test_eigen_root_literal_provenance.py::test_roots_literal_filters[True-Q]",
+      "kind": "roots",
+      "filter": "Q",
+      "multiple": true,
+      "sympy114": {
+        "error": "AttributeError",
+        "message": "'int' object has no attribute 'is_Rational'"
+      },
+      "pinned_master": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "sort_only_30344": {
+        "error": "AttributeError",
+        "message": "'int' object has no attribute 'is_Rational'"
+      },
+      "native_before": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "native_expected": {
+        "error": "AttributeError",
+        "message": "'int' object has no attribute 'is_Rational'"
+      }
+    },
+    {
+      "id": "test_eigen_root_literal_provenance.py::test_roots_literal_filters[False-R]",
+      "kind": "roots",
+      "filter": "R",
+      "multiple": false,
+      "sympy114": {
+        "error": "AttributeError",
+        "message": "'int' object has no attribute 'as_numer_denom'"
+      },
+      "pinned_master": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "sort_only_30344": {
+        "error": "AttributeError",
+        "message": "'int' object has no attribute 'as_numer_denom'"
+      },
+      "native_before": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "native_expected": {
+        "error": "AttributeError",
+        "message": "'int' object has no attribute 'as_numer_denom'"
+      }
+    },
+    {
+      "id": "test_eigen_root_literal_provenance.py::test_roots_literal_filters[True-R]",
+      "kind": "roots",
+      "filter": "R",
+      "multiple": true,
+      "sympy114": {
+        "error": "AttributeError",
+        "message": "'int' object has no attribute 'as_numer_denom'"
+      },
+      "pinned_master": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "sort_only_30344": {
+        "error": "AttributeError",
+        "message": "'int' object has no attribute 'as_numer_denom'"
+      },
+      "native_before": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "native_expected": {
+        "error": "AttributeError",
+        "message": "'int' object has no attribute 'as_numer_denom'"
+      }
+    },
+    {
+      "id": "test_eigen_root_literal_provenance.py::test_roots_literal_filters[False-I]",
+      "kind": "roots",
+      "filter": "I",
+      "multiple": false,
+      "sympy114": {
+        "error": "AttributeError",
+        "message": "'int' object has no attribute 'is_imaginary'"
+      },
+      "pinned_master": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "sort_only_30344": {
+        "error": "AttributeError",
+        "message": "'int' object has no attribute 'is_imaginary'"
+      },
+      "native_before": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "native_expected": {
+        "error": "AttributeError",
+        "message": "'int' object has no attribute 'is_imaginary'"
+      }
+    },
+    {
+      "id": "test_eigen_root_literal_provenance.py::test_roots_literal_filters[True-I]",
+      "kind": "roots",
+      "filter": "I",
+      "multiple": true,
+      "sympy114": {
+        "error": "AttributeError",
+        "message": "'int' object has no attribute 'is_imaginary'"
+      },
+      "pinned_master": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "sort_only_30344": {
+        "error": "AttributeError",
+        "message": "'int' object has no attribute 'is_imaginary'"
+      },
+      "native_before": {
+        "error": "TypeError",
+        "message": "Invalid NaN comparison"
+      },
+      "native_expected": {
+        "error": "AttributeError",
+        "message": "'int' object has no attribute 'is_imaginary'"
+      }
+    },
+    {
+      "id": "test_matrices.py::test_same_as_sympy[Matrix([[oo]]).charpoly()]",
+      "kind": "charpoly",
+      "source": "Matrix([[oo]]).charpoly()",
+      "sympy114": {
+        "ok": [
+          "poly",
+          "PurePoly(lambda - oo, lambda, domain='ZZ[oo]')"
+        ]
+      },
+      "pinned_master": {
+        "ok": [
+          "poly",
+          "PurePoly(_0 - oo, _0, domain='EX')"
+        ]
+      },
+      "sort_only_30344": {
+        "ok": [
+          "poly",
+          "PurePoly(lambda - oo, lambda, domain='ZZ[oo]')"
+        ]
+      },
+      "native_before": {
+        "ok": [
+          "poly",
+          "PurePoly(lambda - oo, lambda, domain='EX')"
+        ]
+      },
+      "native_expected": {
+        "ok": [
+          "poly",
+          "PurePoly(lambda - oo, lambda, domain='EX')"
+        ]
+      },
+      "native_before_srepr": {
+        "ok": "PurePoly(Add(Symbol('lambda'), -oo), Symbol('lambda'))"
+      },
+      "pinned_master_explicit_lambda": {
+        "ok": "Poly(lambda - oo, lambda, domain='EX')"
+      }
+    }
+  ]
+}
