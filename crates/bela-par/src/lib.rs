@@ -22,6 +22,7 @@
 mod pool;
 mod region;
 mod size;
+pub mod work;
 
 pub use pool::{after_fork_in_child, in_worker, wait_idle};
 pub use region::{

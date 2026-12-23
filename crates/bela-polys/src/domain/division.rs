@@ -3,9 +3,21 @@
 
 use super::*;
 
+/// Fail once the work limit of the computation is reached
+/// ([`bela_par::work::limited`]). Every long elimination, remainder sequence
+/// and polynomial division comes through here.
+#[inline(always)]
+pub(crate) fn within_work() -> PResult<()> {
+    if bela_par::work::stop() {
+        return Err(PolyError::NotImplemented("work limit reached".into()));
+    }
+    Ok(())
+}
+
 impl Dom {
     /// `K.exquo(a, b)`: the exact quotient.
     pub fn exquo(&self, a: &Coef, b: &Coef) -> PResult<Coef> {
+        within_work()?;
         if wide::is_wide(a) || wide::is_wide(b) {
             return match self {
                 Dom::Frac(_) => wide::fraction(a)
@@ -78,6 +90,7 @@ impl Dom {
 
     /// `K.quo(a, b)`: `a // b` in a ring, `a / b` in a field.
     pub fn quo(&self, a: &Coef, b: &Coef) -> PResult<Coef> {
+        within_work()?;
         if matches!(self, Dom::Poly(_)) && (wide::is_wide(a) || wide::is_wide(b)) {
             return Ok(wide::pack_polynomial(
                 wide::polynomial(a).div(&wide::polynomial(b))?.0,

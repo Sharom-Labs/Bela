@@ -126,6 +126,11 @@ impl Dom {
     }
 
     pub fn mul(&self, a: &Coef, b: &Coef) -> Coef {
+        bela_par::work::charge_with(|| match (a, b) {
+            // A product of long integers takes the time of many short ones.
+            (Coef::Int(a), Coef::Int(b)) => 1 + (a.bits() / 256 * (b.bits() / 256)) as usize,
+            _ => 1,
+        });
         match (a, b) {
             (Coef::Int(a), Coef::Int(b)) => Coef::Int(a * b),
             (Coef::Rat(a), Coef::Rat(b)) => Coef::Rat(q_mul(a, b)),

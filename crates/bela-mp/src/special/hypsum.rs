@@ -215,6 +215,9 @@ pub(super) fn summator_with(
     maxterms: Option<i64>,
     fixed_loop: bool,
 ) -> R<Sum> {
+    if bela_par::work::stop() {
+        return Err(Er::NoConv("work limit reached"));
+    }
     let have_complex_param = types.contains(&Ty::C);
     let have_complex_arg = z.is_complex();
     let have_complex = have_complex_param || have_complex_arg;
@@ -289,6 +292,8 @@ pub(super) fn summator_with(
         converged = super::hypsum_fixed::run(&setup, &mut series, mag_check)?
             == super::hypsum_fixed::Outcome::Converged;
     }
+    // The terms, longer ones for more, and what comes before the first.
+    bela_par::work::charge_with(|| 32 + (n * (1 + wp / 512)).unsigned_abs() as usize);
     if !converged {
         loop {
             if let Some(slot) = mag_check.get_mut(&n) {

@@ -21,6 +21,10 @@ mod macos;
 /// The message of the recursion error (raised as `RecursionError`).
 pub const RECURSION_MSG: &str = "maximum recursion depth exceeded";
 
+/// The message of the error of a computation that used up its work
+/// ([`bela_par::work::limited`]).
+pub const OUT_OF_WORK_MSG: &str = "work limit reached";
+
 /// Nesting of the guarded functions beyond which bela raises
 /// `RecursionError`. SymPy's tree walks take two or more Python frames a
 /// level, so at its default recursion limit (1000) they fail at a few
@@ -124,7 +128,7 @@ impl Drop for Level {
 /// enter the normal guard to preserve abort and deferred-error behavior.
 #[inline]
 pub fn can_enter() -> bool {
-    STATE.with(|s| s.depth.get() < MAX_DEPTH && !s.abort.get())
+    STATE.with(|s| s.depth.get() < MAX_DEPTH && !s.abort.get()) && !bela_par::work::stop()
 }
 
 /// Run one level of a recursive function, or fail with `RecursionError`
@@ -138,6 +142,10 @@ pub fn nested<R>(f: impl FnOnce() -> R) -> Result<R> {
 /// printers, say, take several Python frames a level, so they fail at a
 /// smaller depth.
 pub fn nested_n<R>(weight: u32, f: impl FnOnce() -> R) -> Result<R> {
+    bela_par::work::charge(1);
+    if bela_par::work::stop() {
+        return Err(Error::Unsupported(OUT_OF_WORK_MSG.into()));
+    }
     // The depth before this level, or whether the limit was hit just now
     // (rather than earlier, aborting).
     let entered = STATE.with(|s| {

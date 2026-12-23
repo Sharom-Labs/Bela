@@ -534,6 +534,7 @@ impl SPoly {
         let mut p = self.clone();
         let (gm, gc) = g.lt();
         while let Some((pm, pc)) = p.leading_term() {
+            crate::domain::within_work()?;
             match self.term_div((pm, pc), (&gm, &gc))? {
                 Some((m, c)) => {
                     if QUOTIENT {

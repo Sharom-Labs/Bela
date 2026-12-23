@@ -102,6 +102,8 @@ fn check_need_perturb(terms: &[Term], discard_known_zeros: bool) -> R<Need> {
 
 /// Evaluates one term at the current precision.
 fn eval_term(t: &Term, kw: &Kw) -> R<V> {
+    // The gamma functions and powers.
+    bela_par::work::charge(64);
     let mut f = vec![hyper(&t.a, &t.b, &t.z, kw)?];
     for a in &t.alpha {
         f.push(gamma_factor(a, false)?);

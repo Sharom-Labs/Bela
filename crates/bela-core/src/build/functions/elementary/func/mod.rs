@@ -89,7 +89,9 @@ pub fn eval_stamp() -> Option<(u64, u64)> {
     }
     Some((
         crate::recursion::trips(),
-        EVAL_TRIPS.with(std::cell::Cell::get),
+        EVAL_TRIPS
+            .with(std::cell::Cell::get)
+            .wrapping_add(bela_par::work::stops()),
     ))
 }
 

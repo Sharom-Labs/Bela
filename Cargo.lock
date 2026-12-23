@@ -356,6 +356,7 @@ dependencies = [
  "bela-core",
  "bela-mp",
  "bela-ntheory-kernel",
+ "bela-par",
  "num-bigint",
  "num-integer",
  "num-rational",
@@ -515,6 +516,7 @@ dependencies = [
 name = "bela-mp"
 version = "0.1.0"
 dependencies = [
+ "bela-par",
  "num-bigint",
  "num-integer",
  "num-traits",

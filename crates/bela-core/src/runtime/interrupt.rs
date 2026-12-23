@@ -33,6 +33,7 @@ static WAIT: OnceLock<WaitHook> = OnceLock::new();
 /// [`check`] never fails.
 pub fn install(hook: fn() -> Result<()>) {
     let _ = HOOK.set(hook);
+    bela_par::work::install_poll(stopped_by_host);
 }
 
 /// Install the host's wait for a parallel region (the Python binding
@@ -182,10 +183,60 @@ pub fn check() -> Result<()> {
             Ok(())
         };
     }
+    check_host()
+}
+
+fn check_host() -> Result<()> {
     match HOOK.get() {
-        Some(hook) => hook().inspect_err(|_| note_cut_short()),
+        Some(hook) => hook().inspect_err(|e| {
+            note_cut_short();
+            RAISED.with_borrow_mut(|raised| {
+                if let Some(raised @ None) = raised {
+                    *raised = Some(e.clone());
+                }
+            });
+        }),
         None => Ok(()),
     }
+}
+
+/// Whether the host raised an error in this thread's [`with_host_error`]
+/// (asking it again). False outside one: the error would be lost.
+fn stopped_by_host() -> bool {
+    match RAISED.with_borrow(|raised| raised.as_ref().map(Option::is_some)) {
+        None => false,
+        Some(true) => true,
+        Some(false) => match bela_par::worker_cancel_requested() {
+            Some(cancelled) => {
+                if cancelled {
+                    note_cut_short();
+                }
+                cancelled
+            }
+            None => check_host().is_err(),
+        },
+    }
+}
+
+thread_local! {
+    /// The first error the host's hook raised, while [`with_host_error`] runs.
+    static RAISED: std::cell::RefCell<Option<Option<Error>>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// The result of `f`, and the host's error (`KeyboardInterrupt`) if one was
+/// raised meanwhile: for a caller that takes any failure of `f` as "no
+/// answer", which must still end when the user stops it.
+pub fn with_host_error<T>(f: impl FnOnce() -> T) -> (T, Option<Error>) {
+    struct Restore(Option<Option<Error>>);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            RAISED.set(self.0.take());
+        }
+    }
+    let _restore = Restore(RAISED.replace(Some(None)));
+    let result = f();
+    (result, RAISED.take().flatten())
 }
 
 /// Whether `deadline` has passed, for a computation that stops itself at

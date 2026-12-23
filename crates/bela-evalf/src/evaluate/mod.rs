@@ -507,6 +507,8 @@ impl Evaluator<'_> {
                 return Ok(value);
             }
         }
+        // More digits take longer, about with the square of their number.
+        bela_par::work::charge_with(|| (prec.clamp(0, 1 << 20) as usize / 256).pow(2));
         let r = match self.evalf_table(x, prec, o) {
             Some(r) => r?,
             None => self.evalf_fallback(x, prec, o)?,

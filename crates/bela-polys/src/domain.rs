@@ -557,6 +557,7 @@ pub fn int_gcdex(a: &BigInt, b: &BigInt) -> (BigInt, BigInt, BigInt) {
 mod arith;
 mod convert;
 mod division;
+pub(crate) use division::within_work;
 mod rational;
 mod unify;
 pub mod wide;
