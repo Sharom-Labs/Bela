@@ -33,11 +33,14 @@ use crate::traverse::post_order;
 use crate::build::concrete::iab;
 use crate::build::summation_support::{has, is_nan, truthy, unsupported};
 
+pub(crate) mod definite;
 pub(crate) mod digamma;
 pub mod direct;
 pub(crate) mod exceptions;
+pub(crate) mod harmonic;
 pub mod hypergeometric;
 mod illegal;
+mod raised_parameters;
 pub mod residues;
 pub mod symbolic;
 pub mod telescoping;
@@ -87,6 +90,8 @@ pub(crate) enum Hyper {
         /// `combsimp(f).subs(i, 0)*hyperexpand(h)`, or why it couldn't be
         /// expanded.
         res: std::result::Result<Expr, Error>,
+        /// The parameters `ap`, `bq`, the argument, and the first factor.
+        series: (Vec<Expr>, Vec<Expr>, Expr, Expr),
         f0: Expr,
         cond: Expr,
         numeric: bool,
@@ -369,19 +374,40 @@ impl SummationsContext for crate::Context {
         if let Some(value) = self.try_rational_gosper_sum(f, i, a, b) {
             return Ok(Some(value));
         }
-        let value = self.eval_sum_symbolic(&self.expand_(f), i, a, b)?;
+        if let Some(value) = self.harmonic_sum(f, i, a, b)? {
+            return Ok(Some(value));
+        }
+        let value = match held(self.definite_sum(f, i, a, b).map(Some))? {
+            Some(definite::Definite::Value(value)) => Some(value),
+            Some(definite::Definite::Open) => return Ok(None),
+            Some(definite::Definite::Other) | None => {
+                held(self.eval_sum_symbolic(&self.expand_(f), i, a, b))?
+            }
+        };
         if value.is_some() {
             return Ok(value);
         }
         // Last, and for the whole term only: the sum of a telescoping one is a
         // rational function, but its parts have digamma values.
-        if let Some(value) = self.digamma_sum(&self.expand_(f), i, a, b)? {
+        if let Some(value) = held(self.digamma_sum(&self.expand_(f), i, a, b))? {
             return Ok(Some(value));
         }
         if definite {
             return Ok(Some(self.eval_sum_direct(f, i, a, b)?));
         }
         Ok(None)
+    }
+}
+
+/// A method that meets something without an implementation has no answer; the
+/// sum itself is still one.
+fn held<T>(found: Result<Option<T>>) -> Result<Option<T>> {
+    match found {
+        Err(Error::Unsupported(_)) => {
+            let _ = crate::build::take_pending_error();
+            Ok(None)
+        }
+        found => found,
     }
 }
 

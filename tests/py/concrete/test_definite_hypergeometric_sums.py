@@ -1,0 +1,101 @@
+"""Sums of hypergeometric terms over their whole support."""
+
+import pytest
+
+from sympy_bela.sympy import (
+    Abs, Contains, Integer, Naturals0, Piecewise, Rational, S, Sum, Symbol, asinh, binomial, factorial,
+    gamma, oo, pi, summation, symbols,
+)
+
+k, n, x = symbols("k n x")
+N = Symbol("N", integer=True, nonnegative=True)
+M = Symbol("M", integer=True, positive=True)
+
+
+def direct(term, stop, symbol, value):
+    term = term.subs(symbol, value)
+    top = stop.subs(symbol, value)
+    return sum((term.subs(k, j) for j in range(int(top) + 1)), Integer(0))
+
+
+TERMS = [
+    binomial(N, k),
+    k * binomial(N, k),
+    k**2 * binomial(N, k),
+    2**k * binomial(N, k),
+    binomial(N, k) ** 2,
+    k * binomial(N, k) ** 2,
+    k**2 * binomial(N, k) ** 2,
+    (-1) ** k * binomial(N, k),
+    (-1) ** k * binomial(N, k) ** 2,
+    (-1) ** k * binomial(N, k) / (k + 1),
+    binomial(N, k) / (k + 1),
+    binomial(2 * N, 2 * k),
+    binomial(2 * k, k) * binomial(2 * N - 2 * k, N - k),
+    (-1) ** k * binomial(N, k) * binomial(2 * N - 2 * k, N),
+    (-1) ** k * binomial(N, k) * binomial(2 * k, k) / 4**k,
+]
+
+
+@pytest.mark.parametrize("term", TERMS, ids=str)
+def test_closed_form_from_zero_on(term):
+    value = summation(term, (k, 0, N))
+    assert not value.has(Sum)
+    for j in range(8):
+        there = value.subs(N, j).doit()
+        assert abs((there - direct(term, N, N, j)).evalf()) < 1e-9
+
+
+def test_dixon():
+    term = (-1) ** k * binomial(2 * N, k) ** 3
+    value = summation(term, (k, 0, 2 * N))
+    assert not value.has(Sum)
+    for j in range(5):
+        assert value.subs(N, j).doit() == direct(term, 2 * N, N, j)
+
+
+@pytest.mark.parametrize("term", [
+    binomial(n, k), 2**k * binomial(n, k), k * binomial(n, k), binomial(n, k) ** 2,
+], ids=str)
+def test_plain_symbol_has_the_exact_condition(term):
+    value = summation(term, (k, 0, n))
+    assert isinstance(value, Piecewise)
+    assert value.args[0].cond == Contains(n, Naturals0)
+    for j in range(6):
+        assert value.subs(n, j).doit() == direct(term, n, n, j)
+    # Sums to -1 are empty, and the closed form isn't zero there.
+    assert value.subs(n, -1).doit() == 0
+    assert value.subs(n, S.Half).has(Sum)
+
+
+def test_integer_symbol():
+    i = Symbol("i", integer=True)
+    value = summation(2**k * binomial(i, k), (k, 0, i))
+    assert value.subs(i, 4) == 81
+    assert value.subs(i, 0) == 1
+    assert value.subs(i, -1).doit() == 0
+
+
+def test_parameter():
+    value = summation(x**k * binomial(N, k), (k, 0, N))
+    for j in range(5):
+        assert (value.subs(N, j) - (1 + x) ** j).expand() == 0
+
+
+@pytest.mark.parametrize("term, value", [
+    (1 / (k**2 * binomial(2 * k, k)), pi**2 / 18),
+    ((-1) ** k / (k**2 * binomial(2 * k, k)), -2 * asinh(S.Half) ** 2),
+], ids=str)
+def test_infinite(term, value):
+    assert abs((summation(term, (k, 1, oo)) - value).evalf()) < 1e-12
+
+
+@pytest.mark.parametrize("term, start", [
+    (1 / (k**3 * binomial(2 * k, k)), 1),
+    (factorial(k) ** 3 / factorial(3 * k), 0),
+    (gamma(k + Rational(1, 3)) / factorial(k) / (k + 2) ** 2 / 5**k, 0),
+], ids=str)
+def test_series_without_a_formula_do_not_raise(term, start):
+    value = summation(term, (k, start, oo))
+    partial = sum(term.subs(k, j).evalf(20) for j in range(start, start + 40))
+    assert Abs(value.evalf() - partial) < 1e-9

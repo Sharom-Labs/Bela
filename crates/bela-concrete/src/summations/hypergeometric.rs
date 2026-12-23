@@ -164,6 +164,7 @@ impl SummationsHypergeometricContext for crate::Context {
                     cond,
                     numeric,
                     unsure,
+                    series,
                     ..
                 } = &h
                 else {
@@ -192,13 +193,29 @@ impl SummationsHypergeometricContext for crate::Context {
                     }
                     return Ok(None);
                 }
-                let (r, c) = parts(&h)?;
+                // Without a formula the value is the function itself.
+                let r = match (res, series) {
+                    (Err(Error::Unsupported(_)), (ap, bq, x, f0)) => {
+                        let value = match super::raised_parameters::value(self, ap, bq, x)? {
+                            Some(value) => value,
+                            None => unexpanded(self, ap, bq, x),
+                        };
+                        self.mul_(vec![f0.clone(), value])
+                    }
+                    _ => res.clone()?,
+                };
                 Ok(Some(
-                    self.piecewise_new(vec![(r, c), (old_sum()?, t)], true)?,
+                    self.piecewise_new(vec![(r, cond.clone()), (old_sum()?, t)], true)?,
                 ))
             }
         }
     }
+}
+
+/// `hyper(ap, bq, z)`, not expanded.
+pub(super) fn unexpanded(c: &crate::Context, ap: &[Expr], bq: &[Expr], z: &Expr) -> Expr {
+    let list = |v: &[Expr]| c.tuple_(v.to_vec());
+    c.func_(Func::Hyper, vec![list(ap), list(bq), z.clone()])
 }
 
 /// `Context` methods of this module (an extension trait: inherent
@@ -311,7 +328,7 @@ impl SummationsHypergeometricContextInternal for crate::Context {
         let res = match self.hyperexpand_hyper(&ap, &bq, &x) {
             // `*` with bounds is `AccumBounds.__mul__`.
             Ok(h) if crate::calculus::accumbounds::is_accum(&h) => Ok(self.py_mul(&f0r, &h)?),
-            Ok(h) => Ok(self.mul_(vec![f0r, h])),
+            Ok(h) => Ok(self.mul_(vec![f0r.clone(), h])),
             Err(e @ Error::Unsupported(_)) => Err(e),
             Err(e) => return Err(e),
         };
@@ -325,6 +342,7 @@ impl SummationsHypergeometricContextInternal for crate::Context {
         }
         Ok(Some(Hyper::Series {
             res,
+            series: (ap, bq, x, f0r),
             f0,
             cond,
             numeric,

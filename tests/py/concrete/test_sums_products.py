@@ -504,9 +504,19 @@ def test_same_as_sympy(mode, src, sympy_reference):
 
 
 @pytest.mark.parametrize(("mode", "src"), HELD_FINITE_SUMS)
-def test_binomial_sums_without_a_tail_formula_keep_the_original_sum(mode, src):
+def test_binomial_sums_keep_the_original_sum_where_no_formula_holds(mode, src):
     ns = dict(namespace(sympy_bela, mode))
-    assert eval(src, ns) == eval(src.replace("summation(", "Sum(", 1), ns)
+    original = eval(src.replace("summation(", "Sum(", 1), ns)
+    value = eval(src, ns)
+    if value == original:
+        return
+    # A closed form for the integers from 0 on, and the sum for the others.
+    assert isinstance(value, sympy_bela.Piecewise)
+    assert value.args[-1].args == (original, True)
+    (_, _, stop), = original.limits
+    for j in range(6):
+        there = value.subs(stop, j).doit()
+        assert (there - original.subs(stop, j).doit()).expand() == 0
 
 
 @pytest.mark.parametrize(("mode", "src"), UNSUPPORTED)

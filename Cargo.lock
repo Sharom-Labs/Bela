@@ -254,10 +254,12 @@ dependencies = [
  "bela-series",
  "bela-sets",
  "bela-simplify",
+ "bela-solvers",
  "bela-special",
  "bela-stats",
  "bela-vector",
  "num-bigint",
+ "num-complex",
  "num-rational",
  "num-traits",
 ]

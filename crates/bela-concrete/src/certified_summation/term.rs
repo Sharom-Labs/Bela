@@ -8,20 +8,41 @@ use super::{
     algebra::{Answer, P, Q, Ring, int, integer, rational, scalar},
 };
 
-/// a*n + b*k + c. Only k slopes 0 and ±1 are admitted, so all
-/// support bounds and all numerator domain tests are integer affine.
+/// a*n + b*k + c. The reciprocals of factorials with `b != 0` bound the support.
 #[derive(Clone, Copy, Debug)]
 pub(super) struct Affine(i64, i64, i64);
 
+/// The summation range as bounds free of k.
+pub(super) struct Range {
+    low: Affine,
+    high: Affine,
+}
+
+impl Range {
+    /// `None` unless the range is `c..=a*n + d` with `a >= 1`, `d >= 0`, and
+    /// `0 <= c <= d + 1`.
+    pub(super) fn new(low: Affine, high: Affine) -> Option<Self> {
+        let whole = low.0 == 0 && low.1 == 0 && high.1 == 0 && low.2 >= 0;
+        (whole && high.0 >= 1 && high.2 >= 0 && low.2 <= high.2 + 1)
+            .then_some(Self { low, high })
+    }
+
+    /// Whether `e >= 0` for all n >= 0 and k in the range.
+    fn nonnegative(&self, e: Affine) -> bool {
+        let end = if e.1 >= 0 { self.low } else { self.high };
+        e.0 + e.1 * end.0 >= 0 && e.2 + e.1 * end.2 >= 0
+    }
+}
+
 impl Affine {
     fn bounded(self) -> Answer<Self> {
-        if self.0.abs() <= 4 && self.1.abs() <= 1 && self.2.abs() <= 64 {
+        if self.0.abs() <= 4 && self.1.abs() <= 4 && self.2.abs() <= 64 {
             Ok(self)
         } else {
             Err(Failure::Domain)
         }
     }
-    fn read(ring: &Ring<'_>, e: &Expr, k: usize) -> Answer<Self> {
+    pub(super) fn read(ring: &Ring<'_>, e: &Expr, k: usize) -> Answer<Self> {
         let mut out = Self(0, 0, 0);
         for (m, c) in ring.parse(e)?.terms.iter() {
             let q = scalar(c);
@@ -61,10 +82,22 @@ impl Affine {
     }
 }
 
+/// `(a*n + c)/q`.
+struct Bound(Affine, i64);
+
+impl Bound {
+    fn whole(&self, n: i64) -> Answer<i64> {
+        if self.1 == 1 { Ok(self.0.eval(n, 0)) } else { Err(Failure::Domain) }
+    }
+}
+
 #[derive(Clone, Copy)]
 pub(super) struct Factor {
     arg: Affine,
     reciprocal: bool,
+    /// For `p/q`, no integer, the rising factorial `(p/q)_arg` in place of
+    /// `arg!`. It is defined and not zero for every integer.
+    start: Option<(i64, i64)>,
 }
 
 #[derive(Clone)]
@@ -81,6 +114,28 @@ pub(super) struct Term {
 
 impl Term {
     pub(super) fn parse(ring: &Ring<'_>, e: &Expr, k: usize) -> Answer<Self> {
+        let out = Self::parse_with(ring, e, k, None)?;
+        if out.kernel.factors.iter().any(|f| f.arg.1.abs() > 1) {
+            return Err(Failure::Domain);
+        }
+        Ok(out)
+    }
+
+    /// The term within a summation range, which its support must not leave.
+    pub(super) fn parse_in(ring: &Ring<'_>, e: &Expr, k: usize, range: &Range) -> Answer<Self> {
+        let out = Self::parse_with(ring, e, k, Some(range))?;
+        out.kernel.finite_domain()?;
+        let (lo, hi) = out.kernel.bounds();
+        let inside = lo
+            .iter()
+            .any(|Bound(l, q)| l.0 >= 0 && l.2 >= range.low.2 * q)
+            && hi
+                .iter()
+                .any(|Bound(h, q)| range.high.0 * q >= h.0 && range.high.2 * q >= h.2);
+        if inside { Ok(out) } else { Err(Failure::Domain) }
+    }
+
+    fn parse_with(ring: &Ring<'_>, e: &Expr, k: usize, range: Option<&Range>) -> Answer<Self> {
         let mut out = Self {
             kernel: Kernel {
                 a: Q::one(),
@@ -89,16 +144,48 @@ impl Term {
             },
             weight: ring.one(),
         };
-        out.read(ring, e, 1, k, &mut 128, 0)?;
+        out.read(ring, e, 1, (k, range), &mut 128, 0)?;
         if out.weight.is_zero() {
             return Err(Failure::Domain);
+        }
+        if range.is_some() {
+            out.kernel.cancel();
         }
         if out.weight.degree(k) > 12 || out.weight.degree(0) > 12 {
             return Err(Failure::Budget);
         }
         Ok(out)
     }
+    /// `arg!**power`. For an `arg = q*m + r` with `m = ±k + ...`, this is
+    /// `r!*q**(q*m)` times the rising factorials of length `m` from
+    /// `(r + 1)/q, ..., (r + q)/q`, one of which is `m!`: only that one bounds
+    /// the support.
+    fn split(&mut self, arg: Affine, power: i64) -> Answer<()> {
+        let q = arg.1.abs();
+        if q < 2 || arg.0 % q != 0 {
+            return self.factor(arg, power);
+        }
+        let r = arg.2.rem_euclid(q);
+        let m = Affine(arg.0 / q, arg.1 / q, (arg.2 - r) / q);
+        let scale = int(q).pow((q * power) as i32);
+        self.kernel.a *= scale.pow(m.0 as i32);
+        self.kernel.b *= scale.pow(m.1 as i32);
+        let front = Q::from_integer((1..=r).map(BigInt::from).product());
+        let front = front.pow(power as i32) * scale.pow(m.2 as i32);
+        self.weight = self.weight.mul_ground(&Coef::Rat(front));
+        for j in 1..=q {
+            if r + j == q {
+                self.factor(m, power)?;
+            } else {
+                self.push(m, power, Some((r + j, q)))?;
+            }
+        }
+        Ok(())
+    }
     fn factor(&mut self, arg: Affine, power: i64) -> Answer<()> {
+        self.push(arg, power, None)
+    }
+    fn push(&mut self, arg: Affine, power: i64, start: Option<(i64, i64)>) -> Answer<()> {
         let count = power.unsigned_abs() as usize;
         if self.kernel.factors.len() + count > 24 {
             return Err(Failure::Budget);
@@ -106,6 +193,7 @@ impl Term {
         self.kernel.factors.extend((0..count).map(|_| Factor {
             arg,
             reciprocal: power < 0,
+            start,
         }));
         Ok(())
     }
@@ -114,7 +202,7 @@ impl Term {
         ring: &Ring<'_>,
         e: &Expr,
         power: i64,
-        k: usize,
+        (k, range): (usize, Option<&Range>),
         fuel: &mut usize,
         depth: usize,
     ) -> Answer<()> {
@@ -125,7 +213,7 @@ impl Term {
         match e.node() {
             Node::Mul(args) => {
                 for v in args {
-                    self.read(ring, v, power, k, fuel, depth + 1)?;
+                    self.read(ring, v, power, (k, range), fuel, depth + 1)?;
                 }
                 Ok(())
             }
@@ -134,7 +222,7 @@ impl Term {
                     .unwrap()
                     .checked_mul(power)
                     .ok_or(Failure::Budget)?;
-                self.read(ring, a, exp, k, fuel, depth + 1)
+                self.read(ring, a, exp, (k, range), fuel, depth + 1)
             }
             Node::Pow([a, b]) => {
                 let q = rational(a)
@@ -155,11 +243,30 @@ impl Term {
                 ring.bound(&self.weight)
             }
             Node::Func(Func::Factorial, args) if args.len() == 1 => {
-                self.factor(Affine::read(ring, &args[0], k)?, power)
+                let arg = Affine::read(ring, &args[0], k)?;
+                if range.is_some_and(|range| range.nonnegative(arg)) {
+                    self.split(arg, power)
+                } else {
+                    self.factor(arg, power)
+                }
             }
             Node::Func(Func::Binomial, args) if args.len() == 2 => {
                 let top = Affine::read(ring, &args[0], k)?;
                 let bottom = Affine::read(ring, &args[1], k)?;
+                if let Some(range) = range {
+                    // Within the range the factorials are the binomial
+                    // coefficient if its top isn't negative. In a
+                    // denominator it must have no zero there.
+                    let rest = top.sub(bottom)?;
+                    if !range.nonnegative(top)
+                        || power < 0 && !(range.nonnegative(bottom) && range.nonnegative(rest))
+                    {
+                        return Err(Failure::Domain);
+                    }
+                    self.split(bottom, -power)?;
+                    self.split(rest, -power)?;
+                    return self.split(top, power);
+                }
                 if power <= 0 {
                     return Err(Failure::Domain);
                 }
@@ -242,7 +349,11 @@ impl Kernel {
             let put_in_p = (d >= 0) != to.reciprocal;
             let target = if put_in_p { &mut p } else { &mut q };
             for c in (from.arg.2.min(to.arg.2) + 1)..=from.arg.2.max(to.arg.2) {
-                *target = ring.product(target, &Affine(from.arg.0, from.arg.1, c).expr(ring, k))?;
+                let mut next = Affine(from.arg.0, from.arg.1, c).expr(ring, k);
+                if let Some((p, q)) = from.start {
+                    next = next.add(&ring.ground(int(p) / int(q) - int(1)));
+                }
+                *target = ring.product(target, &next)?;
             }
         }
         if q.is_zero() {
@@ -251,16 +362,44 @@ impl Kernel {
         Ok((p, q))
     }
 
-    fn bounds(&self) -> (Vec<Affine>, Vec<Affine>) {
+    /// Leave out pairs of a factorial and its reciprocal, which are defined
+    /// within the range.
+    fn cancel(&mut self) {
+        let mut i = 0;
+        while i < self.factors.len() {
+            let f = self.factors[i];
+            let pair = self.factors.iter().position(|g| {
+                (g.arg.0, g.arg.1, g.arg.2) == (f.arg.0, f.arg.1, f.arg.2)
+                    && g.start == f.start
+                    && g.reciprocal
+            });
+            match pair.filter(|_| !f.reciprocal) {
+                Some(j) => {
+                    self.factors.swap_remove(i.max(j));
+                    self.factors.swap_remove(i.min(j));
+                    i = 0;
+                }
+                None => i += 1,
+            }
+        }
+    }
+
+    /// Bounds of the support, each `arg/q` for a factorial with the slope
+    /// `q` or `-q`.
+    fn bounds(&self) -> (Vec<Bound>, Vec<Bound>) {
         let mut lo = vec![];
         let mut hi = vec![];
-        for f in self.factors.iter().filter(|f| f.reciprocal) {
+        for f in self
+            .factors
+            .iter()
+            .filter(|f| f.reciprocal && f.start.is_none())
+        {
             let Affine(a, b, c) = f.arg;
-            if b == 1 {
-                lo.push(Affine(-a, 0, -c));
+            if b > 0 {
+                lo.push(Bound(Affine(-a, 0, -c), b));
             }
-            if b == -1 {
-                hi.push(Affine(a, 0, c));
+            if b < 0 {
+                hi.push(Bound(Affine(a, 0, c), -b));
             }
         }
         (lo, hi)
@@ -268,19 +407,21 @@ impl Kernel {
 
     pub(super) fn finite_domain(&self) -> Answer<()> {
         let (lo, hi) = self.bounds();
-        let ge_zero = |a: i64, c: i64| a >= 0 && c >= 0;
         if lo.is_empty() || hi.is_empty() {
             return Err(Failure::Domain);
         }
         for f in &self.factors {
             let Affine(a, b, c) = f.arg;
-            if f.reciprocal && b != 0 {
+            // The reciprocal is zero for the negative integers.
+            if f.reciprocal || f.start.is_some() {
                 continue;
             }
+            let at_least_zero =
+                |Bound(e, q): &Bound| a * q + b * e.0 >= 0 && c * q + b * e.2 >= 0;
             let ok = match b {
-                1 => lo.iter().any(|l| ge_zero(a + l.0, c + l.2)),
-                -1 => hi.iter().any(|u| ge_zero(a - u.0, c - u.2)),
-                _ => ge_zero(a, c),
+                1.. => lo.iter().any(at_least_zero),
+                0 => a >= 0 && c >= 0,
+                _ => hi.iter().any(at_least_zero),
             };
             if !ok {
                 return Err(Failure::Domain);
@@ -293,12 +434,16 @@ impl Kernel {
         let (lo, hi) = self.bounds();
         let lo = lo
             .into_iter()
-            .map(|f| f.eval(n, 0))
+            .map(|b| b.whole(n))
+            .collect::<Answer<Vec<_>>>()?
+            .into_iter()
             .max()
             .ok_or(Failure::Domain)?;
         let hi = hi
             .into_iter()
-            .map(|f| f.eval(n, 0))
+            .map(|b| b.whole(n))
+            .collect::<Answer<Vec<_>>>()?
+            .into_iter()
             .min()
             .ok_or(Failure::Domain)?;
         if hi - lo > 512 || lo.abs() > 512 || hi.abs() > 512 {
@@ -310,6 +455,9 @@ impl Kernel {
             let mut val = self.a.pow(n as i32) * self.b.pow(k as i32);
             for f in &self.factors {
                 let arg = f.arg.eval(n, k);
+                if f.start.is_some() {
+                    return Err(Failure::Domain);
+                }
                 if !(0..=512).contains(&arg) {
                     return Err(Failure::Budget);
                 }
