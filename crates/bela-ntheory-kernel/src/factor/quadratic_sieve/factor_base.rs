@@ -21,7 +21,7 @@ pub(super) struct FactorBase {
 /// 2019).
 #[inline]
 pub(super) fn divides(magic: u64, n: u32) -> bool {
-    u64::from(n).wrapping_mul(magic) <= magic - 1
+    u64::from(n).wrapping_mul(magic) < magic
 }
 
 /// What building the factor base found.
