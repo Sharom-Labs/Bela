@@ -75,6 +75,21 @@ Extra options on SymPy operations use `bela=`. For example,
 `solve(expr, x, bela={"conditions": True})` attaches the input's definedness
 premises to the ordinary result. Calls without `bela=` do not opt in.
 
+`sympy.integrals.transforms` also has the unilateral z-transform, which SymPy
+lacks. `z_transform(f, n, z)` returns `(F, R, cond)` for the sum of
+`f(n)*z**(-n)` over `n >= 0`, which converges for `abs(z) > R`, and
+`noconds=True` returns `F` alone. `inverse_z_transform(F, z, n)` returns the
+sequence for `n >= 0`:
+
+```python
+from sympy import symbols
+from sympy.integrals.transforms import inverse_z_transform, z_transform
+
+n, z, a = symbols("n z a")
+z_transform(a**n, n, z)  # (z/(-a + z), Abs(a), True)
+inverse_z_transform(z / (z - 1) ** 2, z, n)  # n
+```
+
 ## Exact comparisons and domain information
 
 - `Min` and `Max` compare a binary `Float` and an exact rational by their
