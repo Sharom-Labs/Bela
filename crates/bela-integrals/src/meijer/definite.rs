@@ -15,6 +15,28 @@ use crate::prelude::*;
 #[allow(unused_imports)]
 use bela_simplify::prelude::*;
 
+/// `e` with the comparisons of a symbol in `sizes` turned around, so that
+/// `size < 1` is `s > -1` and not `-s < 1` once `size` is replaced by `-s`.
+pub(crate) fn turn_comparisons(c: &crate::Context, e: &Expr, sizes: &[Expr]) -> Result<Expr> {
+    use crate::Compound::{GreaterThan, LessThan, StrictGreaterThan, StrictLessThan};
+    c.replace_bottom_up(e, &mut |n| {
+        let Node::Compound(kind, sides) = n.node() else {
+            return Ok(None);
+        };
+        let turned = match kind {
+            LessThan => GreaterThan,
+            GreaterThan => LessThan,
+            StrictLessThan => StrictGreaterThan,
+            StrictGreaterThan => StrictLessThan,
+            _ => return Ok(None),
+        };
+        if !sizes.contains(&sides[0]) {
+            return Ok(None);
+        }
+        c.relational(turned, &c.neg_(&sides[0]), &c.neg_(&sides[1])).map(Some)
+    })
+}
+
 /// `isinstance(e, HyperbolicFunction)`.
 fn is_hyperbolic(e: &Expr) -> bool {
     matches!(
@@ -282,6 +304,29 @@ impl MeijerDefiniteContext for crate::Context {
             )
         }) {
             return Ok(None);
+        }
+        // The polar arithmetic of the rewrites, of their conditions, and of
+        // hyperexpand gives a symbol the argument 0, so a negative one is
+        // minus a positive one.
+        let (mut signs, mut undo) = (vec![], vec![]);
+        for s in self.free_symbols_sorted(&self.tuple(&[f.clone(), a.clone(), b.clone()])?) {
+            if s != *x && facts(&s).negative() == Some(true) {
+                let size = self.dummy(None, &[(Fact::Positive, true)], None)?;
+                signs.push((s.clone(), self.neg_(&size)));
+                undo.push((size, self.neg_(&s)));
+            }
+        }
+        if !signs.is_empty() {
+            let [f, a, b] = [f, a, b].map(|e| self.subs_dict(e, &signs));
+            let Some((value, condition)) = self.meijerint_definite(&f?, x, &a?, &b?)? else {
+                return Ok(None);
+            };
+            let sizes: Vec<Expr> = undo.iter().map(|(size, _)| size.clone()).collect();
+            let condition = turn_comparisons(self, &condition, &sizes)?;
+            return Ok(Some((
+                self.subs_dict(&value, &undo)?,
+                self.subs_dict(&condition, &undo)?,
+            )));
         }
         let (f_, x_, a_, b_) = (f, x, a, b);
         // Let's use a dummy in case any of the boundaries has x.

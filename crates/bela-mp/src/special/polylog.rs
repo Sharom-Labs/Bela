@@ -5,7 +5,7 @@
 use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock};
 
-use super::ctx::{PrecGuard, R, RND, prec, set_prec, value_err};
+use super::ctx::{Er, PrecGuard, R, RND, prec, set_prec, value_err};
 use super::elem::{bernoulli, exp, fac, fadd, fneg_exact, gamma, harmonic, ln, sin, wrap};
 use super::gammainc::gammainc_v;
 use super::value::V;
@@ -16,6 +16,16 @@ use crate::mpc::{Mpc, mpc_atan};
 use crate::mpf::{MpResult, Mpf, Rnd};
 use crate::quadrature::{QVal, quadts};
 
+/// Count one term of a series as work; an error once the work is used up.
+/// Near the unit circle a series can need millions of terms.
+fn count_term() -> R<()> {
+    if bela_par::work::stop() {
+        return Err(Er::NoConv("work limit reached"));
+    }
+    bela_par::work::charge_with(|| 4 * (1 + (prec() / 256).unsigned_abs() as usize));
+    Ok(())
+}
+
 /// `polylog_series(ctx, s, z)`.
 fn polylog_series(s: &V, z: &V) -> R<V> {
     let tol = V::eps().pos();
@@ -23,6 +33,7 @@ fn polylog_series(s: &V, z: &V) -> R<V> {
     let mut k: i64 = 1;
     let mut zk = z.clone();
     loop {
+        count_term()?;
         let term = zk.div(&V::int(k).pow(s)?)?;
         l = &l + &term;
         if term.abs().lt(&tol) {
@@ -98,6 +109,7 @@ fn polylog_unitcircle(n: i64, z: &V) -> R<V> {
         let mut logmz = V::one();
         let mut m: i64 = 0;
         loop {
+            count_term()?;
             if n - m != 1 {
                 let term = (zeta(&V::int(n - m), &V::int(1))? * &logmz).div(&fac(&V::int(m))?)?;
                 if term.truthy() && term.abs().lt(&tol) {
@@ -117,6 +129,7 @@ fn polylog_unitcircle(n: i64, z: &V) -> R<V> {
         let mut logkz = V::one();
         let mut k: i64 = 0;
         loop {
+            count_term()?;
             let b = bernoulli(k - n + 1)?;
             if b.truthy() {
                 let term = (&b * &logkz).div(&(fac(&V::int(k))? * (k - n + 1)))?;
@@ -153,6 +166,7 @@ fn polylog_general(s: &V, z: &V) -> R<V> {
     let mut t = V::int(1);
     let mut k: i64 = 0;
     loop {
+        count_term()?;
         let term = zeta(&(s - k), &V::int(1))? * &t;
         if term.abs().lt(&V::eps()) {
             break;

@@ -23,6 +23,9 @@ use crate::build::power_options::Combine;
 use crate::build::predicates::ExprKind;
 use crate::build::summation_support::{has, is_nan, unsupported};
 
+mod infinite;
+use infinite::InfiniteProductsContext as _;
+
 /// `Context` methods of this module (an extension trait: inherent
 /// methods cannot be added to the kernel's type from this crate).
 pub(crate) trait ProductsContextInternal {
@@ -140,13 +143,19 @@ impl ProductsContextInternal for crate::Context {
         if let Some(r) = self.eval_product_delta(term, k, a, n)? {
             return Ok(Some(r));
         }
+        if *n == self.oo()
+            && let Some(value) = self.infinite_product(term, k, a)?
+        {
+            return Ok(Some(value));
+        }
         let dif = self.sub_(n, a);
         let definite = matches!(dif.as_number(), Some(Number::Integer(_)));
         if definite && self.is_lt(&dif, &self.int(100)) == Some(true) {
             return Ok(Some(self.eval_product_direct(term, k, a, n)?));
         }
         let kk = [k.clone()];
-        if self.is_expr_kind(term, &kk, ExprKind::Polynomial) == Some(true) {
+        // The rising factorials have no value for an infinite number of factors.
+        if *n != self.oo() && self.is_expr_kind(term, &kk, ExprKind::Polynomial) == Some(true) {
             let poly = self.poly_new(term, &kk, None)?;
             let raw = self.roots_poly(&poly, bela_polytools::roots::RootsOpts::default(), true)?;
             let mut big_a = one.clone();
@@ -160,11 +169,7 @@ impl ProductsContextInternal for crate::Context {
                 q = self.mul_(vec![q, self.pow_(&self.sub_(n, &r), &mm)]);
             }
             if m_total < self.poly_degree(&poly, 0).unwrap_or(0) {
-                // SymPy then multiplies by Product(Poly, ...).doit(), which
-                // raises AttributeError.
-                return Err(unsupported(
-                    "a product over a polynomial with unknown roots",
-                ));
+                return Ok(None);
             }
             let lc = self.poly_lc(&poly);
             let r = self.mul_(vec![self.pow_(&lc, &count()), big_a]);
@@ -176,6 +181,43 @@ impl ProductsContextInternal for crate::Context {
                 if let Node::Mul(_) = factored.node() {
                     return self.eval_product(&factored, k, a, n);
                 }
+            }
+            Node::Mul(_) if *n == self.oo() => {
+                // Partial products of the factors may only be taken apart when
+                // all but one of them converge to a number that isn't zero.
+                let kk = std::slice::from_ref(k);
+                let (rational, others): (Vec<Expr>, Vec<Expr>) = sympy_args(term)
+                    .into_iter()
+                    .partition(|x| self.is_expr_kind(x, kk, ExprKind::RationalFunction) == Some(true));
+                let rational = self.mul_(rational);
+                let mut factors = others;
+                if !rational.is_one() {
+                    factors.push(rational);
+                }
+                if factors.len() < 2 {
+                    return Ok(None);
+                }
+                let (mut values, mut held) = (vec![], vec![]);
+                for t in factors {
+                    match self.eval_product(&t, k, a, n)? {
+                        Some(p)
+                            if facts(&p).zero() == Some(false)
+                                && facts(&p).finite() == Some(true) =>
+                        {
+                            values.push(p);
+                        }
+                        _ => held.push(t),
+                    }
+                }
+                if values.is_empty() {
+                    return Ok(None);
+                }
+                if !held.is_empty() {
+                    let lim = self.make_tuple_arg(&[k.clone(), a.clone(), n.clone()])?;
+                    let held = self.mul_(held);
+                    values.push(self.limits_new_(Compound::Product, &held, vec![lim], 1)?);
+                }
+                return Ok(Some(self.mul_(values)));
             }
             Node::Mul(_) => {
                 let (with_k, without): (Vec<Expr>, Vec<Expr>) =
@@ -218,7 +260,9 @@ impl ProductsContextInternal for crate::Context {
                     && (facts(ex).integer() == Some(true)
                         || facts(base).positive() == Some(true))
                 {
-                    if let Some(p) = self.eval_product(base, k, a, n)? {
+                    if let Some(p) = self.eval_product(base, k, a, n)?
+                        && (!p.is_zero() || facts(ex).positive() == Some(true))
+                    {
                         return Ok(Some(self.pow_(&p, ex)));
                     }
                 }

@@ -14,7 +14,6 @@ bela-sets.workspace = true
 bela-core.workspace = true
 bela-mp.workspace = true
 bela-ntheory.workspace = true
-bela-par.workspace = true
 bela-polys.workspace = true
 bela-polys-roots.workspace = true
 hashbrown = "0.17.1"

@@ -106,10 +106,11 @@ mod tests {
         assert_eq!(bela_core::diff::diff(&result.primitive, &x).unwrap(), f);
     }
 
-    /// Definite integrals and principal values keep to the other methods: an
-    /// antiderivative by the rules can jump by a multiple of `I*pi` at a pole.
+    /// An antiderivative by the rules can jump by a multiple of `I*pi` at a pole:
+    /// principal values keep to the other methods, and definite integrals take
+    /// it only where a quadrature confirms the value.
     #[test]
-    fn limits_never_see_the_rules() {
+    fn limits_do_not_trust_the_rules() {
         use bela_integrals::prelude::*;
         bela_engine::install_all();
         install();
@@ -126,11 +127,16 @@ mod tests {
             )
             .unwrap();
         assert_eq!(c.integral_principal_value(&integral).unwrap(), parse("oo"));
-        // Solved by the rules only.
+        // By the rules only, and then the value agrees with a quadrature.
         let limits = c.tuple(&[x.clone(), c.zero(), c.one()]).unwrap();
         let f = parse("sqrt(3 + sin(x))");
         let result = bela_integrals::integrate(&c, &f, &[limits]).unwrap();
-        assert!(result.to_string().contains("Integral"), "{result}");
+        assert!(!result.to_string().contains("Integral"), "{result}");
+        let (value, _) = crate::eval::numeric(&c, &result).unwrap();
+        assert!(
+            (value - 1.85882306226006).abs() < 1e-12,
+            "{result} = {value}"
+        );
     }
 
     /// The parameter values that the other methods cover stay covered.

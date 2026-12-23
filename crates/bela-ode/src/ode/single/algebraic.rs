@@ -92,7 +92,7 @@ fn nth_algebraic_solutions(p: &OdeProblem) -> Result<Option<Vec<Expr>>> {
     })?;
     let flags = SolveFlags {
         simplify: Some(false),
-        ..SolveFlags::default()
+        ..crate::ode::branches::unchecked(&p.eq, func)
     };
     let solns = solve_for(c, &subs_eqn, func, flags)?;
     let mut out = vec![];
@@ -260,7 +260,7 @@ pub(super) fn factorable_match(p: &OdeProblem) -> Result<Option<Matched>> {
         // coefficient (2*df + 1, or a Float rescaling) is not progress.
         return Ok(None);
     }
-    let roots = solve_list(c, &numerator, &df, SolveFlags::default())?;
+    let roots = solve_list(c, &numerator, &df, crate::ode::branches::unchecked(&numerator, fx))?;
     // Do not recursively dispatch a still-implicit derivative equation.
     if roots.is_empty() || roots.iter().any(|r| has(r, &df)) {
         return Ok(None);
@@ -343,12 +343,18 @@ pub(super) fn solution(p: &OdeProblem, hint: Hint, m: &Matched) -> Result<Vec<Ex
         (Hint::Factorable, Matched::Unsplit(equation)) => dsolve_default(c, equation, &p.func),
         (Hint::Factorable, Matched::Equations(eqns)) => {
             let mut sols = vec![];
+            let mut unsolved = false;
             for e in eqns {
                 match dsolve_default(c, e, &p.func) {
                     Ok(s) => sols.extend(s),
-                    Err(Error::NotImplemented(_)) => continue,
+                    Err(Error::NotImplemented(_)) => unsolved = true,
                     Err(e) => return Err(e),
                 }
+            }
+            if unsolved {
+                // Without the other factors, false solutions don't show that
+                // there are none.
+                sols = crate::ode::branches::without_false(c, &p.eq, &p.func, sols).solutions;
             }
             if sols.is_empty() {
                 // No factor holds the function (exp(f' - x)): SymPy's

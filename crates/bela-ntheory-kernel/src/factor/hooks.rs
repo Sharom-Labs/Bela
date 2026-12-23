@@ -22,6 +22,12 @@ pub trait Hooks {
     fn cache_add(&mut self, _n: &BigInt, _factors: &[BigInt]) {}
     /// `print(line)` for the verbose trace.
     fn print(&mut self, _line: String) {}
+    /// Whether to go on: a host asks its runtime for pending signals here,
+    /// so that a long factorization answers Ctrl-C. A `false` stops the
+    /// work, and the host reports its own interruption.
+    fn keep_going(&mut self) -> bool {
+        true
+    }
 }
 
 /// Hooks without a cache or a trace.

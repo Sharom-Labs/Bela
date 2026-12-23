@@ -71,7 +71,7 @@ impl AlgDom {
 
     fn reduce(&self, f: Vec<Coef>) -> Anp {
         let m = q(&self.modulus);
-        unq(remainder(&f, &m))
+        unq(crate::domain::nonzero_division(dup_rem(&f, &m, &Dom::QQ)))
     }
 
     pub fn add(&self, a: &Anp, b: &Anp) -> Anp {
@@ -168,11 +168,8 @@ fn product(a: &Anp, b: &Anp, modulus: &[BigRational]) -> Anp {
                 .collect();
         }
     }
-    unq(remainder(&dup_mul(&q(a), &q(b), &Dom::QQ), &q(modulus)))
-}
-
-fn remainder(f: &[Coef], modulus: &[Coef]) -> Vec<Coef> {
-    bela_par::work::finished(|| dup_rem(f, modulus, &Dom::QQ)).expect("nonzero modulus")
+    let product = dup_mul(&q(a), &q(b), &Dom::QQ);
+    unq(crate::domain::nonzero_division(dup_rem(&product, &q(modulus), &Dom::QQ)))
 }
 
 #[cfg(test)]

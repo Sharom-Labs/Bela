@@ -16,9 +16,11 @@ bela-sets.workspace = true
 bela-polytools.workspace = true
 bela-matrices.workspace = true
 bela-series.workspace = true
+bela-solvers.workspace = true
 bela-core.workspace = true
 bela-polys.workspace = true
 num-bigint = "0.4"
+num-complex = "0.4"
 num-rational = "0.4"
 num-traits = "0.2.19"
 

@@ -64,10 +64,11 @@ impl Dom {
             (Coef::BigPoly(_), _) | (_, Coef::BigPoly(_)) => {
                 wide::pack_polynomial(wide::polynomial(a).add(&wide::polynomial(b)))
             }
-            (Coef::BigFrac(_), _) | (_, Coef::BigFrac(_)) => wide::pack_fraction(
+            (Coef::BigFrac(_), _) | (_, Coef::BigFrac(_)) => super::division::or_stopped(
                 wide::fraction(a)
                     .add(&wide::fraction(b))
-                    .expect("rational function arithmetic"),
+                    .map(wide::pack_fraction),
+                || self.one(),
             ),
             _ => panic!("mixed domain elements"),
         }
@@ -94,10 +95,11 @@ impl Dom {
             (Coef::BigPoly(_), _) | (_, Coef::BigPoly(_)) => {
                 wide::pack_polynomial(wide::polynomial(a).sub(&wide::polynomial(b)))
             }
-            (Coef::BigFrac(_), _) | (_, Coef::BigFrac(_)) => wide::pack_fraction(
+            (Coef::BigFrac(_), _) | (_, Coef::BigFrac(_)) => super::division::or_stopped(
                 wide::fraction(a)
                     .sub(&wide::fraction(b))
-                    .expect("rational function arithmetic"),
+                    .map(wide::pack_fraction),
+                || self.one(),
             ),
             _ => panic!("mixed domain elements"),
         }
@@ -151,10 +153,11 @@ impl Dom {
             (Coef::BigPoly(_), _) | (_, Coef::BigPoly(_)) => {
                 wide::pack_polynomial(wide::polynomial(a).mul(&wide::polynomial(b)))
             }
-            (Coef::BigFrac(_), _) | (_, Coef::BigFrac(_)) => wide::pack_fraction(
+            (Coef::BigFrac(_), _) | (_, Coef::BigFrac(_)) => super::division::or_stopped(
                 wide::fraction(a)
                     .mul(&wide::fraction(b))
-                    .expect("rational function arithmetic"),
+                    .map(wide::pack_fraction),
+                || self.one(),
             ),
             _ => panic!("mixed domain elements"),
         }

@@ -123,6 +123,19 @@ impl Context {
             _ => vec![ar.clone()],
         };
         let mut terms = vec![];
+        // The factors that are no polar numbers have one principal argument
+        // together: that of `-a` for a negative `a` is 0 and not 2*pi, the sum
+        // of those of -1 and `a`.
+        let known = |a: &Expr| {
+            !is_polar(a)
+                && (crate::assume::is_number(a)
+                    || facts(a).positive() == Some(true)
+                    || facts(a).negative() == Some(true))
+        };
+        let (together, args): (Vec<Expr>, Vec<Expr>) = args.into_iter().partition(known);
+        if !together.is_empty() {
+            terms.push(self.sf1(Func::Arg, &self.mul_(together)));
+        }
         for a in &args {
             if !is_polar(a) {
                 terms.push(self.sf1(Func::Arg, a));

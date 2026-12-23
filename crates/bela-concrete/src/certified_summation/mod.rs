@@ -3,6 +3,7 @@
 
 mod algebra;
 mod checker;
+mod closed_form;
 mod producer;
 mod term;
 
@@ -42,6 +43,7 @@ pub struct Telescoper {
     pub ratio: Ratio,
 }
 
+pub(crate) use closed_form::definite;
 pub use checker::{check_gosper, check_zeilberger};
 
 fn symbols(cx: &Context, term: &Expr, vars: &[&Expr]) -> Answer<()> {

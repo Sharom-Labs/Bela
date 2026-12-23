@@ -351,7 +351,55 @@ pub(super) fn polar_coefficient(c: &Context, e: &Expr) -> Result<Expr> {
             r
         })
     }
-    c.unpolarify(&lift(c, e, false)?, true)
+    let lifted = c.unpolarify(&lift(c, e, false)?, true)?;
+    let polar = |e: &Expr| {
+        crate::traverse::post_order(std::slice::from_ref(e))
+            .iter()
+            .any(crate::build::polar::is_polar)
+    };
+    // The pattern's factor in `exp(-t)`; everything else is a plain number.
+    let turn = c.exp_polar_(&c.mul_(vec![c.int(-1), c.imaginary_unit(), c.pi()]));
+    if c.make_mul_args(e).iter().any(|a| *a != turn && polar(a)) {
+        return Ok(lifted);
+    }
+    principal(c, &lifted)
+}
+
+/// A lifted product of plain factors on the sheet of their product: each
+/// factor was lifted for itself, so the arguments of `-1`, `I`, and a negative
+/// symbol can add up to more than `pi`.
+fn principal(c: &Context, e: &Expr) -> Result<Expr> {
+    let i_pi = c.mul_(vec![c.imaginary_unit(), c.pi()]);
+    let mut turns = c.zero();
+    let mut rest = vec![];
+    let mut negative = false;
+    for a in c.make_mul_args(e) {
+        match a.node() {
+            Node::Func(Func::ExpPolar, u) => {
+                turns = c.add_(vec![turns, c.div_(&u[0], &i_pi)]);
+            }
+            Node::Func(Func::PolarLift, v) if facts(&v[0]).negative() == Some(true) => {
+                turns = c.add_(vec![turns, c.one()]);
+                rest.push(c.neg_(&v[0]));
+                negative = true;
+            }
+            _ => rest.push(a),
+        }
+    }
+    let rest = c.mul_(rest);
+    let Some(angle) = turns.as_number().and_then(Number::to_big_rational) else {
+        return Ok(e.clone());
+    };
+    let one = num_rational::BigRational::from_integer(1.into());
+    let far = num_traits::Signed::abs(&angle) > one && facts(&rest).positive() == Some(true);
+    if !negative && !far {
+        return Ok(e.clone());
+    }
+    // angle - 2*k in (-1, 1]
+    let two = &one + &one;
+    let k = ((&angle - &one) / &two).ceil();
+    let angle = c.number(Number::from_big_rational(angle - two * k));
+    Ok(c.mul_(vec![c.exp_polar_(&c.mul_(vec![angle, i_pi])), rest]))
 }
 
 /// Polar denesting restricted to integration-generated monomial products.

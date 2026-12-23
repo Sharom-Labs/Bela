@@ -19,8 +19,9 @@ use crate::traverse::post_order;
 
 use super::super::methods::Attempt;
 use super::super::{has, has_node, is_integral};
+use super::definite::Stage;
+use super::with_floats::{self, without_content};
 use super::{Conds, EvalKw, IntegralHints};
-use crate::rule_based::verify::{same_value, wrong_everywhere};
 
 fn is_piecewise(e: &Expr) -> bool {
     matches!(e.node(), Node::Func(Func::Piecewise, _))
@@ -117,15 +118,6 @@ fn differs_across_zero(f: &Expr, anti: &Expr, x: &Expr) -> bool {
         )
     });
     branched || absolute(anti) && !absolute(f)
-}
-
-/// An integral that is left as it is, with constant factors in front. `None` if
-/// the only one is the content 1.0 that every polynomial with Floats has.
-fn without_content(c: &Context, integral: &Expr) -> Result<Option<Expr>> {
-    let factored = c.factor(integral, &[])?;
-    let only_one = matches!(factored.node(), Node::Mul(t)
-        if t.iter().any(crate::decimals::is_nearly_one));
-    Ok((!only_one).then_some(factored))
 }
 
 fn value_err(m: &str) -> Error {
@@ -357,6 +349,7 @@ fn parametric_endpoint(
         for (pow, log) in [(left, right), (right, left)] {
             if let Node::Pow([base, b]) = pow.node()
                 && base == x
+                && !has(b, x)
                 && finite_parameter(c, b)
                 && matches!(log.node(), Node::Func(Func::Log, args) if args.as_ref() == std::slice::from_ref(x))
             {
@@ -381,7 +374,7 @@ fn parametric_endpoint(
         return Ok(None);
     };
     match dependent.node() {
-        Node::Pow([base, b]) if base == x && finite && finite_parameter(c, b) => {
+        Node::Pow([base, b]) if base == x && !has(b, x) && finite && finite_parameter(c, b) => {
             let p = c.add_r(vec![b.clone(), one.clone()])?;
             if let Some(value) = convergence(
                 scaled(c.div_r(&c.pow_r(hi, &p)?, &p)?)?,
@@ -399,7 +392,7 @@ fn parametric_endpoint(
                 return Ok(None);
             };
             let rate = &p[0];
-            if !p[1].is_one() || !finite_parameter(c, rate) {
+            if !p[1].is_one() || has(rate, x) || !finite_parameter(c, rate) {
                 return Ok(None);
             }
             // A pole lies on [0,H] iff the rate is real and rate <= -1/H.
@@ -610,43 +603,10 @@ impl IntegralDoitContext for crate::Context {
         if facts(&function).zero() == Some(true) {
             return Ok(self.zero());
         }
-        // Definite integrals with Floats in the integrand or the limits: the
-        // methods for them lose residues and limits to rounding errors.
         if limits.iter().any(|l| l.args().len() > 1)
-            && let Some(decimals) = crate::decimals::exact_whole(self, e)
+            && let Some(value) = with_floats::definite(self, e, hints)
         {
-            let (value, used) = bela_par::work::limited(crate::decimals::WORK, || {
-                self.integral_doit(&decimals.exact, hints)
-            });
-            if let Ok(value) = value
-                && used.is_some()
-            {
-                if crate::undefined(&value) {
-                    return Ok(value);
-                }
-                let solved =
-                    |v: &Expr| !post_order(std::slice::from_ref(v)).iter().any(is_integral);
-                if solved(&value)
-                    && let Some(rounded) = decimals.rounded(self, &value)
-                {
-                    // With Floats throughout, the value has them wherever SymPy
-                    // has: taken when it is the same number.
-                    let (floats, used) = bela_par::work::limited(crate::decimals::WORK, || {
-                        crate::decimals::as_they_are(|| self.integral_doit(e, hints))
-                    });
-                    if let Ok(floats) = floats
-                        && used.is_some()
-                        && solved(&floats)
-                        && !crate::undefined(&floats)
-                        && same_value(self, &value, &floats)
-                    {
-                        return Ok(floats);
-                    }
-                    let _ = crate::build::take_pending_error();
-                    return Ok(rounded);
-                }
-            }
-            let _ = crate::build::take_pending_error();
+            return Ok(value);
         }
         let default_indefinite_search = kind == Compound::Integral
             && h.conds == Conds::Piecewise
@@ -737,13 +697,41 @@ impl IntegralDoitContext for crate::Context {
                 reps.insert(x.clone(), self.dummy(None, &[(f, true)], None)?);
             }
         }
+        let mut sizes = vec![];
+        let mut undo: ExprMap<Expr> = reps.iter().map(|(k, v)| (v.clone(), k.clone())).collect();
+        // A negative parameter is minus a positive one. The Meijer G
+        // functions' conditions on the argument of a parameter are met by
+        // positive ones, and their values are wrong for some negative ones.
+        if kind == Compound::Integral && limits.iter().all(|l| l.args().len() == 3) {
+            let bound: Vec<&Expr> = limits.iter().map(|l| &l.args()[0]).collect();
+            for s in self.free_symbols(e) {
+                if !bound.contains(&&s) && facts(&s).negative() == Some(true) {
+                    let p = self.dummy(None, &[(Fact::Positive, true)], None)?;
+                    reps.insert(s.clone(), self.neg_(&p));
+                    sizes.push(p.clone());
+                    undo.insert(p, self.neg_(&s));
+                }
+            }
+        }
         if !reps.is_empty() {
-            let undo: ExprMap<Expr> = reps.iter().map(|(k, v)| (v.clone(), k.clone())).collect();
             let replaced = self.xreplace_one(e, &reps);
             let did = if is_integral(&replaced) {
                 self.integral_doit(&replaced, hints)?
             } else {
                 self.doit(&replaced)?
+            };
+            let did = if sizes.is_empty() {
+                did
+            } else {
+                // Unevaluated: as it was, without a sign taken out.
+                let bare = self.neg_(&did);
+                let held = [&did, &bare].into_iter().find(|d| is_integral(d));
+                if held.is_some_and(|d| {
+                    d.args().len() == replaced.args().len() && d.args()[1..] == replaced.args()[1..]
+                }) {
+                    return Ok(e.clone());
+                }
+                crate::meijer::definite::turn_comparisons(self, &did, &sizes)?
             };
             return Ok(self.xreplace_one(&did, &undo));
         }
@@ -778,359 +766,411 @@ impl IntegralDoitContext for crate::Context {
                 }
             }
         }
-        let mut undone: Vec<Expr> = vec![];
-        let mut ulj = ExprSet::default();
-        for xab in limits {
-            let l = xab.args();
-            let x = &l[0];
-            let uli: ExprSet = match l.len() {
-                1 => [x.clone()].into_iter().collect(),
-                2 => self.free_symbols(&l[1]),
-                _ => {
-                    let mut s = self.free_symbols(&l[1]);
-                    s.extend(self.free_symbols(&l[2]));
-                    s
-                }
+        // Logarithms on the half line and over a quarter of a period: the
+        // other methods have long forms for some of these.
+        let transforms = kind == Compound::Integral && chosen == 0 && limits.len() == 1;
+        let by_transforms = |stage| -> Result<Option<Expr>> {
+            let [x, a, b] = limits[0].args() else {
+                return Ok(None);
             };
-            if ulj.contains(x) || undone.iter().any(|v| uli.contains(&v.args()[0])) {
-                undone.push(xab.clone());
-                ulj.extend(uli);
-                function = self.limits_new_(kind, &function, vec![xab.clone()], 1)?;
-                if let Some(factored) = without_content(self, &function)?
-                    && !is_integral(&factored)
-                {
-                    function = factored;
+            if !transforms || pending() {
+                return Ok(None);
+            }
+            let Some((value, open)) =
+                super::definite::integrate(self, &function, x, (a, b), stage)?
+            else {
+                return Ok(None);
+            };
+            if open.is_empty() || h.conds == Conds::None {
+                return Ok(Some(value));
+            }
+            let open = self.and_or(true, open)?;
+            if known_convergence(self, &open)? {
+                return Ok(Some(value));
+            }
+            if h.conds == Conds::Separate {
+                return Ok(Some(self.tuple_(vec![value, open])));
+            }
+            let held = self.limits_new_(kind, &function, limits.to_vec(), 1)?;
+            Ok(Some(self.piecewise(
+                vec![(value, open), (held, self.special(Special::True))],
+                true,
+            )))
+        };
+        if let Some(value) = by_transforms(Stage::First)? {
+            return Ok(value);
+        }
+        let last = |found: Result<Expr>| -> Result<Expr> {
+            let found = match found {
+                Ok(e) => super::definite::with_exponentials(self, &e),
+                Err(e) => Err(e),
+            };
+            // A hypergeometric function that stayed is no closed form.
+            let special = [Func::Hyper, Func::Meijerg];
+            let unknown = match &found {
+                Ok(e) => {
+                    !is_piecewise(e)
+                        && (has_func(e, &special) && !has_func(&function, &special)
+                            || post_order(std::slice::from_ref(e)).iter().any(is_integral))
                 }
+                Err(e) => matches!(e, Error::Unsupported(_) | Error::NotImplemented(_)),
+            };
+            if !unknown {
+                return found;
+            }
+            if found.is_err() {
+                let _ = crate::build::take_pending_error();
+            }
+            match by_transforms(Stage::Last)? {
+                Some(value) => Ok(value),
+                None => found,
+            }
+        };
+        let search = Search {
+            kind,
+            limits,
+            h: &h,
+            kw,
+            hints,
+            default_indefinite_search,
+        };
+        last(by_antiderivatives(self, function.clone(), &search))
+    }
+}
+
+/// The arguments of `Integral.doit`, after its special cases.
+struct Search<'a> {
+    kind: Compound,
+    limits: &'a [Expr],
+    /// The hints with the chosen method.
+    h: &'a IntegralHints,
+    kw: EvalKw,
+    /// The hints as given.
+    hints: &'a IntegralHints,
+    default_indefinite_search: bool,
+}
+
+/// The integrations in turn, each by an antiderivative or the Meijer G
+/// function.
+fn by_antiderivatives(c: &Context, function: Expr, search: &Search<'_>) -> Result<Expr> {
+    let Search {
+        kind,
+        limits,
+        h,
+        kw,
+        hints,
+        default_indefinite_search,
+    } = *search;
+    let mut function = function;
+    let mut undone: Vec<Expr> = vec![];
+    let mut ulj = ExprSet::default();
+    for xab in limits {
+        let l = xab.args();
+        let x = &l[0];
+        let uli: ExprSet = match l.len() {
+            1 => [x.clone()].into_iter().collect(),
+            2 => c.free_symbols(&l[1]),
+            _ => {
+                let mut s = c.free_symbols(&l[1]);
+                s.extend(c.free_symbols(&l[2]));
+                s
+            }
+        };
+        if ulj.contains(x) || undone.iter().any(|v| uli.contains(&v.args()[0])) {
+            undone.push(xab.clone());
+            ulj.extend(uli);
+            function = c.limits_new_(kind, &function, vec![xab.clone()], 1)?;
+            if let Some(factored) = without_content(c, &function)?
+                && !is_integral(&factored)
+            {
+                function = factored;
+            }
+            continue;
+        }
+        let real_ext = |b: &Expr| facts(b).extended_real() == Some(true);
+        if has_func(&function, &[Func::Abs, Func::Sign])
+            && ((l.len() < 3 && l.iter().all(real_ext))
+                || (l.len() == 3
+                    && l[1..]
+                        .iter()
+                        .all(|b| real_ext(b) && facts(b).infinite() != Some(true))))
+        {
+            let xr = c.dummy(Some("xr"), &[(Fact::Real, true)], None)?;
+            let f = c.xreplace1(&function, x, &xr);
+            let f = c.rewrite(&f, crate::rewrite::Target::Piecewise)?;
+            function = c.xreplace1(&f, &xr, x);
+        } else if l.len() == 3
+            && has_func(&function, &[Func::Heaviside])
+            && !has_func(&function, &[Func::DiracDelta])
+            && l[1..]
+                .iter()
+                .all(|b| real_ext(b) && facts(b).infinite() != Some(true))
+        {
+            let xr = c.dummy(Some("xr"), &[(Fact::Real, true)], None)?;
+            let f = c.xreplace1(&function, x, &xr);
+            let steps = post_order(std::slice::from_ref(&f));
+            if steps
+                .iter()
+                .all(|n| !matches!(n.node(), Node::Func(Func::Heaviside, u) if !real_ext(&u[0])))
+            {
+                let f = c.rewrite(&f, crate::rewrite::Target::Piecewise)?;
+                function = c.xreplace1(&f, &xr, x);
+            }
+        } else if has_func(&function, &[Func::Min, Func::Max]) {
+            function = c.rewrite(&function, crate::rewrite::Target::Piecewise)?;
+        }
+        if has_func(&function, &[Func::Piecewise]) && !is_piecewise(&function) {
+            function = c.piecewise_fold(&function, None)?;
+        }
+        if limits.len() > 1
+            && l.len() == 1
+            && default_indefinite_search
+            && let Node::Mul(factors) = function.node()
+            && has_func(&function, &[Func::Sin, Func::Cos])
+            && crate::assume::commutes(&function)
+        {
+            // A separable coefficient in another integration variable
+            // is constant for this limit. Apply the same exact trig
+            // substitution as for a standalone integral, without
+            // reordering limits or treating a held factor as zero.
+            let (dependent, independent): (Vec<_>, Vec<_>) =
+                factors.iter().cloned().partition(|factor| has(factor, x));
+            if let crate::trig_substitution::Attempt::Primitive(primitive) =
+                crate::trig_substitution::integrate(c, &c.mul(dependent)?, x)?
+            {
+                function = c.mul(
+                    independent
+                        .into_iter()
+                        .chain([primitive])
+                        .collect::<Vec<_>>(),
+                )?;
                 continue;
             }
-            let real_ext = |b: &Expr| facts(b).extended_real() == Some(true);
-            if has_func(&function, &[Func::Abs, Func::Sign])
-                && ((l.len() < 3 && l.iter().all(real_ext))
-                    || (l.len() == 3
-                        && l[1..]
-                            .iter()
-                            .all(|b| real_ext(b) && facts(b).infinite() != Some(true))))
-            {
-                let xr = self.dummy(Some("xr"), &[(Fact::Real, true)], None)?;
-                let f = self.xreplace1(&function, x, &xr);
-                let f = self.rewrite(&f, crate::rewrite::Target::Piecewise)?;
-                function = self.xreplace1(&f, &xr, x);
-            } else if l.len() == 3
-                && has_func(&function, &[Func::Heaviside])
-                && !has_func(&function, &[Func::DiracDelta])
-                && l[1..]
-                    .iter()
-                    .all(|b| real_ext(b) && facts(b).infinite() != Some(true))
-            {
-                let xr = self.dummy(Some("xr"), &[(Fact::Real, true)], None)?;
-                let f = self.xreplace1(&function, x, &xr);
-                let steps = post_order(std::slice::from_ref(&f));
-                if steps.iter().all(
-                    |n| !matches!(n.node(), Node::Func(Func::Heaviside, u) if !real_ext(&u[0])),
-                ) {
-                    let f = self.rewrite(&f, crate::rewrite::Target::Piecewise)?;
-                    function = self.xreplace1(&f, &xr, x);
-                }
-            } else if has_func(&function, &[Func::Min, Func::Max]) {
-                function = self.rewrite(&function, crate::rewrite::Target::Piecewise)?;
-            }
-            if has_func(&function, &[Func::Piecewise]) && !is_piecewise(&function) {
-                function = self.piecewise_fold(&function, None)?;
-            }
-            if limits.len() > 1
-                && l.len() == 1
-                && default_indefinite_search
-                && let Node::Mul(factors) = function.node()
-                && has_func(&function, &[Func::Sin, Func::Cos])
-                && crate::assume::commutes(&function)
-            {
-                // A separable coefficient in another integration variable
-                // is constant for this limit. Apply the same exact trig
-                // substitution as for a standalone integral, without
-                // reordering limits or treating a held factor as zero.
-                let (dependent, independent): (Vec<_>, Vec<_>) =
-                    factors.iter().cloned().partition(|factor| has(factor, x));
-                if let crate::trig_substitution::Attempt::Primitive(primitive) =
-                    crate::trig_substitution::integrate(self, &self.mul(dependent)?, x)?
+        }
+        let eval_primitive = |f: &Expr| {
+            let conditional = crate::meijer::conditional_count();
+            let declined = crate::meijer::declined_count();
+            match c.eval_integral(f, x, &kw) {
+                // Keep the ordinary result and later methods when they
+                // work. If Meijer only found a positive-parameter
+                // formula, try a branch-preserving one for this
+                // indefinite integral. A definite integral also needs
+                // continuity across the interval and is not repaired here.
+                Ok(None)
+                    if l.len() == 1
+                        && limits.len() == 1
+                        && kw.meijerg != Some(false)
+                        && (crate::meijer::conditional_count() != conditional
+                            || crate::meijer::declined_count() != declined) =>
                 {
-                    function = self.mul(
-                        independent
-                            .into_iter()
-                            .chain([primitive])
-                            .collect::<Vec<_>>(),
-                    )?;
+                    if crate::meijer::conditional_count() != conditional
+                        && let Some(answer) = c.meijer_repair_binomial_phase(f, x)?
+                    {
+                        return Ok(Some(answer));
+                    }
+                    c.meijer_repair_binomial_resonance(f, x)
+                }
+                // The automatically inferred Gaussian coefficient field
+                // can reject an intermediate symbolic coefficient. That
+                // rules out this primitive, not the user's integrand.
+                Err(Error::Polynomial(m))
+                    if m.starts_with("CoercionFailed: ") && m.ends_with(" is not Gaussian") =>
+                {
+                    Ok(None)
+                }
+                r => r,
+            }
+        };
+        let eval_primitive = |f: &Expr| with_floats::antiderivative(c, f, x, &eval_primitive);
+        let mut antideriv: Option<Expr>;
+        if is_piecewise(&function) {
+            antideriv = if l.len() == 1 {
+                Some(c.piecewise_eval_integral(&function, x, &kw)?)
+            } else {
+                let on_interval = match l {
+                    [_, a, b] => c.pw_restrict_periodic(&function, x, a, b)?,
+                    _ => function.clone(),
+                };
+                eval_primitive(&on_interval)?
+            };
+        } else {
+            let mut meijerg1 = h.meijerg;
+            if h.meijerg != Some(false)
+                && l.len() == 3
+                && real_ext(&l[1])
+                && real_ext(&l[2])
+                && (l[1..]
+                    .iter()
+                    .any(|b| has(b, &c.oo()) || has(b, &c.neg_oo())))
+            {
+                if let Some(r) = c.try_meijerg(&function, l, limits.len(), h.conds)? {
+                    function = r;
                     continue;
                 }
+                meijerg1 = Some(false);
             }
-            let eval_primitive = |f: &Expr| {
-                let conditional = crate::meijer::conditional_count();
-                let declined = crate::meijer::declined_count();
-                match self.eval_integral(f, x, &kw) {
-                    // Keep the ordinary result and later methods when they
-                    // work. If Meijer only found a positive-parameter
-                    // formula, try a branch-preserving one for this
-                    // indefinite integral. A definite integral also needs
-                    // continuity across the interval and is not repaired here.
-                    Ok(None)
-                        if l.len() == 1
-                            && limits.len() == 1
-                            && kw.meijerg != Some(false)
-                            && (crate::meijer::conditional_count() != conditional
-                                || crate::meijer::declined_count() != declined) =>
-                    {
-                        if crate::meijer::conditional_count() != conditional
-                            && let Some(answer) = self.meijer_repair_binomial_phase(f, x)?
-                        {
-                            return Ok(Some(answer));
-                        }
-                        self.meijer_repair_binomial_resonance(f, x)
-                    }
-                    // The automatically inferred Gaussian coefficient field
-                    // can reject an intermediate symbolic coefficient. That
-                    // rules out this primitive, not the user's integrand.
-                    Err(Error::Polynomial(m))
-                        if m.starts_with("CoercionFailed: ") && m.ends_with(" is not Gaussian") =>
-                    {
-                        Ok(None)
-                    }
-                    r => r,
-                }
-            };
-            // An antiderivative without a value is none.
-            let usable = |r: Result<Option<Expr>>, f: &Expr| {
-                r.map(|a| a.filter(|a: &Expr| !crate::undefined(a) || crate::undefined(f)))
-            };
-            let solved = |a: &Expr| !post_order(std::slice::from_ref(a)).iter().any(is_integral);
-            // The methods do better with exact numbers for the Floats, and
-            // some of them are wrong with Floats.
-            let eval_primitive = |f: &Expr| {
-                let Some(decimals) = crate::decimals::exact(self, f, x) else {
-                    return usable(eval_primitive(f), f);
-                };
-                let exact = &decimals.exact;
-                let (answer, used) = bela_par::work::limited(crate::decimals::WORK, || {
-                    usable(eval_primitive(exact), exact)
-                });
-                let right = |f: &Expr, a: &Expr| {
-                    let close = crate::decimals::without_floats(self, a);
-                    !decimals.can_be_checked() || !wrong_everywhere(self, f, x, &close)
-                };
-                if let Ok(Some(a)) = answer
-                    && used.is_some()
-                    && solved(&a)
-                    && let Some(a) = decimals.rounded(self, &a)
-                    && right(exact, &a)
-                {
-                    return Ok(Some(decimals.whole(self, a)));
-                }
-                let _ = crate::build::take_pending_error();
-                let found = usable(eval_primitive(f), f)?
-                    .map(|a| crate::decimals::plain_conditions(self, &a));
-                // Not the integral itself with rounded coefficients, unless it is
-                // known to have no elementary answer.
-                let unchanged = |a: &Expr| {
-                    matches!(a.node(), Node::Compound(Compound::Integral, _))
-                        || matches!(a.node(), Node::Mul(t) if t.iter().all(|t| is_integral(t) || !has(t, x)))
-                };
-                Ok(found.filter(|a| {
-                    if solved(a) {
-                        right(&crate::decimals::without_floats(self, f), a)
-                    } else {
-                        !unchanged(a)
-                    }
-                }))
-            };
-            let mut antideriv: Option<Expr>;
-            if is_piecewise(&function) {
-                antideriv = if l.len() == 1 {
-                    Some(self.piecewise_eval_integral(&function, x, &kw)?)
-                } else {
-                    let on_interval = match l {
-                        [_, a, b] => self.pw_restrict_periodic(&function, x, a, b)?,
-                        _ => function.clone(),
-                    };
-                    eval_primitive(&on_interval)?
-                };
+            if meijerg1 == Some(false) && h.meijerg == Some(true) {
+                antideriv = None;
             } else {
-                let mut meijerg1 = h.meijerg;
-                if h.meijerg != Some(false)
-                    && l.len() == 3
-                    && real_ext(&l[1])
-                    && real_ext(&l[2])
-                    && (l[1..]
-                        .iter()
-                        .any(|b| has(b, &self.oo()) || has(b, &self.neg_oo())))
-                {
-                    if let Some(r) = self.try_meijerg(&function, l, limits.len(), h.conds)? {
+                antideriv = eval_primitive(&function)?;
+                if antideriv.is_none() && h.meijerg == Some(true) {
+                    if let Some(r) = c.try_meijerg(&function, l, limits.len(), h.conds)? {
                         function = r;
                         continue;
                     }
-                    meijerg1 = Some(false);
-                }
-                if meijerg1 == Some(false) && h.meijerg == Some(true) {
-                    antideriv = None;
-                } else {
-                    antideriv = eval_primitive(&function)?;
-                    if antideriv.is_none() && h.meijerg == Some(true) {
-                        if let Some(r) = self.try_meijerg(&function, l, limits.len(), h.conds)? {
-                            function = r;
-                            continue;
-                        }
-                    }
                 }
             }
-            if h.final_
-                && l.len() > 1
-                && let Some(a) = &antideriv
-                && !is_integral(a)
+        }
+        if h.final_
+            && l.len() > 1
+            && let Some(a) = &antideriv
+            && !is_integral(a)
+        {
+            antideriv = Some(c.atan_tan_continuity(a, x)?);
+        }
+        let Some(antideriv) = antideriv else {
+            let i = c.limits_new_(kind, &function, vec![xab.clone()], 1)?;
+            let held = without_content(c, &i)?.unwrap_or(i);
+            if l.len() == 3 && !has_func(&function, &[Func::Abs, Func::Sign]) {
+                let done = c.integrate_new_absolute_values(&held, l, hints)?;
+                if !post_order(std::slice::from_ref(&done))
+                    .iter()
+                    .any(is_integral)
+                {
+                    function = done;
+                    continue;
+                }
+            }
+            undone.push(xab.clone());
+            function = held;
+            if let Some(factored) = without_content(c, &function)?
+                && !is_integral(&factored)
             {
-                antideriv = Some(self.atan_tan_continuity(a, x)?);
+                function = factored;
             }
-            let Some(antideriv) = antideriv else {
-                let i = self.limits_new_(kind, &function, vec![xab.clone()], 1)?;
-                let held = without_content(self, &i)?.unwrap_or(i);
-                if l.len() == 3 && !has_func(&function, &[Func::Abs, Func::Sign]) {
-                    let done = self.integrate_new_absolute_values(&held, l, hints)?;
-                    if !post_order(std::slice::from_ref(&done))
-                        .iter()
-                        .any(is_integral)
-                    {
-                        function = done;
-                        continue;
-                    }
-                }
+            continue;
+        };
+        if l.len() == 1 {
+            function = c.meijer_guard_indefinite_binomial(&function, x, antideriv)?;
+            continue;
+        }
+        let (mut a, mut b) = if l.len() == 3 {
+            (Some(l[1].clone()), l[2].clone())
+        } else {
+            (None, l[1].clone())
+        };
+        if h.deep {
+            a = a.map(|a| c.doit(&a)).transpose()?;
+            b = c.doit(&b)?;
+        }
+        if let Some(a) = &a
+            && let zero = c.zero()
+            && (c.is_lt(a, &zero) == Some(true) && c.is_lt(&zero, &b) == Some(true)
+                || c.is_lt(&b, &zero) == Some(true) && c.is_lt(&zero, a) == Some(true))
+            && differs_across_zero(&function, &antideriv, x)
+        {
+            let mut sides = vec![];
+            for (p, q) in [(a, &zero), (&zero, &b)] {
+                let limits = c.tuple(&[x.clone(), p.clone(), q.clone()])?;
+                // A new variable, so that its sign can be assumed.
+                let t = c.dummy(None, &[], None)?;
+                let side = c.limits_new_(kind, &function, vec![limits], 1)?;
+                let side = c.xreplace1(&side, x, &t);
+                sides.push(if is_integral(&side) {
+                    c.integral_doit(&side, hints)?
+                } else {
+                    side
+                });
+            }
+            if !post_order(&sides).iter().any(is_integral) {
+                let value = c.add_(sides);
+                function = if real_where_finite(&function) {
+                    infinite_part(value)
+                } else {
+                    value
+                };
+                continue;
+            }
+        }
+        if let Some(a) = &a
+            && crate::build::compare::is_comparable(a)
+            && crate::build::compare::is_comparable(&b)
+            && super::binomial::leaves_disk(c, &antideriv, x, a, &b)?
+        {
+            if let Some(value) = super::binomial::definite(c, &function, x, a, &b)? {
+                function = value;
+            } else {
                 undone.push(xab.clone());
-                function = held;
-                // Once more: the factors that came out may split the integrand.
-                if let Some(factored) = without_content(self, &function)?
+                function = c.limits_new_(kind, &function, vec![xab.clone()], 1)?;
+            }
+            continue;
+        }
+        let ends: Vec<&Expr> = a.iter().chain([&b]).collect();
+        let evaluated = c
+            .eval_antiderivative(&function, &antideriv, x, a.as_ref(), &b)
+            .and_then(|(value, cond)| {
+                if has_func(&antideriv, &[Func::Piecewise]) {
+                    let mut conds = vec![];
+                    for at in ends {
+                        conds.extend(c.integrable_at(&function, x, at)?);
+                    }
+                    let value = if cond.is_some() || conds.is_empty() {
+                        value
+                    } else {
+                        let u = c.limits_new_(kind, &function, vec![xab.clone()], 1)?;
+                        c.where_integrable(value, c.and_or(true, conds)?, u)?
+                    };
+                    return Ok((value, cond));
+                }
+                let mut conds: Vec<Expr> = cond.into_iter().collect();
+                for at in ends {
+                    conds.extend(c.integrable_at(&function, x, at)?);
+                }
+                Ok(if conds.is_empty() {
+                    (value, None)
+                } else {
+                    (value, Some(c.and_or(true, conds)?))
+                })
+            });
+        let evaluated = evaluated.map(|(value, cond)| {
+            let on_line = ends_real(a.as_ref(), &b) && real_where_finite(&function);
+            (if on_line { infinite_part(value) } else { value }, cond)
+        });
+        match evaluated {
+            Ok((f, None)) => {
+                function = if l.len() == 3 && !has_func(&function, &[Func::Abs, Func::Sign]) {
+                    c.integrate_new_absolute_values(&f, l, hints)?
+                } else {
+                    f
+                };
+            }
+            // Right only while parameter-dependent singularities stay
+            // outside the interval: otherwise the integral unevaluated.
+            Ok((f, Some(cond))) => {
+                function = if h.conds == Conds::None || known_convergence(c, &cond)? {
+                    f
+                } else if h.conds == Conds::Separate && limits.len() == 1 {
+                    c.tuple_(vec![f, cond])
+                } else {
+                    let u = c.limits_new_(kind, &function, vec![xab.clone()], 1)?;
+                    c.piecewise(vec![(f, cond), (u, c.special(Special::True))], true)
+                };
+            }
+            // SymPy's `NotImplementedError` (which bela's limits report as
+            // `Unsupported`): the integral stays unevaluated.
+            Err(Error::NotImplemented(_) | Error::Unsupported(_)) => {
+                undone.push(xab.clone());
+                function = c.limits_new_(kind, &function, vec![xab.clone()], 1)?;
+                if let Some(factored) = without_content(c, &function)?
                     && !is_integral(&factored)
                 {
                     function = factored;
                 }
-                continue;
-            };
-            if l.len() == 1 {
-                function = self.meijer_guard_indefinite_binomial(&function, x, antideriv)?;
-                continue;
             }
-            let (mut a, mut b) = if l.len() == 3 {
-                (Some(l[1].clone()), l[2].clone())
-            } else {
-                (None, l[1].clone())
-            };
-            if h.deep {
-                a = a.map(|a| self.doit(&a)).transpose()?;
-                b = self.doit(&b)?;
-            }
-            if let Some(a) = &a
-                && let zero = self.zero()
-                && (self.is_lt(a, &zero) == Some(true) && self.is_lt(&zero, &b) == Some(true)
-                    || self.is_lt(&b, &zero) == Some(true) && self.is_lt(&zero, a) == Some(true))
-                && differs_across_zero(&function, &antideriv, x)
-            {
-                let mut sides = vec![];
-                for (p, q) in [(a, &zero), (&zero, &b)] {
-                    let limits = self.tuple(&[x.clone(), p.clone(), q.clone()])?;
-                    // A new variable, so that its sign can be assumed.
-                    let t = self.dummy(None, &[], None)?;
-                    let side = self.limits_new_(kind, &function, vec![limits], 1)?;
-                    let side = self.xreplace1(&side, x, &t);
-                    sides.push(if is_integral(&side) {
-                        self.integral_doit(&side, hints)?
-                    } else {
-                        side
-                    });
-                }
-                if !post_order(&sides).iter().any(is_integral) {
-                    let value = self.add_(sides);
-                    function = if real_where_finite(&function) {
-                        infinite_part(value)
-                    } else {
-                        value
-                    };
-                    continue;
-                }
-            }
-            if let Some(a) = &a
-                && crate::build::compare::is_comparable(a)
-                && crate::build::compare::is_comparable(&b)
-                && super::binomial::leaves_disk(self, &antideriv, x, a, &b)?
-            {
-                if let Some(value) = super::binomial::definite(self, &function, x, a, &b)? {
-                    function = value;
-                } else {
-                    undone.push(xab.clone());
-                    function = self.limits_new_(kind, &function, vec![xab.clone()], 1)?;
-                }
-                continue;
-            }
-            let ends: Vec<&Expr> = a.iter().chain([&b]).collect();
-            let evaluated = self
-                .eval_antiderivative(&function, &antideriv, x, a.as_ref(), &b)
-                .and_then(|(value, cond)| {
-                    if has_func(&antideriv, &[Func::Piecewise]) {
-                        let mut conds = vec![];
-                        for at in ends {
-                            conds.extend(self.integrable_at(&function, x, at)?);
-                        }
-                        let value = if cond.is_some() || conds.is_empty() {
-                            value
-                        } else {
-                            let u = self.limits_new_(kind, &function, vec![xab.clone()], 1)?;
-                            self.where_integrable(value, self.and_or(true, conds)?, u)?
-                        };
-                        return Ok((value, cond));
-                    }
-                    let mut conds: Vec<Expr> = cond.into_iter().collect();
-                    for at in ends {
-                        conds.extend(self.integrable_at(&function, x, at)?);
-                    }
-                    Ok(if conds.is_empty() {
-                        (value, None)
-                    } else {
-                        (value, Some(self.and_or(true, conds)?))
-                    })
-                });
-            let evaluated = evaluated.map(|(value, cond)| {
-                let on_line = ends_real(a.as_ref(), &b) && real_where_finite(&function);
-                (if on_line { infinite_part(value) } else { value }, cond)
-            });
-            match evaluated {
-                Ok((f, None)) => {
-                    function = if l.len() == 3 && !has_func(&function, &[Func::Abs, Func::Sign]) {
-                        self.integrate_new_absolute_values(&f, l, hints)?
-                    } else {
-                        f
-                    };
-                }
-                // Right only while parameter-dependent singularities stay
-                // outside the interval: otherwise the integral unevaluated.
-                Ok((f, Some(cond))) => {
-                    function = if h.conds == Conds::None || known_convergence(self, &cond)? {
-                        f
-                    } else if h.conds == Conds::Separate && limits.len() == 1 {
-                        self.tuple_(vec![f, cond])
-                    } else {
-                        let u = self.limits_new_(kind, &function, vec![xab.clone()], 1)?;
-                        self.piecewise(vec![(f, cond), (u, self.special(Special::True))], true)
-                    };
-                }
-                // SymPy's `NotImplementedError` (which bela's limits report as
-                // `Unsupported`): the integral stays unevaluated.
-                Err(Error::NotImplemented(_) | Error::Unsupported(_)) => {
-                    undone.push(xab.clone());
-                    function = self.limits_new_(kind, &function, vec![xab.clone()], 1)?;
-                    if let Some(factored) = without_content(self, &function)?
-                        && !is_integral(&factored)
-                    {
-                        function = factored;
-                    }
-                }
-                Err(err) => return Err(err),
-            }
+            Err(err) => return Err(err),
         }
-        Ok(function)
     }
+    Ok(function)
 }
 
 /// `Context` methods of this module (an extension trait: inherent

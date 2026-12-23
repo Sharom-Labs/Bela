@@ -115,6 +115,11 @@ impl Context {
         let mut terms: Terms = Terms::default();
         terms.insert(mono, coeff);
         for sum in &parsed {
+            bela_par::work::charge(terms.len() * sum.len());
+            if bela_par::work::stop() {
+                // The pairwise expansion stops at once, too.
+                return None;
+            }
             let mut next =
                 Terms::with_capacity_and_hasher(terms.len() * sum.len(), Default::default());
             for (m, c) in &terms {

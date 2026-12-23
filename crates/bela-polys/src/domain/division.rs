@@ -14,6 +14,21 @@ pub(crate) fn within_work() -> PResult<()> {
     Ok(())
 }
 
+/// The result of an operation that fails past the work limit only, where
+/// `other` stands in for it: nothing computed after that is used.
+pub(crate) fn or_stopped<T>(result: PResult<T>, other: impl FnOnce() -> T) -> T {
+    match result {
+        Ok(value) => value,
+        Err(_) if bela_par::work::stop() => other(),
+        Err(e) => panic!("domain arithmetic failed: {e:?}"),
+    }
+}
+
+/// The result of a division by something nonzero.
+pub(crate) fn nonzero_division<T: Default>(result: PResult<T>) -> T {
+    or_stopped(result, T::default)
+}
+
 impl Dom {
     /// `K.exquo(a, b)`: the exact quotient.
     pub fn exquo(&self, a: &Coef, b: &Coef) -> PResult<Coef> {
@@ -160,7 +175,7 @@ impl Dom {
     /// `K.gcd(a, b)`. In `QQ`, the gcd of the numerators over the lcm of
     /// the denominators (`Field.gcd`).
     pub fn gcd(&self, a: &Coef, b: &Coef) -> Coef {
-        self.try_gcd(a, b).expect("gcd")
+        or_stopped(self.try_gcd(a, b), || self.one())
     }
 
     /// `K.gcd(a, b)`, with errors (a heuristic polynomial gcd can fail).
@@ -248,7 +263,7 @@ impl Dom {
     /// `K.lcm(a, b)`.
     pub fn lcm(&self, a: &Coef, b: &Coef) -> Coef {
         if wide::is_wide(a) || wide::is_wide(b) {
-            return self.try_lcm(a, b).expect("lcm");
+            return or_stopped(self.try_lcm(a, b), || self.one());
         }
         match (a, b) {
             (Coef::Int(a), Coef::Int(b)) => Coef::Int(ilcm(a, b)),
@@ -257,7 +272,7 @@ impl Dom {
                 let q = igcd(a.denom(), b.denom());
                 Coef::Rat(BigRational::new(p, q))
             }
-            (Coef::Poly(a), Coef::Poly(b)) => pc(a.lcm(b).expect("lcm")),
+            (Coef::Poly(a), Coef::Poly(b)) => or_stopped(a.lcm(b).map(pc), || self.one()),
             (Coef::Ex(a), Coef::Ex(b)) => ex(self.exb().lcm(a, b)),
             (Coef::GInt(a), Coef::GInt(b)) => Coef::GInt(Box::new(gs::gi_lcm(a, b))),
             (Coef::Real(_, _), Coef::Real(_, _))
@@ -276,9 +291,8 @@ impl Dom {
                 )))
             }
             (Coef::Frac(a), Coef::Frac(b)) => {
-                let p = a.numer.lcm(&b.numer).expect("lcm");
-                let q = a.denom.gcd(&b.denom).expect("gcd");
-                fr(SFrac::new(p, q))
+                let parts = a.numer.lcm(&b.numer).and_then(|p| Ok((p, a.denom.gcd(&b.denom)?)));
+                or_stopped(parts.map(|(p, q)| fr(SFrac::new(p, q))), || self.one())
             }
             _ => panic!("mixed domain elements"),
         }

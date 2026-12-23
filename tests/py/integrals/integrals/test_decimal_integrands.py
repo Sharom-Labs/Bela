@@ -65,3 +65,18 @@ def test_floats_reach_every_coefficient():
     n = sympy.Symbol("n", integer=True, nonzero=True)
     value = sympy.integrate(-0.5 * x * sympy.sin(n * sympy.pi * x / 2), (x, -2, 0))
     assert value.has(sympy.Float)
+
+
+@pytest.mark.parametrize(
+    "integrand",
+    ["log(x)/(x**2 + 2.5)**2", "x**1.5*log(x)/(x + 1.5)**4", "log(1 + 1.7*x**2)/x**2"],
+)
+def test_transforms_on_the_half_line(integrand):
+    f = sympy.sympify(integrand, locals={"x": x})
+    value = sympy.integrate(f, (x, 0, sympy.oo))
+    assert not value.has(sympy.Integral, *UNDEFINED)
+    # x = t/(1 - t)
+    t = sympy.Symbol("t")
+    g = f.subs(x, t / (1 - t)) / (1 - t) ** 2
+    wanted = sympy.N(sympy.Integral(g, (t, 0, 1)), 10)
+    assert abs(sympy.N(value) - wanted) < 1e-6

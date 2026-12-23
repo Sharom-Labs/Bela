@@ -16,7 +16,7 @@ use crate::expr::{Context, Expr};
 pub(super) struct FlagsKey {
     bare_f: bool,
     ordered_symbols: bool,
-    bools: [bool; 17],
+    bools: [bool; 18],
     simplify: Option<bool>,
     rational: Option<bool>,
     quick: Option<bool>,
@@ -80,6 +80,7 @@ pub(super) fn key(
             flags.split,
             flags.bivariate,
             flags.generic_affine,
+            flags.any_branch,
         ],
         simplify: flags.simplify,
         rational: flags.rational,

@@ -2590,6 +2590,17 @@ fn dsolve_impl(
             return Ok(DsolveOut::Sols(vec![jet]));
         }
         require_supported_series_data(&m, &func, &opts.ics, !sympy)?;
+        // A special function at the anchor may have a limit only, so the
+        // condition goes to the linear equation, not to the general solution.
+        if !opts.ics.is_empty()
+            && let HintMatch::Solver(Hint::RationalRiccati, Matched::Wilds(b)) = &m
+            && super::riccati::solve_riccati(c, &func, &func.args()[0], &b[0], &b[1], &b[2], true)
+                .map_or(true, |rational| rational.is_empty())
+            && let Ok(Some(solution)) =
+                super::riccati::linearization::solve(c, &eq, &func, &opts.ics)
+        {
+            return Ok(DsolveOut::Sols(vec![solution]));
+        }
         let s = helper_simplify(
             c,
             &cl.eq,
@@ -2600,7 +2611,20 @@ fn dsolve_impl(
             simplify_flag,
             &opts.ics,
             sympy,
-        )?;
+        );
+        let s = match s {
+            Ok(s) => s,
+            Err(error) => {
+                bela_core::interrupt::check_work()?;
+                if let Ok(Some(solution)) =
+                    super::riccati::linearization::solve(c, &eq, &func, &opts.ics)
+                {
+                    return Ok(DsolveOut::Sols(vec![solution]));
+                }
+                bela_core::interrupt::check_work()?;
+                return power_series(c, &eq, &func, cl.order, &h, opts).ok_or(error);
+            }
+        };
         if cl.order == 1
             && simplify_flag
             && opts.ics.is_empty()
@@ -3527,8 +3551,85 @@ fn jet_data_at_centre(func: &Expr, point: &Expr, terms: usize, ics: &[(Expr, Exp
     })
 }
 
-/// `_helper_simplify(eq, hint, match, simplify, ics)`.
+/// The power series of a first-order equation that the method `failed` leaves
+/// unsolved, if the equation is regular at the centre.
+fn power_series(
+    c: &Context,
+    eq: &Expr,
+    func: &Expr,
+    order: usize,
+    failed: &str,
+    opts: &OdeOpts,
+) -> Option<DsolveOut> {
+    const SERIES: &str = "1st_power_series";
+    if order != 1 || failed == SERIES || opts.hint() != "default" {
+        return None;
+    }
+    let opts = OdeOpts {
+        hint: SERIES.into(),
+        ..opts.clone()
+    };
+    let found = dsolve(c, eq, Some(func), true, &opts);
+    let failed = crate::build::take_pending_error().is_some();
+    let DsolveOut::Sols(found) = found.ok().filter(|_| !failed)? else {
+        return None;
+    };
+    let regular = !found.is_empty()
+        && super::branches::series_fit(c, eq, func, &found)
+        && found.iter().all(|s| {
+            !crate::traverse::post_order(std::slice::from_ref(&rhs(s)))
+                .iter()
+                .any(|n| {
+                    matches!(
+                        n.node(),
+                        Node::Special(
+                            crate::expr::Special::NaN
+                                | crate::expr::Special::ComplexInfinity
+                                | crate::expr::Special::Infinity
+                                | crate::expr::Special::NegativeInfinity
+                        )
+                    )
+                })
+        });
+    regular.then_some(DsolveOut::Sols(found))
+}
+
+/// `_helper_simplify(eq, hint, match, simplify, ics)`. An empty list would say
+/// that the equation has no solution, which no method here proves: finding
+/// none is an error. The exception is an equation whose algebraic solutions all
+/// belong to another branch of a root.
 pub fn helper_simplify(
+    c: &Context,
+    eq: &Expr,
+    func: &Expr,
+    order: usize,
+    hint: &str,
+    m: &HintMatch,
+    simplify_flag: bool,
+    ics: &[(Expr, Expr)],
+    sympy: bool,
+) -> Result<Sols> {
+    let found = simplified_solutions(c, eq, func, order, hint, m, simplify_flag, ics, sympy)?;
+    let some = !found.is_empty();
+    let kept = super::branches::without_false(c, eq, func, found);
+    let found = kept.solutions;
+    if some && found.is_empty() && kept.refuted_everywhere
+        && matches!(hint, "nth_algebraic" | "factorable")
+    {
+        // Every solution satisfies an equation without the roots, whose general
+        // solution is no solution of this one.
+        return Ok(found);
+    }
+    if found.is_empty() {
+        return not_impl(format!(
+            "no solution of {} was found by the method {hint}",
+            sstr(eq)
+        ));
+    }
+    Ok(found)
+}
+
+fn simplified_solutions(
     c: &Context,
     eq: &Expr,
     func: &Expr,
@@ -3820,6 +3921,9 @@ pub fn helper_simplify(
                 Err(Error::InvalidArgument(_)) => continue,
                 Err(e) => return Err(e),
             }
+        }
+        if rv1.is_empty() && !rv.is_empty() {
+            return value_err("Couldn't solve for initial conditions");
         }
         return Ok(rv1);
     }

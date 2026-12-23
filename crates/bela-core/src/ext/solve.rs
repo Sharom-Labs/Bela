@@ -59,6 +59,8 @@ pub struct SolveFlags {
     // -- internal --
     /// A local change of coordinates may invert on the chart where its Jacobian is nonzero.
     pub generic_affine: bool,
+    /// The caller checks the branches of roots by itself.
+    pub any_branch: bool,
     /// Ambient assumptions supplied by the caller for scalar affine solves.
     pub affine_assumptions: Vec<Expr>,
     pub unrad: bool,
@@ -90,6 +92,7 @@ impl Default for SolveFlags {
             incomplete: true,
             exclude: vec![],
             generic_affine: false,
+            any_branch: false,
             affine_assumptions: vec![],
             unrad: true,
             tsolve: false,

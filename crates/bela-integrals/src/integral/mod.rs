@@ -12,12 +12,14 @@ use crate::prelude::*;
 pub mod as_sum;
 pub mod atan_continuity;
 pub(crate) mod binomial;
+pub(crate) mod definite;
 pub mod doit;
 pub(crate) mod path;
 pub mod principal_value;
 #[cfg(test)]
 mod simplify_tests;
 pub mod transform;
+mod with_floats;
 
 use crate::error::Result;
 use crate::expr::Expr;

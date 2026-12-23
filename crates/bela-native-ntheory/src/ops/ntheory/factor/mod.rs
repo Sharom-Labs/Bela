@@ -79,6 +79,18 @@ impl nf::Hooks for Hooks<'_, '_> {
             c.cache_add(n, factors);
         }
     }
+    fn keep_going(&mut self) -> bool {
+        if self.error.is_some() {
+            return false;
+        }
+        match self.ctx.host.check_runtime_signals() {
+            Ok(()) => true,
+            Err(error) => {
+                self.error = Some(error);
+                false
+            }
+        }
+    }
     fn print(&mut self, line: String) {
         if self.error.is_none()
             && let Err(e) = self.ctx.host.print_line(&line)

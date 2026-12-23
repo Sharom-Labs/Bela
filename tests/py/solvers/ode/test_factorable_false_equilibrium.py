@@ -5,16 +5,22 @@ import sympy_bela.sympy as sr
 from sympy_bela.sympy.solvers.ode.ode import dsolve_native
 
 
+x = sr.Symbol("x")
+y = sr.Function("y")(x)
+EQUATION = -(x**2) - 2 * x * y * y.diff(x) + 4 * y**2 + 3 * y * y.diff(x) ** 2
+
+
 @pytest.mark.parametrize("hint", ["default", "factorable"])
-@pytest.mark.parametrize("native", [True, False])
-def test_rejects_false_factorable_equilibrium(hint, native):
-    x = sr.Symbol("x")
-    y = sr.Function("y")(x)
-    p = y.diff(x)
-    original = -(x**2) - 2 * x * y * p + 4 * y**2 + 3 * y * p**2
-    solve = dsolve_native if native else sr.dsolve
-    with pytest.raises(NotImplementedError, match="factorable"):
-        solve(original, y, hint=hint)
+@pytest.mark.parametrize("solve", [dsolve_native, sr.dsolve])
+def test_power_series_instead_of_the_false_equilibrium(solve, hint):
+    solutions = solve(EQUATION, y, hint=hint)
+    assert len(solutions) == 2
+    for solution in solutions:
+        value = solution.rhs.removeO().subs(sr.Symbol("C1"), -3)
+        residual = EQUATION.subs(y, value).doit()
+        # The error is of the order x**5.
+        errors = [abs(residual.subs(x, sr.Rational(1, d)).evalf()) for d in (100, 200)]
+        assert errors[0] < 1e-6 and errors[1] < errors[0] / 16
 
 
 def test_native_factorable_keeps_true_equilibrium():

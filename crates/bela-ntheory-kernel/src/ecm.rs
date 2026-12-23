@@ -119,12 +119,19 @@ impl Point {
 
 /// `_ecm_one_factor(n, B1, B2, max_curve, seed)`: a proper factor of `n`,
 /// or None.
-pub fn ecm_one_factor(
+pub fn ecm_one_factor(n: &BigInt, b1: u64, b2: u64, max_curve: u64, seed: &BigInt) -> Option<BigInt> {
+    ecm_one_factor_checked(n, b1, b2, max_curve, seed, &mut || true)
+}
+
+/// [`ecm_one_factor`], calling `keep_going` before each curve and stopping
+/// with `None` when it returns false.
+pub fn ecm_one_factor_checked(
     n: &BigInt,
     b1: u64,
     b2: u64,
     max_curve: u64,
     seed: &BigInt,
+    keep_going: &mut dyn FnMut() -> bool,
 ) -> Option<BigInt> {
     let mut rng = PyRandom::new(seed);
     let d = isqrt(&BigInt::from(b2))
@@ -163,6 +170,9 @@ pub fn ecm_one_factor(
     }
     let mut stage_two = None;
     for _ in 0..max_curve {
+        if !keep_going() {
+            return None;
+        }
         let sigma = rng.randint(&big(6), &(n - 1));
         if let Some(g) = curves.run(&sigma, &mut stage_two) {
             return Some(g);
