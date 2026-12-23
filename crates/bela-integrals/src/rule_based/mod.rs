@@ -27,8 +27,10 @@ use crate::number::Number;
 
 mod choose;
 mod series;
+mod shorter;
 mod special_cases;
 mod tidy;
+mod trigonometric;
 mod verify;
 
 /// An antiderivative by rules.
@@ -155,7 +157,8 @@ fn attempt(c: &Context, f: &Expr, x: &Expr) -> Attempt {
         return Attempt::Miss;
     }
     let found = within(RULES, || {
-        let found = engine(c, f, x);
+        let g = trigonometric::quotients(c, f, x);
+        let found = engine(c, &g, x);
         // An error raised while a rule was tried says nothing about the integral.
         let failed = crate::build::take_pending_error().is_some();
         let answer = found.filter(|a| !failed && supported(&a.primitive, usize::MAX))?;
@@ -165,9 +168,12 @@ fn attempt(c: &Context, f: &Expr, x: &Expr) -> Attempt {
     let Some(RuleAnswer { primitive, nonzero }) = found.flatten() else {
         return Attempt::Miss;
     };
+    let short = within(SPECIAL, || {
+        shorter::shorter(c, f, x, &tidy::tidy(c, f, x, &primitive))
+    });
+    let primitive = short.unwrap_or(primitive);
     let completed = within(SPECIAL, || {
-        let better = tidy::tidy(c, f, x, &primitive);
-        let better = special_cases::strip_constant(c, &better, x);
+        let better = special_cases::strip_constant(c, &primitive, x);
         special_cases::complete(c, f, x, &better, &nonzero)
     });
     match completed {

@@ -21,7 +21,7 @@ const OTHER_WORK_FOR_CASES: u64 = 4_000_000;
 const CHECK: u64 = 1_000_000;
 
 /// The number of nodes of `e` as printed, counted up to `MEASURED`.
-fn size(e: &Expr) -> usize {
+pub(super) fn size(e: &Expr) -> usize {
     let mut stack = vec![e];
     let mut count = 0;
     while let Some(e) = stack.pop() {
@@ -72,6 +72,7 @@ fn new_imaginary_unit(f: &Expr, e: &Expr) -> bool {
 pub(super) fn plainly_good(c: &Context, f: &Expr, x: &Expr, e: &Expr) -> bool {
     !new_functions(f, e)
         && !new_imaginary_unit(f, e)
+        && !super::trigonometric::mixed_denominator(e, x)
         && size(e) <= SHORT.max(GROWTH * size(f))
         && !super::verify::leaves_the_reals(c, f, x, e)
 }

@@ -781,7 +781,7 @@ impl IntegralDoitContext for crate::Context {
         }
         let last = |found: Result<Expr>| -> Result<Expr> {
             let found = match found {
-                Ok(e) => super::definite::with_exponentials(self, &e),
+                Ok(e) => super::definite::plainer(self, &e),
                 Err(e) => Err(e),
             };
             // A hypergeometric function that stayed is no closed form.
