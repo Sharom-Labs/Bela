@@ -46,6 +46,7 @@ pub fn install_all() {
         bela_solvers::install();
         bela_ode::install();
         bela_integrals::install();
+        bela_rubi::install(); // the first method of integrate
     });
 }
 

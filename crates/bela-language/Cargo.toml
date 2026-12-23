@@ -1,0 +1,27 @@
+[package]
+name = "bela-language"
+description = "Evaluator and pattern matcher of the rule language used by bela-rubi"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+bela-simplify.workspace = true
+bela-sets.workspace = true
+bela-polytools.workspace = true
+bela-matrix.workspace = true
+bela-assumptions.workspace = true
+bela-parsing.workspace = true
+bela-solvers.workspace = true
+bela-ode.workspace = true
+bela-integrals.workspace = true
+stacker = "0.1"
+num-bigint = "0.4"
+num-integer = "0.1.47"
+num-traits = "0.2.19"
+bela-ntheory.workspace = true
+bela-core.workspace = true
+
+[lints]
+workspace = true

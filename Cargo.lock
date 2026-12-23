@@ -322,6 +322,7 @@ dependencies = [
  "bela-polys-factor",
  "bela-polytools",
  "bela-resultants",
+ "bela-rubi",
  "bela-series",
  "bela-sets",
  "bela-simplify",
@@ -454,6 +455,27 @@ dependencies = [
  "num-rational",
  "num-traits",
  "proptest",
+]
+
+[[package]]
+name = "bela-language"
+version = "0.1.0"
+dependencies = [
+ "bela-assumptions",
+ "bela-core",
+ "bela-integrals",
+ "bela-matrix",
+ "bela-ntheory-kernel",
+ "bela-ode",
+ "bela-parsing",
+ "bela-polytools",
+ "bela-sets",
+ "bela-simplify",
+ "bela-solvers",
+ "num-bigint",
+ "num-integer",
+ "num-traits",
+ "stacker",
 ]
 
 [[package]]
@@ -1586,6 +1608,23 @@ dependencies = [
  "bela-polytools",
  "num-bigint",
  "num-integer",
+]
+
+[[package]]
+name = "bela-rubi"
+version = "0.1.0"
+dependencies = [
+ "bela-core",
+ "bela-engine",
+ "bela-integrals",
+ "bela-language",
+ "bela-parsing",
+ "bela-polytools",
+ "num-bigint",
+ "num-integer",
+ "num-rational",
+ "num-traits",
+ "stacker",
 ]
 
 [[package]]

@@ -29,5 +29,6 @@ Some parts of bela derive from other projects and keep their notices:
   - Code ported from SymPy keeps SymPy's BSD 3-Clause notice:
     LICENSES/SymPy.txt
   - Keyword suggestions follow CPython (PSF License): LICENSES/CPython.txt
+  - The integration rules are those of Rubi (MIT License): LICENSES/Rubi.txt
   - Unicode data: crates/bela-core/src/display/UNICODE-LICENSE.txt
   - Other notices in LICENSES/ and next to the files they cover.

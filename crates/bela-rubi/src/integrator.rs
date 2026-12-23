@@ -1,0 +1,297 @@
+//! The rules as the first method of `integrate` (`bela_integrals::rule_based`).
+use bela_core::hash::ExprMap;
+use bela_core::{Context, Expr, Node, interrupt};
+use bela_integrals::rule_based::RuleAnswer;
+
+use crate::Rubi;
+
+/// The work one integral may take: evaluation steps, match attempts, and the
+/// checkpoints of the algebra underneath. A count, not a time, so the same
+/// integral has the same answer on every machine.
+const WORK: usize = 400_000;
+
+/// Register the rules with `integrate`. They are read at the first integral
+/// that needs them.
+pub fn install() {
+    bela_integrals::rule_based::register(antiderivative);
+}
+
+/// The antiderivative of `f` by the rules, unchecked; `None` when they leave
+/// an integral, or run out of work.
+fn antiderivative(c: &Context, f: &Expr, x: &Expr) -> Option<RuleAnswer> {
+    // A worker's settings are only those of its task.
+    if bela_core::par::in_worker() {
+        return None;
+    }
+    let rubi = Rubi::shared(c)?.ok()?;
+    let (f, x, names) = private_symbols(c, f, x)?;
+    let ((found, exhausted), mut found_and_assumed) = crate::assumed::recording(|| {
+        interrupt::with_work_limit(WORK, || rubi.integrate(c, &f, &x))
+    });
+    found_and_assumed.insert(0, found.ok().filter(|_| !exhausted)?);
+    if !names.is_empty() {
+        found_and_assumed = bela_core::subs::xreplace(&found_and_assumed, &names).ok()?;
+    }
+    let primitive = found_and_assumed.remove(0);
+    Some(RuleAnswer {
+        primitive,
+        nonzero: found_and_assumed,
+    })
+}
+
+/// A symbol named like a word of the rule language (`E`, `D`, `Int`) would be
+/// read as that word: replace it by a fresh symbol with the same assumptions.
+/// Also returns the way back.
+fn private_symbols(c: &Context, f: &Expr, x: &Expr) -> Option<(Expr, Expr, ExprMap<Expr>)> {
+    let mut there: ExprMap<Expr> = ExprMap::default();
+    let mut back: ExprMap<Expr> = ExprMap::default();
+    let mut symbols: Vec<Expr> = c.free_symbols(f).into_iter().collect();
+    if !symbols.contains(x) {
+        symbols.push(x.clone());
+    }
+    symbols.sort_by_cached_key(bela_core::order::sort_key);
+    for s in symbols {
+        let Node::Symbol(symbol) = s.node() else {
+            return None;
+        };
+        let plain =
+            symbol.name().chars().enumerate().all(|(i, ch)| {
+                ch.is_ascii_lowercase() || i > 0 && (ch.is_ascii_digit() || ch == '_')
+            });
+        if plain {
+            continue;
+        }
+        let fresh = c.dummy(Some(symbol.name()), symbol.given(), None).ok()?;
+        there.insert(s.clone(), fresh.clone());
+        back.insert(fresh, s);
+    }
+    if there.is_empty() {
+        return Some((f.clone(), x.clone(), back));
+    }
+    let mut new = bela_core::subs::xreplace(&[f.clone(), x.clone()], &there).ok()?;
+    let x = new.pop()?;
+    Some((new.pop()?, x, back))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// `integrate` must reach the rules, and only for inputs meant for them.
+    #[test]
+    fn integrate_uses_the_rules() {
+        bela_engine::install_all();
+        install();
+        let c = Context::new();
+        let x = c.symbol("x");
+        let parse = |s: &str| bela_parsing::sympy::parse_expr(&c, s).unwrap();
+        // No other method solves this one.
+        let f = parse("sqrt(3 + sin(x))");
+        assert!(antiderivative(&c, &f, &x).is_some());
+        let result = bela_integrals::integrate(&c, &f, std::slice::from_ref(&x)).unwrap();
+        assert!(!result.to_string().contains("Integral"), "{result}");
+        // A sum over the roots of the denominator, which is a rule of its own.
+        let f = parse("1/(a + b*sin(x)**6)");
+        assert!(antiderivative(&c, &f, &x).is_some());
+        // Rules that run out of work leave the integral to the other methods,
+        // and nothing of the failure behind.
+        let f = parse("x*exp(x)*sin(x)");
+        let (found, _) = interrupt::with_work_limit(5, || antiderivative(&c, &f, &x));
+        assert!(found.is_none());
+        let result = bela_integrals::integrate(&c, &f, std::slice::from_ref(&x)).unwrap();
+        assert!(!result.to_string().contains("Integral"), "{result}");
+        // Symbols named like words of the rule language stay symbols.
+        let f = parse("cos(D*x + Int)");
+        let result = antiderivative(&c, &f, &x).unwrap();
+        assert_eq!(bela_core::diff::diff(&result.primitive, &x).unwrap(), f);
+    }
+
+    /// Definite integrals and principal values keep to the other methods: an
+    /// antiderivative by the rules can jump by a multiple of `I*pi` at a pole.
+    #[test]
+    fn limits_never_see_the_rules() {
+        use bela_integrals::prelude::*;
+        bela_engine::install_all();
+        install();
+        let c = Context::new();
+        let x = c.symbol("x");
+        let parse = |s: &str| bela_parsing::sympy::parse_expr(&c, s).unwrap();
+        let whole = c.tuple(&[x.clone(), parse("-oo"), parse("oo")]).unwrap();
+        let integral = c
+            .limits_new(
+                bela_core::Compound::Integral,
+                &parse("x**2/(x**2 - 1)"),
+                &[whole],
+                1,
+            )
+            .unwrap();
+        assert_eq!(c.integral_principal_value(&integral).unwrap(), parse("oo"));
+        // Solved by the rules only.
+        let limits = c.tuple(&[x.clone(), c.zero(), c.one()]).unwrap();
+        let f = parse("sqrt(3 + sin(x))");
+        let result = bela_integrals::integrate(&c, &f, &[limits]).unwrap();
+        assert!(result.to_string().contains("Integral"), "{result}");
+    }
+
+    /// The parameter values that the other methods cover stay covered.
+    #[test]
+    fn special_parameter_values_are_kept() {
+        bela_engine::install_all();
+        install();
+        let c = Context::new();
+        let x = c.symbol("x");
+        let parse = |s: &str| bela_parsing::sympy::parse_expr(&c, s).unwrap();
+        for f in [
+            "1/(a*sin(x) + b*cos(x))",
+            "(a + b*x)**n",
+            "sin(k*x)*sin(m*x)",
+        ] {
+            let f = parse(f);
+            let result = bela_integrals::integrate(&c, &f, std::slice::from_ref(&x)).unwrap();
+            let text = result.to_string();
+            assert!(text.contains("Piecewise"), "{f}: {text}");
+            assert_eq!(text.matches("Piecewise").count(), 1, "{f}: {text}");
+        }
+    }
+
+    /// `f` integrated, as text, and its value at `x = at` with the parameters
+    /// `values`.
+    fn integrated(f: &str, values: &[(&str, &str)]) -> (String, String) {
+        bela_engine::install_all();
+        install();
+        let c = Context::new();
+        let parse = |s: &str| bela_parsing::sympy::parse_expr(&c, s).unwrap();
+        let x = c.symbol("x");
+        let result = bela_integrals::integrate(&c, &parse(f), std::slice::from_ref(&x)).unwrap();
+        let mut value = result.clone();
+        for (s, v) in values {
+            value = c.subs(&value, &parse(s), &parse(v)).unwrap();
+        }
+        let value = c.evalf(&value, 15, &Default::default()).unwrap();
+        (result.to_string(), value.to_string())
+    }
+
+    /// The antiderivative of a real function is real where it can be.
+    #[test]
+    fn real_integrands_have_real_answers() {
+        for (f, at) in [
+            ("csch(x)", "2"),
+            ("csch(x)", "-2"),
+            ("1/sqrt(exp(x) + 1)", "1"),
+            ("1/sqrt(3*x**2 + 4*x - 5)", "3"),
+            ("1/(x*sqrt(x**4 + 1))", "-3"),
+            ("1/(x*sqrt(1 - x**2))", "1/2"),
+        ] {
+            let (text, value) = integrated(f, &[("x", at)]);
+            assert!(
+                !value.contains('I') && !value.contains("zoo"),
+                "{f}: {text} = {value}"
+            );
+        }
+        // For a positive discriminant `atanh` is complex on the whole line.
+        let values = [("a", "1/3"), ("b", "4"), ("c", "1/3"), ("x", "3")];
+        let (text, value) = integrated("sqrt(a + b*x + c*x**2)", &values);
+        assert!(
+            !value.contains('I') && !value.contains("zoo"),
+            "{text} = {value}"
+        );
+    }
+
+    /// Where a guard of the rules or a parameter vanishes, the answer has a
+    /// case that differentiates to the integrand there.
+    #[test]
+    fn degenerate_parameters_have_their_own_case() {
+        bela_engine::install_all();
+        install();
+        let c = Context::new();
+        let x = c.symbol("x");
+        let parse = |s: &str| bela_parsing::sympy::parse_expr(&c, s).unwrap();
+        for (f, values) in [
+            (
+                "1/sqrt(a + b*x + c*x**2)",
+                [("a", "1"), ("b", "2"), ("c", "1")],
+            ),
+            (
+                "1/sqrt(a + b*x + c*x**2)",
+                [("a", "3"), ("b", "2"), ("c", "0")],
+            ),
+            ("1/sqrt(a**2 - x**2)", [("a", "0"), ("b", "1"), ("c", "1")]),
+            ("1/(a + b*sin(x))", [("a", "0"), ("b", "2"), ("c", "1")]),
+            ("sqrt(a + b*x)/x**2", [("a", "2"), ("b", "0"), ("c", "1")]),
+        ] {
+            let f = parse(f);
+            let mut result = bela_integrals::integrate(&c, &f, std::slice::from_ref(&x)).unwrap();
+            let mut wanted = f.clone();
+            for (s, v) in values {
+                // At once would divide by zero in the cases that don't apply.
+                result = c.subs(&result, &parse(s), &parse(v)).unwrap();
+                wanted = c.subs(&wanted, &parse(s), &parse(v)).unwrap();
+            }
+            let slope = bela_core::diff::diff(&result, &x).unwrap();
+            let gap = c.add(vec![slope, c.neg(&wanted).unwrap()]).unwrap();
+            let gap = c.subs(&gap, &x, &parse("7/5")).unwrap();
+            let gap = c.evalf(&gap, 15, &Default::default()).unwrap().to_string();
+            assert!(
+                gap == "0" || gap.contains("e-"),
+                "{f} at {values:?}: {result}: {gap}"
+            );
+        }
+    }
+
+    thread_local! {
+        /// The looks for an interrupt left until one is found.
+        static INTERRUPT_AFTER: std::cell::Cell<Option<usize>> =
+            const { std::cell::Cell::new(None) };
+    }
+
+    #[derive(Debug)]
+    struct Stopped;
+    impl std::fmt::Display for Stopped {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str("stopped by the user")
+        }
+    }
+    impl bela_core::foreign::ForeignException for Stopped {
+        fn kind(&self) -> bela_core::foreign::ExceptionKind {
+            bela_core::foreign::ExceptionKind::Other
+        }
+        fn as_any(&self) -> &dyn std::any::Any {
+            self
+        }
+    }
+
+    /// An interrupt while the rules work ends `integrate` with the host's
+    /// error: it is not taken for a rule that failed.
+    #[test]
+    fn an_interrupt_in_the_rules_ends_the_integral() {
+        bela_engine::install_all();
+        install();
+        interrupt::install(|| match INTERRUPT_AFTER.get() {
+            Some(0) => {
+                // Once only: whoever swallows it would go on unhindered.
+                INTERRUPT_AFTER.set(None);
+                Err(bela_core::Error::Foreign(
+                    bela_core::foreign::ForeignError::new(Stopped),
+                ))
+            }
+            Some(n) => {
+                INTERRUPT_AFTER.set(Some(n - 1));
+                Ok(())
+            }
+            None => Ok(()),
+        });
+        let c = Context::new();
+        let x = c.symbol("x");
+        let f = bela_parsing::sympy::parse_expr(&c, "sqrt(a + b*x)*(c + d*x)**n/x").unwrap();
+        for after in [0, 1, 3] {
+            INTERRUPT_AFTER.set(Some(after));
+            let result = bela_integrals::integrate(&c, &f, std::slice::from_ref(&x));
+            assert!(
+                matches!(result, Err(bela_core::Error::Foreign(_))),
+                "after {after}: {result:?}"
+            );
+            assert_eq!(INTERRUPT_AFTER.get(), None);
+        }
+        assert!(bela_integrals::integrate(&c, &f, std::slice::from_ref(&x)).is_ok());
+    }
+}

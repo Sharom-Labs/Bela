@@ -22,7 +22,7 @@ license = "MIT OR Apache-2.0 OR BSD-3-Clause"
 license-files = [
     "LICENSE", "LICENSES/MIT.txt", "LICENSES/Apache-2.0.txt", "LICENSES/BSD-3-Clause.txt",
     "LICENSES/SymPy.txt",
-    "LICENSES/CPython.txt", "LICENSES/egg.txt", "THIRD-PARTY-LICENSES",
+    "LICENSES/CPython.txt", "LICENSES/egg.txt", "LICENSES/Rubi.txt", "THIRD-PARTY-LICENSES",
     "crates/bela-core/src/display/UNICODE-LICENSE.txt",
 ]
 version = "0.1.0"
@@ -105,6 +105,7 @@ cache-keys = [
     { file = "crates/**/*.rs" },
     { file = "crates/**/*.in" },
     { file = "crates/**/*.bin" },
+    { file = "crates/bela-rubi/rules/*.m" },
     { file = "crates/*/module_flags.txt" },
     { file = "crates/bela-native/op_crates.toml" },
     { file = "crates/bela-native-printing/src/ops/*.txt" },
