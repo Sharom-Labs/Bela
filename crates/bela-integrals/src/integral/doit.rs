@@ -702,6 +702,14 @@ impl IntegralDoitContext for crate::Context {
             let did = if sizes.is_empty() {
                 did
             } else {
+                // Unevaluated: as it was, without a sign taken out.
+                let bare = self.neg_(&did);
+                let held = [&did, &bare].into_iter().find(|d| is_integral(d));
+                if held.is_some_and(|d| {
+                    d.args().len() == replaced.args().len() && d.args()[1..] == replaced.args()[1..]
+                }) {
+                    return Ok(e.clone());
+                }
                 crate::meijer::definite::turn_comparisons(self, &did, &sizes)?
             };
             return Ok(self.xreplace_one(&did, &undo));

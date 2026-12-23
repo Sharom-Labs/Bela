@@ -132,3 +132,10 @@ def test_half_line_with_a_negative_frequency(order):
 def test_direct_transform_of_a_gaussian_with_a_negative_coefficient():
     value, _ = meijerint.meijerint_definite(exp(k * x**2 + 2 * k * x), x, -oo, oo)
     assert abs(complex(value.subs(k, -2).evalf()) - complex(mpmath.sqrt(mpmath.pi / 2) * mpmath.exp(2))) < 1e-9
+
+
+@pytest.mark.parametrize("function", [cos, sin])
+def test_unevaluated_integral_stays_as_it_is(function):
+    f = function(k * x) / (x**2 + 2 * x + 2)
+    found = integrate(f, (x, -oo, oo))
+    assert not found.has(Integral) or found == Integral(f, (x, -oo, oo))
