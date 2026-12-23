@@ -16,3 +16,21 @@ apply. bela skips the comparison for such coefficients and goes on to the
 next rule and method; this integral stays unevaluated (no method finds
 its closed form), as does Welz #11 (the same integrand with `x**2 + I`
 added).
+
+The same happens when a step divides by 0 in one branch of an intermediate
+result, so that the coefficient is `zoo` or NaN, or when the integrand itself
+has an infinite coefficient, as in `integrate(besseli(0, zoo*x), x)`:
+
+```python
+>>> integrate(log(c*x**n)*log(1 + f*x**m)/x, x)
+TypeError: Invalid comparison of non-real zoo
+```
+
+Neither has a sign, so bela goes on here too. Where no other rule finds an
+antiderivative, the result is the unevaluated `Integral`, or `nan` for an
+integrand such as `log(zoo*x + x**2/k)` that has no finite value.
+
+For this integral the search would go on trying rewriting, substitution, and
+integration by parts on each other's results. Bela stops the search for one
+antiderivative after 1,000 steps. The integrals of the test suite that need the
+most take about 500.

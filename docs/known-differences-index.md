@@ -111,7 +111,6 @@ and leave existing names and legacy anchors unchanged.
 - <a id="log-finiteness-with-zero-admitting-assumptions"></a>[Log finiteness must allow for zero](known-differences/log-finiteness-with-zero-admitting-assumptions.md)
 - <a id="logarithm-root-primitive-changes-principal-values"></a>[`integrate` changes the principal logarithm in `sqrt(x)*log(x)`](known-differences/logarithm-root-primitive-changes-principal-values.md)
 - <a id="loggamma-limits-left-of-zero-use-log-gamma"></a>[Imaginary parts of `loggamma` limits at and left of zero](known-differences/loggamma-limits-left-of-zero-use-log-gamma.md)
-- <a id="manualintegrate-compares-nan-coefficients"></a>[manualintegrate compares NaN coefficients with 0](known-differences/manualintegrate-compares-nan-coefficients.md)
 - <a id="manualintegrates-trig-substitution-compares-non-real-coefficients-with-0"></a>[`manualintegrate`'s trig substitution compares non-real coefficients with 0](known-differences/manualintegrates-trig-substitution-compares-non-real-coefficients-with-0.md)
 - <a id="mathematica-prefix-decrement-is-rejected-before-fullform-fallback"></a>[Mathematica prefix decrement is rejected before FullForm fallback](known-differences/mathematica-prefix-decrement-is-rejected-before-fullform-fallback.md)
 - <a id="matrix-assumptions-ignore-shape-and-adjoint"></a>[Matrix assumptions ignore shape, order and the adjoint](known-differences/matrix-assumptions-ignore-shape-and-adjoint.md)

@@ -19,8 +19,9 @@ INTEGRAL_EXPECTATIONS = {
     "integrate(cos(x*x*zoo),x)": "nan",
 }
 
-# Bela declines where a step of manualintegrate meets a NaN coefficient. SymPy raises
-# "Invalid NaN comparison" (docs/known-differences/manualintegrate-compares-nan-coefficients.md).
+# Bela declines where a step of manualintegrate meets a coefficient without a sign. SymPy
+# raises TypeError (docs/known-differences/
+# manualintegrates-trig-substitution-compares-non-real-coefficients-with-0.md).
 NAN_COEFFICIENT_INTEGRALS = {
     "integrate(besseli(0,zoo*x),x)": "Integral(besseli(Integer(0), Mul(zoo, Symbol('x'))), Tuple(Symbol('x')))",
     "integrate(besselk(0,binomial(-1,x)*x),x)": "Integral(besselk(Integer(0), Mul(zoo, Symbol('x'))), Tuple(Symbol('x')))",

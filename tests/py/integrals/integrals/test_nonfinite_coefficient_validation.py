@@ -72,7 +72,8 @@ def test_all_original_nonfinite_validation_families(source, error, request):
         else:
             expected = error
         if module is sympy_bela and source == NAN_COEFFICIENT_CASE:
-            # docs/known-differences/manualintegrate-compares-nan-coefficients.md
+            # docs/known-differences/
+            # manualintegrates-trig-substitution-compares-non-real-coefficients-with-0.md
             assert eval(source, ns) is module.nan
             continue
         with pytest.raises(expected):
