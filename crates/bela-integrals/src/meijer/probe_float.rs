@@ -310,7 +310,7 @@ fn evaluate(
 /// The value of `e` with the symbols of `values` at the numbers given for
 /// them, when double precision shows it to [`ACCEPTED`]. `other` gives the
 /// value there, right to 15 digits, of a function that has no rule here.
-pub(super) fn value_at(
+pub(crate) fn value_at(
     e: &Expr,
     values: &[(Expr, Expr)],
     other: &mut dyn FnMut(&Expr) -> Option<Complex64>,

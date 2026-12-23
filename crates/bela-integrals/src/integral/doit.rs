@@ -472,6 +472,9 @@ impl IntegralDoitContext for crate::Context {
         if !hints.integrals {
             return Ok(e.clone());
         }
+        if !crate::rule_based::is_suspended() && e.args()[1..].iter().any(|l| l.args().len() > 1) {
+            return crate::rule_based::suspended(|| self.integral_doit(e, hints));
+        }
         // A defined function (haversine, a formula function) is integrated
         // through its definition.
         let unfolded = self.unfold_all_definitions(e)?;
@@ -606,6 +609,11 @@ impl IntegralDoitContext for crate::Context {
             && let [x] = limit.args()
             && default_indefinite_search
         {
+            if crate::rule_based::applies(&function, x) {
+                return crate::rule_based::integrate_first(self, &function, x, || {
+                    self.integral_doit(e, hints)
+                });
+            }
             use crate::{rational_gaussian as gaussian, trig_substitution as trig};
             match trig::integrate(self, &function, x)? {
                 trig::Attempt::Primitive(value) => return Ok(value),

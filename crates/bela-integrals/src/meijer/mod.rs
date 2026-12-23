@@ -20,7 +20,7 @@ pub(crate) fn clear_memo() {
     conditions::clear_memo();
 }
 pub(crate) use mellin::{dummy, dummy_};
-mod probe_float;
+pub(crate) mod probe_float;
 pub mod proof;
 pub mod repair;
 pub mod repair_binomial;

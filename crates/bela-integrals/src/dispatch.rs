@@ -122,7 +122,8 @@ impl DispatchContextInternal for crate::Context {
     fn integrate_kw(&self, f: &Expr, x: &Expr, kw: &EvalKw) -> Result<Expr> {
         let i = self.integral_indef(f, x)?;
         if is_integral(&i) {
-            self.integral_doit(&i, &kw.hints())
+            // The methods call this for a part of their own integral.
+            crate::rule_based::suspended(|| self.integral_doit(&i, &kw.hints()))
         } else {
             Ok(i)
         }

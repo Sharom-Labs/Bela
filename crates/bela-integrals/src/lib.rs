@@ -52,6 +52,7 @@ mod rational_gaussian;
 pub(crate) mod rationaltools;
 pub mod rde;
 pub mod risch;
+pub mod rule_based;
 pub(crate) mod singularityfunctions;
 mod suite_principal;
 pub mod transforms;

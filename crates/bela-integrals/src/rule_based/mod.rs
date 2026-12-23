@@ -1,0 +1,370 @@
+//! Rule-based integration, tried before SymPy's methods.
+//!
+//! `integrate(f, x)` without method flags first asks the rule engine
+//! registered by [`register`] (`bela-rubi`) for an antiderivative. The engine
+//! assumes generic parameters and principal branches, so nothing it returns is
+//! used before [`verify`] has differentiated it and compared the derivative
+//! with the integrand at real and complex points. An answer for generic
+//! parameters is completed by [`special_cases`] with the parameter values where
+//! it is undefined.
+//!
+//! An answer that is not plainly as good as what the other methods can give
+//! (it has functions beyond the elementary ones, misses a parameter value, or
+//! is long) is only a candidate: the other methods run too, and [`choose`]
+//! compares the two results.
+//!
+//! The engine crate depends on this one, so it registers itself through a hook.
+use std::cell::Cell;
+use std::sync::OnceLock;
+
+#[allow(unused_imports)]
+use crate::prelude::*;
+
+use crate::error::Result;
+use crate::expr::{Context, Expr, Func, Node, Special};
+use crate::has;
+use crate::number::Number;
+
+mod choose;
+mod series;
+mod special_cases;
+mod tidy;
+mod verify;
+
+/// An antiderivative by rules.
+pub struct RuleAnswer {
+    pub primitive: Expr,
+    /// Expressions the rules took to be nonzero. Where one of them vanishes
+    /// the answer may be undefined.
+    pub nonzero: Vec<Expr>,
+}
+
+/// The antiderivative of an integrand by rules, or `None`. The engine bounds
+/// its own work.
+pub type RuleEngine = fn(&Context, &Expr, &Expr) -> Option<RuleAnswer>;
+
+static ENGINE: OnceLock<RuleEngine> = OnceLock::new();
+
+/// Install the rule engine (idempotent; the first one stays).
+pub fn register(engine: RuleEngine) {
+    let _ = ENGINE.set(engine);
+}
+
+thread_local! {
+    /// Whether the other methods are running because the rules had no answer
+    /// good enough: their own subintegrals keep to the same methods.
+    static SUSPENDED: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Run `f` without rule-based integration. Everything that takes limits of an
+/// antiderivative (definite integrals, principal values) or is a method of its
+/// own runs so: the rules pick constants and branches that are right for a
+/// derivative, not for a difference of two values across a singularity.
+pub(crate) fn suspended<T>(f: impl FnOnce() -> T) -> T {
+    struct Restore(bool);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            SUSPENDED.set(self.0);
+        }
+    }
+    let _restore = Restore(SUSPENDED.replace(true));
+    f()
+}
+
+pub(crate) fn is_suspended() -> bool {
+    SUSPENDED.get()
+}
+
+/// The work an answer by the rules may take, with its check: levels of guarded
+/// recursion and products of coefficients ([`bela_par::work`]).
+const RULES: u64 = 3_000_000;
+/// The work for the special parameter values of an answer.
+const SPECIAL: u64 = 1_500_000;
+
+/// Run `f` with at most `limit` work; `None` when that was not enough.
+fn within<T>(limit: u64, f: impl FnOnce() -> T) -> Option<T> {
+    let (result, used) = bela_par::work::limited(limit, f);
+    if used.is_none() {
+        // Errors deferred by what was stopped.
+        let _ = crate::build::take_pending_error();
+    }
+    used.map(|_| result)
+}
+
+/// The largest integrand given to the rules.
+const INTEGRAND_NODES: usize = 400;
+
+/// `integrate(f, x)` by rules, or by `others` (all other methods) where the
+/// rules have no answer or only a candidate.
+pub(crate) fn integrate_first(
+    c: &Context,
+    f: &Expr,
+    x: &Expr,
+    others: impl FnOnce() -> Result<Expr>,
+) -> Result<Expr> {
+    let (result, stopped) = crate::interrupt::with_host_error(|| match attempt(c, f, x) {
+        Attempt::Answer(e) => Ok(e),
+        Attempt::Miss => bela_par::work::watched(|| suspended(others)),
+        Attempt::Candidate(e, open) => choose::choose(c, f, x, e, open, || suspended(others)),
+    });
+    if let Some(e) = stopped {
+        // What was cut short may have left an error behind.
+        let _ = crate::build::take_pending_error();
+        return Err(e);
+    }
+    result
+}
+
+/// Whether the rules should see this integrand at all.
+pub(crate) fn applies(f: &Expr, x: &Expr) -> bool {
+    ENGINE.get().is_some()
+        && !SUSPENDED.get()
+        && matches!(x.node(), Node::Symbol(_))
+        && crate::assume::commutes(x)
+        && has(f, x)
+        && !answered_at_once(f, x)
+        && supported(f, INTEGRAND_NODES)
+}
+
+enum Attempt {
+    Answer(Expr),
+    /// The answer, and whether a parameter value may have none.
+    Candidate(Expr, bool),
+    Miss,
+}
+
+fn attempt(c: &Context, f: &Expr, x: &Expr) -> Attempt {
+    let Some(engine) = ENGINE.get() else {
+        return Attempt::Miss;
+    };
+    // An error pending from before belongs to the caller.
+    if bela_mp::mpf::error_maybe_pending() {
+        return Attempt::Miss;
+    }
+    let found = within(RULES, || {
+        let found = engine(c, f, x);
+        // An error raised while a rule was tried says nothing about the integral.
+        let failed = crate::build::take_pending_error().is_some();
+        let answer = found.filter(|a| !failed && supported(&a.primitive, usize::MAX))?;
+        let right = verify::antiderivative(c, f, x, &answer.primitive);
+        right.then_some(answer)
+    });
+    let Some(RuleAnswer { primitive, nonzero }) = found.flatten() else {
+        return Attempt::Miss;
+    };
+    let completed = within(SPECIAL, || {
+        let better = tidy::tidy(c, f, x, &primitive);
+        let better = special_cases::strip_constant(c, &better, x);
+        special_cases::complete(c, f, x, &better, &nonzero)
+    });
+    match completed {
+        Some(special_cases::Completed::All(e)) if choose::plainly_good(c, f, x, &e) => {
+            Attempt::Answer(e)
+        }
+        Some(special_cases::Completed::All(e)) => Attempt::Candidate(e, false),
+        Some(special_cases::Completed::Generic(e)) => Attempt::Candidate(e, true),
+        None => Attempt::Candidate(primitive, true),
+    }
+}
+
+/// The most common integrands, which the table of the other methods answers in
+/// the same way without loading any rule: a power of a linear function, or a
+/// sum of a polynomial and multiples of `exp`, `sin`, `cos`, `sinh`, and `cosh`
+/// of linear functions, all with numbers for coefficients.
+fn answered_at_once(f: &Expr, x: &Expr) -> bool {
+    if let Node::Pow([base, exponent]) = f.node()
+        && exponent.as_number().is_some()
+        && is_linear(base, x)
+    {
+        return true;
+    }
+    let entry = |e: &Expr| match e.node() {
+        Node::Func(Func::Exp | Func::Sin | Func::Cos | Func::Sinh | Func::Cosh, a) => {
+            is_linear(&a[0], x)
+        }
+        _ => false,
+    };
+    let term = |t: &Expr| match t.node() {
+        Node::Mul(t) if t.len() == 2 && t[0].as_number().is_some() => entry(&t[1]),
+        _ => entry(t),
+    };
+    match f.node() {
+        Node::Add(terms) => terms.iter().all(|t| term(t) || is_polynomial(t, x)),
+        _ => term(f) || is_polynomial(f, x),
+    }
+}
+
+/// `x`, `k*x`, or `k*x + n` for numbers `k` and `n`.
+fn is_linear(e: &Expr, x: &Expr) -> bool {
+    let multiple = |e: &Expr| match e.node() {
+        Node::Mul(t) => t.len() == 2 && t[0].as_number().is_some() && t[1] == *x,
+        _ => e == x,
+    };
+    match e.node() {
+        Node::Add(t) if t.len() == 2 => {
+            let (a, b) = (&t[0], &t[1]);
+            a.as_number().is_some() && multiple(b) || b.as_number().is_some() && multiple(a)
+        }
+        _ => multiple(e),
+    }
+}
+
+/// A sum of nonnegative integer powers of `x` with any coefficients.
+fn is_polynomial(f: &Expr, x: &Expr) -> bool {
+    if f == x || !has(f, x) {
+        return true;
+    }
+    match f.node() {
+        Node::Add(a) | Node::Mul(a) => a.iter().all(|e| is_polynomial(e, x)),
+        Node::Pow([b, e]) => {
+            matches!(e.node(), Node::Number(Number::Integer(n)) if n.to_i64().is_some_and(|n| n >= 0))
+                && is_polynomial(b, x)
+        }
+        _ => false,
+    }
+}
+
+/// Whether `f` is an elementary function, one value for one value of its
+/// arguments and analytic away from its branch cuts.
+pub(super) fn elementary(f: Func) -> bool {
+    use Func::*;
+    matches!(
+        f,
+        Sin | Cos
+            | Tan
+            | Cot
+            | Sec
+            | Csc
+            | Sinh
+            | Cosh
+            | Tanh
+            | Coth
+            | Sech
+            | Csch
+            | Asin
+            | Acos
+            | Atan
+            | Acot
+            | Asec
+            | Acsc
+            | Asinh
+            | Acosh
+            | Atanh
+            | Acoth
+            | Asech
+            | Acsch
+            | Exp
+            | Log
+    )
+}
+
+fn special(f: Func) -> bool {
+    use Func::*;
+    matches!(
+        f,
+        Erf | Erfc
+            | Erfi
+            | Ei
+            | Expint
+            | LogIntegral
+            | Si
+            | Ci
+            | Shi
+            | Chi
+            | Fresnels
+            | Fresnelc
+            | Gamma
+            | LogGamma
+            | Polygamma
+            | Lowergamma
+            | Uppergamma
+            | Zeta
+            | Polylog
+            | LambertW
+            | Besselj
+            | Bessely
+            | Besseli
+            | Besselk
+            | EllipticK
+            | EllipticF
+            | EllipticE
+            | EllipticPi
+            | Hyper
+            | Appellf1
+    )
+}
+
+/// Whether every node of `e` is one the rules are stated for: exact numbers,
+/// commuting symbols, arithmetic, and analytic functions.
+fn supported(e: &Expr, mut budget: usize) -> bool {
+    let mut stack = vec![e.clone()];
+    while let Some(e) = stack.pop() {
+        let Some(left) = budget.checked_sub(1) else {
+            return false;
+        };
+        budget = left;
+        let ok = match e.node() {
+            Node::Number(n) => n.is_exact(),
+            Node::Symbol(_) => crate::assume::commutes(&e),
+            Node::Special(s) => matches!(s, Special::Pi | Special::E | Special::ImaginaryUnit),
+            Node::Add(_) | Node::Mul(_) | Node::Pow(_) => !e.is_ordered(),
+            Node::Func(f, _) => elementary(*f) || special(*f),
+            // The parameter lists of `hyper`.
+            Node::Compound(crate::expr::Compound::Tuple, _) => true,
+            _ => false,
+        };
+        if !ok {
+            return false;
+        }
+        stack.extend(e.args().iter().cloned());
+    }
+    true
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn parse(c: &Context, s: &str) -> Expr {
+        crate::test_support::install_subsystems();
+        bela_parsing::sympy::parse_expr(c, s).unwrap()
+    }
+
+    #[test]
+    fn only_table_integrals_do_without_the_rules() {
+        let c = Context::new();
+        let x = c.symbol("x");
+        for f in [
+            "x",
+            "a*x**2 + 3",
+            "sin(x)",
+            "x**3 + 2*sin(3*x + 1) - exp(-x)/2",
+            "(2*x + 1)**(3/2)",
+        ] {
+            assert!(answered_at_once(&parse(&c, f), &x), "{f}");
+        }
+        for f in [
+            "sin(a*x)",
+            "x*sin(x)",
+            "sin(x)**2",
+            "exp(x**2)",
+            "(x**2 + 1)**3/x",
+            "1/x + 1/(x + 1)",
+        ] {
+            assert!(!answered_at_once(&parse(&c, f), &x), "{f}");
+        }
+    }
+
+    /// An answer that divides by a parameter covers less than one that is
+    /// right where that parameter vanishes, also without a `Piecewise`.
+    #[test]
+    fn a_vanishing_denominator_is_a_lost_case() {
+        let c = Context::new();
+        let x = c.symbol("x");
+        let f = parse(&c, "(a + b*log(x))**2/x");
+        let expanded = parse(&c, "a**2*log(x) + a*b*log(x)**2 + b**2*log(x)**3/3");
+        let power = parse(&c, "(a + b*log(x))**3/(3*b)");
+        assert!(special_cases::covers_more(&c, &f, &x, &expanded, &power));
+        assert!(!special_cases::covers_more(&c, &f, &x, &power, &expanded));
+    }
+}

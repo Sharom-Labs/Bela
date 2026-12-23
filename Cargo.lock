@@ -434,6 +434,7 @@ dependencies = [
  "bela-matrices",
  "bela-mp",
  "bela-ntheory-kernel",
+ "bela-par",
  "bela-parsing",
  "bela-polys",
  "bela-polys-factor",
