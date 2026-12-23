@@ -12,8 +12,6 @@ from pathlib import Path
 
 from reference_cache import atomic_json, digest
 
-from just.gate.nightly_coverage import GUARD_ENV
-
 ROOT = Path(__file__).resolve().parents[3]
 COMMON = (
     "tests/py/support/guard_cache.py",
@@ -29,7 +27,6 @@ INPUTS = {
         "tests/py/sympy_suite_passing.txt",
         "tests/py/sympy_suite_full_files.json",
         "tests/py/guards/test_sympy_suite.py",
-        "just/gate/nightly_coverage.py",
         "bench/sympy_suite.py",
         "bench/_suite_preload_bela.py",
     ),
@@ -70,7 +67,6 @@ def _key(name, params):
             "BELA_GUARD_PRESTART",
             "BELA_GUARD_CACHE_MODE",
             "BELA_REFERENCE_RUN_ID",
-            GUARD_ENV,  # suite_parameters records the effective selection
             "SYMPY_SUITE_SLOW",  # set from params by the suite runner
         }
     }

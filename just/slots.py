@@ -46,6 +46,16 @@ def take_unit():
 
 
 @contextmanager
+def unit():
+    # Each caller already starts at most `allot`'s number of threads.
+    yield
+
+
+def ceiling(jobs):
+    return jobs
+
+
+@contextmanager
 def allot(want=None, label="work", **_):
     yield max(1, min(want or TOTAL, TOTAL))
 
