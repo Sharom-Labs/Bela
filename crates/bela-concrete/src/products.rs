@@ -61,6 +61,10 @@ impl ProductsContextInternal for crate::Context {
             };
             return Ok(self.xreplace_one(&did, &undo));
         }
+        // Before any limit is evaluated: another one may have no closed form.
+        if !crate::matrix_node::is_matrix(&args[0]) && self.has_empty_sequence(e) == Some(true) {
+            return Ok(self.one());
+        }
         let mut f = args[0].clone();
         for (index, limit) in limits.iter().enumerate() {
             let (i, mut a, mut b) = iab(limit);

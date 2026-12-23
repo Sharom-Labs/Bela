@@ -114,3 +114,13 @@ def test_plain_symbol_stays_usable():
 def test_natural_symbol_has_no_condition():
     assert Sum(2**k * binomial(N, k), (k, 0, N)).doit() == 3**N
     assert limit(Sum(binomial(N, k) / 2**N, (k, 0, N)).doit(), N, oo) == 1
+
+
+def test_a_formula_without_exceptions_has_no_condition():
+    value = Sum(factorial(n) / factorial(k), (k, 0, n)).doit()
+    assert not value.has(Piecewise)
+    for j in range(5):
+        exact = sum(factorial(j) / factorial(i) for i in range(j + 1))
+        assert abs((value.subs(n, j) - exact).evalf()) < 1e-12
+    # 0 is wrong at n = 0.
+    assert Sum((-1) ** k * binomial(n, k), (k, 0, n)).doit().subs(n, 0) == 1
