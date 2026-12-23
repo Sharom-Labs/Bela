@@ -48,14 +48,17 @@ impl Relation {
 /// `offset`: its roots say so, or it divides `a` and only division tells.
 #[inline]
 fn prime_divides(offset: usize, i: usize, base: &FactorBase, roots: &Roots, rest: u128) -> bool {
-    let first = roots.first[i];
-    let p = base.primes[i];
-    if first == NO_ROOT {
-        return rest % u128::from(p) == 0;
+    if roots.first[i] == NO_ROOT {
+        return rest % u128::from(base.primes[i]) == 0;
     }
-    // `offset = first (mod p)`, or the second root.
-    let magic = base.magic[i];
-    divides(magic, (offset + p as usize - first as usize) as u32)
+    roots_hold(offset, i, base.primes[i], base.magic[i], roots)
+}
+
+/// Whether `offset` is one of the two roots of the prime of index `i`
+/// modulo `p`, which a multiplication by its `magic` decides.
+#[inline]
+fn roots_hold(offset: usize, i: usize, p: u32, magic: u64, roots: &Roots) -> bool {
+    divides(magic, (offset + p as usize - roots.first[i] as usize) as u32)
         || (roots.second[i] != NO_ROOT
             && divides(magic, (offset + p as usize - roots.second[i] as usize) as u32))
 }
@@ -104,7 +107,6 @@ impl Collector {
     /// Trial-divides `Q(x)` at the sieve offset `offset` and keeps the
     /// relation if it is smooth up to one large prime below
     /// `large_prime_bound`.
-    #[allow(clippy::too_many_arguments)]
     pub fn check(
         &mut self,
         offset: usize,
@@ -154,6 +156,11 @@ impl Collector {
                     return;
                 }
                 for (i, &p) in base.primes.iter().enumerate() {
+                    if roots.first[i] != NO_ROOT
+                        && !roots_hold(offset, i, p, base.magic[i], roots)
+                    {
+                        continue;
+                    }
                     while divide_if_divisible(&mut digits, p) {
                         factors.push(i as u32 + 1);
                     }

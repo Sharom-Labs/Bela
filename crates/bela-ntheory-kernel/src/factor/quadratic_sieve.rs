@@ -99,7 +99,6 @@ pub(crate) fn factor(n: &BigInt, keep_going: &mut dyn FnMut() -> bool) -> Outcom
     };
     let largest = f64::from(*base.primes.last().expect("a nonempty factor base"));
     let half_interval = parameters.half_interval;
-    // Primes below this are not sieved; trial division finds them.
     // Primes below this are left out of the sieve: they hit often, and the
     // trial division of a candidate tests them from their roots anyway.
     let small_limit = (largest / 4.0).min(128.0) as u32;
@@ -133,7 +132,10 @@ pub(crate) fn factor(n: &BigInt, keep_going: &mut dyn FnMut() -> bool) -> Outcom
         second: vec![],
     };
     let mut sieve = sieve::Sieve::new();
-    let mut collector = Collector::new(n, 1 << 22);
+    // A cap on the partial relations kept, so that memory stays bounded
+    // even where the sieve never finishes (far more than the upper sizes
+    // collect).
+    let mut collector = Collector::new(n, 1 << 20);
     let mut wanted = columns + EXTRA_RELATIONS;
     let mut attempts = 0;
     // The first polynomial already asks, so a host that is stopping now
