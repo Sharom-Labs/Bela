@@ -23,11 +23,10 @@ pub(crate) fn var<'py>(
 /// Bind `syms` (a symbol, a function class or a container of them) in
 /// the global namespace of the calling Python frame.
 fn inject<'py>(py: Python<'py>, syms: Bound<'py, PyAny>) -> PyResult<Bound<'py, PyAny>> {
-    // A native function has no frame: frame 0 is the caller's.
-    let globals = py
-        .import("sys")?
-        .call_method1("_getframe", (0,))?
-        .getattr("f_globals")?;
+    let Some(caller) = crate::frames::running_frame(py) else {
+        return Ok(syms);
+    };
+    let globals = caller.getattr("f_globals")?;
     fn walk(globals: &Bound<'_, PyAny>, s: &Bound<'_, PyAny>) -> PyResult<()> {
         let py = s.py();
         if s.is_instance(&crate::core::classes::basic(py)?)? {

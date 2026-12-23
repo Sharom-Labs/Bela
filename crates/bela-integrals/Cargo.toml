@@ -36,6 +36,7 @@ num-traits = "0.2.19"
 
 [dev-dependencies]
 proptest = "1.11"
+bela-evalf.workspace = true
 bela-polys-factor.workspace = true
 bela-parsing.workspace = true
 bela-vector.workspace = true

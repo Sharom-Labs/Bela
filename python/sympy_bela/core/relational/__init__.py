@@ -43,7 +43,7 @@ class Relational(Boolean, EvalfMixin):
     strict = _r.Base._strict
 
     def __bool__(self):
-        if allow_intermediate_truth(self, sys._getframe(1)):
+        if allow_intermediate_truth(self, sys._getframe().f_back):
             return True
         try:
             return _rel.relational_bool(self)

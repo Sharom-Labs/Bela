@@ -22,13 +22,10 @@ pub(super) fn pollute(
     names: &[String],
     values: Vec<Value>,
 ) -> Result<(), NativeError> {
-    // A native call has no frame of its own: frame 0 is the caller's.
-    let globals = host
-        .py
-        .import("sys")
-        .and_then(|s| s.call_method1("_getframe", (0,)))
-        .and_then(|f| f.getattr("f_globals"))
-        .map_err(py_err)?;
+    let Some(caller) = crate::frames::running_frame(host.py) else {
+        return Ok(());
+    };
+    let globals = caller.getattr("f_globals").map_err(py_err)?;
     for (n, v) in names.iter().zip(values) {
         let obj = adapter::convert::to_py(host.py, v, None).map_err(py_err)?;
         globals.set_item(n, obj).map_err(py_err)?;

@@ -6,8 +6,10 @@ import inspect as _inspect
 def pollute(names, objects):
     """Bind ``names`` to ``objects`` in the globals of the caller's
     caller."""
-    frame = _inspect.currentframe().f_back.f_back
+    caller = _inspect.currentframe().f_back
+    frame = caller.f_back if caller is not None else None
     try:
-        frame.f_globals.update(zip(names, objects))
+        if frame is not None:
+            frame.f_globals.update(zip(names, objects))
     finally:
-        del frame
+        del caller, frame

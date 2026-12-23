@@ -93,7 +93,7 @@ def _user_stacklevel():
     import sys
 
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    level, f = 3, sys._getframe(2)
+    level, f = 3, sys._getframe(1).f_back
     while f is not None and os.path.abspath(f.f_code.co_filename).startswith(root):
         level += 1
         f = f.f_back

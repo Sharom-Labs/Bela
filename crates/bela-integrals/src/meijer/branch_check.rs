@@ -39,13 +39,13 @@ use crate::assume::facts;
 use crate::build::memo::Setting;
 #[allow(unused_imports)]
 use crate::prelude::*;
+use bela_special::prelude::NumericPayloadsSpecialNumericContext as _;
+#[allow(unused_imports)]
+use bela_special::prelude::*;
 use num_complex::Complex64;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
-use bela_special::prelude::NumericPayloadsSpecialNumericContext as _;
-#[allow(unused_imports)]
-use bela_special::prelude::*;
 
 /// Relative error above which a piece is wrong at a probe point (the
 /// observed errors are O(1); evaluation is to ~15 significant digits).
@@ -271,6 +271,12 @@ thread_local! {
 #[derive(Default)]
 pub(crate) struct ProbeMemo {
     staged: Vec<((Setting, SpecialProbe), Expr)>,
+    /// `probe_polar_logs` of the expressions without `meijerg` or `hyper`,
+    /// which is the same at every probe.
+    plain: crate::hash::ExprMap<Option<Expr>>,
+    /// Values of functions of numbers: `gamma(a)` is the same at every
+    /// probe with the same `a`.
+    functions: crate::hash::ExprMap<Option<Complex64>>,
 }
 
 impl ProbeMemo {
@@ -987,11 +993,33 @@ impl MeijerBranchCheckContextInternal for crate::Context {
         // to ~1e-16016, as `1 - erf(192)`), or whose value evalf leaves as a
         // large expression, is skipped, not evaluated for minutes.
         let (z, capped) = crate::build::evalf::with_precision_ceiling(PROBE_PRECISION, || {
-            let e = self.probe_special_values(e, values, memo)?;
             // SymPy's own results too: where `evalf` leaves a polar factor
             // unevaluated the probe was inconclusive, so results wrong there
             // went unseen (test_issue_10681's `R < 0`, Timofeev #301).
-            let e = self.probe_polar_logs(&e)?;
+            let e = if let Some(plain) = memo.plain.get(e) {
+                plain.clone()?
+            } else {
+                let at_probe = self.probe_special_values(e, values, memo)?;
+                let plain = self.probe_polar_logs(&at_probe);
+                if at_probe == *e {
+                    memo.plain.insert(e.clone(), plain.clone());
+                }
+                plain?
+            };
+            let mut by_itself = |g: &Expr| {
+                let g = self.probe_subs(g, values)?;
+                if let Some(known) = memo.functions.get(&g) {
+                    return *known;
+                }
+                let z =
+                    crate::numeric::complex_value_evalf_bounded(self, &g, PROBE_UNEVALUATED_NODES);
+                let z = z.filter(|z| z.re.is_finite() && z.im.is_finite());
+                memo.functions.insert(g, z);
+                z
+            };
+            if let Some(z) = super::probe_float::value_at(&e, values, &mut by_itself) {
+                return Some(z);
+            }
             let v = self.probe_subs(&e, values)?;
             crate::numeric::complex_value_evalf_bounded(self, &v, PROBE_UNEVALUATED_NODES)
         });

@@ -260,6 +260,56 @@ pub static INVERSE_LAPLACE_TRANSFORM: Op = Op::function(
     },
 );
 
+/// `(F, radius, condition)`, the shape of `laplace_transform`'s result: the
+/// series converges where `Abs(z) > radius`. Without a closed form, the sum.
+pub static Z_TRANSFORM: Op = Op::function(
+    "z_transform",
+    "sympy_bela.ext.z_transform",
+    &[
+        pos("f", Ty::Any),
+        pos("n", Ty::Any),
+        pos("z", Ty::Any),
+        varkw("hints"),
+    ],
+    Ty::Any,
+    |ctx, a| {
+        let [f, n, z] = [0, 1, 2].map(|i| ctx.sympify_expr(&a.value(i)));
+        let (f, n, z) = (f?, n?, z?);
+        let noconds = hints(ctx, a)?.noconds.unwrap_or(false);
+        let core = ctx.core;
+        let found = ctx.detached(|| {
+            bela_integrals::transforms::z_transform::z_transform(core, &f, &n, &z)
+        })?;
+        Ok(match found {
+            Some(t) if noconds => Value::Expr(t.value),
+            Some(t) => Value::Tuple(vec![
+                Value::Expr(t.value),
+                Value::Expr(t.radius),
+                Value::Expr(core.special(bela_core::Special::True)),
+            ]),
+            None => {
+                let term = core.mul([f, core.pow(&z, &core.neg(&n)?)?])?;
+                let range = core.tuple(&[n, core.zero(), core.special(bela_core::Special::Infinity)])?;
+                Value::Expr(core.limits_new(bela_core::expr::Compound::Sum, &term, &[range], 1)?)
+            }
+        })
+    },
+);
+pub static INVERSE_Z_TRANSFORM: Op = Op::function(
+    "inverse_z_transform",
+    "sympy_bela.ext.inverse_z_transform",
+    &[pos("F", Ty::Any), pos("z", Ty::Any), pos("n", Ty::Any)],
+    Ty::Any,
+    |ctx, a| {
+        let [f, z, n] = [0, 1, 2].map(|i| ctx.sympify_expr(&a.value(i)));
+        let (f, z, n) = (f?, z?, n?);
+        let core = ctx.core;
+        Ok(Value::Expr(ctx.detached(|| {
+            bela_integrals::transforms::z_transform::inverse_z_transform(core, &f, &z, &n)
+        })?))
+    },
+);
+
 pub static LAPLACE_TRANSFORM: Op = Op::function(
     "laplace_transform",
     "sympy.integrals.laplace.laplace_transform",

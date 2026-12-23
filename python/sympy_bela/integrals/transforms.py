@@ -351,6 +351,9 @@ hankel_transform = _r._native_function("hankel_transform", sys.modules[__name__]
 inverse_hankel_transform = _r._native_function(
     "inverse_hankel_transform", sys.modules[__name__]
 )
+# Not in SymPy, whose top-level names stay as they are.
+z_transform = _r._native_function("z_transform", sys.modules[__name__])
+inverse_z_transform = _r._native_function("inverse_z_transform", sys.modules[__name__])
 _r._native_install(IntegralTransform, "IntegralTransform")
 _r._native_install(HankelTypeTransform, "HankelTypeTransform")
 

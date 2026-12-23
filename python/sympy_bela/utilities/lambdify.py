@@ -144,7 +144,9 @@ def lambdify(
             active_deprecations_target="deprecated-lambdify-arguments-set",
         )
     iterable_args = (args,) if isinstance(args, Expr) else args
-    callers = inspect.currentframe().f_back.f_locals.items()
+    # No Python caller when embedded, as when called from Julia or C.
+    caller = inspect.currentframe().f_back
+    callers = caller.f_locals.items() if caller is not None else ()
     names = []
     for n, var in enumerate(iterable_args):
         if hasattr(var, "name"):

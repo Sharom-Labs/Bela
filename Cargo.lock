@@ -428,6 +428,7 @@ dependencies = [
  "bela-combinatorics",
  "bela-concrete",
  "bela-core",
+ "bela-evalf",
  "bela-logic",
  "bela-matrices",
  "bela-mp",

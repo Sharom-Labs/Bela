@@ -263,7 +263,7 @@ def _caller_level():
     warning raised from ``_deprecated_eval`` (``ask`` is native: no
     Python frame of its own; ``Predicate.eval`` is one)."""
     here = os.path.dirname(__file__)
-    frame, level = sys._getframe(2), 3
+    frame, level = sys._getframe(1).f_back, 3
     while frame is not None and frame.f_code.co_filename.startswith(here):
         frame, level = frame.f_back, level + 1
     return level

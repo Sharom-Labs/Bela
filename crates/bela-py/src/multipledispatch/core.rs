@@ -48,14 +48,14 @@ impl Dispatch {
         let py = func.py();
         let name = func.getattr("__name__")?;
         let dispatcher = if ismethod(func)? {
-            // No Python frame is pushed for this call: frame 0 is the class
-            // body applying the decorator.
-            let locals = py
-                .import("sys")?
-                .call_method1("_getframe", (0,))?
-                .getattr("f_locals")?;
-            match locals.call_method1("get", (&name,))? {
-                d if !d.is_none() => d,
+            // No Python frame is pushed for this call: the running one is the
+            // class body applying the decorator.
+            let made = match crate::frames::running_frame(py) {
+                Some(body) => Some(body.getattr("f_locals")?.call_method1("get", (&name,))?),
+                None => None,
+            };
+            match made {
+                Some(d) if !d.is_none() => d,
                 _ => {
                     Bound::new(py, MethodDispatcher::create(py, name.clone().unbind())?)?.into_any()
                 }

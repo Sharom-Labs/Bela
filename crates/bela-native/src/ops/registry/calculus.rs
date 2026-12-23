@@ -274,6 +274,8 @@ pub(super) const GROUP_7: &[&Op] = &[
     &series_helpers::RATIONAL_INDEPENDENT,
     &series_helpers::HYPER_ALGORITHM,
     &series_helpers::RSOLVE_HYPERGEOMETRIC,
+    &integral_transforms::Z_TRANSFORM,
+    &integral_transforms::INVERSE_Z_TRANSFORM,
 ];
 
 pub(super) const GROUP_8: &[&Op] = &[

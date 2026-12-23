@@ -251,7 +251,7 @@ def _clear(frame, handoff):
 
 
 def allow_intermediate_truth(relation, frame):
-    handoff = _pending(frame) if _SUPPORTED else None
+    handoff = _pending(frame) if _SUPPORTED and frame is not None else None
     if (
         handoff is not None
         and not handoff.passed

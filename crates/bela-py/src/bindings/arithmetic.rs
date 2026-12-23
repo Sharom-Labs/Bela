@@ -234,7 +234,9 @@ pub(crate) fn overridden(
 /// `_sympifyit` wrap it).
 fn running(f: &Bound<'_, PyAny>) -> PyResult<bool> {
     let py = f.py();
-    let frame = py.import("sys")?.call_method1("_getframe", (0,))?;
+    let Some(frame) = crate::frames::running_frame(py) else {
+        return Ok(false);
+    };
     let code = frame.getattr(pyo3::intern!(py, "f_code"))?;
     let mut f = f.clone();
     for _ in 0..8 {

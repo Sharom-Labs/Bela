@@ -13,6 +13,7 @@ pub(crate) mod gamma;
 pub(crate) mod inverse_mellin;
 pub(crate) mod laplace;
 pub(crate) mod mellin;
+pub mod z_transform;
 
 pub use inverse_mellin::{contour_c, none_sentinel};
 pub use laplace::{laplace_correspondence, laplace_initial_conds};

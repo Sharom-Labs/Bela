@@ -174,6 +174,8 @@ collect! {
     ("calculus::GROUP_7", 112, "risch.gcdex_diophantine", "sympy.integrals.risch.gcdex_diophantine"),
     ("calculus::GROUP_7", 113, "risch.as_poly_1t", "sympy.integrals.risch.as_poly_1t"),
     ("calculus::GROUP_7", 114, "risch.get_case", "sympy.integrals.risch.get_case"),
+    ("calculus::GROUP_7", 129, "z_transform", "sympy_bela.ext.z_transform"),
+    ("calculus::GROUP_7", 130, "inverse_z_transform", "sympy_bela.ext.inverse_z_transform"),
     ("calculus::GROUP_8", 0, "order_at", "sympy.integrals.rde.order_at"),
     ("calculus::GROUP_8", 1, "order_at_oo", "sympy.integrals.rde.order_at_oo"),
     ("calculus::GROUP_11", 34, "real_imag", "sympy.integrals.prde.real_imag"),

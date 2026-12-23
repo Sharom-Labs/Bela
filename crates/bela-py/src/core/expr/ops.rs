@@ -198,18 +198,12 @@ pub(crate) fn ordering<'py>(
     let py = e.py();
     let result = compare(e, other, op)?;
     // The comparing frame: what `sys._getframe(1)` is in a Python method.
-    // SAFETY: attached; the frame is borrowed from the thread state.
-    let frame = unsafe { pyo3::ffi::PyEval_GetFrame() };
-    if frame.is_null() {
+    let Some(frame) = crate::frames::running_frame(py) else {
         return Ok(result);
-    }
-    // SAFETY: a live frame object; `PyFrame_GetCode` returns a new reference.
-    let (frame, code) = unsafe {
-        (
-            Bound::from_borrowed_ptr(py, frame.cast()),
-            Bound::from_owned_ptr(py, pyo3::ffi::PyFrame_GetCode(frame).cast()),
-        )
     };
+    // SAFETY: a live frame object; `PyFrame_GetCode` returns a new reference.
+    let code =
+        unsafe { Bound::from_owned_ptr(py, pyo3::ffi::PyFrame_GetCode(frame.as_ptr().cast()).cast()) };
     static CHAINS: pyo3::sync::PyOnceLock<(Py<PyDict>, Py<PyAny>)> =
         pyo3::sync::PyOnceLock::new();
     let (steps, comparison) = CHAINS.get_or_try_init(py, || -> PyResult<_> {

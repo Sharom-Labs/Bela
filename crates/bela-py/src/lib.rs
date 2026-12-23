@@ -46,6 +46,7 @@ mod cpython_complex;
 mod cpython_messages;
 mod epath;
 mod exceptions;
+mod frames;
 mod hyperexpand;
 mod lra;
 pub(crate) mod naming;
