@@ -4,7 +4,7 @@ import pytest
 
 from sympy_bela.sympy import (
     Abs, Contains, Integer, Naturals0, Piecewise, Rational, S, Sum, Symbol, asinh, binomial, factorial,
-    gamma, oo, pi, summation, symbols,
+    gamma, lambdify, limit, oo, pi, summation, symbols,
 )
 
 k, n, x = symbols("k n x")
@@ -99,3 +99,18 @@ def test_series_without_a_formula_do_not_raise(term, start):
     value = summation(term, (k, start, oo))
     partial = sum(term.subs(k, j).evalf(20) for j in range(start, start + 40))
     assert Abs(value.evalf() - partial) < 1e-9
+
+
+def test_plain_symbol_stays_usable():
+    value = Sum(2**k * binomial(n, k), (k, 0, n)).doit()
+    assert value.subs(n, 3) == 27
+    assert value.subs(n, N) == 3**N
+    assert (value - 3**n).simplify().subs(n, 5) == 0
+    assert abs(value.evalf().subs(n, 2) - 9) < 1e-12
+    for module in ("math", "numpy", "mpmath"):
+        assert abs(lambdify(n, value, module)(3) - 27) < 1e-12
+
+
+def test_natural_symbol_has_no_condition():
+    assert Sum(2**k * binomial(N, k), (k, 0, N)).doit() == 3**N
+    assert limit(Sum(binomial(N, k) / 2**N, (k, 0, N)).doit(), N, oo) == 1

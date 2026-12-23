@@ -601,6 +601,9 @@ impl<'a> CodePrinter<'a> {
 
     /// `_print_not_supported(e)`.
     pub(crate) fn not_supported(&mut self, e: &Expr) -> R<String> {
+        if let Some(test) = integer_test(e) {
+            return self.print(&test);
+        }
         if self.s.strict {
             return Err(PrintError::NotSupported {
                 expr: e.clone(),
@@ -612,6 +615,29 @@ impl<'a> CodePrinter<'a> {
         }
         self.empty_printer(e)
     }
+}
+
+/// `Contains(x, S)` for the integers, or those from 0 or 1 on, as a
+/// comparison, which every language has.
+fn integer_test(e: &Expr) -> Option<Expr> {
+    use crate::expr::{Compound, Func, Node};
+    let Node::Compound(Compound::Contains, args) = e.node() else {
+        return None;
+    };
+    let from = match args[1].node() {
+        Node::Compound(Compound::Integers, _) => None,
+        Node::Compound(Compound::Naturals0, _) => Some(0),
+        Node::Compound(Compound::Naturals, _) => Some(1),
+        _ => return None,
+    };
+    let c = e.context();
+    let x = &args[0];
+    let rest = c.func_(Func::Mod, vec![x.clone(), c.one()]);
+    let mut all = vec![c.relational(Compound::Equality, &rest, &c.zero()).ok()?];
+    if let Some(from) = from {
+        all.push(c.relational(Compound::GreaterThan, x, &c.int(from)).ok()?);
+    }
+    c.and_or(true, all).ok()
 }
 
 /// A value of a printer's `_default_settings`.
