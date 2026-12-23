@@ -51,7 +51,7 @@ def _close(a, b):
     return abs(a - b) <= 1e-8 * max(1, abs(a))
 
 
-def _is_antiderivative(f, x, answer):
+def is_antiderivative(f, x, answer):
     if answer.has(sympy.Integral, sympy.nan, sympy.zoo, sympy.oo):
         return False
     slope = answer.diff(x)
@@ -110,14 +110,14 @@ def assert_as_good(f, x, answer, reference):
     if answer == reference:
         return
     assert not answer.has(sympy.Integral) or reference.has(sympy.Integral), answer
-    assert _is_antiderivative(f, x, answer), f"not an antiderivative of {f}: {answer}"
+    assert is_antiderivative(f, x, answer), f"not an antiderivative of {f}: {answer}"
     if reference.has(sympy.Integral):
         return
     assert _times_not_real(f, x, answer, reference) <= 0, f"not real: {answer}"
     for symbol, value in _parameter_cases(x, reference):
         at = f.subs(symbol, value)
-        if _is_antiderivative(at, x, reference.subs(symbol, value)):
-            assert _is_antiderivative(at, x, answer.subs(symbol, value)), (
+        if is_antiderivative(at, x, reference.subs(symbol, value)):
+            assert is_antiderivative(at, x, answer.subs(symbol, value)), (
                 f"no case for {symbol} = {value}: {answer}"
             )
 
@@ -143,11 +143,11 @@ def assert_correct(f, x, outcome):
     """`outcome` is an antiderivative, for every parameter that is zero too."""
     answer = _expression(outcome)
     assert answer is not None and not answer.has(sympy.Integral), outcome
-    assert _is_antiderivative(f, x, answer), f"not an antiderivative of {f}: {answer}"
+    assert is_antiderivative(f, x, answer), f"not an antiderivative of {f}: {answer}"
     for symbol in f.free_symbols - {x}:
         at = f.subs(symbol, 0)
         if at != 0 and not at.has(sympy.zoo, sympy.nan, sympy.oo):
-            assert _is_antiderivative(at, x, answer.subs(symbol, 0)), (
+            assert is_antiderivative(at, x, answer.subs(symbol, 0)), (
                 f"no case for {symbol} = 0: {answer}"
             )
 

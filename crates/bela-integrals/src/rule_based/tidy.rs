@@ -19,10 +19,32 @@ use crate::hash::ExprMap;
 pub(super) fn tidy(c: &Context, f: &Expr, x: &Expr, primitive: &Expr) -> Expr {
     // What replaces a product still has its factors as they were.
     let once = step(c, f, x, primitive);
-    if once == *primitive {
-        return once;
-    }
-    step(c, f, x, &once)
+    let better = if once == *primitive {
+        once
+    } else {
+        step(c, f, x, &once)
+    };
+    common_exponential(c, &better).unwrap_or(better)
+}
+
+/// `(u + v)*exp(w)` for `u*exp(w) + v*exp(w)`: shorter, and a quotient by
+/// `exp(w)` cancels.
+fn common_exponential(c: &Context, e: &Expr) -> Option<Expr> {
+    let Node::Add(terms) = e.node() else {
+        return None;
+    };
+    let factors = |t: &Expr| match t.node() {
+        Node::Mul(factors) => factors.to_vec(),
+        _ => vec![t.clone()],
+    };
+    let common = factors(terms.first()?).into_iter().find(|p| {
+        matches!(p.node(), Node::Func(Func::Exp, _)) && terms.iter().all(|t| factors(t).contains(p))
+    })?;
+    let rest = terms.iter().map(|t| {
+        let others = factors(t).into_iter().filter(|p| *p != common).collect();
+        c.mul_(others)
+    });
+    Some(c.mul_(vec![c.add_(rest.collect()), common.clone()]))
 }
 
 fn step(c: &Context, f: &Expr, x: &Expr, primitive: &Expr) -> Expr {
@@ -98,6 +120,16 @@ fn without_imaginary_factor(c: &Context, factors: &[Expr]) -> Option<Expr> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_common_exponential_is_a_factor() {
+        crate::test_support::install_subsystems();
+        let c = Context::new();
+        let parse = |s| bela_parsing::sympy::parse_expr(&c, s).unwrap();
+        let factored = common_exponential(&c, &parse("x*exp(a*x)/a - exp(a*x)/a**2"));
+        assert_eq!(factored, Some(parse("(x/a - 1/a**2)*exp(a*x)")));
+        assert_eq!(common_exponential(&c, &parse("exp(x) + x")), None);
+    }
 
     #[test]
     fn the_cosine_integral_off_the_real_line_becomes_the_hyperbolic_one() {

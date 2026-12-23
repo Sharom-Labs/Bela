@@ -649,6 +649,9 @@ impl SPoly {
         if self.ring.ngens() == 1 {
             let mut r = k.zero();
             for (m, c) in self.terms.in_order() {
+                if bela_par::work::stop() {
+                    break;
+                }
                 r = k.add(&r, &k.mul(c, &pow(m[0])));
             }
             return Err(r);
@@ -656,6 +659,9 @@ impl SPoly {
         let ring = PolyRing::new(self.ring.symbols[1..].to_vec(), k.clone());
         let mut p = SPoly::zero(&ring);
         for (m, c) in self.terms.in_order() {
+            if bela_par::work::stop() {
+                break;
+            }
             let v = k.mul(c, &pow(m[0]));
             p.iadd_term(m[1..].to_vec(), v);
         }
@@ -1026,6 +1032,7 @@ fn heugcd_heuristic(f: &SPoly, g: &SPoly) -> PResult<(SPoly, SPoly, SPoly)> {
         let xc = Coef::Int(x.clone());
         let ff = f.evaluate_first(&xc);
         let gg = g.evaluate_first(&xc);
+        crate::domain::within_work()?;
         let nonzero = |e: &Result<SPoly, Coef>| match e {
             Ok(p) => !p.is_zero(),
             Err(c) => !c.is_zero(),

@@ -128,7 +128,7 @@ impl Dom {
     pub fn mul(&self, a: &Coef, b: &Coef) -> Coef {
         bela_par::work::charge_with(|| match (a, b) {
             // A product of long integers takes the time of many short ones.
-            (Coef::Int(a), Coef::Int(b)) => 1 + (a.bits() / 256 * (b.bits() / 256)) as usize,
+            (Coef::Int(a), Coef::Int(b)) => 1 + (a.bits().saturating_mul(b.bits()) >> 16) as usize,
             _ => 1,
         });
         match (a, b) {
@@ -223,6 +223,14 @@ impl Dom {
 
     /// `a ** n` for `n >= 0`.
     pub fn pow(&self, a: &Coef, n: usize) -> Coef {
+        bela_par::work::charge_with(|| match a {
+            // Mostly the last squaring, in less than quadratic time.
+            Coef::Int(a) => {
+                let half = (a.bits() as usize).saturating_mul(n) / 512;
+                half.saturating_mul(half.isqrt())
+            }
+            _ => 0,
+        });
         match a {
             Coef::Int(a) => Coef::Int(num_traits::pow(a.clone(), n)),
             Coef::Rat(a) => Coef::Rat(num_traits::pow(a.clone(), n)),

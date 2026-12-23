@@ -70,16 +70,40 @@ struct Zero {
     divisor: Option<Expr>,
 }
 
+/// What vanishes exactly where `d` does on the real line, for a function `d`
+/// with one zero.
+fn vanishing_with(c: &Context, d: &Expr) -> Option<Expr> {
+    let Node::Func(f, a) = d.node() else {
+        return None;
+    };
+    match f {
+        Func::Log | Func::Acos | Func::Acosh | Func::Asech => Some(c.sub_(&a[0], &c.one())),
+        Func::Asin
+        | Func::Atan
+        | Func::Asinh
+        | Func::Atanh
+        | Func::Sinh
+        | Func::Tanh
+        | Func::Erf
+        | Func::Erfi => Some(a[0].clone()),
+        _ => None,
+    }
+}
+
 /// The parameter values at which `d` vanishes, each as one symbol and its
 /// value; `None` when they cannot be written so.
 fn zeros(c: &Context, d: &Expr) -> Option<Vec<Zero>> {
-    if let Node::Func(Func::Log, a) = d.node() {
-        return zeros(c, &c.sub_(&a[0], &c.one()));
+    if let Some(e) = vanishing_with(c, d) {
+        return zeros(c, &e);
     }
     let (_, factors) = c.factor_list(d, &[]).ok()?;
     let mut out = vec![];
     for (factor, _) in factors {
         if facts(&factor).zero() == Some(false) {
+            continue;
+        }
+        if let Some(e) = vanishing_with(c, &factor) {
+            out.extend(zeros(c, &e)?);
             continue;
         }
         if let Node::Pow([base, power]) = factor.node() {
@@ -199,6 +223,28 @@ fn degeneracies(c: &Context, f: &Expr, x: &Expr) -> Vec<Expr> {
     out
 }
 
+/// Parameter values at which an answer may fail without dividing by zero: zero
+/// for every parameter, and the zeros of the degeneracies of `f` and of
+/// `nonzero`.
+fn suspected(c: &Context, f: &Expr, x: &Expr, nonzero: &[Expr]) -> Vec<Zero> {
+    let mut parameters: Vec<Expr> = c.free_symbols(f).into_iter().filter(|s| s != x).collect();
+    parameters.sort_by_cached_key(crate::order::sort_key);
+    let vanishing = parameters.iter().map(|s| Zero {
+        symbol: s.clone(),
+        value: c.zero(),
+        divisor: None,
+    });
+    let degenerate = degeneracies(c, f, x);
+    let assumed = degenerate
+        .iter()
+        .chain(nonzero)
+        .filter(|e| !has(e, x) && c.free_symbols(e).iter().all(|s| parameters.contains(s)))
+        .filter_map(|e| zeros(c, e))
+        .flatten()
+        .take(ASSUMED);
+    vanishing.chain(assumed).collect()
+}
+
 /// The special values of the parameters of `primitive` at which `f` is still
 /// defined; `None` when some cannot be found. Candidates are the zeros of what
 /// the answer divides by, and those of `nonzero`, what the rules assumed, and
@@ -215,21 +261,6 @@ fn special_values(
     for d in denominators(primitive, x) {
         divided.extend(zeros(c, &d)?);
     }
-    let mut parameters: Vec<Expr> = c.free_symbols(f).into_iter().filter(|s| s != x).collect();
-    parameters.sort_by_cached_key(crate::order::sort_key);
-    let vanishing = parameters.iter().map(|s| Zero {
-        symbol: s.clone(),
-        value: c.zero(),
-        divisor: None,
-    });
-    let degenerate = degeneracies(c, f, x);
-    let assumed = degenerate
-        .iter()
-        .chain(nonzero)
-        .filter(|e| !has(e, x) && c.free_symbols(e).iter().all(|s| parameters.contains(s)))
-        .filter_map(|e| zeros(c, e))
-        .flatten()
-        .take(ASSUMED);
     let mut out: Vec<ParameterValue> = vec![];
     let mut seen: Vec<(Expr, Expr)> = vec![];
     let mut divisors: Vec<Expr> = vec![];
@@ -237,8 +268,7 @@ fn special_values(
     for (i, zero) in divided
         .iter()
         .cloned()
-        .chain(vanishing)
-        .chain(assumed)
+        .chain(suspected(c, f, x, nonzero))
         .enumerate()
     {
         let pair = (zero.symbol.clone(), zero.value.clone());
@@ -287,13 +317,19 @@ fn special_values(
 fn right_at(c: &Context, at: &Expr, x: &Expr, primitive: &Expr, zero: &Zero) -> bool {
     let answer = c.subs_(primitive, &zero.symbol, &zero.value);
     let failed = crate::build::take_pending_error().is_some();
+    // A case for another parameter may be undefined here, where the integrand is
+    // too; whether the generic one is shows in its values.
+    let cases = |e: &Expr| matches!(e.node(), Node::Func(Func::Piecewise, _));
     answer.is_ok_and(|answer| {
-        !failed && !undefined(&answer) && super::verify::still_antiderivative(c, at, x, &answer)
+        !failed
+            && (cases(&answer) || !undefined(&answer))
+            && super::verify::still_antiderivative(c, at, x, &answer)
     })
 }
 
 /// Whether there is a parameter value at which `a` is right and `b` is not:
-/// one that `a` has a case for, or one at which `b` divides by zero.
+/// one that `a` has a case for, one at which `b` divides by zero, or one where
+/// parameters vanish or coincide in `f`.
 pub(super) fn covers_more(c: &Context, f: &Expr, x: &Expr, a: &Expr, b: &Expr) -> bool {
     let mut vanishing: Vec<Expr> = vec![];
     for n in crate::traverse::post_order(std::slice::from_ref(a)) {
@@ -311,7 +347,12 @@ pub(super) fn covers_more(c: &Context, f: &Expr, x: &Expr, a: &Expr, b: &Expr) -
     }
     vanishing.extend(denominators(b, x));
     let mut seen: Vec<(Expr, Expr)> = vec![];
-    for zero in vanishing.iter().filter_map(|e| zeros(c, e)).flatten() {
+    for zero in vanishing
+        .iter()
+        .filter_map(|e| zeros(c, e))
+        .flatten()
+        .chain(suspected(c, f, x, &[]))
+    {
         let pair = (zero.symbol.clone(), zero.value.clone());
         if seen.contains(&pair) {
             continue;
@@ -336,15 +377,6 @@ pub(super) fn complete(
     nonzero: &[Expr],
 ) -> Completed {
     let generic = || Completed::Generic(primitive.clone());
-    // SymPy gives a rational function's antiderivative for generic parameters.
-    if c.is_expr_kind(
-        f,
-        std::slice::from_ref(x),
-        crate::build_predicates::ExprKind::RationalFunction,
-    ) == Some(true)
-    {
-        return Completed::All(primitive.clone());
-    }
     let Some(values) = special_values(c, f, x, primitive, nonzero) else {
         let _ = crate::build::take_pending_error();
         return generic();
@@ -352,7 +384,15 @@ pub(super) fn complete(
     if values.is_empty() {
         return Completed::All(primitive.clone());
     }
-    if values.len() > CASES || NESTED.get() >= DEPTH {
+    // SymPy gives a rational function's antiderivative for generic parameters,
+    // and so do the other methods here. Theirs may still be right at more
+    // values, so the two are compared.
+    let rational = c.is_expr_kind(
+        f,
+        std::slice::from_ref(x),
+        crate::build_predicates::ExprKind::RationalFunction,
+    ) == Some(true);
+    if rational || values.len() > CASES || NESTED.get() >= DEPTH {
         return generic();
     }
     NESTED.set(NESTED.get() + 1);

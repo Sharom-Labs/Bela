@@ -23,3 +23,18 @@ fn heuristic_gcd_without_generators_is_an_index_error() {
         matches!(heugcd(&one, &one), Err(PolyError::Other(message)) if message == "IndexError: tuple index out of range")
     );
 }
+
+#[test]
+fn the_heuristic_ends_at_the_work_limit() {
+    let ring = PolyRing::new(vec![Gen::named("x"), Gen::named("y")], Dom::ZZ);
+    let poly = |shift: usize| {
+        let terms = (0..30).map(|i| {
+            let long = (BigInt::from(1) << (900 + shift * i)) + i + 1;
+            (vec![i, 40 * (i % 3)], Coef::Int(long))
+        });
+        SPoly::from_terms(&ring, terms.collect::<Vec<_>>())
+    };
+    let (f, g) = (poly(1), poly(2));
+    let (result, used) = bela_par::work::limited(1000, || heugcd_heuristic(&f, &g));
+    assert!(used.is_none() && matches!(result, Err(PolyError::NotImplemented(_))));
+}
