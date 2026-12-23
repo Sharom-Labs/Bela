@@ -40,49 +40,14 @@ def _only() -> list[str]:
     return [p for p in os.environ.get("SYMPY_SUITE_ONLY", "").split(",") if p]
 
 
-def _deferred_triggers():
-    from just.gate.nightly_coverage import GUARD_ENV
-
-    raw = os.environ.get(GUARD_ENV)
-    return None if raw is None else tuple(json.loads(raw))
-
-
 def suite_parameters(slow: bool, mode: str) -> dict:
-    from just.gate.guard_impact import scoped_files, scoped_focused
-
-    params = {"slow": slow, "mode": mode, "only": _only()}
-    if (selected := scoped_files()) is not None:
-        params["scoped_files"] = selected
-    elif (triggers := _deferred_triggers()) is not None:
-        params["deferred_triggers"] = list(triggers)
-    if selected_slow := scoped_focused()["slow"]:
-        params["scoped_slow"] = selected_slow
-    return params
+    return {"slow": slow, "mode": mode, "only": _only()}
 
 
 def suite_passing() -> list[str]:
-    from just.gate.guard_impact import scoped_files
-    from just.gate.nightly_coverage import deferred_guard
-
     passing = (GUARDS / "sympy_suite_passing.txt").read_text().split()
-    if (scoped := scoped_files()) is not None:
-        selected = set(scoped)
-        visible = [node for node in passing if node.partition("::")[0] in selected]
-        if missing := selected - {node.partition("::")[0] for node in visible}:
-            raise ValueError(
-                f"scoped upstream guards not in the pinned roster: {sorted(missing)}"
-            )
-        return visible
     only = tuple(_only())
-    triggers = _deferred_triggers()
-    if triggers is None:
-        return [t for t in passing if not only or t.startswith(only)]
-    return [
-        node
-        for node in passing
-        if (file := node.partition("::")[0]).startswith(triggers)
-        or (not deferred_guard(file) and (not only or node.startswith(only)))
-    ]
+    return [t for t in passing if not only or t.startswith(only)]
 
 
 def suite_fallbacks() -> dict:
@@ -91,22 +56,12 @@ def suite_fallbacks() -> dict:
 
 
 def doctest_parameters() -> dict:
-    from just.gate.guard_impact import scoped_focused
-
-    return {
-        "batch": DOCTEST_BATCH,
-        "only": _only(),
-        "modules": scoped_focused()["doctests"],
-    }
+    return {"batch": DOCTEST_BATCH, "only": _only()}
 
 
 def doctests_passing() -> list[str]:
     lines = (GUARDS / "sympy_doctests_passing.txt").read_text().split()
     passing = [line for line in lines if line]
-    if modules := doctest_parameters()["modules"]:
-        return [
-            node for node in passing if any(node.startswith(m + ".") for m in modules)
-        ]
     if only := _only():
         prefixes = ["sympy." + p.removesuffix(".py").replace("/", ".") for p in only]
         passing = [d for d in passing if any(d.startswith(p) for p in prefixes)]
@@ -222,9 +177,7 @@ def suite_results(slow: bool, mode: str, run_id: str) -> dict:
     fallbacks = suite_fallbacks()
     # SymPy's @slow tests only with --slow (just test-full), as in SymPy.
     os.environ["SYMPY_SUITE_SLOW"] = "1" if slow else "0"
-    os.environ["SYMPY_SUITE_FOCUSED_SLOW"] = json.dumps(
-        suite_parameters(slow, mode).get("scoped_slow", [])
-    )
+    os.environ["SYMPY_SUITE_FOCUSED_SLOW"] = "[]"
     # A guarded test fails on a wrong result, not on a slow machine: under
     # a loaded gate, e.g. test_function_range1 (13 s alone; 308 s in SymPy)
     # crossed the 30 s discovery timeout.
@@ -317,7 +270,7 @@ def doctest_results(directory: Path) -> dict:
     DOCTEST_BATCH modules per process): {docstring id: result}."""
     out = Path(directory) / "doctests.json"
     params = doctest_parameters()
-    filters = params["modules"] or (
+    filters = (
         sorted({d.split(".")[1] for d in doctests_passing()}) if params["only"] else []
     )
     env = dict(os.environ)
