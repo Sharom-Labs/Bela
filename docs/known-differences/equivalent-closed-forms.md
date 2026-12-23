@@ -1,0 +1,50 @@
+# Integrals, products, and solutions in another closed form
+
+An antiderivative is determined up to a constant on every interval, and the
+same function has many closed forms. bela looks for an antiderivative by
+Rubi's rules before SymPy's methods, and evaluates some products and sums that
+SymPy 1.14.0 leaves as they are. SymPy's own tests compare with one form.
+
+Each accepted difference was checked in every assertion of its test, not only
+the first that differs: the derivative of the answer agrees with the integrand
+at real points on both sides of zero, for positive, negative, and integer
+parameters, and the parameter values where a formula divides by zero have a
+case of their own.
+
+## Where SymPy's form is not right everywhere
+
+- `integrate(sqrt(x**2 + z**2), x)` is
+  `x*z*sqrt(x**2/z**2 + 1)/2 + z**2*asinh(x/z)/2` in SymPy. At `x = 1`,
+  `z = -2` its derivative is `-sqrt(5)`, but the integrand is `sqrt(5)`. The
+  form with `atanh(x/sqrt(x**2 + z**2))` is right for both signs.
+- `lowergamma(y + 1, x)`, for `exp(-x)*x**y`, has a pole at `y = -1`;
+  `-uppergamma(y + 1, x)` doesn't.
+- The answer for `integrate(x**n*exp(-x)*log(x), (x, 0, oo))` with
+  `polygamma(0, n) + 1/n` is undefined at `n = 0`, inside its own condition
+  `re(n) > -1`. `polygamma(0, n + 1)` has the value `-EulerGamma` there.
+- `sqrt(3)*atan(sqrt(3)*tan(x/2))` for `1/(2 - cos(x))` jumps at every odd
+  multiple of `pi` and needs a `floor` to make up for it. With
+  `sqrt(3)*x/3 + 2*sqrt(3)*atan(sin(x)/(2 + sqrt(3) - cos(x)))/3` the
+  antiderivative is continuous on the real line.
+- `log(tanh(x/2))` for `csch(x)` is real only for `x > 0`; `-acoth(cosh(x))`
+  is real on both sides of zero.
+
+## Values that SymPy doesn't find
+
+- The Wallis product `Product(4*i**2/((2*i - 1)*(2*i + 1)), (i, 1, oo))` is
+  `pi/2`.
+- `exp(x)/(x + 1)**2` has the antiderivative `exp(-1)*Ei(x + 1) - exp(x)/(x + 1)`.
+- `exp(x)/(1 + exp(2*x))` has `atan(exp(x))` instead of a `RootSum`.
+- `f'(x) = sqrt(f(x))` with `f(1) = 1` has two candidates for the constant.
+  `(x - 3)**2/4` belongs to the negative root at `x = 1`; the solution is
+  `(x + 1)**2/4`.
+- A product over an empty range is 1, also when another range is infinite. So
+  the density of the eigenvalues of a circular ensemble of order 1 is
+  `1/(2*pi)`.
+
+## Forms of the same length
+
+Rubi writes one inverse hyperbolic function for a difference of two
+logarithms, `cot(x)**2` for `cos(x)**2/sin(x)**2`, and one condition such as
+`Ne(n, 0)` for `Ne(n**2, 0)`. Expanded polynomials, partial fractions, and an
+exponential multiplied into a sum differ only in their arrangement.
