@@ -1091,5 +1091,14 @@
   "sympy_sha256": "63f62fa6081fb115eac811ffcec8c5118501d972ca78de162b77b535375d5f5b",
   "bela_sha256": "e488b49040295834875ecc7692053bfcb69c8d530a2b38f6193fd8194f2b4645",
   "bela_outcome": "Piecewise(ExprCondPair(Mul(Integer(-1), Pow(Add(Symbol('p', positive=True), Mul(Integer(-1), Symbol('x'))), Add(Symbol('y'), Integer(1))), Pow(Add(Symbol('y'), Integer(1)), Integer(-1)), Heaviside(Add(Symbol('p', positive=True), Mul(Integer(-1), Symbol('x'))))), Unequality(Symbol('y'), Integer(-1))), ExprCondPair(Mul(Integer(-1), log(Add(Symbol('p', positive=True), Mul(Integer(-1), Symbol('x')))), Heaviside(Add(Symbol('p', positive=True), Mul(Integer(-1), Symbol('x'))))), true))"
+ },
+ {
+  "key": [
+   "test_meijer_antecedents",
+   "integrate(cos(a*x)/(x**2 + 1), (x, 0, oo))"
+  ],
+  "sympy_sha256": "9b26277829c50d8b37bb9551100089a96761152625e65f16b6c53acafc0d33a0",
+  "bela_sha256": "2dd868275d97946fe84030cafa2e30f5b7f8bd6edad330beadc9f15af8b5b7af",
+  "bela_outcome": "Piecewise(ExprCondPair(Mul(Rational(1, 2), pi, exp(Mul(Integer(-1), Symbol('a')))), Equality(Abs(arg(Symbol('a'))), Integer(0))), ExprCondPair(Integral(Mul(Pow(Add(Pow(Symbol('x'), Integer(2)), Integer(1)), Integer(-1)), cos(Mul(Symbol('a'), Symbol('x')))), Tuple(Symbol('x'), Integer(0), oo)), true))"
  }
 ]

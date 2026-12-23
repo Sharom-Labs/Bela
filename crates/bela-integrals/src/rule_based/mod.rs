@@ -82,7 +82,7 @@ const RULES: u64 = 3_000_000;
 const SPECIAL: u64 = 1_500_000;
 
 /// Run `f` with at most `limit` work; `None` when that was not enough.
-fn within<T>(limit: u64, f: impl FnOnce() -> T) -> Option<T> {
+pub(crate) fn within<T>(limit: u64, f: impl FnOnce() -> T) -> Option<T> {
     let (result, used) = bela_par::work::limited(limit, f);
     if used.is_none() {
         // Errors deferred by what was stopped.
@@ -113,6 +113,19 @@ pub(crate) fn integrate_first(
         return Err(e);
     }
     result
+}
+
+/// An antiderivative by rules, right up to a piecewise constant.
+pub(crate) fn primitive(c: &Context, f: &Expr, x: &Expr) -> Option<Expr> {
+    match attempt(c, f, x) {
+        Attempt::Answer(e) | Attempt::Candidate(e, _) => Some(e),
+        Attempt::Miss => None,
+    }
+}
+
+/// Whether `f` has only analytic functions and at most so many nodes.
+pub(crate) fn understood(f: &Expr, nodes: usize) -> bool {
+    supported(f, nodes)
 }
 
 /// Whether the rules should see this integrand at all.

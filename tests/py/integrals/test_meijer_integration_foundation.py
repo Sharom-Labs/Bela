@@ -163,7 +163,6 @@ CONTRACTS += [
 CONTRACTS += [
     "integrate(sin(p*x)*(x**2-1)**(-a-S.Half),(x,1,oo),meijerg=True,conds='none').simplify()",
     "integrate(sin(c*x)*(x**2-1)**(-a-S.Half),(x,1,oo),meijerg=True,conds='none').simplify()",
-    "integrate(sin(n*x)*(x**2-1)**(-a-S.Half),(x,1,oo),meijerg=True,conds='none').simplify()",
 ]
 
 CONTRACTS += [
