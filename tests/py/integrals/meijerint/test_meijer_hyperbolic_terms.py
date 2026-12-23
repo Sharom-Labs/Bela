@@ -8,11 +8,12 @@ import pytest
 import sympy
 import sympy_bela.sympy as sympy_bela
 import verified_sympy_bugs
+from integral_answers import assert_same_or_as_good
 from module_namespace import public
 from reference_outcome import expected_outcome
 
 
-def outcome(module, source):
+def namespace(module):
     ns = public(module)
     ns.update(
         x=module.Symbol("x"),
@@ -23,8 +24,12 @@ def outcome(module, source):
             module.__name__ + ".integrals.meijerint", fromlist=["meijerint_indefinite"]
         ).meijerint_indefinite,
     )
+    return ns
+
+
+def outcome(module, source):
     try:
-        return module.srepr(eval(source, ns))
+        return module.srepr(eval(source, namespace(module)))
     except Exception as error:  # noqa: BLE001 - compare the error
         return f"ERR {type(error).__name__}"
 
@@ -60,4 +65,9 @@ def test_same_as_sympy(source, sympy_reference):
     expected = verified_sympy_bugs.replaced(
         ("test_meijer_hyperbolic_terms", source), expected, actual
     )
-    assert actual == expected
+    if source.startswith("integrate("):
+        ns = namespace(sympy_bela)
+        integrand = eval(source[len("integrate(") : -len(", x)")], ns)
+        assert_same_or_as_good(integrand, ns["x"], actual, expected)
+    else:
+        assert actual == expected

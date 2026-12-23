@@ -7,6 +7,7 @@ import pytest
 import sympy
 import sympy_bela.sympy as sympy_bela
 import verified_sympy_bugs
+from integral_answers import assert_same_or_as_good, plain_integral
 from module_namespace import public
 
 CASES = [
@@ -65,11 +66,13 @@ CASES = [
 ]
 
 
+def names(M):
+    return {**public(M), "x": M.Symbol("x"), "z": M.Symbol("z"), "a": M.Symbol("a")}
+
+
 def run(M, src):
-    ns = public(M)
-    ns.update(x=M.Symbol("x"), z=M.Symbol("z"), a=M.Symbol("a"))
     try:
-        return M.srepr(eval(src, ns))
+        return M.srepr(eval(src, names(M)))
     except Exception as e:  # noqa: BLE001 - compare the error
         return f"ERR {type(e).__name__}"
 
@@ -81,7 +84,11 @@ def test_hyperexpand_formulae(src, sympy_reference):
         ("test_hyperexpand_formulae", src), expected
     )
     actual = sympy_reference.measure("sympy_bela", src, lambda: run(sympy_bela, src))
+    integral = plain_integral(src, names(sympy_bela))
     expected = verified_sympy_bugs.replaced(
-        ("test_hyperexpand_formulae", src), expected, actual
+        ("test_hyperexpand_formulae", src), expected, actual, integral
     )
-    assert actual == expected
+    if integral:
+        assert_same_or_as_good(*integral, actual, expected)
+    else:
+        assert actual == expected

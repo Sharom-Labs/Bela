@@ -14,6 +14,7 @@ import pytest
 import sympy
 import sympy_bela.sympy as sympy_bela
 import verified_sympy_bugs
+from integral_answers import assert_same_or_as_good
 from module_namespace import public
 
 from just.fuzzing._fuzz_allow import normalize
@@ -65,4 +66,9 @@ def test_augmented_parameter_validation(source, operation):
         expected = verified_sympy_bugs.replaced(
             ("test_meijer_augmented_parameters", source, operation), expected, actual
         )
-        assert actual == expected, (source, operation)
+        if operation == "integrate":
+            ns = public(sympy_bela)
+            ns.update(x=sympy_bela.Symbol("x"), r=sympy_bela.Symbol("r", real=True))
+            assert_same_or_as_good(eval(source, ns), ns["x"], actual, expected)
+        else:
+            assert actual == expected, (source, operation)

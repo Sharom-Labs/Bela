@@ -4,6 +4,7 @@ import module_namespace
 import pytest
 import sympy
 import sympy_bela.sympy as sympy_bela
+from integral_answers import assert_same_or_as_good
 from reference_cache import source_digest
 
 
@@ -20,7 +21,9 @@ def test_exponential_reciprocal_primitive(power, scale, positive, sympy_referenc
         [["reciprocal", power, scale, positive], source_digest(module_namespace)],
         lambda: run(sympy),
     )
-    assert run(sympy_bela) == expected
+    x = sympy_bela.Symbol("x", positive=True) if positive else sympy_bela.Symbol("x")
+    integrand = x**power * sympy_bela.exp(sympy_bela.Integer(scale) / x)
+    assert_same_or_as_good(integrand, x, run(sympy_bela), expected)
 
 
 @pytest.mark.parametrize("index", [-1, 0, 1, 2, 3])

@@ -6,6 +6,7 @@ import pytest
 import sympy
 import sympy_bela.sympy as sympy_bela
 import verified_sympy_bugs
+from integral_answers import assert_same_or_as_good
 from module_namespace import public
 
 
@@ -55,7 +56,12 @@ def test_meijer_result_polar_projection(source, method, sympy_reference):
     expected = verified_sympy_bugs.replaced(
         ("test_meijer_result_polar_projection", source, method), expected, actual
     )
-    assert actual == expected
+    if method == "integrate":
+        ns = public(sympy_bela)
+        ns.update(zip("xy", sympy_bela.symbols("x y")))
+        assert_same_or_as_good(eval(source, ns), ns["x"], actual, expected)
+    else:
+        assert actual == expected
 
 
 @pytest.mark.parametrize(

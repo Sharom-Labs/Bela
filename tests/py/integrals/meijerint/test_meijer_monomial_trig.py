@@ -4,6 +4,7 @@ import module_namespace
 import pytest
 import sympy
 import sympy_bela.sympy as sympy_bela
+from integral_answers import assert_same_or_as_good
 from module_namespace import public
 from reference_cache import source_digest
 
@@ -22,7 +23,13 @@ def test_meijer_monomial_trig(function, exponent, options, sympy_reference):
         [["monomial", function, exponent, options], source_digest(module_namespace)],
         lambda: run(sympy),
     )
-    assert run(sympy_bela) == expected
+    actual = run(sympy_bela)
+    if options:
+        assert actual == expected
+    else:
+        x = sympy_bela.Symbol("x")
+        integrand = getattr(sympy_bela, function)(x**exponent)
+        assert_same_or_as_good(integrand, x, actual, expected)
 
 
 @pytest.mark.parametrize("function", ["sin", "cos", "sinh", "cosh"])

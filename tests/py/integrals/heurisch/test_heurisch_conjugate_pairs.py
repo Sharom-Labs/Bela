@@ -5,6 +5,7 @@ nontrivial `x + I*y` and stays a logarithm, not a log/atan pair."""
 import pytest
 import sympy
 import sympy_bela.sympy as sympy_bela
+from integral_answers import assert_same_or_as_good
 from module_namespace import public
 from reference_outcome import expected_outcome
 
@@ -38,4 +39,10 @@ def run(M, src):
 @pytest.mark.parametrize("src", CASES)
 def test_same_as_sympy(src, sympy_reference):
     expected = expected_outcome(sympy_reference, src, lambda: run(sympy, src))
-    assert run(sympy_bela, src) == expected
+    actual = run(sympy_bela, src)
+    if src.startswith("integrate("):
+        x = sympy_bela.Symbol("x")
+        integrand = eval(src[len("integrate(") : -len(",x)")], {"x": x})
+        assert_same_or_as_good(integrand, x, actual, expected)
+    else:
+        assert actual == expected

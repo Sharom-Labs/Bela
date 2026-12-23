@@ -2,10 +2,13 @@
 `t = p*z**q/exp_polar(I*pi)`: exp(x**3) becomes a G function of
 `x**3*exp_polar(-I*pi)`, which fixes the antiderivative's phase factor."""
 
+import re
+
 import pytest
 import sympy
 import sympy_bela.sympy as sympy_bela
 import verified_sympy_bugs
+from integral_answers import assert_same_or_as_good
 from module_namespace import public
 from reference_outcome import expected_outcome
 
@@ -31,7 +34,7 @@ CASES = [
 ]
 
 
-def run(M, src):
+def namespace(M):
     import importlib
 
     ns = public(M)
@@ -40,8 +43,12 @@ def run(M, src):
         y=M.Symbol("y"),
         meijerint=importlib.import_module(M.__name__ + ".integrals.meijerint"),
     )
+    return ns
+
+
+def run(M, src):
     try:
-        return M.srepr(eval(src, ns))
+        return M.srepr(eval(src, namespace(M)))
     except Exception as e:  # noqa: BLE001 - compare the error
         return f"ERR {type(e).__name__}"
 
@@ -50,8 +57,15 @@ def run(M, src):
 def test_same_as_sympy(src, sympy_reference):
     expected = expected_outcome(sympy_reference, src, lambda: run(sympy, src))
     actual = run(sympy_bela, src)
+    integral = None
+    if re.fullmatch(r"integrate\(.*,x\)", src):
+        ns = namespace(sympy_bela)
+        integral = eval(src[len("integrate(") : -len(",x)")], ns), ns["x"]
     # docs/known-differences-index.md bug 9: SymPy's results are wrong for x < 0.
     expected = verified_sympy_bugs.replaced(
-        ("test_meijer_exp_lookup_argument", src), expected, actual
+        ("test_meijer_exp_lookup_argument", src), expected, actual, integral
     )
-    assert actual == expected
+    if integral is not None:
+        assert_same_or_as_good(*integral, actual, expected)
+    else:
+        assert actual == expected

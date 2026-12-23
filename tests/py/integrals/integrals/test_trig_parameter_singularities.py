@@ -9,12 +9,14 @@ import itertools
 import mpmath as mp
 import pytest
 import sympy_bela.sympy as s
+from integral_answers import assert_same_or_as_good
+
 
 def test_trig_quotient_with_gaussian_constant_has_no_internal_error():
     x = s.Symbol("x")
     f = 1 / (s.sin(x) + 2 * s.cos(x) + 2 + 4 * s.I / 3)
     primitive = s.integrate(f, x)
-    assert primitive == s.Integral(f, x) or s.simplify(primitive.diff(x) - f) == 0
+    assert_same_or_as_good(f, x, primitive, s.Integral(f, x))
 
 
 A_VALUES = [s.Integer(2), s.Integer(3), s.Rational(5, 2)]

@@ -7,6 +7,7 @@ functions are SymPy's. Against SymPy."""
 import pytest
 import sympy
 import sympy_bela.sympy as sympy_bela
+from integral_answers import assert_same_or_as_good
 from module_namespace import public
 
 # meijerint_indefinite is None: the Mellin transform has no closed form, or
@@ -90,15 +91,20 @@ def rewrite_single(M, src):
 @pytest.mark.parametrize("src", INTEGRATE)
 def test_integrate_after_recursive_mellin(src, sympy_reference):
     expected = sympy_reference.expected(src, lambda: integrate(sympy, src))
-    actual = sympy_reference.measure("sympy_bela", src, lambda: integrate(sympy_bela, src))
-    assert actual == expected
+    actual = sympy_reference.measure(
+        "sympy_bela", src, lambda: integrate(sympy_bela, src)
+    )
+    ns = namespace(sympy_bela)
+    assert_same_or_as_good(eval(src, ns), ns["x"], actual, expected)
 
 
 @pytest.mark.parametrize("src", INTEGRATE)
 def test_meijerint_indefinite_recursive_mellin(src, sympy_reference):
     case = "meijerint_indefinite " + src
     expected = sympy_reference.expected(case, lambda: meijerint(sympy, src))
-    actual = sympy_reference.measure("sympy_bela", case, lambda: meijerint(sympy_bela, src))
+    actual = sympy_reference.measure(
+        "sympy_bela", case, lambda: meijerint(sympy_bela, src)
+    )
     assert actual == expected
 
 
@@ -106,5 +112,7 @@ def test_meijerint_indefinite_recursive_mellin(src, sympy_reference):
 def test_rewrite_single_recursive_mellin(src, sympy_reference):
     case = "_rewrite_single " + src
     expected = sympy_reference.expected_value(case, lambda: rewrite_single(sympy, src))
-    actual = sympy_reference.measure("sympy_bela", case, lambda: rewrite_single(sympy_bela, src))
+    actual = sympy_reference.measure(
+        "sympy_bela", case, lambda: rewrite_single(sympy_bela, src)
+    )
     assert actual == expected

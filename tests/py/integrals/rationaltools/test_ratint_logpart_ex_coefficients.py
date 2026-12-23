@@ -9,6 +9,7 @@ import re
 import pytest
 import sympy
 import sympy_bela.sympy as sympy_bela
+from integral_answers import assert_same_or_as_good
 from module_namespace import public
 
 CASES = [
@@ -27,7 +28,7 @@ CASES = [
 
 @pytest.mark.parametrize("source", CASES)
 def test_ratint_logpart_ex_coefficients(source, sympy_reference):
-    def outcome(module):
+    def namespace(module):
         ns = public(module)
         ns.update(zip("xyz", module.symbols("x y z")))
         ns["p"] = module.Symbol("p", positive=True)
@@ -36,6 +37,10 @@ def test_ratint_logpart_ex_coefficients(source, sympy_reference):
         ns["m"] = module.Symbol("m", integer=True, nonnegative=True)
         ns["q"] = module.Symbol("q", rational=True)
         ns["c"] = module.Symbol("c", complex=True, finite=True)
+        return ns
+
+    def outcome(module):
+        ns = namespace(module)
         try:
             text = module.srepr(module.integrate(eval(source, ns), ns["x"]))
             return "ok", re.sub(r"dummy_index=\d+", "dummy_index=N", text)
@@ -46,7 +51,8 @@ def test_ratint_logpart_ex_coefficients(source, sympy_reference):
         ("test_ratint_logpart_ex_coefficients", source),
         lambda: outcome(sympy),
     )
-    assert outcome(sympy_bela) == expected
+    ns = namespace(sympy_bela)
+    assert_same_or_as_good(eval(source, ns), ns["x"], outcome(sympy_bela), expected)
 
 
 def test_ratint_logpart_poly():

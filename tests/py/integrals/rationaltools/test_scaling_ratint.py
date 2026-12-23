@@ -16,6 +16,7 @@ from pathlib import Path
 
 import pytest
 import sympy_bela.sympy as sympy_bela
+from integral_answers import assert_same_or_as_good
 
 REFERENCE = json.loads(
     Path(__file__)
@@ -53,7 +54,9 @@ def _cases():
 def run(src):
     x = sympy_bela.Symbol("x")
     try:
-        return sympy_bela.srepr(sympy_bela.integrate(eval(src, {"x": x, "prod": sympy_bela.prod}), x))
+        return sympy_bela.srepr(
+            sympy_bela.integrate(eval(src, {"x": x, "prod": sympy_bela.prod}), x)
+        )
     except Exception as e:  # noqa: BLE001 - compare the error
         return ("error", type(e).__name__, str(e))
 
@@ -61,7 +64,14 @@ def run(src):
 @pytest.mark.parametrize("src", _cases())
 def test_same_as_sympy(src):
     want = REFERENCE["integrals"][src]
-    assert run(src) == (tuple(want) if isinstance(want, list) else want)
+    want = tuple(want) if isinstance(want, list) else want
+    got = run(src)
+    if isinstance(want, tuple) or isinstance(got, tuple):
+        assert got == want
+        return
+    x = sympy_bela.Symbol("x")
+    integrand = eval(src, {"x": x, "prod": sympy_bela.prod})
+    assert_same_or_as_good(integrand, x, got, want)
 
 
 # Keep a degree-eight regression in the gate; the larger cases deliberately
@@ -76,7 +86,9 @@ def test_same_as_sympy(src):
 )
 def test_many_linear_factors(n):
     x = sympy_bela.Symbol("x")
-    got = sympy_bela.integrate(x**2 / sympy_bela.prod([x + i for i in range(1, n + 1)]), x)
+    got = sympy_bela.integrate(
+        x**2 / sympy_bela.prod([x + i for i in range(1, n + 1)]), x
+    )
     assert sympy_bela.srepr(got) == REFERENCE["many_linear_factors"][str(n)]
 
 

@@ -5,6 +5,7 @@ import importlib
 import pytest
 import sympy
 import sympy_bela.sympy as sympy_bela
+from integral_answers import assert_same_or_as_good
 
 
 @pytest.mark.parametrize("function", ["sin", "cos", "sinh", "cosh"])
@@ -38,4 +39,11 @@ def test_polar_trig_scale(function, offset, positive, method, sympy_reference):
         ),
         lambda: outcome(sympy),
     )
-    assert outcome(sympy_bela) == expected
+    actual = outcome(sympy_bela)
+    if method == "integrate":
+        x = sympy_bela.Symbol("x")
+        p = sympy_bela.Symbol("p", positive=True if positive else None)
+        integrand = getattr(sympy_bela, function)((offset - p) * (x + 1))
+        assert_same_or_as_good(integrand, x, actual, expected)
+    else:
+        assert actual == expected

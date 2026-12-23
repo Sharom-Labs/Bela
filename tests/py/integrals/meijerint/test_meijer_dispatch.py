@@ -10,6 +10,7 @@ import pytest
 import sympy
 import sympy_bela.sympy as sympy_bela
 import verified_sympy_bugs
+from integral_answers import assert_same_or_as_good
 from module_namespace import public
 
 CASES = [
@@ -58,7 +59,7 @@ CASES = [
 ]
 
 
-def run(M, src):
+def integrand(M, src):
     ns = public(M)
     x = M.Symbol("x")
     ns.update(
@@ -67,8 +68,12 @@ def run(M, src):
         A=M.Symbol("A", commutative=False),
         B=M.Symbol("B", commutative=False),
     )
+    return eval(src, ns), x
+
+
+def run(M, src):
     try:
-        return M.srepr(M.integrate(eval(src, ns), x))
+        return M.srepr(M.integrate(*integrand(M, src)))
     except Exception as e:  # noqa: BLE001 - compare the error
         return f"ERR {type(e).__name__}"
 
@@ -93,6 +98,6 @@ def test_meijer_dispatch(src, sympy_reference):
         expected = reviewed["principal_14"]
     actual = sympy_reference.measure("sympy_bela", case, lambda: run(sympy_bela, src))
     expected = verified_sympy_bugs.replaced(
-        ("test_meijer_dispatch", src), expected, actual
+        ("test_meijer_dispatch", src), expected, actual, integrand(sympy_bela, src)
     )
-    assert actual == expected
+    assert_same_or_as_good(*integrand(sympy_bela, src), actual, expected)

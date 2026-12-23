@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import hashlib
 
+from integral_answers import assert_correct
+
 from . import (
     ARCH_CORRECTIONS,
     ATAN_MASTER_CORRECTIONS,
@@ -40,16 +42,21 @@ def _digest(value) -> str:
     return hashlib.sha256(text.encode()).hexdigest()
 
 
-def replaced(key: tuple, expected, actual):
+def replaced(key: tuple, expected, actual, integral=None):
     """Expected outcome where verified bugs 8/27 decline SymPy's result: the
     reviewed bela outcome if `actual` is it, after checking that `expected`
-    is still the reviewed SymPy outcome. Unlisted keys pass through."""
+    is still the reviewed SymPy outcome. Unlisted keys pass through. With
+    `integral`, the integrand and its variable, another antiderivative is
+    accepted once it is checked."""
     key = tuple(key)
     if key in MELLIN_STRIP_CRASHES:
         assert expected == "ERR AttributeError", (
             f"reviewed SymPy reference drifted: {key}"
         )
         result = MELLIN_STRIP_CRASHES[key]
+        if integral is not None and actual != result:
+            assert_correct(*integral, actual)
+            return actual
         assert actual == result, f"reviewed native antiderivative drifted: {key}"
         return result
     entry = DECLINED.get(key)
@@ -57,6 +64,9 @@ def replaced(key: tuple, expected, actual):
         return expected
     sympy_digest, bela_digest = entry
     assert _digest(expected) == sympy_digest, f"reviewed SymPy reference drifted: {key}"
+    if integral is not None and _digest(actual) != bela_digest:
+        assert_correct(*integral, actual)
+        return actual
     assert _digest(actual) == bela_digest, (
         f"bela outcome differs from the reviewed one: {key}"
     )

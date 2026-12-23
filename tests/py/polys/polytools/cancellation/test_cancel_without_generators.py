@@ -7,6 +7,7 @@ against SymPy."""
 import pytest
 import sympy
 import sympy_bela.sympy as sympy_bela
+from integral_answers import assert_same_or_as_good, plain_integral
 from module_namespace import public
 
 CASES = [
@@ -24,12 +25,15 @@ CASES = [
 
 @pytest.mark.parametrize("source", CASES)
 def test_cancel_without_generators(source, sympy_reference):
-    def outcome(module):
+    def names(module):
         ns = public(module)
         ns.update(zip("xyz", module.symbols("x y z")))
         ns["p"] = module.Symbol("p", positive=True)
+        return ns
+
+    def outcome(module):
         try:
-            return "ok", module.srepr(eval(source, ns))
+            return "ok", module.srepr(eval(source, names(module)))
         except Exception as error:  # noqa: BLE001 - compare the error
             return "err", type(error).__name__
 
@@ -37,4 +41,8 @@ def test_cancel_without_generators(source, sympy_reference):
         ("test_cancel_without_generators", source),
         lambda: outcome(sympy),
     )
-    assert outcome(sympy_bela) == expected
+    integral = plain_integral(source, names(sympy_bela))
+    if integral:
+        assert_same_or_as_good(*integral, outcome(sympy_bela), expected)
+    else:
+        assert outcome(sympy_bela) == expected

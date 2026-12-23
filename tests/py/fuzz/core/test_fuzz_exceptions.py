@@ -8,6 +8,7 @@ import pytest
 import sympy
 import sympy_bela.sympy as sympy_bela
 from core_adoption_expectations import adopted_expected, load_adoptions
+from integral_answers import assert_same_or_as_good, plain_integral
 from module_namespace import public
 from nan_sort_adoptions import EXPRESSION_EXPECTATIONS
 from verified_sympy_bugs import replaced
@@ -286,11 +287,13 @@ CASES = [
 ]
 
 
+def names(M):
+    return {**public(M), "x": M.Symbol("x")}
+
+
 def run(M, src):
-    ns = public(M)
-    ns.update(x=M.Symbol("x"))
     try:
-        return M.srepr(eval(src, ns))
+        return M.srepr(eval(src, names(M)))
     except Exception as e:  # noqa: BLE001 - compare the error
         return f"ERR {type(e).__name__}"
 
@@ -360,8 +363,12 @@ def test_same_as_sympy(src, stored_sympy_reference):
         expected = "ERR PoleError"
     actual = run(sympy_bela, src)
     # Verified SymPy bugs bela fixes (docs/known-differences-index.md, bugs 9 and 27).
-    expected = replaced(("test_fuzz_exceptions", src), expected, actual)
-    assert actual == expected
+    integral = plain_integral(src, names(sympy_bela))
+    expected = replaced(("test_fuzz_exceptions", src), expected, actual, integral)
+    if integral and actual != expected and not actual.startswith("ERR"):
+        assert_same_or_as_good(*integral, actual, expected)
+    else:
+        assert actual == expected
 
 
 @pytest.mark.parametrize("function", ["sin", "cos"])

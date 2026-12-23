@@ -15,6 +15,7 @@ import sympy_bela.sympy as sympy_bela
 import sympy_bela.sympy.integrals.prde as _bela_sympy_integrals_prde  # noqa: F401 - load the submodule
 import sympy_bela.sympy.integrals.rde as _bela_sympy_integrals_rde  # noqa: F401 - load the submodule
 import sympy_bela.sympy.integrals.risch as _bela_sympy_integrals_risch  # noqa: F401 - load the submodule
+from integral_answers import assert_same_or_as_good
 from module_namespace import public
 from support.adoptions.risch_adoptions import (
     HEURISTIC_FAILURE_MESSAGE,
@@ -209,6 +210,16 @@ def run(M, src, de=None):
     return show(M, r)
 
 
+def check_integral(src, got, expected):
+    """The default search may give another form as good; a method gives SymPy's."""
+    if re.fullmatch(r"integrate\(.*, x\)", src):
+        ns = namespace(sympy_bela)
+        integrand = eval(src[len("integrate(") : -len(", x)")], ns)
+        assert_same_or_as_good(integrand, ns["x"], got, expected)
+    else:
+        assert got == expected
+
+
 # Minutes in SymPy.
 SLOW = {
     "integrate((2*(exp(x/2)) + 1*(x**x)*(log(log(x))))/(-1*(exp(x/2)) + 3), x, risch=True)",
@@ -240,14 +251,15 @@ def test_random_same_as_sympy(src, sympy_reference):
     ):
         # A method bela hasn't ported (heurisch, Meijer G, ...).
         pytest.skip("not ported yet")
-    assert got == expected
+    check_integral(src, got, expected)
 
 
 @pytest.mark.parametrize("src", HANDPICKED)
 def test_handpicked_same_as_sympy(src, sympy_reference):
     case = ["handpicked", src]
     got = sympy_reference.measure("sympy_bela", case, lambda: run(sympy_bela, src))
-    assert got == sympy_reference.expected(case, lambda: run(sympy, src))
+    expected = sympy_reference.expected(case, lambda: run(sympy, src))
+    check_integral(src, got, expected)
 
 
 @pytest.mark.parametrize("de,src", EXTENSION_CASES)

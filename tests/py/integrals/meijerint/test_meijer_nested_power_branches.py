@@ -4,6 +4,7 @@ import module_namespace
 import pytest
 import sympy
 import sympy_bela.sympy as sympy_bela
+from integral_answers import assert_same_or_as_good
 from reference_cache import source_digest
 
 
@@ -35,7 +36,11 @@ def test_meijer_nested_square_root(function, outer, assumption, sympy_reference)
         lambda: run(sympy),
         is_error=lambda value: value[0] == "err",
     )
-    assert run(sympy_bela) == expected
+    x = sympy_bela.Symbol(
+        "x", **({} if assumption == "general" else {assumption: True})
+    )
+    integrand = getattr(sympy_bela, function)((x**2) ** sympy_bela.Rational(outer, 2))
+    assert_same_or_as_good(integrand, x, run(sympy_bela), expected)
 
 
 @pytest.mark.parametrize(

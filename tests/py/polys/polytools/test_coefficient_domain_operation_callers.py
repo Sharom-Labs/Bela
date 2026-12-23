@@ -3,6 +3,7 @@
 import pytest
 import sympy
 import sympy_bela.sympy as sympy_bela
+from integral_answers import assert_same_or_as_good, plain_integral
 from module_namespace import public
 
 
@@ -21,7 +22,7 @@ from module_namespace import public
 )
 @pytest.mark.parametrize("N", [12, 2**64 + 1])
 def test_coefficient_domain_operation_callers(source, N):
-    def run(module):
+    def names(module):
         ns = public(module)
         ns.update(
             x=module.Symbol("x"),
@@ -30,9 +31,17 @@ def test_coefficient_domain_operation_callers(source, N):
             z=module.Symbol("z"),
             N=N,
         )
+        return ns
+
+    def run(module):
         try:
-            return "ok", module.srepr(eval(source, ns))
+            return "ok", module.srepr(eval(source, names(module)))
         except Exception as error:  # noqa: BLE001 - compare the error
             return "err", type(error).__name__
 
-    assert run(sympy_bela) == run(sympy), (source, N)
+    actual, expected = run(sympy_bela), run(sympy)
+    integral = plain_integral(source, names(sympy_bela))
+    if integral and actual != expected and expected[0] == "ok":
+        assert_same_or_as_good(*integral, actual, expected)
+    else:
+        assert actual == expected, (source, N)

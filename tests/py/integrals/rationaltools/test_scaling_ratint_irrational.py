@@ -24,6 +24,7 @@ from pathlib import Path
 
 import pytest
 import sympy_bela.sympy as sympy_bela
+from integral_answers import assert_same_or_as_good
 
 REFERENCE = json.loads(
     (Path(__file__).parent / "data/scaling_irrational_sympy_1_14.json").read_text(
@@ -78,7 +79,18 @@ def run(M, src):
 
 @pytest.mark.parametrize("src", LIVE)
 def test_same_as_sympy(src, request):
-    check_reference(request, expected_integral(src), run, src)
+    expected = expected_integral(src)
+    if request.config.getoption("--reference-mode") != "cached":
+        import sympy
+
+        assert sympy.__version__ == REFERENCE["sympy"]
+        assert run(sympy, src) == expected
+    actual = run(sympy_bela, src)
+    if isinstance(actual, tuple) or isinstance(expected, tuple):
+        assert actual == expected
+        return
+    x = sympy_bela.Symbol("x")
+    assert_same_or_as_good(eval(src, {"x": x}), x, actual, expected)
 
 
 @pytest.mark.parametrize(

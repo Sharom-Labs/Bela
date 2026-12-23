@@ -10,6 +10,7 @@ import pytest
 import sympy
 import sympy_bela.sympy as sympy_bela
 import verified_sympy_bugs
+from integral_answers import assert_same_or_as_good
 from module_namespace import public
 
 CASES = [
@@ -30,11 +31,15 @@ CASES = [
 @pytest.mark.parametrize("source", CASES)
 @pytest.mark.parametrize("method", ["integrate", "meijerint_indefinite"])
 def test_meijer_lifted_parameters(source, method, sympy_reference):
-    def outcome(module):
+    def namespace(module):
         ns = public(module)
         ns.update(zip("xyz", module.symbols("x y z")))
         ns["n"] = module.Symbol("n", negative=True)
         ns["r"] = module.Symbol("r", real=True)
+        return ns
+
+    def outcome(module):
+        ns = namespace(module)
         try:
             f = eval(source, ns)
             function = (
@@ -57,4 +62,8 @@ def test_meijer_lifted_parameters(source, method, sympy_reference):
     expected = verified_sympy_bugs.replaced(
         ("test_meijer_lifted_parameters", source, method), expected, actual
     )
-    assert actual == expected
+    if method == "integrate":
+        ns = namespace(sympy_bela)
+        assert_same_or_as_good(eval(source, ns), ns["x"], actual, expected)
+    else:
+        assert actual == expected

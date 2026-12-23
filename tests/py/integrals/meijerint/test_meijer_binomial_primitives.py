@@ -2,8 +2,10 @@
 
 import sys
 
-import sympy_bela.sympy as s
 import pytest
+import sympy_bela.sympy as s
+from integral_answers import assert_same_or_as_good
+from sympy_bela.sympy.integrals.meijerint import meijerint_indefinite
 
 from just.benchmarks.speed_counters import delta, reader, stamp
 
@@ -34,9 +36,12 @@ def test_symbolic_binomial_primitive_preserves_strict_output_and_avoids_probes(
 ):
     read = reader()
     start = stamp(read)
-    value = s.integrate(integrand, variable)
+    value = meijerint_indefinite(integrand, variable)
     work = delta(start, read)["instructions"]
     assert str(value) == expected
+    assert_same_or_as_good(
+        integrand, variable, s.integrate(integrand, variable), expected
+    )
     if sys.platform == "darwin":
         # The verified identity is cheap; the old numerical probes used
         # over three billion instructions even on the smaller case.

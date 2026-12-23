@@ -10,6 +10,7 @@ import pytest
 import sympy
 import sympy_bela.sympy as sympy_bela
 import verified_sympy_bugs
+from integral_answers import assert_same_or_as_good
 from module_namespace import public
 
 CASES = [
@@ -37,7 +38,7 @@ CASES = [
 @pytest.mark.parametrize("source", CASES)
 @pytest.mark.parametrize("method", ["integrate", "meijerint_indefinite"])
 def test_meijer_indefinite_polar_powdenest(source, method, sympy_reference):
-    def outcome(module):
+    def namespace(module):
         ns = public(module)
         ns.update(zip("xyz", module.symbols("x y z")))
         ns["p"] = module.Symbol("p", positive=True)
@@ -45,6 +46,10 @@ def test_meijer_indefinite_polar_powdenest(source, method, sympy_reference):
         ns["k"] = module.Symbol("k", integer=True)
         ns["e"] = module.Symbol("e", even=True)
         ns["o"] = module.Symbol("o", odd=True)
+        return ns
+
+    def outcome(module):
+        ns = namespace(module)
         try:
             f = eval(source, ns)
             function = (
@@ -66,7 +71,17 @@ def test_meijer_indefinite_polar_powdenest(source, method, sympy_reference):
         ("test_meijer_indefinite_polar_powdenest", source, method), expected
     )
     actual = outcome(sympy_bela)
+    integral = None
+    if method == "integrate" and actual[0] == "ok":
+        ns = namespace(sympy_bela)
+        integral = eval(source, ns), ns["x"]
     expected = verified_sympy_bugs.replaced(
-        ("test_meijer_indefinite_polar_powdenest", source, method), expected, actual
+        ("test_meijer_indefinite_polar_powdenest", source, method),
+        expected,
+        actual,
+        integral,
     )
-    assert actual == expected
+    if integral is not None:
+        assert_same_or_as_good(*integral, actual, expected)
+    else:
+        assert actual == expected

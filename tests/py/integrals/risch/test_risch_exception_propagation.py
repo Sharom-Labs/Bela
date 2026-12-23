@@ -3,6 +3,7 @@
 import pytest
 import sympy
 import sympy_bela.sympy as sympy_bela
+from integral_answers import assert_same_or_as_good
 from module_namespace import public
 from regular_rational_adoptions import regular_rational_expected
 from support.adoptions.risch_adoptions import BOUND_INTEGRAL_EXPECTATIONS
@@ -43,6 +44,17 @@ def test_risch_exception_propagation(source, operation, sympy_reference):
         except Exception as error:  # noqa: BLE001 - compare the error
             return "err", type(error).__name__
 
+    def integrand():
+        x, y = sympy_bela.symbols("x y")
+        ns = {**public(sympy_bela), "x": x, "y": y}
+        ns.update(
+            p=sympy_bela.Symbol("p", positive=True),
+            c=sympy_bela.Symbol("c", complex=True, finite=True),
+            q=sympy_bela.Symbol("q", rational=True),
+            k=sympy_bela.Symbol("k", integer=True),
+        )
+        return eval(source, ns), x
+
     expected = sympy_reference.expected_value(
         (
             "test_risch_exception_propagation",
@@ -59,4 +71,8 @@ def test_risch_exception_propagation(source, operation, sympy_reference):
     expected = regular_rational_expected(
         ("risch_exception_propagation", source, operation), expected
     )
-    assert run(sympy_bela) == expected, (source, operation)
+    actual = run(sympy_bela)
+    if actual[0] == expected[0] == "ok":
+        assert_same_or_as_good(*integrand(), actual, expected)
+    else:
+        assert actual == expected, (source, operation)

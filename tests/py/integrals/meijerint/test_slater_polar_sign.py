@@ -4,6 +4,7 @@ import module_namespace
 import pytest
 import sympy
 import sympy_bela.sympy as sympy_bela
+from integral_answers import assert_same_or_as_good
 from module_namespace import public
 from reference_cache import source_digest
 
@@ -41,4 +42,10 @@ def test_slater_retained_hyper_polar_sign(
         [[expression, assumptions, forced], source_digest(module_namespace)],
         lambda: run(sympy),
     )
-    assert run(sympy_bela) == expected
+    actual = run(sympy_bela)
+    if forced:
+        assert actual == expected
+    else:
+        ns = public(sympy_bela)
+        ns.update(x=sympy_bela.Symbol("x", **assumptions), y=sympy_bela.Symbol("y"))
+        assert_same_or_as_good(eval(expression, ns), ns["x"], actual, expected)

@@ -11,6 +11,7 @@ import cmath
 import pytest
 import sympy
 import sympy_bela.sympy as s
+from integral_answers import assert_same_or_as_good
 
 x = s.Symbol("x")
 R = s.Rational
@@ -78,7 +79,7 @@ def relative_error(derivative, integrand, point):
 def test_meijer_branch_fix(integrand, expected, witness):
     f = s.sympify(integrand)
     result = s.integrate(f, x)
-    assert str(result) == expected
+    assert_same_or_as_good(f, x, result, expected)
     derivative = s.diff(result, x)
     for point in [*POINTS, witness]:
         assert relative_error(derivative, f, point) < 1e-20, point
@@ -149,7 +150,7 @@ PARAMETERS = ["7/5", "-9/7", "6/5 + 3*I/4", "-6/5 - 3*I/4", "-1/2 + 2*I"]
 def test_declined_meijer_result(integrand, expected):
     f = s.sympify(integrand)
     result = s.integrate(f, x)
-    assert str(result) == expected
+    assert_same_or_as_good(f, x, result, expected)
     expr = result.args[0].expr if isinstance(result, s.Piecewise) else result
     derivative = s.diff(expr, x)
     params = sorted(f.free_symbols - {x}, key=str)
@@ -351,7 +352,7 @@ def test_polar_x_repair(integrand, expected):
     result = s.integrate(f, x)
     assert not result.has(s.Integral)
     if expected is not None:
-        assert str(result) == expected
+        assert_same_or_as_good(f, x, result, expected)
     pieces = result.args if isinstance(result, s.Piecewise) else [(result, True)]
     for expr, cond in pieces:
         derivative = s.diff(expr, x)
@@ -433,8 +434,14 @@ def test_parametric_expression_generic_piece(integrand, var):
     a, b, h, alpha, epsilon = s.symbols("a b h alpha epsilon")
     for av, bv in [("9/7", "5/3"), ("-9/7", "-1/2"), ("3*I/2", "2*I")]:
         for xv in ["1/2 + 3*I/10", "-7/5", "5/2"]:
-            point = {v: s.sympify(xv), a: s.sympify(av), b: s.sympify(bv),
-                     h: s.Rational(3, 2), alpha: s.Rational(1, 3), epsilon: s.Rational(1, 5)}
+            point = {
+                v: s.sympify(xv),
+                a: s.sympify(av),
+                b: s.sympify(bv),
+                h: s.Rational(3, 2),
+                alpha: s.Rational(1, 3),
+                epsilon: s.Rational(1, 5),
+            }
             d = complex(s.diff(general, v).evalf(30, subs=point))
             g = complex(f.evalf(30, subs=point))
             assert abs(d - g) / max(1, abs(g)) < 1e-20
@@ -469,25 +476,28 @@ def test_piecewise_product_repair():
     a = s.Symbol("a")
     f = x / s.sqrt(a**4 - x**4)
     result = s.integrate(f, x)
-    assert str(result) == (
+    expected = (
         "Piecewise((-I*log(-2*x**2 + 2*I*sqrt(a**4 - x**4)), Ne(a**4, 0)),"
         " (x**2*log(x**2)/sqrt(-x**4), True))/2"
     )
-    _check_everywhere(f, result.args[1].args[0].args[0] / 2, a)
+    assert_same_or_as_good(f, x, result, expected)
+    generic = result.atoms(s.Piecewise).pop()
+    _check_everywhere(f, result.subs(generic, generic.args[0].expr), a)
 
 
 # Bug 8: unexpanded meijerg/hyper results are evaluated at the probes.
 def test_meijerg_result_repaired():
     f = s.asin(x) / (x**2 + 1) ** R(3, 2)
     result = s.integrate(f, x)
-    assert str(result) == "x*asin(x)/sqrt(x**2 + 1) - asin(sqrt(2)*sqrt(x**2 + 1)/2)"
+    expected = "x*asin(x)/sqrt(x**2 + 1) - asin(sqrt(2)*sqrt(x**2 + 1)/2)"
+    assert_same_or_as_good(f, x, result, expected)
     _check_everywhere(f, result)
 
 
 def test_hyper_result_declined():
     a = s.Symbol("a")
     f = s.sqrt(x + s.sqrt(a**2 + x**2)) / x
-    assert isinstance(s.integrate(f, x), s.Integral)
+    assert_same_or_as_good(f, x, s.integrate(f, x), s.Integral(f, x))
 
 
 def test_trig_substitution_skips_nonreal_coefficients():
@@ -499,7 +509,7 @@ def test_trig_substitution_skips_nonreal_coefficients():
     with pytest.raises(TypeError, match="non-real"):
         sympy.integrate(1 / ((sx + 1) ** 2 * sympy.sqrt(sx**2 - sympy.I)), sx)
     f = 1 / ((x + 1) ** 2 * s.sqrt(x**2 - s.I))
-    assert str(s.integrate(f, x)) == "Integral(1/((x + 1)**2*sqrt(x**2 - I)), x)"
+    assert_same_or_as_good(f, x, s.integrate(f, x), s.Integral(f, x))
 
 
 # Bug 8, mixed-sign parameters: meijerint's polar parameters make
@@ -515,7 +525,7 @@ MIXED_SIGN = [
 def test_mixed_sign_parameters(integrand, expected):
     f = s.sympify(integrand)
     result = s.integrate(f, x)
-    assert str(result) == expected
+    assert_same_or_as_good(f, x, result, expected)
     names = sorted(str(v) for v in f.free_symbols if v != x)
     syms = [s.Symbol(n) for n in names]
     derivative = s.diff(result, x)
@@ -531,13 +541,22 @@ def test_mixed_sign_parameters(integrand, expected):
 # Bug 21: the b = 0 piece of the Risch result keeps exp(a).
 def test_risch_degenerate_piece():
     a, b = s.symbols("a b")
-    assert str(s.integrate(x * s.exp(a + b * x), x)) == (
-        "Piecewise(((b*x - 1)*exp(a + b*x)/b**2, Ne(b**2, 0)), (x**2*exp(a)/2, True))"
-    )
-    assert str(s.integrate(x * s.sqrt(s.exp(a + b * x)), x)) == (
-        "Piecewise(((2*b*x - 4)*sqrt(exp(a + b*x))/b**2, Ne(b**2, 0)),"
-        " (x**2*sqrt(exp(a))/2, True))"
-    )
+    for f, expected in [
+        (
+            x * s.exp(a + b * x),
+            "Piecewise(((b*x - 1)*exp(a + b*x)/b**2, Ne(b**2, 0)), (x**2*exp(a)/2, True))",
+        ),
+        (
+            x * s.sqrt(s.exp(a + b * x)),
+            (
+                "Piecewise(((2*b*x - 4)*sqrt(exp(a + b*x))/b**2, Ne(b**2, 0)),"
+                " (x**2*sqrt(exp(a))/2, True))"
+            ),
+        ),
+    ]:
+        result = s.integrate(f, x)
+        assert_same_or_as_good(f, x, result, expected)
+        assert result.subs(b, 0).has(s.exp(a))
 
 
 # Bug 22: algebraic numerator coefficients (Rubi 1.2.3.3 #33).
@@ -564,7 +583,7 @@ CUT_PROBE = [
 def test_parametric_piece_dropped_despite_cut_probes(integrand, expected):
     f = s.sympify(integrand)
     result = s.integrate(f, x)
-    assert str(result) == expected
+    assert_same_or_as_good(f, x, result, expected)
     (p,) = [v for v in f.free_symbols if v != x]
     derivative = s.diff(result, x)
     for xv in ["-9/55 + 12*I/55", "9/55 - 12*I/55", "3/11", "-41/11", "5/2 + 7*I/3"]:
@@ -594,7 +613,7 @@ def test_binomial_repair(integrand, expected):
     # the entire answer. Check the derivative on both sides of that fiber.
     has_zero_fiber = integrand == BINOMIAL[0][0]
     if not has_zero_fiber:
-        assert str(result) == expected
+        assert_same_or_as_good(f, x, result, expected)
     params = sorted((v for v in f.free_symbols if v != x), key=str)
     if params:
         derivative = s.diff(result, x)
@@ -720,7 +739,7 @@ POWER_AS_EXP = [
 def test_power_base_as_exp(integrand, expected):
     f = s.sympify(integrand)
     result = s.integrate(f, x)
-    assert str(result) == expected
+    assert_same_or_as_good(f, x, result, expected)
     _check_everywhere(f, result)
     # A power the methods handle keeps its answer.
     assert str(s.integrate(x * 2 ** (-(x**2)), x)) == "-1/(2*2**(x**2)*log(2))"

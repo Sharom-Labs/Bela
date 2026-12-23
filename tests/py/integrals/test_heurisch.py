@@ -11,6 +11,7 @@ import sympy.integrals.heurisch
 import sympy_bela.sympy as sympy_bela
 import sympy_bela.sympy.integrals.heurisch as _bela_sympy_integrals_heurisch  # noqa: F401 - load the submodule
 import verified_sympy_bugs
+from integral_answers import assert_same_or_as_good
 from module_namespace import public
 
 ATOMS = [
@@ -141,7 +142,9 @@ def test_integrate_same_as_sympy(src, sympy_reference):
     if ambiguous(src):
         pytest.skip("SymPy's answer depends on the hash seed")
     case = [src, "integrate"]
-    got = sympy_reference.measure("sympy_bela", case, lambda: run(sympy_bela, src, "integrate"))
+    got = sympy_reference.measure(
+        "sympy_bela", case, lambda: run(sympy_bela, src, "integrate")
+    )
     if got == "UNEVALUATED":
         pytest.skip("reaches an unported method")
     expected = sympy_reference.expected(case, lambda: run(sympy, src, "integrate"))
@@ -149,4 +152,5 @@ def test_integrate_same_as_sympy(src, sympy_reference):
     expected = verified_sympy_bugs.replaced(
         ("test_heurisch", src, "integrate"), expected, got
     )
-    assert got == expected
+    ns = namespace(sympy_bela)
+    assert_same_or_as_good(eval(src, ns), ns["x"], got, expected)

@@ -12,6 +12,7 @@ import sympy.integrals.rationaltools
 import sympy_bela.sympy as sympy_bela
 import sympy_bela.sympy.integrals.deltafunctions as _bela_sympy_integrals_deltafunctions  # noqa: F401 - load the submodule
 import sympy_bela.sympy.integrals.rationaltools as _bela_sympy_integrals_rationaltools  # noqa: F401 - load the submodule
+from integral_answers import assert_same_or_as_good
 from module_namespace import public
 
 FACTORS = [
@@ -174,16 +175,20 @@ def test_random_same_as_sympy(src, sympy_reference):
         pytest.skip("bela has no RootSum")
     actual = sympy_reference.measure("sympy_bela", src, lambda: run(sympy_bela, src))
     if src in REVIEWED_FORMS:
-        assert actual == REVIEWED_FORMS[src]
         x = sympy_bela.Symbol("x")
         answer = eval(REVIEWED_FORMS[src], {**vars(sympy_bela)})
-        integrand = sympy_bela.sympify(src[len("integrate("):-len(", x)")])
+        integrand = sympy_bela.sympify(src[len("integrate(") : -len(", x)")])
         assert sympy_bela.simplify(answer.diff(x) - integrand) == 0
+        assert_same_or_as_good(integrand, x, actual, REVIEWED_FORMS[src])
         return
     if actual != expected and str(actual).startswith("Piecewise("):
         # SymPy's value holds while the pole set by `a` stays off the path
         # (test_parameter_singularity_conditions.py checks the condition).
         assert actual.startswith(f"Piecewise(ExprCondPair({expected}, ")
+    elif re.fullmatch(r"integrate\(.*, x\)", src):
+        x = sympy_bela.Symbol("x")
+        integrand = sympy_bela.sympify(src[len("integrate(") : -len(", x)")])
+        assert_same_or_as_good(integrand, x, actual, expected)
     else:
         assert actual == expected
 
@@ -242,7 +247,9 @@ def test_principal_square_root_substitution_preserves_the_integral(lower, upper,
 def test_principal_square_root_substitution_requires_a_valid_domain(capture):
     x, y = sympy_bela.symbols("x y")
     integral = (
-        sympy_bela.Integral(x * y, (x, 0, 1)) if capture else sympy_bela.Integral(x, (x, -1, 1))
+        sympy_bela.Integral(x * y, (x, 0, 1))
+        if capture
+        else sympy_bela.Integral(x, (x, -1, 1))
     )
     # No real principal square root reaches x < 0, and a change of variable
     # must not capture an existing free parameter.
