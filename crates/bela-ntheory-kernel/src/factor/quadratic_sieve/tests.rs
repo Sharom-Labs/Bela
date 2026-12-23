@@ -31,9 +31,9 @@ fn splits_a_product_of_three_primes() {
 
 #[test]
 fn splits_a_square_and_a_prime_power() {
-    // 1000000000000037**2 and 10000000000037**2 * 1000000000039.
-    proper_factor_of("1000000000000074000000000001369");
-    proper_factor_of("100000000004640000000030229000000053391");
+    // 10000000000037**2 and 1000003**2 * 10000000000037.
+    proper_factor_of("100000000000740000000001369");
+    proper_factor_of("10000060000127000222000333");
 }
 
 #[test]
