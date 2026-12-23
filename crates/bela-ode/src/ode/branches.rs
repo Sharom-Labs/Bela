@@ -1,0 +1,217 @@
+//! Solutions of an equation with roots, logarithms, or inverse functions of
+//! the unknown function. Squaring and inverting keep all solutions but can add
+//! some that hold on another branch only.
+use num_complex::Complex64;
+
+use super::util::*;
+use crate::expr::{Context, Expr, Func, Node, Special};
+use crate::solve::SolveFlags;
+
+/// Values of the independent variable, and of the constants and parameters.
+const POINTS: [(i64, i64); 10] = [
+    (2, 5),
+    (19, 10),
+    (-13, 10),
+    (31, 10),
+    (-47, 10),
+    (1, 20),
+    (-1, 20),
+    (73, 10),
+    (-91, 10),
+    (201, 10),
+];
+const CONSTANTS: [[(i64, i64); 2]; 4] = [
+    // re, im, both in tenths
+    [(23, 0), (7, 0)],
+    [(-17, 0), (-6, 0)],
+    [(6, 9), (-8, 5)],
+    [(-41, 0), (35, 0)],
+];
+/// Values of the independent variable for a power series around zero.
+const NEAR: [(i64, i64); 2] = [(1, 1000), (-1, 1000)];
+/// How many of these have to show that a solution is false.
+const REFUTED: usize = 12;
+
+/// Solve an equation with branches for a derivative without looking at them:
+/// a root may be the right one on a part of the line, and the solutions of
+/// the differential equation are checked by [`without_false`].
+pub(super) fn unchecked(equation: &Expr, func: &Expr) -> SolveFlags {
+    let branches = has_branches(equation, func);
+    SolveFlags {
+        check: !branches,
+        any_branch: branches,
+        ..SolveFlags::default()
+    }
+}
+
+/// Whether `e` has a function of `func` with several branches.
+fn has_branches(e: &Expr, func: &Expr) -> bool {
+    crate::traverse::post_order(std::slice::from_ref(e))
+        .iter()
+        .any(|n| match n.node() {
+            Node::Pow([base, p]) => {
+                has(base, func) && crate::assume::facts(p).integer() != Some(true)
+            }
+            Node::Func(
+                Func::Log
+                | Func::Abs
+                | Func::Asin
+                | Func::Acos
+                | Func::Atan
+                | Func::Acot
+                | Func::Asinh
+                | Func::Acosh
+                | Func::Atanh
+                | Func::Acoth
+                | Func::LambertW,
+                a,
+            ) => has(&a[0], func),
+            _ => false,
+        })
+}
+
+/// What is left of the solutions, and whether those taken out leave a nonzero
+/// number in the equation for all values of their constants.
+pub(super) struct Kept {
+    pub solutions: Vec<Expr>,
+    pub refuted_everywhere: bool,
+}
+
+/// `solutions` without the explicit ones for which `equation` is not zero at
+/// any point. One that holds for some values of its constants or on a part of
+/// the line is kept.
+pub(super) fn without_false(
+    c: &Context,
+    equation: &Expr,
+    func: &Expr,
+    solutions: Vec<Expr>,
+) -> Kept {
+    let mut kept = Kept {
+        solutions: vec![],
+        refuted_everywhere: true,
+    };
+    if !has_branches(equation, func) {
+        kept.solutions = solutions;
+        return kept;
+    }
+    for s in solutions {
+        match residual(c, equation, func, &s) {
+            Some(e) if is_nonzero_number(&e) => (),
+            Some(e)
+                if matches!(
+                    e.node(),
+                    Node::Special(Special::NaN | Special::ComplexInfinity)
+                ) =>
+            {
+                kept.refuted_everywhere = false
+            }
+            Some(e) if never_zero(c, &e, func) => kept.refuted_everywhere = false,
+            _ => kept.solutions.push(s),
+        }
+        let _ = crate::build::take_pending_error();
+    }
+    kept
+}
+
+/// Whether power series around zero solve the equation near there, and not
+/// one with another branch.
+pub(super) fn series_fit(c: &Context, equation: &Expr, func: &Expr, series: &[Expr]) -> bool {
+    !has_branches(equation, func)
+        || series.iter().all(|s| {
+            let cut = super::util::eq(c, &lhs(s), &c.remove_o(&rhs(s)));
+            let Some(e) = cut.ok().and_then(|s| residual(c, equation, func, &s)) else {
+                return false;
+            };
+            let fits = !is_nonzero_number(&e) && !nonzero_at(c, &e, func, &NEAR, 1e-6, 1);
+            let _ = crate::build::take_pending_error();
+            fits
+        })
+}
+
+fn residual(c: &Context, equation: &Expr, func: &Expr, solution: &Expr) -> Option<Expr> {
+    if lhs(solution) != *func {
+        return None;
+    }
+    let value = rhs(solution);
+    let known = crate::traverse::post_order(std::slice::from_ref(&value))
+        .iter()
+        .all(|n| !matches!(n.node(), Node::Compound(..) | Node::Apply(..)));
+    if !known {
+        return None;
+    }
+    let equation = if matches!(
+        equation.node(),
+        Node::Compound(crate::Compound::Equality, _)
+    ) {
+        sub(c, &lhs(equation), &rhs(equation))
+    } else {
+        equation.clone()
+    };
+    let there = subs(c, &equation, func, &value).ok()?;
+    c.doit(&there).ok()
+}
+
+fn is_nonzero_number(e: &Expr) -> bool {
+    crate::assume::is_number(e)
+        && atoms_where(e, is_float_lit).is_empty()
+        && crate::assume::facts(e).zero() == Some(false)
+}
+
+fn never_zero(c: &Context, e: &Expr, func: &Expr) -> bool {
+    nonzero_at(c, e, func, &POINTS, 1e-7, REFUTED)
+}
+
+/// Whether `e` is not zero wherever it has a value, at `enough` points.
+fn nonzero_at(
+    c: &Context,
+    e: &Expr,
+    func: &Expr,
+    points: &[(i64, i64)],
+    tolerance: f64,
+    enough: usize,
+) -> bool {
+    let x = &func.args()[0];
+    let mut others: Vec<Expr> = free(c, e).into_iter().filter(|s| s != x).collect();
+    crate::order::ordered(&mut others);
+    let terms = c.make_add_args(e);
+    let mut refuted = 0;
+    for sample in CONSTANTS {
+        let mut at = crate::hash::ExprMap::default();
+        for (i, s) in others.iter().enumerate() {
+            let known = crate::assume::facts(s);
+            let (re, im) = sample[i % 2];
+            let re = re + 11 * (i / 2) as i64;
+            let plain = known.complex().is_none() && known.extended_real().is_none();
+            let mut value = if known.integer() == Some(true) {
+                int(c, re / 5)
+            } else {
+                rat(c, re, 10)
+            };
+            if known.positive() == Some(true) || known.nonnegative() == Some(true) {
+                value = c.func_(Func::Abs, vec![value]);
+            } else if plain && im != 0 {
+                value = add(c, vec![value, m2(c, &rat(c, im, 10), &c.imaginary_unit())]);
+            }
+            at.insert(s.clone(), value);
+        }
+        for &(p, q) in points {
+            let mut at = at.clone();
+            at.insert(x.clone(), rat(c, p, q));
+            let value = |e: &Expr| -> Option<Complex64> {
+                let e = c.xreplace_one(e, &at);
+                let z = crate::numeric::complex_value_evalf_bounded(c, &e, 64);
+                let failed = crate::build::take_pending_error().is_some();
+                z.filter(|z| !failed && z.re.is_finite() && z.im.is_finite())
+            };
+            let Some(parts) = terms.iter().map(value).collect::<Option<Vec<_>>>() else {
+                continue;
+            };
+            let size: f64 = parts.iter().map(|z| z.norm()).sum();
+            if parts.iter().sum::<Complex64>().norm() <= tolerance * size.max(1e-3) {
+                return false;
+            }
+            refuted += 1;
+        }
+    }
+    refuted >= enough
+}

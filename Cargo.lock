@@ -1303,6 +1303,7 @@ dependencies = [
  "bela-core",
  "bela-logic",
  "bela-matrix",
+ "bela-par",
  "bela-parsing",
  "bela-polys",
  "bela-polys-factor",

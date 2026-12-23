@@ -2616,10 +2616,13 @@ fn dsolve_impl(
             Ok(s) => s,
             Err(error) => {
                 bela_core::interrupt::check_work()?;
-                return match super::riccati::linearization::solve(c, &eq, &func, &opts.ics) {
-                    Ok(Some(solution)) => Ok(DsolveOut::Sols(vec![solution])),
-                    _ => Err(error),
-                };
+                if let Ok(Some(solution)) =
+                    super::riccati::linearization::solve(c, &eq, &func, &opts.ics)
+                {
+                    return Ok(DsolveOut::Sols(vec![solution]));
+                }
+                bela_core::interrupt::check_work()?;
+                return power_series(c, &eq, &func, cl.order, &h, opts).ok_or(error);
             }
         };
         if cl.order == 1
@@ -3548,9 +3551,53 @@ fn jet_data_at_centre(func: &Expr, point: &Expr, terms: usize, ics: &[(Expr, Exp
     })
 }
 
+/// The power series of a first-order equation that the method `failed` leaves
+/// unsolved, if the equation is regular at the centre.
+fn power_series(
+    c: &Context,
+    eq: &Expr,
+    func: &Expr,
+    order: usize,
+    failed: &str,
+    opts: &OdeOpts,
+) -> Option<DsolveOut> {
+    const SERIES: &str = "1st_power_series";
+    if order != 1 || failed == SERIES || opts.hint() != "default" {
+        return None;
+    }
+    let opts = OdeOpts {
+        hint: SERIES.into(),
+        ..opts.clone()
+    };
+    let found = dsolve(c, eq, Some(func), true, &opts);
+    let failed = crate::build::take_pending_error().is_some();
+    let DsolveOut::Sols(found) = found.ok().filter(|_| !failed)? else {
+        return None;
+    };
+    let regular = !found.is_empty()
+        && super::branches::series_fit(c, eq, func, &found)
+        && found.iter().all(|s| {
+            !crate::traverse::post_order(std::slice::from_ref(&rhs(s)))
+                .iter()
+                .any(|n| {
+                    matches!(
+                        n.node(),
+                        Node::Special(
+                            crate::expr::Special::NaN
+                                | crate::expr::Special::ComplexInfinity
+                                | crate::expr::Special::Infinity
+                                | crate::expr::Special::NegativeInfinity
+                        )
+                    )
+                })
+        });
+    regular.then_some(DsolveOut::Sols(found))
+}
+
 /// `_helper_simplify(eq, hint, match, simplify, ics)`. An empty list would say
 /// that the equation has no solution, which no method here proves: finding
-/// none is an error.
+/// none is an error. The exception is an equation whose algebraic solutions all
+/// belong to another branch of a root.
 pub fn helper_simplify(
     c: &Context,
     eq: &Expr,
@@ -3563,6 +3610,16 @@ pub fn helper_simplify(
     sympy: bool,
 ) -> Result<Sols> {
     let found = simplified_solutions(c, eq, func, order, hint, m, simplify_flag, ics, sympy)?;
+    let some = !found.is_empty();
+    let kept = super::branches::without_false(c, eq, func, found);
+    let found = kept.solutions;
+    if some && found.is_empty() && kept.refuted_everywhere
+        && matches!(hint, "nth_algebraic" | "factorable")
+    {
+        // Every solution satisfies an equation without the roots, whose general
+        // solution is no solution of this one.
+        return Ok(found);
+    }
     if found.is_empty() {
         return not_impl(format!(
             "no solution of {} was found by the method {hint}",

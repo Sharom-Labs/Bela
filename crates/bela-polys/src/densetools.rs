@@ -851,7 +851,8 @@ pub fn dup_clear_denoms(
         .iter()
         .map(|c| {
             let (num, den) = (k0.numer(c).to_ring(), k0.denom(c).to_ring());
-            k1.mul(&num, &k1.quo(&common, &den).expect("nonzero denominator"))
+            let factor = crate::domain::or_stopped(k1.quo(&common, &den), || k1.one());
+            k1.mul(&num, &factor)
         })
         .collect();
     (common, into(g, k1))

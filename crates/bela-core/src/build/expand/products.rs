@@ -84,7 +84,12 @@ impl Context {
         let half = sums.len() / 2;
         let left = self.expand_sums(&sums[..half]);
         let right = self.expand_sums(&sums[half..]);
-        let mut terms = Vec::with_capacity(left.len() * right.len());
+        let count = left.len() * right.len();
+        bela_par::work::charge(count);
+        if bela_par::work::stop() {
+            return vec![self.mul_(vec![self.add_(left), self.add_(right)])];
+        }
+        let mut terms = Vec::with_capacity(count);
         for a in &left {
             for b in &right {
                 terms.push(self.mul_(vec![a.clone(), b.clone()]));

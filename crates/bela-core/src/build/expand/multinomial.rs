@@ -182,6 +182,10 @@ impl Context {
         let mut terms = Vec::new();
         // In the order of SymPy's dict (the order Add sums Floats in).
         let all = multinomial_order(m, n);
+        bela_par::work::charge(all.len());
+        if bela_par::work::stop() {
+            return self.pow_(&self.add_(p.to_vec()), &self.int(i64::from(n)));
+        }
         let fact = |k: u32| (1..=k).fold(Integer::ONE, |acc, j| acc.mul(&Integer::from(j as i64)));
         let nf = fact(n);
         for ex in all {

@@ -12,6 +12,7 @@ use crate::build::predicates::ExprKind;
 use crate::expr::{Context, Expr, Node};
 use crate::function::FunctionHead;
 use crate::pde::{PdsolveOut, pdsolve};
+use super::branches::unchecked;
 use crate::solve::{SolveFlags, SolveOutput};
 use crate::{Error, Result as R};
 
@@ -396,7 +397,7 @@ pub fn infinitesimals(
                     c,
                     &simplify(c, &div(c, &get0(c, &m, &b), &get0(c, &m, &a)))?,
                 ),
-                None => match solve_list(c, &eq_, &df, SolveFlags::default()) {
+                None => match solve_list(c, &eq_, &df, unchecked(&eq_, &func)) {
                     Ok(v) => first(v)?,
                     Err(Error::NotImplemented(_)) => {
                         return not_impl(
@@ -590,7 +591,7 @@ impl InfinitesimalCheck {
                 c,
                 &simplify(c, &div(c, &get0(c, &m, &b), &get0(c, &m, &a)))?,
             ),
-            None => match solve_list(c, eq_, &df, SolveFlags::default()) {
+            None => match solve_list(c, eq_, &df, unchecked(eq_, &func)) {
                 Ok(v) => first(v)?,
                 Err(Error::NotImplemented(_)) => {
                     return not_impl("Infinitesimals for the first order ODE could not be found");

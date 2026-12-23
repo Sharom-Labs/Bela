@@ -1,0 +1,79 @@
+"""Solutions that belong to another branch of a root are dropped, and those
+that hold on a part of the line are kept."""
+
+import pytest
+
+from sympy_bela.sympy import (
+    Derivative, Eq, Function, Order, Rational, atan, cos, dsolve, exp, sqrt, symbols,
+)
+
+x, C1 = symbols("x C1")
+f = Function("f")
+df = f(x).diff(x)
+
+
+@pytest.mark.parametrize("equation", [
+    sqrt(df) + 2,
+    sqrt(df) + 1,
+    sqrt(df + 3) + 5,
+    sqrt(df + f(x)) + 2,
+    atan(df) - 2,
+    sqrt(f(x).diff(x, 2)) + 2,
+], ids=str)
+def test_root_that_is_never_negative(equation):
+    assert dsolve(equation, f(x)) == []
+
+
+@pytest.mark.parametrize("equation, slope", [
+    (sqrt(df) - 2, 4),
+    (sqrt(df + 3) - 5, 22),
+])
+def test_right_branch(equation, slope):
+    assert dsolve(equation, f(x)) == Eq(f(x), C1 + slope * x)
+
+
+def test_solution_on_part_of_the_line_is_kept():
+    # f = (C1 + x)**2/4 has the slope sqrt(f) where C1 + x > 0 only.
+    solution = dsolve(df - sqrt(f(x)), f(x))
+    if isinstance(solution, list):
+        solution = solution[-1]
+    assert solution.has(C1)
+    value = solution.subs({C1: 3}).doit()
+    there = value.rhs if value.lhs == f(x) else None
+    if there is not None:
+        assert (there.diff(x) - sqrt(there)).subs(x, 2).simplify() == 0
+
+
+def test_sum_of_squares():
+    solutions = dsolve(df**2 + f(x) ** 2 + 1, f(x))
+    assert solutions
+    for solution in solutions if isinstance(solutions, list) else [solutions]:
+        assert not solution.has(Derivative)
+
+
+def test_power_series_before_giving_up():
+    solution = dsolve(df - f(x) ** 2 - cos(x) * f(x) - exp(x**2), f(x))
+    assert solution.has(Order)
+    rhs = solution.rhs.removeO().subs(C1, Rational(1, 2))
+    residual = rhs.diff(x) - rhs**2 - cos(x) * rhs - exp(x**2)
+    assert abs(residual.subs(x, Rational(1, 100)).evalf()) < 1e-7
+
+
+@pytest.mark.parametrize("equation", [
+    sqrt(df) - x, sqrt(df) + x, sqrt(df) - f(x), sqrt(df) + f(x),
+], ids=str)
+def test_root_with_either_sign(equation):
+    # Each of these holds on a part of the line.
+    solution = dsolve(equation, f(x)).rhs
+    residual = equation.subs(f(x), solution).doit()
+    values = [
+        abs(residual.subs({C1: c, x: t}).evalf())
+        for c in (Rational(1, 3), -7) for t in (Rational(3, 2), Rational(-3, 2))
+    ]
+    assert min(values) < 1e-12
+
+
+def test_a_work_limit_does_not_raise():
+    # Finding redundant solutions stops at a limit inside of a division.
+    solution = dsolve(df - f(x) / (x + f(x) ** 3), f(x))
+    assert solution

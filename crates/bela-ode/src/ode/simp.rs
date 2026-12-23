@@ -212,15 +212,28 @@ pub fn remove_redundant_solutions(
                 continue 'outer;
             }
             bela_core::interrupt::check_work()?;
-            if is_special_case_of(c, &s1, &s2, eq, order, var)? {
+            if within(|| is_special_case_of(c, &s1, &s2, eq, order, var))? {
                 continue 'outer;
-            } else if is_special_case_of(c, &s2, &s1, eq, order, var)? {
+            } else if within(|| is_special_case_of(c, &s2, &s1, eq, order, var))? {
                 unique.retain(|u| *u != s2);
             }
         }
         unique.push(s1);
     }
     Ok(unique)
+}
+
+/// The work to find the constants with which one solution is another. Two
+/// solutions of which one may be redundant are both right.
+const REDUNDANCY: u64 = 100_000;
+
+fn within(f: impl FnOnce() -> Result<bool>) -> Result<bool> {
+    let (found, used) = bela_par::work::limited(REDUNDANCY, f);
+    if used.is_none() {
+        let _ = crate::build::take_pending_error();
+        return Ok(false);
+    }
+    found
 }
 
 /// Identify explicit principal square-root branches without squaring away
