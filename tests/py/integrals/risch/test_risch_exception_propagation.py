@@ -72,7 +72,7 @@ def test_risch_exception_propagation(source, operation, sympy_reference):
         ("risch_exception_propagation", source, operation), expected
     )
     actual = run(sympy_bela)
-    if actual[0] == expected[0] == "ok":
+    if actual[0] == "ok":
         assert_same_or_as_good(*integrand(), actual, expected)
     else:
         assert actual == expected, (source, operation)

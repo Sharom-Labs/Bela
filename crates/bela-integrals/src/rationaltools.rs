@@ -33,8 +33,8 @@ use bela_polytools::prelude::*;
 #[allow(unused_imports)]
 use bela_solvers::prelude::*;
 
-use num_bigint::BigInt;
 use bela_polys::sqfreetools as sq;
+use num_bigint::BigInt;
 
 use crate::assume::facts;
 use crate::error::{Error, Result};
@@ -110,6 +110,20 @@ pub trait RationaltoolsContext {
 
 impl RationaltoolsContext for crate::Context {
     fn ratint(&self, f: &Expr, x: &Expr, flags: &RatintFlags) -> Result<Expr> {
+        // The logarithmic part tests resultants for zero, which rounding
+        // errors make impossible: whole logarithms were lost with Floats.
+        if let Some(decimals) = crate::decimals::exact(self, f, x) {
+            let (answer, used) = bela_par::work::limited(crate::decimals::WORK, || {
+                self.ratint(&decimals.exact, x, flags)
+            });
+            if let Ok(answer) = answer
+                && used.is_some()
+                && let Some(answer) = decimals.rounded(self, &answer)
+            {
+                return Ok(decimals.whole(self, answer));
+            }
+            let _ = crate::build::take_pending_error();
+        }
         let (p, q) = self.as_numer_denom(f);
         match self.ratint_pq(&p, &q, Some(f), x, flags) {
             Err(Error::Polynomial(m)) if bela_polytools::poly::is_polynomial_error(&m) => {

@@ -19,7 +19,9 @@ import sys
 import threading
 
 import pytest
+import sympy_bela.sympy as sympy_bela
 from core_adoption_expectations import adopted_expected, load_adoptions
+from integral_answers import assert_rounds_exact, plain_integral
 
 FINITE_DOMAIN_ADOPTIONS = load_adoptions("finite_solver_domain_adoptions.json")
 POWER_EXP_EXTENSIONS = load_adoptions("power_exp_extensions.json")
@@ -472,6 +474,22 @@ REVIEWED = {
             "Pow(acos(Integer(4)), Rational(1, 3))))"
         ),
     ),
+    # 1.0**w is 1.0 for every finite w.
+    "integrate(Float('1.0')**exp(x),x)": ("ERR AttributeError", "Symbol('x')"),
+    "integrate(Float('1.0')**((-1)**Rational(3,2))**x+y,x)": (
+        "ERR AttributeError",
+        "Mul(Symbol('x'), Add(Symbol('y'), Integer(1)))",
+    ),
+}
+
+# Integrals with Floats of which `integrate` makes exact fractions first. The
+# answer is compared by the numbers of the exact integral.
+EXACT_FIRST = {
+    "integrate(Ei(Float('1.0')+Integer(18446744073709551617)+x)*(x+y*x),x)",
+    (
+        "integrate(x**(Integer(18446744073709551617)**Rational(3, 2))"
+        "*(y*x + (p + Float('-2.5')) + z*pi), x)"
+    ),
 }
 
 
@@ -481,6 +499,13 @@ def pinned_reference_inputs():
         "symbols": {"x": {}, "y": {}, "z": {}, "p": {"positive": True}},
         "recursion_limit": sys.getrecursionlimit(),
     }
+
+
+def assert_exact_first(case):
+    names = {**vars(sympy_bela), "p": sympy_bela.Symbol("p", positive=True)}
+    names.update({s: sympy_bela.Symbol(s) for s in "xyz"})
+    f, x = plain_integral(case, names)
+    assert_rounds_exact(f, x, sympy_bela.integrate(f, x))
 
 
 @pytest.mark.parametrize("case", CASES)
@@ -500,6 +525,9 @@ def test_fuzz_crash(case, bela_batch, stored_sympy_reference, sympy_process):
         # exposes cacheit's LazyExceptionMessage error, not a limit value.
         assert expected == "ERR TypeError"
         expected = "ERR AttributeError"
+    if case in EXACT_FIRST:
+        assert_exact_first(case)
+        return
     if case in REVIEWED:
         sympy_answer, reviewed = REVIEWED[case]
         assert expected == sympy_answer

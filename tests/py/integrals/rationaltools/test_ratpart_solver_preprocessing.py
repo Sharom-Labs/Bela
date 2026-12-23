@@ -5,6 +5,7 @@ from importlib import import_module
 import pytest
 import sympy
 import sympy_bela.sympy as sympy_bela
+from integral_answers import assert_same_or_as_good
 from module_namespace import public
 from regular_rational_adoptions import regular_rational_expected
 
@@ -45,7 +46,14 @@ def test_integrate_ratpart_solver_preprocessing(
     expected = regular_rational_expected(
         ("integrate", precision, coefficient, expression), expected
     )
-    assert run(sympy_bela) == expected
+    ns = {
+        **public(sympy_bela),
+        "x": sympy_bela.Symbol("x"),
+        "z": sympy_bela.Symbol("z"),
+        "k": sympy_bela.Symbol("k", integer=True),
+        "c": sympy_bela.Float(coefficient, precision),
+    }
+    assert_same_or_as_good(eval(expression, ns), ns["x"], run(sympy_bela), expected)
 
 
 @pytest.mark.parametrize("precision", [5, 15, 30, 60])
@@ -118,4 +126,11 @@ def test_ratpart_solver_evaluates_nonpolynomial_coefficients(
             (sympy.pi, k < 0), (0, sympy.Ne(k, 0)), (sympy.nan, True)
         )
         expected = sympy.srepr(polynomial_part + residue * sympy.log(x))
+    if expression == '(1/(x-Float("2e10",5)))**2':
+        # The double root 2e10 is exact here; SymPy's rounded discriminant
+        # makes an arctangent of it.
+        assert "atan" in expected
+        x = sympy_bela.Symbol("x")
+        root = sympy_bela.Float("2e10", 5)
+        expected = sympy_bela.srepr(-1 / (x - root))
     assert run(sympy_bela) == expected

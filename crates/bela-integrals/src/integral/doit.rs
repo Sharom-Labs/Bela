@@ -20,6 +20,7 @@ use crate::traverse::post_order;
 use super::super::methods::Attempt;
 use super::super::{has, has_node, is_integral};
 use super::{Conds, EvalKw, IntegralHints};
+use crate::rule_based::verify::{same_value, wrong_everywhere};
 
 fn is_piecewise(e: &Expr) -> bool {
     matches!(e.node(), Node::Func(Func::Piecewise, _))
@@ -116,6 +117,15 @@ fn differs_across_zero(f: &Expr, anti: &Expr, x: &Expr) -> bool {
         )
     });
     branched || absolute(anti) && !absolute(f)
+}
+
+/// An integral that is left as it is, with constant factors in front. `None` if
+/// the only one is the content 1.0 that every polynomial with Floats has.
+fn without_content(c: &Context, integral: &Expr) -> Result<Option<Expr>> {
+    let factored = c.factor(integral, &[])?;
+    let only_one = matches!(factored.node(), Node::Mul(t)
+        if t.iter().any(crate::decimals::is_nearly_one));
+    Ok((!only_one).then_some(factored))
 }
 
 fn value_err(m: &str) -> Error {
@@ -600,6 +610,44 @@ impl IntegralDoitContext for crate::Context {
         if facts(&function).zero() == Some(true) {
             return Ok(self.zero());
         }
+        // Definite integrals with Floats in the integrand or the limits: the
+        // methods for them lose residues and limits to rounding errors.
+        if limits.iter().any(|l| l.args().len() > 1)
+            && let Some(decimals) = crate::decimals::exact_whole(self, e)
+        {
+            let (value, used) = bela_par::work::limited(crate::decimals::WORK, || {
+                self.integral_doit(&decimals.exact, hints)
+            });
+            if let Ok(value) = value
+                && used.is_some()
+            {
+                if crate::undefined(&value) {
+                    return Ok(value);
+                }
+                let solved =
+                    |v: &Expr| !post_order(std::slice::from_ref(v)).iter().any(is_integral);
+                if solved(&value)
+                    && let Some(rounded) = decimals.rounded(self, &value)
+                {
+                    // With Floats throughout, the value has them wherever SymPy
+                    // has: taken when it is the same number.
+                    let (floats, used) = bela_par::work::limited(crate::decimals::WORK, || {
+                        crate::decimals::as_they_are(|| self.integral_doit(e, hints))
+                    });
+                    if let Ok(floats) = floats
+                        && used.is_some()
+                        && solved(&floats)
+                        && !crate::undefined(&floats)
+                        && same_value(self, &value, &floats)
+                    {
+                        return Ok(floats);
+                    }
+                    let _ = crate::build::take_pending_error();
+                    return Ok(rounded);
+                }
+            }
+            let _ = crate::build::take_pending_error();
+        }
         let default_indefinite_search = kind == Compound::Integral
             && h.conds == Conds::Piecewise
             && [h.manual, h.meijerg, h.risch, h.heurisch]
@@ -609,10 +657,27 @@ impl IntegralDoitContext for crate::Context {
             && let [x] = limit.args()
             && default_indefinite_search
         {
-            if crate::rule_based::applies(&function, x) {
-                return crate::rule_based::integrate_first(self, &function, x, || {
-                    self.integral_doit(e, hints)
-                });
+            let decimals = crate::decimals::exact(self, &function, x);
+            let exact = decimals.as_ref().map_or(&function, |d| &d.exact);
+            if crate::rule_based::applies(exact, x) {
+                let others = |f: &Expr| {
+                    if *f == function {
+                        return self.integral_doit(e, hints);
+                    }
+                    let i = self.limits_new_(kind, f, limits.to_vec(), 1)?;
+                    if is_integral(&i) {
+                        self.integral_doit(&i, hints)
+                    } else {
+                        Ok(i)
+                    }
+                };
+                return crate::rule_based::integrate_first(
+                    self,
+                    &function,
+                    decimals.as_ref(),
+                    x,
+                    others,
+                );
             }
             use crate::{rational_gaussian as gaussian, trig_substitution as trig};
             match trig::integrate(self, &function, x)? {
@@ -731,8 +796,9 @@ impl IntegralDoitContext for crate::Context {
                 undone.push(xab.clone());
                 ulj.extend(uli);
                 function = self.limits_new_(kind, &function, vec![xab.clone()], 1)?;
-                let factored = self.factor(&function, &[])?;
-                if !is_integral(&factored) {
+                if let Some(factored) = without_content(self, &function)?
+                    && !is_integral(&factored)
+                {
                     function = factored;
                 }
                 continue;
@@ -830,6 +896,50 @@ impl IntegralDoitContext for crate::Context {
                     r => r,
                 }
             };
+            // An antiderivative without a value is none.
+            let usable = |r: Result<Option<Expr>>, f: &Expr| {
+                r.map(|a| a.filter(|a: &Expr| !crate::undefined(a) || crate::undefined(f)))
+            };
+            let solved = |a: &Expr| !post_order(std::slice::from_ref(a)).iter().any(is_integral);
+            // The methods do better with exact numbers for the Floats, and
+            // some of them are wrong with Floats.
+            let eval_primitive = |f: &Expr| {
+                let Some(decimals) = crate::decimals::exact(self, f, x) else {
+                    return usable(eval_primitive(f), f);
+                };
+                let exact = &decimals.exact;
+                let (answer, used) = bela_par::work::limited(crate::decimals::WORK, || {
+                    usable(eval_primitive(exact), exact)
+                });
+                let right = |f: &Expr, a: &Expr| {
+                    let close = crate::decimals::without_floats(self, a);
+                    !decimals.can_be_checked() || !wrong_everywhere(self, f, x, &close)
+                };
+                if let Ok(Some(a)) = answer
+                    && used.is_some()
+                    && solved(&a)
+                    && let Some(a) = decimals.rounded(self, &a)
+                    && right(exact, &a)
+                {
+                    return Ok(Some(decimals.whole(self, a)));
+                }
+                let _ = crate::build::take_pending_error();
+                let found = usable(eval_primitive(f), f)?
+                    .map(|a| crate::decimals::plain_conditions(self, &a));
+                // Not the integral itself with rounded coefficients, unless it is
+                // known to have no elementary answer.
+                let unchanged = |a: &Expr| {
+                    matches!(a.node(), Node::Compound(Compound::Integral, _))
+                        || matches!(a.node(), Node::Mul(t) if t.iter().all(|t| is_integral(t) || !has(t, x)))
+                };
+                Ok(found.filter(|a| {
+                    if solved(a) {
+                        right(&crate::decimals::without_floats(self, f), a)
+                    } else {
+                        !unchanged(a)
+                    }
+                }))
+            };
             let mut antideriv: Option<Expr>;
             if is_piecewise(&function) {
                 antideriv = if l.len() == 1 {
@@ -878,7 +988,7 @@ impl IntegralDoitContext for crate::Context {
             }
             let Some(antideriv) = antideriv else {
                 let i = self.limits_new_(kind, &function, vec![xab.clone()], 1)?;
-                let held = self.factor(&i, &[])?;
+                let held = without_content(self, &i)?.unwrap_or(i);
                 if l.len() == 3 && !has_func(&function, &[Func::Abs, Func::Sign]) {
                     let done = self.integrate_new_absolute_values(&held, l, hints)?;
                     if !post_order(std::slice::from_ref(&done))
@@ -891,8 +1001,10 @@ impl IntegralDoitContext for crate::Context {
                 }
                 undone.push(xab.clone());
                 function = held;
-                let factored = self.factor(&function, &[])?;
-                if !is_integral(&factored) {
+                // Once more: the factors that came out may split the integrand.
+                if let Some(factored) = without_content(self, &function)?
+                    && !is_integral(&factored)
+                {
                     function = factored;
                 }
                 continue;
@@ -1008,8 +1120,9 @@ impl IntegralDoitContext for crate::Context {
                 Err(Error::NotImplemented(_) | Error::Unsupported(_)) => {
                     undone.push(xab.clone());
                     function = self.limits_new_(kind, &function, vec![xab.clone()], 1)?;
-                    let factored = self.factor(&function, &[])?;
-                    if !is_integral(&factored) {
+                    if let Some(factored) = without_content(self, &function)?
+                        && !is_integral(&factored)
+                    {
                         function = factored;
                     }
                 }

@@ -3,7 +3,7 @@
 import pytest
 import sympy
 import sympy_bela.sympy as sympy_bela
-from integral_answers import assert_same_or_as_good
+from integral_answers import assert_rounds_exact, assert_same_or_as_good
 from module_namespace import public
 
 
@@ -84,5 +84,10 @@ def test_heurisch_exact_conversion_overflow(source, sympy_reference):
         x, y = sympy_bela.symbols("x y")
         integrand = sympy_bela.Ei(sympy_bela.sympify(source) + x) * (x + y * x)
         assert_same_or_as_good(integrand, x, actual, expected)
+    elif actual[0] == "ok" and expected == ("err", "OverflowError"):
+        x, y = sympy_bela.symbols("x y")
+        shift = eval(source, public(sympy_bela))
+        integrand = sympy_bela.Ei(shift + x) * (x + y * x)
+        assert_rounds_exact(integrand, x, sympy_bela.sympify(actual[1]))
     else:
         assert actual == expected, source

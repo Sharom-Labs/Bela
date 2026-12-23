@@ -851,7 +851,8 @@ pub fn dup_clear_denoms(
         .iter()
         .map(|c| {
             let (num, den) = (k0.numer(c).to_ring(), k0.denom(c).to_ring());
-            k1.mul(&num, &k1.quo(&common, &den).expect("nonzero denominator"))
+            let cofactor = bela_par::work::finished(|| k1.quo(&common, &den));
+            k1.mul(&num, &cofactor.expect("nonzero denominator"))
         })
         .collect();
     (common, into(g, k1))

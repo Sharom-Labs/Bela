@@ -227,7 +227,7 @@ impl ManualPartsContextInternal for crate::Context {
         for _ in 0..4 {
             let coefficient =
                 self.mcancel(&self.div_(&self.mul_(vec![v.clone(), du.clone()]), &integrand))?;
-            if coefficient == one {
+            if coefficient == one || crate::decimals::is_nearly_one(&coefficient) {
                 break;
             }
             if !self.mfs(&coefficient, x) {

@@ -20,6 +20,7 @@ use std::sync::OnceLock;
 #[allow(unused_imports)]
 use crate::prelude::*;
 
+use crate::decimals::Decimals;
 use crate::error::Result;
 use crate::expr::{Context, Expr, Func, Node, Special};
 use crate::has;
@@ -29,7 +30,7 @@ mod choose;
 mod series;
 mod special_cases;
 mod tidy;
-mod verify;
+pub(crate) mod verify;
 
 /// An antiderivative by rules.
 pub struct RuleAnswer {
@@ -94,18 +95,31 @@ fn within<T>(limit: u64, f: impl FnOnce() -> T) -> Option<T> {
 /// The largest integrand given to the rules.
 const INTEGRAND_NODES: usize = 400;
 
-/// `integrate(f, x)` by rules, or by `others` (all other methods) where the
-/// rules have no answer or only a candidate.
+/// `integrate(f, x)` by rules, or by `others` (all other methods, for the
+/// integrand they are given) where the rules have no answer or only a
+/// candidate. The rules see the `decimals` of `f`, if it has any.
 pub(crate) fn integrate_first(
     c: &Context,
     f: &Expr,
+    decimals: Option<&Decimals>,
     x: &Expr,
-    others: impl FnOnce() -> Result<Expr>,
+    others: impl Fn(&Expr) -> Result<Expr>,
 ) -> Result<Expr> {
-    let (result, stopped) = crate::interrupt::with_host_error(|| match attempt(c, f, x) {
-        Attempt::Answer(e) => Ok(e),
-        Attempt::Miss => bela_par::work::watched(|| suspended(others)),
-        Attempt::Candidate(e, open) => choose::choose(c, f, x, e, open, || suspended(others)),
+    let exact = decimals.map_or(f, |d| &d.exact);
+    let (result, stopped) = crate::interrupt::with_host_error(|| {
+        let answer = match attempt(c, exact, x) {
+            Attempt::Answer(e) => Some(Ok(e)),
+            Attempt::Candidate(e, open) => Some(choose::choose(c, exact, x, e, open, || {
+                suspended(|| others(exact))
+            })),
+            Attempt::Miss => None,
+        };
+        match (answer, decimals) {
+            (Some(Err(e)), _) => Err(e),
+            (Some(Ok(e)), None) => Ok(e),
+            (Some(Ok(e)), Some(d)) if let Some(e) = rounded(c, d, x, &e) => Ok(e),
+            _ => bela_par::work::watched(|| suspended(|| others(f))),
+        }
     });
     if let Some(e) = stopped {
         // What was cut short may have left an error behind.
@@ -113,6 +127,17 @@ pub(crate) fn integrate_first(
         return Err(e);
     }
     result
+}
+
+/// The exact answer `e` with Floats, if it passes the check once more: the terms
+/// of an exact sum may cancel more digits than the Floats have.
+fn rounded(c: &Context, decimals: &Decimals, x: &Expr, e: &Expr) -> Option<Expr> {
+    let rounded = decimals.rounded(c, e)?;
+    let right = !decimals.can_be_checked()
+        || within(RULES, || {
+            verify::antiderivative(c, &decimals.exact, x, &rounded)
+        }) == Some(true);
+    right.then(|| decimals.whole(c, rounded))
 }
 
 /// Whether the rules should see this integrand at all.

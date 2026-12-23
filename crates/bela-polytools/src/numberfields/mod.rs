@@ -98,7 +98,8 @@ pub enum AlgBase {
 /// The sign-normalized primitive part of a polynomial over `QQ`
 /// (`_canonicalize` of `primitive_element`).
 pub(crate) fn canonicalize(f: &[Q]) -> Vec<Q> {
-    let (_, p) = bela_polys::densetools::dup_primitive(&qc(f), &Dom::QQ).expect("nonzero");
+    let primitive = || bela_polys::densetools::dup_primitive(&qc(f), &Dom::QQ);
+    let (_, p) = bela_par::work::finished(primitive).expect("nonzero");
     let mut p = unq(p);
     if p.first().is_some_and(|c| c.is_negative()) {
         p = p.into_iter().map(|c| -c).collect();

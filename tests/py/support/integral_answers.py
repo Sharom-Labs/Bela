@@ -140,16 +140,49 @@ def _expression(outcome):
 
 
 def assert_correct(f, x, outcome):
-    """`outcome` is an antiderivative, for every parameter that is zero too."""
+    """`outcome` is an antiderivative, also for each parameter that can be
+    zero where it is."""
     answer = _expression(outcome)
     assert answer is not None and not answer.has(sympy.Integral), outcome
     assert is_antiderivative(f, x, answer), f"not an antiderivative of {f}: {answer}"
     for symbol in f.free_symbols - {x}:
+        if symbol.is_zero is False:
+            continue
         at = f.subs(symbol, 0)
         if at != 0 and not at.has(sympy.zoo, sympy.nan, sympy.oo):
             assert is_antiderivative(at, x, answer.subs(symbol, 0)), (
                 f"no case for {symbol} = 0: {answer}"
             )
+
+
+def with_exact_numbers(e):
+    """`e` with the shortest fraction for each Float, so that large arguments
+    keep their value and rounding cannot hide or cause a difference."""
+    return e.replace(
+        lambda t: t.is_Float,
+        lambda t: sympy.Rational(str(t)) if t._prec < 53 else sympy.Rational(t),
+    )
+
+
+def assert_rounds_exact(f, x, answer):
+    """`answer` has the numbers of the exact integral of `f`, rounded: for
+    numbers so large that no value of either can be computed."""
+    exact_f = with_exact_numbers(f)
+    exact = sympy.integrate(exact_f, x)
+    assert not exact.has(sympy.Integral)
+    assert sympy.simplify(sympy.expand(exact.diff(x) - exact_f)) == 0
+    # The large constants added to `x`, and those the terms are multiplied by.
+    rounded, exact = (
+        sympy.expand(with_exact_numbers(e)).replace(
+            lambda t: t.is_Rational and abs(t) > 2**60, lambda t: sympy.Float(t, 14)
+        )
+        for e in (answer, exact)
+    )
+    rounded, exact = (e.as_coefficients_dict() for e in (rounded, exact))
+    assert len(rounded) == len(exact)
+    for term, number in exact.items():
+        assert term in rounded, term
+        assert abs(sympy.N(rounded[term] / number - 1, 20)) < 1e-13
 
 
 def assert_same_or_as_good(f, x, outcome, expected):

@@ -110,6 +110,22 @@ pub fn watched<T>(f: impl FnOnce() -> T) -> T {
     scope(u64::MAX, None, f).0
 }
 
+/// Run a short step `f` that has no way to fail outside of the limit of the
+/// scope, which stops the computation at its next step instead.
+pub fn finished<T>(f: impl FnOnce() -> T) -> T {
+    struct Outer(Option<u64>);
+    impl Drop for Outer {
+        fn drop(&mut self) {
+            LEFT.set(self.0);
+        }
+    }
+    if SCOPES.load(Relaxed) == 0 {
+        return f();
+    }
+    let _outer = Outer(LEFT.take());
+    f()
+}
+
 fn scope<T>(limit: u64, threads: Option<usize>, f: impl FnOnce() -> T) -> (T, Option<u64>) {
     struct Scope {
         outer: Option<u64>,
@@ -161,6 +177,16 @@ mod tests {
         assert_eq!(inner, None);
         assert_eq!(after, Some(6));
         assert_eq!(outer, Some(9));
+    }
+
+    #[test]
+    fn a_step_that_cannot_fail_is_finished() {
+        limited(2, || {
+            charge(3);
+            assert!(stop());
+            finished(|| assert!(!stop()));
+            assert!(stop());
+        });
     }
 
     #[test]
