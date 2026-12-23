@@ -1,15 +1,17 @@
 //! `sympy.ntheory.factor_`: `factorint` and the functions built on it.
 //!
-//! `factorint` follows SymPy's strategy step for step (trial division,
-//! Fermat's method for close factors, rounds of trial division, Pollard
-//! `p - 1` and rho, then ECM) so that its verbose trace, its use of
-//! `factor_cache` and its `limit` behavior match. The cache and the trace
-//! go through [`Hooks`], which the Python layer implements.
+//! `factorint` follows SymPy's strategy step for step through the cheap
+//! stages (trial division, Fermat's method for close factors, rounds of
+//! trial division, Pollard `p - 1` and rho) so that its verbose trace, its
+//! use of `factor_cache` and its `limit` behavior match. A composite
+//! cofactor that survives them goes to elliptic curves and the quadratic
+//! sieve, whose cost depends on the cofactor's size alone. The cache and
+//! the trace go through [`Hooks`], which the Python layer implements.
 
 use num_bigint::BigInt;
 use num_traits::{One as _, Signed as _, ToPrimitive as _, Zero as _};
 
-use crate::ecm::ecm_one_factor;
+use crate::ecm::ecm_one_factor_checked;
 use crate::primetest::isprime;
 use crate::util::{big, isqrt, remove, sqrtrem};
 
@@ -20,7 +22,10 @@ mod hooks;
 mod misc;
 mod power;
 mod power_rational;
+pub mod quadratic_sieve;
 mod rho;
+#[cfg(test)]
+mod sieve_tests;
 mod small;
 
 pub use divisors::{
@@ -241,12 +246,33 @@ pub fn factorint_with(n: &BigInt, o: &Opts, h: &mut dyn Hooks) -> Factors {
         let i = n.to_usize().expect("small");
         return Factors(small[i].iter().map(|&(p, e)| (big(p), e)).collect());
     }
-    Driver { o, h }.run(n.clone())
+    Driver {
+        o,
+        h,
+        escalating: (10_000, 50),
+    }
+    .run(n.clone())
 }
 
 struct Driver<'a> {
     o: Opts,
     h: &'a mut dyn Hooks,
+    /// The bounds of the next curves once every other method is spent.
+    escalating: (u64, u64),
+}
+
+/// The curves to run before the sieve, as `(B1, count)` pairs taken from the
+/// end. Below about 55 digits the sieve costs less than the curves that
+/// would find the smaller factor, so it runs first; above that a short
+/// search for a factor of about a third of the digits pays for itself, and
+/// it grows with the cofactor.
+fn ecm_effort(n: &BigInt) -> Vec<(u64, u64)> {
+    match n.to_string().len() {
+        0..=55 => vec![],
+        56..=65 => vec![(2_000, 20)],
+        66..=75 => vec![(11_000, 40), (2_000, 25)],
+        _ => vec![(50_000, 70), (11_000, 40), (2_000, 25)],
+    }
 }
 
 impl Driver<'_> {
@@ -360,6 +386,9 @@ impl Driver<'_> {
         } + 1;
         let mut iteration = 0;
         loop {
+            if !self.h.keep_going() {
+                return factors;
+            }
             let high_ = (&high).min(&limit).clone();
             let mut found_trial = false;
             if self.o.use_trial {
@@ -418,23 +447,71 @@ impl Driver<'_> {
             low = high.clone();
             high = &high * 2;
         }
-        let mut b1 = 10000u64;
-        let mut num_curves = 50u64;
+        self.large_cofactor(factors, n, &next_p)
+    }
+
+    /// A composite cofactor past the reach of trial division, `p - 1` and
+    /// rho: elliptic curves with an effort scaled to its size, then the
+    /// quadratic sieve. A cofactor the sieve does not take (past
+    /// [`quadratic_sieve::MAXIMUM_BITS`]) keeps going with curves of
+    /// growing bounds, as it did before the sieve was there.
+    fn large_cofactor(&mut self, mut factors: Factors, mut n: BigInt, next_p: &BigInt) -> Factors {
+        let mut curves = ecm_effort(&n);
+        let mut sieved = false;
         loop {
-            let b2 = 100 * b1;
-            self.say(format!(
-                "Elliptic Curve with B1 bound {b1}, B2 bound {b2}, num_curves {num_curves}"
-            ));
-            if let Some(f) = ecm_one_factor(&n, b1, b2, num_curves, &BigInt::from(b1))
-                && let Some(m) = self.split(&mut factors, n.clone(), f, &next_p)
-            {
-                n = m;
-                if self.check_termination(&mut factors, &n, &next_p) {
-                    return factors;
+            if !self.h.keep_going() {
+                return factors;
+            }
+            if let Some((b1, num_curves)) = curves.pop() {
+                let b2 = 100 * b1;
+                self.say(format!(
+                    "Elliptic Curve with B1 bound {b1}, B2 bound {b2}, num_curves {num_curves}"
+                ));
+                let found = {
+                    let hooks = &mut *self.h;
+                    ecm_one_factor_checked(&n, b1, b2, num_curves, &BigInt::from(b1), &mut || {
+                        hooks.keep_going()
+                    })
+                };
+                if let Some(f) = found
+                    && let Some(m) = self.split(&mut factors, n.clone(), f, next_p)
+                {
+                    n = m;
+                    if self.check_termination(&mut factors, &n, next_p) {
+                        return factors;
+                    }
+                    curves = ecm_effort(&n);
+                    sieved = false;
+                }
+                continue;
+            }
+            if !sieved && n.bits() <= quadratic_sieve::MAXIMUM_BITS {
+                sieved = true;
+                self.say(format!("Quadratic sieve on {} digits", n.to_string().len()));
+                let outcome = {
+                    let hooks = &mut *self.h;
+                    quadratic_sieve::factor(&n, &mut || hooks.keep_going())
+                };
+                match outcome {
+                    quadratic_sieve::Outcome::Interrupted => return factors,
+                    quadratic_sieve::Outcome::Failed => {}
+                    quadratic_sieve::Outcome::Factor(f) => {
+                        if let Some(m) = self.split(&mut factors, n.clone(), f, next_p) {
+                            n = m;
+                            if self.check_termination(&mut factors, &n, next_p) {
+                                return factors;
+                            }
+                            curves = ecm_effort(&n);
+                            sieved = false;
+                        }
+                        continue;
+                    }
                 }
             }
-            b1 *= 5;
-            num_curves *= 4;
+            // Nothing is left but curves of growing bounds.
+            let (b1, num_curves) = self.escalating;
+            self.escalating = (b1 * 5, num_curves * 4);
+            curves.push((b1, num_curves));
         }
     }
 
