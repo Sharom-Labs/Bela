@@ -41,6 +41,8 @@ CASES = [
     ),
 ]
 
+NAN_COEFFICIENT_CASE = CASES[-1][0]
+
 
 def engines(request):
     # The exception kinds below are pinned against SymPy 1.14. The finite
@@ -69,6 +71,10 @@ def test_all_original_nonfinite_validation_families(source, error, request):
             expected = ReferenceCoercionFailed
         else:
             expected = error
+        if module is sympy_bela and source == NAN_COEFFICIENT_CASE:
+            # docs/known-differences/manualintegrate-compares-nan-coefficients.md
+            assert eval(source, ns) is module.nan
+            continue
         with pytest.raises(expected):
             eval(source, ns)
 

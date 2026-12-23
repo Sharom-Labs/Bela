@@ -14,6 +14,10 @@
 use crate::error::{Error, Result};
 use std::cell::Cell;
 
+#[cfg(target_os = "macos")]
+#[path = "recursion/macos.rs"]
+mod macos;
+
 /// The message of the recursion error (raised as `RecursionError`).
 pub const RECURSION_MSG: &str = "maximum recursion depth exceeded";
 
@@ -50,6 +54,8 @@ struct State {
     /// going on with what was cut short (which can take exponential time
     /// when nothing below can be cached).
     abort: Cell<bool>,
+    #[cfg(target_os = "macos")]
+    main_stack: std::cell::OnceCell<Option<macos::MainStack>>,
 }
 
 thread_local! {
@@ -58,6 +64,8 @@ thread_local! {
             depth: Cell::new(0),
             trips: Cell::new(0),
             abort: Cell::new(false),
+            #[cfg(target_os = "macos")]
+            main_stack: std::cell::OnceCell::new(),
         }
     };
 }
@@ -143,10 +151,18 @@ pub fn nested_n<R>(weight: u32, f: impl FnOnce() -> R) -> Result<R> {
             return Err(true);
         }
         s.depth.set(d + weight);
-        Ok(d)
+        #[cfg(target_os = "macos")]
+        let grow = s
+            .main_stack
+            .get_or_init(macos::MainStack::current)
+            .as_ref()
+            .is_some_and(macos::MainStack::should_grow);
+        #[cfg(not(target_os = "macos"))]
+        let grow = false;
+        Ok((d, grow))
     });
-    let d = match entered {
-        Ok(d) => d,
+    let (d, grow) = match entered {
+        Ok(entry) => entry,
         Err(hit) => {
             if hit {
                 // Raised when the result reaches the caller, also if a
@@ -157,7 +173,11 @@ pub fn nested_n<R>(weight: u32, f: impl FnOnce() -> R) -> Result<R> {
         }
     };
     let _level = Level(d);
-    Ok(stacker::maybe_grow(RED_ZONE, SEGMENT, f))
+    Ok(if grow {
+        stacker::grow(SEGMENT, f)
+    } else {
+        stacker::maybe_grow(RED_ZONE, SEGMENT, f)
+    })
 }
 
 /// [`nested`] for functions that can't return an error: past the limit

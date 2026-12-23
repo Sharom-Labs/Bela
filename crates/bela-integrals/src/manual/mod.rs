@@ -52,6 +52,25 @@ struct Caches {
     dummy: Option<Expr>,
     integral: Vec<Expr>,
     parts_u: ExprMap<i64>,
+    /// Nested and total calls of `integral_steps` for the outermost integral.
+    search_depth: u32,
+    search_steps: u32,
+}
+
+/// Steps after which the search for one antiderivative gives up. Rules that rewrite,
+/// substitute, and integrate by parts feed each other, so some integrands with symbolic
+/// exponents would otherwise be searched for hours. The integrals of the test suite that
+/// need the most take about 500.
+const MAX_STEPS: u32 = 1000;
+
+/// A step of the search in progress. Leaving it also when unwinding keeps the count of
+/// one integral out of the next.
+pub(crate) struct SearchStep;
+
+impl Drop for SearchStep {
+    fn drop(&mut self) {
+        CACHES.with_borrow_mut(|c| c.search_depth -= 1);
+    }
 }
 
 thread_local! {
@@ -75,6 +94,9 @@ pub(crate) trait ManualContextInternal {
     fn parts_u_bump(&self, key: &Expr);
     /// `_parts_u_cache.clear()`.
     fn parts_u_clear(&self);
+    /// Count a step of the search, which lasts as long as the result is held. `None` once
+    /// the outermost integral has used up [`MAX_STEPS`].
+    fn search_step(&self) -> Option<SearchStep>;
 }
 
 impl ManualContextInternal for crate::Context {
@@ -115,6 +137,19 @@ impl ManualContextInternal for crate::Context {
     }
     fn parts_u_bump(&self, key: &Expr) {
         CACHES.with_borrow_mut(|c| *c.parts_u.entry(key.clone()).or_insert(0) += 1);
+    }
+    fn search_step(&self) -> Option<SearchStep> {
+        CACHES.with_borrow_mut(|c| {
+            if c.search_depth == 0 {
+                c.search_steps = 0;
+            }
+            c.search_steps += 1;
+            if c.search_steps > MAX_STEPS {
+                return None;
+            }
+            c.search_depth += 1;
+            Some(SearchStep)
+        })
     }
     fn parts_u_clear(&self) {
         CACHES.with_borrow_mut(|c| c.parts_u.clear());

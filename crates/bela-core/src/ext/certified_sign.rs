@@ -27,6 +27,8 @@ pub enum CertifiedSign {
 pub type CertifiedSignFn = fn(&Expr) -> CertifiedSign;
 
 static HOOK: OnceLock<CertifiedSignFn> = OnceLock::new();
+type CompareFn = fn(&Expr, &Expr) -> Option<std::cmp::Ordering>;
+static COMPARE: OnceLock<CompareFn> = OnceLock::new();
 
 thread_local! {
     /// The evaluator may consult the assumptions, which may come back here.
@@ -46,8 +48,12 @@ pub fn certified_sign(e: &Expr) -> CertifiedSign {
     let Some(f) = HOOK.get() else {
         return CertifiedSign::Unknown;
     };
+    with_certifier(|| f(e)).unwrap_or(CertifiedSign::Unknown)
+}
+
+fn with_certifier<T>(f: impl FnOnce() -> T) -> Option<T> {
     if ACTIVE.with(|a| a.replace(true)) {
-        return CertifiedSign::Unknown;
+        return None;
     }
     /// Clears the flag on every exit, unwinding included.
     struct Reset;
@@ -58,12 +64,23 @@ pub fn certified_sign(e: &Expr) -> CertifiedSign {
     }
     let _reset = Reset;
     let previous = crate::build::take_deferred_error();
-    let sign = f(e);
+    let value = f();
     let _ = crate::build::take_deferred_error();
     if let Some(error) = previous {
         crate::build::defer_error(error);
     }
-    sign
+    Some(value)
+}
+
+/// Register a comparison that proves both operands real before ordering them.
+pub fn register_compare(f: CompareFn) {
+    let _ = COMPARE.set(f);
+}
+
+/// Compare finite numeric operands by enclosures, if they separate.
+pub fn compare(lhs: &Expr, rhs: &Expr) -> Option<std::cmp::Ordering> {
+    let f = COMPARE.get()?;
+    with_certifier(|| f(lhs, rhs)).flatten()
 }
 
 /// [`certified_sign`] as an ordering against zero.

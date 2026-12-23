@@ -13,7 +13,7 @@ use std::sync::Arc;
 use crate::assume::{Fact, ask};
 use crate::build::matching::Repl;
 use crate::error::{Error, Result};
-use crate::expr::{Expr, Func, Node};
+use crate::expr::{Expr, Func, Node, Special};
 use crate::rewrite::Target;
 
 use super::rules::{Kind, Rule};
@@ -434,7 +434,10 @@ impl ManualTrigContextInternal for crate::Context {
         // `-I` (from `sqrt(x**2 - I)`) with 0 and raises TypeError; such a
         // number is neither positive nor negative, so the rule just doesn't
         // apply (docs/known-differences-index.md, "trig substitution with non-real
-        // coefficients").
+        // coefficients"). NaN, from a step that divided by 0, has no sign either.
+        if matches!(a.node(), Node::Special(Special::NaN)) {
+            return Ok(false);
+        }
         if crate::assume::is_number(a) && ask(a, Fact::ExtendedReal) != Some(false) {
             let r = if positive {
                 self.mgt(a, &self.zero())?

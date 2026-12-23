@@ -235,13 +235,24 @@ impl Context {
                         "Can only compare inequalities with Expr".into(),
                     ));
                 }
-                match k {
+                let decided = match k {
                     Compound::StrictLessThan => self.is_lt(lhs, rhs),
                     Compound::LessThan => self.is_le(lhs, rhs),
                     Compound::StrictGreaterThan => self.is_gt(lhs, rhs),
                     Compound::GreaterThan => self.is_ge(lhs, rhs),
                     _ => unreachable!("relational"),
-                }
+                };
+                decided.or_else(|| {
+                    if ![lhs, rhs].into_iter().all(crate::assume::is_number) {
+                        return None;
+                    }
+                    let order = crate::ext::certified_sign::compare(lhs, rhs)?;
+                    Some(match k {
+                        Compound::StrictLessThan | Compound::LessThan => order.is_lt(),
+                        Compound::StrictGreaterThan | Compound::GreaterThan => order.is_gt(),
+                        _ => unreachable!("relational"),
+                    })
+                })
             }
         };
         Ok(match val {

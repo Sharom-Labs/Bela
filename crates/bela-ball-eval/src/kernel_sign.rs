@@ -41,9 +41,41 @@ fn finite(e: &Expr) -> bool {
     false
 }
 
-/// Register the certified sign and finiteness tests with the kernel
-/// (idempotent).
+/// Prove reality and the ordering independently: an imaginary interval
+/// containing zero is not enough, nor is a real difference of two numbers.
+fn compare(lhs: &Expr, rhs: &Expr) -> Option<std::cmp::Ordering> {
+    use std::cmp::Ordering;
+
+    for bits in [64, 256, 1024] {
+        let evaluate = |e| match crate::evaluate_complex_at(e, &[], bits) {
+            Ok(v) => Some(Some(v)),
+            Err(crate::Failure::Ball(_)) => Some(None),
+            Err(_) => None,
+        };
+        let (Some(left), Some(right)) = (evaluate(lhs)?, evaluate(rhs)?) else {
+            continue;
+        };
+        if [&left.im, &right.im]
+            .iter()
+            .any(|im| !im.is_exact() || !im.midpoint().is_zero())
+        {
+            continue;
+        }
+        let (a, b) = left.re.bounds().ok()?;
+        let (c, d) = right.re.bounds().ok()?;
+        if b.compare(&c).ok()? == Ordering::Less {
+            return Some(Ordering::Less);
+        }
+        if a.compare(&d).ok()? == Ordering::Greater {
+            return Some(Ordering::Greater);
+        }
+    }
+    None
+}
+
+/// Register the certified numeric tests with the kernel (idempotent).
 pub fn install() {
     certified_sign::register(sign);
+    certified_sign::register_compare(compare);
     certified_finite::register(finite);
 }

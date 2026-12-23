@@ -272,6 +272,7 @@ dependencies = [
  "bela-par",
  "bela-polys-support",
  "hashbrown 0.17.1",
+ "libc",
  "num-bigint",
  "num-complex",
  "num-integer",

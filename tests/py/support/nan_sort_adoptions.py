@@ -19,6 +19,13 @@ INTEGRAL_EXPECTATIONS = {
     "integrate(cos(x*x*zoo),x)": "nan",
 }
 
+# Bela declines where a step of manualintegrate meets a NaN coefficient. SymPy raises
+# "Invalid NaN comparison" (docs/known-differences/manualintegrate-compares-nan-coefficients.md).
+NAN_COEFFICIENT_INTEGRALS = {
+    "integrate(besseli(0,zoo*x),x)": "Integral(besseli(Integer(0), Mul(zoo, Symbol('x'))), Tuple(Symbol('x')))",
+    "integrate(besselk(0,binomial(-1,x)*x),x)": "Integral(besselk(Integer(0), Mul(zoo, Symbol('x'))), Tuple(Symbol('x')))",
+}
+
 EXPRESSION_EXPECTATIONS = {
     "gcd_terms(1 - exp(-2*LambertW(2)) + zoo*exp(-2*LambertW(nan)))": "Mul(Add(zoo, Mul(Integer(-1), exp(Mul(Integer(2), LambertW(nan)))), Mul(exp(Mul(Integer(2), LambertW(nan))), exp(Mul(Integer(2), LambertW(Integer(2)))))), exp(Mul(Integer(-1), Integer(2), LambertW(nan))), exp(Mul(Integer(-1), Integer(2), LambertW(Integer(2)))))",
     "together(1 - exp(-2*LambertW(2)) + zoo*exp(-2*LambertW(nan)))": "Mul(Add(zoo, Mul(Integer(-1), exp(Mul(Integer(2), LambertW(nan)))), Mul(exp(Mul(Integer(2), LambertW(nan))), exp(Mul(Integer(2), LambertW(Integer(2)))))), exp(Mul(Integer(-1), Integer(2), LambertW(nan))), exp(Mul(Integer(-1), Integer(2), LambertW(Integer(2)))))",

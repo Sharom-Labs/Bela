@@ -5,7 +5,7 @@ import pytest
 import sympy
 import sympy_bela.sympy as sympy_bela
 from module_namespace import public
-from nan_sort_adoptions import INTEGRAL_EXPECTATIONS
+from nan_sort_adoptions import INTEGRAL_EXPECTATIONS, NAN_COEFFICIENT_INTEGRALS
 from reference_outcome import expected_outcome
 
 
@@ -101,4 +101,7 @@ def test_same_as_sympy(source, sympy_reference):
         # Master #30344: keep each original input and pin its reviewed result.
         assert expected == "ERR TypeError"
         expected = INTEGRAL_EXPECTATIONS[source]
+    elif source in NAN_COEFFICIENT_INTEGRALS:
+        assert expected == "ERR TypeError"
+        expected = NAN_COEFFICIENT_INTEGRALS[source]
     assert outcome(sympy_bela, source) == expected

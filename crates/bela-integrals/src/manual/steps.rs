@@ -80,7 +80,13 @@ impl ManualStepsContext for crate::Context {
             // Stop this attempt, because it leads around in a loop
             return Ok(Rule::new(integrand, x, Kind::DontKnow));
         }
-        match self.integral_steps_inner(integrand, x) {
+        let Some(step) = self.search_step() else {
+            self.integral_cache_leave(&key);
+            return Ok(Rule::new(integrand, x, Kind::DontKnow));
+        };
+        let steps = self.integral_steps_inner(integrand, x);
+        drop(step);
+        match steps {
             Ok(r) => {
                 self.integral_cache_leave(&key);
                 Ok(r)

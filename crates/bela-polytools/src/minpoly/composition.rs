@@ -7,12 +7,17 @@ use crate::prelude::*;
 pub trait MinpolyCompositionContextInternal {
     /// `_minpoly_compose(ex, x, dom)`.
     fn mp_compose(&self, ex: &Expr, x: &Expr, dom: &MinpolyDomain) -> Result<Expr>;
+    fn mp_compose_guarded(&self, ex: &Expr, x: &Expr, dom: &MinpolyDomain) -> Result<Expr>;
     /// The `Mul` case of `_minpoly_compose`.
     fn mp_compose_mul(&self, ex: &Expr, x: &Expr, dom: &MinpolyDomain) -> Result<Expr>;
 }
 
 impl MinpolyCompositionContextInternal for crate::Context {
     fn mp_compose(&self, ex: &Expr, x: &Expr, dom: &MinpolyDomain) -> Result<Expr> {
+        crate::recursion::nested(|| self.mp_compose_guarded(ex, x, dom))?
+    }
+
+    fn mp_compose_guarded(&self, ex: &Expr, x: &Expr, dom: &MinpolyDomain) -> Result<Expr> {
         if let Some((p, q)) = fraction(ex) {
             return Ok(self.sub_(&self.mp_m2(&self.mp_int(q), x), &self.mp_int(p)));
         }
@@ -65,8 +70,11 @@ impl MinpolyCompositionContextInternal for crate::Context {
     fn mp_compose_mul(&self, ex: &Expr, x: &Expr, dom: &MinpolyDomain) -> Result<Expr> {
         let f = self.gfactors(ex);
         type Items = Vec<(Expr, Expr)>;
+        // `1/35 * 35**(33/35)` has the factors 1 and 35**(-2/35). Splitting off the
+        // 1 would leave the same product, and go on forever.
         let (r_true, r_false): (Items, Items) =
             f.0.into_iter()
+                .filter(|(b, _)| !b.is_one())
                 .partition(|(b, e)| is_rational(b) && is_rational(e));
         if r_true.is_empty() || !dom.is_qq() {
             return self.mp_add_mul(Op::Mul, x, dom, &sympy_args(ex));
