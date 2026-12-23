@@ -5,6 +5,7 @@
 //! tests cannot, since bela-engine depends on this crate.
 
 pub(crate) fn install_subsystems() {
+    bela_evalf::install();
     bela_logic::install();
     bela_sets::install();
     bela_concrete::install();

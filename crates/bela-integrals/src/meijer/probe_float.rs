@@ -370,7 +370,6 @@ mod tests {
     #[test]
     fn functions_take_their_principal_values() {
         crate::test_support::install_subsystems();
-        bela_evalf::install();
         let c = Context::new();
         let x = c.symbol("x");
         for f in [
@@ -409,7 +408,6 @@ mod tests {
     #[test]
     fn powers_take_their_principal_values() {
         crate::test_support::install_subsystems();
-        bela_evalf::install();
         let c = Context::new();
         let x = c.symbol("x");
         let shifted = c.add_(vec![c.mul_(vec![x.clone(), x.clone()]), c.int(-1)]);
@@ -430,7 +428,6 @@ mod tests {
     #[test]
     fn an_undecided_side_of_a_cut_has_no_value() {
         crate::test_support::install_subsystems();
-        bela_evalf::install();
         let c = Context::new();
         let x = c.symbol("x");
         let e = c.func_(Func::Log, vec![c.mul_(vec![x.clone(), x.clone()])]);
