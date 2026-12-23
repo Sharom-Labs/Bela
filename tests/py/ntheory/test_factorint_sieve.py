@@ -11,9 +11,9 @@ import sympy_bela.sympy as bela
 # Products of two primes of equal size, too large for trial division,
 # Pollard's methods and a short elliptic-curve search.
 BALANCED = [
-    (100000000019 * 100000000029, [100000000019, 100000000029]),
-    (1000000000039 * 1000000000019, [1000000000019, 1000000000039]),
-    (1000000000000031 * 100000000000007, [100000000000007, 1000000000000031]),
+    (100000000003 * 100000000519, [100000000003, 100000000519]),
+    (10000000000037 * 10000000000717, [10000000000037, 10000000000717]),
+    (1000000000000037 * 1000000000000921, [1000000000000037, 1000000000000921]),
 ]
 
 
@@ -23,27 +23,31 @@ def test_balanced_semiprimes(n, primes):
 
 
 def test_twenty_digit_primes():
-    p, q = 10000000000000000051, 10000000000000000079
+    p, q = 100000000000000000039, 100000000000000000721
     assert bela.factorint(p * q) == {p: 1, q: 1}
 
 
 def test_repeated_and_three_prime_cofactors():
-    p, q, r = 1000003, 100000000003, 1000000000039
+    p, q, r = 1000003, 10000000000037, 1000000000039
     assert bela.factorint(p * q * r) == {p: 1, q: 1, r: 1}
     assert bela.factorint(q * q * r) == {q: 2, r: 1}
     assert bela.factorint(r**3) == {r: 3}
 
 
 def test_options_still_hold_back_the_methods():
-    n = 1000000000039 * 1000000000019
+    n = 10000000000037 * 10000000000717
     # With every method off past trial division the cofactor stays whole.
     assert bela.factorint(n, use_rho=False, use_pm1=False, use_ecm=False, limit=1000) == {n: 1}
 
 
 def test_visual_and_multiple_forms():
-    n = 100000000019 * 100000000029
-    assert bela.factorint(n, multiple=True) == [100000000019, 100000000029]
-    assert str(bela.factorint(n, visual=True)) == "100000000019*100000000029"
+    n = 100000000003 * 100000000519
+    assert bela.factorint(n, multiple=True) == [100000000003, 100000000519]
+    visual = bela.factorint(n, visual=True)
+    assert sorted(str(factor) for factor in visual.args) == [
+        "100000000003**1",
+        "100000000519**1",
+    ]
 
 
 def run_child(code, timeout=60):

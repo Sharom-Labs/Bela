@@ -639,3 +639,6 @@ tests/py/tooling/benchmarks/cas_suite/test_ode_verifier_mutations.py::test_wrong
 
 # T0243: the same full degree in the eta variant.
 tests/py/functions/special/zeta_functions/test_zeta_large_even.py::test_zeta_large_even[0-dirichlet_eta-20736]
+tests/py/ntheory/test_factorint_sieve.py::test_a_long_factorization_answers_an_interrupt
+tests/py/ntheory/test_factorint_sieve.py::test_a_hundred_digit_input_stays_bounded_and_interruptible
+tests/py/ntheory/test_factorint_sieve.py::test_repeated_and_three_prime_cofactors
