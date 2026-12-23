@@ -1312,6 +1312,7 @@ dependencies = [
  "bela-special",
  "bela-stats",
  "bela-vector",
+ "num-complex",
  "num-rational",
  "num-traits",
  "proptest",

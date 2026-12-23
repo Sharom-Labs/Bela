@@ -16,6 +16,8 @@ use bela_polytools::prelude::RootsResultsContext as _;
 #[allow(unused_imports)]
 use bela_polytools::prelude::*;
 
+pub mod linearization;
+
 use super::problem::OdeProblem;
 use super::single::Matched;
 use super::util::*;
@@ -1000,7 +1002,9 @@ pub fn solve_riccati(
     let poles: Vec<Expr> = poles_m.iter().map(|(p, _)| p.clone()).collect();
     let muls: Vec<i64> = poles_m.iter().map(|(_, m)| *m as i64).collect();
     let val_inf = val_at_inf(c, &num, &den).unwrap_or(i64::MAX);
-    if !poles.is_empty() {
+    // Without poles, a solution can still be a polynomial.
+    let polynomial = !has_free(c, &den_e, x) && val_inf < 0 && val_inf % 2 == 0;
+    if !poles.is_empty() || polynomial {
         if !check_necessary_conds(val_inf, &muls) {
             return value_err("Rational Solution doesn't exist");
         }
@@ -1106,7 +1110,20 @@ pub fn rational_riccati_match(p: &OdeProblem) -> Result<Option<Matched>> {
 /// `RationalRiccati._get_general_solution`.
 pub fn rational_riccati_solution(p: &OdeProblem, m: &Matched) -> Result<Vec<Expr>> {
     let Matched::Wilds(b) = m else { unreachable!() };
-    solve_riccati(&p.c, &p.func, &p.sym, &b[0], &b[1], &b[2], true)
+    let c = &p.c;
+    let rational = solve_riccati(c, &p.func, &p.sym, &b[0], &b[1], &b[2], true);
+    if let Ok(solutions) = &rational
+        && !solutions.is_empty()
+    {
+        return rational;
+    }
+    match linearization::solve(c, &p.eq_preprocessed()?, &p.func, &[])? {
+        Some(solution) => Ok(vec![solution]),
+        None => not_impl(format!(
+            "the Riccati equation {} has no rational solution, and its linear equation is not solved",
+            sstr(&p.eq)
+        )),
+    }
 }
 
 #[cfg(test)]
