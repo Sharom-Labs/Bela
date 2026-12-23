@@ -84,8 +84,7 @@ impl Sieve {
                 self.next_first[i] = add_logarithm(block, first as usize, p, logarithm, size);
                 let second = self.next_second[i];
                 if second != NO_ROOT {
-                    self.next_second[i] =
-                        add_logarithm(block, second as usize, p, logarithm, size);
+                    self.next_second[i] = add_logarithm(block, second as usize, p, logarithm, size);
                 }
             }
             self.offsets.clear();
@@ -106,5 +105,4 @@ impl Sieve {
             start += size;
         }
     }
-
 }

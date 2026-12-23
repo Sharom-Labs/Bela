@@ -62,7 +62,8 @@ pub(super) fn dependencies(
     let mut pivot_row = vec![0u64; words];
     for column in 0..used_columns {
         let (word, bit) = (column / 64, 1u64 << (column % 64));
-        let Some(i) = (0..count).find(|&i| pivot_of[i].is_none() && matrix[i * words + word] & bit != 0)
+        let Some(i) =
+            (0..count).find(|&i| pivot_of[i].is_none() && matrix[i * words + word] & bit != 0)
         else {
             continue;
         };

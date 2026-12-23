@@ -59,7 +59,10 @@ fn machine_coefficients(
     // The intermediate `a*x + 2*b` and the result must both stay in range.
     let inner = a.checked_mul(x)?.checked_add(2 * b)?;
     inner.checked_mul(x)?.checked_add(c)?;
-    a.checked_mul(-x)?.checked_add(2 * b)?.checked_mul(-x)?.checked_add(c)?;
+    a.checked_mul(-x)?
+        .checked_add(2 * b)?
+        .checked_mul(-x)?
+        .checked_add(c)?;
     Some((a, 2 * b, c))
 }
 
@@ -118,8 +121,9 @@ fn choose_a(
         // The last prime brings the product closest to the target.
         let wanted = (target - log_a).exp();
         let mut last = index_of(wanted).min(primes.len() - 1);
-        if last > 0 && (f64::from(primes[last - 1]).ln() - wanted.ln()).abs()
-            < (f64::from(primes[last]).ln() - wanted.ln()).abs()
+        if last > 0
+            && (f64::from(primes[last - 1]).ln() - wanted.ln()).abs()
+                < (f64::from(primes[last]).ln() - wanted.ln()).abs()
         {
             last -= 1;
         }
@@ -269,7 +273,11 @@ impl Family {
                 continue;
             }
             // The roots move by -(+-2*B_v/a) mod p.
-            let step = if add { p - increments[k] } else { increments[k] };
+            let step = if add {
+                p - increments[k]
+            } else {
+                increments[k]
+            };
             let step = if step == p { 0 } else { step };
             let moved = first + step;
             roots.first[k] = if moved >= p { moved - p } else { moved };

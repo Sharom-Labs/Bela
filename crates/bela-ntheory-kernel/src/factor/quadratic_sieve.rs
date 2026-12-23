@@ -104,9 +104,9 @@ pub(crate) fn factor(n: &BigInt, keep_going: &mut dyn FnMut() -> bool) -> Outcom
     let small_limit = (largest / 4.0).min(128.0) as u32;
     let first_sieved = base.primes.partition_point(|&p| p < small_limit);
     // `|Q(x)|` stays below about `M*sqrt(k*N/2)`.
-    let largest_value =
-        (half_interval as f64).log2() + polynomial::log_of(&kn) / std::f64::consts::LN_2 / 2.0
-            - 0.5;
+    let largest_value = (half_interval as f64).log2()
+        + polynomial::log_of(&kn) / std::f64::consts::LN_2 / 2.0
+        - 0.5;
     // The primes the sieve skips still divide the values: their expected
     // logarithm is missing from every byte.
     let skipped: f64 = base.primes[..first_sieved]
@@ -238,7 +238,10 @@ fn square_root(
         return None;
     }
     large.sort_unstable();
-    if large.chunks(2).any(|pair| pair.len() != 2 || pair[0] != pair[1]) {
+    if large
+        .chunks(2)
+        .any(|pair| pair.len() != 2 || pair[0] != pair[1])
+    {
         return None;
     }
     let mut y = BigInt::one();

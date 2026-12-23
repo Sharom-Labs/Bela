@@ -49,7 +49,10 @@ fn main() {
     let sieve_only = args.iter().any(|a| a == "--sieve");
     args.retain(|a| a != "--sieve");
     if args[0] == "list" {
-        let sizes: Vec<u32> = args[1..].iter().map(|a| a.parse().expect("digits")).collect();
+        let sizes: Vec<u32> = args[1..]
+            .iter()
+            .map(|a| a.parse().expect("digits"))
+            .collect();
         print_semiprimes(&sizes, 3);
         return;
     }
@@ -62,10 +65,16 @@ fn main() {
     let start = Instant::now();
     if sieve_only {
         let f = bela_ntheory_kernel::factor::quadratic_sieve::sieve_factor(n.magnitude());
-        println!("{n}: sieve {f:?} in {:.3} s wall", start.elapsed().as_secs_f64());
+        println!(
+            "{n}: sieve {f:?} in {:.3} s wall",
+            start.elapsed().as_secs_f64()
+        );
         return;
     }
     let factors = bela_ntheory_kernel::factorint(&n);
     let elapsed = start.elapsed().as_secs_f64();
-    println!("{n} ({} digits): {factors:?} in {elapsed:.3} s wall", n.to_string().len());
+    println!(
+        "{n} ({} digits): {factors:?} in {elapsed:.3} s wall",
+        n.to_string().len()
+    );
 }

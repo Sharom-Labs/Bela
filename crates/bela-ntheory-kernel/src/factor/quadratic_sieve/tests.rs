@@ -58,13 +58,19 @@ fn the_multiplier_is_square_free_and_small() {
         let n: BigUint = n.parse().expect("an integer");
         let k = multiplier::choose(&n);
         assert!(k >= 1 && k < 75, "{k}");
-        assert!((2..9u32).all(|d| k % (d * d) != 0), "{k} is not square free");
+        assert!(
+            (2..9u32).all(|d| k % (d * d) != 0),
+            "{k} is not square free"
+        );
     }
 }
 
 #[test]
 fn the_parameters_grow_with_the_size() {
-    let sizes: Vec<_> = (20..=95).step_by(5).map(|d| parameters::for_digits(f64::from(d))).collect();
+    let sizes: Vec<_> = (20..=95)
+        .step_by(5)
+        .map(|d| parameters::for_digits(f64::from(d)))
+        .collect();
     for pair in sizes.windows(2) {
         assert!(pair[1].factor_base_size >= pair[0].factor_base_size);
         assert!(pair[1].half_interval >= pair[0].half_interval);
@@ -95,7 +101,10 @@ fn dependencies_cancel_every_column() {
                 counts[column as usize] += 1;
             }
         }
-        assert!(counts.iter().all(|c| c % 2 == 0), "{dependency:?} {counts:?}");
+        assert!(
+            counts.iter().all(|c| c % 2 == 0),
+            "{dependency:?} {counts:?}"
+        );
     }
 }
 

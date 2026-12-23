@@ -58,9 +58,14 @@ fn prime_divides(offset: usize, i: usize, base: &FactorBase, roots: &Roots, rest
 /// modulo `p`, which a multiplication by its `magic` decides.
 #[inline]
 fn roots_hold(offset: usize, i: usize, p: u32, magic: u64, roots: &Roots) -> bool {
-    divides(magic, (offset + p as usize - roots.first[i] as usize) as u32)
-        || (roots.second[i] != NO_ROOT
-            && divides(magic, (offset + p as usize - roots.second[i] as usize) as u32))
+    divides(
+        magic,
+        (offset + p as usize - roots.first[i] as usize) as u32,
+    ) || (roots.second[i] != NO_ROOT
+        && divides(
+            magic,
+            (offset + p as usize - roots.second[i] as usize) as u32,
+        ))
 }
 
 /// The full relations and the partial ones still waiting for a partner.
@@ -145,8 +150,7 @@ impl Collector {
                 u64::try_from(rest).ok()
             }
             None => {
-                let value: BigInt =
-                    (&family.a * x + 2 * &family.b) * x + &family.c;
+                let value: BigInt = (&family.a * x + 2 * &family.b) * x + &family.c;
                 if value.sign() == Sign::Minus {
                     factors.push(0);
                 }
@@ -156,8 +160,7 @@ impl Collector {
                     return;
                 }
                 for (i, &p) in base.primes.iter().enumerate() {
-                    if roots.first[i] != NO_ROOT
-                        && !roots_hold(offset, i, p, base.magic[i], roots)
+                    if roots.first[i] != NO_ROOT && !roots_hold(offset, i, p, base.magic[i], roots)
                     {
                         continue;
                     }
@@ -190,4 +193,3 @@ impl Collector {
         }
     }
 }
-

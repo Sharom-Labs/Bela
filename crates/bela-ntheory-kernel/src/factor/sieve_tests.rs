@@ -13,8 +13,17 @@ fn product(factors: &Factors) -> BigInt {
 /// `factorint(n)`, checked: every factor prime, the product `n`.
 fn checked(n: &BigInt) -> Vec<(BigInt, u32)> {
     let factors = factorint(n);
-    let as_factors = Factors(factors.iter().map(|(p, e)| (p.clone(), u64::from(*e))).collect());
-    assert_eq!(&product(&as_factors), n, "the factors of {n} do not multiply back");
+    let as_factors = Factors(
+        factors
+            .iter()
+            .map(|(p, e)| (p.clone(), u64::from(*e)))
+            .collect(),
+    );
+    assert_eq!(
+        &product(&as_factors),
+        n,
+        "the factors of {n} do not multiply back"
+    );
     for (p, _) in &factors {
         assert!(isprime(p), "{p} is no prime factor of {n}");
     }
@@ -27,7 +36,11 @@ fn semiprimes_of_balanced_primes() {
     // trial division, `p - 1` and rho stages.
     for (n, p, q) in [
         ("10000000052200000001557", "100000000003", "100000000519"),
-        ("100000000007540000000026529", "10000000000037", "10000000000717"),
+        (
+            "100000000007540000000026529",
+            "10000000000037",
+            "10000000000717",
+        ),
         (
             "1000000000000958000000000034077",
             "1000000000000037",
