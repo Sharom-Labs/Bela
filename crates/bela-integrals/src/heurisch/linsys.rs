@@ -47,6 +47,10 @@ pub(crate) struct Eq {
     rhs: Coef,
 }
 
+/// The unknowns from which a system is tried modulo a prime first; a smaller
+/// one is solved as quickly.
+const MODULAR_FROM: usize = 8;
+
 type SparseTerms = Vec<(Vec<usize>, Expr)>;
 
 /// A sparse polynomial whose coefficient additions retain their original
@@ -667,6 +671,10 @@ impl HeurischLinsysContextInternal for crate::Context {
         vs: &[Expr],
         coeffs: &[Expr],
     ) -> Result<Option<Vec<(Expr, Expr)>>> {
+        use super::modular::{Verdict, verdict};
+        if coeffs.len() >= MODULAR_FROM && verdict(raw_numer, vs, coeffs) == Verdict::Inconsistent {
+            return Ok(None);
+        }
         let nv = vs.len();
         if let Some(p) = self.heurisch_linear_numer(raw_numer, vs, coeffs) {
             // Linear over `QQ`: the equations straight from the terms, with

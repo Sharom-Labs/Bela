@@ -200,9 +200,7 @@ pub fn z_transform(c: &Context, f: &Expr, n: &Expr, z: &Expr) -> Result<Option<Z
     }
     let f = c.replace_bottom_up(f, &mut |e| {
         Ok(match e.node() {
-            Node::Func(Func::Binomial, a) if a[0] == *n => {
-                small(&a[1]).map(|k| choose(c, n, k))
-            }
+            Node::Func(Func::Binomial, a) if a[0] == *n => small(&a[1]).map(|k| choose(c, n, k)),
             _ => None,
         })
     })?;
@@ -285,9 +283,10 @@ fn pole_terms(
         }
     }
     let degree = base.len() as i64 - 1;
-    let powers = base.iter().enumerate().map(|(i, b)| {
-        c.mul_(vec![b.clone(), z.powi(degree - i as i64)])
-    });
+    let powers = base
+        .iter()
+        .enumerate()
+        .map(|(i, b)| c.mul_(vec![b.clone(), z.powi(degree - i as i64)]));
     let polynomial = c.add_(powers.collect());
     let roots = c
         .roots_expr(&polynomial, std::slice::from_ref(z), Default::default())?
@@ -300,7 +299,11 @@ fn pole_terms(
     for (i, (a, _)) in roots.iter().enumerate() {
         let others = roots.iter().enumerate().filter(|(j, _)| *j != i);
         let others = c.mul_(others.map(|(_, (b, _))| c.sub_(z, b)).collect());
-        let mut g = c.mul_(vec![numerator.clone(), c.pow_(&others, &c.int(-k)), c.pow_(z, n)]);
+        let mut g = c.mul_(vec![
+            numerator.clone(),
+            c.pow_(&others, &c.int(-k)),
+            c.pow_(z, n),
+        ]);
         for j in 1..k {
             g = c.div_(&crate::diff::diff(&g, z)?, &c.int(j));
         }
@@ -351,7 +354,9 @@ pub fn inverse_z_transform(c: &Context, f: &Expr, z: &Expr, n: &Expr) -> Result<
         };
         let a = c.expand_mul_(&c.mul_(vec![exponent, z.clone()]));
         if rest || has(&a, z) {
-            return Err(unsupported("only exponentials of a constant over z are inverted"));
+            return Err(unsupported(
+                "only exponentials of a constant over z are inverted",
+            ));
         }
         for i in 0..m {
             constant = c.mul_(vec![constant, c.sub_(n, &c.int(i))]);

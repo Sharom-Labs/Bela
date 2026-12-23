@@ -31,6 +31,7 @@ pub mod bessel;
 pub(crate) mod hints;
 pub mod linnumer;
 pub(crate) mod linsys;
+pub(crate) mod modular;
 pub(crate) mod run;
 pub mod terms;
 pub(crate) mod wrapper;

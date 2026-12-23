@@ -77,13 +77,16 @@ pub const COEFF_EXP_ERROR: &str = "_CoeffExpValueError: ";
 /// `_CoeffExpValueError` otherwise.
 ///
 /// `expand_power_base(powsimp(expr)).as_coeff_mul(x)`, where a non-rational
-/// `Number` (a Float, `oo`, `-oo`, `nan`) ignores `x` and is its own
-/// dependent factor, so a lone Float is "not of the form a*x**b".
+/// `Number` (`oo`, `-oo`, `nan`) ignores `x` and is its own dependent factor,
+/// "not of the form a*x**b".
 pub(crate) fn get_coeff_exp(c: &Context, expr: &Expr, x: &Expr) -> Result<(Expr, Expr)> {
     use crate::build::power_options::Combine;
     let e = c.expand_power_base_(&c.powsimp(expr, false, Combine::All, false));
+    // bela: a finite float is a constant, `e*x**0`.
+    if matches!(e.node(), Node::Number(_)) {
+        return Ok((e, c.zero()));
+    }
     let irrational_number = match e.node() {
-        Node::Number(n) => !matches!(n, Number::Integer(_) | Number::Rational(_)),
         Node::Special(s) => matches!(
             s,
             Special::Infinity | Special::NegativeInfinity | Special::NaN

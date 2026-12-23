@@ -114,6 +114,33 @@ pub(crate) trait MethodsContextInternal {
     fn manualintegrate_hook(&self, f: &Expr, x: &Expr) -> Result<Attempt>;
 }
 
+/// Whether `e` reports that a step inside a method cannot handle an
+/// expression the method itself built.
+fn is_step_failure(e: &Error) -> bool {
+    matches!(
+        e,
+        Error::InvalidArgument(_) | Error::Polynomial(_) | Error::Unpack { .. }
+    )
+}
+
+/// Whether an infinity or `nan` occurs in `f`.
+fn is_nonfinite(f: &Expr) -> bool {
+    use crate::expr::{Node, Special};
+    crate::traverse::post_order(std::slice::from_ref(f))
+        .iter()
+        .any(|e| {
+            matches!(
+                e.node(),
+                Node::Special(
+                    Special::Infinity
+                        | Special::NegativeInfinity
+                        | Special::ComplexInfinity
+                        | Special::NaN
+                )
+            )
+        })
+}
+
 impl MethodsContextInternal for crate::Context {
     fn risch_integrate_hook(
         &self,
@@ -193,11 +220,20 @@ impl MethodsContextInternal for crate::Context {
             // The native rewrite covers only part of SymPy's table and its
             // recursive Mellin method: a `None` is SymPy's failure only
             // where SymPy's method provably fails too.
-            Ok(None) if self.meijerint_indefinite_fails(f, x)? => Attempt::Failed,
+            Ok(None) => match self.meijerint_indefinite_fails(f, x) {
+                Ok(false) => Attempt::Unported,
+                Ok(true) => Attempt::Failed,
+                Err(e) if is_step_failure(&e) && !is_nonfinite(f) => Attempt::Failed,
+                Err(e) => return Err(e),
+            },
             Err(e) if crate::recursion::is_recursion_error(&e) => return Err(e),
             // `except NotImplementedError: _debug(...)`; h stays None.
             Err(Error::NotImplemented(_)) => Attempt::Failed,
-            Ok(None) | Err(Error::Unsupported(_)) => Attempt::Unported,
+            // bela: an argument that a step inside the method rejects is the
+            // method's failure, not the caller's, and the next method runs,
+            // unless the integrand itself is not finite.
+            Err(e) if is_step_failure(&e) && !is_nonfinite(f) => Attempt::Failed,
+            Err(Error::Unsupported(_)) => Attempt::Unported,
             Err(e) => return Err(e),
         })
     }
@@ -215,6 +251,8 @@ impl MethodsContextInternal for crate::Context {
             Err(e) if crate::recursion::is_recursion_error(&e) => return Err(e),
             // `try_meijerg`: `except NotImplementedError: res = None`.
             Err(Error::NotImplemented(_)) => Attempt::Failed,
+            // As in `meijerint_indefinite_attempt`.
+            Err(e) if is_step_failure(&e) && !is_nonfinite(f) => Attempt::Failed,
             Ok(DefiniteOutcome::Unported) | Err(Error::Unsupported(_)) => Attempt::Unported,
             Err(e) => return Err(e),
         })
