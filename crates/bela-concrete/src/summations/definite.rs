@@ -69,6 +69,9 @@ impl SummationsDefiniteContext for crate::Context {
         if known.integer() == Some(false) || known.nonnegative() == Some(false) {
             return Ok(Definite::Other);
         }
+        if let Some(value) = everywhere(self, f, i, a, b, n)? {
+            return Ok(Definite::Value(value));
+        }
         let m = self.dummy(
             Some("n"),
             &[(Fact::Integer, true), (Fact::Nonnegative, true)],
@@ -91,6 +94,95 @@ impl SummationsDefiniteContext for crate::Context {
         self.piecewise_new(vec![(value, condition), (held, self.boolean(true))], true)
             .map(Definite::Value)
     }
+}
+
+/// The closed form for every `n`, where the other methods find one without
+/// conditions that agrees with the directly added sums, also below zero.
+fn everywhere(
+    c: &crate::Context,
+    f: &Expr,
+    i: &Expr,
+    a: &Expr,
+    b: &Expr,
+    n: &Expr,
+) -> Result<Option<Expr>> {
+    let Some(value) = held(c.eval_sum_symbolic(&c.expand_(f), i, a, b))? else {
+        return Ok(None);
+    };
+    let conditional = |e: &Expr| matches!(e.node(), Node::Func(Func::Piecewise, _));
+    if unevaluated(&value) || post_order(std::slice::from_ref(&value)).iter().any(conditional) {
+        return Ok(None);
+    }
+    let agreed = agreement(c, f, i, a, b, n, &value)?;
+    let agrees = agreed.is_some_and(|all| all.iter().all(|(_, _, same)| *same));
+    Ok((agrees && !denied_below_zero(c, f, i, (a, b), n, &value)?).then_some(value))
+}
+
+/// Whether the sum has another value than the closed form at an integer
+/// `n < 0`. There `b` can be below `a - 1`, and the sum is then minus the one
+/// over the indices between them.
+fn denied_below_zero(
+    c: &crate::Context,
+    f: &Expr,
+    i: &Expr,
+    (a, b): (&Expr, &Expr),
+    n: &Expr,
+    value: &Expr,
+) -> Result<bool> {
+    let integer = |e: &Expr| e.as_number()?.as_integer()?.to_i64();
+    let at = sample_parameters(c, f, i, n);
+    let (f, value) = (c.xreplace_one(f, &at), c.xreplace_one(value, &at));
+    let number = |e: &Expr| crate::numeric::complex_value_evalf_bounded(c, e, 64);
+    for j in 1..=SAMPLES {
+        crate::interrupt::check_work()?;
+        let j = c.int(-j);
+        let (Some(low), Some(high)) = (integer(a), integer(&c.subs_(b, n, &j)?)) else {
+            return Ok(true);
+        };
+        let term = c.subs_(&f, n, &j)?;
+        let (from, to, sign) = if high < low { (high + 1, low - 1, -1) } else { (low, high, 1) };
+        let mut terms = vec![];
+        for l in from..=to {
+            terms.push(c.mul_(vec![c.int(sign), c.subs_(&term, i, &c.int(l))?]));
+        }
+        let there = c.doit(&c.subs_(&value, n, &j)?)?;
+        if is_illegal(&there) {
+            continue;
+        }
+        // Without a value on one side there is nothing to compare.
+        if let (Some(wanted), Some(found)) = (number(&c.add_(terms)), number(&there))
+            && wanted.is_finite()
+            && found.is_finite()
+            && !((found - wanted).norm() < 1e-9 * wanted.norm().max(1.0))
+        {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+/// Rational numbers for the symbols of `f` other than `i` and `n`.
+fn sample_parameters(c: &crate::Context, f: &Expr, i: &Expr, n: &Expr) -> ExprMap<Expr> {
+    let mut parameters: Vec<Expr> = c
+        .free_symbols(f)
+        .into_iter()
+        .filter(|s| s != i && s != n)
+        .collect();
+    crate::order::ordered(&mut parameters);
+    let mut at: ExprMap<Expr> = ExprMap::default();
+    for (j, s) in parameters.into_iter().enumerate() {
+        let known = facts(&s);
+        let j = j as i64;
+        let v = if known.integer() == Some(true) {
+            c.int(SAMPLES + 3 + 2 * j)
+        } else {
+            c.rat((3 + 2 * j).into(), 7.into())
+        };
+        let below = known.negative() == Some(true) || known.nonpositive() == Some(true);
+        let v = if below { c.neg_(&v) } else { v };
+        at.insert(s.clone(), v);
+    }
+    at
 }
 
 fn unevaluated(e: &Expr) -> bool {
@@ -156,25 +248,7 @@ fn agreement(
     n: &Expr,
     value: &Expr,
 ) -> Result<Option<Vec<(i64, Expr, bool)>>> {
-    let mut parameters: Vec<Expr> = c
-        .free_symbols(f)
-        .into_iter()
-        .filter(|s| s != i && s != n)
-        .collect();
-    crate::order::ordered(&mut parameters);
-    let mut at: ExprMap<Expr> = ExprMap::default();
-    for (j, s) in parameters.into_iter().enumerate() {
-        let known = facts(&s);
-        let j = j as i64;
-        let v = if known.integer() == Some(true) {
-            c.int(SAMPLES + 3 + 2 * j)
-        } else {
-            c.rat((3 + 2 * j).into(), 7.into())
-        };
-        let below = known.negative() == Some(true) || known.nonpositive() == Some(true);
-        let v = if below { c.neg_(&v) } else { v };
-        at.insert(s.clone(), v);
-    }
+    let at = sample_parameters(c, f, i, n);
     let (g, value) = (c.xreplace_one(f, &at), c.xreplace_one(value, &at));
     let number = |e: &Expr| crate::numeric::complex_value_evalf_bounded(c, e, 64);
     let from = i64::from(facts(n).positive() == Some(true));

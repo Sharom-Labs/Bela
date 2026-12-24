@@ -4,10 +4,15 @@ use crate::prelude::*;
 
 use super::IntegralHints;
 use super::doit::IntegralDoitContext;
-use crate::decimals::{WORK, as_they_are, exact, exact_whole, plain_conditions, without_floats};
+use crate::decimals::{
+    WORK, as_they_are, exact, exact_whole, has_float, plain_conditions, without_floats,
+};
 use crate::error::Result;
 use crate::expr::{Compound, Context, Expr, Func, Node};
-use crate::rule_based::verify::{same_value, wrong_everywhere};
+use crate::rule_based::choose::size;
+use crate::rule_based::verify::{
+    antiderivative as antiderivative_is_right, same_value, wrong_everywhere,
+};
 use crate::traverse::post_order;
 use crate::{has, is_integral};
 
@@ -80,6 +85,35 @@ fn conditional(
     Some(c.xreplace_one(&value, &[(held, e.clone())].into_iter().collect()))
 }
 
+/// The antiderivative `answer` of `f` by way of exact numbers, or that of
+/// `methods` for the Floats as they are where `answer` has lost all of them:
+/// nothing in `cosh(x)` shows where the 1.0 of `sinh(1.0*x)` belongs.
+pub(crate) fn with_its_floats(
+    c: &Context,
+    f: &Expr,
+    x: &Expr,
+    answer: Expr,
+    methods: impl FnOnce(&Expr) -> Option<Expr>,
+) -> Expr {
+    if has_float(&answer) {
+        return answer;
+    }
+    let (found, used) = bela_par::work::limited(FLOATS, || {
+        let found = as_they_are(|| methods(f))?;
+        let plain = without_floats(c, &found);
+        let good = solved(&found)
+            && has_float(&found)
+            && !crate::undefined(&found)
+            && size(&plain) <= size(&answer)
+            && antiderivative_is_right(c, &without_floats(c, f), x, &plain);
+        good.then_some(found)
+    });
+    let failed = crate::build::take_pending_error().is_some();
+    found
+        .filter(|_| !failed && used.is_some())
+        .unwrap_or(answer)
+}
+
 /// An antiderivative of `f` by `methods`: of its exact form where it has Floats,
 /// since the methods do better with exact numbers, and some of them are wrong
 /// with Floats. One without a value is none.
@@ -104,7 +138,8 @@ pub(super) fn antiderivative(
         && let Some(a) = decimals.rounded(c, &a)
         && right(&decimals.exact, &a)
     {
-        return Ok(Some(decimals.whole(c, a)));
+        let a = decimals.whole(c, a);
+        return Ok(Some(with_its_floats(c, f, x, a, |f| methods(f).ok()?)));
     }
     let _ = crate::build::take_pending_error();
     let found = usable(f)?.map(|a| plain_conditions(c, &a));

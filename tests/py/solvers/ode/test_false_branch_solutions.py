@@ -77,3 +77,12 @@ def test_a_work_limit_does_not_raise():
     # Finding redundant solutions stops at a limit inside of a division.
     solution = dsolve(df - f(x) / (x + f(x) ** 3), f(x))
     assert solution
+
+
+@pytest.mark.parametrize("start, value, solution", [
+    (1, 1, (x + 1) ** 2 / 4),
+    (0, 4, (x + 4) ** 2 / 4),
+])
+def test_the_initial_value_chooses_the_branch(start, value, solution):
+    found = dsolve(f(x).diff(x) - sqrt(f(x)), ics={f(start): value})
+    assert (found.rhs - solution).expand() == 0

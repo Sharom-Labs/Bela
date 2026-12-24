@@ -80,3 +80,31 @@ def test_transforms_on_the_half_line(integrand):
     g = f.subs(x, t / (1 - t)) / (1 - t) ** 2
     wanted = sympy.N(sympy.Integral(g, (t, 0, 1)), 10)
     assert abs(sympy.N(value) - wanted) < 1e-6
+
+
+def test_square_root_of_two_symbols_by_meijer_g_functions():
+    """SymPy's form is odd in `r0`, but the integrand is even."""
+    r0 = sympy.Symbol("r0")
+    f = x**2 * (r0**2 - x**2) ** 0.5
+    primitive = sympy.integrate(f, x, meijerg=True)
+    assert not primitive.has(sympy.Integral, *UNDEFINED)
+    for radius in (3, -3, sympy.Rational(1, 2), sympy.Rational(-1, 2), 2 + sympy.I):
+        error = (primitive.diff(x) - f).subs({r0: radius, x: 1})
+        assert abs(sympy.N(error)) < 1e-12, radius
+
+
+def test_a_float_of_one_is_not_lost():
+    assert sympy.integrate(sympy.sinh(1.0 * x), x) == 1.0 * sympy.cosh(1.0 * x)
+
+
+def test_logarithms_have_the_sums_of_the_integrand():
+    f = 1 / (1 - 51.05 * a * x)
+    primitive = sympy.integrate(f, x)
+    assert 1 - 51.05 * a * x in {u.args[0] for u in primitive.atoms(sympy.log)}
+    assert is_antiderivative(f, x, primitive)
+
+
+def test_an_upper_bound_alone_gives_the_antiderivative_there():
+    f = 1 / (51.05 * a * x - 1)
+    b = sympy.Symbol("b")
+    assert sympy.integrate(f, (x, b)) == sympy.integrate(f, x).subs(x, b)

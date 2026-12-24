@@ -329,7 +329,7 @@ pub(super) fn only_one_real(c: &Context, f: &Expr, x: &Expr, a: &Expr, b: &Expr)
 
 /// Whether the derivative of `primitive` is `f` at every point where both
 /// have a value, and at enough of them.
-pub(super) fn antiderivative(c: &Context, f: &Expr, x: &Expr, primitive: &Expr) -> bool {
+pub(crate) fn antiderivative(c: &Context, f: &Expr, x: &Expr, primitive: &Expr) -> bool {
     confirmed(c, f, x, primitive, DIRECTIONS)
 }
 

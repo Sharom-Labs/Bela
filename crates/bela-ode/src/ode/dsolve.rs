@@ -3905,19 +3905,12 @@ fn simplified_solutions(
             v
         };
         if rv.len() == 1 {
-            let solved = solve_ics(c, &rv, std::slice::from_ref(func), &cons(&rv[0]), ics)?;
-            return Ok(vec![subs_dict(c, &rv[0], &solved)?]);
+            return Ok(vec![with_ics(c, eq, func, &rv[0], &cons(&rv[0]), ics)?]);
         }
         let mut rv1 = vec![];
         for s in &rv {
-            match solve_ics(
-                c,
-                std::slice::from_ref(s),
-                std::slice::from_ref(func),
-                &cons(s),
-                ics,
-            ) {
-                Ok(solved) => rv1.push(subs_dict(c, s, &solved)?),
+            match with_ics(c, eq, func, s, &cons(s), ics) {
+                Ok(solution) => rv1.push(solution),
                 Err(Error::InvalidArgument(_)) => continue,
                 Err(e) => return Err(e),
             }
@@ -3930,6 +3923,35 @@ fn simplified_solutions(
     Ok(rv)
 }
 
+/// The solution with the constants that the initial conditions determine. An
+/// equation with a root can leave several values for them, of which all but one
+/// belong to another branch of the root at the initial point.
+fn with_ics(
+    c: &Context,
+    eq: &Expr,
+    func: &Expr,
+    solution: &Expr,
+    constants: &[Expr],
+    ics: &[(Expr, Expr)],
+) -> Result<Expr> {
+    let one = std::slice::from_ref;
+    let mut found = vec![];
+    for solved in constants_from_ics(c, one(solution), one(func), constants, ics)? {
+        found.push(subs_dict(c, solution, &solved)?);
+    }
+    if found.len() > 1
+        && let Some((at, _)) = ics.iter().find(|(at, _)| is_applied_undef(at))
+    {
+        let point = &at.args()[0];
+        found.retain(|s| !super::branches::fails_at(c, eq, func, s, point));
+    }
+    let mut found = found.into_iter();
+    match (found.next(), found.next()) {
+        (Some(solution), None) => Ok(solution),
+        _ => not_impl("Initial conditions produced too many solutions for constants"),
+    }
+}
+
 /// `solve_ics(sols, funcs, constants, ics)`: the values of the constants.
 pub fn solve_ics(
     c: &Context,
@@ -3938,6 +3960,21 @@ pub fn solve_ics(
     constants: &[Expr],
     ics: &[(Expr, Expr)],
 ) -> Result<Vec<(Expr, Expr)>> {
+    let mut solved = constants_from_ics(c, sols, funcs, constants, ics)?;
+    if solved.len() > 1 {
+        return not_impl("Initial conditions produced too many solutions for constants");
+    }
+    Ok(solved.remove(0))
+}
+
+/// Every set of values of the constants, one at least.
+fn constants_from_ics(
+    c: &Context,
+    sols: &[Expr],
+    funcs: &[Expr],
+    constants: &[Expr],
+    ics: &[(Expr, Expr)],
+) -> Result<Vec<Vec<(Expr, Expr)>>> {
     let x = funcs[0].args()[0].clone();
     let mut diff_sols: Vec<Expr> = vec![];
     let mut subs_sols: Vec<Expr> = vec![];
@@ -4027,10 +4064,7 @@ pub fn solve_ics(
     if solved.is_empty() {
         return value_err("Couldn't solve for initial conditions");
     }
-    if solved.len() > 1 {
-        return not_impl("Initial conditions produced too many solutions for constants");
-    }
-    Ok(solved.into_iter().next().unwrap())
+    Ok(solved)
 }
 
 #[allow(dead_code)]

@@ -77,6 +77,7 @@ and leave existing names and legacy anchors unchanged.
 - <a id="ei-to-li-rewrite-can-change-logarithm-sheet"></a>[Ei-to-li rewrite can change the logarithm sheet](known-differences/ei-to-li-rewrite-can-change-logarithm-sheet.md)
 - <a id="eigenvals-rounds-away-a-nonzero-dyadic-determinant"></a>[Eigenvalue construction rounds away a nonzero dyadic determinant](known-differences/eigenvals-rounds-away-a-nonzero-dyadic-determinant.md)
 - <a id="empty-interval-difference-membership-orders-complex-query"></a>[Empty interval difference membership orders a complex query](known-differences/empty-interval-difference-membership-orders-complex-query.md)
+- <a id="equivalent-closed-forms"></a>[Integrals, products, and solutions in another closed form](known-differences/equivalent-closed-forms.md)
 - <a id="evalf-loses-digits-at-poles-and-in-small-complex-components"></a>[`evalf` loses digits at poles and in small complex components](known-differences/evalf-loses-digits-at-poles-and-in-small-complex-components.md)
 - <a id="evalf-misses-narrow-integral-peaks"></a>[`evalf` misses narrow peaks in definite integrals](known-differences/evalf-misses-narrow-integral-peaks.md)
 - <a id="evalf-returns-zero-for-a-tiny-positive-sum"></a>[`evalf` returns zero for a tiny positive sum](known-differences/evalf-returns-zero-for-a-tiny-positive-sum.md)

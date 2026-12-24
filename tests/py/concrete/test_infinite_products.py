@@ -4,7 +4,7 @@ import mpmath
 import pytest
 
 from sympy_bela.sympy import (
-    Product, Rational, S, Symbol, cos, exp, lambdify, oo, pi, product, sin, symbols,
+    Product, Rational, S, Sum, Symbol, cos, exp, lambdify, oo, pi, product, sin, symbols,
 )
 
 k, x, a, b = symbols("k x a b")
@@ -94,3 +94,11 @@ def test_finite_products_are_kept():
     value = product(1 - 1 / k**2, (k, 2, n))
     for stop in range(2, 7):
         assert value.subs(n, stop).doit() == Rational(stop + 1, 2 * stop)
+
+
+def test_an_empty_range_comes_before_the_other_limits():
+    x, y = symbols("x y")
+    assert Product(x * y, (x, -oo, oo), (y, 1, 0)).doit() == 1
+    assert Product(x * y, (y, 1, 0), (x, -oo, oo)).doit() == 1
+    assert Sum(x * y, (x, -oo, oo), (y, 1, 0)).doit() == 0
+    assert Sum(1 / (x - y), (x, -oo, oo), (y, 3, 2)).doit() == 0

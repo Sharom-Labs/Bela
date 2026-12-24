@@ -138,9 +138,32 @@ fn tidy(c: &Context, f: &Expr, value: &Expr) -> Expr {
     }
 }
 
+/// The value of a definite integral by the other methods in a plainer form.
+pub(crate) fn plainer(c: &Context, e: &Expr) -> Result<Expr> {
+    with_exponentials(c, &without_polar_arguments(c, e)?)
+}
+
+/// `e` without polar numbers in the inverse functions, which have only their
+/// principal value: a polar argument says nothing more to them than the number
+/// itself.
+fn without_polar_arguments(c: &Context, e: &Expr) -> Result<Expr> {
+    use Func::{Acos, Acosh, Asin, Asinh, Atan, Atanh};
+    let mut map: ExprMap<Expr> = ExprMap::default();
+    for n in post_order(std::slice::from_ref(e)) {
+        if let Node::Func(g @ (Asin | Acos | Atan | Asinh | Acosh | Atanh), u) = n.node() {
+            let plain = c.unpolarify(&u[0], false)?;
+            if plain != u[0] {
+                let value = c.func(*g, &[plain])?;
+                map.insert(n, value);
+            }
+        }
+    }
+    Ok(if map.is_empty() { e.clone() } else { c.xreplace_one(e, &map) })
+}
+
 /// `e` with `exp(u)` for the hyperbolic functions of `u`, where both the sine
 /// and the cosine occur and that is shorter.
-pub(crate) fn with_exponentials(c: &Context, e: &Expr) -> Result<Expr> {
+fn with_exponentials(c: &Context, e: &Expr) -> Result<Expr> {
     if let Node::Func(Func::Piecewise, _) = e.node() {
         let mut map: ExprMap<Expr> = ExprMap::default();
         for branch in e.args() {
@@ -159,10 +182,15 @@ pub(crate) fn with_exponentials(c: &Context, e: &Expr) -> Result<Expr> {
     if !both || illegal(e) {
         return Ok(e.clone());
     }
-    let shorter = settled(
-        c.rewrite(e, crate::rewrite::Target::Exp)
-            .map(|e| Some(c.expand_(&e))),
-    )?;
+    // Only these two: other powers stay as they are.
+    let mut map: ExprMap<Expr> = ExprMap::default();
+    for n in nodes {
+        if let Node::Func(Func::Sinh | Func::Cosh, _) = n.node() {
+            let exponentials = c.rewrite(&n, crate::rewrite::Target::Exp)?;
+            map.insert(n, exponentials);
+        }
+    }
+    let shorter = settled(Ok(Some(c.expand_(&c.xreplace_one(e, &map)))))?;
     Ok(shorter
         .filter(|s| c.count_ops(s) < c.count_ops(e))
         .unwrap_or_else(|| e.clone()))

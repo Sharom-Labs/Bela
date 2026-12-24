@@ -21,6 +21,8 @@ use crate::hash::ExprMap;
 use crate::number::{Float, Number};
 use crate::traverse::post_order;
 
+mod logarithms;
+
 /// Floats with a binary exponent beyond this are left alone: their exact values
 /// are long.
 const LARGEST_EXPONENT: i64 = 4096;
@@ -72,7 +74,7 @@ fn as_float(e: &Expr) -> Option<&Float> {
     }
 }
 
-fn has_float(e: &Expr) -> bool {
+pub(crate) fn has_float(e: &Expr) -> bool {
     crate::has_node(e, |n| as_float(n).is_some())
 }
 
@@ -296,6 +298,10 @@ impl Decimals {
             // Only the coefficient has Floats.
             return Some(e.clone());
         }
+        let e = &self.variable.as_ref().map_or_else(
+            || e.clone(),
+            |x| logarithms::with_sums_of_integrand(c, &self.exact, x, e),
+        );
         let mut known: ExprMap<Expr> = self.constants.iter().cloned().collect();
         let result = self.round(c, e, &mut known);
         let failed = crate::build::take_pending_error().is_some();

@@ -507,6 +507,10 @@ impl SummationsContextInternal for crate::Context {
             // symbolic number of terms); the Sum stays unevaluated here
             return Ok(self.eval_matrix_sum(e)?.unwrap_or_else(|| e.clone()));
         }
+        // Before any limit is evaluated: another one may have no closed form.
+        if self.has_empty_sequence(e) == Some(true) {
+            return Ok(self.zero());
+        }
         for (n, limit) in limits.iter().enumerate() {
             let (i, mut a, mut b) = iab(limit);
             let dif = self.sub_(&b, &a);

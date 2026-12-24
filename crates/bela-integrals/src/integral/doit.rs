@@ -603,7 +603,9 @@ impl IntegralDoitContext for crate::Context {
         if facts(&function).zero() == Some(true) {
             return Ok(self.zero());
         }
-        if limits.iter().any(|l| l.args().len() > 1)
+        // With an upper bound only it is an antiderivative at that point, where
+        // a constant more or less doesn't matter.
+        if limits.iter().any(|l| l.args().len() == 3)
             && let Some(value) = with_floats::definite(self, e, hints)
         {
             return Ok(value);
@@ -802,7 +804,7 @@ impl IntegralDoitContext for crate::Context {
         }
         let last = |found: Result<Expr>| -> Result<Expr> {
             let found = match found {
-                Ok(e) => super::definite::with_exponentials(self, &e),
+                Ok(e) => super::definite::plainer(self, &e),
                 Err(e) => Err(e),
             };
             // A hypergeometric function that stayed is no closed form.

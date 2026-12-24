@@ -128,6 +128,24 @@ pub(super) fn series_fit(c: &Context, equation: &Expr, func: &Expr, series: &[Ex
         })
 }
 
+/// Whether an explicit solution leaves a nonzero number in the equation at
+/// `point`.
+pub(super) fn fails_at(
+    c: &Context,
+    equation: &Expr,
+    func: &Expr,
+    solution: &Expr,
+    point: &Expr,
+) -> bool {
+    let there = residual(c, equation, func, solution)
+        .and_then(|e| subs(c, &e, &func.args()[0], point).ok());
+    let fails = there.is_some_and(|e| {
+        free(c, &e).is_empty() && (is_nonzero_number(&e) || nonzero_at(c, &e, func, &[(0, 1)], 1e-9, 1))
+    });
+    let _ = crate::build::take_pending_error();
+    fails
+}
+
 fn residual(c: &Context, equation: &Expr, func: &Expr, solution: &Expr) -> Option<Expr> {
     if lhs(solution) != *func {
         return None;
