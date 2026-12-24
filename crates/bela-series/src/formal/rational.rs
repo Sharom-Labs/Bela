@@ -80,7 +80,15 @@ impl FormalRationalContext for crate::Context {
                     sep = self.add_(vec![sep, t.clone()]);
                     continue;
                 }
+                // Only a power of a linear factor has the binomial series. The
+                // terms come from `apart`, which leaves an irreducible factor.
                 let xc = self.expr_coeff(&xterm[0], x);
+                if xterm.len() != 1
+                    || has(&xc, x)
+                    || xterm[0] != self.mul_(vec![xc.clone(), x.clone()])
+                {
+                    return Ok(None);
+                }
                 a = self.div_(&a, &self.neg_(&xc));
                 num = self.div_(&num, &self.pow_(&xc, &j));
                 let jk = self.add_(vec![j.clone(), k.clone()]);

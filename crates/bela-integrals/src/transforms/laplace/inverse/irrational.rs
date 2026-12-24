@@ -28,7 +28,8 @@ fn pos(e: &Expr) -> bool {
 /// `Context` methods of this module (an extension trait: inherent
 /// methods cannot be added to the kernel's type from this crate).
 pub(crate) trait TransformsLaplaceInverseIrrationalContextInternal {
-    /// `sorted(terms, key=lambda x: (x[n], x[b] != 0, x[b]))`.
+    /// `sorted(terms, key=lambda x: (x[n], x[b] != 0, x[b]))`; an error when
+    /// an order is undecided.
     fn ilt_sort_terms(&self, terms: Vec<Term>) -> Result<Vec<Term>>;
     /// `_inverse_laplace_irrational(fn, s, t, plane)`.
     fn inverse_laplace_irrational(&self, fun: &Expr, s: &Expr, t: &Expr) -> Result<Option<Ilt>>;
@@ -90,10 +91,14 @@ impl TransformsLaplaceInverseIrrationalContextInternal for crate::Context {
         let mut rest = vec![];
         for term in ma {
             if term.a.is_zero() {
-                return Err(Error::Type(
-                    "unsupported operand type(s) for *: 'One' and 'dict'".into(),
-                ));
-            } else if pos(&term.n) {
+                return Ok(None);
+            }
+            // (a*s**m + b)**n is a**n*(s**m + b/a)**n for a fractional n only
+            // if a is positive.
+            if ask(&term.n, Fact::Integer) != Some(true) && !pos(&term.a) {
+                return Ok(None);
+            }
+            if pos(&term.n) {
                 zeros.push(term);
             } else if ask(&term.n, Fact::Negative) == Some(true) {
                 poles.push(term);
@@ -101,11 +106,16 @@ impl TransformsLaplaceInverseIrrationalContextInternal for crate::Context {
                 rest.push(term);
             }
         }
-        let poles = self.ilt_sort_terms(poles)?;
-        let zeros = self.ilt_sort_terms(zeros)?;
         if !rest.is_empty() {
             return Ok(None);
         }
+        let (poles, zeros) = match (self.ilt_sort_terms(poles), self.ilt_sort_terms(zeros)) {
+            (Ok(p), Ok(z)) => (p, z),
+            (Err(Error::RelationalTruth(_)), _) | (_, Err(Error::RelationalTruth(_))) => {
+                return Ok(None);
+            }
+            (Err(e), _) | (_, Err(e)) => return Err(e),
+        };
         let i = |v: i64| c.int(v);
         let half = u::rat(c, 1, 2);
         let r32 = u::rat(c, 3, 2);
@@ -130,13 +140,12 @@ impl TransformsLaplaceInverseIrrationalContextInternal for crate::Context {
                         Some(&k_ / &spi / &st - &k_ * &a_ * exp(a_.powi(2) * t) * erfc(&a_ * &st)?);
                 }
             } else if is(&p0.n, -2) && is_half(&p0.m) {
-                let a_sq = &p0.b / &p0.a;
-                let a_ = a_sq.powi(2);
+                let a_ = &p0.b / &p0.a;
                 let k_ = 1 / p0.a.powi(2) * &constants;
-                if pos(&a_sq) {
+                if pos(&a_) {
                     result = Some(
-                        &k_ * (1 - 2 / spi.clone() * sqrt(&a_) * &st
-                            + (1 - 2 * &a_ * t) * exp(&a_ * t) * (erf(sqrt(&a_) * &st)? - 1)),
+                        &k_ * ((1 + 2 * a_.powi(2) * t) * exp(a_.powi(2) * t) * erfc(&a_ * &st)?
+                            - 2 / spi.clone() * &a_ * &st),
                     );
                 }
             } else if is(&p0.n, -3) && is_half(&p0.m) {
@@ -161,10 +170,7 @@ impl TransformsLaplaceInverseIrrationalContextInternal for crate::Context {
                             * (4 * a_.powi(4) * t.powi(2) + 12 * a_.powi(2) * t + 3)
                             * exp(a_.powi(2) * t)
                             * erfc(&a_ * &st)?
-                            - 2 / spi.clone()
-                                * a_.powi(3)
-                                * t.pow(&u::rat(c, 5, 2))
-                                * (2 * a_.powi(2) * t + 5)),
+                            - 2 / spi.clone() * &a_ * t.pow(&r32) * (2 * a_.powi(2) * t + 5)),
                     );
                 }
             } else if p0.n == -&half && is(&p0.m, 2) {
@@ -174,14 +180,15 @@ impl TransformsLaplaceInverseIrrationalContextInternal for crate::Context {
             }
         } else if poles.len() == 1 && zeros.len() == 1 {
             let (p0, z0) = (&poles[0], &zeros[0]);
-            if is(&p0.n, -3) && is_half(&p0.m) && is_half(&z0.n) && z0.b.is_zero() {
-                let a_ = p0.b.clone();
-                let k_ = sqrt(&z0.a) / &p0.a * &constants;
+            if is(&p0.n, -3) && is_half(&p0.m) && is_half(&z0.n) && z0.m.is_one() && z0.b.is_zero()
+            {
+                let a_ = &p0.b / &p0.a;
+                let k_ = sqrt(&z0.a) / p0.a.powi(3) * &constants;
                 result = Some(
-                    &k_ * (2 * a_.powi(4) * t.powi(2) + 5 * a_.powi(2) * t + 1)
+                    &k_ * ((2 * a_.powi(4) * t.powi(2) + 5 * a_.powi(2) * t + 1)
                         * exp(a_.powi(2) * t)
                         * erfc(&a_ * &st)?
-                        - 2 / spi.clone() * &a_ * (a_.powi(2) * t + 2) * &st,
+                        - 2 / spi.clone() * &a_ * (a_.powi(2) * t + 2) * &st),
                 );
             }
             if is(&p0.n, -1) && p0.m.is_one() && is_half(&z0.n) && z0.m.is_one() {
@@ -273,8 +280,8 @@ impl TransformsLaplaceInverseIrrationalContextInternal for crate::Context {
                 && p1.m.is_one()
                 && p1.b.is_zero()
             {
-                let a_ = p0.b.clone();
-                let k_ = &constants / sqrt(&p1.a) / &p0.a;
+                let a_ = &p0.b / &p0.a;
+                let k_ = &constants / sqrt(&p1.a) / p0.a.powi(3);
                 result = Some(
                     &k_ * ((2 * a_.powi(2) * t + 1) * t * exp(a_.powi(2) * t) * erfc(&a_ * &st)?
                         - 2 / spi.clone() * &a_ * t.pow(&r32)),
@@ -302,11 +309,11 @@ impl TransformsLaplaceInverseIrrationalContextInternal for crate::Context {
                 let a_sq = &p1.b / &p1.a;
                 let a_ = a_sq.powi(2);
                 let b_ = -(&p0.b / &p0.a);
-                let k_ = sqrt(&z0.a) / &p0.a / &p1.a / (&a_ - &b_) * &constants;
-                if pos(&a_sq) && pos(&b_) {
+                if pos(&a_sq) && pos(&b_) && a_ != b_ {
+                    let k_ = sqrt(&z0.a) / &p0.a / &p1.a / (&a_ - &b_) * &constants;
                     result = Some(
                         &k_ * (&a_ * exp(&a_ * t) * erfc(sqrt(&a_) * &st)?
-                            + sqrt(&a_) * sqrt(&b_) * exp(&b_ * t) * erfc(sqrt(&b_) * &st)?
+                            + sqrt(&a_) * sqrt(&b_) * exp(&b_ * t) * erf(sqrt(&b_) * &st)?
                             - &b_ * exp(&b_ * t)),
                     );
                 }
@@ -372,6 +379,7 @@ impl TransformsLaplaceInverseIrrationalContextInternal for crate::Context {
                 && p1.m.is_one()
                 && p2.n == -&half
                 && p2.m.is_one()
+                && p2.b.is_zero()
             {
                 let a_ = -(&p1.b / &p1.a);
                 let k_ = 1 / &p0.a / &p1.a / sqrt(&p2.a) * &constants;
@@ -392,8 +400,8 @@ impl TransformsLaplaceInverseIrrationalContextInternal for crate::Context {
                 let a_sq = &p1.b / &p1.a;
                 let a_ = a_sq.powi(2);
                 let b_ = -(&p0.b / &p0.a);
-                let k_ = 1 / &p0.a / &p1.a / sqrt(&p2.a) / (sqrt(&b_) * (&a_ - &b_));
-                if pos(&a_sq) && pos(&b_) {
+                if pos(&a_sq) && pos(&b_) && a_ != b_ {
+                    let k_ = &constants / &p0.a / &p1.a / sqrt(&p2.a) / (sqrt(&b_) * (&a_ - &b_));
                     result = Some(
                         &k_ * (sqrt(&b_) * exp(&a_ * t) * erfc(sqrt(&a_) * &st)?
                             + sqrt(&a_) * exp(&b_ * t) * erf(sqrt(&b_) * &st)?

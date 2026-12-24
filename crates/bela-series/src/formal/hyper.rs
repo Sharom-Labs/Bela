@@ -5,7 +5,8 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 
-use super::{FpsSolution, apply1, derivative_count, first_applied, has, has_head};
+use super::agreement::FormalAgreementContextInternal as _;
+use super::{FpsSolution, apply1, derivative_count, first_applied, has, has_head, special_illegal};
 use crate::error::{Error, Result};
 use crate::expr::{Compound, Expr, Func, Node};
 use crate::function::FunctionHead;
@@ -218,7 +219,9 @@ impl FormalHyperContext for crate::Context {
         let mut des = vec![];
         let mut st = self.fps_simple_de(f, x, &g, order);
         while let Some((de, i)) = self.fps_simple_de_next(&mut st)? {
-            if let Some(sol) = self.fps_solve_de(f, x, &de, i, &g, k)? {
+            if let Some(sol) = self.fps_solve_de(f, x, &de, i, &g, k)?
+                && self.fps_agrees(f, x, k, &sol)?
+            {
                 return Ok(Some(sol));
             }
             if self.free_symbols(&de).iter().all(|s| s == x) {
@@ -226,7 +229,9 @@ impl FormalHyperContext for crate::Context {
             }
         }
         for de in des {
-            if let Some(sol) = self.fps_solve_simple(f, x, &de, &g, k)? {
+            if let Some(sol) = self.fps_solve_simple(f, x, &de, &g, k)?
+                && self.fps_agrees(f, x, k, &sol)?
+            {
                 return Ok(Some(sol));
             }
         }
@@ -276,6 +281,12 @@ pub trait FormalHyperContextInternal {
         g: &FunctionHead,
         k: &Expr,
     ) -> Result<Option<FpsSolution>>;
+    /// How many initial values the recurrence `re` for `g` takes: its order,
+    /// and at least one for each term.
+    fn fps_initial_values(&self, re: &Expr, g: &FunctionHead) -> usize;
+    /// Whether the solution `s` of a recurrence has no undetermined constant:
+    /// no symbol but `k` and those of `f`.
+    fn only_new_symbol(&self, s: &Expr, f: &Expr, k: &Expr) -> bool;
     /// `t.as_independent(g)` for a function class `g`: the factors (or
     /// terms) without an application of `g`, and the rest.
     fn as_independent_head(&self, t: &Expr, g: &FunctionHead) -> (Expr, Expr);
@@ -390,13 +401,18 @@ impl FormalHyperContextInternal for crate::Context {
         }
         let re = self.fps_exp_re(de, g, k)?;
         let mut init = vec![];
+        let original = f;
         let mut f = f.clone();
-        for i in 0..self.make_add_args(&re).len() {
+        for i in 0..self.fps_initial_values(&re, g) {
             if i > 0 {
                 f = self.diff1(&f, x)?;
             }
             let gi = apply1(self, g, &self.int(i as i64));
-            init.push((gi, self.limit(&f, x, &self.zero(), "+")?));
+            let v = self.limit(&f, x, &self.zero(), "+")?;
+            if special_illegal(&v) {
+                return Ok(None);
+            }
+            init.push((gi, v));
         }
         if !matches!(k.node(), Node::Symbol(_)) {
             // `rsolve(RE, g(k), init)` reaches `roots(p, k)`.
@@ -405,7 +421,7 @@ impl FormalHyperContextInternal for crate::Context {
         let gk = apply1(self, g, k);
         let sol = crate::ext::solve::rsolve(self, &re, &gk, &init)?;
         Ok(match sol {
-            Some(s) if crate::truthy(&s) => {
+            Some(s) if crate::truthy(&s) && self.only_new_symbol(&s, original, k) => {
                 let fact = self.func_(Func::Factorial, vec![k.clone()]);
                 Some((self.div_(&s, &fact), self.zero(), self.zero()))
             }
@@ -422,22 +438,55 @@ impl FormalHyperContextInternal for crate::Context {
     ) -> Result<Option<FpsSolution>> {
         let re = self.fps_hyper_re(de, g, k)?;
         let mut init = vec![];
+        let original = f;
         let mut f = f.clone();
-        for i in 0..self.make_add_args(&re).len() {
+        for i in 0..self.fps_initial_values(&re, g) {
             if i > 0 {
                 f = self.diff1(&f, x)?;
             }
             let gi = apply1(self, g, &self.int(i as i64));
             let fact = self.func_(Func::Factorial, vec![self.int(i as i64)]);
             let v = self.div_(&self.limit(&f, x, &self.zero(), "+")?, &fact);
+            if special_illegal(&v) {
+                return Ok(None);
+            }
             init.push((gi, v));
         }
         let gk = apply1(self, g, k);
         let sol = crate::ext::solve::rsolve(self, &re, &gk, &init)?;
         Ok(match sol {
-            Some(s) if crate::truthy(&s) => Some((s, self.zero(), self.zero())),
+            Some(s) if crate::truthy(&s) && self.only_new_symbol(&s, original, k) => {
+                Some((s, self.zero(), self.zero()))
+            }
             _ => None,
         })
+    }
+    fn fps_initial_values(&self, re: &Expr, g: &FunctionHead) -> usize {
+        let mut shifts: Vec<i64> = vec![];
+        for n in crate::traverse::post_order(std::slice::from_ref(re)) {
+            if let Node::Apply(h, a) = n.node()
+                && h == g
+                && let Some(shift) = self
+                    .as_coeff_add_number(&a[0])
+                    .0
+                    .as_number()
+                    .and_then(|v| v.as_integer())
+                    .and_then(|i| i.to_i64())
+            {
+                shifts.push(shift);
+            }
+        }
+        let order = match (shifts.iter().min(), shifts.iter().max()) {
+            (Some(low), Some(high)) => (high - low) as usize,
+            _ => 0,
+        };
+        order.max(self.make_add_args(re).len())
+    }
+    fn only_new_symbol(&self, s: &Expr, f: &Expr, k: &Expr) -> bool {
+        let known = self.free_symbols(f);
+        self.free_symbols(s)
+            .iter()
+            .all(|n| n == k || known.contains(n))
     }
     fn as_independent_head(&self, t: &Expr, g: &FunctionHead) -> (Expr, Expr) {
         let want_add = matches!(t.node(), Node::Add(_));

@@ -26,6 +26,9 @@ use crate::build::predicates::ExprKind;
 use crate::expr::{Expr, Func, Node, Special};
 use bela_solvers::ode_helpers as u;
 
+/// The largest `n` for which `s**n*G(s)` is differentiated term by term.
+const MAX_DIFF_ORDER: i64 = 32;
+
 /// `(f, cond)`.
 pub(crate) type Ilt = (Expr, Expr);
 
@@ -503,15 +506,44 @@ impl TransformsLaplaceInverseContextInternal for crate::Context {
         if let Some(ma1) = mtch(self, f, &pat)? {
             let nv = g(&ma1, &n);
             if ask(&nv, Fact::Integer) == Some(true) && ask(&nv, Fact::Positive) == Some(true) {
+                // `t` is `t - a` below a time shift: work in a plain variable.
+                let x = self.dummy(Some("t"), &[(Fact::Real, true)], None)?;
                 let (r, c) =
-                    self.inverse_laplace_transform_(&g(&ma1, &gw), s, t, plane, false, true)?;
-                let h = self.heaviside1(t)?;
+                    self.inverse_laplace_transform_(&g(&ma1, &gw), s, &x, plane, false, true)?;
+                let h = self.heaviside1(&x)?;
                 let r = self.replace_pattern(&r, &h, &self.one(), None, false)?.0;
-                let dr = self.derivative_(&r, vec![(t.clone(), nv)], true)?;
                 if u::has_func(&r, Func::InverseLaplaceTransform) {
-                    return Ok(Some((dr, c)));
+                    let dr = self.derivative_(&r, vec![(x.clone(), nv)], true)?;
+                    return Ok(Some((self.subs(&dr, &x, t)?, c)));
                 }
-                return Ok(Some((self.mul_(vec![h, dr]), c)));
+                let Some(order) = nv.as_number().and_then(u::num_to_i64) else {
+                    return Ok(None);
+                };
+                if order > MAX_DIFF_ORDER
+                    || u::has_func(&r, Func::DiracDelta)
+                    || u::has_func(&r, Func::Heaviside)
+                {
+                    return Ok(None);
+                }
+                // s**n*G(s) is the transform of the n-th derivative of
+                // Heaviside(t)*r(t): each value r^(k)(0+) that isn't zero
+                // leaves DiracDelta^(n-1-k)(t).
+                let mut terms = vec![];
+                let mut d = r;
+                for k in 0..order {
+                    let at0 = self.subs(&d, &x, &self.zero())?;
+                    if ask(&at0, Fact::Finite) == Some(false)
+                        || u::has(&at0, &self.special(Special::NaN))
+                    {
+                        return Ok(None);
+                    }
+                    let delta =
+                        self.func(Func::DiracDelta, &[x.clone(), self.int(order - 1 - k)])?;
+                    terms.push(self.mul_(vec![at0, delta]));
+                    d = self.derivative_(&d, vec![(x.clone(), self.one())], true)?;
+                }
+                terms.push(self.mul_(vec![h, d]));
+                return Ok(Some((self.subs(&self.add_(terms), &x, t)?, c)));
             }
         }
         Ok(None)

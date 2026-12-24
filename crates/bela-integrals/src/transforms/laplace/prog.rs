@@ -233,23 +233,48 @@ impl TransformsLaplaceProgContextInternal for crate::Context {
                 Some(raw) => self.roots_merge(raw),
                 None => vec![],
             };
-            if !ro.is_empty() && ro.iter().all(|(_, m)| *m == 1) {
+            let degree = crate::risch::poly::poly1(self, &my, t)
+                .and_then(|p| self.poly_all_coeffs(&p))?
+                .len()
+                - 1;
+            // Every root must be known and simple, and on or off the ray
+            // t >= 0: delta(y(t)) = sum(delta(t - x)/Abs(y'(x))).
+            if degree > 0 && ro.len() == degree && ro.iter().all(|(_, m)| *m == 1) {
                 let slope = u::diff(self, &my, t)?;
+                let (n, d) = u::numer_denom(self, &mz);
                 let mut terms = vec![];
                 for (x, _) in ro {
-                    if !self.func(Func::Im, std::slice::from_ref(&x))?.is_zero() {
-                        continue;
+                    let im_x = self.func(Func::Im, std::slice::from_ref(&x))?;
+                    if ask(&im_x, Fact::Zero) != Some(true) {
+                        if ask(&im_x, Fact::Nonzero) == Some(true) {
+                            continue;
+                        }
+                        return Ok(None);
                     }
                     let re_x = self.func(Func::Re, std::slice::from_ref(&x))?;
-                    if !truth(&self.relational(Compound::GreaterThan, &re_x, &self.zero())?)? {
+                    let on_ray = self.relational(Compound::GreaterThan, &re_x, &self.zero())?;
+                    if u::is_false(&on_ray) {
                         continue;
                     }
+                    let slope_x = self.subs(&slope, t, &x)?;
+                    let d_x = self.subs(&d, t, &x)?;
+                    if !u::is_true(&on_ray)
+                        || ask(&slope_x, Fact::Zero) == Some(true)
+                        || ask(&d_x, Fact::Zero) == Some(true)
+                    {
+                        return Ok(None);
+                    }
+                    let value = self.div_(&self.subs(&n, t, &x)?, &d_x);
+                    if ask(&value, Fact::Finite) == Some(false) {
+                        return Ok(None);
+                    }
+                    let jacobian = self.func(Func::Abs, &[slope_x])?;
                     terms.push(self.div_(
                         &self.mul_(vec![
-                            u::exp(self, &self.neg_(&self.mul_(vec![x.clone(), s.clone()])))?,
-                            self.subs(&mz, t, s)?,
+                            u::exp(self, &self.neg_(&self.mul_(vec![x, s.clone()])))?,
+                            value,
                         ]),
-                        &self.subs(&slope, t, &x)?,
+                        &jacobian,
                     ));
                 }
                 return Ok(Some((self.add_(terms), noo, tru)));

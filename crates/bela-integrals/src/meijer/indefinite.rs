@@ -198,6 +198,9 @@ pub(crate) trait MeijerIndefiniteContextInternal {
     /// `_my_unpolarify(_clean(res))` of `_meijerint_indefinite_1`: the
     /// superfluous powers of x multiplied out and the constants dropped.
     fn meijer_clean(&self, res: &Expr, x: &Expr) -> Result<Expr>;
+    /// `Shi(z) + Chi(z)` in an antiderivative written as `Ei(z)`, which
+    /// differs by a constant on each side of 0.
+    fn meijer_join_ei(&self, res: Expr) -> Result<Expr>;
 }
 
 impl MeijerIndefiniteContextInternal for crate::Context {
@@ -473,6 +476,30 @@ impl MeijerIndefiniteContextInternal for crate::Context {
             _ => vec![res],
         };
         let res = self.add_(parts.into_iter().filter(|t| has(t, x)).collect());
-        super::rewrite::project(self, &res)
+        let res = super::rewrite::project(self, &res)?;
+        self.meijer_join_ei(res)
+    }
+    fn meijer_join_ei(&self, mut res: Expr) -> Result<Expr> {
+        for n in crate::traverse::post_order(std::slice::from_ref(&res)) {
+            let Node::Func(Func::Shi, z) = n.node() else {
+                continue;
+            };
+            let chi = self.func_(Func::Chi, vec![z[0].clone()]);
+            if !has(&res, &chi) {
+                continue;
+            }
+            let ei = self.func_(Func::Ei, vec![z[0].clone()]);
+            let joined = self.expand_hints(
+                &self.subs_(&res, &n, &self.sub_(&ei, &chi))?,
+                &crate::build::expand::Hints {
+                    deep: false,
+                    ..Default::default()
+                },
+            )?;
+            if !has(&joined, &chi) {
+                res = joined;
+            }
+        }
+        Ok(res)
     }
 }

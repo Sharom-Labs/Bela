@@ -132,6 +132,19 @@ ADDED_ASSERTIONS = {
 NSIMPLIFY_TIGHT_CASES = ((40, False, "0"), (40, True, "1"), (100, True, None))
 
 TEST_EDITS = {
+    # formal-power-series-contradict-their-function.md: x**(n - 2)*sin(x) has
+    # the term -x**(n + 1)/6, which SymPy adds to the power two above.
+    "series/tests/test_formal.py": {
+        "test_fps_symbolic": [
+            (
+                "(x**(n - 1) + x**(n + 1) + x**(n + 2)/2 + x**n +\n"
+                "         x**(n + 4)/24 + x**(n + 5)/60 + O(x**(n + 6), x))",
+                "(x**(n - 1) + 5*x**(n + 1)/6 + x**(n + 2)/2 + x**n +\n"
+                "         7*x**(n + 3)/40 + x**(n + 4)/24 + 41*x**(n + 5)/5040 +"
+                " O(x**(n + 6), x))",
+            ),
+        ],
+    },
     # rsolve-initial-expression-leaks-the-index.md: at n=2 the recurrence
     # requires y(2)=12, not 120. Keep the original input and check the exact
     # solution for all n, without prescribing its expression tree.
@@ -1628,12 +1641,63 @@ TEST_EDITS = {
                 "(120*a**5*uppergamma(-5, a*s), 0, True)",
                 "(120*a**5*exp(a*s)*uppergamma(-5, a*s), 0, True)",
             ),
+            # laplace-tables-contain-wrong-rows.md
+            (
+                "(-b*exp(-a*s)*Ei(-a*s), 0, True)",
+                "(b*exp(a*s)*expint(1, a*s), 0, True)",
+            ),
+            (
+                "(1/(2*a) - s*erfc(s/(2*sqrt(a)))/(4*sqrt(pi)*a**(S(3)/2)),",
+                "(1/(2*a) - sqrt(pi)*s*exp(s**2/(4*a))*erfc(s/(2*sqrt(a)))/"
+                "(4*a**(S(3)/2)),",
+            ),
+            (
+                "(-exp(s/a)*Ei(-s/a)/s, 0, True)",
+                "(exp(s/a)*expint(1, s/a)/s, 0, True)",
+            ),
+            (
+                "((s*log(a) - exp(s/a)*Ei(-s/a))/s**2, 0, True)",
+                "((exp(a*s)*expint(1, a*s) + log(a))/s, 0, True)",
+            ),
+            (
+                "(exp(b*(s - sqrt(a**2 + s**2)))/sqrt(a**2 + s**2), 0, True)",
+                "(exp(b*(s - sqrt(a**2 + s**2))/2)/sqrt(a**2 + s**2), 0, True)",
+            ),
+            # laplace-impulses-at-polynomial-roots-and-at-the-origin.md
+            (
+                "assert LT(DiracDelta(t*(1 - t)), t, s) == (1 - exp(-s), -oo, True)",
+                "assert LT(DiracDelta(t*(1 - t)), t, s) == (1 + exp(-s), -oo, True)",
+            ),
         ],
         "test_inverse_laplace_transform": [
+            # laplace-tables-contain-wrong-rows.md: k is any real number.
+            (
+                "(-2*c*sqrt(t)/(sqrt(pi)*a) +\n"
+                "         c**(S(3)/2)*exp(a*t/c)*erf(sqrt(a)*sqrt(t)/sqrt(c))/a**(S(3)/2)) *\n"
+                "        Heaviside(t)/(c*sqrt(k)))",
+                "InverseLaplaceTransform(1/sqrt(k*s)/(c*s-a)/s, s, t, None))",
+            ),
+            (
+                "(sqrt(a)*sqrt(b)*exp(b*t)*erfc(sqrt(b)*sqrt(t)) +",
+                "(sqrt(a)*sqrt(b)*exp(b*t)*erf(sqrt(b)*sqrt(t)) +",
+            ),
+            (
+                "             (-2*a*t + 1)*(erf(sqrt(a)*sqrt(t)) -\n"
+                "                           1)*exp(a*t) + 1)*Heaviside(t))",
+                "             (2*a*t + 1)*exp(a*t)*erfc(sqrt(a)*sqrt(t)))*Heaviside(t))",
+            ),
+            (
+                "            3*(-2*a**3*t**(S(5)/2)*(2*a**2*t + 5)/(3*sqrt(pi)) +\n"
+                "               t*(4*a**4*t**2 + 12*a**2*t + 3)*exp(a**2*t) *\n"
+                "               erfc(a*sqrt(t))/3)*Heaviside(t))",
+                "            (-2*a*t**(S(3)/2)*(2*a**2*t + 5)/sqrt(pi) +\n"
+                "             t*(4*a**4*t**2 + 12*a**2*t + 3)*exp(a**2*t) *\n"
+                "             erfc(a*sqrt(t)))*Heaviside(t))",
+            ),
             (
                 "assert ILTF(k*F(s-a)) == k*f(t)*exp(-a*t)",
                 "assert ILTF(k*F(s-a)) == k*f(t)*exp(a*t)",
-            )
+            ),
         ],
     },
     "functions/elementary/tests/test_hyperbolic.py": {

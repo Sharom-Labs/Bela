@@ -241,6 +241,38 @@ TABLE_CORRECTIONS = {
         "(120*a**5*uppergamma(-5, a*s), S.Zero, S.true)",
         "(120*a**5*exp(a*s)*uppergamma(-5, a*s), S.Zero, S.true)",
     ),
+    "laplace_transform(b/(t + a), t, s)": (
+        "(-b*exp(-a*s)*Ei(-a*s), S.Zero, S.true)",
+        "(b*exp(a*s)*expint(1, a*s), S.Zero, S.true)",
+    ),
+    "laplace_transform(t*exp(-a*t**2), t, s)": (
+        "(1/(2*a) - s*erfc(s/(2*sqrt(a)))/(4*sqrt(pi)*a**(S(3)/2)), S.Zero, S.true)",
+        "(1/(2*a) - sqrt(pi)*s*exp(s**2/(4*a))*erfc(s/(2*sqrt(a)))/(4*a**(S(3)/2)), S.Zero, S.true)",
+    ),
+    "laplace_transform(log(t + a), t, s, simplify=True)": (
+        "((s*log(a) - exp(s/a)*Ei(-s/a))/s**2, S.Zero, S.true)",
+        "((exp(a*s)*expint(1, a*s) + log(a))/s, S.Zero, S.true)",
+    ),
+    "laplace_transform(besselj(0, a*sqrt(t**2 + b*t)), t, s, simplify=True)": (
+        "(exp(b*(s - sqrt(a**2 + s**2)))/sqrt(a**2 + s**2), S.Zero, S.true)",
+        "(exp(b*(s - sqrt(a**2 + s**2))/2)/sqrt(a**2 + s**2), S.Zero, S.true)",
+    ),
+    "laplace_transform(DiracDelta(t*(1 - t)), t, s)": (
+        "(1 - exp(-s), -oo, S.true)",
+        "(1 + exp(-s), -oo, S.true)",
+    ),
+    "inverse_laplace_transform(1/sqrt(r*s)/(c*s - a)/s, s, tr)": (
+        "(-2*c*sqrt(tr)/(sqrt(pi)*a) + c**(S(3)/2)*exp(a*tr/c)*erf(sqrt(a)*sqrt(tr)/sqrt(c))/a**(S(3)/2))*Heaviside(tr)/(c*sqrt(r))",
+        "InverseLaplaceTransform(1/sqrt(r*s)/(c*s - a)/s, s, tr, None)",
+    ),
+    "inverse_laplace_transform((a - b)*sqrt(s)/(sqrt(s) + sqrt(a))/(s - b), s, tr)": (
+        "(sqrt(a)*sqrt(b)*exp(b*tr)*erfc(sqrt(b)*sqrt(tr)) + a*exp(a*tr)*erfc(sqrt(a)*sqrt(tr)) - b*exp(b*tr))*Heaviside(tr)",
+        "(sqrt(a)*sqrt(b)*exp(b*tr)*erf(sqrt(b)*sqrt(tr)) + a*exp(a*tr)*erfc(sqrt(a)*sqrt(tr)) - b*exp(b*tr))*Heaviside(tr)",
+    ),
+    "inverse_laplace_transform(3/(sqrt(s) + a)**4, s, tr)": (
+        "(-2*a**3*tr**(S(5)/2)*(2*a**2*tr + 5)/sqrt(pi)/3 + tr*(4*a**4*tr**2 + 12*a**2*tr + 3)*exp(a**2*tr)*erfc(a*sqrt(tr))/3)*Heaviside(tr)*3",
+        "(-2*a*tr**(S(3)/2)*(2*a**2*tr + 5)/(3*sqrt(pi)) + tr*(4*a**4*tr**2 + 12*a**2*tr + 3)*exp(a**2*tr)*erfc(a*sqrt(tr))/3)*Heaviside(tr)*3",
+    ),
 }
 
 

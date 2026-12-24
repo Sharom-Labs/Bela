@@ -445,8 +445,17 @@ impl Evaluator<'_> {
                     let magnitude_acc =
                         y.re.as_ref()
                             .map_or(prec, |re| accuracy_bound(&(y.re_acc - fastlog(Some(re)))));
-                    let acc = target_prec.min(y.im_acc).min(magnitude_acc);
-                    return Ok(val(Some(re), Some(im), acc, acc));
+                    // cos(b) moves by b times the error of b, so a b without an
+                    // accurate bit (a zero not told from rounding) still
+                    // leaves the real part known.
+                    let cosine_acc = accuracy_bound(&(fastlog(Some(yim)) * -2 + y.im_acc));
+                    let magnitude_acc = target_prec.min(magnitude_acc);
+                    return Ok(val(
+                        Some(re),
+                        Some(im),
+                        magnitude_acc.min(cosine_acc),
+                        magnitude_acc.min(y.im_acc),
+                    ));
                 }
                 let known = exponent_accuracy(&y, &0.into(), target_prec);
                 return finalize_complex(re, im, known);
