@@ -79,6 +79,16 @@ pub(crate) fn has_float(e: &Expr) -> bool {
     crate::has_node(e, |n| as_float(n).is_some())
 }
 
+/// The number 1 as a Float of the largest precision of those in `e`.
+pub(crate) fn float_one(c: &Context, e: &Expr) -> Expr {
+    let precision = post_order(std::slice::from_ref(e))
+        .iter()
+        .filter_map(|n| as_float(n).map(Float::prec))
+        .max();
+    let one = Number::Integer(1.into()).to_float(precision.unwrap_or(53));
+    c.number(Number::Float(one))
+}
+
 /// The fraction with the smallest denominator strictly between two positive
 /// numbers, by their continued fractions.
 fn simplest_between(low: &BigRational, high: &BigRational) -> BigRational {

@@ -8,8 +8,9 @@ of `bela_mp::special` from mpmath.
 The format is that of `special_vectors.py`: `func prec arg... => result`,
 numbers as mpf `sign,man,exp,bc` or mpc `(re;im)`, `none` for a missing
 optional argument, a plain integer for a derivative order or zero index,
-`err:Name` for an exception (`err:NotImplementedError` where mpmath
-would integrate numerically). The lines are evaluated in order in one
+`err:Name` for an exception. Where mpmath integrates numerically the
+result is computed with 40 more bits and written `~value`, at 53 bits only
+(it is very slow). The lines are evaluated in order in one
 process: mpmath memoizes the Airy constants and the isolating intervals
 of `besseljzero`, and the Rust test replays the same history.
 
@@ -23,13 +24,16 @@ from mpmath import mp, mpc, mpf
 assert L.BACKEND == "python", "vectors must come from the pure-Python backend"
 
 
-def _no_quadrature(*args, **kwargs):
-    # R_J's initial numerical integration is not ported (and very slow
-    # at high precision): record it as NotImplementedError.
-    raise NotImplementedError("quadsubdiv")
+class Integrated(Exception):
+    """R_J starts with a numerical integration."""
 
 
-mp.quadsubdiv = _no_quadrature
+def _found_integral(*args, **kwargs):
+    raise Integrated
+
+
+_integrate = mp.quadsubdiv
+mp.quadsubdiv = _found_integral
 
 PRECS = [53, 64, 100, 230]
 
@@ -68,6 +72,15 @@ def emit(name, f, args, precs=PRECS):
         mp.prec = prec
         try:
             out = enc(f(*args))
+        except Integrated:
+            if prec != 53:
+                continue
+            mp.quadsubdiv = _integrate
+            mp.prec = prec + 40
+            value = f(*args)
+            mp.prec = prec
+            out = "~" + enc(+value)
+            mp.quadsubdiv = _found_integral
         except Exception as e:  # noqa: BLE001 - record mpmath's exception
             out = "err:" + type(e).__name__
         mp.prec = prec

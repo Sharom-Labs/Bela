@@ -31,8 +31,8 @@ pub(crate) fn inverse_function_free(u: &Expr, x: &Expr) -> Result<bool, Fail> {
                 // in the upstream predicate's explicit head list.
                 Func::Hyper => {
                     a.len() == 3
-                        && matches!(a[0].node(), Node::Compound(Compound::Tuple, p) if p.len() == 2)
-                        && matches!(a[1].node(), Node::Compound(Compound::Tuple, q) if q.len() == 1)
+                        && matches!(a[0].node(), Node::Compound(Compound::Tuple | Compound::TupleArg, p) if p.len() == 2)
+                        && matches!(a[1].node(), Node::Compound(Compound::Tuple | Compound::TupleArg, q) if q.len() == 1)
                 }
                 _ => false,
             },
@@ -49,7 +49,7 @@ pub(crate) fn inverse_function_free(u: &Expr, x: &Expr) -> Result<bool, Fail> {
                     | "Dif"
                     | "Subst"
             ),
-            Node::Compound(Compound::Tuple, _) => false,
+            Node::Compound(Compound::Tuple | Compound::TupleArg, _) => false,
             // Do not guess how unadapted structural/calculus classes map
             // to Wolfram heads. An unsupported guard declines the rule.
             Node::Compound(_, _) | Node::Opaque(_, _) => {

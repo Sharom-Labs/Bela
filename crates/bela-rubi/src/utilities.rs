@@ -4,7 +4,7 @@ use bela_core::{Context, Expr, Func, Node};
 
 use crate::Fail;
 use crate::eval::{Ev, Val, free_of, int_of, is_zero, poly_degree, rat_of, real};
-use crate::substitutions;
+use crate::{rearrangement, substitutions};
 use bela_language::term::Term;
 
 fn eng(e: bela_core::Error) -> Fail {
@@ -639,6 +639,34 @@ pub(crate) fn apply(ev: &mut Ev, head: &str, args: &[Term]) -> Result<Option<Val
                 Some(e) => value(e),
                 None => Err(Fail::Unsupported("SubstForInverseFunction".into())),
             }
+        }
+        ("TrigSimplifyQ", 1) => {
+            let u = ev.expr(&args[0])?;
+            yes(rearrangement::trig_simplify(c, &u)?.is_some())
+        }
+        ("TrigSimplify", 1) => {
+            let u = ev.expr(&args[0])?;
+            value(rearrangement::trig_simplify(c, &u)?.unwrap_or(u))
+        }
+        ("SubstPower", 3) => {
+            let us = ev.exprs(args)?;
+            value(rearrangement::power_for_variable(
+                c, &us[0], &us[1], &us[2],
+            )?)
+        }
+        ("PolynomialInQ", 3) => {
+            let us = ev.exprs(args)?;
+            yes(rearrangement::polynomial_in(c, &us[0], &us[1], &us[2])?)
+        }
+        ("PolynomialInSubst", 3) => {
+            let us = ev.exprs(args)?;
+            value(rearrangement::polynomial_in_subst(
+                c, &us[0], &us[1], &us[2],
+            )?)
+        }
+        ("SimplerIntegrandQ", 3) => {
+            let us = ev.exprs(args)?;
+            yes(rearrangement::simpler_integrand(&us[0], &us[1], &us[2]))
         }
         ("InverseFunctionQ", 1) => {
             let u = ev.expr(&args[0])?;

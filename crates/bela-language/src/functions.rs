@@ -69,3 +69,26 @@ pub fn number(c: &Context, s: &str) -> Result<Expr, Fail> {
     }
     bela_parsing::sympy::parse_expr(c, s).map_err(|_| Fail::Unsupported(format!("number {s}")))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// An expression with a function whose name is not read back would be an
+    /// unknown call to the rules.
+    #[test]
+    fn printed_names_are_read_back() {
+        let session = crate::Session::with_context(Context::new());
+        for f in Func::ALL {
+            let name = crate::math::func_name(f);
+            if let Some(back) = func_of(name) {
+                // Functions of one or two arguments share some names.
+                assert_eq!(crate::math::func_name(back), name);
+            }
+        }
+        for name in ["Sinh", "Cosh", "Tanh", "Coth", "Sech", "Csch", "LogGamma"] {
+            assert_eq!(crate::math::func_name(func_of(name).unwrap()), name);
+            assert!(session.is_system_symbol(name), "{name}");
+        }
+    }
+}

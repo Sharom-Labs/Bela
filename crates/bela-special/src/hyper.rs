@@ -201,6 +201,12 @@ pub trait HyperContextInternal {
 impl HyperContextInternal for crate::Context {
     fn eval_hyper(&self, a: &[Expr]) -> Option<Expr> {
         let (ap, bq, z) = hyper_parts(a);
+        // Nothing to do for most arguments, and the size of a large exact
+        // number can take very long.
+        let nan = matches!(z.node(), crate::expr::Node::Special(crate::expr::Special::NaN));
+        if !nan && self.unpolarify_(z) == *z {
+            return None;
+        }
         let small = if ap.len() <= bq.len() {
             true
         } else if ap.len() == bq.len() + 1 {

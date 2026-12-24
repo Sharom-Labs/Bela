@@ -229,8 +229,9 @@ impl Session {
         }
         for h in [
             "Sin", "Cos", "Tan", "Exp", "Log", "Sqrt", "Abs", "Sinh", "Cosh", "ArcSin", "ArcCos",
-            "ArcTan", "Cot", "Sec", "Csc", "Coth", "Tanh", "ArcSinh", "ArcCosh", "ArcTanh",
-            "ArcCoth", "ArcCot", "ArcSec", "ArcCsc", "ArcSech", "ArcCsch", "Sinc",
+            "ArcTan", "Cot", "Sec", "Csc", "Coth", "Tanh", "Sech", "Csch", "ArcSinh", "ArcCosh",
+            "ArcTanh", "ArcCoth", "ArcCot", "ArcSec", "ArcCsc", "ArcSech", "ArcCsch", "Sinc",
+            "LogGamma",
         ] {
             s.attrs.insert(
                 h.into(),

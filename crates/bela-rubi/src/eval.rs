@@ -1077,10 +1077,9 @@ impl Ev<'_> {
             }
             "Hypergeometric2F1" => {
                 let xs = self.exprs(args)?;
-                let ap = c.tuple(&[xs[0].clone(), xs[1].clone()]).map_err(eng)?;
-                let bq = c.tuple(&[xs[2].clone()]).map_err(eng)?;
+                // Equal parameters stay: a series may end by one of them.
                 Ok(ex(c
-                    .func(Func::Hyper, &[ap, bq, xs[3].clone()])
+                    .hyper_new(&xs[..2], &xs[2..3], &xs[3], false)
                     .map_err(eng)?))
             }
             "ArcTan" if args.len() == 2 => {
@@ -2067,6 +2066,11 @@ pub fn expand_integrand(c: &Context, u: &Expr, x: &Expr) -> Result<Expr, Fail> {
             let rational = c.mul(rational).map_err(eng)?;
             let outside = c.mul(nonrational).map_err(eng)?;
             let partial = expand_integrand(c, &rational, x)?;
+            if partial == rational
+                && let Some(v) = crate::binomial_fractions::split(c, u, x)?
+            {
+                return Ok(v);
+            }
             let outside = expand_preserving_algebraic_poles(c, &outside, x)?;
             let rational_terms = match partial.node() {
                 Node::Add(terms) => terms.as_ref(),
@@ -2089,6 +2093,12 @@ pub fn expand_integrand(c: &Context, u: &Expr, x: &Expr) -> Result<Expr, Fail> {
         }
     }
     let expanded = expand_preserving_algebraic_poles(c, u, x)?;
+    if expanded == *u
+        && !rational_in(u, x)
+        && let Some(v) = crate::binomial_fractions::split(c, u, x)?
+    {
+        return Ok(v);
+    }
     if matches!(expanded.node(), Node::Add(_)) || !rational_in(u, x) {
         // Expanding inside a radical/power can expose a polynomial pattern
         // without making the outer expression a sum.

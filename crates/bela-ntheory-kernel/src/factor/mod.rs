@@ -540,6 +540,16 @@ impl Driver<'_> {
             self.say(COMPLETE);
             return true;
         }
+        if self.o.limit.is_some() {
+            // What a limited factorization returns may have a composite rest;
+            // the tests for a prime take the cube of the number of words.
+            let words = usize::try_from(n.bits() / 64).unwrap_or(usize::MAX);
+            bela_par::work::charge(words.saturating_pow(3) / 8);
+            if bela_par::work::stop() {
+                factors.set(n.clone(), 1);
+                return true;
+            }
+        }
         if *n < next_p * next_p || isprime(n) {
             self.h.cache_set(n, n);
             factors.set(n.clone(), 1);

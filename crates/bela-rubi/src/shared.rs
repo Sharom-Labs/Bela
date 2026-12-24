@@ -444,16 +444,7 @@ fn singular_hypergeometric(e: &Expr) -> bool {
     let Node::Func(bela_core::Func::Hyper, args) = e.node() else {
         return false;
     };
-    if args.len() != 3 {
-        return false;
-    }
-    let (
-        Node::Compound(bela_core::Compound::Tuple, upper),
-        Node::Compound(bela_core::Compound::Tuple, lower),
-    ) = (args[0].node(), args[1].node())
-    else {
-        return false;
-    };
+    let (upper, lower, _) = bela_core::build::hyper_node::hyper_parts(args);
     lower.iter().any(|parameter| {
         let Some(pole) = crate::eval::int_of(parameter) else {
             return false;

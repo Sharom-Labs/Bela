@@ -2,8 +2,8 @@
 //! `bela_mp::special` with mpmath, on vectors from
 //! `gen/bessel_vectors.py`. The vectors are replayed in order in one
 //! thread, as mpmath's memoized constants and intervals depend on the
-//! evaluation history. Where mpmath would integrate `R_J` numerically the
-//! vectors record (and the port gives) `NotImplementedError`.
+//! evaluation history. Where `R_J` starts with a numerical integration the
+//! nodes differ, so there (`=> ~value`) only the leading 45 bits must agree.
 
 mod common;
 
@@ -60,6 +60,21 @@ fn res(r: MpResult<Num>) -> String {
     }
 }
 
+fn complex(s: &str) -> Option<(f64, f64)> {
+    let value = |x: &Mpf| Some(bela_mp::mpf::to_float(x, bela_mp::mpf::Rnd::Nearest));
+    (!s.starts_with("err")).then(|| match num(s) {
+        Num::R(x) => Some((value(&x)?, 0.0)),
+        Num::C((a, b)) => Some((value(&a)?, value(&b)?)),
+    })?
+}
+
+fn close(got: &str, want: &str) -> bool {
+    let (Some(a), Some(b)) = (complex(got), complex(want)) else {
+        return false;
+    };
+    (a.0 - b.0).hypot(a.1 - b.1) <= 2f64.powi(-45) * b.0.hypot(b.1)
+}
+
 fn eval(line: &str) -> Option<(String, String)> {
     let (lhs, want) = line.split_once(" => ")?;
     let parts: Vec<&str> = lhs.split(' ').collect();
@@ -97,7 +112,11 @@ fn bessel_vectors() {
         };
         timings.record(start, line_number + 1, line);
         n += 1;
-        if got != want {
+        let same = match want.strip_prefix('~') {
+            Some(want) => close(&got, want),
+            None => got == want,
+        };
+        if !same {
             failures.push(format!("{line}\n    got  {got}"));
         }
     }

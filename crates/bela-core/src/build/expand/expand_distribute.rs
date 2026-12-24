@@ -115,7 +115,10 @@ impl Context {
         let mut terms: Terms = Terms::default();
         terms.insert(mono, coeff);
         for sum in &parsed {
-            bela_par::work::charge(terms.len() * sum.len());
+            // Each term has a list of its symbols and becomes an expression.
+            let symbols = |m: Option<&Monomial>| m.map_or(0, Vec::len);
+            let size = 2 + symbols(terms.keys().next()) + symbols(sum.first().map(|t| &t.1));
+            bela_par::work::charge(terms.len() * sum.len() * size);
             if bela_par::work::stop() {
                 // The pairwise expansion stops at once, too.
                 return None;

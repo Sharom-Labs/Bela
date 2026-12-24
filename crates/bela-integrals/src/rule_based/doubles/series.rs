@@ -1,8 +1,8 @@
-//! Hypergeometric functions in double precision, inside the disk where their
-//! series converge quickly. `evalf` has the other values.
+//! Hypergeometric functions in double precision by their series, inside the
+//! disk where it converges quickly.
 use num_complex::Complex64;
 
-use crate::expr::{Expr, Func, Node};
+use super::{ROUNDING, Value, beside_a_pole};
 
 /// Arguments up to this size, which need at most a few hundred terms.
 const DISK: f64 = 0.8;
@@ -10,47 +10,6 @@ const TERMS: usize = 400;
 /// The largest sum of the sizes of the terms relative to the result, so that
 /// at least 11 digits are left.
 const CANCELLATION: f64 = 1e3;
-
-/// The outermost hypergeometric functions in `e`.
-pub(super) fn hypergeometric(e: &Expr) -> Vec<Expr> {
-    let mut found = vec![];
-    let mut rest = vec![e.clone()];
-    while let Some(n) = rest.pop() {
-        match n.node() {
-            Node::Func(Func::Hyper | Func::Appellf1, _) => {
-                if !found.contains(&n) {
-                    found.push(n);
-                }
-            }
-            _ => rest.extend(n.args().iter().cloned()),
-        }
-    }
-    found
-}
-
-/// The value of a hypergeometric function of numbers, `None` outside the disk
-/// or when digits cancel.
-pub(super) fn value(e: &Expr) -> Option<Complex64> {
-    let number = |e: &Expr| crate::meijer::probe_float::value_at(e, &[], &mut |_| None);
-    let numbers = |es: &[Expr]| es.iter().map(number).collect::<Option<Vec<_>>>();
-    let Node::Func(f, args) = e.node() else {
-        return None;
-    };
-    match f {
-        Func::Hyper => {
-            let (upper, lower, z) = crate::build::hyper_node::hyper_parts(args);
-            let (upper, lower) = (numbers(&upper)?, numbers(&lower)?);
-            (upper.len() <= lower.len() + 1)
-                .then(|| hyper(&upper, &lower, number(z)?))
-                .flatten()
-        }
-        Func::Appellf1 => match numbers(args)?[..] {
-            [a, b1, b2, c, x, y] => appell(a, b1, b2, c, x, y),
-            _ => None,
-        },
-        _ => None,
-    }
-}
 
 /// The sum of a series from its first term and the ratios of the next terms.
 fn sum(first: Complex64, ratio: impl Fn(f64) -> Complex64) -> Option<(Complex64, f64)> {
@@ -78,30 +37,35 @@ fn sum(first: Complex64, ratio: impl Fn(f64) -> Complex64) -> Option<(Complex64,
     None
 }
 
-fn accepted((total, size): (Complex64, f64)) -> Option<Complex64> {
-    (size <= CANCELLATION * total.norm()).then_some(total)
+fn accepted((total, size): (Complex64, f64), lower: &[Complex64]) -> Option<Value> {
+    let lost: f64 = 1.0 + lower.iter().map(|b| beside_a_pole(*b)).sum::<f64>();
+    (size <= CANCELLATION * total.norm()).then_some(Value {
+        z: total,
+        error: lost * ROUNDING * size,
+    })
 }
 
-fn hyper(upper: &[Complex64], lower: &[Complex64], z: Complex64) -> Option<Complex64> {
+pub(super) fn hyper(upper: &[Complex64], lower: &[Complex64], z: Complex64) -> Option<Value> {
     if z.norm() > DISK {
         return None;
     }
-    accepted(sum(1.0.into(), |k| {
+    let found = sum(1.0.into(), |k| {
         let up: Complex64 = upper.iter().map(|a| a + k).product();
         let low: Complex64 = lower.iter().map(|b| b + k).product();
         up / low / (k + 1.0) * z
-    })?)
+    })?;
+    accepted(found, lower)
 }
 
 /// `F1(a; b1, b2; c; x, y)` as a series in `x` of series in `y`.
-fn appell(
+pub(super) fn appell(
     a: Complex64,
     b1: Complex64,
     b2: Complex64,
     c: Complex64,
     x: Complex64,
     y: Complex64,
-) -> Option<Complex64> {
+) -> Option<Value> {
     if x.norm() > DISK || y.norm() > DISK {
         return None;
     }
@@ -122,7 +86,7 @@ fn appell(
         };
         outer *= ratio;
         if small == 3 || outer.norm() == 0.0 {
-            return accepted((total, size));
+            return accepted((total, size), &[c]);
         }
         if !size.is_finite() {
             return None;
@@ -135,8 +99,8 @@ fn appell(
 mod tests {
     use super::*;
 
-    fn near(a: Option<Complex64>, b: Complex64) {
-        let a = a.unwrap();
+    fn near(a: Option<Value>, b: Complex64) {
+        let a = a.unwrap().z;
         assert!((a - b).norm() <= 1e-12 * b.norm(), "{a} {b}");
     }
 
@@ -151,7 +115,7 @@ mod tests {
             near(hyper(&[], &[], z), z.exp());
             near(
                 appell(a, b, c, n(3.1, 0.0), z, z),
-                hyper(&[a, b + c], &[n(3.1, 0.0)], z).unwrap(),
+                hyper(&[a, b + c], &[n(3.1, 0.0)], z).unwrap().z,
             );
             near(
                 appell(c, a, b, c, z, z / 2.0),

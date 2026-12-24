@@ -315,12 +315,22 @@ pub(crate) fn value_at(
     values: &[(Expr, Expr)],
     other: &mut dyn FnMut(&Expr) -> Option<Complex64>,
 ) -> Option<Complex64> {
+    value_within(e, values, other, ACCEPTED)
+}
+
+/// [`value_at`] with another bound on the error.
+pub(crate) fn value_within(
+    e: &Expr,
+    values: &[(Expr, Expr)],
+    other: &mut dyn FnMut(&Expr) -> Option<Complex64>,
+    accepted: f64,
+) -> Option<Complex64> {
     let values = values
         .iter()
         .map(|(s, p)| Some((s.clone(), evaluate(p, &[], &mut |_| None)?)))
         .collect::<Option<Vec<_>>>()?;
     let v = evaluate(e, &values, other)?;
-    (v.err <= ACCEPTED * v.z.norm().max(1.0)).then_some(v.z)
+    (v.err <= accepted * v.z.norm().max(1.0)).then_some(v.z)
 }
 
 #[cfg(test)]

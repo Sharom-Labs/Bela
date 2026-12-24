@@ -86,4 +86,18 @@ def test_integrate_noncommutative_factor_fallback(
         ),
         lambda: run(sympy),
     )
-    assert run(sympy_bela) == expected
+    found = run(sympy_bela)
+    if commutative and expression == "(Rational(2,3)*x+1/x)**B":
+        # SymPy leaves this one unsolved.
+        assert "Integral(" in expected and "Integral(" not in found
+        ns = namespace(sympy_bela, commutative)
+        f = eval(expression, ns)
+        x, b = ns["x"], ns["B"]
+        derivative = sympy_bela.integrate(f, x).diff(x)
+        for exponent in ("1/2", "7/3", "-3/4", "-2", "1", "0"):
+            for point in ("3/7", "11/5", "-11/5"):
+                at = {b: sympy_bela.Rational(exponent), x: sympy_bela.Rational(point)}
+                difference = (derivative - f).subs(at).evalf(20, chop=1e-15)
+                assert abs(difference) < 1e-12
+        return
+    assert found == expected
