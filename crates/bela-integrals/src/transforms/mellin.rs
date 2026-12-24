@@ -103,7 +103,9 @@ impl TransformsMellinContextInternal for crate::Context {
         let (res, cond) = match integrator {
             Integrator::Default => {
                 let limits = self.tuple(&[x.clone(), self.zero(), oo.clone()])?;
-                let big_f = self.integrate_limits(&integrand, &[limits])?;
+                let big_f = crate::integral::exceptional::suspended(|| {
+                    self.integrate_limits(&integrand, &[limits])
+                })?;
                 if !has_integral(&big_f) {
                     let r = self.transform_simplify(&self.subs(&big_f, &s, s_)?, simplify)?;
                     return Ok((r, (self.neg_(&oo), oo), self.special(Special::True)));

@@ -782,7 +782,15 @@ impl IntegralDoitContext for crate::Context {
             hints,
             default_indefinite_search,
         };
-        last(by_antiderivatives(self, function.clone(), &search))
+        let value = last(by_antiderivatives(self, function.clone(), &search))?;
+        if let [limit] = limits
+            && limit.args().len() == 3
+            && kind == Compound::Integral
+            && h.conds == Conds::Piecewise
+        {
+            return super::exceptional::complete(self, &function, limit, value, hints);
+        }
+        Ok(value)
     }
 }
 

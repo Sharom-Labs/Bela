@@ -195,7 +195,9 @@ impl TransformsFourierContextInternal for crate::Context {
     }
     fn transform_integrate(&self, f: &Expr, x: &Expr, lo: Expr) -> TResult<Expr> {
         let limits = self.tuple(&[x.clone(), lo, self.special(Special::Infinity)])?;
-        Ok(self.integrate_limits(f, &[limits])?)
+        Ok(crate::integral::exceptional::suspended(|| {
+            self.integrate_limits(f, &[limits])
+        })?)
     }
     fn fourier_transform_(
         &self,

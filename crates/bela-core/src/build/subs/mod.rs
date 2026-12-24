@@ -356,7 +356,8 @@ impl Context {
             .collect();
         let mut exist = false;
         for arg in args.iter_mut() {
-            let c = self.subs_rec(&arg.1, old, new, st)?;
+            let c = self.without_arg_of_zero(&arg.1, old, new, st)?;
+            let c = self.subs_rec(&c, old, new, st)?;
             if c != f {
                 exist = true;
                 arg.0 = self.subs_rec(&arg.0, old, new, st)?;
@@ -370,6 +371,42 @@ impl Context {
             args = vec![(self.nan(), t)];
         }
         self.piecewise_new(args, true)
+    }
+
+    /// The condition `cond` with false for each comparison of an `arg(z)` whose
+    /// `z` becomes 0: `arg(0)` is undefined, so that no sector contains 0, and
+    /// comparing it would be an error.
+    fn without_arg_of_zero(
+        &self,
+        cond: &Expr,
+        old: &Expr,
+        new: &Expr,
+        st: &mut State,
+    ) -> Result<Expr> {
+        use crate::expr::Func;
+        let nodes = crate::traverse::post_order(std::slice::from_ref(cond));
+        let mut undefined = vec![];
+        for n in &nodes {
+            if let Node::Func(Func::Arg, a) = n.node()
+                && self.subs_rec(&a[0], old, new, st)?.is_zero()
+            {
+                undefined.push(n.clone());
+            }
+        }
+        if undefined.is_empty() {
+            return Ok(cond.clone());
+        }
+        let mut map = crate::hash::ExprMap::default();
+        for n in &nodes {
+            if matches!(n.node(), Node::Compound(k, _) if k.is_relational())
+                && crate::traverse::post_order(std::slice::from_ref(n))
+                    .iter()
+                    .any(|e| undefined.contains(e))
+            {
+                map.insert(n.clone(), self.boolean(false));
+            }
+        }
+        Ok(self.xreplace_one(cond, &map))
     }
 
     /// `And._eval_subs`, `Or._eval_subs` and `Xor._eval_subs`: an argument
