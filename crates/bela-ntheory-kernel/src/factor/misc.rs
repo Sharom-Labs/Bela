@@ -138,7 +138,7 @@ pub fn drm(n: &BigInt, b: &BigInt) -> NResult<BigInt> {
     if *b <= BigInt::one() {
         return Err("Base should be an integer greater than 1".into());
     }
-    while n > *b {
+    while n >= *b {
         let mut mul = BigInt::one();
         while n > BigInt::one() {
             let (q, r) = n.div_rem(b);
