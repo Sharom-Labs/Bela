@@ -82,7 +82,7 @@ pub(crate) fn is_suspended() -> bool {
 /// products of coefficients ([`bela_par::work`]).
 const RULES: u64 = 3_000_000;
 /// The work for its check, whose parts have limits of their own.
-const CHECK: u64 = 5_000_000;
+const CHECK: u64 = 5_000_000 + verify::CUTS;
 /// The work for the special parameter values of an answer.
 const SPECIAL: u64 = 1_500_000;
 

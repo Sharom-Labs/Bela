@@ -20,6 +20,8 @@ const POINTS: i64 = 7;
 const STEP: (i64, i64) = (1, 2000);
 /// How many values `evalf` may find for one choice of the parameters.
 const EVALUATIONS: usize = 200;
+/// Into how many parts a segment is divided where the values differ.
+const PARTS: i64 = 8;
 /// A jump is larger than this next to the values.
 const JUMP: f64 = 1e-6;
 
@@ -32,6 +34,21 @@ fn has_incomplete_elliptic(e: &Expr) -> bool {
         Node::Func(Func::EllipticPi, args) => args.len() == 3,
         _ => false,
     })
+}
+
+/// The integral over a short segment in [`PARTS`].
+fn in_parts(
+    check: &Check,
+    (from, to): (Point, Point),
+    at: &mut ExprMap<Expr>,
+    evaluated: &mut Evaluated,
+) -> Option<Complex64> {
+    let point = |k: i64| (from.0 * (PARTS - k) + to.0 * k, 0, from.2 * PARTS);
+    let mut sum = Complex64::from(0.0);
+    for k in 0..PARTS {
+        sum += gauss(check, point(k), point(k + 1), at, evaluated)?;
+    }
+    Some(sum)
 }
 
 /// Whether no two close values of the answer differ by something else than the
@@ -83,7 +100,13 @@ pub(super) fn keeps_to_one_branch(
                     let size = here.norm().max(there.norm());
                     if let Some(between) = between {
                         if (here - there - between).norm() > JUMP * size {
-                            return false;
+                            // Next to a pole the quadrature needs finer parts.
+                            let Some(between) = in_parts(check, (q, p), at, &mut evaluated) else {
+                                return false;
+                            };
+                            if (here - there - between).norm() > JUMP * size {
+                                return false;
+                            }
                         }
                         compared = true;
                     }
