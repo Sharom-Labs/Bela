@@ -377,6 +377,25 @@ impl HyperexpandExpandContextInternal for crate::Context {
             r = self.add_(vec![r, self.mul_(vec![ci.clone(), at(bi)?])]);
         }
         let r = self.mul_(vec![r, premult.clone()]);
+        // Ei(z) - log(z) stands for an entire function, but Ei is real on the
+        // negative axis, where log(z) has the imaginary part pi. Chi(z) jumps
+        // with log(z).
+        let on_sheet = crate::traverse::post_order(std::slice::from_ref(z))
+            .iter()
+            .any(|n| matches!(n.node(), Node::Func(Func::ExpPolar, a) if !a[0].is_zero()))
+            || crate::assume::ask(z, crate::assume::Fact::Polar) == Some(true)
+            || facts(z).positive() == Some(true)
+            || facts(z).extended_real() == Some(false);
+        let r = if on_sheet {
+            r
+        } else {
+            let ei = self.func_(Func::Ei, vec![z0.clone()]);
+            let sum = self.add_(vec![
+                self.func_(Func::Shi, vec![z0.clone()]),
+                self.func_(Func::Chi, vec![z0.clone()]),
+            ]);
+            self.subs_(&r, &ei, &sum)?
+        };
         let res = self.subs_(&r, z0, z)?;
         match rewrite {
             Rewrite::Off => Ok(res),
