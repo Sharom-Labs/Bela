@@ -211,6 +211,8 @@ collect! {
     ("printing::GROUP_3", 4, "TransformToSymPyExpr.LATIN_SYMBOL_WITH_GREEK_SUBSCRIPT", "sympy.parsing.latex.lark.transformer.TransformToSymPyExpr.LATIN_SYMBOL_WITH_GREEK_SUBSCRIPT", "TransformToSymPyExpr"),
     ("printing::GROUP_3", 5, "TransformToSymPyExpr.GREEK_SYMBOL_WITH_GREEK_SUBSCRIPT", "sympy.parsing.latex.lark.transformer.TransformToSymPyExpr.GREEK_SYMBOL_WITH_GREEK_SUBSCRIPT", "TransformToSymPyExpr"),
     ("printing::GROUP_3", 6, "TransformToSymPyExpr.number", "sympy.parsing.latex.lark.transformer.TransformToSymPyExpr.number", "TransformToSymPyExpr"),
+    ("calculus::GROUP_7", 129, "z_transform", "sympy_bela.ext.z_transform"; "z_transform", Classified("A sequence from index 0 and different symbols for the index and the variable; the value holds where Abs(z) exceeds the radius in the result, and without a closed form the series is returned."), Unverified),
+    ("calculus::GROUP_7", 130, "inverse_z_transform", "sympy_bela.ext.inverse_z_transform"; "inverse_z_transform", Classified("A transform whose sequence starts at index 0 or later, and different symbols for the variable and the index."), Unverified),
     ("sets::GROUP_3", 0, "_accum_bounds", "sympy_bela.calculus.accumulationbounds._accum_bounds"),
     ("sets::GROUP_3", 20, "AccumulationBounds.intersection", "sympy.calculus.accumulationbounds.AccumulationBounds.intersection", "AccumulationBounds"),
     ("sets::GROUP_3", 21, "AccumulationBounds.union", "sympy.calculus.accumulationbounds.AccumulationBounds.union", "AccumulationBounds"),
