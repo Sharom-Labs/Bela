@@ -132,6 +132,19 @@ ADDED_ASSERTIONS = {
 NSIMPLIFY_TIGHT_CASES = ((40, False, "0"), (40, True, "1"), (100, True, None))
 
 TEST_EDITS = {
+    # formal-power-series-contradict-their-function.md: x**(n - 2)*sin(x) has
+    # the term -x**(n + 1)/6, which SymPy adds to the power two above.
+    "series/tests/test_formal.py": {
+        "test_fps_symbolic": [
+            (
+                "(x**(n - 1) + x**(n + 1) + x**(n + 2)/2 + x**n +\n"
+                "         x**(n + 4)/24 + x**(n + 5)/60 + O(x**(n + 6), x))",
+                "(x**(n - 1) + 5*x**(n + 1)/6 + x**(n + 2)/2 + x**n +\n"
+                "         7*x**(n + 3)/40 + x**(n + 4)/24 + 41*x**(n + 5)/5040 +"
+                " O(x**(n + 6), x))",
+            ),
+        ],
+    },
     # rsolve-initial-expression-leaks-the-index.md: at n=2 the recurrence
     # requires y(2)=12, not 120. Keep the original input and check the exact
     # solution for all n, without prescribing its expression tree.
