@@ -29,7 +29,7 @@ use crate::number::Number;
 pub(crate) mod choose;
 mod series;
 mod shorter;
-mod special_cases;
+pub(crate) mod special_cases;
 mod tidy;
 mod trigonometric;
 pub(crate) mod verify;
@@ -56,7 +56,7 @@ pub fn register(engine: RuleEngine) {
 thread_local! {
     /// Whether the other methods are running because the rules had no answer
     /// good enough: their own subintegrals keep to the same methods.
-    static SUSPENDED: Cell<bool> = const { Cell::new(false) };
+    pub(crate) static SUSPENDED: Cell<bool> = const { Cell::new(false) };
 }
 
 /// Run `f` without rule-based integration. Everything that takes limits of an

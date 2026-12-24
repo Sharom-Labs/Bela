@@ -3,6 +3,10 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 
+use crate::decimals::KEPT;
+use crate::rule_based::SUSPENDED;
+use crate::rule_based::special_cases::NESTED;
+
 /// Register the integration subsystem with the kernel: `Integral.doit`
 /// (`bela_core::integration::doit`) and the memos `clear_cache` empties.
 /// Idempotent; the bindings call it at start-up, and `integral_doit` and
@@ -12,7 +16,75 @@ pub fn install() {
     ONCE.call_once(|| {
         crate::integration::register_doit(|c, e, hints| c.integral_doit(e, hints));
         crate::ext::lifecycle::register(&Lifecycle);
+        crate::par::register_runtime_state(
+            "bela-integrals",
+            || Some(Box::new(Methods::current())),
+            || {},
+        );
     });
+}
+
+/// Which methods the integrals inside an integral may use. A part that is
+/// computed on another thread must follow the same rules.
+struct Methods {
+    keeps_floats: bool,
+    rules_suspended: bool,
+    special_cases: usize,
+}
+
+impl Methods {
+    fn current() -> Methods {
+        Methods {
+            keeps_floats: KEPT.get(),
+            rules_suspended: SUSPENDED.get(),
+            special_cases: NESTED.get(),
+        }
+    }
+
+    fn set(&self) {
+        KEPT.set(self.keeps_floats);
+        SUSPENDED.set(self.rules_suspended);
+        NESTED.set(self.special_cases);
+    }
+}
+
+impl crate::par::Captured for Methods {
+    fn install(&self) -> Box<dyn std::any::Any> {
+        struct Restore(Methods);
+        impl Drop for Restore {
+            fn drop(&mut self) {
+                self.0.set();
+            }
+        }
+        let restore = Restore(Methods::current());
+        self.set();
+        Box::new(restore)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::par::Captured;
+
+    #[test]
+    fn another_thread_follows_the_methods_of_the_caller() {
+        KEPT.set(true);
+        SUSPENDED.set(true);
+        NESTED.set(2);
+        let methods = Methods::current();
+        std::thread::scope(|scope| {
+            scope.spawn(|| {
+                let guard = methods.install();
+                assert!(KEPT.get() && SUSPENDED.get() && NESTED.get() == 2);
+                drop(guard);
+                assert!(!KEPT.get() && !SUSPENDED.get() && NESTED.get() == 0);
+            });
+        });
+        KEPT.set(false);
+        SUSPENDED.set(false);
+        NESTED.set(0);
+    }
 }
 
 /// The integration memos, emptied with the kernel's thread memos.

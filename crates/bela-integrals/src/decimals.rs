@@ -34,7 +34,8 @@ const GUARD_DIGITS: i64 = 5;
 pub(crate) const WORK: u64 = 4_000_000;
 
 std::thread_local! {
-    static KEPT: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// Whether Floats stay in the integrand.
+    pub(crate) static KEPT: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 /// Run `f` on Floats as they are, without exact numbers in their place.

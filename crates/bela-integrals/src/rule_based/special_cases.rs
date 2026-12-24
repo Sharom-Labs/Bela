@@ -24,7 +24,8 @@ const ASSUMED: usize = 24;
 const FACTORS: usize = 4;
 
 thread_local! {
-    static NESTED: Cell<usize> = const { Cell::new(0) };
+    /// How many comparisons at special parameter values are open.
+    pub(crate) static NESTED: Cell<usize> = const { Cell::new(0) };
 }
 
 pub(super) enum Completed {

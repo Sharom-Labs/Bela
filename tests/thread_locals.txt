@@ -188,3 +188,12 @@ crates/bela-core/src/expr/symbol.rs	DUMMY_COUNTER	setting	where this thread coun
 crates/bela-core/src/par/mod.rs	SERIAL_SCOPES	setting	open serial scopes (a trace session): regions run serially while set
 crates/bela/tests/cut_short_memos.rs	INTERRUPT_IN	memo	test-only simulated Ctrl-C countdown of the calling thread
 crates/bela-integrals/src/collapse.rs	ORDINARY_ONLY	memo	tests only: switches the constant collapse off, at its default outside a test
+crates/bela-integrals/src/decimals.rs	KEPT	setting	captured (bela-integrals install)
+crates/bela-integrals/src/rule_based/mod.rs	SUSPENDED	setting	captured (bela-integrals install)
+crates/bela-integrals/src/rule_based/special_cases.rs	NESTED	setting	captured (bela-integrals install)
+crates/bela-par/src/work.rs	LEFT	setting	a limited scope keeps its work on the calling thread (thread override 1); watched has no limit
+crates/bela-par/src/work.rs	STOPS	memo	counter of the thread's open scopes, compared before/after on the same thread
+crates/bela-par/src/work.rs	UNTIL_POLL	memo	countdown to the next look for an interrupt
+crates/bela-rubi/src/assumed.rs	ASSUMED	setting	recorded only inside a limited scope, which keeps its work on the calling thread
+crates/bela-rubi/src/integrator.rs	INTERRUPT_AFTER	memo	tests only
+crates/bela-core/src/runtime/interrupt.rs	RAISED	memo	the host is asked on the calling thread only; workers see the region's cancel token
