@@ -10,7 +10,7 @@ use crate::prelude::*;
 use bela_solvers::prelude::*;
 
 use crate::error::{Error, Result};
-use crate::expr::{Expr, Node, Special};
+use crate::expr::{Expr, Func, Node, Special};
 use crate::order::ordered;
 use bela_solvers::solve::Sol;
 use bela_solvers::solve::SolveFlags;
@@ -110,6 +110,18 @@ impl HeurischWrapperContext for crate::Context {
                     &crate::integral::EvalKw::default_kw(crate::Conds::Piecewise),
                 )?,
             };
+            let expr = match self.heurisch_cancelled_exponent(&fs, x)? {
+                Some((rate, rest)) => {
+                    let at_zero = self.integrate_kw(
+                        &rest,
+                        x,
+                        &crate::integral::EvalKw::default_kw(crate::Conds::Piecewise),
+                    )?;
+                    let generic = self.mne(&rate, &self.zero())?;
+                    self.mpiecewise(vec![(expr, generic), (at_zero, self.strue())])?
+                }
+                None => expr,
+            };
             let mut conds = vec![];
             for (k, v) in d {
                 conds.push(self.meq(k, v)?);
@@ -147,6 +159,13 @@ pub(crate) trait HeurischWrapperContextInternal {
     /// The solutions of `solve([d], ...)` for each denominator of `e`;
     /// SymPy passes over a `NotImplementedError`.
     fn heurisch_denom_solutions(&self, dens: &[Expr], x: &Expr) -> Result<Vec<Sol>>;
+    /// For a product with several powers `b**(p*x + q)`, `b` free of `x`:
+    /// `(k, g)` where the powers are `exp(k*x + m)` together, and `g` is the
+    /// product where `k = 0`. `k = log(b) + log(1/b)` for `b**x*(1/b)**x`, for
+    /// example, is 0 unless `b` is a negative number, but no construction of
+    /// the product combines the powers. `None` if `k` is a nonzero number, or
+    /// if there is one power only (which is 1 itself where its `k` is 0).
+    fn heurisch_cancelled_exponent(&self, f: &Expr, x: &Expr) -> Result<Option<(Expr, Expr)>>;
 }
 
 impl HeurischWrapperContextInternal for crate::Context {
@@ -164,6 +183,28 @@ impl HeurischWrapperContextInternal for crate::Context {
                 "heurisch_wrapper: solve gave no dicts".into(),
             )),
         }
+    }
+    fn heurisch_cancelled_exponent(&self, f: &Expr, x: &Expr) -> Result<Option<(Expr, Expr)>> {
+        let mut exponents = vec![];
+        let mut rest = vec![];
+        for factor in self.make_mul_args(f) {
+            let (base, exponent) = self.as_base_exp(&factor);
+            if self.mfree(&exponent, x) && !self.mfree(&base, x) {
+                exponents.push(self.mul_(vec![exponent, self.mf(Func::Log, &base)]));
+            } else {
+                rest.push(factor);
+            }
+        }
+        if exponents.len() < 2 {
+            return Ok(None);
+        }
+        let exponent = self.expand(&self.add_(exponents))?;
+        let rate = self.diff1(&exponent, x)?;
+        if self.mfree(&rate, x) || crate::assume::facts(&rate).zero() == Some(false) {
+            return Ok(None);
+        }
+        rest.push(self.mf(Func::Exp, &self.subs(&exponent, x, &self.zero())?));
+        Ok(Some((rate, self.mul_(rest))))
     }
     fn heurisch_denom_solutions(&self, dens: &[Expr], x: &Expr) -> Result<Vec<Sol>> {
         let mut out = vec![];
