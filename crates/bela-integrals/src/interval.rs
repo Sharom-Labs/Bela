@@ -406,6 +406,22 @@ impl IntervalContextInternal for crate::Context {
         } else {
             // The value doesn't hold for parameters at which it, or a point
             // that was compared, is not defined.
+            let known = self.and_or(true, outside.clone())?;
+            // Whether the conditions already exclude the zeros of `base`.
+            let excluded = |base: &Expr| {
+                self.free_symbols(base).iter().any(|a| {
+                    let zeros = crate::ext::solve::solveset_complex(self, base, a);
+                    let zeros = zeros.ok().and_then(|s| finite_superset(self, &s));
+                    zeros.is_some_and(|zeros| {
+                        !zeros.is_empty()
+                            && zeros.iter().all(|zero| {
+                                self.subs_(&known, a, zero).is_ok_and(|e| {
+                                    matches!(e.node(), Node::Special(Special::False))
+                                })
+                            })
+                    })
+                })
+            };
             let mut defined = vec![];
             for n in post_order(&[&[value.clone()], &outside[..]].concat()) {
                 if let Node::Pow([base, power]) = n.node()
@@ -414,7 +430,7 @@ impl IntervalContextInternal for crate::Context {
                     && !self.free_symbols(base).is_empty()
                 {
                     let nonzero = self.relational(Compound::Unequality, base, &self.zero())?;
-                    if !defined.contains(&nonzero) {
+                    if !defined.contains(&nonzero) && !excluded(base) {
                         defined.push(nonzero);
                     }
                 }

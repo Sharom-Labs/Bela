@@ -27,3 +27,10 @@ recover the exact value. For `c = 5` the summand is
 `(1/(5*n + 2) - 1/(5*n + 7))/5`, so the tail is `1/10`. The same
 simplification leaves a tail held if a denominator vanishes at an included
 lattice point.
+
+The closed form of a power series can have a gap where the series converges:
+`Sum(x**k/(k + 1), (k, 0, oo)).doit()` is `-log(1 - x)/x`, which is `nan` at
+`x = 0`, where the sum is `1`. SymPy gives the closed form for `Abs(x) <= 1` and
+`x != 1`. bela leaves out `x = 0`, too, and the sum stays there. If the gap goes
+away when the form is simplified, bela gives the simpler form: `atan(x)` instead of
+`x*(atan(x)/x)`.

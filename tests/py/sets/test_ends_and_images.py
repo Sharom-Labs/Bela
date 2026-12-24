@@ -3,7 +3,7 @@
 import pytest
 
 from sympy_bela.sympy import (
-    FiniteSet, ImageSet, Interval, Lambda, S, Symbol, Union, cos, exp, imageset, sqrt,
+    FiniteSet, ImageSet, Interval, Lambda, S, Symbol, Union, cos, exp, imageset, oo, sqrt,
 )
 from sympy_bela.sympy.calculus.singularities import is_monotonic
 
@@ -62,3 +62,9 @@ def test_images_without_an_interval():
 )
 def test_a_flat_point_is_no_turning_point(f, interval, expected):
     assert is_monotonic(f, interval, x) is expected
+
+
+def test_a_ray_with_an_end_of_unknown_finiteness():
+    a = Symbol("a", extended_real=True)
+    assert Union(Interval(1, oo), Interval(a, oo)).contains(1) == S.true
+    assert Union(Interval(1, oo), Interval(sqrt(2), oo)) == Interval(1, oo)

@@ -155,6 +155,17 @@ impl UnionContextInternal for crate::Context {
             if x == y {
                 return Ok(Some(true));
             }
+            // An infinite end is written in one form only.
+            if [x, y].iter().any(|e| {
+                matches!(
+                    e.node(),
+                    crate::Node::Special(
+                        crate::Special::Infinity | crate::Special::NegativeInfinity
+                    )
+                )
+            }) {
+                return Ok(Some(false));
+            }
             if [x, y]
                 .iter()
                 .any(|e| crate::assume::facts(e).finite() != Some(true))
@@ -170,6 +181,9 @@ impl UnionContextInternal for crate::Context {
         let end = self.func(Func::Max, &[ia.end.clone(), ib.end.clone()])?;
         // An end is open if neither interval that begins or ends there has it.
         let is_open = |bound: &Expr, sides: [(&Expr, bool); 2]| -> Result<Option<bool>> {
+            if sides[0].1 == sides[1].1 {
+                return Ok(Some(sides[0].1));
+            }
             let mut open = Some(true);
             for (side, side_open) in sides {
                 if side_open {

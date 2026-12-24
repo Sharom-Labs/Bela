@@ -43,3 +43,11 @@ def test_no_condition_without_a_gap():
     total = Sum(x**k / k, (k, 1, oo)).doit()
     assert total.subs(x, 0) == 0
     assert total.args[0].expr == -log(1 - x)
+
+
+def test_a_gap_that_cancels():
+    total = Sum(x**k / factorial(k), (k, 1, oo)).doit()
+    assert total.subs(x, 0) == 0 and total.subs(x, 1).is_finite
+    # The sum itself is not defined at 0.
+    total = Sum(x**k, (k, -1, oo)).doit()
+    assert total.subs(x, Rational(1, 2)) == 4

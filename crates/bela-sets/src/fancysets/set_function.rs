@@ -231,9 +231,25 @@ impl FancysetsSetFunctionContextInternal for crate::Context {
                     None => return Ok(None),
                 }
             }
+            // A complex value: the image has no simpler form. The product with
+            // an infinite factor is no such function.
+            let infinite = |e: &Expr| {
+                matches!(
+                    e.node(),
+                    crate::Node::Special(
+                        crate::Special::Infinity
+                            | crate::Special::NegativeInfinity
+                            | crate::Special::ComplexInfinity
+                            | crate::Special::NaN
+                    )
+                )
+            };
             if values
                 .iter()
                 .any(|(v, _)| !crate::build::compare::is_comparable(v))
+                && !crate::traverse::post_order(std::slice::from_ref(&expr))
+                    .iter()
+                    .any(infinite)
             {
                 return Ok(None);
             }
