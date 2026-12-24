@@ -9,20 +9,30 @@ use num_complex::Complex64;
 use crate::assume::facts;
 use crate::expr::{Context, Expr, Node};
 use crate::hash::ExprMap;
-use crate::number::Number;
+
+mod regions;
+mod segment;
+mod steady;
+mod thorough;
+mod value;
+use value::{Evaluated, has_value, value};
 
 /// The relative difference still taken for rounding.
 const CLOSE: f64 = 1e-8;
 /// At least this many points must confirm an answer.
 const CONFIRMATIONS: usize = 4;
-/// Largest value `evalf` may leave unevaluated at a point.
-const UNEVALUATED_NODES: usize = 64;
-/// The precision in bits past which a value is given up.
-const PRECISION: i64 = 256;
 /// How many values one check may ask `evalf` for.
 const EVALUATIONS: usize = 200;
 /// And how many when it is only where on the real line an answer is real.
 const REAL_EVALUATIONS: usize = 60;
+/// The work `evalf` may do for all values of one check.
+const VALUES: u64 = 1_500_000;
+/// And for those of the second pass.
+const THOROUGH: u64 = 1_000_000;
+
+/// And for finding out whether an answer keeps to one branch, for one choice
+/// of the parameters.
+const STEADY: u64 = 750_000;
 
 /// `re + im*I`, both over the same denominator.
 type Point = (i64, i64, i64);
@@ -105,6 +115,22 @@ fn parameter(s: &Expr, i: usize, direction: usize) -> Option<Point> {
     })
 }
 
+/// The value of parameter number `i` where it is part of an exponent: with the
+/// same sign, but small, for large powers overflow and cancel. `None` where
+/// its assumptions ask for something else.
+fn as_exponent(s: &Expr, i: usize, direction: usize) -> Option<Point> {
+    if facts(s).integer() == Some(true) {
+        return None;
+    }
+    let k = i as i64;
+    let (re, im, d) = parameter(s, i, direction)?;
+    match (im, re > 0) {
+        (0, true) => Some((3 + 4 * k, 0, 17)),
+        (0, false) => Some((-(7 + 5 * k), 0, 23)),
+        _ => Some((re, im, 3 * d)),
+    }
+}
+
 /// A value for parameter number `i` by its size, with the sign that its
 /// assumptions ask for.
 fn spread(s: &Expr, i: usize, (even, odd, d): (i64, i64, i64)) -> Option<Point> {
@@ -130,100 +156,9 @@ fn number(c: &Context, (re, im, d): Point) -> Expr {
     c.add_(vec![re, c.mul_(vec![im, c.imaginary_unit()])])
 }
 
-/// The values of the subexpressions `evalf` was asked for, at one point or
-/// with only some of the symbols, and how often it may still be asked.
-struct Evaluated {
-    known: ExprMap<Option<Complex64>>,
-    left: usize,
-    /// Never use double precision.
-    exactly: bool,
-}
-
-/// The value of `e` with its symbols replaced, `None` unless finite. Double
-/// precision with a bound on the error decides nearly every value; `evalf`
-/// has the functions it doesn't know and the values it leaves open.
-fn value(
-    c: &Context,
-    e: &Expr,
-    at: &ExprMap<Expr>,
-    evaluated: &mut Evaluated,
-) -> Option<Complex64> {
-    let mut by_evalf = |e: &Expr| -> Option<Complex64> {
-        let e = crate::subs::xreplace(std::slice::from_ref(e), at)
-            .ok()?
-            .pop()?;
-        if let Some(n) = e.as_number() {
-            return Some(Complex64::new(n.to_f64(), 0.0)).filter(|z| z.re.is_finite());
-        }
-        if let Some(z) = evaluated.known.get(&e) {
-            return *z;
-        }
-        evaluated.left = evaluated.left.checked_sub(1)?;
-        let (z, capped) = crate::build::evalf::with_precision_ceiling(PRECISION, || {
-            crate::numeric::complex_value_evalf_bounded(c, &e, UNEVALUATED_NODES)
-        });
-        let failed = crate::build::take_pending_error().is_some();
-        let z = z.filter(|z| !capped && !failed && z.re.is_finite() && z.im.is_finite());
-        evaluated.known.insert(e, z);
-        z
-    };
-    if evaluated.exactly {
-        return by_evalf(e);
-    }
-    let mut values: Vec<(Expr, Expr)> = at.iter().map(|(s, v)| (s.clone(), v.clone())).collect();
-    let series = super::series::hypergeometric(e);
-    if series.is_empty() {
-        return crate::meijer::probe_float::value_at(e, &values, &mut by_evalf)
-            .or_else(|| by_evalf(e));
-    }
-    // Each hypergeometric function by itself, and then the rest around them.
-    let mut placeholders: ExprMap<Expr> = ExprMap::default();
-    for h in series {
-        let there = crate::subs::xreplace(std::slice::from_ref(&h), at)
-            .ok()?
-            .pop()?;
-        let z = super::series::value(&there).or_else(|| by_evalf(&there))?;
-        let z = c.add_(vec![
-            c.number(Number::float(z.re)?),
-            c.mul_(vec![c.number(Number::float(z.im)?), c.imaginary_unit()]),
-        ]);
-        let placeholder = c.dummy(Some("h"), &[], None).ok()?;
-        values.push((placeholder.clone(), z));
-        placeholders.insert(h, placeholder);
-    }
-    let around = crate::subs::xreplace(std::slice::from_ref(e), &placeholders)
-        .ok()?
-        .pop()?;
-    crate::meijer::probe_float::value_at(&around, &values, &mut by_evalf).or_else(|| by_evalf(e))
-}
-
+/// Whether the two differ, next to their size however small they are.
 fn far(a: Complex64, b: Complex64) -> bool {
-    (a - b).norm() > CLOSE * 1f64.max(a.norm()).max(b.norm())
-}
-
-/// Whether `f` jumps at the point, so that its value there belongs to one
-/// side of a cut only.
-fn on_cut(
-    c: &Context,
-    f: &Expr,
-    x: &Expr,
-    x0: Point,
-    at: &ExprMap<Expr>,
-    evaluated: &mut Evaluated,
-) -> bool {
-    let mut side = |sign: i64| {
-        let mut at = at.clone();
-        let shift = c.mul_(vec![
-            c.rat(sign.into(), 10_000_000.into()),
-            c.imaginary_unit(),
-        ]);
-        at.insert(x.clone(), c.add_(vec![number(c, x0), shift]));
-        value(c, f, &at, evaluated)
-    };
-    match (side(1), side(-1)) {
-        (Some(u), Some(l)) => (u - l).norm() > 1e-3 * u.norm().max(l.norm()),
-        _ => false,
-    }
+    (a - b).norm() > CLOSE * a.norm().max(b.norm())
 }
 
 fn parameters_of(c: &Context, f: &Expr, x: &Expr) -> Vec<Expr> {
@@ -255,11 +190,8 @@ fn at_real_points(
     mut each: impl FnMut(&mut dyn FnMut(&Expr) -> Option<Complex64>) -> bool,
 ) {
     let parameters = parameters_of(c, f, x);
-    let mut evaluated = Evaluated {
-        known: ExprMap::default(),
-        left: REAL_EVALUATIONS,
-        exactly,
-    };
+    let mut evaluated = Evaluated::new(REAL_EVALUATIONS, VALUES);
+    evaluated.exactly = exactly;
     let directions = if parameters.is_empty() {
         1
     } else {
@@ -330,7 +262,29 @@ pub(super) fn only_one_real(c: &Context, f: &Expr, x: &Expr, a: &Expr, b: &Expr)
 /// Whether the derivative of `primitive` is `f` at every point where both
 /// have a value, and at enough of them.
 pub(crate) fn antiderivative(c: &Context, f: &Expr, x: &Expr, primitive: &Expr) -> bool {
-    confirmed(c, f, x, primitive, DIRECTIONS)
+    confirmed(c, f, x, primitive, DIRECTIONS, None, 0.0)
+}
+
+/// [`antiderivative`] for an indefinite integral found by rules from start to
+/// end: where a few values take too much work, others in the same parts of
+/// the real line may stand for them ([`thorough`]).
+pub(super) fn antiderivative_by_rules(c: &Context, f: &Expr, x: &Expr, primitive: &Expr) -> bool {
+    confirmed(
+        c,
+        f,
+        x,
+        primitive,
+        DIRECTIONS,
+        Some((VALUES, THOROUGH)),
+        0.0,
+    )
+}
+
+/// [`antiderivative`] for a right answer with its numbers rounded to Floats:
+/// whether they have enough digits for the terms that cancel. A value below 1
+/// can't be more accurate than such terms, and is compared as if it were 1.
+pub(super) fn rounded_antiderivative(c: &Context, f: &Expr, x: &Expr, primitive: &Expr) -> bool {
+    confirmed(c, f, x, primitive, DIRECTIONS, None, 1.0)
 }
 
 /// Whether the derivative of the exact `primitive` differs from the exact `f`
@@ -366,11 +320,8 @@ pub(crate) fn same_value(c: &Context, e: &Expr, floats: &Expr) -> bool {
     symbols.extend(c.free_symbols(floats));
     symbols.sort_by_cached_key(crate::order::sort_key);
     symbols.dedup();
-    let mut evaluated = Evaluated {
-        known: ExprMap::default(),
-        left: REAL_EVALUATIONS,
-        exactly: true,
-    };
+    let mut evaluated = Evaluated::new(REAL_EVALUATIONS, VALUES);
+    evaluated.exactly = true;
     let directions = if symbols.is_empty() { 1 } else { DIRECTIONS };
     let mut same = 0;
     for direction in 0..directions {
@@ -396,10 +347,21 @@ pub(crate) fn same_value(c: &Context, e: &Expr, floats: &Expr) -> bool {
 /// [`antiderivative`] with fewer parameter values: for an answer that has
 /// passed the whole check, at a special value of a parameter.
 pub(super) fn still_antiderivative(c: &Context, f: &Expr, x: &Expr, primitive: &Expr) -> bool {
-    confirmed(c, f, x, primitive, 2)
+    confirmed(c, f, x, primitive, 2, None, 0.0)
 }
 
-fn confirmed(c: &Context, f: &Expr, x: &Expr, primitive: &Expr, directions: usize) -> bool {
+/// `thorough` is the work of the first and of the second pass, `None` where only
+/// the first one may decide; values smaller than `least` are compared as if they
+/// had that size.
+fn confirmed(
+    c: &Context,
+    f: &Expr,
+    x: &Expr,
+    primitive: &Expr,
+    directions: usize,
+    thorough: Option<(u64, u64)>,
+    least: f64,
+) -> bool {
     let Ok(derivative) = crate::diff::diff(primitive, x) else {
         let _ = crate::build::take_pending_error();
         return false;
@@ -422,47 +384,194 @@ fn confirmed(c: &Context, f: &Expr, x: &Expr, primitive: &Expr, directions: usiz
     }
     let parameters = parameters_of(c, f, x);
     let directions = if parameters.is_empty() { 1 } else { directions };
-    let (mut confirmed, mut open) = (0, 0);
-    let mut evaluated = Evaluated {
-        known: ExprMap::default(),
-        left: EVALUATIONS,
-        exactly: false,
-    };
+    let mut evaluated = Evaluated::new(EVALUATIONS, thorough.map_or(VALUES, |t| t.0));
+    let exponents: Vec<Expr> = crate::traverse::post_order(std::slice::from_ref(f))
+        .iter()
+        .filter_map(|n| match n.node() {
+            Node::Pow([base, exponent]) if crate::has(base, x) => Some(c.free_symbols(exponent)),
+            _ => None,
+        })
+        .flatten()
+        .collect();
+    let mut choices = vec![];
     for direction in 0..directions {
         let mut at: ExprMap<Expr> = ExprMap::default();
         for (i, s) in parameters.iter().enumerate() {
             let Some(p) = parameter(s, i, direction) else {
                 return false;
             };
+            let p = if exponents.contains(s) {
+                as_exponent(s, i, direction).unwrap_or(p)
+            } else {
+                p
+            };
             at.insert(s.clone(), number(c, p));
         }
-        for (i, p) in REAL.iter().chain(&COMPLEX).enumerate() {
+        choices.push(at);
+    }
+    // Every choice of the parameters at one point before the next point, real
+    // and complex points in turn, so that the first few are a fair sample.
+    let points = REAL.iter().chain(&COMPLEX).enumerate();
+    let mut points: Vec<(usize, &Point)> = points.filter(|(_, p)| allowed(x, p)).collect();
+    points.sort_by_key(|(i, _)| match i.checked_sub(REAL.len()) {
+        Some(complex) => 2 * complex + 1,
+        None => 2 * i,
+    });
+    let check = Check {
+        c,
+        f,
+        x,
+        derivative: &derivative,
+        primitive,
+        least,
+    };
+    let (mut open, mut without, mut expensive) = (0, 0, false);
+    let mut agreed: Vec<(usize, Point)> = vec![];
+    for (i, p) in points {
+        for (direction, at) in choices.iter_mut().enumerate() {
             // Every point for positive parameters, half of them for others.
-            if !allowed(x, p) || direction > 0 && (i + direction) % 2 == 0 {
+            if direction > 0 && (i + direction) % 2 == 0 {
                 continue;
             }
-            at.insert(x.clone(), number(c, *p));
-            let Some(wanted) = value(c, f, &at, &mut evaluated) else {
-                continue;
-            };
-            match value(c, &derivative, &at, &mut evaluated) {
-                None => open += 1,
-                Some(v) if !far(v, wanted) => confirmed += 1,
-                Some(_) if on_cut(c, f, x, *p, &at, &mut evaluated) => (),
-                Some(_) => {
-                    // Large arguments and terms that cancel need more digits
-                    // than a double has.
-                    evaluated.exactly = true;
-                    let wanted = value(c, f, &at, &mut evaluated);
-                    let v = value(c, &derivative, &at, &mut evaluated);
-                    evaluated.exactly = false;
-                    match (v, wanted) {
-                        (Some(v), Some(wanted)) if !far(v, wanted) => confirmed += 1,
-                        _ => return false,
-                    }
-                }
+            match check.at(*p, at, &mut evaluated) {
+                Verdict::Agrees => agreed.push((direction, *p)),
+                Verdict::Differs => return false,
+                Verdict::Expensive if thorough.is_none() => return false,
+                Verdict::Expensive => expensive = true,
+                Verdict::NoValue => (open, without) = (open + 1, without + 1),
+                Verdict::Skipped => (),
             }
         }
     }
-    confirmed >= CONFIRMATIONS && confirmed > open
+    let right = if expensive {
+        without == 0
+            && thorough
+                .is_some_and(|(_, work)| thorough::covered(&check, &mut choices, &agreed, work))
+    } else {
+        agreed.len() >= CONFIRMATIONS && agreed.len() > open
+    };
+    choices.truncate(REAL_DIRECTIONS);
+    // At a special value of a parameter, the answer for all others has passed.
+    right
+        && (directions < DIRECTIONS && !parameters.is_empty()
+            || steady::keeps_to_one_branch(&check, &mut choices, STEADY, expensive))
 }
+
+/// What one point says about an antiderivative.
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Verdict {
+    Agrees,
+    Differs,
+    /// The derivative has no value where the integrand has one.
+    NoValue,
+    /// A value takes too much work.
+    Expensive,
+    /// The integrand has no value there, or two at a cut.
+    Skipped,
+}
+
+struct Check<'a> {
+    c: &'a Context,
+    f: &'a Expr,
+    x: &'a Expr,
+    derivative: &'a Expr,
+    primitive: &'a Expr,
+    least: f64,
+}
+
+impl Check<'_> {
+    fn far(&self, a: Complex64, b: Complex64) -> bool {
+        far(a, b) && (a - b).norm() > CLOSE * self.least
+    }
+
+    /// Where the integrand jumps at `p`, its value there belongs to one side
+    /// of a cut only, and that of the derivative maybe to the other: compare
+    /// them close to `p` on both sides. `None` where it doesn't jump.
+    fn beside_a_cut(
+        &self,
+        p: Point,
+        at: &ExprMap<Expr>,
+        evaluated: &mut Evaluated,
+    ) -> Option<Verdict> {
+        let Check { c, f, x, .. } = *self;
+        let mut at = at.clone();
+        let [above, below] = [1i64, -1].map(|sign| {
+            let shift = c.rat(sign.into(), 10_000_000.into());
+            let shift = c.mul_(vec![shift, c.imaginary_unit()]);
+            at.insert(x.clone(), c.add_(vec![number(c, p), shift]));
+            at.clone()
+        });
+        let (u, l) = (
+            value(c, f, &above, evaluated)?,
+            value(c, f, &below, evaluated)?,
+        );
+        if (u - l).norm() <= 1e-3 * u.norm().max(l.norm()) {
+            return None;
+        }
+        let agrees = [(above, u), (below, l)].map(|(at, wanted)| {
+            value(c, self.derivative, &at, evaluated).map(|v| !self.far(v, wanted))
+        });
+        Some(match agrees {
+            [Some(true), Some(true)] => Verdict::Agrees,
+            // An answer for real `x` may be right on the line only.
+            [Some(false), Some(false)] if facts(x).real() != Some(true) => Verdict::Differs,
+            _ => Verdict::Skipped,
+        })
+    }
+
+    /// Compare the derivative and the integrand at `p`, with the parameters
+    /// `at`.
+    fn at(&self, p: Point, at: &mut ExprMap<Expr>, evaluated: &mut Evaluated) -> Verdict {
+        let Check { c, f, x, .. } = *self;
+        at.insert(x.clone(), number(c, p));
+        evaluated.expensive = false;
+        let Some(wanted) = value(c, f, at, evaluated) else {
+            return if evaluated.expensive {
+                Verdict::Expensive
+            } else {
+                Verdict::Skipped
+            };
+        };
+        evaluated.cheaply = true;
+        let cheap = value(c, self.derivative, at, evaluated);
+        evaluated.cheaply = false;
+        if cheap.is_none() && segment::agrees(self, p, at, evaluated) {
+            return Verdict::Agrees;
+        }
+        evaluated.expensive = false;
+        let Some(v) = cheap.or_else(|| value(c, self.derivative, at, evaluated)) else {
+            // `evalf` gives up on some values that exist.
+            return if evaluated.expensive || has_value(c, self.derivative, at, evaluated) {
+                Verdict::Expensive
+            } else {
+                Verdict::NoValue
+            };
+        };
+        if wanted.norm() == 0.0 && v.norm() <= CLOSE {
+            // Any multiple of the answer would agree here.
+            return Verdict::Skipped;
+        }
+        if !self.far(v, wanted) {
+            return Verdict::Agrees;
+        }
+        if let Some(verdict) = self.beside_a_cut(p, at, evaluated) {
+            return verdict;
+        }
+        // Large arguments and terms that cancel need more digits than a
+        // double has.
+        evaluated.exactly = true;
+        evaluated.expensive = false;
+        let wanted = value(c, f, at, evaluated);
+        let v = value(c, self.derivative, at, evaluated);
+        evaluated.exactly = false;
+        match (v, wanted) {
+            (Some(v), Some(wanted)) if !self.far(v, wanted) => Verdict::Agrees,
+            (Some(_), Some(_)) => Verdict::Differs,
+            _ if evaluated.expensive => Verdict::Expensive,
+            _ => Verdict::Differs,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests;

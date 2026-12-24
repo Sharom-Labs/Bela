@@ -1,0 +1,295 @@
+//! Special functions in double precision, for the many values that the check of
+//! an antiderivative needs: a value here comes with a bound on its error, and
+//! where there is none, `evalf` has to find it.
+use num_complex::Complex64;
+
+use crate::expr::{Expr, Func, Node};
+
+mod elliptic;
+mod euler;
+mod polylog;
+mod series;
+mod tanh_sinh;
+
+/// A value and a bound on its error.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) struct Value {
+    pub(super) z: Complex64,
+    pub(super) error: f64,
+}
+
+/// The relative error of a sum by the rounding of its terms, which come from
+/// powers and roots of rounded numbers.
+const ROUNDING: f64 = 2e-14;
+
+/// How much more the rounding of a lower parameter `c` counts where `c + j` is
+/// almost 0 for a natural number `j`.
+fn beside_a_pole(c: Complex64) -> f64 {
+    let j = (-c.re).round().max(0.0);
+    (c.norm() + j + 1.0) / (c + j).norm().min(1.0)
+}
+
+/// The relative errors that an argument may have, the least that holds.
+const ARGUMENT: [f64; 4] = [1e-14, 1e-13, 1e-12, 4e-11];
+
+/// The value of `e` when its error is at most `accepted` next to its size,
+/// however small that is.
+pub(super) fn within(
+    e: &Expr,
+    values: &[(Expr, Expr)],
+    other: &mut dyn FnMut(&Expr) -> Option<Complex64>,
+    accepted: f64,
+) -> Option<Complex64> {
+    use crate::meijer::probe_float::value_within;
+    let z = value_within(e, values, other, accepted)?;
+    if z.norm() >= 1.0 {
+        return Some(z);
+    }
+    value_within(e, values, other, accepted * z.norm())
+}
+
+fn known(f: Func) -> bool {
+    use Func::*;
+    matches!(
+        f,
+        Hyper | Appellf1 | EllipticK | EllipticF | EllipticE | EllipticPi | Polylog
+    )
+}
+
+/// The outermost functions in `e` that [`value`] knows.
+pub(super) fn functions(e: &Expr) -> Vec<Expr> {
+    let mut found = vec![];
+    let mut rest = vec![e.clone()];
+    while let Some(n) = rest.pop() {
+        match n.node() {
+            Node::Func(f, _) if known(*f) => {
+                if !found.contains(&n) {
+                    found.push(n);
+                }
+            }
+            _ => rest.extend(n.args().iter().cloned()),
+        }
+    }
+    found
+}
+
+/// The value of one of the [`functions`] with its symbols at the `values`,
+/// `None` where double precision has none.
+pub(super) fn value(e: &Expr, values: &[(Expr, Expr)]) -> Option<Value> {
+    let Node::Func(f, args) = e.node() else {
+        return None;
+    };
+    let (args, upper): (Vec<Expr>, usize) = if *f == Func::Hyper {
+        let (upper, lower, z) = crate::build::hyper_node::hyper_parts(args);
+        let count = upper.len();
+        let all = upper.iter().chain(lower.iter()).chain([z]);
+        (all.cloned().collect(), count)
+    } else {
+        (args.to_vec(), 0)
+    };
+    let at = |zs: &[Complex64]| {
+        if *f == Func::Hyper {
+            hypergeometric(&zs[..upper], &zs[upper..zs.len() - 1], zs[zs.len() - 1])
+        } else {
+            by_quadrature(*f, zs)
+        }
+    };
+    let near = args.iter().map(|a| argument(a, values));
+    let near: Vec<Value> = near.collect::<Option<_>>()?;
+    let mut zs: Vec<Complex64> = near.iter().map(|v| v.z).collect();
+    let mut found = at(&zs)?;
+    // The errors of the arguments, as far as they reach the value.
+    for (k, v) in near.iter().enumerate().filter(|(_, v)| v.error > 0.0) {
+        zs[k] = moved(v.z);
+        let change = (at(&zs)?.z - found.z).norm();
+        found.error += change / (zs[k] - v.z).norm() * v.error;
+        zs[k] = v.z;
+    }
+    Some(found)
+}
+
+fn hypergeometric(upper: &[Complex64], lower: &[Complex64], z: Complex64) -> Option<Value> {
+    (upper.len() <= lower.len() + 1)
+        .then(|| series::hyper(upper, lower, z))
+        .flatten()
+        .or_else(|| match (upper, lower) {
+            ([a, b], [c]) => euler::hyper(*a, *b, *c, z),
+            _ => None,
+        })
+}
+
+/// A point close to `z`, on the same side of any cut: a real number stays
+/// real, and an angle on the edge of `-pi/2..pi/2` stays there.
+fn moved(z: Complex64) -> Complex64 {
+    const STEP: f64 = 1e-6;
+    if z.re.abs() == std::f64::consts::FRAC_PI_2 {
+        return Complex64::new(z.re, z.im * (1.0 - STEP));
+    }
+    z * (1.0 - STEP)
+}
+
+/// The value of an argument, with no error where that is only the rounding
+/// that [`ROUNDING`] is for. The arcsine of a real number past 1 is on the cut
+/// and not on one side or the other: it has the value from below. Any other
+/// function has a value on a cut only for arguments that are real by form.
+fn argument(e: &Expr, values: &[(Expr, Expr)]) -> Option<Value> {
+    let number = |e: &Expr| {
+        ARGUMENT.into_iter().find_map(|accepted| {
+            let mut z = within(e, values, &mut |_| None, accepted)?;
+            if z.im == 0.0 && !real(e, values) {
+                // The parts of the terms cancel here, but rounding decides
+                // the sign: this keeps the value off a cut.
+                z.im = f64::EPSILON / 16.0 * z.re;
+            }
+            let error = if accepted > ARGUMENT[0] {
+                accepted * z.norm()
+            } else {
+                0.0
+            };
+            Some(Value { z, error })
+        })
+    };
+    number(e).or_else(|| match e.node() {
+        Node::Func(Func::Asin, args) if real(&args[0], values) => {
+            let v = number(&args[0])?;
+            let (s, z) = (v.z.re, Complex64::from(v.z.re).asin());
+            // The derivative is `1/sqrt(1 - s**2)`.
+            (s.abs() > 1.0 + 1e-9).then(|| Value {
+                z,
+                error: v.error / (s * s - 1.0).sqrt(),
+            })
+        }
+        Node::Mul(factors) => {
+            let one = Value {
+                z: 1.0.into(),
+                error: 0.0,
+            };
+            factors.iter().try_fold(one, |v, e| {
+                let w = argument(e, values)?;
+                let error = v.error * w.z.norm() + w.error * v.z.norm() + v.error * w.error;
+                Some(Value {
+                    z: v.z * w.z,
+                    error,
+                })
+            })
+        }
+        _ => None,
+    })
+}
+
+/// Whether `e` is real by its form, however it is rounded.
+fn real(e: &Expr, values: &[(Expr, Expr)]) -> bool {
+    let all = |es: &[Expr]| es.iter().all(|e| real(e, values));
+    match e.node() {
+        Node::Number(_) => true,
+        Node::Symbol(_) => values.iter().any(|(s, v)| s == e && real(v, &[])),
+        Node::Add(terms) => all(terms),
+        Node::Mul(factors) => all(factors),
+        Node::Pow([base, exponent]) => {
+            let positive =
+                || within(base, values, &mut |_| None, ARGUMENT[3]).is_some_and(|z| z.re > 1e-9);
+            real(base, values)
+                && real(exponent, values)
+                && (exponent
+                    .as_number()
+                    .is_some_and(|n| n.as_integer().is_some())
+                    || positive())
+        }
+        _ => false,
+    }
+}
+
+/// Whether the function has a value there, as it does for finite arguments
+/// away from the points where it may be infinite or undefined.
+pub(super) fn exists(e: &Expr, values: &[(Expr, Expr)]) -> bool {
+    let number = |e: &Expr| within(e, values, &mut |_| None, ARGUMENT[3]);
+    let one = Complex64::from(1.0);
+    let away = |z: Complex64, from: Complex64| (z - from).norm() > 1e-6;
+    let pole = |c: Complex64| c.re < 0.5 && !away(c, c.re.round().into());
+    let Node::Func(f, args) = e.node() else {
+        return false;
+    };
+    if *f == Func::Hyper {
+        let (upper, lower, z) = crate::build::hyper_node::hyper_parts(args);
+        let upper = upper.iter().all(|a| number(a).is_some());
+        return upper
+            && lower.iter().all(|b| number(b).is_some_and(|b| !pole(b)))
+            && number(z).is_some_and(|z| away(z, one));
+    }
+    let Some(args) = args.iter().map(number).collect::<Option<Vec<_>>>() else {
+        return false;
+    };
+    match (f, &args[..]) {
+        (Func::Appellf1, &[_, _, _, c, x, y]) => {
+            !pole(c) && away(x, one) && away(y, one) && away(x, y)
+        }
+        (Func::EllipticK | Func::EllipticE, &[m]) => away(m, one),
+        (Func::Polylog, &[_, z]) => away(z, one),
+        (Func::EllipticPi, &[n, m]) => away(n, one) && away(m, one),
+        (Func::EllipticF | Func::EllipticE | Func::EllipticPi, &[.., phi, m]) => {
+            let square = phi.sin() * phi.sin();
+            away(m * square, one) && (args.len() < 3 || away(args[0] * square, one))
+        }
+        _ => false,
+    }
+}
+
+/// The functions other than `hyper`.
+fn by_quadrature(f: Func, args: &[Complex64]) -> Option<Value> {
+    let half_turn = Complex64::from(std::f64::consts::FRAC_PI_2);
+    match (f, args) {
+        (Func::Appellf1, &[a, b1, b2, c, x, y]) => {
+            series::appell(a, b1, b2, c, x, y).or_else(|| euler::appell(a, b1, b2, c, x, y))
+        }
+        (Func::EllipticK, &[m]) => elliptic::first(half_turn, m),
+        (Func::EllipticF, &[phi, m]) => elliptic::first(phi, m),
+        (Func::EllipticE, &[m]) => elliptic::second(half_turn, m),
+        (Func::EllipticE, &[phi, m]) => elliptic::second(phi, m),
+        (Func::EllipticPi, &[n, m]) => elliptic::third(n, half_turn, m),
+        (Func::EllipticPi, &[n, phi, m]) => elliptic::third(n, phi, m),
+        (Func::Polylog, &[s, z]) => polylog::value(s, z),
+        _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// About 1,800 values from mpmath: parameters of both signs, close to
+    /// integers, and complex; arguments inside the disk of the series, close
+    /// to 1, and past it beside and on the cut. The error is never more than its
+    /// bound, which is small for most of them.
+    #[test]
+    fn the_values_agree_with_mpmath() {
+        let (mut wrong, mut counts) = (vec![], std::collections::BTreeMap::new());
+        for line in include_str!("../../../tests/data/special_values.txt").lines() {
+            let (name, rest) = line.split_once(' ').unwrap();
+            let rest: Vec<f64> = rest.split(' ').map(|n| n.parse().unwrap()).collect();
+            let mut z: Vec<_> = rest.chunks(2).map(|z| Complex64::new(z[0], z[1])).collect();
+            let wanted = z.pop().unwrap();
+            let value = match name {
+                "2F1" => euler::hyper(z[0], z[1], z[2], z[3]),
+                "F1" => euler::appell(z[0], z[1], z[2], z[3], z[4], z[5]),
+                "EF" => by_quadrature(Func::EllipticF, &z),
+                "EE" => by_quadrature(Func::EllipticE, &z),
+                "EP" => by_quadrature(Func::EllipticPi, &z),
+                "ES" => by_quadrature(Func::EllipticF, &[z[0].asin(), z[1]]),
+                "EN" => by_quadrature(Func::EllipticPi, &[z[0], z[1].asin(), z[2]]),
+                "LI" => by_quadrature(Func::Polylog, &z),
+                _ => panic!("{line}"),
+            };
+            let count = counts.entry(name).or_insert([0, 0]);
+            count[1] += 1;
+            if let Some(value) = value {
+                count[0] += usize::from(value.error <= 1e-9 * wanted.norm());
+                if (value.z - wanted).norm() > value.error + f64::EPSILON * wanted.norm() {
+                    wrong.push(format!("{line}: {value:?}"));
+                }
+            }
+        }
+        println!("values found: {counts:?}");
+        assert!(wrong.is_empty(), "{} wrong: {wrong:#?}", wrong.len());
+        assert!(counts.values().all(|[found, all]| 2 * found > *all));
+    }
+}

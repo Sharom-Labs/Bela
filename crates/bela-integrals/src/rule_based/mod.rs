@@ -27,7 +27,7 @@ use crate::has;
 use crate::number::Number;
 
 pub(crate) mod choose;
-mod series;
+mod doubles;
 mod shorter;
 mod special_cases;
 mod tidy;
@@ -109,7 +109,7 @@ pub(crate) fn integrate_first(
 ) -> Result<Expr> {
     let exact = decimals.map_or(f, |d| &d.exact);
     let (result, stopped) = crate::interrupt::with_host_error(|| {
-        let answer = match attempt(c, exact, x) {
+        let answer = match attempt(c, exact, x, verify::antiderivative_by_rules) {
             Attempt::Answer(e) => Some(Ok(e)),
             Attempt::Candidate(rules, open, longer) => {
                 let methods = || suspended(|| others(exact));
@@ -149,14 +149,14 @@ fn rounded(c: &Context, decimals: &Decimals, x: &Expr, e: &Expr) -> Option<Expr>
     let rounded = decimals.rounded(c, e)?;
     let right = !decimals.can_be_checked()
         || within(RULES, || {
-            verify::antiderivative(c, &decimals.exact, x, &rounded)
+            verify::rounded_antiderivative(c, &decimals.exact, x, &rounded)
         }) == Some(true);
     right.then(|| decimals.whole(c, rounded))
 }
 
 /// An antiderivative by rules, right up to a piecewise constant.
 pub(crate) fn primitive(c: &Context, f: &Expr, x: &Expr) -> Option<Expr> {
-    match attempt(c, f, x) {
+    match attempt(c, f, x, verify::antiderivative) {
         Attempt::Answer(e) | Attempt::Candidate(e, ..) => Some(e),
         Attempt::Miss => None,
     }
@@ -186,7 +186,13 @@ enum Attempt {
     Miss,
 }
 
-fn attempt(c: &Context, f: &Expr, x: &Expr) -> Attempt {
+/// An answer by the rules that passes the check `right`.
+fn attempt(
+    c: &Context,
+    f: &Expr,
+    x: &Expr,
+    right: fn(&Context, &Expr, &Expr, &Expr) -> bool,
+) -> Attempt {
     let Some(engine) = ENGINE.get() else {
         return Attempt::Miss;
     };
@@ -200,7 +206,7 @@ fn attempt(c: &Context, f: &Expr, x: &Expr) -> Attempt {
         // An error raised while a rule was tried says nothing about the integral.
         let failed = crate::build::take_pending_error().is_some();
         let answer = found.filter(|a| !failed && supported(&a.primitive, usize::MAX))?;
-        let right = verify::antiderivative(c, f, x, &answer.primitive);
+        let right = right(c, f, x, &answer.primitive);
         right.then_some(answer)
     });
     let Some(RuleAnswer { primitive, nonzero }) = found.flatten() else {

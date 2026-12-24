@@ -1,0 +1,145 @@
+use super::*;
+
+/// Integrands and right antiderivatives, most with a function that double
+/// precision doesn't have everywhere.
+const RIGHT: [(&str, &str); 9] = [
+    ("sqrt(x**2)", "x*sqrt(x**2)/2"),
+    ("a/(x*sqrt(x**2))", "-a/sqrt(x**2)"),
+    ("log(1 - a*x)/x", "-polylog(2, a*x)"),
+    ("exp(a*x)/x", "Ei(a*x)"),
+    ("a*x**2/(1 - x)**2", "a*x**3*hyper((2, 3), (4,), x)/3"),
+    (
+        "(1 + a*x**2)**(1/3)*(1 + b*x**2)**(1/4)",
+        "x*appellf1(1/2, -1/3, -1/4, 3/2, -a*x**2, -b*x**2)",
+    ),
+    ("polylog(2, a*x)/x + b", "polylog(3, a*x) + b*x"),
+    ("sqrt(1 - a*sin(x)**2)", "elliptic_e(x, a)"),
+    (
+        "b*uppergamma(a, x)",
+        "b*(x*uppergamma(a, x) - uppergamma(a + 1, x))",
+    ),
+];
+
+/// 1 in one part of the line or of the parameters, and -1 in the other.
+const FLIPS: [&str; 6] = [
+    "sqrt(x**2)/x",
+    "-sqrt(x**2)/x",
+    "sqrt((x - 1)**2)/(x - 1)",
+    "sqrt((x + 4)**2)/(x + 4)",
+    "sqrt(a**2)/a",
+    "-sqrt(a**2)/a",
+];
+
+/// The work of both passes: from nearly none to that of a real check.
+const WORK: [(u64, u64); 5] = [
+    (0, 0),
+    (0, 100_000),
+    (20_000, 100_000),
+    (100_000, THOROUGH),
+    (VALUES, THOROUGH),
+];
+
+/// An answer that is right in all parts but one is never accepted, however
+/// little work the check may do; some right ones are, by the second pass too.
+#[test]
+fn wrong_in_one_region_is_never_accepted() {
+    let c = Context::new();
+    crate::test_support::install_subsystems();
+    let parse = |s: &str| bela_parsing::sympy::parse_expr(&c, s).unwrap();
+    let x = c.symbol("x");
+    let (mut wrong, mut right) = (0, [0; WORK.len()]);
+    for (f, primitive) in RIGHT {
+        let (f, primitive) = (parse(f), parse(primitive));
+        let check = |e: &Expr, work| confirmed(&c, &f, &x, e, DIRECTIONS, Some(work), 0.0);
+        for (count, work) in right.iter_mut().zip(WORK) {
+            *count += usize::from(check(&primitive, work));
+        }
+        for flip in FLIPS {
+            let flip = parse(flip);
+            // A flip of a parameter that isn't there changes nothing.
+            if !crate::has(&flip, &x) && !crate::has(&f, &c.symbol("a")) {
+                continue;
+            }
+            let broken = c.mul_(vec![flip.clone(), primitive.clone()]);
+            for work in [WORK[1], WORK[2], WORK[4]] {
+                assert!(!check(&broken, work), "{f}: {broken} with {work:?}");
+                wrong += 1;
+            }
+        }
+    }
+    println!("{wrong} wrong answers refused, right ones accepted: {right:?}");
+    assert!(right[4] >= 7 && right[3] >= 5, "{right:?}");
+}
+
+/// `log(x)` isn't real for `x < 0`, but its derivative is `1/x` there too.
+#[test]
+fn a_complex_constant_is_no_reason_to_refuse() {
+    let c = Context::new();
+    crate::test_support::install_subsystems();
+    let x = c.symbol("x");
+    let f = bela_parsing::sympy::parse_expr(&c, "1/x").unwrap();
+    let log = bela_parsing::sympy::parse_expr(&c, "log(2*x)").unwrap();
+    assert!(antiderivative_by_rules(&c, &f, &x, &log));
+}
+
+/// The size of the integrand makes no difference: a wrong derivative of 1e-12
+/// is as wrong as one of 1.
+#[test]
+fn small_integrands_are_compared_by_their_size() {
+    let c = Context::new();
+    crate::test_support::install_subsystems();
+    let parse = |s: &str| bela_parsing::sympy::parse_expr(&c, s).unwrap();
+    let x = c.symbol("x");
+    for scale in ["10**(-12)", "10**(-40)", "10**30"] {
+        for (f, right, wrong) in [
+            ("x*exp(x)", "(x - 1)*exp(x)", "(x - 2)*exp(x)"),
+            (
+                "log(1 - x)/x",
+                "-polylog(2, x)",
+                "-polylog(2, x) + log(x)/1000",
+            ),
+            ("1/(x**2 + 1)", "atan(x)", "atan(x) + x/10**6"),
+        ] {
+            let [f, right, wrong] = [f, right, wrong].map(|e| parse(&format!("{scale}*({e})")));
+            for check in [antiderivative, antiderivative_by_rules] {
+                assert!(check(&c, &f, &x, &right), "{right} for {f}");
+                assert!(!check(&c, &f, &x, &wrong), "{wrong} for {f}");
+            }
+        }
+    }
+}
+
+/// The antiderivative has the right derivative, but for a negative
+/// discriminant `R**2` the arguments are real only up to rounding, and its
+/// value jumps from one point of the real line to the next.
+const JUMPS: &str = "\
+    (-sqrt(2)*sqrt(a*(d/x**2 + e)/(2*a*e - b*d - d*R))*sqrt(-a*(a/x**4 + b/x**2 + \
+    c)/(-4*a*c + b**2))*R*sqrt(a + b*x**2 + \
+    c*x**4)*elliptic_f(asin(sqrt(2)*sqrt((2*a/x**2 + b + R)/R)/2), -2*d*R/(2*a*e - \
+    b*d - d*R))/(2*x*(a/x**4 + b/x**2 + c)) + x*(d/x**2 + e)*sqrt(a + b*x**2 + \
+    c*x**4)/(2*e) - sqrt(2)*sqrt(-a*(a/x**4 + b/x**2 + c)/(-4*a*c + \
+    b**2))*R*(d/x**2 + e)*sqrt(a + b*x**2 + \
+    c*x**4)*elliptic_e(asin(sqrt(2)*sqrt((2*a/x**2 + b + R)/R)/2), -2*d*R/(2*a*e - \
+    b*d - d*R))/(4*e*x*sqrt(a*(d/x**2 + e)/(2*a*e - b*d - d*R))*(a/x**4 + b/x**2 + \
+    c)) + sqrt(2)*(b*e - c*d)*sqrt(d/x**2 + e)*sqrt(2*a*(d/x**2 + e)/(-2*a*e + \
+    d*(b - R)) + 1)*sqrt(2*a*(d/x**2 + e)/(-2*a*e + d*(b + R)) + 1)*sqrt(a + \
+    b*x**2 + c*x**4)*sqrt(2*a/x**2 + b - R)*sqrt(2*a/x**2 + b + \
+    R)*elliptic_pi(-(-2*a*e + d*(b + R))/(2*a*e), asin(sqrt(2)*sqrt(-a/(-2*a*e + \
+    d*(b + R)))*sqrt(d/x**2 + e)), (-2*a*e + d*(b + R))/(-2*a*e + d*(b - \
+    R)))/(4*e**2*x*sqrt(-a/(-2*a*e + d*(b + R)))*sqrt(2*a*(d/x**2 + e)/d + (-2*a*e \
+    + d*(b - R))/d)*sqrt(2*a*(d/x**2 + e)/d + (-2*a*e + d*(b + R))/d)*(a/x**4 + \
+    b/x**2 + c)))/sqrt(d + e*x**2)";
+
+#[test]
+fn an_answer_that_jumps_by_rounding_is_refused() {
+    let c = Context::new();
+    crate::test_support::install_subsystems();
+    let parse = |s: &str| bela_parsing::sympy::parse_expr(&c, s).unwrap();
+    let x = c.symbol("x");
+    let f = parse("sqrt(a + b*x**2 + c*x**4)/sqrt(d + e*x**2)");
+    let jumps = parse(&JUMPS.replace('R', "sqrt(-4*a*c + b**2)"));
+    assert!(!antiderivative_by_rules(&c, &f, &x, &jumps));
+    // A constant that isn't real is no jump.
+    let log = parse("log(-3*x**2)/2");
+    assert!(antiderivative_by_rules(&c, &parse("1/x"), &x, &log));
+}
