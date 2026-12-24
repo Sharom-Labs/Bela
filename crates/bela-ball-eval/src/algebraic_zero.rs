@@ -14,6 +14,10 @@ use bela_core::{Expr, Func, Node, Number, Special};
 
 /// The largest precision, in bits, that a proof may need.
 const MAX_BITS: f64 = 5_000.0;
+/// The same for a question about a fact, which constructors ask.
+const FACT_BITS: f64 = 1_000.0;
+/// The precisions at which a number is tried that may not be zero.
+const TRIED: [f64; 3] = [64.0, 256.0, 1024.0];
 const MAX_NODES: usize = 600;
 
 /// Binary logarithms of the bounds `u` and `l`.
@@ -322,6 +326,14 @@ fn value(nodes: &[Expr], bounds: &Bounds, bits: f64) -> Result<C, Stop> {
     let p = Precision::new(bits.ceil() as u32)?;
     let mut values: HashMap<&Expr, C> = HashMap::new();
     for e in nodes {
+        // About the cost of an elementary function.
+        bela_par::work::charge_with(|| {
+            let words = 1 + bits as usize / 64;
+            8 * words * words
+        });
+        if bela_par::work::stop_now() {
+            return Err(Stop::Never);
+        }
         let get = |e: &Expr| values.get(e).ok_or(Stop::Never);
         let v = match e.node() {
             Node::Number(n) => {
@@ -389,19 +401,26 @@ pub fn algebraic_zero(e: &Expr) -> std::result::Result<Option<bool>, ()> {
         let _ = bounds.add(n);
     }
     let (separation, _) = bounds.separation(e).ok_or(())?;
+    let most = if bela_core::ext::certified_sign::asked_for_a_fact() {
+        FACT_BITS
+    } else {
+        MAX_BITS
+    };
     // A number that is not zero shows it long before.
-    let mut bits = (separation + 128.0).min(1024.0);
+    let mut tried = TRIED.iter().filter(|bits| **bits < separation + 128.0);
+    let mut next = || tried.next().copied().unwrap_or(separation + 128.0);
+    let mut bits = next();
     loop {
+        if !(bits <= most) {
+            return Ok(None);
+        }
         match value(&nodes, &bounds, bits) {
             Ok(v) => match is_zero(&v, separation).map_err(|_| ())? {
                 Some(zero) => return Ok(Some(zero)),
-                None => bits = (separation + 128.0).max(1.5 * bits),
+                None => bits = next().max(1.5 * bits),
             },
             Err(Stop::Bits(more)) if more > bits => bits = more,
             Err(_) => return Err(()),
-        }
-        if !(bits <= MAX_BITS) {
-            return Ok(None);
         }
     }
 }
@@ -413,6 +432,22 @@ mod tests {
 
     fn root(c: &Context, e: &Expr, q: i64) -> Expr {
         c.pow_(e, &c.rational(1, q).unwrap())
+    }
+
+    /// Its value isn't real, though a proof for one that is would take more
+    /// bits than there may be.
+    #[test]
+    fn a_number_that_is_not_zero_shows_it_at_once() {
+        let c = Context::new();
+        let part = |n, i| c.mul_(vec![c.rational(n, 13).unwrap(), i]);
+        let z = c.add_(vec![part(5, c.int(1)), part(4, c.imaginary_unit())]);
+        let e = c.pow_(&z, &c.rational(27, 1009).unwrap());
+        let im = c.intern(Node::Func(Func::Im, vec![e].into()));
+        let (zero, used) = bela_par::work::limited(100_000, || algebraic_zero(&im));
+        assert_eq!(zero, Ok(Some(false)));
+        assert!(used.is_some());
+        let (_, used) = bela_par::work::limited(10, || algebraic_zero(&im));
+        assert!(used.is_none());
     }
 
     #[test]

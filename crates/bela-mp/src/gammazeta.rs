@@ -33,9 +33,14 @@ fn int(v: impl Into<Int>) -> Int {
 }
 
 fn lock<T>(m: &'static OnceLock<Mutex<T>>, init: fn() -> T) -> MutexGuard<'static, T> {
-    m.get_or_init(|| Mutex::new(init()))
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
+    let m = m.get_or_init(|| Mutex::new(init()));
+    m.lock().unwrap_or_else(|poisoned| {
+        // Left in the middle of an update, by a stopped computation.
+        let mut cache = poisoned.into_inner();
+        *cache = init();
+        m.clear_poison();
+        cache
+    })
 }
 
 /// Python's `a // b`.

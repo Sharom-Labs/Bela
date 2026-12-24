@@ -9,7 +9,7 @@ use crate::mpf::mpf_ceil;
 
 use super::super::ctx::{Er, PrecGuard, R, RND, add_prec, prec, value_err};
 use super::super::elem::{power, sqrt};
-use super::super::elem_extra::{acos, acosh, conj, isnormal, root};
+use super::super::elem_extra::{acos, acosh, conj, isnormal, nint, root};
 use super::super::polylog::quad;
 use super::super::value::V;
 
@@ -150,43 +150,46 @@ fn rj_ok(x: &V, y: &V, z: &V, p: &V) -> R<bool> {
     Ok(false)
 }
 
-/// Where to start Carlson's algorithm for arguments that are not
-/// [`rj_ok`]: past every singularity, off the real axis, and on the side that
-/// crosses no branch cut (mpmath's choice).
+/// Where to start Carlson's algorithm for arguments that are not [`rj_ok`]:
+/// past every singularity, on a line from 0 that has the same ones above it as
+/// the real axis, and is as far as it can be from their directions.
 fn rj_start(arguments: [&V; 4]) -> R<V> {
     let least = arguments
         .iter()
         .map(|t| real(t))
         .reduce(|a, b| if b.lt(&a) { b } else { a })
         .expect("four arguments");
-    let all = |upper: bool| {
-        arguments
-            .iter()
-            .all(|t| real(t).gti(0) || imag(t).gei(0) == upper)
-    };
-    let margin = if all(true) {
-        V::one()
-    } else if all(false) {
-        -V::one()
-    } else {
-        let mut margin = V::one();
-        for t in arguments {
-            let half = imag(t).abs() * V::f(0.5);
-            if imag(t).lti(0) && !real(t).gti(0) && half.lt(&margin) {
-                margin = half;
-            }
-        }
-        margin
-    };
     let least = (-least).mpf().expect("a real part");
-    let past = V::R(mpf_ceil(&least, prec(), RND));
-    Ok(past + 1 + margin * V::j())
+    let past = V::R(mpf_ceil(&least, prec(), RND)) + 1;
+    let widest = std::f64::consts::FRAC_PI_2;
+    let (mut below, mut above) = (-widest, widest);
+    for t in arguments.iter().filter(|t| !t.is_zero()) {
+        // The singularity is at -t; one on the axis counts as below it.
+        let size = t.abs();
+        let part = |x: &V| -> R<f64> {
+            Ok(x.div(&size)?
+                .mpf()
+                .map_or(0.0, |x| crate::mpf::to_float(&x, RND)))
+        };
+        let angle = part(&imag(t))?.abs().atan2(-part(&real(t))?);
+        if imag(t).lti(0) {
+            above = above.min(angle);
+        } else {
+            below = below.max(-angle);
+        }
+    }
+    let slope = f64::midpoint(below, above)
+        .clamp(-widest / 2.0, widest / 2.0)
+        .tan();
+    Ok(&past + V::f(slope) * &past * V::j())
 }
 
-/// How often an interval of the initial integration is halved.
-const DEEPEST: usize = 8;
+/// How often an interval of the initial integration is divided.
+const DEEPEST: usize = 16;
 
-/// The part of `R_J` from 0 to `end`, along the straight line.
+/// The part of `R_J` from 0 to `end`, along the straight line, for arguments
+/// of which the largest is about 1. Then the value isn't much smaller, as the
+/// quadrature needs, whose error is absolute.
 fn rj_initial(x: &V, y: &V, z: &V, p: &V, end: &V) -> R<V> {
     // By the square root of the distance, since one argument may be 0.
     let f = |u: &V| {
@@ -196,15 +199,30 @@ fn rj_initial(x: &V, y: &V, z: &V, p: &V, end: &V) -> R<V> {
     };
     let point = |t: f64| V::f(t).mpf().expect("a real number");
     let mut total = V::zero();
-    // Halves of an interval on which the estimate of the error is large, since
+    // The arguments can be of very different sizes: near 0 the scale is that
+    // of the smallest.
+    let size = end.magf();
+    let mut first = 0.5;
+    for t in [x, y, z, p] {
+        if !t.is_zero() {
+            first = f64::min(first, ((t.magf() - size) / 2.0).exp2());
+        }
+    }
+    let first = first.max(f64::MIN_POSITIVE);
+    // Parts of an interval on which the estimate of the error is large, since
     // a singularity is near.
-    let mut open = vec![(0.0, 0.5, 0), (0.5, 1.0, 0)];
+    let mut open = vec![(0.0, first, 0), (first, 1.0, 0)];
     while let Some((a, b, depth)) = open.pop() {
         let (value, error) = quad(f, &point(a), &point(b))?;
-        if error.lt(&(value.abs() * V::eps() * (1 << 20))) {
+        let size = pymax(&[value.abs(), V::one()]);
+        if error.lt(&(size * V::eps() * (1 << 20))) {
             total = total + value;
         } else if depth < DEEPEST {
-            let middle = (a + b) / 2.0;
+            let middle = if a > 0.0 && b > 4.0 * a {
+                a.sqrt() * b.sqrt()
+            } else {
+                (a + b) / 2.0
+            };
             open.push((a, middle, depth + 1));
             open.push((middle, b, depth + 1));
         } else {
@@ -230,13 +248,67 @@ fn rj_calc(x: &V, y: &V, z: &V, p: &V, r: &V) -> R<V> {
     if [x, y, z].iter().filter(|t| t.is_zero()).count() > 1 {
         return Ok(V::inf());
     }
-    if !rj_ok(x, y, z, p)? {
-        let end = rj_start([x, y, z, p])?;
-        let initial = rj_initial(x, y, z, p, &end)?;
-        let rest = rj_duplication(&(x + &end), &(y + &end), &(z + &end), &(p + &end), r)?;
-        return Ok(initial + rest);
+    if rj_ok(x, y, z, p)? {
+        return rj_duplication(x, y, z, p, r);
     }
-    rj_duplication(x, y, z, p, r)
+    if let Some(value) = rj_other_branch(x, y, z, p)? {
+        return Ok(value);
+    }
+    rj_by_path(x, y, z, p, r)
+}
+
+/// `R_J` for all arguments: the integral up to a point from which Carlson's
+/// algorithm is right, and the rest by that algorithm.
+fn rj_by_path(x: &V, y: &V, z: &V, p: &V, r: &V) -> R<V> {
+    // `R_J` is homogeneous, of degree -3/2.
+    let largest = [x, y, z, p]
+        .iter()
+        .map(|t| t.magf())
+        .fold(f64::MIN, f64::max);
+    let half = (largest / 2.0).ceil();
+    let half = if half.abs() < 1e15 { half as i64 } else { 0 };
+    let scale = V::int(2).pow(&V::int(-2 * half))?;
+    let (x, y, z, p) = (&(x * &scale), &(y * &scale), &(z * &scale), &(p * &scale));
+    let end = rj_start([x, y, z, p])?;
+    let initial = rj_initial(x, y, z, p, &end)?;
+    let rest = rj_duplication(&(x + &end), &(y + &end), &(z + &end), &(p + &end), r)?;
+    Ok((initial + rest) * V::int(2).pow(&V::int(-3 * half))?)
+}
+
+/// The precision at which [`rj_other_branch`] integrates.
+const BRANCH_BITS: i64 = 64;
+
+/// `R_J` by Carlson's algorithm where that may be on another branch. Only the
+/// logarithms in it can be, and the period of each is a multiple of
+/// `3*pi/sqrt((p - x)*(p - y)*(p - z))`, the residue at the pole. So a value
+/// with few digits tells how many of these are missing. `None` if it doesn't.
+fn rj_other_branch(x: &V, y: &V, z: &V, p: &V) -> R<Option<V>> {
+    let period = || -> R<V> {
+        let delta = (p - x) * (p - y) * (p - z);
+        (3 * V::pi().pos()).div(&sqrt(&delta)?)
+    };
+    let guard = PrecGuard::new();
+    if guard.orig() <= 2 * BRANCH_BITS {
+        return Ok(None);
+    }
+    add_prec(BRANCH_BITS - guard.orig());
+    let r = V::eps() * 1024;
+    let rough = rj_by_path(x, y, z, p, &r)?;
+    let missing = (&rough - rj_duplication(x, y, z, p, &r)?).div(&period()?)?;
+    let count = nint(&missing.re())?;
+    if !(&missing - &count).abs().lt(&V::f(1e-6)) {
+        return Ok(None);
+    }
+    // The bits that cancel between the two terms.
+    let lost = match ((&count * period()?).mag(), rough.mag()) {
+        (Some(term), Some(value)) => crate::mpf::precision(&(term - value))?.max(0),
+        _ => 0,
+    };
+    drop(guard);
+    let _guard = PrecGuard::new();
+    add_prec(lost);
+    let value = rj_duplication(x, y, z, p, &(V::eps() * 1024))?;
+    Ok(Some(value + count * period()?))
 }
 
 /// Carlson's algorithm for `R_J`, for arguments where it is right.

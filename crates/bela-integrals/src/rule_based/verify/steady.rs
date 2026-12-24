@@ -8,7 +8,7 @@ use num_complex::Complex64;
 use super::segment::gauss;
 use super::value::{Evaluated, value};
 use super::{Check, Point, allowed, number};
-use crate::expr::Expr;
+use crate::expr::{Expr, Func, Node};
 use crate::hash::ExprMap;
 #[allow(unused_imports)]
 use crate::prelude::*;
@@ -23,6 +23,17 @@ const EVALUATIONS: usize = 200;
 /// A jump is larger than this next to the values.
 const JUMP: f64 = 1e-6;
 
+/// Whether `e` has an incomplete elliptic integral. It has no value where it
+/// can't be found out on which side of a cut the amplitude is.
+fn has_incomplete_elliptic(e: &Expr) -> bool {
+    super::super::super::has_node(e, |n| match n.node() {
+        Node::Func(Func::EllipticF, _) => true,
+        Node::Func(Func::EllipticE, args) => args.len() == 2,
+        Node::Func(Func::EllipticPi, args) => args.len() == 3,
+        _ => false,
+    })
+}
+
 /// Whether no two close values of the answer differ by something else than the
 /// integral between them, for any of the `choices` of real parameters. A choice
 /// where the side of a cut stays open and nothing can be compared is one doubt
@@ -36,6 +47,7 @@ pub(super) fn keeps_to_one_branch(
     let Check {
         c, f, x, primitive, ..
     } = *check;
+    let elliptic = has_incomplete_elliptic(primitive);
     for at in choices {
         let mut evaluated = Evaluated::new(EVALUATIONS, work);
         let (mut undecided, mut compared) = (false, false);
@@ -56,8 +68,13 @@ pub(super) fn keeps_to_one_branch(
                 let p = (place.0 * STEP.1 + k * STEP.0 * place.2, 0, d);
                 at.insert(x.clone(), number(c, p));
                 evaluated.cheaply = false;
+                evaluated.expensive = false;
                 let here = value(c, primitive, at, &mut evaluated);
                 let Some(here) = here else {
+                    if elliptic && !evaluated.expensive {
+                        // The side of a cut is open.
+                        return false;
+                    }
                     break;
                 };
                 if let Some((q, there)) = before {

@@ -15,6 +15,7 @@ pub(super) fn borwein_coefficients(n: i64) -> Vec<Int> {
     let mut s = Int::one();
     ds[0] = Int::one();
     for i in 1..=n {
+        crate::int::may_stop(2 * n);
         d = d * 4 * int(n + i - 1) * int(n - i + 1);
         d = fdiv(&d, &int((2 * i) * (2 * i - 1)));
         s += &d;

@@ -5,7 +5,7 @@
 use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock};
 
-use super::ctx::{Er, PrecGuard, R, RND, prec, set_prec, value_err};
+use super::ctx::{PrecGuard, R, RND, go_on, prec, set_prec, value_err};
 use super::elem::{bernoulli, exp, fac, fadd, fneg_exact, gamma, harmonic, ln, sin, wrap};
 use super::gammainc::gammainc_v;
 use super::value::V;
@@ -19,15 +19,57 @@ use crate::quadrature::{QVal, quadts};
 /// Count one term of a series as work; an error once the work is used up.
 /// Near the unit circle a series can need millions of terms.
 fn count_term() -> R<()> {
-    if bela_par::work::stop() {
-        return Err(Er::NoConv("work limit reached"));
-    }
+    go_on()?;
     bela_par::work::charge_with(|| 4 * (1 + (prec() / 256).unsigned_abs() as usize));
     Ok(())
 }
 
+/// The size of the largest term of a sum: what the sum loses is its distance
+/// from there.
+struct Largest(f64);
+impl Largest {
+    fn add(&mut self, term: &V) {
+        if !term.is_zero() {
+            self.0 = self.0.max(term.magf());
+        }
+    }
+}
+
+/// Bits beyond the working precision with which a sum starts.
+const GUARD: i64 = 10;
+/// A sum that needs more than these is taken as it is.
+const MOST_GUARD: i64 = 1 << 16;
+
+/// `sum(..)`, again with more bits as long as terms that cancel cost a part of
+/// the result more bits than it has to spare.
+fn without_loss(sum: impl Fn(&mut Largest) -> R<V>) -> R<V> {
+    let target = prec();
+    let _guard = PrecGuard::new();
+    let mut extra = GUARD;
+    loop {
+        set_prec(target + extra);
+        let mut largest = Largest(f64::NEG_INFINITY);
+        let value = sum(&mut largest)?;
+        let loss = |part: &V| (largest.0 - part.magf()).ceil();
+        let (whole, parts) = match value.cv() {
+            V::C((re, im)) => {
+                let (re, im) = (loss(&V::R(re)), loss(&V::R(im)));
+                (re.min(im), re.max(im))
+            }
+            real => (loss(&real), loss(&real)),
+        };
+        // A part that stays as small as the rounding is 0.
+        let rounding = extra >= target && parts > (extra + target / 2) as f64;
+        let needed = if rounding { whole } else { parts };
+        if !needed.is_finite() || needed <= (extra - GUARD / 2) as f64 || extra > MOST_GUARD {
+            return Ok(value);
+        }
+        extra = (needed as i64 + GUARD).max(2 * extra);
+    }
+}
+
 /// `polylog_series(ctx, s, z)`.
-fn polylog_series(s: &V, z: &V) -> R<V> {
+fn polylog_series(s: &V, z: &V, largest: &mut Largest) -> R<V> {
     let tol = V::eps().pos();
     let mut l = V::zero();
     let mut k: i64 = 1;
@@ -35,6 +77,7 @@ fn polylog_series(s: &V, z: &V) -> R<V> {
     loop {
         count_term()?;
         let term = zk.div(&V::int(k).pow(s)?)?;
+        largest.add(&term);
         l = &l + &term;
         if term.abs().lt(&tol) {
             return Ok(l);
@@ -82,25 +125,27 @@ fn twopij() -> V {
 }
 
 /// `polylog_continuation(ctx, n, z)`.
-fn polylog_continuation(n: i64, z: &V) -> R<V> {
+fn polylog_continuation(n: i64, z: &V, largest: &mut Largest) -> R<V> {
     if n < 0 {
         return Ok(z * V::int(0));
     }
     let tpj = twopij();
     let c = (-tpj.pow(&V::int(n))?).div(&fac(&V::int(n))?)?;
     let mut a = c * bernpoly(n, &ln(z)?.div(&tpj)?)?;
+    largest.add(&a);
     if z.is_real_type() && z.lti(0) {
         a = a.re_();
     }
     if z.im_().lti(0) || (z.im_().eqi(0) && z.re_().gei(1)) {
         let t = (&tpj * ln(z)?.pow(&V::int(n - 1))?).div(&fac(&V::int(n - 1))?)?;
+        largest.add(&t);
         a = a - t;
     }
     Ok(a)
 }
 
 /// `polylog_unitcircle(ctx, n, z)`.
-fn polylog_unitcircle(n: i64, z: &V) -> R<V> {
+fn polylog_unitcircle(n: i64, z: &V, largest: &mut Largest) -> R<V> {
     let tol = V::eps().pos();
     let mut l;
     if n > 1 {
@@ -115,6 +160,7 @@ fn polylog_unitcircle(n: i64, z: &V) -> R<V> {
                 if term.truthy() && term.abs().lt(&tol) {
                     break;
                 }
+                largest.add(&term);
                 l = &l + &term;
             }
             logmz = &logmz * &logz;
@@ -122,9 +168,12 @@ fn polylog_unitcircle(n: i64, z: &V) -> R<V> {
         }
         let lz = ln(z)?;
         let c = lz.pow(&V::int(n - 1))?.div(&fac(&V::int(n - 1))?)?;
-        l = &l + c * (harmonic(&V::int(n - 1))? - ln(&-ln(z)?)?);
+        let term = c * (harmonic(&V::int(n - 1))? - ln(&-ln(z)?)?);
+        largest.add(&term);
+        l = &l + term;
     } else if n < 1 {
         l = fac(&V::int(-n))? * (-ln(z)?).pow(&V::int(n - 1))?;
+        largest.add(&l);
         let logz = ln(z)?;
         let mut logkz = V::one();
         let mut k: i64 = 0;
@@ -136,6 +185,7 @@ fn polylog_unitcircle(n: i64, z: &V) -> R<V> {
                 if term.abs().lt(&tol) {
                     break;
                 }
+                largest.add(&term);
                 l = &l - &term;
             }
             logkz = &logkz * &logz;
@@ -151,17 +201,27 @@ fn polylog_unitcircle(n: i64, z: &V) -> R<V> {
 }
 
 /// `polylog_general(ctx, s, z)`.
-fn polylog_general(s: &V, z: &V) -> R<V> {
+fn polylog_general(s: &V, z: &V, largest: &mut Largest) -> R<V> {
     let _workspace = super::zeta_lib::ZetaWorkspace::new();
     let mut v = V::zero();
     let u = ln(z)?;
-    if !u.abs().lti(5) {
+    // The series below takes a zeta value for each term, and each is smaller
+    // by abs(u)/(2*pi) only.
+    let negative = z.is_real_type() && z.lti(0);
+    if negative || !u.abs().lti(2) {
         let j = V::j();
         let v = 1 - s;
         let y = ln(&-z)?.div(&(2 * V::pi() * &j))?;
         let t1 = j.pow(&v)? * zeta(&v, &(V::f(0.5) + &y))?;
         let t2 = j.pow(&-&v)? * zeta(&v, &(V::f(0.5) - &y))?;
-        return (gamma(&v)? * (t1 + t2)).div(&(2 * V::pi()).pow(&v)?);
+        let factor = gamma(&v)?.div(&(2 * V::pi()).pow(&v)?)?;
+        let (t1, t2) = (t1 * &factor, t2 * &factor);
+        largest.add(&t1);
+        largest.add(&t2);
+        let value = t1 + t2;
+        // The two terms are conjugate for real arguments.
+        let real = negative && s.is_real_type();
+        return Ok(if real { value.re_() } else { value });
     }
     let mut t = V::int(1);
     let mut k: i64 = 0;
@@ -171,12 +231,15 @@ fn polylog_general(s: &V, z: &V) -> R<V> {
         if term.abs().lt(&V::eps()) {
             break;
         }
+        largest.add(&term);
         v = &v + &term;
         k += 1;
         t = &t * &u;
         t = t.div(&V::int(k))?;
     }
-    Ok(gamma(&(1 - s))? * (-&u).pow(&(s - 1))? + v)
+    let singular = gamma(&(1 - s))? * (-&u).pow(&(s - 1))?;
+    largest.add(&singular);
+    Ok(singular + v)
 }
 
 /// `Li_1(z) = -log(1 - z)`, accurate to the working precision relative
@@ -220,20 +283,23 @@ pub(crate) fn polylog(s: &V, z: &V) -> R<V> {
             return Ok(&z * phi);
         }
         let absz = z.abs();
-        if absz.le(&V::f(0.75)) || (!s.isint() && absz.lt(&V::f(0.9))) {
-            return polylog_series(&s, &z);
-        }
-        if absz.ge(&V::f(1.4)) && s.isint() {
-            let sign = V::int(-1).pow(&(&s + 1))?;
+        let inside = absz.le(&V::f(0.75)) || (!s.isint() && absz.lt(&V::f(0.9)));
+        let outside = absz.ge(&V::f(1.4));
+        without_loss(|largest| {
+            if inside {
+                return polylog_series(&s, &z, largest);
+            }
+            if !s.isint() {
+                return polylog_general(&s, &z, largest);
+            }
             let n = s.re().to_i64()?;
-            return Ok(
-                sign * polylog_series(&s, &V::int(1).div(&z)?)? + polylog_continuation(n, &z)?
-            );
-        }
-        if s.isint() {
-            return polylog_unitcircle(s.re().to_i64()?, &z);
-        }
-        polylog_general(&s, &z)
+            if outside {
+                let sign = V::int(-1).pow(&(&s + 1))?;
+                let series = polylog_series(&s, &V::int(1).div(&z)?, largest)?;
+                return Ok(sign * series + polylog_continuation(n, &z, largest)?);
+            }
+            polylog_unitcircle(n, &z, largest)
+        })
     })
 }
 
@@ -304,9 +370,7 @@ fn quad_0_inf<F: Fn(&V) -> R<V>>(f: F) -> R<V> {
 pub(super) fn quad<F: Fn(&V) -> R<V>>(f: F, a: &Mpf, b: &Mpf) -> R<(V, V)> {
     let p = prec();
     let mut g = |x: &Mpf, wp: i64| -> R<QVal> {
-        if bela_par::work::stop() {
-            return Err(Er::NoConv("work limit reached"));
-        }
+        go_on()?;
         // A few elementary functions at each node.
         bela_par::work::charge_with(|| 64 * (1 + (wp / 256).unsigned_abs() as usize));
         let _g = PrecGuard::new();

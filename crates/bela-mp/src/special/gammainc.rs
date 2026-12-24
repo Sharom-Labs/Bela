@@ -34,6 +34,11 @@ pub(crate) fn gammainc_v(z: &V, a: Option<&V>, b: Option<&V>, regularized: bool)
     if a.eq(&b) {
         return Ok(V::zero());
     }
+    if !lower_modified && !b.isinf() {
+        // Also from 0 to the left, where mpmath goes through the upper
+        // function and back without end.
+        return lower_gamma(&z, &b, regularized);
+    }
     if a.re().gt(&b.re()) {
         return Ok(-gammainc_v(&z, Some(&b), Some(&a), regularized)?);
     }

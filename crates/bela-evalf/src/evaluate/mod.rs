@@ -17,6 +17,7 @@
 mod arithmetic;
 mod complex_parts;
 mod conversions;
+mod cut_side;
 mod direct_evaluation;
 mod elementary;
 mod function_accuracy;
@@ -36,12 +37,13 @@ use precision::{
 mod mpmath;
 use mpmath::MpNum;
 
-use num_traits::{Signed, Zero};
 use bela_mp::elefun as ef;
 use bela_mp::int::{Int, bitcount};
 use bela_mp::mpc::{self as mc, Mpc};
 use bela_mp::mpf::{self as mp, Mpf, Rnd};
+use num_traits::{Signed, Zero};
 
+use bela_core as kernel;
 use kernel::build::evalf as evalf_ceiling;
 use kernel::build::evalf::{
     Chop, EvalfDictOptions, EvalfError, EvalfOptions, EvalfParts, EvalfQuad, EvalfRequest,
@@ -50,7 +52,6 @@ use kernel::build::evalf::{
 };
 use kernel::build::num::Coeff;
 use std::ops::Deref;
-use bela_core as kernel;
 
 // Carry the same single context pointer in recursive calls as the kernel
 // implementation did; a borrowed wrapper would add a pointer load.
@@ -347,7 +348,12 @@ impl Evaluator<'_> {
                         unsupported_slot().with(|c| std::mem::replace(&mut *c.borrow_mut(), outer));
                 }
             });
-            self.evalf_top(e, n, options)
+            kernel::interrupt::stoppable(|| self.evalf_top(e, n, options)).unwrap_or_else(|error| {
+                // What was cut short may have left an error behind.
+                let _ = kernel::build::take_pending_error();
+                kernel::build::defer_error(error);
+                Err(EvalfError::Value("interrupted".into()))
+            })
         };
         match mine {
             Some(m) => Err(EvalfError::NotImplemented(m)),
@@ -506,6 +512,9 @@ impl Evaluator<'_> {
                 o.maxprec = hit.after_maxprec;
                 return Ok(value);
             }
+        }
+        if prec > 256 && bela_par::work::stop_now() {
+            return Err(Fail::NotImpl);
         }
         // More digits take longer, about with the square of their number.
         bela_par::work::charge_with(|| (prec.clamp(0, 1 << 20) as usize / 256).pow(2));
@@ -767,6 +776,13 @@ impl Evaluator<'_> {
 
     /// `x._eval_evalf(prec)`.
     pub fn eval_evalf(self, x: &Expr, prec: i64) -> Option<Expr> {
+        if x.args().is_empty() {
+            return self.eval_evalf_level(x, prec);
+        }
+        kernel::recursion::nested_or(|| None, || self.eval_evalf_level(x, prec))
+    }
+
+    fn eval_evalf_level(self, x: &Expr, prec: i64) -> Option<Expr> {
         // Numerical failures are sticky until the enclosing Result boundary.
         // In particular, an associative evaluation must not start evaluating
         // later factors after an earlier one has raised: they can be far

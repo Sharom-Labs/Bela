@@ -29,6 +29,14 @@ from support.adoptions.solver_kernel_adoptions import solver_kernel_expected
 )
 @pytest.mark.parametrize("flags", ["", "dict=True", "set=True"])
 def test_empty_output_errors(source, flags, sympy_reference):
+    if source == "p+lowergamma(0,log(r))":
+        # SymPy raises a ValueError when it evaluates the function at its pole.
+        ns = {name: sympy_bela.Symbol(name) for name in "xpr"}
+        f = ns["p"] + sympy_bela.lowergamma(0, sympy_bela.log(ns["r"]))
+        solutions = eval(f"solve(f, x, {flags})", {**public(sympy_bela), **ns, "f": f})
+        assert solutions == (([ns["x"]], set()) if flags == "set=True" else [])
+        return
+
     def run(module):
         if module is sympy:
             from sympy.core.cache import clear_cache

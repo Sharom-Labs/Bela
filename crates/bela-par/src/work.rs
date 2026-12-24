@@ -31,6 +31,47 @@ thread_local! {
 /// The host is asked once in so many calls of [`stop`].
 const POLL: u32 = 1024;
 
+thread_local! {
+    /// Whether [`leave_if_stopped`] may unwind, to [`leaving`].
+    static LEAVES: Cell<bool> = const { Cell::new(false) };
+}
+
+/// What [`leave_if_stopped`] unwinds with.
+struct Stopped;
+
+/// For a long step of arithmetic, which has no way to fail: once the user
+/// stopped the computation, unwind to [`leaving`]. Elsewhere it does nothing.
+#[inline(always)]
+pub fn leave_if_stopped() {
+    if SCOPES.load(Relaxed) != 0 {
+        leave();
+    }
+}
+
+#[cold]
+#[inline(never)]
+fn leave() {
+    if LEAVES.get() && INTERRUPTED.get().is_some_and(|interrupted| interrupted()) {
+        std::panic::resume_unwind(Box::new(Stopped));
+    }
+}
+
+/// Run `f`, where [`leave_if_stopped`] may end it: `None` if it did.
+pub fn leaving<T>(f: impl FnOnce() -> T) -> Option<T> {
+    struct Restore(bool);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            LEAVES.set(self.0);
+        }
+    }
+    let _restore = Restore(LEAVES.replace(true));
+    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(f)) {
+        Ok(value) => Some(value),
+        Err(payload) if payload.is::<Stopped>() => None,
+        Err(payload) => std::panic::resume_unwind(payload),
+    }
+}
+
 static INTERRUPTED: OnceLock<fn() -> bool> = OnceLock::new();
 
 /// Install the check whether the user stopped the computation (idempotent).
@@ -67,6 +108,15 @@ fn spend(units: u64) {
 #[inline(always)]
 pub fn stop() -> bool {
     SCOPES.load(Relaxed) != 0 && used_up()
+}
+
+/// [`stop`] before a step that takes long itself: the host is asked at once.
+#[inline(always)]
+pub fn stop_now() -> bool {
+    SCOPES.load(Relaxed) != 0 && {
+        UNTIL_POLL.set(0);
+        used_up()
+    }
 }
 
 #[cold]

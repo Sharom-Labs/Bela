@@ -32,6 +32,10 @@ def test_special_numeric_failures(expression, operation):
         except Exception as error:  # noqa: BLE001 - compare the error
             return type(error).__name__, str(error)
 
+    if source in ("Eq(0,lowergamma(0,-1))", "({e}).evalf()".format(e="lowergamma(0,-1)")):
+        # There is a pole, for which SymPy raises a ValueError.
+        assert "lowergamma(Integer(0), Integer(-1))" in run(sympy_bela)
+        return
     if source == "Eq(0,lowergamma(0,1))":
         # The evaluated oo may be a rounded finite value, so the equation
         # stays undecided where SymPy decides it.

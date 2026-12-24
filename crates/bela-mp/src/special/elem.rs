@@ -6,7 +6,7 @@
 
 use num_traits::Zero;
 
-use super::ctx::{R, RND, prec};
+use super::ctx::{R, RND, go_on, prec};
 use super::value::V;
 use crate::elefun::*;
 use crate::gammazeta::*;
@@ -19,6 +19,7 @@ type MpcF = fn(&Mpc, i64, Rnd) -> MpResult<Mpc>;
 /// `_wrap_libmp_function(mpf_f, mpc_f)(x)`.
 pub(crate) fn wrap(x: &V, f: MpfF, g: MpcF) -> R<V> {
     let p = prec();
+    go_on()?;
     match x.cv() {
         V::R(a) => match f(&a, p, RND) {
             Ok(v) => Ok(V::R(v)),

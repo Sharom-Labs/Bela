@@ -17,11 +17,25 @@ pub fn trailing(n: &Int) -> i64 {
     n.trailing_zeros().map_or(0, |t| t as i64)
 }
 
+/// A number has this many bits before one operation on it takes long enough to
+/// ask whether the user stopped the computation.
+const LONG: i64 = 1 << 12;
+
+/// Called for a number that is part of a long computation.
+#[inline]
+pub(crate) fn may_stop(bits: i64) {
+    if bits > LONG {
+        bela_par::work::leave_if_stopped();
+    }
+}
+
 /// Python's `x >> n`, with unbounded shift counts and arithmetic rounding.
 pub fn shr(x: &Int, n: impl Into<crate::exponent::Exponent>) -> Int {
     let n = n.into();
     debug_assert!(!n.is_negative());
-    if n > bitcount(x) {
+    let bits = bitcount(x);
+    may_stop(bits);
+    if n > bits {
         return if x.is_negative() {
             -Int::one()
         } else {

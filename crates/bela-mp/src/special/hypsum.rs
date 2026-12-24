@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 use num_integer::Integer;
 use num_traits::{One, Signed, Zero};
 
-use super::ctx::{Er, Kw, R, prec, value_err};
+use super::ctx::{Er, Kw, R, go_on, prec, value_err};
 use super::value::V;
 use crate::int::{Int, bitcount, shl, shr};
 use crate::mpc::Mpc;
@@ -215,9 +215,7 @@ pub(super) fn summator_with(
     maxterms: Option<i64>,
     fixed_loop: bool,
 ) -> R<Sum> {
-    if bela_par::work::stop() {
-        return Err(Er::NoConv("work limit reached"));
-    }
+    go_on()?;
     let have_complex_param = types.contains(&Ty::C);
     let have_complex_arg = z.is_complex();
     let have_complex = have_complex_param || have_complex_arg;
@@ -296,6 +294,9 @@ pub(super) fn summator_with(
     bela_par::work::charge_with(|| 32 + (n * (1 + wp / 512)).unsigned_abs() as usize);
     if !converged {
         loop {
+            if n % 256 == 0 {
+                go_on()?;
+            }
             if let Some(slot) = mag_check.get_mut(&n) {
                 let mut p_mag = bitcount(&pre);
                 if have_complex {
