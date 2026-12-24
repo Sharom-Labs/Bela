@@ -20,13 +20,30 @@ DATA = load_adoptions("data/comparable_integer_backlog.json")
 CASES = DATA["cases"]
 
 
+# A remainder of a number that isn't real: SymPy takes it for real, though
+# Mod(I, 100**2) = I - 100**2*floor(I/100**2) = I, and gives it a sign. (In the
+# first case it is the argument of csch.) What is left are is_commutative,
+# is_number, and is_polynomial.
+NOT_REAL = ["1794704572:69", "1794704572:69-minimum", "1794876323:213-minimum"]
+NO_SIGN = ["ok", str([None] * 21 + [True, True, True, None, None])]
+
+
 @pytest.mark.parametrize("ident", CASES)
 def test_originals_and_actual_minima_retain_full_property_vectors(ident):
     row = CASES[ident]
     old = outcome(row["case"], S)
     assert old == row["old"] == ["err", "TypeError"]
-    assert outcome(row["case"], R) == adopted_expected(CASES, ident, old)
+    adopted = adopted_expected(CASES, ident, old)
+    assert outcome(row["case"], R) == (NO_SIGN if ident in NOT_REAL else adopted)
     assert row["master"] == row["expected"]
+
+
+def test_a_remainder_of_a_number_that_is_not_real():
+    remainder = R.Mod(R.I, 10000)
+    value = R.I - 10000 * R.floor(R.I / 10000)
+    assert value == R.I and value.is_real is False
+    assert remainder.is_real is not True
+    assert remainder.is_nonnegative is not True
 
 
 @pytest.mark.parametrize("ident", CASES)
