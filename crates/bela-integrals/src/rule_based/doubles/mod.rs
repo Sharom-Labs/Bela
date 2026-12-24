@@ -234,6 +234,40 @@ pub(super) fn exists(e: &Expr, values: &[(Expr, Expr)]) -> bool {
     }
 }
 
+/// Whether an argument of the function may lie on one of its cuts, where the
+/// formula for its derivative can have the other sign than the change of its
+/// values. Yes, where an argument has no value.
+pub(super) fn on_a_cut(e: &Expr, values: &[(Expr, Expr)]) -> bool {
+    let number = |e: &Expr| within(e, values, &mut |_| None, ARGUMENT[3]);
+    let one = Complex64::from(1.0);
+    // Of a root or a logarithm of `z`.
+    let negative = |z: Complex64| z.re < 0.0 && z.im.abs() <= 1e-9 * z.norm();
+    let Node::Func(f, args) = e.node() else {
+        return true;
+    };
+    let args: Vec<Expr> = if *f == Func::Hyper {
+        vec![crate::build::hyper_node::hyper_parts(args).2.clone()]
+    } else {
+        args.to_vec()
+    };
+    let Some(args) = args.iter().map(number).collect::<Option<Vec<_>>>() else {
+        return true;
+    };
+    match (f, &args[..]) {
+        (Func::Hyper, &[z]) | (Func::Polylog, &[_, z]) => negative(one - z),
+        (Func::Appellf1, &[.., x, y]) => negative(one - x) || negative(one - y),
+        (Func::EllipticK | Func::EllipticE, &[m]) => negative(one - m),
+        (Func::EllipticPi, &[n, m]) => negative(one - n) || negative(one - m),
+        (Func::EllipticF | Func::EllipticE | Func::EllipticPi, &[.., phi, m]) => {
+            let square = phi.sin() * phi.sin();
+            negative(one - square)
+                || negative(one - m * square)
+                || args.len() == 3 && negative(one - args[0] * square)
+        }
+        _ => true,
+    }
+}
+
 /// The functions other than `hyper`.
 fn by_quadrature(f: Func, args: &[Complex64]) -> Option<Value> {
     let half_turn = Complex64::from(std::f64::consts::FRAC_PI_2);
@@ -291,5 +325,33 @@ mod tests {
         println!("values found: {counts:?}");
         assert!(wrong.is_empty(), "{} wrong: {wrong:#?}", wrong.len());
         assert!(counts.values().all(|[found, all]| 2 * found > *all));
+    }
+
+    #[test]
+    fn arguments_on_a_cut_are_found() {
+        let c = crate::expr::Context::new();
+        crate::test_support::install_subsystems();
+        let on = |s: &str| on_a_cut(&bela_parsing::sympy::parse_expr(&c, s).unwrap(), &[]);
+        for s in [
+            "polylog(2, 3)",
+            "hyper((1/3, 1/2), (3/4,), 5/2)",
+            "appellf1(1, 1/2, 1/3, 2, -1, 4)",
+            "elliptic_f(asin(2), 1/3)",
+            "elliptic_e(1, 5)",
+            "elliptic_pi(6, 1, 1/2)",
+        ] {
+            assert!(on(s), "{s}");
+        }
+        for s in [
+            "polylog(2, -3)",
+            "polylog(2, 3 + I/5)",
+            "hyper((1/3, 1/2), (3/4,), -5/2)",
+            "appellf1(1, 1/2, 1/3, 2, -1, -4)",
+            "elliptic_f(2, 1/3)",
+            "elliptic_e(1/5, 5)",
+            "elliptic_pi(-6, 1, 1/2)",
+        ] {
+            assert!(!on(s), "{s}");
+        }
     }
 }

@@ -1,0 +1,113 @@
+//! Rules that differ from their source, each checked by differentiation. Every
+//! test loads only the rule and the powers of `x`, so that no other rule can
+//! find the answer.
+use bela_core::assume::facts;
+use bela_core::{Context, Expr};
+use bela_language::{Session, Value};
+
+use crate::shared::attach;
+use crate::{RULES, Rubi};
+
+/// The rules of the first section, for sums of powers of `x`.
+fn with_powers(c: &Context, rule: &str) -> Session {
+    let mut rules: Vec<&str> = RULES
+        .lines()
+        .skip_while(|l| !l.starts_with("(* section 1 "))
+        .skip(1)
+        .take_while(|l| !l.starts_with("(* section "))
+        .collect();
+    rules.push(rule);
+    let mut session = Session::with_context(c.clone());
+    attach(&mut session, &Rubi::load(c, &rules.join("\n")).unwrap());
+    session
+}
+
+fn rule(parts: &[&str]) -> &'static str {
+    let mut found = RULES
+        .lines()
+        .filter(|l| parts.iter().all(|p| l.contains(p)));
+    let rule = found.next().unwrap();
+    assert!(found.next().is_none());
+    rule
+}
+
+fn parse(c: &Context, e: &str) -> Expr {
+    bela_parsing::sympy::parse_expr(c, e).unwrap()
+}
+
+fn assert_zero(c: &Context, e: &Expr, x: &Expr) {
+    for at in ["7/10", "13/10"] {
+        let there = c.xreplace1(e, x, &parse(c, at));
+        let square = c.mul_(vec![there.clone(), c.conjugate_(&there)]);
+        let square = c.evalf(&square, 15, &Default::default()).unwrap();
+        let below = c.sub_(&square, &parse(c, "1.0e-20"));
+        assert!(
+            facts(&c.re_(&below)).negative() == Some(true),
+            "{e} at {at}: {square}"
+        );
+    }
+}
+
+/// 4.5.9 #17 and #18, with a free factor of the cosine or sine that isn't 1.
+#[test]
+fn free_factors_of_powers_of_the_tangent() {
+    bela_engine::install_all();
+    let c = Context::new();
+    let x = c.symbol("x");
+    for (inert, f) in [
+        (
+            "Int[Times[Power[tan[",
+            "tan(x)**3*(2 + 5*sec(x) + 7*sec(x)**2)**2",
+        ),
+        (
+            "Int[Times[Power[cot[",
+            "cot(x)**3*(2 + 5*csc(x) + 7*csc(x)**2)**2",
+        ),
+    ] {
+        let inside = if inert.contains("tan") { "Cos" } else { "Sin" };
+        let factor = format!("FreeFactors[{inside}[Plus[d,Times[e,x]]],x]");
+        let text = rule(&[inert, &factor, "Power[f,Plus[m,Times[2,n,p],-1]]"]);
+        let mut s = with_powers(&c, &text.replace(&factor, "3"));
+        let f = parse(&c, f);
+        let u = crate::trig::deactivate(&c, &f, &x).unwrap();
+        let int = s.call_value("Int", vec![Value::Expr(u), Value::Expr(x.clone())]);
+        let answer = s.evaluate_value(int).unwrap();
+        let answer = crate::trig::activate(&c, &s.native_expression(&answer).unwrap()).unwrap();
+        let slope = c.diff1(&answer, &x).unwrap();
+        assert_zero(&c, &c.sub(&slope, &f).unwrap(), &x);
+    }
+}
+
+/// 5.3.4 #116, which leaves an integral of the next power of the arccotangent.
+#[test]
+fn a_logarithm_times_powers_of_the_arccotangent() {
+    bela_engine::install_all();
+    let c = Context::new();
+    let x = c.symbol("x");
+    let text = rule(&[
+        "ArcCot[Times[Optional[Pattern[c,Blank[]]],Pattern[x,Blank[]]]]]],Optional[Pattern[p,Blank[]]]],Log[Plus[Pattern[f,Blank[]],",
+        "EqQ[Plus[Times[Power[c,2],Power[f,2]],Power[g,2]],0]",
+    ]);
+    let mut s = with_powers(&c, text);
+    let f = parse(&c, "(2 + 3*acot(5*x))*log(7 + 35*I*x)/(11 + 275*x**2)");
+    // Only the rule: the driver prefers its own expansion to an open integral.
+    // The guards are evaluated inside of an integral only.
+    crate::shared::enter(&mut s, &f);
+    let args = [Value::Expr(f.clone()), Value::Expr(x.clone())];
+    let answer = s.apply_definition_sources("Int", &args).unwrap().unwrap();
+    let (mut closed, mut left) = (vec![], vec![]);
+    assert!(crate::leftover::collect(&mut s, &answer, &c.one(), &mut closed, &mut left).unwrap());
+    let mut slope = vec![c.diff1(&c.add(closed).unwrap(), &x).unwrap()];
+    assert!(!left.is_empty());
+    for (integral, factors) in left {
+        let Value::Call(_, args) = integral else {
+            panic!("not an integral");
+        };
+        let inside = s.native_expression(&args[0]).unwrap();
+        // The rule was used, and it takes the logarithm away.
+        assert!(!inside.to_string().contains("log"), "{inside}");
+        slope.push(c.mul(vec![c.add(factors).unwrap(), inside]).unwrap());
+    }
+    slope.push(c.mul(vec![c.integer(-1), f]).unwrap());
+    assert_zero(&c, &c.add(slope).unwrap(), &x);
+}

@@ -10,6 +10,7 @@ use crate::assume::facts;
 use crate::expr::{Context, Expr, Node};
 use crate::hash::ExprMap;
 
+mod along_cuts;
 mod regions;
 mod segment;
 mod steady;
@@ -34,6 +35,11 @@ const THOROUGH: u64 = 2_000_000;
 /// And for finding out whether an answer keeps to one branch, for one choice
 /// of the parameters.
 const STEADY: u64 = 750_000;
+
+/// And for comparing the values along cuts, for all choices together. It is on
+/// top of what the rest of the check may take, which must not have less because
+/// of a value that is slow.
+pub(super) const CUTS: u64 = 500_000;
 
 /// `re + im*I`, both over the same denominator.
 type Point = (i64, i64, i64);
@@ -496,6 +502,8 @@ fn outcome(
     // At a special value of a parameter, the answer for all others has passed.
     if directions < DIRECTIONS && !parameters.is_empty()
         || steady::keeps_to_one_branch(&check, &mut choices, STEADY, expensive)
+            && (thorough.is_none()
+                || along_cuts::values_follow_the_integral(&check, &mut choices, CUTS))
     {
         Outcome::Right
     } else {

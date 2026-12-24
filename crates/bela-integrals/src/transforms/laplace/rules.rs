@@ -76,10 +76,13 @@ impl TransformsLaplaceRulesContextInternal for crate::Context {
         let arg = |x: Expr| f1(Func::Arg, x);
         let gamma = |x: Expr| f1(Func::Gamma, x);
         let erfc = |x: Expr| f1(Func::Erfc, x);
-        let ei = |x: Expr| f1(Func::Ei, x);
+        let e1 = |x: Expr| f2(Func::Expint, i(1), x);
         let at = &a * &t;
         // Abs(arg(x)) < pi
         let argpi = |x: Expr| -> Result<Expr> { lt(&abs(arg(x)?), pi.clone()) };
+        // Abs(arg(x)) <= pi/2: then x*s stays off the negative axis for every
+        // s in the right half-plane, where the principal values hold.
+        let argright = |x: Expr| -> Result<Expr> { le(&abs(arg(x)?), &pi / 2) };
         let s2 = s.powi(2);
         let mut rules = vec![];
         let mut push = |t_dom: Expr, s_dom: Expr, check: Expr, plane: Expr| {
@@ -145,29 +148,46 @@ impl TransformsLaplaceRulesContextInternal for crate::Context {
         // 4.2.6
         push(
             1 / &atb,
-            -exp(-(&boa * &s)) * ei(-(&boa * &s))? / &a,
-            argpi(boa.clone())?,
+            exp(&boa * &s) * e1(&boa * &s)? / &a,
+            argright(boa.clone())?,
             zero.clone(),
         );
+        // sqrt(b/a)*sqrt(s) continues sqrt(b*s/a) from the positive s to the
+        // whole half-plane.
+        let sboa = sqrt(boa.clone());
+        let sboas = &sboa * sqrt(s.clone());
+        // (a*t + b)**p is b**p*(1 + a*t/b)**p unless the arguments wrap.
+        let turn = arg(b.clone())? + arg(&a / &b)?;
+        let binomial = and(vec![
+            argpi(boa.clone())?,
+            gt(&turn, -&pi)?,
+            le(&turn, pi.clone())?,
+        ])?;
         // 4.2.18
         push(
             1 / sqrt(atb.clone()),
-            sqrt(&a * &pi / &s) * exp(&boa * &s) * erfc(sqrt(&boa * &s))? / &a,
-            argpi(boa.clone())?,
+            &sboa / sqrt(b.clone()) * sqrt(&pi / &s) * exp(&boa * &s) * erfc(sboas.clone())?,
+            binomial.clone(),
             zero.clone(),
         );
         // 4.2.20
         push(
             atb.pow(&r(-3, 2)),
-            2 * b.pow(&r(-1, 2))
-                - 2 * (&pi * &s / &a).pow(&r(1, 2)) * exp(&boa * &s) * erfc(sqrt(&boa * &s))? / &a,
-            argpi(boa.clone())?,
+            2 * &boa * b.pow(&r(-3, 2))
+                - 2 * &boa
+                    * b.pow(&r(-3, 2))
+                    * sqrt(pi.clone())
+                    * &sboas
+                    * exp(&boa * &s)
+                    * erfc(sboas.clone())?,
+            binomial,
             zero.clone(),
         );
         // 4.2.22
         push(
             sqrt(t.clone()) / (&t + &b),
-            sqrt(&pi / &s) - &pi * sqrt(b.clone()) * exp(&b * &s) * erfc(sqrt(&b * &s))?,
+            sqrt(&pi / &s)
+                - &pi * sqrt(b.clone()) * exp(&b * &s) * erfc(sqrt(b.clone()) * sqrt(s.clone()))?,
             argpi(b.clone())?,
             zero.clone(),
         );
@@ -198,7 +218,7 @@ impl TransformsLaplaceRulesContextInternal for crate::Context {
             and(vec![
                 gt(&a, zero.clone())?,
                 gt(&n, i(-1))?,
-                argpi(boa.clone())?,
+                argright(boa.clone())?,
             ])?,
             zero.clone(),
         );
@@ -242,7 +262,10 @@ impl TransformsLaplaceRulesContextInternal for crate::Context {
         push(
             &t * exp(-(&a * &t2)),
             1 / (2 * &a)
-                - 2 / sqrt(pi.clone()) / (4 * &a).pow(&r(3, 2)) * &s * erfc(&s / sqrt(4 * &a))?,
+                - 2 * sqrt(pi.clone()) / (4 * &a).pow(&r(3, 2))
+                    * &s
+                    * exp(&s2 / 4 / &a)
+                    * erfc(&s / sqrt(4 * &a))?,
             gt(&re(&a)?, i(0))?,
             zero.clone(),
         );
@@ -307,15 +330,15 @@ impl TransformsLaplaceRulesContextInternal for crate::Context {
         // 4.6.4
         push(
             log(1 + &at),
-            -exp(&s / &a) / &s * ei(-&s / &a)?,
-            argpi(a.clone())?,
+            exp(&s / &a) / &s * e1(&s / &a)?,
+            argright(a.clone())?,
             zero.clone(),
         );
         // 4.6.5
         push(
             log(atb.clone()),
-            (log(b.clone()) - exp(&s / &b / &a) / &s * &a * ei(-&s / &b)?) / &s * &a,
-            and(vec![gt(&a, i(0))?, argpi(b.clone())?])?,
+            (log(b.clone()) + exp(&boa * &s) * e1(&boa * &s)?) / &s,
+            and(vec![gt(&a, i(0))?, argright(b.clone())?])?,
             zero.clone(),
         );
         // 4.6.9
@@ -507,8 +530,8 @@ impl TransformsLaplaceRulesContextInternal for crate::Context {
         // 4.15.19
         push(
             f2(Func::Besselj, i(0), &a * sqrt(&t2 + &b * &t))?,
-            exp(&b * &s - &b * &sqp) / &sqp,
-            argpi(b.clone())?,
+            exp(&b * (&s - &sqp) / 2) / &sqp,
+            tru.clone(),
             ima.clone(),
         );
         let sqm = sqrt(&s2 - &a2);
@@ -544,14 +567,14 @@ impl TransformsLaplaceRulesContextInternal for crate::Context {
         push(
             f2(Func::Bessely, i(0), at.clone())?,
             i(-2) / &pi * f1(Func::Asinh, &s / &a)? / &sqp,
-            tru.clone(),
+            gt(&a, i(0))?,
             ima,
         );
         // 4.16.23
         push(
             f2(Func::Besselk, i(0), at.clone())?,
             log((&s + &sqm) / &a) / &sqm,
-            tru,
+            argright(a.clone())?,
             -re(&a)?,
         );
         Ok(Rules { rules, t, s })

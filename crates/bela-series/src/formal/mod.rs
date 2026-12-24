@@ -12,6 +12,7 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 
+mod agreement;
 pub mod finite;
 pub mod hyper;
 pub mod hypergeometric;
@@ -21,6 +22,7 @@ pub mod terms;
 
 use std::sync::OnceLock;
 
+use agreement::FormalAgreementContextInternal;
 pub use hyper::SimpleDe;
 
 use super::SeriesClass;
@@ -289,6 +291,9 @@ pub(crate) trait FormalContextInternal {
         full: bool,
     ) -> Result<Option<FpsParts>>;
     /// `int(e)` for an integer.
+    /// The coefficients `ak` of the powers `xk`, for the powers `to` instead:
+    /// `None` unless these are a constant times a shift of `xk`.
+    fn fps_with_powers(&self, ak: &Expr, xk: &Expr, to: &Expr, x: &Expr) -> Result<Option<Expr>>;
     fn as_i64(&self, e: &Expr) -> Result<i64>;
 }
 
@@ -317,6 +322,13 @@ impl FormalContextInternal for crate::Context {
             let zero = self.zero();
             let Some(r) = self.compute_fps_(&temp, x, &zero, dir, hyper, order, rational, full)?
             else {
+                // At infinity the series is asymptotic: that of a function
+                // smaller than every power is 0.
+                if self.fps_vanishes(&temp, x, dir)? {
+                    let k = self.dummy(Some("k"), &[], None)?;
+                    let powers = self.seq_to_oo(&self.pow_(&inv, &k), &k, &zero)?;
+                    return Ok(Some((self.seq_to_oo(&zero, &k, &zero)?, powers, zero)));
+                }
                 return Ok(None);
             };
             return Ok(Some((
@@ -373,6 +385,11 @@ impl FormalContextInternal for crate::Context {
         let mut result = None;
         if rational {
             result = self.fps_rational_algorithm(&f, x, &k, order, full)?;
+            if let Some(sol) = &result
+                && !self.fps_agrees(&f, x, &k, sol)?
+            {
+                result = None;
+            }
         }
         if result.is_none() && hyper {
             result = self.fps_hyper_algorithm(&f, x, &k, order)?;
@@ -408,10 +425,17 @@ impl FormalContextInternal for crate::Context {
         let zero = self.zero();
         for t in self.make_add_args(f) {
             match self.compute_fps_(&t, x, &zero, 1, hyper, order, rational, full)? {
-                Some(res) => {
+                Some(mut res) => {
                     if !result {
                         result = true;
                         xk = Some(res.1.clone());
+                    } else if let Some(first) = &xk {
+                        // The powers of a term carry its symbolic factor.
+                        let Some(moved) = self.fps_with_powers(&res.0, &res.1, first, x)? else {
+                            ind = self.add_(vec![ind, t]);
+                            continue;
+                        };
+                        res.0 = moved;
                     }
                     let xkk = xk.clone().expect("set with the first result");
                     let (a_start, r_start) = (self.seq_start(&ak)?, self.seq_start(&res.0)?);
@@ -442,6 +466,40 @@ impl FormalContextInternal for crate::Context {
             }
         }
         Ok(result.then(|| (ak, xk.expect("set with the first result"), ind)))
+    }
+    fn fps_with_powers(&self, ak: &Expr, xk: &Expr, to: &Expr, x: &Expr) -> Result<Option<Expr>> {
+        let (k_to, k) = (&to.args()[1].args()[0], &xk.args()[1].args()[0]);
+        let own = self.subs(&xk.args()[0], k, k_to)?;
+        let ratio = self.powsimp(
+            &self.div_(&own, &to.args()[0]),
+            true,
+            super::Combine::All,
+            false,
+        );
+        let (factor, power) = self.as_independent(&ratio, std::slice::from_ref(x), None);
+        if has(&factor, k_to) {
+            return Ok(None);
+        }
+        let mut ak = ak.clone();
+        if !power.is_one() {
+            let (base, shift) = self.as_base_exp(&power);
+            let (Some(by), start) = (shift.as_number(), self.as_i64(&self.seq_start(&ak)?)?) else {
+                return Ok(None);
+            };
+            let Some(by) = by.as_integer().and_then(|i| i.to_i64()) else {
+                return Ok(None);
+            };
+            if base != *x || start + by < 0 || ak.args().len() != 2 {
+                return Ok(None);
+            }
+            let k = ak.args()[1].args()[0].clone();
+            let formula = self.subs(&ak.args()[0], &k, &self.sub_(&k, &shift))?;
+            ak = self.seq_to_oo(&formula, &k, &self.int(start + by))?;
+        }
+        if !factor.is_one() {
+            ak = self.seq_coeff_mul(&ak, &factor)?;
+        }
+        Ok(Some(ak))
     }
     fn as_i64(&self, e: &Expr) -> Result<i64> {
         e.as_number()

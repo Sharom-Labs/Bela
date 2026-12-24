@@ -85,7 +85,7 @@ fn half_angles(c: &Context, f: &Expr, x: &Expr) -> Option<Expr> {
 
 /// `f` as a sum of `coefficient*u**p*v**q*log(u)**i*log(v)**j`, for positive
 /// `u` and `v`.
-fn monomials(
+pub(super) fn monomials(
     c: &Context,
     f: &Expr,
     (u, v): (&Expr, &Expr),
@@ -173,7 +173,7 @@ fn derivative(
     Ok(None)
 }
 
-fn beta(c: &Context, p: &Expr, q: &Expr) -> Expr {
+pub(super) fn beta(c: &Context, p: &Expr, q: &Expr) -> Expr {
     let gamma = |e: Expr| c.func_(Func::Gamma, vec![e]);
     let below = gamma(c.add_(vec![p.clone(), q.clone()]));
     c.mul_(vec![
@@ -278,9 +278,16 @@ fn powers(c: &Context, f: &Expr, x: &Expr, b: &Expr) -> Result<Option<Found>> {
     })
 }
 
-/// A function of the sine and cosine of `k*x` over whole quarters of the
-/// period, each brought to the first.
-fn quarters(c: &Context, f: &Expr, x: &Expr, a: &Expr, b: &Expr) -> Result<Option<Found>> {
+/// `f` over the quarters of a period from `a` to `b` as one function of the
+/// sine and the cosine in the first quarter, which are positive, these two, and
+/// `k` for functions of `k*x`.
+pub(super) fn one_quarter(
+    c: &Context,
+    f: &Expr,
+    x: &Expr,
+    a: &Expr,
+    b: &Expr,
+) -> Result<Option<(Expr, [Expr; 2], Expr)>> {
     let mut rate: Option<Expr> = None;
     let (u, v) = (
         c.dummy(Some("u"), &[(Fact::Positive, true)], None)?,
@@ -340,9 +347,15 @@ fn quarters(c: &Context, f: &Expr, x: &Expr, a: &Expr, b: &Expr) -> Result<Optio
         parts.push(c.xreplace_one(f, &map));
     }
     let f = c.add_(parts);
-    if has(&f, x) {
+    Ok((!has(&f, x)).then_some((f, [u, v], rate)))
+}
+
+/// Powers of the sine and the cosine, and their logarithms, over quarters of a
+/// period.
+fn quarters(c: &Context, f: &Expr, x: &Expr, a: &Expr, b: &Expr) -> Result<Option<Found>> {
+    let Some((f, [u, v], rate)) = one_quarter(c, f, x, a, b)? else {
         return Ok(None);
-    }
+    };
     let Some(terms) = monomials(c, &f, (&u, &v))? else {
         return Ok(None);
     };

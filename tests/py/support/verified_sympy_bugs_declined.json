@@ -1156,5 +1156,23 @@
   "sympy_sha256": "2715683326c75e10b148ef3f30e9db75f55a1c6cc2ce28392da5142f2c796b77",
   "bela_sha256": "2541dbc48fd118ccf8db87ed06d59b064e16aa8ccc97cdf0b1681ac81f78382f",
   "bela_outcome": "Piecewise(ExprCondPair(Add(Mul(Pow(Symbol('x'), Integer(-1)), exp(Symbol('x'))), Mul(Integer(-1), Pow(Symbol('x'), Integer(-1)))), Unequality(Symbol('x'), Integer(0))), ExprCondPair(Sum(Mul(Pow(Symbol('x'), Symbol('i', integer=True)), Pow(factorial(Add(Symbol('i', integer=True), Integer(1))), Integer(-1))), Tuple(Symbol('i', integer=True), Integer(0), oo)), true))"
+ },
+ {
+  "key": [
+   "test_hyperexpand_formulae",
+   "hyperexpand(hyper([1, 1], [2, 2], z))"
+  ],
+  "sympy_sha256": "e76e869bb10e2708bbff7b6e7f33e14f4c4b0dc9191c1bbcebf78c3cbca8fcf3",
+  "bela_sha256": "de581f52299cf3d98623bf25766f002905fa5d7a933b3cfeace2cac1ae3d0098",
+  "bela_outcome": "Add(Mul(Pow(Symbol('z'), Integer(-1)), Add(Mul(Integer(-1), log(Symbol('z'))), Chi(Symbol('z')), Shi(Symbol('z')))), Mul(Integer(-1), EulerGamma, Pow(Symbol('z'), Integer(-1))))"
+ },
+ {
+  "key": [
+   "test_hyperexpand_formulae",
+   "hyperexpand(hyper([1, 1, 3], [2, 2, 4], z))"
+  ],
+  "sympy_sha256": "171b2b827079e760da184f36a3c1f4d373ade3dadd7fa2334921b54dcd1ee8b3",
+  "bela_sha256": "d8a234fa5bd32aa1b75d8ac931cf5b2ccbd001b06c63f8242254c2f7b0d31c6b",
+  "bela_outcome": "Add(Mul(Pow(Symbol('z'), Integer(-1)), Add(Mul(Integer(-1), Rational(3, 2), log(Symbol('z'))), Mul(Rational(3, 2), Chi(Symbol('z'))), Mul(Rational(3, 2), Shi(Symbol('z'))))), Mul(Integer(-1), Rational(3, 2), EulerGamma, Pow(Symbol('z'), Integer(-1))), Mul(Pow(Symbol('z'), Integer(-3)), Add(Rational(3, 2), Mul(Integer(-1), Rational(3, 2), Symbol('z'))), exp(Symbol('z'))), Mul(Pow(Symbol('z'), Integer(-3)), Add(Mul(Rational(3, 4), Pow(Symbol('z'), Integer(2))), Rational(-3, 2))))"
  }
 ]

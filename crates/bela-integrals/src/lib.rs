@@ -50,7 +50,7 @@ pub mod prde;
 mod principal_primitives;
 pub mod quadrature;
 mod rational_gaussian;
-pub(crate) mod rationaltools;
+pub mod rationaltools;
 pub mod rde;
 pub mod risch;
 pub mod rule_based;

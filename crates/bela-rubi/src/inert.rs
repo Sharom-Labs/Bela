@@ -15,7 +15,7 @@ const SEC: &str = "Rubi`sec";
 const CSC: &str = "Rubi`csc";
 
 /// The inert head of `u`, if `u` is one application of it.
-fn inert_head(u: &Expr) -> Option<(&'static str, &Expr)> {
+pub(crate) fn inert_head(u: &Expr) -> Option<(&'static str, &Expr)> {
     let Node::Apply(head, args) = u.node() else {
         return None;
     };

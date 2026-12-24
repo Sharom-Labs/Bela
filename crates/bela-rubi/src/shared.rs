@@ -25,7 +25,7 @@ pub fn install(s: &mut Session) {
     s.declare_native_symbol("Int");
     s.set_native_hook(hook);
 }
-fn attach(s: &mut Session, r: &Rubi) {
+pub(crate) fn attach(s: &mut Session, r: &Rubi) {
     s.install_definition_source(r.definition_source.clone());
     s.set_extension_state(Box::new(Runtime {
         stack: vec![],
@@ -34,6 +34,11 @@ fn attach(s: &mut Session, r: &Rubi) {
         max_steps: r.max_steps,
     }));
     install(s);
+}
+/// As if `u` were being integrated, for a test of one rule.
+#[cfg(test)]
+pub(crate) fn enter(s: &mut Session, u: &Expr) {
+    runtime(s).stack.push(u.clone());
 }
 pub fn integrate(r: &Rubi, c: &Context, u: &Expr, x: &Expr) -> Result<Expr, Fail> {
     let mut s = Session::with_context(c.clone());
@@ -205,9 +210,11 @@ fn hook(s: &mut Session, h: &str, a: &[Value]) -> Result<Option<Value>, String> 
     fn held(s: &Session, v: &Value, names: &mut Vec<String>, binds: &mut Binds) -> Term {
         match v {
             Value::Expr(e) => {
+                // A name of the language, not a symbol of the integrand. `I` is
+                // still one in a rule's product with an integral.
                 if matches!(e.node(), Node::Symbol(_))
                     && let Term::Sym(name) = s.held_term(v)
-                    && ["Min", "Max", "SumBaseQ", "True", "False"].contains(&name.as_str())
+                    && ["Min", "Max", "SumBaseQ", "True", "False", "I"].contains(&name.as_str())
                 {
                     return Term::Sym(name);
                 }
@@ -288,7 +295,7 @@ fn contains_inert(s: &Session, v: &Value) -> bool {
     }
 }
 
-fn contains_int(s: &Session, v: &Value) -> bool {
+pub(crate) fn contains_int(s: &Session, v: &Value) -> bool {
     match v {
         Value::Call(head, args) => {
             s.held_term(head).sym() == Some("Int") || args.iter().any(|arg| contains_int(s, arg))
@@ -334,14 +341,20 @@ fn drive(s: &mut Session, a: &[Value], u: &Expr, x: &Expr) -> Result<Value, Stri
     {
         let primitive =
             s.evaluate_value(s.call_value("Int", vec![Value::Expr(rest), Value::Expr(x.clone())]))?;
-        if let Ok(primitive) = s.native_expression(&primitive) {
+        if !contains_int(s, &primitive)
+            && let Ok(primitive) = s.native_expression(&primitive)
+        {
             let product = s
                 .context
-                .mul(vec![coefficient, primitive])
+                .mul(vec![coefficient.clone(), primitive])
                 .map_err(|e| e.to_string())?;
             if !nonfinite(&product) {
                 return Ok(Value::Expr(product));
             }
+        }
+        if contains_int(s, &primitive) {
+            // The rest may cancel in a sum.
+            return Ok(s.call_value("Times", vec![Value::Expr(coefficient), primitive]));
         }
         return Ok(s.call_value("Int", a.to_vec()));
     }
@@ -367,7 +380,7 @@ fn drive(s: &mut Session, a: &[Value], u: &Expr, x: &Expr) -> Result<Value, Stri
                 vec![Value::Expr(term.clone()), Value::Expr(x.clone())],
             ))?);
         }
-        return s.evaluate_value(s.call_value("Plus", parts));
+        return crate::leftover::sum(s, parts);
     }
     if let Some(expanded) =
         crate::eval::split_affine_pole_numerator(&s.context, u, x).map_err(|e| e.to_string())?
@@ -375,6 +388,21 @@ fn drive(s: &mut Session, a: &[Value], u: &Expr, x: &Expr) -> Result<Value, Stri
         return s.evaluate_value(
             s.call_value("Int", vec![Value::Expr(expanded), Value::Expr(x.clone())]),
         );
+    }
+    if let Ok(Some(expanded)) = crate::expansion::in_powers_of_the_pole(&s.context, u, x)
+        && expanded != *u
+    {
+        return s.evaluate_value(
+            s.call_value("Int", vec![Value::Expr(expanded), Value::Expr(x.clone())]),
+        );
+    }
+    for method in [
+        crate::expansion::exponential_of_fraction,
+        crate::half_angle::integrate,
+    ] {
+        if let Ok(Some(primitive)) = method(&s.context, u, x) {
+            return Ok(Value::Expr(primitive));
+        }
     }
     if let Ok(Some(form)) = crate::inert::root_of_secant_square(&s.context, u, x)
         && representation_untried(s, &form, x)
@@ -441,7 +469,7 @@ fn drive(s: &mut Session, a: &[Value], u: &Expr, x: &Expr) -> Result<Value, Stri
                 s.call_value("Int", vec![Value::Expr(t.clone()), Value::Expr(x.clone())]),
             )?)
         }
-        return s.evaluate_value(s.call_value("Plus", parts));
+        return crate::leftover::sum(s, parts);
     }
     let v = crate::eval::expand_integrand(&s.context, u, x).map_err(|e| e.to_string())?;
     if v != *u {
@@ -453,9 +481,24 @@ fn drive(s: &mut Session, a: &[Value], u: &Expr, x: &Expr) -> Result<Value, Stri
                     vec![Value::Expr(term.clone()), Value::Expr(x.clone())],
                 ))?);
             }
-            return s.evaluate_value(s.call_value("Plus", parts));
+            return crate::leftover::sum(s, parts);
         }
         return s.evaluate_value(s.call_value("Int", vec![Value::Expr(v), Value::Expr(x.clone())]));
+    }
+    for form in [
+        crate::expansion::with_constant_term,
+        crate::expansion::rational_denominator,
+    ] {
+        if let Ok(Some(form)) = form(&s.context, u, x)
+            && representation_untried(s, &form, x)
+        {
+            let candidate = s.evaluate_value(
+                s.call_value("Int", vec![Value::Expr(form), Value::Expr(x.clone())]),
+            )?;
+            if !contains_int(s, &candidate) {
+                return Ok(candidate);
+            }
+        }
     }
     Ok(unresolved.unwrap_or_else(|| s.call_value("Int", a.to_vec())))
 }

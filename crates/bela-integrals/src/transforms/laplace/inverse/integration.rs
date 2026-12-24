@@ -11,9 +11,12 @@ use bela_polytools::prelude::*;
 
 use super::super::lts_gts;
 use super::Ilt;
-use crate::assume::Fact;
+use crate::assume::{Fact, ask};
+use crate::build::predicates::ExprKind;
 use crate::expr::{Compound, Expr, Func, Node, Special};
+use crate::risch::poly::poly1;
 use crate::transforms::{Hints, TErr, Value};
+use crate::traverse::post_order;
 use crate::{Error, Result};
 use bela_solvers::ode_helpers as u;
 
@@ -30,6 +33,11 @@ pub(crate) trait TransformsLaplaceInverseIntegrationContextInternal {
         _plane: Option<&Expr>,
         simplify: bool,
     ) -> Result<Option<Ilt>>;
+    /// Whether a logarithm or fractional power has a polynomial argument whose
+    /// cut may cross every right half-plane: one of degree 3 or more, or with a
+    /// leading coefficient not known to be positive. Such a function is not a
+    /// Laplace transform.
+    fn cut_reaches_infinity(&self, f: &Expr, s: &Expr) -> bool;
     /// `f.replace(Piecewise, pw_simp)`: a Piecewise from hyperexpand as
     /// Heaviside functions.
     fn laplace_pw_simp(&self, f: &Expr, t: &Expr) -> Result<Expr>;
@@ -45,6 +53,9 @@ impl TransformsLaplaceInverseIntegrationContextInternal for crate::Context {
         simplify: bool,
     ) -> Result<Option<Ilt>> {
         let t = self.dummy(Some("t"), &[(Fact::Real, true)], None)?;
+        if self.cut_reaches_infinity(big_f, s) {
+            return Ok(None);
+        }
         let mut big_f = big_f.clone();
         if self.is_rational_function_in(&big_f, s) {
             big_f = self.apart(&big_f, Some(s), false)?;
@@ -143,6 +154,21 @@ impl TransformsLaplaceInverseIntegrationContextInternal for crate::Context {
             self.transform_simplify(&self.subs(&f, &t, t_)?, simplify)?,
             cond,
         )))
+    }
+    fn cut_reaches_infinity(&self, f: &Expr, s: &Expr) -> bool {
+        post_order(std::slice::from_ref(f)).iter().any(|n| {
+            let base = match n.node() {
+                Node::Pow([b, e]) if ask(e, Fact::Integer) == Some(false) => b,
+                Node::Func(Func::Log, a) => &a[0],
+                _ => return false,
+            };
+            u::has(base, s)
+                && self.is_expr_kind(base, std::slice::from_ref(s), ExprKind::Polynomial)
+                    == Some(true)
+                && poly1(self, base, s)
+                    .and_then(|p| self.poly_all_coeffs(&p))
+                    .is_ok_and(|c| c.len() > 3 || ask(&c[0], Fact::Positive) != Some(true))
+        })
     }
     fn laplace_pw_simp(&self, f: &Expr, t: &Expr) -> Result<Expr> {
         self.replace_walk(f, false, &mut |n: &Expr| {
