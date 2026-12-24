@@ -6,16 +6,17 @@
 //! Out: each value kind has one Python counterpart; a matrix takes the
 //! class the kernel chose (the receiver's, or `MutableDenseMatrix`).
 
-use std::sync::Arc;
+use crate::nesting::Level;
 #[allow(unused_imports)]
 use bela_native_polys::ValueExt as _;
 #[allow(unused_imports)]
 use bela_native_polys::{CtxPolysExt as _, HostPolysExt as _, ValueExt as _};
+use std::sync::Arc;
 
+use bela_native::Value;
 use pyo3::IntoPyObjectExt;
 use pyo3::prelude::*;
 use pyo3::types::{PyBool, PyDict, PyList, PyTuple};
-use bela_native::Value;
 
 use crate::{Out, PyExpr};
 
@@ -43,7 +44,7 @@ pub(crate) fn argument(op: &bela_native::Op, obj: &Bound<'_, PyAny>) -> PyResult
         }
     }
     let native = bela_native::bind::floats::is_native(op);
-    if native && contains_bare_float(obj) {
+    if native && contains_bare_float(obj)? {
         native_argument(obj, op.name == "native.Float")
     } else if let Some(value) = super::polynomial::argument(op, obj) {
         Ok(value)
@@ -183,6 +184,7 @@ fn native_argument(obj: &Bound<'_, PyAny>, explicit_float: bool) -> PyResult<Val
         let z = pyo3::types::PyComplex::from_doubles(obj.py(), re, im).into_any();
         return Ok(Value::Foreign(Arc::new(PyObj(z.unbind()))));
     }
+    let _level = Level::enter(obj.py())?;
     if let Ok(l) = obj.cast_exact::<PyList>() {
         return Ok(Value::List(
             l.iter()
@@ -198,7 +200,7 @@ fn native_argument(obj: &Bound<'_, PyAny>, explicit_float: bool) -> PyResult<Val
         ));
     }
     if let Ok(d) = obj.cast_exact::<PyDict>()
-        && contains_bare_float(d.as_any())
+        && contains_bare_float(d.as_any())?
     {
         let mut items = Vec::with_capacity(d.len());
         for (k, v) in d.iter() {
@@ -212,22 +214,29 @@ fn native_argument(obj: &Bound<'_, PyAny>, explicit_float: bool) -> PyResult<Val
     to_value(obj)
 }
 
-fn contains_bare_float(obj: &Bound<'_, PyAny>) -> bool {
+fn contains_bare_float(obj: &Bound<'_, PyAny>) -> PyResult<bool> {
     if bare_float(obj).is_some() || bare_complex(obj).is_some() {
-        return true;
+        return Ok(true);
     }
+    let any = |items: &mut dyn Iterator<Item = Bound<'_, PyAny>>| {
+        let _level = Level::enter(obj.py())?;
+        for x in items {
+            if contains_bare_float(&x)? {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    };
     if let Ok(d) = obj.cast_exact::<PyDict>() {
-        return d
-            .iter()
-            .any(|(k, v)| contains_bare_float(&k) || contains_bare_float(&v));
+        return any(&mut d.iter().flat_map(|(k, v)| [k, v]));
     }
     if let Ok(l) = obj.cast_exact::<PyList>() {
-        return l.iter().any(|x| contains_bare_float(&x));
+        return any(&mut l.iter());
     }
     if let Ok(t) = obj.cast_exact::<PyTuple>() {
-        return t.iter().any(|x| contains_bare_float(&x));
+        return any(&mut t.iter());
     }
-    false
+    Ok(false)
 }
 
 /// Preserve an opaque runtime attribute's exact object identity.
@@ -364,9 +373,7 @@ pub(crate) fn to_value(obj: &Bound<'_, PyAny>) -> PyResult<Value> {
         })));
     }
     if let Ok(s) = obj.cast::<crate::ntheory::sieve::PySieve>() {
-        return Ok(bela_native_ntheory_support::sieve::value(
-            s.get().h.clone(),
-        ));
+        return Ok(bela_native_ntheory_support::sieve::value(s.get().h.clone()));
     }
     if let Ok(b) = obj.cast::<pyo3::types::PyBytes>() {
         return Ok(Value::Bytes(b.as_bytes().into()));
@@ -391,6 +398,7 @@ pub(crate) fn to_value(obj: &Bound<'_, PyAny>) -> PyResult<Value> {
 /// `list`/`tuple` arguments directly). Indexed, into a vector of the right
 /// size; a list that shrinks meanwhile ends early.
 fn items(seq: &Bound<'_, PyAny>, n: usize) -> PyResult<Vec<Value>> {
+    let _level = Level::enter(seq.py())?;
     let mut out = Vec::with_capacity(n);
     if let Ok(l) = seq.cast::<PyList>() {
         for i in 0..n {
@@ -418,6 +426,7 @@ fn items(seq: &Bound<'_, PyAny>, n: usize) -> PyResult<Vec<Value>> {
 /// cheaper than converting it.)
 pub(crate) fn printed_value(obj: &Bound<'_, PyAny>) -> PyResult<Option<Value>> {
     let item = |x: &Bound<'_, PyAny>| -> PyResult<Value> {
+        let _level = Level::enter(x.py())?;
         Ok(match printed_value(x)? {
             Some(v) => v,
             None => to_value(x)?,
@@ -983,8 +992,7 @@ fn to_py_complex<'py>(
             "Ellipsis" => py.Ellipsis().into_bound(py),
             "ZZ" => py.import("sympy_bela.sympy")?.getattr("ZZ")?,
             "_lambda" => crate::Out(
-                bela_native::ops::polys::eigen::default_lambda(crate::ctx())
-                    .map_err(crate::err)?,
+                bela_native::ops::polys::eigen::default_lambda(crate::ctx()).map_err(crate::err)?,
             )
             .into_bound_py_any(py)?,
             "t" => crate::Out(
@@ -994,19 +1002,29 @@ fn to_py_complex<'py>(
             )
             .into_bound_py_any(py)?,
             "137.035999037000" => crate::core::classes::float(py)?.call1(("137.035999037",))?,
-            "_iszero" => py.import("sympy_bela.matrices.utilities")?.getattr("_iszero")?,
-            "count_ops" => py.import("sympy_bela.core.function")?.getattr("count_ops")?,
+            "_iszero" => py
+                .import("sympy_bela.matrices.utilities")?
+                .getattr("_iszero")?,
+            "count_ops" => py
+                .import("sympy_bela.core.function")?
+                .getattr("count_ops")?,
             "fu_measure" => py
                 .import("sympy_bela.simplify.fu")?
                 .getattr("_default_measure")?,
-            "Reals" => py.import("sympy_bela.core")?.getattr("S")?.getattr("Reals")?,
+            "Reals" => py
+                .import("sympy_bela.core")?
+                .getattr("S")?
+                .getattr("Reals")?,
             "oo" => py
                 .import("sympy_bela.core")?
                 .getattr("S")?
                 .getattr("Infinity")?,
             "zoo" => crate::core::classes::s(py, "ComplexInfinity")?,
             // `S.Half` (`Heaviside.eval`'s `H0`).
-            "1/2" => py.import("sympy_bela.core")?.getattr("S")?.getattr("Half")?,
+            "1/2" => py
+                .import("sympy_bela.core")?
+                .getattr("S")?
+                .getattr("Half")?,
             "abs" => crate::core::classes::py_abs(py)?,
             "Complexes" => py
                 .import("sympy_bela.core")?
