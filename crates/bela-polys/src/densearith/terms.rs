@@ -166,8 +166,7 @@ pub fn dup_mul_ground(f: &[Coef], c: &Coef, k: &Dom) -> Vec<Coef> {
     if c.is_zero() || f.is_empty() {
         return vec![];
     }
-    // Modulo a composite number a product can be 0.
-    dup_strip(f.iter().map(|cf| k.mul(cf, c)).collect())
+    f.iter().map(|cf| k.mul(cf, c)).collect()
 }
 
 /// `dmp_mul_ground(f, c, u, K)`.

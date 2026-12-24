@@ -159,10 +159,18 @@ fn singular_refusals_and_invalid_operators() {
         Err(Error::Type(_) | Error::RelationalTruth(_))
     ));
     let coeffs = [c.neg_(&c.add_(vec![n.clone(), c.int(4)])), n.clone()];
-    assert_eq!(
-        c.rsolve_poly(&coeffs, &c.zero(), &n, 0).unwrap(),
-        Some((c.zero(), vec![]))
-    );
+    // n*y(n + 1) = (n + 4)*y(n) has the solutions C*n*(n + 1)*(n + 2)*(n + 3).
+    let (solution, constants) = c.rsolve_poly(&coeffs, &c.zero(), &n, 0).unwrap().unwrap();
+    assert_eq!(constants.len(), 1);
+    let at = |k: i64| c.subs_(&solution, &n, &c.int(k)).unwrap();
+    for k in 1..6 {
+        let residual = c.sub_(
+            &c.mul_(vec![c.int(k), at(k + 1)]),
+            &c.mul_(vec![c.int(k + 4), at(k)]),
+        );
+        assert!(c.expand(&residual).unwrap().is_zero());
+    }
+    assert!(!at(1).is_zero());
     assert_eq!(
         c.rsolve_poly(&[c.int(-1), c.one()], &c.div_(&c.one(), &n), &n, 0)
             .unwrap(),
