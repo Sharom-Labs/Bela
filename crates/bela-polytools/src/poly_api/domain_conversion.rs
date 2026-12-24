@@ -102,11 +102,12 @@ impl PolyApiDomainConversionContext for crate::Context {
             Dom::QQ => match a.as_number() {
                 Some(Number::Integer(_) | Number::Rational(_)) => expr_to_coef(a, k),
                 // `MPQ(*map(int, RR.to_rational(a)))`: the value limited to
-                // the denominators of the 53-bit `RR`.
+                // the denominators of a field with the Float's precision, or
+                // of the 53-bit `RR` if that has more.
                 Some(Number::Float(f)) => {
                     let (n, d) = bela_polys::floats::to_rational(
                         f.mpf(),
-                        &bela_polys::floats::max_denom(53),
+                        &bela_polys::floats::max_denom(f.prec().max(53)),
                         true,
                     )
                     .map_err(poly_err)?;
