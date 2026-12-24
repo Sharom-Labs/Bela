@@ -91,6 +91,8 @@ pub(crate) trait SubsetContextInternal {
     fn range_of_singleton(&self, k: Compound) -> Result<Expr>;
     /// The `is_subset_sets` dispatch.
     fn is_subset_sets(&self, a: &Expr, b: &Expr) -> Result<Option<bool>>;
+    /// The same for an `a` with elements.
+    fn nonempty_is_subset(&self, a: &Expr, b: &Expr) -> Result<Option<bool>>;
     /// `is_subset_sets(Interval, Union)`.
     fn interval_subset_union(&self, ia: &super::Iv, b: &Expr) -> Result<Option<bool>>;
 }
@@ -187,6 +189,24 @@ impl SubsetContextInternal for crate::Context {
         self.range_new(&[a, b, self.one()])
     }
     fn is_subset_sets(&self, a: &Expr, b: &Expr) -> Result<Option<bool>> {
+        let answer = self.nonempty_is_subset(a, b)?;
+        if answer != Some(false) {
+            return Ok(answer);
+        }
+        // The empty set is a subset of every set, and symbolic ends may make
+        // `a` empty, or a single point of a finite part of `b`.
+        let certain = match set_kind(a) {
+            Some(Compound::Interval) if matches!(set_kind(b), Some(Compound::Union)) => {
+                self.interval_has_length(a)?
+            }
+            Some(Compound::Interval | Compound::Range | Compound::ProductSet) => {
+                self.set_is_empty(a)? == Some(false)
+            }
+            _ => true,
+        };
+        Ok(certain.then_some(false))
+    }
+    fn nonempty_is_subset(&self, a: &Expr, b: &Expr) -> Result<Option<bool>> {
         let (ka, kb) = (set_kind(a).unwrap(), set_kind(b).unwrap());
         let range = |k: Compound| k == Compound::Range;
         if is_interval(a) {

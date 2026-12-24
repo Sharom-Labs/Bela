@@ -243,7 +243,7 @@ impl ContainsContext for crate::Context {
         crate::install();
         // Interval._eval_Eq, on either side
         for (a, b) in [(lhs, rhs), (rhs, lhs)] {
-            if is_interval(a) && !is_interval(b) && (is_finiteset(b) || !is_set(b)) {
+            if is_interval(a) && !is_set(b) {
                 return Ok(Some(self.boolean(false)));
             }
         }
@@ -263,6 +263,8 @@ impl ContainsContext for crate::Context {
 /// methods cannot be added to the kernel's type from this crate).
 pub(crate) trait ContainsContextInternal {
     fn tfn(&self, v: Option<bool>) -> Option<Expr>;
+    /// Whether an interval certainly has more than one element.
+    fn interval_has_length(&self, s: &Expr) -> Result<bool>;
     /// The `_eval_is_eq` dispatch for a set on the left.
     fn set_eval_is_eq(&self, lhs: &Expr, rhs: &Expr) -> Result<Option<Expr>>;
 }
@@ -271,6 +273,17 @@ impl ContainsContextInternal for crate::Context {
     fn tfn(&self, v: Option<bool>) -> Option<Expr> {
         v.map(|b| self.boolean(b))
     }
+    fn interval_has_length(&self, s: &Expr) -> Result<bool> {
+        let Some(iv) = self.iv(s) else {
+            return Ok(false);
+        };
+        // Ends that can't be compared leave it open.
+        match self.relational(Compound::StrictLessThan, &iv.start, &iv.end) {
+            Ok(longer) => Ok(super::fuzzy_bool(&longer) == Some(true)),
+            Err(Error::Type(_)) => Ok(false),
+            Err(e) => Err(e),
+        }
+    }
     fn set_eval_is_eq(&self, lhs: &Expr, rhs: &Expr) -> Result<Option<Expr>> {
         if !is_set(lhs) {
             return Ok(None);
@@ -278,8 +291,11 @@ impl ContainsContextInternal for crate::Context {
         if !is_set(rhs) {
             return Ok(Some(self.boolean(false)));
         }
-        if (is_interval(lhs) && is_finiteset(rhs)) || (is_finiteset(lhs) && is_interval(rhs)) {
-            return Ok(Some(self.boolean(false)));
+        for (a, b) in [(lhs, rhs), (rhs, lhs)] {
+            if is_interval(a) && is_finiteset(b) {
+                // With symbols, the interval may be a single point.
+                return Ok(self.interval_has_length(a)?.then(|| self.boolean(false)));
+            }
         }
         if is_interval(lhs) && is_interval(rhs) {
             let (a, b) = (self.iv(lhs).unwrap(), self.iv(rhs).unwrap());
@@ -289,7 +305,12 @@ impl ContainsContextInternal for crate::Context {
                 self.boolean(a.lo == b.lo),
                 self.boolean(a.ro == b.ro),
             ];
-            return self.and_or(true, parts).map(Some);
+            let same = self.and_or(true, parts)?;
+            // Two empty intervals are equal whatever their ends are.
+            let certain = same == self.boolean(true)
+                || self.sets_set_is_empty(lhs)? == Some(false)
+                || self.sets_set_is_empty(rhs)? == Some(false);
+            return Ok(certain.then_some(same));
         }
         if is_finiteset(lhs) && is_finiteset(rhs) {
             let (s, o) = (self.elements(lhs), self.elements(rhs));

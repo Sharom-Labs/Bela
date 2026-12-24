@@ -219,14 +219,7 @@ fn mul_real_imag<'a>(
     let mut zero = Some(false);
     let mut t_not_re_im: Option<&Expr> = None;
     for a in args.clone() {
-        // Python's `t.is_complex or t.is_infinite`, not a fuzzy or:
-        // `None or False` is False.
-        let complex = is(a, Fact::Complex);
-        let complex_or_inf = if complex == Some(true) {
-            complex
-        } else {
-            is(a, Fact::Infinite)
-        };
+        let complex_or_inf = fuzzy_or([is(a, Fact::Complex), is(a, Fact::Infinite)]);
         if complex_or_inf == Some(false) && fl(a, Fact::ExtendedReal) {
             return Some(false);
         } else if t(a, Fact::Imaginary) {
@@ -253,6 +246,10 @@ fn mul_real_imag<'a>(
         }
     }
     if let Some(tn) = t_not_re_im {
+        // It may be zero itself.
+        if zero == Some(false) {
+            zero = is(tn, Fact::Zero);
+        }
         if fl(tn, Fact::ExtendedReal) && real {
             return zero;
         }
@@ -490,7 +487,6 @@ fn mul_integer<'a>(
         return Some(true);
     }
     let all_odd = |x: &[Expr]| x.iter().all(|i| t(i, Fact::Odd));
-    let all_even = |x: &[Expr]| x.iter().all(|i| t(i, Fact::Even));
     let any_even = |x: &[Expr]| x.iter().any(|i| t(i, Fact::Even));
     let gt_one = |x: &Expr| c.is_gt(x, &c.one()) == Some(true);
     if numerators.is_empty() && !denominators.is_empty() && denominators.iter().all(gt_one) {
@@ -501,11 +497,6 @@ fn mul_integer<'a>(
         return Some(false);
     } else if any_even(&numerators) && denominators.len() == 1 && denominators[0] == c.int(2) {
         return Some(true);
-    } else if all_even(&numerators) && all_odd(&denominators) {
-        let prod = c.raw_mul(denominators.clone());
-        if t(&c.sub_(&prod, &c.one()), Fact::Positive) {
-            return Some(false);
-        }
     }
     if denominators.len() == 1 {
         if let Some(Number::Integer(d)) = denominators[0].as_number() {

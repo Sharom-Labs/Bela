@@ -41,4 +41,10 @@ def test_union_measure_membership(source):
         except Exception as error:  # noqa: BLE001 - compare the error
             return "err", type(error).__name__
 
-    assert run(sympy_bela) == run(sympy), source
+    actual, expected = run(sympy_bela), run(sympy)
+    if expected == ("err", "TypeError"):
+        # SymPy wants to know whether the intervals are equal. The measure
+        # doesn't depend on it, and fails for the intersection instead.
+        assert actual == ("err", "NotImplementedError"), source
+        return
+    assert actual == expected, source

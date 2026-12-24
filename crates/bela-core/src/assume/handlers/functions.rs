@@ -25,10 +25,7 @@ pub(super) fn function(e: &Expr, func: Func, args: &[Expr], f: Fact) -> R {
         // Expr's numeric sign test, for functions without their own.
         (Func::Exp, Fact::ExtendedPositive) => {
             if t(a, Fact::ExtendedReal) {
-                Some(!matches!(
-                    a.node(),
-                    Node::Special(Special::NegativeInfinity)
-                ))
+                fuzzy_not(super::powers::exp_zero(a))
             } else if t(a, Fact::Imaginary) {
                 let v = c.div_(&c.mul_(vec![c.neg_(&c.imaginary_unit()), a.clone()]), &pi);
                 is(&v, Fact::Even)
@@ -36,10 +33,11 @@ pub(super) fn function(e: &Expr, func: Func, args: &[Expr], f: Fact) -> R {
                 None
             }
         }
-        (Func::Log, Fact::ExtendedPositive) => is(&c.sub_(a, &c.one()), Fact::ExtendedPositive),
-        (Func::Log, Fact::ExtendedNonnegative) => {
-            is(&c.sub_(a, &c.one()), Fact::ExtendedNonnegative)
+        // log(-oo) is oo.
+        (Func::Log, Fact::ExtendedPositive | Fact::ExtendedNonnegative) => {
+            is(&c.sub_(a, &c.one()), f).filter(|known| *known || !may_be_infinite(a))
         }
+        (Func::Cosh, Fact::ExtendedPositive) if t(a, Fact::ExtendedReal) => Some(true),
         (Func::Abs, Fact::ExtendedPositive) | (Func::Abs, Fact::ExtendedNonzero) => {
             fuzzy_not(is(a, Fact::Zero))
         }
@@ -233,12 +231,11 @@ pub(super) fn function(e: &Expr, func: Func, args: &[Expr], f: Fact) -> R {
             match s.node() {
                 Node::Func(g, sa) if *g == func => {
                     if t(&sa[0], Fact::Rational) {
-                        if func == Func::Atan {
-                            // atan(0) is rational, and the arctangent of a
-                            // nonzero rational is transcendental.
-                            is(&sa[0], Fact::Zero)
-                        } else {
-                            Some(false)
+                        // Transcendental but for the value zero.
+                        match func {
+                            Func::Atan | Func::Asin => is(&sa[0], Fact::Zero),
+                            Func::Acos => is(&c.sub_(&sa[0], &c.one()), Fact::Zero),
+                            _ => Some(false),
                         }
                     } else {
                         None
@@ -251,9 +248,9 @@ pub(super) fn function(e: &Expr, func: Func, args: &[Expr], f: Fact) -> R {
         (Func::Atan, Fact::Positive) => is(a, Fact::ExtendedPositive),
         (Func::Atan, Fact::Real) => is(a, Fact::ExtendedReal),
         (Func::Atan | Func::Asinh, Fact::Zero) => is(a, Fact::Zero),
-        (Func::Atan2, Fact::ExtendedReal) => py_and(is(&args[0], Fact::ExtendedReal), || {
-            is(&args[1], Fact::ExtendedReal)
-        }),
+        (Func::Atan2, Fact::ExtendedReal) => {
+            only_if(args.iter().all(|a| t(a, Fact::ExtendedReal)))
+        }
 
         (Func::Sinh | Func::Cosh | Func::Asinh | Func::Acosh, Fact::Finite) => is(a, Fact::Finite),
         (Func::Sinh | Func::Tanh, Fact::Negative) => {
@@ -275,6 +272,9 @@ pub(super) fn function(e: &Expr, func: Func, args: &[Expr], f: Fact) -> R {
             if t(a, Fact::Real) || (func == Func::Cosh && t(a, Fact::Imaginary)) {
                 return Some(Some(true));
             }
+            if func != Func::Tanh && !t(a, Fact::Finite) {
+                return Some(None);
+            }
             let (re, im) = c.as_real_imag_full(a, true);
             if func == Func::Tanh {
                 let half_pi = c.div_(&pi, &c.int(2));
@@ -283,7 +283,10 @@ pub(super) fn function(e: &Expr, func: Func, args: &[Expr], f: Fact) -> R {
                 }
                 c.mod_eval(&im, &half_pi).and_then(|m| is(&m, Fact::Zero))
             } else {
-                c.mod_eval(&im, &pi).and_then(|m| is(&m, Fact::Zero))
+                // The imaginary part of cosh has the factor sinh(re) too.
+                c.mod_eval(&im, &pi)
+                    .and_then(|m| is(&m, Fact::Zero))
+                    .filter(|real| *real || func == Func::Sinh || fl(&re, Fact::Zero))
             }
         }
         // sinh/cosh._eval_is_zero, through _peeloff_ipi
@@ -321,7 +324,7 @@ pub(super) fn function(e: &Expr, func: Func, args: &[Expr], f: Fact) -> R {
         (Func::Atanh, Fact::Zero) => t(a, Fact::Zero).then_some(true),
         // cosh._eval_is_positive / _eval_is_nonnegative
         (Func::Cosh, Fact::Nonnegative) | (Func::Cosh, Fact::Positive) => {
-            hyperbolic::cosh_sign(a, f)
+            hyperbolic::cosh_sign(a, f).filter(|known| !*known || t(a, Fact::Finite))
         }
         (Func::Tanh, Fact::Finite) => {
             // denom = cos(im)**2 + sinh(re)**2
@@ -355,7 +358,9 @@ pub(super) fn function(e: &Expr, func: Func, args: &[Expr], f: Fact) -> R {
             is(&c.sub_(a, &c.one()), Fact::Zero),
             is(&c.add_(vec![a.clone(), c.one()]), Fact::Zero),
         ])),
-        (Func::Atanh, Fact::Imaginary) => is(a, Fact::Imaginary),
+        (Func::Atanh, Fact::Imaginary) => {
+            is(a, Fact::Imaginary).filter(|known| *known || t(a, Fact::Finite))
+        }
 
         (Func::Exp, Fact::ExtendedReal) => {
             if t(a, Fact::ExtendedReal) {
@@ -405,7 +410,7 @@ pub(super) fn function(e: &Expr, func: Func, args: &[Expr], f: Fact) -> R {
             }
         }
         (Func::Exp, Fact::Zero) => {
-            Some(matches!(a.node(), Node::Special(Special::NegativeInfinity)))
+            super::powers::exp_zero(a)
         }
         (Func::Exp, Fact::Algebraic) => {
             let ipi = c.mul_(vec![pi.clone(), c.imaginary_unit()]);
@@ -422,7 +427,9 @@ pub(super) fn function(e: &Expr, func: Func, args: &[Expr], f: Fact) -> R {
             }
         }
 
-        (Func::Log, Fact::ExtendedReal) => is(a, Fact::ExtendedPositive),
+        (Func::Log, Fact::ExtendedReal) => {
+            is(a, Fact::ExtendedPositive).filter(|known| *known || !may_be_infinite(a))
+        }
         (Func::Log, Fact::Complex) => {
             fuzzy_and([is(a, Fact::Complex), fuzzy_not(is(a, Fact::Zero))])
         }
@@ -461,9 +468,10 @@ pub(super) fn function(e: &Expr, func: Func, args: &[Expr], f: Fact) -> R {
             }
         }
 
-        (Func::Re | Func::Im | Func::Conjugate | Func::Abs, Fact::Algebraic) => {
-            is(a, Fact::Algebraic)
-        }
+        (Func::Conjugate, Fact::Algebraic) => is(a, Fact::Algebraic),
+        // The absolute value of the transcendental number exp(I) is one.
+        (Func::Re | Func::Abs, Fact::Algebraic) => of_real(a, f),
+        (Func::Im, Fact::Algebraic) => only_if(t(a, Fact::Algebraic)),
         // Conjugation preserves the modulus of every finite complex value.
         // In particular, leaving this unknown for a finite numeric function
         // can send a Gram coefficient down the nonfinite approximation path.
@@ -511,17 +519,20 @@ pub(super) fn function(e: &Expr, func: Func, args: &[Expr], f: Fact) -> R {
 
         // RoundFunction
         (Func::Floor | Func::Ceiling, Fact::Finite) => is(a, Fact::Finite),
-        (Func::Floor | Func::Ceiling, Fact::Real) => is(a, Fact::Real),
-        (Func::Floor | Func::Ceiling, Fact::Integer) => is(a, Fact::Real),
-        (Func::Floor, Fact::Negative) => is(a, Fact::Negative),
-        (Func::Floor, Fact::Nonnegative) => is(a, Fact::Nonnegative),
-        (Func::Ceiling, Fact::Positive) => is(a, Fact::Positive),
-        (Func::Ceiling, Fact::Nonpositive) => is(a, Fact::Nonpositive),
+        // They round the real and the imaginary part, so the value for one
+        // that isn't real may still be.
+        (Func::Floor | Func::Ceiling, Fact::Real | Fact::Integer) => {
+            only_if(t(a, Fact::Real))
+        }
+        (Func::Floor, Fact::Negative | Fact::Nonnegative)
+        | (Func::Ceiling, Fact::Positive | Fact::Nonpositive) => of_real(a, f),
         (Func::Frac, Fact::Finite) => Some(true),
-        (Func::Frac, Fact::Real) => is(a, Fact::ExtendedReal),
-        (Func::Frac, Fact::Imaginary) => is(a, Fact::Imaginary),
-        (Func::Frac, Fact::Integer) => is(a, Fact::Integer),
-        (Func::Frac, Fact::Zero) => fuzzy_or([is(a, Fact::Zero), is(a, Fact::Integer)]),
+        (Func::Frac, Fact::Real) => only_if(t(a, Fact::ExtendedReal)),
+        (Func::Frac, Fact::Imaginary) => {
+            let part = c.mul_(vec![c.neg_(&c.imaginary_unit()), a.clone()]);
+            only_if(t(a, Fact::Imaginary) && fl(&part, Fact::Integer))
+        }
+        (Func::Frac, Fact::Integer | Fact::Zero) => of_real(a, Fact::Integer),
         (Func::Frac, Fact::Negative) => Some(false),
         (Func::Mod, Fact::Integer) => {
             let (p, q) = (&args[0], &args[1]);
@@ -532,8 +543,12 @@ pub(super) fn function(e: &Expr, func: Func, args: &[Expr], f: Fact) -> R {
             ]);
             (all == Some(true)).then_some(true)
         }
-        (Func::Mod, Fact::Nonnegative) => t(&args[1], Fact::Positive).then_some(true),
-        (Func::Mod, Fact::Nonpositive) => t(&args[1], Fact::Negative).then_some(true),
+        (Func::Mod, Fact::Nonnegative) => {
+            only_if(t(a, Fact::Real) && t(&args[1], Fact::Positive))
+        }
+        (Func::Mod, Fact::Nonpositive) => {
+            only_if(t(a, Fact::Real) && t(&args[1], Fact::Negative))
+        }
         (
             Func::Factorial
             | Func::Factorial2

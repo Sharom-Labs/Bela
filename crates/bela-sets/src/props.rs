@@ -509,7 +509,8 @@ impl PropsContextInternal for crate::Context {
             let mut next = vec![];
             for (sos, inter) in &sets {
                 for newset in &args {
-                    if self.set_in(sos, newset)? {
+                    // One that may equal another counts as different.
+                    if super::fuzzy_bool(&self.set_contains(sos, newset)?) == Some(true) {
                         continue;
                     }
                     let singleton = self.finite_set(vec![newset.clone()], true)?;

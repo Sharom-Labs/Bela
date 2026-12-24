@@ -33,6 +33,31 @@ fn fl(e: &Expr, f: Fact) -> bool {
     ask(e, f) == Some(false)
 }
 
+/// The answer of a rule that holds in one direction only: a proof of `known`
+/// proves the fact, and nothing else follows.
+fn only_if(known: bool) -> Option<bool> {
+    known.then_some(true)
+}
+
+/// The fact `f` of a real `e`; of others only that it holds.
+fn of_real(e: &Expr, f: Fact) -> Option<bool> {
+    is(e, f).filter(|known| *known || t(e, Fact::ExtendedReal))
+}
+
+/// Whether `e` may be infinite, as far as its symbols say: one that is an
+/// extended real number, not known to be finite. A symbol without such an
+/// assumption stands for a finite number.
+fn may_be_infinite(e: &Expr) -> bool {
+    !t(e, Fact::Finite)
+        && crate::traverse::post_order(std::slice::from_ref(e))
+            .iter()
+            .any(|n| {
+                matches!(n.node(), Node::Symbol(_))
+                    && t(n, Fact::ExtendedReal)
+                    && is(n, Fact::Finite).is_none()
+            })
+}
+
 pub(super) fn handler(e: &Expr, f: Fact) -> R {
     match e.node() {
         Node::Number(n) => number(n, f),

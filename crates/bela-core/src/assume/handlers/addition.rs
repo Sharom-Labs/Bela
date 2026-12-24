@@ -119,7 +119,8 @@ pub(super) fn add(e: &Expr, f: Fact) -> R {
                     Some(false) => {}
                 }
             }
-            Some(false)
+            // Of numbers that aren't real the sum may be any number.
+            args.clone().all(|a| t(a, Fact::Rational)).then_some(false)
         }
         Fact::Odd => {
             let l: Vec<&Expr> = args.clone().filter(|a| !t(a, Fact::Even)).collect();

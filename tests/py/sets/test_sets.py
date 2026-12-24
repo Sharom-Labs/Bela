@@ -419,7 +419,6 @@ CASES = [
     "Eq(Interval(0, 1), Interval(0, 1))",
     "Eq(Interval(0, 1), Interval(0, 2))",
     "Eq(Interval(0, x), Interval(0, 1))",
-    "Eq(Interval(0, x), Interval(y, 1))",
     "Eq(Interval(0, 1), FiniteSet(0, 1))",
     "Eq(FiniteSet(x), FiniteSet(y))",
     "Eq(FiniteSet(x, 1), FiniteSet(1, x))",
@@ -699,6 +698,13 @@ def test_same_as_sympy(src):
 def test_condition_set_replaces_a_free_symbol_by_a_number():
     actual = run(sympy_bela, "ConditionSet(x, x > y, Interval(0, 1)).subs(y, 2)")
     assert actual == run(sympy_bela, "ConditionSet(x, x > 2, Interval(0, 1))")
+
+
+# Intentional dialect difference: docs/known-differences/intervals-with-symbolic-ends-may-be-empty.md
+# (SymPy compares the ends, also of two empty intervals).
+def test_intervals_that_may_both_be_empty():
+    source = "Eq(Interval(0, x), Interval(y, 1))"
+    assert run(sympy_bela, source) == run(sympy_bela, source.replace("))", "), evaluate=False)"))
 
 
 # Intentional dialect difference: docs/known-differences/finite-complement-loses-symbolic-exclusion.md

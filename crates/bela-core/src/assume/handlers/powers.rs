@@ -3,7 +3,49 @@ use super::*;
 // ---------------------------------------------------------------------------
 // Pow
 
+/// The angle of `b**x`, `Im(x*log(b))`, for finite complex numbers other
+/// than zero of moderate size.
+fn angle(b: &Expr, x: &Expr) -> Option<f64> {
+    let c = b.context();
+    let value = |e: &Expr| {
+        let (re, im) = match e.as_number() {
+            Some(n) => (n.to_f64(), 0.0),
+            None => {
+                let (re, im) = c.pure_complex(e)?;
+                (re.as_number()?.to_f64(), im.as_number()?.to_f64())
+            }
+        };
+        Some(num_complex::Complex64::new(re, im))
+            .filter(|z| (1e-6..1e6).contains(&z.norm()))
+    };
+    Some((value(x)? * value(b)?.ln()).im).filter(|angle| angle.abs() < 1e4)
+}
+
+/// What the angle of a power of complex numbers rules out.
+fn not_by_angle(b: &Expr, x: &Expr, f: Fact) -> Option<bool> {
+    let part = |angle: f64| match f {
+        Fact::Imaginary => Some(angle.cos()),
+        Fact::Real
+        | Fact::ExtendedReal
+        | Fact::Positive
+        | Fact::ExtendedPositive
+        | Fact::Negative
+        | Fact::ExtendedNegative => Some(angle.sin()),
+        _ => None,
+    };
+    let away = part(angle(b, x)?)?.abs() > 1e-6;
+    away.then_some(false)
+}
+
 pub(super) fn pow(e: &Expr, f: Fact) -> R {
+    let (b, x) = (&e.args()[0], &e.args()[1]);
+    match pow_by_rule(e, f) {
+        Some(None) => Some(not_by_angle(b, x, f)),
+        known => known,
+    }
+}
+
+fn pow_by_rule(e: &Expr, f: Fact) -> R {
     let c = e.context();
     let (b, x) = (&e.args()[0], &e.args()[1]);
     let is_e = |y: &Expr| matches!(y.node(), Node::Special(Special::E));
@@ -36,7 +78,8 @@ pub(super) fn pow(e: &Expr, f: Fact) -> R {
         }
         Fact::Even => {
             if t(x, Fact::Integer) && t(x, Fact::Positive) {
-                is(b, Fact::Even)
+                // sqrt(2)**2 is even though sqrt(2) isn't.
+                is(b, Fact::Even).filter(|even| *even || t(b, Fact::Rational))
             } else {
                 None
             }
@@ -58,7 +101,7 @@ pub(super) fn pow(e: &Expr, f: Fact) -> R {
         Fact::Odd => {
             if t(x, Fact::Integer) {
                 if t(x, Fact::Positive) {
-                    is(b, Fact::Odd)
+                    is(b, Fact::Odd).filter(|odd| *odd || t(b, Fact::Rational))
                 } else if t(x, Fact::Nonnegative) && t(b, Fact::Odd) {
                     Some(true)
                 } else if b.as_number().is_some_and(Number::is_minus_one) {
@@ -140,7 +183,8 @@ fn pow_extended_positive(c: &Context, b: &Expr, x: &Expr) -> Option<bool> {
         }
     } else if t(b, Fact::ExtendedNegative) {
         if t(x, Fact::Even) {
-            return Some(true);
+            // (-oo)**(-2) is zero.
+            return only_if(t(b, Fact::Finite) || t(x, Fact::Nonnegative));
         }
         if t(x, Fact::Odd) {
             return Some(false);
@@ -166,7 +210,7 @@ fn pow_extended_positive(c: &Context, b: &Expr, x: &Expr) -> Option<bool> {
             }
         }
         if t(x, Fact::Imaginary) {
-            return is(&c.func_(Func::Log, vec![b.clone()]), Fact::Imaginary);
+            return only_if(t(&c.func_(Func::Log, vec![b.clone()]), Fact::Imaginary));
         }
     }
     None
@@ -186,7 +230,7 @@ fn pow_extended_real(c: &Context, b: &Expr, x: &Expr) -> Option<bool> {
     let Some(real_b) = is(b, Fact::ExtendedReal) else {
         if let Node::Func(Func::Exp, a) = b.node() {
             if t(&a[0], Fact::Imaginary) {
-                return is(x, Fact::Imaginary);
+                return only_if(t(x, Fact::Imaginary));
             }
         }
         return None;
@@ -199,12 +243,17 @@ fn pow_extended_real(c: &Context, b: &Expr, x: &Expr) -> Option<bool> {
             || (t(x, Fact::Integer) && t(x, Fact::Nonnegative))
         {
             return Some(true);
-        } else if t(b, Fact::ExtendedNegative) && x.as_number().is_some_and(Number::is_exact) {
+        } else if t(b, Fact::ExtendedNegative)
+            && x.as_number().is_some_and(Number::is_exact)
+            && (t(b, Fact::Finite) || t(x, Fact::Positive))
+        {
             return Some(false);
         }
     }
     if real_e && t(x, Fact::ExtendedNegative) && fl(b, Fact::Zero) {
-        return is(&c.pow_(b, &c.neg_(x)), Fact::ExtendedReal);
+        // The reciprocal of an infinite number is zero, so real.
+        return is(&c.pow_(b, &c.neg_(x)), Fact::ExtendedReal)
+            .filter(|real| *real || t(b, Fact::Finite));
     }
     let im_b = is(b, Fact::Imaginary);
     let im_e = is(x, Fact::Imaginary);
@@ -224,7 +273,7 @@ fn pow_extended_real(c: &Context, b: &Expr, x: &Expr) -> Option<bool> {
                 let p2 = c.pow_(b, &a);
                 return is(&c.raw_mul(vec![p1, p2]), Fact::ExtendedReal);
             }
-        } else if *b == i || *b == c.neg_(&i) {
+        } else if (*b == i || *b == c.neg_(&i)) && t(x, Fact::Real) {
             let h = c.div_(x, &c.int(2));
             if fl(&h, Fact::Integer) {
                 return Some(false);
@@ -240,11 +289,15 @@ fn pow_extended_real(c: &Context, b: &Expr, x: &Expr) -> Option<bool> {
                 && t(&co, Fact::Rational)
                 && t(b, Fact::Nonzero)
                 && t(&c.sub_(b, &c.one()), Fact::Nonzero)
+                && t(&c.add_(vec![b.clone(), c.one()]), Fact::Nonzero)
                 && t(&co, Fact::Nonzero)
             {
                 return Some(false);
             }
-            let l = c.func_(Func::Log, vec![b.clone()]);
+            // For a negative b the rest of its logarithm, I*pi, gives a real
+            // factor.
+            let size = c.func_(Func::Abs, vec![b.clone()]);
+            let l = c.func_(Func::Log, vec![size]);
             let ok = is(&c.div_(&c.mul_(vec![co, l]), &pi), Fact::Integer);
             if ok.is_some() {
                 return ok;
@@ -288,8 +341,7 @@ fn pow_imaginary(c: &Context, b: &Expr, x: &Expr) -> Option<bool> {
         }
         return None;
     }
-    if t(x, Fact::Imaginary) && is(&c.func_(Func::Log, vec![b.clone()]), Fact::Imaginary).is_some()
-    {
+    if t(x, Fact::Imaginary) && t(&c.func_(Func::Log, vec![b.clone()]), Fact::Imaginary) {
         return Some(false);
     }
     if t(b, Fact::ExtendedReal) && t(x, Fact::ExtendedReal) {
@@ -309,7 +361,7 @@ fn pow_imaginary(c: &Context, b: &Expr, x: &Expr) -> Option<bool> {
         }
         return h;
     }
-    if fl(b, Fact::ExtendedReal) {
+    if fl(b, Fact::ExtendedReal) && t(x, Fact::Real) {
         // i = arg(b)*e/pi; (2*i).is_odd
         let arg = c.func_(Func::Arg, vec![b.clone()]);
         let i = c.div_(&c.mul_(vec![arg, x.clone()]), &c.special(Special::Pi));
@@ -319,7 +371,9 @@ fn pow_imaginary(c: &Context, b: &Expr, x: &Expr) -> Option<bool> {
 }
 
 fn pow_integer(c: &Context, e: &Expr, b: &Expr, x: &Expr) -> Option<bool> {
-    if t(b, Fact::Rational) && fl(b, Fact::Integer) && t(x, Fact::Positive) {
+    // (3/2)**x can be 2 for an irrational x.
+    if t(b, Fact::Rational) && fl(b, Fact::Integer) && t(x, Fact::Rational) && t(x, Fact::Positive)
+    {
         return Some(false);
     }
     if t(b, Fact::Integer) && t(x, Fact::Integer) {
@@ -412,6 +466,17 @@ fn pow_rational(c: &Context, b0: &Expr, x0: &Expr) -> Option<bool> {
     None
 }
 
+/// Whether `exp(x)` is zero: only for `-oo`.
+pub(super) fn exp_zero(x: &Expr) -> Option<bool> {
+    if matches!(x.node(), Node::Special(Special::NegativeInfinity)) {
+        Some(true)
+    } else if t(x, Fact::ExtendedNonnegative) || !may_be_infinite(x) {
+        Some(false)
+    } else {
+        None
+    }
+}
+
 fn pow_zero(c: &Context, b: &Expr, x: &Expr) -> Option<bool> {
     if t(b, Fact::Zero) {
         if t(x, Fact::ExtendedPositive) {
@@ -420,7 +485,7 @@ fn pow_zero(c: &Context, b: &Expr, x: &Expr) -> Option<bool> {
             return Some(false);
         }
     } else if matches!(b.node(), Node::Special(Special::E)) {
-        return Some(matches!(x.node(), Node::Special(Special::NegativeInfinity)));
+        return exp_zero(x);
     } else if fl(b, Fact::Zero) {
         if t(b, Fact::Finite) && t(x, Fact::Finite) {
             return Some(false);

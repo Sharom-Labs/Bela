@@ -21,22 +21,21 @@ pub(super) fn minmax(func: Func, args: &[Expr], f: Fact) -> R {
     let max = func == Func::Max;
     let any = |g: Fact| fuzzy_or(args.iter().map(|a| is(a, g)));
     let all = |g: Fact| fuzzy_and(args.iter().map(|a| is(a, g)));
+    // One positive argument makes the largest positive, unless another one is
+    // infinite.
+    let finite = || args.iter().all(|a| t(a, Fact::Finite));
     Some(match f {
-        Fact::Positive => {
+        Fact::Positive | Fact::Nonnegative if max => any(f).filter(|k| !*k || finite()),
+        Fact::Negative if !max => any(f).filter(|k| !*k || finite()),
+        Fact::Positive | Fact::Nonnegative | Fact::Negative => all(f),
+        Fact::ExtendedPositive | Fact::ExtendedNonnegative => {
             if max {
                 any(f)
             } else {
                 all(f)
             }
         }
-        Fact::Nonnegative => {
-            if max {
-                any(f)
-            } else {
-                all(f)
-            }
-        }
-        Fact::Negative => {
+        Fact::ExtendedNegative | Fact::ExtendedNonpositive => {
             if max {
                 all(f)
             } else {
