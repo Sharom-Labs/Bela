@@ -6,11 +6,11 @@
 //! `ValueError`.
 
 use crate::pyint::{Int, Ints};
+use bela_ntheory::elliptic::{Curve, Elem, Field, FieldError, Point};
 use num_bigint::BigInt;
 use num_traits::Zero as _;
-use pyo3::exceptions::{PyOverflowError, PyValueError, PyZeroDivisionError};
+use pyo3::exceptions::{PyValueError, PyZeroDivisionError};
 use pyo3::prelude::*;
-use bela_ntheory::elliptic::{Curve, Elem, Field, FieldError, Point};
 
 use super::with_factor_cache;
 
@@ -39,7 +39,6 @@ fn err(e: FieldError) -> PyErr {
             PyValueError::new_err("base is not invertible for the given modulus")
         }
         FieldError::Value(m) => PyValueError::new_err(m),
-        FieldError::Overflow => PyOverflowError::new_err("int too large to convert to float"),
         FieldError::Interrupted => crate::host_attach(|py| {
             py.check_signals()
                 .err()
@@ -127,6 +126,10 @@ impl PyCurve {
 
     fn points(&self) -> PyResult<Ints<Vec<(BigInt, BigInt)>>> {
         self.0.points().map_err(err).map(Ints)
+    }
+
+    fn count(&self) -> PyResult<usize> {
+        self.0.count().map_err(err)
     }
 
     /// `(a4, a6, a2)` of the minimal form, or `None` (characteristic 2).

@@ -11,7 +11,7 @@
 use num_bigint::BigInt;
 use num_integer::Integer as _;
 use num_rational::BigRational;
-use num_traits::{FromPrimitive as _, One as _, Signed as _, ToPrimitive as _, Zero as _};
+use num_traits::{One as _, Signed as _, Zero as _};
 
 use crate::factor::divisors_unsorted;
 use crate::modular::invert;
@@ -30,9 +30,6 @@ pub enum FieldError {
     NotInvertible,
     /// Any other `ValueError`, with its message.
     Value(String),
-    /// A discriminant divisor too large for a float square root
-    /// (`OverflowError`).
-    Overflow,
     /// The caller's interrupt check asked to stop.
     Interrupted,
 }
@@ -109,11 +106,6 @@ impl Field {
                 Ok(self.el(a * int(inv)))
             }
         }
-    }
-
-    /// Whether `x` is an integer (always over `GF(p)`).
-    fn is_integral(&self, x: &Elem) -> bool {
-        x.is_integer()
     }
 }
 
@@ -323,8 +315,7 @@ impl Curve {
         Ok(r)
     }
 
-    /// The order of `P` (`oo` past 12 over `QQ`, by Mazur's theorem, or as
-    /// soon as a multiple has non-integral coordinates).
+    /// The order of `P` (over `QQ` `oo` past 12, by Mazur's theorem).
     pub fn order(&self, p: &Point) -> FResult<Order> {
         self.order_checked(p, &mut || true)
     }
@@ -333,32 +324,19 @@ impl Curve {
     /// stopping with [`FieldError::Interrupted`] when it returns false.
     /// Large finite-field order searches must remain interruptible.
     pub fn order_checked(&self, p: &Point, keep_going: &mut dyn FnMut() -> bool) -> FResult<Order> {
-        if p.z.is_zero() {
-            return Ok(Order::Finite(1));
-        }
-        if p.y.is_zero() {
-            return Ok(Order::Finite(2));
-        }
-        let f = &self.field;
-        let mut q = self.mul(p, &BigInt::from(2))?;
-        if q.y == f.neg(&p.y) {
-            return Ok(Order::Finite(3));
-        }
-        let mut i = 2u64;
-        while f.is_integral(&q.x) && f.is_integral(&q.y) {
+        let mut q = p.clone();
+        let mut i = 1u64;
+        while !q.z.is_zero() {
             q = self.add(p, &q)?;
             i += 1;
-            if i % 1024 == 0 && !keep_going() {
+            if i.is_multiple_of(1024) && !keep_going() {
                 return Err(FieldError::Interrupted);
             }
             if self.field == Field::Q && i > 12 {
                 return Ok(Order::Infinite);
             }
-            if q.z.is_zero() {
-                return Ok(Order::Finite(i));
-            }
         }
-        Ok(Order::Infinite)
+        Ok(Order::Finite(i))
     }
 
     /// The `y` on the curve at the integer `x`, over `GF(p)` (sorted).
@@ -411,6 +389,11 @@ impl Curve {
         Ok(out)
     }
 
+    /// The number of points over `GF(p)`, with the one at infinity.
+    pub fn count(&self) -> FResult<usize> {
+        Ok(self.points()?.len() + 1)
+    }
+
     /// The minimal-form coefficients `(a4, a6, a2)`, or `None` in
     /// characteristic 2 (the curve itself).
     pub fn minimal(&self) -> FResult<Option<(Elem, Elem, Elem)>> {
@@ -438,91 +421,117 @@ impl Curve {
         Ok(Some((f.k(-27, &c4), f.k(-54, &c6), int(0))))
     }
 
-    /// The rational torsion points: the identity, the points with `y = 0`,
-    /// then for each square divisor `j**2` of the discriminant (in
-    /// `divisors(generator=True)` order) the finite-order points at
-    /// `y = j` and their negatives.
+    /// The rational torsion points: the identity, the points of order 2 by
+    /// `x`, then the others in pairs `P`, `-P`, by the size of `y`.
+    ///
+    /// On a model `Y**2 = X**3 + A*X + B` with integers `A` and `B`, a torsion
+    /// point has integral coordinates, and `Y` is 0 or `Y**2` divides
+    /// `4*A**3 + 27*B**2` (Nagell and Lutz).
     pub fn torsion_points(&self) -> FResult<Vec<Point>> {
         if self.field != Field::Q {
             return Err(FieldError::Value(
                 "No torsion point for Finite Field.".into(),
             ));
         }
-        let at = |j: &Elem| {
-            rational_roots(&[
-                int(-1),
-                -&self.a2,
-                &self.a1 * j - &self.a4,
-                j * j + &self.a3 * j - &self.a6,
-            ])
-        };
-        let mut pts = vec![Point::infinity()];
-        for xx in at(&int(0)) {
-            pts.push(Point::new(xx, int(0), int(1)));
+        let model = ShortModel::of(self);
+        let mut out = vec![Point::infinity()];
+        for x in integer_roots(&model.a, &model.b) {
+            out.push(model.point(self, x, BigInt::zero()));
         }
-        for i in divisors_unsorted(&self.discriminant().abs(), false) {
-            let fl = i
-                .to_f64()
-                .filter(|v| v.is_finite())
-                .ok_or(FieldError::Overflow)?;
-            let j = num_bigint::BigInt::from_f64(fl.sqrt().trunc()).unwrap_or_default();
-            if &j * &j == i {
-                let j = int(j);
-                for xx in at(&j) {
-                    let p = Point::new(xx, j.clone(), int(1));
-                    if self.order(&p)? != Order::Infinite {
-                        let n = self.neg(&p);
-                        pts.push(p);
-                        pts.push(n);
-                    }
+        let discriminant: BigInt = model.a.pow(3) * 4 + model.b.pow(2) * 27;
+        let mut pairs = vec![];
+        for square in divisors_unsorted(&discriminant.abs(), false) {
+            let y = square.sqrt();
+            if &y * &y != square {
+                continue;
+            }
+            for x in integer_roots(&model.a, &(&model.b - &square)) {
+                let p = model.point(self, x, y.clone());
+                if self.order(&p)? != Order::Infinite {
+                    let n = self.neg(&p);
+                    pairs.push(if p.y < n.y { (n, p) } else { (p, n) });
                 }
             }
         }
-        Ok(pts)
+        pairs.sort_by(|(p, _), (q, _)| (&p.y, &p.x).cmp(&(&q.y, &q.x)));
+        out.extend(pairs.into_iter().flat_map(|(p, n)| [p, n]));
+        Ok(out)
     }
 }
 
-/// The distinct rational roots of the polynomial with rational `coeffs`
-/// (leading first), ascending.
-pub fn rational_roots(coeffs: &[Elem]) -> Vec<Elem> {
-    let start = coeffs
-        .iter()
-        .position(|c| !c.is_zero())
-        .unwrap_or(coeffs.len());
-    let coeffs = &coeffs[start..];
-    if coeffs.len() <= 1 {
-        return vec![];
-    }
-    let den = coeffs.iter().fold(BigInt::one(), |l, c| l.lcm(c.denom()));
-    let mut cs: Vec<BigInt> = coeffs
-        .iter()
-        .map(|c| (c * int(den.clone())).to_integer())
-        .collect();
-    let mut roots: Vec<Elem> = vec![];
-    while cs.last().is_some_and(|c| c.is_zero()) {
-        if !roots.contains(&int(0)) {
-            roots.push(int(0));
+/// `Y**2 = X**3 + a*X + b` with integers `a` and `b`, where
+/// `X = scale**2*(36*x + 3*b2)` and `Y = scale**3*108*(2*y + a1*x + a3)` for
+/// the points `(x, y)` of a curve over `QQ`.
+struct ShortModel {
+    a: BigInt,
+    b: BigInt,
+    scale: Elem,
+}
+
+impl ShortModel {
+    fn of(curve: &Curve) -> Self {
+        // c4 = b2**2 - 24*b4 and c6 = -b2**3 + 36*b2*b4 - 216*b6.
+        let c4 = &curve.b2 * &curve.b2 - int(24) * &curve.b4;
+        let c6 = -(&curve.b2 * &curve.b2 * &curve.b2) + int(36) * &curve.b2 * &curve.b4
+            - int(216) * &curve.b6;
+        let (a, b) = (int(-27) * c4, int(-54) * c6);
+        let common = a.denom().lcm(b.denom());
+        let mut a = (a * int(common.pow(4))).to_integer();
+        let mut b = (b * int(common.pow(6))).to_integer();
+        let mut scale = int(common);
+        // Fewer divisors to try: the powers of 6 the formulas bring in.
+        for prime in [2, 3] {
+            let (p4, p6) = (BigInt::from(prime).pow(4), BigInt::from(prime).pow(6));
+            while !(a.is_zero() && b.is_zero()) && a.is_multiple_of(&p4) && b.is_multiple_of(&p6) {
+                (a, b) = (a / &p4, b / &p6);
+                scale /= int(prime);
+            }
         }
-        cs.pop();
+        ShortModel { a, b, scale }
     }
-    if cs.len() > 1 {
-        let lead = cs[0].abs();
-        let cst = cs[cs.len() - 1].abs();
-        for q in divisors_unsorted(&lead, false) {
-            for p in divisors_unsorted(&cst, false) {
-                for r in [
-                    Elem::new(p.clone(), q.clone()),
-                    Elem::new(-p.clone(), q.clone()),
-                ] {
-                    let v = cs.iter().fold(int(0), |v, c| v * &r + int(c.clone()));
-                    if v.is_zero() && !roots.contains(&r) {
-                        roots.push(r);
-                    }
-                }
+
+    /// The point of `curve` at `(x, y)` of this model.
+    fn point(&self, curve: &Curve, x: BigInt, y: BigInt) -> Point {
+        let square = &self.scale * &self.scale;
+        let x = (int(x) / &square - int(3) * &curve.b2) / int(36);
+        let y = (int(y) / (square * &self.scale) / int(108) - &curve.a1 * &x - &curve.a3) / int(2);
+        Point::new(x, y, int(1))
+    }
+}
+
+/// The integers `x` with `x**3 + a*x + b == 0`, ascending.
+fn integer_roots(a: &BigInt, b: &BigInt) -> Vec<BigInt> {
+    let value = |x: &BigInt| x.pow(3) + a * x + b;
+    // Cauchy's bound for the roots.
+    let bound: BigInt = a.abs().max(b.abs()) + 1;
+    // The cubic falls between -t and t, t = sqrt(-a/3), and rises elsewhere.
+    let pieces = if a.is_negative() {
+        let turn = (a.abs() / BigInt::from(3)).sqrt();
+        let next: BigInt = &turn + 1;
+        vec![
+            (-&bound, -&next, true),
+            (-&turn, turn, false),
+            (next, bound, true),
+        ]
+    } else {
+        vec![(-&bound, bound, true)]
+    };
+    let mut roots = vec![];
+    for (mut low, mut high, rises) in pieces {
+        while low <= high {
+            let middle: BigInt = (&low + &high).div_floor(&BigInt::from(2));
+            let v = value(&middle);
+            if v.is_zero() {
+                roots.push(middle);
+                break;
+            }
+            if v.is_negative() == rises {
+                low = middle + 1;
+            } else {
+                high = middle - 1;
             }
         }
     }
-    roots.sort();
     roots
 }
 

@@ -46,6 +46,10 @@ def test_invariants(args, kw):
 
 @pytest.mark.parametrize(("args", "kw"), CURVES)
 def test_torsion_points(args, kw):
+    if args == (-2731, -55146, 1, 0, 1):
+        # SymPy misses the point of order 2, where y isn't 0.
+        assert len(rs.EllipticCurve(*args).torsion_points()) == 2
+        return
     a, b = both(lambda m: m.EllipticCurve(*args, **kw).torsion_points())
     assert a == b
     if not kw:
@@ -59,7 +63,8 @@ def test_torsion_points(args, kw):
 def test_finite_field(args, kw):
     a, b = both(lambda m: sorted(m.EllipticCurve(*args, **kw).points()))
     assert a == b
-    a, b = both(lambda m: m.EllipticCurve(*args, **kw).order)
+    # SymPy doesn't count the point at infinity.
+    a, b = both(lambda m: m.EllipticCurve(*args, **kw).order + (m is sym))
     assert a == b
     for x in range(4):
         a, b = both(lambda m, x=x: m.EllipticCurve(*args, **kw).points_x(x))
@@ -73,7 +78,9 @@ def test_finite_field(args, kw):
 
     # With a1 or a3 nonzero SymPy's P + (-P) test misses and order() loops
     # forever (on both: the native loop stays interruptible).
-    if any(args[2:3]) or any(args[4:5]):
+    # Over GF(3) SymPy gives (1, -1) on y**2 = x**3 + x**2 + x + 1 the order 3
+    # instead of 6: it compares only the y coordinates of -P and 2*P.
+    if any(args[2:3]) or any(args[4:5]) or (args, kw["modulus"]) == ((1, 1, 0, 1), 3):
         return
     a, b = both(orders)
     assert a == b

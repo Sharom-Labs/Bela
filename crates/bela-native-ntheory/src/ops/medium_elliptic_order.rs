@@ -1,9 +1,9 @@
 //! Point order from live Weierstrass coefficients and projective coordinates.
 use crate::op::{Op, Ty, pos};
 use crate::{Ctx, NativeError, Result, Value};
-use num_rational::BigRational;
 use bela_core::{Error, Number, Special};
 use bela_ntheory::elliptic::{Curve, Elem, Field, FieldError, Order, Point};
+use num_rational::BigRational;
 
 pub static ELLIPTICCURVEPOINT_ORDER: Op = Op::method(
     "EllipticCurvePoint.order",
@@ -82,7 +82,6 @@ fn error(error: FieldError) -> NativeError {
             Error::InvalidArgument("base is not invertible for the given modulus".into()).into()
         }
         FieldError::Value(message) => Error::InvalidArgument(message).into(),
-        FieldError::Overflow => Error::Overflow("int too large to convert to float".into()).into(),
         FieldError::Interrupted => Error::Runtime("interrupted".into()).into(),
     }
 }

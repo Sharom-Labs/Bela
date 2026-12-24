@@ -256,7 +256,7 @@ class EllipticCurve:
     def order(self):
         if self.characteristic == 0:
             raise NotImplementedError("Still not implemented")
-        return len(self.points())
+        return self._call("count")
 
     @property
     def rank(self):
