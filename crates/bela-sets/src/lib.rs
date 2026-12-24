@@ -21,6 +21,7 @@ use bela_core::*;
 pub mod prelude;
 
 mod as_set;
+mod attained;
 mod by_name;
 pub mod calculus;
 pub use by_name::set_class;

@@ -219,32 +219,24 @@ impl FancysetsSetFunctionContextInternal for crate::Context {
                 Some(Compound::EmptySet) => vec![],
                 _ => return Ok(None),
             };
-            let mut extr = vec![s0.clone(), e0.clone()];
+            let mut values = vec![(s0.clone(), !iv.lo), (e0.clone(), !iv.ro)];
             for i in &solns {
-                if facts(i).real() == Some(true) && self.set_in(x, i)? {
-                    extr.push(self.lambda_call1(f, i)?);
+                match facts(i).real() {
+                    Some(false) => {}
+                    Some(true) => {
+                        if self.set_in(x, i)? {
+                            values.push((self.lambda_call1(f, i)?, true));
+                        }
+                    }
+                    None => return Ok(None),
                 }
             }
-            let lo = self.func(Func::Min, &extr)?;
-            let hi = self.func(Func::Max, &extr)?;
-            let (mut lopen, mut ropen) = (false, false);
-            let le = self.relational(Compound::LessThan, &s0, &e0)?;
-            if self.rel_truth(&le)? {
-                if lo == s0 && !solns.contains(&lo) {
-                    lopen = iv.lo;
-                }
-                if hi == e0 && !solns.contains(&hi) {
-                    ropen = iv.ro;
-                }
-            } else {
-                if lo == e0 && !solns.contains(&lo) {
-                    lopen = iv.ro;
-                }
-                if hi == s0 && !solns.contains(&hi) {
-                    ropen = iv.lo;
-                }
-            }
-            return self.interval(&lo, &hi, lopen, ropen).map(Some);
+            // The values have an order, or this raises.
+            let all: Vec<Expr> = values.iter().map(|(v, _)| v.clone()).collect();
+            self.func(Func::Min, &all)?;
+            self.func(Func::Max, &all)?;
+            self.rel_truth(&self.relational(Compound::LessThan, &s0, &e0)?)?;
+            return crate::attained::interval_between(self, &values);
         }
         let first = self.interval(&iv.start, &sing[0], iv.lo, true)?;
         let mut parts = vec![self.imageset(f, vec![first])?];

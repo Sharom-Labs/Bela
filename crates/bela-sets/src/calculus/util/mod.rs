@@ -240,14 +240,15 @@ impl CalculusUtilContextInternal for crate::Context {
             ),
         };
         let mut vals = self.empty_set();
-        let mut critical = self.empty_set();
+        let mut values = vec![];
         for (is_open, point, dir) in [(lo_open, &inf, "+"), (ro_open, &sup, "-")] {
             if is_open {
                 let l = self.limit(f, symbol, point, dir)?;
-                critical = self.union2(&critical, &self.finite_set(vec![l], true)?)?;
-                vals = self.union2(&vals, &critical)?;
+                values.push((l.clone(), false));
+                vals = self.union2(&vals, &self.finite_set(vec![l], true)?)?;
             } else {
                 let v = self.subs_(f, symbol, point)?;
+                values.push((v.clone(), true));
                 vals = self.union2(&vals, &self.finite_set(vec![v], true)?)?;
             }
         }
@@ -287,16 +288,11 @@ impl CalculusUtilContextInternal for crate::Context {
         // `for critical_point in critical_points`, in SymPy's iteration
         // order (an Intersection with an undecidable member: TypeError).
         for p in self.set_elements(&points)? {
-            let v = self.subs_(f, symbol, &p)?;
-            vals = self.union2(&vals, &self.finite_set(vec![v], true)?)?;
+            values.push((self.subs_(f, symbol, &p)?, true));
         }
-        let (vinf, vsup) = (self.set_inf(&vals)?, self.set_sup(&vals)?);
-        let (mut left_open, mut right_open) = (false, false);
-        if kind(&critical) != Some(Compound::EmptySet) {
-            left_open = self.set_inf(&critical)? == vinf;
-            right_open = self.set_sup(&critical)? == vsup;
-        }
-        self.interval(&vinf, &vsup, left_open, right_open)
+        crate::attained::interval_between(self, &values)?.ok_or_else(|| {
+            Error::NotImplemented(format!("Unable to compare the extreme values of {f}"))
+        })
     }
     fn elm_domain(&self, expr: &Expr, intrvl: &Expr, symb: &Expr) -> Result<Expr> {
         use Compound::{
