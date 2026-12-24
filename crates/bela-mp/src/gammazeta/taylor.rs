@@ -41,8 +41,10 @@ fn zeta_array(nn: i64, prec: i64) -> Vec<Int> {
         k += 1;
     }
     // Exponential sum
+    let words = 1 + (wp / 64).unsigned_abs() as usize;
     let mut n = 3;
     while n <= nn {
+        bela_par::work::charge_with(|| exps3.len() * (1 + words * words / 64));
         let mut s = Int::zero();
         for (k, (e1, e2)) in (1i64..).zip(exps3.iter()) {
             let kn = num_traits::pow::Pow::pow(&int(k), n as u64);
@@ -175,7 +177,9 @@ pub(super) fn gamma_taylor_coefficients(inprec: i64) -> (Vec<Int>, i64) {
     a[1] = shl(&Int::one(), wp);
     a[2] = euler_fixed(wp);
     let zeta_values = zeta_array(nn, wp);
+    let words = 1 + (wp / 64).unsigned_abs() as usize;
     for k in 3..n {
+        bela_par::work::charge_with(|| k * (1 + words * words / 64));
         let mut v = shr(&(-&a[2] * &a[k - 1]), wp);
         for j in 2..k {
             let t = &zeta_values[j] * &a[k - j];

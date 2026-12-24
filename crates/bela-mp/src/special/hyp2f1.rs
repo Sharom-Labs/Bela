@@ -22,6 +22,17 @@ pub(crate) fn hyp2f1(a_s: &[Param], b_s: &[Param], z: &V, kw: &Kw) -> R<V> {
         if (convergent || finite) && !zerodiv {
             return gammaprod(&[c.clone(), c - a - b], &[c - a, c - b], true);
         }
+        // For real parameters the leading term, which has the factor
+        // gamma(c)*gamma(a + b - c)/(gamma(a)*gamma(b)), or a logarithm for
+        // `a + b = c`, gives the sign. (Close to 1 the function itself takes
+        // a high precision.)
+        let real = |x: &V| x.im().is_zero();
+        if real(a) && real(b) && real(c) && !zerodiv {
+            let leading = gammaprod(std::slice::from_ref(c), &[a.clone(), b.clone()], true)?;
+            if leading.truthy() && !leading.isinf() {
+                return Ok(leading * V::inf());
+            }
+        }
         let z1 = 1 - V::eps() * 2;
         return Ok(hyper(
             &[a.clone(), b.clone()],
