@@ -520,8 +520,13 @@ impl DiophantineTernaryContextInternal for crate::Context {
         let Some([x0, y0, z0]) = solution else {
             return Ok(none());
         };
-        if [&x0, &y0, &z0].iter().filter(|e| e.is_zero()).count() >= 2 {
+        if [&x0, &y0, &z0].iter().all(|e| e.is_zero()) {
             return Ok(none());
+        }
+        if x0.is_zero() && y0.is_zero() {
+            let v = [var[2].clone(), var[1].clone(), var[0].clone()];
+            let r = self.parametrize_ternary(Some([z0, y0, x0]), &v, coeff)?;
+            return Ok(vec![r[2].clone(), r[1].clone(), r[0].clone()]);
         }
         if x0.is_zero() {
             let v = [var[1].clone(), var[0].clone(), var[2].clone()];
@@ -554,6 +559,12 @@ impl DiophantineTernaryContextInternal for crate::Context {
         let (aa, bb) = self.indep_add_many(&eq1, std::slice::from_ref(&r));
         let xr = self.mul_(vec![aa.clone(), x0.clone()]);
         let br = self.div_(&bb, &r);
+        if br.is_zero() {
+            // The conic is a pair of lines through this point.
+            return Err(Error::NotImplemented(
+                "the solutions of a degenerate ternary quadratic form".into(),
+            ));
+        }
         let yr = self.sub_(
             &self.mul_(vec![aa.clone(), y0.clone()]),
             &self.mexpand_(&self.mul_(vec![br.clone(), p.clone()])),

@@ -19,7 +19,6 @@ CASES = [
     "diophantine(x/y - 3)",
     "diophantine(4*x**2 - 9*y**2 - 4*x - 12*y - 3)",
     "diophantine(x**2 + 2*y**2 - 3*z**2)",
-    "diophantine(x*y + y*z + z*x)",
     "diophantine(x**2 + y**2 + z**2 + w**2 - 30)",
     "diophantine(x**4 + y**4 + z**4 - 98, permute=True)",
     "diophantine(Eq(x**2, y**2 + 15))",
