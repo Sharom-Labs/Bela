@@ -30,6 +30,20 @@ pub(super) fn cold(e: &Expr, target: Fact) -> Option<bool> {
     if let Some(result) = get(kb.load(), target) {
         return result;
     }
+    if let Some(crate::Number::Integer(n)) = e.as_number()
+        && !matches!(target, Fact::Prime | Fact::Composite)
+    {
+        // The queue below comes to the test for a prime first, which takes
+        // minutes for a large number.
+        kb.deduce(&[
+            (Fact::Positive, *n > crate::Integer::ZERO),
+            (Fact::Zero, n.is_zero()),
+            (Fact::Odd, !n.is_even()),
+        ]);
+        if let Some(result) = kb.known(target) {
+            return Some(result);
+        }
+    }
     if matches!(e.node(), crate::Node::Add(_) | crate::Node::Mul(_))
         && e.args().iter().all(|a| {
             matches!(a.as_number(), Some(crate::Number::Integer(_)))

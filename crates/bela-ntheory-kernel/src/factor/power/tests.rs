@@ -13,3 +13,19 @@ fn powers() {
     assert_eq!(perfect_power_max(&n, 2), Some((big(25 * 1030301), 2)));
     assert!(BigInt::zero() < big(1));
 }
+
+#[test]
+fn residues_never_rule_out_a_power() {
+    let base: BigInt = (BigInt::from(1) << 300u32) + 12_345;
+    for k in [2, 3, 4, 6, 7, 12, 13] {
+        let n = num_traits::pow(base.clone(), k as usize);
+        assert!(may_be_power(&n, k));
+        // Bases that are multiples of the primes of the test.
+        let multiple: BigInt = (1..60).map(|m| BigInt::from(2 * k * m + 1)).product();
+        assert!(may_be_power(&num_traits::pow(multiple * &base, k as usize), k));
+        assert_eq!(perfect_power_max(&n, 2), Some((base.clone(), k)));
+        assert_eq!(perfect_power_max(&(n + 2), 2), None);
+    }
+    let ruled_out = (3..200u64).step_by(2).filter(|&k| !may_be_power(&base, k));
+    assert!(ruled_out.count() > 90);
+}

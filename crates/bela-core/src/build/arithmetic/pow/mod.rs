@@ -405,7 +405,7 @@ pub fn perfect_power(n: &Integer) -> Option<(Integer, u32)> {
         if u64::from(p) > r.bits() {
             break;
         }
-        loop {
+        while bela_ntheory::factor::may_be_power(&r, u64::from(p)) {
             let root = r.nth_root(p);
             if num_traits::pow::pow(root.clone(), usize::try_from(p).ok()?) != r {
                 break;

@@ -9,6 +9,32 @@ use crate::generate::{nextprime, primes_in};
 use crate::primetest::isprime_u64;
 use crate::util::{big, iroot, log2, remove};
 
+/// Whether the large `n` can be a power `k`, by its residues modulo a few
+/// primes `q` with `k | q - 1`, where only one residue in `k` is one. Much
+/// quicker than the root.
+pub fn may_be_power(n: &BigInt, k: u64) -> bool {
+    // The primes are not much above `k`: their squares have to fit a word.
+    if n.bits() <= 256 || k == 0 || k >> 24 != 0 {
+        return true;
+    }
+    let step = if k % 2 == 0 { k } else { 2 * k };
+    let primes = (1..).map(|m| m * step + 1).filter(|&q| isprime_u64(q));
+    primes.take(3).all(|q| {
+        let mut base = (n % q).to_u64().expect("a residue");
+        let mut exponent = (q - 1) / k;
+        let mut power = 1;
+        while exponent > 0 {
+            if exponent & 1 == 1 {
+                power = power * base % q;
+            }
+            base = base * base % q;
+            exponent >>= 1;
+        }
+        // 0 for a multiple of `q`, which says nothing.
+        power <= 1
+    })
+}
+
 /// `_perfect_power(n, next_p)`: `(b, e)` with `b**e == n` and `e > 1` as
 /// large as possible, or None. `n` has no prime factor below `next_p`.
 /// SymPy's steps in order: small `n` by trial division; the power of two
@@ -82,7 +108,7 @@ pub fn perfect_power_max(n: &BigInt, next_p: u64) -> Option<(BigInt, u64)> {
         next_p = 3;
     }
 
-    while (&n & BigInt::from(7)).is_one() {
+    while (&n & BigInt::from(7)).is_one() && may_be_power(&n, 2) {
         let (m, exact) = iroot(&n, 2);
         if !exact {
             break;
@@ -153,7 +179,7 @@ pub fn perfect_power_max(n: &BigInt, next_p: u64) -> Option<(BigInt, u64)> {
                 }
             }
         } else {
-            loop {
+            while may_be_power(&n, p) {
                 let (m, exact) = iroot(&n, p as u32);
                 if !exact {
                     break;

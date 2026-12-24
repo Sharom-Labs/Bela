@@ -1,5 +1,24 @@
 use super::*;
 
+/// Whether the residues of `n`, a number of more than a word, show that it
+/// is no power `k`.
+fn large_and_no_power(n: &Integer, k: u32) -> bool {
+    match n {
+        Integer::Small(_) => false,
+        Integer::Big(n) => !bela_ntheory::factor::may_be_power(n, u64::from(k)),
+    }
+}
+
+/// The power `x**e`, whose work counts as about that of its last product.
+/// `None` where a limit on the work doesn't allow it.
+fn counted_power(x: &Integer, e: u32) -> Option<Integer> {
+    bela_par::work::charge_with(|| {
+        let words = (x.to_big().bits() as usize).saturating_mul(e as usize) / 64;
+        words.saturating_mul(words.isqrt()) / 256
+    });
+    (!bela_par::work::stop()).then(|| x.pow(e))
+}
+
 impl Context {
     /// `Zero._eval_power`.
     pub(super) fn zero_power(&self, e: &Expr) -> Option<Expr> {
@@ -153,13 +172,16 @@ impl Context {
     ) -> Option<Expr> {
         let (ep, eq) = (ep.clone(), eq.clone());
         let abs_n = n.abs();
-        // integer_nthroot: a root index beyond u32 leaves only 1 exact.
+        // integer_nthroot: a root index beyond u32 leaves only 1 exact. The
+        // residues of a large number rule out most roots without the root.
         let (x, exact) = match eq.to_u32() {
-            Some(q) => abs_n.nth_root(q),
+            Some(q) if !large_and_no_power(&abs_n, q) => abs_n.nth_root(q),
+            Some(_) => (Integer::ONE, false),
             None => (Integer::ONE, abs_n.is_one()),
         };
         if exact {
-            let mut result = self.number(Number::Integer(x.pow(ep.abs().to_u32()?)));
+            let ep = ep.abs().to_u32()?;
+            let mut result = self.number(Number::Integer(counted_power(&x, ep)?));
             if n.is_negative() {
                 let s = self.pow_(&self.int(-1), e);
                 result = self.mul_(vec![result, s]);
@@ -180,7 +202,7 @@ impl Context {
             let exponent = Integer::from(exponent as i64).mul(&ep);
             let (div_e, div_m) = exponent.div_mod_floor(&eq);
             if div_e > Integer::ZERO {
-                out_int = out_int.mul(&prime.pow(div_e.to_u32()?));
+                out_int = out_int.mul(&counted_power(&prime, div_e.to_u32()?)?);
             }
             if div_m > Integer::ZERO {
                 let g = div_m.gcd(&eq);
@@ -206,7 +228,8 @@ impl Context {
         }
         let mut sqr_int = Integer::ONE;
         for (k, v) in &sqr_dict {
-            sqr_int = sqr_int.mul(&k.pow(v.div_mod_floor(&sqr_gcd).0.to_u32()?));
+            let e = v.div_mod_floor(&sqr_gcd).0.to_u32()?;
+            sqr_int = sqr_int.mul(&counted_power(k, e)?);
         }
         if sqr_int == abs_n && out_int.is_one() && out_rad.is_one() {
             return None;
@@ -350,5 +373,25 @@ impl Context {
         let prec = e.as_number()?.prec();
         let b = Coeff::from_number(crate::number::float_new(n.to_mpf(prec), prec)).expr(self);
         Some(self.pow_(&b, e))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Without a limit, the first power has all its digits; within one, a power
+    /// of a billion digits isn't started.
+    #[test]
+    fn a_huge_root_power_stops_at_the_limit() {
+        let c = Context::new();
+        let power = |e: i64| c.pow_(&c.int(2), &c.rat(Integer::from(e), Integer::from(2)));
+        let half = c.pow_(&c.int(2), &c.half());
+        let small = c.mul_(vec![c.pow_(&c.int(2), &c.int(100)), half]);
+        assert_eq!(power(201), small);
+        let (_, work) = bela_par::work::limited(100_000, || power(8_000_000_001));
+        assert_eq!(work, None);
+        let (value, work) = bela_par::work::limited(100_000, || power(203));
+        assert!(work.is_some() && value == c.mul_(vec![c.int(2), power(201)]));
     }
 }

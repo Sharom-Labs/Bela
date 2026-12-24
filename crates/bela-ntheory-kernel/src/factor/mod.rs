@@ -37,7 +37,7 @@ pub use misc::{
     abundance, dra, drm, is_abundant, is_amicable, is_deficient, is_perfect,
     multiplicity_in_factorial, smoothness,
 };
-pub use power::{perfect_power, perfect_power_max};
+pub use power::{may_be_power, perfect_power, perfect_power_max};
 pub use power_rational::{Ratio, perfect_power_rational};
 pub use rho::{pollard_pm1, pollard_rho};
 
@@ -71,6 +71,10 @@ impl Factors {
         self.0.is_empty()
     }
 }
+
+/// The most bits of a number that trial division up to a limit tests for a
+/// prime.
+const TESTED_BITS: u64 = 2048;
 
 /// `factorint`'s options.
 #[derive(Clone, Debug)]
@@ -540,17 +544,22 @@ impl Driver<'_> {
             self.say(COMPLETE);
             return true;
         }
+        // Trial division up to a limit returns the rest as it is, whether it
+        // is prime or not. The tests for a prime take the cube of the number
+        // of words, minutes for a hundred thousand bits, so a large rest is
+        // only tested for a perfect power.
+        let trial_only = self.o.limit.is_some() && !self.o.use_rho && !self.o.use_pm1;
+        let tested = |n: &BigInt| !trial_only || n.bits() <= TESTED_BITS;
         if self.o.limit.is_some() {
-            // What a limited factorization returns may have a composite rest;
-            // the tests for a prime take the cube of the number of words.
             let words = usize::try_from(n.bits() / 64).unwrap_or(usize::MAX);
-            bela_par::work::charge(words.saturating_pow(3) / 8);
+            let exponent = if tested(n) { 3 } else { 2 };
+            bela_par::work::charge(words.saturating_pow(exponent) / 8);
             if bela_par::work::stop() {
                 factors.set(n.clone(), 1);
                 return true;
             }
         }
-        if *n < next_p * next_p || isprime(n) {
+        if *n < next_p * next_p || (tested(n) && isprime(n)) {
             self.h.cache_set(n, n);
             factors.set(n.clone(), 1);
             self.say(COMPLETE);
@@ -560,7 +569,7 @@ impl Driver<'_> {
         let Some((base, exp)) = perfect_power_max(n, np) else {
             return false;
         };
-        if base < next_p * next_p || isprime(&base) {
+        if base < next_p * next_p || (tested(&base) && isprime(&base)) {
             self.h.cache_set(n, &base);
             factors.set(base, exp);
         } else {
