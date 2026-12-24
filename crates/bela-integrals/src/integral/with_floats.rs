@@ -5,7 +5,7 @@ use crate::prelude::*;
 use super::IntegralHints;
 use super::doit::IntegralDoitContext;
 use crate::decimals::{
-    WORK, as_they_are, exact, exact_whole, has_float, plain_conditions, without_floats,
+    WORK, as_they_are, exact, exact_whole, float_one, has_float, plain_conditions, without_floats,
 };
 use crate::error::Result;
 use crate::expr::{Compound, Context, Expr, Func, Node};
@@ -87,7 +87,8 @@ fn conditional(
 
 /// The antiderivative `answer` of `f` by way of exact numbers, or that of
 /// `methods` for the Floats as they are where `answer` has lost all of them:
-/// nothing in `cosh(x)` shows where the 1.0 of `sinh(1.0*x)` belongs.
+/// nothing in `cosh(x)` shows where the 1.0 of `sinh(1.0*x)` belongs. At last
+/// one is put in front, as `1.0*log(cosh(x))`: Floats give Floats.
 pub(crate) fn with_its_floats(
     c: &Context,
     f: &Expr,
@@ -109,9 +110,14 @@ pub(crate) fn with_its_floats(
         good.then_some(found)
     });
     let failed = crate::build::take_pending_error().is_some();
-    found
-        .filter(|_| !failed && used.is_some())
-        .unwrap_or(answer)
+    if let Some(found) = found.filter(|_| !failed && used.is_some()) {
+        return found;
+    }
+    if !crate::has(&without_floats(c, f), x) {
+        // The integral of 1.0**exp(x) is `x`, as SymPy has it.
+        return answer;
+    }
+    c.mul_(vec![float_one(c, f), answer])
 }
 
 /// An antiderivative of `f` by `methods`: of its exact form where it has Floats,

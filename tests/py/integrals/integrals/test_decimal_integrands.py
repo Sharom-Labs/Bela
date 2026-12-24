@@ -95,6 +95,13 @@ def test_square_root_of_two_symbols_by_meijer_g_functions():
 
 def test_a_float_of_one_is_not_lost():
     assert sympy.integrate(sympy.sinh(1.0 * x), x) == 1.0 * sympy.cosh(1.0 * x)
+    # Not where it was, but the answer to a decimal number is one.
+    assert sympy.integrate(sympy.tanh(1.0 * x), x).atoms(sympy.Float)
+
+
+def test_an_integrand_much_smaller_than_the_terms_of_its_integral():
+    found = sympy.integrate(x**2 / (sympy.exp(3.1 * x) - 1), x)
+    assert not found.has(sympy.Integral) and found.atoms(sympy.Float)
 
 
 def test_logarithms_have_the_sums_of_the_integrand():
