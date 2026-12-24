@@ -370,12 +370,20 @@ impl AskContextInternal for crate::Context {
         let memoize = (as_applied_builtin(proposition).is_some()
             || matches!(proposition.node(), Node::Compound(k, _) if k.is_relational()))
             && !has_user_handlers();
-        if !memoize {
-            return self.ask_unmemoized(proposition, assumptions, context, global);
-        }
-        super::memo::memoized(self, proposition, assumptions, context, global, || {
-            self.ask_unmemoized(proposition, assumptions, context, global)
+        let level = || {
+            crate::recursion::nested(|| {
+                self.ask_unmemoized(proposition, assumptions, context, global)
+            })?
+        };
+        // A question that nests too deep has no answer.
+        crate::recursion::attempt(|| {
+            if memoize {
+                super::memo::memoized(self, proposition, assumptions, context, global, level)
+            } else {
+                level()
+            }
         })
+        .unwrap_or(Ok(None))
     }
     fn ask_unmemoized(
         &self,

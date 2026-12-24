@@ -31,14 +31,14 @@ type Memo = HashMemo;
 /// Each distinct node is hashed once per call, so a shared subexpression
 /// costs its DAG size rather than its tree size.
 pub fn structural_hash(expr: &Expr) -> Option<u64> {
-    structural_hash_in(expr, &mut Memo::default())
+    from_inside(expr, &mut Memo::default())
 }
 
 /// Structural Basic hash using the unsalted CPython string hash, independent
 /// of the host. For reproducible algebraic choices where the strict dialect's
 /// reference order is the zero-seed table order.
 pub fn structural_hash_fixed(expr: &Expr) -> Option<u64> {
-    structural_hash_in(
+    from_inside(
         expr,
         &mut Memo {
             fixed: true,
@@ -55,7 +55,23 @@ pub fn structural_hash_with(expr: &Expr, memo: &mut HashMemo) -> Option<u64> {
         memo.alive.is_some(),
         "a memo shared between calls retains its nodes"
     );
-    structural_hash_in(expr, memo)
+    from_inside(expr, memo)
+}
+
+/// The hash of a deep expression: its parts come first, so that the memo has
+/// what each one needs.
+fn from_inside(expr: &Expr, memo: &mut Memo) -> Option<u64> {
+    if let Some(hash) = crate::recursion::attempt(|| {
+        crate::recursion::light_or(|| None, || structural_hash_in(expr, memo))
+    }) {
+        return hash;
+    }
+    let parts = crate::traverse::post_order_objects(std::slice::from_ref(expr));
+    parts
+        .iter()
+        .map(|part| structural_hash_in(part, memo))
+        .last()
+        .flatten()
 }
 
 fn structural_hash_in(expr: &Expr, memo: &mut Memo) -> Option<u64> {
@@ -65,7 +81,12 @@ fn structural_hash_in(expr: &Expr, memo: &mut Memo) -> Option<u64> {
     if let Some(hash) = memo.hashes.get(&expr.id()) {
         return *hash;
     }
-    let hash = compound_hash(expr, memo);
+    let trips = crate::recursion::trips();
+    let hash = crate::recursion::light_or(|| None, || compound_hash(expr, memo));
+    if crate::recursion::trips() != trips {
+        // Cut short: not the hash.
+        return None;
+    }
     memo.hashes.insert(expr.id(), hash);
     if let Some(alive) = &mut memo.alive {
         alive.push(expr.clone());

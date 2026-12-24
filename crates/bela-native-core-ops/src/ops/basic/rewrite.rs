@@ -162,7 +162,9 @@ fn walk(
     let own = node_args(ctx, e, node)?;
     let args = if deep {
         own.iter()
-            .map(|a| walk(ctx, a, pattern, rule, method, hints, true))
+            .map(|a| {
+                bela_core::recursion::nested(|| walk(ctx, a, pattern, rule, method, hints, true))?
+            })
             .collect::<Result<Vec<_>>>()?
     } else {
         own
@@ -321,8 +323,12 @@ fn rewrite_sum_product(
 }
 
 pub static NATIVE_REWRITE: Op = Op::function(
-    "native.rewrite", "sympy_bela.Expression.rewrite",
-    &[crate::op::pos("expr", Ty::Basic), crate::op::pos("target", Ty::Any)],
+    "native.rewrite",
+    "sympy_bela.Expression.rewrite",
+    &[
+        crate::op::pos("expr", Ty::Basic),
+        crate::op::pos("target", Ty::Any),
+    ],
     Ty::Basic,
     |c, a| {
         let e = a.expr(c, 0)?;
@@ -337,7 +343,9 @@ pub static NATIVE_REWRITE: Op = Op::function(
             })
             .or_else(|| native_function(c, &rule));
         let Some(target) = function else {
-            return Err(Error::Type("rewrite target must be a native function object".into()).into());
+            return Err(
+                Error::Type("rewrite target must be a native function object".into()).into(),
+            );
         };
         let core = c.core;
         let outcome = c.detached(|| -> bela_core::Result<std::result::Result<Expr, Expr>> {
@@ -356,9 +364,21 @@ pub static NATIVE_REWRITE: Op = Op::function(
         match outcome {
             Ok(value) => Ok(Value::Expr(value)),
             Err(part) => {
-                let context = if part == e { String::new() } else { format!(" (in {e})") };
-                let message = format!("could not rewrite {part} in terms of {}{context}", target.name());
-                Err(NativeError::raised(c, "sympy_bela", "RewriteNotFound", vec![Value::str(&message)]))
+                let context = if part == e {
+                    String::new()
+                } else {
+                    format!(" (in {e})")
+                };
+                let message = format!(
+                    "could not rewrite {part} in terms of {}{context}",
+                    target.name()
+                );
+                Err(NativeError::raised(
+                    c,
+                    "sympy_bela",
+                    "RewriteNotFound",
+                    vec![Value::str(&message)],
+                ))
             }
         }
     },

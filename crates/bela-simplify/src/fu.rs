@@ -635,7 +635,7 @@ impl FuContextInternal for crate::Context {
         let keep = !rv.has_impure_opaque();
         let mut new = Vec::with_capacity(args.len());
         for a in &args {
-            new.push(self.bu_memo(a, f, memo)?);
+            new.push(crate::recursion::nested(|| self.bu_memo(a, f, memo))??);
         }
         let new_rv = if new != args {
             self.rebuild(rv.node(), new)?

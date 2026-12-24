@@ -6,10 +6,10 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 
+use bela_polys::domain::{Coef, Dom};
 use num_bigint::BigInt;
 use num_integer::Integer as IntegerTrait;
 use num_traits::{Signed, ToPrimitive, Zero};
-use bela_polys::domain::{Coef, Dom};
 
 use super::poly::Poly;
 use crate::Result;
@@ -177,7 +177,7 @@ impl RootsContext for crate::Context {
     fn expand_2arg(&self, e: &Expr) -> Expr {
         let args: Vec<Expr> = crate::order::sympy_args(e)
             .iter()
-            .map(|a| self.expand_2arg(a))
+            .map(|a| crate::recursion::nested_or(|| a.clone(), || self.expand_2arg(a)))
             .collect();
         let e = if args.is_empty() || args.as_slice() == e.args() {
             e.clone()

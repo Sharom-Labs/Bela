@@ -43,6 +43,13 @@ impl Kind {
 
 /// `e.kind`.
 pub fn kind(e: &Expr) -> Kind {
+    if e.args().is_empty() {
+        return kind_of(e);
+    }
+    crate::recursion::light_or(|| Kind::Undefined, || kind_of(e))
+}
+
+fn kind_of(e: &Expr) -> Kind {
     if let Some(kind) = crate::ext::operations::of(e).and_then(|family| family.kind(e)) {
         return kind;
     }
@@ -61,7 +68,7 @@ pub fn kind(e: &Expr) -> Kind {
         // Addition is a group operation: the terms share a kind.
         Node::Add(a) => {
             let k = kind(&a[0]);
-            if a.iter().all(|x| kind(x) == k) {
+            if a[1..].iter().all(|x| kind(x) == k) {
                 k
             } else {
                 Kind::Undefined
