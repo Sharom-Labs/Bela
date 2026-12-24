@@ -86,13 +86,20 @@ mod build_error_boundaries {
             .unwrap();
         let reciprocal = c.div(&c.integer(1), &value).unwrap();
         for _ in 0..2 {
-            assert_eq!(ask(&reciprocal, Fact::Finite), None);
+            // Asked where no level of recursion is left.
+            let interrupted = recursion::nested_n(recursion::MAX_DEPTH, || {
+                ask(&reciprocal, Fact::Finite)
+            });
+            assert_eq!(interrupted.unwrap(), None);
             assert!(
-                take_pending_error().is_some_and(|e| bela_core::recursion::is_recursion_error(&e))
+                take_pending_error().is_some_and(|e| recursion::is_recursion_error(&e))
             );
             assert_eq!(ask(&c.integer(2), Fact::Finite), Some(true));
             assert!(take_pending_error().is_none());
         }
+        // erfi(I) = I*erf(1) is finite and isn't zero.
+        assert_eq!(ask(&reciprocal, Fact::Finite), Some(true));
+        assert!(take_pending_error().is_none());
     }
 }
 
