@@ -78,9 +78,11 @@ pub(crate) fn is_suspended() -> bool {
     SUSPENDED.get()
 }
 
-/// The work an answer by the rules may take, with its check: levels of guarded
-/// recursion and products of coefficients ([`bela_par::work`]).
+/// The work an answer by the rules may take: levels of guarded recursion and
+/// products of coefficients ([`bela_par::work`]).
 const RULES: u64 = 3_000_000;
+/// The work for its check, whose parts have limits of their own.
+const CHECK: u64 = 5_000_000;
 /// The work for the special parameter values of an answer.
 const SPECIAL: u64 = 1_500_000;
 
@@ -205,13 +207,14 @@ fn attempt(
         let found = engine(c, &g, x);
         // An error raised while a rule was tried says nothing about the integral.
         let failed = crate::build::take_pending_error().is_some();
-        let answer = found.filter(|a| !failed && supported(&a.primitive, usize::MAX))?;
-        let right = right(c, f, x, &answer.primitive);
-        right.then_some(answer)
+        found.filter(|a| !failed && supported(&a.primitive, usize::MAX))
     });
     let Some(RuleAnswer { primitive, nonzero }) = found.flatten() else {
         return Attempt::Miss;
     };
+    if within(CHECK, || right(c, f, x, &primitive)) != Some(true) {
+        return Attempt::Miss;
+    }
     let tidied = within(SPECIAL, || tidy::tidy(c, f, x, &primitive)).unwrap_or(primitive);
     let short = within(SPECIAL, || shorter::shorter(c, f, x, &tidied));
     match short {

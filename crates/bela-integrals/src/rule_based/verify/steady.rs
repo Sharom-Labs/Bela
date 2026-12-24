@@ -49,7 +49,7 @@ pub(super) fn keeps_to_one_branch(
     } = *check;
     let elliptic = has_incomplete_elliptic(primitive);
     for at in choices {
-        let mut evaluated = Evaluated::new(EVALUATIONS, work);
+        let mut evaluated = Evaluated::new(EVALUATIONS, work, check.precision);
         let (mut undecided, mut compared) = (false, false);
         for place in PLACES.iter().filter(|p| allowed(x, p)) {
             at.insert(x.clone(), number(c, *place));

@@ -4,7 +4,7 @@
 
 use super::regions::{between, critical, simplest};
 use super::value::{Evaluated, has_value as exists};
-use super::{Check, Point, Verdict, allowed, number};
+use super::{Check, Outcome, Point, Verdict, allowed, number, open_after};
 use crate::expr::Expr;
 use crate::hash::ExprMap;
 use crate::number::Number;
@@ -27,7 +27,7 @@ pub(super) fn covered(
     choices: &mut [ExprMap<Expr>],
     agreed: &[(usize, Point)],
     work: u64,
-) -> bool {
+) -> Outcome {
     let Check {
         c,
         f,
@@ -43,9 +43,9 @@ pub(super) fn covered(
         }
     }
     if list.len() > CRITICAL {
-        return false;
+        return Outcome::Refused;
     }
-    let mut evaluated = Evaluated::new(EVALUATIONS, work);
+    let mut evaluated = Evaluated::new(EVALUATIONS, work, check.precision);
     let mut count = agreed.len();
     for (choice, at) in choices.iter_mut().enumerate() {
         let parameters: Vec<(Expr, Expr)> = at
@@ -91,12 +91,13 @@ pub(super) fn covered(
                 let (n, d) = simplest(middle - around, middle + around);
                 if d > DENOMINATOR {
                     // Too narrow for a point whose exact powers can be found.
-                    return false;
+                    return Outcome::Refused;
                 }
                 let p = (n, 0, d);
                 match check.at(p, at, &mut evaluated) {
                     Verdict::Agrees => found = has_value(p, at, &mut evaluated),
-                    Verdict::Differs | Verdict::NoValue => return false,
+                    Verdict::Differs => return Outcome::Refused,
+                    Verdict::NoValue => return open_after(evaluated.imprecise),
                     Verdict::Expensive | Verdict::Skipped => continue,
                 }
                 if found {
@@ -104,10 +105,14 @@ pub(super) fn covered(
                 }
             }
             if !found {
-                return false;
+                return open_after(evaluated.imprecise);
             }
             count += 1;
         }
     }
-    count >= AGREEING
+    if count >= AGREEING {
+        Outcome::Right
+    } else {
+        open_after(evaluated.imprecise)
+    }
 }

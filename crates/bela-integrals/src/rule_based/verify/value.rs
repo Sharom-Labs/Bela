@@ -11,14 +11,18 @@ use crate::number::Number;
 /// Largest value `evalf` may leave unevaluated at a point.
 const UNEVALUATED_NODES: usize = 64;
 /// The precision in bits past which a value is given up.
-const PRECISION: i64 = 256;
+pub(super) const PRECISION: i64 = 256;
+/// The same where that leaves an answer open: a product of complex numbers
+/// with one small part takes several times the usual precision.
+pub(super) const HIGHER_PRECISION: i64 = 1024;
 /// The relative error a value in double precision may have: clearly less than
 /// the difference that the check takes for rounding.
 pub(super) const ACCEPTED: f64 = 1e-9;
 /// How much more error the special functions in a value may add. Together it
 /// is half of the difference taken for rounding.
 const ADDED: f64 = 4.0;
-/// The relative error of a value by `evalf`, which has 15 digits.
+/// The relative error of a value by `evalf`. One with fewer digits, such as
+/// a number that `evalf` knows no digit of, doesn't count as a value.
 const DIGITS: f64 = 1e-14;
 /// The step to find how much a value depends on the special functions in it.
 const STEP: f64 = 1e-5;
@@ -35,6 +39,9 @@ pub(super) struct Evaluated {
     left: usize,
     /// The work `evalf` may still do.
     work: u64,
+    /// The precision past which a value is given up, and whether one was.
+    precision: i64,
+    pub(super) imprecise: bool,
     /// Never use double precision.
     pub(super) exactly: bool,
     /// Never use `evalf`: a value that needs it counts as expensive.
@@ -50,11 +57,13 @@ pub(super) struct Evaluated {
 }
 
 impl Evaluated {
-    pub(super) fn new(evaluations: usize, work: u64) -> Self {
+    pub(super) fn new(evaluations: usize, work: u64, precision: i64) -> Self {
         Evaluated {
             known: ExprMap::default(),
             left: evaluations,
             work,
+            precision,
+            imprecise: false,
             exactly: false,
             cheaply: false,
             accepted: ACCEPTED,
@@ -102,16 +111,18 @@ pub(super) fn value(
             evaluated.expensive = true;
             return None;
         }
+        let precision = evaluated.precision;
+        let digits = if precision > PRECISION { 30 } else { 15 };
         let (found, used) = bela_par::work::limited(limit, || {
-            crate::build::evalf::with_precision_ceiling(PRECISION, || {
-                crate::numeric::complex_value_evalf_bounded(c, &e, UNEVALUATED_NODES)
-            })
+            crate::build::evalf::with_precision_ceiling(precision, || accurate(c, &e, digits))
         });
         evaluated.work -= used.unwrap_or(limit);
         let failed = crate::build::take_pending_error().is_some() || used.is_none();
         let (z, capped) = found;
-        let z = z.filter(|z| !capped && !failed && z.re.is_finite() && z.im.is_finite());
+        let imprecise = capped || z == Err(Imprecise);
+        let z = z.ok().flatten().filter(|_| !capped && !failed);
         evaluated.expensive |= used.is_none();
+        evaluated.imprecise |= imprecise;
         evaluated.known.insert(e, (z, used.is_none()));
         z
     };
@@ -207,6 +218,44 @@ pub(super) fn value(
     found
 }
 
+/// `evalf` knows too few digits of a value.
+#[derive(Clone, Copy, PartialEq, Debug)]
+struct Imprecise;
+
+/// The finite value of `e` by `evalf`, `None` where it finds no number.
+fn accurate(c: &Context, e: &Expr, digits: usize) -> Result<Option<Complex64>, Imprecise> {
+    let Ok(v) = c.evalf(
+        e,
+        digits as _,
+        &crate::build::evalf::EvalfOptions::default(),
+    ) else {
+        return Ok(None);
+    };
+    if crate::traverse::post_order(std::slice::from_ref(&v)).len() > UNEVALUATED_NODES {
+        return Ok(None);
+    }
+    let Some((re, im)) = c.as_real_imag(&v, true, None) else {
+        return Ok(None);
+    };
+    let (Some(re), Some(im)) = (re.as_number(), im.as_number()) else {
+        return Ok(None);
+    };
+    let z = Complex64::new(re.to_f64(), im.to_f64());
+    if !z.re.is_finite() || !z.im.is_finite() {
+        return Ok(None);
+    }
+    // An exact number has no precision, a Float half of its last bit.
+    let error = |n: &Number, x: f64| match n {
+        Number::Float(n) => x.abs() * 0.5f64.powi(n.prec().clamp(0, 1000) as i32),
+        _ => 0.0,
+    };
+    if error(re, z.re).max(error(im, z.im)) <= DIGITS * z.norm() {
+        Ok(Some(z))
+    } else {
+        Err(Imprecise)
+    }
+}
+
 /// Whether the value of `e` exists: that of a special function away from its
 /// singular points does, however long it takes to find.
 pub(super) fn has_value(
@@ -256,7 +305,7 @@ mod tests {
         let c = Context::new();
         crate::test_support::install_subsystems();
         let at = ExprMap::default();
-        let mut cheap = Evaluated::new(0, 0);
+        let mut cheap = Evaluated::new(0, 0, PRECISION);
         cheap.cheaply = true;
         let mut value_of = |s: &str| {
             let e = bela_parsing::sympy::parse_expr(&c, s).unwrap();
@@ -276,8 +325,29 @@ mod tests {
         assert!((one - 1.0).norm() < 1e-9);
     }
 
-    /// The exact value of this power has the prime test of a power of 32,771
-    /// with 20,000 bits, far beyond the limit.
+    /// On the cut of `polylog`, `evalf` knows no digit of this value with 15
+    /// digits, and all of them with 30.
+    #[test]
+    fn a_number_without_known_digits_is_no_value() {
+        let c = Context::new();
+        crate::test_support::install_subsystems();
+        let e = "polylog(2, -I*exp(I*asin(38/11)))";
+        let e = bela_parsing::sympy::parse_expr(&c, e).unwrap();
+        let value_with = |precision| {
+            let mut evaluated = Evaluated::new(10, 10_000_000, precision);
+            evaluated.exactly = true;
+            let z = value(&c, &e, &ExprMap::default(), &mut evaluated);
+            (z, evaluated.imprecise)
+        };
+        assert_eq!(value_with(PRECISION), (None, true));
+        let (z, imprecise) = value_with(HIGHER_PRECISION);
+        // Both sides of the cut have this size.
+        let size = 1.309_763_703_639_242_f64.hypot(6.004_207_482_133_309);
+        assert!(!imprecise && (z.unwrap().norm() - size).abs() < 1e-12);
+    }
+
+    /// The exact value of this power has a root of a number with 24,000 bits,
+    /// which takes more than a small limit, but not more than a large one.
     #[test]
     fn exact_powers_stop_at_the_limit() {
         let c = Context::new();
@@ -286,10 +356,14 @@ mod tests {
         let e = bela_parsing::sympy::parse_expr(&c, "x**(1401/2003)").unwrap();
         let mut at = ExprMap::default();
         at.insert(x, c.int(4 * 32_771));
-        let mut evaluated = Evaluated::new(10, 1_000_000);
+        let mut evaluated = Evaluated::new(10, 1_000, PRECISION);
         evaluated.exactly = true;
         assert_eq!(value(&c, &e, &at, &mut evaluated), None);
         assert!(evaluated.expensive);
+        let mut enough = Evaluated::new(10, 1_000_000, PRECISION);
+        enough.exactly = true;
+        let exact = value(&c, &e, &at, &mut enough).unwrap();
+        assert!((exact.re - 131_084f64.powf(1401.0 / 2003.0)).abs() < 1e-8);
         evaluated.exactly = false;
         let z = value(&c, &e, &at, &mut evaluated).unwrap();
         assert!((z.re - 131_084f64.powf(1401.0 / 2003.0)).abs() < 1e-8);

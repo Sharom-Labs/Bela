@@ -27,8 +27,9 @@ const EVALUATIONS: usize = 200;
 const REAL_EVALUATIONS: usize = 60;
 /// The work `evalf` may do for all values of one check.
 const VALUES: u64 = 1_500_000;
-/// And for those of the second pass.
-const THOROUGH: u64 = 1_000_000;
+/// And for those of the second pass, which may need `elliptic_pi` in a dozen
+/// regions.
+const THOROUGH: u64 = 2_000_000;
 
 /// And for finding out whether an answer keeps to one branch, for one choice
 /// of the parameters.
@@ -190,7 +191,7 @@ fn at_real_points(
     mut each: impl FnMut(&mut dyn FnMut(&Expr) -> Option<Complex64>) -> bool,
 ) {
     let parameters = parameters_of(c, f, x);
-    let mut evaluated = Evaluated::new(REAL_EVALUATIONS, VALUES);
+    let mut evaluated = Evaluated::new(REAL_EVALUATIONS, VALUES, value::PRECISION);
     evaluated.exactly = exactly;
     let directions = if parameters.is_empty() {
         1
@@ -320,7 +321,7 @@ pub(crate) fn same_value(c: &Context, e: &Expr, floats: &Expr) -> bool {
     symbols.extend(c.free_symbols(floats));
     symbols.sort_by_cached_key(crate::order::sort_key);
     symbols.dedup();
-    let mut evaluated = Evaluated::new(REAL_EVALUATIONS, VALUES);
+    let mut evaluated = Evaluated::new(REAL_EVALUATIONS, VALUES, value::PRECISION);
     evaluated.exactly = true;
     let directions = if symbols.is_empty() { 1 } else { DIRECTIONS };
     let mut same = 0;
@@ -362,9 +363,40 @@ fn confirmed(
     thorough: Option<(u64, u64)>,
     least: f64,
 ) -> bool {
+    let with = |precision| {
+        let limits = (thorough, precision);
+        outcome(c, f, x, primitive, directions, limits, least)
+    };
+    match with(value::PRECISION) {
+        Outcome::Right => true,
+        Outcome::Refused => false,
+        // Not from the start: such values leave less work for the others.
+        Outcome::Imprecise => with(value::HIGHER_PRECISION) == Outcome::Right,
+    }
+}
+
+/// What the whole check says about an antiderivative.
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Outcome {
+    Right,
+    Refused,
+    /// It agrees at some point and nothing speaks against it, but it stays open,
+    /// and some values need more precision.
+    Imprecise,
+}
+
+fn outcome(
+    c: &Context,
+    f: &Expr,
+    x: &Expr,
+    primitive: &Expr,
+    directions: usize,
+    (thorough, precision): (Option<(u64, u64)>, i64),
+    least: f64,
+) -> Outcome {
     let Ok(derivative) = crate::diff::diff(primitive, x) else {
         let _ = crate::build::take_pending_error();
-        return false;
+        return Outcome::Refused;
     };
     if crate::build::take_pending_error().is_some()
         || super::super::has_node(&derivative, |n| {
@@ -377,14 +409,14 @@ fn confirmed(
             )
         })
     {
-        return false;
+        return Outcome::Refused;
     }
     if derivative == *f {
-        return true;
+        return Outcome::Right;
     }
     let parameters = parameters_of(c, f, x);
     let directions = if parameters.is_empty() { 1 } else { directions };
-    let mut evaluated = Evaluated::new(EVALUATIONS, thorough.map_or(VALUES, |t| t.0));
+    let mut evaluated = Evaluated::new(EVALUATIONS, thorough.map_or(VALUES, |t| t.0), precision);
     let exponents: Vec<Expr> = crate::traverse::post_order(std::slice::from_ref(f))
         .iter()
         .filter_map(|n| match n.node() {
@@ -398,7 +430,7 @@ fn confirmed(
         let mut at: ExprMap<Expr> = ExprMap::default();
         for (i, s) in parameters.iter().enumerate() {
             let Some(p) = parameter(s, i, direction) else {
-                return false;
+                return Outcome::Refused;
             };
             let p = if exponents.contains(s) {
                 as_exponent(s, i, direction).unwrap_or(p)
@@ -424,6 +456,7 @@ fn confirmed(
         derivative: &derivative,
         primitive,
         least,
+        precision,
     };
     let (mut open, mut without, mut expensive) = (0, 0, false);
     let mut agreed: Vec<(usize, Point)> = vec![];
@@ -435,26 +468,47 @@ fn confirmed(
             }
             match check.at(*p, at, &mut evaluated) {
                 Verdict::Agrees => agreed.push((direction, *p)),
-                Verdict::Differs => return false,
-                Verdict::Expensive if thorough.is_none() => return false,
+                Verdict::Differs => return Outcome::Refused,
+                Verdict::Expensive if thorough.is_none() => {
+                    return open_after(evaluated.imprecise && !agreed.is_empty());
+                }
                 Verdict::Expensive => expensive = true,
                 Verdict::NoValue => (open, without) = (open + 1, without + 1),
                 Verdict::Skipped => (),
             }
         }
     }
+    let mut imprecise = evaluated.imprecise;
     let right = if expensive {
         without == 0
-            && thorough
-                .is_some_and(|(_, work)| thorough::covered(&check, &mut choices, &agreed, work))
+            && thorough.is_some_and(|(_, work)| {
+                let covered = thorough::covered(&check, &mut choices, &agreed, work);
+                imprecise |= covered == Outcome::Imprecise;
+                covered == Outcome::Right
+            })
     } else {
         agreed.len() >= CONFIRMATIONS && agreed.len() > open
     };
+    if !right {
+        return open_after(imprecise && !agreed.is_empty());
+    }
     choices.truncate(REAL_DIRECTIONS);
     // At a special value of a parameter, the answer for all others has passed.
-    right
-        && (directions < DIRECTIONS && !parameters.is_empty()
-            || steady::keeps_to_one_branch(&check, &mut choices, STEADY, expensive))
+    if directions < DIRECTIONS && !parameters.is_empty()
+        || steady::keeps_to_one_branch(&check, &mut choices, STEADY, expensive)
+    {
+        Outcome::Right
+    } else {
+        Outcome::Refused
+    }
+}
+
+fn open_after(imprecise: bool) -> Outcome {
+    if imprecise {
+        Outcome::Imprecise
+    } else {
+        Outcome::Refused
+    }
 }
 
 /// What one point says about an antiderivative.
@@ -477,6 +531,8 @@ struct Check<'a> {
     derivative: &'a Expr,
     primitive: &'a Expr,
     least: f64,
+    /// Past this precision in bits, `evalf` gives a value up.
+    precision: i64,
 }
 
 impl Check<'_> {

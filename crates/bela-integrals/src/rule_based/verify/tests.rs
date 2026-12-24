@@ -143,3 +143,25 @@ fn an_answer_that_jumps_by_rounding_is_refused() {
     let log = parse("log(-3*x**2)/2");
     assert!(antiderivative_by_rules(&c, &parse("1/x"), &x, &log));
 }
+
+/// Its derivative has values of polylog(1, ..) with a small imaginary part.
+#[test]
+fn a_value_with_a_small_part_gets_more_precision() {
+    let c = Context::new();
+    crate::test_support::install_subsystems();
+    let x = c.symbol("x");
+    let parse = |s: &str| bela_parsing::sympy::parse_expr(&c, s).unwrap();
+    let f = parse("atanh(a + b*f**(c + d*x))");
+    let with = |sign: &str| {
+        let answer = format!(
+            "log(2*(-a/f**c + (U)/f**c)/(b*(-a/(b*f**c) + 1/(b*f**c))*(U + \
+         1)))*atanh(U)/(d*log(f)) - log(2/(U + \
+         1))*atanh(U)/(d*log(f)){sign}polylog(2, 1 - 2/(U + 1))/(2*d*log(f)) + \
+         (a/f**c + f**(-c))*polylog(2, 1 - 2*(-a/f**c + (U)/f**c)/(b*(-a/(b*f**c) + \
+         1/(b*f**c))*(U + 1)))/(b*d*(-2*a/(b*f**c) - 2/(b*f**c))*log(f))"
+        );
+        parse(&answer.replace('U', "(a + b*f**c*f**(d*x))"))
+    };
+    assert!(antiderivative_by_rules(&c, &f, &x, &with(" + ")));
+    assert!(!antiderivative_by_rules(&c, &f, &x, &with(" - ")));
+}
