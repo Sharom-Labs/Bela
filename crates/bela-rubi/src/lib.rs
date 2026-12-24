@@ -11,6 +11,7 @@
 //! evaluates the first applicable right-hand side, recursing on `Int`.
 
 mod assumed;
+mod binomial_fractions;
 pub mod eval;
 mod exponential;
 mod identity;
@@ -19,6 +20,7 @@ mod integrator;
 mod inverse;
 mod normalize;
 mod polynomial;
+mod rearrangement;
 pub mod shared;
 mod special;
 mod substitutions;

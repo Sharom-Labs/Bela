@@ -428,7 +428,10 @@ pub(super) fn illegal(e: &Expr) -> bool {
                 | Node::Func(Func::Piecewise, _)
         ) && !matches!(
             e.node(),
-            Node::Compound(crate::expr::Compound::Tuple, _)
+            Node::Compound(
+                crate::expr::Compound::Tuple | crate::expr::Compound::TupleArg,
+                _
+            )
         )
     })
 }

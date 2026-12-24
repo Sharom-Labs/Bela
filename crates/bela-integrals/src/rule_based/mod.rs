@@ -389,7 +389,9 @@ fn supported(e: &Expr, mut budget: usize) -> bool {
             Node::Add(_) | Node::Mul(_) | Node::Pow(_) => !e.is_ordered(),
             Node::Func(f, _) => elementary(*f) || special(*f),
             // The parameter lists of `hyper`.
-            Node::Compound(crate::expr::Compound::Tuple, _) => true,
+            Node::Compound(crate::expr::Compound::Tuple | crate::expr::Compound::TupleArg, _) => {
+                true
+            }
             _ => false,
         };
         if !ok {
