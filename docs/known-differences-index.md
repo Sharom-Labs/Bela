@@ -140,6 +140,7 @@ and leave existing names and legacy anchors unchanged.
 - <a id="negative-ray-power-limit-loses-its-phase"></a>[A one-sided power limit loses its phase on the negative ray](known-differences/negative-ray-power-limit-loses-its-phase.md)
 - <a id="nonlinsolve-discards-parameter-only-equations"></a>[Nonlinear solve discards equations involving only parameters](known-differences/nonlinsolve-discards-parameter-only-equations.md)
 - <a id="nonlinsolve-drops-equations-it-cannot-solve"></a>[`nonlinsolve` drops equations that it can't solve or that have no solution](known-differences/nonlinsolve-drops-equations-it-cannot-solve.md)
+- <a id="nroots-fails-at-repeated-roots"></a>[`nroots` fails at repeated roots](known-differences/nroots-fails-at-repeated-roots.md)
 - <a id="nsimplify-chops-components-beyond-tolerance"></a>[`nsimplify` erases components beyond the requested tolerance](known-differences/nsimplify-chops-components-beyond-tolerance.md)
 - <a id="ode-series-omit-required-coefficients"></a>[ODE series omit required coefficients below the advertised order](known-differences/ode-series-omit-required-coefficients.md)
 - <a id="oo-1sqrtnis-extended-positive-is-true-for-negative-n"></a>[`(oo + 1/sqrt(n)).is_extended_positive` is True for negative `n`](known-differences/oo-1sqrtnis-extended-positive-is-true-for-negative-n.md)

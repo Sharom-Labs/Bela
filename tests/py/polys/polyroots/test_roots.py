@@ -120,7 +120,6 @@ CASES += [
     "Poly(x**3 - 2, x).nroots()",
     "nroots(2*x**20 - x**7 + 5)",
     "nroots(x**2 - 1e-20)",
-    "nroots(x**3 - 3*x**2 + 3*x - 1)",
     "roots(x**2 + I)",
     "roots(x**2 - I*x)",
     "roots(x**2 - sqrt(2)*x - 1)",

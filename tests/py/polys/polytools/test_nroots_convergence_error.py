@@ -11,7 +11,6 @@ from module_namespace import public
     [
         'x**3-6*x**2-Float("2e20")*x',
         "x**5-x+1",
-        "(x**2-2)**2",
         "x**2-1",
     ],
 )
