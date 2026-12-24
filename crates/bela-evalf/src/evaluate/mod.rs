@@ -17,6 +17,7 @@
 mod arithmetic;
 mod complex_parts;
 mod conversions;
+mod cut_side;
 mod direct_evaluation;
 mod elementary;
 mod function_accuracy;
@@ -36,12 +37,13 @@ use precision::{
 mod mpmath;
 use mpmath::MpNum;
 
-use num_traits::{Signed, Zero};
 use bela_mp::elefun as ef;
 use bela_mp::int::{Int, bitcount};
 use bela_mp::mpc::{self as mc, Mpc};
 use bela_mp::mpf::{self as mp, Mpf, Rnd};
+use num_traits::{Signed, Zero};
 
+use bela_core as kernel;
 use kernel::build::evalf as evalf_ceiling;
 use kernel::build::evalf::{
     Chop, EvalfDictOptions, EvalfError, EvalfOptions, EvalfParts, EvalfQuad, EvalfRequest,
@@ -50,7 +52,6 @@ use kernel::build::evalf::{
 };
 use kernel::build::num::Coeff;
 use std::ops::Deref;
-use bela_core as kernel;
 
 // Carry the same single context pointer in recursive calls as the kernel
 // implementation did; a borrowed wrapper would add a pointer load.
@@ -767,6 +768,13 @@ impl Evaluator<'_> {
 
     /// `x._eval_evalf(prec)`.
     pub fn eval_evalf(self, x: &Expr, prec: i64) -> Option<Expr> {
+        if x.args().is_empty() {
+            return self.eval_evalf_level(x, prec);
+        }
+        kernel::recursion::nested_or(|| None, || self.eval_evalf_level(x, prec))
+    }
+
+    fn eval_evalf_level(self, x: &Expr, prec: i64) -> Option<Expr> {
         // Numerical failures are sticky until the enclosing Result boundary.
         // In particular, an associative evaluation must not start evaluating
         // later factors after an earlier one has raised: they can be far

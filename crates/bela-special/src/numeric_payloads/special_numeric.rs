@@ -104,33 +104,6 @@ pub trait NumericPayloadsSpecialNumericContextInternal {
     fn meijerg_evalf(&self, args: &[Expr], prec: i64) -> Option<Expr>;
 }
 
-/// Whether the real part of the amplitude `z` of an elliptic integral is
-/// exactly an odd multiple of `pi/2`, where the integral has a branch cut away
-/// from the real axis. Rounded, `z` is on either side of it.
-fn ends_strip(c: &crate::Context, z: &Expr) -> bool {
-    let pi = c.special(Special::Pi);
-    let terms = match z.node() {
-        Node::Add(_) => z.args(),
-        _ => return false,
-    };
-    let (mut turns, mut imaginary) = (vec![], false);
-    for term in terms {
-        let turn = c.div_(term, &pi);
-        if turn
-            .as_number()
-            .is_some_and(|n| n.to_big_rational().is_some())
-        {
-            turns.push(turn);
-        } else if facts(term).imaginary() == Some(true) {
-            imaginary = true;
-        } else {
-            return false;
-        }
-    }
-    let halves = c.mul_(vec![c.int(2), c.add_(turns)]);
-    imaginary && facts(&halves).odd() == Some(true)
-}
-
 /// `z` moved off the end of its strip towards 0 by one unit in the last place:
 /// on a cut the integral has its limit from the strip nearer to 0, the one that
 /// the straight path from 0 runs through.
@@ -164,7 +137,7 @@ impl NumericPayloadsSpecialNumericContextInternal for crate::Context {
         }
         let mut a = self.sp_function_args(args, prec + 5)?;
         if let (F::EllipticF | F::EllipticE, [z, _]) | (F::EllipticPi, [_, z, _]) = (f, args)
-            && ends_strip(self, z)
+            && self.ends_strip(z)
         {
             let at = a.len() - 2;
             a[at] = inside_strip(&a[at], prec + 5);

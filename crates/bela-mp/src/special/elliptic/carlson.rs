@@ -9,7 +9,7 @@ use crate::mpf::mpf_ceil;
 
 use super::super::ctx::{Er, PrecGuard, R, RND, add_prec, prec, value_err};
 use super::super::elem::{power, sqrt};
-use super::super::elem_extra::{acos, acosh, conj, isnormal, root};
+use super::super::elem_extra::{acos, acosh, conj, isnormal, nint, root};
 use super::super::polylog::quad;
 use super::super::value::V;
 
@@ -230,13 +230,58 @@ fn rj_calc(x: &V, y: &V, z: &V, p: &V, r: &V) -> R<V> {
     if [x, y, z].iter().filter(|t| t.is_zero()).count() > 1 {
         return Ok(V::inf());
     }
-    if !rj_ok(x, y, z, p)? {
-        let end = rj_start([x, y, z, p])?;
-        let initial = rj_initial(x, y, z, p, &end)?;
-        let rest = rj_duplication(&(x + &end), &(y + &end), &(z + &end), &(p + &end), r)?;
-        return Ok(initial + rest);
+    if rj_ok(x, y, z, p)? {
+        return rj_duplication(x, y, z, p, r);
     }
-    rj_duplication(x, y, z, p, r)
+    if let Some(value) = rj_other_branch(x, y, z, p)? {
+        return Ok(value);
+    }
+    rj_by_path(x, y, z, p, r)
+}
+
+/// `R_J` for all arguments: the integral up to a point from which Carlson's
+/// algorithm is right, and the rest by that algorithm.
+fn rj_by_path(x: &V, y: &V, z: &V, p: &V, r: &V) -> R<V> {
+    let end = rj_start([x, y, z, p])?;
+    let initial = rj_initial(x, y, z, p, &end)?;
+    let rest = rj_duplication(&(x + &end), &(y + &end), &(z + &end), &(p + &end), r)?;
+    Ok(initial + rest)
+}
+
+/// The precision at which [`rj_other_branch`] integrates.
+const BRANCH_BITS: i64 = 64;
+
+/// `R_J` by Carlson's algorithm where that may be on another branch. Only the
+/// logarithms in it can be, and the period of each is a multiple of
+/// `3*pi/sqrt((p - x)*(p - y)*(p - z))`, the residue at the pole. So a value
+/// with few digits tells how many of these are missing. `None` if it doesn't.
+fn rj_other_branch(x: &V, y: &V, z: &V, p: &V) -> R<Option<V>> {
+    let period = || -> R<V> {
+        let delta = (p - x) * (p - y) * (p - z);
+        (3 * V::pi().pos()).div(&sqrt(&delta)?)
+    };
+    let guard = PrecGuard::new();
+    if guard.orig() <= 2 * BRANCH_BITS {
+        return Ok(None);
+    }
+    add_prec(BRANCH_BITS - guard.orig());
+    let r = V::eps() * 1024;
+    let rough = rj_by_path(x, y, z, p, &r)?;
+    let missing = (&rough - rj_duplication(x, y, z, p, &r)?).div(&period()?)?;
+    let count = nint(&missing.re())?;
+    if !(&missing - &count).abs().lt(&V::f(1e-6)) {
+        return Ok(None);
+    }
+    // The bits that cancel between the two terms.
+    let lost = match ((&count * period()?).mag(), rough.mag()) {
+        (Some(term), Some(value)) => crate::mpf::precision(&(term - value))?.max(0),
+        _ => 0,
+    };
+    drop(guard);
+    let _guard = PrecGuard::new();
+    add_prec(lost);
+    let value = rj_duplication(x, y, z, p, &(V::eps() * 1024))?;
+    Ok(Some(value + count * period()?))
 }
 
 /// Carlson's algorithm for `R_J`, for arguments where it is right.

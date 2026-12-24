@@ -11,8 +11,8 @@
 
 use super::function_slopes::{Slope, slope};
 use super::*;
-use kernel::expr::Compound;
 use bela_mp::exponent::Exponent;
+use kernel::expr::Compound;
 
 /// The values of numbers measured during one measurement, by precision.
 type MeasuredValues = kernel::hash::ExprMap<Vec<(i64, Option<MpNum>)>>;
@@ -71,6 +71,7 @@ impl Drop for Measuring {
     fn drop(&mut self) {
         if self.0 {
             MEASURING.with_borrow_mut(|m| *m = None);
+            super::cut_side::clear();
         }
     }
 }
@@ -175,7 +176,12 @@ impl Evaluator<'_> {
             // The sign of rounding error.
             return None;
         }
-        if measuring() || unmeasured(f) {
+        if measuring() {
+            // The outermost function asks whether a side was unknown.
+            let side = self.side_precision(f, args).flatten().unwrap_or(0);
+            return self.conditioned_function_evalf(f, args, prec.max(side));
+        }
+        if unmeasured(f) {
             return self.conditioned_function_evalf(f, args, prec);
         }
         if matches!(f, Func::Hyper | Func::Meijerg)
@@ -205,6 +211,29 @@ impl Evaluator<'_> {
             collect_inexact(x, &mut inexact);
         }
         let _measuring = Measuring::start();
+        let side = self.side_precision(f, args).flatten().unwrap_or(0);
+        let value = self.measured_in_scope(f, args, &inexact, prec.max(side))?;
+        let unknown = super::cut_side::met_unknown();
+        if side <= prec && !unknown {
+            return Some(value);
+        }
+        let Some(parts) = self.numeric_parts(&value) else {
+            return Some(value);
+        };
+        let accuracy = self
+            .part_accuracies(&value)
+            .map(|a| if unknown { 1 } else { a.min(prec) });
+        Some(self.parts_expr(parts, accuracy))
+    }
+
+    /// [`Self::measured_at_rounded`] in a measurement that has begun.
+    fn measured_in_scope(
+        self,
+        f: Func,
+        args: &[Expr],
+        inexact: &[&Expr],
+        prec: i64,
+    ) -> Option<Expr> {
         // The guard bits of `conditioned_function_evalf` are estimates of
         // what is measured here.
         let value = |prec: i64| self.function_eval_evalf_in_range(f, args, prec);
@@ -252,7 +281,7 @@ impl Evaluator<'_> {
         } else {
             0
         };
-        self.evaluate_to_accuracy(&inexact, prec, &|prec| value(prec + guard))
+        self.evaluate_to_accuracy(inexact, prec, &|prec| value(prec + guard))
             .or_else(|| self.conditioned_function_evalf(f, args, prec))
     }
 
@@ -260,8 +289,8 @@ impl Evaluator<'_> {
     /// exact, positive rational arguments. Other series keep the general
     /// precision probes, in particular near a zero, pole or branch cut.
     fn bounded_positive_series(self, f: Func, args: &[Expr], prec: i64) -> Option<Expr> {
-        use kernel::build::hyper_node::{hyper_parts, meijerg_parts};
         use bela_mp::special::{positive_2f1, positive_meijer_0f0};
+        use kernel::build::hyper_node::{hyper_parts, meijerg_parts};
         if args.len() != 3 {
             return None;
         }

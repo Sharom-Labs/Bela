@@ -5,11 +5,11 @@
 use crate::build::num::Coeff;
 use crate::expr::{Context, Expr, Node, Special};
 use crate::number::Number;
-use std::sync::OnceLock;
 use bela_mp::context::MpNum;
 use bela_mp::elefun as ef;
 use bela_mp::int::Int;
 use bela_mp::mpf::{self as mp, Mpf, Rnd};
+use std::sync::OnceLock;
 
 const FAST: Rnd = Rnd::Down;
 
@@ -23,6 +23,7 @@ pub mod numeric_bridge;
 pub mod numeric_errors;
 #[doc(hidden)]
 pub mod quadratic_peak;
+mod strip_end;
 
 /// Errors `evalf` raises.
 #[derive(Clone, Debug, PartialEq, Eq)]
