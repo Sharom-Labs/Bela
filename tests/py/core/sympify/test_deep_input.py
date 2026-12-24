@@ -42,6 +42,9 @@ CASES = [
     "Matrix([[deep(lambda e: sqrt(e + 1), 20000), 1], [1, 1]]).det()",
     "deep(lambda e: sin(e) + 1, 100000).compare(deep(lambda e: sin(e) + 1, 100000, Symbol('y')))",
     "lambdify(x, deep(lambda e: sin(e) + 1, 100000))",
+    "latex(deep(lambda e: sin(e) + 1, 20000))",
+    "srepr(deep(lambda e: sin(e) + 1, 20000))",
+    "default_sort_key(deep(lambda e: sin(e) + 1, 5000))",
 ]
 
 

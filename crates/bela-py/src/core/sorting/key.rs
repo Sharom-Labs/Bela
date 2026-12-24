@@ -1,9 +1,9 @@
 //! Materialize immutable Python tuples, not expression-backed key proxies.
 use crate::{Out, PyExpr, ctx};
+use bela_core::order::{Key, SortKeyCall, SortKeys};
 use pyo3::exceptions::PyTypeError;
 use pyo3::prelude::*;
 use pyo3::types::{PyAny, PyDict, PyTuple};
-use bela_core::order::{Key, SortKeyCall, SortKeys};
 
 pub(super) fn materialize<'py>(py: Python<'py>, key: &Key) -> PyResult<Bound<'py, PyAny>> {
     Ok(match key {
@@ -16,7 +16,7 @@ pub(super) fn materialize<'py>(py: Python<'py>, key: &Key) -> PyResult<Bound<'py
             py,
             items
                 .iter()
-                .map(|k| materialize(py, k))
+                .map(|k| bela_core::recursion::with_stack(|| materialize(py, k)))
                 .collect::<PyResult<Vec<_>>>()?,
         )?
         .into_any(),

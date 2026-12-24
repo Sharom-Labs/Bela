@@ -4,6 +4,16 @@ use super::protocol::*;
 use crate::object::attr;
 use crate::{Ctx, Result, Value};
 fn visit(c: &Ctx<'_>, n: &Names, function_class: &Value, expr: &Value, ns: &Value) -> Result<()> {
+    bela_core::recursion::light(|| visit_in(c, n, function_class, expr, ns))?
+}
+
+fn visit_in(
+    c: &Ctx<'_>,
+    n: &Names,
+    function_class: &Value,
+    expr: &Value,
+    ns: &Value,
+) -> Result<()> {
     if attr::has(c, expr, "__getitem__")? && n.iterable(c, expr)? && !n.basic(c, expr)? {
         let it = c.host.iterator(expr)?;
         while let Some(value) = c.host.next_object(&it)? {

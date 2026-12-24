@@ -164,7 +164,49 @@ pub enum Key {
     Float(f64),
     Num(Coeff),
     Str(Arc<str>),
-    Tuple(Arc<[Key]>),
+    Tuple(Items),
+}
+
+/// The items of a tuple in a sort key. The key of a nested expression is as
+/// deeply nested, so it is dropped without recursion.
+#[derive(Clone, Debug)]
+pub struct Items(Arc<[Key]>);
+
+impl From<Vec<Key>> for Items {
+    fn from(items: Vec<Key>) -> Self {
+        Items(items.into())
+    }
+}
+
+impl std::ops::Deref for Items {
+    type Target = [Key];
+
+    fn deref(&self) -> &[Key] {
+        &self.0
+    }
+}
+
+impl Items {
+    /// Move the tuples that only this one holds to `pending`.
+    fn release(&mut self, pending: &mut Vec<Items>) {
+        for key in Arc::get_mut(&mut self.0).into_iter().flatten() {
+            if matches!(key, Key::Tuple(items) if Arc::strong_count(&items.0) == 1)
+                && let Key::Tuple(items) = std::mem::replace(key, Key::Bool(false))
+            {
+                pending.push(items);
+            }
+        }
+    }
+}
+
+impl Drop for Items {
+    fn drop(&mut self) {
+        let mut pending = Vec::new();
+        self.release(&mut pending);
+        while let Some(mut items) = pending.pop() {
+            items.release(&mut pending);
+        }
+    }
 }
 
 impl Key {
@@ -245,11 +287,16 @@ impl Key {
         Some(match (self, o) {
             (Key::Str(a), Key::Str(b)) => a.cmp(b),
             (Key::Tuple(a), Key::Tuple(b)) => {
-                if Arc::ptr_eq(a, b) {
+                if Arc::ptr_eq(&a.0, &b.0) {
                     return Some(Ordering::Equal);
                 }
                 for (x, y) in a.iter().zip(b.iter()) {
-                    match x.py_cmp(y) {
+                    let order = if matches!(x, Key::Tuple(_)) {
+                        crate::recursion::with_stack(|| x.py_cmp(y))
+                    } else {
+                        x.py_cmp(y)
+                    };
+                    match order {
                         Some(Ordering::Equal) => {}
                         r => return r,
                     }

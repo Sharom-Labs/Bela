@@ -22,7 +22,12 @@ fn materialize(c: &Ctx<'_>, key: &Key) -> Value {
         Key::Float(f) => Value::Float(*f),
         Key::Str(s) => Value::str(s.as_ref()),
         Key::Num(n) => Value::Expr(n.expr(c.core)),
-        Key::Tuple(items) => Value::Tuple(items.iter().map(|k| materialize(c, k)).collect()),
+        Key::Tuple(items) => Value::Tuple(
+            items
+                .iter()
+                .map(|k| bela_core::recursion::with_stack(|| materialize(c, k)))
+                .collect(),
+        ),
     }
 }
 
