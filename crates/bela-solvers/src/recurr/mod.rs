@@ -589,6 +589,10 @@ impl RecurrContext for crate::Context {
         let Some((mut solution, cs)) = self.rsolve_hyper(&coeffs, &rhs, n)? else {
             return Ok(None);
         };
+        if cs.is_empty() && init.is_empty() && rhs.is_zero() {
+            // Only 0 was found, which is not the general solution.
+            return Ok(None);
+        }
         let mut initial_values = Vec::with_capacity(init.len());
         for (k, v) in init {
             let k = match k.node() {
@@ -836,7 +840,7 @@ impl RecurrContextInternal for crate::Context {
         self.expand(&self.add_(terms))
     }
     // ABP's Newton-series reduction, retaining the reference's parameter
-    // normalization and singular high-degree refusal semantics.
+    // normalization.
     fn rec_poly_large(
         &self,
         polys: &[Expr],
@@ -980,13 +984,9 @@ impl RecurrContextInternal for crate::Context {
                 None
             });
         };
-        if !eqs.is_empty() && values == cs {
-            return Ok(if f.is_zero() {
-                Some((self.zero(), vec![]))
-            } else {
-                None
-            });
-        }
+        // Where the equations put no condition on the constants, all are free
+        // (SymPy's solver returns nothing then, and SymPy takes that for no
+        // solution).
         let mut result = h;
         for (val, q) in values.iter().zip(&q) {
             result = self.add_(vec![

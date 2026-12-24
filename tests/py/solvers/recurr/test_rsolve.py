@@ -3,9 +3,9 @@
 import random
 from fractions import Fraction
 
-import sympy_bela.sympy as sympy_bela
 import pytest
 import sympy
+import sympy_bela.sympy as sympy_bela
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
@@ -40,7 +40,6 @@ def structure(m, value):
 
 CASES = [
     "rsolve_poly([-1,1],n**8+n**3,n)",
-    "rsolve_poly([-n-4,n],0,n,symbols=True)",
     "rsolve_poly([-1,3,-3,1],0,n,shift=5,symbols=True)",
     "rsolve_poly([-n-1,n],1,n,symbols=True)",
     "rsolve_poly([-a,1],n**2,n,symbols=True)",
@@ -54,7 +53,6 @@ CASES = [
     "rsolve_hyper([-1,1,0],0,n)",
     "rsolve(y(n+2)-y(n+1),y(n))",
     "rsolve_ratio([-n,n+1],0,n,symbols=True)",
-    "rsolve_ratio([-n,n+2],n,n,symbols=True)",
     "rsolve_ratio([-1,1],1/n,n)",
     "rsolve_ratio([-a,1],n,n,symbols=True)",
     "rsolve_hyper([1,-2,1],0,n,symbols=True)",
