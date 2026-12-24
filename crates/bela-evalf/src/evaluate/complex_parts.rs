@@ -16,11 +16,12 @@ impl Evaluator<'_> {
             if is_number(expr) {
                 // SymPy passes the binary precision as the digit count here.
                 let n = self.evalf(expr, prec + 2, &EvalfOptions::default())?;
+                let accuracy = self.accuracy_of_number(&n);
                 let a = self.func_(Func::Abs, vec![n]);
                 let Res::Val(r) = self.evalf_(&a, prec + 2, o)? else {
                     return Err(Fail::NotImpl);
                 };
-                return Ok(val(r.re, None, r.re_acc, 0));
+                return Ok(val(r.re, None, r.re_acc.min(accuracy), 0));
             }
             if o.subs.is_some() {
                 let re = q.re.clone().expect("swapped");
@@ -33,6 +34,23 @@ impl Evaluator<'_> {
             Some(re) => Ok(real(mp::mpf_abs(&re, 0, FAST), q.re_acc)),
             None => Ok(zero()),
         }
+    }
+
+    /// The accuracy of a complex number from the precision of its parts, which
+    /// is one bit when they may be anything.
+    fn accuracy_of_number(self, n: &Expr) -> i64 {
+        let Some((re, im)) = self.numeric_real_imag(n) else {
+            return INF;
+        };
+        let part = |e: &Expr| match e.as_number() {
+            Some(Number::Float(f)) => {
+                let accuracy = if f.prec() <= 1 { -1 } else { f.prec() };
+                (Some(f.mpf().clone()), accuracy)
+            }
+            _ => (None, 0),
+        };
+        let ((re, re_acc), (im, im_acc)) = (part(&re), part(&im));
+        complex_accuracy(&val(re, im, re_acc, im_acc))
     }
 
     pub(super) fn get_complex_part(self, expr: &Expr, no: usize, prec: i64, o: &mut Opts) -> R {

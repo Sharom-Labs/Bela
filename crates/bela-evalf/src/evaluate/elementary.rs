@@ -14,12 +14,7 @@ impl Evaluator<'_> {
         let mut xprec = prec + 20;
         let q = unpack(self.evalf_(arg, xprec, o)?)?;
         if q.im.is_some() {
-            let v = match &o.subs {
-                Some(subs) => self.subs_all(v, &subs.clone()),
-                None => v.clone(),
-            };
-            let e = self.eval_evalf(&v, prec).ok_or(Fail::NotImpl)?;
-            return self.evalf_(&e, prec, o);
+            return self.evalf_fallback(v, prec, o);
         }
         let Some(mut re) = q.re else {
             return Ok(if f == Func::Cos {
@@ -163,7 +158,8 @@ impl Evaluator<'_> {
         }
     }
 
-    pub(super) fn evalf_atan(self, arg: &Expr, prec: i64, o: &mut Opts) -> R {
+    /// `v`, the inverse tangent of `arg`.
+    pub(super) fn evalf_atan(self, v: &Expr, arg: &Expr, prec: i64, o: &mut Opts) -> R {
         let result = self.evalf_(arg, prec + 5, o)?;
         if matches!(result, Res::Zoo) {
             // A non-directional infinity does not select a numerical atan.
@@ -172,7 +168,9 @@ impl Evaluator<'_> {
         }
         let q = unpack(result)?;
         if q.im.is_some() {
-            return Err(Fail::NotImpl);
+            // As the other inverse functions. Giving up here would evaluate a
+            // whole sum around `v` without following its accuracy.
+            return self.evalf_fallback(v, prec, o);
         }
         let Some(xre) = q.re else { return Ok(zero()) };
         Ok(real(
@@ -201,5 +199,6 @@ fn angle_accuracy(x: Option<&Mpf>, y: &Mpf, (x_acc, y_acc): (i64, i64), prec: i6
         (y_size.clone() - x_size.clone()).min(0.into())
     };
     let loss = x_size + y_size - size.clone() - size - angle;
-    carried_accuracy(x_acc.min(y_acc), &loss.max(0.into()), prec)
+    // An error in a small x is small beside y, also if x has no digit.
+    carried_accuracy(x_acc.min(y_acc), &loss, prec)
 }

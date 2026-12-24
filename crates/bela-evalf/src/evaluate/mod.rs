@@ -592,7 +592,7 @@ impl Evaluator<'_> {
                         Some(self.evalf_(&self.eval_log_base(&args[0], &args[1]), prec, o))
                     }
                     Func::Log => Some(self.evalf_log(&args[0], prec, o)),
-                    Func::Atan => Some(self.evalf_atan(&args[0], prec, o)),
+                    Func::Atan => Some(self.evalf_atan(x, &args[0], prec, o)),
                     Func::Abs => Some(self.get_abs(&args[0], prec, o)),
                     Func::Re => Some(self.get_complex_part(&args[0], 0, prec, o)),
                     Func::Im => Some(self.get_complex_part(&args[0], 1, prec, o)),
