@@ -210,9 +210,53 @@ fn degeneracies(c: &Context, f: &Expr, x: &Expr) -> Vec<Expr> {
     out
 }
 
+/// The bases of powers in `f` that depend on `x` by one circular or hyperbolic
+/// function only, at the values of that function where its derivative vanishes
+/// or that it never takes: `a + b` for `sqrt(a + b*csc(x)**2)`, which is
+/// `sqrt(-b)*cot(x)` there up to a sign.
+fn turning_values(c: &Context, f: &Expr, x: &Expr) -> Vec<Expr> {
+    use Func::{Cos, Cosh, Cot, Coth, Csc, Csch, Sec, Sech, Sin, Sinh, Tan, Tanh};
+    let mut bases: Vec<Expr> = vec![];
+    for n in crate::traverse::post_order(std::slice::from_ref(f)) {
+        if let Node::Pow([base, _]) = n.node()
+            && matches!(base.node(), Node::Add(_))
+            && has(base, x)
+            && bases.len() < FACTORS
+            && !bases.contains(base)
+        {
+            bases.push(base.clone());
+        }
+    }
+    let mut out = vec![];
+    for base in bases {
+        let functions: Vec<Expr> = crate::traverse::post_order(std::slice::from_ref(&base))
+            .into_iter()
+            .filter(|n| matches!(n.node(), Node::Func(..)) && has(n, x))
+            .collect();
+        let [function] = functions.as_slice() else {
+            continue;
+        };
+        let value = match function.node() {
+            Node::Func(Sin | Cos | Sec | Csc | Cosh | Sech | Tanh | Coth, _) => c.one(),
+            Node::Func(Tan | Cot | Sinh | Csch, _) => c.imaginary_unit(),
+            _ => continue,
+        };
+        for value in [value.clone(), c.neg_(&value)] {
+            let there = c.expand_(&c.xreplace1(&base, function, &value));
+            if !has(&there, x) && there.as_number().is_none() && !out.contains(&there) {
+                out.push(there);
+            }
+        }
+    }
+    if crate::build::take_pending_error().is_some() {
+        out.clear();
+    }
+    out
+}
+
 /// Parameter values at which an answer may fail without dividing by zero: zero
-/// for every parameter, and the zeros of the degeneracies of `f` and of
-/// `nonzero`.
+/// for every parameter, and the zeros of the degeneracies and the turning values
+/// of `f` and of `nonzero`.
 fn suspected(c: &Context, f: &Expr, x: &Expr, nonzero: &[Expr]) -> Vec<Zero> {
     let mut parameters: Vec<Expr> = c.free_symbols(f).into_iter().filter(|s| s != x).collect();
     parameters.sort_by_cached_key(crate::order::sort_key);
@@ -221,7 +265,8 @@ fn suspected(c: &Context, f: &Expr, x: &Expr, nonzero: &[Expr]) -> Vec<Zero> {
         value: c.zero(),
         divisor: None,
     });
-    let degenerate = degeneracies(c, f, x);
+    let mut degenerate = degeneracies(c, f, x);
+    degenerate.extend(turning_values(c, f, x));
     let assumed = degenerate
         .iter()
         .chain(nonzero)

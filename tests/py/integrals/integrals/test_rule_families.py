@@ -59,3 +59,18 @@ def test_expanded_forms(integrand):
     difference = (answer.diff(x) - integrand).subs(VALUES)
     for point in (sp.Rational(5, 7), sp.Rational(13, 9)):
         assert abs(sp.N(difference.subs(x, point))) < 1e-9
+
+
+@pytest.mark.parametrize("function", [sp.csc, sp.sec, sp.cot, sp.tan, sp.csch, sp.sech])
+@pytest.mark.parametrize("power", [sp.Rational(1, 2), sp.Rational(-1, 2)])
+def test_parameters_for_which_the_sum_is_a_square(function, power):
+    # `1 - csc(x)**2` is `-cot(x)**2`, and so on: another formula holds.
+    integrand = (a + b * function(x) ** 2) ** power
+    answer = sp.integrate(integrand, x)
+    for values in ({a: 2, b: -2}, {a: -2, b: 2}, {a: 2, b: 2}, {a: 2, b: 3}):
+        # One after the other, as a user would.
+        found, wanted = answer, integrand
+        for symbol, value in values.items():
+            found, wanted = found.subs(symbol, value), wanted.subs(symbol, value)
+        gap = found.diff(x) - wanted
+        assert abs(sp.N(gap.subs(x, sp.Rational(5, 7)))) < 1e-9
