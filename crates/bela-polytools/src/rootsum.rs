@@ -208,6 +208,10 @@ pub(crate) trait RootsumContextInternal {
     fn rootsum_new_raw(&self, poly: &Poly, func: &Expr) -> Result<Expr>;
     /// `(poly, func)` of a `RootSum` node.
     fn rootsum_parts(&self, e: &Expr) -> Result<(Poly, Expr)>;
+    /// The sum of the rational function `func` over the roots of `poly`: the
+    /// trace of its value in the polynomials modulo `poly`. `None` when a root
+    /// is a pole, or the coefficients aren't in an exact field.
+    fn rootsum_trace(&self, poly: &Poly, func: &Expr) -> Result<Option<Expr>>;
     /// `RootSum._rational_case(poly, func)`: `func` summed over symbolic
     /// roots `r0, r1, ...`, the numerator's and denominator's coefficients
     /// (in `QQ[roots]`) symmetrized and evaluated by Viete's formulas, the
@@ -245,7 +249,84 @@ impl RootsumContextInternal for crate::Context {
         let poly = self.poly_new(&a[0], std::slice::from_ref(&a[2]), None)?;
         Ok((poly, a[1].clone()))
     }
+    fn rootsum_trace(&self, poly: &Poly, func: &Expr) -> Result<Option<Expr>> {
+        let (var, body) = self.lambda_var_body(func)?;
+        let gens = std::slice::from_ref(&var);
+        if self
+            .poly_all_coeffs(poly)?
+            .iter()
+            .any(|coeff| has_free(coeff, &var))
+        {
+            return Ok(None);
+        }
+        let poly = self.poly_with_gens(poly, gens.to_vec());
+        let (p, q) = self.as_numer_denom(&self.together(&body)?);
+        let (Ok(p), Ok(q)) = (self.poly_new(&p, gens, None), self.poly_new(&q, gens, None)) else {
+            return Ok(None);
+        };
+        let usable = |f: &Poly| f.dom.is_exact() && !f.dom.is_ex() && f.gens.len() == 1;
+        if ![&poly, &p, &q].into_iter().all(usable) {
+            return Ok(None);
+        }
+        let lc = self.poly_lc(&poly);
+        let mut monic = vec![];
+        for coeff in &self.poly_all_coeffs(&poly)? {
+            monic.push(self.div_(coeff, &lc));
+        }
+        let poly = self.poly_ground_op(&self.poly_to_field(&poly)?, "quo", &lc)?;
+        let n = monic.len() - 1;
+        // Newton's identities, between the coefficients of a monic polynomial
+        // and the sums of the powers of its roots.
+        let newton = |k: usize, first: Expr, a: &[Expr], b: &[Expr]| {
+            let mut terms = vec![first];
+            terms.extend((1..k).map(|i| self.mul_(vec![a[i].clone(), b[k - i].clone()])));
+            self.neg_(&self.add_(terms))
+        };
+        let mut sums = vec![self.int(n as i64)];
+        for k in 1..n {
+            let first = self.mul_(vec![self.int(k as i64), monic[k].clone()]);
+            sums.push(self.expand(&newton(k, first, &monic, &sums))?);
+        }
+        let trace = |f: &Poly| -> Result<Expr> {
+            let mut coeffs = self.poly_all_coeffs(f)?;
+            coeffs.reverse();
+            let terms = coeffs.into_iter().zip(&sums);
+            self.expand(&self.add_(terms.map(|(a, b)| self.mul_(vec![a, b.clone()])).collect()))
+        };
+        // The characteristic polynomial of `q` gives its inverse, as a
+        // polynomial in `q`, without a division except by the norm.
+        let mut power = self.poly_rem(&q, &poly)?;
+        let q = power.clone();
+        let mut weighted = self.poly_rem(&p, &poly)?;
+        let mut traces = vec![self.int(n as i64)];
+        let mut values = vec![trace(&weighted)?];
+        let mut characteristic = vec![self.one()];
+        for k in 1..=n {
+            traces.push(trace(&power)?);
+            let sum = newton(k, traces[k].clone(), &characteristic, &traces);
+            characteristic.push(self.expand(&self.div_(&sum, &self.int(k as i64)))?);
+            if k < n {
+                power = self.poly_rem(&self.poly_mul(&power, &q)?, &poly)?;
+                weighted = self.poly_rem(&self.poly_mul(&weighted, &q)?, &poly)?;
+                values.push(trace(&weighted)?);
+            }
+        }
+        let norm = self.cancel(&characteristic[n], &[])?;
+        // A root is a pole.
+        if norm.is_zero() {
+            return Ok(None);
+        }
+        let terms =
+            (0..n).map(|k| self.mul_(vec![characteristic[n - 1 - k].clone(), values[k].clone()]));
+        let total = self.expand(&self.neg_(&self.add_(terms.collect())))?;
+        Ok(Some(self.factor(&self.div_(&total, &norm), &[])?))
+    }
     fn rootsum_rational_case(&self, poly: &Poly, func: &Expr) -> Result<Expr> {
+        // With a denominator the symmetric functions below have a number of
+        // terms that is exponential in the degree.
+        if let Some(value) = self.rootsum_trace(poly, func)? {
+            return Ok(value);
+        }
         use crate::poly_api::{DomainSpec, Ground};
         let n = self.poly_degree(poly, 0).unwrap_or(0).max(0) as usize;
         // `symbols('r:%d' % poly.degree())`
@@ -284,10 +365,8 @@ impl RootsumContextInternal for crate::Context {
         // `symmetrize(p_coeff + q_coeff, formal=True)`
         let all: Vec<Expr> = p_coeff.iter().chain(&q_coeff).cloned().collect();
         let (gens, dom, polys) = crate::bridge::sring_parts(self, &all, &[], false, None)?;
-        let ring = bela_polys::rings::PolyRing::new(
-            gens.iter().map(crate::poly::expr_gen).collect(),
-            dom,
-        );
+        let ring =
+            bela_polys::rings::PolyRing::new(gens.iter().map(crate::poly::expr_gen).collect(), dom);
         let symbols: Vec<Expr> = (1..=gens.len())
             .map(|i| self.symbol(&format!("s{i}")))
             .collect();
