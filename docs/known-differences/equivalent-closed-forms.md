@@ -29,6 +29,16 @@ case of their own.
 - `log(tanh(x/2))` for `csch(x)` is real only for `x > 0`; `-acoth(cosh(x))`
   is real on both sides of zero.
 
+To see the first of these, differentiate the answer at `z = -2`:
+
+```python
+from sympy import diff, integrate, sqrt, symbols
+
+x, z = symbols("x z")
+answer = integrate(sqrt(x**2 + z**2), x)
+diff(answer, x).subs({x: 1, z: -2}).evalf()  # 2.23606797749979
+```
+
 ## Values that SymPy doesn't find
 
 - The Wallis product `Product(4*i**2/((2*i - 1)*(2*i + 1)), (i, 1, oo))` is
