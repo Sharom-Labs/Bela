@@ -552,6 +552,11 @@ TEST_EDITS = {
     },
     # PR #30512: only the five reviewed sol literals; all ODE inputs retained.
     "solvers/ode/tests/test_single.py": {
+        # collect-splits-a-complex-exponential.md: exp(x**3/3) isn't the
+        # principal cube root of exp(x**3) for every x.
+        "_get_examples_ode_sol_lie_group": [
+            ("C1*exp(x**3)**Rational(1, 3)", "C1*exp(x**3/3)")
+        ],
         # Verified SymPy bug bela fixes (docs/known-differences-index.md, bug 9): the
         # 1st_homogeneous_coeff_subs_indep_div_dep integral of
         # -1/(u*sqrt(1 - u**2)) is acosh(1/sqrt(u**2)) (SymPy's Piecewise
@@ -2110,6 +2115,9 @@ TEST_EDITS = {
 }
 
 DOCUMENTATION_EDITS = {
+    "sympy.ntheory.elliptic_curve.EllipticCurve.order": [
+        (">>> e2.order\n19", ">>> e2.order\n20", 1)
+    ],
     CHEBYSHEVT_HOME: [
         (f">>> {source}{old}", f">>> {source}{new}", 1)
         for source, old, new in CHEBYSHEVT_EDITS
@@ -2165,6 +2173,10 @@ DOCUMENTATION_EDITS = {
 }
 DOCTEST_EDITS = {
     **INEQUALITY_DISPLAY_EDITS,
+    # elliptic-curve-orders-and-torsion.md
+    "sympy.ntheory.elliptic_curve.EllipticCurve.order": [
+        ("e2.order\n", "19\n", "20\n")
+    ],
     # convergence-tests-ignore-lattice-poles-and-misclassify-products.md
     "sympy.concrete.products.Product.is_convergent": [
         ("Product(cos(pi/n), (n, 1, oo)).is_convergent()\n", "True\n", "False\n")

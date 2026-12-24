@@ -5,7 +5,7 @@
 use crate::prelude::*;
 
 use super::singularities::{Monotonic, signs_between};
-use crate::assume::facts;
+use crate::assume::{Fact, facts};
 use crate::error::{Error, Result};
 use crate::expr::{Compound, Context, Expr, Func, Node, Special};
 use crate::set_node::set_kind;
@@ -23,6 +23,28 @@ pub(super) enum Breaks {
 /// `singularities`.
 pub(super) fn breaks(c: &Context, e: &Expr, x: &Expr, interval: &Expr) -> Result<Breaks> {
     let one = c.one();
+    // Whether `u` is real inside the interval: as a function of a real number,
+    // or of one on the right side of an end.
+    let (low, high) = (c.set_inf(interval)?, c.set_sup(interval)?);
+    let distance = c.dummy(Some("t"), &[(Fact::Positive, true)], None)?;
+    let mut inside = vec![];
+    if facts(&low).finite() == Some(true) {
+        inside.push(c.add2_(&low, &distance));
+    }
+    if facts(&high).finite() == Some(true) {
+        inside.push(c.sub_(&high, &distance));
+    }
+    let real_inside = |u: &Expr| -> Result<bool> {
+        if facts(u).real() == Some(true) {
+            return Ok(true);
+        }
+        for at in &inside {
+            if facts(&c.subs_(u, x, at)?).real() == Some(true) {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    };
     // The breaks are zeros of these.
     let mut zeros_of: Vec<Expr> = vec![];
     for n in post_order(std::slice::from_ref(e)) {
@@ -49,7 +71,7 @@ pub(super) fn breaks(c: &Context, e: &Expr, x: &Expr, interval: &Expr) -> Result
                     | Func::Log
                     | Func::Acot
                     | Func::Acsch => {
-                        if facts(u).real() != Some(true) {
+                        if !real_inside(u)? {
                             return Ok(Breaks::Unknown);
                         }
                         zeros_of.push(u.clone());
@@ -62,7 +84,7 @@ pub(super) fn breaks(c: &Context, e: &Expr, x: &Expr, interval: &Expr) -> Result
                     | Func::Acsc
                     | Func::Asech
                     | Func::Acoth => {
-                        if facts(u).real() != Some(true) {
+                        if !real_inside(u)? {
                             return Ok(Breaks::Unknown);
                         }
                         zeros_of.push(c.sub_(u, &one));

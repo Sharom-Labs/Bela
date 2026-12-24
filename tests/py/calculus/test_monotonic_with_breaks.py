@@ -68,6 +68,12 @@ def test_increasing(e, interval):
     assert is_decreasing(e, interval) is not True
 
 
+def test_real_on_the_interval_only():
+    assert is_decreasing(1 / log(log(x)), Interval(22, S.Infinity)) is True
+    assert is_increasing(log(-log(-x)), Interval.open(-1, 0)) is True
+    assert is_increasing(asin(sqrt(x)), Interval(0, Rational(1, 2))) is True
+
+
 def test_strict():
     assert is_strictly_increasing(x + sign(x), R) is True
     assert is_strictly_increasing(sign(x), R) is not True
