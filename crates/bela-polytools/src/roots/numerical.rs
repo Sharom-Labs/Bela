@@ -12,6 +12,23 @@ pub trait RootsNumericalContext {
     fn poly_nroots(&self, f: &Poly, n: i64, maxsteps: usize, cleanup: bool) -> Result<Vec<Expr>>;
 }
 
+/// `sorted(roots, key=lambda r: (1 if r.imag else 0, r.real, abs(r.imag),
+/// sign(r.imag)))`, for the real and imaginary parts.
+fn root_order(
+    a: &(bela_mp::mpf::Mpf, bela_mp::mpf::Mpf),
+    b: &(bela_mp::mpf::Mpf, bela_mp::mpf::Mpf),
+    prec: i64,
+) -> std::cmp::Ordering {
+    use bela_mp::mpf::{self as mp, Mpf, Rnd};
+    let zero = Mpf::zero();
+    let size = |x: &Mpf| mp::mpf_abs(x, prec, Rnd::Nearest);
+    (a.1 != zero)
+        .cmp(&(b.1 != zero))
+        .then_with(|| mp::mpf_cmp(&a.0, &b.0).cmp(&0))
+        .then_with(|| mp::mpf_cmp(&size(&a.1), &size(&b.1)).cmp(&0))
+        .then_with(|| mp::mpf_cmp(&a.1, &zero).cmp(&mp::mpf_cmp(&b.1, &zero)))
+}
+
 impl RootsNumericalContext for crate::Context {
     fn poly_nroots(&self, f: &Poly, n: i64, maxsteps: usize, cleanup: bool) -> Result<Vec<Expr>> {
         use bela_mp::mpf::{self as mp, Mpf, Rnd};
@@ -62,7 +79,27 @@ impl RootsNumericalContext for crate::Context {
                 .map(|r| self.float_mpf(r, prec, true))
                 .collect());
         }
-        let nums: Vec<Num> = match integral {
+        // The iteration converges slowly, or not at all, to a repeated root,
+        // and gives few digits of it: each square-free part has simple ones.
+        if integral.is_some() {
+            let (_, parts) = self.poly_sqf_list_pub(f)?;
+            if parts.iter().any(|(_, multiplicity)| *multiplicity > 1) {
+                let mut roots = vec![];
+                for (part, multiplicity) in &parts {
+                    for root in self.poly_nroots(part, n, maxsteps, cleanup)? {
+                        let (re, im) = self.as_real_imag_full(&root, true);
+                        let value = |e: &Expr| self.as_mpf_val(e, prec);
+                        let (Some(re), Some(im)) = (value(&re), value(&im)) else {
+                            return Err(self.numerical_expected(f));
+                        };
+                        roots.extend(std::iter::repeat_n(((re, im), root), *multiplicity));
+                    }
+                }
+                roots.sort_by(|(a, _), (b, _)| root_order(a, b, prec));
+                return Ok(roots.into_iter().map(|(_, root)| root).collect());
+            }
+        }
+        let mut nums: Vec<Num> = match integral {
             Some(cs) => cs
                 .into_iter()
                 .map(|c| Num::Real(mp::from_int(c, 0, rnd)))
@@ -84,6 +121,13 @@ impl RootsNumericalContext for crate::Context {
                 out
             }
         };
+        // A root at zero is exact, and as a repeated one hard to converge to.
+        let is_zero = |x: &Num| x.re() == Mpf::zero() && x.im() == Mpf::zero();
+        let mut zeros = 0;
+        while nums.len() > 2 && nums.last().is_some_and(is_zero) {
+            nums.pop();
+            zeros += 1;
+        }
         // Follow mpmath's sequential divisions and SymPy's two guard-
         // precision attempts. The product variant changes rounded roots
         // and even their real/complex cleanup near repeated roots.
@@ -94,26 +138,9 @@ impl RootsNumericalContext for crate::Context {
                     "convergence to root failed; try n < {n} or maxsteps > {maxsteps}"
                 ))
             })?;
-        // `sorted(roots, key=lambda r: (1 if r.imag else 0, r.real,
-        // abs(r.imag), sign(r.imag)))`
         let mut roots = roots;
-        roots.sort_by(|a, b| {
-            let key = |r: &Num| {
-                let im = r.im();
-                let nz = im != Mpf::zero();
-                (
-                    nz,
-                    r.re(),
-                    mp::mpf_abs(&im, prec, rnd),
-                    mp::mpf_cmp(&im, &Mpf::zero()),
-                )
-            };
-            let (ka, kb) = (key(a), key(b));
-            ka.0.cmp(&kb.0)
-                .then_with(|| mp::mpf_cmp(&ka.1, &kb.1).cmp(&0))
-                .then_with(|| mp::mpf_cmp(&ka.2, &kb.2).cmp(&0))
-                .then_with(|| ka.3.cmp(&kb.3))
-        });
+        roots.extend((0..zeros).map(|_| Num::Real(Mpf::zero())));
+        roots.sort_by(|a, b| root_order(&(a.re(), a.im()), &(b.re(), b.im()), prec));
         Ok(roots
             .into_iter()
             .map(|r| match r {
