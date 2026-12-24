@@ -6,6 +6,7 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 
+use super::monotonic_pieces::{Breaks, breaks, monotonicity as pieces};
 use crate::assume::facts;
 use crate::error::{Error, Result};
 use crate::error_text::filldedent;
@@ -26,6 +27,15 @@ pub enum Monotonic {
 }
 
 impl Monotonic {
+    pub(super) fn rises(self) -> bool {
+        matches!(self, Monotonic::Increasing | Monotonic::StrictlyIncreasing)
+    }
+    pub(super) fn is_strict(self) -> bool {
+        matches!(
+            self,
+            Monotonic::StrictlyIncreasing | Monotonic::StrictlyDecreasing
+        )
+    }
     fn relation(self) -> Compound {
         match self {
             Monotonic::Increasing => Compound::GreaterThan,
@@ -252,6 +262,15 @@ impl CalculusSingularitiesContext for crate::Context {
         if self.has_interior_singularities(e, interval, variable)? {
             return Ok(Some(false));
         }
+        if let Some((e, x)) = self.real_function(e, interval, variable)? {
+            match breaks(self, &e, &x, interval)? {
+                Breaks::Points(points) if points.is_empty() => {}
+                Breaks::Points(points) => {
+                    return pieces(self, &e, predicate, interval, &x, &points);
+                }
+                Breaks::Unknown => return Ok(None),
+            }
+        }
         let d = self.diff1(e, variable)?;
         let rel = self.relational(predicate.relation(), &d, &self.zero())?;
         let pred = self.solveset_real_domain(&rel, variable, &self.reals())?;
@@ -266,6 +285,23 @@ impl CalculusSingularitiesContext for crate::Context {
         if self.has_interior_singularities(e, interval, variable)? {
             return Ok(Some(false));
         }
+        let either = || -> Result<Option<bool>> {
+            let increasing = self.monotonicity(e, Monotonic::Increasing, interval, variable)?;
+            if increasing == Some(true) {
+                return Ok(increasing);
+            }
+            let decreasing = self.monotonicity(e, Monotonic::Decreasing, interval, variable)?;
+            Ok(match (increasing, decreasing) {
+                (_, Some(true)) => Some(true),
+                (Some(false), Some(false)) => Some(false),
+                _ => None,
+            })
+        };
+        if let Some((e, x)) = self.real_function(e, interval, variable)?
+            && !matches!(breaks(self, &e, &x, interval)?, Breaks::Points(p) if p.is_empty())
+        {
+            return either();
+        }
         let d = self.diff1(e, variable)?;
         let turning = self.solveset_real_domain(&d, variable, interval)?;
         let i = self.intersect2(interval, &turning)?;
@@ -273,19 +309,10 @@ impl CalculusSingularitiesContext for crate::Context {
             return Ok(Some(true));
         }
         // A zero of the derivative is a turning point only if the sign changes.
-        if let Some(monotonic) = same_sign_between(self, &d, variable, interval, &i)? {
-            return Ok(Some(monotonic));
+        if let Some(signs) = signs_between(self, &d, variable, interval, &i)? {
+            return Ok(Some(signs.windows(2).all(|s| s[0] == s[1])));
         }
-        let increasing = self.monotonicity(e, Monotonic::Increasing, interval, variable)?;
-        if increasing == Some(true) {
-            return Ok(increasing);
-        }
-        let decreasing = self.monotonicity(e, Monotonic::Decreasing, interval, variable)?;
-        Ok(match (increasing, decreasing) {
-            (_, Some(true)) => Some(true),
-            (Some(false), Some(false)) => Some(false),
-            _ => None,
-        })
+        either()
     }
 }
 
@@ -304,9 +331,43 @@ pub(crate) trait CalculusSingularitiesContextInternal {
         interval: &Expr,
         variable: &Expr,
     ) -> Result<bool>;
+    /// `e` as a function of a real symbol, with that symbol, on an interval of
+    /// real numbers.
+    fn real_function(
+        &self,
+        e: &Expr,
+        interval: &Expr,
+        variable: &Expr,
+    ) -> Result<Option<(Expr, Expr)>>;
+    /// A real number between `p` and `q`, either of which may be infinite.
+    fn point_between(&self, p: &Expr, q: &Expr) -> Expr;
 }
 
 impl CalculusSingularitiesContextInternal for crate::Context {
+    fn real_function(
+        &self,
+        e: &Expr,
+        interval: &Expr,
+        variable: &Expr,
+    ) -> Result<Option<(Expr, Expr)>> {
+        if !matches!(
+            crate::set_node::set_kind(interval),
+            Some(Compound::Interval | Compound::Reals)
+        ) {
+            return Ok(None);
+        }
+        let x = self.dummy(Some("x"), &[(crate::assume::Fact::Real, true)], None)?;
+        Ok(Some((self.subs_(e, variable, &x)?, x)))
+    }
+    fn point_between(&self, p: &Expr, q: &Expr) -> Expr {
+        let finite = |e: &Expr| facts(e).finite() == Some(true);
+        match (finite(p), finite(q)) {
+            (true, true) => self.div_(&self.add2_(p, q), &self.int(2)),
+            (true, false) => self.add2_(p, &self.one()),
+            (false, true) => self.sub_(q, &self.one()),
+            (false, false) => self.zero(),
+        }
+    }
     fn rewrite_funcs(&self, e: &Expr, funcs: &[Func], target: Target) -> Result<Expr> {
         if !post_order(std::slice::from_ref(e))
             .iter()
@@ -347,22 +408,24 @@ impl CalculusSingularitiesContextInternal for crate::Context {
     }
 }
 
-/// Whether `d`, which has no zeros in `interval` but the finitely many `zeros`
-/// and no poles inside it, has the same sign between any two of them. `None`
+/// For `d`, which has no zeros in `interval` but the finitely many `zeros` and
+/// no poles inside it: whether it is positive, between each two of them. `None`
 /// if the points can't be ordered or a sign is unknown.
-fn same_sign_between(
+pub(super) fn signs_between(
     c: &crate::Context,
     d: &Expr,
     variable: &Expr,
     interval: &Expr,
     zeros: &Expr,
-) -> Result<Option<bool>> {
+) -> Result<Option<Vec<bool>>> {
     use crate::set_node::set_kind;
     if !matches!(
         set_kind(interval),
         Some(Compound::Interval | Compound::Reals)
-    ) || set_kind(zeros) != Some(Compound::FiniteSet)
-    {
+    ) || !matches!(
+        set_kind(zeros),
+        Some(Compound::FiniteSet | Compound::EmptySet)
+    ) {
         return Ok(None);
     }
     let (low, high) = (c.set_inf(interval)?, c.set_sup(interval)?);
@@ -379,23 +442,19 @@ fn same_sign_between(
         }
         points.insert(at.clamp(1, points.len() - 1), zero.clone());
     }
-    let finite = |e: &Expr| crate::assume::facts(e).finite() == Some(true);
     let mut signs = vec![];
     for ends in points.windows(2) {
         let (p, q) = (&ends[0], &ends[1]);
         if p == q {
             continue;
         }
-        let between = match (finite(p), finite(q)) {
-            (true, true) => c.div_(&c.add2_(p, q), &c.int(2)),
-            (true, false) => c.add2_(p, &c.one()),
-            (false, true) => c.sub_(q, &c.one()),
-            (false, false) => c.zero(),
-        };
-        match crate::assume::facts(&c.subs_(d, variable, &between)?).positive() {
-            Some(sign) => signs.push(sign),
-            None => return Ok(None),
+        let between = c.point_between(p, q);
+        let value = c.subs_(d, variable, &between)?;
+        match (facts(&value).positive(), facts(&value).negative()) {
+            (Some(true), _) => signs.push(true),
+            (_, Some(true)) => signs.push(false),
+            _ => return Ok(None),
         }
     }
-    Ok(Some(signs.windows(2).all(|s| s[0] == s[1])))
+    Ok(Some(signs))
 }
