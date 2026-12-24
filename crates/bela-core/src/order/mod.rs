@@ -361,7 +361,7 @@ impl SortKeys {
 
     pub fn key_with_call(&mut self, e: &Expr, call: SortKeyCall) -> Key {
         key_cache::key(e, call, || {
-            crate::recursion::nested_or(|| Key::Int(0), || SortKeys.compute(e))
+            crate::recursion::light_or(|| Key::Int(0), || SortKeys.compute(e))
         })
     }
 

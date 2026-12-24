@@ -3,6 +3,7 @@ use super::*;
 impl Context {
     /// `e._eval_conjugate()`, or `None` to leave `conjugate(e)` unevaluated.
     pub(crate) fn eval_conjugate(&self, e: &Expr) -> Option<Expr> {
+        let conjugate = |part: &Expr| self.func_of_part(Func::Conjugate, part);
         let default = || {
             let f = facts(e);
             if f.extended_real() == Some(true) {
@@ -40,19 +41,15 @@ impl Context {
             Node::Number(_) => Some(e.clone()),
             Node::Special(Special::NaN) => Some(e.clone()),
             Node::Special(Special::ImaginaryUnit) => Some(self.neg_(e)),
-            Node::Add(_) => {
-                Some(self.add_(sympy_args(e).iter().map(|t| self.conjugate_(t)).collect()))
-            }
-            Node::Mul(_) => {
-                Some(self.mul_(sympy_args(e).iter().map(|t| self.conjugate_(t)).collect()))
-            }
+            Node::Add(_) => Some(self.add_(sympy_args(e).iter().map(|t| conjugate(t)).collect())),
+            Node::Mul(_) => Some(self.mul_(sympy_args(e).iter().map(|t| conjugate(t)).collect())),
             Node::Pow([b, x]) => {
                 let (i, p) = (facts(x).integer(), facts(b).positive());
                 if i == Some(true) {
-                    return Some(self.pow_(&self.conjugate_(b), x));
+                    return Some(self.pow_(&conjugate(b), x));
                 }
                 if p == Some(true) {
-                    return Some(self.pow_(b, &self.conjugate_(x)));
+                    return Some(self.pow_(b, &conjugate(x)));
                 }
                 if i == Some(false) && p == Some(false) {
                     let expanded = self.expand_complex(e);
@@ -63,7 +60,7 @@ impl Context {
                 (facts(e).extended_real() == Some(true)).then(|| e.clone())
             }
             // `Piecewise._eval_conjugate`
-            Node::Func(Func::Piecewise, _) => Some(self.piecewise_map(e, |x| self.conjugate_(x))),
+            Node::Func(Func::Piecewise, _) => Some(self.piecewise_map(e, |x| conjugate(x))),
             // `Order._eval_conjugate`
             Node::Compound(crate::expr::Compound::Order, a) => {
                 let inner = self.eval_conjugate(&a[0])?;
@@ -94,7 +91,7 @@ impl Context {
                 if *k != crate::expr::Compound::Product && !real {
                     return None;
                 }
-                self.limits_new_(*k, &self.conjugate_(&a[0]), a[1..].to_vec(), 1)
+                self.limits_new_(*k, &conjugate(&a[0]), a[1..].to_vec(), 1)
                     .ok()
             }
             Node::Func(f, args) => match f {
@@ -111,14 +108,13 @@ impl Context {
                 | Func::Sech
                 | Func::Csch
                 | Func::Exp
-                | Func::ExpPolar => Some(self.f1(*f, &self.conjugate_(&args[0]))),
-                Func::Atan2 => Some(self.func_(
-                    Func::Atan2,
-                    vec![self.conjugate_(&args[0]), self.conjugate_(&args[1])],
-                )),
+                | Func::ExpPolar => Some(self.f1(*f, &conjugate(&args[0]))),
+                Func::Atan2 => {
+                    Some(self.func_(Func::Atan2, vec![conjugate(&args[0]), conjugate(&args[1])]))
+                }
                 Func::Acos => {
                     let z = &args[0];
-                    let r = self.f1(Func::Acos, &self.conjugate_(z));
+                    let r = self.f1(Func::Acos, &conjugate(z));
                     let fz = facts(z);
                     if fz.extended_real() == Some(false) {
                         return Some(r);
@@ -128,7 +124,7 @@ impl Context {
                     (fz.extended_real() == Some(true) && lo == Some(true) && hi == Some(true))
                         .then_some(r)
                 }
-                Func::Sign => Some(self.f1(Func::Sign, &self.conjugate_(&args[0]))),
+                Func::Sign => Some(self.f1(Func::Sign, &conjugate(&args[0]))),
                 Func::Conjugate => Some(args[0].clone()),
                 Func::Adjoint => Some(self.transpose_(&args[0])),
                 Func::Transpose => Some(self.adjoint_(&args[0])),

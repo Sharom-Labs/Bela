@@ -203,9 +203,7 @@ impl<'a> StrPrinter<'a> {
         if self.checking && self.error.is_some() {
             return String::new();
         }
-        crate::recursion::nested_n_or(crate::recursion::PRINT_WEIGHT, String::new, || {
-            self.print_guarded(e)
-        })
+        crate::recursion::light_or(String::new, || self.print_guarded(e))
     }
 
     fn print_guarded(&mut self, e: &Expr) -> String {

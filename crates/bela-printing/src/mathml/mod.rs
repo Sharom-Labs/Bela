@@ -173,11 +173,7 @@ impl<'a> MathmlPrinter<'a> {
 
     /// `_print(e)`.
     pub(crate) fn print(&mut self, e: &Expr) -> Xml {
-        crate::recursion::nested_n_or(
-            crate::recursion::PRINT_WEIGHT,
-            || Xml::el("mrow"),
-            || self.print_guarded(e),
-        )
+        crate::recursion::nested_or(|| Xml::el("mrow"), || self.print_guarded(e))
     }
 
     fn print_guarded(&mut self, e: &Expr) -> Xml {

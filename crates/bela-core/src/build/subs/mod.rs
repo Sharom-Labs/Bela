@@ -127,7 +127,7 @@ impl Context {
 
     /// `Basic._subs`.
     fn subs_rec(&self, e: &Expr, old: &Expr, new: &Expr, st: &mut State) -> Result<Expr> {
-        let result = crate::recursion::nested(|| self.subs_guarded(e, old, new, st))?;
+        let result = crate::recursion::light(|| self.subs_guarded(e, old, new, st))?;
         result.map_err(crate::Error::through_cacheit)
     }
 

@@ -206,6 +206,18 @@ impl Context {
         r
     }
 
+    /// `f(part)` in the evaluation of `f` at an expression that `part` is a
+    /// part of. The nesting is that of the expression, not of rules that may
+    /// call each other without end, so it doesn't count for those.
+    pub(crate) fn func_of_part(&self, f: Func, part: &Expr) -> Expr {
+        let unevaluated = || self.intern(Node::Func(f, Box::new([part.clone()])));
+        crate::recursion::nested_or(unevaluated, || {
+            let depth = EVAL_DEPTH.replace(0);
+            let _level = crate::unwind::OnDrop(|| EVAL_DEPTH.set(depth));
+            self.f1(f, part)
+        })
+    }
+
     fn func_uncached(&self, f: Func, args: Vec<Expr>) -> Expr {
         if eval_error_pending() {
             return self.intern(Node::Func(f, args.into()));

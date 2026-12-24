@@ -189,9 +189,7 @@ impl<'a> LatexPrinter<'a> {
     /// `_print(e, exp=exp)`: `e` raised to the (printed) power `exp`, for
     /// the nodes that fold the exponent in.
     pub(crate) fn print_exp(&mut self, e: &Expr, exp: Option<&str>) -> String {
-        crate::recursion::nested_n_or(crate::recursion::PRINT_WEIGHT, String::new, || {
-            self.print_exp_guarded(e, exp)
-        })
+        crate::recursion::light_or(String::new, || self.print_exp_guarded(e, exp))
     }
 
     fn print_exp_guarded(&mut self, e: &Expr, exp: Option<&str>) -> String {

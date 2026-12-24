@@ -73,9 +73,7 @@ impl<'a> ReprPrinter<'a> {
 
     /// `srepr(e)` (`ReprPrinter`).
     pub fn repr(&mut self, e: &Expr) -> String {
-        crate::recursion::nested_n_or(crate::recursion::PRINT_WEIGHT, String::new, || {
-            self.repr_guarded(e)
-        })
+        crate::recursion::light_or(String::new, || self.repr_guarded(e))
     }
 
     fn repr_guarded(&mut self, e: &Expr) -> String {
