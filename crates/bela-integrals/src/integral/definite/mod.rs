@@ -2,15 +2,18 @@
 //! antiderivatives aren't known or are of no use.
 //!
 //! [`integrate`] brings the range to the positive half line or to a quarter of
-//! a period, where [`mellin`] and [`beta`] have general formulas, and else
-//! takes one-sided limits of an antiderivative found by rules. How a value was
+//! a period, where [`mellin`], [`beta`], and [`exponentials`] have general
+//! formulas, uses the symmetry of the range ([`reflection`]), and else takes
+//! one-sided limits of an antiderivative found by rules. How a value was
 //! found is not taken for a proof: it has to agree with a [`quadrature`] of the
 //! integrand over the range, for several values of the parameters. A formula
 //! for the wrong branch, a jump of the antiderivative inside of the range, and
 //! a divergent integral all fail that.
 mod beta;
+mod exponentials;
 mod mellin;
 mod quadrature;
+mod reflection;
 
 #[allow(unused_imports)]
 use crate::prelude::*;
@@ -57,9 +60,10 @@ pub(super) const TRIGONOMETRIC: &[Func] = &[
 /// Which integrands to look at.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Stage {
-    /// Before the other methods: those with a logarithm or a power of a
-    /// trigonometric function that is no integer, for which the others give
-    /// long forms or none, and only by the formulas.
+    /// Before the other methods: those with a logarithm, a power of a
+    /// trigonometric function that is no integer, or a function of a
+    /// trigonometric function, for which the others give long forms or none,
+    /// and only by the formulas.
     First,
     /// Those the others left.
     Last,
@@ -76,6 +80,12 @@ pub(crate) fn integrate(
 ) -> Result<Option<(Expr, Vec<Expr>)>> {
     let early = |e: &Expr| match e.node() {
         Node::Func(Func::Log, u) => has(&u[0], x),
+        Node::Func(_, u) => u.iter().any(|u| {
+            let trigonometric = |n: &Expr| {
+                matches!(n.node(), Node::Func(g, _) if TRIGONOMETRIC.contains(g)) && has(n, x)
+            };
+            post_order(std::slice::from_ref(u)).iter().any(trigonometric)
+        }),
         Node::Pow([base, p]) => {
             facts(p).integer() != Some(true)
                 && has(base, x)
@@ -94,7 +104,16 @@ pub(crate) fn integrate(
     }
     let (found, stopped) = crate::interrupt::with_host_error(|| {
         let found = crate::rule_based::within(FORMULAS, || -> Result<Option<Found>> {
-            for method in [by_transform, by_exponential, beta::integrate] {
+            let methods = [
+                by_transform,
+                by_exponential,
+                beta::integrate,
+                exponentials::integrate,
+                reflection::integrate,
+            ];
+            // The last one integrates again, by all methods.
+            let used = methods.len() - usize::from(stage == Stage::First);
+            for method in &methods[..used] {
                 let found = settled(method(c, f, x, a, b))?;
                 if let Some(found) = found
                     && confirmed(c, f, x, (a, b), &found)
