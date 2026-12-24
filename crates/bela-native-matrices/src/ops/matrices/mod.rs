@@ -212,7 +212,7 @@ pub fn build(
     cols: usize,
     mut f: impl FnMut(usize, usize) -> bela_core::Result<bela_core::Expr>,
 ) -> Result<Matrix> {
-    let mut data = Vec::with_capacity(rows * cols);
+    let mut data = Vec::with_capacity(bela_core::matrix_data::entry_count(rows, cols)?);
     for i in 0..rows {
         for j in 0..cols {
             data.push(f(i, j)?);
