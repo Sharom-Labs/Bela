@@ -79,7 +79,16 @@ impl EqualsSurdsContextInternal for crate::Context {
                 .all(|e| ask(e, Fact::Algebraic) == Some(false))
             || solutions.iter().any(|e| surds.contains(e))
         {
-            return Ok(Some(false));
+            // Unless it is zero whatever the surd is, as `sqrt(2)*c` with a
+            // `c` that is zero.
+            for other in [self.rat(5.into(), 7.into()), self.int(3)] {
+                if self.has_value_other_than_zero(
+                    &self.xreplace_one(diff, &[(s.clone(), other)].into_iter().collect()),
+                )? {
+                    return Ok(Some(false));
+                }
+            }
+            return Ok(None);
         }
         for value in &solutions {
             let delta = self.sub_(s, value);

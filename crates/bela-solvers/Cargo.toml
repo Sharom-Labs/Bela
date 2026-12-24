@@ -28,6 +28,7 @@ proptest = "1.11"
 stacker = "0.1.25"
 
 [dev-dependencies]
+bela-evalf.workspace = true
 bela-polys-factor.workspace = true
 bela-logic.workspace = true
 bela-concrete.workspace = true

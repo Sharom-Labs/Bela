@@ -1663,6 +1663,7 @@ name = "bela-sets"
 version = "0.1.0"
 dependencies = [
  "bela-core",
+ "bela-evalf",
  "bela-mp",
  "num-bigint",
  "num-integer",
@@ -1704,6 +1705,7 @@ dependencies = [
  "bela-assumptions",
  "bela-concrete",
  "bela-core",
+ "bela-evalf",
  "bela-logic",
  "bela-matrices",
  "bela-mp",

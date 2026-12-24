@@ -747,11 +747,12 @@ impl DmContextInternal for crate::Context {
             Dom::Poly(r) | Dom::Frac(r) => algebraic(&r.dom),
             _ => false,
         };
-        if algebraic(&dom) || ground_algebraic {
-            return Err(MatrixError::NotImplemented(format!(
-                "det(method='domain-ge') over {}",
-                dom.name()
-            )));
+        // Elimination would take a zero that isn't written as one for a pivot.
+        if algebraic(&dom)
+            || ground_algebraic
+            || bela_polytools::poly::hidden_zeros::may_hide_zeros(&dom)
+        {
+            return self.matrix_det_method(m, super::DetMethod::Berkowitz);
         }
         let f = dom.get_field();
         let n = m.rows;

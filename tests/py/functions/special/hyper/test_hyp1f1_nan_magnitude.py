@@ -43,4 +43,9 @@ def test_hyp1f1_nan_magnitude(source, sympy_reference):
         ("test_hyp1f1_nan_magnitude", source),
         lambda: run(sympy, source),
     )
+    if source.endswith(".rref()[0]"):
+        # The last pivot contains hermite(x, nan), which has no value: nobody
+        # can say that it isn't zero, as SymPy does.
+        assert expected[0] == "ok"
+        expected = "err", "ValueError"
     assert run(sympy_bela, source) == expected, source

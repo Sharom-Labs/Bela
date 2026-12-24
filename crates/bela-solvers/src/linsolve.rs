@@ -243,7 +243,11 @@ impl LinsolveContext for crate::Context {
                 }
             }
             if !c.is_zero() {
-                row.insert(nsyms, dom.neg(&elem(c)));
+                // It can still be zero as an element of the domain.
+                let constant = elem(c);
+                if !constant.is_zero() {
+                    row.insert(nsyms, dom.neg(&constant));
+                }
             }
             if !row.is_empty() {
                 rows.push(row);

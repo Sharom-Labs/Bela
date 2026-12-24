@@ -9,6 +9,15 @@ use crate::{Context, Error, Expr, Result};
 /// How many points are tried.
 const POINTS: usize = 3;
 
+const UNDECIDED: &str = "cannot decide whether a pivot or divisor is zero";
+
+/// Whether a computed value is a number other than zero, with correct digits.
+fn certain(value: &Expr) -> bool {
+    value
+        .as_number()
+        .is_some_and(|n| !n.is_zero() && n.prec() != 1 && n.to_f64().is_finite())
+}
+
 impl Context {
     /// Whether `e` is zero for all values of its symbols.
     ///
@@ -18,6 +27,14 @@ impl Context {
     /// can't be told, and then nobody may divide by `e`: it is either a zero
     /// that no rule proves, or something without numerical values.
     pub fn vanishes(&self, e: &Expr) -> Result<Option<bool>> {
+        // For a number one value is enough, and the signs of all of its parts
+        // can take long.
+        if !e.args().is_empty()
+            && crate::assume::is_number(e)
+            && self.has_value_other_than_zero(e)?
+        {
+            return Ok(Some(false));
+        }
         if let Some(zero) = facts(e).zero() {
             return Ok(Some(zero));
         }
@@ -41,9 +58,17 @@ impl Context {
     /// [`Context::vanishes`] for an expression that is to be divided by:
     /// an error if it can't be told.
     pub fn vanishes_for_certain(&self, e: &Expr) -> Result<bool> {
-        self.vanishes(e)?.ok_or_else(|| {
-            Error::InvalidArgument("cannot decide whether a divisor of the solution is zero".into())
-        })
+        self.vanishes(e)?.ok_or_else(Context::undecided_divisor)
+    }
+
+    /// The error for a pivot or divisor that may be zero.
+    pub fn undecided_divisor() -> Error {
+        Error::InvalidArgument(UNDECIDED.into())
+    }
+
+    /// Whether `error` is [`Context::undecided_divisor`].
+    pub fn is_undecided_divisor(error: &Error) -> bool {
+        matches!(error, Error::InvalidArgument(message) if message == UNDECIDED)
     }
 
     /// `equals(e, 0)`, where what it can't do is undecided.
@@ -54,7 +79,9 @@ impl Context {
         }
     }
 
-    /// The values of all of `list` at one point where they are finite.
+    /// The values of all of `list` at one point where they are finite, to the
+    /// digits that `evalf` vouches for. A zero that is not written as one has
+    /// no such value: there the numerical evaluation gives only its own error.
     pub fn values_somewhere(&self, list: &[Expr]) -> Result<Option<Vec<num_complex::Complex64>>> {
         let (plain, _) = self.without_opaque_parts(list)?;
         let mut symbols: Vec<Expr> = plain.iter().flat_map(|e| self.free_symbols(e)).collect();
@@ -68,14 +95,26 @@ impl Context {
             let values = plain
                 .iter()
                 .map(|e| {
-                    let e = self.xreplace_one(e, &at);
-                    crate::numeric::complex_value_evalf_bounded(self, &e, 8)
-                        .filter(|z| z.re.is_finite() && z.im.is_finite())
+                    let (re, im) = self.parts_of_value(&self.xreplace_one(e, &at))?;
+                    let zero =
+                        |e: &Expr| e.as_number().is_some_and(|n| n.is_zero() && n.prec() != 1);
+                    if !(certain(&re) || certain(&im) || zero(&re) && zero(&im)) {
+                        return None;
+                    }
+                    // A part without certain digits is small against the other.
+                    let part = |e: &Expr| {
+                        if certain(e) {
+                            e.as_number().map_or(0.0, |n| n.to_f64())
+                        } else {
+                            0.0
+                        }
+                    };
+                    let value = num_complex::Complex64::new(part(&re), part(&im));
+                    // What is too small for these numbers is not a zero.
+                    (value.norm() != 0.0 || zero(&re) && zero(&im)).then_some(value)
                 })
                 .collect();
-            if crate::build::take_pending_error().is_none()
-                && let Some(values) = values
-            {
+            if let Some(values) = values {
                 return Ok(Some(values));
             }
         }
@@ -138,7 +177,7 @@ impl Context {
 
     /// Whether `e` has a value that is not zero, to the digits that `evalf`
     /// vouches for, at one of a few points.
-    fn has_value_other_than_zero(&self, e: &Expr) -> Result<bool> {
+    pub fn has_value_other_than_zero(&self, e: &Expr) -> Result<bool> {
         let mut symbols: Vec<Expr> = self.free_symbols(e).into_iter().collect();
         symbols.sort_by_cached_key(crate::order::sort_key);
         for point in 0..if symbols.is_empty() { 1 } else { POINTS } {
@@ -146,28 +185,27 @@ impl Context {
             let Some(at) = self.point(&symbols, point) else {
                 return Ok(false);
             };
-            let there = self.xreplace_one(e, &at);
-            let value = self.evalf(&there, 15, &crate::build::evalf::EvalfOptions::default());
-            if crate::build::take_pending_error().is_some() {
-                continue;
-            }
-            let Ok(value) = value else {
-                continue;
-            };
-            let parts = match value.node() {
-                Node::Number(_) => Some((value.clone(), self.zero())),
-                _ if post_order(std::slice::from_ref(&value)).len() > 8 => None,
-                _ => self.as_real_imag(&value, true, None),
-            };
-            let certain = |e: &Expr| {
-                e.as_number()
-                    .is_some_and(|n| !n.is_zero() && n.prec() != 1 && n.to_f64().is_finite())
-            };
+            let parts = self.parts_of_value(&self.xreplace_one(e, &at));
             if parts.is_some_and(|(a, b)| certain(&a) || certain(&b)) {
                 return Ok(true);
             }
         }
         Ok(false)
+    }
+
+    /// The real and imaginary part of the value of an expression without
+    /// symbols.
+    pub(crate) fn parts_of_value(&self, e: &Expr) -> Option<(Expr, Expr)> {
+        let value = self.evalf(e, 15, &crate::build::evalf::EvalfOptions::default());
+        if crate::build::take_pending_error().is_some() {
+            return None;
+        }
+        let value = value.ok()?;
+        match value.node() {
+            Node::Number(_) => Some((value.clone(), self.zero())),
+            _ if post_order(std::slice::from_ref(&value)).len() > 8 => None,
+            _ => self.as_real_imag(&value, true, None),
+        }
     }
 
     /// A number that agrees with all assumptions about the `k`-th symbol,

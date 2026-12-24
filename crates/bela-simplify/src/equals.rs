@@ -29,10 +29,21 @@ fn unsupported(m: &str) -> Error {
     Error::Unsupported(format!("equals: {m}"))
 }
 
+fn common_multiple(a: u64, b: u64) -> Option<u64> {
+    (a / num_integer::gcd(a, b)).checked_mul(b)
+}
+
+/// The degree of the field of the `n`-th roots of unity: how many of the
+/// numbers up to `n` have no common divisor with it (`None` for a large `n`).
+fn roots_of_unity_degree(n: u64) -> Option<u64> {
+    (n <= 100_000).then(|| (1..=n).filter(|k| num_integer::gcd(*k, n) == 1).count() as u64)
+}
+
 /// An upper bound for the degree of the algebraic parts of the number
-/// `e`: the product of the degrees of its distinct radicals and roots of
-/// unity (`None` past `u64`), and whether `e` has a part that is not
-/// algebraic (a power with a non-rational exponent, another function).
+/// `e`: the product of the degrees of its distinct radicals and of the
+/// field of all its roots of unity (`None` past `u64`, or for a large order),
+/// and whether `e` has a part that is not algebraic (a power with a
+/// non-rational exponent, another function).
 /// Such a part's own arguments are not counted: `minimal_polynomial`
 /// raises `NotAlgebraic` on reaching it.
 fn degree_bound(e: &Expr) -> (Option<u64>, bool) {
@@ -47,6 +58,8 @@ fn degree_bound(e: &Expr) -> (Option<u64>, bool) {
         Some(q)
     };
     let mut d: Option<u64> = Some(1);
+    // The order of a root of unity whose powers give all of them.
+    let mut order: Option<u64> = Some(1);
     let mut transcendental = false;
     let mut seen = crate::hash::ExprSet::default();
     let mut stack = vec![e.clone()];
@@ -63,10 +76,18 @@ fn degree_bound(e: &Expr) -> (Option<u64>, bool) {
                     continue;
                 }
             },
-            Node::Special(Special::ImaginaryUnit | Special::GoldenRatio) => Some(2),
+            Node::Special(Special::ImaginaryUnit) => {
+                order = order.and_then(|n| common_multiple(n, 4));
+                Some(1)
+            }
+            Node::Special(Special::GoldenRatio) => Some(2),
             Node::Special(Special::TribonacciConstant) => Some(3),
             Node::Func(Func::Exp | Func::Sin | Func::Cos | Func::Tan, a) => {
-                pi_denom(&a[0]).and_then(|q| q.checked_mul(2))
+                order = pi_denom(&a[0])
+                    .and_then(|q| common_multiple(4, q.checked_mul(2)?))
+                    .zip(order)
+                    .and_then(|(n, m)| common_multiple(n, m));
+                Some(1)
             }
             Node::Func(..) | Node::Apply(..) => {
                 transcendental = true;
@@ -77,6 +98,9 @@ fn degree_bound(e: &Expr) -> (Option<u64>, bool) {
         d = d.zip(k).and_then(|(d, k)| d.checked_mul(k));
         stack.extend(n.args().iter().cloned());
     }
+    let d = d
+        .zip(order.and_then(roots_of_unity_degree))
+        .and_then(|(d, k)| d.checked_mul(k));
     (d, transcendental)
 }
 

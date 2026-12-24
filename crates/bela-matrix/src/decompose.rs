@@ -10,32 +10,54 @@ use super::{MResult, Matrix, MatrixError, falsy};
 use crate::assume::{Fact, ask};
 use crate::expr::Expr;
 
-/// A zero scalar pivot in the symmetric (not positive-definite) algorithms
-/// leaves this coordinate free if the Schur-complement entry is also zero.
-/// Choose zero in that case; if a nonzero entry is proven, a scalar-pivot
-/// factorization in this order cannot proceed. Keep undecidable and
-/// non-exact expressions on the existing arithmetic path.
-pub(super) fn symmetric_zero_pivot(
-    pivot: &Expr,
-    residual: &Expr,
+/// Which of the scalar pivots of a symmetric or Hermitian decomposition are
+/// zero.
+///
+/// A zero pivot in the symmetric (not positive-definite) algorithms leaves
+/// its coordinate free if the Schur-complement entry is also zero. Choose zero
+/// in that case; if the entry isn't zero, a scalar-pivot factorization in this
+/// order cannot proceed. A Hermitian matrix with a zero pivot isn't
+/// positive-definite.
+pub(super) struct ZeroPivots<'a> {
+    context: &'a crate::Context,
     hermitian: bool,
-) -> MResult<bool> {
-    if hermitian
-        || !pivot
-            .as_number()
-            .is_some_and(|n| n.is_exact() && n.is_zero())
-    {
-        return Ok(false);
+    known: Vec<Option<bool>>,
+}
+
+impl<'a> ZeroPivots<'a> {
+    pub(super) fn new(context: &'a crate::Context, size: usize, hermitian: bool) -> Self {
+        Self {
+            context,
+            hermitian,
+            known: vec![None; size],
+        }
     }
-    if residual.is_zero() {
-        return Ok(true);
-    }
-    if residual.as_number().is_some_and(|n| n.is_exact()) {
-        return Err(MatrixError::Value(
+
+    /// Whether the entry below the `j`-th pivot is a free coordinate; if not,
+    /// it is `residual` divided by the pivot.
+    pub(super) fn is_free(&mut self, j: usize, pivot: &Expr, residual: &Expr) -> MResult<bool> {
+        let zero = match (self.known[j], pivot.as_number()) {
+            (Some(known), _) => known,
+            // The arithmetic of floating-point numbers is as it is.
+            (None, Some(n)) => n.is_exact() && n.is_zero(),
+            (None, None) => self.context.vanishes_for_certain(pivot)?,
+        };
+        self.known[j] = Some(zero);
+        if !zero {
+            return Ok(false);
+        }
+        if self.hermitian {
+            return Err(MatrixError::NonPositiveDefinite(
+                "Matrix must be positive-definite".into(),
+            ));
+        }
+        if self.context.vanishes_for_certain(residual)? {
+            return Ok(true);
+        }
+        Err(MatrixError::Value(
             "symmetric decomposition: zero pivot with a nonzero residual".into(),
-        ));
+        ))
     }
-    Ok(false)
 }
 
 /// `Context` methods of this module (an extension trait: inherent
@@ -60,6 +82,7 @@ pub trait DecomposeContext {
 impl DecomposeContext for crate::Context {
     fn matrix_cholesky(&self, m: &Matrix, hermitian: bool) -> MResult<Matrix> {
         let n = m.rows;
+        let mut zeros = ZeroPivots::new(self, n, hermitian);
         let mut l = Matrix::zeros(self, n, n);
         for i in 0..n {
             for j in 0..i {
@@ -74,7 +97,7 @@ impl DecomposeContext for crate::Context {
                 }));
                 let pivot = l.get(j, j);
                 let residual = self.op_sub(m.get(i, j), &s);
-                let v = if symmetric_zero_pivot(pivot, &residual, hermitian)? {
+                let v = if zeros.is_free(j, pivot, &residual)? {
                     self.zero()
                 } else {
                     self.op_mul(&self.mat_recip(pivot), &residual)
@@ -101,6 +124,7 @@ impl DecomposeContext for crate::Context {
     }
     fn matrix_ldl(&self, m: &Matrix, hermitian: bool) -> MResult<(Matrix, Matrix)> {
         let n = m.rows;
+        let mut zeros = ZeroPivots::new(self, n, hermitian);
         let mut d = Matrix::zeros(self, n, n);
         let mut l = Matrix::eye(self, n);
         let conj = |e: &Expr| {
@@ -118,7 +142,7 @@ impl DecomposeContext for crate::Context {
                 }));
                 let pivot = d.get(j, j);
                 let residual = self.op_sub(m.get(i, j), &s);
-                let v = if symmetric_zero_pivot(pivot, &residual, hermitian)? {
+                let v = if zeros.is_free(j, pivot, &residual)? {
                     self.zero()
                 } else {
                     self.op_mul(&self.mat_recip(pivot), &residual)
@@ -198,10 +222,26 @@ impl DecomposeContext for crate::Context {
             if k >= m.cols {
                 return Err(MatrixError::Index(format!("Index out of range: a[{k}]")));
             }
-            if u.get(k, k).is_zero() {
-                let Some(r) = (k + 1..n).find(|&i| !u.get(i, k).is_zero()) else {
-                    return Err(MatrixError::Value("Matrix is not full rank".into()));
-                };
+            let mut open = false;
+            let mut pivot_row = None;
+            for i in k..n {
+                match self.vanishes(u.get(i, k))? {
+                    Some(false) => {
+                        pivot_row = Some(i);
+                        break;
+                    }
+                    Some(true) => {}
+                    None => open = true,
+                }
+            }
+            let Some(r) = pivot_row else {
+                return Err(if open {
+                    crate::Context::undecided_divisor().into()
+                } else {
+                    MatrixError::Value("Matrix is not full rank".into())
+                });
+            };
+            if r != k {
                 for j in k..m.cols {
                     let (a, b) = (u.get(k, j).clone(), u.get(r, j).clone());
                     u.setitem(self, k, j, b);

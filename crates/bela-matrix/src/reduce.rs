@@ -117,6 +117,9 @@ impl ReduceContext for crate::Context {
             for (offset, val) in p.newly_determined {
                 mat[(offset + piv_row) * cols + piv_col] = val;
             }
+            if p.undecided {
+                return Err(MatrixError::from(crate::Context::undecided_divisor()).into());
+            }
             let (Some(offset), Some(mut pivot_val)) = (p.offset, p.value) else {
                 piv_col += 1;
                 continue;

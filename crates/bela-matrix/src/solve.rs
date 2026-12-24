@@ -203,7 +203,7 @@ impl SolveContext for crate::Context {
                         ))
                     {
                         let norm = self.mat_dps(&raw_norm);
-                        if self.equals(&norm, &self.zero())? == Some(true) {
+                        if self.vanishes_for_certain(&norm)? {
                             continue;
                         }
                     }
@@ -252,7 +252,7 @@ impl SolveContext for crate::Context {
                 if !zero(&qj)
                     && match norm {
                         None => true, // Exact, assumption-valid nonzero certificate.
-                        Some(ref norm) => self.equals(norm, &self.zero())? != Some(true),
+                        Some(ref norm) => !self.vanishes_for_certain(norm)?,
                     }
                 {
                     ranked.push(j);
@@ -297,11 +297,19 @@ impl SolveContext for crate::Context {
             return Ok(Some(h));
         }
         let norm = self.matrix_dot(m, m, Conjugate::Left)?;
+        if self.vanishes_for_certain(&norm)? {
+            return Ok(Some(Matrix::zeros(self, m.cols, m.rows)));
+        }
         Ok(Some(self.mat_over(&h, &norm)?))
     }
     fn matrix_qr_solve(&self, m: &Matrix, b: &Matrix) -> MResult<Matrix> {
         let (q, r) = self.matrix_qr(m, true)?;
-        let y = self.mat_times(&self.mat_t(&q), b)?;
+        if r.rows < r.cols {
+            return Err(MatrixError::NonInvertible(
+                "The columns of the matrix are not linearly independent.".into(),
+            ));
+        }
+        let y = self.mat_times(&self.mat_h(&q)?, b)?;
         let n = r.rows;
         let mut x: Vec<Matrix> = vec![];
         for j in (0..n).rev() {

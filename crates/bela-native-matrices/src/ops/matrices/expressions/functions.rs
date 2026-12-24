@@ -138,14 +138,14 @@ fn analytic_func(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
 }
 
 /// The LU zero test: `iszerofunc(e)` read by truth, or (pivot search) as
-/// `== False` / `is None` / else nonzero, as SymPy reads it.
+/// `== False` / `is None` / else nonzero, as SymPy reads it. An answer `None`
+/// is not taken for "nonzero" by either.
 pub fn lu_zero(ctx: &Ctx<'_>, zero: &Value, e: &Expr, truth: bool) -> Result<Option<bool>> {
     if matches!(zero, Value::Builtin("_iszero")) {
-        let v = ctx.core.zero_test(ZeroTest::IsZero, e);
-        return Ok(if truth { Some(v == Some(true)) } else { v });
+        return Ok(ctx.core.zero_test(ZeroTest::IsZero, e));
     }
     let v = ctx.host.call(zero, vec![Value::Expr(e.clone())])?;
-    if truth {
+    if truth && !v.is_none() {
         return Ok(Some(ctx.truthy(&v)?));
     }
     if ctx.host.eq_bool(&v, false)? {

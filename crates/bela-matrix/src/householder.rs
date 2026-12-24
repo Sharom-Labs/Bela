@@ -67,6 +67,9 @@ impl HouseholderContext for crate::Context {
             let u0 = u.data[0].clone();
             let s = self.func_(Func::Sign, vec![u0.clone()]);
             let norm = self.hh_norm(&u)?;
+            if self.vanishes_for_certain(&norm)? {
+                continue;
+            }
             // `sign(u[0]) != 0` compares structurally.
             let new0 = if s != self.zero() {
                 self.op_add(&u0, &self.op_mul(&s, &norm))
@@ -127,13 +130,18 @@ impl HouseholderContextInternal for crate::Context {
         let mut v_plus = x.clone();
         let mut v_minus = x.clone();
         let x0 = x.get(0, 0).clone();
-        let q = self.op_div(&x0, &self.func_(Func::Abs, vec![x0.clone()]));
+        // The sign of a zero is free.
+        let q = if self.vanishes_for_certain(&x0)? {
+            self.one()
+        } else {
+            self.op_div(&x0, &self.func_(Func::Abs, vec![x0.clone()]))
+        };
         let norm_x = self.hh_norm(x)?;
         let qn = self.op_mul(&q, &norm_x);
         v_plus.setitem(self, 0, 0, self.op_add(&x0, &qn));
         v_minus.setitem(self, 0, 0, self.op_sub(&x0, &qn));
         let bet;
-        if self.hh_norm(&x.block(1, x.rows, 0, 1))?.is_zero() {
+        if self.vanishes_for_certain(&self.hh_norm(&x.block(1, x.rows, 0, 1))?)? {
             bet = self.zero();
             v.setitem(self, 0, 0, self.one());
         } else {

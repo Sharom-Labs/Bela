@@ -19,6 +19,8 @@ pub struct Pivot {
     pub newly_determined: Vec<(usize, Expr)>,
     /// Whether the pivot is only assumed to be nonzero.
     pub assumed: bool,
+    /// Whether it can't be told if the pivot is zero: nobody may divide by it.
+    pub undecided: bool,
 }
 
 const RANK_MSG: &str = "Rank of matrix is strictly less than number of rows or columns. Pass keyword argument rankcheck=False to compute the LU decomposition of this matrix.";
@@ -131,7 +133,9 @@ impl DetContext for crate::Context {
     fn zero_test(&self, t: ZeroTest, e: &Expr) -> Option<bool> {
         match t {
             ZeroTest::IsZero => self.is_zero_fact(e),
-            ZeroTest::ExpandMul => Some(self.is_zero_after_expand_mul(e)),
+            ZeroTest::ExpandMul if self.is_zero_after_expand_mul(e) => Some(true),
+            // The expansion proves only zeros.
+            ZeroTest::ExpandMul => self.vanishes(e).unwrap_or(None),
         }
     }
     fn find_reasonable_pivot_naive_with<P: super::EliminationPolicy>(
@@ -145,6 +149,7 @@ impl DetContext for crate::Context {
             value: Some(value),
             newly_determined: nd,
             assumed,
+            undecided: assumed,
         };
         let mut indeterminates = vec![];
         for (i, v) in col.iter().enumerate() {
@@ -161,6 +166,7 @@ impl DetContext for crate::Context {
                 value: None,
                 newly_determined: vec![],
                 assumed: false,
+                undecided: false,
             });
         };
         if !simplify {
@@ -199,12 +205,14 @@ impl DetContext for crate::Context {
             value: None,
             newly_determined: nd,
             assumed: false,
+            undecided: false,
         };
         let found = |i: usize, value: Expr, nd, assumed| Pivot {
             offset: Some(i),
             value: Some(value),
             newly_determined: nd,
             assumed,
+            undecided: false,
         };
         if col
             .iter()
@@ -318,10 +326,33 @@ impl DetContext for crate::Context {
         if let Some(i) = nonzero {
             return Ok(found(i, col[i].clone(), nd, true));
         }
+        let mut open = None;
+        let mut skipped = false;
         for (i, v) in possible.iter().enumerate() {
-            if !proven[i] && policy.eq_none(v)? {
-                return Ok(found(i, col[i].clone(), nd, true));
+            if proven[i] || !policy.eq_none(v)? {
+                continue;
             }
+            // This may be an answer that equals None without being it.
+            match self
+                .elimination_equals_zero(&col[i])
+                .map_err(P::Error::from)?
+            {
+                Some(false) => return Ok(found(i, col[i].clone(), nd, true)),
+                Some(true) => {
+                    skipped = true;
+                    nd.push((i, self.zero()));
+                }
+                None if open.is_none() => open = Some(i),
+                None => {}
+            }
+        }
+        if let Some(i) = open {
+            let mut pivot = found(i, col[i].clone(), nd, true);
+            pivot.undecided = true;
+            return Ok(pivot);
+        }
+        if skipped {
+            return Ok(none(nd));
         }
         // `possible.index(None)`, worded for the followed Python by the binding.
         Err(super::MatrixError::Value("None is not in list".into()).into())
@@ -538,12 +569,17 @@ impl DetContext for crate::Context {
             return Err(MatrixError::NonSquare(String::new()).into());
         }
         match method {
-            DetMethod::Bareiss => self.bareiss_with(m, &self.one(), p),
+            // Without a pivot that is known not to be zero, a method without
+            // divisions.
+            DetMethod::Bareiss => Ok(self
+                .bareiss_with(m, &self.one(), p)?
+                .unwrap_or_else(|| self.det_berkowitz(m))),
             DetMethod::LU => {
                 if m.rows == 0 {
                     return Ok(self.one());
                 }
-                let (lu, swaps) = self.lu_kernel::<P::Error>(
+                let mut unknown_pivot = false;
+                let decomposed = self.lu_kernel::<P::Error>(
                     m,
                     false,
                     false,
@@ -572,10 +608,26 @@ impl DetContext for crate::Context {
                                 }
                             }
                         }
-                        Ok((undecided.into_iter().next(), nd))
+                        let mut open = false;
+                        for (i, x) in undecided {
+                            match self.elimination_equals_zero(&x).map_err(P::Error::from)? {
+                                Some(false) => return Ok((Some((i, x)), nd)),
+                                Some(true) => {}
+                                None => open = true,
+                            }
+                        }
+                        if open {
+                            unknown_pivot = true;
+                            return Err(MatrixError::Value(String::new()).into());
+                        }
+                        Ok((None, nd))
                     },
                     &mut |_| Ok(None),
-                )?;
+                );
+                if unknown_pivot {
+                    return Ok(self.det_berkowitz(m));
+                }
+                let (lu, swaps) = decomposed?;
                 let v = p.test(lu.get(lu.rows - 1, lu.rows - 1))?;
                 if p.truth(&v)? {
                     return Ok(self.zero());
@@ -794,7 +846,7 @@ pub(crate) trait DetContextInternal {
         m: &Matrix,
         old: &Expr,
         p: &mut P,
-    ) -> Result<Expr, P::Error>;
+    ) -> Result<Option<Expr>, P::Error>;
 }
 
 impl DetContextInternal for crate::Context {
@@ -892,7 +944,7 @@ impl DetContextInternal for crate::Context {
                         _ => {}
                     }
                 }
-                if solving && let Some((_, v)) = &open {
+                if let Some((_, v)) = &open {
                     self.vanishing_divisor(v)?;
                 }
                 Ok((open, vec![]))
@@ -900,7 +952,7 @@ impl DetContextInternal for crate::Context {
             &mut |e| {
                 let answer = (*zero.borrow_mut())(e, true)?;
                 let known = decided(e, answer)?;
-                if solving && known.is_none() {
+                if known.is_none() {
                     self.vanishing_divisor(e)?;
                 }
                 Ok(known)
@@ -1138,16 +1190,19 @@ impl DetContextInternal for crate::Context {
         m: &Matrix,
         old: &Expr,
         p: &mut P,
-    ) -> Result<Expr, P::Error> {
+    ) -> Result<Option<Expr>, P::Error> {
         if m.rows == 0 {
-            return Ok(self.one());
+            return Ok(Some(self.one()));
         }
         if m.rows == 1 {
-            return Ok(m.get(0, 0).clone());
+            return Ok(Some(m.get(0, 0).clone()));
         }
         let pivot = self.find_pivot_with(&m.col(0), p)?;
+        if pivot.undecided {
+            return Ok(None);
+        }
         let (Some(i), Some(v)) = (pivot.offset, pivot.value) else {
-            return Ok(self.zero());
+            return Ok(Some(self.zero()));
         };
         let rows: Vec<_> = (0..m.rows).filter(|&r| r != i).collect();
         let mut data = vec![];
@@ -1170,10 +1225,10 @@ impl DetContextInternal for crate::Context {
             }
         }
         let sub = Matrix::new(m.rows - 1, m.cols - 1, data);
-        Ok(self.op_mul(
-            &self.int(if i % 2 == 1 { -1 } else { 1 }),
-            &self.bareiss_with(&sub, &v, p)?,
-        ))
+        let sign = self.int(if i % 2 == 1 { -1 } else { 1 });
+        Ok(self
+            .bareiss_with(&sub, &v, p)?
+            .map(|rest| self.op_mul(&sign, &rest)))
     }
 }
 

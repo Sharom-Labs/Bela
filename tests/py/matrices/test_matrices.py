@@ -764,18 +764,12 @@ def test_sympy_conversion():
     assert isinstance(sympy_bela.sympify(sympy.Matrix([1])), sympy_bela.ImmutableMatrix)
 
 
-# Paths bela doesn't implement yet: SymPy simplifies (EX charpoly), runs
-# float arithmetic in an order not ported (RR charpoly, RR[x] inverses), or
-# calls back into a user function.
-UNSUPPORTED = [
-    "Matrix(4, 4, lambda i, j: sqrt(2) if i == j else 1).det(method='domain-ge')",
-]
-
-
-@pytest.mark.parametrize("src", UNSUPPORTED)
-def test_unsupported(src):
-    with pytest.raises(NotImplementedError):
-        eval(src, _ns(sympy_bela))
+def test_domain_elimination_with_radicals():
+    lib = sympy_bela
+    matrix = lib.Matrix(4, 4, lambda i, j: lib.sqrt(2) if i == j else 1)
+    # The eigenvalues are sqrt(2) + 3 and three times sqrt(2) - 1.
+    wanted = (lib.sqrt(2) + 3) * (lib.sqrt(2) - 1) ** 3
+    assert (matrix.det(method="domain-ge") - wanted).expand() == 0
 
 
 @pytest.mark.parametrize("name", ["Matrix", "ImmutableMatrix"])

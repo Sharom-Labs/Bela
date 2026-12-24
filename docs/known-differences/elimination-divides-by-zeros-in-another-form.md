@@ -24,6 +24,14 @@ The same happens with an `iszerofunc` that leaves the question open:
 `LUsolve` of `[[0, 2], [3, 4]]` then divides by the zero in the corner, and
 returns `nan`.
 
+Some numbers that are zero have no proof at hand, such as
+`z = atan(1) + atan(2) + atan(3) - pi`. SymPy gives
+`Matrix([[z, z], [1, 2]])` the rank 2 and an inverse with `1/z` in it. Also,
+`(sqrt(2)*z).equals(0)` is `False` in SymPy, because it solves
+`s*z = 0` for `s` and finds that `sqrt(2)` isn't 0. bela raises an error for
+the rank and the inverse, and `equals` returns `None`. The determinant needs
+no division, and has a value either way.
+
 bela has one test for whether an expression is zero for all values of its
 symbols. Elimination, triangular and diagonal systems, linear and
 polynomial solvers, and polynomial gcds use it before they divide. They take

@@ -104,6 +104,10 @@ def check_elimination(matrix, rhs, method, predicate):
     b = lib.Matrix(eval(rhs, {"x": x}))
     zero = {"unknown": lambda e: None, "zero": lambda e: 0, "default": lambda e: e.is_zero}[predicate]
     if method == "solve":
+        if a.rows == a.cols and a.rank() < a.rows:
+            with pytest.raises(lib.matrices.exceptions.NonInvertibleMatrixError):
+                a.LUsolve(b, iszerofunc=zero)
+            return
         found = a.LUsolve(b, iszerofunc=zero)
         assert (a * found - b).applyfunc(lib.simplify).is_zero_matrix
         return

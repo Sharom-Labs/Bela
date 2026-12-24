@@ -726,7 +726,11 @@ impl JordanContextInternal for crate::Context {
             );
             // SymPy retries with `nullspace(simplify=True)`, whose row
             // reduction is the same (its pivot search always simplifies).
-            let basis = self.matrix_nullspace(&shifted)?;
+            let basis = match self.matrix_nullspace(&shifted) {
+                // A pivot that can't be told from zero.
+                Err(MatrixError::Core(e)) if crate::Context::is_undecided_divisor(&e) => vec![],
+                basis => basis?,
+            };
             if basis.is_empty() {
                 return Err(MatrixError::NotImplemented(format!(
                     "Can't evaluate eigenvector for eigenvalue {}",

@@ -102,6 +102,7 @@ impl SparseContext for crate::Context {
     fn matrix_cholesky_sparse(&self, m: &Matrix, hermitian: bool) -> MResult<Matrix> {
         self.check_hermitian_or_symmetric(m, hermitian)?;
         let rs = self.matrix_row_structure(m);
+        let mut zeros = super::decompose::ZeroPivots::new(self, m.rows, hermitian);
         let mut c = Matrix::zeros(self, m.rows, m.rows);
         for i in 0..rs.len() {
             for &j in &rs[i] {
@@ -127,8 +128,7 @@ impl SparseContext for crate::Context {
                     }
                     let pivot = c.get(j, j);
                     let residual = self.op_sub(c.get(i, j), &summ);
-                    let v = if super::decompose::symmetric_zero_pivot(pivot, &residual, hermitian)?
-                    {
+                    let v = if zeros.is_free(j, pivot, &residual)? {
                         self.zero()
                     } else {
                         self.op_div(&residual, pivot)
@@ -166,6 +166,7 @@ impl SparseContext for crate::Context {
         self.check_hermitian_or_symmetric(m, hermitian)?;
         let rs = self.matrix_row_structure(m);
         let mut l = Matrix::eye(self, m.rows);
+        let mut zeros = super::decompose::ZeroPivots::new(self, m.rows, hermitian);
         let mut d = Matrix::zeros(self, m.rows, m.cols);
         for i in 0..rs.len() {
             for &j in &rs[i] {
@@ -189,8 +190,7 @@ impl SparseContext for crate::Context {
                     }
                     let pivot = d.get(j, j);
                     let residual = self.op_sub(l.get(i, j), &summ);
-                    let v = if super::decompose::symmetric_zero_pivot(pivot, &residual, hermitian)?
-                    {
+                    let v = if zeros.is_free(j, pivot, &residual)? {
                         self.zero()
                     } else {
                         self.op_div(&residual, pivot)
@@ -254,6 +254,15 @@ impl SparseContext for crate::Context {
         for (i, j, v) in row_list(m) {
             if (upper && i < j) || (!upper && i > j) {
                 rows[i].push((j, v.clone()));
+            }
+        }
+        if rhs.cols != 0 {
+            for i in 0..m.rows {
+                if self.vanishes_for_certain(m.get(i, i))? {
+                    return Err(MatrixError::NonInvertible(
+                        "Matrix det == 0; not invertible.".into(),
+                    ));
+                }
             }
         }
         let mut x = rhs.clone();
