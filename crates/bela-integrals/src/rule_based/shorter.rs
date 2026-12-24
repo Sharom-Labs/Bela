@@ -18,6 +18,7 @@ use crate::number::Number;
 /// - `(3*x + 2)*u/11` for `(6*x + 4)*u/22`,
 /// - `(k*x + 1)*u/k**2` for `(x/k + 1/k**2)*u`,
 /// - `tanh(u)` for `sinh(u)/cosh(u)`, and one power of `I` for several,
+/// - `u` for `u**(n + 1)*u**(-n)`,
 /// - `asin(3*x - 2)` for `-asin(2 - 3*x)`,
 /// - `(v + w)*sqrt(u)` for `v*sqrt(u) + w*sqrt(u)`.
 pub(super) fn shorter(c: &Context, f: &Expr, x: &Expr, primitive: &Expr) -> Expr {
@@ -56,7 +57,7 @@ fn simplified(c: &Context, x: &Expr, e: &Expr) -> Option<Expr> {
         Node::Mul(factors) => {
             let factors: &[Expr] = factors;
             let mut better = None;
-            for method in [without_two_signs, one_power_of_i, without_powers] {
+            for method in [without_two_signs, one_power_of_i, one_power_of_a_base, without_powers] {
                 let now = better.as_deref().unwrap_or(factors);
                 better = method(c, x, now).or(better);
             }
@@ -197,6 +198,34 @@ fn one_power_of_i(c: &Context, _x: &Expr, factors: &[Expr]) -> Option<Vec<Expr>>
         out.push(c.pow_(&i, &number(c, &left)));
     }
     Some(out)
+}
+
+/// The factors with one power for two of the same base, where the sum of the
+/// exponents is shorter.
+fn one_power_of_a_base(c: &Context, _: &Expr, factors: &[Expr]) -> Option<Vec<Expr>> {
+    let mut out: Vec<Expr> = factors.to_vec();
+    let mut changed = false;
+    let mut i = 0;
+    while i < out.len() {
+        let (base, n) = c.as_base_exp(&out[i]);
+        let other = (i + 1..out.len()).find_map(|j| {
+            let (other, m) = c.as_base_exp(&out[j]);
+            if other != base || rational(&n).is_some() && rational(&m).is_some() {
+                return None;
+            }
+            let sum = c.expand_(&c.add_(vec![n.clone(), m.clone()]));
+            (size(&sum) < size(&n).max(size(&m))).then_some((j, sum))
+        });
+        match other {
+            Some((j, sum)) => {
+                out[i] = c.pow_(&base, &sum);
+                out.remove(j);
+                changed = true;
+            }
+            None => i += 1,
+        }
+    }
+    changed.then_some(out)
 }
 
 /// The factors with the powers of parameters that divide every term of a sum

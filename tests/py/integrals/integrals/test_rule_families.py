@@ -37,3 +37,25 @@ def test_answers_keep_the_functions_of_the_integrand():
     assert sp.integrate(root, x) == sp.asinh(sp.tan(x))
     assert sp.integrate(1 / root, x) == sp.tan(x) / root
     assert sp.integrate(x / sp.cos(x) ** 2, x) == x * sp.tan(x) + sp.log(sp.cos(x))
+
+
+@pytest.mark.parametrize(
+    "integrand",
+    [
+        (b * sp.tan(c * x) ** 4) ** a,
+        sp.sec(x) / (a + b * sp.cot(x)),
+        x * sp.sin(x) / (b + a * sp.cos(x)),
+        x**2 / (a + b * sp.cos(x)) ** 2,
+        (2 - x**2) * sp.exp(x / (x**2 + 2)) / (x**3 + 2 * x),
+        x / sp.sech(x) ** sp.Rational(5, 2) - 3 * x / (5 * sp.sqrt(sp.sech(x))),
+        (5 * sp.cos(x) ** 2 + 4 * sp.cos(x) - 1)
+        / (4 * sp.cos(x) ** 3 - 3 * sp.cos(x) ** 2 - 4 * sp.cos(x) - 1),
+        (a + b * sp.log(c * (d + f / sp.sqrt(x)))) ** sp.Rational(1, 2) / x**2,
+    ],
+)
+def test_expanded_forms(integrand):
+    answer = sp.integrate(integrand, x)
+    assert not answer.has(sp.Integral)
+    difference = (answer.diff(x) - integrand).subs(VALUES)
+    for point in (sp.Rational(5, 7), sp.Rational(13, 9)):
+        assert abs(sp.N(difference.subs(x, point))) < 1e-9

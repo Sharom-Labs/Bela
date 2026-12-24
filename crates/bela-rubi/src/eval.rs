@@ -1965,13 +1965,25 @@ pub(crate) fn normalize_monomial_poles(c: &Context, u: &Expr, x: &Expr) -> Resul
 /// section needs: partial fractions of rational functions, else expansion.
 /// Distribute numerators without turning Q^(-p) into an expanded denominator
 /// such as Q*sqrt(Q). The latter is equal but no longer a source pole pattern.
-fn expand_preserving_algebraic_poles(c: &Context, u: &Expr, x: &Expr) -> Result<Expr, Fail> {
+pub(crate) fn expand_preserving_algebraic_poles(
+    c: &Context,
+    u: &Expr,
+    x: &Expr,
+) -> Result<Expr, Fail> {
     if free_of(u, x) {
         return Ok(u.clone());
     }
     match u.node() {
         Node::Pow([base, exponent])
             if rat_of(exponent).is_some_and(|p| p.is_negative() && !p.is_integer()) =>
+        {
+            c.pow(&c.expand(base).map_err(eng)?, exponent).map_err(eng)
+        }
+        // Of a function other than a rational one: its powers have rules.
+        Node::Pow([base, exponent])
+            if matches!(base.node(), Node::Add(_))
+                && int_of(exponent).is_some_and(|n| n < (-1).into())
+                && !rational_in(base, x) =>
         {
             c.pow(&c.expand(base).map_err(eng)?, exponent).map_err(eng)
         }
@@ -2026,8 +2038,15 @@ pub fn expand_integrand(c: &Context, u: &Expr, x: &Expr) -> Result<Expr, Fail> {
     // of fractions with expanded square-root denominators.
     let normalized = simp_rational_factors(c, u, x, false)?;
     let u = &normalized;
-    if let Some(v) = expand_linear_product(c, u, x)? {
-        return Ok(v);
+    for expansion in [
+        expand_linear_product,
+        crate::expansion::in_argument_of_logarithm,
+        crate::expansion::in_one_function,
+        crate::expansion::over_sine_and_cosine,
+    ] {
+        if let Some(v) = expansion(c, u, x)? {
+            return Ok(v);
+        }
     }
     if let Some(v) = two_linear_fractions(c, u, x)? {
         return Ok(v);
@@ -2775,23 +2794,11 @@ fn expand_linear_product(c: &Context, u: &Expr, x: &Expr) -> Result<Option<Expr>
     if poly_degree(&p, x).is_none_or(|d| d < 1) {
         return Ok(None);
     }
-    let d = coefficient(c, &l, x, 1)?;
-    let c0 = coefficient(c, &l, x, 0)?;
-    // x = (y - c0)/d
-    let y = c.dummy(Some("y"), &[], None).map_err(eng)?;
-    let xs = c
-        .div(&c.add(vec![y.clone(), neg(c, &c0)?]).map_err(eng)?, &d)
-        .map_err(eng)?;
-    let q = c.expand(&c.subs(&p, x, &xs).map_err(eng)?).map_err(eng)?;
-    let deg = poly_degree(&q, &y).unwrap_or(0);
     let mut terms = Vec::new();
-    for k in 0..=deg {
-        let ck = coefficient(c, &q, &y, k)?;
-        if ck.is_zero() {
-            continue;
-        }
-        let ex = c.add(vec![n.clone(), c.integer(k)]).map_err(eng)?;
-        terms.push(c.mul(vec![ck, c.pow(&l, &ex).map_err(eng)?]).map_err(eng)?);
+    for (front, k) in crate::expansion::powers_of_linear(c, &p, &l, x)? {
+        let exponent = c.add(vec![n.clone(), c.integer(k)]).map_err(eng)?;
+        let power = c.pow(&l, &exponent).map_err(eng)?;
+        terms.push(c.mul(vec![front, power]).map_err(eng)?);
     }
     Ok(Some(c.add(terms).map_err(eng)?))
 }

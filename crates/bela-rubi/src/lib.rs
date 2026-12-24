@@ -13,12 +13,15 @@
 mod assumed;
 mod binomial_fractions;
 pub mod eval;
+mod expansion;
 mod exponential;
 mod function_patterns;
+mod half_angle;
 mod identity;
 mod inert;
 mod integrator;
 mod inverse;
+mod leftover;
 mod normalize;
 mod polynomial;
 mod rearrangement;
