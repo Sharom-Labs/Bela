@@ -1,30 +1,65 @@
-//! Numbers whose real part is exactly a multiple of `pi/2`, though rounded it is
-//! on either side of it: the end of a strip of an elliptic integral.
+//! Amplitudes of elliptic integrals that are exactly on a branch cut, though
+//! rounded they are on either side of it.
+//!
+//! The integrals have cuts where `1 - m*sin(z)**2` (or `1 - n*sin(z)**2`) is
+//! real and negative. On one the value is that of the side where this number has
+//! a positive imaginary part, as its principal root does. So the integrals are
+//! odd, `F(z + k*pi, m) = F(z, m) + 2*k*K(m)` holds on the cuts, too, and for
+//! `z = asin(s)` the value is that of the straight path from 0.
 use crate::assume::facts;
 use crate::expr::{Context, Expr, Func, Node, Special};
 use crate::order::sympy_args;
 
+/// Where a complex amplitude is known to be.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Amplitude {
+    /// The real part is exactly 0.
+    Imaginary,
+    /// `sin(z)**2` times a parameter is real, for the parameters marked here (at
+    /// most two): there may be a cut.
+    Cut([bool; 2]),
+    /// The same, where the real part is a multiple of `pi/2`: there the strips
+    /// end that the numerical method uses, also if no parameter is marked.
+    Turned([bool; 2]),
+}
+
 impl Context {
-    /// Whether the real part of the amplitude `z` of an elliptic integral is
-    /// exactly an odd multiple of `pi/2`, where the integral has a branch cut
-    /// away from the real axis.
-    pub fn ends_strip(&self, z: &Expr) -> bool {
+    /// What is known exactly of the complex amplitude `z` of an elliptic
+    /// integral with these parameters.
+    pub fn elliptic_amplitude(&self, z: &Expr, parameters: &[&Expr]) -> Option<Amplitude> {
         if facts(z).extended_real() != Some(false) {
-            return false;
+            return None;
         }
+        let cut = |real: &dyn Fn(&Expr) -> bool| {
+            let which = [0, 1].map(|i| parameters.get(i).is_some_and(|m| real(m)));
+            which.contains(&true).then_some(Amplitude::Cut(which))
+        };
         let terms = match z.node() {
             Node::Add(_) => sympy_args(z),
             _ => vec![z.clone()],
         };
-        let Some(turns) = terms
+        let turns = terms
             .iter()
             .map(|term| self.real_turns(term))
-            .collect::<Option<Vec<_>>>()
-        else {
-            return false;
-        };
-        let halves = self.mul_(vec![self.int(2), self.add_(turns)]);
-        facts(&halves).odd() == Some(true)
+            .collect::<Option<Vec<_>>>();
+        if let Some(turns) = turns {
+            let halves = self.mul_(vec![self.int(2), self.add_(turns)]);
+            if facts(&halves).zero() == Some(true) {
+                return Some(Amplitude::Imaginary);
+            }
+            if facts(&halves).integer() == Some(true) {
+                let real = |i| {
+                    let parameter: Option<&&Expr> = parameters.get(i);
+                    parameter.is_some_and(|m| facts(m).extended_real() == Some(true))
+                };
+                return Some(Amplitude::Turned([0, 1].map(real)));
+            }
+        }
+        let square = self.pow_(&self.func_(Func::Sin, vec![z.clone()]), &self.int(2));
+        cut(&|m| {
+            let product = self.expand_(&self.mul_(vec![m.clone(), square.clone()]));
+            facts(&product).extended_real() == Some(true)
+        })
     }
 
     /// The real part of `term` divided by `pi`, where it is known to be
@@ -111,11 +146,23 @@ mod tests {
         let acos = c.func_(Func::Acos, vec![two.clone()]);
         let atanh = c.mul_(vec![i.clone(), c.func_(Func::Atanh, vec![two.clone()])]);
         let half = c.div_(&pi, &two);
-        let ends =
-            |parts: &[&Expr]| c.ends_strip(&c.add_(parts.iter().copied().cloned().collect()));
-        assert!(ends(&[&asin]) && ends(&[&atanh]) && ends(&[&half, &i]) && ends(&[&half, &acos]));
-        assert!(!ends(&[&acos]) && !ends(&[&asin, &half]) && !ends(&[&half]));
-        assert!(!ends(&[&asin, &c.int(1)]));
-        assert!(!ends(&[&c.mul_(vec![two, asin.clone()])]));
+        let place = |parts: &[&Expr]| {
+            let z = c.add_(parts.iter().copied().cloned().collect());
+            c.elliptic_amplitude(&z, &[&c.int(3)])
+        };
+        let (cut, imaginary) = (
+            Some(Amplitude::Turned([true, false])),
+            Some(Amplitude::Imaginary),
+        );
+        assert_eq!(place(&[&asin]), cut);
+        assert_eq!(place(&[&atanh]), cut);
+        assert_eq!(place(&[&half, &i]), cut);
+        assert_eq!(place(&[&half, &acos]), cut);
+        assert_eq!(place(&[&pi, &i]), cut);
+        assert_eq!(place(&[&c.mul_(vec![two, asin.clone()])]), cut);
+        assert_eq!(place(&[&acos]), imaginary);
+        assert_eq!(place(&[&asin, &c.neg_(&half)]), imaginary);
+        assert_eq!(place(&[&half]), None);
+        assert_eq!(place(&[&asin, &c.int(1)]), None);
     }
 }

@@ -153,20 +153,22 @@ def test_a_small_real_part_beside_an_imaginary_constant():
 
 
 def test_elliptic_integrals_at_the_end_of_a_strip():
-    # On the cut the value is the integral along the straight path from 0.
+    # On the cut `1 - m*sin(z)**2` counts as above the negative real axis: the
+    # value is the one from the right for a positive imaginary part.
     parameter, characteristic = Rational(9, 10), Rational(1, 3)
     for turns in (Rational(1, 2), -Rational(1, 2), Rational(3, 2), Rational(5, 2)):
         for height in (acosh(Rational(5, 4)), -acosh(Rational(5, 4)), Rational(1, 100), sqrt(2)):
             z = turns * pi + I * height
             with mpmath.workprec(250):
                 m, c = exact(parameter), exact(characteristic)
-                inside = mpmath.pi * exact(turns) * (1 - mpmath.mpf(2) ** -200)
-                end = mpmath.mpc(inside, mpmath.mpf(str(height.evalf(70))))
+                side = mpmath.mpf(2) ** -200 * (1 if height > 0 else -1)
+                end = mpmath.mpc(mpmath.pi * exact(turns) + side, mpmath.mpf(str(height.evalf(70))))
                 references = [mpmath.ellipf(end, m), mpmath.ellipe(end, m)]
                 for n in DIGITS:
                     for f, right in zip((elliptic_f, elliptic_e), references):
                         assert_digits(f(z, parameter).evalf(n), right)
-            if abs(turns) < 1:
+            # Where that is the side of 0, it is the integral along the straight path.
+            if abs(turns) < 1 and turns * height < 0:
                 with mpmath.workprec(100):
                     def root(t):
                         return mpmath.sqrt(1 - m * mpmath.sin(t) ** 2)

@@ -35,6 +35,14 @@ pub(crate) fn set_prec(n: i64) {
     PREC.with(|p| p.set(n.max(1)));
 }
 
+/// An error once the user stopped the computation, or its work is used up.
+pub(crate) fn go_on() -> R<()> {
+    if bela_par::work::stop_now() {
+        return Err(Er::NoConv("work limit reached"));
+    }
+    Ok(())
+}
+
 /// `ctx.prec += n`.
 pub(crate) fn add_prec(n: i64) {
     set_prec(prec() + n);

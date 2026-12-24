@@ -239,6 +239,22 @@ pub fn with_host_error<T>(f: impl FnOnce() -> T) -> (T, Option<Error>) {
     (result, RAISED.take().flatten())
 }
 
+/// `f()`, ended when the host stops it (`KeyboardInterrupt`), also where only
+/// [`bela_par::work::stop`] is asked and any failure is taken as "no answer".
+/// Inside another such computation the error is that one's.
+pub fn stoppable<T>(f: impl FnOnce() -> T) -> Result<T> {
+    if RAISED.with_borrow(Option::is_some) {
+        return Ok(f());
+    }
+    let (value, stopped) =
+        with_host_error(|| bela_par::work::watched(|| bela_par::work::leaving(f)));
+    match (value, stopped) {
+        (Some(value), None) => Ok(value),
+        (_, Some(error)) => Err(error),
+        (None, None) => Err(Error::Unsupported(CANCELLED_MSG.into())),
+    }
+}
+
 /// Whether `deadline` has passed, for a computation that stops itself at
 /// its own deadline: a passed deadline is recorded as [`note_cut_short`].
 pub fn deadline_passed(deadline: Option<Instant>) -> bool {

@@ -59,7 +59,7 @@ mod value;
 mod zeta;
 mod zeta_lib;
 
-use ctx::{Er, Kw, PrecGuard, R, add_prec, set_prec};
+use ctx::{Er, Kw, PrecGuard, R, add_prec, go_on, set_prec};
 use value::V;
 
 use crate::mpc::Mpc;
@@ -131,6 +131,7 @@ fn at<F: FnOnce() -> R<V>>(prec: i64, f: F) -> MpResult<Num> {
 
 /// `defun_wrapped`: evaluate at `prec + 10`, then round with `+retval`.
 fn wrapped<F: FnOnce() -> R<V>>(f: F) -> R<V> {
+    go_on()?;
     let g = PrecGuard::new();
     add_prec(10);
     let v = f()?;

@@ -9,8 +9,10 @@ use crate::prelude::*;
 
 use super::*;
 use crate::build::evalf::numeric_bridge::{from_num, to_num};
+use crate::build::evalf::strip_end::Amplitude;
 use crate::build::hyper_node::{hyper_parts, meijerg_parts};
 use crate::number::Integer;
+use bela_mp::mpc::{mpc_abs, mpc_add, mpc_cos, mpc_mul, mpc_sin};
 use bela_mp::special::{self as sp, Num};
 
 /// `Context` methods of this module (an extension trait: inherent
@@ -104,20 +106,79 @@ pub trait NumericPayloadsSpecialNumericContextInternal {
     fn meijerg_evalf(&self, args: &[Expr], prec: i64) -> Option<Expr>;
 }
 
-/// `z` moved off the end of its strip towards 0 by one unit in the last place:
-/// on a cut the integral has its limit from the strip nearer to 0, the one that
-/// the straight path from 0 runs through.
-fn inside_strip(z: &Num, prec: i64) -> Num {
-    let Num::C((re, im)) = z else {
+/// Whether a rounded amplitude can be on either side of the end of a strip,
+/// where the real part is an odd multiple of `pi/2`.
+fn at_the_end_of_a_strip(z: &Num, prec: i64) -> bool {
+    let Num::C(z) = z else {
+        return false;
+    };
+    let (re, im) = mpc_cos(z, prec, RND);
+    let bound = mp::mpf_shift(&mp::mpf_abs(&im, 0, RND), 4 - prec);
+    !mp::mpf_gt(&mp::mpf_abs(&re, 0, RND), &bound)
+}
+
+/// The rounded amplitude `z` of an elliptic integral, on the right side of a
+/// cut that it is exactly on: where `1 - p*sin(z)**2`, for the first of the
+/// `parameters` that makes it negative, has a positive imaginary part. `z` has
+/// some more bits than `prec`, at which it is moved.
+fn on_right_side(z: &Num, place: Amplitude, parameters: &[&Num], prec: i64) -> Num {
+    let Num::C(z) = z else {
         return z.clone();
     };
-    let nearer = mp::mpf_sub(
-        &Mpf::one(),
-        &mp::mpf_shift(&Mpf::one(), 1 - prec),
-        prec + 1,
-        RND,
-    );
-    Num::C((mp::mpf_mul(re, &nearer, prec + 1, Rnd::Down), im.clone()))
+    let (which, turned) = match place {
+        Amplitude::Cut(which) => (which, false),
+        Amplitude::Turned(which) => (which, true),
+        Amplitude::Imaginary => return Num::C((Mpf::zero(), z.1.clone())),
+    };
+    let work = prec + 10;
+    let sine = mpc_sin(z, work, RND);
+    let double = mpc_sin(&mpc_add(z, z, work, RND), work, RND);
+    for (p, _) in parameters.iter().zip(which).filter(|(_, real)| *real) {
+        let p = match p {
+            Num::R(re) => (re.clone(), Mpf::zero()),
+            Num::C(p) => p.clone(),
+        };
+        let product = mpc_mul(&p, &mpc_mul(&sine, &sine, work, RND), work, RND);
+        let small = mp::mpf_shift(&mp::mpf_abs(&product.0, 0, RND), -prec / 2);
+        if !mp::mpf_gt(&product.0, &Mpf::one())
+            || mp::mpf_gt(&mp::mpf_abs(&product.1, 0, RND), &small)
+        {
+            continue;
+        }
+        // The derivative of the product: a step along `-I*conjugate(slope)`
+        // moves `1 - p*sin(z)**2` straight up.
+        let (re, im) = mpc_mul(&p, &double, work, RND);
+        let Ok(size) = mpc_abs(&(re.clone(), im.clone()), work, RND) else {
+            continue;
+        };
+        if size.is_zero() {
+            continue;
+        }
+        let length = mp::mpf_shift(&mp::mpf_abs(&z.0, 0, RND), 1 - prec);
+        let length = mp::mpf_add(
+            &length,
+            &mp::mpf_shift(&mp::mpf_abs(&z.1, 0, RND), 1 - prec),
+            work,
+            RND,
+        );
+        let step = |x: &Mpf| {
+            let along = mp::mpf_mul(x, &length, work, RND);
+            Some(mp::mpf_neg(
+                &mp::mpf_div(&along, &size, work, RND).ok()?,
+                0,
+                RND,
+            ))
+        };
+        if let (Some(a), Some(b)) = (step(&im), step(&re)) {
+            return Num::C(mpc_add(z, &(a, b), work, RND));
+        }
+    }
+    if turned {
+        // There is no cut, but the strips on both sides must not be mixed.
+        let inward = mp::mpf_shift(&z.0, 3 - prec);
+        return Num::C((mp::mpf_sub(&z.0, &inward, work, RND), z.1.clone()));
+    }
+    Num::C(z.clone())
 }
 
 impl NumericPayloadsSpecialNumericContextInternal for crate::Context {
@@ -135,12 +196,37 @@ impl NumericPayloadsSpecialNumericContextInternal for crate::Context {
         ) {
             return crate::jacobi_elliptic::evalf(self, f, args, prec);
         }
+        if let (F::EllipticPi, [n, z, _]) = (f, args) {
+            // At the pole itself the integral is infinite.
+            let square = self.pow_(&self.func_(F::Sin, vec![z.clone()]), &self.int(2));
+            let past = self.add_(vec![self.mul_(vec![n.clone(), square]), self.int(-1)]);
+            if facts(&past).zero() == Some(true) {
+                return None;
+            }
+        }
         let mut a = self.sp_function_args(args, prec + 5)?;
-        if let (F::EllipticF | F::EllipticE, [z, _]) | (F::EllipticPi, [_, z, _]) = (f, args)
-            && self.ends_strip(z)
-        {
+        let amplitude = match (f, args) {
+            (F::EllipticF | F::EllipticE, [z, m]) => self.elliptic_amplitude(z, &[m]),
+            (F::EllipticPi, [n, z, m]) => self.elliptic_amplitude(z, &[m, n]),
+            _ => None,
+        };
+        let incomplete = match f {
+            F::EllipticF | F::EllipticE => args.len() == 2,
+            F::EllipticPi => args.len() == 3,
+            _ => false,
+        };
+        let amplitude = amplitude.or_else(|| {
+            let end = incomplete && at_the_end_of_a_strip(&a[a.len() - 2], prec);
+            end.then_some(Amplitude::Turned([false; 2]))
+        });
+        if let Some(place) = amplitude {
+            a = self.sp_function_args(args, prec + 12)?;
             let at = a.len() - 2;
-            a[at] = inside_strip(&a[at], prec + 5);
+            let parameters: Vec<&Num> = [a.get(at + 1), a.first().filter(|_| at > 0)]
+                .into_iter()
+                .flatten()
+                .collect();
+            a[at] = on_right_side(&a[at], place, &parameters, prec + 8);
         }
         let v = match f {
             F::Erf => sp::erf(&a[0], prec),
@@ -308,6 +394,14 @@ impl NumericPayloadsSpecialNumericContextInternal for crate::Context {
             // gammainc(a, z, inf) and gammainc(a, 0, z), at `prec`
             F::Uppergamma | F::Lowergamma => {
                 if !args.iter().all(is_number) {
+                    return None;
+                }
+                if f == F::Lowergamma
+                    && facts(&args[0]).integer() == Some(true)
+                    && facts(&args[0]).positive() == Some(false)
+                    && facts(&args[1]).positive() == Some(false)
+                {
+                    // Infinite, in a direction that depends on the path.
                     return None;
                 }
                 // Unlike Function._eval_evalf's argument-conversion try block,

@@ -78,6 +78,7 @@ and leave existing names and legacy anchors unchanged.
 - <a id="ei-to-li-rewrite-can-change-logarithm-sheet"></a>[Ei-to-li rewrite can change the logarithm sheet](known-differences/ei-to-li-rewrite-can-change-logarithm-sheet.md)
 - <a id="eigenvals-rounds-away-a-nonzero-dyadic-determinant"></a>[Eigenvalue construction rounds away a nonzero dyadic determinant](known-differences/eigenvals-rounds-away-a-nonzero-dyadic-determinant.md)
 - <a id="elimination-divides-by-zeros-in-another-form"></a>[Elimination divides by zeros written in another form](known-differences/elimination-divides-by-zeros-in-another-form.md)
+- <a id="elliptic-integrals-on-a-branch-cut"></a>[Elliptic integrals on a branch cut](known-differences/elliptic-integrals-on-a-branch-cut.md)
 - <a id="empty-interval-difference-membership-orders-complex-query"></a>[Empty interval difference membership orders a complex query](known-differences/empty-interval-difference-membership-orders-complex-query.md)
 - <a id="equivalent-closed-forms"></a>[Integrals, products, and solutions in another closed form](known-differences/equivalent-closed-forms.md)
 - <a id="evalf-loses-digits-at-poles-and-in-small-complex-components"></a>[`evalf` loses digits at poles and in small complex components](known-differences/evalf-loses-digits-at-poles-and-in-small-complex-components.md)

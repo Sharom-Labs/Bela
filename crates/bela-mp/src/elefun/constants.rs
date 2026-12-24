@@ -69,6 +69,7 @@ fn bs_chudnovsky(a: i64, b: i64) -> (Int, Int, Int) {
     let (g1, p1, q1) = bs_chudnovsky(a, mid);
     let (g2, p2, q2) = bs_chudnovsky(mid, b);
     let p = &p1 * &p2;
+    crate::int::may_stop(crate::int::bitcount(&p));
     let g = &g1 * &g2;
     let q = q1 * p2 + q2 * g1;
     (g, p, q)
@@ -130,6 +131,7 @@ fn catalan_raw(prec: i64) -> Int {
     let mut a = shl(&Int::one(), prec);
     let (mut s, mut t, mut n) = (Int::zero(), Int::one(), 1i64);
     while !t.is_zero() {
+        crate::int::may_stop(prec);
         let nb = int(n);
         a *= int(32) * nb.pow(3) * int(2 * n - 1);
         a = floordiv(&a, &int(3 - 16 * n + 16 * n * n).pow(2));
@@ -168,6 +170,7 @@ fn euler_raw(prec: i64) -> Int {
     let mut v = b.clone();
     let mut k = 1i64;
     loop {
+        crate::int::may_stop(prec);
         let kb = int(k);
         b = floordiv(&(&b * &n2), &(&kb * &kb));
         a = floordiv(&(floordiv(&(&a * &n2), &kb) + &b), &kb);

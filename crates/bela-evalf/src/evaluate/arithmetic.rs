@@ -398,8 +398,10 @@ impl Evaluator<'_> {
             return Ok(real(Mpf::one(), prec));
         }
         let ysize = fastlog(y.re.as_ref());
-        if ysize > 5 {
-            let needed = prec + &ysize;
+        // The imaginary part is an angle, which is reduced.
+        let both = ysize.clone().max(fastlog(y.im.as_ref()));
+        if both > 5 {
+            let needed = prec + &both;
             let most = if o.integrand {
                 512
             } else {
@@ -446,7 +448,8 @@ impl Evaluator<'_> {
                     let acc = target_prec.min(y.im_acc).min(magnitude_acc);
                     return Ok(val(Some(re), Some(im), acc, acc));
                 }
-                return finalize_complex(re, im, target_prec);
+                let known = exponent_accuracy(&y, &0.into(), target_prec);
+                return finalize_complex(re, im, known);
             }
             let yre = y.re.expect("nonzero");
             let acc = carried_accuracy(y.re_acc, &fastlog(Some(&yre)), target_prec);
@@ -472,23 +475,30 @@ impl Evaluator<'_> {
             );
             let w = (y.re.clone().unwrap_or_else(z0), yim.clone());
             let (re, im) = mc::mpc_pow(&z, &w, target_prec, FAST).map_err(nf)?;
+            let from_exponent = exponent_accuracy(&y, &logarithm_size(&xq), target_prec);
             let size = fastlog(y.re.as_ref()).max(fastlog(Some(yim)));
             let known = carried_accuracy(complex_accuracy(&Res::Val(xq)), &size, target_prec);
-            return finalize_complex(re, im, known);
+            return finalize_complex(re, im, known.min(from_exponent));
         }
         let yre = y.re.clone().expect("nonzero");
         if let Some(xim) = &xq.im {
             let z = (xq.re.clone().unwrap_or_else(z0), xim.clone());
             let (re, im) = mc::mpc_pow_mpf(&z, &yre, target_prec, FAST).map_err(nf)?;
+            let from_exponent = exponent_accuracy(&y, &logarithm_size(&xq), target_prec);
             let size = fastlog(Some(&yre));
             let known = carried_accuracy(complex_accuracy(&Res::Val(xq)), &size, target_prec);
-            return finalize_complex(re, im, known);
+            return finalize_complex(re, im, known.min(from_exponent));
         }
         let xre = xq.re.expect("nonzero");
         if mp::mpf_lt(&xre, &Mpf::zero()) {
-            let (re, im) =
-                mc::mpc_pow_mpf(&(xre, Mpf::zero()), &yre, target_prec, FAST).map_err(nf)?;
-            let power = finalize_complex(re, im, target_prec)?;
+            let (re, im) = mc::mpc_pow_mpf(&(xre.clone(), Mpf::zero()), &yre, target_prec, FAST)
+                .map_err(nf)?;
+            let base = val(Some(xre), None, xq.re_acc, -1);
+            let Res::Val(base) = base else {
+                return Err(Fail::NotImpl);
+            };
+            let known = exponent_accuracy(&y, &logarithm_size(&base), target_prec);
+            let power = finalize_complex(re, im, known)?;
             return Ok(match power {
                 Res::Val(q) if xq.re_acc < 1 => val(q.re, q.im, -1, -1),
                 power => power,
@@ -510,6 +520,29 @@ impl Evaluator<'_> {
             acc.min(from_base),
         ))
     }
+}
+
+/// The accuracy of a power, as far as it depends on that of the exponent `y`:
+/// the relative error is the error of `y` times the logarithm of the base,
+/// which has about the size `log_size`.
+fn exponent_accuracy(y: &Quad, log_size: &bela_mp::exponent::Exponent, prec: i64) -> i64 {
+    let size = fastlog(y.re.as_ref()).max(fastlog(y.im.as_ref()));
+    let accuracy = match (&y.re, &y.im) {
+        (Some(_), None) => y.re_acc,
+        (None, Some(_)) => y.im_acc,
+        (None, None) => return prec,
+        (re, im) => {
+            let error = (fastlog(re.as_ref()) - y.re_acc).max(fastlog(im.as_ref()) - y.im_acc);
+            accuracy_bound(&(size.clone() - error))
+        }
+    };
+    carried_accuracy(accuracy, &(size + log_size), prec)
+}
+
+/// Log2 of the size of the logarithm of a base that isn't 0.
+fn logarithm_size(base: &Quad) -> bela_mp::exponent::Exponent {
+    let size = fastlog(base.re.as_ref()).max(fastlog(base.im.as_ref()));
+    (bitcount(&size.to_big().abs()) + 1).max(2).into()
 }
 
 /// The size of an exponent, in bits, past which a vanishing power is bounded

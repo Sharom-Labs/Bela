@@ -13,7 +13,7 @@ use std::collections::BTreeMap;
 use num_bigint::{BigInt, BigUint, Sign};
 use num_traits::ToPrimitive;
 
-use super::ctx::{Er, R};
+use super::ctx::{Er, R, go_on};
 use crate::int::Int;
 
 /// How [`run`] stopped.
@@ -127,6 +127,9 @@ pub(super) fn run_with<const C: usize>(
     };
     loop {
         let n = *s.n;
+        if n % 4096 == 0 {
+            go_on()?;
+        }
         if let Some(slot) = mag_check.get_mut(&n) {
             let mut p_mag = st.pre.bits();
             if k.have_complex {

@@ -220,11 +220,6 @@ CASES = [
         " Float('3.14159')/uppergamma(-oo, 100)), x)"
     ),
     "solve(y + besselj(sqrt(2)*z, 2/uppergamma(-2, 3)), x)",
-    # is_constant's random real sample: mpmath's gammainc and _gamma3
-    # recurse until RecursionError, which _random doesn't catch.
-    "solve(erfc(lowergamma(100 + p, Float('-2e-20'))), x)",
-    "erfc(lowergamma(100 + p, Float('-2e-20'))).is_constant()",
-    "lowergamma(100 + p, Rational(-1, 2)).is_constant()",
 ]
 
 
@@ -267,3 +262,12 @@ def test_same_as_sympy(src, stored_sympy_reference):
     expected = original_nonzero_expected(("known", src), expected)
     expected = nonfinite_solver_expected(("linear", src), expected)
     assert run(sympy_bela, src) == expected
+
+
+def test_lowergamma_to_the_left_of_zero():
+    """SymPy ends with a RecursionError: mpmath's upper and lower function call each other."""
+    p, x = sympy_bela.Symbol("p", **SYMBOLS["p"]), sympy_bela.Symbol("x", **SYMBOLS["x"])
+    small = sympy_bela.lowergamma(100 + p, sympy_bela.Float("-2e-20"))
+    assert sympy_bela.solve(sympy_bela.erfc(small), x) == []
+    assert sympy_bela.erfc(small).is_constant() is not True
+    assert sympy_bela.lowergamma(100 + p, sympy_bela.Rational(-1, 2)).is_constant() is not True

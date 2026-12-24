@@ -348,7 +348,12 @@ impl Evaluator<'_> {
                         unsupported_slot().with(|c| std::mem::replace(&mut *c.borrow_mut(), outer));
                 }
             });
-            self.evalf_top(e, n, options)
+            kernel::interrupt::stoppable(|| self.evalf_top(e, n, options)).unwrap_or_else(|error| {
+                // What was cut short may have left an error behind.
+                let _ = kernel::build::take_pending_error();
+                kernel::build::defer_error(error);
+                Err(EvalfError::Value("interrupted".into()))
+            })
         };
         match mine {
             Some(m) => Err(EvalfError::NotImplemented(m)),
@@ -507,6 +512,9 @@ impl Evaluator<'_> {
                 o.maxprec = hit.after_maxprec;
                 return Ok(value);
             }
+        }
+        if prec > 256 && bela_par::work::stop_now() {
+            return Err(Fail::NotImpl);
         }
         // More digits take longer, about with the square of their number.
         bela_par::work::charge_with(|| (prec.clamp(0, 1 << 20) as usize / 256).pow(2));

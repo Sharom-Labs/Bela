@@ -23,7 +23,7 @@ pub mod numeric_bridge;
 pub mod numeric_errors;
 #[doc(hidden)]
 pub mod quadratic_peak;
-mod strip_end;
+pub mod strip_end;
 
 /// Errors `evalf` raises.
 #[derive(Clone, Debug, PartialEq, Eq)]

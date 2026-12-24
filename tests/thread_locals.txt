@@ -32,6 +32,7 @@ crates/bela-simplify/src/equals/constant.rs	RNG	setting	serial unless default: t
 crates/bela-core/src/build/evalf/mod.rs	UNSUPPORTED	setting	error channel: empty at region start, a task leaving it full reruns serially
 crates/bela-evalf/src/evaluate/mod.rs	DIRECT_EVAL	memo
 crates/bela-evalf/src/evaluate/mpmath.rs	VALUES	memo	scoped: open during one evaluation request, cleared when it returns
+crates/bela-evalf/src/evaluate/cut_side.rs	SIDES	memo	scoped: the sides of branch cuts found while the rounding of one function's arguments is measured; cleared on exit
 crates/bela-evalf/src/evaluate/function_accuracy.rs	MEASURING	memo	scoped: set, with the argument values measured so far, only while the rounding of one function's arguments is measured; cleared on exit
 crates/bela-core/src/build/evalf/evalf_ceiling.rs	CEILING	memo	scoped: set only while the Meijer-G branch check evaluates its probes, restored on exit
 crates/bela-core/src/build/expand/mod.rs	EXPANDED	memo
@@ -192,6 +193,7 @@ crates/bela-integrals/src/decimals.rs	KEPT	setting	captured (bela-integrals inst
 crates/bela-integrals/src/rule_based/mod.rs	SUSPENDED	setting	captured (bela-integrals install)
 crates/bela-integrals/src/rule_based/special_cases.rs	NESTED	setting	captured (bela-integrals install)
 crates/bela-par/src/work.rs	LEFT	setting	a limited scope keeps its work on the calling thread (thread override 1); watched has no limit
+crates/bela-par/src/work.rs	LEAVES	memo	scoped: set while a computation that the user can stop runs on this thread; false on workers, which have the region's own check
 crates/bela-par/src/work.rs	STOPS	memo	counter of the thread's open scopes, compared before/after on the same thread
 crates/bela-par/src/work.rs	UNTIL_POLL	memo	countdown to the next look for an interrupt
 crates/bela-rubi/src/assumed.rs	ASSUMED	setting	recorded only inside a limited scope, which keeps its work on the calling thread

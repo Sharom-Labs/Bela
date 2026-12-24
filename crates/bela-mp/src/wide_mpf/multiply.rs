@@ -6,6 +6,7 @@ pub fn mpf_mul(s: &Mpf, t: &Mpf, prec: i64, rnd: Rnd) -> Mpf {
         // Unlike Python integers, BigInt exposes the stored limb bit length.
         // Don't allocate a shifted copy just to read the leading bit.
         let bc = bitcount(&man);
+        crate::int::may_stop(bc);
         if prec != 0 {
             return normalize1(sign, man, s.exp.clone() + t.exp.clone(), bc, prec, rnd);
         }

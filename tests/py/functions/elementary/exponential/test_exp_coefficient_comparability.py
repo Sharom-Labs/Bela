@@ -9,7 +9,6 @@ from module_namespace import public
 @pytest.mark.parametrize(
     "term",
     [
-        "lowergamma(0,-1)",
         "uppergamma(-oo,1)",
         "polygamma(zoo,1)",
         "besselj(nan,1)",
@@ -38,3 +37,11 @@ def test_coefficient_comparability(term, coefficient, function):
             return type(error).__name__, str(error)
 
     assert run(sympy_bela) == run(sympy)
+
+
+def test_a_function_at_its_pole_stays():
+    """SymPy raises a ValueError here."""
+    value = sympy_bela.lowergamma(0, -1)
+    for function in (sympy_bela.exp, sympy_bela.sin, sympy_bela.cos):
+        for coefficient in (2, sympy_bela.Rational(1, 2)):
+            assert function(coefficient * value).args == (coefficient * value,)
