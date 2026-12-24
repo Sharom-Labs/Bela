@@ -5,7 +5,7 @@ import mpmath
 import pytest
 
 from sympy_bela.sympy import (
-    Catalan, I, Integral, Piecewise, Rational, S, Symbol, asin, atan, beta, cos, cosh, exp, gamma,
+    Catalan, I, Integral, Piecewise, Rational, S, Symbol, acot, asin, atan, beta, cos, cosh, exp, gamma,
     integrate, lambdify, log, nan, oo, pi, sin, sinh, sqrt, symbols, tan, zeta,
 )
 
@@ -147,3 +147,39 @@ def test_antiderivative_with_a_jump():
 
 def test_asin_over_x():
     assert abs((integrate(asin(x) / x, (x, 0, 1)) - pi * log(2) / 2).evalf()) < 1e-12
+
+
+r, a = symbols("r a", real=True)
+
+
+@pytest.mark.parametrize("g, low, high", [
+    (atan(x), -1, 0),
+    (acot(x), 0, 1),
+    (log(1 + x), -1, 0),
+    (log(1 + x**2), -2, 0),
+    (log(1 + 1 / x), 0, 1),
+    (1 / (1 + x), 0, 1),
+    (x / (1 + x) ** 2, -1, 1),
+    (exp(-x) - 1, -1, 0),
+], ids=str)
+def test_transforms_have_a_value_only_where_they_converge(g, low, high):
+    found = integrate(x ** (r - 1) * g, (x, 0, oo))
+    for at in [Rational(-9, 4), Rational(-5, 4), Rational(-1, 2), Rational(-1, 3), Rational(1, 3),
+               Rational(1, 2), Rational(5, 4)]:
+        there = found.subs(r, at)
+        if there.has(Integral):
+            continue
+        if low < at < high:
+            f = lambdify(x, x ** (at - 1) * g, "mpmath")
+            wanted = mpmath.quad(lambda t: f(mpmath.exp(t)) * mpmath.exp(t), range(-160, 161, 10))
+            assert abs(complex(there.evalf()) - complex(wanted)) < 1e-6
+        else:
+            assert not there.evalf().is_finite
+
+
+def test_a_parameter_of_either_sign():
+    # Divergent at x = 1/a**2 for a < 0, and pi*sign(a)/2 without the pole.
+    assert integrate(1 / (sqrt(x) * (1 + a * x)), (x, 0, oo)).subs(a, -2).has(Integral, nan, oo)
+    found = integrate(a / (a**2 + x**2), (x, 0, oo))
+    for value in (Rational(-3, 2), Rational(2, 3)):
+        assert abs(found.subs(a, value).evalf() - pi.evalf() / 2 * (1 if value > 0 else -1)) < 1e-12

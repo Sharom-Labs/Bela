@@ -114,7 +114,7 @@ fn single(c: &Context, f: &Expr, x: &Expr, n: usize) -> Result<Option<Found>> {
         Some(found) => Some(found),
         None => in_power(c, &g, x, &s, n)?,
     };
-    if found.is_none() && n == 0 && facts(&s).zero() == Some(false) {
+    if found.is_none() && n == 0 && facts(&s).zero() != Some(true) {
         found = by_parts(c, &g, x, &s)?;
     }
     Ok(found.map(|mut found| {
@@ -125,12 +125,39 @@ fn single(c: &Context, f: &Expr, x: &Expr, n: usize) -> Result<Option<Found>> {
 }
 
 /// For a logarithm or an inverse function `g`, the integral of `-x**s*g'/s`.
-/// Whether `x**s*g` vanishes at both ends is left to the check of the value.
+///
+/// `x**s*g` has to vanish at both ends. Where the integral of `x**s*g'`
+/// converges, it does at an end where `g` does. At one where `g` has another
+/// limit or grows like a logarithm, it does for `re(s) > 0` at zero, and for
+/// `re(s) < 0` at infinity.
 fn by_parts(c: &Context, g: &Expr, x: &Expr, s: &Expr) -> Result<Option<Found>> {
     if !matches!(
         g.node(),
         Node::Func(Func::Log | Func::Atan | Func::Acot | Func::Atanh | Func::Acoth, _)
     ) {
+        return Ok(None);
+    }
+    let mut bounds = [None, None];
+    for (bound, (end, side)) in bounds
+        .iter_mut()
+        .zip([(c.zero(), "+"), (c.special(crate::expr::Special::Infinity), "-")])
+    {
+        let limit = c.limit(g, x, &end, side);
+        crate::interrupt::check_work()?;
+        let failed = crate::build::take_pending_error().is_some();
+        let Some(limit) = limit.ok().filter(|e| !failed && !has(e, x)) else {
+            return Ok(None);
+        };
+        if illegal(&limit) || facts(&limit).zero() == Some(false) {
+            *bound = Some(c.zero());
+        } else if facts(&limit).zero().is_none() {
+            return Ok(None);
+        }
+    }
+    let Some(conditions) = strip(c, s, bounds[0].as_ref(), bounds[1].as_ref())? else {
+        return Ok(None);
+    };
+    if conditions.is_empty() && facts(s).zero() != Some(false) {
         return Ok(None);
     }
     let slope = c.together_(&c.diff1(g, x)?);
@@ -141,6 +168,7 @@ fn by_parts(c: &Context, g: &Expr, x: &Expr, s: &Expr) -> Result<Option<Found>> 
     };
     Ok(found.map(|mut found| {
         found.value = c.neg_(&c.div_(&found.value, s));
+        found.conditions.extend(conditions);
         found
     }))
 }
@@ -323,6 +351,11 @@ fn rational(c: &Context, h: &Expr, x: &Expr, s: &Expr, n: usize) -> Result<Optio
     };
     let (ps, qs) = (coefficients(c, &p, x)?, coefficients(c, &q, x)?);
     if qs.len() < 2 || ps.iter().all(Expr::is_zero) {
+        return Ok(None);
+    }
+    // Without a coefficient that may be zero at either end.
+    let certain = |e: Option<&Expr>| e.is_some_and(|e| facts(e).zero() == Some(false));
+    if !certain(qs.last()) || !certain(qs.iter().find(|e| !e.is_zero())) {
         return Ok(None);
     }
     // The strip, and h without the powers of x in front.

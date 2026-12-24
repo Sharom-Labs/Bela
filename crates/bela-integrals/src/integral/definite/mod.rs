@@ -336,18 +336,21 @@ fn number(c: &Context, e: &Expr) -> Option<num_complex::Complex64> {
 }
 
 /// Values of the parameters, tried in turn.
-const SAMPLES: [[(i64, i64); 4]; 6] = [
+const SAMPLES: [[(i64, i64); 4]; 8] = [
     [(9, 7), (13, 7), (4, 5), (12, 5)],
+    [(-1, 3), (-2, 7), (-5, 11), (-3, 8)],
     [(3, 5), (7, 3), (11, 6), (5, 9)],
     [(1, 3), (2, 7), (5, 11), (3, 8)],
     [(16, 5), (6, 5), (23, 9), (17, 6)],
-    [(-1, 3), (-2, 7), (-5, 11), (-3, 8)],
+    [(-3, 5), (4, 7), (-7, 6), (2, 9)],
+    [(1, 2), (-5, 7), (6, 5), (-7, 4)],
     [(27, 5), (3, 7), (1, 6), (9, 2)],
 ];
 
-/// Whether a value agrees with the quadrature: at every sample of the
-/// parameters where the conditions hold and both have a value, and at one at
-/// least.
+/// Whether a value agrees with the quadrature at every sample of the
+/// parameters where the conditions hold, and at one at least. Where the
+/// quadrature finds no value the integral may diverge, so the formula is not
+/// taken then either.
 fn confirmed(c: &Context, f: &Expr, x: &Expr, (a, b): (&Expr, &Expr), found: &Found) -> bool {
     if illegal(&found.value) || has(&found.value, x) {
         return false;
@@ -362,6 +365,10 @@ fn confirmed(c: &Context, f: &Expr, x: &Expr, (a, b): (&Expr, &Expr), found: &Fo
     if parameters.len() > SAMPLES[0].len() {
         return false;
     }
+    // Both signs are looked at where a parameter may have either.
+    let signed = parameters
+        .iter()
+        .all(|s| facts(s).extended_nonnegative() == Some(true) || facts(s).extended_nonpositive() == Some(true));
     let mut agreed = 0;
     for sample in SAMPLES {
         let mut at: ExprMap<Expr> = ExprMap::default();
@@ -384,16 +391,16 @@ fn confirmed(c: &Context, f: &Expr, x: &Expr, (a, b): (&Expr, &Expr), found: &Fo
             continue;
         }
         let Some(value) = number(c, &there(&found.value)) else {
-            continue;
+            return false;
         };
         let Some(wanted) = quadrature::integral(c, &there(f), x, &there(a), &there(b)) else {
-            continue;
+            return false;
         };
         if !quadrature::agrees(value, wanted) {
             return false;
         }
         agreed += 1;
-        if parameters.is_empty() || agreed == 3 {
+        if parameters.is_empty() || signed && agreed == 3 {
             return true;
         }
     }
