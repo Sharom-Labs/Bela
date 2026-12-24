@@ -247,7 +247,7 @@ impl Evaluator<'_> {
                 (Some(re), Some(im)) => {
                     let z = mc::mpc_pow_int(&(re.clone(), im.clone()), &pb, prec, FAST)
                         .map_err(numeric_failure)?;
-                    return finalize_complex(z.0, z.1, target_prec);
+                    return finalize_complex(z.0, z.1, carried(complex_accuracy(&Res::Val(q))));
                 }
             }
         }
@@ -289,7 +289,8 @@ impl Evaluator<'_> {
                         prec.min(bq.im_acc),
                     ));
                 }
-                return finalize_complex(re, im, prec);
+                let known = complex_accuracy(&Res::Val(bq));
+                return finalize_complex(re, im, carried_accuracy(known, &0.into(), prec));
             }
             let Some(xre) = &bq.re else { return Ok(zero()) };
             if mp::mpf_lt(xre, &Mpf::zero()) {
@@ -382,13 +383,17 @@ impl Evaluator<'_> {
             );
             let w = (y.re.clone().unwrap_or_else(z0), yim.clone());
             let (re, im) = mc::mpc_pow(&z, &w, target_prec, FAST).map_err(nf)?;
-            return finalize_complex(re, im, target_prec);
+            let size = fastlog(y.re.as_ref()).max(fastlog(Some(yim)));
+            let known = carried_accuracy(complex_accuracy(&Res::Val(xq)), &size, target_prec);
+            return finalize_complex(re, im, known);
         }
         let yre = y.re.clone().expect("nonzero");
         if let Some(xim) = &xq.im {
             let z = (xq.re.clone().unwrap_or_else(z0), xim.clone());
             let (re, im) = mc::mpc_pow_mpf(&z, &yre, target_prec, FAST).map_err(nf)?;
-            return finalize_complex(re, im, target_prec);
+            let size = fastlog(Some(&yre));
+            let known = carried_accuracy(complex_accuracy(&Res::Val(xq)), &size, target_prec);
+            return finalize_complex(re, im, known);
         }
         let xre = xq.re.expect("nonzero");
         if mp::mpf_lt(&xre, &Mpf::zero()) {
