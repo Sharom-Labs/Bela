@@ -27,4 +27,10 @@ series with the function at a tiny `x`, and tries another method, or
 returns the function itself, when they disagree. At infinity, where the
 series is asymptotic, the series of `exp(x)` at `-oo` stays 0.
 
+A rational function that is finite at 0 has a series from its partial fractions,
+where SymPy often returns the function itself: `fps(1/(x**2 + 2*x + 5)**2)` has
+Gegenbauer polynomials as coefficients, and `fps(1/(1 - x - x**3))` a `RootSum`.
+A factor of degree five or more whose roots have no closed form still leaves the
+function unchanged.
+
 Regression: `tests/py/series/test_formal_agreement.py`.
