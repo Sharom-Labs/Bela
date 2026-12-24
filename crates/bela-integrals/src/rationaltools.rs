@@ -109,7 +109,10 @@ pub trait RationaltoolsContext {
 }
 
 /// The work the real form of a logarithmic part may take.
-const REAL_FORM_WORK: u64 = 200_000;
+const REAL_FORM_WORK: u64 = 700_000;
+
+/// The part of it for the logarithm of one pair of conjugate roots.
+const AT_A_ROOT_WORK: u64 = 100_000;
 
 impl RationaltoolsContext for crate::Context {
     fn ratint(&self, f: &Expr, x: &Expr, flags: &RatintFlags) -> Result<Expr> {
@@ -486,8 +489,18 @@ impl RationaltoolsContext for crate::Context {
             let m: ExprMap<Expr> = [(u.clone(), r_u.clone()), (v.clone(), r_v.clone())]
                 .into_iter()
                 .collect();
-            let ap = self.rat_poly_x(&self.xreplace_one(&a, &m), x)?;
-            let bp = self.rat_poly_x(&self.xreplace_one(&b, &m), x)?;
+            let (pair, used) = bela_par::work::limited(AT_A_ROOT_WORK, || -> Result<_> {
+                Ok((
+                    self.rat_poly_x(&self.xreplace_one(&a, &m), x)?,
+                    self.rat_poly_x(&self.xreplace_one(&b, &m), x)?,
+                ))
+            });
+            if used.is_none() {
+                // The rest would take far longer still.
+                bela_par::work::charge(REAL_FORM_WORK as usize);
+                return Ok(None);
+            }
+            let (ap, bp) = pair?;
             let ab = self.poly_add(&self.poly_pow(&ap, 2), &self.poly_pow(&bp, 2))?;
             let ab = self.poly_as_expr(&ab);
             result.push(self.mul_(vec![r_u, self.func_(Func::Log, vec![ab])]));
