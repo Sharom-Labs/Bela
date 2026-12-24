@@ -404,6 +404,22 @@ impl IntervalContextInternal for crate::Context {
         let cond = if outside.is_empty() {
             None
         } else {
+            // The value doesn't hold for parameters at which it, or a point
+            // that was compared, is not defined.
+            let mut defined = vec![];
+            for n in post_order(&[&[value.clone()], &outside[..]].concat()) {
+                if let Node::Pow([base, power]) = n.node()
+                    && crate::assume::facts(power).negative() == Some(true)
+                    && !has(base, x)
+                    && !self.free_symbols(base).is_empty()
+                {
+                    let nonzero = self.relational(Compound::Unequality, base, &self.zero())?;
+                    if !defined.contains(&nonzero) {
+                        defined.push(nonzero);
+                    }
+                }
+            }
+            outside.splice(0..0, defined);
             Some(self.and_or(true, outside)?)
         };
         Ok((value, cond))

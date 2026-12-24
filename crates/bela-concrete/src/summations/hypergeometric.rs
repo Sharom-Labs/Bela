@@ -204,9 +204,10 @@ impl SummationsHypergeometricContext for crate::Context {
                     }
                     _ => res.clone()?,
                 };
-                Ok(Some(
-                    self.piecewise_new(vec![(r, cond.clone()), (old_sum()?, t)], true)?,
-                ))
+                Ok(Some(self.piecewise_new(
+                    vec![(r, cond.clone()), (old_sum()?, t)],
+                    true,
+                )?))
             }
         }
     }
@@ -340,6 +341,10 @@ impl SummationsHypergeometricContextInternal for crate::Context {
         {
             return Ok(None);
         }
+        let cond = match &res {
+            Ok(value) => without_gaps(self, value, &x, cond)?,
+            Err(_) => cond,
+        };
         Ok(Some(Hyper::Series {
             res,
             series: (ap, bq, x, f0r),
@@ -448,4 +453,33 @@ impl SummationsHypergeometricContextInternal for crate::Context {
         )?;
         Ok((self.and_or(false, vec![c1, c2, c3])?, radius))
     }
+}
+
+/// `cond` without the arguments 0 and 1 of the series if its closed form is
+/// not defined there: `-log(1 - x)/x` is the sum of `x**k/(k + 1)`, but not at
+/// `x = 0`. Such a form has no other gaps where the series converges.
+fn without_gaps(c: &crate::Context, value: &Expr, z: &Expr, cond: Expr) -> Result<Expr> {
+    let mut conditions = vec![cond];
+    for point in [c.zero(), c.one()] {
+        let equation = c.sub_(z, &point);
+        for v in c.free_symbols(z) {
+            let Ok(solutions) = c.solveset_real(&equation, &v) else {
+                continue;
+            };
+            if crate::set_node::set_kind(&solutions) != Some(Compound::FiniteSet) {
+                continue;
+            }
+            let gap = c.elements(&solutions).iter().any(|s| {
+                let excluded = c
+                    .subs_(&conditions[0], &v, s)
+                    .is_ok_and(|e| matches!(e.node(), Node::Special(Special::False)));
+                !excluded && c.subs_(value, &v, s).is_ok_and(|e| divergent_value(&e))
+            });
+            if gap {
+                conditions.push(c.relational(Compound::Unequality, z, &point)?);
+                break;
+            }
+        }
+    }
+    c.and_or(true, conditions)
 }
