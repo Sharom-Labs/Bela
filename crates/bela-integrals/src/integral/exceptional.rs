@@ -132,6 +132,39 @@ fn only_leaves_out(cond: &Expr, p: &Expr, v: &Expr) -> bool {
     }) && left_out
 }
 
+/// Whether a denominator of `f` can get a zero inside `ends` at `p = v`: a
+/// pole there can make the integral infinite, which the antiderivative at the
+/// ends doesn't show.
+fn may_have_pole(
+    c: &Context,
+    f: &Expr,
+    x: &Expr,
+    ends: &[Expr],
+    (p, v): (&Expr, &Expr),
+) -> Result<bool> {
+    let negative = |a: &Expr, b: &Expr| facts(&c.sub_(a, b)).extended_negative() == Some(true);
+    for n in post_order(std::slice::from_ref(f)) {
+        let Node::Pow([base, power]) = n.node() else {
+            continue;
+        };
+        if !has(base, x) || !has(base, p) || facts(power).extended_nonnegative() == Some(true) {
+            continue;
+        }
+        let Some(zeros) = super::poles::real_zeros(c, &c.subs_(base, p, v)?, x)? else {
+            return Ok(true);
+        };
+        for (zero, _) in zeros {
+            let outside = ends.contains(&zero)
+                || ends.iter().all(|e| negative(e, &zero))
+                || ends.iter().all(|e| negative(&zero, e));
+            if !outside {
+                return Ok(true);
+            }
+        }
+    }
+    Ok(false)
+}
+
 /// `value`, the integral of `f` over `limit`, with a case for each single
 /// parameter value where it is undefined and the integral has a finite value.
 pub(super) fn complete(
@@ -183,6 +216,9 @@ pub(super) fn complete(
         let there = c.subs_(f, &p, &v)?;
         let ends = c.subs_(limit, &p, &v)?;
         if crate::build::take_pending_error().is_some() || crate::undefined(&there) {
+            continue;
+        }
+        if may_have_pole(c, f, x, &ends.args()[1..], (&p, &v))? {
             continue;
         }
         let integral = c.limits_new_(Compound::Integral, &there, vec![ends], 1)?;

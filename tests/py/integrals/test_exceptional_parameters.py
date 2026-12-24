@@ -36,3 +36,9 @@ def test_no_sector_contains_zero():
     assert close(value.subs(a, 2), s.sqrt(s.pi) / 4)
     sector = s.Piecewise((1, abs(s.arg(u)) < 1), (2, True))
     assert [sector.subs(u, v) for v in (0, 1, -1)] == [2, 1, 2]
+
+
+def test_no_value_past_a_pole_inside():
+    c, w = s.symbols("c w")
+    value = s.integrate((x**2 + c) ** R(-3, 2), (x, -w / 2, w / 2))
+    assert value == w / (c * s.sqrt(c + w**2 / 4))
