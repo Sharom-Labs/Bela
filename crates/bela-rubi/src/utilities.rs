@@ -578,7 +578,8 @@ pub(crate) fn apply(ev: &mut Ev, head: &str, args: &[Term]) -> Result<Option<Val
         ("ExpandTrigToExp", 2 | 3) => {
             let us = ev.exprs(args)?;
             let x = &us[us.len() - 1];
-            let w = c.expand(&trig_to_exp(c, &us[us.len() - 2])?).map_err(eng)?;
+            let w = trig_to_exp(c, &us[us.len() - 2])?;
+            let w = crate::eval::expand_preserving_algebraic_poles(c, &w, x)?;
             let w = if us.len() == 3 {
                 distribute(c, &us[0], &w)?
             } else {

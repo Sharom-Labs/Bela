@@ -1,6 +1,6 @@
 //! The rules as the first method of `integrate` (`bela_integrals::rule_based`).
 use bela_core::hash::ExprMap;
-use bela_core::{Context, Expr, Node, interrupt};
+use bela_core::{Context, Expr, Func, Node, interrupt};
 use bela_integrals::rule_based::RuleAnswer;
 
 use crate::Rubi;
@@ -32,11 +32,49 @@ fn antiderivative(c: &Context, f: &Expr, x: &Expr) -> Option<RuleAnswer> {
     if !names.is_empty() {
         found_and_assumed = bela_core::subs::xreplace(&found_and_assumed, &names).ok()?;
     }
-    let primitive = found_and_assumed.remove(0);
+    let primitive = with_complex_angles(c, &found_and_assumed.remove(0))?;
     Some(RuleAnswer {
         primitive,
         nonzero: found_and_assumed,
     })
+}
+
+/// `e` with a logarithm for every `atan2(y, x)` with a complex number: the
+/// rules mean the angle of a rotation by `(x + I*y)/sqrt(x**2 + y**2)`, for
+/// which `atan2` has a value only with real arguments.
+fn with_complex_angles(c: &Context, e: &Expr) -> Option<Expr> {
+    let i = c.imaginary_unit();
+    let mut map: ExprMap<Expr> = ExprMap::default();
+    for angle in bela_core::traverse::post_order(std::slice::from_ref(e)) {
+        let Node::Func(Func::Atan2, args) = angle.node() else {
+            continue;
+        };
+        let (y, x) = (&args[0], &args[1]);
+        if !args.iter().any(|a| bela_core::traverse::has(a, &i)) {
+            continue;
+        }
+        let two = c.integer(2);
+        let square = c
+            .add(vec![c.pow(x, &two).ok()?, c.pow(y, &two).ok()?])
+            .ok()?;
+        let above = c
+            .add(vec![x.clone(), c.mul(vec![i.clone(), y.clone()]).ok()?])
+            .ok()?;
+        let root = c
+            .pow(&c.expand(&square).ok()?, &c.rational(1, 2).ok()?)
+            .ok()?;
+        let log = c.func(Func::Log, &[c.div(&above, &root).ok()?]).ok()?;
+        map.insert(
+            angle.clone(),
+            c.mul(vec![c.integer(-1), i.clone(), log]).ok()?,
+        );
+    }
+    if map.is_empty() {
+        return Some(e.clone());
+    }
+    bela_core::subs::xreplace(std::slice::from_ref(e), &map)
+        .ok()?
+        .pop()
 }
 
 /// A symbol named like a word of the rule language (`E`, `D`, `Int`) would be

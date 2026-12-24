@@ -37,3 +37,40 @@ def test_answers_keep_the_functions_of_the_integrand():
     assert sp.integrate(root, x) == sp.asinh(sp.tan(x))
     assert sp.integrate(1 / root, x) == sp.tan(x) / root
     assert sp.integrate(x / sp.cos(x) ** 2, x) == x * sp.tan(x) + sp.log(sp.cos(x))
+
+
+@pytest.mark.parametrize(
+    "integrand",
+    [
+        (b * sp.tan(c * x) ** 4) ** a,
+        sp.sec(x) / (a + b * sp.cot(x)),
+        x * sp.sin(x) / (b + a * sp.cos(x)),
+        x**2 / (a + b * sp.cos(x)) ** 2,
+        (2 - x**2) * sp.exp(x / (x**2 + 2)) / (x**3 + 2 * x),
+        x / sp.sech(x) ** sp.Rational(5, 2) - 3 * x / (5 * sp.sqrt(sp.sech(x))),
+        (5 * sp.cos(x) ** 2 + 4 * sp.cos(x) - 1)
+        / (4 * sp.cos(x) ** 3 - 3 * sp.cos(x) ** 2 - 4 * sp.cos(x) - 1),
+        (a + b * sp.log(c * (d + f / sp.sqrt(x)))) ** sp.Rational(1, 2) / x**2,
+    ],
+)
+def test_expanded_forms(integrand):
+    answer = sp.integrate(integrand, x)
+    assert not answer.has(sp.Integral)
+    difference = (answer.diff(x) - integrand).subs(VALUES)
+    for point in (sp.Rational(5, 7), sp.Rational(13, 9)):
+        assert abs(sp.N(difference.subs(x, point))) < 1e-9
+
+
+@pytest.mark.parametrize("function", [sp.csc, sp.sec, sp.cot, sp.tan, sp.csch, sp.sech])
+@pytest.mark.parametrize("power", [sp.Rational(1, 2), sp.Rational(-1, 2)])
+def test_parameters_for_which_the_sum_is_a_square(function, power):
+    # `1 - csc(x)**2` is `-cot(x)**2`, and so on: another formula holds.
+    integrand = (a + b * function(x) ** 2) ** power
+    answer = sp.integrate(integrand, x)
+    for values in ({a: 2, b: -2}, {a: -2, b: 2}, {a: 2, b: 2}, {a: 2, b: 3}):
+        # One after the other, as a user would.
+        found, wanted = answer, integrand
+        for symbol, value in values.items():
+            found, wanted = found.subs(symbol, value), wanted.subs(symbol, value)
+        gap = found.diff(x) - wanted
+        assert abs(sp.N(gap.subs(x, sp.Rational(5, 7)))) < 1e-9
