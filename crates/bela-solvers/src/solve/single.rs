@@ -13,6 +13,7 @@ use bela_polytools::prelude::*;
 #[allow(unused_imports)]
 use bela_simplify::prelude::*;
 
+use super::validation;
 use super::{Sol, SolveFlags, remove_duplicate_solutions, sol_get};
 use crate::build::expand::Hints;
 use crate::error::{Error, Result};
@@ -37,6 +38,35 @@ pub(super) fn oversized_polynomial(error: &Error) -> bool {
     matches!(error, Error::NotImplemented(message)
         if message.ends_with("is too large for bela's polynomials")
             || message.ends_with("is too large for a dense polynomial"))
+}
+
+/// Whether `f` has a function of `symbol` with several branches.
+fn has_branches(f: &Expr, symbol: &Expr) -> bool {
+    has_where(f, |e| match e.node() {
+        Node::Pow([base, exponent]) => {
+            has(base, symbol) && crate::assume::facts(exponent).integer() != Some(true)
+        }
+        Node::Func(
+            Func::Log
+            | Func::Abs
+            | Func::Arg
+            | Func::Sign
+            | Func::Asin
+            | Func::Acos
+            | Func::Atan
+            | Func::Acot
+            | Func::Asec
+            | Func::Acsc
+            | Func::Asinh
+            | Func::Acosh
+            | Func::Atanh
+            | Func::Acoth
+            | Func::Asech
+            | Func::Acsch,
+            a,
+        ) => has(&a[0], symbol),
+        _ => false,
+    })
 }
 
 /// Whether `f`, which depends on `symbol`, is nonzero at every value of the
@@ -619,12 +649,15 @@ impl SolveSingleContextInternal for crate::Context {
             if n.is_zero() || matches!(sol.node(), Node::Special(Special::NaN)) {
                 // The derivative is 0: `log(x**2) - 2*log(x)` is 0 on a part
                 // of the plane and `-2*I*pi` on the rest.
-                if has_where(&f, |e| is_func(e, Func::Log) && has(e, symbol))
-                    && self.solveset(&f, symbol, &self.complexes())? != self.empty_set()
+                if has_branches(&f, symbol)
+                    && self.vanishes(&f)? != Some(true)
+                    && (validation::vanishes_on_region(self, &f)?
+                        || !matches!(
+                            self.solveset(&f, symbol, &self.complexes()),
+                            Ok(solutions) if solutions == self.empty_set()
+                        ))
                 {
-                    return Err(Error::NotImplemented(
-                        "solve cannot represent the non-isolated roots of a logarithmic identity; use solveset".into(),
-                    ));
+                    return Err(validation::holds_on_region());
                 }
                 return Ok(vec![]);
             }
@@ -727,6 +760,13 @@ impl SolveSingleContextInternal for crate::Context {
                         Err(e) => return Err(e),
                     },
                 };
+                if rv.as_ref().is_none_or(Vec::is_empty)
+                    && self.vanishes(&u.eq)? == Some(true)
+                    && self.vanishes(&f_num)? != Some(true)
+                {
+                    // Every value of the symbol solves it on some branch.
+                    return Err(validation::holds_on_region());
+                }
                 if let Some(rv) = rv {
                     result = Some(rv.into_iter().map(|v| vec![(symbol.clone(), v)]).collect());
                     flags.simplify = Some(flags.simplify.unwrap_or(false));
@@ -791,10 +831,17 @@ impl SolveSingleContextInternal for crate::Context {
         if check {
             let mut keep = vec![];
             for mut r in result {
-                if self.check_candidate(&f_num, &mut r, flags.check_opts(), !flags.implicit)?
-                    != Some(false)
-                {
+                let zero = self.check_candidate(
+                    &f_num,
+                    &mut r,
+                    flags.check_opts(),
+                    !flags.implicit,
+                    &mut None,
+                )?;
+                if zero != Some(false) {
                     keep.push(r);
+                } else if validation::vanishes_on_region(self, &self.subs_dict(&f_num, &r)?)? {
+                    return Err(validation::holds_on_region());
                 }
             }
             result = keep;

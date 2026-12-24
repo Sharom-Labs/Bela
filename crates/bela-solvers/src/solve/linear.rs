@@ -131,7 +131,9 @@ impl SolveLinearContext for crate::Context {
                             minimal: true,
                             ..CheckOpts::default()
                         };
-                        if self.checksol(di, &sol, opts)? == Some(true) {
+                        if self.check_candidate(di, &mut sol.to_vec(), opts, false, &mut None)?
+                            == Some(true)
+                        {
                             bad = true;
                             break;
                         }

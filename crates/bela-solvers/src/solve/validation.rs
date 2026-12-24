@@ -6,7 +6,7 @@ use bela_sets::prelude::RootContext as _;
 
 use super::{Sol, SolveFlags};
 use crate::assume::{facts, is_number};
-use crate::error::Result;
+use crate::error::{Error, Result};
 use crate::expr::{Compound, Context, Expr, Node, Special};
 use crate::set_node::is_false;
 use crate::solveset::invert_range::real_range;
@@ -81,6 +81,27 @@ pub(super) fn misses_principal_range(c: &Context, equation: &Expr, symbol: &Expr
     };
     let target = c.neg_(&c.div_r(&constant, &coefficient)?);
     Ok(facts(&target).real() == Some(true) && is_false(&c.contains_new(&target, &range, true)?))
+}
+
+/// Whether `residual`, which is not zero for all values of its symbols, is zero
+/// at some of a few points, and so probably on a whole region of them:
+/// `sqrt(a**2) + a` is zero where the real part of `a` is negative.
+pub(super) fn vanishes_on_region(c: &Context, residual: &Expr) -> Result<bool> {
+    let relational =
+        matches!(residual.node(), Node::Compound(k, _) if k.is_relational());
+    if relational || has_where(residual, nonfinite_literal) {
+        return Ok(false);
+    }
+    c.zero_at_some_point(residual)
+}
+
+/// The error for solutions that `solve` has no form for.
+pub(super) fn holds_on_region() -> Error {
+    Error::NotImplemented(
+        "an equation holds on a region, or for some values of the parameters only, which solve \
+         cannot represent; use solveset"
+            .into(),
+    )
 }
 
 fn nonfinite_literal(value: &Expr) -> bool {

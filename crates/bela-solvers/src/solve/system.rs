@@ -19,6 +19,7 @@ use crate::expr::{Expr, Node, Special};
 use crate::hash::ExprSet;
 
 mod affine_steps;
+mod components;
 
 /// The connected components of the equations sharing a symbol, each in
 /// increasing index order, ordered by their first equation.
@@ -189,6 +190,8 @@ impl SolveSystemContextInternal for crate::Context {
         let mut failed: Vec<Expr> = vec![];
         let mut result: Vec<Sol> = vec![];
         let mut linear = true;
+        // Whether some of the unknowns may be left free.
+        let mut infinite = false;
         let check = flags.check;
         let mut check_exprs = Vec::with_capacity(exprs.len());
         for g in exprs {
@@ -309,6 +312,7 @@ impl SolveSystemContextInternal for crate::Context {
             } else {
                 linear = false;
                 if symbols.len() > polys.len() {
+                    infinite = failed.is_empty();
                     let mut free: Vec<Expr> = vec![];
                     for p in &polys {
                         for s in self.free_symbols(p) {
@@ -364,6 +368,7 @@ impl SolveSystemContextInternal for crate::Context {
                         }
                         Ok(None) => {}
                         Err(Error::NotImplemented(_)) => {
+                            infinite = failed.is_empty();
                             failed.extend(polys.iter().cloned());
                         }
                         Err(e) => return Err(e),
@@ -377,6 +382,35 @@ impl SolveSystemContextInternal for crate::Context {
         if !failed.is_empty() {
             linear = false;
             result = self.solve_failed(&failed, symbols, result, &flags, check)?;
+        }
+        if infinite && !flags.particular && !flags.implicit {
+            let parts = components::split(self, &polys, symbols)?;
+            if parts.len() > 1 {
+                let mut flags = flags.clone();
+                flags.split = true;
+                result.retain(|r| !r.is_empty());
+                let mut added: Vec<Sol> = vec![];
+                for part in parts {
+                    for solution in self.solve_system(&part, symbols, &flags)?.1 {
+                        let mut known = false;
+                        for r in result.iter().chain(&added) {
+                            known = known || components::covers(self, r, &solution)?;
+                        }
+                        if known {
+                            continue;
+                        }
+                        let mut kept = vec![];
+                        for r in added {
+                            if !components::covers(self, &solution, &r)? {
+                                kept.push(r);
+                            }
+                        }
+                        kept.push(solution);
+                        added = kept;
+                    }
+                }
+                result.extend(added);
+            }
         }
         if result.is_empty() {
             return Ok((false, vec![]));
@@ -396,7 +430,7 @@ impl SolveSystemContextInternal for crate::Context {
             for mut r in result {
                 let mut bad = false;
                 for d in &dens {
-                    if self.checksol_mut(d, &mut r, opts)? == Some(true) {
+                    if self.check_candidate(d, &mut r, opts, false, &mut None)? == Some(true) {
                         bad = true;
                         break;
                     }
@@ -412,7 +446,7 @@ impl SolveSystemContextInternal for crate::Context {
             for mut r in result {
                 let mut bad = false;
                 for e in &check_exprs {
-                    if self.check_candidate(e, &mut r, opts, !flags.implicit)? == Some(false) {
+                    if self.check_candidate(e, &mut r, opts, !flags.implicit, &mut None)? == Some(false) {
                         bad = true;
                         break;
                     }

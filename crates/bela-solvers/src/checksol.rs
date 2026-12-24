@@ -11,6 +11,7 @@ use crate::error::Result;
 use crate::expr::{Compound, Expr, Func, Node, Special};
 use crate::hash::ExprMap;
 use crate::number::Number;
+use crate::traverse::has_float;
 use crate::util::has_where;
 
 pub use crate::ext::solve::CheckOpts;
@@ -55,26 +56,40 @@ impl ChecksolContext for crate::Context {
         sol: &mut [(Expr, Expr)],
         opts: CheckOpts,
     ) -> Result<Option<bool>> {
-        self.check_candidate(f, sol, opts, false)
+        let mut residual = None;
+        let zero = self.check_candidate(f, sol, opts, false, &mut residual)?;
+        match (zero, residual) {
+            // Small to all digits that were computed is not zero.
+            (Some(true), Some(value)) => self.vanishes(&value),
+            _ => Ok(zero),
+        }
     }
 }
 
 pub(crate) trait ChecksolContextInternal {
     /// `solve` can rule out a candidate whose residual vanishes only on a
     /// proper algebraic locus. `checksol` itself does not assume genericity.
+    /// A `Some(true)` without a proof, for a number that has no digits other
+    /// than zero, leaves the number in `unproved`.
     fn check_candidate(
         &self,
         f: &Expr,
         sol: &mut [(Expr, Expr)],
         opts: CheckOpts,
         generic_parameters: bool,
+        unproved: &mut Option<Expr>,
     ) -> Result<Option<bool>>;
+    /// `checksol` for a candidate that a method of `solve` found, where a zero
+    /// needs no proof: a solution must not be lost.
+    fn solves_numerically(&self, f: &Expr, sol: &[(Expr, Expr)]) -> Result<Option<bool>>;
     /// A zero power on the positive-real domain of its exponent is
     /// conditional zero; a logarithm of that power isn't (#30866).
     fn conditional_zero_power_residual(&self, val: &Expr) -> bool;
     /// Prove identities after elimination without expanding shared subtrees.
     fn shallow_zero(&self, val: &Expr) -> bool;
-    /// `(abs(val.n(18).n(12, chop=True)) < 1e-9) is S.true`.
+    /// Whether the number `val` has no digits other than zero. One with
+    /// floats is zero below the tolerance: `abs(val.n(18).n(12, chop=True)) <
+    /// 1e-9`.
     fn numerically_zero(&self, val: &Expr) -> Result<Option<bool>>;
     /// Constancy over the solved variables, with the other symbols fixed.
     fn is_constant_wrt(&self, e: &Expr, wrt: &[Expr], simplify: bool) -> Result<bool>;
@@ -187,6 +202,7 @@ impl ChecksolContextInternal for crate::Context {
         sol: &mut [(Expr, Expr)],
         opts: CheckOpts,
         generic_parameters: bool,
+        unproved: &mut Option<Expr>,
     ) -> Result<Option<bool>> {
         if crate::assume::is_number(f) && crate::build::logic::is_expr(f) {
             return Ok(facts(f).zero());
@@ -307,12 +323,19 @@ impl ChecksolContextInternal for crate::Context {
             }
             if opts.numerical && crate::assume::is_number(&val) {
                 if let Some(small) = self.numerically_zero(&val)? {
+                    if small && !has_float(&val) {
+                        *unproved = Some(val);
+                    }
                     return Ok(Some(small));
                 }
             }
             attempt += 1;
         }
         Ok(None)
+    }
+
+    fn solves_numerically(&self, f: &Expr, sol: &[(Expr, Expr)]) -> Result<Option<bool>> {
+        self.check_candidate(f, &mut sol.to_vec(), CheckOpts::default(), false, &mut None)
     }
 
     fn shallow_zero(&self, val: &Expr) -> bool {
@@ -394,8 +417,6 @@ impl ChecksolContextInternal for crate::Context {
         if bela_result_checkers::closed_residual_nonzero(val) {
             return Ok(Some(false));
         }
-        // Preserve the strict numeric tolerance (a compatibility result,
-        // not a certificate that the exact residual is zero).
         let Ok(v) = self.evalf(val, 18, &EvalfOptions::default()) else {
             return Ok(Some(false));
         };
@@ -411,7 +432,10 @@ impl ChecksolContextInternal for crate::Context {
         }
         let a = self.func(Func::Abs, &[v])?;
         let lt = self.relational(Compound::StrictLessThan, &a, &self.float(1e-9))?;
-        Ok(Some(crate::set_node::is_true(&lt)))
+        let small = crate::set_node::is_true(&lt);
+        Ok(Some(
+            small && (has_float(val) || !self.has_value_other_than_zero(val)?),
+        ))
     }
     fn is_constant_wrt(&self, e: &Expr, wrt: &[Expr], simplify: bool) -> Result<bool> {
         if crate::assume::is_number(e) {

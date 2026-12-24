@@ -64,20 +64,23 @@ fn numeric_nan_is_not_a_zero_residual() {
 }
 
 #[test]
-fn numeric_prefilter_preserves_zero_tolerance() {
+fn only_floats_are_zero_below_a_tolerance() {
     let c = Context::new();
     let root = c.pow_(&c.int(2), &c.rational(1, 2).unwrap());
     for (denominator, expected) in [
         (1, false),
         (1_000_000, false),
         (1_000_000_000, false),
-        (2_000_000_000, true),
+        (3_000_000_000, true),
         (1_000_000_000_000, true),
     ] {
         let re = c.div_(&root, &c.int(denominator));
         let im = c.mul_(vec![c.imaginary_unit(), re.clone()]);
-        assert_eq!(c.numerically_zero(&re).unwrap(), Some(expected));
-        assert_eq!(c.numerically_zero(&im).unwrap(), Some(expected));
+        for exact in [&re, &im] {
+            assert_eq!(c.numerically_zero(exact).unwrap(), Some(false));
+            let float = c.mul_(vec![c.float(1.5), exact.clone()]);
+            assert_eq!(c.numerically_zero(&float).unwrap(), Some(expected));
+        }
     }
     assert_eq!(c.numerically_zero(&c.zero()).unwrap(), Some(true));
 }

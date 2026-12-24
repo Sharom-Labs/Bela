@@ -13,7 +13,6 @@ use num_traits::Signed;
 
 use super::SolveFlags;
 use super::single::power_exp_hints;
-use crate::checksol::CheckOpts;
 use crate::error::{Error, Result};
 use crate::expr::{Expr, Func, Node, Special};
 use crate::number::{Integer, Number};
@@ -445,7 +444,7 @@ impl SolveTsolveContextInternal for crate::Context {
         }
         for s in check {
             let sol1 = [(sym.clone(), s.clone())];
-            let mut ok = self.checksol(eq, &sol1, CheckOpts::default())?;
+            let mut ok = self.solves_numerically(eq, &sol1)?;
             if ok.is_none() {
                 ok = self.equals(&self.subs(eq, sym, &s)?, &self.zero())?;
             }
@@ -464,7 +463,7 @@ impl SolveTsolveContextInternal for crate::Context {
     fn tsolve_equal(&self, a: &Expr, b: &Expr) -> Result<Option<bool>> {
         let u = self.dummy(None, &[], None)?;
         let e = self.sub(a, &u)?;
-        let r = self.checksol(&e, &[(u, b.clone())], CheckOpts::default())?;
+        let r = self.solves_numerically(&e, &[(u, b.clone())])?;
         if r.is_none() {
             let opts = crate::build::simplification_options::NsimplifyOpts::default();
             if self.nsimplify(a, &opts)? != self.nsimplify(b, &opts)? {
@@ -604,7 +603,7 @@ impl SolveTsolveContextInternal for crate::Context {
             let ns = self.nsimplify(s, &opts)?;
             if ns != *s && self.count_ops(&ns) <= self.count_ops(s) {
                 let mut ok =
-                    self.checksol(eq, &[(sym.clone(), ns.clone())], CheckOpts::default())?;
+                    self.solves_numerically(eq, &[(sym.clone(), ns.clone())])?;
                 if ok.is_none() {
                     ok = self.equals(&self.subs(eq, sym, &ns)?, &self.zero())?;
                 }
