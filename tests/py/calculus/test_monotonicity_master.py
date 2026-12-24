@@ -151,8 +151,8 @@ def test_nearby_continuous_and_parameter_controls():
     assert is_decreasing(1) is True
     assert is_strictly_increasing(1) is False
     assert is_strictly_decreasing(1) is False
-    # Keep 1.14's stationary-point criterion, not an unrelated calculus fix.
-    assert is_monotonic(x**3, S.Reals) is False
+    # 1.14 takes any zero of the derivative for a turning point.
+    assert is_monotonic(x**3, S.Reals) is True
     with pytest.raises(NotImplementedError, match="multivariate"):
         is_monotonic(x**2 + y + 1)
 

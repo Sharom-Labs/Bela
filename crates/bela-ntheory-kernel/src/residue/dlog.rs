@@ -528,6 +528,38 @@ pub fn discrete_log_pohlig_hellman(
     Ok(crt(&ms, &l).map(|r| r.0).unwrap_or_default())
 }
 
+/// [`discrete_log`] for a base that has a factor in common with `n`. With
+/// `n = m*s`, where `m` has no factor in common with `b` and `s` divides
+/// `b**k`, an exponent from `k` on needs only `s | a` and the logarithm modulo
+/// `m`; the few below `k` are tried.
+fn discrete_log_common_factor(n: &BigInt, a: &BigInt, b: &BigInt) -> NResult<BigInt> {
+    let (a, b) = (a.mod_floor(n), b.mod_floor(n));
+    let mut m = n.clone();
+    loop {
+        let common = b.gcd(&m);
+        if common.is_one() {
+            break;
+        }
+        m /= common;
+    }
+    let s = n / &m;
+    let mut k = BigInt::zero();
+    let mut power = BigInt::one();
+    while !(&power % &s).is_zero() {
+        if power == a {
+            return Ok(k);
+        }
+        power = (power * &b) % n;
+        k += 1;
+    }
+    if !(&a % &s).is_zero() {
+        return Err(NO_LOG.into());
+    }
+    let inverse = invert(&(&power % &m), &m).ok_or(NO_LOG)?;
+    let rest = discrete_log(&m, &((a * inverse) % &m), &(b % &m), None)?;
+    Ok(k + rest)
+}
+
 /// `discrete_log(n, a, b, order, prime_order)`: the least `x >= 0` with
 /// `b**x = a (mod n)`.
 pub fn discrete_log(n: &BigInt, a: &BigInt, b: &BigInt, order: Option<&BigInt>) -> NResult<BigInt> {
@@ -547,6 +579,9 @@ fn discrete_log_with(
     }
     if n.is_one() {
         return Ok(BigInt::zero());
+    }
+    if order.is_none() && !b.gcd(n).is_one() {
+        return discrete_log_common_factor(n, a, b);
     }
     let mut order_factors: Option<Vec<(BigInt, u64)>> = None;
     let order = match order {

@@ -14,6 +14,15 @@ pub use storage::MatrixStorage;
 pub use stored_iterator::{StoredIterator, StoredRepresentation};
 pub use structure::{ElementaryOp, permutation_map};
 
+/// The number of entries of a `rows` x `cols` matrix, which are stored one by
+/// one, zeros too; `OverflowError` for more than can be stored.
+pub fn entry_count(rows: usize, cols: usize) -> crate::Result<usize> {
+    const MOST: usize = 1 << 27;
+    rows.checked_mul(cols)
+        .filter(|n| *n <= MOST)
+        .ok_or_else(|| Error::Overflow(format!("a matrix of {rows} x {cols} entries is too large")))
+}
+
 /// Check that every entry comes from the same certified orthogonal value,
 /// in its original ordering or transposed. The first entry is only a hint:
 /// arbitrary dense matrices may contain individual entries of such a value.

@@ -231,11 +231,8 @@ impl<'a> PrettyPrinter<'a> {
 
     /// `_print(e)`.
     pub fn print(&mut self, e: &Expr) -> Pict {
-        crate::recursion::nested_n_or(
-            crate::recursion::PRINT_WEIGHT,
-            || Pict::atom(""),
-            || self.print_guarded(e),
-        )
+        // The work grows with the cube of the depth.
+        crate::recursion::nested_n_or(4, || Pict::atom(""), || self.print_guarded(e))
     }
 
     fn print_guarded(&mut self, e: &Expr) -> Pict {

@@ -37,6 +37,7 @@ pub(crate) mod definite;
 pub(crate) mod digamma;
 pub mod direct;
 pub(crate) mod exceptions;
+pub(crate) mod gaps;
 pub(crate) mod harmonic;
 pub mod hypergeometric;
 mod illegal;
@@ -560,7 +561,7 @@ impl SummationsContextInternal for crate::Context {
                     }
                     return self.limits_new_(Compound::Sum, &f, limits[n..].to_vec(), 1);
                 }
-                Some(newf) => f = newf,
+                Some(newf) => f = gaps::closed(self, &f, &[i, a, b], newf)?,
             }
         }
         if deep && !matches!(f.node(), Node::Func(Func::Piecewise, _)) {

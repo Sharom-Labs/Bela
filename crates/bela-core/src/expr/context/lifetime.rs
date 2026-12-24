@@ -39,15 +39,16 @@ impl Drop for NodeInner {
             VARIANTS.fetch_sub(1, Relaxed);
         }
         // Release children iteratively, so dropping a deep expression can't
-        // overflow the stack. If thread-locals are gone (thread exit), fall
-        // back to ordinary recursive drop.
-        let Ok(()) = PENDING_DROPS.try_with(|_| ()) else {
-            return;
-        };
+        // overflow the stack. If thread-locals are gone (thread exit), drop
+        // them recursively, with more stack when little is left.
         let mut children = self.node.take_children();
         if let Some(a) = anchor {
             children.push(a);
         }
+        let Ok(()) = PENDING_DROPS.try_with(|_| ()) else {
+            crate::recursion::with_stack_at_exit(|| drop(children));
+            return;
+        };
         if children.is_empty() {
             return;
         }

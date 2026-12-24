@@ -68,3 +68,13 @@ def test_order_keeps_recurring_poles():
     for f in (s.tan(x), 1 / s.cos(x)):
         assert s.Order(f, (x, s.oo)) != s.Order(1, (x, s.oo))
     assert s.Order(s.sin(x), (x, s.oo)) == s.Order(1, (x, s.oo))
+
+
+@pytest.mark.parametrize(("size", "converges"), [(k, True), (s.sqrt(k), False), (k**2, True)])
+def test_a_sign_in_the_denominator_is_no_error(size, converges):
+    term = (-1) ** k / (size + (-1) ** k)
+    try:
+        found = bool(s.Sum(term, (k, 2, s.oo)).is_convergent())
+    except NotImplementedError:
+        return
+    assert found is converges

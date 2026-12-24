@@ -465,7 +465,10 @@ impl RootContextInternal for crate::Context {
             let args = sympy_args(e);
             let mut new: Option<Vec<Expr>> = None;
             for (i, a) in args.iter().enumerate() {
-                let c = self.nonalg_subs_dummies(a, dummies, memo);
+                let c = crate::recursion::nested_or(
+                    || a.clone(),
+                    || self.nonalg_subs_dummies(a, dummies, memo),
+                );
                 if c == *a {
                     continue;
                 }

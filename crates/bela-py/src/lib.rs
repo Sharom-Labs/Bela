@@ -96,6 +96,7 @@ pub(crate) mod matching;
 mod matrices;
 mod multipledispatch;
 mod native;
+mod nesting;
 mod ntheory;
 mod numbers;
 mod polymatrix;

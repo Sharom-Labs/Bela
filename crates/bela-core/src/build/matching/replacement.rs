@@ -131,7 +131,7 @@ impl Context {
         if let Some(done) = memo.as_ref().and_then(|m| m.get(&e.id())) {
             return Ok(done.clone());
         }
-        let rv = self.replace_walk_node(e, simultaneous, f, memo)?;
+        let rv = crate::recursion::nested(|| self.replace_walk_node(e, simultaneous, f, memo))??;
         if let Some(m) = memo {
             m.insert(e.id(), rv.clone());
         }

@@ -8,13 +8,13 @@
 //! value's class. Strings are parsed by `sympy_bela.parsing.sympy_parser`.
 
 use crate::attr::AttrExt as _;
+use bela_core::Expr;
 use pyo3::IntoPyObjectExt;
 use pyo3::exceptions::PyTypeError;
 use pyo3::intern;
 use pyo3::prelude::*;
 use pyo3::sync::PyOnceLock;
 use pyo3::types::{PyBool, PyComplex, PyDict, PyFloat, PyInt, PyList, PyString, PyTuple, PyType};
-use bela_core::Expr;
 
 use super::core_attr;
 use crate::{PyExpr, evaluating};
@@ -131,6 +131,7 @@ pub(crate) fn convert_with<'py>(
         if is_inline(&conv) {
             return number(a);
         }
+        let _level = crate::nesting::Level::enter(a.py())?;
         return conv.call1((a,));
     }
     convert_other(a, &cls, opts)
@@ -317,6 +318,7 @@ pub(crate) fn convert_other<'py>(
         return Err(sympify_error(py, a, None));
     }
     if iterable(a)? {
+        let _level = crate::nesting::Level::enter(py)?;
         let elems = Options {
             strict: false,
             ..opts.clone()

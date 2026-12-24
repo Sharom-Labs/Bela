@@ -60,14 +60,19 @@ impl Context {
     pub fn as_content_primitive_r(&self, e: &Expr, radical: bool, clear: bool) -> (Expr, Expr) {
         if matches!(e.node(), Node::Add(_) | Node::Mul(_) | Node::Pow(_)) {
             let dummies = crate::expr::dummy_count();
-            super::memo::memoized_checked(
-                &CONTENT_PRIMITIVE,
-                16384,
-                self,
-                e,
-                (radical, clear),
-                || self.as_content_primitive_uncached(e, radical, clear),
-                |_| crate::expr::dummy_count() == dummies,
+            crate::recursion::nested_or(
+                || (self.one(), e.clone()),
+                || {
+                    super::memo::memoized_checked(
+                        &CONTENT_PRIMITIVE,
+                        16384,
+                        self,
+                        e,
+                        (radical, clear),
+                        || self.as_content_primitive_uncached(e, radical, clear),
+                        |_| crate::expr::dummy_count() == dummies,
+                    )
+                },
             )
         } else {
             self.as_content_primitive_uncached(e, radical, clear)

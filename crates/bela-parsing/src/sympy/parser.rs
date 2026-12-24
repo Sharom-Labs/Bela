@@ -692,7 +692,12 @@ impl<'a> Parser<'a> {
         }
     }
 
+    /// Every nesting (parentheses, signs, powers, calls) comes through here.
     fn unary(&mut self) -> Result<Val, Fail> {
+        crate::recursion::nested(|| self.signed())?
+    }
+
+    fn signed(&mut self) -> Result<Val, Fail> {
         match self.peek_op() {
             Some("√") => {
                 self.pos += 1;

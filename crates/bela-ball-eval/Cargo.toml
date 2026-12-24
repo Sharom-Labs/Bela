@@ -12,6 +12,7 @@ workspace = true
 [dependencies]
 bela-core.workspace = true
 bela-ball.workspace = true
+bela-par.workspace = true
 
 [dev-dependencies]
 proptest = "1.11.0"

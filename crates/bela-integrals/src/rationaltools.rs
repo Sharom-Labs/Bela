@@ -108,6 +108,12 @@ pub trait RationaltoolsContext {
     fn log_to_real(&self, h: &Poly, q: &Poly, x: &Expr, t: &Expr) -> Result<Option<Expr>>;
 }
 
+/// The work the real form of a logarithmic part may take.
+const REAL_FORM_WORK: u64 = 700_000;
+
+/// The part of it for the logarithm of one pair of conjugate roots.
+const AT_A_ROOT_WORK: u64 = 100_000;
+
 impl RationaltoolsContext for crate::Context {
     fn ratint(&self, f: &Expr, x: &Expr, flags: &RatintFlags) -> Result<Expr> {
         // The logarithmic part tests resultants for zero, which rounding
@@ -211,15 +217,7 @@ impl RationaltoolsContext for crate::Context {
             let mut eps = vec![];
             for (h, q) in &l {
                 let (_, h) = self.poly_primitive(h)?;
-                let r = if real {
-                    self.log_to_real(&h, q, x, &t)?
-                } else {
-                    None
-                };
-                eps.push(match r {
-                    Some(r) => r,
-                    None => self.ratint_rootsum(q, &h, &t)?,
-                });
+                eps.push(self.log_part(&h, q, x, &t, real)?);
             }
             result = self.add_(vec![result, self.add_(eps)]);
         }
@@ -491,8 +489,18 @@ impl RationaltoolsContext for crate::Context {
             let m: ExprMap<Expr> = [(u.clone(), r_u.clone()), (v.clone(), r_v.clone())]
                 .into_iter()
                 .collect();
-            let ap = self.rat_poly_x(&self.xreplace_one(&a, &m), x)?;
-            let bp = self.rat_poly_x(&self.xreplace_one(&b, &m), x)?;
+            let (pair, used) = bela_par::work::limited(AT_A_ROOT_WORK, || -> Result<_> {
+                Ok((
+                    self.rat_poly_x(&self.xreplace_one(&a, &m), x)?,
+                    self.rat_poly_x(&self.xreplace_one(&b, &m), x)?,
+                ))
+            });
+            if used.is_none() {
+                // The rest would take far longer still.
+                bela_par::work::charge(REAL_FORM_WORK as usize);
+                return Ok(None);
+            }
+            let (ap, bp) = pair?;
             let ab = self.poly_add(&self.poly_pow(&ap, 2), &self.poly_pow(&bp, 2))?;
             let ab = self.poly_as_expr(&ab);
             result.push(self.mul_(vec![r_u, self.func_(Func::Log, vec![ab])]));
@@ -543,6 +551,9 @@ pub(crate) trait RationaltoolsContextInternal {
     ) -> Result<Option<Expr>>;
     /// `symbol.as_dummy()`: a Dummy with the name and assumptions of `s`.
     fn as_dummy_symbol(&self, s: &Expr) -> Result<Expr>;
+    /// The sum of `t*log(h)` over the roots `t` of `q`, in real functions if
+    /// `real` and if that form isn't too large.
+    fn log_part(&self, h: &Poly, q: &Poly, x: &Expr, t: &Expr, real: bool) -> Result<Expr>;
     /// `RootSum(q, Lambda(t, t*log(h)), quadratic=True)`.
     fn ratint_rootsum(&self, q: &Poly, h: &Poly, t: &Expr) -> Result<Expr>;
     /// `_include_sign(c, sqf)`: a negative real content goes into the first
@@ -667,6 +678,38 @@ impl RationaltoolsContextInternal for crate::Context {
             Node::Symbol(sym) => self.dummy(Some(sym.name()), sym.given(), None),
             _ => Err(Error::InvalidArgument(format!("{s} is not a symbol"))),
         }
+    }
+    fn log_part(&self, h: &Poly, q: &Poly, x: &Expr, t: &Expr, real: bool) -> Result<Expr> {
+        if !real {
+            return self.ratint_rootsum(q, h, t);
+        }
+        // Residues in nested radicals can make the real form so large that
+        // it is never done.
+        let (form, used) = bela_par::work::limited(REAL_FORM_WORK, || self.log_to_real(h, q, x, t));
+        if used.is_some() {
+            return match form? {
+                Some(form) => Ok(form),
+                None => self.ratint_rootsum(q, h, t),
+            };
+        }
+        let _ = crate::build::take_pending_error();
+        // The roots of each factor alone may have a short form.
+        let (_, factors) = self.poly_factor_list_pub(q)?;
+        if factors.len() < 2 {
+            return self.ratint_rootsum(q, h, t);
+        }
+        let mut parts = vec![];
+        for (factor, _) in &factors {
+            let mut terms = vec![];
+            for (m, c) in self.poly_terms(h) {
+                let c = self.poly_rem(&self.poly_new(&c, &q.gens, None)?, factor)?;
+                let power = self.pow_(x, &self.int(m[0] as i64));
+                terms.push(self.mul_(vec![self.poly_as_expr(&c), power]));
+            }
+            let h = self.rat_poly_x(&self.add_(terms), x)?;
+            parts.push(self.log_part(&h, factor, x, t, real)?);
+        }
+        Ok(self.add_(parts))
     }
     fn ratint_rootsum(&self, q: &Poly, h: &Poly, t: &Expr) -> Result<Expr> {
         let body = self.mul_(vec![

@@ -158,9 +158,22 @@ fn ask_cold(e: &Expr, fact: Fact) -> Option<bool> {
     let _profile = crate::build::memo::profile::sympy();
     #[cfg(test)]
     if structural_reference::active() {
-        return crate::recursion::nested_or(|| None, || structural_reference::cold(e, fact));
+        return crate::recursion::light_or(|| None, || structural_reference::cold(e, fact));
     }
-    crate::recursion::nested_or(|| None, || structural::cold(e, fact))
+    let ask = |e: &Expr| {
+        crate::ext::certified_sign::for_a_fact(|| {
+            crate::recursion::light_or(|| None, || structural::cold(e, fact))
+        })
+    };
+    if let Some(answer) = crate::recursion::attempt(|| ask(e)) {
+        return answer;
+    }
+    // Too deep: from the inside out, each part finds the facts of its own
+    // parts in the cache.
+    for part in crate::traverse::post_order_objects(std::slice::from_ref(e)) {
+        crate::recursion::attempt(|| ask(&part))?;
+    }
+    crate::recursion::attempt(|| ask(e)).flatten()
 }
 
 /// Compound nodes kept alive after their first fact query.
@@ -219,6 +232,7 @@ pub(crate) fn clear_retained() {
     drop(ring);
     monotonic::clear_dummies();
     handlers::clear_memo();
+    crate::ext::certified_sign::clear_memo();
 }
 
 /// A view for querying the facts of an expression, one method per fact.

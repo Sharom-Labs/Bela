@@ -37,9 +37,9 @@ pub const MAX_DEPTH: u32 = 1000;
 #[cfg(target_family = "wasm")]
 pub const MAX_DEPTH: u32 = 160;
 
-/// The weight of a printer level: SymPy's printers fail at a depth of
-/// about 250.
-pub const PRINT_WEIGHT: u32 = 4;
+/// What an ordinary level counts for. A level of a [`light`] walk counts for
+/// 1, so that such a walk can go to `MAX_DEPTH * LEVEL` levels.
+const LEVEL: u32 = 20;
 
 /// Grow the stack when less than this is left...
 const RED_ZONE: usize = 256 * 1024;
@@ -53,6 +53,8 @@ struct State {
     depth: Cell<u32>,
     /// How often the limit was hit (see [`trips`]).
     trips: Cell<u64>,
+    /// Whether a function runs in [`attempt`].
+    attempting: Cell<bool>,
     /// Set when the limit is hit, until the outermost level is left: the
     /// result is lost, so every guarded function fails at once instead of
     /// going on with what was cut short (which can take exponential time
@@ -67,6 +69,7 @@ thread_local! {
         State {
             depth: Cell::new(0),
             trips: Cell::new(0),
+            attempting: Cell::new(false),
             abort: Cell::new(false),
             #[cfg(target_os = "macos")]
             main_stack: std::cell::OnceCell::new(),
@@ -128,7 +131,7 @@ impl Drop for Level {
 /// enter the normal guard to preserve abort and deferred-error behavior.
 #[inline]
 pub fn can_enter() -> bool {
-    STATE.with(|s| s.depth.get() < MAX_DEPTH && !s.abort.get()) && !bela_par::work::stop()
+    STATE.with(|s| s.depth.get() < MAX_DEPTH * LEVEL && !s.abort.get()) && !bela_par::work::stop()
 }
 
 /// Run one level of a recursive function, or fail with `RecursionError`
@@ -138,10 +141,18 @@ pub fn nested<R>(f: impl FnOnce() -> R) -> Result<R> {
     nested_n(1, f)
 }
 
-/// [`nested`] for a level that counts as `weight` levels: SymPy's
-/// printers, say, take several Python frames a level, so they fail at a
-/// smaller depth.
+/// [`nested`] for a level that counts as `weight` levels.
 pub fn nested_n<R>(weight: u32, f: impl FnOnce() -> R) -> Result<R> {
+    enter(weight * LEVEL, f)
+}
+
+/// [`nested`] for a walk that does little at each level (printing,
+/// substitution, differentiation, facts), and so can go deeper.
+pub fn light<R>(f: impl FnOnce() -> R) -> Result<R> {
+    enter(1, f)
+}
+
+fn enter<R>(weight: u32, f: impl FnOnce() -> R) -> Result<R> {
     bela_par::work::charge(1);
     if bela_par::work::stop() {
         return Err(Error::Unsupported(OUT_OF_WORK_MSG.into()));
@@ -153,7 +164,7 @@ pub fn nested_n<R>(weight: u32, f: impl FnOnce() -> R) -> Result<R> {
             return Err(false);
         }
         let d = s.depth.get();
-        if d + weight > MAX_DEPTH {
+        if d + weight > MAX_DEPTH * LEVEL {
             s.trips.set(s.trips.get() + 1);
             s.abort.set(true);
             return Err(true);
@@ -188,22 +199,84 @@ pub fn nested_n<R>(weight: u32, f: impl FnOnce() -> R) -> Result<R> {
     })
 }
 
+/// One level of a walk that can't fail and so has no limit, an ordering for
+/// example: it only gets more stack when little is left.
+#[inline]
+pub fn with_stack<R>(f: impl FnOnce() -> R) -> R {
+    #[cfg(target_os = "macos")]
+    if STATE.with(|s| {
+        s.main_stack
+            .get_or_init(macos::MainStack::current)
+            .as_ref()
+            .is_some_and(macos::MainStack::should_grow)
+    }) {
+        return stacker::grow(SEGMENT, f);
+    }
+    stacker::maybe_grow(RED_ZONE, SEGMENT, f)
+}
+
+/// [`with_stack`] for a thread whose thread-locals may be gone.
+pub(crate) fn with_stack_at_exit<R>(f: impl FnOnce() -> R) -> R {
+    stacker::maybe_grow(RED_ZONE, SEGMENT, f)
+}
+
 /// [`nested`] for functions that can't return an error: past the limit
 /// the error is deferred (raised when the result reaches the caller) and
 /// `fallback` is returned.
 pub fn nested_or<R>(fallback: impl FnOnce() -> R, f: impl FnOnce() -> R) -> R {
-    nested_n_or(1, fallback, f)
+    or_deferred(nested(f), fallback)
 }
 
 /// [`nested_or`] with a weight (see [`nested_n`]).
 pub fn nested_n_or<R>(weight: u32, fallback: impl FnOnce() -> R, f: impl FnOnce() -> R) -> R {
-    match nested_n(weight, f) {
-        Ok(r) => r,
-        Err(e) => {
-            crate::build::defer_error(e);
-            fallback()
+    or_deferred(nested_n(weight, f), fallback)
+}
+
+/// [`nested_or`] for a [`light`] level.
+pub fn light_or<R>(fallback: impl FnOnce() -> R, f: impl FnOnce() -> R) -> R {
+    or_deferred(light(f), fallback)
+}
+
+fn or_deferred<R>(result: Result<R>, fallback: impl FnOnce() -> R) -> R {
+    result.unwrap_or_else(|e| {
+        crate::build::defer_error(e);
+        fallback()
+    })
+}
+
+/// `f()` for a question whose answer may be "unknown": `None` if the nesting
+/// got too deep, without an error. Inside another `attempt`, or in a function
+/// that is itself close to the limit, the result belongs to that one:
+/// `Some(f())`.
+pub fn attempt<R>(f: impl FnOnce() -> R) -> Option<R> {
+    struct Attempt;
+    impl Drop for Attempt {
+        fn drop(&mut self) {
+            STATE.with(|s| s.attempting.set(false));
         }
     }
+    let own = STATE
+        .with(|s| !s.attempting.get() && !s.abort.get() && s.depth.get() <= MAX_DEPTH * LEVEL / 2)
+        && !crate::build::deferred_error_pending();
+    if !own {
+        return Some(f());
+    }
+    let before = trips();
+    let result = {
+        STATE.with(|s| s.attempting.set(true));
+        let _attempt = Attempt;
+        f()
+    };
+    if trips() == before {
+        return Some(result);
+    }
+    STATE.with(|s| s.abort.set(false));
+    if let Some(e) = crate::take_deferred_error()
+        && !is_recursion_error(&e)
+    {
+        crate::build::defer_error(e);
+    }
+    None
 }
 
 #[cfg(test)]

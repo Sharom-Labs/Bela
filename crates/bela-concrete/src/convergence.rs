@@ -685,7 +685,12 @@ impl ConvergenceContextInternal for crate::Context {
             Some(v) => v,
             None => self.symbol("x"),
         };
-        self.monotonicity(e, Monotonic::Decreasing, interval, &variable)
+        // Without an order of the values (`(-1)**k` in a denominator) the tests
+        // that need a decreasing term don't apply.
+        match self.monotonicity(e, Monotonic::Decreasing, interval, &variable) {
+            Err(Error::Type(_) | Error::InvalidArgument(_)) => Ok(None),
+            decreasing => decreasing,
+        }
     }
     fn conv_order_is_sharp(&self, term: &Expr, order: &Expr, k: &Expr) -> Result<bool> {
         let ratio = self.powsimp_e(&self.div_(term, order));

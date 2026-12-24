@@ -274,7 +274,10 @@ fn is_monotonic(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
     let v = variable(ctx, &e, &a.value(2), "is_monotonic")?;
     let i = domain(ctx, &a.value(1))?;
     let c = ctx.core;
-    Ok(Value::Bool(ctx.detached(|| c.is_monotonic(&e, &i, &v))?))
+    Ok(match ctx.detached(|| c.is_monotonic(&e, &i, &v))? {
+        Some(b) => Value::Bool(b),
+        None => Value::None,
+    })
 }
 
 /// `(f, symbol, domain)` of the `sympy.calculus.util` functions.

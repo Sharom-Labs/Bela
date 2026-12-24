@@ -101,14 +101,22 @@ pub trait PolyRationalContextInternal {
 impl PolyRationalContextInternal for crate::Context {
     fn together_full(&self, e: &Expr, deep: bool, fraction: bool) -> Expr {
         match e.node() {
-            Node::Number(_) | Node::Symbol(_) | Node::Special(_) => e.clone(),
-            Node::Func(..) | Node::Apply(..) if !deep => e.clone(),
+            Node::Number(_) | Node::Symbol(_) | Node::Special(_) => return e.clone(),
+            Node::Func(..) | Node::Apply(..) if !deep => return e.clone(),
+            _ => {}
+        }
+        let combined = || match e.node() {
             Node::Add(_) => {
+                let trips = crate::recursion::trips();
                 let terms: Vec<Expr> = self
                     .make_add_args(e)
                     .iter()
                     .map(|t| self.together_full(t, deep, fraction))
                     .collect();
+                if crate::recursion::trips() != trips {
+                    // The result is lost: don't work on it at every level.
+                    return e.clone();
+                }
                 bela_core::ext::simplify_residual::gcd_terms_list(self, &terms, fraction)
             }
             Node::Pow([b, x]) => {
@@ -131,6 +139,7 @@ impl PolyRationalContextInternal for crate::Context {
                 }
                 self.rebuild_or_defer(e.node(), args)
             }
-        }
+        };
+        crate::recursion::nested_or(|| e.clone(), combined)
     }
 }

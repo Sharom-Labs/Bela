@@ -96,7 +96,7 @@ fn symbol_memo_is_discarded_after_recursion_errors_and_panics() {
     let c = Context::new();
     let x = c.symbol("x");
     let mut e = x.clone();
-    for _ in 0..1200 {
+    for _ in 0..21_000 {
         e = c.func(Func::Sin, &[e]).unwrap();
     }
     let error = c.diff1(&e, &x).unwrap_err();

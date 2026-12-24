@@ -61,7 +61,12 @@ def test_integer_image_affine_match(source, domain):
         except Exception as error:  # noqa: BLE001 - compare the error
             return "err", type(error).__name__, str(error)
 
-    assert run(sympy_bela) == run(sympy), (source, domain)
+    actual, expected = run(sympy_bela), run(sympy)
+    if (source, domain) == ("Integer(2)", "S.Naturals"):
+        # SymPy builds a Range with the step 0; the image is one point.
+        assert expected[0] == "err"
+        expected = ("ok", "FiniteSet(Integer(2))")
+    assert actual == expected, (source, domain)
 
 
 @pytest.mark.parametrize(

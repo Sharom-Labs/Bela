@@ -144,7 +144,7 @@ pub trait CalculusSingularitiesContext {
     ) -> Result<Option<bool>>;
     /// `is_monotonic(expression, interval, variable)`: reject interior
     /// singularities, then check that the derivative has no zeros in `interval`.
-    fn is_monotonic(&self, e: &Expr, interval: &Expr, variable: &Expr) -> Result<bool>;
+    fn is_monotonic(&self, e: &Expr, interval: &Expr, variable: &Expr) -> Result<Option<bool>>;
 }
 
 impl CalculusSingularitiesContext for crate::Context {
@@ -257,19 +257,35 @@ impl CalculusSingularitiesContext for crate::Context {
         let pred = self.solveset_real_domain(&rel, variable, &self.reals())?;
         self.set_is_subset(interval, &pred)
     }
-    fn is_monotonic(&self, e: &Expr, interval: &Expr, variable: &Expr) -> Result<bool> {
+    fn is_monotonic(&self, e: &Expr, interval: &Expr, variable: &Expr) -> Result<Option<bool>> {
         if rounded_affine_monotonicity(self, e, Monotonic::Increasing, interval, variable).is_some()
         {
             // Rounding preserves order; a negative affine slope reverses it.
-            return Ok(true);
+            return Ok(Some(true));
         }
         if self.has_interior_singularities(e, interval, variable)? {
-            return Ok(false);
+            return Ok(Some(false));
         }
         let d = self.diff1(e, variable)?;
         let turning = self.solveset_real_domain(&d, variable, interval)?;
         let i = self.intersect2(interval, &turning)?;
-        Ok(crate::set_node::set_kind(&i) == Some(Compound::EmptySet))
+        if crate::set_node::set_kind(&i) == Some(Compound::EmptySet) {
+            return Ok(Some(true));
+        }
+        // A zero of the derivative is a turning point only if the sign changes.
+        if let Some(monotonic) = same_sign_between(self, &d, variable, interval, &i)? {
+            return Ok(Some(monotonic));
+        }
+        let increasing = self.monotonicity(e, Monotonic::Increasing, interval, variable)?;
+        if increasing == Some(true) {
+            return Ok(increasing);
+        }
+        let decreasing = self.monotonicity(e, Monotonic::Decreasing, interval, variable)?;
+        Ok(match (increasing, decreasing) {
+            (_, Some(true)) => Some(true),
+            (Some(false), Some(false)) => Some(false),
+            _ => None,
+        })
     }
 }
 
@@ -329,4 +345,57 @@ impl CalculusSingularitiesContextInternal for crate::Context {
         let interior_sings = self.intersect2(&interior, &sings)?;
         Ok(crate::set_node::set_kind(&interior_sings) != Some(Compound::EmptySet))
     }
+}
+
+/// Whether `d`, which has no zeros in `interval` but the finitely many `zeros`
+/// and no poles inside it, has the same sign between any two of them. `None`
+/// if the points can't be ordered or a sign is unknown.
+fn same_sign_between(
+    c: &crate::Context,
+    d: &Expr,
+    variable: &Expr,
+    interval: &Expr,
+    zeros: &Expr,
+) -> Result<Option<bool>> {
+    use crate::set_node::set_kind;
+    if !matches!(
+        set_kind(interval),
+        Some(Compound::Interval | Compound::Reals)
+    ) || set_kind(zeros) != Some(Compound::FiniteSet)
+    {
+        return Ok(None);
+    }
+    let (low, high) = (c.set_inf(interval)?, c.set_sup(interval)?);
+    let mut points = vec![low, high];
+    for zero in c.elements(zeros) {
+        // Behind the last point that is not above it.
+        let mut at = 0;
+        for (k, p) in points.iter().enumerate() {
+            match c.is_lt(zero, p) {
+                Some(true) => break,
+                Some(false) => at = k + 1,
+                None => return Ok(None),
+            }
+        }
+        points.insert(at.clamp(1, points.len() - 1), zero.clone());
+    }
+    let finite = |e: &Expr| crate::assume::facts(e).finite() == Some(true);
+    let mut signs = vec![];
+    for ends in points.windows(2) {
+        let (p, q) = (&ends[0], &ends[1]);
+        if p == q {
+            continue;
+        }
+        let between = match (finite(p), finite(q)) {
+            (true, true) => c.div_(&c.add2_(p, q), &c.int(2)),
+            (true, false) => c.add2_(p, &c.one()),
+            (false, true) => c.sub_(q, &c.one()),
+            (false, false) => c.zero(),
+        };
+        match crate::assume::facts(&c.subs_(d, variable, &between)?).positive() {
+            Some(sign) => signs.push(sign),
+            None => return Ok(None),
+        }
+    }
+    Ok(Some(signs.windows(2).all(|s| s[0] == s[1])))
 }

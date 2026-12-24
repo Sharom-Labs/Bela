@@ -272,7 +272,7 @@ impl Context {
         }
         let args = args
             .iter()
-            .map(|a| self.rewrite_(a, t))
+            .map(|a| crate::recursion::nested(|| self.rewrite_(a, t))?)
             .collect::<Result<Vec<_>>>()?;
         if let Some(r) = self.rewrite_rule(e, &args, t)? {
             return Ok(r);

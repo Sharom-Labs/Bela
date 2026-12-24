@@ -1,4 +1,9 @@
 use super::*;
+use num_bigint::BigInt;
+use num_traits::{One, Zero};
+
+/// The most bits of a power of a complex number that is multiplied out.
+const EXPANDED_POWER_BITS: u64 = 1 << 24;
 
 impl Context {
     /// `Add._eval_power`, for numeric `a + b*I` sums.
@@ -60,16 +65,6 @@ impl Context {
             }
             let d = Number::rational(dp, dq).unwrap();
             let pe = self.number(Number::Integer(ep.clone()));
-            // root = sqrt((D - r)/2)**p
-            let dm = d
-                .add(&r.neg())
-                .unwrap()
-                .mul(&Number::rational(Integer::ONE, Integer::Small(2)).unwrap())
-                .unwrap();
-            let root = self.pow_(
-                &self.pow_(&num(&dm), &self.rat(Integer::ONE, Integer::Small(2))),
-                &pe,
-            );
             // ((D + r)/|i| + sign(i)*I)**p, expanded
             let abs_i = if i.is_negative() { i.neg() } else { i.clone() };
             let re = d
@@ -84,30 +79,54 @@ impl Context {
                 )
                 .unwrap();
             let im = Number::int(if i.is_negative() { -1 } else { 1 });
-            let z = self.complex_int_power(&re, &im, &ep);
+            let z = self.complex_int_power(&re, &im, &ep)?;
+            // root = sqrt((D - r)/2)**p
+            let dm = d
+                .add(&r.neg())
+                .unwrap()
+                .mul(&Number::rational(Integer::ONE, Integer::Small(2)).unwrap())
+                .unwrap();
+            let root = self.pow_(
+                &self.pow_(&num(&dm), &self.rat(Integer::ONE, Integer::Small(2))),
+                &pe,
+            );
             return Some(self.mul_(vec![root, z]));
         }
         None
     }
 
-    /// `expand_multinomial((re + im*I)**k)` for an integer `k`.
-    fn complex_int_power(&self, re: &Number, im: &Number, k: &Integer) -> Expr {
-        let z = |a: &Number, b: &Number| {
-            let b = self.mul_(vec![self.number(b.clone()), self.imaginary_unit()]);
-            self.add_(vec![self.number(a.clone()), b])
-        };
-        let n = k.abs().to_u32().unwrap_or(1);
-        let (mut a, mut b) = (Number::one(), Number::zero());
-        for _ in 0..n {
-            let na = a.mul(re).unwrap().add(&b.mul(im).unwrap().neg()).unwrap();
-            let nb = a.mul(im).unwrap().add(&b.mul(re).unwrap()).unwrap();
-            (a, b) = (na, nb);
+    /// `expand_multinomial((re + im*I)**k)` for an integer `k`; `None` when the
+    /// result would have more than [`EXPANDED_POWER_BITS`].
+    fn complex_int_power(&self, re: &Number, im: &Number, k: &Integer) -> Option<Expr> {
+        let ((p, q), (r, s)) = (re.as_fraction()?, im.as_fraction()?);
+        let [p, q, r, s] = [p, q, r, s].map(|n| n.to_big());
+        // (a + b*I)/d
+        let (mut a, mut b, mut d) = (&p * &s, &r * &q, q * s);
+        let bits = a.bits().max(b.bits()).max(d.bits());
+        let mut n = k.to_i64()?.unsigned_abs();
+        if bits.checked_mul(n)? > EXPANDED_POWER_BITS {
+            return None;
         }
-        let w = z(&a, &b);
-        if k.is_negative() {
+        let (mut re, mut im, mut over) = (BigInt::one(), BigInt::zero(), BigInt::one());
+        while n > 0 {
+            if n & 1 == 1 {
+                (re, im) = (&re * &a - &im * &b, &re * &b + &im * &a);
+                over *= &d;
+            }
+            n >>= 1;
+            if n > 0 {
+                (a, b) = (&a * &a - &b * &b, (&a * &b) << 1);
+                d = &d * &d;
+            }
+        }
+        let over = Integer::from_big(over);
+        let part = |n: BigInt| Number::rational(Integer::from_big(n), over.clone());
+        let im = self.mul_(vec![self.number(part(im)?), self.imaginary_unit()]);
+        let w = self.add_(vec![self.number(part(re)?), im]);
+        Some(if k.is_negative() {
             self.pow_(&w, &self.int(-1))
         } else {
             w
-        }
+        })
     }
 }

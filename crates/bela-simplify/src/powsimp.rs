@@ -129,9 +129,19 @@ impl PowsimpContextInternal for crate::Context {
         if e.args().is_empty() {
             return e.clone();
         }
-        crate::build::memo::memoized(&POWSIMP, 16384, self, e, (deep, combine, force), || {
-            self.powsimp_uncached(e, deep, combine, force, y)
-        })
+        crate::recursion::nested_or(
+            || e.clone(),
+            || {
+                crate::build::memo::memoized(
+                    &POWSIMP,
+                    16384,
+                    self,
+                    e,
+                    (deep, combine, force),
+                    || self.powsimp_uncached(e, deep, combine, force, y),
+                )
+            },
+        )
     }
     fn powsimp_uncached(
         &self,

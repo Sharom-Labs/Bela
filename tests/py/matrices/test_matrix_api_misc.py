@@ -73,3 +73,21 @@ def test_print_nonzero_stdout_matches_reference(capfd, shape, kind):
     expected = capfd.readouterr().out
     assert matrix(sympy_bela).print_nonzero("ab") is None
     assert capfd.readouterr().out == expected
+
+
+def test_a_matrix_of_impossible_size_is_an_error():
+    from sympy_bela.sympy import Identity, Matrix, OneMatrix, SparseMatrix, eye, zeros
+
+    for size in (2**32, 2**33, 2**40):
+        for build in (
+            lambda n: SparseMatrix(n, n, {(0, 0): 1}),
+            lambda n: SparseMatrix.zeros(n, n),
+            lambda n: zeros(n, n),
+            eye,
+            lambda n: Matrix(n, n, lambda i, j: 0),
+            lambda n: Identity(n).as_explicit(),
+            lambda n: OneMatrix(n, n).as_explicit(),
+        ):
+            with pytest.raises(OverflowError):
+                build(size)
+    assert zeros(0, 2**40).shape == (0, 2**40)

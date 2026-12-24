@@ -355,7 +355,9 @@ impl Context {
         if args.is_empty() {
             return eq.clone();
         }
-        let rec = |x: &Expr, p: bool| self.unpolarify_rec(x, exponents_only, p);
+        let rec = |x: &Expr, p: bool| {
+            crate::recursion::nested_or(|| x.clone(), || self.unpolarify_rec(x, exponents_only, p))
+        };
         let rebuild = |new: Vec<Expr>| {
             self.rebuild(eq.node(), new).unwrap_or_else(|error| {
                 crate::build::defer_error(error);

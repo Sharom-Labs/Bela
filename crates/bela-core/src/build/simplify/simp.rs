@@ -22,6 +22,16 @@ pub(super) fn clear_memo() {
 impl Context {
     /// `e.as_numer_denom()`.
     pub fn as_numer_denom(&self, e: &Expr) -> (Expr, Expr) {
+        if e.args().is_empty() {
+            return self.as_numer_denom_uncached(e);
+        }
+        crate::recursion::nested_or(
+            || (e.clone(), self.one()),
+            || self.as_numer_denom_memoized(e),
+        )
+    }
+
+    fn as_numer_denom_memoized(&self, e: &Expr) -> (Expr, Expr) {
         // Callers that walk an expression ask again for every subterm
         // (`powsimp`, the sign handlers, `unrad`, domain construction).
         match e.node() {

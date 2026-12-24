@@ -214,7 +214,7 @@ impl Context {
             && !expr.has_opaque()
             && crate::recursion::can_enter();
         if !memo {
-            return crate::recursion::nested(|| {
+            return crate::recursion::light(|| {
                 self.derivative_guarded(expr, variable_count, evaluate)
             })?;
         }
@@ -229,7 +229,7 @@ impl Context {
         }
         let stamp = super::func::eval_stamp();
         let r =
-            crate::recursion::nested(|| self.derivative_guarded(expr, variable_count, evaluate))?;
+            crate::recursion::light(|| self.derivative_guarded(expr, variable_count, evaluate))?;
         if let Ok(d) = &r {
             if stamp.is_some() && super::func::eval_stamp() == stamp {
                 DERIVATIVE_MEMO.with(|m| {
@@ -434,7 +434,7 @@ impl Context {
         self.check(s)?;
         self.check_derivative_variable(s)?;
         let _symbols = DerivativeSymbolsScope::enter();
-        crate::recursion::nested(|| {
+        crate::recursion::light(|| {
             if self.derivative_is_independent(e, &[(s.clone(), self.one())])? {
                 return crate::ext::operations::zero_like(self, e).map(Some);
             }

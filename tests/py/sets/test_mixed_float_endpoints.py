@@ -89,4 +89,37 @@ def _test_same_as_sympy(src, sympy_reference):
     reference = sympy_reference.expected_value(case, lambda: run(sympy, src))
     # #26872's direct subset rules prove that equal closed singleton
     # intervals subtract to EmptySet, unlike 1.14's mixed-endpoint bug.
-    assert got == subset_secondary_expected(src, reference)
+    expected = subset_secondary_expected(src, reference)
+    if got == expected or not src.startswith("Complement(Interval"):
+        assert got == expected
+        return
+    # SymPy joins the parts on both sides of a removed point `[0, Float(0)]`
+    # again, though neither has the point.
+    kept = [_has(got, at) for at in PROBES]
+    first, second = src.removeprefix("Complement(").removesuffix(")").split(", Interval(")
+    second = f"Interval({second}"
+    assert kept == [_has(first, at) and not _has(second, at) for at in PROBES]
+    removed = eval(second.removeprefix("Interval"), {"Float": float})
+    assert removed[0] == removed[1]
+
+
+PROBES = [-0.5, 0, 0.5, 1, 1.5, 2, 2.5]
+
+
+def _has(src, at):
+    """Whether the number is in the set, by the order of numbers alone."""
+
+    def interval(a, b, lo, ro):
+        return (a < at if lo else a <= at) and (at < b if ro else at <= b)
+
+    names = {
+        "Interval": interval,
+        "Union": lambda *parts: any(parts),
+        "FiniteSet": lambda *points: at in points,
+        "EmptySet": False,
+        "Integer": int,
+        "Float": lambda value, precision=53: float(value),
+        "true": True,
+        "false": False,
+    }
+    return bool(eval(src, names))

@@ -370,7 +370,7 @@ fn diag(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
         )));
     }
     let core = ctx.core;
-    let mut flat = vec![core.zero(); rows * cols];
+    let mut flat = vec![core.zero(); bela_core::matrix_data::entry_count(rows, cols)?];
     for ((i, j), v) in entries {
         if i < rows && j < cols {
             flat[i * cols + j] = v;

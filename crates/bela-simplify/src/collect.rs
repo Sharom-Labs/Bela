@@ -267,7 +267,7 @@ impl CollectContextInternal for crate::Context {
         Ok(self.add_(terms))
     }
     fn collect_evaluated(&self, e: &Expr, syms: &[Expr], exact: bool) -> Result<Expr> {
-        match self.collect_run(e, syms, true, Some(exact))? {
+        match crate::recursion::nested(|| self.collect_run(e, syms, true, Some(exact)))?? {
             Ok(x) => Ok(x),
             Err(_) => unreachable!("evaluated"),
         }

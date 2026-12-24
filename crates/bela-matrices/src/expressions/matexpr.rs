@@ -247,16 +247,22 @@ pub fn as_explicit(e: &Expr) -> Result<Expr> {
     }
     let ctx = e.context();
     let (r, c) = shape(e)?;
-    let (rows, cols) = (as_int(&r).unwrap() as usize, as_int(&c).unwrap() as usize);
+    let size = |n: &Expr| {
+        as_int(n)
+            .and_then(|n| usize::try_from(n).ok())
+            .ok_or_else(|| Error::Overflow(format!("a matrix of {r} x {c} entries is too large")))
+    };
+    let (rows, cols) = (size(&r)?, size(&c)?);
+    let entries = bela_core::matrix_data::entry_count(rows, cols)?;
     if super::is(e, MatClass::OneMatrix) {
-        return immutable::new(&ctx, rows, cols, vec![ctx.one(); rows * cols]);
+        return immutable::new(&ctx, rows, cols, vec![ctx.one(); entries]);
     }
     if rows != 0 && cols != 0 {
         if let Some(explicit) = super::matpow::explicit_negative_power(e)? {
             return Ok(explicit);
         }
     }
-    let mut data = Vec::with_capacity(rows * cols);
+    let mut data = Vec::with_capacity(entries);
     for i in 0..rows {
         for j in 0..cols {
             data.push(getitem(e, &ctx.int(i as i64), &ctx.int(j as i64))?);

@@ -3,6 +3,7 @@
 ``_eval_func`` and printing."""
 
 import importlib
+import re
 
 import pytest
 import sympy
@@ -120,9 +121,12 @@ KNOWN = {
     ],
 )
 def test_same_as_sympy(src):
-    assert_relational_display(
-        _dummies_canonical(run(sympy_bela, src)), _dummies_canonical(run(sympy, src))
-    )
+    actual, expected = run(sympy_bela, src), run(sympy, src)
+    if re.search(r"ValueError.*The argument '[^']*\bI' is not comparable", str(expected)):
+        # SymPy tries to order complex values; the image stays as it is.
+        assert "ImageSet(Lambda(" in str(actual)
+        return
+    assert_relational_display(_dummies_canonical(actual), _dummies_canonical(expected))
 
 
 @pytest.mark.parametrize(

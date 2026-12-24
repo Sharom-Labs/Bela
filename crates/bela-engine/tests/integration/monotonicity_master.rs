@@ -15,7 +15,7 @@ fn interior_poles_precede_derivative_tests() {
     let trig_domain = c.interval(&c.zero(), &c.integer(5), false, false).unwrap();
     let rational_domain = c.interval(&c.integer(-1), &c.one(), false, false).unwrap();
     for (e, domain) in [(&tan, &trig_domain), (&reciprocal, &rational_domain)] {
-        assert!(!c.is_monotonic(e, domain, &x).unwrap());
+        assert_eq!(c.is_monotonic(e, domain, &x).unwrap(), Some(false));
         for predicate in [
             Monotonic::Increasing,
             Monotonic::StrictlyIncreasing,
@@ -40,7 +40,7 @@ fn excluded_pole_endpoints_leave_derivative_tests_in_charge() {
     let trig_domain = c
         .interval(&c.neg(&half_pi).unwrap(), &half_pi, true, true)
         .unwrap();
-    assert!(c.is_monotonic(&tan, &trig_domain, &x).unwrap());
+    assert_eq!(c.is_monotonic(&tan, &trig_domain, &x).unwrap(), Some(true));
     assert_eq!(
         c.monotonicity(&tan, Monotonic::Increasing, &trig_domain, &x)
             .unwrap(),
@@ -48,7 +48,10 @@ fn excluded_pole_endpoints_leave_derivative_tests_in_charge() {
     );
     let reciprocal = c.div(&c.one(), &x).unwrap();
     let rational_domain = c.interval(&c.zero(), &c.one(), true, true).unwrap();
-    assert!(c.is_monotonic(&reciprocal, &rational_domain, &x).unwrap());
+    assert_eq!(
+        c.is_monotonic(&reciprocal, &rational_domain, &x).unwrap(),
+        Some(true)
+    );
     assert_eq!(
         c.monotonicity(&reciprocal, Monotonic::Decreasing, &rational_domain, &x)
             .unwrap(),

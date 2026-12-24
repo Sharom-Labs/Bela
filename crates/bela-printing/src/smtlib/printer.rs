@@ -163,8 +163,7 @@ impl<'a> SmtlibPrinter<'a> {
 
     /// `_print(e)`.
     pub fn print(&mut self, e: &Expr) -> SmtResult<String> {
-        crate::recursion::nested_n(crate::recursion::PRINT_WEIGHT, || self.print_guarded(e))
-            .unwrap_or(Err(SmtError::RecursionError))
+        crate::recursion::light(|| self.print_guarded(e)).unwrap_or(Err(SmtError::RecursionError))
     }
 
     fn print_guarded(&mut self, e: &Expr) -> SmtResult<String> {

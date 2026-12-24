@@ -262,10 +262,12 @@ pub fn compare(a: &Expr, b: &Expr) -> Ordering {
         _ => {
             let (xa, ya) = (sympy_args_iter(a), sympy_args_iter(b));
             xa.len().cmp(&ya.len()).then_with(|| {
-                xa.zip(ya)
-                    .map(|(l, r)| compare(l, r))
-                    .find(|c| *c != Ordering::Equal)
-                    .unwrap_or(Ordering::Equal)
+                crate::recursion::with_stack(|| {
+                    xa.zip(ya)
+                        .map(|(l, r)| compare(l, r))
+                        .find(|c| *c != Ordering::Equal)
+                        .unwrap_or(Ordering::Equal)
+                })
             })
         }
     }

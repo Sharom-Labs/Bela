@@ -3,8 +3,9 @@ use super::creation::{Inputs, Reader, as_int, is_sequence};
 use super::protocol::{global, items, map_items};
 use crate::object::slot;
 use crate::{Ctx, Result, Value};
-use std::collections::HashMap;
 use bela_core::Error;
+use bela_core::matrix_data::entry_count;
+use std::collections::HashMap;
 type Smat = HashMap<(usize, usize), Value>;
 fn ve(message: impl Into<String>) -> crate::NativeError {
     Error::InvalidArgument(message.into()).into()
@@ -152,7 +153,7 @@ impl Reader<'_, '_> {
     }
     fn to_flat(&self, rows: usize, cols: usize, smat: Smat) -> Result<Inputs> {
         let zero = self.sympify(&Value::int(0))?;
-        let mut flat = vec![zero; rows * cols];
+        let mut flat = vec![zero; entry_count(rows, cols)?];
         for ((i, j), value) in smat {
             if i < rows && j < cols {
                 flat[i * cols + j] = value;

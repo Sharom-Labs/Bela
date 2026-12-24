@@ -10,7 +10,10 @@ impl Context {
         if args.is_empty() {
             return rv.clone();
         }
-        let new: Vec<Expr> = args.iter().map(|a| self.bottom_up(a, f)).collect();
+        let new: Vec<Expr> = args
+            .iter()
+            .map(|a| crate::recursion::nested_or(|| a.clone(), || self.bottom_up(a, f)))
+            .collect();
         let rv = if new != args {
             self.rebuild_or_defer(rv.node(), new)
         } else {
@@ -37,7 +40,12 @@ impl Context {
         }
         let new: Vec<Expr> = args
             .iter()
-            .map(|a| self.xreplace_transform(a, filter, func))
+            .map(|a| {
+                crate::recursion::nested_or(
+                    || a.clone(),
+                    || self.xreplace_transform(a, filter, func),
+                )
+            })
             .collect();
         if new == args {
             e.clone()

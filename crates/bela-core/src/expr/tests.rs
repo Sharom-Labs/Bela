@@ -56,6 +56,29 @@ fn deep_chain_drops_without_overflow() {
 }
 
 #[test]
+fn deep_chain_in_a_thread_local_drops_at_thread_exit() {
+    use std::cell::RefCell;
+    thread_local! {
+        static KEPT: RefCell<Vec<Expr>> = const { RefCell::new(Vec::new()) };
+    }
+    let ctx = Context::new();
+    let own = ctx.clone();
+    std::thread::spawn(move || {
+        // Before the first expression is dropped, so that the thread's queue
+        // of drops goes first.
+        KEPT.with_borrow_mut(|kept| kept.reserve(1));
+        let mut e = own.new_symbol("x");
+        for _ in 0..100_000 {
+            e = own.intern(Node::Func(Func::Sin, Box::new([e])));
+        }
+        KEPT.with_borrow_mut(|kept| kept.push(e));
+    })
+    .join()
+    .unwrap();
+    assert_eq!(ctx.len(), 0);
+}
+
+#[test]
 fn given_assumptions_make_equal_distinct_nodes() {
     use crate::assume::Fact::{Complex, Finite};
     let ctx = Context::new();

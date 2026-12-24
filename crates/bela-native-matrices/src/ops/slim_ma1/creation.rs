@@ -94,6 +94,7 @@ impl<'a, 'h> Reader<'a, 'h> {
         Ok(v)
     }
     pub fn tabulate(&self, rows: usize, cols: usize, f: &Value) -> Result<Vec<Value>> {
+        let entries = bela_core::matrix_data::entry_count(rows, cols)?;
         let cols = (0..cols)
             .map(|j| {
                 self.c
@@ -101,7 +102,7 @@ impl<'a, 'h> Reader<'a, 'h> {
                     .call_object(&self.sym, vec![Value::int_u64(j as u64)])
             })
             .collect::<Result<Vec<_>>>()?;
-        let mut flat = Vec::with_capacity(rows * cols.len());
+        let mut flat = Vec::with_capacity(entries);
         for i in 0..rows {
             let si = self
                 .c
