@@ -6,9 +6,13 @@ use num_complex::Complex64;
 use super::util::*;
 use crate::expr::{Context, Expr, Func, Node, Special};
 use crate::solve::SolveFlags;
+#[allow(unused_imports)]
+use bela_polytools::prelude::*;
 
 /// Values of the independent variable, and of the constants and parameters.
-const POINTS: [(i64, i64); 10] = [
+/// [`between_breaks`] adds others, so that these need not be on all sides of the
+/// points where the branch changes.
+const POINTS: [(i64, i64); 12] = [
     (2, 5),
     (19, 10),
     (-13, 10),
@@ -19,6 +23,8 @@ const POINTS: [(i64, i64); 10] = [
     (73, 10),
     (-91, 10),
     (201, 10),
+    (1003, 1),
+    (-997, 1),
 ];
 const CONSTANTS: [[(i64, i64); 2]; 4] = [
     // re, im, both in tenths
@@ -140,7 +146,8 @@ pub(super) fn fails_at(
     let there = residual(c, equation, func, solution)
         .and_then(|e| subs(c, &e, &func.args()[0], point).ok());
     let fails = there.is_some_and(|e| {
-        free(c, &e).is_empty() && (is_nonzero_number(&e) || nonzero_at(c, &e, func, &[(0, 1)], 1e-9, 1))
+        free(c, &e).is_empty()
+            && (is_nonzero_number(&e) || nonzero_at(c, &e, func, &[(0, 1)], 1e-9, 1))
     });
     let _ = crate::build::take_pending_error();
     fails
@@ -179,6 +186,58 @@ fn never_zero(c: &Context, e: &Expr, func: &Expr) -> bool {
     nonzero_at(c, e, func, &POINTS, 1e-7, REFUTED)
 }
 
+/// A point in each of the intervals between the real zeros of what `e` has
+/// below roots and logarithms, when these are polynomials in `x`: a branch
+/// changes only there.
+fn between_breaks(c: &Context, e: &Expr, x: &Expr) -> Vec<Expr> {
+    let mut breaks: Vec<f64> = vec![];
+    for n in crate::traverse::post_order(std::slice::from_ref(e)) {
+        let inner = match n.node() {
+            Node::Pow([base, p]) if crate::assume::facts(p).integer() != Some(true) => base,
+            Node::Func(Func::Log | Func::Abs | Func::Sign | Func::Arg, a) => &a[0],
+            _ => continue,
+        };
+        if !has(inner, x) {
+            continue;
+        }
+        let numerator = c.as_numer_denom(inner).0;
+        let Ok(p) = c.poly_new(&numerator, std::slice::from_ref(x), None) else {
+            continue;
+        };
+        if c.poly_degree(&p, 0).is_none_or(|d| d > 12) {
+            continue;
+        }
+        let Ok(roots) = c.poly_nroots(&p, 15, 50, true) else {
+            let _ = crate::build::take_pending_error();
+            continue;
+        };
+        for root in roots {
+            if let Some(z) = crate::numeric::complex_value_evalf_bounded(c, &root, 64)
+                && z.re.is_finite()
+                && z.im.abs() <= 1e-5 * (1.0 + z.re.abs())
+            {
+                breaks.push(z.re);
+            }
+        }
+    }
+    breaks.sort_by(f64::total_cmp);
+    breaks.dedup_by(|a, b| (*a - *b).abs() <= 1e-5 * (1.0 + b.abs()));
+    let (Some(&first), Some(&last)) = (breaks.first(), breaks.last()) else {
+        return vec![];
+    };
+    let mut points = vec![
+        first - 1.37 - 0.1 * first.abs(),
+        last + 1.37 + 0.1 * last.abs(),
+    ];
+    points.extend(breaks.windows(2).map(|w| w[0] + 0.45 * (w[1] - w[0])));
+    points
+        .into_iter()
+        .filter(|p| p.abs() < 1e12)
+        // Exact, for a residual without rounding.
+        .map(|p| rat(c, (p * 1024.0).round() as i64, 1024))
+        .collect()
+}
+
 /// Whether `e` is not zero wherever it has a value, at `enough` points.
 fn nonzero_at(
     c: &Context,
@@ -212,9 +271,13 @@ fn nonzero_at(
             }
             at.insert(s.clone(), value);
         }
-        for &(p, q) in points {
+        let mut places: Vec<Expr> = points.iter().map(|&(p, q)| rat(c, p, q)).collect();
+        if enough > 1 {
+            places.extend(between_breaks(c, &c.xreplace_one(e, &at), x));
+        }
+        for place in places {
             let mut at = at.clone();
-            at.insert(x.clone(), rat(c, p, q));
+            at.insert(x.clone(), place);
             let value = |e: &Expr| -> Option<Complex64> {
                 let e = c.xreplace_one(e, &at);
                 let z = crate::numeric::complex_value_evalf_bounded(c, &e, 64);
