@@ -264,7 +264,7 @@ impl ReduceContext for crate::Context {
         }
         let n = m.rows;
         let big = m.hstack(&Matrix::eye(self, n));
-        let (red, _) = self.matrix_rref_with(
+        let (red, pivots) = self.matrix_rref_with(
             &big,
             true,
             &mut super::NativeElimination {
@@ -272,7 +272,7 @@ impl ReduceContext for crate::Context {
                 zero: ZeroTest::IsZero,
             },
         )?;
-        if (0..red.rows).any(|j| self.is_zero_fact(red.get(j, j)) == Some(true)) {
+        if !pivots.iter().take(n).copied().eq(0..n) {
             return Err(MatrixError::NonInvertible(
                 "Matrix det == 0; not invertible.".into(),
             ));

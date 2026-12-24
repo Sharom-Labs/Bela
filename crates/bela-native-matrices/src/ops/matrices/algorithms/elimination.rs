@@ -116,6 +116,9 @@ impl EliminationPolicy for CallbackPolicy<'_, '_> {
             None => Value::None,
         })
     }
+    fn is_given(&self) -> bool {
+        self.zero.is_some()
+    }
     fn truth(&self, v: &Value) -> Result<bool> {
         self.ctx.truthy(v)
     }

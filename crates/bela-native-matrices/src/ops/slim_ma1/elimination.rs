@@ -38,6 +38,9 @@ impl EliminationPolicy for Policy<'_, '_> {
             .zero_test(self.default_zero, x)
             .map_or(Value::None, Value::Bool))
     }
+    fn is_given(&self) -> bool {
+        self.zero.is_some()
+    }
     fn truth(&self, v: &Value) -> std::result::Result<bool, PolicyError> {
         self.c.truthy(v).map_err(PolicyError)
     }

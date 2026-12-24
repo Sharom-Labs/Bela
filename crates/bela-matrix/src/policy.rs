@@ -9,6 +9,11 @@ pub trait EliminationPolicy {
     type Value;
     type Error: From<MatrixError>;
     fn test(&mut self, x: &Expr) -> Result<Self::Value, Self::Error>;
+    /// Whether the caller gave the test, so that it has a say also where the
+    /// answer is known without it.
+    fn is_given(&self) -> bool {
+        true
+    }
     fn truth(&self, v: &Self::Value) -> Result<bool, Self::Error>;
     fn eq(&self, v: &Self::Value, b: bool) -> Result<bool, Self::Error>;
     fn unknown(&self, v: &Self::Value) -> bool;
@@ -36,6 +41,9 @@ impl EliminationPolicy for NativeElimination<'_> {
     type Error = MatrixError;
     fn test(&mut self, x: &Expr) -> Result<Self::Value, Self::Error> {
         Ok(self.context.zero_test(self.zero, x))
+    }
+    fn is_given(&self) -> bool {
+        false
     }
     fn truth(&self, v: &Self::Value) -> Result<bool, Self::Error> {
         Ok(*v == Some(true))

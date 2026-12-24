@@ -73,6 +73,81 @@ pub(super) fn rref_sparse(
     Ok(pivots)
 }
 
+/// Gauss-Jordan elimination where an element other than zero may be zero as an
+/// expression: `vanishes` is asked before anything is divided by a pivot. Of
+/// the rows with a pivot in a column, the first is taken for which it says no;
+/// it is an error if only undecided ones are left.
+pub(super) fn rref_checked(
+    rows: &mut [BTreeMap<usize, Coef>],
+    ncols: usize,
+    dom: &Dom,
+    vanishes: &dyn Fn(&Coef) -> Result<bool>,
+) -> Result<Vec<usize>> {
+    let mut pivots = vec![];
+    let mut r = 0;
+    for col in 0..ncols {
+        let mut found = None;
+        let mut undecided = None;
+        // Short rows with a number for the pivot first: they fill in least.
+        let mut order: Vec<usize> = (r..rows.len()).collect();
+        order.sort_by_cached_key(|&i| {
+            let plain = rows[i].get(&col).is_some_and(|value| dom.is_one(value));
+            (!plain, rows[i].len())
+        });
+        for i in order {
+            let row = &mut rows[i];
+            let Some(value) = row.get(&col) else {
+                continue;
+            };
+            match vanishes(value) {
+                Ok(true) => {
+                    row.remove(&col);
+                }
+                Ok(false) => {
+                    found = Some(i);
+                    break;
+                }
+                Err(e) => undecided = Some(e),
+            }
+        }
+        let Some(p) = found else {
+            match undecided {
+                Some(e) => return Err(e),
+                None => continue,
+            }
+        };
+        rows.swap(r, p);
+        let inv = dom.exquo(&dom.one(), &rows[r][&col]).map_err(poly_err)?;
+        for value in rows[r].values_mut() {
+            *value = dom.mul(value, &inv);
+        }
+        let pivot = rows[r].clone();
+        for (i, row) in rows.iter_mut().enumerate() {
+            let Some(factor) = row.get(&col).filter(|_| i != r).cloned() else {
+                continue;
+            };
+            for (&j, value) in &pivot {
+                let product = dom.mul(&factor, value);
+                let updated = match row.get(&j) {
+                    Some(old) => dom.sub(old, &product),
+                    None => dom.neg(&product),
+                };
+                if j == col || updated.is_zero() {
+                    row.remove(&j);
+                } else {
+                    row.insert(j, updated);
+                }
+            }
+        }
+        pivots.push(col);
+        r += 1;
+        if r == rows.len() {
+            break;
+        }
+    }
+    Ok(pivots)
+}
+
 /// Domains whose elements have one normal form, so the reduced row echelon
 /// form does not depend on the order of the eliminations.
 fn canonical(dom: &Dom) -> bool {

@@ -11,7 +11,6 @@ CASES = [
     "Matrix([[x, 1], [2, y]]).cramer_solve(Matrix([1, 2]), det_method='bird')",
     "Matrix([[x, 1], [2, y]]).cramer_solve(Matrix([1, 2]), det_method='bareiss')",
     "Matrix([[x, 1], [2, y]]).cramer_solve(Matrix([1, 2]), det_method=lambda m: m.det())",
-    "Matrix([[1, 2], [2, 4]]).cramer_solve(Matrix([1, 2]))",
 ]
 
 
@@ -28,3 +27,10 @@ def run(M, src):
 @pytest.mark.parametrize("src", CASES)
 def test_cramer_pinv(src):
     assert run(sympy_bela, src) == run(sympy, src)
+
+
+# Intentional difference: docs/known-differences/elimination-divides-by-zeros-in-another-form.md
+# (SymPy returns nan).
+def test_cramer_of_a_singular_matrix():
+    source = "Matrix([[1, 2], [2, 4]]).cramer_solve(Matrix([1, 2]))"
+    assert run(sympy_bela, source) == "ERR NonInvertibleMatrixError"

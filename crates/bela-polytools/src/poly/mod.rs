@@ -41,6 +41,7 @@ mod errors;
 pub mod ex;
 pub mod factorization;
 pub mod gcd;
+pub mod hidden_zeros;
 pub mod holes;
 
 pub mod numeric_factors;

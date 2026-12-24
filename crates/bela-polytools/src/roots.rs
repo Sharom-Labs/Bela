@@ -672,6 +672,19 @@ impl RootsContextInternal for crate::Context {
         self.roots_of_poly_with(f, opts, false)
     }
     fn roots_of_poly_with(&self, f: &Poly, opts: RootsOpts, real_only: bool) -> Result<RootsRaw> {
+        use crate::poly::hidden_zeros::HiddenZerosContext as _;
+        let Some(f) = self.poly_without_hidden_lead(f)? else {
+            // No formula may divide by the leading coefficient.
+            return Ok(RootsRaw {
+                result: vec![],
+                literal_integers: vec![],
+                zeros: vec![],
+                rescale: None,
+                translate: None,
+                degree: self.deg(f),
+            });
+        };
+        let f = &f;
         let n = self.deg(f);
         if self.length(f) == 2 && n > 2 {
             let (con, dep) = self.as_independent_add(&self.poly_as_expr(f), &f.gens);

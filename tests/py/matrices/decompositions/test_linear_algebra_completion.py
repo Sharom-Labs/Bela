@@ -88,7 +88,33 @@ CASES = [
 @pytest.mark.parametrize("matrix,rhs", CASES)
 def test_lu_callback_comparison(matrix, rhs, method, predicate, immutable):
     args = matrix, rhs, method, predicate, immutable
-    assert evaluate(sympy_bela, *args) == evaluate(sympy, *args)
+    actual, expected = evaluate(sympy_bela, *args), evaluate(sympy, *args)
+    if actual != expected and predicate in ("default", "unknown", "zero"):
+        # Intentional difference: SymPy divides by an undecided zero, see
+        # docs/known-differences/elimination-divides-by-zeros-in-another-form.md
+        check_elimination(matrix, rhs, method, predicate)
+        return
+    assert actual == expected
+
+
+def check_elimination(matrix, rhs, method, predicate):
+    lib = sympy_bela
+    x = lib.Symbol("x")
+    a = lib.Matrix(eval(matrix, {"x": x, "R": lib.Rational}))
+    b = lib.Matrix(eval(rhs, {"x": x}))
+    zero = {"unknown": lambda e: None, "zero": lambda e: 0, "default": lambda e: e.is_zero}[predicate]
+    if method == "solve":
+        found = a.LUsolve(b, iszerofunc=zero)
+        assert (a * found - b).applyfunc(lib.simplify).is_zero_matrix
+        return
+    if method == "LUdecomposition":
+        lower, upper, swaps = a.LUdecomposition(iszerofunc=zero)
+    else:
+        both, swaps = a.LUdecomposition_Simple(iszerofunc=zero)
+        lower = lib.Matrix(a.rows, a.rows, lambda i, j: both[i, j] if i > j else int(i == j))
+        upper = lib.Matrix(a.rows, a.cols, lambda i, j: both[i, j] if i <= j else 0)
+    difference = lower * upper - a.permute_rows(swaps)
+    assert difference.applyfunc(lib.simplify).is_zero_matrix
 
 
 @pytest.mark.parametrize(

@@ -184,6 +184,14 @@ pub(crate) trait SolveLinsysContextInternal {
     /// extension=True)` (over `EX` when that raises `NotInvertible`), row
     /// reduced over the coefficient field.
     fn solve_lin_sys_exprs(&self, eqs: &[Expr], symbols: &[Expr]) -> Result<Option<Sol>>;
+    /// The same without looking for coefficients that are zero in another
+    /// form; `related` tells whether there may be any.
+    fn solve_lin_sys_over_field(
+        &self,
+        eqs: &[Expr],
+        symbols: &[Expr],
+        related: &std::cell::Cell<bool>,
+    ) -> Result<Option<Sol>>;
 }
 
 impl SolveLinsysContextInternal for crate::Context {
@@ -200,6 +208,43 @@ impl SolveLinsysContextInternal for crate::Context {
         Ok(eqs)
     }
     fn solve_lin_sys_exprs(&self, eqs: &[Expr], symbols: &[Expr]) -> Result<Option<Sol>> {
+        use crate::linsolve::LinsolveContext as _;
+        let related = std::cell::Cell::new(false);
+        let found = self.solve_lin_sys_over_field(eqs, symbols, &related);
+        if !related.get() || matches!(found, Err(crate::Error::Polynomial(_))) {
+            return found;
+        }
+        // The elimination that looks at each pivot. Its solution has the same
+        // value where the other one is right, which then keeps its form.
+        let checked: Option<Sol> = self.linsolve_eqs(eqs, symbols)?.map(|values| {
+            symbols
+                .iter()
+                .cloned()
+                .zip(values)
+                .filter(|(x, value)| x != value)
+                .collect()
+        });
+        if let (Ok(Some(out)), Some(checked)) = (&found, &checked)
+            && out.len() == checked.len()
+            && out.iter().all(|(x, _)| checked.iter().any(|(y, _)| x == y))
+        {
+            let mut regular = true;
+            for (_, value) in out {
+                let below = self.as_numer_denom(value).1;
+                regular &= below.is_one() || self.vanishes(&below)? == Some(false);
+            }
+            if regular {
+                return found;
+            }
+        }
+        Ok(checked)
+    }
+    fn solve_lin_sys_over_field(
+        &self,
+        eqs: &[Expr],
+        symbols: &[Expr],
+        related: &std::cell::Cell<bool>,
+    ) -> Result<Option<Sol>> {
         use bela_polys::rings::{PolyRing, SPoly};
         use bela_polys::solvers::{LinSol, LinSysError};
         use bela_polytools::bridge::expr_gen;
@@ -246,6 +291,9 @@ impl SolveLinsysContextInternal for crate::Context {
                 }
             }
         }
+        let may_hide = bela_polytools::poly::hidden_zeros::may_hide_zeros(&dom);
+        let circular = only_circular(eqs);
+        related.set(may_hide && !circular);
         let mut polys = polys;
         let paired = (dom.is_ex()
             || matches!(
@@ -260,6 +308,8 @@ impl SolveLinsysContextInternal for crate::Context {
         } else {
             None
         };
+        // It knows the identities, unless it gave up.
+        related.set(may_hide && !(circular && (!paired || exact.is_some())));
         let exact = match exact {
             Some(super::pythagorean_linsys::Exact::Inconsistent) => return Ok(None),
             Some(super::pythagorean_linsys::Exact::UnitCore(values)) => {
@@ -325,6 +375,37 @@ impl SolveLinsysContextInternal for crate::Context {
         }
         Ok(Some(out))
     }
+}
+
+/// Whether nothing in `eqs` can be related to anything else but by
+/// `sin(u)**2 + cos(u)**2 = 1` for symbols `u`, which the exact elimination
+/// knows.
+fn only_circular(eqs: &[Expr]) -> bool {
+    use crate::expr::{Compound, Func, Node};
+    use crate::number::Number;
+    let free = |e: &Expr| {
+        matches!(
+            e.node(),
+            Node::Symbol(_) | Node::Apply(..) | Node::Compound(Compound::Derivative, _)
+        )
+    };
+    let mut stack = eqs.to_vec();
+    let mut seen = crate::hash::ExprMap::default();
+    while let Some(e) = stack.pop() {
+        if free(&e) || seen.insert(e.clone(), ()).is_some() {
+            continue;
+        }
+        match e.node() {
+            Node::Number(_) => {}
+            Node::Add(_) | Node::Mul(_) => stack.extend(e.args().iter().cloned()),
+            Node::Pow(_) if matches!(e.args()[1].as_number(), Some(Number::Integer(_))) => {
+                stack.push(e.args()[0].clone());
+            }
+            Node::Func(Func::Sin | Func::Cos, u) if free(&u[0]) => {}
+            _ => return false,
+        }
+    }
+    true
 }
 
 /// The EX elimination's solution `out` of a system whose coefficients

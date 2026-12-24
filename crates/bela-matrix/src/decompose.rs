@@ -153,7 +153,7 @@ impl DecomposeContext for crate::Context {
                 (0..n).collect()
             };
             for i in order {
-                if falsy(m.get(i, i)) {
+                if falsy(m.get(i, i)) || j == 0 && self.vanishes_for_certain(m.get(i, i))? {
                     let msg = "Matrix must be non-singular.".to_string();
                     return Err(if upper {
                         MatrixError::Value(msg)

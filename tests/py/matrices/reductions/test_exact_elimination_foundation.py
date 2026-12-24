@@ -290,6 +290,14 @@ def test_callback_protocol(case, operation, mode, stored_sympy_reference):
         )
     else:
         expected = run(sympy, *args)
+    if mode == "unknown" and operation == "inv-GE" and actual != expected:
+        # Intentional difference: SymPy inverts a singular matrix, see
+        # docs/known-differences/elimination-divides-by-zeros-in-another-form.md
+        x, y = sympy.symbols("x y")
+        entries = [sympy.sympify(e, {"x": x, "y": y, "R": sympy.Rational}) for e in data]
+        assert sympy.simplify(sympy.Matrix(*shape, entries).det()) == 0
+        assert actual[:2] == ("error", "NonInvertibleMatrixError")
+        return
     assert actual == expected
 
 
@@ -473,7 +481,13 @@ def test_predicate_result_object_protocol(kind, operation):
             outcome = "error", type(e).__name__, e.args, e is error
         return outcome
 
-    assert evaluate(sympy_bela) == evaluate(sympy)
+    actual = evaluate(sympy_bela)
+    if (kind, operation) == ("none_equal", "inv"):
+        # The reduced form has zoo and nan in it, and only one pivot; SymPy
+        # takes its right half for the inverse.
+        assert actual[:2] == ("error", "NonInvertibleMatrixError")
+        return
+    assert actual == evaluate(sympy)
 
 
 def test_naive_lu_simplifier_callable_objects():

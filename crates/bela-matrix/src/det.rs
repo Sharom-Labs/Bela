@@ -291,12 +291,18 @@ impl DetContext for crate::Context {
             return Ok(none(nd));
         }
         let mut proven = vec![false; col.len()];
+        let mut nonzero = None;
         for (i, x) in col.iter().enumerate() {
-            if policy.unknown(&possible[i])
-                && self.elimination_equals_zero(x).map_err(P::Error::from)? == Some(true)
-            {
-                proven[i] = true;
-                nd.push((i, self.zero()));
+            if !policy.unknown(&possible[i]) {
+                continue;
+            }
+            match self.elimination_equals_zero(x).map_err(P::Error::from)? {
+                Some(true) => {
+                    proven[i] = true;
+                    nd.push((i, self.zero()));
+                }
+                Some(false) if nonzero.is_none() => nonzero = Some(i),
+                _ => {}
             }
         }
         let mut all_zero = true;
@@ -308,6 +314,9 @@ impl DetContext for crate::Context {
         }
         if all_zero {
             return Ok(none(nd));
+        }
+        if let Some(i) = nonzero {
+            return Ok(found(i, col[i].clone(), nd, true));
         }
         for (i, v) in possible.iter().enumerate() {
             if !proven[i] && policy.eq_none(v)? {
@@ -394,7 +403,7 @@ impl DetContext for crate::Context {
         m: &Matrix,
         rankcheck: bool,
     ) -> MResult<(Matrix, Vec<(usize, usize)>)> {
-        self.lu_decomposition_with_zero(m, rankcheck, &mut |e, _| Ok(self.is_zero_fact(e)))
+        self.lu_decomposition_with_zero(m, rankcheck, &mut |e, _| Ok(self.vanishes(e)?))
     }
     fn lu_decomposition_with_zero<E: From<MatrixError>>(
         &self,
@@ -405,7 +414,7 @@ impl DetContext for crate::Context {
         self.lu_with_zero(m, rankcheck, zero, false)
     }
     fn matrix_lu_solve(&self, m: &Matrix, rhs: &Matrix) -> MResult<Matrix> {
-        self.matrix_lu_solve_with_zero(m, rhs, &mut |e, _| Ok(self.is_zero_fact(e)), |e| e)
+        self.matrix_lu_solve_with_zero(m, rhs, &mut |e, _| Ok(self.vanishes(e)?), |e| e)
     }
     fn matrix_lu_solve_with_zero<E: From<MatrixError>>(
         &self,
@@ -462,7 +471,8 @@ impl DetContext for crate::Context {
         if rows > n {
             for i in n..rows {
                 for j in 0..b.cols {
-                    if zero(b.get(i, j), true)? != Some(true) {
+                    let left = b.get(i, j);
+                    if zero(left, true)? != Some(true) && !self.vanishing_divisor(left)? {
                         return Err(MatrixError::Value("The system is inconsistent.".into()).into());
                     }
                 }
@@ -592,7 +602,10 @@ impl DetContext for crate::Context {
             .map_err(P::Error::from)?;
         let zero = self.elimination_equals_zero(&d).map_err(P::Error::from)?;
         let mut singular = zero == Some(true);
-        if zero.is_none() {
+        let asked = p.is_given()
+            && !singular
+            && matches!(self.equals(&d, &self.zero()), Ok(None) | Err(crate::Error::Unsupported(_)));
+        if zero.is_none() || asked {
             let (r, _) = self
                 .matrix_rref_with(
                     m,
@@ -609,6 +622,9 @@ impl DetContext for crate::Context {
                     singular = true;
                     break;
                 }
+            }
+            if !singular && zero.is_none() {
+                self.vanishing_divisor(&d).map_err(P::Error::from)?;
             }
         }
         if singular {
@@ -630,15 +646,22 @@ impl DetContext for crate::Context {
         match method {
             "GE" => {
                 let n = m.rows;
-                let (r, _) = self.matrix_rref_with(&m.hstack(&Matrix::eye(self, n)), true, p)?;
-                for j in 0..r.rows {
-                    let v = p.test(r.get(j, j))?;
-                    if p.truth(&v)? {
-                        return Err(MatrixError::NonInvertible(
-                            "Matrix det == 0; not invertible.".into(),
-                        )
-                        .into());
+                let (r, pivots) = self.matrix_rref_with(&m.hstack(&Matrix::eye(self, n)), true, p)?;
+                let mut singular = !pivots.iter().take(n).copied().eq(0..n);
+                if p.is_given() {
+                    for j in 0..r.rows {
+                        let v = p.test(r.get(j, j))?;
+                        if p.truth(&v)? {
+                            singular = true;
+                            break;
+                        }
                     }
+                }
+                if singular {
+                    return Err(MatrixError::NonInvertible(
+                        "Matrix det == 0; not invertible.".into(),
+                    )
+                    .into());
                 }
                 Ok(r.slice(0..n, n..2 * n))
             }
@@ -759,9 +782,13 @@ pub(crate) trait DetContextInternal {
     /// `_det_laplace`: cofactor expansion along the first row.
     fn det_laplace(&self, m: &Matrix) -> Expr;
     fn det_laplace_rec(&self, m: &Matrix, memo: &mut hashbrown::HashMap<Vec<Expr>, Expr>) -> Expr;
-    /// The matrix pivot equals(0) protocol. Scalar equals now owns the
-    /// sampling and isolation of failed trials, as it does in SymPy.
+    /// Whether a pivot is zero for all values of its symbols.
     fn elimination_equals_zero(&self, e: &Expr) -> MResult<Option<bool>>;
+    /// The same for one to divide by, an error if it can't be told.
+    fn vanishing_divisor(&self, e: &Expr) -> MResult<bool>;
+    /// Whether a square matrix is regular beyond doubt at some values of its
+    /// symbols: its determinant isn't small against the size of its rows.
+    fn has_regular_values(&self, m: &Matrix) -> MResult<bool>;
     fn bareiss_with<P: super::EliminationPolicy>(
         &self,
         m: &Matrix,
@@ -830,15 +857,54 @@ impl DetContextInternal for crate::Context {
         solving: bool,
     ) -> Result<(Matrix, Vec<(usize, usize)>), E> {
         let zero = std::cell::RefCell::new(zero);
+        // What the given test leaves open the shared one decides.
+        let decided = |e: &Expr, known: Option<bool>| -> Result<Option<bool>, E> {
+            match known {
+                None => self.vanishes(e).map_err(|e| MatrixError::from(e).into()),
+                known => Ok(known),
+            }
+        };
         self.lu_kernel(
             m,
             rankcheck,
             solving,
             &mut |col| {
-                self.find_pivot_naive(col, &mut **zero.borrow_mut())
-                    .map(|p| (p, vec![]))
+                // The given test is asked once for each element.
+                let mut answers: crate::hash::ExprMap<Option<bool>> = Default::default();
+                let mut ask = |e: &Expr, truth: bool| -> Result<Option<bool>, E> {
+                    let answer = (*zero.borrow_mut())(e, truth)?;
+                    answers.insert(e.clone(), answer);
+                    Ok(answer)
+                };
+                let first = self.find_pivot_naive(col, &mut ask)?;
+                let Some((offset, _)) = first else {
+                    return Ok((None, vec![]));
+                };
+                let mut open = None;
+                for (i, v) in col.iter().enumerate().skip(offset) {
+                    let known = match answers.get(v) {
+                        Some(known) => *known,
+                        None => (*zero.borrow_mut())(v, false)?,
+                    };
+                    match decided(v, known)? {
+                        Some(false) => return Ok((Some((i, v.clone())), vec![])),
+                        None if open.is_none() => open = Some((i, v.clone())),
+                        _ => {}
+                    }
+                }
+                if solving && let Some((_, v)) = &open {
+                    self.vanishing_divisor(v)?;
+                }
+                Ok((open, vec![]))
             },
-            &mut |e| (*zero.borrow_mut())(e, true),
+            &mut |e| {
+                let answer = (*zero.borrow_mut())(e, true)?;
+                let known = decided(e, answer)?;
+                if solving && known.is_none() {
+                    self.vanishing_divisor(e)?;
+                }
+                Ok(known)
+            },
         )
     }
     fn lu_kernel<E: From<MatrixError>>(
@@ -1028,19 +1094,44 @@ impl DetContextInternal for crate::Context {
         value
     }
     fn elimination_equals_zero(&self, e: &Expr) -> MResult<Option<bool>> {
-        let (masked, _) = self.matrix_mask_elements(e)?;
-        let e = &masked;
-        match self.equals(e, &self.zero()) {
-            // The scalar API reports its unimplemented symbolic-constant test
-            // as Unsupported. In elimination this is precisely "undecided",
-            // and must reach the method-specific assumed-pivot/fallback path.
-            Err(crate::Error::Unsupported(s))
-                if s == "equals: a symbolic difference that may be constant" =>
-            {
-                Ok(None)
+        self.vanishes(e).map_err(MatrixError::from)
+    }
+    fn has_regular_values(&self, m: &Matrix) -> MResult<bool> {
+        let n = m.rows;
+        let Some(mut a) = self.values_somewhere(&m.data)? else {
+            return Ok(false);
+        };
+        // Rows of size one, and elimination with the largest pivots.
+        for row in a.chunks_mut(n.max(1)) {
+            let size = row.iter().map(|z| z.norm()).fold(0.0, f64::max);
+            if size == 0.0 {
+                return Ok(false);
             }
-            other => other.map_err(MatrixError::from),
+            row.iter_mut().for_each(|z| *z /= size);
         }
+        for col in 0..n {
+            let size = |r: &usize| a[r * n + col].norm();
+            let Some(p) = (col..n).max_by(|r, s| size(r).total_cmp(&size(s))) else {
+                return Ok(false);
+            };
+            if size(&p) < 1e-7 {
+                return Ok(false);
+            }
+            for j in 0..n {
+                a.swap(col * n + j, p * n + j);
+            }
+            for r in col + 1..n {
+                let factor = a[r * n + col] / a[col * n + col];
+                for j in col..n {
+                    let step = factor * a[col * n + j];
+                    a[r * n + j] -= step;
+                }
+            }
+        }
+        Ok(true)
+    }
+    fn vanishing_divisor(&self, e: &Expr) -> MResult<bool> {
+        self.vanishes_for_certain(e).map_err(MatrixError::from)
     }
     fn bareiss_with<P: super::EliminationPolicy>(
         &self,

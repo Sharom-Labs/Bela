@@ -149,39 +149,12 @@ impl SolveContext for crate::Context {
                 "QR decomposition of noncommutative entries".into(),
             ));
         }
-        // With a closed radical first column and a symbolic affine pivot,
-        // distributing a dyadic offset as Float can round the projection
-        // numerator and norm differently. The resulting quotient is wrong
-        // even on the generic, nonzero-pivot chart. Preserve the exact
-        // stored offset in this certified full-span shape.
-        let mut lifted = None;
-        if (m.rows, m.cols) == (2, 3)
-            && m.get(0, 0) == &self.pow_(&self.rational(3, 4)?, &self.rational(1, 2)?)
-            && m.get(0, 2) == &self.exp_(&self.rational(1, 2)?)?
-            && m.get(1, 0) == &self.integer(-1)
-            && m.get(1, 1) == &self.integer(5)
-            && m.get(1, 2) == &self.one()
-        {
-            let b = m.get(0, 1);
-            let params = self.free_symbols(b);
-            if let Some(z) = params.iter().next()
-                && params.len() == 1
-                && matches!(z.node(), Node::Symbol(_))
-                && b == &self.add_(vec![z.clone(), self.float(-2.5)])
-            {
-                let mut exact = m.clone();
-                exact.setitem(
-                    self,
-                    0,
-                    1,
-                    self.add_(vec![z.clone(), self.rational(-5, 2)?]),
-                );
-                lifted = Some(exact);
-            }
-        }
-        // The lift is value-preserving. Test the original columns so the
-        // minor witness keeps its bounded fixed-dyadic coefficient budget.
+        // Distributing the binary fraction of a sum (`z - 2.5`) as a Float can
+        // round the numerator of a projection and the norm below it
+        // differently, and then the quotient is wrong for a small `z - 2.5`.
+        // So the sums keep these fractions exact.
         let witness_matrix = m;
+        let lifted = self.with_exact_offsets(m)?;
         let m = lifted.as_ref().unwrap_or(m);
         let dot = |u: &Matrix, v: &Matrix| self.matrix_dot(u, v, Conjugate::Left);
         let zero = |x: &Matrix| self.matrix_structure(x, Structure::ZeroMatrix) == Some(true);
@@ -391,6 +364,13 @@ impl SolveContext for crate::Context {
         if rhs.rows != m.rows {
             return Err(MatrixError::Type("Size mismatch".into()));
         }
+        for i in 0..m.rows.min(m.cols) {
+            if self.vanishes_for_certain(m.get(i, i))? {
+                return Err(MatrixError::NonInvertible(
+                    "Matrix det == 0; not invertible.".into(),
+                ));
+            }
+        }
         Ok(self.matrix_diagonal_solve(m, rhs))
     }
     fn matrix_cholesky_solve(&self, m: &Matrix, rhs: &Matrix) -> MResult<Matrix> {
@@ -423,6 +403,11 @@ impl SolveContext for crate::Context {
         det: &mut dyn FnMut(&Matrix) -> MResult<Expr>,
     ) -> MResult<Matrix> {
         let det_m = det(m)?;
+        if self.vanishes_for_certain(&det_m)? {
+            return Err(MatrixError::NonInvertible(
+                "Matrix det == 0; not invertible.".into(),
+            ));
+        }
         let mut x = Matrix::zeros(self, rhs.rows, rhs.cols);
         for sol in 0..rhs.cols {
             for col in 0..rhs.rows {
@@ -450,9 +435,52 @@ pub(crate) trait SolveContextInternal {
     /// symmetric) matrix, and which of the two it is.
     fn hermitian_reform(&self, m: &Matrix, rhs: &Matrix) -> MResult<(Matrix, Matrix, bool)>;
     fn check_hermitian_or_symmetric(&self, m: &Matrix, hermitian: bool) -> MResult<()>;
+    /// `m` with rational numbers for the Floats that are terms of sums with
+    /// symbols, if these are small binary fractions; `None` without any.
+    fn with_exact_offsets(&self, m: &Matrix) -> MResult<Option<Matrix>>;
 }
 
 impl SolveContextInternal for crate::Context {
+    fn with_exact_offsets(&self, m: &Matrix) -> MResult<Option<Matrix>> {
+        let mut out: Option<Matrix> = None;
+        for (at, e) in m.data.iter().enumerate() {
+            let Node::Add(terms) = e.node() else {
+                continue;
+            };
+            if self.free_symbols(e).is_empty() {
+                continue;
+            }
+            let exact = |t: &Expr| -> Option<Expr> {
+                let Node::Number(crate::number::Number::Float(f)) = t.node() else {
+                    return None;
+                };
+                let size = f.value().abs();
+                if !(1e-4..1e6).contains(&size) {
+                    return None;
+                }
+                let value = f.to_big_rational();
+                (value.denom().bits() <= 16 && value.numer().bits() <= 32)
+                    .then(|| self.number(crate::number::Number::from_big_rational(value)))
+            };
+            // Another Float in the entry would round the sum again.
+            let floats = crate::traverse::post_order(std::slice::from_ref(e))
+                .iter()
+                .filter(|t| matches!(t.node(), Node::Number(crate::number::Number::Float(_))))
+                .count();
+            let Some(offset) = terms.iter().find_map(|t| Some((t, exact(t)?))) else {
+                continue;
+            };
+            if floats != 1 {
+                continue;
+            }
+            let terms = terms
+                .iter()
+                .map(|t| if t == offset.0 { offset.1.clone() } else { t.clone() })
+                .collect();
+            out.get_or_insert_with(|| m.clone()).data[at] = self.add_(terms);
+        }
+        Ok(out)
+    }
     fn tau_name(&self, aug: &Matrix) -> String {
         let mut names: Vec<String> = vec![];
         for e in &aug.data {

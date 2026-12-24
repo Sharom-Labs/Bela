@@ -1,4 +1,5 @@
 use super::*;
+use super::hidden_zeros::HiddenZerosContext as _;
 #[allow(unused_imports)]
 use crate::prelude::*;
 
@@ -24,6 +25,24 @@ pub trait PolyGcdContext {
     fn algebraic_gcd_list_shortcut(&self, seq: &[Expr], gcd: bool) -> Result<Option<Expr>>;
 }
 
+/// Both without the terms whose coefficients vanish, if there are any.
+fn without_hidden_terms(
+    c: &crate::Context,
+    f: &Expr,
+    g: &Expr,
+    p: &super::Poly,
+) -> Result<Option<(Expr, Expr)>> {
+    use super::hidden_zeros::{may_be_related, may_hide_zeros};
+    if !may_be_related(&p.gens) && !may_hide_zeros(&p.dom) {
+        return Ok(None);
+    }
+    let there = (
+        c.without_hidden_terms(f, &p.gens)?,
+        c.without_hidden_terms(g, &p.gens)?,
+    );
+    Ok((there.0 != *f || there.1 != *g).then_some(there))
+}
+
 impl PolyGcdContext for crate::Context {
     fn poly_gcd(&self, f: &Expr, g: &Expr, gens: &[Expr]) -> Result<Expr> {
         self.poly_gcd_opts(f, g, &PolyOpts::with_gens(gens))
@@ -42,8 +61,14 @@ impl PolyGcdContext for crate::Context {
                 Ok(coef_to_expr(self, &dom.gcd(&ab[0], &ab[1])))
             }
             Ok(ps) => {
+                if let Some((f, g)) = without_hidden_terms(self, f, g, &ps[0])? {
+                    return self.poly_gcd_opts(&f, &g, opts);
+                }
                 if let Some(r) = self.algebraic_gcd_shortcut(f, g, true) {
                     return Ok(r);
+                }
+                if let Some(h) = self.gcd_with_hidden_zeros(f, g, &ps, true)? {
+                    return Ok(h);
                 }
                 let u = ps[0].gens.len() - 1;
                 let h = eu::dmp_gcd(&ps[0].rep, &ps[1].rep, u, &ps[0].dom).map_err(poly_err)?;
@@ -63,8 +88,14 @@ impl PolyGcdContext for crate::Context {
                 Ok(coef_to_expr(self, &dom.lcm(&ab[0], &ab[1])))
             }
             Ok(ps) => {
+                if let Some((f, g)) = without_hidden_terms(self, f, g, &ps[0])? {
+                    return self.poly_lcm_opts(&f, &g, opts);
+                }
                 if let Some(r) = self.algebraic_gcd_shortcut(f, g, false) {
                     return Ok(r);
+                }
+                if let Some(h) = self.gcd_with_hidden_zeros(f, g, &ps, false)? {
+                    return Ok(h);
                 }
                 let u = ps[0].gens.len() - 1;
                 let h = eu::dmp_lcm(&ps[0].rep, &ps[1].rep, u, &ps[0].dom).map_err(poly_err)?;

@@ -31,7 +31,12 @@ def test_solve_dispatch(method, entries, rhs):
             out = out.xreplace(dict.fromkeys(dummies, M.Symbol("arbitrary")))
         return M.srepr(out), str(out)
 
-    assert run(sympy_bela) == run(sympy)
+    actual, expected = run(sympy_bela), run(sympy)
+    if "nan" in expected[1]:
+        # Intentional difference: docs/known-differences/elimination-divides-by-zeros-in-another-form.md
+        assert actual[0] == "NonInvertibleMatrixError"
+        return
+    assert actual == expected
 
 
 def test_cramer_callback_dispatch():

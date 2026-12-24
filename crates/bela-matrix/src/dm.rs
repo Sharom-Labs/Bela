@@ -614,6 +614,16 @@ impl DmContextInternal for crate::Context {
         )))
     }
     fn matrix_inv_dm(&self, dm: &DM) -> MResult<Matrix> {
+        if bela_polytools::poly::hidden_zeros::may_hide_zeros(&dm.dom)
+            && !self.has_regular_values(&self.dm_to_matrix(dm))?
+        {
+            let last = berk(dm).pop().unwrap_or_else(|| dm.dom.one());
+            if self.vanishes_for_certain(&coef_to_expr(self, &last))? {
+                return Err(MatrixError::NonInvertible(
+                    "Matrix det == 0; not invertible.".into(),
+                ));
+            }
+        }
         let inv = if matches!(dm.dom, Dom::RR(_)) {
             dm_inverse_rr(dm).map_err(poly_err)?
         } else if dm.dom.is_exact() && !matches!(dm.dom, Dom::Poly(_)) {

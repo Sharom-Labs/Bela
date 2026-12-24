@@ -23,7 +23,7 @@ use bela_polytools::poly::dom_coef_to_expr;
 use bela_polytools::poly::poly_err;
 
 mod sparse;
-use sparse::rref_sparse;
+use sparse::{rref_checked, rref_sparse};
 
 /// The coefficients of one linear equation: `(constant, [(symbol,
 /// coefficient)])`, the symbols in first-seen order.
@@ -279,6 +279,10 @@ impl LinsolveContext for crate::Context {
             // `nan`, a pivot times its inverse need not be one), so the
             // result depends on SymPy's own elimination order.
             sparse::sdm_irref(&mut rows, nsyms + 1, &dom)?
+        } else if bela_polytools::poly::hidden_zeros::may_hide_zeros(&dom) {
+            rref_checked(&mut rows, nsyms + 1, &dom, &|e| {
+                self.vanishes_for_certain(&dom_coef_to_expr(self, e, &dom))
+            })?
         } else {
             rref_sparse(&mut rows, nsyms + 1, &dom)?
         };
