@@ -21,6 +21,10 @@ pub(crate) struct ParsedTerm {
     rat: Expr,
     sym: Option<Expr>,
     deriv: Option<(Expr, Expr)>,
+    /// `sexpr**rat` came from one exponential `exp(rat*tail)`. It isn't the
+    /// principal power of `exp(tail)` when `rat` is a fraction and `tail`
+    /// isn't real.
+    exponential: bool,
 }
 
 /// `collect(..., distribute_order_term=...)` of the call in progress.
@@ -243,6 +247,9 @@ pub(crate) trait CollectContextInternal {
     fn derivative_variables(&self, d: &Expr) -> Vec<Expr>;
     /// `parse_term(expr)`.
     fn parse_term(&self, e: &Expr) -> Result<ParsedTerm>;
+    /// `base**e` for the parsed term `t`, with the exponent of an
+    /// exponential kept inside it.
+    fn parsed_power(&self, t: &ParsedTerm, base: &Expr, e: &Expr) -> Expr;
     /// `make_expression(terms)`.
     fn make_expression(&self, terms: &[ParsedTerm]) -> Result<Expr>;
     /// `parse_expression(terms, pattern)`.
@@ -343,6 +350,7 @@ impl CollectContextInternal for crate::Context {
         let mut sym = None;
         let mut sexpr = e.clone();
         let mut deriv = None;
+        let mut exponential = false;
         let is_rational = |x: &Expr| {
             matches!(
                 x.as_number(),
@@ -366,6 +374,7 @@ impl CollectContextInternal for crate::Context {
                         let (c, tail) = self.as_coeff_mul_rational(x);
                         sexpr = self.func_(Func::Exp, vec![tail]);
                         rat = c.expr(self);
+                        exponential = true;
                     }
                 } else if crate::build::num::Coeff::of(x).is_some_and(|c| c.is_number_class()) {
                     rat = x.clone();
@@ -389,6 +398,7 @@ impl CollectContextInternal for crate::Context {
                     let (c, tail) = self.as_coeff_mul_rational(arg);
                     sexpr = self.func_(Func::Exp, vec![tail]);
                     rat = c.expr(self);
+                    exponential = true;
                 }
             }
             Node::Compound(Compound::Derivative, _) => {
@@ -403,7 +413,19 @@ impl CollectContextInternal for crate::Context {
             rat,
             sym,
             deriv,
+            exponential,
         })
+    }
+    fn parsed_power(&self, t: &ParsedTerm, base: &Expr, e: &Expr) -> Expr {
+        match base.node() {
+            Node::Func(Func::Exp, a) if t.exponential => {
+                self.func_(Func::Exp, vec![self.mul_(vec![e.clone(), a[0].clone()])])
+            }
+            Node::Pow([b, x]) if t.exponential && matches!(b.node(), Node::Special(Special::E)) => {
+                self.pow_(b, &self.mul_(vec![e.clone(), x.clone()]))
+            }
+            _ => self.pow_(base, e),
+        }
     }
     fn make_expression(&self, terms: &[ParsedTerm]) -> Result<Expr> {
         let mut product = vec![];
@@ -423,7 +445,7 @@ impl CollectContextInternal for crate::Context {
                     if t.rat.is_one() {
                         product.push(term);
                     } else {
-                        product.push(self.pow_(&term, &t.rat));
+                        product.push(self.parsed_power(t, &term, &t.rat));
                     }
                 }
                 Some(s) => {
@@ -565,7 +587,7 @@ impl CollectContextInternal for crate::Context {
                                     None => el.rat.clone(),
                                     Some(s) => self.mul_(vec![el.rat.clone(), s.clone()]),
                                 };
-                                self.pow_(&el.sexpr, &e)
+                                self.parsed_power(el, &el.sexpr, &e)
                             })
                             .collect();
                         self.mul_(margs)
