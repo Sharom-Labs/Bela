@@ -77,6 +77,9 @@ pub(crate) trait PiecewiseContextInternal {
     /// depend only on `x`, else a Piecewise over the truth values of the
     /// relationals free of `x`.
     fn pw_handle_irel(&self, pw: &Expr, x: &Expr, h: &Handler) -> Result<Option<Expr>>;
+    /// Whether `lo` and `hi` are the same where none of the inequations
+    /// `unequal` holds, so that an integral between them is zero there.
+    fn is_point_without(&self, unequal: &[Expr], x: &Expr, lo: &Expr, hi: &Expr) -> bool;
     /// `Piecewise._eval_integral(x, **kwargs)`: the antiderivative that is
     /// continuous across the pieces.
     fn piecewise_eval_integral(&self, pw: &Expr, x: &Expr, kw: &EvalKw) -> Result<Expr>;
@@ -250,6 +253,7 @@ impl PiecewiseContextInternal for crate::Context {
         let mut args: Vec<(Expr, Vec<Expr>)> = vec![];
         let mut exprinorder: Vec<Expr> = vec![];
         let mut expr = self.zero();
+        let mut over_a_point = false;
         let tru = self.special(Special::True);
         for mask in 0..(1u64 << n) {
             // `product((1, 0), repeat=n)`: ones first, the first relational
@@ -278,8 +282,23 @@ impl PiecewiseContextInternal for crate::Context {
                     }
                 }
                 // Solving over the reals loses the values where a side isn't
-                // real: `Ne(log(a), 0)` also holds for a negative `a`.
-                let real_sides = free.len() == 1 && {
+                // real, `Ne(log(a), 0)` also holds for a negative `a`, and
+                // those where the symbol isn't: `Ne(a**2, 0)` for `a = I`.
+                // Only an inequality implies that its sides are real, and an
+                // end of the interval is. (`a` is taken to be real in
+                // `Ne(a, 0)`, as SymPy does.)
+                let for_real_numbers = |a: &Expr| match a.node() {
+                    Node::Compound(Compound::Equality | Compound::Unequality, sides) => {
+                        sides.contains(&free[0])
+                    }
+                    _ => true,
+                };
+                let real_symbol = free.len() == 1
+                    && (crate::assume::facts(&free[0]).extended_real() == Some(true)
+                        || matches!(h, Handler::Interval(lo, hi)
+                            if [lo, hi].iter().any(|e| crate::has(e, &free[0])))
+                        || andargs.iter().any(for_real_numbers));
+                let real_sides = real_symbol && {
                     let r = self.dummy(None, &[(crate::assume::Fact::Real, true)], None)?;
                     andargs.iter().all(|a| {
                         a.args().iter().all(|side| {
@@ -331,6 +350,13 @@ impl PiecewiseContextInternal for crate::Context {
                 .pop()
                 .unwrap();
             expr = self.pw_handle(&replaced, x, h)?;
+            if let Handler::Interval(lo, hi) = h
+                && !truth.contains(&true)
+                && crate::undefined(&expr)
+                && self.is_point_without(&irel, x, lo, hi)
+            {
+                over_a_point = true;
+            }
             if is_piecewise(&expr) && expr.args().len() == 1 {
                 let (e, ec) = (
                     expr.args()[0].args()[0].clone(),
@@ -357,8 +383,36 @@ impl PiecewiseContextInternal for crate::Context {
             let cs = args.iter().find(|(k, _)| *k == e).unwrap().1.clone();
             pairs.push((e, self.and_or(false, cs)?));
         }
-        pairs.push((expr, tru));
+        if over_a_point {
+            // The value there is zero, but it isn't for all other values.
+            let equal = irel
+                .iter()
+                .map(|r| self.relational(Compound::Equality, &r.args()[0], &r.args()[1]))
+                .collect::<Result<Vec<_>>>()?;
+            pairs.push((self.zero(), self.and_or(true, equal)?));
+        } else {
+            pairs.push((expr, tru));
+        }
         Ok(Some(self.piecewise(pairs, true)))
+    }
+    fn is_point_without(&self, unequal: &[Expr], x: &Expr, lo: &Expr, hi: &Expr) -> bool {
+        use crate::heurisch::wrapper::HeurischWrapperContextInternal as _;
+        let mut equations = vec![];
+        for r in unequal {
+            let Node::Compound(Compound::Unequality, sides) = r.node() else {
+                return false;
+            };
+            equations.push(self.sub_(&sides[0], &sides[1]));
+        }
+        let solutions = self.heurisch_solve_dict(equations, x);
+        let _ = crate::build::take_pending_error();
+        solutions.is_ok_and(|solutions| {
+            !solutions.is_empty()
+                && solutions.iter().all(|values| {
+                    let at = |e: &Expr| self.subs_dict(e, values);
+                    at(lo).ok().is_some_and(|lo| at(hi).ok() == Some(lo))
+                })
+        })
     }
     fn piecewise_eval_integral(&self, pw: &Expr, x: &Expr, kw: &EvalKw) -> Result<Expr> {
         self.piecewise_eval_integral_(pw, x, kw, true)
