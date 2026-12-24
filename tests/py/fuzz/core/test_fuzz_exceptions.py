@@ -374,12 +374,31 @@ def test_the_argument_of_an_imaginary_error_function():
 
 
 # SymPy raises `_CoeffExpValueError`. The first has an elementary answer whose
-# terms cancel more digits than its Floats have, the others have none.
+# terms cancel more digits than its Floats have, the next two have none. For
+# the last three, SymPy raises an AttributeError where the Floats of a quotient
+# don't cancel exactly.
 LEFT_UNEVALUATED = (
     'integrate(log(x+Float("2.0e+10"))/x**Float("-2.5",5),x)',
     'integrate(exp(x*x)/(x+Float("1e-20")),x)',
     'integrate(binomial(x,5)/(x+Float("0.1")),x)',
+    "integrate(root(x,x-sqrt(2)),x)",
+    "integrate(log(-1-(Symbol('p',positive=True)*Float('1e-20',30)*x),tan(x)),x)",
+    "integrate((Float('3.14159')+10*rf(x,x))**(1/log(2)),x)",
 )
+
+
+def assert_left_unevaluated(f, x, actual):
+    """`actual` is the integral of `f`, perhaps with a constant in front."""
+    # Perhaps with the knowledge that no elementary function solves it.
+    actual = actual.replace("NonElementaryIntegral", "Integral")
+    if actual == sympy_bela.srepr(sympy_bela.Integral(f, x)):
+        return
+    factor, integral = eval(actual, vars(sympy_bela).copy()).as_independent(x)
+    assert isinstance(integral, sympy_bela.Integral)
+    assert integral.variables == [x] and not integral.limits[0][1:]
+    for point in (0.7, 1.9, 3.4):
+        value = sympy_bela.N((factor * integral.function / f).subs(x, point))
+        assert abs(value - 1) < 1e-12
 
 
 @pytest.mark.parametrize("src", CASES)
@@ -409,9 +428,7 @@ def test_same_as_sympy(src, stored_sympy_reference):
     expected = replaced(("test_fuzz_exceptions", src), expected, actual, integral)
     if src in LEFT_UNEVALUATED:
         assert expected.startswith("ERR")
-        # Perhaps with the knowledge that no elementary function solves it.
-        actual = actual.removeprefix("NonElementary")
-        assert actual == sympy_bela.srepr(sympy_bela.Integral(*integral))
+        assert_left_unevaluated(*integral, actual)
     elif integral and actual != expected and not actual.startswith("ERR"):
         assert_same_or_as_good(*integral, actual, expected)
     else:

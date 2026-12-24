@@ -95,6 +95,24 @@ pub(crate) struct Parts<'a> {
     pub f: &'a Expr,
 }
 
+/// The nodes of `e` in which one of the symbols `known` is free: the free
+/// symbols of a sum, product, or power are those of its arguments, so one
+/// pass finds them all.
+fn holding(c: &crate::Context, e: &Expr, known: &crate::hash::ExprSet) -> crate::hash::ExprSet {
+    let mut found = crate::hash::ExprSet::default();
+    for n in crate::traverse::post_order(std::slice::from_ref(e)) {
+        let holds = match n.node() {
+            Node::Add(args) | Node::Mul(args) => args.iter().any(|a| found.contains(a)),
+            Node::Pow(args) => args.iter().any(|a| found.contains(a)),
+            _ => known.contains(&n) || c.free_symbols(&n).iter().any(|s| known.contains(s)),
+        };
+        if holds {
+            found.insert(n);
+        }
+    }
+    found
+}
+
 /// The leaves `PolyRing(V, PolyRing(coeffs, K)).from_expr(e)` hands to
 /// the ground domain: `_rebuild` descends through sums, products and
 /// powers with an integer exponent above 1, stopping at the generators.
@@ -594,6 +612,7 @@ impl HeurischAnsatzContextInternal for crate::Context {
     }
     fn heurisch_ground(&self, e: &Expr, vs: &[Expr], coeffs: &[Expr]) -> Result<Option<bool>> {
         let known: crate::hash::ExprSet = coeffs.iter().chain(vs).cloned().collect();
+        let holding = holding(self, e, &known);
         // find_non_syms: the maximal terms free of the unknowns and variables
         let mut non_syms: Vec<Expr> = vec![];
         let mut seen = crate::hash::ExprSet::default();
@@ -607,7 +626,7 @@ impl HeurischAnsatzContextInternal for crate::Context {
             {
                 continue;
             }
-            if !self.free_symbols(&e).iter().any(|s| known.contains(s)) {
+            if !holding.contains(&e) {
                 non_syms.push(e);
             } else if let Node::Add(a) | Node::Mul(a) = e.node() {
                 pending.extend(a.iter().cloned());
@@ -621,9 +640,7 @@ impl HeurischAnsatzContextInternal for crate::Context {
         // A leaf in the unknowns or variables (`B**_x4`, a power with a
         // symbolic exponent) goes to the ground domain too, which only
         // `EX` accepts.
-        let opaque = leaves
-            .iter()
-            .any(|l| self.free_symbols(l).iter().any(|s| known.contains(s)));
+        let opaque = leaves.iter().any(|l| holding.contains(l));
         if non_syms.is_empty() {
             return Ok((!opaque).then_some(false));
         }

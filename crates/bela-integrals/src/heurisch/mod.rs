@@ -42,7 +42,7 @@ mod tests;
 use std::cell::RefCell;
 use std::collections::HashMap;
 
-use crate::error::Result;
+use crate::error::{Error, Result};
 use crate::expr::{Compound, Expr, Func, Node};
 use crate::hash::ExprMap;
 use crate::order::ordered;
@@ -196,7 +196,23 @@ impl HeurischContext for crate::Context {
     }
     fn heurisch(&self, f: &Expr, x: &Expr, opts: &HeurischOpts) -> Result<Option<Expr>> {
         self.check_all([f, x])?;
-        self.heurisch_impl(f, x, opts, symbol_index(f, x, opts), None, vec![])
+        let run = |f: &Expr| self.heurisch_impl(f, x, opts, symbol_index(f, x, opts), None, vec![]);
+        match run(f) {
+            // With rounded coefficients a quotient that should be a polynomial
+            // is none: the exact numbers have an answer or none.
+            Err(Error::Attribute(_)) => {
+                let Some(decimals) = crate::decimals::exact(self, f, x) else {
+                    return Ok(None);
+                };
+                let answer = match run(&decimals.exact) {
+                    Err(Error::Attribute(_)) => None,
+                    answer => answer?,
+                };
+                let rounded = answer.and_then(|a| decimals.rounded(self, &a));
+                Ok(rounded.map(|a| decimals.whole(self, a)))
+            }
+            answer => answer,
+        }
     }
 }
 

@@ -34,6 +34,17 @@ fn heurisch_elementary() {
 }
 
 #[test]
+fn rounded_quotients_are_no_error() {
+    // The rational function 1/(a + 3.1*x) does not cancel exactly.
+    let c = Context::new();
+    crate::test_support::install_subsystems();
+    let (a, x) = (c.symbol("a"), c.symbol("x"));
+    let sum = c.add_(vec![a, c.mul_(vec![c.float(3.1), x.clone()])]);
+    let f = c.div_(&c.mf(Func::Log, &sum), &x);
+    assert_eq!(h(&c, &f, &x), "None");
+}
+
+#[test]
 fn heurisch_wrapper_piecewise() {
     let c = Context::new();
     crate::test_support::install_subsystems();
