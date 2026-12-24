@@ -1697,7 +1697,7 @@ TEST_EDITS = {
             (
                 "assert ILTF(k*F(s-a)) == k*f(t)*exp(-a*t)",
                 "assert ILTF(k*F(s-a)) == k*f(t)*exp(a*t)",
-            )
+            ),
         ],
     },
     "functions/elementary/tests/test_hyperbolic.py": {

@@ -2,7 +2,6 @@
 
 import mpmath
 import pytest
-
 import sympy_bela.sympy as s
 
 x = s.Symbol("x")

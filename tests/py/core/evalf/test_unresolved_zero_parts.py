@@ -1,7 +1,6 @@
 """Functions of a value whose exactly zero part evaluates to rounding error."""
 
 import pytest
-
 import sympy_bela.sympy as s
 
 I = s.I

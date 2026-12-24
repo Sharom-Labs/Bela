@@ -1,7 +1,6 @@
 """Formal power series agree with the Taylor coefficients of the function."""
 
 import pytest
-
 import sympy_bela.sympy as s
 
 x, a, b = s.symbols("x a b")
