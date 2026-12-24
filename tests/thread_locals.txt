@@ -78,6 +78,7 @@ crates/bela-core/src/expr/context/keyed.rs	RECENT_SUBS	memo
 crates/bela-core/src/expr/context/keyed.rs	SUBS_KEYS	memo
 crates/bela-core/src/expr/context/lifetime.rs	PENDING_DROPS	memo	scratch: iterative drop queue
 crates/bela-core/src/expr/context/lifetime.rs	DRAINING	memo	scratch: iterative drop flag
+crates/bela-core/src/expr/tests.rs	KEPT	memo	test only: an expression kept until its thread ends
 crates/bela-geometry/src/lib.rs	WARNINGS	setting	warning channel: empty at region start, a task leaving one reruns serially
 crates/bela-integrals/src/dispatch.rs	UNPORTED_HITS	memo	scratch: diagnostic counter
 crates/bela-integrals/src/heurisch/mod.rs	SYMBOLS	memo

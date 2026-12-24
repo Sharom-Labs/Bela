@@ -199,6 +199,27 @@ fn enter<R>(weight: u32, f: impl FnOnce() -> R) -> Result<R> {
     })
 }
 
+/// One level of a walk that can't fail and so has no limit, an ordering for
+/// example: it only gets more stack when little is left.
+#[inline]
+pub fn with_stack<R>(f: impl FnOnce() -> R) -> R {
+    #[cfg(target_os = "macos")]
+    if STATE.with(|s| {
+        s.main_stack
+            .get_or_init(macos::MainStack::current)
+            .as_ref()
+            .is_some_and(macos::MainStack::should_grow)
+    }) {
+        return stacker::grow(SEGMENT, f);
+    }
+    stacker::maybe_grow(RED_ZONE, SEGMENT, f)
+}
+
+/// [`with_stack`] for a thread whose thread-locals may be gone.
+pub(crate) fn with_stack_at_exit<R>(f: impl FnOnce() -> R) -> R {
+    stacker::maybe_grow(RED_ZONE, SEGMENT, f)
+}
+
 /// [`nested`] for functions that can't return an error: past the limit
 /// the error is deferred (raised when the result reaches the caller) and
 /// `fallback` is returned.

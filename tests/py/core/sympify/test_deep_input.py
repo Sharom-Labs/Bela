@@ -1,6 +1,5 @@
 """Deep or self-containing input raises an exception; it never ends the process."""
 
-import signal
 import subprocess
 import sys
 
@@ -10,8 +9,7 @@ SETUP = """
 import sys
 from sympy_bela.sympy import *
 x = Symbol("x")
-def deep(f, n):
-    e = x
+def deep(f, n, e=x):
     for _ in range(n):
         e = f(e)
     return e
@@ -42,6 +40,7 @@ CASES = [
     "together(deep(lambda e: 1/(e + 1), 100000))",
     "factor(deep(lambda e: sqrt(e + 1), 20000))",
     "Matrix([[deep(lambda e: sqrt(e + 1), 20000), 1], [1, 1]]).det()",
+    "deep(lambda e: sin(e) + 1, 100000).compare(deep(lambda e: sin(e) + 1, 100000, Symbol('y')))",
     "lambdify(x, deep(lambda e: sin(e) + 1, 100000))",
 ]
 
@@ -75,19 +74,14 @@ FUNCTIONS = [
 
 @pytest.mark.parametrize("shape", SHAPES)
 def test_functions_of_deep_expressions(shape):
-    # One process for each function: all of them end by themselves or raise.
-    # One that is only slow is stopped by the alarm, which ends the process
-    # with its own signal.
-    failed = []
-    for function in FUNCTIONS:
-        code = (
-            f"{SETUP}\nimport signal\nE = {SHAPES[shape]}\nsignal.alarm(5)\n"
-            f"try:\n    {function}\nexcept Exception:\n    pass\n"
-        )
-        done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=60)
-        if done.returncode not in (0, -signal.SIGALRM):
-            failed.append((function, done.returncode))
-    assert not failed
+    # One process for all of them: the last name is the one that ended it.
+    steps = "".join(
+        f"print({function!r}, flush=True)\ntry:\n    {function}\nexcept Exception:\n    pass\n"
+        for function in FUNCTIONS
+    )
+    code = f"{SETUP}\nE = {SHAPES[shape]}\n{steps}"
+    done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=60)
+    assert done.returncode == 0, done.stdout.splitlines()[-1]
 
 
 def test_ordinary_nesting():
