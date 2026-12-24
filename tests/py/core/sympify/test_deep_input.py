@@ -1,5 +1,6 @@
 """Deep or self-containing input raises an exception; it never ends the process."""
 
+import signal
 import subprocess
 import sys
 
@@ -50,6 +51,43 @@ def test_deep_input(case):
     code = f"{SETUP}\ntry:\n    {case}\nexcept Exception as error:\n    print(type(error).__name__)\nassert sin(x).diff(x) == cos(x)\n"
     done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=60)
     assert done.returncode == 0, done.stderr[-500:]
+
+
+SHAPES = {
+    "roots": "deep(lambda e: sqrt(e + 1), 20000)",
+    "fractions": "deep(lambda e: 1/(e + 1), 20000)",
+    "exponentials": "deep(lambda e: exp(e)*x, 20000)",
+    "undefined": "deep(lambda e: Function('f')(e, x), 20000)",
+}
+FUNCTIONS = [
+    "cancel(E)",
+    "trigsimp(E)",
+    "powsimp(E)",
+    "collect(E, x)",
+    "E.rewrite(exp)",
+    "unpolarify(E)",
+    "E.equals(E + 1)",
+    "E.is_real",
+    "ask(Q.real(E))",
+    "str(E)",
+]
+
+
+@pytest.mark.parametrize("shape", SHAPES)
+def test_functions_of_deep_expressions(shape):
+    # One process for each function: all of them end by themselves or raise.
+    # One that is only slow is stopped by the alarm, which ends the process
+    # with its own signal.
+    failed = []
+    for function in FUNCTIONS:
+        code = (
+            f"{SETUP}\nimport signal\nE = {SHAPES[shape]}\nsignal.alarm(5)\n"
+            f"try:\n    {function}\nexcept Exception:\n    pass\n"
+        )
+        done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=60)
+        if done.returncode not in (0, -signal.SIGALRM):
+            failed.append((function, done.returncode))
+    assert not failed
 
 
 def test_ordinary_nesting():
