@@ -19,6 +19,7 @@ pub mod principal_value;
 #[cfg(test)]
 mod simplify_tests;
 pub mod transform;
+pub(crate) mod with_floats;
 
 use crate::error::Result;
 use crate::expr::Expr;

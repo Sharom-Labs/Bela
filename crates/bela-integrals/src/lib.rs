@@ -28,6 +28,7 @@ use bela_core::*;
 pub mod prelude;
 
 mod collapse;
+mod decimals;
 pub(crate) mod deltafunctions;
 pub(crate) mod dispatch;
 mod exp_polynomial;
@@ -121,6 +122,44 @@ pub(crate) fn has_integral(e: &Expr) -> bool {
     crate::traverse::post_order(std::slice::from_ref(e))
         .iter()
         .any(is_integral)
+}
+
+/// Whether `e` has a part without a finite value, other than a whole case of a
+/// `Piecewise`.
+pub(crate) fn undefined(e: &Expr) -> bool {
+    let without_value = |e: &Expr| {
+        matches!(
+            e.node(),
+            Node::Special(
+                expr::Special::NaN
+                    | expr::Special::ComplexInfinity
+                    | expr::Special::Infinity
+                    | expr::Special::NegativeInfinity
+            )
+        )
+    };
+    let mut open = vec![e.clone()];
+    let mut seen = hash::ExprMap::default();
+    while let Some(e) = open.pop() {
+        if seen.insert(e.clone(), ()).is_some() {
+            continue;
+        }
+        if without_value(&e) {
+            return true;
+        }
+        let cases = matches!(e.node(), Node::Func(Func::Piecewise, _));
+        for a in e.args() {
+            match a.args().first() {
+                Some(value) if cases => {
+                    if !without_value(value) {
+                        open.push(value.clone());
+                    }
+                }
+                _ => open.push(a.clone()),
+            }
+        }
+    }
+    false
 }
 
 #[cfg(test)]

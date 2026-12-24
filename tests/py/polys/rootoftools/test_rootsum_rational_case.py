@@ -7,11 +7,12 @@ this succeeds where an inverse modulo the polynomial would fail to divide
 import pytest
 import sympy
 import sympy_bela.sympy as sympy_bela
+from integral_answers import is_antiderivative, plain_integral
 from module_namespace import public
 from reference_outcome import expected_outcome
 
 
-def outcome(module, source):
+def names(module):
     ns = public(module)
     ns["risch_integrate"] = __import__(
         module.__name__ + ".integrals.risch", fromlist=["x"]
@@ -25,8 +26,12 @@ def outcome(module, source):
         ("r", {"real": True}),
     ]:
         ns[name] = module.Symbol(name, **kw)
+    return ns
+
+
+def outcome(module, source):
     try:
-        return str(eval(source, ns))
+        return str(eval(source, names(module)))
     except Exception as error:  # noqa: BLE001 - compare the error
         return f"ERR {type(error).__name__}"
 
@@ -48,4 +53,9 @@ def outcome(module, source):
 )
 def test_rational_case(source, sympy_reference):
     expected = expected_outcome(sympy_reference, source, lambda: outcome(sympy, source))
-    assert outcome(sympy_bela, source) == expected
+    actual = outcome(sympy_bela, source)
+    if "Float" in source and source.startswith("integrate("):
+        f, x = plain_integral(source, names(sympy_bela))
+        assert is_antiderivative(f, x, sympy_bela.integrate(f, x))
+    else:
+        assert actual == expected

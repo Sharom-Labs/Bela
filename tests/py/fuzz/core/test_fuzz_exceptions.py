@@ -347,6 +347,15 @@ def test_series_of_uppergamma_in_its_order():
     assert abs(value.evalf() - 0.994926072740602) < 1e-8
 
 
+# SymPy raises `_CoeffExpValueError`. The first has an elementary answer whose
+# terms cancel more digits than its Floats have, the others have none.
+LEFT_UNEVALUATED = (
+    'integrate(log(x+Float("2.0e+10"))/x**Float("-2.5",5),x)',
+    'integrate(exp(x*x)/(x+Float("1e-20")),x)',
+    'integrate(binomial(x,5)/(x+Float("0.1")),x)',
+)
+
+
 @pytest.mark.parametrize("src", CASES)
 def test_same_as_sympy(src, stored_sympy_reference):
     expected = pinned_outcome(stored_sympy_reference, src)
@@ -365,7 +374,12 @@ def test_same_as_sympy(src, stored_sympy_reference):
     # Verified SymPy bugs bela fixes (docs/known-differences-index.md, bugs 9 and 27).
     integral = plain_integral(src, names(sympy_bela))
     expected = replaced(("test_fuzz_exceptions", src), expected, actual, integral)
-    if integral and actual != expected and not actual.startswith("ERR"):
+    if src in LEFT_UNEVALUATED:
+        assert expected.startswith("ERR")
+        # Perhaps with the knowledge that no elementary function solves it.
+        actual = actual.removeprefix("NonElementary")
+        assert actual == sympy_bela.srepr(sympy_bela.Integral(*integral))
+    elif integral and actual != expected and not actual.startswith("ERR"):
         assert_same_or_as_good(*integral, actual, expected)
     else:
         assert actual == expected

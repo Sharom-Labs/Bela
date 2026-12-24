@@ -21,7 +21,7 @@ const OTHER_WORK_FOR_CASES: u64 = 4_000_000;
 const CHECK: u64 = 1_000_000;
 
 /// The number of nodes of `e` as printed, counted up to `MEASURED`.
-pub(super) fn size(e: &Expr) -> usize {
+pub(crate) fn size(e: &Expr) -> usize {
     let mut stack = vec![e];
     let mut count = 0;
     while let Some(e) = stack.pop() {

@@ -42,3 +42,15 @@ def test_trigonometric_values_have_no_polar_numbers():
     pi = sympy_bela.pi
     assert integrate(f, (x, -5, 5)) == 625 * pi / 8
     assert integrate(f, (x, -5, 0)) == 625 * pi / 16
+
+
+def test_a_real_form_is_not_replaced_by_a_longer_one():
+    f = sympy_bela.tan((a**2 + 3) * (x + k))
+    found = integrate(f, x)
+    assert count_ops(found) <= count_ops(sympy_bela.log(f**2 + 1) / (2 * (a**2 + 3)))
+    # Real also where the cosine is negative.
+    at = {x: Rational(1, 3), a: Rational(1, 2), k: Rational(1, 7)}
+    assert N(sympy_bela.cos(f.args[0]).subs(at)) > 0
+    at[x] = 1
+    assert N(sympy_bela.cos(f.args[0]).subs(at)) < 0
+    assert N(found.subs(at)).is_real

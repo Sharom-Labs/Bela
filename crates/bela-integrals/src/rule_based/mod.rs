@@ -20,18 +20,19 @@ use std::sync::OnceLock;
 #[allow(unused_imports)]
 use crate::prelude::*;
 
+use crate::decimals::Decimals;
 use crate::error::Result;
 use crate::expr::{Context, Expr, Func, Node, Special};
 use crate::has;
 use crate::number::Number;
 
-mod choose;
+pub(crate) mod choose;
 mod series;
 mod shorter;
 mod special_cases;
 mod tidy;
 mod trigonometric;
-mod verify;
+pub(crate) mod verify;
 
 /// An antiderivative by rules.
 pub struct RuleAnswer {
@@ -96,18 +97,43 @@ pub(crate) fn within<T>(limit: u64, f: impl FnOnce() -> T) -> Option<T> {
 /// The largest integrand given to the rules.
 const INTEGRAND_NODES: usize = 400;
 
-/// `integrate(f, x)` by rules, or by `others` (all other methods) where the
-/// rules have no answer or only a candidate.
+/// `integrate(f, x)` by rules, or by `others` (all other methods, for the
+/// integrand they are given) where the rules have no answer or only a
+/// candidate. The rules see the `decimals` of `f`, if it has any.
 pub(crate) fn integrate_first(
     c: &Context,
     f: &Expr,
+    decimals: Option<&Decimals>,
     x: &Expr,
-    others: impl FnOnce() -> Result<Expr>,
+    others: impl Fn(&Expr) -> Result<Expr>,
 ) -> Result<Expr> {
-    let (result, stopped) = crate::interrupt::with_host_error(|| match attempt(c, f, x) {
-        Attempt::Answer(e) => Ok(e),
-        Attempt::Miss => bela_par::work::watched(|| suspended(others)),
-        Attempt::Candidate(e, open) => choose::choose(c, f, x, e, open, || suspended(others)),
+    let exact = decimals.map_or(f, |d| &d.exact);
+    let (result, stopped) = crate::interrupt::with_host_error(|| {
+        let answer = match attempt(c, exact, x) {
+            Attempt::Answer(e) => Some(Ok(e)),
+            Attempt::Candidate(rules, open, longer) => {
+                let methods = || suspended(|| others(exact));
+                let chosen = choose::choose(c, exact, x, rules.clone(), open, methods);
+                Some(chosen.map(|e| match longer {
+                    Some(longer) if e != rules => {
+                        no_longer_than(c, exact, x, &e, &longer).unwrap_or(e)
+                    }
+                    _ => e,
+                }))
+            }
+            Attempt::Miss => None,
+        };
+        match (answer, decimals) {
+            (Some(Err(e)), _) => Err(e),
+            (Some(Ok(e)), None) => Ok(e),
+            (Some(Ok(e)), Some(d)) if let Some(e) = rounded(c, d, x, &e) => {
+                let methods = |f: &Expr| suspended(|| others(f)).ok();
+                Ok(crate::integral::with_floats::with_its_floats(
+                    c, f, x, e, methods,
+                ))
+            }
+            _ => bela_par::work::watched(|| suspended(|| others(f))),
+        }
     });
     if let Some(e) = stopped {
         // What was cut short may have left an error behind.
@@ -117,10 +143,21 @@ pub(crate) fn integrate_first(
     result
 }
 
+/// The exact answer `e` with Floats, if it passes the check once more: the terms
+/// of an exact sum may cancel more digits than the Floats have.
+fn rounded(c: &Context, decimals: &Decimals, x: &Expr, e: &Expr) -> Option<Expr> {
+    let rounded = decimals.rounded(c, e)?;
+    let right = !decimals.can_be_checked()
+        || within(RULES, || {
+            verify::antiderivative(c, &decimals.exact, x, &rounded)
+        }) == Some(true);
+    right.then(|| decimals.whole(c, rounded))
+}
+
 /// An antiderivative by rules, right up to a piecewise constant.
 pub(crate) fn primitive(c: &Context, f: &Expr, x: &Expr) -> Option<Expr> {
     match attempt(c, f, x) {
-        Attempt::Answer(e) | Attempt::Candidate(e, _) => Some(e),
+        Attempt::Answer(e) | Attempt::Candidate(e, ..) => Some(e),
         Attempt::Miss => None,
     }
 }
@@ -143,8 +180,9 @@ pub(crate) fn applies(f: &Expr, x: &Expr) -> bool {
 
 enum Attempt {
     Answer(Expr),
-    /// The answer, and whether a parameter value may have none.
-    Candidate(Expr, bool),
+    /// The answer, whether a parameter value may have none, and the form it
+    /// had before it was shortened.
+    Candidate(Expr, bool, Option<RuleAnswer>),
     Miss,
 }
 
@@ -168,21 +206,43 @@ fn attempt(c: &Context, f: &Expr, x: &Expr) -> Attempt {
     let Some(RuleAnswer { primitive, nonzero }) = found.flatten() else {
         return Attempt::Miss;
     };
-    let short = within(SPECIAL, || {
-        shorter::shorter(c, f, x, &tidy::tidy(c, f, x, &primitive))
-    });
-    let primitive = short.unwrap_or(primitive);
+    let tidied = within(SPECIAL, || tidy::tidy(c, f, x, &primitive)).unwrap_or(primitive);
+    let short = within(SPECIAL, || shorter::shorter(c, f, x, &tidied));
+    match short {
+        Some(short) if short != tidied => match completed(c, f, x, short, &nonzero) {
+            Attempt::Candidate(e, open, _) => {
+                let primitive = tidied;
+                Attempt::Candidate(e, open, Some(RuleAnswer { primitive, nonzero }))
+            }
+            answer => answer,
+        },
+        _ => completed(c, f, x, tidied, &nonzero),
+    }
+}
+
+/// The verified `primitive` with a case for every special parameter value.
+fn completed(c: &Context, f: &Expr, x: &Expr, primitive: Expr, nonzero: &[Expr]) -> Attempt {
     let completed = within(SPECIAL, || {
         let better = special_cases::strip_constant(c, &primitive, x);
-        special_cases::complete(c, f, x, &better, &nonzero)
+        special_cases::complete(c, f, x, &better, nonzero)
     });
     match completed {
         Some(special_cases::Completed::All(e)) if choose::plainly_good(c, f, x, &e) => {
             Attempt::Answer(e)
         }
-        Some(special_cases::Completed::All(e)) => Attempt::Candidate(e, false),
-        Some(special_cases::Completed::Generic(e)) => Attempt::Candidate(e, true),
-        None => Attempt::Candidate(primitive, true),
+        Some(special_cases::Completed::All(e)) => Attempt::Candidate(e, false, None),
+        Some(special_cases::Completed::Generic(e)) => Attempt::Candidate(e, true, None),
+        None => Attempt::Candidate(primitive, true, None),
+    }
+}
+
+/// The answer from before it was shortened, where the other methods' answer `e`
+/// is better than the short form but not than this one: `log(tan(u)**2 + 1)/2`
+/// is real, but `-log(cos(u))` isn't everywhere.
+fn no_longer_than(c: &Context, f: &Expr, x: &Expr, e: &Expr, longer: &RuleAnswer) -> Option<Expr> {
+    match completed(c, f, x, longer.primitive.clone(), &longer.nonzero) {
+        Attempt::Answer(rules) if choose::size(&rules) <= choose::size(e) => Some(rules),
+        _ => None,
     }
 }
 

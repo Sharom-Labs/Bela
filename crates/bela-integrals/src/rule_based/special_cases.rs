@@ -11,7 +11,7 @@ use std::cell::Cell;
 
 use crate::assume::facts;
 use crate::expr::{Compound, Context, Expr, Func, Node, Special};
-use crate::has;
+use crate::{has, undefined};
 
 /// With more special values than this the answer for generic parameters is
 /// only compared with what the other methods give.
@@ -130,20 +130,6 @@ fn zeros(c: &Context, d: &Expr) -> Option<Vec<Zero>> {
         out.push(solved(true).or_else(|| solved(false))?);
     }
     Some(out)
-}
-
-fn undefined(e: &Expr) -> bool {
-    super::super::has_node(e, |n| {
-        matches!(
-            n.node(),
-            Node::Special(
-                Special::NaN
-                    | Special::ComplexInfinity
-                    | Special::Infinity
-                    | Special::NegativeInfinity
-            )
-        )
-    })
 }
 
 /// A parameter value that needs a case of its own, and the integrand there.

@@ -135,6 +135,8 @@ fn number(c: &Context, (re, im, d): Point) -> Expr {
 struct Evaluated {
     known: ExprMap<Option<Complex64>>,
     left: usize,
+    /// Never use double precision.
+    exactly: bool,
 }
 
 /// The value of `e` with its symbols replaced, `None` unless finite. Double
@@ -150,6 +152,9 @@ fn value(
         let e = crate::subs::xreplace(std::slice::from_ref(e), at)
             .ok()?
             .pop()?;
+        if let Some(n) = e.as_number() {
+            return Some(Complex64::new(n.to_f64(), 0.0)).filter(|z| z.re.is_finite());
+        }
         if let Some(z) = evaluated.known.get(&e) {
             return *z;
         }
@@ -162,6 +167,9 @@ fn value(
         evaluated.known.insert(e, z);
         z
     };
+    if evaluated.exactly {
+        return by_evalf(e);
+    }
     let mut values: Vec<(Expr, Expr)> = at.iter().map(|(s, v)| (s.clone(), v.clone())).collect();
     let series = super::series::hypergeometric(e);
     if series.is_empty() {
@@ -243,12 +251,14 @@ fn at_real_points(
     c: &Context,
     f: &Expr,
     x: &Expr,
+    exactly: bool,
     mut each: impl FnMut(&mut dyn FnMut(&Expr) -> Option<Complex64>) -> bool,
 ) {
     let parameters = parameters_of(c, f, x);
     let mut evaluated = Evaluated {
         known: ExprMap::default(),
         left: REAL_EVALUATIONS,
+        exactly,
     };
     let directions = if parameters.is_empty() {
         1
@@ -282,7 +292,7 @@ fn at_real_points(
 /// real `f`, and at two such points at least.
 pub(super) fn outside_unit_interval(c: &Context, f: &Expr, x: &Expr, u: &Expr) -> bool {
     let (mut outside, mut inside) = (0, false);
-    at_real_points(c, f, x, |value| {
+    at_real_points(c, f, x, false, |value| {
         match value(u).filter(|z| is_real(*z)) {
             Some(z) if z.re.abs() > 1.0 => outside += 1,
             Some(_) => inside = true,
@@ -296,7 +306,7 @@ pub(super) fn outside_unit_interval(c: &Context, f: &Expr, x: &Expr, u: &Expr) -
 /// Whether the answer `e` is not real at some real point with a real `f`.
 pub(super) fn leaves_the_reals(c: &Context, f: &Expr, x: &Expr, e: &Expr) -> bool {
     let mut left = false;
-    at_real_points(c, f, x, |value| {
+    at_real_points(c, f, x, false, |value| {
         left = value(e).is_some_and(|z| !is_real(z));
         !left
     });
@@ -307,7 +317,7 @@ pub(super) fn leaves_the_reals(c: &Context, f: &Expr, x: &Expr, e: &Expr) -> boo
 /// how many only `b`.
 pub(super) fn only_one_real(c: &Context, f: &Expr, x: &Expr, a: &Expr, b: &Expr) -> (usize, usize) {
     let (mut only_a, mut only_b) = (0, 0);
-    at_real_points(c, f, x, |value| {
+    at_real_points(c, f, x, false, |value| {
         if let (Some(a), Some(b)) = (value(a), value(b)) {
             only_a += usize::from(is_real(a) && !is_real(b));
             only_b += usize::from(is_real(b) && !is_real(a));
@@ -319,8 +329,68 @@ pub(super) fn only_one_real(c: &Context, f: &Expr, x: &Expr, a: &Expr, b: &Expr)
 
 /// Whether the derivative of `primitive` is `f` at every point where both
 /// have a value, and at enough of them.
-pub(super) fn antiderivative(c: &Context, f: &Expr, x: &Expr, primitive: &Expr) -> bool {
+pub(crate) fn antiderivative(c: &Context, f: &Expr, x: &Expr, primitive: &Expr) -> bool {
     confirmed(c, f, x, primitive, DIRECTIONS)
+}
+
+/// Whether the derivative of the exact `primitive` differs from the exact `f`
+/// at every real point, and at two at least: not a matter of branches, but
+/// another function.
+pub(crate) fn wrong_everywhere(c: &Context, f: &Expr, x: &Expr, primitive: &Expr) -> bool {
+    let derivative = crate::diff::diff(primitive, x);
+    if crate::build::take_pending_error().is_some() {
+        return false;
+    }
+    let Ok(derivative) = derivative else {
+        return false;
+    };
+    let wrong = |exactly: bool| {
+        let (mut wrong, mut right) = (0, false);
+        at_real_points(c, f, x, exactly, |value| {
+            if let (Some(wanted), Some(v)) = (value(f), value(&derivative)) {
+                right |= !far(v, wanted);
+                wrong += 1;
+            }
+            !right
+        });
+        !right && wrong >= 2
+    };
+    // Large terms may cancel, which only `evalf` finds out.
+    wrong(false) && wrong(true)
+}
+
+/// Whether `floats` is the value of the exact `e` to nearly all digits of a
+/// double, for every choice of the symbols where both have a value.
+pub(crate) fn same_value(c: &Context, e: &Expr, floats: &Expr) -> bool {
+    let mut symbols: Vec<Expr> = c.free_symbols(e).into_iter().collect();
+    symbols.extend(c.free_symbols(floats));
+    symbols.sort_by_cached_key(crate::order::sort_key);
+    symbols.dedup();
+    let mut evaluated = Evaluated {
+        known: ExprMap::default(),
+        left: REAL_EVALUATIONS,
+        exactly: true,
+    };
+    let directions = if symbols.is_empty() { 1 } else { DIRECTIONS };
+    let mut same = 0;
+    for direction in 0..directions {
+        let mut at: ExprMap<Expr> = ExprMap::default();
+        for (i, s) in symbols.iter().enumerate() {
+            let Some(p) = parameter(s, i, direction) else {
+                return false;
+            };
+            at.insert(s.clone(), number(c, p));
+        }
+        match (
+            value(c, e, &at, &mut evaluated),
+            value(c, floats, &at, &mut evaluated),
+        ) {
+            (Some(a), Some(b)) if (a - b).norm() > 1e-12 * a.norm() => return false,
+            (Some(_), Some(_)) => same += 1,
+            _ => (),
+        }
+    }
+    same > directions / 2
 }
 
 /// [`antiderivative`] with fewer parameter values: for an answer that has
@@ -356,6 +426,7 @@ fn confirmed(c: &Context, f: &Expr, x: &Expr, primitive: &Expr, directions: usiz
     let mut evaluated = Evaluated {
         known: ExprMap::default(),
         left: EVALUATIONS,
+        exactly: false,
     };
     for direction in 0..directions {
         let mut at: ExprMap<Expr> = ExprMap::default();
@@ -378,7 +449,18 @@ fn confirmed(c: &Context, f: &Expr, x: &Expr, primitive: &Expr, directions: usiz
                 None => open += 1,
                 Some(v) if !far(v, wanted) => confirmed += 1,
                 Some(_) if on_cut(c, f, x, *p, &at, &mut evaluated) => (),
-                Some(_) => return false,
+                Some(_) => {
+                    // Large arguments and terms that cancel need more digits
+                    // than a double has.
+                    evaluated.exactly = true;
+                    let wanted = value(c, f, &at, &mut evaluated);
+                    let v = value(c, &derivative, &at, &mut evaluated);
+                    evaluated.exactly = false;
+                    match (v, wanted) {
+                        (Some(v), Some(wanted)) if !far(v, wanted) => confirmed += 1,
+                        _ => return false,
+                    }
+                }
             }
         }
     }

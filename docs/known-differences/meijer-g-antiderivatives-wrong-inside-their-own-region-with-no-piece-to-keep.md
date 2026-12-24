@@ -187,12 +187,14 @@ the whole value is `exp(a)`); SymPy's own results now do too:
 
 | Integrand | SymPy 1.14's result, witness | bela result |
 |---|---|---|
-| `r**2*(R**2 - r**2)**0.5` with `meijerg=True` (SymPy's `test_issue_10681`) | `0.333*R**1.0*r**3*hyper((-0.5, 3/2), (5/2,), r**2*exp_polar(2*I*pi)/R**2)`: odd in `R`, the integrand even, so wrong for every `R < 0` (`R = -2, r = 1/2`: relative error 0.97; `R = -1 + I, r = 1/2 + I`: 2) | unevaluated (plain `integrate` gives manualintegrate's `log` form, right at 450 real and complex points) |
+| `r**2*(R**2 - r**2)**0.5` with `meijerg=True` (SymPy's `test_issue_10681`) | `0.333*R**1.0*r**3*hyper((-0.5, 3/2), (5/2,), r**2*exp_polar(2*I*pi)/R**2)`: odd in `R`, the integrand even, so wrong for every `R < 0` (`R = -2, r = 1/2`: relative error 0.97; `R = -1 + I, r = 1/2 + I`: 2) | `Piecewise((0.333*r**3*(R**2 - r**2)**0.5*hyper((-0.5, 1.5), (2.5,), r**2/R**2)/(1 - r**2/R**2)**0.5, Ne(R**2, 0)), (0.25*r**3*(-r**2)**0.5, True))`: even in `R` and right for both signs of `R`, for `Abs(r) > Abs(R)`, and for complex values |
 | `exp((x/2)**((-7)**c))` (complex `c`; bela `test_fuzz_table_findings`) | `2*exp(-2*I*pi*c)*...*lowergamma(exp_polar(-I*pi*c)/7**c, x**(7**c*exp(I*pi*c))*exp_polar(I*pi)/...)`: wrong even at real `x > 0` (`c = 1/3, x = 5/2`: 1.01; `c = -2/5 - I/4, x = 1/2`: 467), confirmed with SymPy's own `evalf` | unevaluated |
 | `1/(x*(2*x**7 - 27)**(2/3))` (Timofeev #301) | `-2**(1/3)*gamma(2/3)*hyper((2/3, 2/3), (5/3,), 27*exp_polar(2*I*pi)/(2*x**7))/(14*x**(14/3)*gamma(5/3))`, inconclusive before | bug 9's `H(x**n)` repair: three `log(1 - 2**(1/3)*(x**7 - 27/2)**(1/3)*exp_polar(k*I*pi/3)/3)` terms, right at 270 real and complex points |
 
 The guarded `test_issue_10681` gets a reviewed `TEST_EDITS` entry that
-asserts the declined integral.
+asserts the declined integral. Since the decimals in an integrand are
+integrated as exact numbers, bela has the answer in the table instead, an
+accepted difference from that entry.
 
 **Negative parameters at non-real `x`.** A probe with every parameter
 negative and `x` non-real was never decisive, since the integrand can have

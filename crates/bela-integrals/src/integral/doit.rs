@@ -20,6 +20,7 @@ use crate::traverse::post_order;
 use super::super::methods::Attempt;
 use super::super::{has, has_node, is_integral};
 use super::definite::Stage;
+use super::with_floats::{self, without_content};
 use super::{Conds, EvalKw, IntegralHints};
 
 fn is_piecewise(e: &Expr) -> bool {
@@ -373,9 +374,7 @@ fn parametric_endpoint(
         return Ok(None);
     };
     match dependent.node() {
-        Node::Pow([base, b])
-            if base == x && !has(b, x) && finite && finite_parameter(c, b) =>
-        {
+        Node::Pow([base, b]) if base == x && !has(b, x) && finite && finite_parameter(c, b) => {
             let p = c.add_r(vec![b.clone(), one.clone()])?;
             if let Some(value) = convergence(
                 scaled(c.div_r(&c.pow_r(hi, &p)?, &p)?)?,
@@ -604,6 +603,13 @@ impl IntegralDoitContext for crate::Context {
         if facts(&function).zero() == Some(true) {
             return Ok(self.zero());
         }
+        // With an upper bound only it is an antiderivative at that point, where
+        // a constant more or less doesn't matter.
+        if limits.iter().any(|l| l.args().len() == 3)
+            && let Some(value) = with_floats::definite(self, e, hints)
+        {
+            return Ok(value);
+        }
         let default_indefinite_search = kind == Compound::Integral
             && h.conds == Conds::Piecewise
             && [h.manual, h.meijerg, h.risch, h.heurisch]
@@ -613,10 +619,27 @@ impl IntegralDoitContext for crate::Context {
             && let [x] = limit.args()
             && default_indefinite_search
         {
-            if crate::rule_based::applies(&function, x) {
-                return crate::rule_based::integrate_first(self, &function, x, || {
-                    self.integral_doit(e, hints)
-                });
+            let decimals = crate::decimals::exact(self, &function, x);
+            let exact = decimals.as_ref().map_or(&function, |d| &d.exact);
+            if crate::rule_based::applies(exact, x) {
+                let others = |f: &Expr| {
+                    if *f == function {
+                        return self.integral_doit(e, hints);
+                    }
+                    let i = self.limits_new_(kind, f, limits.to_vec(), 1)?;
+                    if is_integral(&i) {
+                        self.integral_doit(&i, hints)
+                    } else {
+                        Ok(i)
+                    }
+                };
+                return crate::rule_based::integrate_first(
+                    self,
+                    &function,
+                    decimals.as_ref(),
+                    x,
+                    others,
+                );
             }
             use crate::{rational_gaussian as gaussian, trig_substitution as trig};
             match trig::integrate(self, &function, x)? {
@@ -859,8 +882,9 @@ fn by_antiderivatives(c: &Context, function: Expr, search: &Search<'_>) -> Resul
             undone.push(xab.clone());
             ulj.extend(uli);
             function = c.limits_new_(kind, &function, vec![xab.clone()], 1)?;
-            let factored = c.factor(&function, &[])?;
-            if !is_integral(&factored) {
+            if let Some(factored) = without_content(c, &function)?
+                && !is_integral(&factored)
+            {
                 function = factored;
             }
             continue;
@@ -887,9 +911,10 @@ fn by_antiderivatives(c: &Context, function: Expr, search: &Search<'_>) -> Resul
             let xr = c.dummy(Some("xr"), &[(Fact::Real, true)], None)?;
             let f = c.xreplace1(&function, x, &xr);
             let steps = post_order(std::slice::from_ref(&f));
-            if steps.iter().all(
-                |n| !matches!(n.node(), Node::Func(Func::Heaviside, u) if !real_ext(&u[0])),
-            ) {
+            if steps
+                .iter()
+                .all(|n| !matches!(n.node(), Node::Func(Func::Heaviside, u) if !real_ext(&u[0])))
+            {
                 let f = c.rewrite(&f, crate::rewrite::Target::Piecewise)?;
                 function = c.xreplace1(&f, &xr, x);
             }
@@ -958,6 +983,7 @@ fn by_antiderivatives(c: &Context, function: Expr, search: &Search<'_>) -> Resul
                 r => r,
             }
         };
+        let eval_primitive = |f: &Expr| with_floats::antiderivative(c, f, x, &eval_primitive);
         let mut antideriv: Option<Expr>;
         if is_piecewise(&function) {
             antideriv = if l.len() == 1 {
@@ -1006,7 +1032,7 @@ fn by_antiderivatives(c: &Context, function: Expr, search: &Search<'_>) -> Resul
         }
         let Some(antideriv) = antideriv else {
             let i = c.limits_new_(kind, &function, vec![xab.clone()], 1)?;
-            let held = c.factor(&i, &[])?;
+            let held = without_content(c, &i)?.unwrap_or(i);
             if l.len() == 3 && !has_func(&function, &[Func::Abs, Func::Sign]) {
                 let done = c.integrate_new_absolute_values(&held, l, hints)?;
                 if !post_order(std::slice::from_ref(&done))
@@ -1019,8 +1045,9 @@ fn by_antiderivatives(c: &Context, function: Expr, search: &Search<'_>) -> Resul
             }
             undone.push(xab.clone());
             function = held;
-            let factored = c.factor(&function, &[])?;
-            if !is_integral(&factored) {
+            if let Some(factored) = without_content(c, &function)?
+                && !is_integral(&factored)
+            {
                 function = factored;
             }
             continue;
@@ -1136,8 +1163,9 @@ fn by_antiderivatives(c: &Context, function: Expr, search: &Search<'_>) -> Resul
             Err(Error::NotImplemented(_) | Error::Unsupported(_)) => {
                 undone.push(xab.clone());
                 function = c.limits_new_(kind, &function, vec![xab.clone()], 1)?;
-                let factored = c.factor(&function, &[])?;
-                if !is_integral(&factored) {
+                if let Some(factored) = without_content(c, &function)?
+                    && !is_integral(&factored)
+                {
                     function = factored;
                 }
             }
