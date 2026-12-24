@@ -12,6 +12,8 @@
 
 mod assumed;
 mod binomial_fractions;
+#[cfg(test)]
+mod corrected;
 pub mod eval;
 mod expansion;
 mod exponential;
