@@ -15,8 +15,7 @@ fn angle(b: &Expr, x: &Expr) -> Option<f64> {
                 (re.as_number()?.to_f64(), im.as_number()?.to_f64())
             }
         };
-        Some(num_complex::Complex64::new(re, im))
-            .filter(|z| (1e-6..1e6).contains(&z.norm()))
+        Some(num_complex::Complex64::new(re, im)).filter(|z| (1e-6..1e6).contains(&z.norm()))
     };
     Some((value(x)? * value(b)?.ln()).im).filter(|angle| angle.abs() < 1e4)
 }
@@ -36,7 +35,9 @@ fn not_by_angle(b: &Expr, x: &Expr, f: Fact) -> Option<bool> {
         if crate::build::take_deferred_error().is_some() {
             return None;
         }
-        value.ok().filter(|v| v.as_number().is_some_and(|n| n.prec() != 1))
+        value
+            .ok()
+            .filter(|v| v.as_number().is_some_and(|n| n.prec() != 1))
     };
     let part = |angle: f64| match f {
         Fact::Imaginary => Some(angle.cos()),
@@ -486,7 +487,7 @@ fn pow_rational(c: &Context, b0: &Expr, x0: &Expr) -> Option<bool> {
 pub(super) fn exp_zero(x: &Expr) -> Option<bool> {
     if matches!(x.node(), Node::Special(Special::NegativeInfinity)) {
         Some(true)
-    } else if t(x, Fact::ExtendedNonnegative) || !may_be_infinite(x) {
+    } else if !may_be_infinite(x) || t(x, Fact::ExtendedNonnegative) {
         Some(false)
     } else {
         None

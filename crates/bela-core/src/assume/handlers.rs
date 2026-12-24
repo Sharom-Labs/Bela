@@ -48,14 +48,7 @@ fn of_real(e: &Expr, f: Fact) -> Option<bool> {
 /// extended real number, not known to be finite. A symbol without such an
 /// assumption stands for a finite number.
 fn may_be_infinite(e: &Expr) -> bool {
-    !t(e, Fact::Finite)
-        && crate::traverse::post_order(std::slice::from_ref(e))
-            .iter()
-            .any(|n| {
-                matches!(n.node(), Node::Symbol(_))
-                    && t(n, Fact::ExtendedReal)
-                    && is(n, Fact::Finite).is_none()
-            })
+    e.has_extended_symbol() && !t(e, Fact::Finite)
 }
 
 pub(super) fn handler(e: &Expr, f: Fact) -> R {

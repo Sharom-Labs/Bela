@@ -43,6 +43,8 @@ pub(crate) struct NodeInner {
     pub(in crate::expr) has_log: bool,
     /// Whether the expression contains a `CRootOf` or `RootSum`.
     pub(in crate::expr) has_pure: bool,
+    /// See [`Expr::numeric_arguments`].
+    pub(in crate::expr) numeric_arguments: bool,
     /// Descendant flags collected in one pass.
     pub(in crate::expr) descendant_flags: u8,
     /// Whether the expression may not commute (see [`Expr::maybe_nc`]).
@@ -165,10 +167,33 @@ impl Context {
             node,
             Node::Compound(Compound::CRootOf | Compound::RootSum, _)
         ) || node.args().iter().any(|a| a.0.has_pure);
+        // From the answers of the arguments, so that a query of a deep
+        // expression doesn't walk all levels below it.
+        let numeric_arguments = !has_symbols
+            && match &node {
+                // Meijer G overrides `is_number` to use only free symbols.
+                Node::Func(Func::Meijerg, _) => true,
+                Node::Func(..) | Node::Compound(Compound::RootSum, _) => {
+                    node.args().iter().all(crate::assume::is_number)
+                }
+                // An AccumulationBounds is no number; RootSum also keeps
+                // nonnumeric arguments.
+                Node::Add(_) | Node::Mul(_) | Node::Pow(_) if has_accum || has_pure => {
+                    node.args().iter().all(crate::assume::is_number)
+                }
+                _ => true,
+            };
         let descendant_flags = node.args().iter().fold(
             match &node {
                 Node::Compound(Compound::Subs, _) => HAS_SUBS,
-                Node::Symbol(s) if s.quantity_kind().is_some() => HAS_UNITS,
+                Node::Symbol(s) => {
+                    let known = |fact| s.assumptions().iter().find(|(f, _)| *f == fact);
+                    let extended = known(crate::assume::Fact::ExtendedReal)
+                        .is_some_and(|(_, v)| *v)
+                        && known(crate::assume::Fact::Finite).is_none();
+                    let units = s.quantity_kind().is_some();
+                    u8::from(units) * HAS_UNITS | u8::from(extended) * HAS_EXTENDED_SYMBOL
+                }
                 Node::Compound(Compound::Ext(h), _)
                     if h.family == crate::ext::families::NATIVE_UNITS =>
                 {
@@ -246,6 +271,7 @@ impl Context {
             has_i,
             has_log,
             has_pure,
+            numeric_arguments,
             descendant_flags,
             maybe_nc,
             never_infinite,

@@ -31,6 +31,26 @@ fn deep_traversal() {
 }
 
 #[test]
+fn deep_functions_of_symbols_with_assumptions() {
+    use crate::assume::{Fact, facts, is_number};
+    let c = Context::new();
+    let symbol = |fact| c.symbol_with("x", &[(fact, true)]).unwrap();
+    for (f, fact) in [
+        (Func::Exp, Fact::ExtendedReal),
+        (Func::Sin, Fact::ExtendedReal),
+        (Func::Log, Fact::Real),
+    ] {
+        let mut e = symbol(fact);
+        // Each level may only look at the answers of the last one.
+        for _ in 0..4_000 {
+            e = c.func(f, &[e]).unwrap();
+            facts(&e).extended_positive();
+            assert!(!is_number(&e));
+        }
+    }
+}
+
+#[test]
 fn early_exit_matches_materialized_order_and_prefix() {
     let c = Context::new();
     let x = c.symbol("x");

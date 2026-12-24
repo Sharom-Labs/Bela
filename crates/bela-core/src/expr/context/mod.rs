@@ -8,7 +8,7 @@ use std::sync::{Arc, LazyLock, Mutex, MutexGuard, Weak};
 
 use hashbrown::HashTable;
 
-use super::{Compound, Expr, Func, HAS_SUBS, HAS_UNITS, Node, Special};
+use super::{Compound, Expr, Func, HAS_EXTENDED_SYMBOL, HAS_SUBS, HAS_UNITS, Node, Special};
 use crate::hash::mix;
 
 /// Options fixed when a context is created.

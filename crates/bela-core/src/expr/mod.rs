@@ -22,6 +22,8 @@ use crate::number::Number;
 
 const HAS_SUBS: u8 = 1;
 const HAS_UNITS: u8 = 2;
+/// A symbol that is an extended real number, not known to be finite.
+const HAS_EXTENDED_SYMBOL: u8 = 4;
 
 pub mod classes;
 mod compound;
@@ -244,6 +246,18 @@ impl Expr {
     /// construction from the arguments; false when unsure.
     pub fn never_infinite(&self) -> bool {
         self.0.never_infinite
+    }
+
+    /// Whether the expression contains a symbol that is an extended real
+    /// number and not known to be finite (computed at construction).
+    pub(crate) fn has_extended_symbol(&self) -> bool {
+        self.0.descendant_flags & HAS_EXTENDED_SYMBOL != 0
+    }
+
+    /// Whether all arguments are numbers, for the classes for which
+    /// `is_number` asks that (computed at construction).
+    pub(crate) fn numeric_arguments(&self) -> bool {
+        self.0.numeric_arguments
     }
 
     /// Whether the expression contains a `log` (computed at construction).
