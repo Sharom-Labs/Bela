@@ -121,7 +121,11 @@ fn find(c: &crate::Context, f: &Expr, [i, a, _]: &[Expr; 3], value: &Expr) -> Ve
                 continue;
             }
             for at in c.elements(&points) {
-                if c.free_symbols(at).contains(i) || !may_hold(c, cond, &v, at) {
+                // A polar number isn't a value of the parameter.
+                let polar = post_order(std::slice::from_ref(at))
+                    .iter()
+                    .any(|n| matches!(n.node(), Node::Func(Func::ExpPolar, _)));
+                if polar || c.free_symbols(at).contains(i) || !may_hold(c, cond, &v, at) {
                     continue;
                 }
                 let undefined = |e: &Expr| c.subs_(e, &v, at).is_ok_and(|e| divergent_value(&e));

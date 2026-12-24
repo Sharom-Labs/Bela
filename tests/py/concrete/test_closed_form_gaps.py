@@ -2,7 +2,8 @@
 
 import pytest
 
-from sympy_bela.sympy import Rational, S, Sum, Symbol, factorial, log, nan, oo, pi, symbols, zoo
+from sympy_bela.sympy import I, N, Rational, S, Sum, Symbol, exp, exp_polar, factorial, log, nan, oo, pi, symbols, zoo
+from sympy_bela.sympy.core.relational import Relational
 
 x, y = symbols("x y")
 k = Symbol("k", integer=True)
@@ -67,3 +68,17 @@ def test_no_condition_on_the_index():
     assert not total.args[0].cond.has(k)
     assert abs(total.subs(x, 1).evalf() - 1) < 1e-14
     assert total.subs(x, 0) == pi**2 / 6
+
+
+@pytest.mark.timeout(20)
+@pytest.mark.parametrize("step, start", [(3, 1), (3, 2), (4, 1), (4, 3)])
+def test_no_gap_at_a_polar_number(step, start):
+    x, k = symbols("x k")
+    form = Sum(x**k / (step * k + start), (k, 0, oo)).doit()
+    assert not any(relation.has(exp_polar) for relation in form.atoms(Relational))
+    for value in (Rational(1, 2), Rational(-1, 2), Rational(1, 3) + I / 4):
+        terms = sum(complex(value) ** j / (step * j + start) for j in range(200))
+        found = form.subs(x, value).replace(exp_polar, exp)
+        assert abs(complex(N(found)) - terms) < 1e-12
+    # Zero is a gap, at which the first term is the sum.
+    assert form.subs(x, 0).doit() == Rational(1, start)

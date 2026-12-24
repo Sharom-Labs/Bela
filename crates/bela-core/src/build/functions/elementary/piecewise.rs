@@ -170,6 +170,16 @@ impl Context {
             return Ok(rel);
         }
         let (lhs0, rhs0) = (&a[0], &a[1]);
+        // `1 = Integral(...)`: there is no coefficient to divide by.
+        if lhs0.as_number().is_some() {
+            let different = matches!(k, Compound::Equality | Compound::Unequality)
+                && crate::assume::facts(&self.py_sub(rhs0, lhs0)?).zero() == Some(false);
+            return Ok(if different {
+                self.boolean(*k == Compound::Unequality)
+            } else {
+                rel
+            });
+        }
         // is_Boolean is a class flag, not isinstance(Boolean): relationals
         // and Contains inherit Boolean without advertising that flag.
         if matches!(rhs0.node(), Node::Special(s) if s.is_boolean())
