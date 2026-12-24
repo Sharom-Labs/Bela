@@ -186,6 +186,20 @@ impl Evaluator<'_> {
         if !args.iter().all(is_numeric) {
             return self.conditioned_function_evalf(f, args, prec);
         }
+        if let [x] = args
+            && let Some(jumps) = self.jumps_at_unknown_side(f, x, prec)
+        {
+            let value = self.measured_at_rounded(f, args, prec)?;
+            let parts = self.numeric_parts(&value)?;
+            let known = self.part_accuracies(&value);
+            let accuracy = [0, 1].map(|i| if jumps[i] { 1 } else { known[i].min(prec) });
+            return Some(self.parts_expr(parts, accuracy));
+        }
+        self.measured_at_rounded(f, args, prec)
+    }
+
+    /// [`Self::measured_function_evalf`] for numeric arguments.
+    fn measured_at_rounded(self, f: Func, args: &[Expr], prec: i64) -> Option<Expr> {
         let mut inexact = Vec::new();
         for x in args {
             collect_inexact(x, &mut inexact);
@@ -233,7 +247,7 @@ impl Evaluator<'_> {
         }
         // The smaller part of a complex value also loses bits to rounding
         // that is the same at both precisions.
-        let guard = if inexact.iter().any(|x| self.has_imaginary_part(x)) {
+        let guard = if f == Func::Atanh || inexact.iter().any(|x| self.has_imaginary_part(x)) {
             self.conditioning_guard_bits(f, args)
         } else {
             0
@@ -300,7 +314,9 @@ impl Evaluator<'_> {
             // More bits can be past a limit of the function that `prec` isn't.
             let v = self.quietly(|| value(prec + extra))?;
             let [re, im] = self.numeric_parts(&v)?;
-            if re.is_zero() {
+            // A complex value of a real argument: a small real part can lose
+            // bits beside the imaginary one.
+            if re.is_zero() || !im.is_zero() {
                 return None;
             }
             let loss = slope.loss(&fastlog(Some(&re)));
@@ -314,6 +330,58 @@ impl Evaluator<'_> {
             extra = loss + 2;
         }
         None
+    }
+
+    /// The parts of a function that jump with the sign of a part of the
+    /// argument of which no digit is known: it decides the side of a branch
+    /// cut, or may be large itself. `None` when there are none.
+    fn jumps_at_unknown_side(self, f: Func, x: &Expr, prec: i64) -> Option<[bool; 2]> {
+        if !self.is_unresolved(x) {
+            return None;
+        }
+        let q =
+            self.quietly(
+                || match self.evalf_(x, prec + ARGUMENT_BITS, &mut Opts::default()) {
+                    Ok(Res::Val(q)) => Some(q),
+                    _ => None,
+                },
+            )?;
+        let part = |part: Option<Mpf>, acc: i64| {
+            let vague = part.is_some() && acc < 1;
+            (part.unwrap_or_else(Mpf::zero), vague)
+        };
+        let ((re, vague_re), (im, vague_im)) = (part(q.re, q.re_acc), part(q.im, q.im_acc));
+        if vague_re == vague_im || is_inf_nan(&re) || is_inf_nan(&im) {
+            return None;
+        }
+        let at = |sign: bool| -> Option<Parts> {
+            let side = |x: &Mpf| {
+                let size = mp::mpf_abs(x, 0, FAST);
+                if sign {
+                    mp::mpf_neg(&size, 0, FAST)
+                } else {
+                    size
+                }
+            };
+            let z = if vague_re {
+                (side(&re), im.clone())
+            } else {
+                (re.clone(), side(&im))
+            };
+            let v = self.quietly(|| mpmath::memo_mpmath_call(f, &[MpNum::C(z)], prec))?;
+            Some(parts_of(v))
+        };
+        let (above, below) = (at(false)?, at(true)?);
+        let noise = fastlog(Some(if vague_re { &re } else { &im }));
+        let jumps = |i: usize| {
+            let (a, b) = (&above[i], &below[i]);
+            let difference = mp::mpf_sub(a, b, prec, FAST);
+            // At a branch point a small change has a larger effect, about
+            // its square root.
+            !difference.is_zero() && fastlog(Some(&difference)) > noise.clone().min(0.into()) / 4
+        };
+        let jumps = [jumps(0), jumps(1)];
+        jumps.contains(&true).then_some(jumps)
     }
 
     /// Whether a number evaluates without an accurate bit in some part.

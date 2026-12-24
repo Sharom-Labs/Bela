@@ -263,6 +263,9 @@ impl Evaluator<'_> {
             | F::Erfinv
             | F::Erfcinv => args.first(),
             F::Atan
+            | F::Acot
+            | F::Asinh
+            | F::Acsch
             | F::Gamma
             | F::LogGamma
             | F::Zeta
@@ -345,6 +348,20 @@ impl Evaluator<'_> {
             }
             F::Erfcinv => points.push(mp::mpf_add(&one, &one, PROBE, RND)),
             _ => {}
+        }
+        if matches!(f, F::Atan | F::Acot | F::Asinh | F::Acsch) && im != Mpf::zero() {
+            // The points `I` and `-I`.
+            let beside = mp::mpf_sub(&mp::mpf_abs(&im, 0, FAST), &one, PROBE, RND);
+            if beside != Mpf::zero() || re != Mpf::zero() {
+                let distance = size(&beside).max(size(&re));
+                if distance <= -12 {
+                    loss = loss.max(-distance);
+                }
+            }
+        }
+        if im == Mpf::zero() && re_size >= 12 && matches!(f, F::Atanh | F::Acoth) {
+            // About `1/x` beside the imaginary `pi/2`.
+            loss = loss.max(re_size);
         }
         if f == F::LogGamma && re.sign == 0 {
             // The real zeros of loggamma.

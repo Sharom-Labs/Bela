@@ -112,6 +112,13 @@ impl Context {
                     return Some(self.mul_(vec![p, self.func_(Func::Exp, vec![e])]));
                 }
                 return None;
+            } else if base.is_constant()
+                && facts(&exponent).real() == Some(true)
+                && !crate::build::expr_series_support::has_illegal(&base)
+            {
+                // Only the modulus counts, not the angle, whose real form can
+                // be far larger than the base.
+                return Some(self.pow_(&abs(&base), &exponent));
             } else if base.is_constant() {
                 // A complex base: exp(re(exponent*log(base))).
                 let l = self.func_(Func::Log, vec![base.clone()]);

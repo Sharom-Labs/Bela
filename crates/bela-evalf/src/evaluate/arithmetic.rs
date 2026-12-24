@@ -76,12 +76,18 @@ impl Evaluator<'_> {
             };
             return Ok(val(None, im.re, 0, im.re_acc));
         }
-        let mut args = sympy_args(v);
+        let args = sympy_args(v);
         let mut has_zero = false;
         let mut special_zoo = false;
         let mut special_inf: Vec<bool> = Vec::new();
+        // Evaluated as `evalf_factors` needs them: twice for every product
+        // would double the work at each level of nesting.
+        let factor_prec = factor_precision(&args, prec);
+        let mut known = Vec::with_capacity(args.len());
         for arg in &args {
-            match self.evalf_(arg, prec, o)? {
+            let value = self.evalf_(arg, factor_prec, o)?;
+            known.push(value.clone());
+            match value {
                 Res::Zoo => special_zoo = true,
                 Res::Val(q) => match q.re {
                     None => {
@@ -117,13 +123,49 @@ impl Evaluator<'_> {
         if has_zero {
             return Ok(zero());
         }
-        let mut acc = prec;
-        let working_prec = prec + args.len() as i64 + 5;
+        let maxprec = o.maxprec();
+        let mut extra = 0;
+        loop {
+            let (r, several_complex) = self.evalf_factors(args.clone(), known, prec + extra, o)?;
+            let Res::Val(mut q) = r else { return Ok(r) };
+            // One part of a product of complex numbers can cancel, or be
+            // small beside the other one.
+            let missing = |part: &Option<Mpf>, acc: i64| match part {
+                Some(part) if !part.is_zero() => prec - acc,
+                _ => 0,
+            };
+            let missing = missing(&q.re, q.re_acc).max(missing(&q.im, q.im_acc));
+            q.re_acc = q.re_acc.min(prec);
+            q.im_acc = q.im_acc.min(prec);
+            if !several_complex
+                || missing <= OUTPUT_GUARD_BITS
+                || extra > maxprec
+                || evalf_ceiling::past_precision_ceiling(prec + 2 * extra + missing)
+            {
+                return Ok(Res::Val(q));
+            }
+            extra = (2 * extra).max(extra + missing + 10);
+            known = vec![];
+        }
+    }
+
+    /// The product of `args`, none of which is zero or infinite, and whether
+    /// more than one of them is complex. `known` has their values at the
+    /// `factor_precision`, or nothing.
+    fn evalf_factors(
+        self,
+        mut args: Vec<Expr>,
+        known: Vec<Res>,
+        prec: i64,
+        o: &mut Opts,
+    ) -> Result<(Res, bool), Fail> {
+        let working_prec = factor_precision(&args, prec);
+        let mut acc = working_prec;
         let (mut man, mut exp, mut bc) = (Int::from(1), bela_mp::exponent::Exponent::ZERO, 1i64);
         let last = args.len();
         let mut direction = 0i64;
         args.push(self.one());
-        let mut complex_factors: Vec<Quad> = Vec::new();
+        let mut complex_factors: Vec<(usize, Quad)> = Vec::new();
         for i in 0..args.len() {
             let arg = args[i].clone();
             if i != last && self.pure_complex(&arg).is_some() {
@@ -133,12 +175,16 @@ impl Evaluator<'_> {
             } else if i == last && arg.is_one() {
                 continue;
             }
-            let Res::Val(q) = self.evalf_(&arg, working_prec, o)? else {
+            let value = match known.get(i) {
+                Some(value) => value.clone(),
+                None => self.evalf_(&arg, working_prec, o)?,
+            };
+            let Res::Val(q) = value else {
                 return Err(Fail::NotImpl);
             };
             let (m, w_acc) = match (&q.re, &q.im) {
                 (Some(_), Some(_)) => {
-                    complex_factors.push(q);
+                    complex_factors.push((i, q));
                     continue;
                 }
                 (Some(re), None) => (re.clone(), q.re_acc),
@@ -146,7 +192,7 @@ impl Evaluator<'_> {
                     direction += 1;
                     (im.clone(), q.im_acc)
                 }
-                (None, None) => return Ok(zero()),
+                (None, None) => return Ok((zero(), false)),
             };
             direction += 2 * i64::from(m.sign);
             man *= &m.man;
@@ -159,36 +205,47 @@ impl Evaluator<'_> {
             }
             acc = acc.min(w_acc);
         }
+        // `z*conjugate(z)` is real: its imaginary part would be noise.
+        let mut single: Vec<Quad> = Vec::new();
+        while let Some((i, q)) = complex_factors.pop() {
+            let conjugate = (!complex_factors.is_empty()).then(|| self.conjugate_(&args[i]));
+            let Some(j) = complex_factors
+                .iter()
+                .position(|(j, _)| Some(&args[*j]) == conjugate.as_ref())
+            else {
+                single.push(q);
+                continue;
+            };
+            complex_factors.remove(j);
+            let (Some(re), Some(im)) = (&q.re, &q.im) else {
+                unreachable!("complex");
+            };
+            let m = mp::mpf_add(
+                &mp::mpf_mul(re, re, 0, FAST),
+                &mp::mpf_mul(im, im, 0, FAST),
+                working_prec,
+                FAST,
+            );
+            acc = acc.min(complex_accuracy(&Res::Val(q.clone())) - 1);
+            man *= &m.man;
+            exp += m.exp.clone();
+        }
+        let complex_factors = single;
         let sign = ((direction & 2) >> 1) as u8;
         if complex_factors.is_empty() {
             let bcm = bitcount(&man);
             let v = mp::normalize(sign, man, exp, bcm, prec, RND);
-            return Ok(if direction & 1 == 1 {
-                imag(v, acc)
+            let v = if direction & 1 == 1 {
+                imag(v, acc.min(prec))
             } else {
-                real(v, acc)
-            });
+                real(v, acc.min(prec))
+            };
+            return Ok((v, false));
         }
-        // Each part of one complex factor is scaled, and keeps its accuracy.
-        let scaled = match &complex_factors[..] {
-            [w] => Some([w.re_acc.min(acc), w.im_acc.min(acc)]),
-            _ => None,
-        };
-        let (mut re, mut im, i0);
-        if !(man == Int::from(1) && exp == 0 && bc == 1) {
-            let bcm = bitcount(&man);
-            re = Mpf::new(sign, man, exp, bcm);
-            im = Mpf::zero();
-            i0 = 0;
-        } else {
-            let w = &complex_factors[0];
-            acc = acc.min(complex_accuracy(&Res::Val(w.clone())));
-            re = w.re.clone().expect("complex");
-            im = w.im.clone().expect("complex");
-            i0 = 1;
-        }
-        for w in &complex_factors[i0..] {
-            acc = acc.min(complex_accuracy(&Res::Val(w.clone())));
+        let bcm = bitcount(&man);
+        let (mut re, mut im) = (Mpf::new(sign, man, exp, bcm), Mpf::zero());
+        let (mut re_acc, mut im_acc) = (acc, acc);
+        for w in &complex_factors {
             let (wre, wim) = (
                 w.re.as_ref().expect("complex"),
                 w.im.as_ref().expect("complex"),
@@ -198,19 +255,29 @@ impl Evaluator<'_> {
             let b = mp::mpf_mul(&mp::mpf_neg(&im, 0, FAST), wim, p, FAST);
             let c = mp::mpf_mul(&re, wim, p, FAST);
             let d = mp::mpf_mul(&im, wre, p, FAST);
-            re = mp::mpf_add(&a, &b, p, FAST);
-            im = mp::mpf_add(&c, &d, p, FAST);
+            // Each part has the larger of the errors of its two terms.
+            let part = |x: &Mpf, x_acc: i64, y: &Mpf, y_acc: i64| {
+                let sum = mp::mpf_add(x, y, p, FAST);
+                let error = |t: &Mpf, acc: i64| (!t.is_zero()).then(|| fastlog(Some(t)) - acc);
+                match error(x, x_acc).max(error(y, y_acc)) {
+                    // The size of the error, as for a sum.
+                    Some(error) if sum.is_zero() => (mp::mpf_shift(&Mpf::one(), error), -1),
+                    Some(error) => {
+                        let accuracy = accuracy_bound(&(fastlog(Some(&sum)) - error));
+                        (sum, accuracy)
+                    }
+                    None => (sum, prec),
+                }
+            };
+            let (nre, nre_acc) = part(&a, re_acc.min(w.re_acc), &b, im_acc.min(w.im_acc));
+            let (nim, nim_acc) = part(&c, re_acc.min(w.im_acc), &d, im_acc.min(w.re_acc));
+            (re, im, re_acc, im_acc) = (nre, nim, nre_acc, nim_acc);
         }
         if direction & 1 == 1 {
-            let nre = mp::mpf_neg(&im, 0, FAST);
-            im = re;
-            re = nre;
+            (re, im, re_acc, im_acc) = (mp::mpf_neg(&im, 0, FAST), re, im_acc, re_acc);
         }
-        let [mut re_acc, mut im_acc] = scaled.unwrap_or([acc; 2]);
-        if direction & 1 == 1 {
-            std::mem::swap(&mut re_acc, &mut im_acc);
-        }
-        Ok(val(Some(re), Some(im), re_acc, im_acc))
+        let value = val(Some(re), Some(im), re_acc.min(prec), im_acc.min(prec));
+        Ok((value, complex_factors.len() > 1))
     }
 
     pub(super) fn evalf_pow(self, base: &Expr, exp: &Expr, prec: i64, o: &mut Opts) -> R {
@@ -262,6 +329,21 @@ impl Evaluator<'_> {
         if is_half(exp) {
             if let Some(xim) = &bq.im {
                 if bq.im_acc < 1
+                    && bq.re_acc >= 1
+                    && self.has_zero_imaginary_part(base)
+                    && let Some(xre) = &bq.re
+                {
+                    // On the cut, or on the positive axis.
+                    let accuracy = carried_accuracy(bq.re_acc, &0.into(), prec);
+                    let root = mp::mpf_sqrt(&mp::mpf_abs(xre, 0, FAST), prec, FAST)
+                        .map_err(numeric_failure)?;
+                    return Ok(if xre.sign == 1 {
+                        imag(root, accuracy)
+                    } else {
+                        real(root, accuracy)
+                    });
+                }
+                if bq.im_acc < 1
                     && bq.re_acc >= 8
                     && complex_component_gap(&bq) >= 6
                     && let Some(re) = self.real_reciprocal_radicand(base, prec, o)
@@ -281,13 +363,20 @@ impl Evaluator<'_> {
                 let (re, im) = mc::mpc_sqrt(&z, prec, FAST).map_err(numeric_failure)?;
                 // mpc_sqrt computes the small component by division, not
                 // by subtracting nearly equal magnitudes.
-                if complex_component_gap(&bq) >= 6 {
-                    return Ok(val(
-                        Some(re),
-                        Some(im),
-                        prec.min(bq.re_acc),
-                        prec.min(bq.im_acc),
-                    ));
+                if complex_component_gap(&bq) >= 6
+                    && fastlog(bq.re.as_ref()) > fastlog(bq.im.as_ref())
+                {
+                    // The larger part of the root comes from the real part,
+                    // and the smaller one is proportional to the imaginary.
+                    let small = prec.min(bq.im_acc).min(bq.re_acc);
+                    let large = prec.min(bq.re_acc);
+                    let negative = bq.re.as_ref().is_some_and(|x| x.sign == 1);
+                    let (re_acc, im_acc) = if negative {
+                        (small, if bq.im_acc < 1 { -1 } else { large })
+                    } else {
+                        (large, small)
+                    };
+                    return Ok(val(Some(re), Some(im), re_acc, im_acc));
                 }
                 let known = complex_accuracy(&Res::Val(bq));
                 return finalize_complex(re, im, carried_accuracy(known, &0.into(), prec));
@@ -473,6 +562,11 @@ impl Evaluator<'_> {
         let im = y.im.as_ref().map(|_| bound.clone());
         Ok(Some(val(Some(bound), im, -1, -1)))
     }
+}
+
+/// The precision for each of the factors `args` of a product.
+fn factor_precision(args: &[Expr], prec: i64) -> i64 {
+    prec + args.len() as i64 + 5
 }
 
 fn complex_component_gap(q: &Quad) -> i64 {

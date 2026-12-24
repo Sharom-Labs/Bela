@@ -58,6 +58,30 @@ impl Evaluator<'_> {
         }
     }
 
+    /// `log(abs(re + I*im))` for a number with `known` accurate bits, unless
+    /// the modulus is so close to one that the logarithm loses accuracy.
+    fn log_modulus(self, re: Option<&Mpf>, im: &Mpf, known: i64, prec: i64) -> Option<Quad> {
+        let parts = (re.cloned().unwrap_or_else(Mpf::zero), im.clone());
+        if is_inf_nan(&parts.0) || is_inf_nan(&parts.1) {
+            return None;
+        }
+        let modulus = bela_mp::mpc::mpc_abs(&parts, prec + 10, FAST).ok()?;
+        let log = ef::mpf_log(&modulus, prec, RND).ok()?;
+        let size = fastlog(Some(&log));
+        if size < -1 {
+            return None;
+        }
+        let accuracy = carried_accuracy(known, &-size, prec);
+        (accuracy >= prec).then(|| unpack(real(log, accuracy)).ok())?
+    }
+
+    /// Whether the imaginary part of the algebraic number `e` is proved to
+    /// be zero.
+    pub(super) fn has_zero_imaginary_part(self, e: &Expr) -> bool {
+        let im = self.intern(Node::Func(Func::Im, vec![e.clone()].into()));
+        kernel::ext::certified_sign::algebraic_zero(&im) == Ok(Some(true))
+    }
+
     pub(super) fn evalf_log(self, arg: &Expr, prec: i64, o: &mut Opts) -> R {
         let workprec = prec + 10;
         let Res::Val(q) = self.evalf_(arg, workprec, o)? else {
@@ -71,12 +95,30 @@ impl Evaluator<'_> {
             xre = Some(Mpf::zero());
         }
         if let Some(xim) = xim {
-            // log(Abs(arg, evaluate=False), evaluate=False)
-            let abs = self.intern(Node::Func(Func::Abs, vec![arg.clone()].into()));
-            let Res::Val(re) = self.evalf_log(&abs, prec, o)? else {
-                return Err(Fail::NotImpl);
+            let known = complex_accuracy(&val(xre.clone(), Some(xim.clone()), arg_acc, arg_im_acc));
+            let re = match self.log_modulus(xre.as_ref(), &xim, known, prec) {
+                Some(re) => re,
+                None => {
+                    // log(Abs(arg, evaluate=False), evaluate=False)
+                    let abs = self.intern(Node::Func(Func::Abs, vec![arg.clone()].into()));
+                    let Res::Val(re) = self.evalf_log(&abs, prec, o)? else {
+                        return Err(Fail::NotImpl);
+                    };
+                    re
+                }
             };
             let im_acc = angle_accuracy(xre.as_ref(), &xim, (arg_acc, arg_im_acc), prec);
+            // On the cut the sign of the noise in a zero imaginary part
+            // would decide the angle.
+            if arg_im_acc < 1
+                && arg_acc >= 1
+                && xre
+                    .as_ref()
+                    .is_some_and(|x| mp::mpf_cmp(x, &Mpf::zero()) < 0)
+                && self.has_zero_imaginary_part(arg)
+            {
+                return Ok(val(re.re, Some(ef::mpf_pi(prec, RND)), re.re_acc, prec));
+            }
             let im = ef::mpf_atan2(&xim, &xre.unwrap_or_else(Mpf::zero), prec, FAST)
                 .map_err(|_| Fail::NotImpl)?;
             return Ok(val(re.re, Some(im), re.re_acc, im_acc));

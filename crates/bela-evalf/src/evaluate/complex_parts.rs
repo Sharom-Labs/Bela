@@ -13,6 +13,14 @@ impl Evaluator<'_> {
             std::mem::swap(&mut q.re_acc, &mut q.im_acc);
         }
         if let Some(im) = &q.im {
+            if let Some(re) = &q.re
+                && !is_inf_nan(re)
+                && !is_inf_nan(im)
+                && complex_accuracy(&Res::Val(q.clone())) >= prec
+                && let Ok(modulus) = mc::mpc_abs(&(re.clone(), im.clone()), prec, RND)
+            {
+                return Ok(real(modulus, prec));
+            }
             if is_number(expr) {
                 // SymPy passes the binary precision as the digit count here.
                 let n = self.evalf(expr, prec + 2, &EvalfOptions::default())?;
