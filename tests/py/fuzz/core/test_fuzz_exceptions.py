@@ -347,6 +347,32 @@ def test_series_of_uppergamma_in_its_order():
     assert abs(value.evalf() - 0.994926072740602) < 1e-8
 
 
+# SymPy recurses without end for the argument of erfi(I) = 0.8427...*I.
+RECURSIONS = {
+    src: "Mul(Pow(log(erfi(I)), Integer(-1)), Pow(erfi(I), Symbol('x')))"
+    for src in ("integrate(erfi(I)**x,x)", "Integral(erfi(I)**x,x).doit()")
+}
+RECURSIONS["integrate(erfi(I)**x,(x,0,1))"] = (
+    "Add(Mul(Pow(log(erfi(I)), Integer(-1)), erfi(I)), "
+    "Mul(Integer(-1), Pow(log(erfi(I)), Integer(-1))))"
+)
+# The intersection of the two is not known, and so nor is its measure. SymPy
+# fails to compare the ends, for a real x as well.
+UNKNOWN_MEASURES = {
+    "Union(Interval(-oo,x),Interval(-oo,0)).measure": "ERR NotImplementedError",
+}
+
+
+def test_the_argument_of_an_imaginary_error_function():
+    x = sympy_bela.Symbol("x")
+    base = sympy_bela.erfi(sympy_bela.I)
+    assert sympy_bela.arg(base) == sympy_bela.pi / 2
+    assert sympy_bela.arg(-base) == -sympy_bela.pi / 2
+    answer = sympy_bela.integrate(base**x, x)
+    slope = (answer.diff(x) - base**x).subs(x, sympy_bela.Rational(1, 3))
+    assert abs(slope.evalf(20, chop=True)) < 1e-15
+
+
 # SymPy raises `_CoeffExpValueError`. The first has an elementary answer whose
 # terms cancel more digits than its Floats have, the others have none.
 LEFT_UNEVALUATED = (
@@ -370,6 +396,13 @@ def test_same_as_sympy(src, stored_sympy_reference):
     if src in SINGULAR_TAYLOR_POINTS:
         assert expected == SINGULAR_TAYLOR_POINTS[src]
         expected = "ERR PoleError"
+    if src in RECURSIONS:
+        assert expected == "ERR RecursionError"
+        assert run(sympy_bela, src) == RECURSIONS[src]
+        return
+    if src in UNKNOWN_MEASURES:
+        assert expected == "ERR TypeError"
+        expected = UNKNOWN_MEASURES[src]
     actual = run(sympy_bela, src)
     # Verified SymPy bugs bela fixes (docs/known-differences-index.md, bugs 9 and 27).
     integral = plain_integral(src, names(sympy_bela))

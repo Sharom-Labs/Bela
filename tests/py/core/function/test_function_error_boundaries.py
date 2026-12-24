@@ -7,6 +7,16 @@ from core_adoption_expectations import adopted_expected, load_adoptions
 from module_namespace import public
 
 SHARED_ADOPTIONS = load_adoptions("shared_kernel_alias_adoptions.json")
+# erfi(I) = 0.8427...*I, and erfi(-I) = -erfi(I).
+VALUES = {
+    "0/erfi(I)": "Integer(0)",
+    "0/erfi(-I)": "Integer(0)",
+    "(1/erfi(I)).is_finite": "True",
+    "(1/erfi(-I)).is_finite": "True",
+    "(1/erfi(I)).is_imaginary": "True",
+    "diff(x/erfi(-I),x)": "Mul(Integer(-1), Pow(erfi(I), Integer(-1)))",
+    "srepr(0/erfi(I))": "Integer(0)",
+}
 
 
 @pytest.mark.parametrize(
@@ -61,4 +71,8 @@ def test_function_error_boundaries(source, sympy_reference):
         old = "ERR " + outcome[1] if outcome[0] == "err" else outcome[1]
         corrected = adopted_expected(SHARED_ADOPTIONS, source, old)
         expected = (("ok", corrected), finite, zero)
+    if source in VALUES:
+        # SymPy recurses without end for arg(erfi(I)) = pi/2.
+        assert expected[0] == ("err", "RecursionError")
+        expected = (("ok", VALUES[source]), *expected[1:])
     assert run(sympy_bela) == expected, source

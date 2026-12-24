@@ -572,6 +572,21 @@ impl Context {
             }
             return None;
         }
+        if fx.zero() == Some(true) && crate::assume::is_number_deep(y) {
+            // For a real y the square root below would ask for this argument
+            // again.
+            let parts = self.parts_of_value(y);
+            if let Some((value, imaginary)) = &parts
+                && imaginary.is_zero()
+                && let Some(value) = value.as_number()
+            {
+                if value.is_zero() || value.prec() == 1 {
+                    return None;
+                }
+                let sign = if value.is_negative() { -1 } else { 1 };
+                return Some(self.pi_times(&self.rat(Integer::Small(sign), Integer::Small(2))));
+            }
+        }
         if crate::assume::is_number_deep(x) && crate::assume::is_number_deep(y) {
             // -I*log((x + I*y)/sqrt(x**2 + y**2))
             let i = self.imaginary_unit();
