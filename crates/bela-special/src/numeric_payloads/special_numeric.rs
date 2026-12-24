@@ -104,6 +104,49 @@ pub trait NumericPayloadsSpecialNumericContextInternal {
     fn meijerg_evalf(&self, args: &[Expr], prec: i64) -> Option<Expr>;
 }
 
+/// Whether the real part of the amplitude `z` of an elliptic integral is
+/// exactly an odd multiple of `pi/2`, where the integral has a branch cut away
+/// from the real axis. Rounded, `z` is on either side of it.
+fn ends_strip(c: &crate::Context, z: &Expr) -> bool {
+    let pi = c.special(Special::Pi);
+    let terms = match z.node() {
+        Node::Add(_) => z.args(),
+        _ => return false,
+    };
+    let (mut turns, mut imaginary) = (vec![], false);
+    for term in terms {
+        let turn = c.div_(term, &pi);
+        if turn
+            .as_number()
+            .is_some_and(|n| n.to_big_rational().is_some())
+        {
+            turns.push(turn);
+        } else if facts(term).imaginary() == Some(true) {
+            imaginary = true;
+        } else {
+            return false;
+        }
+    }
+    let halves = c.mul_(vec![c.int(2), c.add_(turns)]);
+    imaginary && facts(&halves).odd() == Some(true)
+}
+
+/// `z` moved off the end of its strip towards 0 by one unit in the last place:
+/// on a cut the integral has its limit from the strip nearer to 0, the one that
+/// the straight path from 0 runs through.
+fn inside_strip(z: &Num, prec: i64) -> Num {
+    let Num::C((re, im)) = z else {
+        return z.clone();
+    };
+    let nearer = mp::mpf_sub(
+        &Mpf::one(),
+        &mp::mpf_shift(&Mpf::one(), 1 - prec),
+        prec + 1,
+        RND,
+    );
+    Num::C((mp::mpf_mul(re, &nearer, prec + 1, Rnd::Down), im.clone()))
+}
+
 impl NumericPayloadsSpecialNumericContextInternal for crate::Context {
     fn sp_mpmath(&self, f: Func, args: &[Expr], prec: i64) -> Option<Expr> {
         use Func as F;
@@ -119,7 +162,13 @@ impl NumericPayloadsSpecialNumericContextInternal for crate::Context {
         ) {
             return crate::jacobi_elliptic::evalf(self, f, args, prec);
         }
-        let a = self.sp_function_args(args, prec + 5)?;
+        let mut a = self.sp_function_args(args, prec + 5)?;
+        if let (F::EllipticF | F::EllipticE, [z, _]) | (F::EllipticPi, [_, z, _]) = (f, args)
+            && ends_strip(self, z)
+        {
+            let at = a.len() - 2;
+            a[at] = inside_strip(&a[at], prec + 5);
+        }
         let v = match f {
             F::Erf => sp::erf(&a[0], prec),
             F::Erfc => sp::erfc(&a[0], prec),

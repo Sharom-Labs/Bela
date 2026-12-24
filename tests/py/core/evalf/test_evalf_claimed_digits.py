@@ -7,7 +7,7 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from sympy_bela.sympy import (
-    Abs, I, Rational, acos, acosh, acot, acoth, acsc, acsch, arg, asec, asech, asin, asinh, atan, atanh, conjugate, cos, exp, im, log, pi, sin, sinh,
+    Abs, I, Rational, acos, acosh, acot, acoth, acsc, acsch, arg, asec, asech, asin, asinh, atan, atanh, conjugate, cos, elliptic_e, elliptic_f, exp, im, log, pi, sin, sinh,
     re, sqrt, tan, tanh,
 )
 
@@ -150,3 +150,25 @@ def test_a_small_real_part_beside_an_imaginary_constant():
             assert_digits(value.evalf(n), mpmath.acot(near))
             assert_digits(atanh(value).evalf(n), mpmath.atanh(mpmath.acot(near)))
             assert_digits(atan(value).evalf(n), mpmath.atan(mpmath.acot(near)))
+
+
+def test_elliptic_integrals_at_the_end_of_a_strip():
+    # On the cut the value is the limit along the straight path from 0.
+    parameter = Rational(9, 10)
+    for turns in (Rational(1, 2), -Rational(1, 2), Rational(3, 2), Rational(5, 2)):
+        for height in (acosh(Rational(5, 4)), -acosh(Rational(5, 4)), Rational(1, 100), sqrt(2)):
+            z = turns * pi + I * height
+            with mpmath.workprec(250):
+                m = mpmath.mpf(9) / 10
+                end = mpmath.mpc(exact(turns) * mpmath.pi * (1 - mpmath.mpf(2) ** -200), mpmath.mpmathify(height.evalf(60)))
+                first, second = mpmath.ellipf(end, m), mpmath.ellipe(end, m)
+            with mpmath.workprec(100):
+                if abs(turns) < 1:
+                    start = mpmath.mpc(0, end.imag)
+                    root = lambda t: mpmath.sqrt(1 - m * mpmath.sin(t) ** 2)
+                    path = [0, start, end]
+                    assert abs(mpmath.quad(lambda t: 1 / root(t), path) - first) < 1e-6
+                    assert abs(mpmath.quad(root, path) - second) < 1e-6
+            for n in DIGITS:
+                assert_digits(elliptic_f(z, parameter).evalf(n), first)
+                assert_digits(elliptic_e(z, parameter).evalf(n), second)
