@@ -7,7 +7,7 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from sympy_bela.sympy import (
-    Abs, I, Rational, acos, acosh, acot, acoth, acsc, acsch, arg, asec, asech, asin, asinh, atan, atanh, conjugate, cos, elliptic_e, elliptic_f, exp, im, log, pi, sin, sinh,
+    Abs, I, Rational, acos, acosh, acot, acoth, acsc, acsch, arg, asec, asech, asin, asinh, atan, atanh, conjugate, cos, elliptic_e, elliptic_f, elliptic_pi, exp, im, log, pi, sin, sinh,
     re, sqrt, tan, tanh,
 )
 
@@ -153,22 +153,31 @@ def test_a_small_real_part_beside_an_imaginary_constant():
 
 
 def test_elliptic_integrals_at_the_end_of_a_strip():
-    # On the cut the value is the limit along the straight path from 0.
-    parameter = Rational(9, 10)
+    # On the cut the value is the integral along the straight path from 0.
+    parameter, characteristic = Rational(9, 10), Rational(1, 3)
     for turns in (Rational(1, 2), -Rational(1, 2), Rational(3, 2), Rational(5, 2)):
         for height in (acosh(Rational(5, 4)), -acosh(Rational(5, 4)), Rational(1, 100), sqrt(2)):
             z = turns * pi + I * height
             with mpmath.workprec(250):
-                m = mpmath.mpf(9) / 10
-                end = mpmath.mpc(exact(turns) * mpmath.pi * (1 - mpmath.mpf(2) ** -200), mpmath.mpmathify(height.evalf(60)))
-                first, second = mpmath.ellipf(end, m), mpmath.ellipe(end, m)
-            with mpmath.workprec(100):
-                if abs(turns) < 1:
-                    start = mpmath.mpc(0, end.imag)
-                    root = lambda t: mpmath.sqrt(1 - m * mpmath.sin(t) ** 2)
-                    path = [0, start, end]
-                    assert abs(mpmath.quad(lambda t: 1 / root(t), path) - first) < 1e-6
-                    assert abs(mpmath.quad(root, path) - second) < 1e-6
-            for n in DIGITS:
-                assert_digits(elliptic_f(z, parameter).evalf(n), first)
-                assert_digits(elliptic_e(z, parameter).evalf(n), second)
+                m, c = exact(parameter), exact(characteristic)
+                inside = mpmath.pi * exact(turns) * (1 - mpmath.mpf(2) ** -200)
+                end = mpmath.mpc(inside, mpmath.mpf(str(height.evalf(70))))
+                references = [mpmath.ellipf(end, m), mpmath.ellipe(end, m)]
+                for n in DIGITS:
+                    for f, right in zip((elliptic_f, elliptic_e), references):
+                        assert_digits(f(z, parameter).evalf(n), right)
+            if abs(turns) < 1:
+                with mpmath.workprec(100):
+                    def root(t):
+                        return mpmath.sqrt(1 - m * mpmath.sin(t) ** 2)
+
+                    def close(value, integrand):
+                        integral = mpmath.quad(integrand, [0, end])
+                        return abs(mpmath.mpc(*map(str, value.evalf(20).as_real_imag())) - integral) < 1e-6
+
+                    assert close(elliptic_f(z, parameter), lambda t: 1 / root(t))
+                    assert close(elliptic_e(z, parameter), root)
+                    assert close(
+                        elliptic_pi(characteristic, z, parameter),
+                        lambda t: 1 / root(t) / (1 - c * mpmath.sin(t) ** 2),
+                    )
