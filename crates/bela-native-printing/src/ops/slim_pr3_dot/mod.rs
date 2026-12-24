@@ -12,18 +12,24 @@ fn args(c: &Ctx<'_>, x: &Value) -> Result<Vec<Value>> {
 fn basic(c: &Ctx<'_>, x: &Value) -> Result<bool> {
     instance(c, x, "sympy.core.basic", "Basic")
 }
-fn pure(c: &Ctx<'_>, x: &Value) -> Result<(String, Vec<String>)> {
-    if !basic(c, x)? { return Ok((c.host.to_str(x)?, vec![])); }
+/// The text of an object as `purestr` writes it, with those of its arguments.
+struct Pure { text: String, args: Vec<Pure> }
+
+fn pure(c: &Ctx<'_>, x: &Value) -> Result<Pure> {
+    let atom = |text| Ok(Pure { text, args: vec![] });
+    if !basic(c, x)? { return atom(c.host.to_str(x)?); }
     let a = args(c, x)?;
     if a.is_empty() {
         let text = base::call_global(c, "sympy.printing.repr", "srepr", vec![x.clone()], vec![], |c, _| {
             let e = c.host.native_expression(x)?.ok_or_else(|| Error::Type("expected a Basic".into()))?;
             Ok(Value::str(&bela_core::display::srepr(&e)))
         })?;
-        return Ok((c.host.to_str(&text)?, vec![]));
+        return atom(c.host.to_str(&text)?);
     }
-    let texts = a.iter().map(|a| pure(c, a).map(|(s, _)| s)).collect::<Result<Vec<_>>>()?;
-    Ok((format!("{}({})", class_name(c, x)?, texts.join(", ")), texts))
+    c.host.check_runtime_signals()?;
+    let args = a.iter().map(|a| bela_core::recursion::nested(|| pure(c, a))?).collect::<Result<Vec<_>>>()?;
+    let texts: Vec<_> = args.iter().map(|a| a.text.as_str()).collect();
+    Ok(Pure { text: format!("{}({})", class_name(c, x)?, texts.join(", ")), args })
 }
 fn style(c: &Ctx<'_>, expr: &Value, styles: &Value) -> Result<Value> {
     let out = dict(c)?;
@@ -46,13 +52,13 @@ fn attributes(c: &Ctx<'_>, d: &Value, delimiter: &str) -> Result<String> {
     }
     Ok(texts.join(delimiter))
 }
-fn node(c: &Ctx<'_>, e: &Value, styles: &Value, label: &Value, pos: &[usize], repeat: bool) -> Result<String> {
+fn node(c: &Ctx<'_>, e: &Value, pure: &Pure, styles: &Value, label: &Value, pos: &[usize], repeat: bool) -> Result<String> {
     let style = style(c, e, styles)?;
     let label = if basic(c, e)? && !c.host.truthy(&get(c, e, "is_Atom")?)? {
         Value::str(&class_name(c, e)?)
     } else { c.host.call_object(label, vec![e.clone()])? };
     slot::set_item(c, &style, Value::str("label"), label)?;
-    let mut id = pure(c, e)?.0;
+    let mut id = pure.text.clone();
     if repeat { id.push_str(&format!("_{}", position(pos))); }
     Ok(format!("\"{id}\" [{}];", attributes(c, &style, ", ")?))
 }
@@ -61,9 +67,10 @@ fn positions(c: &Ctx<'_>, v: &Value) -> Result<Vec<usize>> {
         unsigned(c, p, "pos")
     }).collect()
 }
-fn edges(c: &Ctx<'_>, e: &Value, atom: &Value, pos: &[usize], repeat: bool) -> Result<Vec<String>> {
+fn edges(c: &Ctx<'_>, e: &Value, pure: &Pure, atom: &Value, pos: &[usize], repeat: bool) -> Result<Vec<String>> {
     if c.host.truthy(&c.host.call_object(atom, vec![e.clone()])?)? { return Ok(vec![]); }
-    let (mut id, mut children) = pure(c, e)?;
+    let mut id = pure.text.clone();
+    let mut children: Vec<_> = pure.args.iter().map(|a| a.text.clone()).collect();
     if repeat {
         id.push_str(&format!("_{}", position(pos)));
         for (i, child) in children.iter_mut().enumerate() {
@@ -75,30 +82,33 @@ fn edges(c: &Ctx<'_>, e: &Value, atom: &Value, pos: &[usize], repeat: bool) -> R
 }
 fn pure_op(c: &Ctx<'_>, a: &Args) -> Result<Value> {
     let with_args = boolean(c, &a.value(1), "with_args")?;
-    let (s, xs) = pure(c, &a.value(0))?;
-    Ok(if with_args { Value::Tuple(vec![Value::str(&s), Value::Tuple(xs.iter().map(|s| Value::str(s)).collect())]) } else { Value::str(&s) })
+    let Pure { text: s, args: xs } = pure(c, &a.value(0))?;
+    Ok(if with_args { Value::Tuple(vec![Value::str(&s), Value::Tuple(xs.iter().map(|a| Value::str(&a.text)).collect())]) } else { Value::str(&s) })
 }
 fn style_op(c: &Ctx<'_>, a: &Args) -> Result<Value> { style(c, &a.value(0), &a.value(1)) }
 fn attr_op(c: &Ctx<'_>, a: &Args) -> Result<Value> { Ok(Value::str(&attributes(c, &a.value(0), &text_arg(c, &a.value(1), "delimiter")?)?)) }
 fn node_op(c: &Ctx<'_>, a: &Args) -> Result<Value> {
     let repeat = boolean(c, &a.value(4), "repeat")?;
-    Ok(Value::str(&node(c, &a.value(0), &a.value(1), &a.value(2), &positions(c, &a.value(3))?, repeat)?))
+    Ok(Value::str(&node(c, &a.value(0), &pure(c, &a.value(0))?, &a.value(1), &a.value(2), &positions(c, &a.value(3))?, repeat)?))
 }
 fn edges_op(c: &Ctx<'_>, a: &Args) -> Result<Value> {
     let repeat = boolean(c, &a.value(3), "repeat")?;
-    Ok(Value::List(edges(c, &a.value(0), &a.value(1), &positions(c, &a.value(2))?, repeat)?.iter().map(|s| Value::str(s)).collect()))
+    Ok(Value::List(edges(c, &a.value(0), &pure(c, &a.value(0))?, &a.value(1), &positions(c, &a.value(2))?, repeat)?.iter().map(|s| Value::str(s)).collect()))
 }
 struct Walk<'a, 'b> {
     c: &'a Ctx<'b>, styles: Value, atom: Value, label: Value, maxdepth: Option<i64>, repeat: bool,
 }
 impl Walk<'_, '_> {
-    fn traverse(&self, e: &Value, depth: i64, pos: &mut Vec<usize>, nodes: &mut Vec<String>, out: &mut Vec<String>) -> Result<()> {
-        nodes.push(node(self.c, e, &self.styles, &self.label, pos, self.repeat)?);
+    fn traverse(&self, e: &Value, pure: &Pure, depth: i64, pos: &mut Vec<usize>, nodes: &mut Vec<String>, out: &mut Vec<String>) -> Result<()> {
+        nodes.push(node(self.c, e, pure, &self.styles, &self.label, pos, self.repeat)?);
         if self.maxdepth.is_some_and(|m| depth >= m) { return Ok(()); }
-        out.extend(edges(self.c, e, &self.atom, pos, self.repeat)?);
-        for (i, arg) in args(self.c, e)?.iter().enumerate() {
+        out.extend(edges(self.c, e, pure, &self.atom, pos, self.repeat)?);
+        self.c.host.check_runtime_signals()?;
+        for (i, (arg, pure)) in args(self.c, e)?.iter().zip(&pure.args).enumerate() {
             if !self.c.host.truthy(&self.c.host.call_object(&self.atom, vec![arg.clone()])?)? {
-                pos.push(i); self.traverse(arg, depth + 1, pos, nodes, out)?; pos.pop();
+                pos.push(i);
+                bela_core::recursion::nested(|| self.traverse(arg, pure, depth + 1, pos, nodes, out))??;
+                pos.pop();
             }
         }
         Ok(())
@@ -110,7 +120,7 @@ fn print_op(c: &Ctx<'_>, a: &Args) -> Result<Value> {
     let w = Walk { c, styles: a.value(1), atom: a.value(2), label: a.value(5),
         maxdepth: if c.truthy(&maxdepth)? { Some(c.index(&maxdepth, "maxdepth")?) } else { None }, repeat };
     let (mut nodes, mut edges) = (vec![], vec![]);
-    w.traverse(&a.value(0), 0, &mut vec![], &mut nodes, &mut edges)?;
+    w.traverse(&a.value(0), &pure(c, &a.value(0))?, 0, &mut vec![], &mut nodes, &mut edges)?;
     Ok(Value::str(&bela_printing::slim_pr3::dot_document(&attributes(c, &a.value(6), "\n")?, &nodes, &edges)))
 }
 

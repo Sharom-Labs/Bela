@@ -22,6 +22,10 @@ pub(crate) fn clear_memo() {
 /// Whether `x` occurs in `e` outside `masked` (the bound variables, as
 /// `as_dummy` would rename them).
 fn occurs(e: &Expr, x: &Expr, masked: &[Expr]) -> bool {
+    crate::recursion::light_or(|| false, || occurs_in(e, x, masked))
+}
+
+fn occurs_in(e: &Expr, x: &Expr, masked: &[Expr]) -> bool {
     if masked.contains(e) {
         return false;
     }

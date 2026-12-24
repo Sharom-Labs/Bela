@@ -83,7 +83,7 @@ fn replace_rounds(c: &Context, e: &Expr) -> crate::Result<Expr> {
     let args: Vec<Expr> = e
         .args()
         .iter()
-        .map(|a| replace_rounds(c, a))
+        .map(|a| crate::recursion::light(|| replace_rounds(c, a))?)
         .collect::<crate::Result<_>>()?;
     match e.node() {
         Node::Func(Func::Floor, _) => c.apply(&FLOAT_FLOOR, &args),
@@ -102,9 +102,9 @@ fn can_print(p: &CodePrinter, name: &str) -> bool {
 }
 
 /// `_collect_functions(expr)`, in the order met.
-fn collect_functions(e: &Expr, out: &mut Vec<String>) {
+fn collect_functions(e: &Expr, out: &mut Vec<String>) -> crate::Result<()> {
     if !crate::build::logic::is_expr(e) {
-        return;
+        return Ok(());
     }
     if matches!(e.node(), Node::Func(..) | Node::Apply(..)) {
         let name = func_name(e);
@@ -113,8 +113,9 @@ fn collect_functions(e: &Expr, out: &mut Vec<String>) {
         }
     }
     for a in e.args() {
-        collect_functions(a, out);
+        crate::recursion::light(|| collect_functions(a, out))??;
     }
+    Ok(())
 }
 
 /// `printer._rewrite_known_functions(expr)`.
@@ -123,7 +124,7 @@ pub fn rewrite_known_functions(p: &CodePrinter, e: &Expr) -> R<Expr> {
         return Ok(e.clone());
     }
     let mut names = Vec::new();
-    collect_functions(e, &mut names);
+    collect_functions(e, &mut names)?;
     let c = e.context();
     let mut e = e.clone();
     for name in names {

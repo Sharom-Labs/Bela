@@ -35,11 +35,15 @@ impl MainStack {
     }
 
     pub(super) fn should_grow(&self) -> bool {
+        self.has_less_than(super::RED_ZONE)
+    }
+
+    pub(super) fn has_less_than(&self, size: usize) -> bool {
         // This address is on the current stack. Don't apply the main stack's
         // limit while already on a heap-backed stack segment.
         let local = 0_u8;
         let address = std::ptr::addr_of!(local) as usize;
         (self.advertised_low..self.high).contains(&address)
-            && address.saturating_sub(self.usable_low) < super::RED_ZONE
+            && address.saturating_sub(self.usable_low) < size
     }
 }

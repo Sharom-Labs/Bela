@@ -199,6 +199,26 @@ fn enter<R>(weight: u32, f: impl FnOnce() -> R) -> Result<R> {
     })
 }
 
+/// What a call from Python into a native method needs of the stack, with what
+/// the method does before it calls Python again.
+const CROSSING: usize = 128 * 1024;
+
+/// Whether the stack has room for another call between Python and native code.
+/// Before 3.14 Python's own limit counts such calls only, whatever they take
+/// of the stack, and there is no way to give Python's frames more.
+pub fn room_for_crossing() -> bool {
+    #[cfg(target_os = "macos")]
+    if STATE.with(|s| {
+        s.main_stack
+            .get_or_init(macos::MainStack::current)
+            .as_ref()
+            .is_some_and(|stack| stack.has_less_than(CROSSING))
+    }) {
+        return false;
+    }
+    stacker::remaining_stack().is_none_or(|left| left >= CROSSING)
+}
+
 /// One level of a walk that can't fail and so has no limit, an ordering for
 /// example: it only gets more stack when little is left.
 #[inline]

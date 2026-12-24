@@ -52,12 +52,12 @@ use std::collections::HashSet;
 use std::ffi::CString;
 use std::sync::{Mutex, OnceLock};
 
+use bela_native::{Ctx, Kind, Lit, NativeError, OPS, Op, Value};
 use pyo3::exceptions::PyRuntimeError;
 use pyo3::ffi;
 use pyo3::impl_::trampoline::{MethodDef, fastcall_cfunction_with_keywords as fastcall};
 use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyString, PyTuple, PyType};
-use bela_native::{Ctx, Kind, Lit, NativeError, OPS, Op, Value};
 
 pub(crate) use codecs::held_math::syntax as held_syntax;
 pub(crate) use codecs::native_set::expression as set_expression;
@@ -473,6 +473,13 @@ pub(super) unsafe fn call_op(
     nargs: usize,
     kwnames: *mut ffi::PyObject,
 ) -> PyResult<Py<PyAny>> {
+    // Methods that call each other through Python nest without a limit of
+    // their own.
+    if !bela_core::recursion::room_for_crossing() {
+        return Err(pyo3::exceptions::PyRecursionError::new_err(
+            bela_core::recursion::RECURSION_MSG,
+        ));
+    }
     if op.cached_hash_field.is_some() && kwnames.is_null() {
         let object = match (&receiver, nargs) {
             (Some(object), 0) => Some(object.clone()),

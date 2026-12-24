@@ -94,6 +94,7 @@ crates/bela-matrices/src/expressions/blockcollapse.rs	GLOBAL	setting	serial unle
 crates/bela-matrices/src/expressions/doit.rs	INV_EXPAND	setting	serial unless default: scoped inv_expand
 crates/bela-matrices/src/expressions/matpow.rs	EXPLICIT_POWER	memo
 crates/bela-core/src/order/key_cache.rs	KEYS	memo
+crates/bela-core/src/order/key_cache.rs	UNKEPT	memo	keys found while an error is pending; dropped once it is raised
 crates/bela-core/src/order/terms.rs	RADICAL_COMPLEX	memo	finite numeric values of closed exact radicals, cleared with order memos
 crates/bela-physics/src/models.rs	QHO_WAVES	memo
 crates/bela-physics/src/quantum/represent.rs	IMMUTABLE	setting	serial unless default: scoped flag of a represent call
