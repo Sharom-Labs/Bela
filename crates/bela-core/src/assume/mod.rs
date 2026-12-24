@@ -160,7 +160,9 @@ fn ask_cold(e: &Expr, fact: Fact) -> Option<bool> {
     if structural_reference::active() {
         return crate::recursion::nested_or(|| None, || structural_reference::cold(e, fact));
     }
-    crate::recursion::nested_or(|| None, || structural::cold(e, fact))
+    crate::ext::certified_sign::for_a_fact(|| {
+        crate::recursion::nested_or(|| None, || structural::cold(e, fact))
+    })
 }
 
 /// Compound nodes kept alive after their first fact query.
@@ -219,6 +221,7 @@ pub(crate) fn clear_retained() {
     drop(ring);
     monotonic::clear_dummies();
     handlers::clear_memo();
+    crate::ext::certified_sign::clear_memo();
 }
 
 /// A view for querying the facts of an expression, one method per fact.

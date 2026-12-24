@@ -35,6 +35,33 @@ static ZERO: OnceLock<ZeroFn> = OnceLock::new();
 thread_local! {
     /// The evaluator may consult the assumptions, which may come back here.
     static ACTIVE: Cell<bool> = const { Cell::new(false) };
+    /// Whether a fact about an expression is being deduced.
+    static FACT: Cell<bool> = const { Cell::new(false) };
+    /// Whether a number is zero, by whether a fact was asked for: `evalf` asks
+    /// at each of its precisions. Emptied by `clear_cache`.
+    static ZEROS: crate::build::memo::Memo<bool, Result<Option<bool>, ()>> = Default::default();
+}
+
+pub(crate) fn clear_memo() {
+    crate::build::memo::clear(&ZEROS);
+}
+
+/// Run `f`, which deduces a fact. Constructors ask for facts, so that every
+/// proof must be cheap, and may be given up.
+pub(crate) fn for_a_fact<T>(f: impl FnOnce() -> T) -> T {
+    struct Restore(bool);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            FACT.set(self.0);
+        }
+    }
+    let _restore = Restore(FACT.replace(true));
+    f()
+}
+
+/// Whether [`for_a_fact`] runs.
+pub fn asked_for_a_fact() -> bool {
+    FACT.get()
 }
 
 /// Register the certified sign test (the first registration wins).
@@ -89,7 +116,9 @@ pub fn register_zero(f: ZeroFn) {
 #[allow(clippy::result_unit_err)]
 pub fn algebraic_zero(e: &Expr) -> Result<Option<bool>, ()> {
     let f = ZERO.get().ok_or(())?;
-    with_certifier(|| f(e)).ok_or(())?
+    let c = e.context();
+    let known = || crate::build::memo::memoized(&ZEROS, 1024, &c, e, asked_for_a_fact(), || f(e));
+    with_certifier(known).ok_or(())?
 }
 
 /// Compare finite numeric operands by enclosures, if they separate.

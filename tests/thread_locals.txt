@@ -12,6 +12,8 @@ crates/bela-fullsimplify/src/lib.rs	CLOCK	memo	frozen egg timing clock, scoped t
 crates/bela-core/src/assume/handlers/sign_probe.rs	SIGN_PROBES	memo
 crates/bela-core/src/ext/certified_finite.rs	ACTIVE	memo	scratch: reentrancy flag of the certified finiteness hook
 crates/bela-core/src/ext/certified_sign.rs	ACTIVE	memo	scratch: reentrancy flag of the certified sign hook
+crates/bela-core/src/ext/certified_sign.rs	FACT	memo	scoped: set while a fact is deduced on this thread, where proofs must stay cheap
+crates/bela-core/src/ext/certified_sign.rs	ZEROS	memo
 crates/bela-core/src/assume/mod.rs	RETAINED	memo	cleared by clear_memos
 crates/bela-core/src/assume/monotonic.rs	DUMMIES	memo	cached Dummies; a new one in a result triggers the Dummy watermark rerun
 crates/bela-assumptions/src/facts.rs	PUBLIC_FORMULAS	memo
