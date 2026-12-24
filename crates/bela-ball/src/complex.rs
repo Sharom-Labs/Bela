@@ -154,7 +154,24 @@ impl ComplexBall {
     }
     /// Principal arcsine, rejecting boxes that the logarithm or square root
     /// cannot establish lie on their open branches.
+    /// On the cuts the value is `pi/2 - I*acosh(x)` for a real `x > 1`, and
+    /// the function is odd.
     pub fn asin(&self, p: Precision) -> Result<Self> {
+        if self.im.is_exact() && self.im.midpoint().is_zero() {
+            let (low, high) = self.re.bounds()?;
+            let one = Dyadic::integer(1)?;
+            if low.compare(&one)?.is_gt() {
+                let square = self.re.mul(&self.re, p)?;
+                let root = square.sub(&Ball::integer(1)?, p)?.sqrt(p)?;
+                return Ok(Self {
+                    re: Ball::pi(p)?.div(&Ball::integer(2)?, p)?,
+                    im: self.re.add(&root, p)?.log(p)?.neg(),
+                });
+            }
+            if high.compare(&one.neg())?.is_lt() {
+                return Ok(self.neg().asin(p)?.neg());
+            }
+        }
         let iz = self.mul(&Self::i()?, p)?;
         let root = Self::integer(1)?.sub(&self.mul(self, p)?, p)?.sqrt(p)?;
         iz.add(&root, p)?.log(p)?.div(&Self::i()?, p)

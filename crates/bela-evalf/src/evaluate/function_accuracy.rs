@@ -176,6 +176,14 @@ impl Evaluator<'_> {
             // The sign of rounding error.
             return None;
         }
+        // Inside another function only for those of several arguments, so that
+        // nested ones aren't evaluated again at each level.
+        if !unmeasured(f)
+            && (args.len() > 1 || !measuring())
+            && let Some(args) = self.arguments_on_axes(args)
+        {
+            return self.measured_function_evalf(f, &args, prec);
+        }
         if measuring() {
             // The outermost function asks whether a side was unknown.
             let side = self.side_precision(f, args).flatten().unwrap_or(0);
@@ -192,8 +200,8 @@ impl Evaluator<'_> {
         if !args.iter().all(is_numeric) {
             return self.conditioned_function_evalf(f, args, prec);
         }
-        if let [x] = args
-            && let Some(jumps) = self.jumps_at_unknown_side(f, x, prec)
+        if let Some(jumps) =
+            (0..args.len()).find_map(|i| self.jumps_at_unknown_side(f, args, i, prec))
         {
             let value = self.measured_at_rounded(f, args, prec)?;
             let parts = self.numeric_parts(&value)?;
@@ -361,10 +369,40 @@ impl Evaluator<'_> {
         None
     }
 
+    /// The arguments with the real part, or `I` times the imaginary one, in
+    /// place of a number for which the other part is proved to be zero, but
+    /// evaluates to rounding error. `None` when there is none.
+    fn arguments_on_axes(self, args: &[Expr]) -> Option<Vec<Expr>> {
+        let on_axis = |x: &Expr| -> Option<Expr> {
+            if !self.is_unresolved(x) {
+                return None;
+            }
+            let part = |f: Func| self.intern(Node::Func(f, vec![x.clone()].into()));
+            if self.has_zero_imaginary_part(x) {
+                return Some(part(Func::Re));
+            }
+            let zero = kernel::ext::certified_sign::algebraic_zero(&part(Func::Re));
+            (zero == Ok(Some(true))).then(|| self.mul_(vec![self.imaginary_unit(), part(Func::Im)]))
+        };
+        let found: Vec<_> = args.iter().map(on_axis).collect();
+        found.iter().any(Option::is_some).then(|| {
+            let kept = found.into_iter().zip(args);
+            kept.map(|(new, old)| new.unwrap_or_else(|| old.clone()))
+                .collect()
+        })
+    }
+
     /// The parts of a function that jump with the sign of a part of the
     /// argument of which no digit is known: it decides the side of a branch
     /// cut, or may be large itself. `None` when there are none.
-    fn jumps_at_unknown_side(self, f: Func, x: &Expr, prec: i64) -> Option<[bool; 2]> {
+    fn jumps_at_unknown_side(
+        self,
+        f: Func,
+        args: &[Expr],
+        i: usize,
+        prec: i64,
+    ) -> Option<[bool; 2]> {
+        let x = &args[i];
         if !self.is_unresolved(x) {
             return None;
         }
@@ -383,7 +421,15 @@ impl Evaluator<'_> {
         if vague_re == vague_im || is_inf_nan(&re) || is_inf_nan(&im) {
             return None;
         }
-        let at = |sign: bool| -> Option<Parts> {
+        let numbers = args.iter().enumerate().map(|(k, other)| {
+            if k == i {
+                Some(MpNum::R(Mpf::zero()))
+            } else {
+                self.quietly(|| self.to_mpmath(other, prec, true))
+            }
+        });
+        let mut numbers = numbers.collect::<Option<Vec<_>>>()?;
+        let mut at = |sign: bool| -> Option<Parts> {
             let side = |x: &Mpf| {
                 let size = mp::mpf_abs(x, 0, FAST);
                 if sign {
@@ -397,7 +443,8 @@ impl Evaluator<'_> {
             } else {
                 (re.clone(), side(&im))
             };
-            let v = self.quietly(|| mpmath::memo_mpmath_call(f, &[MpNum::C(z)], prec))?;
+            numbers[i] = MpNum::C(z);
+            let v = self.quietly(|| mpmath::memo_mpmath_call(f, &numbers, prec))?;
             Some(parts_of(v))
         };
         let (above, below) = (at(false)?, at(true)?);

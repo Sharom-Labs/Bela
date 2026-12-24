@@ -129,7 +129,19 @@ impl ZetaContextInternal for crate::Context {
         if facts(z).zero() == Some(true) {
             return Some(self.zero());
         }
-        let zone = match self.equals(z, &self.one()) {
+        // An algebraic number, which `equals` may have to solve for.
+        let algebraic = if crate::assume::is_number(z) {
+            crate::ext::certified_sign::algebraic_zero(&self.sub_(z, &self.one()))
+        } else {
+            Err(())
+        };
+        let zone = match algebraic.map_or_else(
+            |()| self.equals(z, &self.one()),
+            |zero| match zero {
+                Some(zero) => Ok(Some(zero)),
+                None => self.equals(z, &self.one()),
+            },
+        ) {
             Ok(value) => value,
             // An unported numeric equality proof is an unknown answer, not
             // an exception from SymPy's algorithm. Real exceptions (including

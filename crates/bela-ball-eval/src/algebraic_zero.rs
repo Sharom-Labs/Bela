@@ -108,6 +108,28 @@ fn split_rational(e: &Expr) -> Option<((bela_core::number::Integer, i64), Expr)>
     }
 }
 
+/// `angle` of the exponent `I*angle`.
+fn angle(exponent: &Expr) -> Option<Expr> {
+    let c = exponent.context();
+    let terms = match exponent.node() {
+        Node::Add(terms) => &terms[..],
+        _ => std::slice::from_ref(exponent),
+    };
+    let is_i = |e: &Expr| matches!(e.node(), Node::Special(Special::ImaginaryUnit));
+    let mut angles = vec![];
+    for term in terms {
+        let Node::Mul(factors) = term.node() else {
+            return None;
+        };
+        let rest: Vec<Expr> = factors.iter().filter(|e| !is_i(e)).cloned().collect();
+        if rest.len() + 1 != factors.len() {
+            return None;
+        }
+        angles.push(c.mul_(rest));
+    }
+    Some(c.add_(angles))
+}
+
 struct Bounds {
     of: HashMap<Expr, (Bound, Adjoined)>,
 }
@@ -209,6 +231,11 @@ impl Bounds {
                 } else {
                     sum.times(two.inverse())
                 }
+            }
+            Node::Func(Func::Exp, a) => {
+                let (phase, _, more) = self.phase(&angle(&a[0])?)?;
+                adjoined = more;
+                phase
             }
             Node::Func(f @ (Func::Re | Func::Im | Func::Conjugate), a) => {
                 let b = of(&a[0])?;
@@ -371,6 +398,7 @@ fn value(nodes: &[Expr], bounds: &Bounds, bits: f64) -> Result<C, Stop> {
                     Func::Sin => x.sin(p)?,
                     Func::Cos => x.cos(p)?,
                     Func::Tan => x.sin(p)?.div(&x.cos(p)?, p)?,
+                    Func::Exp => x.exp(p)?,
                     Func::Atan => x.atan(p)?,
                     Func::Acos => x.acos(p)?,
                     Func::Asin => x.asin(p)?,
@@ -448,6 +476,26 @@ mod tests {
         assert!(used.is_some());
         let (_, used) = bela_par::work::limited(10, || algebraic_zero(&im));
         assert!(used.is_none());
+    }
+
+    #[test]
+    fn exponentials_of_angles() {
+        // exp(I*asin(38/11)) is imaginary, and exp(I*atan(3/4)) = (4 + 3*I)/5.
+        let c = Context::new();
+        let i = c.imaginary_unit();
+        let turned = |f: Func, n, d| {
+            let angle = c.func_(f, vec![c.rational(n, d).unwrap()]);
+            c.func_(Func::Exp, vec![c.mul_(vec![i.clone(), angle])])
+        };
+        let e = turned(Func::Asin, 38, 11);
+        let re = c.intern(Node::Func(Func::Re, vec![e].into()));
+        assert_eq!(algebraic_zero(&re), Ok(Some(true)));
+        let e = turned(Func::Atan, 3, 4);
+        let part = |n| c.rational(n, 5).unwrap();
+        let sum = c.add_(vec![e.clone(), part(-4), c.mul_(vec![part(-3), i.clone()])]);
+        assert_eq!(algebraic_zero(&sum), Ok(Some(true)));
+        let sum = c.add_(vec![e, part(-4), c.mul_(vec![part(-2), i])]);
+        assert_eq!(algebraic_zero(&sum), Ok(Some(false)));
     }
 
     #[test]
