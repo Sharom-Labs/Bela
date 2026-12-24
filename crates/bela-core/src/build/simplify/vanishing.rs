@@ -1,13 +1,16 @@
 //! The test for a zero that is not written as one, shared by every division
 //! by a pivot, a leading coefficient, or a determinant.
 use crate::assume::{Fact, ask, facts};
-use crate::expr::{Compound, Node};
+use crate::expr::{Compound, Func, Node};
 use crate::hash::ExprMap;
 use crate::traverse::post_order;
 use crate::{Context, Error, Expr, Result};
 
 /// How many points are tried.
 const POINTS: usize = 3;
+
+/// Values below this are computed twice.
+const TINY: f64 = 1e-6;
 
 const UNDECIDED: &str = "cannot decide whether a pivot or divisor is zero";
 
@@ -29,11 +32,21 @@ impl Context {
     pub fn vanishes(&self, e: &Expr) -> Result<Option<bool>> {
         // For a number one value is enough, and the signs of all of its parts
         // can take long.
-        if !e.args().is_empty()
-            && crate::assume::is_number(e)
-            && self.has_value_other_than_zero(e)?
-        {
-            return Ok(Some(false));
+        if !e.args().is_empty() && crate::assume::is_number(e) {
+            if self.has_value_other_than_zero(e)? {
+                return Ok(Some(false));
+            }
+            // An infinite value, like that of beta(-1, -1), hides in it.
+            if self.parts_of_value(e).is_some_and(|parts| {
+                [&parts.0, &parts.1]
+                    .iter()
+                    .any(|part| matches!(part.node(), Node::Special(_)))
+            }) {
+                return Ok(None);
+            }
+            if let Ok(zero) = crate::ext::certified_sign::algebraic_zero(e) {
+                return Ok(zero);
+            }
         }
         if let Some(zero) = facts(e).zero() {
             return Ok(Some(zero));
@@ -73,6 +86,37 @@ impl Context {
 
     /// `equals(e, 0)`, where what it can't do is undecided.
     fn proves_zero(&self, e: &Expr) -> Result<Option<bool>> {
+        // exp(w)*w = z defines w = LambertW(z), and for real numbers the
+        // inverse hyperbolic functions undo the hyperbolic ones.
+        if crate::assume::is_number(e) {
+            let mut inverse: ExprMap<Expr> = ExprMap::default();
+            for n in post_order(std::slice::from_ref(e)) {
+                if let Node::Func(Func::Exp, a) = n.node()
+                    && let Node::Func(Func::LambertW, z) = a[0].node()
+                {
+                    inverse.insert(n.clone(), self.div(&z[0], &a[0])?);
+                }
+                if let Node::Func(f, a) = n.node()
+                    && let Node::Func(g, z) = a[0].node()
+                    && matches!(
+                        (f, g),
+                        (Func::Asinh, Func::Sinh)
+                            | (Func::Atanh, Func::Tanh)
+                            | (Func::Acoth, Func::Coth)
+                    )
+                    && ask(&z[0], Fact::Real) == Some(true)
+                {
+                    inverse.insert(n.clone(), z[0].clone());
+                }
+            }
+            if !inverse.is_empty()
+                && self
+                    .simplify(&self.xreplace_one(e, &inverse), Default::default())?
+                    .is_zero()
+            {
+                return Ok(Some(true));
+            }
+        }
         match self.equals(e, &self.zero()) {
             Err(Error::Unsupported(_) | Error::NotImplemented(_)) => Ok(None),
             other => other,
@@ -185,8 +229,70 @@ impl Context {
             let Some(at) = self.point(&symbols, point) else {
                 return Ok(false);
             };
-            let parts = self.parts_of_value(&self.xreplace_one(e, &at));
-            if parts.is_some_and(|(a, b)| certain(&a) || certain(&b)) {
+            if self.is_certainly_nonzero(&self.xreplace_one(e, &at)) {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+
+    /// Whether the number `e` has a value, and no digit other than zero can be
+    /// computed.
+    pub fn has_only_zero_digits(&self, e: &Expr) -> bool {
+        self.parts_of_value(e)
+            .is_some_and(|(re, im)| [&re, &im].iter().all(|p| p.as_number().is_some()))
+            && !self.is_certainly_nonzero(e)
+    }
+
+    /// Whether the number `e` has digits other than zero. The digits left over
+    /// from a cancellation can look certain, above all in one part of a complex
+    /// number: a tiny value has to come out again with more digits.
+    fn is_certainly_nonzero(&self, e: &Expr) -> bool {
+        let Some((re, im)) = self.parts_of_value(e) else {
+            return false;
+        };
+        if !certain(&re) && !certain(&im) {
+            return false;
+        }
+        let float = |e: &Expr| e.as_number().map_or(f64::NAN, |n| n.to_f64());
+        let size = float(&re).abs().max(float(&im).abs());
+        if size > TINY {
+            return true;
+        }
+        let Some((re2, im2)) = self.parts_of_digits(e, 60) else {
+            return false;
+        };
+        // The quotient is not too small for a float.
+        [(re, re2), (im, im2)].iter().any(|(a, b)| {
+            certain(a)
+                && self
+                    .div(b, a)
+                    .is_ok_and(|quotient| (float(&quotient) - 1.0).abs() < 1e-6)
+        })
+    }
+
+    /// Whether `e` has a value at one of a few points where no digit other
+    /// than zero can be computed. These points are in general position, so
+    /// that this doesn't find the zeros of a polynomial.
+    pub fn zero_at_some_point(&self, e: &Expr) -> Result<bool> {
+        let mut symbols: Vec<Expr> = self.free_symbols(e).into_iter().collect();
+        symbols.sort_by_cached_key(crate::order::sort_key);
+        for point in 0..if symbols.is_empty() { 1 } else { 2 * POINTS } {
+            crate::interrupt::check_work()?;
+            let Some(mut at) = self.point(&symbols, point % POINTS) else {
+                return Ok(false);
+            };
+            if point >= POINTS {
+                // The same signs for all symbols in the first points, and
+                // here the second one differs from its neighbors.
+                for (k, s) in symbols.iter().enumerate().skip(1).step_by(2) {
+                    if let Some(value) = self.allowed_value(s, k, (point + 1) % POINTS) {
+                        at.insert(s.clone(), value);
+                    }
+                }
+            }
+            let there = self.xreplace_one(e, &at);
+            if self.has_only_zero_digits(&there) && self.vanishes(&there)? != Some(false) {
                 return Ok(true);
             }
         }
@@ -196,7 +302,15 @@ impl Context {
     /// The real and imaginary part of the value of an expression without
     /// symbols.
     pub(crate) fn parts_of_value(&self, e: &Expr) -> Option<(Expr, Expr)> {
-        let value = self.evalf(e, 15, &crate::build::evalf::EvalfOptions::default());
+        self.parts_of_digits(e, 15)
+    }
+
+    fn parts_of_digits(&self, e: &Expr, digits: usize) -> Option<(Expr, Expr)> {
+        let value = self.evalf(
+            e,
+            digits as _,
+            &crate::build::evalf::EvalfOptions::default(),
+        );
         if crate::build::take_pending_error().is_some() {
             return None;
         }

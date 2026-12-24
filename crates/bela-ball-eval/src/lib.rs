@@ -3,11 +3,13 @@
 //! Digits are certified only when both exact endpoints round to the same
 //! n-significant-digit decimal under nearest/ties-even rounding and zero is
 //! excluded. Every precision retry starts from the original expression DAG.
+mod algebraic_zero;
 mod complex_tree;
 mod decimal;
 mod held;
 mod kernel_sign;
 pub use kernel_sign::install;
+pub use algebraic_zero::algebraic_zero;
 mod numeric;
 mod taylor;
 mod taylor_remainder;

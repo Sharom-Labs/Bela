@@ -77,5 +77,6 @@ fn compare(lhs: &Expr, rhs: &Expr) -> Option<std::cmp::Ordering> {
 pub fn install() {
     certified_sign::register(sign);
     certified_sign::register_compare(compare);
+    certified_sign::register_zero(crate::algebraic_zero);
     certified_finite::register(finite);
 }

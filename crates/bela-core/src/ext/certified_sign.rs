@@ -29,6 +29,8 @@ pub type CertifiedSignFn = fn(&Expr) -> CertifiedSign;
 static HOOK: OnceLock<CertifiedSignFn> = OnceLock::new();
 type CompareFn = fn(&Expr, &Expr) -> Option<std::cmp::Ordering>;
 static COMPARE: OnceLock<CompareFn> = OnceLock::new();
+type ZeroFn = fn(&Expr) -> Result<Option<bool>, ()>;
+static ZERO: OnceLock<ZeroFn> = OnceLock::new();
 
 thread_local! {
     /// The evaluator may consult the assumptions, which may come back here.
@@ -75,6 +77,19 @@ fn with_certifier<T>(f: impl FnOnce() -> T) -> Option<T> {
 /// Register a comparison that proves both operands real before ordering them.
 pub fn register_compare(f: CompareFn) {
     let _ = COMPARE.set(f);
+}
+
+/// Register the zero test for algebraic numbers.
+pub fn register_zero(f: ZeroFn) {
+    let _ = ZERO.set(f);
+}
+
+/// Whether an algebraic number is zero: `None` when the proof would take too
+/// long, and an error for another number.
+#[allow(clippy::result_unit_err)]
+pub fn algebraic_zero(e: &Expr) -> Result<Option<bool>, ()> {
+    let f = ZERO.get().ok_or(())?;
+    with_certifier(|| f(e)).ok_or(())?
 }
 
 /// Compare finite numeric operands by enclosures, if they separate.

@@ -1,0 +1,474 @@
+//! Whether an algebraic number is zero, decided by a lower bound for those
+//! that are not (Burnikel, Funke, Mehlhorn, Schirra, and Schmitt, "A
+//! separation bound for real algebraic expressions", 2001).
+//!
+//! Every number built from integers by arithmetic and roots is `U/L` with
+//! algebraic integers `U` and `L`. If all conjugates of `U` are at most `u`,
+//! those of `L` at most `l`, and the degree of `U` is at most `D`, then a
+//! number other than zero is at least `1/(u**(D - 1)*l)`: the product of the
+//! conjugates of `U` is an integer. An enclosure below that is a proof of zero.
+use std::collections::{HashMap, HashSet};
+
+use bela_ball::{Ball, ComplexBall as C, Dyadic, Precision};
+use bela_core::{Expr, Func, Node, Number, Special};
+
+/// The largest precision, in bits, that a proof may need.
+const MAX_BITS: f64 = 5_000.0;
+const MAX_NODES: usize = 600;
+
+/// Binary logarithms of the bounds `u` and `l`.
+#[derive(Clone, Copy)]
+struct Bound {
+    u: f64,
+    l: f64,
+}
+
+impl Bound {
+    fn integer(n: &bela_core::number::Integer) -> Self {
+        let size = n.to_f64().abs();
+        Self {
+            // Rounded up, with an error far below what is added at the end.
+            u: if size == 0.0 {
+                0.0
+            } else if size < 1e300 {
+                size.log2()
+            } else {
+                n.bit_length() as f64
+            },
+            l: 0.0,
+        }
+    }
+    fn inverse(self) -> Self {
+        Self {
+            u: self.l,
+            l: self.u,
+        }
+    }
+    fn times(self, b: Self) -> Self {
+        Self {
+            u: self.u + b.u,
+            l: self.l + b.l,
+        }
+    }
+    fn plus(self, b: Self) -> Self {
+        Self {
+            u: (self.u + b.l).max(self.l + b.u) + 1.0,
+            l: self.l + b.l,
+        }
+    }
+    fn power(self, p: &bela_core::number::Integer, q: f64) -> Option<Self> {
+        let p = p.to_i64()?;
+        let base = if p < 0 { self.inverse() } else { self };
+        let (u, l) = (
+            base.u * p.unsigned_abs() as f64,
+            base.l * p.unsigned_abs() as f64,
+        );
+        // (U/L)**(1/q) is (U*L**(q-1))**(1/q)/L or U/(U**(q-1)*L)**(1/q).
+        Some(if u >= l {
+            Self {
+                u: (u + (q - 1.0) * l) / q,
+                l,
+            }
+        } else {
+            Self {
+                u,
+                l: ((q - 1.0) * u + l) / q,
+            }
+        })
+    }
+}
+
+/// What was adjoined to the rational numbers, with its degree: a root of an
+/// expression or of what belongs to an angle, or its conjugate (`true`), and
+/// the imaginary unit (`None`).
+type Adjoined = HashSet<(Option<Expr>, i64, bool)>;
+const IMAGINARY_UNIT: (Option<Expr>, i64, bool) = (None, 2, false);
+
+fn rational(e: &Expr) -> Option<(bela_core::number::Integer, i64)> {
+    let (p, q) = match e.as_number()? {
+        n @ (Number::Integer(_) | Number::Rational(_)) => n.as_fraction()?,
+        _ => return None,
+    };
+    Some((p, q.to_i64()?))
+}
+
+/// The rational factor and the rest of a product.
+fn split_rational(e: &Expr) -> Option<((bela_core::number::Integer, i64), Expr)> {
+    let one = || (bela_core::number::Integer::from(1), 1);
+    match e.node() {
+        Node::Mul(a) => match a.as_ref() {
+            [c, rest] if rational(c).is_some() => Some((rational(c)?, rest.clone())),
+            _ => None,
+        },
+        _ => Some((one(), e.clone())),
+    }
+}
+
+struct Bounds {
+    of: HashMap<Expr, (Bound, Adjoined)>,
+}
+
+impl Bounds {
+    fn get(&self, e: &Expr) -> Option<&(Bound, Adjoined)> {
+        self.of.get(e)
+    }
+
+    /// The bounds of `exp(I*angle)` and of its inverse.
+    fn phase(&self, angle: &Expr) -> Option<(Bound, Bound, Adjoined)> {
+        let terms = match angle.node() {
+            Node::Add(terms) => &terms[..],
+            _ => std::slice::from_ref(angle),
+        };
+        let one = Bound { u: 0.0, l: 0.0 };
+        let (mut phase, mut inverse) = (one, one);
+        let mut adjoined: Adjoined = [IMAGINARY_UNIT].into_iter().collect();
+        for term in terms {
+            let ((p, q), rest) = split_rational(term)?;
+            let (base, roots) = match rest.node() {
+                Node::Special(Special::Pi) => (one, 1),
+                // exp(2*I*atan(a)) = (1 + I*a)/(1 - I*a)
+                Node::Func(Func::Atan, a) => {
+                    let (a, more) = self.get(&a[0])?;
+                    adjoined.extend(more.iter().cloned());
+                    let part = one.plus(*a);
+                    (part.times(part.inverse()), 2)
+                }
+                // exp(I*acos(a)) = a + I*sqrt(1 - a**2), and nearly so for asin.
+                Node::Func(Func::Acos | Func::Asin, a) => {
+                    let (b, more) = self.get(&a[0])?;
+                    adjoined.extend(more.iter().cloned());
+                    let square = one.plus(b.times(*b));
+                    (b.plus(square.power(&1.into(), 2.0)?), 1)
+                }
+                _ => return None,
+            };
+            let k = q.checked_mul(roots)?;
+            // The numerator of a root of unity is one.
+            if let Node::Special(Special::Pi) = rest.node() {
+                adjoined.insert((Some(rest.clone()), q.checked_mul(2)?, false));
+                continue;
+            }
+            // The square root in the second case has a degree, too.
+            let degree = if roots == 1 { k.checked_mul(2)? } else { k };
+            adjoined.insert((Some(rest.clone()), degree, false));
+            phase = phase.times(base.power(&p, k as f64)?);
+            inverse = inverse.times(base.inverse().power(&p, k as f64)?);
+        }
+        Some((phase, inverse, adjoined))
+    }
+
+    fn add(&mut self, e: &Expr) -> Option<()> {
+        let mut adjoined = Adjoined::new();
+        let mut of = |e: &Expr| -> Option<Bound> {
+            let (b, more) = self.of.get(e)?;
+            adjoined.extend(more.iter().cloned());
+            Some(*b)
+        };
+        let bound = match e.node() {
+            Node::Number(n @ (Number::Integer(_) | Number::Rational(_))) => {
+                let (p, q) = n.as_fraction()?;
+                Bound::integer(&p).times(Bound::integer(&q).inverse())
+            }
+            Node::Special(Special::ImaginaryUnit) => {
+                adjoined.insert(IMAGINARY_UNIT);
+                Bound { u: 0.0, l: 0.0 }
+            }
+            Node::Add(a) => {
+                let mut sum = of(&a[0])?;
+                for t in &a[1..] {
+                    sum = sum.plus(of(t)?);
+                }
+                sum
+            }
+            Node::Mul(a) => {
+                let mut product = of(&a[0])?;
+                for t in &a[1..] {
+                    product = product.times(of(t)?);
+                }
+                product
+            }
+            Node::Pow([base, exponent]) => {
+                let (p, q) = rational(exponent)?;
+                let b = of(base)?;
+                if q > 1 {
+                    adjoined.insert((Some(base.clone()), q, false));
+                }
+                b.power(&p, q as f64)?
+            }
+            Node::Func(f @ (Func::Sin | Func::Cos | Func::Tan), a) => {
+                let (phase, inverse, more) = self.phase(&a[0])?;
+                adjoined = more;
+                let two = Bound { u: 1.0, l: 0.0 };
+                let sum = phase.plus(inverse);
+                if *f == Func::Tan {
+                    sum.times(sum.inverse())
+                } else {
+                    sum.times(two.inverse())
+                }
+            }
+            Node::Func(f @ (Func::Re | Func::Im | Func::Conjugate), a) => {
+                let b = of(&a[0])?;
+                // The conjugate may need the same extensions once more.
+                adjoined.insert(IMAGINARY_UNIT);
+                let copies: Vec<_> = adjoined
+                    .iter()
+                    .filter(|(what, _, _)| what.is_some())
+                    .map(|(what, k, conjugate)| (what.clone(), *k, !conjugate))
+                    .collect();
+                adjoined.extend(copies);
+                if *f == Func::Conjugate {
+                    b
+                } else {
+                    b.plus(b).times(Bound { u: 0.0, l: 1.0 })
+                }
+            }
+            _ => return None,
+        };
+        self.of.insert(e.clone(), (bound, adjoined));
+        Some(())
+    }
+
+    /// The binary logarithm of the inverse of the smallest absolute value that
+    /// `e` can have without being zero, and the same for its imaginary part.
+    fn separation(&self, e: &Expr) -> Option<(f64, f64)> {
+        let (b, adjoined) = self.get(e)?;
+        let degree: f64 = adjoined.iter().map(|(_, k, _)| *k as f64).product();
+        let bits = |b: Bound, degree: f64| (degree - 1.0) * b.u.max(0.0) + b.l + 2.0;
+        let imaginary = b.plus(*b).times(Bound { u: 0.0, l: 1.0 });
+        Some((bits(*b, degree), bits(imaginary, 2.0 * degree * degree)))
+    }
+}
+
+/// Why there is no value yet.
+enum Stop {
+    /// More bits can settle it.
+    Bits(f64),
+    Never,
+}
+
+impl From<bela_ball::Error> for Stop {
+    fn from(_: bela_ball::Error) -> Self {
+        Self::Never
+    }
+}
+
+fn below(ball: &Ball, bits: f64) -> Result<bool, Stop> {
+    let bound = Dyadic::new(1.into(), -(bits.ceil() as i64))?;
+    let (low, high) = ball.bounds()?;
+    let zero = Dyadic::integer(0)?;
+    Ok(high.compare(&bound)?.is_lt() && low.compare(&zero.sub(&bound)?)?.is_gt())
+}
+
+fn excludes_zero(ball: &Ball) -> Result<bool, Stop> {
+    let (low, high) = ball.bounds()?;
+    let zero = Dyadic::integer(0)?;
+    Ok(low.compare(&zero)?.is_gt() || high.compare(&zero)?.is_lt())
+}
+
+/// The value `v` of `e`, which is zero if it is below its bound.
+fn is_zero(v: &C, separation: f64) -> Result<Option<bool>, Stop> {
+    if excludes_zero(&v.re)? || excludes_zero(&v.im)? {
+        return Ok(Some(false));
+    }
+    // Either part is at most the absolute value.
+    Ok((below(&v.re, separation + 1.0)? && below(&v.im, separation + 1.0)?).then_some(true))
+}
+
+/// The value of a root, also of a negative number or of a hidden zero.
+fn root(
+    bounds: &Bounds,
+    base: &Expr,
+    value: &C,
+    exponent: (i64, i64),
+    bits: f64,
+    p: Precision,
+) -> Result<C, Stop> {
+    let ratio = Ball::rational(exponent.0.into(), exponent.1.into(), p)?;
+    if let Ok(log) = value.log(p) {
+        return Ok(log.scale(&ratio, p)?.exp(p)?);
+    }
+    let (separation, imaginary) = bounds.separation(base).ok_or(Stop::Never)?;
+    let need = |more: f64| {
+        if more + 64.0 > bits {
+            Stop::Bits(more + 128.0)
+        } else {
+            Stop::Never
+        }
+    };
+    match is_zero(value, separation)? {
+        Some(true) if exponent.0 > 0 => return Ok(C::integer(0)?),
+        Some(true) => return Err(Stop::Never),
+        Some(false) => {}
+        None => return Err(need(separation)),
+    }
+    if excludes_zero(&value.im)? {
+        return Err(Stop::Never);
+    }
+    let exact = value.im.is_exact() && value.im.midpoint().is_zero();
+    if !exact && !below(&value.im, imaginary + 1.0)? {
+        return Err(need(imaginary));
+    }
+    // The imaginary part is zero, and the logarithm does not exist.
+    let size = C::real(value.re.abs()?)?.log(p)?.scale(&ratio, p)?.exp(p)?;
+    let angle = C::real(Ball::pi(p)?.mul(&ratio, p)?)?;
+    let turn = C {
+        re: angle.cos(p)?.re,
+        im: angle.sin(p)?.re,
+    };
+    Ok(size.mul(&turn, p)?)
+}
+
+fn value(nodes: &[Expr], bounds: &Bounds, bits: f64) -> Result<C, Stop> {
+    let p = Precision::new(bits.ceil() as u32)?;
+    let mut values: HashMap<&Expr, C> = HashMap::new();
+    for e in nodes {
+        let get = |e: &Expr| values.get(e).ok_or(Stop::Never);
+        let v = match e.node() {
+            Node::Number(n) => {
+                let (a, b) = n.as_fraction().ok_or(Stop::Never)?;
+                C::real(Ball::rational(a.to_big().into(), b.to_big().into(), p)?)?
+            }
+            Node::Special(Special::ImaginaryUnit) => C::i()?,
+            Node::Special(Special::Pi) => C::real(Ball::pi(p)?)?,
+            Node::Add(a) => {
+                let mut sum = C::integer(0)?;
+                for t in a {
+                    sum = sum.add(get(t)?, p)?;
+                }
+                sum
+            }
+            Node::Mul(a) => {
+                let mut product = C::integer(1)?;
+                for t in a {
+                    product = product.mul(get(t)?, p)?;
+                }
+                product
+            }
+            Node::Pow([base, exponent]) => {
+                let (n, q) = rational(exponent).ok_or(Stop::Never)?;
+                let n = n.to_i64().ok_or(Stop::Never)?;
+                if q == 1 {
+                    get(base)?.pow_integer(n, p)?
+                } else {
+                    root(bounds, base, get(base)?, (n, q), bits, p)?
+                }
+            }
+            Node::Func(f, a) => {
+                let x = get(&a[0])?;
+                match f {
+                    Func::Sin => x.sin(p)?,
+                    Func::Cos => x.cos(p)?,
+                    Func::Tan => x.sin(p)?.div(&x.cos(p)?, p)?,
+                    Func::Atan => x.atan(p)?,
+                    Func::Acos => x.acos(p)?,
+                    Func::Asin => x.asin(p)?,
+                    Func::Re => C::real(x.re.clone())?,
+                    Func::Im => C::real(x.im.clone())?,
+                    Func::Conjugate => x.conj(),
+                    _ => return Err(Stop::Never),
+                }
+            }
+            _ => return Err(Stop::Never),
+        };
+        values.insert(e, v);
+    }
+    values.remove(&nodes[nodes.len() - 1]).ok_or(Stop::Never)
+}
+
+/// Whether the algebraic number `e`, written with roots, sines of rational
+/// multiples of pi and the like, is zero. `Err` for other expressions, and
+/// `Ok(None)` when a proof needs too many digits.
+pub fn algebraic_zero(e: &Expr) -> std::result::Result<Option<bool>, ()> {
+    let nodes = bela_core::traverse::post_order(std::slice::from_ref(e));
+    if nodes.last() != Some(e) || nodes.len() > MAX_NODES {
+        return Err(());
+    }
+    let mut bounds = Bounds { of: HashMap::new() };
+    for n in &nodes {
+        // An angle has no bounds of its own, but may be used in a sine.
+        let _ = bounds.add(n);
+    }
+    let (separation, _) = bounds.separation(e).ok_or(())?;
+    // A number that is not zero shows it long before.
+    let mut bits = (separation + 128.0).min(1024.0);
+    loop {
+        match value(&nodes, &bounds, bits) {
+            Ok(v) => match is_zero(&v, separation).map_err(|_| ())? {
+                Some(zero) => return Ok(Some(zero)),
+                None => bits = (separation + 128.0).max(1.5 * bits),
+            },
+            Err(Stop::Bits(more)) if more > bits => bits = more,
+            Err(_) => return Err(()),
+        }
+        if !(bits <= MAX_BITS) {
+            return Ok(None);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use bela_core::Context;
+
+    fn root(c: &Context, e: &Expr, q: i64) -> Expr {
+        c.pow_(e, &c.rational(1, q).unwrap())
+    }
+
+    #[test]
+    fn nested_roots() {
+        let c = Context::new();
+        // sqrt(5 + 2*sqrt(6)) = sqrt(2) + sqrt(3)
+        let two = root(&c, &c.int(2), 2);
+        let three = root(&c, &c.int(3), 2);
+        let six = root(&c, &c.int(6), 2);
+        let nested = root(&c, &c.add_(vec![c.int(5), c.mul_(vec![c.int(2), six])]), 2);
+        let zero = c.add_(vec![nested, c.neg_(&two), c.neg_(&three)]);
+        assert_eq!(algebraic_zero(&zero), Ok(Some(true)));
+        let tiny = c.pow_(&c.int(10), &c.int(-200));
+        assert_eq!(algebraic_zero(&c.add_(vec![zero, tiny])), Ok(Some(false)));
+    }
+
+    #[test]
+    fn roots_of_negative_numbers_and_of_hidden_zeros() {
+        let c = Context::new();
+        let two = root(&c, &c.int(2), 2);
+        let square = c.pow_(&c.add_(vec![c.one(), two.clone()]), &c.int(2));
+        let hidden = c.add_(vec![
+            square,
+            c.int(-3),
+            c.mul_(vec![c.int(-2), two.clone()]),
+        ]);
+        assert_eq!(algebraic_zero(&root(&c, &hidden, 2)), Ok(Some(true)));
+        // The principal cube root of a negative number is not real.
+        let negative = c.add_(vec![c.one(), c.neg_(&two)]);
+        let cube = c.pow_(&negative, &c.int(3));
+        let difference = c.add_(vec![root(&c, &cube, 3), c.neg_(&negative)]);
+        assert_eq!(algebraic_zero(&difference), Ok(Some(false)));
+    }
+
+    #[test]
+    fn trigonometric_form_of_a_cubic_root() {
+        let c = Context::new();
+        // With x = 2*cos(t), x**3 - 3*x = 2*cos(3*t).
+        let angle = c.func_(
+            Func::Atan,
+            vec![c.mul_(vec![c.rational(1, 5).unwrap(), root(&c, &c.int(11), 2)])],
+        );
+        let third = c.mul_(vec![c.rational(1, 3).unwrap(), angle.clone()]);
+        let x = c.mul_(vec![c.int(2), c.func_(Func::Cos, vec![third])]);
+        // cos(atan(sqrt(11)/5)) = 5/6
+        let zero = c.add_(vec![
+            c.pow_(&x, &c.int(3)),
+            c.mul_(vec![c.int(-3), x]),
+            c.rational(-5, 3).unwrap(),
+        ]);
+        assert_eq!(algebraic_zero(&zero), Ok(Some(true)));
+    }
+
+    #[test]
+    fn transcendental_numbers_are_left_alone() {
+        let c = Context::new();
+        assert_eq!(algebraic_zero(&c.sub_(&c.pi(), &c.int(3))), Err(()));
+    }
+}
