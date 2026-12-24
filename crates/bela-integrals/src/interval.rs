@@ -11,6 +11,8 @@ use crate::prelude::*;
 #[allow(unused_imports)]
 use bela_sets::prelude::*;
 
+use bela_series::asymptotic::branch_cuts;
+
 use crate::build::compare::is_comparable;
 use crate::error::{Error, Result};
 use crate::expr::{Compound, Expr, Func, Node, Special};
@@ -220,7 +222,7 @@ impl IntervalContextInternal for crate::Context {
     }
     fn end_value(&self, e: &Expr, x: &Expr, at: &Expr, plus: bool) -> Result<Expr> {
         let v = self.subs_(e, x, at)?;
-        if !has_illegal(&v) {
+        if !has_illegal(&v) && !branch_cuts::reaches_cut(self, e, x, at)? {
             return separated(v);
         }
         self.one_sided(e, x, at, plus)
@@ -475,6 +477,7 @@ impl IntervalContextInternal for crate::Context {
                 }
             }
         }
+        zeros.extend(branch_cuts::cut_crossings(self, e, x)?);
         let mut seen: Vec<Expr> = vec![];
         zeros.retain(|z| {
             let new = has(z, x) && !seen.contains(z);

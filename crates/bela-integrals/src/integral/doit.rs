@@ -11,6 +11,7 @@ use bela_series::prelude::*;
 use bela_sets::prelude::CalculusUtilPeriodicityContext as _;
 
 use crate::assume::{Fact, facts};
+use crate::build::compare::is_comparable;
 use crate::build::concrete::is_sum;
 use crate::error::{Error, Result};
 use crate::expr::{Compound, Context, Expr, Func, Node, Special};
@@ -161,58 +162,6 @@ fn reciprocal_abs_divergence(c: &Context, f: &Expr, lim: &[Expr]) -> Option<Expr
     } else {
         None
     }
-}
-
-/// A square-free real cubic with an interior zero supplies a simple pole in
-/// its reciprocal. No symbolic primitive or expression for the root is
-/// needed: the two one-sided integrals diverge with opposite signs.
-fn reciprocal_cubic_pole(c: &Context, f: &Expr, lim: &[Expr]) -> Option<()> {
-    use bela_polys::domain::Dom;
-    use bela_polytools::prelude::*;
-
-    let [x, a, b] = lim else { return None };
-    let Node::Pow([base, power]) = f.node() else {
-        return None;
-    };
-    if power != &c.int(-1) || a == b {
-        return None;
-    }
-    let exact = |e: &Expr| e.as_number().filter(|n| n.is_exact())?.to_big_rational();
-    let (mut lo, mut hi) = (exact(a)?, exact(b)?);
-    if lo > hi {
-        std::mem::swap(&mut lo, &mut hi);
-    }
-    let Node::Add(terms) = base.node() else {
-        return None;
-    };
-    // Cheap admission avoids converting arbitrary transcendental or
-    // high-degree denominators simply to test for a cubic.
-    let monomial = |e: &Expr| {
-        e == x
-            || matches!(e.node(), Node::Pow([v, n]) if v == x && [c.int(2), c.int(3)].contains(n))
-    };
-    if !terms.iter().all(|t| {
-        if let Node::Mul(factors) = t.node() {
-            matches!(factors.as_ref(), [p, q] if exact(p).is_some() && monomial(q) || exact(q).is_some() && monomial(p))
-        } else {
-            exact(t).is_some() || monomial(t)
-        }
-    }) {
-        return None;
-    }
-    let p = c.as_poly_opt(base, std::slice::from_ref(x)).ok()??;
-    if c.poly_degree(&p, 0) != Some(3)
-        || !matches!(p.dom, Dom::ZZ | Dom::QQ)
-        || !c.poly_is_sqf(&p).ok()?
-        || c.subs1(base, x, a).ok()?.is_zero()
-        || c.subs1(base, x, b).ok()?.is_zero()
-    {
-        return None;
-    }
-    (c.poly_count_roots(&p, Some(&(lo, None)), Some(&(hi, None)))
-        .ok()?
-        > 0)
-    .then_some(())
 }
 
 /// Determine whether a convergence condition can be discharged using the
@@ -542,9 +491,6 @@ impl IntegralDoitContext for crate::Context {
         if let [lim] = limits
             && chosen == 0
         {
-            if reciprocal_cubic_pole(self, &args[0], lim.args()).is_some() {
-                return Ok(self.nan());
-            }
             if let Some(result) = reciprocal_abs_divergence(self, &args[0], lim.args()) {
                 return Ok(result);
             }
@@ -1236,6 +1182,25 @@ impl IntegralDoitContextInternal for crate::Context {
     ) -> Result<(Expr, Option<Expr>)> {
         let is_indef =
             |g: &Expr| is_integral(g) && g.args()[1..].iter().any(|l| l.args() == [x.clone()]);
+        if let Some(a) = a
+            && is_comparable(a)
+            && is_comparable(b)
+            && self.free_symbols(integrand).len() == 1
+        {
+            use super::poles::{Poles, has_high_degree, hides_poles, poles_between};
+            let hidden = hides_poles(anti);
+            if hidden || has_high_degree(self, integrand, x) {
+                match poles_between(self, integrand, x, a, b)? {
+                    Poles::Odd => return Ok((self.nan(), None)),
+                    Poles::Other | Poles::Undecided if hidden => {
+                        return Err(Error::NotImplemented(
+                            "could not integrate up to a pole of the integrand".into(),
+                        ));
+                    }
+                    _ => {}
+                }
+            }
+        }
         let (mut integrals, mut others, mut pws) = (vec![], vec![], vec![]);
         for f in match anti.node() {
             Node::Add(_) => crate::order::sympy_args(anti),

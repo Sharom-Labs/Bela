@@ -15,6 +15,7 @@ pub(crate) mod binomial;
 pub(crate) mod definite;
 pub mod doit;
 pub(crate) mod path;
+mod poles;
 pub mod principal_value;
 #[cfg(test)]
 mod simplify_tests;

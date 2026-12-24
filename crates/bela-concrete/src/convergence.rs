@@ -20,12 +20,12 @@ use crate::assume::{Fact, facts, is_number};
 use crate::error::{Error, Result};
 use crate::expr::{Compound, Context, Expr, Func, Node, Special};
 use crate::hash::ExprMap;
-use num_traits::{Signed as _, Zero as _};
 use bela_polys::domain::Coef;
 use bela_polytools::poly::Poly;
 use bela_polytools::prelude::RealRootsContext as _;
 use bela_polytools::prelude::{OptionsConstructContext as _, PolyMoreContext as _};
 use bela_sets::calculus::singularities::Monotonic;
+use num_traits::{Signed as _, Zero as _};
 
 use crate::build::summation_support::has;
 
@@ -101,6 +101,48 @@ fn rational_parts(c: &Context, f: &Expr, k: &Expr) -> Option<(Poly, Poly)> {
     let den = ps.pop()?;
     let num = ps.pop()?;
     (num.rep.leaf().len() <= 9 && den.rep.leaf().len() <= 9).then_some((num, den))
+}
+
+/// The poles of the rational function `f` at `a`, `a + 1`, ... up to `b`,
+/// as far as they are known, for finite `a` and a `b` that may be unknown.
+pub(crate) fn poles_among_terms(
+    c: &Context,
+    f: &Expr,
+    k: &Expr,
+    a: &Expr,
+    b: &Expr,
+) -> Result<Vec<Expr>> {
+    use crate::build::predicates::ExprKind;
+    let mut poles: Vec<Expr> = vec![];
+    if c.is_expr_kind(f, std::slice::from_ref(k), ExprKind::RationalFunction) != Some(true) {
+        return Ok(poles);
+    }
+    let mut candidates = vec![];
+    for factor in c.make_mul_args(&c.as_numer_denom(f).1) {
+        let base = match factor.node() {
+            Node::Pow([base, _]) => base.clone(),
+            _ => factor,
+        };
+        if let Some(parts) = c.linear_coeffs(&base, std::slice::from_ref(k)) {
+            if !parts[0].is_zero() {
+                candidates.push(c.neg_(&c.div_(&parts[1], &parts[0])));
+            }
+        } else if let Some((_, den)) = rational_parts(c, &c.pow_(&base, &c.int(-1)), k) {
+            candidates.extend(c.poly_real_roots(&den)?.into_iter().map(|(r, _)| r));
+        }
+    }
+    for r in candidates {
+        let index = c.sub_(&r, a);
+        let index = facts(&index);
+        if index.integer() == Some(true)
+            && index.nonnegative() == Some(true)
+            && c.is_le(&r, b) != Some(false)
+            && !poles.contains(&r)
+        {
+            poles.push(r);
+        }
+    }
+    Ok(poles)
 }
 
 fn lattice_zero(c: &Context, p: &Poly, a: &Expr, b: &Expr) -> bool {

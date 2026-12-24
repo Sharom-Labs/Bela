@@ -1,0 +1,182 @@
+{
+ "jn(y, x).rewrite('besselj')": {
+  "old": "Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(Pow(Symbol('x'), Integer(-1)), Rational(1, 2)), besselj(Add(Symbol('y'), Rational(1, 2)), Symbol('x'))) | sqrt(2)*sqrt(pi)*sqrt(1/x)*besselj(y + 1/2, x)/2",
+  "expected": "Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(Symbol('x'), Rational(-1, 2)), besselj(Add(Symbol('y'), Rational(1, 2)), Symbol('x'))) | sqrt(2)*sqrt(pi)*besselj(y + 1/2, x)/(2*sqrt(x))"
+ },
+ "jn(y, x).rewrite('bessely')": {
+  "old": "Mul(Rational(1, 2), Pow(Integer(-1), Symbol('y')), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(Pow(Symbol('x'), Integer(-1)), Rational(1, 2)), bessely(Add(Mul(Integer(-1), Symbol('y')), Rational(-1, 2)), Symbol('x'))) | (-1)**y*sqrt(2)*sqrt(pi)*sqrt(1/x)*bessely(-y - 1/2, x)/2",
+  "expected": "Mul(Rational(1, 2), Pow(Integer(-1), Symbol('y')), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(Symbol('x'), Rational(-1, 2)), bessely(Add(Mul(Integer(-1), Symbol('y')), Rational(-1, 2)), Symbol('x'))) | (-1)**y*sqrt(2)*sqrt(pi)*bessely(-y - 1/2, x)/(2*sqrt(x))"
+ },
+ "jn(n, x).rewrite('besselj')": {
+  "old": "Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(Pow(Symbol('x'), Integer(-1)), Rational(1, 2)), besselj(Add(Symbol('n', integer=True), Rational(1, 2)), Symbol('x'))) | sqrt(2)*sqrt(pi)*sqrt(1/x)*besselj(n + 1/2, x)/2",
+  "expected": "Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(Symbol('x'), Rational(-1, 2)), besselj(Add(Symbol('n', integer=True), Rational(1, 2)), Symbol('x'))) | sqrt(2)*sqrt(pi)*besselj(n + 1/2, x)/(2*sqrt(x))"
+ },
+ "jn(n, x).rewrite('bessely')": {
+  "old": "Mul(Rational(1, 2), Pow(Integer(-1), Symbol('n', integer=True)), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(Pow(Symbol('x'), Integer(-1)), Rational(1, 2)), bessely(Add(Mul(Integer(-1), Symbol('n', integer=True)), Rational(-1, 2)), Symbol('x'))) | (-1)**n*sqrt(2)*sqrt(pi)*sqrt(1/x)*bessely(-n - 1/2, x)/2",
+  "expected": "Mul(Rational(1, 2), Pow(Integer(-1), Symbol('n', integer=True)), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(Symbol('x'), Rational(-1, 2)), bessely(Add(Mul(Integer(-1), Symbol('n', integer=True)), Rational(-1, 2)), Symbol('x'))) | (-1)**n*sqrt(2)*sqrt(pi)*bessely(-n - 1/2, x)/(2*sqrt(x))"
+ },
+ "jn(3, x).rewrite('besselj')": {
+  "old": "Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(Pow(Symbol('x'), Integer(-1)), Rational(1, 2)), besselj(Rational(7, 2), Symbol('x'))) | sqrt(2)*sqrt(pi)*sqrt(1/x)*besselj(7/2, x)/2",
+  "expected": "Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(Symbol('x'), Rational(-1, 2)), besselj(Rational(7, 2), Symbol('x'))) | sqrt(2)*sqrt(pi)*besselj(7/2, x)/(2*sqrt(x))"
+ },
+ "jn(3, x).rewrite('bessely')": {
+  "old": "Mul(Integer(-1), Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(Pow(Symbol('x'), Integer(-1)), Rational(1, 2)), bessely(Rational(-7, 2), Symbol('x'))) | -sqrt(2)*sqrt(pi)*sqrt(1/x)*bessely(-7/2, x)/2",
+  "expected": "Mul(Integer(-1), Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(Symbol('x'), Rational(-1, 2)), bessely(Rational(-7, 2), Symbol('x'))) | -sqrt(2)*sqrt(pi)*bessely(-7/2, x)/(2*sqrt(x))"
+ },
+ "jn(Rational(1, 3), x).rewrite('besselj')": {
+  "old": "Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(Pow(Symbol('x'), Integer(-1)), Rational(1, 2)), besselj(Rational(5, 6), Symbol('x'))) | sqrt(2)*sqrt(pi)*sqrt(1/x)*besselj(5/6, x)/2",
+  "expected": "Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(Symbol('x'), Rational(-1, 2)), besselj(Rational(5, 6), Symbol('x'))) | sqrt(2)*sqrt(pi)*besselj(5/6, x)/(2*sqrt(x))"
+ },
+ "jn(Rational(1, 3), x).rewrite('bessely')": {
+  "old": "Mul(Rational(1, 2), Pow(Integer(-1), Rational(1, 3)), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(Pow(Symbol('x'), Integer(-1)), Rational(1, 2)), bessely(Rational(-5, 6), Symbol('x'))) | (-1)**(1/3)*sqrt(2)*sqrt(pi)*sqrt(1/x)*bessely(-5/6, x)/2",
+  "expected": "jn(Rational(1, 3), Symbol('x')) | jn(1/3, x)"
+ },
+ "jn(Rational(1, 3), x).rewrite('yn')": {
+  "old": "Mul(Pow(Integer(-1), Rational(1, 3)), yn(Rational(-4, 3), Symbol('x'))) | (-1)**(1/3)*yn(-4/3, x)",
+  "expected": "jn(Rational(1, 3), Symbol('x')) | jn(1/3, x)"
+ },
+ "yn(n, x).rewrite('besselj')": {
+  "old": "Mul(Rational(1, 2), Pow(Integer(-1), Add(Symbol('n', integer=True), Integer(1))), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(Pow(Symbol('x'), Integer(-1)), Rational(1, 2)), besselj(Add(Mul(Integer(-1), Symbol('n', integer=True)), Rational(-1, 2)), Symbol('x'))) | (-1)**(n + 1)*sqrt(2)*sqrt(pi)*sqrt(1/x)*besselj(-n - 1/2, x)/2",
+  "expected": "Mul(Rational(1, 2), Pow(Integer(-1), Add(Symbol('n', integer=True), Integer(1))), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(Symbol('x'), Rational(-1, 2)), besselj(Add(Mul(Integer(-1), Symbol('n', integer=True)), Rational(-1, 2)), Symbol('x'))) | (-1)**(n + 1)*sqrt(2)*sqrt(pi)*besselj(-n - 1/2, x)/(2*sqrt(x))"
+ },
+ "yn(n, x).rewrite('bessely')": {
+  "old": "Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(Pow(Symbol('x'), Integer(-1)), Rational(1, 2)), bessely(Add(Symbol('n', integer=True), Rational(1, 2)), Symbol('x'))) | sqrt(2)*sqrt(pi)*sqrt(1/x)*bessely(n + 1/2, x)/2",
+  "expected": "Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(Symbol('x'), Rational(-1, 2)), bessely(Add(Symbol('n', integer=True), Rational(1, 2)), Symbol('x'))) | sqrt(2)*sqrt(pi)*bessely(n + 1/2, x)/(2*sqrt(x))"
+ },
+ "yn(3, x).rewrite('besselj')": {
+  "old": "Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(Pow(Symbol('x'), Integer(-1)), Rational(1, 2)), besselj(Rational(-7, 2), Symbol('x'))) | sqrt(2)*sqrt(pi)*sqrt(1/x)*besselj(-7/2, x)/2",
+  "expected": "Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(Symbol('x'), Rational(-1, 2)), besselj(Rational(-7, 2), Symbol('x'))) | sqrt(2)*sqrt(pi)*besselj(-7/2, x)/(2*sqrt(x))"
+ },
+ "yn(3, x).rewrite('bessely')": {
+  "old": "Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(Pow(Symbol('x'), Integer(-1)), Rational(1, 2)), bessely(Rational(7, 2), Symbol('x'))) | sqrt(2)*sqrt(pi)*sqrt(1/x)*bessely(7/2, x)/2",
+  "expected": "Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(Symbol('x'), Rational(-1, 2)), bessely(Rational(7, 2), Symbol('x'))) | sqrt(2)*sqrt(pi)*bessely(7/2, x)/(2*sqrt(x))"
+ },
+ "yn(Rational(1, 3), x).rewrite('jn')": {
+  "old": "Mul(Integer(-1), Pow(Integer(-1), Rational(1, 3)), jn(Rational(-4, 3), Symbol('x'))) | -(-1)**(1/3)*jn(-4/3, x)",
+  "expected": "yn(Rational(1, 3), Symbol('x')) | yn(1/3, x)"
+ },
+ "hn1(n, x).rewrite('besselj')": {
+  "old": "Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Add(Mul(Pow(Integer(-1), Add(Symbol('n', integer=True), Integer(1))), I, besselj(Add(Mul(Integer(-1), Symbol('n', integer=True)), Rational(-1, 2)), Symbol('x'))), besselj(Add(Symbol('n', integer=True), Rational(1, 2)), Symbol('x'))), Pow(Pow(Symbol('x'), Integer(-1)), Rational(1, 2))) | sqrt(2)*sqrt(pi)*((-1)**(n + 1)*I*besselj(-n - 1/2, x) + besselj(n + 1/2, x))*sqrt(1/x)/2",
+  "expected": "Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(Symbol('x'), Rational(-1, 2)), Add(Mul(Pow(Integer(-1), Add(Symbol('n', integer=True), Integer(1))), I, besselj(Add(Mul(Integer(-1), Symbol('n', integer=True)), Rational(-1, 2)), Symbol('x'))), besselj(Add(Symbol('n', integer=True), Rational(1, 2)), Symbol('x')))) | sqrt(2)*sqrt(pi)*((-1)**(n + 1)*I*besselj(-n - 1/2, x) + besselj(n + 1/2, x))/(2*sqrt(x))"
+ },
+ "hn1(n, x).rewrite('bessely')": {
+  "old": "Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Add(Mul(Pow(Integer(-1), Symbol('n', integer=True)), bessely(Add(Mul(Integer(-1), Symbol('n', integer=True)), Rational(-1, 2)), Symbol('x'))), Mul(I, bessely(Add(Symbol('n', integer=True), Rational(1, 2)), Symbol('x')))), Pow(Pow(Symbol('x'), Integer(-1)), Rational(1, 2))) | sqrt(2)*sqrt(pi)*((-1)**n*bessely(-n - 1/2, x) + I*bessely(n + 1/2, x))*sqrt(1/x)/2",
+  "expected": "Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(Symbol('x'), Rational(-1, 2)), Add(Mul(Pow(Integer(-1), Symbol('n', integer=True)), bessely(Add(Mul(Integer(-1), Symbol('n', integer=True)), Rational(-1, 2)), Symbol('x'))), Mul(I, bessely(Add(Symbol('n', integer=True), Rational(1, 2)), Symbol('x'))))) | sqrt(2)*sqrt(pi)*((-1)**n*bessely(-n - 1/2, x) + I*bessely(n + 1/2, x))/(2*sqrt(x))"
+ },
+ "hn1(n, x).rewrite('hankel1')": {
+  "old": "Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(Pow(Symbol('x'), Integer(-1)), Rational(1, 2)), hankel1(Symbol('n', integer=True), Symbol('x'))) | sqrt(2)*sqrt(pi)*sqrt(1/x)*hankel1(n, x)/2",
+  "expected": "Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(Symbol('x'), Rational(-1, 2)), hankel1(Add(Symbol('n', integer=True), Rational(1, 2)), Symbol('x'))) | sqrt(2)*sqrt(pi)*hankel1(n + 1/2, x)/(2*sqrt(x))"
+ },
+ "hn1(3, x).rewrite('besselj')": {
+  "old": "Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Add(Mul(I, besselj(Rational(-7, 2), Symbol('x'))), besselj(Rational(7, 2), Symbol('x'))), Pow(Pow(Symbol('x'), Integer(-1)), Rational(1, 2))) | sqrt(2)*sqrt(pi)*(I*besselj(-7/2, x) + besselj(7/2, x))*sqrt(1/x)/2",
+  "expected": "Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(Symbol('x'), Rational(-1, 2)), Add(Mul(I, besselj(Rational(-7, 2), Symbol('x'))), besselj(Rational(7, 2), Symbol('x')))) | sqrt(2)*sqrt(pi)*(I*besselj(-7/2, x) + besselj(7/2, x))/(2*sqrt(x))"
+ },
+ "hn1(3, x).rewrite('bessely')": {
+  "old": "Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Add(Mul(Integer(-1), bessely(Rational(-7, 2), Symbol('x'))), Mul(I, bessely(Rational(7, 2), Symbol('x')))), Pow(Pow(Symbol('x'), Integer(-1)), Rational(1, 2))) | sqrt(2)*sqrt(pi)*(-bessely(-7/2, x) + I*bessely(7/2, x))*sqrt(1/x)/2",
+  "expected": "Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(Symbol('x'), Rational(-1, 2)), Add(Mul(Integer(-1), bessely(Rational(-7, 2), Symbol('x'))), Mul(I, bessely(Rational(7, 2), Symbol('x'))))) | sqrt(2)*sqrt(pi)*(-bessely(-7/2, x) + I*bessely(7/2, x))/(2*sqrt(x))"
+ },
+ "hn1(3, x).rewrite('hankel1')": {
+  "old": "Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(Pow(Symbol('x'), Integer(-1)), Rational(1, 2)), hankel1(Integer(3), Symbol('x'))) | sqrt(2)*sqrt(pi)*sqrt(1/x)*hankel1(3, x)/2",
+  "expected": "Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(Symbol('x'), Rational(-1, 2)), hankel1(Rational(7, 2), Symbol('x'))) | sqrt(2)*sqrt(pi)*hankel1(7/2, x)/(2*sqrt(x))"
+ },
+ "hn1(Rational(1, 3), x).rewrite('jn')": {
+  "old": "Add(Mul(Integer(-1), Pow(Integer(-1), Rational(5, 6)), jn(Rational(-4, 3), Symbol('x'))), jn(Rational(1, 3), Symbol('x'))) | -(-1)**(5/6)*jn(-4/3, x) + jn(1/3, x)",
+  "expected": "Add(jn(Rational(1, 3), Symbol('x')), Mul(I, yn(Rational(1, 3), Symbol('x')))) | jn(1/3, x) + I*yn(1/3, x)"
+ },
+ "hn1(Rational(1, 3), x).rewrite('yn')": {
+  "old": "Add(Mul(Pow(Integer(-1), Rational(1, 3)), yn(Rational(-4, 3), Symbol('x'))), Mul(I, yn(Rational(1, 3), Symbol('x')))) | (-1)**(1/3)*yn(-4/3, x) + I*yn(1/3, x)",
+  "expected": "Add(jn(Rational(1, 3), Symbol('x')), Mul(I, yn(Rational(1, 3), Symbol('x')))) | jn(1/3, x) + I*yn(1/3, x)"
+ },
+ "hn2(n, x).rewrite('besselj')": {
+  "old": "Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Add(Mul(Integer(-1), Pow(Integer(-1), Add(Symbol('n', integer=True), Integer(1))), I, besselj(Add(Mul(Integer(-1), Symbol('n', integer=True)), Rational(-1, 2)), Symbol('x'))), besselj(Add(Symbol('n', integer=True), Rational(1, 2)), Symbol('x'))), Pow(Pow(Symbol('x'), Integer(-1)), Rational(1, 2))) | sqrt(2)*sqrt(pi)*(-(-1)**(n + 1)*I*besselj(-n - 1/2, x) + besselj(n + 1/2, x))*sqrt(1/x)/2",
+  "expected": "Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(Symbol('x'), Rational(-1, 2)), Add(Mul(Integer(-1), Pow(Integer(-1), Add(Symbol('n', integer=True), Integer(1))), I, besselj(Add(Mul(Integer(-1), Symbol('n', integer=True)), Rational(-1, 2)), Symbol('x'))), besselj(Add(Symbol('n', integer=True), Rational(1, 2)), Symbol('x')))) | sqrt(2)*sqrt(pi)*(-(-1)**(n + 1)*I*besselj(-n - 1/2, x) + besselj(n + 1/2, x))/(2*sqrt(x))"
+ },
+ "hn2(n, x).rewrite('bessely')": {
+  "old": "Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Add(Mul(Pow(Integer(-1), Symbol('n', integer=True)), bessely(Add(Mul(Integer(-1), Symbol('n', integer=True)), Rational(-1, 2)), Symbol('x'))), Mul(Integer(-1), I, bessely(Add(Symbol('n', integer=True), Rational(1, 2)), Symbol('x')))), Pow(Pow(Symbol('x'), Integer(-1)), Rational(1, 2))) | sqrt(2)*sqrt(pi)*((-1)**n*bessely(-n - 1/2, x) - I*bessely(n + 1/2, x))*sqrt(1/x)/2",
+  "expected": "Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(Symbol('x'), Rational(-1, 2)), Add(Mul(Pow(Integer(-1), Symbol('n', integer=True)), bessely(Add(Mul(Integer(-1), Symbol('n', integer=True)), Rational(-1, 2)), Symbol('x'))), Mul(Integer(-1), I, bessely(Add(Symbol('n', integer=True), Rational(1, 2)), Symbol('x'))))) | sqrt(2)*sqrt(pi)*((-1)**n*bessely(-n - 1/2, x) - I*bessely(n + 1/2, x))/(2*sqrt(x))"
+ },
+ "hn2(n, x).rewrite('hankel2')": {
+  "old": "Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(Pow(Symbol('x'), Integer(-1)), Rational(1, 2)), hankel2(Symbol('n', integer=True), Symbol('x'))) | sqrt(2)*sqrt(pi)*sqrt(1/x)*hankel2(n, x)/2",
+  "expected": "Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(Symbol('x'), Rational(-1, 2)), hankel2(Add(Symbol('n', integer=True), Rational(1, 2)), Symbol('x'))) | sqrt(2)*sqrt(pi)*hankel2(n + 1/2, x)/(2*sqrt(x))"
+ },
+ "hn2(3, x).rewrite('besselj')": {
+  "old": "Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Add(Mul(Integer(-1), I, besselj(Rational(-7, 2), Symbol('x'))), besselj(Rational(7, 2), Symbol('x'))), Pow(Pow(Symbol('x'), Integer(-1)), Rational(1, 2))) | sqrt(2)*sqrt(pi)*(-I*besselj(-7/2, x) + besselj(7/2, x))*sqrt(1/x)/2",
+  "expected": "Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(Symbol('x'), Rational(-1, 2)), Add(Mul(Integer(-1), I, besselj(Rational(-7, 2), Symbol('x'))), besselj(Rational(7, 2), Symbol('x')))) | sqrt(2)*sqrt(pi)*(-I*besselj(-7/2, x) + besselj(7/2, x))/(2*sqrt(x))"
+ },
+ "hn2(3, x).rewrite('bessely')": {
+  "old": "Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Add(Mul(Integer(-1), bessely(Rational(-7, 2), Symbol('x'))), Mul(Integer(-1), I, bessely(Rational(7, 2), Symbol('x')))), Pow(Pow(Symbol('x'), Integer(-1)), Rational(1, 2))) | sqrt(2)*sqrt(pi)*(-bessely(-7/2, x) - I*bessely(7/2, x))*sqrt(1/x)/2",
+  "expected": "Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(Symbol('x'), Rational(-1, 2)), Add(Mul(Integer(-1), bessely(Rational(-7, 2), Symbol('x'))), Mul(Integer(-1), I, bessely(Rational(7, 2), Symbol('x'))))) | sqrt(2)*sqrt(pi)*(-bessely(-7/2, x) - I*bessely(7/2, x))/(2*sqrt(x))"
+ },
+ "hn2(3, x).rewrite('hankel2')": {
+  "old": "Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(Pow(Symbol('x'), Integer(-1)), Rational(1, 2)), hankel2(Integer(3), Symbol('x'))) | sqrt(2)*sqrt(pi)*sqrt(1/x)*hankel2(3, x)/2",
+  "expected": "Mul(Rational(1, 2), Pow(Integer(2), Rational(1, 2)), Pow(pi, Rational(1, 2)), Pow(Symbol('x'), Rational(-1, 2)), hankel2(Rational(7, 2), Symbol('x'))) | sqrt(2)*sqrt(pi)*hankel2(7/2, x)/(2*sqrt(x))"
+ },
+ "hn2(Rational(1, 3), x).rewrite('jn')": {
+  "old": "Add(Mul(Pow(Integer(-1), Rational(5, 6)), jn(Rational(-4, 3), Symbol('x'))), jn(Rational(1, 3), Symbol('x'))) | (-1)**(5/6)*jn(-4/3, x) + jn(1/3, x)",
+  "expected": "Add(jn(Rational(1, 3), Symbol('x')), Mul(Integer(-1), I, yn(Rational(1, 3), Symbol('x')))) | jn(1/3, x) - I*yn(1/3, x)"
+ },
+ "hn2(Rational(1, 3), x).rewrite('yn')": {
+  "old": "Add(Mul(Pow(Integer(-1), Rational(1, 3)), yn(Rational(-4, 3), Symbol('x'))), Mul(Integer(-1), I, yn(Rational(1, 3), Symbol('x')))) | (-1)**(1/3)*yn(-4/3, x) - I*yn(1/3, x)",
+  "expected": "Add(jn(Rational(1, 3), Symbol('x')), Mul(Integer(-1), I, yn(Rational(1, 3), Symbol('x')))) | jn(1/3, x) - I*yn(1/3, x)"
+ },
+ "yn(5, Float(-4.15252932166301, 30)).evalf(30)": {
+  "old": "Float('0.580248709559274045007293429569441', precision=103) | 0.580248709559274045007293429569",
+  "expected": "Float('-0.580248709559274045007293429569441', precision=103) | -0.580248709559274045007293429569"
+ },
+ "hn2(-3, Rational(-13, 3)).evalf(15)": {
+  "old": "Add(Float('-0.076670749622210446', precision=53), Mul(Float('0.2392559771484731', precision=53), I)) | -0.0766707496222104 + 0.239255977148473*I",
+  "expected": "Add(Float('0.076670749622210446', precision=53), Mul(Integer(-1), Float('0.2392559771484731', precision=53), I)) | 0.0766707496222104 - 0.239255977148473*I"
+ },
+ "yn(3, Rational(-22, 1)).evalf(30)": {
+  "old": "Float('0.0127220418546909955351671286601429', precision=103) | 0.0127220418546909955351671286601",
+  "expected": "Float('-0.0127220418546909955351671286601429', precision=103) | -0.0127220418546909955351671286601"
+ },
+ "yn(5, Float(3.307864406802249, 30)).evalf(15)": {
+  "old": "Float('-1.4314269479133228', precision=53) | -1.43142694791332",
+  "expected": "Float('-1.431426947913323', precision=53) | -1.43142694791332"
+ },
+ "yn(6, Rational(-30, 10)).evalf(15)": {
+  "old": "Float('-7.3207367429813619', precision=53) | -7.32073674298136",
+  "expected": "Float('7.3207367429813619', precision=53) | 7.32073674298136"
+ },
+ "jn(-1, Rational(-18, 5)).evalf(15)": {
+  "old": "Float('-0.24909956009281861', precision=53) | -0.249099560092819",
+  "expected": "Float('0.24909956009281861', precision=53) | 0.249099560092819"
+ },
+ "yn(6, Float(-10.322627228052905, 30)).evalf(50)": {
+  "old": "Float('0.10806229219182413905078909224865865822901291939878704', precision=169) | 0.10806229219182413905078909224865865822901291939879",
+  "expected": "Float('-0.10806229219182413905078909224865836274650602304450477', precision=169) | -0.10806229219182413905078909224865836274650602304450"
+ },
+ "yn(-3, Float(-13.295322899111886, 30)).evalf(50)": {
+  "old": "Float('0.061907866563813909028495675719508710235520278066920352', precision=169) | 0.061907866563813909028495675719508710235520278066920",
+  "expected": "Float('-0.061907866563813909028495675719511965993733185794085656', precision=169) | -0.061907866563813909028495675719511965993733185794086"
+ },
+ "yn(1, Rational(-10, 5)).evalf(30)": {
+  "old": "Float('0.350612004276055250948617875580668', precision=103) | 0.350612004276055250948617875581",
+  "expected": "Float('-0.350612004276055250948617875580668', precision=103) | -0.350612004276055250948617875581"
+ },
+ "hn2(-2, Rational(-10, 1)).evalf(30)": {
+  "old": "Add(Float('-0.0627928263797015058630634056633754', precision=103), Mul(Float('0.0784669417987515470918389181638892', precision=103), I)) | -0.0627928263797015058630634056634 + 0.0784669417987515470918389181639*I",
+  "expected": "Add(Float('0.0627928263797015058630634056633754', precision=103), Mul(Integer(-1), Float('0.0784669417987515470918389181638892', precision=103), I)) | 0.0627928263797015058630634056634 - 0.0784669417987515470918389181639*I"
+ },
+ "hn2(6, Float(4.286693982021671, 30)).evalf(50)": {
+  "old": "Add(Float('0.024290494751905632502282152023367443949035991790813965', precision=169), Mul(Float('1.013895481706109676575612466499129504395561870427638', precision=169), I)) | 0.024290494751905632502282152023367443949035991790814 + 1.0138954817061096765756124664991295043955618704276*I",
+  "expected": "Add(Float('0.024290494751905632502282152023371013836687130108563614', precision=169), Mul(Float('1.0138954817061096765756124664992785130096990370421178', precision=169), I)) | 0.024290494751905632502282152023371013836687130108564 + 1.0138954817061096765756124664992785130096990370421*I"
+ },
+ "yn(3, Float(-12.697803792578693, 30)).evalf(50)": {
+  "old": "Float('-0.045680849380365266571131105434651373837814273793844643', precision=169) | -0.045680849380365266571131105434651373837814273793845",
+  "expected": "Float('0.045680849380365266571131105434650138125117512873122867', precision=169) | 0.045680849380365266571131105434650138125117512873123"
+ },
+ "jn(-1, Float(12.916081669340013, 30)).evalf(30)": {
+  "old": "Float('0.0727365911966861564468751344040584', precision=103) | 0.0727365911966861564468751344041",
+  "expected": "Float('0.0727365911966861564468751344040707', precision=103) | 0.0727365911966861564468751344041"
+ },
+ "yn(3, Rational(-20, 1)).evalf(15)": {
+  "old": "Float('-0.050018463425172952', precision=53) | -0.0500184634251730",
+  "expected": "Float('0.050018463425172952', precision=53) | 0.0500184634251730"
+ },
+ "jn(1, Rational(-25, 3)).evalf(15)": {
+  "old": "Float('0.068121519856146256', precision=53) | 0.0681215198561463",
+  "expected": "Float('-0.068121519856146256', precision=53) | -0.0681215198561463"
+ }
+}

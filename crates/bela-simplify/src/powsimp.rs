@@ -692,7 +692,16 @@ impl PowsimpContextInternal for crate::Context {
                 }
             }
             let logs = self.logcombine(&self.mul_(logs), false);
-            return self.pow_(&self.func_(Func::Exp, vec![logs]), &self.mul_(other));
+            let other = self.mul_(other);
+            // `exp(logs)**other` takes the principal logarithm of
+            // `exp(logs)`, which is `logs` only in the principal strip.
+            if !(matches!(logs.node(), Node::Func(Func::Log, _))
+                || facts(&logs).extended_real() == Some(true)
+                || facts(&other).integer() == Some(true))
+            {
+                return eq;
+            }
+            return self.pow_(&self.func_(Func::Exp, vec![logs]), &other);
         }
         let (_, be) = self.as_base_exp(&b);
         let rational_nonint = matches!(b.as_number(), Some(Number::Rational(_)));

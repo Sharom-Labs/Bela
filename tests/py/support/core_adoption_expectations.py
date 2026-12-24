@@ -25,6 +25,7 @@ _TABLES = {
     "power_exp_extensions.json": "fuzz/core/data/power_exp_extensions.json",
     "relational_infinite_adoptions.json": "fuzz/core/data/relational_infinite_adoptions.json",
     "shared_kernel_alias_adoptions.json": "core/exprtools/data/shared_kernel_alias_adoptions.json",
+    "spherical_bessel_adoptions.json": "functions/special/bessel/data/spherical_bessel_adoptions.json",
     "sinc_fuzz_adoptions.json": "fuzz/core/data/sinc_fuzz_adoptions.json",
 }
 

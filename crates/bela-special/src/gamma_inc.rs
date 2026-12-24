@@ -338,7 +338,11 @@ impl GammaIncContextInternal for crate::Context {
     }
     fn gamma_inc_conjugate(&self, f: Func, a: &[Expr]) -> Option<Expr> {
         let x = &a[1];
-        if is_int_zero(x) || is_neg_oo(x) {
+        // Entire in `x` for a positive integer `a`; otherwise there is a cut.
+        let order = facts(&a[0]);
+        let entire = order.integer() == Some(true) && order.positive() == Some(true);
+        if is_int_zero(x) || is_neg_oo(x) || !entire && facts(x).extended_negative() != Some(false)
+        {
             return None;
         }
         Some(self.sf2(f, &self.conjugate_(&a[0]), &self.conjugate_(x)))

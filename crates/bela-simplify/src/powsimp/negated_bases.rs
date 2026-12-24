@@ -20,6 +20,32 @@ fn transfer(ctx: &Context, powers: &mut Vec<(Expr, Expr)>, target: &Expr, source
     value
 }
 
+/// The base that takes the exponent of the other one, for `base` and
+/// `-base` with a power `exponent` of `base`: `(-b)**s` is `(-1)**s * b**s`
+/// for all `s` only when the argument of `b` is in `(-pi, 0]`. `None` when
+/// the side is not known.
+fn moves_into_negative(ctx: &Context, base: &Expr, exponent: &Expr) -> Option<bool> {
+    let known = facts(base);
+    if facts(exponent).integer() == Some(true) || known.extended_nonpositive() == Some(true) {
+        return Some(true);
+    }
+    if known.positive() == Some(true) {
+        return Some(false);
+    }
+    if known.extended_real() != Some(false) || known.finite() != Some(true) {
+        return None;
+    }
+    let (_, imaginary) = ctx.as_real_imag_pub(base).ok()?;
+    let side = facts(&imaginary);
+    if side.negative() == Some(true) {
+        Some(false)
+    } else if side.positive() == Some(true) {
+        Some(true)
+    } else {
+        None
+    }
+}
+
 pub(super) fn combine(ctx: &Context, powers: &mut Vec<(Expr, Expr)>) {
     let snapshot = powers.clone();
     let minus_one = ctx.int(-1);
@@ -28,11 +54,9 @@ pub(super) fn combine(ctx: &Context, powers: &mut Vec<(Expr, Expr)>) {
         if matches!(base.node(), Node::Symbol(_) | Node::Add(_))
             && Context::ins(powers, &negative).is_some()
             && Context::ins(powers, &base).is_some()
-            && (facts(&base).positive().is_some() || facts(&exponent).integer() == Some(true))
+            && let Some(into_negative) = moves_into_negative(ctx, &base, &exponent)
         {
-            let sign_exponent = if facts(&exponent).integer() == Some(true)
-                || facts(&base).negative() == Some(true)
-            {
+            let sign_exponent = if into_negative {
                 transfer(ctx, powers, &negative, &base);
                 exponent
             } else {

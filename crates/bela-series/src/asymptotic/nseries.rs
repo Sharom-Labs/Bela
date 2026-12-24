@@ -283,8 +283,7 @@ impl AsymptoticNseriesContext for crate::Context {
                     // conversion, while Float orders are made exact first.
                     let denominator = match ngot.as_number() {
                         Some(Number::Float(f)) => {
-                            let (p, q) =
-                                bela_mp::mpf::to_rational(f.mpf()).map_err(Error::from)?;
+                            let (p, q) = bela_mp::mpf::to_rational(f.mpf()).map_err(Error::from)?;
                             self.rational(Integer::from_big(p), Integer::from_big(q))?
                         }
                         Some(_) => ngot.clone(),
@@ -472,7 +471,12 @@ impl AsymptoticNseriesContext for crate::Context {
             }
             Node::Mul(_) => self.mul_eval_nseries(e, x, n, logx, cdir),
             Node::Pow(_) => self.pow_eval_nseries(e, x, n, logx, cdir),
-            Node::Func(f, args) => self.func_eval_nseries(e, *f, args, x, n, logx, cdir),
+            Node::Func(f, args) => {
+                if super::branch_cuts::series_is_elsewhere(self, e, x, cdir)? {
+                    return Err(value_err("a series beside a branch cut"));
+                }
+                self.func_eval_nseries(e, *f, args, x, n, logx, cdir)
+            }
             // A subclass of a built-in function: its base's series.
             Node::Apply(h, a) if h.base().is_some() => {
                 let b = self.as_base(e).expect("a subclass of a built-in function");

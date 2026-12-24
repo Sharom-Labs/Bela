@@ -248,14 +248,33 @@ impl SummationsContext for crate::Context {
         let zeta = self.func_(Func::Zeta, vec![s.clone(), q.clone()]);
         let n0 = self.set_singleton(Compound::Naturals0);
         let contains = self.contains_new(&self.neg_(&q), &n0, true)?;
-        let re_s = self.func_(Func::Re, vec![s]);
-        let cond = self.and_or(
-            true,
-            vec![
-                self.not(&contains)?,
-                self.relational(Compound::StrictGreaterThan, &re_s, &self.one())?,
-            ],
-        )?;
+        let re_s = self.func_(Func::Re, vec![s.clone()]);
+        let mut conditions = vec![
+            self.not(&contains)?,
+            self.relational(Compound::StrictGreaterThan, &re_s, &self.one())?,
+        ];
+        // `(w*t)**(-s) = w**(-s)*t**(-s)` for every `t = k + q`: if `w` is
+        // positive, if every `t` is, or for an integer `s`.
+        if facts(&s).integer() != Some(true)
+            && facts(&wv).positive() != Some(true)
+            && facts(&q).positive() != Some(true)
+        {
+            let mut positive = vec![];
+            for factor in [&wv, &q] {
+                if facts(factor).positive().is_none() {
+                    positive.push(self.relational(
+                        Compound::StrictGreaterThan,
+                        factor,
+                        &self.zero(),
+                    )?);
+                }
+            }
+            if positive.is_empty() {
+                return Ok(None);
+            }
+            conditions.push(self.and_or(false, positive)?);
+        }
+        let cond = self.and_or(true, conditions)?;
         let r = self.piecewise_new(
             vec![
                 (self.mul_(vec![coeff, zeta]), cond),
@@ -320,6 +339,15 @@ impl SummationsContext for crate::Context {
         }
         if is_pw {
             return Ok(None);
+        }
+        // The closed forms below don't notice an infinite term.
+        let poles = crate::convergence::poles_among_terms(self, f, i, a, b)?;
+        if !poles.is_empty() {
+            if !definite {
+                return Ok(None);
+            }
+            let terms = poles.iter().map(|r| self.subs_(f, i, r));
+            return Ok(Some(self.add_(terms.collect::<Result<_>>()?)));
         }
         if *b == self.oo() {
             let (numerator, denominator) = self.as_numer_denom(f);

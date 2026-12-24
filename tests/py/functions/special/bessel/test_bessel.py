@@ -16,6 +16,10 @@ from module_namespace import public
 SHARED_ADOPTIONS = load_adoptions("shared_kernel_alias_adoptions.json")
 # Last digits that SymPy rounds wrong.
 SHARED_ADOPTIONS |= load_adoptions("evalf_digits_adoptions.json")
+# spherical-bessel-rewrites-have-the-wrong-sign-or-order.md: the numbers are
+# checked against mpmath in test_adopted_spherical_values.
+SPHERICAL_ADOPTIONS = load_adoptions("spherical_bessel_adoptions.json")
+SHARED_ADOPTIONS |= SPHERICAL_ADOPTIONS
 
 CYL = ["besselj", "bessely", "besseli", "besselk", "hankel1", "hankel2"]
 SPH = ["jn", "yn", "hn1", "hn2"]
@@ -318,3 +322,30 @@ def test_jn_zeros_positive_count_preserved(count):
     actual = sympy_bela.functions.special.bessel.jn_zeros(0, count)
     assert len(actual) == len(expected) == int(count)
     assert list(map(str, actual)) == list(map(str, expected))
+
+
+def test_adopted_spherical_values():
+    import mpmath
+
+    def closed_form(f, order, z):
+        factor = mpmath.sqrt(mpmath.pi / 2) / mpmath.sqrt(z)
+        half = mpmath.mpf(1) / 2
+        first = factor * mpmath.besselj(order + half, z)
+        second = (-1) ** (order + 1) * factor * mpmath.besselj(-order - half, z)
+        return {"jn": first, "yn": second, "hn1": first + 1j * second, "hn2": first - 1j * second}[f]
+
+    integer = sympy_bela.Symbol("n", integer=True)
+    names = public(sympy_bela) | {"x": sympy_bela.Symbol("x"), "n": integer, "y": integer}
+    with mpmath.workdps(40):
+        for source in SPHERICAL_ADOPTIONS:
+            call = eval(source.split(".evalf(")[0].split(".rewrite(")[0], names)
+            for point in (-sympy_bela.Rational(7, 3), 2 + sympy_bela.I):
+                at = {names["x"]: point, integer: 2}
+                order, z = (mpmath.mpmathify(a.subs(at).evalf(40)) for a in call.args)
+                if order != int(order):
+                    # The relation of jn and yn is one for integer orders.
+                    assert all(f.args[0] == call.args[0] for f in eval(source, names).atoms(names["jn"], names["yn"]))
+                    continue
+                value = mpmath.mpmathify(eval(source, names).subs(at).evalf(25))
+                right = closed_form(type(call).__name__, order, z)
+                assert abs(value - right) < 1e-13 * abs(right), (source, point)

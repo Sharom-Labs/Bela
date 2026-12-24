@@ -182,16 +182,15 @@ impl Context {
                 Some(self.div_(&self.one(), &sqrt(self.sub_(&self.one(), &sq(&a[0])))))
             }
             (Func::Sinh | Func::Cosh, Node::Func(Func::Acoth, a)) => {
+                // `sqrt(x - 1)*sqrt(x + 1)` has the other sign on (-1, 0).
                 let x = &a[0];
-                let m = sqrt(self.sub_(x, &self.one()));
-                let p = sqrt(self.add_(vec![x.clone(), self.one()]));
-                let den = self.mul_(vec![m, p]);
-                let num = if f == Func::Sinh {
-                    self.one()
+                let square = self.pow_(x, &self.int(-2));
+                let cosh = self.div_(&self.one(), &sqrt(self.sub_(&self.one(), &square)));
+                Some(if f == Func::Sinh {
+                    self.div_(&cosh, x)
                 } else {
-                    x.clone()
-                };
-                Some(self.div_(&num, &den))
+                    cosh
+                })
             }
             (Func::Tanh, Node::Func(Func::Acoth, a)) => Some(self.div_(&self.one(), &a[0])),
             (Func::Tanh, Node::Func(Func::Asinh, a)) => {

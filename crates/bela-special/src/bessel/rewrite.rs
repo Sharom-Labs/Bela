@@ -47,7 +47,11 @@ impl BesselRewriteContextInternal for crate::Context {
         self.sqrt1(&self.div_(&self.m2(&self.int(2), z), &self.pi_()))
     }
     fn sqrt_pi_2z(&self, z: &Expr) -> Expr {
-        self.sqrt1(&self.div_(&self.pi_(), &self.m2(&self.int(2), z)))
+        // Not `sqrt(pi/(2*z))`, which has the other sign for a negative `z`.
+        self.div_(
+            &self.sqrt1(&self.div_(&self.pi_(), &self.int(2))),
+            &self.sqrt1(z),
+        )
     }
     fn bs_neg1_pow(&self, e: &Expr) -> Expr {
         self.pow_(&self.int(-1), e)
@@ -201,6 +205,12 @@ impl BesselRewriteContextInternal for crate::Context {
         let hks = if f == F::Hn1 { 1 } else { -1 };
         let hi = self.m2(&self.int(hks), &i);
         Ok(match (f, g) {
+            // `J(-nu, z)` is a multiple of `Y(nu, z)` for `nu = n + 1/2` only.
+            (F::Jn, F::Bessely | F::Yn) | (F::Yn, F::Jn)
+                if ask(nu, Fact::Integer) == Some(false) =>
+            {
+                None
+            }
             (F::Jn, F::Besselj) => {
                 Some(self.m2(&self.sqrt_pi_2z(z), &self.sf2(F::Besselj, &nph, z)))
             }
@@ -252,7 +262,7 @@ impl BesselRewriteContextInternal for crate::Context {
                 Some(self.a2(&self.sf2(F::Jn, nu, z), &self.m2(&hi, &y)))
             }
             (F::Hn1, F::Hankel1) | (F::Hn2, F::Hankel2) => {
-                integer.then(|| self.m2(&self.sqrt_pi_2z(z), &self.sf2(g, nu, z)))
+                integer.then(|| self.m2(&self.sqrt_pi_2z(z), &self.sf2(g, &nph, z)))
             }
             _ => None,
         })

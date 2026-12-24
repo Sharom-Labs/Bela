@@ -221,7 +221,9 @@ impl MeijerRepairContextInternal for crate::Context {
             .iter()
             .fold(0i64, |g, k| gcd(g, k.checked_abs().unwrap_or(0)));
         let n = gcd(n, m.checked_add(1)?.checked_abs()?);
-        if n < 2 {
+        // Only negative powers in the rest: `u = 1/x` for `sqrt(1 + 1/x)`.
+        let n = if ks.iter().all(|k| *k < 0) { -n } else { n };
+        if (0..2).contains(&n) {
             return None;
         }
         let g = self

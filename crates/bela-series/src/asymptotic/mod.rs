@@ -15,6 +15,7 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 
+pub mod branch_cuts;
 mod cache;
 pub mod elementary;
 pub mod gruntz;

@@ -126,7 +126,10 @@ impl AsymptoticLeadingContext for crate::Context {
                 self.mul_r(args)
             }
             Node::Pow([b, ex]) => self.pow_eval_as_leading_term(e, b, ex, x, logx, cdir),
-            Node::Func(f, args) => self.func_eval_as_leading_term(e, *f, args, x, logx, cdir),
+            Node::Func(f, args) => match super::branch_cuts::leading_value(self, e, x, cdir)? {
+                Some(value) => Ok(value),
+                None => self.func_eval_as_leading_term(e, *f, args, x, logx, cdir),
+            },
             Node::Apply(h, a) if h.base().is_some() => {
                 let b = self.as_base(e).expect("a subclass of a built-in function");
                 let r = self.asymptotic_eval_as_leading_term(&b, x, logx, cdir)?;

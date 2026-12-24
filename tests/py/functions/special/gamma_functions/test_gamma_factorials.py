@@ -571,6 +571,10 @@ def _numeric_cases():
 CASES += _numeric_cases()
 
 
+# On the negative axis `x` is its own conjugate, but loggamma(x) isn't real.
+CORRECTED = {"conjugate(loggamma(x))": "conjugate(loggamma(x), evaluate=False)"}
+
+
 def run(M, c):
     ns = public(M)
     ns.update(
@@ -604,5 +608,5 @@ def run(M, c):
 
 @pytest.mark.parametrize("src", CASES)
 def test_same_as_sympy(src):
-    expected = adopted_expected(DIGIT_ADOPTIONS, src, run(sympy, src))
+    expected = adopted_expected(DIGIT_ADOPTIONS, src, run(sympy, CORRECTED.get(src, src)))
     assert run(sympy_bela, src) == expected

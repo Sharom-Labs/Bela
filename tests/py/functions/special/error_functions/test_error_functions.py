@@ -271,6 +271,8 @@ def run(M, c):
 # PR #30353: reviewed master formulae, not 1.14's numerically wrong rewrites.
 # Keep the original cases and compare their complete srepr AND str outputs.
 MASTER_EXPECTATIONS = {
+    # On the negative axis `x` is its own conjugate, but li(x) isn't real.
+    "conjugate(li(x))": "conjugate(li(x), evaluate=False)",
     # The pinned unguarded rewrite loses the logarithm sheet outside |Im(x)| < pi.
     "Ei(x).rewrite('li')": "Piecewise((li(exp(x)), Abs(im(x)) < pi), (Ei(x), True))",
     "erfi(x).rewrite('expint')": "-sqrt(-x**2)/x - x*expint(S.Half, -x**2)/sqrt(pi)",

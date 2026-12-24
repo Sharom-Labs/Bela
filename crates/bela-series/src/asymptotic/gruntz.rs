@@ -934,7 +934,7 @@ impl AsymptoticGruntzContextInternal for crate::Context {
         })?;
         let f = self.gz_exact_log(&f, &w, &logw)?;
         let (f, back) = self.gz_constant_pows_as_exp(&f, x, &w)?;
-        let lt = match self.asymptotic_leadterm(&f, &w, Some(&logw), &self.zero()) {
+        let lt = match self.asymptotic_leadterm(&f, &w, Some(&logw), &self.one()) {
             Ok(lt) => lt,
             Err(err) if matches!(exc(&err), Exc::NotImpl | Exc::Pole | Exc::Value) => {
                 let n0 = self.one();
@@ -948,11 +948,11 @@ impl AsymptoticGruntzContextInternal for crate::Context {
                     }
                     let n = self.add_r(vec![n0.clone(), incr.clone()])?;
                     // PR #28562: the inherited Expr method requires cdir.
-                    series = self.asymptotic_eval_nseries(&f, &w, &n, Some(&logw), &self.zero())?;
+                    series = self.asymptotic_eval_nseries(&f, &w, &n, Some(&logw), &self.one())?;
                     incr = self.mul_r(vec![incr, self.int(2)])?;
                 }
                 let series = self.remove_o(&self.expand_r(&series)?);
-                match self.asymptotic_leadterm(&series, &w, Some(&logw), &self.zero()) {
+                match self.asymptotic_leadterm(&series, &w, Some(&logw), &self.one()) {
                     Ok(lt) => lt,
                     Err(err) if matches!(exc(&err), Exc::NotImpl | Exc::Pole | Exc::Value) => {
                         let mut lt = self.asymptotic_as_coeff_exponent(&f, &w)?;

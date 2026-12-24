@@ -6,6 +6,7 @@ use crate::assume::Fact;
 use bela_polytools::options::{PolyOpts, domain_from_name};
 use bela_polytools::prelude::OptionsConstructContextInternal as _;
 
+use super::branch_cuts;
 use super::order::{order_expr, order_vp};
 use super::*;
 
@@ -438,6 +439,11 @@ impl AsymptoticLimitsContext for crate::Context {
         }
         if !continuous_in_parameters(e, &r) {
             return Ok(None);
+        }
+        match branch_cuts::approach(self, e, &r, z, z0, dir)? {
+            branch_cuts::Approach::Continuous => {}
+            branch_cuts::Approach::Value(value) => return Ok(Some(value)),
+            branch_cuts::Approach::Undecided => return Ok(None),
         }
         let mut rv = self.rebuild_r(e, r.clone())?;
         let is_accum = crate::calculus::accumbounds::is_accum;
@@ -980,6 +986,9 @@ impl AsymptoticLimitsContextInternal for crate::Context {
             } else {
                 e = rewrite_sinc(&e)?;
             }
+        }
+        if finite(&z0) == Some(true) && branch_cuts::is_undecided(self, &e, &z, &z0, &dir)? {
+            return Ok(l.clone());
         }
         if unit_circle_laurent(&e, &z) {
             return Ok(self.one());

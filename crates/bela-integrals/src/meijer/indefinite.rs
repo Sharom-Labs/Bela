@@ -49,6 +49,19 @@ pub trait MeijerIndefiniteContext {
     fn meijerint_indefinite(&self, f: &Expr, x: &Expr) -> Result<Option<Expr>>;
 }
 
+/// Whether `f` has a non-integer power of a sum with a negative power of `x`.
+fn root_of_reciprocal(f: &Expr, x: &Expr) -> bool {
+    super::super::has_node(f, |n| {
+        matches!(n.node(), Node::Pow([base, exponent])
+        if matches!(exponent.as_number(), Some(crate::number::Number::Rational(_)))
+            && matches!(base.node(), Node::Add(terms)
+                if terms.iter().any(|t| super::super::has_node(t, |p| {
+                    matches!(p.node(), Node::Pow([b, k])
+                        if b == x && facts(k).negative() == Some(true))
+                }))))
+    })
+}
+
 impl MeijerIndefiniteContext for crate::Context {
     fn meijerint_indefinite(&self, f: &Expr, x: &Expr) -> Result<Option<Expr>> {
         if let Node::Func(Func::Expint, args) = f.node()
@@ -201,6 +214,18 @@ impl MeijerIndefiniteContextInternal for crate::Context {
     fn meijer_indefinite1(&self, f: &Expr, x: &Expr) -> Result<Option<Expr>> {
         self.check(f)?;
         self.check(x)?;
+        // `sqrt(1 + 1/x)` is not `sqrt(x + 1)/sqrt(x)`, as the rewrite takes
+        // it, between -1 and 0.
+        if root_of_reciprocal(f, x) {
+            let saved = super::branch_check::counters();
+            let substituted = self.meijer_repair_power(f, x);
+            super::branch_check::restore_counters(saved);
+            match substituted {
+                Ok(Some(e)) if self.meijer_valid_everywhere(f, x, &e) => return Ok(Some(e)),
+                Err(e) if crate::recursion::is_recursion_error(&e) => return Err(e),
+                _ => {}
+            }
+        }
         let Some(r) = self.meijer_rewrite1(f, x)? else {
             return Ok(None);
         };

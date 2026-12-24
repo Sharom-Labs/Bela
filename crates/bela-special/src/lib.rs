@@ -168,7 +168,7 @@ impl RootContextInternal for crate::Context {
             Erf2 => Some(self.func_(f, vec![c(&a[0]), c(&a[1])])),
             LogIntegral => {
                 // Exclude values on the branch cut (-oo, 0).
-                (crate::assume::facts(&a[0]).extended_negative() != Some(true))
+                (crate::assume::facts(&a[0]).extended_negative() == Some(false))
                     .then(|| self.func_(f, vec![c(&a[0])]))
             }
             Lowergamma | Uppergamma => self.gamma_inc_conjugate(f, a),
@@ -329,7 +329,8 @@ pub fn payload_conjugate(c: &Context, f: Func, a: &[Expr]) -> Option<Expr> {
         Func::Gamma => Some(c.f1(Func::Gamma, &c.conjugate_(&a[0]))),
         Func::LogGamma => {
             let z = &a[0];
-            if z.is_zero() || crate::build::func_util::is_neg_oo(z) {
+            // The logarithm's cut: the value there is the one from above.
+            if crate::assume::facts(z).extended_negative() != Some(false) {
                 return None;
             }
             Some(c.f1(Func::LogGamma, &c.conjugate_(z)))
