@@ -9,6 +9,10 @@ positive, `r` real, and `w` any complex number:
 | `(e/3).is_integer`, so `S.Integers.contains(e/3)` | False | `e = 6` gives 2 |
 | `Eq(Rational(3, 2)**p, 2)` | False | `p = log(2)/log(3/2)` |
 | `Eq(I*r**Rational(1, 3), 0)` | False | `r = 0` |
+| `(k/o).is_integer` with `k` even, `o` an odd prime | False | `6/3` |
+| `asin(q).is_rational` with `q` rational | False | `asin(0)` is 0 |
+| `re(t).is_algebraic` with `t` transcendental | False | `re(1 + I*pi)` is 1 |
+| `Mod(w, 3).is_nonnegative` | True | `Mod(I, 3)` is `I - 3*floor(I/3)`, which is `I` |
 | `((-1)**Rational(1, 4) - (-1)**Rational(3, 4)).is_irrational` | False | the difference is `sqrt(2)` |
 
 `FiniteSet(e/3).intersect(S.Integers)` is then empty, and equations with

@@ -6,7 +6,7 @@ import pytest
 from support.facts_against_values import SYMBOLS, expressions, violations
 
 from sympy_bela.sympy import (
-    Abs, Eq, FiniteSet, I, Interval, Max, Mod, Range, Rational, S, cosh, exp, floor, log, pi, re,
+    Abs, Eq, FiniteSet, I, Interval, Max, Min, Mod, Range, Rational, S, Symbol, cosh, exp, floor, log, pi, re,
     sqrt,
 )
 
@@ -60,6 +60,14 @@ def test_equations_stay_open_where_a_value_solves_them():
     root = (-1) ** Rational(1, 4)
     assert (root - root**3).is_irrational is not False
     assert ((2 * I) ** (2 * I * pi / log(2))).is_positive is not False
+
+
+def test_extrema_with_an_undefined_argument():
+    # 1/r has no value at r = 0, so Min(0, 1/r) needs none either.
+    r = s["r"]
+    assert Min(0, 1 / r).is_extended_real is None
+    assert Max(s["er"], 2).is_extended_positive is True
+    assert Max(s["p"], Symbol("x")).is_positive is True
 
 
 def test_sets_that_may_be_empty():

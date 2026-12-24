@@ -32,18 +32,21 @@ fn contains(e: &Expr, part: &Expr) -> bool {
     crate::traverse::post_order(std::slice::from_ref(e)).contains(part)
 }
 
+/// A generator without relations to others.
+fn is_free(g: &Expr) -> bool {
+    matches!(
+        g.node(),
+        Node::Symbol(_)
+            | Node::Apply(..)
+            | Node::Compound(Compound::Derivative | Compound::Ext(_), _)
+    )
+}
+
 /// Whether there may be a polynomial relation between the generators.
 /// Symbols and undefined functions have none, and a single other generator
 /// has none with them if it doesn't contain them and isn't algebraic.
 pub fn may_be_related(gens: &[Expr]) -> bool {
-    let (free, other): (Vec<&Expr>, Vec<&Expr>) = gens.iter().partition(|g| {
-        matches!(
-            g.node(),
-            Node::Symbol(_)
-                | Node::Apply(..)
-                | Node::Compound(Compound::Derivative | Compound::Ext(_), _)
-        )
-    });
+    let (free, other): (Vec<&Expr>, Vec<&Expr>) = gens.iter().partition(|g| is_free(g));
     match other[..] {
         [] => false,
         [one] => {
@@ -192,12 +195,10 @@ impl HiddenZerosContext for Context {
         if !hidden {
             // The other generators may be related too, `sqrt(2)`, `sqrt(3)`,
             // and `sqrt(6)`. Then the gcd over them has too low a degree.
-            let Some(at) = p
-                .gens
-                .iter()
-                .position(|g| g == x)
-                .filter(|_| p.gens.len() > 1)
-            else {
+            // A single `sqrt(2)` stands for a symbol, as documented for `gcd`
+            // without `extension`.
+            let several = p.gens.iter().filter(|g| !is_free(g)).count() > 1;
+            let Some(at) = p.gens.iter().position(|g| g == x).filter(|_| several) else {
                 return Ok(None);
             };
             let u = p.gens.len() - 1;

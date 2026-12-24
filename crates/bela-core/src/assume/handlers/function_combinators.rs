@@ -23,14 +23,16 @@ pub(super) fn minmax(func: Func, args: &[Expr], f: Fact) -> R {
     let all = |g: Fact| fuzzy_and(args.iter().map(|a| is(a, g)));
     // One positive argument makes the largest positive, unless another one is
     // infinite.
-    let finite = || args.iter().all(|a| t(a, Fact::Finite));
+    let finite = || !args.iter().any(may_be_infinite);
+    // And `1/r` for a real r may have no value.
+    let ordered = || args.iter().all(|a| t(a, Fact::ExtendedReal));
     Some(match f {
         Fact::Positive | Fact::Nonnegative if max => any(f).filter(|k| !*k || finite()),
         Fact::Negative if !max => any(f).filter(|k| !*k || finite()),
         Fact::Positive | Fact::Nonnegative | Fact::Negative => all(f),
         Fact::ExtendedPositive | Fact::ExtendedNonnegative => {
             if max {
-                any(f)
+                any(f).filter(|k| !*k || ordered())
             } else {
                 all(f)
             }
@@ -39,7 +41,7 @@ pub(super) fn minmax(func: Func, args: &[Expr], f: Fact) -> R {
             if max {
                 all(f)
             } else {
-                any(f)
+                any(f).filter(|k| !*k || ordered())
             }
         }
         Fact::Algebraic

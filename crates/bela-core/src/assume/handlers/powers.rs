@@ -23,6 +23,21 @@ fn angle(b: &Expr, x: &Expr) -> Option<f64> {
 
 /// What the angle of a power of complex numbers rules out.
 fn not_by_angle(b: &Expr, x: &Expr, f: Fact) -> Option<bool> {
+    // For a positive number that is written in another way its value will do.
+    let number = |b: &Expr| -> Option<Expr> {
+        if f != Fact::Imaginary || !t(b, Fact::Positive) || !crate::assume::is_number(b) {
+            return None;
+        }
+        if let Some(error) = crate::build::take_deferred_error() {
+            crate::build::defer_error(error);
+            return None;
+        }
+        let value = b.context().evalf(b, 15, &crate::EvalfOptions::default());
+        if crate::build::take_deferred_error().is_some() {
+            return None;
+        }
+        value.ok().filter(|v| v.as_number().is_some_and(|n| n.prec() != 1))
+    };
     let part = |angle: f64| match f {
         Fact::Imaginary => Some(angle.cos()),
         Fact::Real
@@ -33,7 +48,8 @@ fn not_by_angle(b: &Expr, x: &Expr, f: Fact) -> Option<bool> {
         | Fact::ExtendedNegative => Some(angle.sin()),
         _ => None,
     };
-    let away = part(angle(b, x)?)?.abs() > 1e-6;
+    let angle = angle(b, x).or_else(|| angle(&number(b)?, x))?;
+    let away = part(angle)?.abs() > 1e-6;
     away.then_some(false)
 }
 

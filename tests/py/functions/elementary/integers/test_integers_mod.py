@@ -442,15 +442,10 @@ ASSUMPTIONS = [
     "Mod(n, 3).is_integer",
     "Mod(n, m).is_integer",
     "Mod(x, 3).is_integer",
-    "Mod(x, 3).is_nonnegative",
-    "Mod(x, -3).is_nonpositive",
-    "Mod(x, p).is_nonnegative",
-    "Mod(x, q).is_nonpositive",
     "Mod(x, y).is_nonnegative",
     "Mod(n, 3).is_nonnegative",
     "Mod(n, 3).is_real",
     "Mod(n, 3).is_finite",
-    "Mod(x, 3).is_real",
     "Mod(n, k).is_integer",
     "Mod(x, 3).is_commutative",
     "floor(x).is_commutative",
@@ -802,3 +797,16 @@ def test_mod_by_zero_after_subs():
         e.subs(y, 0)
     # The error doesn't linger.
     assert sympy_bela.srepr(e.subs(y, 3)) == "Mod(Symbol('x'), Integer(3))"
+
+
+# Intentional difference: docs/known-differences/facts-concluded-from-the-converse-of-a-rule.md
+# (SymPy says True, but Mod(I, 3) is I - 3*floor(I/3) = I).
+def test_remainders_of_complex_numbers_have_no_sign():
+    x = sympy_bela.Symbol("x")
+    r = sympy_bela.Symbol("r", real=True)
+    assert sympy_bela.Mod(x, 3).rewrite(sympy_bela.floor).subs(x, sympy_bela.I) == sympy_bela.I
+    assert sympy_bela.Mod(x, 3).is_real is None
+    assert sympy_bela.Mod(x, 3).is_nonnegative is None
+    assert sympy_bela.Mod(x, -3).is_nonpositive is None
+    assert sympy_bela.Mod(r, 3).is_nonnegative is True
+    assert sympy_bela.Mod(r, -3).is_nonpositive is True

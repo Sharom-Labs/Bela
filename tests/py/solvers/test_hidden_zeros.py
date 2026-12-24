@@ -93,3 +93,9 @@ def test_a_symbol_is_a_pivot():
     rhs = Matrix([1, 2])
     assert simplify(m * m.LUsolve(rhs) - rhs) == Matrix([0, 0])
     assert simplify(m * m.inv()) == Matrix([[1, 0], [0, 1]])
+
+
+def test_a_root_is_a_symbol_for_gcd():
+    # Documented: without `extension` an algebraic number is a generator.
+    assert gcd(x**2 - 2, x - sqrt(2)) == 1
+    assert gcd(x**2 - 2, x - sqrt(2), extension=True) == x - sqrt(2)
