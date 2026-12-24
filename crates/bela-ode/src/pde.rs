@@ -383,6 +383,7 @@ fn simplify_variable_coeff(
     syms: &[Expr],
     func: &FunctionHead,
     funcarg: &Expr,
+    chart: Option<(&Expr, &Expr)>,
 ) -> Result<Expr> {
     let eta = symbol(c, "eta");
     let fa = apply(c, func, std::slice::from_ref(funcarg))?;
@@ -390,7 +391,16 @@ fn simplify_variable_coeff(
     for s in syms {
         final_ = subs(c, sol, s, &fa)?;
     }
-    simplify(c, &subs(c, &final_, &eta, funcarg)?)
+    let mut final_ = subs(c, &final_, &eta, funcarg)?;
+    // With `eta = y**3`, the coordinate comes back as `(y**3)**(1/3)`, which
+    // is `y` in the chart only. The solution goes on with `y` itself.
+    if let Some((inverse, y)) = chart {
+        let back = subs(c, inverse, &eta, funcarg)?;
+        if back != *y {
+            final_ = subs(c, &final_, &back, y)?;
+        }
+    }
+    simplify(c, &final_)
 }
 
 fn dsolve_one(c: &Context, eq: &Expr, func: &Expr, hint: &str) -> Result<Expr> {
@@ -456,7 +466,7 @@ fn variable_coeff(
         let sol = dsolve_one(c, &plode, &fx, "default")?;
         let mut syms = free_minus(c, &sol, &[&plode]);
         syms.retain(|s| !xy.contains(s));
-        let r = simplify_variable_coeff(c, &rhs(&sol), &syms, solvefun, y)?;
+        let r = simplify_variable_coeff(c, &rhs(&sol), &syms, solvefun, y, None)?;
         return eq(c, func, &r);
     }
     if b.is_zero() {
@@ -468,7 +478,7 @@ fn variable_coeff(
         let sol = dsolve_one(c, &plode, &fy, "default")?;
         let mut syms = free_minus(c, &sol, &[&plode]);
         syms.retain(|s| !xy.contains(s));
-        let r = simplify_variable_coeff(c, &rhs(&sol), &syms, solvefun, x)?;
+        let r = simplify_variable_coeff(c, &rhs(&sol), &syms, solvefun, x, None)?;
         return eq(c, func, &r);
     }
     let dummyf = FunctionHead::undefined("d", &[])?;
@@ -511,7 +521,7 @@ fn variable_coeff(
     let final_ = rhs(&dsolve_one(c, &deq, &fx, "1st_linear")?);
     let mut finsyms = free_minus(c, &final_, &[&deq]);
     finsyms.retain(|s| !xy.contains(s));
-    let r = simplify_variable_coeff(c, &final_, &finsyms, solvefun, &etat)?;
+    let r = simplify_variable_coeff(c, &final_, &finsyms, solvefun, &etat, Some((&ysub, y)))?;
     eq(c, func, &r)
 }
 
