@@ -237,6 +237,9 @@ pub(crate) fn primitive(c: &Context, f: &Expr, x: &Expr) -> Result<Option<Expr>>
             _ => return Ok(None),
         },
     };
+    if facts(&order).finite() == Some(false) || facts(&scale).finite() == Some(false) {
+        return Ok(None);
+    }
     let nonzero = |e: &Expr| facts(e).zero() == Some(false);
     // `K_v(0)` and `Y_v(0)` are infinite: `scale = 0` has no antiderivative.
     let entire = matches!(kind.function, Func::Besselj | Func::Besseli);
