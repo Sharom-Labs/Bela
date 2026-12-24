@@ -150,13 +150,13 @@ impl TrigsimpGroebnerContext for crate::Context {
         let Some(polys) =
             self.parallel_poly_from_expr_api(&[num.clone(), denom.clone()], &PolyOpts::default())?
         else {
-            return Ok(expr.clone());
+            return back(&expr);
         };
         let opt_gens = polys[0].gens.clone();
         let pdenom = polys[1].clone();
         let (ideal, freegens, gens) = self.tg_analyse(&opt_gens, hints, &my_i)?;
         if gens.is_empty() {
-            return Ok(expr.clone());
+            return back(&expr);
         }
         let gorder = match order {
             MonomialOrder::Lex => bela_polys::groebner::MonomOrder::Lex,
@@ -258,7 +258,7 @@ impl TrigsimpGroebnerContext for crate::Context {
                     .zip(&monom)
                     .map(|(a, b)| self.pow_(a, &self.int(*b as i64)))
                     .collect();
-                res.push(self.mul_(vec![self.mul_(f), back(&r)?]));
+                res.push(back(&self.mul_(vec![self.mul_(f), r]))?);
             }
             return Ok(self.add_(res));
         }
