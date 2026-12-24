@@ -118,7 +118,7 @@ probe. Before, such results were never checked:
 | `sqrt(x + sqrt(a**2 + x**2))/x` (Hearn #203) | `sqrt(x)*hyper((-1/4, -1/4, 1/4), (1/2, 3/4), a**2*exp_polar(I*pi)/x**2)*...`: right for `re(x) > 0`, wrong for `re(x) < 0` (`a = 7/5`, `x = -41/11`: `-0.745*I` against `-0.135`) | unevaluated |
 | `3/(u*sqrt(C1 + 6*u**3))` (SymPy's `test_nonlinear_2eq_order1`) | `-2*asinh(sqrt(6)*sqrt(C1)/(6*u**(3/2)))/sqrt(C1)`: wrong for real `u` with `C1 + 6*u**3 < 0`, e.g. `C1 = 7/5` | `Piecewise((6*atan(sqrt(C1 + 6*u**3)/sqrt(-C1))/sqrt(-C1), Ne(C1, 0)), (-6/sqrt(C1 + 6*u**3), True))/3` (was declined, unevaluated) |
 
-| `besselk(n, x)`, `bessely(n, x)` (also with `2*x`, real `n`, or orders `log(z)`, `Abs(z)`) | `x*meijerg(((1/2,), ()), ((-n/2, n/2), (-1/2,)), x**2/4)/4` (`besselk`): right for `re(x) > 0`, wrong for `re(x) < 0` (`n = 7/5`, `x = -3/2 + I/3`: `0.300 + 0.171*I` against `-1.109 - 1.765*I`) | unevaluated |
+| `besselk(n, x)`, `bessely(n, x)` (also with `2*x`, real `n`, or orders `log(z)`, `Abs(z)`) | `x*meijerg(((1/2,), ()), ((-n/2, n/2), (-1/2,)), x**2/4)/4` (`besselk`): right for `re(x) > 0`, wrong for `re(x) < 0` (`n = 7/5`, `x = -3/2 + I/3`: `0.300 + 0.171*I` against `-1.109 - 1.765*I`) | the form with Lommel functions below for a number `n`, unevaluated for a symbol |
 | `Abs(2*x - 1)**cos(y)` (bela `test_fuzz_campaign3_findings`) | nested `Piecewise`: the `(1 - 2*x)**(cos(y) + 1)*...` piece (`Abs(x) < 1/2`) is right, but the `True` piece `-2*x*meijerg(((0, cos(y) + 1), (cos(y)/2 + 1/2,)), ((0,), (-1, cos(y)/2 + 1/2)), 2*x)*...` is wrong for every tested real `x < -1/2`, real or complex `y` (`x = -130/97`, `y = -4/97`: derivative `-3.676` against `3.676`; 22 of 22 witnesses fail, all `x > 1/2` and `Abs(x) < 1/2` witnesses pass) | unevaluated |
 | `(z*x**2 - 2)**(1/3)`, `(z*x**2 - 3)**(2/3)` | `2**(1/3)*x*exp(I*pi/3)*hyper((-1/3, 1/2), (3/2,), x**2*z/2)`: `z = 7/5`, `x = -12/5 + 3*I`: `0.289 + 2.752*I` against `2.239 - 1.626*I`; for real `x < 0` with `z*x**2 > 2` it gives the complex cube root | unevaluated |
 
@@ -132,15 +132,28 @@ To reproduce, call `integrate(besselk(0, x), x)` or
 expressions are returned by `meijerint_indefinite`. Numerical differentiation
 at `x = -2 ± I/3` (off the cut), compared to the principal Bessel functions,
 gives relative errors of about 1.010 for `K_0` and 1.356 for `Y_0` at both
-points. bela leaves these integrals unevaluated; the Meijer-G helper returns
-`None` rather than report the unguarded formula.
+points. bela gives the form below; the Meijer-G helper returns `None` rather
+than report the unguarded formula.
 
-The same holds for every exact order, with a power of `x` as a factor, and for
-`besselk(n, a*x)`: SymPy's `integrate(x*besselk(0, x), x, meijerg=True)` is
+The same holds for every order, with a power of `x` as a factor, and for
+`besselk(n, a*x**q)`, unless `a*x**q` stays in the right half-plane: SymPy's
+`integrate(x*besselk(0, x), x, meijerg=True)` is
 `x**2*meijerg(((0,), ()), ((0, 0), (-1,)), x**2/4)/4`, with a derivative that
-lacks an imaginary part for `x < 0`. bela gives `-x*besselk(1, x)` without the
-method argument, and leaves `integrate(x**2*besselk(0, x), x)` unevaluated,
-unless `x` is known to be nonnegative.
+lacks an imaginary part for `x < 0`.
+
+bela integrates a power times one Bessel function with the relations between
+neighboring orders (DLMF 10.22.1), which give `-x*besselk(1, x)` here, or with
+a Lommel function, an entire `1F2`:
+
+```text
+integrate(besselk(0, x), x) =
+    x*besselk(0, x)*hyper((1,), (1/2, 3/2), x**2/4)
+    + x**2*besselk(1, x)*hyper((1,), (3/2, 3/2), x**2/4)
+```
+
+This holds on both sides of the cut, for each integer power and order unless
+the integral needs a logarithm, as for `besselk(0, x)/x`. That one stays
+unevaluated.
 
 Each bela result was checked at 400 points (300 complex, 100 real; with
 six real and complex parameter values): largest relative error `6e-36`.

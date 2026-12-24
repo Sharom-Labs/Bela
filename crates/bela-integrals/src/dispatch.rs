@@ -364,6 +364,10 @@ impl DispatchContextInternal for crate::Context {
                         parts.push(self.py_mul(&coeff, &r)?);
                         continue;
                     }
+                    _ if let Some(r) = super::bessel::primitive(self, &g, x)? => {
+                        parts.push(self.py_mul(&coeff, &r)?);
+                        continue;
+                    }
                     (Attempt::Unported, _) => {
                         // bela: `b**f(x)` as `exp(f(x)*log(b))` (power_exp.rs).
                         if let Some(r) = self.integrate_powers_as_exp(&g, x, &kw)? {
