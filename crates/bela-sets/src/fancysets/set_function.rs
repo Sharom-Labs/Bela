@@ -231,6 +231,12 @@ impl FancysetsSetFunctionContextInternal for crate::Context {
                     None => return Ok(None),
                 }
             }
+            if values
+                .iter()
+                .any(|(v, _)| !crate::build::compare::is_comparable(v))
+            {
+                return Ok(None);
+            }
             // The values have an order, or this raises.
             let all: Vec<Expr> = values.iter().map(|(v, _)| v.clone()).collect();
             self.func(Func::Min, &all)?;
@@ -400,6 +406,9 @@ impl FancysetsSetFunctionContextInternal for crate::Context {
         {
             if naturals {
                 c = self.add([c, step.clone()])?;
+            }
+            if step.is_zero() {
+                return self.finite_set(vec![c], true).map(Some);
             }
             let pos = matches!(step.as_number(), Some(n) if n.is_positive());
             if pos {

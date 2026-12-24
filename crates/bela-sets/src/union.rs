@@ -147,13 +147,47 @@ impl UnionContextInternal for crate::Context {
                 ));
             }
         };
-        if lt || (end == start && !self.set_in(a, &end)? && !self.set_in(b, &end)?) {
+        if lt {
+            return Ok(None);
+        }
+        // The same number may be written in two forms.
+        let same = |x: &Expr, y: &Expr| -> Result<Option<bool>> {
+            if x == y {
+                return Ok(Some(true));
+            }
+            if [x, y]
+                .iter()
+                .any(|e| crate::assume::facts(e).finite() != Some(true))
+            {
+                return Ok(self.is_eq(x, y));
+            }
+            self.vanishes(&self.sub(x, y)?)
+        };
+        if !self.set_in(a, &end)? && !self.set_in(b, &end)? && same(&end, &start)? != Some(false) {
             return Ok(None);
         }
         let start = self.func(Func::Min, &[ia.start.clone(), ib.start.clone()])?;
         let end = self.func(Func::Max, &[ia.end.clone(), ib.end.clone()])?;
-        let lo = (ia.start != start || ia.lo) && (ib.start != start || ib.lo);
-        let ro = (ia.end != end || ia.ro) && (ib.end != end || ib.ro);
+        // An end is open if neither interval that begins or ends there has it.
+        let is_open = |bound: &Expr, sides: [(&Expr, bool); 2]| -> Result<Option<bool>> {
+            let mut open = Some(true);
+            for (side, side_open) in sides {
+                if side_open {
+                    continue;
+                }
+                match same(side, bound)? {
+                    Some(true) => return Ok(Some(false)),
+                    Some(false) => {}
+                    None => open = None,
+                }
+            }
+            Ok(open)
+        };
+        let lo = is_open(&start, [(&ia.start, ia.lo), (&ib.start, ib.lo)])?;
+        let ro = is_open(&end, [(&ia.end, ia.ro), (&ib.end, ib.ro)])?;
+        let (Some(lo), Some(ro)) = (lo, ro) else {
+            return Ok(None);
+        };
         self.interval(&start, &end, lo, ro).map(Some)
     }
     fn intervals_comparable(&self, a: &super::Iv, b: &super::Iv) -> bool {

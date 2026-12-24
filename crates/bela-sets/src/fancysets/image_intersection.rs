@@ -144,13 +144,15 @@ impl FancysetsImageIntersectionContextInternal for crate::Context {
                 let (Some(mut new_inf), Some(mut new_sup)) = (new_inf, new_sup) else {
                     return Ok(None);
                 };
+                let (mut lo, mut ro) = (iv.lo, iv.ro);
                 let mut range_set = self.empty_set();
                 if facts(&new_sup).real() == Some(true) && facts(&new_inf).real() == Some(true) {
                     let gt = self.relational(Compound::StrictGreaterThan, &new_inf, &new_sup)?;
                     if self.rel_truth(&gt)? {
                         std::mem::swap(&mut new_inf, &mut new_sup);
+                        std::mem::swap(&mut lo, &mut ro);
                     }
-                    let ni = self.interval(&new_inf, &new_sup, iv.lo, iv.ro)?;
+                    let ni = self.interval(&new_inf, &new_sup, lo, ro)?;
                     range_set = self.intersect2(&base_set, &ni)?;
                 } else if self.set_is_subset(other, &self.reals())? == Some(true) {
                     let solutions = crate::ext::solve::solveset(self, &f, &n, &self.reals())?;
