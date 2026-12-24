@@ -24,6 +24,7 @@ pub mod radical;
 pub mod solvify;
 pub mod transolve;
 pub mod trig;
+mod undefined;
 pub(crate) mod verify;
 
 use super::util::{has, is_add, is_func, is_kind, is_mul, is_symbol};
@@ -235,6 +236,7 @@ impl SolvesetContext for crate::Context {
         let original = f;
         let f = self.solveset_prepare(&original)?;
         let result = self.solveset_inner(&f, &symbol, domain, true)?;
+        let result = undefined::without_undefined(self, &original, &symbol, result, domain)?;
         if is_finiteset(&result) {
             // Polynomial/rational fast paths may return a nonfinite root
             // without intersecting the requested domain. A definite domain

@@ -206,7 +206,12 @@ impl SolvesetTrigContextInternal for crate::Context {
         let f_original = f.clone();
         let trigs = atoms_where(&f, is_trig_or_hyp);
         let args: Vec<Expr> = trigs.iter().map(|e| e.args()[0].clone()).collect();
-        if !args.iter().any(|a| has(a, symbol)) {
+        // `sqrt(1 - cos(x)**2)` becomes `Abs(sin(x))`, which this method
+        // doesn't know.
+        let solvable = [FuncClass::Trig, FuncClass::Hyp]
+            .into_iter()
+            .any(|class| super::is_function_class_equation(self, class, &f, symbol));
+        if !args.iter().any(|a| has(a, symbol)) || !solvable {
             return Ok(self.solveset(&f_original, symbol, domain)?);
         }
         let coeffs = match self.trig_arg_coeffs(&args, symbol)? {
@@ -332,12 +337,23 @@ impl SolvesetTrigContextInternal for crate::Context {
         if has(&g, &x) || has(&h, &x) {
             return unsolved();
         }
-        let reals = self.reals();
-        let sg = self.solveset(&g, &y, &reals)?;
-        let sh = self.solveset(&h, &y, &reals)?;
+        // The tangent is real only at real points. Other values of it belong to
+        // complex points, which this method doesn't find.
+        let real = self.is_real_domain(domain)?;
+        let values = if real { self.reals() } else { self.complexes() };
+        let sg = self.solveset(&g, &y, &values)?;
+        let sh = self.solveset(&h, &y, &values)?;
         let solns = self.set_complement(&sg, &sh, true)?;
         match set_kind(&solns) {
             Some(Compound::FiniteSet) => {
+                if !real
+                    && !self
+                        .elements(&solns)
+                        .iter()
+                        .all(|s| crate::assume::facts(s).real() == Some(true))
+                {
+                    return unsolved();
+                }
                 let tan_s = self.func(Func::Tan, &[self.div(symbol, &mu)?])?;
                 let mut parts = vec![];
                 for s in self.elements(&solns).to_vec() {
@@ -351,10 +367,7 @@ impl SolvesetTrigContextInternal for crate::Context {
                 self.set_intersection(vec![result, domain.clone()], true)
             }
             Some(Compound::EmptySet) => Ok(self.empty_set()),
-            _ => {
-                let eq = self.relational(Compound::Equality, &f_original, &self.zero())?;
-                self.condition_set(symbol, &eq, &reals)
-            }
+            _ => unsolved(),
         }
     }
     fn degree_of(&self, e: &Expr, y: &Expr) -> Result<i64> {

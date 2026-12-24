@@ -6,12 +6,10 @@ use bela_sets::prelude::ConditionContext as _;
 #[allow(unused_imports)]
 use bela_sets::prelude::*;
 
-use super::verify::vanishes;
+use super::verify::solutions_among;
 use crate::assume::Fact;
-use crate::checksol::CheckOpts;
 use crate::error::{Error, Result};
 use crate::expr::{Compound, Expr, Func};
-use crate::set_node::set_kind;
 use crate::unrad::Unrad;
 
 /// `Context` methods of this module (an extension trait: inherent
@@ -19,7 +17,6 @@ use crate::unrad::Unrad;
 pub(crate) trait SolvesetRadicalContextInternal {
     /// `_solve_radical(f, unradf, symbol, solveset_solver)`.
     fn solve_radical(&self, f: &Expr, u: &Unrad, symbol: &Expr, domain: &Expr) -> Result<Expr>;
-    fn radical_check_set(&self, f: &Expr, symbol: &Expr, s: &Expr) -> Result<Expr>;
     /// `_solve_abs(f, symbol, domain)`.
     fn solve_abs(&self, f: &Expr, symbol: &Expr, domain: &Expr) -> Result<Expr>;
 }
@@ -58,47 +55,7 @@ impl SolvesetRadicalContextInternal for crate::Context {
                 self.set_union(parts, true)?
             }
         };
-        self.radical_check_set(f, symbol, &result)
-    }
-    fn radical_check_set(&self, f: &Expr, symbol: &Expr, s: &Expr) -> Result<Expr> {
-        match set_kind(s) {
-            Some(Compound::EmptySet | Compound::ConditionSet) => Ok(s.clone()),
-            Some(Compound::FiniteSet) => {
-                let (mut good, mut bad) = (vec![], vec![]);
-                for x in self.elements(s).to_vec() {
-                    // With parameters, `checksol` can accept a root that
-                    // solves the equation only for some of their values:
-                    // sqrt(a**2) = a fails at a = -1.
-                    let solves = if self.free_symbols(&x).is_empty() {
-                        let sol = [(symbol.clone(), x.clone())];
-                        self.checksol(f, &sol, CheckOpts::default())?
-                    } else {
-                        vanishes(self, &self.subs(f, symbol, &x)?)?
-                    };
-                    if solves == Some(true) {
-                        good.push(x);
-                    } else {
-                        bad.push(x);
-                    }
-                }
-                let a = self.finite_set(good, true)?;
-                let eq = self.relational(Compound::Equality, f, &self.zero())?;
-                let b = self.condition_set(symbol, &eq, &self.finite_set(bad, true)?)?;
-                self.union2(&a, &b)
-            }
-            Some(Compound::Complement) => {
-                let a = self.radical_check_set(f, symbol, &s.args()[0])?;
-                self.set_complement(&a, &s.args()[1], true)
-            }
-            Some(Compound::Union) => {
-                let mut parts = vec![];
-                for a in s.args() {
-                    parts.push(self.radical_check_set(f, symbol, a)?);
-                }
-                self.set_union(parts, true)
-            }
-            _ => Ok(s.clone()),
-        }
+        solutions_among(self, f, symbol, &result, domain, true)
     }
     fn solve_abs(&self, f: &Expr, symbol: &Expr, domain: &Expr) -> Result<Expr> {
         if !self.is_real_domain(domain)? {

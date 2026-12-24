@@ -369,7 +369,7 @@ impl SolvesetTransolveContext for crate::Context {
         } else {
             domain.clone()
         };
-        solutions_among(self, &self.sub(lhs, rhs)?, symbol, &candidates, domain)
+        solutions_among(self, &self.sub(lhs, rhs)?, symbol, &candidates, domain, false)
     }
     fn is_logarithmic(&self, f: &Expr, symbol: &Expr) -> bool {
         let mut rv = false;
