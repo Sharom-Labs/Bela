@@ -324,6 +324,11 @@ fn drive(s: &mut Session, a: &[Value], u: &Expr, x: &Expr) -> Result<Value, Stri
             s.call_value("Int", vec![Value::Expr(normalized), Value::Expr(x.clone())]),
         );
     }
+    let named = crate::reciprocals::named(&s.context, u, x).map_err(|e| e.to_string())?;
+    if named != *u {
+        return s
+            .evaluate_value(s.call_value("Int", vec![Value::Expr(named), Value::Expr(x.clone())]));
+    }
     if let Some((coefficient, rest)) =
         crate::eval::split_free_factor(&s.context, u, x).map_err(|e| e.to_string())?
     {
@@ -371,6 +376,15 @@ fn drive(s: &mut Session, a: &[Value], u: &Expr, x: &Expr) -> Result<Value, Stri
             s.call_value("Int", vec![Value::Expr(expanded), Value::Expr(x.clone())]),
         );
     }
+    if let Ok(Some(form)) = crate::inert::root_of_secant_square(&s.context, u, x)
+        && representation_untried(s, &form, x)
+    {
+        let candidate =
+            s.evaluate_value(s.call_value("Int", vec![Value::Expr(form), Value::Expr(x.clone())]))?;
+        if !contains_int(s, &candidate) {
+            return Ok(candidate);
+        }
+    }
     let mut unresolved = None;
     if let Some(v) = s.apply_definition_sources("Int", a)? {
         // Degenerate rule specializations must never escape as an infinite or
@@ -406,6 +420,16 @@ fn drive(s: &mut Session, a: &[Value], u: &Expr, x: &Expr) -> Result<Value, Stri
         let candidate = s.evaluate_value(
             s.call_value("Int", vec![Value::Expr(inert), Value::Expr(x.clone())]),
         )?;
+        if !contains_int(s, &candidate) {
+            return Ok(candidate);
+        }
+    }
+    if let Ok(Some(form)) = crate::inert::secant_form(&s.context, u, x)
+        && form != *u
+        && representation_untried(s, &form, x)
+    {
+        let candidate =
+            s.evaluate_value(s.call_value("Int", vec![Value::Expr(form), Value::Expr(x.clone())]))?;
         if !contains_int(s, &candidate) {
             return Ok(candidate);
         }
@@ -841,6 +865,24 @@ mod tests {
                     .unwrap()
                     .is_none()
             );
+        }
+    }
+
+    #[test]
+    fn the_root_of_a_secant_square_gives_a_function_of_the_tangent() {
+        bela_engine::install_all();
+        let c = Context::new();
+        let r = Rubi::embedded(&c).unwrap();
+        let x = c.symbol("x");
+        for (f, answer) in [
+            (bela_core::Func::Sec, "asinh(tan(x))"),
+            (bela_core::Func::Csc, "-asinh(cot(x))"),
+        ] {
+            let square = c
+                .pow(&c.func(f, std::slice::from_ref(&x)).unwrap(), &c.integer(2))
+                .unwrap();
+            let u = c.pow(&square, &c.rational(1, 2).unwrap()).unwrap();
+            assert_eq!(r.integrate(&c, &u, &x).unwrap().to_string(), answer);
         }
     }
 

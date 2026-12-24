@@ -14,6 +14,7 @@ mod assumed;
 mod binomial_fractions;
 pub mod eval;
 mod exponential;
+mod function_patterns;
 mod identity;
 mod inert;
 mod integrator;
@@ -21,6 +22,7 @@ mod inverse;
 mod normalize;
 mod polynomial;
 mod rearrangement;
+mod reciprocals;
 pub mod shared;
 mod special;
 mod substitutions;
@@ -152,7 +154,9 @@ fn validate_power_bindings(lhs: &Term, rhs: &Term, guard: Option<&Term>) -> Resu
 
 /// The guard with `FreeQ[p, x]` for each exponent `p` it does not test. Some
 /// rules of Rubi leave the test out (1.2.1.3 #8, 3.4 #33, and 5.3.2 #23, among
-/// others) and are wrong for an exponent that depends on `x`.
+/// others) and are wrong for an exponent that depends on `x`. The names `u`,
+/// `v`, and `w` stand for expressions in `x` throughout Rubi, as in
+/// `F_^u_` with `LinearQ[u, x]`, and are never meant as constants.
 fn with_constant_exponents(lhs: &Term, x: &str, guard: Option<Term>) -> Option<Term> {
     fn exponents(t: &Term, names: &mut Vec<String>) {
         if t.is("Power") && t.args().len() == 2 {
@@ -191,7 +195,7 @@ fn with_constant_exponents(lhs: &Term, x: &str, guard: Option<Term>) -> Option<T
     if let Some(g) = &guard {
         tested(g, &mut known);
     }
-    names.retain(|n| n != x && !known.contains(n));
+    names.retain(|n| n != x && !["u", "v", "w"].contains(&n.as_str()) && !known.contains(n));
     if names.is_empty() {
         return guard;
     }
@@ -531,40 +535,43 @@ impl Rubi {
             let t = trig::qualify(bela_language::term::parse(line)?);
             let lhs = &t.args()[0];
             if lhs.is("Int") {
-                let ordinal = rubi.rules.len() + rubi.skipped.len();
-                match rubi.compile_rule(c, &t, &section, ordinal) {
-                    Ok(r) => {
-                        let def = bela_language::source::NativeDefinition {
-                            lhs: lhs.clone(),
-                            rhs: r.rhs.clone(),
-                            guard: r.cond.clone(),
-                            patterns: vec![
-                                r.lhs.clone(),
-                                Pat::Var {
-                                    id: r.x,
-                                    default: None,
-                                    head: Some(bela_language::pattern::HeadTest::Symbol),
-                                },
-                            ],
-                            vars: r.vars.clone(),
-                            prebind: vec![1],
-                            needs: r.needs.clone(),
-                            section: section.clone(),
-                            ordinal,
-                        };
-                        let deck = Arc::get_mut(&mut rubi.deck).unwrap();
-                        Arc::get_mut(&mut deck.definition_source)
+                for t in function_patterns::instances(t) {
+                    let lhs = &t.args()[0];
+                    let ordinal = rubi.rules.len() + rubi.skipped.len();
+                    match rubi.compile_rule(c, &t, &section, ordinal) {
+                        Ok(r) => {
+                            let def = bela_language::source::NativeDefinition {
+                                lhs: lhs.clone(),
+                                rhs: r.rhs.clone(),
+                                guard: r.cond.clone(),
+                                patterns: vec![
+                                    r.lhs.clone(),
+                                    Pat::Var {
+                                        id: r.x,
+                                        default: None,
+                                        head: Some(bela_language::pattern::HeadTest::Symbol),
+                                    },
+                                ],
+                                vars: r.vars.clone(),
+                                prebind: vec![1],
+                                needs: r.needs.clone(),
+                                section: section.clone(),
+                                ordinal,
+                            };
+                            let deck = Arc::get_mut(&mut rubi.deck).unwrap();
+                            Arc::get_mut(&mut deck.definition_source)
+                                .unwrap()
+                                .down_values
+                                .entry("Int".into())
+                                .or_default()
+                                .push(def);
+                            deck.rules.push(r);
+                        }
+                        Err(e) => Arc::get_mut(&mut rubi.deck)
                             .unwrap()
-                            .down_values
-                            .entry("Int".into())
-                            .or_default()
-                            .push(def);
-                        deck.rules.push(r);
+                            .skipped
+                            .push((format!("{section} #{ordinal}"), format!("{e:?}"))),
                     }
-                    Err(e) => Arc::get_mut(&mut rubi.deck)
-                        .unwrap()
-                        .skipped
-                        .push((format!("{section} #{ordinal}"), format!("{e:?}"))),
                 }
             } else if let Some(name) = lhs.head() {
                 match rubi.compile_helper(c, &t) {

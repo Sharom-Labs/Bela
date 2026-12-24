@@ -45,6 +45,8 @@ diff(answer, x).subs({x: 1, z: -2}).evalf()  # 2.23606797749979
   `pi/2`.
 - `exp(x)/(x + 1)**2` has the antiderivative `exp(-1)*Ei(x + 1) - exp(x)/(x + 1)`.
 - `exp(x)/(1 + exp(2*x))` has `atan(exp(x))` instead of a `RootSum`.
+- `sin(x)*exp(-3*x**2/2)` has an antiderivative with `erf`, also as a part of the
+  solution of a differential equation.
 - `f'(x) = sqrt(f(x))` with `f(1) = 1` has two candidates for the constant.
   `(x - 3)**2/4` belongs to the negative root at `x = 1`; the solution is
   `(x + 1)**2/4`.

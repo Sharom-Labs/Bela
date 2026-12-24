@@ -148,6 +148,46 @@ fn preferred(principal: &str, head: &str) -> Option<&'static str> {
     }
 }
 
+/// Integer powers of the tangent and the cotangent as quotients of sine and
+/// cosine, where the rest is built around one of these two and has another
+/// factor with one of them: the rules know such a product by its powers of
+/// the sine and the cosine.
+fn quotients(c: &Context, factors: Vec<Expr>, x: &Expr) -> Result<Vec<Expr>, Fail> {
+    if !matches!(principal_head(&factors, x), Some(SIN | COS)) {
+        return Ok(factors);
+    }
+    let power = |factor: &Expr| -> Option<(&'static str, Expr, num_bigint::BigInt)> {
+        let (base, exponent) = match factor.node() {
+            Node::Pow([b, e]) => (b, int_of(e)?),
+            _ => (factor, 1.into()),
+        };
+        let (head, arg) = inert_head(base)?;
+        (!free_of(arg, x)).then(|| (head, arg.clone(), exponent))
+    };
+    let powers: Vec<_> = factors.iter().map(power).collect();
+    let has = |heads: &[&str]| powers.iter().flatten().any(|(h, ..)| heads.contains(h));
+    if !has(&[TAN, COT]) || !has(&[SIN, COS, SEC, CSC]) {
+        return Ok(factors);
+    }
+    let mut out = Vec::with_capacity(factors.len() + 1);
+    for (factor, power) in factors.into_iter().zip(powers) {
+        match power {
+            Some((head @ (TAN | COT), arg, exponent)) => {
+                let sine = if head == TAN { exponent } else { -exponent };
+                for (name, exponent) in [(SIN, sine.clone()), (COS, -sine)] {
+                    let exponent = c.integer(bela_core::Integer::from(exponent));
+                    out.push(
+                        c.pow(&inert(c, name, &arg)?, &exponent)
+                            .map_err(Fail::Engine)?,
+                    );
+                }
+            }
+            _ => out.push(factor),
+        }
+    }
+    Ok(out)
+}
+
 /// Rewrites a product of inert trig factors in the form its rules are
 /// stated for. Only integer powers are inverted, and only whole arguments
 /// are shifted, so the result equals `u` everywhere.
@@ -156,6 +196,7 @@ pub(crate) fn canonical(c: &Context, u: &Expr, x: &Expr) -> Result<Expr, Fail> {
         Node::Mul(factors) => factors.to_vec(),
         _ => vec![u.clone()],
     };
+    let factors = quotients(c, factors, x)?;
     let principal = principal_head(&factors, x);
     let mut out = Vec::with_capacity(factors.len());
     for factor in &factors {
@@ -192,6 +233,58 @@ pub(crate) fn canonical(c: &Context, u: &Expr, x: &Expr) -> Result<Expr, Fail> {
         quarter_shift(c, &u, x)
     } else {
         Ok(u)
+    }
+}
+
+/// The form in terms of the secant, for an integrand built around a power of
+/// the cosecant in a sum, such as `(a + b*csc(z)**2)**p`. Rules for powers
+/// other than the first in the sum are stated for the secant, those for the
+/// first power (the canonical form) for the cosecant.
+pub(crate) fn secant_form(c: &Context, u: &Expr, x: &Expr) -> Result<Option<Expr>, Fail> {
+    fn power_in_sum(u: &Expr, x: &Expr) -> bool {
+        match u.node() {
+            Node::Add(terms) => terms.iter().any(|term| {
+                let factors = match term.node() {
+                    Node::Mul(factors) => factors.as_ref(),
+                    _ => std::slice::from_ref(term),
+                };
+                factors.iter().any(|f| {
+                    matches!(f.node(), Node::Pow([b, _])
+                        if inert_head(b).is_some_and(|(h, arg)| h == CSC && !free_of(arg, x)))
+                })
+            }),
+            Node::Mul(factors) => factors.iter().any(|f| power_in_sum(f, x)),
+            Node::Pow([base, _]) => power_in_sum(base, x),
+            _ => false,
+        }
+    }
+    if power_in_sum(u, x) {
+        quarter_shift(c, u, x).map(Some)
+    } else {
+        Ok(None)
+    }
+}
+
+/// The form in terms of the secant of `(b*csc(z)**2)**p`. The rule for it
+/// gives a function of the tangent, one for any function would pull the power
+/// out of the root.
+pub(crate) fn root_of_secant_square(c: &Context, u: &Expr, x: &Expr) -> Result<Option<Expr>, Fail> {
+    let Node::Pow([base, _]) = u.node() else {
+        return Ok(None);
+    };
+    let factors = match base.node() {
+        Node::Mul(factors) => factors.as_ref(),
+        _ => std::slice::from_ref(base),
+    };
+    let mut others = factors.iter().filter(|f| !free_of(f, x));
+    match (others.next().map(Expr::node), others.next()) {
+        (Some(Node::Pow([b, n])), None)
+            if inert_head(b).is_some_and(|(h, _)| h == CSC)
+                && int_of(n).is_some_and(|n| n == 2.into()) =>
+        {
+            quarter_shift(c, u, x).map(Some)
+        }
+        _ => Ok(None),
     }
 }
 
@@ -259,6 +352,8 @@ mod tests {
             "cos(x)**(1/3)",
             "sin(x)**2/(2+cos(x))**(1/2)",
             "tan(x)*(2+3*cos(x))**(3/2)",
+            "sin(x)*tan(x)**2/(1+cos(x))",
+            "cot(x)*sec(x)/(2+sin(x))",
             "sec(x)**3/(1+2*sec(x))",
             "cot(x)**(5/2)*csc(x)",
             "cos(x)**2*(3+cot(x))**2",
