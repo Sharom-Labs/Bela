@@ -41,7 +41,10 @@ pub fn is_assoc_op(e: &Expr) -> bool {
 /// Whether some node of `e` (itself included) satisfies `f`
 /// (`e.has(Class)`).
 pub fn has(e: &Expr, f: &impl Fn(&Expr) -> bool) -> bool {
-    f(e) || e.args().iter().any(|a| has(a, f))
+    f(e) || e
+        .args()
+        .iter()
+        .any(|a| bela_core::recursion::with_stack(|| has(a, f)))
 }
 
 /// `e.has(Mod)`.

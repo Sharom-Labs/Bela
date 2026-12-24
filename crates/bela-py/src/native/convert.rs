@@ -590,6 +590,9 @@ pub(crate) fn to_py_published<'py>(
         Value::None => Ok(py.None().into_bound(py)),
         Value::NotImplemented => Ok(py.NotImplemented().into_bound(py)),
         Value::Bool(b) => Ok(PyBool::new(py, b).to_owned().into_any()),
+        v @ (Value::Tuple(_) | Value::List(_) | Value::Dict(_)) => {
+            bela_core::recursion::with_stack(|| to_py_complex(py, v, receiver))
+        }
         v => to_py_complex(py, v, receiver),
     }
 }

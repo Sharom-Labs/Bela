@@ -44,6 +44,7 @@ CASES = [
     "lambdify(x, deep(lambda e: sin(e) + 1, 100000))",
     "latex(deep(lambda e: sin(e) + 1, 20000))",
     "srepr(deep(lambda e: sin(e) + 1, 20000))",
+    "deep(lambda e: sin(e) + 1, 20000).series(x, 0, 2)",
     "default_sort_key(deep(lambda e: sin(e) + 1, 5000))",
 ]
 

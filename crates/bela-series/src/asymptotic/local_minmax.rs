@@ -84,9 +84,9 @@ impl AsymptoticLocalMinmaxContextInternal for crate::Context {
             ],
         );
         match cache::memo(key, || {
-            Ok(cache::Val::Expr(
-                self.localize_minmax_uncached(e, x, logx, cdir)?,
-            ))
+            Ok(cache::Val::Expr(bela_core::recursion::light(|| {
+                self.localize_minmax_uncached(e, x, logx, cdir)
+            })??))
         })? {
             cache::Val::Expr(value) => Ok(value),
             _ => unreachable!(),
