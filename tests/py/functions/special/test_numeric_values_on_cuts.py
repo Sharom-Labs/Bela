@@ -4,7 +4,7 @@ series diverges."""
 import pytest
 
 from sympy_bela.sympy import (
-    Ei, I, N, Rational, asin, atan, besselk, elliptic_f, exp, expint, hyper, im, log, oo, polylog, re, sqrt,
+    Ei, I, N, Rational, asin, atan, besselk, elliptic_f, exp, expint, hyper, im, log, oo, pi, polylog, re, sqrt,
     uppergamma, zeta,
 )
 from sympy_bela.sympy.abc import x
@@ -66,3 +66,17 @@ def test_an_order_and_an_algebraic_argument():
     assert polylog(0, nested) == zeta(0)
     assert polylog(x, nested) == zeta(x)
     assert polylog(-1, sqrt(2)).equals(sqrt(2) / (1 - sqrt(2)) ** 2)
+
+
+@pytest.mark.parametrize("digits", [5, 15, 16, 20, 30, 50])
+@pytest.mark.parametrize("f", [lambda z: polylog(2, z), lambda z: expint(2, -z), lambda z: log(-z)])
+def test_an_unknown_side_of_the_cut_leaves_no_digit(f, digits):
+    # Real, but no proof of it is known: rounding would choose the side.
+    value = N(f(-I * exp(I * asin(pi))), digits)
+    assert im(value)._prec == 1
+
+
+def test_a_number_beside_the_cut_keeps_its_digits():
+    above, below = (N(polylog(2, 6 + sign * I / 10**8), 15) for sign in (1, -1))
+    assert im(above) > 5 and im(below) < -5
+    assert im(above)._prec > 50

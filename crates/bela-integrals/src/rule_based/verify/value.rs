@@ -325,25 +325,29 @@ mod tests {
         assert!((one - 1.0).norm() < 1e-9);
     }
 
-    /// On the cut of `polylog`, `evalf` knows no digit of this value with 15
-    /// digits, and all of them with 30.
+    /// The rational number agrees with the function in 100 digits, more than
+    /// the lower precision has. No precision tells the other value: its
+    /// argument is real, but not provably, and on the cut.
     #[test]
     fn a_number_without_known_digits_is_no_value() {
         let c = Context::new();
         crate::test_support::install_subsystems();
-        let e = "polylog(2, -I*exp(I*asin(38/11)))";
-        let e = bela_parsing::sympy::parse_expr(&c, e).unwrap();
-        let value_with = |precision| {
+        let value_with = |e: &str, precision| {
+            let e = bela_parsing::sympy::parse_expr(&c, e).unwrap();
             let mut evaluated = Evaluated::new(10, 10_000_000, precision);
             evaluated.exactly = true;
             let z = value(&c, &e, &ExprMap::default(), &mut evaluated);
             (z, evaluated.imprecise)
         };
-        assert_eq!(value_with(PRECISION), (None, true));
-        let (z, imprecise) = value_with(HIGHER_PRECISION);
-        // Both sides of the cut have this size.
-        let size = 1.309_763_703_639_242_f64.hypot(6.004_207_482_133_309);
-        assert!(!imprecise && (z.unwrap().norm() - size).abs() < 1e-12);
+        let digits = "36621322997706348761674629766426276380206341558967\
+                      82205109153133448785067521492485652493476090744826";
+        let near = format!("10**110*(polylog(2, 1/3) - {digits}/10**100)");
+        assert_eq!(value_with(&near, PRECISION), (None, true));
+        let (z, imprecise) = value_with(&near, HIGHER_PRECISION);
+        assert!(!imprecise && (z.unwrap() / 9_659_874_106.0 - 1.0).norm() < 1e-9);
+        let on_cut = "polylog(2, -I*exp(I*asin(pi)))";
+        assert_eq!(value_with(on_cut, PRECISION), (None, true));
+        assert_eq!(value_with(on_cut, HIGHER_PRECISION), (None, true));
     }
 
     /// The exact value of this power has a root of a number with 24,000 bits,

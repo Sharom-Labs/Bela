@@ -421,14 +421,7 @@ impl Evaluator<'_> {
         if vague_re == vague_im || is_inf_nan(&re) || is_inf_nan(&im) {
             return None;
         }
-        let numbers = args.iter().enumerate().map(|(k, other)| {
-            if k == i {
-                Some(MpNum::R(Mpf::zero()))
-            } else {
-                self.quietly(|| self.to_mpmath(other, prec, true))
-            }
-        });
-        let mut numbers = numbers.collect::<Option<Vec<_>>>()?;
+        let mut moved = args.to_vec();
         let mut at = |sign: bool| -> Option<Parts> {
             let side = |x: &Mpf| {
                 let size = mp::mpf_abs(x, 0, FAST);
@@ -443,9 +436,9 @@ impl Evaluator<'_> {
             } else {
                 (re.clone(), side(&im))
             };
-            numbers[i] = MpNum::C(z);
-            let v = self.quietly(|| mpmath::memo_mpmath_call(f, &numbers, prec))?;
-            Some(parts_of(v))
+            moved[i] = self.mpmath_expr(MpNum::C(z), prec);
+            let v = self.quietly(|| self.function_eval_evalf_in_range(f, &moved, prec))?;
+            self.numeric_parts(&v)
         };
         let (above, below) = (at(false)?, at(true)?);
         let noise = fastlog(Some(if vague_re { &re } else { &im }));
