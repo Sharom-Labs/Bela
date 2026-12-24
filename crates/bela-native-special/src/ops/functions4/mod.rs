@@ -5,7 +5,6 @@ use crate::{
     error::{NativeError, Result},
     op::{Lit, Op, Ty, kwonly, opt, pos, varargs, varkw},
 };
-use num_traits::{ToPrimitive, Zero};
 use bela_core::{Error, Expr, Func, Integer, Node};
 #[allow(unused_imports)]
 use bela_sets::prelude::*;
@@ -13,6 +12,7 @@ use bela_sets::prelude::*;
 use bela_simplify::prelude::*;
 #[allow(unused_imports)]
 use bela_special::prelude::*;
+use num_traits::{ToPrimitive, Zero};
 fn ve(s: impl Into<String>) -> NativeError {
     Error::InvalidArgument(s.into()).into()
 }
@@ -356,7 +356,12 @@ fn stirling(c: &Ctx<'_>, a: &Args) -> Result<Value> {
     let signed = a.truthy(c, 4)?;
     let v = if c.truthy(&d)? {
         let d = num_bigint::BigInt::from(int(c, &d)?);
-        stirling2_py(&(&n - &d + 1), &(&k - &d + 1))?
+        if k < d {
+            // The first d items are in d different sets.
+            num_bigint::BigInt::from(u8::from(n == k))
+        } else {
+            stirling2_py(&(&n - &d + 1), &(&k - &d + 1))?
+        }
     } else if signed {
         let v = stirling1_py(&n, &k)?;
         if ((&n - &k) % 2u8).is_zero() { v } else { -v }
@@ -691,8 +696,7 @@ fn sign_doit(c: &Ctx<'_>, a: &Args) -> Result<Value> {
         // `self.args[0]` of an atom receiver.
         return Err(bela_core::Error::Index("tuple index out of range".into()).into());
     }
-    if s == e
-        && bela_core::assume::ask(&e.args()[0], bela_core::assume::Fact::Zero) == Some(false)
+    if s == e && bela_core::assume::ask(&e.args()[0], bela_core::assume::Fact::Zero) == Some(false)
     {
         let x = &e.args()[0];
         return Ok(Value::Expr(
