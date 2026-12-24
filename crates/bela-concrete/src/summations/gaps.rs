@@ -41,7 +41,7 @@ pub(super) fn closed(c: &crate::Context, f: &Expr, limit: &[Expr; 3], value: Exp
                 continue;
             }
             let mut conditions = vec![cond.clone()];
-            for (v, at) in &gaps {
+            for (v, at) in gaps.iter().filter(|(v, at)| may_hold(c, cond, v, at)) {
                 conditions.push(c.relational(Compound::Unequality, v, at)?);
             }
             *cond = c.and_or(true, conditions)?;
@@ -51,6 +51,12 @@ pub(super) fn closed(c: &crate::Context, f: &Expr, limit: &[Expr; 3], value: Exp
         }
     }
     c.piecewise_new(pieces, true)
+}
+
+/// Whether `cond` isn't false at `v = at`.
+fn may_hold(c: &crate::Context, cond: &Expr, v: &Expr, at: &Expr) -> bool {
+    c.subs_(cond, v, at)
+        .is_ok_and(|cond| cond != c.boolean(false))
 }
 
 /// Whether `e` still has a sum.
@@ -82,14 +88,23 @@ fn pieces_of(c: &crate::Context, value: &Expr) -> Vec<(Expr, Expr)> {
 }
 
 /// The parameters and their values at which `value` is not defined, but the
-/// first term is. Only a zero of a denominator or in a logarithm can be one.
+/// first term is. Only a zero of a denominator or in a logarithm can be one,
+/// in a closed form whose condition can hold there.
 fn find(c: &crate::Context, f: &Expr, [i, a, _]: &[Expr; 3], value: &Expr) -> Vec<(Expr, Expr)> {
     let Ok(first) = c.subs_(f, i, a) else {
         return vec![];
     };
     let parameters = c.free_symbols(f);
     let mut gaps: Vec<(Expr, Expr)> = vec![];
-    for n in post_order(std::slice::from_ref(value)) {
+    let pieces = pieces_of(c, value);
+    let nodes = pieces
+        .iter()
+        .filter(|(form, _)| !held(form))
+        .flat_map(|(form, cond)| {
+            let nodes = post_order(std::slice::from_ref(form));
+            nodes.into_iter().map(move |n| (n, cond))
+        });
+    for (n, cond) in nodes {
         let zero = match n.node() {
             Node::Pow([base, power]) if facts(power).negative() == Some(true) => base,
             Node::Func(Func::Log, args) => &args[0],
@@ -106,6 +121,9 @@ fn find(c: &crate::Context, f: &Expr, [i, a, _]: &[Expr; 3], value: &Expr) -> Ve
                 continue;
             }
             for at in c.elements(&points) {
+                if c.free_symbols(at).contains(i) || !may_hold(c, cond, &v, at) {
+                    continue;
+                }
                 let undefined = |e: &Expr| c.subs_(e, &v, at).is_ok_and(|e| divergent_value(&e));
                 let gap = (v.clone(), at.clone());
                 if !gaps.contains(&gap) && undefined(value) && !undefined(&first) {

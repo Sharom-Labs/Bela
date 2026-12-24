@@ -96,8 +96,9 @@ def _test_same_as_sympy(src, sympy_reference):
     # SymPy joins the parts on both sides of a removed point `[0, Float(0)]`
     # again, though neither has the point.
     kept = [_has(got, at) for at in PROBES]
-    first, second = src.removeprefix("Complement(").removesuffix(")").split("), ")
-    assert kept == [_has(first + ")", at) and not _has(second, at) for at in PROBES]
+    first, second = src.removeprefix("Complement(").removesuffix(")").split(", Interval(")
+    second = f"Interval({second}"
+    assert kept == [_has(first, at) and not _has(second, at) for at in PROBES]
     removed = eval(second.removeprefix("Interval"), {"Float": float})
     assert removed[0] == removed[1]
 

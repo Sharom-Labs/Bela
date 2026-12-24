@@ -2,7 +2,7 @@
 
 import pytest
 
-from sympy_bela.sympy import Rational, S, Sum, Symbol, factorial, log, nan, oo, symbols, zoo
+from sympy_bela.sympy import Rational, S, Sum, Symbol, factorial, log, nan, oo, pi, symbols, zoo
 
 x, y = symbols("x y")
 k = Symbol("k", integer=True)
@@ -51,3 +51,19 @@ def test_a_gap_that_cancels():
     # The sum itself is not defined at 0.
     total = Sum(x**k, (k, -1, oo)).doit()
     assert total.subs(x, Rational(1, 2)) == 4
+
+
+def test_a_gap_outside_the_condition_is_none():
+    # 1/(1 - x) has a pole at 1, where the condition is false already.
+    n = Symbol("n", integer=True)
+    total = Sum(x**n, (n, 0, oo)).doit()
+    assert total.args[0].cond == (abs(x) < 1)
+    assert total.subs(x, 0) == 1
+
+
+def test_no_condition_on_the_index():
+    total = Sum(1 / (k * (k + x)), (k, 1, oo)).doit()
+    assert total.free_symbols == {x}
+    assert not total.args[0].cond.has(k)
+    assert abs(total.subs(x, 1).evalf() - 1) < 1e-14
+    assert total.subs(x, 0) == pi**2 / 6
