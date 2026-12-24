@@ -9,6 +9,8 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 #[allow(unused_imports)]
+use bela_polytools::prelude::*;
+#[allow(unused_imports)]
 use bela_sets::prelude::*;
 
 use bela_series::asymptotic::branch_cuts;
@@ -16,6 +18,7 @@ use bela_series::asymptotic::branch_cuts;
 use crate::build::compare::is_comparable;
 use crate::error::{Error, Result};
 use crate::expr::{Compound, Expr, Func, Node, Special};
+use crate::integral::pole_free::PoleFree;
 use crate::traverse::{has, post_order};
 
 fn not_impl(m: &str) -> Error {
@@ -150,13 +153,15 @@ pub(crate) trait IntervalContextInternal {
     /// `expr_eval_interval` with the condition under which the value holds:
     /// `Some(c)` when finite parameter-dependent singularities could not be
     /// placed against the limits (the value is right when each lies
-    /// strictly outside `[min(a, b), max(a, b)]`).
+    /// strictly outside `[min(a, b), max(a, b)]`). The conditions `placed`
+    /// keep the poles of the integrand out, and are part of it.
     fn expr_eval_interval_cond(
         &self,
         e: &Expr,
         x: &Expr,
         a: Option<&Expr>,
         b: Option<&Expr>,
+        placed: &[PoleFree],
     ) -> Result<(Expr, Option<Expr>)>;
     /// `e` at the end `at` of the interval, or its limit from inside (from
     /// the right when `plus`) where the value is infinite or undefined.
@@ -215,7 +220,7 @@ impl IntervalContextInternal for crate::Context {
         a: Option<&Expr>,
         b: Option<&Expr>,
     ) -> Result<Expr> {
-        match self.expr_eval_interval_cond(e, x, a, b)? {
+        match self.expr_eval_interval_cond(e, x, a, b, &[])? {
             (value, None) => Ok(value),
             (_, Some(_)) => Err(not_impl("could not place a singularity against the limits")),
         }
@@ -297,6 +302,7 @@ impl IntervalContextInternal for crate::Context {
         x: &Expr,
         a: Option<&Expr>,
         b: Option<&Expr>,
+        placed: &[PoleFree],
     ) -> Result<(Expr, Option<Expr>)> {
         if a.is_none() && b.is_none() {
             return Err(Error::InvalidArgument(
@@ -357,7 +363,14 @@ impl IntervalContextInternal for crate::Context {
                 };
                 let (Some(fwd), Some(bwd)) = (inside(a, b), inside(b, a)) else {
                     // A finite point depending on parameters: the value
-                    // holds only while it stays out of the interval.
+                    // holds only while it stays out of the interval. For a
+                    // pole of the integrand that is known already.
+                    if placed
+                        .iter()
+                        .any(|pole| self.expand_(&self.xreplace1(&pole.factor, x, &s)).is_zero())
+                    {
+                        continue;
+                    }
                     let (lo, hi) = if self.is_lt(b, a) == Some(true) {
                         (b, a)
                     } else {
@@ -401,25 +414,30 @@ impl IntervalContextInternal for crate::Context {
                 value = self.add_(vec![value, first, self.neg_(&second)]);
             }
         }
+        let conditions = placed.iter().map(|pole| pole.condition.clone());
+        outside.extend(conditions.filter(|e| !matches!(e.node(), Node::Special(Special::True))));
         let cond = if outside.is_empty() {
             None
         } else {
             // The value doesn't hold for parameters at which it, or a point
             // that was compared, is not defined.
             let known = self.and_or(true, outside.clone())?;
-            // Whether the conditions already exclude the zeros of `base`.
-            let excluded = |base: &Expr| {
-                self.free_symbols(base).iter().any(|a| {
-                    let zeros = crate::ext::solve::solveset_complex(self, base, a);
-                    let zeros = zeros.ok().and_then(|s| finite_superset(self, &s));
-                    zeros.is_some_and(|zeros| {
-                        !zeros.is_empty()
-                            && zeros.iter().all(|zero| {
-                                self.subs_(&known, a, zero).is_ok_and(|e| {
-                                    matches!(e.node(), Node::Special(Special::False))
-                                })
-                            })
-                    })
+            // What is left to say about `base != 0` beside the conditions: the
+            // zeros that they don't exclude, or `None` for `base != 0` itself.
+            let left_out = |base: &Expr| -> Option<Vec<(Expr, Expr)>> {
+                let symbols = self.free_symbols(base);
+                symbols.iter().find_map(|a| {
+                    let zeros = crate::ext::solve::solveset_complex(self, base, a).ok()?;
+                    let mut zeros = finite_superset(self, &zeros)?;
+                    let count = zeros.len();
+                    zeros.retain(|zero| {
+                        !self
+                            .subs_(&known, a, zero)
+                            .is_ok_and(|e| matches!(e.node(), Node::Special(Special::False)))
+                    });
+                    // With another parameter the zeros may not be all of them.
+                    (zeros.is_empty() && count > 0 || zeros.len() < count && symbols.len() == 1)
+                        .then(|| zeros.into_iter().map(|zero| (a.clone(), zero)).collect())
                 })
             };
             let mut defined = vec![];
@@ -429,9 +447,43 @@ impl IntervalContextInternal for crate::Context {
                     && !has(base, x)
                     && !self.free_symbols(base).is_empty()
                 {
-                    let nonzero = self.relational(Compound::Unequality, base, &self.zero())?;
-                    if !defined.contains(&nonzero) && !excluded(base) {
-                        defined.push(nonzero);
+                    for (side, zero) in
+                        left_out(base).unwrap_or_else(|| vec![(base.clone(), self.zero())])
+                    {
+                        let nonzero = self.relational(Compound::Unequality, &side, &zero)?;
+                        if !defined.contains(&nonzero) {
+                            defined.push(nonzero);
+                        }
+                    }
+                }
+                // A root goes to infinity where the leading coefficient of
+                // the polynomial of a `RootSum` vanishes.
+                if let Node::Compound(Compound::RootSum, args) = n.node()
+                    && let Some(p) = self.as_poly_opt(&args[0], std::slice::from_ref(&args[2]))?
+                    && let leading = self.poly_lc(&p)
+                    && let symbols = self.free_symbols(&leading).into_iter().collect::<Vec<_>>()
+                    && !symbols.is_empty()
+                {
+                    let zeros = left_out(&leading).unwrap_or_else(|| {
+                        let one = match &symbols[..] {
+                            [a] => crate::ext::solve::solveset_complex(self, &leading, a)
+                                .ok()
+                                .and_then(|s| finite_superset(self, &s)),
+                            _ => None,
+                        };
+                        match one {
+                            Some(zeros) => zeros
+                                .into_iter()
+                                .map(|zero| (symbols[0].clone(), zero))
+                                .collect(),
+                            None => vec![(leading.clone(), self.zero())],
+                        }
+                    });
+                    for (side, value) in zeros {
+                        let other = self.relational(Compound::Unequality, &side, &value)?;
+                        if !defined.contains(&other) {
+                            defined.push(other);
+                        }
                     }
                 }
             }

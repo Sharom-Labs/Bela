@@ -126,6 +126,14 @@ impl LraSataskContext for crate::Context {
             .enumerate()
             .map(|(i, s)| (s.clone(), i as i64 + 1))
             .collect();
+        // A statement that isn't a relation, as that a number is in a set.
+        for symbol in &enc.symbols {
+            let truth = matches!(symbol.node(), Node::Special(Special::True | Special::False));
+            if !truth && as_applied(symbol).is_none() && as_predicate(symbol).is_none() {
+                let shown = crate::display::to_str(symbol);
+                return unhandled(format!("LRASolver: {shown} is an unhandled predicate"));
+            }
+        }
         let pre = self.lra_from_encoded(&items)?;
         let mut clauses = vec![];
         for c in enc.data.iter().chain(pre.conflicts.iter()) {

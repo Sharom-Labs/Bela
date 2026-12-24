@@ -164,6 +164,9 @@ fn reciprocal_abs_divergence(c: &Context, f: &Expr, lim: &[Expr]) -> Option<Expr
     }
 }
 
+/// The work that [`known_convergence`] may take to simplify its condition.
+const REFINE_WORK: u64 = 100_000;
+
 /// Determine whether a convergence condition can be discharged using the
 /// declared facts and the active native assumption scope. Refinement can
 /// remove `re` under a real/sign assumption before the affine proof.
@@ -172,7 +175,13 @@ fn known_convergence(c: &Context, cond: &Expr) -> Result<bool> {
     if *cond == c.boolean(true) {
         return Ok(true);
     }
-    let refined = scope::refine(c, cond, &[])?;
+    // Refining a long condition can take very long.
+    let (refined, used) = bela_par::work::limited(REFINE_WORK, || scope::refine(c, cond, &[]));
+    if used.is_none() {
+        let _ = crate::build::take_pending_error();
+        return Ok(false);
+    }
+    let refined = refined?;
     if scope::ask_all(c, std::slice::from_ref(&refined))? == Some(true) {
         return Ok(true);
     }
@@ -188,6 +197,94 @@ fn known_convergence(c: &Context, cond: &Expr) -> Result<bool> {
         &[c.sub_r(hi, lo)?],
     );
     Ok(scope::refine(c, &positive, &[])? == c.boolean(true))
+}
+
+/// [`infinite_part`] of the last piece of `value`, which is for the single
+/// value of a parameter that the first piece leaves out, if the integrand `f`
+/// is real for it at real `x`.
+fn infinite_where_real(c: &Context, f: &Expr, x: &Expr, value: Expr) -> Expr {
+    let Node::Func(Func::Piecewise, pairs) = value.node() else {
+        return value;
+    };
+    let [first, last] = &pairs[..] else {
+        return value;
+    };
+    // The value is left out by `Ne(a, value)`, maybe beside bounds such as
+    // `a < oo`.
+    let conditions = match first.args()[1].node() {
+        Node::Compound(Compound::And, conditions) => &conditions[..],
+        _ => &first.args()[1..],
+    };
+    let mut left_out = None;
+    for condition in conditions {
+        match condition.node() {
+            Node::Compound(Compound::Unequality, sides) if left_out.is_none() => {
+                left_out = Some(sides);
+            }
+            Node::Compound(Compound::StrictLessThan | Compound::StrictGreaterThan, sides)
+                if sides.iter().any(|e| facts(e).infinite() == Some(true)) => {}
+            _ => return value,
+        }
+    }
+    let (Some(sides), Node::Special(Special::True)) = (left_out, last.args()[1].node()) else {
+        return value;
+    };
+    let Ok(line) = c.dummy(None, &[(Fact::Real, true)], None) else {
+        return value;
+    };
+    let real = matches!(sides[0].node(), Node::Symbol(_))
+        && c.free_symbols(&sides[1]).is_empty()
+        && c.subs_(f, &sides[0], &sides[1])
+            .is_ok_and(|there| real_where_finite(&c.xreplace1(&there, x, &line)));
+    if !real {
+        return value;
+    }
+    let pair = |p: &Expr| (p.args()[0].clone(), p.args()[1].clone());
+    let (infinite, always) = pair(last);
+    c.piecewise(vec![pair(first), (infinite_part(infinite), always)], true)
+}
+
+/// The integral at the single parameter values that `cond` leaves out with
+/// `Ne(a, value)`, because the general form isn't defined there: `1/(a*x + 1)`
+/// at `a = 0`.
+fn at_left_out_values(
+    c: &Context,
+    kind: Compound,
+    f: &Expr,
+    limit: &Expr,
+    cond: &Expr,
+    hints: &IntegralHints,
+) -> Result<Vec<(Expr, Expr)>> {
+    let mut pieces = vec![];
+    for part in match cond.node() {
+        Node::Compound(Compound::And, parts) => parts.to_vec(),
+        _ => vec![cond.clone()],
+    } {
+        let Node::Compound(Compound::Unequality, sides) = part.node() else {
+            continue;
+        };
+        let (Node::Symbol(_), true) = (sides[0].node(), c.free_symbols(&sides[1]).is_empty())
+        else {
+            continue;
+        };
+        let there = c.subs_(f, &sides[0], &sides[1])?;
+        if crate::undefined(&there) || !has(&there, &limit.args()[0]) && there.is_zero() {
+            continue;
+        }
+        let integral = c.limits_new_(kind, &there, vec![limit.clone()], 1)?;
+        let value = if is_integral(&integral) {
+            c.integral_doit(&integral, hints)?
+        } else {
+            integral
+        };
+        let plain = |n: &Expr| !is_integral(n) && !is_piecewise(n);
+        if crate::undefined(&value) || !post_order(std::slice::from_ref(&value)).iter().all(plain) {
+            continue;
+        }
+        let equal = c.relational(Compound::Equality, &sides[0], &sides[1])?;
+        pieces.push((value, equal));
+    }
+    Ok(pieces)
 }
 
 /// Integrate log(a+x)/(a²+x²) on [0,a] for exact positive a. Under
@@ -1031,11 +1128,15 @@ fn by_antiderivatives(c: &Context, function: Expr, search: &Search<'_>) -> Resul
                 });
             }
             if !post_order(&sides).iter().any(is_integral) {
-                let value = c.add_(sides);
                 function = if real_where_finite(&function) {
-                    infinite_part(value)
+                    infinite_part(c.add_(sides))
                 } else {
-                    value
+                    let sides = sides.into_iter();
+                    c.add_(
+                        sides
+                            .map(|side| infinite_where_real(c, &function, x, side))
+                            .collect(),
+                    )
                 };
                 continue;
             }
@@ -1082,7 +1183,14 @@ fn by_antiderivatives(c: &Context, function: Expr, search: &Search<'_>) -> Resul
             });
         let evaluated = evaluated.map(|(value, cond)| {
             let on_line = ends_real(a.as_ref(), &b) && real_where_finite(&function);
-            (if on_line { infinite_part(value) } else { value }, cond)
+            let value = if on_line {
+                infinite_part(value)
+            } else if ends_real(a.as_ref(), &b) {
+                infinite_where_real(c, &function, x, value)
+            } else {
+                value
+            };
+            (value, cond)
         });
         match evaluated {
             Ok((f, None)) => {
@@ -1100,8 +1208,11 @@ fn by_antiderivatives(c: &Context, function: Expr, search: &Search<'_>) -> Resul
                 } else if h.conds == Conds::Separate && limits.len() == 1 {
                     c.tuple_(vec![f, cond])
                 } else {
+                    let mut pieces = vec![(f, cond.clone())];
+                    pieces.extend(at_left_out_values(c, kind, &function, xab, &cond, hints)?);
                     let u = c.limits_new_(kind, &function, vec![xab.clone()], 1)?;
-                    c.piecewise(vec![(f, cond), (u, c.special(Special::True))], true)
+                    pieces.push((u, c.special(Special::True)));
+                    c.piecewise(pieces, true)
                 };
             }
             // SymPy's `NotImplementedError` (which bela's limits report as
@@ -1243,7 +1354,14 @@ impl IntegralDoitContextInternal for crate::Context {
                 };
                 match followed {
                     Some(value) => (value, None),
-                    None => self.expr_eval_interval_cond(&others, x, a, Some(b))?,
+                    None => {
+                        let mut placed = a.map_or_else(Vec::new, |a| {
+                            super::pole_free::pole_free(self, integrand, x, a, b)
+                        });
+                        // An integral that is left has its poles itself.
+                        placed.retain(|pole| !has_node(&uneval, |e| *e == pole.factor));
+                        self.expr_eval_interval_cond(&others, x, a, Some(b), &placed)?
+                    }
                 }
             }
         };
