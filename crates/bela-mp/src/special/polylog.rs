@@ -52,7 +52,7 @@ fn polylog_series(s: &V, z: &V) -> R<V> {
 const TINY_MAG: f64 = -8.0;
 
 /// The defining series `sum(z**k*(a + k)**-s, k >= 0)` of the Lerch
-/// transcendent, for `mag(z) < TINY_MAG` and `re(a) >= 1` (so every
+/// transcendent, for `|z| < 1/2` and `re(a) >= 1` (so every
 /// `a + k` lies in the right half plane, where the principal power is the
 /// one in the definition). It stops relative to the sum, once the terms
 /// also fall by at least half per step: past that point the term ratio
@@ -296,14 +296,25 @@ fn unq(v: QVal) -> V {
 
 /// `ctx.quad(f, [0, inf])` (tanh-sinh).
 fn quad_0_inf<F: Fn(&V) -> R<V>>(f: F) -> R<V> {
+    Ok(quad(f, &Mpf::zero(), &Mpf::inf())?.0)
+}
+
+/// `ctx.quad(f, [a, b], error=True)` (tanh-sinh): the integral and the
+/// error estimate.
+pub(super) fn quad<F: Fn(&V) -> R<V>>(f: F, a: &Mpf, b: &Mpf) -> R<(V, V)> {
     let p = prec();
     let mut g = |x: &Mpf, wp: i64| -> R<QVal> {
+        if bela_par::work::stop() {
+            return Err(Er::NoConv("work limit reached"));
+        }
+        // A few elementary functions at each node.
+        bela_par::work::charge_with(|| 64 * (1 + (wp / 256).unsigned_abs() as usize));
         let _g = PrecGuard::new();
         set_prec(wp);
         f(&V::R(x.clone())).map(qval)
     };
-    let (v, _) = quadts(&mut g, &Mpf::zero(), &Mpf::inf(), p)?;
-    Ok(unq(v))
+    let (v, error) = quadts(&mut g, a, b, p)?;
+    Ok((unq(v), V::R(error)))
 }
 
 /// `ctx.lerchphi(z, s, a)`.
@@ -337,7 +348,8 @@ fn lerchphi_inner(z: &V, s: &V, a: &V) -> R<V> {
         }
         return Ok(zpow * lerchphi(z, s, &(a + m))? + v);
     }
-    if z.magf() < TINY_MAG
+    // Below 1/2 the terms fall fast enough to be cheaper than an integration.
+    if z.magf() < 0.0
         && let Some(phi) = lerch_series(z, s, a)?
     {
         return Ok(phi);

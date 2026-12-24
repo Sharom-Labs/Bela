@@ -2,13 +2,15 @@
 //! (`RF_calc`, `RC_calc`, `RJ_calc`, `elliprf`, `elliprj` of
 //! `mpmath/functions/elliptic.py`), by duplication.
 //!
-//! `R_J` arguments that need mpmath's initial numerical integration
-//! (`quadsubdiv`, where Carlson's algorithm alone may pick the wrong
-//! branch) give `NotImplementedError`.
+//! Where Carlson's algorithm alone may pick the wrong branch, `R_J` starts
+//! with a numerical integration around the singularities, as mpmath does.
 
-use super::super::ctx::{Er, PrecGuard, R, add_prec, value_err};
+use crate::mpf::mpf_ceil;
+
+use super::super::ctx::{Er, PrecGuard, R, RND, add_prec, prec, value_err};
 use super::super::elem::{power, sqrt};
 use super::super::elem_extra::{acos, acosh, conj, isnormal, root};
+use super::super::polylog::quad;
 use super::super::value::V;
 
 /// Python's `max(a, b, ...)`: the first of the largest.
@@ -148,6 +150,70 @@ fn rj_ok(x: &V, y: &V, z: &V, p: &V) -> R<bool> {
     Ok(false)
 }
 
+/// Where to start Carlson's algorithm for arguments that are not
+/// [`rj_ok`]: past every singularity, off the real axis, and on the side that
+/// crosses no branch cut (mpmath's choice).
+fn rj_start(arguments: [&V; 4]) -> R<V> {
+    let least = arguments
+        .iter()
+        .map(|t| real(t))
+        .reduce(|a, b| if b.lt(&a) { b } else { a })
+        .expect("four arguments");
+    let all = |upper: bool| {
+        arguments
+            .iter()
+            .all(|t| real(t).gti(0) || imag(t).gei(0) == upper)
+    };
+    let margin = if all(true) {
+        V::one()
+    } else if all(false) {
+        -V::one()
+    } else {
+        let mut margin = V::one();
+        for t in arguments {
+            let half = imag(t).abs() * V::f(0.5);
+            if imag(t).lti(0) && !real(t).gti(0) && half.lt(&margin) {
+                margin = half;
+            }
+        }
+        margin
+    };
+    let least = (-least).mpf().expect("a real part");
+    let past = V::R(mpf_ceil(&least, prec(), RND));
+    Ok(past + 1 + margin * V::j())
+}
+
+/// How often an interval of the initial integration is halved.
+const DEEPEST: usize = 8;
+
+/// The part of `R_J` from 0 to `end`, along the straight line.
+fn rj_initial(x: &V, y: &V, z: &V, p: &V, end: &V) -> R<V> {
+    // By the square root of the distance, since one argument may be 0.
+    let f = |u: &V| {
+        let t = u * u * end;
+        let roots = sqrt(&(&t + x))? * sqrt(&(&t + y))? * sqrt(&(&t + z))?;
+        (2 * u * end).div(&(roots * (&t + p)))
+    };
+    let point = |t: f64| V::f(t).mpf().expect("a real number");
+    let mut total = V::zero();
+    // Halves of an interval on which the estimate of the error is large, since
+    // a singularity is near.
+    let mut open = vec![(0.0, 0.5, 0), (0.5, 1.0, 0)];
+    while let Some((a, b, depth)) = open.pop() {
+        let (value, error) = quad(f, &point(a), &point(b))?;
+        if error.lt(&(value.abs() * V::eps() * (1 << 20))) {
+            total = total + value;
+        } else if depth < DEEPEST {
+            let middle = (a + b) / 2.0;
+            open.push((a, middle, depth + 1));
+            open.push((middle, b, depth + 1));
+        } else {
+            return Err(Er::NotImpl);
+        }
+    }
+    Ok(V::f(1.5) * total)
+}
+
 /// `RJ_calc(ctx, x, y, z, p, r, integration=1)`.
 fn rj_calc(x: &V, y: &V, z: &V, p: &V, r: &V) -> R<V> {
     if !(isnormal(x) && isnormal(y) && isnormal(z) && isnormal(p)) {
@@ -165,8 +231,16 @@ fn rj_calc(x: &V, y: &V, z: &V, p: &V, r: &V) -> R<V> {
         return Ok(V::inf());
     }
     if !rj_ok(x, y, z, p)? {
-        return Err(Er::NotImpl);
+        let end = rj_start([x, y, z, p])?;
+        let initial = rj_initial(x, y, z, p, &end)?;
+        let rest = rj_duplication(&(x + &end), &(y + &end), &(z + &end), &(p + &end), r)?;
+        return Ok(initial + rest);
     }
+    rj_duplication(x, y, z, p, r)
+}
+
+/// Carlson's algorithm for `R_J`, for arguments where it is right.
+fn rj_duplication(x: &V, y: &V, z: &V, p: &V, r: &V) -> R<V> {
     let (mut xm, mut ym, mut zm, mut pm) = (x.clone(), y.clone(), z.clone(), p.clone());
     let a0 = (x + y + z + 2 * p).div(&V::int(5))?;
     let mut am = a0.clone();
