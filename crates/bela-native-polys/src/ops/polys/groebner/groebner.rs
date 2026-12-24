@@ -258,17 +258,23 @@ fn fglm(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
 
 /// `Q, r` of `G.reduce(expr, auto)`.
 fn reduce_of(ctx: &Ctx<'_>, g: &GroebnerValue, v: &Value, auto: bool) -> Result<(Vec<Poly>, Poly)> {
+    // The division is over the field with `auto`: so may the dividend be.
+    let dom = if auto && !g.g.dom.is_field() && g.g.dom.has_assoc_field() {
+        g.g.dom.get_field()
+    } else {
+        g.g.dom.clone()
+    };
     let f = if let Some((p, _)) = ctx.poly_of(v)? {
         if p.gens != g.g.gens {
             return Err(NativeError::Core(bela_core::Error::InvalidArgument(
                 "the polynomial's generators differ from the basis's".into(),
             )));
         }
-        ctx.core.poly_set_domain(&p, &g.g.dom)?
+        ctx.core.poly_set_domain(&p, &dom)?
     } else {
         // `Poly(expr, *gens, domain=K)`.
         let gens: Vec<Value> = g.g.gens.iter().cloned().map(Value::Expr).collect();
-        let kw = vec![("domain".to_string(), Value::Domain(g.g.dom.clone()))];
+        let kw = vec![("domain".to_string(), Value::Domain(dom))];
         let opt = Options::build(ctx, &gens, &kw)?;
         let e = ctx.sympify_expr(v)?;
         ctx.core.poly_new_opts(&e, &opt.poly_opts())?

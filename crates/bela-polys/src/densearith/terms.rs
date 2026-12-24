@@ -166,13 +166,17 @@ pub fn dup_mul_ground(f: &[Coef], c: &Coef, k: &Dom) -> Vec<Coef> {
     if c.is_zero() || f.is_empty() {
         return vec![];
     }
-    f.iter().map(|cf| k.mul(cf, c)).collect()
+    // Modulo a composite number a product can be 0.
+    dup_strip(f.iter().map(|cf| k.mul(cf, c)).collect())
 }
 
 /// `dmp_mul_ground(f, c, u, K)`.
 pub fn dmp_mul_ground(f: &Dmp, c: &Coef, u: usize, k: &Dom) -> Dmp {
     if u == 0 {
         return Dmp::L(dup_mul_ground(f.leaf(), c, k));
+    }
+    if c.is_zero() {
+        return crate::densebasic::dmp_zero(u);
     }
     Dmp::N(
         f.node()

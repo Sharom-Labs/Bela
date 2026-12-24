@@ -18,7 +18,9 @@ impl SPoly {
                     let mut e = m.clone();
                     e[i] -= 1;
                     (e, k.mul(c, &k.from_int(m[i] as i64)))
-                }),
+                })
+                // Modulo p the derivative of x**p is 0.
+                .filter(|(_, c)| !c.is_zero()),
         )
     }
 

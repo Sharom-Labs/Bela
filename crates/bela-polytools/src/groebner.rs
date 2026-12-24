@@ -205,7 +205,8 @@ impl NonfiniteGroebner for crate::Context {
                         )
                     })
             });
-            unit |= matches!(terms.as_slice(), [(m, c)] if m.iter().all(|e| *e == 0) && !c.is_zero());
+            unit |=
+                matches!(terms.as_slice(), [(m, c)] if m.iter().all(|e| *e == 0) && !c.is_zero());
         }
         Ok(nonfinite.then_some(unit))
     }
@@ -255,7 +256,12 @@ impl GroebnerContext for crate::Context {
         order: MonomialOrder,
         auto: bool,
     ) -> GResult<(Vec<Poly>, Poly)> {
-        let (gens, dom) = (&f.gens, &f.dom);
+        // A dividend with coefficients from the field of the basis's ring.
+        let gens = &f.gens;
+        let dom = match g.first() {
+            Some(p) if auto && p.dom.has_assoc_field() && p.dom.get_field() == f.dom => &p.dom,
+            _ => &f.dom,
+        };
         let retract = auto && !dom.is_field() && dom.has_assoc_field();
         let k = if retract {
             dom.get_field()

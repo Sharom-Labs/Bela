@@ -13,10 +13,12 @@ use bela_polytools::prelude::DomainsContext as _;
 #[allow(unused_imports)]
 use bela_polytools::prelude::*;
 
-use num_bigint::BigInt;
-use num_traits::{Signed as _, Zero as _};
+use std::cmp::Ordering;
+
 use bela_core::Error;
 use bela_polys::domain::{Coef, Dom, PolyError};
+use num_bigint::BigInt;
+use num_traits::{Signed as _, Zero as _};
 
 use crate::bind::{Args, bind};
 use crate::context::Ctx;
@@ -356,10 +358,17 @@ fn is_one(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
     Ok(Value::Bool(k.is_one(&x)))
 }
 
-fn sign(ctx: &Ctx<'_>, a: &Args, test: fn(&Dom, &Coef) -> bool) -> Result<Value> {
+fn sign(
+    ctx: &Ctx<'_>,
+    a: &Args,
+    test: fn(&Dom, &Coef) -> bool,
+    of_number: fn(Ordering) -> bool,
+) -> Result<Value> {
     let k = this(ctx, a)?;
     let x = elements::elem(ctx, &a.value(1), &k)?;
-    Ok(Value::Bool(test(&k, &x)))
+    Ok(Value::Bool(
+        k.sign_of_number(&x).map_or_else(|| test(&k, &x), of_number),
+    ))
 }
 
 fn unary(ctx: &Ctx<'_>, a: &Args, f: impl Fn(&Dom, &Coef) -> Result<Coef>) -> Result<Value> {
@@ -487,19 +496,19 @@ fn real_imag(ctx: &Ctx<'_>, a: &Args, real: bool) -> Result<Value> {
 }
 
 fn is_positive(c: &Ctx<'_>, a: &Args) -> Result<Value> {
-    sign(c, a, Dom::is_positive)
+    sign(c, a, Dom::is_positive, Ordering::is_gt)
 }
 
 fn is_negative(c: &Ctx<'_>, a: &Args) -> Result<Value> {
-    sign(c, a, Dom::is_negative)
+    sign(c, a, Dom::is_negative, Ordering::is_lt)
 }
 
 fn is_nonpositive(c: &Ctx<'_>, a: &Args) -> Result<Value> {
-    sign(c, a, Dom::is_nonpositive)
+    sign(c, a, Dom::is_nonpositive, Ordering::is_le)
 }
 
 fn is_nonnegative(c: &Ctx<'_>, a: &Args) -> Result<Value> {
-    sign(c, a, Dom::is_nonnegative)
+    sign(c, a, Dom::is_nonnegative, Ordering::is_ge)
 }
 
 fn canonical_unit(c: &Ctx<'_>, a: &Args) -> Result<Value> {

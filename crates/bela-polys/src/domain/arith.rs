@@ -260,6 +260,24 @@ impl Dom {
     }
 
     /// `K.is_negative(a)`: for a polynomial, its leading coefficient's sign.
+    /// Whether `a` is less than, equal to, or greater than 0 as a number, if
+    /// the domain is a real field for which that isn't the sign of the leading
+    /// coefficient ([`Dom::is_negative`], which normalizes with it).
+    pub fn sign_of_number(&self, a: &Coef) -> Option<std::cmp::Ordering> {
+        use std::cmp::Ordering::{Equal, Greater, Less};
+        let (Dom::Alg(d), Coef::Alg(v)) = (self, a) else {
+            return None;
+        };
+        if a.is_zero() {
+            return Some(Equal);
+        }
+        if d.generator.0.alg_is_negative(v)? {
+            return Some(Less);
+        }
+        let opposite: Vec<_> = v.iter().map(|c| -c).collect();
+        d.generator.0.alg_is_negative(&opposite)?.then_some(Greater)
+    }
+
     pub fn is_negative(&self, a: &Coef) -> bool {
         match a {
             Coef::Int(a) => a.is_negative(),

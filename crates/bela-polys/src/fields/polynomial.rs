@@ -17,6 +17,8 @@ pub trait FractionPolynomial: Clone + Eq {
     fn ground(ring: &Arc<PolyRing>, coefficient: Coef) -> Self;
     fn is_zero(&self) -> bool;
     fn is_one(&self) -> bool;
+    fn lc(&self) -> Coef;
+    fn mul_ground(&self, coefficient: &Coef) -> Self;
     fn neg(&self) -> Self;
     fn add(&self, other: &Self) -> Self;
     fn sub(&self, other: &Self) -> Self;
@@ -50,6 +52,12 @@ macro_rules! common_operations {
         }
         fn is_one(&self) -> bool {
             <$poly>::is_one(self)
+        }
+        fn lc(&self) -> Coef {
+            <$poly>::lc(self)
+        }
+        fn mul_ground(&self, coefficient: &Coef) -> Self {
+            <$poly>::mul_ground(self, coefficient)
         }
         fn neg(&self) -> Self {
             <$poly>::neg(self)

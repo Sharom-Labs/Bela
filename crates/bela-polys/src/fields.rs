@@ -10,7 +10,7 @@ use std::sync::Arc;
 
 use num_traits::One as _;
 
-use crate::domain::{Coef, PResult, PolyError};
+use crate::domain::{Coef, Dom, PResult, PolyError};
 use crate::rings::{PolyRing, SPoly};
 
 mod polynomial;
@@ -64,6 +64,15 @@ impl<P: FractionPolynomial> Fraction<P> {
             return Ok(Self::raw(numer, denom));
         }
         let (p, q) = numer.cancel(&denom)?;
+        // In a field without a ring of its integers cancel() leaves any
+        // factor from the field: make the denominator monic.
+        if let k @ (Dom::FF(_) | Dom::Alg(_)) = &p.ring().dom
+            && k.is_field()
+            && !k.is_one(&q.lc())
+        {
+            let unit = k.exquo(&k.one(), &q.lc())?;
+            return Ok(Self::raw(p.mul_ground(&unit), q.mul_ground(&unit)));
+        }
         Ok(Self::raw(p, q))
     }
 

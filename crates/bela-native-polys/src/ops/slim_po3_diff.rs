@@ -6,8 +6,8 @@ use crate::op::{Ty, pos};
 use crate::{Args, Arith, Ctx, Op, Result, Value};
 #[allow(unused_imports)]
 use crate::{CtxPolysExt as _, HostPolysExt as _, ValueExt as _};
-use std::sync::Arc;
 use bela_polys::domain::{Coef, Dom};
+use std::sync::Arc;
 
 pub static DIFF: Op = Op::method(
     "PolyElement.diff",
@@ -53,7 +53,10 @@ fn differentiate(c: &Ctx<'_>, a: &Args) -> Result<Value> {
                     &slot::get_item(c, &term[0], &index)?,
                 )?])
             })?;
-            slot::set_item(c, &result, exponent, coefficient)?;
+            // Modulo p the derivative of x**p is 0.
+            if c.host.truthy(&coefficient)? {
+                slot::set_item(c, &result, exponent, coefficient)?;
+            }
         }
     }
     Ok(result)
@@ -97,9 +100,7 @@ pub static FRAC_DIFF: Op = Op::method(
                 _ => false,
             };
             if !one {
-                return Err(
-                    bela_core::Error::InvalidArgument("f.denom should be 1".into()).into(),
-                );
+                return Err(bela_core::Error::InvalidArgument("f.denom should be 1".into()).into());
             }
             // Retain an intrinsic owner's numerator alias; immutable value
             // carriers instead publish their existing mathematical component.
