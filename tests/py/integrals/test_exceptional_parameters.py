@@ -149,3 +149,13 @@ def test_logarithm_that_vanishes_at_a_limit(real, power, at_the_lower_end):
                 power, c, lower
             )
             assert close(value.subs({q: w, r: c}), want), (c, w)
+
+
+def test_logarithm_that_vanishes_at_a_number():
+    value = s.integrate(s.log(x - 2), (x, 0, a))
+    for w in (2, 1, 4):
+        want = moment_of_a_logarithm(0, s.S(-2), s.S(w)) - moment_of_a_logarithm(
+            0, s.S(-2), s.S(0)
+        )
+        assert close(value.subs(a, w), want)
+    assert not s.integrate(s.log(x), (x, 1, a)).has(s.Piecewise)

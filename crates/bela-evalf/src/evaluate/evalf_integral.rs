@@ -384,19 +384,35 @@ impl Evaluator<'_> {
             inner.cache.clear();
             inner.arithmetic.clear();
             std::rc::Rc::make_mut(inner.subs.as_mut().unwrap())[0].1 = tv;
-            let (re, im) = match self.evalf_(&func, p, &mut inner)? {
-                Res::Val(q) => (q.re, q.im),
-                Res::Zoo => return Err(Fail::NotImpl),
-            };
             if far {
                 // Exponentially small, or the integral diverges.
-                let size = fastlog(re.as_ref()).max(fastlog(im.as_ref()));
-                if size > bela_mp::exponent::Exponent::from(-p) {
+                let mut evaluate = || match self.evalf_(&func, p, &mut inner) {
+                    Ok(Res::Val(q)) => Some(fastlog(q.re.as_ref()).max(fastlog(q.im.as_ref()))),
+                    _ => None,
+                };
+                let vanishes = match self.quietly(&mut evaluate) {
+                    Some(size) => size <= bela_mp::exponent::Exponent::from(-p),
+                    // Out of range, like `exp(-exp(10**14))`.
+                    None => {
+                        let end = if mp::mpf_gt(&Mpf::zero(), t) {
+                            self.neg_oo()
+                        } else {
+                            self.oo()
+                        };
+                        let limit = self.quietly(|| self.limit(&func, &x, &end, "-").ok());
+                        limit.is_some_and(|limit| limit.is_zero())
+                    }
+                };
+                if !vanishes {
                     return Err(Fail::NotImpl);
                 }
                 seen.borrow_mut().have[0] = true;
                 return Ok((Mpf::zero(), None));
             }
+            let (re, im) = match self.evalf_(&func, p, &mut inner)? {
+                Res::Val(q) => (q.re, q.im),
+                Res::Zoo => return Err(Fail::NotImpl),
+            };
             seen.borrow_mut().add(&Seen {
                 have: [re.is_some(), im.is_some()],
                 max: [fastlog(re.as_ref()), fastlog(im.as_ref())],
@@ -512,15 +528,18 @@ fn agreed(before: &Res, last: &Res) -> Option<Res> {
     let gap = |p: &Mpf, q: &Mpf| fastlog(Some(&mp::mpf_sub(p, q, 53, FAST)));
     let gap = gap(&p_re, &q_re).max(gap(&p_im, &q_im));
     let size = fastlog(Some(&q_re)).max(fastlog(Some(&q_im)));
-    // A vanishing integral has no digits; its values shrink.
-    let vanishes = size < bela_mp::exponent::Exponent::from(-SMALL)
-        && fastlog(Some(&p_re)).max(fastlog(Some(&p_im)))
-            < bela_mp::exponent::Exponent::from(-SMALL);
+    // A vanishing integral has no digits; its values shrink with the
+    // precision.
+    let small = bela_mp::exponent::Exponent::from(-SMALL);
+    let earlier = fastlog(Some(&p_re)).max(fastlog(Some(&p_im)));
+    let shrinks =
+        size < small && earlier < small && (size < earlier || (p_re == q_re && p_im == q_im));
+    let accuracy = complex_accuracy(last);
     let shared = accuracy_bound(&(size - gap));
-    if vanishes {
+    if shrinks && accuracy < SHARED {
         return Some(last.clone());
     }
-    if shared.min(complex_accuracy(last)) < SHARED {
+    if shared.min(accuracy) < SHARED {
         return None;
     }
     let mut q = q.clone();

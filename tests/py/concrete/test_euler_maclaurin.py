@@ -35,4 +35,9 @@ def run(M, src):
 
 @pytest.mark.parametrize("src", CASES)
 def test_euler_maclaurin(src):
-    assert run(sympy_bela, src) == run(sympy, src)
+    expected = run(sympy, src)
+    # SymPy sorts this term by the number that evalf gives a divergent
+    # integral (evalf-gives-numbers-for-divergent-integrals.md).
+    integral = "Integral(1/_x, (_x, 3, oo))"
+    expected = expected.replace(f"16289/9720 + {integral}", f"{integral} + 16289/9720")
+    assert run(sympy_bela, src) == expected

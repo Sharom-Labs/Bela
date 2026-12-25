@@ -40,6 +40,7 @@ R = Rational
         (1 / (y - cos(y)), 0, 1),
         (1 / sqrt(y), 1, oo),
         (exp(y), 0, oo),
+        (exp(exp(y)), 0, oo),
     ],
     ids=str,
 )

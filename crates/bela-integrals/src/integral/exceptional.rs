@@ -278,14 +278,15 @@ pub(super) fn complete(
     if parameters.iter().all(|p| p == x) || is_integral(&value) {
         return Ok(value);
     }
-    let mut candidates = single_values(c, &value, x);
-    if candidates.len() > MOST_VALUES {
+    let singles = single_values(c, &value, x);
+    if singles.len() > MOST_VALUES {
         return Ok(value);
     }
-    let at_the_limits = values_at_the_limits(c, &value, x, &limit.args()[1..]);
-    if at_the_limits.len() <= MOST_VALUES {
-        candidates.extend(at_the_limits);
+    let mut candidates = values_at_the_limits(c, &value, x, &limit.args()[1..]);
+    if candidates.len() > MOST_VALUES {
+        candidates.clear();
     }
+    candidates.extend(singles);
     if candidates.is_empty() {
         return Ok(value);
     }
@@ -312,7 +313,9 @@ pub(super) fn complete(
         }
         // A parameter of the limits only: an infinite value shows as such.
         let of_the_limits = !has(f, &p) || !c.free_symbols(&v).is_empty();
-        if of_the_limits && !removable(c, &value, &p, &v) {
+        // `p*log(p) - p`, for the integral of `log(x)` over `(0, p)`, keeps
+        // its usual form.
+        if of_the_limits && (v.is_zero() || !removable(c, &value, &p, &v)) {
             continue;
         }
         let there = c.subs_(f, &p, &v)?;

@@ -90,6 +90,7 @@ and leave existing names and legacy anchors unchanged.
 - <a id="equal-domain-elements-compare-unequal"></a>[Equal polynomials and fractions compare as unequal](known-differences/equal-domain-elements-compare-unequal.md)
 - <a id="equivalent-closed-forms"></a>[Integrals, products, and solutions in another closed form](known-differences/equivalent-closed-forms.md)
 - <a id="evalf-chop-drops-numbers-inside-the-expression"></a>[`evalf` with `chop` drops small numbers on the way to the result](known-differences/evalf-chop-drops-numbers-inside-the-expression.md)
+- <a id="evalf-gives-numbers-for-divergent-integrals"></a>[`evalf` gives numbers for divergent integrals](known-differences/evalf-gives-numbers-for-divergent-integrals.md)
 - <a id="evalf-loses-digits-at-poles-and-in-small-complex-components"></a>[`evalf` loses digits at poles and in small complex components](known-differences/evalf-loses-digits-at-poles-and-in-small-complex-components.md)
 - <a id="evalf-misses-narrow-integral-peaks"></a>[`evalf` misses narrow peaks in definite integrals](known-differences/evalf-misses-narrow-integral-peaks.md)
 - <a id="evalf-returns-zero-for-a-tiny-positive-sum"></a>[`evalf` returns zero for a tiny positive sum](known-differences/evalf-returns-zero-for-a-tiny-positive-sum.md)
