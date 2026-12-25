@@ -1,0 +1,66 @@
+"""Limits and series at poles, branch points, and logarithmic points of
+special functions."""
+
+import pytest
+
+from sympy_bela.sympy import (
+    EulerGamma, I, O, Rational, S, besseli, besselj, bessely, cot, coth, csch, elliptic_e,
+    elliptic_f, elliptic_k, exp, expint, gamma, hankel1, hyper, integrate, limit, log, oo, pi,
+    sin, symbols, tanh, uppergamma, yn,
+)
+
+x, z = symbols("x z")
+
+
+@pytest.mark.parametrize("function, point, expected", [
+    (coth(x) - 1 / x, 0, 0),
+    (csch(x) - 1 / x, 0, 0),
+    ((x * coth(x) - 1) / x**2, 0, Rational(1, 3)),
+    (coth(1 / x) - x, oo, 0),
+    (coth(x) - cot(x), 0, 0),
+    (tanh(x) - 1 / (x - I * pi / 2), I * pi / 2, 0),
+    (bessely(1, x) + 2 / (pi * x), 0, 0),
+    (bessely(2, x) + 4 / (pi * x**2), 0, -1 / pi),
+    (elliptic_e(x), 1, 1),
+    (elliptic_f(1, x), 0, 1),
+    (hyper([1, 2], [4], x), 1, 3),
+    (hyper([1, 1], [3], x), 1, 2),
+    (hyper([S.Half, S.Half], [2], x), 1, 4 / pi),
+    (hyper([1, 1, 1], [2, 2], x), 1, pi**2 / 6),
+    (expint(2, x), 0, 1),
+    (expint(3, x), 0, S.Half),
+    ((expint(2, x) - 1) / (x * log(x)), 0, 1),
+    (x * uppergamma(-1, x), 0, 1),
+], ids=str)
+def test_limit(function, point, expected):
+    assert (limit(function, x, point) - expected).simplify() == 0
+
+
+def test_elliptic_with_constant_amplitude():
+    assert abs(limit(elliptic_f(1, x), x, 1).evalf() - 1.2261911708835170708) < 1e-12
+    assert abs(limit(elliptic_e(1, x), x, 1).evalf() - sin(1).evalf()) < 1e-12
+
+
+@pytest.mark.parametrize("function", [
+    coth(x), csch(x), besselj(-Rational(3, 2), x), bessely(0, x), bessely(1, x), bessely(2, x),
+    hankel1(1, x), yn(1, x), expint(1, x), expint(2, x), expint(3, x), uppergamma(-1, x),
+    uppergamma(-2, x), elliptic_k(1 - x), elliptic_e(1 - x), elliptic_f(1, x), elliptic_e(1, x),
+    hyper([1, 2], [4], 1 - x), hyper([1, 1], [1], x), hyper([S.Half, S.Half], [2], 1 - x),
+], ids=str)
+@pytest.mark.parametrize("order", [1, 2, 3])
+def test_series_error_is_of_the_order_given(function, order):
+    terms = function.series(x, 0, order).removeO()
+    # At h the error is C*h**order up to logarithms.
+    errors = [abs((function - terms).evalf(40, subs={x: h})) for h in (S(1) / 10**4, S(1) / 10**6)]
+    assert errors[1] <= errors[0] * Rational(1, 100) ** order * 10 + Rational(1, 10**35)
+
+
+def test_iterated_integral_over_a_logarithmic_point():
+    value = integrate(exp(-x * z), (x, 0, 1), (z, 0, 1))
+    assert abs(complex(value.evalf()) - 0.7965995992970531) < 1e-10
+
+
+def test_exponential_cancels_in_the_expansion_at_infinity():
+    terms = (besseli(0, x) * exp(-x)).series(x, oo, 3)
+    assert not terms.has(exp)
+    assert abs((terms.removeO() / (besseli(0, x) * exp(-x))).evalf(subs={x: 1000}) - 1) < 1e-4
