@@ -254,7 +254,8 @@ fn mul_real_imag<'a>(
         if fl(tn, Fact::ExtendedReal) && real {
             return zero;
         }
-        if fl(tn, Fact::Imaginary) && !real {
+        // An infinite multiple of I is not `Imaginary` either.
+        if fl(tn, Fact::Imaginary) && !real && !may_be_infinite(tn) {
             return zero;
         }
         None

@@ -13,11 +13,10 @@ fn t(e: &Expr, f: Fact) -> bool {
 fn fl(e: &Expr, f: Fact) -> bool {
     ask(e, f) == Some(false)
 }
-fn py_and(a: Option<bool>, b: impl FnOnce() -> Option<bool>) -> Option<bool> {
-    match a {
-        Some(true) => b(),
-        other => other,
-    }
+
+/// A noninteger real number: `Noninteger` alone holds for oo and -oo too.
+fn finite_noninteger(e: &Expr) -> bool {
+    t(e, Fact::Noninteger) && t(e, Fact::Finite)
 }
 
 /// `floor(x).is_even`: `floor` takes the integer terms of a sum out and
@@ -55,7 +54,7 @@ pub(crate) fn gamma_family(c: &Context, func: Func, args: &[Expr], f: Fact) -> R
             }
         }
         (Func::Factorial, Fact::Real) => {
-            (t(a, Fact::Nonnegative) || t(a, Fact::Noninteger)).then_some(true)
+            (t(a, Fact::Nonnegative) || finite_noninteger(a)).then_some(true)
         }
         (Func::Factorial2, Fact::Even) => {
             if t(a, Fact::Integer) {
@@ -117,27 +116,24 @@ pub(crate) fn gamma_family(c: &Context, func: Func, args: &[Expr], f: Fact) -> R
                 None
             }
         }
-        (Func::RisingFactorial | Func::FallingFactorial, Fact::Integer) => fuzzy_and([
-            is(&args[0], Fact::Integer),
-            is(&args[1], Fact::Integer),
-            is(&args[1], Fact::Nonnegative),
-        ]),
+        // Sufficient only: rf(1/2, 0) is 1 and rf(1/2, -1) is -2.
+        (Func::RisingFactorial | Func::FallingFactorial, Fact::Integer) => {
+            (t(&args[0], Fact::Integer)
+                && t(&args[1], Fact::Integer)
+                && t(&args[1], Fact::Nonnegative))
+            .then_some(true)
+        }
         (Func::Binomial, Fact::Integer) => {
             let (n, k) = (&args[0], &args[1]);
-            if t(n, Fact::Integer) && t(k, Fact::Integer) {
-                Some(true)
-            } else if fl(k, Fact::Integer) {
-                Some(false)
-            } else {
-                None
-            }
+            // Nothing follows from a `k` that is no integer: binomial(k, k) is 1.
+            (t(n, Fact::Integer) && t(k, Fact::Integer)).then_some(true)
         }
         (Func::Binomial, Fact::Nonnegative) => {
             let (n, k) = (&args[0], &args[1]);
             if t(n, Fact::Integer) && t(k, Fact::Integer) {
                 if t(n, Fact::Nonnegative) || t(k, Fact::Negative) || t(k, Fact::Even) {
                     Some(true)
-                } else if fl(k, Fact::Even) {
+                } else if t(n, Fact::Negative) && t(k, Fact::Odd) && t(k, Fact::Positive) {
                     Some(false)
                 } else {
                     None
@@ -181,7 +177,7 @@ pub(crate) fn gamma_family(c: &Context, func: Func, args: &[Expr], f: Fact) -> R
             };
             if intlike_nonpositive {
                 Some(false)
-            } else if t(a, Fact::Positive) || t(a, Fact::Noninteger) {
+            } else if t(a, Fact::Positive) || finite_noninteger(a) {
                 Some(true)
             } else {
                 None
@@ -190,7 +186,7 @@ pub(crate) fn gamma_family(c: &Context, func: Func, args: &[Expr], f: Fact) -> R
         (Func::Gamma, Fact::Positive) => {
             if t(a, Fact::Positive) {
                 Some(true)
-            } else if t(a, Fact::Noninteger) {
+            } else if finite_noninteger(a) {
                 // floor(x).is_even
                 floor_is_even(c, a)
             } else {
@@ -211,14 +207,16 @@ pub(crate) fn gamma_family(c: &Context, func: Func, args: &[Expr], f: Fact) -> R
         }
         (Func::Polygamma, Fact::Complex) => {
             let z = &args[1];
-            let neg_int = fuzzy_and([is(z, Fact::Negative), is(z, Fact::Integer)]);
-            fuzzy_and([is(z, Fact::Complex), fuzzy_not(neg_int)])
+            // A pole at 0 as well; and polygamma(n, oo) has values.
+            let pole = fuzzy_and([is(z, Fact::Nonpositive), is(z, Fact::Integer)]);
+            (t(z, Fact::Complex) && pole == Some(false)).then_some(true)
         }
         (Func::Polygamma, Fact::Positive) | (Func::Polygamma, Fact::Negative) => {
             let (n, z) = (&args[0], &args[1]);
             let positive = f == Fact::Positive;
             if t(n, Fact::Positive) {
-                if t(n, Fact::Odd) && t(z, Fact::Real) {
+                let pole = fuzzy_and([is(z, Fact::Nonpositive), is(z, Fact::Integer)]);
+                if t(n, Fact::Odd) && t(z, Fact::Real) && pole == Some(false) {
                     Some(positive)
                 } else if t(n, Fact::Even) && t(z, Fact::Positive) {
                     Some(!positive)
@@ -229,10 +227,15 @@ pub(crate) fn gamma_family(c: &Context, func: Func, args: &[Expr], f: Fact) -> R
                 None
             }
         }
-        (Func::Zeta, Fact::Finite) => fuzzy_not(is(&c.sub_(a, &c.one()), Fact::Zero)),
-        (Func::Beta, Fact::Real) => py_and(is(a, Fact::Real), || {
-            is(args.get(1).unwrap_or(a), Fact::Real)
-        }),
+        (Func::Zeta, Fact::Finite) => {
+            let known = fuzzy_not(is(&c.sub_(a, &c.one()), Fact::Zero));
+            // zeta(s, a) has poles at the nonpositive integers `a` too.
+            known.filter(|finite| !*finite || args.get(1).is_none_or(|a| t(a, Fact::Positive)))
+        }
+        // beta(z, conjugate(z)) is real too, and nonpositive integers are poles.
+        (Func::Beta, Fact::Real) => {
+            (t(a, Fact::Positive) && t(args.get(1).unwrap_or(a), Fact::Positive)).then_some(true)
+        }
         (Func::Catalan, Fact::Integer) => int_nonneg().then_some(true),
         (Func::Catalan, Fact::Positive) => t(a, Fact::Nonnegative).then_some(true),
         (Func::Catalan, Fact::Composite) => {

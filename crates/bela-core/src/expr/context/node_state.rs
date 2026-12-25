@@ -188,9 +188,11 @@ impl Context {
                 Node::Compound(Compound::Subs, _) => HAS_SUBS,
                 Node::Symbol(s) => {
                     let known = |fact| s.assumptions().iter().find(|(f, _)| *f == fact);
-                    let extended = known(crate::assume::Fact::ExtendedReal)
-                        .is_some_and(|(_, v)| *v)
-                        && known(crate::assume::Fact::Finite).is_none();
+                    // Declared infinite, or an extended real not known finite.
+                    let extended = match known(crate::assume::Fact::Finite) {
+                        Some((_, finite)) => !finite,
+                        None => known(crate::assume::Fact::ExtendedReal).is_some_and(|(_, v)| *v),
+                    };
                     let units = s.quantity_kind().is_some();
                     u8::from(units) * HAS_UNITS | u8::from(extended) * HAS_EXTENDED_SYMBOL
                 }

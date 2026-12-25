@@ -44,8 +44,8 @@ fn of_real(e: &Expr, f: Fact) -> Option<bool> {
     is(e, f).filter(|known| *known || t(e, Fact::ExtendedReal))
 }
 
-/// Whether `e` may be infinite, as far as its symbols say: one that is an
-/// extended real number, not known to be finite. A symbol without such an
+/// Whether `e` may be infinite, as far as its symbols say: one declared
+/// infinite, or an extended real number not known to be finite. A symbol without such an
 /// assumption stands for a finite number.
 fn may_be_infinite(e: &Expr) -> bool {
     e.has_extended_symbol() && !t(e, Fact::Finite)

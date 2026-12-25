@@ -97,7 +97,8 @@ pub(super) fn function(e: &Expr, func: Func, args: &[Expr], f: Fact) -> R {
             &c.func_(reciprocal_of(func), vec![a.clone()]),
             Fact::ExtendedReal,
         ),
-        (Func::Sech, Fact::Positive) => t(a, Fact::ExtendedReal).then_some(true),
+        // sech(oo) is 0.
+        (Func::Sech, Fact::Positive) => t(a, Fact::Real).then_some(true),
         (Func::Csch, Fact::Positive) => {
             if t(a, Fact::ExtendedReal) {
                 is(a, Fact::Positive)
@@ -166,14 +167,14 @@ pub(super) fn function(e: &Expr, func: Func, args: &[Expr], f: Fact) -> R {
         ])),
         (Func::Coth, Fact::Negative) => {
             if t(a, Fact::ExtendedReal) {
-                is(a, Fact::Negative)
+                is(a, Fact::ExtendedNegative)
             } else {
                 None
             }
         }
         (Func::Coth, Fact::Positive) => {
             if t(a, Fact::ExtendedReal) {
-                is(a, Fact::Positive)
+                is(a, Fact::ExtendedPositive)
             } else {
                 None
             }
@@ -251,16 +252,25 @@ pub(super) fn function(e: &Expr, func: Func, args: &[Expr], f: Fact) -> R {
         (Func::Atan2, Fact::ExtendedReal) => only_if(args.iter().all(|a| t(a, Fact::ExtendedReal))),
 
         (Func::Sinh | Func::Cosh | Func::Asinh | Func::Acosh, Fact::Finite) => is(a, Fact::Finite),
+        // tanh(-oo) is -1, and sinh(-oo) is infinite: not `Negative`.
         (Func::Sinh | Func::Tanh, Fact::Negative) => {
             if t(a, Fact::ExtendedReal) {
-                is(a, Fact::Negative)
+                let sign = match func {
+                    Func::Tanh => Fact::ExtendedNegative,
+                    _ => Fact::Negative,
+                };
+                is(a, sign)
             } else {
                 None
             }
         }
         (Func::Sinh | Func::Tanh, Fact::Positive) => {
             if t(a, Fact::ExtendedReal) {
-                is(a, Fact::Positive)
+                let sign = match func {
+                    Func::Tanh => Fact::ExtendedPositive,
+                    _ => Fact::Positive,
+                };
+                is(a, sign)
             } else {
                 None
             }
@@ -475,7 +485,9 @@ pub(super) fn function(e: &Expr, func: Func, args: &[Expr], f: Fact) -> R {
         (Func::Re | Func::Im, Fact::Complex) | (Func::Re | Func::Im, Fact::Finite) => {
             t(a, Fact::Finite).then_some(true)
         }
-        (Func::Re, Fact::Zero) => fuzzy_or([is(a, Fact::Imaginary), is(a, Fact::Zero)]),
+        // An infinite multiple of I is not `Imaginary`.
+        (Func::Re, Fact::Zero) => fuzzy_or([is(a, Fact::Imaginary), is(a, Fact::Zero)])
+            .filter(|known| *known || !may_be_infinite(a)),
         (Func::Im, Fact::Zero) => is(a, Fact::ExtendedReal),
         (Func::Sign, Fact::Imaginary) => is(a, Fact::Imaginary),
         (Func::Sign, Fact::Integer) => is(a, Fact::ExtendedReal),
