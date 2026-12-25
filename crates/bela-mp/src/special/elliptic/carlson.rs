@@ -7,7 +7,7 @@
 
 use crate::mpf::mpf_ceil;
 
-use super::super::ctx::{Er, PrecGuard, R, RND, add_prec, prec, value_err};
+use super::super::ctx::{Er, PrecGuard, R, RND, add_prec, go_on, prec, value_err};
 use super::super::elem::{power, sqrt};
 use super::super::elem_extra::{acos, acosh, conj, isnormal, nint, root};
 use super::super::polylog::quad;
@@ -384,6 +384,8 @@ fn rj_duplication(x: &V, y: &V, z: &V, p: &V, r: &V) -> R<V> {
     let mut pow4 = V::one();
     let mut s = V::int(0);
     loop {
+        bela_par::work::charge(64);
+        go_on()?;
         let sx = sqrt(&xm)?;
         let sy = sqrt(&ym)?;
         let sz = sqrt(&zm)?;

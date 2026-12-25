@@ -90,6 +90,7 @@ pub fn mpf_zeta(s: &Mpf, prec: i64, rnd: Rnd, alt: bool) -> MpResult<Mpf> {
         .expect("pole distance bounded by working precision");
     // Borwein's algorithm
     let n = (wp as f64 / 2.54 + 5.0) as i64;
+    bela_par::work::charge_with(|| (2 * n * (1 + wp / 512)).unsigned_abs() as usize);
     let d = borwein_coefficients(n);
     let dn = &d[n as usize];
     let sf = to_fixed(s, wp);

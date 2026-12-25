@@ -73,6 +73,12 @@ def test_convergent(f, lower, upper, value):
     assert abs(evaluated(f, lower, upper) - N(value)) < 1e-13
 
 
+def test_parts_that_cancel_leave_no_digit():
+    # An odd integrand, and each part has one digit only.
+    f = sin(1 / y)
+    assert evaluated(f, -1, 1) == Integral(f, (y, -1, 1))
+
+
 def test_power():
     want = mpmath.quad(lambda t: t ** (1 / t), [0, 1])
     assert abs(evaluated(y ** (1 / y), 0, 1) - want) < 1e-13

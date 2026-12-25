@@ -80,7 +80,12 @@ impl Evaluator<'_> {
                         let outer = std::mem::replace(&mut o.converges, known);
                         let area = self.evalf_(&area, prec, o);
                         o.converges = outer;
-                        return area;
+                        let area = area?;
+                        // The parts can cancel down to no digit at all.
+                        return match agreed(&area, &area) {
+                            Some(_) => Ok(area),
+                            None => Err(Fail::NotImpl),
+                        };
                     }
                 }
             }
@@ -618,7 +623,7 @@ fn agreed(before: &Res, last: &Res) -> Option<Res> {
 }
 
 /// The work for one integral. When it is used up, the integral stays.
-const MOST_WORK: u64 = 20_000_000;
+const MOST_WORK: u64 = 4_000_000;
 /// The work of one sample beside what its evaluation counts.
 const SAMPLE_WORK: usize = 8;
 /// The working precision grows to at most this many times the asked one.
