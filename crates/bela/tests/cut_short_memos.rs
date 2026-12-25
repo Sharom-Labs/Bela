@@ -128,6 +128,24 @@ fn an_interrupted_call_leaves_no_memo_entry() {
 }
 
 #[test]
+fn a_nested_computation_cannot_consume_the_callers_interrupt() {
+    interrupt::install(host_signal_check);
+    let expected = bela_core::Error::Runtime("KeyboardInterrupt".into());
+    INTERRUPT_IN.set(Some(0));
+    let (next_check, outer) = interrupt::with_host_error(|| {
+        let (check, inner) = interrupt::with_host_error(interrupt::check);
+        assert_eq!(check, Err(expected.clone()));
+        assert_eq!(inner, Some(expected.clone()));
+        // A nested algorithm can catch the error while choosing a fallback.
+        // The caller must still stop instead of entering that fallback.
+        interrupt::check()
+    });
+    assert_eq!(next_check, Err(expected.clone()));
+    assert_eq!(outer, Some(expected));
+    assert_eq!(interrupt::check(), Ok(()));
+}
+
+#[test]
 fn a_budgeted_call_leaves_no_memo_entry() {
     let c = Context::new();
     let mut failures = vec![];
