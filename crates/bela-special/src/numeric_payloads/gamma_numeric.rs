@@ -38,8 +38,6 @@ pub(crate) fn gamma_mpmath_call(f: Func, args: &[MpNum], prec: i64) -> Option<Mp
     numeric_result(r)
 }
 
-/// Numeric failures are not an unevaluated special function.
-
 /// `Some(None)` for a pole (the caller constructs zoo), `None` where mpmath
 /// fails. Preserve optional conversion failures and the deferred-error channel.
 pub(crate) fn polygamma_mpmath(s: &MpNum, z: &MpNum, prec: i64) -> Option<Option<MpNum>> {

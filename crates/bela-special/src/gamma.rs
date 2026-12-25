@@ -18,13 +18,6 @@ pub use crate::build::numeric_construction::{int_of, is_number_class};
 use crate::expr::{Expr, Func, Node, Special};
 use crate::number::{Integer, Number};
 
-/// A scalar infinity in arithmetic, not an interval endpoint or an opaque
-/// function's argument. Gamma quotients cannot extend a factorial polynomial
-/// through such a value by cancelling two undefined gamma factors.
-
-/// Do not run finite-field gamma normalization across an explicit nonfinite
-/// factorial base. Keeping its existing expression preserves integer-order
-/// specializations, which are polynomials even at the point at infinity.
 // Exact arithmetic lives below the expression layer. Keep these paths for
 // the special-function prep and existing Rust consumers.
 pub use bela_ntheory::combinatorial::gamma::{bernoulli_numbers, int_factorial2};
@@ -108,8 +101,6 @@ fn bounded_binomial(c: &crate::Context, n: &Expr, k: &Expr) -> Option<Expr> {
 fn is_special(e: &Expr, s: Special) -> bool {
     matches!(e.node(), Node::Special(t) if *t == s)
 }
-
-/// `e.is_Number`: numbers and the number singletons other than `zoo`.
 
 /// `intlike(n)`: `as_int(n, strict=False)` succeeds (an integer, or an
 /// integer-valued float).

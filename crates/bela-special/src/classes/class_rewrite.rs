@@ -50,28 +50,28 @@ impl ClassRewriteContextInternal for crate::Context {
                         self.rw_mul(&s, &self.func_(Func::Zeta, vec![n1, z.clone()])),
                     ));
                 }
-                return Ok(None);
+                Ok(None)
             }
             (Func::Gamma, Target::Tractable) => {
                 // gamma._eval_rewrite_as_tractable: exp(loggamma(z))
                 let l = self.rw_func(Func::LogGamma, &args[0]);
-                return Ok(Some(self.rw_func(Func::Exp, &l)));
+                Ok(Some(self.rw_func(Func::Exp, &l)))
             }
             (Func::LogGamma, Target::Intractable) => {
                 let g = self.rw_func(Func::Gamma, &args[0]);
-                return Ok(Some(self.rw_func(Func::Log, &g)));
+                Ok(Some(self.rw_func(Func::Log, &g)))
             }
             (Func::RisingFactorial | Func::FallingFactorial, Target::Tractable) => {
                 // self.rewrite(gamma).rewrite('tractable', deep=True)
                 let g = self.rewrite_(e, Target::Gamma { piecewise: true })?;
-                return self.rewrite_(&g, Target::Tractable).map(Some);
+                self.rewrite_(&g, Target::Tractable).map(Some)
             }
             (Func::Binomial, Target::Tractable) => {
                 // self._eval_rewrite_as_gamma(n, k).rewrite('tractable')
                 let g = self
                     .comb_rule(Func::Binomial, args, Target::Gamma { piecewise: true })?
                     .expect("binomial as gamma");
-                return self.rewrite_(&g, Target::Tractable).map(Some);
+                self.rewrite_(&g, Target::Tractable).map(Some)
             }
             (
                 f,
@@ -80,7 +80,7 @@ impl ClassRewriteContextInternal for crate::Context {
                 | Target::Binomial
                 | Target::RisingFactorial
                 | Target::FallingFactorial,
-            ) => return self.comb_rule(f, args, t),
+            ) => self.comb_rule(f, args, t),
             (Func::Factorial | Func::Catalan, Target::Product) => self.comb_as_product(f, &args[0]),
             (Func::Heaviside | Func::DiracDelta, Target::Piecewise) => {
                 self.distribution_piecewise_rule(f, args)

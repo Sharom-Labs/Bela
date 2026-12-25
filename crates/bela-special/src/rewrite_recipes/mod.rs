@@ -50,9 +50,8 @@ pub trait RewriteRecipesContext {
 
 impl RewriteRecipesContext for crate::Context {
     fn rewrite_subject_payload(&self, e: &Expr, args: &[Expr], t: Target) -> Result<Option<Expr>> {
-        match (e.node(), t) {
-            (Node::Func(Func::Atan2, _), _) => return self.atan2_rule(args, t),
-            _ => {}
+        if matches!(e.node(), Node::Func(Func::Atan2, _)) {
+            return self.atan2_rule(args, t);
         }
         let Node::Func(f, _) = e.node() else {
             return Ok(None);
