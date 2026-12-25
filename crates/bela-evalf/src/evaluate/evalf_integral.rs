@@ -180,6 +180,7 @@ impl Evaluator<'_> {
     /// [`resolve_narrow_features`] needs from one working precision to the
     /// next.
     fn do_integral(self, expr: &Expr, prec: i64, o: &mut Opts, samples: &mut Option<Samples>) -> R {
+        let pending = kernel::build::deferred_error_pending();
         let func = expr.args()[0].clone();
         let l = expr.args()[1].args();
         let (x, mut xlow, mut xhigh) = (l[0].clone(), l[1].clone(), l[2].clone());
@@ -337,6 +338,14 @@ impl Evaluator<'_> {
             })(),
         };
         o.maxprec = oldmaxprec;
+        if !pending {
+            match kernel::build::take_deferred_error() {
+                None => {}
+                // A pole at a sample point: the integral keeps its form.
+                Some(kernel::Error::ZeroDivision(_)) => return Err(Fail::NotImpl),
+                Some(error) => kernel::build::defer_error(error),
+            }
+        }
         let ((rre, rim), quadrature_error) = r?;
         let part = |have: bool,
                     v: Option<Mpf>,
