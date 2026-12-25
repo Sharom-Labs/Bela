@@ -264,6 +264,15 @@ fn run_value(
     args: &bela_native::Args,
     receiver: Option<&Bound<'_, PyAny>>,
 ) -> PyResult<Value> {
+    crate::panics::dispatch(|| run_value_inner(py, op, args, receiver))
+}
+
+fn run_value_inner(
+    py: Python<'_>,
+    op: &'static Op,
+    args: &bela_native::Args,
+    receiver: Option<&Bound<'_, PyAny>>,
+) -> PyResult<Value> {
     let core = crate::ctx();
     let host = PyHost::with_receiver(py, receiver);
     let ctx = Ctx::new(core, &host);
@@ -332,12 +341,14 @@ pub(crate) fn with_ctx<T>(
     py: Python<'_>,
     f: impl FnOnce(&Ctx<'_>) -> bela_native::Result<T>,
 ) -> PyResult<T> {
-    let core = crate::ctx();
-    let host = PyHost::new(py);
-    let ctx = Ctx::new(core, &host);
-    let r = f(&ctx).map_err(|e| error(py, e))?;
-    crate::take_callback_error()?;
-    Ok(r)
+    crate::panics::dispatch(|| {
+        let core = crate::ctx();
+        let host = PyHost::new(py);
+        let ctx = Ctx::new(core, &host);
+        let r = f(&ctx).map_err(|e| error(py, e))?;
+        crate::take_callback_error()?;
+        Ok(r)
+    })
 }
 
 /// Python arguments as native values: positional, and keywords in order.
@@ -466,6 +477,18 @@ pub(super) fn program_receiver_matches(
 /// `args` holds `nargs + len(kwnames)` borrowed references and `kwnames`
 /// is NULL or a tuple of `str`, both alive for the call.
 pub(super) unsafe fn call_op(
+    py: Python<'_>,
+    op: &'static Op,
+    receiver: Option<Bound<'_, PyAny>>,
+    args: *const *mut ffi::PyObject,
+    nargs: usize,
+    kwnames: *mut ffi::PyObject,
+) -> PyResult<Py<PyAny>> {
+    // SAFETY: The caller keeps the vector and receiver alive across dispatch.
+    crate::panics::dispatch(|| unsafe { call_op_inner(py, op, receiver, args, nargs, kwnames) })
+}
+
+unsafe fn call_op_inner(
     py: Python<'_>,
     op: &'static Op,
     receiver: Option<Bound<'_, PyAny>>,

@@ -1163,7 +1163,18 @@ impl NativeIter {
                 .lock()
                 .map_err(|_| pyo3::exceptions::PyRuntimeError::new_err("iterator poisoned"))?;
             let host = super::host::PyHost::new(py);
-            bela_native::with_iter_host(&host, &mut *it)
+            // Catch inside the lock and retire an interrupted generator.
+            // Its mutated frame cannot be resumed, and its Python objects
+            // must be released only after the lock has been dropped.
+            match crate::panics::dispatch(|| Ok(bela_native::with_iter_host(&host, &mut *it))) {
+                Ok(next) => next,
+                Err(panic) => {
+                    let interrupted = std::mem::replace(&mut *it, Box::new(|| Ok(None)));
+                    drop(it);
+                    drop(interrupted);
+                    return Err(panic);
+                }
+            }
         };
         crate::take_callback_error()?;
         match next.map_err(|e| super::error(py, e))? {

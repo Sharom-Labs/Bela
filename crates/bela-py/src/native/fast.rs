@@ -140,7 +140,7 @@ pub(super) unsafe fn try_raw(
             let py = Python::assume_attached();
             // Unlike the operator-only paths below, a cache miss can
             // allocate a group. Keep Rust unwinding inside this FFI edge.
-            let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            if let Some(result) = crate::panics::raw(py, || {
                 if matches!(fast, Fast::AgcaIdealZero) {
                     ideal_zero(py, &Borrowed::from_ptr(py, receiver))
                 } else {
@@ -149,27 +149,8 @@ pub(super) unsafe fn try_raw(
                         &Bound::from_borrowed_ptr(py, *args),
                     )
                 }
-            }));
-            match result {
-                Ok(Some(result)) => {
-                    return Some(match result {
-                        Ok(value) => value.into_ptr(),
-                        Err(error) => {
-                            error.restore(py);
-                            std::ptr::null_mut()
-                        }
-                    });
-                }
-                Ok(None) => {}
-                Err(payload) => {
-                    let message = payload
-                        .downcast_ref::<String>()
-                        .cloned()
-                        .or_else(|| payload.downcast_ref::<&str>().map(|s| (*s).to_owned()))
-                        .unwrap_or_else(|| "native constructor panicked".into());
-                    pyo3::panic::PanicException::new_err(message).restore(py);
-                    return Some(std::ptr::null_mut());
-                }
+            }) {
+                return Some(result);
             }
         }
         if let Fast::DomBinary(op) = fast
@@ -639,26 +620,7 @@ pub(super) unsafe fn raw_expressions(
     nargs: usize,
 ) -> Option<*mut ffi::PyObject> {
     let py = unsafe { Python::assume_attached() };
-    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| unsafe {
-        expressions(py, op, compute, args, nargs)
-    }));
-    match result {
-        Ok(Some(Ok(value))) => Some(value.into_ptr()),
-        Ok(Some(Err(error))) => {
-            error.restore(py);
-            Some(std::ptr::null_mut())
-        }
-        Ok(None) => None,
-        Err(payload) => {
-            let message = payload
-                .downcast_ref::<String>()
-                .cloned()
-                .or_else(|| payload.downcast_ref::<&str>().map(|s| (*s).to_owned()))
-                .unwrap_or_else(|| "native expression codec panicked".into());
-            pyo3::panic::PanicException::new_err(message).restore(py);
-            Some(std::ptr::null_mut())
-        }
-    }
+    crate::panics::raw(py, || unsafe { expressions(py, op, compute, args, nargs) })
 }
 
 /// Borrow expression storage for a descriptor's all-default bound call.
@@ -674,24 +636,15 @@ pub(super) unsafe fn raw_receiver(
         return None;
     }
     let expression = crate::operand(expression);
-    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        let host = super::host::PyHost::with_receiver(py, Some(&object));
-        let context = bela_native::Ctx::new(crate::ctx(), &host);
-        let value = compute(&context, &expression).map_err(|error| super::error(py, error))?;
-        crate::take_callback_error()?;
-        super::convert::to_py(py, value, None).map(Bound::unbind)
-    }));
-    match result {
-        Ok(Ok(value)) => Some(value.into_ptr()),
-        Ok(Err(error)) => {
-            error.restore(py);
-            Some(std::ptr::null_mut())
-        }
-        Err(_) => {
-            pyo3::panic::PanicException::new_err("native receiver codec panicked").restore(py);
-            Some(std::ptr::null_mut())
-        }
-    }
+    crate::panics::raw(py, || {
+        Some((|| {
+            let host = super::host::PyHost::with_receiver(py, Some(&object));
+            let context = bela_native::Ctx::new(crate::ctx(), &host);
+            let value = compute(&context, &expression).map_err(|error| super::error(py, error))?;
+            crate::take_callback_error()?;
+            super::convert::to_py(py, value, None).map(Bound::unbind)
+        })())
+    })
 }
 
 /// A descriptor-declared integer hash cache, read without adopting the view.

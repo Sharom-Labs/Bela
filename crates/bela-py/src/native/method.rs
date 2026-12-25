@@ -703,9 +703,11 @@ unsafe fn free_module_body(
         {
             let compute = unsafe { (*callable.cast::<Raw>()).free_module }
                 .expect("installed free-module plan");
-            let module = compute(&domain.get().dom, rank).map_err(|e| super::error(py, e))?;
-            crate::take_callback_error()?;
-            return Ok(crate::polys::agca::modules::wrap_module(py, module)?.into_ptr());
+            return crate::panics::dispatch(|| {
+                let module = compute(&domain.get().dom, rank).map_err(|e| super::error(py, e))?;
+                crate::take_callback_error()?;
+                Ok(crate::polys::agca::modules::wrap_module(py, module)?.into_ptr())
+            });
         }
     }
     unsafe { vectorcall_body(py, callable, args, nargsf, kwnames) }

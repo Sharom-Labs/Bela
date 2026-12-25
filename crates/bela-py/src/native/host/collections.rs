@@ -347,8 +347,8 @@ pub(crate) fn builtin_dict_storage_iterator<'py>(
         crate::host_attach(|py| {
             let dictionary = dictionary.bind(py);
             pyo3::sync::critical_section::with_critical_section(dictionary.as_any(), || {
-                // These are the exact checks of BoundDictIterator, including
-                // its existing PyO3 PanicException compatibility surface.
+                // Match BoundDictIterator's cursor checks. The native iterator
+                // boundary retires the interrupted cursor on a panic.
                 if dictionary.len() as isize != used {
                     used = -1;
                     panic!("dictionary changed size during iteration");

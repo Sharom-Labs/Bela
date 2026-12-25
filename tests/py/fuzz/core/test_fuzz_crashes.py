@@ -585,8 +585,8 @@ x = Symbol("x")
 for _ in range(60):
     try:
         _panic_for_testing()
-    except BaseException as e:
-        assert type(e).__name__ == "PanicException", e
+    except RuntimeError as e:
+        assert str(e) == "Bela internal error (Rust panic): panic_for_testing", e
     else:
         raise AssertionError("no panic")
 assert apart(x, x) == x

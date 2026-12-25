@@ -160,25 +160,8 @@ pub(super) unsafe fn raw(
     nargs: usize,
 ) -> Option<*mut ffi::PyObject> {
     let py = unsafe { Python::assume_attached() };
-    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+    crate::panics::raw(py, || {
         let receiver = receiver.map(|p| unsafe { Bound::from_borrowed_ptr(py, p) });
         unsafe { call(py, codec, receiver.as_ref(), args, nargs) }
-    }));
-    match result {
-        Ok(Some(Ok(p))) => Some(p.into_ptr()),
-        Ok(Some(Err(e))) => {
-            e.restore(py);
-            Some(std::ptr::null_mut())
-        }
-        Ok(None) => None,
-        Err(payload) => {
-            let message = payload
-                .downcast_ref::<String>()
-                .cloned()
-                .or_else(|| payload.downcast_ref::<&str>().map(|s| (*s).to_owned()))
-                .unwrap_or_else(|| "native series codec panicked".into());
-            pyo3::panic::PanicException::new_err(message).restore(py);
-            Some(std::ptr::null_mut())
-        }
-    }
+    })
 }
