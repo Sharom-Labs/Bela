@@ -281,6 +281,35 @@ impl Evaluator<'_> {
         self.integral_limit(&period, prec, o)
     }
 
+    /// The value of an integrand at a point; `None` if it is infinite or
+    /// undefined there.
+    fn finite_value(
+        self,
+        func: &Expr,
+        prec: i64,
+        o: &mut Opts,
+    ) -> Result<Option<(Option<Mpf>, Option<Mpf>)>, Fail> {
+        let pending = kernel::build::deferred_error_pending();
+        let value = self.evalf_(func, prec, o);
+        if !pending {
+            match kernel::build::take_deferred_error() {
+                None => {}
+                Some(kernel::Error::ZeroDivision(_) | kernel::Error::InvalidArgument(_)) => {
+                    return Ok(None);
+                }
+                Some(error) => kernel::build::defer_error(error),
+            }
+        }
+        Ok(match value {
+            Ok(Res::Val(q)) => {
+                let finite = |m: &Option<Mpf>| m.as_ref().is_none_or(|m| !is_inf_nan(m));
+                (finite(&q.re) && finite(&q.im)).then_some((q.re, q.im))
+            }
+            Ok(Res::Zoo) | Err(Fail::Err(EvalfError::Value(_))) => None,
+            Err(error) => return Err(error),
+        })
+    }
+
     /// `do_integral(expr, prec, options)`. `samples` keeps what
     /// [`resolve_narrow_features`] needs from one working precision to the
     /// next.
@@ -409,10 +438,17 @@ impl Evaluator<'_> {
                 seen.borrow_mut().have[0] = true;
                 return Ok((Mpf::zero(), None));
             }
-            let (re, im) = match self.evalf_(&func, p, &mut inner)? {
-                Res::Val(q) => (q.re, q.im),
-                Res::Zoo => return Err(Fail::NotImpl),
-            };
+            // Beside a singular point, the argument of a function may need
+            // the digits of the distance to it: `1 + t` in `li(1 + t)`.
+            let mut value = self.finite_value(&func, p, &mut inner)?;
+            let distance = fastlog(Some(t)).to_i64().map_or(0, |size| -size);
+            if value.is_none() && distance > 0 {
+                inner.cache.clear();
+                inner.arithmetic.clear();
+                value = self.finite_value(&func, p.saturating_add(distance), &mut inner)?;
+            }
+            // An infinite value is none of the integral's.
+            let (re, im) = value.ok_or(Fail::NotImpl)?;
             seen.borrow_mut().add(&Seen {
                 have: [re.is_some(), im.is_some()],
                 max: [fastlog(re.as_ref()), fastlog(im.as_ref())],

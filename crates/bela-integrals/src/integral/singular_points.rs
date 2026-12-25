@@ -7,6 +7,7 @@ use crate::prelude::*;
 #[allow(unused_imports)]
 use bela_sets::prelude::*;
 
+use super::function_singularities::{Singularity, behavior, in_gamma_functions, never_zero};
 use super::poles::real_zeros;
 use crate::assume::{Fact, facts, is_number};
 use crate::error::Result;
@@ -29,6 +30,7 @@ const MOST_DERIVATIVES: i64 = 6;
 /// The registered search (see [`crate::integration::singular_points`]).
 pub(crate) fn find(c: &Context, f: &Expr, x: &Expr, limits: [&Expr; 2]) -> Singular {
     let unknown = || Singular::Points(vec![], false);
+    let f = &in_gamma_functions(c, f, x);
     let nodes = post_order(std::slice::from_ref(f));
     let other = |e: &Expr| c.free_symbols(e).iter().any(|s| s != x);
     let numbers = limits
@@ -45,50 +47,47 @@ pub(crate) fn find(c: &Context, f: &Expr, x: &Expr, limits: [&Expr; 2]) -> Singu
     found.flatten().unwrap_or_else(unknown)
 }
 
-/// The expressions at whose zeros `nodes` may be singular, and whether these
-/// are all.
-fn vanishing(c: &Context, x: &Expr, nodes: &[Expr]) -> Result<(Vec<Expr>, bool)> {
+/// What is singular in an integrand: the expressions at whose zeros it may
+/// be, the behavior of each function in it, and whether this is all.
+struct Candidates {
+    zeros: Vec<Expr>,
+    functions: Vec<(Expr, Vec<Singularity>)>,
+    all: bool,
+}
+
+fn vanishing(c: &Context, x: &Expr, nodes: &[Expr], ends: [&Expr; 2]) -> Result<Candidates> {
     let real = c.dummy(None, &[(Fact::Real, true)], None)?;
     let is_real = |e: &Expr| facts(&c.xreplace1(e, x, &real)).extended_real() == Some(true);
-    let (mut found, mut all) = (vec![], true);
+    let mut found = Candidates {
+        zeros: vec![],
+        functions: vec![],
+        all: true,
+    };
     for n in nodes.iter().filter(|n| *n != x && has(n, x)) {
         match n.node() {
             Node::Add(_) | Node::Mul(_) => {}
             Node::Pow([base, power]) if has(base, x) => {
                 let power = facts(power);
-                if power.integer() != Some(true) || power.nonnegative() != Some(true) {
-                    found.push(base.clone());
+                let smooth = power.integer() == Some(true) && power.nonnegative() == Some(true);
+                if !smooth && !never_zero(base) {
+                    found.zeros.push(base.clone());
                 }
             }
-            Node::Pow([base, _]) => all &= facts(base).nonzero() == Some(true),
-            Node::Func(kind, a) if a.len() == 1 => {
-                let u = &a[0];
-                match kind {
-                    Func::Exp | Func::Sin | Func::Cos | Func::Sinh | Func::Cosh => {}
-                    Func::Erf | Func::Erfc => {}
-                    Func::Atan | Func::Asinh | Func::Tanh | Func::Sech => all &= is_real(u),
-                    Func::Log => found.push(u.clone()),
-                    Func::Abs | Func::Sign => {
-                        found.push(u.clone());
-                        all &= is_real(u);
-                    }
-                    Func::Tan | Func::Sec => found.push(c.func_(Func::Cos, vec![u.clone()])),
-                    Func::Cot | Func::Csc => found.push(c.func_(Func::Sin, vec![u.clone()])),
-                    Func::Coth | Func::Csch => {
-                        found.push(u.clone());
-                        all &= is_real(u);
-                    }
-                    Func::Asin | Func::Acos | Func::Acosh | Func::Atanh => {
-                        found.push(c.sub_(u, &c.one()));
-                        found.push(c.add2_(u, &c.one()));
-                    }
-                    _ => all = false,
+            Node::Pow([base, _]) => found.all &= facts(base).nonzero() == Some(true),
+            Node::Func(..) => {
+                let behavior = behavior(c, n, x, ends, &is_real)?;
+                found.all &= behavior.complete;
+                for point in &behavior.points {
+                    found.zeros.push(point.vanishing.clone());
                 }
+                found.functions.push((n.clone(), behavior.points));
             }
-            _ => all = false,
+            _ => found.all = false,
         }
     }
-    Ok((found, all))
+    let mut seen = crate::hash::ExprSet::default();
+    found.zeros.retain(|e| seen.insert(e.clone()));
+    Ok(found)
 }
 
 /// The real zeros of `e` in the closed `domain`, and whether these are all.
@@ -170,42 +169,210 @@ fn multiplicity(c: &Context, u: &Expr, x: &Expr, p: &Expr) -> Result<Option<i64>
     Ok(None)
 }
 
-/// Whether the product `f` is integrable up to `p`, where the expressions
-/// `vanishing` are known to be zero: by the orders of its factors, without
-/// a test whether the constants of an expansion vanish.
-fn integrable_product(
-    c: &Context,
-    f: &Expr,
-    x: &Expr,
-    p: &Expr,
-    vanishing: &[Expr],
-) -> Result<Option<bool>> {
-    let mut order = c.zero();
-    for factor in c.make_mul_args(f) {
-        if !has(&factor, x) {
-            continue;
-        }
-        let (mut base, power) = c.as_base_exp(&factor);
-        if !is_number(&power) {
-            return Ok(None);
-        }
-        if let Node::Func(Func::Abs, a) = base.node() {
-            base = a[0].clone();
-        }
-        if vanishing.contains(&base) {
-            let Some(zeros) = multiplicity(c, &base, x, p)? else {
-                return Ok(None);
-            };
-            order = c.add2_(&order, &c.mul_(vec![c.int(zeros), power]));
-            continue;
-        }
-        let there = c.subs_(&base, x, p)?;
-        let there = facts(&there);
-        if there.zero() != Some(false) || there.finite() != Some(true) {
-            return Ok(None);
+/// An expression is as large as `t**power*log(t)**logs` at the distance `t`
+/// from a point, or at most as large if that isn't `exact`.
+struct Growth {
+    power: Expr,
+    logs: Expr,
+    exact: bool,
+}
+
+/// The growth of expressions at the point `p`, where those in `vanishing`
+/// are known to be zero.
+struct Local<'a> {
+    c: &'a Context,
+    x: &'a Expr,
+    p: &'a Expr,
+    vanishing: &'a [Expr],
+    functions: &'a [(Expr, Vec<Singularity>)],
+}
+
+impl Local<'_> {
+    /// The singularities at the point of the function `node`.
+    fn singular(&self, node: &Expr) -> Vec<&Singularity> {
+        let function = self.functions.iter().find(|(n, _)| n == node);
+        function.map_or(vec![], |(_, points)| {
+            let here = |s: &&Singularity| self.vanishing.contains(&s.vanishing);
+            points.iter().filter(here).collect()
+        })
+    }
+
+    fn regular(&self, exact: bool) -> Growth {
+        Growth {
+            power: self.c.zero(),
+            logs: self.c.zero(),
+            exact,
         }
     }
-    Ok(facts(&c.add2_(&c.re_(&order), &c.one())).positive())
+
+    /// By the orders of the factors and terms, without a test whether the
+    /// constants of an expansion vanish.
+    fn growth(&self, e: &Expr) -> Result<Option<Growth>> {
+        let c = self.c;
+        if !has(e, self.x) {
+            return Ok(Some(self.regular(facts(e).zero() == Some(false))));
+        }
+        if self.vanishing.contains(e) {
+            let zeros = multiplicity(c, e, self.x, self.p)?;
+            return Ok(zeros.map(|zeros| Growth {
+                power: c.int(zeros),
+                ..self.regular(true)
+            }));
+        }
+        match e.node() {
+            Node::Mul(factors) => {
+                let mut product = self.regular(true);
+                for factor in factors {
+                    let Some(next) = self.growth(factor)? else {
+                        return Ok(None);
+                    };
+                    product.power = c.add2_(&product.power, &next.power);
+                    product.logs = c.add2_(&product.logs, &next.logs);
+                    product.exact &= next.exact;
+                }
+                Ok(Some(product))
+            }
+            Node::Pow([base, power]) if is_number(power) => {
+                let Some(base) = self.growth(base)? else {
+                    return Ok(None);
+                };
+                // A bound of the base is none of its reciprocal.
+                if !base.exact && facts(power).nonnegative() != Some(true) {
+                    return Ok(None);
+                }
+                Ok(Some(Growth {
+                    power: c.mul_(vec![base.power, power.clone()]),
+                    logs: c.mul_(vec![base.logs, power.clone()]),
+                    exact: base.exact,
+                }))
+            }
+            Node::Add(terms) => {
+                let there = c.subs_(e, self.x, self.p)?;
+                let there = facts(&there);
+                if there.zero() == Some(false) && there.finite() == Some(true) {
+                    return Ok(Some(self.regular(true)));
+                }
+                let mut largest: Option<Growth> = None;
+                for term in terms {
+                    let Some(next) = self.growth(term)? else {
+                        return Ok(None);
+                    };
+                    let Some(before) = largest else {
+                        largest = Some(next);
+                        continue;
+                    };
+                    largest = match self.larger(&next, &before) {
+                        Some(std::cmp::Ordering::Greater) => Some(next),
+                        Some(std::cmp::Ordering::Less) => Some(before),
+                        // The leading terms may cancel.
+                        Some(std::cmp::Ordering::Equal) => Some(Growth {
+                            exact: false,
+                            ..before
+                        }),
+                        None => return Ok(None),
+                    };
+                }
+                Ok(largest)
+            }
+            Node::Func(Func::Abs, a) => self.growth(&a[0]),
+            _ => {
+                // The function has to be singular itself, not its argument.
+                let arguments = match e.node() {
+                    Node::Func(_, a) => &a[..],
+                    Node::Pow(a) => &a[..],
+                    _ => return Ok(None),
+                };
+                for argument in arguments.iter().filter(|a| has(a, self.x)) {
+                    if facts(&c.subs_(argument, self.x, self.p)?).finite() != Some(true) {
+                        return Ok(None);
+                    }
+                }
+                match &self.singular(e)[..] {
+                    [] => {
+                        let there = c.subs_(e, self.x, self.p)?;
+                        let there = facts(&there);
+                        if there.finite() != Some(true) {
+                            return Ok(None);
+                        }
+                        Ok(Some(self.regular(there.zero() == Some(false))))
+                    }
+                    [one] => {
+                        let zeros = multiplicity(c, &one.vanishing, self.x, self.p)?;
+                        Ok(zeros.map(|zeros| Growth {
+                            power: c.mul_(vec![c.int(zeros), one.power.clone()]),
+                            logs: one.logs.clone(),
+                            exact: one.exact,
+                        }))
+                    }
+                    _ => Ok(None),
+                }
+            }
+        }
+    }
+
+    /// Which is larger near the point.
+    fn larger(&self, p: &Growth, q: &Growth) -> Option<std::cmp::Ordering> {
+        use std::cmp::Ordering::{Equal, Greater, Less};
+        let c = self.c;
+        let sign = |e: Expr| {
+            let known = facts(&e);
+            match (known.zero(), known.positive(), known.negative()) {
+                (Some(true), ..) => Some(Equal),
+                (_, Some(true), _) => Some(Greater),
+                (.., Some(true)) => Some(Less),
+                _ => None,
+            }
+        };
+        match sign(c.sub_(&c.re_(&q.power), &c.re_(&p.power)))? {
+            Equal => sign(c.sub_(&c.re_(&p.logs), &c.re_(&q.logs))),
+            other => Some(other),
+        }
+    }
+
+    /// Whether the integral of `f` up to the point converges.
+    fn integrable(&self, f: &Expr) -> Result<Option<bool>> {
+        let c = self.c;
+        let Some(growth) = self.growth(f)? else {
+            return Ok(None);
+        };
+        let above = c.add2_(&c.re_(&growth.power), &c.one());
+        let above = facts(&above);
+        let converges = if above.zero() == Some(true) {
+            facts(&c.add2_(&c.re_(&growth.logs), &c.one())).negative()
+        } else {
+            above.positive()
+        };
+        Ok(converges.filter(|converges| *converges || growth.exact))
+    }
+
+    /// Whether only elementary functions are singular at the point: their
+    /// expansions are known.
+    fn elementary(&self) -> bool {
+        self.functions
+            .iter()
+            .filter(|(n, _)| !self.singular(n).is_empty())
+            .all(|(n, _)| {
+                matches!(
+                    n.node(),
+                    Node::Func(
+                        Func::Log
+                            | Func::Abs
+                            | Func::Sign
+                            | Func::Tan
+                            | Func::Cot
+                            | Func::Sec
+                            | Func::Csc
+                            | Func::Coth
+                            | Func::Csch
+                            | Func::Asin
+                            | Func::Acos
+                            | Func::Acosh
+                            | Func::Atanh,
+                        _
+                    )
+                )
+            })
+    }
 }
 
 /// `g` with `u` or `-u` for each `Abs(u)`, for small positive `t`.
@@ -384,7 +551,11 @@ fn search(c: &Context, f: &Expr, x: &Expr, nodes: &[Expr], [a, b]: [&Expr; 2]) -
         Some(false) => (b, a),
         None => return Ok(Singular::Points(vec![], false)),
     };
-    let (candidates, mut all) = vanishing(c, x, nodes)?;
+    let Candidates {
+        zeros: candidates,
+        functions,
+        mut all,
+    } = vanishing(c, x, nodes, [lo, hi])?;
     let real = c.dummy(None, &[(Fact::Real, true)], None)?;
     let domain = c.interval(lo, hi, false, false)?;
     // The points, each with the expressions that vanish there.
@@ -427,11 +598,18 @@ fn search(c: &Context, f: &Expr, x: &Expr, nodes: &[Expr], [a, b]: [&Expr; 2]) -
             continue;
         }
         let [left, right] = sides.map(|side| side.0 == Some(true));
-        let product = integrable_product(c, f, x, &p, &vanishing)?;
+        let local = Local {
+            c,
+            x,
+            p: &p,
+            vanishing: &vanishing,
+            functions: &functions,
+        };
+        let by_orders = local.integrable(f)?;
         for (_, right) in [(left, false), (right, true)].iter().filter(|side| side.0) {
-            let converges = match product {
-                Some(_) => product,
-                None => integrable(c, &beside(&p, *right)?, &t)?,
+            let converges = match by_orders {
+                None if local.elementary() => integrable(c, &beside(&p, *right)?, &t)?,
+                known => known,
             };
             match converges {
                 Some(true) => {}
