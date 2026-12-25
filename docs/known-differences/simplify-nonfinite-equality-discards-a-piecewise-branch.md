@@ -63,3 +63,15 @@ At `x=oo, k=0` the intended branch is 3, not 0. In the full expression,
 choose also `y=2, q=1, c=0`. The real coordinate is too small by 12 in
 the original and by 4 in the branch-literal mutation. Both bela
 interfaces retain the branch and pass the exact decomposition check.
+
+
+Replacing `Ne(x, 1)` with `(x < 1) | (x > 1)` in a Piecewise is also
+invalid for an unrestricted `x`. At `x = I` the unequality is true,
+while neither ordering is defined. Bela keeps the unequality.
+
+An oscillatory infinity can give a whole accumulation interval, not a
+real point. For instance `cos(-oo)` accumulates throughout `[-1,1]`.
+Comparing that object with `beta(2,o)` for symbolic odd `o` (which can
+include the pole `o = -1`) is not an ordinary real inequality. Bela
+keeps the Piecewise guard unresolved and declines its real inequality
+solver, where SymPy recurses.

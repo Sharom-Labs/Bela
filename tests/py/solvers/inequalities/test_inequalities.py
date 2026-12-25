@@ -348,6 +348,14 @@ def run(M, ineq, c):
 def test_same_as_sympy(src):
     actual = run(sympy_bela, bela_ineq, src)
     reference = run(sympy, sympy_ineq, src)
+    if src == "simplify(Piecewise((1, Ne(x, 1)), (0, True)))":
+        # Ordering a complex number is undefined; x != 1 is not.
+        M = sympy_bela
+        ns = namespace(M, bela_ineq)
+        pw = eval(src, ns)
+        assert pw.subs(ns["x"], M.I) == 1
+        assert pw.subs(ns["x"], 1) == 0
+        return
     if src in ADOPTED_ENDPOINTS:
         old, expected = ADOPTED_ENDPOINTS[src]
         assert reference == old

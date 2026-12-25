@@ -356,6 +356,20 @@ RECURSIONS["integrate(erfi(I)**x,(x,0,1))"] = (
     "Add(Mul(Pow(log(erfi(I)), Integer(-1)), erfi(I)), "
     "Mul(Integer(-1), Pow(log(erfi(I)), Integer(-1))))"
 )
+# cos(-oo) is an accumulation interval, not a real point. The symbolic
+# relation remains held; real-inequality solving cannot order its operands.
+_BETA_OSCILLATION = 'beta(2,Symbol("o",odd=True)),cos(-oo)'
+ACCUMULATION_RELATIONS = {}
+ACCUMULATION_RELATIONS[f"simplify(Piecewise((0,Ne({_BETA_OSCILLATION})),(1,True)))"] = (
+    "Piecewise(ExprCondPair(Integer(0), Unequality(beta(Integer(2), "
+    "Symbol('o', odd=True)), AccumulationBounds(Integer(-1), Integer(1)))), "
+    "ExprCondPair(Integer(1), true))"
+)
+for relation in ("Eq", "Ne"):
+    ACCUMULATION_RELATIONS[
+        f'solve_univariate_inequality({relation}({_BETA_OSCILLATION}),Symbol("o",odd=True),relational=False)'
+    ] = "ERR NotImplementedError"
+
 # The intersection of the two is not known, and so nor is its measure. SymPy
 # fails to compare the ends, for a real x as well.
 UNKNOWN_MEASURES = {
@@ -415,6 +429,10 @@ def test_same_as_sympy(src, stored_sympy_reference):
     if src in SINGULAR_TAYLOR_POINTS:
         assert expected == SINGULAR_TAYLOR_POINTS[src]
         expected = "ERR PoleError"
+    if src in ACCUMULATION_RELATIONS:
+        assert expected == "ERR RecursionError"
+        assert run(sympy_bela, src) == ACCUMULATION_RELATIONS[src]
+        return
     if src in RECURSIONS:
         assert expected == "ERR RecursionError"
         assert run(sympy_bela, src) == RECURSIONS[src]
