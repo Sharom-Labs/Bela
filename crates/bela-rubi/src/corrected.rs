@@ -31,6 +31,55 @@ fn rule(parts: &[&str]) -> &'static str {
     rule
 }
 
+/// A rule by its section and number, as in `just/rubi/corrections.toml`.
+fn numbered(section: &str, number: usize) -> &'static str {
+    let section = format!("/{section} ");
+    RULES
+        .lines()
+        .skip_while(|l| !(l.starts_with("(* section ") && l.contains(&section)))
+        .skip(1)
+        .filter(|l| l.starts_with("SetDelayed[Int["))
+        .nth(number - 1)
+        .unwrap()
+}
+
+/// The derivative of what one use of the rule makes of the integral of `f`,
+/// where the derivative of an integral that is left is its integrand. `None`
+/// if the rule doesn't apply. The functions stay as they are in `f`.
+fn derivative_of_one_step(c: &Context, rule: &str, f: &Expr, x: &Expr) -> Option<Expr> {
+    let mut s = with_powers(c, rule);
+    let inert = crate::inert::deactivate_all(c, f, x).unwrap();
+    // The guards are evaluated inside of an integral only.
+    crate::shared::enter(&mut s, &inert);
+    let args = [Value::Expr(inert), Value::Expr(x.clone())];
+    let answer = s.apply_definition_sources("Int", &args).unwrap()?;
+    let (mut closed, mut left) = (vec![], vec![]);
+    assert!(crate::leftover::collect(&mut s, &answer, &c.one(), &mut closed, &mut left).unwrap());
+    let closed = crate::trig::activate(c, &c.add(closed).unwrap()).unwrap();
+    let mut slope = vec![c.diff1(&closed, x).unwrap()];
+    for (integral, factors) in left {
+        let factor = crate::trig::activate(c, &c.add(factors).unwrap()).unwrap();
+        assert_zero(c, &c.diff1(&factor, x).unwrap(), x);
+        let integrand = match integral {
+            // `Subst[Int[g, x], x, u]`
+            Value::Call(_, args) if args.len() == 3 => {
+                let Value::Call(_, inner) = &args[0] else {
+                    panic!("not an integral");
+                };
+                let g = s.native_expression(&inner[0]).unwrap();
+                let u = s.native_expression(&args[2]).unwrap();
+                let u = crate::trig::activate(c, &u).unwrap();
+                let there = c.xreplace1(&g, x, &u);
+                c.mul(vec![there, c.diff1(&u, x).unwrap()]).unwrap()
+            }
+            Value::Call(_, args) => s.native_expression(&args[0]).unwrap(),
+            _ => panic!("not an integral"),
+        };
+        slope.push(c.mul(vec![factor, integrand]).unwrap());
+    }
+    Some(crate::trig::activate(c, &c.add(slope).unwrap()).unwrap())
+}
+
 fn parse(c: &Context, e: &str) -> Expr {
     bela_parsing::sympy::parse_expr(c, e).unwrap()
 }
@@ -110,4 +159,86 @@ fn a_logarithm_times_powers_of_the_arccotangent() {
     }
     slope.push(c.mul(vec![c.integer(-1), f]).unwrap());
     assert_zero(&c, &c.add(slope).unwrap(), &x);
+}
+
+/// 4.1.9 #35 and #36, with a free factor that isn't 1. They need `n2 = 2 n`.
+#[test]
+fn free_factors_of_powers_of_the_cotangent() {
+    bela_engine::install_all();
+    let c = Context::new();
+    let x = c.symbol("x");
+    for (number, inside, f, other) in [
+        (
+            35,
+            "Sin",
+            "cot(x)**3*(2 + 5*sin(x)**2 + 7*sin(x)**4)",
+            "cot(x)**3*(2 + 5*sin(x) + 7*sin(x)**2)",
+        ),
+        (
+            36,
+            "Cos",
+            "tan(x)**3*(2 + 5*cos(x)**2 + 7*cos(x)**4)",
+            "tan(x)**3*(2 + 5*cos(x) + 7*cos(x)**2)",
+        ),
+    ] {
+        let factor = format!("FreeFactors[{inside}[Plus[d,Times[e,x]]],x]");
+        let text = numbered("4.1.9", number);
+        assert!(text.contains(&factor));
+        let text = text.replace(&factor, "3");
+        let f = parse(&c, f);
+        let slope = derivative_of_one_step(&c, &text, &f, &x).unwrap();
+        assert_zero(&c, &c.sub(&slope, &f).unwrap(), &x);
+        assert!(derivative_of_one_step(&c, &text, &parse(&c, other), &x).is_none());
+    }
+}
+
+/// 4.5.1.2 #40, where `a` isn't 1.
+#[test]
+fn powers_of_the_cosecant_and_one_plus_it() {
+    bela_engine::install_all();
+    let c = Context::new();
+    let x = c.symbol("x");
+    for f in [
+        "(2 + 2*csc(x))**(1/3)*(-csc(x))**(1/3)",
+        "(3 - 3*csc(x))**(1/3)*csc(x)**(1/4)",
+    ] {
+        let f = parse(&c, f);
+        let slope = derivative_of_one_step(&c, numbered("4.5.1.2", 40), &f, &x).unwrap();
+        assert_zero(&c, &c.sub(&slope, &f).unwrap(), &x);
+    }
+}
+
+/// 4.7.1 #6, which had the left side of #5, for the secant.
+#[test]
+fn powers_of_the_cosecant_and_the_sine() {
+    bela_engine::install_all();
+    let c = Context::new();
+    let x = c.symbol("x");
+    let rule = numbered("4.7.1", 6);
+    let f = parse(&c, "cos(x)*csc(x)**(1/3)*sqrt(sin(x))");
+    let slope = derivative_of_one_step(&c, rule, &f, &x).unwrap();
+    assert_zero(&c, &c.sub(&slope, &f).unwrap(), &x);
+    let secant = parse(&c, "sin(x)*sec(x)**(1/3)*sqrt(cos(x))");
+    assert!(derivative_of_one_step(&c, rule, &secant, &x).is_none());
+}
+
+/// 4.7.4 #32 and #33 need `m + p = 1` and divide by `n + p + 1`.
+#[test]
+fn powers_of_the_sine_of_the_double_angle() {
+    bela_engine::install_all();
+    let c = Context::new();
+    let x = c.symbol("x");
+    for (number, one, other) in [(32, "cos", "sin"), (33, "sin", "cos")] {
+        let rule = numbered("4.7.4", number);
+        let double = "sqrt(sin(2*x))";
+        let f = parse(&c, &format!("sqrt({one}(x))*({other}(x))**(1/3)*{double}"));
+        let slope = derivative_of_one_step(&c, rule, &f, &x).unwrap();
+        assert_zero(&c, &c.sub(&slope, &f).unwrap(), &x);
+        for f in [
+            format!("sqrt({one}(x))*{double}/{other}(x)**(3/2)"),
+            format!("sqrt({one}(x))*({other}(x))**(1/3)/sin(2*x)**(3/2)"),
+        ] {
+            assert!(derivative_of_one_step(&c, rule, &parse(&c, &f), &x).is_none());
+        }
+    }
 }

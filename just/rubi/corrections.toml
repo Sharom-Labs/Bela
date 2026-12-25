@@ -543,26 +543,26 @@ after = '''
 [[correction]]
 file = "4.1.9 trig^m (a+b sin^n+c sin^(2 n))^p"
 rule = 35
-reason = "The result assumes n2 = 2*n."
+reason = "The result assumes n2 = 2*n, and the integrand is divided by x^m: g^(1-m)."
 before = '''
   g^(m+1)/e \[Star] Subst[Int[(1-g^2*x^2)^((m-1)/2)*(a+b*(f*g*x)^n+c*(f*g*x)^(2*n))^p/x^m,x],x,Sin[d+e*x]/g]] /;
 FreeQ[{a,b,c,d,e,f,n},x] && IntegerQ[(m-1)/2] && IntegerQ[2*p]
 '''
 after = '''
-  g^(m+1)/e*Subst[Int[(1-g^2*x^2)^((m-1)/2)*(a+b*(f*g*x)^n+c*(f*g*x)^(2*n))^p/x^m,x],x,Sin[d+e*x]/g]] /;
+  g^(1-m)/e*Subst[Int[(1-g^2*x^2)^((m-1)/2)*(a+b*(f*g*x)^n+c*(f*g*x)^(2*n))^p/x^m,x],x,Sin[d+e*x]/g]] /;
 FreeQ[{a,b,c,d,e,f,n},x] && EqQ[n2,2*n] && IntegerQ[(m-1)/2] && IntegerQ[2*p]
 '''
 
 [[correction]]
 file = "4.1.9 trig^m (a+b sin^n+c sin^(2 n))^p"
 rule = 36
-reason = "The result assumes n2 = 2*n."
+reason = "The result assumes n2 = 2*n, and the integrand is divided by x^m: g^(1-m)."
 before = '''
   -g^(m+1)/e \[Star] Subst[Int[(1-g^2*x^2)^((m-1)/2)*(a+b*(f*g*x)^n+c*(f*g*x)^(2*n))^p/x^m,x],x,Cos[d+e*x]/g]] /;
 FreeQ[{a,b,c,d,e,f,n},x] && IntegerQ[(m-1)/2] && IntegerQ[2*p]
 '''
 after = '''
-  -g^(m+1)/e*Subst[Int[(1-g^2*x^2)^((m-1)/2)*(a+b*(f*g*x)^n+c*(f*g*x)^(2*n))^p/x^m,x],x,Cos[d+e*x]/g]] /;
+  -g^(1-m)/e*Subst[Int[(1-g^2*x^2)^((m-1)/2)*(a+b*(f*g*x)^n+c*(f*g*x)^(2*n))^p/x^m,x],x,Cos[d+e*x]/g]] /;
 FreeQ[{a,b,c,d,e,f,n},x] && EqQ[n2,2*n] && IntegerQ[(m-1)/2] && IntegerQ[2*p]
 '''
 
@@ -601,6 +601,17 @@ before = '''
 '''
 after = '''
   -g/e * Subst[Int[(1-g^2*x^2)^((m-2*n*p-1)/2)*ExpandToSum[c*(g*x)^(2*n)+b*(g*x)^n*(1-g^2*x^2)^(n/2)+a*(1-g^2*x^2)^n,x]^p,x],x,Cos[d+e*x]/g]] /;
+'''
+
+[[correction]]
+file = "4.5.1.2 (d sec)^n (a+b sec)^m"
+rule = 40
+reason = "The power of a is n-2, as in rule 39."
+before = '''
+  -(-a*d/b)^n*Cot[e+f*x]/(a^(n-1)*f*Sqrt[a+b*Csc[e+f*x]]*Sqrt[a-b*Csc[e+f*x]]) \[Star]
+'''
+after = '''
+  -(-a*d/b)^n*Cot[e+f*x]/(a^(n-2)*f*Sqrt[a+b*Csc[e+f*x]]*Sqrt[a-b*Csc[e+f*x]]) \[Star]
 '''
 
 [[correction]]
@@ -702,25 +713,36 @@ Int[cot[d_.+e_.*x_]^m_.*(a_+b_.*csc[d_.+e_.*x_]^n_+c_.*csc[d_.+e_.*x_]^n2_.)^p_.
 '''
 
 [[correction]]
+file = "4.7.1 Sine normalization rules"
+rule = 6
+reason = "The rule is for the cosecant and the sine; it had the left side of rule 5."
+before = '''
+Int[u_*(c_.*sec[a_.+b_.*x_])^m_.*(d_.*cos[a_.+b_.*x_])^n_.,x_Symbol] :=
+'''
+after = '''
+Int[u_*(c_.*csc[a_.+b_.*x_])^m_.*(d_.*sin[a_.+b_.*x_])^n_.,x_Symbol] :=
+'''
+
+[[correction]]
 file = "4.7.4 (c trig)^m (d trig)^n"
 rule = 32
-reason = "The result is right for m+p-1 = 0."
+reason = "The result is right for m+p-1 = 0, and it divides by n+p+1."
 before = '''
 FreeQ[{a,b,c,d,e,f,g,m,n,p},x] && EqQ[b*c-a*d,0] && EqQ[d/b,2] && Not[IntegerQ[p]] && EqQ[m+p+1,0]
 '''
 after = '''
-FreeQ[{a,b,c,d,e,f,g,m,n,p},x] && EqQ[b*c-a*d,0] && EqQ[d/b,2] && Not[IntegerQ[p]] && EqQ[m+p-1,0]
+FreeQ[{a,b,c,d,e,f,g,m,n,p},x] && EqQ[b*c-a*d,0] && EqQ[d/b,2] && Not[IntegerQ[p]] && EqQ[m+p-1,0] && NeQ[n+p+1,0]
 '''
 
 [[correction]]
 file = "4.7.4 (c trig)^m (d trig)^n"
 rule = 33
-reason = "The result is right for m+p-1 = 0."
+reason = "The result is right for m+p-1 = 0, and it divides by n+p+1."
 before = '''
 FreeQ[{a,b,c,d,e,f,g,m,n,p},x] && EqQ[b*c-a*d,0] && EqQ[d/b,2] && Not[IntegerQ[p]] && EqQ[m+p+1,0]
 '''
 after = '''
-FreeQ[{a,b,c,d,e,f,g,m,n,p},x] && EqQ[b*c-a*d,0] && EqQ[d/b,2] && Not[IntegerQ[p]] && EqQ[m+p-1,0]
+FreeQ[{a,b,c,d,e,f,g,m,n,p},x] && EqQ[b*c-a*d,0] && EqQ[d/b,2] && Not[IntegerQ[p]] && EqQ[m+p-1,0] && NeQ[n+p+1,0]
 '''
 
 [[correction]]
