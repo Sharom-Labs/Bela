@@ -13,13 +13,14 @@ import pytest
 import slots
 
 
-def test_slot_environment_overrides_a_foreign_compiler_wrapper(monkeypatch):
+def test_local_budget_preserves_a_configured_compiler_wrapper(monkeypatch):
     monkeypatch.setenv("RUSTC_WRAPPER", "sccache")
-    assert slots.environment(1)["RUSTC_WRAPPER"] == ""
+    assert slots.environment(1)["RUSTC_WRAPPER"] == "sccache"
 
 
 @pytest.mark.parametrize("k", [1, 2, 5])
 def test_slot_environment_limits_nested_pools(k, monkeypatch):
+    monkeypatch.setenv("CARGO_BUILD_JOBS", "64")
     for key in ("BELA_THREADS", "RAYON_NUM_THREADS", "OMP_NUM_THREADS"):
         monkeypatch.setenv(key, "64")
     monkeypatch.delenv("RUST_TEST_THREADS", raising=False)  # a cap, kept if set

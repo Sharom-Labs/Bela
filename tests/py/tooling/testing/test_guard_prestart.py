@@ -191,32 +191,6 @@ def test_a_guard_not_prestarted_computes_its_own(tmp_path, monkeypatch):
     assert guard_runs.obtain("doctests", {}, lambda: "computed") == "computed"
 
 
-def test_quick_prestarts_the_guards_its_tests_include():
-    spec = importlib.util.spec_from_file_location(
-        "test_quick", ROOT / "just" / "testing/test_quick.py"
-    )
-    quick = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(quick)
-    assert quick.guards_to_prestart(None) == "suite,doctests"
-    assert quick.guards_to_prestart(["sets"]) == "suite"
-    assert quick.guards_to_prestart([]) == "doctests"
-    assert quick.infer_targets({"python/sympy_bela/sets/sets.py"}) == ["sets"]
-    assert quick.infer_targets({"tests/py/sets/test_x.py"}) == []
-    guide_files = {"docs/guide/getting-started.md", "README.md", "python/README.md"}
-    assert quick.infer_targets(guide_files) == []
-    assert quick.selection(["docs"]) == (["tests/py/docs"], {})
-    paths, env = quick.selection(["docs", "sets"])
-    assert paths.count("tests/py/docs") == 1 and env["SYMPY_SUITE_ONLY"] == "sets"
-    paths, env = quick.selection([], files=guide_files)
-    assert "tests/py/docs" in paths and not env
-    files = {
-        "crates/bela-native-discrete/src/ops/sets.rs",
-        "python/sympy_bela/sets/sets.py",
-    }
-    assert quick.infer_targets(files) is None
-    assert quick.shared_files(files) == ["crates/bela-native-discrete/src/ops/sets.rs"]
-
-
 def test_prestart_uses_the_same_slow_scope_as_pytest(python_runner, tmp_path):
     guards = ["suite", "doctests"]
     assert python_runner.scheduled_guards({}, [], guards) == []

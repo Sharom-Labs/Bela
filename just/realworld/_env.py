@@ -98,7 +98,7 @@ def create(*, allow_internet=False, env: Path = ENV) -> dict:
     offline = [] if allow_internet else ["--offline"]
     env.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="wheel-", dir=env.parent) as scratch:
-        with slots.lane_build_allot(2, "realworld checkout wheel") as (jobs, permit):
+        with slots.build_allot(2, "realworld checkout wheel") as (jobs, _):
             commit = _clean_commit()
             build_env = slots.environment(jobs)
             build_env["CARGO_TARGET_DIR"] = str(ROOT / "target")
@@ -111,20 +111,19 @@ def create(*, allow_internet=False, env: Path = ENV) -> dict:
             )
             if _clean_commit() != commit:
                 raise SystemExit("The checkout changed during the build; run `just realworld env` again.")
-            permit.release()
-            [wheel] = Path(scratch).glob("*.whl")
-            subprocess.run(
-                ["uv", "venv", "--clear", "--python", PYTHON, "--python-preference", "only-managed", *offline, str(env)],
-                check=True,
-            )
-            subprocess.run(
-                ["uv", "pip", "install", *offline, "--python", str(python(env)), str(wheel), *PACKAGES],
-                check=True,
-            )
-            frozen = subprocess.run(
-                ["uv", "pip", "freeze", "--python", str(python(env))],
-                check=True, capture_output=True, text=True,
-            ).stdout.splitlines()
+        [wheel] = Path(scratch).glob("*.whl")
+        subprocess.run(
+            ["uv", "venv", "--clear", "--python", PYTHON, "--python-preference", "only-managed", *offline, str(env)],
+            check=True,
+        )
+        subprocess.run(
+            ["uv", "pip", "install", *offline, "--python", str(python(env)), str(wheel), *PACKAGES],
+            check=True,
+        )
+        frozen = subprocess.run(
+            ["uv", "pip", "freeze", "--python", str(python(env))],
+            check=True, capture_output=True, text=True,
+        ).stdout.splitlines()
         metadata = {
             "wheel": wheel.name,
             "wheel_sha256": hashlib.sha256(wheel.read_bytes()).hexdigest(),

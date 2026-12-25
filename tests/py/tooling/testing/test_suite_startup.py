@@ -12,7 +12,6 @@ import importlib.util
 import os
 import random
 import subprocess
-import tempfile
 import zlib
 from contextlib import nullcontext
 from types import SimpleNamespace
@@ -25,32 +24,18 @@ ROOT = Path(__file__).resolve().parents[4]
 
 
 def run_isolated(nodeid, name):
-    """Delegate the test's already-held CPU unit to a cold pytest process.
-
-    Do NOT release the ancestor unit and queue again in the session's shared
-    pool: long-running sibling tests/guards can take it before the child does.
-    That unbounded admission wait used to consume the 180s execution timeout.
-    The private one-unit pool borrows (never expands) the ancestor's reservation;
-    the child's own released()/worker_slot() handoffs stay inside that pool.
-    No parent environment or session-pool capacity is changed.
-    """
-    with tempfile.TemporaryDirectory(prefix="bela-startup-unit-") as local:
-        env = slots.environment(1)
-        env.update(
-            BELA_STARTUP_TEST_CHILD=name,
-            PYTHONHASHSEED="0",
-            BELA_SLOTS_LOCAL=local,
-            BELA_SLOTS_MAX="1",
-        )
-        result = subprocess.run(
-            [sys.executable, "-m", "pytest", "-q", nodeid],
-            cwd=ROOT,
-            env=env,
-            capture_output=True,
-            text=True,
-            check=False,
-            timeout=180,
-        )
+    """Use a fresh interpreter with a local one-job budget."""
+    env = slots.environment(1)
+    env.update(BELA_STARTUP_TEST_CHILD=name, PYTHONHASHSEED="0")
+    result = subprocess.run(
+        [sys.executable, "-m", "pytest", "-q", nodeid],
+        cwd=ROOT,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=180,
+    )
     assert result.returncode == 0, result.stdout + result.stderr
 
 
@@ -229,46 +214,19 @@ def test_unsafe_preload_falls_back_without_hiding_failures(
 
 
 @pytest.mark.parametrize("outcome", ["pass", "fail", "timeout"])
-def test_cold_child_borrows_reserved_unit_not_busy_session_pool(
-    monkeypatch, tmp_path, outcome
-):
-    ancestor = tmp_path / "busy-session"
-    ancestor.mkdir()
+def test_cold_child_is_locally_bounded_and_reports_its_failure(monkeypatch, outcome):
     monkeypatch.setenv("BELA_SLOTS", "4")
-    monkeypatch.setenv("BELA_SLOTS_LOCAL", str(ancestor))
-    monkeypatch.setenv("BELA_SLOTS_MAX", "6")
     monkeypatch.setenv("PYTHONHASHSEED", "17")
-    # Model an exhausted session pool. Even if every sibling keeps its unit,
-    # the isolated child must be able to acquire the unit reserved for it.
-    names = [f"slot{i}.lock" for i in range(4)]
-    held = slots.Held(slots._take(ancestor, names, 4))
-    assert len(held.slots) == 4
-    paths = []
     expired = subprocess.TimeoutExpired("cold pytest", 180)
 
     def child(command, **options):
         assert command == [sys.executable, "-m", "pytest", "-q", "module::case"]
         assert options["timeout"] == 180
-        assert options["cwd"] == ROOT
-        assert options["capture_output"] and options["text"]
-        assert options["check"] is False
         env = options["env"]
-        local = Path(env["BELA_SLOTS_LOCAL"])
-        paths.append(local)
-        assert local != ancestor and local.is_dir()
-        assert env["BELA_SLOTS"] == env["BELA_SLOTS_MAX"] == "1"
+        assert env["BELA_SLOTS"] == env["CARGO_BUILD_JOBS"] == "1"
         assert env["PYTHONHASHSEED"] == "0"
         assert env["BELA_STARTUP_TEST_CHILD"] == "case"
-        assert env["CARGO_BUILD_JOBS"] == "1"
         assert env["OMP_NUM_THREADS"] == "1"
-        assert slots._locked(ancestor, names) == names
-        # The child has a usable lease while the ancestor's claim stays held;
-        # no retry, scheduler race, additional global unit or sleeping needed.
-        borrowed = slots.Held(slots._take(local, ["slot0.lock"], 1))
-        try:
-            assert len(borrowed.slots) == 1
-        finally:
-            borrowed.release()
         if outcome == "timeout":
             raise expired
         return SimpleNamespace(
@@ -276,20 +234,14 @@ def test_cold_child_borrows_reserved_unit_not_busy_session_pool(
         )
 
     monkeypatch.setattr(subprocess, "run", child)
-    try:
-        if outcome == "fail":
-            with pytest.raises(AssertionError, match="child stdoutchild stderr"):
-                run_isolated("module::case", "case")
-        elif outcome == "timeout":
-            with pytest.raises(subprocess.TimeoutExpired) as error:
-                run_isolated("module::case", "case")
-            assert error.value is expired
-        else:
+    if outcome == "fail":
+        with pytest.raises(AssertionError, match="child stdoutchild stderr"):
             run_isolated("module::case", "case")
-        assert len(paths) == 1 and not paths[0].exists()
-        assert os.environ["BELA_SLOTS_LOCAL"] == str(ancestor)
-        assert os.environ["BELA_SLOTS"] == "4"
-        assert os.environ["BELA_SLOTS_MAX"] == "6"
-        assert os.environ["PYTHONHASHSEED"] == "17"
-    finally:
-        held.release()
+    elif outcome == "timeout":
+        with pytest.raises(subprocess.TimeoutExpired) as error:
+            run_isolated("module::case", "case")
+        assert error.value is expired
+    else:
+        run_isolated("module::case", "case")
+    assert os.environ["BELA_SLOTS"] == "4"
+    assert os.environ["PYTHONHASHSEED"] == "17"

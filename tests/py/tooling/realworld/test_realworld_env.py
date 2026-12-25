@@ -1,44 +1,46 @@
-"""The benchmark wheel build must not seize a merge gate's build permit."""
+"""A real-world checkout build records its origin and is offline by default."""
 
+import hashlib
 from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
+
 from just import slots
 from just.realworld import _env
-from just.runtime import _slots_build
 
 
-def test_checkout_wheel_keeps_gate_permit_free_with_inherited_priority(
-    tmp_path, monkeypatch
-):
-    for key in ("BELA_SLOTS", "BELA_SLOTS_LOCAL", _slots_build.HELD):
-        monkeypatch.delenv(key, raising=False)
-    monkeypatch.setenv("BELA_BUILD_PRIORITY", "1")
-    monkeypatch.setenv("BELA_SLOTS_PRIORITY", "1")
-    monkeypatch.setenv("BELA_WAIT_LOG", "")
-    monkeypatch.setattr(slots, "DIR", tmp_path / "cpu")
+@pytest.mark.parametrize("allow_internet", [False, True])
+def test_checkout_wheel_records_provenance(tmp_path, monkeypatch, allow_internet):
     monkeypatch.setattr(slots, "TOTAL", 4)
-    monkeypatch.setattr(slots, "_memory_low", lambda: False)
-    monkeypatch.setattr(_slots_build, "DIR", tmp_path / "build")
     monkeypatch.setattr(_env, "_clean_commit", lambda: "benchmark commit")
+    monkeypatch.delenv("CARGO_NET_OFFLINE", raising=False)
+    commands = []
 
     def subprocess_run(command, **kwargs):
+        commands.append(command[:3])
+        if command[:3] != ["uv", "pip", "freeze"]:
+            assert ("--offline" in command) is not allow_internet
         if command[:2] == ["uv", "build"]:
-            assert not slots.priority_pending()
-            # Compete as a separate priority build, with the benchmark live.
-            with monkeypatch.context() as gate:
-                gate.setenv("BELA_BUILD_PRIORITY", "1")
-                gate.setenv("BELA_SLOTS_PRIORITY", "1")
-                gate.delenv(_slots_build.HELD)
-                gate.delenv("BELA_SLOTS")
-
-                with slots.build_lock("real merge gate"):
-                    assert slots.priority_pending()
+            env = kwargs["env"]
+            assert env["CARGO_BUILD_JOBS"] == "2"
+            assert (env.get("CARGO_NET_OFFLINE") == "true") is not allow_internet
             path = Path(command[command.index("--out-dir") + 1])
             (path / "benchmark.whl").write_bytes(b"test wheel")
         elif command[:2] == ["uv", "venv"]:
             Path(command[-1]).mkdir(parents=True)
-        return SimpleNamespace(stdout="")
+        return SimpleNamespace(stdout="sympy-bela==0.1.0\n")
 
     monkeypatch.setattr(_env, "subprocess", SimpleNamespace(run=subprocess_run))
-    assert _env.create(env=tmp_path / "env")["source_commit"] == "benchmark commit"
+    env = tmp_path / "env"
+    metadata = _env.create(env=env, allow_internet=allow_internet)
+    assert _env.record(_env.python(env)) == metadata
+    assert metadata["source_commit"] == "benchmark commit"
+    assert metadata["wheel_sha256"] == hashlib.sha256(b"test wheel").hexdigest()
+    assert metadata["packages"] == ["sympy-bela==0.1.0"]
+    assert commands == [
+        ["uv", "build", "--wheel"],
+        ["uv", "venv", "--clear"],
+        ["uv", "pip", "install"],
+        ["uv", "pip", "freeze"],
+    ]

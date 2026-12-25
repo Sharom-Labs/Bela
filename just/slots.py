@@ -25,9 +25,13 @@ def limit_threads(env):
 
 
 def environment(jobs, env=None):
-    env = (os.environ if env is None else env).copy()
-    env.setdefault("CARGO_BUILD_JOBS", str(jobs))
+    env = limit_threads(os.environ if env is None else env)
+    env["BELA_SLOTS"] = str(jobs)
+    env["CARGO_BUILD_JOBS"] = str(jobs)
     env.setdefault("RUST_TEST_THREADS", str(jobs))
+    # These children are not enrolled in the caller's make/Cargo jobserver.
+    for key in ("CARGO_MAKEFLAGS", "MAKEFLAGS", "MFLAGS"):
+        env.pop(key, None)
     return env
 
 
@@ -66,6 +70,12 @@ def build_allot(want=None, label="build", **kwargs):
         yield jobs, 0.0
 
 
+def run(command, *, env=None, want=1, **kwargs):
+    """Run a locally budgeted subprocess, preserving subprocess results and exceptions."""
+    with allot(want) as jobs:
+        return subprocess.run(command, env=environment(jobs, env), **kwargs)
+
+
 if __name__ == "__main__":
     import argparse
 
@@ -75,4 +85,5 @@ if __name__ == "__main__":
     parser.add_argument("command", nargs=argparse.REMAINDER)
     args = parser.parse_args()
     command = args.command[1:] if args.command[:1] == ["--"] else args.command
-    sys.exit(subprocess.call(command, env=environment(args.n)))
+    with allot(args.n) as jobs:
+        sys.exit(subprocess.call(command, env=environment(jobs)))

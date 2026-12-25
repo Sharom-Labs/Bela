@@ -324,16 +324,6 @@ def doctest_results(directory: Path) -> dict:
     return {d["id"]: d for d in result["docstrings"]}
 
 
-def _lock(path: Path):
-    if str(ROOT / "just") not in sys.path:
-        sys.path.insert(0, str(ROOT / "just"))
-    from just.runtime._slots_lock import lock
-
-    f = open(path, "a+b")  # noqa: SIM115 - held for the run's lifetime
-    lock(f, 0.05)
-    return f
-
-
 def _run(name, params, compute, mode):
     from guard_cache import cached_run
 
@@ -364,9 +354,10 @@ def run_prestarted(
     write its result (or the runner's failure) for the fixture."""
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True)
-    held = _lock(directory / f"{name}.lock")
-    try:
-        (directory / f"{name}.started").write_text(json.dumps(params))
+    from reference_cache import atomic_json, locked
+
+    with locked(directory / f"{name}.lock"):
+        atomic_json(directory / f"{name}.started", params)
         try:
             record = {
                 "params": params,
@@ -387,11 +378,7 @@ def run_prestarted(
                 "error": f"{type(e).__name__}: {e}",
                 "output": "",
             }
-        from reference_cache import atomic_json
-
         atomic_json(directory / f"{name}.result.json", record)
-    finally:
-        held.close()  # releases the lock
 
 
 # How long a fixture waits for a prestarted run to begin (it starts with the
@@ -422,11 +409,14 @@ def obtain(name: str, params: dict, compute, *, mode="live"):
     if json.loads(started.read_text()) != params:
         # Not this session's options (never from just test): run it here.
         return _run(name, params, compute, mode)
-    _lock(directory / f"{name}.lock").close()  # waits for the run to end
-    try:
-        record = json.loads((directory / f"{name}.result.json").read_text())
-    except (OSError, ValueError) as e:
-        raise GuardRunError(f"the prestarted {name} guard run died: {e}") from e
+    from reference_cache import locked
+
+    # Wait for the producer to finish or die, then read the committed record.
+    with locked(directory / f"{name}.lock"):
+        try:
+            record = json.loads((directory / f"{name}.result.json").read_text())
+        except (OSError, ValueError) as e:
+            raise GuardRunError(f"the prestarted {name} guard run died: {e}") from e
     if not record["ok"]:
         raise GuardRunError(record["error"], record["output"])
     return record["value"]

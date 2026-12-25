@@ -42,8 +42,6 @@ import os
 import subprocess
 import time
 
-from just.runtime import _slots_log
-
 ROOT = Path(__file__).resolve().parents[2]
 UV = ["uv", "run", "--no-sync"]
 DIFF_BASE: str | None = None
@@ -204,10 +202,7 @@ def main() -> None:
         print(f"pre-merge: {name}", flush=True)
         started = time.monotonic()
         code = subprocess.run(command, cwd=ROOT, check=False).returncode
-        # Each step's wall time goes to the slot log (`just slots report`).
-        _slots_log.record(
-            "step", f"pre-merge {name}", 0.0, time.monotonic() - started, code=code
-        )
+        print(f"pre-merge: {name}: {time.monotonic() - started:.2f}s (exit {code})", flush=True)
         if code:
             sys.exit(f"pre-merge: {name} failed")
     print("pre-merge: all checks passed")
