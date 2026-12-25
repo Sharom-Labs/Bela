@@ -1255,6 +1255,22 @@ impl IntegralDoitContextInternal for crate::Context {
                 }
             }
         };
+        // The pieces of a Piecewise are evaluated without conditions.
+        let mut conds: Vec<Expr> = cond.into_iter().collect();
+        if let Some(a) = a
+            && !(is_comparable(a) && is_comparable(b))
+        {
+            for pw in pws.iter().filter(|pw| is_piecewise(pw)) {
+                for pair in pw.args() {
+                    conds.extend(self.symbolic_crossings(&pair.args()[0], x, a, b)?.1);
+                }
+            }
+        }
+        let cond = if conds.is_empty() {
+            None
+        } else {
+            Some(self.and_or(true, conds)?)
+        };
         let pw = self.piecewise_fold(&self.add_(pws), None)?;
         let evalued_pw = self.eval_interval(&pw, x, a, Some(b))?;
         Ok((self.add_(vec![uneval, evalued, evalued_pw]), cond))

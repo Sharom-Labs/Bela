@@ -104,6 +104,121 @@ fn separated(v: Expr) -> Result<Expr> {
     Ok(v)
 }
 
+/// Where a point is against the segment between two symbolic limits.
+enum Place {
+    /// Outside, at an end, or not shown to be inside by the limits.
+    Outside,
+    /// Between them, with `a < b`.
+    Forward,
+    /// Between them, with `b < a`.
+    Backward,
+    /// Between them, but their order isn't known.
+    Inside,
+    /// Outside under this condition.
+    If(Expr),
+}
+
+/// Whether `p` is a negative (`false`) or a positive (`true`) multiple of `q`.
+fn multiple(c: &crate::Context, p: &Expr, q: &Expr) -> Result<Option<bool>> {
+    let ratio = c.cancel(&c.div_(p, q), &[])?;
+    let known = crate::assume::facts(&ratio);
+    Ok(if known.negative() == Some(true) {
+        Some(false)
+    } else if known.positive() == Some(true) {
+        Some(true)
+    } else {
+        None
+    })
+}
+
+/// The middle and radius of a disk that contains the segment from `a` to `b`,
+/// if the limits lie on both sides of a number.
+fn disk(c: &crate::Context, a: &Expr, b: &Expr) -> Result<Option<(Expr, Expr)>> {
+    let infinite = |e: &Expr| crate::assume::facts(e).infinite() == Some(true);
+    if infinite(a) || infinite(b) {
+        return Ok(None);
+    }
+    let abs = |e: &Expr| c.func_(Func::Abs, vec![e.clone()]);
+    let sum = c.expand_(&c.add2_(a, b));
+    Ok(if crate::assume::is_number(&sum) {
+        let middle = c.div_(&sum, &c.int(2));
+        let radius = abs(&c.expand_(&c.sub_(b, &middle)));
+        Some((middle, radius))
+    } else if multiple(c, a, b)? == Some(false) {
+        Some((c.zero(), c.func_(Func::Max, vec![abs(a), abs(b)])))
+    } else {
+        None
+    })
+}
+
+/// A number between the limits, or at one of them.
+fn number_between(c: &crate::Context, a: &Expr, b: &Expr) -> Option<Expr> {
+    use crate::assume::{facts, is_number};
+    let finite = |e: &&&Expr| is_number(e) && facts(e).finite() == Some(true);
+    if let Some(end) = [a, b].iter().find(finite) {
+        return Some((*end).clone());
+    }
+    let split = |p: &Expr, q: &Expr| {
+        facts(p).extended_nonpositive() == Some(true)
+            && facts(q).extended_nonnegative() == Some(true)
+    };
+    (split(a, b) || split(b, a)).then(|| c.zero())
+}
+
+/// The place of `s` against the segment from `a` to `b`. Limits without
+/// assumptions keep the generic value (`log(t)` for `1/y` over `(1, t)`)
+/// unless they show themselves that they lie on both sides of a point:
+/// `(-w, w)`, or `(1 - w, 1 + w)`.
+fn place(c: &crate::Context, s: &Expr, a: &Expr, b: &Expr) -> Result<Place> {
+    use crate::assume::facts;
+    if s == a || s == b {
+        return Ok(Place::Outside);
+    }
+    let below = |p: &Expr, q: &Expr| c.is_lt(p, q) == Some(true);
+    if below(a, s) && below(s, b) {
+        return Ok(Place::Forward);
+    }
+    if below(b, s) && below(s, a) {
+        return Ok(Place::Backward);
+    }
+    let finite = |e: &Expr| facts(e).infinite() != Some(true);
+    if finite(a) && finite(b) {
+        match multiple(c, &c.sub_(a, s), &c.sub_(b, s))? {
+            Some(true) => return Ok(Place::Outside),
+            Some(false) => return Ok(Place::Inside),
+            None => {}
+        }
+    }
+    let real = |e: &Expr| facts(e).extended_real() == Some(true);
+    let outside = if real(a) && real(b) {
+        let less = |p: &Expr, q: &Expr| c.relational(Compound::StrictLessThan, p, q);
+        let no = |e: &Expr| matches!(e.node(), Node::Special(Special::False));
+        let (re, im) = (c.re_(s), c.im_(s));
+        let middle = c.expand_(&c.div_(&c.add2_(a, b), &c.int(2)));
+        let mut sides = vec![c.relational(Compound::Unequality, &im, &c.zero())?];
+        // Both limits on one side of `s` put their middle there, too.
+        if !no(&less(&middle, &re)?) {
+            sides.push(c.and_or(true, vec![less(a, &re)?, less(b, &re)?])?);
+        }
+        if !no(&less(&re, &middle)?) {
+            sides.push(c.and_or(true, vec![less(&re, a)?, less(&re, b)?])?);
+        }
+        c.and_or(false, sides)?
+    } else if crate::assume::is_number(s)
+        && let Some((middle, radius)) = disk(c, a, b)?
+    {
+        let distance = c.func_(Func::Abs, vec![c.sub_(s, &middle)]);
+        c.relational(Compound::StrictLessThan, &radius, &distance)?
+    } else {
+        return Ok(Place::Outside);
+    };
+    Ok(match outside.node() {
+        Node::Special(Special::True) => Place::Outside,
+        Node::Special(Special::False) => Place::Inside,
+        _ => Place::If(outside),
+    })
+}
+
 /// `Context` methods of this module (an extension trait: inherent
 /// methods cannot be added to the kernel's type from this crate).
 pub trait IntervalContext {
@@ -158,6 +273,26 @@ pub(crate) trait IntervalContextInternal {
         a: Option<&Expr>,
         b: Option<&Expr>,
     ) -> Result<(Expr, Option<Expr>)>;
+    /// For symbolic limits: what the singularities of `e` known to lie
+    /// between them add to `e(b) - e(a)`, and the conditions under which the
+    /// others lie outside.
+    fn symbolic_crossings(
+        &self,
+        e: &Expr,
+        x: &Expr,
+        a: &Expr,
+        b: &Expr,
+    ) -> Result<(Expr, Vec<Expr>)>;
+    /// Of infinitely many points `set`, those next to a number between
+    /// symbolic limits at which `e` is infinite or jumps.
+    fn nearest_crossings(
+        &self,
+        e: &Expr,
+        x: &Expr,
+        set: &Expr,
+        a: &Expr,
+        b: &Expr,
+    ) -> Result<Vec<Expr>>;
     /// `e` at the end `at` of the interval, or its limit from inside (from
     /// the right when `plus`) where the value is infinite or undefined.
     fn end_value(&self, e: &Expr, x: &Expr, at: &Expr, plus: bool) -> Result<Expr>;
@@ -190,8 +325,6 @@ pub(crate) trait IntervalContextInternal {
     /// arguments of its functions, the arguments of its logarithms, the
     /// poles of its tangents, and the singular points of `Ei`, `li`, ...
     fn singular_conditions(&self, e: &Expr, x: &Expr) -> Result<Vec<Expr>>;
-    /// The zeros of the `singular_conditions` that can be found.
-    fn known_singularities(&self, e: &Expr, x: &Expr) -> Result<Vec<Expr>>;
 }
 
 impl IntervalContextInternal for crate::Context {
@@ -219,6 +352,126 @@ impl IntervalContextInternal for crate::Context {
             (value, None) => Ok(value),
             (_, Some(_)) => Err(not_impl("could not place a singularity against the limits")),
         }
+    }
+    fn symbolic_crossings(
+        &self,
+        e: &Expr,
+        x: &Expr,
+        a: &Expr,
+        b: &Expr,
+    ) -> Result<(Expr, Vec<Expr>)> {
+        let (mut jumps, mut conditions) = (vec![], vec![]);
+        let mut points: Vec<Expr> = vec![];
+        for zero in self.singular_conditions(e, x)? {
+            let Ok(set) = self.solveset_real(&zero, x) else {
+                continue;
+            };
+            let found = match finite_superset(self, &set) {
+                Some(found) => found,
+                None => self.nearest_crossings(e, x, &set, a, b)?,
+            };
+            for s in found {
+                if !has_illegal(&s) && !points.contains(&s) {
+                    points.push(s);
+                }
+            }
+        }
+        for s in points {
+            let place = place(self, &s, a, b)?;
+            if matches!(place, Place::Outside) {
+                continue;
+            }
+            let sides = self
+                .one_sided(e, x, &s, false)
+                .and_then(|below| Ok((below, self.one_sided(e, x, &s, true)?)));
+            if matches!(&sides, Ok((below, above)) if below == above && !has_illegal(below)) {
+                continue;
+            }
+            match place {
+                Place::Outside => {}
+                Place::If(outside) => conditions.push(outside),
+                Place::Forward => {
+                    let (below, above) = sides?;
+                    jumps.extend([below, self.neg_(&above)]);
+                }
+                Place::Backward => {
+                    let (below, above) = sides?;
+                    jumps.extend([above, self.neg_(&below)]);
+                }
+                Place::Inside => {
+                    return Err(not_impl("a singularity between limits of unknown order"));
+                }
+            }
+        }
+        Ok((self.add_(jumps), conditions))
+    }
+    fn nearest_crossings(
+        &self,
+        e: &Expr,
+        x: &Expr,
+        set: &Expr,
+        a: &Expr,
+        b: &Expr,
+    ) -> Result<Vec<Expr>> {
+        let real = |e: &Expr| crate::assume::facts(e).extended_real() == Some(true);
+        let middle = if real(a) && real(b) {
+            number_between(self, a, b)
+        } else if let Some((middle, _)) = disk(self, a, b)? {
+            Some(middle)
+        } else {
+            return Ok(vec![]);
+        };
+        let unplaced = || not_impl("could not place infinitely many singularities");
+        let middle = middle.ok_or_else(unplaced)?;
+        // The nearest singular point on each side, in growing windows.
+        for width in [4, 40, 400] {
+            let (lo, hi) = (
+                self.sub_(&middle, &self.int(width)),
+                self.add2_(&middle, &self.int(width)),
+            );
+            let window = self.interval(&lo, &hi, false, false)?;
+            let near = self.intersect2(set, &window)?;
+            let mut near = finite_superset(self, &near).ok_or_else(unplaced)?;
+            near.retain(|s| crate::assume::is_number(s));
+            let mut found = vec![];
+            let mut sides = 0;
+            for right in [false, true] {
+                let mut side: Vec<&Expr> = near
+                    .iter()
+                    .filter(|s| {
+                        self.is_lt(
+                            if right { &middle } else { s },
+                            if right { s } else { &middle },
+                        ) == Some(true)
+                    })
+                    .collect();
+                side.sort_by(|p, q| {
+                    if p == q {
+                        std::cmp::Ordering::Equal
+                    } else if (self.is_lt(p, q) == Some(true)) == right {
+                        std::cmp::Ordering::Less
+                    } else {
+                        std::cmp::Ordering::Greater
+                    }
+                });
+                for s in side {
+                    let below = self.one_sided(e, x, s, false);
+                    let above = self.one_sided(e, x, s, true);
+                    if !matches!((&below, &above), (Ok(p), Ok(q)) if p == q && !has_illegal(p)) {
+                        found.push(s.clone());
+                        sides += 1;
+                        break;
+                    }
+                }
+            }
+            if sides == 2 || width == 400 || (width == 40 && near.len() > 4 && sides == 0) {
+                if near.contains(&middle) {
+                    found.push(middle);
+                }
+                return Ok(found);
+            }
+        }
+        Ok(vec![])
     }
     fn end_value(&self, e: &Expr, x: &Expr, at: &Expr, plus: bool) -> Result<Expr> {
         let v = self.subs_(e, x, at)?;
@@ -384,22 +637,9 @@ impl IntervalContextInternal for crate::Context {
                 }
             }
         } else if !matches!(value.node(), Node::Special(Special::NaN)) {
-            // Symbolic limits: the result is the generic one, for limits
-            // with no singularity between them, unless one is known to be
-            // there.
-            for s in self.known_singularities(e, x)? {
-                let between = |lo: &Expr, hi: &Expr| {
-                    self.is_lt(lo, &s) == Some(true) && self.is_lt(&s, hi) == Some(true)
-                };
-                let (fwd, bwd) = (between(a, b), between(b, a));
-                if !fwd && !bwd {
-                    continue;
-                }
-                let above = self.one_sided(e, x, &s, true)?;
-                let below = self.one_sided(e, x, &s, false)?;
-                let (first, second) = if fwd { (below, above) } else { (above, below) };
-                value = self.add_(vec![value, first, self.neg_(&second)]);
-            }
+            let (jumps, conditions) = self.symbolic_crossings(e, x, a, b)?;
+            value = self.add_(vec![value, jumps]);
+            outside = conditions;
         }
         let cond = if outside.is_empty() {
             None
@@ -422,12 +662,26 @@ impl IntervalContextInternal for crate::Context {
                     })
                 })
             };
+            // A denominator of `e` vanishes at a limit only at a point that was
+            // compared with it.
+            let mut compared = vec![];
+            if !(is_comparable(a) && is_comparable(b)) {
+                for n in post_order(std::slice::from_ref(e)) {
+                    if let Node::Pow([base, power]) = n.node()
+                        && has(base, x)
+                        && crate::assume::facts(power).negative() == Some(true)
+                    {
+                        compared.extend([self.subs_(base, x, a)?, self.subs_(base, x, b)?]);
+                    }
+                }
+            }
             let mut defined = vec![];
             for n in post_order(&[&[value.clone()], &outside[..]].concat()) {
                 if let Node::Pow([base, power]) = n.node()
                     && crate::assume::facts(power).negative() == Some(true)
                     && !has(base, x)
                     && !self.free_symbols(base).is_empty()
+                    && !compared.contains(base)
                 {
                     let nonzero = self.relational(Compound::Unequality, base, &self.zero())?;
                     if !defined.contains(&nonzero) && !excluded(base) {
@@ -519,21 +773,6 @@ impl IntervalContextInternal for crate::Context {
             new
         });
         Ok(zeros)
-    }
-    fn known_singularities(&self, e: &Expr, x: &Expr) -> Result<Vec<Expr>> {
-        let mut found: Vec<Expr> = vec![];
-        for zero in self.singular_conditions(e, x)? {
-            if let Ok(set) = self.solveset_real(&zero, x)
-                && let Some(points) = finite_superset(self, &set)
-            {
-                for s in points {
-                    if !has_illegal(&s) && !found.contains(&s) {
-                        found.push(s);
-                    }
-                }
-            }
-        }
-        Ok(found)
     }
     fn interval_singularities(
         &self,
