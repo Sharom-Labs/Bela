@@ -577,7 +577,7 @@ impl IntervalContextInternal for crate::Context {
             let window = self.interval(&lo, &hi, false, false)?;
             let near = self.intersect2(set, &window)?;
             let mut near = finite_superset(self, &near).ok_or_else(unplaced)?;
-            near.retain(|s| crate::assume::is_number(s));
+            near.retain(crate::assume::is_number);
             let mut found = vec![];
             let mut sides = 0;
             for right in [false, true] {
