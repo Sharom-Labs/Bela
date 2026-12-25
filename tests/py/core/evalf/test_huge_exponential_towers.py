@@ -1,7 +1,7 @@
 """Numeric evaluation of exponential towers ends, unevaluated past a size."""
 
 import pytest
-from sympy import E, Symbol, atan, cos, exp, im, re, sin, Rational
+from sympy import E, I, Rational, Symbol, atan, cos, exp, re, sin
 
 
 def tower(height):
@@ -27,5 +27,5 @@ def test_nested_atan2_rewrites_without_error():
     y = Symbol("y")
     value = re((y ** Rational(3, 2)) ** Rational(1, 3))
     rewritten = value.rewrite(atan)
-    point = 2 + 3 * im(1j) * 1j
+    point = 2 + 3 * I
     assert abs((rewritten - value).subs(y, point).evalf()) < 1e-10
