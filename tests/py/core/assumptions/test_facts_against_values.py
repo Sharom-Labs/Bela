@@ -4,23 +4,52 @@ import itertools
 
 import pytest
 from support.facts_against_values import SYMBOLS, expressions, violations
-
 from sympy_bela.sympy import (
-    Abs, Eq, FiniteSet, I, Interval, Max, Min, Mod, Range, Rational, S, Symbol, binomial, cosh, csch, exp, floor, log,
-    pi, re, rf, sech, sign, sqrt, tanh,
+    Abs,
+    Eq,
+    FiniteSet,
+    I,
+    Interval,
+    Max,
+    Min,
+    Mod,
+    Range,
+    Rational,
+    S,
+    Symbol,
+    binomial,
+    cosh,
+    csch,
+    exp,
+    floor,
+    log,
+    pi,
+    re,
+    rf,
+    sech,
+    sign,
+    sqrt,
+    tanh,
 )
 
 PARTS = 40
 s = SYMBOLS
 
 
-@pytest.mark.parametrize("part", [
-    0, *(pytest.param(k, marks=pytest.mark.slow) for k in range(1, PARTS)),
-])
+@pytest.mark.parametrize(
+    "part",
+    [
+        0,
+        *(pytest.param(k, marks=pytest.mark.slow) for k in range(1, PARTS)),
+    ],
+)
 def test_no_value_contradicts_a_fact(part):
     wrong = []
     for expression, names in itertools.islice(expressions(), part, None, PARTS):
-        wrong += [(expression, *found) for found in itertools.islice(violations(expression, names), 1)]
+        wrong += [
+            (expression, *found)
+            for found in itertools.islice(violations(expression, names), 1)
+        ]
     assert not wrong
 
 
@@ -62,8 +91,11 @@ def test_findings(expression, name):
 
 def test_equations_stay_open_where_a_value_solves_them():
     for expression, value in [
-        (s["ev"] / 3, 2), (Rational(3, 2) ** s["p"], 2), (sqrt(exp(I * s["nzr"])), 1),
-        (I * s["r"] ** Rational(1, 3), 0), (s["ir"] ** 2, 2),
+        (s["ev"] / 3, 2),
+        (Rational(3, 2) ** s["p"], 2),
+        (sqrt(exp(I * s["nzr"])), 1),
+        (I * s["r"] ** Rational(1, 3), 0),
+        (s["ir"] ** 2, 2),
     ]:
         assert Eq(expression, value) not in (S.true, S.false)
     assert S.Integers.contains(s["ev"] / 3) not in (S.true, S.false)

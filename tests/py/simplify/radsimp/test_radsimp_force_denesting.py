@@ -5,7 +5,6 @@ import sympy
 import sympy_bela.sympy as sympy_bela
 from module_namespace import public
 
-
 KEPT = {
     "(z**Rational(-1,2))**(acos(4)**Rational(1,3))",
     "k/tan(n)**(x/2)",
