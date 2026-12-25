@@ -8,6 +8,7 @@ use super::query::Density;
 use super::{
     StatsClass, class_of, is_random, not_implemented, random_symbols, rv_symbol, value_error,
 };
+use crate::assume::facts;
 use crate::error::{Error, Result};
 use crate::expr::{Compound, Expr, Func, Node, Special};
 use bela_sets::prelude::IntersectionContextInternal as _;
