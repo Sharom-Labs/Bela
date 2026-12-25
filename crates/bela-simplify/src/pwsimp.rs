@@ -85,7 +85,14 @@ impl PwsimpContextInternal for crate::Context {
         let f1: Vec<Expr> = self.free_symbols(&args[0].1).into_iter().collect();
         let nodes = post_order(std::slice::from_ref(pw));
         let mut done = false;
-        if f1.len() == 1 && !nodes.iter().any(is_eq) {
+        // On the real line `x != 0` is `x < 0 or x > 0`. Neither side of that
+        // has a value at a complex point, where `x != 0` still holds.
+        let complex_point = f1.len() == 1
+            && crate::assume::facts(&f1[0]).extended_real() != Some(true)
+            && nodes
+                .iter()
+                .any(|n| matches!(n.node(), Node::Compound(Compound::Unequality, _)));
+        if f1.len() == 1 && !complex_point && !nodes.iter().any(is_eq) {
             if let Some(new) = self.pw_simplify_intervals(&args, &f1[0])? {
                 args = new;
                 done = true;

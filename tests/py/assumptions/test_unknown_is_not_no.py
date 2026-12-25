@@ -2,7 +2,7 @@
 
 import pytest
 from sympy import (
-    Abs, Eq, I, Interval, Max, Piecewise, Q, Rational, S, Symbol, ask, atan2, exp,
+    Abs, Eq, I, Interval, Max, Ne, Piecewise, Q, Rational, S, Symbol, ask, atan2, exp,
     im, nan, oo, pi, radsimp, re, sign, sqrt, symbols,
 )
 
@@ -80,3 +80,9 @@ def test_radsimp_keeps_the_value(denominator):
         value = result.subs(x, point).evalf()
         if value.is_finite and expected.is_finite:
             assert abs(value - expected) < 1e-10, (denominator, result, point)
+
+
+@pytest.mark.parametrize("point", (I, S(0), S(-2), 1 + I))
+def test_simplified_piecewise_holds_at_complex_points(point):
+    piecewise = Piecewise((exp(x) / x, Ne(x, 0)), (1, True))
+    assert piecewise.simplify().subs(x, point).equals(piecewise.subs(x, point))
