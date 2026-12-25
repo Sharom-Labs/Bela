@@ -60,6 +60,8 @@ fn joint_bessel_limit(
     let t = c.new_dummy(None, &[(Fact::Positive, true)]);
     let near = if end == &c.oo() {
         t
+    } else if end == &c.neg_oo() {
+        c.neg_(&t)
     } else if dir == "+" {
         c.add_r(vec![end.clone(), t])?
     } else {

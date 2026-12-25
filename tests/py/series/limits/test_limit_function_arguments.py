@@ -87,6 +87,12 @@ def test_limit_of_growing_bessel_order_and_argument(f, order, argument, answer):
     assert limit(f(order, argument), x, oo) == answer
 
 
+def test_joint_bessel_growth_toward_negative_infinity():
+    # The order is real along the approach even though substituting -oo
+    # into x**2 + x itself gives nan.
+    assert limit(besseli(x**2 + x, abs(x)), x, -oo) == 0
+
+
 @pytest.mark.parametrize("f", [bessely, hankel1, hankel2, yn, hn1, hn2])
 def test_growing_order_does_not_use_fixed_order_bessel_asymptotics(f):
     e = f(x**2, x)
