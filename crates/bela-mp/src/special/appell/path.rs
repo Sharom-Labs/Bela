@@ -50,7 +50,7 @@ fn size(x: &V) -> R<f64> {
 
 /// The work of a sum of `terms` terms, in terms of a series of one variable.
 fn work(terms: i64) -> usize {
-    (64 + 8 * terms * (1 + prec() / 128)).unsigned_abs() as usize
+    (64 + 8 * terms * (1 + prec() / 256)).unsigned_abs() as usize
 }
 
 /// The jet of `f` at `at` (real), or at 1, by the series about 0.
@@ -255,9 +255,15 @@ fn way(f: &Arguments) -> R<Vec<V>> {
         on_way.swap(0, 1);
     }
     on_way.dedup_by(|p, q| p.eq(q));
+    let all_real = points.iter().all(|(p, _)| p.im().is_zero());
     let mut way = Vec::new();
     for p in on_way {
         let mut room = size(&p)?.min(size(&(1 - &p))?);
+        if all_real {
+            // Below the axis there is nothing to keep away from.
+            way.push(&p - V::f(room) * V::j());
+            continue;
+        }
         for (q, _) in &points {
             let distance = size(&(&p - q))?;
             if distance > 0.0 {

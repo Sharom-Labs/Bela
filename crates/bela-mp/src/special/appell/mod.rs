@@ -151,7 +151,7 @@ fn agreement(x: &V, y: &V) -> f64 {
 /// [`once`] with enough bits. A short evaluation shows how many are lost: its
 /// error against the long one is the loss of both.
 fn checked(f: &Arguments) -> R<V> {
-    const SHORT: i64 = 50;
+    const SHORT: i64 = 34;
     let target = prec();
     let near = |x: &V| (-(1 - x).magf()).clamp(0.0, 2000.0) as i64;
     let close = near(&f.x).max(near(&f.y));
