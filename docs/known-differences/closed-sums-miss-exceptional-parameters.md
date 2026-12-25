@@ -34,3 +34,11 @@ The closed form of a power series can have a gap where the series converges:
 `x != 1`. bela leaves out `x = 0`, too, and the sum stays there. If the gap goes
 away when the form is simplified, bela gives the simpler form: `atan(x)` instead of
 `x*(atan(x)/x)`.
+
+The odd series `sum(x**(2*i+1)/(2*i+1), i >= 0)` and its alternating
+variant have the closed forms `atanh(x)` and `atan(x)`, respectively. Both
+series are zero at `x = 0`. On the unit circle, the sequence of partial sums
+of `(x**2)**i` (respectively `(-x**2)**i`) is bounded except when the ratio
+is 1; Dirichlet's test then gives convergence. At ratio 1 the remaining
+factor is a nonzero constant times the odd harmonic series. The guard keeps
+these divergent points out without discarding convergent parts of the circle.
