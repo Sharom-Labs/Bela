@@ -159,6 +159,11 @@ impl Context {
             {
                 return self.nan();
             }
+            if e.has_extended_symbol() && facts(e).finite() != Some(true) {
+                // A declared extended-real exponent can specialize to an
+                // infinity even when its current value isn't known.
+                return self.raw_pow(&b, e);
+            }
             return self.one();
         }
         // Recognize E: b**(c/log(b)) -> E**c.

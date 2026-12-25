@@ -494,6 +494,9 @@ impl Context {
             // docs/known-differences/constructors-apply-generic-parameter-values-at-special-parameters.md.
             return Some(self.nan());
         }
+        if x_infinite && y0.has_extended_symbol() && facts(y0).finite() != Some(true) {
+            return None;
+        }
         if is_special(x0, Special::NegativeInfinity) {
             if facts(y0).zero() == Some(true) {
                 return Some(self.pi());

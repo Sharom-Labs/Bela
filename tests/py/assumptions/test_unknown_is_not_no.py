@@ -138,8 +138,17 @@ def test_integer_exponent_equation_retains_periodic_solutions():
         assert (k in solutions) == (k % 4 == 0)
 
 
-def test_atan2_cut_does_not_assume_a_finite_ordinate():
+@pytest.mark.parametrize("abscissa, angle", [(-oo, pi), (oo, S.Zero)])
+def test_atan2_at_infinity_does_not_assume_a_finite_ordinate(abscissa, angle):
     y = Symbol("y", extended_positive=True)
-    value = atan2(y, -oo)
-    assert value.subs(y, 2) == pi
+    value = atan2(y, abscissa)
+    assert value.subs(y, 2) == angle
     assert value.subs(y, oo) is nan
+
+
+def test_one_to_an_extended_real_exponent_does_not_assume_finiteness():
+    y = Symbol("y", extended_real=True)
+    value = 1**y
+    assert value.subs(y, -3) == 1
+    assert value.subs(y, oo) is nan
+    assert value.subs(y, -oo) is nan
