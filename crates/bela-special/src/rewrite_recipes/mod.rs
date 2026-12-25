@@ -126,8 +126,17 @@ impl RewriteRecipesContextInternal for crate::Context {
                     ),
                 );
                 let zero = self.zero();
-                let re_neg =
-                    self.relational(Compound::StrictLessThan, &self.rw_func(Func::Re, x), &zero)?;
+                // A coordinate with a nan branch (an atan2 rewritten inside it)
+                // has no such relation: leave the outer atan2 as it is.
+                let re_neg = match self.relational(
+                    Compound::StrictLessThan,
+                    &self.rw_func(Func::Re, x),
+                    &zero,
+                ) {
+                    Ok(relation) => relation,
+                    Err(crate::Error::Type(_)) => return Ok(None),
+                    Err(error) => return Err(error),
+                };
                 self.rw_piecewise(
                     vec![
                         (a, self.relational(Compound::Unequality, y, &zero)?),

@@ -24,6 +24,9 @@ impl Evaluator<'_> {
             });
         };
         let xsize = fastlog(Some(&re));
+        if xsize > super::mpmath::MAX_REDUCTION_BITS {
+            return Err(Fail::NotImpl);
+        }
         if xsize < 1 {
             // cos(x) moves by x**2 times the relative error of x.
             let loss = match f {

@@ -412,7 +412,9 @@ impl Evaluator<'_> {
             {
                 return Ok(bound);
             }
-            if o.integrand && ysize > MAX_INTEGRAND_EXPONENT {
+            if o.integrand && ysize > MAX_INTEGRAND_EXPONENT
+                || ysize > super::mpmath::MAX_REDUCTION_BITS
+            {
                 return Err(Fail::NotImpl);
             }
             prec = evalf_workprec(&needed)?;

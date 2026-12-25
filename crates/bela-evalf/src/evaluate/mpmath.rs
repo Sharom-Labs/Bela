@@ -60,6 +60,26 @@ fn memoized(f: Func) -> bool {
     )
 }
 
+/// Reducing an argument of size `2**m` modulo pi or log(2) takes `m` more bits
+/// of the constant. Past this many the call stays unevaluated:
+/// exp(exp(exp(exp(E)))) would need millions.
+pub(super) const MAX_REDUCTION_BITS: i64 = 1 << 20;
+
+fn reduces_argument(f: Func) -> bool {
+    matches!(
+        f,
+        Func::Exp | Func::Sin | Func::Cos | Func::Tan | Func::Sinh | Func::Cosh
+    )
+}
+
+fn huge(x: &MpNum) -> bool {
+    let huge = |m: &Mpf| !m.man.is_zero() && &m.exp + m.bc > MAX_REDUCTION_BITS;
+    match x {
+        MpNum::R(m) => huge(m),
+        MpNum::C((re, im)) => huge(re) || huge(im),
+    }
+}
+
 /// `mpmath_call`, remembered for the evaluation request. A failure, which
 /// defers its error, is computed again each time.
 pub(super) fn memo_mpmath_call(f: Func, args: &[MpNum], prec: i64) -> Option<MpNum> {
@@ -103,6 +123,9 @@ fn inverse_input(f: Func, x: &MpNum, prec: i64) -> Option<MpResult<MpNum>> {
 /// built-in functions SymPy evaluates through mpmath.
 pub(super) fn mpmath_call(f: Func, args: &[MpNum], prec: i64) -> Option<MpNum> {
     let x = &args[0];
+    if reduces_argument(f) && huge(x) {
+        return None;
+    }
     let ok = |v: Mpf| Ok(v);
     let okc = |v: Mpc| Ok(v);
     let r = match f {
