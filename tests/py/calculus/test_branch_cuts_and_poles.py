@@ -69,7 +69,9 @@ def test_limit_along_a_branch_cut_is_the_value_there():
 )
 def test_integral_from_a_branch_cut(f, ends):
     def value(t):
-        return complex(N(f(Rational(str(mpmath.nstr(t, 20)))), 20))
+        # mpmath keeps its nodes, which are complex after an integral between
+        # equal complex ends.
+        return complex(N(f(Rational(str(mpmath.nstr(mpmath.re(t), 20)))), 20))
 
     result = integrate(f(x), (x, *ends))
     points = sorted({ends[0], 0, ends[1]})
@@ -96,7 +98,7 @@ def test_integral_across_a_pole_at_an_unsolvable_root(f, ends):
 )
 def test_integral_beside_a_pole(f, ends):
     result = integrate(f, (x, *ends))
-    right = mpmath.quad(lambda t: complex(N(f.subs(x, Rational(str(mpmath.nstr(t, 20)))), 20)), ends)
+    right = mpmath.quad(lambda t: complex(N(f.subs(x, Rational(str(mpmath.nstr(mpmath.re(t), 20)))), 20)), ends)
     assert close(result, right)
 
 
