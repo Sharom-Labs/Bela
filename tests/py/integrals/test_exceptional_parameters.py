@@ -42,3 +42,12 @@ def test_no_value_past_a_pole_inside():
     c, w = s.symbols("c w")
     value = s.integrate((x**2 + c) ** R(-3, 2), (x, -w / 2, w / 2))
     assert value == w / (c * s.sqrt(c + w**2 / 4))
+
+
+def test_factor_that_cancels_needs_no_case():
+    f = s.exp(-((u - x) ** 2) / 32) * s.exp(-((x - 1) ** 2) / 8)
+    value = s.integrate(f, (x, -s.oo, s.oo))
+    assert not value.has(s.Piecewise)
+    for at in (1, 3):
+        want = 4 * s.sqrt(s.pi * R(2, 5)) * s.exp(-R((at - 1) ** 2, 40))
+        assert close(value.subs(u, at), want)

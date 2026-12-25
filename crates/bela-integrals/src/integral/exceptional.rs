@@ -63,10 +63,31 @@ fn allowed(p: &Expr, v: &Expr) -> bool {
         && agree(p.finite(), v.finite())
 }
 
+/// The value `v` of the parameter `p`, where the linear `factor` vanishes.
+struct Single {
+    p: Expr,
+    v: Expr,
+    factor: Expr,
+}
+
+/// `e` with its products multiplied out, but not `factor` itself, so that it
+/// cancels in `(factor*u + factor*w)/factor`.
+fn without_factor(c: &Context, e: &Expr, factor: &Expr) -> Result<Expr> {
+    if matches!(factor.node(), Node::Symbol(_)) {
+        return Ok(c.expand_mul_(e));
+    }
+    let whole = c.dummy(None, &[], None)?;
+    let mut map = crate::hash::ExprMap::default();
+    map.insert(factor.clone(), whole.clone());
+    map.insert(c.neg_(factor), c.neg_(&whole));
+    let expanded = c.expand_mul_(&c.xreplace_one(e, &map));
+    Ok(c.xreplace1(&expanded, &whole, factor))
+}
+
 /// The parameter values where a denominator, the argument of a logarithm, or
 /// a side of `Ne(p, v)` in `value` vanishes.
-fn single_values(c: &Context, value: &Expr, x: &Expr) -> Vec<(Expr, Expr)> {
-    let mut found: Vec<(Expr, Expr)> = vec![];
+fn single_values(c: &Context, value: &Expr, x: &Expr) -> Vec<Single> {
+    let mut found: Vec<Single> = vec![];
     for n in post_order(std::slice::from_ref(value)) {
         let vanishing = match n.node() {
             Node::Pow([base, power]) if facts(power).negative() == Some(true) => base.clone(),
@@ -92,9 +113,10 @@ fn single_values(c: &Context, value: &Expr, x: &Expr) -> Vec<(Expr, Expr)> {
                 continue;
             }
             let v = c.neg_(&c.div_(&parts[1], &parts[0]));
-            let pair = (p.clone(), v);
-            if allowed(p, &pair.1) && !found.contains(&pair) {
-                found.push(pair);
+            let known = found.iter().any(|single| single.p == *p && single.v == v);
+            if allowed(p, &v) && !known {
+                let p = p.clone();
+                found.push(Single { p, v, factor: base });
             }
         }
     }
@@ -192,16 +214,16 @@ pub(super) fn complete(
         return Ok(value);
     }
     let mut cases = vec![];
-    for (p, v) in candidates {
+    for Single { p, v, factor } in candidates {
         // A factor that cancels: the value goes on through `p = v`.
         let mut changed = false;
         let mut now = vec![];
         for (e, cond) in pieces(c, &value) {
             if !is_integral(&e) && !infinite(&e) && has(&e, &p) && at(c, &e, &p, &v).is_none() {
-                let expanded = c.expand(&e)?;
-                if at(c, &expanded, &p, &v).is_some() {
+                let forms = [without_factor(c, &e, &factor)?, c.expand(&e)?];
+                if let Some(form) = forms.into_iter().find(|e| at(c, e, &p, &v).is_some()) {
                     changed = true;
-                    now.push((expanded, cond));
+                    now.push((form, cond));
                     continue;
                 }
             }
