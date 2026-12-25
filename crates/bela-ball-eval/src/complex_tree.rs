@@ -4,7 +4,12 @@ use bela_ball::{Ball, ComplexBall as C, Precision};
 use bela_core::{Compound, Expr, Func, Node, Number, Special};
 use std::collections::HashMap;
 
-pub(crate) fn evaluate(root: &Expr, p: Precision, bindings: &[(Expr, C)]) -> Result<C> {
+pub(crate) fn evaluate(
+    root: &Expr,
+    p: Precision,
+    bindings: &[(Expr, C)],
+    principal_at_cut: bool,
+) -> Result<C> {
     let mut stack = vec![(root, false)];
     let mut values: HashMap<&Expr, Option<C>> = HashMap::new();
     let mut visits = 0;
@@ -76,7 +81,22 @@ pub(crate) fn evaluate(root: &Expr, p: Precision, bindings: &[(Expr, C)]) -> Res
                         p,
                     )?
                 } else {
-                    get(a)?.pow(get(b)?, p)?
+                    let base = get(a)?;
+                    if principal_at_cut
+                        && base.im.is_exact()
+                        && base.im.midpoint().is_zero()
+                        && base.re.bounds()?.1.negative()
+                    {
+                        // A rectangle known to lie on the negative axis uses
+                        // Arg = pi; one merely overlapping the cut cannot.
+                        let log = C {
+                            re: base.re.neg().log(p)?,
+                            im: Ball::pi(p)?,
+                        };
+                        log.mul(get(b)?, p)?.exp(p)?
+                    } else {
+                        base.pow(get(b)?, p)?
+                    }
                 }
             }
             Node::Compound(Compound::Tuple | Compound::TupleArg, _) => {

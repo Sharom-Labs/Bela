@@ -1677,6 +1677,7 @@ dependencies = [
 name = "bela-simplify"
 version = "0.1.0"
 dependencies = [
+ "bela-ball-eval",
  "bela-codegen",
  "bela-core",
  "bela-logic",

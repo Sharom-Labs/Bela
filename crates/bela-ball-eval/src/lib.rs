@@ -149,7 +149,20 @@ pub fn evaluate_complex_at(
     if !(16..=MAX_PRECISION).contains(&bits) {
         return Err(Failure::InvalidOptions);
     }
-    complex_tree::evaluate(expression, Precision::new(bits)?, bindings)
+    complex_tree::evaluate(expression, Precision::new(bits)?, bindings, false)
+}
+
+/// Prove that a closed scalar expression does not vanish. Unsupported
+/// expressions and overlapping enclosures leave the result undecided.
+pub fn proves_complex_nonzero(expression: &Expr) -> bool {
+    Precision::new(64)
+        .ok()
+        .and_then(|p| complex_tree::evaluate(expression, p, &[], true).ok())
+        .is_some_and(|v| {
+            [&v.re, &v.im]
+                .into_iter()
+                .any(|part| matches!(ball_sign(part), Ok(Sign::Positive | Sign::Negative)))
+        })
 }
 
 /// Evaluate once at an explicit binary working precision. Unsupported heads,

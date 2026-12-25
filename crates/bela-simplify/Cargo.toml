@@ -10,6 +10,7 @@ license.workspace = true
 workspace = true
 
 [dependencies]
+bela-ball-eval.workspace = true
 bela-result-traces.workspace = true
 bela-par.workspace = true
 bela-logic.workspace = true

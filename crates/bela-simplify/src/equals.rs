@@ -225,6 +225,11 @@ impl EqualsContextInternal for crate::Context {
                 }
             }
         }
+        // is_comparable is a real-order check. A certified complex component
+        // can prove nonidentity even when neither number can be ordered.
+        if bela_ball_eval::proves_complex_nonzero(&original_diff) {
+            return Ok(Some(false));
+        }
         if let Some(value) = self.equals_surd_proof(&diff)? {
             return Ok(Some(value));
         }
