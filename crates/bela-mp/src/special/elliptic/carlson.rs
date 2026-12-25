@@ -12,6 +12,7 @@ use super::super::elem::{power, sqrt};
 use super::super::elem_extra::{acos, acosh, conj, isnormal, nint, root};
 use super::super::polylog::quad;
 use super::super::value::V;
+use super::rough::{self, Rough};
 
 /// Python's `max(a, b, ...)`: the first of the largest.
 fn pymax(xs: &[V]) -> V {
@@ -287,6 +288,18 @@ fn rj_other_branch(x: &V, y: &V, z: &V, p: &V) -> R<Option<V>> {
         let delta = (p - x) * (p - y) * (p - z);
         (3 * V::pi().pos()).div(&sqrt(&delta)?)
     };
+    // Machine numbers are enough for that nearly always.
+    if let Some(rough) = rj_machine(x, y, z, p)? {
+        let value = rj_duplication(x, y, z, p, &(V::eps() * 1024))?;
+        let missing = (&rough - &value).div(&period()?)?;
+        let count = nint(&missing.re())?;
+        if (&missing - &count).abs().lt(&V::f(1e-6)) {
+            if count.is_zero() {
+                return Ok(Some(value));
+            }
+            return rj_moved(x, y, z, p, &count, &rough, &period).map(Some);
+        }
+    }
     let guard = PrecGuard::new();
     if guard.orig() <= 2 * BRANCH_BITS {
         return Ok(None);
@@ -299,16 +312,59 @@ fn rj_other_branch(x: &V, y: &V, z: &V, p: &V) -> R<Option<V>> {
     if !(&missing - &count).abs().lt(&V::f(1e-6)) {
         return Ok(None);
     }
+    drop(guard);
+    rj_moved(x, y, z, p, &count, &rough, &period).map(Some)
+}
+
+/// Carlson's algorithm and `count` periods more, which is about `rough`.
+fn rj_moved(x: &V, y: &V, z: &V, p: &V, count: &V, rough: &V, period: &impl Fn() -> R<V>) -> R<V> {
     // The bits that cancel between the two terms.
-    let lost = match ((&count * period()?).mag(), rough.mag()) {
+    let lost = match ((count * period()?).mag(), rough.mag()) {
         (Some(term), Some(value)) => crate::mpf::precision(&(term - value))?.max(0),
         _ => 0,
     };
-    drop(guard);
     let _guard = PrecGuard::new();
     add_prec(lost);
     let value = rj_duplication(x, y, z, p, &(V::eps() * 1024))?;
-    Ok(Some(value + count * period()?))
+    Ok(value + count * period()?)
+}
+
+/// `R_J` to some digits by [`rough::rj`], or `None` where the arguments are
+/// too far from each other for machine numbers.
+fn rj_machine(x: &V, y: &V, z: &V, p: &V) -> R<Option<V>> {
+    let sizes = || {
+        [x, y, z, p]
+            .into_iter()
+            .filter(|t| !t.is_zero())
+            .map(V::magf)
+    };
+    let largest = sizes().fold(f64::MIN, f64::max);
+    let least = sizes().fold(f64::MAX, f64::min);
+    if !(largest.abs() < 1e6 && largest - least < 200.0) {
+        return Ok(None);
+    }
+    // `R_J` is homogeneous, of degree -3/2.
+    let half = (largest / 2.0).ceil() as i64;
+    let scale = V::int(2).cv().pow(&V::int(-2 * half))?;
+    let (x, y, z, p) = (&(x * &scale), &(y * &scale), &(z * &scale), &(p * &scale));
+    let end = rj_start([x, y, z, p])?;
+    let machine = |v: &V| -> Option<Rough> {
+        let part = |v: V| Some(crate::mpf::to_float(&v.mpf()?, RND));
+        let (re, im) = (part(real(v))?, part(imag(v))?);
+        // The side of the cut must not be lost.
+        (im != 0.0 || imag(v).is_zero()).then_some(Rough(re, im))
+    };
+    let arguments = (|| {
+        Some((
+            [machine(x)?, machine(y)?, machine(z)?, machine(p)?],
+            machine(&end)?,
+        ))
+    })();
+    let Some(Rough(re, im)) = arguments.and_then(|(four, end)| rough::rj(four, end)) else {
+        return Ok(None);
+    };
+    let value = V::f(re) + V::f(im) * V::j();
+    Ok(Some(value * V::int(2).cv().pow(&V::int(-3 * half))?))
 }
 
 /// Carlson's algorithm for `R_J`, for arguments where it is right.
@@ -397,3 +453,7 @@ pub(crate) fn elliprj(x: &V, y: &V, z: &V, p: &V) -> R<V> {
 pub(crate) fn elliprd(x: &V, y: &V, z: &V) -> R<V> {
     elliprj(x, y, z, z)
 }
+
+#[cfg(test)]
+#[path = "carlson_tests.rs"]
+mod tests;

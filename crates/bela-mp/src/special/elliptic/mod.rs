@@ -5,6 +5,7 @@
 
 mod agm;
 mod carlson;
+mod rough;
 
 use super::ctx::{R, add_prec, value_err};
 use super::elem::{sign, sqrt, wrap};
