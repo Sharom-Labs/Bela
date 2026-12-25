@@ -2,8 +2,31 @@
 
 import pytest
 from sympy_bela.sympy import (
-    Abs, Eq, I, Interval, Max, Ne, Piecewise, Q, Rational, S, Symbol, ask, atan2, exp,
-    im, nan, oo, pi, radsimp, re, sign, sqrt, symbols,
+    Abs,
+    Eq,
+    I,
+    Interval,
+    Max,
+    Ne,
+    Piecewise,
+    Q,
+    Rational,
+    S,
+    Symbol,
+    ask,
+    atan2,
+    exp,
+    im,
+    nan,
+    oo,
+    pi,
+    radsimp,
+    re,
+    sign,
+    sin,
+    solve,
+    solveset,
+    sqrt,
 )
 
 n = Symbol("n", integer=True)
@@ -48,7 +71,9 @@ def test_signs_of_infinite_extended_reals(facts):
     for value in (oo, -oo):
         assert (w > 0).subs(w, value) == (value > 0)
         assert Max(w, 0).subs(w, value) == Max(value, 0)
-        assert Piecewise((1, w > 0), (2, True)).subs(w, value) == (1 if value is oo else 2)
+        assert Piecewise((1, w > 0), (2, True)).subs(w, value) == (
+            1 if value is oo else 2
+        )
     assert 1 ** Symbol("u", infinite=True) is nan
 
 
@@ -68,9 +93,16 @@ def test_measure_of_an_interval_that_may_be_empty():
 @pytest.mark.parametrize(
     "denominator",
     (
-        sqrt(2) + Abs(x), sqrt(Abs(x)), 1 + sqrt(Abs(x)), 1 + sqrt(im(x)),
-        1 + sqrt(re(x)), sqrt(2) + (x**3) ** Rational(1, 3), sqrt(2) + sign(x),
-        sqrt(sign(x)), sqrt(x**2) + 1, 1 + sqrt(x),
+        sqrt(2) + Abs(x),
+        sqrt(Abs(x)),
+        1 + sqrt(Abs(x)),
+        1 + sqrt(im(x)),
+        1 + sqrt(re(x)),
+        sqrt(2) + (x**3) ** Rational(1, 3),
+        sqrt(2) + sign(x),
+        sqrt(sign(x)),
+        sqrt(x**2) + 1,
+        1 + sqrt(x),
     ),
 )
 def test_radsimp_keeps_the_value(denominator):
@@ -78,11 +110,27 @@ def test_radsimp_keeps_the_value(denominator):
     for point in POINTS:
         expected = (1 / denominator).subs(x, point).evalf()
         value = result.subs(x, point).evalf()
-        if value.is_finite and expected.is_finite:
+        if expected.is_finite:
+            assert value.is_finite, (denominator, result, point)
             assert abs(value - expected) < 1e-10, (denominator, result, point)
 
 
 @pytest.mark.parametrize("point", (I, S(0), S(-2), 1 + I))
 def test_simplified_piecewise_holds_at_complex_points(point):
-    piecewise = Piecewise((exp(x) / x, Ne(x, 0)), (1, True))
+    piecewise = Piecewise((sin(x) / x, Ne(x, 0)), (1, True))
     assert piecewise.simplify().subs(x, point).equals(piecewise.subs(x, point))
+
+
+def test_integer_exponent_equation_retains_periodic_solutions():
+    equation = Eq((-1) ** (n / 2), 1)
+    assert 0 in solve(equation, n)
+    solutions = solveset(equation, n, domain=S.Integers)
+    for k in range(-6, 7):
+        assert (k in solutions) == (k % 4 == 0)
+
+
+def test_atan2_cut_does_not_assume_a_finite_ordinate():
+    y = Symbol("y", extended_positive=True)
+    value = atan2(y, -oo)
+    assert value.subs(y, 2) == pi
+    assert value.subs(y, oo) is nan

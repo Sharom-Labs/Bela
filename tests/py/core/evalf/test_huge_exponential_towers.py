@@ -1,7 +1,21 @@
 """Numeric evaluation of exponential towers ends, unevaluated past a size."""
 
 import pytest
-from sympy_bela.sympy import E, I, Rational, Symbol, atan, cos, exp, re, sin
+from sympy_bela.sympy import (
+    E,
+    Float,
+    I,
+    Pow,
+    Rational,
+    Symbol,
+    atan,
+    cos,
+    exp,
+    re,
+    sin,
+    tan,
+    tanh,
+)
 
 
 def tower(height):
@@ -29,3 +43,17 @@ def test_nested_atan2_rewrites_without_error():
     rewritten = value.rewrite(atan)
     point = 2 + 3 * I
     assert abs((rewritten - value).subs(y, point).evalf()) < 1e-10
+
+
+@pytest.mark.parametrize("function", (exp, cos, sin, tan, lambda z: tanh(I * z)))
+def test_argument_reduction_of_huge_float_can_decline(function):
+    # A short mantissa with a large binary exponent. The input itself does
+    # not need millions of bits; reducing its angle or exponent does.
+    value = Float((0, 1, 2**21, 1))
+    result = function(value)
+    assert result.evalf() == result
+
+
+def test_exponential_power_with_a_huge_imaginary_exponent_can_decline():
+    value = Pow(E, I * Float((0, 1, 2**21, 1)), evaluate=False)
+    assert value.evalf() == value

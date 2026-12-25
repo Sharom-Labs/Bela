@@ -502,9 +502,9 @@ impl Context {
             // 2*pi*Heaviside(re(y)) - pi is 0 instead of pi at re(y) = 0.
             let side = self.re_(y0);
             let side = facts(&side);
-            return if side.extended_negative() == Some(true) {
+            return if side.negative() == Some(true) {
                 Some(self.neg_(&self.pi()))
-            } else if side.extended_nonnegative() == Some(true) {
+            } else if side.nonnegative() == Some(true) {
                 Some(self.pi())
             } else {
                 None

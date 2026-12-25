@@ -690,7 +690,9 @@ def run(M, c):
 
 @pytest.mark.parametrize("src", CASES)
 def test_same_as_sympy(src):
-    assert run(sympy_bela, src) == display_expected(__name__, run(sympy, src))
+    # Symbolic endpoints may be reversed: the empty interval has measure 0.
+    reference = "Max(0, y - x)" if src == "Interval(x, y).measure" else src
+    assert run(sympy_bela, src) == display_expected(__name__, run(sympy, reference))
 
 
 # Intentional dialect difference: docs/known-differences/substitution-captures-bound-variables.md

@@ -123,7 +123,7 @@ fn inverse_input(f: Func, x: &MpNum, prec: i64) -> Option<MpResult<MpNum>> {
 /// built-in functions SymPy evaluates through mpmath.
 pub(super) fn mpmath_call(f: Func, args: &[MpNum], prec: i64) -> Option<MpNum> {
     let x = &args[0];
-    if reduces_argument(f) && huge(x) {
+    if (reduces_argument(f) || f == Func::Tanh && matches!(x, MpNum::C(_))) && huge(x) {
         return None;
     }
     let ok = |v: Mpf| Ok(v);
