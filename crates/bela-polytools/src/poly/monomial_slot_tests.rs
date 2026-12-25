@@ -85,3 +85,21 @@ fn borrowed_entries_preserve_nonpolynomial_errors() {
         );
     }
 }
+
+/// The terms left when the work is used up aren't converted for nothing.
+#[test]
+fn conversion_fails_once_the_work_is_used_up() {
+    crate::test_support::install_subsystems();
+    let c = Context::new();
+    let x = c.symbol("x");
+    let sum = [c.raw_add((0..100).map(|k| c.pow_(&x, &c.int(k))).collect())];
+    let within = |limit| {
+        let gens = std::slice::from_ref(&x);
+        bela_par::work::limited(limit, || c.parallel_dict_if_gens(&sum, gens))
+    };
+    let (found, used) = within(50);
+    assert!(found.is_err() && used.is_none());
+    let (found, used) = within(100_000);
+    assert_eq!(found.unwrap()[0].len(), 100);
+    assert!(used.is_some());
+}
