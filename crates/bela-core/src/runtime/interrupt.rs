@@ -227,6 +227,11 @@ thread_local! {
         const { std::cell::RefCell::new(None) };
 }
 
+/// A memo opened during cancellation must not keep a fallback as its answer.
+pub(crate) fn host_error_pending() -> bool {
+    RAISED.with_borrow(|raised| raised.as_ref().is_some_and(Option::is_some))
+}
+
 /// The result of `f`, and the host's error (`KeyboardInterrupt`) if one was
 /// raised meanwhile: for a caller that takes any failure of `f` as "no
 /// answer", which must still end when the user stops it.

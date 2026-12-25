@@ -82,8 +82,9 @@ pub(super) fn clear_memo() {
 /// a work budget, and a raised `eval` or deferred error. A memo compares
 /// it before and after computing and caches only when unchanged.
 pub fn eval_stamp() -> Option<(u64, u64)> {
-    if bela_mp::mpf::error_maybe_pending()
-        && (eval_error_pending() || super::deferred_error_pending())
+    if crate::interrupt::host_error_pending()
+        || (bela_mp::mpf::error_maybe_pending()
+            && (eval_error_pending() || super::deferred_error_pending()))
     {
         return None;
     }
