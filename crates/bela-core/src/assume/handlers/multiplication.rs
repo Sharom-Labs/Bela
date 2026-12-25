@@ -188,13 +188,14 @@ fn mul_pos_neg<'a>(
             saw_non = true;
         } else if t(a, Fact::ExtendedNonnegative) {
             saw_non = true;
-        } else if fl(a, Fact::Positive) {
+        // Not `Positive`/`Negative`: those are also false for oo and -oo.
+        } else if fl(a, Fact::ExtendedPositive) {
             sign = -sign;
             if saw_not {
                 return None;
             }
             saw_not = true;
-        } else if fl(a, Fact::Negative) {
+        } else if fl(a, Fact::ExtendedNegative) {
             if saw_not {
                 return None;
             }

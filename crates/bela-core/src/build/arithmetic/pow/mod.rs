@@ -154,7 +154,9 @@ impl Context {
             {
                 return self.one();
             }
-            if facts(&self.func_(Func::Abs, vec![e.clone()])).infinite() == Some(true) {
+            if facts(e).infinite() == Some(true)
+                || facts(&self.func_(Func::Abs, vec![e.clone()])).infinite() == Some(true)
+            {
                 return self.nan();
             }
             return self.one();
@@ -318,10 +320,11 @@ impl Context {
                 None
             }
             Node::Func(Func::Sign, a) => {
-                // sign._eval_power: 1 for a nonzero argument and an even
-                // integer exponent
+                // sign._eval_power: 1 for a nonzero real argument and an even
+                // integer exponent (sign(I) is I, whose square is -1)
                 let fe = facts(e);
-                (crate::assume::fuzzy_not(facts(&a[0]).zero()) == Some(true)
+                (facts(&a[0]).extended_real() == Some(true)
+                    && crate::assume::fuzzy_not(facts(&a[0]).zero()) == Some(true)
                     && fe.integer() == Some(true)
                     && fe.even() == Some(true))
                 .then(|| self.one())

@@ -704,11 +704,9 @@ impl RadsimpContextInternal for crate::Context {
             n = self.mul_(vec![n, num.clone()]);
             let old_d = d;
             let md = self.mexpand_(&self.mul_(vec![old_d.clone(), num]));
-            d = if symbolic {
-                self.powdenest_opts(&md, true, false)?
-            } else {
-                self.powdenest(&md)
-            };
+            // Never with force: it takes every symbol for positive, which turns
+            // Abs(x) and re(x) into x and im(x) into 0.
+            d = self.powdenest(&md);
             if d == old_d
                 || post_order(std::slice::from_ref(&d)).iter().any(|x| {
                     x.is_zero()

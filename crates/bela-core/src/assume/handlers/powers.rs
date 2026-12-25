@@ -374,7 +374,12 @@ fn pow_imaginary(c: &Context, b: &Expr, x: &Expr) -> Option<bool> {
         }
         let h = is(&c.mul_(vec![c.int(2), x.clone()]), Fact::Integer);
         if h == Some(true) {
-            return is(b, Fact::Negative);
+            // `x` may still be an integer (`n/2`): a negative base then
+            // gives a real power. Only a proven half-integer is imaginary.
+            return match is(b, Fact::Negative) {
+                Some(true) => fl(x, Fact::Integer).then_some(true),
+                sign => sign,
+            };
         }
         return h;
     }

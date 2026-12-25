@@ -698,7 +698,13 @@ pub fn imaginary(a: &Asker, cls: &str, e: &Expr) -> Result<Step> {
                 }
                 let half = a.askp(Pred::Integer, &c.mul_(vec![c.int(2), x.clone()]))?;
                 if half == Some(true) {
-                    return Ok(Value(a.askp(Pred::Negative, b)?));
+                    // `x` may still be an integer (`n/2`), which makes the
+                    // power of a negative base real.
+                    let negative = a.askp(Pred::Negative, b)?;
+                    if negative == Some(true) && a.askp(Pred::Integer, x)? != Some(false) {
+                        return unknown();
+                    }
+                    return Ok(Value(negative));
                 }
                 return Ok(Value(half));
             }

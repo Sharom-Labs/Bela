@@ -498,11 +498,17 @@ impl Context {
             if facts(y0).zero() == Some(true) {
                 return Some(self.pi());
             }
-            // 2*pi*Heaviside(re(y)) - pi
-            let h = self.heaviside(&self.re_(y0))?;
-            let two_pi = self.mul_(vec![self.int(2), self.pi()]);
-            let t = self.mul_(vec![two_pi, h]);
-            return Some(self.sub_(&t, &self.pi()));
+            // The sign of re(y) picks the side of the cut. SymPy's
+            // 2*pi*Heaviside(re(y)) - pi is 0 instead of pi at re(y) = 0.
+            let side = self.re_(y0);
+            let side = facts(&side);
+            return if side.extended_negative() == Some(true) {
+                Some(self.neg_(&self.pi()))
+            } else if side.extended_nonnegative() == Some(true) {
+                Some(self.pi())
+            } else {
+                None
+            };
         }
         if is_special(x0, Special::Infinity) {
             return Some(self.zero());
