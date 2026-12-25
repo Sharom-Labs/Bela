@@ -14,3 +14,7 @@ interval has elements (or, against a finite set, a length). With `p`
 positive, `Interval(0, p).is_subset(Interval(1, 5))` is still False.
 
 Tests: `tests/py/core/assumptions/test_facts_against_values.py`.
+
+The measure must respect the same condition: `Interval(0, r).measure`
+is `Max(0, r)`, not `r`. In particular, `r = -1` makes the interval
+empty, with measure zero rather than negative one.

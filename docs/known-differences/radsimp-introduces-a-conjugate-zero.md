@@ -22,3 +22,10 @@ expression at zeros of the new denominator, or declines the transformation
 if the new guard might be complex. This also covers a reciprocal inside
 another expression, such as `sin(1/(1 + sqrt(re(x))))` at `x = 1 + I`.
 `symbolic=False` is unchanged.
+
+The guarded test also demands an unguarded rationalization of
+`1/(sqrt(2)*a + sqrt(3) + sqrt(5) + sqrt(7))`. At
+`a = (sqrt(3) + sqrt(5) - sqrt(7))/sqrt(2)` the conjugate with signs
+`-sqrt(3) - sqrt(5) + sqrt(7)` is zero, but the original denominator is
+`2*(sqrt(3) + sqrt(5))`. The rationalized denominator contains that
+conjugate factor, so the demanded quotient is undefined at a valid input.

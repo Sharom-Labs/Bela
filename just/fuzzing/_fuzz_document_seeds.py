@@ -387,6 +387,26 @@ def combo24_cases(stem):
     elif stem == "arg-one-sided-limit-loses-the-negative-real-cut":
         xr = E("Symbol('x', real=True)")
         yield call("limit", E("arg(-1 + I*Symbol('x', real=True))"), xr, 0, dir="-")
+    elif stem == "atan2-at-negative-infinity-loses-the-zero-branch":
+        yield call("Basic.subs", E("atan2(y, -oo)"), E("y"), 0)
+    elif stem == "bessely-composed-series-truncates-the-pole-too-early":
+        yield call("Expr.series", E("bessely(1, sin(x))"), x, 0, 4)
+    elif stem == "expint-positive-ray-series-adds-a-cut-term":
+        yield call("Expr.series", E("expint(4, x)"), x, 0, 6)
+    elif stem == "facts-concluded-from-the-converse-of-a-rule":
+        for src in ("factorial(Symbol('u', noninteger=True))", "rf(-1, pi)"):
+            fact = "is_real" if src.startswith("factorial") else "is_integer"
+            yield call("sympify", ST("_obj_attr_get", E(src), T(fact)))
+    elif stem == "intervals-with-symbolic-ends-may-be-empty":
+        interval = E("Interval(0, Symbol('r', real=True))")
+        yield call("sympify", ST("_obj_attr_get", interval, T("measure")))
+    elif stem == "normal-lines-of-ellipses-can-miss-the-point":
+        yield call("Ellipse.normal_lines", E("Ellipse((0, 0), 3, 2)"), (E("S.Half"), 0))
+    elif stem == "nroots-returns-zero-for-small-roots":
+        yield call("nroots", E("x**2 - Rational(1, 10**40)"))
+    elif stem == "triangle-circles-have-wrong-signs-and-sides":
+        triangle = E("Triangle((0, 0), (0, 2), (6, 0))")
+        yield call("sympify", ST("_obj_attr_get", triangle, T("inradius")))
     elif stem == "asinh-rewrite-to-atanh-changes-the-imaginary-cut":
         yield call(
             "Basic.subs", ST("Basic.rewrite", E("asinh(x)"), T("atanh")), x, E("2*I")
@@ -404,7 +424,12 @@ def combo24_cases(stem):
         radical = "((25 + 3*sqrt(69))/2)**Rational(1,3)"
         c = f"(-Rational(2,3) + (1-I*sqrt(3))*({radical})/6 + 2/(3*(1-I*sqrt(3))*({radical})))"
         a, b = f"(-{c}-1)", f"(-{c}-Rational(1,3))"
-        yield call("limit", E(f"Abs(({a}**(-x)+{b}**(-x))/({a}**(-x-1)+{b}**(-x-1)))"), x, E("oo"))
+        yield call(
+            "limit",
+            E(f"Abs(({a}**(-x)+{b}**(-x))/({a}**(-x-1)+{b}**(-x-1)))"),
+            x,
+            E("oo"),
+        )
     elif stem == "series-drops-a-flat-numerator-before-exponential-cancellation":
         yield call("Expr.series", E("(exp(exp(-1/x**2))-1)/exp(-1/x**2)"), x, 0, 4)
     elif stem == "symbolic-infinite-products-and-sums-lose-their-domains":

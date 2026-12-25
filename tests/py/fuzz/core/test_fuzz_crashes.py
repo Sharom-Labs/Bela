@@ -474,6 +474,12 @@ REVIEWED = {
             "Pow(acos(Integer(4)), Rational(1, 3))))"
         ),
     ),
+    # Construction of Ei at a finite positive integer needs no floating
+    # approximation; the enormous real value can remain symbolic.
+    "1+sin(Ei(Integer(18446744073709551617)))": (
+        "ERR OverflowError",
+        "Add(sin(Ei(Integer(18446744073709551617))), Integer(1))",
+    ),
     # 1.0**w is 1.0 for every finite w.
     "integrate(Float('1.0')**exp(x),x)": ("ERR AttributeError", "Symbol('x')"),
     "integrate(Float('1.0')**((-1)**Rational(3,2))**x+y,x)": (

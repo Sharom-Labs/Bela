@@ -77,6 +77,26 @@ def suite_differences() -> dict:
             continue
         node, page, fingerprint, reason = raw.split("\t", 3)
         expected = json.loads(fingerprint)
+        superseded = isinstance(expected, dict) and expected.keys() == {
+            "previous",
+            "current",
+        }
+        if superseded:
+            # An independently justified earlier assertion can become the
+            # first failure. Keep the old fingerprint and pin its replacement.
+            prior = differences.get(node)
+            current = expected["current"]
+            if (
+                "::" not in node
+                or prior is None
+                or not prior[0].startswith("fail: ")
+                or expected["previous"] != prior[0]
+                or not isinstance(current, str)
+                or not current.startswith("fail: ")
+                or current == prior[0]
+            ):
+                raise ValueError(f"invalid superseded failure at {path}:{lineno}")
+            expected = current
         requoted = isinstance(expected, dict) and expected.keys() == {
             "old_source",
             "new_source",
@@ -124,7 +144,7 @@ def suite_differences() -> dict:
             or not reason.strip()
         ):
             raise ValueError(f"invalid documented difference at {path}:{lineno}")
-        if node in differences and not (resolved or requoted):
+        if node in differences and not (resolved or requoted or superseded):
             raise ValueError(f"duplicate documented difference for {node}")
         differences[node] = (expected, page, reason)
     return differences

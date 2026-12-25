@@ -40,6 +40,32 @@ def test_selection_keeps_definition_order_and_reports_missing():
     assert list(suite.select_tests(module, None)[0]) == ["test_first", "test_second"]
 
 
+@pytest.mark.parametrize("previous_matches", [True, False])
+def test_append_only_differences_can_record_a_new_first_failure(
+    tmp_path, monkeypatch, previous_matches
+):
+    import guard_runs
+
+    monkeypatch.setattr(guard_runs, "GUARDS", tmp_path)
+    node = "example.py::test_example"
+    old, new = "fail: AssertionError: old", "fail: AssertionError: new"
+    ledger = tmp_path / "sympy_suite_differences.txt"
+    previous = old if previous_matches else "fail: AssertionError: not the old result"
+    ledger.write_text(
+        f"{node}\tdocs/known-differences/old.md\t{json.dumps(old)}\tOld reason.\n"
+        f"{node}\tdocs/known-differences/new.md\t"
+        f"{json.dumps({'previous': previous, 'current': new})}\tNew reason.\n",
+        encoding="utf-8",
+    )
+    if not previous_matches:
+        with pytest.raises(ValueError, match="invalid superseded failure"):
+            guard_runs.suite_differences()
+        return
+    differences = guard_runs.suite_differences()
+    assert guard_runs.guard_failure(node, new, differences) is None
+    assert "New reason." in guard_runs.guard_failure(node, old, differences)
+
+
 def test_runner_propagates_selection_and_recovers_timeout(monkeypatch):
     commands = []
 

@@ -27,3 +27,11 @@ As in SymPy, `tan`, `cot`, `sec`, and `csc` of a real argument count as
 extended real also at their poles.
 
 Tests: `tests/py/core/assumptions/test_facts_against_values.py`.
+
+The factorial family has the same problem in its guarded tests. Knowing
+that `u` is not an integer does not make `factorial(u)` real: `u = I`
+gives `Gamma(1 + I)`, approximately `0.4980 - 0.1549*I`. A lower argument
+that is not an integer doesn't exclude an integer binomial value:
+`binomial(1/2, 1/2) = 1`. An integer plus `pi` doesn't force a noninteger
+rising factorial either: `rf(-1, pi) = 0` since the denominator
+`Gamma(-1)` has a pole and the numerator `Gamma(pi - 1)` is finite.
