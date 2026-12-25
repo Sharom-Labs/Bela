@@ -80,6 +80,47 @@ impl IntExt for Integer {
     }
 }
 
+/// `binomial(n, k)`: the prime factors of `k!` are taken from the factors
+/// `n - k + 1, ..., n`, and what is left is multiplied.
+fn large_binomial(n: &BigInt, k: u64) -> crate::error::Result<BigInt> {
+    let start: BigInt = n - k + 1;
+    let mut factors: Vec<num_bigint::BigUint> = (0..k)
+        .map(|i| (&start + i).to_biguint().expect("positive factors"))
+        .collect();
+    for p in bela_ntheory::sieve(k as usize + 1) {
+        crate::interrupt::check()?;
+        let mut open = 0;
+        let mut quotient = k / p;
+        while quotient != 0 {
+            open += quotient;
+            quotient /= p;
+        }
+        let rest = (&start % p).to_u64().expect("a remainder");
+        for i in (((p - rest) % p) as usize..factors.len()).step_by(p as usize) {
+            while open != 0 && (&factors[i] % p).is_zero() {
+                factors[i] /= p;
+                open -= 1;
+            }
+        }
+    }
+    while factors.len() > 1 {
+        factors = factors
+            .chunks(2)
+            .enumerate()
+            .map(|(i, pair)| {
+                if i % 256 == 0 {
+                    crate::interrupt::check()?;
+                }
+                Ok(match pair {
+                    [a, b] => bela_mp::bigprod::mul(a, b),
+                    _ => pair[0].clone(),
+                })
+            })
+            .collect::<crate::error::Result<_>>()?;
+    }
+    Ok(BigInt::from(factors.pop().unwrap_or_else(One::one)))
+}
+
 /// `Context` methods of this module (an extension trait: inherent
 /// methods cannot be added to the kernel's type from this crate).
 pub trait GammaContext {
@@ -118,6 +159,9 @@ pub(crate) trait GammaContextInternal {
     fn eval_rf_ff(&self, rising: bool, x: &Expr, k: &Expr) -> Option<Expr>;
     /// `binomial._eval(n, k)`: `n` a number, `k` an integer.
     fn binomial_eval_number(&self, n: &Expr, k: &Expr) -> Option<Expr>;
+    /// `binomial(n, k)` for integers `0 <= k <= n`, unless it is too large
+    /// to compute.
+    fn binomial_of_integers(&self, n: &BigInt, k: &BigInt) -> Option<Expr>;
     /// `binomial.eval(n, k)`.
     fn eval_binomial(&self, n: &Expr, k: &Expr) -> Option<Expr>;
     /// `gamma.eval(arg)`.
@@ -302,18 +346,62 @@ impl GammaContextInternal for crate::Context {
             if kb > &nb / 2 {
                 kb = &nb - kb;
             }
-            let kk = kb.to_u64()?;
-            return Some(self.big(int_binomial(&nb, kk)));
+            return self.binomial_of_integers(&nb, &kb);
+        }
+        if let Some(nv) = int_of(n) {
+            // (-1)**k*binomial(k - n - 1, k)
+            let kb = kv.to_big();
+            let top: BigInt = &kb - nv.to_big() - 1;
+            let small = kb.clone().min(&top - &kb);
+            let value = self.binomial_of_integers(&top, &small)?;
+            return Some(if kv.is_even() {
+                value
+            } else {
+                self.neg_(&value)
+            });
         }
         // d, result = n - k, 1; for i in 1..k: d += 1; result *= d
         let kk = kv.to_i64()? as u64;
+        if kk > 1_000_000 {
+            return None;
+        }
         let mut d = self.sub_(n, k);
         let mut result = self.one();
-        for _ in 1..=kk {
+        for i in 1..=kk {
+            if i % 256 == 0
+                && let Err(error) = crate::interrupt::check()
+            {
+                crate::build::defer_error(error);
+                return None;
+            }
             d = self.add2_(&d, &self.one());
             result = self.mul_(vec![result, d.clone()]);
         }
         Some(self.div_(&result, &self.big(int_factorial(kk))))
+    }
+    fn binomial_of_integers(&self, n: &BigInt, k: &BigInt) -> Option<Expr> {
+        // The value has more than k*log2(n/k) bits: beyond this many, or
+        // this many factors, it stays as it is.
+        const MOST_BITS: f64 = 1e9;
+        const MOST_FACTORS: u64 = 20_000_000;
+        let kk = k.to_u64()?;
+        if kk as f64 * (n / k.max(&BigInt::one())).bits().saturating_sub(1) as f64 > MOST_BITS
+            || kk > MOST_FACTORS
+        {
+            return None;
+        }
+        let value = if kk < 128 || (kk <= 1_000_000 && n.to_u64().is_some()) {
+            Ok(int_binomial(n, kk))
+        } else {
+            large_binomial(n, kk)
+        };
+        match value {
+            Ok(value) => Some(self.big(value)),
+            Err(error) => {
+                crate::build::defer_error(error);
+                None
+            }
+        }
     }
     fn eval_binomial(&self, n: &Expr, k: &Expr) -> Option<Expr> {
         let one = self.one();
