@@ -229,9 +229,21 @@ pub(crate) fn gamma_family(c: &Context, func: Func, args: &[Expr], f: Fact) -> R
             // zeta(s, a) has poles at the nonpositive integers `a` too.
             known.filter(|finite| !*finite || args.get(1).is_none_or(|a| t(a, Fact::Positive)))
         }
-        // beta(z, conjugate(z)) is real too, and nonpositive integers are poles.
         (Func::Beta, Fact::Real) => {
-            (t(a, Fact::Positive) && t(args.get(1).unwrap_or(a), Fact::Positive)).then_some(true)
+            let b = args.get(1).unwrap_or(a);
+            // Away from numerator poles, the real gamma factors give a real
+            // value. A denominator pole there gives zero by continuation.
+            let regular = |z| t(z, Fact::Positive) || finite_noninteger(z);
+            // For fixed positive integral m, beta(m, z) is
+            // (m-1)! / (z (z+1) ... (z+m-1)). At an integer z <= -m
+            // the gamma poles cancel; none of these factors vanish.
+            let cancelled = |m: &Expr, z: &Expr| {
+                t(m, Fact::Positive)
+                    && t(m, Fact::Integer)
+                    && t(z, Fact::Integer)
+                    && t(&c.add_(vec![m.clone(), z.clone()]), Fact::Nonpositive)
+            };
+            ((regular(a) && regular(b)) || cancelled(a, b) || cancelled(b, a)).then_some(true)
         }
         (Func::Catalan, Fact::Integer) => int_nonneg().then_some(true),
         (Func::Catalan, Fact::Positive) => t(a, Fact::Nonnegative).then_some(true),

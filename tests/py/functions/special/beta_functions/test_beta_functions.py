@@ -93,3 +93,11 @@ def run(M, c):
 @pytest.mark.parametrize("src", CASES)
 def test_same_as_sympy(src):
     assert run(sympy_bela, src) == run(sympy, src)
+
+
+@pytest.mark.parametrize("m,n,expected", [(5, -3, None), (5, -5, True), (5, -6, True), (2, -2, True)])
+def test_beta_real_at_cancellable_gamma_poles(m, n, expected):
+    # beta(m, z) has poles at z = 0, -1, ..., -(m-1) when m is
+    # fixed; at z <= -m, its rational continuation is finite and real.
+    assert sympy_bela.beta(m, n).is_real is expected
+    assert sympy_bela.beta(n, m).is_real is expected

@@ -79,6 +79,11 @@ def source_process():
     + [pytest.param(None, "original_solveset", id="original-solveset")],
 )
 def test_infinite_beta_sign_probe(offset, operation, source_process, sympy_reference):
+    if offset is not None and operation in {"is_extended_real", "is_real", "square_real"}:
+        # A genuine pole does not establish a finite real value, even after
+        # a real translation or squaring the held expression.
+        assert _run(sympy_bela, offset, operation) == "None"
+        return
     program = (
         "import importlib,json,sympy\n"
         + inspect.getsource(_run)

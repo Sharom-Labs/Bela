@@ -63,3 +63,20 @@ inputs `digamma(0)*(n + 1/2)` and `y/y + 1/sqrt(p)` give `zoo` and 2
 respectively. Pinned SymPy returns 1 after simplification; both bela
 interfaces retain the factorial. The raw seed is
 `tests/py/fuzz/factorial_reciprocal_order.json`.
+
+
+## A beta function at a numerator pole is not necessarily finite
+
+For a fixed positive integer `m`, the gamma recurrence gives
+`beta(m, z) = (m−1)! / [z(z+1)…(z+m−1)]`. The poles at `z = 0, −1,
+…, 1−m` are genuine; the gamma poles at integers `z ≤ −m` cancel in
+this one-variable continuation. In particular `beta(5, -3)` has a pole,
+whereas `beta(5, -5)` tends to `−1/5`. SymPy's assertion that the first
+is real is not justified. Bela keeps the pole held without claiming
+reality and proves reality for the cancelled case.
+
+When both beta arguments are negative integers, the singularity is
+not removable. For instance `beta(-1+t,-1+t)` grows as `4/t` as
+`t → 0`, but with opposite offsets its denominator has a pole while
+the numerator is finite for nonzero `t`. Neither this beta value nor a
+real offset or square of it can be inferred to be finite and real.
