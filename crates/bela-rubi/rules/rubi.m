@@ -2,10 +2,7 @@
 (* Rubi: Copyright (c) 2018 Rule-Based-Integration Organization, Albert D. Rich; *)
 (* MIT License (LICENSES/Rubi.txt), https://github.com/RuleBasedIntegration/Rubi. *)
 (* One rule per line in FullForm: SetDelayed[Int[lhs, x], rhs], rhs possibly Condition/With. *)
-(* Corrected against the source: the rules changed by the pull requests 67 and 68 of that *)
-(* repository (wrong factors, signs, and exponents, and exponents missing from FreeQ), *)
-(* the comparison with 0 in four guards of 1.2.1.4, 1.2.4.2, and 6.1.12 with one argument, *)
-(* and the power of the free factor f in 4.5.9 #17 and #18, which is m + 2 n p - 1. *)
+(* Corrected and shortened by just/rubi/corrections.toml, which gives the reasons. *)
 (* section 1 Algebraic functions/1.1 Binomial products/1.1.1 Linear/1.1.1.1 (a+b x)^m *)
 SetDelayed[Int[Times[Optional[Pattern[u,Blank[]]],Power[Plus[Pattern[a,Blank[]],Times[Optional[Pattern[b,Blank[]]],Power[Pattern[x,Blank[]],Optional[Pattern[n,Blank[]]]]]],Optional[Pattern[p,Blank[]]]]],Pattern[x,Blank[Symbol]]],Condition[Int[Times[u,Power[Times[b,Power[x,n]],p]],x],And[FreeQ[List[a,b,n,p],x],EqQ[a,0]]]]
 SetDelayed[Int[Times[Optional[Pattern[u,Blank[]]],Power[Plus[Optional[Pattern[a,Blank[]]],Times[Optional[Pattern[b,Blank[]]],Power[Pattern[x,Blank[]],Optional[Pattern[n,Blank[]]]]]],Optional[Pattern[p,Blank[]]]]],Pattern[x,Blank[Symbol]]],Condition[Int[Times[u,Power[a,p]],x],And[FreeQ[List[a,b,n,p],x],EqQ[b,0]]]]
