@@ -70,10 +70,10 @@ def build_allot(want=None, label="build", **kwargs):
         yield jobs, 0.0
 
 
-def run(command, *, env=None, want=1, **kwargs):
+def run(command, *, env=None, want=1, check=False, **kwargs):
     """Run a locally budgeted subprocess, preserving subprocess results and exceptions."""
     with allot(want) as jobs:
-        return subprocess.run(command, env=environment(jobs, env), **kwargs)
+        return subprocess.run(command, env=environment(jobs, env), check=check, **kwargs)
 
 
 if __name__ == "__main__":

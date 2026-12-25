@@ -658,7 +658,7 @@ LEGACY_SCENARIOS = {
 
 def subsystem_cases(stem):
     """Typed reproductions for the subsystem correction pages."""
-    from _native_case_types import D, E, ST, T
+    from _native_case_types import ST, D, E, T
 
     def call(op, *args, **kwargs):
         return op, args, kwargs

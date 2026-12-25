@@ -2,6 +2,7 @@
 the thread pools and compiler wrappers its command starts must not multiply them."""
 
 # Repository paths for directly executed tooling scripts.
+import subprocess
 import sys
 from pathlib import Path
 
@@ -39,16 +40,25 @@ def test_slot_environment_never_joins_a_foreign_jobserver(monkeypatch):
     assert "CARGO_MAKEFLAGS" not in env and "MAKEFLAGS" not in env
 
 
-def test_local_subprocess_receives_budget_and_returns_exit_status(monkeypatch):
+@pytest.mark.parametrize("checked", [False, True])
+def test_local_subprocess_receives_budget_and_returns_exit_status(monkeypatch, checked):
     monkeypatch.setenv("CARGO_BUILD_JOBS", "64")
     monkeypatch.setenv("BELA_THREADS", "64")
     command = [
         sys.executable,
         "-c",
-        "import os; print(os.environ['CARGO_BUILD_JOBS'], os.environ['BELA_THREADS']); "
-        "raise SystemExit(7)",
+        (
+            "import os; print(os.environ['CARGO_BUILD_JOBS'], os.environ['BELA_THREADS']); "
+            "raise SystemExit(7)"
+        ),
     ]
-    result = slots.run(command, want=1, capture_output=True, text=True)
+    options = {"want": 1, "capture_output": True, "text": True}
+    if checked:
+        with pytest.raises(subprocess.CalledProcessError) as failed:
+            slots.run(command, check=True, **options)
+        result = failed.value
+    else:
+        result = slots.run(command, **options)
     assert result.stdout == "1 1\n"
     assert result.returncode == 7
 
