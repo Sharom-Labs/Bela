@@ -159,3 +159,15 @@ def test_logarithm_that_vanishes_at_a_number():
         )
         assert close(value.subs(a, w), want)
     assert not s.integrate(s.log(x), (x, 1, a)).has(s.Piecewise)
+
+
+@pytest.mark.parametrize("slope", [0, 2, 1 + s.I])
+def test_indefinite_affine_exponential_with_float_coefficient(slope):
+    t, y, z = s.symbols("t y z")
+    f = s.exp(-2 * s.I * s.pi * (z * x + t * y) / (500 * 10**-9))
+    value = s.integrate(f, z)
+    point = {x: slope, z: R(1, 10**6), t: R(3, 10**7), y: R(4, 7)}
+    assert not value.subs(point, simultaneous=True).has(s.Integral)
+    assert close(
+        value.diff(z).subs(point, simultaneous=True), f.subs(point, simultaneous=True)
+    )

@@ -60,3 +60,14 @@ Rubi writes one inverse hyperbolic function for a difference of two
 logarithms, `cot(x)**2` for `cos(x)**2/sin(x)**2`, and one condition such as
 `Ne(n, 0)` for `Ne(n**2, 0)`. Expanded polynomials, partial fractions, and an
 exponential multiplied into a sum differ only in their arrangement.
+
+## Affine complex exponentials with floating coefficients
+
+For `exp(k*(a*z+b))` the primitive is `exp(k*(a*z+b))/(k*a)` when
+`k*a != 0` and `z*exp(k*b)` when `k*a = 0`. The upstream regression
+`test_issue_21741` compares the first branch structurally (up to Float
+rounding) with one that writes `exp(k*a*z)*exp(k*b)` and approximates
+`-2/(500*10**-9)` by `-4000000.0`. Bela keeps the original rounded
+argument together, and the zero-coefficient branch. The exponential
+addition identity is valid at complex values too; differentiating both
+branches recovers the supplied integrand (with the input's precision).
