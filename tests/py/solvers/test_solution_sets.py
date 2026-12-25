@@ -190,7 +190,12 @@ def test_the_branch_of_an_ode_with_a_root(right):
     solutions = dsolve(sqrt(f(x).diff(x)) - right)
     for solution in solutions if isinstance(solutions, list) else [solutions]:
         residual = sqrt(solution.rhs.diff(x)) - right
-        assert any(abs(N(residual.subs(x, at).doit())) < 1e-9 for at in (-5000, 5000))
+        on_branch = next(at for at in (-5000, 5000) if right.subs(x, at) > 0)
+        assert abs(N(residual.subs(x, on_branch).doit())) < 1e-9
+        # A held-out point can yield NaN, not a real residual to compare.
+        off_branch = -on_branch
+        with_value = residual.subs(x, off_branch).doit()
+        assert with_value is S.NaN or with_value.is_zero is False
 
 
 def test_nonlinsolve_keeps_all_components():

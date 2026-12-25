@@ -71,3 +71,11 @@ rounding) with one that writes `exp(k*a*z)*exp(k*b)` and approximates
 argument together, and the zero-coefficient branch. The exponential
 addition identity is valid at complex values too; differentiating both
 branches recovers the supplied integrand (with the input's precision).
+
+## The selected square-root branch of an ODE
+
+For `sqrt(f'(x)) = x-a`, real solutions of `f' = (x-a)**2`
+satisfy the original equation only for `x >= a`. A guarded expression
+can return `nan` off its branch; that is not a residual that can be
+ordered against a numerical tolerance. Verification tests evaluate
+where the branch is defined and separately check the excluded side.
