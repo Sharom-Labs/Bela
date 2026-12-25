@@ -30,7 +30,10 @@ fn parses_identify_formulas() {
     crate::test_support::install_subsystems();
     let c = Context::new();
     let e = c.parse_identified("((1+sqrt(5))/2)").unwrap();
-    assert_eq!(e.to_string(), "1/2 + sqrt(5)/2");
+    let half = c.rational(1, 2).unwrap();
+    let sqrt5 = c.pow_(&c.int(5), &half);
+    assert_eq!(e, c.add_(vec![half.clone(), c.mul_(vec![half, sqrt5])]));
     let e = c.parse_identified("-(2**(1/3)*pi)").unwrap();
-    assert_eq!(e.to_string(), "-2**(1/3)*pi");
+    let cube_root = c.pow_(&c.int(2), &c.rational(1, 3).unwrap());
+    assert_eq!(e, c.mul_(vec![c.int(-1), cube_root, c.pi()]));
 }

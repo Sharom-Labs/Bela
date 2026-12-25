@@ -1680,6 +1680,7 @@ dependencies = [
  "bela-ball-eval",
  "bela-codegen",
  "bela-core",
+ "bela-evalf",
  "bela-logic",
  "bela-matrices",
  "bela-matrix",

@@ -1,6 +1,7 @@
 //! Integration-test composition, matching the owner's unit-test fixture.
 pub fn install_subsystems() {
     bela_logic::install();
+    bela_evalf::install();
     bela_sets::install();
     bela_special::install();
     bela_codegen::install();
