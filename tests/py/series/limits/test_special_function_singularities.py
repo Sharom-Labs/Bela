@@ -106,9 +106,12 @@ def test_series_error_is_of_the_order_given(function, order):
     assert errors[1] <= errors[0] * Rational(1, 100) ** order * 10 + Rational(1, 10**35)
 
 
-def test_iterated_integral_over_a_logarithmic_point():
-    value = integrate(exp(-x * z), (x, 0, 1), (z, 0, 1))
-    assert abs(complex(value.evalf()) - 0.7965995992970531) < 1e-10
+@pytest.mark.parametrize(
+    "bounds, expected", [((0, 1), 0.7965995992970531), ((-1, 0), 1.3179021514544039)]
+)
+def test_iterated_integral_over_a_logarithmic_point(bounds, expected):
+    value = integrate(exp(-x * z), (x, 0, 1), (z, *bounds))
+    assert abs(complex(value.evalf()) - expected) < 1e-10
 
 
 @pytest.mark.parametrize("argument, end", [(x, oo), (2 * x + 1, oo), (-x, -oo)])

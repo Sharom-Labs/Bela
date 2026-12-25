@@ -409,7 +409,7 @@ impl SeriesContextInternal for crate::Context {
         if f.is_bessel() || matches!(f, F::BesseliTractable | F::BesselkTractable) {
             return self.bessel_nseries(e, f, args, x, n, logx, cdir);
         }
-        if matches!(f, F::EllipticK | F::EllipticE) {
+        if matches!(f, F::EllipticK | F::EllipticE | F::EllipticF) {
             return self.elliptic_nseries(f, args, x, n, logx);
         }
         if f == F::SingularityFunction {
@@ -443,15 +443,17 @@ impl SeriesContextInternal for crate::Context {
                     // In terms of the first one, which has the principal
                     // logarithm: that of `Ei` is on another sheet.
                     let k = as_int(nu).expect("an integer");
+                    if k > 512 {
+                        return Err(crate::build::expr_series_support::pole(
+                            "Exponential integral series exceeds the work limit",
+                        ));
+                    }
                     let z = &args[1];
                     let first = self.sub_(&self.sf1(F::Shi, z), &self.sf1(F::Chi, z));
                     let minus = self.neg_(z);
                     let powers = (0..k - 1)
                         .map(|j| {
-                            self.m2(
-                                &self.fact_int(k - j - 2),
-                                &self.pow_(&minus, &self.int(j)),
-                            )
+                            self.m2(&self.fact_int(k - j - 2), &self.pow_(&minus, &self.int(j)))
                         })
                         .collect();
                     let r = self.a2(

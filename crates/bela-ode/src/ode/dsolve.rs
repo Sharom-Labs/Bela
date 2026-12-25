@@ -1673,6 +1673,49 @@ fn affine_radical_slope(c: &Context, residual: &Expr, f: &Expr) -> Result<Option
     Ok(Some(sols))
 }
 
+/// A principal square root of the velocity equal to a real affine function.
+fn translated_square_root_velocity(c: &Context, residual: &Expr, f: &Expr) -> Result<Option<Expr>> {
+    let [x] = f.args() else { return Ok(None) };
+    let root = sqrt(c, &diff(c, f, x)?);
+    let coefficient = coeff(c, residual, &root);
+    if coefficient != c.one() && coefficient != int(c, -1) {
+        return Ok(None);
+    }
+    let source = expand_mul(c, residual);
+    let target = expand_mul(
+        c,
+        &div(
+            c,
+            &sub(c, &m2(c, &coefficient, &root), &source),
+            &coefficient,
+        ),
+    );
+    let Some(line) = c.linear_coeffs(&target, std::slice::from_ref(x)) else {
+        return Ok(None);
+    };
+    let [a, b] = line.as_slice() else {
+        return Ok(None);
+    };
+    if b.is_zero() || !is_rational_lit(a) || !is_rational_lit(b) || a.is_zero() {
+        return Ok(None);
+    }
+    let constant = OdeProblem::new(c, residual, f, x, false).numbered_constants(1);
+    let body = a2(
+        c,
+        &constant[0],
+        &div(c, &powi(c, &target, 3), &m2(c, &int(c, 3), a)),
+    );
+    // For an unassumed x the affine target must still be real on this chart.
+    let condition = c.relational(Compound::GreaterThan, &c.re_(&target), &c.zero())?;
+    let real = c.relational(Compound::Equality, &c.im_(&target), &c.zero())?;
+    let on_chart = c.logic_new("And", vec![real, condition], true)?;
+    Ok(Some(super::util::eq(
+        c,
+        f,
+        &c.piecewise(vec![(body, on_chart)], true),
+    )?))
+}
+
 /// Integrate a*p + sqrt(1+p^2) = x on the charts of the original
 /// principal root, including the linear (a^2=1) slope equation.
 fn signed_affine_slope(c: &Context, residual: &Expr, f: &Expr) -> Result<Option<Sols>> {
@@ -2401,6 +2444,9 @@ fn dsolve_impl(
         return Ok(DsolveOut::Sols(vec![solution]));
     }
     if hint == "default" && opts.ics.is_empty() {
+        if let Ok(Some(solution)) = translated_square_root_velocity(c, &eq, &func) {
+            return Ok(DsolveOut::Sols(vec![solution]));
+        }
         // Preserve the original integrand for the reviewed hypergeometric
         // primitive whose evaluation changes the complex principal phase.
         if sympy && func.args().len() == 1 && ode_order(&eq, &func) == 1 {
@@ -3635,7 +3681,9 @@ pub fn helper_simplify(
     let some = !found.is_empty();
     let kept = super::branches::without_false(c, eq, func, found);
     let found = kept.solutions;
-    if some && found.is_empty() && kept.refuted_everywhere
+    if some
+        && found.is_empty()
+        && kept.refuted_everywhere
         && matches!(hint, "nth_algebraic" | "factorable")
     {
         // Every solution satisfies an equation without the roots, whose general
@@ -3963,7 +4011,27 @@ fn with_ics(
         // Every solution of the family satisfies them.
         return Ok(solution.clone());
     };
-    for solved in values {
+    for mut solved in values {
+        // The solution of the initial constraints can express one constant
+        // in terms of another solved constant. Close those dependencies
+        // before substituting into the original equation.
+        for _ in 0..solved.len() {
+            let mut changed = false;
+            for i in 0..solved.len() {
+                let others: Vec<_> = solved
+                    .iter()
+                    .enumerate()
+                    .filter(|(j, _)| *j != i)
+                    .map(|(_, pair)| pair.clone())
+                    .collect();
+                let value = subs_dict(c, &solved[i].1, &others)?;
+                changed |= value != solved[i].1;
+                solved[i].1 = value;
+            }
+            if !changed {
+                break;
+            }
+        }
         found.push(subs_dict(c, solution, &solved)?);
     }
     if found.len() > 1
@@ -4135,13 +4203,17 @@ fn constants_from_ics(
                         sol2 = subs(c, &sol2, other, given)?;
                     }
                 }
-                let boolean = is_true(&sol2) || is_false(&sol2);
-                if !boolean || subs_sols.is_empty() {
-                    subs_sols.retain(|s| !(is_true(s) || is_false(s)));
+                if is_false(&sol2) {
+                    return value_err("Initial conditions contradict the solution");
+                }
+                if !is_true(&sol2) {
                     subs_sols.push(sol2);
                 }
             }
         }
+    }
+    if subs_sols.is_empty() {
+        return Ok(None);
     }
     let solved = match c.solve(
         subs_sols,

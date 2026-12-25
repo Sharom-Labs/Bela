@@ -18,6 +18,7 @@ use crate::expr::{Compound, Context, Expr, Func, Node, Special};
 pub(crate) struct Transformed {
     pub(crate) density: Expr,
     pub(crate) low: Expr,
+    pub(crate) cdf: Option<Expr>,
 }
 
 /// One inverse of `h` with the part of the density that it gives.
@@ -25,6 +26,7 @@ struct Inverse {
     /// The preimage of `y`.
     preimage: Expr,
     term: Expr,
+    on_branch: Expr,
 }
 
 /// `h` is monotonic between `low` and `high` in the image by `inverse`.
@@ -32,6 +34,9 @@ struct Branch {
     inverse: usize,
     low: Expr,
     high: Expr,
+    source_low: Expr,
+    source_high: Expr,
+    increasing: bool,
 }
 
 fn is_infinite(e: &Expr) -> bool {
@@ -147,7 +152,14 @@ fn branches(
         let [inverse] = fitting[..] else {
             return Ok(None);
         };
-        found.push(Branch { inverse, low, high });
+        found.push(Branch {
+            inverse,
+            low,
+            high,
+            source_low: at_p.clone(),
+            source_high: at_q.clone(),
+            increasing: u < v,
+        });
     }
     Ok(Some(found))
 }
@@ -158,6 +170,8 @@ fn assemble(
     y: &Expr,
     inverses: &[Inverse],
     branches: &[Branch],
+    law: &Expr,
+    want_cdf: bool,
 ) -> Result<Option<Transformed>> {
     let mut ends: Vec<(f64, Expr)> = vec![];
     for b in branches {
@@ -196,7 +210,7 @@ fn assemble(
             _ => pieces.push((from.clone(), to.clone(), used)),
         }
     }
-    let sum = |used: &[usize]| c.add(used.iter().map(|k| inverses[*k].term.clone()));
+    let sum = |used: &[usize]| c.add(used.iter().map(|k| inverses[*k].on_branch.clone()));
     let density = if let [(from, to, used)] = &pieces[..]
         && is_infinite(from)
         && is_infinite(to)
@@ -212,14 +226,75 @@ fn assemble(
         pairs.push((c.zero(), c.boolean(true)));
         c.piecewise_new(pairs, true)?
     };
+    let cdf = if want_cdf {
+        let at = |point: &Expr| -> Result<Expr> {
+            if matches!(point.node(), Node::Special(Special::NegativeInfinity)) {
+                Ok(c.zero())
+            } else if matches!(point.node(), Node::Special(Special::Infinity)) {
+                Ok(c.one())
+            } else if class_of(law) == Some(StatsClass::UniformDistribution) {
+                // These arguments are in the source support on this chart.
+                c.div(
+                    &c.sub(point, &law.args()[0])?,
+                    &c.sub(&law.args()[1], &law.args()[0])?,
+                )
+            } else {
+                c.dist_cdf(law, point)
+            }
+        };
+        let rel = |lhs, rhs| c.relational(Compound::LessThan, lhs, rhs);
+        let mut pairs = vec![(c.zero(), rel(y, &low)?)];
+        for w in ends.windows(2) {
+            let [(u, _), (v, to)] = w else { unreachable!() };
+            let mut mass = vec![];
+            for branch in branches {
+                let Some(left) = real_value(c, &branch.low) else {
+                    return Ok(None);
+                };
+                let Some(right) = real_value(c, &branch.high) else {
+                    return Ok(None);
+                };
+                if *v <= left {
+                    continue;
+                }
+                let fixed_low = at(&branch.source_low)?;
+                let fixed_high = at(&branch.source_high)?;
+                mass.push(if right <= *u {
+                    c.sub(&fixed_high, &fixed_low)?
+                } else {
+                    let preimage = at(&c.re_(&inverses[branch.inverse].preimage))?;
+                    if branch.increasing {
+                        c.sub(&preimage, &fixed_low)?
+                    } else {
+                        c.sub(&fixed_high, &preimage)?
+                    }
+                });
+            }
+            pairs.push((c.add(mass)?, rel(y, to)?));
+        }
+        pairs.push((c.one(), c.boolean(true)));
+        Some(c.lambda1(y, &c.piecewise_new(pairs, true)?)?)
+    } else {
+        None
+    };
     Ok(Some(Transformed {
         density: c.lambda1(y, &density)?,
         low,
+        cdf,
     }))
 }
 
 /// The density of `expr`, a function of the variable of the single space `ps`.
 pub(crate) fn density(c: &Context, ps: &Expr, expr: &Expr) -> Result<Transformed> {
+    distribution(c, ps, expr, false)
+}
+
+pub(crate) fn distribution(
+    c: &Context,
+    ps: &Expr,
+    expr: &Expr,
+    want_cdf: bool,
+) -> Result<Transformed> {
     let variable = c.pspace_value(ps)?;
     let y = c.real_dummy("y");
     let reals = c.set_singleton(Compound::Reals);
@@ -238,22 +313,37 @@ pub(crate) fn density(c: &Context, ps: &Expr, expr: &Expr) -> Result<Transformed
         )));
     }
     let fx = c.pspace_density(ps)?;
+    let law = &ps.args()[1];
+    let t = c.real_dummy("t");
+    let h = c.subs_(expr, &variable, &t)?;
+    let derivative = c.diff1(&h, &t)?;
     let mut inverses = vec![];
     for g in solutions.args() {
         let slope = c.func(Func::Abs, &[c.diff1(g, &y)?])?;
         let term = c.mul([c.call_density(&fx, std::slice::from_ref(g))?, slope])?;
+        // Radicals for a real preimage can involve complex intermediate
+        // values (e.g. Cardano's cubic). Use the real representative on
+        // the selected branch to avoid a spurious imaginary roundoff.
+        let preimage = c.re_(g);
+        let jacobian = c.func(Func::Abs, &[c.subs_(&derivative, &t, &preimage)?])?;
+        let kernel = if class_of(law) == Some(StatsClass::UniformDistribution) {
+            // The selected branch already restricts the preimage to support.
+            c.div(&c.one(), &c.sub(&law.args()[1], &law.args()[0])?)?
+        } else {
+            c.call_density(&fx, &[preimage])?
+        };
+        let on_branch = c.div(&kernel, &jacobian)?;
         inverses.push(Inverse {
             preimage: g.clone(),
             term,
+            on_branch,
         });
     }
     let set = c.pspace_set(ps)?;
-    let t = c.real_dummy("t");
-    let h = c.subs_(expr, &variable, &t)?;
     let found = branches(c, &h, &t, &set, (&y, &inverses));
     let _ = crate::build::take_pending_error();
     if let Ok(Some(found)) = found
-        && let Some(result) = assemble(c, &y, &inverses, &found)?
+        && let Some(result) = assemble(c, &y, &inverses, &found, law, want_cdf)?
     {
         return Ok(result);
     }
@@ -277,6 +367,7 @@ pub(crate) fn density(c: &Context, ps: &Expr, expr: &Expr) -> Result<Transformed
     Ok(Transformed {
         density: c.lambda1(&y, &c.add(terms)?)?,
         low: c.special(Special::NegativeInfinity),
+        cdf: None,
     })
 }
 

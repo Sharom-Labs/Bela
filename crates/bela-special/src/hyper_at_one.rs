@@ -99,10 +99,16 @@ fn gauss(c: &Context, [a, b, d]: [&Expr; 3], w: &Expr, order: i64) -> Option<Exp
             );
             let one = c.one();
             terms.extend(part(front, [a, b, &c.sub_(&one, &s)], &c.zero(), order));
-            let front = c.div_(&c.m2(&gamma(d), &gamma(&minus)), &c.m2(&gamma(a), &gamma(b)));
+            let front = c.div_(
+                &c.m2(&gamma(d), &gamma(&minus)),
+                &c.m2(&gamma(a), &gamma(b)),
+            );
             // As many as reach `w**order`.
             let start = as_int(&c.sf1(Func::Floor, &s))?;
-            let last = order - start;
+            let last = order.checked_sub(start)?;
+            if last > 512 {
+                return None;
+            }
             terms.extend(part(front, [&da, &db, &c.a2(&one, &s)], &s, last));
         }
         None => return None,
@@ -122,7 +128,10 @@ pub(crate) fn nseries(
 ) -> Result<Option<Expr>> {
     if upper.len() != lower.len() + 1
         || terminates(upper)
-        || upper.iter().chain(lower).any(|p| c.free_symbols(p).contains(x))
+        || upper
+            .iter()
+            .chain(lower)
+            .any(|p| c.free_symbols(p).contains(x))
     {
         return Ok(None);
     }
@@ -142,6 +151,9 @@ pub(crate) fn nseries(
             return Err(refused());
         }
         let order = c.to_int(&c.ceiling_(&c.div_(n, &exponent))?)?;
+        if order > 512 {
+            return Err(refused());
+        }
         let sum = gauss(c, [a, b, d], &w, order.max(0)).ok_or_else(refused)?;
         let sum = c.eval_nseries(&sum, x, n, logx, &zero)?;
         let rest = c.order_x(&c.pow_(x, n), x)?;
@@ -155,7 +167,10 @@ pub(crate) fn nseries(
     let t = c.new_dummy(Some("z"), &[]);
     let closed = c.hyperexpand_(&c.hyper_(upper.to_vec(), lower.to_vec(), &t));
     if crate::traverse::has_where(&closed, |n| {
-        matches!(n.node(), crate::expr::Node::Func(Func::Hyper | Func::Meijerg, _))
+        matches!(
+            n.node(),
+            crate::expr::Node::Func(Func::Hyper | Func::Meijerg, _)
+        )
     }) {
         return Err(refused());
     }

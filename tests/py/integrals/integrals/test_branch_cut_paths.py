@@ -27,5 +27,13 @@ def test_right_or_unevaluated(integrand, end, expected):
         assert cmath.isclose(complex(value.evalf()), expected, abs_tol=1e-6)
 
 
-def test_logarithm_of_a_phase():
-    assert integrate(log(exp(I * x)), (x, 0, 3 * pi)).equals(I * pi**2 / 2)
+@pytest.mark.parametrize(
+    "exponent, start, end, expected",
+    [
+        (I * x, 0, 3 * pi, I * pi**2 / 2),
+        (-2 * I * x, 0, 3 * pi / 2, -I * pi**2 / 4),
+        (x + I * (x + pi / 2), 3 * pi, 0, -9 * pi**2 / 2),
+    ],
+)
+def test_logarithm_of_a_phase(exponent, start, end, expected):
+    assert integrate(log(exp(exponent)), (x, start, end)) == expected

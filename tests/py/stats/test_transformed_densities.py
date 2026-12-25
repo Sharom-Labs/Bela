@@ -1,6 +1,9 @@
 """The density of a function of a random variable: over the support, with
 every branch of the inverse, and zero elsewhere."""
 
+import math
+from itertools import pairwise
+
 import pytest
 from sympy_bela.sympy import Rational, S, erf, erfinv, exp, log, oo, pi, sqrt, symbols
 from sympy_bela.sympy.stats import (
@@ -56,7 +59,10 @@ def test_density_at(variable, at, expected):
         (X**2, -1, 0),
         (exp(X), 1, S.Half),
         (1 / U, 2, S.Half),
+        (W**2, Rational(1, 4), Rational(1, 3)),
+        (W**2, Rational(9, 4), Rational(5, 6)),
         (W**2, 4, 1),
+        (W**3 - W, 0, Rational(1, 3)),
     ],
     ids=str,
 )
@@ -77,6 +83,7 @@ def test_cdf_at(variable, at, expected):
         log(U),
         -Y,
         X**3,
+        X**3 - X,
         1 / Y,
     ],
     ids=str,
@@ -97,9 +104,28 @@ def test_density_agrees_with_the_distribution(variable):
     )
     f = density(variable)
     low, high = values[count // 5], values[4 * count // 5]
+    # Split at known critical values before quadrature. A cubic change of
+    # variable at both ends regularizes inverse square or cube roots.
+    if variable in (W**3 - W, X**3 - X):
+        turns = (-2 * math.sqrt(3) / 9, 2 * math.sqrt(3) / 9)
+    elif variable == X**3:
+        turns = (0.0,)
+    else:
+        turns = ()
+    knots = [low, *(t for t in turns if low < t < high), high]
     steps = 200
-    width = (high - low) / steps
-    total = sum(float(f(low + (k + 0.5) * width)) for k in range(steps)) * width
+    total = 0.0
+    for left, right in pairwise(knots):
+        width = right - left
+        for k in range(steps):
+            u = (k + 0.5) / steps
+            if turns:
+                scale = u**3 + (1 - u) ** 3
+                point = left + width * u**3 / scale
+                jacobian = width * 3 * (u * (1 - u) / scale) ** 2
+            else:
+                point, jacobian = left + width * u, width
+            total += float(f(point)) * jacobian / steps
     assert abs(total - 0.6) < 0.03
 
 

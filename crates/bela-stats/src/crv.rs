@@ -159,7 +159,10 @@ impl CrvContextInternal for crate::Context {
         )?;
         let single = class_of(ps) == Some(C::SingleContinuousPSpace);
         let (d, left) = if single && *expr != self.pspace_value(ps)? {
-            let found = super::transformed::density(self, ps, expr)?;
+            let found = super::transformed::distribution(self, ps, expr, true)?;
+            if let Some(cdf) = found.cdf {
+                return Ok(cdf);
+            }
             (found.density, found.low)
         } else {
             (self.density_callable(ps, expr)?, set.args()[0].clone())

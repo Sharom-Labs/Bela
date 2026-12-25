@@ -946,6 +946,14 @@ fn by_antiderivatives(c: &Context, function: Expr, search: &Search<'_>) -> Resul
             }
             continue;
         }
+        if kind == Compound::Integral
+            && default_indefinite_search
+            && let [_, a, b] = l
+            && let Some(value) = super::definite::removable_exponential(c, &function, x, a, b)?
+        {
+            function = value;
+            continue;
+        }
         let real_ext = |b: &Expr| facts(b).extended_real() == Some(true);
         if has_func(&function, &[Func::Abs, Func::Sign])
             && ((l.len() < 3 && l.iter().all(real_ext))
@@ -1377,9 +1385,8 @@ impl IntegralDoitContextInternal for crate::Context {
                         let found =
                             self.expr_eval_interval_cond(&others, x, a, Some(b), &placed)?;
                         let wrong = a.is_some_and(|a| {
-                            let check = || {
-                                super::definite::compare(self, integrand, x, (a, b), &found.0)
-                            };
+                            let check =
+                                || super::definite::compare(self, integrand, x, (a, b), &found.0);
                             match unfollowed {
                                 Followed::Unknown => check() == Checked::Refuted,
                                 Followed::Crossing => {
