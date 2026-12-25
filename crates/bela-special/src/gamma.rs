@@ -54,6 +54,21 @@ fn factorial_exact_fits(n: u64) -> bool {
     n.saturating_mul(u64::BITS as u64 - u64::from(n.leading_zeros())) <= MAX_BITS
 }
 
+/// Whether `binomial(n, k)`, `0 <= k <= n/2`, is small enough to evaluate:
+/// `(e*n/k)**k` bounds its size, and past the sieved range each of the `k`
+/// steps also walks over all words of the product.
+fn binomial_exact_fits(n: &BigInt, k: u64) -> bool {
+    const MAX_BITS: u64 = 32 * (1 << 20);
+    const MAX_WORD_STEPS: u64 = 1 << 32;
+    if k == 0 {
+        return true;
+    }
+    let ratio_bits = (n.bits() + 3).saturating_sub(k.ilog2().into());
+    let bits = k.saturating_mul(ratio_bits);
+    let sieved = n.to_u64().is_some() && k <= 1_000_000;
+    bits <= MAX_BITS && (sieved || (bits / 64).saturating_mul(k) <= MAX_WORD_STEPS)
+}
+
 fn is_special(e: &Expr, s: Special) -> bool {
     matches!(e.node(), Node::Special(t) if *t == s)
 }
@@ -293,9 +308,16 @@ impl GammaContextInternal for crate::Context {
     }
     fn binomial_eval_number(&self, n: &Expr, k: &Expr) -> Option<Expr> {
         let kv = int_of(k)?;
-        if let Some(nv) = int_of(n).filter(|v| !v.is_negative()) {
-            let nb = nv.to_big();
+        if let Some(nv) = int_of(n) {
+            // binomial(-n, k) = (-1)**k*binomial(n + k - 1, k)
+            let reflected = nv.is_negative();
             let mut kb = kv.to_big();
+            let nb = if reflected {
+                &kb - nv.to_big() - BigInt::one()
+            } else {
+                nv.to_big()
+            };
+            let odd = reflected && kb.bit(0);
             if kb > nb {
                 return Some(self.zero());
             }
@@ -303,10 +325,18 @@ impl GammaContextInternal for crate::Context {
                 kb = &nb - kb;
             }
             let kk = kb.to_u64()?;
-            return Some(self.big(int_binomial(&nb, kk)));
+            if !binomial_exact_fits(&nb, kk) {
+                return None;
+            }
+            let value = int_binomial(&nb, kk);
+            return Some(self.big(if odd { -value } else { value }));
         }
         // d, result = n - k, 1; for i in 1..k: d += 1; result *= d
         let kk = kv.to_i64()? as u64;
+        let limit = if n.as_number().is_some() { 20_000 } else { 1_000 };
+        if kk > limit {
+            return None;
+        }
         let mut d = self.sub_(n, k);
         let mut result = self.one();
         for _ in 1..=kk {
@@ -347,7 +377,8 @@ impl GammaContextInternal for crate::Context {
             }
             return None;
         }
-        if n_nonneg == Some(false) && n_isint == Some(true) {
+        // A pole only for a `k` known not to be an integer: binomial(-1, 2) is 1.
+        if n_nonneg == Some(false) && n_isint == Some(true) && fk.integer() == Some(false) {
             return Some(self.zoo());
         }
         if crate::assume::is_number(k) {
