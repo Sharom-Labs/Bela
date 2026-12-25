@@ -444,7 +444,7 @@ pub fn poly_as_expr(p: &SPoly, gens: &[Expr]) -> Expr {
         .ordered_terms()
         .into_iter()
         .map(|(m, k)| {
-            let mut t = vec![to_sympy(c, &k)];
+            let mut t = vec![crate::poly::dom_coef_to_expr(c, &k, &p.ring.dom)];
             for (g, &e) in gens.iter().zip(&m) {
                 if e != 0 {
                     t.push(c.pow_(g, &c.int(e as i64)));

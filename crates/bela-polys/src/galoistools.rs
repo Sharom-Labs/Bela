@@ -13,7 +13,7 @@ use std::cell::Cell;
 
 use num_bigint::BigInt;
 use num_integer::Integer as _;
-use num_traits::Zero as _;
+use num_traits::{ToPrimitive as _, Zero as _};
 
 use crate::domain::{Coef, PResult, PolyError, int_gcdex};
 
@@ -477,6 +477,21 @@ pub fn gf_pow_mod(f: &[u64], n: u64, g: &[u64], p: u64) -> PResult<Gf> {
         }
         f = gf_rem(&gf_sqr(&f, p), g, p)?;
     }
+}
+
+/// [`gf_pow_mod`] for an exponent of any size, not negative.
+pub fn gf_pow_mod_big(f: &[u64], n: &BigInt, g: &[u64], p: u64) -> PResult<Gf> {
+    if let Some(n) = n.to_u64() {
+        return gf_pow_mod(f, n, g, p);
+    }
+    let mut h = vec![1];
+    for i in (0..n.bits()).rev() {
+        h = gf_rem(&gf_sqr(&h, p), g, p)?;
+        if n.bit(i) {
+            h = gf_rem(&gf_mul(&h, f, p), g, p)?;
+        }
+    }
+    Ok(h)
 }
 
 /// `gf_frobenius_monomial_base(g, p, K)`: `x**(i*p) mod g` for `i < deg g`.

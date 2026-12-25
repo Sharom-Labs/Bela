@@ -370,6 +370,12 @@ impl PolyMoreContext for crate::Context {
         }
         let k = gens.len();
         let n = f.gens.len();
+        if k >= n {
+            // A polynomial keeps at least one generator.
+            return Err(Error::Unsupported(
+                "cannot eject every generator of a polynomial".into(),
+            ));
+        }
         let (rest, front) = if f.gens[..k] == *gens {
             (f.gens[k..].to_vec(), true)
         } else if f.gens[n - k..] == *gens {

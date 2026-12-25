@@ -10,7 +10,7 @@ use bela_polys::densetools as dt;
 use bela_polys::domain::Dom;
 use bela_polys::rings::PolyRing;
 
-use crate::bridge::{construct_domain, expr_gen, from_sympy, gen_expr, to_sympy};
+use crate::bridge::{construct_domain, expr_gen, from_sympy, gen_expr};
 use crate::error::{Error, Result};
 use crate::expr::{Context, Expr};
 use crate::poly::{Poly, poly_err};
@@ -97,6 +97,12 @@ impl PolytoolsShapeContext for crate::Context {
         }
         let k = gens.len();
         let n = p.gens.len();
+        if k >= n {
+            // A polynomial keeps at least one generator.
+            return Err(Error::NotImplemented(
+                "cannot eject every generator of a polynomial".into(),
+            ));
+        }
         let (rest, front) = if k <= n && p.gens[..k] == gens[..] {
             (p.gens[k..].to_vec(), true)
         } else if k <= n && p.gens[n - k..] == gens[..] {
@@ -176,6 +182,11 @@ impl PolytoolsShapeContext for crate::Context {
         self.poly_with(g, p.gens.clone(), p.dom.clone())
     }
     fn poly_shift_list(&self, p: &Poly, a: &[Expr]) -> Result<Poly> {
+        if a.len() != p.gens.len() {
+            return Err(Error::InvalidArgument(
+                "expecting one shift for each generator".into(),
+            ));
+        }
         let a = a
             .iter()
             .map(|e| from_sympy(e, &p.dom).map_err(poly_err))
@@ -193,17 +204,24 @@ impl PolytoolsShapeContext for crate::Context {
         Ok(self.poly_with(Dmp::L(g), f.gens.clone(), f.dom.clone()))
     }
     fn poly_as_list(&self, p: &Poly) -> Nested {
-        fn go(c: &Context, f: &Dmp) -> Nested {
+        fn go(c: &Context, f: &Dmp, dom: &Dom) -> Nested {
             match f {
-                Dmp::L(v) => Nested::List(v.iter().map(|k| Nested::Leaf(to_sympy(c, k))).collect()),
-                Dmp::N(v) => Nested::List(v.iter().map(|g| go(c, g)).collect()),
+                Dmp::L(v) => Nested::List(
+                    v.iter()
+                        .map(|k| Nested::Leaf(crate::poly::dom_coef_to_expr(c, k, dom)))
+                        .collect(),
+                ),
+                Dmp::N(v) => Nested::List(v.iter().map(|g| go(c, g, dom)).collect()),
             }
         }
-        go(self, &p.rep)
+        go(self, &p.rep, &p.dom)
     }
     fn poly_retract_to(&self, p: &Poly, field: bool) -> Result<Poly> {
         let terms = db::dmp_to_dict_zero(&p.rep, lev(p), &p.dom);
-        let coeffs: Vec<Expr> = terms.iter().map(|(_, k)| to_sympy(self, k)).collect();
+        let coeffs: Vec<Expr> = terms
+            .iter()
+            .map(|(_, k)| crate::poly::dom_coef_to_expr(self, k, &p.dom))
+            .collect();
         let composite = p.dom.is_composite().then_some(true);
         let (dom, cs) = construct_domain(self, &coeffs, field, composite)?;
         let terms: Vec<_> = terms

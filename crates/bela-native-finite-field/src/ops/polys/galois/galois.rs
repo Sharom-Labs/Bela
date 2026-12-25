@@ -375,7 +375,13 @@ dfn!(GF_FROBENIUS_MAP, "galoistools", ctx, gf_frobenius_map(f: obj, g: obj, b: o
 });
 dfn!(GF_POW_MOD, "galoistools", ctx, gf_pow_mod(f: obj, n: obj, g: obj, p: obj, K: obj) => {
     let p = modulus(ctx, &p)?;
-    gf::gf_pow_mod(&gf_in(ctx, &f, p)?, usize_of(ctx, &n, "n")? as u64, &gf_in(ctx, &g, p)?, p)
+    let n = big(ctx, &n)?;
+    if n < BigInt::from(0) {
+        return Err(NativeError::Core(Error::Overflow(
+            "can't convert negative int to unsigned".into(),
+        )));
+    }
+    gf::gf_pow_mod_big(&gf_in(ctx, &f, p)?, &n, &gf_in(ctx, &g, p)?, p)
 });
 dfn!(GF_EVAL, "galoistools", ctx, gf_eval(f: obj, a: obj, p: obj, K: obj) => {
     let p = modulus(ctx, &p)?;

@@ -134,6 +134,9 @@ pub fn eject(ctx: &Ctx<'_>, f: &Value, u: i64, k: &Value, front: bool) -> Result
     let r = poly_ring_of(&kd)?;
     let n = r.ngens();
     let v = u - n as i64 + 1;
+    if v < 1 {
+        return Err(bela_core::Error::InvalidArgument("can't eject every generator".into()).into());
+    }
     let mut h: Vec<(Vec<i64>, Ejected)> = vec![];
     for (m, c) in to_terms(ctx, f, u)? {
         let (gm, fm) = if front {

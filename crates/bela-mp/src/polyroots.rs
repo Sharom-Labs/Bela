@@ -2,6 +2,10 @@
 //! polynomial by the Durand-Kerner iteration, with mpmath's precision
 //! handling, starting points, cleanup and ordering.
 
+use num_bigint::BigInt;
+use num_integer::Integer;
+use num_traits::ToPrimitive;
+
 use crate::mpc::{self as mc, Mpc};
 use crate::mpf::{self as mp, Mpf, Rnd};
 
@@ -160,6 +164,111 @@ pub fn polyroots_product(
     polyroots_impl(coeffs, prec, maxsteps, cleanup, extraprec, true)
 }
 
+/// One in [`log2`].
+const UNIT: i64 = 1 << 20;
+
+/// The binary logarithm of a finite `x > 0` in units of `1/UNIT`, for
+/// estimates. An integer, as an exponent can have any size.
+fn log2(x: &Mpf) -> BigInt {
+    let high = mp::mpf_pos(x, 53, RND);
+    let shift = high.exp.to_big() + high.bc;
+    let fraction = mp::to_float(&mp::mpf_shift(&high, -shift.clone()), RND);
+    shift * UNIT + (fraction.log2() * UNIT as f64) as i64
+}
+
+/// The roots with an error relative to each root, not to 1 as in
+/// [`polyroots`]: for roots of very different or very small sizes. The
+/// iteration starts at the sizes that the Newton polygon of the coefficients
+/// gives (as in Bini's algorithm). The first and last coefficient must not be
+/// zero.
+pub fn polyroots_relative(
+    coeffs: &[Num],
+    prec: i64,
+    maxsteps: usize,
+    extraprec: i64,
+) -> Result<Vec<Num>, NoConvergence> {
+    let fail = || NoConvergence(format!("Didn't converge in maxsteps={maxsteps} steps."));
+    if coeffs.len() <= 1 {
+        return Ok(vec![]);
+    }
+    let wp = prec + extraprec;
+    let lead = &coeffs[0];
+    let monic = coeffs
+        .iter()
+        .map(|c| div(c, lead, wp))
+        .collect::<Option<Vec<_>>>()
+        .ok_or_else(fail)?;
+    // The upper hull of the points (i, log2 |c_i|).
+    let mut hull: Vec<(usize, BigInt)> = vec![];
+    for (i, c) in monic.iter().enumerate() {
+        if c.is_zero() {
+            continue;
+        }
+        let y = log2(&c.abs(wp));
+        while let [.., a, b] = &hull[..]
+            && (&b.1 - &a.1) * (i - a.0) <= (&y - &a.1) * (b.0 - a.0)
+        {
+            hull.pop();
+        }
+        hull.push((i, y));
+    }
+    let mut roots: Vec<Num> = vec![];
+    for edge in hull.windows(2) {
+        let count = edge[1].0 - edge[0].0;
+        let (whole, rest) = (&edge[1].1 - &edge[0].1).div_mod_floor(&(BigInt::from(count) * UNIT));
+        let rest = rest.to_f64().unwrap_or(0.0) / (count as f64 * UNIT as f64);
+        for k in 0..count {
+            let angle = std::f64::consts::TAU * k as f64 / count as f64 + 0.7 + edge[0].0 as f64;
+            let part = |v: f64| {
+                let v = mp::from_float(v * rest.exp2(), wp, RND);
+                mp::mpf_shift(&v, whole.clone())
+            };
+            roots.push(Num::Complex((part(angle.cos()), part(angle.sin()))));
+        }
+    }
+    let small = |part: &Mpf, root: &Num| {
+        let bound = mp::mpf_shift(&root.abs(wp), 1 - prec);
+        mp::mpf_lt(&mp::mpf_abs(part, wp, RND), &bound)
+    };
+    let mut converged = false;
+    for _ in 0..maxsteps {
+        bela_par::work::leave_if_stopped();
+        converged = true;
+        for i in 0..roots.len() {
+            let p = roots[i].clone();
+            let mut step = polyval(&monic, &p, wp);
+            for (j, other) in roots.iter().enumerate() {
+                if i != j
+                    && let Some(q) = div(&step, &sub(&p, other, wp), wp)
+                {
+                    step = q;
+                }
+            }
+            roots[i] = sub(&p, &step, wp);
+            converged &= step.is_zero() || small(&step.abs(wp), &roots[i]);
+        }
+        if converged {
+            break;
+        }
+    }
+    if !converged {
+        return Err(fail());
+    }
+    Ok(roots
+        .into_iter()
+        .map(|r| {
+            let r = if small(&r.im(), &r) {
+                Num::Real(r.re())
+            } else if small(&r.re(), &r) {
+                Num::Complex((Mpf::zero(), r.im()))
+            } else {
+                r
+            };
+            r.pos(prec)
+        })
+        .collect())
+}
+
 fn polyroots_impl(
     coeffs: &[Num],
     prec: i64,
@@ -273,6 +382,12 @@ fn sub(x: &Num, y: &Num, prec: i64) -> Num {
         }
         (Num::Complex(z), Num::Complex(w)) => Num::Complex(mc::mpc_sub(z, w, prec, RND)),
     }
+}
+
+/// The smallest absolute value among `roots`.
+pub fn smallest(roots: &[Num], prec: i64) -> Option<Mpf> {
+    let sizes = roots.iter().map(|r| r.abs(prec));
+    sizes.reduce(|a, b| if mp::mpf_lt(&b, &a) { b } else { a })
 }
 
 /// The parts as an `Mpc`, for callers.
