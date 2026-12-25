@@ -34,4 +34,5 @@ def test_exact_master_excenters_and_side_keys():
         Point(2 - S.sqrt(10), S.sqrt(10) - 2),
         Point(2 + S.sqrt(10), -S.sqrt(10) - 2),
     ]
-    assert [triangle.excenters[side] for side in triangle.sides] == expected
+    # Vertex i is opposite side i + 1, which its excircle touches.
+    assert [triangle.excenters[triangle.sides[i]] for i in (1, 2, 0)] == expected

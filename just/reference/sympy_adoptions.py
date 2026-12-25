@@ -41,7 +41,9 @@ PUISEUX_ROOT_OLD = "2*x**(1/3) + 1/12*x**(4/3) + 23/288*x**(7/3) + -139/20736*x*
 PUISEUX_ROOT_NEW = PUISEUX_ROOT_OLD + " + -689/248832*x**(13/3)"
 EXCENTERS_HOME = "sympy.geometry.polygon.Triangle.excenters"
 EXCENTERS_OLD = "Point2D(12*sqrt(10), 2/3 + sqrt(10)/3)"
-EXCENTERS_NEW = "Point2D(sqrt(10) + 4, sqrt(10) + 4)"
+# Each center is listed at the side its circle touches
+# (triangle-circles-have-wrong-signs-and-sides.md).
+EXCENTERS_NEW = "Point2D(2 + sqrt(10), -sqrt(10) - 2)"
 PCGS_HOME = "sympy.combinatorics.pc_groups.Collector.induced_pcgs"
 PCGS_SOURCE = "[gen.order() for gen in ipcgs]\n"
 PCGS_DOC_OLD = "[3]\n"
@@ -1391,12 +1393,40 @@ TEST_EDITS = {
             ),
         ]
     },
+    # normal-lines-of-ellipses-can-miss-the-point.md: every normal line passes
+    # through the point, and none is left out.
+    "geometry/tests/test_ellipse.py": {
+        "test_ellipse_geom": [
+            (
+                "assert e.normal_lines(Point(1, 0)) == \\\n        [Line(Point(0, 0), Point(1, 0))]",
+                "assert e.normal_lines(Point(1, 0)) == \\\n        [Line(Point(0, 0), Point(1, 0)), Line(Point(1, 0), Point(2, -sqrt(5))), Line(Point(1, 0), Point(2, sqrt(5)))]",
+            ),
+            (
+                "assert e.normal_lines((0, 1)) == \\\n        [Line(Point(0, 0), Point(0, 1))]",
+                "assert e.normal_lines((0, 1)) == \\\n        [Line(Point(0, 0), Point(0, 1)), Line(Point(0, 1), Point(1, sqrt(2)/2 + 1)), Line(Point(0, 1), Point(1, 1 - sqrt(2)/2))]",
+            ),
+            (
+                "Line(Point(Rational(28, 29), Rational(-7, 8)), Point(Rational(57, 29), Rational(-9, 2)))",
+                "Line(Point(Rational(28, 29), Rational(7, 8)), Point(Rational(57, 29), Rational(9, 2)))",
+            ),
+            (
+                "Line(Point(Rational(26, 15), Rational(-1, 2)), Point(Rational(41, 15), Rational(-43, 26)))",
+                "Line(Point(Rational(26, 15), Rational(1, 2)), Point(Rational(41, 15), Rational(43, 26)))",
+            ),
+            ("Line(Point(1, -1), Point(2, -4))", "Line(Point(1, 1), Point(2, 4))"),
+            # From (x + 1, 0) there may be two more, depending on x.
+            (
+                "assert e.normal_lines((x + 1, 0)) == [Line(Point(0, 0), Point(1, 0))]",
+                "assert Line(Point(0, 0), Point(1, 0)) in e.subs(x, 3).normal_lines((4, 0))",
+            ),
+        ]
+    },
     # PR #28262: normalize all barycentric terms using opposite-side lengths.
     "geometry/tests/test_polygon.py": {
         "test_polygon": [
             (
                 "assert t1.excenters[t1.sides[2]] == Point2D(25*sqrt(2), -5*sqrt(2)/2)",
-                "assert t1.excenters[t1.sides[2]] == Point2D(5*sqrt(2)/2, -5*sqrt(2)/2)",
+                "assert t1.excenters[t1.sides[2]] == Point2D(-5*sqrt(2)/2, 5*sqrt(2)/2)",
             )
         ]
     },
@@ -2259,6 +2289,24 @@ DOCTEST_EDITS = {
             PUISEUX_ROOT_OLD + "\n",
             PUISEUX_ROOT_NEW + "\n",
         )
+    ],
+    # normal-lines-of-ellipses-can-miss-the-point.md: two more normals.
+    "sympy.geometry.ellipse.Ellipse.normal_lines": [
+        (
+            "e.normal_lines(c + Point(1, 0))\n",
+            "[Line2D(Point2D(0, 0), Point2D(1, 0))]\n",
+            "[Line2D(Point2D(0, 0), Point2D(1, 0)), "
+            "Line2D(Point2D(1, 0), Point2D(2, sqrt(21)/3)), "
+            "Line2D(Point2D(1, 0), Point2D(2, -sqrt(21)/3))]\n",
+        ),
+        # The second line goes through (3, 3), not (3, -3).
+        (
+            "e.normal_lines((3, 3), prec=2)\n",
+            "[Line2D(Point2D(-0.81, -2.7), Point2D(0.19, -1.2)),\n"
+            "Line2D(Point2D(1.5, -2.0), Point2D(2.5, -2.7))]\n",
+            "[Line2D(Point2D(-0.81, -2.7), Point2D(0.19, -1.2)), "
+            "Line2D(Point2D(1.5, 2.0), Point2D(2.5, 2.7))]\n",
+        ),
     ],
     EXCENTERS_HOME: [
         ("t.excenters[t.sides[0]]\n", EXCENTERS_OLD + "\n", EXCENTERS_NEW + "\n")

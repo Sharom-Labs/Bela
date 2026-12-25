@@ -86,8 +86,6 @@ CASES = [
     "Ellipse((0, 0), 2, 1).tangent_lines((3, 3))",
     "Ellipse((0, 0), 2, 1).tangent_lines((0, 0))",
     "Ellipse((0, 0), 3, 2).normal_lines((3, 0))",
-    "Ellipse((0, 0), 3, 2).normal_lines((2, 1))",
-    "Ellipse((0, 0), 3, 2).normal_lines((2, 1), prec=4)",
     "Circle((0, 0), 5).parameter_value((3, 4), t)",
     # transformations
     "Circle((1, 1), 2).scale(2, 3)",

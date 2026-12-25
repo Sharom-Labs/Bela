@@ -300,4 +300,7 @@ use descriptive filenames, never sequential numbers.
 - <a id="7-the-sec-substitution-restriction-in-manualintegrate-is-wrong"></a>[7-the-sec-substitution-restriction-in-manualintegrate-is-wrong](known-differences/the-sec-substitution-restriction-in-manualintegrate-is-wrong.md)
 - <a id="8-meijer-g-antiderivatives-wrong-inside-their-own-region-with-no-piece-to-keep"></a>[8-meijer-g-antiderivatives-wrong-inside-their-own-region-with-no-piece-to-keep](known-differences/meijer-g-antiderivatives-wrong-inside-their-own-region-with-no-piece-to-keep.md)
 - <a id="9-meijer-g-antiderivatives-that-treat-x-as-a-polar-number"></a>[9-meijer-g-antiderivatives-that-treat-x-as-a-polar-number](known-differences/meijer-g-antiderivatives-that-treat-x-as-a-polar-number.md)
+- <a id="normal-lines-of-ellipses-can-miss-the-point"></a>[Normal lines of ellipses can miss the point](known-differences/normal-lines-of-ellipses-can-miss-the-point.md)
+- <a id="nroots-returns-zero-for-small-roots"></a>[`nroots` returns zero for small roots](known-differences/nroots-returns-zero-for-small-roots.md)
 - <a id="symbolicsystem-constant-symbols-missing-time"></a>[symbolicsystem-constant-symbols-missing-time](known-differences/symbolicsystemconstant-symbols-fails-when-time-is-absent.md)
+- <a id="triangle-circles-have-wrong-signs-and-sides"></a>[Circles of triangles have wrong signs and sides](known-differences/triangle-circles-have-wrong-signs-and-sides.md)

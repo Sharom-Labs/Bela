@@ -5,7 +5,7 @@
 use crate::prelude::*;
 
 use super::super::{GArg, GeomClass, Kw, class, geometry_error, kwarg};
-use super::{point_kw, py_idx};
+use super::point_kw;
 use crate::error::Result;
 use crate::expr::{Expr, Func};
 
@@ -91,32 +91,22 @@ impl PolygonTriangleContext for crate::Context {
             .iter()
             .map(|a| self.gpoint_new(std::slice::from_ref(a), &pkw))
             .collect::<Result<Vec<_>>>()?;
-        let mut nodup: Vec<Option<Expr>> = vec![];
+        let mut nodup: Vec<Expr> = vec![];
         for p in vertices {
-            if nodup.last() == Some(&Some(p.clone())) {
+            if nodup.last() == Some(&p) {
                 continue;
             }
-            nodup.push(Some(p));
+            nodup.push(p);
         }
         if nodup.len() > 1 && nodup.last() == nodup.first() {
             nodup.pop();
         }
-        let mut i: i64 = -3;
-        while i < nodup.len() as i64 - 3 && nodup.len() > 2 {
-            let n = nodup.len();
-            let mut three: Vec<Expr> = (0..3)
-                .map(|k| nodup[py_idx(i + k, n)].clone().expect("a point"))
-                .collect();
-            three.sort_by_key(crate::order::sort_key);
-            if self.collinear(&three)? {
-                nodup[py_idx(i, n)] = Some(three[0].clone());
-                let j = py_idx(i + 1, n);
-                nodup[j] = None;
-                nodup.remove(j);
-            }
-            i += 1;
+        if nodup.len() == 3
+            && let Some((a, c)) = self.collinear_extremes(&nodup)?
+        {
+            nodup = vec![a, c];
         }
-        let vertices: Vec<Expr> = nodup.into_iter().flatten().collect();
+        let vertices = nodup;
         match vertices.len() {
             3 => Ok(self.geom(G::Triangle, vertices)),
             2 => self.segment(&vertices[0], &vertices[1]),
@@ -253,7 +243,7 @@ impl PolygonTriangleContext for crate::Context {
         self.pt(vec![x, y])
     }
     fn triangle_inradius(&self, t: &Expr) -> Result<Expr> {
-        let a = self.mul([self.integer(2), self.polygon_area(t)?])?;
+        let a = self.mul([self.integer(2), self.unsigned_area(t)?])?;
         self.gsimp(&self.div(&a, &self.polygon_perimeter(t)?)?)
     }
     fn triangle_incircle(&self, t: &Expr) -> Result<Expr> {
@@ -263,7 +253,7 @@ impl PolygonTriangleContext for crate::Context {
         let sides = self.polygon_sides(t)?;
         let l = self.side_lengths(t)?;
         let s = self.div(&self.add(l.iter().cloned())?, &self.integer(2))?;
-        let area = self.polygon_area(t)?;
+        let area = self.unsigned_area(t)?;
         (0..3)
             .map(|i| {
                 let r = self.gsimp(&self.div(&area, &self.sub(&s, &l[i])?)?)?;
@@ -294,9 +284,11 @@ impl PolygonTriangleContext for crate::Context {
         };
         let signs = [[-1, 1, 1], [1, -1, 1], [1, 1, -1]];
         (0..3)
-            .map(|i| {
+            .map(|side| {
+                // The side from vertex i to vertex i + 1 is opposite i + 2.
+                let i = (side + 2) % 3;
                 let p = self.pt(vec![coord(0, signs[i])?, coord(1, signs[i])?])?;
-                Ok((sides[i].clone(), p))
+                Ok((sides[side].clone(), p))
             })
             .collect()
     }
@@ -333,11 +325,25 @@ impl PolygonTriangleContext for crate::Context {
         )
     }
     fn triangle_asa(&self, d1: &Expr, l: &Expr, d2: &Expr) -> Result<Expr> {
+        let rest = self.sub(&self.integer(180), &self.add([d1.clone(), d2.clone()])?)?;
+        if crate::assume::facts(&rest).nonpositive() == Some(true) {
+            return Err(geometry_error(
+                "The angles and the side given do not determine a triangle.",
+            ));
+        }
         let o = self.pt_ints(&[0, 0])?;
         let a = self.line_slope(&o, &self.slope_deg(d1)?)?;
         let lp = self.pt(vec![l.clone(), self.zero()])?;
         let b = self.line_slope(&lp, &self.slope_deg(&self.sub(&self.integer(180), d2)?)?)?;
-        let xy = self.linear_intersection(&a, &GArg::Expr(b))?[0].clone();
+        let xy = match self.linear_intersection(&a, &GArg::Expr(b))?.first() {
+            // Parallel sides do not meet; collinear ones share a whole line.
+            Some(p) if class(p) == Some(G::Point2D) => p.clone(),
+            _ => {
+                return Err(geometry_error(
+                    "The angles and the side given do not determine a triangle.",
+                ));
+            }
+        };
         self.triangle(&o, &lp, &xy)
     }
     fn triangle_sss(&self, l1: &Expr, l2: &Expr, l3: &Expr) -> Result<Expr> {
@@ -375,6 +381,12 @@ pub(crate) trait PolygonTriangleContextInternal {
     fn triangle(&self, a: &Expr, b: &Expr, c: &Expr) -> Result<Expr>;
     /// The side lengths of a triangle.
     fn side_lengths(&self, t: &Expr) -> Result<Vec<Expr>>;
+    /// The area of a polygon, positive for either orientation.
+    fn unsigned_area(&self, t: &Expr) -> Result<Expr>;
+    /// The two ends of the segment that collinear points span; `None` when
+    /// the points are not collinear. An error when the order of symbolic
+    /// points on their line is unknown.
+    fn collinear_extremes(&self, pts: &[Expr]) -> Result<Option<(Expr, Expr)>>;
 }
 
 impl PolygonTriangleContextInternal for crate::Context {
@@ -392,5 +404,42 @@ impl PolygonTriangleContextInternal for crate::Context {
             .iter()
             .map(|s| self.linear_length(s))
             .collect()
+    }
+    fn unsigned_area(&self, t: &Expr) -> Result<Expr> {
+        self.gabs(&self.polygon_area(t)?)
+    }
+    fn collinear_extremes(&self, pts: &[Expr]) -> Result<Option<(Expr, Expr)>> {
+        if pts.len() < 2 || !self.collinear(pts)? {
+            return Ok(None);
+        }
+        // `q` lies between `a` and `c` when (a - q).(c - q) <= 0.
+        let between = |a: &Expr, q: &Expr, c: &Expr| -> Result<Option<bool>> {
+            let (u, v) = (self.psub(a, q)?, self.psub(c, q)?);
+            let dot = self.add(
+                u.args()
+                    .iter()
+                    .zip(v.args())
+                    .map(|(x, y)| self.mul([x.clone(), y.clone()]))
+                    .collect::<Result<Vec<_>>>()?,
+            )?;
+            Ok(crate::assume::facts(&self.gsimp(&dot)?).nonpositive())
+        };
+        for (i, a) in pts.iter().enumerate() {
+            for c in &pts[i + 1..] {
+                let mut all = true;
+                for q in pts {
+                    if q != a && q != c && between(a, q, c)? != Some(true) {
+                        all = false;
+                        break;
+                    }
+                }
+                if all {
+                    return Ok(Some((a.clone(), c.clone())));
+                }
+            }
+        }
+        Err(geometry_error(
+            "The order of the collinear points on their line is not known.",
+        ))
     }
 }

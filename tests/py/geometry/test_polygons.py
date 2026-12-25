@@ -145,7 +145,8 @@ def test_same_as_sympy(src):
         # #28262: pin both the retained 1.14 baseline and reviewed master
         # result; all dictionary keys, coordinates and warnings still compare.
         legacy = "[Point(25*sqrt(2), 5*sqrt(2)/2), Point(-25*sqrt(2), 5 + 5*sqrt(2)/2), Point(25*sqrt(2), -5*sqrt(2)/2)]"
-        adopted = "[Point(5 + 5*sqrt(2)/2, 5 + 5*sqrt(2)/2), Point(-5*sqrt(2)/2, 5*sqrt(2)/2), Point(5*sqrt(2)/2, -5*sqrt(2)/2)]"
+        # (Each center is listed at the side that its circle touches.)
+        adopted = "[Point(5*sqrt(2)/2, -5*sqrt(2)/2), Point(5 + 5*sqrt(2)/2, 5 + 5*sqrt(2)/2), Point(-5*sqrt(2)/2, 5*sqrt(2)/2)]"
         assert run(sympy, src) == run(sympy, f"dict(zip({T}.sides, {legacy}))")
         assert run(sympy_bela, src) == run(sympy, f"dict(zip({T}.sides, {adopted}))")
         return
