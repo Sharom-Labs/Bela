@@ -176,11 +176,19 @@ fn zero_infinite<'a>(
 /// factor: finite scaling cannot make such a value finite and real.
 fn finite_scale_sign<'a>(args: impl Iterator<Item = &'a Expr>, mut fact: Fact) -> Option<bool> {
     let mut unscaled = None;
+    let mut scaled = false;
     for a in args {
-        if t(a, Fact::Positive) {
-            continue;
-        }
-        if t(a, Fact::Negative) {
+        // This rule propagates signs through a known scale. Do not run a
+        // backend numerical probe to try to make an arbitrary compound
+        // factor into a scale (it may have no implemented numerical value).
+        let scalar = matches!(
+            a.node(),
+            Node::Number(_) | Node::Symbol(_) | Node::Special(_)
+        );
+        if scalar && t(a, Fact::Positive) {
+            scaled = true;
+        } else if scalar && t(a, Fact::Negative) {
+            scaled = true;
             fact = match fact {
                 Fact::Positive => Fact::Negative,
                 Fact::Negative => Fact::Positive,
@@ -191,6 +199,9 @@ fn finite_scale_sign<'a>(args: impl Iterator<Item = &'a Expr>, mut fact: Fact) -
         } else if unscaled.replace(a).is_some() {
             return None;
         }
+    }
+    if !scaled {
+        return None;
     }
     match unscaled {
         Some(a) => is(a, fact),
