@@ -23,3 +23,10 @@ permission to insert `Abs` around its base. bela now also requires a
 positive real base with real exponent, or a real base with even exponent,
 before applying this particular rewrite. The real `sqrt(x**2)` control
 still reduces to `Abs(x)`.
+
+## An exponent whose double is integral can itself be integral
+
+`ask(Q.imaginary(x**y), Q.negative(x) & Q.rational(y) & Q.integer(2*y))`
+returns true in SymPy. For `x = -2, y = 1` the power equals `-2`, which
+is real; for `y = 1/2` it equals `sqrt(2)*I`. Both satisfy the premises.
+Bela leaves the result unknown unless parity distinguishes the two cases.
