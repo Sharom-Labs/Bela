@@ -44,3 +44,16 @@ Regression tests: `tests/py/functions/test_construction_special_values.py`.
 The replay seed is
 `tests/py/fuzz/document_seeds/constructors-give-wrong-values-at-exceptional-numbers.json`:
 `riemann_xi(-2)`, which SymPy constructs as `nan`.
+
+
+## Equality need not call a numeric backend on a held nonfinite input
+
+For `Ne(0, harmonic(zoo))` and `Eq(0, uppergamma(I, zoo))`, upstream
+calls a numerical backend which raises `ValueError`. Neither a directed
+approach to infinity nor a backend value is specified: for example
+`H_z = ψ(z+1) + γ` grows logarithmically on the positive axis, but has
+poles at every negative integer. `zoo` does not pick a direction or a
+sequence. Bela retains the relation rather than asserting either truth
+value. An explicit request for numerical evaluation is unchanged. The
+same applies to an order of `zoo`, and to a held incomplete gamma with
+`nan` or unsigned infinity as one of its arguments.

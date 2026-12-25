@@ -41,4 +41,11 @@ def test_special_numeric_failures(expression, operation):
         # stays undecided where SymPy decides it.
         assert run(sympy_bela) == "Equality(Integer(0), lowergamma(Integer(0), Integer(1)))"
         return
+    if operation == "Eq(0,{e})" and expression in {
+        "lowergamma(zoo,1)", "uppergamma(I,zoo)", "uppergamma(nan,1)"
+    }:
+        M = sympy_bela
+        h = eval(expression, public(M))
+        assert run(M) == M.srepr(M.Eq(0, h, evaluate=False))
+        return
     assert run(sympy_bela) == run(sympy)
