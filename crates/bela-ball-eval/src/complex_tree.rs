@@ -85,7 +85,7 @@ pub(crate) fn evaluate(
                     if principal_at_cut
                         && base.im.is_exact()
                         && base.im.midpoint().is_zero()
-                        && base.re.bounds()?.1.negative()
+                        && crate::ball_sign(&base.re)? == crate::Sign::Negative
                     {
                         // A rectangle known to lie on the negative axis uses
                         // Arg = pi; one merely overlapping the cut cannot.
