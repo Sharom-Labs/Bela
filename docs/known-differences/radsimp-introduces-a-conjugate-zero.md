@@ -29,3 +29,8 @@ The guarded test also demands an unguarded rationalization of
 `-sqrt(3) - sqrt(5) + sqrt(7)` is zero, but the original denominator is
 `2*(sqrt(3) + sqrt(5))`. The rationalized denominator contains that
 conjugate factor, so the demanded quotient is undefined at a valid input.
+
+The grouped radicals in the `radsimp` doctest have the same problem.
+For `a = 1`, `b = y = 0`, and `x = sqrt(5)/sqrt(2)`, the denominator
+`(a + b)*sqrt(5) + (x + y)*sqrt(2)` is `2*sqrt(5)`, but the proposed
+rationalized denominator `5*(a+b)**2 - 2*(x+y)**2` is zero.
