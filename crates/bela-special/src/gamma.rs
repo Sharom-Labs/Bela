@@ -69,6 +69,42 @@ fn binomial_exact_fits(n: &BigInt, k: u64) -> bool {
     bits <= MAX_BITS && (sieved || (bits / 64).saturating_mul(k) <= MAX_WORD_STEPS)
 }
 
+/// Budget automatic expansion before the exact evaluator. For negative integer
+/// upper arguments, evaluate the shorter reflected positive binomial.
+fn bounded_binomial(c: &crate::Context, n: &Expr, k: &Expr) -> Option<Expr> {
+    let kv = int_of(k)?;
+    if let Some(nv) = int_of(n) {
+        let kb = kv.to_big();
+        let reflected = nv.is_negative();
+        let nb = if reflected {
+            &kb - nv.to_big() - BigInt::one()
+        } else {
+            nv.to_big()
+        };
+        if kb > nb {
+            return Some(c.zero());
+        }
+        let complement = &nb - &kb;
+        if !binomial_exact_fits(&nb, (&kb).min(&complement).to_u64()?) {
+            return None;
+        }
+        if reflected {
+            let value = c.binomial_eval_number(&c.big(nb), k)?;
+            return Some(if kb.bit(0) { c.neg_(&value) } else { value });
+        }
+    } else {
+        let limit = if n.as_number().is_some() {
+            20_000
+        } else {
+            1_000
+        };
+        if kv.to_i64()? > limit {
+            return None;
+        }
+    }
+    c.binomial_eval_number(n, k)
+}
+
 fn is_special(e: &Expr, s: Special) -> bool {
     matches!(e.node(), Node::Special(t) if *t == s)
 }
@@ -308,16 +344,9 @@ impl GammaContextInternal for crate::Context {
     }
     fn binomial_eval_number(&self, n: &Expr, k: &Expr) -> Option<Expr> {
         let kv = int_of(k)?;
-        if let Some(nv) = int_of(n) {
-            // binomial(-n, k) = (-1)**k*binomial(n + k - 1, k)
-            let reflected = nv.is_negative();
+        if let Some(nv) = int_of(n).filter(|v| !v.is_negative()) {
+            let nb = nv.to_big();
             let mut kb = kv.to_big();
-            let nb = if reflected {
-                &kb - nv.to_big() - BigInt::one()
-            } else {
-                nv.to_big()
-            };
-            let odd = reflected && kb.bit(0);
             if kb > nb {
                 return Some(self.zero());
             }
@@ -325,22 +354,10 @@ impl GammaContextInternal for crate::Context {
                 kb = &nb - kb;
             }
             let kk = kb.to_u64()?;
-            if !binomial_exact_fits(&nb, kk) {
-                return None;
-            }
-            let value = int_binomial(&nb, kk);
-            return Some(self.big(if odd { -value } else { value }));
+            return Some(self.big(int_binomial(&nb, kk)));
         }
         // d, result = n - k, 1; for i in 1..k: d += 1; result *= d
         let kk = kv.to_i64()? as u64;
-        let limit = if n.as_number().is_some() {
-            20_000
-        } else {
-            1_000
-        };
-        if kk > limit {
-            return None;
-        }
         let mut d = self.sub_(n, k);
         let mut result = self.one();
         for _ in 1..=kk {
@@ -372,7 +389,7 @@ impl GammaContextInternal for crate::Context {
                 return Some(self.zero());
             }
             if crate::assume::is_number(n) {
-                let res = self.binomial_eval_number(n, k)?;
+                let res = bounded_binomial(self, n, k)?;
                 // `res.expand(basic=True) if res else res`
                 if res.is_zero() {
                     return Some(res);
