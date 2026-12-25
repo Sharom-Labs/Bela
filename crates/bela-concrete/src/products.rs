@@ -45,7 +45,7 @@ impl ProductsContextInternal for crate::Context {
         let limits = &args[1..];
         let mut reps: ExprMap<Expr> = ExprMap::default();
         for xab in limits {
-            if let Some(d) = self.dummy_with_inherited(xab)? {
+            if let Some(d) = self.dummy_with_inherited(xab, true)? {
                 reps.insert(xab.args()[0].clone(), d);
             }
         }
@@ -264,12 +264,10 @@ impl ProductsContextInternal for crate::Context {
                     // symbolic product for finite specialization.
                     && (facts(ex).integer() == Some(true)
                         || facts(base).positive() == Some(true))
+                    && let Some(p) = self.eval_product(base, k, a, n)?
+                    && (!p.is_zero() || facts(ex).positive() == Some(true))
                 {
-                    if let Some(p) = self.eval_product(base, k, a, n)?
-                        && (!p.is_zero() || facts(ex).positive() == Some(true))
-                    {
-                        return Ok(Some(self.pow_(&p, ex)));
-                    }
+                    return Ok(Some(self.pow_(&p, ex)));
                 }
             }
             Node::Compound(Compound::Product, _) => {

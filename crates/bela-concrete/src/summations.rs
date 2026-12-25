@@ -199,7 +199,7 @@ impl SummationsContext for crate::Context {
     }
     fn dummy_with_inherited_pub(&self, xab: &Expr) -> Result<Option<Expr>> {
         self.check(xab)?;
-        self.dummy_with_inherited(xab)
+        self.dummy_with_inherited(xab, false)
     }
     fn eval_zeta_function(
         &self,
@@ -410,7 +410,24 @@ impl SummationsContext for crate::Context {
             Some(definite::Definite::Value(value)) => Some(value),
             Some(definite::Definite::Open) => return Ok(None),
             Some(definite::Definite::Other) | None => {
-                held(self.eval_sum_symbolic(&self.expand_(f), i, a, b))?
+                let expanded = self.expand_(f);
+                // Expanding powers can pull out a parameter that also occurs
+                // in the ratio. E.g. splitting c**(2*i + 1) introduces an
+                // artificial pole at c = 0 into the inner closed form
+                // atan(c)/c. Try the whole term before factoring its sum.
+                let whole = if is_special(b, Special::Infinity)
+                    && matches!(expanded.node(), Node::Mul(_))
+                    && expanded != *f
+                    && self.as_independent_sym(&expanded, i).0 != self.as_independent_sym(f, i).0
+                {
+                    held(self.eval_sum_hyper(f, i, a, b))?
+                } else {
+                    None
+                };
+                match whole {
+                    Some(value) => Some(value),
+                    None => held(self.eval_sum_symbolic(&expanded, i, a, b))?,
+                }
             }
         };
         if value.is_some() {
@@ -444,7 +461,7 @@ fn held<T>(found: Result<Option<T>>) -> Result<Option<T>> {
 /// methods cannot be added to the kernel's type from this crate).
 pub(crate) trait SummationsContextInternal {
     /// `_dummy_with_inherited_properties_concrete(limits)`.
-    fn dummy_with_inherited(&self, xab: &Expr) -> Result<Option<Expr>>;
+    fn dummy_with_inherited(&self, xab: &Expr, finite_index: bool) -> Result<Option<Expr>>;
     /// `Sum.doit`, registered with the kernel (`build::concrete_doit`).
     fn concrete_sum_doit(&self, e: &Expr, deep: bool) -> Result<Expr>;
     /// `apart(e, i)`, keeping `e` on a `PolynomialError`.
@@ -460,7 +477,7 @@ pub(crate) trait SummationsContextInternal {
 }
 
 impl SummationsContextInternal for crate::Context {
-    fn dummy_with_inherited(&self, xab: &Expr) -> Result<Option<Expr>> {
+    fn dummy_with_inherited(&self, xab: &Expr, finite_index: bool) -> Result<Option<Expr>> {
         let (x, a, b) = iab(xab);
         // `x._assumptions`: a symbol's own, else (a `_diff_wrt` variable
         // such as a random symbol) the facts known of it.
@@ -495,6 +512,22 @@ impl SummationsContextInternal for crate::Context {
                 add.push((f, true));
             }
         }
+        // An infinite endpoint is not a summation index. An actual term
+        // in an unbounded lattice is finitely many unit steps from a finite
+        // point, even for a bilateral sum. Do not give the working dummy
+        // the endpoints' ability to specialize to infinity: e.g. 1**i is
+        // one at each term, and holding it can derail hypergeometric summation.
+        let infinite_endpoint =
+            |e: &Expr| is_special(e, Special::Infinity) || is_special(e, Special::NegativeInfinity);
+        let finite = |e: &Expr| crate::assume::ask(e, Fact::Finite);
+        if finite_index
+            && a != b
+            && finite(&x).is_none()
+            && ((infinite_endpoint(&a) && (infinite_endpoint(&b) || finite(&b) == Some(true)))
+                || (infinite_endpoint(&b) && finite(&a) == Some(true)))
+        {
+            add.push((Fact::Finite, true));
+        }
         if add.is_empty() {
             return Ok(None);
         }
@@ -511,7 +544,7 @@ impl SummationsContextInternal for crate::Context {
         let limits = &args[1..];
         let mut reps: ExprMap<Expr> = ExprMap::default();
         for xab in limits {
-            if let Some(d) = self.dummy_with_inherited(xab)? {
+            if let Some(d) = self.dummy_with_inherited(xab, true)? {
                 reps.insert(xab.args()[0].clone(), d);
             }
         }
