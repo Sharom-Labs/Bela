@@ -117,7 +117,8 @@ impl QueryContext for crate::Context {
         if !is_random(condition) || self.pspace_independent(expr, condition)? == Some(true) {
             return Ok(expr.clone());
         }
-        let condition = if is_random_symbol(condition) {
+        let fixed = is_random_symbol(condition).then_some(condition);
+        let condition = if fixed.is_some() {
             self.relational(Compound::Equality, condition, rv_symbol(condition))?
         } else {
             condition.clone()
@@ -128,16 +129,23 @@ impl QueryContext for crate::Context {
             let dom = self.pspace_domain(&self.stats_pspace(expr)?)?;
             if !class_of(&dom).is_some_and(StatsClass::is_conditional_domain) {
                 let rv = &condsymbols[0];
-                let f = self.sub(&condition.args()[0], &condition.args()[1])?;
-                let complexes = self.set_singleton(Compound::Complexes);
-                let mut results = crate::ext::solve::solveset(self, &f, rv, &complexes)?;
-                if let Node::Compound(Compound::Intersection, a) = results.node() {
-                    let reals = self.set_singleton(Compound::Reals);
-                    if a.contains(&reals) {
-                        results = a[1].clone();
+                let items = if let Some(fixed) = fixed {
+                    // Conditioning on an observation by name fixes the random
+                    // variable to that observation in its own support. It is
+                    // not an equation at an arbitrary point of the complex plane.
+                    vec![rv_symbol(fixed).clone()]
+                } else {
+                    let f = self.sub(&condition.args()[0], &condition.args()[1])?;
+                    let complexes = self.set_singleton(Compound::Complexes);
+                    let mut results = crate::ext::solve::solveset(self, &f, rv, &complexes)?;
+                    if let Node::Compound(Compound::Intersection, a) = results.node() {
+                        let reals = self.set_singleton(Compound::Reals);
+                        if a.contains(&reals) {
+                            results = a[1].clone();
+                        }
                     }
-                }
-                let items = self.set_elements(&results)?;
+                    self.set_elements(&results)?
+                };
                 let mut sums: Option<Expr> = None;
                 for res in items {
                     let temp = self.subs(expr, rv, &res)?;

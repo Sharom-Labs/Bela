@@ -262,3 +262,29 @@ def test_reciprocal_cdf_saturates_at_both_bounds():
     assert F(1) == F(2) == 0
     assert F(8) == F(16) == 1
     assert sympy_bela.expand_log(F(4)) == sympy_bela.S.Half
+
+
+@pytest.mark.parametrize("assumptions", [{}, {"real": True}])
+def test_symbolic_exponential_threshold_respects_support(assumptions):
+    from sympy_bela.sympy.stats import Exponential
+
+    M = sympy_bela
+    rate = M.Symbol("rate", positive=True)
+    z = M.Symbol("z", **assumptions)
+    x = Exponential("x", rate)
+    above, below = P(x > z), P(x < z)
+    for point, tail in [(-1, M.S.One), (0, M.S.One), (2, M.exp(-2 * rate))]:
+        assert above.subs(z, point).doit().equals(tail) is True
+        assert below.subs(z, point).doit().equals(1 - tail) is True
+
+
+def test_given_random_variable_freezes_its_observed_value():
+    from sympy_bela.sympy import exp, pi, sqrt, symbols
+    from sympy_bela.sympy.stats import Normal, density
+
+    x = Normal("X", 0, 2)
+    y = Normal("Y", 0, 3)
+    z = symbols("z", real=True)
+    # Given Y, X + Y is Gaussian with mean equal to the observed Y and
+    # standard deviation 2, not the convolution of the two original laws.
+    assert density(x + y, y)(z) == sqrt(2) * exp(-(z - symbols("Y")) ** 2 / 8) / (4 * sqrt(pi))

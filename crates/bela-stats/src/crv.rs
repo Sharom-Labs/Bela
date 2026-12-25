@@ -257,7 +257,19 @@ impl CrvContextInternal for crate::Context {
                     }
                     return Ok(total);
                 }
-                let lim = self.interval_limit(&z, &set)?;
+                let lim = match self.interval_limit(&z, &set) {
+                    Err(error @ Error::NotImplemented(_))
+                        if class_of(ps) == Some(C::SingleContinuousPSpace) =>
+                    {
+                        if let Some(value) =
+                            closed_threshold_probability(self, ps, &rv, &condition)?
+                        {
+                            return Ok(value);
+                        }
+                        return Err(error);
+                    }
+                    other => other?,
+                };
                 self.limits_new(Compound::Integral, &pz, &[lim], 1)
             }
             Err(Error::NotImplemented(_)) => {
@@ -339,4 +351,58 @@ impl CrvContextInternal for crate::Context {
         let density = self.lambda_new(&sig, &pdf)?;
         self.stats_new(C::ContinuousPSpace, vec![domain, density])
     }
+}
+
+/// A symbolic support intersection may not be a single Interval until its
+/// endpoint is ordered against the support. For an ordinary CDF, the mass
+/// on either side of a real threshold is available without that ordering.
+fn closed_threshold_probability(
+    c: &crate::Context,
+    ps: &Expr,
+    rv: &Expr,
+    condition: &Expr,
+) -> Result<Option<Expr>> {
+    use super::dist::{DistContextInternal as _, Form};
+    let Node::Compound(op, args) = condition.node() else {
+        return Ok(None);
+    };
+    let lhs_upper = match op {
+        Compound::StrictGreaterThan | Compound::GreaterThan => true,
+        Compound::StrictLessThan | Compound::LessThan => false,
+        _ => return Ok(None),
+    };
+    let (threshold, reversed) = if &args[0] == rv {
+        (&args[1], false)
+    } else if &args[1] == rv {
+        (&args[0], true)
+    } else {
+        return Ok(None);
+    };
+    let upper_tail = lhs_upper != reversed;
+    if facts(threshold).extended_real() != Some(true) || is_random(threshold) {
+        return Ok(None);
+    }
+    let distribution = &ps.args()[1];
+    let support = c.dist_set(distribution)?;
+    let Node::Compound(Compound::Interval, ends) = support.node() else {
+        return Ok(None);
+    };
+    let Some(cdf) = c.dist_closed_form(distribution, Form::Cdf, threshold)? else {
+        return Ok(None);
+    };
+    let below = c.relational(Compound::LessThan, threshold, &ends[0])?;
+    let above = c.relational(Compound::GreaterThan, threshold, &ends[1])?;
+    let truth = c.boolean(true);
+    // Clamp even when the distribution's CDF formula is only an interior
+    // formula. Endpoint mass is zero for a continuous law.
+    let result = if upper_tail {
+        vec![
+            (c.one(), below),
+            (c.zero(), above),
+            (c.sub(&c.one(), &cdf)?, truth),
+        ]
+    } else {
+        vec![(c.zero(), below), (c.one(), above), (cdf, truth)]
+    };
+    c.piecewise_new(result, true).map(Some)
 }
