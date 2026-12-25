@@ -285,6 +285,24 @@ MASTER_EXPECTATIONS = {
 def test_same_as_sympy(src):
     expected = run(sympy, MASTER_EXPECTATIONS.get(src, src))
     expected = adopted_expected(DIGIT_ADOPTIONS, src, expected)
+    if src == "expint(4, x).series(x)":
+        # E4 is real for positive x; the reference has a spurious branch term.
+        assert "I*pi/6" in expected
+        b = sympy_bela
+        x = b.Symbol("x")
+        series = b.expint(4, x).series(x)
+        # 3 E4 = exp(-x) - x E3, applied down to E1's real logarithm.
+        want = (
+            b.Rational(1, 3)
+            - x / 2
+            + x**2 / 2
+            + x**3 * (b.log(x) + b.EulerGamma - b.Rational(11, 6)) / 6
+            - x**4 / 24
+            + x**5 / 240
+        )
+        assert series.getO() == b.Order(x**6, x)
+        assert (series.removeO() - want).expand() == 0
+        return
     assert run(sympy_bela, src) == expected
 
 

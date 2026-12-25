@@ -75,6 +75,7 @@ def test_limit_of_exponentially_scaled_gaussian_tail():
         (besselk, x, x, 0),
         (besselk, x, 2 * x, 0),
         (besseli, x**2, x, 0),
+        (besseli, x**2 + x, x, 0),
         (besseli, 2 * x, x, 0),
         (besseli, x, x, oo),
         (besseli, x, 2 * x, oo),
@@ -86,10 +87,20 @@ def test_limit_of_growing_bessel_order_and_argument(f, order, argument, answer):
     assert limit(f(order, argument), x, oo) == answer
 
 
+def test_joint_bessel_growth_toward_negative_infinity():
+    # The order is real along the approach even though substituting -oo
+    # into x**2 + x itself gives nan.
+    assert limit(besseli(x**2 + x, abs(x)), x, -oo) == 0
+
+
 @pytest.mark.parametrize("f", [bessely, hankel1, hankel2, yn, hn1, hn2])
 def test_growing_order_does_not_use_fixed_order_bessel_asymptotics(f):
     e = f(x**2, x)
     assert limit(e, x, oo) == Limit(e, x, oo, dir="-")
+
+
+def test_joint_bessel_growth_at_a_finite_point():
+    assert limit(besseli(1 / x**2, 1 / x), x, 0) == 0
 
 
 def test_rising_factorial_with_both_arguments_growing():

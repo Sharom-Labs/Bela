@@ -18,9 +18,10 @@ use crate::expr::{Compound, Context, Expr, Func, Node, Special};
 use crate::hash::{ExprMap, ExprSet};
 use crate::traverse::post_order;
 
+use super::super::interval::Followed;
 use super::super::methods::Attempt;
 use super::super::{has, has_node, is_integral};
-use super::definite::Stage;
+use super::definite::{Checked, Stage};
 use super::with_floats::{self, without_content};
 use super::{Conds, EvalKw, IntegralHints};
 
@@ -509,10 +510,15 @@ fn finite_parameter(c: &Context, e: &Expr) -> bool {
 pub trait IntegralDoitContext {
     /// `Integral.doit(**hints)`.
     fn integral_doit(&self, e: &Expr, hints: &IntegralHints) -> Result<Expr>;
+    /// [`Self::integral_doit`] within a scope that the user can stop.
+    fn integral_value(&self, e: &Expr, hints: &IntegralHints) -> Result<Expr>;
 }
 
 impl IntegralDoitContext for crate::Context {
     fn integral_doit(&self, e: &Expr, hints: &IntegralHints) -> Result<Expr> {
+        crate::interrupt::stoppable(|| self.integral_value(e, hints))?
+    }
+    fn integral_value(&self, e: &Expr, hints: &IntegralHints) -> Result<Expr> {
         crate::install();
         self.check(e)?;
         if !is_integral(e) {
@@ -940,6 +946,14 @@ fn by_antiderivatives(c: &Context, function: Expr, search: &Search<'_>) -> Resul
             }
             continue;
         }
+        if kind == Compound::Integral
+            && default_indefinite_search
+            && let [_, a, b] = l
+            && let Some(value) = super::definite::removable_exponential(c, &function, x, a, b)?
+        {
+            function = value;
+            continue;
+        }
         let real_ext = |b: &Expr| facts(b).extended_real() == Some(true);
         if has_func(&function, &[Func::Abs, Func::Sign])
             && ((l.len() < 3 && l.iter().all(real_ext))
@@ -1358,17 +1372,35 @@ impl IntegralDoitContextInternal for crate::Context {
                     Some(a) if uneval.is_zero() && pws.is_empty() => {
                         self.eval_followed(integrand, &others, x, a, b)?
                     }
-                    _ => None,
+                    _ => Followed::Real,
                 };
                 match followed {
-                    Some(value) => (value, None),
-                    None => {
+                    Followed::Value(value) => (value, None),
+                    unfollowed => {
                         let mut placed = a.map_or_else(Vec::new, |a| {
                             super::pole_free::pole_free(self, integrand, x, a, b)
                         });
                         // An integral that is left has its poles itself.
                         placed.retain(|pole| !has_node(&uneval, |e| *e == pole.factor));
-                        self.expr_eval_interval_cond(&others, x, a, Some(b), &placed)?
+                        let found =
+                            self.expr_eval_interval_cond(&others, x, a, Some(b), &placed)?;
+                        let wrong = a.is_some_and(|a| {
+                            let check =
+                                || super::definite::compare(self, integrand, x, (a, b), &found.0);
+                            match unfollowed {
+                                Followed::Unknown => check() == Checked::Refuted,
+                                Followed::Crossing => {
+                                    !matches!(check(), Checked::Confirmed | Checked::NotNumeric)
+                                }
+                                _ => false,
+                            }
+                        });
+                        if wrong {
+                            return Err(Error::NotImplemented(
+                                "the antiderivative crosses a branch cut".into(),
+                            ));
+                        }
+                        found
                     }
                 }
             }

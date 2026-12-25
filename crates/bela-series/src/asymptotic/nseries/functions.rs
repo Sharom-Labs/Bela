@@ -373,7 +373,15 @@ impl AsymptoticNseriesFunctionsContextInternal for crate::Context {
             }
             nterms = self.number_floor(&quotient, true)?;
         }
-        for i in 0..self.to_int(&nterms)? {
+        let mut count = self.to_int(&nterms)?;
+        // The first term is `1/arg`, larger than any `O(x**n)`.
+        if matches!(
+            e.node(),
+            Node::Func(Func::Cot | Func::Csc | Func::Coth | Func::Csch, _)
+        ) {
+            count = count.max(1);
+        }
+        for i in 0..count {
             let t = match e.node() {
                 Node::Func(f, _) => self.taylor_term(*f, i, arg, g.as_ref())?,
                 // an undefined or user-defined function: Function.taylor_term

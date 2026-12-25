@@ -190,7 +190,8 @@ fn never_zero(c: &Context, e: &Expr, func: &Expr) -> bool {
 /// below roots and logarithms, when these are polynomials in `x`: a branch
 /// changes only there.
 fn between_breaks(c: &Context, e: &Expr, x: &Expr) -> Vec<Expr> {
-    let mut breaks: Vec<f64> = vec![];
+    use bela_polys::domain::Dom;
+    let mut breaks = Vec::<Expr>::new();
     for n in crate::traverse::post_order(std::slice::from_ref(e)) {
         let inner = match n.node() {
             Node::Pow([base, p]) if crate::assume::facts(p).integer() != Some(true) => base,
@@ -200,42 +201,44 @@ fn between_breaks(c: &Context, e: &Expr, x: &Expr) -> Vec<Expr> {
         if !has(inner, x) {
             continue;
         }
-        let numerator = c.as_numer_denom(inner).0;
-        let Ok(p) = c.poly_new(&numerator, std::slice::from_ref(x), None) else {
-            continue;
-        };
-        if c.poly_degree(&p, 0).is_none_or(|d| d > 12) {
-            continue;
-        }
-        let Ok(roots) = c.poly_nroots(&p, 15, 50, true) else {
-            let _ = crate::build::take_pending_error();
-            continue;
-        };
-        for root in roots {
-            if let Some(z) = crate::numeric::complex_value_evalf_bounded(c, &root, 64)
-                && z.re.is_finite()
-                && z.im.abs() <= 1e-5 * (1.0 + z.re.abs())
-            {
-                breaks.push(z.re);
+        let (num, den) = c.as_numer_denom(inner);
+        for part in [num, den].iter().filter(|p| has(p, x)) {
+            let Ok(p) = c.poly_new(part, std::slice::from_ref(x), None) else {
+                continue;
+            };
+            if !matches!(p.dom, Dom::ZZ | Dom::QQ) || c.poly_degree(&p, 0).is_none_or(|d| d > 12) {
+                continue;
             }
+            let Ok(roots) = c.poly_real_roots(&p) else {
+                let _ = crate::build::take_pending_error();
+                continue;
+            };
+            breaks.extend(roots.into_iter().map(|(r, _)| r));
         }
     }
-    breaks.sort_by(f64::total_cmp);
-    breaks.dedup_by(|a, b| (*a - *b).abs() <= 1e-5 * (1.0 + b.abs()));
-    let (Some(&first), Some(&last)) = (breaks.first(), breaks.last()) else {
+    let mut ordered = Vec::new();
+    'insert: for root in breaks {
+        let mut index = 0;
+        for existing in &ordered {
+            match (c.is_lt(&root, existing), c.is_lt(existing, &root)) {
+                (Some(true), _) => break,
+                (_, Some(true)) => index += 1,
+                // Equal or not comparable: don't fabricate an interval.
+                _ => continue 'insert,
+            }
+        }
+        ordered.insert(index, root);
+    }
+    let (Some(first), Some(last)) = (ordered.first(), ordered.last()) else {
         return vec![];
     };
-    let mut points = vec![
-        first - 1.37 - 0.1 * first.abs(),
-        last + 1.37 + 0.1 * last.abs(),
-    ];
-    points.extend(breaks.windows(2).map(|w| w[0] + 0.45 * (w[1] - w[0])));
+    let mut points = vec![c.sub_(first, &c.one()), c.add2_(last, &c.one())];
+    points.extend(
+        ordered
+            .windows(2)
+            .map(|w| c.div_(&c.add2_(&w[0], &w[1]), &c.int(2))),
+    );
     points
-        .into_iter()
-        .filter(|p| p.abs() < 1e12)
-        // Exact, for a residual without rounding.
-        .map(|p| rat(c, (p * 1024.0).round() as i64, 1024))
-        .collect()
 }
 
 /// Whether `e` is not zero wherever it has a value, at `enough` points.
@@ -278,6 +281,9 @@ fn nonzero_at(
         for place in places {
             let mut at = at.clone();
             at.insert(x.clone(), place);
+            if c.xreplace_one(e, &at).is_zero() {
+                return false;
+            }
             let value = |e: &Expr| -> Option<Complex64> {
                 let e = c.xreplace_one(e, &at);
                 let z = crate::numeric::complex_value_evalf_bounded(c, &e, 64);

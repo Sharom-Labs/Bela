@@ -3,6 +3,7 @@
 //! `sympy/solvers/deutils.py`, for a single ODE.
 #[allow(unused_imports)]
 use crate::prelude::*;
+use bela_core::interrupt::stoppable;
 
 use super::deutils::{ode_order, preprocess};
 use super::hints::{ALLHINTS, Hint, SOLVER_MAP};
@@ -1672,6 +1673,49 @@ fn affine_radical_slope(c: &Context, residual: &Expr, f: &Expr) -> Result<Option
     Ok(Some(sols))
 }
 
+/// A principal square root of the velocity equal to a real affine function.
+fn translated_square_root_velocity(c: &Context, residual: &Expr, f: &Expr) -> Result<Option<Expr>> {
+    let [x] = f.args() else { return Ok(None) };
+    let root = sqrt(c, &diff(c, f, x)?);
+    let coefficient = coeff(c, residual, &root);
+    if coefficient != c.one() && coefficient != int(c, -1) {
+        return Ok(None);
+    }
+    let source = expand_mul(c, residual);
+    let target = expand_mul(
+        c,
+        &div(
+            c,
+            &sub(c, &m2(c, &coefficient, &root), &source),
+            &coefficient,
+        ),
+    );
+    let Some(line) = c.linear_coeffs(&target, std::slice::from_ref(x)) else {
+        return Ok(None);
+    };
+    let [a, b] = line.as_slice() else {
+        return Ok(None);
+    };
+    if b.is_zero() || !is_rational_lit(a) || !is_rational_lit(b) || a.is_zero() {
+        return Ok(None);
+    }
+    let constant = OdeProblem::new(c, residual, f, x, false).numbered_constants(1);
+    let body = a2(
+        c,
+        &constant[0],
+        &div(c, &powi(c, &target, 3), &m2(c, &int(c, 3), a)),
+    );
+    // For an unassumed x the affine target must still be real on this chart.
+    let condition = c.relational(Compound::GreaterThan, &c.re_(&target), &c.zero())?;
+    let real = c.relational(Compound::Equality, &c.im_(&target), &c.zero())?;
+    let on_chart = c.logic_new("And", vec![real, condition], true)?;
+    Ok(Some(super::util::eq(
+        c,
+        f,
+        &c.piecewise(vec![(body, on_chart)], true),
+    )?))
+}
+
 /// Integrate a*p + sqrt(1+p^2) = x on the charts of the original
 /// principal root, including the linear (a^2=1) slope equation.
 fn signed_affine_slope(c: &Context, residual: &Expr, f: &Expr) -> Result<Option<Sols>> {
@@ -2034,7 +2078,7 @@ pub fn dsolve(
     simplify_flag: bool,
     opts: &OdeOpts,
 ) -> Result<DsolveOut> {
-    dsolve_impl(c, eq, func, simplify_flag, opts, false)
+    stoppable(|| dsolve_impl(c, eq, func, simplify_flag, opts, false))?
 }
 
 /// Preserve SymPy's ordinary-series representation and explicit inverse of
@@ -2046,7 +2090,7 @@ pub fn dsolve_sympy(
     simplify_flag: bool,
     opts: &OdeOpts,
 ) -> Result<DsolveOut> {
-    dsolve_impl(c, eq, func, simplify_flag, opts, true)
+    stoppable(|| dsolve_impl(c, eq, func, simplify_flag, opts, true))?
 }
 
 /// Check the undivided equation at a prescribed value before selecting a
@@ -2400,6 +2444,9 @@ fn dsolve_impl(
         return Ok(DsolveOut::Sols(vec![solution]));
     }
     if hint == "default" && opts.ics.is_empty() {
+        if let Ok(Some(solution)) = translated_square_root_velocity(c, &eq, &func) {
+            return Ok(DsolveOut::Sols(vec![solution]));
+        }
         // Preserve the original integrand for the reviewed hypergeometric
         // primitive whose evaluation changes the complex principal phase.
         if sympy && func.args().len() == 1 && ode_order(&eq, &func) == 1 {
@@ -2536,6 +2583,9 @@ fn dsolve_impl(
         if let Ok(Some(solution)) = oriented_circular_arc(c, &eq, &func) {
             return Ok(DsolveOut::Sols(vec![solution]));
         }
+        if let Ok(Some(solutions)) = super::lagrange::solve(c, &eq, &func) {
+            return Ok(DsolveOut::Sols(solutions));
+        }
     }
     if hint == "default"
         && let Ok(Some(solution)) =
@@ -2613,7 +2663,25 @@ fn dsolve_impl(
             sympy,
         );
         let s = match s {
-            Ok(s) => s,
+            Ok(s) => {
+                if let HintMatch::SeriesRegular(_) = &m
+                    && opts.ics.is_empty()
+                    && let [solution] = s.as_slice()
+                    && free(c, solution).len() < free(c, &cl.eq).len() + 2
+                {
+                    // One of two solutions, as the other has a logarithm.
+                    let regular = OdeOpts {
+                        hint: "2nd_power_series_regular".into(),
+                        ..opts.clone()
+                    };
+                    if let Ok(Some(both)) =
+                        series::exceptional_homogeneous_jet(c, &cl.eq, Some(&func), &regular)
+                    {
+                        return Ok(DsolveOut::Sols(vec![both]));
+                    }
+                }
+                s
+            }
             Err(error) => {
                 bela_core::interrupt::check_work()?;
                 if let Ok(Some(solution)) =
@@ -3937,8 +4005,33 @@ fn with_ics(
     ics: &[(Expr, Expr)],
 ) -> Result<Expr> {
     let one = std::slice::from_ref;
+    let solution = &without_singular_parts(c, func, solution, constants, ics)?;
     let mut found = vec![];
-    for solved in constants_from_ics(c, one(solution), one(func), constants, ics)? {
+    let Some(values) = constants_from_ics(c, one(solution), one(func), constants, ics)? else {
+        // Every solution of the family satisfies them.
+        return Ok(solution.clone());
+    };
+    for mut solved in values {
+        // The solution of the initial constraints can express one constant
+        // in terms of another solved constant. Close those dependencies
+        // before substituting into the original equation.
+        for _ in 0..solved.len() {
+            let mut changed = false;
+            for i in 0..solved.len() {
+                let others: Vec<_> = solved
+                    .iter()
+                    .enumerate()
+                    .filter(|(j, _)| *j != i)
+                    .map(|(_, pair)| pair.clone())
+                    .collect();
+                let value = subs_dict(c, &solved[i].1, &others)?;
+                changed |= value != solved[i].1;
+                solved[i].1 = value;
+            }
+            if !changed {
+                break;
+            }
+        }
         found.push(subs_dict(c, solution, &solved)?);
     }
     if found.len() > 1
@@ -3954,6 +4047,66 @@ fn with_ics(
     }
 }
 
+/// The point and the order of the derivative that an initial condition fixes.
+fn condition_place(func: &Expr, condition: &Expr) -> Option<(Expr, usize)> {
+    if is_applied_undef(condition) {
+        return (head(condition)?.id() == head(func)?.id())
+            .then(|| (condition.args()[0].clone(), 0));
+    }
+    let a = condition.args();
+    (is_kind(condition, Compound::Subs) && is_derivative(&a[0]) && a[0].args()[0] == *func)
+        .then(|| (a[2].args()[0].clone(), variables(&a[0]).len()))
+}
+
+/// An explicit solution, linear in the constants, without the parts that are
+/// infinite where an initial condition gives a finite value: those have the
+/// constant 0, as `C2*log(x)` in `C1 + C2*log(x)` for `f(0) = 1`.
+fn without_singular_parts(
+    c: &Context,
+    func: &Expr,
+    solution: &Expr,
+    constants: &[Expr],
+    ics: &[(Expr, Expr)],
+) -> Result<Expr> {
+    if !is_eq(solution) || lhs(solution) != *func || has(&rhs(solution), func) {
+        return Ok(solution.clone());
+    }
+    let x = &func.args()[0];
+    let mut value = rhs(solution);
+    for (condition, target) in ics {
+        let Some((point, order)) = condition_place(func, condition) else {
+            continue;
+        };
+        let derivative = diffn(c, &value, x, order)?;
+        if has_infinity(target) || !has_infinity(&subs(c, &derivative, x, &point)?) {
+            continue;
+        }
+        let Some(mut parts) = c.linear_coeffs(&expand(c, &value)?, constants) else {
+            continue;
+        };
+        parts.pop();
+        let mut singular = vec![];
+        for (constant, part) in constants.iter().zip(&parts) {
+            let at = diffn(c, part, x, order)?;
+            if has_infinity(&subs(c, &at, x, &point)?)
+                && has_infinity(&c.limit(&at, x, &point, "+")?)
+            {
+                singular.push(constant);
+            }
+        }
+        match singular[..] {
+            [] => {}
+            [constant] => value = subs(c, &value, constant, &c.zero())?,
+            _ => {
+                return not_impl(
+                    "Several parts of the solution are infinite at the point of an initial condition",
+                );
+            }
+        }
+    }
+    super::util::eq(c, func, &value)
+}
+
 /// `solve_ics(sols, funcs, constants, ics)`: the values of the constants.
 pub fn solve_ics(
     c: &Context,
@@ -3962,21 +4115,26 @@ pub fn solve_ics(
     constants: &[Expr],
     ics: &[(Expr, Expr)],
 ) -> Result<Vec<(Expr, Expr)>> {
-    let mut solved = constants_from_ics(c, sols, funcs, constants, ics)?;
+    let Some(mut solved) = constants_from_ics(c, sols, funcs, constants, ics)? else {
+        return value_err(
+            "Initial conditions did not produce any solutions for constants. Perhaps they are degenerate.",
+        );
+    };
     if solved.len() > 1 {
         return not_impl("Initial conditions produced too many solutions for constants");
     }
     Ok(solved.remove(0))
 }
 
-/// Every set of values of the constants, one at least.
+/// Every set of values of the constants, one at least; `None` if the conditions
+/// hold for all.
 fn constants_from_ics(
     c: &Context,
     sols: &[Expr],
     funcs: &[Expr],
     constants: &[Expr],
     ics: &[(Expr, Expr)],
-) -> Result<Vec<Vec<(Expr, Expr)>>> {
+) -> Result<Option<Vec<Vec<(Expr, Expr)>>>> {
     let x = funcs[0].args()[0].clone();
     let mut diff_sols: Vec<Expr> = vec![];
     let mut subs_sols: Vec<Expr> = vec![];
@@ -4033,14 +4191,29 @@ fn constants_from_ics(
         for sol in &s_list {
             if has(sol, &matching_func) {
                 let sol2 = subs(c, sol, &x, &x0)?;
-                let sol2 = subs(c, &sol2, &funcarg, value)?;
-                let boolean = is_true(&sol2) || is_false(&sol2);
-                if !boolean || subs_sols.is_empty() {
-                    subs_sols.retain(|s| !(is_true(s) || is_false(s)));
+                let mut sol2 = subs(c, &sol2, &funcarg, value)?;
+                if is_eq(&sol2) && has_infinity(&sol2) && lhs(sol) == matching_func {
+                    // The value exists there as a limit.
+                    let at = c.limit(&rhs(sol), &x, &x0, "+")?;
+                    sol2 = eq(c, value, &at)?;
+                }
+                // An implicit solution also has the function itself there.
+                for (other, given) in ics.iter().rev() {
+                    if has(&sol2, other) {
+                        sol2 = subs(c, &sol2, other, given)?;
+                    }
+                }
+                if is_false(&sol2) {
+                    return value_err("Initial conditions contradict the solution");
+                }
+                if !is_true(&sol2) {
                     subs_sols.push(sol2);
                 }
             }
         }
+    }
+    if subs_sols.is_empty() {
+        return Ok(None);
     }
     let solved = match c.solve(
         subs_sols,
@@ -4055,9 +4228,7 @@ fn constants_from_ics(
         Ok(SolveOutput::Dicts(d)) => d,
         Ok(SolveOutput::Dict(d)) => vec![d],
         Ok(SolveOutput::Value(v)) if is_true(&v) => {
-            return value_err(
-                "Initial conditions did not produce any solutions for constants. Perhaps they are degenerate.",
-            );
+            return Ok(None);
         }
         Ok(_) => vec![],
         Err(Error::NotImplemented(_)) => vec![],
@@ -4066,7 +4237,7 @@ fn constants_from_ics(
     if solved.is_empty() {
         return value_err("Couldn't solve for initial conditions");
     }
-    Ok(solved)
+    Ok(Some(solved))
 }
 
 #[allow(dead_code)]

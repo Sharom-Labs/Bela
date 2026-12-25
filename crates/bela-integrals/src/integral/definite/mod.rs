@@ -69,6 +69,134 @@ pub(crate) enum Stage {
     Last,
 }
 
+/// The principal logarithm of `positive * exp(slope*x + offset)`.
+/// The squared wrapped phase is continuous at a wrap, and its derivative
+/// off the wraps is twice the wrapped phase times the imaginary slope.
+pub(super) fn affine_log_phase(
+    c: &Context,
+    f: &Expr,
+    x: &Expr,
+    a: &Expr,
+    b: &Expr,
+) -> Result<Option<Expr>> {
+    let Node::Func(Func::Log, args) = f.node() else {
+        return Ok(None);
+    };
+    let (scale, dependent) = c.indep_mul(&args[0], x);
+    let Node::Func(Func::Exp, exponent) = dependent.node() else {
+        return Ok(None);
+    };
+    if facts(&scale).positive() != Some(true) || facts(&scale).finite() != Some(true) {
+        return Ok(None);
+    }
+    let Some(line) = c.linear_coeffs(&c.expand_(&exponent[0]), std::slice::from_ref(x)) else {
+        return Ok(None);
+    };
+    let (slope, offset) = (&line[0], &line[1]);
+    if [a, b, slope, offset]
+        .iter()
+        .any(|v| facts(v).finite() != Some(true))
+    {
+        return Ok(None);
+    }
+    let rate = c.im_(slope);
+    let phase = c.im_(offset);
+    let pi = c.special(Special::Pi);
+    let two = c.int(2);
+    let period = c.m2(&two, &pi);
+    let width = c.sub_(b, a);
+    let midpoint = c.div_(&c.add2_(a, b), &two);
+    let real = c.mul_(vec![
+        width.clone(),
+        c.add_(vec![
+            c.sf1(Func::Log, &scale),
+            c.re_(offset),
+            c.m2(&c.re_(slope), &midpoint),
+        ]),
+    ]);
+    let wrap = |phase: &Expr| {
+        let turns = c.sf1(Func::Floor, &c.div_(&c.add2_(phase, &pi), &period));
+        c.sub_(phase, &c.m2(&period, &turns))
+    };
+    let imaginary = match facts(&rate).zero() {
+        Some(true) => {
+            // At the cut itself the principal value is +pi, not -pi.
+            let turns = c.sf1(Func::Ceiling, &c.div_(&c.sub_(&phase, &pi), &period));
+            c.m2(&width, &c.sub_(&phase, &c.m2(&period, &turns)))
+        }
+        Some(false) => {
+            let squared = |end: &Expr| c.pow_(&wrap(&c.add2_(&phase, &c.m2(&rate, end))), &two);
+            c.div_(&c.sub_(&squared(b), &squared(a)), &c.m2(&two, &rate))
+        }
+        None => return Ok(None),
+    };
+    Ok(Some(c.add2_(&real, &c.m2(&c.imaginary_unit(), &imaginary))))
+}
+
+/// The removable exponential quotient `A*(exp(k*x) - 1)/x` on a
+/// finite real interval. Using the real Ei and log together keeps the
+/// same constant of integration on both sides of the removable point.
+pub(super) fn removable_exponential(
+    c: &Context,
+    f: &Expr,
+    x: &Expr,
+    a: &Expr,
+    b: &Expr,
+) -> Result<Option<Expr>> {
+    if ![a, b].iter().all(|end| facts(end).real() == Some(true))
+        || !post_order(std::slice::from_ref(f))
+            .iter()
+            .any(|e| matches!(e.node(), Node::Func(Func::Exp, _)))
+    {
+        return Ok(None);
+    }
+    let numerator = c.expand_(&c.m2(x, f));
+    let Node::Add(terms) = numerator.node() else {
+        return Ok(None);
+    };
+    let [u, v] = terms.as_ref() else {
+        return Ok(None);
+    };
+    let (constant, moving) = if !has(u, x) {
+        (u, v)
+    } else if !has(v, x) {
+        (v, u)
+    } else {
+        return Ok(None);
+    };
+    let (scale, kernel) = c.indep_mul(moving, x);
+    if !c.add2_(constant, &scale).is_zero() || facts(&scale).finite() != Some(true) {
+        return Ok(None);
+    }
+    let Node::Func(Func::Exp, arg) = kernel.node() else {
+        return Ok(None);
+    };
+    let Some(line) = c.linear_coeffs(&arg[0], std::slice::from_ref(x)) else {
+        return Ok(None);
+    };
+    if !line[1].is_zero()
+        || facts(&line[0]).real() != Some(true)
+        || facts(&line[0]).zero() != Some(false)
+    {
+        return Ok(None);
+    }
+    let at = |end: &Expr| -> Result<Expr> {
+        let z = c.m2(&line[0], end);
+        let gamma = c.special(Special::EulerGamma);
+        let absolute = c.sf1(Func::Abs, &z);
+        let value = c.sub_(&c.sf1(Func::Ei, &z), &c.sf1(Func::Log, &absolute));
+        if facts(&z).zero() == Some(true) {
+            Ok(gamma)
+        } else if facts(&z).zero() == Some(false) {
+            Ok(value)
+        } else {
+            let at_zero = c.relational(crate::Compound::Equality, &z, &c.zero())?;
+            Ok(c.piecewise(vec![(gamma, at_zero), (value, c.boolean(true))], true))
+        }
+    };
+    Ok(Some(c.m2(&scale, &c.sub_(&at(b)?, &at(a)?))))
+}
+
 /// `Integral(f, (x, a, b))` and what must hold for it to converge, as far as
 /// that isn't known.
 pub(crate) fn integrate(
@@ -103,6 +231,9 @@ pub(crate) fn integrate(
         || bela_mp::mpf::error_maybe_pending()
     {
         return Ok(None);
+    }
+    if let Some(value) = affine_log_phase(c, f, x, a, b)? {
+        return Ok(Some((value, vec![])));
     }
     let (found, stopped) = crate::interrupt::with_host_error(|| {
         let found = crate::rule_based::within(FORMULAS, || -> Result<Option<Found>> {
@@ -155,6 +286,59 @@ fn tidy(c: &Context, f: &Expr, value: &Expr) -> Expr {
         value.clone()
     } else {
         expanded
+    }
+}
+
+/// What a quadrature says about a value.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Checked {
+    Confirmed,
+    Refuted,
+    /// The quadrature or the value has no digits to compare.
+    Undecided,
+    /// A parameter, or an infinite value.
+    NotNumeric,
+}
+
+/// Compare `value` with a quadrature of `f` over the range.
+pub(crate) fn compare(
+    c: &Context,
+    f: &Expr,
+    x: &Expr,
+    (a, b): (&Expr, &Expr),
+    value: &Expr,
+) -> Checked {
+    if c.free_symbols(f).iter().any(|s| s != x)
+        || !crate::assume::is_number(a)
+        || !crate::assume::is_number(b)
+        || a == b
+        || illegal(value)
+    {
+        return Checked::NotNumeric;
+    }
+    if bela_mp::mpf::error_maybe_pending() {
+        return Checked::Undecided;
+    }
+    let (low, high, back) = if c.is_lt(b, a) == Some(true) {
+        (b, a, true)
+    } else {
+        (a, b, false)
+    };
+    use crate::integration::Singular;
+    let points = match crate::integration::singular_points(c, f, x, [low, high]) {
+        Singular::Divergent => return Checked::Refuted,
+        Singular::Points(points, _) => points,
+    };
+    let integral = quadrature::split_integral(c, f, x, low, high, &points);
+    let _ = crate::build::take_pending_error();
+    let (Some((integral, size)), Some(z)) = (integral, number(c, value)) else {
+        return Checked::Undecided;
+    };
+    let integral = if back { -integral } else { integral };
+    if quadrature::agrees(z, (integral, size)) {
+        Checked::Confirmed
+    } else {
+        Checked::Refuted
     }
 }
 

@@ -208,6 +208,33 @@ pub(super) fn integral(
     Some((total, size))
 }
 
+/// Use the same singular points as evalf to put quadrature nodes on each
+/// open subinterval, never across a singularity. Limit the total check work.
+pub(super) fn split_integral(
+    c: &Context,
+    f: &Expr,
+    x: &Expr,
+    low: &Expr,
+    high: &Expr,
+    interior: &[Expr],
+) -> Option<(Complex64, f64)> {
+    if interior.len() > 8 {
+        return None;
+    }
+    let mut total = (Complex64::default(), 0.0);
+    let mut from = low;
+    for to in interior.iter().chain(std::iter::once(high)) {
+        if c.is_lt(from, to) != Some(true) {
+            return None;
+        }
+        let (v, size) = integral(c, f, x, from, to)?;
+        total.0 += v;
+        total.1 += size;
+        from = to;
+    }
+    Some(total)
+}
+
 /// Whether `value` is the integral to the accuracy of the quadrature.
 pub(super) fn agrees(value: Complex64, (integral, size): (Complex64, f64)) -> bool {
     (value - integral).norm() <= 1e-8 * size

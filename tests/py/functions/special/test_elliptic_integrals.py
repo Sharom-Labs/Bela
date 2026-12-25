@@ -264,6 +264,20 @@ def test_same_as_sympy(src, sympy_reference):
     expected = sympy_reference.expected(case, reference)
     if recursive_series and expected.startswith('{"known_reference_error":'):
         expected = json.loads(expected)["known_reference_error"]
+    if recursive_series and expected == "ERR RecursionError":
+        # Expand sqrt(1 - x*sin(t)**2) under the integral and integrate
+        # the coefficients from 0 to z. The reference cannot compute it.
+        b = sympy_bela
+        x, z = b.symbols("x z")
+        want = (
+            z
+            - x * (z - b.sin(2 * z) / 2) / 4
+            - x**2 * (3 * z - 2 * b.sin(2 * z) + b.sin(4 * z) / 4) / 64
+        )
+        series = b.elliptic_e(z, x).series(x, n=3)
+        assert series.getO() == b.Order(x**3, x)
+        assert b.trigsimp((series.removeO() - want).expand(trig=True)) == 0
+        return
     if src == "mathematica_code(elliptic_f(z, x))":
         # Already adopted: the first-kind integral must not become EllipticE.
         # Preserve evidence of 1.14's typo; only this reference is corrected.

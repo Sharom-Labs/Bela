@@ -96,6 +96,11 @@ pub fn match_first_order(
         return Ok(None);
     }
     let reps = [(x.clone(), point.clone()), (y.clone(), value.clone())];
+    // `f/x` is not analytic at `x = 0`, also for `f(0) = 0`.
+    let (_, below) = numer_denom(c, &check);
+    if subs_dict(c, &below, &reps)?.is_zero() {
+        return Ok(None);
+    }
     let check1 = subs_dict(c, &check, &reps)?;
     if has_infinity(&check1) {
         return Ok(None);

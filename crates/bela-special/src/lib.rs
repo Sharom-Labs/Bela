@@ -44,6 +44,7 @@ mod factorials;
 pub(crate) mod facts;
 mod gamma_inc;
 pub(crate) mod hyper;
+mod hyper_at_one;
 mod install;
 mod jacobi_elliptic;
 mod lambertw;
