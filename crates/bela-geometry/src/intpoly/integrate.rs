@@ -138,26 +138,20 @@ impl IntpolyIntegrateContext for crate::Context {
         }
         if !max_degree.is_none() {
             let mut result = Pv::Dict(vec![]);
+            let first = self.pv_index(&hp_params, 0)?;
+            let dims = self.pv_len(&self.pv_index(&first, 0)?)?;
             let mut expr = expr.clone();
             if !expr.is_none() {
                 let mut f_expr = vec![];
                 for e in self.pv_items(&expr)? {
-                    let d = self.ip_decompose(&e, false)?;
-                    let Pv::Dict(items) = &d else { unreachable!() };
-                    if items.len() == 1 && !self.pv_truthy(&items[0].0)? {
+                    let degree = self.ip_terms(&e, dims)?.iter().map(|t| t.0).max();
+                    if self.pv_cmp(Cmp::Le, &Pv::int(degree.unwrap_or(0) as i64), max_degree)? {
                         f_expr.push(e);
-                    } else {
-                        let se = self.pv_sympify(&e)?;
-                        let td = self.ip_poly_total_degree(&se)?;
-                        if self.pv_cmp(Cmp::Le, &td, max_degree)? {
-                            f_expr.push(e);
-                        }
                     }
                 }
                 expr = Pv::List(f_expr);
             }
-            let first = self.pv_index(&hp_params, 0)?;
-            let result_dict = if self.pv_len(&self.pv_index(&first, 0)?)? == 3 {
+            let result_dict = if dims == 3 {
                 let v = vertices.ok_or_else(|| {
                     Error::UnboundLocal(
                         "cannot access local variable 'vertices' where it is not associated with a value"
@@ -181,11 +175,9 @@ impl IntpolyIntegrateContext for crate::Context {
                     continue;
                 }
                 let mut integral_value = Pv::E(self.zero());
-                for monom in self.pv_items(&self.ip_decompose(&p, true)?)? {
-                    let monom = self.pv_sympify(&monom)?;
-                    let monom = self.nsimplify(&monom, &Default::default())?;
-                    let (coeff, m) = self.ip_strip(&monom)?;
-                    let v = self.pv_get(&result_dict, &Pv::E(m))?;
+                for (_, monom, coeff) in self.ip_terms(&p, dims)? {
+                    let coeff = self.nsimplify(&coeff, &Default::default())?;
+                    let v = self.pv_get(&result_dict, &Pv::E(monom))?;
                     integral_value =
                         self.pv_add(&integral_value, &self.pv_mul(&v, &Pv::E(coeff))?)?;
                 }
@@ -270,13 +262,16 @@ impl IntpolyIntegrateContext for crate::Context {
         if let Pv::List(items) = expr {
             let mut out = Pv::Dict(vec![]);
             for e in items {
-                let v =
-                    self.ip_polynomial_integrate(&self.ip_decompose(e, false)?, facets, hp_params)?;
+                let v = self.ip_polynomial_integrate(
+                    &self.ip_homogeneous_parts(e, 2)?,
+                    facets,
+                    hp_params,
+                )?;
                 out.dict_set(self, e.clone(), v)?;
             }
             return Ok(out);
         }
-        let polynomials = self.ip_decompose(expr, false)?;
+        let polynomials = self.ip_homogeneous_parts(expr, 2)?;
         self.ip_polynomial_integrate(&polynomials, facets, hp_params)
     }
     fn ip_main_integrate3d(
@@ -357,11 +352,11 @@ impl IntpolyIntegrateContext for crate::Context {
             return Ok(result);
         }
         let mut integral_value = Pv::E(self.zero());
-        let polynomials = self.ip_decompose(expr, false)?;
+        let polynomials = self.ip_homogeneous_parts(expr, 3)?;
         let Pv::Dict(parts) = &polynomials else {
             unreachable!()
         };
-        for (deg, _) in parts {
+        for (deg, part) in parts {
             let mut poly_contribute = Pv::E(self.zero());
             for (i, facet) in self.pv_items(facets)?.iter().enumerate() {
                 let hp = self.pv_index(hp_params, i as i64)?;
@@ -375,7 +370,7 @@ impl IntpolyIntegrateContext for crate::Context {
                     &Pv::int(i as i64),
                     facets,
                     vertices,
-                    expr,
+                    part,
                     deg,
                 )?;
                 let normal = Pv::Tuple(self.pv_items(&self.pv_index(&hp, 0)?)?);

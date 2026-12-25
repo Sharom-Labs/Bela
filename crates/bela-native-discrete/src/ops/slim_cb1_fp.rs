@@ -41,8 +41,7 @@ function!(REIDEMEISTER, "fp_reidemeister", [pos("st", Ty::Any), pos("names", Ty:
 function!(ORDER, "fp_order", [pos("ngens", Ty::Any), pos("relators", Ty::Any), pos("names", Ty::Any)], |c, a| {
     let n = t::usize_(c, &a.value(0))?; let names = names(c, &a.value(2))?;
     let p = Presentation::new(n, t::words(c, &a.value(1))?, names);
-    let mut rng = t::Random::module(c, "random")?;
-    Ok(match p.order(&mut rng).map_err(|e| rng.fail(e))? { Order::Finite(n) => s::big(n), Order::Infinite => Value::None })
+    Ok(match p.order().map_err(crate::rewriting::error)? { Order::Finite(n) => s::big(n), Order::Infinite => Value::None })
 });
 function!(INFINITE, "fp_is_infinite", [pos("ngens", Ty::Any), pos("relators", Ty::Any)], |c, a| {
     let n = t::usize_(c, &a.value(0))?;

@@ -173,6 +173,14 @@ def run(M, group, src, rand):
 
 @pytest.mark.parametrize(("group", "src"), CASES)
 def test_same_as_sympy(group, src):
+    if (group, src) == ("CyclicGroup(6)", "G.schreier_sims_random()"):
+        # SymPy needs two base points; this group has one.
+        assert run(sympy, group, src, sympy.core.random).startswith("ERR IndexError")
+        G = sympy_bela.combinatorics.named_groups.CyclicGroup(6)
+        base, gens = G.schreier_sims_random()
+        assert base == [0]
+        assert sympy_bela.combinatorics.PermutationGroup(gens).order() == 6
+        return
     assert run(sympy_bela, group, src, _random) == run(
         sympy, group, src, sympy.core.random
     )

@@ -73,7 +73,8 @@ fn run(c: &Ctx<'_>, obj: &Value, name: &str, arg: &Value) -> Result<Value> {
         "cycles" => s::int(forms::full_cyclic_form(&a).len()),
         "support" => s::ints(&forms::support(&a)),
         "invert" => like(c, obj, perm::invert(&a))?,
-        "pow" => like(c, obj, perm::pow(&a, arg_int()?.unwrap_or(1)))?,
+        "pow" if t::is_none(c, arg) => like(c, obj, a)?,
+        "pow" => like(c, obj, perm::pow_big(&a, &s::py_int(c, arg)?))?,
         "transpositions" => Value::List(stats::transpositions(&a).into_iter().map(|(a, b)| Value::Tuple(vec![s::int(a), s::int(b)])).collect()),
         "next_lex" if a.is_empty() => return Err(s::index_error()),
         "next_lex" => optional(c, obj, rank::next_lex(&a))?,
@@ -91,6 +92,9 @@ fn run(c: &Ctx<'_>, obj: &Value, name: &str, arg: &Value) -> Result<Value> {
         }
         "rank_nonlex" => {
             let inv = if t::is_none(c, arg) { None } else { Some(array(c, arg)?) };
+            if inv.as_ref().is_some_and(|inv| inv.len() != n) {
+                return Err(s::value_error("The permutations must be of equal size."));
+            }
             s::big(rank::rank_nonlex(&a, inv.as_deref()))
         }
         "rank_trotterjohnson" => s::big(rank::rank_trotterjohnson(&a)),
@@ -136,12 +140,18 @@ fn binary(c: &Ctx<'_>, obj: &Value, name: &str, other: &Value) -> Result<Value> 
     let a = ps::state(c, obj)?.lock().map_err(poisoned)?.af.clone();
     let b = ps::state(c, other)?.lock().map_err(poisoned)?.af.clone();
     Ok(match name {
-        "mul" => like(c, obj, perm::mul(&a, &b))?, "mul_inv" => like(c, obj, perm::mul_inv(&a, &b))?,
+        "mul" => like(c, obj, perm::mul(&a, &b))?, "mul_inv" => {
+            let (a, b) = perm::same_degree(&a, &b);
+            like(c, obj, perm::mul_inv(&a, &b))?
+        },
         "xor" | "commutator" => {
             if a.len() != b.len() { return Err(s::value_error("The permutations must be of equal size.")); }
             like(c, obj, if name == "xor" { perm::conjugate(&a, &b) } else { perm::commutator(&a, &b) })?
         }
-        "commutes_with" => Value::Bool(perm::commutes_with(&a, &b)),
+        "commutes_with" => {
+            let (a, b) = perm::same_degree(&a, &b);
+            Value::Bool(perm::commutes_with(&a, &b))
+        }
         "precedence_distance" => Value::int(stats::precedence_distance(&a, &b).map_err(s::cerr)?),
         "adjacency_distance" => Value::int(stats::adjacency_distance(&a, &b).map_err(s::cerr)?),
         "positional_distance" => s::int(stats::positional_distance(&a, &b).map_err(s::cerr)?),
@@ -155,6 +165,10 @@ pub static BINARY: Op = Op::function("comb_perm2", "sympy_bela.ext._slim_cb1.com
 pub static AF: Op = Op::function("comb_af", "sympy_bela.ext._slim_cb1.comb_af", &[pos("op", Ty::Str), varargs("args", Ty::Any)], Ty::Any, |c, a| {
     let arrays = a.varargs.iter().map(|v| array(c, v)).collect::<Result<Vec<_>>>()?;
     let name = c.string(&a.value(0), "op")?;
+    let points = arrays.iter().map(Vec::len).min().unwrap_or(0);
+    if matches!(name.as_str(), "invert" | "parity" | "commutes_with") && arrays.iter().flatten().any(|&i| i >= points) {
+        return Err(s::index_error());
+    }
     Ok(match name.as_str() {
         "rmul" => s::ints(&perm::try_rmuln(&[&arrays[0], &arrays[1]]).ok_or_else(s::index_error)?),
         "rmuln" => { if arrays.is_empty() { return Err(s::value_error("String must not be empty")); } s::ints(&perm::try_rmuln(&arrays.iter().map(|a| a.as_slice()).collect::<Vec<_>>()).ok_or_else(s::index_error)?) }
@@ -164,6 +178,8 @@ pub static AF: Op = Op::function("comb_af", "sympy_bela.ext._slim_cb1.comb_af", 
     })
 });
 pub static AF_POW: Op = Op::function("comb_af_pow", "sympy_bela.ext._slim_cb1.comb_af_pow", &[pos("a", Ty::Any), pos("n", Ty::Any)], Ty::Any, |c, a| {
-    let array = array(c, &a.value(0))?; let n = t::i64_(c, &a.value(1))?; Ok(s::ints(&perm::pow(&array, n)))
+    let array = array(c, &a.value(0))?; let n = t::i64_(c, &a.value(1))?;
+    if array.iter().any(|&i| i >= array.len()) { return Err(s::index_error()); }
+    Ok(s::ints(&perm::pow(&array, n)))
 });
 crate::register_ops! { NEW, AF_NEW, PERM, BINARY, AF, AF_POW, }

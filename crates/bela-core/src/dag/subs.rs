@@ -103,7 +103,10 @@ fn xreplace_(roots: &[Expr], mut map: impl Rule, user: bool, evaluate: bool) -> 
                 } else {
                     // Constructors consume public argument order. Inexact
                     // additions/multiplications are order-sensitive.
-                    let args = if matches!(e.node(), Node::Add(_) | Node::Mul(_)) {
+                    let args = if let Some(entries) = crate::matrix_node::entries(&e) {
+                        kept.extend(entries.last().cloned());
+                        entries
+                    } else if matches!(e.node(), Node::Add(_) | Node::Mul(_)) {
                         sympy_args(&e)
                     } else {
                         e.args().to_vec()
@@ -118,7 +121,10 @@ fn xreplace_(roots: &[Expr], mut map: impl Rule, user: bool, evaluate: bool) -> 
             }
             Frame::Rebuild(e, args) => {
                 let changed = args.iter().any(|a| out[&a.id()].1);
-                let new = if changed && !evaluate {
+                let new = if changed && crate::matrix_node::is_explicit(&e) {
+                    let entries = args.iter().map(|a| out[&a.id()].0.clone()).collect();
+                    crate::matrix_node::with_entries(&ctx, &e, entries)?
+                } else if changed && !evaluate {
                     ctx.rebuild_raw(
                         e.node(),
                         args.iter().map(|a| out[&a.id()].0.clone()).collect(),

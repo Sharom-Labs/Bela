@@ -252,7 +252,11 @@ fn inverse(c: &Ctx<'_>, a: &Args) -> Result<Value> {
     } else {
         c.truthy(&attr::get(c, &domain, "is_Field")?)?
     };
-    let inv = if prime {
+    let trivial = c.host.index_integer(&modulus)?.to_big() == num_bigint::BigInt::from(1);
+    let inv = if trivial {
+        // All integers are equal modulo 1: every matrix is its own inverse.
+        dm
+    } else if prime {
         match method(c, &dm, "inv", vec![]) {
             Err(e) if catches(c, &e, "DMNonInvertibleMatrixError")? => {
                 return Err(not_invertible(c, &modulus)?);

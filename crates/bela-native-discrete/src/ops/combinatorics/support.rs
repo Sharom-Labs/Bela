@@ -26,6 +26,9 @@ pub fn text(ctx: &Ctx<'_>, v: &Value) -> Option<String> {
 /// The engine's error as the exception SymPy raises.
 pub fn cerr(e: bela_combinatorics::Error) -> NativeError {
     use bela_combinatorics::ErrorKind as K;
+    if let Some(stop) = crate::rewriting::stopped_by(&e) {
+        return NativeError::Core(stop);
+    }
     if let Some(s) = e.message.strip_prefix("AssertionError: ") {
         return NativeError::Core(Error::Assertion(s.into()));
     }
@@ -220,6 +223,27 @@ pub fn perms(ctx: &Ctx<'_>, afs: &[Vec<usize>]) -> Result<Value> {
 /// The array forms of an iterable of permutations.
 pub fn afs(ctx: &Ctx<'_>, v: &Value) -> Result<Vec<Vec<usize>>> {
     items(ctx, v)?.iter().map(|p| af(ctx, p)).collect()
+}
+
+/// Permutations of `degree` points: a shorter one fixes the rest.
+pub fn afs_of_degree(ctx: &Ctx<'_>, v: &Value, degree: usize) -> Result<Vec<Vec<usize>>> {
+    let mut out = afs(ctx, v)?;
+    for p in &mut out {
+        if p.len() > degree {
+            return Err(value_error("The permutations must be of equal size."));
+        }
+        p.extend(p.len()..degree);
+    }
+    Ok(out)
+}
+
+/// Points that a group of this degree acts on.
+pub fn points_below(ctx: &Ctx<'_>, v: &Value, degree: usize) -> Result<Vec<usize>> {
+    let out = usize_list(ctx, v)?;
+    if out.iter().any(|&p| p >= degree) {
+        return Err(index_error());
+    }
+    Ok(out)
 }
 
 /// A SymPy `Integer`.

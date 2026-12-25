@@ -7,7 +7,7 @@ use num_bigint::BigInt;
 use super::dict::Transversal;
 use super::{PermGroup, bsgs, orbits};
 use crate::perm::{self, Af};
-use crate::{Error, ErrorKind, Rand, Result};
+use crate::{Error, Rand, Result};
 
 /// The draws of one `random_pr` step: `(s, t, x, e)`.
 pub type PrStep = (usize, usize, i64, i64);
@@ -108,9 +108,10 @@ impl PermGroup {
         let gens: Vec<Af> = gens.map_or_else(|| self.gens.clone(), |g| g.to_vec());
         let n = self.degree;
         for g in &gens {
-            if base.iter().all(|&x| g[x] == x) {
-                let new = (0..n).find(|&p| g[p] != p).unwrap_or(n);
-                base.push(new);
+            if base.iter().all(|&x| g[x] == x)
+                && let Some(moved) = (0..n).find(|&p| g[p] != p)
+            {
+                base.push(moved);
             }
         }
         let mut distr = bsgs::distribute_gens_by_base(&base, &gens, n);
@@ -136,7 +137,8 @@ impl PermGroup {
             if sifted {
                 c += 1;
             } else {
-                for l in 1..j {
+                // An element outside the group of the generators is one more.
+                for l in usize::from(j > 1)..j {
                     distr[l].push(h.clone());
                     let t = bsgs::transversal(n, &distr[l], base[l]).0;
                     if l < trs.len() {
@@ -148,14 +150,9 @@ impl PermGroup {
                 c = 0;
             }
         }
-        let mut sg = distr[0].clone();
-        let Some(level1) = distr.get(1) else {
-            return Err(Error {
-                kind: ErrorKind::Index,
-                message: "list index out of range".into(),
-            });
-        };
-        for g in level1 {
+        // The trivial group has no base point.
+        let mut sg = distr.first().unwrap_or(&gens).clone();
+        for g in distr.get(1).into_iter().flatten() {
             if !sg.contains(g) {
                 sg.push(g.clone());
             }

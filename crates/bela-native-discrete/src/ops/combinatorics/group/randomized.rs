@@ -21,9 +21,10 @@ method!(
             Value::None => Vec::new(),
             v => usize_list(ctx, &v)?,
         };
+        let degree = st.borrow().g.degree;
         let gens = match a.value(2) {
             Value::None => None,
-            v => Some(afs(ctx, &v)?),
+            v => Some(afs_of_degree(ctx, &v, degree)?),
         };
         // Past the trivial group's early return, every base point reaches
         // `_orbit_transversal`'s `used[alpha] = True`.
@@ -67,9 +68,13 @@ method!(
     ],
     |ctx, a| {
         let st = this(ctx, a)?;
-        let base = usize_list(ctx, &a.value(1))?;
-        let sg = afs(ctx, &a.value(2))?;
+        let degree = st.borrow().g.degree;
+        let base = points_below(ctx, &a.value(1), degree)?;
+        let sg = afs_of_degree(ctx, &a.value(2), degree)?;
         let pos = py_usize(ctx, &a.value(3))?;
+        if pos + 1 >= base.len() {
+            return Err(index_error());
+        }
         let randomized = flag(ctx, a, 4)?;
         let mut rng = HostRand::new(ctx);
         let (b, s) = st.with_callbacks(|g| g.baseswap(&base, &sg, pos, randomized, &mut rng))
@@ -128,6 +133,9 @@ method!(
     |ctx, a| {
         let st = this(ctx, a)?;
         let alpha = py_usize(ctx, &a.value(1))?;
+        if alpha >= st.borrow().g.degree {
+            return Err(index_error());
+        }
         let sv = match a.value(2) {
             Value::None => None,
             v => Some(opt_i64s(ctx, &v)?),

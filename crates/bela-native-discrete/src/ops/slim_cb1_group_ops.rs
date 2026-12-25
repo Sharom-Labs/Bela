@@ -58,7 +58,8 @@ fn run(c: &Ctx<'_>, obj: &Value, name: &str, args: &[Value]) -> Result<Value> {
         }
         "elements" => s::perms(c, &g!().elements())?,
         "_schreier_sims" => {
-            let base = opt(0).map(|v| usizes(c, v)).transpose()?;
+            let degree = g!().degree;
+            let base = opt(0).map(|v| s::points_below(c, v, degree)).transpose()?;
             g!().schreier_sims_with_base(base.as_deref());
             Value::None
         }
@@ -92,8 +93,9 @@ fn run(c: &Ctx<'_>, obj: &Value, name: &str, args: &[Value]) -> Result<Value> {
             Value::None
         }
         "schreier_sims_random" => {
-            let base = opt(0).map(|v| usizes(c, v)).transpose()?.unwrap_or_default();
-            let gens = opt(1).map(|v| afs(c, v)).transpose()?;
+            let degree = g!().degree;
+            let base = opt(0).map(|v| s::points_below(c, v, degree)).transpose()?.unwrap_or_default();
+            let gens = opt(1).map(|v| s::afs_of_degree(c, v, degree)).transpose()?;
             let consec = opt(2).map(|v| t::usize_(c, v)).transpose()?.unwrap_or(10);
             let prec = opt(3).map(|v| afs(c, &slot::get_item(c, v, &Value::str("g"))?)).transpose()?;
             let (base, gens) = st.with_callbacks(|g| g.schreier_sims_random(&base, gens.as_deref(), consec, prec, &mut rng).map_err(|e| rng.fail(e)))?;

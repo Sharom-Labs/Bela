@@ -116,12 +116,14 @@ classmethod!(
 method!(MUL_INV, "mul_inv", [pos("other", Ty::Any)], |ctx, a| {
     let x = recv(ctx, a)?;
     let y = af(ctx, &a.value(1))?;
+    let (x, y) = perm::same_degree(&x, &y);
     perm_like(ctx, &a.value(0), &perm::mul_inv(&x, &y))
 });
 
-pair!(COMMUTES_WITH, "commutes_with", "other", |x, y| Value::Bool(
-    perm::commutes_with(&x, &y)
-));
+pair!(COMMUTES_WITH, "commutes_with", "other", |x, y| {
+    let (x, y) = perm::same_degree(&x, &y);
+    Value::Bool(perm::commutes_with(&x, &y))
+});
 
 query!(TRANSPOSITIONS, "transpositions", |af| Value::List(
     stats::transpositions(&af)
@@ -233,6 +235,11 @@ method!(
             Value::None => None,
             v => Some(usize_list(ctx, &v)?),
         };
+        if inv.as_ref().is_some_and(|inv: &Vec<usize>| {
+            inv.len() != af.len() || inv.iter().any(|&i| i >= af.len())
+        }) {
+            return Err(value_error("The permutations must be of equal size."));
+        }
         Ok(big(rank::rank_nonlex(&af, inv.as_deref())))
     }
 );

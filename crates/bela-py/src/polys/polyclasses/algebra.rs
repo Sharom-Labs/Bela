@@ -131,6 +131,11 @@ impl PyDMP {
             .try_iter()?
             .map(|c| coef_in(&c?, &self.dom))
             .collect::<PyResult<Vec<_>>>()?;
+        if a.len() != self.lev + 1 {
+            return Err(pyo3::exceptions::PyValueError::new_err(
+                "expecting one shift for each generator",
+            ));
+        }
         Ok(self.per(dt::dmp_shift(&self.rep, &a, self.lev, &self.dom)))
     }
 

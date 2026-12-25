@@ -123,8 +123,31 @@ impl PolytoolsRootsContext for crate::Context {
             }
         }
         let fe = self.poly_as_expr(f);
+        if fe.is_zero() {
+            return Ok(roots);
+        }
         let mut prec = 10;
         while roots.len() as i64 > num {
+            bela_core::interrupt::check()?;
+            // Digits won't tell apart candidates that are the same number.
+            if prec > 320 {
+                let mut distinct: Vec<Expr> = vec![];
+                for r in roots {
+                    let mut known = false;
+                    for d in &distinct {
+                        known = known || self.equals(&r, d)? == Some(true);
+                    }
+                    if !known {
+                        distinct.push(r);
+                    }
+                }
+                if distinct.len() as i64 > num && prec > 10_000 {
+                    return Err(Error::NotImplemented(
+                        "which candidates are roots could not be determined".into(),
+                    ));
+                }
+                roots = distinct;
+            }
             let mut keep = vec![];
             for r in roots {
                 let v = self.subs_(&fe, &f.gens[0], &r)?;

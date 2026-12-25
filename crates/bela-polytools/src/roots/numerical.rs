@@ -32,7 +32,7 @@ fn root_order(
 impl RootsNumericalContext for crate::Context {
     fn poly_nroots(&self, f: &Poly, n: i64, maxsteps: usize, cleanup: bool) -> Result<Vec<Expr>> {
         use bela_mp::mpf::{self as mp, Mpf, Rnd};
-        use bela_mp::polyroots::{Num, polyroots};
+        use bela_mp::polyroots::{Num, polyroots, polyroots_relative, smallest};
         if f.gens.len() > 1 {
             return Err(Error::Polynomial(format!(
                 "MultivariatePolynomialError: Cannot compute numerical roots of {}",
@@ -124,20 +124,31 @@ impl RootsNumericalContext for crate::Context {
         // A root at zero is exact, and as a repeated one hard to converge to.
         let is_zero = |x: &Num| x.re() == Mpf::zero() && x.im() == Mpf::zero();
         let mut zeros = 0;
-        while nums.len() > 2 && nums.last().is_some_and(is_zero) {
+        while nums.len() > 1 && nums.last().is_some_and(is_zero) {
             nums.pop();
             zeros += 1;
         }
         // Follow mpmath's sequential divisions and SymPy's two guard-
         // precision attempts. The product variant changes rounded roots
         // and even their real/complex cleanup near repeated roots.
+        // They stop at an absolute error, which says nothing about roots
+        // much smaller than 1 (and can't be reached for very large ones).
+        let small = |roots: &[Num]| {
+            let bound = mp::mpf_shift(&mp::from_int(BigInt::from(1), 0, rnd), -10);
+            smallest(roots, prec).is_some_and(|size| mp::mpf_lt(&size, &bound))
+        };
         let roots = polyroots(&nums, prec, maxsteps, cleanup, deg * 10)
-            .or_else(|_| polyroots(&nums, prec, maxsteps, cleanup, deg * 15))
-            .map_err(|_| {
-                Error::NoConvergence(format!(
-                    "convergence to root failed; try n < {n} or maxsteps > {maxsteps}"
-                ))
-            })?;
+            .or_else(|_| polyroots(&nums, prec, maxsteps, cleanup, deg * 15));
+        let roots = match roots {
+            Ok(roots) if !small(&roots) => Ok(roots),
+            _ => polyroots_relative(&nums, prec, maxsteps, deg * 10 + 20)
+                .or_else(|_| polyroots_relative(&nums, prec, maxsteps, deg * 30 + prec)),
+        }
+        .map_err(|_| {
+            Error::NoConvergence(format!(
+                "convergence to root failed; try n < {n} or maxsteps > {maxsteps}"
+            ))
+        })?;
         let mut roots = roots;
         roots.extend((0..zeros).map(|_| Num::Real(Mpf::zero())));
         roots.sort_by(|a, b| root_order(&(a.re(), a.im()), &(b.re(), b.im()), prec));

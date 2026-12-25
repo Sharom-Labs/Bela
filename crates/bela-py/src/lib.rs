@@ -193,6 +193,7 @@ fn _sympy_bela(m: &Bound<'_, PyModule>) -> PyResult<()> {
         })
     });
     bela_core::interrupt::install_wait(parallel_wait);
+    bela_native::rewriting::install_interrupt();
     // A conflicting declaration first collects Python's unreachable cycles,
     // so a name held only by garbage is free deterministically.
     bela_core::install_name_release_hook(|| {

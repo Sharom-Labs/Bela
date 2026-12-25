@@ -66,6 +66,9 @@ impl PointContext for crate::Context {
         Ok(result)
     }
     fn express_coordinates(&self, p: &Expr, system: &Expr) -> Result<Vec<Expr>> {
+        if !is_coordsys(system) {
+            return Err(type_error("system should be an instance of CoordSys3D"));
+        }
         let origin = self.sys_origin(system);
         let v = self.point_position_wrt(p, &origin)?;
         Ok(self.to_matrix(&v, system)?.data)

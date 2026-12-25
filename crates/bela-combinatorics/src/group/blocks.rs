@@ -62,6 +62,9 @@ impl PermGroup {
         let mut ranks = vec![1usize; n];
         let mut not_rep: Vec<usize> = Vec::new();
         let k = points.len();
+        if k == 0 {
+            return Some(parents);
+        }
         if k > self.max_div() {
             return Some(vec![0; n]);
         }
@@ -123,6 +126,9 @@ impl PermGroup {
         if !self.is_transitive(true) {
             return Ok(false);
         }
+        if self.degree == 0 {
+            return Ok(true);
+        }
         for orb in self.stab0_orbits(randomized, rng)? {
             let x = IntSet::from_ints(orb).pop().unwrap();
             if x != 0
@@ -146,6 +152,9 @@ impl PermGroup {
     ) -> Result<Option<Vec<Vec<usize>>>> {
         if !self.is_transitive(true) {
             return Ok(None);
+        }
+        if self.degree == 0 {
+            return Ok(Some(vec![]));
         }
         let mut blocks: Vec<Vec<usize>> = Vec::new();
         let mut num_blocks: Vec<Vec<usize>> = Vec::new();

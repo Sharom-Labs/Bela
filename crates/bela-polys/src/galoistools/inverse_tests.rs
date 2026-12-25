@@ -1,5 +1,5 @@
 use super::*;
-use num_traits::{One as _, ToPrimitive as _};
+use num_traits::One as _;
 
 fn compare(a: u64, p: u64) {
     let extended = BigInt::from(a).extended_gcd(&BigInt::from(p));

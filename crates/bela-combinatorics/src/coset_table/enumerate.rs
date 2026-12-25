@@ -52,7 +52,10 @@ impl CosetTable {
         }
         let id = Word::identity();
         let mut alpha = 0;
-        while alpha < self.n() {
+        while alpha < self.p.len() {
+            if alpha % 256 == 0 {
+                crate::interrupt::check()?;
+            }
             if self.p[alpha] == alpha {
                 let r = (|| -> Result<()> {
                     for w in &rels {
@@ -116,6 +119,9 @@ impl CosetTable {
         }
         let mut alpha = 0;
         while alpha < self.table.len() {
+            if alpha % 256 == 0 {
+                crate::interrupt::check()?;
+            }
             if self.p[alpha] == alpha {
                 let r = (|| -> Result<()> {
                     for x in 0..self.width() {

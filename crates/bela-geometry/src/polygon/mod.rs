@@ -170,6 +170,13 @@ impl PolygonContext for crate::Context {
         if nodup.len() > 1 && nodup.last() == nodup.first() {
             nodup.pop();
         }
+        // Dropping middle points one by one can drop an end of the segment
+        // when the points do not come in the order of their line.
+        if nodup.len() > 2
+            && let Some((a, c)) = self.collinear_extremes(&nodup)?
+        {
+            nodup = vec![a, c];
+        }
         let mut i: i64 = -3;
         while i < nodup.len() as i64 - 3 && nodup.len() > 2 {
             let n = nodup.len();
@@ -626,10 +633,18 @@ impl PolygonContext for crate::Context {
         Ok(out)
     }
     fn polygon_cut_section(&self, p: &Expr, line: &Expr) -> Result<(Option<Expr>, Option<Expr>)> {
+        if !matches!(class(line), Some(G::Line2D | G::Ray2D | G::Segment2D)) {
+            return Err(crate::Error::Type(format!(
+                "a polygon is cut by a line, not by a {}",
+                crate::order::class_name(line)
+            )));
+        }
         let inter = self.polygon_intersection(p, &GArg::Expr(line.clone()))?;
         if inter.is_empty() {
             return Err(value_error("This line does not intersect the polygon"));
         }
+        // A ray or a segment cuts as the whole line does.
+        let line = &self.line(&line.args()[0], &line.args()[1])?;
         let mut points = self.polygon_vertices(p)?;
         points.push(points[0].clone());
         let x = self.real_dummy("polygon_dummy");

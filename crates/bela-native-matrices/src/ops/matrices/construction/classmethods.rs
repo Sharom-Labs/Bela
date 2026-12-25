@@ -525,6 +525,9 @@ fn irregular(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
     let mut rows: Vec<Expr> = vec![];
     let mut nrows = 0;
     while dat.iter().any(|d| *d != 0) {
+        if active.is_empty() {
+            return Err(value_error("at least one matrix must be at the top".into()));
+        }
         let mut r = vec![];
         for slot in active.iter_mut() {
             let j = *slot;

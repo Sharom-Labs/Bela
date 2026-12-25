@@ -62,6 +62,9 @@ impl PointVectorsContext for crate::Context {
         self.point_mul(&b, &f)
     }
     fn point_direction_ratio(&self, p: &Expr, q: &Expr) -> Result<Vec<Expr>> {
+        if coords(p).len() < 3 || coords(q).len() < 3 {
+            return Err(super::super::value_error("expecting two points in space"));
+        }
         (0..3)
             .map(|i| self.sub(&q.args()[i], &p.args()[i]))
             .collect()

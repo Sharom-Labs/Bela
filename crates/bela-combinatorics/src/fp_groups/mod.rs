@@ -18,10 +18,19 @@ use num_traits::{Signed as _, Zero as _};
 use crate::coset_table::CosetTable;
 use crate::coset_table::enumerate::Draft;
 use crate::free_groups::Word;
-use crate::{Rand, Result};
+use crate::{Error, ErrorKind, Rand, Result};
 
 /// The default bound on the number of cosets.
 pub const COSET_TABLE_MAX_LIMIT: usize = 4096000;
+
+/// The bound on the cosets [`Presentation::order`] enumerates, and on the
+/// subgroups inside subgroups it follows.
+const ORDER_COSET_LIMIT: usize = 512_000;
+const ORDER_DEPTH: usize = 6;
+
+/// The message of the error when these bounds are reached.
+pub const ORDER_UNKNOWN: &str =
+    "the order of the group could not be determined within the limit on the cosets";
 
 /// The order of a group.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -122,8 +131,9 @@ impl Presentation {
                     .collect()
             })
             .collect();
-        let (rows, cols) = (m.len(), self.ngens);
-        rank(m) < rows.min(cols)
+        // The abelianization is Z^ngens modulo the relators: infinite when
+        // they do not span, in particular with fewer relators than generators.
+        rank(m) < self.ngens
     }
 
     /// `most_frequent_generator()`.
@@ -226,37 +236,138 @@ impl Presentation {
         Ok(Presentation::new(names.len(), rels, names))
     }
 
-    /// `order()` (without the cache of a known coset table).
-    pub fn order(&self, rng: &mut dyn Rand) -> Result<Order> {
-        if self.relators.is_empty() {
-            return Ok(if self.ngens == 0 {
-                Order::Finite(BigInt::from(1))
-            } else {
-                Order::Infinite
-            });
-        }
-        if self.ngens == 1 {
-            let g = self
-                .relators
-                .iter()
-                .map(|r| BigInt::from(r.0.first().map_or(0, |s| s.1)))
-                .fold(BigInt::zero(), |a, b| a.gcd(&b));
-            return Ok(Order::Finite(g.abs()));
-        }
-        if self.is_infinite() {
-            return Ok(Order::Infinite);
-        }
-        match self.finite_index_subgroup(rng)? {
-            Some((_, mut c)) => {
-                let ind = BigInt::from(c.table.len());
-                let sub = self.subgroup(&mut c)?;
-                Ok(match sub.order(rng)? {
-                    Order::Finite(o) => Order::Finite(ind * o),
-                    Order::Infinite => Order::Infinite,
-                })
+    /// The order of the abelianization: the product of the pivots of the
+    /// exponent sums, brought to echelon form by integer row operations.
+    fn abelianization_order(&self) -> Order {
+        let gens = self.generators();
+        let mut m: Vec<Vec<BigInt>> = self
+            .relators
+            .iter()
+            .map(|r| {
+                gens.iter()
+                    .map(|g| BigInt::from(r.exponent_sum(g).unwrap_or(0)))
+                    .collect()
+            })
+            .collect();
+        let mut order = BigInt::from(1);
+        for c in 0..self.ngens {
+            // Euclid's algorithm on the column, until one entry is left.
+            loop {
+                let Some(p) = (c..m.len())
+                    .filter(|&i| !m[i][c].is_zero())
+                    .min_by_key(|&i| m[i][c].abs())
+                else {
+                    return Order::Infinite;
+                };
+                m.swap(c, p);
+                let pivot = m[c].clone();
+                let mut done = true;
+                for row in &mut m[c + 1..] {
+                    let q = row[c].div_floor(&pivot[c]);
+                    if !q.is_zero() {
+                        for (x, y) in row.iter_mut().zip(&pivot) {
+                            *x -= &q * y;
+                        }
+                    }
+                    done &= row[c].is_zero();
+                }
+                if done {
+                    break;
+                }
             }
-            None => self.order(rng),
+            order *= m[c][c].abs();
         }
+        Order::Finite(order)
+    }
+
+    /// `order()` (without the cache of a known coset table). The order of a
+    /// presentation is undecidable in general, so the search ends with an
+    /// error at a limit on the cosets.
+    pub fn order(&self) -> Result<Order> {
+        self.order_within(ORDER_COSET_LIMIT, ORDER_DEPTH)
+    }
+
+    fn order_within(&self, limit: usize, depth: usize) -> Result<Order> {
+        if self.ngens == 0 {
+            return Ok(Order::Finite(BigInt::from(1)));
+        }
+        let abelian = self.abelianization_order();
+        if self.ngens == 1 || abelian == Order::Infinite {
+            return Ok(abelian);
+        }
+        let top = self.most_frequent_generator();
+        let mut gens = vec![top.clone()];
+        gens.extend(self.generators().into_iter().filter(|g| *g != top));
+        let (half1, half2) = gens.split_at(gens.len().div_ceil(2));
+        let mut m = limit.min(1000);
+        let mut first = true;
+        loop {
+            let c = self.coset_enumeration(&[], m, None, true)?;
+            if c.is_complete() {
+                return Ok(Order::Finite(BigInt::from(c.table.len())));
+            }
+            for half in [half1, half2] {
+                let mut c = self.coset_enumeration(half, m, None, true)?;
+                if !c.is_complete() {
+                    continue;
+                }
+                let index = BigInt::from(c.table.len());
+                let sub = self.subgroup(&mut c)?;
+                let order = if half.len() == 1 {
+                    // A cyclic group is its own abelianization, however
+                    // many generators its presentation has.
+                    sub.abelianization_order()
+                } else if index > BigInt::from(1) && depth > 0 {
+                    match sub.order_within(m, depth - 1) {
+                        Ok(order) => order,
+                        Err(e) if e.message == ORDER_UNKNOWN => continue,
+                        Err(e) => return Err(e),
+                    }
+                } else {
+                    // The whole group again: no progress.
+                    continue;
+                };
+                return Ok(match order {
+                    Order::Finite(o) => Order::Finite(index * o),
+                    Order::Infinite => Order::Infinite,
+                });
+            }
+            if first && self.has_infinite_low_index_subgroup()? {
+                return Ok(Order::Infinite);
+            }
+            first = false;
+            if m >= limit {
+                return Err(Error {
+                    kind: ErrorKind::NotImplemented,
+                    message: ORDER_UNKNOWN.into(),
+                });
+            }
+            m = (m * 8).min(limit);
+        }
+    }
+
+    /// Whether a subgroup of small index has an infinite abelianization,
+    /// which proves that the group is infinite.
+    fn has_infinite_low_index_subgroup(&self) -> Result<bool> {
+        let index = match self.ngens {
+            2 => 6,
+            3 => 4,
+            4 => 3,
+            _ => 2,
+        };
+        for mut c in low_index::low_index_subgroups(
+            self.ngens,
+            &self.relators,
+            index,
+            &[],
+            COSET_TABLE_MAX_LIMIT,
+        )? {
+            c.compress()?;
+            if self.subgroup(&mut c)?.abelianization_order() == Order::Infinite {
+                return Ok(true);
+            }
+        }
+        Ok(false)
     }
 }
 

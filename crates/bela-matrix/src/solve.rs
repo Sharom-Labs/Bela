@@ -369,10 +369,11 @@ impl SolveContext for crate::Context {
         if self.matrix_structure(m, Structure::Diagonal) != Some(true) {
             return Err(MatrixError::Type("Matrix should be diagonal".into()));
         }
-        if rhs.rows != m.rows {
+        // Rows or columns of zeros beyond a square leave no unique solution.
+        if rhs.rows != m.rows || m.rows != m.cols {
             return Err(MatrixError::Type("Size mismatch".into()));
         }
-        for i in 0..m.rows.min(m.cols) {
+        for i in 0..m.rows {
             if self.vanishes_for_certain(m.get(i, i))? {
                 return Err(MatrixError::NonInvertible(
                     "Matrix det == 0; not invertible.".into(),

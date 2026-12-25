@@ -392,8 +392,14 @@ pub(crate) trait IntpolyHelpersContextInternal {
     fn ip_symbol_atoms(&self, e: &Expr) -> Vec<Expr>;
     /// `sum(degree_list(monom, *symbols))`.
     fn ip_total_degree_in(&self, monom: &Expr, symbols: &[Expr]) -> Result<Pv>;
-    /// `Poly(e).total_degree()`.
-    fn ip_poly_total_degree(&self, e: &Expr) -> Result<Pv>;
+    /// The terms `(monomial, coefficient)` of `expr` as a polynomial in the
+    /// first `n` coordinates; other symbols are constants. An error for
+    /// anything else (`1/x`, `sin(x)`): the reductions below only end for
+    /// polynomials.
+    fn ip_terms(&self, expr: &Pv, n: usize) -> Result<Vec<(usize, Expr, Expr)>>;
+    /// The homogeneous parts of `expr` in the first `n` coordinates, as a
+    /// dict from the degree.
+    fn ip_homogeneous_parts(&self, expr: &Pv, n: usize) -> Result<Pv>;
     /// `strip(monom)`: the coefficient and the monomial.
     fn ip_strip(&self, monom: &Expr) -> Result<(Expr, Expr)>;
     /// `range(n)` bound of a Python integer (an `int` or an `Integer`).
@@ -462,18 +468,34 @@ impl IntpolyHelpersContextInternal for crate::Context {
         }
         Ok(s)
     }
-    fn ip_poly_total_degree(&self, e: &Expr) -> Result<Pv> {
-        let p = self.poly_new(e, &[], None)?;
-        let terms = self.poly_terms(&p);
-        if terms.len() == 1 && terms[0].1.is_zero() {
-            return Ok(Pv::E(self.special(crate::expr::Special::NegativeInfinity)));
+    fn ip_terms(&self, expr: &Pv, n: usize) -> Result<Vec<(usize, Expr, Expr)>> {
+        let e = self.pv_sympify(expr)?;
+        let gens = self.ip_gens(n);
+        let p = self.poly_new(&e, &gens, None)?;
+        let mut out = vec![];
+        for (exponents, coeff) in self.poly_terms(&p) {
+            if coeff.is_zero() {
+                continue;
+            }
+            let mut factors = vec![];
+            for (g, &k) in gens.iter().zip(&exponents) {
+                factors.push(self.pow(g, &self.integer(k as i64))?);
+            }
+            out.push((exponents.iter().sum(), self.mul(factors)?, coeff));
         }
-        let d = terms
-            .iter()
-            .map(|(m, _)| m.iter().sum::<usize>())
-            .max()
-            .unwrap_or(0);
-        Ok(Pv::int(d as i64))
+        Ok(out)
+    }
+    fn ip_homogeneous_parts(&self, expr: &Pv, n: usize) -> Result<Pv> {
+        let mut parts = Pv::Dict(vec![]);
+        for (degree, monom, coeff) in self.ip_terms(expr, n)? {
+            let degree = Pv::int(degree as i64);
+            let mut part = Pv::E(self.mul([coeff, monom])?);
+            if let Some(old) = parts.dict_get(self, &degree)? {
+                part = self.pv_add(&old, &part)?;
+            }
+            parts.dict_set(self, degree, part)?;
+        }
+        Ok(parts)
     }
     fn ip_strip(&self, monom: &Expr) -> Result<(Expr, Expr)> {
         if crate::assume::facts(monom).zero() == Some(true) {

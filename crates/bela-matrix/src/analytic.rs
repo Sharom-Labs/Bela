@@ -240,6 +240,11 @@ impl AnalyticContext for crate::Context {
             let s = self.add_(vals.iter().map(|v| self.pow_(&abs(v), o)).collect());
             return Ok(self.pow_(&s, &self.op_div(&self.one(), o)));
         }
+        if (m.rows == 0 || m.cols == 0)
+            && (is_int(ord, 1) || is_int(ord, 2) || is_special(ord, Special::Infinity))
+        {
+            return Ok(self.zero());
+        }
         let abs_sums = |rows: bool| -> MResult<Expr> {
             let sums: Vec<Expr> = if rows {
                 (0..m.rows)

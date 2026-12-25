@@ -68,6 +68,10 @@ pub fn orbit_rep_checked(
             .and_then(|i| gens.get(i))
             .ok_or_else(|| index_error("list index out of range"))?;
         a.push(g);
+        if a.len() > degree {
+            // The way back to `alpha` passes no point twice.
+            return Err(Error::value("not a Schreier vector of this group"));
+        }
         beta = g
             .iter()
             .position(|&x| x == beta)

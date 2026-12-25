@@ -209,6 +209,15 @@ impl PermGroup {
         if other.is_trivial() || self.is_trivial() {
             return Ok(None);
         }
+        if self.degree != other.degree {
+            // Both on all the points: those a group doesn't have are fixed.
+            let degree = self.degree.max(other.degree);
+            let extended = |g: &PermGroup| {
+                let extend = |p: &Af| p.iter().copied().chain(p.len()..degree).collect();
+                PermGroup::from_gens(g.gens.iter().map(extend).collect())
+            };
+            return extended(self).centralizer(&mut extended(other));
+        }
         let degree = self.degree;
         let identity = perm::identity(degree);
         let mut orbs: Vec<Vec<usize>> = orbits::orbits(other.degree, &other.gens)

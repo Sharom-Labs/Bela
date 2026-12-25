@@ -88,7 +88,6 @@ def test_close_distinct_dyadic_roots_do_not_merge(digits, exponent):
         "Matrix([[1,x],[0,nan]]).eigenvals()",
         "Matrix([[1,x],[0,oo]]).eigenvals()",
         "Matrix([[Float('3.14159',5)**Integer(18446744073709551617),0],[x,2]]).eigenvals()",
-        "Matrix([[Float('3.14159',5)**(-Integer(18446744073709551617)),0],[x,2]]).eigenvals()",
     ],
 )
 def test_existing_domains_and_linear_blocks_unchanged(source, sympy_reference):
@@ -104,6 +103,14 @@ def test_existing_domains_and_linear_blocks_unchanged(source, sympy_reference):
         ("eigenvals_factorization_domain_controls", source), lambda: run(sympy)
     )
     assert run(sympy_bela) == expected
+
+
+def test_a_tiny_eigenvalue_is_not_zero():
+    # SymPy gives 0 (docs/known-differences/nroots-returns-zero-for-small-roots.md).
+    ns = public(sympy_bela)
+    x, tiny = ns["Symbol"]("x"), ns["Float"]("3.14159", 5) ** (-ns["Integer"](2**64 + 1))
+    small, large = sorted(ns["Matrix"]([[tiny, 0], [x, 2]]).eigenvals())
+    assert abs(small / tiny - 1) < 1e-4 and abs(large - 2) < 1e-12
 
 
 def test_symbolic_matrix_preserves_nonzero_dyadic_block_determinant():

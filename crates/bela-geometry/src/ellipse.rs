@@ -593,13 +593,65 @@ impl EllipseContext for crate::Context {
         let p = self.to_point(p, Some(2))?;
         let c = self.ellipse_center(e);
         let mut rv = vec![];
-        if p.args()[0] == c.args()[0] {
+        // In coordinates from the center, with radii a and b, the normal at
+        // (X, Y) goes through (u, v) when Y*b^2*(X - u) = X*a^2*(Y - v).
+        let u = self.sub(&p.args()[0], &c.args()[0])?;
+        let v = self.sub(&p.args()[1], &c.args()[1])?;
+        let two = self.integer(2);
+        let a2 = self.pow(&self.ellipse_hradius(e), &two)?;
+        let b2 = self.pow(&self.ellipse_vradius(e)?, &two)?;
+        let excess = self.gsimp(&self.sub(&a2, &b2)?)?;
+        let on_axis = [
+            p.args()[0] == c.args()[0] || self.vanishes(&u)? == Some(true),
+            p.args()[1] == c.args()[1] || self.vanishes(&v)? == Some(true),
+        ];
+        if on_axis[0] {
             rv.push(self.line_slope(&c, &self.ginf())?);
         }
-        if p.args()[1] == c.args()[1] {
+        if on_axis[1] {
             rv.push(self.line_slope(&c, &self.zero())?);
         }
-        if !rv.is_empty() {
+        if on_axis[0] || on_axis[1] {
+            // On one axis there can be two more, symmetric to it, with their
+            // feet at one coordinate a^2*u/(a^2 - b^2) or -b^2*v/(a^2 - b^2).
+            if on_axis != [true, true] && !excess.is_zero() {
+                let (w, r2, s2, at) = if on_axis[1] {
+                    (
+                        &u,
+                        &a2,
+                        &b2,
+                        self.div(&self.mul([a2.clone(), u.clone()])?, &excess)?,
+                    )
+                } else {
+                    let foot = self.div(&self.mul([b2.clone(), v.clone()])?, &excess)?;
+                    (&v, &b2, &a2, self.neg(&foot)?)
+                };
+                // 1 - (at/r)^2, whose sign says whether the feet exist.
+                let ratio = self.div(&self.pow(&at, &two)?, r2)?;
+                let room = self.gsimp(&self.sub(&self.one(), &ratio)?)?;
+                let exists = crate::assume::facts(&room).positive();
+                if exists.is_none() {
+                    return Err(not_implemented(
+                        "the number of normal lines through this point is not known",
+                    ));
+                }
+                if exists == Some(true) {
+                    let other = self.gsimp(&self.sqrt(&self.mul([s2.clone(), room])?)?)?;
+                    let run = self.gsimp(&self.sub(&at, w)?)?;
+                    for other in [self.neg(&other)?, other] {
+                        let slope = if on_axis[1] {
+                            self.div(&other, &run)?
+                        } else {
+                            self.div(&run, &other)?
+                        };
+                        let slope = self.gsimp(&slope)?;
+                        rv.push(self.line_slope(&p, &slope)?);
+                    }
+                }
+            }
+            if let Some(n) = prec {
+                return rv.iter().map(|l| self.geom_evalf(l, n)).collect();
+            }
             return Ok(rv);
         }
         let x = self.real_dummy("ellipse_dummy");
@@ -607,12 +659,18 @@ impl EllipseContext for crate::Context {
         let eq = self.ellipse_equation_xy(e, &x, &y, None)?;
         let dydx = self.idiff_expr(&eq, &y, &x, 1)?;
         let norm = self.div(&self.integer(-1), &dydx)?;
-        let xy = self.tuple(&[x.clone(), y.clone()])?;
-        let slope =
-            self.linear_slope(&self.line_new(&[GArg::Expr(p.clone()), GArg::Expr(xy)], &[])?)?;
-        let seq = self.sub(&slope, &norm)?;
-        let yis = self.vsolve_default(&seq, &y)?[0].clone();
-        let xeq = self.expand(&self.numer_denom(&self.gsubs(&eq, &y, &yis)?)?.0)?;
+        // Each foot has one Y for its X: Y = b^2*v*X / (a^2*u - (a^2 - b^2)*X).
+        let from_center = self.sub(&x, &c.args()[0])?;
+        let below = self.sub(
+            &self.mul([a2.clone(), u.clone()])?,
+            &self.mul([excess.clone(), from_center.clone()])?,
+        )?;
+        let y_of_x = self.add([
+            c.args()[1].clone(),
+            self.div(&self.mul([b2.clone(), v.clone(), from_center])?, &below)?,
+        ])?;
+        let xeq = self.gsubs(&eq, &y, &y_of_x)?;
+        let xeq = self.expand(&self.numer_denom(&self.together(&xeq)?)?.0)?;
         if self.free_symbols(&xeq).len() != 1 {
             return Err(not_implemented(
                 "intersections for the general ellipse are not supported",
@@ -629,10 +687,17 @@ impl EllipseContext for crate::Context {
             }
             Err(err) => return Err(err),
         };
-        let mut points = vec![];
+        let mut points: Vec<Expr> = vec![];
         for i in &xsol {
-            let yy = self.vsolve_default(&self.gsubs(&eq, &x, i)?, &y)?[0].clone();
-            points.push(self.pt(vec![i.clone(), yy])?);
+            let yy = self.gsimp(&self.gsubs(&y_of_x, &x, i)?)?;
+            let foot = self.pt(vec![i.clone(), yy])?;
+            if !points.contains(&foot) {
+                points.push(foot);
+            }
+        }
+        if excess.is_zero() {
+            // The two feet on a circle are opposite, on one line.
+            points.truncate(1);
         }
         let mut slopes = vec![];
         for pt in &points {
@@ -921,7 +986,12 @@ impl EllipseContextInternal for crate::Context {
             set: true,
             ..SolveFlags::default()
         };
-        match self.solve(eqs, false, syms.to_vec(), true, flags)? {
+        let solve = || self.solve(eqs, false, syms.to_vec(), true, flags);
+        let solved = bela_core::interrupt::stoppable(solve).inspect_err(|_| {
+            // What was cut short may have left an error behind.
+            let _ = bela_core::build::take_pending_error();
+        })?;
+        match solved? {
             SolveOutput::Set(_, v) => Ok(v),
             _ => Ok(vec![]),
         }

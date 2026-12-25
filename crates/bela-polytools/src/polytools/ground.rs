@@ -10,7 +10,6 @@ use bela_polys::domain::{Coef, Dom, PolyError};
 use num_integer::Integer as _;
 use num_rational::BigRational;
 
-use crate::bridge::to_sympy;
 use crate::error::Result;
 use crate::expr::Expr;
 use crate::poly::poly_err;
@@ -87,7 +86,11 @@ impl PolytoolsGroundContext for crate::Context {
             })
         })();
         match r {
-            Ok(v) => Ok(Some(v.iter().map(|c| to_sympy(self, c)).collect())),
+            Ok(v) => Ok(Some(
+                v.iter()
+                    .map(|c| crate::poly::dom_coef_to_expr(self, c, &dom))
+                    .collect(),
+            )),
             Err(PolyError::NotImplemented(_)) => Ok(None),
             Err(PolyError::ZeroDivision) => Err(crate::error::Error::ZeroDivision(
                 "integer division or modulo by zero".into(),

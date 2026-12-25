@@ -25,8 +25,34 @@ pub fn new(rank: usize, relators: &[Word]) -> Result<State> {
         RewritingSystem::new(rank, relators).map_err(error)?,
     ))
 }
+thread_local! {
+    /// The host's error that stopped a search over cosets.
+    static STOPPED: std::cell::Cell<Option<Error>> = const { std::cell::Cell::new(None) };
+}
+
+/// The host's error, when that is why `e` was returned.
+pub(crate) fn stopped_by(e: &bela_combinatorics::Error) -> Option<Error> {
+    (e.message == bela_combinatorics::interrupt::INTERRUPTED)
+        .then(|| STOPPED.take())
+        .flatten()
+}
+
+/// Let the host stop the loops of `bela_combinatorics`.
+pub fn install_interrupt() {
+    bela_combinatorics::interrupt::install(|| match bela_core::interrupt::check() {
+        Ok(()) => false,
+        Err(e) => {
+            STOPPED.set(Some(e));
+            true
+        }
+    });
+}
+
 pub fn error(e: bela_combinatorics::Error) -> NativeError {
     use bela_combinatorics::ErrorKind;
+    if let Some(stop) = stopped_by(&e) {
+        return stop.into();
+    }
     if e.message == TOO_MANY_RULES {
         return Error::Runtime(e.message).into();
     }
