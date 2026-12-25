@@ -22,6 +22,7 @@ impl Evaluator<'_> {
     pub(super) fn evalf_integral(self, expr: &Expr, prec: i64, o: &mut Opts) -> R {
         // The integrals beside its singular points count for the whole.
         let pending = kernel::build::deferred_error_pending();
+        let _values = bela_mp::gammazeta::ZetaValues::new();
         let (result, used) = bela_par::work::limited(MOST_WORK, || self.integral(expr, prec, o));
         if used.is_some() {
             return result;

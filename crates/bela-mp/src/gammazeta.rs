@@ -90,7 +90,7 @@ pub use gamma_variants::{
 pub use integer_zeta::mpf_zeta_int;
 pub use polygamma::{mpc_harmonic, mpc_psi, mpc_psi0, mpf_harmonic, mpf_psi, mpf_psi0};
 pub use real_gamma::{mpf_gamma, mpf_gamma_type};
-pub use zeta::mpf_zeta;
+pub use zeta::{ZetaValues, mpf_zeta};
 
 use integer_zeta::borwein_coefficients;
 use stirling::complex_stirling_series;

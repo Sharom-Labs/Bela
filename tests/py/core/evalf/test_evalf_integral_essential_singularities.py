@@ -16,8 +16,10 @@ from sympy_bela.sympy import (
     factorial,
     gamma,
     hyper,
+    im,
     pi,
     polylog,
+    re,
     sin,
     sinh,
     sqrt,
@@ -89,3 +91,15 @@ def test_power():
 )
 def test_slow_functions_end(f):
     evaluated(f, 1, R(29, 20))
+
+
+def test_polylog_beside_its_singular_point():
+    value = evaluated(polylog(R(1, 2), y), 1, R(29, 20))
+    # On the cut im(Li_s(y)) = -pi*log(y)**(s - 1)/gamma(s); y = exp(v**2).
+    end = mpmath.sqrt(mpmath.log(1.45))
+    want = (
+        -2 * mpmath.sqrt(mpmath.pi) * mpmath.quad(lambda v: mpmath.exp(v * v), [0, end])
+    )
+    assert abs(im(value) - want) < 1e-13
+    # From a quadrature of 2*u*Li_s(1 + u**2).
+    assert abs(re(value) + 0.675892179285736) < 1e-13
