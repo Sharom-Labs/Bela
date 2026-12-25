@@ -151,7 +151,7 @@ pub fn from_value(ctx: &Ctx<'_>, v: &Value, k: &Dom) -> Result<Option<Coef>> {
             return Ok(Some(c));
         }
     }
-    if let Some(f) = crate::models::transport::dense_polynomial((v)) {
+    if let Some(f) = crate::models::transport::dense_polynomial(v) {
         return Ok(dense_in_global_ring(f, k));
     }
     Ok(match v {
