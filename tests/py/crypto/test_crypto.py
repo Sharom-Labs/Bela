@@ -164,7 +164,13 @@ def test_same_as_sympy(batch):
 
 
 def _test_same_as_sympy(src):
-    assert run(sympy_bela, src) == run(sympy, src)
+    expected = run(sympy, src)
+    if src == "Matrix([[1, 2], [3, 5]]).inv_mod(1)":
+        # The zero ring has a single matrix of each shape; its zero matrix
+        # is also its identity. See symmetric-factorizations-contaminate-compatible-zero-pivots.md.
+        assert expected == "ERR IndexError: list index out of range"
+        expected = norm(sympy_bela, sympy_bela.zeros(2))
+    assert run(sympy_bela, src) == expected
 
 
 @pytest.mark.parametrize("name", ["dh_private_key", "elgamal_private_key"])
