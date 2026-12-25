@@ -102,6 +102,9 @@ pub trait NumericPayloadsSpecialNumericContextInternal {
     fn hurwitz_mpmath(&self, args: &[Expr], prec: i64) -> Option<Expr>;
     /// `f(*args)._eval_evalf(prec)` of a special function.
     fn special_eval_evalf_run(&self, f: Func, args: &[Expr], prec: i64) -> Option<Expr>;
+    /// The Appell function of numbers, or `None` (the function stays) where
+    /// it is infinite or its digits cannot be reached.
+    fn appellf1_value(&self, args: &[Expr], prec: i64) -> Option<Expr>;
     /// `meijerg._eval_evalf`: the branch of the argument goes into `r`.
     fn meijerg_evalf(&self, args: &[Expr], prec: i64) -> Option<Expr>;
 }
@@ -196,6 +199,9 @@ impl NumericPayloadsSpecialNumericContextInternal for crate::Context {
         ) {
             return crate::jacobi_elliptic::evalf(self, f, args, prec);
         }
+        if f == F::Appellf1 {
+            return self.appellf1_value(args, prec);
+        }
         if let (F::EllipticPi, [n, z, _]) = (f, args) {
             // At the pole itself the integral is infinite.
             let square = self.pow_(&self.func_(F::Sin, vec![z.clone()]), &self.int(2));
@@ -248,7 +254,6 @@ impl NumericPayloadsSpecialNumericContextInternal for crate::Context {
                 let one = Num::R(Mpf::one());
                 sp::stieltjes(&a[0], a.get(1).unwrap_or(&one), prec)
             }
-            F::Appellf1 => sp::appellf1(&a[0], &a[1], &a[2], &a[3], &a[4], &a[5], prec),
             // betainc_mpmath_fix
             F::Betainc | F::BetaincRegularized => {
                 if a[2] == a[3] {
@@ -287,6 +292,34 @@ impl NumericPayloadsSpecialNumericContextInternal for crate::Context {
             _ => return None,
         };
         self.sp_value(v, prec)
+    }
+    fn appellf1_value(&self, args: &[Expr], prec: i64) -> Option<Expr> {
+        // Close to 1 the function changes with the distance from it, so that
+        // needs the bits.
+        for extra in [30, 130, 1030] {
+            let a = self.sp_function_args(args, prec + extra)?;
+            let [_, _, _, _, x, y] = &a[..] else {
+                return None;
+            };
+            let bound = mp::mpf_shift(&Mpf::one(), 20 - extra);
+            let close = |z: &Num, exact: &Expr| {
+                let (re, im) = match z {
+                    Num::R(re) => (re.clone(), Mpf::zero()),
+                    Num::C(z) => z.clone(),
+                };
+                let near = |x: &Mpf| mp::mpf_le(&mp::mpf_abs(x, 0, RND), &bound);
+                near(&mp::mpf_sub(&re, &Mpf::one(), prec, RND)) && near(&im) && !exact.is_one()
+            };
+            if close(x, &args[4]) || close(y, &args[5]) {
+                continue;
+            }
+            return match sp::appellf1(&a[0], &a[1], &a[2], &a[3], x, y, prec) {
+                Err(mp::MpError::Memory) => self.sp_value(Err(mp::MpError::Memory), prec),
+                Err(_) => None,
+                value => self.sp_value(value, prec),
+            };
+        }
+        None
     }
     fn orthopoly_evalf(&self, f: Func, args: &[Expr], prec: i64) -> Option<Expr> {
         use Func as F;

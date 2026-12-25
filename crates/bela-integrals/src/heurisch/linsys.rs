@@ -750,7 +750,10 @@ impl HeurischLinsysContextInternal for crate::Context {
                 let expanded = self.expand(raw_numer)?;
                 self.parallel_dict_if_gens_dense(std::slice::from_ref(&expanded), &distinct)
                     // `except ValueError: raise PolynomialError` (no message)
-                    .map_err(|_| Error::Polynomial(String::new()))?
+                    .map_err(|e| match e {
+                        e if bela_par::work::stop() => e,
+                        _ => Error::Polynomial(String::new()),
+                    })?
                     .pop()
                     .unwrap()
                     .into_iter()

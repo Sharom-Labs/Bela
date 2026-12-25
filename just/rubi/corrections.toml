@@ -1,0 +1,1274 @@
+# Corrections to the integration rules of Rubi 4.17.3 (commit f7fa0fd7bfac).
+#
+# rubi_parse.py applies them to Rubi's source before it translates the rules.
+# `rule` counts the rules for `Int` in `file`. `before` is one or more whole
+# lines of the rule's text, `after` the lines that take their place. A file or
+# rule that doesn't exist, or a `before` that isn't found exactly once in its
+# rule, is an error. `left_out` lists rules that are not translated, each of
+# which has to contain the text `contains`.
+#
+# `u \[Star] v` distributes u over the terms of v; `u * v` does not.
+
+[[correction]]
+file = "1.1.2.4 (e x)^m (a+b x^2)^p (c+d x^2)^q"
+rule = 53
+reason = "The exponent of the first remaining integral is p, as in 1.1.2.3."
+before = '''
+  b/(b*c-a*d) \[Star] Int[x*(a+b*x^2)^(p-1),x] - d/(b*c-a*d) \[Star] Int[x*(a+b*x^2)^(p+1)/(c+d*x^2),x] /;
+'''
+after = '''
+  b/(b*c-a*d) \[Star] Int[x*(a+b*x^2)^p,x] - d/(b*c-a*d) \[Star] Int[x*(a+b*x^2)^(p+1)/(c+d*x^2),x] /;
+'''
+
+[[correction]]
+file = "1.1.2.6 (g x)^m (a+b x^2)^p (c+d x^2)^q (e+f x^2)^r"
+rule = 13
+reason = "The power of x is one of g*x: f/g^2 instead of f/e^2."
+before = '''
+  f/e^2 \[Star] Int[(g*x)^(m+2)*(a+b*x^2)^p*(c+d*x^2)^q,x] /;
+'''
+after = '''
+  f/g^2 \[Star] Int[(g*x)^(m+2)*(a+b*x^2)^p*(c+d*x^2)^q,x] /;
+'''
+
+[[correction]]
+file = "1.1.2.6 (g x)^m (a+b x^2)^p (c+d x^2)^q (e+f x^2)^r"
+rule = 14
+reason = "The power of x is one of g*x: f/g^2 instead of f/e^2."
+before = '''
+  f/e^2 \[Star] Int[(g*x)^(m+2)*(a+b*x^2)^p*(c+d*x^2)^q*(e+f*x^2)^(r-1),x] /;
+'''
+after = '''
+  f/g^2 \[Star] Int[(g*x)^(m+2)*(a+b*x^2)^p*(c+d*x^2)^q*(e+f*x^2)^(r-1),x] /;
+'''
+
+[[correction]]
+file = "1.1.2.7 (c+d x)^n (a+b x^2)^p"
+rule = 52
+reason = "The constant is a^(-1/3) instead of a^(1/3)."
+before = '''
+  a^(1/3) \[Star] Int[1/((c+d*x)*(1-3*d*x/c)^(1/3)*(1+3*d*x/c)^(1/3)),x] /;
+'''
+after = '''
+  a^(-1/3) \[Star] Int[1/((c+d*x)*(1-3*d*x/c)^(1/3)*(1+3*d*x/c)^(1/3)),x] /;
+'''
+
+[[correction]]
+file = "1.1.3.2 (c x)^m (a+b x^n)^p"
+rule = 65
+reason = "The product of the two binomials is 1-b1*b2*x^(2*n)."
+before = '''
+  (a1*a2)^(p+(m+1)/(2*n)) \[Star]
+    Subst[Int[x^m/((1-b1*x^n)^(p+(m+1)/(2*n)+1)*(1-b2*x^n)^(p+(m+1)/(2*n)+1)),x],x,
+'''
+after = '''
+  (a1*a2)^(p+(m+1)/(2*n)) *
+    Subst[Int[x^m/(1-b1*b2*x^(2*n))^(p+(m+1)/(2*n)+1),x],x,
+'''
+
+[[correction]]
+file = "1.1.3.2 (c x)^m (a+b x^n)^p"
+rule = 67
+reason = "The product of the two binomials is 1-b1*b2*x^(2*n)."
+before = '''
+  (a1/(a1+b1*x^n))^(p+(m+1)/(2*n))*(a1+b1*x^n)^(p+(m+1)/(2*n))*(a2/(a2+b2*x^n))^(p+(m+1)/(2*n))*(a2+b2*x^n)^(p+(m+1)/(2*n)) \[Star]
+    Subst[Int[x^m/((1-b1*x^n)^(p+(m+1)/(2*n)+1)*(1-b2*x^n)^(p+(m+1)/(2*n)+1)),x],x,
+'''
+after = '''
+  (a1/(a1+b1*x^n))^(p+(m+1)/(2*n))*(a1+b1*x^n)^(p+(m+1)/(2*n))*(a2/(a2+b2*x^n))^(p+(m+1)/(2*n))*(a2+b2*x^n)^(p+(m+1)/(2*n)) *
+    Subst[Int[x^m/(1-b1*b2*x^(2*n))^(p+(m+1)/(2*n)+1),x],x,
+'''
+
+[[correction]]
+file = "1.1.3.4 (e x)^m (a+b x^n)^p (c+d x^n)^q"
+rule = 45
+reason = "The exponent of the first remaining integral is p, as in 1.1.2.3."
+before = '''
+  b/(b*c-a*d) \[Star] Int[x*(a+b*x^n)^(p-1),x] - d/(b*c-a*d) \[Star] Int[x*(a+b*x^n)^(p+1)/(c+d*x^n),x] /;
+'''
+after = '''
+  b/(b*c-a*d) * Int[x*(a+b*x^n)^p,x] - d/(b*c-a*d) * Int[x*(a+b*x^n)^(p+1)/(c+d*x^n),x] /;
+'''
+
+[[correction]]
+file = "1.1.3.6 (g x)^m (a+b x^n)^p (c+d x^n)^q (e+f x^n)^r"
+rule = 19
+reason = "The power of x is one of g*x: f/g^n instead of f/e^n."
+before = '''
+  e \[Star] Int[(g*x)^m*(a+b*x^n)^p*(c+d*x^n)^q,x] +
+  f/e^n \[Star] Int[(g*x)^(m+n)*(a+b*x^n)^p*(c+d*x^n)^q,x] /;
+'''
+after = '''
+  e * Int[(g*x)^m*(a+b*x^n)^p*(c+d*x^n)^q,x] +
+  f/g^n * Int[(g*x)^(m+n)*(a+b*x^n)^p*(c+d*x^n)^q,x] /;
+'''
+
+[[correction]]
+file = "1.1.3.6 (g x)^m (a+b x^n)^p (c+d x^n)^q (e+f x^n)^r"
+rule = 20
+reason = "The power of x is one of g*x: f/g^n instead of f/e^n."
+before = '''
+  e \[Star] Int[(g*x)^m*(a+b*x^n)^p*(c+d*x^n)^q*(e+f*x^n)^(r-1),x] +
+  f/e^n \[Star] Int[(g*x)^(m+n)*(a+b*x^n)^p*(c+d*x^n)^q*(e+f*x^n)^(r-1),x] /;
+'''
+after = '''
+  e * Int[(g*x)^m*(a+b*x^n)^p*(c+d*x^n)^q*(e+f*x^n)^(r-1),x] +
+  f/g^n * Int[(g*x)^(m+n)*(a+b*x^n)^p*(c+d*x^n)^q*(e+f*x^n)^(r-1),x] /;
+'''
+
+[[correction]]
+file = "1.1.4.4 P(x) (c x)^m (a x^j+b x^n)^p"
+rule = 6
+reason = "The remainder term has the exponents of 1.1.3.8 with j = 0."
+before = '''
+    Int[(c*x)^m*ExpandToSum[Pq-Pqq*x^q-a*Pqq*(m+q-n+1)*x^(q-n)/(b*(m+q+n*p+1)),x]*(a*x^j+b*x^n)^p,x]] /;
+'''
+after = '''
+    Int[(c*x)^m*ExpandToSum[Pq-Pqq*x^q-a*Pqq*(m+q-n+j*(p+1)+1)*x^(q-n+j)/(b*(m+q+n*p+1)),x]*(a*x^j+b*x^n)^p,x]] /;
+'''
+
+[[correction]]
+file = "1.2.1.2 (d+e x)^m (a+b x+c x^2)^p"
+rule = 41
+reason = "The power of d is m+IntPart[p]."
+before = '''
+  d^m*(a+b*x+c*x^2)^FracPart[p]/((1+e*x/d)^FracPart[p]*(a/d+(c*x)/e)^FracPart[p]) \[Star] Int[(1+e*x/d)^(m+p)*(a/d+c/e*x)^p,x] /;
+'''
+after = '''
+  d^(m+IntPart[p])*(a+b*x+c*x^2)^FracPart[p]/((1+e*x/d)^FracPart[p]*(a/d+(c*x)/e)^FracPart[p]) \[Star] Int[(1+e*x/d)^(m+p)*(a/d+c/e*x)^p,x] /;
+'''
+
+[[correction]]
+file = "1.2.1.4 (a+b x+c x^2)^p (d+e x+f x^2)^q"
+rule = 11
+reason = "EqQ and NeQ compare with 0; with one argument they do not evaluate."
+before = '''
+FreeQ[{a,c,d,e,f},x] && NeQ[e^2-4*d*f] && LtQ[p,-1] && GtQ[q,0] && Not[IGtQ[q,0]]
+'''
+after = '''
+FreeQ[{a,c,d,e,f},x] && NeQ[e^2-4*d*f,0] && LtQ[p,-1] && GtQ[q,0] && Not[IGtQ[q,0]]
+'''
+
+[[correction]]
+file = "1.2.1.7 P(x) (d+e x)^m (a+b x+c x^2)^p"
+rule = 24
+reason = "Qx and R already belong to (d+e*x)^m*Pq, so that no power of d+e*x is left."
+before = '''
+  1/(2*a*c*(p+1)) \[Star] Int[(d+e*x)^m*(a+c*x^2)^(p+1)*
+    ExpandToSum[2*a*c*(p+1)*(d+e*x)^(-m)*Qx+c*R*(2*p+3)*(d+e*x)^(-m),x],x]] /;
+'''
+after = '''
+  1/(2*a*c*(p+1)) \[Star] Int[(a+c*x^2)^(p+1)*
+    ExpandToSum[2*a*c*(p+1)*Qx+c*R*(2*p+3),x],x]] /;
+'''
+
+[[correction]]
+file = "1.2.1.9 P(x) (a+b x+c x^2)^p (d+e x+f x^2)^q"
+rule = 5
+reason = "The factor Px was lost in the remaining integral."
+before = '''
+  (a+b*x+c*x^2)^FracPart[p]/((4*c)^IntPart[p]*(b+2*c*x)^(2*FracPart[p])) \[Star] Int[(b+2*c*x)^(2*p)*(d+e*x+f*x^2)^q,x] /;
+'''
+after = '''
+  (a+b*x+c*x^2)^FracPart[p]/((4*c)^IntPart[p]*(b+2*c*x)^(2*FracPart[p])) \[Star] Int[Px*(b+2*c*x)^(2*p)*(d+e*x+f*x^2)^q,x] /;
+'''
+
+[[correction]]
+file = "1.2.1.9 P(x) (a+b x+c x^2)^p (d+e x+f x^2)^q"
+rule = 6
+reason = "The factor Px was lost in the remaining integral."
+before = '''
+  (a+b*x+c*x^2)^FracPart[p]/((4*c)^IntPart[p]*(b+2*c*x)^(2*FracPart[p])) \[Star] Int[(b+2*c*x)^(2*p)*(d+f*x^2)^q,x] /;
+'''
+after = '''
+  (a+b*x+c*x^2)^FracPart[p]/((4*c)^IntPart[p]*(b+2*c*x)^(2*FracPart[p])) \[Star] Int[Px*(b+2*c*x)^(2*p)*(d+f*x^2)^q,x] /;
+'''
+
+[[correction]]
+file = "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p"
+rule = 21
+reason = "x^n is (f*x)^n/f^n: the powers of f after the substitution."
+before = '''
+  k/f \[Star] Subst[Int[x^(k*(m+1)-1)*(d+e*x^(2*k)/f^2)^q*(a+b*x^(2*k)/f^k+c*x^(4*k)/f^4)^p,x],x,(f*x)^(1/k)]] /;
+'''
+after = '''
+  k/f * Subst[Int[x^(k*(m+1)-1)*(d+e*x^(2*k)/f^2)^q*(a+b*x^(2*k)/f^2+c*x^(4*k)/f^4)^p,x],x,(f*x)^(1/k)]] /;
+'''
+
+[[correction]]
+file = "1.2.2.4 (f x)^m (d+e x^2)^q (a+b x^2+c x^4)^p"
+rule = 22
+reason = "x^n is (f*x)^n/f^n: the powers of f after the substitution."
+before = '''
+  k/f \[Star] Subst[Int[x^(k*(m+1)-1)*(d+e*x^(2*k)/f)^q*(a+c*x^(4*k)/f)^p,x],x,(f*x)^(1/k)]] /;
+'''
+after = '''
+  k/f * Subst[Int[x^(k*(m+1)-1)*(d+e*x^(2*k)/f^2)^q*(a+c*x^(4*k)/f^4)^p,x],x,(f*x)^(1/k)]] /;
+'''
+
+[[correction]]
+file = "1.2.3.4 (f x)^m (d+e x^n)^q (a+b x^n+c x^(2 n))^p"
+rule = 26
+reason = "x^n is (f*x)^n/f^n: the powers of f after the substitution."
+before = '''
+  k/f \[Star] Subst[Int[x^(k*(m+1)-1)*(d+e*x^(k*n)/f)^q*(a+c*x^(2*k*n)/f)^p,x],x,(f*x)^(1/k)]] /;
+'''
+after = '''
+  k/f * Subst[Int[x^(k*(m+1)-1)*(d+e*x^(k*n)/f^n)^q*(a+c*x^(2*k*n)/f^(2*n))^p,x],x,(f*x)^(1/k)]] /;
+'''
+
+[[correction]]
+file = "1.2.3.4 (f x)^m (d+e x^n)^q (a+b x^n+c x^(2 n))^p"
+rule = 99
+reason = "q has to be free of x."
+before = '''
+  u^m/(Coefficient[v,x,1]*v^m) \[Star] Subst[Int[x^m*(d+e*x^n)^q*(a+c*x^(2*n))^p,x],x,v] /;
+FreeQ[{a,c,d,e,m,n,p},x] && EqQ[n2,2*n] && LinearPairQ[u,v,x] && NeQ[v,x]
+'''
+after = '''
+  u^m/(Coefficient[v,x,1]*v^m) * Subst[Int[x^m*(d+e*x^n)^q*(a+c*x^(2*n))^p,x],x,v] /;
+FreeQ[{a,c,d,e,m,n,p,q},x] && EqQ[n2,2*n] && LinearPairQ[u,v,x] && NeQ[v,x]
+'''
+
+[[correction]]
+file = "1.2.4.2 (d x)^m (a x^q+b x^n+c x^(2 n-q))^p"
+rule = 4
+reason = "EqQ and NeQ compare with 0; with one argument they do not evaluate."
+before = '''
+  (EqQ[m+1/2] || EqQ[m,3/2] || EqQ[m,1/2] || EqQ[m,5/2]) && EqQ[n,3] && EqQ[q,1])
+'''
+after = '''
+  (EqQ[m+1/2,0] || EqQ[m,3/2] || EqQ[m,1/2] || EqQ[m,5/2]) && EqQ[n,3] && EqQ[q,1])
+'''
+
+[[correction]]
+file = "1.2.4.2 (d x)^m (a x^q+b x^n+c x^(2 n-q))^p"
+rule = 7
+reason = "The remaining integral assumes q = n-1."
+before = '''
+  b/(2*c) \[Star] Int[x^(m-1)*(a*x^(n-1)+b*x^n+c*x^(n+1))^p,x] /;
+FreeQ[{a,b,c},x] && EqQ[r,2*n-q] && PosQ[n-q] && Not[IntegerQ[p]] && NeQ[b^2-4*a*c,0] && IGtQ[n,0] &&
+'''
+after = '''
+  b/(2*c)*Int[x^(m-1)*(a*x^(n-1)+b*x^n+c*x^(n+1))^p,x] /;
+FreeQ[{a,b,c},x] && EqQ[r,2*n-q] && EqQ[q,n-1] && PosQ[n-q] && Not[IntegerQ[p]] && NeQ[b^2-4*a*c,0] && IGtQ[n,0] &&
+'''
+
+[[correction]]
+file = "1.4.1 Algebraic function simplification"
+rule = 52
+reason = "The factor of x is f instead of c."
+before = '''
+  Simp[(c*x)^m/x^m] \[Star] Int[x^m*(e*(a+b*x^n)/(c+d*x^n))^p,x] /;
+'''
+after = '''
+  Simp[(f*x)^m/x^m] * Int[x^m*(e*(a+b*x^n)/(c+d*x^n))^p,x] /;
+'''
+
+[[correction]]
+file = "3.3 u (a+b log(c (d+e x)^n))^p"
+rule = 42
+reason = "The condition is about f+g*x being divided by d+e*x with the names of this rule."
+before = '''
+  1/e \[Star] Subst[Int[Log[f*(g*x/d)^m]*(a+b*Log[c*x^n])^p,x],x,d+e*x] /;
+FreeQ[{a,b,c,d,e,f,g,h,m,n,p},x] && EqQ[e*f-d*g,0]
+'''
+after = '''
+  1/e * Subst[Int[Log[f*(g*x/d)^m]*(a+b*Log[c*x^n])^p,x],x,d+e*x] /;
+FreeQ[{a,b,c,d,e,f,g,h,m,n,p},x] && EqQ[e*g-d*h,0]
+'''
+
+[[correction]]
+file = "3.4 u (a+b log(c (d+e x^m)^n))^p"
+rule = 21
+reason = "q has to be free of x."
+before = '''
+  k/h \[Star] Subst[Int[x^(k*(m+1)-1)*(f+g*x^k/h)^r*(a+b*Log[c*(d+e*x^(k*n)/h^n)^p])^q,x],x,(h*x)^(1/k)]] /;
+FreeQ[{a,b,c,d,e,f,g,h,p,r},x] && FractionQ[m] && IntegerQ[n] && IntegerQ[r]
+'''
+after = '''
+  k/h * Subst[Int[x^(k*(m+1)-1)*(f+g*x^k/h)^r*(a+b*Log[c*(d+e*x^(k*n)/h^n)^p])^q,x],x,(h*x)^(1/k)]] /;
+FreeQ[{a,b,c,d,e,f,g,h,p,q,r},x] && FractionQ[m] && IntegerQ[n] && IntegerQ[r]
+'''
+
+[[correction]]
+file = "3.4 u (a+b log(c (d+e x^m)^n))^p"
+rule = 32
+reason = "The exponent after the substitution is (m+1)/n-1."
+before = '''
+  1/n \[Star] Subst[Int[x^(m+1/n-1)*(f+g*x^(s/n))^r*(a+b*Log[c*(d+e*x)^p])^q,x],x,x^n] /;
+'''
+after = '''
+  1/n * Subst[Int[x^((m+1)/n-1)*(f+g*x^(s/n))^r*(a+b*Log[c*(d+e*x)^p])^q,x],x,x^n] /;
+'''
+
+[[correction]]
+file = "3.4 u (a+b log(c (d+e x^m)^n))^p"
+rule = 33
+reason = "q has to be free of x."
+before = '''
+  k/h \[Star] Subst[Int[x^(k*(m+1)-1)*(f+g*x^(k*s)/h^s)^r*(a+b*Log[c*(d+e*x^(k*n)/h^n)^p])^q,x],x,(h*x)^(1/k)]] /;
+FreeQ[{a,b,c,d,e,f,g,h,p,r},x] && FractionQ[m] && IntegerQ[n] && IntegerQ[s]
+'''
+after = '''
+  k/h * Subst[Int[x^(k*(m+1)-1)*(f+g*x^(k*s)/h^s)^r*(a+b*Log[c*(d+e*x^(k*n)/h^n)^p])^q,x],x,(h*x)^(1/k)]] /;
+FreeQ[{a,b,c,d,e,f,g,h,p,q,r},x] && FractionQ[m] && IntegerQ[n] && IntegerQ[s]
+'''
+
+[[correction]]
+file = "3.5 Miscellaneous logarithms"
+rule = 17
+reason = "With a = 0 the result is not defined."
+before = '''
+Int[Log[d_.+e_.*x_+f_.*Sqrt[a_.+c_.*x_^2]],x_Symbol] :=
+  x*Log[d+e*x+f*Sqrt[a+c*x^2]] -
+  a*c*f^2 \[Star] Int[x/(d*e*(a+c*x^2)+f*(a*e-c*d*x)*Sqrt[a+c*x^2]),x] /;
+'''
+after = '''
+Int[Log[d_.+e_.*x_+f_.*Sqrt[a_+c_.*x_^2]],x_Symbol] :=
+  x*Log[d+e*x+f*Sqrt[a+c*x^2]] -
+  a*c*f^2 * Int[x/(d*e*(a+c*x^2)+f*(a*e-c*d*x)*Sqrt[a+c*x^2]),x] /;
+'''
+
+[[correction]]
+file = "3.5 Miscellaneous logarithms"
+rule = 19
+reason = "With a = 0 the result is not defined."
+before = '''
+Int[(g_.*x_)^m_.*Log[d_.+e_.*x_+f_.*Sqrt[a_.+c_.*x_^2]],x_Symbol] :=
+  (g*x)^(m+1)*Log[d+e*x+f*Sqrt[a+c*x^2]]/(g*(m+1)) -
+  a*c*f^2/(g*(m+1)) \[Star] Int[(g*x)^(m+1)/(d*e*(a+c*x^2)+f*(a*e-c*d*x)*Sqrt[a+c*x^2]),x] /;
+'''
+after = '''
+Int[(g_.*x_)^m_.*Log[d_.+e_.*x_+f_.*Sqrt[a_+c_.*x_^2]],x_Symbol] :=
+  (g*x)^(m+1)*Log[d+e*x+f*Sqrt[a+c*x^2]]/(g*(m+1)) -
+  a*c*f^2/(g*(m+1)) * Int[(g*x)^(m+1)/(d*e*(a+c*x^2)+f*(a*e-c*d*x)*Sqrt[a+c*x^2]),x] /;
+'''
+
+[[correction]]
+file = "4.1.7 (d trig)^m (a+b (c sin)^n)^p"
+rule = 31
+reason = "The substitution is for a power of the cosine."
+before = '''
+Int[(c_.*sin[e_.+f_.*x_])^m_*sin[e_.+f_.*x_]^n_.*(a_+b_.*sin[e_.+f_.*x_]^2)^p_.,x_Symbol] :=
+  With[{ff=FreeFactors[Cos[e+f*x],x]},
+  -ff/f \[Star] Subst[Int[(c*ff*x)^m*(1-ff^2*x^2)^((n-1)/2)*(a+b-b*ff^2*x^2)^p,x],x,Cos[e+f*x]/ff]] /;
+'''
+after = '''
+Int[(c_.*cos[e_.+f_.*x_])^m_*sin[e_.+f_.*x_]^n_.*(a_+b_.*sin[e_.+f_.*x_]^2)^p_.,x_Symbol] :=
+  With[{ff=FreeFactors[Cos[e+f*x],x]},
+  -ff/f * Subst[Int[(c*ff*x)^m*(1-ff^2*x^2)^((n-1)/2)*(a+b-b*ff^2*x^2)^p,x],x,Cos[e+f*x]/ff]] /;
+'''
+
+[[correction]]
+file = "4.1.7 (d trig)^m (a+b (c sin)^n)^p"
+rule = 43
+reason = "With negative n the sum is empty and the result was 0."
+before = '''
+FreeQ[{a,b,e,f},x] && IntegerQ[n/2]
+'''
+after = '''
+FreeQ[{a,b,e,f},x] && IGtQ[n/2,0]
+'''
+
+[[correction]]
+file = "4.1.7 (d trig)^m (a+b (c sin)^n)^p"
+rule = 65
+reason = "ff^m*(d*x)^m is not (d*ff*x)^m if m is not an integer."
+before = '''
+  ff^(m+1)/f \[Star] Subst[Int[(d*x)^m*(b*ff^n*x^n+a*(1+ff^2*x^2)^(n/2))^p/(1+ff^2*x^2)^(n*p/2+1),x],x,Tan[e+f*x]/ff]] /;
+'''
+after = '''
+  ff/f * Subst[Int[(d*ff*x)^m*(b*ff^n*x^n+a*(1+ff^2*x^2)^(n/2))^p/(1+ff^2*x^2)^(n*p/2+1),x],x,Tan[e+f*x]/ff]] /;
+'''
+
+[[correction]]
+file = "4.1.8 trig^m (a+b cos^p+c sin^q)^n"
+rule = 1
+reason = "The middle term lost its factor (f*x)^p."
+before = '''
+  -f/e \[Star] Subst[Int[ExpandToSum[c+b*(1+f^2*x^2)^(q/2-p/2)+a*(1+f^2*x^2)^(q/2),x]^n/(1+f^2*x^2)^(m/2+n*q/2+1),x],x,Cot[d+e*x]/f]] /;
+'''
+after = '''
+  -f/e*Subst[Int[ExpandToSum[c+b*(f*x)^p*(1+f^2*x^2)^(q/2-p/2)+a*(1+f^2*x^2)^(q/2),x]^n/(1+f^2*x^2)^(m/2+n*q/2+1),x],x,Cot[d+e*x]/f]] /;
+'''
+
+[[correction]]
+file = "4.1.8 trig^m (a+b cos^p+c sin^q)^n"
+rule = 2
+reason = "The middle term lost its factor (f*x)^p."
+before = '''
+  f/e \[Star] Subst[Int[ExpandToSum[c+b*(1+f^2*x^2)^(q/2-p/2)+a*(1+f^2*x^2)^(q/2),x]^n/(1+f^2*x^2)^(m/2+n*q/2+1),x],x,Tan[d+e*x]/f]] /;
+'''
+after = '''
+  f/e*Subst[Int[ExpandToSum[c+b*(f*x)^p*(1+f^2*x^2)^(q/2-p/2)+a*(1+f^2*x^2)^(q/2),x]^n/(1+f^2*x^2)^(m/2+n*q/2+1),x],x,Tan[d+e*x]/f]] /;
+'''
+
+[[correction]]
+file = "4.1.8 trig^m (a+b cos^p+c sin^q)^n"
+rule = 5
+reason = "The middle term lost its factor (f*x)^p."
+before = '''
+  -f/e \[Star] Subst[Int[ExpandToSum[c+b*(1+f^2*x^2)^(q/2-p/2)+a*(1+f^2*x^2)^(q/2),x]^n/(1+f^2*x^2)^(m/2+n*q/2+1),x],x,Cot[d+e*x]/f]] /;
+'''
+after = '''
+  -f/e*Subst[Int[ExpandToSum[c+b*(f*x)^p*(1+f^2*x^2)^(q/2-p/2)+a*(1+f^2*x^2)^(q/2),x]^n/(1+f^2*x^2)^(m/2+n*q/2+1),x],x,Cot[d+e*x]/f]] /;
+'''
+
+[[correction]]
+file = "4.1.8 trig^m (a+b cos^p+c sin^q)^n"
+rule = 6
+reason = "The middle term lost its factor (f*x)^p."
+before = '''
+  f/e \[Star] Subst[Int[ExpandToSum[c+b*(1+f^2*x^2)^(q/2-p/2)+a*(1+f^2*x^2)^(q/2),x]^n/(1+f^2*x^2)^(m/2+n*q/2+1),x],x,Tan[d+e*x]/f]] /;
+'''
+after = '''
+  f/e*Subst[Int[ExpandToSum[c+b*(f*x)^p*(1+f^2*x^2)^(q/2-p/2)+a*(1+f^2*x^2)^(q/2),x]^n/(1+f^2*x^2)^(m/2+n*q/2+1),x],x,Tan[d+e*x]/f]] /;
+'''
+
+[[correction]]
+file = "4.1.9 trig^m (a+b sin^n+c sin^(2 n))^p"
+rule = 3
+reason = "A stray u in the remaining integral."
+before = '''
+  (a+b*Sin[d+e*x]^n+c*Sin[d+e*x]^(2*n))^p/(b+2*c*Sin[d+e*x]^n)^(2*p) \[Star] Int[u*(b+2*c*Sin[d+e*x]^n)^(2*p),x] /;
+'''
+after = '''
+  (a+b*Sin[d+e*x]^n+c*Sin[d+e*x]^(2*n))^p/(b+2*c*Sin[d+e*x]^n)^(2*p) * Int[(b+2*c*Sin[d+e*x]^n)^(2*p),x] /;
+'''
+
+[[correction]]
+file = "4.1.9 trig^m (a+b sin^n+c sin^(2 n))^p"
+rule = 4
+reason = "A stray u in the remaining integral."
+before = '''
+  (a+b*Cos[d+e*x]^n+c*Cos[d+e*x]^(2*n))^p/(b+2*c*Cos[d+e*x]^n)^(2*p) \[Star] Int[u*(b+2*c*Cos[d+e*x]^n)^(2*p),x] /;
+'''
+after = '''
+  (a+b*Cos[d+e*x]^n+c*Cos[d+e*x]^(2*n))^p/(b+2*c*Cos[d+e*x]^n)^(2*p) * Int[(b+2*c*Cos[d+e*x]^n)^(2*p),x] /;
+'''
+
+[[correction]]
+file = "4.1.9 trig^m (a+b sin^n+c sin^(2 n))^p"
+rule = 11
+reason = "The free factor was lost in the trinomial; it is I or -I for hyperbolic functions."
+before = '''
+  -f/e \[Star] Subst[Int[ExpandToSum[c+b*(1+x^2)^(n/2)+a*(1+x^2)^n,x]^p/(1+f^2*x^2)^(m/2+n*p+1),x],x,Cot[d+e*x]/f]] /;
+'''
+after = '''
+  -f/e * Subst[Int[ExpandToSum[c+b*(1+f^2*x^2)^(n/2)+a*(1+f^2*x^2)^n,x]^p/(1+f^2*x^2)^(m/2+n*p+1),x],x,Cot[d+e*x]/f]] /;
+'''
+
+[[correction]]
+file = "4.1.9 trig^m (a+b sin^n+c sin^(2 n))^p"
+rule = 12
+reason = "The free factor was lost in the trinomial; it is I or -I for hyperbolic functions."
+before = '''
+  f/e \[Star] Subst[Int[ExpandToSum[c+b*(1+x^2)^(n/2)+a*(1+x^2)^n,x]^p/(1+f^2*x^2)^(m/2+n*p+1),x],x,Tan[d+e*x]/f]] /;
+'''
+after = '''
+  f/e * Subst[Int[ExpandToSum[c+b*(1+f^2*x^2)^(n/2)+a*(1+f^2*x^2)^n,x]^p/(1+f^2*x^2)^(m/2+n*p+1),x],x,Tan[d+e*x]/f]] /;
+'''
+
+[[correction]]
+file = "4.1.9 trig^m (a+b sin^n+c sin^(2 n))^p"
+rule = 21
+reason = "The free factor was lost in the trinomial; it is I or -I for hyperbolic functions."
+before = '''
+  -f^(m+1)/e \[Star] Subst[Int[x^m*ExpandToSum[c+b*(1+x^2)^(n/2)+a*(1+x^2)^n,x]^p/(1+f^2*x^2)^(m/2+n*p+1),x],x,Cot[d+e*x]/f]] /;
+'''
+after = '''
+  -f^(m+1)/e * Subst[Int[x^m*ExpandToSum[c+b*(1+f^2*x^2)^(n/2)+a*(1+f^2*x^2)^n,x]^p/(1+f^2*x^2)^(m/2+n*p+1),x],x,Cot[d+e*x]/f]] /;
+'''
+
+[[correction]]
+file = "4.1.9 trig^m (a+b sin^n+c sin^(2 n))^p"
+rule = 22
+reason = "The free factor was lost in the trinomial; it is I or -I for hyperbolic functions."
+before = '''
+  f^(m+1)/e \[Star] Subst[Int[x^m*ExpandToSum[c+b*(1+x^2)^(n/2)+a*(1+x^2)^n,x]^p/(1+f^2*x^2)^(m/2+n*p+1),x],x,Tan[d+e*x]/f]] /;
+'''
+after = '''
+  f^(m+1)/e * Subst[Int[x^m*ExpandToSum[c+b*(1+f^2*x^2)^(n/2)+a*(1+f^2*x^2)^n,x]^p/(1+f^2*x^2)^(m/2+n*p+1),x],x,Tan[d+e*x]/f]] /;
+'''
+
+[[correction]]
+file = "4.1.9 trig^m (a+b sin^n+c sin^(2 n))^p"
+rule = 25
+reason = "The result assumes n2 = 2*n."
+before = '''
+  g^(m+1)/e \[Star] Subst[Int[x^m*(a+b*(f*g*x)^n+c*(f*g*x)^(2*n))^p/(1-g^2*x^2)^((m+1)/2),x],x,Sin[d+e*x]/g]] /;
+FreeQ[{a,b,c,d,e,f,n},x] && IntegerQ[(m-1)/2] && IntegerQ[2*p]
+'''
+after = '''
+  g^(m+1)/e * Subst[Int[x^m*(a+b*(f*g*x)^n+c*(f*g*x)^(2*n))^p/(1-g^2*x^2)^((m+1)/2),x],x,Sin[d+e*x]/g]] /;
+FreeQ[{a,b,c,d,e,f,n},x] && EqQ[n2,2*n] && IntegerQ[(m-1)/2] && IntegerQ[2*p]
+'''
+
+[[correction]]
+file = "4.1.9 trig^m (a+b sin^n+c sin^(2 n))^p"
+rule = 26
+reason = "The result assumes n2 = 2*n."
+before = '''
+  -g^(m+1)/e \[Star] Subst[Int[x^m*(a+b*(f*g*x)^n+c*(f*g*x)^(2*n))^p/(1-g^2*x^2)^((m+1)/2),x],x,Cos[d+e*x]/g]] /;
+FreeQ[{a,b,c,d,e,f,n},x] && IntegerQ[(m-1)/2] && IntegerQ[2*p]
+'''
+after = '''
+  -g^(m+1)/e * Subst[Int[x^m*(a+b*(f*g*x)^n+c*(f*g*x)^(2*n))^p/(1-g^2*x^2)^((m+1)/2),x],x,Cos[d+e*x]/g]] /;
+FreeQ[{a,b,c,d,e,f,n},x] && EqQ[n2,2*n] && IntegerQ[(m-1)/2] && IntegerQ[2*p]
+'''
+
+[[correction]]
+file = "4.1.9 trig^m (a+b sin^n+c sin^(2 n))^p"
+rule = 31
+reason = "The free factor was lost in the trinomial; it is I or -I for hyperbolic functions."
+before = '''
+  f^(m+1)/e \[Star] Subst[Int[x^m*ExpandToSum[c*x^(2*n)+b*x^n*(1+x^2)^(n/2)+a*(1+x^2)^n,x]^p/(1+f^2*x^2)^(n*p+1),x],x,Tan[d+e*x]/f]] /;
+'''
+after = '''
+  f^(m+1)/e * Subst[Int[x^m*ExpandToSum[c*(f*x)^(2*n)+b*(f*x)^n*(1+f^2*x^2)^(n/2)+a*(1+f^2*x^2)^n,x]^p/(1+f^2*x^2)^(n*p+1),x],x,Tan[d+e*x]/f]] /;
+'''
+
+[[correction]]
+file = "4.1.9 trig^m (a+b sin^n+c sin^(2 n))^p"
+rule = 32
+reason = "The free factor was lost in the trinomial; it is I or -I for hyperbolic functions."
+before = '''
+  -f^(m+1)/e \[Star] Subst[Int[x^m*ExpandToSum[c*x^(2*n)+b*x^n*(1+x^2)^(n/2)+a*(1+x^2)^n,x]^p/(1+f^2*x^2)^(n*p+1),x],x,Cot[d+e*x]/f]] /;
+'''
+after = '''
+  -f^(m+1)/e * Subst[Int[x^m*ExpandToSum[c*(f*x)^(2*n)+b*(f*x)^n*(1+f^2*x^2)^(n/2)+a*(1+f^2*x^2)^n,x]^p/(1+f^2*x^2)^(n*p+1),x],x,Cot[d+e*x]/f]] /;
+'''
+
+[[correction]]
+file = "4.1.9 trig^m (a+b sin^n+c sin^(2 n))^p"
+rule = 35
+reason = "The result assumes n2 = 2*n, and the integrand is divided by x^m: g^(1-m)."
+before = '''
+  g^(m+1)/e \[Star] Subst[Int[(1-g^2*x^2)^((m-1)/2)*(a+b*(f*g*x)^n+c*(f*g*x)^(2*n))^p/x^m,x],x,Sin[d+e*x]/g]] /;
+FreeQ[{a,b,c,d,e,f,n},x] && IntegerQ[(m-1)/2] && IntegerQ[2*p]
+'''
+after = '''
+  g^(1-m)/e*Subst[Int[(1-g^2*x^2)^((m-1)/2)*(a+b*(f*g*x)^n+c*(f*g*x)^(2*n))^p/x^m,x],x,Sin[d+e*x]/g]] /;
+FreeQ[{a,b,c,d,e,f,n},x] && EqQ[n2,2*n] && IntegerQ[(m-1)/2] && IntegerQ[2*p]
+'''
+
+[[correction]]
+file = "4.1.9 trig^m (a+b sin^n+c sin^(2 n))^p"
+rule = 36
+reason = "The result assumes n2 = 2*n, and the integrand is divided by x^m: g^(1-m)."
+before = '''
+  -g^(m+1)/e \[Star] Subst[Int[(1-g^2*x^2)^((m-1)/2)*(a+b*(f*g*x)^n+c*(f*g*x)^(2*n))^p/x^m,x],x,Cos[d+e*x]/g]] /;
+FreeQ[{a,b,c,d,e,f,n},x] && IntegerQ[(m-1)/2] && IntegerQ[2*p]
+'''
+after = '''
+  -g^(1-m)/e*Subst[Int[(1-g^2*x^2)^((m-1)/2)*(a+b*(f*g*x)^n+c*(f*g*x)^(2*n))^p/x^m,x],x,Cos[d+e*x]/g]] /;
+FreeQ[{a,b,c,d,e,f,n},x] && EqQ[n2,2*n] && IntegerQ[(m-1)/2] && IntegerQ[2*p]
+'''
+
+[[correction]]
+file = "4.3.9 trig^m (a+b tan^n+c tan^(2 n))^p"
+rule = 10
+reason = "Both powers are of the cotangent."
+before = '''
+Int[cos[d_.+e_.*x_]^m_.*(a_.+b_.*cot[d_.+e_.*x_]^n_.+c_.*tan[d_.+e_.*x_]^n2_.)^p_.,x_Symbol] :=
+  Module[{g=FreeFactors[Sin[d+e*x],x]},
+  g/e \[Star] Subst[Int[(1-g^2*x^2)^((m-1)/2)*ExpandToSum[a*(g*x)^(2*n)+b*(g*x)^n*(1-g^2*x^2)^(n/2)+c*(1-g^2*x^2)^n,x]^p/(g*x)^(2*n*p),x],x,Sin[d+e*x]/g]] /;
+'''
+after = '''
+Int[cos[d_.+e_.*x_]^m_.*(a_.+b_.*cot[d_.+e_.*x_]^n_.+c_.*cot[d_.+e_.*x_]^n2_.)^p_.,x_Symbol] :=
+  Module[{g=FreeFactors[Sin[d+e*x],x]},
+  g/e * Subst[Int[(1-g^2*x^2)^((m-1)/2)*ExpandToSum[a*(g*x)^(2*n)+b*(g*x)^n*(1-g^2*x^2)^(n/2)+c*(1-g^2*x^2)^n,x]^p/(g*x)^(2*n*p),x],x,Sin[d+e*x]/g]] /;
+'''
+
+[[correction]]
+file = "4.3.9 trig^m (a+b tan^n+c tan^(2 n))^p"
+rule = 13
+reason = "The free factor was lost in the trinomial; it is I or -I for hyperbolic functions."
+before = '''
+  g/e \[Star] Subst[Int[(1-g^2*x^2)^((m-2*n*p-1)/2)*ExpandToSum[c*x^(2*n)+b*x^n*(1-x^2)^(n/2)+a*(1-x^2)^n,x]^p,x],x,Sin[d+e*x]/g]] /;
+'''
+after = '''
+  g/e * Subst[Int[(1-g^2*x^2)^((m-2*n*p-1)/2)*ExpandToSum[c*(g*x)^(2*n)+b*(g*x)^n*(1-g^2*x^2)^(n/2)+a*(1-g^2*x^2)^n,x]^p,x],x,Sin[d+e*x]/g]] /;
+'''
+
+[[correction]]
+file = "4.3.9 trig^m (a+b tan^n+c tan^(2 n))^p"
+rule = 14
+reason = "The free factor was lost in the trinomial; it is I or -I for hyperbolic functions."
+before = '''
+  -g/e \[Star] Subst[Int[(1-g^2*x^2)^((m-2*n*p-1)/2)*ExpandToSum[c*x^(2*n)+b*x^n*(1-x^2)^(n/2)+a*(1-x^2)^n,x]^p,x],x,Cos[d+e*x]/g]] /;
+'''
+after = '''
+  -g/e * Subst[Int[(1-g^2*x^2)^((m-2*n*p-1)/2)*ExpandToSum[c*(g*x)^(2*n)+b*(g*x)^n*(1-g^2*x^2)^(n/2)+a*(1-g^2*x^2)^n,x]^p,x],x,Cos[d+e*x]/g]] /;
+'''
+
+[[correction]]
+file = "4.5.1.2 (d sec)^n (a+b sec)^m"
+rule = 40
+reason = "The power of a is n-2, as in rule 39."
+before = '''
+  -(-a*d/b)^n*Cot[e+f*x]/(a^(n-1)*f*Sqrt[a+b*Csc[e+f*x]]*Sqrt[a-b*Csc[e+f*x]]) \[Star]
+'''
+after = '''
+  -(-a*d/b)^n*Cot[e+f*x]/(a^(n-2)*f*Sqrt[a+b*Csc[e+f*x]]*Sqrt[a-b*Csc[e+f*x]]) \[Star]
+'''
+
+[[correction]]
+file = "4.5.2.1 (a+b sec)^m (c+d sec)^n"
+rule = 47
+reason = "The rule is for the cosecant, not the cosine."
+before = '''
+  c^IntPart[n]*(c*(d*Csc[e + f*x])^p)^FracPart[n]/(d*Csc[e + f*x])^(p*FracPart[n]) \[Star]
+    Int[(a+b*Cos[e+f*x])^m*(d*Cos[e+f*x])^(n*p),x] /;
+'''
+after = '''
+  c^IntPart[n]*(c*(d*Csc[e + f*x])^p)^FracPart[n]/(d*Csc[e + f*x])^(p*FracPart[n]) *
+    Int[(a+b*Csc[e+f*x])^m*(d*Csc[e+f*x])^(n*p),x] /;
+'''
+
+[[correction]]
+file = "4.5.9 trig^m (a+b sec^n+c sec^(2 n))^p"
+rule = 3
+reason = "A stray u in the remaining integral."
+before = '''
+  (a+b*Sec[d+e*x]^n+c*Sec[d+e*x]^(2*n))^p/(b+2*c*Sec[d+e*x]^n)^(2*p) \[Star] Int[u*(b+2*c*Sec[d+e*x]^n)^(2*p),x] /;
+'''
+after = '''
+  (a+b*Sec[d+e*x]^n+c*Sec[d+e*x]^(2*n))^p/(b+2*c*Sec[d+e*x]^n)^(2*p) * Int[(b+2*c*Sec[d+e*x]^n)^(2*p),x] /;
+'''
+
+[[correction]]
+file = "4.5.9 trig^m (a+b sec^n+c sec^(2 n))^p"
+rule = 4
+reason = "A stray u in the remaining integral."
+before = '''
+  (a+b*Csc[d+e*x]^n+c*Csc[d+e*x]^(2*n))^p/(b+2*c*Csc[d+e*x]^n)^(2*p) \[Star] Int[u*(b+2*c*Csc[d+e*x]^n)^(2*p),x] /;
+'''
+after = '''
+  (a+b*Csc[d+e*x]^n+c*Csc[d+e*x]^(2*n))^p/(b+2*c*Csc[d+e*x]^n)^(2*p) * Int[(b+2*c*Csc[d+e*x]^n)^(2*p),x] /;
+'''
+
+[[correction]]
+file = "4.5.9 trig^m (a+b sec^n+c sec^(2 n))^p"
+rule = 7
+reason = "The term with c was lost."
+before = '''
+  -f/e \[Star] Subst[Int[(1-f^2*x^2)^((m-1)/2)*(b+a*(f*x)^n)^p/(f*x)^(n*p),x],x,Cos[d+e*x]/f]] /;
+'''
+after = '''
+  -f/e * Subst[Int[(1-f^2*x^2)^((m-1)/2)*(c+b*(f*x)^n+a*(f*x)^(2*n))^p/(f*x)^(2*n*p),x],x,Cos[d+e*x]/f]] /;
+'''
+
+[[correction]]
+file = "4.5.9 trig^m (a+b sec^n+c sec^(2 n))^p"
+rule = 8
+reason = "The term with c was lost."
+before = '''
+  f/e \[Star] Subst[Int[(1-f^2*x^2)^((m-1)/2)*(b+a*(f*x)^n)^p/(f*x)^(n*p),x],x,Sin[d+e*x]/f]] /;
+'''
+after = '''
+  f/e * Subst[Int[(1-f^2*x^2)^((m-1)/2)*(c+b*(f*x)^n+a*(f*x)^(2*n))^p/(f*x)^(2*n*p),x],x,Sin[d+e*x]/f]] /;
+'''
+
+[[correction]]
+file = "4.5.9 trig^m (a+b sec^n+c sec^(2 n))^p"
+rule = 17
+reason = "The last coefficient is a, and the power of the free factor is m+2*n*p-1."
+before = '''
+  -1/(e*f^(m+n*p-1)) \[Star] Subst[Int[(1-f^2*x^2)^((m-1)/2)*(c+b*(f*x)^n+c*(f*x)^(2*n))^p/x^(m+2*n*p),x],x,Cos[d+e*x]/f]] /;
+'''
+after = '''
+  -1/(e*f^(m+2*n*p-1)) * Subst[Int[(1-f^2*x^2)^((m-1)/2)*(c+b*(f*x)^n+a*(f*x)^(2*n))^p/x^(m+2*n*p),x],x,Cos[d+e*x]/f]] /;
+'''
+
+[[correction]]
+file = "4.5.9 trig^m (a+b sec^n+c sec^(2 n))^p"
+rule = 18
+reason = "Both powers are of the cosecant, the last coefficient is a, and the power of the free factor is m+2*n*p-1."
+before = '''
+Int[cot[d_.+e_.*x_]^m_.*(a_+b_.*csc[d_.+e_.*x_]^n_.+c_.*sec[d_.+e_.*x_]^n2_.)^p_.,x_Symbol] :=
+  Module[{f=FreeFactors[Sin[d+e*x],x]},
+  1/(e*f^(m+n*p-1)) \[Star] Subst[Int[(1-f^2*x^2)^((m-1)/2)*(c+b*(f*x)^n+c*(f*x)^(2*n))^p/x^(m+2*n*p),x],x,Sin[d+e*x]/f]] /;
+'''
+after = '''
+Int[cot[d_.+e_.*x_]^m_.*(a_+b_.*csc[d_.+e_.*x_]^n_.+c_.*csc[d_.+e_.*x_]^n2_.)^p_.,x_Symbol] :=
+  Module[{f=FreeFactors[Sin[d+e*x],x]},
+  1/(e*f^(m+2*n*p-1)) * Subst[Int[(1-f^2*x^2)^((m-1)/2)*(c+b*(f*x)^n+a*(f*x)^(2*n))^p/x^(m+2*n*p),x],x,Sin[d+e*x]/f]] /;
+'''
+
+[[correction]]
+file = "4.5.9 trig^m (a+b sec^n+c sec^(2 n))^p"
+rule = 20
+reason = "Both powers are of the cosecant."
+before = '''
+Int[cot[d_.+e_.*x_]^m_.*(a_+b_.*csc[d_.+e_.*x_]^n_+c_.*sec[d_.+e_.*x_]^n2_.)^p_.,x_Symbol] :=
+  Module[{f=FreeFactors[Cot[d+e*x],x]},
+  -f^(m+1)/e \[Star] Subst[Int[x^m*ExpandToSum[a+b*(1+f^2*x^2)^(n/2)+c*(1+f^2*x^2)^n,x]^p/(1+f^2*x^2),x],x,Cot[d+e*x]/f]] /;
+'''
+after = '''
+Int[cot[d_.+e_.*x_]^m_.*(a_+b_.*csc[d_.+e_.*x_]^n_+c_.*csc[d_.+e_.*x_]^n2_.)^p_.,x_Symbol] :=
+  Module[{f=FreeFactors[Cot[d+e*x],x]},
+  -f^(m+1)/e * Subst[Int[x^m*ExpandToSum[a+b*(1+f^2*x^2)^(n/2)+c*(1+f^2*x^2)^n,x]^p/(1+f^2*x^2),x],x,Cot[d+e*x]/f]] /;
+'''
+
+[[correction]]
+file = "4.7.1 Sine normalization rules"
+rule = 6
+reason = "The rule is for the cosecant and the sine; it had the left side of rule 5."
+before = '''
+Int[u_*(c_.*sec[a_.+b_.*x_])^m_.*(d_.*cos[a_.+b_.*x_])^n_.,x_Symbol] :=
+'''
+after = '''
+Int[u_*(c_.*csc[a_.+b_.*x_])^m_.*(d_.*sin[a_.+b_.*x_])^n_.,x_Symbol] :=
+'''
+
+[[correction]]
+file = "4.7.4 (c trig)^m (d trig)^n"
+rule = 32
+reason = "The result is right for m+p-1 = 0, and it divides by n+p+1."
+before = '''
+FreeQ[{a,b,c,d,e,f,g,m,n,p},x] && EqQ[b*c-a*d,0] && EqQ[d/b,2] && Not[IntegerQ[p]] && EqQ[m+p+1,0]
+'''
+after = '''
+FreeQ[{a,b,c,d,e,f,g,m,n,p},x] && EqQ[b*c-a*d,0] && EqQ[d/b,2] && Not[IntegerQ[p]] && EqQ[m+p-1,0] && NeQ[n+p+1,0]
+'''
+
+[[correction]]
+file = "4.7.4 (c trig)^m (d trig)^n"
+rule = 33
+reason = "The result is right for m+p-1 = 0, and it divides by n+p+1."
+before = '''
+FreeQ[{a,b,c,d,e,f,g,m,n,p},x] && EqQ[b*c-a*d,0] && EqQ[d/b,2] && Not[IntegerQ[p]] && EqQ[m+p+1,0]
+'''
+after = '''
+FreeQ[{a,b,c,d,e,f,g,m,n,p},x] && EqQ[b*c-a*d,0] && EqQ[d/b,2] && Not[IntegerQ[p]] && EqQ[m+p-1,0] && NeQ[n+p+1,0]
+'''
+
+[[correction]]
+file = "4.7.7 F^(c (a+b x)) trig(d+e x)^n"
+rule = 16
+reason = "The sign of the second term."
+before = '''
+  -b*c*Log[F]*F^(c*(a+b*x))*Csc[d+e x]^(n-2)/(e^2*(n-1)*(n-2)) +
+'''
+after = '''
+  -b*c*Log[F]*F^(c*(a+b*x))*Csc[d+e x]^(n-2)/(e^2*(n-1)*(n-2)) -
+'''
+
+[[correction]]
+file = "5.1.3 (d+e x^2)^p (a+b arcsin(c x))^n"
+rule = 2
+reason = "A second factor 1/(b*c*Sqrt[d])."
+before = '''
+  -1/(b*c)*Simp[Sqrt[1-c^2*x^2]/Sqrt[d+e*x^2]]*Log[a+b*ArcCos[c*x]]/(b*c*Sqrt[d]) /;
+'''
+after = '''
+  -1/(b*c)*Simp[Sqrt[1-c^2*x^2]/Sqrt[d+e*x^2]]*Log[a+b*ArcCos[c*x]] /;
+'''
+
+[[correction]]
+file = "5.3.2 (d x)^m (a+b arctan(c x^n))^p"
+rule = 17
+reason = "m has to be free of x."
+before = '''
+  k \[Star] Subst[Int[x^(k*(m+1)-1)*(a+b*ArcTan[c*x^(k*n)])^p,x],x,x^(1/k)]] /;
+FreeQ[{a,b,c},x] && IGtQ[p,1] && FractionQ[n]
+'''
+after = '''
+  k * Subst[Int[x^(k*(m+1)-1)*(a+b*ArcTan[c*x^(k*n)])^p,x],x,x^(1/k)]] /;
+FreeQ[{a,b,c,m},x] && IGtQ[p,1] && FractionQ[n]
+'''
+
+[[correction]]
+file = "5.3.2 (d x)^m (a+b arctan(c x^n))^p"
+rule = 18
+reason = "m has to be free of x."
+before = '''
+  k \[Star] Subst[Int[x^(k*(m+1)-1)*(a+b*ArcCot[c*x^(k*n)])^p,x],x,x^(1/k)]] /;
+FreeQ[{a,b,c},x] && IGtQ[p,1] && FractionQ[n]
+'''
+after = '''
+  k * Subst[Int[x^(k*(m+1)-1)*(a+b*ArcCot[c*x^(k*n)])^p,x],x,x^(1/k)]] /;
+FreeQ[{a,b,c,m},x] && IGtQ[p,1] && FractionQ[n]
+'''
+
+[[correction]]
+file = "5.3.2 (d x)^m (a+b arctan(c x^n))^p"
+rule = 21
+reason = "The argument of the inverse function is c*x^n."
+before = '''
+  d^IntPart[m]*(d*x)^FracPart[m]/x^FracPart[m] \[Star] Int[x^m*(a+b*ArcTan[c*x])^p,x] /;
+'''
+after = '''
+  d^IntPart[m]*(d*x)^FracPart[m]/x^FracPart[m] * Int[x^m*(a+b*ArcTan[c*x^n])^p,x] /;
+'''
+
+[[correction]]
+file = "5.3.2 (d x)^m (a+b arctan(c x^n))^p"
+rule = 22
+reason = "The argument of the inverse function is c*x^n."
+before = '''
+  d^IntPart[m]*(d*x)^FracPart[m]/x^FracPart[m] \[Star] Int[x^m*(a+b*ArcCot[c*x])^p,x] /;
+'''
+after = '''
+  d^IntPart[m]*(d*x)^FracPart[m]/x^FracPart[m] * Int[x^m*(a+b*ArcCot[c*x^n])^p,x] /;
+'''
+
+[[correction]]
+file = "5.3.4 u (a+b arctan(c x))^p"
+rule = 57
+reason = "p has to be free of x."
+before = '''
+  1/(b*c*d*(p+1)) \[Star] Int[(a+b*ArcTan[c*x])^(p+1),x] /;
+FreeQ[{a,b,c,d,e},x] && EqQ[e,c^2*d] && Not[IGtQ[p,0]] && NeQ[p,-1]
+'''
+after = '''
+  1/(b*c*d*(p+1)) * Int[(a+b*ArcTan[c*x])^(p+1),x] /;
+FreeQ[{a,b,c,d,e,p},x] && EqQ[e,c^2*d] && Not[IGtQ[p,0]] && NeQ[p,-1]
+'''
+
+[[correction]]
+file = "5.3.4 u (a+b arctan(c x))^p"
+rule = 58
+reason = "p has to be free of x."
+before = '''
+  1/(b*c*d*(p+1)) \[Star] Int[(a+b*ArcCot[c*x])^(p+1),x] /;
+FreeQ[{a,b,c,d,e},x] && EqQ[e,c^2*d] && Not[IGtQ[p,0]] && NeQ[p,-1]
+'''
+after = '''
+  1/(b*c*d*(p+1)) * Int[(a+b*ArcCot[c*x])^(p+1),x] /;
+FreeQ[{a,b,c,d,e,p},x] && EqQ[e,c^2*d] && Not[IGtQ[p,0]] && NeQ[p,-1]
+'''
+
+[[correction]]
+file = "5.3.4 u (a+b arctan(c x))^p"
+rule = 126
+reason = "The derivative of ArcCot[c*x] is -c/(1+c^2*x^2)."
+before = '''
+  (a+b*ArcCot[c*x])^(p+1)*Log[f+g*x]/(b*c*d*(p+1)) -
+  g/(b*c*d*(p+1)) \[Star] Int[(a+b*ArcCot[c*x])^(p+1)/(f+g*x),x] /;
+'''
+after = '''
+  -(a+b*ArcCot[c*x])^(p+1)*Log[f+g*x]/(b*c*d*(p+1)) +
+  g/(b*c*d*(p+1)) * Int[(a+b*ArcCot[c*x])^(p+1)/(f+g*x),x] /;
+'''
+
+[[correction]]
+file = "5.3.6 Exponentials of inverse tangent"
+rule = 8
+reason = "The rule is for ArcTan, and the exponent of -1 is I*n/2."
+before = '''
+Int[u_.*(c_+d_./x_)^p_*E^(n_*ArcTanh[a_.*x_]),x_Symbol] :=
+  (-1)^(n/2)*c^p \[Star] Int[u*(1+d/(c*x))^p*(1-1/(I*a*x))^(I*n/2)/(1+1/(I*a*x))^(I*n/2),x] /;
+'''
+after = '''
+Int[u_.*(c_+d_./x_)^p_*E^(n_*ArcTan[a_.*x_]),x_Symbol] :=
+  (-1)^(I*n/2)*c^p * Int[u*(1+d/(c*x))^p*(1-1/(I*a*x))^(I*n/2)/(1+1/(I*a*x))^(I*n/2),x] /;
+'''
+
+[[correction]]
+file = "5.3.6 Exponentials of inverse tangent"
+rule = 39
+reason = "The argument of the inverse function is a+b*x."
+before = '''
+  (c+d*x+e*x^2)^p/(1+a^2+2*a*b*x+b^2*x^2)^p \[Star] Int[u*(1+a^2+2*a*b*x+b^2*x^2)^p*E^(n*ArcTan[a*x]),x] /;
+'''
+after = '''
+  (c+d*x+e*x^2)^p/(1+a^2+2*a*b*x+b^2*x^2)^p * Int[u*(1+a^2+2*a*b*x+b^2*x^2)^p*E^(n*ArcTan[a+b*x]),x] /;
+'''
+
+[[correction]]
+file = "5.3.6 Exponentials of inverse tangent"
+rule = 45
+reason = "The exponents are I*n/2."
+before = '''
+  -Subst[Int[(1-I*x/a)^(n/2)/(x^(m+2)*(1+I*x/a)^(n/2)),x],x,1/x] /;
+'''
+after = '''
+  -Subst[Int[(1-I*x/a)^(I*n/2)/(x^(m+2)*(1+I*x/a)^(I*n/2)),x],x,1/x] /;
+'''
+
+[[correction]]
+file = "5.3.6 Exponentials of inverse tangent"
+rule = 47
+reason = "The exponents are I*n/2, and x^m*(1/x)^m is not 1 if m is not an integer."
+before = '''
+  -Subst[Int[(1-I*x/a)^(n/2)/(x^(m+2)*(1+I*x/a)^(n/2)),x],x,1/x] /;
+'''
+after = '''
+  -x^m*(1/x)^m*Subst[Int[(1-I*x/a)^(I*n/2)/(x^(m+2)*(1+I*x/a)^(I*n/2)),x],x,1/x] /;
+'''
+
+[[correction]]
+file = "5.3.6 Exponentials of inverse tangent"
+rule = 72
+reason = "The rule is for ArcCot."
+before = '''
+Int[x_^m_*E^(n_*ArcCoth[c_.*(a_+b_.*x_)]),x_Symbol] :=
+  4/(I^m*n*b^(m+1)*c^(m+1)) \[Star]
+'''
+after = '''
+Int[x_^m_*E^(n_*ArcCot[c_.*(a_+b_.*x_)]),x_Symbol] :=
+  4/(I^m*n*b^(m+1)*c^(m+1)) *
+'''
+
+[[correction]]
+file = "5.3.6 Exponentials of inverse tangent"
+rule = 73
+reason = "The rule is for ArcCot."
+before = '''
+Int[(d_.+e_.*x_)^m_.*E^(n_.*ArcCoth[c_.*(a_+b_.*x_)]),x_Symbol] :=
+  (I*c*(a+b*x))^(I*n/2)*(1+1/(I*c*(a+b*x)))^(I*n/2)/(1+I*a*c+I*b*c*x)^(I*n/2) \[Star]
+'''
+after = '''
+Int[(d_.+e_.*x_)^m_.*E^(n_.*ArcCot[c_.*(a_+b_.*x_)]),x_Symbol] :=
+  (I*c*(a+b*x))^(I*n/2)*(1+1/(I*c*(a+b*x)))^(I*n/2)/(1+I*a*c+I*b*c*x)^(I*n/2) *
+'''
+
+[[correction]]
+file = "5.3.6 Exponentials of inverse tangent"
+rule = 75
+reason = "The argument of the inverse function is a+b*x."
+before = '''
+  (c+d*x+e*x^2)^p/(1+a^2+2*a*b*x+b^2*x^2)^p \[Star] Int[u*(1+a^2+2*a*b*x+b^2*x^2)^p*E^(n*ArcCot[a*x]),x] /;
+'''
+after = '''
+  (c+d*x+e*x^2)^p/(1+a^2+2*a*b*x+b^2*x^2)^p * Int[u*(1+a^2+2*a*b*x+b^2*x^2)^p*E^(n*ArcCot[a+b*x]),x] /;
+'''
+
+[[correction]]
+file = "6.1.12 (e x)^m (a+b sinh(c+d x^n))^p"
+rule = 35
+reason = "EqQ and NeQ compare with 0; with one argument they do not evaluate."
+before = '''
+FreeQ[{a,b,m,n},x] && EqQ[m-2*n+1] && GtQ[p,1]
+'''
+after = '''
+FreeQ[{a,b,m,n},x] && EqQ[m-2*n+1,0] && GtQ[p,1]
+'''
+
+[[correction]]
+file = "6.1.12 (e x)^m (a+b sinh(c+d x^n))^p"
+rule = 36
+reason = "EqQ and NeQ compare with 0; with one argument they do not evaluate."
+before = '''
+FreeQ[{a,b,m,n},x] && EqQ[m-2*n+1] && GtQ[p,1]
+'''
+after = '''
+FreeQ[{a,b,m,n},x] && EqQ[m-2*n+1,0] && GtQ[p,1]
+'''
+
+[[correction]]
+file = "7.3.4 u (a+b arctanh(c x))^p"
+rule = 57
+reason = "p has to be free of x."
+before = '''
+  1/(b*c*d*(p+1)) \[Star] Int[(a+b*ArcTanh[c*x])^(p+1),x] /;
+FreeQ[{a,b,c,d,e},x] && EqQ[c^2*d+e,0] && Not[IGtQ[p,0]] && NeQ[p,-1]
+'''
+after = '''
+  1/(b*c*d*(p+1)) * Int[(a+b*ArcTanh[c*x])^(p+1),x] /;
+FreeQ[{a,b,c,d,e,p},x] && EqQ[c^2*d+e,0] && Not[IGtQ[p,0]] && NeQ[p,-1]
+'''
+
+[[correction]]
+file = "7.3.4 u (a+b arctanh(c x))^p"
+rule = 58
+reason = "The sign of the first term, and p has to be free of x."
+before = '''
+  -x*(a+b*ArcCoth[c*x])^(p+1)/(b*c*d*(p+1)) -
+  1/(b*c*d*(p+1)) \[Star] Int[(a+b*ArcCoth[c*x])^(p+1),x] /;
+FreeQ[{a,b,c,d,e},x] && EqQ[c^2*d+e,0] && Not[IGtQ[p,0]] && NeQ[p,-1]
+'''
+after = '''
+  x*(a+b*ArcCoth[c*x])^(p+1)/(b*c*d*(p+1)) -
+  1/(b*c*d*(p+1)) * Int[(a+b*ArcCoth[c*x])^(p+1),x] /;
+FreeQ[{a,b,c,d,e,p},x] && EqQ[c^2*d+e,0] && Not[IGtQ[p,0]] && NeQ[p,-1]
+'''
+
+[[correction]]
+file = "7.3.4 u (a+b arctanh(c x))^p"
+rule = 79
+reason = "A factor 1/f, as in the rule for ArcCoth."
+before = '''
+  (f*x)^(m+1)*(d+e*x^2)^(q+1)*(a+b*ArcTanh[c*x])^p/(d*(m+1)) -
+  b*c*p/(m+1) \[Star] Int[(f*x)^(m+1)*(d+e*x^2)^q*(a+b*ArcTanh[c*x])^(p-1),x] /;
+'''
+after = '''
+  (f*x)^(m+1)*(d+e*x^2)^(q+1)*(a+b*ArcTanh[c*x])^p/(d*f*(m+1)) -
+  b*c*p/(f*(m+1)) \[Star] Int[(f*x)^(m+1)*(d+e*x^2)^q*(a+b*ArcTanh[c*x])^(p-1),x] /;
+'''
+
+[[correction]]
+file = "7.3.5 u (a+b arctanh(c+d x))^p"
+rule = 18
+reason = "The sign of the constant term: 1-(c+d*x)^2 is -1 times it."
+before = '''
+  1/d \[Star] Subst[Int[(C/d^2+C/d^2*x^2)^q*(a+b*ArcCoth[x])^p,x],x,c+d*x] /;
+'''
+after = '''
+  1/d * Subst[Int[(-C/d^2+C/d^2*x^2)^q*(a+b*ArcCoth[x])^p,x],x,c+d*x] /;
+'''
+
+[[correction]]
+file = "7.3.6 Exponentials of inverse hyperbolic tangent"
+rule = 43
+reason = "The argument of the inverse function is a+b*x."
+before = '''
+  (c+d*x+e*x^2)^p/(1-a^2-2*a*b*x-b^2*x^2)^p \[Star] Int[u*(1-a^2-2*a*b*x-b^2*x^2)^p*E^(n*ArcTanh[a*x]),x] /;
+'''
+after = '''
+  (c+d*x+e*x^2)^p/(1-a^2-2*a*b*x-b^2*x^2)^p * Int[u*(1-a^2-2*a*b*x-b^2*x^2)^p*E^(n*ArcTanh[a+b*x]),x] /;
+'''
+
+[[correction]]
+file = "7.3.6 Exponentials of inverse hyperbolic tangent"
+rule = 85
+reason = "The argument of the inverse function is a+b*x."
+before = '''
+  (c+d*x+e*x^2)^p/(1-a^2-2*a*b*x-b^2*x^2)^p \[Star] Int[u*(1-a^2-2*a*b*x-b^2*x^2)^p*E^(n*ArcCoth[a*x]),x] /;
+'''
+after = '''
+  (c+d*x+e*x^2)^p/(1-a^2-2*a*b*x-b^2*x^2)^p * Int[u*(1-a^2-2*a*b*x-b^2*x^2)^p*E^(n*ArcCoth[a+b*x]),x] /;
+'''
+
+[[correction]]
+file = "7.3.7 Miscellaneous inverse hyperbolic tangent"
+rule = 20
+reason = "The sign, which came from the rules for ArcCot."
+before = '''
+  -1/c*Log[ArcCoth[c*x/Sqrt[a+b*x^2]]] /;
+'''
+after = '''
+  1/c*Log[ArcCoth[c*x/Sqrt[a+b*x^2]]] /;
+'''
+
+[[correction]]
+file = "7.3.7 Miscellaneous inverse hyperbolic tangent"
+rule = 22
+reason = "The sign, which came from the rules for ArcCot."
+before = '''
+  -ArcCoth[c*x/Sqrt[a+b*x^2]]^(m+1)/(c*(m+1)) /;
+'''
+after = '''
+  ArcCoth[c*x/Sqrt[a+b*x^2]]^(m+1)/(c*(m+1)) /;
+'''
+
+[[correction]]
+file = "8.1 Error functions"
+rule = 52
+reason = "The integral after the substitution was left out."
+before = '''
+  1/n \[Star] Subst[F[d*(a+b*x)],x,Log[c*x^n]] /;
+'''
+after = '''
+  1/n * Subst[Int[F[d*(a+b*x)],x],x,Log[c*x^n]] /;
+'''
+
+[[correction]]
+file = "8.1 Error functions"
+rule = 69
+reason = "The condition is about g+h*x being divided by d+e*x."
+before = '''
+  1/e \[Star] Subst[Int[(g*x/d)^m*F[f*(a+b*Log[c*x^n])],x],x,d+e*x] /;
+FreeQ[{a,b,c,d,e,f,g,m,n},x] && EqQ[e*f-d*g,0] &&
+'''
+after = '''
+  1/e * Subst[Int[(g*x/d)^m*F[f*(a+b*Log[c*x^n])],x],x,d+e*x] /;
+FreeQ[{a,b,c,d,e,f,g,h,m,n},x] && EqQ[e*g-d*h,0] &&
+'''
+
+[[correction]]
+file = "8.2 Fresnel integral functions"
+rule = 24
+reason = "The constant is 1/b; Pi*b/(2*d) has the wrong sign for negative d."
+before = '''
+  Pi*b/(2*d) \[Star] Subst[Int[x^n,x],x,FresnelC[b*x]] /;
+'''
+after = '''
+  1/b* Subst[Int[x^n,x],x,FresnelC[b*x]] /;
+'''
+
+[[correction]]
+file = "8.2 Fresnel integral functions"
+rule = 53
+reason = "The integral after the substitution was left out."
+before = '''
+  1/n \[Star] Subst[F[d*(a+b*x)],x,Log[c*x^n]] /;
+'''
+after = '''
+  1/n * Subst[Int[F[d*(a+b*x)],x],x,Log[c*x^n]] /;
+'''
+
+[[correction]]
+file = "8.3 Exponential integral functions"
+rule = 21
+reason = "The integral after the substitution was left out."
+before = '''
+  1/n \[Star] Subst[ExpIntegralEi[d*(a+b*x)],x,Log[c*x^n]] /;
+'''
+after = '''
+  1/n \[Star] Subst[Int[ExpIntegralEi[d*(a+b*x)],x],x,Log[c*x^n]] /;
+'''
+
+[[correction]]
+file = "8.4 Trig integral functions"
+rule = 27
+reason = "The integral after the substitution was left out, and the condition tested x instead of F."
+before = '''
+  1/n \[Star] Subst[F[d*(a+b*x)],x,Log[c*x^n]] /;
+FreeQ[{a,b,c,d,n},x] && MemberQ[{SinIntegral,CosIntegral},x]
+'''
+after = '''
+  1/n * Subst[Int[F[d*(a+b*x)],x],x,Log[c*x^n]] /;
+FreeQ[{a,b,c,d,n},x] && MemberQ[{SinIntegral,CosIntegral},F]
+'''
+
+[[correction]]
+file = "8.5 Hyperbolic integral functions"
+rule = 27
+reason = "The integral after the substitution was left out, and the condition tested x instead of F."
+before = '''
+  1/n \[Star] Subst[F[d*(a+b*x)],x,Log[c*x^n]] /;
+FreeQ[{a,b,c,d,n},x] && MemberQ[{SinhIntegral,CoshIntegral},x]
+'''
+after = '''
+  1/n * Subst[Int[F[d*(a+b*x)],x],x,Log[c*x^n]] /;
+FreeQ[{a,b,c,d,n},x] && MemberQ[{SinhIntegral,CoshIntegral},F]
+'''
+
+[[correction]]
+file = "8.6 Gamma functions"
+rule = 21
+reason = "The integral after the substitution was left out."
+before = '''
+  1/n \[Star] Subst[Gamma[p,d*(a+b*x)],x,Log[c*x^n]] /;
+'''
+after = '''
+  1/n \[Star] Subst[Int[Gamma[p,d*(a+b*x)],x],x,Log[c*x^n]] /;
+'''
+
+[[correction]]
+file = "8.8 Polylogarithm function"
+rule = 9
+reason = "p has to be free of x."
+before = '''
+  m*r/(p*q) \[Star] Int[Log[c*x^m]^(r-1)*PolyLog[n+1,a*(b*x^p)^q]/x,x] /;
+FreeQ[{a,b,c,m,n,q,r},x] && GtQ[r,0]
+'''
+after = '''
+  m*r/(p*q) * Int[Log[c*x^m]^(r-1)*PolyLog[n+1,a*(b*x^p)^q]/x,x] /;
+FreeQ[{a,b,c,m,n,p,q,r},x] && GtQ[r,0]
+'''
+
+[[correction]]
+file = "8.9 Product logarithm function"
+rule = 12
+reason = "The integral of 1/d is x/d."
+before = '''
+  d*x - Int[1/(d+d*ProductLog[a+b*x]),x] /;
+'''
+after = '''
+  x/d - Int[1/(d+d*ProductLog[a+b*x]),x] /;
+'''
+
+[[correction]]
+file = "9.2 Piecewise linear functions"
+rule = 8
+reason = "n has to be free of x."
+before = '''
+PiecewiseLinearQ[u,v,x] && Not[IntegerQ[n]]
+'''
+after = '''
+FreeQ[n,x] && PiecewiseLinearQ[u,v,x] && Not[IntegerQ[n]]
+'''
+
+[[correction]]
+file = "9.2 Piecewise linear functions"
+rule = 13
+reason = "m and n have to be free of x."
+before = '''
+  n*(b*u-a*v)/(a*(m+n+1)) \[Star] Int[u^m*v^(n-1),x] /;
+ NeQ[b*u-a*v,0]] /;
+PiecewiseLinearQ[u,v,x] && NeQ[m+n+2,0] && GtQ[n,0] && NeQ[m+n+1,0] &&
+'''
+after = '''
+  n*(b*u-a*v)/(a*(m+n+1))*Int[u^m*v^(n-1),x] /;
+ NeQ[b*u-a*v,0]] /;
+FreeQ[{m,n},x] && PiecewiseLinearQ[u,v,x] && NeQ[m+n+2,0] && GtQ[n,0] && NeQ[m+n+1,0] &&
+'''
+
+[[correction]]
+file = "9.2 Piecewise linear functions"
+rule = 14
+reason = "m and n have to be free of x."
+before = '''
+  n*(b*u-a*v)/(a*(m+n+1)) \[Star] Int[u^m*v^Simplify[n-1],x] /;
+ NeQ[b*u-a*v,0]] /;
+PiecewiseLinearQ[u,v,x] && NeQ[m+n+1,0] && Not[RationalQ[n]] && SumSimplerQ[n,-1]
+'''
+after = '''
+  n*(b*u-a*v)/(a*(m+n+1))*Int[u^m*v^Simplify[n-1],x] /;
+ NeQ[b*u-a*v,0]] /;
+FreeQ[{m,n},x] && PiecewiseLinearQ[u,v,x] && NeQ[m+n+1,0] && Not[RationalQ[n]] && SumSimplerQ[n,-1]
+'''
+
+[[correction]]
+file = "9.2 Piecewise linear functions"
+rule = 15
+reason = "m and n have to be free of x."
+before = '''
+  b*(m+n+2)/((m+1)*(b*u-a*v)) \[Star] Int[u^(m+1)*v^n,x] /;
+ NeQ[b*u-a*v,0]] /;
+PiecewiseLinearQ[u,v,x] && NeQ[m+n+2,0] && LtQ[m,-1]
+'''
+after = '''
+  b*(m+n+2)/((m+1)*(b*u-a*v))*Int[u^(m+1)*v^n,x] /;
+ NeQ[b*u-a*v,0]] /;
+FreeQ[{m,n},x] && PiecewiseLinearQ[u,v,x] && NeQ[m+n+2,0] && LtQ[m,-1]
+'''
+
+[[correction]]
+file = "9.2 Piecewise linear functions"
+rule = 16
+reason = "m and n have to be free of x."
+before = '''
+  b*(m+n+2)/((m+1)*(b*u-a*v)) \[Star] Int[u^Simplify[m+1]*v^n,x] /;
+ NeQ[b*u-a*v,0]] /;
+PiecewiseLinearQ[u,v,x] && Not[RationalQ[m]] && SumSimplerQ[m,1]
+'''
+after = '''
+  b*(m+n+2)/((m+1)*(b*u-a*v))*Int[u^Simplify[m+1]*v^n,x] /;
+ NeQ[b*u-a*v,0]] /;
+FreeQ[{m,n},x] && PiecewiseLinearQ[u,v,x] && Not[RationalQ[m]] && SumSimplerQ[m,1]
+'''
+
+[[correction]]
+file = "9.2 Piecewise linear functions"
+rule = 17
+reason = "m and n have to be free of x."
+before = '''
+PiecewiseLinearQ[u,v,x] && Not[IntegerQ[m]] && Not[IntegerQ[n]]
+'''
+after = '''
+FreeQ[{m,n},x] && PiecewiseLinearQ[u,v,x] && Not[IntegerQ[m]] && Not[IntegerQ[n]]
+'''
+
+[[left_out]]
+file = "9.3 Miscellaneous integration rules"
+rules = [5, 6, 7, 8, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28]
+contains = "DerivativeDivides["
+reason = "Absent from the bundled rules since they were added; no reason was recorded."
+
+[[left_out]]
+file = "9.3 Miscellaneous integration rules"
+rules = [41]
+contains = "(a_.*v_^m_.)^p_"
+reason = "Absent from the bundled rules since they were added; no reason was recorded."
+
+[[left_out]]
+file = "9.3 Miscellaneous integration rules"
+rules = [63]
+contains = "ExpandIntegrand[u,x]"
+reason = "Absent from the bundled rules since they were added; no reason was recorded."

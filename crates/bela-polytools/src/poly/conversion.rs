@@ -360,6 +360,9 @@ impl PolyConversionContextInternal for crate::Context {
             let mut slots: hashbrown::HashMap<Vec<Integer>, usize, crate::hash::MixBuildHasher> =
                 Default::default();
             for term in self.make_add_args(expr) {
+                // Fail once the work is used up: an expansion that stopped has
+                // left sums in the terms, which take long to add.
+                crate::recursion::light(|| ())?;
                 let (mut coeff, mut monom) = (vec![], vec![Integer::ZERO; gens.len()]);
                 for factor in self.make_mul_args(&term) {
                     if matches!(factor.node(), Node::Number(_)) {
