@@ -290,6 +290,12 @@ fn estimate_error(results: &[QVal], prec: i64, epsilon: &Mpf, p: i64) -> Mpf {
         .fold(ninf, f64::max);
     let d4 = 0f64.min(m);
     let k = d4.trunc() as i64;
+    if k == 0 {
+        // Not converging: the values differ by more than 1, perhaps.
+        let gap = qabs(&qsub(&results[n - 1], &results[n - 2], p), p);
+        let one = Mpf::one();
+        return if mpf_lt(&one, &gap) { gap } else { one };
+    }
     mpf_pow_int(&from_int(10, p, RND), &k.into(), p, RND).unwrap_or_else(|_| Mpf::zero())
 }
 

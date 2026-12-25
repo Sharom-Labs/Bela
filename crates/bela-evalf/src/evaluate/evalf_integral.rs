@@ -87,15 +87,12 @@ impl Evaluator<'_> {
                 return Ok(result);
             }
             if done || workprec >= maxprec {
-                if converges {
-                    return Ok(result);
-                }
-                // Where the integral isn't known to converge, two passes
-                // have to agree.
-                match before.as_ref().and_then(|before| agreed(before, &result)) {
-                    Some(result) => return Ok(result),
-                    None if workprec >= maxprec => return Err(Fail::NotImpl),
-                    None => {}
+                // Without a sure error estimate, or if the integral may
+                // diverge, two passes have to agree.
+                match agreed(before.as_ref().unwrap_or(&result), &result) {
+                    Some(result) if before.is_some() || converges => return Ok(result),
+                    _ if workprec >= maxprec => return Err(Fail::NotImpl),
+                    _ => {}
                 }
             }
             before = Some(result);
@@ -141,6 +138,7 @@ impl Evaluator<'_> {
                 Node::Special(Special::Infinity | Special::NegativeInfinity)
             )
         };
+        let size = |e: &Expr| kernel::traverse::post_order(std::slice::from_ref(e)).len();
         let t = self
             .dummy(None, &[(kernel::assume::Fact::Positive, true)], None)
             .ok()?;
@@ -174,7 +172,16 @@ impl Evaluator<'_> {
                 self.sub_(&to, p)
             };
             for (width, at) in [(left, self.sub_(p, &t)), (right, self.add2_(p, &t))] {
-                part(&self.subs_(f, x, &at).ok()?, &t, &self.zero(), &width)?;
+                let moved = self.subs_(f, x, &at).ok()?;
+                // `(1 + t)**2 - 1` cancels.
+                let expanded = self.expand(&moved).ok()?;
+                let shorter = size(&expanded) <= size(&moved);
+                part(
+                    if shorter { &expanded } else { &moved },
+                    &t,
+                    &self.zero(),
+                    &width,
+                )?;
             }
             from = to;
         }
@@ -490,8 +497,8 @@ impl Evaluator<'_> {
     }
 }
 
-/// `last` with the digits that it shares with the pass `before`, both of an
-/// integral that may diverge; `None` if there are none.
+/// `last` with the digits that it shares with the pass `before`; `None` if
+/// there are none.
 fn agreed(before: &Res, last: &Res) -> Option<Res> {
     let (Res::Val(p), Res::Val(q)) = (before, last) else {
         return None;

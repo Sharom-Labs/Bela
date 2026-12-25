@@ -144,12 +144,22 @@ fn values_at_the_limits(c: &Context, value: &Expr, x: &Expr, limits: &[Expr]) ->
 }
 
 /// Whether `e` is `nan` at `p = v`, as `0*log(0)` is: its terms are infinite
-/// there, but `e` can have a limit.
+/// there, but `e` can have a limit. Infinite terms with symbols, like
+/// `-r*zoo + r*zoo`, don't show that, so the other symbols get numbers.
 fn removable(c: &Context, e: &Expr, p: &Expr, v: &Expr) -> bool {
-    let there = c.subs_(e, p, v);
-    let failed = crate::build::take_pending_error().is_some();
-    there.is_ok_and(|there| {
-        !failed && has_node(&there, |n| matches!(n.node(), Node::Special(Special::NaN)))
+    [1, -1].into_iter().any(|sign| {
+        let mut numbers = crate::hash::ExprMap::default();
+        let mut number = 5;
+        for symbol in c.free_symbols(e).into_iter().filter(|s| s != p) {
+            numbers.insert(symbol, c.int(sign * number));
+            number = 2 * number + 1;
+        }
+        let [e, v] = [e, v].map(|e| c.xreplace_one(e, &numbers));
+        let there = c.subs_(&e, p, &v);
+        let failed = crate::build::take_pending_error().is_some();
+        there.is_ok_and(|there| {
+            !failed && has_node(&there, |n| matches!(n.node(), Node::Special(Special::NaN)))
+        })
     })
 }
 
