@@ -120,6 +120,23 @@ fn at_the_end_of_a_strip(z: &Num, prec: i64) -> bool {
     !mp::mpf_gt(&mp::mpf_abs(&re, 0, RND), &bound)
 }
 
+/// Near a zero of the Carlson radicand, the endpoint term depends on its
+/// square root. An input error of order 2^-p can then cost half the bits,
+/// even when cancellation inside the Carlson algorithms is fully guarded.
+fn near_elliptic_turn(z: &Num, m: &Num, prec: i64) -> bool {
+    let complex = |v: &Num| match v {
+        Num::R(x) => (x.clone(), Mpf::zero()),
+        Num::C(z) => z.clone(),
+    };
+    let s = mpc_sin(&complex(z), prec, RND);
+    let (re, im) = mpc_mul(&complex(m), &mpc_mul(&s, &s, prec, RND), prec, RND);
+    let re = mp::mpf_sub(&Mpf::one(), &re, prec, RND);
+    let bound = mp::mpf_shift(&Mpf::one(), -8);
+    [re, im]
+        .iter()
+        .all(|x| mp::mpf_le(&mp::mpf_abs(x, 0, RND), &bound))
+}
+
 /// The rounded amplitude `z` of an elliptic integral, on the right side of a
 /// cut that it is exactly on: where `1 - p*sin(z)**2`, for the first of the
 /// `parameters` that makes it negative, has a positive imaginary part. `z` has
@@ -225,14 +242,24 @@ impl NumericPayloadsSpecialNumericContextInternal for crate::Context {
             let end = incomplete && at_the_end_of_a_strip(&a[a.len() - 2], prec);
             end.then_some(Amplitude::Turned([false; 2]))
         });
+        let work = if incomplete && near_elliptic_turn(&a[a.len() - 2], a.last()?, prec + 5) {
+            // Reevaluate the original expressions, not their rounded values.
+            // Doubling the working precision covers the square-root loss even
+            // at the exact turning point, on either side of the cut.
+            prec.checked_mul(2)?.checked_add(24)?
+        } else {
+            prec
+        };
         if let Some(place) = amplitude {
-            a = self.sp_function_args(args, prec + 12)?;
+            a = self.sp_function_args(args, work + 12)?;
             let at = a.len() - 2;
             let parameters: Vec<&Num> = [a.get(at + 1), a.first().filter(|_| at > 0)]
                 .into_iter()
                 .flatten()
                 .collect();
-            a[at] = on_right_side(&a[at], place, &parameters, prec + 8);
+            a[at] = on_right_side(&a[at], place, &parameters, work + 8);
+        } else if work != prec {
+            a = self.sp_function_args(args, work + 5)?;
         }
         let v = match f {
             F::Erf => sp::erf(&a[0], prec),
@@ -272,14 +299,14 @@ impl NumericPayloadsSpecialNumericContextInternal for crate::Context {
             F::Airyai => sp::airyai(&a[0], 0, prec),
             F::Airybi => sp::airybi(&a[0], 0, prec),
             F::EllipticK => sp::ellipk(&a[0], prec),
-            F::EllipticF => sp::ellipf(&a[0], &a[1], prec),
+            F::EllipticF => sp::ellipf(&a[0], &a[1], work),
             F::EllipticE => match a.len() {
                 1 => sp::ellipe(None, &a[0], prec),
-                _ => sp::ellipe(Some(&a[0]), &a[1], prec),
+                _ => sp::ellipe(Some(&a[0]), &a[1], work),
             },
             F::EllipticPi => match a.len() {
                 2 => sp::ellippi(&a[0], None, &a[1], prec),
-                _ => sp::ellippi(&a[0], Some(&a[1]), &a[2], prec),
+                _ => sp::ellippi(&a[0], Some(&a[1]), &a[2], work),
             },
             F::LambertW => {
                 let k = match args.get(1).map(Expr::node) {

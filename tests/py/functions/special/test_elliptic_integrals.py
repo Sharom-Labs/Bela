@@ -285,3 +285,32 @@ def test_same_as_sympy(src, sympy_reference):
         assert expected == "'EllipticE[z, x]'"
         expected = "'EllipticF[z, x]'"
     assert got == expected
+
+
+@pytest.mark.parametrize("digits", [15, 25, 40])
+@pytest.mark.parametrize(
+    "numerator, turns, m, re, im",
+    [
+        (529, 3, 2, "5.900478326906055026717265393679893723457477785",
+         "-1.844865083207303388720388920762061241251551378"),
+        (528, 2, 2, "4.191922383882645453759022642373492708034461152",
+         "-1.205783123973517919674562503226853197473717339"),
+        (530, -2, 2, "-2.641233854884086545673131693193758153336474092",
+         "1.353609119863314109855678893072771294925161696"),
+        (529, 1, 4, "1.999607780231572357291871503732131557059756008",
+         "-0.703827143590446292649386767045123337637941450"),
+    ],
+)
+def test_elliptic_pi_keeps_digits_at_turning_point(digits, numerator, turns, m, re, im):
+    # Independent quadrature: write t = sin(theta), a = 1/m, and split the
+    # complete integral at t**2 = a. On the first half use t = sqrt(a)*sin(u),
+    # and on the second use t**2 = a + (1-a)*sin(u)**2 to cancel the endpoint
+    # singularity. The reduced incomplete integral is just the first half.
+    M = sympy_bela
+    n = -M.pi + M.I * M.asinh(M.Rational(numerator, 500))
+    phi = (turns + M.Rational(1, 4 if m == 2 else 6)) * M.pi
+    got = M.elliptic_pi(n, phi, m).evalf(digits)
+    for value, expected in zip(got.as_real_imag(), (re, im), strict=True):
+        target = M.Rational(expected)
+        ulp = M.Integer(10) ** ((0 if abs(target) >= 1 else -1) - digits + 1)
+        assert abs(M.Rational(value) - target) <= ulp
