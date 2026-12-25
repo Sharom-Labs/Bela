@@ -82,6 +82,19 @@ pub trait SeriesContextInternal {
     /// `fresnels._eval_aseries` and `fresnelc._eval_aseries` at `oo` and
     /// `-oo`.
     fn fresnel_aseries(&self, f: Func, z: &Expr, n: i64, point: &Expr, x: &Expr) -> Result<Expr>;
+    /// The leading term of a function whose argument tends to 1, a branch
+    /// point, from its series.
+    fn leading_term_at_one(
+        &self,
+        e: &Expr,
+        x: &Expr,
+        logx: Logx,
+        cdir: &Expr,
+    ) -> Result<Option<Expr>>;
+    /// The value at `x = 0` of an elliptic integral with a constant amplitude,
+    /// as its leading term: it is analytic in the parameter but where
+    /// `m*sin(z)**2 = 1`.
+    fn incomplete_elliptic_value(&self, f: Func, args: &[Expr], x: &Expr) -> Result<Option<Expr>>;
     /// `hyper._eval_expand_func`.
     fn hyper_expand_func(&self, e: &Expr, a: &[Expr]) -> Option<Expr>;
 }
@@ -342,10 +355,38 @@ impl SeriesContextInternal for crate::Context {
             F::Hyper => {
                 let arg = &args[2];
                 let x0 = self.at0(arg, x, cdir, Special::NaN, true)?;
+                if x0.is_one() {
+                    return self.leading_term_at_one(e, x, logx, cdir);
+                }
                 if !is_int_zero(&x0) {
                     return Ok(None);
                 }
                 self.one()
+            }
+            F::EllipticK | F::EllipticE if args.len() == 1 => {
+                let x0 = self.at0(z, x, cdir, Special::NaN, true)?;
+                if !x0.is_one() {
+                    return Ok(None);
+                }
+                return self.leading_term_at_one(e, x, logx, cdir);
+            }
+            F::EllipticF | F::EllipticE if args.len() == 2 => {
+                return self.incomplete_elliptic_value(f, args, x);
+            }
+            F::Expint => {
+                let (nu, z) = (&args[0], &args[1]);
+                let Some(k) = as_int(nu).filter(|k| *k >= 1) else {
+                    return Ok(None);
+                };
+                if !is_int_zero(&self.at0(z, x, cdir, Special::NaN, true)?) {
+                    return Ok(None);
+                }
+                if k == 1 {
+                    let arg = self.lterm(z, x, None, cdir)?;
+                    self.neg_(&self.log_lead(&arg, x, logx)?)
+                } else {
+                    self.ratq(1, k - 1)
+                }
             }
             _ => return Ok(None),
         }))
@@ -399,15 +440,25 @@ impl SeriesContextInternal for crate::Context {
                     let r = self.sub_(&self.sf1(F::Shi, &args[1]), &self.sf1(F::Chi, &args[1]));
                     nser(&r)?
                 } else if as_int(nu).is_some_and(|k| k > 1) {
-                    let r = self
-                        .special_rewrite(
-                            e,
-                            F::Expint,
-                            args,
-                            bela_core::rewrite::Target::Fn(F::Ei),
-                        )?
-                        .unwrap_or_else(|| e.clone());
-                    nser(&r)?
+                    // In terms of the first one, which has the principal
+                    // logarithm: that of `Ei` is on another sheet.
+                    let k = as_int(nu).expect("an integer");
+                    let z = &args[1];
+                    let first = self.sub_(&self.sf1(F::Shi, z), &self.sf1(F::Chi, z));
+                    let minus = self.neg_(z);
+                    let powers = (0..k - 1)
+                        .map(|j| {
+                            self.m2(
+                                &self.fact_int(k - j - 2),
+                                &self.pow_(&minus, &self.int(j)),
+                            )
+                        })
+                        .collect();
+                    let r = self.a2(
+                        &self.m2(&self.pow_(&minus, &self.int(k - 1)), &first),
+                        &self.m2(&self.exp1(&minus), &self.add_(powers)),
+                    );
+                    nser(&self.div_(&r, &self.fact_int(k - 1)))?
                 } else {
                     return Ok(None);
                 }
@@ -636,6 +687,13 @@ impl SeriesContextInternal for crate::Context {
     ) -> Result<Option<Expr>> {
         let arg = &args[2];
         let x0 = self.limit(arg, x, &self.zero(), "+")?;
+        if x0.is_one() {
+            let (upper, lower, _) = super::hyper::hyper_parts(args);
+            let found = super::hyper_at_one::nseries(self, e, (upper, lower, arg), x, n, logx)?;
+            if found.is_some() {
+                return Ok(found);
+            }
+        }
         if !(arg == x && x0.is_zero()) {
             let s = self.function_eval_nseries(e, x, n, logx)?;
             return Ok(Some(self.hyperexpand_(&s)));
@@ -908,6 +966,42 @@ impl SeriesContextInternal for crate::Context {
         let body = self.a2(&self.m2(&a, &self.add_(p)), &self.m2(&b, &self.add_(q)));
         let body = self.subs1(&body, x, &self.m2(&s2pi, x))?;
         Ok(self.add_(vec![self.ratq(s, 2), body, self.o_inv(z, &self.int(n), x)?]))
+    }
+    fn leading_term_at_one(
+        &self,
+        e: &Expr,
+        x: &Expr,
+        logx: Logx,
+        cdir: &Expr,
+    ) -> Result<Option<Expr>> {
+        for n in 1..=4 {
+            let s = self.eval_nseries(e, x, &self.int(n), logx, cdir)?;
+            let s = self.remove_o(&s);
+            if s == *e {
+                return Ok(None);
+            }
+            if !s.is_zero() {
+                return self.lterm(&s, x, logx, cdir).map(Some);
+            }
+        }
+        Ok(None)
+    }
+    fn incomplete_elliptic_value(&self, f: Func, args: &[Expr], x: &Expr) -> Result<Option<Expr>> {
+        let (z, m) = (&args[0], &args[1]);
+        if self.free_symbols(z).contains(x) {
+            return Ok(None);
+        }
+        let m = self.limit(m, x, &self.zero(), "+")?;
+        let sine = self.sf1(Func::Sin, z);
+        let cut = self.sub_(&self.m2(&m, &self.sqr(&sine)), &self.one());
+        if facts(&m).finite() != Some(true)
+            || facts(z).finite() != Some(true)
+            || facts(&cut).zero() != Some(false)
+        {
+            return Ok(None);
+        }
+        let value = self.sf2(f, z, &m);
+        Ok((facts(&value).zero() != Some(true)).then_some(value))
     }
     fn hyper_expand_func(&self, e: &Expr, a: &[Expr]) -> Option<Expr> {
         let (ap, bq, z) = super::hyper::hyper_parts(a);

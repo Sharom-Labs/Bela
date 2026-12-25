@@ -269,9 +269,23 @@ fn polynomial_phase_germ(
 /// is continuous there, so that its limit is its value: `pFq` with `p <= q`
 /// is entire in its argument and upper parameters, and analytic in a lower
 /// parameter away from 0, -1, -2, ... Other functions are not judged here.
-fn continuous_in_parameters(e: &Expr, at: &[Expr]) -> bool {
+fn continuous_in_parameters(c: &Context, e: &Expr, at: &[Expr]) -> bool {
     match (e.node(), at) {
         (Node::Func(Func::Meijerg, _), _) => false,
+        // At the branch point 1 the function is continuous when the lower
+        // parameters exceed the upper ones.
+        (Node::Func(Func::Hyper, given), [upper, lower, z])
+            if upper.args().len() == lower.args().len() + 1
+                && z.is_one()
+                && given[0] == *upper
+                && given[1] == *lower =>
+        {
+            let excess = c.sub_(
+                &c.add_(lower.args().to_vec()),
+                &c.add_(upper.args().to_vec()),
+            );
+            positive(&excess) == Some(true)
+        }
         (Node::Func(Func::Hyper, _), [upper, lower, _]) => {
             let mut parameters = upper.args().iter().chain(lower.args());
             parameters.all(|p| infinite(p) != Some(true))
@@ -437,7 +451,7 @@ impl AsymptoticLimitsContext for crate::Context {
         {
             return Ok(None);
         }
-        if !continuous_in_parameters(e, &r) {
+        if !continuous_in_parameters(self, e, &r) {
             return Ok(None);
         }
         match branch_cuts::approach(self, e, &r, z, z0, dir)? {

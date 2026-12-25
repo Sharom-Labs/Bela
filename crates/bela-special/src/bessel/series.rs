@@ -40,6 +40,50 @@ pub(crate) fn bessel_i_reflected(c: &Context, nu: &Expr, z: &Expr) -> (Expr, Exp
     (sign, minus_z)
 }
 
+/// The Hankel functions and the singular spherical functions of an argument
+/// that tends to 0, in terms of `besselj` and `bessely`; else `None`.
+fn by_first_kind(c: &Context, f: Func, args: &[Expr], x: &Expr) -> Result<Option<Expr>> {
+    use Func as F;
+    if !matches!(f, F::Hankel1 | F::Hankel2 | F::Jn | F::Yn | F::Hn1 | F::Hn2) {
+        return Ok(None);
+    }
+    let (nu, z) = (&args[0], &args[1]);
+    if !t(nu, Fact::Integer) || c.free_symbols(nu).contains(x) {
+        return Ok(None);
+    }
+    if !t(&c.limit(z, x, &c.zero(), "+")?, Fact::Zero) {
+        return Ok(None);
+    }
+    // `sqrt(pi/(2*z))*besselj(order, z)`, without the cut.
+    let spherical = |order: Expr| {
+        let half = c.ratq(-1, 2);
+        c.mul_(vec![
+            c.sqrt1(&c.div_(&c.pi_(), &c.int(2))),
+            c.pow_(z, &half),
+            c.sf2(F::Besselj, &order, z),
+        ])
+    };
+    let first = || spherical(c.a2(nu, &c.ratq(1, 2)));
+    let second = || {
+        let sign = c.pow_(&c.int(-1), &c.a2(nu, &c.one()));
+        c.m2(&sign, &spherical(c.sub_(&c.ratq(-1, 2), nu)))
+    };
+    let turned = |second: Expr, negative: bool| {
+        let second = c.m2(&c.imaginary_unit(), &second);
+        if negative { c.neg_(&second) } else { second }
+    };
+    Ok(Some(match f {
+        F::Hankel1 | F::Hankel2 => c.a2(
+            &c.sf2(F::Besselj, nu, z),
+            &turned(c.sf2(F::Bessely, nu, z), f == F::Hankel2),
+        ),
+        F::Jn if t(nu, Fact::Negative) => first(),
+        F::Yn if t(nu, Fact::Nonnegative) => second(),
+        F::Hn1 | F::Hn2 => c.a2(&first(), &turned(second(), f == F::Hn2)),
+        _ => return Ok(None),
+    }))
+}
+
 /// `_eval_aseries` of `besseli`, `besselk`, `_besseli` and `_besselk` at
 /// `±oo`; `None` for the default.
 pub(crate) fn bessel_aseries(
@@ -157,7 +201,7 @@ pub trait BesselSeriesContextInternal {
         nu: &Expr,
         z: &Expr,
         r: &Expr,
-        o: &Expr,
+        orders: (&Expr, &Expr),
         newn: i64,
         x: &Expr,
         n: &Expr,
@@ -207,6 +251,9 @@ impl BesselSeriesContextInternal for crate::Context {
         cdir: &Expr,
     ) -> Result<Option<Expr>> {
         use Func as F;
+        if let Some(same) = by_first_kind(self, f, args, x)? {
+            return self.lterm(&same, x, logx, cdir).map(Some);
+        }
         if !matches!(f, F::Besselj | F::Bessely | F::Besseli | F::Besselk) {
             return Ok(None);
         }
@@ -364,6 +411,9 @@ impl BesselSeriesContextInternal for crate::Context {
                 .expect("a rule");
             return self.eval_nseries(&r, x, n, logx, &self.zero()).map(Some);
         }
+        if let Some(same) = by_first_kind(self, f, args, x)? {
+            return self.eval_nseries(&same, x, n, logx, cdir).map(Some);
+        }
         if !matches!(f, F::Besselj | F::Bessely | F::Besseli | F::Besselk) {
             return Ok(None);
         }
@@ -379,8 +429,26 @@ impl BesselSeriesContextInternal for crate::Context {
             return Ok(None);
         }
         let two = self.int(2);
-        let r = self.remove_o(&self.eval_nseries(&self.div_(z, &two), x, n, logx, cdir)?);
         let o = self.order_x(&self.pow_(x, n), x)?;
+        // The smallest power of `z` in the function: the error of `z/2` is
+        // multiplied by one power less, and that of its square by itself.
+        let lowest = match f {
+            F::Besselj | F::Besseli => nu.clone(),
+            _ => self.neg_(&self.sf1(F::Abs, nu)),
+        };
+        let more = |power: Expr| -> Result<Expr> {
+            let lost = self.m2(&ex, &power);
+            Ok(if lost.as_number().is_some() && t(&lost, Fact::Positive) {
+                self.a2(n, &self.ceiling_(&lost)?)
+            } else {
+                n.clone()
+            })
+        };
+        let n_argument = more(self.sub_(&self.one(), &lowest))?;
+        let n_square = more(self.neg_(&lowest))?;
+        let r = self.eval_nseries(&self.div_(z, &two), x, &n_argument, logx, cdir)?;
+        let r = self.remove_o(&r);
+        let o_square = self.order_x(&self.pow_(x, &n_square), x)?;
         if is_int_zero(&r) {
             if f == F::Besselk {
                 let s = self.a2(&self.pow_(z, &self.neg_(nu)), &self.pow_(z, nu));
@@ -397,13 +465,14 @@ impl BesselSeriesContextInternal for crate::Context {
         };
         match f {
             F::Besselj | F::Besseli => {
-                let tt = self.bs_trunc(&self.mexpand_(&self.sqr(&r)), &o);
+                let tt = self.bs_trunc(&self.mexpand_(&self.sqr(&r)), &o_square);
                 let mut term = self.div_(
                     &self.pow_(&r, nu),
                     &self.bs_gamma1(&self.a2(nu, &self.one())),
                 );
                 let mut s = vec![term.clone()];
-                let top = (newn(None)? + 1).div_euclid(2);
+                let count = self.to_int(&self.ceiling_(&self.div_(&n_square, &ex))?)?;
+                let top = (count + 1).div_euclid(2);
                 let tk = if f == F::Besselj {
                     self.neg_(&tt)
                 } else {
@@ -419,7 +488,7 @@ impl BesselSeriesContextInternal for crate::Context {
                 Ok(Some(self.a2(&self.add_(s), &o)))
             }
             F::Bessely => self
-                .bessely_nseries(nu, z, &r, &o, newn(None)?, x, n, logx, cdir)
+                .bessely_nseries(nu, z, &r, (&o, &o_square), newn(None)?, x, n, logx, cdir)
                 .map(Some),
             _ => {
                 if t(nu, Fact::Integer) {
@@ -493,7 +562,7 @@ impl BesselSeriesContextInternal for crate::Context {
         nu: &Expr,
         z: &Expr,
         r: &Expr,
-        o: &Expr,
+        (o, o_square): (&Expr, &Expr),
         newn: i64,
         x: &Expr,
         n: &Expr,
@@ -508,7 +577,7 @@ impl BesselSeriesContextInternal for crate::Context {
             &bn,
         );
         let a = self.eval_nseries(&lg, x, n, logx, cdir)?;
-        let tt = self.bs_trunc(&self.mexpand_(&self.sqr(r)), o);
+        let tt = self.bs_trunc(&self.mexpand_(&self.sqr(r)), o_square);
         let mut b = vec![];
         let k_nu = self.bs_pos_order(nu)?;
         if k_nu > 0 {
@@ -546,7 +615,10 @@ impl BesselSeriesContextInternal for crate::Context {
             );
             c.push(self.m2(&p, &d));
         }
-        Ok(self.sub_(&self.sub_(&a, &self.add_(b)), &self.add_(c)))
+        Ok(self.a2(
+            &self.sub_(&self.sub_(&a, &self.add_(b)), &self.add_(c)),
+            o,
+        ))
     }
     #[allow(clippy::too_many_arguments)]
     fn besselk_int_nseries(

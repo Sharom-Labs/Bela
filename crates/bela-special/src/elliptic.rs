@@ -489,6 +489,9 @@ impl EllipticContextInternal for crate::Context {
         n: &Expr,
         logx: Logx,
     ) -> Result<Option<Expr>> {
+        if a.len() == 2 && matches!(f, Func::EllipticF | Func::EllipticE) {
+            return incomplete_nseries(self, f, a, x, n, logx);
+        }
         if !(f == Func::EllipticK || (f == Func::EllipticE && a.len() == 1)) {
             return Ok(None);
         }
@@ -498,4 +501,67 @@ impl EllipticContextInternal for crate::Context {
         let s = self.eval_nseries(&h, x, n, logx, &self.zero())?;
         Ok(Some(self.hyperexpand_(&s)))
     }
+}
+
+/// `F(z, m)` and `E(z, m)` for a constant `z` as a series in `m`: at 0 the
+/// binomial series of the integrand by terms, whose derivatives have a
+/// removable singularity there. `None` for the general method.
+fn incomplete_nseries(
+    c: &crate::Context,
+    f: Func,
+    a: &[Expr],
+    x: &Expr,
+    n: &Expr,
+    logx: Logx,
+) -> Result<Option<Expr>> {
+    let (z, m) = (&a[0], &a[1]);
+    if c.free_symbols(z).contains(x) {
+        return Ok(None);
+    }
+    let at = c.limit(m, x, &c.zero(), "+")?;
+    if !at.is_zero() && !at.is_one() {
+        return Ok(None);
+    }
+    let rest = c.order_x(&c.pow_(x, n), x)?;
+    let count = c.to_int(n)?;
+    if at.is_one() {
+        // Its derivatives at 1 are not known in closed form here.
+        let cut = c.sub_(&c.sqr(&c.sf1(Func::Sin, z)), &c.one());
+        if count > 1 || facts(&cut).zero() != Some(false) {
+            return Err(crate::build::expr_series_support::pole(format!(
+                "Cannot expand {} around 0",
+                c.sf2(f, z, m)
+            )));
+        }
+        return Ok(Some(c.a2(&c.sf2(f, z, &c.one()), &rest)));
+    }
+    let (_, exponent) = c.leadterm(m, x, None, &c.zero())?;
+    if facts(&exponent).positive() != Some(true) {
+        return Ok(None);
+    }
+    let count = c.to_int(&c.ceiling_(&c.div_(n, &exponent))?)?;
+    let (sine, cosine) = (c.sf1(Func::Sin, z), c.sf1(Func::Cos, z));
+    let half = c.ratq(if f == Func::EllipticF { 1 } else { -1 }, 2);
+    // The integral of sin(t)**(2*k) from 0 to z.
+    let mut integral = z.clone();
+    let mut terms = vec![];
+    for k in 0..count {
+        if k > 0 {
+            let part = c.m2(&c.pow_(&sine, &c.int(2 * k - 1)), &cosine);
+            integral = c.expand_(&c.div_(
+                &c.sub_(&c.m2(&c.int(2 * k - 1), &integral), &part),
+                &c.int(2 * k),
+            ));
+        }
+        terms.push(c.div_(
+            &c.mul_(vec![
+                c.sf2(Func::RisingFactorial, &half, &c.int(k)),
+                integral.clone(),
+                c.pow_(m, &c.int(k)),
+            ]),
+            &c.fact_int(k),
+        ));
+    }
+    let sum = c.eval_nseries(&c.add_(terms), x, n, logx, &c.zero())?;
+    Ok(Some(c.a2(&sum, &rest)))
 }
