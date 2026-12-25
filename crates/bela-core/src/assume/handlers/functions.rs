@@ -355,7 +355,9 @@ pub(super) fn function(e: &Expr, func: Func, args: &[Expr], f: Fact) -> R {
         (Func::Acosh, Fact::ExtendedReal) => fuzzy_and([
             is(a, Fact::ExtendedReal),
             is(&c.sub_(a, &c.one()), Fact::ExtendedNonnegative),
-        ]),
+        ])
+        // acosh(-oo) is oo.
+        .filter(|known| *known || !may_be_infinite(a)),
         (Func::Acosh, Fact::Zero) => t(&c.sub_(a, &c.one()), Fact::Zero).then_some(true),
         (Func::Atanh, Fact::ExtendedReal) => fuzzy_and([
             is(a, Fact::ExtendedReal),
@@ -489,7 +491,10 @@ pub(super) fn function(e: &Expr, func: Func, args: &[Expr], f: Fact) -> R {
         (Func::Re, Fact::Zero) => fuzzy_or([is(a, Fact::Imaginary), is(a, Fact::Zero)])
             .filter(|known| *known || !may_be_infinite(a)),
         (Func::Im, Fact::Zero) => is(a, Fact::ExtendedReal),
-        (Func::Sign, Fact::Imaginary) => is(a, Fact::Imaginary),
+        // sign(oo*I) is I, and oo*I is not `Imaginary`.
+        (Func::Sign, Fact::Imaginary) => {
+            is(a, Fact::Imaginary).filter(|known| *known || !may_be_infinite(a))
+        }
         (Func::Sign, Fact::Integer) => is(a, Fact::ExtendedReal),
         (Func::Sign, Fact::Nonnegative) => t(a, Fact::Nonnegative).then_some(true),
         (Func::Sign, Fact::Nonpositive) => t(a, Fact::Nonpositive).then_some(true),
