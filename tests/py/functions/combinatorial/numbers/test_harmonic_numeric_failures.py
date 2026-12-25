@@ -33,11 +33,16 @@ def test_harmonic_numeric_failures(argument, order, operation):
         except Exception as error:  # noqa: BLE001 - compare the error
             return type(error).__name__, str(error)
 
-    if operation == "Ne(0,{e})" and (argument == "zoo" or order == "zoo"):
+    expected = run(sympy)
+    if (
+        operation == "Ne(0,{e})"
+        and (argument == "zoo" or order == "zoo")
+        and expected == ("ValueError", "cannot convert to mpmath number")
+    ):
         # The symbolic relation does not demand conversion to a backend float.
         # See constructors-give-wrong-values-at-exceptional-numbers.md.
         M = sympy_bela
         h = eval(f"harmonic({argument},{order})", public(M))
-        assert run(M) == M.srepr(M.Ne(0, h, evaluate=False))
-        return
-    assert run(sympy_bela) == run(sympy)
+        assert h.func is M.harmonic
+        expected = M.srepr(M.Ne(0, h, evaluate=False))
+    assert run(sympy_bela) == expected
