@@ -39,6 +39,20 @@ def test_slot_environment_never_joins_a_foreign_jobserver(monkeypatch):
     assert "CARGO_MAKEFLAGS" not in env and "MAKEFLAGS" not in env
 
 
+def test_local_subprocess_receives_budget_and_returns_exit_status(monkeypatch):
+    monkeypatch.setenv("CARGO_BUILD_JOBS", "64")
+    monkeypatch.setenv("BELA_THREADS", "64")
+    command = [
+        sys.executable,
+        "-c",
+        "import os; print(os.environ['CARGO_BUILD_JOBS'], os.environ['BELA_THREADS']); "
+        "raise SystemExit(7)",
+    ]
+    result = slots.run(command, want=1, capture_output=True, text=True)
+    assert result.stdout == "1 1\n"
+    assert result.returncode == 7
+
+
 def test_orphaned_worker_exits():
     import os
     import threading
