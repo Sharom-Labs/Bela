@@ -33,3 +33,14 @@ complement because the distribution has no atoms. Using `exp(-r*z)`
 for an undeclared threshold would give a probability greater than
 one at `z = -1`, while using `0` for the probability below every `z`
 would fail at `z = 1`. Bela retains the support dependence.
+
+
+## Conditioning on a real observation
+
+For independent real normal variables `X` and `Y`, the conditional law of
+`X + Y` given `Y = y` is the law of `X` translated by `y`. Its density at
+`z` is `f_X(z - y)` for real `y`, with the same variance as `X`. The
+upstream `given` example prints this branch alone. Bela prints the reality
+condition explicitly when the observation symbol has no assumptions.
+The zero branch is a zero extension outside the observations of the real
+law, not a conditional probability law there.

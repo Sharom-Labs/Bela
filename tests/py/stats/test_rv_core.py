@@ -279,7 +279,7 @@ def test_symbolic_exponential_threshold_respects_support(assumptions):
 
 
 def test_given_random_variable_freezes_its_observed_value():
-    from sympy_bela.sympy import exp, pi, sqrt, symbols
+    from sympy_bela.sympy import I, exp, pi, sqrt, symbols
     from sympy_bela.sympy.stats import Normal, density
 
     x = Normal("X", 0, 2)
@@ -287,4 +287,10 @@ def test_given_random_variable_freezes_its_observed_value():
     z = symbols("z", real=True)
     # Given Y, X + Y is Gaussian with mean equal to the observed Y and
     # standard deviation 2, not the convolution of the two original laws.
-    assert density(x + y, y)(z) == sqrt(2) * exp(-(z - symbols("Y")) ** 2 / 8) / (4 * sqrt(pi))
+    observed = symbols("Y")
+    result = density(x + y, y)(z)
+    for value in (-2, 0, 3):
+        expected = sqrt(2) * exp(-(z - value) ** 2 / 8) / (4 * sqrt(pi))
+        assert result.subs(observed, value).equals(expected) is True
+    # A nonreal point is not an observation of the real random variable.
+    assert result.subs(observed, I) == 0
