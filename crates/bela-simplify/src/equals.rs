@@ -23,6 +23,7 @@ pub mod full;
 pub mod interval_witness;
 pub mod rational_witness;
 pub mod surds;
+mod witnesses;
 pub use full::EqualsValue;
 
 fn unsupported(m: &str) -> Error {
@@ -108,7 +109,8 @@ fn degree_bound(e: &Expr) -> (Option<u64>, bool) {
 /// methods cannot be added to the kernel's type from this crate).
 pub trait EqualsContext {
     /// `a.equals(b)`: `Some(true)` or `Some(false)` when decided, `None`
-    /// when SymPy returns `None`.
+    /// when SymPy returns `None`. Used by protocols whose next step
+    /// depends on undecidability; public `Expr.equals` can prove more.
     fn equals_run(&self, a: &Expr, b: &Expr) -> Result<Option<bool>>;
     /// The difference `equals` decides about:
     /// `factor_terms(simplify(a - b), radical=True)` (the result of
@@ -224,11 +226,6 @@ impl EqualsContextInternal for crate::Context {
                     return Ok(Some(false));
                 }
             }
-        }
-        // is_comparable is a real-order check. A certified complex component
-        // can prove nonidentity even when neither number can be ordered.
-        if bela_ball_eval::proves_complex_nonzero(&original_diff) {
-            return Ok(Some(false));
         }
         if let Some(value) = self.equals_surd_proof(&diff)? {
             return Ok(Some(value));

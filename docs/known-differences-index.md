@@ -90,6 +90,7 @@ and leave existing names and legacy anchors unchanged.
 - <a id="elliptic-integrals-on-a-branch-cut"></a>[Elliptic integrals on a branch cut](known-differences/elliptic-integrals-on-a-branch-cut.md)
 - <a id="empty-interval-difference-membership-orders-complex-query"></a>[Empty interval difference membership orders a complex query](known-differences/empty-interval-difference-membership-orders-complex-query.md)
 - <a id="equal-domain-elements-compare-unequal"></a>[Equal polynomials and fractions compare as unequal](known-differences/equal-domain-elements-compare-unequal.md)
+- <a id="equals-certified-counterexamples"></a>[`equals` can disprove equality at an admissible point](known-differences/equals-certified-counterexamples.md)
 - <a id="equivalent-closed-forms"></a>[Integrals, products, and solutions in another closed form](known-differences/equivalent-closed-forms.md)
 - <a id="evalf-chop-drops-numbers-inside-the-expression"></a>[`evalf` with `chop` drops small numbers on the way to the result](known-differences/evalf-chop-drops-numbers-inside-the-expression.md)
 - <a id="evalf-gives-numbers-for-divergent-integrals"></a>[`evalf` gives numbers for divergent integrals](known-differences/evalf-gives-numbers-for-divergent-integrals.md)

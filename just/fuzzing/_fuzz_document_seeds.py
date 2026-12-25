@@ -700,6 +700,49 @@ def subsystem_cases(stem):
         yield call("stirling", 7, 0, d=2)
     elif stem == "trigsimp-groebner-leaves-a-symbol-for-i":
         yield call("trigsimp_groebner", E("exp(2*I*x) + exp(-2*I*x)"))
+    elif stem == "collect-splits-a-complex-exponential":
+        yield call("collect", E("x*exp(I*y/2) + x**2"), x)
+    elif stem == "conjugates-move-into-functions-on-their-branch-cuts":
+        yield call("Basic.subs", E("conjugate(loggamma(x))"), x, E("-Rational(1, 2)"))
+    elif stem == "elimination-divides-by-zeros-in-another-form":
+        q = "log(6) - log(2) - log(3)"
+        matrix = E(f"Matrix([[{q},1,2,3],[{q},2,4,7],[0,1,1,5],[0,2,5,9]])")
+        yield call("MatrixBase.inv", matrix)
+    elif stem == "elliptic-integrals-on-a-branch-cut":
+        yield call(
+            "N", E("elliptic_f(asin(Rational(1229, 1000)), Rational(25, 3))"), 15
+        )
+    elif stem == "equals-certified-counterexamples":
+        yield call("Expr.equals", E("sqrt(x**2)"), E("Abs(x)"))
+        yield call("Expr.equals", E("(-1)**E"), E("I"))
+    elif stem == "formal-power-series-contradict-their-function":
+        fps = ST("fps", E("1/(1 - x - x**2)"), x)
+        yield call("_obj_call", fps, T("truncate"), 4)
+    elif stem == "hyperbolic-functions-of-acoth-on-its-cut":
+        yield call("Basic.subs", E("sinh(acoth(x))"), x, E("-Rational(1, 2)"))
+    elif stem == "hyperexpand-exponential-integral-is-complex-for-negative-arguments":
+        expanded = ST("hyperexpand", E("hyper((1, 1), (2, 2), x)"))
+        yield call("Basic.subs", expanded, x, -1)
+    elif stem == "images-of-sets-without-a-simpler-form":
+        yield call("imageset", x, E("sqrt(x)"), E("Interval(-1, 4)"))
+    elif stem == "monotonic-functions-with-a-flat-point":
+        yield call("is_monotonic", E("x**3"), E("S.Reals"), x)
+    elif stem == "set-ends-written-in-two-forms":
+        yield call(
+            "Union",
+            E("Interval.Ropen(0, sqrt(3 + 2*sqrt(2)))"),
+            E("Interval.Lopen(1 + sqrt(2), 5)"),
+        )
+    elif stem == "solveset-leaves-a-refuted-radical-root-undecided":
+        root = E("sqrt(2)*x*sqrt(1/(x + 1)) + (x + 1)*(sqrt(2)*sqrt(1/(x + 1)) - 1)")
+        yield call("solveset", root, x, E("S.Reals"))
+    elif stem == "spherical-bessel-rewrites-have-the-wrong-sign-or-order":
+        rewritten = ST(
+            "Basic.rewrite", E("jn(Symbol('n', integer=True), x)"), T("besselj")
+        )
+        yield call(
+            "Basic.subs", rewritten, [(E("Symbol('n', integer=True)"), 0), (x, -1)]
+        )
 
 
 def doc_cases(root):
@@ -759,7 +802,10 @@ def doc_cases(root):
                 "source": origin,
                 "raw_reference": True,
             }
-        for op, args, kwargs in (*combo24_cases(path.stem), *subsystem_cases(path.stem)):
+        for op, args, kwargs in (
+            *combo24_cases(path.stem),
+            *subsystem_cases(path.stem),
+        ):
             from just.fuzzing._fuzz_table import encode
 
             yield {

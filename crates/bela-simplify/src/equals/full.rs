@@ -42,6 +42,80 @@ pub trait EqualsFullContext {
 
 impl EqualsFullContext for crate::Context {
     fn equals_full_run(&self, a: &Expr, b: &Expr, failing: bool) -> Result<EqualsValue> {
+        let value = self.equals_protocol(a, b, failing)?;
+        Ok(
+            if matches!(value, EqualsValue::Unknown | EqualsValue::Diff(_))
+                && super::witnesses::unequal(self, a, b)
+            {
+                EqualsValue::False
+            } else {
+                value
+            },
+        )
+    }
+
+    fn is_constant_full(
+        &self,
+        e: &Expr,
+        wrt: &[Expr],
+        simplify: bool,
+        failing_number: bool,
+    ) -> Result<Constant> {
+        let value = self.constancy_protocol(e, wrt, simplify, failing_number)?;
+        Ok(
+            if matches!(value, Constant::Unknown | Constant::Failing(_))
+                && super::witnesses::varies(self, e, wrt)
+            {
+                Constant::False
+            } else {
+                value
+            },
+        )
+    }
+}
+
+// Keep the stricter public witness search out of the recursive protocol:
+// independent factor witnesses could belong to different points, and an
+// internal `None` may trigger a callback or a domain-specific fallback.
+pub(crate) trait EqualsFullContextInternal {
+    fn equals_protocol(&self, a: &Expr, b: &Expr, failing: bool) -> Result<EqualsValue>;
+    fn constancy_protocol(
+        &self,
+        e: &Expr,
+        wrt: &[Expr],
+        simplify: bool,
+        failing_number: bool,
+    ) -> Result<Constant>;
+    /// The end of SymPy's `equals` for the difference
+    /// `factor_terms(simplify(a - b), radical=True)` where the native proof
+    /// was unsupported: the self-consistency and `minimal_polynomial`
+    /// proofs of a number are what it could not do, so they leave the
+    /// difference undecided.
+    fn equals_tail(&self, diff: &Expr, failing: bool) -> Result<EqualsValue>;
+    /// The end of SymPy's `Expr.is_constant` past the sampling, which
+    /// bela does not try when a free symbol is not a plain symbol (SymPy
+    /// samples only when every free symbol is of number kind).
+    fn is_constant_by_derivatives(
+        &self,
+        e: &Expr,
+        wrt: &[Expr],
+        simplify: bool,
+        failing_number: bool,
+    ) -> Result<Constant>;
+    /// SymPy's `is_constant` with a noncommutative free symbol: no values
+    /// are substituted (its kind isn't a number kind), and only the
+    /// commutative symbols are differentiated against.
+    fn is_constant_nc(
+        &self,
+        e: &Expr,
+        wrt: &[Expr],
+        simplify: bool,
+        failing_number: bool,
+    ) -> Result<Constant>;
+}
+
+impl EqualsFullContextInternal for crate::Context {
+    fn equals_protocol(&self, a: &Expr, b: &Expr, failing: bool) -> Result<EqualsValue> {
         self.check_all([a, b])?;
         if !Self::is_expr_node(b) {
             return Ok(EqualsValue::False);
@@ -64,7 +138,7 @@ impl EqualsFullContext for crate::Context {
             Err(e) => Err(e),
         }
     }
-    fn is_constant_full(
+    fn constancy_protocol(
         &self,
         e: &Expr,
         wrt: &[Expr],
@@ -116,40 +190,6 @@ impl EqualsFullContext for crate::Context {
             None => self.is_constant_by_derivatives(e, &wrt, simplify, failing_number),
         }
     }
-}
-
-/// `Context` methods of this module (an extension trait: inherent
-/// methods cannot be added to the kernel's type from this crate).
-pub(crate) trait EqualsFullContextInternal {
-    /// The end of SymPy's `equals` for the difference
-    /// `factor_terms(simplify(a - b), radical=True)` where the native proof
-    /// was unsupported: the self-consistency and `minimal_polynomial`
-    /// proofs of a number are what it could not do, so they leave the
-    /// difference undecided.
-    fn equals_tail(&self, diff: &Expr, failing: bool) -> Result<EqualsValue>;
-    /// The end of SymPy's `Expr.is_constant` past the sampling, which
-    /// bela does not try when a free symbol is not a plain symbol (SymPy
-    /// samples only when every free symbol is of number kind).
-    fn is_constant_by_derivatives(
-        &self,
-        e: &Expr,
-        wrt: &[Expr],
-        simplify: bool,
-        failing_number: bool,
-    ) -> Result<Constant>;
-    /// SymPy's `is_constant` with a noncommutative free symbol: no values
-    /// are substituted (its kind isn't a number kind), and only the
-    /// commutative symbols are differentiated against.
-    fn is_constant_nc(
-        &self,
-        e: &Expr,
-        wrt: &[Expr],
-        simplify: bool,
-        failing_number: bool,
-    ) -> Result<Constant>;
-}
-
-impl EqualsFullContextInternal for crate::Context {
     fn equals_tail(&self, diff: &Expr, failing: bool) -> Result<EqualsValue> {
         if is_zero_number(diff) {
             return Ok(EqualsValue::True);
@@ -165,7 +205,7 @@ impl EqualsFullContextInternal for crate::Context {
             let zero = self.zero();
             let mut zs = Vec::with_capacity(factors.len());
             for f in &factors {
-                zs.push(match self.equals_full(f, &zero, false)? {
+                zs.push(match self.equals_protocol(f, &zero, false)? {
                     EqualsValue::True => Some(true),
                     EqualsValue::False => Some(false),
                     _ => None,
@@ -179,7 +219,7 @@ impl EqualsFullContextInternal for crate::Context {
                 });
             }
         }
-        let constant = self.is_constant_full(diff, &[], false, true)?;
+        let constant = self.constancy_protocol(diff, &[], false, true)?;
         match &constant {
             Constant::False => return Ok(EqualsValue::False),
             Constant::Unknown if !is_number(diff) => return Ok(EqualsValue::Unknown),

@@ -16,7 +16,6 @@ CASES = [
     "(cos(x)**2 + sin(x)**2).is_constant()",
     "(x + y - y).is_constant(x)",
     "(x*y/y).is_constant(y)",
-    "(sqrt(x**2) - x).is_constant(simplify=False, failing_number=True)",
     "Integral(x, (x, 1, y)).has_free(x)",
     "Integral(x*y, (x, 1, 2)).has_free(y)",
     "Integral(x*y, (x, 1, 2)).has_free(x*y)",
@@ -58,3 +57,10 @@ def run(M, src):
 @pytest.mark.parametrize("src", CASES)
 def test_is_constant_has_free(src):
     assert run(sympy_bela, src) == run(sympy, src)
+
+
+def test_is_constant_with_counterexample():
+    x = sympy_bela.Symbol("x")
+    e = sympy_bela.sqrt(x**2) - x
+    assert (e.subs(x, 0), e.subs(x, -1)) == (0, 2)
+    assert e.is_constant(simplify=False, failing_number=True) is False

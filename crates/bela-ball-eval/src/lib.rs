@@ -152,17 +152,26 @@ pub fn evaluate_complex_at(
     complex_tree::evaluate(expression, Precision::new(bits)?, bindings, false)
 }
 
-/// Prove that a closed scalar expression does not vanish. Unsupported
-/// expressions and overlapping enclosures leave the result undecided.
-pub fn proves_complex_nonzero(expression: &Expr) -> bool {
-    Precision::new(64)
-        .ok()
-        .and_then(|p| complex_tree::evaluate(expression, p, &[], true).ok())
-        .is_some_and(|v| {
-            [&v.re, &v.im]
-                .into_iter()
-                .any(|part| matches!(ball_sign(part), Ok(Sign::Positive | Sign::Negative)))
-        })
+/// Compare two scalar values at explicit finite bindings. Each tree must
+/// be defined independently, even when subtraction would cancel a pole.
+/// A power on the negative real axis uses its principal value.
+pub fn proves_complex_unequal(
+    a: &Expr,
+    at_a: &[(Expr, ComplexBall)],
+    b: &Expr,
+    at_b: &[(Expr, ComplexBall)],
+) -> bool {
+    let difference = || -> Result<ComplexBall> {
+        let p = Precision::new(64)?;
+        let a = complex_tree::evaluate(a, p, at_a, true)?;
+        let b = complex_tree::evaluate(b, p, at_b, true)?;
+        Ok(a.sub(&b, p)?)
+    };
+    difference().is_ok_and(|v| {
+        [&v.re, &v.im]
+            .into_iter()
+            .any(|part| matches!(ball_sign(part), Ok(Sign::Positive | Sign::Negative)))
+    })
 }
 
 /// Evaluate once at an explicit binary working precision. Unsupported heads,

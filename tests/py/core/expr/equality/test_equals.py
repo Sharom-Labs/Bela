@@ -40,19 +40,8 @@ STABLE = [
     "(log(x**2) - 2*log(x)).equals(0, failing_expression=True)",
     "(log(r**2) - 2*log(r)).equals(0)",
     "(log(x*y) - log(x) - log(y)).equals(0)",
-    "sqrt(x**2).equals(Abs(x))",
-    "(sqrt(x**2) - Abs(x)).equals(0, failing_expression=True)",
     "exp(log(x)).equals(x)",
     "log(exp(x)).equals(x)",
-    "asin(sin(x)).equals(x)",
-    "(re(x) - x).equals(0)",
-    "(conjugate(x) - x).equals(0)",
-    "(Abs(x)**2 - x**2).equals(0)",
-    "(1/x - 1/sqrt(x**2)).equals(0)",
-    "(sqrt(x**4) - x**2).equals(0)",
-    "(sqrt(1/x) - 1/sqrt(x)).equals(0)",
-    "((x**3)**Rational(1, 3) - x).equals(0)",
-    "(sqrt(x**2 + 2*x + 1) - x - 1).equals(0)",
     # True with assumptions
     "sqrt(p**2).equals(p)",
     "(log(p**2) - 2*log(p)).equals(0)",
@@ -81,26 +70,6 @@ STABLE = [
     "(x % y - x).equals(0)",
 ]
 
-# SymPy's result depends on its random draw: False when the random real
-# point shows a difference (e.g. x < 0 for sqrt(x**2) - x), else None
-# (the draw after seed(0)). With several symbols, which symbol gets which
-# draw follows SymPy's set order, which varies with the string hash seed,
-# so those cases are left out.
-RANDOM = [
-    "sqrt(x**2).equals(x)",
-    "(sqrt(x**2) - x).equals(0)",
-    "(sqrt(x**2) - x).equals(0, failing_expression=True)",
-    "(Abs(x) - x).equals(0)",
-    "((x**2)**Rational(1, 2) - x).equals(0)",
-    "(Abs(r) - r).equals(0)",
-    "(sqrt(r**2) - r).equals(0)",
-    "(sqrt(x**2) - x + 1).equals(0)",
-    "(x*(sqrt(x**2) - x)).equals(0)",
-    "((x - 1)*(sqrt(x**2) - x)).equals(0)",
-    "atan(tan(x)).equals(x)",
-]
-
-
 # Expr._random on its own: the first draws after seed(0).
 SAMPLES = [
     "(x**2 + 1)._random()",
@@ -112,7 +81,7 @@ SAMPLES = [
 ]
 
 
-@pytest.mark.parametrize("case", STABLE + RANDOM + SAMPLES)
+@pytest.mark.parametrize("case", STABLE + SAMPLES)
 def test_equals_matches_sympy(case):
     assert run(sympy_bela, case) == run(sympy, case)
 
@@ -123,3 +92,45 @@ def test_is_constant_leaves_random_state_alone():
     before = str((x**2 + 1)._random())
     (sympy_bela.sin(x) ** 2 + sympy_bela.cos(x) ** 2).is_constant()
     assert str((x**2 + 1)._random()) == before
+
+
+# Where the oracle's samples cannot decide, pin the unequal values at an
+# admissible point, including for the failing_expression forms.
+@pytest.mark.parametrize(
+    "lhs, rhs, symbol, point, difference, failing",
+    [
+        ("asin(sin(x))", "x", "x", "pi", "-pi", False),
+        ("atan(tan(x))", "x", "x", "pi", "-pi", False),
+        ("1/x - 1/sqrt(x**2)", "0", "x", "-1", "-2", False),
+        ("sqrt(1/x) - 1/sqrt(x)", "0", "x", "-1", "2*I", False),
+        ("sqrt(x**2 + 2*x + 1) - x - 1", "0", "x", "-2", "2", False),
+        ("sqrt(x**2)", "Abs(x)", "x", "I", "I - 1", False),
+        ("sqrt(x**2) - Abs(x)", "0", "x", "I", "I - 1", True),
+        ("re(x) - x", "0", "x", "I", "-I", False),
+        ("conjugate(x) - x", "0", "x", "I", "-2*I", False),
+        ("Abs(x)**2 - x**2", "0", "x", "I", "2", False),
+        ("sqrt(x**4) - x**2", "0", "x", "I", "2", False),
+        ("(x**3)**Rational(1, 3) - x", "0", "x", "-1", "(3 + I*sqrt(3))/2", False),
+        ("sqrt(x**2)", "x", "x", "-1", "2", False),
+        ("sqrt(x**2) - x", "0", "x", "-1", "2", False),
+        ("sqrt(x**2) - x", "0", "x", "-1", "2", True),
+        ("Abs(x) - x", "0", "x", "-1", "2", False),
+        ("(x**2)**Rational(1, 2) - x", "0", "x", "-1", "2", False),
+        ("Abs(r) - r", "0", "r", "-1", "2", False),
+        ("sqrt(r**2) - r", "0", "r", "-1", "2", False),
+        ("sqrt(x**2) - x + 1", "0", "x", "-1", "3", False),
+        ("x*(sqrt(x**2) - x)", "0", "x", "-1", "-2", False),
+        ("(x - 1)*(sqrt(x**2) - x)", "0", "x", "-1", "-4", False),
+    ],
+)
+def test_equals_with_counterexample(lhs, rhs, symbol, point, difference, failing):
+    ns = NS[sympy_bela]
+    a, b, x, at, want = (
+        sympy_bela.sympify(eval(t, ns)) for t in (lhs, rhs, symbol, point, difference)
+    )
+    assert x.is_real is not True or at.is_real is True
+    left, right = a.subs(x, at), b.subs(x, at)
+    assert left.is_finite is True and right.is_finite is True
+    assert sympy_bela.expand_complex(left - right - want).expand().is_zero is True
+    assert want.is_zero is False
+    assert a.equals(b, failing_expression=failing) is False
