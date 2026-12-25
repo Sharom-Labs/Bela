@@ -9,11 +9,12 @@ mod fixed;
 mod path;
 
 use self::path::{Arguments, continued};
-use super::ctx::{Er, Kw, PrecGuard, R, add_prec, prec, set_prec};
+use super::ctx::{Er, Kw, PrecGuard, R, add_prec, go_on, prec, set_prec};
 use super::gammaprod::gammaprod;
 use super::hyper::hyper;
 use super::value::V;
 use super::wrapped;
+use crate::mpf::MpError;
 
 /// `ctx.hyper2d({'m+n': [a], 'm': [b1], 'n': [b2]}, {'m+n': [c]}, x, y)`.
 fn hyper2d_f1(a: &V, b1: &V, b2: &V, c: &V, x: &V, y: &V) -> R<V> {
@@ -155,25 +156,34 @@ fn checked(f: &Arguments) -> R<V> {
     let near = |x: &V| (-(1 - x).magf()).clamp(0.0, 2000.0) as i64;
     let close = near(&f.x).max(near(&f.y));
     let _g = PrecGuard::new();
+    // `None` where the bits do not even tell the points on the way apart.
+    let value = |bits: i64| -> R<Option<V>> {
+        set_prec(bits);
+        match once(f) {
+            Ok(v) if v.isnan() || v.isinf() => Ok(None),
+            Err(Er::NoConv(_) | Er::Mp(MpError::ZeroDivision)) => go_on().map(|()| None),
+            value => value.map(Some),
+        }
+    };
     let mut short_bits = SHORT + close;
-    set_prec(short_bits);
-    let mut short = once(f)?;
+    let mut short = value(short_bits)?;
     let mut guard = 24 + close;
     for _ in 0..6 {
         let bits = target + guard;
-        set_prec(bits);
-        let long = once(f)?;
-        if long.isnan() || long.isinf() {
-            break;
-        }
-        let lost = short_bits as f64 - agreement(&short, &long);
-        if lost + 6.0 <= guard as f64 {
+        let long = value(bits)?;
+        let lost = match (&short, &long) {
+            (Some(short), Some(long)) => short_bits as f64 - agreement(short, long),
+            _ => f64::INFINITY,
+        };
+        if lost + 6.0 <= guard as f64
+            && let Some(long) = long
+        {
             return Ok(long);
         }
         guard = if lost < short_bits as f64 - 8.0 {
             lost as i64 + 16
         } else {
-            4 * guard + target
+            2 * guard + 64
         };
         (short, short_bits) = (long, bits);
     }
