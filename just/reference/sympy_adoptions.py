@@ -132,6 +132,16 @@ ADDED_ASSERTIONS = {
 NSIMPLIFY_TIGHT_CASES = ((40, False, "0"), (40, True, "1"), (100, True, None))
 
 TEST_EDITS = {
+    # evalf-chop-drops-numbers-inside-the-expression.md: the logarithm of a
+    # positive number near 1e-88 is finite; without chop SymPy gives this, too.
+    "core/tests/test_evalf.py": {
+        "test_evalf_bugs": [
+            (
+                ").evalf(15, chop=True)) == '-oo'",
+                ").evalf(15, chop=True)) == '-202.732554054082'",
+            ),
+        ],
+    },
     # formal-power-series-contradict-their-function.md: x**(n - 2)*sin(x) has
     # the term -x**(n + 1)/6, which SymPy adds to the power two above.
     "series/tests/test_formal.py": {

@@ -49,7 +49,7 @@ impl Evaluator<'_> {
         self.check_owned(x)
             .map_err(|_| EvalfError::Value("an expression of another context".into()))?;
         let mut o = opts(options);
-        match self.evalf_(x, prec, &mut o).map_err(fail)? {
+        match self.evalf_result(x, prec, &mut o).map_err(fail)? {
             Res::Zoo => Ok(EvalfQuad::Zoo),
             Res::Val(q) => Ok(EvalfQuad::Parts(parts(q.re, q.im, q.re_acc, q.im_acc))),
         }

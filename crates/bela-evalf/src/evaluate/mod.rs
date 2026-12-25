@@ -31,7 +31,7 @@ mod summation;
 mod unit_modulus;
 use precision::{
     accuracy_bound, carried_accuracy, chop_parts, complex_accuracy, evalf_workprec, fastlog,
-    finalize_complex, is_inf_nan, precision_exhausted,
+    finalize_complex, is_inf_nan, precision_exhausted, unknown_above,
 };
 
 mod mpmath;
@@ -85,6 +85,9 @@ mod codegen_mp;
 const FAST: Rnd = Rnd::Down;
 /// `math.log2(10)`.
 const LG10: f64 = std::f64::consts::LOG2_10;
+/// `chop` asks for at most so many more bits to tell a part from zero: beside
+/// `exp(10**9)` a sum that cancels stays a part without digits.
+const MOST_MISSING_BITS: i64 = 10_000;
 // Bits requested beyond the precision of the returned Float components.
 const OUTPUT_GUARD_BITS: i64 = 4;
 
@@ -375,7 +378,7 @@ impl Evaluator<'_> {
             integrand: false,
             fallback: false,
         };
-        let result = match self.evalf_(e, prec + OUTPUT_GUARD_BITS, &mut o) {
+        let result = match self.evalf_result(e, prec + OUTPUT_GUARD_BITS, &mut o) {
             Ok(r) => r,
             Err(Fail::Err(err)) => return Err(err),
             Err(Fail::NotImpl) => {
@@ -389,7 +392,7 @@ impl Evaluator<'_> {
                 if !is_number(&v) {
                     return Ok(v);
                 }
-                match self.evalf_(&v, prec, &mut o) {
+                match self.evalf_result(&v, prec, &mut o) {
                     Ok(r) => r,
                     Err(Fail::NotImpl) => return Ok(v),
                     Err(Fail::Err(err)) => return Err(err),
@@ -481,6 +484,50 @@ impl Evaluator<'_> {
         x
     }
 
+    /// `evalf(x, prec, options)`, with `chop` for the result only. In a part of
+    /// `x` a small number says nothing about the size of the result:
+    /// `10**20*(1/10**20)`, or a term of a sum with a factor `1/10**20`.
+    fn evalf_result(self, x: &Expr, prec: i64, o: &mut Opts) -> R {
+        let Some(chop) = o.chop else {
+            return self.evalf_(x, prec, o);
+        };
+        let threshold = match chop {
+            Chop::Tol(t) => {
+                let p = (-3.321 * t.log10() + 2.5).round() as i64;
+                if p == 3 { 2 } else { p }
+            }
+            _ => prec,
+        };
+        let strict = std::mem::replace(&mut o.strict, false);
+        let maxprec = o.maxprec;
+        let mut result = self.evalf_(x, prec, o);
+        // A part with hardly a correct bit that is too large to drop: only more
+        // precision shows whether it is zero.
+        for _ in 0..3 {
+            let Ok(r) = &result else { break };
+            let missing = unknown_above(r, threshold);
+            if !(1..=MOST_MISSING_BITS).contains(&missing) {
+                break;
+            }
+            let more = maxprec
+                .unwrap_or(DEFAULT_MAXPREC)
+                .max(o.maxprec())
+                .saturating_add(missing)
+                .saturating_add(prec);
+            if evalf_ceiling::past_precision_ceiling(more) {
+                break;
+            }
+            o.maxprec = Some(more);
+            result = self.evalf_(x, prec, o);
+        }
+        (o.strict, o.maxprec) = (strict, maxprec);
+        let r = chop_parts(result?, threshold);
+        if strict && complex_accuracy(&r) < prec {
+            return Err(precision_exhausted(x).into());
+        }
+        Ok(r)
+    }
+
     /// `evalf(x, prec, options)`.
     fn evalf_(self, x: &Expr, prec: i64, o: &mut Opts) -> R {
         kernel::recursion::nested(|| self.evalf_guarded(x, prec, o)).unwrap_or_else(|e| {
@@ -521,19 +568,6 @@ impl Evaluator<'_> {
         let r = match self.evalf_table(x, prec, o) {
             Some(r) => r?,
             None => self.evalf_fallback(x, prec, o)?,
-        };
-        let r = match o.chop {
-            Some(chop) => {
-                let chop_prec = match chop {
-                    Chop::Tol(t) => {
-                        let p = (-3.321 * t.log10() + 2.5).round() as i64;
-                        if p == 3 { 2 } else { p }
-                    }
-                    _ => prec,
-                };
-                chop_parts(r, chop_prec)
-            }
-            None => r,
         };
         if o.strict && complex_accuracy(&r) < prec {
             return Err(precision_exhausted(x).into());

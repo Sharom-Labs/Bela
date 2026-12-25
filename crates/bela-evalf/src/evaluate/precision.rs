@@ -111,6 +111,19 @@ pub(super) fn is_inf_nan(m: &Mpf) -> bool {
     m.is_special()
 }
 
+/// How many bits a part of `r` with hardly a correct one is above the size that
+/// `chop_parts` drops.
+pub(super) fn unknown_above(r: &Res, prec: i64) -> i64 {
+    let Res::Val(q) = r else { return 0 };
+    let above = |m: &Option<Mpf>, acc: i64| match m {
+        Some(m) if acc <= OUTPUT_GUARD_BITS && !is_inf_nan(m) && !m.is_zero() => {
+            accuracy_bound(&(fastlog(Some(m)) + prec))
+        }
+        _ => 0,
+    };
+    above(&q.re, q.re_acc).max(above(&q.im, q.im_acc))
+}
+
 pub(super) fn chop_parts(r: Res, prec: i64) -> Res {
     let Res::Val(mut q) = r else { return r };
     let p = bela_mp::exponent::Exponent::from(prec);

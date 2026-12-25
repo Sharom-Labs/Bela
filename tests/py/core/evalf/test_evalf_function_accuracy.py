@@ -261,9 +261,10 @@ def test_log_of_a_float_one():
     assert str(log(Float("-1.0"), evaluate=False).evalf()) == "3.14159265358979*I"
 
 
-def test_log_of_an_argument_chopped_to_zero():
+def test_log_of_a_small_argument_with_chop():
+    # The argument is small, but the result isn't.
     small = Rational(3, 10**89)
-    assert log(small).evalf(chop=True) == -oo
+    assert log(small).evalf(chop=True) == log(small).evalf()
     assert str(log(small).evalf()) == str((log(3) - 89 * log(10)).evalf())
 
 
