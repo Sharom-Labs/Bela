@@ -207,7 +207,9 @@ method!(
     [pos("points", Ty::Any)],
     |ctx, a| {
         let st = this(ctx, a)?;
-        let points = usize_list(ctx, &a.value(1))?;
+        // Reading the argument may need this very group (`G.minimal_block(G)`).
+        let degree = st.borrow().g.degree;
+        let points = points_below(ctx, &a.value(1), degree)?;
         Ok(opt_list(st.borrow_mut().g.minimal_block(&points)))
     }
 );

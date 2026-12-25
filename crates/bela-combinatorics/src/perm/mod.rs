@@ -41,6 +41,14 @@ pub fn try_rmuln(perms: &[&[usize]]) -> Option<Af> {
         .collect()
 }
 
+/// `a` and `b` as permutations of the same points: those past the end of the
+/// shorter one are fixed.
+pub fn same_degree(a: &[usize], b: &[usize]) -> (Af, Af) {
+    let n = a.len().max(b.len());
+    let extend = |p: &[usize]| p.iter().copied().chain(p.len()..n).collect();
+    (extend(a), extend(b))
+}
+
 /// `_af_invert`.
 pub fn invert(a: &[usize]) -> Af {
     let mut inv = vec![0; a.len()];
@@ -68,6 +76,31 @@ pub fn pow(a: &[usize], n: i64) -> Af {
         n >>= 1;
         if n > 0 {
             base = rmul(&base, &base);
+        }
+    }
+    b
+}
+
+/// `_af_pow(a, n)` for an exponent of any size, cycle by cycle.
+pub fn pow_big(a: &[usize], n: &num_bigint::BigInt) -> Af {
+    use num_integer::Integer as _;
+    use num_traits::ToPrimitive as _;
+    let mut b: Af = (0..a.len()).collect();
+    let mut seen = vec![false; a.len()];
+    for start in 0..a.len() {
+        let mut cycle = vec![];
+        let mut i = start;
+        while !seen[i] {
+            seen[i] = true;
+            cycle.push(i);
+            i = a[i];
+        }
+        if cycle.len() > 1 {
+            let shift = n.mod_floor(&cycle.len().into()).to_usize();
+            let shift = shift.expect("less than the length of the cycle");
+            for (k, &i) in cycle.iter().enumerate() {
+                b[i] = cycle[(k + shift) % cycle.len()];
+            }
         }
     }
     b

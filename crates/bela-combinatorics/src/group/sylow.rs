@@ -32,7 +32,7 @@ fn order_of(g: &[usize]) -> BigInt {
 }
 
 fn pow_big(g: &[usize], e: &BigInt) -> Af {
-    perm::pow(g, e.to_i64().unwrap_or(0))
+    perm::pow_big(g, e)
 }
 
 impl PermGroup {

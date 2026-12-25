@@ -28,6 +28,9 @@ impl TransportError for std::num::TryFromIntError {
 impl TransportError for bela_combinatorics::Error {
     fn native(self) -> crate::NativeError {
         use bela_combinatorics::ErrorKind;
+        if let Some(stop) = crate::rewriting::stopped_by(&self) {
+            return stop.into();
+        }
         if let Some(s) = self.message.strip_prefix("KeyError: ") {
             // Coset/subgroup-word keys are integer labels, not text. Retain
             // their type so Python and C print KeyError(2) rather than ('2').

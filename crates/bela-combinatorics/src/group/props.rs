@@ -99,7 +99,7 @@ impl PermGroup {
             return Ok(false);
         }
         let (ds, dg) = (self.degree, gr.degree);
-        if self.is_trivial() && (ds == dg || !strict) {
+        if self.is_trivial() {
             return Ok(true);
         }
         if gr.is_abelian == Some(true) {
@@ -107,7 +107,7 @@ impl PermGroup {
         }
         let mut new_self = PermGroup::from_gens(self.gens.clone());
         let mut other_gens = gr.gens.clone();
-        if !strict && ds != dg {
+        if ds != dg {
             if ds < dg {
                 let mut g = new_self.gens.clone();
                 g.push(perm::identity(dg));
@@ -139,7 +139,8 @@ impl PermGroup {
             if let Some(t) = self.is_transitive {
                 return t;
             }
-            let ans = orbits::orbit(self.degree, &self.gens, 0).len() == self.degree;
+            let ans =
+                self.degree == 0 || orbits::orbit(self.degree, &self.gens, 0).len() == self.degree;
             self.is_transitive = Some(ans);
             return ans;
         }

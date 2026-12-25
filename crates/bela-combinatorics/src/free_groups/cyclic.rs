@@ -123,6 +123,9 @@ impl Word {
             return true;
         }
         let l = other.len();
+        if l == 0 {
+            return false;
+        }
         if l == 1 {
             let gens = self.contains_generators();
             let og = other.0[0].0;

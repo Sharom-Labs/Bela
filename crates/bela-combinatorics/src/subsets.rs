@@ -50,6 +50,9 @@ pub fn iterate_binary(indices: &[usize], n: usize, k: &BigInt) -> Vec<usize> {
 
 /// `next_lexicographic()`.
 pub fn next_lexicographic(indices: &[usize], n: usize) -> Vec<usize> {
+    if n == 0 {
+        return vec![];
+    }
     let mut idx = indices.to_vec();
     let remove = |idx: &mut Vec<usize>, x: usize| {
         if let Some(p) = idx.iter().position(|&y| y == x) {
@@ -83,6 +86,9 @@ pub fn next_lexicographic(indices: &[usize], n: usize) -> Vec<usize> {
 
 /// `prev_lexicographic()`.
 pub fn prev_lexicographic(indices: &[usize], n: usize) -> Vec<usize> {
+    if n == 0 {
+        return vec![];
+    }
     let mut idx = indices.to_vec();
     let has = |idx: &Vec<usize>, x: isize| x >= 0 && idx.contains(&(x as usize));
     let mut i = n as isize - 1;

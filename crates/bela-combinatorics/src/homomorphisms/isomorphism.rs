@@ -2,7 +2,7 @@
 
 use num_integer::Integer as _;
 
-use super::{Groups, Hom, HomCheck, Kind, OrderVal, homomorphism, invert, is_isomorphism};
+use super::{Groups, Hom, HomCheck, Kind, OrderVal, apply, homomorphism, invert, is_isomorphism};
 use crate::{Error, Result};
 
 /// The k-permutations of `0..n` in `itertools.permutations` order.
@@ -106,8 +106,34 @@ pub fn group_isomorphism<S: Groups>(
     // generator (`dict(zip(gens, images))`), whatever the images are.
     // (Prepared at the first candidate, where the source first reads them.)
     let mut prepared: Option<(HomCheck<S>, Vec<Option<usize>>)> = None;
-    for subset in permutations(tgens.len(), gens.len()) {
-        let mut images: Vec<S::E> = subset.iter().map(|&i| tgens[i].clone()).collect();
+    // Different elements have different images, and generators that are equal
+    // in the group have the same one.
+    let mut in_perm = if s.kind(&g)? == Kind::Fp {
+        Some(s.to_perm_group(&g)?.1)
+    } else {
+        None
+    };
+    let mut distinct: Vec<S::E> = vec![];
+    let mut class = Vec::with_capacity(gens.len());
+    for x in &gens {
+        let x = match in_perm.as_mut() {
+            Some(t) => apply(s, t, x)?,
+            None => x.clone(),
+        };
+        let mut found = None;
+        for (j, y) in distinct.iter().enumerate() {
+            if s.eq(y, &x)? {
+                found = Some(j);
+                break;
+            }
+        }
+        class.push(found.unwrap_or(distinct.len()));
+        if found.is_none() {
+            distinct.push(x);
+        }
+    }
+    for subset in permutations(tgens.len(), distinct.len()) {
+        let mut images: Vec<S::E> = class.iter().map(|&j| tgens[subset[j]].clone()).collect();
         while images.len() < gens.len() {
             images.push(identity.clone());
         }

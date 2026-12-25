@@ -57,6 +57,7 @@ pub fn low_index_subgroups(
 
 impl Search<'_> {
     fn descendants(&mut self, mut c: CosetTable) -> Result<()> {
+        crate::interrupt::check()?;
         if c.is_complete() {
             for w in &self.r2 {
                 for alpha in c.omega() {

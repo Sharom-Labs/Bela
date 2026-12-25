@@ -164,13 +164,14 @@ method!(
     |ctx, a| {
         let st = this(ctx, a)?;
         let prop_f = a.value(1);
+        let degree = st.borrow().g.degree;
         let base = match a.value(2) {
             Value::None => None,
-            v => Some(usize_list(ctx, &v)?),
+            v => Some(points_below(ctx, &v, degree)?),
         };
         let sg = match a.value(3) {
             Value::None => None,
-            v => Some(afs(ctx, &v)?),
+            v => Some(afs_of_degree(ctx, &v, degree)?),
         };
         let tests_f = match a.value(4) {
             Value::None => None,

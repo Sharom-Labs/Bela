@@ -15,6 +15,7 @@ impl<'a, 'h> Services<'a, 'h> {
     }
     pub fn fail(&mut self, error: CError) -> crate::NativeError {
         if let Some(error) = self.error.take() { return error; }
+        if let Some(stop) = crate::rewriting::stopped_by(&error) { return stop.into(); }
         if let Some(message) = error.message.strip_prefix("RuntimeError: ") { return Error::Runtime(message.into()).into(); }
         match error.kind {
             ErrorKind::Type => Error::Type(error.message),

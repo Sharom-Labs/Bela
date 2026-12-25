@@ -24,6 +24,7 @@ pub mod graycode;
 pub mod group;
 pub mod group_numbers;
 pub mod homomorphisms;
+pub mod interrupt;
 pub mod iterables;
 pub mod partitions;
 pub mod pc_groups;
