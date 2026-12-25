@@ -96,3 +96,14 @@ can move the phase across a zero. For the last argument it moves the
 point across a zero of `Ci` itself. bela accounts for the argument's
 conditioning before taking digits or deciding a branch; the reference
 values are stored in `tests/py/core/evalf/test_evalf_function_accuracy.py`.
+
+
+## A wide exponent is not a license for unbounded reduction
+
+`cosh(exp(Float('1e20')))` and `sinh(-exp(Float('1e20')))` have finite
+mathematical values. But reducing the outer exponential against `log(2)`
+naïvely needs on the order of `10**20 / log(2)` bits of the reduction
+constant (the magnitude of the *inner* exponent's binary exponent).
+SymPy's eager computation raises `OverflowError`. Bela keeps the outer
+function symbolic beyond its existing work budget; it does not turn the
+finite value into `oo` or pretend it has a Float payload.

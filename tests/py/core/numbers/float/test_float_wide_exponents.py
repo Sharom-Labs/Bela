@@ -12,8 +12,6 @@ from module_namespace import public
         "coth(exp_polar(2/Float('1e-20',5)))",
         "tanh(exp(Float('1e20')))",
         "tanh(-exp(Float('1e20')))",
-        "cosh(exp(Float('1e20')))",
-        "sinh(-exp(Float('1e20')))",
         "Integer(2)**exp(Float('2e10')**2)",
         "Integer(2)**exp(Integer(2**64+1)*Float('1.0',30))",
         "Integer(2)**(Float('2e10')**Integer(2**64+1))",
@@ -68,6 +66,21 @@ def test_float_wide_exponent_roundtrip(source, operation, sympy_reference):
         lambda: run(sympy),
     )
     assert run(sympy_bela) == expected, (source, operation)
+
+
+@pytest.mark.parametrize("head,sign", [(sympy_bela.cosh, 1), (sympy_bela.sinh, -1)])
+def test_float_tower_beyond_reduction_budget_stays_symbolic(head, sign):
+    M = sympy_bela
+    argument = M.exp(M.Float("1e20"))
+    value = head(sign * argument)
+    assert value.has(head, argument) and not value.is_Float
+    assert value.evalf(12).has(head)
+    assert (1 + value).has(head)
+    assert str(value) and M.srepr(value)
+    with pytest.raises(AttributeError):
+        _ = value._mpf_
+    with pytest.raises(TypeError):
+        float(value)
 
 
 def test_parse_expr_keeps_the_tiny_float_nonzero():
