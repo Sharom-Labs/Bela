@@ -26,6 +26,10 @@ bela compares each pole (or jump) of the antiderivative with the limits:
 - For symbols without assumptions the value remains the generic one:
   `integrate(1/y, (y, 1, t))` is `log(t)`. Only limits on both sides of a
   number, such as `(-w, w)`, get a condition, `Abs(w) < 1` for the second
-  integral.
+  integral. A pole such as `I*w`, which isn't real for real nonzero `w`, adds
+  no condition to a generic value.
+- The distribution function of a continuous random variable has no condition
+  for a pole at which its density couldn't be integrated: the pole lies
+  outside the support.
 
 Regression: `tests/py/integrals/test_symbolic_limits.py`.

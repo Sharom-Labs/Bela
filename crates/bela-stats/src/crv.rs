@@ -181,7 +181,8 @@ impl CrvContextInternal for crate::Context {
         let z = self.real_dummy("z");
         let left = set.args()[0].clone();
         let dx = self.call_density(&d, std::slice::from_ref(&x))?;
-        let cdf = self.stats_integrate(&dx, &self.tuple_(vec![x, left.clone(), z.clone()]))?;
+        let limit = self.tuple_(vec![x, left.clone(), z.clone()]);
+        let cdf = crate::integration::of_density(|| self.stats_integrate(&dx, &limit))?;
         let cond = self.relational(Compound::GreaterThan, &z, &left)?;
         let pw = self.piecewise_new(vec![(cdf, cond), (self.zero(), self.boolean(true))], true)?;
         self.lambda1(&z, &pw)

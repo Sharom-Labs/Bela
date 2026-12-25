@@ -29,15 +29,17 @@ def quadrature(f, lo, hi):
         (s.sec(y) ** 2, (-w, w), [1, -s.I], [2]),
         (s.tan(y), (0, r), [1, -1], [2, -4]),
         (s.sec(2 * y) ** 2, (0, p), [R(1, 2)], [1, 3]),
+        (1 / (y**2 + t), (0, 1), [2, R(-3, 2), s.I], [R(-1, 2)]),
+        (1 / (y**2 + r), (1, 2), [3, -5, R(-1, 2)], [-2]),
     ],
 )
 def test_value_until_the_pole(f, limits, good, bad):
-    (parameter,) = s.sympify(limits[1]).free_symbols
+    parameter = next(iter((s.sympify(limits[1]) + f).free_symbols - {y}))
     value = s.integrate(f, (y, *limits))
     for v in good:
         lo, hi = (s.sympify(e).subs(parameter, v) for e in limits)
         at = complex(value.subs(parameter, v).n())
-        assert abs(at - quadrature(f, lo, hi)) < 1e-9
+        assert abs(at - quadrature(f.subs(parameter, v), lo, hi)) < 1e-9
     for v in bad:
         assert value.subs(parameter, v).has(s.Integral)
 
@@ -68,3 +70,57 @@ def test_pole_between_limits_of_known_sign():
 )
 def test_no_condition(f, limits, value):
     assert s.integrate(f, (y, *limits)) == value
+
+
+def test_square_root_position():
+    value = s.integrate(1 / (y**2 + t), (y, 0, p))
+    assert value.subs({t: -1, p: 2}).has(s.Integral)
+    for parameters in ({t: 2, p: 3}, {t: -4, p: 1}):
+        at = complex(value.subs(parameters).n())
+        f = 1 / (y**2 + parameters[t])
+        assert abs(at - quadrature(f, 0, parameters[p])) < 1e-9
+
+
+def test_density_has_no_pole_in_its_support():
+    from sympy_bela.sympy.stats import Lomax, Reciprocal, cdf
+
+    assert not cdf(Lomax("X", p, q))(y).has(s.Integral)
+    assert not cdf(Reciprocal("X", a, b))(y).has(s.Integral)
+
+
+@pytest.mark.parametrize("limits", [(0, 1), (1, 2), (-1, 0), (-2, 1)])
+@pytest.mark.parametrize("sign", [1, -1])
+def test_sign_of_the_square_root(limits, sign):
+    f = 1 / (y + sign * s.sqrt(t))
+    value = s.integrate(f, (y, *limits))
+    for at in (R(1, 4), R(9, 4), 9, -1, s.I):
+        pole = -sign * s.sqrt(at)
+        inside = pole.is_real and limits[0] <= pole <= limits[1]
+        there = value.subs(t, at)
+        assert there.has(s.Integral) == bool(inside)
+        if not inside:
+            assert abs(complex(there.n()) - quadrature(f.subs(t, at), *limits)) < 1e-9
+
+
+def test_symbolic_power():
+    f = (1 + y / p) ** (-q - 1)
+    value = s.integrate(f, (y, 0, r))
+    assert value.subs({p: 1, q: 1, r: -2}).has(s.Integral)
+    at = value.subs({p: 2, q: 1, r: -1})
+    assert abs(complex(at.n()) - quadrature(f.subs({p: 2, q: 1}), 0, -1)) < 1e-9
+    assert s.integrate(f, (y, 0, a)) == p / q - p / (q * (1 + a / p) ** q)
+
+
+def test_density_does_not_change_later_integrals():
+    from sympy_bela.sympy.stats import Lomax, cdf
+
+    f = (1 + y / p) ** (-q - 1)
+    before = s.integrate(f, (y, 0, r))
+    cdf(Lomax("X", q, p))
+    assert s.integrate(f, (y, 0, r)) == before
+    assert before.has(s.Integral)
+
+
+def test_imaginary_pole():
+    value = s.integrate(t / (y**2 + t**2), (y, a, b))
+    assert not value.has(s.Integral, s.Piecewise)

@@ -118,6 +118,69 @@ enum Place {
     If(Expr),
 }
 
+/// Whether the set is made of the points `k*n + d` for integers `n`.
+fn is_periodic(set: &Expr) -> bool {
+    let kinds = |kind: Compound| {
+        crate::has_node(
+            set,
+            |n| matches!(n.node(), Node::Compound(k, _) if *k == kind),
+        )
+    };
+    kinds(Compound::ImageSet) && !kinds(Compound::ConditionSet)
+}
+
+/// Expressions with the zeros of the product `zero`: a power with a symbolic
+/// exponent, as `(l + x)**a`, is replaced by its base, which can be solved.
+fn power_bases(c: &crate::Context, zero: &Expr, x: &Expr) -> Vec<Expr> {
+    let base = |factor: &Expr| match factor.node() {
+        Node::Pow([base, power]) if power.as_number().is_none() && !has(power, x) => {
+            Some(base.clone())
+        }
+        _ => None,
+    };
+    let factors = c.make_mul_args(zero);
+    if !factors.iter().any(|factor| base(factor).is_some()) {
+        return vec![zero.clone()];
+    }
+    factors
+        .iter()
+        .filter(|factor| has(factor, x))
+        .map(|factor| base(factor).unwrap_or_else(|| factor.clone()))
+        .collect()
+}
+
+/// Whether `e`, the real or imaginary part of a number, has the angle of a
+/// complex number or a part of a root, as in `re(x*sqrt(-1/x))`.
+fn is_polar(e: &Expr) -> bool {
+    let root = |n: &Expr| matches!(n.node(), Node::Pow([_, p]) if !p.as_number().is_some_and(|q| q.as_integer().is_some()));
+    crate::has_node(e, |n| match n.node() {
+        Node::Func(Func::Atan2 | Func::Arg, _) => true,
+        Node::Func(Func::Re | Func::Im, args) => crate::has_node(&args[0], root),
+        _ => false,
+    })
+}
+
+/// Whether `s` isn't real for nonzero real values of its symbols, as `I*u`:
+/// a generic value doesn't have it between real limits.
+fn off_axis_for_real(c: &crate::Context, s: &Expr) -> Result<bool> {
+    use crate::assume::{Fact, facts};
+    let mut plain = vec![];
+    for u in c.free_symbols(s) {
+        if facts(&u).extended_real().is_none() {
+            let real = c.dummy(None, &[(Fact::Real, true), (Fact::Zero, false)], None)?;
+            plain.push((u, real));
+        }
+    }
+    if plain.is_empty() {
+        return Ok(false);
+    }
+    let mut value = s.clone();
+    for (u, real) in &plain {
+        value = c.subs_(&value, u, real)?;
+    }
+    Ok(facts(&value).extended_real() == Some(false))
+}
+
 /// Whether `p` is a negative (`false`) or a positive (`true`) multiple of `q`.
 fn multiple(c: &crate::Context, p: &Expr, q: &Expr) -> Result<Option<bool>> {
     let ratio = c.cancel(&c.div_(p, q), &[])?;
@@ -165,6 +228,68 @@ fn number_between(c: &crate::Context, a: &Expr, b: &Expr) -> Option<Expr> {
     (split(a, b) || split(b, a)).then(|| c.zero())
 }
 
+/// The condition for `s` to lie outside the real segment from `a` to `b`, for
+/// an `s` such as `sqrt(-u)` whose square has simpler parts. Where the sign of
+/// a real `s` isn't known, neither `s` nor `-s` may lie on the segment.
+fn outside_by_square(c: &crate::Context, s: &Expr, a: &Expr, b: &Expr) -> Result<Expr> {
+    let square = c.expand_(&c.mul_(vec![s.clone(), s.clone()]));
+    let (re, im) = (c.re_(&square), c.im_(&square));
+    if is_polar(&re) || is_polar(&im) {
+        return Err(not_impl("no simple condition for a singularity"));
+    }
+    let zero = c.zero();
+    let less = |p: &Expr, q: &Expr| c.relational(Compound::StrictLessThan, p, q);
+    // The segment from `p` to `q` is on one side of the root of `re`.
+    let beside_root = |p: &Expr, q: &Expr| -> Result<Expr> {
+        let (lows, highs) = if c.is_lt(p, q) == Some(true) {
+            (vec![p], vec![q])
+        } else if c.is_lt(q, p) == Some(true) {
+            (vec![q], vec![p])
+        } else {
+            (vec![p, q], vec![p, q])
+        };
+        let (mut below, mut above) = (vec![], vec![]);
+        for e in highs {
+            let smaller = less(&c.pow_(e, &c.int(2)), &re)?;
+            below.push(c.and_or(false, vec![less(e, &zero)?, smaller])?);
+        }
+        for e in lows {
+            above.push(less(&zero, e)?);
+            above.push(less(&re, &c.pow_(e, &c.int(2)))?);
+        }
+        c.and_or(false, vec![c.and_or(true, below)?, c.and_or(true, above)?])
+    };
+    // A real principal square root isn't negative.
+    let half = c.rational(1, 2)?;
+    let (roots, rest): (Vec<_>, Vec<_>) = c
+        .make_mul_args(s)
+        .into_iter()
+        .partition(|t| matches!(t.node(), Node::Pow([_, p]) if *p == half));
+    let scale = c.mul_(rest);
+    let sign = if roots.len() == 1 && crate::assume::is_number(&scale) {
+        crate::assume::facts(&scale)
+            .positive()
+            .filter(|_| crate::assume::facts(&scale).extended_real() == Some(true))
+    } else {
+        None
+    };
+    let mut beside = vec![];
+    if sign != Some(false) {
+        beside.push(beside_root(a, b)?);
+    }
+    if sign != Some(true) {
+        beside.push(beside_root(&c.neg_(a), &c.neg_(b))?);
+    }
+    c.and_or(
+        false,
+        vec![
+            c.relational(Compound::Unequality, &im, &zero)?,
+            less(&re, &zero)?,
+            c.and_or(true, beside)?,
+        ],
+    )
+}
+
 /// The place of `s` against the segment from `a` to `b`. Limits without
 /// assumptions keep the generic value (`log(t)` for `1/y` over `(1, t)`)
 /// unless they show themselves that they lie on both sides of a point:
@@ -189,21 +314,28 @@ fn place(c: &crate::Context, s: &Expr, a: &Expr, b: &Expr) -> Result<Place> {
             None => {}
         }
     }
+    if off_axis_for_real(c, s)? {
+        return Ok(Place::Outside);
+    }
     let real = |e: &Expr| facts(e).extended_real() == Some(true);
     let outside = if real(a) && real(b) {
         let less = |p: &Expr, q: &Expr| c.relational(Compound::StrictLessThan, p, q);
         let no = |e: &Expr| matches!(e.node(), Node::Special(Special::False));
         let (re, im) = (c.re_(s), c.im_(s));
-        let middle = c.expand_(&c.div_(&c.add2_(a, b), &c.int(2)));
-        let mut sides = vec![c.relational(Compound::Unequality, &im, &c.zero())?];
-        // Both limits on one side of `s` put their middle there, too.
-        if !no(&less(&middle, &re)?) {
-            sides.push(c.and_or(true, vec![less(a, &re)?, less(b, &re)?])?);
+        if is_polar(&re) || is_polar(&im) {
+            outside_by_square(c, s, a, b)?
+        } else {
+            let middle = c.expand_(&c.div_(&c.add2_(a, b), &c.int(2)));
+            let mut sides = vec![c.relational(Compound::Unequality, &im, &c.zero())?];
+            // Both limits on one side of `s` put their middle there, too.
+            if !no(&less(&middle, &re)?) {
+                sides.push(c.and_or(true, vec![less(a, &re)?, less(b, &re)?])?);
+            }
+            if !no(&less(&re, &middle)?) {
+                sides.push(c.and_or(true, vec![less(&re, a)?, less(&re, b)?])?);
+            }
+            c.and_or(false, sides)?
         }
-        if !no(&less(&re, &middle)?) {
-            sides.push(c.and_or(true, vec![less(&re, a)?, less(&re, b)?])?);
-        }
-        c.and_or(false, sides)?
     } else if crate::assume::is_number(s)
         && let Some((middle, radius)) = disk(c, a, b)?
     {
@@ -350,6 +482,8 @@ impl IntervalContextInternal for crate::Context {
     ) -> Result<Expr> {
         match self.expr_eval_interval_cond(e, x, a, b)? {
             (value, None) => Ok(value),
+            // Between symbolic limits, the generic value.
+            (value, Some(_)) if ![a, b].into_iter().flatten().all(is_comparable) => Ok(value),
             (_, Some(_)) => Err(not_impl("could not place a singularity against the limits")),
         }
     }
@@ -362,13 +496,15 @@ impl IntervalContextInternal for crate::Context {
     ) -> Result<(Expr, Vec<Expr>)> {
         let (mut jumps, mut conditions) = (vec![], vec![]);
         let mut points: Vec<Expr> = vec![];
-        for zero in self.singular_conditions(e, x)? {
+        let zeros = self.singular_conditions(e, x)?;
+        for zero in zeros.iter().flat_map(|zero| power_bases(self, zero, x)) {
             let Ok(set) = self.solveset_real(&zero, x) else {
                 continue;
             };
             let found = match finite_superset(self, &set) {
                 Some(found) => found,
-                None => self.nearest_crossings(e, x, &set, a, b)?,
+                None if is_periodic(&set) => self.nearest_crossings(e, x, &set, a, b)?,
+                None => continue,
             };
             for s in found {
                 if !has_illegal(&s) && !points.contains(&s) {
@@ -381,10 +517,19 @@ impl IntervalContextInternal for crate::Context {
             if matches!(place, Place::Outside) {
                 continue;
             }
-            let sides = self
-                .one_sided(e, x, &s, false)
-                .and_then(|below| Ok((below, self.one_sided(e, x, &s, true)?)));
+            let below = self.one_sided(e, x, &s, false);
+            let above = self.one_sided(e, x, &s, true);
+            let infinite = [&below, &above]
+                .iter()
+                .any(|side| side.as_ref().is_ok_and(has_illegal));
+            let sides = below.and_then(|below| Ok((below, above?)));
             if matches!(&sides, Ok((below, above)) if below == above && !has_illegal(below)) {
+                continue;
+            }
+            if crate::integration::is_density()
+                && infinite
+                && matches!(place, Place::If(_) | Place::Inside)
+            {
                 continue;
             }
             match place {
@@ -620,6 +765,10 @@ impl IntervalContextInternal for crate::Context {
                     // (`solveset` over the reals may give a point that is
                     // real only for some parameter values).
                     let (re, im) = (self.re_(&s), self.im_(&s));
+                    if is_polar(&re) || is_polar(&im) {
+                        outside.push(outside_by_square(self, &s, a, b)?);
+                        continue;
+                    }
                     let off_axis = self.relational(Compound::Unequality, &im, &self.zero())?;
                     let below = self.relational(Compound::StrictLessThan, &re, lo)?;
                     let above = self.relational(Compound::StrictLessThan, hi, &re)?;
