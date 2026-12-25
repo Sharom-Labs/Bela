@@ -160,8 +160,15 @@ impl PropsContext for crate::Context {
         match k {
             Compound::Interval | Compound::Reals => {
                 let iv = self.iv(s).unwrap();
-                // `end - start` with Python arithmetic, as `Interval._measure`.
-                Ok(self.op_sub(&iv.end, &iv.start))
+                // `end - start` with Python arithmetic, as `Interval._measure`;
+                // zero where symbolic ends may come in the wrong order.
+                let length = self.op_sub(&iv.end, &iv.start);
+                if length.as_number().is_some()
+                    || facts(&length).extended_nonnegative() == Some(true)
+                {
+                    return Ok(length);
+                }
+                Ok(self.func_(Func::Max, vec![self.zero(), length]))
             }
             Compound::FiniteSet | Compound::EmptySet => Ok(self.zero()),
             // ComplexRegion._measure: ProductSet(Reals, Reals).measure
