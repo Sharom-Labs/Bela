@@ -1,10 +1,10 @@
 //! The rotations of `sympy.utilities.iterables`: `rotate_left`,
 //! `rotate_right`, `least_rotation`, `minlex` and `rotations`.
 
+use bela_combinatorics::iterables::sequences;
 use num_bigint::BigInt;
 use num_integer::Integer as _;
 use num_traits::ToPrimitive as _;
-use bela_combinatorics::iterables::sequences;
 
 use super::{Seq, boxed, generator};
 use crate::context::Ctx;
@@ -52,7 +52,7 @@ fn offset(ctx: &Ctx<'_>, y: &Value, n: usize, right: bool) -> Result<i64> {
         let r = ctx.host.rem(ctx.core, y, &Value::Int(n.clone().into()))?;
         if exact_int(&r).is_none() && !ctx.host.has_attr(&r, "__index__") {
             return Err(type_error(
-                "slice indices must be integers or None or have an __index__ method",
+                bela_core::cpython::slice_subscript_type_message(),
             ));
         }
         integer(ctx, &r)?

@@ -56,6 +56,26 @@ macro_rules! methods_3 {
         ) -> Result<bool, NativeError> {
             let target = self.obj(target)?;
             let mapping = self.obj(mapping)?;
+            // Exact dicts can be merged without passing through mapping hooks.
+            // For other objects use the interpreter's {**mapping} opcode: its
+            // handling of AttributeError from keys/subscription changed in 3.15.
+            let mapping = if mapping.is_exact_instance_of::<pyo3::types::PyDict>() {
+                mapping
+            } else {
+                static UNPACK: pyo3::sync::PyOnceLock<Py<PyAny>> = pyo3::sync::PyOnceLock::new();
+                let unpack = UNPACK
+                    .get_or_try_init(self.py, || -> PyResult<Py<PyAny>> {
+                        let module = pyo3::types::PyModule::from_code(
+                            self.py,
+                            c"def unpack(mapping):\n    return {**mapping}\n",
+                            c"<native mapping unpack>",
+                            c"_native_mapping_unpack",
+                        )?;
+                        Ok(module.getattr("unpack")?.unbind())
+                    })
+                    .map_err(py_err)?;
+                unpack.bind(self.py).call1((mapping,)).map_err(py_err)?
+            };
             // SAFETY: obj publishes an engine dictionary as the exact runtime dict;
             // both references remain live. PyDict_Update selects Python's mapping
             // protocol, including dict-subclass iterator fast paths, not pair input.

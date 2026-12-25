@@ -263,13 +263,13 @@ pub fn fixedbosonicbasis_build_particle_locations(c: &Ctx<'_>, a: &Args) -> Resu
             .str_arg(&formatted)
             .expect("str formatting returns str")
     } else {
-        let (argument, extra) = if let Value::Tuple(items) = &levels {
+        let (argument, supplied) = if let Value::Tuple(items) = &levels {
             let first = items.first().ok_or_else(|| {
-                bela_core::Error::Type("not enough arguments for format string".into())
+                bela_core::Error::Type("not enough arguments for format string (got 0)".into())
             })?;
-            (first, items.len() > 1)
+            (first, items.len())
         } else {
-            (&levels, false)
+            (&levels, 1)
         };
         if !matches!(
             argument,
@@ -282,10 +282,10 @@ pub fn fixedbosonicbasis_build_particle_locations(c: &Ctx<'_>, a: &Args) -> Resu
             .into());
         }
         let number = c.host.int(argument)?;
-        if extra {
-            return Err(bela_core::Error::Type(
-                "not all arguments converted during string formatting".into(),
-            )
+        if supplied > 1 {
+            return Err(bela_core::Error::Type(format!(
+                "not all arguments converted during string formatting (required 1, got {supplied})"
+            ))
             .into());
         }
         number.to_string()

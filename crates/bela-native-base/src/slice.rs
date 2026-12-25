@@ -22,10 +22,9 @@ impl Slice {
                 return Ok(Value::None);
             }
             if !ctx.host.supports_index(v)? {
-                return Err(Error::Type(
-                    "slice indices must be integers or None or have an __index__ method".into(),
-                )
-                .into());
+                return Err(
+                    Error::Type(bela_core::cpython::slice_subscript_type_message().into()).into(),
+                );
             }
             Ok(Value::Int(ctx.host.index_integer(v)?))
         };

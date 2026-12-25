@@ -102,8 +102,23 @@ pub fn value_message_for(minor: u8, message: &str) -> String {
     message.into()
 }
 
+/// The error for a sequence subscript with a non-index slice bound.
+/// `slice.indices()` still uses the older spelling even on 3.15.
+pub fn slice_subscript_type_message() -> &'static str {
+    if minor() >= 15 {
+        "slice indices must be integers or have an __index__ method"
+    } else {
+        "slice indices must be integers or None or have an __index__ method"
+    }
+}
+
 /// CPython `3.minor`'s wording of a built-in `TypeError` message.
 pub fn type_message_for(minor: u8, message: &str) -> String {
+    if minor >= 15
+        && let Some((_, kind)) = message.split_once(" argument after * must be an iterable, not ")
+    {
+        return format!("Value after * must be an iterable, not {kind}");
+    }
     if minor <= 12
         && message
             == "The only supported seed types are:\nNone, int, float, str, bytes, and bytearray."

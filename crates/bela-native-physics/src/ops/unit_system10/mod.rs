@@ -409,10 +409,10 @@ pub static EXTEND: Op = Op::method(
         let merged = Value::Shared(dict::new(dict::Flavor::Dict).object());
         // Mapping unpacking uses keys plus subscription, not an iterable of pairs.
         for mapping in [attr::get(c, &this, "_derived_units")?, a.value(6)] {
+            if c.host.unpack_mapping_into(&merged, &mapping)? {
+                continue;
+            }
             let unpack = || -> Result<()> {
-                if c.host.unpack_mapping_into(&merged, &mapping)? {
-                    return Ok(());
-                }
                 let direct = match &mapping {
                     Value::Dict(items) => Some(items.clone()),
                     Value::Shared(owner)

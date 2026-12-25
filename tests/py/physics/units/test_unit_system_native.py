@@ -10,7 +10,12 @@ import pytest
 import sympy
 import sympy_bela.sympy as sympy_bela
 from sympy_bela.sympy import Symbol, cos
-from sympy_bela.sympy.physics.units import Dimension, DimensionSystem, Quantity, UnitSystem
+from sympy_bela.sympy.physics.units import (
+    Dimension,
+    DimensionSystem,
+    Quantity,
+    UnitSystem,
+)
 
 
 def run(M, code):
@@ -306,9 +311,14 @@ def test_extend_rejects_non_mapping_derived_units(lib):
         def __getitem__(self, key):
             raise Missing("subscript callback")
 
-    for mapping in ([], Mapping()):
-        with pytest.raises(TypeError, match="object is not a mapping"):
-            owner.extend([], derived_units=mapping)
+    with pytest.raises(TypeError, match="object is not a mapping"):
+        owner.extend([], derived_units=[])
+    # The caller's Python mapping-unpack protocol governs hook exceptions.
+    with pytest.raises((TypeError, Missing)) as expected:
+        {**Mapping()}
+    with pytest.raises(type(expected.value)) as actual:
+        owner.extend([], derived_units=Mapping())
+    assert str(actual.value) == str(expected.value)
 
 
 def test_empty_default_registry_raises_key_error(monkeypatch):

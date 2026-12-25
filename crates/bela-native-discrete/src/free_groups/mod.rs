@@ -148,9 +148,16 @@ impl FreeGroupValue {
                 "__class__" => Error::Type(
                     "__class__ must be set to a class, not 'FreeGroupElement' object".into(),
                 ),
-                "__weakref__" => Error::Attribute(
-                    "attribute '__weakref__' of 'FreeGroup' objects is not writable".into(),
-                ),
+                "__weakref__" => {
+                    let owner = if bela_core::cpython::minor() >= 15 {
+                        "object"
+                    } else {
+                        "FreeGroup"
+                    };
+                    Error::Attribute(format!(
+                        "attribute '__weakref__' of '{owner}' objects is not writable"
+                    ))
+                }
                 _ => {
                     dtype_shadowed |= name == "dtype";
                     rank_shadowed |= name == "_rank";

@@ -5,7 +5,7 @@ fn tuple_formatting_and_negative_big_ranges() {
     for (levels, expected) in [
         (
             Value::Tuple(vec![]),
-            "not enough arguments for format string",
+            "not enough arguments for format string (got 0)",
         ),
         (
             Value::Tuple(vec![Value::int(2)]),
@@ -13,7 +13,7 @@ fn tuple_formatting_and_negative_big_ranges() {
         ),
         (
             Value::Tuple(vec![Value::int(2), Value::int(3)]),
-            "not all arguments converted during string formatting",
+            "not all arguments converted during string formatting (required 1, got 2)",
         ),
     ] {
         let result = crate::class_identity::Identity::construct(

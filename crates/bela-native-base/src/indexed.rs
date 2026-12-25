@@ -252,8 +252,15 @@ pub fn set_item(c: &Ctx<'_>, value: &mut Value, index: &Value, item: Value) -> R
     }
     if let Value::Slice(slice) = index {
         // CPython validates slice indices before requesting the RHS iterator.
-        slice.indices(c, &BigInt::from(items.len()))?;
-        return Err(Error::Type("must assign iterable to extended slice".into()).into());
+        let slice = slice.unpack(c)?;
+        let single_step =
+            slice.step.is_none() || matches!(&slice.step, Value::Int(n) if n.to_i64() == Some(1));
+        let message = if single_step && c.host.cpython_minor() < 14 {
+            "can only assign an iterable"
+        } else {
+            "must assign iterable to extended slice"
+        };
+        return Err(Error::Type(message.into()).into());
     }
     let (kind, mut n) = match index {
         Value::Int(n) => ("int".to_owned(), n.to_big()),
