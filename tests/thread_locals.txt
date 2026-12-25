@@ -207,3 +207,4 @@ crates/bela-rubi/src/assumed.rs	ASSUMED	setting	recorded only inside a limited s
 crates/bela-rubi/src/integrator.rs	INTERRUPT_AFTER	memo	tests only
 crates/bela-core/src/runtime/interrupt.rs	RAISED	memo	the host is asked on the calling thread only; workers see the region's cancel token
 crates/bela-py/src/nesting.rs	DEPTH	memo	nesting of the containers being converted; back at 0 after each conversion
+crates/bela-native-discrete/src/rewriting/mod.rs	STOPPED	memo	per-call host cancellation error consumed on the same thread when the search stops
