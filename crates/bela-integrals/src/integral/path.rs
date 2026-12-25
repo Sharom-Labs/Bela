@@ -43,6 +43,9 @@ pub(crate) enum Continuation {
     Pieces(Vec<(Expr, Expr, Expr, Expr)>),
     /// The argument of a function with a branch cut could not be followed.
     Unknown,
+    /// The integrand may cross a branch cut of its own, and the
+    /// antiderivative can't be continued past it.
+    Crossing,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -527,12 +530,14 @@ fn own_crossings(
             if nodes.iter().any(|n| has(u, &n.symbol)) {
                 return None;
             }
-            let set = c.solveset_real(&c.im_(u), x).ok()?;
-            let points = match crate::set_node::set_kind(&set) {
-                Some(Compound::FiniteSet) => c.elements(&set).to_vec(),
-                Some(Compound::EmptySet) => vec![],
-                _ => return None,
-            };
+            // On the path the variable is real: `im(exp(I*x))` is `sin(x)`.
+            let t = c
+                .dummy(Some("t"), &[(crate::assume::Fact::Real, true)], None)
+                .ok()?;
+            let im = c.im_(&c.subs_(u, x, &t).ok()?);
+            let range = c.interval(end_a, end_b, false, false).ok()?;
+            let set = crate::ext::solve::solveset(c, &im, &t, &range).ok()?;
+            let points = crate::interval::finite_superset(c, &set)?;
             for s in points {
                 if s == *end_a || s == *end_b {
                     continue;
@@ -566,6 +571,24 @@ fn own_crossings(
         .then_some(found)
 }
 
+/// Whether `anti` is an antiderivative of the principal `f` at a point
+/// between `p` and `q`: that `log(exp(I*x))` has the antiderivative
+/// `I*x**2/2` is true up to `pi` only.
+fn differentiates_back(c: &Context, f: &Expr, anti: &Expr, x: &Expr, p: &Expr, q: &Expr) -> bool {
+    let check = || -> Result<bool> {
+        // Some fraction of the way that is no special point.
+        let part = c.div_(&c.int(37), &c.int(89));
+        let at = c.add2_(p, &c.mul_(vec![part, c.sub_(q, p)]));
+        let slope = c.subs_(&c.diff1(anti, x)?, x, &at)?;
+        let wanted = c.subs_(f, x, &at)?;
+        let value = |e: &Expr| crate::numeric::complex_value_evalf_bounded(c, e, 64);
+        Ok(matches!((value(&slope), value(&wanted)), (Some(s), Some(w))
+            if (s - w).norm() <= 1e-9 * (1.0 + w.norm())))
+    };
+    let agrees = check().unwrap_or(false);
+    crate::build::take_pending_error().is_none() && agrees
+}
+
 /// Follow the antiderivative `anti` of `f` from `a` to `b` (real numbers).
 pub(crate) fn continue_along(
     c: &Context,
@@ -596,18 +619,24 @@ pub(crate) fn continue_along(
     let Some(nodes) = cut_nodes(c, &anti, x)? else {
         return Ok(Continuation::Unknown);
     };
-    if nodes.is_empty() {
+    let own = cut_nodes(c, f, x)?;
+    if nodes.is_empty() && own.as_ref().is_some_and(Vec::is_empty) {
         return Ok(Continuation::Real);
     }
-    let Some(own) = cut_nodes(c, f, x)? else {
-        return Ok(Continuation::Unknown);
+    let Some(own) = own else {
+        return Ok(Continuation::Crossing);
+    };
+    let lost = if own.is_empty() {
+        Continuation::Unknown
+    } else {
+        Continuation::Crossing
     };
     let Ok(precision) = bela_ball::Precision::new(BITS) else {
-        return Ok(Continuation::Unknown);
+        return Ok(lost);
     };
     let ball = |e: &Expr| bela_ball_eval::evaluate_at(e, BITS).ok();
     let (Some(ball_a), Some(ball_b)) = (ball(a), ball(b)) else {
-        return Ok(Continuation::Unknown);
+        return Ok(lost);
     };
     if midpoint(&ball_a) > midpoint(&ball_b) {
         return Ok(match continue_along(c, f, &anti, x, b, a)? {
@@ -632,17 +661,21 @@ pub(crate) fn continue_along(
         precision,
     };
     let Some(mut points) = own_crossings(c, own.nodes, x, (a, &ball_a), (b, &ball_b)) else {
-        return Ok(Continuation::Unknown);
+        return Ok(lost);
     };
     points.insert(0, (a.clone(), ball_a));
     points.push((b.clone(), ball_b));
+    let crossed = points.len() > 2;
     let mut pieces = vec![];
     for w in points.windows(2) {
         let [(p, at_p), (q, at_q)] = w else {
             unreachable!()
         };
+        if crossed && !differentiates_back(c, f, &anti, x, p, q) {
+            return Ok(lost);
+        }
         let Some(piece) = follow_piece(c, &anti, &follower, &own, (p, at_p), (q, at_q))? else {
-            return Ok(Continuation::Unknown);
+            return Ok(lost);
         };
         pieces.push((piece.0, piece.1, p.clone(), q.clone()));
     }

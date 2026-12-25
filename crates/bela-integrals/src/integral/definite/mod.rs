@@ -157,6 +157,54 @@ fn tidy(c: &Context, f: &Expr, value: &Expr) -> Expr {
     }
 }
 
+/// What a quadrature says about a value.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Checked {
+    Confirmed,
+    Refuted,
+    /// The quadrature or the value has no digits to compare.
+    Undecided,
+    /// A parameter, or an infinite value.
+    NotNumeric,
+}
+
+/// Compare `value` with a quadrature of `f` over the range.
+pub(crate) fn compare(
+    c: &Context,
+    f: &Expr,
+    x: &Expr,
+    (a, b): (&Expr, &Expr),
+    value: &Expr,
+) -> Checked {
+    if c.free_symbols(f).iter().any(|s| s != x)
+        || !crate::assume::is_number(a)
+        || !crate::assume::is_number(b)
+        || a == b
+        || illegal(value)
+    {
+        return Checked::NotNumeric;
+    }
+    if bela_mp::mpf::error_maybe_pending() {
+        return Checked::Undecided;
+    }
+    let (low, high, back) = if c.is_lt(b, a) == Some(true) {
+        (b, a, true)
+    } else {
+        (a, b, false)
+    };
+    let integral = quadrature::integral(c, f, x, low, high);
+    let _ = crate::build::take_pending_error();
+    let (Some((integral, size)), Some(z)) = (integral, number(c, value)) else {
+        return Checked::Undecided;
+    };
+    let integral = if back { -integral } else { integral };
+    if quadrature::agrees(z, (integral, size)) {
+        Checked::Confirmed
+    } else {
+        Checked::Refuted
+    }
+}
+
 /// The value of a definite integral by the other methods in a plainer form.
 pub(crate) fn plainer(c: &Context, e: &Expr) -> Result<Expr> {
     with_exponentials(c, &without_polar_arguments(c, e)?)

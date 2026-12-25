@@ -25,6 +25,18 @@ fn not_impl(m: &str) -> Error {
     Error::NotImplemented(m.into())
 }
 
+/// An antiderivative followed along the interval of integration.
+pub(crate) enum Followed {
+    Value(Expr),
+    /// No function of it or of the integrand has a branch cut to cross.
+    Real,
+    /// It may cross a branch cut somewhere: the difference of its values at
+    /// the ends isn't known to be the integral.
+    Unknown,
+    /// So may the integrand: the difference is likely not the integral.
+    Crossing,
+}
+
 /// Finitely many points that include every member of the set `s`, if its
 /// form shows them: `{p} ∩ Reals`, `{p} \ A` and `{p | condition}` all lie in
 /// `{p}`. A superset is enough for singularities: a point that turns out to
@@ -446,8 +458,8 @@ pub(crate) trait IntervalContextInternal {
     /// The limit of `e` at `at` from the right (`plus`) or left.
     fn one_sided(&self, e: &Expr, x: &Expr, at: &Expr, plus: bool) -> Result<Expr>;
     /// The antiderivative `e` of `f` between `a` and `b`, followed across
-    /// the branch cuts of its functions (see `integral::path`); `None` when
-    /// it has none to cross, or they can't be followed.
+    /// the branch cuts of its functions and of those of `f` (see
+    /// `integral::path`).
     fn eval_followed(
         &self,
         f: &Expr,
@@ -455,7 +467,7 @@ pub(crate) trait IntervalContextInternal {
         x: &Expr,
         a: &Expr,
         b: &Expr,
-    ) -> Result<Option<Expr>>;
+    ) -> Result<Followed>;
     /// The zeros in `[min(a, b), max(a, b)]` of the `singular_conditions`
     /// of `e`, in the order of their `FiniteSet`; `None` when
     /// they cannot be determined (`solveset` fails or doesn't give a finite
@@ -665,13 +677,16 @@ impl IntervalContextInternal for crate::Context {
         x: &Expr,
         a: &Expr,
         b: &Expr,
-    ) -> Result<Option<Expr>> {
+    ) -> Result<Followed> {
         use super::integral::path::{Continuation, continue_along};
-        let Continuation::Pieces(pieces) = continue_along(self, f, e, x, a, b)? else {
-            return Ok(None);
+        let pieces = match continue_along(self, f, e, x, a, b)? {
+            Continuation::Pieces(pieces) => pieces,
+            Continuation::Real => return Ok(Followed::Real),
+            Continuation::Unknown => return Ok(Followed::Unknown),
+            Continuation::Crossing => return Ok(Followed::Crossing),
         };
         let Some(points) = self.interval_singularities(e, x, a, b)? else {
-            return Ok(None);
+            return Ok(Followed::Unknown);
         };
         let mut terms = vec![];
         for (left, right, p, q) in pieces {
@@ -681,7 +696,7 @@ impl IntervalContextInternal for crate::Context {
                 match (self.is_lt(lo, s), self.is_lt(s, hi)) {
                     (Some(false), _) | (_, Some(false)) => continue,
                     (Some(true), Some(true)) => {}
-                    _ => return Ok(None),
+                    _ => return Ok(Followed::Unknown),
                 }
                 // Only a pole: the followed function is another one on its
                 // other side, so a finite jump can't be read off.
@@ -689,7 +704,7 @@ impl IntervalContextInternal for crate::Context {
                 let below = self.one_sided(e, x, s, false)?;
                 if above != below || has_illegal(&above) {
                     if !has_illegal(&above) && !has_illegal(&below) {
-                        return Ok(None);
+                        return Ok(Followed::Unknown);
                     }
                     let (first, second) = if forward {
                         (below, above)
@@ -702,7 +717,7 @@ impl IntervalContextInternal for crate::Context {
             terms.push(self.end_value(&right, x, &q, !forward)?);
             terms.push(self.neg_(&self.end_value(&left, x, &p, forward)?));
         }
-        Ok(Some(self.add_(terms)))
+        Ok(Followed::Value(self.add_(terms)))
     }
     fn expr_eval_interval_cond(
         &self,
