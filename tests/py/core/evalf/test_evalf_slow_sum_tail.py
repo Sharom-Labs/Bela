@@ -140,3 +140,12 @@ def test_sum_of_two_poisson_variables_has_the_correct_mass_at_zero():
     actual = density(x + y)(0).evalf(24, strict=True)
     expected = sympy_bela.exp(-9).evalf(38)
     assert abs(actual - expected) < sympy_bela.Rational(1, 10**26)
+
+
+@pytest.mark.parametrize("point", [sympy_bela.S(-1), sympy_bela.S.Half, sympy_bela.S(2)])
+def test_density_of_three_independent_poisson_counts(point):
+    from sympy_bela.sympy.stats import Poisson, density
+
+    a, b, c = (Poisson(name, rate) for name, rate in zip("abc", [1, 2, 3]))
+    expected = 18 * sympy_bela.exp(-6) if point == 2 else sympy_bela.S.Zero
+    assert density(a + b + c)(point) == expected

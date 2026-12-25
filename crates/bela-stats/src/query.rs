@@ -31,6 +31,42 @@ fn density_eq(a: &Density, b: &Density) -> bool {
     }
 }
 
+/// Independent Poisson counts add by multiplying their generating functions.
+/// Use their combined rate instead of expanding a convolution of unbounded
+/// Kronecker-delta sums before the density's argument is even supplied.
+fn poisson_sum_density(cx: &crate::Context, expr: &Expr) -> Result<Option<Expr>> {
+    let Node::Add(terms) = expr.node() else {
+        return Ok(None);
+    };
+    let mut names = std::collections::HashSet::with_capacity(terms.len());
+    let mut rates = Vec::with_capacity(terms.len());
+    for rv in terms.iter() {
+        if !is_random_symbol(rv) || !names.insert(rv_symbol(rv)) {
+            return Ok(None);
+        }
+        let ps = rv_pspace(rv);
+        if class_of(ps) != Some(C::SingleDiscretePSpace) {
+            return Ok(None);
+        }
+        let dist = &ps.args()[1];
+        if class_of(dist) != Some(C::PoissonDistribution) {
+            return Ok(None);
+        }
+        let rate = &dist.args()[0];
+        if is_random(rate) || crate::assume::facts(rate).positive() != Some(true) {
+            return Ok(None);
+        }
+        rates.push(rate.clone());
+    }
+    let dist = cx.stats_new(C::PoissonDistribution, vec![cx.add(rates)?])?;
+    let z = cx.real_dummy("z");
+    let support = cx.set_singleton(Compound::Naturals0);
+    let supported = cx.set_contains(&support, &z)?;
+    let pmf = cx.dist_pdf(&dist, &z)?;
+    let value = cx.piecewise_new(vec![(pmf, supported), (cx.zero(), cx.boolean(true))], true)?;
+    cx.lambda1(&z, &value).map(Some)
+}
+
 #[allow(dead_code)]
 fn is_nan(e: &Expr) -> bool {
     matches!(e.node(), Node::Special(Special::NaN))
@@ -201,6 +237,12 @@ impl QueryContext for crate::Context {
                 }
                 _ => {}
             }
+        }
+        if evaluate
+            && condition.is_none()
+            && let Some(d) = poisson_sum_density(self, &expr)?
+        {
+            return Ok(Density::Expr(d));
         }
         let ps = self.stats_pspace(&expr)?;
         let r = if class_of(&ps) == Some(C::CompoundPSpace) {

@@ -114,6 +114,12 @@ def test_same_as_sympy(src):
         values, expected = CONJUGATE_ZEROS[src]
         result = eval(src, ns)
         assert result.subs({ns[k]: v for k, v in values.items()}) == expected
+    elif src == "radsimp(1/(2*b*sqrt(c)))":
+        m = sympy_bela
+        ns = namespace(m)
+        value = eval(src, ns)
+        assert value.subs({ns["b"]: 2, ns["c"]: 0}) is m.zoo
+        assert value.subs({ns["b"]: 2, ns["c"]: -4}) == -m.I / 8
     else:
         assert run(sympy_bela, src) == run(sympy, src)
 

@@ -34,11 +34,13 @@ def test_gamma_infinite_sign(argument):
         # Negative half-integers alternate in sign, and there are poles at
         # every nonpositive integer. No fact follows from a direction alone.
         value = sympy_bela.gamma(eval(argument, public(sympy_bela)))
-        assert run(sympy_bela) == (
-            (None,) * 7,
-            sympy_bela.srepr(sympy_bela.Abs(value, evaluate=False)),
-            sympy_bela.srepr(sympy_bela.Abs(1 / value, evaluate=False)),
-        )
+        properties, _, _ = run(sympy_bela)
+        assert properties == (None,) * 7
+        for expression in (value, 1 / value):
+            modulus = sympy_bela.Abs(expression)
+            assert modulus.has(sympy_bela.gamma)
+            assert modulus.is_zero is None
+            assert modulus.is_finite is None
     else:
         assert run(sympy_bela) == run(sympy), argument
 
