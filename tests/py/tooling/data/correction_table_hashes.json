@@ -99,7 +99,7 @@
       "('test_meijer_result_polar_projection', '(x+y)*sqrt(x)', 'integrate')",
       "('test_meijer_result_polar_projection', '(x+y)*sqrt(x)', 'meijerint_indefinite')"
     ],
-    "sha256": "dc746492b91c4544c763090ba06758054147283c4a641c2a86d5336fb044f1cb"
+    "sha256": "294690ae33aa92d8860924ab5955af5727a49dfea03a41536c4f5a85c4b5a788"
   },
   "DROPPED_PIECE": {
     "keys": [
