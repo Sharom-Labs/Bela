@@ -30,7 +30,6 @@ be zero, so either reconstruction would force `B[1,0] = 0`, contrary to
 non-factors. It does not silently pivot, return a block LDL, or relax
 positive-definiteness checks in the Hermitian path.
 
-
 ## Inversion modulo one
 
 For `M.inv_mod(1)`, all entries in `Z/1Z` are zero, and the identity
