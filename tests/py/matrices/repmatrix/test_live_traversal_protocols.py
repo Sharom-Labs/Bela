@@ -101,3 +101,18 @@ def test_live_iterator_follows_dictionary_growth_boundary(size):
         assert [next(values) for _ in range(5)] == [2, 3, 4, 5, 6]
         with pytest.raises(RuntimeError, match="dictionary keys changed"):
             next(values)
+
+
+def test_matrix_equality_preserves_callback_after_undecided_entry():
+    class ComparisonFailed(Exception):
+        pass
+
+    class Entry(sr.Function):
+        def equals(self, other, failing_expression=False):
+            raise ComparisonFailed("second coefficient")
+
+    x = sr.Symbol("x")
+    first, other = sr.sqrt(x**2), sr.Abs(x)
+    assert first.equals(other) is False
+    with pytest.raises(ComparisonFailed, match="second coefficient"):
+        sr.Matrix([[first, Entry(x)]]).equals(sr.Matrix([[other, 0]]))

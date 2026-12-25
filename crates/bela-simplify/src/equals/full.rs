@@ -74,6 +74,18 @@ impl EqualsFullContext for crate::Context {
     }
 }
 
+/// Compare components in a larger equality protocol. A point that proves
+/// nonidentity of the two scalars need not be in the enclosing domain, and
+/// an early `False` must not suppress later user-supplied comparisons.
+pub fn component_equality(
+    c: &crate::Context,
+    a: &Expr,
+    b: &Expr,
+    failing: bool,
+) -> Result<EqualsValue> {
+    c.equals_protocol(a, b, failing)
+}
+
 // Keep the stricter public witness search out of the recursive protocol:
 // independent factor witnesses could belong to different points, and an
 // internal `None` may trigger a callback or a domain-specific fallback.

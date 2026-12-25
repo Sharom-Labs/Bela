@@ -26,3 +26,7 @@ A counterexample proves nonidentity, not that the two sides differ at every
 point. Internal protocols that use an undecided comparison to decide whether
 to call a user-supplied zero test (for example, matrix inverse by ADJ or LU)
 retain that decision independently of the public counterexample search.
+Likewise, the native comparisons of matrix entries and relational sides
+retain the old protocol: an entry witness need not belong to the full
+matrix's domain, and unequal sides do not disprove equivalence of predicates.
+For example, `Eq(sqrt(x**2), 0)` and `Eq(Abs(x), 0)` both hold exactly at zero.

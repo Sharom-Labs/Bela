@@ -47,7 +47,7 @@ fn equals(c: &Ctx<'_>, a: &Args) -> Result<Value> {
                 v
             });
         }
-        let op = &super::expr_equals::EXPR_EQUALS;
+        let op = &super::expr_equals::COMPONENT_EQUALS;
         op.run(c, &bind::<String>(op, vec![l, r, a.value(2)], vec![])?)
     };
     let eqne = |k| matches!(k, Compound::Equality | Compound::Unequality);

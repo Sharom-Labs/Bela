@@ -27,6 +27,14 @@ pub static EXPR_EQUALS: Op = Op::method(
     expr_equals,
 );
 
+/// Internal binding for the default scalar comparison inside a larger
+/// equality protocol. This is not a separately registered operation.
+#[doc(hidden)]
+pub static COMPONENT_EQUALS: Op = Op {
+    kernel: component_equals,
+    ..EXPR_EQUALS
+};
+
 const IS_CONSTANT_PARAMS: &[crate::op::Param] = &[
     pos("self", Ty::Basic),
     varargs("wrt", Ty::Any),
@@ -73,6 +81,23 @@ pub static SYMBOL_IS_CONSTANT: Op = Op::method(
 /// are SymPy's), False for anything that is not an `Expr`, then the
 /// engine's proof.
 fn expr_equals(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
+    compare(ctx, a, bela_core::Context::equals_full)
+}
+
+fn component_equals(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
+    compare(ctx, a, bela_simplify::equals::full::component_equality)
+}
+
+fn compare(
+    ctx: &Ctx<'_>,
+    a: &Args,
+    compare: fn(
+        &bela_core::Context,
+        &bela_core::Expr,
+        &bela_core::Expr,
+        bool,
+    ) -> bela_core::Result<EqualsValue>,
+) -> Result<Value> {
     let e = a.basic(ctx, 0)?;
     let other = a.value(1);
     if matches!(other, Value::None) {
@@ -104,7 +129,7 @@ fn expr_equals(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
     let failing = a.truthy(ctx, 2)?;
     Ok(
         match ctx
-            .detached(|| ctx.core.equals_full(&e, &other, failing))
+            .detached(|| compare(ctx.core, &e, &other, failing))
             .map_err(NativeError::Core)?
         {
             EqualsValue::True => Value::Bool(true),

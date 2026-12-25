@@ -36,3 +36,12 @@ def test_reversed_relations_and_nonrelational_other():
     assert sympy_bela.Lt(x, y).equals(sympy_bela.Gt(y, x)) is True
     assert sympy_bela.Lt(x, y).equals(sympy_bela.Le(x, y)) is False
     assert sympy_bela.Eq(x, y).equals(x) is None
+
+
+def test_unequal_sides_do_not_disprove_equivalence_of_relations():
+    m = sympy_bela
+    x = m.Symbol("x")
+    lhs, rhs = m.sqrt(x**2), m.Abs(x)
+    assert lhs.equals(rhs) is False
+    # Both relations hold only at x = 0, even though their sides differ.
+    assert m.Eq(lhs, 0).equals(m.Eq(rhs, 0)) is not False

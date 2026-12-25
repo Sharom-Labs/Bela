@@ -2,11 +2,11 @@
 use crate::object::{base, iter, slot};
 use crate::op::{Lit, Op, Ty, opt, pos};
 use crate::{Args, Ctx, Result, Value};
-use num_traits::ToPrimitive;
 #[allow(unused_imports)]
 use bela_native_matrix_support as matrix_owner;
 #[allow(unused_imports)]
 use bela_native_matrix_support::MatrixHost as _;
+use num_traits::ToPrimitive;
 
 pub static MATRIXEXPR_EQUALS: Op = Op::method(
     "MatrixExpr.equals",
@@ -75,7 +75,7 @@ fn matrix_equals(c: &Ctx<'_>, this: &Value, other: &Value, failing: Value) -> Re
                 // flag. Expr.equals only tests it when a diff is returned.
                 let candidate = crate::method_dispatch::invoke(
                     c,
-                    &crate::ops::expr_equals::EXPR_EQUALS,
+                    &crate::ops::expr_equals::COMPONENT_EQUALS,
                     receiver,
                     vec![right, Value::Bool(true)],
                 )?;
