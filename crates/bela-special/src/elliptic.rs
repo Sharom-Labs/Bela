@@ -527,7 +527,7 @@ fn incomplete_nseries(
     if at.is_one() {
         // Its derivatives at 1 are not known in closed form here.
         let cut = c.sub_(&c.sqr(&c.sf1(Func::Sin, z)), &c.one());
-        if count > 1 || facts(&cut).zero() != Some(false) {
+        if count > 1 || ask(&cut, Fact::Zero) != Some(false) {
             return Err(crate::build::expr_series_support::pole(format!(
                 "Cannot expand {} around 0",
                 c.sf2(f, z, m)
@@ -536,7 +536,7 @@ fn incomplete_nseries(
         return Ok(Some(c.a2(&c.sf2(f, z, &c.one()), &rest)));
     }
     let (_, exponent) = c.leadterm(m, x, None, &c.zero())?;
-    if facts(&exponent).positive() != Some(true) {
+    if !t(&exponent, Fact::Positive) {
         return Ok(None);
     }
     let count = c.to_int(&c.ceiling_(&c.div_(n, &exponent))?)?;

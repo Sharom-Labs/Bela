@@ -207,7 +207,11 @@ impl CrvContextInternal for crate::Context {
         let d = self.cont_cdf(ps, expr)?;
         let x = self.real_dummy("x");
         let p = self.stats_dummy("p", &[(crate::assume::Fact::Positive, true)]);
-        let set = self.pspace_set(ps)?;
+        let set = if *expr == self.pspace_value(ps)? {
+            self.pspace_set(ps)?
+        } else {
+            self.set_singleton(Compound::Reals)
+        };
         let eq = self.sub(&self.lambda_call1(&d, &x)?, &p)?;
         let q = crate::ext::solve::solveset(self, &eq, &x, &set)?;
         self.lambda1(&p, &q)
