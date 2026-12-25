@@ -29,7 +29,7 @@ fn not_impl(m: &str) -> Error {
 /// form shows them: `{p} ∩ Reals`, `{p} \ A` and `{p | condition}` all lie in
 /// `{p}`. A superset is enough for singularities: a point that turns out to
 /// be regular adds no jump.
-fn finite_superset(c: &crate::Context, s: &Expr) -> Option<Vec<Expr>> {
+pub(crate) fn finite_superset(c: &crate::Context, s: &Expr) -> Option<Vec<Expr>> {
     match crate::set_node::set_kind(s)? {
         Compound::EmptySet => Some(vec![]),
         Compound::FiniteSet => Some(c.elements(s).to_vec()),

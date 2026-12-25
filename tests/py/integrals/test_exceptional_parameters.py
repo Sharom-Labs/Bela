@@ -124,3 +124,28 @@ def test_parameter_in_the_integrand_and_a_limit(f, lower, upper, primitive):
 def test_a_condition_implied_by_another_is_left_out():
     value = s.integrate(x / (x**2 - 9), (x, a, a + 1))
     assert value.args[0][1].count(s.core.relational.Relational) == 4
+
+
+def moment_of_a_logarithm(power, c, end):
+    """`y**power*log(y + c)` integrated from `-c`, up to a constant."""
+    n, z = power + 1, s.Symbol("z")
+    product = z**n - (-c) ** n
+    rest = s.Poly(product, z).quo(s.Poly(z + c, z)).integrate().as_expr()
+    singular = 0 if end == -c else product.subs(z, end) * s.log(end + c)
+    return (singular - rest.subs(z, end)) / n
+
+
+@pytest.mark.parametrize("real", [True, None])
+@pytest.mark.parametrize("power", [0, 1, 2])
+@pytest.mark.parametrize("at_the_lower_end", [False, True])
+def test_logarithm_that_vanishes_at_a_limit(real, power, at_the_lower_end):
+    y, q, r = s.symbols("y q r", real=real)
+    ends = (q, 1) if at_the_lower_end else (0, q)
+    value = s.integrate(y**power * s.log(r + y), (y, *ends))
+    for c in (s.S(-2), R(-1, 2), s.S(0), s.S(1), s.S(3)):
+        for w in (-c, -c + R(1, 4), -c - 2):
+            lower, upper = (s.sympify(e).subs(q, w) for e in ends)
+            want = moment_of_a_logarithm(power, c, upper) - moment_of_a_logarithm(
+                power, c, lower
+            )
+            assert close(value.subs({q: w, r: c}), want), (c, w)

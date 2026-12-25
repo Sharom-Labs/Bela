@@ -102,6 +102,57 @@ fn single_values(c: &Context, value: &Expr, x: &Expr) -> Vec<(Expr, Expr)> {
     found
 }
 
+/// The values of the symbols in the `limits` where the argument of a logarithm
+/// with other parameters vanishes: `p = -r` for `log(p + r)`.
+fn values_at_the_limits(c: &Context, value: &Expr, x: &Expr, limits: &[Expr]) -> Vec<(Expr, Expr)> {
+    let ends: Vec<Expr> = limits.iter().flat_map(|e| c.free_symbols(e)).collect();
+    let mut found: Vec<(Expr, Expr)> = vec![];
+    for n in post_order(std::slice::from_ref(value)) {
+        let Node::Func(Func::Log, a) = n.node() else {
+            continue;
+        };
+        if has(&a[0], x) {
+            continue;
+        }
+        for factor in c.make_mul_args(&a[0]) {
+            let base = c.as_base_exp(&factor).0;
+            if c.free_symbols(&base).len() < 2 || facts(&base).zero() == Some(false) {
+                continue;
+            }
+            // `p = -r/a` is the same for the upper limit `p`, but isn't
+            // defined at `a = 0`: a number as the coefficient is better.
+            let solved = |p: &Expr| {
+                let parts = c.linear_coeffs(&base, std::slice::from_ref(p))?;
+                let exact = parts[0].as_number().is_some_and(|n| n.is_exact());
+                let v = c.neg_(&c.div_(&parts[1], &parts[0]));
+                (matches!(p.node(), Node::Symbol(_)) && allowed(p, &v)).then_some((exact, v))
+            };
+            let mut values: Vec<(Expr, bool, Expr)> = ends
+                .iter()
+                .filter(|p| has(&base, p))
+                .filter_map(|p| solved(p).map(|(exact, v)| (p.clone(), exact, v)))
+                .collect();
+            values.sort_by_key(|(_, exact, _)| !exact);
+            if let Some((p, _, v)) = values.into_iter().next()
+                && !found.contains(&(p.clone(), v.clone()))
+            {
+                found.push((p, v));
+            }
+        }
+    }
+    found
+}
+
+/// Whether `e` is `nan` at `p = v`, as `0*log(0)` is: its terms are infinite
+/// there, but `e` can have a limit.
+fn removable(c: &Context, e: &Expr, p: &Expr, v: &Expr) -> bool {
+    let there = c.subs_(e, p, v);
+    let failed = crate::build::take_pending_error().is_some();
+    there.is_ok_and(|there| {
+        !failed && has_node(&there, |n| matches!(n.node(), Node::Special(Special::NaN)))
+    })
+}
+
 /// The pieces of `value`, one with the condition `True` if it has none.
 fn pieces(c: &Context, value: &Expr) -> Vec<(Expr, Expr)> {
     match value.node() {
@@ -217,8 +268,15 @@ pub(super) fn complete(
     if parameters.iter().all(|p| p == x) || is_integral(&value) {
         return Ok(value);
     }
-    let candidates = single_values(c, &value, x);
-    if candidates.is_empty() || candidates.len() > MOST_VALUES {
+    let mut candidates = single_values(c, &value, x);
+    if candidates.len() > MOST_VALUES {
+        return Ok(value);
+    }
+    let at_the_limits = values_at_the_limits(c, &value, x, &limit.args()[1..]);
+    if at_the_limits.len() <= MOST_VALUES {
+        candidates.extend(at_the_limits);
+    }
+    if candidates.is_empty() {
         return Ok(value);
     }
     let mut cases = vec![];
@@ -239,8 +297,12 @@ pub(super) fn complete(
         if changed {
             value = c.piecewise(now, true);
         }
-        // For an end of the interval the general form has a limit.
-        if at(c, &value, &p, &v).is_some() || !has(f, &p) {
+        if at(c, &value, &p, &v).is_some() {
+            continue;
+        }
+        // A parameter of the limits only: an infinite value shows as such.
+        let of_the_limits = !has(f, &p) || !c.free_symbols(&v).is_empty();
+        if of_the_limits && !removable(c, &value, &p, &v) {
             continue;
         }
         let there = c.subs_(f, &p, &v)?;
@@ -249,7 +311,8 @@ pub(super) fn complete(
             continue;
         }
         // An answer without cases keeps its form where the integral is infinite.
-        let real = matches!(value.node(), Node::Func(Func::Piecewise, _))
+        let real = !of_the_limits
+            && matches!(value.node(), Node::Func(Func::Piecewise, _))
             && real_at(c, &there, &ends, &p, &v)?;
         let pole = may_have_pole(c, f, x, &ends.args()[1..], (&p, &v))?;
         if pole && !real {

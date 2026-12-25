@@ -8,6 +8,7 @@
 use bela_mp::quadrature::{QVal, quadts};
 
 use super::*;
+use kernel::integration::{Singular, singular_points};
 use kernel::number::Float;
 
 #[path = "evalf_integral/oscillatory_tail.rs"]
@@ -42,6 +43,29 @@ impl Evaluator<'_> {
         {
             return self.evalf_(&area, prec, o);
         }
+        // `quadosc` has its own way with an infinite range.
+        let mut converges = o.quad_osc || o.converges;
+        if !converges {
+            let [x, a, b] = limits[0].args() else {
+                return Err(Fail::NotImpl);
+            };
+            let nothing = || Singular::Points(vec![], false);
+            let found = self.quietly(|| Some(singular_points(self.0, &expr.args()[0], x, [a, b])));
+            match found.unwrap_or_else(nothing) {
+                Singular::Divergent => return Err(Fail::NotImpl),
+                Singular::Points(points, known) => {
+                    converges = known;
+                    if !points.is_empty()
+                        && let Some(area) = self.quietly(|| self.beside_points(expr, &points))
+                    {
+                        let outer = std::mem::replace(&mut o.converges, known);
+                        let area = self.evalf_(&area, prec, o);
+                        o.converges = outer;
+                        return area;
+                    }
+                }
+            }
+        }
         if !o.quad_osc
             && let Some(area) = self.visible_peak_integral(expr)
         {
@@ -53,14 +77,31 @@ impl Evaluator<'_> {
         let mut i = 0u32;
         let maxprec = o.maxprec.unwrap_or(INF);
         let mut previous: Option<(i64, i64)> = None;
+        let mut before: Option<Res> = None;
         let mut samples = None;
         loop {
             let result = self.do_integral(expr, workprec, o, &mut samples)?;
             let accuracy = complex_accuracy(&result);
-            if accuracy >= prec || workprec >= maxprec {
+            let done = accuracy >= prec;
+            if done && (converges || i == 0) {
                 return Ok(result);
             }
-            if accuracy == -1 {
+            if done || workprec >= maxprec {
+                if converges {
+                    return Ok(result);
+                }
+                // Where the integral isn't known to converge, two passes
+                // have to agree.
+                match before.as_ref().and_then(|before| agreed(before, &result)) {
+                    Some(result) => return Ok(result),
+                    None if workprec >= maxprec => return Err(Fail::NotImpl),
+                    None => {}
+                }
+            }
+            before = Some(result);
+            if done {
+                workprec = workprec.saturating_add(prec);
+            } else if accuracy == -1 {
                 workprec *= 2;
             } else {
                 let missing = prec.saturating_sub(accuracy).saturating_add(10);
@@ -82,6 +123,63 @@ impl Evaluator<'_> {
             workprec = workprec.min(maxprec);
             i += 1;
         }
+    }
+
+    /// The integral `expr` as a sum of integrals from the `points` inside its
+    /// range, over the distance from each: a quadrature needs a singular
+    /// point at an end, and all digits of the distance to it.
+    fn beside_points(self, expr: &Expr, points: &[Expr]) -> Option<Expr> {
+        let f = &expr.args()[0];
+        let [x, a, b] = expr.args()[1].args() else {
+            return None;
+        };
+        let backward = self.is_lt(b, a) == Some(true);
+        let (lo, hi) = if backward { (b, a) } else { (a, b) };
+        let infinite = |e: &Expr| {
+            matches!(
+                e.node(),
+                Node::Special(Special::Infinity | Special::NegativeInfinity)
+            )
+        };
+        let t = self
+            .dummy(None, &[(kernel::assume::Fact::Positive, true)], None)
+            .ok()?;
+        let mut parts = vec![];
+        let mut part = |f: &Expr, x: &Expr, a: &Expr, b: &Expr| {
+            let limits = [(x.clone(), a.clone(), b.clone())];
+            let part = self.limits_from(kernel::expr::Compound::Integral, f, &limits);
+            parts.push(part.ok()?);
+            Some(())
+        };
+        let mut from = lo.clone();
+        for (k, p) in points.iter().enumerate() {
+            let (first, last) = (k == 0, k + 1 == points.len());
+            // To the left up to the middle between two points, to the right
+            // up to the middle or the end.
+            let left = if first && infinite(lo) {
+                part(f, x, lo, &self.sub_(p, &self.one()))?;
+                self.one()
+            } else {
+                self.sub_(p, &from)
+            };
+            let to = if last {
+                hi.clone()
+            } else {
+                self.div_(&self.add2_(p, &points[k + 1]), &self.int(2))
+            };
+            let right = if infinite(&to) {
+                part(f, x, &self.add2_(p, &self.one()), hi)?;
+                self.one()
+            } else {
+                self.sub_(&to, p)
+            };
+            for (width, at) in [(left, self.sub_(p, &t)), (right, self.add2_(p, &t))] {
+                part(&self.subs_(f, x, &at).ok()?, &t, &self.zero(), &width)?;
+            }
+            from = to;
+        }
+        let sum = self.add_(parts);
+        Some(if backward { self.neg_(&sum) } else { sum })
     }
 
     /// An integral over a short interval far from 0, like that of
@@ -262,8 +360,11 @@ impl Evaluator<'_> {
             integrand: true,
             ..Opts::default()
         };
+        // Whether the integrand was seen to vanish at the first such node.
+        let mut decays = false;
         let mut f = |t: &Mpf, p: i64| -> Result<QVal, Fail> {
-            if exponential && !t.man.is_zero() && t.exp.clone() + t.bc > 40 {
+            let far = exponential && !t.man.is_zero() && t.exp.clone() + t.bc > 40;
+            if far && std::mem::replace(&mut decays, true) {
                 seen.borrow_mut().have[0] = true;
                 return Ok((Mpf::zero(), None));
             }
@@ -280,6 +381,15 @@ impl Evaluator<'_> {
                 Res::Val(q) => (q.re, q.im),
                 Res::Zoo => return Err(Fail::NotImpl),
             };
+            if far {
+                // Exponentially small, or the integral diverges.
+                let size = fastlog(re.as_ref()).max(fastlog(im.as_ref()));
+                if size > bela_mp::exponent::Exponent::from(-p) {
+                    return Err(Fail::NotImpl);
+                }
+                seen.borrow_mut().have[0] = true;
+                return Ok((Mpf::zero(), None));
+            }
             seen.borrow_mut().add(&Seen {
                 have: [re.is_some(), im.is_some()],
                 max: [fastlog(re.as_ref()), fastlog(im.as_ref())],
@@ -379,6 +489,43 @@ impl Evaluator<'_> {
         Ok(val(re, im, re_acc, im_acc))
     }
 }
+
+/// `last` with the digits that it shares with the pass `before`, both of an
+/// integral that may diverge; `None` if there are none.
+fn agreed(before: &Res, last: &Res) -> Option<Res> {
+    let (Res::Val(p), Res::Val(q)) = (before, last) else {
+        return None;
+    };
+    let zero = Mpf::zero();
+    let parts = |q: &Quad| {
+        let part = |m: &Option<Mpf>| m.clone().unwrap_or_else(|| zero.clone());
+        [part(&q.re), part(&q.im)]
+    };
+    let ([p_re, p_im], [q_re, q_im]) = (parts(p), parts(q));
+    let gap = |p: &Mpf, q: &Mpf| fastlog(Some(&mp::mpf_sub(p, q, 53, FAST)));
+    let gap = gap(&p_re, &q_re).max(gap(&p_im, &q_im));
+    let size = fastlog(Some(&q_re)).max(fastlog(Some(&q_im)));
+    // A vanishing integral has no digits; its values shrink.
+    let vanishes = size < bela_mp::exponent::Exponent::from(-SMALL)
+        && fastlog(Some(&p_re)).max(fastlog(Some(&p_im)))
+            < bela_mp::exponent::Exponent::from(-SMALL);
+    let shared = accuracy_bound(&(size - gap));
+    if vanishes {
+        return Some(last.clone());
+    }
+    if shared.min(complex_accuracy(last)) < SHARED {
+        return None;
+    }
+    let mut q = q.clone();
+    q.re_acc = q.re_acc.min(shared);
+    q.im_acc = q.im_acc.min(shared);
+    Some(Res::Val(q))
+}
+
+/// log2 of a value that counts as zero, and the least bits of one that
+/// doesn't.
+const SMALL: i64 = 30;
+const SHARED: i64 = 5;
 
 /// Which parts (real, imaginary) the integrand's values had, and the largest
 /// magnitude (`fastlog`) of each.

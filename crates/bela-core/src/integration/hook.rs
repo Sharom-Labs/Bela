@@ -30,3 +30,32 @@ pub fn doit(c: &Context, e: &Expr, hints: &IntegralHints) -> Result<Expr> {
         )),
     }
 }
+
+/// What is known about an integrand between two limits.
+pub enum Singular {
+    /// The integral diverges.
+    Divergent,
+    /// The points inside, in order, where the integrand may be infinite or
+    /// not smooth, and whether the integral is known to converge: no other
+    /// point was missed, and it is integrable at each and at the ends.
+    Points(Vec<Expr>, bool),
+}
+
+/// The singular points of the integrand `f` in `x` between two real limits.
+pub type SingularFn = fn(&Context, &Expr, &Expr, [&Expr; 2]) -> Singular;
+
+static SINGULAR: OnceLock<SingularFn> = OnceLock::new();
+
+/// Register the integration subsystem's search for singular points.
+pub fn register_singular_points(find: SingularFn) {
+    let _ = SINGULAR.set(find);
+}
+
+/// The singular points of `f` between the `limits`; nothing is known without
+/// the integration subsystem.
+pub fn singular_points(c: &Context, f: &Expr, x: &Expr, limits: [&Expr; 2]) -> Singular {
+    match SINGULAR.get() {
+        Some(find) => find(c, f, x, limits),
+        None => Singular::Points(vec![], false),
+    }
+}

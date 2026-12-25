@@ -178,6 +178,8 @@ struct Opts {
     /// Set for an integrand: a power whose exponent is past `2**512` is
     /// bounded instead of computed, as it would be at every node.
     integrand: bool,
+    /// Whether the integrals evaluated now are known to converge.
+    converges: bool,
     /// Whether a part came from `_eval_evalf` (the `KeyError` branch),
     /// whose result claims the full precision however ill-conditioned the
     /// function is there (`acoth` near 1): no error bound.
@@ -376,6 +378,7 @@ impl Evaluator<'_> {
             arithmetic: Default::default(),
             arithmetic_eligible: Default::default(),
             integrand: false,
+            converges: false,
             fallback: false,
         };
         let result = match self.evalf_result(e, prec + OUTPUT_GUARD_BITS, &mut o) {

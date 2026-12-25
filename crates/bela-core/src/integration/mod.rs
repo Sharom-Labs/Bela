@@ -16,7 +16,9 @@ mod simplify;
 
 pub use density::{is_density, of_density, set_density};
 pub use hints::{Conds, IntegralHints};
-pub use hook::{DoitFn, doit, register_doit};
+pub use hook::{
+    DoitFn, Singular, SingularFn, doit, register_doit, register_singular_points, singular_points,
+};
 
 use crate::expr::{Expr, Node};
 
