@@ -10,9 +10,6 @@ fn is(e: &Expr, f: Fact) -> Option<bool> {
 fn t(e: &Expr, f: Fact) -> bool {
     ask(e, f) == Some(true)
 }
-fn fl(e: &Expr, f: Fact) -> bool {
-    ask(e, f) == Some(false)
-}
 
 /// A noninteger real number: `Noninteger` alone holds for oo and -oo too.
 fn finite_noninteger(e: &Expr) -> bool {
