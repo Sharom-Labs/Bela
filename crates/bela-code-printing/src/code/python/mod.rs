@@ -184,12 +184,9 @@ pub(super) fn known_func(p: &mut CodePrinter, e: &Expr) -> R<String> {
 /// `_module_format`.
 pub(super) fn known_const(p: &mut CodePrinter, e: &Expr) -> R<String> {
     let name = crate::order::class_name(e).to_string();
-    // The modules have no unsigned infinity.
-    let known = match (p.s.constant(&name), &name[..]) {
-        (None, "ComplexInfinity") => p.s.constant("NaN"),
-        (known, _) => known,
-    };
-    match known {
+    // An unsupported unsigned infinity is not an IEEE NaN. Do not
+    // silently substitute a different constant in generated code.
+    match p.s.constant(&name) {
         Some(k) => {
             let k = k.to_string();
             Ok(p.module_format(&k))
