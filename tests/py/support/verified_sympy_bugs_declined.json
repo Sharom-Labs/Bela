@@ -1174,5 +1174,53 @@
   "sympy_sha256": "171b2b827079e760da184f36a3c1f4d373ade3dadd7fa2334921b54dcd1ee8b3",
   "bela_sha256": "d8a234fa5bd32aa1b75d8ac931cf5b2ccbd001b06c63f8242254c2f7b0d31c6b",
   "bela_outcome": "Add(Mul(Pow(Symbol('z'), Integer(-1)), Add(Mul(Integer(-1), Rational(3, 2), log(Symbol('z'))), Mul(Rational(3, 2), Chi(Symbol('z'))), Mul(Rational(3, 2), Shi(Symbol('z'))))), Mul(Integer(-1), Rational(3, 2), EulerGamma, Pow(Symbol('z'), Integer(-1))), Mul(Pow(Symbol('z'), Integer(-3)), Add(Rational(3, 2), Mul(Integer(-1), Rational(3, 2), Symbol('z'))), exp(Symbol('z'))), Mul(Pow(Symbol('z'), Integer(-3)), Add(Mul(Rational(3, 4), Pow(Symbol('z'), Integer(2))), Rational(-3, 2))))"
+ },
+ {
+  "key": [
+   "test_meijer_argument_pattern",
+   "meijerint_indefinite(besselk(1, -3*x), x)"
+  ],
+  "sympy_sha256": "ac0fa620c0818035b3a217695100672b38ed14c454b17fa4eb4f318a69886b2a",
+  "bela_sha256": "dc937b59892604f5a86ac96936cd7ff09e25f18ae6b758e8014a24c7fa039e91",
+  "bela_outcome": "None"
+ },
+ {
+  "key": [
+   "test_meijer_integration_foundation",
+   "integrate(x*exp(-x**2),(x,r,oo))"
+  ],
+  "sympy_sha256": "fe03621cd3a396b75c56f797983a1fa386bfe4915bd3a55acd29a6ef47bccfd8",
+  "bela_sha256": "d0f5bce4d3acb21aecf948cf13502b8732536e13c2fb65df0342d142e25dcd39",
+  "bela_outcome": "Mul(Rational(1, 2), exp(Mul(Integer(-1), Pow(Symbol('r', real=True), Integer(2)))))"
+ },
+ {
+  "key": [
+   "test_meijer_augmented_parameters",
+   "besselk(1,x)",
+   "meijerint_indefinite"
+  ],
+  "sympy_sha256": "7b0014d8d3e00cc03a9f0ba14be969ba595feda0c25ac0467f9470039d160db2",
+  "bela_sha256": "fe234ee9e90f826bb609242ba2d1d58d5296d295d03801d6305c1621ace6e0a6",
+  "bela_outcome": "('ok', 'None')"
+ },
+ {
+  "key": [
+   "test_meijer_augmented_parameters",
+   "besselk(2,x)",
+   "meijerint_indefinite"
+  ],
+  "sympy_sha256": "4b065bbd7a0db253b56c4ecbf342bea0b70395e18f906f80eb5c17ea2290e581",
+  "bela_sha256": "fe234ee9e90f826bb609242ba2d1d58d5296d295d03801d6305c1621ace6e0a6",
+  "bela_outcome": "('ok', 'None')"
+ },
+ {
+  "key": [
+   "test_meijer_augmented_parameters",
+   "besselk(2,x)",
+   "integrate"
+  ],
+  "sympy_sha256": "4b065bbd7a0db253b56c4ecbf342bea0b70395e18f906f80eb5c17ea2290e581",
+  "bela_sha256": "ced289d8e15527b0f562d1a926910dfb9fc1c1488a1a5d9871cc8e34684498a7",
+  "bela_outcome": "('ok', \"Integral(besselk(Integer(2), Symbol('x')), Tuple(Symbol('x')))\")"
  }
 ]

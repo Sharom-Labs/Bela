@@ -4,9 +4,7 @@ Each row is checked at two parameter points and at a real and a non-real s.
 """
 
 import pytest
-
 import sympy_bela.sympy as s
-
 from laplace_quadrature import laplace_integrals
 
 t = s.Symbol("t", positive=True)
@@ -23,7 +21,10 @@ ROWS = {
     "power": (1 / (z + b) ** a, [{a: R(5, 3), b: 2}, {a: R(1, 2), b: -1}]),
     "s power": (1 / z**a, [{a: R(7, 3)}, {a: R(1, 2)}]),
     "s*power": (1 / (z * (z + b) ** a), [{a: R(3, 2), b: 2}, {a: R(3, 2), b: -2}]),
-    "biquadratic": (1 / (a * z**2 + b) ** 2, [{a: 1, b: 3}, {a: 2, b: 3}, {a: 1, b: -3}]),
+    "biquadratic": (
+        1 / (a * z**2 + b) ** 2,
+        [{a: 1, b: 3}, {a: 2, b: 3}, {a: 1, b: -3}],
+    ),
     "biquadratic z": (z / (a * z**2 + b) ** 2, [{a: 1, b: 4}, {a: 2, b: 3}]),
     "quadratic": (1 / (z**2 + a * z + b) ** 2, [{a: 2, b: 5}, {a: 1, b: 1}]),
     "cube": (1 / (a * z**2 + b) ** 3, [{a: 1, b: 3}, {a: 2, b: 3}]),
@@ -34,7 +35,10 @@ ROWS = {
     "bessel": (1 / q(a * z**2 + b), [{a: 1, b: 2}, {a: 2, b: 3}, {a: 2, b: -3}]),
     "sqrt/root**3": (q(z) / (a * q(z) + b) ** 3, UNIT),
     "sqrt(2z)/root**3": (q(2 * z) / (a * q(z) + b) ** 3, UNIT),
-    "sqrt/linear": (q(c * z + 1) / (a * z + b), [{a: 1, b: 3, c: 2}, {a: 2, b: -3, c: 1}]),
+    "sqrt/linear": (
+        q(c * z + 1) / (a * z + b),
+        [{a: 1, b: 3, c: 2}, {a: 2, b: -3, c: 1}],
+    ),
     "1/linear/sqrt(z)": (1 / ((a * z + b) * q(2 * z)), [{a: 1, b: -2}, {a: 2, b: 3}]),
     "1/linear/sqrt": (1 / ((a * z + b) * q(2 * z + 1)), [{a: 1, b: -2}, {a: 2, b: 3}]),
     "1/z/root": (1 / (3 * z * (a * q(z) + b)), UNIT),
@@ -97,7 +101,9 @@ def assert_inverse(f, evaluated):
 
 def test_undecided_order_or_scale_stays_unevaluated():
     x, y = s.symbols("x y")
-    assert s.inverse_laplace_transform(1 / q(x * z + 1), z, t).has(s.InverseLaplaceTransform)
+    assert s.inverse_laplace_transform(1 / q(x * z + 1), z, t).has(
+        s.InverseLaplaceTransform
+    )
     s.inverse_laplace_transform(1 / ((q(z) + x) * (q(z) + y)), z, t)
 
 
@@ -114,7 +120,9 @@ def test_undecided_order_or_scale_stays_unevaluated():
 def test_derivative_rule_keeps_initial_values(f, expected):
     r = s.Symbol("r", real=True)
     got = s.inverse_laplace_transform(f, z, r)
-    impulses = [d for d in (s.DiracDelta(r), s.DiracDelta(r, 1)) if expected.subs(t, r).has(d)]
+    impulses = [
+        d for d in (s.DiracDelta(r), s.DiracDelta(r, 1)) if expected.subs(t, r).has(d)
+    ]
     for d in impulses:
         assert got.expand().coeff(d) == 1
     smooth = got.expand() - sum(impulses)
@@ -136,4 +144,17 @@ def test_undefined_function_keeps_its_initial_value():
     r = s.Symbol("r", real=True)
     image = s.LaplaceTransform(f(r), r, z)
     got = s.inverse_laplace_transform(z * image, z, r)
-    assert s.expand(got - s.Derivative(f(r), r) * s.Heaviside(r) - f(0) * s.DiracDelta(r)) == 0
+    assert (
+        s.expand(got - s.Derivative(f(r), r) * s.Heaviside(r) - f(0) * s.DiracDelta(r))
+        == 0
+    )
+
+
+def test_power_with_a_symbolic_positive_exponent():
+    b = s.Symbol("b", positive=True)
+    p, t = s.Symbol("p"), s.Symbol("t", positive=True)
+    value = s.inverse_laplace_transform(1 / (p * (2 * p + 3) ** b), p, t)
+    # b = 1: (1 - exp(-3*t/2))/3
+    at_one = value.subs({b: 1, t: 2})
+    if not at_one.has(s.InverseLaplaceTransform):
+        assert abs(complex(at_one.n()) - (1 - float(s.exp(-3).n())) / 3) < 1e-10

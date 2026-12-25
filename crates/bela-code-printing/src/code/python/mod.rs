@@ -184,7 +184,12 @@ pub(super) fn known_func(p: &mut CodePrinter, e: &Expr) -> R<String> {
 /// `_module_format`.
 pub(super) fn known_const(p: &mut CodePrinter, e: &Expr) -> R<String> {
     let name = crate::order::class_name(e).to_string();
-    match p.s.constant(&name) {
+    // The modules have no unsigned infinity.
+    let known = match (p.s.constant(&name), &name[..]) {
+        (None, "ComplexInfinity") => p.s.constant("NaN"),
+        (known, _) => known,
+    };
+    match known {
         Some(k) => {
             let k = k.to_string();
             Ok(p.module_format(&k))

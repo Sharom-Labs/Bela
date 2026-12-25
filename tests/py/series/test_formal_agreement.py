@@ -97,3 +97,48 @@ def test_sum_of_shifted_symbolic_powers(swap):
 
 def test_function_smaller_than_every_power_at_infinity():
     assert s.fps(s.exp(x), x, -s.oo).truncate(4) == s.O(1 / x**4, (x, s.oo))
+
+
+@pytest.mark.parametrize(
+    "f",
+    [
+        1 / (x**2 + 2 * x + 5) ** 2,
+        1 / (1 - x - x**3),
+        1 / (1 - x - x**3) ** 2,
+        (x + 2) / (x**2 - 3 * x + 3) ** 3,
+        x**5 / (1 - x - x**2),
+        1 / ((1 - x) * (1 + x**2)),
+        (1 + x) / (4 + x**2) ** 2,
+        (2 * x + 1) / (x**2 - 2),
+        1 / (s.sqrt(2) + s.pi * x + x**2),
+        1 / (x**2 - 2 * a * x + b),
+        (a + x) / (x**2 + b) ** 2,
+        1 / (a + b * x),
+    ],
+)
+def test_rational_functions_have_a_series(f):
+    series = s.fps(f, x)
+    assert isinstance(series, FormalPowerSeries)
+    point = {a: R(3, 7), b: R(5, 3)}
+    taylor = s.series(f.subs(point), x, 0, 7).removeO()
+    got = series.truncate(7).removeO().subs(point)
+    for i in range(7):
+        difference = got.expand().coeff(x, i) - taylor.expand().coeff(x, i)
+        assert abs(complex(difference.n())) < 1e-9
+
+
+def test_series_holds_for_a_double_root():
+    series = s.fps(1 / (x**2 - 2 * x + a), x)
+    got = coefficients(series, 5)
+    assert [s.simplify(c.subs(a, 1)) for c in got] == [1, 2, 3, 4, 5]
+
+
+def test_rational_function_with_a_pole_at_zero():
+    series = s.fps(1 / (x * (1 - x - x**2)), x)
+    want = 1 / x + 1 + 2 * x + 3 * x**2 + 5 * x**3
+    assert s.expand(series.truncate(4).removeO() - want) == 0
+
+
+def test_roots_without_a_closed_form():
+    f = 1 / (x**5 - x - 1)
+    assert s.fps(f, x) == f

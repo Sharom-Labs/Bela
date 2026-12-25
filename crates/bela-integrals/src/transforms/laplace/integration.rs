@@ -117,7 +117,9 @@ impl TransformsLaplaceIntegrationContextInternal for crate::Context {
             u::exp(self, &self.neg_(&self.mul_(vec![s.clone(), t.clone()])))?,
         ]);
         let limits = self.tuple(&[t.clone(), self.zero(), oo.clone()])?;
-        let big_f = self.integrate_limits(&integrand, &[limits])?;
+        let big_f = crate::integral::exceptional::suspended(|| {
+            self.integrate_limits(&integrand, &[limits])
+        })?;
         if !u::has_integral(&big_f) {
             return Ok(Some((
                 self.transform_simplify(&self.subs(&big_f, &s, s_)?, simplify)?,

@@ -1,6 +1,11 @@
 """Exact old/master ODE outcomes reviewed for PR #27686 at 33ba4758383a."""
 
 LOCAL_EXPECTATIONS = {
+    # pdsolve-returns-a-root-of-a-power.md
+    "dsolve(f(x).diff(x) - x**2*f(x), f(x), hint='lie_group')": (
+        "\"Equality(Function('f')(Symbol('x')), Mul(Symbol('C1'), Pow(exp(Pow(Symbol('x'), Integer(3))), Rational(1, 3))))\"",
+        "\"Equality(Function('f')(Symbol('x')), Mul(Symbol('C1'), exp(Mul(Rational(1, 3), Pow(Symbol('x'), Integer(3))))))\"",
+    ),
     "dsolve(f(x).diff(x)**2 - 1, f(x))": (
         "('list', [\"Equality(Function('f')(Symbol('x')), Add(Symbol('C1'), Mul(Integer(-1), Symbol('x'))))\", \"Equality(Function('f')(Symbol('x')), Add(Symbol('C1'), Symbol('x')))\"])",
         "('list', [\"Equality(Function('f')(Symbol('x')), Add(Symbol('C1'), Symbol('x')))\", \"Equality(Function('f')(Symbol('x')), Add(Symbol('C1'), Mul(Integer(-1), Symbol('x'))))\"])",

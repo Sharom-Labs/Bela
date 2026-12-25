@@ -135,6 +135,13 @@ gives relative errors of about 1.010 for `K_0` and 1.356 for `Y_0` at both
 points. bela leaves these integrals unevaluated; the Meijer-G helper returns
 `None` rather than report the unguarded formula.
 
+The same holds for every exact order, with a power of `x` as a factor, and for
+`besselk(n, a*x)`: SymPy's `integrate(x*besselk(0, x), x, meijerg=True)` is
+`x**2*meijerg(((0,), ()), ((0, 0), (-1,)), x**2/4)/4`, with a derivative that
+lacks an imaginary part for `x < 0`. bela gives `-x*besselk(1, x)` without the
+method argument, and leaves `integrate(x**2*besselk(0, x), x)` unevaluated,
+unless `x` is known to be nonnegative.
+
 Each bela result was checked at 400 points (300 complex, 100 real; with
 six real and complex parameter values): largest relative error `6e-36`.
 SymPy's errors were confirmed with SymPy 1.14 itself.

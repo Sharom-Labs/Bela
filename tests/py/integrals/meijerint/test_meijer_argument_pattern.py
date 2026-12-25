@@ -5,6 +5,7 @@ doesn't split off (``2*(EulerGamma - pi)/3``) leaves no formula."""
 import pytest
 import sympy
 import sympy_bela.sympy as sympy_bela
+import verified_sympy_bugs
 from module_namespace import public
 from reference_outcome import expected_outcome
 
@@ -40,4 +41,8 @@ def outcome(module, source):
 )
 def test_same_as_sympy(source, sympy_reference):
     expected = expected_outcome(sympy_reference, source, lambda: outcome(sympy, source))
-    assert outcome(sympy_bela, source) == expected
+    actual = outcome(sympy_bela, source)
+    expected = verified_sympy_bugs.replaced(
+        ("test_meijer_argument_pattern", source), expected, actual
+    )
+    assert actual == expected

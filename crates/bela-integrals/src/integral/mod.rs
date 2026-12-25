@@ -14,6 +14,7 @@ pub mod atan_continuity;
 pub(crate) mod binomial;
 pub(crate) mod definite;
 pub mod doit;
+pub(crate) mod exceptional;
 pub(crate) mod path;
 pub(crate) mod pole_free;
 mod poles;

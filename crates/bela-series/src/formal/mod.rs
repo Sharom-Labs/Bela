@@ -17,6 +17,7 @@ pub mod finite;
 pub mod hyper;
 pub mod hypergeometric;
 pub mod ops;
+mod partial_fractions;
 pub mod rational;
 pub mod terms;
 
@@ -24,6 +25,7 @@ use std::sync::OnceLock;
 
 use agreement::FormalAgreementContextInternal;
 pub use hyper::SimpleDe;
+use partial_fractions::PartialFractionsContextInternal;
 
 use super::SeriesClass;
 use super::sequences::LimitsArg;
@@ -380,18 +382,35 @@ impl FormalContextInternal for crate::Context {
             .filter(|s| s != x)
             .collect();
         crate::order::ordered(&mut syms);
-        let (f, symb) = self.as_independent(&self.expand(f)?, &syms, None);
+        let xs = std::slice::from_ref(x);
+        let is_rational = |f: &Expr| self.is_expr_kind(f, xs, ExprKind::RationalFunction);
+        let (f, symb) = {
+            let expanded = self.expand(f)?;
+            let split = self.as_independent(&expanded, &syms, None);
+            // A symbol in the denominator of a rational function stays there.
+            if rational && has(&split.1, x) && is_rational(&expanded) == Some(true) {
+                (expanded, self.one())
+            } else {
+                split
+            }
+        };
         let k = self.dummy(Some("k"), &[], None)?;
+        let is_rational = rational && is_rational(&f) == Some(true);
         let mut result = None;
         if rational {
             result = self.fps_rational_algorithm(&f, x, &k, order, full)?;
+            if result.is_none() && is_rational {
+                result = self.fps_partial_fractions(&f, x, &k)?;
+            }
             if let Some(sol) = &result
                 && !self.fps_agrees(&f, x, &k, sol)?
             {
                 result = None;
             }
         }
-        if result.is_none() && hyper {
+        // The search for a differential equation finds no more for a rational
+        // function.
+        if result.is_none() && hyper && !is_rational {
             result = self.fps_hyper_algorithm(&f, x, &k, order)?;
         }
         let Some((formula, ind, start)) = result else {
