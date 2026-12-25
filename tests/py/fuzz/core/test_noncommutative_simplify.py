@@ -493,6 +493,17 @@ def test_polys(case):
 
 @pytest.mark.parametrize("case", MORE)
 def test_more(case):
+    if case == "radsimp(1/(x + sqrt(2))*A)":
+        # The conjugate vanishes at x = sqrt(2); the original denominator does not.
+        for module in (sympy, sympy_bela):
+            ns = NS[module]
+            rad = module.sqrt(2)
+            result = eval(case, ns).subs(ns["x"], rad)
+            if module is sympy:
+                assert result is module.nan
+            else:
+                assert (2 * rad * result).expand() == ns["A"]
+        return
     check(case)
 
 

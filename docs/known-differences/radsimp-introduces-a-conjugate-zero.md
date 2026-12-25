@@ -34,3 +34,7 @@ The grouped radicals in the `radsimp` doctest have the same problem.
 For `a = 1`, `b = y = 0`, and `x = sqrt(5)/sqrt(2)`, the denominator
 `(a + b)*sqrt(5) + (x + y)*sqrt(2)` is `2*sqrt(5)`, but the proposed
 rationalized denominator `5*(a+b)**2 - 2*(x+y)**2` is zero.
+
+The same identity applies to a central scalar multiplying a noncommutative
+factor `A`. The input `A/(x + sqrt(2))` is still defined at `x = sqrt(2)`,
+but the unguarded result `(x*A - sqrt(2)*A)/(x**2 - 2)` is not.
