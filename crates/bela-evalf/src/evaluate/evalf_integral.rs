@@ -20,6 +20,26 @@ mod steps;
 impl Evaluator<'_> {
     /// `evalf_integral(expr, prec, options)`.
     pub(super) fn evalf_integral(self, expr: &Expr, prec: i64, o: &mut Opts) -> R {
+        // The integrals beside its singular points count for the whole.
+        let pending = kernel::build::deferred_error_pending();
+        let _values = bela_mp::gammazeta::ZetaValues::new();
+        let (result, used) = bela_par::work::limited(MOST_WORK, || self.integral(expr, prec, o));
+        if used.is_some() {
+            return result;
+        }
+        // What was cut short has no value; only the user's own stop is one.
+        if !pending {
+            match kernel::build::take_deferred_error() {
+                Some(error @ (kernel::Error::Foreign(_) | kernel::Error::Memory)) => {
+                    kernel::build::defer_error(error);
+                }
+                _ => {}
+            }
+        }
+        Err(Fail::NotImpl)
+    }
+
+    fn integral(self, expr: &Expr, prec: i64, o: &mut Opts) -> R {
         let limits = &expr.args()[1..];
         if limits.len() != 1 || limits[0].args().len() != 3 {
             return Err(Fail::NotImpl);
@@ -61,7 +81,12 @@ impl Evaluator<'_> {
                         let outer = std::mem::replace(&mut o.converges, known);
                         let area = self.evalf_(&area, prec, o);
                         o.converges = outer;
-                        return area;
+                        let area = area?;
+                        // The parts can cancel down to no digit at all.
+                        return match agreed(&area, &area) {
+                            Some(_) => Ok(area),
+                            None => Err(Fail::NotImpl),
+                        };
                     }
                 }
             }
@@ -75,7 +100,8 @@ impl Evaluator<'_> {
         let expr = near.as_ref().unwrap_or(expr);
         let mut workprec = prec;
         let mut i = 0u32;
-        let maxprec = o.maxprec.unwrap_or(INF);
+        let most = prec.saturating_mul(MOST_PRECISION).max(1 << 12);
+        let maxprec = o.maxprec.unwrap_or(INF).min(most);
         let mut previous: Option<(i64, i64)> = None;
         let mut before: Option<Res> = None;
         let mut samples = None;
@@ -438,17 +464,27 @@ impl Evaluator<'_> {
                 seen.borrow_mut().have[0] = true;
                 return Ok((Mpf::zero(), None));
             }
+            bela_par::work::charge(SAMPLE_WORK);
+            if bela_par::work::stop() {
+                return Err(Fail::NotImpl);
+            }
             // Beside a singular point, the argument of a function may need
             // the digits of the distance to it: `1 + t` in `li(1 + t)`.
             let mut value = self.finite_value(&func, p, &mut inner)?;
             let distance = fastlog(Some(t)).to_i64().map_or(0, |size| -size);
-            if value.is_none() && distance > 0 {
+            if value.is_none() && (1..=MOST_DISTANCE).contains(&distance) {
                 inner.cache.clear();
                 inner.arithmetic.clear();
                 value = self.finite_value(&func, p.saturating_add(distance), &mut inner)?;
             }
             // An infinite value is none of the integral's.
             let (re, im) = value.ok_or(Fail::NotImpl)?;
+            // Neither is one like `exp(10**100)`: the integral diverges, or
+            // the next samples are larger still.
+            let size = fastlog(re.as_ref()).max(fastlog(im.as_ref()));
+            if size > bela_mp::exponent::Exponent::from(LARGEST) {
+                return Err(Fail::NotImpl);
+            }
             seen.borrow_mut().add(&Seen {
                 have: [re.is_some(), im.is_some()],
                 max: [fastlog(re.as_ref()), fastlog(im.as_ref())],
@@ -586,6 +622,17 @@ fn agreed(before: &Res, last: &Res) -> Option<Res> {
     q.im_acc = q.im_acc.min(shared);
     Some(Res::Val(q))
 }
+
+/// The work for one integral. When it is used up, the integral stays.
+const MOST_WORK: u64 = 4_000_000;
+/// The work of one sample beside what its evaluation counts.
+const SAMPLE_WORK: usize = 8;
+/// The working precision grows to at most this many times the asked one.
+const MOST_PRECISION: i64 = 64;
+/// The most digits (bits) added for a sample beside a singular point.
+const MOST_DISTANCE: i64 = 1 << 14;
+/// log2 of the largest sample that a quadrature adds up.
+const LARGEST: i64 = 1 << 32;
 
 /// Values below `2**-SMALL` that shrink, and all below `2**-TINY`, count as
 /// zero.

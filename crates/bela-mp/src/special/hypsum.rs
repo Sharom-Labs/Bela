@@ -293,8 +293,12 @@ pub(super) fn summator_with(
     // The terms, longer ones for more, and what comes before the first.
     bela_par::work::charge_with(|| 32 + (n * (1 + wp / 512)).unsigned_abs() as usize);
     if !converged {
+        // This loop isn't in the count above.
+        let term = 2 * (1 + (wp / 256).unsigned_abs() as usize);
+        bela_par::work::charge(256 * term);
         loop {
             if n % 256 == 0 {
+                bela_par::work::charge(256 * term);
                 go_on()?;
             }
             if let Some(slot) = mag_check.get_mut(&n) {

@@ -1,6 +1,92 @@
+use std::cell::RefCell;
+
 use super::*;
 
 // The Riemann zeta function at real arguments
+
+/// The most sums kept by one `ZetaValues`.
+const MOST_VALUES: usize = 4096;
+
+thread_local! {
+    static VALUES: RefCell<Option<HashMap<(Mpf, i64), Mpf>>> = const { RefCell::new(None) };
+}
+
+/// While it lives, the sums of Borwein's algorithm on this thread are kept.
+/// A polylogarithm needs `zeta(s - k)` for the same `s` and `k` at each
+/// point of an integral. Nothing survives the operation that opened it, so
+/// the work of an operation does not depend on the ones before it.
+pub struct ZetaValues(bool);
+
+impl ZetaValues {
+    #[allow(clippy::new_without_default)]
+    pub fn new() -> Self {
+        Self(VALUES.with_borrow_mut(|slot| {
+            let first = slot.is_none();
+            if first {
+                *slot = Some(HashMap::new());
+            }
+            first
+        }))
+    }
+}
+
+impl Drop for ZetaValues {
+    fn drop(&mut self) {
+        if self.0 {
+            VALUES.with_borrow_mut(|slot| *slot = None);
+        }
+    }
+}
+
+/// `borwein_sum(s, wp)`, or its value kept by a `ZetaValues`.
+fn eta_value(s: &Mpf, wp: i64) -> Mpf {
+    let known = VALUES.with_borrow(|slot| {
+        slot.as_ref()
+            .map(|values| values.get(&(s.clone(), wp)).cloned())
+    });
+    match known {
+        None => borwein_sum(s, wp),
+        Some(Some(value)) => value,
+        Some(None) => {
+            let stops = bela_par::work::stops();
+            let value = borwein_sum(s, wp);
+            if bela_par::work::stops() == stops {
+                VALUES.with_borrow_mut(|slot| {
+                    if let Some(values) = slot
+                        && values.len() < MOST_VALUES
+                    {
+                        values.insert((s.clone(), wp), value.clone());
+                    }
+                });
+            }
+            value
+        }
+    }
+}
+
+/// The Dirichlet eta function at `s > 0`, by Borwein's algorithm.
+fn borwein_sum(s: &Mpf, wp: i64) -> Mpf {
+    let n = (wp as f64 / 2.54 + 5.0) as i64;
+    // Each term takes a logarithm and an exponential.
+    bela_par::work::charge_with(|| (8 * n * (1 + wp / 256)).unsigned_abs() as usize);
+    let d = borwein_coefficients(n);
+    let dn = &d[n as usize];
+    let sf = to_fixed(s, wp);
+    let ln2 = ln2_fixed(wp);
+    let mut t = Int::zero();
+    for k in 0..n {
+        let u = shr(&(-&sf * log_int_fixed((k + 1) as u64, wp, Some(&ln2))), wp);
+        let eman = exp_fixed(&u, wp, Some(&ln2));
+        let w = (&d[k as usize] - dn) * eman;
+        if k & 1 == 1 {
+            t -= w;
+        } else {
+            t += w;
+        }
+    }
+    let t = fdiv(&t, &(-dn));
+    from_man_exp(t, -wp, wp, ROUND_FAST)
+}
 
 /// `1 - 2**(1 - s)` at precision `wp`.
 fn one_minus_two_pow(s: &Mpf, wp: i64) -> MpResult<Mpf> {
@@ -88,25 +174,7 @@ pub fn mpf_zeta(s: &Mpf, prec: i64, rnd: Rnd, alt: bool) -> MpResult<Mpf> {
         .max(crate::exponent::Exponent::ZERO)
         .to_i64()
         .expect("pole distance bounded by working precision");
-    // Borwein's algorithm
-    let n = (wp as f64 / 2.54 + 5.0) as i64;
-    let d = borwein_coefficients(n);
-    let dn = &d[n as usize];
-    let sf = to_fixed(s, wp);
-    let ln2 = ln2_fixed(wp);
-    let mut t = Int::zero();
-    for k in 0..n {
-        let u = shr(&(-&sf * log_int_fixed((k + 1) as u64, wp, Some(&ln2))), wp);
-        let eman = exp_fixed(&u, wp, Some(&ln2));
-        let w = (&d[k as usize] - dn) * eman;
-        if k & 1 == 1 {
-            t -= w;
-        } else {
-            t += w;
-        }
-    }
-    let t = fdiv(&t, &(-dn));
-    let t = from_man_exp(t, -wp, wp, ROUND_FAST);
+    let t = eta_value(s, wp);
     if alt {
         return Ok(mpf_pos(&t, prec, rnd));
     }

@@ -178,6 +178,15 @@ fn checked(f: &Arguments) -> R<V> {
         if lost + 6.0 <= guard as f64
             && let Some(long) = long
         {
+            // An imaginary part below the error of the whole has no digit. On
+            // the cuts the value is real where the residues cancel.
+            let correct = bits as f64 - lost.max(0.0) - 6.0;
+            let real = [&f.a, &f.b1, &f.b2, &f.c, &f.x, &f.y]
+                .iter()
+                .all(|v| v.im().is_zero());
+            if real && long.im_().magf() < long.magf() - correct {
+                return Ok(long.re_());
+            }
             return Ok(long);
         }
         guard = if lost < short_bits as f64 - 8.0 {

@@ -605,10 +605,19 @@ fn search(c: &Context, f: &Expr, x: &Expr, nodes: &[Expr], [a, b]: [&Expr; 2]) -
             vanishing: &vanishing,
             functions: &functions,
         };
-        let by_orders = local.integrable(f)?;
+        let by_orders = local.integrable(f).unwrap_or_else(|_| {
+            let _ = crate::build::take_pending_error();
+            None
+        });
         for (_, right) in [(left, false), (right, true)].iter().filter(|side| side.0) {
             let converges = match by_orders {
-                None if local.elementary() => integrable(c, &beside(&p, *right)?, &t)?,
+                None if local.elementary() => {
+                    // No expansion, like that of `exp(-1/t**2)`: unknown.
+                    integrable(c, &beside(&p, *right)?, &t).unwrap_or_else(|_| {
+                        let _ = crate::build::take_pending_error();
+                        None
+                    })
+                }
                 known => known,
             };
             match converges {
