@@ -353,9 +353,14 @@ impl SeriesContextInternal for crate::Context {
                 self.eval_as_leading_term(&r, x, logx, cdir)?
             }
             F::Hyper => {
-                let arg = &args[2];
+                let (upper, lower, arg) = super::hyper::hyper_parts(args);
                 let x0 = self.at0(arg, x, cdir, Special::NaN, true)?;
-                if x0.is_one() {
+                if x0.is_one()
+                    && self.has_free(arg, x)
+                    && upper.len() == lower.len() + 1
+                    && !upper.iter().chain(lower).any(|p| self.has_free(p, x))
+                    && !super::hyper_at_one::terminates(upper)
+                {
                     return self.leading_term_at_one(e, x, logx, cdir);
                 }
                 if !is_int_zero(&x0) {

@@ -26,7 +26,6 @@ struct Inverse {
     /// The preimage of `y`.
     preimage: Expr,
     term: Expr,
-    on_branch: Expr,
 }
 
 /// `h` is monotonic between `low` and `high` in the image by `inverse`.
@@ -210,7 +209,7 @@ fn assemble(
             _ => pieces.push((from.clone(), to.clone(), used)),
         }
     }
-    let sum = |used: &[usize]| c.add(used.iter().map(|k| inverses[*k].on_branch.clone()));
+    let sum = |used: &[usize]| c.add(used.iter().map(|k| inverses[*k].term.clone()));
     let density = if let [(from, to, used)] = &pieces[..]
         && is_infinite(from)
         && is_infinite(to)
@@ -319,24 +318,23 @@ pub(crate) fn distribution(
     let derivative = c.diff1(&h, &t)?;
     let mut inverses = vec![];
     for g in solutions.args() {
-        let slope = c.func(Func::Abs, &[c.diff1(g, &y)?])?;
-        let term = c.mul([c.call_density(&fx, std::slice::from_ref(g))?, slope])?;
         // Radicals for a real preimage can involve complex intermediate
         // values (e.g. Cardano's cubic). Use the real representative on
-        // the selected branch to avoid a spurious imaginary roundoff.
+        // the selected branch to avoid a spurious imaginary roundoff. It
+        // also keeps evaluations outside support from applying a real-only
+        // source PDF to non-real input before the guard is substituted.
         let preimage = c.re_(g);
         let jacobian = c.func(Func::Abs, &[c.subs_(&derivative, &t, &preimage)?])?;
         let kernel = if class_of(law) == Some(StatsClass::UniformDistribution) {
-            // The selected branch already restricts the preimage to support.
+            // Both the monotone branch and the fallback guard restrict the
+            // preimage to the source support.
             c.div(&c.one(), &c.sub(&law.args()[1], &law.args()[0])?)?
         } else {
             c.call_density(&fx, &[preimage])?
         };
-        let on_branch = c.div(&kernel, &jacobian)?;
         inverses.push(Inverse {
             preimage: g.clone(),
-            term,
-            on_branch,
+            term: c.div(&kernel, &jacobian)?,
         });
     }
     let set = c.pspace_set(ps)?;

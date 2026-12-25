@@ -308,6 +308,12 @@ fn polynomial_phase_germ(
 /// is entire in its argument and upper parameters, and analytic in a lower
 /// parameter away from 0, -1, -2, ... Other functions are not judged here.
 fn continuous_in_parameters(c: &Context, e: &Expr, at: &[Expr]) -> bool {
+    let regular_lower = |lower: &Expr| {
+        lower
+            .args()
+            .iter()
+            .all(|b| positive(b) == Some(true) || facts(b).integer() == Some(false))
+    };
     match (e.node(), at) {
         (Node::Func(Func::Meijerg, _), _) => false,
         // At the branch point 1 the function is continuous when the lower
@@ -322,16 +328,13 @@ fn continuous_in_parameters(c: &Context, e: &Expr, at: &[Expr]) -> bool {
                 &c.add_(lower.args().to_vec()),
                 &c.add_(upper.args().to_vec()),
             );
-            positive(&excess) == Some(true)
+            regular_lower(lower) && positive(&excess) == Some(true)
         }
         (Node::Func(Func::Hyper, _), [upper, lower, _]) => {
             let mut parameters = upper.args().iter().chain(lower.args());
             parameters.all(|p| infinite(p) != Some(true))
                 && upper.args().len() <= lower.args().len()
-                && lower
-                    .args()
-                    .iter()
-                    .all(|b| positive(b) == Some(true) || facts(b).integer() == Some(false))
+                && regular_lower(lower)
         }
         _ => true,
     }

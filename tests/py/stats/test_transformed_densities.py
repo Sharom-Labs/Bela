@@ -129,6 +129,14 @@ def test_density_agrees_with_the_distribution(variable):
     assert abs(total - 0.6) < 0.03
 
 
+def test_density_can_be_evaluated_off_symbolic_support():
+    end = symbols("end", positive=True)
+    variable = Uniform("variable", 0, end)
+    f = density(variable**2)
+    assert f(-1) == 0
+    assert f(1).subs(end, 2) == Rational(1, 4)
+
+
 def test_probability_of_a_sum_of_normals():
     assert (P(X + Z > 1) - S.Half).simplify() == 0
     assert density(X + Z)(t).subs(t, oo) == 0

@@ -5,10 +5,19 @@ variables, against SymPy."""
 import json
 import re
 
-import sympy_bela.sympy as sympy_bela
 import pytest
 import sympy
-from sympy_bela.sympy.stats import Beta, P, Rayleigh, Reciprocal, Uniform, cdf, density
+import sympy_bela.sympy as sympy_bela
+from sympy_bela.sympy.stats import (
+    Beta,
+    Normal,
+    P,
+    Rayleigh,
+    Reciprocal,
+    Uniform,
+    cdf,
+    density,
+)
 
 
 def test_uniform_probability_with_symbolic_location_and_positive_width():
@@ -207,6 +216,15 @@ def test_same_as_sympy(expr, sympy_reference):
     expected = json.loads(
         sympy_reference.expected(case, lambda: json.dumps(run(sympy, expr)))
     )
+    if expr == "density(X**2)(xr)":
+        # The unguarded reference density is positive even at negative xr.
+        b = sympy_bela
+        u = b.Symbol("xr", real=True)
+        x = Normal("X", 0, 1)
+        pdf = density(x**2)(u)
+        assert pdf.subs(u, -1) == 0
+        assert (pdf.subs(u, 1) - b.exp(-b.S.Half) / b.sqrt(2 * b.pi)).simplify() == 0
+        return
     assert got == expected
 
 
