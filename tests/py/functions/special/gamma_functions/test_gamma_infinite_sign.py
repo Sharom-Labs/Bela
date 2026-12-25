@@ -30,10 +30,10 @@ def test_gamma_infinite_sign(argument):
             module.srepr(module.Abs(1 / value)),
         )
 
-    if argument == "-oo":
+    if argument in ("-oo", "zoo", "I*oo"):
         # Negative half-integers alternate in sign, and there are poles at
         # every nonpositive integer. No fact follows from a direction alone.
-        value = sympy_bela.gamma(-sympy_bela.oo)
+        value = sympy_bela.gamma(eval(argument, public(sympy_bela)))
         assert run(sympy_bela) == (
             (None,) * 7,
             sympy_bela.srepr(sympy_bela.Abs(value, evaluate=False)),

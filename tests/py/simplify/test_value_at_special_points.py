@@ -60,3 +60,10 @@ def test_radsimp_preserves_value_at_conjugate_zero(a, b):
     assert result.subs({x: s.Rational(3 * b, a), y: 4}) == s.Rational(1, 5 * b)
     assert result.subs({x: s.Rational(-2 * b, a), y: 4}) == s.zoo
     assert s.radsimp(original, symbolic=False) == original
+
+
+@pytest.mark.parametrize("wrap", [lambda r: r**2, s.sin, s.Function("f")])
+def test_radsimp_preserves_a_nested_value_at_conjugate_zero(wrap):
+    x = s.Symbol("x")
+    original = wrap(1 / (1 + s.sqrt(s.re(x))))
+    assert s.radsimp(original).subs(x, 1 + s.I) == wrap(s.Rational(1, 2))

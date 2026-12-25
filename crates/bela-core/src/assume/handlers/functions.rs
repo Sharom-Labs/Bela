@@ -93,10 +93,17 @@ pub(super) fn function(e: &Expr, func: Func, args: &[Expr], f: Fact) -> R {
         (Func::Csc, Fact::Complex) => {
             (t(a, Fact::Real) && fl(&c.div_(a, &pi), Fact::Integer)).then_some(true)
         }
-        (Func::Sech | Func::Csch, Fact::ExtendedReal) => is(
-            &c.func_(reciprocal_of(func), vec![a.clone()]),
-            Fact::ExtendedReal,
-        ),
+        (Func::Sech | Func::Csch, Fact::ExtendedReal) => {
+            let r = c.func_(reciprocal_of(func), vec![a.clone()]);
+            // A real denominator can vanish, making its reciprocal zoo.
+            if t(&r, Fact::Zero) {
+                Some(false)
+            } else if fl(&r, Fact::Zero) {
+                is(&r, Fact::ExtendedReal)
+            } else {
+                None
+            }
+        }
         // sech(oo) is 0.
         (Func::Sech, Fact::Positive) => t(a, Fact::Real).then_some(true),
         (Func::Csch, Fact::Positive) => {
@@ -383,7 +390,15 @@ pub(super) fn function(e: &Expr, func: Func, args: &[Expr], f: Fact) -> R {
             }
         }
         (Func::Exp, Fact::Complex) => {
-            fuzzy_or([is(a, Fact::Complex), is(a, Fact::ExtendedNegative)])
+            if t(a, Fact::Complex) || t(a, Fact::ExtendedNegative) {
+                Some(true)
+            } else if t(a, Fact::Infinite) && t(a, Fact::ExtendedPositive) {
+                Some(false)
+            } else {
+                // exp(-oo + I*t) can be zero even though the argument is
+                // neither Complex (finite) nor ExtendedNegative (real).
+                None
+            }
         }
         (Func::Exp, Fact::Finite) => {
             if t(a, Fact::Infinite) {

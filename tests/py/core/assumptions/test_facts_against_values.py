@@ -6,7 +6,7 @@ import pytest
 from support.facts_against_values import SYMBOLS, expressions, violations
 
 from sympy_bela.sympy import (
-    Abs, Eq, FiniteSet, I, Interval, Max, Min, Mod, Range, Rational, S, Symbol, binomial, cosh, exp, floor, log,
+    Abs, Eq, FiniteSet, I, Interval, Max, Min, Mod, Range, Rational, S, Symbol, binomial, cosh, csch, exp, floor, log,
     pi, re, rf, sech, sign, sqrt, tanh,
 )
 
@@ -46,6 +46,9 @@ FINDINGS = [
     (sign(s["i"]) ** 2, "i"),
     (2 * s["inf"], "inf"),
     (sech(s["inf"]), "inf"),
+    (sech(s["i"]), "i"),
+    (csch(s["r"]), "r"),
+    (exp(s["inf"] + I), "inf"),
     (tanh(s["inf"]), "inf"),
     (rf(S.Half, s["m"]), "m"),
     (binomial(s["m"], 3), "m"),

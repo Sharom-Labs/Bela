@@ -95,9 +95,27 @@ def run(M, c):
         return f"ERR {type(e).__name__}: {e}"
 
 
+# At these points an unguarded conjugate introduces a zero denominator.
+CONJUGATE_ZEROS = {
+    "radsimp(1/(a + b*sqrt(c)))": ({"a": 2, "b": 1, "c": 4}, sympy_bela.Rational(1, 4)),
+    "radsimp(1/(sqrt(x) + sqrt(y)))": ({"x": 4, "y": 4}, sympy_bela.Rational(1, 4)),
+    "radsimp(1/(sqrt(5)*(a+b) - sqrt(2)*(x+y)))": (
+        {"a": 1, "b": 0, "x": -sympy_bela.sqrt(10) / 2, "y": 0},
+        sympy_bela.sqrt(5) / 10,
+    ),
+    "radsimp(1/(sqrt(p) + 1))": ({"p": 1}, sympy_bela.Rational(1, 2)),
+}
+
+
 @pytest.mark.parametrize("src", CASES)
 def test_same_as_sympy(src):
-    assert run(sympy_bela, src) == run(sympy, src)
+    if src in CONJUGATE_ZEROS:
+        ns = namespace(sympy_bela)
+        values, expected = CONJUGATE_ZEROS[src]
+        result = eval(src, ns)
+        assert result.subs({ns[k]: v for k, v in values.items()}) == expected
+    else:
+        assert run(sympy_bela, src) == run(sympy, src)
 
 
 _X = sympy_bela.Symbol("x")
@@ -120,8 +138,7 @@ def test_radsimp_keeps_the_value_of_half_integer_powers(expr, var):
     # sign at b = -1 + 2i and b = -1); the negative real axis is the edge.
     result = sympy_bela.radsimp(expr)
     if var.is_positive:
-        # Not 1: rationalizing 1 + p**(3/2) by its conjugate divides by 0 there.
-        points = [sympy_bela.Rational(1, 4), 2, 4, 9]
+        points = [sympy_bela.Rational(1, 4), 1, 2, 4, 9]
     elif var.is_integer:
         points = [-4, -1, 1, 3]
     else:

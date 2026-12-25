@@ -17,7 +17,8 @@ conjugate zero set. At the witness its denominator is exactly zero,
 whereas the input denominator is exactly 4. SymPy's docstring warns of
 this specialization hazard; no symbol assumption in this example
 excludes it. When bela rationalizes a symbolic sum in a denominator and
-cannot establish that the new denominator is nonzero, it uses the original
-expression where the new denominator vanishes. This also covers a compound
-coefficient or radicand, such as `1/(1 + sqrt(re(x)))` at `x = 1 + I`.
+cannot establish that the new denominator is nonzero, it keeps the original
+expression at zeros of the new denominator, or declines the transformation
+if the new guard might be complex. This also covers a reciprocal inside
+another expression, such as `sin(1/(1 + sqrt(re(x))))` at `x = 1 + I`.
 `symbolic=False` is unchanged.

@@ -1,4 +1,4 @@
-"""Radsimp must use the full forced-denesting dispatch, not posify alone."""
+"""Radical rationalization must respect branches and conjugate zeros."""
 
 import pytest
 import sympy
@@ -37,6 +37,13 @@ def test_radsimp_force_denesting(source, symbolic):
         ns.update(zip(("x", "z", "k"), module.symbols("x z k")))
         ns["n"] = module.Symbol("n", negative=True)
         return module.srepr(module.radsimp(eval(source, ns), symbolic=symbolic))
+
+    if symbolic and source == "1/(sqrt(z)+sqrt(x))":
+        x, z = sympy_bela.symbols("x z")
+        value = sympy_bela.radsimp(1 / (sympy_bela.sqrt(z) + sympy_bela.sqrt(x)))
+        assert value.subs({z: 9, x: 9}) == sympy_bela.Rational(1, 6)
+        assert value.subs({z: 9, x: 4}) == sympy_bela.Rational(1, 5)
+        return
 
     expected = run(sympy)
     if symbolic and source in KEPT:

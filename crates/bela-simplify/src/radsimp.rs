@@ -393,24 +393,7 @@ impl RadsimpContextInternal for crate::Context {
             }
         }
         let coeff = coeff.expr(self);
-        // Removing a radical from a sum multiplies by a conjugate. Its
-        // zeros need not be poles of the original expression.
-        let guarded = symbolic
-            && old.1 != d
-            && facts(&d).zero() != Some(false)
-            && self
-                .make_mul_args(&old.1)
-                .iter()
-                .any(|a| matches!(a.node(), Node::Add(_)));
         let rest = self.unevaluated_mul(vec![n, self.recip(&d)]);
-        if guarded {
-            let zero = self.relational(Compound::Equality, &d, &self.zero())?;
-            let rationalized = self.add_(vec![coeff, rest]);
-            return Ok(self.piecewise(
-                vec![(expr.clone(), zero), (rationalized, self.boolean(true))],
-                true,
-            ));
-        }
         // `coeff + rest` is `Number.__add__`: two numbers are added as
         // numbers (`Float._new`: `0.0 + 0` is the integer 0).
         if let (Some(a), Some(b)) = (coeff.as_number(), rest.as_number())
@@ -708,7 +691,24 @@ impl RadsimpContextInternal for crate::Context {
         if !keep {
             return Ok(expr.clone());
         }
-        Ok(self.unevaluated_mul(vec![n, self.recip(&d)]))
+        let guarded = symbolic && !n.is_one() && facts(&d).zero() != Some(false);
+        if guarded && !self.free_symbols(&d).is_empty() && facts(&d).extended_real() != Some(true) {
+            // Substituting a concrete complex point can leave the new guard
+            // undecided even when the input has an ordinary numeric value.
+            return Ok(expr.clone());
+        }
+        let rationalized = self.unevaluated_mul(vec![n, self.recip(&d)]);
+        if guarded {
+            // A conjugate can vanish at a regular point of the reciprocal.
+            // Guard it here, before lifting the result through an enclosing
+            // power, function argument, or other expression.
+            let zero = self.relational(Compound::Equality, &d, &self.zero())?;
+            return Ok(self.piecewise(
+                vec![(expr.clone(), zero), (rationalized, self.boolean(true))],
+                true,
+            ));
+        }
+        Ok(rationalized)
     }
     fn radsimp_num(&self, rterms: &[(Expr, Expr)]) -> Expr {
         let m = |xs: Vec<Expr>| self.mul_(xs);

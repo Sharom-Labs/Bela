@@ -488,11 +488,13 @@ fn pow_rational(c: &Context, b0: &Expr, x0: &Expr) -> Option<bool> {
     None
 }
 
-/// Whether `exp(x)` is zero: only for `-oo`.
+/// Whether `exp(x)` is zero: its real part must be negative infinity.
 pub(super) fn exp_zero(x: &Expr) -> Option<bool> {
     if matches!(x.node(), Node::Special(Special::NegativeInfinity)) {
         Some(true)
-    } else if !may_be_infinite(x) || t(x, Fact::ExtendedNonnegative) {
+    } else if t(x, Fact::ExtendedNonnegative)
+        || !may_be_infinite(x) && !crate::build::expr_series_support::has_illegal(x)
+    {
         Some(false)
     } else {
         None

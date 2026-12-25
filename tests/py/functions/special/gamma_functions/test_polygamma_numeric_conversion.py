@@ -30,7 +30,11 @@ def test_polygamma_numeric_conversion(order, argument, operation):
             return type(error).__name__, str(error)
 
     if operation == "Eq(0,{e})" and (
-        argument == "zoo" or argument == "-oo" and order != "0"
+        argument == "zoo"
+        or argument == "-oo"
+        and order != "0"
+        or order == "zoo"
+        and argument in ("1", "I")
     ):
         # Constructing a relation is not a request to numerically evaluate
         # an undefined argument or order.
