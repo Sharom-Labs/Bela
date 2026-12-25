@@ -3,7 +3,7 @@
 from math import comb
 
 import pytest
-from sympy import Integer, Rational, Symbol, binomial, zoo
+from sympy_bela.sympy import Integer, Rational, Symbol, binomial, zoo
 
 
 @pytest.mark.parametrize("args", ((10**20, 10**10), (10**9, 10**8), (Rational(1, 2), 10**9), (-(10**20), 10**10)))

@@ -12,8 +12,9 @@ real for all real arguments, as in SymPy, also at the poles.
 import itertools
 
 from sympy_bela.sympy import (
-    Abs, E, I, Max, Min, Mod, Rational, S, Symbol, acos, arg, asin, atan, ceiling, conjugate, cos,
-    cosh, cot, exp, floor, frac, im, log, nan, oo, pi, re, sign, sin, sinh, sqrt, tan, tanh, zoo,
+    Abs, E, I, Max, Min, Mod, Rational, S, Symbol, acos, arg, asin, asinh, atan, beta, binomial,
+    ceiling, conjugate, cos, cosh, cot, coth, csch, exp, factorial, floor, frac, gamma, im, log, nan,
+    oo, pi, polygamma, re, rf, sech, sign, sin, sinh, sqrt, tan, tanh, zeta, zoo,
 )
 
 SYMBOLS = {
@@ -42,6 +43,8 @@ SYMBOLS = {
         "er": {"extended_real": True},
         "ep": {"extended_positive": True},
         "en": {"extended_negative": True},
+        "inf": {"infinite": True, "extended_real": True},
+        "ix": {"infinite": True},
     }.items()
 }
 
@@ -62,6 +65,14 @@ CONSTANTS = [
 FUNCTIONS = [
     exp, log, sin, cos, tan, cot, sinh, cosh, tanh, asin, acos, atan, Abs, re, im, sign, arg,
     conjugate, floor, ceiling, frac, lambda u: Mod(u, 3), lambda u: Mod(u, S.Half), sqrt,
+    sech, csch, coth, asinh, lambda u: sign(u) ** 2, lambda u: sign(u) ** -4,
+]
+
+# Asked at the symbols themselves only: most values are slow or unknown.
+FACTORIALS = [
+    gamma, factorial, lambda u: polygamma(0, u), lambda u: polygamma(1, u), lambda u: rf(S.Half, u),
+    lambda u: rf(u, 2), lambda u: beta(u, 1 - u), lambda u: zeta(2, u), lambda u: binomial(S.Half, u),
+    lambda u: binomial(u, 3), lambda u: binomial(u, 1 - u),
 ]
 
 FACTS = [
@@ -84,7 +95,7 @@ def fits(symbol, value):
 
 # A symbol is infinite only where its assumptions speak of infinity.
 ALLOWED = {
-    name: [v for v in VALUES if fits(s, v) and (v.is_finite or name in ("er", "ep", "en"))]
+    name: [v for v in VALUES if fits(s, v) and (v.is_finite or name in ("er", "ep", "en", "inf", "ix"))]
     for name, s in SYMBOLS.items()
 }
 
@@ -147,7 +158,12 @@ def expressions():
         if u.is_extended_real:
             yield Max(u, 2), (name,)
             yield Min(u, 0), (name,)
+        for f in FACTORIALS:
+            yield f(u), (name,)
         for a in CONSTANTS:
+            # A half of an integer may be an integer.
+            yield a ** (u / 2), (name,)
+            yield a ** (3 * u / 2), (name,)
             yield a * u, (name,)
             yield a + u, (name,)
             yield a**u, (name,)

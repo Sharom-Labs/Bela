@@ -1,7 +1,7 @@
 """Numeric evaluation of exponential towers ends, unevaluated past a size."""
 
 import pytest
-from sympy import E, I, Rational, Symbol, atan, cos, exp, re, sin
+from sympy_bela.sympy import E, I, Rational, Symbol, atan, cos, exp, re, sin
 
 
 def tower(height):

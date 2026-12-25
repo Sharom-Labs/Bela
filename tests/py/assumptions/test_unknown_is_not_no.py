@@ -1,7 +1,7 @@
 """An unknown fact is never read as a denied one (numeric cross-checks)."""
 
 import pytest
-from sympy import (
+from sympy_bela.sympy import (
     Abs, Eq, I, Interval, Max, Ne, Piecewise, Q, Rational, S, Symbol, ask, atan2, exp,
     im, nan, oo, pi, radsimp, re, sign, sqrt, symbols,
 )
