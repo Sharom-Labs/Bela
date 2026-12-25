@@ -17,6 +17,19 @@ thread_local! {
 /// later, but each level asks for the keys below it more than once, so without
 /// any memory a nested expression takes exponential time.
 fn unkept(e: &Expr, call: super::SortKeyCall, f: impl FnOnce() -> Key) -> Key {
+    let outermost = UNKEPT.with_borrow_mut(|keys| {
+        if keys.is_some() {
+            false
+        } else {
+            *keys = Some(Unkept::new());
+            true
+        }
+    });
+    let _retire = crate::unwind::OnDrop(|| {
+        if outermost {
+            drop(UNKEPT.take());
+        }
+    });
     let key = (e.clone(), call);
     let known = UNKEPT.with(|keys| {
         keys.borrow()
@@ -50,7 +63,6 @@ pub(super) fn key(e: &Expr, call: super::SortKeyCall, f: impl FnOnce() -> Key) -
     let Some(stamp) = crate::build::func::eval_stamp() else {
         return unkept(e, call, f);
     };
-    drop(UNKEPT.with(|keys| keys.borrow_mut().take()));
     let group = usize::from(crate::build::logic::is_expr(e));
     let key = (Setting::of(&e.context()), e.clone(), call);
     // A hit only stamps an access: nothing is evicted or retired.

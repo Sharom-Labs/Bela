@@ -172,6 +172,7 @@ fn scope<T>(limit: u64, threads: Option<usize>, f: impl FnOnce() -> T) -> (T, Op
             LEFT.set(self.outer.map(|left| left - used));
             if self.outer.is_none() {
                 STOPS.set(0);
+                UNTIL_POLL.set(POLL);
             }
             if let Some(threads) = self.threads {
                 crate::set_thread_override(threads);

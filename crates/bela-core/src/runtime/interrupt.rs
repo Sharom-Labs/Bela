@@ -187,6 +187,9 @@ pub fn check() -> Result<()> {
 }
 
 fn check_host() -> Result<()> {
+    if let Some(error) = RAISED.with_borrow(|raised| raised.as_ref().and_then(Clone::clone)) {
+        return Err(error);
+    }
     match HOOK.get() {
         Some(hook) => hook().inspect_err(|e| {
             note_cut_short();
@@ -234,9 +237,23 @@ pub fn with_host_error<T>(f: impl FnOnce() -> T) -> (T, Option<Error>) {
             RAISED.set(self.0.take());
         }
     }
-    let _restore = Restore(RAISED.replace(Some(None)));
+    let errors_were_pending = bela_mp::mpf::error_maybe_pending();
+    let previous = RAISED.with_borrow(|raised| raised.as_ref().and_then(Clone::clone));
+    let mut restore = Restore(RAISED.replace(Some(previous)));
     let result = f();
-    (result, RAISED.take().flatten())
+    let stopped = RAISED.take().flatten();
+    if let Some(error) = &stopped {
+        // An infallible constructor may have deferred an error while the
+        // stopped computation was still unwinding. The interrupt wins.
+        if !errors_were_pending {
+            crate::build::clear_pending_errors();
+            bela_mp::mpf::clear_error_maybe_pending();
+        }
+        if let Some(outer @ None) = &mut restore.0 {
+            *outer = Some(error.clone());
+        }
+    }
+    (result, stopped)
 }
 
 /// `f()`, ended when the host stops it (`KeyboardInterrupt`), also where only
@@ -246,12 +263,19 @@ pub fn stoppable<T>(f: impl FnOnce() -> T) -> Result<T> {
     if RAISED.with_borrow(Option::is_some) {
         return Ok(f());
     }
+    let errors_were_pending = bela_mp::mpf::error_maybe_pending();
     let (value, stopped) =
         with_host_error(|| bela_par::work::watched(|| bela_par::work::leaving(f)));
     match (value, stopped) {
         (Some(value), None) => Ok(value),
         (_, Some(error)) => Err(error),
-        (None, None) => Err(Error::Unsupported(CANCELLED_MSG.into())),
+        (None, None) => {
+            if !errors_were_pending {
+                crate::build::clear_pending_errors();
+                bela_mp::mpf::clear_error_maybe_pending();
+            }
+            Err(Error::Unsupported(CANCELLED_MSG.into()))
+        }
     }
 }
 
