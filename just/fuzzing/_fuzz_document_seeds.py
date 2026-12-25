@@ -656,6 +656,52 @@ LEGACY_SCENARIOS = {
 }
 
 
+def subsystem_cases(stem):
+    """Typed reproductions for the subsystem correction pages."""
+    from _native_case_types import D, E, ST, T
+
+    def call(op, *args, **kwargs):
+        return op, args, kwargs
+
+    x = E("x")
+    if stem == "algebraic-field-sign-from-the-leading-coefficient":
+        field = ST("_obj_call", D("QQ"), T("algebraic_field"), E("sqrt(2)"))
+        elem = ST("_obj_call", field, T("from_sympy"), E("2 - sqrt(2)"))
+        yield call("_obj_call", field, T("is_negative"), elem)
+    elif stem == "diophantine-drops-solutions-from-a-point-on-two-axes":
+        yield call("diophantine", E("2*x*y + y*z + z*x"))
+    elif stem == "elliptic-curve-orders-and-torsion":
+        curve = ST(
+            "_obj_construct", T("sympy.ntheory.elliptic_curve.EllipticCurve"), -3, 3
+        )
+        point = ST("_obj_slot", curve, T("call"), 1, 1)
+        yield call("EllipticCurvePoint.order", point)
+    elif stem == "equal-domain-elements-compare-unequal":
+        p = "Poly(x*y + x + z**2, x, y, z, modulus=2)"
+        squared = E("Poly(x**2*y**2 + x**2 + z**4, x, y, z, modulus=2)")
+        yield call("_obj_slot", E(f"{p}*{p}"), T("eq"), squared)
+    elif stem == "evalf-chop-drops-numbers-inside-the-expression":
+        yield call("N", E("sqrt(10**6 + 1)/1000"), 1, chop=True)
+    elif stem == "integral-of-cancelling-powers-divides-by-zero":
+        primitive = ST("integrate", E("a**x*b**x"), x)
+        yield call("Basic.subs", primitive, [(E("b"), 2), (E("a"), E("Rational(1,2)"))])
+    elif stem == "is-monotonic-ignores-jumps-and-corners":
+        f = E("Piecewise((x, x < 0), (x - 5, True))")
+        yield call("is_increasing", f, E("S.Reals"), x)
+    elif stem == "nroots-fails-at-repeated-roots":
+        yield call("nroots", E("(x - 1)**3"))
+    elif stem == "pdsolve-returns-a-root-of-a-power":
+        u = "Function('u')(x,y)"
+        eq = E(f"y**2*Derivative({u},x) + x*Derivative({u},y) - x*({u} - 2*y)")
+        yield call("pdsolve", eq)
+    elif stem == "rsolve-returns-zero-for-the-general-solution":
+        yield call("rsolve", E("(n + 1)*f(n + 1) - (n + 3)*f(n)"), E("f(n)"))
+    elif stem == "stirling-with-distance-and-few-sets":
+        yield call("stirling", 7, 0, d=2)
+    elif stem == "trigsimp-groebner-leaves-a-symbol-for-i":
+        yield call("trigsimp_groebner", E("exp(2*I*x) + exp(-2*I*x)"))
+
+
 def doc_cases(root):
     for path in sorted((root / "docs/known-differences").glob("*.md")):
         text = path.read_text(encoding="utf-8")
@@ -713,7 +759,7 @@ def doc_cases(root):
                 "source": origin,
                 "raw_reference": True,
             }
-        for op, args, kwargs in combo24_cases(path.stem):
+        for op, args, kwargs in (*combo24_cases(path.stem), *subsystem_cases(path.stem)):
             from just.fuzzing._fuzz_table import encode
 
             yield {
