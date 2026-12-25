@@ -3,11 +3,10 @@
 # ///
 """Sync examples/ with SymPy's upstream examples (sympy/sympy-notebooks).
 
-    just examples-sync              # fetch the latest upstream, replace
-                                    # examples/upstream/, regenerate
-    just examples-sync --regenerate # regenerate from examples/upstream/ only
+    just examples-sync              # regenerate from examples/upstream/ only
     just examples-sync --check      # check the generated files are current
-    just examples-sync --ref SHA    # fetch this upstream commit instead
+    just examples-sync --allow-internet             # fetch the latest upstream
+    just examples-sync --allow-internet --ref SHA   # fetch this upstream commit
 
 The fetch is read-only: GitHub's API names the latest commit and lists the
 commits and changed files since the vendored one, and the commit's tarball
@@ -155,13 +154,22 @@ def main() -> None:
     mode.add_argument(
         "--regenerate", action="store_true", help="regenerate without fetching"
     )
-    parser.add_argument("--ref", default="HEAD", help="upstream commit or branch")
+    mode.add_argument(
+        "--allow-internet", action="store_true", help="fetch upstream before regenerating"
+    )
+    parser.add_argument(
+        "--ref", help="upstream commit or branch (requires --allow-internet)"
+    )
     args = parser.parse_args()
+    if args.ref is not None and not args.allow_internet:
+        parser.error(
+            "--ref requires --allow-internet; omit it to use the vendored examples"
+        )
 
-    if not (args.check or args.regenerate):
+    if args.allow_internet:
         old = read_stamp(gen.UPSTREAM).get("commit")
         with workspace_tempdir("bela-upstream-") as tmp:
-            sha, date, tree = fetch(args.ref, Path(tmp))
+            sha, date, tree = fetch(args.ref or "HEAD", Path(tmp))
             show_changes(old, sha)
             replace_upstream(tree, sha, date)
     files, problems = gen.generate()

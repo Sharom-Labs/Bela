@@ -256,8 +256,8 @@ def assert_same(kind: str, path: Path, cache, *, stored=None) -> None:
         "scripts/advanced/relativity.py"
     ):
         # The native solver's parameterization agrees with the entire
-        # pinned-master record. The generated script has only renamed its
-        # local expression variable; no part of stdout is dropped.
+        # pinned-master record. Check the current script against both complete
+        # records; neither comparison drops any part of stdout.
         adoption = json.loads(
             (ROOT / "tests/py/examples/data/relativity_master_record.json").read_text()
         )

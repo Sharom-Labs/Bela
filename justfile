@@ -35,6 +35,10 @@ wasm-wheel:
 wasm-serve *args:
     uv run --no-sync python just/benchmarks/wasm/demo_server.py {{args}}
 
+# Regenerate the local examples; fetching upstream requires --allow-internet.
+examples-sync *args:
+    uv run --no-sync python just/examples/examples_sync.py {{args}}
+
 # Maintain the evidence index for documented behavioral differences.
 gen-known-differences *args:
     uv run --no-sync python just/reference/sympy_bugs.py generate {{args}}

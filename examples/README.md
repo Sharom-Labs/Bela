@@ -56,11 +56,10 @@ the mechanical changes below. Don't edit the generated files; change
 `patches.toml` (or the generator) and regenerate.
 
 ```sh
-just examples-sync                # fetch upstream's latest commit, show the
-                                  # commits and files changed since ours,
-                                  # replace upstream/, regenerate
-just examples-sync --regenerate   # regenerate from upstream/ only
-just examples-sync --check        # are the generated files current?
+just examples-sync                   # regenerate from the vendored upstream/ only
+just examples-sync --check           # are the generated files current?
+just examples-sync --allow-internet  # fetch upstream's latest commit, show changes,
+                                     # replace upstream/, then regenerate
 ```
 
 The fetch is read-only (GitHub's API and the commit's tarball, unpacked in
