@@ -489,6 +489,9 @@ pub(crate) trait PspaceContextInternal {
     fn pspace_density(&self, ps: &Expr) -> Result<Expr>;
     /// `IndependentProductPSpace.compute_density(expr)`.
     fn product_density(&self, ps: &Expr, expr: &Expr) -> Result<Expr>;
+    /// The probability that all conditions of a group hold that shares random
+    /// variables.
+    fn joint_condition_probability(&self, ps: &Expr, group: Vec<Expr>) -> Result<Expr>;
     /// `IndependentProductPSpace.probability(condition)`.
     fn product_probability(&self, ps: &Expr, condition: &Expr) -> Result<Expr>;
     /// `IndependentProductPSpace.conditional_space(condition)`.
@@ -509,6 +512,9 @@ impl PspaceContextInternal for crate::Context {
             .any(|rv| self.pspace_is_continuous(rv_pspace(rv)) == Some(true));
         let (z, e) = if continuous {
             let z = self.real_dummy("z");
+            if let Some(law) = super::transformed::normal_combination(self, expr)? {
+                return self.lambda1(&z, &self.call_density(&law, std::slice::from_ref(&z))?);
+            }
             let d = self.func(Func::DiracDelta, &[self.sub(expr, &z)?])?;
             (
                 z.clone(),
@@ -524,6 +530,26 @@ impl PspaceContextInternal for crate::Context {
         };
         self.lambda1(&z, &e)
     }
+    fn joint_condition_probability(&self, ps: &Expr, group: Vec<Expr>) -> Result<Expr> {
+        if let [condition] = &group[..] {
+            return self.product_probability(ps, condition);
+        }
+        let mut spaces: Vec<Expr> = group
+            .iter()
+            .flat_map(random_symbols)
+            .map(|v| rv_pspace(&v).clone())
+            .collect();
+        spaces.dedup();
+        match &spaces[..] {
+            [space] if class(space).is_single_pspace() => {
+                let condition = self.and_or(true, group)?;
+                self.pspace_probability(space, &condition)
+            }
+            _ => Err(not_implemented(
+                "the probability of several conditions on the same random variables",
+            )),
+        }
+    }
     fn product_probability(&self, ps: &Expr, condition: &Expr) -> Result<Expr> {
         let mut cond_inv = false;
         let condition = match condition.node() {
@@ -532,18 +558,18 @@ impl PspaceContextInternal for crate::Context {
                 self.relational(Compound::Equality, &a[0], &a[1])?
             }
             Node::Compound(Compound::And, a) => {
-                let ps_ = a
-                    .iter()
-                    .map(|c| self.product_probability(ps, c))
+                let ps_ = independent_groups(a)
+                    .into_iter()
+                    .map(|group| self.joint_condition_probability(ps, group))
                     .collect::<Result<Vec<_>>>()?;
                 return self.mul(ps_);
             }
             Node::Compound(Compound::Or, a) => {
-                let ps_ = a
-                    .iter()
-                    .map(|c| self.product_probability(ps, c))
-                    .collect::<Result<Vec<_>>>()?;
-                return self.add(ps_);
+                // None of them holds in the other cases.
+                let none = a.iter().map(|c| self.not(c)).collect::<Result<Vec<_>>>()?;
+                let none = self.and_or(true, none)?;
+                let none = self.product_probability(ps, &none)?;
+                return self.sub(&self.one(), &none);
             }
             _ => condition.clone(),
         };
@@ -638,4 +664,27 @@ impl PspaceContextInternal for crate::Context {
         let density = self.lambda_new(&sig, &pdf)?;
         self.stats_new(space, vec![domain, density])
     }
+}
+
+/// The conditions in groups that have no random variable in common, nor
+/// variables of the same space.
+fn independent_groups(conditions: &[Expr]) -> Vec<Vec<Expr>> {
+    let mut groups: Vec<(Vec<Expr>, Vec<Expr>)> = vec![];
+    for condition in conditions {
+        let mut spaces: Vec<Expr> = random_symbols(condition)
+            .iter()
+            .map(|v| rv_pspace(v).clone())
+            .collect();
+        let mut members = vec![condition.clone()];
+        let (shared, apart): (Vec<_>, Vec<_>) = groups
+            .into_iter()
+            .partition(|(known, _)| known.iter().any(|s| spaces.contains(s)));
+        for (known, others) in shared {
+            spaces.extend(known);
+            members.extend(others);
+        }
+        groups = apart;
+        groups.push((spaces, members));
+    }
+    groups.into_iter().map(|(_, members)| members).collect()
 }

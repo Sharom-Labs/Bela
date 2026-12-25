@@ -16,7 +16,7 @@ use std::cell::RefCell;
 use super::crv_types::{Spec, spec};
 use super::formula::{Formula, eval_str, fuzzy_bool};
 use super::{StatsClass, class_of, not_implemented, value_error};
-use crate::assume::{Fact, fuzzy_and};
+use crate::assume::{Fact, facts, fuzzy_and};
 use crate::error::{Error, Result};
 use crate::expr::{Compound, Expr, Func, Node, Special};
 use crate::integration::IntegralHints;
@@ -145,6 +145,15 @@ impl DistContext for crate::Context {
             _ if c.is_joint_distribution() => return self.joint_pdf(d, std::slice::from_ref(x)),
             _ if c.is_single_finite() => return self.finite_dist_pmf(d, x),
             _ => {}
+        }
+        // The formulas hold on the support.
+        if c.is_single_continuous()
+            && facts(x).extended_real() == Some(true)
+            && crate::assume::is_number(x)
+            && self.set_contains(&self.dist_set(d)?, x)?.node()
+                == &Node::Special(Special::False)
+        {
+            return Ok(self.zero());
         }
         match self.dist_closed_form(d, Form::Pdf, x)? {
             Some(p) if c == C::BetaDistribution => {

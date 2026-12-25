@@ -49,6 +49,7 @@ mod random_matrix;
 mod sampling;
 mod stochastic;
 mod symbolic;
+mod transformed;
 
 pub use crate::metadata::{DomainForm, StatsClass, class_of, domain_form, is_random_symbol};
 pub use dist::with_integrate_hints;

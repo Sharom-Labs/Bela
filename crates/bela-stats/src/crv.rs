@@ -101,29 +101,7 @@ impl CrvContextInternal for crate::Context {
         if *expr == value {
             return self.pspace_density(ps);
         }
-        let y = self.real_dummy("y");
-        let reals = self.set_singleton(Compound::Reals);
-        let mut gs = crate::ext::solve::solveset(self, &self.sub(expr, &y)?, &value, &reals)?;
-        if let Node::Compound(Compound::Intersection, a) = gs.node() {
-            if a.len() == 2 && a[0] == reals {
-                gs = a[1].clone();
-            }
-        }
-        if !matches!(gs.node(), Node::Compound(Compound::FiniteSet, _)) {
-            return Err(value_error(format!(
-                "Can not solve {} for {}",
-                crate::display::to_str(expr),
-                crate::display::to_str(&value)
-            )));
-        }
-        let fx = self.pspace_density(ps)?;
-        let mut fy = self.zero();
-        for g in gs.args() {
-            let d = self.func(Func::Abs, &[self.diff1(g, &y)?])?;
-            let term = self.mul([self.call_density(&fx, std::slice::from_ref(g))?, d])?;
-            fy = self.add([fy, term])?;
-        }
-        self.lambda1(&y, &fy)
+        Ok(super::transformed::density(self, ps, expr)?.density)
     }
     fn cont_density(&self, ps: &Expr, expr: &Expr) -> Result<Expr> {
         let values = self.pspace_values(ps)?;
@@ -141,6 +119,9 @@ impl CrvContextInternal for crate::Context {
             return self.lambda1(rv_symbol(expr), &pdf);
         }
         let z = self.real_dummy("z");
+        if let Some(law) = super::transformed::normal_combination(self, expr)? {
+            return self.lambda1(&z, &self.call_density(&law, std::slice::from_ref(&z))?);
+        }
         let d = self.func(Func::DiracDelta, &[self.sub(expr, &z)?])?;
         let e = self.cont_expectation(ps, &d, None)?;
         self.lambda1(&z, &e)
@@ -176,10 +157,15 @@ impl CrvContextInternal for crate::Context {
             "CDF not well defined on multivariate expressions",
             false,
         )?;
-        let d = self.density_callable(ps, expr)?;
+        let single = class_of(ps) == Some(C::SingleContinuousPSpace);
+        let (d, left) = if single && *expr != self.pspace_value(ps)? {
+            let found = super::transformed::density(self, ps, expr)?;
+            (found.density, found.low)
+        } else {
+            (self.density_callable(ps, expr)?, set.args()[0].clone())
+        };
         let x = self.real_dummy("x");
         let z = self.real_dummy("z");
-        let left = set.args()[0].clone();
         let dx = self.call_density(&d, std::slice::from_ref(&x))?;
         let limit = self.tuple_(vec![x, left.clone(), z.clone()]);
         let cdf = crate::integration::of_density(|| self.stats_integrate(&dx, &limit))?;
@@ -289,7 +275,9 @@ impl CrvContextInternal for crate::Context {
                 let dens = if class_of(&dens).is_some_and(StatsClass::is_continuous_distribution) {
                     dens
                 } else {
-                    let set = self.domain_set(&self.pspace_domain(ps)?)?;
+                    // The density is zero for the values it doesn't take.
+                    let oo = self.special(Special::Infinity);
+                    let set = self.interval(&self.neg(&oo)?, &oo, false, false)?;
                     self.stats_new(C::ContinuousDistributionHandmade, vec![dens, set])?
                 };
                 let space = self.stats_new(C::SingleContinuousPSpace, vec![z, dens])?;
