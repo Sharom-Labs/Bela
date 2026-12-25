@@ -1,13 +1,13 @@
 //! The engine-owned, shared state behind mutable Python matrices.
 use crate::attr::AttrExt as _;
 use crate::{Out, require};
-use pyo3::exceptions::PyIndexError;
-use pyo3::prelude::*;
 use bela_core::Expr;
 use bela_core::matrix_data::Matrix;
 use bela_core::matrix_data::MatrixStorage;
 use bela_core::matrix_data::StoredIterator;
 use bela_native::shared::Shared;
+use pyo3::exceptions::PyIndexError;
+use pyo3::prelude::*;
 
 #[pyclass(name = "DenseRep", module = "sympy_bela._sympy_bela")]
 pub(crate) struct DenseRep {

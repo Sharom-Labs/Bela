@@ -1,8 +1,8 @@
 //! Iterative postorder evaluation: one immutable memo table per precision pass.
 use crate::{Failure, MAX_NODES, Result};
-use std::collections::HashMap;
 use bela_ball::{Ball, ComplexBall, Dyadic, Int, Precision};
 use bela_core::{Compound, Expr, Func, Node, Number, Special};
+use std::collections::HashMap;
 
 pub(crate) fn evaluate(
     expression: &Expr,

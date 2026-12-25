@@ -1,6 +1,5 @@
 //! `opt_cse`: substitutions that expose more common subexpressions.
 
-use indexmap::IndexSet;
 use bela_core::hash::{ExprMap, ExprSet};
 use bela_core::order::{args_cnc, sympy_args};
 use bela_core::recursion::nested;
@@ -8,6 +7,7 @@ use bela_core::{Compound, Context, Expr, Node, Result};
 use bela_matrices::MatClass;
 use bela_matrices::expressions::class;
 use bela_matrices::is_matrix;
+use indexmap::IndexSet;
 
 use super::matching::match_common_args;
 use super::{is_atom, is_order, iterable_items};

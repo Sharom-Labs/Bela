@@ -1,8 +1,8 @@
 use super::ask;
+use bela_core::{Compound, Context, Expr, Func, assume::Fact};
 use serde_json::Value;
 use std::collections::BTreeSet;
 use std::time::Instant;
-use bela_core::{Compound, Context, Expr, Func, assume::Fact};
 
 fn expr(ctx: &Context, value: &Value) -> Expr {
     if let Some(n) = value.as_i64() {

@@ -27,10 +27,6 @@ mod tensor_init;
 mod type_tables;
 
 use crate::attr::AttrExt as _;
-use pyo3::exceptions::{PyNotImplementedError, PyValueError};
-use pyo3::intern;
-use pyo3::prelude::*;
-use pyo3::types::{PyDict, PyList, PyString, PyTuple};
 use bela_code_printing::code::Ask;
 use bela_code_printing::code::Class;
 use bela_code_printing::code::CodeHook;
@@ -42,6 +38,10 @@ use bela_code_printing::code::PrintError;
 use bela_code_printing::code::Root;
 use bela_code_printing::code::State;
 use bela_core::Expr;
+use pyo3::exceptions::{PyNotImplementedError, PyValueError};
+use pyo3::intern;
+use pyo3::prelude::*;
+use pyo3::types::{PyDict, PyList, PyString, PyTuple};
 
 use super::dispatch::{dispatch_classes, print_method, printmethod};
 use super::methods::is_builtin;

@@ -1,8 +1,8 @@
 //! Python primitive/class views for the shared Token repr kernel.
-use pyo3::prelude::*;
-use pyo3::types::PyString;
 use bela_native::ops::slim_vc1_codegen_printing as kernel;
 use bela_native::{Ctx, NativeError, Result, Value};
+use pyo3::prelude::*;
+use pyo3::types::PyString;
 
 pub(super) struct Codec<'py>(pub(super) Python<'py>);
 fn foreign(error: PyErr) -> NativeError {

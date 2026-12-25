@@ -3,10 +3,10 @@
 //! `nC`, `nP`, `nT`, `nD` and `stirling`, and the number-theory kernels of
 //! `kronecker_symbol`, `udivisor_sigma` and the Carmichael numbers.
 
-use num_bigint::BigInt;
-use pyo3::prelude::*;
 use bela_core::comb_count as cc;
 use bela_ntheory as n;
+use num_bigint::BigInt;
+use pyo3::prelude::*;
 
 use crate::pyint::{Int, Ints};
 

@@ -530,8 +530,7 @@ pub fn verify_claim(
     claim: NativeValue,
     minimum: Evidence,
 ) -> Result<Envelope<NativeValue>> {
-    if !bela_operation_schema::core_typed::declaration(row.id)
-        .is_some_and(|d| std::ptr::eq(d, row))
+    if !bela_operation_schema::core_typed::declaration(row.id).is_some_and(|d| std::ptr::eq(d, row))
     {
         return Err(Failure::Domain);
     }
@@ -548,8 +547,7 @@ pub fn execute(
     args: &[NativeValue],
     minimum: Evidence,
 ) -> Result<Envelope<NativeValue>> {
-    if !bela_operation_schema::core_typed::declaration(row.id)
-        .is_some_and(|d| std::ptr::eq(d, row))
+    if !bela_operation_schema::core_typed::declaration(row.id).is_some_and(|d| std::ptr::eq(d, row))
     {
         return Err(Failure::Domain);
     }

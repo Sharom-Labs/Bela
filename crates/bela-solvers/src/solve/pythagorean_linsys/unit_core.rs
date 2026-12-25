@@ -7,9 +7,9 @@
 //! determinant. Expand it just once and back-substitute over its common
 //! denominator, without running a polynomial GCD for every matrix entry.
 
+use bela_core::assume::Fact;
 use num_rational::BigRational;
 use num_traits::{One, Zero};
-use bela_core::assume::Fact;
 
 use super::{MAX_ENTRY_TERMS, Poly, Rule, mul, reduce, to_expr};
 use crate::expr::{Context, Expr, Func, Node};

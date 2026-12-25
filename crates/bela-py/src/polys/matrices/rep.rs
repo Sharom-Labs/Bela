@@ -5,11 +5,11 @@
 use std::collections::BTreeMap;
 use std::sync::Mutex;
 
+use bela_polys::domain::{Coef, Dom};
+use bela_polys::matrices::{DMError, DMat, Rep, SMat, SRow};
 use pyo3::intern;
 use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyList, PyType};
-use bela_polys::domain::{Coef, Dom};
-use bela_polys::matrices::{DMError, DMat, Rep, SMat, SRow};
 
 use crate::native::convert::retained_value;
 use crate::polys::domains::convert::to_py;

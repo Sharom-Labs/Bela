@@ -162,9 +162,7 @@ pub(super) fn limit(c: &Context, e: &Expr, x: &Expr) -> Option<Decision> {
     // A positive exact scale covers normalizations pulled out of Abs, and
     // lets the zero and infinity conclusions keep their sign.
     if !scale.as_number().is_some_and(|n| n.is_exact())
-        || !bela_core::assume::facts(&scale)
-            .positive()
-            .unwrap_or(false)
+        || !bela_core::assume::facts(&scale).positive().unwrap_or(false)
     {
         return None;
     }

@@ -29,11 +29,11 @@ use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
 use std::rc::Rc;
 
+use bela_polys::domain::Coef;
 use num_bigint::BigInt;
 use num_integer::Integer as _;
 use num_rational::BigRational;
 use num_traits::Zero;
-use bela_polys::domain::Coef;
 
 use crate::expr::{Expr, Node, Special};
 use crate::number::Number;

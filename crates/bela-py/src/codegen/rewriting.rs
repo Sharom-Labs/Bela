@@ -1,10 +1,10 @@
 //! Typed function-class/result codecs for codegen rewriting callbacks.
 //! Scalar callbacks use the shared operation table directly.
-use pyo3::prelude::*;
-use pyo3::types::{PyList, PyTuple};
 use bela_codegen::rewriting::FuncClass;
 use bela_codegen::rewriting::{self as rw};
 use bela_core::{Expr, Func};
+use pyo3::prelude::*;
+use pyo3::types::{PyList, PyTuple};
 
 use crate::{Out, ctx, err, require};
 

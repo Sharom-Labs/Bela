@@ -7,13 +7,13 @@ use bela_polytools::prelude::*;
 
 use std::sync::Arc;
 
-use pyo3::exceptions::PyAttributeError;
-use pyo3::prelude::*;
-use pyo3::types::PyTuple;
 use bela_polys::anp::AlgDom;
 use bela_polys::densebasic::Dmp;
 use bela_polys::domain::{Coef, Dom};
 use bela_polys::rings::Gen;
+use pyo3::exceptions::PyAttributeError;
+use pyo3::prelude::*;
+use pyo3::types::PyTuple;
 
 use super::elements::{Anp, Expression, GaussianInteger, GaussianRational, ModInt};
 use super::errors::poly_error;

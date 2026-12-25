@@ -3,10 +3,10 @@
 #![allow(unused_imports)]
 
 use crate::{Result, Value};
-use std::collections::BTreeMap;
 pub use bela_native_tensor_support::arrays::*;
 use bela_tensor::array::Storage;
 use bela_tensor::array::snapshot::Snapshot;
+use std::collections::BTreeMap;
 
 mod tests;
 

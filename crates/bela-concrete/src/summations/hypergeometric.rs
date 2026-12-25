@@ -204,9 +204,10 @@ impl SummationsHypergeometricContext for crate::Context {
                     }
                     _ => res.clone()?,
                 };
-                Ok(Some(
-                    self.piecewise_new(vec![(r, cond.clone()), (old_sum()?, t)], true)?,
-                ))
+                Ok(Some(self.piecewise_new(
+                    vec![(r, cond.clone()), (old_sum()?, t)],
+                    true,
+                )?))
             }
         }
     }

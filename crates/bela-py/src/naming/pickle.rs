@@ -193,7 +193,8 @@ fn __getattr__<'py>(py: Python<'py>, name: &Bound<'py, PyString>) -> PyResult<Bo
     // even after its class/module has retired, without retaining either one.
     registry.set_item(name, &helper)?;
     if super::homes::known_constructor(&module, &path) {
-        py.import("sympy_bela._sympy_bela.naming")?.setattr(name, &helper)?;
+        py.import("sympy_bela._sympy_bela.naming")?
+            .setattr(name, &helper)?;
     }
     Ok(helper)
 }
@@ -308,7 +309,11 @@ fn naming_attr<'py>(
     name: &str,
 ) -> PyResult<Bound<'py, PyAny>> {
     cell.get_or_try_init(py, || {
-        Ok::<_, PyErr>(py.import("sympy_bela._sympy_bela.naming")?.getattr(name)?.unbind())
+        Ok::<_, PyErr>(
+            py.import("sympy_bela._sympy_bela.naming")?
+                .getattr(name)?
+                .unbind(),
+        )
     })
     .map(|f| f.bind(py).clone())
 }

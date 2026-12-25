@@ -71,7 +71,10 @@ fn equations_not_linear_in_the_highest_derivative_are_rejected() {
     let square = s.c.mul([s.d(&ft, 1), s.d(&ft, 1)]).unwrap();
     let eq = s.c.sub(&square, &ft).unwrap();
     let message = reduce(&[eq], &[f]).err().unwrap().to_string();
-    assert!(message.contains("linear in the highest derivatives"), "{message}");
+    assert!(
+        message.contains("linear in the highest derivatives"),
+        "{message}"
+    );
 }
 
 /// A right-hand side with a narrow peak at t = 1/2 that the steps the flat

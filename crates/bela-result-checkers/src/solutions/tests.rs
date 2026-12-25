@@ -178,13 +178,19 @@ fn declared_domain_facts_are_read_not_refused() {
         assert_eq!(solving_domain(&restricted), None);
     }
     // 2*x - 4 has the complete root set {2} over the complex numbers.
-    let linear = |x: &Expr| c.sub(&c.mul([c.integer(2), x.clone()]).unwrap(), &c.integer(4)).unwrap();
+    let linear = |x: &Expr| {
+        c.sub(&c.mul([c.integer(2), x.clone()]).unwrap(), &c.integer(4))
+            .unwrap()
+    };
     assert!(matches!(
         check_solve_set(&linear(&complex), &complex, &[c.integer(2)]),
         Verdict::Complete { .. }
     ));
     // A real symbol's root set is checked over the reals.
-    let square = |x: &Expr| c.sub(&c.pow(x, &c.integer(2)).unwrap(), &c.integer(4)).unwrap();
+    let square = |x: &Expr| {
+        c.sub(&c.pow(x, &c.integer(2)).unwrap(), &c.integer(4))
+            .unwrap()
+    };
     let roots = [c.integer(-2), c.integer(2)];
     assert!(matches!(
         check_scalar_solveset(&square(&real), &real, &roots, true),

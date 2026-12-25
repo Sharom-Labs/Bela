@@ -51,7 +51,9 @@ impl Drop for Threads {
 
 #[test]
 fn subexpr_serial_identity_units_and_caller_memos() {
-    let _serial = TEST_LOCK.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _serial = TEST_LOCK
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     crate::test_support::install_subsystems();
     let c = Context::new();
     let e = phase(&c, 4, 8, false);
@@ -129,7 +131,9 @@ fn subexpr_serial_identity_units_and_caller_memos() {
 
 #[test]
 fn subexpr_small_shared_nested_and_host_hooks_decline() {
-    let _serial = TEST_LOCK.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _serial = TEST_LOCK
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     crate::test_support::install_subsystems();
     let c = Context::new();
     let _threads = Threads::new(2);
@@ -228,7 +232,9 @@ fn subexpr_small_shared_nested_and_host_hooks_decline() {
 
 #[test]
 fn subexpr_ephemeral_dummy_requests_serial_replay() {
-    let _serial = TEST_LOCK.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _serial = TEST_LOCK
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     crate::test_support::install_subsystems();
     static OWNER: Mutex<Option<std::thread::ThreadId>> = Mutex::new(None);
     struct Inject(bool);

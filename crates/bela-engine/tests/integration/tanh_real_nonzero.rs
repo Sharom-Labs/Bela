@@ -1,7 +1,7 @@
 //! Exact real-domain metadata must precede optional numeric sign probes.
-use num_bigint::BigInt;
 use bela_core::assume::{Fact, eval_handler, facts};
 use bela_core::{Context, Func, Result, Special};
+use num_bigint::BigInt;
 
 #[test]
 fn huge_positive_exponential_does_not_need_numeric_evaluation() -> Result<()> {

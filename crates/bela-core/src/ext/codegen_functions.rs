@@ -73,10 +73,7 @@ impl CodegenFunctions for Uninstalled {
         _args: &[Expr],
         _opts: SimplifyOpts,
     ) -> Result<Expr> {
-        Err(super::required::missing(
-            "bela-codegen",
-            "codegen simplify",
-        ))
+        Err(super::required::missing("bela-codegen", "codegen simplify"))
     }
 }
 

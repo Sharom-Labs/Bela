@@ -1,7 +1,7 @@
 //! TransferFunctionMatrix view codec; validation and math are shared kernels.
+use bela_native::Value;
 use pyo3::prelude::*;
 use pyo3::types::PyType;
-use bela_native::Value;
 #[pyfunction]
 fn _control_tfm_new<'py>(
     cls: &Bound<'py, PyType>,

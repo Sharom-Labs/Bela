@@ -1,7 +1,7 @@
 use super::*;
-use std::sync::Arc;
 use bela_polys::domain::Dom;
 use bela_polys::rings::{Gen, NamedGen, PolyRing, SPoly};
+use std::sync::Arc;
 
 #[test]
 fn zero_series_has_unit_even_terms() {

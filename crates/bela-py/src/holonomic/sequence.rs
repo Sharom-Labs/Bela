@@ -1,12 +1,12 @@
 //! Binding codecs for engine-owned series/closed-form algorithms.
 use super::errors::herr;
-use pyo3::prelude::*;
 use bela_core::Expr;
 pub(crate) use bela_holonomic::sequence::{HSeq, SeqSol};
 use bela_holonomic::series::{HfSeries as EngineSeries, Series};
 pub(crate) use bela_holonomic::series::{HyperOut, Limits, SeriesOut};
 use bela_holonomic::{Hf, Val};
 use bela_native::ops::slim_ho1_series::Runtime;
+use pyo3::prelude::*;
 
 fn run<T>(
     function: &Hf,

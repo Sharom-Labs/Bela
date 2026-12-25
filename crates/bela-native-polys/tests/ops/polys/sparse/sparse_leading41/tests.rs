@@ -41,11 +41,11 @@ fn namespace() -> Value {
 
 #[test]
 fn numeric_inputs_publish_mutable_general_outputs() {
-    use std::sync::Arc;
     use bela_polys::{
         domain::{Coef, Dom},
         rings::{PolyRing, SPoly},
     };
+    use std::sync::Arc;
     let c = Ctx::new(Context::global(), &NativeHost);
     let ring = PolyRing::new(vec![c.core.expr_gen(&c.core.symbol("x"))], Dom::ZZ);
     let domain = Dom::Poly(ring.clone());

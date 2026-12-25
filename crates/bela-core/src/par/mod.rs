@@ -70,16 +70,18 @@ pub fn map_exprs(items: &[Expr], f: impl Fn(&Expr) -> Result<Expr> + Sync) -> Re
     };
     register();
     let made = DummiesMade::default();
-    let r = made.count(|| bela_par::map(items, &opts, |_, e| {
-        let r = f(e)?;
-        // A channel left full would be raised by the serial loop's caller;
-        // re-run serially so that it is.
-        if state::channels_pending() {
-            clear_channels();
-            return Ok(None);
-        }
-        Ok(Some(r))
-    }))?;
+    let r = made.count(|| {
+        bela_par::map(items, &opts, |_, e| {
+            let r = f(e)?;
+            // A channel left full would be raised by the serial loop's caller;
+            // re-run serially so that it is.
+            if state::channels_pending() {
+                clear_channels();
+                return Ok(None);
+            }
+            Ok(Some(r))
+        })
+    })?;
     let watermark = crate::expr::auto_dummy_index(dummies);
     let complete: Option<Vec<Expr>> = r.into_iter().collect();
     match complete {
@@ -239,14 +241,16 @@ pub fn try_map<I: Sync, T: Send + Exprs>(
     };
     register();
     let made = DummiesMade::default();
-    let r = made.count(|| bela_par::map(items, &opts, |_, e| {
-        let r = f(e);
-        if state::channels_pending() {
-            clear_channels();
-            return Ok(None);
-        }
-        Ok(r)
-    }))?;
+    let r = made.count(|| {
+        bela_par::map(items, &opts, |_, e| {
+            let r = f(e);
+            if state::channels_pending() {
+                clear_channels();
+                return Ok(None);
+            }
+            Ok(r)
+        })
+    })?;
     let watermark = crate::expr::auto_dummy_index(dummies);
     let complete: Option<Vec<T>> = r.into_iter().collect();
     match complete {

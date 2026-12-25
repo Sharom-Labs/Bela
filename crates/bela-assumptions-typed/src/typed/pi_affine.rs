@@ -1,6 +1,6 @@
+use bela_ball::{Ball, Dyadic, Int, Precision};
 use num_rational::BigRational;
 use std::cmp::Ordering;
-use bela_ball::{Ball, Dyadic, Int, Precision};
 
 /// The exact endpoint `a + b*pi` with rational `a` and `b`. A zero
 /// coefficient represents an ordinary rational. Equality is structural:

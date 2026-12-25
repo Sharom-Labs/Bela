@@ -5,10 +5,10 @@
 //! (answered by the engine) for every other fact.
 
 use crate::attr::AttrExt as _;
+use bela_core::assume::{Fact, NUM_FACTS};
 use pyo3::prelude::*;
 use pyo3::sync::PyOnceLock;
 use pyo3::types::{PyBool, PyDict, PyInt, PyString, PyTuple, PyType};
-use bela_core::assume::{Fact, NUM_FACTS};
 
 use super::vars;
 use crate::PyExpr;

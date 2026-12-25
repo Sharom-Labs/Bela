@@ -2,12 +2,12 @@
 //! Printer eligibility and dispatch decisions live in slim_pr3_shared.
 use std::collections::HashSet;
 
-use pyo3::prelude::*;
-use pyo3::sync::PyOnceLock;
-use pyo3::types::{PyBool, PyDict, PyString};
 use bela_core::{Context, Error};
 use bela_native::ops::slim_pr3_shared as policy;
 use bela_native::{Ctx, NativeError, Value};
+use pyo3::prelude::*;
+use pyo3::sync::PyOnceLock;
+use pyo3::types::{PyBool, PyDict, PyString};
 
 static LAMBDA_PRINTER: PyOnceLock<(Py<PyAny>, u64)> = PyOnceLock::new();
 pub(crate) fn register_lambda_printer(cls: &Bound<'_, pyo3::types::PyType>) -> PyResult<()> {

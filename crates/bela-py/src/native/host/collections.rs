@@ -3,9 +3,9 @@
 use super::{PyHost, py_err};
 use crate::native as adapter;
 use crate::native::convert::{foreign, to_py, to_value};
+use bela_native::{Host, NativeError, Value};
 use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyTuple};
-use bela_native::{Host, NativeError, Value};
 
 pub(super) fn dictionary(
     host: &PyHost<'_>,
@@ -288,8 +288,8 @@ pub(super) fn items(
     host: &PyHost<'_>,
     v: &Value,
 ) -> Result<Option<bela_native::Items>, NativeError> {
-    use pyo3::types::{PyFrozenSet, PySet};
     use bela_native::Items;
+    use pyo3::types::{PyFrozenSet, PySet};
     let o = host.obj(v)?;
     let py = host.py;
     let list = |it: Bound<'_, PyAny>| -> PyResult<Vec<Value>> {

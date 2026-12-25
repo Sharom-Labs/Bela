@@ -400,12 +400,7 @@ impl SeriesContextInternal for crate::Context {
                     nser(&r)?
                 } else if as_int(nu).is_some_and(|k| k > 1) {
                     let r = self
-                        .special_rewrite(
-                            e,
-                            F::Expint,
-                            args,
-                            bela_core::rewrite::Target::Fn(F::Ei),
-                        )?
+                        .special_rewrite(e, F::Expint, args, bela_core::rewrite::Target::Fn(F::Ei))?
                         .unwrap_or_else(|| e.clone());
                     nser(&r)?
                 } else {

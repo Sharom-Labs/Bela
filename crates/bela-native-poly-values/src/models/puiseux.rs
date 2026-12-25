@@ -1,7 +1,7 @@
 //! Puiseux polynomial snapshot and its retained parent.
 use crate::{Result, Value, ValueExt};
-use std::sync::Arc;
 use bela_polys::puiseux::{PuiseuxPoly, Q};
+use std::sync::Arc;
 
 /// A Puiseux snapshot. The optional source is the host's parent ring, retained
 /// only while a result still belongs to that same ring.
@@ -48,7 +48,8 @@ impl PuiseuxValue {
                     parent: None,
                     dom: k.clone(),
                     coef: c.clone(),
-                })).py_str()?;
+                }))
+                .py_str()?;
                 if factors.is_empty() {
                     coefficient
                 } else {

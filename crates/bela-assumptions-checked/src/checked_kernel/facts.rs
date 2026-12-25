@@ -1,7 +1,7 @@
 //! Finite domain distinctions are in the type vocabulary, not string labels.
 
-use std::collections::{HashMap, hash_map::Entry};
 use bela_core::expr::Expr;
+use std::collections::{HashMap, hash_map::Entry};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub(crate) enum Property {

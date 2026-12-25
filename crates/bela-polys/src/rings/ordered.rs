@@ -53,8 +53,7 @@ impl SPoly {
         let k = &self.ring.dom;
         let terms: Vec<(&Monom, &crate::domain::Coef)> = self.terms.in_order().collect();
         let mut poly = SPoly::zero(&self.ring);
-        for (exps, mc) in
-            bela_ntheory::multinomial::multinomial_coefficients(terms.len(), n as u64)
+        for (exps, mc) in bela_ntheory::multinomial::multinomial_coefficients(terms.len(), n as u64)
         {
             let mut monom = self.ring.zero_monom();
             // `product_coeff` starts as the Python int `multinomial_coeff`.

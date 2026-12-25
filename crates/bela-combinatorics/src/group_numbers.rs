@@ -2,10 +2,10 @@
 //! whether every group of order `n` is nilpotent, abelian or cyclic, and
 //! the number of groups of order `n` where it is known.
 
+use bela_ntheory::factorint;
 use num_bigint::BigInt;
 use num_integer::Integer as _;
 use num_traits::{One as _, ToPrimitive as _, Zero as _};
-use bela_ntheory::factorint;
 
 use crate::{Error, Result};
 

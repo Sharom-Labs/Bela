@@ -1,13 +1,13 @@
 //! Bundle-adjustment kernel generator; driven by just/benchmarks/bench_camera_jacobian.py.
+use bela_core::{Context, diff::diff_many};
+use bela_eval::{JacobianCodegen, JacobianProgram, stability};
+use bela_simplify::factor::FactorContext;
 use std::{
     fs,
     hint::black_box,
     path::Path,
     time::{Duration, Instant},
 };
-use bela_core::{Context, diff::diff_many};
-use bela_eval::{JacobianCodegen, JacobianProgram, stability};
-use bela_simplify::factor::FactorContext;
 
 fn build_workload(workload: &str) -> bela_core::Result<(String, String, Duration)> {
     let start = Instant::now();

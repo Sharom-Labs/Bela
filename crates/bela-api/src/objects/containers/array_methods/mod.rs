@@ -4,12 +4,12 @@ use crate::objects::{Value, indexing};
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::{Context, Error, Expr, Result};
-use num_traits::ToPrimitive;
 use bela_tensor::array as ar;
 use bela_tensor::array::Array;
 use bela_tensor::array::Axis;
 use bela_tensor::array::Storage;
 use bela_tensor::array::expr as native;
+use num_traits::ToPrimitive;
 fn value(message: impl Into<String>) -> Error {
     Error::InvalidArgument(message.into())
 }

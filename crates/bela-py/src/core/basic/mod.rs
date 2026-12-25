@@ -5,9 +5,9 @@
 //! Each function takes the instance first, as the method it implements;
 //! `python/sympy_bela/core/basic.py` binds them to the classes.
 
+use bela_core::Expr;
 use pyo3::prelude::*;
 use pyo3::types::PyType;
-use bela_core::Expr;
 
 mod class_facts;
 mod conveniences;

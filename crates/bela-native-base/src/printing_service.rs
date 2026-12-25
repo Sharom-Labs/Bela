@@ -1,8 +1,8 @@
 //! Native printing's optional immutable owner callback (prep-N8).
 //! The sized borrowed view preserves an unsized Host default's object safety.
 use crate::{Host, NativeError, Result, Value};
-use std::sync::OnceLock;
 use bela_core::{Context, Error};
+use std::sync::OnceLock;
 
 pub type PrintProvider =
     fn(&dyn Host, &Context, &str, &[(String, Value)], &Value, Option<&Value>) -> Result<Value>;

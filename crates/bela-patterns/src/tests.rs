@@ -1,7 +1,7 @@
 use std::sync::Arc;
 
-use proptest::prelude::*;
 use bela_core::{Context, Expr, Node, Number, WildProperty};
+use proptest::prelude::*;
 
 use super::*;
 

@@ -3,10 +3,10 @@
 use super::{PyHost, py_err};
 use crate::native as adapter;
 use crate::native::convert::to_value;
-use pyo3::prelude::*;
-use pyo3::types::PyDict;
 use bela_core::{Context, Expr};
 use bela_native::{NativeError, Value};
+use pyo3::prelude::*;
+use pyo3::types::PyDict;
 
 pub(super) fn compare(
     host: &PyHost<'_>,

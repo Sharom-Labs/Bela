@@ -15,10 +15,6 @@ pub(crate) mod names;
 pub(crate) mod objects;
 
 use crate::attr::AttrExt as _;
-use pyo3::exceptions::{PyNotImplementedError, PyValueError};
-use pyo3::intern;
-use pyo3::prelude::*;
-use pyo3::types::{PyBool, PyDict};
 use bela_core::Expr;
 use bela_core::display::PrintOrder;
 use bela_printing::pretty::Hooked;
@@ -28,6 +24,10 @@ use bela_printing::pretty::PrettyHook;
 use bela_printing::pretty::PrettyPrinter;
 use bela_printing::pretty::PrettySettings;
 use bela_printing::pretty::Root;
+use pyo3::exceptions::{PyNotImplementedError, PyValueError};
+use pyo3::intern;
+use pyo3::prelude::*;
+use pyo3::types::{PyBool, PyDict};
 
 use super::dispatch::{dispatch_classes, print_method, printmethod};
 use super::methods::BoundPrintMethod;

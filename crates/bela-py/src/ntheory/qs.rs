@@ -5,10 +5,10 @@
 //! objects that the stages update in place, as SymPy's do.
 
 use crate::pyint::{Int, Ints};
+use bela_ntheory::qs::{self, FactorBaseElem, PolyGen, SievePolynomial};
 use num_bigint::BigInt;
 use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyList, PySet};
-use bela_ntheory::qs::{self, FactorBaseElem, PolyGen, SievePolynomial};
 
 #[pyfunction]
 fn nt_qs_find_factor(n: Int, rels: Vec<(Int, Int, Int)>, col: usize) -> Ints<Vec<BigInt>> {

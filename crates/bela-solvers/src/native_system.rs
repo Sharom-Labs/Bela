@@ -2,11 +2,11 @@
 //! identity in the symbols the caller did not ask to solve for.
 
 use crate::prelude::SolveContext as _;
-use num_traits::{ToPrimitive, Zero};
 use bela_core::assume::{Fact, ask};
 use bela_core::{Compound, Context, Error, Expr, Node, Result};
 use bela_result_checkers::{SolvingDomain, Verdict, check_solve_set, solving_domain};
 use bela_sets::prelude::*;
+use num_traits::{ToPrimitive, Zero};
 
 const WIDTH: usize = 6;
 const MAX_BRANCHES: usize = 64;

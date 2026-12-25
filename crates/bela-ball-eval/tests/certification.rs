@@ -1,10 +1,10 @@
-use num_rational::BigRational as Q;
-use proptest::prelude::*;
 use bela_ball_eval::{
     Ball, Decimal, Dyadic, Failure, Int, Options, Sign, ball_sign, certified_sign, certify,
     evaluate_at,
 };
 use bela_core::{Context, Expr, Func, Node, Number, Special};
+use num_rational::BigRational as Q;
+use proptest::prelude::*;
 fn unary(c: &Context, f: Func, x: Expr) -> Expr {
     c.intern(Node::Func(f, vec![x].into_boxed_slice()))
 }
@@ -131,9 +131,9 @@ fn near_cancellation_restarts_from_original_dag() {
     let expression = add(
         &c,
         huge,
-        c.intern(Node::Number(Number::Integer(
-            bela_core::Integer::from_big(-nearest),
-        ))),
+        c.intern(Node::Number(Number::Integer(bela_core::Integer::from_big(
+            -nearest,
+        )))),
     );
     let limited = certify(
         &expression,
@@ -443,8 +443,8 @@ fn certified_complex_tree_and_cut_rejection() {
 
 #[test]
 fn interval_binding_and_open_point_binding_keep_distinct_domain_contracts() {
-    use std::collections::HashMap;
     use bela_ball_eval::{evaluate_at_point, evaluate_bound_at};
+    use std::collections::HashMap;
 
     let c = Context::new();
     let x = c.symbol("x");

@@ -1,11 +1,11 @@
 //! Checked real-axis comparisons of asymptotic germs. The general limit
 //! engine proposes a ratio limit; a result is not evidence by itself. Exact
 //! orders and elementary estimates provide independent certificates here.
-use num_rational::BigRational;
 use bela_core::assume::{Fact, facts};
 use bela_core::{Compound, Context, Expr, Func, Node, Number, Result, Special};
 use bela_polytools::options::{PolyOpts, domain_from_name};
 use bela_polytools::prelude::OptionsConstructContextInternal as _;
+use num_rational::BigRational;
 
 use super::limits::AsymptoticLimitsContext as _;
 

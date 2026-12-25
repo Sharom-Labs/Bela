@@ -1,8 +1,8 @@
 //! Independent enclosure evaluator for the admitted real fragment.
 use crate::{Evidence, Stop};
-use std::{cmp::Ordering, time::Instant};
 use bela_ball_eval::{Ball, Dyadic, evaluate_at};
 use bela_core::{Compound, Context, Expr, Func, Node, Special};
+use std::{cmp::Ordering, time::Instant};
 
 fn point(
     c: &Context,

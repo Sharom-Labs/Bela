@@ -2,9 +2,9 @@
 //! non-strict `sympify` leaves a class as it is, so a `Tuple` or a `Subs`
 //! holds it (`bela_core::raw::function_class`).
 
-use pyo3::prelude::*;
 use bela_core::Expr;
 use bela_core::raw::FunctionRef;
+use pyo3::prelude::*;
 
 use crate::core::classes;
 

@@ -1,5 +1,6 @@
 //! Bulk descriptor proofs with optional CPython watcher invalidation.
 //! All mathematical behavior remains in native/engine kernels.
+use bela_native::record::{Profile, State};
 use pyo3::{
     prelude::*,
     sync::PyOnceLock,
@@ -10,7 +11,6 @@ use std::{
     hash::{Hash, Hasher},
     sync::{Mutex, OnceLock},
 };
-use bela_native::record::{Profile, State};
 struct Proof {
     epoch: u64,
     weak: Py<PyAny>,

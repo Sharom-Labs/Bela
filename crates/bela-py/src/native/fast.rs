@@ -6,11 +6,11 @@
 //! returns None (the caller then runs the kernel) for anything else, so
 //! results and errors stay the kernel's.
 
+use bela_native::{Arith, CoeffAddKind, Fast, Op};
+use bela_polys::domain::{Coef, Dom};
 use pyo3::ffi;
 use pyo3::prelude::*;
 use pyo3::types::{IntoPyDict, PyInt, PyString, PyTuple};
-use bela_native::{Arith, CoeffAddKind, Fast, Op};
-use bela_polys::domain::{Coef, Dom};
 
 use crate::polys::domains::Domain;
 use crate::polys::domains::mpq::Mpq;
@@ -424,9 +424,8 @@ pub(super) unsafe fn manual_selector(
     }
     let (f, x) = (crate::operand(f), crate::operand(x));
     Some((|| {
-        let result = py.detach(|| {
-            bela_native::ops::manual::select(crate::ctx(), op.name, &f, &x, degenerate)
-        });
+        let result = py
+            .detach(|| bela_native::ops::manual::select(crate::ctx(), op.name, &f, &x, degenerate));
         crate::take_callback_error()?;
         super::convert::to_py(py, result.map_err(|e| super::error(py, e))?, None).map(Bound::unbind)
     })())
@@ -560,10 +559,7 @@ pub(super) unsafe fn expression_inputs(
 pub(super) unsafe fn expressions(
     py: Python<'_>,
     op: &'static Op,
-    compute: fn(
-        &bela_core::Context,
-        &[bela_core::Expr],
-    ) -> bela_native::Result<bela_native::Value>,
+    compute: fn(&bela_core::Context, &[bela_core::Expr]) -> bela_native::Result<bela_native::Value>,
     args: *const *mut ffi::PyObject,
     nargs: usize,
 ) -> Option<PyResult<Py<PyAny>>> {
@@ -638,10 +634,7 @@ pub(super) unsafe fn expressions(
 /// Attached; `args` contains `nargs` live borrowed references.
 pub(super) unsafe fn raw_expressions(
     op: &'static Op,
-    compute: fn(
-        &bela_core::Context,
-        &[bela_core::Expr],
-    ) -> bela_native::Result<bela_native::Value>,
+    compute: fn(&bela_core::Context, &[bela_core::Expr]) -> bela_native::Result<bela_native::Value>,
     args: *const *mut ffi::PyObject,
     nargs: usize,
 ) -> Option<*mut ffi::PyObject> {
@@ -671,10 +664,7 @@ pub(super) unsafe fn raw_expressions(
 /// Borrow expression storage for a descriptor's all-default bound call.
 /// Safety: `receiver` is a live attached reference supplied by vectorcall.
 pub(super) unsafe fn raw_receiver(
-    compute: fn(
-        &bela_native::Ctx<'_>,
-        &bela_core::Expr,
-    ) -> bela_native::Result<bela_native::Value>,
+    compute: fn(&bela_native::Ctx<'_>, &bela_core::Expr) -> bela_native::Result<bela_native::Value>,
     receiver: *mut ffi::PyObject,
 ) -> Option<*mut ffi::PyObject> {
     let py = unsafe { Python::assume_attached() };

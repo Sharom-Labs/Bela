@@ -57,7 +57,12 @@ fn simplified(c: &Context, x: &Expr, e: &Expr) -> Option<Expr> {
         Node::Mul(factors) => {
             let factors: &[Expr] = factors;
             let mut better = None;
-            for method in [without_two_signs, one_power_of_i, one_power_of_a_base, without_powers] {
+            for method in [
+                without_two_signs,
+                one_power_of_i,
+                one_power_of_a_base,
+                without_powers,
+            ] {
                 let now = better.as_deref().unwrap_or(factors);
                 better = method(c, x, now).or(better);
             }
@@ -77,7 +82,7 @@ fn rational(e: &Expr) -> Option<BigRational> {
         Node::Number(Number::Integer(n)) => Some(BigRational::from_integer(n.to_big())),
         Node::Number(Number::Rational(r)) => {
             Some(BigRational::new(r.numer().to_big(), r.denom().to_big()))
-        },
+        }
         _ => None,
     }
 }
@@ -153,14 +158,19 @@ fn without_content(c: &Context, factors: &[Expr]) -> Option<Expr> {
 /// The factors of `u*asin(v)` for those of `-u*asin(-v)`, and the same for the
 /// other odd functions.
 fn without_two_signs(c: &Context, x: &Expr, factors: &[Expr]) -> Option<Vec<Expr>> {
-    let number = factors.iter().position(|e| rational(e).is_some_and(|r| r.is_negative()))?;
-    let (at, odd) = factors.iter().enumerate().find_map(|(i, e)| match e.node() {
-        Node::Func(
-            g @ (Func::Asin | Func::Atan | Func::Asinh | Func::Atanh | Func::Acoth | Func::Erf),
-            a,
-        ) => Some((i, c.func_(*g, vec![without_sign(c, x, &a[0])?]))),
-        _ => None,
-    })?;
+    let number = factors
+        .iter()
+        .position(|e| rational(e).is_some_and(|r| r.is_negative()))?;
+    let (at, odd) = factors
+        .iter()
+        .enumerate()
+        .find_map(|(i, e)| match e.node() {
+            Node::Func(
+                g @ (Func::Asin | Func::Atan | Func::Asinh | Func::Atanh | Func::Acoth | Func::Erf),
+                a,
+            ) => Some((i, c.func_(*g, vec![without_sign(c, x, &a[0])?]))),
+            _ => None,
+        })?;
     let mut factors = factors.to_vec();
     factors[at] = odd;
     factors[number] = c.neg_(&factors[number]);
@@ -182,7 +192,11 @@ fn one_power_of_i(c: &Context, _x: &Expr, factors: &[Expr]) -> Option<Vec<Expr>>
     let four = BigRational::from_integer(4.into());
     let sum: BigRational = powers.into_iter().sum();
     let mut left = &sum - (&sum / &four).floor() * four;
-    let mut out: Vec<Expr> = factors.iter().filter(|e| exponent(e).is_none()).cloned().collect();
+    let mut out: Vec<Expr> = factors
+        .iter()
+        .filter(|e| exponent(e).is_none())
+        .cloned()
+        .collect();
     if left >= two {
         left -= two;
         match out.iter().position(|e| rational(e).is_some()) {
@@ -251,7 +265,11 @@ fn without_powers(c: &Context, x: &Expr, factors: &[Expr]) -> Option<Vec<Expr>> 
             .collect();
         let mut common: Vec<Expr> = vec![];
         for (base, n) in powers.iter().flatten() {
-            if *n < 0 && !common.iter().any(|p| matches!(p.node(), Node::Pow([b, _]) if b == base)) {
+            if *n < 0
+                && !common
+                    .iter()
+                    .any(|p| matches!(p.node(), Node::Pow([b, _]) if b == base))
+            {
                 let of = |t: &Vec<(Expr, i64)>| t.iter().find(|p| p.0 == *base).map_or(0, |p| p.1);
                 let least = powers.iter().map(of).min().unwrap_or(0);
                 common.push(c.pow_(base, &c.int(least)));
@@ -303,9 +321,10 @@ fn common_radical(c: &Context, x: &Expr, terms: &[Expr]) -> Option<Expr> {
         _ => false,
     };
     let all: Vec<Vec<Expr>> = terms.iter().map(factors_of).collect();
-    let common = all.iter().flatten().find(|p| {
-        radical(p) && all.iter().filter(|t| t.contains(p)).count() > 1
-    })?;
+    let common = all
+        .iter()
+        .flatten()
+        .find(|p| radical(p) && all.iter().filter(|t| t.contains(p)).count() > 1)?;
     let (with, mut rest): (Vec<&Vec<Expr>>, Vec<&Vec<Expr>>) =
         all.iter().partition(|t| t.contains(common));
     let inside = with
@@ -332,7 +351,10 @@ mod tests {
             ("-log(1 - sin(x)**2)/2", "-log(cos(x))"),
             ("log(tan(a*x)**2 + 1)", "-2*log(cos(a*x))"),
             ("sqrt(x)*(6*x + 4)/22", "sqrt(x)*(3*x + 2)/11"),
-            ("-asin(sqrt(19)*(4 - 6*x)/38)", "asin(sqrt(19)*(3*x - 2)/19)"),
+            (
+                "-asin(sqrt(19)*(4 - 6*x)/38)",
+                "asin(sqrt(19)*(3*x - 2)/19)",
+            ),
             ("(-x/k - 1/k**2)*exp(-k*x)", "(-k*x - 1)*exp(-k*x)/k**2"),
             ("a*sinh(x)/cosh(x)", "a*tanh(x)"),
             ("-I*I**(3/2)*exp(x)", "sqrt(I)*exp(x)"),
@@ -341,10 +363,22 @@ mod tests {
                 "(x + 1)*sqrt(x**2 + 1) + log(x)",
             ),
         ] {
-            assert_eq!(simplified(&c, &x, &parse(long)), Some(parse(short)), "{long}");
+            assert_eq!(
+                simplified(&c, &x, &parse(long)),
+                Some(parse(short)),
+                "{long}"
+            );
         }
-        for same in ["log(1 - 2*sin(x)**2)", "asin(x - 1)", "x*sqrt(x + 1) + sqrt(x + 2)"] {
-            assert_eq!(simplified(&c, &x, &parse(same)), Some(parse(same)), "{same}");
+        for same in [
+            "log(1 - 2*sin(x)**2)",
+            "asin(x - 1)",
+            "x*sqrt(x + 1) + sqrt(x + 2)",
+        ] {
+            assert_eq!(
+                simplified(&c, &x, &parse(same)),
+                Some(parse(same)),
+                "{same}"
+            );
         }
     }
 }

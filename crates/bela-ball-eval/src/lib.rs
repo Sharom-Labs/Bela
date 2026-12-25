@@ -8,8 +8,8 @@ mod complex_tree;
 mod decimal;
 mod held;
 mod kernel_sign;
-pub use kernel_sign::install;
 pub use algebraic_zero::algebraic_zero;
+pub use kernel_sign::install;
 mod numeric;
 mod taylor;
 mod taylor_remainder;
@@ -20,11 +20,11 @@ pub use numeric::{
 pub use taylor_remainder::taylor_remainder;
 mod special;
 mod tree;
-pub use special::supports_special;
-use std::cmp::Ordering;
 use bela_ball::Precision;
 pub use bela_ball::{Ball, ComplexBall, Dyadic, Int};
 use bela_core::Expr;
+pub use special::supports_special;
+use std::cmp::Ordering;
 
 pub const MAX_PRECISION: u32 = 131_072;
 pub const MAX_DIGITS: u32 = 10_000;

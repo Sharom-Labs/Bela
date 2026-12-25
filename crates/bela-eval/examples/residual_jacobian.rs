@@ -1,7 +1,7 @@
 //! Benchmark matching `just/benchmarks/bench_compiled_evaluator.py`.
-use std::{hint::black_box, time::Instant};
 use bela_core::Context;
 use bela_eval::{JacobianProgram, Scratch};
+use std::{hint::black_box, time::Instant};
 
 #[path = "support/robot.rs"]
 mod robot;

@@ -3,11 +3,11 @@
 //! functions of `bela-polys`; this file holds the representation and the
 //! conversions the methods (in `methods.rs`) share.
 
+use bela_polys::densebasic::{self as db, Dmp};
+use bela_polys::domain::{Coef, Dom, PResult};
 use pyo3::exceptions::{PyTypeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::{PyList, PyTuple};
-use bela_polys::densebasic::{self as db, Dmp};
-use bela_polys::domain::{Coef, Dom, PResult};
 
 use crate::polys::conv::dmp_in;
 use crate::polys::errors::{UnificationFailed, perr};

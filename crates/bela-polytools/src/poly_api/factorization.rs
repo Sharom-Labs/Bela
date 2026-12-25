@@ -27,8 +27,7 @@ impl PolyApiFactorizationContext for crate::Context {
         sq::dmp_sqf_p(&f.rep, Self::lev(f), &f.dom).map_err(poly_err)
     }
     fn poly_is_irreducible(&self, f: &Poly) -> Result<bool> {
-        bela_polys::factorization::dmp_irreducible_p(&f.rep, Self::lev(f), &f.dom)
-            .map_err(poly_err)
+        bela_polys::factorization::dmp_irreducible_p(&f.rep, Self::lev(f), &f.dom).map_err(poly_err)
     }
     fn poly_factor_list_pub(&self, f: &Poly) -> Result<(Expr, Vec<(Poly, usize)>)> {
         self.poly_factor_list(f)

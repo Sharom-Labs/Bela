@@ -4,14 +4,19 @@
 //! so each wrapper reports its actual Python reference to that anchor, and the
 //! anchor reports the owner's one runtime-view reference exactly once. There
 //! is no copied namespace or mathematical state here. The registry is weak.
+use bela_native::{Value, shared::SharedObject};
 use pyo3::prelude::*;
 use pyo3::sync::PyOnceLock;
 use std::sync::Mutex;
-use bela_native::{Value, shared::SharedObject};
 
 static ROOTS: PyOnceLock<Py<PyAny>> = PyOnceLock::new();
 
-#[pyclass(frozen, weakref, name = "_SharedOwnerRoot", module = "sympy_bela._sympy_bela")]
+#[pyclass(
+    frozen,
+    weakref,
+    name = "_SharedOwnerRoot",
+    module = "sympy_bela._sympy_bela"
+)]
 pub(crate) struct SharedOwnerRoot {
     value: Mutex<Option<Value>>,
 }

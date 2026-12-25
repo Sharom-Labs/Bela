@@ -5,9 +5,6 @@ use crate::native::convert::retained_value;
 use crate::polys::domains::wrap_dom;
 use crate::polys::orderings::order_obj;
 use crate::{Out, ctx};
-use pyo3::prelude::*;
-use pyo3::types::PyTuple;
-use std::sync::Arc;
 use bela_native::ops::slim_po4_agca_rings;
 use bela_polys::{
     agca::{AgcaRing, Module, Order},
@@ -15,6 +12,9 @@ use bela_polys::{
     rings::Gen,
 };
 use bela_polytools::prelude::*;
+use pyo3::prelude::*;
+use pyo3::types::PyTuple;
+use std::sync::Arc;
 
 type Obj<'py> = Bound<'py, PyAny>;
 

@@ -1,6 +1,6 @@
 //! Field transport; all mathematical operations live in shared kernels.
-use pyo3::prelude::*;
 use bela_native::record::{self, Codec, State};
+use pyo3::prelude::*;
 #[pyclass(name = "_SharedRecord", module = "sympy_bela._sympy_bela", weakref)]
 pub(crate) struct Record {
     pub state: State,

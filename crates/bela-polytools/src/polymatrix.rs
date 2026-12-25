@@ -565,8 +565,8 @@ impl PolymatrixContextInternal for crate::Context {
         let k = &a.dom;
         let mut m = self.pm_ground_entries(a, what)?;
         let (rows, cols) = (a.rows, a.cols);
-        if let Some(r) = bela_polys::matrices::frac_rref::frac_field_rref(&m, rows, cols, k)
-            .map_err(poly_err)?
+        if let Some(r) =
+            bela_polys::matrices::frac_rref::frac_field_rref(&m, rows, cols, k).map_err(poly_err)?
         {
             return Ok(r);
         }

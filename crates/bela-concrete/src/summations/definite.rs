@@ -53,7 +53,9 @@ impl SummationsDefiniteContext for crate::Context {
         if n == i
             || integer(a).is_none_or(|a| a < 0)
             || !self.free_symbols(f).contains(n)
-            || !post_order(std::slice::from_ref(f)).iter().any(hypergeometric)
+            || !post_order(std::slice::from_ref(f))
+                .iter()
+                .any(hypergeometric)
             || self
                 .linear_coeffs(b, std::slice::from_ref(n))
                 .is_none_or(|v| {
@@ -110,7 +112,11 @@ fn everywhere(
         return Ok(None);
     };
     let conditional = |e: &Expr| matches!(e.node(), Node::Func(Func::Piecewise, _));
-    if unevaluated(&value) || post_order(std::slice::from_ref(&value)).iter().any(conditional) {
+    if unevaluated(&value)
+        || post_order(std::slice::from_ref(&value))
+            .iter()
+            .any(conditional)
+    {
         return Ok(None);
     }
     let agreed = agreement(c, f, i, a, b, n, &value)?;
@@ -140,7 +146,11 @@ fn denied_below_zero(
             return Ok(true);
         };
         let term = c.subs_(&f, n, &j)?;
-        let (from, to, sign) = if high < low { (high + 1, low - 1, -1) } else { (low, high, 1) };
+        let (from, to, sign) = if high < low {
+            (high + 1, low - 1, -1)
+        } else {
+            (low, high, 1)
+        };
         let mut terms = vec![];
         for l in from..=to {
             terms.push(c.mul_(vec![c.int(sign), c.subs_(&term, i, &c.int(l))?]));
@@ -225,10 +235,7 @@ fn over_naturals(
     let mut cases = vec![];
     for (j, direct, same) in agreed {
         if !same {
-            cases.push((
-                direct,
-                c.relational(Compound::Equality, n, &c.int(j))?,
-            ));
+            cases.push((direct, c.relational(Compound::Equality, n, &c.int(j))?));
         }
     }
     cases.push((value, c.boolean(true)));

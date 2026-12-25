@@ -3,9 +3,9 @@ use crate::matrix_data::Matrix;
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::{Error, Expr, Result};
-use std::sync::{Arc, Mutex, MutexGuard};
 use bela_geometry::GVal;
 use bela_geometry::GeomClass;
+use std::sync::{Arc, Mutex, MutexGuard};
 
 #[derive(Clone, Debug)]
 pub enum Value {
@@ -88,10 +88,7 @@ pub(in crate::objects) struct IteratorState {
     pub number_stream: Option<Arc<Mutex<crate::objects::number_theory::NumberStream>>>,
 }
 impl IteratorState {
-    pub(in crate::objects) fn new(
-        source: Value,
-        array: Option<bela_tensor::array::Array>,
-    ) -> Self {
+    pub(in crate::objects) fn new(source: Value, array: Option<bela_tensor::array::Array>) -> Self {
         Self {
             source,
             index: 0,

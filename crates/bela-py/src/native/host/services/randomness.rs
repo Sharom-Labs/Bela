@@ -13,7 +13,10 @@ macro_rules! methods_0 {
             }
             let method = match source {
                 Value::Builtin("_sympy_random") => super::random::overridden_global(
-                    self.py.import("sympy_bela._random").map_err(py_err)?.as_any(),
+                    self.py
+                        .import("sympy_bela._random")
+                        .map_err(py_err)?
+                        .as_any(),
                     "rng",
                     name,
                 )?,

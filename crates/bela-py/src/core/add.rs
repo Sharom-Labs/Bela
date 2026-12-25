@@ -5,9 +5,9 @@
 
 mod signature;
 
+use bela_core::Expr;
 use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyTuple, PyType};
-use bela_core::Expr;
 
 use super::Truthy;
 use super::sympify::sympify_strict;

@@ -13,8 +13,8 @@
     clippy::only_used_in_recursion
 )]
 
-use pyo3::prelude::*;
 use bela_polys::domain::Dom;
+use pyo3::prelude::*;
 
 pub mod agca;
 pub mod constructor;

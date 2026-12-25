@@ -51,8 +51,8 @@ fn source_term_multiplication_keeps_source_parent_and_coefficients() {
 
 #[test]
 fn detached_term_multiplication_keeps_legacy_machine_exponents() {
-    use std::sync::Arc;
     use bela_polys::rings::{Gen, PolyRing, SPoly};
+    use std::sync::Arc;
     let c = Ctx::new(Context::global(), &NativeHost);
     let parent = PolyRing::new(vec![Gen::named("mul_term_detached_x")], Dom::QQ);
     let value = Value::element(

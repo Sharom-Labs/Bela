@@ -6,10 +6,10 @@ use crate::orthopoly_data::OrthoKind;
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::{Expr, Result};
-use num_traits::{Signed as _, ToPrimitive as _};
 use bela_polys::densebasic::{Dmp, dup_strip};
 use bela_polys::domain::Dom;
 use bela_polys::orthopolys as op;
+use num_traits::{Signed as _, ToPrimitive as _};
 
 /// `Context` methods of this module (an extension trait: inherent
 /// methods cannot be added to the kernel's type from this crate).

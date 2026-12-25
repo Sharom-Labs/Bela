@@ -1,10 +1,10 @@
 //! cacheit's raw typed call key, kept separate from mathematical operands.
 use crate::PyExpr;
+use bela_core::{AssocSignature, AssocSignatureKey};
 use pyo3::prelude::*;
 use pyo3::types::{PyBool, PyDict, PyFloat, PyInt, PyString, PyTuple};
 use std::any::Any;
 use std::sync::Arc;
-use bela_core::{AssocSignature, AssocSignatureKey};
 
 struct Signature {
     value: Py<PyAny>,

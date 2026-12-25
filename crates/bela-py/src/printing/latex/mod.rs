@@ -18,9 +18,6 @@ pub(crate) mod objects;
 pub(crate) mod settings;
 
 use crate::attr::AttrExt as _;
-use pyo3::intern;
-use pyo3::prelude::*;
-use pyo3::types::PyDict;
 use bela_core::Expr;
 use bela_core::display::PrintOrder;
 use bela_core::display::TermsHook;
@@ -28,6 +25,9 @@ use bela_printing::latex::Hooked;
 use bela_printing::latex::LatexHook;
 use bela_printing::latex::LatexPrinter;
 use bela_printing::latex::Root as LatexRoot;
+use pyo3::intern;
+use pyo3::prelude::*;
+use pyo3::types::PyDict;
 
 use super::dispatch::{dispatch_classes, print_method, printmethod};
 use super::methods::BoundPrintMethod;

@@ -5,10 +5,10 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 
+use bela_polys_roots::{ComplexInterval, RealInterval};
 use num_bigint::BigInt;
 use num_rational::BigRational;
 use num_traits::{One, Signed, Zero};
-use bela_polys_roots::{ComplexInterval, RealInterval};
 
 use super::cache::{self, Key};
 use super::key_of;
@@ -71,7 +71,9 @@ impl RootofEvalfContext for crate::Context {
         self.rootof_ensure_init(&key, i, false)?;
         let nreals = cache::reals_len(&key).unwrap_or(0);
         if i < nreals {
-            return Ok(Interval::Real(cache::real(&key, i).expect("a cached real root")));
+            return Ok(Interval::Real(
+                cache::real(&key, i).expect("a cached real root"),
+            ));
         }
         self.rootof_ensure_init(&key, i, true)?;
         Ok(Interval::Complex(

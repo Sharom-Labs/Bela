@@ -1,9 +1,9 @@
 //! Exact certificates for finite-domain claims and affine linear families.
 use crate::solutions::{as_expr, bounded, evaluate, rational, variable};
 use crate::{CompletenessCertificate as Cert, Verdict};
+use bela_core::Expr;
 use num_rational::BigRational as Q;
 use num_traits::{One, Zero};
-use bela_core::Expr;
 
 pub const LINEAR_LIMIT: usize = 6;
 pub const FINITE_LIMIT: usize = 64;

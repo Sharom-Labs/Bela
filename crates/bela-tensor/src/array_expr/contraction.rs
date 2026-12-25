@@ -504,8 +504,7 @@ pub fn split_multiple_contractions(e: &Expr) -> Result<Expr> {
             let i = editor.index_of(id)?;
             let v = editor.args_with_ind[i].element.clone().unwrap();
             let d = bela_matrices::expressions::diagonal::diag_matrix(&ctx, &v)?;
-            editor.args_with_ind[i].element =
-                Some(bela_matrices::expressions::diagonal::doit(&d)?);
+            editor.args_with_ind[i].element = Some(bela_matrices::expressions::diagonal::doit(&d)?);
         }
         for &(id, rel) in middle {
             let i = editor.index_of(id)?;

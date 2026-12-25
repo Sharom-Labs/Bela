@@ -6,10 +6,10 @@ mod xypic;
 
 use super::opaque::PyOpaqueClass;
 use super::{ctx, err, take_callback_error};
-use pyo3::prelude::*;
 use bela_categories::Cat;
 use bela_categories::Classes;
 use bela_native::ops::categories_context_tier2 as registry;
+use pyo3::prelude::*;
 
 fn with_cat<T>(f: impl FnOnce(&Cat<'_>) -> PyResult<T>) -> PyResult<T> {
     registry::with_cat(ctx(), f)

@@ -1,8 +1,8 @@
 //! A cheap all-real certificate for exact polynomials whose roots interlace
 //! a cosine mesh. Only dyadic signs count; mesh construction in f64 merely
 //! proposes split points. Fall back if even one interval is inconclusive.
-use num_bigint::{BigInt, Sign};
 use bela_mp::mpf::{self as mp, Mpf, Rnd};
+use num_bigint::{BigInt, Sign};
 
 const SHIFT: u32 = 52;
 const SCALE: i64 = 1 << SHIFT;

@@ -3,11 +3,11 @@
 #[allow(unused_imports)]
 use bela_integrals::prelude::*;
 
+use bela_integrals::manual::Field;
+use bela_integrals::manual::Rule;
 use pyo3::exceptions::PyAttributeError;
 use pyo3::prelude::*;
 use pyo3::types::{PyList, PyTuple};
-use bela_integrals::manual::Field;
-use bela_integrals::manual::Rule;
 
 use crate::{Out, ctx, err, require, take_callback_error};
 

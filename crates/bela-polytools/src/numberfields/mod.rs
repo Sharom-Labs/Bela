@@ -11,12 +11,12 @@ mod primitive;
 
 use std::sync::Arc;
 
-use num_bigint::BigInt;
-use num_rational::BigRational;
-use num_traits::{Signed as _, Zero as _};
 use bela_polys::anp::AlgDom;
 use bela_polys::densearith::dup_rem;
 use bela_polys::domain::{Coef, Dom};
+use num_bigint::BigInt;
+use num_rational::BigRational;
+use num_traits::{Signed as _, Zero as _};
 
 use crate::Result;
 use crate::error::Error;

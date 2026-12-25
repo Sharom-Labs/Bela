@@ -3,13 +3,13 @@
 
 use std::sync::Arc;
 
+use bela_polys::domain::{Coef, Dom};
+use bela_polys::ff::FFDom;
 use num_bigint::BigInt;
 use num_integer::Integer as _;
 use num_traits::{Signed as _, Zero as _};
 use pyo3::basic::CompareOp;
 use pyo3::prelude::*;
-use bela_polys::domain::{Coef, Dom};
-use bela_polys::ff::FFDom;
 
 use super::super::convert;
 use super::super::errors::{int_zero_division, poly_error};

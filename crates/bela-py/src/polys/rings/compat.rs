@@ -3,8 +3,8 @@
 //! `bela_native::ops::polys::compat`, installed on `PolyRing` by
 //! `sympy_bela.polys.compatibility`.)
 
-use pyo3::prelude::*;
 use bela_polys::rings::SPoly;
+use pyo3::prelude::*;
 
 use super::element::elem;
 use super::ring::PyPolyRing;

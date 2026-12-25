@@ -149,13 +149,7 @@ fn dispatch(c: &Context, name: &str, args: &[Expr], kw: &mut Kwargs<'_>) -> Resu
             let x0 = pos(1, "x0", kw).unwrap_or_else(|| int(0));
             let evalf = kw.bool("evalf", false)?;
             let initcond = kw.bool("initcond", true)?;
-            convert::from_meijerg(
-                &args[0],
-                &x0,
-                evalf,
-                initcond,
-                &bela_polys::domain::Dom::QQ,
-            )?
+            convert::from_meijerg(&args[0], &x0, evalf, initcond, &bela_polys::domain::Dom::QQ)?
         }
     };
     h.to_tuple(c)

@@ -3,12 +3,12 @@
 //! normal collection and live Python operations at every callback boundary.
 use super::{PyHost, record_protocol};
 use crate::native::{self as adapter, bound_operation, free_groups::raw};
+use bela_native::{Host, Value, object::record_protocol::DictBatch};
+use bela_native_polys::ops::{slim_po3_assembly as owner, slim_po3_family as family};
 use pyo3::{
     prelude::*,
     types::{PyInt, PySet, PyTuple},
 };
-use bela_native::{Host, Value, object::record_protocol::DictBatch};
-use bela_native_polys::ops::{slim_po3_assembly as owner, slim_po3_family as family};
 
 /// Materialize the native owner's complete tuple return expression, without
 /// converting the getter's physical result to an intermediate Value packet.
@@ -424,8 +424,8 @@ pub(super) fn sparse_integer_terms(
 /// runtime objects. Every global, instance check, conversion, item access and
 /// getter remains live; failures return to the owner's formatting continuation.
 pub(super) fn prepare_key(host: &PyHost<'_>, arguments: &[Value]) -> PyResult<Value> {
-    use pyo3::types::PyString;
     use bela_native_polys::ops::polys::order_object15 as key;
+    use pyo3::types::PyString;
     let py = host.python();
     let binding = |name, fallback| {
         host.binding(key::MODULE, name, fallback)
@@ -439,8 +439,7 @@ pub(super) fn prepare_key(host: &PyHost<'_>, arguments: &[Value]) -> PyResult<Va
     let packet = |tag, order| Value::Tuple(vec![Value::int(tag), raw(order)]);
     let mut order = host.obj(&arguments[0]).map_err(|e| adapter::error(py, e))?;
     let ready = closed(host, || {
-        if bela_core::bela_mp::mpf::error_maybe_pending()
-            || !adapter::method::binding_is_inert(py)
+        if bela_core::bela_mp::mpf::error_maybe_pending() || !adapter::method::binding_is_inert(py)
         {
             return Ok(Value::Bool(false));
         }
@@ -468,7 +467,8 @@ pub(super) fn prepare_key(host: &PyHost<'_>, arguments: &[Value]) -> PyResult<Va
         let module = match namespace {
             Some(module) => module,
             None => {
-                let Some(module) = super::protocol_modules::module(py, "sympy_bela.polys.orderings")
+                let Some(module) =
+                    super::protocol_modules::module(py, "sympy_bela.polys.orderings")
                 else {
                     return Ok(Value::Bool(false));
                 };

@@ -45,7 +45,11 @@ fn name(spec: &Spec) -> bela_native::Value {
     bela_native::Value::str(spec.name)
 }
 /// One option class of `sympy.polys.polyoptions`.
-#[pyclass(frozen, name = "Option", module = "sympy_bela._sympy_bela.polys.polyoptions")]
+#[pyclass(
+    frozen,
+    name = "Option",
+    module = "sympy_bela._sympy_bela.polys.polyoptions"
+)]
 pub struct PyOption {
     spec: &'static Spec,
 }

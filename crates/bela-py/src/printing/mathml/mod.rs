@@ -15,10 +15,6 @@ mod dom;
 mod objects;
 
 use crate::attr::AttrExt as _;
-use pyo3::exceptions::{PyTypeError, PyValueError};
-use pyo3::intern;
-use pyo3::prelude::*;
-use pyo3::types::{PyDict, PyType};
 use bela_core::Expr;
 use bela_printing::mathml::Hooked;
 use bela_printing::mathml::MathmlError;
@@ -28,6 +24,10 @@ use bela_printing::mathml::MathmlSettings;
 use bela_printing::mathml::Root;
 use bela_printing::mathml::Xml;
 use bela_printing::mathml::ascii_charrefs;
+use pyo3::exceptions::{PyTypeError, PyValueError};
+use pyo3::intern;
+use pyo3::prelude::*;
+use pyo3::types::{PyDict, PyType};
 
 use super::dispatch::{dispatch_classes, print_method, printmethod};
 use super::methods::BoundPrintMethod;

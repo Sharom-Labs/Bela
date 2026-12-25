@@ -4,14 +4,14 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
-use pyo3::exceptions::{PyNotImplementedError, PyValueError};
-use pyo3::prelude::*;
-use pyo3::types::{PyString, PyTuple};
 use bela_polys::domain::{Coef, Dom};
 use bela_polys::fields::SFrac;
 use bela_polys::orderings::MonomialOrder;
 use bela_polys::rings::{PolyRing, SPoly};
 use bela_polytools::bridge::field_from_expr;
+use pyo3::exceptions::{PyNotImplementedError, PyValueError};
+use pyo3::prelude::*;
+use pyo3::types::{PyString, PyTuple};
 
 use super::element::PyFracElement;
 use crate::polys::conv::convert_opt;

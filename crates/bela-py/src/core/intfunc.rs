@@ -1,10 +1,10 @@
 //! Python integer codecs for the shared core integer functions.
 use super::classes;
+use bela_native::ops::slim_co1_intfunc as native;
 use num_bigint::BigInt;
 use num_traits::ToPrimitive as _;
 use pyo3::prelude::*;
 use pyo3::types::{PyBool, PyInt};
-use bela_native::ops::slim_co1_intfunc as native;
 
 use crate::require;
 

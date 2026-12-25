@@ -1,10 +1,10 @@
 //! Mechanical seed decoding and primitive services on the real host RNG.
 use super::host::py_err;
+use bela_native::{NativeError, Value};
+use bela_ntheory::rng::RandomSource;
 use num_bigint::BigInt;
 use pyo3::prelude::*;
 use pyo3::types::{PyByteArray, PyBytes, PyFloat, PyInt, PyString};
-use bela_native::{NativeError, Value};
-use bela_ntheory::rng::RandomSource;
 
 static METHODS: pyo3::sync::PyOnceLock<[Py<PyAny>; 4]> = pyo3::sync::PyOnceLock::new();
 fn base_methods(py: Python<'_>) -> PyResult<&[Py<PyAny>; 4]> {
@@ -32,7 +32,12 @@ fn base_method<'py>(py: Python<'py>, name: &str) -> PyResult<Bound<'py, PyAny>> 
     Ok(base_methods(py)?[i].bind(py).clone())
 }
 
-#[pyclass(name = "RandomStream", module = "sympy_bela._sympy_bela", frozen, weakref)]
+#[pyclass(
+    name = "RandomStream",
+    module = "sympy_bela._sympy_bela",
+    frozen,
+    weakref
+)]
 pub(super) struct RandomStream {
     pub stream: bela_native::random::Stream,
 }

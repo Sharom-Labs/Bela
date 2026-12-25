@@ -9,10 +9,10 @@ use bela_polytools::prelude::*;
 
 use std::sync::Arc;
 
+use bela_native::GroebnerValue;
 use pyo3::IntoPyObjectExt;
 use pyo3::prelude::*;
 use pyo3::types::{PyList, PyTuple};
-use bela_native::GroebnerValue;
 
 use crate::polys::conv::dom_to_py;
 use crate::polys::orderings::order_obj;

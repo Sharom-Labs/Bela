@@ -33,8 +33,8 @@ fn an_incorrect_report_result_fails_the_minimum_evidence_policy() {
 
 #[test]
 fn matching_finite_samples_are_diagnostics_never_certificates() {
-    use std::time::Duration;
     use bela_result_checkers::{Point, PointPredicate, Verdict};
+    use std::time::Duration;
 
     let c = Context::new();
     let evidence = Evidence::from_verdict(

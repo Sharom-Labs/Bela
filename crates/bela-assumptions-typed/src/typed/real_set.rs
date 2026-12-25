@@ -1,8 +1,8 @@
+use bela_core::{Result, interrupt};
 use num_bigint::BigInt;
 use num_rational::BigRational;
 use smallvec::SmallVec;
 use std::cmp::Ordering::{self, Equal, Greater, Less};
-use bela_core::{Result, interrupt};
 
 mod integers;
 pub use integers::{IntegerSet, Parity};

@@ -5,10 +5,10 @@
 use crate::object::{attr, base, callable, class::ClassSpec, dict, init, iter, list, slot, sort};
 use crate::op::{Lit, opt, pos, varargs};
 use crate::{Args, Arith, Ctx, Op, Result, Ty, Value};
-use std::sync::Arc;
 use bela_core::Error;
 pub use bela_native_tensor::ops::index_structure9::*;
 use bela_tensor::tens;
+use std::sync::Arc;
 
 mod source_order;
 mod tests;

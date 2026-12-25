@@ -1,8 +1,8 @@
 //! Snapshot the interpreter's current decimal conversion limit per print call.
 
+use bela_core::display::digits::DecimalDigitsGuard;
 use pyo3::prelude::*;
 use pyo3::sync::PyOnceLock;
-use bela_core::display::digits::DecimalDigitsGuard;
 
 fn limit(py: Python<'_>) -> PyResult<usize> {
     static GET: PyOnceLock<Py<PyAny>> = PyOnceLock::new();

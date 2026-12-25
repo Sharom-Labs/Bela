@@ -10,11 +10,11 @@ use crate::bind::Args;
 use crate::error::Result;
 use crate::op::{Lit, Op, Ty, opt, pos, varargs, varkw};
 use crate::{Ctx, Items, NativeError, Value};
-use matrix_owner::MatrixClass;
 use bela_core::matrix_data::Matrix;
 use bela_core::{Error, Expr};
 pub use bela_native_solvers::ops::solver_systems::*;
 use bela_ode::ode::systems as sy;
+use matrix_owner::MatrixClass;
 
 #[path = "../../../../../bela-native-solvers/src/ops/solver_systems_tests.rs"]
 mod tests;

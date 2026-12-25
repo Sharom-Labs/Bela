@@ -3,11 +3,11 @@
 //! the core calls), and the dispatch of those hooks to its methods.
 
 use crate::attr::AttrExt as _;
+use bela_core::Expr;
+use bela_core::assume::Fact;
 use pyo3::exceptions::{PyAttributeError, PyIndexError, PyTypeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyInt, PyList, PyString, PyTuple, PyType};
-use bela_core::Expr;
-use bela_core::assume::Fact;
 
 use super::class_facts::is_fact_property;
 use super::{has_own, vars};
@@ -46,7 +46,11 @@ const METHOD_HOOKS: [(&str, &str); 10] = [
 /// The packages besides `sympy_bela.core` whose classes are bela's own
 /// built-in classes (SymPy's classes outside its core that the engine
 /// builds), except the `Function`s evaluated by a Python `eval`.
-const BUILTIN_PACKAGES: [&str; 3] = ["sympy_bela.functions.", "sympy_bela.series.", "sympy_bela.concrete."];
+const BUILTIN_PACKAGES: [&str; 3] = [
+    "sympy_bela.functions.",
+    "sympy_bela.series.",
+    "sympy_bela.concrete.",
+];
 
 /// The modules outside `sympy_bela.functions` whose functions are built-in
 /// functions (`Function` subclasses that are bela's own): those of

@@ -238,7 +238,11 @@ pub fn pslq(
             .map(Int::magnitude)
             .max()
             .unwrap();
-        if recnorm.is_zero() || norm_limit.as_ref().is_none_or(|bound| recnorm <= bound.magnitude()) {
+        if recnorm.is_zero()
+            || norm_limit
+                .as_ref()
+                .is_none_or(|bound| recnorm <= bound.magnitude())
+        {
             break;
         }
     }

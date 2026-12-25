@@ -30,8 +30,7 @@ impl Segment {
                 for (i, o) in out.iter_mut().enumerate() {
                     *o = c[0][i]
                         + theta
-                            * (c[1][i]
-                                + theta1 * (c[2][i] + theta * (c[3][i] + theta1 * c[4][i])));
+                            * (c[1][i] + theta1 * (c[2][i] + theta * (c[3][i] + theta1 * c[4][i])));
                 }
             }
             Kind::Rosenbrock => {

@@ -3,11 +3,11 @@
 use super::{PyHost, py_err};
 use crate::native as adapter;
 use crate::native::convert::foreign;
-use pyo3::prelude::*;
-use pyo3::types::{PyDict, PyList};
 use bela_native::{NativeError, Value};
 #[allow(unused_imports)]
 use bela_native_polys::{CtxPolysExt as _, HostPolysExt as _, ValueExt as _};
+use pyo3::prelude::*;
+use pyo3::types::{PyDict, PyList};
 
 pub(super) fn poly_domain(
     host: &PyHost<'_>,

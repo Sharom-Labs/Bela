@@ -4,13 +4,13 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 
-use num_bigint::BigInt;
-use num_integer::Integer as _;
-use num_traits::{One as _, Signed as _, ToPrimitive as _, Zero as _};
 use bela_ntheory::factorint;
 use bela_ntheory::modular::{crt1, crt2};
 use bela_ntheory::primetest::jacobi;
 use bela_ntheory::residue::sqrt_mod_parts;
+use num_bigint::BigInt;
+use num_integer::Integer as _;
+use num_traits::{One as _, Signed as _, ToPrimitive as _, Zero as _};
 
 use crate::error::{Error, Result};
 use bela_ntheory::util::PowMod as _;

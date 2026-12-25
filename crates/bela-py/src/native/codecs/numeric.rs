@@ -1,9 +1,9 @@
 //! Buffer adapter for `compile_numeric`. The shared operation owns compilation.
 use super::PyCodec;
-use pyo3::{buffer::PyUntypedBuffer, exceptions::PyValueError, prelude::*};
-use std::sync::Arc;
 use bela_eval::{Complex64, Program, Scalar};
 use bela_native::ops::numeric_evaluator::NUMERIC;
+use pyo3::{buffer::PyUntypedBuffer, exceptions::PyValueError, prelude::*};
+use std::sync::Arc;
 
 pub(super) static CODEC: PyCodec = PyCodec {
     descriptor: NUMERIC.descriptor(),

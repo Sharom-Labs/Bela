@@ -190,9 +190,10 @@ impl ProductsContextInternal for crate::Context {
                 // Partial products of the factors may only be taken apart when
                 // all but one of them converge to a number that isn't zero.
                 let kk = std::slice::from_ref(k);
-                let (rational, others): (Vec<Expr>, Vec<Expr>) = sympy_args(term)
-                    .into_iter()
-                    .partition(|x| self.is_expr_kind(x, kk, ExprKind::RationalFunction) == Some(true));
+                let (rational, others): (Vec<Expr>, Vec<Expr>) =
+                    sympy_args(term).into_iter().partition(|x| {
+                        self.is_expr_kind(x, kk, ExprKind::RationalFunction) == Some(true)
+                    });
                 let rational = self.mul_(rational);
                 let mut factors = others;
                 if !rational.is_one() {

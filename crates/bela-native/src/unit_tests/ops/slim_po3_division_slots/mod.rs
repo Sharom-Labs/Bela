@@ -7,12 +7,12 @@ use crate::ops::slim_po3_division_slots::*;
 use crate::{Arith, Ctx, NativeHost, Op, Value};
 #[allow(unused_imports)]
 use crate::{CtxPolysExt as _, HostPolysExt as _, ValueExt as _};
-use std::sync::Arc;
 use bela_core::Context;
 use bela_polys::{
     domain::{Coef, Dom},
     rings::{Gen, PolyRing, SPoly},
 };
+use std::sync::Arc;
 fn value(c: &Ctx<'_>, poly: &Value) -> Coef {
     let Some((_, Coef::Poly(poly))) = crate::elements::element_of(c, poly).unwrap() else {
         panic!("polynomial")
@@ -77,8 +77,8 @@ fn intrinsic_division_slots_do_not_project_named_parent_metadata() {
 
 #[test]
 fn intrinsic_wide_forward_division_keeps_sparse_big_exponents() {
-    use num_bigint::BigInt;
     use bela_polys::rings::big::BigPoly;
+    use num_bigint::BigInt;
     let c = Ctx::new(Context::global(), &NativeHost);
     let parent = PolyRing::new(vec![Gen::named("division_slot_wide_x")], Dom::QQ);
     let poly = BigPoly::from_terms(

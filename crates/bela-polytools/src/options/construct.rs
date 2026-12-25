@@ -201,12 +201,7 @@ impl OptionsConstructContextInternal for crate::Context {
             ));
         }
         let mode = opts.coeff_mode();
-        Ok(self.parallel_dict_no_gens_ordered(
-            exprs,
-            &|f| mode.is_coeff(f),
-            &opts.wrt,
-            &opts.sort,
-        ))
+        Ok(self.parallel_dict_no_gens_ordered(exprs, &|f| mode.is_coeff(f), &opts.wrt, &opts.sort))
     }
     fn polys_of(&self, reps: Vec<Terms>, gens: Vec<Expr>, opts: &PolyOpts) -> Result<Vec<Poly>> {
         let all: Vec<Expr> = reps

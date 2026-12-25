@@ -6,11 +6,11 @@
 //! Ported from SymPy 1.14, Copyright (c) SymPy Development Team,
 //! BSD-3-Clause.
 
+use bela_mp::mpf::{self as mp, Mpf, Rnd};
 use num_bigint::BigInt;
 use num_integer::Integer as _;
 use num_rational::BigRational;
 use num_traits::{FromPrimitive, One, Signed, ToPrimitive, Zero};
-use bela_mp::mpf::{self as mp, Mpf, Rnd};
 
 use super::quadosc::nsum;
 use super::{Evaluator, Fail, kernel};

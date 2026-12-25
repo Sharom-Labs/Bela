@@ -18,10 +18,10 @@ use bela_polytools::prelude::OptionsAlgebraicContextInternal as _;
 
 use std::sync::Arc;
 
-use num_rational::BigRational;
 use bela_polys::domain::{Coef, Dom};
 use bela_polys::matrices::{Rep, SMat, SRow, rref};
 use bela_polys::rings::{PolyRing, SPoly};
+use num_rational::BigRational;
 
 use crate::expr::{Context, Expr, Node, Special};
 use crate::number::Number;

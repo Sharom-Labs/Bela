@@ -34,8 +34,7 @@ impl InequalitiesAbsoluteContext for crate::Context {
         // the original expression (Abs(x)/x becomes +-1); keep the poles out.
         let (_, den) = self.as_numer_denom(expr);
         let poles = if self.free_symbols(&den).contains(gv) {
-            Some(self.solveset_real(&den, gv)?)
-                .filter(|p| set_kind(p) == Some(Compound::FiniteSet))
+            Some(self.solveset_real(&den, gv)?).filter(|p| set_kind(p) == Some(Compound::FiniteSet))
         } else {
             None
         };

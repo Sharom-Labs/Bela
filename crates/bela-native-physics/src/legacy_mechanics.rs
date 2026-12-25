@@ -4,12 +4,12 @@
 //! runtime's Terms. Do not reconstruct a second graph or import contexts.
 use crate::op::{Ty, pos};
 use crate::{Args, Op, Result, Value};
-use std::sync::{Arc, Mutex};
 use bela_core::matrix_node as immutable;
 use bela_core::{Compound, Context, Error, Expr, Node};
 use bela_physics::mechanics::{Body, Load, kanes_equations, lagranges_equations};
 use bela_physics::prelude::*;
 use bela_physics::vector::{FrameGraph, FrameId, Kinematics, PointId, Term, Terms, Theory};
+use std::sync::{Arc, Mutex};
 
 pub struct Graph {
     context: Context,
@@ -122,9 +122,7 @@ fn put_vector(g: &FrameGraph, v: Terms<FrameId>) -> Result<Value> {
     output(vector_expr(g.context(), v)?)
 }
 fn id(i: usize) -> Value {
-    Value::Int(
-        i64::try_from(i).map_or_else(|_| bela_core::Integer::from_big(i.into()), Into::into),
-    )
+    Value::Int(i64::try_from(i).map_or_else(|_| bela_core::Integer::from_big(i.into()), Into::into))
 }
 fn frame(g: &FrameGraph, f: usize) -> Result<FrameId> {
     if f < g.frame_count() {

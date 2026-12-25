@@ -1,8 +1,8 @@
 //! Expression helpers of the holonomic algorithms.
 
+use bela_core::Expr;
 use pyo3::prelude::*;
 use pyo3::types::PyList;
-use bela_core::Expr;
 
 pub(crate) use bela_holonomic::util::int;
 use bela_holonomic::{Base, Dup};

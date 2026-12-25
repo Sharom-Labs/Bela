@@ -1,11 +1,11 @@
 //! Python transport for the engine's Gröbner basis object: a sequence of
 //! polynomials with the table's `GroebnerBasis.*` methods. No algebra lives
 //! here.
-use pyo3::exceptions::PyTypeError;
-use pyo3::prelude::*;
 use bela_native::payload;
 use bela_native::{Ctx, NativeHost, Value};
 use bela_native_polys::ops::polynomial::GROEBNER;
+use pyo3::exceptions::PyTypeError;
+use pyo3::prelude::*;
 
 use super::codecs::PyCodec;
 use super::convert::{to_native_view, to_value};

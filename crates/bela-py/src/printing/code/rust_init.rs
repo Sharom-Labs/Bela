@@ -3,9 +3,9 @@
 //! functions, its `indent_code`, `float_floor`/`float_ceiling`, and what
 //! `rust_code` does before printing.
 
+use bela_code_printing::code::rust;
 use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyList, PyType};
-use bela_code_printing::code::rust;
 
 /// The class attribute holding the class's own conditional entries, so
 /// that the printer tells them from a user's.

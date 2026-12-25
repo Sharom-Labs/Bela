@@ -324,8 +324,8 @@ pub fn sqf_list_include(c: &Context, p: &Poly) -> Result<Vec<(Poly, usize)>> {
 /// `p.sqf_list_include(all=True)`.
 pub fn sqf_list_include_all(c: &Context, p: &Poly) -> Result<Vec<(Poly, usize)>> {
     let u = p.gens.len() - 1;
-    let fs = bela_polys::sqfreetools::dmp_sqf_list_include(&p.rep, u, &p.dom, true)
-        .map_err(poly_err)?;
+    let fs =
+        bela_polys::sqfreetools::dmp_sqf_list_include(&p.rep, u, &p.dom, true).map_err(poly_err)?;
     Ok(fs.into_iter().map(|(g, k)| (c.poly_per(p, g), k)).collect())
 }
 

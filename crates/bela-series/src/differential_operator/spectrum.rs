@@ -2,12 +2,12 @@
 //! Never infer self-adjointness from a formal adjoint alone.
 use std::sync::OnceLock;
 
-use num_traits::Zero;
 use bela_core::assume::facts;
 use bela_core::display::to_str;
 use bela_core::opaque::{ClassSpec, OpaqueClass, OpaqueDef, OpaqueKind, hooks};
 use bela_core::traverse::has;
 use bela_core::{Context, Error, Expr, Integer, Node, Result};
+use num_traits::Zero;
 
 use super::Formula;
 use crate::asymptotic::perturbation::quartic_ground_energy;
@@ -255,9 +255,8 @@ pub fn ground_enclosure(e: &Expr, digits: u32) -> Result<bela_ball::Ball> {
     }
     let bits = 160 + 4 * digits.min(32);
     let p = Precision::new(bits).map_err(|e| unsupported(e.to_string()))?;
-    let eval = |value| {
-        bela_ball_eval::evaluate_at(value, bits).map_err(|e| unsupported(format!("{e:?}")))
-    };
+    let eval =
+        |value| bela_ball_eval::evaluate_at(value, bits).map_err(|e| unsupported(format!("{e:?}")));
     let kinetic = eval(kinetic)?;
     let offset = eval(offset)?;
     let g = eval(coupling)?;

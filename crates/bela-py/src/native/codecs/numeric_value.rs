@@ -1,12 +1,12 @@
 //! Transport for certified numbers (`numeric()` and `find_root` results).
 //! The engine value does the ball arithmetic, comparisons and display; this
 //! class only forwards Python's operators to it.
-use pyo3::exceptions::{PyAttributeError, PyTypeError};
-use pyo3::prelude::*;
-use pyo3::types::PyList;
 use bela_native::ops::numeric::{NUMERIC_VALUE, NUMERIC_VALUE_ATTRIBUTES};
 use bela_native::payload::{self, Attempt, BinaryOp, CompareOp, OperandSide, UnaryOp};
 use bela_native::{Ctx, Value};
+use pyo3::exceptions::{PyAttributeError, PyTypeError};
+use pyo3::prelude::*;
+use pyo3::types::PyList;
 
 use super::PyCodec;
 use crate::native::PyHost;

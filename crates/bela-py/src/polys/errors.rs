@@ -2,9 +2,9 @@
 //! doesn't define at its root, and the mapping from `bela-polys` errors.
 
 use crate::attr::AttrExt as _;
+use bela_polys::domain::PolyError;
 use pyo3::exceptions::{PyTypeError, PyZeroDivisionError};
 use pyo3::prelude::*;
-use bela_polys::domain::PolyError;
 
 use crate::{
     BasePolynomialError, DomainError, ExactQuotientFailed, NotInvertible, PolynomialError,

@@ -5,12 +5,12 @@ use crate::prelude::*;
 
 use std::cmp::Ordering;
 
-use num_bigint::BigInt;
-use num_rational::BigRational;
-use num_traits::Zero as _;
 use bela_polys::domain::{Coef, Dom, PolyError};
 use bela_polys::ex::{ExBackend, ExDomain, ExElem, ExObj};
 use bela_polys::rings::SPoly;
+use num_bigint::BigInt;
+use num_rational::BigRational;
+use num_traits::Zero as _;
 
 use super::{coef_to_expr, dom_coef_to_expr, expr_to_coef};
 use crate::display::to_str;

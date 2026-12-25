@@ -2,10 +2,10 @@
 
 use super::{PyHost, py_err};
 use crate::native::convert::{foreign, to_value};
-use pyo3::prelude::*;
-use pyo3::types::{PyDict, PyString};
 use bela_core::{Context, Error, Expr, Integer};
 use bela_native::{NativeError, Value};
+use pyo3::prelude::*;
+use pyo3::types::{PyDict, PyString};
 
 pub(super) fn sympify(host: &PyHost<'_>, ctx: &Context, v: &Value) -> Result<Value, NativeError> {
     match v {

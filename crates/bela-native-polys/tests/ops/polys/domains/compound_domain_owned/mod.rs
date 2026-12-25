@@ -5,11 +5,11 @@ use crate::object::attr;
 use crate::ops::polys::compound_domain_owned as owned;
 use crate::shared::Shared;
 use crate::{Ctx, NativeHost, Value};
-use std::sync::Arc;
 use bela_core::Context;
 #[allow(unused_imports)]
 use bela_native_polys::{CtxPolysExt as _, HostPolysExt as _, ValueExt as _};
 use bela_polys::domain::Dom;
+use std::sync::Arc;
 
 #[test]
 fn carrier_retains_parent_and_definition_until_its_last_native_alias() {

@@ -48,11 +48,7 @@ impl Source {
             Some(Compound::Integers) => {
                 let magnitude = index.div_ceil(2);
                 let e = c.integer(Integer::from_big(magnitude.into()));
-                if index % 2 == 0 {
-                    c.neg_(&e)
-                } else {
-                    e
-                }
+                if index % 2 == 0 { c.neg_(&e) } else { e }
             }
             _ => return c.range_iter_item(&self.set, index),
         };

@@ -3,9 +3,9 @@ use crate::objects::Value;
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::{Compound, Error, Expr, Node, Result};
-use num_traits::Zero;
 #[allow(unused_imports)]
 use bela_sets::prelude::*;
+use num_traits::Zero;
 
 fn array(shape: &[usize]) -> Result<bool> {
     let n = bela_tensor::array::size(shape).map_err(|_| length_overflow())?;

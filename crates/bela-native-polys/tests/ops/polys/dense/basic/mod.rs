@@ -6,6 +6,11 @@ use super::{coef_in, dfn};
 use crate::context::Ctx;
 use crate::error::{NativeError, Result};
 use crate::value::Value;
+use bela_core::Error;
+pub use bela_native_polys::ops::polys::dense::basic::*;
+#[allow(unused_imports)]
+use bela_native_polys::{CtxPolysExt as _, HostPolysExt as _, ValueExt as _};
+use bela_polys::domain::{Coef, Dom};
 use coefficients::{dup_nth, ground_lc, ground_nth, ground_p, ground_tc, lc, sign_p, tc, true_lt};
 use coercion::{convert, from_sympy, normal};
 use degrees::{degree_in, degree_list};
@@ -16,11 +21,6 @@ use exponents::{
 use mapping::{dmp_apply_pairs, dmp_slice_in, dup_apply_pairs, dup_slice};
 use num_traits::{Signed as _, ToPrimitive as _};
 use structure::{dup_reverse, ground, grounds, nest, raise, to_tuple, zeros};
-use bela_core::Error;
-pub use bela_native_polys::ops::polys::dense::basic::*;
-#[allow(unused_imports)]
-use bela_native_polys::{CtxPolysExt as _, HostPolysExt as _, ValueExt as _};
-use bela_polys::domain::{Coef, Dom};
 use term_conversion::{dict_terms, from_terms, list_terms, to_dict, to_raw_dict, to_terms};
 use validation::validate;
 use variables::{eject, exclude, include, inject, permute, swap};

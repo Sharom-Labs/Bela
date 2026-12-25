@@ -1,12 +1,12 @@
 //! Python callable/class views for shared full-form conversion policy.
 use super::{Obj, fail, from_py, to_py};
-use pyo3::prelude::*;
-use pyo3::types::{PyDict, PyModule, PyTuple};
 use bela_native::ops::{
     slim_vc1_mathematica_convert as kernel, slim_vc1_mathematica_tokens as tokens,
 };
 use bela_native::{Ctx, NativeError, Result, Value};
 use bela_parsing::mathematica as mma;
+use pyo3::prelude::*;
+use pyo3::types::{PyDict, PyModule, PyTuple};
 
 struct Codec<'py> {
     py: Python<'py>,

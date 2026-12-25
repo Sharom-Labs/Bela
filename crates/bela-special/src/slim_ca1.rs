@@ -6,15 +6,16 @@ use bela_core::{Compound, Context, Error, Expr, Func, Result, Special};
 /// Canonical special-function index slots (runtime subclasses may override).
 pub fn index_args(e: &Expr) -> &'static [i64] {
     use Func::*;
-    let bela_core::Node::Func(f, _) = e.node() else { return &[]; };
+    let bela_core::Node::Func(f, _) = e.node() else {
+        return &[];
+    };
     match f {
-        Besselj | Bessely | Besseli | Besselk | Hankel1 | Hankel2
-        | Jn | Yn | Hn1 | Hn2 | Marcumq | Multigamma | Polylog
-        | Jacobi | Gegenbauer | ChebyshevT | ChebyshevU | Legendre
-        | Hermite | HermiteProb | Laguerre | AssocLaguerre => &[1],
+        Besselj | Bessely | Besseli | Besselk | Hankel1 | Hankel2 | Jn | Yn | Hn1 | Hn2
+        | Marcumq | Multigamma | Polylog | Jacobi | Gegenbauer | ChebyshevT | ChebyshevU
+        | Legendre | Hermite | HermiteProb | Laguerre | AssocLaguerre => &[1],
         Lerchphi | Heaviside => &[2],
-        AssocLegendre | Ynm | Mathieus | Mathieuc | Mathieusprime
-        | Mathieucprime | Betainc | BetaincRegularized => &[1, 2],
+        AssocLegendre | Ynm | Mathieus | Mathieuc | Mathieusprime | Mathieucprime | Betainc
+        | BetaincRegularized => &[1, 2],
         SingularityFunction => &[2, 3],
         _ => &[],
     }

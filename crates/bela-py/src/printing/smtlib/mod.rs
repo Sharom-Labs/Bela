@@ -1,10 +1,10 @@
 //! Python class dispatch and callbacks; SMT tables/rules live in native kernels.
 use super::native::{self, Raised};
-use pyo3::prelude::*;
-use pyo3::types::{PyFloat, PyInt, PyString, PyType};
 use bela_core::Expr;
 use bela_native::Ctx;
 use bela_native::ops::slim_pr3_smtlib as shared;
+use pyo3::prelude::*;
+use pyo3::types::{PyFloat, PyInt, PyString, PyType};
 
 pub(super) fn hook_for<'py>(
     printer: &Bound<'py, PyAny>,

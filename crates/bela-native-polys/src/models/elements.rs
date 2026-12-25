@@ -15,10 +15,10 @@ pub mod publication;
 
 use std::sync::Arc;
 
-use num_bigint::BigInt;
-use num_rational::BigRational;
 use bela_core::{Error, Expr, Special};
 use bela_polys::domain::{Coef, Dom, PolyError};
+use num_bigint::BigInt;
+use num_rational::BigRational;
 
 use crate::Value;
 use crate::context::Ctx;

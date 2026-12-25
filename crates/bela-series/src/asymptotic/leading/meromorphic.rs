@@ -159,7 +159,11 @@ impl AsymptoticLeadingMeromorphicContextInternal for crate::Context {
         if matches!(f, Some(Func::Hyper | Func::Meijerg)) {
             // The leading arguments are lists of parameters, not
             // expressions of their own, and the last one is the argument.
-            return Ok(if self.has_free(e, x) { None } else { Some(true) });
+            return Ok(if self.has_free(e, x) {
+                None
+            } else {
+                Some(true)
+            });
         }
         if args[1..].iter().any(|t| has(t, x)) {
             return Ok(Some(false));

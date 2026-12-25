@@ -3,12 +3,12 @@
 
 use std::sync::Arc;
 
-use pyo3::exceptions::PyTypeError;
-use pyo3::prelude::*;
-use pyo3::types::{PyInt, PyString, PyTuple};
 use bela_polys::agca::module::{FreeKind, SubKind};
 use bela_polys::agca::{AgcaRing, Input, ModKind, Module, Vector};
 use bela_polys::domain::Dom;
+use pyo3::exceptions::PyTypeError;
+use pyo3::prelude::*;
+use pyo3::types::{PyInt, PyString, PyTuple};
 
 use super::elements::{elem_str, to_py};
 use super::ideals::PyIdeal;

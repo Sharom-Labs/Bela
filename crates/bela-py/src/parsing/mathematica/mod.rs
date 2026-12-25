@@ -4,6 +4,7 @@
 //! helpers.
 mod convert;
 mod old;
+use bela_parsing::mathematica::{self as mma, Fail, Tok};
 use pyo3::exceptions::{
     PyIndexError, PyKeyError, PyNotImplementedError, PyRuntimeError, PySyntaxError, PyTypeError,
     PyValueError,
@@ -11,7 +12,6 @@ use pyo3::exceptions::{
 use pyo3::prelude::*;
 use pyo3::sync::PyOnceLock;
 use pyo3::types::{PyList, PyString};
-use bela_parsing::mathematica::{self as mma, Fail, Tok};
 
 type Obj<'py> = Bound<'py, PyAny>;
 

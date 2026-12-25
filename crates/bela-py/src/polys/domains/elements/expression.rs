@@ -5,10 +5,10 @@ use bela_polytools::prelude::DomainsContext as _;
 #[allow(unused_imports)]
 use bela_polytools::prelude::*;
 
-use pyo3::basic::CompareOp;
-use pyo3::prelude::*;
 use bela_core::Expr;
 use bela_polys::domain::{Coef, Dom};
+use pyo3::basic::CompareOp;
+use pyo3::prelude::*;
 
 use super::super::errors::poly_error;
 use crate::{Out, PyExpr, ctx, require};

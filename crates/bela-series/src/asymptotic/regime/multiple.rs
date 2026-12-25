@@ -2,11 +2,11 @@
 //!
 //! Each axis is embedded independently; order comparisons constrain the
 //! remainder, never rewrite one axis as a power of another.
-use num_rational::BigRational as Q;
-use num_traits::{One, Zero};
 use bela_core::assume::facts;
 use bela_core::traverse::has;
 use bela_core::{Compound, Context, Error, Expr, Func, Integer, Node, Result};
+use num_rational::BigRational as Q;
+use num_traits::{One, Zero};
 
 use super::{Expansion, Family, MAX_DEGREE};
 use crate::asymptotic::relations::Relation;

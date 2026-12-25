@@ -3,8 +3,6 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 
-use num_bigint::BigInt;
-use num_traits::{Signed as _, Zero as _};
 use bela_mp::mpf::Mpf;
 use bela_polys::densearith::dup_rem;
 use bela_polys::densebasic::dup_convert;
@@ -12,6 +10,8 @@ use bela_polys::densetools::dup_compose;
 use bela_polys::domain::{Coef, Dom};
 use bela_polys::euclidtools::dup_discriminant;
 use bela_polys::factorization::dup_factor_list;
+use num_bigint::BigInt;
+use num_traits::{Signed as _, Zero as _};
 
 use super::{AlgNum, Q, to_coefs};
 use crate::Result;

@@ -1,7 +1,7 @@
 //! Exact laws exercised on independent, small integer Cartesian witnesses.
 use super::*;
-use proptest::prelude::*;
 use bela_core::Func;
+use proptest::prelude::*;
 
 fn ints(c: &Context, values: [i64; 3]) -> Vec<Expr> {
     values.map(|n| c.int(n)).into()

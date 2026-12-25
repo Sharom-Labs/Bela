@@ -1,7 +1,7 @@
 //! Independent bounded checker: interpret a whitelist as QQ[X].  Nothing is
 //! cancelled, simplified, sampled, or delegated to Rubi or to core diff.
-use num_rational::BigRational as Q;
 use bela_core::{Expr, Node};
+use num_rational::BigRational as Q;
 
 const DEGREE: usize = 6;
 const NODES: usize = 128;

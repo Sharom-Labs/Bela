@@ -1,6 +1,6 @@
 //! Python callable view of an immutable native rewrite rule.
-use pyo3::prelude::*;
 use bela_native::ops::slim_lv1_unify::Rule;
+use pyo3::prelude::*;
 
 #[pyclass(frozen, module = "sympy_bela.unify.rewrite")]
 pub struct RewriteRule {

@@ -1,8 +1,8 @@
 //! Typed factor-cache ownership without adding a second per-call allocation.
-use num_bigint::BigInt;
-use std::any::Any;
 use bela_native_base::owned_scope::Scope;
 use bela_ntheory::factor::Hooks;
+use num_bigint::BigInt;
+use std::any::Any;
 const KEY: &str = "ntheory.factor-cache/v1";
 struct Owned<H>(H);
 struct Schema {

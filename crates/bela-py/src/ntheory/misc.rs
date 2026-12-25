@@ -2,9 +2,9 @@
 //! `multinomial`, `partitions_`, `bbp_pi` and `ecm`
 //! (`qs` is in its own file).
 
+use bela_ntheory::{ecm, partitions};
 use num_bigint::BigInt;
 use pyo3::prelude::*;
-use bela_ntheory::{ecm, partitions};
 
 use super::ve;
 use crate::pyint::{Int, Ints};

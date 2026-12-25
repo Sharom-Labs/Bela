@@ -1,9 +1,9 @@
 //! Private read-only transport of kernel matrix entries. This is never a
 //! mutable owner or a public result; dimensions remain full usize values.
-use std::sync::Arc;
 use bela_core::matrix_data::Matrix;
 use bela_native_base::Value;
 use bela_native_base::payload::{Exposure, PayloadSpec, PayloadType, ValueFlags, ValueProtocols};
+use std::sync::Arc;
 static PROTOCOLS: ValueProtocols = ValueProtocols {
     mro: None,
     flags: ValueFlags::EMPTY,

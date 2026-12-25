@@ -1,7 +1,7 @@
 //! `int_valued` and the borrowed Float/Rational comparison codec.
 
-use pyo3::types::{PyFloat, PyInt};
 use bela_native::ops::slim_co1_numbers as native;
+use pyo3::types::{PyFloat, PyInt};
 
 use super::*;
 

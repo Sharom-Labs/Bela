@@ -85,8 +85,8 @@ fn source_multivariate_evaluation_drops_only_the_selected_dimension() {
 
 #[test]
 fn detached_empty_evaluation_remains_a_polynomial() {
-    use std::sync::Arc;
     use bela_polys::rings::{Gen, PolyRing, SPoly};
+    use std::sync::Arc;
     let c = Ctx::new(Context::global(), &NativeHost);
     let parent = PolyRing::new(vec![Gen::named("detached_evaluate_x")], Dom::QQ);
     let x = Value::element(
@@ -105,8 +105,8 @@ fn detached_empty_evaluation_remains_a_polynomial() {
 fn detached_working_snapshots_follow_generator_index_callbacks() {
     use crate::ops::polys::element_state;
     use crate::shared::Shared;
-    use std::sync::Arc;
     use bela_polys::rings::{Gen, PolyRing, SPoly};
+    use std::sync::Arc;
     struct MutatingIndex {
         storage: Shared<element_state::Storage>,
         replacement: Coef,

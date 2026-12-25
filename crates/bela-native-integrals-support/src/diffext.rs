@@ -1,12 +1,12 @@
 //! Existing mutable Risch tower ownership, retained without snapshotting.
 //! The carrier erases the original Arc<Mutex<DiffExt>> itself, not a second
 //! owner around it; cloning, poisoning recovery and lock ordering are unchanged.
-use std::sync::{Arc, Mutex};
 use bela_integrals::risch::DiffExt;
 use bela_native_base::payload::{
     Attempt, CompareOp, Exposure, Payload, PayloadSpec, PayloadType, Render, ValueProtocols,
 };
 use bela_native_base::{Result, Value};
+use std::sync::{Arc, Mutex};
 
 pub type Tower = Arc<Mutex<DiffExt>>;
 fn data(p: &Payload) -> &Mutex<DiffExt> {

@@ -1,10 +1,10 @@
 //! Provenance for operations on finite cuts. Identical coefficients up to
 //! the cut cannot distinguish an entire function from a divergent series.
+use bela_core::{Compound, Context, Error, Expr, Func, Integer, Node, Number, Result, Special};
+use bela_polytools::prelude::*;
 use num_bigint::BigInt;
 use num_rational::BigRational as Q;
 use num_traits::{One, Zero};
-use bela_core::{Compound, Context, Error, Expr, Func, Integer, Node, Number, Result, Special};
-use bela_polytools::prelude::*;
 
 use super::pade::{Pade, reduce};
 

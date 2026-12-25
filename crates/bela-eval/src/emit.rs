@@ -1,6 +1,6 @@
 //! Standalone, real f64 source emission from the public register tape.
-use std::{collections::HashMap, fmt::Write};
 use bela_core::{Error, Result};
+use std::{collections::HashMap, fmt::Write};
 
 use crate::{Instruction, Program, Register, Unary};
 

@@ -176,10 +176,7 @@ pub fn predicate(
     let proper = |a, b| {
         let forward = subset(a, b)?;
         let reverse = subset(b, a)?;
-        Ok(bela_core::assume::fuzzy_and([
-            forward,
-            reverse.map(|x| !x),
-        ]))
+        Ok(bela_core::assume::fuzzy_and([forward, reverse.map(|x| !x)]))
     };
     let result = match test {
         Predicate::Empty => c.set_is_empty(set),

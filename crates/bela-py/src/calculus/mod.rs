@@ -3,8 +3,8 @@
 #[allow(unused_imports)]
 use bela_series::prelude::*;
 
-use pyo3::prelude::*;
 use bela_series::finite_diff::Points;
+use pyo3::prelude::*;
 
 use super::{Out, ctx, err, exprs, require};
 

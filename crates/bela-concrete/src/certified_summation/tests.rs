@@ -1,6 +1,6 @@
-use num_traits::Zero;
 use bela_core::Func;
 use bela_polys::domain::Coef;
+use num_traits::Zero;
 
 use super::*;
 use crate::test_support::install_subsystems;

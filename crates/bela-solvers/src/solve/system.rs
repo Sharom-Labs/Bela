@@ -206,10 +206,9 @@ impl SolveSystemContextInternal for crate::Context {
                     Node::Number(n) => !n.is_exact(),
                     Node::Symbol(_) => !crate::assume::commutes(e),
                     Node::Add(_) | Node::Mul(_) => false,
-                    Node::Pow([_, exp]) => !matches!(
-                        exp.as_number(),
-                        Some(crate::number::Number::Integer(_))
-                    ),
+                    Node::Pow([_, exp]) => {
+                        !matches!(exp.as_number(), Some(crate::number::Number::Integer(_)))
+                    }
                     _ => true,
                 })
                 && crate::order::node_count(g) < 256.0
@@ -446,7 +445,9 @@ impl SolveSystemContextInternal for crate::Context {
             for mut r in result {
                 let mut bad = false;
                 for e in &check_exprs {
-                    if self.check_candidate(e, &mut r, opts, !flags.implicit, &mut None)? == Some(false) {
+                    if self.check_candidate(e, &mut r, opts, !flags.implicit, &mut None)?
+                        == Some(false)
+                    {
                         bad = true;
                         break;
                     }
@@ -665,20 +666,19 @@ impl SolveSystemContextInternal for crate::Context {
         if let [f, g] = polys {
             // `Poly._from_poly(rep, opt)`: reordered to `gens`, or rebuilt
             // from its expression when the generators differ as sets.
-            let from_poly =
-                |p: &bela_polytools::poly::Poly| -> Result<bela_polytools::poly::Poly> {
-                    if p.gens.as_slice() == gens {
-                        return Ok(p.clone());
-                    }
-                    let perm: Option<Vec<usize>> = gens
-                        .iter()
-                        .map(|x| p.gens.iter().position(|y| y == x))
-                        .collect();
-                    match perm {
-                        Some(perm) if p.gens.len() == gens.len() => Ok(self.poly_reorder(p, &perm)),
-                        _ => self.poly_new_opts(&self.poly_as_expr(p), &opts),
-                    }
-                };
+            let from_poly = |p: &bela_polytools::poly::Poly| -> Result<bela_polytools::poly::Poly> {
+                if p.gens.as_slice() == gens {
+                    return Ok(p.clone());
+                }
+                let perm: Option<Vec<usize>> = gens
+                    .iter()
+                    .map(|x| p.gens.iter().position(|y| y == x))
+                    .collect();
+                match perm {
+                    Some(perm) if p.gens.len() == gens.len() => Ok(self.poly_reorder(p, &perm)),
+                    _ => self.poly_new_opts(&self.poly_as_expr(p), &opts),
+                }
+            };
             let (f, g) = self.poly_unify(&from_poly(f)?, &from_poly(g)?)?;
             return self.solve_poly_system_polys(&[f, g], false);
         }

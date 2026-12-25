@@ -1,10 +1,10 @@
 //! Kronecker exponent layout for dense exact polynomial matrix squares.
 use super::PolyMatrix;
-use num_traits::Zero;
-use std::sync::Arc;
 use bela_mp::bigprod::{MatrixTerm, square_polynomial_matrix};
 use bela_polys::domain::{Coef, Dom};
 use bela_polys::rings::SPoly;
+use num_traits::Zero;
+use std::sync::Arc;
 
 pub(super) fn polynomial_square(m: &PolyMatrix, k: &Dom) -> Option<PolyMatrix> {
     let Dom::Poly(ring) = k else { return None };

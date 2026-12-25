@@ -2,10 +2,10 @@
 //! The drawer calls back into Python for the LaTeX of objects and names,
 //! and for the arrow formatters.
 
-use pyo3::prelude::*;
-use pyo3::types::{PyDict, PyString};
 use bela_categories::xypic::ArrowString;
 use bela_categories::xypic::Settings;
+use pyo3::prelude::*;
+use pyo3::types::{PyDict, PyString};
 
 use super::super::err;
 

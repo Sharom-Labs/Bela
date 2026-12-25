@@ -68,11 +68,8 @@ impl PreorderTraversal {
     }
 
     fn __next__(&mut self, py: Python<'_>) -> PyResult<Py<PyAny>> {
-        bela_native::ops::slim_co2_traversal::preorder_step(&mut PreorderCodec {
-            state: self,
-            py,
-        })?
-        .ok_or_else(|| PyStopIteration::new_err(()))
+        bela_native::ops::slim_co2_traversal::preorder_step(&mut PreorderCodec { state: self, py })?
+            .ok_or_else(|| PyStopIteration::new_err(()))
     }
 }
 
@@ -189,7 +186,11 @@ fn use_<'py>(
 /// The iterator of SymPy's `walk(e, *target)` (`sympy_bela.core.traversal.
 /// walk`): the arguments of the types `target` in preorder, descending
 /// only through those.
-#[pyclass(module = "sympy_bela._sympy_bela.core.traversal", name = "_Walk", unsendable)]
+#[pyclass(
+    module = "sympy_bela._sympy_bela.core.traversal",
+    name = "_Walk",
+    unsendable
+)]
 struct Walk {
     /// The nodes still to visit, the next last.
     stack: Vec<Py<PyAny>>,

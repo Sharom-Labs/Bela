@@ -293,8 +293,8 @@ mod bela_special_sinc_composition_master_tests {
 }
 
 mod bela_polytools_tests {
-    use num_bigint::BigInt;
     use bela_core::Context;
+    use num_bigint::BigInt;
 
     #[test]
     fn many_exponential_generators_stay_sparse() {
@@ -772,9 +772,9 @@ fn lambertw_precisions_match_the_owner_without_precision_history() {
 }
 
 mod indexed_printing_installed {
+    use bela_code_printing::code::{Class, CodePrinter, CodeSettings, PrintError};
     use bela_core::indexed::{Kind, construct};
     use bela_core::{Context, Expr, assume::Fact};
-    use bela_code_printing::code::{Class, CodePrinter, CodeSettings, PrintError};
     fn idx(c: &Context, name: &str, n: i64) -> Expr {
         construct(
             c,

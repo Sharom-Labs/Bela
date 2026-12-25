@@ -2,8 +2,8 @@
 use crate::diophantine::{Coeffs, DiopEq};
 use crate::diophantine::{descent as dd, numbers as nb, pell, power};
 use crate::prelude::*;
-use num_bigint::BigInt;
 use bela_core::{Context, Error, Expr, Result};
+use num_bigint::BigInt;
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Output {

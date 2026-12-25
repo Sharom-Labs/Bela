@@ -1,6 +1,6 @@
 //! Runtime class-repr callback only. DimensionSystem policy is shared native.
-use pyo3::prelude::*;
 use bela_core::Expr;
+use pyo3::prelude::*;
 
 fn type_repr(e: &Expr) -> String {
     crate::host_attach(|py| {

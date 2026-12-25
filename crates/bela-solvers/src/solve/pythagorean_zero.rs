@@ -19,11 +19,11 @@ use std::collections::HashMap;
 
 #[allow(unused_imports)]
 use crate::prelude::*;
+#[allow(unused_imports)]
+use bela_polytools::prelude::*;
 use num_bigint::BigInt;
 use num_rational::BigRational;
 use num_traits::{One, Zero};
-#[allow(unused_imports)]
-use bela_polytools::prelude::*;
 
 use crate::expr::{Expr, Func, Node};
 use crate::number::Number;

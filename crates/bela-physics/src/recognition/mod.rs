@@ -1,9 +1,9 @@
 //! Bounded recognition of closed forms, with exact input bounds and certified
 //! candidate enclosures. A compatible expression is a guess, not an identity.
+use bela_ball::{Ball, Dyadic, Precision};
 use num_bigint::BigInt;
 use num_rational::BigRational as Q;
 use num_traits::{One, Signed, Zero};
-use bela_ball::{Ball, Dyadic, Precision};
 
 mod basis;
 

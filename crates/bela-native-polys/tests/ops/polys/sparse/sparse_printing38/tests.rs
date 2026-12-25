@@ -2,7 +2,6 @@ use super::*;
 #[allow(unused_imports)]
 use crate::ValueExt as _;
 use crate::{NativeHost, object::slot};
-use std::{collections::BTreeMap, sync::Arc};
 #[allow(unused_imports)]
 use bela_native_polys::{CtxPolysExt as _, HostPolysExt as _, ValueExt as _};
 use bela_polys::{
@@ -12,6 +11,7 @@ use bela_polys::{
 use bela_polytools::prelude::DomainsContext as _;
 #[allow(unused_imports)]
 use bela_polytools::prelude::*;
+use std::{collections::BTreeMap, sync::Arc};
 
 #[test]
 fn staged_denominator_protocol_returns_an_independent_source_owner() {

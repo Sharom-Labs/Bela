@@ -92,9 +92,8 @@ impl Models {
                 LraError::Other(e) => e,
             })?;
             conflicts = pre.conflicts;
-            theory = Some(
-                Box::new(pre.solver) as Box<dyn bela_logic::sat::dpll2::Theory + Send + Sync>
-            );
+            theory =
+                Some(Box::new(pre.solver) as Box<dyn bela_logic::sat::dpll2::Theory + Send + Sync>);
         }
         let clauses = enc
             .data

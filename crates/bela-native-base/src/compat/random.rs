@@ -1,8 +1,8 @@
 //! Compatibility signatures over N7-owned state and mechanical primitive slots.
 use crate::{NativeError, Result, Value};
+use bela_core::Error;
 use num_bigint::BigInt;
 use std::sync::{Arc, Mutex};
-use bela_core::Error;
 
 pub type Stream = Arc<Mutex<crate::stream::State>>;
 pub trait PrimitiveSource {

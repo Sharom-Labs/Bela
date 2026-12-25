@@ -93,7 +93,12 @@ fn compare<'py>(
 /// own class (whose `__new__` is `inequality_new`): its name.
 fn native_inequality(py: Python<'_>, op: &str) -> PyResult<Option<&'static str>> {
     use pyo3::types::{PyDict, PyString};
-    const NAMES: [&str; 4] = ["StrictLessThan", "LessThan", "StrictGreaterThan", "GreaterThan"];
+    const NAMES: [&str; 4] = [
+        "StrictLessThan",
+        "LessThan",
+        "StrictGreaterThan",
+        "GreaterThan",
+    ];
     let i = match op {
         "<" => 0,
         "<=" => 1,
@@ -202,10 +207,10 @@ pub(crate) fn ordering<'py>(
         return Ok(result);
     };
     // SAFETY: a live frame object; `PyFrame_GetCode` returns a new reference.
-    let code =
-        unsafe { Bound::from_owned_ptr(py, pyo3::ffi::PyFrame_GetCode(frame.as_ptr().cast()).cast()) };
-    static CHAINS: pyo3::sync::PyOnceLock<(Py<PyDict>, Py<PyAny>)> =
-        pyo3::sync::PyOnceLock::new();
+    let code = unsafe {
+        Bound::from_owned_ptr(py, pyo3::ffi::PyFrame_GetCode(frame.as_ptr().cast()).cast())
+    };
+    static CHAINS: pyo3::sync::PyOnceLock<(Py<PyDict>, Py<PyAny>)> = pyo3::sync::PyOnceLock::new();
     let (steps, comparison) = CHAINS.get_or_try_init(py, || -> PyResult<_> {
         let chains = py.import("sympy_bela.core.expr._chains")?;
         Ok((

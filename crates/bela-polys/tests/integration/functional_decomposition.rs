@@ -1,11 +1,11 @@
 //! Functional decomposition `f = f_1(f_2(...f_n))` (`dup_decompose`),
 //! including right components of degree 3 and more, which the SymPy
 //! recurrence misses (T0452).
+use bela_polys::densetools::{dup_compose, dup_decompose};
+use bela_polys::domain::{Coef, Dom};
 use num_bigint::BigInt;
 use num_rational::BigRational;
 use proptest::prelude::*;
-use bela_polys::densetools::{dup_compose, dup_decompose};
-use bela_polys::domain::{Coef, Dom};
 
 fn zz(cs: &[i64]) -> Vec<Coef> {
     cs.iter().map(|&c| Coef::Int(BigInt::from(c))).collect()

@@ -4,8 +4,8 @@
 use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock};
 
-use pyo3::prelude::*;
 use bela_native::shared::{SharedObject, WeakObject};
+use pyo3::prelude::*;
 
 type View = (WeakObject, Py<PyAny>);
 fn views() -> &'static Mutex<HashMap<usize, View>> {

@@ -2,13 +2,13 @@
 //! [`Arg`]s, the [`Env`] that parses strings and iterates objects, and the
 //! errors as Python exceptions.
 
-use pyo3::exceptions::PyTypeError;
-use pyo3::prelude::*;
-use pyo3::types::PyString;
 use bela_codegen::Arg;
 use bela_codegen::CgError;
 use bela_codegen::Env;
 use bela_core::Expr;
+use pyo3::exceptions::PyTypeError;
+use pyo3::prelude::*;
+use pyo3::types::PyString;
 
 use crate::core::sympify::sympify_value;
 use crate::{Out, err, require};

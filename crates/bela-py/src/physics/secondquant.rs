@@ -1,9 +1,9 @@
 //! Runtime exception construction only; secondquant policy is shared native.
 use crate::{Out, err};
-use pyo3::prelude::*;
-use pyo3::types::PyTuple;
 use bela_core::Error;
 use bela_physics::secondquant::{SqErrorArg, sq_exception};
+use pyo3::prelude::*;
+use pyo3::types::PyTuple;
 
 /// A secondquant error as its Python exception class.
 pub(crate) fn sq_err(e: Error) -> PyErr {

@@ -75,11 +75,7 @@ pub(super) fn cofactors(f: &[Coef], g: &[Coef], k: &Dom) -> PResult<Option<Gcd<V
 
 /// `(F, d)` with `F` in `ring = ZZ[x, t...]` and `f = F/d`, where `d` in
 /// `zfield = ZZ[t...]` is the lcm of the coefficients' denominators.
-fn integral(
-    f: &[Coef],
-    zfield: &Arc<PolyRing>,
-    ring: &Arc<PolyRing>,
-) -> PResult<(SPoly, SPoly)> {
+fn integral(f: &[Coef], zfield: &Arc<PolyRing>, ring: &Arc<PolyRing>) -> PResult<(SPoly, SPoly)> {
     let mut parts = Vec::with_capacity(f.len());
     let mut lcm = SPoly::one(zfield);
     for c in f {

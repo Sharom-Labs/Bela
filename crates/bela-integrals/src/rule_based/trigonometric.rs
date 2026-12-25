@@ -71,7 +71,10 @@ pub(super) fn quotient(c: &Context, factors: &[Expr], x: &Expr) -> Option<Expr> 
         } else {
             (Func::Cosh, Func::Tanh, Func::Coth)
         };
-        let Some(j) = factors.iter().position(|e| power(e, x) == Some((cosine, u, -n))) else {
+        let Some(j) = factors
+            .iter()
+            .position(|e| power(e, x) == Some((cosine, u, -n)))
+        else {
             continue;
         };
         let g = if n > 0 { tangent } else { cotangent };
@@ -97,7 +100,11 @@ pub(super) fn logarithm_of_square(c: &Context, argument: &Expr, x: &Expr) -> Opt
     let [a, b] = &terms[..] else {
         return None;
     };
-    let (one, square) = if a.as_number().is_some() { (a, b) } else { (b, a) };
+    let (one, square) = if a.as_number().is_some() {
+        (a, b)
+    } else {
+        (b, a)
+    };
     let one = one.as_number()?.as_integer()?.to_i64()?;
     let (sign, square) = match square.node() {
         Node::Mul(t) if t.len() == 2 && t[0] == c.int(-1) => (-1, &t[1]),
@@ -140,9 +147,10 @@ pub(super) fn mixed_denominator(e: &Expr, x: &Expr) -> bool {
         };
         let with = |g: Func| {
             terms.iter().any(|t| {
-                super::super::has_node(t, |n| {
-                    matches!(n.node(), Node::Func(h, u) if *h == g && has(&u[0], x))
-                })
+                super::super::has_node(
+                    t,
+                    |n| matches!(n.node(), Node::Func(h, u) if *h == g && has(&u[0], x)),
+                )
             })
         };
         exponent.as_number().is_some_and(|n| n.is_negative()) && with(Func::Sin) && with(Func::Cos)

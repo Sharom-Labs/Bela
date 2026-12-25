@@ -4,8 +4,8 @@ use crate::function::fracs;
 use crate::poly::Base;
 use crate::util::{add, int, mul, sub};
 use crate::{Alg, Hf, Op, Result};
-use std::sync::Arc;
 use bela_core::Expr;
+use std::sync::Arc;
 
 #[derive(Clone, Debug)]
 pub struct HSeq {

@@ -1,11 +1,11 @@
 //! Polynomial and fraction-field elements retain their native sparse storage.
 
-use pyo3::prelude::*;
 #[allow(unused_imports)]
 use bela_native_polys::ValueExt as _;
 #[allow(unused_imports)]
 use bela_native_polys::{CtxPolysExt as _, HostPolysExt as _, ValueExt as _};
 use bela_polys::domain::{Coef, Dom};
+use pyo3::prelude::*;
 
 use crate::polys::fields::PyFracElement;
 use crate::polys::rings::{PyPolyElement, ring_obj};

@@ -1,8 +1,8 @@
 //! Python domain objects (`ZZ`, `QQ`, `ZZ[x]`, `QQ(x,y)`, `EX`, a
 //! `PolyRing` or `FracField`) as `bela-polys` domains, and back.
 
-use pyo3::prelude::*;
 use bela_polys::domain::Dom;
+use pyo3::prelude::*;
 
 /// Decode a retained domain through the shared native kernel.
 pub fn dom_of(obj: &Bound<'_, PyAny>) -> PyResult<Dom> {

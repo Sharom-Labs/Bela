@@ -2,9 +2,9 @@
 //! Does not admit assumptions or apply a default domain.
 
 use super::{Bound, Part, RealSet};
-use num_rational::BigRational;
 use bela_core::assume::{Fact, ask, facts};
 use bela_core::expr::{Expr, Node};
+use num_rational::BigRational;
 
 /// Convert the sign facts of a known-real symbol into a rational-bounded
 /// refinement. A nonzero symbol excludes zero but does not pick a side.

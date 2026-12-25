@@ -8,9 +8,9 @@ use bela_polytools::prelude::PolymatrixContext as _;
 #[allow(unused_imports)]
 use bela_polytools::prelude::*;
 
-use pyo3::prelude::*;
 use bela_core::Expr;
 use bela_polytools::polymatrix::PolyMatrix;
+use pyo3::prelude::*;
 
 use super::{Out, PyPoly, ctx, domain_spec, err, pp, require};
 

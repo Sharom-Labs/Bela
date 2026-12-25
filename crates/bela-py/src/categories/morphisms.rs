@@ -1,7 +1,7 @@
 //! Morphisms and categories: construction, attributes and `str`.
 
-use pyo3::prelude::*;
 use bela_core::Expr;
+use pyo3::prelude::*;
 
 use super::super::opaque::PyOpaqueClass;
 use super::super::{Out, ctx, require};

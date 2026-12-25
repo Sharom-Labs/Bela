@@ -8,10 +8,10 @@
 //! final rectangle (or the one where the disk meets a line) is analysed.
 //! The rectangles are therefore exactly SymPy's.
 
+use bela_polys_roots::ComplexInterval;
 use num_bigint::BigInt;
 use num_rational::BigRational as Q;
 use num_traits::Signed;
-use bela_polys_roots::ComplexInterval;
 
 /// One axis has endpoints `lo/denom` and `(lo+span)/denom`. Bisecting
 /// doubles the denominator without changing the span. No rational reduction

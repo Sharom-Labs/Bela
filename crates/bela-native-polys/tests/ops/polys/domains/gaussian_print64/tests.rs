@@ -1,10 +1,10 @@
 use super::*;
 #[allow(unused_imports)]
 use crate::ValueExt as _;
-use num_rational::BigRational;
 #[allow(unused_imports)]
 use bela_native_polys::{CtxPolysExt as _, HostPolysExt as _, ValueExt as _};
 use bela_polys::domain::{Coef, Dom};
+use num_rational::BigRational;
 
 #[test]
 fn native_gaussian_printing_uses_parent_metadata() {

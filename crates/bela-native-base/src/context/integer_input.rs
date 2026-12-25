@@ -1,7 +1,7 @@
 //! Mechanical strict integer conversion shared by existing operation owners.
 use crate::{Ctx, NativeError, Result, Value};
-use num_bigint::BigInt;
 use bela_core::{Error, Number};
+use num_bigint::BigInt;
 
 pub fn value_error(m: impl Into<String>) -> NativeError {
     NativeError::Core(Error::InvalidArgument(m.into()))

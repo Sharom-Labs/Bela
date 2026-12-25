@@ -36,10 +36,10 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering::Relaxed};
 use std::sync::{LazyLock, Mutex};
 
+use bela_core::{Expr, Node, WeakExpr};
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
 use pyo3::{PyTraverseError, PyVisit};
-use bela_core::{Expr, Node, WeakExpr};
 
 use super::PyExpr;
 

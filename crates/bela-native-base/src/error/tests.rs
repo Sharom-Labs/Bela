@@ -1,6 +1,6 @@
 use super::*;
-use std::{any::Any, fmt};
 use bela_core::foreign::{ExceptionKind, ForeignError, ForeignException};
+use std::{any::Any, fmt};
 
 #[derive(Debug)]
 struct CallbackError(Option<&'static str>);

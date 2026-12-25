@@ -4,11 +4,11 @@
 
 #[allow(unused_imports)]
 use crate::{CtxPolysExt as _, HostPolysExt as _, ValueExt as _};
-use num_bigint::BigInt;
 use bela_core::Error;
 use bela_polys::densebasic::Dmp;
 use bela_polys::domain::{Coef, Dom};
 use bela_polys_factor::factortools as ft;
+use num_bigint::BigInt;
 
 use super::{dfn, dmp_in, map_items};
 use crate::context::Ctx;

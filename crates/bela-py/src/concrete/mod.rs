@@ -2,9 +2,9 @@
 //! module `sympy_bela._sympy_bela.concrete` holds what `python/sympy_bela/concrete` binds
 //! to its classes (`limits`, `sums`).
 
+use bela_core::Compound;
 use pyo3::prelude::*;
 use pyo3::types::PyType;
-use bela_core::Compound;
 
 use super::{Out, ctx, err, exprs, require, take_callback_error};
 

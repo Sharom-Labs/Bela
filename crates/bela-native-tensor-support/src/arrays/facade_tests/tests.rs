@@ -1,8 +1,8 @@
 use super::*;
 use crate::{Ctx, Host, NativeHost, bind, find};
-use std::sync::{Arc, Mutex};
 use bela_core::{Context, Error};
 use bela_tensor::array::snapshot::Class;
+use std::sync::{Arc, Mutex};
 
 fn call(host: &dyn Host, name: &str, args: Vec<Value>) -> Result<Value> {
     let op = find(name).unwrap();

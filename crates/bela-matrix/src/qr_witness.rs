@@ -441,9 +441,7 @@ impl QrWitnessContextInternal for crate::Context {
                 if has_closed_log
                     && dyadic_points_safe
                     && float_atoms.is_empty()
-                    && bela_core::ext::simplify_residual::exact_interval_nonzero_witness(
-                        self, &det,
-                    )
+                    && bela_core::ext::simplify_residual::exact_interval_nonzero_witness(self, &det)
                 {
                     return true;
                 }

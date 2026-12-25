@@ -484,12 +484,7 @@ pub fn coeff(c: &Context, e: &Expr, x: &Expr) -> Expr {
 }
 
 /// `e.as_independent(*deps, as_Add=as_add)`.
-pub fn as_independent(
-    c: &Context,
-    e: &Expr,
-    deps: &[Expr],
-    as_add: Option<bool>,
-) -> (Expr, Expr) {
+pub fn as_independent(c: &Context, e: &Expr, deps: &[Expr], as_add: Option<bool>) -> (Expr, Expr) {
     c.as_independent(e, deps, as_add)
 }
 
@@ -610,11 +605,7 @@ pub fn separatevars(c: &Context, e: &Expr) -> Result<Expr> {
 /// The parts of `separatevars(e, dict=True, symbols=symbols)`: the factor
 /// of each symbol, then the coefficient; `None` when a factor holds two of
 /// the symbols.
-pub fn separatevars_dict(
-    c: &Context,
-    e: &Expr,
-    symbols: &[Expr],
-) -> Result<Option<Vec<Expr>>> {
+pub fn separatevars_dict(c: &Context, e: &Expr, symbols: &[Expr]) -> Result<Option<Vec<Expr>>> {
     let expr = c.separatevars(e, false)?;
     let mut parts: Vec<Vec<Expr>> = vec![vec![]; symbols.len() + 1];
     for i in c.make_mul_args(&expr) {

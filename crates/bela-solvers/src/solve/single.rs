@@ -398,7 +398,10 @@ impl SolveSingleContextInternal for crate::Context {
             && !flags.implicit
             && let Some(roots) = crate::power_products::roots(self, f, symbol, &self.complexes())?
         {
-            return Ok(roots.into_iter().map(|v| vec![(symbol.clone(), v)]).collect());
+            return Ok(roots
+                .into_iter()
+                .map(|v| vec![(symbol.clone(), v)])
+                .collect());
         }
         // Without the check, SymPy reports the unchecked root (`zoo` for
         // `exp(x)`), so only a checked solve can skip the polynomial.

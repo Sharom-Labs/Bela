@@ -21,11 +21,11 @@ pub mod util;
 
 use std::sync::OnceLock;
 
+use bela_core::{Context, Expr};
 pub use error::{Error, Result};
 pub use function::{Hf, Ics, Val};
 pub use operator::{Alg, Op};
 pub use poly::{Base, Dup, Frac};
-use bela_core::{Context, Expr};
 
 /// Operations of SymPy the holonomic algorithms need but the engine does
 /// not provide natively.

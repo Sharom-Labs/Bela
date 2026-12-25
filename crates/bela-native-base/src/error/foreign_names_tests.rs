@@ -1,7 +1,7 @@
 use super::*;
+use bela_core::foreign::{ExceptionKind, ForeignError, ForeignException};
 use std::any::Any;
 use std::fmt;
-use bela_core::foreign::{ExceptionKind, ForeignError, ForeignException};
 
 #[derive(Debug)]
 struct Named(String);

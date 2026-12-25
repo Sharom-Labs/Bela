@@ -4,11 +4,11 @@
 
 use std::collections::HashMap;
 
+use bela_core::order::sympy_args;
+use bela_core::{Compound, Expr, Node, Special, traverse};
 use pyo3::exceptions::{PyTypeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::{PyList, PyTuple};
-use bela_core::order::sympy_args;
-use bela_core::{Compound, Expr, Node, Special, traverse};
 
 use super::{node_isinstance, node_type_is, obj};
 use crate::core::classes;

@@ -1,12 +1,12 @@
 //! Borel–Padé–Laplace model integration. The returned ball encloses the
 //! integral of the rational model, **not** the summation/model error.
-use num_bigint::BigInt;
-use num_rational::BigRational as Q;
-use num_traits::{One, Signed, Zero};
 use bela_ball::{Ball, Precision};
 use bela_core::{Compound, Context, Error, Expr, Func, Integer, Node, Result};
 use bela_polys::domain::Dom;
 use bela_polys_roots::dup_count_real_roots;
+use num_bigint::BigInt;
+use num_rational::BigRational as Q;
+use num_traits::{One, Signed, Zero};
 
 use super::pade::{Pade, approximant, qq};
 

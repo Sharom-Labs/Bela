@@ -4,11 +4,11 @@ pub(crate) mod array_expr;
 pub(crate) mod tens;
 use crate::attr::AttrExt as _;
 use crate::{Out, require};
+use bela_core::indexed as ix;
+use bela_core::{Expr, Node};
 use pyo3::exceptions::PyException;
 use pyo3::prelude::*;
 use pyo3::types::{PyList, PySet, PyTuple};
-use bela_core::indexed as ix;
-use bela_core::{Expr, Node};
 pyo3::create_exception!(_sympy_bela, IndexException, PyException);
 pyo3::create_exception!(_sympy_bela, IndexConformanceException, PyException);
 /// The tensor exception of class `class` (`bela_native::core_exception`).

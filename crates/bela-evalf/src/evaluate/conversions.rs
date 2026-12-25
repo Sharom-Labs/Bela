@@ -51,7 +51,10 @@ fn exact_gaussian_integer(x: &Expr, prec: i64) -> Option<MpNum> {
     if integer_bits(re).max(integer_bits(im)) > prec {
         return None;
     }
-    Some(MpNum::C((mp::from_int(re, 0, FAST), mp::from_int(im, 0, FAST))))
+    Some(MpNum::C((
+        mp::from_int(re, 0, FAST),
+        mp::from_int(im, 0, FAST),
+    )))
 }
 
 impl Evaluator<'_> {

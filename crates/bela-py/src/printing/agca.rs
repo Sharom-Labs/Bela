@@ -1,9 +1,9 @@
 //! Descriptor and picture-conversion adapters for the shared AGCA printers.
 use super::native::shared_method;
 use super::pretty::objects::Method as PrettyMethod;
-use pyo3::prelude::*;
 use bela_native::{Ctx, Value};
 use bela_printing::pretty::Pict;
+use pyo3::prelude::*;
 type Method = fn(&Bound<'_, PyAny>, &Bound<'_, PyAny>) -> PyResult<String>;
 macro_rules! text_adapter {
     ($mode:literal, $name:literal) => {

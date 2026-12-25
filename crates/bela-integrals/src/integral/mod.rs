@@ -15,14 +15,14 @@ pub(crate) mod binomial;
 pub(crate) mod definite;
 pub mod doit;
 pub(crate) mod exceptional;
+mod function_singularities;
 pub(crate) mod path;
 pub(crate) mod pole_free;
 mod poles;
 pub mod principal_value;
-mod function_singularities;
-pub(crate) mod singular_points;
 #[cfg(test)]
 mod simplify_tests;
+pub(crate) mod singular_points;
 pub mod transform;
 pub(crate) mod with_floats;
 

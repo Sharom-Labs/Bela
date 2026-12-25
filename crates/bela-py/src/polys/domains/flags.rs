@@ -1,9 +1,9 @@
 //! The `is_*` and `has_*` flags of SymPy's domain classes.
 
+use bela_polys::domain::Dom;
 use pyo3::exceptions::PyAttributeError;
 use pyo3::prelude::*;
 use pyo3::types::{PyBool, PyType};
-use bela_polys::domain::Dom;
 
 /// The flag `name` of `d`, or `None` when it isn't a flag.
 pub(crate) fn flag(d: &Dom, name: &str) -> Option<bool> {

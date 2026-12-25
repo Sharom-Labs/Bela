@@ -1,7 +1,7 @@
 //! The element operations of a domain (`K.add(a, b)`, `K.gcd(a, b)`, ...).
 
-use pyo3::prelude::*;
 use bela_polys::domain::{Coef, Dom};
+use pyo3::prelude::*;
 
 use super::convert::{self, from_py};
 

@@ -1,8 +1,8 @@
 //! Neutral, immutable helpers supplied by the owners of expression codecs.
 //! Services contain no runtime state or concrete subsystem types.
 use crate::{Ctx, Result, Value};
-use std::sync::OnceLock;
 use bela_core::{Context, Expr, Hints};
+use std::sync::OnceLock;
 
 /// The quantum owner supplies the ordered expansion of quantum hints.
 pub type QuantumExpand = fn(&Context, &Expr, &Hints, bool, bool) -> bela_core::Result<Expr>;

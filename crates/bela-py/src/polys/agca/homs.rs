@@ -5,10 +5,10 @@ use bela_polytools::prelude::*;
 
 use std::sync::Arc;
 
-use pyo3::prelude::*;
-use pyo3::types::PyList;
 use bela_polys::agca::hom::{Hom, HomKind, target};
 use bela_polys::domain::PolyError;
+use pyo3::prelude::*;
+use pyo3::types::PyList;
 
 use super::modules::{elem_of, input, is_coercion, wrap_module};
 use crate::polys::conv::convert_py;

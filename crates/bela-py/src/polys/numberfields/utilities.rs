@@ -1,6 +1,6 @@
 //! Number-field utilities; the iterator shell retains engine-owned iteration.
-use pyo3::prelude::*;
 use bela_polys::numberfields::utilities::CoeffSearch;
+use pyo3::prelude::*;
 
 #[pyclass(
     name = "_CoeffSearch",

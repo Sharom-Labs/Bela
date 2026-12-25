@@ -1,8 +1,8 @@
 //! Register the plotting submodules while keeping ownership of the native
 //! operations and the shared interval class in the extension.
+use bela_py_plotting::Host;
 use pyo3::prelude::*;
 use pyo3::types::PyTuple;
-use bela_py_plotting::Host;
 
 pub(crate) mod intervalmath;
 

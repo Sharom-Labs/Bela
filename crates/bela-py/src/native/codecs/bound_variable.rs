@@ -1,11 +1,11 @@
 //! Transports bound variables (`e.limits`). Fields, display and equality
 //! are the engine value's (`bela_native::ops::structure::bound_variable`).
-use pyo3::exceptions::PyAttributeError;
-use pyo3::prelude::*;
-use pyo3::pyclass::CompareOp;
 use bela_native::ops::structure::bound_variable::BOUND_VARIABLE;
 use bela_native::payload::{self, Attempt};
 use bela_native::{Ctx, NativeHost, Value};
+use pyo3::exceptions::PyAttributeError;
+use pyo3::prelude::*;
+use pyo3::pyclass::CompareOp;
 
 use super::PyCodec;
 use crate::native::convert::to_native_view;

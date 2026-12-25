@@ -41,9 +41,7 @@ fn rust_gcd(a: IntegerPoly<'_>, b: IntegerPoly<'_>, mode: GcdMode) -> PResult<Gc
             let (h, a, b) = euclidtools::dup_zz_cofactors_rust(a, b, heuristic)?;
             Ok((Dmp::L(h), Dmp::L(a), Dmp::L(b)))
         }
-        (IntegerPoly::Multi(a, level), IntegerPoly::Multi(b, _))
-            if mode == GcdMode::OnlyGcd =>
-        {
+        (IntegerPoly::Multi(a, level), IntegerPoly::Multi(b, _)) if mode == GcdMode::OnlyGcd => {
             // Callers in this mode read only the gcd; skip the cofactors.
             let h = euclidtools::dmp_gcd_rust(a, b, level, &crate::domain::Dom::ZZ)?;
             Ok((h, Dmp::N(vec![]), Dmp::N(vec![])))

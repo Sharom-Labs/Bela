@@ -8,9 +8,9 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::{Mutex, OnceLock};
 
-use pyo3::prelude::*;
 use bela_core::opaque::{ClassSpec, OpaqueClass, OpaqueDef, OpaqueKind, hooks};
 use bela_core::{Expr, Node, WeakExpr};
+use pyo3::prelude::*;
 
 /// The held objects, by serial number, with their nodes (an entry goes
 /// once its node is gone).

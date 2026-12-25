@@ -1,8 +1,8 @@
 //! Native simplification policy over existing engine rule packs.
+use bela_core::build::memo::Setting;
 use std::collections::VecDeque;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
-use bela_core::build::memo::Setting;
 
 use bela_assumptions_checked::rewrite_guards::{Goal, prove, rational};
 use bela_core::{

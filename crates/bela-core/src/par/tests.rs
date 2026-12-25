@@ -104,5 +104,7 @@ fn a_new_dummy_reruns_serially() {
         assert_eq!(serial, par);
         return;
     }
-    panic!("no attempt kept a clean Dummy count: other threads kept numbering Dummies, or the parallel region reissued numbers");
+    panic!(
+        "no attempt kept a clean Dummy count: other threads kept numbering Dummies, or the parallel region reissued numbers"
+    );
 }

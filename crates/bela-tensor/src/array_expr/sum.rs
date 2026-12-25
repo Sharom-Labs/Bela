@@ -7,8 +7,8 @@ use super::{add, elements, product, shape::get_shape, value_error};
 use crate::error::Result;
 use crate::expr::{Compound, Expr, Node};
 use crate::number::Number;
-use num_bigint::BigInt;
 use bela_matrices::expressions as mx;
+use num_bigint::BigInt;
 
 fn integer(e: &Expr) -> Option<BigInt> {
     match e.node() {

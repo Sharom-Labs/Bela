@@ -5,10 +5,10 @@
 //! resolution, ordering and ambiguity detection run in Rust over Python's
 //! subclass relation.
 
+use bela_multipledispatch::Lattice;
 use pyo3::exceptions::PyTypeError;
 use pyo3::prelude::*;
 use pyo3::types::{PyModule, PyTuple, PyType};
-use bela_multipledispatch::Lattice;
 
 mod conflict;
 pub(crate) mod core;

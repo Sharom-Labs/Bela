@@ -2,6 +2,7 @@
 //! SymPy's pure-Python ground types, a reduced fraction with a positive
 //! denominator.
 
+use bela_ntheory::util::PowMod as _;
 use num_bigint::BigInt;
 use num_integer::Integer as _;
 use num_rational::BigRational;
@@ -11,7 +12,6 @@ use pyo3::exceptions::PyZeroDivisionError;
 use pyo3::prelude::*;
 use pyo3::sync::PyOnceLock;
 use pyo3::types::{PyDict, PyFloat, PyInt, PyTuple, PyType};
-use bela_ntheory::util::PowMod as _;
 
 /// A rational number `numerator/denominator` in lowest terms.
 #[pyclass(
@@ -39,10 +39,7 @@ impl Mpq {
     pub fn new(q: BigRational) -> Mpq {
         Self::from_source(q, Default::default())
     }
-    pub(crate) fn from_source(
-        q: BigRational,
-        source: bela_polys::pythonrational::Metadata,
-    ) -> Mpq {
+    pub(crate) fn from_source(q: BigRational, source: bela_polys::pythonrational::Metadata) -> Mpq {
         Mpq {
             q,
             source,

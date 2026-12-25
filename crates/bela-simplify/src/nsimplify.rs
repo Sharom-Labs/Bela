@@ -9,11 +9,11 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 
-use num_bigint::BigInt;
-use num_traits::{One, Zero};
 use bela_mp::identification as ident;
 use bela_mp::mpf::{self as mp, MpError, Rnd};
 use bela_mp::{Mpf, elefun as ef};
+use num_bigint::BigInt;
+use num_traits::{One, Zero};
 
 use crate::Result;
 use crate::assume::facts;

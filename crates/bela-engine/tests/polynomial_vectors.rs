@@ -1,8 +1,5 @@
 //! Exact agreement with SymPy's dense polys, on vectors from `gen/vectors.py`.
 
-use num_bigint::BigInt;
-use num_rational::BigRational;
-use std::sync::Arc;
 use bela_polys::densearith::*;
 use bela_polys::densebasic::*;
 use bela_polys::densetools::*;
@@ -14,6 +11,9 @@ use bela_polys::orthopolys::*;
 use bela_polys::rings::{Gen, PolyRing, SPoly};
 use bela_polys::sqfreetools::*;
 use bela_polys_factor::factortools::*;
+use num_bigint::BigInt;
+use num_rational::BigRational;
+use std::sync::Arc;
 
 /// A parsed vector value.
 #[derive(Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -834,7 +834,8 @@ fn same_vector_output(lhs: &str, want: &str, got: &str) -> bool {
 #[test]
 #[ignore = "nightly: exhaustive stored polynomial vector corpus"]
 fn sympy_vectors() {
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../bela-polys/tests/data/vectors.txt");
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../bela-polys/tests/data/vectors.txt");
     let data = std::fs::read_to_string(&path)
         .unwrap_or_else(|error| panic!("read vector fixture {}: {error}", path.display()));
     std::panic::set_hook(Box::new(|_| {}));

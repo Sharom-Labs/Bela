@@ -1,7 +1,7 @@
-use proptest::prelude::*;
-use proptest::test_runner::{Config, RngSeed};
 use bela_core::{Context, Error, Expr, Special, hash::ExprMap, subs::xreplace};
 use bela_eval::{Complex64, Instruction, JacobianProgram, Literal, Program, Scratch, TILE_WIDTH};
+use proptest::prelude::*;
+use proptest::test_runner::{Config, RngSeed};
 
 #[track_caller]
 fn close(got: f64, want: f64) {

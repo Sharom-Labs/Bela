@@ -7,9 +7,9 @@ use crate::context::Ctx;
 use crate::error::Result;
 use crate::op::{Kernel, Op, Param, Ty};
 use crate::{MatrixClass, Value};
-use std::sync::Arc;
 use bela_core::matrix_data::Matrix;
 pub use bela_native_matrices::ops::matrices::*;
+use std::sync::Arc;
 #[allow(unused_macros)]
 macro_rules! matrix_method {
     ($stat:ident, $name:literal, $params:expr, $ret:expr, $kernel:ident) => {

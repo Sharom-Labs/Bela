@@ -4,12 +4,12 @@
 #[allow(unused_imports)]
 use bela_codegen::prelude::*;
 
-use pyo3::prelude::*;
-use pyo3::types::PyFloat;
 use bela_codegen::block;
 use bela_codegen::types::Cast;
 use bela_codegen::types::{self};
 use bela_core::Expr;
+use pyo3::prelude::*;
+use pyo3::types::PyFloat;
 
 use super::{PyEnv, done, to_arg};
 use crate::{Out, ctx, require};

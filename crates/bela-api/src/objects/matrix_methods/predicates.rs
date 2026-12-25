@@ -4,13 +4,13 @@ use crate::objects::{MatrixValue, Value};
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::{Context, Error, Result};
-use num_traits::Zero;
-use std::sync::Arc;
 use bela_matrix::Structure;
 use bela_matrix::prelude::PredicatesContext as _;
 use bela_matrix::prelude::RootContext as _;
 #[allow(unused_imports)]
 use bela_matrix::prelude::*;
+use num_traits::Zero;
+use std::sync::Arc;
 
 fn truth(value: &Value) -> Result<bool> {
     crate::objects::truth::truth(value)

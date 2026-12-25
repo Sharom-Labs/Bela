@@ -2,11 +2,11 @@
 //! (inject, eject, permute, homogenize), conversions to tuples and SymPy
 //! lists, and equality.
 
+use bela_polys::densebasic::{self as db, Dmp, Monom};
+use bela_polys::domain::{Coef, Dom};
 use pyo3::IntoPyObjectExt;
 use pyo3::prelude::*;
 use pyo3::types::{PyList, PyTuple};
-use bela_polys::densebasic::{self as db, Dmp, Monom};
-use bela_polys::domain::{Coef, Dom};
 
 use super::dmp::{PyDMP, tuple};
 use crate::polys::conv::{coef_in, coef_out, dom_of, dom_to_py};
@@ -164,9 +164,7 @@ impl PyDMP {
         let items = match f {
             Dmp::L(v) => v
                 .iter()
-                .map(|c| {
-                    crate::Out(bela_polytools::bridge::to_sympy(ctx, c)).into_bound_py_any(py)
-                })
+                .map(|c| crate::Out(bela_polytools::bridge::to_sympy(ctx, c)).into_bound_py_any(py))
                 .collect::<PyResult<Vec<_>>>()?,
             Dmp::N(v) => v
                 .iter()

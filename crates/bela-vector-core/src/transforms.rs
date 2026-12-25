@@ -1,11 +1,11 @@
 //! Affine maps act differently on points, directions and covectors. Rigid
 //! values retain their rotation/translation form, including abstract poses.
 use super::*;
+use bela_core::{matrix_data::Matrix, matrix_node::from_matrix};
+use bela_matrix::{DetMethod, prelude::DetContext};
 use rotation::{
     determinant, identity_matrix, matmul, nonzero, norm_squared, predicate, real_conditions,
 };
-use bela_core::{matrix_data::Matrix, matrix_node::from_matrix};
-use bela_matrix::{DetMethod, prelude::DetContext};
 
 mod application;
 mod numeric;

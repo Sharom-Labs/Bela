@@ -1,10 +1,10 @@
 //! `Number`'s constructor and methods, and the constants'.
 
+use bela_core::{Node, Special};
 use num_bigint::BigInt;
 use num_traits::One;
 use pyo3::exceptions::{PyTypeError, PyValueError};
 use pyo3::types::{PyFloat, PyInt, PyString, PyTuple};
-use bela_core::{Node, Special};
 
 use crate::core::sympify::sympify_value;
 use crate::{ctx, err};

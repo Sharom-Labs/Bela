@@ -4,10 +4,10 @@ mod rules;
 mod transcendental;
 mod verify;
 
+use bela_core::{Compound, Expr, Func, Node};
 use egg::{CostFunction, EGraph, Extractor, Id, Language, SymbolLang};
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
-use bela_core::{Compound, Expr, Func, Node};
 
 #[derive(Clone, Copy, Debug)]
 pub struct Options {

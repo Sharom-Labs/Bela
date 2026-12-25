@@ -3,8 +3,8 @@
 //! text of a `str`, `list(v)` of any iterable, integers by SymPy's
 //! `as_int`, and the error constructors of their exceptions.
 
-use num_bigint::BigInt;
 use bela_core::{Error, Integer, Number};
+use num_bigint::BigInt;
 
 use crate::context::Ctx;
 use crate::error::{NativeError, Result};

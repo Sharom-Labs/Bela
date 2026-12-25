@@ -6,10 +6,10 @@
 //! Ported from mpmath, Copyright (c) Fredrik Johansson and mpmath
 //! contributors, BSD-3-Clause.
 
-use num_bigint::BigInt;
 use bela_mp::mpf::{self as mp, Mpf, Rnd};
 use bela_mp::quadrature::{QVal, quadgl};
 use bela_ntheory::rng::PyRandom;
+use num_bigint::BigInt;
 
 const RND: Rnd = Rnd::Nearest;
 

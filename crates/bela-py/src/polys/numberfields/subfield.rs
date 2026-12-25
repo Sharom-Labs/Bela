@@ -1,8 +1,8 @@
 //! Number-field adapter entry points over the shared operation table.
 use crate::native::convert::{retained_value, to_py};
-use pyo3::prelude::*;
 use bela_native::ops::slim_po4_subfield;
 use bela_polys::{anp::AlgDom, domain::Dom};
+use pyo3::prelude::*;
 
 type Obj<'py> = Bound<'py, PyAny>;
 

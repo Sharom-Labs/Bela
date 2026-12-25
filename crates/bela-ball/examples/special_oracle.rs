@@ -1,6 +1,6 @@
 //! Line protocol for the independent oracle runner in just/verification.
-use std::io::{self, BufRead};
 use bela_ball::{Ball, ComplexBall as C, Dyadic, Precision, Result};
+use std::io::{self, BufRead};
 
 fn evaluate(name: &str, z: &C, p: Precision) -> Result<C> {
     let q = |n: i64, d: i64| C::real(Ball::rational(n.into(), d.into(), p)?);

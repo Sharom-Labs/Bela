@@ -1,8 +1,8 @@
 //! Runtime LaTeX printer adapters; Cycle operations live in the native table.
 use super::perm::cycle_of;
 use super::{cerr, is_perm, perm_array};
-use pyo3::prelude::*;
 use bela_combinatorics::perm::print;
+use pyo3::prelude::*;
 
 pub(crate) fn array_form(e: &Bound<'_, PyAny>) -> PyResult<Vec<usize>> {
     if is_perm(e)? {

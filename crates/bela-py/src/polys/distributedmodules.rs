@@ -2,10 +2,10 @@
 //! `(monomial, coefficient)` over a domain, with the algorithms of
 //! `bela_polys::distributedmodules`.
 
-use pyo3::prelude::*;
-use pyo3::types::{PyList, PyTuple};
 use bela_polys::distributedmodules::{self as dm, NormalForm, Sdm, Term};
 use bela_polys::domain::Dom;
+use pyo3::prelude::*;
+use pyo3::types::{PyList, PyTuple};
 
 use crate::polys::conv::{coef_in, dom_of};
 use crate::polys::errors::perr;

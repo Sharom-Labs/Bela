@@ -1,11 +1,11 @@
 //! Additional native catalogues sharing the SI dimension basis.
 
-use num_rational::BigRational;
 use bela_core::dimension::Dimension;
 use bela_core::dimension::units::{
     dimension, offset_name, quantity_kind, require_compatible_kinds, temperature_class,
 };
 use bela_core::{Context, Error, Expr, Number, Result, Special};
+use num_rational::BigRational;
 
 use super::si::{self, LENGTH, MASS, TIME, si_dimension};
 

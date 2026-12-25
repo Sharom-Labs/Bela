@@ -1,14 +1,14 @@
 //! Native-only rewrite observations. Ordinary algorithms never consult this recorder.
-use std::cell::{Cell, RefCell};
 use bela_core::{Expr, Result};
+use std::cell::{Cell, RefCell};
 pub mod check;
 mod json;
 pub mod report;
-pub use json::MAX_JSON_BYTES;
 /// Install the ball evaluator's kernel hooks (the certified sign test).
 /// Re-exported here so that `bela-simplify`'s install reaches it without a
 /// new dependency edge.
 pub use bela_ball_eval::install as install_ball_eval;
+pub use json::MAX_JSON_BYTES;
 pub const SCHEMA: u32 = 1;
 pub const MAX_STEPS: usize = 10_000;
 #[derive(Clone, Debug)]

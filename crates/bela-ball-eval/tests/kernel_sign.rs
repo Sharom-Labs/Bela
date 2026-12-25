@@ -1,9 +1,9 @@
 //! The kernel's certified sign hook separates values at branch points that
 //! a rounded evalf would land on (`acosh(1 + 10**-k)` evaluated as 0).
 
-use proptest::prelude::*;
 use bela_core::ext::certified_sign::{CertifiedSign, certified_sign};
 use bela_core::{Context, Expr, Func, Integer, Node, Number};
+use proptest::prelude::*;
 
 fn unary(c: &Context, f: Func, x: Expr) -> Expr {
     c.intern(Node::Func(f, vec![x].into_boxed_slice()))

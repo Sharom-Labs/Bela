@@ -2,13 +2,13 @@
 //! the services the shared kernels ask for (`sympify`, `bool()`, `str()`,
 //! duck-typed method calls, callbacks), each one Python operation.
 
-use pyo3::prelude::*;
 use bela_core::foreign::ForeignError;
 use bela_core::matrix_data::Matrix;
 use bela_core::{Context, Error, Expr, Integer};
 use bela_native::{Host, NativeError, Value};
 #[allow(unused_imports)]
 use bela_native_polys::{CtxPolysExt as _, HostPolysExt as _, ValueExt as _};
+use pyo3::prelude::*;
 
 use super::convert::{foreign, to_py};
 use crate::foreign_errors::PythonException;
@@ -378,8 +378,7 @@ impl Host for PyHost<'_> {
 
     fn rational_ground_zero_division(&self) -> Option<&'static str> {
         // SymPy's FLINT ground types word this diagnostic differently.
-        self.flint_ground_types()
-            .then_some("fmpq division by zero")
+        self.flint_ground_types().then_some("fmpq division by zero")
     }
 
     fn flint_ground_types(&self) -> bool {
@@ -432,10 +431,7 @@ impl Host for PyHost<'_> {
         ) {
             return Some(polys_assembly::sparse_integer(self, arguments).map_err(py_err));
         }
-        if std::ptr::eq(
-            spec,
-            &bela_native_polys::ops::slim_po3_assembly::GENERATORS,
-        ) {
+        if std::ptr::eq(spec, &bela_native_polys::ops::slim_po3_assembly::GENERATORS) {
             return Some(polys_assembly::generators(self, arguments).map_err(py_err));
         }
         use bela_native_polys::runtime::host_polynomials as owner;

@@ -12,9 +12,9 @@ pub mod scope;
 
 const NATIVE_CERTIFICATE_VERSION: u32 = 2;
 
-use num_rational::BigRational as Q;
 use bela_core::expr::{Expr, Func, Node};
 use bela_core::predicate::{Pred, as_applied_builtin};
+use num_rational::BigRational as Q;
 
 /// Affine inequality `sum(coefficients[i] * x[i]) + constant <= 0`
 /// (or `< 0` when strict), over finite real variables.

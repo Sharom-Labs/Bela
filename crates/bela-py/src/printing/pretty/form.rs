@@ -5,14 +5,14 @@
 //! number of operands (`prettyForm.__mul__(*factors)`).
 
 use crate::attr::AttrExt as _;
+use bela_printing::pretty::stringpict::Laid;
+use bela_printing::pretty::stringpict::Pict;
+use bela_printing::pretty::stringpict::equal_lengths;
 use pyo3::exceptions::{PyAttributeError, PyTypeError};
 use pyo3::intern;
 use pyo3::prelude::*;
 use pyo3::sync::PyOnceLock;
 use pyo3::types::{PyDict, PyList, PyString, PyTuple};
-use bela_printing::pretty::stringpict::Laid;
-use bela_printing::pretty::stringpict::Pict;
-use bela_printing::pretty::stringpict::equal_lengths;
 
 /// The base class of `stringPict`: a picture, its baseline and its
 /// binding power (None for a plain picture).

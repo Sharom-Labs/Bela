@@ -1,9 +1,9 @@
 use crate::error::Result;
 use crate::expr::{Context, Expr};
 use crate::polygon::PolygonContext as _;
+use bela_core::interrupt;
 use num_bigint::Sign;
 use num_rational::BigRational as Q;
-use bela_core::interrupt;
 
 struct Point(Q, Q);
 

@@ -1,8 +1,8 @@
 //! `Float`'s methods.
 
+use bela_core::{Expr, Number};
 use pyo3::exceptions::PyTypeError;
 use pyo3::types::{PyDict, PyTuple};
-use bela_core::{Expr, Number};
 
 use crate::core::sympify::as_expr;
 

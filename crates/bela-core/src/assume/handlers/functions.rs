@@ -248,9 +248,7 @@ pub(super) fn function(e: &Expr, func: Func, args: &[Expr], f: Fact) -> R {
         (Func::Atan, Fact::Positive) => is(a, Fact::ExtendedPositive),
         (Func::Atan, Fact::Real) => is(a, Fact::ExtendedReal),
         (Func::Atan | Func::Asinh, Fact::Zero) => is(a, Fact::Zero),
-        (Func::Atan2, Fact::ExtendedReal) => {
-            only_if(args.iter().all(|a| t(a, Fact::ExtendedReal)))
-        }
+        (Func::Atan2, Fact::ExtendedReal) => only_if(args.iter().all(|a| t(a, Fact::ExtendedReal))),
 
         (Func::Sinh | Func::Cosh | Func::Asinh | Func::Acosh, Fact::Finite) => is(a, Fact::Finite),
         (Func::Sinh | Func::Tanh, Fact::Negative) => {
@@ -409,9 +407,7 @@ pub(super) fn function(e: &Expr, func: Func, args: &[Expr], f: Fact) -> R {
                 None
             }
         }
-        (Func::Exp, Fact::Zero) => {
-            super::powers::exp_zero(a)
-        }
+        (Func::Exp, Fact::Zero) => super::powers::exp_zero(a),
         (Func::Exp, Fact::Algebraic) => {
             let ipi = c.mul_(vec![pi.clone(), c.imaginary_unit()]);
             if t(&c.div_(a, &ipi), Fact::Rational) {
@@ -521,9 +517,7 @@ pub(super) fn function(e: &Expr, func: Func, args: &[Expr], f: Fact) -> R {
         (Func::Floor | Func::Ceiling, Fact::Finite) => is(a, Fact::Finite),
         // They round the real and the imaginary part, so the value for one
         // that isn't real may still be.
-        (Func::Floor | Func::Ceiling, Fact::Real | Fact::Integer) => {
-            only_if(t(a, Fact::Real))
-        }
+        (Func::Floor | Func::Ceiling, Fact::Real | Fact::Integer) => only_if(t(a, Fact::Real)),
         (Func::Floor, Fact::Negative | Fact::Nonnegative)
         | (Func::Ceiling, Fact::Positive | Fact::Nonpositive) => of_real(a, f),
         (Func::Frac, Fact::Finite) => Some(true),
@@ -543,12 +537,8 @@ pub(super) fn function(e: &Expr, func: Func, args: &[Expr], f: Fact) -> R {
             ]);
             (all == Some(true)).then_some(true)
         }
-        (Func::Mod, Fact::Nonnegative) => {
-            only_if(t(a, Fact::Real) && t(&args[1], Fact::Positive))
-        }
-        (Func::Mod, Fact::Nonpositive) => {
-            only_if(t(a, Fact::Real) && t(&args[1], Fact::Negative))
-        }
+        (Func::Mod, Fact::Nonnegative) => only_if(t(a, Fact::Real) && t(&args[1], Fact::Positive)),
+        (Func::Mod, Fact::Nonpositive) => only_if(t(a, Fact::Real) && t(&args[1], Fact::Negative)),
         (
             Func::Factorial
             | Func::Factorial2

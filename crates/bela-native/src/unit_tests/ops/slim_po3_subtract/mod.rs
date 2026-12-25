@@ -44,8 +44,8 @@ fn source_subtraction_keeps_parent_terms_and_scalar_directions() {
 #[test]
 fn intrinsic_subtraction_projects_only_the_existing_canonical_carrier() {
     use crate::ops::slim_po3_subtract::{REFLECTED_SUBTRACT, SUBTRACT};
-    use std::sync::Arc;
     use bela_polys::rings::{Gen, PolyRing, SPoly};
+    use std::sync::Arc;
     let c = Ctx::new(Context::global(), &NativeHost);
     let parent = PolyRing::new(vec![Gen::named("subtract_intrinsic_x")], Dom::QQ);
     let x = SPoly::generator(&parent, 0);

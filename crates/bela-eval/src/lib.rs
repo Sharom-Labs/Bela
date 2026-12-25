@@ -31,9 +31,9 @@ mod execute;
 mod lower;
 pub mod stability;
 
+use bela_core::{Expr, Special, number::Number};
 pub use execute::{Scalar, Scratch, TILE_WIDTH};
 pub use num_complex::Complex64;
-use bela_core::{Expr, Special, number::Number};
 
 /// Register references are zero-based. Inputs occupy the first registers;
 /// instruction `i` defines register `input_count + i`.

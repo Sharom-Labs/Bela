@@ -26,11 +26,6 @@ mod external;
 mod foreign_errors;
 
 use crate::attr::AttrExt as _;
-use num_bigint::BigInt;
-use pyo3::basic::CompareOp;
-use pyo3::exceptions::{PyTypeError, PyValueError};
-use pyo3::prelude::*;
-use pyo3::types::{PyDict, PyTuple, PyType};
 use bela_codegen::JacobianMode;
 use bela_core::assume::Fact;
 use bela_core::function::{FunctionDef, FunctionHead};
@@ -38,6 +33,11 @@ use bela_core::hash::ExprMap;
 use bela_core::{
     Context, Error, Expr, Func, Integer, Node, Number, Special, diff, eval, subs, traverse,
 };
+use num_bigint::BigInt;
+use pyo3::basic::CompareOp;
+use pyo3::exceptions::{PyTypeError, PyValueError};
+use pyo3::prelude::*;
+use pyo3::types::{PyDict, PyTuple, PyType};
 
 mod assumptions;
 mod attr;

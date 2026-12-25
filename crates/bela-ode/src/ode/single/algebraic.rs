@@ -260,7 +260,12 @@ pub(super) fn factorable_match(p: &OdeProblem) -> Result<Option<Matched>> {
         // coefficient (2*df + 1, or a Float rescaling) is not progress.
         return Ok(None);
     }
-    let roots = solve_list(c, &numerator, &df, crate::ode::branches::unchecked(&numerator, fx))?;
+    let roots = solve_list(
+        c,
+        &numerator,
+        &df,
+        crate::ode::branches::unchecked(&numerator, fx),
+    )?;
     // Do not recursively dispatch a still-implicit derivative equation.
     if roots.is_empty() || roots.iter().any(|r| has(r, &df)) {
         return Ok(None);

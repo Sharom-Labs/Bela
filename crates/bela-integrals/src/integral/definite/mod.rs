@@ -25,8 +25,8 @@ use num_rational::BigRational;
 use num_traits::{Signed, Zero};
 
 use crate::assume::{Fact, facts};
-use crate::error::Result;
 use crate::build::simplify_settings::SimplifyOpts;
+use crate::error::Result;
 use crate::expr::{Context, Expr, Func, Node, Special};
 use crate::has;
 use crate::hash::ExprMap;
@@ -84,7 +84,9 @@ pub(crate) fn integrate(
             let trigonometric = |n: &Expr| {
                 matches!(n.node(), Node::Func(g, _) if TRIGONOMETRIC.contains(g)) && has(n, x)
             };
-            post_order(std::slice::from_ref(u)).iter().any(trigonometric)
+            post_order(std::slice::from_ref(u))
+                .iter()
+                .any(trigonometric)
         }),
         Node::Pow([base, p]) => {
             facts(p).integer() != Some(true)
@@ -129,8 +131,7 @@ pub(crate) fn integrate(
         if stage == Stage::First {
             return Ok(None);
         }
-        crate::rule_based::within(PRIMITIVE, || by_primitive(c, f, x, a, b))
-            .unwrap_or(Ok(None))
+        crate::rule_based::within(PRIMITIVE, || by_primitive(c, f, x, a, b)).unwrap_or(Ok(None))
     });
     if let Some(e) = stopped {
         let _ = crate::build::take_pending_error();
@@ -177,7 +178,11 @@ fn without_polar_arguments(c: &Context, e: &Expr) -> Result<Expr> {
             }
         }
     }
-    Ok(if map.is_empty() { e.clone() } else { c.xreplace_one(e, &map) })
+    Ok(if map.is_empty() {
+        e.clone()
+    } else {
+        c.xreplace_one(e, &map)
+    })
 }
 
 /// `e` with `exp(u)` for the hyperbolic functions of `u`, where both the sine
@@ -191,7 +196,11 @@ fn with_exponentials(c: &Context, e: &Expr) -> Result<Expr> {
             }
         }
         map.retain(|a, b| a != b);
-        return Ok(if map.is_empty() { e.clone() } else { c.xreplace_one(e, &map) });
+        return Ok(if map.is_empty() {
+            e.clone()
+        } else {
+            c.xreplace_one(e, &map)
+        });
     }
     let nodes = post_order(std::slice::from_ref(e));
     let both = nodes.iter().any(|n| match n.node() {
@@ -245,12 +254,11 @@ fn by_transform(c: &Context, f: &Expr, x: &Expr, a: &Expr, b: &Expr) -> Result<O
                     f.clone()
                 };
                 let g = c.div_(&c.subs_(&f, x, &log)?, &t);
-                if let Some(found) = mellin::half_line(c, &c.powsimp(
-                    &g,
-                    true,
-                    crate::build::power_options::Combine::All,
-                    false,
-                ), &t)? {
+                if let Some(found) = mellin::half_line(
+                    c,
+                    &c.powsimp(&g, true, crate::build::power_options::Combine::All, false),
+                    &t,
+                )? {
                     return Ok(Some(found));
                 }
             }
@@ -385,9 +393,10 @@ fn confirmed(c: &Context, f: &Expr, x: &Expr, (a, b): (&Expr, &Expr), found: &Fo
         return false;
     }
     // Both signs are looked at where a parameter may have either.
-    let signed = parameters
-        .iter()
-        .all(|s| facts(s).extended_nonnegative() == Some(true) || facts(s).extended_nonpositive() == Some(true));
+    let signed = parameters.iter().all(|s| {
+        facts(s).extended_nonnegative() == Some(true)
+            || facts(s).extended_nonpositive() == Some(true)
+    });
     let mut agreed = 0;
     for sample in SAMPLES {
         let mut at: ExprMap<Expr> = ExprMap::default();
@@ -402,11 +411,18 @@ fn confirmed(c: &Context, f: &Expr, x: &Expr, (a, b): (&Expr, &Expr), found: &Fo
             } else if negative {
                 v = -v.abs();
             }
-            at.insert(s.clone(), c.rat(v.into(), (if integer { 1 } else { q }).into()));
+            at.insert(
+                s.clone(),
+                c.rat(v.into(), (if integer { 1 } else { q }).into()),
+            );
         }
         let there = |e: &Expr| c.xreplace_one(e, &at);
         let truth = c.boolean(true);
-        if found.conditions.iter().any(|e| c.doit(&there(e)).ok().as_ref() != Some(&truth)) {
+        if found
+            .conditions
+            .iter()
+            .any(|e| c.doit(&there(e)).ok().as_ref() != Some(&truth))
+        {
             continue;
         }
         let Some(value) = number(c, &there(&found.value)) else {
@@ -524,9 +540,13 @@ pub(super) fn power_variable(c: &Context, g: &Expr, x: &Expr) -> Result<Option<(
 /// Gamma functions of numbers and such in fewer terms, if that is shorter.
 pub(super) fn first_order(c: &Context, e: &Expr) -> Expr {
     let mut best = e.clone();
-    for other in [c.gammasimp(e), c.expand_func(e, true), c.simplify(e, SimplifyOpts::default())]
-        .into_iter()
-        .flatten()
+    for other in [
+        c.gammasimp(e),
+        c.expand_func(e, true),
+        c.simplify(e, SimplifyOpts::default()),
+    ]
+    .into_iter()
+    .flatten()
     {
         if !illegal(&other) && c.count_ops(&other) < c.count_ops(&best) {
             best = other;

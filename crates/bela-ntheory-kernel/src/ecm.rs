@@ -119,7 +119,13 @@ impl Point {
 
 /// `_ecm_one_factor(n, B1, B2, max_curve, seed)`: a proper factor of `n`,
 /// or None.
-pub fn ecm_one_factor(n: &BigInt, b1: u64, b2: u64, max_curve: u64, seed: &BigInt) -> Option<BigInt> {
+pub fn ecm_one_factor(
+    n: &BigInt,
+    b1: u64,
+    b2: u64,
+    max_curve: u64,
+    seed: &BigInt,
+) -> Option<BigInt> {
     ecm_one_factor_checked(n, b1, b2, max_curve, seed, &mut || true)
 }
 

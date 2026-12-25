@@ -1,9 +1,9 @@
 //! The methods of the `SDM` shell (`sympy.polys.matrices.sdm.SDM`, a dict of
 //! row dicts) and the module's functions (`sdm_irref`, ...).
 
+use bela_polys::matrices::sparse;
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
-use bela_polys::matrices::sparse;
 
 use super::rep::{dm_err, dod_dict, mat_dom, mat_shape, read_dod, read_sdm, sdm_class};
 use crate::polys::domains::convert::to_py;

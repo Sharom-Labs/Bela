@@ -5,16 +5,16 @@
 //! core with the registered classes. Matrices cross back as lists of rows
 //! and arrays as `(flat, shape)`, which the Python layer wraps.
 
+use bela_native::ops::diffgeom21_model as model;
 use pyo3::{
     sync::PyOnceLock,
     types::{PyDict, PyType},
 };
-use bela_native::ops::diffgeom21_model as model;
 
-use pyo3::exceptions::PyValueError;
-use pyo3::prelude::*;
 use bela_core::Expr;
 use bela_diffgeom::Role;
+use pyo3::exceptions::PyValueError;
+use pyo3::prelude::*;
 
 mod fields;
 
@@ -31,7 +31,9 @@ pub(crate) fn canonical_class(
     let label: String = cls.getattr("__name__")?.extract()?;
     let allowed = matches!(
         module.as_str(),
-        "sympy_bela.diffgeom.manifold" | "sympy_bela.diffgeom.fields" | "sympy_bela.diffgeom.diffgeom"
+        "sympy_bela.diffgeom.manifold"
+            | "sympy_bela.diffgeom.fields"
+            | "sympy_bela.diffgeom.diffgeom"
     );
     if !allowed {
         return Ok(None);

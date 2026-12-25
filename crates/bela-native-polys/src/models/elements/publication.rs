@@ -7,8 +7,8 @@ use crate::object::{attr, base, instance};
 use crate::{Ctx, Result, Value};
 #[allow(unused_imports)]
 use crate::{CtxPolysExt as _, HostPolysExt as _, ValueExt as _};
-use std::sync::Arc;
 use bela_polys::domain::{Coef, Dom};
+use std::sync::Arc;
 
 pub fn polynomial_entries(coef: &Coef) -> Result<Value> {
     match coef {

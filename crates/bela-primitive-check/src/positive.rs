@@ -2,9 +2,9 @@
 //! The whitelist denotes Laurent polynomials in a strictly positive u. No
 //! analytic continuation, endpoints or unchecked zero-equivalence are used.
 use crate::polynomial::int;
+use bela_core::{Expr, Node, assume::Fact};
 use num_rational::BigRational as Q;
 use std::collections::BTreeMap;
-use bela_core::{Expr, Node, assume::Fact};
 
 type Poly = BTreeMap<i32, Q>;
 

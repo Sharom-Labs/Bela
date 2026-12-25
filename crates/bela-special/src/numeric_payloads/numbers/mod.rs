@@ -8,15 +8,15 @@ use crate::prelude::*;
 mod cx;
 mod zeta;
 
-use num_traits::{Signed, ToPrimitive};
 use bela_mp::mpf::{self as mp, MpResult, Mpf, Rnd};
+use num_traits::{Signed, ToPrimitive};
 
 use super::MpNum;
 use crate::assume::is_number;
 use crate::expr::{Expr, Func};
 use crate::number::Number;
-use cx::C;
 use bela_ntheory::combinatorial::seq;
+use cx::C;
 
 const RND: Rnd = Rnd::Nearest;
 

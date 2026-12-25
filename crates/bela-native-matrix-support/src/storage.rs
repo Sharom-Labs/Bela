@@ -143,9 +143,7 @@ fn copy_native(value: &Value) -> Result<Option<Value>> {
         return Ok(None);
     };
     let (matrix, layout, mutable) = {
-        let storage = storage
-            .lock()
-            .map_err(bela_native_base::object::poisoned)?;
+        let storage = storage.lock().map_err(bela_native_base::object::poisoned)?;
         if storage.representation.is_none() {
             return Ok(None);
         }

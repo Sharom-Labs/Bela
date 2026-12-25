@@ -253,9 +253,10 @@ fn same_group(a: &FreeGroupValue, b: &FreeGroupValue) -> bool {
         }
     }
     a.symbol_items.len() == b.symbol_items.len()
-        && a.symbol_items.iter().zip(&b.symbol_items).all(|(x, y)| {
-            crate::object::key::equal(x, y) && same_store(x, y)
-        })
+        && a.symbol_items
+            .iter()
+            .zip(&b.symbol_items)
+            .all(|(x, y)| crate::object::key::equal(x, y) && same_store(x, y))
 }
 
 /// The native runtime's group cache. Python supplies its own runtime
@@ -299,8 +300,8 @@ pub use bela_native_base::value_hash::hash_value;
 /// exponents must behave as `len(word)`, not as tuple nonemptiness.
 pub fn native_word_length(word: &FreeWordValue) -> Result<usize> {
     use crate::{Host, NativeHost};
-    use num_traits::{Signed, ToPrimitive};
     use bela_core::{Context, Func, Integer, Number};
+    use num_traits::{Signed, ToPrimitive};
     let core = Context::global();
     let mut total = Value::int(0);
     for syllable in &word.array_form {

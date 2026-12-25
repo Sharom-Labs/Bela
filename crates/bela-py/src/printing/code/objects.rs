@@ -1,8 +1,8 @@
 //! Runtime-object conversion for code printer methods. Dispatch policy is
 //! engine-owned; host-bound algorithms use the shared native object protocol.
-use pyo3::prelude::*;
 use bela_code_printing::code::Class;
 use bela_code_printing::code::slim_pr1::{ObjectMethod, object_method};
+use pyo3::prelude::*;
 
 pub(crate) type Method = fn(&Bound<'_, PyAny>, &Bound<'_, PyAny>) -> PyResult<String>;
 

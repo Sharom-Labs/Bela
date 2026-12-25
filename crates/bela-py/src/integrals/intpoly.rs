@@ -2,11 +2,11 @@
 //! shared primitive-record codec ([`Pv`]), keeping Python's
 //! `int`, `float`, `tuple`, `list` and `dict` apart from SymPy objects.
 
+use bela_core::number::Integer;
+use bela_geometry::intpoly::Pv;
 use pyo3::IntoPyObjectExt;
 use pyo3::prelude::*;
 use pyo3::types::{PyBool, PyDict, PyFloat, PyFrozenSet, PyInt, PyList, PySet, PyString, PyTuple};
-use bela_core::number::Integer;
-use bela_geometry::intpoly::Pv;
 
 use crate::{Out, convert};
 

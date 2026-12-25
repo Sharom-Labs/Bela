@@ -7,9 +7,9 @@ use crate::ops::slim_po3_diff::DIFF;
 use crate::{Ctx, NativeHost, Value};
 #[allow(unused_imports)]
 use crate::{CtxPolysExt as _, HostPolysExt as _, ValueExt as _};
-use std::sync::Arc;
 use bela_core::Context;
 use bela_polys::domain::{Coef, Dom};
+use std::sync::Arc;
 
 #[test]
 fn source_derivative_keeps_parent_and_generator_order() {

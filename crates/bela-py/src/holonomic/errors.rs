@@ -1,7 +1,7 @@
 //! The exceptions of `sympy.holonomic.holonomicerrors`.
 
-use pyo3::prelude::*;
 use bela_core::Expr;
+use pyo3::prelude::*;
 
 use bela_holonomic::{Error, Hf};
 

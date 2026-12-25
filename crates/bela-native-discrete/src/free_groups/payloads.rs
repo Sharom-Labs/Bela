@@ -2,12 +2,12 @@
 //! Wrapping retains the existing Arc: no data copy or extra allocation.
 use super::{FreeGroupValue, FreeWordValue, hash_value, intern, native_word_length};
 use crate::payload::{
-    Attempt, CapabilitySpec, CompareOp, Exposure, Payload, PayloadSpec, PayloadType,
-    Render, ValueProtocols,
+    Attempt, CapabilitySpec, CompareOp, Exposure, Payload, PayloadSpec, PayloadType, Render,
+    ValueProtocols,
 };
 use crate::{Result, Value};
-use std::sync::Arc;
 use bela_core::Error;
+use std::sync::Arc;
 
 fn group(p: &Payload) -> &FreeGroupValue {
     GROUP.borrow(p).expect("free-group descriptor/token pair")
@@ -16,7 +16,9 @@ fn word(p: &Payload) -> &FreeWordValue {
     WORD.borrow(p).expect("free-word descriptor/token pair")
 }
 fn group_arc(p: &Payload) -> Arc<FreeGroupValue> {
-    GROUP.retain(&Value::Payload(p.clone())).expect("free-group token")
+    GROUP
+        .retain(&Value::Payload(p.clone()))
+        .expect("free-group token")
 }
 fn group_hash(g: &FreeGroupValue) -> Result<i64> {
     if g.alias_index("_hash").is_some() {
@@ -56,18 +58,25 @@ static GROUP_PROTOCOLS: ValueProtocols = ValueProtocols {
     truth: Some(|p, _| Ok(group(p).runtime_length()? != 0)),
     hash: Some(|p, _| group_hash(group(p))),
     compare: Some(|p, _, other, op| {
-        Ok(comparison(GROUP.get(other).is_some_and(|other| std::ptr::eq(group(p), other)), op))
+        Ok(comparison(
+            GROUP
+                .get(other)
+                .is_some_and(|other| std::ptr::eq(group(p), other)),
+            op,
+        ))
     }),
     binary: None,
     unary: None,
     len: Some(|p, _| group(p).runtime_length()),
     item: None,
     iter: None,
-    get_attr: Some(|p, _, name| Ok(match name {
-        "symbols" => Attempt::Handled(group(p).symbols.clone()),
-        "generators" => Attempt::Handled(group_arc(p).runtime_generators()),
-        _ => Attempt::Declined,
-    })),
+    get_attr: Some(|p, _, name| {
+        Ok(match name {
+            "symbols" => Attempt::Handled(group(p).symbols.clone()),
+            "generators" => Attempt::Handled(group_arc(p).runtime_generators()),
+            _ => Attempt::Declined,
+        })
+    }),
     call_method: None,
     copy: |p, _, _, _| Ok(Value::Payload(p.clone())),
 };
@@ -95,7 +104,9 @@ static WORD_PROTOCOLS: ValueProtocols = ValueProtocols {
         let equal = WORD.get(other).is_some_and(|other| {
             Arc::ptr_eq(&w.group, &other.group)
                 && w.array_form.len() == other.array_form.len()
-                && w.array_form.iter().zip(&other.array_form)
+                && w.array_form
+                    .iter()
+                    .zip(&other.array_form)
                     .all(|(a, b)| crate::object::key::equal(a, b))
         });
         Ok(comparison(equal, op))
@@ -114,7 +125,10 @@ static WORD_PROTOCOLS: ValueProtocols = ValueProtocols {
             "group" => Attempt::Handled(GROUP.value(w.group.clone())),
             "array_form" => Attempt::Handled(Value::Tuple(w.array_form.clone())),
             _ => match crate::method_dispatch::operation(&format!("FreeGroupElement.{name}")) {
-                Some(op) => Attempt::Handled(crate::object::callable::bound(Value::Payload(p.clone()), op)),
+                Some(op) => Attempt::Handled(crate::object::callable::bound(
+                    Value::Payload(p.clone()),
+                    op,
+                )),
                 None => Attempt::Declined,
             },
         })
@@ -132,7 +146,11 @@ pub static GROUP: PayloadType<FreeGroupValue> = PayloadType::new(PayloadSpec {
     exposure: Exposure::Public,
     protocols: &GROUP_PROTOCOLS,
     legacy_render: group_text,
-    debug: |p, f| f.debug_struct("FreeGroup").field("symbols", &group(p).symbols).finish(),
+    debug: |p, f| {
+        f.debug_struct("FreeGroup")
+            .field("symbols", &group(p).symbols)
+            .finish()
+    },
     legacy_expr: |_| None,
     legacy_truth: Some(|p| Ok(group(p).runtime_length()? != 0)),
     context: |_, _| Ok(()),
@@ -150,7 +168,11 @@ pub static WORD: PayloadType<FreeWordValue> = PayloadType::new(PayloadSpec {
     exposure: Exposure::Public,
     protocols: &WORD_PROTOCOLS,
     legacy_render: word_text,
-    debug: |p, f| f.debug_tuple("FreeGroupElement").field(&word(p).array_form).finish(),
+    debug: |p, f| {
+        f.debug_tuple("FreeGroupElement")
+            .field(&word(p).array_form)
+            .finish()
+    },
     legacy_expr: |_| None,
     legacy_truth: Some(|p| Ok(native_word_length(word(p))? != 0)),
     context: |_, _| Ok(()),
@@ -163,7 +185,9 @@ pub static WORD: PayloadType<FreeWordValue> = PayloadType::new(PayloadSpec {
 pub static GROUP_FACTORY: CapabilitySpec = CapabilitySpec {
     key: "combinatorics.free_groups.native_factory",
     native: |_, value, arguments| {
-        let Some(group) = GROUP.retain(value) else { return Ok(Attempt::Declined) };
+        let Some(group) = GROUP.retain(value) else {
+            return Ok(Attempt::Declined);
+        };
         if !matches!(arguments.first(), Some(Value::Class(name)) if &**name == "FreeGroup") {
             return Err(Error::Unsupported("constructing a host free-group class".into()).into());
         }

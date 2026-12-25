@@ -1,10 +1,10 @@
 //! `FCodePrinter`'s class attributes, `__init__`, settings and the name
 //! mangling state it keeps across calls, and its layout helpers.
 
-use pyo3::prelude::*;
-use pyo3::types::{PyDict, PyType};
 use bela_code_printing::code::Class;
 use bela_code_printing::code::State;
+use pyo3::prelude::*;
+use pyo3::types::{PyDict, PyType};
 
 /// `FCodePrinter`'s additions to `CodePrinter._default_settings`.
 pub(crate) fn default_settings(d: &Bound<'_, PyDict>) -> PyResult<()> {

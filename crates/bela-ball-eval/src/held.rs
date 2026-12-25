@@ -13,10 +13,10 @@
 //! a geometric series. Other infinite limits are `Unsupported`.
 use crate::taylor::series;
 use crate::{Failure, Result};
-use std::cmp::Ordering;
-use std::collections::HashMap;
 use bela_ball::{Ball, Dyadic, Precision, Truth};
 use bela_core::{Compound, Expr, Func, Node, Number, Special};
+use std::cmp::Ordering;
+use std::collections::HashMap;
 
 const MAX_PIECES: usize = 4096;
 const MAX_TERMS: i64 = 100_000;

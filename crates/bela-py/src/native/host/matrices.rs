@@ -2,11 +2,11 @@
 
 use super::{PyHost, py_err};
 use crate::native::convert::to_value;
-use pyo3::prelude::*;
-use pyo3::types::PyDict;
 use bela_core::Context;
 use bela_core::matrix_data::Matrix;
 use bela_native::{NativeError, Value};
+use pyo3::prelude::*;
+use pyo3::types::PyDict;
 
 pub(super) fn matrix_dimensions(
     host: &PyHost<'_>,

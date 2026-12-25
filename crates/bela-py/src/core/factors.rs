@@ -1,11 +1,11 @@
 //! `sympy.core.exprtools`' `Factors` and `Term` (`bela_core::Factors`
 //! and `Context::term_parts`), as Python classes.
 
+use bela_core::Factors as CoreFactors;
 use pyo3::basic::CompareOp;
 use pyo3::exceptions::PyTypeError;
 use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyFloat, PyFrozenSet, PyInt, PyList, PyTuple};
-use bela_core::Factors as CoreFactors;
 
 use crate::core::classes;
 use crate::{Out, ctx, err, require};

@@ -618,7 +618,8 @@ impl Op {
     /// Internal instance protocols are deliberately unavailable on the class.
     /// A printer can then inspect the class without calling an unbound hook.
     pub fn is_instance_protocol(&self) -> bool {
-        self.sympy.starts_with("sympy_bela._runtime.instance_protocol.")
+        self.sympy
+            .starts_with("sympy_bela._runtime.instance_protocol.")
     }
 
     pub const fn source_documentation(mut self, doc: Option<&'static str>) -> Self {

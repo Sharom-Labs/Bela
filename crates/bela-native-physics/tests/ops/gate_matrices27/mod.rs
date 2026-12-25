@@ -8,7 +8,7 @@ use crate::error::Result;
 use crate::object::attr;
 use crate::op::{Lit, Op, Ty, opt, pos};
 use crate::value::Value;
-use std::sync::OnceLock;
 pub use bela_native_physics::ops::gate_matrices27::*;
+use std::sync::OnceLock;
 
 mod tests;

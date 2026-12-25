@@ -1,10 +1,10 @@
 //! Existing retained explicit-matrix indexing, moved from runtime indexed::item.
-use num_bigint::BigInt;
-use num_traits::{Signed, ToPrimitive};
 use bela_core::Error;
 use bela_core::matrix_data::Matrix;
 use bela_native_base::indexed::axis_index;
 use bela_native_base::{Ctx, Result, Value};
+use num_bigint::BigInt;
+use num_traits::{Signed, ToPrimitive};
 
 pub fn item(c: &Ctx<'_>, matrix: &Matrix, index: &Value) -> Result<Value> {
     let position = if let Value::Tuple(keys) = index {

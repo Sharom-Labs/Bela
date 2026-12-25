@@ -5,9 +5,9 @@ use super::{
     Bound, ExactBound, ExactInterval, ExactPart, ExactReal, ExactRealOrderError, IntegerSet,
     RealSet,
 };
+use bela_core::interrupt;
 use smallvec::SmallVec;
 use std::cmp::Ordering::{Greater, Less};
-use bela_core::interrupt;
 
 /// A nonempty union in which consecutive parts are strictly separated.
 /// An excluded seam between two touching intervals is stored as one hole.

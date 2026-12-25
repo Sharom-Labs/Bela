@@ -83,10 +83,10 @@ pub fn require_condition(c: &Context, e: &Expr) -> Result<()> {
 /// compared exactly; a symbolic comparison is not decided from an evalf
 /// approximation. Callers can pass the returned condition to `ask`.
 pub fn ordering(c: &Context, kind: Compound, lhs: &Expr, rhs: &Expr) -> Result<Expr> {
-    use std::cmp::Ordering;
     use bela_core::Special;
     use bela_core::assume::facts;
     use bela_core::build::logic::is_expr;
+    use std::cmp::Ordering;
 
     c.check_all([lhs, rhs])?;
     for operand in [lhs, rhs] {

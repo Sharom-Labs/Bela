@@ -465,12 +465,7 @@ impl SolveContextInternal for crate::Context {
                 no_solution =
                     flags.check && validation::misses_principal_range(self, equation, symbol)?;
             } else if !flags.any_branch
-                && validation::unproved_principal_power_inverse(
-                    self,
-                    equation,
-                    symbol,
-                    flags.check,
-                )
+                && validation::unproved_principal_power_inverse(self, equation, symbol, flags.check)
             {
                 return Err(Error::NotImplemented(
                     "principal power inversion requires parameter conditions; specialize the parameters".into(),
@@ -491,7 +486,13 @@ impl SolveContextInternal for crate::Context {
         {
             (!bare_f, roots)
         } else if let Some(roots) = p.power_product_roots {
-            (false, roots.into_iter().map(|v| vec![(symbols[0].clone(), v)]).collect())
+            (
+                false,
+                roots
+                    .into_iter()
+                    .map(|v| vec![(symbols[0].clone(), v)])
+                    .collect(),
+            )
         } else if bare_f {
             let mut solution = None;
             if symbols.len() != 1 {

@@ -3,10 +3,10 @@
 //! ratios. No directional limit or SymPy-style Order manipulation is used.
 use std::collections::{BTreeMap, HashMap};
 
-use num_traits::{ToPrimitive, Zero};
 use bela_core::assume::facts;
 use bela_core::traverse::post_order_objects;
 use bela_core::{Context, Error, Expr, Func, Node, Result};
+use num_traits::{ToPrimitive, Zero};
 
 use crate::summation::power::exact_rational;
 

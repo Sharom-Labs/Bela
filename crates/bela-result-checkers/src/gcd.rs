@@ -1,9 +1,9 @@
 //! Independent greatestness check for rational scalars and Q[x].
 use crate::{Verdict, admissible, polynomial::Normalizer};
+use bela_core::Expr;
 use num_integer::Integer;
 use num_rational::BigRational as Q;
 use num_traits::Zero;
-use bela_core::Expr;
 
 pub(crate) fn div_rem(mut a: Vec<Q>, b: &[Q], fuel: &mut usize) -> Option<(Vec<Q>, Vec<Q>)> {
     let lead = b.last()?;

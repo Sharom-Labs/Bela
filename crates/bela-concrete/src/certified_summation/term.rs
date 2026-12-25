@@ -1,7 +1,7 @@
-use num_bigint::BigInt;
-use num_traits::{One, ToPrimitive, Zero};
 use bela_core::{Expr, Func, Node};
 use bela_polys::domain::Coef;
+use num_bigint::BigInt;
+use num_traits::{One, ToPrimitive, Zero};
 
 use super::{
     Failure,
@@ -23,8 +23,7 @@ impl Range {
     /// `0 <= c <= d + 1`.
     pub(super) fn new(low: Affine, high: Affine) -> Option<Self> {
         let whole = low.0 == 0 && low.1 == 0 && high.1 == 0 && low.2 >= 0;
-        (whole && high.0 >= 1 && high.2 >= 0 && low.2 <= high.2 + 1)
-            .then_some(Self { low, high })
+        (whole && high.0 >= 1 && high.2 >= 0 && low.2 <= high.2 + 1).then_some(Self { low, high })
     }
 
     /// Whether `e >= 0` for all n >= 0 and k in the range.
@@ -87,7 +86,11 @@ struct Bound(Affine, i64);
 
 impl Bound {
     fn whole(&self, n: i64) -> Answer<i64> {
-        if self.1 == 1 { Ok(self.0.eval(n, 0)) } else { Err(Failure::Domain) }
+        if self.1 == 1 {
+            Ok(self.0.eval(n, 0))
+        } else {
+            Err(Failure::Domain)
+        }
     }
 }
 
@@ -132,7 +135,11 @@ impl Term {
             && hi
                 .iter()
                 .any(|Bound(h, q)| range.high.0 * q >= h.0 && range.high.2 * q >= h.2);
-        if inside { Ok(out) } else { Err(Failure::Domain) }
+        if inside {
+            Ok(out)
+        } else {
+            Err(Failure::Domain)
+        }
     }
 
     fn parse_with(ring: &Ring<'_>, e: &Expr, k: usize, range: Option<&Range>) -> Answer<Self> {
@@ -416,8 +423,7 @@ impl Kernel {
             if f.reciprocal || f.start.is_some() {
                 continue;
             }
-            let at_least_zero =
-                |Bound(e, q): &Bound| a * q + b * e.0 >= 0 && c * q + b * e.2 >= 0;
+            let at_least_zero = |Bound(e, q): &Bound| a * q + b * e.0 >= 0 && c * q + b * e.2 >= 0;
             let ok = match b {
                 1.. => lo.iter().any(at_least_zero),
                 0 => a >= 0 && c >= 0,

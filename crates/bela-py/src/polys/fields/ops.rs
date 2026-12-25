@@ -1,7 +1,7 @@
 //! Fraction binding transport; slot policy is shared with standalone C.
 use super::element::PyFracElement;
-use pyo3::prelude::*;
 use bela_native::ops::slim_po3_fraction as kernel;
+use pyo3::prelude::*;
 
 pub fn eq(py: Python<'_>, f: &PyFracElement, g: &Bound<'_, PyAny>) -> PyResult<bool> {
     let this = bela_native::Value::Shared(f.owner.object());

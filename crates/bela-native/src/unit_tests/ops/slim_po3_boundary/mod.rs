@@ -6,12 +6,12 @@ use crate::ops::slim_po3_boundary::source_result;
 use crate::{Ctx, NativeHost, Value};
 #[allow(unused_imports)]
 use crate::{CtxPolysExt as _, HostPolysExt as _, ValueExt as _};
-use std::sync::Arc;
 use bela_core::Context;
 use bela_polys::{
     domain::{Coef, Dom},
     rings::{PolyRing, SPoly},
 };
+use std::sync::Arc;
 
 fn ring(c: &Ctx<'_>, name: &str) -> Arc<PolyRing> {
     PolyRing::new(

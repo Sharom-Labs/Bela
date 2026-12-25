@@ -56,7 +56,13 @@ fn cot_derivative_polynomials() {
 #[test]
 fn polygamma_left_of_zero_keeps_its_digits() {
     let psi = |m: i64, x: &Mpf, prec: i64| mpf_psi(m, x, prec, ROUND_FAST).unwrap();
-    let mut cases = vec![(12, -61, 2), (12, -1, 2), (2, -7, 2), (5, -5, 3), (4, -97, 8)];
+    let mut cases = vec![
+        (12, -61, 2),
+        (12, -1, 2),
+        (2, -7, 2),
+        (5, -5, 3),
+        (4, -97, 8),
+    ];
     // psi'' vanishes near -0.4967 (its root between -1 and 0).
     cases.push((2, -4967, 10_000));
     for (m, p, q) in cases {

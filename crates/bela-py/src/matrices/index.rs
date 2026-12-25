@@ -4,12 +4,12 @@
 //! assignments of a mutable matrix (`__setitem__`, `copyin_matrix`,
 //! `copyin_list`).
 
-use pyo3::exceptions::{PyIndexError, PyNotImplementedError, PyTypeError, PyValueError};
-use pyo3::prelude::*;
-use pyo3::types::{PyBool, PyList, PySlice, PyTuple};
 use bela_core::Expr;
 use bela_matrices as matrices;
 use bela_matrices::expressions::matexpr;
+use pyo3::exceptions::{PyIndexError, PyNotImplementedError, PyTypeError, PyValueError};
+use pyo3::prelude::*;
+use pyo3::types::{PyBool, PyList, PySlice, PyTuple};
 
 use super::rep::DenseRep;
 use crate::{Out, err, require};
@@ -329,11 +329,9 @@ fn store(
         // points at the caller of `__setitem__`.
         let kw = pyo3::types::PyDict::new(obj.py());
         kw.set_item("stacklevel", 4)?;
-        obj.py().import("sympy_bela.matrices.matrixbase")?.call_method(
-            "_non_expr_warning",
-            (),
-            Some(&kw),
-        )?;
+        obj.py()
+            .import("sympy_bela.matrices.matrixbase")?
+            .call_method("_non_expr_warning", (), Some(&kw))?;
         falsy = !value.is_truthy()?;
     }
     let value = require(value)?;

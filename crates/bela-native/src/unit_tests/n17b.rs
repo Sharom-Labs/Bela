@@ -1,8 +1,8 @@
 //! N17b owner transport against the frozen legacy representation contracts.
 use crate::{Host, NativeHost, Value};
-use std::sync::Arc;
 use bela_core::matrix_data::Matrix;
 use bela_native_matrix_support::{MatrixClass as New, values};
+use std::sync::Arc;
 
 #[test]
 fn owner_result_reader_preserves_every_legacy_class_and_representation() {

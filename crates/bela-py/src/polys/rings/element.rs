@@ -1,11 +1,11 @@
 //! Retained intrinsic polynomial views and their binding protocols.
 //! Public mathematical operations are installed from the shared native table.
 
+use bela_polys::domain::{Coef, Dom};
+use bela_polys::rings::{Monom, SPoly};
 use pyo3::exceptions::{PyKeyError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyList, PyTuple};
-use bela_polys::domain::{Coef, Dom};
-use bela_polys::rings::{Monom, SPoly};
 
 use super::ring::{PyPolyRing, ring_obj};
 use crate::polys::conv::{Py2, Tup, coef_out, convert_py};
@@ -62,7 +62,11 @@ pub(crate) fn owned_element<'py>(
     Ok(object)
 }
 /// A polynomial of a `PolyRing` (SymPy's `PolyElement`).
-#[pyclass(weakref, name = "PolyElement", module = "sympy_bela._sympy_bela.polys.rings")]
+#[pyclass(
+    weakref,
+    name = "PolyElement",
+    module = "sympy_bela._sympy_bela.polys.rings"
+)]
 pub struct PyPolyElement {
     pub _parent_view: Option<Py<PyPolyRing>>,
     pub value: super::value::PolyValue,
@@ -263,12 +267,8 @@ impl PyPolyElement {
             )));
         }
         let coefficient = self.coef(c)?;
-        bela_native::ops::polys::element_state::poly_set(
-            &self.value.storage,
-            monomial,
-            coefficient,
-        )
-        .map_err(|e| crate::native::error(m.py(), e))
+        bela_native::ops::polys::element_state::poly_set(&self.value.storage, monomial, coefficient)
+            .map_err(|e| crate::native::error(m.py(), e))
     }
 
     fn __delitem__(&mut self, m: &Bound<'_, PyAny>) -> PyResult<()> {

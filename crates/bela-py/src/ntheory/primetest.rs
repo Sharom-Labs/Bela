@@ -1,10 +1,10 @@
 //! `sympy.ntheory.primetest`.
 
 use crate::pyint::{Int, Ints};
+use bela_ntheory::primetest as t;
 use num_bigint::BigInt;
 use pyo3::prelude::*;
 use pyo3::types::PyInt;
-use bela_ntheory::primetest as t;
 
 use super::ve;
 

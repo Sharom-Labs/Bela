@@ -1,8 +1,8 @@
 //! Bounded scalar obligations derived directly from arithmetic and syntax.
 use crate::{Verdict, check_exact_simplify, local, poly_cert::polynomial};
+use bela_core::{Context, Expr, Node};
 use num_rational::BigRational as Q;
 use num_traits::{One, Zero};
-use bela_core::{Context, Expr, Node};
 
 #[derive(Clone, Copy)]
 pub enum ScalarObligation {

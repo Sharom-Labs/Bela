@@ -1,7 +1,7 @@
 //! Internal Risch exception and polynomial argument conversion.
 
-use pyo3::prelude::*;
 use bela_polytools::poly::Poly;
+use pyo3::prelude::*;
 
 use crate::PyPoly;
 

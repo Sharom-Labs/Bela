@@ -291,7 +291,10 @@ impl Dom {
                 )))
             }
             (Coef::Frac(a), Coef::Frac(b)) => {
-                let parts = a.numer.lcm(&b.numer).and_then(|p| Ok((p, a.denom.gcd(&b.denom)?)));
+                let parts = a
+                    .numer
+                    .lcm(&b.numer)
+                    .and_then(|p| Ok((p, a.denom.gcd(&b.denom)?)));
                 or_stopped(parts.map(|(p, q)| fr(SFrac::new(p, q))), || self.one())
             }
             _ => panic!("mixed domain elements"),

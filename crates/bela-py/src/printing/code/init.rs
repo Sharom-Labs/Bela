@@ -1,12 +1,12 @@
 //! The code printer classes' attributes and `__init__`, and the Rust
 //! printer's settings read back from a printer instance.
 
-use pyo3::prelude::*;
-use pyo3::types::{PyDict, PySet, PyType};
 use bela_code_printing::code::Class;
 use bela_code_printing::code::CodeSettings;
 use bela_code_printing::code::classes::Family;
 use bela_code_printing::code::python;
+use pyo3::prelude::*;
+use pyo3::types::{PyDict, PySet, PyType};
 
 /// The `_default_settings` of the printers of `class`.
 fn default_settings<'py>(py: Python<'py>, class: Class) -> PyResult<Bound<'py, PyDict>> {

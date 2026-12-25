@@ -1,9 +1,9 @@
 //! Medium class and property metadata; no default optical mathematics.
 use super::{PyHost, py_err};
 use crate::native::convert::to_value;
+use bela_native::{NativeError, Value, runtime_object::RuntimeObject};
 use pyo3::prelude::*;
 use std::sync::Arc;
-use bela_native::{NativeError, Value, runtime_object::RuntimeObject};
 
 pub(super) fn medium_metadata(
     host: &PyHost<'_>,

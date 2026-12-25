@@ -32,8 +32,7 @@ impl bela_core::par::Captured for NoState {
 }
 
 fn capture() -> Option<Box<dyn bela_core::par::Captured>> {
-    (!crate::iter_host::installed())
-        .then(|| Box::new(NoState) as Box<dyn bela_core::par::Captured>)
+    (!crate::iter_host::installed()).then(|| Box::new(NoState) as Box<dyn bela_core::par::Captured>)
 }
 
 /// Prepare generic runtime thread state before entering a worker region.

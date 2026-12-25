@@ -656,7 +656,10 @@ impl DetContext for crate::Context {
         let mut singular = zero == Some(true);
         let asked = p.is_given()
             && !singular
-            && matches!(self.equals(&d, &self.zero()), Ok(None) | Err(crate::Error::Unsupported(_)));
+            && matches!(
+                self.equals(&d, &self.zero()),
+                Ok(None) | Err(crate::Error::Unsupported(_))
+            );
         if zero.is_none() || asked {
             let (r, _) = self
                 .matrix_rref_with(
@@ -698,7 +701,8 @@ impl DetContext for crate::Context {
         match method {
             "GE" => {
                 let n = m.rows;
-                let (r, pivots) = self.matrix_rref_with(&m.hstack(&Matrix::eye(self, n)), true, p)?;
+                let (r, pivots) =
+                    self.matrix_rref_with(&m.hstack(&Matrix::eye(self, n)), true, p)?;
                 let mut singular = !pivots.iter().take(n).copied().eq(0..n);
                 if p.is_given() {
                     for j in 0..r.rows {

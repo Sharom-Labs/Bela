@@ -8,8 +8,8 @@ use crate::prelude::*;
 use std::collections::HashMap;
 use std::sync::Mutex;
 
-use num_bigint::BigInt;
 use bela_polys_roots::{ComplexInterval, RealInterval};
+use num_bigint::BigInt;
 
 use crate::expr::{Expr, WeakExpr};
 

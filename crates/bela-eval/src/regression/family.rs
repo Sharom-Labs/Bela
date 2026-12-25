@@ -1,9 +1,9 @@
 //! Exact affine-span keys, over formal terms of total-real expressions.
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
-use num_rational::BigRational;
 use bela_core::{Context, Error, Expr, Func, Node, Number, Result};
 use bela_core::{build::expand::Hints, order::sort_key, traverse::post_order};
+use num_rational::BigRational;
 
 pub type Row = BTreeMap<Expr, BigRational>;
 

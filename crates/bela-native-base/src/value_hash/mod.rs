@@ -9,8 +9,8 @@ pub mod numeric;
 /// canonical PurePoly form.
 /// Runtime strings use the installed hash or seed zero without Python.
 pub fn hash_value(value: &Value) -> Result<i64> {
-    use num_traits::ToPrimitive;
     use bela_core::python_hash::{string_hash, tuple_hash_values};
+    use num_traits::ToPrimitive;
     Ok(match value {
         Value::Bool(b) => i64::from(*b),
         Value::Int(i) => {

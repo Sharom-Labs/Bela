@@ -3,10 +3,10 @@
 //! of `blackbox=True` (`RealInterval`, `ComplexInterval`: the Python
 //! host's `root_interval`).
 
-use num_rational::BigRational;
-use pyo3::prelude::*;
 use bela_polys::domain::{Coef, Dom};
 use bela_polys_roots::{self as ri, ComplexInterval, RealInterval};
+use num_rational::BigRational;
+use pyo3::prelude::*;
 
 use crate::polys::conv::{Py2, coef_in};
 use crate::polys::errors::perr;

@@ -92,14 +92,21 @@ pub const MAX_PI_HEX_PREC: u64 = 1 << 32;
 
 /// `n` and `prec` of `pi_hex_digits` within the computable limits, or the
 /// reason they are not.
-pub fn pi_hex_digits_limits(n: &num_bigint::BigInt, prec: &num_bigint::BigInt) -> Result<(u64, u64), String> {
+pub fn pi_hex_digits_limits(
+    n: &num_bigint::BigInt,
+    prec: &num_bigint::BigInt,
+) -> Result<(u64, u64), String> {
     use num_traits::ToPrimitive as _;
-    let n = n.to_u64().filter(|&n| n <= MAX_PI_HEX_POSITION).ok_or_else(|| {
-        format!("n = {n} is too large: positions up to 2**53 are computable")
-    })?;
-    let prec = prec.to_u64().filter(|&p| p <= MAX_PI_HEX_PREC).ok_or_else(|| {
-        format!("prec = {prec} is too large: at most 2**32 digits are computable")
-    })?;
+    let n = n
+        .to_u64()
+        .filter(|&n| n <= MAX_PI_HEX_POSITION)
+        .ok_or_else(|| format!("n = {n} is too large: positions up to 2**53 are computable"))?;
+    let prec = prec
+        .to_u64()
+        .filter(|&p| p <= MAX_PI_HEX_PREC)
+        .ok_or_else(|| {
+            format!("prec = {prec} is too large: at most 2**32 digits are computable")
+        })?;
     Ok((n, prec))
 }
 

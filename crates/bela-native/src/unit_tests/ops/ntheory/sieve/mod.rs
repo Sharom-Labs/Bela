@@ -10,12 +10,12 @@ use crate::error::{NativeError, Result};
 use crate::op::{Lit, Op, Ty, opt, pos};
 use crate::sieve::{SieveValue, sieve_error};
 use crate::value::Value;
-use num_bigint::BigInt;
-use num_traits::ToPrimitive;
-use std::sync::{Arc, Mutex};
 use bela_core::Error;
 pub use bela_native_ntheory::ops::ntheory::sieve::*;
 use bela_ntheory::generate::{MobiusRange, Sieve, TotientRange};
+use num_bigint::BigInt;
+use num_traits::ToPrimitive;
+use std::sync::{Arc, Mutex};
 
 #[path = "../../../../../../bela-native-ntheory/src/ops/ntheory/sieve_tests.rs"]
 mod tests;

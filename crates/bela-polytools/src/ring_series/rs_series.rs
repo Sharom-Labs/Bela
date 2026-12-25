@@ -8,10 +8,10 @@ use crate::prelude::*;
 
 use std::sync::Arc;
 
-use num_traits::{One as _, Zero as _};
 use bela_polys::domain::{Coef, Dom, PResult, PolyError};
 use bela_polys::puiseux::{PuiseuxPoly, Q, QMonom};
 use bela_polys::rings::{Gen, PolyRing};
+use num_traits::{One as _, Zero as _};
 
 use super::basic::{rs_pow, rs_pow_rational, rs_trunc};
 use super::elementary::{rs_atan, rs_exp, rs_log};

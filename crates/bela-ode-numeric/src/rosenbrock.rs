@@ -83,9 +83,7 @@ impl Rosenbrock {
         }
         f.eval(t + h, &self.y1, &mut self.f2)?;
         for i in 0..n {
-            self.k3[i] = self.f2[i]
-                - E32 * (self.k2[i] - self.f1[i])
-                - 2.0 * (self.k1[i] - f0[i])
+            self.k3[i] = self.f2[i] - E32 * (self.k2[i] - self.f1[i]) - 2.0 * (self.k1[i] - f0[i])
                 + hd * self.ft[i];
         }
         linalg::solve(&self.w, n, &self.pivots, &mut self.k3);

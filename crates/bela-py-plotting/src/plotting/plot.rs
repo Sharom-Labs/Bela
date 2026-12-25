@@ -375,7 +375,8 @@ fn surface_helper<'py>(
             symbol.clone(),
             py.import("sympy_bela.vector")?.getattr("BaseScalar")?,
             r.getattr("Indexed")?,
-            py.import("sympy_bela.core.function")?.getattr("AppliedUndef")?,
+            py.import("sympy_bela.core.function")?
+                .getattr("AppliedUndef")?,
         ],
     )?;
     let (fx, fy) = (PySet::empty(py)?, PySet::empty(py)?);

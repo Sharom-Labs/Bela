@@ -1,6 +1,5 @@
 //! Read-only Poly storage projection; class checking remains adapter glue.
 use super::PyCapability;
-use pyo3::prelude::*;
 use bela_native::Value;
 use bela_native::ops::slim_po4_poly_input::{POLY, SNAPSHOT};
 use bela_native::payload::Attempt;
@@ -8,6 +7,7 @@ use bela_native::payload::Attempt;
 use bela_native_polys::ValueExt as _;
 #[allow(unused_imports)]
 use bela_native_polys::{CtxPolysExt as _, HostPolysExt as _, ValueExt as _};
+use pyo3::prelude::*;
 
 pub(super) static DENSE_VIEW: PyCapability = PyCapability {
     capability: &bela_native::ops::slim_po4_matrix_output::DENSE_VIEW,
@@ -81,8 +81,8 @@ fn dense_storage(
     rows: usize,
     cols: usize,
 ) -> Result<Option<bela_polys::matrices::Rep>, bela_native::NativeError> {
-    use pyo3::types::PyList;
     use bela_polys::matrices::{DMat, Rep};
+    use pyo3::types::PyList;
     let Ok(storage) = object.cast::<PyList>() else {
         return Ok(None);
     };
@@ -114,9 +114,9 @@ fn sparse_storage(
     rows: usize,
     cols: usize,
 ) -> Result<Option<bela_polys::matrices::Rep>, bela_native::NativeError> {
+    use bela_polys::matrices::{Rep, SMat};
     use pyo3::types::{PyDict, PyInt};
     use std::collections::BTreeMap;
-    use bela_polys::matrices::{Rep, SMat};
     let Ok(storage) = object.cast::<PyDict>() else {
         return Ok(None);
     };
@@ -393,8 +393,7 @@ pub(super) static PRIME_VIEW: PyCapability = PyCapability {
             .cast::<crate::polys::numberfields::primes::PrimeIdeal>()
             .map(|value| {
                 Attempt::Handled(
-                    bela_native::ops::slim_po4_nf_primes::PRIME
-                        .value(value.borrow().state.clone()),
+                    bela_native::ops::slim_po4_nf_primes::PRIME.value(value.borrow().state.clone()),
                 )
             })
             .map_err(|error| crate::native::host::py_err(error.into()))

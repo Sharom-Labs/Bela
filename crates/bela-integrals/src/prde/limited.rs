@@ -137,10 +137,7 @@ pub fn limited_integrate(
         c.neg_(&c.div_(&P::ex(c, &dy), &P::ex(c, &P::pow(c, &yd, 2)))),
     ];
     for (ci, (wa, wd)) in cs.iter().zip(g) {
-        residual.push(c.neg_(&c.div_(
-            &c.mul_(vec![P::ex(c, ci), P::ex(c, wa)]),
-            &P::ex(c, wd),
-        )));
+        residual.push(c.neg_(&c.div_(&c.mul_(vec![P::ex(c, ci), P::ex(c, wa)]), &P::ex(c, wd))));
     }
     if !c.cancel(&c.add_(residual), &[])?.is_zero() {
         return Err(not_impl(

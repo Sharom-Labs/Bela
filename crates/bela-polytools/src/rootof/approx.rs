@@ -9,11 +9,11 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 
+use bela_mp::mpc::{self as mc, Mpc};
+use bela_mp::mpf::{self as mp, Mpf, Rnd};
 use num_bigint::BigInt;
 use num_rational::BigRational;
 use num_traits::{One, Zero};
-use bela_mp::mpc::{self as mc, Mpc};
-use bela_mp::mpf::{self as mp, Mpf, Rnd};
 
 use super::evalf::Interval;
 use crate::error::{Error, Result};

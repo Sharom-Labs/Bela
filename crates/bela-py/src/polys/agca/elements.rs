@@ -6,14 +6,14 @@ use bela_polytools::prelude::*;
 
 use std::sync::Arc;
 
-use pyo3::exceptions::PyTypeError;
-use pyo3::prelude::*;
-use pyo3::types::{PyDict, PyInt, PyList, PyTuple};
 use bela_polys::agca::{AgcaRing, Module};
 use bela_polys::densebasic::Dmp;
 use bela_polys::domain::{Coef, Dom, PResult};
 use bela_polys::fields::SFrac;
 use bela_polys::rings::SPoly;
+use pyo3::exceptions::PyTypeError;
+use pyo3::prelude::*;
+use pyo3::types::{PyDict, PyInt, PyList, PyTuple};
 
 use crate::ctx;
 use crate::polys::conv::convert_py;

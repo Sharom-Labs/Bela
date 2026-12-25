@@ -1,12 +1,12 @@
 //! Property tests for canonical construction and calculus.
 
-use proptest::prelude::*;
 use bela_core::diff::diff;
 use bela_core::eval::evaluate;
 use bela_core::hash::ExprMap;
 use bela_core::subs::xreplace;
 use bela_core::traverse::post_order;
 use bela_core::{Context, Expr, Func, Node, Options};
+use proptest::prelude::*;
 
 /// A library-independent expression recipe.
 #[derive(Clone, Debug)]

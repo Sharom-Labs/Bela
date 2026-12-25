@@ -509,9 +509,7 @@ fn eval_code(c: &Code, inputs: &[f64], temps: &[f64]) -> f64 {
         Code::Neg(a) => -ev(a),
         Code::Sqrt(a) => ev(a).sqrt(),
         Code::Pow(a, b) => ev(a).powf(ev(b)),
-        Code::Call(f, args) => {
-            bela_core::eval::apply(*f, &args.iter().map(ev).collect::<Vec<_>>())
-        }
+        Code::Call(f, args) => bela_core::eval::apply(*f, &args.iter().map(ev).collect::<Vec<_>>()),
     }
 }
 

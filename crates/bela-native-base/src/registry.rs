@@ -42,10 +42,8 @@ pub struct RuntimeExtensions {
         &bela_core::Expr,
     ) -> bool],
     // prep-N4: compatibility renderers keyed by immutable kernel tags.
-    pub legacy_expression_reprs: &'static [(
-        bela_core::Compound,
-        fn(&bela_core::Expr) -> Result<String>,
-    )],
+    pub legacy_expression_reprs:
+        &'static [(bela_core::Compound, fn(&bela_core::Expr) -> Result<String>)],
     // prep-N14: owner-selected receivers for the existing host simplify callback.
     pub simplify_receivers: &'static [bela_core::Compound],
     pub payloads: &'static [&'static PayloadDescriptor],

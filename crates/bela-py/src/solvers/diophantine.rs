@@ -10,10 +10,6 @@ use bela_solvers::prelude::DiophantineTernaryContext as _;
 #[allow(unused_imports)]
 use bela_solvers::prelude::*;
 
-use num_bigint::BigInt;
-use pyo3::exceptions::PyValueError;
-use pyo3::prelude::*;
-use pyo3::types::PyTuple;
 use bela_core::Expr;
 use bela_solvers::diophantine::Coeffs;
 use bela_solvers::diophantine::DiopEq;
@@ -23,6 +19,10 @@ use bela_solvers::diophantine::SolutionSet;
 use bela_solvers::diophantine::numbers as nb;
 use bela_solvers::diophantine::pell;
 use bela_solvers::diophantine::power;
+use num_bigint::BigInt;
+use pyo3::exceptions::PyValueError;
+use pyo3::prelude::*;
+use pyo3::types::PyTuple;
 
 use super::super::{Out, ctx, err, exprs, require};
 use super::outs;

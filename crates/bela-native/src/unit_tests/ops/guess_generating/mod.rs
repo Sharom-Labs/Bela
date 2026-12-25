@@ -5,8 +5,8 @@
 use crate::object::{base, callable, iter, list, slot};
 use crate::op::{Lit, Op, Ty, opt, pos};
 use crate::{Args, Arith, Ctx, Result, Value, raw_ops};
+pub use bela_native_calculus::ops::guess_generating::*;
 use num_bigint::BigInt;
 use num_traits::{One, Zero};
-pub use bela_native_calculus::ops::guess_generating::*;
 
 mod tests;

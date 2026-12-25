@@ -3,9 +3,9 @@ use crate::{
     Verdict,
     local::{equal, rational},
 };
+use bela_core::Expr;
 use num_rational::BigRational as Q;
 use num_traits::{One, Zero};
-use bela_core::Expr;
 
 fn cells(a: &[Expr], n: usize) -> Option<Vec<Q>> {
     if !(1..=6).contains(&n) || a.len() != n * n || a.iter().any(|e| !a[0].same_context(e)) {

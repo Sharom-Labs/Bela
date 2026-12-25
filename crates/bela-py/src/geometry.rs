@@ -1,11 +1,11 @@
 //! Geometry binding codecs. Traversal, dispatch, warnings and result/error
 //! policy live in the shared native kernels; Python only projects values.
-use pyo3::prelude::*;
-use pyo3::types::{PyDict, PyString, PyTuple};
 use bela_core::{Expr, matrix_data::Matrix};
 use bela_geometry::GArg;
 use bela_native::ops::slim_vc1_geometry as kernel;
 use bela_native::{NativeError, Value};
+use pyo3::prelude::*;
+use pyo3::types::{PyDict, PyString, PyTuple};
 
 pub(crate) struct Codec<'py>(pub(crate) Python<'py>);
 impl Codec<'_> {

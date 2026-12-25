@@ -1,8 +1,8 @@
 //! Bindings for `rewrite` and the `Piecewise` and logic helpers the
 //! Python classes use.
 
-use pyo3::prelude::*;
 use bela_native::ops::slim_ca1_rewrite as kernel;
+use pyo3::prelude::*;
 
 use super::{Out, PyExpr, err, require};
 

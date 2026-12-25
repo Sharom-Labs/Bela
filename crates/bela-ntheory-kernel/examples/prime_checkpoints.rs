@@ -1,8 +1,8 @@
 //! Generate equally spaced inclusive pi(x) checkpoints by sieving once.
 //! Pass a gap and cap; redirect stdout to the checkpoint data file.
 
-use std::io::{self, Write};
 use bela_ntheory_kernel::generate::count_prime_interval;
+use std::io::{self, Write};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<_> = std::env::args().skip(1).collect();

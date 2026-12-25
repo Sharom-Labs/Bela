@@ -25,14 +25,14 @@ use crate::build::predicates::ExprKind;
 use crate::expr::{Context, Expr, Func};
 use crate::function::FunctionHead;
 use crate::{Error, Result};
-use num_rational::BigRational;
-use num_traits::Zero as _;
 use bela_polys::densebasic::Dmp;
 use bela_polys::domain::{Coef, Dom};
-use bela_polytools::poly::coef_to_expr;
 use bela_polytools::options::PolyOpts;
 use bela_polytools::poly::Poly;
+use bela_polytools::poly::coef_to_expr;
 use bela_polytools::roots::RootsOpts;
+use num_rational::BigRational;
+use num_traits::Zero as _;
 
 /// `(key, value)` pairs, in order.
 type Pairs = Vec<(Expr, Expr)>;

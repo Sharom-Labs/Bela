@@ -67,7 +67,8 @@ fn delimiters() -> Vec<(String, String, String, String)> {
 }
 
 fn latex_error(py: Python<'_>, msg: String) -> PyResult<PyErr> {
-    let cls = PyModule::import(py, "sympy_bela.parsing.latex.errors")?.getattr("LaTeXParsingError")?;
+    let cls =
+        PyModule::import(py, "sympy_bela.parsing.latex.errors")?.getattr("LaTeXParsingError")?;
     Ok(PyErr::from_value(cls.call1((msg,))?))
 }
 

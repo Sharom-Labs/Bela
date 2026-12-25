@@ -14,7 +14,9 @@ use crate::core::sympify::sympify_value;
 fn r<'py>(py: Python<'py>, name: &str) -> PyResult<Bound<'py, PyAny>> {
     static MODULE: PyOnceLock<Py<PyModule>> = PyOnceLock::new();
     MODULE
-        .get_or_try_init(py, || Ok::<_, PyErr>(py.import("sympy_bela._sympy_bela")?.unbind()))?
+        .get_or_try_init(py, || {
+            Ok::<_, PyErr>(py.import("sympy_bela._sympy_bela")?.unbind())
+        })?
         .bind(py)
         .getattr(name)
 }

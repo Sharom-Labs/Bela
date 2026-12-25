@@ -1,8 +1,8 @@
 //! Numeric solutions against closed forms: accuracy, the global error
 //! estimate, tolerance proportionality and the stiff switch.
-use proptest::prelude::*;
 use bela_core::Result;
 use bela_ode_numeric::{Method, Options, Rhs, Solution, solve};
+use proptest::prelude::*;
 
 struct Closure<F>(usize, F);
 

@@ -237,8 +237,8 @@ fn pullback(c: &Context, s: &Expr, x: &Expr, depth: usize) -> Result<Expr> {
 /// membership plus plain bounds: `(Interval(0, 10) & Integers)` (that is,
 /// `Range(0, 11)`) gives `Integers.contains(x) & (x >= 0) & (x <= 10)`.
 fn integer_progression(c: &Context, s: &Expr, x: &Expr) -> Result<Option<Expr>> {
-    use num_traits::Signed;
     use bela_core::set_node::{is_neg_oo, is_oo};
+    use num_traits::Signed;
     let known = membership(c, s, x)?;
     if matches!(known.node(), Node::Special(_)) {
         return Ok(Some(known));

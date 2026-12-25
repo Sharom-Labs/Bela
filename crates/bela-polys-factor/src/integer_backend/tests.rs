@@ -3,11 +3,11 @@ use crate::densearith::{dmp_mul, dmp_neg, dmp_pow};
 use crate::densebasic::{Dmp, dmp_convert, dmp_from_dict, dmp_ground, dmp_ground_lc};
 use crate::domain::{Coef, Dom};
 use crate::factortools::{dmp_factor_list, sort_dmp_factors};
+use bela_polys::integer_backend::{FlintFactorization, try_flint_factor, with_rust as rust};
 use num_bigint::BigInt;
 use num_rational::BigRational;
 use proptest::prelude::*;
 use proptest::test_runner::RngSeed;
-use bela_polys::integer_backend::{FlintFactorization, try_flint_factor, with_rust as rust};
 
 pub(super) fn flint_factor(f: IntegerPoly<'_>) -> Option<FlintFactorization> {
     try_flint_factor(f).map(|(c, mut fs)| {

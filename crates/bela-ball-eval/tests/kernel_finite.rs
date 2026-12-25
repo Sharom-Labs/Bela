@@ -3,10 +3,10 @@
 //! that the assumptions know to be infinite, and never certify a value at a
 //! pole or a logarithm of zero.
 
-use proptest::prelude::*;
 use bela_core::assume::{Fact, ask};
 use bela_core::ext::certified_finite::certified_finite;
 use bela_core::{Context, Expr, Func, Node, Special};
+use proptest::prelude::*;
 
 #[derive(Clone, Debug)]
 enum Tree {

@@ -1,8 +1,8 @@
 //! Primitive value views for the shared vector constructor kernels.
 use super::PyR;
+use bela_native::ops::slim_vc1_vector_nodes as kernel;
 use pyo3::prelude::*;
 use pyo3::types::PyTuple;
-use bela_native::ops::slim_vc1_vector_nodes as kernel;
 
 #[pyfunction]
 #[pyo3(signature = (class, *args))]

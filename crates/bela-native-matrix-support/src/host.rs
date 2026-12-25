@@ -1,12 +1,12 @@
 //! Matrix-specific native defaults and typed accessors, extracted from Host.
 //! The neutral Host transports owner capabilities; it no longer names Matrix.
 use super::snapshots::{snapshot, take_snapshot};
-use num_traits::ToPrimitive;
-use std::sync::Arc;
 use bela_core::matrix_data::Matrix;
 use bela_core::{Context, Error, Expr};
 use bela_native_base::payload::{Attempt, CapabilityRequest, CapabilitySpec};
 use bela_native_base::{Host, NativeError, Result, Value};
+use num_traits::ToPrimitive;
+use std::sync::Arc;
 
 pub type MatrixItems = Vec<((usize, usize), Expr)>;
 fn request<H: Host + ?Sized>(

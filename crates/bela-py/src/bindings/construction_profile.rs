@@ -3,8 +3,8 @@
 //! native profile (`expression.rs`); Python code called from the engine
 //! runs under SymPy's, whatever the engine was building when it called.
 
-use pyo3::prelude::*;
 use bela_core::build::memo::profile;
+use pyo3::prelude::*;
 
 /// `Python::attach` for a call from the engine into Python: the Python
 /// code runs under SymPy's construction rules, so a hook or callback

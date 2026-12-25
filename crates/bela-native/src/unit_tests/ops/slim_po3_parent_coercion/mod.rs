@@ -86,10 +86,7 @@ fn tuple_coercion_captures_the_converter_before_its_first_callback() {
         &[pos("env", Ty::Any), pos("value", Ty::Any)],
         Ty::Any,
         |_, _| {
-            Err(
-                bela_core::Error::InvalidArgument("replacement converter was called".into())
-                    .into(),
-            )
+            Err(bela_core::Error::InvalidArgument("replacement converter was called".into()).into())
         },
     );
     static OLD: Op = Op::function(

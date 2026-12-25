@@ -5,14 +5,14 @@
 use std::cell::RefCell;
 use std::sync::OnceLock;
 
-use num_bigint::BigInt;
-use num_traits::{One as _, Signed as _, ToPrimitive as _, Zero as _};
 use bela_mp::Mpf;
 use bela_mp::elefun::{mpf_cos, mpf_cosh_sinh, mpf_pi, mpf_sin};
 use bela_mp::int::bitcount;
 use bela_mp::mpf::{
     ROUND_FAST as R, from_int, from_rational, mpf_add, mpf_div, mpf_mul, mpf_sqrt, mpf_sub, to_int,
 };
+use num_bigint::BigInt;
+use num_traits::{One as _, Signed as _, ToPrimitive as _, Zero as _};
 
 use crate::NResult;
 use crate::residue::{is_quad_residue, sqrt_mod_prime_power};

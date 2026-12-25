@@ -7,8 +7,8 @@
 
 use std::sync::Arc;
 
-use pyo3::prelude::*;
 use bela_core::{Expr, Node, WildProperty};
+use pyo3::prelude::*;
 
 use super::{Out, ctx, err, require, stash};
 

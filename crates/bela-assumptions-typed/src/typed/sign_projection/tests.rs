@@ -1,6 +1,6 @@
 use super::*;
-use proptest::prelude::*;
 use bela_core::expr::Context;
+use proptest::prelude::*;
 
 const SIGN_FACTS: [Fact; 7] = [
     Fact::Negative,

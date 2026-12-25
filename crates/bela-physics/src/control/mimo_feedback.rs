@@ -109,10 +109,8 @@ impl ControlMimoFeedbackContextInternal for crate::Context {
     fn control_loop_matrix(&self, args: &[Expr], inputs: bool) -> Result<Expr> {
         let counts = self.control_signal_counts(&args[0])?;
         let size = if inputs { counts.0 } else { counts.1 };
-        let identity = bela_core::matrix_node::from_matrix(
-            self,
-            &crate::matrix_data::Matrix::eye(self, size),
-        );
+        let identity =
+            bela_core::matrix_node::from_matrix(self, &crate::matrix_data::Matrix::eye(self, size));
         let ma = self.control_matrix_of(&self.doit(&args[0])?)?;
         let mb = self.control_matrix_of(&self.doit(&args[1])?)?;
         let negsign = self.neg_(&args[2]);

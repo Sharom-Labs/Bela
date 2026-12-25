@@ -2,11 +2,11 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 
-use num_bigint::BigInt;
-use num_rational::BigRational;
 use bela_polys::densearith::{dmp_exquo_ground, dmp_max_norm};
 use bela_polys::densebasic::{Dmp, dmp_try_convert};
 use bela_polys::domain::{Coef, Dom, PolyError};
+use num_bigint::BigInt;
+use num_rational::BigRational;
 
 use super::{Poly, poly_err};
 use crate::Result;

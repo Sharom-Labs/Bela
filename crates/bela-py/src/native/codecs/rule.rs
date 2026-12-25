@@ -1,10 +1,10 @@
 //! Transports rules (`Rule(pattern, replacement, where=...)`). Fields and
 //! display are the engine value's (`bela_native::ops::patterns::rule`).
-use pyo3::exceptions::PyAttributeError;
-use pyo3::prelude::*;
 use bela_native::ops::patterns::rule::RULE_VALUE;
 use bela_native::payload::{self, Attempt};
 use bela_native::{Ctx, NativeHost, Value};
+use pyo3::exceptions::PyAttributeError;
+use pyo3::prelude::*;
 
 use super::PyCodec;
 use crate::native::convert::to_native_view;

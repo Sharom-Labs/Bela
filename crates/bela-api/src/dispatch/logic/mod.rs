@@ -97,5 +97,4 @@ fn class_new(c: &Context, name: &str, args: &[Expr], kw: &mut Kwargs<'_>) -> Res
     c.logic_new(name, args.to_vec(), always || evaluate)
 }
 
-
 pub(crate) mod sat;

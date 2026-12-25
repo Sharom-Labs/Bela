@@ -1,9 +1,9 @@
 //! Intake of one-variable rational bounds for an already real coordinate.
 
 use super::{Bound, Part, RealSet};
-use num_rational::BigRational;
 use bela_core::expr::{Compound, Expr, Node, Special};
 use bela_core::{Error, Result, interrupt};
+use num_rational::BigRational;
 
 /// Assessment of a conjunction relative to an already-established rational
 /// real refinement. `core` and `pending` index the original predicates.

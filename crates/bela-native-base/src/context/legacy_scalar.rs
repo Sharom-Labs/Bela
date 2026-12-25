@@ -1,9 +1,9 @@
 //! Existing raw scalar/range-bound primitives shared by N6 and N15.
 //! Preserve the original sequence-kind marker and numeric/error ordering.
 use crate::{Ctx, Result, Value};
+use bela_core::{Error, Func};
 use num_bigint::BigInt;
 use num_integer::Integer as _;
-use bela_core::{Error, Func};
 
 pub fn integer(v: &Value) -> Option<BigInt> {
     match v {

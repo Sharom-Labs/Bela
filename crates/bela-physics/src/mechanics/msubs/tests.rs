@@ -96,9 +96,9 @@ fn graph(cx: &Context, steps: &[Step]) -> Vec<Expr> {
             Step::Sin(a) => cx.func(crate::Func::Sin, &[pick(a)]),
             Step::Undefined(a) => cx.apply(&f, &[pick(a)]),
             // Unevaluated: a barrier the substitution never enters.
-            Step::Derivative(a) => cx.apply(&f, &[pick(a), t.clone()]).and_then(|g| {
-                cx.derivative(&g, &[(t.clone(), cx.integer(1))], false)
-            }),
+            Step::Derivative(a) => cx
+                .apply(&f, &[pick(a), t.clone()])
+                .and_then(|g| cx.derivative(&g, &[(t.clone(), cx.integer(1))], false)),
         };
         if let Ok(node) = node {
             nodes.push(node);
@@ -171,7 +171,9 @@ fn derivative_keys_are_replaced_and_derivatives_kept() {
         .derivative(&ut, &[(t.clone(), cx.integer(1))], false)
         .unwrap();
     assert!(native_nodes(&du));
-    let e = cx.add([cx.mul([x.clone(), du.clone()]).unwrap(), ut.clone()]).unwrap();
+    let e = cx
+        .add([cx.mul([x.clone(), du.clone()]).unwrap(), ut.clone()])
+        .unwrap();
     let map: ExprMap<Expr> = [(du.clone(), cx.zero())].into_iter().collect();
     assert_eq!(msubs(&e, &map), Some(ut.clone()));
     // `u(t): 0` doesn't enter the derivative.

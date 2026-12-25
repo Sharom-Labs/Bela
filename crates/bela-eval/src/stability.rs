@@ -1,8 +1,8 @@
 //! Opt-in, sampled real-f64 stability planning. The region is a contract
 //! for the returned program, not a runtime guard or a bound on its error.
-use std::collections::{HashMap, HashSet};
 use bela_ball_eval::{Ball, Dyadic, evaluate_bound_at};
 use bela_core::{Error, Expr, Func, Node, Number, Result};
+use std::collections::{HashMap, HashSet};
 
 use crate::{Instruction, Program, Scratch};
 

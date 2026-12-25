@@ -3,12 +3,12 @@
 //! The ordered projection is used to prove emptiness and to infer facts. It
 //! never replaces the exact domain (in particular, do not replace a union by
 //! its hull or a parity constraint by all integers).
-use num_bigint::BigInt;
-use num_rational::BigRational as Q;
 use bela_core::assume::{Fact, ask, closure};
 use bela_core::predicate::{Pred, as_applied_builtin};
 use bela_core::{Compound, Context, Error, Expr, Node, Result, Special};
 use bela_sets::prelude::ContainsContext;
+use num_bigint::BigInt;
+use num_rational::BigRational as Q;
 
 use super::{Bound, Part, RealSet};
 
@@ -110,9 +110,7 @@ fn concrete_truth(e: &Expr) -> bool {
                 .as_number()
                 .and_then(|n| n.as_integer())
                 .and_then(|n| u64::try_from(n.to_big()).ok())
-                .is_some_and(|n| {
-                    n > 1 && (bela_ntheory::isprime_u64(n) == (pred == Pred::Prime))
-                });
+                .is_some_and(|n| n > 1 && (bela_ntheory::isprime_u64(n) == (pred == Pred::Prime)));
         }
         return tagged(pred).is_some_and(|fact| ask(value, fact) == Some(true));
     }

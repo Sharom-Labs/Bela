@@ -17,13 +17,13 @@ use bela_polytools::prelude::*;
 use super::dm::berk_coeffs;
 use super::{MResult, Matrix, MatrixError};
 use crate::expr::Expr;
-use std::sync::Arc;
 use bela_polys::domain::{Coef, Dom};
 use bela_polys::factorization::dup_factor_list;
 use bela_polys::matrices::{DMat, Rep};
 use bela_polytools::poly::dom_coef_to_expr;
 use bela_polytools::poly::expr_gen;
 use bela_polytools::poly::poly_err;
+use std::sync::Arc;
 
 /// One factor of the characteristic polynomial and its eigenvectors.
 pub enum EigenPart {

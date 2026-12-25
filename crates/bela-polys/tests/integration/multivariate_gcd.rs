@@ -1,10 +1,10 @@
-use num_bigint::BigInt;
-use num_rational::BigRational;
-use proptest::prelude::*;
 use bela_polys::densearith::dmp_mul;
 use bela_polys::densebasic::{Dmp, dmp_from_dict};
 use bela_polys::domain::{Coef, Dom};
 use bela_polys::euclidtools::{dmp_gcd, dmp_inner_gcd, dmp_rr_prs_gcd, dmp_zz_heu_gcd};
+use num_bigint::BigInt;
+use num_rational::BigRational;
+use proptest::prelude::*;
 
 type Raw = Vec<([usize; 3], i64)>;
 
@@ -18,7 +18,11 @@ fn poly_in(raw: &Raw, u: usize, step: &[usize; 3], k: &Dom) -> Dmp {
         .map(|(m, c)| {
             let monom = (0..=u).map(|i| m[i] * step[i]).collect();
             let c = BigInt::from(*c);
-            let c = if *k == Dom::ZZ { Coef::Int(c) } else { Coef::Rat(BigRational::from_integer(c)) };
+            let c = if *k == Dom::ZZ {
+                Coef::Int(c)
+            } else {
+                Coef::Rat(BigRational::from_integer(c))
+            };
             (monom, c)
         })
         .collect();

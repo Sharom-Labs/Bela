@@ -1,7 +1,7 @@
 //! Existing Risch carrier encoding selected by its native descriptor.
 use super::PyCodec;
-use pyo3::prelude::*;
 use bela_native_integrals_support::diffext;
+use pyo3::prelude::*;
 
 pub(super) static TOWER: PyCodec = PyCodec {
     descriptor: diffext::TOWER.descriptor(),

@@ -1,7 +1,7 @@
-use std::collections::HashMap;
 use bela_core::diff::diff_many;
 use bela_core::hash::ExprMap;
 use bela_core::{Error, Func, Node, Result};
+use std::collections::HashMap;
 
 use super::{
     Complex64, Expr, Instruction, JacobianProgram, Literal, Program, Register, Special, Unary,

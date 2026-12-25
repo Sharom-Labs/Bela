@@ -9,8 +9,8 @@ use crate::object::{attr, base, slot};
 use crate::op::{Lit, Op, Ty, opt, pos};
 use crate::raw_ops;
 use crate::value::Value;
-use std::sync::Arc;
 use bela_core::Error;
 pub use bela_native_algebras::ops::quaternion_wrappers11::*;
+use std::sync::Arc;
 
 mod tests;

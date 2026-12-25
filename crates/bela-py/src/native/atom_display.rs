@@ -2,11 +2,11 @@
 //! printer. The normal sstr call remains the fallback for live customization.
 use std::{ffi::c_void, sync::Mutex};
 
+use bela_core::Expr;
+use bela_core::display::{StrSettings, str};
 use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyModule, PyString, PyTuple, PyType};
 use pyo3::{ffi, intern};
-use bela_core::Expr;
-use bela_core::display::{StrSettings, str};
 
 use super::{dict_watch, method, type_watch};
 use crate::PyExpr;

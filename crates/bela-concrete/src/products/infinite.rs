@@ -315,7 +315,10 @@ fn signed_infinity(c: &crate::Context, f: &Factor, k: &Expr, a: &Expr) -> Result
 fn simplified(c: &crate::Context, quotient: &Expr) -> Result<Expr> {
     let simple = c.gammasimp(quotient)?;
     let simple = if crate::assume::is_number(&simple) {
-        let shorter = c.simplify(&simple, crate::build::simplify_settings::SimplifyOpts::default())?;
+        let shorter = c.simplify(
+            &simple,
+            crate::build::simplify_settings::SimplifyOpts::default(),
+        )?;
         if c.count_ops(&shorter) < c.count_ops(&simple) {
             shorter
         } else {
@@ -414,7 +417,11 @@ fn paired(c: &crate::Context, term: &Expr, k: &Expr, a: &Expr) -> Result<Option<
         None,
     )?;
     let at = |t: &Expr, shift: i64| {
-        let index = c.add_(vec![c.mul_(vec![c.int(2), j.clone()]), a.clone(), c.int(shift)]);
+        let index = c.add_(vec![
+            c.mul_(vec![c.int(2), j.clone()]),
+            a.clone(),
+            c.int(shift),
+        ]);
         c.subs_(t, k, &index)
     };
     let pair = c.mul_(vec![at(&one, 0)?, at(&two, 1)?]);

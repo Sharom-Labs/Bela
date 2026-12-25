@@ -4,9 +4,9 @@ use super::{
     schema_table::{Source, classify, sources as groups},
 };
 use crate::Op;
+pub use bela_operation_schema::Shard;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::{Display, Write};
-pub use bela_operation_schema::Shard;
 
 fn identity(op: &Op) -> (*const Op, &'static str, &'static str, Option<&'static str>) {
     (op, op.name, op.sympy, op.receiver)

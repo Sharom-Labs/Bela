@@ -3,10 +3,10 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 
-use num_integer::Integer as _;
-use num_traits::{One as _, Signed as _, Zero as _};
 use bela_ntheory::factor::divisors_unsorted;
 use bela_ntheory::modular::symmetric_residue;
+use num_integer::Integer as _;
+use num_traits::{One as _, Signed as _, Zero as _};
 
 use super::numbers::{
     Z, cornacchia, divisible, float_to_int, floordiv, iroot_opt, sgn, sqrt_mod_all, square_factor,

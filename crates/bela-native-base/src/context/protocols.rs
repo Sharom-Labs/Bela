@@ -5,8 +5,8 @@ pub mod inexact;
 use super::{Host, Items, NativeHost, native_float, native_truthy};
 use crate::error::{NativeError, Result};
 use crate::value::Value;
-use num_bigint::BigInt;
 use bela_core::{Context, Error, Expr, Node, Number};
+use num_bigint::BigInt;
 
 /// Project explicit matrix carriers into the existing core equality primitive.
 /// This is a transport boundary, not a second matrix comparison policy.

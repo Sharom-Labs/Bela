@@ -1,8 +1,8 @@
 use super::{Bound, Part, RealSet};
+use bela_core::{Result, interrupt};
 use num_rational::BigRational;
 use smallvec::SmallVec;
 use std::cmp::Ordering;
-use bela_core::{Result, interrupt};
 
 /// A nonempty set on the integer lattice, represented by inclusive integer
 /// ranges with integer holes. A gap of exactly one integer is stored as a hole;

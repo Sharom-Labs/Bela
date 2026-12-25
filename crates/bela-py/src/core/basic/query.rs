@@ -4,10 +4,10 @@
 //! A class test runs on the node's registered class, so the nodes that
 //! don't match never get a Python object.
 
-use pyo3::prelude::*;
-use pyo3::types::{PySet, PyType};
 use bela_core::Expr;
 use bela_core::order::sympy_args;
+use pyo3::prelude::*;
+use pyo3::types::{PySet, PyType};
 
 use super::{node_isinstance, obj};
 use crate::core::numbers::is_sympify_error;

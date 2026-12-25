@@ -1,9 +1,9 @@
 //! Remaining curve-printer bindings. Public evaluation and derivative
 //! methods use the shared native operation table.
+use bela_physics::biomechanics::Curve;
 use pyo3::exceptions::{PyTypeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyTuple, PyType};
-use bela_physics::biomechanics::Curve;
 
 /// The curve whose formulas `cls` (a curve class or a subclass of one)
 /// uses.

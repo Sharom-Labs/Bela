@@ -6,12 +6,12 @@ use crate::prelude::*;
 
 use std::collections::HashMap;
 
-use num_bigint::BigInt;
-use num_integer::Integer as _;
-use num_traits::{One, Signed as _, Zero as _};
 use bela_polys::domain::{Coef, Dom, PResult, PolyError};
 use bela_polys::puiseux::{Q, QMonom, q_coef};
 use bela_polys::rings::{Monom, SPoly};
+use num_bigint::BigInt;
+use num_integer::Integer as _;
+use num_traits::{One, Signed as _, Zero as _};
 
 use super::series::Series;
 

@@ -6,14 +6,14 @@ use bela_polytools::prelude::*;
 
 use std::sync::Arc;
 
+use bela_polys::domain::{Coef, Dom};
+use bela_polys::ff::FFDom;
+use bela_polys::rings::PolyRing;
 use num_bigint::BigInt;
 use num_traits::Signed as _;
 use pyo3::exceptions::{PyTypeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyTuple, PyType};
-use bela_polys::domain::{Coef, Dom};
-use bela_polys::ff::FFDom;
-use bela_polys::rings::PolyRing;
 
 use super::convert::{self, convert as conv};
 use super::elements::{Expression, Gaussian, ModInt};

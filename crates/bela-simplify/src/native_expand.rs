@@ -377,11 +377,11 @@ pub fn expand_report(
     source: &Expr,
     methods: &[(Kind, Option<&str>, &'static str)],
 ) -> Result<bela_result_traces::report::Report<bela_result_traces::report::evidence::Evidence>> {
-    use std::time::Instant;
     use bela_result_traces::report::{
         Decision, Recorder, Rewrite,
         traversal::{self, LocalRewrite},
     };
+    use std::time::Instant;
 
     let size = |e: &Expr| usize::try_from(e.context().count_ops(e).max(0)).unwrap_or(usize::MAX);
     let mut recorder = Recorder::new(source.clone(), size(source));

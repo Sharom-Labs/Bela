@@ -55,9 +55,9 @@ fn polynomial_application_calls_the_live_evaluate_override() {
 
 #[test]
 fn detached_polynomial_application_keeps_partial_and_scalar_evaluation() {
-    use std::sync::Arc;
     use bela_polys::domain::Coef;
     use bela_polys::rings::{Gen, PolyRing, SPoly};
+    use std::sync::Arc;
     let c = Ctx::new(Context::global(), &NativeHost);
     let parent = PolyRing::new(
         vec![Gen::named("call_detached_x"), Gen::named("call_detached_y")],

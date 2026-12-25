@@ -1,9 +1,9 @@
 //! Check individual solutions, not completeness or generality of a family.
 use std::cmp::Ordering;
 
+use bela_core::{Context, Expr, Func, Node, Number, assume::Fact};
 use num_rational::BigRational;
 use num_traits::{One, Signed, Zero};
-use bela_core::{Context, Expr, Func, Node, Number, assume::Fact};
 
 use bela_ball_eval::{Dyadic, Sign, ball_sign, evaluate_at};
 

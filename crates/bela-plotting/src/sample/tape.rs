@@ -2,8 +2,8 @@
 //! in `f64` (real values; NaN where the expression is undefined or not
 //! real) and over boxes in outward-rounded interval arithmetic.
 
-use bela_core::{Compound, Expr, Func, Node, Number, Special};
 use bela_core::traverse::post_order;
+use bela_core::{Compound, Expr, Func, Node, Number, Special};
 use bela_core::{Error, Result};
 
 /// A relational test of two operands.
@@ -169,7 +169,9 @@ impl Tape {
                     // An integral exponent, exact or a float such as 2.0,
                     // is an integer power: real for a negative base too.
                     Node::Pow([b, x]) => match x.as_number().and_then(integral) {
-                        Some((k, _)) if (f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(&k) => {
+                        Some((k, _))
+                            if (f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(&k) =>
+                        {
                             Ins::PowI(at(b), k as i32)
                         }
                         Some((k, odd)) => Ins::PowN(at(b), k, odd),
@@ -299,7 +301,11 @@ impl Tape {
                 Ins::Or(a) => logic(a.iter().map(r), false),
                 Ins::Not(a) => {
                     let a = r(a);
-                    if a.is_nan() { a } else { f64::from(u8::from(a == 0.0)) }
+                    if a.is_nan() {
+                        a
+                    } else {
+                        f64::from(u8::from(a == 0.0))
+                    }
                 }
             };
             regs.push(v);

@@ -483,7 +483,13 @@ impl SolveContextInternal for crate::Context {
             }
             let terms = terms
                 .iter()
-                .map(|t| if t == offset.0 { offset.1.clone() } else { t.clone() })
+                .map(|t| {
+                    if t == offset.0 {
+                        offset.1.clone()
+                    } else {
+                        t.clone()
+                    }
+                })
                 .collect();
             out.get_or_insert_with(|| m.clone()).data[at] = self.add_(terms);
         }

@@ -7,9 +7,9 @@ mod closed_form;
 mod producer;
 mod term;
 
-use num_traits::{Signed, Zero};
 use bela_core::{Context, Expr, Node};
 use bela_polytools::prelude::GosperContext;
+use num_traits::{Signed, Zero};
 
 use algebra::{Answer, P, Ring, rational, scalar, to_expr};
 use term::Term;
@@ -43,8 +43,8 @@ pub struct Telescoper {
     pub ratio: Ratio,
 }
 
-pub(crate) use closed_form::definite;
 pub use checker::{check_gosper, check_zeilberger};
+pub(crate) use closed_form::definite;
 
 fn symbols(cx: &Context, term: &Expr, vars: &[&Expr]) -> Answer<()> {
     cx.check_owned(term).map_err(|_| Failure::Domain)?;

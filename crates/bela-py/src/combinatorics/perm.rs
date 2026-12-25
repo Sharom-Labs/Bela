@@ -1,7 +1,7 @@
 //! Runtime type/field adaptation. Permutation kernels live in the table.
+use bela_combinatorics::perm::cycle::Cycle;
 use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyString};
-use bela_combinatorics::perm::cycle::Cycle;
 
 /// SymPy's `is_sequence`: Python protocol/type metadata only.
 pub(crate) fn is_sequence(x: &Bound<'_, PyAny>) -> bool {

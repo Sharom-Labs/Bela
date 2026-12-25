@@ -1,11 +1,11 @@
 use std::sync::Arc;
 
-use num_rational::BigRational;
 use bela_core::{Context, Expr, Node, number::Integer};
 use bela_polys::{
     domain::{Coef, Dom},
     rings::{Gen, PolyRing, SPoly},
 };
+use num_rational::BigRational;
 
 use super::Failure;
 

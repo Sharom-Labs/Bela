@@ -1,7 +1,7 @@
 //! Runtime precedence metadata tables.
+use bela_core::display::precedence as prec;
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
-use bela_core::display::precedence as prec;
 
 /// `PRECEDENCE`, `PRECEDENCE_VALUES` and `PRECEDENCE_TRADITIONAL`, and
 /// the names of the classes with precedence functions.

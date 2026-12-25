@@ -5,11 +5,11 @@ use crate::prelude::*;
 
 use std::sync::Arc;
 
-use num_traits::{One as _, Zero as _};
 use bela_polys::anp::AlgDom;
 use bela_polys::densebasic::dup_convert;
 use bela_polys::domain::{Coef, Dom};
 use bela_polys::factorization::{dup_factor_list, dup_sqf_norm};
+use num_traits::{One as _, Zero as _};
 
 use super::{AlgBase, AlgNum, Q, canonicalize, from_coefs, to_coefs};
 use crate::Result;

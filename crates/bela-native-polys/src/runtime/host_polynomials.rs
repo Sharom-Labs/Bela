@@ -342,10 +342,7 @@ pub trait HostPolysExt: Host {
     }
     /// The ring of a host `PolyRing`/`FracField` object (and whether it
     /// is the field); None for any other value.
-    fn poly_ring(
-        &self,
-        value: &Value,
-    ) -> Result<Option<(Arc<bela_polys::rings::PolyRing>, bool)>> {
+    fn poly_ring(&self, value: &Value) -> Result<Option<(Arc<bela_polys::rings::PolyRing>, bool)>> {
         let arguments = vec![value.clone()];
         if let Some(out) = self.owner_service(&POLY_RING, &arguments) {
             let out = out?;

@@ -2,10 +2,10 @@
 
 use super::{PyHost, py_err};
 use crate::native::convert::to_value;
-use pyo3::prelude::*;
-use pyo3::types::{PyDict, PyTuple};
 use bela_core::{Context, Expr};
 use bela_native::{Host, NativeError, Value};
+use pyo3::prelude::*;
+use pyo3::types::{PyDict, PyTuple};
 
 pub(super) fn args_of(host: &PyHost<'_>, v: &Value) -> Result<Option<Vec<Value>>, NativeError> {
     let o = host.obj(v)?;

@@ -127,8 +127,8 @@ fn native_runtime_numeric_hashes_preserve_fraction_and_integer_equalities() {
 #[test]
 fn native_binary_float_hash_reduces_arbitrary_exponents_without_expansion() {
     use crate::Host;
-    use num_bigint::BigInt;
     use bela_polys::domain::{Coef, Dom};
+    use num_bigint::BigInt;
     let domain = Dom::RR(53);
     let Coef::Real(mut value, precision) = domain.from_int(1) else {
         unreachable!()

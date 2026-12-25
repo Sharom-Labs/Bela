@@ -1,9 +1,9 @@
 //! An immutable, rooted tree of rigid coordinate maps. A child pose sends
 //! the child's local coordinates into its parent, not the other way around.
 use super::*;
+use bela_core::build::memo::{Memo, clear, memoized_if};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
-use bela_core::build::memo::{Memo, clear, memoized_if};
 
 const DIM: usize = 3;
 // Enough for deep robotics trees, while bounding recursive projection and

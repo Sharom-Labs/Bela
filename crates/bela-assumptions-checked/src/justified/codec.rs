@@ -5,8 +5,8 @@
 use super::{
     Justification, Justified, Origin, Proof, Reason, affine, request_premises, resolution,
 };
-use serde_json::{Value, json};
 use bela_core::{Expr, Node, display::srepr};
+use serde_json::{Value, json};
 
 const FORMAT: &str = "abacas.justification/1";
 const THEORY: u32 = crate::checked_kernel::context::THEORY_VERSION;

@@ -1,9 +1,9 @@
 //! Primitive Python regex/type views for the shared deprecated translator.
 use super::Obj;
-use pyo3::prelude::*;
-use pyo3::types::PyDict;
 use bela_native::ops::slim_vc1_mathematica_translate as kernel;
 use bela_native::{Ctx, NativeError, Result, Value};
+use pyo3::prelude::*;
+use pyo3::types::PyDict;
 
 struct Codec<'py>(Python<'py>);
 impl Codec<'_> {

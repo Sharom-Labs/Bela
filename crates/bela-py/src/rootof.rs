@@ -7,9 +7,9 @@ use bela_polytools::prelude::RootsApiContext as _;
 #[allow(unused_imports)]
 use bela_polytools::prelude::*;
 
+use bela_polytools::rootof::Interval;
 use num_rational::BigRational;
 use pyo3::prelude::*;
-use bela_polytools::rootof::Interval;
 
 use super::{Out, PyPoly, ctx, err, require};
 

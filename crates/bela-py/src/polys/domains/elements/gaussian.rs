@@ -2,14 +2,14 @@
 //! (`sympy/polys/domains/gaussiandomains.py`): the elements `x + y*I` of
 //! `ZZ_I` and `QQ_I`.
 
+use bela_polys::domain::{Coef, Dom};
+use bela_polys::gauss as gs;
 use num_bigint::BigInt;
 use num_rational::BigRational;
 use num_traits::{Signed as _, Zero as _};
 use pyo3::basic::CompareOp;
 use pyo3::exceptions::PyZeroDivisionError;
 use pyo3::prelude::*;
-use bela_polys::domain::{Coef, Dom};
-use bela_polys::gauss as gs;
 
 use super::super::convert;
 use super::super::mpq::Mpq;

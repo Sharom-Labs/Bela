@@ -3,10 +3,10 @@
 mod methods;
 mod nodes;
 mod systems;
-use pyo3::prelude::*;
-use pyo3::types::PyTuple;
 use bela_native::MatrixClass;
 use bela_native::ops::slim_vc1_vector::{self as kernel, Output};
+use pyo3::prelude::*;
+use pyo3::types::PyTuple;
 
 type PyR<'py> = PyResult<Bound<'py, PyAny>>;
 

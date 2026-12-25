@@ -5,12 +5,12 @@
 
 use std::sync::Arc;
 
-use pyo3::IntoPyObjectExt;
-use pyo3::prelude::*;
-use pyo3::types::PyTuple;
 use bela_native::ops::polys::anp::{AnpValue, dup_arg, operand};
 use bela_polys::densebasic as db;
 use bela_polys::domain::{Coef, Dom};
+use pyo3::IntoPyObjectExt;
+use pyo3::prelude::*;
+use pyo3::types::PyTuple;
 
 use crate::native::{to_value, value_to_py, with_ctx};
 use crate::polys::conv::{Py2, coef_in, dom_of, dom_to_py};
@@ -18,7 +18,11 @@ use crate::polys::conv::{Py2, coef_in, dom_of, dom_to_py};
 type Obj<'py> = Bound<'py, PyAny>;
 
 /// An algebraic number (SymPy's `ANP`).
-#[pyclass(frozen, name = "ANP", module = "sympy_bela._sympy_bela.polys.polyclasses")]
+#[pyclass(
+    frozen,
+    name = "ANP",
+    module = "sympy_bela._sympy_bela.polys.polyclasses"
+)]
 #[derive(Clone)]
 pub struct PyANP {
     pub inner: Arc<AnpValue>,

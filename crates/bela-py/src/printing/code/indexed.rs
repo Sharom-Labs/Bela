@@ -1,10 +1,10 @@
 //! Boundary conversion only: Python layout attributes and public helper args.
 use crate::attr::AttrExt as _;
 use crate::{Out, require};
-use pyo3::prelude::*;
-use pyo3::types::PyList;
 use bela_code_printing::code::CodeSettings;
 use bela_code_printing::code::Item;
+use pyo3::prelude::*;
+use pyo3::types::PyList;
 
 pub(super) fn load_layouts(
     py: Python<'_>,

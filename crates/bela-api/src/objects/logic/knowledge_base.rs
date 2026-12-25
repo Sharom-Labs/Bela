@@ -4,9 +4,9 @@ use crate::objects::{KnowledgeBaseValue, Value, to_expr};
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::{Compound, Context, Error, Expr, Node, Result};
-use std::sync::{Arc, Mutex};
 #[allow(unused_imports)]
 use bela_logic::prelude::*;
+use std::sync::{Arc, Mutex};
 
 fn sentence(c: &Context, value: &Value) -> Result<Vec<Option<Expr>>> {
     if matches!(value, Value::List(_)) {

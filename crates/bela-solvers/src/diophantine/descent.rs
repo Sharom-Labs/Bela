@@ -4,9 +4,9 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 
+use bela_ntheory::factor::divisors;
 use num_integer::Integer as _;
 use num_traits::{One as _, Signed as _, Zero as _};
-use bela_ntheory::factor::divisors;
 
 use super::numbers::{
     Z, floordiv, nint_or_floor, pymod, remove_gcd, sgn, sqrt_mod, square_factor, z,

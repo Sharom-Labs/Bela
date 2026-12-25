@@ -1,8 +1,8 @@
 //! Bounded evaluation of the original tree with rectangular complex balls.
 use crate::{Failure, MAX_NODES, Result};
-use std::collections::HashMap;
 use bela_ball::{Ball, ComplexBall as C, Precision};
 use bela_core::{Compound, Expr, Func, Node, Number, Special};
+use std::collections::HashMap;
 
 pub(crate) fn evaluate(root: &Expr, p: Precision, bindings: &[(Expr, C)]) -> Result<C> {
     let mut stack = vec![(root, false)];

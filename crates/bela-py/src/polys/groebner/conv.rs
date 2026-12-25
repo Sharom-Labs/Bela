@@ -3,15 +3,15 @@
 //! `(signature, polynomial, number)` and critical pairs
 //! `(Sign(um*f), um, f, Sign(vm*g), vm, g)`, as in SymPy.
 
-use std::sync::Arc;
 #[allow(unused_imports)]
 use bela_native_polys::ValueExt as _;
 #[allow(unused_imports)]
 use bela_native_polys::{CtxPolysExt as _, HostPolysExt as _, ValueExt as _};
+use std::sync::Arc;
 
+use bela_polys::rings::{PolyRing, SPoly};
 use pyo3::IntoPyObjectExt;
 use pyo3::prelude::*;
-use bela_polys::rings::{PolyRing, SPoly};
 
 use crate::polys::rings::{PyPolyElement, PyPolyRing, ring_obj};
 

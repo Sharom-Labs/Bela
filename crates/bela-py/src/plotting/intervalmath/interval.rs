@@ -1,10 +1,10 @@
 //! The `interval` class over the engine's `bela_plotting` interval: its
 //! constructor, Python operators and the powers, whose Python float
 //! results (complex for a negative base) the class keeps.
+use bela_plotting::intervalmath::{self as im, ZeroDivision};
 use pyo3::exceptions::{PyValueError, PyZeroDivisionError};
 use pyo3::prelude::*;
 use pyo3::types::{PyBool, PyDict, PyFloat, PyInt, PyTuple};
-use bela_plotting::intervalmath::{self as im, ZeroDivision};
 
 use super::membership::{IntervalMembership, to_py};
 

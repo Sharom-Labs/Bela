@@ -1,9 +1,9 @@
 //! `sympy.ntheory.factor_`.
 
 use crate::pyint::{Int, Ints};
+use bela_ntheory::factor as f;
 use num_bigint::BigInt;
 use pyo3::prelude::*;
-use bela_ntheory::factor as f;
 
 /// `factorint`'s hooks into the Python `factor_cache`.
 struct PyHooks<'py> {

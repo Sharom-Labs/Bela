@@ -1,10 +1,10 @@
 //! Python scalar coercion/priority protocol. Array expression algorithms and
 //! constructor/method policy are shared native operations.
 use crate::{Out, err, require};
-use pyo3::prelude::*;
-use pyo3::types::PyTuple;
 use bela_core::Expr;
 use bela_tensor::array_expr as ae;
+use pyo3::prelude::*;
+use pyo3::types::PyTuple;
 
 pub(crate) fn sym(obj: &Bound<'_, PyAny>) -> PyResult<Expr> {
     if let Ok(e) = require(obj) {

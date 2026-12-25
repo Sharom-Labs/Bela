@@ -1,8 +1,8 @@
 //! Exact Abel, first-order Cesàro and Euler summation on fully known
 //! rational generating functions. A finite prefix alone is not a model.
+use bela_core::{Error, Result};
 use num_rational::BigRational as Q;
 use num_traits::{One, Zero};
-use bela_core::{Error, Result};
 
 use super::pade::{reduce, squared_distance};
 

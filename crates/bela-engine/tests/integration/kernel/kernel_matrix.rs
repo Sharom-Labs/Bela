@@ -16,7 +16,6 @@ fn install() {
 /// From `crates/bela-core/src/matrix/dm/symbolic/tests.rs`.
 mod matrix_dm_symbolic_tests {
     use super::install;
-    use std::time::Instant;
     use bela_core::assume::Fact;
     use bela_core::matrix_data::DetMethod;
     use bela_core::matrix_data::Matrix;
@@ -26,6 +25,7 @@ mod matrix_dm_symbolic_tests {
     use bela_matrix::dm::symbolic::*;
     #[allow(unused_imports)]
     use bela_matrix::prelude::*;
+    use std::time::Instant;
 
     fn linear(c: &Context, rows: usize, cols: usize) -> Matrix {
         let vars = [c.symbol("x"), c.symbol("y"), c.symbol("z")];

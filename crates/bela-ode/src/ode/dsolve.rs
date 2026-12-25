@@ -3613,7 +3613,9 @@ pub fn helper_simplify(
     let some = !found.is_empty();
     let kept = super::branches::without_false(c, eq, func, found);
     let found = kept.solutions;
-    if some && found.is_empty() && kept.refuted_everywhere
+    if some
+        && found.is_empty()
+        && kept.refuted_everywhere
         && matches!(hint, "nth_algebraic" | "factorable")
     {
         // Every solution satisfies an equation without the roots, whose general

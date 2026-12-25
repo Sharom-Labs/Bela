@@ -4,8 +4,8 @@ use super::exact_interval::compare_coordinates;
 use super::{
     Bound, ExactBound, ExactInterval, ExactReal, ExactRealOrderError, IntegerSet, Part, RealSet,
 };
-use std::cmp::Ordering::{self, Equal, Greater, Less};
 use bela_core::interrupt;
+use std::cmp::Ordering::{self, Equal, Greater, Less};
 
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct ExactPart {

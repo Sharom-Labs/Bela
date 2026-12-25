@@ -22,7 +22,10 @@ fn residues_never_rule_out_a_power() {
         assert!(may_be_power(&n, k));
         // Bases that are multiples of the primes of the test.
         let multiple: BigInt = (1..60).map(|m| BigInt::from(2 * k * m + 1)).product();
-        assert!(may_be_power(&num_traits::pow(multiple * &base, k as usize), k));
+        assert!(may_be_power(
+            &num_traits::pow(multiple * &base, k as usize),
+            k
+        ));
         assert_eq!(perfect_power_max(&n, 2), Some((base.clone(), k)));
         assert_eq!(perfect_power_max(&(n + 2), 2), None);
     }

@@ -91,8 +91,8 @@ fn source_pseudo_low_degree_results_keep_integer_quotient_and_receiver_alias() {
 }
 #[test]
 fn intrinsic_pseudo_division_uses_the_shared_kernel_and_keeps_low_degree_integer() {
-    use std::sync::Arc;
     use bela_polys::rings::{Gen, PolyRing, SPoly};
+    use std::sync::Arc;
     let c = Ctx::new(Context::global(), &NativeHost);
     let parent = PolyRing::new(vec![Gen::named("pseudo_intrinsic_x")], Dom::QQ);
     let x = SPoly::generator(&parent, 0);
@@ -136,8 +136,8 @@ fn source_subresultants_retain_original_prefix_and_sparse_remainder() {
 
 #[test]
 fn intrinsic_exact_pseudo_quotient_uses_the_remainder_carrier_without_host_attributes() {
-    use std::sync::Arc;
     use bela_polys::rings::{Gen, PolyRing, SPoly};
+    use std::sync::Arc;
     let c = Ctx::new(Context::global(), &NativeHost);
     let parent = PolyRing::new(vec![Gen::named("pseudo_exact_intrinsic_x")], Dom::QQ);
     let x = SPoly::generator(&parent, 0);

@@ -1,8 +1,8 @@
 //! Owner adapters over primitive capabilities, without a second source box.
-use num_bigint::BigInt;
 use bela_native_base::random::{PrimitiveSource, Source as PrimitiveBox};
 use bela_native_base::{NativeError, Result};
 use bela_ntheory::rng::RandomSource;
+use num_bigint::BigInt;
 
 pub struct TypedSource<'a>(PrimitiveBox<'a>);
 pub fn typed(source: PrimitiveBox<'_>) -> TypedSource<'_> {

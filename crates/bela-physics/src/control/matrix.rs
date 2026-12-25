@@ -2,9 +2,9 @@
 use super::ControlClass as C;
 #[allow(unused_imports)]
 use crate::prelude::*;
-use std::sync::atomic::{AtomicI64, Ordering};
 #[allow(unused_imports)]
 use bela_polytools::prelude::*;
+use std::sync::atomic::{AtomicI64, Ordering};
 static NEXT_INSTANCE: AtomicI64 = AtomicI64::new(0);
 use crate::{Context, Error, Expr, Node, Result};
 

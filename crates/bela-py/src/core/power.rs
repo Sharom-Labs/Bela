@@ -4,9 +4,9 @@
 //! implements; `python/sympy_bela/core/power.py` binds them to the class.
 
 use crate::{Out, require};
+use bela_core::{Expr, Node};
 use pyo3::exceptions::PyTypeError;
 use pyo3::prelude::*;
-use bela_core::{Expr, Node};
 
 /// `Pow.__new__(cls, b, e, evaluate=None)`.
 #[pyfunction]

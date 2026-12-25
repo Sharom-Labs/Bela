@@ -1,9 +1,9 @@
 //! Exact univariate rational rewrite proofs on the input's defined domain.
 //! Denominators are intentionally not reduced while reading the input.
 use crate::{Verdict, gcd::div_rem, local, poly_cert::multiply};
+use bela_core::{Expr, Node};
 use num_rational::BigRational as Q;
 use num_traits::{One, Zero};
-use bela_core::{Expr, Node};
 
 #[derive(Clone, Copy, Debug)]
 pub enum RationalClaim {

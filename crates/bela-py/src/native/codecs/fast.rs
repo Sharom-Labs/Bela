@@ -1,8 +1,8 @@
 //! Cold owner-plan reader. Existing producers retain their legacy typed Fast
 //! paths; a family installs this typed result before switching its producer.
-use pyo3::prelude::*;
 use bela_native::op::OwnerFastPlan;
 use bela_native_integrals_support::{ManualEvalPlan, Rule};
+use pyo3::prelude::*;
 
 #[derive(Clone, Copy)]
 pub(super) struct PreparedManualEval {

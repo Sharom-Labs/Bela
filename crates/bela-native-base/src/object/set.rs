@@ -200,7 +200,9 @@ pub fn host(state: &State) -> Result<Option<Arc<dyn HostSet>>> {
 /// Plain `hash(value)` and dictionary key hashing keep their own messages.
 fn hash(c: &Ctx<'_>, v: &Value) -> Result<u64> {
     key::hash(v).map(|h| h as u64).map_err(|error| {
-        if c.host.cpython_minor() >= 14 && crate::error::exception_class(&error) == Some("TypeError") {
+        if c.host.cpython_minor() >= 14
+            && crate::error::exception_class(&error) == Some("TypeError")
+        {
             Error::Type(format!(
                 "cannot use '{}' as a set element ({})",
                 c.host.type_name(v),

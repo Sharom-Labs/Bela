@@ -221,7 +221,11 @@ fn call_highest_priority(py: Python<'_>, method_name: String) -> PyResult<Bound<
 }
 
 /// A `sympify_return` method waiting for `sympify_method_args`.
-#[pyclass(frozen, module = "sympy_bela.core.decorators", name = "_SympifyWrapper")]
+#[pyclass(
+    frozen,
+    module = "sympy_bela.core.decorators",
+    name = "_SympifyWrapper"
+)]
 pub(crate) struct SympifyWrapper {
     #[pyo3(get)]
     func: Py<PyAny>,

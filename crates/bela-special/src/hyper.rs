@@ -203,7 +203,10 @@ impl HyperContextInternal for crate::Context {
         let (ap, bq, z) = hyper_parts(a);
         // Nothing to do for most arguments, and the size of a large exact
         // number can take very long.
-        let nan = matches!(z.node(), crate::expr::Node::Special(crate::expr::Special::NaN));
+        let nan = matches!(
+            z.node(),
+            crate::expr::Node::Special(crate::expr::Special::NaN)
+        );
         if !nan && self.unpolarify_(z) == *z {
             return None;
         }

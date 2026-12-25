@@ -1,9 +1,9 @@
 //! Consuming explicit-matrix view reader. Constructor/receiver policy is the
 //! same publication path as the legacy typed Value arm; no arithmetic here.
 use super::PyCodec;
+use bela_native::matrix_owner::{MatrixClass, values::MATRIX};
 use pyo3::prelude::*;
 use std::sync::Arc;
-use bela_native::matrix_owner::{MatrixClass, values::MATRIX};
 
 pub(super) static CODEC: PyCodec = PyCodec {
     descriptor: MATRIX.descriptor(),
@@ -45,12 +45,11 @@ pub(crate) fn capability(
     source: &bela_native::Value,
     request: &bela_native::payload::CapabilityRequest<'_>,
 ) -> Option<bela_native::Result<bela_native::payload::Attempt<bela_native::Value>>> {
-    use num_traits::ToPrimitive;
     use bela_native::matrix_owner::{host as specs, snapshots};
     use bela_native::{Value, payload::Attempt};
+    use num_traits::ToPrimitive;
     let args = request.arguments;
-    let is =
-        |spec: &'static bela_native::payload::CapabilitySpec| std::ptr::eq(spec, request.spec);
+    let is = |spec: &'static bela_native::payload::CapabilitySpec| std::ptr::eq(spec, request.spec);
     let dims = |(r, c): (usize, usize)| {
         Value::Tuple(vec![Value::int_u64(r as u64), Value::int_u64(c as u64)])
     };
@@ -116,8 +115,7 @@ pub(crate) fn capability_into(
 ) -> bela_native::Result<bela_native::payload::Attempt<()>> {
     use bela_native::matrix_owner::{host as specs, snapshots};
     use bela_native::payload::Attempt;
-    let is =
-        |spec: &'static bela_native::payload::CapabilitySpec| std::ptr::eq(request.spec, spec);
+    let is = |spec: &'static bela_native::payload::CapabilitySpec| std::ptr::eq(request.spec, spec);
     if is(&specs::CELLS) {
         *output
             .downcast_mut::<snapshots::CellData>()

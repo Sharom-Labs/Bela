@@ -3,12 +3,12 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 
-use num_rational::BigRational;
-use num_traits::{One as _, Zero as _};
 use bela_polys::domain::{Coef, Dom};
 use bela_polys::fields::SFrac;
 use bela_polys::rings::big::BigPoly;
 use bela_polys::rings::{Gen, GenKey, PolyRing, SPoly};
+use num_rational::BigRational;
+use num_traits::{One as _, Zero as _};
 
 use super::{ex_elem, ex_expr};
 use crate::display::to_str;
@@ -194,11 +194,10 @@ pub fn dom_coef_to_expr(c: &Context, x: &Coef, dom: &Dom) -> Expr {
             _ => coef_to_expr(c, x),
         },
         (Coef::Frac(f), Dom::Agca(r)) => match &**r {
-            bela_polys::agca::AgcaRing::Local(g) | bela_polys::agca::AgcaRing::Frac(g) => c
-                .op_div(
-                    &poly_to_expr(c, &f.numer, &g.ring),
-                    &poly_to_expr(c, &f.denom, &g.ring),
-                ),
+            bela_polys::agca::AgcaRing::Local(g) | bela_polys::agca::AgcaRing::Frac(g) => c.op_div(
+                &poly_to_expr(c, &f.numer, &g.ring),
+                &poly_to_expr(c, &f.denom, &g.ring),
+            ),
             _ => coef_to_expr(c, x),
         },
         // `QuotientRing.to_sympy`: the representative's expression.

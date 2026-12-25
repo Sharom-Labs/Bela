@@ -1,11 +1,11 @@
 //! Diagrams: construction, `hom`, subdiagrams.
 
-use pyo3::exceptions::PyValueError;
-use pyo3::prelude::*;
 use bela_categories::Diagram;
 use bela_categories::Morphisms;
 use bela_categories::OrdMap;
 use bela_core::Expr;
+use pyo3::exceptions::PyValueError;
+use pyo3::prelude::*;
 
 use super::super::{Out, exprs, require};
 use super::{check, with_cat};

@@ -1,7 +1,7 @@
 //! Mechanical Python views of portable engine report handles.
 
-use pyo3::{exceptions::PyTypeError, prelude::*};
 use bela_native::{Ctx, Value, payload, report_transport};
+use pyo3::{exceptions::PyTypeError, prelude::*};
 
 fn field<'py>(
     py: Python<'py>,

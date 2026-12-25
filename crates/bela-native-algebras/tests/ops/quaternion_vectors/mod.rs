@@ -6,8 +6,8 @@ use super::quaternion_wrappers11::global;
 use crate::object::{attr, base};
 use crate::op::{Op, Ty, pos};
 use crate::{Args, Ctx, MatrixClass, Result, Value};
-use std::sync::Arc;
 use bela_core::Error;
 pub use bela_native_algebras::ops::quaternion_vectors::*;
+use std::sync::Arc;
 
 mod tests;

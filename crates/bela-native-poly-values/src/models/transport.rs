@@ -7,9 +7,9 @@ use crate::payload::{
 };
 use crate::value_policy as policy;
 use crate::{Element, PolyValue};
-use std::sync::Arc;
 use bela_core::Integer;
 use bela_polytools::prelude::DomainsContext;
+use std::sync::Arc;
 
 pub trait ValueExt {
     /// A SymPy `Poly` (or `PurePoly`) in its native representation: the

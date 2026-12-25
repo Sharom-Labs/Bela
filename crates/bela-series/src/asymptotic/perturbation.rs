@@ -1,8 +1,8 @@
 //! Exact, formal regular perturbation. A cut certifies a vanishing residual
 //! through its last order, not convergence or a finite-parameter error.
+use bela_core::{Error, Result};
 use num_rational::BigRational as Q;
 use num_traits::{One, Zero};
-use bela_core::{Error, Result};
 
 const MAX_ORDER: usize = 32;
 

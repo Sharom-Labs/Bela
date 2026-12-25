@@ -2,11 +2,11 @@
 //! `sympy.core.symbol` (`bela_core::symbol_names`), and the `Dummy`
 //! counter.
 
+use bela_core::{Expr, symbol_names};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::sync::PyOnceLock;
 use pyo3::types::{PyDict, PyList, PyString, PyTuple};
-use bela_core::{Expr, symbol_names};
 
 use super::super::classes;
 use super::super::core_attr;

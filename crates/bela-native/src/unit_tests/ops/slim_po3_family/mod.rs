@@ -201,8 +201,8 @@ fn source_reducer_keeps_dictionary_size_changed_failure() {
 #[test]
 fn mathematical_snapshots_keep_the_exact_source_parent() {
     use crate::ops::polys::{parents, ring_general14};
-    use std::sync::Arc;
     use bela_polys::{domain::Coef, rings::SPoly};
+    use std::sync::Arc;
     let c = Ctx::new(Context::global(), &NativeHost);
     let first = ring(&c, "x");
     let second = ring(&c, "x");
@@ -410,8 +410,8 @@ fn native_source_gcd_calls_an_instance_override_before_decoding_the_operand() {
 fn snapshot_publication_materializes_source_elements_and_container_children() {
     use crate::elements::publication;
     use crate::ops::polys::{ring_general14, sparse_element_general14};
-    use std::sync::Arc;
     use bela_polys::{domain::Coef, rings::SPoly};
+    use std::sync::Arc;
     let c = Ctx::new(Context::global(), &NativeHost);
     let parent = ring(&c, "x");
     let core = ring_general14::snapshot(&c, &parent).unwrap().unwrap();
@@ -452,8 +452,8 @@ fn snapshot_publication_resolves_the_live_parent_builder() {
     use crate::object::callable;
     use crate::op::{Ty, pos};
     use crate::ops::polys::ring_general14;
-    use std::sync::Arc;
     use bela_polys::{domain::Coef, rings::SPoly};
+    use std::sync::Arc;
     static BUILDER: Op = Op::function(
         "test_po3_projection_builder",
         "test.po3.projection_builder",
@@ -487,11 +487,11 @@ fn snapshot_publication_resolves_the_live_parent_builder() {
 #[test]
 fn polynomial_publication_keeps_backend_term_insertion_order() {
     use crate::elements::publication::polynomial_entries;
-    use std::sync::Arc;
     use bela_polys::{
         domain::Coef,
         rings::{PolyRing, SPoly},
     };
+    use std::sync::Arc;
     let core = PolyRing::new(
         vec![bela_polys::rings::Gen(Arc::new(
             bela_polys::rings::NamedGen("x".into()),

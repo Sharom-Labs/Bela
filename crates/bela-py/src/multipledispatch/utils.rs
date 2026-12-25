@@ -1,12 +1,12 @@
 //! `sympy_bela._sympy_bela.multipledispatch.utils`: union-type expansion,
 //! topological sort and grouping.
 
-use pyo3::exceptions::PyValueError;
-use pyo3::prelude::*;
-use pyo3::types::{PyDict, PyList, PyTuple};
 use bela_multipledispatch::expand::Entry;
 use bela_multipledispatch::expand::expand;
 use bela_multipledispatch::toposort::toposort;
+use pyo3::exceptions::PyValueError;
+use pyo3::prelude::*;
+use pyo3::types::{PyDict, PyList, PyTuple};
 
 /// The signatures a signature with union entries (tuples of types)
 /// stands for, the first entry varying fastest.

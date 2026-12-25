@@ -1,14 +1,14 @@
 //! `FracElement`: a rational function `numer/denom`. The numerator and
 //! denominator are `PolyElement` objects, shared as SymPy shares them.
 
+use bela_polys::domain::{Coef, Dom};
+use bela_polys::fields::SFrac;
+use bela_polys::rings::SPoly;
 use pyo3::IntoPyObjectExt;
 use pyo3::basic::CompareOp;
 use pyo3::exceptions::{PyValueError, PyZeroDivisionError};
 use pyo3::prelude::*;
 use pyo3::types::PyTuple;
-use bela_polys::domain::{Coef, Dom};
-use bela_polys::fields::SFrac;
-use bela_polys::rings::SPoly;
 
 use super::field::{PyFracField, field_obj};
 use super::ops;

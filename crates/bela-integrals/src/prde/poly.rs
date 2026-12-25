@@ -340,10 +340,7 @@ pub fn param_poly_risch_de(
             "non-linear and hypertangent cases have not yet been implemented",
         ));
     }
-    let mut alpha = c.poly_per(
-        a,
-        bela_polys::densebasic::dmp_one(a.gens.len() - 1, &a.dom),
-    );
+    let mut alpha = c.poly_per(a, bela_polys::densebasic::dmp_one(a.gens.len() - 1, &a.dom));
     let zero = c.poly_per(a, bela_polys::densebasic::dmp_zero(a.gens.len() - 1));
     let mut beta = vec![zero; m];
     let (mut a, mut b, mut q, mut n) = (a.clone(), b.clone(), q.to_vec(), n.clone());

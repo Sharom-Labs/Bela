@@ -2,19 +2,19 @@
 //! `docs/design/general-capabilities.md`): real CPython lists and dicts as
 //! Hosted stores, export of native components, and the runtime lease.
 //! Binding glue only: every rule lives in `bela_native::object`.
-use std::mem::ManuallyDrop;
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 #[allow(unused_imports)]
 use bela_native_polys::ValueExt as _;
 #[allow(unused_imports)]
 use bela_native_polys::{CtxPolysExt as _, HostPolysExt as _, ValueExt as _};
+use std::mem::ManuallyDrop;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
-use pyo3::prelude::*;
-use pyo3::types::{PyDict, PyList};
 use bela_native::object::class::ClassSpec;
 use bela_native::object::{dict, export, list};
 use bela_native::{NativeError, Result, Value};
+use pyo3::prelude::*;
+use pyo3::types::{PyDict, PyList};
 
 use super::host::py_err;
 use super::{PyHost, class_identity, classes, convert, to_value};

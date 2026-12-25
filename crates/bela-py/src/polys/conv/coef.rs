@@ -13,12 +13,12 @@ use bela_polytools::prelude::*;
 use std::cell::RefCell;
 use std::sync::Arc;
 
-use num_rational::BigRational;
-use pyo3::prelude::*;
-use pyo3::types::{PyBool, PyInt};
 use bela_polys::domain::{Coef, Dom};
 use bela_polys::fields::SFrac;
 use bela_polys::rings::SPoly;
+use num_rational::BigRational;
+use pyo3::prelude::*;
+use pyo3::types::{PyBool, PyInt};
 
 use crate::polys::domains::convert as dc;
 use crate::polys::domains::elements::ModInt;

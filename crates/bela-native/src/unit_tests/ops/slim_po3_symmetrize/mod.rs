@@ -100,11 +100,11 @@ fn source_symmetrization_observes_the_copy_result_parent_before_arity() {
 
 #[test]
 fn intrinsic_symmetrization_keeps_named_generator_carriers() {
-    use std::sync::Arc;
     use bela_polys::{
         domain::{Coef, Dom},
         rings::{Gen, PolyRing, SPoly},
     };
+    use std::sync::Arc;
     let c = Ctx::new(Context::global(), &NativeHost);
     let parent = PolyRing::new(
         vec![

@@ -1,8 +1,8 @@
 //! Projection in the world frame. The projection memo is local to an
 //! operation, so a shared vector DAG does not become a tree of scalar work.
 use super::*;
-use std::collections::HashMap;
 use bela_core::matrix_data::Matrix;
+use std::collections::HashMap;
 
 pub(super) const MAX_ENTRIES: usize = 1_048_576;
 

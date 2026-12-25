@@ -1,6 +1,6 @@
+use bela_ball::{Ball, Dyadic, Error, Int, MAX_BITS, Precision, Truth};
 use num_rational::BigRational as Q;
 use proptest::prelude::*;
-use bela_ball::{Ball, Dyadic, Error, Int, MAX_BITS, Precision, Truth};
 
 fn p(bits: u32) -> Precision {
     Precision::new(bits).unwrap()

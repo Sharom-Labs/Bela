@@ -85,7 +85,11 @@ fn mdargs_of(mdargs: &Bound<'_, PyTuple>) -> PyResult<Vec<MdArg>> {
 /// SymPy's `vectorize(*mdargs)`: a decorator applying a scalar function to
 /// every element of the (nested) structures passed at the given positions
 /// or keywords.
-#[pyclass(frozen, module = "sympy_bela.core.multidimensional", name = "vectorize")]
+#[pyclass(
+    frozen,
+    module = "sympy_bela.core.multidimensional",
+    name = "vectorize"
+)]
 struct Vectorize {
     mdargs: Vec<MdArg>,
 }

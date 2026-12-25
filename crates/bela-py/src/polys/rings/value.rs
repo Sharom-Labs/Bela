@@ -1,9 +1,4 @@
 //! Runtime projections of engine-owned sparse coefficient storage.
-use pyo3::prelude::*;
-use std::{
-    ops::{Deref, DerefMut},
-    sync::{Arc, MutexGuard},
-};
 use bela_native::{
     ops::polys::{
         element_state::{self, Owner, Storage},
@@ -14,6 +9,11 @@ use bela_native::{
 use bela_polys::{
     domain::{Coef, Dom},
     rings::{PolyRing, SPoly, big::BigPoly},
+};
+use pyo3::prelude::*;
+use std::{
+    ops::{Deref, DerefMut},
+    sync::{Arc, MutexGuard},
 };
 
 pub enum PolyData {

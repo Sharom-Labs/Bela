@@ -281,43 +281,47 @@ pub(in super::super) use methods_4;
 
 macro_rules! methods_5 {
     () => {
-    fn is_runtime_object(&self, v: &Value, class: &str) -> Result<bool, NativeError> {
-        if let Value::RuntimeObject(o) = v {
-            return Ok(o.class == class);
+        fn is_runtime_object(&self, v: &Value, class: &str) -> Result<bool, NativeError> {
+            if let Value::RuntimeObject(o) = v {
+                return Ok(o.class == class);
+            }
+            super::runtime_objects::is_instance(&self.obj(v)?, class).map_err(py_err)
         }
-        super::runtime_objects::is_instance(&self.obj(v)?, class).map_err(py_err)
-    }
-    fn object_snapshot(
-        &self,
-        v: &Value,
-        class: &str,
-    ) -> Result<Option<std::sync::Arc<bela_native::runtime_object::RuntimeObject>>, NativeError>
-    {
-        if let Value::RuntimeObject(o) = v {
-            return Ok((o.class == class).then(|| o.clone()));
+        fn object_snapshot(
+            &self,
+            v: &Value,
+            class: &str,
+        ) -> Result<Option<std::sync::Arc<bela_native::runtime_object::RuntimeObject>>, NativeError>
+        {
+            if let Value::RuntimeObject(o) = v {
+                return Ok((o.class == class).then(|| o.clone()));
+            }
+            super::runtime_objects::snapshot(&self.obj(v)?, class).map_err(py_err)
         }
-        super::runtime_objects::snapshot(&self.obj(v)?, class).map_err(py_err)
-    }
 
-    fn borrow_attr(&self, v: &Value, name: &str) -> Result<Value, NativeError> {
-        let object = self.obj(v)?;
-        let field = crate::polys::agca::stored_field(&object, name)
-            .unwrap_or_else(|| object.getattr(self.name(name)))
-            .map_err(py_err)?;
-        Ok(super::free_groups::raw(field))
-    }
-    fn optional_attribute(&self, value: &Value, name: &str) -> Result<Option<Value>, NativeError> {
-        let object = self.obj(value)?;
-        // PyObject_GetOptionalAttr: an absent attribute is None without an
-        // AttributeError being built (other errors still propagate).
-        match crate::attr::getattr_opt(&object, &self.name(name)) {
-            Ok(field) => Ok(field.map(super::free_groups::raw)),
-            Err(error) => Err(py_err(error)),
+        fn borrow_attr(&self, v: &Value, name: &str) -> Result<Value, NativeError> {
+            let object = self.obj(v)?;
+            let field = crate::polys::agca::stored_field(&object, name)
+                .unwrap_or_else(|| object.getattr(self.name(name)))
+                .map_err(py_err)?;
+            Ok(super::free_groups::raw(field))
         }
-    }
-    fn get_attr(&self, v: &Value, name: &str) -> Result<Value, NativeError> {
-        dispatch::get_attr(self, v, name)
-    }
+        fn optional_attribute(
+            &self,
+            value: &Value,
+            name: &str,
+        ) -> Result<Option<Value>, NativeError> {
+            let object = self.obj(value)?;
+            // PyObject_GetOptionalAttr: an absent attribute is None without an
+            // AttributeError being built (other errors still propagate).
+            match crate::attr::getattr_opt(&object, &self.name(name)) {
+                Ok(field) => Ok(field.map(super::free_groups::raw)),
+                Err(error) => Err(py_err(error)),
+            }
+        }
+        fn get_attr(&self, v: &Value, name: &str) -> Result<Value, NativeError> {
+            dispatch::get_attr(self, v, name)
+        }
     };
 }
 

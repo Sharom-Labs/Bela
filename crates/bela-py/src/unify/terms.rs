@@ -2,8 +2,8 @@
 //! applied to args, and the wild tokens `Variable` and `CondVariable`.
 
 use crate::native::convert::retained_value as raw;
-use pyo3::prelude::*;
 use bela_native::ops::terms_policy as policy;
+use pyo3::prelude::*;
 
 fn fields(py: Python<'_>, values: &[&Py<PyAny>]) -> Vec<bela_native::Value> {
     values.iter().map(|value| raw(value.bind(py))).collect()

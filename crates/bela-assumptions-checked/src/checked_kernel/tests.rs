@@ -1,8 +1,8 @@
 use super::context::*;
 use super::facts::*;
 use super::proof::*;
-use std::sync::Arc;
 use bela_core::expr::Context;
+use std::sync::Arc;
 
 use Property::*;
 use Sign::{Negative as N, Positive as P};

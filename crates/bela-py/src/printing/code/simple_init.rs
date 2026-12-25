@@ -5,12 +5,12 @@
 use std::collections::HashMap;
 use std::sync::Mutex;
 
-use pyo3::prelude::*;
-use pyo3::types::{PyDict, PyFrozenSet, PySet, PyType};
 use bela_code_printing::code;
 use bela_code_printing::code::Class;
 use bela_code_printing::code::Known;
 use bela_code_printing::code::SettingValue;
+use pyo3::prelude::*;
+use pyo3::types::{PyDict, PyFrozenSet, PySet, PyType};
 
 /// Whether the class's setup is plain data.
 pub(crate) fn handles(class: Class) -> bool {

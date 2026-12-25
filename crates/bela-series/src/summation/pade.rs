@@ -1,6 +1,4 @@
 //! Exact Padé matching over Q, with rational pole/zero isolation.
-use num_rational::BigRational as Q;
-use num_traits::{One, Zero};
 use bela_core::{Error, Result};
 use bela_polys::{
     densearith::dup_exquo,
@@ -9,6 +7,8 @@ use bela_polys::{
     sqfreetools::dup_sqf_list,
 };
 use bela_polys_roots::dup_isolate_all_roots_sqf;
+use num_rational::BigRational as Q;
+use num_traits::{One, Zero};
 
 #[derive(Debug)]
 pub struct Pade {

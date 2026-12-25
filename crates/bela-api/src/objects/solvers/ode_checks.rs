@@ -4,9 +4,9 @@ use crate::objects::{Value, indexing, to_expr};
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::{Context, Error, Expr, Node, Result};
-use num_traits::ToPrimitive;
 use bela_solvers::ode_contract::CheckOut;
 use bela_solvers::ode_contract::service;
+use num_traits::ToPrimitive;
 
 fn expr(c: &Context, value: &Value) -> Result<Expr> {
     to_expr(c, value)?.ok_or_else(|| Error::Sympify("SympifyError: None".into()))

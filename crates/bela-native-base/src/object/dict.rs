@@ -51,10 +51,7 @@ pub trait HostMap: Send + Sync + std::fmt::Debug {
     /// One builtin dictionary lookup, distinguishing absence from a stored
     /// None without translating/catching a caller's KeyError.
     fn get_optional(&self, _key: &Value) -> Result<Option<Value>> {
-        Err(
-            bela_core::Error::Unsupported("optional dictionary lookup on this store".into())
-                .into(),
-        )
+        Err(bela_core::Error::Unsupported("optional dictionary lookup on this store".into()).into())
     }
     fn pop(&self, key: &Value, default: Option<Value>) -> Result<Value>;
     fn popitem(&self, last: bool) -> Result<(Value, Value)>;

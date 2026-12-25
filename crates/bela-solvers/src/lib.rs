@@ -20,9 +20,9 @@ pub mod checksol;
 pub mod diophantine;
 mod install;
 pub mod linsolve;
-pub mod nonlinsolve;
 #[doc(hidden)]
 pub mod native_system;
+pub mod nonlinsolve;
 pub mod nsolve;
 #[doc(hidden)]
 pub mod ode_contract;

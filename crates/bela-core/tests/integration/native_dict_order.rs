@@ -1,9 +1,9 @@
 //! Ordered views are private metadata, not equality or Basic arguments.
-use std::hash::{Hash, Hasher};
 use bela_core::{
     Context,
     containers::{dict, dict_ordered_pairs},
 };
+use std::hash::{Hash, Hasher};
 
 fn hash(e: &bela_core::Expr) -> u64 {
     let mut hasher = std::collections::hash_map::DefaultHasher::new();

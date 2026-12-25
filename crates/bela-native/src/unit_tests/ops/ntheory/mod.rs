@@ -7,14 +7,14 @@ use crate::context::Ctx;
 use crate::error::{NativeError, Result};
 use crate::op::{Lit, Op, Ty, opt, pos};
 use crate::value::Value;
-use num_bigint::BigInt;
-use num_integer::Integer as _;
-use num_traits::{FromPrimitive, One, Signed, ToPrimitive, Zero};
 use bela_core::{Error, Integer, Number};
 pub use bela_native_ntheory::ops::ntheory::*;
 use bela_ntheory::factor as nf;
 use bela_ntheory::generate as ng;
 use bela_ntheory::primetest as nt;
 use bela_ntheory::residue as nr;
+use num_bigint::BigInt;
+use num_integer::Integer as _;
+use num_traits::{FromPrimitive, One, Signed, ToPrimitive, Zero};
 
 pub mod sieve;

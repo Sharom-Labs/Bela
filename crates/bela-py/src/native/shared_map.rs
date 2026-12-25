@@ -1,12 +1,12 @@
 //! Live Python mapping views over native storage, not dictionary snapshots.
 use super::host::PyHost;
-use pyo3::{
-    prelude::*,
-    types::{PyDict, PyList, PyTuple},
-};
 use bela_native::{
     Value,
     shared_map::{self, State},
+};
+use pyo3::{
+    prelude::*,
+    types::{PyDict, PyList, PyTuple},
 };
 #[pyclass(name = "_SharedMap", module = "sympy_bela._sympy_bela", weakref)]
 pub(crate) struct Mapping {

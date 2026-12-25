@@ -1,6 +1,6 @@
 //! Mechanical Python transport for the native set carrier.
-use pyo3::{prelude::*, types::PyType};
 use bela_native::{Value, ops::native_sets::NATIVE_SET};
+use pyo3::{prelude::*, types::PyType};
 
 use super::PyCodec;
 

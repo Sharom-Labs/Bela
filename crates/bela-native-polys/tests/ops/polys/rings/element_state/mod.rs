@@ -7,12 +7,12 @@ use crate::{
     Result, Value,
     shared::{Shared, SharedObject, WeakObject},
 };
-use std::sync::Arc;
 use bela_core::Error;
 pub use bela_native_polys::ops::polys::element_state::*;
 #[allow(unused_imports)]
 use bela_native_polys::{CtxPolysExt as _, HostPolysExt as _, ValueExt as _};
 use bela_polys::domain::{Coef, Dom};
+use std::sync::Arc;
 
 #[path = "tests.rs"]
 mod tests;

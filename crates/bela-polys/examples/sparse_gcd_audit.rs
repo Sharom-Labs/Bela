@@ -1,8 +1,8 @@
 //! Profile the shared native engine leaf or the general cofactors entry.
 //! Run with `leaf|cofactors`, number of variables, degree per variable, seed.
-use std::time::Instant;
 use bela_polys::domain::{Coef, Dom};
 use bela_polys::rings::{Gen, PolyRing, SPoly, heugcd};
+use std::time::Instant;
 
 fn random(ring: &std::sync::Arc<PolyRing>, state: &mut u64, degree: usize) -> SPoly {
     let mut next = || {

@@ -1,18 +1,18 @@
 //! `sympy.polys.puiseux`: `PuiseuxRing` and `PuiseuxPoly` over
 //! `bela_polys::puiseux`.
 
-use std::sync::Arc;
 #[allow(unused_imports)]
 use bela_native_polys::{CtxPolysExt as _, HostPolysExt as _, ValueExt as _};
+use std::sync::Arc;
 
+use bela_polys::domain::Dom;
+use bela_polys::puiseux::{PuiseuxPoly, Q, QMonom};
+use bela_polys::rings::PolyRing;
 use num_rational::BigRational;
 use pyo3::IntoPyObjectExt;
 use pyo3::exceptions::{PyKeyError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyList, PyTuple};
-use bela_polys::domain::Dom;
-use bela_polys::puiseux::{PuiseuxPoly, Q, QMonom};
-use bela_polys::rings::PolyRing;
 
 use crate::polys::conv::{coef_out, dom_to_py};
 use crate::polys::domains::mpq::Mpq;
@@ -34,7 +34,11 @@ pub struct PyPuiseuxRing {
 }
 
 /// A Puiseux polynomial (SymPy's `PuiseuxPoly`).
-#[pyclass(frozen, name = "PuiseuxPoly", module = "sympy_bela._sympy_bela.polys.puiseux")]
+#[pyclass(
+    frozen,
+    name = "PuiseuxPoly",
+    module = "sympy_bela._sympy_bela.polys.puiseux"
+)]
 pub struct PyPuiseuxPoly {
     pub p: PuiseuxPoly,
     pub ring: Py<PyPuiseuxRing>,

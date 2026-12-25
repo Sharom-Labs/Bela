@@ -6,12 +6,12 @@ use crate::object::{attr, slot};
 use crate::{Arith, Ctx, NativeHost, Value};
 #[allow(unused_imports)]
 use crate::{CtxPolysExt as _, HostPolysExt as _, ValueExt as _};
-use std::sync::Arc;
 use bela_core::Context;
 use bela_polys::{
     domain::{Coef, Dom},
     rings::{Gen, PolyRing, SPoly},
 };
+use std::sync::Arc;
 fn binary(c: &Ctx<'_>, op: Arith, a: &Value, b: &Value) -> Value {
     crate::raw_ops::binary(c, op, a, b).unwrap()
 }

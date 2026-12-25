@@ -7,13 +7,13 @@ use bela_polytools::prelude::*;
 
 use std::sync::Arc;
 
+use bela_core::Expr;
+use bela_core::bela_mp::Mpf;
+use bela_polys::domain::{Coef, Dom};
 use num_bigint::BigInt;
 use num_rational::BigRational;
 use pyo3::prelude::*;
 use pyo3::types::{PyBool, PyComplex, PyFloat, PyInt, PyTuple};
-use bela_core::Expr;
-use bela_core::bela_mp::Mpf;
-use bela_polys::domain::{Coef, Dom};
 
 use super::elements::{Expression, ExtElem, Gaussian, ModInt, alg_element, alg_rep};
 use super::errors::coercion_failed;
@@ -380,11 +380,8 @@ pub(crate) fn convert(obj: &Bound<'_, PyAny>, k: &Dom) -> PyResult<Coef> {
         return convert_from(obj, k, &Dom::ZZ);
     }
     if let Ok(f) = obj.cast::<PyFloat>() {
-        let x = bela_core::bela_mp::mpf::from_float(
-            f.value(),
-            53,
-            bela_core::bela_mp::Rnd::Nearest,
-        );
+        let x =
+            bela_core::bela_mp::mpf::from_float(f.value(), 53, bela_core::bela_mp::Rnd::Nearest);
         let rr = Dom::RR(53);
         let elem = make_mpf(py, &x, 53)?;
         return convert_from(&elem, k, &rr);

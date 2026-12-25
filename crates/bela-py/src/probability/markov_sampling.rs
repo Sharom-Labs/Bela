@@ -3,11 +3,11 @@
 //! existing finite-RV sampling API (optional backend).
 use super::done;
 use crate::{Out, ctx, require};
-use pyo3::prelude::*;
-use pyo3::types::{PyDict, PyList};
 use bela_core::Expr;
 #[allow(unused_imports)]
 use bela_stats::prelude::*;
+use pyo3::prelude::*;
+use pyo3::types::{PyDict, PyList};
 
 #[pyclass(module = "sympy_bela._sympy_bela.stats")]
 pub(super) struct MarkovSample {

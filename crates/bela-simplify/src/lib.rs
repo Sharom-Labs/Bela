@@ -20,9 +20,9 @@
 // The kernel's items keep their `crate::` paths in the moved code.
 #[allow(unused_imports)]
 use bela_core::*;
-pub mod prelude;
 pub mod native_expand;
 pub mod native_split;
+pub mod prelude;
 pub mod settings;
 
 pub mod fu;

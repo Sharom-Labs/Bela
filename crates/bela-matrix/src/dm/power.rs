@@ -20,13 +20,13 @@ use crate::prelude::*;
 use super::super::{MResult, Matrix};
 use crate::expr::{Expr, Node, Special};
 use crate::number::Number;
+use bela_polys::domain::{Coef, Dom};
+use bela_polys::rings::{PolyRing, SPoly};
+use bela_polytools::poly::gen_expr;
 use num_bigint::BigInt;
 use num_rational::BigRational;
 use num_traits::{One, Zero};
 use std::sync::Arc;
-use bela_polys::domain::{Coef, Dom};
-use bela_polys::rings::{PolyRing, SPoly};
-use bela_polytools::poly::gen_expr;
 
 #[cfg(test)]
 mod tests;

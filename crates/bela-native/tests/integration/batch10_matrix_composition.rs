@@ -1,12 +1,12 @@
-use std::sync::Arc;
 use bela_core::Context;
 use bela_native::indexed::item;
 use bela_native::{self as native, Ctx, Host, NativeHost, Value};
 use bela_native_matrix_support::{self as matrix_owner, MatrixClass, MatrixHost};
+use std::sync::Arc;
 #[test]
 fn matrix_slices_use_shared_normalization_and_extraction() {
-    use native::shared::Shared;
     use bela_core::matrix_data::{Matrix, MatrixStorage};
+    use native::shared::Shared;
     let c = Ctx::new(Context::global(), &NativeHost);
     let matrix = Matrix::new(3, 1, vec![c.core.one(), c.core.int(2), c.core.int(3)]);
     let carriers = [
@@ -56,8 +56,8 @@ fn matrix_slices_use_shared_normalization_and_extraction() {
 }
 #[test]
 fn explicit_matrix_carriers_share_core_equality() {
-    use native::shared::Shared;
     use bela_core::matrix_data::{Matrix, MatrixStorage};
+    use native::shared::Shared;
 
     let core = Context::new();
     let zero = Matrix::zeros(&core, 3, 1);

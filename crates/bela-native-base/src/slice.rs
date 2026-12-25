@@ -1,8 +1,8 @@
 //! Runtime slice data and CPython's arbitrary-precision index normalization.
 use crate::{Ctx, Result, Value};
+use bela_core::Error;
 use num_bigint::BigInt;
 use num_traits::{Signed, Zero};
-use bela_core::Error;
 
 #[derive(Clone, Debug)]
 pub struct Slice {

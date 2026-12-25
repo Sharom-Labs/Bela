@@ -4,8 +4,8 @@ use crate::value_hash::hash_value;
 #[allow(unused_imports)]
 use crate::{CtxPolysExt as _, HostPolysExt as _, ValueExt as _};
 use crate::{NativeError, Result, Value};
-use std::hash::{Hash, Hasher};
 use bela_core::python_hash::tuple_hash_values;
+use std::hash::{Hash, Hasher};
 pub fn domain(domain: &bela_polys::domain::Dom) -> i64 {
     use bela_polys::domain::Dom;
     let kind = match domain {

@@ -1,9 +1,9 @@
 //! Built-in exceptions worded as the running interpreter words them (see
 //! `bela_core::cpython`).
 
+use bela_core::cpython;
 use pyo3::PyErr;
 use pyo3::exceptions::{PyMemoryError, PyOverflowError, PyValueError, PyZeroDivisionError};
-use bela_core::cpython;
 
 pub(crate) fn zero_division(message: &str) -> PyErr {
     PyZeroDivisionError::new_err(cpython::zero_division_message(message))

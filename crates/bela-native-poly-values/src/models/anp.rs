@@ -2,11 +2,11 @@
 use crate::dense_polynomial::DensePolynomialValue as Dense;
 use crate::value_policy::{perr, poly_error};
 use crate::{Result, Value, ValueExt};
-use std::sync::Arc;
 use bela_polys::densearith as da;
 use bela_polys::densebasic::{self as db, Dmp};
 use bela_polys::domain::{Coef, Dom};
 use bela_polys::euclidtools as eu;
+use std::sync::Arc;
 
 /// Immutable value: the reduced representative, the modulus and the domain.
 #[derive(Clone, Debug, PartialEq)]

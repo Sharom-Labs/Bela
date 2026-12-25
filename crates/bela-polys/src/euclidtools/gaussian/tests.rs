@@ -24,7 +24,10 @@ fn poly(raw: &Raw, u: usize) -> Dmp {
 }
 
 fn raw() -> impl Strategy<Value = Raw> {
-    prop::collection::vec(([0usize..3, 0usize..3], [-3i64..4, -3i64..4, 1i64..4]), 1..4)
+    prop::collection::vec(
+        ([0usize..3, 0usize..3], [-3i64..4, -3i64..4, 1i64..4]),
+        1..4,
+    )
 }
 
 proptest! {

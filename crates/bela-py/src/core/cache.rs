@@ -14,7 +14,12 @@ use pyo3::types::{PyCFunction, PyDict, PyString, PyTuple};
 static CACHES: Mutex<Vec<Py<PyAny>>> = Mutex::new(Vec::new());
 
 /// A function decorated with `cacheit`.
-#[pyclass(dict, frozen, module = "sympy_bela.core.cache", name = "cacheit_wrapper")]
+#[pyclass(
+    dict,
+    frozen,
+    module = "sympy_bela.core.cache",
+    name = "cacheit_wrapper"
+)]
 struct Cached {
     func: Py<PyAny>,
     cfunc: Py<PyAny>,

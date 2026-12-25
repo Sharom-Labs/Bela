@@ -3,9 +3,9 @@ use crate::{
     CompletenessCertificate as Cert,
     solutions::{bounded, rational},
 };
+use bela_core::{Expr, Node, Special};
 use num_rational::BigRational as Q;
 use num_traits::{One, Signed, Zero};
-use bela_core::{Expr, Node, Special};
 
 #[derive(Clone, PartialEq, Eq)]
 struct F(Q, Q);

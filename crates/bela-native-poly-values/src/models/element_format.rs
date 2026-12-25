@@ -1,7 +1,6 @@
 //! The existing textual forms of a coefficient, ring and domain matrix.
 use std::sync::Arc;
 
-use num_rational::BigRational;
 use bela_core::Expr;
 use bela_polys::{
     domain::{Coef, Dom},
@@ -9,6 +8,7 @@ use bela_polys::{
     rings::PolyRing,
 };
 use bela_polytools::prelude::DomainsContext as _;
+use num_rational::BigRational;
 
 use crate::{Element, Result, Value, ValueExt as _};
 
@@ -63,8 +63,7 @@ pub fn str(e: &Element) -> Result<String> {
                         .iter()
                         .map(|g| {
                             expr_str(
-                                &bela_core::Context::global()
-                                    .domain_to_sympy(&g[0], &q.ideal.ring),
+                                &bela_core::Context::global().domain_to_sympy(&g[0], &q.ideal.ring),
                             )
                         })
                         .collect::<Result<Vec<_>>>()?;

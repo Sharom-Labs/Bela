@@ -367,20 +367,20 @@ impl JordanContext for crate::Context {
             // exact binary coefficients, not denominator-limited rational
             // approximations which can invent repeated roots. Keep other
             // coefficient domains and their existing fallbacks intact.
-            let factorable =
-                if block.rows > 1 && matches!(poly.dom, bela_polys::domain::Dom::RR(_)) {
-                    let coefficients = self.poly_all_coeffs(&poly)?;
-                    coefficients.iter().all(|value| {
-                        crate::assume::ask(value, crate::assume::Fact::Finite) == Some(true)
-                    }) && crate::traverse::post_order(&coefficients)
-                        .iter()
-                        .all(|value| {
-                            !matches!(value.as_number(), Some(Number::Float(value))
+            let factorable = if block.rows > 1 && matches!(poly.dom, bela_polys::domain::Dom::RR(_))
+            {
+                let coefficients = self.poly_all_coeffs(&poly)?;
+                coefficients.iter().all(|value| {
+                    crate::assume::ask(value, crate::assume::Fact::Finite) == Some(true)
+                }) && crate::traverse::post_order(&coefficients)
+                    .iter()
+                    .all(|value| {
+                        !matches!(value.as_number(), Some(Number::Float(value))
                         if value.mpf().exp.abs().to_i64().is_none())
-                        })
-                } else {
-                    false
-                };
+                    })
+            } else {
+                false
+            };
             let factors = if factorable {
                 let factors = self.poly_numeric_real_factors(&poly)?;
                 let degree: usize = factors

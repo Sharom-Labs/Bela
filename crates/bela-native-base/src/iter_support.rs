@@ -20,7 +20,11 @@ pub fn sorted_by<T>(items: Vec<T>, mut lt: impl FnMut(&T, &T) -> Result<bool>) -
 }
 
 // Bounded Python assignment unpacking, including the one excess read.
-pub fn unpack(c: &crate::Ctx<'_>, value: &crate::Value, expected: usize) -> Result<Vec<crate::Value>> {
+pub fn unpack(
+    c: &crate::Ctx<'_>,
+    value: &crate::Value,
+    expected: usize,
+) -> Result<Vec<crate::Value>> {
     use bela_core::Error;
     let next = |it: &crate::Value| match it {
         crate::Value::Iter(f) => (f.lock().expect("iterator lock"))(),

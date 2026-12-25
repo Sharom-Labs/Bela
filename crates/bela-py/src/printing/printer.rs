@@ -2,11 +2,11 @@
 //! with the global settings of `init_printing`), the term order of sums,
 //! `printer_context` and the `print_function` decorator.
 
+use bela_core::display::order::compare_pretty;
 use pyo3::exceptions::{PyAssertionError, PyAttributeError, PyTypeError};
 use pyo3::intern;
 use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyList, PyTuple};
-use bela_core::display::order::compare_pretty;
 
 use super::classes;
 use super::native::{native_expr, overrides};

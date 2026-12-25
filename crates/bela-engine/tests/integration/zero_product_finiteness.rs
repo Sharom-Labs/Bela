@@ -2,12 +2,12 @@
 //! Construction skips that query for a factor whose `never_infinite` bit is
 //! set, so the bit must never be set where the full query answers False.
 
-use proptest::prelude::*;
-use proptest::test_runner::RngSeed;
 use bela_core::assume::{Fact, facts};
 use bela_core::display::srepr;
 use bela_core::traverse::post_order;
 use bela_core::{Context, Expr, Func, Special};
+use proptest::prelude::*;
+use proptest::test_runner::RngSeed;
 
 fn context() -> Context {
     bela_engine::install_all();

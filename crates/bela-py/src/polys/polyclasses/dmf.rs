@@ -1,9 +1,9 @@
 //! Legacy engine consumers bridge dense fractions through their public class.
 //! All construction, validation, cancellation and arithmetic are shared Ops.
 use crate::polys::conv::{Py2, dom_to_py};
-use pyo3::prelude::*;
 use bela_polys::densebasic::Dmp;
 use bela_polys::domain::Dom;
+use pyo3::prelude::*;
 type Obj<'py> = Bound<'py, PyAny>;
 
 pub(crate) fn class(py: Python<'_>) -> PyResult<Obj<'_>> {

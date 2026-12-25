@@ -5,11 +5,11 @@ use bela_polytools::prelude::*;
 
 use std::sync::Arc;
 
+use bela_polys::domain::{Coef, Dom, PolyError};
+use bela_polys::finext::{ExtRep, FinExtDom};
 use pyo3::exceptions::{PyNotImplementedError, PyTypeError, PyValueError, PyZeroDivisionError};
 use pyo3::prelude::*;
 use pyo3::types::PyInt;
-use bela_polys::domain::{Coef, Dom, PolyError};
-use bela_polys::finext::{ExtRep, FinExtDom};
 
 use super::super::convert;
 use super::super::errors::poly_error;

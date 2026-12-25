@@ -2,13 +2,13 @@
 //! No owner names, mathematical rules or argument parsing live in this adapter.
 use super::{PyHost, py_err};
 use crate::native as adapter;
-use pyo3::{
-    prelude::*,
-    types::{PyList, PyTuple},
-};
 use bela_native::{
     Result, Value,
     object::program::{Expr, Program, Statement},
+};
+use pyo3::{
+    prelude::*,
+    types::{PyList, PyTuple},
 };
 
 pub(super) fn run<'py>(

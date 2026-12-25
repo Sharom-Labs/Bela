@@ -1,9 +1,9 @@
 //! Integer power factorization uses FactorCache's validation even when the
 //! symbolic engine does not need to retain its factorization cache entries.
 
+use bela_ntheory::factor::{Hooks, Opts, factorint_with};
 use num_bigint::BigInt;
 use num_traits::One;
-use bela_ntheory::factor::{Hooks, Opts, factorint_with};
 
 use crate::number::Integer;
 

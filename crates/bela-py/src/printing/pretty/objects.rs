@@ -1,9 +1,9 @@
 //! Value adapters for shared pretty host-object and layout kernels.
 use super::form::from_py;
+use bela_printing::pretty::Pict;
 use pyo3::intern;
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
-use bela_printing::pretty::Pict;
 
 pub(crate) type Method =
     fn(&Bound<'_, PyAny>, &Bound<'_, PyAny>, Option<&Bound<'_, PyDict>>) -> PyResult<Pict>;

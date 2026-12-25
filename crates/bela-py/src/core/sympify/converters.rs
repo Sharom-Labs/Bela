@@ -4,10 +4,10 @@
 use std::collections::HashSet;
 use std::sync::Mutex;
 
+use bela_core::Special;
 use pyo3::exceptions::PyTypeError;
 use pyo3::sync::PyOnceLock;
 use pyo3::types::{PyComplex, PyInt, PyTuple, PyType};
-use bela_core::Special;
 
 use crate::core::core_attr;
 use crate::core::numbers::{float_from, float_tuple};

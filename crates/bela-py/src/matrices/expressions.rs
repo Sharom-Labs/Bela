@@ -1,14 +1,14 @@
 //! The matrix expression classes' methods (`sympy_bela.matrices.expressions`),
 //! each a call into `bela_matrices::expressions`.
 
-use pyo3::exceptions::PyValueError;
-use pyo3::prelude::*;
 use bela_core::Expr;
 use bela_core::matrix_node as immutable;
 use bela_matrices::expressions::MatClass;
 use bela_matrices::expressions::blockmatrix;
 use bela_matrices::expressions::matexpr;
 use bela_matrices::expressions::{self as mx};
+use pyo3::exceptions::PyValueError;
+use pyo3::prelude::*;
 
 use crate::{Out, ctx, err, require};
 

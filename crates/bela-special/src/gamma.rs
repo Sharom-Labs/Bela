@@ -333,7 +333,11 @@ impl GammaContextInternal for crate::Context {
         }
         // d, result = n - k, 1; for i in 1..k: d += 1; result *= d
         let kk = kv.to_i64()? as u64;
-        let limit = if n.as_number().is_some() { 20_000 } else { 1_000 };
+        let limit = if n.as_number().is_some() {
+            20_000
+        } else {
+            1_000
+        };
         if kk > limit {
             return None;
         }

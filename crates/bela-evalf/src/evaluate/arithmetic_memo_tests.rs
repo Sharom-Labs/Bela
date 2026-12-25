@@ -135,7 +135,14 @@ fn request_memo_of_function_values_matches_fresh_values_at_every_precision() {
     ];
     let _scope = ValuesScope::new();
     for point in &points {
-        for f in [Func::Asin, Func::Acos, Func::Atan, Func::Log, Func::Exp, Func::Sin] {
+        for f in [
+            Func::Asin,
+            Func::Acos,
+            Func::Atan,
+            Func::Log,
+            Func::Exp,
+            Func::Sin,
+        ] {
             // The second time at a precision comes from the memo.
             for prec in [14, 53, 113, 53, 14] {
                 let fresh = mpmath_call(f, std::slice::from_ref(point), prec);

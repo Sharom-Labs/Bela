@@ -1,9 +1,9 @@
 //! Preserve the original PyCFunction view of an inverse transformation.
 use super::PyR;
-use pyo3::prelude::*;
-use pyo3::types::{PyCFunction, PyDict, PyTuple};
 use bela_core::Expr;
 use bela_native::ops::slim_vc1_vector_systems as kernel;
+use pyo3::prelude::*;
+use pyo3::types::{PyCFunction, PyDict, PyTuple};
 
 pub(super) fn inverse_function<'py>(py: Python<'py>, system: Expr) -> PyR<'py> {
     let callable = PyCFunction::new_closure(

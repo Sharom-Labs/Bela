@@ -2,9 +2,9 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 
-use num_bigint::BigInt;
 use bela_polys::domain::PResult;
 use bela_polys::puiseux::Q;
+use num_bigint::BigInt;
 
 use super::basic::{
     check_series_var, div_int, get_constant_term, giant_steps, mul_xin, range_len, rs_is_puiseux,

@@ -1,10 +1,7 @@
 //! Text formatting of dense fraction payloads.
 use crate::{Result, Value, ValueExt as _};
 
-pub fn dense_value(
-    poly: &bela_polys::densebasic::Dmp,
-    domain: &bela_polys::domain::Dom,
-) -> Value {
+pub fn dense_value(poly: &bela_polys::densebasic::Dmp, domain: &bela_polys::domain::Dom) -> Value {
     use bela_polys::densebasic::Dmp;
     Value::List(match poly {
         Dmp::L(cs) => cs

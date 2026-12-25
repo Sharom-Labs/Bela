@@ -6,11 +6,11 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 
-use num_bigint::BigInt;
-use num_traits::{One, Zero};
 use bela_mp::mpc::{self as mc, Mpc};
 use bela_mp::mpf::{self as mp, Mpf, Rnd};
 use bela_polys::domain::{Coef, Dom};
+use num_bigint::BigInt;
+use num_traits::{One, Zero};
 
 use super::{Dup, Perm, gerr};
 use crate::error::Result;

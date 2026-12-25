@@ -93,8 +93,8 @@ fn intrinsic_puiseux_consumers_still_accept_private_kernel_values() {
 #[test]
 fn puiseux_snapshot_publication_preserves_repeated_leaf_identity() {
     use crate::ops::polys::{puiseux_general14, ring_series::PuiseuxValue};
-    use std::sync::Arc;
     use bela_native_polys::ops::slim_po3_puiseux_state::RING_CLASS;
+    use std::sync::Arc;
     let c = Ctx::new(Context::global(), &NativeHost);
     let parent = base::construct(
         &c,

@@ -5,10 +5,10 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 
+use bela_ntheory::factor::divisors;
 use num_integer::Integer as _;
 use num_rational::BigRational;
 use num_traits::{One as _, Signed as _, Zero as _};
-use bela_ntheory::factor::divisors;
 
 use super::classify::{DiopEq, DiopType, as_z, zexpr};
 use super::numbers::{Z, divisible, ilcm, rational_pq, remove_gcd, sgn, z};

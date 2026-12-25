@@ -10,13 +10,13 @@ pub mod diffext;
 pub struct ManualEvalPlan {
     pub compute: fn(&bela_core::Context, &Rule) -> bela_core::Result<bela_core::Expr>,
 }
-use std::sync::Arc;
 pub use bela_integrals::manual::Rule;
 use bela_native_base::payload::{
     Attempt, CapabilityRequest, CapabilitySpec, CopyMemo, CopyMode, Exposure, Payload, PayloadSpec,
     PayloadType, Render, ValueProtocols,
 };
 use bela_native_base::{Ctx, Result, Value};
+use std::sync::Arc;
 
 fn data(p: &Payload) -> &Rule {
     RULE.borrow(p)

@@ -3,10 +3,10 @@
 //! kernel's functions (`bela_native::ops::basic::rewrite`), the one
 //! implementation behind the table's `Basic.rewrite`.
 
-use pyo3::prelude::*;
-use pyo3::types::PyDict;
 use bela_native::Value;
 use bela_native::ops::basic::rewrite;
+use pyo3::prelude::*;
+use pyo3::types::PyDict;
 
 use crate::native::{to_value, value_to_py, with_ctx};
 

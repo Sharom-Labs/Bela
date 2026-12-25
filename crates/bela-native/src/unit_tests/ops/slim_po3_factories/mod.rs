@@ -45,8 +45,8 @@ fn source_factories_publish_the_coupled_records_and_keep_generator_parents() {
 fn source_injected_factories_pass_the_original_records_to_the_host() {
     use crate::ops::polys::rings;
     use crate::{Host, op::Kernel};
-    use std::cell::RefCell;
     use bela_native_polys::ops::slim_po3_factories as factory;
+    use std::cell::RefCell;
     #[derive(Default)]
     struct Namespace(RefCell<Vec<String>>, RefCell<Vec<Value>>);
     impl Host for Namespace {

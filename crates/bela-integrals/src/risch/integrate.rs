@@ -47,8 +47,7 @@ pub fn risch_integrate_separate(
     use bela_polytools::coefficient_domain::needs_coefficient_validation;
     use bela_polytools::coefficient_domain::validate_coefficient_algorithm;
     // bela correction: log(a**b) is not b*log(a) (see logpow.rs).
-    if extension.is_none() && !bela_polytools::coefficient_domain::coefficient_validation_active()
-    {
+    if extension.is_none() && !bela_polytools::coefficient_domain::coefficient_validation_active() {
         let held = super::logpow::log_power_constants(c, f, x)?;
         if !held.is_empty() {
             let map: crate::hash::ExprMap<Expr> = held

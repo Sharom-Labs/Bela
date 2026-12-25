@@ -11,11 +11,7 @@ use crate::expr::{Compound, Context, Expr, Node, Special};
 use crate::{Kwargs, arity, items};
 
 /// The names of this module, sorted.
-pub(crate) const NAMES: &[&str] = &[
-    "O",
-    "Order",
-    "separatevars",
-];
+pub(crate) const NAMES: &[&str] = &["O", "Order", "separatevars"];
 
 fn truthy(e: &Expr) -> bool {
     !(e.is_zero() || matches!(e.node(), Node::Special(Special::False)))

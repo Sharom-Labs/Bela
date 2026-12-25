@@ -2,12 +2,12 @@
 //! included, integration, shifts and transforms, series reversion, and the
 //! norms over an algebraic field.
 
-use pyo3::IntoPyObjectExt;
-use pyo3::prelude::*;
 use bela_polys::densebasic::Dmp;
 use bela_polys::densetools as dt;
 use bela_polys::domain::Dom;
 use bela_polys_factor::algfactor as af;
+use pyo3::IntoPyObjectExt;
+use pyo3::prelude::*;
 
 use super::dmp::{PyDMP, int_arg, tuple};
 use crate::polys::conv::{coef_in, coef_out};

@@ -11,12 +11,12 @@
 use std::cell::RefCell;
 use std::sync::atomic::Ordering::Relaxed;
 
-use pyo3::exceptions::PyValueError;
-use pyo3::prelude::*;
-use pyo3::types::{PyBool, PyDict, PyTuple, PyType};
 use bela_core::assume::Fact;
 use bela_core::opaque::{ClassSpec, NumOp, OpaqueClass, OpaqueDef, OpaqueKind, RichCmp, hooks};
 use bela_core::{Context, Expr, Node};
+use pyo3::exceptions::PyValueError;
+use pyo3::prelude::*;
+use pyo3::types::{PyBool, PyDict, PyTuple, PyType};
 
 use super::{
     Out, PyExpr, ctx, err, exprs, given_assumptions, new_instance, node_state, require, stash,
@@ -372,12 +372,7 @@ impl OpaqueDef for PyOpaqueDef {
         )
     }
 
-    fn multiply(
-        &self,
-        e: &Expr,
-        other: &Expr,
-        reflected: bool,
-    ) -> Option<bela_core::Result<Expr>> {
+    fn multiply(&self, e: &Expr, other: &Expr, reflected: bool) -> Option<bela_core::Result<Expr>> {
         Some(
             crate::host_attach(|py| -> PyResult<Expr> {
                 let value = Out(e.clone()).into_pyobject(py)?;

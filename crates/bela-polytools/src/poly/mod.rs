@@ -14,12 +14,12 @@ use crate::prelude::*;
 
 use crate::hash::ExprMap;
 
-use num_bigint::BigInt;
-use num_traits::Zero as _;
 use bela_polys::densebasic::{Dmp, dmp_from_dict, dmp_to_dict};
 use bela_polys::domain::{Coef, Dom, PolyError};
 use bela_polys::rings::{PolyRing, SPoly};
 use bela_polys::{euclidtools as eu, sqfreetools as sq};
+use num_bigint::BigInt;
+use num_traits::Zero as _;
 
 use crate::Result;
 use crate::display::to_str;

@@ -6,9 +6,9 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 
+use bela_polys::domain::{Coef, Dom, PolyError};
 use num_integer::Integer as _;
 use num_rational::BigRational;
-use bela_polys::domain::{Coef, Dom, PolyError};
 
 use crate::bridge::to_sympy;
 use crate::error::Result;

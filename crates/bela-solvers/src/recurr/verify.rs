@@ -4,11 +4,11 @@ use super::RecurrContextInternal as _;
 use crate::expr::{Func, Node, Special};
 use crate::number::Number;
 use crate::{Context, Expr, Result};
-use std::collections::{BTreeMap, BTreeSet};
 use bela_polys::domain::Dom;
 use bela_polytools::prelude::{
     PolyApiRepresentationContext as _, PolyFactorizationContext as _, PolyMoreContext as _,
 };
+use std::collections::{BTreeMap, BTreeSet};
 
 fn undefined(e: &Expr) -> bool {
     super::super::util::has_where(e, |x| {

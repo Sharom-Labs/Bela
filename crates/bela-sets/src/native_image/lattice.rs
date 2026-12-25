@@ -2,11 +2,11 @@
 //! `3*PositiveIntegers`): one canonical form per set, so that equal sets
 //! compare equal, and exact subset decisions between them.
 use crate::prelude::*;
+use bela_core::set_node::{is_neg_oo, is_oo, set_kind};
+use bela_core::{Compound, Context, Expr, Node, Number, Result};
 use num_bigint::BigInt;
 use num_rational::BigRational as Q;
 use num_traits::{One, Signed, Zero};
-use bela_core::set_node::{is_neg_oo, is_oo, set_kind};
-use bela_core::{Compound, Context, Expr, Node, Number, Result};
 
 /// Bound variables of native images are these fixed dummies, so that two
 /// images of the same map are structurally equal whatever the callback

@@ -1,8 +1,8 @@
 //! Independent certificates over QQ[x]. No calls to factor, resultant or sqf.
 use crate::{Verdict, admissible, gcd::div_rem, local, polynomial::Normalizer};
+use bela_core::{Expr, Node};
 use num_rational::BigRational as Q;
 use num_traits::{One, Signed, Zero};
-use bela_core::{Expr, Node};
 
 #[derive(Clone, Debug)]
 pub struct Factorization {

@@ -9,9 +9,9 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 #[allow(unused_imports)]
-use bela_simplify::prelude::*;
-#[allow(unused_imports)]
 use bela_polytools::prelude::*;
+#[allow(unused_imports)]
+use bela_simplify::prelude::*;
 
 use super::{first_order, illegal};
 use crate::assume::{Fact, facts};
@@ -133,15 +133,18 @@ fn single(c: &Context, f: &Expr, x: &Expr, n: usize) -> Result<Option<Found>> {
 fn by_parts(c: &Context, g: &Expr, x: &Expr, s: &Expr) -> Result<Option<Found>> {
     if !matches!(
         g.node(),
-        Node::Func(Func::Log | Func::Atan | Func::Acot | Func::Atanh | Func::Acoth, _)
+        Node::Func(
+            Func::Log | Func::Atan | Func::Acot | Func::Atanh | Func::Acoth,
+            _
+        )
     ) {
         return Ok(None);
     }
     let mut bounds = [None, None];
-    for (bound, (end, side)) in bounds
-        .iter_mut()
-        .zip([(c.zero(), "+"), (c.special(crate::expr::Special::Infinity), "-")])
-    {
+    for (bound, (end, side)) in bounds.iter_mut().zip([
+        (c.zero(), "+"),
+        (c.special(crate::expr::Special::Infinity), "-"),
+    ]) {
         let limit = c.limit(g, x, &end, side);
         crate::interrupt::check_work()?;
         let failed = crate::build::take_pending_error().is_some();
@@ -391,10 +394,7 @@ fn rational(c: &Context, h: &Expr, x: &Expr, s: &Expr, n: usize) -> Result<Optio
             // residue times -pi*cot(pi*s), and that has a finite derivative.
             let parts = principal_part(c, &p, &q, x, (z, 1))?;
             let turn = c.mul_(vec![c.pi(), t.clone()]);
-            sum.push(c.mul_(vec![
-                parts[0].clone(),
-                c.func_(Func::Cos, vec![turn]),
-            ]));
+            sum.push(c.mul_(vec![parts[0].clone(), c.func_(Func::Cos, vec![turn])]));
             continue;
         }
         // A pole on the path.
@@ -469,13 +469,7 @@ fn rational(c: &Context, h: &Expr, x: &Expr, s: &Expr, n: usize) -> Result<Optio
 
 /// The `n`-th derivative of `-pi*g(t)/sin(pi*t)` at an integer where `g`
 /// vanishes, from the power series of both.
-fn quotient_by_sine(
-    c: &Context,
-    g: &Expr,
-    t: &Expr,
-    at: &Expr,
-    n: usize,
-) -> Result<Option<Expr>> {
+fn quotient_by_sine(c: &Context, g: &Expr, t: &Expr, at: &Expr, n: usize) -> Result<Option<Expr>> {
     let mut d = g.clone();
     let mut series = vec![];
     let mut factorial = 1i64;
@@ -518,7 +512,11 @@ fn quotient_by_sine(
         }
         quotient.push(c.expand_(&c.add_(terms)));
     }
-    let sign = if facts(at).even() == Some(true) { -1 } else { 1 };
+    let sign = if facts(at).even() == Some(true) {
+        -1
+    } else {
+        1
+    };
     let factorial: i64 = (1..=n as i64).product();
     let value = c.mul_(vec![c.int(sign * factorial), quotient[n].clone()]);
     Ok(Some(c.expand_(&value)))
@@ -615,7 +613,11 @@ fn linear_power(c: &Context, h: &Expr, y: &Expr, s: &Expr, n: usize) -> Result<O
     let Some(by_q) = derivative_at(c, &transform, &q, &power, logarithms)? else {
         return Ok(None);
     };
-    let by_q = if logarithms % 2 == 1 { c.neg_(&by_q) } else { by_q };
+    let by_q = if logarithms % 2 == 1 {
+        c.neg_(&by_q)
+    } else {
+        by_q
+    };
     let Some(value) = derivative_at(c, &by_q, &t, s, n)? else {
         return Ok(None);
     };
@@ -693,10 +695,7 @@ fn exponential(c: &Context, g: &Expr, x: &Expr, s: &Expr, n: usize) -> Result<Op
     let mut sum = vec![];
     for (j, a) in whole.iter().enumerate().skip(1) {
         if !a.is_zero() {
-            sum.push(c.mul_(vec![
-                a.clone(),
-                c.pow_(&c.int(j as i64), &c.neg_(&t)),
-            ]));
+            sum.push(c.mul_(vec![a.clone(), c.pow_(&c.int(j as i64), &c.neg_(&t))]));
         }
     }
     for (r, k) in &poles {
@@ -719,10 +718,7 @@ fn exponential(c: &Context, g: &Expr, x: &Expr, s: &Expr, n: usize) -> Result<Op
             }
             let front = c.mul_(vec![a.clone(), c.pow_(&c.neg_(r), &c.int(-j))]);
             for (l, t) in rising.into_iter().enumerate() {
-                by_power[l] = c.add_(vec![
-                    by_power[l].clone(),
-                    c.mul_(vec![front.clone(), t]),
-                ]);
+                by_power[l] = c.add_(vec![by_power[l].clone(), c.mul_(vec![front.clone(), t])]);
             }
         }
         for (l, a) in by_power.into_iter().enumerate() {
@@ -760,7 +756,9 @@ fn in_exponential(c: &Context, g: &Expr, x: &Expr) -> Result<Option<(Expr, Expr,
     let mut found: Vec<(Expr, Expr, Expr)> = vec![];
     for e in crate::traverse::post_order(std::slice::from_ref(g)) {
         let (b, power) = c.as_base_exp(&e);
-        if has(&b, x) || !has(&power, x) || !matches!(e.node(), Node::Func(Func::Exp, _) | Node::Pow(_))
+        if has(&b, x)
+            || !has(&power, x)
+            || !matches!(e.node(), Node::Func(Func::Exp, _) | Node::Pow(_))
         {
             continue;
         }

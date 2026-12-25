@@ -1,9 +1,9 @@
 //! `sympy.ntheory.generate`.
 
 use crate::pyint::{Int, Ints};
+use bela_ntheory::generate as g;
 use num_bigint::BigInt;
 use pyo3::prelude::*;
-use bela_ntheory::generate as g;
 
 #[pyfunction]
 fn nt_primepi(py: Python<'_>, n: Int) -> PyResult<Ints<BigInt>> {

@@ -8,12 +8,12 @@ use crate::error::Result;
 use crate::object::{attr, base, dict, generator, iter, list, slot};
 use crate::op::{Op, Ty, pos};
 use crate::value::Value;
-use num_bigint::BigInt;
-use num_traits::{Signed, Zero};
 use bela_core::Error;
 pub use bela_native_polys::ops::polys::matrix_traversal17::*;
 #[allow(unused_imports)]
 use bela_native_polys::{CtxPolysExt as _, HostPolysExt as _, ValueExt as _};
+use num_bigint::BigInt;
+use num_traits::{Signed, Zero};
 
 #[path = "tests.rs"]
 mod tests;

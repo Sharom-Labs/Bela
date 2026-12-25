@@ -1,9 +1,9 @@
 //! Thin bindings to the native Mellin/Meijer integration engine.
 use super::super::{Out, ctx, err, require, take_callback_error};
-use pyo3::prelude::*;
 use bela_integrals::meijer::Rewrite;
 #[allow(unused_imports)]
 use bela_integrals::prelude::*;
+use pyo3::prelude::*;
 type Terms = Vec<(Py<PyAny>, Py<PyAny>, Out)>;
 fn term_output(py: Python<'_>, e: bela_core::Expr, literal: bool) -> PyResult<Py<PyAny>> {
     if literal {

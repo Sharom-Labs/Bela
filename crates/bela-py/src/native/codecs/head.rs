@@ -1,10 +1,10 @@
 //! Transports expression heads (`e.head`). Application, ordering, equality
 //! and display are the engine's (`bela_native::ops::structure`).
+use bela_native::ops::structure::head::{self, HEAD};
+use bela_native::{OPS, Value};
 use pyo3::prelude::*;
 use pyo3::pyclass::CompareOp;
 use pyo3::types::PyTuple;
-use bela_native::ops::structure::head::{self, HEAD};
-use bela_native::{OPS, Value};
 
 use super::PyCodec;
 

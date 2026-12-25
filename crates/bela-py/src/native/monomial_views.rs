@@ -1,14 +1,14 @@
 //! Monomial class/slot projection; constructor and arithmetic policy are native.
-use pyo3::{
-    prelude::*,
-    types::{PyDict, PyTuple, PyType},
-};
-use std::sync::Arc;
 use bela_native::{
     Value,
     class_identity::{CallerConstructor, Class, Constructor, Identity, Info, Metadata},
     ops::polys::monomial_objects as m,
 };
+use pyo3::{
+    prelude::*,
+    types::{PyDict, PyTuple, PyType},
+};
+use std::sync::Arc;
 struct ClassMetadata(Class);
 impl Metadata for ClassMetadata {
     fn info(&self) -> bela_native::Result<Info> {
@@ -45,7 +45,10 @@ impl CallerConstructor for Caller {
         .map_err(super::host::py_err)
     }
 }
-#[pyclass(name = "_MonomialState", module = "sympy_bela._sympy_bela.polys.monomials")]
+#[pyclass(
+    name = "_MonomialState",
+    module = "sympy_bela._sympy_bela.polys.monomials"
+)]
 pub(crate) struct View {
     pub state: m::State,
 }
@@ -242,7 +245,9 @@ pub(super) fn object(py: Python<'_>, state: m::State) -> PyResult<Bound<'_, PyAn
     let o = m::snapshot(&state).map_err(|e| super::error(py, e))?;
     let class = match o.class.and_then(|c| c.original().cloned()) {
         Some(class) => super::value_to_py(py, class, None)?,
-        None => py.import("sympy_bela.polys.monomials")?.getattr("Monomial")?,
+        None => py
+            .import("sympy_bela.polys.monomials")?
+            .getattr("Monomial")?,
     };
     let object = py
         .get_type::<pyo3::types::PyAny>()

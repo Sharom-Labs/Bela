@@ -1,6 +1,6 @@
-use std::sync::Arc;
 use bela_native_base::Value;
 use bela_native_ntheory_support::sieve;
+use std::sync::Arc;
 
 #[test]
 fn owner_sieve_keeps_the_original_arc_and_optional_builtin_name() {

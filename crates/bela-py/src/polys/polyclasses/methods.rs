@@ -1,10 +1,6 @@
 //! The methods of `DMP`, each a dense function of `bela-polys` on the
 //! representation.
 
-use pyo3::IntoPyObjectExt;
-use pyo3::exceptions::{PyTypeError, PyValueError};
-use pyo3::prelude::*;
-use pyo3::types::{PyDict, PyTuple};
 use bela_polys::densearith as da;
 use bela_polys::densebasic::{self as db, Dmp};
 use bela_polys::densetools as dt;
@@ -12,6 +8,10 @@ use bela_polys::domain::Coef;
 use bela_polys::euclidtools as eu;
 use bela_polys::sqfreetools as sq;
 use bela_polys_factor::factortools as ft;
+use pyo3::IntoPyObjectExt;
+use pyo3::exceptions::{PyTypeError, PyValueError};
+use pyo3::prelude::*;
+use pyo3::types::{PyDict, PyTuple};
 
 use super::dmp::{PyDMP, int_arg, tuple, var_arg};
 use crate::polys::conv::{Deg, Py2, coef_in, coef_out, dom_of, dom_to_py};

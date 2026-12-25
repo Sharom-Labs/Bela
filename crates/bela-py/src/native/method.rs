@@ -14,6 +14,7 @@ use std::ffi::{c_int, c_void};
 use std::mem::{offset_of, size_of};
 use std::ptr;
 
+use bela_native::{Arith, Fast, OPS};
 use pyo3::ffi;
 use pyo3::impl_::trampoline::{
     MethodDef, binaryfunc, descrgetfunc, fastcall_cfunction_with_keywords as fastcall,
@@ -21,7 +22,6 @@ use pyo3::impl_::trampoline::{
 use pyo3::prelude::*;
 use pyo3::sync::PyOnceLock;
 use pyo3::types::PyType;
-use bela_native::{Arith, Fast, OPS};
 
 /// The instance layout.
 #[repr(C)]

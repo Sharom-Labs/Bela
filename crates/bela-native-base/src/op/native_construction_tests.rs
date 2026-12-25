@@ -1,8 +1,8 @@
 use super::*;
-use std::cell::Cell;
 use bela_core::Context;
 use bela_core::build::memo::profile::Profile;
 use bela_core::build::memo::profile::current as current_profile;
+use std::cell::Cell;
 
 fn profile_value() -> Value {
     Value::str(match current_profile() {

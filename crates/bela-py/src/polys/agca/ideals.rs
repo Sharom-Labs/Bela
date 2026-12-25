@@ -1,7 +1,7 @@
 //! Transient mathematical ideal snapshots; public classes own general state.
+use bela_polys::{agca::Module, domain::Dom};
 use pyo3::prelude::*;
 use std::sync::Arc;
-use bela_polys::{agca::Module, domain::Dom};
 
 pub struct PyIdeal;
 impl PyIdeal {

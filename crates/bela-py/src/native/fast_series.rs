@@ -5,17 +5,17 @@ use crate::polys::{
     puiseux::{PyPuiseuxPoly, monom_out},
     rings::PyPolyElement,
 };
-use pyo3::{
-    IntoPyObjectExt, ffi,
-    prelude::*,
-    types::{PyCFunction, PyDict, PyList, PyTuple},
-};
 use bela_native::ops::polys::ring_series::{Borrowed, BorrowedSlots, TermView};
 use bela_polys::{
     puiseux::{PuiseuxPoly, Q},
     rings::SPoly,
 };
 use bela_polytools::ring_series::series::puiseux_as_expr;
+use pyo3::{
+    IntoPyObjectExt, ffi,
+    prelude::*,
+    types::{PyCFunction, PyDict, PyList, PyTuple},
+};
 
 fn poutput(py: Python<'_>, p: SPoly) -> PyResult<Py<PyAny>> {
     crate::take_callback_error()?;

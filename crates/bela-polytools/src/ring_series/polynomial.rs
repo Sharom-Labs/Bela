@@ -7,14 +7,14 @@ use crate::prelude::*;
 use super::series::{Series, ring_with};
 use crate::bridge::{big_poly_as_expr, gen_expr, poly_as_expr, ring_from_expr};
 use crate::expr::Expr;
-use num_bigint::BigInt;
-use num_traits::ToPrimitive as _;
-use std::borrow::Cow;
-use std::sync::Arc;
 use bela_polys::domain::{Coef, PResult, PolyError, wide};
 use bela_polys::puiseux::{Q, QMonom};
 use bela_polys::rings::big::BigPoly;
 use bela_polys::rings::{Gen, PolyRing, SPoly};
+use num_bigint::BigInt;
+use num_traits::ToPrimitive as _;
+use std::borrow::Cow;
+use std::sync::Arc;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum PolynomialSeries {

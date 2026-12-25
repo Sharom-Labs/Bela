@@ -1,8 +1,8 @@
 use std::collections::{BTreeMap, btree_map::Entry};
 
+use bela_core::{Expr, Node, Number, assume::Fact};
 use num_rational::BigRational as Q;
 use num_traits::{One, Zero};
-use bela_core::{Expr, Node, Number, assume::Fact};
 
 use crate::{Point, exponent};
 

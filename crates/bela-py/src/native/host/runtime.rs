@@ -3,10 +3,10 @@
 use super::{PyHost, py_err};
 use crate::native as adapter;
 use crate::native::convert::to_value;
-use pyo3::prelude::*;
-use pyo3::types::PyDict;
 use bela_core::{Context, Expr};
 use bela_native::{NativeError, Value};
+use pyo3::prelude::*;
+use pyo3::types::PyDict;
 
 pub(super) fn clear_cache(host: &PyHost<'_>) -> Result<(), NativeError> {
     crate::node_state::clear_cache();
@@ -128,9 +128,7 @@ pub(super) fn global_assumptions(host: &PyHost<'_>) -> Result<Vec<Expr>, NativeE
         .map_err(py_err)
 }
 
-pub(super) fn factor_hooks(
-    _host: &PyHost<'_>,
-) -> Option<Box<dyn bela_native::owned_scope::Scope>> {
+pub(super) fn factor_hooks(_host: &PyHost<'_>) -> Option<Box<dyn bela_native::owned_scope::Scope>> {
     Some(crate::ntheory::factor_cache_hooks())
 }
 

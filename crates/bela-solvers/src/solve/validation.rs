@@ -87,8 +87,7 @@ pub(super) fn misses_principal_range(c: &Context, equation: &Expr, symbol: &Expr
 /// at some of a few points, and so probably on a whole region of them:
 /// `sqrt(a**2) + a` is zero where the real part of `a` is negative.
 pub(super) fn vanishes_on_region(c: &Context, residual: &Expr) -> Result<bool> {
-    let relational =
-        matches!(residual.node(), Node::Compound(k, _) if k.is_relational());
+    let relational = matches!(residual.node(), Node::Compound(k, _) if k.is_relational());
     if relational || has_where(residual, nonfinite_literal) {
         return Ok(false);
     }

@@ -7,12 +7,12 @@ use crate::ops::slim_po3_coeff_wrt::COEFF_WRT;
 use crate::{Ctx, NativeHost, Value};
 #[allow(unused_imports)]
 use crate::{CtxPolysExt as _, HostPolysExt as _, ValueExt as _};
-use std::sync::Arc;
 use bela_core::Context;
 use bela_polys::{
     domain::{Coef, Dom},
     rings::SPoly,
 };
+use std::sync::Arc;
 
 #[test]
 fn source_coefficient_keeps_the_original_parent_and_clears_only_selected_exponent() {

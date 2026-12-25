@@ -23,8 +23,8 @@ pub fn divide(c: &Ctx<'_>, a: &Value, b: &Value) -> crate::Result<Value> {
 }
 
 use crate::Result;
-use num_traits::{Signed, ToPrimitive, Zero};
 use bela_core::Error;
+use num_traits::{Signed, ToPrimitive, Zero};
 
 pub fn quotient(c: &Ctx<'_>, a: &Value, b: &Value) -> Result<Value> {
     let primitive = |v: &Value| matches!(v, Value::Int(_) | Value::Bool(_) | Value::Float(_));

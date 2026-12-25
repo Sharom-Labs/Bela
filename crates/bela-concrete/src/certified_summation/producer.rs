@@ -1,8 +1,8 @@
 //! Linear creative telescoping in a bounded factorial denominator ansatz.
 use std::collections::BTreeMap;
 
-use num_traits::Signed;
 use bela_polys::{domain::Coef, rings::SPoly};
+use num_traits::Signed;
 
 use super::{
     Failure,

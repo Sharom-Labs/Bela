@@ -8,9 +8,9 @@
 
 use std::sync::Arc;
 
+use bela_native::sieve::SieveValue;
 use pyo3::prelude::*;
 use pyo3::types::PyTuple;
-use bela_native::sieve::SieveValue;
 
 /// `array(typecode, items)`.
 fn array<'py, T: IntoPyObject<'py> + Copy>(
@@ -39,7 +39,12 @@ macro_rules! items {
 }
 
 /// A SymPy `Sieve` object.
-#[pyclass(name = "Sieve", module = "sympy_bela.ntheory.generate", subclass, frozen)]
+#[pyclass(
+    name = "Sieve",
+    module = "sympy_bela.ntheory.generate",
+    subclass,
+    frozen
+)]
 pub(crate) struct PySieve {
     pub(crate) h: Arc<SieveValue>,
 }
@@ -133,7 +138,9 @@ impl PySieve {
 
     /// Pickled with its tables.
     fn __reduce__<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyTuple>> {
-        let restore = py.import("sympy_bela._sympy_bela")?.getattr("_sieve_restore")?;
+        let restore = py
+            .import("sympy_bela._sympy_bela")?
+            .getattr("_sieve_restore")?;
         let (n, list, tlist, mlist) = {
             let t = self.h.lock();
             (t.n, t.list.clone(), t.tlist.clone(), t.mlist.clone())

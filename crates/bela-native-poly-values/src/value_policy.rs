@@ -2,9 +2,12 @@
 //! the composed registry so importing the data layouts does not import ops.
 use crate::payload::{Attempt, CopyMemo, CopyMode, Payload, Render};
 use crate::{Ctx, NativeError, Result, Value, shared::SharedObject};
-use std::{fmt, sync::{Arc, OnceLock}};
 use bela_core::{Context, Error, Expr};
 use bela_polys::{domain::PolyError, rings::PolyRing};
+use std::{
+    fmt,
+    sync::{Arc, OnceLock},
+};
 
 pub type Attr = fn(&Payload, &Ctx<'_>, &str) -> Result<Attempt<Value>>;
 

@@ -8,10 +8,10 @@ use crate::prelude::*;
 
 use std::cmp::Ordering;
 
-use num_bigint::BigInt;
-use num_traits::{Signed, Zero};
 use bela_polys::domain::{Coef, Dom};
 use bela_polys_roots::{self as ri, ComplexInterval, RealInterval};
+use num_bigint::BigInt;
+use num_traits::{Signed, Zero};
 
 use super::cache::{self, Key};
 use super::{key_of, poly_of};

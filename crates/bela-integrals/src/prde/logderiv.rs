@@ -8,8 +8,8 @@ use bela_polytools::prelude::*;
 
 use crate::expr::{Context, Expr};
 use crate::number::{Integer, Number};
-use num_integer::Integer as _;
 use bela_polytools::poly::Poly;
+use num_integer::Integer as _;
 
 use crate::risch::basics::{
     PolyOrExpr, big_expr, derivation_of, frac_in, frac_in_pair, ilcm_all, rat_denom,

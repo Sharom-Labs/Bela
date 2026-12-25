@@ -25,10 +25,10 @@ use bela_polytools::prelude::*;
 
 use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
 
+use bela_core::{Expr, Node};
 use pyo3::ffi;
 use pyo3::prelude::*;
 use pyo3::types::{PyTuple, PyType};
-use bela_core::{Expr, Node};
 
 use super::{PENDING, PyExpr, REGISTRY, opaque, singleton_name, take_callback_error};
 
@@ -538,7 +538,10 @@ static CLASS_EPOCH: [AtomicU32; PLAIN_KINDS.len()] =
 const PLAIN_KINDS: [&str; 6] = ["Integer", "Rational", "Float", "Add", "Mul", "Pow"];
 
 fn plain_slot(e: &Expr) -> Option<usize> {
-    if !matches!(e.node(), Node::Number(_) | Node::Add(_) | Node::Mul(_) | Node::Pow(_)) {
+    if !matches!(
+        e.node(),
+        Node::Number(_) | Node::Add(_) | Node::Mul(_) | Node::Pow(_)
+    ) {
         return None;
     }
     let name = registry_name(e);
@@ -552,7 +555,8 @@ fn cached_class<'py>(py: Python<'py>, slot: usize) -> Option<Bound<'py, PyType>>
     let p = CLASS_CACHE[slot].load(Relaxed);
     // SAFETY: with the GIL held, a cached class holds the reference
     // `cache_class` took.
-    (!p.is_null()).then(|| unsafe { Bound::from_borrowed_ptr(py, p).cast_into_unchecked::<PyType>() })
+    (!p.is_null())
+        .then(|| unsafe { Bound::from_borrowed_ptr(py, p).cast_into_unchecked::<PyType>() })
 }
 
 /// Remember `cls`, the registered class of the kind in `slot`, for this

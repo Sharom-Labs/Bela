@@ -6,8 +6,8 @@ use crate::operator::{Alg, Op};
 use crate::poly::Base;
 use crate::sequence::{HSeq, SeqSol};
 use crate::{Error, Result};
-use std::sync::Arc;
 use bela_core::Expr;
+use std::sync::Arc;
 use u::{add, div, factorial, int, mul, sub};
 
 pub enum Solved {

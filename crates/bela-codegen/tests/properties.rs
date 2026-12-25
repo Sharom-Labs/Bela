@@ -1,11 +1,11 @@
 //! Lowered programs compute the same values as the expressions they came from.
 
-use proptest::prelude::*;
 use bela_codegen::{Program, ProgramOptions, cse};
 use bela_core::eval::evaluate;
 use bela_core::hash::ExprMap;
 use bela_core::subs::xreplace;
 use bela_core::{Context, Expr, Func, Node};
+use proptest::prelude::*;
 
 #[derive(Clone, Debug)]
 enum Recipe {

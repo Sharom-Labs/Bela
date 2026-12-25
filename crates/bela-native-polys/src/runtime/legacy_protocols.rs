@@ -20,8 +20,7 @@ pub fn native_convert(payload: &Payload, ctx: &Context) -> Option<Expr> {
                         .expect("checked descriptor");
                     matches!(
                         e.coef,
-                        bela_polys::domain::Coef::Real(_, _)
-                            | bela_polys::domain::Coef::Cplx(_, _)
+                        bela_polys::domain::Coef::Real(_, _) | bela_polys::domain::Coef::Cplx(_, _)
                     )
                 } =>
         {

@@ -19,10 +19,7 @@ use crate::{Kwargs, arity, is_tuple, items};
 use bela_solvers::checksol::CheckOpts;
 
 /// The names of this module, sorted.
-pub(crate) const NAMES: &[&str] = &[
-    "checksol",
-    "diophantine",
-];
+pub(crate) const NAMES: &[&str] = &["checksol", "diophantine"];
 
 pub(crate) fn dispatch(
     c: &Context,

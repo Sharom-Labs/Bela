@@ -8,10 +8,10 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 
+use bela_mp::mpf::{MpError, MpResult, Mpf, Rnd};
 use num_bigint::BigInt;
 use num_rational::BigRational;
 use num_traits::{One, Signed, ToPrimitive};
-use bela_mp::mpf::{MpError, MpResult, Mpf, Rnd};
 
 use super::cx::C;
 use bela_ntheory::combinatorial::gamma::bernoulli_poly_coeffs;

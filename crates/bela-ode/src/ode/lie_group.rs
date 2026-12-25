@@ -3,6 +3,7 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 
+use super::branches::unchecked;
 use super::deutils::{ode_order, preprocess};
 use super::problem::OdeProblem;
 use super::single::Matched;
@@ -12,7 +13,6 @@ use crate::build::predicates::ExprKind;
 use crate::expr::{Context, Expr, Node};
 use crate::function::FunctionHead;
 use crate::pde::{PdsolveOut, pdsolve};
-use super::branches::unchecked;
 use crate::solve::{SolveFlags, SolveOutput};
 use crate::{Error, Result as R};
 

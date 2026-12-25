@@ -2,11 +2,11 @@
 use std::any::Any;
 use std::fmt;
 
+use bela_core::foreign::{ExceptionKind, ForeignError, ForeignException};
 use pyo3::exceptions::{
     PyException, PyMemoryError, PyRecursionError, PyTypeError, PyValueError, PyZeroDivisionError,
 };
 use pyo3::prelude::*;
-use bela_core::foreign::{ExceptionKind, ForeignError, ForeignException};
 
 pub(crate) struct PythonException {
     error: PyErr,

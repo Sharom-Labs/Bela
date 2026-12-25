@@ -7,13 +7,13 @@
 //! `SyntaxError`) or a version-dependent class are raised by [`err`]
 //! itself.
 
+use bela_core::Error;
 use pyo3::exceptions::{
     PyAssertionError, PyAttributeError, PyIndexError, PyKeyError, PyMemoryError,
     PyNotImplementedError, PyOverflowError, PyRecursionError, PyRuntimeError, PyStopIteration,
     PyTypeError, PyUnboundLocalError, PyValueError, PyZeroDivisionError,
 };
 use pyo3::prelude::*;
-use bela_core::Error;
 
 use crate::polys::errors as perr;
 use crate::{
@@ -65,7 +65,12 @@ fn inconsistent_assumptions(msg: &str) -> PyErr {
         Some((known, fact.to_string(), value))
     });
     let Some((known, fact, value)) = parsed else {
-        return imported("sympy_bela.core.facts", "InconsistentAssumptions", msg, false);
+        return imported(
+            "sympy_bela.core.facts",
+            "InconsistentAssumptions",
+            msg,
+            false,
+        );
     };
     crate::host_attach(|py| {
         let made = (|| -> PyResult<Bound<'_, PyAny>> {

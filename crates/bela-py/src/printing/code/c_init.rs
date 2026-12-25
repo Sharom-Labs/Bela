@@ -1,10 +1,10 @@
 //! The C printers' class attributes, `__init__` and the settings read
 //! from their instances (`_ns`, `standard`, `math_macros`).
 
-use pyo3::prelude::*;
-use pyo3::types::{PyDict, PyList, PySet, PyTuple, PyType};
 use bela_code_printing::code::Class;
 use bela_code_printing::code::c;
+use pyo3::prelude::*;
+use pyo3::types::{PyDict, PyList, PySet, PyTuple, PyType};
 
 /// The C printers' additions to `CodePrinter._default_settings`.
 pub(crate) fn default_settings(d: &Bound<'_, PyDict>) -> PyResult<()> {

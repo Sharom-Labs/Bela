@@ -129,7 +129,9 @@ fn _vp_derivative<'py>(
     }
     if kind == "latex" {
         let e = e.call_method0("doit")?;
-        if !e.is_instance(&PyModule::import(py, "sympy_bela.core.function")?.getattr("Derivative")?)? {
+        if !e.is_instance(
+            &PyModule::import(py, "sympy_bela.core.function")?.getattr("Derivative")?,
+        )? {
             return Ok(format!(
                 "\\left({}\\right)",
                 printer.call_method1("doprint", (e,))?.extract::<String>()?

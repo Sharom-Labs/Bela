@@ -1,7 +1,7 @@
 use super::*;
+use bela_core::{assume::Fact, expr::Context};
 use num_rational::BigRational;
 use proptest::prelude::*;
-use bela_core::{assume::Fact, expr::Context};
 
 #[test]
 fn unsupported_relations_are_not_treated_as_empty_or_unconstrained() {

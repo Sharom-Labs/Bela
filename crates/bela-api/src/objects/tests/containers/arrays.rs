@@ -114,13 +114,13 @@ fn mutable_arrays_preserve_raw_cells_aliases_and_sympy_partial_writes() {
 
 #[test]
 fn sparse_primitive_mapping_shapes_negation_and_zero_filter_stay_sparse() {
+    use bela_tensor::array::Array;
+    use bela_tensor::array::Storage;
     use num_complex::Complex64;
     use std::sync::{
         Arc,
         atomic::{AtomicUsize, Ordering},
     };
-    use bela_tensor::array::Array;
-    use bela_tensor::array::Storage;
     #[derive(Debug)]
     struct Map {
         image: Value,

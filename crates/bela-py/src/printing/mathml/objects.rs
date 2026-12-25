@@ -1,6 +1,6 @@
 //! Adapters for the shared MathML host-object operation.
-use pyo3::prelude::*;
 use bela_printing::mathml::Xml;
+use pyo3::prelude::*;
 
 pub(crate) type Method = fn(&Bound<'_, PyAny>, &Bound<'_, PyAny>) -> PyResult<Xml>;
 

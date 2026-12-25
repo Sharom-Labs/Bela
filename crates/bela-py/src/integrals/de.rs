@@ -2,12 +2,12 @@
 
 use std::sync::{Arc, Mutex};
 
-use pyo3::prelude::*;
 use bela_core::Expr;
 use bela_integrals::risch::extension::Case;
 use bela_integrals::risch::extension::DiffExt;
 use bela_integrals::risch::extension::Given;
 use bela_integrals::risch::extension::TFunc;
+use pyo3::prelude::*;
 
 use super::val::poly;
 use crate::{ctx, err, require};

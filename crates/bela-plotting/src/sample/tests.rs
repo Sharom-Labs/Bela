@@ -1,6 +1,6 @@
 use super::*;
-use proptest::prelude::*;
 use bela_core::{Context, Func};
+use proptest::prelude::*;
 
 fn ctx() -> Context {
     Context::new()
@@ -100,8 +100,16 @@ fn recipe() -> impl Strategy<Value = Recipe> {
             inner.clone().prop_map(|a| Recipe::Sqrt(Box::new(a))),
             (
                 prop::sample::select(vec![
-                    Func::Sin, Func::Cos, Func::Tan, Func::Exp, Func::Log,
-                    Func::Atan, Func::Abs, Func::Floor, Func::Asin, Func::Cosh,
+                    Func::Sin,
+                    Func::Cos,
+                    Func::Tan,
+                    Func::Exp,
+                    Func::Log,
+                    Func::Atan,
+                    Func::Abs,
+                    Func::Floor,
+                    Func::Asin,
+                    Func::Cosh,
                 ]),
                 inner
             )
@@ -161,7 +169,12 @@ fn undefined_stretch_is_a_gap_not_a_segment() {
     let [lo, hi] = curve.gaps[0];
     assert_eq!(lo, -2.0);
     assert!((0.0..1e-3).contains(&hi), "{hi}");
-    assert!(curve.segments.iter().all(|s| s.coords[0].iter().all(|&t| t > 0.0)));
+    assert!(
+        curve
+            .segments
+            .iter()
+            .all(|s| s.coords[0].iter().all(|&t| t > 0.0))
+    );
 }
 
 #[test]
@@ -172,7 +185,12 @@ fn jump_is_split_and_reported() {
     let tape = Tape::compile(&e, &[x]).unwrap();
     let curve = graph(&tape, 0.5, 2.5, &[], 50);
     assert_eq!(curve.segments.len(), 3);
-    let jumps: Vec<f64> = curve.breaks.iter().filter(|b| b.kind == BreakKind::Jump).map(|b| b.at).collect();
+    let jumps: Vec<f64> = curve
+        .breaks
+        .iter()
+        .filter(|b| b.kind == BreakKind::Jump)
+        .map(|b| b.at)
+        .collect();
     assert_eq!(jumps.len(), 2);
     assert!((jumps[0] - 1.0).abs() < 1e-5 && (jumps[1] - 2.0).abs() < 1e-5);
 }
@@ -206,14 +224,16 @@ fn circle_raster_has_its_curve_and_nothing_far_from_it() {
     }
 }
 
-
 /// `slope*x + height*floor(x - p)`: jumps of `height` at `p + k`.
 fn staircase(c: &Context, slope: f64, height: f64, p: f64) -> Tape {
     let x = c.symbol("x");
     let shifted = c.add([x.clone(), c.float(-p)]).unwrap();
     let floor = c.func(Func::Floor, &[shifted]).unwrap();
     let e = c
-        .add([c.mul([c.float(slope), x.clone()]).unwrap(), c.mul([c.float(height), floor]).unwrap()])
+        .add([
+            c.mul([c.float(slope), x.clone()]).unwrap(),
+            c.mul([c.float(height), floor]).unwrap(),
+        ])
         .unwrap();
     Tape::compile(&e, &[x]).unwrap()
 }
@@ -288,6 +308,10 @@ fn small_jumps_over_a_long_range_are_split() {
     let x = c.symbol("x");
     let tape = Tape::compile(&c.func(Func::Floor, &[x.clone()]).unwrap(), &[x]).unwrap();
     let curve = graph(&tape, 0.0, 100.0, &[], 200);
-    let jumps = curve.breaks.iter().filter(|b| b.kind == BreakKind::Jump).count();
+    let jumps = curve
+        .breaks
+        .iter()
+        .filter(|b| b.kind == BreakKind::Jump)
+        .count();
     assert_eq!((jumps, curve.segments.len()), (99, 100));
 }

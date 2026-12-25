@@ -2,10 +2,10 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, OnceLock, Weak};
 
-use pyo3::prelude::*;
-use pyo3::types::PyType;
 use bela_native::class_identity::{Class, Constructor, Identity, Info, Metadata, Token};
 use bela_native::{Result, Value};
+use pyo3::prelude::*;
+use pyo3::types::PyType;
 
 use super::convert::foreign;
 use super::host::py_err;

@@ -1,7 +1,7 @@
 //! LRA Python views: all state and operations live in the shared kernels.
-use pyo3::prelude::*;
 use bela_native::Value;
 use bela_native::ops::slim_sv1_lra as kernel;
+use pyo3::prelude::*;
 
 fn output(py: Python<'_>, value: Value) -> PyResult<Bound<'_, PyAny>> {
     crate::native::convert::to_py(py, value, None)

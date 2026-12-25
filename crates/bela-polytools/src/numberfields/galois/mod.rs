@@ -14,11 +14,11 @@ mod resolvent;
 
 use std::collections::{HashMap, HashSet};
 
-use num_bigint::BigInt;
-use num_traits::{One, Signed, Zero};
 use bela_polys::densebasic::Dmp;
 use bela_polys::domain::{Coef, Dom};
 use bela_polys::numberfields::utilities::CoeffSearch;
+use num_bigint::BigInt;
+use num_traits::{One, Signed, Zero};
 
 pub use resolvent::Resolvent;
 use resolvent::{dup_eval, dup_of, poly_of};

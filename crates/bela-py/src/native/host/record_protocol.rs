@@ -2,6 +2,7 @@
 //! names, mathematical rules, argument policy or instance contents are cached.
 use super::{PyHost, protocol_modules as modules};
 use crate::native as adapter;
+use bela_native::object::record_protocol::Protocol;
 use hashbrown::HashMap;
 use pyo3::{
     ffi,
@@ -12,7 +13,6 @@ use std::{
     rc::Rc,
     sync::{Mutex, OnceLock},
 };
-use bela_native::object::record_protocol::Protocol;
 struct Proof {
     epoch: u64,
     registrations: u64,

@@ -1,7 +1,7 @@
 use super::*;
+use bela_core::Context;
 use serde_json::Value;
 use std::time::Instant;
-use bela_core::Context;
 
 fn relation(ctx: &Context, vars: &[Expr], row: &Value, exponential: bool) -> Expr {
     let row = row.as_array().unwrap();

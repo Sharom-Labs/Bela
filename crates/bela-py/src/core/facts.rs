@@ -7,13 +7,13 @@
 use crate::attr::AttrExt as _;
 use std::collections::{BTreeMap, BTreeSet};
 
+use bela_assumptions::old_facts::Logic;
+use bela_assumptions::old_facts::Pair;
+use bela_assumptions::old_facts::{self as f};
 use pyo3::exceptions::{PyTypeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::sync::PyOnceLock;
 use pyo3::types::{PyBool, PyDict, PyList, PySet, PyString, PyTuple, PyType};
-use bela_assumptions::old_facts::Logic;
-use bela_assumptions::old_facts::Pair;
-use bela_assumptions::old_facts::{self as f};
 
 use crate::err;
 

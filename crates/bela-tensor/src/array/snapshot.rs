@@ -190,7 +190,9 @@ impl Snapshot {
                 return Ok(Nested::List(values));
             }
             if n == 0 {
-                return Err(Error::ZeroDivision("integer division or modulo by zero".into()));
+                return Err(Error::ZeroDivision(
+                    "integer division or modulo by zero".into(),
+                ));
             }
             Ok(Nested::List(
                 (0..n)

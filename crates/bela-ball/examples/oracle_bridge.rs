@@ -1,6 +1,6 @@
 //! Line-oriented test-only bridge. Dyadics cross the boundary as exact integers.
-use std::io::{self, BufRead};
 use bela_ball::{Ball, Dyadic, Precision, Result};
+use std::io::{self, BufRead};
 
 fn evaluate(fields: &[&str]) -> Result<String> {
     let p = Precision::new(fields[1].parse().expect("precision"))?;

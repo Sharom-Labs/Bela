@@ -1,11 +1,11 @@
 //! A dense polynomial from its terms keeps exactly the nonzero terms, the
 //! last of each degree winning as in a dict, however sparse and high the
 //! degrees are.
+use bela_polys::densebasic::{dmp_from_dict, dmp_to_dict, dup_from_raw_dict, dup_to_raw_dict};
+use bela_polys::domain::{Coef, Dom};
 use num_traits::ToPrimitive;
 use proptest::prelude::*;
 use std::collections::{BTreeMap, HashMap};
-use bela_polys::densebasic::{dmp_from_dict, dmp_to_dict, dup_from_raw_dict, dup_to_raw_dict};
-use bela_polys::domain::{Coef, Dom};
 
 /// The nonzero terms of a dict built from `terms` in order, by degree.
 fn expected(terms: &[(usize, i64)]) -> Vec<(usize, i64)> {

@@ -141,11 +141,8 @@ fn candidates(n: &SPoly, d: &SPoly, s: &SPoly) -> Result<Vec<Candidate>> {
     {
         return Ok(out);
     }
-    let factors = bela_polys::factorization::dmp_factor_list_polling(
-        &critical.to_dense(),
-        0,
-        k,
-        &mut || {
+    let factors =
+        bela_polys::factorization::dmp_factor_list_polling(&critical.to_dense(), 0, k, &mut || {
             if bela_core::interrupt::check().is_err() {
                 Err(PolyError::Other(
                     "rational Gaussian recognition interrupted".into(),
@@ -153,8 +150,7 @@ fn candidates(n: &SPoly, d: &SPoly, s: &SPoly) -> Result<Vec<Candidate>> {
             } else {
                 Ok(())
             }
-        },
-    );
+        });
     bela_core::interrupt::check()?;
     if let Ok((_, factors)) = factors {
         for (f, _) in factors {

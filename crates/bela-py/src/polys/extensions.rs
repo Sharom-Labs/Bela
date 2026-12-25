@@ -1,13 +1,13 @@
 //! Binding projections for shared finite-extension operations.
 use crate::polys::polyoptions::{invoke, invoke_value};
-use pyo3::prelude::*;
-use std::sync::Arc;
 use bela_native::ops::slim_po1::slim_po1_extensions as shared;
 #[allow(unused_imports)]
 use bela_native_polys::ValueExt as _;
 #[allow(unused_imports)]
 use bela_native_polys::{CtxPolysExt as _, HostPolysExt as _, ValueExt as _};
 use bela_polys::{domain::Dom, finext::FinExtDom};
+use pyo3::prelude::*;
+use std::sync::Arc;
 
 pub(crate) fn finite_extension(m: &Bound<'_, PyAny>) -> PyResult<Dom> {
     let value = invoke_value(

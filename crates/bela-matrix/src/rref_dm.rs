@@ -11,11 +11,11 @@ use crate::prelude::*;
 use super::Matrix;
 use crate::expr::Node;
 use crate::number::Number;
+use bela_polys::domain::{Coef, Dom};
+use bela_polys::matrices::{Rep, SMat, SRow, modrref, rref};
 use num_rational::BigRational;
 use num_traits::Zero;
 use std::collections::BTreeMap;
-use bela_polys::domain::{Coef, Dom};
-use bela_polys::matrices::{Rep, SMat, SRow, modrref, rref};
 
 /// The smallest side of a matrix reduced multimodularly.
 const MODULAR_MIN_SIDE: usize = 8;

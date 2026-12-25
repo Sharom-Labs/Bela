@@ -4,12 +4,12 @@ use crate::objects::{MatrixValue, Value, expression_arguments};
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::{Context, Error, Result};
-use std::sync::Arc;
 use bela_core::matrix_node as immutable;
 use bela_matrix::prelude::ReduceContext as _;
 use bela_matrix::prelude::VectorsContext as _;
 #[allow(unused_imports)]
 use bela_matrix::prelude::*;
+use std::sync::Arc;
 mod callbacks;
 mod elementary;
 mod index;

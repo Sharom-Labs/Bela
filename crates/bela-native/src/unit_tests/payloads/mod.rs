@@ -5,7 +5,7 @@
 use crate::Value;
 use crate::protocols::{Protocols, SHARED_KIND};
 use crate::shared::SharedObject;
-use std::any::{Any, TypeId};
 pub use bela_native_base::payloads::*;
+use std::any::{Any, TypeId};
 
 mod tests_payloads;

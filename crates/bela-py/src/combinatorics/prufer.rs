@@ -1,7 +1,7 @@
 //! Runtime view of engine-owned Prufer state. No combinatorics lives here.
+use bela_native::ops::slim_cb1_prufer as native;
 use pyo3::prelude::*;
 use pyo3::types::PyList;
-use bela_native::ops::slim_cb1_prufer as native;
 
 #[pyclass(name = "_PruferState", module = "sympy_bela._sympy_bela")]
 pub(crate) struct PruferState {

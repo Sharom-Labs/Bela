@@ -146,7 +146,11 @@ pub(super) fn remember(
         return Ok(());
     };
     let mut namespaces = Vec::with_capacity(3);
-    for name in ["sympy_bela.polys.rings", "builtins", "sympy_bela.polys.orderings"] {
+    for name in [
+        "sympy_bela.polys.rings",
+        "builtins",
+        "sympy_bela.polys.orderings",
+    ] {
         let Some(module) = protocol_modules::module(py, name) else {
             return Ok(());
         };

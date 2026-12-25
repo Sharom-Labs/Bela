@@ -48,7 +48,14 @@ fn a_traced_simplify_records_the_same_steps_at_any_thread_count() {
         let steps: Vec<_> = trace
             .steps
             .iter()
-            .map(|s| (s.rule.clone(), s.pass.clone(), s.before.clone(), s.after.clone()))
+            .map(|s| {
+                (
+                    s.rule.clone(),
+                    s.pass.clone(),
+                    s.before.clone(),
+                    s.after.clone(),
+                )
+            })
             .collect();
         (trace.result, steps)
     };
@@ -58,7 +65,10 @@ fn a_traced_simplify_records_the_same_steps_at_any_thread_count() {
     let previous = bela_core::par::set_thread_override(Some(2));
     let regions = bela_core::par::regions_run();
     c.simplify(&e, SimplifyOpts::default()).unwrap();
-    assert!(bela_core::par::regions_run() > regions, "the argument map ran on the pool");
+    assert!(
+        bela_core::par::regions_run() > regions,
+        "the argument map ran on the pool"
+    );
     bela_core::par::set_thread_override(previous);
     assert!(
         serial.1.iter().any(|(_, _, before, _)| before != &e),

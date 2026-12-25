@@ -135,7 +135,11 @@ impl MonomialOps {
 }
 
 /// One of the functions `MonomialOps` builds.
-#[pyclass(frozen, name = "function", module = "sympy_bela._sympy_bela.polys.monomials")]
+#[pyclass(
+    frozen,
+    name = "function",
+    module = "sympy_bela._sympy_bela.polys.monomials"
+)]
 pub(crate) struct MonomialOp {
     op: Op,
     n: usize,

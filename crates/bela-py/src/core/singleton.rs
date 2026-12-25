@@ -2,12 +2,12 @@
 //! (`S.Zero`, `S.Pi`, `S.Reals`, ... and `S(x)` as `sympify(x)`), and the
 //! work of the `Singleton` metaclass when it creates a class.
 
+use bela_core::Special;
 use pyo3::class::gc::{PyTraverseError, PyVisit};
 use pyo3::exceptions::PyAttributeError;
 use pyo3::prelude::*;
 use pyo3::sync::PyOnceLock;
 use pyo3::types::{PyDict, PyList, PySet, PyString, PyTuple, PyType};
-use bela_core::Special;
 
 use crate::{Out, ctx};
 
@@ -154,7 +154,9 @@ impl SingletonRegistry {
         &self,
         py: Python<'py>,
     ) -> PyResult<(Bound<'py, PyAny>, (&'static str, &'static str))> {
-        let load = py.import("sympy_bela._sympy_bela.naming")?.getattr("_load_class")?;
+        let load = py
+            .import("sympy_bela._sympy_bela.naming")?
+            .getattr("_load_class")?;
         Ok((load, ("sympy_bela.core.singleton", "S")))
     }
 

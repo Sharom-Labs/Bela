@@ -1,10 +1,10 @@
 //! `sympy.ntheory.residue_ntheory` and `sympy.ntheory.modular`.
 
 use crate::pyint::{Int, Ints};
+use bela_ntheory::residue as r;
 use num_bigint::BigInt;
 use pyo3::prelude::*;
 use pyo3::types::PyList;
-use bela_ntheory::residue as r;
 
 use super::{ve, with_factor_cache};
 

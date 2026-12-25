@@ -6,9 +6,9 @@ use crate::{
     local,
     poly_cert::{multiply, polynomial},
 };
+use bela_core::Expr;
 use num_rational::BigRational as Q;
 use num_traits::{One, Zero};
-use bela_core::Expr;
 
 #[derive(Clone, Copy, Debug)]
 pub enum PolynomialClaim {

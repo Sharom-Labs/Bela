@@ -1,8 +1,8 @@
 //! Primitive retained indexing: native sequence data, not domain algorithms.
 use crate::{Ctx, Result, Value};
+use bela_core::{Compound, Error, Node};
 use num_bigint::BigInt;
 use num_traits::{Signed, ToPrimitive};
-use bela_core::{Compound, Error, Node};
 
 /// PRIVATE_FUNCTIONS: normalize one retained storage axis, including negatives.
 pub fn axis_index(c: &Ctx<'_>, key: &Value, len: usize, array: bool) -> Result<usize> {

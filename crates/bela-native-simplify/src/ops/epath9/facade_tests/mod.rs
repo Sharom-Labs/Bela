@@ -7,10 +7,10 @@ use crate::object::class::{ClassSpec, Layout, Shape};
 use crate::object::{attr, base, class, instance, iter, list, slot};
 use crate::op::{Lit, Ty, opt, pos};
 use crate::{Args, Ctx, NativeError, Op, Result, Value};
-use num_traits::ToPrimitive;
-use std::sync::Arc;
 use bela_core::{Error, Integer};
 pub use bela_native_simplify::ops::epath9::*;
+use num_traits::ToPrimitive;
+use std::sync::Arc;
 
 pub mod reconstruct;
 mod tests;

@@ -13,12 +13,12 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 
+use bela_mp::Mpf;
+use bela_polys::domain::{Coef, Dom};
 use num_bigint::BigInt;
 use num_integer::Integer as _;
 use num_rational::BigRational;
 use num_traits::{One, Signed, Zero};
-use bela_mp::Mpf;
-use bela_polys::domain::{Coef, Dom};
 
 use super::poly::Poly;
 use super::poly_api::{DomainSpec, Ground};

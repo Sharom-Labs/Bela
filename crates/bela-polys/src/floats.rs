@@ -4,12 +4,12 @@
 //! precision to nearest, as an mpmath context does; `bela-mp` reproduces
 //! mpmath bit for bit.
 
+use bela_mp::mpc::{self as mc, Mpc};
+use bela_mp::mpf::{self as mp, Mpf, Rnd};
 use num_bigint::BigInt;
 use num_integer::Integer as _;
 use num_rational::BigRational;
 use num_traits::{One as _, Signed as _, Zero as _};
-use bela_mp::mpc::{self as mc, Mpc};
-use bela_mp::mpf::{self as mp, Mpf, Rnd};
 
 use crate::domain::{PResult, PolyError};
 

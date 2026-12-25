@@ -1,7 +1,7 @@
-use num_bigint::BigInt;
 use bela_polys::densearith::{dup_mul, dup_mul_ground};
 use bela_polys::domain::{Coef, Dom};
 use bela_polys::euclidtools::dup_inner_gcd;
+use num_bigint::BigInt;
 
 #[test]
 fn nonmonic_integer_gcd_with_content_and_unlucky_prime() {

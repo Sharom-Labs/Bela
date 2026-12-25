@@ -1,11 +1,11 @@
 //! The established entry mapper retains Dummy replay and deferred diagnostics.
+use bela_core::{Context, Expr, par};
 use std::collections::HashSet;
 use std::sync::{
     Arc, Mutex, OnceLock,
     atomic::{AtomicUsize, Ordering},
 };
 use std::thread::ThreadId;
-use bela_core::{Context, Expr, par};
 
 struct Probe(Expr, Arc<AtomicUsize>);
 impl par::Exprs for Probe {

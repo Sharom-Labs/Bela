@@ -4,13 +4,13 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
-use pyo3::exceptions::{PyNotImplementedError, PyValueError};
-use pyo3::prelude::*;
-use pyo3::types::{PyDict, PyInt, PyString, PyTuple};
 use bela_polys::domain::{Coef, Dom};
 use bela_polys::orderings::MonomialOrder;
 use bela_polys::rings::{PolyRing, SPoly};
 use bela_polytools::bridge::gen_expr;
+use pyo3::exceptions::{PyNotImplementedError, PyValueError};
+use pyo3::prelude::*;
+use pyo3::types::{PyDict, PyInt, PyString, PyTuple};
 
 use super::element::{PyPolyElement, elem};
 use crate::polys::conv::{convert_py, dom_of, dom_to_py};

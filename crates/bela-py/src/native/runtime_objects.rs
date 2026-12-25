@@ -1,14 +1,14 @@
 //! Mechanical named-field codecs. No parser or hypergeometric mathematics.
 use super::convert::{to_py, to_value};
-use pyo3::prelude::*;
-use pyo3::types::PyDict;
-use std::sync::Arc;
 use bela_core::kind::Kind;
 use bela_native::{Value, runtime_object::RuntimeObject};
 #[allow(unused_imports)]
 use bela_native_polys::ValueExt as _;
 #[allow(unused_imports)]
 use bela_native_polys::{CtxPolysExt as _, HostPolysExt as _, ValueExt as _};
+use pyo3::prelude::*;
+use pyo3::types::PyDict;
+use std::sync::Arc;
 
 pub(super) fn kind<'py>(
     py: Python<'py>,
@@ -259,8 +259,7 @@ pub(super) fn object<'py>(py: Python<'py>, o: &RuntimeObject) -> PyResult<Bound<
         return to_py(py, original.clone(), None);
     }
     if o.class == bela_native::ops::slim_pr2_pretty::CLASS {
-        let native =
-            bela_native::Ctx::new(bela_core::Context::global(), &bela_native::NativeHost);
+        let native = bela_native::Ctx::new(bela_core::Context::global(), &bela_native::NativeHost);
         let pict = bela_native::ops::slim_pr2_pretty::decode(&native, o)
             .map_err(|e| super::error(py, e))?;
         return crate::printing::pretty::form::to_py(py, pict);

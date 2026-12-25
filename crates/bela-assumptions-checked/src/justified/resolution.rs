@@ -7,12 +7,12 @@ use crate::checked_kernel::{
     proof::{Rule, resolve},
     search::{Resolution, derive_empty},
 };
-use std::{collections::BTreeSet, sync::Arc};
 use bela_core::{
     Compound, Expr, Node, Special,
     assume::Fact,
     predicate::{Pred, as_applied_builtin},
 };
+use std::{collections::BTreeSet, sync::Arc};
 
 mod codec;
 

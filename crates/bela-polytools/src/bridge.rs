@@ -5,13 +5,13 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 
-use num_rational::BigRational;
-use num_traits::{One as _, Zero as _};
-use std::sync::Arc;
 use bela_polys::domain::{Coef, Dom, PResult, PolyError};
 use bela_polys::ex::ExElem;
 use bela_polys::fields::SFrac;
 use bela_polys::rings::{Gen, PolyRing, SPoly};
+use num_rational::BigRational;
+use num_traits::{One as _, Zero as _};
+use std::sync::Arc;
 
 use crate::display::to_str;
 use crate::expr::{Context, Expr, Node};

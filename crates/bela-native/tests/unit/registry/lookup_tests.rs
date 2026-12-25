@@ -1,6 +1,6 @@
 use super::*;
-use std::collections::BTreeMap;
 use bela_operation_schema::Shard;
+use std::collections::BTreeMap;
 
 fn schema_projection() -> Vec<&'static Op> {
     let mut next = [0; Shard::ALL.len()];

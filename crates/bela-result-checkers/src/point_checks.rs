@@ -1,10 +1,10 @@
 //! Bounded, certified checks on the original trees, on the real branch only.
 use std::{cmp::Ordering, collections::BTreeSet};
 
-use num_rational::BigRational;
 use bela_ball::{ComplexBall, Error, Precision};
 use bela_ball_eval::{Ball, Dyadic, Failure, Int, evaluate_at_point};
 use bela_core::{Compound, Expr, Func, Node, Number, Special, assume};
+use num_rational::BigRational;
 
 use crate::{Point, PointPredicate, Verdict};
 

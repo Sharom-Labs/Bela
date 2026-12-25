@@ -2,10 +2,10 @@
 
 use super::pi_affine::{PiAffine, PiComparisonError, try_refine_pi_bounds};
 use crate::real_algebraic::{RealAlg, RootEnclosure};
+use bela_core::interrupt;
 use num_bigint::BigInt;
 use num_rational::BigRational as Q;
 use std::cmp::Ordering;
-use bela_core::interrupt;
 
 /// An algebraic constant plus a rational multiple of π. Representing the
 /// two components separately does not admit arbitrary numeric expressions.

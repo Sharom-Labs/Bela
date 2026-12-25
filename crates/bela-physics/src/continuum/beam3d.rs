@@ -130,9 +130,7 @@ impl ContinuumBeam3dContext for crate::Context {
         for i in 0..3 {
             let react: Vec<Expr> = reactions
                 .iter()
-                .filter(|r| {
-                    bela_integrals::has(&shear[i], r) || bela_integrals::has(&moment[i], r)
-                })
+                .filter(|r| bela_integrals::has(&shear[i], r) || bela_integrals::has(&moment[i], r))
                 .cloned()
                 .collect();
             if react.is_empty() {

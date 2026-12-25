@@ -91,10 +91,6 @@ pub(crate) fn s<'py>(py: Python<'py>, name: &str) -> PyResult<Bound<'py, PyAny>>
 
 /// The truth of the class attribute `name` (`is_Number`, ...) of the
 /// class a node comes back as, without building its object.
-pub(crate) fn truthy_class_attr(
-    py: Python<'_>,
-    e: &bela_core::Expr,
-    name: &str,
-) -> PyResult<bool> {
+pub(crate) fn truthy_class_attr(py: Python<'_>, e: &bela_core::Expr, name: &str) -> PyResult<bool> {
     crate::wrappers::class_of(py, e).getattr(name)?.is_truthy()
 }

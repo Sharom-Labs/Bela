@@ -86,13 +86,15 @@ pub(crate) fn definite(
     if let Node::Func(Func::Piecewise, pairs) = value.node()
         && outer.is_one()
     {
-        return Ok(Some(c.piecewise_new(
-            pairs
-                .iter()
-                .map(|p| (p.args()[0].clone(), p.args()[1].clone()))
-                .collect(),
-            true,
-        )?));
+        return Ok(Some(
+            c.piecewise_new(
+                pairs
+                    .iter()
+                    .map(|p| (p.args()[0].clone(), p.args()[1].clone()))
+                    .collect(),
+                true,
+            )?,
+        ));
     }
     Ok(Some(value))
 }
@@ -158,7 +160,8 @@ fn factorials(c: &Context, e: &Expr, k: &Expr) -> Result<Expr> {
     for t in c.make_mul_args(e) {
         let (base, power) = c.as_base_exp(&t);
         let gens = std::slice::from_ref(k);
-        let linear = !matches!(base.node(), Node::Func(..)) && c.linear_coeffs(&base, gens).is_some();
+        let linear =
+            !matches!(base.node(), Node::Func(..)) && c.linear_coeffs(&base, gens).is_some();
         let base = match base.node() {
             Node::Func(Func::Gamma, args) => factorial(c.sub_(&args[0], &one))?,
             Node::Func(Func::RisingFactorial, args) => {
@@ -166,10 +169,9 @@ fn factorials(c: &Context, e: &Expr, k: &Expr) -> Result<Expr> {
                 let top = factorial(c.add_(vec![below.clone(), args[1].clone()]))?;
                 c.div_(&top, &factorial(below)?)
             }
-            _ if linear && integer(&power).is_some_and(|p| p < 0) => c.div_(
-                &factorial(base.clone())?,
-                &factorial(c.sub_(&base, &one))?,
-            ),
+            _ if linear && integer(&power).is_some_and(|p| p < 0) => {
+                c.div_(&factorial(base.clone())?, &factorial(c.sub_(&base, &one))?)
+            }
             _ => base.clone(),
         };
         out.push(c.pow_(&base, &power));
@@ -198,7 +200,10 @@ fn solve(
                 return Ok(None);
             };
             let residue = c.func_(Func::Mod, vec![n.clone(), c.int(order as i64)]);
-            cases.push((value, c.relational(Compound::Equality, &residue, &c.int(j))?));
+            cases.push((
+                value,
+                c.relational(Compound::Equality, &residue, &c.int(j))?,
+            ));
         }
         if let [(value, _)] = cases.as_slice() {
             return Ok(Some(value.clone()));
@@ -267,14 +272,24 @@ fn one_step(
     let order = coefficients.len() as i64 - 1;
     let m = c.dummy(
         Some("m"),
-        &[(assume::Fact::Integer, true), (assume::Fact::Nonnegative, true)],
+        &[
+            (assume::Fact::Integer, true),
+            (assume::Fact::Nonnegative, true),
+        ],
         None,
     )?;
     let there = c.add_(vec![c.mul_(vec![c.int(order), m.clone()]), c.int(residue)]);
     let in_m = |e: &Expr| -> Result<Poly> {
-        c.poly_new(&c.expand_(&c.subs_(e, n, &there)?), std::slice::from_ref(&m), None)
+        c.poly_new(
+            &c.expand_(&c.subs_(e, n, &there)?),
+            std::slice::from_ref(&m),
+            None,
+        )
     };
-    let (below, above) = (in_m(&coefficients[0])?, in_m(&coefficients[order as usize])?);
+    let (below, above) = (
+        in_m(&coefficients[0])?,
+        in_m(&coefficients[order as usize])?,
+    );
     let back = c.div_(&c.sub_(n, &c.int(residue)), &c.int(order));
     // From `from` on, neither coefficient vanishes.
     let mut from = ((first - residue).max(0) + order - 1) / order;

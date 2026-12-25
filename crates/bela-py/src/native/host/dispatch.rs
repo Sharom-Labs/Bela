@@ -3,11 +3,11 @@
 use super::{PyHost, py_err};
 use crate::native as adapter;
 use crate::native::convert::to_value;
-use pyo3::prelude::*;
-use pyo3::types::{PyDict, PyTuple};
 use bela_native::{Host, NativeError, Value};
 #[allow(unused_imports)]
 use bela_native_polys::{CtxPolysExt as _, HostPolysExt as _, ValueExt as _};
+use pyo3::prelude::*;
+use pyo3::types::{PyDict, PyTuple};
 
 pub(super) fn call_object(
     host: &PyHost<'_>,

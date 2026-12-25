@@ -3,11 +3,11 @@
 
 use std::sync::Arc;
 
+use bela_polys::anp::AlgDom;
+use bela_polys::domain::{Coef, Dom};
 use num_rational::BigRational;
 use pyo3::basic::CompareOp;
 use pyo3::prelude::*;
-use bela_polys::anp::AlgDom;
-use bela_polys::domain::{Coef, Dom};
 
 use super::super::convert;
 use super::super::errors::poly_error;

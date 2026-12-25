@@ -1,8 +1,8 @@
 //! A `DomainMatrix`'s elements, formats and conversions.
 
+use bela_polys::matrices::Rep;
 use pyo3::prelude::*;
 use pyo3::types::PySlice;
-use bela_polys::matrices::Rep;
 
 use super::super::rep::{dm_from_rep, dm_obj, mat_dom};
 use super::super::scalar::DomainScalar;

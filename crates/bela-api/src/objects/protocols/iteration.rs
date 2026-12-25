@@ -3,9 +3,9 @@ use crate::objects::{IteratorValue, Value};
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::{Compound, Context, Error, Node, Result};
-use std::sync::Arc;
 #[allow(unused_imports)]
 use bela_sets::prelude::*;
+use std::sync::Arc;
 
 fn point(e: &crate::Expr) -> bool {
     bela_geometry::class(e).is_some_and(bela_geometry::GeomClass::is_point)

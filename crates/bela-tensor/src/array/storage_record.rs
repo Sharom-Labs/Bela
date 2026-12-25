@@ -1,8 +1,8 @@
 //! Engine-owned mutable storage behind a binding's array view.
 //! `Cell` is an opaque retained runtime cell, never interpreted by mathematics.
 use super::{Array, Storage};
-use std::collections::BTreeMap;
 use bela_core::{Context, Expr};
+use std::collections::BTreeMap;
 
 #[derive(Clone, Debug)]
 pub struct StorageRecord<Cell> {

@@ -1,13 +1,14 @@
 //! Physics host services, expanded at the host declaration.
 
 macro_rules! methods_0 {
-    () => {    fn optical_medium_metadata(
-        &self,
-        value: &Value,
-    ) -> Result<Option<std::sync::Arc<bela_native::runtime_object::RuntimeObject>>, NativeError>
-    {
-        optics::medium_metadata(self, value)
-    }
+    () => {
+        fn optical_medium_metadata(
+            &self,
+            value: &Value,
+        ) -> Result<Option<std::sync::Arc<bela_native::runtime_object::RuntimeObject>>, NativeError>
+        {
+            optics::medium_metadata(self, value)
+        }
     };
 }
 
@@ -169,9 +170,7 @@ macro_rules! methods_3 {
                 return dispatch::call_object(self, &super::free_groups::raw(class), args.to_vec());
             }
             let Value::Shared(owner) = native(ctx, args)? else {
-                return Err(
-                    bela_core::Error::Type("invalid dimension-system state".into()).into(),
-                );
+                return Err(bela_core::Error::Type("invalid dimension-system state".into()).into());
             };
             let state = owner
                 .typed::<bela_native::record::Record>()

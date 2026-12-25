@@ -4,10 +4,10 @@
 //! the Rust printer reads.
 
 use crate::Out;
-use pyo3::prelude::*;
-use pyo3::types::{PyDict, PySet, PyTuple, PyType};
 use bela_code_printing::code::Class;
 use bela_code_printing::code::settings::TypeTables;
+use pyo3::prelude::*;
+use pyo3::types::{PyDict, PySet, PyTuple, PyType};
 
 use bela_code_printing::code::slim_pr1::type_table_names as names;
 

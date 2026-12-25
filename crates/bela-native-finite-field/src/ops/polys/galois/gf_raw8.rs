@@ -103,9 +103,7 @@ fn half_floor(c: &Ctx<'_>, p: &Value) -> Result<Value> {
         _ => None,
     };
     if let Some(n) = integer {
-        return Ok(Value::Int(
-            n.div_mod_floor(&bela_core::Integer::Small(2)).0,
-        ));
+        return Ok(Value::Int(n.div_mod_floor(&bela_core::Integer::Small(2)).0));
     }
     if let Value::Float(value) = value {
         use bela_core::number::python_float::{Operation, Output, binary};

@@ -2,9 +2,9 @@ use super::context::*;
 use super::facts::*;
 use super::language::*;
 use super::proof::*;
+use bela_core::expr::Context;
 use num_rational::BigRational;
 use std::sync::Arc;
-use bela_core::expr::Context;
 
 fn fixture() -> (Arc<Universe>, Subject, Subject, Subject) {
     let context = Context::new();

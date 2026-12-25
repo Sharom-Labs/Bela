@@ -1,10 +1,10 @@
 //! `CodePrinter.doprint(expr, assign_to)`.
 
+use bela_code_printing::code::Class;
+use bela_code_printing::code::Item;
 use pyo3::exceptions::PyTypeError;
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
-use bela_code_printing::code::Class;
-use bela_code_printing::code::Item;
 
 use super::super::native::Raised;
 use super::{error, printer_for, sync};

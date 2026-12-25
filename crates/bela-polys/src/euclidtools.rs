@@ -681,7 +681,10 @@ pub fn dup_qq_heu_gcd(f: &[Coef], g: &[Coef], k0: &Dom) -> PResult<Gcd<Vec<Coef>
 /// cancellations) is settled here from word-sized images instead.
 fn dense_zz_coprime(f: &Dmp, g: &Dmp, u: usize) -> bool {
     use crate::rings::{Gen, PolyRing, SPoly};
-    let ring = PolyRing::new((0..=u).map(|i| Gen::named(&format!("x{i}"))).collect(), Dom::ZZ);
+    let ring = PolyRing::new(
+        (0..=u).map(|i| Gen::named(&format!("x{i}"))).collect(),
+        Dom::ZZ,
+    );
     crate::rings::zz_coprime(&SPoly::from_dense(&ring, f), &SPoly::from_dense(&ring, g))
 }
 

@@ -1,7 +1,7 @@
 use super::*;
 use crate::NativeHost;
-use std::sync::Arc;
 use bela_core::Context;
+use std::sync::Arc;
 
 #[test]
 fn tuple_indices_and_slices_keep_native_types() {

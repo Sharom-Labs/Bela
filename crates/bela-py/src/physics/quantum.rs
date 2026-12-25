@@ -6,9 +6,6 @@
 use bela_physics::prelude::*;
 
 use crate::attr::AttrExt as _;
-use pyo3::exceptions::{PyNotImplementedError, PyTypeError};
-use pyo3::prelude::*;
-use pyo3::types::{PyBool, PyDict, PyFrozenSet, PyInt, PyList, PySet, PyString, PyTuple, PyType};
 use bela_core::opaque::OpaqueClass;
 use bela_core::{Error, Expr};
 use bela_physics::quantum as q;
@@ -17,6 +14,9 @@ use bela_physics::quantum::QArg;
 use bela_physics::quantum::QRole;
 use bela_physics::quantum::QuantumHost;
 use bela_physics::quantum::q_exception;
+use pyo3::exceptions::{PyNotImplementedError, PyTypeError};
+use pyo3::prelude::*;
+use pyo3::types::{PyBool, PyDict, PyFrozenSet, PyInt, PyList, PySet, PyString, PyTuple, PyType};
 
 use crate::core::basic::opaque_handle;
 use crate::opaque::{PyOpaqueClass, py_class};
@@ -170,13 +170,7 @@ fn py_error(py: Python<'_>, e: PyErr) -> Error {
 struct Host;
 
 impl QuantumHost for Host {
-    fn call(
-        &self,
-        recv: &QArg,
-        name: &str,
-        args: &[QArg],
-        opts: &Opts,
-    ) -> bela_core::Result<QArg> {
+    fn call(&self, recv: &QArg, name: &str, args: &[QArg], opts: &Opts) -> bela_core::Result<QArg> {
         crate::host_attach(|py| {
             let r = (|| -> PyResult<QArg> {
                 let obj = from_qarg(py, recv)?;

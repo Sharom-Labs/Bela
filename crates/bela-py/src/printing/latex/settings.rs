@@ -1,11 +1,11 @@
 //! `LatexPrinter.__init__` (the derived settings) and the settings of the
 //! Rust LaTeX printer, read from a printer's `_settings`.
 
-use pyo3::prelude::*;
-use pyo3::types::{PyBool, PyDict, PyFloat, PyInt, PyString};
 use bela_printing::latex::LatexSettings;
 use bela_printing::latex::Mode;
 use bela_printing::latex::settings as ls;
+use pyo3::prelude::*;
+use pyo3::types::{PyBool, PyDict, PyFloat, PyInt, PyString};
 
 use super::super::native::{native_expr, parse_order};
 

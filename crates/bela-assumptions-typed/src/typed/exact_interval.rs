@@ -1,9 +1,9 @@
 //! A nonempty interval with exact, possibly irrational endpoints.
 
 use super::{Bound, ExactReal, ExactRealOrderError, IntegerSet, Part, RealSet};
+use bela_core::interrupt;
 use num_rational::BigRational as Q;
 use std::cmp::Ordering::{self, Equal, Greater, Less};
-use bela_core::interrupt;
 
 pub type ExactBound = Bound<ExactReal>;
 

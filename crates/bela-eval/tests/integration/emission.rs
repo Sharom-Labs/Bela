@@ -1,6 +1,6 @@
-use std::{fs, path::Path, process::Command};
 use bela_core::Context;
 use bela_eval::Program;
+use std::{fs, path::Path, process::Command};
 
 fn run(cmd: &mut Command) -> String {
     let result = cmd.output().unwrap();

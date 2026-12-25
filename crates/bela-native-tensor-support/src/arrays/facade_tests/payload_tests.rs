@@ -1,7 +1,7 @@
 //! N4 seam checks; included by the facade, which links the complete registry.
-use std::sync::Arc;
 use bela_native_tensor_support::{ARRAY, arrays};
 use bela_tensor::array::snapshot::Class;
+use std::sync::Arc;
 
 #[test]
 fn array_payload_borrow_retains_the_original_allocation() {

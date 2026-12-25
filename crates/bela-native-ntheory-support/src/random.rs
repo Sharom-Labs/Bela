@@ -1,9 +1,9 @@
 //! Stateful CPython streams and the Host boundary for primitive draws.
-use num_bigint::BigInt;
-use std::sync::{Arc, Mutex, OnceLock};
 use bela_core::Error;
 use bela_native_base::{NativeError, Result, Value};
 use bela_ntheory::rng::{PyRandom, RandomSource};
+use num_bigint::BigInt;
+use std::sync::{Arc, Mutex, OnceLock};
 pub fn type_error(message: impl Into<String>) -> NativeError {
     Error::Type(message.into()).into()
 }
@@ -17,9 +17,7 @@ pub fn new(seed: &Value) -> Result<Stream> {
         Value::None => PyRandom::from_entropy().map_err(Error::InvalidArgument)?,
         Value::Int(i) => PyRandom::new(&i.to_big()),
         Value::Bool(b) => PyRandom::from_u64(u64::from(*b)),
-        Value::Float(f) => {
-            PyRandom::from_u64(bela_native_base::context::hashing::float(*f) as u64)
-        }
+        Value::Float(f) => PyRandom::from_u64(bela_native_base::context::hashing::float(*f) as u64),
         Value::Str(s) => PyRandom::from_bytes(s.as_bytes()),
         Value::Bytes(b) => PyRandom::from_bytes(b),
         _ => {

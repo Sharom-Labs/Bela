@@ -104,7 +104,11 @@ impl Dopri {
             num += (self.k[6][i] - self.k[5][i]).powi(2);
             den += (self.y1[i] - self.error[i]).powi(2);
         }
-        let stiffness = if den > 0.0 { h * (num / den).sqrt() } else { 0.0 };
+        let stiffness = if den > 0.0 {
+            h * (num / den).sqrt()
+        } else {
+            0.0
+        };
         for i in 0..n {
             let mut acc = 0.0;
             for (s, e) in E.iter().enumerate() {

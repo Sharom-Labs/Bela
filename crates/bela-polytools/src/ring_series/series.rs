@@ -7,10 +7,10 @@ use crate::prelude::*;
 
 use std::sync::Arc;
 
-use num_traits::{Signed as _, Zero as _};
 use bela_polys::domain::{Coef, Dom, PResult, PolyError};
 use bela_polys::puiseux::{PuiseuxPoly, Q, QMonom, int_monom};
 use bela_polys::rings::{Gen, Monom, PolyRing, SPoly};
+use num_traits::{Signed as _, Zero as _};
 
 use crate::bridge::{gen_expr, poly_as_expr, ring_from_expr};
 use crate::expr::Expr;

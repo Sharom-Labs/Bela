@@ -1,10 +1,10 @@
 //! Binding-only flat matrix and exception codecs.
 //! Mathematical/argument policies live in native-matrices/slim_ma1.
 use crate::{Out, require};
-use pyo3::exceptions::PyValueError;
-use pyo3::prelude::*;
 use bela_core::Expr;
 use bela_core::matrix_data::Matrix;
+use pyo3::exceptions::PyValueError;
+use pyo3::prelude::*;
 
 pub(crate) type Flat<'py> = (usize, usize, Vec<Bound<'py, PyAny>>);
 pub(crate) type FlatOut = (usize, usize, Vec<Out>);

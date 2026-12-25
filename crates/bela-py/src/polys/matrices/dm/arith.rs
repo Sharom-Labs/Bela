@@ -1,10 +1,10 @@
 //! `DomainMatrix` arithmetic: the operators (which unify domains and
 //! formats) and the methods (which don't).
 
-use pyo3::prelude::*;
-use pyo3::types::PyInt;
 use bela_polys::domain::{Coef, Dom};
 use bela_polys::matrices::Rep;
+use pyo3::prelude::*;
+use pyo3::types::PyInt;
 
 use super::super::rep::{dm_class, dm_err, mat_dom, read_dm};
 use super::super::scalar::DomainScalar;

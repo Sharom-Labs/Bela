@@ -8,10 +8,10 @@ use super::{
     arrays::Arr,
     valued::{self as vd, Data, Kind},
 };
+use bela_core::{Expr, Result};
 use std::any::Any;
 use std::cell::RefCell;
 use std::sync::Arc;
-use bela_core::{Expr, Result};
 
 pub type Owner = Arc<dyn Any + Send + Sync>;
 struct View {

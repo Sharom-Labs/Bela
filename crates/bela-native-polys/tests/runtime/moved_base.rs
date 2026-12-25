@@ -1,12 +1,12 @@
 //! Mixed base tests execute against the real complete facade after retirement.
 #[allow(unused_imports)]
 use crate::ValueExt as _;
-use num_bigint::BigInt;
 use bela_core::Context;
 use bela_native_base::{Ctx, NativeHost, Value};
 use bela_native_polys as owner;
 #[allow(unused_imports)]
 use bela_native_polys::{CtxPolysExt as _, HostPolysExt as _, ValueExt as _};
+use num_bigint::BigInt;
 
 mod context {
     use super::*;

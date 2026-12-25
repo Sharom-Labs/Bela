@@ -1,8 +1,8 @@
 //! CPython primitives for the shared borrowed polynomial kernel.
-use pyo3::{ffi, prelude::*};
 use bela_native::DenseFast;
 use bela_native_polys::borrowed_dense::{Host, Kernel};
 use bela_polys::domain::Dom;
+use pyo3::{ffi, prelude::*};
 
 type Obj = *mut ffi::PyObject;
 /// An exact `list` or `tuple`: its length.

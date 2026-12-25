@@ -5,10 +5,10 @@ use crate::matrix_node as immutable;
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::{Error, Result};
-use std::collections::BTreeSet;
 use bela_matrices::expressions as me;
 #[allow(unused_imports)]
 use bela_sets::prelude::*;
+use std::collections::BTreeSet;
 
 /// `Context` methods of this module (an extension trait: inherent
 /// methods cannot be added to the kernel's type from this crate).

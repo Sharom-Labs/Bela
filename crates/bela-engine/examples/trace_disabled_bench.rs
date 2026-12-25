@@ -1,6 +1,6 @@
 //! Same ordinary engine entry points in parent and instrumented builds.
-use std::time::Instant;
 use bela_core::{Context, Func};
+use std::time::Instant;
 fn main() {
     bela_logic::install();
     bela_sets::install();

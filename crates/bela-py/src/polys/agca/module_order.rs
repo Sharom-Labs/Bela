@@ -1,8 +1,8 @@
 //! Mathematical-result factory for the public general ModuleOrder class.
 use super::rings::order_out;
+use bela_polys::agca::Order;
 use pyo3::exceptions::PyTypeError;
 use pyo3::prelude::*;
-use bela_polys::agca::Order;
 
 pub(crate) fn of<'py>(py: Python<'py>, order: &Order) -> PyResult<Bound<'py, PyAny>> {
     let Order::Product(parts) = order else {

@@ -1,10 +1,10 @@
 //! Adapter-owned payload codecs. Selection is immutable descriptor/capability
 //! metadata, not Python-class probing and not a mathematical dispatcher.
+use bela_native::payload::{Attempt, CapabilitySpec, Exposure, PayloadDescriptor};
+use bela_native::{NativeError, Value};
 use pyo3::prelude::*;
 use std::collections::HashMap;
 use std::sync::OnceLock;
-use bela_native::payload::{Attempt, CapabilitySpec, Exposure, PayloadDescriptor};
-use bela_native::{NativeError, Value};
 
 mod compound_domain;
 mod fast;
@@ -75,8 +75,7 @@ pub(super) fn free_module_plan(
 
 pub(super) struct PyCodec {
     pub descriptor: &'static PayloadDescriptor,
-    pub encode:
-        for<'py> fn(&super::PyHost<'py>, &bela_core::Context, Value) -> PyResult<Py<PyAny>>,
+    pub encode: for<'py> fn(&super::PyHost<'py>, &bela_core::Context, Value) -> PyResult<Py<PyAny>>,
 }
 pub(super) struct PyCapability {
     pub capability: &'static CapabilitySpec,

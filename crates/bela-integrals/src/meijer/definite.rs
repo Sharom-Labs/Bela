@@ -33,7 +33,8 @@ pub(crate) fn turn_comparisons(c: &crate::Context, e: &Expr, sizes: &[Expr]) -> 
         if !sizes.contains(&sides[0]) {
             return Ok(None);
         }
-        c.relational(turned, &c.neg_(&sides[0]), &c.neg_(&sides[1])).map(Some)
+        c.relational(turned, &c.neg_(&sides[0]), &c.neg_(&sides[1]))
+            .map(Some)
     })
 }
 

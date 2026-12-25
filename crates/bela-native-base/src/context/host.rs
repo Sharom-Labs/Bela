@@ -17,9 +17,9 @@ use super::{
 use crate::error::{NativeError, Result};
 use crate::op::Op;
 use crate::value::Value;
+use bela_core::{Context, Error, Expr, Integer, Node, Number, Special};
 use num_bigint::BigInt;
 use std::sync::Arc;
-use bela_core::{Context, Error, Expr, Integer, Node, Number, Special};
 
 /// PRIVATE_FUNCTIONS: recover a native mathematical class from retained
 /// owner metadata or its canonical opaque node class, never a printed name.

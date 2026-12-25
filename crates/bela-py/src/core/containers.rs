@@ -140,7 +140,12 @@ fn tuple_mul<'py>(t: &Bound<'py, PyAny>, n: &Bound<'py, PyAny>) -> PyResult<Boun
 
 /// A function decorated with `tuple_wrapper`: its tuple arguments are
 /// passed as `Tuple`s.
-#[pyclass(dict, frozen, module = "sympy_bela.core.containers", name = "wrap_tuples")]
+#[pyclass(
+    dict,
+    frozen,
+    module = "sympy_bela.core.containers",
+    name = "wrap_tuples"
+)]
 struct TupleWrapped {
     method: Py<PyAny>,
 }

@@ -1,7 +1,7 @@
 //! A Python iterator view over the shared native PowerSet state machine.
+use bela_native::{NativeIter, Value};
 use pyo3::prelude::*;
 use std::sync::{Arc, Mutex};
-use bela_native::{NativeIter, Value};
 
 // Keep the old iterator protocol rather than a Python generator: custom
 // element iterators may resume after an exception or StopIteration.
@@ -16,10 +16,8 @@ impl PyPowerSetIter {
     }
     fn __next__(&mut self, py: Python<'_>) -> PyResult<Option<Py<PyAny>>> {
         let host = crate::native::PyHost::new(py);
-        let result = bela_native::with_iter_host(
-            &host,
-            &mut *self.inner.lock().expect("PowerSet iterator"),
-        );
+        let result =
+            bela_native::with_iter_host(&host, &mut *self.inner.lock().expect("PowerSet iterator"));
         crate::take_callback_error()?;
         result
             .map_err(|e| crate::native::error(py, e))?

@@ -109,6 +109,7 @@ pub mod vector_class;
 pub use build::ARGUMENT_INDEX_ERROR;
 #[path = "node_support/boolean_support.rs"]
 pub mod boolean_support;
+pub use bela_ntheory::combinatorial::count as comb_count;
 pub use build::evalf::{
     Chop, EvalfDictOptions, EvalfError, EvalfOptions, EvalfParts, EvalfQuad, chop_absolute_size,
     chop_relative_size, dps_to_prec, prec_to_dps, relative_accuracy_loss,
@@ -121,9 +122,9 @@ pub use build::matching::{Repl, has_matcher, truthy};
 pub use build::memo_epoch;
 pub use build::simplification_options as build_nsimplify;
 pub use orthopoly_data::OrthoKind;
-pub use bela_ntheory::combinatorial::count as comb_count;
 #[path = "node_support/orthopoly_data.rs"]
 pub mod orthopoly_data;
+pub use bela_mp;
 pub use build::power_options as build_powsimp;
 pub use build::predicates as build_predicates;
 pub use build::series;
@@ -141,7 +142,6 @@ pub use expr::{
 };
 pub use ext::polys::{is_poly_node, is_pure_poly_node};
 pub use number::{Float, Integer, Number, Rational};
-pub use bela_mp;
 
 /// The bela version, shared by every crate and binding.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

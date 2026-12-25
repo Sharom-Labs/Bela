@@ -1,6 +1,6 @@
 //! Adapter shells for solvers not yet retired by the serial slimming cleanup.
-use pyo3::prelude::*;
 use bela_core::Expr;
+use pyo3::prelude::*;
 
 use super::Out;
 

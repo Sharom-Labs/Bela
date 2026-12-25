@@ -2,9 +2,9 @@
 //! expand or series. Analytic composition is admitted only at rational germs
 //! we can construct exactly.
 use crate::{Point, Verdict};
+use bela_core::{Compound, Expr, Func, Node, Number, Special};
 use num_rational::BigRational as Q;
 use num_traits::{One, Signed, Zero};
-use bela_core::{Compound, Expr, Func, Node, Number, Special};
 
 const N: usize = 16;
 type Jet = Vec<Q>;

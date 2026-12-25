@@ -1,11 +1,11 @@
 //! Python numeric protocols and allocation-preserving Float codecs.
 use crate::attr::AttrExt as _;
-use num_bigint::BigInt;
-use pyo3::types::{PyBool, PyFloat, PyInt, PyString, PyTuple};
 use bela_core::Special;
 use bela_native::ops::slim_co1_float::{
     self as native, FloatClass, Literal, Prec, StringPrecision,
 };
+use num_bigint::BigInt;
+use pyo3::types::{PyBool, PyFloat, PyInt, PyString, PyTuple};
 
 use super::super::*;
 use crate::core::sympify::sympify_value;
@@ -106,10 +106,15 @@ pub(crate) fn float_from<'py>(
             let automatic = matches!(mode, StringPrecision::Automatic);
             match &arg {
                 FloatArg::Str(s) => {
-                    if let Some((mpf, prec)) = bela_core::number::decimal::infer_decimal_float(s, automatic).map_err(crate::err)? {
+                    if let Some((mpf, prec)) =
+                        bela_core::number::decimal::infer_decimal_float(s, automatic)
+                            .map_err(crate::err)?
+                    {
                         return obj(py, ctx().float_mpf(mpf, prec, false));
                     }
-                    if automatic { return Err(crate::err(native::decimal_unrecognized(s))); }
+                    if automatic {
+                        return Err(crate::err(native::decimal_unrecognized(s)));
+                    }
                 }
                 _ if automatic => return Err(crate::err(native::null_precision_error())),
                 FloatArg::Other(o) if float_mpf(o).is_some() => return Ok(o.clone()),

@@ -5,11 +5,11 @@ use std::cmp::Ordering;
 use std::hash::{Hash, Hasher};
 use std::sync::Arc;
 
-use num_bigint::BigInt;
-use num_rational::BigRational;
 use bela_core::{Error, Result, interrupt};
 use bela_polys::domain::{Coef, Dom};
 use bela_polys_roots::{RealInterval, dup_count_real_roots, dup_isolate_real_roots_list_basis};
+use num_bigint::BigInt;
+use num_rational::BigRational;
 
 /// A distinct real root of an integer polynomial. The polynomial is reduced
 /// to the primitive irreducible factor selecting the root, regardless of

@@ -1,14 +1,14 @@
 //! Opt-in evidence policy; the producer and the checker are separate.
+use bela_core::{Compound, Expr, Node};
+use bela_fullsimplify::{Options, Stop, full_simplify};
+use bela_native::{Ctx, NativeHost, Value, bind::run_op};
+use bela_result_checkers as checks;
 use std::{
     cell::RefCell,
     collections::{HashSet, VecDeque},
     fmt,
     time::{Duration, Instant},
 };
-use bela_core::{Compound, Expr, Node};
-use bela_fullsimplify::{Options, Stop, full_simplify};
-use bela_native::{Ctx, NativeHost, Value, bind::run_op};
-use bela_result_checkers as checks;
 
 use crate::{Completeness, Evidence};
 

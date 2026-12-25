@@ -6,11 +6,11 @@ use crate::{
     Ctx, Result, Value,
     object::{attr, instance},
 };
-use std::sync::Arc;
 pub use bela_native_polys::ops::polys::fraction_views60::*;
 #[allow(unused_imports)]
 use bela_native_polys::{CtxPolysExt as _, HostPolysExt as _, ValueExt as _};
 use bela_polys::domain::{Coef, Dom};
+use std::sync::Arc;
 
 #[path = "tests.rs"]
 mod tests;

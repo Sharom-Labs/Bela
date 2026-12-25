@@ -1,11 +1,11 @@
 //! Transport for numeric ODE solutions. The engine value answers calls,
 //! attributes and its display; this class only forwards to it.
-use pyo3::exceptions::PyAttributeError;
-use pyo3::prelude::*;
-use pyo3::types::{PyDict, PyTuple};
 use bela_native::ops::numeric_solution::NUMERIC_SOLUTION;
 use bela_native::payload::{self, Attempt};
 use bela_native::{Ctx, NativeHost, Value};
+use pyo3::exceptions::PyAttributeError;
+use pyo3::prelude::*;
+use pyo3::types::{PyDict, PyTuple};
 
 use super::PyCodec;
 use crate::native::convert::{to_native_view, to_value};

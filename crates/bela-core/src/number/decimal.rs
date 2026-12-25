@@ -1,9 +1,9 @@
 //! Decimal literals and conversions to exact numbers or precision-bounded floats.
 
+use bela_mp::{Mpf, Rnd, mpf};
 use num_bigint::BigInt;
 use num_integer::Integer as _;
 use num_traits::{Signed, ToPrimitive, Zero};
-use bela_mp::{Mpf, Rnd, mpf};
 
 use crate::{Error, Result};
 

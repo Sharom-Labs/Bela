@@ -18,13 +18,13 @@ mod methods;
 mod printing;
 mod rewriting;
 
-use pyo3::exceptions::PyValueError;
-use pyo3::prelude::*;
-use pyo3::types::{PyDict, PyList, PyString, PyTuple, PyType};
 use bela_codegen::CodegenClass;
 use bela_codegen::fields::Ctor;
 use bela_codegen::fields::FieldDefault;
 use bela_codegen::fields::{self};
+use pyo3::exceptions::PyValueError;
+use pyo3::prelude::*;
+use pyo3::types::{PyDict, PyList, PyString, PyTuple, PyType};
 
 pub(crate) use args::{PyEnv, done, to_arg};
 
@@ -48,7 +48,11 @@ pub(crate) fn native_class(cls: &Bound<'_, PyType>) -> PyResult<Option<CodegenCl
 
 /// A field's constructor, SymPy's `_construct_<field>`: a callable class
 /// attribute.
-#[pyclass(frozen, module = "sympy_bela._sympy_bela.codegen", name = "constructor")]
+#[pyclass(
+    frozen,
+    module = "sympy_bela._sympy_bela.codegen",
+    name = "constructor"
+)]
 struct Constructor {
     class: CodegenClass,
     field: usize,

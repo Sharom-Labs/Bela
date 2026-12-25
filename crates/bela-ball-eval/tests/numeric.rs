@@ -1,9 +1,9 @@
 //! `numeric`: printed digits are certified, zeros are exact, and values that
 //! cannot be separated from zero are bounds.
-use num_rational::BigRational as Q;
-use proptest::prelude::*;
 use bela_ball_eval::{Numeric, decimal_text, numeric};
 use bela_core::Context;
+use num_rational::BigRational as Q;
+use proptest::prelude::*;
 
 fn parse(text: &str) -> Q {
     let (mantissa, exponent) = text.split_once('e').unwrap_or((text, "0"));

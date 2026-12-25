@@ -38,7 +38,8 @@ pub struct Combinatorics {
 pub fn combinatorics() -> &'static Combinatorics {
     static HELPERS: std::sync::OnceLock<&'static Combinatorics> = std::sync::OnceLock::new();
     HELPERS.get_or_init(|| {
-        crate::registry::service("sympy_bela.combinatorics.readers/v1").expect("combinatorics readers")
+        crate::registry::service("sympy_bela.combinatorics.readers/v1")
+            .expect("combinatorics readers")
     })
 }
 

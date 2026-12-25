@@ -7,13 +7,13 @@ use super::facts::*;
 use super::proof::*;
 use super::search::{self, Answer};
 use crate::ask::AskContext;
-use serde_json::{Value, json};
-use std::sync::Arc;
 use bela_core::{
     assume,
     expr::{Context, Expr},
     predicate::Pred,
 };
+use serde_json::{Value, json};
+use std::sync::Arc;
 
 const PROPERTIES: [Property; 7] = [
     Property::FiniteComplex,

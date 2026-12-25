@@ -9,7 +9,6 @@ use crate::object::{
 };
 use crate::op::{Lit, Op, Ty, opt, pos};
 use crate::{Args, Ctx, Result, Value};
-use std::sync::Arc;
 pub use bela_native_polys::ops::polys::sparse_element_general14::*;
 #[allow(unused_imports)]
 use bela_native_polys::{CtxPolysExt as _, HostPolysExt as _, ValueExt as _};
@@ -17,6 +16,7 @@ use bela_polys::{
     domain::{Coef, Dom},
     rings::{SPoly, big::BigPoly},
 };
+use std::sync::Arc;
 
 #[path = "data_tests.rs"]
 mod data_tests;

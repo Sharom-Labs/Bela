@@ -3,11 +3,11 @@
 //! `python/sympy_bela/solvers/ode/systems.py`. Matrices cross as `(rows, cols,
 //! entries)`.
 
-use pyo3::prelude::*;
-use pyo3::types::PyTuple;
 use bela_core::Expr;
 use bela_core::matrix_data::Matrix;
 use bela_ode::ode::systems::{self as sy};
+use pyo3::prelude::*;
+use pyo3::types::PyTuple;
 
 use super::super::{Out, ctx, err, exprs, require};
 

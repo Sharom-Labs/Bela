@@ -3,10 +3,10 @@
 
 use std::sync::Arc;
 
-use pyo3::prelude::*;
-use pyo3::types::{PyDict, PyTuple, PyType};
 use bela_native::Value;
 use bela_native::free_groups::{FreeGroupValue, FreeWordValue};
+use pyo3::prelude::*;
+use pyo3::types::{PyDict, PyTuple, PyType};
 
 use super::convert::{self, PyObj};
 

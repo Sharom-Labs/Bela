@@ -1,12 +1,12 @@
 //! The `lib_interval` functions over `bela_plotting::intervalmath::
 //! functions`: arguments converted to numbers or intervals, and what each
 //! function answers for other types.
-use pyo3::exceptions::{PyNotImplementedError, PyTypeError};
-use pyo3::prelude::*;
-use pyo3::types::PyTuple;
 use bela_plotting::intervalmath::float::{py_max, py_min};
 use bela_plotting::intervalmath::functions::{self as f, Arg};
 use bela_plotting::intervalmath::{self as im};
+use pyo3::exceptions::{PyNotImplementedError, PyTypeError};
+use pyo3::prelude::*;
+use pyo3::types::PyTuple;
 
 use super::interval::{Interval, is_num, num, zerodiv};
 

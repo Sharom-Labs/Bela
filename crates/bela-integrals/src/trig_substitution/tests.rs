@@ -1,9 +1,9 @@
 use std::cmp::Ordering;
 use std::time::{Duration, Instant};
 
-use proptest::prelude::*;
 use bela_ball::{Ball, Dyadic};
 use bela_ball_eval::evaluate_at_point;
+use proptest::prelude::*;
 
 use super::*;
 

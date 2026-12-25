@@ -1,10 +1,10 @@
 //! `sympy_bela._sympy_bela.multipledispatch.conflict`: specificity, ambiguity and
 //! resolution order of type signatures.
 
+use bela_multipledispatch::conflict as core;
 use pyo3::exceptions::{PyAssertionError, PyIndexError, PyValueError, PyWarning};
 use pyo3::prelude::*;
 use pyo3::types::{PyList, PySet, PyTuple};
-use bela_multipledispatch::conflict as core;
 
 use super::{Classes, signature, tuple};
 

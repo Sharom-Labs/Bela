@@ -4,9 +4,6 @@ use bela_assumptions::prelude::RelationalContext as _;
 #[allow(unused_imports)]
 use bela_assumptions::prelude::*;
 
-use pyo3::exceptions::PyValueError;
-use pyo3::prelude::*;
-use pyo3::types::PyTuple;
 use bela_assumptions::ask::extract_all_facts;
 use bela_assumptions::ask::mark_user_handlers;
 use bela_assumptions::ask::set_user_hook;
@@ -17,6 +14,9 @@ use bela_assumptions::relational;
 use bela_assumptions::satask::extract_predargs;
 use bela_core::predicate::{Pred, PredRef, as_predicate};
 use bela_core::{Error, Expr};
+use pyo3::exceptions::PyValueError;
+use pyo3::prelude::*;
+use pyo3::types::PyTuple;
 
 use super::{Out, ctx, err, exprs, require, stash, take_callback_error};
 
@@ -94,8 +94,7 @@ type BinrelInfo = bela_assumptions::slim_t1::RelationInfo;
 /// relation.
 #[pyfunction]
 fn _binrel_info(name: &str) -> PyResult<BinrelInfo> {
-    bela_assumptions::slim_t1::relation_info(name)
-        .map_err(|e| PyValueError::new_err(e.to_string()))
+    bela_assumptions::slim_t1::relation_info(name).map_err(|e| PyValueError::new_err(e.to_string()))
 }
 
 /// `Predicate(name)`.

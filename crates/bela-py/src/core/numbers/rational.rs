@@ -1,10 +1,10 @@
 //! `Rational`'s constructor and methods.
 
+use bela_core::number::decimal::float_fraction;
+use bela_native::ops::slim_co1_numbers as native;
 use num_bigint::BigInt;
 use num_traits::One;
 use pyo3::types::{PyDict, PyFloat, PyInt, PyString};
-use bela_core::number::decimal::float_fraction;
-use bela_native::ops::slim_co1_numbers as native;
 
 use super::*;
 

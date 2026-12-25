@@ -6,12 +6,12 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 
-use num_bigint::BigInt;
-use num_rational::BigRational as Q;
-use num_traits::{One, Signed, Zero};
 use bela_mp::mpc::{self as mc, Mpc};
 use bela_mp::mpf::{self as mp, Mpf, Rnd};
 use bela_polys_roots::ComplexInterval;
+use num_bigint::BigInt;
+use num_rational::BigRational as Q;
+use num_traits::{One, Signed, Zero};
 
 use super::cache::Key;
 

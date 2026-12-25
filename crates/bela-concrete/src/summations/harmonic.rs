@@ -489,10 +489,8 @@ fn finite_value(
 fn tidy(c: &crate::Context, e: &Expr) -> Result<Expr> {
     let mut terms: Vec<(Expr, Expr)> = vec![];
     for t in c.make_add_args(&c.expand_(e)) {
-        let (with, without): (Vec<Expr>, Vec<Expr>) = c
-            .make_mul_args(&t)
-            .into_iter()
-            .partition(|u| {
+        let (with, without): (Vec<Expr>, Vec<Expr>) =
+            c.make_mul_args(&t).into_iter().partition(|u| {
                 let (base, _) = c.as_base_exp(u);
                 matches!(base.node(), Node::Func(Func::Harmonic, _)) && base.as_number().is_none()
             });
@@ -561,8 +559,9 @@ fn agrees(
         }
         let closed = c.doit(&c.subs_(&value, last, &n)?)?;
         let difference = c.expand_(&c.sub_(&closed, &direct));
-        if !difference.is_zero() && !crate::numeric::complex_value_evalf_bounded(c, &difference, 64)
-            .is_some_and(|z| z.norm() < 1e-9)
+        if !difference.is_zero()
+            && !crate::numeric::complex_value_evalf_bounded(c, &difference, 64)
+                .is_some_and(|z| z.norm() < 1e-9)
         {
             return Ok(false);
         }
@@ -645,7 +644,9 @@ fn infinite_value(
             if let Node::Func(Func::Harmonic, args) = h.node()
                 && has(&h, last)
             {
-                let order = args.get(1).map_or(Some(1), |r| r.as_number()?.as_integer()?.to_i64());
+                let order = args
+                    .get(1)
+                    .map_or(Some(1), |r| r.as_number()?.as_integer()?.to_i64());
                 let Some(r) = order else { return Ok(None) };
                 let shift = c.sub_(&args[0], last);
                 let Some(shift) = shift.as_number().and_then(|n| n.as_integer()?.to_i64()) else {
@@ -657,9 +658,10 @@ fn infinite_value(
         }
         let e = c.xreplace_one(e, &large);
         match c.limit(&e, last, &c.oo(), "-") {
-            Ok(v) if !unevaluated(&v)
-                && !has(&v, last)
-                && !matches!(v.node(), Node::Compound(Compound::Limit, _)) =>
+            Ok(v)
+                if !unevaluated(&v)
+                    && !has(&v, last)
+                    && !matches!(v.node(), Node::Compound(Compound::Limit, _)) =>
             {
                 Ok(Some(v))
             }

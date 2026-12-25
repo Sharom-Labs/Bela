@@ -190,7 +190,11 @@ pub(super) fn read<'py>(instance: &Bound<'py, PyAny>, name: &str) -> PyResult<Bo
 /// instance dictionary supply its cached handle without another Python call.
 /// Native exports may already have configuration fields in that dictionary;
 /// transfer the complete declared configuration, retaining extra user attrs.
-#[pyclass(name = "_SharedRecordHandle", module = "sympy_bela._sympy_bela", frozen)]
+#[pyclass(
+    name = "_SharedRecordHandle",
+    module = "sympy_bela._sympy_bela",
+    frozen
+)]
 pub(crate) struct Handle {
     kind: String,
     fields: Vec<String>,

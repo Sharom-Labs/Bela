@@ -1,10 +1,10 @@
 //! SymPy's polynomial errors (`sympy.polys.polyerrors`) raised by the
 //! domains.
 
+use bela_polys::domain::PolyError;
 use num_bigint::BigInt;
 use num_traits::{Signed as _, Zero as _};
 use pyo3::prelude::*;
-use bela_polys::domain::PolyError;
 
 /// An instance of the exception class `name` of `sympy_bela.polys.polyerrors`.
 pub(crate) fn raise(name: &str, msg: String) -> PyErr {

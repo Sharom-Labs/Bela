@@ -3,8 +3,8 @@
 //! value, not a process registry, and dies with its last alias.
 use super::ArrayValue;
 use crate::{Result, Value};
-use std::sync::{Arc, Mutex, OnceLock};
 use bela_tensor::array::{snapshot::Snapshot, storage_record::StorageRecord};
+use std::sync::{Arc, Mutex, OnceLock};
 
 pub type Live = OnceLock<Arc<Mutex<StorageRecord<Value>>>>;
 pub fn record(value: &ArrayValue) -> StorageRecord<Value> {

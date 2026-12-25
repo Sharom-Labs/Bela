@@ -1,8 +1,8 @@
 //! Runtime protocols and expression/container codecs for CA1.
 use crate::object::{attr, iter};
 use crate::{Ctx, Result, Value};
-use num_traits::ToPrimitive;
 use bela_core::Error;
+use num_traits::ToPrimitive;
 
 pub fn items(c: &Ctx<'_>, o: &Value) -> Result<Vec<Value>> {
     iter::items(c, o)

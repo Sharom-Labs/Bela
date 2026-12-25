@@ -1,7 +1,7 @@
 //! Mathematical order enum codecs; source instances use the general object model.
+use bela_polys::orderings::MonomialOrder;
 use pyo3::prelude::*;
 use pyo3::types::PyTuple;
-use bela_polys::orderings::MonomialOrder;
 
 pub fn builtin(obj: &Bound<'_, PyAny>) -> PyResult<Option<MonomialOrder>> {
     let value = crate::native::to_value(obj)?;
@@ -12,7 +12,8 @@ pub fn builtin(obj: &Bound<'_, PyAny>) -> PyResult<Option<MonomialOrder>> {
 
 /// Render an immutable mathematical order as its source module singleton.
 pub fn order_obj(py: Python<'_>, order: MonomialOrder) -> PyResult<Bound<'_, PyAny>> {
-    py.import("sympy_bela.polys.orderings")?.getattr(order.name())
+    py.import("sympy_bela.polys.orderings")?
+        .getattr(order.name())
 }
 
 /// Mechanical forwarding for the legacy option-parser caller.

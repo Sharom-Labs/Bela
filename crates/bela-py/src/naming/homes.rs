@@ -9,10 +9,18 @@
 
 /// `(bela __module__, __qualname__, SymPy __module__)`.
 const MOVED: &[(&str, &str, &str)] = &[
-    ("_sympy_bela", "BasePolynomialError", "sympy.polys.polyerrors"),
+    (
+        "_sympy_bela",
+        "BasePolynomialError",
+        "sympy.polys.polyerrors",
+    ),
     ("_sympy_bela", "CoercionFailed", "sympy.polys.polyerrors"),
     ("_sympy_bela", "DomainError", "sympy.polys.polyerrors"),
-    ("_sympy_bela", "ExactQuotientFailed", "sympy.polys.polyerrors"),
+    (
+        "_sympy_bela",
+        "ExactQuotientFailed",
+        "sympy.polys.polyerrors",
+    ),
     ("_sympy_bela", "GeneratorsError", "sympy.polys.polyerrors"),
     ("_sympy_bela", "GeneratorsNeeded", "sympy.polys.polyerrors"),
     (
@@ -44,7 +52,11 @@ const MOVED: &[(&str, &str, &str)] = &[
     ("sympy_bela.containers", "Dict", "sympy.core.containers"),
     ("sympy_bela.core._boolalg", "And", "sympy.logic.boolalg"),
     ("sympy_bela.core._boolalg", "Boolean", "sympy.logic.boolalg"),
-    ("sympy_bela.core._boolalg", "BooleanAtom", "sympy.logic.boolalg"),
+    (
+        "sympy_bela.core._boolalg",
+        "BooleanAtom",
+        "sympy.logic.boolalg",
+    ),
     (
         "sympy_bela.core._boolalg",
         "BooleanFalse",
@@ -55,14 +67,26 @@ const MOVED: &[(&str, &str, &str)] = &[
         "BooleanFunction",
         "sympy.logic.boolalg",
     ),
-    ("sympy_bela.core._boolalg", "BooleanTrue", "sympy.logic.boolalg"),
-    ("sympy_bela.core._boolalg", "Equivalent", "sympy.logic.boolalg"),
+    (
+        "sympy_bela.core._boolalg",
+        "BooleanTrue",
+        "sympy.logic.boolalg",
+    ),
+    (
+        "sympy_bela.core._boolalg",
+        "Equivalent",
+        "sympy.logic.boolalg",
+    ),
     ("sympy_bela.core._boolalg", "ITE", "sympy.logic.boolalg"),
     ("sympy_bela.core._boolalg", "Implies", "sympy.logic.boolalg"),
     ("sympy_bela.core._boolalg", "Not", "sympy.logic.boolalg"),
     ("sympy_bela.core._boolalg", "Or", "sympy.logic.boolalg"),
     ("sympy_bela.core._boolalg", "Xor", "sympy.logic.boolalg"),
-    ("sympy_bela.core.facts", "StdFactKB", "sympy.core.assumptions"),
+    (
+        "sympy_bela.core.facts",
+        "StdFactKB",
+        "sympy.core.assumptions",
+    ),
     (
         "sympy_bela.crypto.alphabet",
         "NonInvertibleCipherWarning",
@@ -214,7 +238,11 @@ const MOVED: &[(&str, &str, &str)] = &[
         "IdentityFunction",
         "sympy.functions.elementary.miscellaneous",
     ),
-    ("sympy_bela.lambda_function", "Lambda", "sympy.core.function"),
+    (
+        "sympy_bela.lambda_function",
+        "Lambda",
+        "sympy.core.function",
+    ),
     (
         "sympy_bela.matrices.exceptions",
         "DMNonSquareMatrixError",

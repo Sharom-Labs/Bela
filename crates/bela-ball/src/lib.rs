@@ -19,9 +19,9 @@ mod jacobi_elliptic;
 mod special;
 pub use complex::ComplexBall;
 
+pub use bela_mp::int::Int;
 use std::cmp::Ordering;
 use std::fmt;
-pub use bela_mp::int::Int;
 
 /// Maximum coefficient or materialized aligned integer size, in bits.
 /// Operations fail before shifts/products would exceed this working budget.

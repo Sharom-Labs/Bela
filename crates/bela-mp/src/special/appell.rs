@@ -129,7 +129,16 @@ mod tests {
     #[test]
     fn a_work_limit_ends_the_double_series() {
         let half = V::q(1, 2);
-        let value = || appellf1(&half, &half, &half, &V::q(7, 3), &V::q(24, 25), &V::q(19, 20));
+        let value = || {
+            appellf1(
+                &half,
+                &half,
+                &half,
+                &V::q(7, 3),
+                &V::q(24, 25),
+                &V::q(19, 20),
+            )
+        };
         let (stopped, used) = bela_par::work::limited(100, value);
         assert!(stopped.is_err() && used.is_none());
         let (finished, used) = bela_par::work::limited(100_000_000, value);

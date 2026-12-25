@@ -1,8 +1,8 @@
 //! Planar 12-revolute-joint arm: XY positions at six link tips and the full
 //! 12-by-12 position Jacobian. Mirrored in the Python benchmark.
-use std::hint::black_box;
 use bela_core::{Context, Expr};
 use bela_eval::{JacobianProgram, Scratch};
+use std::hint::black_box;
 
 const JOINTS: usize = 12;
 const OUTPUTS: usize = JOINTS * (JOINTS + 1);

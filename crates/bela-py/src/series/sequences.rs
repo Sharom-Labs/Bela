@@ -1,8 +1,8 @@
 //! Sequence iterator carrier; constructor/indexing policy lives in native-calculus.
 use super::done;
 use crate::{Out, require};
-use pyo3::prelude::*;
 use bela_series::SeqTerms;
+use pyo3::prelude::*;
 
 /// The terms of `iter(seq)`, one per `next()`.
 #[pyclass(name = "SeqTermsIter", module = "sympy_bela._sympy_bela", unsendable)]

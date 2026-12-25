@@ -118,10 +118,10 @@ mod logarithm_expansion;
 pub mod rational_support;
 #[path = "simplify/simplification.rs"]
 mod simplification;
-#[path = "simplify/vanishing.rs"]
-mod vanishing;
 #[path = "simplify/simplification_options.rs"]
 pub mod simplification_options;
+#[path = "simplify/vanishing.rs"]
+mod vanishing;
 pub use simplification_options::{Constant, EqualsValue};
 #[path = "arithmetic/coeff_decomposition.rs"]
 pub mod coeff_decomposition;

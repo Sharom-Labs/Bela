@@ -1,10 +1,10 @@
 //! Exact checks for the bounded positive-integer typed operations. No calls to
 //! the number-theory producers; all witnesses come from a bounded enumeration.
 use crate::{Verdict, local};
+use bela_core::Expr;
 use num_integer::Integer;
 use num_rational::BigRational as Q;
 use std::sync::OnceLock;
-use bela_core::Expr;
 
 #[derive(Clone, Copy, Debug)]
 pub enum IntegerClaim {

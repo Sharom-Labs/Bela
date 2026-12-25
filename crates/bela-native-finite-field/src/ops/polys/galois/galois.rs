@@ -8,19 +8,19 @@
 use crate::ValueExt as _;
 #[allow(unused_imports)]
 use crate::{CtxPolysExt as _, HostPolysExt as _, ValueExt as _};
-use num_bigint::BigInt;
-use num_integer::Integer as _;
-use num_traits::{FromPrimitive, ToPrimitive, Zero};
 use bela_core::Error;
 use bela_polys::galoistools::{self as gf, Gf, GfFactorMethod};
 use bela_polys::gfsolve;
+use num_bigint::BigInt;
+use num_integer::Integer as _;
+use num_traits::{FromPrimitive, ToPrimitive, Zero};
 
 use crate::context::Ctx;
 use crate::error::{NativeError, Result};
 use crate::value::Value;
-use dense::basic::items;
 use bela_native_polys::dfn;
 use bela_native_polys::ops::polys::{dense, domains, elements};
+use dense::basic::items;
 
 fn big(ctx: &Ctx<'_>, v: &Value) -> Result<BigInt> {
     match v {

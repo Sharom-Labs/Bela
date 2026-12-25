@@ -4,10 +4,10 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 
-use num_rational::BigRational;
 use bela_polys::densebasic::Dmp;
 use bela_polys::domain::Coef;
 use bela_polys_roots as ri;
+use num_rational::BigRational;
 
 use crate::error::{Error, Result};
 use crate::expr::Expr;

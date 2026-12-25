@@ -8,8 +8,8 @@ use crate::array::{self as ar, Array, Storage};
 use crate::array_expr::{ArrClass, elements, is, shape};
 use crate::error::{Error, Result};
 use crate::expr::{Expr, Node};
-use std::collections::BTreeMap;
 use bela_matrices::expressions as mx;
+use std::collections::BTreeMap;
 
 fn concrete_shape(e: &Expr) -> Result<Option<Vec<usize>>> {
     Ok(shape_vec(e)?

@@ -1,10 +1,10 @@
 //! CPython primitives for the borrowed DPLL kernel and the retained
 //! And/Or wrapper argset codec.
-use pyo3::ffi;
-use pyo3::prelude::*;
 use bela_core::{Compound, Node};
 use bela_native::SetFast;
 use bela_native::borrowed_dpll::{Host, Kernel};
+use pyo3::ffi;
+use pyo3::prelude::*;
 
 type Obj = *mut ffi::PyObject;
 

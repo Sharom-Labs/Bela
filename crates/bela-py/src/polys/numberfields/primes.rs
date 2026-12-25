@@ -1,10 +1,10 @@
 //! PrimeIdeal's source view; captured arithmetic and ordinary methods are shared.
 use crate::native::convert::retained_value;
+use bela_native::ops::slim_po4_nf_primes as shared;
 use num_bigint::BigInt;
 use pyo3::basic::CompareOp;
 use pyo3::prelude::*;
 use std::sync::Arc;
-use bela_native::ops::slim_po4_nf_primes as shared;
 
 type Obj<'py> = Bound<'py, PyAny>;
 type R<'py> = PyResult<Obj<'py>>;

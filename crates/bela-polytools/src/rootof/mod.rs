@@ -16,9 +16,9 @@ pub mod eq;
 pub mod evalf;
 mod guided;
 pub mod index;
-pub mod native_order;
 #[cfg(test)]
 mod kernel_tests;
+pub mod native_order;
 mod newton;
 pub mod roots;
 

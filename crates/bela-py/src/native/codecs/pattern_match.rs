@@ -1,13 +1,13 @@
 //! Transports pattern matches (`e.match(p)`). Lookup, iteration, display
 //! and equality are the engine value's (`bela_native::ops::patterns`);
 //! this class only forwards to it.
+use bela_native::ops::patterns::match_value::MATCH;
+use bela_native::payload::{self, Attempt};
+use bela_native::{Ctx, NativeHost, Value};
 use pyo3::exceptions::{PyAttributeError, PyKeyError, PyTypeError};
 use pyo3::prelude::*;
 use pyo3::pyclass::CompareOp;
 use pyo3::types::PyTuple;
-use bela_native::ops::patterns::match_value::MATCH;
-use bela_native::payload::{self, Attempt};
-use bela_native::{Ctx, NativeHost, Value};
 
 use super::PyCodec;
 use crate::native::convert::{to_native_view, to_value};

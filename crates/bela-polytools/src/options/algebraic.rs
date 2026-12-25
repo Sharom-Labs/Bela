@@ -6,9 +6,9 @@ use crate::prelude::*;
 
 use std::sync::Arc;
 
-use num_rational::BigRational;
 use bela_polys::anp::{AlgDom, Anp};
 use bela_polys::domain::{Coef, Dom};
+use num_rational::BigRational;
 
 use crate::Result;
 use crate::expr::{Context, Expr, Node};

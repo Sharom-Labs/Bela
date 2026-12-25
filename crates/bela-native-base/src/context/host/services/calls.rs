@@ -284,10 +284,7 @@ pub(in super::super) use methods_3;
 macro_rules! methods_4 {
     () => {
         /// A runtime function class's real engine head (metadata only).
-        fn function_reference(
-            &self,
-            value: &Value,
-        ) -> Result<Option<bela_core::raw::FunctionRef>> {
+        fn function_reference(&self, value: &Value) -> Result<Option<bela_core::raw::FunctionRef>> {
             Ok(match value {
                 Value::Function(f) => Some(f.clone()),
                 // A built-in `Function` value (an operation with fixed options).

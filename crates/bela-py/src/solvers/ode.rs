@@ -1,9 +1,9 @@
 //! Thin bindings to the native ODE solvers (`bela_ode::ode`),
 //! used by `python/sympy_bela/solvers/ode/`.
 
-use pyo3::prelude::*;
 use bela_core::Expr;
 use bela_ode::ode::{self};
+use pyo3::prelude::*;
 
 use super::super::{Out, ctx, err, exprs, require};
 

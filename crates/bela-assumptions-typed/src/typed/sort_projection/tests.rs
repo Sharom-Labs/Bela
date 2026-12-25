@@ -1,6 +1,6 @@
 use super::*;
-use num_rational::BigRational as Q;
 use bela_core::expr::Context;
+use num_rational::BigRational as Q;
 
 fn ordered(c: &Context, facts: &[(Fact, bool)]) -> OrderedRefinement {
     let symbol = c.symbol_with("x", facts).unwrap();

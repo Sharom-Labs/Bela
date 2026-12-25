@@ -3,9 +3,9 @@
 use super::{PyHost, py_err};
 use crate::native as adapter;
 use crate::native::convert::foreign;
-use pyo3::prelude::*;
 use bela_core::{Context, Expr};
 use bela_native::{Host, NativeError, Value};
+use pyo3::prelude::*;
 
 pub(super) fn is_expression(host: &PyHost<'_>, value: &Value) -> Result<bool, NativeError> {
     host.obj(value)?

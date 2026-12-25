@@ -2,12 +2,12 @@
 //! for `x` in `K[x, y]`) and back, and the conversion of the dense
 //! functions' results.
 
+use bela_polys::densebasic::{Dmp, NINF};
+use bela_polys::domain::{Coef, Dom};
 use pyo3::IntoPyObjectExt;
 use pyo3::exceptions::PyTypeError;
 use pyo3::prelude::*;
 use pyo3::types::{PyList, PyTuple};
-use bela_polys::densebasic::{Dmp, NINF};
-use bela_polys::domain::{Coef, Dom};
 
 use super::coef::{coef_in, coef_out_ctx};
 

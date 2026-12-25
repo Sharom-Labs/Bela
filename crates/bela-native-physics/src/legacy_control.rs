@@ -166,9 +166,7 @@ entry!(
     ["feedback"],
     |c, a| {
         let m = c.core.control_mimo_sensitivity(&a.basic(c, 0)?)?;
-        Ok(Value::Expr(bela_core::matrix_node::from_matrix(
-            c.core, &m,
-        )))
+        Ok(Value::Expr(bela_core::matrix_node::from_matrix(c.core, &m)))
     }
 );
 

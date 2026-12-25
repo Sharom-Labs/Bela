@@ -5,8 +5,8 @@
 //! narrow: implicit plots built on it cannot miss a thin feature.
 
 use super::tape::{Cmp, Ins, Tape};
-use std::f64::consts::{FRAC_PI_2, PI};
 use bela_core::Func;
+use std::f64::consts::{FRAC_PI_2, PI};
 
 /// Where in a box an expression is defined.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -141,7 +141,11 @@ fn recip(a: Iv) -> Iv {
     } else if a.lo == 0.0 {
         Iv::wide(1.0 / a.hi, f64::INFINITY, a.defined.min(Defined::Partly))
     } else if a.hi == 0.0 {
-        Iv::wide(f64::NEG_INFINITY, 1.0 / a.lo, a.defined.min(Defined::Partly))
+        Iv::wide(
+            f64::NEG_INFINITY,
+            1.0 / a.lo,
+            a.defined.min(Defined::Partly),
+        )
     } else {
         Iv {
             defined: a.defined.min(Defined::Partly),
@@ -313,12 +317,16 @@ fn func(f: Func, a: &[Iv]) -> Iv {
         (Func::Floor, 1) => increasing(x, -inf, inf, f64::floor),
         (Func::Ceiling, 1) => increasing(x, -inf, inf, f64::ceil),
         (Func::Sign, 1) => increasing(x, -inf, inf, f64::signum),
-        (Func::Max, _) => a.iter().copied().reduce(|p, q| {
-            Iv::wide(p.lo.max(q.lo), p.hi.max(q.hi), both(p.defined, q.defined))
-        }).unwrap_or(Iv::EVERYTHING),
-        (Func::Min, _) => a.iter().copied().reduce(|p, q| {
-            Iv::wide(p.lo.min(q.lo), p.hi.min(q.hi), both(p.defined, q.defined))
-        }).unwrap_or(Iv::EVERYTHING),
+        (Func::Max, _) => a
+            .iter()
+            .copied()
+            .reduce(|p, q| Iv::wide(p.lo.max(q.lo), p.hi.max(q.hi), both(p.defined, q.defined)))
+            .unwrap_or(Iv::EVERYTHING),
+        (Func::Min, _) => a
+            .iter()
+            .copied()
+            .reduce(|p, q| Iv::wide(p.lo.min(q.lo), p.hi.min(q.hi), both(p.defined, q.defined)))
+            .unwrap_or(Iv::EVERYTHING),
         _ => {
             let d = a.iter().map(|v| v.defined).min().unwrap_or(Defined::Partly);
             if d == Defined::Nowhere {
@@ -352,7 +360,10 @@ fn compare(k: Cmp, a: Iv, b: Iv) -> Iv {
     let d = both(a.defined, b.defined);
     match t {
         Some(true) if d == Defined::Everywhere => TRUE,
-        Some(false) => Iv { defined: d, ..FALSE },
+        Some(false) => Iv {
+            defined: d,
+            ..FALSE
+        },
         _ => MAYBE,
     }
 }

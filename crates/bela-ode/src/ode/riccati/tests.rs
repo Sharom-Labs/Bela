@@ -19,10 +19,10 @@ fn polynomial(c: &Context, x: &Expr, coeffs: &[(i64, i64)]) -> Expr {
 }
 
 fn coefficients(nonzero: bool) -> impl Strategy<Value = Vec<(i64, i64)>> {
-    prop::collection::vec((-6i64..=6, 1i64..=3), 1..4).prop_filter(
-        "a nonzero polynomial",
-        move |v| !nonzero || v.iter().any(|&(p, _)| p != 0),
-    )
+    prop::collection::vec((-6i64..=6, 1i64..=3), 1..4)
+        .prop_filter("a nonzero polynomial", move |v| {
+            !nonzero || v.iter().any(|&(p, _)| p != 0)
+        })
 }
 
 fn unknowns(c: &Context, m: usize) -> Vec<Expr> {
@@ -106,8 +106,7 @@ fn non_rational_coefficients_use_the_expanding_path() {
     let (x, a) = (c.symbol("x"), c.symbol("a"));
     let psyms = unknowns(&c, 2);
     for numa in [a.clone(), sqrt(&c, &int(&c, 2))] {
-        let operator =
-            AuxOperator::new(&c, &numa, &c.one(), &int(&c, 1), &x, &x).unwrap();
+        let operator = AuxOperator::new(&c, &numa, &c.one(), &int(&c, 1), &x, &x).unwrap();
         assert_eq!(
             operator
                 .rational_coefficient_equations(&c, &x, &psyms)

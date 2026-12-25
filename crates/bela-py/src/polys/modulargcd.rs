@@ -1,10 +1,10 @@
 //! `sympy.polys.modulargcd` over `bela_polys::modulargcd`: modular gcds
 //! of `PolyElement`s over `ZZ` and over algebraic fields.
 
-use num_bigint::BigInt;
-use pyo3::prelude::*;
 use bela_polys::modulargcd as mg;
 use bela_polys::rings::SPoly;
+use num_bigint::BigInt;
+use pyo3::prelude::*;
 
 use crate::polys::errors::perr;
 use crate::polys::groebner::{poly_in, poly_out, ring_in};

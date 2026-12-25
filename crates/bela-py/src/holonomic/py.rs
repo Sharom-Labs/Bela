@@ -3,11 +3,11 @@
 use std::sync::Arc;
 
 use crate::native::convert::retained_value as raw;
+use bela_core::Expr;
+use bela_native::ops::holonomic_policy as policy;
 use pyo3::IntoPyObjectExt;
 use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyList, PyString, PyTuple};
-use bela_core::Expr;
-use bela_native::ops::holonomic_policy as policy;
 
 use super::convert;
 use super::errors::herr;

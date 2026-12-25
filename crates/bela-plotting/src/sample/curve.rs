@@ -442,10 +442,7 @@ pub(crate) fn sample(
     if graph {
         let values = &initial[0];
         curve.view = Some([quantile(values, 0.05), quantile(values, 0.95)]);
-        curve.full = values
-            .first()
-            .zip(values.last())
-            .map(|(lo, hi)| [*lo, *hi]);
+        curve.full = values.first().zip(values.last()).map(|(lo, hi)| [*lo, *hi]);
     }
     merge_gaps(&mut curve.gaps);
     curve.breaks = merge_breaks(std::mem::take(&mut curve.breaks), width * 1e-4);

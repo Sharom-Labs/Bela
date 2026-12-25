@@ -5,11 +5,11 @@
 //! (from a user's method) stay escaped both ways.
 
 use crate::attr::AttrExt as _;
+use bela_printing::mathml::Element;
+use bela_printing::mathml::Xml;
 use pyo3::exceptions::PyTypeError;
 use pyo3::intern;
 use pyo3::prelude::*;
-use bela_printing::mathml::Element;
-use bela_printing::mathml::Xml;
 
 /// minidom's node types.
 const ELEMENT_NODE: u8 = 1;

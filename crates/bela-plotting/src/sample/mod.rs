@@ -153,14 +153,16 @@ fn classify(tape: &Tape, at: f64, width: f64, scale: f64) -> Option<(BreakKind, 
     let near = width * 1e-9;
     let far = width * 1e-4;
     let side = |s: f64, regs: &mut Vec<f64>| {
-        let (n, f) = (eval1(tape, at + s * near, regs), eval1(tape, at + s * far, regs));
+        let (n, f) = (
+            eval1(tape, at + s * near, regs),
+            eval1(tape, at + s * far, regs),
+        );
         // A pole grows without bound towards `at`: much larger near than
         // far, by the curve's scale or (over a long range, where the scale
         // is large) by orders of magnitude.
         let grows = n.is_finite()
             && f.is_finite()
-            && (n.abs() > 4.0 * f.abs() + 10.0 * scale
-                || (f != 0.0 && n.abs() > 1e3 * f.abs()));
+            && (n.abs() > 4.0 * f.abs() + 10.0 * scale || (f != 0.0 && n.abs() > 1e3 * f.abs()));
         (n, n.is_infinite() || grows)
     };
     let (l, lpole) = side(-1.0, regs);
@@ -195,8 +197,17 @@ pub fn graph(tape: &Tape, a: f64, b: f64, engine: &[f64], samples: usize) -> Cur
     let mut continuous =
         |lo: f64, hi: f64| tape.continuous_on(&[Iv::new(lo, hi)], &mut boxes, &mut flags);
     let exhaustive = tape.proves_continuity();
-    let mut curve =
-        curve::sample(&mut f, &mut continuous, exhaustive, 1, a, b, &given, samples, true);
+    let mut curve = curve::sample(
+        &mut f,
+        &mut continuous,
+        exhaustive,
+        1,
+        a,
+        b,
+        &given,
+        samples,
+        true,
+    );
     let scale = curve
         .view
         .map_or(1.0, |[lo, hi]| (hi - lo).max(f64::MIN_POSITIVE));

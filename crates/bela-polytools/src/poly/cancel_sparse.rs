@@ -95,8 +95,8 @@ impl PolyCancelSparseContextInternal for crate::Context {
             self.mul_(term)
         };
         let (num, den) = if big {
-            use num_traits::Zero as _;
             use bela_polys::rings::big::BigPoly;
+            use num_traits::Zero as _;
             let polys: Vec<_> = reps
                 .into_iter()
                 .map(|rep| {

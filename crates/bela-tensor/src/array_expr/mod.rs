@@ -52,8 +52,8 @@ pub mod to_indexed;
 pub mod to_matrix;
 pub mod utils;
 
-pub use shape::{get_rank, get_shape, subrank, subranks};
 pub(crate) use bela_matrices::expressions::applyfunc::times;
+pub use shape::{get_rank, get_shape, subrank, subranks};
 
 use crate::error::{Error, Result};
 use crate::expr::{Compound, Context, Expr, Node};

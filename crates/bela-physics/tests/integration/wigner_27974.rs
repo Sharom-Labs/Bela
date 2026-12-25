@@ -1,12 +1,12 @@
 //! #27974: exact recoupling first, one final precision rounding.
-use num_bigint::BigInt;
-use num_integer::Integer;
-use num_rational::BigRational as Q;
-use num_traits::{One, Signed};
 use bela_core::number::Number;
 use bela_core::{Context, Expr, Result};
 #[allow(unused_imports)]
 use bela_physics::prelude::*;
+use num_bigint::BigInt;
+use num_integer::Integer;
+use num_rational::BigRational as Q;
+use num_traits::{One, Signed};
 
 fn pow2(exp: i64) -> Q {
     if exp >= 0 {

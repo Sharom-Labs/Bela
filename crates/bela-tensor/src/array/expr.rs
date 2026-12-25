@@ -6,11 +6,11 @@ use crate::opaque::{ClassSpec, OpaqueClass, OpaqueDef, OpaqueKind, hooks};
 #[allow(unused_imports)]
 use crate::prelude::*;
 use crate::{Compound, Context, Error, Expr, Node, Result};
+use bela_matrices::expressions as mx;
 use num_bigint::BigInt;
 use num_traits::ToPrimitive;
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
-use bela_matrices::expressions as mx;
 
 pub use crate::containers::{dict, dict_ordered_pairs, is_dict, is_native_dict};
 

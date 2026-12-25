@@ -2,13 +2,13 @@
 
 use std::sync::Arc;
 
-use pyo3::exceptions::PyIndexError;
-use pyo3::prelude::*;
-use pyo3::types::{PyDict, PyList};
 use bela_categories::OrdMap;
 use bela_categories::grid::Grid;
 use bela_categories::grid::ObjGrid;
 use bela_core::Expr;
+use pyo3::exceptions::PyIndexError;
+use pyo3::prelude::*;
+use pyo3::types::{PyDict, PyList};
 
 use super::super::Out;
 
@@ -118,7 +118,10 @@ impl PyDiagramGrid {
 
 /// `_GrowableGrid(width, height)`: a grid of Python objects that grows a
 /// row or a column at a time.
-#[pyclass(name = "_GrowableGrid", module = "sympy_bela.categories.diagram_drawing")]
+#[pyclass(
+    name = "_GrowableGrid",
+    module = "sympy_bela.categories.diagram_drawing"
+)]
 struct PyGrowableGrid {
     grid: Grid<Option<Arc<Py<PyAny>>>>,
 }

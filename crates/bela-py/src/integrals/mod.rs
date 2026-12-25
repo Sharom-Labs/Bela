@@ -2,8 +2,8 @@
 #[allow(unused_imports)]
 use bela_integrals::prelude::*;
 
-use pyo3::prelude::*;
 use bela_integrals::IntegralHints;
+use pyo3::prelude::*;
 
 use super::{Out, ctx, err, require, take_callback_error};
 

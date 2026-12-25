@@ -1,9 +1,9 @@
 //! `sympy.polys.groebnertools` and `fglmtools`: Groebner bases of
 //! `PolyElement`s, computed by `bela_polys::groebnertools`.
 
+use bela_polys::groebnertools as gt;
 use pyo3::IntoPyObjectExt;
 use pyo3::prelude::*;
-use bela_polys::groebnertools as gt;
 
 use super::conv::*;
 use crate::polys::conv::coef_out;

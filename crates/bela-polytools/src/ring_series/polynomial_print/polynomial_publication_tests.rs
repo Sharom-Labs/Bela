@@ -1,7 +1,7 @@
 use super::*;
+use bela_polys::rings::NamedGen;
 use num_rational::BigRational as R;
 use std::sync::Arc;
-use bela_polys::rings::NamedGen;
 struct Strings;
 impl PolynomialStringHost for Strings {
     type Error = ();

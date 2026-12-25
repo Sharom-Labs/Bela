@@ -2,9 +2,9 @@
 //! an optional source object supplies only runtime class/override information.
 pub mod mutable;
 use crate::{Result, Value};
-use std::collections::BTreeMap;
 use bela_tensor::array::Storage;
 use bela_tensor::array::snapshot::Snapshot;
+use std::collections::BTreeMap;
 
 #[derive(Clone, Debug)]
 pub struct ArrayValue {

@@ -209,7 +209,9 @@ impl LambertwContextInternal for crate::Context {
             // At the branch point -1/e the derivative is infinite: no
             // Taylor series (the Puiseux expansion is not ported).
             if is(&self.a2(&arg0, &self.inv_e()), Fact::Zero) == Some(true) {
-                return Err(Error::Pole("LambertW series at the branch point -1/e".into()));
+                return Err(Error::Pole(
+                    "LambertW series at the branch point -1/e".into(),
+                ));
             }
             return Ok(None);
         }

@@ -6,11 +6,11 @@ use bela_resultants::prelude::MultivariateResultantsMacaulayContext as _;
 #[allow(unused_imports)]
 use bela_resultants::prelude::*;
 
-use pyo3::prelude::*;
-use pyo3::types::PyList;
 use bela_core::Expr;
 use bela_core::matrix_data::Matrix;
 use bela_resultants::multivariate_resultants::macaulay::Macaulay;
+use pyo3::prelude::*;
+use pyo3::types::PyList;
 
 use crate::{Out, PyPoly, ctx, err, pp, require};
 

@@ -1,7 +1,7 @@
 //! Test-only postfix tree bridge; never uses the SymPy-dialect evalf/N path.
-use std::io::{self, BufRead};
 use bela_ball_eval::{Int, Options, certify};
 use bela_core::{Context, Expr, Func, Node, Number, Special};
+use std::io::{self, BufRead};
 fn parse(c: &Context, tokens: &[&str]) -> Expr {
     let mut stack = Vec::new();
     for token in tokens {

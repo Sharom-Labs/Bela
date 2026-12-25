@@ -3,7 +3,6 @@ use super::*;
 use crate::ValueExt as _;
 use crate::object::{instance, slot};
 use crate::{NativeHost, bind};
-use std::sync::Arc;
 use bela_core::Context;
 #[allow(unused_imports)]
 use bela_native_polys::{CtxPolysExt as _, HostPolysExt as _, ValueExt as _};
@@ -13,6 +12,7 @@ use bela_polys::{
 };
 #[allow(unused_imports)]
 use bela_polytools::prelude::*;
+use std::sync::Arc;
 
 fn call(c: &Ctx<'_>, op: &'static Op, args: Vec<Value>) -> Value {
     op.run(c, &bind(op, args, Vec::<(String, Value)>::new()).unwrap())

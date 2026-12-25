@@ -6,9 +6,9 @@
 
 use std::sync::OnceLock;
 
+use bela_plotting::intervalmath::Interval;
 use pyo3::prelude::*;
 use pyo3::types::PyTuple;
-use bela_plotting::intervalmath::Interval;
 
 mod plotting;
 

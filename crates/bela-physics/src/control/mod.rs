@@ -23,12 +23,12 @@ pub mod state_space;
 pub mod tfm_ops;
 pub mod transfer;
 use crate::{Compound, Error, Expr, Node, Result};
+use bela_core::ext::physics_heads as native_heads;
 pub use plot_data::{Response, control_unwrap_phase};
 pub use state_connections::has_state;
 pub use state_ops::StateScalarOp;
 pub use tfm_ops::TfmOp;
 pub use transfer::{Properness, Root};
-use bela_core::ext::physics_heads as native_heads;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum ControlClass {
     Siso,

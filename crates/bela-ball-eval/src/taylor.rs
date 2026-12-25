@@ -5,9 +5,9 @@
 //! Only real-analytic elementary heads are supported; anything else is
 //! `Unsupported`, never a guess.
 use crate::{Failure, MAX_NODES, Result};
-use std::collections::HashMap;
 use bela_ball::{Ball, Precision};
 use bela_core::{Expr, Func, Node, Number, Special};
+use std::collections::HashMap;
 
 pub(crate) type Series = Vec<Ball>;
 

@@ -4,8 +4,8 @@ use crate::ValueExt as _;
 use crate::{Ctx, Result, Value};
 #[allow(unused_imports)]
 use crate::{CtxPolysExt as _, HostPolysExt as _, ValueExt as _};
-use std::sync::Arc;
 use bela_polytools::prelude::PolyBasicContext;
+use std::sync::Arc;
 
 /// The existing ring/field projection body, using the ORIGINAL caller context.
 pub fn ring(c: &Ctx<'_>, v: &Value) -> Result<Option<(Arc<bela_polys::rings::PolyRing>, bool)>> {
@@ -61,10 +61,7 @@ pub fn polynomial(
 ) -> Result<Option<(bela_polytools::poly::Poly, bool)>> {
     c.poly_of(value)
 }
-pub fn domain_matrix(
-    c: &Ctx<'_>,
-    value: &Value,
-) -> Result<Option<Arc<bela_polys::matrices::Rep>>> {
+pub fn domain_matrix(c: &Ctx<'_>, value: &Value) -> Result<Option<Arc<bela_polys::matrices::Rep>>> {
     c.domain_matrix(value)
 }
 pub fn groebner(c: &Ctx<'_>, value: &Value) -> Result<Option<Arc<crate::value::GroebnerValue>>> {

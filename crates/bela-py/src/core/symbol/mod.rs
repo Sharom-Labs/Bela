@@ -4,11 +4,11 @@
 //! Each function takes the class or the instance first, as the method it
 //! implements; `python/sympy_bela/core/symbol.py` binds them to the classes.
 
+use bela_core::{Expr, Node};
 use pyo3::exceptions::{PyAssertionError, PyTypeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::sync::PyOnceLock;
 use pyo3::types::{PyDict, PyTuple, PyType};
-use bela_core::{Expr, Node};
 
 mod naming;
 mod symbols;

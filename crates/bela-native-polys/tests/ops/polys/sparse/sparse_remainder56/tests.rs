@@ -3,7 +3,6 @@ use super::*;
 use crate::ValueExt as _;
 use crate::object::instance;
 use crate::{NativeHost, bind};
-use std::sync::Arc;
 use bela_core::Context;
 #[allow(unused_imports)]
 use bela_native_polys::{CtxPolysExt as _, HostPolysExt as _, ValueExt as _};
@@ -13,6 +12,7 @@ use bela_polys::{
 };
 #[allow(unused_imports)]
 use bela_polytools::prelude::*;
+use std::sync::Arc;
 #[test]
 fn native_remainder_aliases_strip_zero_in_general_output() {
     let c = Ctx::new(Context::global(), &NativeHost);

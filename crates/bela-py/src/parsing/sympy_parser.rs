@@ -1,7 +1,7 @@
 //! Python AST/token transport for the engine's unevaluated parser policy.
+use bela_parsing::sympy::unevaluated;
 use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyTuple};
-use bela_parsing::sympy::unevaluated;
 
 #[pyfunction]
 fn _parser_evaluate_false_policy(py: Python<'_>) -> PyResult<Bound<'_, PyTuple>> {

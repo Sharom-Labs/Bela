@@ -110,10 +110,21 @@ pub fn sieve_error(e: SieveError) -> NativeError {
 }
 
 // prep-N7: preserve the existing Arc, native formatting, truth and C tag.
-use bela_native_base::payload::{CopyMemo, CopyMode, Exposure, Payload, PayloadSpec, PayloadType, Render, ValueProtocols};
-fn data(p: &Payload) -> &SieveValue { SIEVE.borrow(p).expect("sieve payload token") }
-fn render(p: &Payload, _: Render) -> Result<String> { data(p).repr() }
-fn copy(p: &Payload, _: &bela_native_base::Ctx<'_>, _: CopyMode, _: &mut CopyMemo) -> Result<Value> {
+use bela_native_base::payload::{
+    CopyMemo, CopyMode, Exposure, Payload, PayloadSpec, PayloadType, Render, ValueProtocols,
+};
+fn data(p: &Payload) -> &SieveValue {
+    SIEVE.borrow(p).expect("sieve payload token")
+}
+fn render(p: &Payload, _: Render) -> Result<String> {
+    data(p).repr()
+}
+fn copy(
+    p: &Payload,
+    _: &bela_native_base::Ctx<'_>,
+    _: CopyMode,
+    _: &mut CopyMemo,
+) -> Result<Value> {
     Ok(Value::Payload(p.clone()))
 }
 static PROTOCOLS: ValueProtocols = ValueProtocols {
@@ -126,15 +137,23 @@ static PROTOCOLS: ValueProtocols = ValueProtocols {
     render: |p, _, mode| render(p, mode),
     to_expr: |_, _| Err(Error::SympifyType("Sieve").into()),
     truth: Some(|_, _| Ok(true)),
-    hash: None, compare: None, binary: None, unary: None,
-    len: None, item: None, iter: None, get_attr: None, call_method: None,
+    hash: None,
+    compare: None,
+    binary: None,
+    unary: None,
+    len: None,
+    item: None,
+    iter: None,
+    get_attr: None,
+    call_method: None,
     copy,
 };
 pub static SIEVE: PayloadType<SieveValue> = PayloadType::new(PayloadSpec {
     legacy_mro: None,
     fallible_conversion: false,
     stream: None,
-    key: "ntheory.Sieve", exposure: Exposure::Public,
+    key: "ntheory.Sieve",
+    exposure: Exposure::Public,
     protocols: &PROTOCOLS,
     legacy_type_name: |_| None,
     legacy_render: render,
@@ -143,10 +162,19 @@ pub static SIEVE: PayloadType<SieveValue> = PayloadType::new(PayloadSpec {
     legacy_truth: Some(|_| Ok(true)),
     context: |_, _| Ok(()),
     // A retained non-integer sieve_interval may contain a runtime source.
-    runtime_free: |p| data(p).interval.try_lock().is_ok_and(|v| crate::runtime_free(&v)),
+    runtime_free: |p| {
+        data(p)
+            .interval
+            .try_lock()
+            .is_ok_and(|v| crate::runtime_free(&v))
+    },
     // The previous Sieve leaf did not traverse/clear its interval during GC.
     trace_unique: |_, _| true,
     clear_unique: None,
 });
-pub fn value(data: Arc<SieveValue>) -> Value { SIEVE.value(data) }
-pub fn share(value: &Value) -> Option<Arc<SieveValue>> { SIEVE.retain(value) }
+pub fn value(data: Arc<SieveValue>) -> Value {
+    SIEVE.value(data)
+}
+pub fn share(value: &Value) -> Option<Arc<SieveValue>> {
+    SIEVE.retain(value)
+}

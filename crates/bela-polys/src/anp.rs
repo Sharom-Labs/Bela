@@ -169,7 +169,11 @@ fn product(a: &Anp, b: &Anp, modulus: &[BigRational]) -> Anp {
         }
     }
     let product = dup_mul(&q(a), &q(b), &Dom::QQ);
-    unq(crate::domain::nonzero_division(dup_rem(&product, &q(modulus), &Dom::QQ)))
+    unq(crate::domain::nonzero_division(dup_rem(
+        &product,
+        &q(modulus),
+        &Dom::QQ,
+    )))
 }
 
 #[cfg(test)]

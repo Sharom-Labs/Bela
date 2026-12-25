@@ -6,11 +6,11 @@
 
 mod key;
 
+use bela_core::order::Key;
+use bela_core::order::SortKeys;
 use pyo3::basic::CompareOp;
 use pyo3::prelude::*;
 use pyo3::types::PyTuple;
-use bela_core::order::Key;
-use bela_core::order::SortKeys;
 
 use crate::PyExpr;
 

@@ -1,9 +1,9 @@
 //! Transport an unsympified value among expression arguments. Runtime hosts
 //! retain their existing raw-object codec; native values need no frontend.
 use crate::{Host, NativeHost, Value};
-use std::sync::OnceLock;
 use bela_core::opaque::{ClassSpec, OpaqueClass, OpaqueDef, OpaqueKind, hooks};
 use bela_core::{Context, Expr};
+use std::sync::OnceLock;
 struct Raw(Value);
 impl OpaqueDef for Raw {
     fn as_any(&self) -> &dyn std::any::Any {

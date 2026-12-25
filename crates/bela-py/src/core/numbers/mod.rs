@@ -4,13 +4,13 @@
 //! Each function takes the instance first, as the method it implements;
 //! `python/sympy_bela/core/numbers.py` binds them to the classes.
 
+use bela_core::{Expr, Node, Number, Special};
 use num_bigint::BigInt;
 use num_traits::{One, Zero};
 use pyo3::exceptions::{PyTypeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::sync::PyOnceLock;
 use pyo3::types::{PyBytes, PyDict, PyTuple};
-use bela_core::{Expr, Node, Number, Special};
 
 use super::core_attr;
 use super::sympify::{as_expr, sympify_strict};

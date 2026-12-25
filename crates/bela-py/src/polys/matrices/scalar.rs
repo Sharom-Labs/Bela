@@ -1,10 +1,10 @@
 //! `DomainScalar` (`sympy/polys/matrices/domainscalar.py`): an element with
 //! its domain.
 
+use bela_polys::domain::{Coef, Dom};
 use pyo3::basic::CompareOp;
 use pyo3::prelude::*;
 use pyo3::types::PyInt;
-use bela_polys::domain::{Coef, Dom};
 
 use crate::native::convert::retained_value;
 use crate::polys::domains::convert::{from_py, to_py};

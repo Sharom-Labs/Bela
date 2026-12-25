@@ -1,12 +1,12 @@
 //! Shared receiver and error invariants independent of either adapter.
 use crate::{NativeError, error_message, exception_class, native_eq};
-use std::sync::{Arc, Mutex};
 use bela_integrals::risch::DiffExt;
 use bela_integrals::risch::RischError;
 use bela_integrals::risch::extension::Given;
 use bela_polytools::prelude::PolyApiContext as _;
 #[allow(unused_imports)]
 use bela_polytools::prelude::*;
+use std::sync::{Arc, Mutex};
 
 #[test]
 fn cloned_towers_keep_identity_and_snapshot_equality() {

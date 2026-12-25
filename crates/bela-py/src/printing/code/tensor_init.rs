@@ -1,10 +1,10 @@
 //! The settings, class attributes and `__init__` of `TensorflowPrinter`
 //! and `TorchPrinter`.
 
+use bela_code_printing::code::Class;
 use pyo3::prelude::*;
 use pyo3::sync::PyOnceLock;
 use pyo3::types::{PyDict, PyType};
-use bela_code_printing::code::Class;
 
 /// The class's additions to `AbstractPythonCodePrinter._default_settings`.
 pub(super) fn default_settings(d: &Bound<'_, PyDict>, class: Class) -> PyResult<()> {

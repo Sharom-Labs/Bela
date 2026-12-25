@@ -6,14 +6,14 @@ use crate::object::{attr, slot};
 use crate::{Ctx, NativeHost, Value};
 #[allow(unused_imports)]
 use crate::{CtxPolysExt as _, HostPolysExt as _, ValueExt as _};
-use std::{
-    hash::{Hash, Hasher},
-    sync::Arc,
-};
 use bela_core::Context;
 use bela_polys::{
     domain::{Coef, Dom},
     rings::{Gen, PolyRing, SPoly},
+};
+use std::{
+    hash::{Hash, Hasher},
+    sync::Arc,
 };
 #[test]
 fn intrinsic_hash_keeps_the_retained_wrapping_hash() {

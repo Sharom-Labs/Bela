@@ -1,10 +1,10 @@
 //! Host registration is process-global, so verify it in an isolated test binary.
-use std::sync::atomic::{AtomicUsize, Ordering};
 use bela_api::objects::{Value, method};
 use bela_core::display::digits::builtin_limit;
 use bela_core::display::digits::install_host_limit;
 use bela_core::display::digits::set_builtin_limit;
 use bela_core::{Context, Error};
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 static LIMIT: AtomicUsize = AtomicUsize::new(640);
 fn host_limit() -> usize {

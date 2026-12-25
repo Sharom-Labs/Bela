@@ -5,12 +5,12 @@
 //! `Function` subclass.
 
 use crate::attr::AttrExt as _;
+use bela_core::function::FunctionHead;
+use bela_core::{Expr, Func, Node};
 use pyo3::exceptions::{PyTypeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::sync::PyOnceLock;
 use pyo3::types::{PyDict, PyList, PySequence, PyString, PyTuple, PyType};
-use bela_core::function::FunctionHead;
-use bela_core::{Expr, Func, Node};
 
 use crate::core::basic::{has_own, is_core, vars};
 use crate::core::classes;
@@ -50,18 +50,18 @@ fn canonical_nargs(n: &Bound<'_, PyAny>) -> PyResult<Option<Vec<usize>>> {
                 n.str()?
             )));
         }
-        return Ok(Some(
-            bela_native::ops::slim_co2_function::canonical_counts(v),
-        ));
+        return Ok(Some(bela_native::ops::slim_co2_function::canonical_counts(
+            v,
+        )));
     }
     if n.is_instance_of::<pyo3::types::PySet>() || n.is_instance_of::<pyo3::types::PyFrozenSet>() {
         let v = n
             .try_iter()?
             .map(|i| as_count(&i?))
             .collect::<PyResult<Vec<_>>>()?;
-        return Ok(Some(
-            bela_native::ops::slim_co2_function::canonical_counts(v),
-        ));
+        return Ok(Some(bela_native::ops::slim_co2_function::canonical_counts(
+            v,
+        )));
     }
     Ok(Some(vec![as_count(n)?]))
 }

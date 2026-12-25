@@ -1,4 +1,8 @@
 //! Builtin physics-container views. Only data transport lives here.
+use bela_native::{
+    Value,
+    physics_data::{self, Container, Origin, State},
+};
 use pyo3::{
     prelude::*,
     types::{PyDict, PyList, PyTuple},
@@ -6,10 +10,6 @@ use pyo3::{
 use std::{
     collections::HashMap,
     sync::{Arc, Mutex, OnceLock},
-};
-use bela_native::{
-    Value,
-    physics_data::{self, Container, Origin, State},
 };
 
 // Builtin lists/dicts cannot be weak-referenced. Weak native owners avoid

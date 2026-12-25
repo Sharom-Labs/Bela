@@ -1,10 +1,10 @@
 //! Mechanical snapshots/allocation for native small combinatorics values.
 //! Mathematics and snapshot validation belong to bela-native.
 
-use pyo3::prelude::*;
-use pyo3::types::{PyTuple, PyType};
 use bela_native::Value;
 use bela_native::ops::combinatorics::objects::{self, Object};
+use pyo3::prelude::*;
+use pyo3::types::{PyTuple, PyType};
 
 pub(super) fn snapshot(
     obj: &Bound<'_, PyAny>,
@@ -15,7 +15,9 @@ pub(super) fn snapshot(
         return Ok(None);
     }
     let py = obj.py();
-    let cls = py.import("sympy_bela.combinatorics")?.getattr(name.as_str())?;
+    let cls = py
+        .import("sympy_bela.combinatorics")?
+        .getattr(name.as_str())?;
     if !obj.get_type().is(&cls) {
         return Ok(None);
     }

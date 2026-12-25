@@ -1,12 +1,12 @@
 //! Mechanical array storage codecs and callback/operation forwarding.
 use crate::{Out, ctx};
-use pyo3::exceptions::PyValueError;
-use pyo3::prelude::*;
-use pyo3::types::{PyDict, PyTuple};
 use bela_core::Expr;
 use bela_tensor::array as ar;
 use bela_tensor::array::Array;
 use bela_tensor::array::Storage;
+use pyo3::exceptions::PyValueError;
+use pyo3::prelude::*;
+use pyo3::types::{PyDict, PyTuple};
 fn value(s: impl ToString) -> PyErr {
     PyValueError::new_err(s.to_string())
 }
@@ -370,7 +370,11 @@ fn _array_diff(
 }
 #[pyfunction]
 fn _array_simplify(py: Python<'_>, obj: &Bound<'_, PyAny>) -> PyResult<Py<PyAny>> {
-    _array_apply(py, obj, &py.import("sympy_bela.sympy")?.getattr("simplify")?)
+    _array_apply(
+        py,
+        obj,
+        &py.import("sympy_bela.sympy")?.getattr("simplify")?,
+    )
 }
 
 pub(super) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {

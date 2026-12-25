@@ -3,10 +3,10 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 
-use num_traits::Zero as _;
 use bela_polys::domain::{Coef, Dom, PResult, PolyError};
 use bela_polys::puiseux::Q;
 use bela_polys::rings::SPoly;
+use num_traits::Zero as _;
 
 use super::basic::{
     coefficient_t, div_int, giant_steps, has_constant_term, min_power, mul_xin, rs_is_puiseux,

@@ -7,12 +7,12 @@ use crate::prelude::*;
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
-use num_rational::BigRational;
-use num_traits::Zero as _;
 use bela_polys::anp::{AlgDom, Anp};
 use bela_polys::domain::{Coef, Dom};
 use bela_polys::ex::ExElem;
 use bela_polys::rings::Gen;
+use num_rational::BigRational;
+use num_traits::Zero as _;
 
 use crate::expr::{Context, Expr};
 use crate::poly::{coef_to_expr, ex_expr};

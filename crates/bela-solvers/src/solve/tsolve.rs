@@ -602,8 +602,7 @@ impl SolveTsolveContextInternal for crate::Context {
         for s in &mut sols {
             let ns = self.nsimplify(s, &opts)?;
             if ns != *s && self.count_ops(&ns) <= self.count_ops(s) {
-                let mut ok =
-                    self.solves_numerically(eq, &[(sym.clone(), ns.clone())])?;
+                let mut ok = self.solves_numerically(eq, &[(sym.clone(), ns.clone())])?;
                 if ok.is_none() {
                     ok = self.equals(&self.subs(eq, sym, &ns)?, &self.zero())?;
                 }

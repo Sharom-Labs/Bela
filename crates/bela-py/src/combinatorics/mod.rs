@@ -14,12 +14,12 @@
 
 use std::sync::OnceLock;
 
-use pyo3::exceptions::{PyIndexError, PyNotImplementedError, PyTypeError, PyValueError};
-use pyo3::prelude::*;
-use pyo3::types::PyType;
 use bela_combinatorics::perm::Af;
 use bela_combinatorics::{Error as CError, ErrorKind};
 use bela_native::ops::combinatorics::group_state as gstate;
+use pyo3::exceptions::{PyIndexError, PyNotImplementedError, PyTypeError, PyValueError};
+use pyo3::prelude::*;
+use pyo3::types::PyType;
 
 use super::opaque::PyOpaqueClass;
 

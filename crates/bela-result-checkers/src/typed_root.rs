@@ -1,8 +1,8 @@
 //! Exact rational roots, including the branch selection in the claim.
 use crate::{Verdict, local};
+use bela_core::Expr;
 use num_rational::BigRational as Q;
 use num_traits::Signed;
-use bela_core::Expr;
 
 #[derive(Clone, Copy, Debug)]
 pub enum RootClaim {

@@ -1,13 +1,13 @@
 //! Turning a numeric counterexample into a global nonzero proof for
 //! homogeneous residuals. Positive scales do not change principal branches.
 
+use bela_ball::{ComplexBall, Precision};
+use bela_ball_eval::{Dyadic, evaluate_complex_at};
+use bela_core::{Expr, Node, Number, Special, assume};
 use num_rational::BigRational;
 use num_traits::Zero;
 use std::cmp::Ordering;
 use std::collections::BTreeMap;
-use bela_ball::{ComplexBall, Precision};
-use bela_ball_eval::{Dyadic, evaluate_complex_at};
-use bela_core::{Expr, Node, Number, Special, assume};
 
 type Weights = BTreeMap<Expr, BigRational>;
 

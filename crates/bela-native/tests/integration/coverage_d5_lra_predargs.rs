@@ -4,8 +4,7 @@ use bela_native::object::{attr, base, iter};
 use bela_native::{Ctx, NativeHost, Result, Value};
 
 fn run(c: &Ctx<'_>, values: Vec<Value>) -> Result<Value> {
-    let op =
-        bela_native::find("get_all_pred_and_expr_from_enc_cnf").expect("registered operation");
+    let op = bela_native::find("get_all_pred_and_expr_from_enc_cnf").expect("registered operation");
     op.run(
         c,
         &bela_native::bind(op, values, Vec::<(String, Value)>::new())?,

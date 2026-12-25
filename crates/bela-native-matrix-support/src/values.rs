@@ -1,11 +1,11 @@
 //! Explicit-matrix result storage and nominal result policy. The original
 //! Arc<(Matrix, MatrixClass)> is erased without a second allocation or owner.
-use std::sync::Arc;
 use bela_core::matrix_data::Matrix;
 use bela_native_base::payload::{
     CopyMode, Exposure, Payload, PayloadSpec, PayloadType, Render, ValueProtocols,
 };
 use bela_native_base::{Ctx, Result, Value};
+use std::sync::Arc;
 
 /// Which class a matrix result takes, where SymPy's choice depends on the
 /// receiver (C has one matrix kind and ignores this).
@@ -183,10 +183,7 @@ pub fn matrix_kind(value: &Value) -> Option<super::MatrixClass> {
                 M::ImmutableDense
             }
         }
-        Value::Shared(o)
-            if o.typed::<bela_core::matrix_data::MatrixStorage>()
-                .is_some() =>
-        {
+        Value::Shared(o) if o.typed::<bela_core::matrix_data::MatrixStorage>().is_some() => {
             match o.kind() {
                 "MutableDenseMatrix" => M::MutableDense,
                 "MutableSparseMatrix" => M::MutableSparse,

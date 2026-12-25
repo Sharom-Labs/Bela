@@ -6,7 +6,7 @@ use super::quaternion_wrappers11::{global, math_argument};
 use crate::object::{attr, iter, slot};
 use crate::op::{Lit, Op, Ty, opt, pos};
 use crate::{Args, Arith, Ctx, MatrixClass, Result, Value, raw_ops};
-use std::sync::Arc;
 pub use bela_native_algebras::ops::quaternion_rotation::*;
+use std::sync::Arc;
 
 mod tests;

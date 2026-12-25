@@ -4,8 +4,8 @@
 
 use std::collections::HashMap;
 
-use indexmap::IndexSet;
 use bela_core::Expr;
+use indexmap::IndexSet;
 
 use super::opt::{Opt, UnevalFunc, Val, args_of};
 

@@ -13,15 +13,15 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
 
-use pyo3::exceptions::PyValueError;
-use pyo3::intern;
-use pyo3::prelude::*;
-use pyo3::types::{PyBool, PyDict, PyString, PyType};
 use bela_core::Expr;
 use bela_core::display::PrintOrder;
 use bela_core::display::StrHook;
 use bela_core::display::StrSettings;
 use bela_core::display::TermsHook;
+use pyo3::exceptions::PyValueError;
+use pyo3::intern;
+use pyo3::prelude::*;
+use pyo3::types::{PyBool, PyDict, PyString, PyType};
 
 use super::dispatch::{dispatch_classes, print_method, printmethod};
 use super::methods::BoundPrintMethod;

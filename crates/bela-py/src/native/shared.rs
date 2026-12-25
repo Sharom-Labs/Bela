@@ -1,7 +1,7 @@
 //! Wrapper identity is runtime metadata; mutable state belongs to the engine.
-use pyo3::{prelude::*, sync::PyOnceLock};
 use bela_core::matrix_data::MatrixStorage;
 use bela_native::shared::SharedObject;
+use pyo3::{prelude::*, sync::PyOnceLock};
 
 fn wrappers(py: Python<'_>) -> PyResult<&Bound<'_, PyAny>> {
     static CACHE: PyOnceLock<Py<PyAny>> = PyOnceLock::new();

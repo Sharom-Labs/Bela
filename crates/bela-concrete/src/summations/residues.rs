@@ -72,19 +72,18 @@ impl SummationsResiduesContext for crate::Context {
         }
         // get_poles: `all_roots` of the square-free part sifted by
         // `is_integer`; `None` when a root's `is_integer` is unknown.
-        let get_poles =
-            |d: &bela_polytools::poly::Poly| -> Result<Option<(Vec<Expr>, Vec<Expr>)>> {
-                let sqf = self.poly_sqf_part(d)?;
-                let (mut ints, mut others) = (vec![], vec![]);
-                for r in self.rootof_all_roots(&sqf, true)? {
-                    match facts(&r).integer() {
-                        Some(true) => ints.push(r),
-                        Some(false) => others.push(r),
-                        None => return Ok(None),
-                    }
+        let get_poles = |d: &bela_polytools::poly::Poly| -> Result<Option<(Vec<Expr>, Vec<Expr>)>> {
+            let sqf = self.poly_sqf_part(d)?;
+            let (mut ints, mut others) = (vec![], vec![]);
+            for r in self.rootof_all_roots(&sqf, true)? {
+                match facts(&r).integer() {
+                    Some(true) => ints.push(r),
+                    Some(false) => others.push(r),
+                    None => return Ok(None),
                 }
-                Ok(Some((ints, others)))
-            };
+            }
+            Ok(Some((ints, others)))
+        };
         // Need a dummy symbol with no assumptions set for get_residue_factor
         let z = self.dummy(Some("z"), &[], None)?;
         let residue_sum = |roots: Vec<Expr>| -> Result<Expr> {
