@@ -36,3 +36,13 @@ def test_no_sector_contains_zero():
     assert close(value.subs(a, 2), s.sqrt(s.pi) / 4)
     sector = s.Piecewise((1, abs(s.arg(u)) < 1), (2, True))
     assert [sector.subs(u, v) for v in (0, 1, -1)] == [2, 1, 2]
+
+
+def test_a_factor_that_cancels_needs_no_case():
+    # The densities of a normal variable whose mean is normal, too.
+    m = s.Symbol("m", real=True)
+    f = s.exp(-((x - 2) ** 2) / 32) * s.exp(-((m - x) ** 2) / 32) / (32 * s.pi)
+    value = s.integrate(f, (x, -s.oo, s.oo))
+    assert not value.has(s.Piecewise)
+    want = s.exp(-((m - 2) ** 2) / 64) / (8 * s.sqrt(s.pi))
+    assert all(close(value.subs(m, v), want.subs(m, v)) for v in (-1, 0, 2, 5))

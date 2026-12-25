@@ -47,7 +47,7 @@ pub(super) enum Poles {
 /// The real zeros of `f` with their multiplicities, for a polynomial with
 /// rational coefficients in `x`, in `exp(x)`, or in `log(x)`; `None` for
 /// anything else.
-fn real_zeros(c: &Context, f: &Expr, x: &Expr) -> Result<Option<Vec<(Expr, usize)>>> {
+pub(super) fn real_zeros(c: &Context, f: &Expr, x: &Expr) -> Result<Option<Vec<(Expr, usize)>>> {
     let roots = |f: &Expr, t: &Expr| -> Result<Option<Vec<(Expr, usize)>>> {
         let Ok(Some(p)) = c.as_poly_opt(f, std::slice::from_ref(t)) else {
             return Ok(None);

@@ -73,6 +73,9 @@ pub(crate) trait PiecewiseContextInternal {
     fn pw_done(&self, pieces: &[(Expr, Expr)], lo: &Expr, hi: &Expr) -> Vec<Done>;
     /// The handler of `_handle_irel` applied to `ipw`.
     fn pw_handle(&self, ipw: &Expr, x: &Expr, h: &Handler) -> Result<Expr>;
+    /// All of `conditions` on a single symbol, one of which sets it equal to a
+    /// value: whether the others hold there. None if there is no such one.
+    fn at_an_equal_value(&self, conditions: &[Expr], symbols: &[Expr]) -> Result<Option<Expr>>;
     /// `Piecewise._handle_irel(x, handler)`: None when the conditions
     /// depend only on `x`, else a Piecewise over the truth values of the
     /// relationals free of `x`.
@@ -235,6 +238,23 @@ impl PiecewiseContextInternal for crate::Context {
             }
         }
     }
+    fn at_an_equal_value(&self, conditions: &[Expr], symbols: &[Expr]) -> Result<Option<Expr>> {
+        let [symbol] = symbols else { return Ok(None) };
+        let Some((equality, value)) = conditions.iter().find_map(|e| match e.node() {
+            Node::Compound(Compound::Equality, s) if s[0] == *symbol => Some((e, &s[1])),
+            _ => None,
+        }) else {
+            return Ok(None);
+        };
+        if self.has_free_expr(value, symbol) {
+            return Ok(None);
+        }
+        let mut rest = vec![equality.clone()];
+        for e in conditions.iter().filter(|e| *e != equality) {
+            rest.push(self.subs_(e, symbol, value)?);
+        }
+        self.and_or(true, rest).map(Some)
+    }
     fn pw_handle_irel(&self, pw: &Expr, x: &Expr, h: &Handler) -> Result<Option<Expr>> {
         let mut irel: Vec<Expr> = vec![];
         for n in post_order(std::slice::from_ref(pw)) {
@@ -285,13 +305,12 @@ impl PiecewiseContextInternal for crate::Context {
                 // real, `Ne(log(a), 0)` also holds for a negative `a`, and
                 // those where the symbol isn't: `Ne(a**2, 0)` for `a = I`.
                 // Only an inequality implies that its sides are real, and an
-                // end of the interval is. (`a` is taken to be real in
-                // `Ne(a, 0)`, as SymPy does.)
-                let for_real_numbers = |a: &Expr| match a.node() {
-                    Node::Compound(Compound::Equality | Compound::Unequality, sides) => {
-                        sides.contains(&free[0])
-                    }
-                    _ => true,
+                // end of the interval is.
+                let for_real_numbers = |a: &Expr| {
+                    !matches!(
+                        a.node(),
+                        Node::Compound(Compound::Equality | Compound::Unequality, _)
+                    )
                 };
                 let real_symbol = free.len() == 1
                     && (crate::assume::facts(&free[0]).extended_real() == Some(true)
@@ -326,6 +345,8 @@ impl PiecewiseContextInternal for crate::Context {
                         }
                         Err(e) => return Err(e),
                     }
+                } else if let Some(at_value) = self.at_an_equal_value(&andargs, &free)? {
+                    at_value
                 } else {
                     self.and_or(true, andargs.clone())?
                 };

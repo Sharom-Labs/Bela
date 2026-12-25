@@ -8,7 +8,7 @@ import pytest
 import sympy
 import sympy_bela.sympy as sympy_bela
 from module_namespace import public
-from relational_display import assert_relational_display
+from relational_display import assert_relational_display, without_real_bounds
 
 PRELUDE = """
 from {M}.series.fourier import fourier_series, FourierSeries, FiniteFourierSeries
@@ -63,7 +63,6 @@ def run(M, expr):
 def test_same_as_sympy(expr, sympy_reference):
     case = ["fourier", expr]
     got = sympy_reference.measure("sympy_bela", case, lambda: run(sympy_bela, expr))
-    expected = json.loads(
-        sympy_reference.expected(case, lambda: json.dumps(run(sympy, expr)))
-    )
+    text = sympy_reference.expected(case, lambda: json.dumps(run(sympy, expr)))
+    expected = json.loads(without_real_bounds(text))
     assert_relational_display(got, expected)

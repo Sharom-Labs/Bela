@@ -4,6 +4,7 @@
 use crate::prelude::*;
 
 use crate::decimals::KEPT;
+use crate::integral::exceptional;
 use crate::rule_based::SUSPENDED;
 use crate::rule_based::special_cases::NESTED;
 
@@ -30,6 +31,7 @@ struct Methods {
     keeps_floats: bool,
     rules_suspended: bool,
     special_cases: usize,
+    single_values_suspended: bool,
 }
 
 impl Methods {
@@ -38,6 +40,7 @@ impl Methods {
             keeps_floats: KEPT.get(),
             rules_suspended: SUSPENDED.get(),
             special_cases: NESTED.get(),
+            single_values_suspended: exceptional::SUSPENDED.get(),
         }
     }
 
@@ -45,6 +48,7 @@ impl Methods {
         KEPT.set(self.keeps_floats);
         SUSPENDED.set(self.rules_suspended);
         NESTED.set(self.special_cases);
+        exceptional::SUSPENDED.set(self.single_values_suspended);
     }
 }
 

@@ -98,3 +98,33 @@ def test_an_integral_that_is_left_has_no_condition():
     left = integrate(f, (x, 2, 3))
     assert isinstance(left, Integral)
     assert integrate(f + exp(x), (x, 2, 3)) == left - exp(2) + exp(3)
+
+
+def conditions_of(result):
+    assert result.is_Piecewise
+    return [pair.cond for pair in result.args]
+
+
+@pytest.mark.parametrize(
+    ("f", "limits", "at_zero"),
+    [
+        (sqrt(a + x**2), (0, 1), Rational(1, 2)),
+        (1 / sqrt(x**2 + a), (0, 1), oo),
+        (1 / sqrt(x**2 + a), (1, 2), log(2)),
+        (1 / (x**2 + a), (1, 2), Rational(1, 2)),
+        (sqrt(a * x + 1), (0, 1), 1),
+        (1 / (x**2 + a), (0, oo), None),
+    ],
+    ids=str,
+)
+def test_each_case_once_and_complex_values(f, limits, at_zero):
+    result = integrate(f, (x, *limits))
+    conditions = conditions_of(result)
+    assert len(set(conditions)) == len(conditions)
+    there = result.subs(a, 0)
+    assert there.has(Integral) if at_zero is None else there == at_zero
+    for value in (3, 2 + I, -2 + I / 2, 3 * I):
+        found = N(result.subs(a, value).doit(), 15)
+        integrand = lambdify(x, f.subs(a, value), "mpmath")
+        expected = mpmath.quad(integrand, [limits[0], 1, mpmath.inf] if limits[1] == oo else limits)
+        assert abs(complex(found) - complex(expected)) < 1e-10

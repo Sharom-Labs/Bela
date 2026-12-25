@@ -14,7 +14,7 @@ use crate::is_integral;
 use crate::traverse::{has, has_node, post_order};
 
 thread_local! {
-    static SUSPENDED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    pub(crate) static SUSPENDED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 /// Run `f` without the added cases. An integral transform is a function of its
@@ -132,6 +132,57 @@ fn only_leaves_out(cond: &Expr, p: &Expr, v: &Expr) -> bool {
     }) && left_out
 }
 
+/// `e` in a form that is defined at `p = v`, too: a factor that vanishes there
+/// cancels in the terms of a sum, or with a common factor of them.
+fn without_factor(c: &Context, e: &Expr, x: &Expr, p: &Expr, v: &Expr) -> Result<Option<Expr>> {
+    let before = single_values(c, e, x);
+    // Another form can be undefined where `e` isn't.
+    let better = |form: &Expr| {
+        at(c, form, p, v).is_some()
+            && single_values(c, form, x)
+                .iter()
+                .all(|value| before.contains(value))
+    };
+    let expanded = c.expand(e)?;
+    if better(&expanded) {
+        return Ok(Some(expanded));
+    }
+    Ok(Some(c.factor_terms(e, false, false, true)).filter(better))
+}
+
+/// Whether a denominator of `f` can get a zero inside `ends` at `p = v`: a
+/// pole there can make the integral infinite, which the antiderivative at the
+/// ends doesn't show.
+fn may_have_pole(
+    c: &Context,
+    f: &Expr,
+    x: &Expr,
+    ends: &[Expr],
+    (p, v): (&Expr, &Expr),
+) -> Result<bool> {
+    let negative = |a: &Expr, b: &Expr| facts(&c.sub_(a, b)).extended_negative() == Some(true);
+    for n in post_order(std::slice::from_ref(f)) {
+        let Node::Pow([base, power]) = n.node() else {
+            continue;
+        };
+        if !has(base, x) || !has(base, p) || facts(power).extended_nonnegative() == Some(true) {
+            continue;
+        }
+        let Some(zeros) = super::poles::real_zeros(c, &c.subs_(base, p, v)?, x)? else {
+            return Ok(true);
+        };
+        for (zero, _) in zeros {
+            let outside = ends.contains(&zero)
+                || ends.iter().all(|e| negative(e, &zero))
+                || ends.iter().all(|e| negative(&zero, e));
+            if !outside {
+                return Ok(true);
+            }
+        }
+    }
+    Ok(false)
+}
+
 /// `value`, the integral of `f` over `limit`, with a case for each single
 /// parameter value where it is undefined and the integral has a finite value.
 pub(super) fn complete(
@@ -165,10 +216,9 @@ pub(super) fn complete(
         let mut now = vec![];
         for (e, cond) in pieces(c, &value) {
             if !is_integral(&e) && !infinite(&e) && has(&e, &p) && at(c, &e, &p, &v).is_none() {
-                let expanded = c.expand(&e)?;
-                if at(c, &expanded, &p, &v).is_some() {
+                if let Some(cancelled) = without_factor(c, &e, x, &p, &v)? {
                     changed = true;
-                    now.push((expanded, cond));
+                    now.push((cancelled, cond));
                     continue;
                 }
             }
@@ -177,12 +227,16 @@ pub(super) fn complete(
         if changed {
             value = c.piecewise(now, true);
         }
-        if at(c, &value, &p, &v).is_some() {
+        // For an end of the interval the general form has a limit.
+        if at(c, &value, &p, &v).is_some() || !has(f, &p) {
             continue;
         }
         let there = c.subs_(f, &p, &v)?;
         let ends = c.subs_(limit, &p, &v)?;
         if crate::build::take_pending_error().is_some() || crate::undefined(&there) {
+            continue;
+        }
+        if may_have_pole(c, f, x, &ends.args()[1..], (&p, &v))? {
             continue;
         }
         let integral = c.limits_new_(Compound::Integral, &there, vec![ends], 1)?;

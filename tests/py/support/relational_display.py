@@ -185,6 +185,12 @@ def normalize_relational_display(reference):
     return reference
 
 
+def without_real_bounds(reference):
+    """Without the bounds that take `n` for a real number in SymPy's text
+    (definite-integrals-fail-at-complex-parameters.md)."""
+    return re.sub(r"\((\w+) > -oo\) & \(\1 < oo\) & Ne\(\1, 0\)", r"Ne(\1, 0)", reference)
+
+
 def assert_relational_display(actual, reference, context=None):
     """An exact match wins; on mismatch allow only the reviewed text rewrite."""
     if actual == reference:

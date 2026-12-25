@@ -65,6 +65,7 @@ CASES = [
     "dsolve(f(x).diff(x)**2 - 1, f(x))",
     "dsolve(2*f(x).diff(x) + f(x)**2 - f(x)/x + 3/x**2, f(x), hint='Riccati_special_minus2')",
     "dsolve(f(x).diff(x) + f(x)**2 - 2, f(x), hint='1st_rational_riccati')",
+    "dsolve(f(x).diff(x) - x**2*f(x), f(x), hint='lie_group')",
     "dsolve(f(x).diff(x) - 1/f(x)**2, hint='best')",
     # second and higher order
     "dsolve(f(x).diff(x, 2) + 9*f(x), f(x))",

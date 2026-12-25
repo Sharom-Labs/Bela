@@ -406,6 +406,16 @@ TEST_EDITS = {
                 "",
             )
         ],
+        # definite-integrals-fail-at-complex-parameters.md
+        "test_issue_15509": [
+            ("(a > -oo) & (a < oo) & Ne(a, 0)", "Ne(a, 0)"),
+        ],
+        "test_issue_7827": [
+            ("(n > -oo) & (n < oo) & Ne(n, 0)", "Ne(n, 0)"),
+        ],
+        "test_issue_5547": [
+            ("(R0 > -oo) & (R0 < oo) & Ne(R0, 0)", "Ne(R0, 0)"),
+        ],
         "test_issue_2975": [
             (
                 "== w/(C**(S(3)/2)*sqrt(1 + w**2/(4*C)))",

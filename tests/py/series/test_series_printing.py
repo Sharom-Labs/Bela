@@ -7,7 +7,7 @@ import pytest
 import sympy
 import sympy_bela.sympy as sympy_bela
 from module_namespace import public
-from relational_display import assert_relational_display
+from relational_display import assert_relational_display, without_real_bounds
 
 PRELUDE = """
 from {M}.series.sequences import SeqAdd, SeqMul, SeqPer, SeqFormula
@@ -68,9 +68,8 @@ def run(M, printer, expr):
 def test_same_as_sympy(printer, expr, sympy_reference):
     case = ["series-printing", printer, expr]
     got = sympy_reference.measure("sympy_bela", case, lambda: run(sympy_bela, printer, expr))
-    expected = json.loads(
-        sympy_reference.expected(case, lambda: json.dumps(run(sympy, printer, expr)))
-    )
+    text = sympy_reference.expected(case, lambda: json.dumps(run(sympy, printer, expr)))
+    expected = json.loads(without_real_bounds(text))
     if printer == "str":
         assert_relational_display(got, expected)
     else:
