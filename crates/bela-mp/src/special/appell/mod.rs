@@ -5,6 +5,7 @@
 //! (`mpmath/functions/hypergeometric.py`) sums it as a series in `x` of `2F1`
 //! series in `y`.
 
+mod fixed;
 mod path;
 
 use self::path::{Arguments, continued};
@@ -109,10 +110,7 @@ fn forms(f: &Arguments) -> R<Vec<Form>> {
             vec![(u.clone(), &ca - b1), (v.clone(), -b2)],
             [&ca, &cb, b2, x, &dy],
         ),
-        form(
-            vec![(u, -b1), (v, &ca - b2)],
-            [&ca, b1, &cb, &dx, y],
-        ),
+        form(vec![(u, -b1), (v, &ca - b2)], [&ca, b1, &cb, &dx, y]),
     ])
 }
 
@@ -208,11 +206,8 @@ pub(crate) fn appellf1(a: &V, b1: &V, b2: &V, c: &V, x: &V, y: &V) -> R<V> {
                     if !(&left - &a).re().gti(0) {
                         return Err(Er::NoConv("Appell function at a singular point"));
                     }
-                    let ratio = gammaprod(
-                        &[c.clone(), &left - &a],
-                        &[&c - &a, left.clone()],
-                        true,
-                    )?;
+                    let ratio =
+                        gammaprod(&[c.clone(), &left - &a], &[&c - &a, left.clone()], true)?;
                     let rest = hyper(&[a.clone(), b2.clone()], &[left], y, &Kw::default())?;
                     return Ok(ratio * rest);
                 }
@@ -231,7 +226,16 @@ mod tests {
     #[test]
     fn a_work_limit_ends_the_double_series() {
         let half = V::q(1, 2);
-        let value = || appellf1(&half, &half, &half, &V::q(7, 3), &V::q(24, 25), &V::q(19, 20));
+        let value = || {
+            appellf1(
+                &half,
+                &half,
+                &half,
+                &V::q(7, 3),
+                &V::q(24, 25),
+                &V::q(19, 20),
+            )
+        };
         let (stopped, used) = bela_par::work::limited(100, value);
         assert!(stopped.is_err() && used.is_none());
         let (finished, used) = bela_par::work::limited(100_000_000, value);

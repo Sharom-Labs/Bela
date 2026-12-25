@@ -47,8 +47,12 @@ fn values_agree_with_quadrature() {
         let expected = |w: &str| from_str(w, wide, Rnd::Nearest).expect("a number");
         let (r, i) = (expected(words[8]), expected(words[9]));
         let f = |x: &Mpf| to_float(x, Rnd::Nearest);
-        let off = f(&mpf_sub(&re, &r, wide, Rnd::Nearest))
-            .hypot(f(&mpf_sub(&im, &i, wide, Rnd::Nearest)));
+        let off = f(&mpf_sub(&re, &r, wide, Rnd::Nearest)).hypot(f(&mpf_sub(
+            &im,
+            &i,
+            wide,
+            Rnd::Nearest,
+        )));
         let error = off / f(&r).hypot(f(&i));
         if std::env::var_os("APPELL_GRID").is_some() {
             println!("{time:?} {error:.1e} {line}");
@@ -57,6 +61,11 @@ fn values_agree_with_quadrature() {
             wrong.push(format!("error {error:.1e}: {line}"));
         }
     }
-    assert!(wrong.is_empty(), "{} of {count}:\n{}", wrong.len(), wrong.join("\n"));
+    assert!(
+        wrong.is_empty(),
+        "{} of {count}:\n{}",
+        wrong.len(),
+        wrong.join("\n")
+    );
     assert!(count > 0);
 }

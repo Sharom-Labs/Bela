@@ -17,6 +17,7 @@
 
 use super::super::ctx::{Er, R, RND, go_on, prec};
 use super::super::value::V;
+use super::fixed;
 
 /// The parameters and arguments of one evaluation.
 #[derive(Clone)]
@@ -30,7 +31,7 @@ pub(super) struct Arguments {
 }
 
 /// `f`, `f'`, and `f''/2` at a point.
-type Jet = [V; 3];
+pub(super) type Jet = [V; 3];
 
 const TOO_FAR: Er = Er::NoConv("Appell function too close to a singular point");
 /// The most steps on the way to 1.
@@ -47,10 +48,19 @@ fn size(x: &V) -> R<f64> {
     }
 }
 
+/// The work of a sum of `terms` terms, in terms of a series of one variable.
+fn work(terms: i64) -> usize {
+    (64 + 8 * terms * (1 + prec() / 128)).unsigned_abs() as usize
+}
+
 /// The jet of `f` at `at` (real), or at 1, by the series about 0.
 fn first_jet(f: &Arguments, at: f64) -> R<Jet> {
     let at = V::f(at);
     let (x, y) = (&f.x * &at, &f.y * &at);
+    if let Some(([f0, f1, f2], terms)) = fixed::series_sums(f, &x, &y) {
+        bela_par::work::charge_with(|| work(terms));
+        return Ok([f0, f1.div(&at)?, f2.div(&(&at * &at))?]);
+    }
     let (xy, both) = (&x * &y, &x + &y);
     let linear = &f.b1 * &x + &f.b2 * &y;
     let bs = &f.b1 + &f.b2;
@@ -69,8 +79,13 @@ fn first_jet(f: &Arguments, at: f64) -> R<Jet> {
         sums[0] = &sums[0] + &term;
         sums[1] = &sums[1] + &term * n;
         sums[2] = &sums[2] + &term * (n * (n - 1) / 2);
-        small = if magnitude < largest - bits { small + 1 } else { 0 };
+        small = if magnitude < largest - bits {
+            small + 1
+        } else {
+            0
+        };
         if small >= 4 {
+            bela_par::work::charge_with(|| 8 * work(n));
             let [f0, f1, f2] = sums;
             return Ok([f0, f1.div(&at)?, f2.div(&(&at * &at))?]);
         }
@@ -88,12 +103,7 @@ fn equation(f: &Arguments) -> [Vec<V>; 4] {
     let Arguments { a, b1, b2, c, x, y } = f;
     let one = V::one();
     // Polynomials in D, from the constant term up.
-    let left = [
-        V::zero(),
-        (c - 1) * (c - 2),
-        2 * c - 3,
-        one.clone(),
-    ];
+    let left = [V::zero(), (c - 1) * (c - 2), 2 * c - 3, one.clone()];
     let (both, linear) = (x + y, b1 * x + b2 * y);
     let (e1, e0) = (a + c - 1, a * (c - 1));
     let first = [
@@ -126,8 +136,9 @@ fn equation(f: &Arguments) -> [Vec<V>; 4] {
     })
 }
 
-/// The jet at `s + h` from the one at `s`.
-fn step(p: &[Vec<V>; 4], s: &V, h: &V, jet: &Jet) -> R<Jet> {
+/// The jet at `s + h` from the one at `s`. The radius of convergence is
+/// `2^shorter` times `|h|`.
+fn step(p: &[Vec<V>; 4], s: &V, h: &V, shorter: i64, jet: &Jet) -> R<Jet> {
     // p[i](s + h*w)*h^(3 - i), as polynomials in w.
     let mut local: Vec<Vec<V>> = Vec::with_capacity(4);
     let mut powers = vec![V::one()];
@@ -161,17 +172,24 @@ fn step(p: &[Vec<V>; 4], s: &V, h: &V, jet: &Jet) -> R<Jet> {
         .rev()
         .map(|d| std::array::from_fn(|i| local[i].get(usize::try_from(i as i64 - d).ok()?)))
         .collect();
-    let mut v: [V; 4] = [
-        V::zero(),
-        jet[0].clone(),
-        &jet[1] * h,
-        &jet[2] * &powers[2],
-    ];
-    let mut sums = [
-        &v[1] + &v[2] + &v[3],
-        &v[2] + 2 * &v[3],
-        v[3].clone(),
-    ];
+    let start = [jet[0].clone(), &jet[1] * h, &jet[2] * &powers[2]];
+    let magnitude = start.iter().map(V::magf).fold(f64::NEG_INFINITY, f64::max);
+    if magnitude.abs() < 1e6 {
+        let unit = V::int(2).cv().pow(&V::int(magnitude as i64))?;
+        let scaled = [
+            start[0].div(&unit)?,
+            start[1].div(&unit)?,
+            start[2].div(&unit)?,
+        ];
+        if let Some(([f0, f1, f2], terms)) = fixed::step_sums(&scaled, &factors, shorter) {
+            bela_par::work::charge_with(|| work(terms));
+            let (over1, over2) = (unit.div(h)?, unit.div(&powers[2])?);
+            return Ok([f0 * unit, f1 * over1, f2 * over2]);
+        }
+    }
+    let [v1, v2, v3] = start;
+    let mut v = [V::zero(), v1, v2, v3];
+    let mut sums = [&v[1] + &v[2] + &v[3], &v[2] + 2 * &v[3], v[3].clone()];
     let bits = prec() as f64;
     let mut largest = v.iter().map(V::magf).fold(f64::NEG_INFINITY, f64::max);
     let mut small = 0;
@@ -202,8 +220,13 @@ fn step(p: &[Vec<V>; 4], s: &V, h: &V, jet: &Jet) -> R<Jet> {
         sums[0] = &sums[0] + &next;
         sums[1] = &sums[1] + &next * n;
         sums[2] = &sums[2] + &next * (n * (n - 1) / 2);
-        small = if magnitude < largest - bits { small + 1 } else { 0 };
+        small = if magnitude < largest - bits {
+            small + 1
+        } else {
+            0
+        };
         if small >= 4 {
+            bela_par::work::charge_with(|| 8 * work(n));
             let [f0, f1, f2] = sums;
             return Ok([f0, f1.div(h)?, f2.div(&powers[2])?]);
         }
@@ -277,22 +300,25 @@ pub(super) fn continued(f: &Arguments) -> R<V> {
         loop {
             let left = &target - &s;
             let distance = size(&left)?;
-            if distance == 0.0 {
+            let reach = radius(&s)?;
+            // The points on the way are only near enough, but 1 is the end.
+            if distance == 0.0 || (distance < reach * 1e-3 && !target.eqi(1)) {
                 break;
             }
-            let reach = radius(&s)?;
             // Nothing is left to see of the distance from the singular point.
             if reach.is_nan() || reach < 1e-290 || steps == MOST_STEPS {
                 return Err(TOO_FAR);
             }
             steps += 1;
+            go_on()?;
             let last = distance <= reach * 0.7;
             let h = if last {
                 left
             } else {
                 left * V::f(reach * PART / distance)
             };
-            jet = step(&p, &s, &h, &jet)?;
+            let shorter = (reach / size(&h)?).log2().ceil().max(0.0) as i64;
+            jet = step(&p, &s, &h, shorter, &jet)?;
             if last {
                 s = target.clone();
                 break;
