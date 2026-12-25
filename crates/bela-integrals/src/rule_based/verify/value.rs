@@ -8,6 +8,8 @@ use crate::expr::{Context, Expr};
 use crate::hash::ExprMap;
 use crate::number::Number;
 
+mod apart;
+
 /// Largest value `evalf` may leave unevaluated at a point.
 const UNEVALUATED_NODES: usize = 64;
 /// The precision in bits past which a value is given up.
@@ -36,6 +38,8 @@ const VALUE: u64 = 250_000;
 pub(super) struct Evaluated {
     /// Each value, and whether it is missing because it took too much work.
     known: ExprMap<(Option<Complex64>, bool)>,
+    /// The special functions found by themselves.
+    functions: apart::Functions,
     left: usize,
     /// The work `evalf` may still do.
     work: u64,
@@ -60,6 +64,7 @@ impl Evaluated {
     pub(super) fn new(evaluations: usize, work: u64, precision: i64) -> Self {
         Evaluated {
             known: ExprMap::default(),
+            functions: ExprMap::default(),
             left: evaluations,
             work,
             precision,
@@ -191,8 +196,8 @@ pub(super) fn value(
             })
         })
         .collect();
-    let there = zs?;
-    let zs: Vec<Complex64> = there.iter().map(|v| v.z).collect();
+    let errors = zs?;
+    let zs: Vec<Complex64> = errors.iter().map(|v| v.z).collect();
     let found = put(&zs, &mut |e| by_evalf(evaluated, e)).filter(|found| {
         // The errors of the special functions, as far as they reach the value.
         let error: f64 = (0..zs.len())
@@ -201,15 +206,27 @@ pub(super) fn value(
                 moved[k] *= 1.0 + STEP;
                 let step = STEP * zs[k].norm();
                 put(&moved, &mut |e| by_evalf(evaluated, e)).map_or(f64::INFINITY, |z| {
-                    (z - found).norm() / step * there[k].error
+                    (z - found).norm() / step * errors[k].error
                 })
             })
             .sum();
         error <= ADDED * accepted * found.norm()
     });
-    if found.is_some() || evaluated.hopeless {
-        evaluated.expensive |= found.is_none();
+    if found.is_some() {
         return found;
+    }
+    if there.len() > 1 && !evaluated.cheaply {
+        let before = std::mem::take(&mut evaluated.expensive);
+        let functions: Vec<_> = there.iter().map(|(h, p, _)| (h, p)).collect();
+        let found = apart::value(c, &around, &functions, at, evaluated);
+        evaluated.expensive |= before;
+        if found.is_some() {
+            return found;
+        }
+    }
+    if evaluated.hopeless {
+        evaluated.expensive = true;
+        return None;
     }
     let before = std::mem::take(&mut evaluated.expensive);
     let found = by_evalf(evaluated, e);
@@ -244,15 +261,19 @@ fn accurate(c: &Context, e: &Expr, digits: usize) -> Result<Option<Complex64>, I
     if !z.re.is_finite() || !z.im.is_finite() {
         return Ok(None);
     }
-    // An exact number has no precision, a Float half of its last bit.
-    let error = |n: &Number, x: f64| match n {
-        Number::Float(n) => x.abs() * 0.5f64.powi(n.prec().clamp(0, 1000) as i32),
-        _ => 0.0,
-    };
-    if error(re, z.re).max(error(im, z.im)) <= DIGITS * z.norm() {
+    if error_of(re, z.re).max(error_of(im, z.im)) <= DIGITS * z.norm() {
         Ok(Some(z))
     } else {
         Err(Imprecise)
+    }
+}
+
+/// The error of `n`, which is about `x`: an exact number has none, a Float half
+/// of its last bit.
+fn error_of(n: &Number, x: f64) -> f64 {
+    match n {
+        Number::Float(n) => x.abs() * 0.5f64.powi(n.prec().clamp(0, 1000) as i32),
+        _ => 0.0,
     }
 }
 
@@ -323,6 +344,27 @@ mod tests {
         let zero = "(sqrt(6) - sqrt(2)*sqrt(3) + sin(1)**2 + cos(1)**2 - 1)";
         let one = value_of(&format!("{f}*{zero} + 1")).unwrap();
         assert!((one - 1.0).norm() < 1e-9);
+    }
+
+    /// Together the functions take more work than one value may, and so many
+    /// digits cancel that a double decides nothing.
+    #[test]
+    fn functions_that_cancel_are_found_one_by_one() {
+        let c = Context::new();
+        crate::test_support::install_subsystems();
+        let parse = |s: &str| bela_parsing::sympy::parse_expr(&c, s).unwrap();
+        // The three-term relation of polylogarithms at z, -z and z**2.
+        let relation = "polylog(3, x) + polylog(3, -x) - polylog(3, x**2)/4";
+        let e = parse(&format!("10**9*({relation}) + polylog(2, x)"));
+        let mut at = ExprMap::default();
+        at.insert(c.symbol("x"), parse("1/2"));
+        let mut evaluated = Evaluated::new(0, 10_000_000, PRECISION);
+        let z = value(&c, &e, &at, &mut evaluated).unwrap();
+        let wanted = std::f64::consts::PI.powi(2) / 12.0 - 2f64.ln().powi(2) / 2.0;
+        assert!((z.re - wanted).abs() < 1e-12 && z.im == 0.0, "{z}");
+        // Past the digits of the functions there is no value.
+        let e = parse(&format!("10**30*({relation}) + polylog(2, x)"));
+        assert_eq!(value(&c, &e, &at, &mut evaluated), None);
     }
 
     /// The rational number agrees with the function in 100 digits, more than
