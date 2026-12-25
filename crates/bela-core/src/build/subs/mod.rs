@@ -191,7 +191,11 @@ impl Context {
                 .iter()
                 .map(|a| self.subs_rec(a, old, new, st))
                 .collect::<Result<Vec<_>>>()?;
-            if entries.iter().zip(&new_entries).all(|(a, r)| super::same_form(r, a)) {
+            if entries
+                .iter()
+                .zip(&new_entries)
+                .all(|(a, r)| super::same_form(r, a))
+            {
                 return Ok(e.clone());
             }
             return crate::matrix_node::with_entries(self, e, new_entries);

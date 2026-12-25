@@ -150,8 +150,7 @@ impl DistContext for crate::Context {
         if c.is_single_continuous()
             && facts(x).extended_real() == Some(true)
             && crate::assume::is_number(x)
-            && self.set_contains(&self.dist_set(d)?, x)?.node()
-                == &Node::Special(Special::False)
+            && self.set_contains(&self.dist_set(d)?, x)?.node() == &Node::Special(Special::False)
         {
             return Ok(self.zero());
         }

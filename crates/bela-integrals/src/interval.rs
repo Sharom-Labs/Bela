@@ -460,14 +460,7 @@ pub(crate) trait IntervalContextInternal {
     /// The antiderivative `e` of `f` between `a` and `b`, followed across
     /// the branch cuts of its functions and of those of `f` (see
     /// `integral::path`).
-    fn eval_followed(
-        &self,
-        f: &Expr,
-        e: &Expr,
-        x: &Expr,
-        a: &Expr,
-        b: &Expr,
-    ) -> Result<Followed>;
+    fn eval_followed(&self, f: &Expr, e: &Expr, x: &Expr, a: &Expr, b: &Expr) -> Result<Followed>;
     /// The zeros in `[min(a, b), max(a, b)]` of the `singular_conditions`
     /// of `e`, in the order of their `FiniteSet`; `None` when
     /// they cannot be determined (`solveset` fails or doesn't give a finite
@@ -670,14 +663,7 @@ impl IntervalContextInternal for crate::Context {
         }
         separated(v)
     }
-    fn eval_followed(
-        &self,
-        f: &Expr,
-        e: &Expr,
-        x: &Expr,
-        a: &Expr,
-        b: &Expr,
-    ) -> Result<Followed> {
+    fn eval_followed(&self, f: &Expr, e: &Expr, x: &Expr, a: &Expr, b: &Expr) -> Result<Followed> {
         use super::integral::path::{Continuation, continue_along};
         let pieces = match continue_along(self, f, e, x, a, b)? {
             Continuation::Pieces(pieces) => pieces,

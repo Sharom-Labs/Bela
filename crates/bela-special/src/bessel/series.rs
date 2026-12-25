@@ -615,10 +615,7 @@ impl BesselSeriesContextInternal for crate::Context {
             );
             c.push(self.m2(&p, &d));
         }
-        Ok(self.a2(
-            &self.sub_(&self.sub_(&a, &self.add_(b)), &self.add_(c)),
-            o,
-        ))
+        Ok(self.a2(&self.sub_(&self.sub_(&a, &self.add_(b)), &self.add_(c)), o))
     }
     #[allow(clippy::too_many_arguments)]
     fn besselk_int_nseries(

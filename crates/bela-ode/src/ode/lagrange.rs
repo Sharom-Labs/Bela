@@ -10,10 +10,10 @@ use crate::prelude::*;
 use super::deutils::ode_order;
 use super::problem::{constant_exclusions, numbered_symbols};
 use super::util::*;
-use bela_core::traverse::has_where;
 use crate::Result;
 use crate::expr::{Context, Expr};
 use crate::solve::SolveFlags;
+use bela_core::traverse::has_where;
 
 /// `(p, phi, g)`, if the equation has this form and is not linear in `p`.
 fn parts(c: &Context, residual: &Expr, func: &Expr) -> Result<Option<[Expr; 3]>> {
@@ -77,11 +77,7 @@ pub(super) fn solve(c: &Context, residual: &Expr, func: &Expr) -> Result<Option<
     }
     let slopes = solve_list(
         c,
-        &numer_denom(
-            c,
-            &sub(c, func, &a2(c, &m2(c, x, &slope), &shift)),
-        )
-        .0,
+        &numer_denom(c, &sub(c, func, &a2(c, &m2(c, x, &slope), &shift))).0,
         &p,
         SolveFlags::default(),
     )?;
