@@ -168,6 +168,7 @@ def test_indefinite_affine_exponential_with_float_coefficient(slope):
     value = s.integrate(f, z)
     point = {x: slope, z: R(1, 10**6), t: R(3, 10**7), y: R(4, 7)}
     assert not value.subs(point, simultaneous=True).has(s.Integral)
-    assert close(
-        value.diff(z).subs(point, simultaneous=True), f.subs(point, simultaneous=True)
-    )
+    got = complex(s.N(value.diff(z).subs(point, simultaneous=True)))
+    want = complex(s.N(f.subs(point, simultaneous=True)))
+    # With a complex slope the exponential's magnitude need not be one.
+    assert got == pytest.approx(want, rel=1e-13)
