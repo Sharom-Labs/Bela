@@ -46,3 +46,16 @@ def test_a_factor_that_cancels_needs_no_case():
     assert not value.has(s.Piecewise)
     want = s.exp(-((m - 2) ** 2) / 64) / (8 * s.sqrt(s.pi))
     assert all(close(value.subs(m, v), want.subs(m, v)) for v in (-1, 0, 2, 5))
+
+
+def test_power_of_a_factored_linear_function():
+    k, z = s.symbols("k z")
+    f = s.sqrt((z - 7) * (2 * x + k))
+    value = s.integrate(s.Piecewise((f, x < 1), (0, True)), x)
+    assert not value.has(s.Integral)
+    left = value.subs(x, R(1, 2)) - value.subs(x, R(1, 4))
+    assert left.subs(z, 7) == 0
+    line = (2 * x + 3) ** R(3, 2) * s.sqrt(2) / 3
+    want = line.subs(x, R(1, 2)) - line.subs(x, R(1, 4))
+    assert close(left.subs({z: 9, k: 3}), want)
+    assert value.subs(x, 1) == value.subs(x, 2)

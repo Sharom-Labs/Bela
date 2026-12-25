@@ -30,7 +30,7 @@ use bela_polytools::prelude::*;
 use bela_simplify::prelude::*;
 
 use crate::error::{Error, Result};
-use crate::expr::{Compound, Expr, Func, Node};
+use crate::expr::{Compound, Expr, Func, Node, Special};
 
 use super::integral::{Conds, EvalKw, IntegralHints};
 use super::methods::Attempt;
@@ -71,6 +71,61 @@ fn unported_none() -> Result<Option<Expr>> {
 fn unported(e: &Error) -> bool {
     !crate::recursion::is_recursion_error(e)
         && matches!(e, Error::NotImplemented(_) | Error::Unsupported(_))
+}
+
+/// `result` with its integrals for a single value of a parameter, the last piece
+/// after `Ne(p, v)`, at that value: `sqrt(a*(x + 1))` is 0 for `a = 0`.
+fn at_the_left_out_value(c: &crate::Context, result: &Expr) -> Result<Expr> {
+    let mut single = crate::hash::ExprMap::default();
+    for n in crate::traverse::post_order(std::slice::from_ref(result)) {
+        if !is_piecewise(&n) {
+            continue;
+        }
+        let [first, last] = n.args() else {
+            continue;
+        };
+        let (Node::Compound(Compound::Unequality, sides), Node::Special(Special::True)) =
+            (first.args()[1].node(), last.args()[1].node())
+        else {
+            continue;
+        };
+        let difference = c.sub_(&sides[0], &sides[1]);
+        let mut found = None;
+        for p in c.free_symbols_sorted(&difference) {
+            if let Some(line) = c.linear_coeffs(&difference, std::slice::from_ref(&p))
+                && crate::assume::is_number(&line[0])
+                && !line[0].is_zero()
+            {
+                found = Some((c.neg_(&c.div_(&line[1], &line[0])), p));
+                break;
+            }
+        }
+        let Some((value, p)) = found else {
+            continue;
+        };
+        let rest = &last.args()[0];
+        let mut integrals = crate::hash::ExprMap::default();
+        for integral in crate::traverse::post_order(std::slice::from_ref(rest)) {
+            // The parameter of the condition isn't a variable of integration.
+            if is_integral(&integral) && c.free_symbols(&integral.args()[0]).contains(&p) {
+                let there = c.subs_(&integral, &p, &value)?;
+                if !crate::undefined(&there) {
+                    integrals.insert(integral, there);
+                }
+            }
+        }
+        if !integrals.is_empty() {
+            let pairs = vec![
+                (first.args()[0].clone(), first.args()[1].clone()),
+                (c.xreplace_one(rest, &integrals), last.args()[1].clone()),
+            ];
+            single.insert(n.clone(), c.piecewise(pairs, true));
+        }
+    }
+    if single.is_empty() {
+        return Ok(result.clone());
+    }
+    Ok(c.xreplace_one(result, &single))
 }
 
 /// Whether `e` is infinite or undefined, or has a part that is.
@@ -380,6 +435,7 @@ impl DispatchContextInternal for crate::Context {
                     Attempt::Done(r) if !is_integral(&r) => {
                         let mut result = r;
                         if super::has_integral(&result) && manual != Some(true) {
+                            result = at_the_left_out_value(self, &result)?;
                             // Try to have other algorithms do the integrals
                             // manualintegrate can't handle. SymPy changes
                             // its `eval_kwargs` in place here.
