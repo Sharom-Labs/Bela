@@ -6,6 +6,7 @@
 //! `bela-integrals`, which registers `Integral.doit`
 //! (`docs/design/core-architecture.md`, section 17).
 
+mod density;
 mod derivative;
 mod hints;
 mod hook;
@@ -13,6 +14,7 @@ mod node;
 mod series;
 mod simplify;
 
+pub use density::{is_density, of_density, set_density};
 pub use hints::{Conds, IntegralHints};
 pub use hook::{DoitFn, doit, register_doit};
 

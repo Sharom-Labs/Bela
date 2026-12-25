@@ -13,7 +13,8 @@ integrate(exp(-a**2*x**2), (x, 0, oo)).subs(a, 0)                      # TypeErr
 
 - The integral of `sqrt(x**2)` over `(0, 1)` is `1/2`. bela computes the
   integral at a parameter value where the general form is undefined, and adds
-  it as a case with `Eq(a, 0)` when it is finite.
+  it as a case with `Eq(a, 0)` when it is finite and no denominator can vanish
+  between the limits at that value.
 - A factor `b/b` in the general form is canceled if the form is undefined
   only for that reason.
 - The conditions of the last two contain `arg(b)` and `arg(a)`, and `arg(0)` is

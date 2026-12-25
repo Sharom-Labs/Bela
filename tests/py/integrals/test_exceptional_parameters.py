@@ -68,3 +68,59 @@ def test_power_of_a_factored_linear_function():
     want = line.subs(x, R(1, 2)) - line.subs(x, R(1, 4))
     assert close(left.subs({z: 9, k: 3}), want)
     assert value.subs(x, 1) == value.subs(x, 2)
+
+
+def test_no_value_past_a_pole_inside():
+    c, w = s.symbols("c w")
+    value = s.integrate((x**2 + c) ** R(-3, 2), (x, -w / 2, w / 2))
+    assert value == w / (c * s.sqrt(c + w**2 / 4))
+
+
+def test_factor_that_cancels_needs_no_case():
+    f = s.exp(-((u - x) ** 2) / 32) * s.exp(-((x - 1) ** 2) / 8)
+    value = s.integrate(f, (x, -s.oo, s.oo))
+    assert not value.has(s.Piecewise)
+    for at in (1, 3):
+        want = 4 * s.sqrt(s.pi * R(2, 5)) * s.exp(-R((at - 1) ** 2, 40))
+        assert close(value.subs(u, at), want)
+
+
+p = s.Symbol("p", real=True)
+
+
+@pytest.mark.parametrize(
+    "f, lower, upper, primitive",
+    [
+        (1 / (x**2 + a), 0, p, lambda z, r: s.atan(z / s.sqrt(r)) / s.sqrt(r)),
+        (1 / s.sqrt(x**2 + a), -p, p, lambda z, r: s.asinh(z / s.sqrt(r))),
+        (1 / s.sqrt(x**2 + a), 0, p, lambda z, r: s.asinh(z / s.sqrt(r))),
+        (1 / (x - a), 0, 1, lambda z, r: s.log(abs(z - r))),
+        (1 / (x - a), -p, p, lambda z, r: s.log(abs(z - r))),
+        (x / (x**2 + a), 0, p, lambda z, r: s.log(abs(z**2 + r)) / 2),
+        (1 / (a * x + 1), 0, p, lambda z, r: s.log(abs(r * z + 1)) / r if r else z),
+    ],
+)
+def test_parameter_in_the_integrand_and_a_limit(f, lower, upper, primitive):
+    value = s.integrate(f, (x, lower, upper))
+    numbers = [-3, -1, R(-1, 3), 0, R(1, 2), 1, 2]
+    for r in numbers:
+        for w in numbers if upper == p else [1]:
+            lo, hi = sorted([s.sympify(lower).subs(p, w), s.sympify(upper).subs(p, w)])
+            if lo == hi:
+                continue
+            got = value.subs({a: r, p: w})
+            zeros = s.solveset(s.denom(f).subs(a, r), x, s.S.Reals)
+            if any(lo <= zero <= hi for zero in zeros):
+                # Only 1/sqrt has a finite integral up to a simple zero.
+                if r == 0 or f.as_base_exp()[1] != -R(1, 2):
+                    assert got.has(s.Integral, s.oo, -s.oo, s.zoo, s.nan)
+                continue
+            assert not got.has(s.Integral), (r, w)
+            ends = [s.sympify(e).subs(p, w) for e in (lower, upper)]
+            want = primitive(ends[1], r) - primitive(ends[0], r)
+            assert close(got, want), (r, w)
+
+
+def test_a_condition_implied_by_another_is_left_out():
+    value = s.integrate(x / (x**2 - 9), (x, a, a + 1))
+    assert value.args[0][1].count(s.core.relational.Relational) == 4

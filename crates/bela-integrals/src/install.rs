@@ -5,6 +5,7 @@ use crate::prelude::*;
 
 use crate::decimals::KEPT;
 use crate::integral::exceptional;
+use crate::integration::{is_density, set_density};
 use crate::rule_based::SUSPENDED;
 use crate::rule_based::special_cases::NESTED;
 
@@ -32,6 +33,7 @@ struct Methods {
     rules_suspended: bool,
     special_cases: usize,
     single_values_suspended: bool,
+    density: bool,
 }
 
 impl Methods {
@@ -41,6 +43,7 @@ impl Methods {
             rules_suspended: SUSPENDED.get(),
             special_cases: NESTED.get(),
             single_values_suspended: exceptional::SUSPENDED.get(),
+            density: is_density(),
         }
     }
 
@@ -49,6 +52,7 @@ impl Methods {
         SUSPENDED.set(self.rules_suspended);
         NESTED.set(self.special_cases);
         exceptional::SUSPENDED.set(self.single_values_suspended);
+        set_density(self.density);
     }
 }
 
@@ -76,18 +80,22 @@ mod tests {
         KEPT.set(true);
         SUSPENDED.set(true);
         NESTED.set(2);
+        set_density(true);
         let methods = Methods::current();
         std::thread::scope(|scope| {
             scope.spawn(|| {
                 let guard = methods.install();
                 assert!(KEPT.get() && SUSPENDED.get() && NESTED.get() == 2);
+                assert!(is_density());
                 drop(guard);
                 assert!(!KEPT.get() && !SUSPENDED.get() && NESTED.get() == 0);
+                assert!(!is_density());
             });
         });
         KEPT.set(false);
         SUSPENDED.set(false);
         NESTED.set(0);
+        set_density(false);
     }
 }
 

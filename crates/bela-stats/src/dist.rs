@@ -252,7 +252,8 @@ impl DistContext for crate::Context {
                 .dist_closed_form(d, Form::Pdf, &x)?
                 .ok_or_else(|| attr_error(d, "pdf"))?;
             let limit = self.tuple_(vec![x, left.clone(), z.clone()]);
-            let integral = self.stats_integrate(&kernel, &limit)?;
+            let integral =
+                crate::integration::of_density(|| self.stats_integrate(&kernel, &limit))?;
             let below = self.relational(Compound::LessThan, &z, &left)?;
             let interior = self.relational(Compound::StrictLessThan, &z, &right)?;
             let cdf = self.piecewise_new(
@@ -277,7 +278,8 @@ impl DistContext for crate::Context {
             let left = self.set_start(&set)?;
             let pdf = self.doit(&self.dist_pdf(d, &x)?)?;
             let lim = self.tuple_(vec![x, left.clone(), z.clone()]);
-            (self.stats_integrate(&pdf, &lim)?, left)
+            let cdf = crate::integration::of_density(|| self.stats_integrate(&pdf, &lim))?;
+            (cdf, left)
         };
         let cond = self.relational(Compound::GreaterThan, &z, &left)?;
         let pw = self.piecewise_new(vec![(cdf, cond), (self.zero(), self.boolean(true))], true)?;
@@ -355,7 +357,7 @@ impl DistContext for crate::Context {
         let left = self.set_start(&set)?;
         let pdf = self.dist_pdf(d, &x)?;
         let lim = self.tuple_(vec![x.clone(), left, x.clone()]);
-        let cdf = self.stats_integrate(&pdf, &lim)?;
+        let cdf = crate::integration::of_density(|| self.stats_integrate(&pdf, &lim))?;
         let q = crate::ext::solve::solveset(self, &self.sub(&cdf, &p)?, &x, &set)?;
         let c0 = self.relational(Compound::GreaterThan, &p, &self.zero())?;
         let c1 = self.relational(Compound::LessThan, &p, &self.one())?;

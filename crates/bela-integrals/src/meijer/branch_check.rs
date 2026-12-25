@@ -427,38 +427,47 @@ pub(crate) trait MeijerBranchCheckContextInternal {
     fn numeric_truth(&self, v: &Expr) -> Option<bool>;
 }
 
-/// A power of `x` times `G(c*x²)` differentiates to a power of `x` times an
-/// even function away from its cuts. `K_n(a*x)` and `Y_n(a*x)` aren't even or
-/// odd on the principal sheet: crossing a half-turn adds a nonzero multiple of
-/// `I_n` or `J_n`. Do not keep this candidate on a chart that admits the
-/// opposite half-plane.
+/// For `w = x**q`, a power of `x` times `G(c*w²)` differentiates to a power
+/// of `x` times an even function of `w` away from its cuts. `K_n(a*w)` and
+/// `Y_n(a*w)` aren't even or odd on the principal sheet: crossing a half-turn
+/// adds a nonzero multiple of `I_n` or `J_n`. Do not keep this candidate
+/// unless `a*w` stays in the right half-plane.
 fn loses_bessel_sheet(c: &Context, f: &Expr, x: &Expr, res: &Expr) -> bool {
-    if facts(x).nonnegative() == Some(true) {
-        return false;
-    }
-    let exact = |e: &Expr| e.as_number().is_some_and(|n| n.is_exact());
-    let mut bessel = false;
+    let mut bessel: Option<(Expr, Expr)> = None;
     for factor in c.make_mul_args(f) {
         match factor.node() {
-            Node::Func(Func::Besselk | Func::Bessely, args) if !bessel => {
-                let (scale, dependent) = c.indep_mul(&args[1], x);
-                if !exact(&args[0]) || !exact(&scale) || dependent != *x {
+            Node::Func(Func::Besselk | Func::Bessely, args) if bessel.is_none() => {
+                if has(&args[0], x) {
                     return false;
                 }
-                bessel = true;
+                bessel = Some(c.indep_mul(&args[1], x));
             }
-            Node::Pow([base, power]) if base == x && exact(power) => {}
+            Node::Pow([base, power]) if base == x && !has(power, x) => {}
             _ if factor == *x || !has(&factor, x) => {}
             _ => return false,
         }
     }
-    bessel
-        && has_node(res, |e| {
-            G::from_expr(e).is_some_and(|g| {
-                let (_, dependent) = c.indep_mul(&g.argument, x);
-                dependent == x.powi(2)
-            })
-        })
+    let Some((scale, dependent)) = bessel else {
+        return false;
+    };
+    // `|arg(x**q)| <= pi/2` for `|q| <= 1/2`.
+    let narrow = match dependent.node() {
+        Node::Pow([base, q]) if base == x => {
+            let within = |e: Expr| facts(&e).nonnegative() == Some(true);
+            within(c.sub_(&c.mj_rat(1, 2), q)) && within(c.add_(vec![c.mj_rat(1, 2), q.clone()]))
+        }
+        _ if dependent == *x => false,
+        _ => return false,
+    };
+    if facts(&scale).positive() == Some(true)
+        && (narrow || facts(&dependent).nonnegative() == Some(true))
+    {
+        return false;
+    }
+    let square = c.pow_(&dependent, &c.int(2));
+    has_node(res, |e| {
+        G::from_expr(e).is_some_and(|g| c.indep_mul(&g.argument, x).1 == square)
+    })
 }
 
 /// Certify the generic unit-binomial primitive without sampling it. With
