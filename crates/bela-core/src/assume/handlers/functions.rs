@@ -390,15 +390,14 @@ pub(super) fn function(e: &Expr, func: Func, args: &[Expr], f: Fact) -> R {
             }
         }
         (Func::Exp, Fact::Complex) => {
-            if t(a, Fact::Complex) || t(a, Fact::ExtendedNegative) {
-                Some(true)
-            } else if t(a, Fact::Infinite) && t(a, Fact::ExtendedPositive) {
-                Some(false)
-            } else {
-                // exp(-oo + I*t) can be zero even though the argument is
-                // neither Complex (finite) nor ExtendedNegative (real).
-                None
-            }
+            let complex = fuzzy_or([is(a, Fact::Complex), is(a, Fact::ExtendedNegative)]);
+            // exp(-oo + I*t) can be zero even though the argument is
+            // neither Complex (finite) nor ExtendedNegative (real).
+            complex.filter(|known| {
+                *known
+                    || t(a, Fact::ExtendedReal)
+                    || !may_be_infinite(a) && !crate::build::expr_series_support::has_illegal(a)
+            })
         }
         (Func::Exp, Fact::Finite) => {
             if t(a, Fact::Infinite) {

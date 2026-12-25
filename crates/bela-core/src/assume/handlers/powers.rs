@@ -492,8 +492,9 @@ fn pow_rational(c: &Context, b0: &Expr, x0: &Expr) -> Option<bool> {
 pub(super) fn exp_zero(x: &Expr) -> Option<bool> {
     if matches!(x.node(), Node::Special(Special::NegativeInfinity)) {
         Some(true)
-    } else if t(x, Fact::ExtendedNonnegative)
+    } else if x.never_infinite()
         || !may_be_infinite(x) && !crate::build::expr_series_support::has_illegal(x)
+        || t(x, Fact::ExtendedNonnegative)
     {
         Some(false)
     } else {
