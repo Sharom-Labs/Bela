@@ -528,15 +528,18 @@ fn agreed(before: &Res, last: &Res) -> Option<Res> {
     let gap = |p: &Mpf, q: &Mpf| fastlog(Some(&mp::mpf_sub(p, q, 53, FAST)));
     let gap = gap(&p_re, &q_re).max(gap(&p_im, &q_im));
     let size = fastlog(Some(&q_re)).max(fastlog(Some(&q_im)));
-    // A vanishing integral has no digits; its values shrink with the
-    // precision.
-    let small = bela_mp::exponent::Exponent::from(-SMALL);
+    // A vanishing integral has no digits: its values shrink with the
+    // precision, or are tiny in both passes.
     let earlier = fastlog(Some(&p_re)).max(fastlog(Some(&p_im)));
-    let shrinks =
-        size < small && earlier < small && (size < earlier || (p_re == q_re && p_im == q_im));
+    let below = |bound: i64| {
+        let bound = bela_mp::exponent::Exponent::from(-bound);
+        size < bound && earlier < bound
+    };
+    let shrinks = size < earlier || (p_re == q_re && p_im == q_im);
+    let vanishes = below(TINY) || below(SMALL) && shrinks;
     let accuracy = complex_accuracy(last);
     let shared = accuracy_bound(&(size - gap));
-    if shrinks && accuracy < SHARED {
+    if vanishes && accuracy < SHARED {
         return Some(last.clone());
     }
     if shared.min(accuracy) < SHARED {
@@ -548,9 +551,11 @@ fn agreed(before: &Res, last: &Res) -> Option<Res> {
     Some(Res::Val(q))
 }
 
-/// log2 of a value that counts as zero, and the least bits of one that
-/// doesn't.
+/// Values below `2**-SMALL` that shrink, and all below `2**-TINY`, count as
+/// zero.
 const SMALL: i64 = 30;
+const TINY: i64 = 1000;
+/// The least bits of a value that doesn't vanish.
 const SHARED: i64 = 5;
 
 /// Which parts (real, imaginary) the integrand's values had, and the largest
