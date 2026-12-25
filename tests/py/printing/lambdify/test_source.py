@@ -73,6 +73,9 @@ def test_source_callbacks_capture_and_bytes():
         line.replace("from sympy_bela import ", "from sympy_bela.sympy import ", 1)
         for line in imports
     ]
+    # Dict mutation by a callback is Python's ordinary during-iteration
+    # RuntimeError, not the old retained Rust cursor's panic.
+    expected["namespace_finalizer"][1] = "RuntimeError"
     # The global Dummy counter is not part of the generated source contract.
     assert _canonical_dummies(actual) == _canonical_dummies(expected)
 

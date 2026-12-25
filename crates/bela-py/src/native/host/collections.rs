@@ -347,15 +347,21 @@ pub(crate) fn builtin_dict_storage_iterator<'py>(
         crate::host_attach(|py| {
             let dictionary = dictionary.bind(py);
             pyo3::sync::critical_section::with_critical_section(dictionary.as_any(), || {
-                // Match BoundDictIterator's cursor checks. The native iterator
-                // boundary retires the interrupted cursor on a panic.
+                // Match CPython's dict cursor diagnostics; mutation during a
+                // callback is an ordinary runtime error, not an engine panic.
                 if dictionary.len() as isize != used {
                     used = -1;
-                    panic!("dictionary changed size during iteration");
+                    return Err(bela_core::Error::Runtime(
+                        "dictionary changed size during iteration".into(),
+                    )
+                    .into());
                 }
                 if remaining == -1 {
                     used = -1;
-                    panic!("dictionary keys changed during iteration");
+                    return Err(bela_core::Error::Runtime(
+                        "dictionary keys changed during iteration".into(),
+                    )
+                    .into());
                 }
                 let mut key = std::ptr::null_mut();
                 let mut value = std::ptr::null_mut();
