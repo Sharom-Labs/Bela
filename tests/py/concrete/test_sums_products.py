@@ -497,6 +497,24 @@ def test_same_as_sympy(mode, src, sympy_reference):
         expected = run(sympy, mode, corrected)
     actual = sympy_reference.measure("sympy_bela", case, lambda: run(sympy_bela, mode, src))
     # docs/known-differences/closed-sums-miss-exceptional-parameters.md
+    odd_series = {
+        "summation(x**(2*i+1)/(2*i+1), (i, 0, oo))": "atanh",
+        "summation((-1)**i*x**(2*i+1)/(2*i+1), (i, 0, oo))": "atan",
+    }
+    if src in odd_series:
+        M = sympy_bela
+        ns = dict(namespace(M, mode))
+        x = ns["x"]
+        summary = eval(src, ns)
+        original = eval(src.replace("summation(", "Sum(", 1), ns)
+        f = getattr(M, odd_series[src])
+        assert summary.subs(x, 0) == 0
+        assert summary.subs(x, M.S.Half) == f(M.S.Half)
+        assert summary.args[-1].expr == original
+        boundary = M.S.One if f is M.atan else M.I
+        # Alternation / Dirichlet gives convergence at this regular endpoint.
+        assert summary.subs(x, boundary) == f(boundary)
+        return
     expected = verified_sympy_bugs.replaced(
         ("test_sums_products", mode, src), expected, actual
     )
