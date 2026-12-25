@@ -170,7 +170,8 @@ impl NsolveContextInternal for crate::Context {
         })
     }
     fn multiple_root(&self, f: &Expr, x: &Expr, at: &MpN, wp: i64) -> Result<Option<MpN>> {
-        // Newton's method for f/f', which has the same roots, all simple.
+        // Newton's method for f/f' removes the multiplicity at a root.
+        // Refine only while the residual strictly improves.
         let first = crate::diff::diff(f, x)?;
         let second = crate::diff::diff(&first, x)?;
         let bound = |root: &MpN| {
@@ -178,6 +179,7 @@ impl NsolveContextInternal for crate::Context {
             mp::mpf_mul(&mpnum::pow2(16 - wp), &scale, wp, Rnd::Nearest)
         };
         let mut root = at.clone();
+        let mut previous = None;
         for step in 0..60 {
             crate::interrupt::check()?;
             let value = |e: &Expr| {
@@ -187,15 +189,18 @@ impl NsolveContextInternal for crate::Context {
             if f0.is_zero() {
                 return Ok((step > 0).then_some(root));
             }
-            let below = f1
-                .mul(&f1, wp)
-                .sub(&f0.mul(&value(&second)?, wp), wp);
+            let residual = f0.abs(wp);
+            if f1.is_zero() || previous.as_ref().is_some_and(|r| !mp::mpf_lt(&residual, r)) {
+                return Ok(None);
+            }
+            previous = Some(residual);
+            let below = f1.mul(&f1, wp).sub(&f0.mul(&value(&second)?, wp), wp);
             if below.is_zero() {
                 return Ok(None);
             }
             let by = f0.mul(&f1, wp).div(&below, wp)?;
-            if mp::mpf_lt(&by.abs(wp), &bound(&root)) {
-                return Ok((step > 0).then_some(root));
+            if mp::mpf_lt(&f0.div(&f1, wp)?.abs(wp), &bound(&root)) {
+                return Ok((step > 0 && mp::mpf_lt(&by.abs(wp), &bound(&root))).then_some(root));
             }
             root = root.sub(&by, wp);
         }

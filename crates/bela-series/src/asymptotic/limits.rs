@@ -24,41 +24,79 @@ fn int_trunc(n: &Number) -> i64 {
     }
 }
 
-/// Growth of a positive real monomial on the positive axis.
-fn growing_power(c: &Context, e: &Expr, z: &Expr) -> Option<Expr> {
-    let (scale, power) = c.indep_mul(e, z);
-    if positive(&scale) != Some(true) || finite(&scale) != Some(true) {
-        return None;
-    }
-    if &power == z {
-        return Some(c.one());
-    }
-    match power.node() {
-        Node::Pow([base, exponent])
-            if base == z
-                && exponent.as_number().is_some_and(|n| n.is_exact())
-                && positive(exponent) == Some(true) =>
-        {
-            Some(exponent.clone())
-        }
-        _ => None,
-    }
-}
-
-/// Orders and arguments tending to +infinity on the same positive ray
-/// cannot use the fixed-order Bessel expansion.
-fn growing_bessel(c: &Context, e: &Expr, z: &Expr) -> Option<(Func, Expr, Expr)> {
-    let Node::Func(f, args) = e.node() else {
-        return None;
+/// A zero or infinite argument with varying order must not be handled by
+/// substituting independent limits, or by a fixed-order Bessel expansion.
+/// `None` lets the ordinary engine handle a regular point or bounded order
+/// at infinity; an inner `None` leaves an unresolved joint limit intact.
+fn joint_bessel_limit(
+    c: &Context,
+    node: &Expr,
+    x: &Expr,
+    end: &Expr,
+    dir: &str,
+) -> Result<Option<Option<Expr>>> {
+    let Node::Func(f, args) = node.node() else {
+        return Ok(None);
     };
-    if !f.is_bessel() {
-        return None;
+    if !f.is_bessel() || !has(&args[0], x) || !has(&args[1], x) {
+        return Ok(None);
     }
-    Some((
-        *f,
-        growing_power(c, &args[0], z)?,
-        growing_power(c, &args[1], z)?,
-    ))
+    let undecided = Ok(Some(None));
+    let (Ok(order), Ok(argument)) = (
+        c.asymptotic_limit(&args[0], x, end, dir),
+        c.asymptotic_limit(&args[1], x, end, dir),
+    ) else {
+        return undecided;
+    };
+    if finite(&order) == Some(true)
+        && (facts(&argument).zero() == Some(false) && finite(&argument) == Some(true)
+            || argument == c.oo())
+    {
+        return Ok(None);
+    }
+    if order != c.oo() || argument != c.oo() {
+        return undecided;
+    }
+    let t = c.new_dummy(None, &[(Fact::Positive, true)]);
+    let near = if end == &c.oo() {
+        t
+    } else if dir == "+" {
+        c.add_r(vec![end.clone(), t])?
+    } else {
+        c.sub_r(end, &t)?
+    };
+    for a in args.iter() {
+        if facts(&c.subs1(a, x, &near)?).extended_real() != Some(true) {
+            return undecided;
+        }
+    }
+    let ratio = c.div_r(&args[0], &args[1])?;
+    let Ok(ratio) = c.asymptotic_limit(&ratio, x, end, dir) else {
+        return undecided;
+    };
+    let value = if c.is_gt(&ratio, &c.ratq(7, 4)) == Some(true) {
+        // Eventually ν/u ≥ 7/4. On [1, 11/10], cosh(t) < 7/4, so
+        // exp(-u*cosh(t))*cosh(ν*t) grows exponentially. For I, the
+        // defining series bounds it by (u/2)^ν exp(u²/(4(ν+1)))/Γ(ν+1),
+        // which decays by Stirling. The same bound dominates |J_ν|.
+        match f {
+            Func::Besselk => Some(c.oo()),
+            Func::Besseli | Func::Besselj | Func::Jn => Some(c.zero()),
+            _ => None,
+        }
+    } else if c.is_lt(&ratio, &c.ratq(5, 4)) == Some(true) {
+        // Eventually 0 < ν/u ≤ 5/4. The first term (u/2)^ν/Γ(ν+1)
+        // diverges; completing the square bounds K by
+        // sqrt(2*pi/u)*exp(-u + ν²/(2*u)), which tends to zero.
+        match f {
+            Func::Besselk => Some(c.zero()),
+            Func::Besseli => Some(c.oo()),
+            _ => None,
+        }
+    } else {
+        None
+    };
+    Ok(Some(value))
 }
 
 /// Preserve a Gaussian tail as one factor when an exponential might
@@ -1076,48 +1114,13 @@ impl AsymptoticLimitsContextInternal for crate::Context {
                 e = rewrite_sinc(&e)?;
             }
         }
-        if z0 == self.oo() {
-            if let Some((f, order, argument)) = growing_bessel(self, &e, &z) {
-                let gap = self.sub_r(&order, &argument)?;
-                let (order_at_least_twice, argument_at_least_order) = if gap.is_zero() {
-                    // Equal degrees: compare the monomial coefficients.
-                    let nu = self.subs1(&e.args()[0], &z, &self.one())?;
-                    let u = self.subs1(&e.args()[1], &z, &self.one())?;
-                    let twice_u = self.mul_r(vec![self.int(2), u.clone()])?;
-                    (
-                        facts(&self.sub_r(&nu, &twice_u)?).nonnegative() == Some(true),
-                        facts(&self.sub_r(&u, &nu)?).nonnegative() == Some(true),
-                    )
+        for part in post_order(std::slice::from_ref(&e)) {
+            if let Some(value) = joint_bessel_limit(self, &part, &z, &z0, &dir)? {
+                return Ok(if part == e {
+                    value.unwrap_or_else(|| l.clone())
                 } else {
-                    (positive(&gap) == Some(true), negative(&gap) == Some(true))
-                };
-                if order_at_least_twice {
-                    // On t in [1, 5/4], cosh(t) < 2. The positive integral
-                    // for K_ν(u) is at least exp(ν - u*cosh(5/4))/8.
-                    if f == Func::Besselk {
-                        return Ok(self.oo());
-                    }
-                    // The defining series bounds |J_ν(u)| by I_ν(u), which
-                    // is at most (u/2)^ν exp(u²/(4(ν+1)))/Γ(ν+1).
-                    // Stirling gives decay when u/ν <= 1/2, also for ν+1/2.
-                    if matches!(f, Func::Besseli | Func::Besselj | Func::Jn) {
-                        return Ok(self.zero());
-                    }
-                } else if argument_at_least_order {
-                    // Eventually u >= ν. Completing the square in the
-                    // integral using cosh(t) >= 1 + t²/2 bounds K by
-                    // sqrt(2*pi/u)*exp(-u/2). The first term of I is at
-                    // least (ν/2)^ν/Γ(ν+1), which diverges by Stirling.
-                    if f == Func::Besselk {
-                        return Ok(self.zero());
-                    }
-                    if f == Func::Besseli {
-                        return Ok(self.oo());
-                    }
-                }
-            }
-            if crate::traverse::has_where(&e, |part| growing_bessel(self, part, &z).is_some()) {
-                return Ok(l.clone());
+                    l.clone()
+                });
             }
         }
         if z0 == self.oo()

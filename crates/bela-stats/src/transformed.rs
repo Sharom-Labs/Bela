@@ -171,7 +171,7 @@ fn assemble(
         }
     }
     ends.sort_by(|p, q| p.0.total_cmp(&q.0));
-    let (Some((_, low)), Some((_, high))) = (ends.first().cloned(), ends.last().cloned()) else {
+    let Some((_, low)) = ends.first().cloned() else {
         return Ok(None);
     };
     // Which terms count on each interval between consecutive ends.
@@ -196,32 +196,12 @@ fn assemble(
             _ => pieces.push((from.clone(), to.clone(), used)),
         }
     }
-    let mut outside = vec![];
-    if !is_infinite(&low) {
-        outside.push(c.sub_(&low, &c.one()));
-    }
-    if !is_infinite(&high) {
-        outside.push(c.add2_(&high, &c.one()));
-    }
-    // The density of `X` may be zero by itself for the other preimages.
-    let mut by_itself = true;
-    let mut vanishes = |at: &Expr, unused: &dyn Fn(usize) -> bool| -> Result<()> {
-        for (k, inverse) in inverses.iter().enumerate() {
-            if unused(k) {
-                by_itself &= matches!(c.subs_(&inverse.term, y, at), Ok(v) if v.is_zero());
-            }
-        }
-        Ok(())
-    };
-    for at in &outside {
-        vanishes(at, &|_| true)?;
-    }
-    for (from, to, used) in &pieces {
-        vanishes(&between(c, from, to), &|k| !used.contains(&k))?;
-    }
     let sum = |used: &[usize]| c.add(used.iter().map(|k| inverses[*k].term.clone()));
-    let density = if by_itself {
-        sum(&(0..inverses.len()).collect::<Vec<_>>())?
+    let density = if let [(from, to, used)] = &pieces[..]
+        && is_infinite(from)
+        && is_infinite(to)
+    {
+        sum(used)?
     } else {
         let mut pairs = vec![];
         for (from, to, used) in &pieces {
@@ -309,6 +289,7 @@ pub(crate) fn normal_combination(c: &Context, expr: &Expr) -> Result<Option<Expr
         return Ok(None);
     }
     let mut dummies = vec![];
+    let mut names = std::collections::HashSet::new();
     let mut moments = vec![];
     let mut plain = expr.clone();
     for v in &variables {
@@ -320,6 +301,7 @@ pub(crate) fn normal_combination(c: &Context, expr: &Expr) -> Result<Option<Expr
         if class_of(law) != Some(StatsClass::NormalDistribution)
             || law.args().iter().any(super::is_random)
             || rv_symbol(v) != &space.args()[0]
+            || !names.insert(rv_symbol(v))
         {
             return Ok(None);
         }
@@ -336,6 +318,9 @@ pub(crate) fn normal_combination(c: &Context, expr: &Expr) -> Result<Option<Expr
         .iter()
         .any(|w| facts(w).real() != Some(true) || facts(w).zero() != Some(false))
     {
+        return Ok(None);
+    }
+    if shift.iter().any(|s| facts(s).real() != Some(true)) {
         return Ok(None);
     }
     let mut mean = shift.to_vec();

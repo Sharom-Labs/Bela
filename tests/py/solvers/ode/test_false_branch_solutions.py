@@ -2,9 +2,18 @@
 that hold on a part of the line are kept."""
 
 import pytest
-
 from sympy_bela.sympy import (
-    Derivative, Eq, Function, Order, Rational, atan, cos, dsolve, exp, sqrt, symbols,
+    Derivative,
+    Eq,
+    Function,
+    Order,
+    Rational,
+    atan,
+    cos,
+    dsolve,
+    exp,
+    sqrt,
+    symbols,
 )
 
 x, C1 = symbols("x C1")
@@ -12,22 +21,29 @@ f = Function("f")
 df = f(x).diff(x)
 
 
-@pytest.mark.parametrize("equation", [
-    sqrt(df) + 2,
-    sqrt(df) + 1,
-    sqrt(df + 3) + 5,
-    sqrt(df + f(x)) + 2,
-    atan(df) - 2,
-    sqrt(f(x).diff(x, 2)) + 2,
-], ids=str)
+@pytest.mark.parametrize(
+    "equation",
+    [
+        sqrt(df) + 2,
+        sqrt(df) + 1,
+        sqrt(df + 3) + 5,
+        sqrt(df + f(x)) + 2,
+        atan(df) - 2,
+        sqrt(f(x).diff(x, 2)) + 2,
+    ],
+    ids=str,
+)
 def test_root_that_is_never_negative(equation):
     assert dsolve(equation, f(x)) == []
 
 
-@pytest.mark.parametrize("equation, slope", [
-    (sqrt(df) - 2, 4),
-    (sqrt(df + 3) - 5, 22),
-])
+@pytest.mark.parametrize(
+    "equation, slope",
+    [
+        (sqrt(df) - 2, 4),
+        (sqrt(df + 3) - 5, 22),
+    ],
+)
 def test_right_branch(equation, slope):
     assert dsolve(equation, f(x)) == Eq(f(x), C1 + slope * x)
 
@@ -59,18 +75,32 @@ def test_power_series_before_giving_up():
     assert abs(residual.subs(x, Rational(1, 100)).evalf()) < 1e-7
 
 
-@pytest.mark.parametrize("equation", [
-    sqrt(df) - x, sqrt(df) + x, sqrt(df) - f(x), sqrt(df) + f(x),
-], ids=str)
+@pytest.mark.parametrize(
+    "equation",
+    [
+        sqrt(df) - x,
+        sqrt(df) + x,
+        sqrt(df) - f(x),
+        sqrt(df) + f(x),
+    ],
+    ids=str,
+)
 def test_root_with_either_sign(equation):
     # Each of these holds on a part of the line.
     solution = dsolve(equation, f(x)).rhs
     residual = equation.subs(f(x), solution).doit()
     values = [
         abs(residual.subs({C1: c, x: t}).evalf())
-        for c in (Rational(1, 3), -7) for t in (Rational(3, 2), Rational(-3, 2))
+        for c in (Rational(1, 3), -7)
+        for t in (Rational(3, 2), Rational(-3, 2))
     ]
     assert min(values) < 1e-12
+
+
+@pytest.mark.parametrize("shift", [30, 10**20, -(10**20)])
+def test_a_branch_beyond_fixed_probe_points(shift):
+    slope = dsolve(sqrt(df) - (x - shift), f(x)).rhs.diff(x)
+    assert slope.subs(x, shift + 7) == 49
 
 
 def test_a_work_limit_does_not_raise():
@@ -79,10 +109,13 @@ def test_a_work_limit_does_not_raise():
     assert solution
 
 
-@pytest.mark.parametrize("start, value, solution", [
-    (1, 1, (x + 1) ** 2 / 4),
-    (0, 4, (x + 4) ** 2 / 4),
-])
+@pytest.mark.parametrize(
+    "start, value, solution",
+    [
+        (1, 1, (x + 1) ** 2 / 4),
+        (0, 4, (x + 4) ** 2 / 4),
+    ],
+)
 def test_the_initial_value_chooses_the_branch(start, value, solution):
     found = dsolve(f(x).diff(x) - sqrt(f(x)), ics={f(start): value})
     assert (found.rhs - solution).expand() == 0

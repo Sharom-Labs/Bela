@@ -82,3 +82,13 @@ def test_numeric_precision_is_restored():
     with mpmath.workdps(30):
         actual = nsolve(x**2 - 2, 1)
         assert str(actual) == str(reference(sympy.Symbol("x") ** 2 - 2, 1))
+
+
+@pytest.mark.parametrize("multiplicity, prec", [(2, 15), (3, 35), (5, 35)])
+def test_multiple_root_is_found_to_the_requested_accuracy(multiplicity, prec):
+    x = sympy_bela.Symbol("x")
+    # sqrt(2) is the isolated positive root, independent of the multiplicity.
+    root = sympy_bela.nsolve((x**2 - 2) ** multiplicity, x, 1, prec=prec, maxsteps=150)
+    assert abs(root - sympy_bela.sqrt(2).evalf(40)) < sympy_bela.Rational(
+        1, 10 ** (prec - 2)
+    )

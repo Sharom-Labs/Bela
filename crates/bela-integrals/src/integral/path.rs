@@ -18,7 +18,6 @@
 use crate::prelude::*;
 use bela_ball_eval::{Ball, ComplexBall, Dyadic, evaluate_complex_at};
 use bela_polytools::prelude::RootsumContext as _;
-use bela_sets::prelude::*;
 
 use super::super::has;
 use crate::assume::facts;

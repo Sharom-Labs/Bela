@@ -5,7 +5,6 @@ import cmath
 import math
 
 import pytest
-
 from sympy_bela.sympy import I, Integral, exp, integrate, log, pi, sqrt, symbols
 
 x = symbols("x")

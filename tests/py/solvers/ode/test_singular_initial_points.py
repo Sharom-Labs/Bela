@@ -2,9 +2,14 @@
 vanishes, and the equations of Clairaut and d'Alembert."""
 
 import pytest
-
 from sympy_bela.sympy import (
-    Derivative, Eq, Function, O, S, besselj, checkodesol, dsolve, log, nsolve, symbols,
+    Eq,
+    Function,
+    S,
+    besselj,
+    dsolve,
+    log,
+    symbols,
 )
 
 x, C1, C2 = symbols("x C1 C2")
@@ -34,12 +39,16 @@ def test_series_has_both_solutions():
     assert solution.has(C1) and solution.has(C2) and solution.has(log)
 
 
-@pytest.mark.parametrize("equation", [
-    f(x) - x * df + df**2,
-    f(x) - x * df + df**3,
-    df**2 + x * df + f(x),
-    df**2 - 2 * x * df + f(x),
-], ids=str)
+@pytest.mark.parametrize(
+    "equation",
+    [
+        f(x) - x * df + df**2,
+        f(x) - x * df + df**3,
+        df**2 + x * df + f(x),
+        df**2 - 2 * x * df + f(x),
+    ],
+    ids=str,
+)
 def test_clairaut_and_dalembert(equation):
     solutions = dsolve(equation, f(x))
     solutions = solutions if isinstance(solutions, list) else [solutions]
@@ -51,8 +60,3 @@ def test_clairaut_and_dalembert(equation):
             assert abs(left.subs(f(x), S(3) / 100).subs(x, 2).evalf()) < 1e-10
         else:
             assert equation.subs(f(x), solution.rhs).doit().simplify() == 0
-
-
-def test_digits_of_a_multiple_root():
-    assert abs(nsolve((x - 1) ** 3, x, 0) - 1) < 1e-14
-    assert abs(nsolve((x**2 - 2) ** 2, x, 1) - 2**0.5) < 1e-14

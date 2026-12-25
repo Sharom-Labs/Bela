@@ -14,6 +14,63 @@ pub mod functions;
 pub mod multiplication;
 pub mod powers;
 
+/// Expose scaled Bessel I before expanding products. Expanding the decaying
+/// exponential on its own discards it to all algebraic orders, even though
+/// it cancels the growth of I. This is an equality on the real expansion ray.
+fn scale_bessel_i(c: &Context, e: &Expr, x: &Expr, end: &Expr) -> Result<Expr> {
+    let mut result = e.clone();
+    let positive_x = c.new_dummy(None, &[(crate::assume::Fact::Positive, true)]);
+    let ray = if end == &c.oo() {
+        positive_x
+    } else {
+        c.neg_(&positive_x)
+    };
+    for product in post_order(std::slice::from_ref(e)) {
+        let Node::Mul(factors) = product.node() else {
+            continue;
+        };
+        let mut retained = factors.to_vec();
+        for factor in factors.iter() {
+            let Node::Func(Func::Besseli, args) = factor.node() else {
+                continue;
+            };
+            let (order, arg) = (&args[0], &args[1]);
+            if c.has_free(order, x) || !c.has_free(arg, x) {
+                continue;
+            }
+            for reflect in [false, true] {
+                let u = if reflect { c.neg_(arg) } else { arg.clone() };
+                let decay = c.func_r(Func::Exp, vec![c.neg_(&u)])?;
+                let Some(j) = retained.iter().position(|a| *a == decay) else {
+                    continue;
+                };
+                let near = c.subs1(&u, x, &ray)?;
+                if facts(&near).extended_real() != Some(true)
+                    || c.asymptotic_limit(&u, x, end, "+").ok().as_ref() != Some(&c.oo())
+                {
+                    continue;
+                }
+                retained.remove(j);
+                let j = retained
+                    .iter()
+                    .position(|a| a == factor)
+                    .expect("Bessel factor");
+                let scaled = c.func_r(Func::BesseliTractable, vec![order.clone(), u])?;
+                retained[j] = if reflect {
+                    c.mul_r(vec![c.pow_r(&c.int(-1), order)?, scaled])?
+                } else {
+                    scaled
+                };
+                break;
+            }
+        }
+        if retained.as_slice() != &**factors {
+            result = c.xreplace1(&result, &product, &c.mul_r(retained)?);
+        }
+    }
+    Ok(result)
+}
+
 /// Arithmetic over an arm selected by an equality at a fixed nonzero
 /// coordinate. Only the local series is valid after that switch disappears.
 fn arithmetic_with_off_center_switch(c: &Context, e: &Expr, x: &Expr, cdir: &Expr) -> bool {
@@ -215,6 +272,8 @@ impl AsymptoticNseriesContext for crate::Context {
             } else {
                 e
             };
+            let scaled = scale_bessel_i(self, e, &x, x0)?;
+            let e = &scaled;
             let inv = self.div_r(&cdir, &x)?;
             let r = self.subs1(e, &x, &inv).and_then(|s| {
                 self.asymptotic_series(&s, Some(&x), &self.zero(), n, "+", None, &self.one())
