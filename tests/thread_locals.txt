@@ -120,6 +120,7 @@ crates/bela-tensor/src/tens/data_views.rs	STORED	host	runtime tensor data owners
 crates/bela-mp/src/bigprod/ntt.rs	CACHE	memo
 crates/bela-mp/src/elefun/exponential.rs	SERIES	memo
 crates/bela-mp/src/gammazeta/complex_gamma.rs	GAMMA	memo
+crates/bela-mp/src/gammazeta/zeta.rs	VALUES	memo	scoped to one numerical integral
 crates/bela-mp/src/mpf.rs	ARITHMETIC_ERROR	setting	error channel: empty at region start, a task leaving it full reruns serially
 crates/bela-mp/src/mpf.rs	ERROR_MAYBE_PENDING	setting	error channel flag, emptied with the channels
 crates/bela-mp/src/quadrature.rs	TS_NODES	memo

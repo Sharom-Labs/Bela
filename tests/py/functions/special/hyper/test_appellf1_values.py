@@ -64,3 +64,12 @@ def test_elliptic_pi_on_the_other_branches():
     # The value from before the branch was found with machine numbers.
     value = elliptic_pi(Rational(5, 2), Rational(4, 5), Rational(12, 5)).evalf()
     assert abs(value - (S("-0.36184050744203357") - S("1.648144790035957") * I)) < 1e-14
+
+
+@pytest.mark.parametrize("one", [1, 1.0])
+def test_real_value_on_the_cuts(one):
+    # a, b1, b2, and c are whole numbers, so the arguments' poles give only
+    # residues, and these cancel, as t**2*f(t) goes to 0 far away.
+    value = N(appellf1(2 * one, 1, 6, 4, 5, 6))
+    assert value.is_real
+    assert abs(value - 0.0063339426292673) < 1e-15
