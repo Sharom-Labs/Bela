@@ -237,7 +237,7 @@ pub fn with_host_error<T>(f: impl FnOnce() -> T) -> (T, Option<Error>) {
             RAISED.set(self.0.take());
         }
     }
-    let errors_were_pending = bela_mp::mpf::error_maybe_pending();
+    let errors_were_pending = crate::build::errors_pending();
     let previous = RAISED.with_borrow(|raised| raised.as_ref().and_then(Clone::clone));
     let mut restore = Restore(RAISED.replace(Some(previous)));
     let result = f();
@@ -263,7 +263,7 @@ pub fn stoppable<T>(f: impl FnOnce() -> T) -> Result<T> {
     if RAISED.with_borrow(Option::is_some) {
         return Ok(f());
     }
-    let errors_were_pending = bela_mp::mpf::error_maybe_pending();
+    let errors_were_pending = crate::build::errors_pending();
     let (value, stopped) =
         with_host_error(|| bela_par::work::watched(|| bela_par::work::leaving(f)));
     match (value, stopped) {
