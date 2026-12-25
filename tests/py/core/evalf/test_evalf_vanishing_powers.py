@@ -122,9 +122,9 @@ def test_nested_exponentials(e, digits):
     assert str(e.evalf()) == digits
 
 
-def test_a_value_too_large_to_represent_is_still_an_error():
-    with pytest.raises(MemoryError):
-        (E ** exp(FAR)).evalf()
+def test_a_value_too_large_to_compute_is_left_unevaluated():
+    value = E ** exp(FAR)
+    assert value.evalf() == value
 
 
 @pytest.mark.parametrize(

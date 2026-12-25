@@ -194,7 +194,7 @@ impl Context {
                         None => known(crate::assume::Fact::ExtendedReal).is_some_and(|(_, v)| *v),
                     };
                     let units = s.quantity_kind().is_some();
-                    u8::from(units) * HAS_UNITS | u8::from(extended) * HAS_EXTENDED_SYMBOL
+                    (u8::from(units) * HAS_UNITS) | (u8::from(extended) * HAS_EXTENDED_SYMBOL)
                 }
                 Node::Compound(Compound::Ext(h), _)
                     if h.family == crate::ext::families::NATIVE_UNITS =>

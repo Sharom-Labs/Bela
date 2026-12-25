@@ -112,10 +112,9 @@ impl Context {
                     return Some(self.mul_(vec![p, self.func_(Func::Exp, vec![e])]));
                 }
                 return None;
-            } else if base.is_constant()
-                && facts(&exponent).real() == Some(true)
-                && !crate::build::expr_series_support::has_illegal(&base)
-            {
+            } else if crate::build::expr_series_support::has_illegal(&base) {
+                return None;
+            } else if base.is_constant() && facts(&exponent).real() == Some(true) {
                 // Only the modulus counts, not the angle, whose real form can
                 // be far larger than the base.
                 return Some(self.pow_(&abs(&base), &exponent));

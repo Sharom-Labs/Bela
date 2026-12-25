@@ -32,7 +32,16 @@ from sympy_bela.sympy import (
 n = Symbol("n", integer=True)
 x = Symbol("x")
 r = Symbol("r", real=True)
-POINTS = (Rational(-7, 2), 4 * I, S(2), 1 - 2 * I, Rational(-3, 5) + I / 3)
+POINTS = (
+    Rational(-7, 2),
+    4 * I,
+    I,
+    S.One,
+    S(2),
+    sqrt(2),
+    1 - 2 * I,
+    Rational(-3, 5) + I / 3,
+)
 
 
 @pytest.mark.parametrize("base", (S(-1), S(-3), Rational(-1, 2)))

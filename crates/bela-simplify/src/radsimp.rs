@@ -337,7 +337,6 @@ pub(crate) trait RadsimpContextInternal {
     /// `ispow2(d, log2)` inside `radsimp`.
     fn ispow2(&self, d: &Expr, log2: bool, symbolic: bool) -> bool;
     fn radsimp_handle(&self, expr: &Expr, symbolic: bool, max_terms: usize) -> Result<Expr>;
-    fn explicit_radical_conjugate(&self, den: &Expr) -> bool;
     /// `_num(rterms)` inside `radsimp`: the multiplier that clears the
     /// radicals of `sum(sqrt(A)*a for A, a in rterms)`.
     fn radsimp_num(&self, rterms: &[(Expr, Expr)]) -> Expr;
@@ -394,7 +393,15 @@ impl RadsimpContextInternal for crate::Context {
             }
         }
         let coeff = coeff.expr(self);
-        let guarded = symbolic && old.1 != d && self.explicit_radical_conjugate(&old.1);
+        // Removing a radical from a sum multiplies by a conjugate. Its
+        // zeros need not be poles of the original expression.
+        let guarded = symbolic
+            && old.1 != d
+            && facts(&d).zero() != Some(false)
+            && self
+                .make_mul_args(&old.1)
+                .iter()
+                .any(|a| matches!(a.node(), Node::Add(_)));
         let rest = self.unevaluated_mul(vec![n, self.recip(&d)]);
         if guarded {
             let zero = self.relational(Compound::Equality, &d, &self.zero())?;
@@ -507,30 +514,6 @@ impl RadsimpContextInternal for crate::Context {
             }
         }
         false
-    }
-    /// In this two-term class the conjugate removes a genuine positive
-    /// square root without any forced branch identity. Multiplication by
-    /// it is valid except when it vanishes; preserve the original there.
-    fn explicit_radical_conjugate(&self, den: &Expr) -> bool {
-        let Node::Add(terms) = den.node() else {
-            return false;
-        };
-        let [a, b] = terms.as_ref() else { return false };
-        let body = |term: &Expr| {
-            let (c, e) = self.as_coeff_mul_rational(term);
-            c.is_rational().then_some(e)
-        };
-        let real_symbol =
-            |e: &Expr| matches!(e.node(), Node::Symbol(_)) && ask(e, Fact::Real) == Some(true);
-        let positive_root = |e: &Expr| {
-            matches!(e.node(), Node::Pow([y, exp]) if matches!(y.node(), Node::Symbol(_))
-                && ask(y, Fact::Positive) == Some(true)
-                && exp.as_number() == Some(&Number::rational(1.into(), 2.into()).unwrap()))
-        };
-        let (Some(a), Some(b)) = (body(a), body(b)) else {
-            return false;
-        };
-        (real_symbol(&a) && positive_root(&b)) || (real_symbol(&b) && positive_root(&a))
     }
     fn radsimp_handle(&self, expr: &Expr, symbolic: bool, max_terms: usize) -> Result<Expr> {
         crate::interrupt::check()?;

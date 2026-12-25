@@ -16,8 +16,8 @@ The rewritten form `(x - sqrt(y))/(x**2 - y)` is equal off the
 conjugate zero set. At the witness its denominator is exactly zero,
 whereas the input denominator is exactly 4. SymPy's docstring warns of
 this specialization hazard; no symbol assumption in this example
-excludes it. bela guards the two-term reciprocal with a real symbol
-and a square root of a positive symbol (including nonzero rational
-coefficients). It uses the original expression where the new denominator
-vanishes and the rationalized expression elsewhere. At an original pole,
-the result still has the same singularity. `symbolic=False` is unchanged.
+excludes it. When bela rationalizes a symbolic sum in a denominator and
+cannot establish that the new denominator is nonzero, it uses the original
+expression where the new denominator vanishes. This also covers a compound
+coefficient or radicand, such as `1/(1 + sqrt(re(x)))` at `x = 1 + I`.
+`symbolic=False` is unchanged.

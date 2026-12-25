@@ -27,6 +27,11 @@ impl Context {
                     } else if bn == Some(false) {
                         return Some(self.pow_(&b, &self.neg_(expt)));
                     }
+                    if crate::build::expr_series_support::has_illegal(&b) {
+                        // The phase of a held nonfinite expression need not
+                        // be available; do not force a numerical floor.
+                        return None;
+                    }
                 }
             } else if fe.even() == Some(true) {
                 if facts(&b).extended_real() == Some(true) {

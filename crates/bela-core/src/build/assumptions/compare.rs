@@ -479,7 +479,15 @@ impl Context {
                 return Some(false);
             }
         }
-        if let Some(d) = self.n2(lhs, rhs) {
+        // A held expression containing an explicit nonfinite input can have
+        // no numeric value. Its equality can stay unresolved; evaluating it
+        // here can raise a backend domain error just to construct Eq.
+        if is_number(lhs)
+            && is_number(rhs)
+            && !super::expr_series_support::has_illegal(lhs)
+            && !super::expr_series_support::has_illegal(rhs)
+            && let Some(d) = self.n2(lhs, rhs)
+        {
             return Some(d.is_zero() && d.is_rational());
         }
         let (n, d) = self.as_numer_denom(&dif);

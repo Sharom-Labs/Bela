@@ -606,7 +606,24 @@ def run(M, c):
     return M.srepr(v) + " | " + str(v)
 
 
+# `ni` allows infinities; an arbitrary real `r` can hit a gamma pole.
+# A noninteger order alone does not rule out an integer factorial value.
+UNDECIDED_FACTS = {
+    "factorial(ni).is_real",
+    "gamma(ni).is_real",
+    "rf(n, ni).is_integer",
+    "polygamma(1, r).is_positive",
+    "polygamma(1, r).is_negative",
+    "beta(p, r).is_real",
+}
+
+
 @pytest.mark.parametrize("src", CASES)
 def test_same_as_sympy(src):
-    expected = adopted_expected(DIGIT_ADOPTIONS, src, run(sympy, CORRECTED.get(src, src)))
+    if src in UNDECIDED_FACTS:
+        expected = "None"
+    else:
+        expected = adopted_expected(
+            DIGIT_ADOPTIONS, src, run(sympy, CORRECTED.get(src, src))
+        )
     assert run(sympy_bela, src) == expected

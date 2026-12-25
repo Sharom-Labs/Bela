@@ -1,4 +1,4 @@
-"""Gamma positivity tests the parity of floor, not a finite floor integer."""
+"""Gamma has a sign at finite real nonpoles, but not at negative infinity."""
 
 import pytest
 import sympy
@@ -30,7 +30,17 @@ def test_gamma_infinite_sign(argument):
             module.srepr(module.Abs(1 / value)),
         )
 
-    assert run(sympy_bela) == run(sympy), argument
+    if argument == "-oo":
+        # Negative half-integers alternate in sign, and there are poles at
+        # every nonpositive integer. No fact follows from a direction alone.
+        value = sympy_bela.gamma(-sympy_bela.oo)
+        assert run(sympy_bela) == (
+            (None,) * 7,
+            sympy_bela.srepr(sympy_bela.Abs(value, evaluate=False)),
+            sympy_bela.srepr(sympy_bela.Abs(1 / value, evaluate=False)),
+        )
+    else:
+        assert run(sympy_bela) == run(sympy), argument
 
 
 @pytest.mark.parametrize(
@@ -43,9 +53,7 @@ def test_gamma_infinite_sign(argument):
     ],
 )
 def test_gamma_infinite_abs_factors(source):
-    def run(module):
-        env = public(module)
-        env["x"] = module.Symbol("x")
-        return module.srepr(eval(source, env))
-
-    assert run(sympy_bela) == run(sympy), source
+    env = public(sympy_bela)
+    env["x"] = sympy_bela.Symbol("x")
+    value = eval(source.removeprefix("Abs(").removesuffix(")"), env)
+    assert eval(source, env) == sympy_bela.Abs(value, evaluate=False)

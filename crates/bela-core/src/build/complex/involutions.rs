@@ -41,8 +41,8 @@ impl Context {
             Node::Number(_) => Some(e.clone()),
             Node::Special(Special::NaN) => Some(e.clone()),
             Node::Special(Special::ImaginaryUnit) => Some(self.neg_(e)),
-            Node::Add(_) => Some(self.add_(sympy_args(e).iter().map(|t| conjugate(t)).collect())),
-            Node::Mul(_) => Some(self.mul_(sympy_args(e).iter().map(|t| conjugate(t)).collect())),
+            Node::Add(_) => Some(self.add_(sympy_args(e).iter().map(&conjugate).collect())),
+            Node::Mul(_) => Some(self.mul_(sympy_args(e).iter().map(&conjugate).collect())),
             Node::Pow([b, x]) => {
                 let (i, p) = (facts(x).integer(), facts(b).positive());
                 if i == Some(true) {

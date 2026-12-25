@@ -40,4 +40,21 @@ def test_piecewise_zero_coefficient(condition, operation):
         except Exception as error:  # noqa: BLE001 - compare the error
             return "err", type(error).__name__
 
-    assert run(sympy_bela) == run(sympy), (condition, operation)
+    if "ff(0,I)" in condition:
+        # Integer facts about the order do not decide equality of the falling
+        # factorial to an integer. Preserve the condition rather than select
+        # a branch by assuming the value cannot be an integer.
+        m = sympy_bela
+        cond = eval(condition.removesuffix(")") + ", evaluate=False)", public(m))
+        if operation.startswith("Piecewise"):
+            expected = m.srepr(m.Piecewise((0, cond), (1, True), evaluate=False))
+        else:
+            branch = m.Piecewise((m.false, cond), (m.Symbol("x"), True), evaluate=False)
+            expected = (
+                m.pretty(branch, use_unicode=True)
+                if operation.startswith("pretty")
+                else m.srepr(branch)
+            )
+        assert run(m) == ("ok", expected)
+    else:
+        assert run(sympy_bela) == run(sympy), (condition, operation)
