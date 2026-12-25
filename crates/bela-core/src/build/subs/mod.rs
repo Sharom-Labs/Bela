@@ -186,6 +186,16 @@ impl Context {
     /// The fallback of `Basic._subs`: substitute in the arguments and
     /// rebuild.
     fn subs_fallback(&self, e: &Expr, old: &Expr, new: &Expr, st: &mut State) -> Result<Expr> {
+        if let Some(entries) = crate::matrix_node::entries(e) {
+            let new_entries = entries
+                .iter()
+                .map(|a| self.subs_rec(a, old, new, st))
+                .collect::<Result<Vec<_>>>()?;
+            if entries.iter().zip(&new_entries).all(|(a, r)| super::same_form(r, a)) {
+                return Ok(e.clone());
+            }
+            return crate::matrix_node::with_entries(self, e, new_entries);
+        }
         let args = crate::order::sympy_args_iter(e);
         if args.len() == 0 {
             return Ok(e.clone());

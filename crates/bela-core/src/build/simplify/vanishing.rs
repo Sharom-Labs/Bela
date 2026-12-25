@@ -3,6 +3,7 @@
 use crate::assume::{Fact, ask, facts};
 use crate::expr::{Compound, Func, Node};
 use crate::hash::ExprMap;
+use crate::number::{Integer, Number};
 use crate::traverse::post_order;
 use crate::{Context, Error, Expr, Result};
 
@@ -117,10 +118,96 @@ impl Context {
                 return Ok(Some(true));
             }
         }
+        if let Some(polynomial) = self.in_independent_logarithms(e)?
+            && self.expand(&polynomial)?.is_zero()
+        {
+            return Ok(Some(true));
+        }
         match self.equals(e, &self.zero()) {
             Err(Error::Unsupported(_) | Error::NotImplemented(_)) => Ok(None),
             other => other,
         }
+    }
+
+    /// `e` with the logarithms of positive rational numbers written in terms
+    /// of those of pairwise coprime integers, each of which is a new symbol:
+    /// log(6) - log(2) - log(3) expands to zero then, also inside a product.
+    /// `None` when there is nothing to combine.
+    fn in_independent_logarithms(&self, e: &Expr) -> Result<Option<Expr>> {
+        const MOST: usize = 32;
+        const BITS: u64 = 512;
+        let mut logs: Vec<(Expr, Integer, Integer)> = vec![];
+        for n in post_order(std::slice::from_ref(e)) {
+            if let Node::Func(Func::Log, a) = n.node()
+                && let Some((p, q)) = a[0].as_number().and_then(Number::as_fraction)
+                && !p.is_zero()
+                && !p.is_negative()
+            {
+                if p.bit_length().max(q.bit_length()) > BITS {
+                    return Ok(None);
+                }
+                logs.push((n.clone(), p, q));
+            }
+        }
+        if !(2..=MOST).contains(&logs.len()) {
+            return Ok(None);
+        }
+        let divide = |a: &Integer, b: &Integer| {
+            let (quotient, rest) = a.div_mod_floor(b);
+            rest.is_zero().then_some(quotient)
+        };
+        // Split numbers by their common divisors until all are coprime.
+        let mut base: Vec<Integer> = vec![];
+        let mut open: Vec<Integer> = logs
+            .iter()
+            .flat_map(|(_, p, q)| [p.clone(), q.clone()])
+            .collect();
+        while let Some(n) = open.pop() {
+            if n.is_one() {
+                continue;
+            }
+            let shared = base
+                .iter()
+                .enumerate()
+                .map(|(k, b)| (k, b.gcd(&n)))
+                .find(|(_, g)| !g.is_one());
+            let Some((k, g)) = shared else {
+                base.push(n);
+                continue;
+            };
+            let b = base.swap_remove(k);
+            if b == n {
+                base.push(b);
+                continue;
+            }
+            // Smaller product each time, so this ends.
+            open.extend([&b, &n].into_iter().filter_map(|x| divide(x, &g)));
+            open.push(g);
+        }
+        let symbols = base
+            .iter()
+            .map(|_| self.dummy(Some("log"), &[], None))
+            .collect::<Result<Vec<_>>>()?;
+        let mut map: ExprMap<Expr> = ExprMap::default();
+        for (log, p, q) in logs {
+            let mut terms = vec![];
+            for (b, symbol) in base.iter().zip(&symbols) {
+                let count = |n: &Integer| {
+                    let (mut n, mut k) = (n.clone(), 0);
+                    while let Some(rest) = divide(&n, b) {
+                        n = rest;
+                        k += 1;
+                    }
+                    k
+                };
+                let k: i64 = count(&p) - count(&q);
+                if k != 0 {
+                    terms.push(self.mul([self.integer(k), symbol.clone()])?);
+                }
+            }
+            map.insert(log, self.add(terms)?);
+        }
+        Ok(Some(self.xreplace_one(e, &map)))
     }
 
     /// The values of all of `list` at one point where they are finite, to the

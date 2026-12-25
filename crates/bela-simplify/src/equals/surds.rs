@@ -79,6 +79,14 @@ impl EqualsSurdsContextInternal for crate::Context {
                 .all(|e| ask(e, Fact::Algebraic) == Some(false))
             || solutions.iter().any(|e| surds.contains(e))
         {
+            // That is about algebraic numbers: 6**log(2) may well be equal to
+            // a solution that isn't one, or to an integer.
+            if !matches!(
+                s.args()[1].as_number(),
+                Some(Number::Integer(_) | Number::Rational(_))
+            ) {
+                return Ok(None);
+            }
             // Unless it is zero whatever the surd is, as `sqrt(2)*c` with a
             // `c` that is zero.
             for other in [self.rat(5.into(), 7.into()), self.int(3)] {

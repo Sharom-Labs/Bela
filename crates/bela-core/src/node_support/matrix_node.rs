@@ -197,6 +197,43 @@ pub fn map(_cx: &Context, e: &Expr, f: &mut dyn FnMut(&Expr) -> Result<Expr>) ->
 }
 
 /// Map an explicit matrix with a function that sends implicit zeros to zero.
+/// What a substitution in an explicit matrix visits: its entries, for a sparse
+/// one the stored entries and then the zero of all others. The dimensions and
+/// the keys are no part of its value.
+pub(crate) fn entries(e: &Expr) -> Option<Vec<Expr>> {
+    let sparse = explicit_kind(e)?;
+    let entries = &e.args()[2];
+    Some(match sparse {
+        false => entries.args().to_vec(),
+        true => entries
+            .args()
+            .iter()
+            .map(|item| item.args()[1].clone())
+            .chain([e.context().zero()])
+            .collect(),
+    })
+}
+
+/// The explicit matrix `e` with other [`entries`].
+pub(crate) fn with_entries(cx: &Context, e: &Expr, mut new: Vec<Expr>) -> Result<Expr> {
+    if explicit_kind(e) == Some(true) {
+        let zero = new.pop().unwrap_or_else(|| cx.zero());
+        let mut values = new.into_iter();
+        if !crate::matrix_data::stored(&zero) {
+            return map_zero_preserving(cx, e, &mut |x| Ok(values.next().unwrap_or(x.clone())));
+        }
+        let mut matrix = to_matrix(e)?;
+        matrix.data.fill(zero);
+        for (item, value) in e.args()[2].args().iter().zip(values) {
+            let at = |k: usize| as_int(&item.args()[0].args()[k]).unwrap_or(0) as usize;
+            matrix.data[at(0) * matrix.cols + at(1)] = value;
+        }
+        return Ok(from_matrix_like(e, &matrix));
+    }
+    let matrix = to_matrix(e)?;
+    self::new(cx, matrix.rows, matrix.cols, new)
+}
+
 /// Do not visit or allocate any of the missing entries of a sparse matrix.
 pub(crate) fn map_zero_preserving(
     cx: &Context,
@@ -242,7 +279,15 @@ impl ExtFamily for ExplicitFamily {
     }
     fn rebuild(&self, cx: &Context, h: ExtHead, args: Vec<Expr>) -> Result<Expr> {
         if h.index < 2 {
-            Ok(raw(cx, h.index == 1, args))
+            let built = raw(cx, h.index == 1, args);
+            // The entries must fit the dimensions.
+            let matrix = to_matrix(&built)?;
+            if matrix.data.len() != matrix.rows * matrix.cols {
+                return Err(Error::InvalidArgument(
+                    "List length should be equal to rows*columns".into(),
+                ));
+            }
+            Ok(built)
         } else {
             Err(crate::ext::required::missing(
                 "bela-matrices",

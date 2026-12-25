@@ -145,7 +145,9 @@ impl Context {
         f: &mut dyn FnMut(&Expr) -> Result<Option<Expr>>,
         memo: &mut Option<ReplaceMemo>,
     ) -> Result<Expr> {
-        let args = sympy_args(e);
+        let entries = crate::matrix_node::entries(e);
+        let is_matrix = entries.is_some();
+        let args = entries.unwrap_or_else(|| sympy_args(e));
         let mut rv = e.clone();
         if !args.is_empty() {
             let newargs = args
@@ -153,7 +155,11 @@ impl Context {
                 .map(|a| self.replace_walk_in(a, simultaneous, f, memo))
                 .collect::<Result<Vec<_>>>()?;
             if args != newargs {
-                rv = self.rebuild(e.node(), newargs.clone())?;
+                rv = if is_matrix {
+                    crate::matrix_node::with_entries(self, e, newargs.clone())?
+                } else {
+                    self.rebuild(e.node(), newargs.clone())?
+                };
                 if simultaneous {
                     // if rv is something that was already matched (that was
                     // changed) then skip applying f again
