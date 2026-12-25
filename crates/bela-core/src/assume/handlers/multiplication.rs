@@ -76,8 +76,11 @@ pub(super) fn mul(e: &Expr, f: Fact) -> R {
         Fact::Even => mul_even(e),
         Fact::Hermitian => mul_herm_antiherm(e, args.clone(), true),
         Fact::Antihermitian => mul_herm_antiherm(e, args.clone(), false),
-        Fact::ExtendedPositive => mul_pos_neg(args.clone(), 1),
-        Fact::ExtendedNegative => mul_pos_neg(args.clone(), -1),
+        Fact::Positive | Fact::Negative => finite_scale_sign(args.clone(), f),
+        Fact::ExtendedPositive | Fact::ExtendedNegative => {
+            let sign = if f == Fact::ExtendedPositive { 1 } else { -1 };
+            mul_pos_neg(args.clone(), sign).or_else(|| finite_scale_sign(args.clone(), f))
+        }
         Fact::ExtendedReal => mul_real_imag(args.clone(), true),
         Fact::Imaginary => {
             if args
@@ -166,6 +169,33 @@ fn zero_infinite<'a>(
         }
     }
     (seen_zero, seen_inf)
+}
+
+/// A finite, nonzero real scale preserves or reverses both truth values of
+/// a sign predicate. This also works for a nonreal or infinite remaining
+/// factor: finite scaling cannot make such a value finite and real.
+fn finite_scale_sign<'a>(args: impl Iterator<Item = &'a Expr>, mut fact: Fact) -> Option<bool> {
+    let mut unscaled = None;
+    for a in args {
+        if t(a, Fact::Positive) {
+            continue;
+        }
+        if t(a, Fact::Negative) {
+            fact = match fact {
+                Fact::Positive => Fact::Negative,
+                Fact::Negative => Fact::Positive,
+                Fact::ExtendedPositive => Fact::ExtendedNegative,
+                Fact::ExtendedNegative => Fact::ExtendedPositive,
+                _ => unreachable!("sign predicate"),
+            };
+        } else if unscaled.replace(a).is_some() {
+            return None;
+        }
+    }
+    match unscaled {
+        Some(a) => is(a, fact),
+        None => Some(matches!(fact, Fact::Positive | Fact::ExtendedPositive)),
+    }
 }
 
 fn mul_pos_neg<'a>(

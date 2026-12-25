@@ -35,3 +35,18 @@ that is not an integer doesn't exclude an integer binomial value:
 `binomial(1/2, 1/2) = 1`. An integer plus `pi` doesn't force a noninteger
 rising factorial either: `rf(-1, pi) = 0` since the denominator
 `Gamma(-1)` has a pole and the numerator `Gamma(pi - 1)` is finite.
+
+For falling factorials, `ff(pi, m).is_integer` cannot be false for a
+nonnegative integer `m`: at `m = 0` the empty product is `1`. Nor is
+noninteger order alone a proof of a noninteger value, even with an integer
+base. On `(-4, -7/2]`, `Gamma(t)` tends to `+oo` at the left end and is
+`16*sqrt(pi)/105 < 1` at the right end. Thus some `t` strictly between
+those endpoints has `Gamma(t) = 1`. Then `ff(0, 1 - t) = 1/Gamma(t) = 1`
+with noninteger order. This disproves the inference used by the guarded
+assertions, not specifically the claim for orders `k + pi` with integer
+`k`; bela has no proof for that narrower family either.
+
+An unknown lower argument also does not turn `binomial(-1, x)` into a
+pole. At `x = 1`, its value is `-1`. An unevaluated integral of
+`besselk(0, x*binomial(-1, x))` therefore retains that factor instead of
+replacing it with `zoo`.

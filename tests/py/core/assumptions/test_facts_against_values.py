@@ -21,6 +21,7 @@ from sympy_bela.sympy import (
     cosh,
     csch,
     exp,
+    ff,
     floor,
     log,
     pi,
@@ -80,6 +81,7 @@ FINDINGS = [
     (exp(s["inf"] + I), "inf"),
     (tanh(s["inf"]), "inf"),
     (rf(S.Half, s["m"]), "m"),
+    (ff(pi, s["nn"]), "nn"),
     (binomial(s["m"], 3), "m"),
 ]
 
@@ -87,6 +89,56 @@ FINDINGS = [
 @pytest.mark.parametrize("expression, name", FINDINGS, ids=str)
 def test_findings(expression, name):
     assert not list(violations(expression, (name,)))
+
+
+@pytest.mark.parametrize(
+    "assumptions, values, signs",
+    [
+        ({"positive": True}, (S(3),), (True, False, True, False)),
+        ({"negative": True}, (S(-3),), (False, True, False, True)),
+        ({"zero": True}, (S.Zero,), (False, False, False, False)),
+        (
+            {"positive": False},
+            (S(-3), S.Zero, S.Infinity, I),
+            (False, None, None, None),
+        ),
+        (
+            {"negative": False},
+            (S(3), S.Zero, S.NegativeInfinity, I),
+            (None, False, None, None),
+        ),
+        ({"extended_positive": True}, (S(3), S.Infinity), (None, False, True, False)),
+        (
+            {"extended_negative": True},
+            (S(-3), S.NegativeInfinity),
+            (False, None, False, True),
+        ),
+        (
+            {"infinite": True},
+            (S.Infinity, S.NegativeInfinity, S.ComplexInfinity),
+            (False, False, None, None),
+        ),
+        ({"imaginary": True}, (I, -I), (False, False, False, False)),
+        ({}, (S(3), S.Zero, S(-3), I, S.NaN), (None, None, None, None)),
+    ],
+)
+def test_finite_real_scaling_preserves_both_sign_answers(assumptions, values, signs):
+    x = Symbol("x", **assumptions)
+    a = Symbol("a", positive=True)
+    predicates = (
+        "is_positive",
+        "is_negative",
+        "is_extended_positive",
+        "is_extended_negative",
+    )
+    for scale, reverse in ((2, False), (-1, True), (2 * a, False), (-2 * a, True)):
+        scaled = scale * x
+        expected = (signs[1], signs[0], signs[3], signs[2]) if reverse else signs
+        for fact, answer in zip(predicates, expected, strict=True):
+            assert getattr(scaled, fact) is answer
+            for value in values:
+                if answer is not None or value is S.NaN:
+                    assert getattr(scaled.subs({a: 2, x: value}), fact) is answer
 
 
 def test_equations_stay_open_where_a_value_solves_them():
