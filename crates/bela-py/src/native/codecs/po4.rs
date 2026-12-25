@@ -13,7 +13,7 @@ pub(super) static DENSE_VIEW: PyCapability = PyCapability {
     capability: &bela_native::ops::slim_po4_matrix_output::DENSE_VIEW,
     decode: |host, _, like, arguments| {
         let __n16_source_12 = &arguments[0];
-        let Some(rep) = bela_native_polys::models::transport::matrix_rep(&__n16_source_12) else {
+        let Some(rep) = bela_native_polys::models::transport::matrix_rep(__n16_source_12) else {
             unreachable!("dense view storage")
         };
         let bela_polys::matrices::Rep::Dense(matrix) = &**rep else {
@@ -28,7 +28,7 @@ pub(super) static DOMAIN_VIEW: PyCapability = PyCapability {
     capability: &bela_native::ops::slim_po4_matrix_output::DOMAIN_VIEW,
     decode: |host, _, like, arguments| {
         let __n16_source_26 = &arguments[0];
-        let Some(rep) = bela_native_polys::models::transport::matrix_rep(&__n16_source_26) else {
+        let Some(rep) = bela_native_polys::models::transport::matrix_rep(__n16_source_26) else {
             unreachable!("domain matrix view storage")
         };
         crate::polys::matrices::rep::dm_obj(host.python(), &rep, Some(like))
@@ -275,14 +275,14 @@ pub(super) static DENSE_STORAGE: PyCapability = PyCapability {
         let exraw = match &(arguments.first()) {
             Some(Value::Payload(__n16_payload_0))
                 if bela_native_polys::models::transport::DOMAIN
-                    .borrow(&__n16_payload_0)
+                    .borrow(__n16_payload_0)
                     .is_some_and(|__n16_data| {
                         matches!(__n16_data, bela_polys::domain::Dom::EXRAW(_))
                     }) =>
             {
                 let bela_polys::domain::Dom::EXRAW(_) =
                     bela_native_polys::models::transport::DOMAIN
-                        .borrow(&__n16_payload_0)
+                        .borrow(__n16_payload_0)
                         .expect("checked descriptor")
                 else {
                     unreachable!("checked owner pattern")

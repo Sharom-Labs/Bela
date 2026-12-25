@@ -447,7 +447,7 @@ pub(super) fn object<'py>(
                 _ => p.name.to_owned(),
             })
             .collect::<Vec<_>>();
-        let module = crate::naming::sympy_module_path(&function.module);
+        let module = crate::naming::sympy_module_path(function.module);
         let view = py.import("sympy_bela._native_closures")?.call_method1(
             "bind",
             (

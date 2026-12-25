@@ -95,9 +95,7 @@ fn sdm_groebner<'py>(
 }
 
 pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
-    for f in [wrap_pyfunction!(sdm_groebner, m)?] {
-        m.add_function(f)?;
-    }
+    m.add_function(wrap_pyfunction!(sdm_groebner, m)?)?;
     crate::native::add_functions(
         m,
         &[

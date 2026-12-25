@@ -19,8 +19,6 @@ pub(super) fn ni<'py>(a: &Obj<'py>) -> R<'py> {
     Ok(a.py().NotImplemented().into_bound(a.py()))
 }
 
-#[doc = ""]
-
 pub(super) fn is_sdm(b: &Obj<'_>) -> PyResult<bool> {
     b.is_instance(sdm_class(b.py())?.as_any())
 }

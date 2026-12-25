@@ -319,7 +319,7 @@ pub(crate) fn to_value(obj: &Bound<'_, PyAny>) -> PyResult<Value> {
         ));
     }
     if let Ok(head) = obj.cast_exact::<super::codecs::head::Head>() {
-        return super::codecs::head::Head::value(&head);
+        return super::codecs::head::Head::value(head);
     }
     if let Ok(m) = obj.cast_exact::<super::codecs::pattern_match::Match>() {
         return Ok(m.get().0.clone());

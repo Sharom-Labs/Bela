@@ -184,11 +184,11 @@ pub(super) fn overrides(host: &PyHost<'_>, v: &Value, name: &str) -> bool {
         let dense = match v {
             Value::Payload(__n16_payload_0)
                 if bela_native_polys::models::transport::DENSE_POLYNOMIAL
-                    .borrow(&__n16_payload_0)
+                    .borrow(__n16_payload_0)
                     .is_some_and(|__n16_data| matches!(__n16_data, _)) =>
             {
                 let _ = bela_native_polys::models::transport::DENSE_POLYNOMIAL
-                    .borrow(&__n16_payload_0)
+                    .borrow(__n16_payload_0)
                     .expect("checked descriptor");
                 true
             }
@@ -201,7 +201,7 @@ pub(super) fn overrides(host: &PyHost<'_>, v: &Value, name: &str) -> bool {
             return !crate::polys::polyclasses::default_dmp_is_zero(host.py);
         }
     }
-    if let Some(module) = bela_native_polys::models::transport::agca_module(&(v))
+    if let Some(module) = bela_native_polys::models::transport::agca_module(v)
         && matches!(name, "is_full_module" | "is_zero")
     {
         let class = crate::polys::agca::modules::module_type(host.py, module);
@@ -238,11 +238,11 @@ pub(super) fn overrides(host: &PyHost<'_>, v: &Value, name: &str) -> bool {
     if match &(v) {
         Value::Payload(__n16_payload_0)
             if bela_native_polys::models::transport::DENSE_POLYNOMIAL
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .is_some_and(|__n16_data| matches!(__n16_data, _)) =>
         {
             let _ = bela_native_polys::models::transport::DENSE_POLYNOMIAL
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .expect("checked descriptor");
             true
         }

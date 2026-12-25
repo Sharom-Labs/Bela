@@ -244,7 +244,7 @@ fn wrap_initialized(py: Python<'_>, domain: Domain) -> PyResult<Bound<'_, PyAny>
         .lock()
         .unwrap()
         .as_ref()
-        .and_then(|m| m.get(kind(&d)).map(|c| c.clone_ref(py)));
+        .and_then(|m| m.get(kind(d)).map(|c| c.clone_ref(py)));
     match cls {
         Some(cls) => {
             let mut previous = PENDING.with(|p| p.replace(Some(domain)));

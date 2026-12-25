@@ -219,7 +219,13 @@ pub(super) fn run(
     storage.set_item(pyo3::intern!(py, "domain"), &domain)?;
     storage.set_item(pyo3::intern!(py, "order"), order)?;
     integer_core(
-        host, parent, &storage, domain, domain, n, &keys, &hashes, &element,
+        parent,
+        &storage,
+        (domain, domain),
+        n,
+        &keys,
+        &hashes,
+        &element,
     )?;
     for (name, function) in fields {
         storage.set_item(host.name(name), function)?;

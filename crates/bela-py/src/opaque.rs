@@ -282,7 +282,7 @@ impl OpaqueDef for PyOpaqueDef {
                     NumOp::Mul => (pyo3::intern!(py, "__rmul__"), "*"),
                 };
                 let r = x.call_method1(method, (&y,))?;
-                if r.is(&py.NotImplemented()) {
+                if r.is(py.NotImplemented()) {
                     return Err(pyo3::exceptions::PyTypeError::new_err(format!(
                         "unsupported operand type(s) for {symbol}: '{}' and '{}'",
                         y.get_type().name()?,
@@ -924,16 +924,15 @@ fn own_bool_attribute(cls: &Bound<'_, PyType>, name: &str) -> PyResult<Option<bo
         if crate::core::basic::is_core(&klass)? {
             return Ok(None);
         }
-        return Ok(value
+        return value
             .is_instance_of::<PyBool>()
             .then(|| value.is_truthy())
-            .transpose()?);
+            .transpose();
     }
     Ok(None)
 }
 
 /// `Basic.__new__(cls, *args)`: the unevaluated instance, a new object each
-
 /// time, as in SymPy, with attributes of its own.
 #[pyfunction]
 pub(crate) fn _opaque_new<'py>(

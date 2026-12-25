@@ -124,7 +124,7 @@ pub(super) fn agca_module(
 }
 
 pub(super) fn native_attributes(host: &PyHost<'_>, value: &Value, names: &[&str]) -> bool {
-    if let Some(module) = bela_native_polys::models::transport::agca_module(&(value)) {
+    if let Some(module) = bela_native_polys::models::transport::agca_module(value) {
         let class = crate::polys::agca::modules::module_type(host.py, module);
         if !crate::polys::agca::default_getattro(&class, false) {
             return false;
@@ -219,7 +219,7 @@ pub(super) fn matrix_rep_metadata(
     host: &PyHost<'_>,
     v: &Value,
 ) -> Result<Option<(usize, usize, bool)>, NativeError> {
-    if let Some(m) = bela_native_polys::models::transport::matrix_rep(&(v)) {
+    if let Some(m) = bela_native_polys::models::transport::matrix_rep(v) {
         let (r, c) = m.shape();
         return Ok(Some((r, c, m.is_dense())));
     }
@@ -253,7 +253,7 @@ pub(super) fn matrix_rep_entry(
     i: usize,
     j: usize,
 ) -> Result<Option<Value>, NativeError> {
-    if let Some(_) = bela_native_polys::models::transport::matrix_rep(&(v)) {
+    if let Some(_) = bela_native_polys::models::transport::matrix_rep(v) {
         return bela_native::Host::matrix_rep_entry(&bela_native::NativeHost, v, i, j);
     }
     let o = host.obj(v)?;
@@ -283,7 +283,7 @@ pub(super) fn matrix_rep(
     host: &PyHost<'_>,
     v: &Value,
 ) -> Result<Option<std::sync::Arc<bela_polys::matrices::Rep>>, NativeError> {
-    if let Some(m) = bela_native_polys::models::transport::matrix_rep(&(v)) {
+    if let Some(m) = bela_native_polys::models::transport::matrix_rep(v) {
         return Ok(Some(m.clone()));
     }
     let o = host.obj(v)?;

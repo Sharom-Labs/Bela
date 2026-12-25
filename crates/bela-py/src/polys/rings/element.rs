@@ -460,13 +460,13 @@ impl PyPolyElement {
 
     #[getter(LM)]
     fn lm<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
-        Tup((&*self.small()?).lm()).py(py)
+        Tup(self.small()?.lm()).py(py)
     }
 
     #[getter(LT)]
     fn lt<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
         let _out = crate::polys::conv::with_out_dom(&self.value.ring().dom);
-        let (m, c) = (&*self.small()?).lt();
+        let (m, c) = self.small()?.lt();
         (Tup(m), c).py(py)
     }
 

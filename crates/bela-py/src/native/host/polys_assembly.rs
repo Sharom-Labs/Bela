@@ -881,11 +881,9 @@ fn core_assembly(
     };
     let element_class = element_class.cast::<pyo3::types::PyType>()?;
     integer_core(
-        host,
         parent,
         &attribute_dictionary(parent)?,
-        original_domain,
-        &ground,
+        (original_domain, &ground),
         original_n,
         &keys,
         &hashes,
@@ -898,17 +896,15 @@ fn core_assembly(
 mod integer_prefix;
 
 fn integer_core<'py>(
-    host: &PyHost<'py>,
     parent: &Bound<'py, PyAny>,
     storage: &Bound<'py, pyo3::types::PyDict>,
-    original_domain: &Bound<'py, PyAny>,
-    ground: &Bound<'py, PyAny>,
+    (original_domain, ground): (&Bound<'py, PyAny>, &Bound<'py, PyAny>),
     original_n: usize,
     keys: &[Option<Vec<i64>>],
     hashes: &[i64],
     element_class: &Bound<'py, pyo3::types::PyType>,
 ) -> PyResult<()> {
-    let py = host.python();
+    let py = parent.py();
     let (prototype, _) = integer_record(element_class, parent)?;
     let dtype = prototype.getattr(pyo3::intern!(py, "new"))?;
     storage.set_item(pyo3::intern!(py, "dtype"), dtype)?;
@@ -937,7 +933,7 @@ fn integer_core<'py>(
     storage.set_item(pyo3::intern!(py, "gens"), &gens)?;
     storage.set_item(
         pyo3::intern!(py, "_gens_set"),
-        known_hash_set(py, gens.cast::<PyTuple>()?, &hashes)?,
+        known_hash_set(py, gens.cast::<PyTuple>()?, hashes)?,
     )?;
     let one = original_domain
         .cast::<crate::polys::domains::Domain>()?

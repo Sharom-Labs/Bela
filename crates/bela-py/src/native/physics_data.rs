@@ -187,7 +187,7 @@ pub(super) fn encode(object: &Bound<'_, PyAny>) -> PyResult<Value> {
         Value::Tuple(vec![])
     };
     let state = physics_data::new(value).map_err(|e| super::error(object.py(), e))?;
-    physics_data::attach(&state, Arc::new(PythonOrigin::new(&object)))
+    physics_data::attach(&state, Arc::new(PythonOrigin::new(object)))
         .map_err(|e| super::error(object.py(), e))?;
     register(id, &state);
     Ok(Value::Shared(state.object()))

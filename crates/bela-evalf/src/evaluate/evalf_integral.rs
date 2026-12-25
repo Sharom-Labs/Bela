@@ -17,6 +17,8 @@ mod oscillatory_tail;
 #[path = "evalf_integral/steps.rs"]
 mod steps;
 
+type FiniteValue = (Option<Mpf>, Option<Mpf>);
+
 impl Evaluator<'_> {
     /// `evalf_integral(expr, prec, options)`.
     pub(super) fn evalf_integral(self, expr: &Expr, prec: i64, o: &mut Opts) -> R {
@@ -28,13 +30,11 @@ impl Evaluator<'_> {
             return result;
         }
         // What was cut short has no value; only the user's own stop is one.
-        if !pending {
-            match kernel::build::take_deferred_error() {
-                Some(error @ (kernel::Error::Foreign(_) | kernel::Error::Memory)) => {
-                    kernel::build::defer_error(error);
-                }
-                _ => {}
-            }
+        if !pending
+            && let Some(error @ (kernel::Error::Foreign(_) | kernel::Error::Memory)) =
+                kernel::build::take_deferred_error()
+        {
+            kernel::build::defer_error(error);
         }
         Err(Fail::NotImpl)
     }
@@ -314,7 +314,7 @@ impl Evaluator<'_> {
         func: &Expr,
         prec: i64,
         o: &mut Opts,
-    ) -> Result<Option<(Option<Mpf>, Option<Mpf>)>, Fail> {
+    ) -> Result<Option<FiniteValue>, Fail> {
         let pending = kernel::build::deferred_error_pending();
         let value = self.evalf_(func, prec, o);
         if !pending {
@@ -446,7 +446,7 @@ impl Evaluator<'_> {
                     _ => None,
                 };
                 let vanishes = match self.quietly(&mut evaluate) {
-                    Some(size) => size <= bela_mp::exponent::Exponent::from(-p),
+                    Some(size) => size <= -p,
                     // Out of range, like `exp(-exp(10**14))`.
                     None => {
                         let end = if mp::mpf_gt(&Mpf::zero(), t) {
@@ -482,7 +482,7 @@ impl Evaluator<'_> {
             // Neither is one like `exp(10**100)`: the integral diverges, or
             // the next samples are larger still.
             let size = fastlog(re.as_ref()).max(fastlog(im.as_ref()));
-            if size > bela_mp::exponent::Exponent::from(LARGEST) {
+            if size > LARGEST {
                 return Err(Fail::NotImpl);
             }
             seen.borrow_mut().add(&Seen {

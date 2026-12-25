@@ -16,26 +16,6 @@ pub(crate) use crate::build::hyper_node::tuple_items;
 use crate::error::{Error, Result};
 use crate::expr::{Compound, Expr, Func};
 
-#[cfg(test)]
-mod master_correction_tests {
-    use crate::expr::Context;
-
-    use crate::assume::Fact;
-
-    #[test]
-    fn symbolic_termination_requires_regular_lower_parameters() {
-        let c = Context::new();
-        let n = c
-            .symbol_with("n", &[(Fact::Integer, true), (Fact::Positive, true)])
-            .unwrap();
-        let upper = c.sub_(&c.one(), &n);
-        assert!(c.hyper_terminates_safely(std::slice::from_ref(&upper), &[]));
-        assert!(c.hyper_terminates_safely(std::slice::from_ref(&upper), &[c.int(2)]));
-        assert!(!c.hyper_terminates_safely(std::slice::from_ref(&upper), &[c.symbol("b")]));
-        assert!(!c.hyper_terminates_safely(&[upper], &[c.int(-2)]));
-    }
-}
-
 /// `Context` methods of this module (an extension trait: inherent
 /// methods cannot be added to the kernel's type from this crate).
 pub trait HyperContext {
@@ -454,3 +434,6 @@ impl HyperContextInternal for crate::Context {
         None
     }
 }
+
+#[cfg(test)]
+mod master_correction_tests;

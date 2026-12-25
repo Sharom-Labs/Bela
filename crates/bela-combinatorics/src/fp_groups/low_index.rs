@@ -69,15 +69,11 @@ impl Search<'_> {
             self.found.push(c);
             return Ok(());
         }
-        let mut undefined = None;
-        'find: for alpha in 0..c.table.len() {
-            for x in 0..c.width() {
-                if c.table[alpha][x].is_none() {
-                    undefined = Some((alpha, x));
-                    break 'find;
-                }
-            }
-        }
+        let undefined = c
+            .table
+            .iter()
+            .enumerate()
+            .find_map(|(alpha, row)| row.iter().position(Option::is_none).map(|x| (alpha, x)));
         let Some((alpha, x)) = undefined else {
             return Ok(());
         };

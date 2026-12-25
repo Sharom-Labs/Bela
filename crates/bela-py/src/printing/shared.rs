@@ -91,7 +91,7 @@ fn dictionary(_: &Ctx<'_>, cls: &Value) -> bela_native::Result<policy::Dictionar
             let cls = crate::native::convert::to_py(py, cls.clone(), None)?;
             let key = cls.as_ptr() as usize;
             let epoch = crate::native::type_watch::epoch();
-            let cache = CACHE.get_or_init(py, || Default::default());
+            let cache = CACHE.get_or_init(py, Default::default);
             {
                 let entries = cache.lock().expect("class metadata cache");
                 if let Some((weak, version, metadata)) = entries.get(&key)

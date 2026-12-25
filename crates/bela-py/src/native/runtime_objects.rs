@@ -323,23 +323,23 @@ pub(super) fn object<'py>(py: Python<'py>, o: &RuntimeObject) -> PyResult<Bound<
         let domain_value = o.attribute("domain").map_err(|e| super::error(py, e))?;
         // Reconstructed built-in domains use their canonical runtime objects;
         // foreign domain fields retain the exact original parent object.
-        let canonical =
-            if let Some(d) = bela_native_polys::models::transport::domain(&(&domain_value)) {
-                use bela_polys::domain::Dom;
-                match d {
-                    Dom::ZZ => Some("ZZ"),
-                    Dom::QQ => Some("QQ"),
-                    Dom::ZZ_I => Some("ZZ_I"),
-                    Dom::QQ_I => Some("QQ_I"),
-                    Dom::RR(53) => Some("RR"),
-                    Dom::CC(53) => Some("CC"),
-                    Dom::EX(_) => Some("EX"),
-                    Dom::EXRAW(_) => Some("EXRAW"),
-                    _ => None,
-                }
-            } else {
-                None
-            };
+        let canonical = if let Some(d) = bela_native_polys::models::transport::domain(&domain_value)
+        {
+            use bela_polys::domain::Dom;
+            match d {
+                Dom::ZZ => Some("ZZ"),
+                Dom::QQ => Some("QQ"),
+                Dom::ZZ_I => Some("ZZ_I"),
+                Dom::QQ_I => Some("QQ_I"),
+                Dom::RR(53) => Some("RR"),
+                Dom::CC(53) => Some("CC"),
+                Dom::EX(_) => Some("EX"),
+                Dom::EXRAW(_) => Some("EXRAW"),
+                _ => None,
+            }
+        } else {
+            None
+        };
         let domain = if let Some(name) = canonical {
             py.import("sympy_bela.sympy")?.getattr(name)?
         } else {

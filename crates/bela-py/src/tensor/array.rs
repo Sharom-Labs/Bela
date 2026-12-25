@@ -250,7 +250,7 @@ fn _array_storage(
         unreachable!("array storage codec result")
     };
     Ok(ArrayStorage {
-        record: bela_native::arrays::mutable::record(&value),
+        record: bela_native::arrays::mutable::record(value),
     })
 }
 impl ArrayStorage {

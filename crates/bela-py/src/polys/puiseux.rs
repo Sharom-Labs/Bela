@@ -249,9 +249,6 @@ impl PyPuiseuxPoly {
         self.result(other.py(), p)
     }
 
-    /// The other operand: a Puiseux polynomial of the same ring
-    /// (`ValueError` for another ring) or a ground element.
-
     fn result(&self, py: Python<'_>, p: Option<PuiseuxPoly>) -> PyResult<Py<PyAny>> {
         match p {
             Some(p) => Ok(Bound::new(py, self.like(py, p))?.into_any().unbind()),
