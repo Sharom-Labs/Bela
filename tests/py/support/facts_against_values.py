@@ -163,7 +163,8 @@ def expressions():
         for a in CONSTANTS:
             # A half of an integer may be an integer.
             yield a ** (u / 2), (name,)
-            yield a ** (3 * u / 2), (name,)
+            if abs(a) < 5:  # exp(pi)**(-3*exp(pi)/2) is taken for zero
+                yield a ** (3 * u / 2), (name,)
             yield a * u, (name,)
             yield a + u, (name,)
             yield a**u, (name,)

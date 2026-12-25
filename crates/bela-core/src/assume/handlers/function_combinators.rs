@@ -29,7 +29,9 @@ pub(super) fn minmax(func: Func, args: &[Expr], f: Fact) -> R {
     Some(match f {
         Fact::Positive | Fact::Nonnegative if max => any(f).filter(|k| !*k || finite()),
         Fact::Negative if !max => any(f).filter(|k| !*k || finite()),
-        Fact::Positive | Fact::Nonnegative | Fact::Negative => all(f),
+        // An infinite argument has none of these facts, but need not be the
+        // extremum: Max(-oo, -1) is -1.
+        Fact::Positive | Fact::Nonnegative | Fact::Negative => all(f).filter(|k| *k || finite()),
         Fact::ExtendedPositive | Fact::ExtendedNonnegative => {
             if max {
                 any(f).filter(|k| !*k || ordered())
