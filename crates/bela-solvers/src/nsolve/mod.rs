@@ -173,7 +173,6 @@ impl NsolveContextInternal for crate::Context {
         // Newton's method for f/f', which has the same roots, all simple.
         let first = crate::diff::diff(f, x)?;
         let second = crate::diff::diff(&first, x)?;
-        let one = std::slice::from_ref;
         let bound = |root: &MpN| {
             let scale = mpnum::max(&Mpf::one(), &root.abs(wp)).clone();
             mp::mpf_mul(&mpnum::pow2(16 - wp), &scale, wp, Rnd::Nearest)
@@ -181,7 +180,9 @@ impl NsolveContextInternal for crate::Context {
         let mut root = at.clone();
         for step in 0..60 {
             crate::interrupt::check()?;
-            let value = |e: &Expr| self.mp_eval(e, one(x), one(&root), wp);
+            let value = |e: &Expr| {
+                self.mp_eval(e, std::slice::from_ref(x), std::slice::from_ref(&root), wp)
+            };
             let (f0, f1) = (value(f)?, value(&first)?);
             if f0.is_zero() {
                 return Ok((step > 0).then_some(root));

@@ -14,11 +14,10 @@ use crate::assume::{facts, is_number};
 use crate::error::Result;
 use crate::expr::{Compound, Context, Expr, Func, Node, Special};
 
-/// A density as a function, and the ends of the values it has one for.
+/// A density as a function, and where the values it has one for begin.
 pub(crate) struct Transformed {
     pub(crate) density: Expr,
     pub(crate) low: Expr,
-    pub(crate) high: Expr,
 }
 
 /// One inverse of `h` with the part of the density that it gives.
@@ -39,8 +38,9 @@ fn is_infinite(e: &Expr) -> bool {
     facts(e).infinite() == Some(true)
 }
 
-fn value(c: &Context, e: &Expr) -> Option<num_complex::Complex64> {
-    let z = crate::numeric::complex_value_evalf(c, e);
+/// The real and the imaginary part of a number.
+fn value(c: &Context, e: &Expr) -> Option<(f64, f64)> {
+    let z = crate::numeric::complex_value_evalf(c, e).map(|z| (z.re, z.im));
     let failed = crate::build::take_pending_error().is_some();
     z.filter(|_| !failed)
 }
@@ -51,8 +51,8 @@ fn real_value(c: &Context, e: &Expr) -> Option<f64> {
         Node::Special(Special::Infinity) => Some(f64::INFINITY),
         Node::Special(Special::NegativeInfinity) => Some(f64::NEG_INFINITY),
         _ if is_number(e) => value(c, e)
-            .filter(|z| z.re.is_finite() && z.im == 0.0)
-            .map(|z| z.re),
+            .filter(|(re, im)| re.is_finite() && *im == 0.0)
+            .map(|(re, _)| re),
         _ => None,
     }
 }
@@ -137,10 +137,10 @@ fn branches(
         let mut fitting = vec![];
         for (k, inverse) in inverses.iter().enumerate() {
             let at = c.subs_(&inverse.preimage, y, &sample)?;
-            let Some(z) = value(c, &at) else {
+            let Some((re, im)) = value(c, &at) else {
                 return Ok(None);
             };
-            if z.im.abs() <= 1e-9 * (1.0 + z.re.abs()) && *p < z.re && z.re < *q {
+            if im.abs() <= 1e-9 * (1.0 + re.abs()) && *p < re && re < *q {
                 fitting.push(k);
             }
         }
@@ -235,7 +235,6 @@ fn assemble(
     Ok(Some(Transformed {
         density: c.lambda1(y, &density)?,
         low,
-        high,
     }))
 }
 
@@ -298,7 +297,6 @@ pub(crate) fn density(c: &Context, ps: &Expr, expr: &Expr) -> Result<Transformed
     Ok(Transformed {
         density: c.lambda1(&y, &c.add(terms)?)?,
         low: c.special(Special::NegativeInfinity),
-        high: c.special(Special::Infinity),
     })
 }
 
