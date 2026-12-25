@@ -281,6 +281,18 @@ def _test_same_as_sympy(src, bessel_references):
     assert got == expected
 
 
+def test_besselk_logarithm_above_the_requested_order():
+    x = sympy_bela.Symbol("x", positive=True)
+    k = sympy_bela.besselk(2, x)
+    pole = 2 / x**2 - sympy_bela.S.Half
+    assert k.series(x, 0, 1) == pole + sympy_bela.O(x)
+    # The log can be absorbed by O(x), but not by O(x**2).
+    log = sympy_bela.log(x)
+    assert k.series(x, 0, 2).getO().contains(x**2 * log)
+    series = k.series(x, 0, 3).removeO()
+    assert sympy_bela.expand(series - pole).coeff(log) == -(x**2) / 8
+
+
 @pytest.mark.parametrize("function", CYL[:4])
 def test_expansion_after_recursion_error(function):
     def run(M):

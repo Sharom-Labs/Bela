@@ -221,6 +221,7 @@ pub trait BesselSeriesContextInternal {
         n: &Expr,
         logx: Logx,
         cdir: &Expr,
+        log_beyond_order: bool,
     ) -> Result<Expr>;
 }
 
@@ -493,7 +494,10 @@ impl BesselSeriesContextInternal for crate::Context {
             _ => {
                 if t(nu, Fact::Integer) {
                     let top = newn(None)?;
-                    self.besselk_int_nseries(nu, z, &r, &o, top, x, n, logx, cdir)
+                    // A positive gap in power absorbs the logarithm. At the
+                    // same power it does not (x**n*log(x) is not O(x**n)).
+                    let log_beyond_order = self.is_gt(&self.m2(nu, &ex), n) == Some(true);
+                    self.besselk_int_nseries(nu, z, &r, &o, top, x, n, logx, cdir, log_beyond_order)
                         .map(Some)
                 } else if t(nu, Fact::Noninteger) {
                     let na = newn(Some(nu))?;
@@ -629,12 +633,17 @@ impl BesselSeriesContextInternal for crate::Context {
         n: &Expr,
         logx: Logx,
         cdir: &Expr,
+        log_beyond_order: bool,
     ) -> Result<Expr> {
         let two = self.int(2);
-        let bn = self.sf2(Func::Besseli, nu, z);
-        let sgn = self.pow_(&self.int(-1), &self.sub_(nu, &self.one()));
-        let lg = self.m2(&self.m2(&sgn, &self.log1(&self.div_(z, &two))), &bn);
-        let a = self.eval_nseries(&lg, x, n, logx, cdir)?;
+        let a = if log_beyond_order {
+            self.zero()
+        } else {
+            let bn = self.sf2(Func::Besseli, nu, z);
+            let sgn = self.pow_(&self.int(-1), &self.sub_(nu, &self.one()));
+            let lg = self.m2(&self.m2(&sgn, &self.log1(&self.div_(z, &two))), &bn);
+            self.eval_nseries(&lg, x, n, logx, cdir)?
+        };
         let tt = self.mexpand_(&self.sqr(r));
         let mut b = vec![];
         let k_nu = self.bs_pos_order(nu)?;
@@ -652,6 +661,9 @@ impl BesselSeriesContextInternal for crate::Context {
                 term = self.bs_trunc(&self.mexpand_(&term), o);
                 b.push(term.clone());
             }
+        }
+        if log_beyond_order {
+            return Ok(self.a2(&self.add_(b), o));
         }
         let mut p = self.div_(
             &self.m2(&self.pow_(r, nu), &self.pow_(&self.int(-1), nu)),

@@ -5,6 +5,7 @@
 use crate::prelude::*;
 
 use super::frv::FiniteDensity;
+use super::pspace::PspaceContextInternal;
 use super::{
     StatsClass, class_of, is_random, is_random_symbol, random_symbols, rv_pspace, rv_symbol,
 };
@@ -247,6 +248,8 @@ impl QueryContext for crate::Context {
         let ps = self.stats_pspace(&expr)?;
         let r = if class_of(&ps) == Some(C::CompoundPSpace) {
             self.compound_density(&ps, &expr, evaluate)?
+        } else if !evaluate && class_of(&ps) == Some(C::IndependentProductPSpace) {
+            Density::Expr(self.product_density(&ps, &expr, false)?)
         } else {
             self.pspace_compute_density(&ps, &expr)?
         };

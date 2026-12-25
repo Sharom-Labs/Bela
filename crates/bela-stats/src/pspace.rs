@@ -319,7 +319,7 @@ impl PspaceContext for crate::Context {
                 self.finite_compute_density(ps, &s, expr)
                     .map(Density::Finite)
             }
-            C::IndependentProductPSpace => self.product_density(ps, expr).map(Density::Expr),
+            C::IndependentProductPSpace => self.product_density(ps, expr, true).map(Density::Expr),
             C::CompoundPSpace => self.compound_density(ps, expr, true),
             _ => Err(not_implemented("")),
         }
@@ -488,7 +488,7 @@ pub(crate) trait PspaceContextInternal {
     /// `pspace.density` (the second argument).
     fn pspace_density(&self, ps: &Expr) -> Result<Expr>;
     /// `IndependentProductPSpace.compute_density(expr)`.
-    fn product_density(&self, ps: &Expr, expr: &Expr) -> Result<Expr>;
+    fn product_density(&self, ps: &Expr, expr: &Expr, evaluate: bool) -> Result<Expr>;
     /// The probability that all conditions of a group hold that shares random
     /// variables.
     fn joint_condition_probability(&self, ps: &Expr, group: Vec<Expr>) -> Result<Expr>;
@@ -505,14 +505,14 @@ impl PspaceContextInternal for crate::Context {
             .cloned()
             .ok_or_else(|| Error::Index("tuple index out of range".into()))
     }
-    fn product_density(&self, ps: &Expr, expr: &Expr) -> Result<Expr> {
+    fn product_density(&self, ps: &Expr, expr: &Expr, evaluate: bool) -> Result<Expr> {
         let rvs = random_symbols(expr);
         let continuous = rvs
             .iter()
             .any(|rv| self.pspace_is_continuous(rv_pspace(rv)) == Some(true));
         let (z, e) = if continuous {
             let z = self.real_dummy("z");
-            if let Some(law) = super::transformed::normal_combination(self, expr)? {
+            if evaluate && let Some(law) = super::transformed::normal_combination(self, expr)? {
                 return self.lambda1(&z, &self.call_density(&law, std::slice::from_ref(&z))?);
             }
             let d = self.func(Func::DiracDelta, &[self.sub(expr, &z)?])?;
@@ -581,7 +581,7 @@ impl PspaceContextInternal for crate::Context {
         let k = *k;
         let expr = self.sub(&a[0], &a[1])?;
         let rvs = random_symbols(&expr);
-        let dens = self.product_density(ps, &expr)?;
+        let dens = self.product_density(ps, &expr, true)?;
         let result = if rvs
             .iter()
             .any(|rv| self.pspace_is_continuous(rv_pspace(rv)) == Some(true))

@@ -5,7 +5,19 @@ import math
 from itertools import pairwise
 
 import pytest
-from sympy_bela.sympy import Rational, S, erf, erfinv, exp, log, oo, pi, sqrt, symbols
+from sympy_bela.sympy import (
+    Integral,
+    Rational,
+    S,
+    erf,
+    erfinv,
+    exp,
+    log,
+    oo,
+    pi,
+    sqrt,
+    symbols,
+)
 from sympy_bela.sympy.stats import (
     Exponential,
     Gamma,
@@ -140,3 +152,7 @@ def test_density_can_be_evaluated_off_symbolic_support():
 def test_probability_of_a_sum_of_normals():
     assert (P(X + Z > 1) - S.Half).simplify() == 0
     assert density(X + Z)(t).subs(t, oo) == 0
+
+
+def test_normal_sum_density_can_be_held_as_an_integral():
+    assert isinstance(density(X + Z, evaluate=False)(t), Integral)
