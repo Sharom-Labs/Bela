@@ -49,7 +49,7 @@ pub fn leaf(c: &Ctx<'_>, value: Value) -> Result<Value> {
         return crate::ops::polys::puiseux_general14::with_parent(c, value.clone());
     }
     let __n16_source_46 = &value;
-    let Some(element) = crate::models::transport::elem(&__n16_source_46) else {
+    let Some(element) = crate::models::transport::elem(__n16_source_46) else {
         return Ok(value);
     };
     let Some(parent) = &element.parent else {
@@ -102,7 +102,7 @@ struct PublicationMemo {
 }
 
 fn result_with_memo(c: &Ctx<'_>, value: Value, memo: &mut PublicationMemo) -> Result<Value> {
-    if let Some(element) = crate::models::transport::elem(&(&value))
+    if let Some(element) = crate::models::transport::elem((&value))
         && element
             .parent
             .as_ref()
@@ -119,8 +119,8 @@ fn result_with_memo(c: &Ctx<'_>, value: Value, memo: &mut PublicationMemo) -> Re
         memo.elements.insert(identity, (owner, projected.clone()));
         return Ok(projected);
     }
-    if let Some(element) = crate::models::transport::puiseux(&(&value)) {
-        let identity = Arc::as_ptr(&element) as usize;
+    if let Some(element) = crate::models::transport::puiseux((&value)) {
+        let identity = Arc::as_ptr(element) as usize;
         if let Some((_, projected)) = memo.puiseux.get(&identity) {
             return Ok(projected.clone());
         }

@@ -110,7 +110,7 @@ fn roots(c: &crate::Context, p: &Poly) -> Result<(Vec<(Expr, usize)>, bool)> {
     let mut count = 0;
     for (r, m) in c.roots_merge(raw) {
         count += m as i64;
-        found.push((r, m as usize));
+        found.push((r, m));
     }
     let all = count == c.poly_degree(p, 0).unwrap_or(0);
     Ok((found, all))

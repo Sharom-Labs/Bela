@@ -742,7 +742,7 @@ fn edge(c: &Ctx<'_>, a: &crate::Args, index: i64) -> Result<Value> {
                 let domain = crate::models::transport::DOMAIN
                     .borrow(&__n16_payload_0)
                     .expect("checked descriptor");
-                Ok(Value::element(&domain, domain.zero()))
+                Ok(Value::element(domain, domain.zero()))
             }
             value => c.host.get_attr(&value, "zero"),
         }

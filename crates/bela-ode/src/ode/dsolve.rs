@@ -3666,6 +3666,8 @@ fn power_series(
 /// that the equation has no solution, which no method here proves: finding
 /// none is an error. The exception is an equation whose algebraic solutions all
 /// belong to another branch of a root.
+// Keep the solver inputs explicit at this exported boundary.
+#[allow(clippy::too_many_arguments)]
 pub fn helper_simplify(
     c: &Context,
     eq: &Expr,
@@ -3699,6 +3701,8 @@ pub fn helper_simplify(
     Ok(found)
 }
 
+// Shares the input list of helper_simplify, but leaves branch filtering to its caller.
+#[allow(clippy::too_many_arguments)]
 fn simplified_solutions(
     c: &Context,
     eq: &Expr,
@@ -4126,6 +4130,8 @@ pub fn solve_ics(
     Ok(solved.remove(0))
 }
 
+type ConstantAssignments = Vec<Vec<(Expr, Expr)>>;
+
 /// Every set of values of the constants, one at least; `None` if the conditions
 /// hold for all.
 fn constants_from_ics(
@@ -4134,7 +4140,7 @@ fn constants_from_ics(
     funcs: &[Expr],
     constants: &[Expr],
     ics: &[(Expr, Expr)],
-) -> Result<Option<Vec<Vec<(Expr, Expr)>>>> {
+) -> Result<Option<ConstantAssignments>> {
     let x = funcs[0].args()[0].clone();
     let mut diff_sols: Vec<Expr> = vec![];
     let mut subs_sols: Vec<Expr> = vec![];

@@ -248,7 +248,7 @@ pub(super) fn prefix(
             .iter()
             .map(|a| c.subs(a, n, &point))
             .collect::<Result<Vec<_>>>()?;
-        if undefined(&expected) || at_point.iter().any(|a| undefined(a)) {
+        if undefined(&expected) || at_point.iter().any(undefined) {
             // The original equation itself is not defined at this index.
             continue;
         }

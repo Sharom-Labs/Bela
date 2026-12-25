@@ -394,6 +394,9 @@ mod field;
 #[path = "linsys/tests.rs"]
 mod tests;
 
+// Outer None: no usable coefficient field. Inner None: no solution.
+type FieldSolution = Option<Option<Vec<(Expr, Expr)>>>;
+
 /// `Context` methods of this module (an extension trait: inherent
 /// methods cannot be added to the kernel's type from this crate).
 pub(crate) trait HeurischLinsysContextInternal {
@@ -468,7 +471,7 @@ pub(crate) trait HeurischLinsysContextInternal {
         keys: &[Vec<usize>],
         terms: &[(usize, Option<usize>, Expr)],
         coeffs: &[Expr],
-    ) -> Result<Option<Option<Vec<(Expr, Expr)>>>>;
+    ) -> Result<FieldSolution>;
 }
 
 impl HeurischLinsysContextInternal for crate::Context {
@@ -968,7 +971,7 @@ impl HeurischLinsysContextInternal for crate::Context {
         keys: &[Vec<usize>],
         terms: &[(usize, Option<usize>, Expr)],
         coeffs: &[Expr],
-    ) -> Result<Option<Option<Vec<(Expr, Expr)>>>> {
+    ) -> Result<FieldSolution> {
         let all: Vec<Expr> = terms.iter().map(|(_, _, c)| c.clone()).collect();
         let Some(k) = field::Field::of(self, &all) else {
             return Ok(None);

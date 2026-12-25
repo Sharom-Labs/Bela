@@ -253,7 +253,7 @@ pub(super) fn matrix_rep_entry(
     i: usize,
     j: usize,
 ) -> Result<Option<Value>, NativeError> {
-    if let Some(_) = bela_native_polys::models::transport::matrix_rep(v) {
+    if bela_native_polys::models::transport::matrix_rep(v).is_some() {
         return bela_native::Host::matrix_rep_entry(&bela_native::NativeHost, v, i, j);
     }
     let o = host.obj(v)?;

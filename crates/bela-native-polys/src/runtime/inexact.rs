@@ -11,17 +11,17 @@ fn real(value: &Value) -> bool {
     match &(value) {
         Value::Payload(__n16_payload_0)
             if crate::models::transport::ELEM
-                .borrow_data(&__n16_payload_0)
+                .borrow_data(__n16_payload_0)
                 .is_some()
                 && {
                     let element = crate::models::transport::ELEM
-                        .borrow_data(&__n16_payload_0)
+                        .borrow_data(__n16_payload_0)
                         .expect("checked descriptor");
                     matches!(element.coef, Coef::Real(_, _))
                 } =>
         {
             let _ = crate::models::transport::ELEM
-                .borrow_data(&__n16_payload_0)
+                .borrow_data(__n16_payload_0)
                 .expect("checked descriptor");
             true
         }
@@ -30,9 +30,7 @@ fn real(value: &Value) -> bool {
 }
 fn complex(value: &Value) -> Option<&bela_mp::mpc::Mpc> {
     let __n16_source_11 = value;
-    let Some(element) = crate::models::transport::ELEM.data(&__n16_source_11) else {
-        return None;
-    };
+    let element = crate::models::transport::ELEM.data(__n16_source_11)?;
     let Coef::Cplx(value, _) = &element.coef else {
         return None;
     };
@@ -42,11 +40,11 @@ fn real_operand(value: &Value) -> Option<Cow<'_, Mpf>> {
     Some(match value {
         Value::Payload(__n16_payload_0)
             if crate::models::transport::ELEM
-                .borrow_data(&__n16_payload_0)
+                .borrow_data(__n16_payload_0)
                 .is_some() =>
         {
             let element = crate::models::transport::ELEM
-                .borrow_data(&__n16_payload_0)
+                .borrow_data(__n16_payload_0)
                 .expect("checked descriptor");
             match &element.coef {
                 Coef::Real(value, _) => Cow::Borrowed(value),

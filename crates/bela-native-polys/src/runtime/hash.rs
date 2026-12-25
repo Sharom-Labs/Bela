@@ -40,21 +40,21 @@ pub fn payload_hash(payload: &Payload, _: &crate::Ctx<'_>) -> Result<i64> {
     Ok(match value {
         Value::Payload(__n16_payload_0)
             if crate::models::transport::DOMAIN
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .is_some() =>
         {
             let domain = crate::models::transport::DOMAIN
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .expect("checked descriptor");
             self::domain(domain)
         }
         Value::Payload(__n16_payload_0)
             if crate::models::transport::ELEM
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .is_some() =>
         {
             let element = crate::models::transport::ELEM
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .expect("checked descriptor");
             match &element.coef {
                 bela_polys::domain::Coef::Int(value) => {
@@ -113,21 +113,21 @@ pub fn payload_hash(payload: &Payload, _: &crate::Ctx<'_>) -> Result<i64> {
         }
         Value::Payload(__n16_payload_0)
             if crate::models::transport::RING
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .is_some() =>
         {
             let (ring, _) = crate::models::transport::RING
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .expect("checked descriptor");
             crate::context::hashing::structured(ring)
         }
         Value::Payload(__n16_payload_0)
             if crate::models::transport::DENSE_POLYNOMIAL
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .is_some_and(|__n16_data| matches!(__n16_data, _)) =>
         {
             let _ = crate::models::transport::DENSE_POLYNOMIAL
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .expect("checked descriptor");
             {
                 let op = &crate::ops::polys::dmp::presentation::HASH;

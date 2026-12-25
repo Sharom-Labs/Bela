@@ -79,11 +79,11 @@ fn half_floor(c: &Ctx<'_>, p: &Value) -> Result<Value> {
         Value::Bool(n) => Some(bela_core::Integer::Small(i64::from(*n))),
         Value::Payload(__n16_payload_0)
             if crate::models::transport::ELEM
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .is_some() =>
         {
             let e = crate::models::transport::ELEM
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .expect("checked descriptor");
             match (&e.dom, &e.coef) {
                 (bela_polys::domain::Dom::ZZ, bela_polys::domain::Coef::Int(n)) => {

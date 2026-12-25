@@ -1048,7 +1048,7 @@ fn by_antiderivatives(c: &Context, function: Expr, search: &Search<'_>) -> Resul
                 r => r,
             }
         };
-        let eval_primitive = |f: &Expr| with_floats::antiderivative(c, f, x, &eval_primitive);
+        let eval_primitive = |f: &Expr| with_floats::antiderivative(c, f, x, eval_primitive);
         let mut antideriv: Option<Expr>;
         if is_piecewise(&function) {
             antideriv = if l.len() == 1 {

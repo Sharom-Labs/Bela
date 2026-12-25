@@ -12,11 +12,11 @@ pub fn native_convert(payload: &Payload, ctx: &Context) -> Option<Expr> {
     match v {
         Value::Payload(__n16_payload_0)
             if crate::models::transport::ELEM
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .is_some()
                 && {
                     let e = crate::models::transport::ELEM
-                        .borrow(&__n16_payload_0)
+                        .borrow(__n16_payload_0)
                         .expect("checked descriptor");
                     matches!(
                         e.coef,
@@ -25,17 +25,17 @@ pub fn native_convert(payload: &Payload, ctx: &Context) -> Option<Expr> {
                 } =>
         {
             let e = crate::models::transport::ELEM
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .expect("checked descriptor");
             ctx.import(&crate::elements::to_expr(&e)).ok()
         }
         Value::Payload(__n16_payload_0)
             if crate::models::transport::POLY
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .is_some_and(|__n16_data| matches!(__n16_data, _)) =>
         {
             let _ = crate::models::transport::POLY
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .expect("checked descriptor");
             v.to_expr()
         }
@@ -57,17 +57,17 @@ pub fn native_sympify(payload: &Payload, ctx: &Context) -> Result<Expr> {
     if match &(v) {
         Value::Payload(__n16_payload_0)
             if crate::models::transport::ELEM
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .is_some()
                 && {
                     let e = crate::models::transport::ELEM
-                        .borrow(&__n16_payload_0)
+                        .borrow(__n16_payload_0)
                         .expect("checked descriptor");
                     matches!(e.dom, bela_polys::domain::Dom::EX(_))
                 } =>
         {
             let _ = crate::models::transport::ELEM
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .expect("checked descriptor");
             true
         }
@@ -83,111 +83,111 @@ pub fn native_sympify(payload: &Payload, ctx: &Context) -> Result<Expr> {
     match v {
         Value::Payload(__n16_payload_0)
             if crate::models::transport::DOMAIN
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .is_some_and(|__n16_data| matches!(__n16_data, _)) =>
         {
             let _ = crate::models::transport::DOMAIN
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .expect("checked descriptor");
             Err(NativeError::Core(Error::SympifyType("Domain")))
         }
         Value::Payload(__n16_payload_0)
             if crate::models::transport::ELEM
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .is_some() =>
         {
             let e = crate::models::transport::ELEM
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .expect("checked descriptor");
             Ok(crate::elements::to_expr(&e))
         }
         Value::Payload(__n16_payload_0)
             if crate::models::transport::RING
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .is_some_and(|__n16_data| matches!(__n16_data, (..))) =>
         {
             let (..) = crate::models::transport::RING
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .expect("checked descriptor");
             Err(NativeError::Core(Error::SympifyType("PolyRing")))
         }
         Value::Payload(__n16_payload_0)
             if crate::models::transport::MATRIX_REP
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .is_some_and(|__n16_data| matches!(__n16_data, _)) =>
         {
             let _ = crate::models::transport::MATRIX_REP
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .expect("checked descriptor");
             Err(NativeError::Core(Error::SympifyType("DDM/SDM")))
         }
         Value::Payload(__n16_payload_0)
             if crate::models::transport::DOMAIN_MATRIX
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .is_some_and(|__n16_data| matches!(__n16_data, _)) =>
         {
             let _ = crate::models::transport::DOMAIN_MATRIX
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .expect("checked descriptor");
             Err(NativeError::Core(Error::SympifyType("DomainMatrix")))
         }
         Value::Payload(__n16_payload_0)
             if crate::models::transport::DENSE_POLYNOMIAL
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .is_some_and(|__n16_data| matches!(__n16_data, _)) =>
         {
             let _ = crate::models::transport::DENSE_POLYNOMIAL
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .expect("checked descriptor");
             Err(Error::SympifyType("sympy.polys.polyclasses.DMP_Python").into())
         }
         Value::Payload(__n16_payload_0)
             if crate::models::transport::ANP
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .is_some_and(|__n16_data| matches!(__n16_data, _)) =>
         {
             let _ = crate::models::transport::ANP
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .expect("checked descriptor");
             Err(Error::SympifyType("sympy.polys.polyclasses.ANP").into())
         }
         Value::Payload(__n16_payload_0)
             if crate::models::transport::PUISEUX
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .is_some_and(|__n16_data| matches!(__n16_data, _)) =>
         {
             let _ = crate::models::transport::PUISEUX
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .expect("checked descriptor");
             Err(Error::SympifyType("PuiseuxPoly").into())
         }
         Value::Payload(__n16_payload_0)
             if crate::models::transport::PUISEUX_RING
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .is_some_and(|__n16_data| matches!(__n16_data, _)) =>
         {
             let _ = crate::models::transport::PUISEUX_RING
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .expect("checked descriptor");
             Err(Error::SympifyType("PuiseuxRing").into())
         }
         Value::Payload(__n16_payload_0)
             if crate::models::transport::GROEBNER
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .is_some_and(|__n16_data| matches!(__n16_data, _)) =>
         {
             let _ = crate::models::transport::GROEBNER
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .expect("checked descriptor");
             Err(NativeError::Core(Error::SympifyType("GroebnerBasis")))
         }
         Value::Payload(__n16_payload_0)
             if crate::models::transport::AGCA_MODULE
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .is_some() =>
         {
             let m = crate::models::transport::AGCA_MODULE
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .expect("checked descriptor");
             Err(NativeError::Core(Error::SympifyType(
                 crate::ops::polys::agca::module_type(m).1,
@@ -195,11 +195,11 @@ pub fn native_sympify(payload: &Payload, ctx: &Context) -> Result<Expr> {
         }
         Value::Payload(__n16_payload_0)
             if crate::models::transport::AGCA_ELEMENT
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .is_some() =>
         {
             let e = crate::models::transport::AGCA_ELEMENT
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .expect("checked descriptor");
             Err(NativeError::Core(Error::SympifyType(match e.kind {
                 crate::ModuleElementKind::Free => "sympy.polys.agca.modules.FreeModuleElement",
@@ -210,11 +210,11 @@ pub fn native_sympify(payload: &Payload, ctx: &Context) -> Result<Expr> {
         }
         Value::Payload(__n16_payload_0)
             if crate::models::transport::AGCA_IDEAL
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .is_some_and(|__n16_data| matches!(__n16_data, _)) =>
         {
             let _ = crate::models::transport::AGCA_IDEAL
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .expect("checked descriptor");
             Err(NativeError::Core(Error::SympifyType(
                 "sympy.polys.agca.ideals.ModuleImplementedIdeal",
@@ -231,11 +231,11 @@ pub fn native_sympify(payload: &Payload, ctx: &Context) -> Result<Expr> {
         }
         Value::Payload(__n16_payload_0)
             if crate::models::transport::POLY
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .is_some_and(|__n16_data| matches!(__n16_data, _)) =>
         {
             let _ = crate::models::transport::POLY
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .expect("checked descriptor");
             unreachable!("converted above")
         }
@@ -250,91 +250,91 @@ pub fn legacy_truth(payload: &Payload) -> Result<bool> {
         Value::ClassIdentity(_) => true,
         Value::Payload(__n16_payload_0)
             if crate::models::transport::DOMAIN
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .is_some_and(|__n16_data| matches!(__n16_data, _)) =>
         {
             let _ = crate::models::transport::DOMAIN
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .expect("checked descriptor");
             true
         }
         Value::Payload(__n16_payload_0)
             if crate::models::transport::RING
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .is_some_and(|__n16_data| matches!(__n16_data, (..))) =>
         {
             let (..) = crate::models::transport::RING
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .expect("checked descriptor");
             true
         }
         Value::Payload(__n16_payload_0)
             if crate::models::transport::AGCA_MODULE
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .is_some_and(|__n16_data| matches!(__n16_data, _)) =>
         {
             let _ = crate::models::transport::AGCA_MODULE
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .expect("checked descriptor");
             true
         }
         Value::Payload(__n16_payload_0)
             if crate::models::transport::AGCA_IDEAL
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .is_some_and(|__n16_data| matches!(__n16_data, _)) =>
         {
             let _ = crate::models::transport::AGCA_IDEAL
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .expect("checked descriptor");
             true
         }
         Value::Payload(__n16_payload_0)
             if crate::models::transport::AGCA_ELEMENT
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .is_some_and(|__n16_data| matches!(__n16_data, _)) =>
         {
             let _ = crate::models::transport::AGCA_ELEMENT
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .expect("checked descriptor");
             true
         }
         Value::Payload(__n16_payload_0)
             if crate::models::transport::DOMAIN_MATRIX
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .is_some_and(|__n16_data| matches!(__n16_data, _)) =>
         {
             let _ = crate::models::transport::DOMAIN_MATRIX
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .expect("checked descriptor");
             true
         }
         Value::Payload(__n16_payload_0)
             if crate::models::transport::GROEBNER
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .is_some_and(|__n16_data| matches!(__n16_data, _)) =>
         {
             let _ = crate::models::transport::GROEBNER
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .expect("checked descriptor");
             true
         }
         Value::Payload(__n16_payload_0)
             if crate::models::transport::ELEM
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .is_some() =>
         {
             let e = crate::models::transport::ELEM
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .expect("checked descriptor");
             !e.coef.is_zero()
         }
         Value::Payload(__n16_payload_0)
             if crate::models::transport::POLY
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .is_some() =>
         {
             let p = crate::models::transport::POLY
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .expect("checked descriptor");
             {
                 !bela_polys::densebasic::dmp_zero_p(
@@ -345,11 +345,11 @@ pub fn legacy_truth(payload: &Payload) -> Result<bool> {
         }
         Value::Payload(__n16_payload_0)
             if crate::models::transport::MATRIX_REP
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .is_some() =>
         {
             let m = crate::models::transport::MATRIX_REP
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .expect("checked descriptor");
             match &**m {
                 bela_polys::matrices::Rep::Dense(d) => d.rows != 0,
@@ -358,41 +358,41 @@ pub fn legacy_truth(payload: &Payload) -> Result<bool> {
         }
         Value::Payload(__n16_payload_0)
             if crate::models::transport::ANP
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .is_some() =>
         {
             let a = crate::models::transport::ANP
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .expect("checked descriptor");
             !a.is_zero()
         }
         Value::Payload(__n16_payload_0)
             if crate::models::transport::PUISEUX
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .is_some() =>
         {
             let p = crate::models::transport::PUISEUX
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .expect("checked descriptor");
             !p.p.is_zero()
         }
         Value::Payload(__n16_payload_0)
             if crate::models::transport::PUISEUX_RING
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .is_some_and(|__n16_data| matches!(__n16_data, _)) =>
         {
             let _ = crate::models::transport::PUISEUX_RING
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .expect("checked descriptor");
             true
         }
         Value::Payload(__n16_payload_0)
             if crate::models::transport::DENSE_POLYNOMIAL
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .is_some() =>
         {
             let p = crate::models::transport::DENSE_POLYNOMIAL
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .expect("checked descriptor");
             {
                 let core = bela_core::Context::global();
@@ -412,11 +412,11 @@ pub fn exact_fraction(payload: &Payload) -> Option<(BigInt, BigInt)> {
     match v {
         Value::Payload(__n16_payload_0)
             if crate::models::transport::ELEM
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .is_some() =>
         {
             let element = crate::models::transport::ELEM
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .expect("checked descriptor");
             match &element.coef {
                 bela_polys::domain::Coef::Int(i) => Some((i.clone(), BigInt::from(1))),
@@ -430,9 +430,7 @@ pub fn exact_fraction(payload: &Payload) -> Option<(BigInt, BigInt)> {
 
 fn gaussian(value: &Value) -> Option<(num_rational::BigRational, num_rational::BigRational)> {
     let __n16_source_83 = value;
-    let Some(element) = crate::models::transport::elem(&__n16_source_83) else {
-        return None;
-    };
+    let element = crate::models::transport::elem(__n16_source_83)?;
     match &element.coef {
         bela_polys::domain::Coef::GInt(value) => Some((
             num_rational::BigRational::from_integer(value.0.clone()),
@@ -444,8 +442,8 @@ fn gaussian(value: &Value) -> Option<(num_rational::BigRational, num_rational::B
 }
 fn gaussian_equal(a: &Value, b: &Value) -> Option<bool> {
     let (Some(a), Some(b)) = (
-        crate::models::transport::elem(&a),
-        crate::models::transport::elem(&b),
+        crate::models::transport::elem(a),
+        crate::models::transport::elem(b),
     ) else {
         return None;
     };
@@ -461,11 +459,11 @@ pub fn early_equal(a: &Value, b: &Value) -> Option<bool> {
     if ((match &(a) {
         Value::Payload(__n16_payload_0)
             if crate::models::transport::ELEM
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .is_some_and(|__n16_data| matches!(__n16_data, _)) =>
         {
             let _ = crate::models::transport::ELEM
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .expect("checked descriptor");
             true
         }
@@ -473,11 +471,11 @@ pub fn early_equal(a: &Value, b: &Value) -> Option<bool> {
     }) || (match &(b) {
         Value::Payload(__n16_payload_0)
             if crate::models::transport::ELEM
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .is_some_and(|__n16_data| matches!(__n16_data, _)) =>
         {
             let _ = crate::models::transport::ELEM
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .expect("checked descriptor");
             true
         }
@@ -495,17 +493,17 @@ pub fn early_equal(a: &Value, b: &Value) -> Option<bool> {
     match (a, b) {
         (Value::Payload(__n16_payload_0), Value::Payload(__n16_payload_1))
             if crate::models::transport::DOMAIN
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .is_some()
                 && crate::models::transport::DOMAIN
-                    .borrow(&__n16_payload_1)
+                    .borrow(__n16_payload_1)
                     .is_some() =>
         {
             let x = crate::models::transport::DOMAIN
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .expect("checked descriptor");
             let y = crate::models::transport::DOMAIN
-                .borrow(&__n16_payload_1)
+                .borrow(__n16_payload_1)
                 .expect("checked descriptor");
             Some(x == y)
         }
@@ -525,11 +523,11 @@ pub fn early_compare(op: &str, a: &Value, b: &Value) -> Option<Result<bool>> {
     if ((match &(a) {
         Value::Payload(__n16_payload_0)
             if crate::models::transport::ELEM
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .is_some_and(|__n16_data| matches!(__n16_data, _)) =>
         {
             let _ = crate::models::transport::ELEM
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .expect("checked descriptor");
             true
         }
@@ -537,11 +535,11 @@ pub fn early_compare(op: &str, a: &Value, b: &Value) -> Option<Result<bool>> {
     }) || (match &(b) {
         Value::Payload(__n16_payload_0)
             if crate::models::transport::ELEM
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .is_some_and(|__n16_data| matches!(__n16_data, _)) =>
         {
             let _ = crate::models::transport::ELEM
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .expect("checked descriptor");
             true
         }

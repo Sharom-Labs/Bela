@@ -45,7 +45,7 @@ pub fn with_integrate_hints<T>(hints: Option<IntegralHints>, f: impl FnOnce() ->
     // the hints are thread state that parallel regions must see
     super::install();
     let mut old = HINTS.with(|h| h.replace(hints));
-    let _scope = crate::unwind::OnDrop(|| drop(HINTS.with(|h| h.replace(old.take()))));
+    let _scope = crate::unwind::OnDrop(|| HINTS.with(|h| *h.borrow_mut() = old.take()));
     f()
 }
 

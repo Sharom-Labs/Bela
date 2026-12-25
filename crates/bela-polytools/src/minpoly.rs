@@ -347,6 +347,8 @@ mod tests;
 /// `Context` methods of this module (an extension trait: inherent
 /// methods cannot be added to the kernel's type from this crate).
 pub trait MinpolyContext {
+    // The operands have separate optional precomputed minimal polynomials.
+    #[allow(clippy::too_many_arguments)]
     fn minpoly_op_algebraic_element(
         &self,
         add: bool,

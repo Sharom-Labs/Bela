@@ -163,7 +163,10 @@ fn denied_below_zero(
         if let (Some(wanted), Some(found)) = (number(&c.add_(terms)), number(&there))
             && wanted.is_finite()
             && found.is_finite()
-            && !((found - wanted).norm() < 1e-9 * wanted.norm().max(1.0))
+            && (found - wanted)
+                .norm()
+                .partial_cmp(&(1e-9 * wanted.norm().max(1.0)))
+                != Some(std::cmp::Ordering::Less)
         {
             return Ok(true);
         }

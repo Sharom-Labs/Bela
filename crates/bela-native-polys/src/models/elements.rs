@@ -46,11 +46,11 @@ pub fn element_of(ctx: &Ctx<'_>, v: &Value) -> Result<Option<(Dom, Coef)>> {
         Value::Int(n) => Some((Dom::ZZ, Coef::Int(n.to_big()))),
         Value::Payload(__n16_payload_0)
             if crate::models::transport::ELEM
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .is_some() =>
         {
             let e = crate::models::transport::ELEM
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .expect("checked descriptor");
             Some((e.dom.clone(), e.coef.clone()))
         }
@@ -101,11 +101,11 @@ pub fn of_type(ctx: &Ctx<'_>, k: &Dom, v: &Value) -> Result<bool> {
         // `isinstance(v, DMP)`, the old global ring's `dtype`.
         Value::Payload(__n16_payload_0)
             if crate::models::transport::DENSE_POLYNOMIAL
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .is_some_and(|__n16_data| matches!(__n16_data, _)) =>
         {
             let _ = crate::models::transport::DENSE_POLYNOMIAL
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .expect("checked descriptor");
             matches!(k.agca(), Some(bela_polys::agca::AgcaRing::Global(_)))
         }
@@ -151,7 +151,7 @@ pub fn from_value(ctx: &Ctx<'_>, v: &Value, k: &Dom) -> Result<Option<Coef>> {
             return Ok(Some(c));
         }
     }
-    if let Some(f) = crate::models::transport::dense_polynomial(&(v)) {
+    if let Some(f) = crate::models::transport::dense_polynomial((v)) {
         return Ok(dense_in_global_ring(f, k));
     }
     Ok(match v {
@@ -309,17 +309,17 @@ pub fn convert(ctx: &Ctx<'_>, v: &Value, k: &Dom) -> Result<Coef> {
     match (v, k) {
         (Value::Payload(__n16_payload_0), k)
             if crate::models::transport::ELEM
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .is_some()
                 && {
                     let e = crate::models::transport::ELEM
-                        .borrow(&__n16_payload_0)
+                        .borrow(__n16_payload_0)
                         .expect("checked descriptor");
                     same_type(k, &e.dom)
                 } =>
         {
             let e = crate::models::transport::ELEM
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .expect("checked descriptor");
             return Ok(retag(k, e.coef.clone()));
         }

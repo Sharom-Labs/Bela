@@ -1325,6 +1325,7 @@ fn symbolic_frobenius_jet(
 /// through degree -m in q + b*beta + beta^2 + theta(beta). Multiplying
 /// the remaining operator by w^m leaves a triangular recurrence, with
 /// pivot k*(b[-m] + 2*beta[-m]) at degree k.
+#[allow(clippy::too_many_arguments)] // Operator coefficients, expansion point, and jet data.
 fn irregular_homogeneous_jet(
     c: &Context,
     p: &Expr,

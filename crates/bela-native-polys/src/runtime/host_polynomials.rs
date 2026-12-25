@@ -450,21 +450,21 @@ pub fn default_anp_value(value: &Value) -> Result<Option<Arc<crate::ops::polys::
     Ok(match value {
         Value::Payload(__n16_payload_0)
             if crate::models::transport::ANP
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .is_some() =>
         {
             let f = crate::models::transport::ANP
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .expect("checked descriptor");
             Some(f.clone())
         }
         Value::Payload(__n16_payload_0)
             if crate::models::transport::ELEM
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .is_some() =>
         {
             let element = crate::models::transport::ELEM
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .expect("checked descriptor");
             crate::ops::polys::anp::element_snapshot(&element.dom, &element.coef)
         }
@@ -488,11 +488,11 @@ pub fn default_dense_polynomial_snapshot(
     Ok(match value {
         Value::Payload(__n16_payload_0)
             if crate::models::transport::DENSE_POLYNOMIAL
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .is_some() =>
         {
             let f = crate::models::transport::DENSE_POLYNOMIAL
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .expect("checked descriptor");
             Some(f.clone())
         }
@@ -540,11 +540,11 @@ pub fn default_polynomial_record(value: &Value) -> Result<Option<bela_polytools:
     Ok(match value {
         Value::Payload(__n16_payload_0)
             if crate::models::transport::POLY
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .is_some() =>
         {
             let p = crate::models::transport::POLY
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .expect("checked descriptor");
             Some(p.poly.clone())
         }
@@ -555,11 +555,11 @@ pub fn default_puiseux_ring(value: &Value) -> Result<Option<Arc<bela_polys::ring
     Ok(match value {
         Value::Payload(__n16_payload_0)
             if crate::models::transport::PUISEUX_RING
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .is_some() =>
         {
             let r = crate::models::transport::PUISEUX_RING
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .expect("checked descriptor");
             Some(r.clone())
         }
@@ -572,11 +572,11 @@ pub fn default_puiseux_value(
     Ok(match value {
         Value::Payload(__n16_payload_0)
             if crate::models::transport::PUISEUX
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .is_some() =>
         {
             let p = crate::models::transport::PUISEUX
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .expect("checked descriptor");
             Some(p.clone())
         }
@@ -1143,11 +1143,11 @@ pub fn default_matrix_rep(v: &Value) -> Result<Option<Arc<bela_polys::matrices::
     Ok(match v {
         Value::Payload(__n16_payload_0)
             if crate::models::transport::MATRIX_REP
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .is_some() =>
         {
             let m = crate::models::transport::MATRIX_REP
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .expect("checked descriptor");
             Some(m.clone())
         }

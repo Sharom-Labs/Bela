@@ -194,7 +194,7 @@ pub(crate) fn alg_from_sympy(c: &Context, a: &Expr, k: &AlgDom) -> Option<Coef> 
 }
 
 /// The public face of the domain conversions, for the bindings.
-
+///
 /// `Context` methods of this module (an extension trait: inherent
 /// methods cannot be added to the kernel's type from this crate).
 pub trait DomainsContext {

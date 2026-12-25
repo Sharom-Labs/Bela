@@ -107,7 +107,7 @@ impl DmPowerContext for crate::Context {
             Some(r) => Dom::Poly(PolyRing::with_order(
                 r.symbols.clone(),
                 integral_ground,
-                r.order.clone(),
+                r.order,
             )),
             None => integral_ground,
         };

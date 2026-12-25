@@ -20,11 +20,11 @@ pub fn ring(c: &Ctx<'_>, v: &Value) -> Result<Option<(Arc<bela_polys::rings::Pol
     match v {
         Value::Payload(__n16_payload_0)
             if crate::models::transport::RING
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .is_some() =>
         {
             let (r, field) = crate::models::transport::RING
-                .borrow(&__n16_payload_0)
+                .borrow(__n16_payload_0)
                 .expect("checked descriptor");
             Ok(Some((r.clone(), *field)))
         }
@@ -86,21 +86,21 @@ impl CtxPolysExt for Ctx<'_> {
         match v {
             Value::Payload(__n16_payload_0)
                 if crate::models::transport::DOMAIN
-                    .borrow(&__n16_payload_0)
+                    .borrow(__n16_payload_0)
                     .is_some() =>
             {
                 let d = crate::models::transport::DOMAIN
-                    .borrow(&__n16_payload_0)
+                    .borrow(__n16_payload_0)
                     .expect("checked descriptor");
                 Ok(Some(d.clone()))
             }
             Value::Payload(__n16_payload_0)
                 if crate::models::transport::RING
-                    .borrow(&__n16_payload_0)
+                    .borrow(__n16_payload_0)
                     .is_some() =>
             {
                 let (r, field) = crate::models::transport::RING
-                    .borrow(&__n16_payload_0)
+                    .borrow(__n16_payload_0)
                     .expect("checked descriptor");
                 Ok(Some(ring_domain(r, *field)))
             }
@@ -143,11 +143,11 @@ impl CtxPolysExt for Ctx<'_> {
             // Keep intrinsic records on their original allocation-free path.
             Value::Payload(__n16_payload_0)
                 if crate::models::transport::RING
-                    .borrow(&__n16_payload_0)
+                    .borrow(__n16_payload_0)
                     .is_some() =>
             {
                 let (r, field) = crate::models::transport::RING
-                    .borrow(&__n16_payload_0)
+                    .borrow(__n16_payload_0)
                     .expect("checked descriptor");
                 Ok(Some((r.clone(), *field)))
             }
@@ -176,11 +176,11 @@ impl CtxPolysExt for Ctx<'_> {
         match v {
             Value::Payload(__n16_payload_0)
                 if crate::models::transport::DOMAIN_MATRIX
-                    .borrow(&__n16_payload_0)
+                    .borrow(__n16_payload_0)
                     .is_some() =>
             {
                 let m = crate::models::transport::DOMAIN_MATRIX
-                    .borrow(&__n16_payload_0)
+                    .borrow(__n16_payload_0)
                     .expect("checked descriptor");
                 Ok(Some(m.clone()))
             }
@@ -199,11 +199,11 @@ impl CtxPolysExt for Ctx<'_> {
         match v {
             Value::Payload(__n16_payload_0)
                 if crate::models::transport::GROEBNER
-                    .borrow(&__n16_payload_0)
+                    .borrow(__n16_payload_0)
                     .is_some() =>
             {
                 let g = crate::models::transport::GROEBNER
-                    .borrow(&__n16_payload_0)
+                    .borrow(__n16_payload_0)
                     .expect("checked descriptor");
                 Ok(Some(g.clone()))
             }
@@ -218,11 +218,11 @@ impl CtxPolysExt for Ctx<'_> {
         Ok(match v {
             Value::Payload(__n16_payload_0)
                 if crate::models::transport::POLY
-                    .borrow(&__n16_payload_0)
+                    .borrow(__n16_payload_0)
                     .is_some() =>
             {
                 let p = crate::models::transport::POLY
-                    .borrow(&__n16_payload_0)
+                    .borrow(__n16_payload_0)
                     .expect("checked descriptor");
                 Some((p.poly.clone(), p.pure))
             }
