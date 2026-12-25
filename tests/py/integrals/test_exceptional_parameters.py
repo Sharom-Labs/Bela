@@ -48,6 +48,15 @@ def test_a_factor_that_cancels_needs_no_case():
     assert all(close(value.subs(m, v), want.subs(m, v)) for v in (-1, 0, 2, 5))
 
 
+@pytest.mark.parametrize("ends", [(0, 1), (0, 2), (-1, 0), (-1, 1)])
+def test_infinite_at_a_single_value(ends):
+    value = s.integrate(1 / s.sqrt(x**2 + a), (x, *ends))
+    assert value.subs(a, 0) == s.oo
+    for p in (R(1, 3), 2):
+        lower, upper = (s.asinh(end / s.sqrt(p)) for end in ends)
+        assert close(value.subs(a, p), upper - lower)
+
+
 def test_power_of_a_factored_linear_function():
     k, z = s.symbols("k z")
     f = s.sqrt((z - 7) * (2 * x + k))

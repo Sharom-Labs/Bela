@@ -55,7 +55,7 @@ fn finite_constant(t: &Expr) -> bool {
 
 /// The infinite term of a sum with one, for an integral of a real function:
 /// `oo + I*pi`, from a logarithm left of its pole, is `oo`.
-fn infinite_part(value: Expr) -> Expr {
+pub(super) fn infinite_part(value: Expr) -> Expr {
     if let Node::Add(terms) = value.node() {
         let mut infinite = terms.iter().filter(|t| {
             matches!(
@@ -76,7 +76,7 @@ fn infinite_part(value: Expr) -> Expr {
 
 /// Whether `f` is real wherever it is finite: a pole keeps `facts` from
 /// saying that `Abs(x)/x**2` is real.
-fn real_where_finite(f: &Expr) -> bool {
+pub(super) fn real_where_finite(f: &Expr) -> bool {
     let known = facts(f);
     if known.extended_real() == Some(true) {
         return true;

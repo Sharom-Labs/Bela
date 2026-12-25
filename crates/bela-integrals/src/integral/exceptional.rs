@@ -6,8 +6,9 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 
-use super::{IntegralHints, doit::IntegralDoitContext};
-use crate::assume::facts;
+use super::IntegralHints;
+use super::doit::{IntegralDoitContext, infinite_part, real_where_finite};
+use crate::assume::{Fact, facts};
 use crate::error::Result;
 use crate::expr::{Compound, Context, Expr, Func, Node, Special};
 use crate::is_integral;
@@ -183,6 +184,17 @@ fn may_have_pole(
     Ok(false)
 }
 
+/// Whether the integrand `there`, for the value `v` of the real parameter `p`,
+/// is real between the `ends`.
+fn real_at(c: &Context, there: &Expr, ends: &Expr, p: &Expr, v: &Expr) -> Result<bool> {
+    let real = |e: &Expr| facts(e).extended_real() == Some(true);
+    let line = c.dummy(None, &[(Fact::Real, true)], None)?;
+    Ok(real(p)
+        && real(v)
+        && ends.args()[1..].iter().all(real)
+        && real_where_finite(&c.xreplace1(there, &ends.args()[0], &line)))
+}
+
 /// `value`, the integral of `f` over `limit`, with a case for each single
 /// parameter value where it is undefined and the integral has a finite value.
 pub(super) fn complete(
@@ -236,7 +248,11 @@ pub(super) fn complete(
         if crate::build::take_pending_error().is_some() || crate::undefined(&there) {
             continue;
         }
-        if may_have_pole(c, f, x, &ends.args()[1..], (&p, &v))? {
+        // An answer without cases keeps its form where the integral is infinite.
+        let real = matches!(value.node(), Node::Func(Func::Piecewise, _))
+            && real_at(c, &there, &ends, &p, &v)?;
+        let pole = may_have_pole(c, f, x, &ends.args()[1..], (&p, &v))?;
+        if pole && !real {
             continue;
         }
         let integral = c.limits_new_(Compound::Integral, &there, vec![ends], 1)?;
@@ -246,8 +262,17 @@ pub(super) fn complete(
             Ok(integral)
         };
         let failed = crate::build::take_pending_error().is_some();
+        let single = single.map(|e| if real { infinite_part(e) } else { e });
+        let without_end = |e: &Expr| {
+            real && matches!(
+                e.node(),
+                Node::Special(Special::Infinity | Special::NegativeInfinity)
+            )
+        };
         let Some(single) = single.ok().filter(|e| {
-            !failed && !crate::undefined(e) && !infinite(e) && !has_node(e, is_integral)
+            !failed
+                && (without_end(e)
+                    || !pole && !crate::undefined(e) && !infinite(e) && !has_node(e, is_integral))
         }) else {
             continue;
         };
