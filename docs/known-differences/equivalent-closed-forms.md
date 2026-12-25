@@ -79,3 +79,11 @@ satisfy the original equation only for `x >= a`. A guarded expression
 can return `nan` off its branch; that is not a residual that can be
 ordered against a numerical tolerance. Verification tests evaluate
 where the branch is defined and separately check the excluded side.
+
+## Integrating an affine function over a tetrahedron
+
+`polytope_integrate` returns a finite result for `x + 1` over the tetrahedron
+with intercepts `1.5`, `1.25`, and `2`, where SymPy returns `nan`. The
+volume is `(3/2)*(5/4)*2/6 = 5/8`; the centroid has `x = 3/8`. The
+mean of an affine function equals its value at the centroid, so the integral
+is `(5/8)*(11/8) = 55/64`, up to rounding of the floating result.

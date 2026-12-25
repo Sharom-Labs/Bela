@@ -38,6 +38,11 @@ CUBE = (
 TRI = "Polygon(Point(0, 3), Point(5, 3), Point(1, 1))"
 SQUARE = "Polygon(Point(0, 0), Point(0, 1), Point(1, 1), Point(1, 0))"
 
+AFFINE_TETRAHEDRON = (
+    "polytope_integrate([[(0, 0, 0), (1.5, 0, 0), (0, 1.25, 0), (0, 0, 2)],"
+    " [0, 2, 1], [0, 1, 3], [0, 3, 2], [1, 2, 3]], x + 1)"
+)
+
 CASES = [
     # decompose: Python int or SymPy Integer keys, in the order of the terms
     "decompose(x**2 + y)",
@@ -111,10 +116,7 @@ CASES = [
         " (S.One/4, S.One/4, S.One/4)], [0, 2, 1], [1, 3, 0], [4, 2, 3], [4, 3, 1],"
         " [0, 1, 2], [2, 4, 1], [0, 3, 2]], x**2 + y**2 + x*y + z**2)"
     ),
-    (
-        "polytope_integrate([[(0, 0, 0), (1.5, 0, 0), (0, 1.25, 0), (0, 0, 2)],"
-        " [0, 2, 1], [0, 1, 3], [0, 3, 2], [1, 2, 3]], x + 1)"
-    ),
+    AFFINE_TETRAHEDRON,
     f"main_integrate(x**2 + y**2, {TRI}.sides, hyperplane_parameters({TRI}), max_degree=1)",
     (
         f"main_integrate3d(1, {CUBE}[1:], {CUBE}[0],"
@@ -136,12 +138,13 @@ CASES = [
 ]
 
 
-def run(M, source):
+def run(M, source, *, normalized=True):
     ns = public(M)
     ns.update(public(importlib.import_module(f"{M.__name__}.integrals.intpoly")))
     ns["n"] = M.Symbol("n")
     try:
-        return show(M, eval(source, ns))
+        value = eval(source, ns)
+        return show(M, value) if normalized else value
     except NameError:
         raise
     except Exception as error:  # noqa: BLE001 - compare the error
@@ -155,4 +158,10 @@ def test_intpoly_matches_sympy(source, sympy_reference):
         lambda: run(sympy, source),
         is_error=lambda v: isinstance(v, tuple) and v[:1] == ("ERR",),
     )
-    assert_relational_display(run(sympy_bela, source), expected)
+    if source == AFFINE_TETRAHEDRON:
+        assert expected == ("S", "nan")
+        value = run(sympy_bela, source, normalized=False)
+        # Volume * affine function at the centroid = (5/8) * (11/8).
+        assert float(value) == pytest.approx(55 / 64, abs=1e-15, rel=0)
+    else:
+        assert_relational_display(run(sympy_bela, source), expected)
