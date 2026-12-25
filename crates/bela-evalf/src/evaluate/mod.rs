@@ -563,11 +563,12 @@ impl Evaluator<'_> {
                 return Ok(value);
             }
         }
+        // More digits take longer, about with the square of their number. They
+        // count before the evaluation: one alone can be too much.
+        bela_par::work::charge_with(|| (prec.clamp(0, 1 << 20) as usize / 256).pow(2));
         if prec > 256 && bela_par::work::stop_now() {
             return Err(Fail::NotImpl);
         }
-        // More digits take longer, about with the square of their number.
-        bela_par::work::charge_with(|| (prec.clamp(0, 1 << 20) as usize / 256).pow(2));
         let r = match self.evalf_table(x, prec, o) {
             Some(r) => r?,
             None => self.evalf_fallback(x, prec, o)?,
