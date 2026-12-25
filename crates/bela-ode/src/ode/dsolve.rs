@@ -3,6 +3,7 @@
 //! `sympy/solvers/deutils.py`, for a single ODE.
 #[allow(unused_imports)]
 use crate::prelude::*;
+use bela_core::interrupt::stoppable;
 
 use super::deutils::{ode_order, preprocess};
 use super::hints::{ALLHINTS, Hint, SOLVER_MAP};
@@ -2034,7 +2035,7 @@ pub fn dsolve(
     simplify_flag: bool,
     opts: &OdeOpts,
 ) -> Result<DsolveOut> {
-    dsolve_impl(c, eq, func, simplify_flag, opts, false)
+    stoppable(|| dsolve_impl(c, eq, func, simplify_flag, opts, false))?
 }
 
 /// Preserve SymPy's ordinary-series representation and explicit inverse of
@@ -2046,7 +2047,7 @@ pub fn dsolve_sympy(
     simplify_flag: bool,
     opts: &OdeOpts,
 ) -> Result<DsolveOut> {
-    dsolve_impl(c, eq, func, simplify_flag, opts, true)
+    stoppable(|| dsolve_impl(c, eq, func, simplify_flag, opts, true))?
 }
 
 /// Check the undivided equation at a prescribed value before selecting a

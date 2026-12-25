@@ -510,10 +510,15 @@ fn finite_parameter(c: &Context, e: &Expr) -> bool {
 pub trait IntegralDoitContext {
     /// `Integral.doit(**hints)`.
     fn integral_doit(&self, e: &Expr, hints: &IntegralHints) -> Result<Expr>;
+    /// [`Self::integral_doit`] within a scope that the user can stop.
+    fn integral_value(&self, e: &Expr, hints: &IntegralHints) -> Result<Expr>;
 }
 
 impl IntegralDoitContext for crate::Context {
     fn integral_doit(&self, e: &Expr, hints: &IntegralHints) -> Result<Expr> {
+        crate::interrupt::stoppable(|| self.integral_value(e, hints))?
+    }
+    fn integral_value(&self, e: &Expr, hints: &IntegralHints) -> Result<Expr> {
         crate::install();
         self.check(e)?;
         if !is_integral(e) {
