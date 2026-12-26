@@ -50,6 +50,41 @@ impl AsymptoticLeadingLogarithmsContextInternal for crate::Context {
                 let a = self.asymptotic_lterm(&arg0, x, logx, &cdir)?;
                 return self.log_(&a);
             }
+            Err(e) if exc(&e) == Exc::NotImpl && cdir.is_one() => {
+                // Even without an ordering of the exponents, a positive
+                // sum of powers lies between c_min*t^m and c_sum*t^m for
+                // 0 < t <= 1, where m is their minimum. Its logarithm
+                // differs from m*log(t) by a bounded term.
+                let Node::Add(terms) = arg.node() else {
+                    return Err(e);
+                };
+                let mut powers = Vec::with_capacity(terms.len());
+                for term in terms.iter() {
+                    let (coef, power) =
+                        self.as_independent(term, std::slice::from_ref(x), Some(false));
+                    if positive(&coef) != Some(true) || finite(&coef) != Some(true) {
+                        return Err(e);
+                    }
+                    if power.is_one() {
+                        powers.push(self.zero());
+                    } else {
+                        let (base, exp) = self.as_base_exp_strict(&power);
+                        if base != *x || has(&exp, x) || facts(&exp).real() != Some(true) {
+                            return Err(e);
+                        }
+                        powers.push(exp);
+                    }
+                }
+                let min = self.func_r(Func::Min, powers)?;
+                if negative(&min) != Some(true) && positive(&min) != Some(true) {
+                    return Err(e);
+                }
+                let log = match logx {
+                    Some(l) => l.clone(),
+                    None => self.log_(x)?,
+                };
+                return self.mul_r(vec![min, log]);
+            }
             Err(e) => return Err(e),
         };
         if has(&c, &t) {

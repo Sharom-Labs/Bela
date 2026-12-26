@@ -88,3 +88,10 @@ def test_li_series_at_one():
         assert str(below) == "EulerGamma + log(-x) + x/2 - x**2/24 + O(x**3)"
         approx = complex(below.removeO().subs(x, s.Rational(-1, 1000)).evalf(30))
         assert abs(approx - complex(mpmath.li(mpmath.mpf("0.999")))) < 1e-8
+
+
+def test_log_of_positive_sum_does_not_guess_the_dominating_power():
+    n, a, b = s.symbols("n a b", positive=True)
+    result = s.limit(s.log(n**a + 3 * n**b) / s.log(n), n, s.oo)
+    for first, second in ((2, 3), (3, 2), (2, 2)):
+        assert result.subs({a: first, b: second}) == max(first, second)
