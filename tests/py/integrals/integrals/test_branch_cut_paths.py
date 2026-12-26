@@ -5,7 +5,7 @@ import cmath
 import math
 
 import pytest
-from sympy_bela.sympy import I, Integral, exp, integrate, log, pi, sqrt, symbols
+from sympy_bela.sympy import I, Integral, acoth, exp, integrate, log, pi, sqrt, symbols
 
 x = symbols("x")
 CASES = [
@@ -37,3 +37,10 @@ def test_right_or_unevaluated(integrand, end, expected):
 )
 def test_logarithm_of_a_phase(exponent, start, end, expected):
     assert integrate(log(exp(exponent)), (x, start, end)) == expected
+
+
+@pytest.mark.parametrize("a,b,expected", [(0, 1, log(2) - I * pi / 2), (-1, 1, 0)])
+def test_acoth_uses_one_sided_values_at_its_zero_argument(a, b, expected):
+    # On 0 < x < 1, acoth(x) = atanh(x) - i*pi/2. Its value at
+    # zero is on the opposite side and does not belong to that integral.
+    assert integrate(acoth(x), (x, a, b)) == expected

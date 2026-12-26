@@ -950,6 +950,11 @@ impl IntervalContextInternal for crate::Context {
                 Node::Func(Func::Atanh | Func::Acoth, _) => {
                     zeros.push(self.sub_(u, &one));
                     zeros.push(self.add2_(u, &one));
+                    if matches!(n.node(), Node::Func(Func::Acoth, _)) {
+                        // The two real approaches to zero are on opposite
+                        // sides of the cut after the reciprocal in acoth.
+                        zeros.push(u.clone());
+                    }
                 }
                 _ => {}
             }

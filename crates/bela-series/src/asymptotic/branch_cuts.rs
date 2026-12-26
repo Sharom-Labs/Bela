@@ -309,7 +309,7 @@ pub fn cut_crossings(c: &Context, e: &Expr, x: &Expr) -> Result<Vec<Expr>> {
 }
 
 /// Whether a special function in `e` has an argument on its branch cut at
-/// `x = at`, which it reaches from outside the real axis.
+/// `x = at`, where substitution may differ from the one-sided value.
 pub fn reaches_cut(c: &Context, e: &Expr, x: &Expr, at: &Expr) -> Result<bool> {
     if infinite(at) != Some(false) {
         return Ok(false);
@@ -319,6 +319,13 @@ pub fn reaches_cut(c: &Context, e: &Expr, x: &Expr, at: &Expr) -> Result<bool> {
         let Node::Func(f, args) = n.node() else {
             continue;
         };
+        // acoth's value at zero is its left limit on the real axis.
+        if *f == Func::Acoth
+            && has(&args[0], x)
+            && facts(&c.subs1(&args[0], x, at)?).zero() != Some(false)
+        {
+            return Ok(true);
+        }
         if !has_cut(*f) || !has(&n, x) {
             continue;
         }
