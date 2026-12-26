@@ -401,7 +401,11 @@ impl RewriteContextInternal for crate::Context {
             },
             (F::Ei, _, Some(F::Si | F::Ci | F::Shi | F::Chi)) => {
                 let s = self.a2(&self.sf1(F::Shi, z), &self.sf1(F::Chi, z));
-                if crate::assume::facts(z).negative() == Some(true) {
+                // Chi includes the winding on an explicitly lifted sheet.
+                // Only remove its jump for the ordinary negative-real Ei.
+                if crate::assume::facts(z).negative() == Some(true)
+                    && self.extract_branch_factor(z, true).1.is_zero()
+                {
                     self.sub_(&s, &self.i_pi())
                 } else {
                     s

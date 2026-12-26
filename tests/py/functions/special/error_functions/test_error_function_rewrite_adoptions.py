@@ -49,3 +49,14 @@ def test_ei_li_rewrite_keeps_logarithm_sheet(imag):
         expected = acb(1, imag).ei()
         actual = acb(str(s.re(f)), str(s.im(f)))
         assert abs(actual - expected) < arb("1e-48")
+
+
+def test_ei_rewrite_preserves_the_lift_at_the_negative_axis():
+    p = s.Symbol("p", positive=True)
+    with m.workdps(80):
+        for turn in (-1, 1, 3):
+            lifted = s.Ei(p * s.exp_polar(turn * s.I * s.pi)).rewrite(s.Si)
+            for point in (s.S.Half, s.Integer(2)):
+                expected = m.ei(-m.mpf(str(point.evalf(80)))) + turn * m.j * m.pi
+                actual = numerical_value(lifted.subs(p, point))
+                assert abs(actual - expected) < m.mpf("1e-65")
