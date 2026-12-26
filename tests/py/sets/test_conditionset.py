@@ -106,3 +106,11 @@ def test_deprecations_warn(src):
         with pytest.warns(DeprecationWarning) as record:
             eval(src, ns)
         assert len(record) == 1
+
+
+def test_false_condition_does_not_specialize_irrelevant_base():
+    s = sympy_bela
+    x, a = s.symbols("x a")
+    condition = s.ConditionSet(x, a >= 0, s.Interval(-s.sqrt(a), s.sqrt(a)))
+    assert condition.subs(a, -1) == s.S.EmptySet
+    assert condition.subs(a, 4) == s.Interval(-2, 2)

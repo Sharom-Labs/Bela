@@ -7,7 +7,7 @@ use std::rc::Rc;
 use super::binder::{self, Binder, Replaced};
 use super::{State, Symbols};
 use crate::Result;
-use crate::expr::{Context, Expr, Node};
+use crate::expr::{Compound, Context, Expr, Node, Special};
 
 impl State {
     /// `old -> new` as binders see it. A product substitutes the opposites
@@ -67,6 +67,14 @@ impl Context {
             }
             let before = binder.at(e.args(), part.place);
             let after = self.subs_rec(before, old, new, st)?;
+            // The condition is visited before the base. A false predicate
+            // makes the set empty regardless of how the base specializes.
+            if matches!(e.node(), Node::Compound(Compound::ConditionSet, _))
+                && matches!(part.place, binder::Place::Arg(1))
+                && matches!(after.node(), Node::Special(Special::False))
+            {
+                return Ok(Some(self.empty_set()));
+            }
             if !crate::build::same_form(&after, before) {
                 changes.push((part.place, after));
             }

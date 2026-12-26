@@ -216,9 +216,9 @@ impl UnionContextInternal for crate::Context {
         let left = ia.lo && is_true(&self.set_contains(b, &ia.start)?) && fin(&ia.start);
         let right = ia.ro && is_true(&self.set_contains(b, &ia.end)?) && fin(&ia.end);
         if left || right {
-            let lo = ia.lo && !self.set_in(b, &ia.start)?;
-            let ro = ia.ro && !self.set_in(b, &ia.end)?;
-            let new_a = self.interval(&ia.start, &ia.end, lo, ro)?;
+            // Close only the endpoints with proved membership. An unknown
+            // endpoint remains represented by the other set in the union.
+            let new_a = self.interval(&ia.start, &ia.end, ia.lo && !left, ia.ro && !right)?;
             return Ok(Some(vec![new_a, b.clone()]));
         }
         Ok(None)

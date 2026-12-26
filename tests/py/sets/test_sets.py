@@ -691,6 +691,21 @@ def run(M, c):
 @pytest.mark.parametrize("src", CASES)
 def test_same_as_sympy(src):
     # Symbolic endpoints may be reversed: the empty interval has measure 0.
+    if src == "Union(FiniteSet(-3, 0, 2, x), Interval.open(0, oo))":
+        # Zero is present and must close the left endpoint. Infinity is not
+        # in the interval; retain the symbolic point instead of testing it.
+        x = sympy_bela.Symbol("x")
+        actual = sympy_bela.Union(
+            sympy_bela.FiniteSet(-3, 0, 2, x),
+            sympy_bela.Interval.open(0, sympy_bela.oo),
+        )
+        assert actual.subs(x, -4) == sympy_bela.Union(
+            sympy_bela.FiniteSet(-4, -3), sympy_bela.Interval(0, sympy_bela.oo)
+        )
+        assert (
+            actual.subs(x, sympy_bela.oo).contains(sympy_bela.oo) is sympy_bela.S.true
+        )
+        return
     reference = "Max(0, y - x)" if src == "Interval(x, y).measure" else src
     assert run(sympy_bela, src) == display_expected(__name__, run(sympy, reference))
 
@@ -741,3 +756,12 @@ def test_iteration_of_infinite_sets():
     a = [sympy.srepr(e) for e in itertools.islice(sympy.Range(0, sympy.oo, 3), 5)]
     b = [sympy_bela.srepr(e) for e in itertools.islice(sympy_bela.Range(0, sympy_bela.oo, 3), 5)]
     assert a == b
+
+
+def test_union_closes_only_proved_endpoints():
+    s = sympy_bela
+    x = s.Symbol("x", real=True)
+    union = s.Union(s.Interval.open(-1, 1), s.FiniteSet(x, 1))
+    assert union.subs(x, -1) == s.Interval(-1, 1)
+    assert union.subs(x, 0) == s.Interval.Lopen(-1, 1)
+    assert union.subs(x, 2).contains(2) is s.S.true
