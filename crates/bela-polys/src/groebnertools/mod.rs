@@ -59,10 +59,12 @@ pub fn groebner(seq: &[SPoly], ring: &Arc<PolyRing>, method: Method) -> PResult<
     } else {
         (ring.clone(), None)
     };
-    let seq = seq
+    let mut seq = seq
         .iter()
         .map(|s| s.set_ring(&work))
         .collect::<PResult<Vec<_>>>()?;
+    // Zero generators have no leading monomial and do not affect the ideal.
+    seq.retain(|p| !p.is_zero());
     let g = match method {
         Method::Buchberger => buchberger(&seq, &work)?,
         Method::F5B => f5b(&seq, &work)?,

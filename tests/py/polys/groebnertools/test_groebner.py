@@ -65,3 +65,10 @@ def test_ring_groebner(seed):
         assert str(r_gt.groebner_lcm(rf[0], rf[1])) == str(
             s_gt.groebner_lcm(sf[0], sf[1])
         )
+
+
+@pytest.mark.parametrize("method", ["buchberger", "f5b"])
+def test_zero_polynomials_do_not_change_the_generated_ideal(method):
+    ring, x, _ = r_ring("x,y", sympy_bela.QQ)
+    assert r_gt.groebner([ring.zero, x, ring.zero], ring, method=method) == [x]
+    assert r_gt.groebner([ring.zero], ring, method=method) == []
