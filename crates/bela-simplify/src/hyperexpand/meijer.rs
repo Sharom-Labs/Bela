@@ -379,9 +379,24 @@ impl HyperexpandMeijerContext for crate::Context {
         let p = func.an.len() + func.ap.len();
         let q = func.bm.len() + func.bq.len();
         let zero = self.zero();
-        // `(re(m.nu) < -1) is not False` holds for any SymPy boolean.
+        // In the balanced case the two radial expansions need not agree on
+        // the unit circle. Only use the boundary continuation when the
+        // continuity condition Re(nu) < -1 is established.
         let connected = self.hx_lt(&zero, &delta)?
-            || (delta.is_zero() && p == q && self.polar_lift_(z0) == self.polar_lift_(&self.one()));
+            || (delta.is_zero()
+                && p == q
+                && self.polar_lift_(z0) == self.polar_lift_(&self.one())
+                && {
+                    let sum = |first: &[Expr], second: &[Expr]| {
+                        self.add_(first.iter().chain(second).cloned().collect())
+                    };
+                    let nu = self.sub_(&sum(&func0.bm, &func0.bq), &sum(&func0.an, &func0.ap));
+                    self.hx_bool(self.relational(
+                        Compound::StrictLessThan,
+                        &self.func(Func::Re, &[nu])?,
+                        &self.int(-1),
+                    ))? == Some(true)
+                });
         if connected {
             // The condition delta > 0 means that the convergence region is
             // connected. Any expression we find can be continued analytically

@@ -58,4 +58,22 @@ def run(M, c):
 
 @pytest.mark.parametrize("src", CASES)
 def test_same_as_sympy(src):
-    assert run(sympy_bela, src) == run(sympy, src)
+    if src in {
+        "hyperexpand(meijerg([], [1], [0], [], S.One))",
+        "hyperexpand(meijerg([1], [], [], [0], S.One))",
+    }:
+        # The two branches of each step disagree at the unit boundary;
+        # neither one-sided expansion determines the value there.
+        assert run(sympy_bela, src) == run(
+            sympy_bela, src.removeprefix("hyperexpand(")[:-1]
+        )
+    else:
+        assert run(sympy_bela, src) == run(sympy, src)
+
+
+def test_noncontinuous_meijer_boundary_stays_unevaluated():
+    s = sympy_bela
+    # For real z < 1 the expansion is (pi * (1 - z))**(-1/2),
+    # unbounded as z rises to one; the exterior zero does not extend there.
+    boundary = s.meijerg([[], [s.S.Half]], [[0], []], 1)
+    assert s.hyperexpand(boundary) == boundary
