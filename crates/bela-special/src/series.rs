@@ -209,9 +209,7 @@ impl SeriesContextInternal for crate::Context {
             return self.bessel_leading_term(e, f, args, x, logx, cdir);
         }
         if f == F::SingularityFunction {
-            return self
-                .singularity_series(args, x, logx, cdir, false)
-                .map(Some);
+            return self.singularity_series(args, x, logx, cdir, None).map(Some);
         }
         if matches!(f, F::Digamma | F::Trigamma) {
             // polygamma(k, z).as_leading_term(x)
@@ -418,7 +416,9 @@ impl SeriesContextInternal for crate::Context {
             return self.elliptic_nseries(f, args, x, n, logx);
         }
         if f == F::SingularityFunction {
-            return self.singularity_series(args, x, logx, cdir, true).map(Some);
+            return self
+                .singularity_series(args, x, logx, cdir, Some(n))
+                .map(Some);
         }
         let z = &args[0];
         let nser = |r: &Expr| self.eval_nseries(r, x, n, logx, &self.zero());

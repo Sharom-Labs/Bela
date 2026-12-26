@@ -35,3 +35,10 @@ def test_singularity(src):
     # docs/known-differences/definite-integrals-jump-between-the-ends.md
     expected = verified_sympy_bugs.replaced(("test_singularity", src), expected, actual)
     assert actual == expected
+
+
+def test_singularity_series_truncates_at_requested_order():
+    s = sympy_bela
+    x = s.Symbol("x", real=True)
+    active = s.SingularityFunction(x, -1, 2)
+    assert (x**2 + active).nseries(x, n=6).removeO().expand() == 1 + 2*x + 2*x**2

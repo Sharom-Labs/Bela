@@ -38,15 +38,14 @@ pub trait SingularityContextInternal {
     /// truth value of the relational.
     fn singularity_negative(&self, n: &Expr) -> Result<bool>;
     /// `SingularityFunction._eval_as_leading_term` (`series` false) and
-    /// `_eval_nseries` (which, as SymPy's, expands `(z - a)**n` to the
-    /// order `n`, the exponent).
+    /// `_eval_nseries` (expand `(z - a)**n` to the requested order).
     fn singularity_series(
         &self,
         args: &[Expr],
         x: &Expr,
         logx: Logx,
         cdir: &Expr,
-        series: bool,
+        order: Option<&Expr>,
     ) -> Result<Expr>;
     /// `DiracDelta(*args)` or `Heaviside(arg, H0)` rewritten as a
     /// `SingularityFunction` (`e` the function, `args` its rewritten
@@ -162,7 +161,7 @@ impl SingularityContextInternal for crate::Context {
         x: &Expr,
         logx: Logx,
         cdir: &Expr,
-        series: bool,
+        order: Option<&Expr>,
     ) -> Result<Expr> {
         let (z, a, n) = (&args[0], &args[1], &args[2]);
         let za = self.sub_(z, a);
@@ -179,8 +178,8 @@ impl SingularityContextInternal for crate::Context {
             });
         }
         if fs.positive() == Some(true) {
-            if series {
-                return self.eval_nseries(&self.pow_(&za, n), x, n, logx, cdir);
+            if let Some(order) = order {
+                return self.eval_nseries(&self.pow_(&za, n), x, order, logx, cdir);
             }
             return Ok(self.pow_(&shift, n));
         }
