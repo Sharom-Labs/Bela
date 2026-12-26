@@ -69,10 +69,6 @@ pub struct RootsRaw {
     pub degree: i64,
 }
 
-fn unsupported(m: &str) -> Error {
-    Error::Unsupported(m.into())
-}
-
 /// Python's exact-length coefficient unpacking in the closed root formulas.
 fn unpack_coeffs<const N: usize>(cs: &[Expr]) -> Result<&[Expr; N]> {
     cs.try_into().map_err(|_| Error::Unpack {

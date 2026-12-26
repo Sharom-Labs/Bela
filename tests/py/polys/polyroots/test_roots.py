@@ -1,9 +1,9 @@
 """``roots`` against SymPy's: the same roots in the same order, with the
 same multiplicities."""
 
-import sympy_bela.sympy as sympy_bela
 import pytest
 import sympy
+import sympy_bela.sympy as sympy_bela
 from module_namespace import public
 from quartic_display_adoptions import ROOTS_SOURCE, assert_roots_adoption, roots_display
 
@@ -204,3 +204,15 @@ def test_same_as_sympy(src, sympy_reference):
         assert_roots_adoption(got)
     else:
         assert got == expected
+
+
+def test_sparse_parameter_powers_require_a_consistent_root_scale():
+    s = sympy_bela
+    x, y = s.symbols("x y")
+    polynomial = y**3 - x * y + x**3
+    roots = s.roots(polynomial, y)
+    assert sum(roots.values()) == 3
+    for parameter in (2, 3, -2):
+        for answer in roots:
+            value = complex(answer.subs(x, parameter).evalf(25))
+            assert abs(value**3 - parameter * value + parameter**3) < 1e-11

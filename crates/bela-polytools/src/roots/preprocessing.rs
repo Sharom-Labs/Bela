@@ -79,44 +79,29 @@ impl RootsPreprocessingContextInternal for crate::Context {
                 let mut gens: Vec<Expr> = poly.gens[1..].to_vec();
                 let base = strips[0].clone();
                 for (gn, strip) in poly.gens[1..].to_vec().iter().zip(&strips[1..]) {
-                    let mut strip = strip.clone();
-                    let mut reverse = false;
-                    if strip[0] < *strip.last().unwrap() {
-                        strip.reverse();
-                        reverse = true;
+                    // Specializing this coefficient generator to 1 requires
+                    // one monomial scale for *every* term. A decreasing strip
+                    // of exponents is not necessarily the reverse of the main
+                    // strip: sparse powers need not be symmetrically spaced.
+                    let diff = |a, b| i128::from(a) - i128::from(b);
+                    let dx = diff(base[0], *base.last().unwrap());
+                    let dy = diff(strip[0], *strip.last().unwrap());
+                    if dx == 0 || dy == 0 || dy % dx != 0 {
+                        continue;
                     }
-                    let mut ratio: Option<i64> = None;
-                    let mut ok = true;
-                    for (a, b) in base.iter().zip(&strip) {
-                        if *a == 0 && *b == 0 {
-                            continue;
-                        } else if *a == 0 || *b == 0 || b % a != 0 {
-                            ok = false;
-                            break;
-                        }
-                        let r = b.div_euclid(*a);
-                        match ratio {
-                            None => ratio = Some(r),
-                            Some(x) if x != r => {
-                                ok = false;
-                                break;
-                            }
-                            _ => {}
-                        }
-                    }
-                    if ok {
-                        let Some(mut ratio) = ratio else {
-                            return Err(unsupported("preprocess_roots with an empty strip"));
-                        };
-                        if reverse {
-                            ratio = -ratio;
-                        }
+                    let ratio = dy / dx;
+                    if base
+                        .iter()
+                        .zip(strip)
+                        .all(|(&a, &b)| diff(b, strip[0]) == ratio * diff(a, base[0]))
+                        && let Ok(scale) = i64::try_from(-ratio)
+                    {
                         let i = poly.gens.iter().position(|g| g == gn).unwrap();
                         poly = match self.poly_eval(&poly, i, &self.one())? {
                             Ok(p) => p,
                             Err(_) => unreachable!("a multivariate poly"),
                         };
-                        coeff = self.r_mul(&coeff, &self.r_pow_i(gn, -ratio));
+                        coeff = self.r_mul(&coeff, &self.r_pow_i(gn, scale));
                         gens.retain(|g| g != gn);
                     }
                 }
