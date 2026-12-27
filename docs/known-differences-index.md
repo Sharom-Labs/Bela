@@ -109,6 +109,7 @@ and leave existing names and legacy anchors unchanged.
 - <a id="float-substitution-loses-digits-near-orthogonal-polynomial-roots"></a>[Float substitution loses digits near orthogonal polynomial roots](known-differences/float-substitution-loses-digits-near-orthogonal-polynomial-roots.md)
 - <a id="floating-secant-cancellation-invents-pole-adjacent-solve-roots"></a>[Root candidates near a floating-point secant pole](known-differences/floating-secant-cancellation-invents-pole-adjacent-solve-roots.md)
 - <a id="formal-power-series-contradict-their-function"></a>[Formal power series contradict their function](known-differences/formal-power-series-contradict-their-function.md)
+- <a id="formal-puiseux-coefficients-keep-the-unshifted-variable"></a>[Formal Puiseux coefficients can keep the unshifted variable](known-differences/formal-puiseux-coefficients-keep-the-unshifted-variable.md)
 - <a id="fourier-transforms-assume-a-positive-frequency"></a>[Fourier transforms can assume a positive frequency](known-differences/fourier-transforms-assume-a-positive-frequency.md)
 - <a id="fractional-part-limits-erase-a-nonzero-constant-floor"></a>[Fractional-part limits erase a nonzero constant floor](known-differences/fractional-part-limits-erase-a-nonzero-constant-floor.md)
 - <a id="fresnels-of-a-large-argument-wrong-from-the-11th-digit"></a>[Large-argument accuracy of `fresnels(2.0e10)`](known-differences/fresnels-of-a-large-argument-wrong-from-the-11th-digit.md)

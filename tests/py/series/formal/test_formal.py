@@ -58,3 +58,26 @@ def test_same_as_sympy(expr, sympy_reference):
         sympy_reference.expected(case, lambda: json.dumps(run(sympy, expr)))
     )
     assert got == expected
+
+
+@pytest.mark.parametrize(
+    ("name", "point", "direction"),
+    [("acosh", 1, "+"), ("asin", -1, "+"), ("acos", 1, "-"), ("exp", 2, "+")],
+)
+def test_puiseux_terms_use_the_local_coordinate(name, point, direction):
+    import mpmath
+
+    s = sympy_bela
+    x = s.Symbol("x")
+    f = getattr(s, name)(x)
+    if name == "exp":
+        f *= s.sqrt(x - point)
+    result = s.fps(f, x, point, dir=direction).truncate(3).removeO()
+    with mpmath.workdps(30):
+        t = mpmath.mpf("0.01")
+        z = point + t if direction == "+" else point - t
+        expected = getattr(mpmath, name)(z)
+        if name == "exp":
+            expected *= mpmath.sqrt(t)
+        actual = result.subs(x, s.Rational(str(z))).evalf(25)
+        assert abs(mpmath.mpf(str(actual)) - expected) < t**3

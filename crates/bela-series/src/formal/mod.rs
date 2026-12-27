@@ -334,7 +334,7 @@ impl FormalContextInternal for crate::Context {
                 return Ok(None);
             };
             return Ok(Some((
-                r.0,
+                self.subs(&r.0, x, &inv)?,
                 self.subs(&r.1, x, &inv)?,
                 self.subs(&r.2, x, &inv)?,
             )));
@@ -358,7 +358,9 @@ impl FormalContextInternal for crate::Context {
                 return Ok(None);
             };
             return Ok(Some((
-                r.0,
+                // For a Puiseux germ, a coefficient sequence can still
+                // carry a fractional power of the local variable.
+                self.subs(&r.0, x, &back)?,
                 self.subs(&r.1, x, &back)?,
                 self.subs(&r.2, x, &back)?,
             )));
