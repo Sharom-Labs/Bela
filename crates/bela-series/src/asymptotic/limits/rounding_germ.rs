@@ -46,10 +46,13 @@ pub(super) fn replace(
                 n
             }))
         };
-        if facts(&mid).real() != Some(true)
-            || facts(&c.subs1(arg, x, &near)?).real() != Some(true)
-            || c.asymptotic_is_meromorphic(arg, x, at)? != Some(true)
-        {
+        let ray = c.subs1(arg, x, &near)?;
+        if facts(&mid).real() != Some(true) || facts(&ray).real() != Some(true) {
+            return Ok(None);
+        }
+        let analytic = c.asymptotic_is_meromorphic(arg, x, at)? == Some(true);
+        if !analytic && !continuous_algebraic(c, arg, x, at, &near)? {
+            undecided = true;
             return Ok(None);
         }
         match facts(&mid).integer() {
@@ -57,7 +60,10 @@ pub(super) fn replace(
                 let round = if *f == Func::Ceiling { *f } else { Func::Floor };
                 some(c.func_r(round, vec![mid])?)
             }
-            Some(true) => match leading_sign(c, arg, x, at, left)? {
+            Some(true) => match match ray_sign(c, &ray, &mid)? {
+                None if analytic => leading_sign(c, arg, x, at, left)?,
+                sign => sign,
+            } {
                 Some(sign) => some(match (*f, sign) {
                     (Func::Ceiling, 1) => c.add2_(&mid, &c.one()),
                     (Func::Floor | Func::Frac, -1) => c.sub_r(&mid, &c.one())?,
@@ -75,6 +81,54 @@ pub(super) fn replace(
         }
     })?;
     Ok((!undecided).then_some(value))
+}
+
+/// Real powers of nonnegative bases and absolute values can be continuous
+/// without being meromorphic. Do not infer continuity across a pole or a
+/// complex cut merely because substitution gives a finite value there.
+fn continuous_algebraic(c: &Context, arg: &Expr, x: &Expr, at: &Expr, near: &Expr) -> Result<bool> {
+    let nodes = crate::traverse::post_order(std::slice::from_ref(arg));
+    if nodes.len() > 64 {
+        return Ok(false);
+    }
+    for n in nodes {
+        if n == *x {
+            continue;
+        }
+        if !has(&n, x) {
+            if finite(&n) != Some(true) {
+                return Ok(false);
+            }
+            continue;
+        }
+        match n.node() {
+            Node::Add(_) | Node::Mul(_) | Node::Func(Func::Abs, _) => (),
+            Node::Pow([base, exponent]) if exponent.as_number().is_some() => {
+                let center = c.subs1(base, x, at)?;
+                if !(positive(exponent) == Some(true) || zero(&center) == Some(false)) {
+                    return Ok(false);
+                }
+                if !matches!(exponent.as_number(), Some(Number::Integer(_)))
+                    && (facts(&center).nonnegative() != Some(true)
+                        || facts(&c.subs1(base, x, near)?).nonnegative() != Some(true))
+                {
+                    return Ok(false);
+                }
+            }
+            _ => return Ok(false),
+        }
+    }
+    Ok(true)
+}
+
+fn ray_sign(c: &Context, ray: &Expr, mid: &Expr) -> Result<Option<i8>> {
+    let delta = c.sub_r(ray, mid)?;
+    Ok(match (zero(&delta), positive(&delta), negative(&delta)) {
+        (Some(true), _, _) => Some(0),
+        (_, Some(true), _) => Some(1),
+        (_, _, Some(true)) => Some(-1),
+        _ => None,
+    })
 }
 
 fn has_rounding(e: &Expr) -> bool {

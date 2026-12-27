@@ -34,3 +34,12 @@ def test_powers_use_the_punctured_rounding_germ(expression, point, left, right):
     x = s.Symbol("x")
     assert s.limit(expression(x), x, point, dir="-") == left
     assert s.limit(expression(x), x, point, dir="+") == right
+
+
+@pytest.mark.parametrize("direction", ["-", "+"])
+def test_floor_power_uses_a_continuous_nonanalytic_germ(direction):
+    x = s.Symbol("x")
+    t = -x if direction == "-" else x
+    # On the requested side both arguments lie in (-1, 0).
+    for argument in (-s.sqrt(t), -s.Abs(x)):
+        assert s.limit(2 ** s.floor(argument), x, 0, dir=direction) == s.S.Half
