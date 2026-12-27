@@ -62,6 +62,7 @@ and leave existing names and legacy anchors unchanged.
 - <a id="count-roots-rejects-a-complex-point"></a>[`count_roots` rejects a complex point](known-differences/count-roots-rejects-a-complex-point.md)
 - <a id="covariant-derivatives-depend-on-temporary-function-cache-state"></a>[Covariant derivatives depend on temporary-function cache state](known-differences/covariant-derivatives-depend-on-temporary-function-cache-state.md)
 - <a id="decompose-misses-nonmonic-integer-components"></a>[`decompose` misses nonmonic integer components](known-differences/decompose-misses-nonmonic-integer-components.md)
+- <a id="definite-fractional-powers-can-use-one-branch-across-zero"></a>[Definite fractional powers can use one branch across zero](known-differences/definite-fractional-powers-can-use-one-branch-across-zero.md)
 - <a id="definite-integrals-are-undefined-at-single-parameter-values"></a>[Definite integrals are undefined at single parameter values](known-differences/definite-integrals-are-undefined-at-single-parameter-values.md)
 - <a id="definite-integrals-cross-a-pole-between-symbolic-limits"></a>[Definite integrals cross a pole between symbolic limits](known-differences/definite-integrals-cross-a-pole-between-symbolic-limits.md)
 - <a id="definite-integrals-fail-at-complex-parameters"></a>[Definite integrals raise a TypeError at complex parameter values](known-differences/definite-integrals-fail-at-complex-parameters.md)

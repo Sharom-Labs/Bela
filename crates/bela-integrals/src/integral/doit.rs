@@ -122,6 +122,22 @@ fn differs_across_zero(f: &Expr, anti: &Expr, x: &Expr) -> bool {
     branched || absolute(anti) && !absolute(f)
 }
 
+/// A noninteger power whose base vanishes at zero can use different
+/// principal values on the two sides. In particular, a primitive
+/// verified on one side need not represent the integrand on the other.
+fn power_branch_at_zero(c: &Context, e: &Expr, x: &Expr) -> Result<bool> {
+    for n in post_order(std::slice::from_ref(e)) {
+        if let Node::Pow([base, power]) = n.node()
+            && has(base, x)
+            && facts(power).integer() != Some(true)
+            && facts(&c.subs1(base, x, &c.zero())?).zero() == Some(true)
+        {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
 fn value_err(m: &str) -> Error {
     Error::InvalidArgument(m.into())
 }
@@ -1134,33 +1150,43 @@ fn by_antiderivatives(c: &Context, function: Expr, search: &Search<'_>) -> Resul
             && let zero = c.zero()
             && (c.is_lt(a, &zero) == Some(true) && c.is_lt(&zero, &b) == Some(true)
                 || c.is_lt(&b, &zero) == Some(true) && c.is_lt(&zero, a) == Some(true))
-            && differs_across_zero(&function, &antideriv, x)
         {
-            let mut sides = vec![];
-            for (p, q) in [(a, &zero), (&zero, &b)] {
-                let limits = c.tuple(&[x.clone(), p.clone(), q.clone()])?;
-                // A new variable, so that its sign can be assumed.
-                let t = c.dummy(None, &[], None)?;
-                let side = c.limits_new_(kind, &function, vec![limits], 1)?;
-                let side = c.xreplace1(&side, x, &t);
-                sides.push(if is_integral(&side) {
-                    c.integral_doit(&side, hints)?
-                } else {
-                    side
-                });
-            }
-            if !post_order(&sides).iter().any(is_integral) {
-                function = if real_where_finite(&function) {
-                    infinite_part(c.add_(sides))
-                } else {
-                    let sides = sides.into_iter();
-                    c.add_(
-                        sides
-                            .map(|side| infinite_where_real(c, &function, x, side))
-                            .collect(),
-                    )
-                };
-                continue;
+            let power_branch =
+                power_branch_at_zero(c, &function, x)? || power_branch_at_zero(c, &antideriv, x)?;
+            if power_branch || differs_across_zero(&function, &antideriv, x) {
+                let mut sides = vec![];
+                for (p, q) in [(a, &zero), (&zero, &b)] {
+                    let limits = c.tuple(&[x.clone(), p.clone(), q.clone()])?;
+                    // A new variable, so that its sign can be assumed.
+                    let t = c.dummy(None, &[], None)?;
+                    let side = c.limits_new_(kind, &function, vec![limits], 1)?;
+                    let side = c.xreplace1(&side, x, &t);
+                    sides.push(if is_integral(&side) {
+                        c.integral_doit(&side, hints)?
+                    } else {
+                        side
+                    });
+                }
+                if !post_order(&sides).iter().any(is_integral) {
+                    function = if real_where_finite(&function) {
+                        infinite_part(c.add_(sides))
+                    } else {
+                        let sides = sides.into_iter();
+                        c.add_(
+                            sides
+                                .map(|side| infinite_where_real(c, &function, x, side))
+                                .collect(),
+                        )
+                    };
+                    continue;
+                }
+                if power_branch {
+                    // Do not fall through to a primitive on an unproved
+                    // common branch when either half could not be done.
+                    undone.push(xab.clone());
+                    function = c.limits_new_(kind, &function, vec![xab.clone()], 1)?;
+                    continue;
+                }
             }
         }
         if let Some(a) = &a

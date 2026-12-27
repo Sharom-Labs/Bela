@@ -64,3 +64,22 @@ def test_log_times_trig_at_zero_uses_the_principal_branch(trig, scale, frequency
     assert complex(integrate(f, (x, a, b)).evalf(20)) == pytest.approx(
         complex(expected), rel=1e-12
     )
+
+
+@pytest.mark.parametrize("power, wave, a, b", [(2, "sin", -1, 1), (1, "cos", 2, -1)])
+@pytest.mark.slow
+def test_fractional_power_is_integrated_on_both_sides_of_zero(power, wave, a, b):
+    import mpmath
+    import sympy_bela.sympy as s
+
+    base = x**2 if power == 2 else -x
+    integrand = base ** s.Rational(1, 3) * getattr(s, wave)(x)
+    with mpmath.workdps(25):
+        third = mpmath.mpf(1) / 3
+        trig = getattr(mpmath, wave)
+        expected = mpmath.quad(
+            lambda t: (t**2 if power == 2 else -t) ** third * trig(t), [a, 0, b]
+        )
+    assert complex(integrate(integrand, (x, a, b)).evalf(20)) == pytest.approx(
+        complex(expected), abs=1e-12
+    )
