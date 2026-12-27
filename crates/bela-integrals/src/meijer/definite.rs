@@ -396,6 +396,12 @@ impl MeijerDefiniteContext for crate::Context {
         } else {
             if *b == oo {
                 for split in super::rewrite::splitting_points(self, &f, x)? {
+                    // This split is on the real integration axis. An affine
+                    // argument can vanish off that axis; its complex zero
+                    // cannot be ordered with the lower endpoint.
+                    if facts(&split).extended_real() == Some(false) {
+                        continue;
+                    }
                     let ge = self.relational(
                         crate::expr::Compound::GreaterThan,
                         &self.sub_(a, &split),

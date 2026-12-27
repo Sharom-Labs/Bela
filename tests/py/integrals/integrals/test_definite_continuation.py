@@ -125,3 +125,21 @@ def test_extension_options_are_reserved_without_changing_integration(method):
         integrate((x, 0, 3), bela={"rubi": True})
     with pytest.raises(TypeError, match="mapping"):
         integrate((x, 0, 3), bela=True)
+
+
+@pytest.mark.parametrize("kind", ["pole", "square", "damped"])
+def test_real_improper_path_does_not_order_off_axis_splitting_points(kind):
+    base = x + s.I
+    if kind == "pole":
+        value = s.integrate(1 / base, (x, 1, s.oo))
+        assert value.as_real_imag()[0] == s.oo
+        return
+    f = base**-2 if kind == "square" else s.exp(-x) / base
+    expected = (1 - 1j) / 2 if kind == "square" else quad(
+        lambda t: mpmath.exp(-t) / (t + 1j), 1, mpmath.inf
+    )
+    assert complex(s.integrate(f, (x, 1, s.oo)).evalf(20)) == pytest.approx(
+        complex(expected), abs=1e-14
+    )
+
+

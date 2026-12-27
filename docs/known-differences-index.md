@@ -51,6 +51,7 @@ and leave existing names and legacy anchors unchanged.
 - <a id="collect-splits-a-complex-exponential"></a>[collect turns a complex exponential into the wrong square root](known-differences/collect-splits-a-complex-exponential.md)
 - <a id="combine-kronecker-rejects-ordinary-matrix-summands"></a>[`combine_kronecker` rejects ordinary matrix summands](known-differences/combine-kronecker-rejects-ordinary-matrix-summands.md)
 - <a id="combsimp-loses-coupled-rising-factorial-specializations"></a>[Combinatorial simplification loses coupled rising-factorial specializations](known-differences/combsimp-loses-coupled-rising-factorial-specializations.md)
+- <a id="complex-splitting-points-cannot-order-real-improper-bounds"></a>[Complex splitting points cannot order real improper bounds](known-differences/complex-splitting-points-cannot-order-real-improper-bounds.md)
 - <a id="concave-polygon-enclosure-can-miss-boundary-crossings"></a>[Concave polygon enclosure can miss boundary crossings](known-differences/concave-polygon-enclosure-can-miss-boundary-crossings.md)
 - <a id="confluent-hyperexpand-loses-the-common-complex-branch"></a>[Confluent hypergeometric expansions lose a common complex branch](known-differences/confluent-hyperexpand-loses-the-common-complex-branch.md)
 - <a id="conjugates-move-into-functions-on-their-branch-cuts"></a>[Conjugates move into functions on their branch cuts](known-differences/conjugates-move-into-functions-on-their-branch-cuts.md)
