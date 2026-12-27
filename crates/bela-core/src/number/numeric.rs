@@ -18,9 +18,8 @@ pub fn complex_value(e: &Expr) -> Option<Complex64> {
     value(e, false)
 }
 
-/// `Expr.__complex__` where [`complex_value`] has no value: `self.evalf()`,
-/// then `complex(float(re), float(im))` of its real and imaginary parts
-/// (`complex(erf(zoo))` is `nan+nanj`). `None` for `TypeError`.
+/// A numerical probe using the estimates returned by `evalf`. Callers need
+/// their own tolerance; this is not the public `complex()` conversion.
 pub fn complex_value_evalf(c: &crate::expr::Context, e: &Expr) -> Option<Complex64> {
     complex_value_evalf_bounded(c, e, usize::MAX)
 }
@@ -42,7 +41,6 @@ pub fn complex_value_evalf_bounded(
         return None;
     }
     let (re, im) = c.as_real_imag(&v, true, None)?;
-    let [re, im] = resolve_evalf_components(e, [&re, &im])?;
     let float = |p: &Expr| match p.node() {
         Node::Number(n) => Some(n.to_f64()),
         Node::Special(Special::NaN) => Some(f64::NAN),
