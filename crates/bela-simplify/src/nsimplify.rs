@@ -415,6 +415,14 @@ pub(crate) trait NsimplifyContextInternal {
         constants: &[(String, Mpf)],
         bprec: i64,
     ) -> std::result::Result<Expr, RealFail>;
+    /// `expr` with the rational degree of an orthogonal polynomial already in
+    /// place where a symbolic one would reflect the argument: `(-1)**n` does
+    /// that for an integer degree only.
+    fn exact_orthogonal_degrees(
+        &self,
+        expr: &Expr,
+        rationals: &crate::hash::ExprMap<Expr>,
+    ) -> Result<Expr>;
     /// `_real_to_rational(expr, tolerance, rational_conversion)`.
     fn real_to_rational(&self, expr: &Expr, tolerance: Option<f64>, exact: bool) -> Result<Expr>;
 }
@@ -496,6 +504,39 @@ impl NsimplifyContextInternal for crate::Context {
         }
         Ok(expr)
     }
+    fn exact_orthogonal_degrees(
+        &self,
+        expr: &Expr,
+        rationals: &crate::hash::ExprMap<Expr>,
+    ) -> Result<Expr> {
+        let mut out = expr.clone();
+        // Each step removes a Float degree.
+        while let Some((from, to)) = post_order(std::slice::from_ref(&out)).iter().find_map(|e| {
+            let Node::Func(
+                f @ (Func::Jacobi
+                | Func::Gegenbauer
+                | Func::ChebyshevU
+                | Func::Legendre
+                | Func::Hermite
+                | Func::HermiteProb),
+                args,
+            ) = e.node()
+            else {
+                return None;
+            };
+            let degree = rationals.get(&args[0])?;
+            (facts(degree).integer() == Some(false) && self.could_extract_minus_sign(args.last()?))
+                .then(|| {
+                    let mut args = args.to_vec();
+                    args[0] = degree.clone();
+                    (e.clone(), (*f, args))
+                })
+        }) {
+            let to = self.func(to.0, &to.1)?;
+            out = self.xreplace1(&out, &from, &to);
+        }
+        Ok(out)
+    }
     fn real_to_rational(&self, expr: &Expr, tolerance: Option<f64>, exact: bool) -> Result<Expr> {
         let reduce_num = match tolerance {
             Some(t) if t < 1.0 => {
@@ -575,6 +616,7 @@ impl NsimplifyContextInternal for crate::Context {
         // _real_to_rational uses subs(..., simultaneous=True), not a
         // literal xreplace. The symbolic placeholders can trigger eval
         // before their rational values are installed (e.g. T_n(0)).
+        let expr = &self.exact_orthogonal_degrees(expr, &reps)?;
         let mut atoms: Vec<_> = reps.keys().cloned().collect();
         crate::order::ordered(&mut atoms);
         let pairs: Vec<_> = atoms

@@ -1,12 +1,4 @@
 {
-  "jacobi(n, a, b, -x)": {
-    "old": "Mul(Pow(Integer(-1), Symbol('n')), jacobi(Symbol('n'), Symbol('b'), Symbol('a'), Symbol('x'))) | (-1)**n*jacobi(n, b, a, x)",
-    "expected": "jacobi(Symbol('n'), Symbol('a'), Symbol('b'), Mul(Integer(-1), Symbol('x'))) | jacobi(n, a, b, -x)"
-  },
-  "jacobi(-2.1, a, b, x)": {
-    "old": "ERR ValueError: Cannot generate Jacobi polynomial of index -2.10000000000000",
-    "expected": "jacobi(Float('-2.1000000000000001', precision=53), Symbol('a'), Symbol('b'), Symbol('x')) | jacobi(-2.1, a, b, x)"
-  },
   "jacobi(Rational(5, 2), a, b, x)": {
     "old": "Add(Mul(Rational(1, 8), Pow(Symbol('a'), Integer(2))), Mul(Integer(-1), Rational(1, 4), Symbol('a'), Symbol('b')), Mul(Integer(-1), Rational(1, 8), Symbol('a')), Mul(Rational(1, 8), Pow(Symbol('b'), Integer(2))), Mul(Integer(-1), Rational(1, 8), Symbol('b')), Mul(Pow(Symbol('x'), Integer(2)), Add(Mul(Rational(1, 8), Pow(Symbol('a'), Integer(2))), Mul(Rational(1, 4), Symbol('a'), Symbol('b')), Mul(Rational(7, 8), Symbol('a')), Mul(Rational(1, 8), Pow(Symbol('b'), Integer(2))), Mul(Rational(7, 8), Symbol('b')), Rational(3, 2))), Mul(Symbol('x'), Add(Mul(Rational(1, 4), Pow(Symbol('a'), Integer(2))), Mul(Rational(3, 4), Symbol('a')), Mul(Integer(-1), Rational(1, 4), Pow(Symbol('b'), Integer(2))), Mul(Integer(-1), Rational(3, 4), Symbol('b')))), Rational(-1, 2)) | a**2/8 - a*b/4 - a/8 + b**2/8 - b/8 + x**2*(a**2/8 + a*b/4 + 7*a/8 + b**2/8 + 7*b/8 + 3/2) + x*(a**2/4 + 3*a/4 - b**2/4 - 3*b/4) - 1/2",
     "expected": "jacobi(Rational(5, 2), Symbol('a'), Symbol('b'), Symbol('x')) | jacobi(5/2, a, b, x)"
@@ -18,30 +10,6 @@
   "gegenbauer(2.5, a, x)": {
     "old": "Add(Mul(Integer(-1), Symbol('a')), Mul(Pow(Symbol('x'), Integer(2)), Add(Mul(Integer(2), Pow(Symbol('a'), Integer(2))), Mul(Integer(2), Symbol('a'))))) | -a + x**2*(2*a**2 + 2*a)",
     "expected": "gegenbauer(Float('2.5', precision=53), Symbol('a'), Symbol('x')) | gegenbauer(2.5, a, x)"
-  },
-  "gegenbauer(n, a, -x)": {
-    "old": "Mul(Pow(Integer(-1), Symbol('n')), gegenbauer(Symbol('n'), Symbol('a'), Symbol('x'))) | (-1)**n*gegenbauer(n, a, x)",
-    "expected": "gegenbauer(Symbol('n'), Symbol('a'), Mul(Integer(-1), Symbol('x'))) | gegenbauer(n, a, -x)"
-  },
-  "chebyshevu(n, -x)": {
-    "old": "Mul(Pow(Integer(-1), Symbol('n')), chebyshevu(Symbol('n'), Symbol('x'))) | (-1)**n*chebyshevu(n, x)",
-    "expected": "chebyshevu(Symbol('n'), Mul(Integer(-1), Symbol('x'))) | chebyshevu(n, -x)"
-  },
-  "legendre(n, -x)": {
-    "old": "Mul(Pow(Integer(-1), Symbol('n')), legendre(Symbol('n'), Symbol('x'))) | (-1)**n*legendre(n, x)",
-    "expected": "legendre(Symbol('n'), Mul(Integer(-1), Symbol('x'))) | legendre(n, -x)"
-  },
-  "hermite(n, -x)": {
-    "old": "Mul(Pow(Integer(-1), Symbol('n')), hermite(Symbol('n'), Symbol('x'))) | (-1)**n*hermite(n, x)",
-    "expected": "hermite(Symbol('n'), Mul(Integer(-1), Symbol('x'))) | hermite(n, -x)"
-  },
-  "hermite_prob(n, -x)": {
-    "old": "Mul(Pow(Integer(-1), Symbol('n')), hermite_prob(Symbol('n'), Symbol('x'))) | (-1)**n*hermite_prob(n, x)",
-    "expected": "hermite_prob(Symbol('n'), Mul(Integer(-1), Symbol('x'))) | hermite_prob(n, -x)"
-  },
-  "assoc_laguerre(-2.1, alpha, x)": {
-    "old": "ERR ValueError: The index n must be nonnegative integer (got -2.10000000000000)",
-    "expected": "assoc_laguerre(Float('-2.1000000000000001', precision=53), Symbol('alpha'), Symbol('x')) | assoc_laguerre(-2.1, alpha, x)"
   },
   "assoc_laguerre(2.5, a, x)": {
     "old": "Add(Mul(Rational(1, 2), Pow(Symbol('a'), Integer(2))), Mul(Rational(3, 2), Symbol('a')), Mul(Rational(1, 2), Pow(Symbol('x'), Integer(2))), Mul(Symbol('x'), Add(Mul(Integer(-1), Symbol('a')), Integer(-2))), Integer(1)) | a**2/2 + 3*a/2 + x**2/2 + x*(-a - 2) + 1",
@@ -63,20 +31,8 @@
     "old": "Integer(0) | 0",
     "expected": "Float('-0.57735026918962573', precision=53) | -0.577350269189626"
   },
-  "jacobi(n, a, b, -2*x)": {
-    "old": "Mul(Pow(Integer(-1), Symbol('n')), jacobi(Symbol('n'), Symbol('b'), Symbol('a'), Mul(Integer(2), Symbol('x')))) | (-1)**n*jacobi(n, b, a, 2*x)",
-    "expected": "jacobi(Symbol('n'), Symbol('a'), Symbol('b'), Mul(Integer(-1), Integer(2), Symbol('x'))) | jacobi(n, a, b, -2*x)"
-  },
-  "hermite(n, -1)": {
-    "old": "Mul(Pow(Integer(-1), Symbol('n')), hermite(Symbol('n'), Integer(1))) | (-1)**n*hermite(n, 1)",
-    "expected": "hermite(Symbol('n'), Integer(-1)) | hermite(n, -1)"
-  },
   "assoc_laguerre(I, alpha, oo)": {
     "old": "ERR TypeError: Invalid comparison of non-real I",
     "expected": "assoc_laguerre(I, Symbol('alpha'), oo) | assoc_laguerre(I, alpha, oo)"
-  },
-  "jacobi(n, a, b, x).subs(x, -y)": {
-    "old": "Mul(Pow(Integer(-1), Symbol('n')), jacobi(Symbol('n'), Symbol('b'), Symbol('a'), Symbol('y'))) | (-1)**n*jacobi(n, b, a, y)",
-    "expected": "jacobi(Symbol('n'), Symbol('a'), Symbol('b'), Mul(Integer(-1), Symbol('y'))) | jacobi(n, a, b, -y)"
   }
 }

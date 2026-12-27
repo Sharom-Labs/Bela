@@ -379,9 +379,10 @@ impl PolynomialsContextInternal for crate::Context {
         self.dummy(Some("x"), &[], None).expect("a dummy")
     }
     fn eval_jacobi(&self, n: &Expr, a: &Expr, b: &Expr, x: &Expr) -> Result<Option<Expr>> {
-        if is_number_class(n) && continuation::needed(n) {
+        if is_number_class(n) && continuation::needed(n) && facts(n).negative() != Some(true) {
             // The polynomial generator converts the degree to an integer.
-            // Leave fractional degrees for the numerical continuation.
+            // Leave fractional degrees for the numerical continuation; it
+            // refuses negative ones.
             return Ok(None);
         }
         let half = self.half();
@@ -424,7 +425,7 @@ impl PolynomialsContextInternal for crate::Context {
             return Ok(Some(self.o_mul(&t, &l)));
         }
         if !is_number_class(n) {
-            if facts(n).integer() == Some(true) && self.could_extract_minus_sign(x) {
+            if facts(n).integer() != Some(false) && self.could_extract_minus_sign(x) {
                 let j = self.o_f(Func::Jacobi, &[n, b, a, &self.neg_(x)]);
                 return Ok(Some(self.o_mul(&self.o_sign(n), &j)));
             }
@@ -460,7 +461,7 @@ impl PolynomialsContextInternal for crate::Context {
         let half = self.half();
         let pi = self.special(Special::Pi);
         let gamma = |e: &Expr| self.o_f(Func::Gamma, &[e]);
-        if facts(n).negative() == Some(true) {
+        if facts(n).negative() == Some(true) && !continuation::needed(n) {
             return Ok(Some(self.zero()));
         }
         if *a == half {
@@ -493,7 +494,7 @@ impl PolynomialsContextInternal for crate::Context {
                 let d = self.o_mul(&gamma(&two_a), &gamma(&self.o_add(n, &one)));
                 return Ok(Some(self.div_(&t, &d)));
             }
-            if facts(n).integer() == Some(true) && self.could_extract_minus_sign(x) {
+            if facts(n).integer() != Some(false) && self.could_extract_minus_sign(x) {
                 let g = self.o_f(Func::Gegenbauer, &[n, a, &self.neg_(x)]);
                 return Ok(Some(self.o_mul(&self.o_sign(n), &g)));
             }
@@ -558,7 +559,7 @@ impl PolynomialsContextInternal for crate::Context {
     fn eval_chebyshevu(&self, n: &Expr, x: &Expr) -> Result<Option<Expr>> {
         let two = self.int(2);
         if !is_number_class(n) {
-            if facts(n).integer() == Some(true) && self.could_extract_minus_sign(x) {
+            if facts(n).integer() != Some(false) && self.could_extract_minus_sign(x) {
                 let u = self.o_f(Func::ChebyshevU, &[n, &self.neg_(x)]);
                 return Ok(Some(self.o_mul(&self.o_sign(n), &u)));
             }
@@ -625,7 +626,7 @@ impl PolynomialsContextInternal for crate::Context {
             {
                 return Ok(None);
             }
-            if facts(n).integer() == Some(true) && self.could_extract_minus_sign(x) {
+            if facts(n).integer() != Some(false) && self.could_extract_minus_sign(x) {
                 let l = self.o_f(Func::Legendre, &[n, &self.neg_(x)]);
                 return Ok(Some(self.o_mul(&self.o_sign(n), &l)));
             }
@@ -737,7 +738,7 @@ impl PolynomialsContextInternal for crate::Context {
             Func::Hermite
         };
         if !is_number_class(n) {
-            if facts(n).integer() == Some(true) && self.could_extract_minus_sign(x) {
+            if facts(n).integer() != Some(false) && self.could_extract_minus_sign(x) {
                 let h = self.o_f(f, &[n, &self.neg_(x)]);
                 return Ok(Some(self.o_mul(&self.o_sign(n), &h)));
             }
@@ -821,7 +822,7 @@ impl PolynomialsContextInternal for crate::Context {
         self.ortho_at_order(OrthoKind::Laguerre, n, x)
     }
     fn eval_assoc_laguerre(&self, n: &Expr, alpha: &Expr, x: &Expr) -> Result<Option<Expr>> {
-        if continuation::needed(n) {
+        if continuation::needed(n) && !(is_number_class(n) && facts(n).negative() == Some(true)) {
             return Ok(continuation::laguerre(self, n, alpha, x));
         }
         if facts(alpha).zero() == Some(true) {

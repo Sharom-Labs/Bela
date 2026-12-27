@@ -14,8 +14,8 @@ from module_namespace import public
 
 SHARED_ADOPTIONS = load_adoptions("shared_kernel_alias_adoptions.json")
 
-# These stored SymPy values truncate a noninteger order, fail to construct
-# it, or apply polynomial reflection without proving the order is integral.
+# These stored SymPy values truncate a noninteger order or fail to construct
+# it.
 # Independent continuation values are checked in test_orthopoly_evalf.py.
 NONINTEGER_DEGREE_ADOPTIONS = json.loads(
     Path(__file__).with_name("data").joinpath("noninteger_degree_adoptions.json").read_text()

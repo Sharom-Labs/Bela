@@ -95,7 +95,12 @@ CONTINUATION_CASES = {
     for d in DEGREES
     for p in POINTS
     for digits in (15, 40)
-    if (f.startswith(("gegenbauer(", "jacobi(")) and d in TRUNCATED_DEGREES)
+    if (
+        f.startswith(("gegenbauer(", "jacobi("))
+        and d in TRUNCATED_DEGREES
+        # A negative index of Jacobi is an error.
+        and not (f.startswith("jacobi(") and d == "Rational(-1, 2)")
+    )
     or (
         f.startswith(("legendre(", "hermite(", "gegenbauer(", "jacobi(", "chebyshevu("))
         and d in REFLECTED_DEGREES
@@ -277,3 +282,13 @@ def test_noninteger_degree_uses_analytic_continuation(
         z = mpmath.mpf(point[0]) / point[1]
         expected = getattr(mpmath, name)(n, *parameters, z)
     assert complex(result.evalf(20)) == pytest.approx(complex(expected), rel=1e-11)
+
+
+@pytest.mark.parametrize("name", ["legendre", "hermite", "hermite_prob", "chebyshevu"])
+def test_reflection_needs_a_degree_that_may_be_an_integer(name):
+    s = sympy_bela
+    n, x = s.symbols("n x")
+    f = getattr(s, name)
+    assert f(n, -x) == (-1) ** n * f(n, x)
+    noninteger = s.Symbol("n", integer=False)
+    assert f(noninteger, -x).args == (noninteger, -x)

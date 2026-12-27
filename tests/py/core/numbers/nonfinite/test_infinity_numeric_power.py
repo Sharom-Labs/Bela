@@ -30,11 +30,8 @@ def test_infinity_nonreal_numerical_power(multiplier, operation):
     assert run(sympy_bela) == run(sympy), (multiplier, operation)
 
 
-def test_limit_with_float_order_and_nonreal_exponent():
-    def run(module):
-        x = module.Symbol("x")
-        return module.srepr(
-            module.limit(x ** module.hermite(module.Float("1e-20"), -1), x, module.oo)
-        )
-
-    assert run(sympy_bela) == run(sympy)
+def test_limit_with_float_order_and_negative_argument():
+    # H_n(-1) is real for a real degree and tends to 1 with the degree to 0.
+    s = sympy_bela
+    x = s.Symbol("x")
+    assert s.limit(x ** s.hermite(s.Float("1e-20"), -1), x, s.oo) == s.oo

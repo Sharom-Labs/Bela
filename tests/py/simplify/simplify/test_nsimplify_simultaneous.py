@@ -30,6 +30,11 @@ def test_rationalization_evaluates_through_symbolic_order(family, argument, rati
         x = sympy_bela.Symbol("x")
         assert not got.atoms(sympy_bela.Float)
         assert_principal_value(got.subs(x, 1), sympy_bela.cos(sympy_bela.pi / 10))
+    elif argument == -1:
+        # (-1)**n reflects a polynomial only. H_(1/10)(-1) is real, and
+        # U_(1/10) and P_(1/10) are unbounded at -1.
+        x = sympy_bela.Symbol("x")
+        assert got == x * getattr(sympy_bela, family)(sympy_bela.Rational(1, 10), -1)
     else:
         assert sympy_bela.srepr(got) == sympy.srepr(run(sympy)), (family, argument, rational)
 
@@ -62,5 +67,11 @@ def test_float_rationalization_symbolic_stage(source):
         # At x=-cosh(t), cos(order*(pi-I*t)) has real and imaginary
         # components tending to -infinity: order is in (3, 7/2).
         assert got.evalf(25) == -sympy_bela.oo - sympy_bela.oo * sympy_bela.I
+    elif source.startswith("limit(hermite("):
+        # H_(1/10)(-1) is about 0.5681, not a multiple of (-1)**(1/10).
+        assert got == sympy_bela.oo
+    elif source.startswith("nsimplify(x**hermite("):
+        s = sympy_bela
+        assert got == s.Symbol("x") ** s.hermite(s.Rational(1, 10**20), -1)
     else:
         assert sympy_bela.srepr(got) == sympy.srepr(run(sympy)), source
