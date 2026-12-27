@@ -156,6 +156,7 @@ and leave existing names and legacy anchors unchanged.
 - <a id="meijer-g-antiderivatives-that-treat-x-as-a-polar-number"></a>[Meijer-G antiderivatives that treat `x` as a polar number](known-differences/meijer-g-antiderivatives-that-treat-x-as-a-polar-number.md)
 - <a id="meijer-g-antiderivatives-wrong-inside-their-own-region-with-no-piece-to-keep"></a>[Meijer G antiderivatives whose branches do not differentiate to the integrand](known-differences/meijer-g-antiderivatives-wrong-inside-their-own-region-with-no-piece-to-keep.md)
 - <a id="meijer-g-at-unity-can-evaluate-to-nan"></a>[A finite Meijer G at unity can evaluate to `nan`](known-differences/meijer-g-at-unity-can-evaluate-to-nan.md)
+- <a id="meijer-g-at-unity-uses-one-side-of-a-jump"></a>[A Meijer G at unity can take the value of one side of a jump](known-differences/meijer-g-at-unity-uses-one-side-of-a-jump.md)
 - <a id="mellin-conditions-drop-the-argument-bound"></a>[Conditions of definite integrals drop the bound on an argument](known-differences/mellin-conditions-drop-the-argument-bound.md)
 - <a id="mellin-transform-crashes-when-convergence-strips-cannot-be-ordered"></a>[`_mellin_transform` crashes when convergence strips cannot be ordered](known-differences/mellin-transform-crashes-when-convergence-strips-cannot-be-ordered.md)
 - <a id="mixed-partial-derivatives-through-compound-arguments-are-wrong"></a>[Mixed partial derivatives through compound arguments](known-differences/mixed-partial-derivatives-through-compound-arguments-are-wrong.md)
@@ -183,6 +184,7 @@ and leave existing names and legacy anchors unchanged.
 - <a id="piecewise-affine-equality-loses-infinity-branch"></a>[Piecewise affine equality loses its branch at infinity](known-differences/piecewise-affine-equality-loses-infinity-branch.md)
 - <a id="piecewise-limits-discard-unknown-or-isolated-equality-branches"></a>[Piecewise limits discard unknown or isolated equality branches](known-differences/piecewise-limits-discard-unknown-or-isolated-equality-branches.md)
 - <a id="polycyclic-constructive-membership-can-cycle-instead-of-dividing-exponents"></a>[Polycyclic constructive membership can cycle instead of dividing exponents](known-differences/polycyclic-constructive-membership-can-cycle-instead-of-dividing-exponents.md)
+- <a id="polynomial-roots-strip-a-parameter-without-a-common-scale"></a>[Polynomial roots strip a parameter that is not a common scale](known-differences/polynomial-roots-strip-a-parameter-without-a-common-scale.md)
 - <a id="powers-combine-across-the-branch-cut"></a>[Powers combine across the branch cut](known-differences/powers-combine-across-the-branch-cut.md)
 - <a id="powers-of-rounded-expressions-ignore-one-sided-jumps"></a>[Powers of rounded expressions can ignore one-sided jumps](known-differences/powers-of-rounded-expressions-ignore-one-sided-jumps.md)
 - <a id="printing-under-evaluatefalse-shows-231"></a>[Printing under `evaluate(False)` shows `2/3**1`](known-differences/printing-under-evaluatefalse-shows-231.md)
@@ -277,6 +279,7 @@ and leave existing names and legacy anchors unchanged.
 - <a id="upstream-report-candidates"></a>[Integration witnesses with independent derivative checks](known-differences/upstream-report-candidates.md)
 - <a id="upstream-reported-correction-adopted-by-bela"></a>[Upstream-reported correction adopted by bela](known-differences/upstream-reported-correction-adopted-by-bela.md)
 - <a id="zero-quantum-matrix-is-scalar"></a>[The zero quantum matrix is scalar](known-differences/zero-quantum-matrix-is-scalar.md)
+- <a id="zeta-of-a-very-large-order-raises"></a>[The zeta function of a very large order raises an error](known-differences/zeta-of-a-very-large-order-raises.md)
 - <a id="zoo-equality-treats-undefined-argument-as-unequal"></a>[Equality with complex infinity is decided before specialization](known-differences/zoo-equality-treats-undefined-argument-as-unequal.md)
 
 ## Legacy numbered anchors

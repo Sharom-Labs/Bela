@@ -380,8 +380,9 @@ impl HyperexpandMeijerContext for crate::Context {
         let q = func.bm.len() + func.bq.len();
         let zero = self.zero();
         // In the balanced case the two radial expansions need not agree on
-        // the unit circle. Only use the boundary continuation when the
-        // continuity condition Re(nu) < -1 is established.
+        // the unit circle. Do not use the boundary continuation where the
+        // continuity condition Re(nu) < -1 is known to fail. With symbolic
+        // parameters the formula is the generic one.
         let connected = self.hx_lt(&zero, &delta)?
             || (delta.is_zero()
                 && p == q
@@ -395,7 +396,7 @@ impl HyperexpandMeijerContext for crate::Context {
                         Compound::StrictLessThan,
                         &self.func(Func::Re, &[nu])?,
                         &self.int(-1),
-                    ))? == Some(true)
+                    ))? != Some(false)
                 });
         if connected {
             // The condition delta > 0 means that the convergence region is
