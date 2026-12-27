@@ -397,3 +397,29 @@ def test_complex_conversion_preserves_an_exact_axis(side):
     value = complex(z)
     assert value.real == 0
     assert value.imag == pytest.approx(side * 2.0 ** (1 / 3), rel=1e-14)
+
+
+def test_complex_conversion_accepts_a_part_that_only_rounding_leaves():
+    x = Symbol("x")
+    # x = 2*cos(2*pi*k/9), in radicals of conjugate complex numbers.
+    roots = sorted(complex(root).real for root in solve(x**3 - 3 * x + 1, x))
+    expected = sorted(2 * mpmath.cospi(mpmath.mpf(2 * k) / 9) for k in (1, 2, 4))
+    assert roots == pytest.approx([float(v) for v in expected], abs=1e-14)
+    # Everything cancels.
+    assert abs(complex(cos(1) ** 2 + sin(1) ** 2 - 1)) < 1e-90
+    assert abs(complex(Integral(cos(x), (x, 0, pi)))) < 1e-90
+    value = complex(Float("0.1") * exp(I) + Float("0.1") * exp(-I))
+    assert value.real == pytest.approx(0.2 * float(mpmath.cos(1)), rel=1e-14)
+
+
+@pytest.mark.parametrize("scale", [1, Rational(1, 10**30)])
+def test_complex_conversion_refuses_an_open_side_of_a_cut(scale):
+    # Nothing proves the sum of the logarithms real: it is log(5).
+    z = scale * sqrt(-5 - log(2 + I) - log(2 - I))
+    try:
+        value = complex(z)
+    except TypeError:
+        return
+    true = float(scale) * float(mpmath.sqrt(5 + mpmath.log(5)))
+    assert abs(value.real) < 1e-14 * true
+    assert abs(value.imag) == pytest.approx(true, rel=1e-13)

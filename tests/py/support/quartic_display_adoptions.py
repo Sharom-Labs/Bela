@@ -40,8 +40,13 @@ def roots_display(*, legacy=False):
 
     def imaginary_radical(sign):
         minus = "Integer(-1), " if sign < 0 else ""
+        first = f"Mul(Integer(-1), Integer(2), {u})"
+        second = f"Mul({minus}Integer(2), {inner})"
+        if not legacy:
+            # `inner` is known to be real, which orders it first.
+            first, second = second, first
         return _half_root(
-            f"Mul(Integer(-1), Integer(2), {u}), Mul({minus}Integer(2), {inner}), "
+            f"{first}, {second}, "
             f"Mul(Integer(-1), Rational(2, 3), Pow({z}, Rational(-1, 3)))"
         )
 

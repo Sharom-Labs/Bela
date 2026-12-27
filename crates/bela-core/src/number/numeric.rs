@@ -51,45 +51,83 @@ pub fn complex_value_evalf_bounded(
     Some(Complex64::new(float(&re)?, float(&im)?))
 }
 
-/// A one-bit evalf component is only a bound. Convert it to zero only if
-/// the original expression has an exactly zero component on that axis.
+/// `parts` of the evaluated `original`, for a conversion to primitive numbers.
+/// A component without digits is only a bound: a zero that rounding hides, or
+/// a value whose side of a cut stayed open. It is replaced by zero where the
+/// original is exactly zero on that axis, and stands where the bound cannot
+/// matter: beside a known component it is below the last digit of, or because
+/// it goes down with the precision. `None` when a component is unknown.
 pub fn resolve_evalf_components(original: &Expr, parts: [&Expr; 2]) -> Option<[Expr; 2]> {
-    let unknown =
-        parts.map(|part| matches!(part.as_number(), Some(Number::Float(f)) if f.prec() <= 1));
-    if !unknown.contains(&true) {
+    let bound = |part: &Expr| match part.as_number() {
+        Some(n @ Number::Float(f)) if f.prec() <= 1 => Some(n.to_f64().abs()),
+        _ => None,
+    };
+    let bounds = parts.map(bound);
+    if bounds == [None, None] {
         return Some(parts.map(Clone::clone));
     }
     if original.has_opaque() || crate::build::deferred_error_pending() {
         return None;
     }
-    let nodes = post_order(std::slice::from_ref(original));
+    let lost = bounds.map(|b| b.is_some());
+    if exactly_zero(original, lost) {
+        return Some([0, 1].map(|i| {
+            if lost[i] {
+                original.context().zero()
+            } else {
+                parts[i].clone()
+            }
+        }));
+    }
+    let own = parts.map(Clone::clone);
+    let negligible = |lost: usize| match (bounds[lost], bounds[1 - lost]) {
+        (None, _) => true,
+        (Some(b), None) => {
+            let known = parts[1 - lost]
+                .as_number()
+                .map_or(0.0, |n| n.to_f64().abs());
+            b <= known * f64::EPSILON
+        }
+        (Some(_), Some(_)) => false,
+    };
+    if negligible(0) && negligible(1) {
+        return Some(own);
+    }
+    // Terms that cancel leave as much as the working precision does; the open
+    // side of a cut leaves the whole value at any precision.
+    const MORE_DIGITS: i64 = 130;
+    const AT_LEAST: f64 = 1e-15;
+    let options = crate::build::evalf::EvalfOptions {
+        maxn: MORE_DIGITS,
+        ..Default::default()
+    };
+    let c = original.context();
+    let again = c.evalf(original, 15, &options).ok()?;
+    let (re, im) = c.as_real_imag(&again, true, None)?;
+    let vanishes = |lost: usize, now: &Expr| match bounds[lost] {
+        None => true,
+        Some(before) => now.is_zero() || bound(now).is_some_and(|now| now <= before * AT_LEAST),
+    };
+    (vanishes(0, &re) && vanishes(1, &im)).then_some(own)
+}
+
+/// Whether the small exact expression `e` is proved zero on all `axes` (the
+/// real and the imaginary one).
+fn exactly_zero(e: &Expr, axes: [bool; 2]) -> bool {
+    let nodes = post_order(std::slice::from_ref(e));
     if nodes.len() > 64
         || nodes
             .iter()
             .any(|e| matches!(e.as_number(), Some(Number::Float(_))))
     {
-        return None;
+        return false;
     }
-    let c = original.context();
-    let (exact, used) = bela_par::work::limited(16_384, || c.as_real_imag(original, true, None));
+    let (exact, used) = bela_par::work::limited(16_384, || e.context().as_real_imag(e, true, None));
     if used.is_none() {
         let _ = crate::build::take_pending_error();
-        return None;
+        return false;
     }
-    let (re, im) = exact?;
-    unknown
-        .iter()
-        .zip([&re, &im])
-        .all(|(lost, exact)| !lost || exact.is_zero())
-        .then(|| {
-            [0, 1].map(|i| {
-                if unknown[i] {
-                    c.zero()
-                } else {
-                    parts[i].clone()
-                }
-            })
-        })
+    exact.is_some_and(|(re, im)| (!axes[0] || re.is_zero()) && (!axes[1] || im.is_zero()))
 }
 
 /// Like [`complex_value`], but values that overflow become infinities (as
