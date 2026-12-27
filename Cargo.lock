@@ -1641,6 +1641,7 @@ dependencies = [
  "bela-ball",
  "bela-ball-eval",
  "bela-core",
+ "bela-evalf",
  "bela-logic",
  "bela-mp",
  "bela-ntheory-kernel",
