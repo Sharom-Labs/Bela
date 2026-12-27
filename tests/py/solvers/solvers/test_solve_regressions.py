@@ -119,7 +119,8 @@ def test_equal_frequency_product_solves_without_quartic_radicals(shift):
     x = s.Symbol("x")
     residual = s.sin(x + shift) * s.cos(x) - 3
     roots = s.solve(residual, x)
-    assert len(roots) == 2
+    # Two in each period of sin(2*x + shift), over one period of the factors.
+    assert len(roots) == 4
     for root in roots:
         assert abs(complex(residual.subs(x, root).evalf(25))) < 1e-13
 
@@ -137,3 +138,38 @@ def test_mixed_radical_trig_solver_does_not_hang_on_candidates():
     assert roots
     for root in roots:
         assert abs(complex(residual.subs(x, root).evalf(25))) < 1e-13
+
+
+@pytest.mark.timeout(3)
+@pytest.mark.parametrize(
+    "left,right,value,count",
+    [
+        (lambda s, u: s.sin(u), lambda s, u: s.cos(u), (1, 4), 2),
+        (lambda s, u: s.sin(u) ** 2, lambda s, u: s.cos(u) ** 2, (1, 8), 4),
+        (lambda s, u: s.sin(3 * u), lambda s, u: s.cos(3 * u + 1), (-1, 3), 2),
+    ],
+)
+def test_a_product_of_harmonics_keeps_its_roots_over_the_whole_period(
+    left, right, value, count
+):
+    # sin(u)*cos(u) = sin(2*u)/2 has half the period of its factors. A symbol
+    # that is negative must not lose the roots which one period of sin(2*u)
+    # happens not to have.
+    s = sympy_bela
+    for sign in ("negative", "positive"):
+        u = s.Symbol("u", **{sign: True})
+        residual = left(s, u) * right(s, u) - s.Rational(*value)
+        roots = s.solve(residual, u)
+        assert len(roots) == count
+        for root in roots:
+            assert abs(complex(residual.subs(u, root).evalf(25))) < 1e-13
+
+
+@pytest.mark.timeout(3)
+def test_a_denominator_excludes_only_its_own_roots_of_a_product_of_harmonics():
+    s = sympy_bela
+    x = s.Symbol("x")
+    c = s.cos
+    poles = (c(x) - c(s.pi / 12)) * (c(x) - c(5 * s.pi / 12))
+    equation = (s.sin(x) * c(x) - s.Rational(1, 4)) / poles
+    assert set(s.solve(equation, x)) == {-11 * s.pi / 12, -7 * s.pi / 12}

@@ -39,6 +39,86 @@ fn candidate_work<T>(f: impl FnOnce() -> Result<T>) -> Result<Option<T>> {
     }
 }
 
+/// `sum` is `f`, a function of sines and cosines, with its products reduced to
+/// one harmonic of the symbol. The harmonic may repeat several times within the
+/// period of `f`: its own period, and how often it does. `None` when `sum`
+/// isn't a function of a single harmonic with a linear argument.
+fn harmonic_steps(c: &Context, f: &Expr, sum: &Expr, symbol: &Expr) -> Result<Option<(Expr, i64)>> {
+    const MOST_REPEATS: i64 = 64;
+    let trig = |e: &Expr| {
+        atoms_where(
+            e,
+            |n| matches!(n.node(), Node::Func(g, _) if is_trig_func(*g) && has(n, symbol)),
+        )
+    };
+    let slope = |e: &Expr| {
+        let line = c.linear_coeffs(&e.args()[0], std::slice::from_ref(symbol))?;
+        (!line[0].is_zero()).then(|| line[0].clone())
+    };
+    let harmonics = trig(sum);
+    let [harmonic] = harmonics.as_slice() else {
+        return Ok(None);
+    };
+    let t = c.dummy(None, &[], None)?;
+    if !matches!(harmonic.node(), Node::Func(Func::Sin | Func::Cos, _))
+        || has(&c.subs(sum, harmonic, &t)?, symbol)
+    {
+        return Ok(None);
+    }
+    let Some(frequency) = slope(harmonic) else {
+        return Ok(None);
+    };
+    let mut repeats: i64 = 1;
+    for part in trig(f) {
+        let Some(own) = slope(&part) else {
+            return Ok(None);
+        };
+        let ratio = c.div(&own, &frequency)?;
+        let Some(q) = ratio
+            .as_number()
+            .and_then(Number::as_fraction)
+            .and_then(|(_, q)| q.to_i64())
+        else {
+            return Ok(None);
+        };
+        repeats = num_integer::lcm(repeats, q);
+        if !(1..=MOST_REPEATS).contains(&repeats) {
+            return Ok(None);
+        }
+    }
+    let step = c.div(&c.mul_(vec![c.int(2), c.pi()]), &frequency)?;
+    Ok(Some((step, repeats)))
+}
+
+/// The roots of one harmonic, repeated over the `count` periods of it that make
+/// up one period of the equation: a denominator or an assumption about the
+/// symbol can exclude some of them only. Those with a numeric value are the
+/// ones around zero.
+fn over_whole_period(c: &Context, roots: Vec<Sol>, step: &Expr, count: i64) -> Vec<Sol> {
+    let real = |e: &Expr| crate::numeric::complex_value(e).map(|z| z.re);
+    let width = real(step);
+    let mut all = vec![];
+    for root in roots {
+        for j in 0..count {
+            let shifted: Sol = root
+                .iter()
+                .map(|(s, v)| {
+                    let k = match (real(v), width) {
+                        (Some(at), Some(w)) => {
+                            let turns = (at / w + j as f64) / count as f64;
+                            j - count * turns.round() as i64
+                        }
+                        _ => j - count / 2,
+                    };
+                    (s.clone(), c.add2_(v, &c.mul_(vec![c.int(k), step.clone()])))
+                })
+                .collect();
+            all.push(shifted);
+        }
+    }
+    all
+}
+
 /// SymPy formats the message with `str(f)`, whose failure (a NaN
 /// comparison while ordering a product's factors) is raised instead.
 pub(super) fn not_impl(f: &Expr) -> Error {
@@ -1169,18 +1249,22 @@ impl SolveSingleContextInternal for crate::Context {
                         } else {
                             candidate_work(|| self.fu_rule_first("TR8", f_num, true))?
                         };
-                        match reduced {
-                            Some(sum)
-                                if sum != *f_num
-                                    && atoms_where(&sum, |n| is_trig(n) && has(n, symbol))
-                                        .len()
-                                        == 1 =>
-                            {
+                        let reduced = reduced.filter(|sum| sum != f_num);
+                        let steps = match &reduced {
+                            Some(sum) => harmonic_steps(self, f_num, sum, symbol)?,
+                            None => None,
+                        };
+                        match (reduced, steps) {
+                            (Some(sum), Some((step, count))) => {
+                                let mut fl = flags.clone();
+                                fl.check = false;
+                                let roots =
+                                    self.solve_one(&sum, std::slice::from_ref(symbol), &fl)?;
                                 // Product-to-sum is an identity. Check this
                                 // equivalent numerator, leaving the original
                                 // equation's denominator checks in place.
-                                *equivalent_numerator = Some(sum.clone());
-                                sum
+                                *equivalent_numerator = Some(sum);
+                                return Ok(Ok(over_whole_period(self, roots, &step, count)));
                             }
                             _ => self.rewrite(&self.tr1(f_num)?, Target::Tan)?,
                         }
