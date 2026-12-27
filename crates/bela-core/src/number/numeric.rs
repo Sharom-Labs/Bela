@@ -42,9 +42,7 @@ pub fn complex_value_evalf_bounded(
         return None;
     }
     let (re, im) = c.as_real_imag(&v, true, None)?;
-    if !evalf_components_are_resolved(&re, &im) {
-        return None;
-    }
+    let [re, im] = resolve_evalf_components(e, [&re, &im])?;
     let float = |p: &Expr| match p.node() {
         Node::Number(n) => Some(n.to_f64()),
         Node::Special(Special::NaN) => Some(f64::NAN),
@@ -55,13 +53,45 @@ pub fn complex_value_evalf_bounded(
     Some(Complex64::new(float(&re)?, float(&im)?))
 }
 
-/// Numeric evaluation encodes a component without any reliable digits as a
-/// one-bit float. It is a bound or an unresolved side of a cut, not a value
-/// that a primitive complex number can represent.
-pub fn evalf_components_are_resolved(real: &Expr, imag: &Expr) -> bool {
-    [real, imag]
-        .into_iter()
-        .all(|part| !matches!(part.as_number(), Some(Number::Float(f)) if f.prec() <= 1))
+/// A one-bit evalf component is only a bound. Convert it to zero only if
+/// the original expression has an exactly zero component on that axis.
+pub fn resolve_evalf_components(original: &Expr, parts: [&Expr; 2]) -> Option<[Expr; 2]> {
+    let unknown =
+        parts.map(|part| matches!(part.as_number(), Some(Number::Float(f)) if f.prec() <= 1));
+    if !unknown.contains(&true) {
+        return Some(parts.map(Clone::clone));
+    }
+    if original.has_opaque() || crate::build::deferred_error_pending() {
+        return None;
+    }
+    let nodes = post_order(std::slice::from_ref(original));
+    if nodes.len() > 64
+        || nodes
+            .iter()
+            .any(|e| matches!(e.as_number(), Some(Number::Float(_))))
+    {
+        return None;
+    }
+    let c = original.context();
+    let (exact, used) = bela_par::work::limited(16_384, || c.as_real_imag(original, true, None));
+    if used.is_none() {
+        let _ = crate::build::take_pending_error();
+        return None;
+    }
+    let (re, im) = exact?;
+    unknown
+        .iter()
+        .zip([&re, &im])
+        .all(|(lost, exact)| !lost || exact.is_zero())
+        .then(|| {
+            [0, 1].map(|i| {
+                if unknown[i] {
+                    c.zero()
+                } else {
+                    parts[i].clone()
+                }
+            })
+        })
 }
 
 /// Like [`complex_value`], but values that overflow become infinities (as

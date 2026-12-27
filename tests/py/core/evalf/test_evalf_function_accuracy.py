@@ -7,9 +7,9 @@ References: mpmath 1.3 with 120 digits, checked with 200.
 
 import mpmath
 import pytest
-from sympy_bela.sympy import *
 from hypothesis import assume, example, given
 from hypothesis import strategies as st
+from sympy_bela.sympy import *
 from sympy_bela.sympy import Eq, Float, Max, Rational, hyper, log, meijerg, oo, pi, sign
 
 REFERENCES = [
@@ -388,3 +388,12 @@ def test_principal_value_at_a_certifiably_real_transcendental_argument(offset, r
             complex(expected), abs=1e-14
         )
         assert complex(expr) == pytest.approx(complex(expected), abs=1e-14)
+
+
+@pytest.mark.parametrize("side", [-1, 1])
+def test_complex_conversion_preserves_an_exact_axis(side):
+    z = (-1 + side * I) ** Rational(2, 3)
+    # Its polar angle is ±3π/4 before taking the principal power.
+    value = complex(z)
+    assert value.real == 0
+    assert value.imag == pytest.approx(side * 2.0 ** (1 / 3), rel=1e-14)

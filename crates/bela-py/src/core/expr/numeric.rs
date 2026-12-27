@@ -88,12 +88,26 @@ fn to_complex(e: &Bound<'_, PyAny>) -> PyResult<num_complex::Complex64> {
         return Ok(num_complex::Complex64::new(re, im));
     }
     let (re, im) = numeric_parts(&evalf_default(e)?)?;
-    if let (Ok(re), Ok(im)) = (re.cast::<PyExpr>(), im.cast::<PyExpr>())
-        && !bela_core::numeric::evalf_components_are_resolved(&re.get().inner, &im.get().inner)
+    if let (Ok(original), Ok(re), Ok(im)) =
+        (e.cast::<PyExpr>(), re.cast::<PyExpr>(), im.cast::<PyExpr>())
     {
-        return Err(PyTypeError::new_err(
-            "Cannot convert an unresolved complex value",
-        ));
+        let resolved = bela_core::numeric::resolve_evalf_components(
+            &original.get().inner,
+            [&re.get().inner, &im.get().inner],
+        )
+        .ok_or_else(|| PyTypeError::new_err("Cannot convert an unresolved complex value"))?;
+        let [real, imag] = resolved;
+        let real = if real.is_zero() {
+            0.0
+        } else {
+            float_of(re.as_any())?
+        };
+        let imag = if imag.is_zero() {
+            0.0
+        } else {
+            float_of(im.as_any())?
+        };
+        return Ok(num_complex::Complex64::new(real, imag));
     }
     Ok(num_complex::Complex64::new(float_of(&re)?, float_of(&im)?))
 }
