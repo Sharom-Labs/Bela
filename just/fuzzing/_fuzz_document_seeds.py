@@ -718,6 +718,9 @@ def subsystem_cases(stem):
     elif stem == "formal-puiseux-coefficients-keep-the-unshifted-variable":
         fps = ST("fps", E("acosh(x)"), x, 1)
         yield call("_obj_call", fps, T("truncate"), 3)
+    elif stem == "noninteger-orthogonal-degrees-can-be-truncated-or-reflected":
+        yield call("N", E("jacobi(Rational(1, 2), 1, 2, Rational(1, 3))"), 15)
+        yield call("N", E("legendre(I, -Rational(1, 3))"), 15)
     elif stem == "formal-power-series-contradict-their-function":
         fps = ST("fps", E("1/(1 - x - x**2)"), x)
         yield call("_obj_call", fps, T("truncate"), 4)

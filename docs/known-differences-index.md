@@ -163,6 +163,7 @@ and leave existing names and legacy anchors unchanged.
 - <a id="nan-sort-key-is-not-orderable"></a>[The NaN sort key cannot be compared with a numeric key](known-differences/nan-sort-key-is-not-orderable.md)
 - <a id="ne-cancels-a-finite-offset-at-complex-infinity"></a>[Unequality cancels a finite offset at complex infinity](known-differences/ne-cancels-a-finite-offset-at-complex-infinity.md)
 - <a id="negative-ray-power-limit-loses-its-phase"></a>[A one-sided power limit loses its phase on the negative ray](known-differences/negative-ray-power-limit-loses-its-phase.md)
+- <a id="noninteger-orthogonal-degrees-can-be-truncated-or-reflected"></a>[Noninteger orthogonal degrees can be truncated or reflected](known-differences/noninteger-orthogonal-degrees-can-be-truncated-or-reflected.md)
 - <a id="nonlinsolve-discards-parameter-only-equations"></a>[Nonlinear solve discards equations involving only parameters](known-differences/nonlinsolve-discards-parameter-only-equations.md)
 - <a id="nonlinsolve-drops-equations-it-cannot-solve"></a>[`nonlinsolve` drops equations that it can't solve or that have no solution](known-differences/nonlinsolve-drops-equations-it-cannot-solve.md)
 - <a id="normal-lines-of-ellipses-can-miss-the-point"></a>[Normal lines of ellipses can miss the point](known-differences/normal-lines-of-ellipses-can-miss-the-point.md)

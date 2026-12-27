@@ -17,6 +17,7 @@ use crate::error::Error;
 use crate::expr::{Compound, Expr, Func, Node, Special};
 use crate::number::Number;
 
+mod continuation;
 mod float_eval;
 pub mod sums;
 
@@ -378,6 +379,9 @@ impl PolynomialsContextInternal for crate::Context {
         self.dummy(Some("x"), &[], None).expect("a dummy")
     }
     fn eval_jacobi(&self, n: &Expr, a: &Expr, b: &Expr, x: &Expr) -> Result<Option<Expr>> {
+        if continuation::needed(n) {
+            return Ok(continuation::jacobi(self, n, a, b, x));
+        }
         let half = self.half();
         let one = self.one();
         let rf = |p: &Expr, q: &Expr| self.o_f(Func::RisingFactorial, &[p, q]);
@@ -445,6 +449,9 @@ impl PolynomialsContextInternal for crate::Context {
             .map(Some)
     }
     fn eval_gegenbauer(&self, n: &Expr, a: &Expr, x: &Expr) -> Result<Option<Expr>> {
+        if continuation::needed(n) {
+            return Ok(continuation::gegenbauer(self, n, a, x));
+        }
         let one = self.one();
         let half = self.half();
         let pi = self.special(Special::Pi);
@@ -604,6 +611,9 @@ impl PolynomialsContextInternal for crate::Context {
         Ok(Some(self.o_f(Func::Cos, &[&arg])))
     }
     fn eval_legendre(&self, n: &Expr, x: &Expr) -> Result<Option<Expr>> {
+        if continuation::needed(n) {
+            return Ok(Some(continuation::legendre(self, n, x)));
+        }
         let one = self.one();
         if !is_number_class(n) {
             if bela_core::build::memo::profile::is_native()
@@ -720,6 +730,9 @@ impl PolynomialsContextInternal for crate::Context {
         self.subs_(&r, &d, x).map(Some)
     }
     fn eval_hermite(&self, prob: bool, n: &Expr, x: &Expr) -> Result<Option<Expr>> {
+        if continuation::needed(n) {
+            return Ok(Some(continuation::hermite(self, prob, n, x)));
+        }
         let f = if prob {
             Func::HermiteProb
         } else {
@@ -810,6 +823,9 @@ impl PolynomialsContextInternal for crate::Context {
         self.ortho_at_order(OrthoKind::Laguerre, n, x)
     }
     fn eval_assoc_laguerre(&self, n: &Expr, alpha: &Expr, x: &Expr) -> Result<Option<Expr>> {
+        if continuation::needed(n) {
+            return Ok(continuation::laguerre(self, n, alpha, x));
+        }
         if facts(alpha).zero() == Some(true) {
             return Ok(Some(self.o_f(Func::Laguerre, &[n, x])));
         }

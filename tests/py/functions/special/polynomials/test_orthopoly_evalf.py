@@ -194,3 +194,32 @@ def test_derived_as_sympy(src, sympy_reference):
     case = src
     got = sympy_reference.measure("sympy_bela", case, lambda: run(sympy_bela, src))
     assert got == sympy_reference.expected_value(case, lambda: run(sympy, src))
+
+
+@pytest.mark.parametrize(
+    "name, complex_degree, parameters, point",
+    [
+        ("jacobi", False, [1, 2], (1, 3)),
+        ("gegenbauer", False, [1.5], (1, 3)),
+        ("laguerre", False, [1], (-1, 3)),
+        ("legendre", True, [], (-1, 3)),
+        ("hermite", True, [], (-3, 1)),
+    ],
+)
+def test_noninteger_degree_uses_analytic_continuation(
+    name, complex_degree, parameters, point
+):
+    import mpmath
+
+    s = sympy_bela
+    x = s.Symbol("x")
+    order = s.I if complex_degree else s.S.Half
+    func = s.assoc_laguerre if name == "laguerre" else getattr(s, name)
+    result = func(order, *(s.Rational(p) for p in parameters), x).subs(
+        x, s.Rational(*point)
+    )
+    with mpmath.workdps(30):
+        n = mpmath.j if complex_degree else mpmath.mpf("0.5")
+        z = mpmath.mpf(point[0]) / point[1]
+        expected = getattr(mpmath, name)(n, *parameters, z)
+    assert complex(result.evalf(20)) == pytest.approx(complex(expected), rel=1e-11)
