@@ -27,3 +27,12 @@ def test_zeta_large_even(n, function, limit, sympy_reference):
         assert run(sympy_bela) == expected
     finally:
         sys.set_int_max_str_digits(previous)
+
+
+@pytest.mark.timeout(3)
+@pytest.mark.parametrize("order", [10**6, 10**30])
+def test_large_even_order_can_be_evaluated_without_expanding(order):
+    # The whole tail is bounded by 2**-order + 2**(1-order)/(order-1).
+    z = sympy_bela.zeta(order)
+    assert z.func == sympy_bela.zeta
+    assert z.evalf(25) == sympy_bela.Float(1, 25)

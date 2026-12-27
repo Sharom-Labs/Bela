@@ -812,6 +812,11 @@ impl GammaContextInternal for crate::Context {
         if a.is_some_and(|a| is_special(a, Special::Infinity)) {
             return self.zeta_at_infinity(s);
         }
+        // Construction must not invoke an unbounded exact Bernoulli,
+        // polynomial or factorial calculation. Held calls still have a
+        // separate numerical evaluator.
+        const MAX_EXACT_ZETA_ORDER: i64 = 32_768;
+        const MAX_HURWITZ_POLY_ORDER: i64 = 256;
         let sint = int_of(s);
         let one = self.one();
         let a = a.unwrap_or(&one);
@@ -821,11 +826,20 @@ impl GammaContextInternal for crate::Context {
             // scalar Bernoulli evaluator, including its arbitrary-index
             // parity decisions and allocation/length checks.
             let b = if a_is_one {
+                if !s.is_zero() && si.is_even() {
+                    return Some(self.zero());
+                }
+                if si.to_i64()? <= -MAX_EXACT_ZETA_ORDER {
+                    return None;
+                }
                 let m = self.sub_(&one, s);
                 self.func_(Func::Bernoulli, vec![m])
             } else {
-                let m = (1 - si.to_i64()?) as usize;
-                self.bernoulli_poly_expr(m, a)
+                let m = 1i64.checked_sub(si.to_i64()?)?;
+                if m > MAX_HURWITZ_POLY_ORDER {
+                    return None;
+                }
+                self.bernoulli_poly_expr(m as usize, a)
             };
             return Some(self.div_(&b, &self.sub_(s, &one)));
         }
@@ -835,13 +849,16 @@ impl GammaContextInternal for crate::Context {
                 // SymPy asks for B_s, not the entire polynomial sequence.
                 // Bernoulli's evaluator uses the fast exact bernfrac path for
                 // large indices instead of building all preceding rationals.
+                let sv = si.to_i64()?;
+                if sv > MAX_EXACT_ZETA_ORDER {
+                    return None;
+                }
                 let b = self.func_(Func::Bernoulli, vec![s.clone()]);
                 if crate::build::func::eval_error_pending()
                     || crate::build::deferred_error_pending()
                 {
                     return None;
                 }
-                let sv = si.to_i64()? as usize;
                 let tpi = self.mul_(vec![
                     self.int(2),
                     self.special(Special::Pi),
