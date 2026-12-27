@@ -2,7 +2,9 @@
 sympy/polys/orthopolys.py (``jacobi_poly``, ..., ``spherical_bessel_fn``)
 and the function classes of sympy/functions/special/polynomials.py."""
 
+import json
 import re
+from pathlib import Path
 
 import pytest
 import sympy
@@ -11,6 +13,13 @@ from core_adoption_expectations import adopted_expected, load_adoptions
 from module_namespace import public
 
 SHARED_ADOPTIONS = load_adoptions("shared_kernel_alias_adoptions.json")
+
+# These stored SymPy values truncate a noninteger order, fail to construct
+# it, or apply polynomial reflection without proving the order is integral.
+# Independent continuation values are checked in test_orthopoly_evalf.py.
+NONINTEGER_DEGREE_ADOPTIONS = json.loads(
+    Path(__file__).with_name("data").joinpath("noninteger_degree_adoptions.json").read_text()
+)
 
 N = range(11)
 
@@ -677,6 +686,7 @@ def test_same_as_sympy(src, polynomial_references):
         return
     expected = adopted_expected(SHARED_ADOPTIONS, src, polynomial_references[src])
     expected = adopted_expected(NEGATIVE_U_ORDERS, src, expected)
+    expected = adopted_expected(NONINTEGER_DEGREE_ADOPTIONS, src, expected)
     # The stored reference predates the package rename; only its printer
     # module name moves. Preserve the exception type and the rest of its text.
     legacy = "'bela.printing."  # rename-bela: keep legacy key

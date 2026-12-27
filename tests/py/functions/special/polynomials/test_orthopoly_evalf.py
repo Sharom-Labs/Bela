@@ -84,6 +84,25 @@ CASES = [
     for prec in (15, 40)
 ]
 
+# SymPy truncates these numeric degrees in Jacobi and Gegenbauer, and
+# reflects some noninteger degrees as if they had polynomial parity.
+# Keep the same input grid and independently check the corrected values.
+TRUNCATED_DEGREES = {"Rational(7, 3)", "Rational(-1, 2)", "Float('2.5')"}
+REFLECTED_DEGREES = {"E", "sqrt(2)", "Rational(1, 3) + I"}
+CONTINUATION_CASES = {
+    f"({f}).subs({{n: {d}, x: {p}}}).evalf({digits})": (f, d, p, digits)
+    for f in FUNCS
+    for d in DEGREES
+    for p in POINTS
+    for digits in (15, 40)
+    if (f.startswith(("gegenbauer(", "jacobi(")) and d in TRUNCATED_DEGREES)
+    or (
+        f.startswith(("legendre(", "hermite(", "gegenbauer(", "jacobi(", "chebyshevu("))
+        and d in REFLECTED_DEGREES
+        and p == "-Rational(2, 3)"
+    )
+}
+
 # Principal T_n(z) = cos(n*acos(z)); evaluated independently at 90 digits.
 # Integer reflection is not valid at z = -2/3 for these orders.
 PRINCIPAL_T = {
@@ -149,13 +168,48 @@ def run(M, src):
 
 @pytest.mark.parametrize(
     "src",
-    [src for src in CASES if src not in PRINCIPAL_CASES and src not in NEGATIVE_HALF_U],
+    [
+        src
+        for src in CASES
+        if src not in PRINCIPAL_CASES
+        and src not in NEGATIVE_HALF_U
+        and src not in CONTINUATION_CASES
+    ],
 )
 def test_values_as_sympy(src, sympy_reference):
     case = src
     got = sympy_reference.measure("sympy_bela", case, lambda: run(sympy_bela, src))
     expected = sympy_reference.expected_value(case, lambda: run(sympy, src))
     assert got == adopted_expected(DIGIT_ADOPTIONS, src, expected)
+
+
+@pytest.mark.parametrize("src", CONTINUATION_CASES)
+def test_continuation_retains_numeric_accuracy(src):
+    import mpmath as mp
+
+    function, degree, point, digits = CONTINUATION_CASES[src]
+    ns = dict(vars(sympy_bela), n=sympy_bela.Symbol("n"), x=sympy_bela.Symbol("x"))
+    got = eval(src, ns)
+    with mp.workdps(digits + 25):
+        args = {
+            "Rational": lambda n, d: mp.mpf(n) / d,
+            "E": +mp.e,
+            "I": mp.j,
+            "sqrt": mp.sqrt,
+            "Float": mp.mpf,
+        }
+        n, z = eval(degree, args), eval(point, args)
+        if function.startswith("jacobi("):
+            expected = mp.jacobi(n, mp.mpf(1) / 3, mp.mpf(2) / 5, z)
+        elif function.startswith("gegenbauer("):
+            expected = mp.gegenbauer(n, mp.mpf(1) / 3, z)
+        else:
+            name = function.split("(", 1)[0]
+            expected = getattr(mp, "chebyu" if name == "chebyshevu" else name)(n, z)
+        value = mp.mpc(*(mp.mpf(str(part)) for part in got.as_real_imag()))
+        assert abs(value - expected) <= mp.mpf(10) ** (1 - digits) * max(
+            1, abs(expected)
+        )
 
 
 @pytest.mark.parametrize("src", NEGATIVE_HALF_U)

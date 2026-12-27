@@ -379,8 +379,10 @@ impl PolynomialsContextInternal for crate::Context {
         self.dummy(Some("x"), &[], None).expect("a dummy")
     }
     fn eval_jacobi(&self, n: &Expr, a: &Expr, b: &Expr, x: &Expr) -> Result<Option<Expr>> {
-        if continuation::needed(n) {
-            return Ok(continuation::jacobi(self, n, a, b, x));
+        if is_number_class(n) && continuation::needed(n) {
+            // The polynomial generator converts the degree to an integer.
+            // Leave fractional degrees for the numerical continuation.
+            return Ok(None);
         }
         let half = self.half();
         let one = self.one();
@@ -422,7 +424,7 @@ impl PolynomialsContextInternal for crate::Context {
             return Ok(Some(self.o_mul(&t, &l)));
         }
         if !is_number_class(n) {
-            if self.could_extract_minus_sign(x) {
+            if facts(n).integer() == Some(true) && self.could_extract_minus_sign(x) {
                 let j = self.o_f(Func::Jacobi, &[n, b, a, &self.neg_(x)]);
                 return Ok(Some(self.o_mul(&self.o_sign(n), &j)));
             }
@@ -449,8 +451,10 @@ impl PolynomialsContextInternal for crate::Context {
             .map(Some)
     }
     fn eval_gegenbauer(&self, n: &Expr, a: &Expr, x: &Expr) -> Result<Option<Expr>> {
-        if continuation::needed(n) {
-            return Ok(continuation::gegenbauer(self, n, a, x));
+        if is_number_class(n) && continuation::needed(n) {
+            // The polynomial generator converts the degree to an integer.
+            // Leave fractional degrees for the numerical continuation.
+            return Ok(None);
         }
         let one = self.one();
         let half = self.half();
@@ -489,7 +493,7 @@ impl PolynomialsContextInternal for crate::Context {
                 let d = self.o_mul(&gamma(&two_a), &gamma(&self.o_add(n, &one)));
                 return Ok(Some(self.div_(&t, &d)));
             }
-            if self.could_extract_minus_sign(x) {
+            if facts(n).integer() == Some(true) && self.could_extract_minus_sign(x) {
                 let g = self.o_f(Func::Gegenbauer, &[n, a, &self.neg_(x)]);
                 return Ok(Some(self.o_mul(&self.o_sign(n), &g)));
             }
@@ -554,7 +558,7 @@ impl PolynomialsContextInternal for crate::Context {
     fn eval_chebyshevu(&self, n: &Expr, x: &Expr) -> Result<Option<Expr>> {
         let two = self.int(2);
         if !is_number_class(n) {
-            if self.could_extract_minus_sign(x) {
+            if facts(n).integer() == Some(true) && self.could_extract_minus_sign(x) {
                 let u = self.o_f(Func::ChebyshevU, &[n, &self.neg_(x)]);
                 return Ok(Some(self.o_mul(&self.o_sign(n), &u)));
             }
@@ -611,9 +615,6 @@ impl PolynomialsContextInternal for crate::Context {
         Ok(Some(self.o_f(Func::Cos, &[&arg])))
     }
     fn eval_legendre(&self, n: &Expr, x: &Expr) -> Result<Option<Expr>> {
-        if continuation::needed(n) {
-            return Ok(Some(continuation::legendre(self, n, x)));
-        }
         let one = self.one();
         if !is_number_class(n) {
             if bela_core::build::memo::profile::is_native()
@@ -624,7 +625,7 @@ impl PolynomialsContextInternal for crate::Context {
             {
                 return Ok(None);
             }
-            if self.could_extract_minus_sign(x) {
+            if facts(n).integer() == Some(true) && self.could_extract_minus_sign(x) {
                 let l = self.o_f(Func::Legendre, &[n, &self.neg_(x)]);
                 return Ok(Some(self.o_mul(&self.o_sign(n), &l)));
             }
@@ -730,16 +731,13 @@ impl PolynomialsContextInternal for crate::Context {
         self.subs_(&r, &d, x).map(Some)
     }
     fn eval_hermite(&self, prob: bool, n: &Expr, x: &Expr) -> Result<Option<Expr>> {
-        if continuation::needed(n) {
-            return Ok(Some(continuation::hermite(self, prob, n, x)));
-        }
         let f = if prob {
             Func::HermiteProb
         } else {
             Func::Hermite
         };
         if !is_number_class(n) {
-            if self.could_extract_minus_sign(x) {
+            if facts(n).integer() == Some(true) && self.could_extract_minus_sign(x) {
                 let h = self.o_f(f, &[n, &self.neg_(x)]);
                 return Ok(Some(self.o_mul(&self.o_sign(n), &h)));
             }

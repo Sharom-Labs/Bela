@@ -3,12 +3,13 @@
 Pinned SymPy 1.14.0 evaluates some noninteger orders of Jacobi,
 Gegenbauer and associated Laguerre functions by truncating the degree to
 an integer. For instance `jacobi(1/2, 1, 2, 1/3)` is about `0.81737`,
-not `1`. Legendre and Hermite reflection by `(-1)**n` is a polynomial
-identity for integer degree, not an analytic continuation in degree.
+not `1`. Reflection of the argument using `(-1)**n` is a polynomial identity for
+integer degree, not an analytic continuation in degree. It can give a
+wrong value for Legendre, Hermite, Jacobi, Gegenbauer and Chebyshev U.
 
-Bela uses the hypergeometric continuations for known finite noninteger
-degrees, and keeps the original function when the normalization cannot
-be decided without special handling of gamma poles.
+Bela leaves noninteger degrees for the numerical continuation, without
+truncation or reflection. Associated Laguerre additionally has a symbolic
+continuation when the gamma normalization is regular.
 
 ```python
 import sympy
