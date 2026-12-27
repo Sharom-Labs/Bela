@@ -532,7 +532,43 @@ pub trait IntegralDoitContext {
 
 impl IntegralDoitContext for crate::Context {
     fn integral_doit(&self, e: &Expr, hints: &IntegralHints) -> Result<Expr> {
-        crate::interrupt::stoppable(|| self.integral_value(e, hints))?
+        crate::interrupt::stoppable(|| {
+            let value = self.integral_value(e, hints)?;
+            let unbounded = |n: &Expr| {
+                matches!(
+                    n.node(),
+                    Node::Special(
+                        Special::NaN
+                            | Special::Infinity
+                            | Special::NegativeInfinity
+                            | Special::ComplexInfinity
+                    )
+                )
+            };
+            // A primitive with a logarithm and a root can be undefined at the
+            // end where both have their branch point.
+            if is_integral(e)
+                && [hints.manual, hints.meijerg, hints.risch, hints.heurisch]
+                    .iter()
+                    .all(|method| *method != Some(true))
+                && hints.conds == Conds::Piecewise
+                && post_order(std::slice::from_ref(&value))
+                    .iter()
+                    .any(unbounded)
+                && let [function, limit] = e.args()
+                && let [x, a, b] = limit.args()
+                && has_func(function, &[Func::Log])
+                && let Some(recovered) =
+                    super::endpoint_germs::negative_log_root(self, function, x, a, b, hints)?
+            {
+                let resolved = recovered != self.nan()
+                    && !post_order(std::slice::from_ref(&recovered))
+                        .iter()
+                        .any(is_integral);
+                return Ok(if resolved { recovered } else { e.clone() });
+            }
+            Ok(value)
+        })?
     }
     fn integral_value(&self, e: &Expr, hints: &IntegralHints) -> Result<Expr> {
         crate::install();
@@ -667,26 +703,6 @@ impl IntegralDoitContext for crate::Context {
         }
         if facts(&function).zero() == Some(true) {
             return Ok(self.zero());
-        }
-        if chosen == 0
-            && h.conds == Conds::Piecewise
-            && let [limit] = limits
-            && let [x, a, b] = limit.args()
-            && has_func(&function, &[Func::Log])
-            && let Some(recovered) =
-                super::endpoint_germs::negative_log_root(self, &function, x, a, b, hints)?
-        {
-            return Ok(
-                if recovered == self.nan()
-                    || post_order(std::slice::from_ref(&recovered))
-                        .iter()
-                        .any(is_integral)
-                {
-                    e.clone()
-                } else {
-                    recovered
-                },
-            );
         }
         // With an upper bound only it is an antiderivative at that point, where
         // a constant more or less doesn't matter.
