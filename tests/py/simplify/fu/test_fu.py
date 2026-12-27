@@ -4,6 +4,7 @@ expressions."""
 
 import importlib
 
+import mpmath
 import pytest
 import sympy
 import sympy_bela.sympy as sympy_bela
@@ -697,6 +698,16 @@ def run(M, setup, src):
 @pytest.mark.parametrize(("setup", "src"), CASES)
 def test_same_as_sympy(setup, src, sympy_reference):
     case = (setup, src)
+    if case == ("", "simplify(legendre(x, sin(-1)) + 1)"):
+        # Polynomial reflection is invalid at noninteger degree. Check the
+        # simplified symbolic result against the continuation at degree 1/2.
+        x = sympy_bela.Symbol("x")
+        value = sympy_bela.simplify(sympy_bela.legendre(x, -sympy_bela.sin(1)) + 1)
+        actual = complex(value.subs(x, sympy_bela.S.Half))
+        with mpmath.workdps(30):
+            continued = mpmath.legendre(mpmath.mpf("0.5"), -mpmath.sin(1)) + 1
+        assert actual == pytest.approx(complex(continued), abs=1e-14, rel=0)
+        return
     expected = sympy_reference.expected(case, lambda: run(sympy, setup, src))
     actual = sympy_reference.measure("sympy_bela", case, lambda: run(sympy_bela, setup, src))
     assert actual == expected
