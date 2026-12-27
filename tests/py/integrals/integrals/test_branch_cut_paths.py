@@ -44,3 +44,23 @@ def test_acoth_uses_one_sided_values_at_its_zero_argument(a, b, expected):
     # On 0 < x < 1, acoth(x) = atanh(x) - i*pi/2. Its value at
     # zero is on the opposite side and does not belong to that integral.
     assert integrate(acoth(x), (x, a, b)) == expected
+
+
+@pytest.mark.parametrize(
+    "trig,scale,frequency,a,b",
+    [("sin", 2, 1, -1, 1), ("sinh", -3, 2, 2, -1)],
+)
+@pytest.mark.slow
+def test_log_times_trig_at_zero_uses_the_principal_branch(trig, scale, frequency, a, b):
+    import mpmath
+    import sympy_bela.sympy as s
+
+    f = getattr(s, trig)(frequency * x) * log(scale * x)
+    with mpmath.workdps(25):
+        wave = getattr(mpmath, trig)
+        expected = mpmath.quad(
+            lambda t: wave(frequency * t) * mpmath.log(scale * t), [a, 0, b]
+        )
+    assert complex(integrate(f, (x, a, b)).evalf(20)) == pytest.approx(
+        complex(expected), rel=1e-12
+    )

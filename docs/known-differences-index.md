@@ -262,6 +262,7 @@ and leave existing names and legacy anchors unchanged.
 - <a id="the-sec-substitution-restriction-in-manualintegrate-is-wrong"></a>[Domain conditions for the secant substitution in `manualintegrate`](known-differences/the-sec-substitution-restriction-in-manualintegrate-is-wrong.md)
 - <a id="tr12i-crashes-on-an-unmatched-tangent-sum"></a>[`TR12i` crashes on an unmatched tangent sum](known-differences/tr12i-crashes-on-an-unmatched-tangent-sum.md)
 - <a id="triangle-circles-have-wrong-signs-and-sides"></a>[Circles of triangles have wrong signs and sides](known-differences/triangle-circles-have-wrong-signs-and-sides.md)
+- <a id="trigonometric-integral-limit-counts-the-logarithm-cut-twice"></a>[Trigonometric integral limits can count the logarithm cut twice](known-differences/trigonometric-integral-limit-counts-the-logarithm-cut-twice.md)
 - <a id="trigsimp-groebner-leaves-a-symbol-for-i"></a>[`trigsimp` with the Groebner method leaves a symbol for `I`](known-differences/trigsimp-groebner-leaves-a-symbol-for-i.md)
 - <a id="unbounded-real-accumulation-bounds-erase-complex-factors"></a>[Unbounded real accumulation bounds erase complex factors](known-differences/unbounded-real-accumulation-bounds-erase-complex-factors.md)
 - <a id="upstream-report-candidates"></a>[Integration witnesses with independent derivative checks](known-differences/upstream-report-candidates.md)

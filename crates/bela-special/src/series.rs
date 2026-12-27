@@ -289,7 +289,12 @@ impl SeriesContextInternal for crate::Context {
                     if matches!(f, F::Si | F::Shi) {
                         arg
                     } else {
-                        self.log_lead(&arg, x, logx)?
+                        // Ci(z) and Chi(z) are EulerGamma + log(z) plus an
+                        // analytic function vanishing at zero. The log must
+                        // follow the approach direction: log(c*x**k) cannot
+                        // be split as log(c) + k*log(x) across a cut.
+                        let log = self.lterm(&self.log1(z), x, logx, cdir)?;
+                        self.a2(&self.special(Special::EulerGamma), &log)
                     }
                 } else if (matches!(f, F::Si | F::Shi) && fa.infinite() != Some(true))
                     || (matches!(f, F::Ci | F::Chi) && fa.finite() == Some(true))

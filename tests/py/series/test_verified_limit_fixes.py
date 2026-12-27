@@ -95,3 +95,11 @@ def test_log_of_positive_sum_does_not_guess_the_dominating_power():
     result = s.limit(s.log(n**a + 3 * n**b) / s.log(n), n, s.oo)
     for first, second in ((2, 3), (3, 2), (2, 2)):
         assert result.subs({a: first, b: second}) == max(first, second)
+
+
+@pytest.mark.parametrize("function,scale", [(s.Ci, 1), (s.Chi, 2)])
+def test_trigonometric_integral_has_the_same_log_germ_on_either_side(function, scale):
+    # After subtracting log, the analytic remainder has value EulerGamma.
+    arg = -scale * x
+    for side in ("-", "+"):
+        assert s.limit(function(arg) - s.log(arg), x, 0, dir=side) == s.EulerGamma
