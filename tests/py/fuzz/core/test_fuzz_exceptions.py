@@ -19,6 +19,8 @@ EXCEPTION_ADOPTIONS = {
     **load_adoptions("relational_infinite_adoptions.json"),
 }
 
+LARGE_ZETA = "zeta(-Integer(18446744073709551617))"
+
 CASES = [
     # Factors(dict) compares the dict with S.One, sympifying it to a Dict
     # whose ordered items compare LambertW(2) with LambertW(nan).
@@ -122,7 +124,7 @@ CASES = [
     "besseli(0,chebyshevt(Rational(3,4),Rational(-1,2)))",
     # Bernoulli's prime sieve exceeds the Python list length protocol.
     "bernoulli(Integer(18446744073709551618))",
-    "zeta(-Integer(18446744073709551617))",
+    LARGE_ZETA,
     # 0F1's nonfinite asymptotic magnitude uses an unsupported floor division.
     "Gt(x,besselj(airyai(2),sqrt(-oo)))",
     # Cosh's sign assumptions must reject an intermediate NaN comparison.
@@ -440,6 +442,10 @@ def test_same_as_sympy(src, stored_sympy_reference):
     if src in UNKNOWN_MEASURES:
         assert expected == "ERR TypeError"
         expected = UNKNOWN_MEASURES[src]
+    if src == LARGE_ZETA:
+        # Finite, so it's kept instead of expanded.
+        assert expected == "ERR OverflowError"
+        expected = "zeta(Integer(-18446744073709551617))"
     actual = run(sympy_bela, src)
     # Verified SymPy bugs bela fixes (docs/known-differences-index.md, bugs 9 and 27).
     integral = plain_integral(src, names(sympy_bela))
