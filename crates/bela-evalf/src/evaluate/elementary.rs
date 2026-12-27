@@ -78,9 +78,46 @@ impl Evaluator<'_> {
         (accuracy >= prec).then(|| unpack(real(log, accuracy)).ok())?
     }
 
-    /// Whether the imaginary part of the algebraic number `e` is proved to
-    /// be zero.
+    /// Whether `e` is proved real, rather than merely rounded to the real axis.
     pub(super) fn has_zero_imaginary_part(self, e: &Expr) -> bool {
+        // For a small expression built from entire functions that commute with
+        // conjugation, canonicalization can prove equality with its conjugate
+        // even when the expression is transcendental. In particular, the two
+        // independently rounded exponentials in exp(z) + exp(conjugate(z))
+        // should not pick opposite sides of a cut at different precisions.
+        let mut pending = vec![e];
+        let mut budget = 256;
+        let mut conjugation_safe = true;
+        while let Some(part) = pending.pop() {
+            if budget == 0 || part.is_ordered() {
+                conjugation_safe = false;
+                break;
+            }
+            budget -= 1;
+            match part.node() {
+                Node::Number(n) if n.is_exact() => {}
+                Node::Special(Special::ImaginaryUnit | Special::E | Special::Pi) => {}
+                Node::Add(a) | Node::Mul(a) => pending.extend(a.iter()),
+                Node::Pow([base, exponent])
+                    if matches!(base.node(), Node::Special(Special::E))
+                        || matches!(exponent.as_number(), Some(Number::Integer(_))) =>
+                {
+                    pending.extend([base, exponent]);
+                }
+                Node::Func(Func::Exp | Func::Sin | Func::Cos | Func::Sinh | Func::Cosh, a)
+                    if a.len() == 1 =>
+                {
+                    pending.extend(a.iter());
+                }
+                _ => {
+                    conjugation_safe = false;
+                    break;
+                }
+            }
+        }
+        if conjugation_safe && self.conjugate_(e) == *e {
+            return true;
+        }
         let im = self.intern(Node::Func(Func::Im, vec![e.clone()].into()));
         kernel::ext::certified_sign::algebraic_zero(&im) == Ok(Some(true))
     }

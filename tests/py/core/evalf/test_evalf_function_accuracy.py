@@ -342,7 +342,9 @@ def test_li_at_an_irrational_point_beside_one(c, k, sign, digits):
         return
     with mpmath.workprec(4 * k + 200):
         true = mpmath.li((mpmath.sqrt(c) + mpmath.mpf(sign) / 10**k) / mpmath.sqrt(c))
-        assert abs(mpmath.mpf(value._mpf_) / true - 1) <= mpmath.mpf(2) ** (2 - value._prec)
+        assert abs(mpmath.mpf(value._mpf_) / true - 1) <= mpmath.mpf(2) ** (
+            2 - value._prec
+        )
 
 
 @given(
@@ -368,3 +370,21 @@ def test_log_of_a_nested_point_on_the_unit_circle(a, b, c):
         true = mpmath.atan2(y, a)
         got = mpmath.mpf(angle.as_real_imag()[0]._mpf_)
         assert abs(got / true - 1) <= mpmath.mpf(2) ** -45
+
+
+@pytest.mark.parametrize("offset,re,im", [(1, 0, 1), (5, 1, 2)])
+def test_principal_value_at_a_certifiably_real_transcendental_argument(offset, re, im):
+    # The summands are conjugates. Neither a roundoff-sized imaginary part
+    # nor chop may change the principal value on the negative real axis.
+    z = -offset - exp(re + I * im) - exp(re - I * im)
+    real = -offset - 2 * mpmath.exp(re) * mpmath.cos(im)
+    assert real < 0
+    for expr, expected in [
+        (sqrt(z), mpmath.sqrt(real)),
+        (log(z), mpmath.log(real)),
+        (z ** Rational(1, 3), mpmath.power(real, mpmath.mpf(1) / 3)),
+    ]:
+        assert complex(expr.evalf(chop=True)) == pytest.approx(
+            complex(expected), abs=1e-14
+        )
+        assert complex(expr) == pytest.approx(complex(expected), abs=1e-14)

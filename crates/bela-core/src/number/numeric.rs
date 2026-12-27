@@ -9,6 +9,7 @@ use num_traits::ToPrimitive as _;
 
 use crate::expr::{Expr, Func, Node, Special};
 use crate::hash::ExprMap;
+use crate::number::Number;
 use crate::traverse::post_order;
 
 /// The value of `e` as a complex number, or `None` if `e` has free symbols,
@@ -41,6 +42,9 @@ pub fn complex_value_evalf_bounded(
         return None;
     }
     let (re, im) = c.as_real_imag(&v, true, None)?;
+    if !evalf_components_are_resolved(&re, &im) {
+        return None;
+    }
     let float = |p: &Expr| match p.node() {
         Node::Number(n) => Some(n.to_f64()),
         Node::Special(Special::NaN) => Some(f64::NAN),
@@ -49,6 +53,15 @@ pub fn complex_value_evalf_bounded(
         _ => None,
     };
     Some(Complex64::new(float(&re)?, float(&im)?))
+}
+
+/// Numeric evaluation encodes a component without any reliable digits as a
+/// one-bit float. It is a bound or an unresolved side of a cut, not a value
+/// that a primitive complex number can represent.
+pub fn evalf_components_are_resolved(real: &Expr, imag: &Expr) -> bool {
+    [real, imag]
+        .into_iter()
+        .all(|part| !matches!(part.as_number(), Some(Number::Float(f)) if f.prec() <= 1))
 }
 
 /// Like [`complex_value`], but values that overflow become infinities (as

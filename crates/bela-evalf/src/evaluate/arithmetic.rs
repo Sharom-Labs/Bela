@@ -466,9 +466,13 @@ impl Evaluator<'_> {
             let acc = carried_accuracy(y.re_acc, &fastlog(Some(&yre)), target_prec);
             return Ok(real(ef::mpf_exp(&yre, target_prec, FAST), acc));
         }
-        let Res::Val(xq) = self.evalf_(base, prec + 5, o)? else {
+        let Res::Val(mut xq) = self.evalf_(base, prec + 5, o)? else {
             return Err(Fail::NotImpl);
         };
+        if xq.im.is_some() && xq.im_acc < 1 && xq.re_acc >= 1 && self.has_zero_imaginary_part(base)
+        {
+            xq.im = None;
+        }
         if xq.re.is_none() && xq.im.is_none() {
             if y.im.is_some() {
                 return Ok(real(Mpf::nan(), prec));
