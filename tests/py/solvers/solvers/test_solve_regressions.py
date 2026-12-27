@@ -173,3 +173,21 @@ def test_a_denominator_excludes_only_its_own_roots_of_a_product_of_harmonics():
     poles = (c(x) - c(s.pi / 12)) * (c(x) - c(5 * s.pi / 12))
     equation = (s.sin(x) * c(x) - s.Rational(1, 4)) / poles
     assert set(s.solve(equation, x)) == {-11 * s.pi / 12, -7 * s.pi / 12}
+
+
+@pytest.mark.parametrize(
+    "source,value",
+    [
+        ("sin(x) + sin(2*x) - 1", 0.355235),
+        ("x**5 + sqrt(x) - 1", 0.697357),
+        ("x**4 - x + sqrt(x) - 1", 1),
+    ],
+)
+def test_solve_checks_candidates_with_large_radicals(source, value):
+    s = sympy_bela
+    x = s.Symbol("x")
+    equation = s.sympify(source, locals={"x": x})
+    roots = [complex(root.evalf()) for root in s.solve(equation, x)]
+    assert any(abs(root - value) < 1e-4 for root in roots)
+    f = s.lambdify(x, equation, "mpmath")
+    assert all(abs(f(root)) < 1e-9 for root in roots)

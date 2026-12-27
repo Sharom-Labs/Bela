@@ -15,6 +15,7 @@ use bela_simplify::prelude::*;
 
 use super::validation;
 use super::{Sol, SolveFlags, remove_duplicate_solutions, sol_get};
+use crate::build::evalf::{Chop, EvalfOptions};
 use crate::build::expand::Hints;
 use crate::error::{Error, Result};
 use crate::expr::{Compound, Context, Expr, Func, Node, Special};
@@ -23,20 +24,79 @@ use crate::rewrite::Target;
 use crate::util::{atoms_where, has, has_where, is_func, is_symbol, is_trig_func};
 use bela_polytools::roots::RootsOpts;
 
+/// The work for simplifying one candidate, and for a first try at checking it.
+const CANDIDATE_WORK: u64 = 1 << 16;
+/// The work for checking a candidate that has no numeric value to check.
+const SYMBOLIC_CHECK_WORK: u64 = 1 << 20;
+
 /// Candidate simplification and verification are speculative. A candidate
 /// radical substituted into a transcendental equation can create much more
-/// work than generating the candidate did.
-fn candidate_work<T>(f: impl FnOnce() -> Result<T>) -> Result<Option<T>> {
+/// work than generating the candidate did. `None` when `work` isn't enough.
+fn candidate_work<T>(work: u64, f: impl FnOnce() -> Result<T>) -> Result<Option<T>> {
     if crate::build::deferred_error_pending() {
         return f().map(Some);
     }
-    let (result, used) = bela_par::work::limited(65_536, f);
+    let (result, used) = bela_par::work::limited(work, f);
     if used.is_none() {
         let _ = crate::build::take_pending_error();
         Ok(None)
     } else {
         result.map(Some)
     }
+}
+
+/// Whether `sol` solves `f`, from the numeric value of the candidate alone:
+/// the residual vanishes with the precision, or is proved nonzero. `None` when
+/// there is a free parameter or neither is seen.
+fn solves_by_value(c: &Context, f: &Expr, sol: &Sol) -> Result<Option<bool>> {
+    let size = |e: &Expr| crate::numeric::complex_value(e).map(|z| z.norm());
+    // The residual, and the size of its terms.
+    let residual = |digits: i64| -> Result<Option<(f64, f64)>> {
+        let opts = EvalfOptions::default();
+        let chopped = EvalfOptions {
+            chop: Chop::On,
+            ..EvalfOptions::default()
+        };
+        let mut at = vec![];
+        for (symbol, v) in sol {
+            // Noise beside a real value must not choose a side of a cut.
+            let Ok(v) = c.evalf(v, digits, &chopped) else {
+                return Ok(None);
+            };
+            if size(&v).is_none() {
+                return Ok(None);
+            }
+            at.push((symbol.clone(), v));
+        }
+        let terms = match f.node() {
+            Node::Add(terms) => terms.to_vec(),
+            _ => vec![f.clone()],
+        };
+        let mut scale = 1.0;
+        let mut values = vec![];
+        for term in terms {
+            let Ok(v) = c.evalf(&c.subs_dict(&term, &at)?, digits, &opts) else {
+                return Ok(None);
+            };
+            let Some(s) = size(&v).filter(|s| s.is_finite()) else {
+                return Ok(None);
+            };
+            scale += s;
+            values.push(v);
+        }
+        Ok(size(&c.add_(values)).map(|residual| (residual, scale)))
+    };
+    if let Some((rough, scale)) = residual(30)?
+        && rough <= 1e-20 * scale
+        && let Some((fine, _)) = residual(60)?
+        && fine <= 1e-45 * scale
+        // A value that is just small stays with more digits.
+        && (rough == 0.0 || fine <= 1e-20 * rough)
+    {
+        return Ok(Some(true));
+    }
+    let exact = c.subs_dict(f, sol)?;
+    Ok(bela_result_checkers::closed_residual_nonzero(&exact).then_some(false))
 }
 
 /// `sum` is `f`, a function of sines and cosines, with its products reduced to
@@ -911,7 +971,8 @@ impl SolveSingleContextInternal for crate::Context {
         if flags.simplify_or(true) {
             for d in result.iter_mut() {
                 for (_, v) in d.iter_mut() {
-                    if let Some(simplified) = candidate_work(|| self.simplified(v))? {
+                    if let Some(simplified) = candidate_work(CANDIDATE_WORK, || self.simplified(v))?
+                    {
                         *v = simplified;
                     }
                 }
@@ -940,16 +1001,28 @@ impl SolveSingleContextInternal for crate::Context {
             let numerator = equivalent_numerator.as_ref().unwrap_or(&f_num);
             let mut keep = vec![];
             for mut r in result {
-                let Some(zero) = candidate_work(|| {
-                    self.check_candidate(
-                        numerator,
-                        &mut r,
-                        flags.check_opts(),
-                        !flags.implicit,
-                        &mut None,
-                    )
-                })?
-                else {
+                let checked = |work, r: &mut Sol| {
+                    candidate_work(work, || {
+                        self.check_candidate(
+                            numerator,
+                            r,
+                            flags.check_opts(),
+                            !flags.implicit,
+                            &mut None,
+                        )
+                    })
+                };
+                let mut verdict = checked(CANDIDATE_WORK, &mut r)?;
+                if verdict.is_none() {
+                    // Its exact form is too large to prove a zero with.
+                    verdict = match solves_by_value(self, numerator, &r)? {
+                        Some(zero) => Some(Some(zero)),
+                        // The symbol wasn't isolated.
+                        None if r.iter().any(|(s, v)| has(v, s)) => None,
+                        None => checked(SYMBOLIC_CHECK_WORK, &mut r)?,
+                    };
+                }
+                let Some(zero) = verdict else {
                     return Err(not_impl(&f));
                 };
                 if zero != Some(false) {
@@ -1247,7 +1320,9 @@ impl SolveSingleContextInternal for crate::Context {
                         let reduced = if large_power {
                             None
                         } else {
-                            candidate_work(|| self.fu_rule_first("TR8", f_num, true))?
+                            candidate_work(CANDIDATE_WORK, || {
+                                self.fu_rule_first("TR8", f_num, true)
+                            })?
                         };
                         let reduced = reduced.filter(|sum| sum != f_num);
                         let steps = match &reduced {
