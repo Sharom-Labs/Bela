@@ -23,6 +23,22 @@ use crate::rewrite::Target;
 use crate::util::{atoms_where, has, has_where, is_func, is_symbol, is_trig_func};
 use bela_polytools::roots::RootsOpts;
 
+/// Candidate simplification and verification are speculative. A candidate
+/// radical substituted into a transcendental equation can create much more
+/// work than generating the candidate did.
+fn candidate_work<T>(f: impl FnOnce() -> Result<T>) -> Result<Option<T>> {
+    if crate::build::deferred_error_pending() {
+        return f().map(Some);
+    }
+    let (result, used) = bela_par::work::limited(65_536, f);
+    if used.is_none() {
+        let _ = crate::build::take_pending_error();
+        Ok(None)
+    } else {
+        result.map(Some)
+    }
+}
+
 /// SymPy formats the message with `str(f)`, whose failure (a NaN
 /// comparison while ordering a product's factors) is raised instead.
 pub(super) fn not_impl(f: &Expr) -> Error {
@@ -361,7 +377,7 @@ pub(crate) trait SolveSingleContextInternal {
         symbol: &Expr,
         gens: &[Expr],
         flags: &mut SolveFlags,
-        check: bool,
+        equivalent_numerator: &mut Option<Expr>,
     ) -> Result<std::result::Result<Vec<Sol>, String>>;
     /// One generator with the symbol: the roots of the polynomial in it,
     /// then the inversion of the generator. `(solutions, check)`.
@@ -574,6 +590,7 @@ impl SolveSingleContextInternal for crate::Context {
         let mut check = flags.check;
         let mut result: Option<Vec<Sol>>;
         let mut f_num = f.clone();
+        let mut equivalent_numerator = None;
         let mut msg = String::new();
         if flags.check
             && !flags.implicit
@@ -712,7 +729,13 @@ impl SolveSingleContextInternal for crate::Context {
                 .cloned()
                 .collect();
             if gens.len() > 1 {
-                let r = self.solve_multi_gens(&f_num, symbol, &gens, &mut flags, check)?;
+                let r = self.solve_multi_gens(
+                    &f_num,
+                    symbol,
+                    &gens,
+                    &mut flags,
+                    &mut equivalent_numerator,
+                )?;
                 match r {
                     Ok(r) => result = Some(r),
                     Err(m) => msg = m,
@@ -808,7 +831,9 @@ impl SolveSingleContextInternal for crate::Context {
         if flags.simplify_or(true) {
             for d in result.iter_mut() {
                 for (_, v) in d.iter_mut() {
-                    *v = self.simplified(v)?;
+                    if let Some(simplified) = candidate_work(|| self.simplified(v))? {
+                        *v = simplified;
+                    }
                 }
             }
             result = remove_duplicate_solutions(result);
@@ -832,15 +857,21 @@ impl SolveSingleContextInternal for crate::Context {
             result = keep;
         }
         if check {
+            let numerator = equivalent_numerator.as_ref().unwrap_or(&f_num);
             let mut keep = vec![];
             for mut r in result {
-                let zero = self.check_candidate(
-                    &f_num,
-                    &mut r,
-                    flags.check_opts(),
-                    !flags.implicit,
-                    &mut None,
-                )?;
+                let Some(zero) = candidate_work(|| {
+                    self.check_candidate(
+                        numerator,
+                        &mut r,
+                        flags.check_opts(),
+                        !flags.implicit,
+                        &mut None,
+                    )
+                })?
+                else {
+                    return Err(not_impl(&f));
+                };
                 if zero != Some(false) {
                     keep.push(r);
                 } else if validation::vanishes_on_region(self, &self.subs_dict(&f_num, &r)?)? {
@@ -1069,7 +1100,7 @@ impl SolveSingleContextInternal for crate::Context {
         symbol: &Expr,
         gens: &[Expr],
         flags: &mut SolveFlags,
-        check: bool,
+        equivalent_numerator: &mut Option<Expr>,
     ) -> Result<std::result::Result<Vec<Sol>, String>> {
         let mut bases: Vec<Expr> = vec![];
         let mut all_q1 = true;
@@ -1124,13 +1155,41 @@ impl SolveSingleContextInternal for crate::Context {
                 }
                 let newf = match newf {
                     Some(n) => n,
-                    None => self.rewrite(&self.tr1(f_num)?, Target::Tan)?,
+                    None => {
+                        // A product of two harmonics can reduce to a single
+                        // harmonic plus a constant. Do that before the
+                        // half-angle substitution would raise its degree.
+                        let large_power = has_where(f_num, |n| {
+                            matches!(n.node(), Node::Pow([base, degree])
+                                if is_trig(base) && !matches!(degree.as_number(), Some(Number::Integer(k))
+                                    if k.to_i64().is_some_and(|k| k.unsigned_abs() <= 8)))
+                        });
+                        let reduced = if large_power {
+                            None
+                        } else {
+                            candidate_work(|| self.fu_rule_first("TR8", f_num, true))?
+                        };
+                        match reduced {
+                            Some(sum)
+                                if sum != *f_num
+                                    && atoms_where(&sum, |n| is_trig(n) && has(n, symbol))
+                                        .len()
+                                        == 1 =>
+                            {
+                                // Product-to-sum is an identity. Check this
+                                // equivalent numerator, leaving the original
+                                // equation's denominator checks in place.
+                                *equivalent_numerator = Some(sum.clone());
+                                sum
+                            }
+                            _ => self.rewrite(&self.tr1(f_num)?, Target::Tan)?,
+                        }
+                    }
                 };
                 if newf != *f_num {
                     let mut fl = flags.clone();
                     fl.check = false;
                     result = Some(self.solve_one(&newf, std::slice::from_ref(symbol), &fl)?);
-                    let _ = check;
                 }
             }
             if result.is_none() && !funcs.is_empty() {

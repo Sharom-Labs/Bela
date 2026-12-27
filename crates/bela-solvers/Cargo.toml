@@ -16,6 +16,7 @@ bela-matrices.workspace = true
 bela-simplify.workspace = true
 bela-parsing.workspace = true
 bela-core.workspace = true
+bela-par.workspace = true
 bela-result-checkers.workspace = true
 bela-mp.workspace = true
 bela-ntheory.workspace = true

@@ -239,7 +239,10 @@ impl FuAngleRulesContextInternal for crate::Context {
             let Some((p, q)) = c.as_fraction() else {
                 return Ok(rv.clone());
             };
-            if p.is_even() {
+            // Recursing on both sine and cosine can double the printed
+            // expression at every halving. Keep extreme coefficients in
+            // their compact (and exact) original form.
+            if p.is_even() && p.to_big().trailing_zeros().is_some_and(|k| k <= 8) {
                 let (h, _) = p.div_mod_floor(&Integer::Small(2));
                 let arg = self.div_(
                     &self.fm(&self.number(Number::Integer(h)), &m),

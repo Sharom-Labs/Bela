@@ -110,3 +110,30 @@ def test_solve_regressions(src):
         return
     expected = solver_kernel_expected(("regressions", src), reference)
     assert_relational_display(run(sympy_bela, src), expected)
+
+
+@pytest.mark.timeout(3)
+@pytest.mark.parametrize("shift", [2, -1])
+def test_equal_frequency_product_solves_without_quartic_radicals(shift):
+    s = sympy_bela
+    x = s.Symbol("x")
+    residual = s.sin(x + shift) * s.cos(x) - 3
+    roots = s.solve(residual, x)
+    assert len(roots) == 2
+    for root in roots:
+        assert abs(complex(residual.subs(x, root).evalf(25))) < 1e-13
+
+
+@pytest.mark.timeout(3)
+def test_mixed_radical_trig_solver_does_not_hang_on_candidates():
+    s = sympy_bela
+    x = s.Symbol("x")
+    residual = x ** s.Rational(1, 3) + s.sqrt(x + 1) + s.cos(x)
+    try:
+        roots = s.solve(residual, x)
+    except NotImplementedError:
+        return
+    # There are complex roots, e.g. near 2.91569 + 1.95972j.
+    assert roots
+    for root in roots:
+        assert abs(complex(residual.subs(x, root).evalf(25))) < 1e-13

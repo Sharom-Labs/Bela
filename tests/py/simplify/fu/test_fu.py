@@ -715,3 +715,14 @@ def test_tr12i_leaves_an_unmatched_tangent_sum_unchanged(constant_denominator_ar
     tan = sympy_bela.tan
     expr = (tan(x) + tan(y)) / (1 - tan(x) * tan(w))
     assert TR12i(expr) == expr
+
+
+@pytest.mark.timeout(3)
+def test_double_angle_rule_keeps_a_large_harmonic_practical():
+    from sympy_bela import sympy as s
+    from sympy_bela.sympy.simplify.fu import TR11
+
+    x = s.Symbol("x")
+    harmonic = 2**48
+    result = TR11(s.sin(harmonic * x))
+    assert result.subs(x, s.pi / (6 * harmonic)) == s.S.Half

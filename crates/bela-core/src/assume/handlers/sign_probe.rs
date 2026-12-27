@@ -35,8 +35,21 @@ pub(super) fn positive_negative(e: &Expr, positive: bool) -> Option<bool> {
     if !is_number(e) {
         return None;
     }
-    let probe =
-        crate::build::memo::memoized(&SIGN_PROBES, 4096, &e.context(), e, (), || sign_probe(e));
+    let probe = crate::build::memo::memoized(&SIGN_PROBES, 4096, &e.context(), e, (), || {
+        // Inference only needs a cheap sign. Numerical evaluation of a
+        // candidate (for example a radical substituted into a trig
+        // equation) can otherwise dominate the entire caller.
+        if crate::build::deferred_error_pending() {
+            return SignProbe::Unknown;
+        }
+        let (probe, used) = bela_par::work::limited(16_384, || sign_probe(e));
+        if used.is_some() {
+            probe
+        } else {
+            let _ = crate::build::take_pending_error();
+            SignProbe::Unknown
+        }
+    });
     match probe {
         SignProbe::Unknown => None,
         SignProbe::Both(b) => Some(b),
