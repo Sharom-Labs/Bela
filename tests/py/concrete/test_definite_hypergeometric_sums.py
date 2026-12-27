@@ -124,3 +124,29 @@ def test_a_formula_without_exceptions_has_no_condition():
         assert abs((value.subs(n, j) - exact).evalf()) < 1e-12
     # 0 is wrong at n = 0.
     assert Sum((-1) ** k * binomial(n, k), (k, 0, n)).doit().subs(n, 0) == 1
+
+
+@pytest.mark.parametrize(
+    "base,zeros,lower,denominator",
+    [(2, (0,), -1, 0), (3, (-1, 2), -3, 0), (2, (0, 2), -1, 5)],
+)
+def test_infinite_hypergeometric_sum_keeps_the_tail_after_zeros(
+    base, zeros, lower, denominator
+):
+    from fractions import Fraction
+    from math import prod
+
+    term = prod(k - z for z in zeros) / base**k
+    if denominator:
+        term /= 2 * k + denominator
+    got = summation(term, (k, lower, oo))
+    assert not got.has(Sum)
+    # Direct rational summation; after 119 every term of these series is
+    # smaller than a fixed geometric tail with sum below 1e-29.
+    expected = sum(
+        prod(j - z for z in zeros)
+        * Fraction(1, base) ** j
+        / (2 * j + denominator if denominator else 1)
+        for j in range(lower, 120)
+    )
+    assert abs(float(got) - float(expected)) < 1e-12

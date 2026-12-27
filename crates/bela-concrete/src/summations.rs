@@ -81,13 +81,14 @@ fn n_illegal(e: &Expr) -> usize {
     own + e.args().iter().map(n_illegal).sum::<usize>()
 }
 
-/// The result of `_eval_sum_hyper`: the zero sum, or the hypergeometric
-/// series `f0 * hyper(ap, bq, x)` with its convergence condition.
+/// The result of `_eval_sum_hyper`: a finite prefix and a zero or
+/// hypergeometric tail with its convergence condition.
 pub(crate) enum Hyper {
-    Zero,
+    Finite(Expr),
     /// `numeric`: `f0*hyperexpand(h)` is a number (`is_number`); `unsure`:
     /// it may or may not be (hyperexpand would decide).
     Series {
+        prefix: Expr,
         /// `combsimp(f).subs(i, 0)*hyperexpand(h)`, or why it couldn't be
         /// expanded.
         res: std::result::Result<Expr, Error>,

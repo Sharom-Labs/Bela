@@ -121,6 +121,7 @@ and leave existing names and legacy anchors unchanged.
 - <a id="images-of-sets-without-a-simpler-form"></a>[Images of sets without a simpler form](known-differences/images-of-sets-without-a-simpler-form.md)
 - <a id="indefinite-binomial-powers-use-the-wrong-real-sheet"></a>[Real-axis branch selection for indefinite binomial powers](known-differences/indefinite-binomial-powers-use-the-wrong-real-sheet.md)
 - <a id="inequality-solvers-discard-held-denominator-poles"></a>[Inequality solvers can return points where a held quotient is undefined](known-differences/inequality-solvers-discard-held-denominator-poles.md)
+- <a id="infinite-hypergeometric-sums-lose-the-tail-after-zero-terms"></a>[Infinite hypergeometric sums can lose the tail after zero terms](known-differences/infinite-hypergeometric-sums-lose-the-tail-after-zero-terms.md)
 - <a id="integral-of-cancelling-powers-divides-by-zero"></a>[The integral of powers that cancel divides by zero](known-differences/integral-of-cancelling-powers-divides-by-zero.md)
 - <a id="integrals-with-piecewise-branches-that-are-wrong-on-half-of-their-stated-region"></a>[Domains of Piecewise branches in binomial antiderivatives](known-differences/integrals-with-piecewise-branches-that-are-wrong-on-half-of-their-stated-region.md)
 - <a id="integrate-drops-a-symbolic-simple-pole"></a>[`integrate` drops a symbolic simple pole](known-differences/integrate-drops-a-symbolic-simple-pole.md)

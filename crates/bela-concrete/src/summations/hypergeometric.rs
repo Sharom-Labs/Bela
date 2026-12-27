@@ -39,12 +39,14 @@ impl SummationsHypergeometricContext for crate::Context {
         // needed and couldn't be done.
         let parts = |h: &Hyper| -> Result<(Expr, Expr)> {
             match h {
-                Hyper::Zero => Ok((self.zero(), self.boolean(true))),
-                Hyper::Series { res, cond, .. } => Ok((res.clone()?, cond.clone())),
+                Hyper::Finite(prefix) => Ok((prefix.clone(), self.boolean(true))),
+                Hyper::Series {
+                    prefix, res, cond, ..
+                } => Ok((self.add2_(prefix, &res.clone()?), cond.clone())),
             }
         };
         let cond_of = |h: &Hyper| match h {
-            Hyper::Zero => self.boolean(true),
+            Hyper::Finite(_) => self.boolean(true),
             Hyper::Series { cond, .. } => cond.clone(),
         };
         let old_sum = || self.sum1(f, i, a, b);
@@ -88,7 +90,7 @@ impl SummationsHypergeometricContext for crate::Context {
                             Ok(bad && *numeric)
                         }
                     },
-                    Hyper::Zero => Ok(false),
+                    Hyper::Finite(_) => Ok(false),
                 }
             };
             let Some(r1) = self.eval_sum_hyper_from(f, i, a)? else {
@@ -157,9 +159,10 @@ impl SummationsHypergeometricContext for crate::Context {
         // b == oo, a != -oo
         match self.eval_sum_hyper_from(f, i, a)? {
             None => Ok(None),
-            Some(Hyper::Zero) => Ok(Some(self.zero())),
+            Some(Hyper::Finite(prefix)) => Ok(Some(prefix)),
             Some(h @ Hyper::Series { .. }) => {
                 let Hyper::Series {
+                    prefix,
                     res,
                     cond,
                     numeric,
@@ -205,7 +208,7 @@ impl SummationsHypergeometricContext for crate::Context {
                     _ => res.clone()?,
                 };
                 Ok(Some(self.piecewise_new(
-                    vec![(r, cond.clone()), (old_sum()?, t)],
+                    vec![(self.add2_(prefix, &r), cond.clone()), (old_sum()?, t)],
                     true,
                 )?))
             }
@@ -219,22 +222,67 @@ pub(super) fn unexpanded(c: &crate::Context, ap: &[Expr], bq: &[Expr], z: &Expr)
     c.func_(Func::Hyper, vec![list(ap), list(bq), z.clone()])
 }
 
+pub(crate) enum Tail {
+    Ready(Option<Hyper>),
+    /// At least this many terms have to be read directly.
+    Restart(usize),
+}
+
 /// `Context` methods of this module (an extension trait: inherent
 /// methods cannot be added to the kernel's type from this crate).
 pub(crate) trait SummationsHypergeometricContextInternal {
     /// `_eval_sum_hyper(f, i, a)`: the sum from `a` to `oo` as a
     /// hypergeometric series, or `None`.
     fn eval_sum_hyper_from(&self, f: &Expr, i: &Expr, a: &Expr) -> Result<Option<Hyper>>;
+    /// Try the recurrence at index zero, or request a later starting point.
+    fn hyper_tail_at_zero(&self, f: &Expr, i: &Expr) -> Result<Tail>;
     /// `hyper(ap, bq, z).convergence_statement`.
     fn hyper_convergence(&self, ap: &[Expr], bq: &[Expr], z: &Expr) -> Result<(Expr, Option<i64>)>;
 }
 
 impl SummationsHypergeometricContextInternal for crate::Context {
     fn eval_sum_hyper_from(&self, f: &Expr, i: &Expr, a: &Expr) -> Result<Option<Hyper>> {
-        if !a.is_zero() {
-            let g = self.subs_(f, i, &self.add_(vec![i.clone(), a.clone()]))?;
-            return self.eval_sum_hyper_from(&g, i, &self.zero());
+        // A ratio with a lattice pole does not determine a single sequence
+        // from its first term. Read the terms up to that pole from the
+        // summand itself, then start the recurrence with a fresh value.
+        let mut offset = a.clone();
+        let mut prefix = Vec::new();
+        const MAX_PREFIX: usize = 128;
+        loop {
+            let g = if offset.is_zero() {
+                f.clone()
+            } else {
+                self.subs_(f, i, &self.add2_(i, &offset))?
+            };
+            match self.hyper_tail_at_zero(&g, i)? {
+                Tail::Ready(Some(Hyper::Finite(_))) => {
+                    return Ok(Some(Hyper::Finite(self.add_(prefix))));
+                }
+                Tail::Ready(Some(mut tail)) => {
+                    if let Hyper::Series { prefix: pre, .. } = &mut tail {
+                        *pre = self.add_(prefix);
+                    }
+                    return Ok(Some(tail));
+                }
+                Tail::Ready(None) => return Ok(None),
+                Tail::Restart(step) => {
+                    if step > MAX_PREFIX - prefix.len() {
+                        return Ok(None);
+                    }
+                    for j in 0..step {
+                        let index = self.add2_(&offset, &self.int(j as i64));
+                        let term = self.subs_(f, i, &index)?;
+                        if n_illegal(&term) != 0 {
+                            return Ok(None);
+                        }
+                        prefix.push(term);
+                    }
+                    offset = self.add2_(&offset, &self.int(step as i64));
+                }
+            }
         }
+    }
+    fn hyper_tail_at_zero(&self, f: &Expr, i: &Expr) -> Result<Tail> {
         let f0 = self.subs_(f, i, &self.zero())?;
         if f0.is_zero() {
             let d = self.dummy(
@@ -250,13 +298,12 @@ impl SummationsHypergeometricContextInternal for crate::Context {
                 )?
                 .is_zero()
             {
-                return Ok(Some(Hyper::Zero));
+                return Ok(Tail::Ready(Some(Hyper::Finite(self.zero()))));
             }
-            let g = self.subs_(f, i, &self.add_(vec![i.clone(), self.one()]))?;
-            return self.eval_sum_hyper_from(&g, i, &self.zero());
+            return Ok(Tail::Restart(1));
         }
         let Some(mut hs) = self.hypersimp(f, i)? else {
-            return Ok(None);
+            return Ok(Tail::Ready(None));
         };
         if matches!(hs.as_number(), Some(Number::Float(_))) {
             hs = self.nsimplify(
@@ -285,7 +332,7 @@ impl SummationsHypergeometricContextInternal for crate::Context {
                 let (base, mul) = match fac.node() {
                     Node::Pow([b, e]) => {
                         let Some(Number::Integer(m)) = e.as_number() else {
-                            return Ok(None);
+                            return Ok(Tail::Ready(None));
                         };
                         (
                             b.clone(),
@@ -296,7 +343,7 @@ impl SummationsHypergeometricContextInternal for crate::Context {
                 };
                 let p = self.poly_new(&base, std::slice::from_ref(i), None)?;
                 if self.poly_degree(&p, 0) != Some(1) {
-                    return Ok(None);
+                    return Ok(Tail::Ready(None));
                 }
                 let cs = self.poly_all_coeffs(&p)?;
                 let (m, n) = (&cs[0], &cs[1]);
@@ -306,6 +353,26 @@ impl SummationsHypergeometricContextInternal for crate::Context {
                     params[k].push(q.clone());
                 }
             }
+        }
+        // Inspect the denominator of the reduced term ratio, before
+        // cancelling hypergeometric parameters against the added 1.
+        let mut restart = 0;
+        for q in &params[1] {
+            if let Some(Number::Integer(k)) = q.as_number()
+                && (q.is_zero() || k.is_negative())
+            {
+                let Some(index) = k
+                    .to_i64()
+                    .and_then(|k| usize::try_from(k.unsigned_abs()).ok())
+                    .and_then(|k| k.checked_add(1))
+                else {
+                    return Ok(Tail::Ready(None));
+                };
+                restart = restart.max(index);
+            }
+        }
+        if restart != 0 {
+            return Ok(Tail::Restart(restart));
         }
         let mut ap = params[0].clone();
         ap.push(self.one());
@@ -339,16 +406,17 @@ impl SummationsHypergeometricContextInternal for crate::Context {
             && n_illegal(f) == 0
             && res.as_ref().is_ok_and(divergent_value)
         {
-            return Ok(None);
+            return Ok(Tail::Ready(None));
         }
-        Ok(Some(Hyper::Series {
+        Ok(Tail::Ready(Some(Hyper::Series {
+            prefix: self.zero(),
             res,
             series: (ap, bq, x, f0r),
             f0,
             cond,
             numeric,
             unsure,
-        }))
+        })))
     }
     fn hyper_convergence(&self, ap: &[Expr], bq: &[Expr], z: &Expr) -> Result<(Expr, Option<i64>)> {
         let zero = self.zero();
