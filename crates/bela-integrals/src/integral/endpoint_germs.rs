@@ -24,11 +24,20 @@ pub(super) fn negative_log_root(
         return Ok(None);
     }
     let nodes = post_order(std::slice::from_ref(f));
+    // The replacement below is structural; do not apply it under a binder.
+    if nodes
+        .iter()
+        .any(|node| crate::build::binder::bound_names(node).map_or(true, |names| !names.is_empty()))
+    {
+        return Ok(None);
+    }
     for log in &nodes {
         let Node::Func(Func::Log, args) = log.node() else {
             continue;
         };
-        let u = &args[0];
+        let [u] = args.as_ref() else {
+            continue;
+        };
         if !nodes.iter().any(|p| {
             matches!(p.node(), Node::Pow([base, e])
             if base == u && *e == c.half())
