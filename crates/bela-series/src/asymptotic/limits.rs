@@ -11,6 +11,7 @@ use super::order::{order_expr, order_vp};
 use super::*;
 
 mod geometric_modulus;
+mod rounding_germ;
 
 /// `int(n)` for a number (truncating toward zero).
 fn int_trunc(n: &Number) -> i64 {
@@ -1145,7 +1146,14 @@ impl AsymptoticLimitsContextInternal for crate::Context {
         if has_float(&e) {
             e = self.nsimplify(&e, &Default::default())?;
         }
-        e = self.set_signs(&e, &z, &z0, &dir)?;
+        let Some(germ) = rounding_germ::replace(self, &e, &z, &z0, &dir)? else {
+            return Ok(l.clone());
+        };
+        if germ != e && has_illegal(&germ) {
+            // Rounding can expose an expression undefined on this entire side.
+            return Ok(l.clone());
+        }
+        e = self.set_signs(&germ, &z, &z0, &dir)?;
         if finite(&z0) == Some(true) && matches!(e.node(), Node::Func(Func::Piecewise, _)) {
             let near = if z0.is_zero() {
                 e.clone()

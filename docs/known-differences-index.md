@@ -178,6 +178,7 @@ and leave existing names and legacy anchors unchanged.
 - <a id="piecewise-limits-discard-unknown-or-isolated-equality-branches"></a>[Piecewise limits discard unknown or isolated equality branches](known-differences/piecewise-limits-discard-unknown-or-isolated-equality-branches.md)
 - <a id="polycyclic-constructive-membership-can-cycle-instead-of-dividing-exponents"></a>[Polycyclic constructive membership can cycle instead of dividing exponents](known-differences/polycyclic-constructive-membership-can-cycle-instead-of-dividing-exponents.md)
 - <a id="powers-combine-across-the-branch-cut"></a>[Powers combine across the branch cut](known-differences/powers-combine-across-the-branch-cut.md)
+- <a id="powers-of-rounded-expressions-ignore-one-sided-jumps"></a>[Powers of rounded expressions can ignore one-sided jumps](known-differences/powers-of-rounded-expressions-ignore-one-sided-jumps.md)
 - <a id="printing-under-evaluatefalse-shows-231"></a>[Printing under `evaluate(False)` shows `2/3**1`](known-differences/printing-under-evaluatefalse-shows-231.md)
 - <a id="product-fractional-power-loses-phase"></a>[A finite product moves a principal power across its branch cut](known-differences/product-fractional-power-loses-phase.md)
 - <a id="qr-invents-fourth-column-for-wide-dyadics"></a>[Orthonormal column counts in three-dimensional QR](known-differences/qr-invents-fourth-column-for-wide-dyadics.md)
