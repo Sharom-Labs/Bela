@@ -46,7 +46,17 @@ impl AsymptoticNseriesPowersContextInternal for crate::Context {
         }
         // `powdenest(force=True)` takes every symbol for a positive one,
         // which would replace `conjugate(c)` by `c`.
-        let denested = if has_func_any(
+        let branch_sensitive = crate::traverse::any_post_order(std::slice::from_ref(e), |p| {
+            matches!(p.node(), Node::Pow([base, outer])
+                if matches!(outer.as_number(), Some(Number::Rational(_)))
+                    && matches!(base.node(), Node::Pow([_, inner])
+                        if inner.as_number().is_some()))
+        });
+        let denested = if branch_sensitive {
+            // Posifying x does not posify a shifted or composite base such
+            // as x - 3. Use only branch-preserving denesting here.
+            self.powdenest(e)
+        } else if has_func_any(
             e,
             &[
                 Func::Conjugate,

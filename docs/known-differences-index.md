@@ -97,6 +97,7 @@ and leave existing names and legacy anchors unchanged.
 - <a id="evalf-loses-digits-at-poles-and-in-small-complex-components"></a>[`evalf` loses digits at poles and in small complex components](known-differences/evalf-loses-digits-at-poles-and-in-small-complex-components.md)
 - <a id="evalf-misses-narrow-integral-peaks"></a>[`evalf` misses narrow peaks in definite integrals](known-differences/evalf-misses-narrow-integral-peaks.md)
 - <a id="evalf-returns-zero-for-a-tiny-positive-sum"></a>[`evalf` returns zero for a tiny positive sum](known-differences/evalf-returns-zero-for-a-tiny-positive-sum.md)
+- <a id="even-roots-of-powers-lose-the-local-branch-in-series"></a>[Even roots of powers can lose their local branch in series](known-differences/even-roots-of-powers-lose-the-local-branch-in-series.md)
 - <a id="expint-positive-ray-series-adds-a-cut-term"></a>[`expint` series on the positive ray adds a cut term](known-differences/expint-positive-ray-series-adds-a-cut-term.md)
 - <a id="extended-real-products-and-sums-can-be-nan"></a>[`is_extended_real` is true for products and sums that can be `nan`](known-differences/extended-real-products-and-sums-can-be-nan.md)
 - <a id="factorial-gamma-ratios-discard-infinite-polynomial-specializations"></a>[Factorial gamma ratios discard infinite polynomial specializations](known-differences/factorial-gamma-ratios-discard-infinite-polynomial-specializations.md)

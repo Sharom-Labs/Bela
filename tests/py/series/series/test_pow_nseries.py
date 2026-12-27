@@ -31,3 +31,15 @@ def run(M, src):
 @pytest.mark.parametrize("src", CASES)
 def test_same_as_sympy(src):
     assert run(sympy_bela, src) == run(sympy, src)
+
+
+@pytest.mark.parametrize("power,offset", [(2, 3), (4, 2)])
+def test_even_root_expands_on_its_local_positive_branch(power, offset):
+    s = sympy_bela
+    x = s.Symbol("x")
+    u = s.sin(x) - offset
+    root = (u**power)**s.Rational(1, power)
+    # u is negative near zero. The real principal root is -u there.
+    assert root.nseries(x, 0, 4).removeO().expand() == offset - x + x**3 / 6
+    assert s.limit((root - offset) / x, x, 0) == -1
+    assert s.limit(((x**power) ** s.Rational(1, power) - 1), x, -1) == 0
