@@ -668,6 +668,26 @@ impl IntegralDoitContext for crate::Context {
         if facts(&function).zero() == Some(true) {
             return Ok(self.zero());
         }
+        if chosen == 0
+            && h.conds == Conds::Piecewise
+            && let [limit] = limits
+            && let [x, a, b] = limit.args()
+            && has_func(&function, &[Func::Log])
+            && let Some(recovered) =
+                super::endpoint_germs::negative_log_root(self, &function, x, a, b, hints)?
+        {
+            return Ok(
+                if recovered == self.nan()
+                    || post_order(std::slice::from_ref(&recovered))
+                        .iter()
+                        .any(is_integral)
+                {
+                    e.clone()
+                } else {
+                    recovered
+                },
+            );
+        }
         // With an upper bound only it is an antiderivative at that point, where
         // a constant more or less doesn't matter.
         if limits.iter().any(|l| l.args().len() == 3)
@@ -1239,6 +1259,17 @@ fn by_antiderivatives(c: &Context, function: Expr, search: &Search<'_>) -> Resul
                 value
             };
             (value, cond)
+        });
+        let evaluated = evaluated.and_then(|(mut value, cond)| {
+            if cond.is_none()
+                && let Some(a) = &a
+                && ends_real(Some(a), &b)
+                && let Some(separated) =
+                    super::endpoint_germs::missing_divergence(c, &antideriv, x, a, &b, &value)?
+            {
+                value = separated;
+            }
+            Ok((value, cond))
         });
         match evaluated {
             Ok((f, None)) => {

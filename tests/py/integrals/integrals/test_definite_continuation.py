@@ -135,11 +135,32 @@ def test_real_improper_path_does_not_order_off_axis_splitting_points(kind):
         assert value.as_real_imag()[0] == s.oo
         return
     f = base**-2 if kind == "square" else s.exp(-x) / base
-    expected = (1 - 1j) / 2 if kind == "square" else quad(
-        lambda t: mpmath.exp(-t) / (t + 1j), 1, mpmath.inf
+    expected = (
+        (1 - 1j) / 2
+        if kind == "square"
+        else quad(lambda t: mpmath.exp(-t) / (t + 1j), 1, mpmath.inf)
     )
     assert complex(s.integrate(f, (x, 1, s.oo)).evalf(20)) == pytest.approx(
         complex(expected), abs=1e-14
     )
 
 
+@pytest.mark.parametrize("scale,shift,reverse", [(1, 0, False), (2, -1, True)])
+@pytest.mark.slow
+def test_logarithm_and_root_share_a_negative_endpoint_branch(scale, shift, reverse):
+    base = scale * (x - shift)
+    lo, hi = s.Integer(shift) - s.Rational(1, scale), shift
+    if reverse:
+        lo, hi = hi, lo
+    expected = quad(lambda t: mpmath.log(t) / (mpmath.sqrt(t) + 2), -1, 0)
+    expected *= (-1 if reverse else 1) / scale
+    got = s.integrate(s.log(base) / (s.sqrt(base) + 2), (x, lo, hi))
+    assert complex(got.evalf(20)) == pytest.approx(complex(expected), abs=1e-13)
+
+
+@pytest.mark.parametrize("scale,shift", [(1, 0), (2, 1)])
+def test_improper_complex_integral_preserves_slower_divergence(scale, shift):
+    # The real part is asymptotic to 1/(scale*x); the imaginary part is
+    # the constant -pi/2, so both integrals diverge.
+    value = s.integrate(s.atanh(scale * x + shift), (x, 2, s.oo))
+    assert value.as_real_imag() == (s.oo, -s.oo)

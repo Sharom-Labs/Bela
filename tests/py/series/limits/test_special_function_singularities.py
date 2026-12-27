@@ -134,3 +134,33 @@ def test_uppergamma_logarithmic_constant_has_no_spurious_branch_jump(degree, con
     else:
         leading = 1 / (2 * x**2) - 1 / x - log(x) / 2
     assert limit(uppergamma(-degree, x) - leading, x, 0) == constant
+
+
+@pytest.mark.parametrize("scale,shift,power", [(1, 0, 1), (3, -2, 2), (2, 5, -1)])
+def test_exponential_integral_retains_logarithmic_growth(scale, shift, power):
+    import sympy_bela.sympy as s
+
+    x = s.Symbol("x")
+    # Ei(u) ~ exp(u)/u and log(u)/x tends to zero on this ray.
+    assert s.limit(s.Ei(scale * x + shift) ** (s.Integer(power) / x), x, s.oo) == s.exp(
+        scale * power
+    )
+
+
+@pytest.mark.parametrize(
+    "scale,power,side,winding", [(1, 1, "-", 1), (-1, 2, "+", 1), (1, 2, "-", 0)]
+)
+def test_logarithmic_integral_follows_the_approach_to_zero(scale, power, side, winding):
+    import sympy_bela.sympy as s
+
+    x = s.Symbol("x")
+    assert s.limit(s.li(scale * x**power), x, 0, side) == winding * s.I * s.pi
+
+
+def test_negative_zeta_ray_is_not_replaced_by_a_trivial_zero():
+    import sympy_bela.sympy as s
+
+    x = s.Symbol("x")
+    # At negative even integers zeta vanishes; at negative odd integers
+    # it grows with alternating sign (Bernoulli numbers).
+    assert isinstance(s.limit(s.zeta(-2 * x + 1) / (x + 1), x, s.oo), s.Limit)

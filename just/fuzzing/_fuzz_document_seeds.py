@@ -715,6 +715,8 @@ def subsystem_cases(stem):
     elif stem == "equals-certified-counterexamples":
         yield call("Expr.equals", E("sqrt(x**2)"), E("Abs(x)"))
         yield call("Expr.equals", E("(-1)**E"), E("I"))
+    elif stem == "complex-improper-integrals-can-hide-slower-divergence":
+        yield call("integrate", E("atanh(x)"), E("(x, 2, oo)"))
     elif stem == "formal-puiseux-coefficients-keep-the-unshifted-variable":
         fps = ST("fps", E("acosh(x)"), x, 1)
         yield call("_obj_call", fps, T("truncate"), 3)
