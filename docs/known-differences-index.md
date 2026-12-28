@@ -161,6 +161,7 @@ and leave existing names and legacy anchors unchanged.
 - <a id="meijer-g-at-unity-uses-one-side-of-a-jump"></a>[A Meijer G at unity can take the value of one side of a jump](known-differences/meijer-g-at-unity-uses-one-side-of-a-jump.md)
 - <a id="mellin-conditions-drop-the-argument-bound"></a>[Conditions of definite integrals drop the bound on an argument](known-differences/mellin-conditions-drop-the-argument-bound.md)
 - <a id="mellin-transform-crashes-when-convergence-strips-cannot-be-ordered"></a>[`_mellin_transform` crashes when convergence strips cannot be ordered](known-differences/mellin-transform-crashes-when-convergence-strips-cannot-be-ordered.md)
+- <a id="mellin-transforms-are-inverted-term-by-term-on-different-lines"></a>[Mellin transforms are inverted term by term on different lines](known-differences/mellin-transforms-are-inverted-term-by-term-on-different-lines.md)
 - <a id="mixed-partial-derivatives-through-compound-arguments-are-wrong"></a>[Mixed partial derivatives through compound arguments](known-differences/mixed-partial-derivatives-through-compound-arguments-are-wrong.md)
 - <a id="modulo-limit-discards-the-symbolic-modulus"></a>[A modulo limit discards a symbolic modulus](known-differences/modulo-limit-discards-the-symbolic-modulus.md)
 - <a id="monotonic-functions-with-a-flat-point"></a>[Monotonic functions with a flat point](known-differences/monotonic-functions-with-a-flat-point.md)

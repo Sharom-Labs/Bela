@@ -272,6 +272,7 @@ impl TransformsGammaContextInternal for crate::Context {
         };
         let pi = self.special(Special::Pi);
         let half_pi = self.div_(&pi, &self.int(2));
+        let mut shifted = false;
         while let Some((fact, is_numer)) = args.pop() {
             let fact = match fact {
                 Fact::Sin(a) => {
@@ -393,19 +394,41 @@ impl TransformsGammaContextInternal for crate::Context {
                             &a,
                             &self.zero(),
                         )?)?;
-                        let bad = if pos {
-                            left(&pole, is_numer)? == Ok(Some(false))
-                        } else {
-                            relational_truth(&self.relational(
-                                Compound::StrictLessThan,
-                                &a,
-                                &self.zero(),
-                            )?)? && left(&pole, is_numer)? == Ok(Some(true))
-                        };
-                        if bad {
-                            return Err(TErr::Err(Error::NotImplemented(
-                                "Gammas partially over the strip.".into(),
-                            )));
+                        let side = left(&pole, is_numer)?;
+                        let numeric = self.free_symbols(&pole).is_empty()
+                            && [&a_, &b_].iter().all(|e| {
+                                e.as_ref().is_some_and(|e| self.free_symbols(e).is_empty())
+                            });
+                        if side == Ok(None) && numeric {
+                            // bela: SymPy reads this as if the pole were on the
+                            // side that the gamma function needs.
+                            return Err(TErr::Strip);
+                        }
+                        if side == Ok(Some(!pos)) {
+                            // bela: some poles of `gamma(u)` are on the other
+                            // side of the strip than the rest. They are those of
+                            // `1/(u*(u + 1)*...)` in
+                            // `gamma(u + k)/(u*(u + 1)*...*(u + k - 1))`.
+                            let argument = |k: i64| self.add2_(&b, &self.int(k));
+                            let mut k = 1;
+                            while left(&self.div_(&self.neg_(&argument(k)), &a), is_numer)?
+                                != Ok(Some(pos))
+                            {
+                                k += 1;
+                                if k > SHIFTS {
+                                    return Err(TErr::Err(Error::NotImplemented(
+                                        "Gammas partially over the strip.".into(),
+                                    )));
+                                }
+                            }
+                            let slope = self.mul_(vec![a.clone(), s.clone()]);
+                            for j in 0..k {
+                                let u = self.add2_(&slope, &argument(j));
+                                args.push((Fact::E(u), false));
+                            }
+                            ugammas.push((a.clone(), argument(k)));
+                            shifted = true;
+                            continue;
                         }
                     }
                     ugammas.push((a, b));
@@ -480,6 +503,11 @@ impl TransformsGammaContextInternal for crate::Context {
             }
         }
 
+        if shifted {
+            cancel_common(&mut an, &mut bq);
+            cancel_common(&mut bm, &mut ap);
+        }
+
         // 5)
         let argument = self.mul_(exponentials);
         for v in [&mut an, &mut ap, &mut bm, &mut bq] {
@@ -495,4 +523,18 @@ impl TransformsGammaContextInternal for crate::Context {
             fac,
         })
     }
+}
+
+/// How far a gamma function is shifted across the strip.
+const SHIFTS: i64 = 16;
+
+/// Remove what is in both lists from both: `gamma(u)/gamma(u)`.
+fn cancel_common(above: &mut Vec<Expr>, below: &mut Vec<Expr>) {
+    above.retain(|a| match below.iter().position(|b| a == b) {
+        Some(i) => {
+            below.remove(i);
+            false
+        }
+        None => true,
+    });
 }

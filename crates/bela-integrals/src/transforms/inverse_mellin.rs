@@ -155,7 +155,9 @@ impl TransformsInverseMellinContextInternal for crate::Context {
             if matches!(g.node(), Node::Add(_)) {
                 let mut ress = vec![];
                 let mut conds = vec![];
-                for term in crate::order::sympy_args(&g).iter() {
+                let terms = crate::order::sympy_args(&g);
+                let strip = &common_strip(self, &terms, s, strip)?;
+                for term in terms.iter() {
                     let (r, c) = self.inverse_mellin_helper(term, s, &x, strip, as_meijerg)?;
                     ress.push(r);
                     conds.push(c);
@@ -255,3 +257,46 @@ impl TransformsInverseMellinContextInternal for crate::Context {
         Err(TErr::Transform("Inverse Mellin", String::new()))
     }
 }
+
+/// The part of `strip` left of every pole that one of the `terms` has inside
+/// of it. The sum has none there, so any line in the strip will do for it, but
+/// it has to be the same line for all terms: `gamma(s)*gamma(1 - s)` and
+/// `gamma(s - 1)*gamma(2 - s)` add up to zero, and have no line in common on
+/// which the poles of each function are on the usual side.
+fn common_strip(c: &Context, terms: &[Expr], s: &Expr, strip: &Strip) -> TResult<Strip> {
+    let (Some(from), Some(to)) = strip else {
+        return Ok(strip.clone());
+    };
+    let mut to = to.clone();
+    let before = |a: &Expr, b: &Expr| -> TResult<bool> {
+        let r = c.relational(Compound::StrictLessThan, a, b)?;
+        Ok(matches!(r.node(), Node::Special(Special::True)))
+    };
+    for n in crate::traverse::post_order(terms) {
+        let (argument, poles) = match n.node() {
+            Node::Func(Func::Gamma, args) => (&args[0], POLES),
+            Node::Pow([base, power]) if crate::assume::facts(power).negative() == Some(true) => {
+                (base, 1)
+            }
+            _ => continue,
+        };
+        if !has(argument, s) {
+            continue;
+        }
+        let slope = c.diff1(argument, s)?;
+        if has(&slope, s) || slope.is_zero() {
+            continue;
+        }
+        let there = c.subs(argument, s, &c.zero())?;
+        for k in 0..poles {
+            let pole = c.neg_(&c.div_(&c.add2_(&there, &c.int(k)), &slope));
+            if before(from, &pole)? && before(&pole, &to)? {
+                to = pole;
+            }
+        }
+    }
+    Ok((Some(from.clone()), Some(to)))
+}
+
+/// How many poles of a gamma function are looked at.
+const POLES: i64 = 16;

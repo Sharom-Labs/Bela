@@ -164,3 +164,25 @@ def test_improper_complex_integral_preserves_slower_divergence(scale, shift):
     # the constant -pi/2, so both integrals diverge.
     value = s.integrate(s.atanh(scale * x + shift), (x, 2, s.oo))
     assert value.as_real_imag() == (s.oo, -s.oo)
+
+
+@pytest.mark.parametrize("c", [2, 3])
+@pytest.mark.parametrize("value", [R(1, 2), 5])
+def test_terms_of_a_mellin_transform_are_inverted_on_one_line(c, value):
+    p = s.Symbol("p", positive=True)
+    result = s.integrate(1 / ((x**2 + p) * (x**2 + c)), (x, 1, s.oo))
+    v = mpmath.mpmathify(value)
+    expected = quad(lambda t: 1 / ((t**2 + v) * (t**2 + c)), 1, mpmath.inf)
+    assert abs(number(result.subs(p, value)) - expected) < 1e-12
+
+
+@pytest.mark.parametrize(
+    "ends", [(-s.oo, s.oo), (-s.oo, 0), (-2, 0), (-1, 1), (R(1, 2), s.oo)]
+)
+def test_an_integrand_that_jumps_with_atan(ends):
+    result = number(s.integrate(s.exp(s.atan(1 / x)) / (1 + x**2), (x, *ends)))
+    points = [mpmath.mpmathify(e) for e in ends]
+    if points[0] < 0 < points[1]:
+        points.insert(1, 0)
+    expected = quad(lambda t: mpmath.exp(mpmath.atan(1 / t)) / (1 + t**2), *points)
+    assert result is not None and abs(result - expected) < 1e-12

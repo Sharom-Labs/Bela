@@ -591,6 +591,8 @@ def combo24_cases(stem):
         yield call("limit", E("loggamma(x)"), x, E("-Rational(1, 2)"))
     elif stem == "mellin-conditions-drop-the-argument-bound":
         yield call("integrate", E("1/(1 + y*x**2)"), (x, 0, E("oo")))
+    elif stem == "mellin-transforms-are-inverted-term-by-term-on-different-lines":
+        yield call("integrate", E("1/((x**2 + 3)*(x**2 + 2))"), (x, 1, E("oo")))
     elif stem == "series-convergence-tests-read-order-as-size":
         k = E("Symbol('k', integer=True, positive=True)")
         sine = E(
