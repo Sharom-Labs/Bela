@@ -31,6 +31,11 @@ def test_gruntz_reflected_interval_power(source):
         assert expected == ("err", "TypeError", MISSING_CDIR, repr((MISSING_CDIR,)))
         # The waves attain both signs infinitely often: no single limit.
         # See docs/known-differences/oscillatory-limits-raise-series-errors.md.
+        unevaluated = True
+    else:
+        # Nor does an error about a relational say anything about the limit.
+        unevaluated = expected[:2] == ("err", "AttributeError")
+    if unevaluated:
         ns = public(sympy_bela)
         ns["x"] = sympy_bela.Symbol("x")
         expected = "ok", sympy_bela.srepr(eval(source.replace("limit(", "Limit(", 1), ns))

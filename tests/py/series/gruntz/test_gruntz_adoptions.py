@@ -2,7 +2,8 @@
 
 The 20 drift cases use isolated 1.14 outcomes with those two PRs and the
 previously adopted #28148 applied. Their interaction still exposes the
-existing LazyExceptionMessage AttributeError in one oscillatory case. Successful Min/Max limits also have independent branch oracles.
+existing LazyExceptionMessage AttributeError in one oscillatory case, which
+is returned as an unevaluated Limit here. Successful Min/Max limits also have independent branch oracles.
 Five regular local Min/Max series now have independently proved values,
 beyond pinned master's signature-only correction. Genuine pole/unsupported
 cases and unrelated omitted-cdir method signatures remain unchanged, except
@@ -50,6 +51,11 @@ def test_original_drift_case(row):
         assert expected == ["err", "NotImplementedError", ACCUMBOUNDS_NSERIES]
         x = ns["x"]
         expected = ["ok", S.srepr(S.Limit(x**S.sin(x), x, S.oo))]
+    if row["id"] == "f1894d0540de325a4":
+        # An error inside the computation isn't an answer about the limit.
+        assert expected[:2] == ["err", "AttributeError"]
+        x = ns["x"]
+        expected = ["ok", S.srepr(S.Limit((x**S.cos(x))**(S.E*x), x, -S.oo))]
     assert outcome == expected
 
 

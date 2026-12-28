@@ -22,3 +22,7 @@ tend to infinity and zero, respectively. For the logarithmic product,
 cosine extrema give positive and negative infinity. None has a limit.
 bela keeps the original `Limit` unevaluated instead of leaking an internal
 series error or returning a value.
+
+The same holds for every limit that ends in such an error, or in the
+`AttributeError` that SymPy raises when it can't decide a relational:
+`limit(x**sin(x), x, -oo)` and `limit(sin(-x)**exp(sin(1/x)), x, 0)`.

@@ -3,8 +3,8 @@
 import pytest
 
 from sympy_bela.sympy import (
-    Abs, E, Heaviside, Limit, Mod, Piecewise, Rational, Symbol, acot, atan, ceiling, cos, exp,
-    floor, frac, gamma, limit, log, nan, oo, pi, sign, sin, sqrt, zeta)
+    Abs, E, Heaviside, Limit, Mod, Piecewise, Rational, Symbol, acot, atan, ceiling, cos, coth, erf, exp,
+    floor, frac, gamma, limit, log, nan, oo, pi, sign, sin, sqrt, tanh, zeta)
 from sympy_bela.calculus.accumulationbounds import AccumBounds
 
 x = Symbol("x")
@@ -103,3 +103,26 @@ def test_bounds_of_powers_that_pass_zero():
                   (log(cos(1/x)) + 1/x, 0), ((sin(1/x) - 1)**cos(1/x)/x, 0)]:
         assert isinstance(limit(e, x, at), Limit)
     assert limit(x, x, nan) is nan
+
+
+@pytest.mark.parametrize("function, left", [
+    (tanh(1/x), -1), (coth(1/x), -1), (erf(1/x), -1), (1/(1 + exp(1/x)), 1),
+    (tanh(1/x**3), -1), (tanh(-1/x), 1)])
+def test_functions_of_a_step_at_a_pole(function, left):
+    right = 0 if left == 1 and function.has(exp) else -left
+    for value, side in [(left, "-"), (right, "+")]:
+        assert limit(function, x, 0, side) == value
+        assert limit(exp(function), x, 0, side) == exp(value)
+        assert limit((3 + function)**(1 + x), x, 0, side) == 3 + value
+        assert limit(function*exp(function) + x**2, x, 0, side) == value*exp(value)
+
+
+def test_limits_that_are_not_found_are_returned():
+    for e, at in [(sin(-x)**exp(sin(1/x)), 0), ((x + 1)**frac(x), oo)]:
+        assert isinstance(limit(e, x, at), Limit)
+    assert isinstance(limit(floor(x**Rational(1, 3) + frac(x)), x, 0, "-"), Limit)
+    for e in [Mod(Abs(x), 2)**log(exp(x) - 1), (x + 1)**Mod(x, 3)]:
+        assert isinstance(limit(e, x, oo), Limit)
+    assert limit(Mod(x, 2)/log(x), x, oo) == 0
+    assert limit(atan(3*acot(-1/x)), x, oo) == -atan(3*pi/2)
+    assert limit(1 + Mod(x*exp(1/x), 2), x, oo) == AccumBounds(1, 3)

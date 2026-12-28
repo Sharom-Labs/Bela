@@ -571,6 +571,9 @@ pub trait AsymptoticLimitsContextInternal {
     /// symbol, that isn't known to be finite or an integer: substitution
     /// would give the number itself.
     fn has_open_rounding(&self, e: &Expr, z: &Expr, z0: &Expr, dir: &str) -> Result<bool>;
+    /// Whether an exponential, or a function with different limits at `-oo`
+    /// and `oo`, has an argument with a pole at `z0`.
+    fn is_singular_inside(&self, e: &Expr, z: &Expr, z0: &Expr) -> Result<bool>;
     /// Whether `e` divides by an oscillating function with zeros at
     /// arbitrarily large `z`.
     fn recurring_poles(&self, e: &Expr, z: &Expr) -> Result<bool>;
@@ -588,6 +591,33 @@ fn oscillates(e: &Expr, z: &Expr) -> bool {
 }
 
 impl AsymptoticLimitsContextInternal for crate::Context {
+    fn is_singular_inside(&self, e: &Expr, z: &Expr, z0: &Expr) -> Result<bool> {
+        use Func::*;
+        for node in post_order(std::slice::from_ref(e)) {
+            let arg = match node.node() {
+                Node::Func(
+                    Exp | Sinh | Cosh | Tanh | Coth | Sech | Csch | Erf | Erfc | Erfi | Atan | Acot
+                    | Si | Shi,
+                    a,
+                ) => &a[0],
+                Node::Pow([base, power]) if !has(base, z) => power,
+                _ => continue,
+            };
+            if !has(arg, z) {
+                continue;
+            }
+            for inner in post_order(std::slice::from_ref(arg)) {
+                if let Node::Pow([base, power]) = inner.node()
+                    && has(base, z)
+                    && negative(power) == Some(true)
+                    && zero(&self.subs1(base, z, z0)?) == Some(true)
+                {
+                    return Ok(true);
+                }
+            }
+        }
+        Ok(false)
+    }
     fn has_open_rounding(&self, e: &Expr, z: &Expr, z0: &Expr, dir: &str) -> Result<bool> {
         let open = |e: &Expr| -> Result<bool> {
             let Node::Func(Func::Floor | Func::Ceiling, a) = e.node() else {
@@ -1294,6 +1324,13 @@ impl AsymptoticLimitsContextInternal for crate::Context {
                     _ => {}
                 }
             }
+        }
+        if dir == "-" && finite(&z0) == Some(true) && self.is_singular_inside(&e, &z, &z0)? {
+            // The leading terms there don't depend on the side: reflect it.
+            let t = self.new_dummy(None, &[(crate::assume::Fact::Positive, true)]);
+            let mirrored = self.subs1(&e, &z, &self.sub_r(&z0, &t)?)?;
+            let value = self.asymptotic_limit(&mirrored, &t, &self.zero(), "+")?;
+            return Ok(if has(&value, &t) { l.clone() } else { value });
         }
         if self.asymptotic_is_meromorphic(&e, &z, &z0)? == Some(true) {
             let newe = if z0 == self.oo() {

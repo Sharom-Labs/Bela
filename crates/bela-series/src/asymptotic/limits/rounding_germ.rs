@@ -55,14 +55,24 @@ pub(super) fn replace(c: &Context, e: &Expr, x: &Expr, at: &Expr, dir: &str) -> 
     let e = held(e, &opaque);
     let side = Side::new(c, x, at, dir)?;
     let mut undecided = false;
-    let value = c.replace_walk_shared(&e, false, &mut |node| {
-        let found = side.germ(node)?;
-        undecided |= matches!(found, Germ::Undecided);
-        Ok(match found {
-            Germ::Same(value) => Some(value),
-            _ => None,
-        })
-    })?;
+    let mut value = e;
+    // A replacement can take a sum out of a rounding function, which then
+    // has another argument: `floor(u + frac(x))` is `floor(u + x) + 1`.
+    for _ in 0..3 {
+        let next = c.replace_walk_shared(&value, false, &mut |node| {
+            let found = side.germ(node)?;
+            undecided |= matches!(found, Germ::Undecided);
+            Ok(match found {
+                Germ::Same(value) => Some(value),
+                _ => None,
+            })
+        })?;
+        let same = next == value;
+        value = next;
+        if same || undecided || !jumps(&value, x) {
+            break;
+        }
+    }
     let value = held(&value, &back);
     Ok(if undecided {
         Replaced::Partly(value)
@@ -191,7 +201,7 @@ impl Side<'_> {
     /// infinity: for a real `u`, `atan(u) + atan(1/u)` is `sign(u)*pi/2`.
     fn quarter_turn(&self, f: Func, u: &Expr) -> Result<Germ> {
         let Side { c, x, at, .. } = *self;
-        if *at == c.oo() || !turns(f, u, x) || !self.is_real(u)? {
+        if (f == Func::Atan && *at == c.oo()) || !turns(f, u, x) || !self.is_real(u)? {
             return Ok(Germ::Other);
         }
         let inverse = c.div_r(&c.one(), u)?;

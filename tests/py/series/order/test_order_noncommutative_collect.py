@@ -1,8 +1,7 @@
 """``collect`` raises AttributeError for a noncommutative symbol, and the
-series code (``as_coeff_exponent``, ``leadterm``, ``Limit.doit``,
-``Order.contains``) lets it through rather than catching it as a
+series code (``as_coeff_exponent``, ``leadterm``, ``Order.contains``) lets it through rather than catching it as a
 ValueError: against SymPy (outcomes from the reference-only cache; bela
-runs live)."""
+runs live). ``Limit.doit`` returns the limit unevaluated instead."""
 
 import pytest
 import sympy
@@ -40,4 +39,7 @@ def run(M, src):
 @pytest.mark.parametrize("src", CASES)
 def test_same_as_sympy(src, sympy_reference):
     expected = expected_outcome(sympy_reference, src, lambda: run(sympy, src))
+    if src.startswith("Limit("):
+        assert expected == "ERR AttributeError"
+        expected = run(sympy_bela, "Limit(1/n, n, 0)")
     assert run(sympy_bela, src) == expected

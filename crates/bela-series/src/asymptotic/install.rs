@@ -137,7 +137,17 @@ impl Asymptotic for Algorithms {
     }
 
     fn limit_doit(&self, cx: &Context, l: &Expr, deep: bool) -> Result<Expr> {
-        cx.asymptotic_limit_doit(l, deep)
+        match cx.asymptotic_limit_doit(l, deep) {
+            // An error about a step of the computation, and not about the
+            // limit: it wasn't found.
+            Err(Error::Attribute(_)) => Ok(l.clone()),
+            Err(Error::Unsupported(m) | Error::NotImplemented(m))
+                if m.contains("The _eval_nseries method should be added") =>
+            {
+                Ok(l.clone())
+            }
+            value => value,
+        }
     }
 
     fn limit_pow_heuristics(
