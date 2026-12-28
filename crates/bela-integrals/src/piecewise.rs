@@ -480,7 +480,13 @@ impl PiecewiseContextInternal for crate::Context {
                 None => anti.clone(),
                 Some(s) => {
                     let s = self.subs_(&s, x, a)?;
-                    let e = self.eval_interval(&anti, x, Some(a), Some(x))?;
+                    let e = match self.eval_interval(&anti, x, Some(a), Some(x)) {
+                        // The constant that joins the pieces has no value that
+                        // can be found, as where `anti` still has an integral
+                        // beside other terms: without it the answer would jump.
+                        Err(Error::NotImplemented(_)) => return self.integral_indef(pw, x),
+                        e => e?,
+                    };
                     if has_illegal(&s) || has_illegal(&e) {
                         anti.clone()
                     } else {

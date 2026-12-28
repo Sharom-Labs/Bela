@@ -1,0 +1,47 @@
+"""Where a method can't handle what it built, the next one follows."""
+
+import pytest
+
+import sympy_bela.sympy as s
+
+x, a = s.symbols("x a")
+HUGE = s.exp(s.exp(s.exp(5)))
+ROOT = s.exp(s.Rational(3, 4))
+SQUARE = s.expand(((ROOT - 1) * s.exp(x) + 2) ** 2)
+
+
+@pytest.mark.parametrize(
+    "integrand",
+    [
+        # The constant that joins the pieces is a limit of an open integral.
+        s.log(x**2 - 9) / (x**3 * s.sqrt(x**2 - 9)),
+        # No element of the field, for constants that don't cancel.
+        x * s.exp(x) / SQUARE,
+        # No polynomial in log(x).
+        s.exp(x / s.log(x**2 + 1)) * s.log(x) / s.log(x**2 + 1),
+        # Numbers that are too large to evaluate, or not in the ring.
+        s.exp(x) * s.log(HUGE * x**2 + 3 * HUGE + 1) / (HUGE * x**2 + 3 * HUGE + 1),
+    ],
+)
+def test_open_integral_is_no_error(integrand):
+    assert s.integrate(integrand, x).has(s.Integral)
+
+
+def test_error_of_the_chosen_method_is_raised():
+    base = (s.Symbol("w", nonzero=True) + 1) / 2
+    integrand = base ** ((100 * s.Symbol("p", positive=True)) ** s.exp(x))
+    assert s.integrate(integrand, x).has(s.Integral)
+    with pytest.raises(s.PolynomialError):
+        s.integrate(x * s.exp(x) / SQUARE + 1 / SQUARE, x, risch=True)
+
+
+def test_infinite_integrand_is_still_an_error():
+    k = s.Symbol("k", integer=True)
+    with pytest.raises(s.PolynomialError):
+        s.integrate(1 / (s.exp(x) + k**s.oo), x)
+
+
+def test_answer_is_defined_where_the_integrand_is():
+    integrand = s.log(4 - x**2) / (x**2 * s.sqrt(x**2 - 4))
+    result = s.integrate(integrand, x)
+    assert result.has(s.Integral) or result.subs(x, -3) is not s.nan

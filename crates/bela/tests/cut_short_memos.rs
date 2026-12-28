@@ -146,6 +146,21 @@ fn a_nested_computation_cannot_consume_the_callers_interrupt() {
 }
 
 #[test]
+fn an_interrupt_that_unwinds_through_a_nested_computation_is_reported() {
+    interrupt::install(host_signal_check);
+    let expected = bela_core::Error::Runtime("KeyboardInterrupt".into());
+    INTERRUPT_IN.set(Some(0));
+    let result = interrupt::stoppable(|| {
+        interrupt::with_host_error(|| {
+            let _ = interrupt::check();
+            // A long step of arithmetic, which has no way to fail.
+            bela_par::work::leave_if_stopped();
+        })
+    });
+    assert_eq!(result.map(|_| ()), Err(expected));
+}
+
+#[test]
 fn a_budgeted_call_leaves_no_memo_entry() {
     let c = Context::new();
     let mut failures = vec![];

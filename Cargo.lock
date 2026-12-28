@@ -42,6 +42,7 @@ dependencies = [
  "bela-matrix",
  "bela-native",
  "bela-operation-schema",
+ "bela-par",
  "bela-parsing",
  "bela-physics",
  "bela-primitive-check",

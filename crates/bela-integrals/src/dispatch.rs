@@ -33,11 +33,8 @@ use crate::error::{Error, Result};
 use crate::expr::{Compound, Expr, Func, Node, Special};
 
 use super::integral::{Conds, EvalKw, IntegralHints};
-use super::methods::Attempt;
+use super::methods::{Attempt, has_given_up};
 use super::{has, is_integral};
-
-/// The end of the error of a polynomial whose coefficients should have cancelled.
-const UNCANCELLED: &str = "contains an element of the set of generators.";
 
 fn is_piecewise(e: &Expr) -> bool {
     matches!(e.node(), Node::Func(Func::Piecewise, _))
@@ -154,8 +151,8 @@ pub(crate) trait DispatchContextInternal {
     /// `Integral._eval_integral(f, x, meijerg, risch, manual, heurisch,
     /// conds)`.
     fn eval_integral(&self, f: &Expr, x: &Expr, kw: &EvalKw) -> Result<Option<Expr>>;
-    /// The Risch algorithm as one method of several: where its polynomials have
-    /// quotients that don't cancel, the next one follows.
+    /// The Risch algorithm as one method of several: where it can't handle what
+    /// it built, the next one follows. With `risch=True` that is an error.
     fn risch_or_failed(&self, f: &Expr, x: &Expr, conds: Conds) -> Result<Attempt<(Expr, Expr)>>;
     /// `i.doit(risch=False)` for a `NonElementaryIntegral` `i`: `None` when
     /// an unported method was reached, where SymPy might have evaluated
@@ -369,7 +366,7 @@ impl DispatchContextInternal for crate::Context {
                     }
                     // The other methods may still find one.
                     Err(Error::NotImplemented(_)) => {}
-                    Err(Error::Polynomial(m)) if m.ends_with(UNCANCELLED) => {}
+                    Err(e) if has_given_up(&e, &g) => {}
                     Err(e) if unported(&e) => return unported_none(),
                     Err(e) => return Err(e),
                 }
@@ -506,7 +503,7 @@ impl DispatchContextInternal for crate::Context {
     }
     fn risch_or_failed(&self, f: &Expr, x: &Expr, conds: Conds) -> Result<Attempt<(Expr, Expr)>> {
         match self.risch_integrate_hook(f, x, conds) {
-            Err(Error::Polynomial(m)) if m.ends_with(UNCANCELLED) => Ok(Attempt::Failed),
+            Err(e) if has_given_up(&e, f) => Ok(Attempt::Failed),
             r => r,
         }
     }

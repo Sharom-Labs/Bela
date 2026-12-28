@@ -239,7 +239,16 @@ pub fn with_host_error<T>(f: impl FnOnce() -> T) -> (T, Option<Error>) {
     struct Restore(Option<Option<Error>>);
     impl Drop for Restore {
         fn drop(&mut self) {
-            RAISED.set(self.0.take());
+            let raised = RAISED.replace(self.0.take()).flatten();
+            // `f` was left by unwinding (`leave_if_stopped`): the error is the
+            // outer scope's now.
+            if raised.is_some() {
+                RAISED.with_borrow_mut(|outer| {
+                    if let Some(outer @ None) = outer {
+                        *outer = raised;
+                    }
+                });
+            }
         }
     }
     let errors_were_pending = crate::build::errors_pending();

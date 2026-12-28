@@ -763,6 +763,8 @@ def subsystem_cases(stem):
             ),
             x,
         )
+    elif stem == "integrate-raises-where-a-method-gives-up":
+        yield call("integrate", E("exp(x/log(x**2 + 1))*log(x)/log(x**2 + 1)"), x)
     elif stem == "zeta-of-a-very-large-order-raises":
         yield call("zeta", E("-Integer(2**64 + 1)"))
     elif stem == "spherical-bessel-rewrites-have-the-wrong-sign-or-order":

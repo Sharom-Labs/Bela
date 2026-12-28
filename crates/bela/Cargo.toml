@@ -25,6 +25,9 @@ bela-parsing.workspace = true
 bela-matrix.workspace = true
 bela-operation-schema.workspace = true
 
+[dev-dependencies]
+bela-par.workspace = true
+
 [build-dependencies]
 bela-operation-schema.workspace = true
 

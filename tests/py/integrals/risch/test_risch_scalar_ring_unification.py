@@ -18,7 +18,7 @@ def test_risch_scalar_ring_unification(offset, denominator):
         w = M.Symbol("w", nonzero=True)
         f = ((w + offset) / M.Rational(*denominator)) ** ((100 * p * r) ** M.exp(x))
         try:
-            return "ok", M.srepr(M.integrate(f, x))
+            return "ok", M.srepr(M.integrate(f, x, risch=True))
         except Exception as error:  # noqa: BLE001
             return type(error).__name__, str(error)
 

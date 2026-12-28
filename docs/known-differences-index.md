@@ -132,6 +132,7 @@ and leave existing names and legacy anchors unchanged.
 - <a id="integrals-from-infinity-down-raise-a-typeerror"></a>[Integrals from infinity down raise a TypeError](known-differences/integrals-from-infinity-down-raise-a-typeerror.md)
 - <a id="integrals-with-piecewise-branches-that-are-wrong-on-half-of-their-stated-region"></a>[Domains of Piecewise branches in binomial antiderivatives](known-differences/integrals-with-piecewise-branches-that-are-wrong-on-half-of-their-stated-region.md)
 - <a id="integrate-drops-a-symbolic-simple-pole"></a>[`integrate` drops a symbolic simple pole](known-differences/integrate-drops-a-symbolic-simple-pole.md)
+- <a id="integrate-raises-where-a-method-gives-up"></a>[`integrate` raises where one of its methods gives up](known-differences/integrate-raises-where-a-method-gives-up.md)
 - <a id="integration-with-parameters-fills-the-memory"></a>[Integration with parameters fills the memory, or raises `PolynomialError`](known-differences/integration-with-parameters-fills-the-memory.md)
 - <a id="intervals-with-symbolic-ends-may-be-empty"></a>[Intervals with symbolic ends may be empty or a point](known-differences/intervals-with-symbolic-ends-may-be-empty.md)
 - <a id="investigated-integral-inconsistencies-not-fixed"></a>[Investigated integral inconsistencies not fixed](known-differences/investigated-integral-inconsistencies-not-fixed.md)

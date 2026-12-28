@@ -185,9 +185,22 @@ def assert_rounds_exact(f, x, answer):
         assert abs(sympy.N(rounded[term] / number - 1, 20)) < 1e-13
 
 
+def _is_error(outcome):
+    if isinstance(outcome, (tuple, list)):
+        return outcome[0] != "ok"
+    return isinstance(outcome, str) and outcome.startswith("ERR")
+
+
+def _is_open(outcome):
+    if isinstance(outcome, (tuple, list)):
+        outcome = outcome[1] if outcome[0] == "ok" else ""
+    return str(outcome).startswith("Integral(")
+
+
 def assert_same_or_as_good(f, x, outcome, expected):
-    """`outcome` is the expected one, or a correct answer that is as good."""
-    if outcome == expected:
+    """`outcome` is the expected one, or a correct answer that is as good; an
+    integral left as it is, where the expected one is an error, is better."""
+    if outcome == expected or _is_open(outcome) and _is_error(expected):
         return
     reference = _expression(expected)
     if reference is None:

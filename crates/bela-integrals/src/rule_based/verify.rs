@@ -366,6 +366,41 @@ pub(crate) fn disproved(c: &Context, f: &Expr, x: &Expr, primitive: &Expr) -> bo
     })
 }
 
+/// Whether `primitive` has a `Piecewise` without a last resort, or a piece that
+/// is `nan`, and is undefined at a real point where `f` has a value, for
+/// positive parameters.
+pub(super) fn undefined_somewhere(c: &Context, f: &Expr, x: &Expr, primitive: &Expr) -> bool {
+    let partial = super::super::has_node(primitive, |n| match n.node() {
+        Node::Special(crate::expr::Special::NaN) => true,
+        Node::Func(crate::expr::Func::Piecewise, pairs) => !pairs.last().is_some_and(|pair| {
+            matches!(
+                pair.args()[1].node(),
+                Node::Special(crate::expr::Special::True)
+            )
+        }),
+        _ => false,
+    });
+    if !partial {
+        return false;
+    }
+    let mut at: ExprMap<Expr> = ExprMap::default();
+    for (i, s) in parameters_of(c, f, x).iter().enumerate() {
+        let Some(p) = parameter(s, i, 0) else {
+            return false;
+        };
+        at.insert(s.clone(), number(c, p));
+    }
+    let mut evaluated = Evaluated::new(REAL_EVALUATIONS, VALUES, value::PRECISION);
+    REAL.iter().filter(|p| allowed(x, p)).any(|p| {
+        at.insert(x.clone(), number(c, *p));
+        let values: Vec<_> = at.iter().map(|(s, v)| (s.clone(), v.clone())).collect();
+        let there = c.subs_dict(primitive, &values);
+        let _ = crate::build::take_pending_error();
+        there.is_ok_and(|e| super::super::undefined(&e))
+            && value(c, f, &at, &mut evaluated).is_some()
+    })
+}
+
 /// The work that [`disproved`] may take.
 pub(super) const DISPROOF: u64 = (REAL.len() + COMPLEX.len() + 1) as u64 * VALUES;
 

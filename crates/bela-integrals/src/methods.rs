@@ -118,12 +118,32 @@ pub(crate) trait MethodsContextInternal {
 const HEURISCH_WORK: u64 = 50_000_000;
 
 /// Whether `e` reports that a step inside a method cannot handle an
-/// expression the method itself built.
+/// expression the method itself built: it is no polynomial, isn't in the
+/// field, has no such coefficient, or has no parts of the kind the next step
+/// reads (`TypeError`, `AttributeError`, and `IndexError` in SymPy, whose
+/// conversions return `None`), or a number in it is too large to evaluate
+/// (`exp(exp(exp(5)))`). Host errors, the recursion limit, and failed
+/// assertions are none of these.
 fn is_step_failure(e: &Error) -> bool {
     matches!(
         e,
-        Error::InvalidArgument(_) | Error::Polynomial(_) | Error::Unpack { .. }
+        Error::InvalidArgument(_)
+            | Error::Polynomial(_)
+            | Error::Unpack { .. }
+            | Error::Type(_)
+            | Error::Attribute(_)
+            | Error::Index(_)
+            | Error::Overflow(_)
+            | Error::ShiftOverflow
+            | Error::Memory
     )
+}
+
+/// Whether the method that returned `e` for the integrand `f` has just failed,
+/// so that the next one runs. An error about an integrand that isn't finite
+/// itself is the caller's.
+pub(crate) fn has_given_up(e: &Error, f: &Expr) -> bool {
+    is_step_failure(e) && !is_nonfinite(f)
 }
 
 /// Whether an infinity or `nan` occurs in `f`.
@@ -160,8 +180,8 @@ impl MethodsContextInternal for crate::Context {
             Err(RischError::Err(Error::NotImplemented(_))) => Attempt::Failed,
             Err(RischError::Err(e)) if crate::recursion::is_recursion_error(&e) => return Err(e),
             // Unsupported marks an unported native step. Actual exceptions
-            // from the ported algorithm must escape: Integral catches only
-            // NotImplementedError, not polynomial/numeric/attribute errors.
+            // from the ported algorithm escape from here, as with `risch=True`;
+            // `risch_or_failed` decides on them where other methods follow.
             Err(RischError::Err(Error::Unsupported(_))) | Err(RischError::NonElementary) => {
                 Attempt::Unported
             }
@@ -191,6 +211,8 @@ impl MethodsContextInternal for crate::Context {
             Err(Error::Polynomial(m)) if is_polynomial_error(&m) => Ok(Attempt::Failed),
             Err(e) if crate::recursion::is_recursion_error(&e) => Err(e),
             Err(Error::Unsupported(_)) => Ok(Attempt::Unported),
+            // bela: as in `meijerint_indefinite_attempt`.
+            Err(e) if has_given_up(&e, f) => Ok(Attempt::Failed),
             Err(e) => Err(e),
         }
     }
@@ -231,7 +253,7 @@ impl MethodsContextInternal for crate::Context {
             Ok(None) => match self.meijerint_indefinite_fails(f, x) {
                 Ok(false) => Attempt::Unported,
                 Ok(true) => Attempt::Failed,
-                Err(e) if is_step_failure(&e) && !is_nonfinite(f) => Attempt::Failed,
+                Err(e) if has_given_up(&e, f) => Attempt::Failed,
                 Err(e) => return Err(e),
             },
             Err(e) if crate::recursion::is_recursion_error(&e) => return Err(e),
@@ -240,7 +262,7 @@ impl MethodsContextInternal for crate::Context {
             // bela: an argument that a step inside the method rejects is the
             // method's failure, not the caller's, and the next method runs,
             // unless the integrand itself is not finite.
-            Err(e) if is_step_failure(&e) && !is_nonfinite(f) => Attempt::Failed,
+            Err(e) if has_given_up(&e, f) => Attempt::Failed,
             Err(Error::Unsupported(_)) => Attempt::Unported,
             Err(e) => return Err(e),
         })
@@ -260,7 +282,7 @@ impl MethodsContextInternal for crate::Context {
             // `try_meijerg`: `except NotImplementedError: res = None`.
             Err(Error::NotImplemented(_)) => Attempt::Failed,
             // As in `meijerint_indefinite_attempt`.
-            Err(e) if is_step_failure(&e) && !is_nonfinite(f) => Attempt::Failed,
+            Err(e) if has_given_up(&e, f) => Attempt::Failed,
             Ok(DefiniteOutcome::Unported) | Err(Error::Unsupported(_)) => Attempt::Unported,
             Err(e) => return Err(e),
         })
@@ -272,6 +294,9 @@ impl MethodsContextInternal for crate::Context {
             Err(Error::Polynomial(m)) if is_polynomial_error(&m) => Ok(Attempt::Failed),
             Err(e) if crate::recursion::is_recursion_error(&e) => Err(e),
             Err(Error::Unsupported(_)) => Ok(Attempt::Unported),
+            // bela: as in `meijerint_indefinite_attempt`.
+            Err(Error::NotImplemented(_)) => Ok(Attempt::Failed),
+            Err(e) if has_given_up(&e, f) => Ok(Attempt::Failed),
             Err(e) => Err(e),
         }
     }

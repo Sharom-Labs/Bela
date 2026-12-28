@@ -402,7 +402,17 @@ impl ManualAlgebraicQuadraticContextInternal for crate::Context {
             let u = self.dummy(Some("u"), &[], None)?;
             let shift = self.div_(&c, &self.mul_(vec![int(2), b.clone()]));
             let u_func = self.add_(vec![x.clone(), shift.clone()]);
-            let integrand2 = self.msubs(integrand, x, &self.sub_(&u, &shift))?;
+            let twice = self.mul_(vec![int(2), b.clone(), shift.clone()]);
+            let integrand2 = if self.expand(&self.sub_(&twice, &c))?.is_zero() {
+                self.msubs(integrand, x, &self.sub_(&u, &shift))?
+            } else {
+                // The linear term cancels, but expanding doesn't show it where
+                // `b` is a sum: the square would be completed again and again.
+                let (a, d) = (self.mreq(&m, &wa)?, self.mreq(&m, &wd)?);
+                let square = self.mul_(vec![b.clone(), self.pow_(&u, &int(2))]);
+                let rest = self.sub_(&d, &self.mul_(vec![b.clone(), self.pow_(&shift, &int(2))]));
+                self.div_(&a, &self.add_(vec![square, rest]))
+            };
             let next = self.integral_steps(&integrand2, &u)?;
             return Ok(Some(Rule::new(
                 &integrand2,

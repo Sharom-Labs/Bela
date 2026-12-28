@@ -157,7 +157,7 @@ pub(crate) fn integrate_first(
 }
 
 /// The answer `e` of the other methods, or the integral itself where a value of
-/// the derivative shows that `e` is wrong.
+/// the derivative shows that `e` is wrong, or `e` has none and `f` has one.
 fn undisputed(
     c: &Context,
     f: &Expr,
@@ -168,7 +168,8 @@ fn undisputed(
     if decimals.is_some() || super::has_integral(&e) {
         return Ok(e);
     }
-    if disproved(c, f, x, &e) {
+    let partial = || verify::undefined_somewhere(c, f, x, &e);
+    if disproved(c, f, x, &e) || within(verify::DISPROOF, partial) == Some(true) {
         return c.integral_indef(f, x);
     }
     Ok(e)
