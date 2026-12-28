@@ -391,6 +391,9 @@ impl<'a> CodePrinter<'a> {
 
     /// `Printer._print`'s choice of method for `e`, and its result.
     fn dispatch(&mut self, e: &Expr) -> R<String> {
+        if python::is_python(self.class) && crate::ext::polys::is_rootof(e) {
+            return python::rootof(self, e);
+        }
         // `FFunction._fcode`, the printmethod of the Fortran functions.
         if self.class.family() == classes::Family::Fortran
             && let Some(r) = codegen::fortran_printmethod(self, e)

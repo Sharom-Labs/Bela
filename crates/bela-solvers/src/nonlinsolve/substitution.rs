@@ -169,21 +169,23 @@ pub(crate) fn solve_system(
     {
         return unsolved_system(c, &system, exclude);
     }
-    // Points without conditions are the complete answer: the real ones among
-    // them may only look different in the real pass.
-    let points = |branches: &[Branch]| {
-        branches.iter().all(|b| {
-            b.conditions.is_empty()
-                && b.periods.is_empty()
-                && b.excluded.is_empty()
-                && b.within.is_empty()
-                && b.sol.len() == system.unknowns.len()
-                && b.sol.iter().all(|(_, v)| c.free_symbols(v).is_empty())
-        })
+    // A real point may only look different in the complex pass.
+    let point = |b: &Branch| -> Option<Vec<Expr>> {
+        if !(b.conditions.is_empty()
+            && b.periods.is_empty()
+            && b.excluded.is_empty()
+            && b.within.is_empty())
+        {
+            return None;
+        }
+        let value = |s: &Expr| get(&b.sol, s).cloned();
+        system.unknowns.iter().map(value).collect()
     };
-    if complex.len() >= real.len() && points(&complex) && points(&real) {
-        real.clear();
-    }
+    let points: Vec<Vec<Expr>> = complex
+        .iter()
+        .filter_map(|b| values(c, &point(b)?))
+        .collect();
+    real.retain(|b| point(b).is_none_or(|p| !listed(c, &p, &points)));
     let mut found: Vec<Found> = vec![];
     for branch in real.into_iter().chain(complex) {
         let branch = Found::new(c, &system, branch)?;
@@ -326,6 +328,35 @@ fn unsolved_system(c: &Context, system: &System<'_>, exclude: &[Expr]) -> Result
     let condition = c.and_or(true, conditions)?;
     let base = c.product_set(vec![c.complexes(); system.unknowns.len()])?;
     c.condition_set(&c.tuple_(system.unknowns.clone()), &condition, &base)
+}
+
+/// The coordinates of `point` to 40 digits, `None` if one isn't a number.
+pub(super) fn values(c: &Context, point: &[Expr]) -> Option<Vec<Expr>> {
+    point
+        .iter()
+        .map(|v| {
+            if !c.free_symbols(v).is_empty() {
+                return None;
+            }
+            c.evalf(v, 40, &Default::default()).ok()
+        })
+        .collect()
+}
+
+/// Whether `point` is one of the points with these [`values`], up to the
+/// error of the evaluation. `false` if that isn't known.
+pub(super) fn listed(c: &Context, point: &[Expr], points: &[Vec<Expr>]) -> bool {
+    let size = |e: &Expr| crate::numeric::complex_value_evalf(c, e).map(|z| z.norm());
+    let near = |a: &Expr, b: &Expr| {
+        size(&c.sub_(a, b))
+            .zip(size(b))
+            .is_some_and(|(d, b)| d <= 1e-30 * (1.0 + b))
+    };
+    values(c, point).is_some_and(|at| {
+        points
+            .iter()
+            .any(|p| p.iter().zip(&at).all(|(a, b)| near(a, b)))
+    })
 }
 
 fn equal_values(c: &Context, a: &Expr, b: &Expr) -> bool {

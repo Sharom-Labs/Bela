@@ -6,7 +6,7 @@ use bela_sets::prelude::*;
 
 use super::candidates::{Candidates, candidates};
 use super::periods::{Period, Replacement, Zeros, is_opaque, zeros};
-use super::substitution::Sol;
+use super::substitution::{Sol, listed, values};
 use crate::Context;
 use crate::build::logic::is_expr;
 use crate::error::{Error, Result};
@@ -171,13 +171,20 @@ fn solve_for(
             let kind = set_kind(&solutions);
             if !is_imageset(&solutions) && kind != Some(Compound::ConditionSet) {
                 let complex = c.solveset(equation, symbol, &c.complexes())?;
-                // The real numbers among them are listed there already,
-                // perhaps in a form that doesn't show that they are real.
-                if is_finiteset(&solutions)
-                    && is_finiteset(&complex)
-                    && c.free_symbols(&complex).is_empty()
-                {
-                    return Ok(complex);
+                if is_finiteset(&solutions) && is_finiteset(&complex) {
+                    // Some may only look different in the real domain.
+                    let points: Vec<Vec<Expr>> = c
+                        .elements(&complex)
+                        .iter()
+                        .filter_map(|v| values(c, std::slice::from_ref(v)))
+                        .collect();
+                    let others: Vec<Expr> = c
+                        .elements(&solutions)
+                        .iter()
+                        .filter(|v| !listed(c, std::slice::from_ref(*v), &points))
+                        .cloned()
+                        .collect();
+                    return c.union2(&c.finite_set(others, true)?, &complex);
                 }
                 return c.union2(&solutions, &complex);
             }

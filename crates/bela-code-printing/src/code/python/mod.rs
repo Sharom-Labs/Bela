@@ -167,6 +167,17 @@ pub(super) fn call_item(
     }
 }
 
+/// A `CRootOf` as its value: no module has a function for it. mpmath's
+/// precision is known only when the code runs, so it gets 100 digits.
+pub(super) fn rootof(p: &mut CodePrinter, e: &Expr) -> R<String> {
+    let digits = if p.class == Class::Mpmath { 100 } else { 17 };
+    match e.context().evalf(e, digits, &Default::default()) {
+        // A sign or a sum may be inside of a product or a power.
+        Ok(value) if !crate::ext::polys::is_rootof(&value) => Ok(format!("({})", p.print(&value)?)),
+        _ => p.not_supported(e),
+    }
+}
+
 /// `_print_known_func`: `known_functions[class name](args)`, through
 /// `_module_format`.
 pub(super) fn known_func(p: &mut CodePrinter, e: &Expr) -> R<String> {

@@ -81,3 +81,18 @@ def test_parameters_are_never_dropped():
 def test_inconsistent_systems_are_empty():
     assert solve([x**5 - x - 1, x**5 - x - 2], [x]) == []
     assert nonlinsolve([x**5 - x - 1, y - x, x - y - 1], [x, y]) is S.EmptySet
+
+
+def test_real_and_complex_passes_give_each_solution_once():
+    # Three real roots, which the two passes write differently.
+    found = nonlinsolve([y**3 - 3 * y**2 + 1, x - y], [x, y])
+    assert len(found) == 3
+    values = sorted(complex(p[0]).real for p in found)
+    assert values == pytest.approx([-0.532089, 0.652704, 2.879385], abs=1e-5)
+
+
+def test_points_close_to_each_other_are_different():
+    near = 1 + S(10) ** -14
+    found = nonlinsolve([(x - 1) * (x - near), y**3 - 3 * y + 1], [x, y])
+    assert len(found) == 6
+    assert {p[0] for p in found} == {1, near}
