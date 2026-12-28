@@ -50,6 +50,16 @@ jobs:
           $PSNativeCommandUseErrorActionPreference = $true
           cargo fetch --locked
           uv sync --locked --no-install-project --python 3.12
+      - name: Fetch what the offline smoke test installs
+        timeout-minutes: 5
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          foreach ($version in '3.11', '3.12') {
+            foreach ($mode in '--refresh', '--offline') {
+              uv venv --clear --python $version "$env:RUNNER_TEMP/smoke"
+              uv pip install $mode --python "$env:RUNNER_TEMP/smoke/Scripts/python.exe" 'mpmath>=1.1.0,<1.4'
+            }
+          }
       - name: Build and smoke-test the wheel
         timeout-minutes: 100
         run: uv run --python 3.12 just/release_build.py --no-sdist --abi ${{ matrix.abi }} --target x86_64-pc-windows-msvc
