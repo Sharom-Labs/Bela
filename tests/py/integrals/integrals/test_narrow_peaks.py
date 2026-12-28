@@ -57,3 +57,13 @@ def test_steep_step_stays_unevaluated():
 
 def test_divergent_real_integral_has_no_imaginary_part():
     assert s.integrate(1 / (x * (x**2 + 1)), (x, -s.oo, 0)) == -s.oo
+
+
+def test_a_value_with_a_slow_sign_is_not_asked_for_it():
+    assert s.integrate(s.log(1 + x) / x**2, (x, 1, s.oo)) == s.log(4)
+
+
+def test_infinite_terms_that_cancel_stay_in_the_integral():
+    f = s.exp(-(10**4) * (x - R(9, 10)) ** 2) - 6 / (s.exp(30 * x - 480) + 1) + 1 / (x**2 + 4)
+    answer = s.integrate(f, (x, 0, s.oo))
+    assert not answer.has(s.oo) or answer.func == s.Integral

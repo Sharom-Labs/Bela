@@ -1111,7 +1111,12 @@ fn settled(
     let unevaluated = || c.limits_new_(search.kind, f, vec![limit.clone()], 1);
     // Infinite and an integral of the rest, which may be infinite as well.
     if let Node::Add(terms) = value.node()
-        && terms.iter().any(|t| facts(t).infinite() == Some(true))
+        && terms.iter().any(|t| {
+            matches!(
+                t.node(),
+                Node::Special(Special::Infinity | Special::NegativeInfinity)
+            )
+        })
         && post_order(terms).iter().any(is_integral)
     {
         return unevaluated().map(Some);
