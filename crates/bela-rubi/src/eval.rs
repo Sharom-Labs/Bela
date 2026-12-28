@@ -894,6 +894,17 @@ impl Ev<'_> {
                 let xs = self.exprs(args)?;
                 let (u, x) = (&xs[xs.len() - 2], &xs[xs.len() - 1]);
                 let u = if xs.len() == 3 {
+                    // A polynomial is expanded by itself: partial fractions of
+                    // the product would split what the rule keeps together.
+                    if poly_degree(u, x).is_some()
+                        && let Node::Add(terms) = expand_integrand(c, u, x)?.node()
+                    {
+                        let terms = terms
+                            .iter()
+                            .map(|term| c.mul(vec![xs[0].clone(), term.clone()]).map_err(eng))
+                            .collect::<Result<Vec<_>, _>>()?;
+                        return Ok(ex(c.add(terms).map_err(eng)?));
+                    }
                     c.mul(vec![xs[0].clone(), u.clone()]).map_err(eng)?
                 } else {
                     u.clone()
@@ -1053,7 +1064,7 @@ impl Ev<'_> {
                     c,
                     &lit,
                 )?;
-                let m = Matcher { c };
+                let m = Matcher::new(c);
                 let mut b2: Binds = vec![None; vars.names.len()];
                 let found = m.mat(&pat, &e, &mut b2, &mut |b2: &mut Binds| {
                     let Some(cond) = &cond else { return Ok(true) };
@@ -1174,11 +1185,20 @@ pub fn is_zero(c: &Context, e: &Expr) -> Result<bool, Fail> {
     if e.is_number() {
         return Ok(false);
     }
-    // A finite exact rational counterexample can only disprove an identity.
-    // Zeros, poles and unsupported forms retain the existing exact proof.
-    if crate::identity::rational_counterexample(e) {
-        return Ok(false);
-    }
+    crate::identity::is_zero(e, || {
+        // A counterexample can only disprove an identity. Zeros, poles, and
+        // undecided values retain the exact proof.
+        if crate::identity::rational_counterexample(e)
+            || crate::identity::enclosed_counterexample(c, e)
+        {
+            return Ok(false);
+        }
+        vanishes(c, e)
+    })
+}
+
+/// The exact proof behind [`is_zero`].
+fn vanishes(c: &Context, e: &Expr) -> Result<bool, Fail> {
     let x = c.expand(e).map_err(eng)?;
     if x.is_zero() {
         return Ok(true);

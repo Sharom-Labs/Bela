@@ -74,3 +74,26 @@ def test_parameters_for_which_the_sum_is_a_square(function, power):
             found, wanted = found.subs(symbol, value), wanted.subs(symbol, value)
         gap = found.diff(x) - wanted
         assert abs(sp.N(gap.subs(x, sp.Rational(5, 7)))) < 1e-9
+
+
+@pytest.mark.parametrize(
+    "integrand",
+    [
+        (d + f * x) * sp.atan(c * x) ** 3 / (1 + c**2 * x**2),
+        sp.atanh(c * x) ** 3 / (d + f * x) ** 2,
+    ],
+)
+def test_a_linear_factor_is_split_before_partial_fractions(integrand):
+    answer = sp.integrate(integrand, x)
+    assert not answer.has(sp.Integral)
+    gap = (answer.diff(x) - integrand).subs(VALUES)
+    assert abs(sp.N(gap.subs(x, sp.Rational(5, 7)))) < 1e-9
+
+
+def test_elliptic_integrals_with_complex_amplitudes_are_confirmed():
+    # The value of the answer is real where its parts are not.
+    integrand = x**6 / (a * x**3 + b * x) ** sp.Rational(3, 2)
+    answer = sp.integrate(integrand, x)
+    assert not answer.has(sp.Integral)
+    values = {a: sp.Rational(-8, 9), b: sp.Rational(13, 7), x: sp.Rational(31, 100)}
+    assert abs(sp.N((answer.diff(x) - integrand).subs(values))) < 1e-9

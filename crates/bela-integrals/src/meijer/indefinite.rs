@@ -272,6 +272,19 @@ impl MeijerIndefiniteContextInternal for crate::Context {
             return Ok(None);
         };
         let res = self.meijer_indefinite_assemble(f, x, &r, false)?;
+        // An answer only compared with the one of the rules has to pass their
+        // check in the end. The probes below take much longer with special
+        // functions, and the repairs are for powers and logarithms.
+        let special =
+            |n: &Expr| matches!(n.node(), Node::Func(g, _) if !crate::rule_based::elementary(*g));
+        if crate::rule_based::is_compared()
+            && !matches!(res.node(), Node::Func(Func::Piecewise, _))
+            && has_node(f, special)
+            && !crate::rule_based::choose::right(self, f, x, &res)
+        {
+            super::branch_check::note_declined();
+            return Ok(None);
+        }
         // bela correction: a demonstrably wrong result is no answer (see
         // branch_check.rs and docs/known-differences-index.md) unless a repair that
         // avoids meijerint's polar assumption on x is right everywhere

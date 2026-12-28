@@ -443,9 +443,38 @@ pub type K<'a> = &'a mut dyn FnMut(&mut Binds) -> Result<bool, Fail>;
 
 pub struct Matcher<'c> {
     pub c: &'c Context,
+    /// For each name whether its value must not contain the expression.
+    constant: Option<(&'c [bool], &'c Expr)>,
+    /// The steps of associative-commutative matching so far.
+    steps: std::cell::Cell<usize>,
 }
 
-impl Matcher<'_> {
+impl<'c> Matcher<'c> {
+    pub fn new(c: &'c Context) -> Self {
+        Matcher {
+            c,
+            constant: None,
+            steps: Default::default(),
+        }
+    }
+
+    /// Bind the `names` marked here only to values free of `x`: what the
+    /// condition of a rule asks of them, asked before all others are bound.
+    pub fn with_constant(self, names: &'c [bool], x: &'c Expr) -> Self {
+        Matcher {
+            constant: Some((names, x)),
+            ..self
+        }
+    }
+
+    fn may_bind(&self, id: usize, value: &Expr) -> bool {
+        fn free_of(e: &Expr, x: &Expr) -> bool {
+            e != x && e.args().iter().all(|a| free_of(a, x))
+        }
+        self.constant
+            .is_none_or(|(names, x)| !names.get(id).copied().unwrap_or(false) || free_of(value, x))
+    }
+
     pub fn mat(&self, p: &Pat, s: &Expr, b: &mut Binds, k: K) -> Result<bool, Fail> {
         match p {
             Pat::Lit(e) => {
@@ -468,6 +497,9 @@ impl Matcher<'_> {
                 if let Some(h) = head
                     && !head_ok(*h, s)
                 {
+                    return Ok(false);
+                }
+                if !self.may_bind(*id, s) {
                     return Ok(false);
                 }
                 b[*id] = Some(s.clone());
@@ -635,6 +667,13 @@ impl Matcher<'_> {
         b: &mut Binds,
         k: K,
     ) -> Result<bool, Fail> {
+        // One pattern can match in very many ways. A step takes less than the
+        // evaluation of a guard, whose steps count one by one.
+        let steps = self.steps.get() + 1;
+        self.steps.set(steps);
+        if steps.is_multiple_of(4) {
+            bela_core::interrupt::check_work().map_err(Fail::Engine)?;
+        }
         let left: Vec<usize> = (0..ps.len()).filter(|i| done & (1 << i) == 0).collect();
         let free: Vec<usize> = (0..items.len()).filter(|&j| !used[j]).collect();
         if left.is_empty() {
@@ -729,6 +768,9 @@ impl Matcher<'_> {
                     })
                     .map_err(Fail::Engine)?
                 };
+                if !self.may_bind(*id, &value) {
+                    return Ok(false);
+                }
                 let mut u = used.clone();
                 for &j in &free {
                     u[j] = true;
@@ -741,6 +783,9 @@ impl Matcher<'_> {
             // Not last: take one item, then (Flat) larger subsets of the
             // items, smallest first, or the default.
             for &j in &free {
+                if !self.may_bind(*id, &items[j]) {
+                    continue;
+                }
                 let mut u = used.clone();
                 u[j] = true;
                 b[*id] = Some(items[j].clone());
@@ -768,6 +813,9 @@ impl Matcher<'_> {
                         self.c.add(xs)
                     }
                     .map_err(Fail::Engine)?;
+                    if !self.may_bind(*id, &v) {
+                        continue;
+                    }
                     let mut u = used.clone();
                     for &j in &pick {
                         u[j] = true;
@@ -841,7 +889,7 @@ mod tests {
     fn shared_patterns_rehome_literals_and_defaults() {
         let deck = Context::new();
         let c = Context::new();
-        let matcher = Matcher { c: &c };
+        let matcher = Matcher::new(&c);
         let mut empty = vec![];
         let literal = Pat::Lit(deck.integer(2));
         assert!(
@@ -885,7 +933,7 @@ mod tests {
     fn oversized_ac_pattern_is_rejected_before_using_the_state_mask() {
         let c = Context::new();
         let p = Pat::Plus(vec![Pat::Lit(c.zero()); 65]);
-        let matched = Matcher { c: &c }.mat(&p, &c.zero(), &mut vec![], &mut |_| {
+        let matched = Matcher::new(&c).mat(&p, &c.zero(), &mut vec![], &mut |_| {
             panic!("oversized pattern cannot match")
         });
         assert!(matches!(matched, Err(Fail::Unsupported(reason)) if reason.contains("64")));
@@ -901,7 +949,7 @@ mod tests {
         let mut binds = vec![None; vars.names.len()];
         let mut accepted = None;
         assert!(
-            Matcher { c: &c }
+            Matcher::new(&c)
                 .mat(&pat, &matching, &mut binds, &mut |bs| {
                     accepted = bs[vars.names.iter().position(|s| s == "u").unwrap()].clone();
                     Ok(true)
@@ -916,7 +964,7 @@ mod tests {
             c.func(Func::Sin, &[x]).unwrap(),
         ] {
             assert!(
-                !Matcher { c: &c }
+                !Matcher::new(&c)
                     .mat(&pat, &other, &mut binds, &mut |_| Ok(true))
                     .unwrap()
             );
@@ -938,7 +986,7 @@ mod tests {
             "Derivative[Pattern[n,Blank[]]][Pattern[f,Blank[]]][Pattern[x,Blank[]]]",
         );
         let mut binds = vec![None; vars.names.len()];
-        let matcher = Matcher { c: &c };
+        let matcher = Matcher::new(&c);
         let f_slot = vars.names.iter().position(|v| v == "f").unwrap();
         assert!(
             matcher
@@ -977,7 +1025,7 @@ mod tests {
         let (pat, vars) = pattern(&c, "Global`Complex[Pattern[a,Blank[]],Pattern[b,Blank[]]]");
         let subject = named(&c, "Global`Complex", &[c.integer(1), c.integer(2)]);
         assert!(
-            Matcher { c: &c }
+            Matcher::new(&c)
                 .mat(
                     &pat,
                     &subject,
@@ -999,7 +1047,7 @@ mod tests {
         let mut binds = vec![None; vars.names.len()];
         let mut seen = vec![];
         assert!(
-            !Matcher { c: &c }
+            !Matcher::new(&c)
                 .mat(&pat, &subject, &mut binds, &mut |bs| {
                     seen.push(bs.to_vec());
                     Ok(false)

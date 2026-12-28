@@ -58,6 +58,8 @@ const PROBE_PRECISION: i64 = 4096;
 /// imaginary parts still to be taken; a larger one makes the probe
 /// inconclusive (numeric::complex_value_evalf_bounded).
 const PROBE_UNEVALUATED_NODES: usize = 64;
+/// The absolute values of the variable at the probes.
+const PROBE_DISTANCES: [(i64, i64); 4] = [(3, 11), (17, 11), (41, 11), (97, 7)];
 /// The precision (bits) of `meijerg` and `hyper` values at the probes.
 const G_PRECISION: i64 = 80;
 
@@ -910,7 +912,7 @@ impl MeijerBranchCheckContextInternal for crate::Context {
             });
         let (above, below) = (facts(x).nonnegative(), facts(x).nonpositive());
         let mut out = vec![];
-        for (p, q) in [(3, 11), (17, 11), (41, 11), (97, 7)] {
+        for (p, q) in PROBE_DISTANCES {
             for (re, im) in [(5, 0), (-5, 0), (3, 4), (3, -4), (-3, 4), (-3, -4)] {
                 if on_line && (above == Some(true) && re < 0 || below == Some(true) && re > 0) {
                     continue;
@@ -943,6 +945,17 @@ impl MeijerBranchCheckContextInternal for crate::Context {
                     });
                 }
             }
+        }
+        if !params.is_empty() && crate::rule_based::is_compared() {
+            // The answer has a check of its own before it is given. Branches
+            // depend on directions: keep each, at one distance in turn.
+            let directions = out.len() / PROBE_DISTANCES.len();
+            let mut i = 0;
+            out.retain(|_| {
+                let (distance, direction) = (i / directions, i % directions);
+                i += 1;
+                distance == direction % PROBE_DISTANCES.len()
+            });
         }
         Some((out, !params.is_empty()))
     }

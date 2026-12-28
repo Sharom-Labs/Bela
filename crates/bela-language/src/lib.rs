@@ -1099,7 +1099,7 @@ impl Session {
         }
         let mut bs = vec![None; vars.names.len()];
         let mut found = None;
-        let result = (Matcher { c: &c })
+        let result = Matcher::new(&c)
             .mat(&pat, subject, &mut bs, &mut |bs| {
                 self.steps += 1;
                 if self.steps > self.step_limit {

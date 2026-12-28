@@ -4,7 +4,7 @@ use crate::prelude::*;
 use num_complex::Complex64;
 
 use super::super::doubles::{Value, within};
-use crate::expr::{Context, Expr};
+use crate::expr::{Context, Expr, Node};
 use crate::hash::ExprMap;
 use crate::number::Number;
 
@@ -92,6 +92,9 @@ pub(super) fn value(
         if evaluated.cheaply {
             evaluated.expensive = true;
             return None;
+        }
+        if let Some(z) = enclosed(e, at) {
+            return Some(z);
         }
         // Exact powers of the numbers can be the slowest part.
         let limit = VALUE.min(evaluated.work);
@@ -215,7 +218,7 @@ pub(super) fn value(
     if found.is_some() {
         return found;
     }
-    if there.len() > 1 && !evaluated.cheaply {
+    if !evaluated.cheaply {
         let before = std::mem::take(&mut evaluated.expensive);
         let functions: Vec<_> = there.iter().map(|(h, p, _)| (h, p)).collect();
         let found = apart::value(c, &around, &functions, at, evaluated);
@@ -233,6 +236,37 @@ pub(super) fn value(
     evaluated.hopeless = evaluated.expensive && !evaluated.cheaply;
     evaluated.expensive |= before;
     found
+}
+
+/// The precision in bits of [`enclosed`].
+const ENCLOSED: u32 = 160;
+
+/// The value of an elementary `e` by an enclosure, which takes far less than
+/// `evalf`; `None` where that is wider than the last digits of a double, meets
+/// a pole or a branch cut, or has no end. A power on the negative axis has its
+/// principal value.
+fn enclosed(e: &Expr, at: &ExprMap<Expr>) -> Option<Complex64> {
+    let elementary = |n: &Expr| match n.node() {
+        Node::Func(f, _) => super::super::elementary(*f),
+        Node::Compound(..) => false,
+        _ => true,
+    };
+    let unknown = super::super::super::has_node(e, |n| !elementary(n));
+    if unknown {
+        return None;
+    }
+    let point: Option<Vec<_>> = at
+        .iter()
+        .map(|(s, v)| {
+            let v = bela_ball_eval::evaluate_complex_at(v, &[], ENCLOSED);
+            Some((s.clone(), v.ok()?))
+        })
+        .collect();
+    let z = bela_ball_eval::evaluate_principal_at(e, &point?, ENCLOSED).ok()?;
+    let value = Complex64::new(z.re.midpoint().round_f64(), z.im.midpoint().round_f64());
+    let error = z.re.radius().round_f64().max(z.im.radius().round_f64());
+    (value.re.is_finite() && value.im.is_finite() && error <= DIGITS * value.norm())
+        .then_some(value)
 }
 
 /// `evalf` knows too few digits of a value.

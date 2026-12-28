@@ -560,6 +560,7 @@ impl Rubi {
                                 vars: r.vars.clone(),
                                 prebind: vec![1],
                                 needs: r.needs.clone(),
+                                constant: constant_names(&r.vars, r.x, r.cond.as_ref()),
                                 section: section.clone(),
                                 ordinal,
                             };
@@ -589,6 +590,7 @@ impl Rubi {
                             vars: h.vars.clone(),
                             prebind: vec![],
                             needs: vec![],
+                            constant: vec![],
                             section: section.clone(),
                             ordinal: usize::MAX,
                         };
@@ -689,7 +691,7 @@ impl Rubi {
         xs: &[Expr],
         depth: usize,
     ) -> Result<Option<Val>, Fail> {
-        let m = Matcher { c };
+        let m = Matcher::new(c);
         let mut b: Binds = vec![None; h.vars.names.len()];
         let mut out = None;
         eval::match_args(&m, &h.pats, xs, &mut b, &mut |b: &mut Binds| {
@@ -730,6 +732,33 @@ pub(crate) fn split_condition(t: &Term) -> (Term, Option<Term>) {
     } else {
         (t.clone(), None)
     }
+}
+
+/// For each name whether the condition is false unless its value is free of the
+/// variable with the number `x`: whether `FreeQ` with it is a part of an `And`.
+fn constant_names(vars: &Vars, x: usize, cond: Option<&Term>) -> Vec<bool> {
+    let mut constant = vec![false; vars.names.len()];
+    let mut parts: Vec<&Term> = cond.into_iter().collect();
+    while let Some(part) = parts.pop() {
+        if part.is("And") {
+            parts.extend(part.args());
+        } else if part.is("FreeQ")
+            && let [free, of] = part.args()
+            && of.sym() == Some(vars.names[x].as_str())
+        {
+            let free = if free.is("List") {
+                free.args()
+            } else {
+                std::slice::from_ref(free)
+            };
+            for name in free.iter().filter_map(Term::sym) {
+                if let Some(i) = vars.names.iter().position(|n| n == name) {
+                    constant[i] = true;
+                }
+            }
+        }
+    }
+    constant
 }
 
 fn leaf_count(e: &Expr) -> usize {

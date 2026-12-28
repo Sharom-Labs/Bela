@@ -146,10 +146,30 @@ pub fn evaluate_complex_at(
     bindings: &[(Expr, ComplexBall)],
     bits: u32,
 ) -> Result<ComplexBall> {
+    complex_at(expression, bindings, bits, false)
+}
+
+/// [`evaluate_complex_at`] with the principal value of a power whose base is
+/// known to lie on the negative real axis.
+pub fn evaluate_principal_at(
+    expression: &Expr,
+    bindings: &[(Expr, ComplexBall)],
+    bits: u32,
+) -> Result<ComplexBall> {
+    complex_at(expression, bindings, bits, true)
+}
+
+fn complex_at(
+    expression: &Expr,
+    bindings: &[(Expr, ComplexBall)],
+    bits: u32,
+    principal_at_cut: bool,
+) -> Result<ComplexBall> {
     if !(16..=MAX_PRECISION).contains(&bits) {
         return Err(Failure::InvalidOptions);
     }
-    complex_tree::evaluate(expression, Precision::new(bits)?, bindings, false)
+    let precision = Precision::new(bits)?;
+    complex_tree::evaluate(expression, precision, bindings, principal_at_cut)
 }
 
 /// Compare two scalar values at explicit finite bindings. Each tree must
