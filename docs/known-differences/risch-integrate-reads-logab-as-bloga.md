@@ -83,9 +83,10 @@ integral, is about `0.1155 - 0.5236*I`. bela leaves both logarithms in the
 remaining integral, and its derivative has the value of the integrand there.
 
 Holding the difference is of no use where the answer divides by it. On the main
-branch `log(exp(x)) - x` is zero, so `1/(x*log(exp(x)))` has the usual
-antiderivative `-1/x` in bela as well, which is right on the real line. The usual
-form is also given where it is much shorter and right on the real line.
+branch `log(exp(x)) - x` is zero, and the antiderivative of `1/(x*log(exp(x)))`
+is `-1/x`; on any other branch it is a logarithm. bela gives `-1/x` for a real
+`x` and leaves the integral unevaluated otherwise. The usual form is also
+given where it is much shorter and right on every branch.
 
 Likewise `exp(-x)` next to `exp(2*x)` is `1/sqrt(exp(2*x))` in the tower,
 which is `-exp(-x)` where the imaginary part of `x` is between `pi/2` and

@@ -161,7 +161,7 @@ repair makes right is no longer an answer of `integrate`. SymPy's antiderivative
 `x`, as the integrand is, so its derivative has the wrong sign for every
 `x < 0`. bela leaves the integral unevaluated. The same holds for an
 answer of any other method if the value of its derivative differs from that of
-the integrand at one of seven real points. An answer that agrees on both sides of
-zero, but not at one of five complex points, is still given when nothing better
-is found: SymPy's for `sqrt(x**2 + sqrt(x**4 + 1))` is right on the real line
-and wrong for a large imaginary part of `x`.
+the integrand at one of twelve real and complex points, on all sides of the usual
+cuts and on them. SymPy's antiderivative of `sqrt(x**2 + sqrt(x**4 + 1))` is right on
+the real line and wrong for a large imaginary part of `x`, so bela gives it for
+a real `x` only.

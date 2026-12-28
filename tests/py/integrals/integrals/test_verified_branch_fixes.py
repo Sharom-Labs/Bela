@@ -790,6 +790,7 @@ def test_mellin_strip_crash_fuzz_witnesses(integrand_source):
         "log(log(3*x**2))*log(2*x)",
         "(x + log(-x**2))/(log(x) + 3)",
         "x*exp(-x)/(x + exp(2*x))",
+        "(x + log(2/x))/(x + log(x) + 7)",
     ],
 )
 def test_dependent_logarithms_keep_their_branches(primitive):
@@ -815,13 +816,15 @@ def test_no_answer_that_is_wrong_on_one_side_of_zero(power):
     "integrand",
     ["1/(x*log(exp(x)))", "x/log(exp(2*x))**2", "sqrt(x**2 + sqrt(x**4 + 1))"],
 )
-def test_an_answer_for_the_real_line_is_kept(integrand):
+def test_an_answer_for_the_real_line_needs_a_real_variable(integrand):
     # `log(exp(x))` is `x` only for an imaginary part of `x` up to pi.
+    t = s.Symbol("t", real=True)
     f = s.sympify(integrand)
-    result = s.integrate(f, x)
+    result = s.integrate(f.subs(x, t), t)
     assert not result.has(s.Integral)
-    derivative = s.diff(result, x)
+    derivative = s.diff(result.subs(t, x), x)
     for point in ["29/11", "1/3", "-3/7", "-29/11"]:
-        value = s.N(result.subs(x, s.Rational(point)))
-        assert value.is_finite
         assert relative_error(derivative, f, point) < 1e-10, point
+    general = s.integrate(f, x)
+    if not general.has(s.Integral):
+        assert relative_error(s.diff(general, x), f, "3/2 + 7*I/2") < 1e-10
