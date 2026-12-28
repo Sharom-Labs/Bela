@@ -439,6 +439,7 @@ fn check_one(ctx: &Ctx<'_>, f: &Value, pairs: &[(Value, Value)], opts: CheckOpts
                 .expect("checked descriptor");
             ctx.core.poly_as_expr(&p.poly)
         }
+        v if ctx.string_value(v).is_some() => ctx.sympify_expr(v)?,
         v => ctx.basic(v)?,
     };
     if bela_core::is_poly_node(&e) {

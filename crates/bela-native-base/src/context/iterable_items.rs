@@ -48,6 +48,8 @@ pub fn iterable_items(ctx: &Ctx<'_>, v: &Value) -> Result<Option<Vec<Value>>> {
         }
         value if value.is_retained_expression() => None,
         value if crate::owner::native_result(value) => ctx.host.iter_items(value, false)?,
+        // A string is one value, however the host passes it.
+        v if ctx.string_value(v).is_some() => None,
         v => match ctx.host.items(v)? {
             Some(Items::Mapping(_)) | None => None,
             Some(Items::Sequence(xs) | Items::Set(xs)) => Some(xs),
