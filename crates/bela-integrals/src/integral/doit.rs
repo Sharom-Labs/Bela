@@ -532,6 +532,10 @@ pub trait IntegralDoitContext {
 
 impl IntegralDoitContext for crate::Context {
     fn integral_doit(&self, e: &Expr, hints: &IntegralHints) -> Result<Expr> {
+        if let Some((plain, back)) = bela_core::indexed::integration::without_index_parameters(e) {
+            let value = self.integral_doit(&plain, hints)?;
+            return Ok(self.xreplace_one(&value, &back));
+        }
         crate::interrupt::stoppable(|| {
             let value = self.integral_value(e, hints)?;
             let unbounded = |n: &Expr| {

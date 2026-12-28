@@ -1,6 +1,7 @@
 //! Indexed-specific adaptation at existing engine boundaries. No replacement
 //! scalar differentiation, series or summation algorithms are introduced.
 use super::{Kind, kind};
+use crate::assume::Fact;
 use crate::hash::{ExprMap, ExprSet};
 use crate::{Expr, Result};
 
@@ -55,7 +56,7 @@ pub fn limits_doit(e: &Expr, deep: bool) -> Result<Option<Expr>> {
         if kind(&l.args()[0]) == Some(Kind::Idx) {
             map.insert(
                 l.args()[0].clone(),
-                c.new_dummy(None, &[(crate::assume::Fact::Integer, true)]),
+                c.new_dummy(None, &[(Fact::Integer, true)]),
             );
         }
     }
@@ -66,6 +67,53 @@ pub fn limits_doit(e: &Expr, deep: bool) -> Result<Option<Expr>> {
     let r = c.limits_doit(&n, deep)?;
     let reverse = map.into_iter().map(|(a, b)| (b, a)).collect();
     Ok(Some(c.xreplace_one(&r, &reverse)))
+}
+
+/// `e` with a plain integer dummy for each `Idx` that is a parameter of it,
+/// and the map back; `None` without one. An `Idx` holds a symbol and a range,
+/// which the algorithms for symbols would look into. An `Indexed` element is
+/// one parameter as a whole. What depends on a variable bound in `e` stays.
+pub fn without_index_parameters(e: &Expr) -> Option<(Expr, ExprMap<Expr>)> {
+    let nodes = crate::traverse::post_order(std::slice::from_ref(e));
+    if !nodes.iter().any(|n| kind(n) == Some(Kind::Idx)) {
+        return None;
+    }
+    let mut bound = vec![];
+    for n in &nodes {
+        bound.extend(crate::build::binder::bound_names(n).ok()?);
+    }
+    let c = e.context();
+    let (mut map, mut back) = (ExprMap::default(), ExprMap::default());
+    for n in nodes {
+        let facts = match kind(&n) {
+            Some(Kind::Idx) => {
+                let known = crate::assume::facts(&n);
+                let mut facts = vec![(Fact::Integer, true)];
+                if known.positive() == Some(true) {
+                    facts.push((Fact::Positive, true));
+                } else if known.nonnegative() == Some(true) {
+                    facts.push((Fact::Nonnegative, true));
+                }
+                facts
+            }
+            Some(Kind::Indexed) => vec![],
+            _ => continue,
+        };
+        if bound.iter().any(|x| crate::traverse::has(&n, x)) {
+            continue;
+        }
+        let name = match kind(&n) {
+            Some(Kind::Idx) => n.args()[0].to_string(),
+            _ => n.to_string(),
+        };
+        let parameter = c.new_dummy(Some(&name), &facts);
+        back.insert(parameter.clone(), n.clone());
+        map.insert(n, parameter);
+    }
+    if map.is_empty() {
+        return None;
+    }
+    Some((c.xreplace_one(e, &map), back))
 }
 
 /// Restore an indexed expansion variable. Order nodes are already normalized
