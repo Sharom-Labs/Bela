@@ -182,8 +182,14 @@ impl Evaluator<'_> {
             && (args.len() > 1 || !measuring())
             && let Some(args) = self.arguments_on_axes(args)
         {
-            return self.measured_function_evalf(f, &args, prec);
+            // Only once: a part that is zero has no digits on its axis either.
+            return self.measured_on_axes(f, &args, prec);
         }
+        self.measured_on_axes(f, args, prec)
+    }
+
+    /// [`Self::measured_function_evalf`] for arguments whose axes were asked for.
+    fn measured_on_axes(self, f: Func, args: &[Expr], prec: i64) -> Option<Expr> {
         if measuring() {
             // The outermost function asks whether a side was unknown.
             let side = self.side_precision(f, args).flatten().unwrap_or(0);

@@ -314,9 +314,9 @@ fn root(
     bits: f64,
     p: Precision,
 ) -> Result<C, Stop> {
-    let ratio = Ball::rational(exponent.0.into(), exponent.1.into(), p)?;
-    if let Ok(log) = value.log(p) {
-        return Ok(log.scale(&ratio, p)?.exp(p)?);
+    let degree = u32::try_from(exponent.1).map_err(|_| Stop::Never)?;
+    if let Ok(root) = value.root(degree, p) {
+        return Ok(root.pow_integer(exponent.0, p)?);
     }
     let (separation, imaginary) = bounds.separation(base).ok_or(Stop::Never)?;
     let need = |more: f64| {
@@ -339,14 +339,27 @@ fn root(
     if !exact && !below(&value.im, imaginary + 1.0)? {
         return Err(need(imaginary));
     }
-    // The imaginary part is zero, and the logarithm does not exist.
-    let size = C::real(value.re.abs()?)?.log(p)?.scale(&ratio, p)?.exp(p)?;
-    let angle = C::real(Ball::pi(p)?.mul(&ratio, p)?)?;
-    let turn = C {
-        re: angle.cos(p)?.re,
-        im: angle.sin(p)?.re,
+    // A negative number, on the cut.
+    let root = C::root_of_negative(&value.re, degree, p)?;
+    Ok(root.pow_integer(exponent.0, p)?)
+}
+
+/// `exp(I*angle)` for a rational multiple of pi: a power of a root of -1.
+fn root_of_unity(angle: &Expr, p: Precision) -> Result<Option<C>, Stop> {
+    let turn = match split_rational(angle) {
+        Some((turn, rest)) if matches!(rest.node(), Node::Special(Special::Pi)) => turn,
+        _ => return Ok(None),
     };
-    Ok(size.mul(&turn, p)?)
+    let (Some(n), Ok(degree)) = (turn.0.to_i64(), u32::try_from(turn.1)) else {
+        return Ok(None);
+    };
+    let n = n.rem_euclid(2 * i64::from(degree));
+    let minus_one = Ball::integer(-1)?;
+    let root = match degree {
+        1 => C::real(minus_one)?,
+        _ => C::root_of_negative(&minus_one, degree, p)?,
+    };
+    Ok(Some(root.pow_integer(n, p)?))
 }
 
 fn value(nodes: &[Expr], bounds: &Bounds, bits: f64) -> Result<C, Stop> {
@@ -394,7 +407,18 @@ fn value(nodes: &[Expr], bounds: &Bounds, bits: f64) -> Result<C, Stop> {
             }
             Node::Func(f, a) => {
                 let x = get(&a[0])?;
+                let turned = match f {
+                    Func::Sin | Func::Cos => root_of_unity(&a[0], p)?,
+                    Func::Exp => match angle(&a[0]) {
+                        Some(angle) => root_of_unity(&angle, p)?,
+                        None => None,
+                    },
+                    _ => None,
+                };
                 match f {
+                    Func::Exp if let Some(z) = turned => z,
+                    Func::Cos if let Some(z) = turned => C::real(z.re)?,
+                    Func::Sin if let Some(z) = turned => C::real(z.im)?,
                     Func::Sin => x.sin(p)?,
                     Func::Cos => x.cos(p)?,
                     Func::Tan => x.sin(p)?.div(&x.cos(p)?, p)?,
@@ -496,6 +520,29 @@ mod tests {
         assert_eq!(algebraic_zero(&sum), Ok(Some(true)));
         let sum = c.add_(vec![e, part(-4), c.mul_(vec![part(-2), i])]);
         assert_eq!(algebraic_zero(&sum), Ok(Some(false)));
+    }
+
+    #[test]
+    fn roots_of_unity() {
+        let c = Context::new();
+        let turn = |n, d| c.mul_(vec![c.rational(n, d).unwrap(), c.pi()]);
+        let raw = |f, x: Expr| c.intern(Node::Func(f, vec![x].into()));
+        // exp(I*t) = cos(t) + I*sin(t), also for turns beyond a full one.
+        for (n, d) in [(1, 7), (-3, 7), (9, 5), (-23, 9), (5, 1), (1, 2), (17, 2)] {
+            let power = raw(Func::Exp, c.mul_(vec![c.imaginary_unit(), turn(n, d)]));
+            let sine = c.mul_(vec![c.imaginary_unit(), raw(Func::Sin, turn(n, d))]);
+            let terms = vec![power, c.neg_(&raw(Func::Cos, turn(n, d))), c.neg_(&sine)];
+            assert_eq!(algebraic_zero(&c.add_(terms)), Ok(Some(true)), "{n}/{d}");
+        }
+        // cos(2*pi/5) = (sqrt(5) - 1)/4, and cos(4*pi/5) is negative.
+        let four_cos = |n| c.mul_(vec![c.int(4), raw(Func::Cos, turn(n, 5))]);
+        let root = root(&c, &c.int(5), 2);
+        let zero = c.add_(vec![four_cos(2), c.neg_(&root), c.one()]);
+        assert_eq!(algebraic_zero(&zero), Ok(Some(true)));
+        let other = c.add_(vec![four_cos(4), root.clone(), c.one()]);
+        assert_eq!(algebraic_zero(&other), Ok(Some(true)));
+        let wrong = c.add_(vec![four_cos(4), c.neg_(&root), c.one()]);
+        assert_eq!(algebraic_zero(&wrong), Ok(Some(false)));
     }
 
     #[test]

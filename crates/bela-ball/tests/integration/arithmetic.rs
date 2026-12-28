@@ -93,6 +93,32 @@ fn square_roots_and_domains() {
     );
 }
 
+/// The hull of all products is attained at the ends, whatever their signs.
+#[test]
+fn products_and_quotients_are_exact_hulls() {
+    let intervals: Vec<_> = (-3i64..=3)
+        .flat_map(|a| (a..=3).map(move |b| (a, b)))
+        .collect();
+    let hull = |a: i64, b: i64| Ball::from_bounds(dy(a, 0), dy(b, 0)).unwrap();
+    for &(a, b) in &intervals {
+        for &(c, d) in &intervals {
+            let ends = [a * c, a * d, b * c, b * d];
+            let expected = (*ends.iter().min().unwrap(), *ends.iter().max().unwrap());
+            let product = hull(a, b).mul(&hull(c, d), p(20)).unwrap();
+            let (low, high) = product.bounds().unwrap();
+            assert_eq!((low, high), (dy(expected.0, 0), dy(expected.1, 0)));
+            if c > 0 || d < 0 {
+                // Twelfths, so that the ends divide by 1, 2, and 3.
+                let quotient = hull(12 * a, 12 * b).div(&hull(c, d), p(20)).unwrap();
+                let ends = [12 * a / c, 12 * a / d, 12 * b / c, 12 * b / d];
+                let (low, high) = quotient.bounds().unwrap();
+                assert_eq!(low, dy(*ends.iter().min().unwrap(), 0));
+                assert_eq!(high, dy(*ends.iter().max().unwrap(), 0));
+            }
+        }
+    }
+}
+
 #[test]
 fn comparisons_and_touching() {
     let a = ball(0, 1, 0); // [-1,1]

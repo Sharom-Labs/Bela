@@ -16,6 +16,7 @@ mod asymptotic;
 mod complex;
 mod elementary;
 mod jacobi_elliptic;
+mod roots;
 mod special;
 pub use complex::ComplexBall;
 
@@ -477,30 +478,39 @@ impl Ball {
     pub fn mul(&self, other: &Self, p: Precision) -> Result<Self> {
         let (a, b) = self.bounds()?;
         let (c, d) = other.bounds()?;
-        let values = [a.mul(&c)?, a.mul(&d)?, b.mul(&c)?, b.mul(&d)?];
-        let (lo, hi) = extrema(&values)?;
+        if a == b && c == d {
+            let product = a.mul(&c)?;
+            return Self::rounded(product.clone(), product, p);
+        }
+        // Signs tell which ends give the smallest and the largest product,
+        // unless both factors contain numbers of both signs.
+        let (lo, hi) = match (Side::of(&a, &b), Side::of(&c, &d)) {
+            (Side::Both, Side::Both) => extrema(&[a.mul(&c)?, a.mul(&d)?, b.mul(&c)?, b.mul(&d)?])?,
+            (Side::Positive, Side::Positive) => (a.mul(&c)?, b.mul(&d)?),
+            (Side::Positive, Side::Negative) => (b.mul(&c)?, a.mul(&d)?),
+            (Side::Positive, Side::Both) => (b.mul(&c)?, b.mul(&d)?),
+            (Side::Negative, Side::Positive) => (a.mul(&d)?, b.mul(&c)?),
+            (Side::Negative, Side::Negative) => (b.mul(&d)?, a.mul(&c)?),
+            (Side::Negative, Side::Both) => (a.mul(&d)?, a.mul(&c)?),
+            (Side::Both, Side::Positive) => (a.mul(&d)?, b.mul(&d)?),
+            (Side::Both, Side::Negative) => (b.mul(&c)?, a.mul(&c)?),
+        };
         Self::rounded(lo, hi, p)
     }
     pub fn div(&self, other: &Self, p: Precision) -> Result<Self> {
         let (a, b) = self.bounds()?;
         let (c, d) = other.bounds()?;
-        if !c.negative() && !c.is_zero() || d.negative() {
-            let lows = [
-                a.div_round(&c, p, false)?,
-                a.div_round(&d, p, false)?,
-                b.div_round(&c, p, false)?,
-                b.div_round(&d, p, false)?,
-            ];
-            let highs = [
-                a.div_round(&c, p, true)?,
-                a.div_round(&d, p, true)?,
-                b.div_round(&c, p, true)?,
-                b.div_round(&d, p, true)?,
-            ];
-            Self::endpoints(extrema(&lows)?.0, extrema(&highs)?.1)
-        } else {
-            Err(Error::DivisionByZero)
+        if d.negative() {
+            return self.neg().div(&other.neg(), p);
         }
+        if c.negative() || c.is_zero() {
+            return Err(Error::DivisionByZero);
+        }
+        // The divisor is positive: the sign of an end tells which divisor
+        // takes it farthest.
+        let least = if a.negative() { &c } else { &d };
+        let most = if b.negative() { &d } else { &c };
+        Self::endpoints(a.div_round(least, p, false)?, b.div_round(most, p, true)?)
     }
     pub fn sqrt(&self, p: Precision) -> Result<Self> {
         let (a, b) = self.bounds()?;
@@ -558,6 +568,25 @@ impl Ball {
         })
     }
 }
+/// Where the numbers of an interval are; zero counts as positive.
+#[derive(Clone, Copy)]
+enum Side {
+    Negative,
+    Positive,
+    Both,
+}
+impl Side {
+    fn of(low: &Dyadic, high: &Dyadic) -> Self {
+        if !low.negative() {
+            Self::Positive
+        } else if high.negative() || high.is_zero() {
+            Self::Negative
+        } else {
+            Self::Both
+        }
+    }
+}
+
 fn extrema(values: &[Dyadic; 4]) -> Result<(Dyadic, Dyadic)> {
     let mut lo = values[0].clone();
     let mut hi = lo.clone();

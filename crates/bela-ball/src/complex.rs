@@ -23,6 +23,10 @@ impl ComplexBall {
             im: Ball::integer(1)?,
         })
     }
+    /// Whether every number of the rectangle is real.
+    pub(crate) fn is_real(&self) -> bool {
+        self.im.is_exact() && self.im.midpoint().is_zero()
+    }
     pub fn neg(&self) -> Self {
         Self {
             re: self.re.neg(),
@@ -128,23 +132,30 @@ impl ComplexBall {
         self.log(p)?.mul(b, p)?.exp(p)
     }
     pub fn sqrt(&self, p: Precision) -> Result<Self> {
-        self.log(p)?
-            .scale(&Ball::rational(1.into(), 2.into(), p)?, p)?
-            .exp(p)
+        self.root(2, p)
     }
     pub fn sin(&self, p: Precision) -> Result<Self> {
+        if self.is_real() {
+            return Self::real(self.re.sin(p)?);
+        }
         let iz = self.mul(&Self::i()?, p)?;
         iz.exp(p)?
             .sub(&iz.neg().exp(p)?, p)?
             .div(&Self::i()?.scale(&Ball::integer(2)?, p)?, p)
     }
     pub fn cos(&self, p: Precision) -> Result<Self> {
+        if self.is_real() {
+            return Self::real(self.re.cos(p)?);
+        }
         let iz = self.mul(&Self::i()?, p)?;
         iz.exp(p)?
             .add(&iz.neg().exp(p)?, p)?
             .scale(&Ball::rational(1.into(), 2.into(), p)?, p)
     }
     pub fn atan(&self, p: Precision) -> Result<Self> {
+        if self.is_real() {
+            return Self::real(self.re.atan(p)?);
+        }
         let iz = self.mul(&Self::i()?, p)?;
         let one = Self::integer(1)?;
         one.add(&iz, p)?
@@ -157,7 +168,7 @@ impl ComplexBall {
     /// On the cuts the value is `pi/2 - I*acosh(x)` for a real `x > 1`, and
     /// the function is odd.
     pub fn asin(&self, p: Precision) -> Result<Self> {
-        if self.im.is_exact() && self.im.midpoint().is_zero() {
+        if self.is_real() {
             let (low, high) = self.re.bounds()?;
             let one = Dyadic::integer(1)?;
             if low.compare(&one)?.is_gt() {
@@ -170,6 +181,9 @@ impl ComplexBall {
             }
             if high.compare(&one.neg())?.is_lt() {
                 return Ok(self.neg().asin(p)?.neg());
+            }
+            if high.compare(&one)?.is_lt() && low.compare(&one.neg())?.is_gt() {
+                return Self::real(self.re.asin(p)?);
             }
         }
         let iz = self.mul(&Self::i()?, p)?;

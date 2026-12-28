@@ -5,3 +5,4 @@
 //! separate binaries in `tests/`.
 mod arithmetic;
 mod elementary;
+mod roots;
