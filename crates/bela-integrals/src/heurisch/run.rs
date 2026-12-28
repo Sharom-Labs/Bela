@@ -153,7 +153,10 @@ impl HeurischRunContextInternal for crate::Context {
         let mut local;
         let (mappings, unnecessary): (&mut Mappings, Vec<(Expr, Expr)>) = match mappings {
             None => {
-                let last = mapping.pop().expect("x is a term");
+                // `x` is always a term, but an interrupted walk finds none.
+                let Some(last) = mapping.pop() else {
+                    return Ok(None);
+                };
                 // permute types of objects
                 let mut groups: Vec<(String, Vec<(Expr, Expr)>)> = vec![];
                 for p in &mapping {
