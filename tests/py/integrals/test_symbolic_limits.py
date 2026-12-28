@@ -134,6 +134,8 @@ def test_imaginary_pole():
         (s.sqrt(w**2 + y**2), (-w, w)),
         (y * s.sqrt(w * y - y**2), (0, w)),
         (s.sqrt((y - w) * (2 * w - y)), (w, 2 * w)),
+        (s.sqrt(w - y**2), (-s.sqrt(w), s.sqrt(w))),
+        (s.sqrt(w**2 * y - y**2), (0, w**2)),
     ],
 )
 def test_limits_proportional_to_a_parameter(f, limits):
@@ -161,3 +163,8 @@ def test_slow_decay_by_logarithms(f, start, value):
     assert s.integrate(f, (y, start, s.oo)) == value
     assert s.integrate(f, (y, s.oo, start)) == -value
     assert s.integrate(f.subs(y, -y), (y, -s.oo, -start)) == value
+
+
+def test_parameter_that_cancels():
+    value = s.integrate(1 / s.sqrt(w - y**2), (y, -s.sqrt(w), s.sqrt(w)))
+    assert [value.subs(w, at) for at in (2, -2, 0)] == [s.pi, s.pi, 0]

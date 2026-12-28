@@ -138,7 +138,8 @@ fn power_branch_at_zero(c: &Context, e: &Expr, x: &Expr) -> Result<bool> {
     Ok(false)
 }
 
-/// The integral of `f` between numeric multiples of a parameter `s` through
+/// The integral of `f` between numeric multiples of `s`, a parameter or an
+/// expression of parameters such as `sqrt(a)`, through
 /// `x = s*t`: `sqrt(s**2 - x**2)` is `sqrt(s**2)*sqrt(1 - t**2)` for every `s`,
 /// as the second base is positive in between. The limits of the new integral
 /// are numbers, and `s` must leave its integrand.
@@ -157,9 +158,11 @@ fn by_scale(
         (false, false) if u == v => (u, p, q),
         _ => return Ok(None),
     };
-    if !matches!(s.node(), Node::Symbol(_))
+    let parameters = c.free_symbols(&s);
+    let parametric = |e: &Expr| parameters.iter().any(|a| has(e, a));
+    if parameters.is_empty()
         || !crate::assume::commutes(&s)
-        || s == *x
+        || has(&s, x)
         || [&p, &q].iter().any(|e| facts(e).real() != Some(true))
     {
         return Ok(None);
@@ -178,7 +181,7 @@ fn by_scale(
         let mut outer = vec![];
         let mut inner = vec![];
         for factor in c.make_mul_args(&c.factor_terms(&there, false, false, false)) {
-            if has(&factor, &s) {
+            if parametric(&factor) {
                 outer.push(factor);
             } else {
                 inner.push(factor);
@@ -196,7 +199,7 @@ fn by_scale(
     }
     let g = c.xreplace1(&c.xreplace_one(f, &roots), x, &scaled);
     let (outer, inner) = c.indep_mul(&c.mul_(vec![s.clone(), g]), &t);
-    if has(&inner, &s) {
+    if parametric(&inner) {
         return Ok(None);
     }
     let i = c.limits_new_(Compound::Integral, &inner, vec![c.tuple(&[t, p, q])?], 1)?;
@@ -210,7 +213,24 @@ fn by_scale(
         && !post_order(std::slice::from_ref(&value))
             .iter()
             .any(is_integral);
-    Ok(done.then(|| c.mul_(vec![outer, value])))
+    if !done {
+        return Ok(None);
+    }
+    let lost = !parametric(&outer) && !value.is_zero() && facts(&s).zero() != Some(false);
+    let value = c.mul_(vec![outer, value]);
+    if !lost {
+        return Ok(Some(value));
+    }
+    // `s` cancelled, but nothing lies between the limits where it is 0.
+    let root = match s.node() {
+        Node::Pow([base, power]) if facts(power).positive() == Some(true) => base,
+        _ => &s,
+    };
+    let empty = c.relational(Compound::Equality, root, &c.zero())?;
+    Ok(Some(c.piecewise(
+        vec![(c.zero(), empty), (value, c.special(Special::True))],
+        true,
+    )))
 }
 
 /// Whether the polynomial `e` in `t`, of degree 2 at most and with numbers for
