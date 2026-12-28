@@ -427,15 +427,29 @@ impl NonlinsolveContextInternal for crate::Context {
             bound.iter().all(|b| *b)
         };
         let lex = self.groebner_basis(&polys, symbols, MonomOrder::Lex)?;
-        let mut lex_exprs: Vec<Expr> = lex.iter().map(|p| self.poly_as_expr(p)).collect();
-        if inexact {
-            lex_exprs = lex_exprs
+        let exact: Vec<Expr> = lex.iter().map(|p| self.poly_as_expr(p)).collect();
+        let lex_exprs = if inexact {
+            exact
                 .iter()
                 .map(|p| self.nfloat(p, 15))
-                .collect::<Result<_>>()?;
-        }
+                .collect::<Result<_>>()?
+        } else {
+            exact.clone()
+        };
         if zero_dim {
-            match self.solve_poly_system(&lex_exprs, symbols) {
+            let mut solved = self.solve_poly_system(&lex_exprs, symbols);
+            if inexact && matches!(solved, Err(Error::NotImplemented(_))) {
+                // Roots without radicals are isolated from exact coefficients.
+                solved = match self.solve_poly_system(&exact, symbols) {
+                    Ok(Some(points)) => points
+                        .iter()
+                        .map(|point| point.iter().map(|v| self.nfloat(v, 15)).collect())
+                        .collect::<Result<_>>()
+                        .map(Some),
+                    other => other,
+                };
+            }
+            match solved {
                 Ok(Some(result)) => {
                     let sols = result
                         .into_iter()
@@ -444,6 +458,9 @@ impl NonlinsolveContextInternal for crate::Context {
                     return Ok((sols, vec![]));
                 }
                 Ok(None) => return Ok((vec![], vec![])),
+                // The finitely many solutions are not all expressible: the
+                // equations go on to be solved, or stated, one by one.
+                Err(Error::NotImplemented(_)) => {}
                 Err(e) => return Err(e),
             }
         }

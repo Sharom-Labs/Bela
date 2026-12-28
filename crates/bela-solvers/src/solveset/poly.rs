@@ -169,8 +169,74 @@ impl SolvesetPolyContextInternal for crate::Context {
             }
         }
         if is_finiteset(&result) && !self.is_complexes(domain) {
-            result = self.intersect2(&result, domain)?;
+            let within = self.intersect2(&result, domain)?;
+            if !is_finiteset(&within)
+                && crate::set_node::set_kind(&within) != Some(Compound::EmptySet)
+                && let Some(real) = isolated_real_roots(self, f, symbol, &result)?
+                && self.set_is_subset(domain, &self.reals())? == Some(true)
+            {
+                return self.intersect2(&real, domain);
+            }
+            result = within;
         }
         Ok(result)
     }
+}
+
+/// The real ones among `roots`, all the roots of the rational polynomial
+/// `f`, as real expressions; `None` if they can't be told apart.
+///
+/// Three real roots of a cubic have radicals with imaginary parts that cancel
+/// (casus irreducibilis), which no rewriting shows. But the number of real
+/// roots is known, and each is the only root in its isolating interval: a
+/// value there belongs to a real root.
+fn isolated_real_roots(
+    c: &crate::Context,
+    f: &Expr,
+    symbol: &Expr,
+    roots: &Expr,
+) -> Result<Option<Expr>> {
+    use bela_polys::domain::Dom;
+    let Ok(poly) = c.poly_new(f, std::slice::from_ref(symbol), None) else {
+        return Ok(None);
+    };
+    if !matches!(poly.dom, Dom::ZZ | Dom::QQ) {
+        return Ok(None);
+    }
+    let value = |e: &Expr| crate::numeric::complex_value_evalf(c, e);
+    let roots = c.elements(roots).to_vec();
+    let Some(values) = roots.iter().map(value).collect::<Option<Vec<_>>>() else {
+        return Ok(None);
+    };
+    let mut isolated: Vec<Expr> = vec![];
+    for root in c.rootof_real_roots(&poly, false)? {
+        if !isolated.contains(&root) {
+            isolated.push(root);
+        }
+    }
+    let mut gap = f64::INFINITY;
+    for (i, a) in values.iter().enumerate() {
+        for b in &values[..i] {
+            gap = gap.min((a - b).norm() / (1.0 + a.norm().max(b.norm())));
+        }
+    }
+    // The values have fifteen digits; closer roots could be confused.
+    if gap.is_nan() || gap < 1e-6 {
+        return Ok(None);
+    }
+    let mut real = vec![];
+    for root in &isolated {
+        let Some(at) = value(root) else {
+            return Ok(None);
+        };
+        let mut near = values
+            .iter()
+            .enumerate()
+            .filter(|(_, v)| (*v - at).norm() <= 1e-9 * (1.0 + at.norm()));
+        let (Some((i, _)), None) = (near.next(), near.next()) else {
+            return Ok(None);
+        };
+        real.push(c.as_real_imag_pub(&roots[i])?.0);
+    }
+    c.finite_set(real, true).map(Some)
 }

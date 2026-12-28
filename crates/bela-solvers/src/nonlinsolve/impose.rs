@@ -171,6 +171,14 @@ fn solve_for(
             let kind = set_kind(&solutions);
             if !is_imageset(&solutions) && kind != Some(Compound::ConditionSet) {
                 let complex = c.solveset(equation, symbol, &c.complexes())?;
+                // The real numbers among them are listed there already,
+                // perhaps in a form that doesn't show that they are real.
+                if is_finiteset(&solutions)
+                    && is_finiteset(&complex)
+                    && c.free_symbols(&complex).is_empty()
+                {
+                    return Ok(complex);
+                }
                 return c.union2(&solutions, &complex);
             }
         }

@@ -192,6 +192,8 @@ impl SolveSystemContextInternal for crate::Context {
         let mut linear = true;
         // Whether some of the unknowns may be left free.
         let mut infinite = false;
+        // Solutions that exist but can't be written down.
+        let mut unwritten: Option<Error> = None;
         let check = flags.check;
         let mut check_exprs = Vec::with_capacity(exprs.len());
         for g in exprs {
@@ -347,6 +349,9 @@ impl SolveSystemContextInternal for crate::Context {
                                 }
                             }
                             Ok(None) => {}
+                            Err(e) if crate::polysys::algebraic::is_inexpressible(&e) => {
+                                unwritten = Some(e);
+                            }
                             Err(Error::NotImplemented(_)) => {}
                             Err(e) => return Err(e),
                         }
@@ -366,6 +371,9 @@ impl SolveSystemContextInternal for crate::Context {
                             }
                         }
                         Ok(None) => {}
+                        Err(e) if crate::polysys::algebraic::is_inexpressible(&e) => {
+                            return Err(e);
+                        }
                         Err(Error::NotImplemented(_)) => {
                             infinite = failed.is_empty();
                             failed.extend(polys.iter().cloned());
@@ -412,7 +420,7 @@ impl SolveSystemContextInternal for crate::Context {
             }
         }
         if result.is_empty() {
-            return Ok((false, vec![]));
+            return unwritten.map_or(Ok((false, vec![])), Err);
         }
         let default_simplify = !failed.is_empty();
         if flags.simplify_or(default_simplify) {
@@ -442,11 +450,36 @@ impl SolveSystemContextInternal for crate::Context {
         }
         if check && !linear {
             let mut keep = vec![];
+            // Without failed equations the values solve the polynomials
+            // exactly. An equation that is one of them, or a quotient whose
+            // denominator was checked above, holds, whatever the value of
+            // nested radicals next to a branch cut suggests.
+            let mut rational: Option<Vec<bool>> = None;
             for mut r in result {
                 let mut bad = false;
-                for e in &check_exprs {
+                let exact = failed.is_empty();
+                let algebraic = r
+                    .iter()
+                    .any(|(_, v)| crate::util::has_where(v, |e| self.is_rootof(e)));
+                if exact && rational.is_none() {
+                    rational = Some(
+                        check_exprs
+                            .iter()
+                            .map(|e| {
+                                let numerator = self.as_numer_denom(e).0;
+                                symbols.iter().all(|s| self.is_polynomial_in(&numerator, s))
+                            })
+                            .collect(),
+                    );
+                }
+                for (i, e) in check_exprs.iter().enumerate() {
+                    let holds = exact && rational.as_ref().is_some_and(|r| r[i]);
+                    if holds && algebraic {
+                        continue;
+                    }
                     if self.check_candidate(e, &mut r, opts, !flags.implicit, &mut None)?
                         == Some(false)
+                        && !holds
                     {
                         bad = true;
                         break;

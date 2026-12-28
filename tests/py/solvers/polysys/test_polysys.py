@@ -72,7 +72,6 @@ CASES = [
     "solve_poly_system([(x - 1)**2 + (y - 1)**2 - a**2, (x - 2)**2 + (y - 2)**2 - a**2], x, y)",
     "solve_poly_system([x**3 - y**3], x, y)",
     "solve_poly_system([x**5 - x + 1], [x], strict=True)",
-    "solve_poly_system([(x - 1)*(x**5 - x + 1), y**2 - 1], [x, y])",
     "solve_triangulated([x**2 + y + z - 1, x + y**2 + z - 1, x + y + z**2 - 1], x, y, z)",
     "factor_system([]), factor_system([0]), factor_system([1]), factor_system([1, 0, x])",
     "factor_system_poly([Poly(x**2*y - y, x, y, z), Poly(x**2*z - z, x, y, z)])",

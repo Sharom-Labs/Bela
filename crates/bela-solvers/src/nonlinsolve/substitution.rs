@@ -169,6 +169,21 @@ pub(crate) fn solve_system(
     {
         return unsolved_system(c, &system, exclude);
     }
+    // Points without conditions are the complete answer: the real ones among
+    // them may only look different in the real pass.
+    let points = |branches: &[Branch]| {
+        branches.iter().all(|b| {
+            b.conditions.is_empty()
+                && b.periods.is_empty()
+                && b.excluded.is_empty()
+                && b.within.is_empty()
+                && b.sol.len() == system.unknowns.len()
+                && b.sol.iter().all(|(_, v)| c.free_symbols(v).is_empty())
+        })
+    };
+    if complex.len() >= real.len() && points(&complex) && points(&real) {
+        real.clear();
+    }
     let mut found: Vec<Found> = vec![];
     for branch in real.into_iter().chain(complex) {
         let branch = Found::new(c, &system, branch)?;
