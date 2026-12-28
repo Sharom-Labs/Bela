@@ -17,7 +17,7 @@ r, end = sp.symbols("r R")
 )
 def test_an_end_that_makes_the_interval_a_point(integrand):
     value = sp.integrate(integrand, (r, 0, end))
-    assert not any(e.has(sp.oo, sp.zoo, sp.nan) for e, _ in value.args)
+    assert not value.has(sp.oo, sp.zoo, sp.nan)
     assert value.subs(end, 0) == 0
     for number in (2, -3):
         expected = sp.Integral(integrand.subs(end, number), (r, 0, number)).evalf()

@@ -74,6 +74,59 @@ pub(crate) fn has_illegal(e: &Expr) -> bool {
     })
 }
 
+/// Whether substitution at `at` decides an indeterminate form in `e` by itself:
+/// it gives 0 for `sqrt(x**2 - a**2)/x` at `oo`, as the infinite
+/// `sqrt(oo - a**2)` isn't recognized beside the factor 0, 0 for
+/// `exp(sqrt(x**2 + a) - x)`, and 1 for a power with an infinite exponent and the
+/// base 1, or an infinite base and the exponent 0.
+fn hides_indeterminate(c: &crate::expr::Context, e: &Expr, x: &Expr, at: &Expr) -> Result<bool> {
+    for n in post_order(std::slice::from_ref(e)) {
+        let there = |part: &Expr| c.subs_(part, x, at);
+        match n.node() {
+            Node::Mul(factors) if factors.iter().filter(|f| has(f, x)).count() > 1 => {
+                let (mut zero, mut infinite) = (false, false);
+                for factor in factors.iter().filter(|f| has(f, x)) {
+                    let value = there(factor)?;
+                    zero |= value.is_zero();
+                    infinite |= has_illegal(&value);
+                }
+                if zero && infinite {
+                    return Ok(true);
+                }
+            }
+            Node::Add(terms) if terms.iter().filter(|t| has(t, x)).count() > 1 => {
+                let mut infinite = vec![];
+                for term in terms.iter().filter(|t| has(t, x)) {
+                    let value = there(term)?;
+                    if has_illegal(&value) {
+                        infinite.push(value);
+                    }
+                }
+                let one_sign = |v: &Expr| {
+                    *v == infinite[0]
+                        && matches!(
+                            v.node(),
+                            Node::Special(Special::Infinity | Special::NegativeInfinity)
+                        )
+                };
+                if infinite.len() > 1 && !infinite.iter().all(one_sign) {
+                    return Ok(true);
+                }
+            }
+            Node::Pow([base, power]) if has(base, x) && has(power, x) => {
+                let (base, power) = (there(base)?, there(power)?);
+                if power.is_zero() && (base.is_zero() || has_illegal(&base))
+                    || has_illegal(&power) && base == c.one()
+                {
+                    return Ok(true);
+                }
+            }
+            _ => {}
+        }
+    }
+    Ok(false)
+}
+
 fn may_be_zero(b: &bela_ball_eval::Ball) -> bool {
     use bela_ball_eval::Sign;
     !matches!(
@@ -640,7 +693,10 @@ impl IntervalContextInternal for crate::Context {
     }
     fn end_value(&self, e: &Expr, x: &Expr, at: &Expr, plus: bool) -> Result<Expr> {
         let v = self.subs_(e, x, at)?;
-        if !has_illegal(&v) && !branch_cuts::reaches_cut(self, e, x, at)? {
+        if !has_illegal(&v)
+            && !hides_indeterminate(self, e, x, at)?
+            && !branch_cuts::reaches_cut(self, e, x, at)?
+        {
             return separated(v);
         }
         self.one_sided(e, x, at, plus)

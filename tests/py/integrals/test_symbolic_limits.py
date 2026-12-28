@@ -136,6 +136,11 @@ def test_imaginary_pole():
         (s.sqrt((y - w) * (2 * w - y)), (w, 2 * w)),
         (s.sqrt(w - y**2), (-s.sqrt(w), s.sqrt(w))),
         (s.sqrt(w**2 * y - y**2), (0, w**2)),
+        (s.sqrt(w - y**2), (0, s.sqrt(w))),
+        (s.sqrt(y) * s.sqrt(w - y), (0, w)),
+        ((w ** R(2, 3) - y ** R(2, 3)) ** R(3, 2), (0, w)),
+        (1 / s.sqrt(w - y**2), (0, s.sqrt(w))),
+        (y**2 * s.sqrt(w - y**2), (0, s.sqrt(w))),
     ],
 )
 def test_limits_proportional_to_a_parameter(f, limits):
@@ -168,3 +173,30 @@ def test_slow_decay_by_logarithms(f, start, value):
 def test_parameter_that_cancels():
     value = s.integrate(1 / s.sqrt(w - y**2), (y, -s.sqrt(w), s.sqrt(w)))
     assert [value.subs(w, at) for at in (2, -2, 0)] == [s.pi, s.pi, 0]
+
+
+@pytest.mark.parametrize(
+    ("f", "value"),
+    [
+        (1 / (y**2 * s.sqrt(y**2 - w**2)), 1 / w**2),
+        (s.sqrt(y**2 - w**2) / y**4, 1 / (3 * w**2)),
+        (1 / (y**2 * s.sqrt(y**2 + w**2)), (s.sqrt(2) - 1) / w**2),
+    ],
+)
+def test_value_at_infinity_beside_a_parameter(f, value):
+    there = s.integrate(f, (y, w, s.oo))
+    for at in (2, R(3, 5)):
+        assert s.simplify(there.subs(w, at) - value.subs(w, at)) == 0
+
+
+@pytest.mark.parametrize(
+    ("f", "at", "limit"),
+    [
+        (s.sqrt(y**2 + w) / s.sqrt(y**2 + 1), s.oo, 1),
+        (s.exp(s.sqrt(y**2 + w) - y), s.oo, 1),
+        ((s.exp(y) + w) ** (1 / y), s.oo, s.E),
+        (y * s.sqrt(w + 1 / y**2), 0, 1),
+    ],
+)
+def test_indeterminate_ends_beside_a_parameter(f, at, limit):
+    assert s.simplify(f._eval_interval(y, at, 1) - f.subs(y, 1) + limit) == 0

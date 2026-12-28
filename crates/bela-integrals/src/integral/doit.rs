@@ -177,7 +177,7 @@ fn by_scale(
         if !has(base, x) || facts(power).integer() == Some(true) || has(power, x) {
             continue;
         }
-        let there = c.expand_(&c.xreplace1(base, x, &scaled));
+        let there = c.expand_(&c.xreplace1(&c.xreplace_one(base, &roots), x, &scaled));
         let mut outer = vec![];
         let mut inner = vec![];
         for factor in c.make_mul_args(&c.factor_terms(&there, false, false, false)) {
@@ -233,17 +233,29 @@ fn by_scale(
     )))
 }
 
-/// Whether the polynomial `e` in `t`, of degree 2 at most and with numbers for
-/// coefficients, is nonnegative from `p` to `q`.
+/// Whether `e` is nonnegative from `p` to `q`, for a polynomial in `t` of degree 2
+/// at most, or a number plus a multiple of a positive power of a nonnegative `t`.
+/// The coefficients are numbers.
 fn nonnegative_between(c: &Context, e: &Expr, t: &Expr, p: &Expr, q: &Expr) -> Result<bool> {
+    let at = |point: &Expr| -> Result<bool> {
+        Ok(facts(&c.expand_(&c.subs_(e, t, point)?)).nonnegative() == Some(true))
+    };
+    let (number, varying) = c.indep_add(e, t);
+    let (factor, power) = c.indep_mul(&varying, t);
+    if crate::assume::is_number(&number)
+        && crate::assume::is_number(&factor)
+        && matches!(power.node(), Node::Pow([base, exponent])
+            if base == t && facts(exponent).positive() == Some(true))
+        && [p, q].iter().all(|e| facts(e).nonnegative() == Some(true))
+    {
+        // It rises or falls all the way.
+        return Ok(at(p)? && at(q)?);
+    }
     let slope = crate::diff::diff(e, t)?;
     let bend = crate::diff::diff(&slope, t)?;
     if !crate::assume::is_number(&bend) {
         return Ok(false);
     }
-    let at = |point: &Expr| -> Result<bool> {
-        Ok(facts(&c.expand_(&c.subs_(e, t, point)?)).nonnegative() == Some(true))
-    };
     let ends = at(p)? && at(q)?;
     // Between two such values only a minimum can be negative.
     Ok(ends
@@ -1182,6 +1194,22 @@ fn by_antiderivatives(c: &Context, function: Expr, search: &Search<'_>) -> Resul
                 )?;
                 continue;
             }
+        }
+        // The antiderivative of a root of a sum depends on the sign of the scale.
+        if default_indefinite_search
+            && let [_, a, b] = l
+            && [a, b].iter().any(|e| facts(e).nonnegative() != Some(true))
+            && post_order(std::slice::from_ref(&function)).iter().any(|n| {
+                matches!(n.node(), Node::Pow([base, power])
+                    if matches!(base.node(), Node::Add(_))
+                        && has(base, x)
+                        && crate::assume::is_number(power)
+                        && facts(power).integer() == Some(false))
+            })
+            && let Some(value) = by_scale(c, &function, x, a, b, hints)?
+        {
+            function = value;
+            continue;
         }
         let eval_primitive = |f: &Expr| {
             let conditional = crate::meijer::conditional_count();
