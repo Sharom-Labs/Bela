@@ -744,6 +744,13 @@ def subsystem_cases(stem):
     elif stem == "solveset-leaves-a-refuted-radical-root-undecided":
         root = E("sqrt(2)*x*sqrt(1/(x + 1)) + (x + 1)*(sqrt(2)*sqrt(1/(x + 1)) - 1)")
         yield call("solveset", root, x, E("S.Reals"))
+    elif stem == "meijer-g-at-unity-uses-one-side-of-a-jump":
+        value = E("meijerg([[], [1]], [[0], []], x)")
+        yield call("Basic.subs", ST("hyperexpand", value), x, 1)
+    elif stem == "polynomial-roots-strip-a-parameter-without-a-common-scale":
+        yield call("diff", E("RootSum(x**3 + a*x + a**3, tan, x)"), E("a"))
+    elif stem == "zeta-of-a-very-large-order-raises":
+        yield call("zeta", E("-Integer(2**64 + 1)"))
     elif stem == "spherical-bessel-rewrites-have-the-wrong-sign-or-order":
         rewritten = ST(
             "Basic.rewrite", E("jn(Symbol('n', integer=True), x)"), T("besselj")
