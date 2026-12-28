@@ -21,7 +21,12 @@ ROOT = math.sqrt(math.pi)
             1,
             6 - 16 / math.e + ROOT / 10**5,
         ),
-        (1 / (10**6 * (x - 40) ** 2 + 1) - s.exp(-x), 0, s.oo, math.pi / 1000 - 1 - 1 / (4e7)),
+        (
+            1 / (10**6 * (x - 40) ** 2 + 1) - s.exp(-x),
+            0,
+            s.oo,
+            math.pi / 1000 - 1 - 1 / (4e7),
+        ),
         (s.sech(x - R(1, 2)) ** 2, 0, 5, math.tanh(0.5) + math.tanh(4.5)),
     ],
 )
@@ -64,6 +69,10 @@ def test_a_value_with_a_slow_sign_is_not_asked_for_it():
 
 
 def test_infinite_terms_that_cancel_stay_in_the_integral():
-    f = s.exp(-(10**4) * (x - R(9, 10)) ** 2) - 6 / (s.exp(30 * x - 480) + 1) + 1 / (x**2 + 4)
+    f = (
+        s.exp(-(10**4) * (x - R(9, 10)) ** 2)
+        - 6 / (s.exp(30 * x - 480) + 1)
+        + 1 / (x**2 + 4)
+    )
     answer = s.integrate(f, (x, 0, s.oo))
     assert not answer.has(s.oo) or answer.func == s.Integral
