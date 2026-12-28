@@ -166,11 +166,12 @@ class Basic(_r.Base, Printable):
         ... (skipping names of free symbols)."""
         return _b.canonical_variables(self)
 
+    @property
     def _sympy_(self):
         """Conversion to SymPy, used by ``sympy.sympify``."""
-        from sympy_bela._sympy import to_sympy
+        from sympy_bela._sympy import conversion
 
-        return to_sympy(self)
+        return conversion(self)
 
     def __reduce__(self):
         return _b.reduce(self)

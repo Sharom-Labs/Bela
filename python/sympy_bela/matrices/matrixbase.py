@@ -256,10 +256,11 @@ class MatrixBase(_MatrixAliases, _MatrixAnalytic, _MatrixDecompositions, Printab
         )
         return f"{name}([{rows}])"
 
+    @property
     def _sympy_(self):
-        from sympy_bela._sympy import to_sympy
+        from sympy_bela._sympy import conversion
 
-        return to_sympy(self)
+        return conversion(self)
 
     # -- comparison ------------------------------------------------------------
 

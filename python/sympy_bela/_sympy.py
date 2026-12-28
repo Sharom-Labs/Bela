@@ -198,6 +198,27 @@ def _convert_node(sympy, e, args):
     raise NotImplementedError(f"cannot convert {type(e).__name__} to sympy_bela yet")
 
 
+def conversion(expr):
+    """The ``_sympy_`` method of `expr`, by which other packages convert it.
+
+    There is none while bela stands in for SymPy: `expr` then is a SymPy object
+    itself, and a package that converts until nothing is left to convert, as
+    symengine does, would not end.
+    """
+    import sys
+    from functools import partial
+
+    from sympy_bela._sympy_alias import _Finder
+
+    if any(isinstance(finder, _Finder) for finder in sys.meta_path):
+        raise AttributeError(
+            f"{type(expr).__name__!r} object has no attribute '_sympy_'",
+            name="_sympy_",
+            obj=expr,
+        )
+    return partial(to_sympy, expr)
+
+
 def to_sympy(expr, *, evaluate: bool = False):
     """Convert a bela expression (or a list of them) to SymPy.
 
