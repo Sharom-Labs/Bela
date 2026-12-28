@@ -125,6 +125,7 @@ and leave existing names and legacy anchors unchanged.
 - <a id="hypergeometric-binomial-primitive-uses-wrong-sheet"></a>[Branch selection in a hypergeometric binomial primitive](known-differences/hypergeometric-binomial-primitive-uses-wrong-sheet.md)
 - <a id="images-of-sets-without-a-simpler-form"></a>[Images of sets without a simpler form](known-differences/images-of-sets-without-a-simpler-form.md)
 - <a id="indefinite-binomial-powers-use-the-wrong-real-sheet"></a>[Real-axis branch selection for indefinite binomial powers](known-differences/indefinite-binomial-powers-use-the-wrong-real-sheet.md)
+- <a id="inequalities-drop-real-roots-they-cannot-decide"></a>[Inequalities drop the critical points they can't decide](known-differences/inequalities-drop-real-roots-they-cannot-decide.md)
 - <a id="inequality-solvers-discard-held-denominator-poles"></a>[Inequality solvers can return points where a held quotient is undefined](known-differences/inequality-solvers-discard-held-denominator-poles.md)
 - <a id="infinite-hypergeometric-sums-lose-the-tail-after-zero-terms"></a>[Infinite hypergeometric sums can lose the tail after zero terms](known-differences/infinite-hypergeometric-sums-lose-the-tail-after-zero-terms.md)
 - <a id="integral-of-cancelling-powers-divides-by-zero"></a>[The integral of powers that cancel divides by zero](known-differences/integral-of-cancelling-powers-divides-by-zero.md)

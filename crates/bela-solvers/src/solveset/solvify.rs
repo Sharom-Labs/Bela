@@ -54,17 +54,20 @@ impl SolvesetSolvifyContext for crate::Context {
         }
         let solution = self.intersect2(&solution_set, domain)?;
         if set_kind(&solution) == Some(Compound::Union) {
-            if solution.args().iter().any(is_finiteset) {
-                return Ok(Some(
-                    solution
-                        .args()
-                        .iter()
-                        .filter(|a| is_finiteset(a))
-                        .flat_map(|a| self.elements(a).to_vec())
-                        .collect(),
-                ));
+            // A region adds no isolated solutions (`solvify` lists those
+            // only), but an undecided part may hold some.
+            let decided = |a: &Expr| is_finiteset(a) || set_kind(a) == Some(Compound::Interval);
+            let parts = solution.args();
+            if !parts.iter().any(is_finiteset) || !parts.iter().all(decided) {
+                return Ok(None);
             }
-            return Ok(None);
+            return Ok(Some(
+                parts
+                    .iter()
+                    .filter(|a| is_finiteset(a))
+                    .flat_map(|a| self.elements(a).to_vec())
+                    .collect(),
+            ));
         }
         if is_finiteset(&solution) {
             return Err(Error::Type(
