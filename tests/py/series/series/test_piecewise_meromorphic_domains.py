@@ -98,7 +98,9 @@ def test_piecewise_real_domain_boundaries(
         # A sufficiently small punctured neighbourhood excludes the one
         # exceptional point. It is cos(1) for Ne, and cos(0)=1 for Eq.
         x = sympy_bela.Symbol("x")
-        constant = sympy_bela.Integer(1) if condition == "Eq(x,p)" else sympy_bela.cos(1)
+        constant = (
+            sympy_bela.Integer(1) if condition == "Eq(x,p)" else sympy_bela.cos(1)
+        )
         correct = constant + sympy_bela.Order(x**3, (x, 0))
         assert run(sympy_bela) == ("ok", sympy_bela.srepr(correct))
     else:
@@ -117,9 +119,13 @@ def test_direct_nseries_retains_the_arm_at_the_expansion_point(unequal):
 def test_arithmetic_nseries_is_only_local_after_discarding_an_arm(multiply):
     x, y, w = sympy_bela.symbols("x y w")
     if multiply:
-        piece = sympy_bela.Piecewise((1, sympy_bela.Eq(x, sympy_bela.Rational(1, 2))), (x, True))
+        piece = sympy_bela.Piecewise(
+            (1, sympy_bela.Eq(x, sympy_bela.Rational(1, 2))), (x, True)
+        )
         expr, polynomial = 2 * piece, 2 * x
     else:
-        piece = sympy_bela.Piecewise((y, sympy_bela.Ne(x, sympy_bela.Rational(1, 2))), (1, True))
+        piece = sympy_bela.Piecewise(
+            (y, sympy_bela.Ne(x, sympy_bela.Rational(1, 2))), (1, True)
+        )
         expr, polynomial = w - piece, w - y
     assert expr.nseries(x, 0, 3) == polynomial + sympy_bela.Order(x**3, (x, 0))

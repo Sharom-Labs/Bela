@@ -480,7 +480,8 @@ impl ManualTrigContextInternal for crate::Context {
             // Preserve the original second matching pass for validation
             // inputs; it may rebuild and validate nonfinite coefficients.
             let m = if legacy {
-                self.pattern_match(&e, &target, false)?.unwrap()
+                // It may find nothing although the first pass did.
+                self.pattern_match(&e, &target, false)?.unwrap_or(bindings)
             } else {
                 bindings
             };

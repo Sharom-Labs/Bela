@@ -156,7 +156,10 @@ impl Side<'_> {
         }
         Ok(match self.sign_at_zero(small)? {
             Some(s @ (1 | -1)) => {
-                let quarter = c.mul_(vec![c.rat(i64::from(s).into(), 2.into()), c.special(Special::Pi)]);
+                let quarter = c.mul_(vec![
+                    c.rat(i64::from(s).into(), 2.into()),
+                    c.special(Special::Pi),
+                ]);
                 let rest = c.func_r(Func::Atan, vec![small.clone()])?;
                 Germ::Same(c.sub_r(&quarter, &rest)?)
             }

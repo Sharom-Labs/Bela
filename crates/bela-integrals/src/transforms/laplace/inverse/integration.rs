@@ -86,14 +86,16 @@ impl TransformsLaplaceInverseIntegrationContextInternal for crate::Context {
             Ok(Value::Cond(f, c)) => Some((f, c)),
             Ok(Value::Plain(f)) => Some((f, self.special(Special::True))),
             Ok(_) => unreachable!("an inverse Mellin transform"),
-            Err(TErr::Transform(..)) => None,
+            Err(TErr::Transform(..) | TErr::Err(Error::NotImplemented(_))) => None,
             Err(e) => return Err(e.into()),
         };
         let (f, cond) = match imt {
             Some(r) => r,
             None => {
-                let Some(f) = self.meijerint_inversion(&big_f, s, &t)? else {
-                    return Ok(None);
+                let f = match self.meijerint_inversion(&big_f, s, &t) {
+                    Ok(Some(f)) => f,
+                    Ok(None) | Err(Error::NotImplemented(_)) => return Ok(None),
+                    Err(e) => return Err(e),
                 };
                 let (f, cond) = match f.node() {
                     Node::Func(Func::Piecewise, pairs) => {
