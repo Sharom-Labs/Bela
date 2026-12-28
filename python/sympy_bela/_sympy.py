@@ -227,7 +227,8 @@ def to_sympy(expr, *, evaluate: bool = False):
     by_value: dict = {}
     nodes = _core.post_order(roots)
     for node in nodes:
-        args = [memo[id(a)] for a in node.args]
+        # After `clear_cache()`, an argument may be an older object of its node.
+        args = [memo[id(a)] if id(a) in memo else by_value[a] for a in node.args]
         memo[id(node)] = _build_sympy(sympy, node, args, evaluate)
         by_value.setdefault(node, memo[id(node)])
     out = [memo[id(r)] if id(r) in memo else by_value[r] for r in roots]
