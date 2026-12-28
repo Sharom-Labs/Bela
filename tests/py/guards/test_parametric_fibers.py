@@ -20,7 +20,9 @@ RECOVERED = {
     "telescoping",
     "product",
 }
-RETAINED = {"geometric", "linear_list"}
+RETAINED = {"geometric"}
+# `solve` gives the generic root; its condition is there on request.
+GENERIC = {"linear_list"}
 
 
 @pytest.fixture(scope="module", params=("native", "dialect"))
@@ -37,12 +39,17 @@ def producer(request):
 
 @pytest.mark.parametrize(
     "case",
-    [c for c in generate() if c["model"] in RECOVERED | RETAINED],
+    [c for c in generate() if c["model"] in RECOVERED | RETAINED | GENERIC],
     ids=lambda c: f"{c['model']}-{c['h']}-{c['d']}",
 )
 def test_guarded_fibers(producer, case):
     _, run = producer
     observation = run(case)
+    if case["model"] in GENERIC:
+        assert observation["status"] == "correct-generic-only", observation
+        wrong = [f for f in observation["failures"] if f["regular"]]
+        assert not wrong, observation
+        return
     expected = "correct-with-conditions" if case["model"] in RECOVERED else "declined"
     assert observation["status"] == expected, observation
     assert not observation.get("failures"), observation
@@ -78,7 +85,7 @@ def test_fibers(model, offset):
     a, call = construct(s, case)
     if model == "solve":
         coefficient = a + offset
-        assert call() == [s.Piecewise((1 / coefficient, s.Ne(coefficient, 0)))]
+        assert call() == [1 / coefficient]
     else:
         result = call()
         if model in {"affine", "homogeneous"}:
