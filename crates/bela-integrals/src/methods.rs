@@ -115,7 +115,7 @@ pub(crate) trait MethodsContextInternal {
 }
 
 /// The work `heurisch` may take: its linear systems can be too large to hold.
-const HEURISCH_WORK: u64 = 12_000_000;
+const HEURISCH_WORK: u64 = 50_000_000;
 
 /// Whether `e` reports that a step inside a method cannot handle an
 /// expression the method itself built.

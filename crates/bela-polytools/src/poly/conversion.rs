@@ -2,6 +2,12 @@ use super::*;
 #[allow(unused_imports)]
 use crate::prelude::*;
 
+/// A monomial as the generators that occur in it, in order, with their exponents.
+pub type Occurring = Vec<(usize, Integer)>;
+
+/// From so many generators on, a table of them is faster than a scan.
+const MANY_GENERATORS: usize = 16;
+
 /// `Context` methods of this module (an extension trait: inherent
 /// methods cannot be added to the kernel's type from this crate).
 pub trait PolyConversionContext {
@@ -16,6 +22,10 @@ pub trait PolyConversionContext {
         exprs: &[Expr],
         gens: &[Expr],
     ) -> Result<Vec<Vec<(Vec<Integer>, Expr)>>>;
+    /// [`Self::parallel_dict_if_gens_dense`] of one expression with the
+    /// generators that occur in each monomial only: of hundreds of them, a
+    /// term of a linear system has a few.
+    fn sparse_dict_if_gens(&self, expr: &Expr, gens: &[Expr]) -> Result<Vec<(Occurring, Expr)>>;
     /// `_parallel_poly_from_expr(exprs, opt)`.
     fn parallel_poly_from_expr(
         &self,
@@ -40,6 +50,19 @@ pub trait PolyConversionContext {
     fn poly_gens(&self, exprs: &[Expr]) -> Vec<Expr>;
 }
 
+fn monomial_fits<'a>(
+    gens: &[Expr],
+    exponents: impl IntoIterator<Item = (usize, &'a Integer)>,
+) -> Result<()> {
+    match exponents.into_iter().find(|(_, e)| !monom_exponent_fits(e)) {
+        Some((i, e)) => Err(Error::NotImplemented(format!(
+            "the degree {e} in {} is too large for a dense polynomial",
+            to_str(&gens[i])
+        ))),
+        None => Ok(()),
+    }
+}
+
 impl PolyConversionContext for crate::Context {
     #[allow(clippy::type_complexity)]
     fn parallel_dict_if_gens_dense(
@@ -49,14 +72,17 @@ impl PolyConversionContext for crate::Context {
     ) -> Result<Vec<Vec<(Vec<Integer>, Expr)>>> {
         let polys = self.parallel_dict_if_gens(exprs, gens)?;
         for (m, _) in polys.iter().flatten() {
-            if let Some((g, e)) = gens.iter().zip(m).find(|(_, e)| !monom_exponent_fits(e)) {
-                return Err(Error::NotImplemented(format!(
-                    "the degree {e} in {} is too large for a dense polynomial",
-                    to_str(g)
-                )));
-            }
+            monomial_fits(gens, m.iter().enumerate())?;
         }
         Ok(polys)
+    }
+    fn sparse_dict_if_gens(&self, expr: &Expr, gens: &[Expr]) -> Result<Vec<(Occurring, Expr)>> {
+        let mut polys = self.occurring_if_gens(std::slice::from_ref(expr), gens)?;
+        let poly = polys.pop().unwrap_or_default();
+        for (m, _) in &poly {
+            monomial_fits(gens, m.iter().map(|(i, e)| (*i, e)))?;
+        }
+        Ok(poly)
     }
     fn parallel_poly_from_expr(
         &self,
@@ -143,6 +169,13 @@ pub trait PolyConversionContextInternal {
         exprs: &[Expr],
         gens: &[Expr],
     ) -> Result<Vec<Vec<(Vec<Integer>, Expr)>>>;
+    /// [`Self::parallel_dict_if_gens`] with the generators that occur in each
+    /// monomial only, for many generators.
+    fn occurring_if_gens(
+        &self,
+        exprs: &[Expr],
+        gens: &[Expr],
+    ) -> Result<Vec<Vec<(Occurring, Expr)>>>;
     /// SymPy's checks for noncommutative input before polification:
     /// `Options` rejects noncommutative generators and
     /// `_parallel_dict_from_expr` noncommutative (expanded) expressions.
@@ -353,40 +386,79 @@ impl PolyConversionContextInternal for crate::Context {
         exprs: &[Expr],
         gens: &[Expr],
     ) -> Result<Vec<Vec<(Vec<Integer>, Expr)>>> {
+        let dense = |occurring: Occurring| {
+            let mut monom = vec![Integer::ZERO; gens.len()];
+            for (i, exp) in occurring {
+                monom[i] = exp;
+            }
+            monom
+        };
+        let polys = self.occurring_if_gens(exprs, gens)?;
+        Ok(polys
+            .into_iter()
+            .map(|p| p.into_iter().map(|(m, c)| (dense(m), c)).collect())
+            .collect())
+    }
+    fn occurring_if_gens(
+        &self,
+        exprs: &[Expr],
+        gens: &[Expr],
+    ) -> Result<Vec<Vec<(Occurring, Expr)>>> {
+        let many = gens.len() >= MANY_GENERATORS;
+        let mut index = crate::hash::ExprMap::default();
+        for (i, g) in gens.iter().enumerate().filter(|_| many) {
+            index.entry(g.clone()).or_insert(i);
+        }
+        let place = |base: &Expr| {
+            if many {
+                index.get(base).copied()
+            } else {
+                gens.iter().position(|g| g == base)
+            }
+        };
+        // Whether a factor that is no power of a generator contains one.
+        let mut contains = crate::hash::ExprMap::<bool>::default();
         let mut polys = vec![];
         for expr in exprs {
-            let mut poly: Vec<(Vec<Integer>, Expr)> = vec![];
+            let mut poly: Vec<(Occurring, Expr)> = vec![];
             // Each monomial's slot in `poly` (SymPy's dict, in insertion order).
-            let mut slots: hashbrown::HashMap<Vec<Integer>, usize, crate::hash::MixBuildHasher> =
+            let mut slots: hashbrown::HashMap<Occurring, usize, crate::hash::MixBuildHasher> =
                 Default::default();
             for term in self.make_add_args(expr) {
                 // Fail once the work is used up: an expansion that stopped has
                 // left sums in the terms, which take long to add.
                 crate::recursion::light(|| ())?;
-                let (mut coeff, mut monom) = (vec![], vec![Integer::ZERO; gens.len()]);
+                let (mut coeff, mut monom) = (vec![], Occurring::new());
                 for factor in self.make_mul_args(&term) {
                     if matches!(factor.node(), Node::Number(_)) {
                         coeff.push(factor);
                         continue;
                     }
                     let (base, exp) = self.poly_power(&factor);
-                    match gens.iter().position(|g| *g == base) {
-                        Some(i) => monom[i] = exp,
-                        None if !gens.iter().any(|g| self.has_free_expr(&factor, g)) => {
-                            coeff.push(factor)
+                    if let Some(i) = place(&base) {
+                        match monom.binary_search_by_key(&i, |(j, _)| *j) {
+                            Ok(at) => monom[at].1 = exp,
+                            Err(at) => monom.insert(at, (i, exp)),
                         }
-                        None => {
-                            return Err(Error::Polynomial(format!(
-                                "{} contains an element of the set of generators.",
-                                to_str(&factor)
-                            )));
-                        }
+                        continue;
                     }
+                    let any = || gens.iter().any(|g| self.has_free_expr(&factor, g));
+                    let contained = if many {
+                        *contains.entry(factor.clone()).or_insert_with(any)
+                    } else {
+                        any()
+                    };
+                    if contained {
+                        return Err(Error::Polynomial(format!(
+                            "{} contains an element of the set of generators.",
+                            to_str(&factor)
+                        )));
+                    }
+                    coeff.push(factor);
                 }
                 let c = self.mul_(coeff);
-                // Hash the (often wide) exponent vector once. Borrow on a
-                // hit; clone a key only when introducing a new monomial.
-                match slots.entry_ref(monom.as_slice()) {
+                // Clone a key only when introducing a new monomial.
+                match slots.entry_ref(&monom) {
                     hashbrown::hash_map::EntryRef::Occupied(entry) => {
                         let i = *entry.get();
                         // dict[monom] += coefficient uses overloaded addition.

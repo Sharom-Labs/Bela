@@ -36,6 +36,9 @@ use super::integral::{Conds, EvalKw, IntegralHints};
 use super::methods::Attempt;
 use super::{has, is_integral};
 
+/// The end of the error of a polynomial whose coefficients should have cancelled.
+const UNCANCELLED: &str = "contains an element of the set of generators.";
+
 fn is_piecewise(e: &Expr) -> bool {
     matches!(e.node(), Node::Func(Func::Piecewise, _))
 }
@@ -365,7 +368,8 @@ impl DispatchContextInternal for crate::Context {
                         continue;
                     }
                     // The other methods may still find one.
-                    Err(Error::NotImplemented(_) | Error::Polynomial(_)) => {}
+                    Err(Error::NotImplemented(_)) => {}
+                    Err(Error::Polynomial(m)) if m.ends_with(UNCANCELLED) => {}
                     Err(e) if unported(&e) => return unported_none(),
                     Err(e) => return Err(e),
                 }
@@ -502,7 +506,7 @@ impl DispatchContextInternal for crate::Context {
     }
     fn risch_or_failed(&self, f: &Expr, x: &Expr, conds: Conds) -> Result<Attempt<(Expr, Expr)>> {
         match self.risch_integrate_hook(f, x, conds) {
-            Err(Error::Polynomial(_)) => Ok(Attempt::Failed),
+            Err(Error::Polynomial(m)) if m.ends_with(UNCANCELLED) => Ok(Attempt::Failed),
             r => r,
         }
     }

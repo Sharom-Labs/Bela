@@ -89,7 +89,7 @@ const SPECIAL: u64 = 1_500_000;
 /// The work of all other methods together. Memory is what it protects: an answer
 /// takes a few seconds with it at most, and an expression that grows without
 /// bound uses gigabytes in the same time.
-pub(crate) const OTHERS: u64 = 30_000_000;
+pub(crate) const OTHERS: u64 = 60_000_000;
 
 /// Run `f` with at most `limit` work; `None` when that was not enough.
 pub(crate) fn within<T>(limit: u64, f: impl FnOnce() -> T) -> Option<T> {

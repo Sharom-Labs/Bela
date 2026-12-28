@@ -758,21 +758,23 @@ impl HeurischLinsysContextInternal for crate::Context {
                 // Preserve full expansion and coefficient-operation order for
                 // EX, algebraic parameters and inexact ground coefficients.
                 let expanded = self.expand(raw_numer)?;
-                self.parallel_dict_if_gens_dense(std::slice::from_ref(&expanded), &distinct)
+                self.sparse_dict_if_gens(&expanded, &distinct)
                     // `except ValueError: raise PolynomialError` (no message)
                     .map_err(|e| match e {
                         e if bela_par::work::stop() => e,
                         _ => Error::Polynomial(String::new()),
                     })?
-                    .pop()
-                    .unwrap()
                     .into_iter()
-                    .map(|(m, c)| (occurring(&monom_usize(&m)), c))
+                    .map(|(m, c)| {
+                        let (places, exponents): (Vec<_>, Vec<_>) = m.into_iter().unzip();
+                        let exponents = monom_usize(&exponents);
+                        (places.into_iter().zip(exponents).collect(), c)
+                    })
                     .collect()
             }
         };
-        // Each term's coefficient is an expression.
-        bela_par::work::charge(16 * rep.len());
+        // Each term's coefficient becomes several expressions of a kilobyte.
+        bela_par::work::charge(500 * rep.len());
         if bela_par::work::stop() {
             return Ok(None);
         }
