@@ -181,8 +181,15 @@ def test_terms_of_a_mellin_transform_are_inverted_on_one_line(c, value):
 )
 def test_an_integrand_that_jumps_with_atan(ends):
     result = number(s.integrate(s.exp(s.atan(1 / x)) / (1 + x**2), (x, *ends)))
-    points = [mpmath.mpmathify(e) for e in ends]
+    points = [mpmath.mpf(float(e)) for e in ends]
     if points[0] < 0 < points[1]:
         points.insert(1, 0)
     expected = quad(lambda t: mpmath.exp(mpmath.atan(1 / t)) / (1 + t**2), *points)
+    assert result is not None and abs(result - expected) < 1e-12
+
+
+@pytest.mark.parametrize("f", [s.exp(x**4), x**2 * s.exp(x**4)])
+def test_an_even_integrand_with_a_growing_exponential(f):
+    result = number(s.integrate(f, (x, -1, 1)))
+    expected = quad(s.lambdify(x, f, "mpmath"), -1, 0, 1)
     assert result is not None and abs(result - expected) < 1e-12

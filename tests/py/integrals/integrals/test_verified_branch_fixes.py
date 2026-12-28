@@ -828,3 +828,17 @@ def test_an_answer_for_the_real_line_needs_a_real_variable(integrand):
     general = s.integrate(f, x)
     if not general.has(s.Integral):
         assert relative_error(s.diff(general, x), f, "3/2 + 7*I/2") < 1e-10
+
+
+@pytest.mark.parametrize(
+    "integrand",
+    ["exp(-x)*sin(x)/x", "x**2/sqrt(x**2 + sqrt(x**4 + 1))", "log(x)*log(x**2)/x"],
+)
+def test_an_answer_for_positive_values_needs_a_positive_variable(integrand):
+    p = s.Symbol("p", positive=True)
+    f = s.sympify(integrand)
+    result = s.integrate(f.subs(x, p), p)
+    assert not result.has(s.Integral)
+    derivative = s.diff(result.subs(p, x), x)
+    for point in ["1/3", "29/11"]:
+        assert relative_error(derivative, f, point) < 1e-10, point

@@ -59,6 +59,25 @@ fn by_absolute_value(c: &Context, f: &Expr, x: &Expr, anti: &Expr) -> Result<Opt
     Ok(crate::rule_based::choose::right(c, f, x, &e).then_some(e))
 }
 
+/// For a real `x` of either sign, the antiderivative in a variable without
+/// assumptions: `(x**4)**(1/4)` is not taken for `x` or its absolute value there.
+fn by_plain_variable(c: &Context, f: &Expr, x: &Expr) -> Result<Option<Expr>> {
+    let sign_unknown = facts(x).positive().is_none() && facts(x).negative().is_none();
+    if facts(x).real() != Some(true) || !sign_unknown {
+        return Ok(None);
+    }
+    let t = c.dummy(Some("t"), &[], None)?;
+    let saved = super::branch_check::counters();
+    let found = c.meijerint_indefinite(&c.subs(f, x, &t)?, &t);
+    let sound = super::branch_check::counters() == saved;
+    super::branch_check::restore_counters(saved);
+    let Some(anti) = found?.filter(|e| sound && !has_node(e, super::super::is_integral)) else {
+        return Ok(None);
+    };
+    let e = c.subs(&anti, &t, x)?;
+    Ok(crate::rule_based::choose::right(c, f, x, &e).then_some(e))
+}
+
 #[cfg(test)]
 #[path = "indefinite/clean_tests.rs"]
 mod clean_tests;
@@ -327,6 +346,11 @@ impl MeijerIndefiniteContextInternal for crate::Context {
                         if let Some(even) = by_absolute_value(self, f, x, &res)? =>
                     {
                         even
+                    }
+                    super::branch_check::Verdict::WrongKept(_)
+                        if let Some(res) = by_plain_variable(self, f, x)? =>
+                    {
+                        return Ok(Some(res));
                     }
                     super::branch_check::Verdict::WrongKept(res) => {
                         super::branch_check::note_wrong_kept();

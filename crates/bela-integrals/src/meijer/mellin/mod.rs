@@ -88,7 +88,13 @@ impl MeijerMellinContextInternal for crate::Context {
         match self.mellin_inverse(f, s, x, strip) {
             Err(TErr::Strip) => {
                 let g = self.simplify(&self.cancel(&self.expand(f)?, &[])?, Default::default())?;
-                self.mellin_inverse(&g, s, x, strip)
+                self.mellin_inverse(&g, s, x, strip).map_err(|e| match e {
+                    // The callers go on with other methods.
+                    TErr::Strip => TErr::Err(Error::NotImplemented(
+                        "Gammas partially over the strip.".into(),
+                    )),
+                    e => e,
+                })
             }
             r => r,
         }
