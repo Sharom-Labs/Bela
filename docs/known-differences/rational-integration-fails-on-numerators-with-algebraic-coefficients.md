@@ -20,6 +20,7 @@ When `ratint` raises `PolynomialError`, bela now writes the numerator as
 `sum_j c_j*p_j(x)` with distinct non-rational constants `c_j` and
 rational polynomials `p_j`, and, when the denominator is rational too,
 returns `sum_j c_j*ratint(p_j/q)`, each term integrated over QQ
-(`crates/bela-core/src/integrals/rationaltools.rs`). Any other input
-raises as before. The result for the integral above was checked at 600
+(`crates/bela-integrals/src/rationaltools.rs`). Any other input is tried
+once more over the field of rational functions of its parameters, and
+raises as before if that fails, too. The result for the integral above was checked at 600
 real and complex points: largest relative error below `1e-40`.

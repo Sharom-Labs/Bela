@@ -114,6 +114,9 @@ pub(crate) trait MethodsContextInternal {
     fn manualintegrate_hook(&self, f: &Expr, x: &Expr) -> Result<Attempt>;
 }
 
+/// The work `heurisch` may take: its linear systems can be too large to hold.
+const HEURISCH_WORK: u64 = 12_000_000;
+
 /// Whether `e` reports that a step inside a method cannot handle an
 /// expression the method itself built.
 fn is_step_failure(e: &Error) -> bool {
@@ -170,10 +173,15 @@ impl MethodsContextInternal for crate::Context {
             hints: Some(vec![]),
             ..Default::default()
         };
-        let r = if conds == Conds::Piecewise {
-            self.heurisch_wrapper(f, x, &opts)
-        } else {
-            self.heurisch(f, x, &opts)
+        let r = crate::rule_based::within(HEURISCH_WORK, || {
+            if conds == Conds::Piecewise {
+                self.heurisch_wrapper(f, x, &opts)
+            } else {
+                self.heurisch(f, x, &opts)
+            }
+        });
+        let Some(r) = r else {
+            return Ok(Attempt::Failed);
         };
         match r {
             Ok(Some(r)) => Ok(Attempt::Done(r)),

@@ -53,6 +53,15 @@ const MODULAR_FROM: usize = 8;
 
 type SparseTerms = Vec<(Vec<usize>, Expr)>;
 
+/// Terms by the generators that occur in them, with their exponents: of hundreds
+/// of unknowns a term has at most one.
+type LinearTerms = Vec<(Vec<(usize, usize)>, Expr)>;
+
+pub(super) fn occurring(exponents: &[usize]) -> Vec<(usize, usize)> {
+    let each = exponents.iter().copied().enumerate();
+    each.filter(|&(_, e)| e > 0).collect()
+}
+
 /// A sparse polynomial whose coefficient additions retain their original
 /// order. The index is for lookup only: the table never orders operations.
 #[derive(Default)]
@@ -402,7 +411,7 @@ type FieldSolution = Option<Option<Vec<(Expr, Expr)>>>;
 pub(crate) trait HeurischLinsysContextInternal {
     /// Rebuild a rational polynomial directly in sparse coefficient space.
     /// Do not materialize its potentially enormous expanded Expr first.
-    fn heurisch_exact_numer(&self, raw: &Expr, gens: &[Expr]) -> Option<Vec<(Vec<usize>, Expr)>>;
+    fn heurisch_exact_numer(&self, raw: &Expr, gens: &[Expr]) -> Option<LinearTerms>;
     /// `ring.from_expr(e)` over `EX`: sums, products and integer powers
     /// above 1 rebuilt in the generators `gens`, every other leaf a
     /// constant. Declines an oversized opaque-coefficient system rather
@@ -414,7 +423,7 @@ pub(crate) trait HeurischLinsysContextInternal {
     /// parameter part of each term collected back into an expression, which
     /// is the coefficient that full expansion and term collection over
     /// `gens` would give (exact rational terms, combined canonically).
-    fn heurisch_param_numer(&self, raw: &Expr, gens: &[Expr]) -> Option<Vec<(Vec<usize>, Expr)>>;
+    fn heurisch_param_numer(&self, raw: &Expr, gens: &[Expr]) -> Option<LinearTerms>;
     /// [`heurisch_param_numer`](Self::heurisch_param_numer)'s terms, in
     /// the distinct generators `distinct` (`vs`, then the distinct
     /// unknowns), for a numerator linear in the unknowns, from the packed
@@ -428,7 +437,7 @@ pub(crate) trait HeurischLinsysContextInternal {
         vs: &[Expr],
         coeffs: &[Expr],
         distinct: &[Expr],
-    ) -> Option<Vec<(Vec<usize>, Expr)>>;
+    ) -> Option<LinearTerms>;
     /// The values of the pivot unknowns (the others zero) making
     /// `raw_numer` vanish identically in `vs`, or `None` when the system is
     /// inconsistent.
@@ -475,7 +484,7 @@ pub(crate) trait HeurischLinsysContextInternal {
 }
 
 impl HeurischLinsysContextInternal for crate::Context {
-    fn heurisch_exact_numer(&self, raw: &Expr, gens: &[Expr]) -> Option<Vec<(Vec<usize>, Expr)>> {
+    fn heurisch_exact_numer(&self, raw: &Expr, gens: &[Expr]) -> Option<LinearTerms> {
         if gens.is_empty()
             || gens.iter().any(|g| {
                 !matches!(g.node(), Node::Symbol(_))
@@ -515,7 +524,7 @@ impl HeurischLinsysContextInternal for crate::Context {
         Some(
             poly.terms
                 .iter()
-                .map(|(m, c)| (m.clone(), coef_to_expr(self, c)))
+                .map(|(m, c)| (occurring(m), coef_to_expr(self, c)))
                 .collect(),
         )
     }
@@ -534,7 +543,7 @@ impl HeurischLinsysContextInternal for crate::Context {
             .go(e)?
             .map(|terms| terms.into_iter().filter(|(_, k)| !k.is_zero()).collect()))
     }
-    fn heurisch_param_numer(&self, raw: &Expr, gens: &[Expr]) -> Option<Vec<(Vec<usize>, Expr)>> {
+    fn heurisch_param_numer(&self, raw: &Expr, gens: &[Expr]) -> Option<LinearTerms> {
         if gens.is_empty()
             || gens.iter().any(|g| {
                 !matches!(g.node(), Node::Symbol(_))
@@ -621,7 +630,7 @@ impl HeurischLinsysContextInternal for crate::Context {
         Some(
             keys.into_iter()
                 .zip(parts)
-                .map(|(k, ts)| (k, self.add_(ts)))
+                .map(|(k, ts)| (occurring(&k), self.add_(ts)))
                 .collect(),
         )
     }
@@ -631,7 +640,7 @@ impl HeurischLinsysContextInternal for crate::Context {
         vs: &[Expr],
         coeffs: &[Expr],
         distinct: &[Expr],
-    ) -> Option<Vec<(Vec<usize>, Expr)>> {
+    ) -> Option<LinearTerms> {
         let (p, params) = self.heurisch_linear_param_numer(raw, vs, coeffs)?;
         let nv = vs.len();
         let column: Vec<usize> = coeffs
@@ -656,12 +665,10 @@ impl HeurischLinsysContextInternal for crate::Context {
             groups
                 .into_iter()
                 .map(|((monom, slot), ts)| {
-                    let mut m = vec![0; distinct.len()];
-                    for (i, e) in m.iter_mut().enumerate().take(nv) {
-                        *e = p.exponent(monom, i);
-                    }
+                    let exponents = (0..nv).map(|i| (i, p.exponent(monom, i)));
+                    let mut m: Vec<_> = exponents.filter(|&(_, e)| e > 0).collect();
                     if slot > 0 {
-                        m[column[slot as usize - 1]] = 1;
+                        m.push((column[slot as usize - 1], 1));
                     }
                     (m, self.add_(ts))
                 })
@@ -745,7 +752,7 @@ impl HeurischLinsysContextInternal for crate::Context {
                     return Ok(None);
                 };
                 rebuilt_opaque = true;
-                terms
+                terms.into_iter().map(|(m, c)| (occurring(&m), c)).collect()
             }
             None => {
                 // Preserve full expansion and coefficient-operation order for
@@ -760,27 +767,26 @@ impl HeurischLinsysContextInternal for crate::Context {
                     .pop()
                     .unwrap()
                     .into_iter()
-                    .map(|(m, c)| (monom_usize(&m), c))
+                    .map(|(m, c)| (occurring(&monom_usize(&m)), c))
                     .collect()
             }
         };
-        let rep: Vec<(Vec<usize>, Expr)> = rep
-            .into_iter()
-            .map(|(m, c)| {
-                let mut full = vec![0; gens.len()];
-                for (k, e) in m.into_iter().enumerate() {
-                    full[last[k]] = e;
-                }
-                (full, c)
-            })
-            .collect();
+        // Each term's coefficient is an expression.
+        bela_par::work::charge(16 * rep.len());
+        if bela_par::work::stop() {
+            return Ok(None);
+        }
         // The terms by their monomial in V: one equation each.
         let mut keys: Vec<Vec<usize>> = vec![];
         // Each key's row, for a lookup that doesn't scan every key.
         let mut rows: hashbrown::HashMap<Vec<usize>, usize, crate::hash::MixBuildHasher> =
             Default::default();
         let mut terms: Vec<(usize, Option<usize>, Expr)> = vec![];
-        for (m, c) in rep {
+        for (exponents, c) in rep {
+            let mut m = vec![0; gens.len()];
+            for (k, e) in exponents {
+                m[last[k]] = e;
+            }
             let unknown = match m[nv..].iter().sum::<usize>() {
                 0 => None,
                 1 => m[nv..].iter().position(|&e| e == 1),
@@ -846,7 +852,6 @@ impl HeurischLinsysContextInternal for crate::Context {
         dom: &Dom,
         coeffs: &[Expr],
     ) -> Result<Option<Vec<(Expr, Expr)>>> {
-        let n = coeffs.len();
         // `numer.coeffs()`: the monomials in lex order, largest first.
         let mut order: Vec<usize> = (0..keys.len()).collect();
         order.sort_by(|&a, &b| keys[b].cmp(&keys[a]));
@@ -869,7 +874,7 @@ impl HeurischLinsysContextInternal for crate::Context {
             kept.push(e);
         }
         // Connected components of the unknowns.
-        let mut parent: Vec<usize> = (0..n).collect();
+        let mut parent: Vec<usize> = (0..coeffs.len()).collect();
         for e in &kept {
             for w in e.coeffs.windows(2) {
                 let (a, b) = (find(&mut parent, w[0].0), find(&mut parent, w[1].0));
@@ -879,27 +884,49 @@ impl HeurischLinsysContextInternal for crate::Context {
         if matches!(dom, Dom::QQ | Dom::ZZ) {
             return self.heurisch_solve_rational(kept, &mut parent, dom, coeffs);
         }
-        let mut comps: Vec<(usize, Vec<Vec<Coef>>)> = vec![];
+        // Per component: its equations, and its unknowns in order. The columns
+        // of the others are 0 in all its rows.
+        let mut comps: Vec<(usize, Vec<&Eq>, Vec<usize>)> = vec![];
         for e in &kept {
             let root = find(&mut parent, e.coeffs[0].0);
-            let mut row = vec![dom.zero(); n + 1];
-            for (j, c) in &e.coeffs {
-                row[*j] = c.clone();
-            }
-            row[n] = dom.neg(&e.rhs);
-            match comps.iter_mut().find(|(r, _)| *r == root) {
-                Some((_, rows)) => rows.push(row),
-                None => comps.push((root, vec![row])),
-            }
+            let k = comps
+                .iter()
+                .position(|(r, ..)| *r == root)
+                .unwrap_or_else(|| {
+                    comps.push((root, vec![], vec![]));
+                    comps.len() - 1
+                });
+            comps[k].1.push(e);
+            comps[k].2.extend(e.coeffs.iter().map(|(j, _)| *j));
         }
         let mut sol = vec![];
-        for (_, mut rows) in comps {
+        for (_, eqs, mut columns) in comps {
+            columns.sort_unstable();
+            columns.dedup();
+            let n = columns.len();
+            // Every row has all columns.
+            bela_par::work::charge(eqs.len() * (n + 1) / 8);
+            if bela_par::work::stop() {
+                return Ok(None);
+            }
+            let mut rows: Vec<Vec<Coef>> = eqs
+                .iter()
+                .map(|e| {
+                    let mut row = vec![dom.zero(); n + 1];
+                    for (j, c) in &e.coeffs {
+                        let column = columns.binary_search(j).expect("a column of its own");
+                        row[column] = c.clone();
+                    }
+                    row[n] = dom.neg(&e.rhs);
+                    row
+                })
+                .collect();
             let pivots = ddm_irref(&mut rows, dom)?;
             if pivots.last() == Some(&n) {
                 return Ok(None);
             }
             for (i, p) in pivots.into_iter().enumerate() {
-                sol.push((coeffs[p].clone(), coef_to_expr(self, &rows[i][n])));
+                sol.push((coeffs[columns[p]].clone(), coef_to_expr(self, &rows[i][n])));
             }
         }
         Ok(Some(sol))

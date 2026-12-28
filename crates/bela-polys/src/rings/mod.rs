@@ -287,6 +287,16 @@ impl SPoly {
             return SPoly::zero(&self.ring);
         }
         let k = self.k();
+        // The products of coefficients are counted one by one; a term has an
+        // exponent for every generator, of which there may be hundreds.
+        bela_par::work::charge_with(|| {
+            let terms = self.terms.len().saturating_mul(o.terms.len());
+            terms.saturating_mul(self.ring.ngens() / 16)
+        });
+        if bela_par::work::stop() {
+            // Not used; zero may be what a caller cannot have.
+            return self.clone();
+        }
         if self.terms.tracks_order() {
             // `PolyElement.__mul__`: accumulate in dict order.
             let mut p = SPoly::zero(&self.ring);

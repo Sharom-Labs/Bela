@@ -50,7 +50,7 @@ fn exact_sparse_conversion_matches_full_expansion_and_term_collection() {
             .unwrap()
             .into_iter()
             .filter(|(_, v)| *v != zero)
-            .map(|(m, v)| (monom_usize(&m), v))
+            .map(|(m, v)| (occurring(&monom_usize(&m)), v))
             .collect();
         assert_eq!(direct, expected);
     }
@@ -156,7 +156,7 @@ fn parametric_sparse_conversion_matches_full_expansion_and_term_collection() {
             .unwrap()
             .into_iter()
             .filter(|(_, v)| *v != zero)
-            .map(|(m, v)| (monom_usize(&m), v))
+            .map(|(m, v)| (occurring(&monom_usize(&m)), v))
             .collect();
         assert_eq!(direct, expected);
     }
@@ -222,7 +222,7 @@ fn constant_and_function_parameters_match_full_expansion() {
         .unwrap()
         .into_iter()
         .filter(|(_, v)| !v.is_zero())
-        .map(|(m, v)| (monom_usize(&m), v))
+        .map(|(m, v)| (occurring(&monom_usize(&m)), v))
         .collect();
     assert_eq!(direct, expected);
 }
@@ -379,7 +379,7 @@ fn linear_parametric_conversion_matches_full_expansion() {
             .unwrap()
             .into_iter()
             .filter(|(_, v)| *v != zero)
-            .map(|(m, v)| (monom_usize(&m), v))
+            .map(|(m, v)| (occurring(&monom_usize(&m)), v))
             .collect();
         assert_eq!(fast, expected, "{raw}");
     }

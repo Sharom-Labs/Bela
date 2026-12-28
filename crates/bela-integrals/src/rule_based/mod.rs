@@ -86,6 +86,11 @@ const CHECK: u64 = 5_000_000 + verify::CUTS;
 /// The work for the special parameter values of an answer.
 const SPECIAL: u64 = 1_500_000;
 
+/// The work of all other methods together. Memory is what it protects: an answer
+/// takes a few seconds with it at most, and an expression that grows without
+/// bound uses gigabytes in the same time.
+pub(crate) const OTHERS: u64 = 30_000_000;
+
 /// Run `f` with at most `limit` work; `None` when that was not enough.
 pub(crate) fn within<T>(limit: u64, f: impl FnOnce() -> T) -> Option<T> {
     let (result, used) = bela_par::work::limited(limit, f);
@@ -134,7 +139,8 @@ pub(crate) fn integrate_first(
                     c, f, x, e, methods,
                 ))
             }
-            _ => bela_par::work::watched(|| suspended(|| others(f)))
+            _ => within(OTHERS, || suspended(|| others(f)))
+                .unwrap_or_else(|| c.integral_indef(f, x))
                 .and_then(|e| undisputed(c, f, decimals, x, e)),
         }
     });

@@ -61,6 +61,21 @@ pub struct RatintFlags {
     pub symbol: Option<std::result::Result<Expr, String>>,
     /// Whether the coefficients are real; `None` decides it from the atoms.
     pub real: Option<bool>,
+    /// Where the coefficients are taken from, see [`Coefficients`].
+    pub(crate) coefficients: Coefficients,
+}
+
+/// The domain of coefficients with parameters.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub(crate) enum Coefficients {
+    /// Expressions, as SymPy has them. Their quotients don't always cancel,
+    /// and they can grow without bound.
+    #[default]
+    Expressions,
+    /// Rational functions of the parameters.
+    Field,
+    /// Whatever the coefficients have in common, for Floats.
+    Inferred,
 }
 
 fn not_impl(m: &str) -> Error {
@@ -108,6 +123,10 @@ pub trait RationaltoolsContext {
     fn log_to_real(&self, h: &Poly, q: &Poly, x: &Expr, t: &Expr) -> Result<Option<Expr>>;
 }
 
+/// The work an antiderivative of a rational function may take in one domain of
+/// coefficients.
+const RATIONAL_WORK: u64 = 4_000_000;
+
 /// The work the real form of a logarithmic part may take.
 const REAL_FORM_WORK: u64 = 700_000;
 
@@ -131,15 +150,30 @@ impl RationaltoolsContext for crate::Context {
             let _ = crate::build::take_pending_error();
         }
         let (p, q) = self.as_numer_denom(f);
-        match self.ratint_pq(&p, &q, Some(f), x, flags) {
+        let within = |method: &dyn Fn() -> Result<Expr>| {
+            crate::rule_based::within(RATIONAL_WORK, method)
+                .unwrap_or_else(|| Err(not_impl("ratint: work limit reached")))
+        };
+        let error = match within(&|| self.ratint_pq(&p, &q, Some(f), x, flags)) {
             Err(Error::Polynomial(m)) if bela_polytools::poly::is_polynomial_error(&m) => {
-                match self.ratint_split_constants(&p, &q, x, flags)? {
+                let split = within(&|| match self.ratint_split_constants(&p, &q, x, flags)? {
                     Some(r) => Ok(r),
-                    None => Err(Error::Polynomial(m)),
+                    None => Err(Error::Polynomial(m.clone())),
+                });
+                match split {
+                    Err(e) => e,
+                    r => return r,
                 }
             }
-            r => r,
-        }
+            Err(e @ Error::NotImplemented(_)) => e,
+            r => return r,
+        };
+        // Exact arithmetic with the parameters, whose quotients cancel.
+        let field = RatintFlags {
+            coefficients: Coefficients::Field,
+            ..flags.clone()
+        };
+        within(&|| self.ratint_pq(&p, &q, Some(f), x, &field)).map_err(|_| error)
     }
     fn ratint_pq(
         &self,
@@ -153,9 +187,14 @@ impl RationaltoolsContext for crate::Context {
         let inexact = post_order(&[p.clone(), q.clone()])
             .iter()
             .any(|e| matches!(e.node(), Node::Number(crate::number::Number::Float(_))));
+        let coefficients = if inexact {
+            Coefficients::Inferred
+        } else {
+            flags.coefficients
+        };
         let (pp, qp) = (
-            self.ratint_poly(p, gens, true, inexact)?,
-            self.ratint_poly(q, gens, true, inexact)?,
+            self.ratint_poly(p, gens, true, coefficients)?,
+            self.ratint_poly(q, gens, true, coefficients)?,
         );
         if (!pp.dom.is_exact() || !qp.dom.is_exact()) && !pp.dom.is_ex() && !qp.dom.is_ex() {
             let denominator = self.poly_terms(&qp);
@@ -196,7 +235,7 @@ impl RationaltoolsContext for crate::Context {
                 Some(Err(name)) => self.dummy(Some(name), &[], None)?,
                 Some(Ok(s)) => self.as_dummy_symbol(s)?,
             };
-            let l = self.ratint_logpart(&r, &big_q, x, Some(&t))?;
+            let l = self.log_part_over(flags.coefficients, &r, &big_q, x, Some(&t))?;
             let real = match flags.real {
                 Some(r) => r,
                 None => {
@@ -291,83 +330,7 @@ impl RationaltoolsContext for crate::Context {
         Ok((rat, log))
     }
     fn ratint_logpart(&self, f: &Poly, g: &Poly, x: &Expr, t: Option<&Expr>) -> Result<LogPart> {
-        let f = self.poly_in(f, x)?;
-        let g = self.poly_in(g, x)?;
-        let t = crate::given_or_dummy(self, t, "t")?;
-        let tx = self.rat_poly_x(&t, x)?;
-        let a = g.clone();
-        let b = self.poly_sub(&f, &self.poly_mul2(&self.poly_diff(&g, 0, 1)?, &tx)?)?;
-        let (a, b) = self.poly_unify(&a, &b)?;
-        let res = match self.poly_resultant(&a, &b)? {
-            Ok(p) => self.poly_as_expr(&p),
-            Err(e) => e,
-        };
-        let prs = self.poly_subresultants(&a, &b)?;
-        let ts = std::slice::from_ref(&t);
-        let res = self.ratint_poly(&res, ts, false, !f.dom.is_exact() || !g.dom.is_exact())?;
-        let mut r_map: Vec<(i64, Poly)> = vec![];
-        for r in prs {
-            let d = self.poly_deg(&r);
-            r_map.retain(|(k, _)| *k != d);
-            r_map.push((d, r));
-        }
-        let (c, mut res_sqf) = self.poly_sqf_list(&res)?;
-        self.include_sign(&c, &mut res_sqf)?;
-        let mut out = vec![];
-        for (q, i) in res_sqf {
-            let (_, q) = self.poly_primitive(&q)?;
-            if self.poly_deg(&g) == i as i64 {
-                out.push((g.clone(), q));
-                continue;
-            }
-            let mut h = r_map
-                .iter()
-                .find(|(k, _)| *k == i as i64)
-                .map(|(_, r)| r.clone())
-                .ok_or_else(|| not_impl("ratint_logpart: no subresultant of that degree"))?;
-            let h_lc = self.poly_new_opt(&self.poly_lc(&h), ts, None, true)?;
-            let (c, fs) = sq::dmp_sqf_list(&h_lc.rep, 0, &h_lc.dom, true)
-                .map_err(bela_polytools::poly::poly_err)?;
-            let c = coef_to_expr(self, &c);
-            let mut h_lc_sqf: Vec<(Poly, usize)> = fs
-                .into_iter()
-                .map(|(g, k)| (self.poly_per(&h_lc, g), k))
-                .collect();
-            self.include_sign(&c, &mut h_lc_sqf)?;
-            for (a, j) in &h_lc_sqf {
-                let gg = self.poly_gcd2(a, &q)?;
-                let d = self.pow_(&self.poly_as_expr(&gg), &self.int(*j as i64));
-                h = self.poly_quo(&h, &self.rat_poly_x(&d, x)?)?;
-            }
-            let inv = self.poly_invert(&h_lc, &q)?;
-            let terms = self.poly_terms(&h);
-            let mut new_terms = vec![];
-            for (k, (m, coeff)) in terms.into_iter().enumerate() {
-                if k == 0 {
-                    new_terms.push((m, self.one()));
-                    continue;
-                }
-                let cp = self.poly_new(&coeff, &inv.gens, None)?;
-                let tt = self.poly_rem(&self.poly_mul2(&inv, &cp)?, &q)?;
-                new_terms.push((m, self.poly_as_expr(&tt)));
-            }
-            // `Poly(dict(zip(h.monoms(), coeffs)), x)`: the domain is
-            // constructed from the coefficients as they are (unexpanded).
-            let (monoms, coeffs): (Vec<_>, Vec<_>) = new_terms.into_iter().unzip();
-            let (dom, coeffs) = self.construct_domain(&coeffs)?;
-            let terms: Vec<(Vec<usize>, bela_polys::domain::Coef)> =
-                monoms.into_iter().map(|m| vec![m[0]]).zip(coeffs).collect();
-            let rep = bela_polys::densebasic::dmp_from_dict(&terms, 0, &dom);
-            out.push((
-                Poly {
-                    rep,
-                    gens: vec![x.clone()],
-                    dom,
-                },
-                q,
-            ));
-        }
-        Ok(out)
+        self.log_part_over(Coefficients::Expressions, f, g, x, t)
     }
     fn log_to_atan(&self, f: &Poly, g: &Poly) -> Result<Expr> {
         let (f, g) = if self.poly_deg(f) < self.poly_deg(g) {
@@ -531,8 +494,17 @@ pub(crate) trait RationaltoolsContextInternal {
         e: &Expr,
         gens: &[Expr],
         field: bool,
-        infer_parameters: bool,
+        coefficients: Coefficients,
     ) -> Result<Poly>;
+    /// `ratint_logpart` with the resultant over `coefficients`.
+    fn log_part_over(
+        &self,
+        coefficients: Coefficients,
+        f: &Poly,
+        g: &Poly,
+        x: &Expr,
+        t: Option<&Expr>,
+    ) -> Result<LogPart>;
     /// bela correction (not in SymPy 1.14): `ratint` of `p/q` with `q`
     /// rational over QQ and `p` a combination `sum_j c_j*p_j(x)` of
     /// rational polynomials with distinct non-rational constants `c_j`, as
@@ -591,30 +563,131 @@ impl RationaltoolsContextInternal for crate::Context {
     fn poly_deg(&self, p: &Poly) -> i64 {
         self.poly_degree(p, 0).unwrap_or(-1)
     }
+    fn log_part_over(
+        &self,
+        coefficients: Coefficients,
+        f: &Poly,
+        g: &Poly,
+        x: &Expr,
+        t: Option<&Expr>,
+    ) -> Result<LogPart> {
+        let f = self.poly_in(f, x)?;
+        let g = self.poly_in(g, x)?;
+        let t = crate::given_or_dummy(self, t, "t")?;
+        let tx = self.rat_poly_x(&t, x)?;
+        let a = g.clone();
+        let b = self.poly_sub(&f, &self.poly_mul2(&self.poly_diff(&g, 0, 1)?, &tx)?)?;
+        let (a, b) = self.poly_unify(&a, &b)?;
+        let res = match self.poly_resultant(&a, &b)? {
+            Ok(p) => self.poly_as_expr(&p),
+            Err(e) => e,
+        };
+        let prs = self.poly_subresultants(&a, &b)?;
+        let ts = std::slice::from_ref(&t);
+        let coefficients = if !f.dom.is_exact() || !g.dom.is_exact() {
+            Coefficients::Inferred
+        } else {
+            coefficients
+        };
+        let res = self.ratint_poly(&res, ts, false, coefficients)?;
+        let mut r_map: Vec<(i64, Poly)> = vec![];
+        for r in prs {
+            let d = self.poly_deg(&r);
+            r_map.retain(|(k, _)| *k != d);
+            r_map.push((d, r));
+        }
+        let (c, mut res_sqf) = self.poly_sqf_list(&res)?;
+        self.include_sign(&c, &mut res_sqf)?;
+        let mut out = vec![];
+        for (q, i) in res_sqf {
+            let (_, q) = self.poly_primitive(&q)?;
+            if self.poly_deg(&g) == i as i64 {
+                out.push((g.clone(), q));
+                continue;
+            }
+            let mut h = r_map
+                .iter()
+                .find(|(k, _)| *k == i as i64)
+                .map(|(_, r)| r.clone())
+                .ok_or_else(|| not_impl("ratint_logpart: no subresultant of that degree"))?;
+            let h_lc = self.poly_new_opt(&self.poly_lc(&h), ts, None, true)?;
+            let (c, fs) = sq::dmp_sqf_list(&h_lc.rep, 0, &h_lc.dom, true)
+                .map_err(bela_polytools::poly::poly_err)?;
+            let c = coef_to_expr(self, &c);
+            let mut h_lc_sqf: Vec<(Poly, usize)> = fs
+                .into_iter()
+                .map(|(g, k)| (self.poly_per(&h_lc, g), k))
+                .collect();
+            self.include_sign(&c, &mut h_lc_sqf)?;
+            for (a, j) in &h_lc_sqf {
+                let gg = self.poly_gcd2(a, &q)?;
+                let d = self.pow_(&self.poly_as_expr(&gg), &self.int(*j as i64));
+                h = self.poly_quo(&h, &self.rat_poly_x(&d, x)?)?;
+            }
+            let inv = self.poly_invert(&h_lc, &q)?;
+            let terms = self.poly_terms(&h);
+            let mut new_terms = vec![];
+            for (k, (m, coeff)) in terms.into_iter().enumerate() {
+                if k == 0 {
+                    new_terms.push((m, self.one()));
+                    continue;
+                }
+                let cp = self.poly_new(&coeff, &inv.gens, None)?;
+                let tt = self.poly_rem(&self.poly_mul2(&inv, &cp)?, &q)?;
+                new_terms.push((m, self.poly_as_expr(&tt)));
+            }
+            // `Poly(dict(zip(h.monoms(), coeffs)), x)`: the domain is
+            // constructed from the coefficients as they are (unexpanded).
+            let (monoms, coeffs): (Vec<_>, Vec<_>) = new_terms.into_iter().unzip();
+            let (dom, coeffs) = self.construct_domain(&coeffs)?;
+            let terms: Vec<(Vec<usize>, bela_polys::domain::Coef)> =
+                monoms.into_iter().map(|m| vec![m[0]]).zip(coeffs).collect();
+            let rep = bela_polys::densebasic::dmp_from_dict(&terms, 0, &dom);
+            out.push((
+                Poly {
+                    rep,
+                    gens: vec![x.clone()],
+                    dom,
+                },
+                q,
+            ));
+        }
+        Ok(out)
+    }
     fn ratint_poly(
         &self,
         e: &Expr,
         gens: &[Expr],
         field: bool,
-        infer_parameters: bool,
+        coefficients: Coefficients,
     ) -> Result<Poly> {
         // Exact coefficient-field normal forms are a separate 1.15 retarget.
         // Infer jointly for inexact numerator/denominator pairs, so their
         // otherwise exact symbol parameters can share the same domain.
-        let composite = if infer_parameters { None } else { Some(false) };
+        let composite = (coefficients == Coefficients::Expressions).then_some(false);
         let p = match self.poly_from_expr_full(e, gens, field, composite)? {
             Ok(p) => p,
             Err(_) => return Err(Error::Polynomial("GeneratorsNeeded".into())),
         };
-        if let bela_polys::domain::Dom::Poly(r) | bela_polys::domain::Dom::Frac(r) = &p.dom
-            && r.symbols
+        if let bela_polys::domain::Dom::Poly(r) | bela_polys::domain::Dom::Frac(r) = &p.dom {
+            let constants: Vec<Expr> = r
+                .symbols
                 .iter()
-                .any(|g| !matches!(bela_polytools::poly::gen_expr(g).node(), Node::Symbol(_)))
-        {
-            return match self.poly_from_expr_full(e, gens, field, Some(false))? {
-                Ok(p) => Ok(p),
-                Err(_) => Err(Error::Polynomial("GeneratorsNeeded".into())),
-            };
+                .map(bela_polytools::poly::gen_expr)
+                .filter(|g| !matches!(g.node(), Node::Symbol(_)))
+                .collect();
+            // One `log(5)` is as good as a symbol. A root or two constants may
+            // satisfy an equation that the field doesn't know.
+            let independent = coefficients == Coefficients::Field
+                && constants.len() == 1
+                && facts(&constants[0]).algebraic() != Some(true)
+                && !matches!(constants[0].node(), Node::Pow([_, k]) if k.as_number().is_some());
+            if !constants.is_empty() && !independent {
+                return match self.poly_from_expr_full(e, gens, field, Some(false))? {
+                    Ok(p) => Ok(p),
+                    Err(_) => Err(Error::Polynomial("GeneratorsNeeded".into())),
+                };
+            }
         }
         Ok(p)
     }

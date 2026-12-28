@@ -175,17 +175,19 @@ impl Context {
 
     /// `basic_from_dict(multinomial_coefficients(len(p), n), *p)`.
     pub(super) fn multinomial(&self, p: &[Expr], n: u32) -> Expr {
-        if let Some(e) = self.multinomial_monomials(p, n) {
-            return e;
-        }
         let m = p.len();
-        let mut terms = Vec::new();
-        // In the order of SymPy's dict (the order Add sums Floats in).
-        let all = multinomial_order(m, n);
-        bela_par::work::charge(all.len());
+        // Each term has a list of its exponents. Before any of them is made:
+        // the 30th power of 12 terms has more than the memory holds.
+        bela_par::work::charge_with(|| multinomial_count(m, n).saturating_mul(1 + m / 8));
         if bela_par::work::stop() {
             return self.pow_(&self.add_(p.to_vec()), &self.int(i64::from(n)));
         }
+        if let Some(e) = self.multinomial_monomials(p, n) {
+            return e;
+        }
+        let mut terms = Vec::new();
+        // In the order of SymPy's dict (the order Add sums Floats in).
+        let all = multinomial_order(m, n);
         let fact = |k: u32| (1..=k).fold(Integer::ONE, |acc, j| acc.mul(&Integer::from(j as i64)));
         let nf = fact(n);
         for ex in all {
@@ -343,5 +345,39 @@ impl Context {
             })
             .collect();
         Some(self.add_(terms))
+    }
+}
+
+/// The number of terms of the `n`th power of a sum of `m` terms, `usize::MAX`
+/// if it is larger.
+fn multinomial_count(m: usize, n: u32) -> usize {
+    let (n, others) = (n as usize, m.saturating_sub(1));
+    let (small, large) = (n.min(others), n.max(others));
+    let mut count = 1usize;
+    for k in 1..=small {
+        // `count * (large + k)` is divisible by `k`.
+        let Some(next) = count.checked_mul(large.saturating_add(k)) else {
+            return usize::MAX;
+        };
+        count = next / k;
+    }
+    count
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_power_too_large_to_hold_stays_when_work_is_limited() {
+        assert_eq!(multinomial_count(3, 4), 15);
+        assert_eq!(multinomial_count(1, 9), 1);
+        assert_eq!(multinomial_count(12, 30), 3_159_461_968);
+        let c = Context::new();
+        let terms = (0..12).map(|i| c.symbol(&format!("x{i}"))).collect();
+        let power = c.pow_(&c.add_(terms), &c.int(30));
+        let (same, used) = bela_par::work::limited(100_000, || c.expand_(&power));
+        assert!(used.is_none());
+        assert_eq!(same, power);
     }
 }

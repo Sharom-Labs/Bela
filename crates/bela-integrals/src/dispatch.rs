@@ -151,6 +151,9 @@ pub(crate) trait DispatchContextInternal {
     /// `Integral._eval_integral(f, x, meijerg, risch, manual, heurisch,
     /// conds)`.
     fn eval_integral(&self, f: &Expr, x: &Expr, kw: &EvalKw) -> Result<Option<Expr>>;
+    /// The Risch algorithm as one method of several: where its polynomials have
+    /// quotients that don't cancel, the next one follows.
+    fn risch_or_failed(&self, f: &Expr, x: &Expr, conds: Conds) -> Result<Attempt<(Expr, Expr)>>;
     /// `i.doit(risch=False)` for a `NonElementaryIntegral` `i`: `None` when
     /// an unported method was reached, where SymPy might have evaluated
     /// more.
@@ -262,7 +265,7 @@ impl DispatchContextInternal for crate::Context {
             }
         }
         if kw.risch != Some(false) {
-            match self.risch_integrate_hook(f, x, kw.conds)? {
+            match self.risch_or_failed(f, x, kw.conds)? {
                 Attempt::Done((result, i)) => {
                     if i.is_zero() {
                         return Ok(Some(result));
@@ -361,6 +364,8 @@ impl DispatchContextInternal for crate::Context {
                         parts.push(self.py_mul(&coeff, &r)?);
                         continue;
                     }
+                    // The other methods may still find one.
+                    Err(Error::NotImplemented(_) | Error::Polynomial(_)) => {}
                     Err(e) if unported(&e) => return unported_none(),
                     Err(e) => return Err(e),
                 }
@@ -381,7 +386,7 @@ impl DispatchContextInternal for crate::Context {
                     continue;
                 }
                 if kw.risch != Some(false) {
-                    match self.risch_integrate_hook(&g, x, kw.conds)? {
+                    match self.risch_or_failed(&g, x, kw.conds)? {
                         Attempt::Done((h, i)) => {
                             let h = if i.is_zero() {
                                 h
@@ -494,6 +499,12 @@ impl DispatchContextInternal for crate::Context {
             }
         }
         Ok(Some(self.add_(parts)))
+    }
+    fn risch_or_failed(&self, f: &Expr, x: &Expr, conds: Conds) -> Result<Attempt<(Expr, Expr)>> {
+        match self.risch_integrate_hook(f, x, conds) {
+            Err(Error::Polynomial(_)) => Ok(Attempt::Failed),
+            r => r,
+        }
     }
     fn doit_without_risch(&self, i: &Expr) -> Result<Option<Expr>> {
         let before = unported_hits();

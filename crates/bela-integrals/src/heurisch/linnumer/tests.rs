@@ -1,5 +1,6 @@
 use std::collections::BTreeMap;
 
+use super::super::linsys::occurring;
 use super::*;
 use crate::expr::Context;
 use bela_polytools::poly::coef_to_expr;
@@ -66,14 +67,16 @@ fn linear_conversion_matches_general_conversion() {
             .unwrap()
             .into_iter()
             .map(|(m, v)| {
-                let slot = match (m[2], m[3], m[4]) {
+                let m: BTreeMap<usize, usize> = m.into_iter().collect();
+                let at = |i| m.get(&i).copied().unwrap_or(0);
+                let slot = match (at(2), at(3), at(4)) {
                     (0, 0, 0) => 0,
                     (1, 0, 0) => 3, // `a` at its last position
                     (0, 1, 0) => 2,
                     (0, 0, 1) => 4,
                     _ => panic!("nonlinear"),
                 };
-                ((vec![m[0] as u32, m[1] as u32], slot), v)
+                ((vec![at(0) as u32, at(1) as u32], slot), v)
             })
             .collect();
         assert_eq!(fast, general);
@@ -140,16 +143,15 @@ fn nested_roots_match_full_expansion() {
         let Some(fast) = c.heurisch_linear_param_terms(&raw, &vs, &ks, &distinct) else {
             panic!("nested roots convert: {raw}");
         };
-        let fast: BTreeMap<Vec<usize>, Expr> =
-            fast.into_iter().filter(|(_, v)| !v.is_zero()).collect();
+        let fast: BTreeMap<_, Expr> = fast.into_iter().filter(|(_, v)| !v.is_zero()).collect();
         let expanded = c.expand(&raw).unwrap();
-        let general: BTreeMap<Vec<usize>, Expr> = c
+        let general: BTreeMap<_, Expr> = c
             .parallel_dict_if_gens_dense(std::slice::from_ref(&expanded), &distinct)
             .unwrap()
             .pop()
             .unwrap()
             .into_iter()
-            .map(|(m, v)| (monom_usize(&m), v))
+            .map(|(m, v)| (occurring(&monom_usize(&m)), v))
             .filter(|(_, v)| !v.is_zero())
             .collect();
         assert_eq!(fast, general, "{raw}");

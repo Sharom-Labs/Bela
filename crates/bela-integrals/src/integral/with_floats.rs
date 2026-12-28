@@ -129,8 +129,11 @@ pub(super) fn antiderivative(
     x: &Expr,
     methods: impl Fn(&Expr) -> Result<Option<Expr>>,
 ) -> Result<Option<Expr>> {
-    let usable =
-        |f: &Expr| methods(f).map(|a| a.filter(|a| !crate::undefined(a) || crate::undefined(f)));
+    let usable = |f: &Expr| {
+        crate::rule_based::within(crate::rule_based::OTHERS, || methods(f))
+            .unwrap_or(Ok(None))
+            .map(|a| a.filter(|a| !crate::undefined(a) || crate::undefined(f)))
+    };
     let Some(decimals) = exact(c, f, x) else {
         return usable(f);
     };
