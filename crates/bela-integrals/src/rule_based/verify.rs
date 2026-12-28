@@ -651,6 +651,7 @@ impl Check<'_> {
         evaluated: &mut Evaluated,
     ) -> Option<Verdict> {
         let Check { c, f, x, .. } = *self;
+        let on_line = at;
         let mut at = at.clone();
         let [above, below] = [1i64, -1].map(|sign| {
             let shift = c.rat(sign.into(), 10_000_000.into());
@@ -665,14 +666,25 @@ impl Check<'_> {
         if (u - l).norm() <= 1e-3 * u.norm().max(l.norm()) {
             return None;
         }
-        let agrees = [(above, u), (below, l)].map(|(at, wanted)| {
-            value(c, self.derivative, &at, evaluated).map(|v| !self.far(v, wanted))
-        });
+        let found = [above, below].map(|at| value(c, self.derivative, &at, evaluated));
+        let steady = matches!(found, [Some(v), Some(w)]
+            if (v - w).norm() <= 1e-3 * v.norm().max(w.norm()));
+        let agrees =
+            [(found[0], u), (found[1], l)].map(|(v, wanted)| v.map(|v| !self.far(v, wanted)));
         Some(match agrees {
             [Some(true), Some(true)] if self.on_cuts => return None,
             [Some(true), Some(true)] => Verdict::Agrees,
             // An answer for real `x` may be right on the line only.
             [Some(false), Some(false)] if facts(x).real() != Some(true) => Verdict::Differs,
+            // There is no other side for a real `x`: only the values on the line
+            // count. The formula for a derivative with a jump may be that beside
+            // it, but the differences of the answer aren't.
+            [Some(_), Some(_)]
+                if facts(x).real() == Some(true)
+                    && (steady || segment::disagrees(self, p, on_line, evaluated)) =>
+            {
+                Verdict::Differs
+            }
             _ => Verdict::Skipped,
         })
     }

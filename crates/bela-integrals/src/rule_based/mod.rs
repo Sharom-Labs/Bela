@@ -170,9 +170,28 @@ fn undisputed(
     }
     let partial = || verify::undefined_somewhere(c, f, x, &e);
     if disproved(c, f, x, &e) || within(verify::DISPROOF, partial) == Some(true) {
-        return c.integral_indef(f, x);
+        return match reflected(c, f, x)? {
+            Some(e) if !disproved(c, f, x, &e) => Ok(e),
+            _ => c.integral_indef(f, x),
+        };
     }
     Ok(e)
+}
+
+/// The antiderivative through `-x`, for an `x` that is negative: the methods
+/// know powers and special functions best on the positive axis.
+fn reflected(c: &Context, f: &Expr, x: &Expr) -> Result<Option<Expr>> {
+    if crate::assume::facts(x).negative() != Some(true) {
+        return Ok(None);
+    }
+    let t = c.dummy(None, &[(crate::assume::Fact::Positive, true)], None)?;
+    let g = c.neg_(&c.subs_(f, x, &c.neg_(&t))?);
+    let i = c.integral_indef(&g, &t)?;
+    let found = within(OTHERS, || c.doit(&i)).unwrap_or(Ok(i))?;
+    if super::has_integral(&found) {
+        return Ok(None);
+    }
+    c.subs_(&found, &t, &c.neg_(x)).map(Some)
 }
 
 /// Whether a value of the derivative of `e` shows that it is no antiderivative

@@ -42,6 +42,31 @@ pub(super) fn agrees(
     found
 }
 
+/// Whether the differences over all segments from `p` whose integral is known
+/// contradict it, two at least. A jump of the answer spoils only those that
+/// reach it.
+pub(super) fn disagrees(
+    check: &Check,
+    p: Point,
+    at: &ExprMap<Expr>,
+    evaluated: &mut Evaluated,
+) -> bool {
+    let size = 0.2 + (p.0 as f64).hypot(p.1 as f64) / p.2 as f64;
+    let mut contradicted = 0;
+    for length in LENGTHS {
+        match agree(check, p, length * size, &mut at.clone(), evaluated) {
+            Some(true) => {
+                evaluated.accepted = ACCEPTED;
+                return false;
+            }
+            Some(false) => contradicted += 1,
+            None => (),
+        }
+    }
+    evaluated.accepted = ACCEPTED;
+    contradicted >= 2
+}
+
 fn agree(
     check: &Check,
     p: Point,
@@ -98,7 +123,7 @@ fn agree(
             break;
         }
     }
-    Some(settled && whole.norm() > 0.0 && (to - from - whole).norm() <= SAME * whole.norm())
+    (settled && whole.norm() > 0.0).then(|| (to - from - whole).norm() <= SAME * whole.norm())
 }
 
 /// The integral of the integrand between two close real points.
