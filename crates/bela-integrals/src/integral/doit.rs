@@ -1109,6 +1109,13 @@ fn settled(
         return Ok(None);
     }
     let unevaluated = || c.limits_new_(search.kind, f, vec![limit.clone()], 1);
+    // Infinite and an integral of the rest, which may be infinite as well.
+    if let Node::Add(terms) = value.node()
+        && terms.iter().any(|t| facts(t).infinite() == Some(true))
+        && post_order(terms).iter().any(is_integral)
+    {
+        return unevaluated().map(Some);
+    }
     if let Some(right) = super::settle::beside_infinity(c, f, limit, value, search.hints)? {
         return right.map_or_else(unevaluated, Ok).map(Some);
     }

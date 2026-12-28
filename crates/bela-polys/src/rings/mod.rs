@@ -1095,11 +1095,17 @@ fn heugcd_heuristic(f: &SPoly, g: &SPoly) -> PResult<(SPoly, SPoly, SPoly)> {
 fn gcd_interpolate(h: Result<SPoly, Coef>, x: &BigInt, ring: &Arc<PolyRing>) -> PResult<SPoly> {
     let mut f = SPoly::zero(ring);
     let mut i = 0usize;
+    let charge = |h: &BigInt| {
+        bela_par::work::charge_with(|| (h.bits().saturating_mul(x.bits()) >> 16) as usize);
+    };
     match h {
         Err(c) => {
             let mut h = c.as_int().clone();
             let half = x.div_floor(&BigInt::from(2));
             while !h.is_zero() {
+                // Of a high degree, this is long division of very long numbers.
+                charge(&h);
+                crate::domain::within_work()?;
                 let mut g = h.mod_floor(x);
                 if g > half {
                     g -= x;
@@ -1114,6 +1120,10 @@ fn gcd_interpolate(h: Result<SPoly, Coef>, x: &BigInt, ring: &Arc<PolyRing>) -> 
         Ok(mut h) => {
             let xc = Coef::Int(x.clone());
             while !h.is_zero() {
+                for c in h.terms.values() {
+                    charge(c.as_int());
+                }
+                crate::domain::within_work()?;
                 let g = h.trunc_ground(&xc)?;
                 h = h.sub(&g).quo_ground(&xc)?;
                 for (m, c) in g.terms.in_order() {
