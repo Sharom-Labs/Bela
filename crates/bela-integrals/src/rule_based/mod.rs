@@ -111,6 +111,7 @@ pub(crate) fn integrate_first(
 ) -> Result<Expr> {
     let exact = decimals.map_or(f, |d| &d.exact);
     let (result, stopped) = crate::interrupt::with_host_error(|| {
+        let mut last_resort = None;
         let answer = match attempt(c, exact, x, verify::antiderivative_by_rules) {
             Attempt::Answer(e) => Some(Ok(e)),
             Attempt::Candidate(rules, open, longer) => {
@@ -123,6 +124,10 @@ pub(crate) fn integrate_first(
                     _ => e,
                 }))
             }
+            Attempt::RealLine(e) => {
+                last_resort = Some(e);
+                None
+            }
             Attempt::Miss => None,
         };
         match (answer, decimals) {
@@ -134,7 +139,12 @@ pub(crate) fn integrate_first(
                     c, f, x, e, methods,
                 ))
             }
-            _ => bela_par::work::watched(|| suspended(|| others(f))),
+            _ => bela_par::work::watched(|| suspended(|| others(f)))
+                .and_then(|e| undisputed(c, f, decimals, x, e))
+                .map(|e| match last_resort {
+                    Some(rules) if decimals.is_none() && super::has_integral(&e) => rules,
+                    _ => e,
+                }),
         }
     });
     if let Some(e) = stopped {
@@ -143,6 +153,38 @@ pub(crate) fn integrate_first(
         return Err(e);
     }
     result
+}
+
+/// The answer `e` of the other methods, or the integral itself where a value of
+/// the derivative shows that `e` is wrong.
+fn undisputed(
+    c: &Context,
+    f: &Expr,
+    decimals: Option<&Decimals>,
+    x: &Expr,
+    e: Expr,
+) -> Result<Expr> {
+    if decimals.is_some() || super::has_integral(&e) {
+        return Ok(e);
+    }
+    if disproved(c, f, x, &e) {
+        return c.integral_indef(f, x);
+    }
+    Ok(e)
+}
+
+/// Whether a value of the derivative of `e` shows that it is no antiderivative
+/// of `f`. One that is confirmed on the real line only is still an answer.
+pub(crate) fn disproved(c: &Context, f: &Expr, x: &Expr, e: &Expr) -> bool {
+    standing(c, f, x, e) == Some(verify::Standing::Wrong)
+}
+
+/// What values say about the answer `e` of the other methods; `None` where they
+/// take too much work.
+pub(crate) fn standing(c: &Context, f: &Expr, x: &Expr, e: &Expr) -> Option<verify::Standing> {
+    within(CHECK, || {
+        verify::standing(c, f, x, &choose::polar_free(c, e))
+    })
 }
 
 /// The exact answer `e` with Floats, if it passes the check once more: the terms
@@ -160,7 +202,7 @@ fn rounded(c: &Context, decimals: &Decimals, x: &Expr, e: &Expr) -> Option<Expr>
 pub(crate) fn primitive(c: &Context, f: &Expr, x: &Expr) -> Option<Expr> {
     match attempt(c, f, x, verify::antiderivative) {
         Attempt::Answer(e) | Attempt::Candidate(e, ..) => Some(e),
-        Attempt::Miss => None,
+        Attempt::RealLine(_) | Attempt::Miss => None,
     }
 }
 
@@ -185,6 +227,8 @@ enum Attempt {
     /// The answer, whether a parameter value may have none, and the form it
     /// had before it was shortened.
     Candidate(Expr, bool, Option<RuleAnswer>),
+    /// An answer that is wrong far from the real line, better than none.
+    RealLine(Expr),
     Miss,
 }
 
@@ -213,7 +257,11 @@ fn attempt(
         return Attempt::Miss;
     };
     if within(CHECK, || right(c, f, x, &primitive)) != Some(true) {
-        return Attempt::Miss;
+        return if verify::wrong_far_out_only() {
+            Attempt::RealLine(primitive)
+        } else {
+            Attempt::Miss
+        };
     }
     let tidied = within(SPECIAL, || tidy::tidy(c, f, x, &primitive)).unwrap_or(primitive);
     let short = within(SPECIAL, || shorter::shorter(c, f, x, &tidied));

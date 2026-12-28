@@ -25,6 +25,7 @@ use crate::error::{Error, Result};
 use crate::expr::{Context, Expr};
 use bela_polytools::poly::Poly;
 
+use super::logpow::HeldLog;
 use super::poly as P;
 
 /// The kind of a derivation (`get_case`).
@@ -108,6 +109,11 @@ pub struct DiffExt {
     /// are still solutions, but "no solution" is no longer a proof, so
     /// callers that would conclude non-elementarity check this first.
     pub guessed_bounds: u32,
+    /// bela: with `Some`, a logarithm rewritten in terms of the tower keeps
+    /// its difference from the rewritten form as a held constant, listed
+    /// here ([`super::logpow`]). `None` rewrites as SymPy
+    /// does, right on one branch only.
+    pub(crate) held: Option<Vec<HeldLog>>,
 }
 
 impl PartialEq for DiffExt {
@@ -192,6 +198,7 @@ impl DiffExt {
             dummy: g.dummy,
             ts: None,
             guessed_bounds: 0,
+            held: None,
         };
         de.auto_attrs(c)?;
         Ok(de)

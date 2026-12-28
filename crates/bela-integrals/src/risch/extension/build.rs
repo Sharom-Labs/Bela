@@ -61,6 +61,7 @@ impl DiffExt {
             dummy: Some(dummy),
             ts: Some(0),
             guessed_bounds: 0,
+            held: None,
         })
     }
 
@@ -68,7 +69,10 @@ impl DiffExt {
     fn reset(&mut self, c: &Context) -> Result<()> {
         let f = self.f.clone().unwrap();
         let dummy = self.dummy == Some(true);
+        let held = self.held.take();
         *self = DiffExt::reset_state(c, &f, &self.x.clone(), dummy)?;
+        // `f` may have some of the constants.
+        self.held = held;
         Ok(())
     }
 
@@ -81,7 +85,33 @@ impl DiffExt {
         dummy: bool,
         rewrite_complex: Option<bool>,
     ) -> RResult<DiffExt> {
-        let mut de = DiffExt::reset_state(c, f, x, dummy)?;
+        let de = DiffExt::reset_state(c, f, x, dummy)?;
+        de.extend(c, handle_first, rewrite_complex)
+    }
+
+    /// [`DiffExt::build`] with [`DiffExt::held`] constants, for an
+    /// antiderivative right on every branch.
+    pub(crate) fn build_holding(
+        c: &Context,
+        f: &Expr,
+        x: &Expr,
+        handle_first: HandleFirst,
+        rewrite_complex: Option<bool>,
+    ) -> RResult<DiffExt> {
+        let mut de = DiffExt::reset_state(c, f, x, true)?;
+        de.held = Some(vec![]);
+        de.extend(c, handle_first, rewrite_complex)
+    }
+
+    /// The passes of the construction, from the state `reset_state` leaves.
+    fn extend(
+        self,
+        c: &Context,
+        handle_first: HandleFirst,
+        rewrite_complex: Option<bool>,
+    ) -> RResult<DiffExt> {
+        let mut de = self;
+        let (f, x) = (&de.f.clone().unwrap(), &de.x.clone());
         let nodes = post_order(std::slice::from_ref(f));
         let rewrite_complex = rewrite_complex.unwrap_or_else(|| {
             nodes

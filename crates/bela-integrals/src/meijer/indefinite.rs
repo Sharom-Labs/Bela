@@ -39,6 +39,26 @@ fn reflected(c: &Context, f: &Expr, x: &Expr) -> Result<Option<Expr>> {
     })
 }
 
+/// For an even or odd `f`, its antiderivative `anti` for positive `x` as one on
+/// the whole plane, written with `r = sqrt(x**2)`: `anti(r)` for an odd `f`,
+/// `anti(r)*r/x` for an even one. The derivative of `r` is `x/r`, and `r/x` is
+/// constant on each side of the imaginary axis.
+fn by_absolute_value(c: &Context, f: &Expr, x: &Expr, anti: &Expr) -> Result<Option<Expr>> {
+    let mirrored = c.subs(f, x, &c.neg_(x))?;
+    let odd = mirrored == c.neg_(f);
+    if !odd && mirrored != *f {
+        return Ok(None);
+    }
+    let r = c.pow_(&c.pow_(x, &c.int(2)), &c.half());
+    let there = c.xreplace1(anti, x, &r);
+    let e = if odd {
+        there
+    } else {
+        c.div_(&c.mul_(vec![there, r]), x)
+    };
+    Ok(crate::rule_based::choose::right(c, f, x, &e).then_some(e))
+}
+
 #[cfg(test)]
 #[path = "indefinite/clean_tests.rs"]
 mod clean_tests;
@@ -303,6 +323,11 @@ impl MeijerIndefiniteContextInternal for crate::Context {
                 None => match verdict {
                     super::branch_check::Verdict::Flawed(res) => res,
                     _ if let Some(res) = reflected(self, f, x)? => return Ok(Some(res)),
+                    super::branch_check::Verdict::WrongKept(res)
+                        if let Some(even) = by_absolute_value(self, f, x, &res)? =>
+                    {
+                        even
+                    }
                     super::branch_check::Verdict::WrongKept(res) => {
                         super::branch_check::note_wrong_kept();
                         res

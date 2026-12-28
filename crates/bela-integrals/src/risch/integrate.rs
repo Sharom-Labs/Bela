@@ -14,6 +14,7 @@ use super::nonelementary::non_elementary_with_limits;
 use super::poly as P;
 use super::primitive::integrate_primitive;
 use super::{RResult, RischError, not_impl};
+use crate::rule_based::choose::size;
 use crate::{Conds, IntegralHints};
 
 /// The options of `risch_integrate`.
@@ -132,10 +133,72 @@ pub fn risch_integrate_separate(
             }
         }
     }
-    let mut de = match extension {
-        Some(de) => de,
-        None => DiffExt::build(c, f, x, opts.handle_first, true, opts.rewrite_complex)?,
+    let (first, rewrite) = (opts.handle_first, opts.rewrite_complex);
+    if let Some(de) = extension {
+        return Ok(by_tower(c, f, de, opts)?.0);
+    }
+    let de = DiffExt::build_holding(c, f, x, first, rewrite)?;
+    let holds = de.held.as_ref().is_some_and(|h| !h.is_empty());
+    let (held, singular) = by_tower(c, f, de, opts)?;
+    let long = |e: &Expr| size(e) > 2 * size(f).max(SHORT);
+    if !holds || !singular && held.1.is_zero() && !long(&held.0) {
+        return Ok(held);
+    }
+    // The usual form without the constants is right on one branch only. It is
+    // better than an answer without a value on that one, and than one that is much
+    // longer or not complete, if it is right on the whole real line.
+    let plain = DiffExt::build(c, f, x, first, true, rewrite)
+        .and_then(|de| Ok(by_tower(c, f, de, opts)?.0));
+    let plain = match plain {
+        Ok(plain) => Some(plain),
+        Err(RischError::Err(e)) if crate::recursion::is_recursion_error(&e) => return Err(e.into()),
+        Err(_) => None,
     };
+    let right = |plain: &(Expr, Expr)| {
+        use crate::rule_based::{standing, verify::Standing};
+        plain.1.is_zero() && standing(c, f, x, &plain.0).is_some_and(|s| s != Standing::Wrong)
+    };
+    match plain {
+        Some(plain)
+            if (singular
+                || plain.1.is_zero() && !held.1.is_zero()
+                || size(&held.0) > 2 * size(&plain.0))
+                && right(&plain) =>
+        {
+            Ok(plain)
+        }
+        _ if singular => Err(not_impl(
+            "the integral has different forms on the branches of a logarithm",
+        )),
+        _ => Ok(held),
+    }
+}
+
+/// An answer up to this size is short, however short the integrand.
+const SHORT: usize = 30;
+
+/// The integral of `f` with the tower `de`, and whether it has no value on the
+/// branch where the constants the tower holds have their usual values.
+fn by_tower(
+    c: &Context,
+    f: &Expr,
+    mut de: DiffExt,
+    opts: &RischOptions,
+) -> RResult<((Expr, Expr), bool)> {
+    let held = de.held.take().unwrap_or_default();
+    let mut singular = false;
+    if let Some(backsubs) = &mut de.backsubs {
+        // `sqrt(exp(2*x))` in the tower may stand for an `exp(x)` of `f`.
+        backsubs.retain(|(new, old)| {
+            let [base, _] = old.args() else { return true };
+            !matches!(old.node(), Node::Pow(_))
+                || !matches!(
+                    (new.node(), base.node()),
+                    (Node::Func(Func::Exp, _), Node::Func(Func::Exp, _))
+                )
+                || crate::has(f, old)
+        });
+    }
     let (mut fa, mut fd) = match (&de.fa, &de.fd) {
         (Some(a), Some(d)) => (a.clone(), d.clone()),
         _ => {
@@ -187,8 +250,10 @@ pub fn risch_integrate_separate(
         }
         let backsubs = de.backsubs.clone().unwrap_or_default();
         let result = subs_seq(c, &result, &backsubs)?;
+        singular |= super::logpow::singular_on_the_usual_branch(c, &result, &held);
+        let result = super::logpow::restore_held_logs(c, result, &held)?;
         if i.is_zero() {
-            return Ok((result, c.zero()));
+            return Ok(((result, c.zero()), singular));
         }
         // NonElementaryIntegral may evaluate to NaN (for example for 0**x).
         // SymPy then fails at i.function; it is no longer an Integral with
@@ -202,9 +267,11 @@ pub fn risch_integrate_separate(
         }
         let ia = i.args();
         let func = subs_seq(c, &ia[0], &backsubs)?;
+        singular |= super::logpow::singular_on_the_usual_branch(c, &func, &held);
+        let func = super::logpow::restore_held_logs(c, func, &held)?;
         let i = non_elementary_with_limits(c, &func, &ia[1..])?;
         let i = if crate::is_integral(&i) { i } else { c.zero() };
-        return Ok((result, i));
+        return Ok(((result, i), singular));
     }
     Err(Error::Type("cannot unpack non-iterable NoneType object".into()).into())
 }

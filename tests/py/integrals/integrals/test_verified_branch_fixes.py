@@ -779,3 +779,49 @@ def test_mellin_strip_crash_fuzz_witnesses(integrand_source):
     # witness is an explicit incomplete-gamma antiderivative.
     independent = sympy.sympify(s.srepr(native))
     assert sympy.simplify(sympy.diff(independent, reference_x) - reference) == 0
+
+
+@pytest.mark.parametrize(
+    "primitive",
+    [
+        "log(3*x**2)**2*log(x)",
+        "x*log(5/x**2)*log(x)",
+        "exp(x)*log(x)*log(x**2*exp(-x)) + log(-2*x)**2",
+        "log(log(3*x**2))*log(2*x)",
+        "(x + log(-x**2))/(log(x) + 3)",
+        "x*exp(-x)/(x + exp(2*x))",
+    ],
+)
+def test_dependent_logarithms_keep_their_branches(primitive):
+    f = s.diff(s.sympify(primitive), x)
+    result = s.integrate(f, x)
+    assert not result.has(s.Integral)
+    derivative = s.diff(result, x)
+    for point in POINTS:
+        assert relative_error(derivative, f, point) < 1e-20, point
+
+
+@pytest.mark.parametrize("power", [-2, 2])
+def test_no_answer_that_is_wrong_on_one_side_of_zero(power):
+    f = x**power / s.sqrt(x**2 + s.sqrt(x**4 + 1))
+    result = s.integrate(f, x)
+    if not result.has(s.Integral):
+        derivative = s.diff(result, x)
+        for point in ["29/11", "-29/11", "1/3 + 2*I", "-1 - 3*I"]:
+            assert relative_error(derivative, f, point) < 1e-10, point
+
+
+@pytest.mark.parametrize(
+    "integrand",
+    ["1/(x*log(exp(x)))", "x/log(exp(2*x))**2", "sqrt(x**2 + sqrt(x**4 + 1))"],
+)
+def test_an_answer_for_the_real_line_is_kept(integrand):
+    # `log(exp(x))` is `x` only for an imaginary part of `x` up to pi.
+    f = s.sympify(integrand)
+    result = s.integrate(f, x)
+    assert not result.has(s.Integral)
+    derivative = s.diff(result, x)
+    for point in ["29/11", "1/3", "-3/7", "-29/11"]:
+        value = s.N(result.subs(x, s.Rational(point)))
+        assert value.is_finite
+        assert relative_error(derivative, f, point) < 1e-10, point

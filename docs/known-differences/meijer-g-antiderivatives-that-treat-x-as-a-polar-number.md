@@ -153,3 +153,15 @@ while substituting `y=0` into the old generic primitive is undefined.
 At `x=1, y=-1`, the pinned SymPy primitive has derivative `-sqrt(2)/4`
 instead of `sqrt(2)/4`. The updated guard checks both branches of the
 corrected result on the original integrand.
+
+**No wrong last resort.** A single expression without parameters that no
+repair makes right is no longer an answer of `integrate`. SymPy's antiderivative of
+`1/(x**2*sqrt(x**2 + sqrt(x**4 + 1)))` is a constant times
+`hyper((1/4, 1/2, 3/4), (3/2, 3/2), exp_polar(I*pi)/x**4)/x**2`. It is even in
+`x`, as the integrand is, so its derivative has the wrong sign for every
+`x < 0`. bela leaves the integral unevaluated. The same holds for an
+answer of any other method if the value of its derivative differs from that of
+the integrand at one of seven real points. An answer that agrees on both sides of
+zero, but not at one of five complex points, is still given when nothing better
+is found: SymPy's for `sqrt(x**2 + sqrt(x**4 + 1))` is right on the real line
+and wrong for a large imaginary part of `x`.

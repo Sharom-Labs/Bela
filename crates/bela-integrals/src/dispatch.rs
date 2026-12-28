@@ -458,9 +458,12 @@ impl DispatchContextInternal for crate::Context {
                     _ => {}
                 }
             }
-            // bela: SymPy's Meijer-G answer, known wrong but kept, only when
-            // manualintegrate found nothing (meijer/branch_check.rs).
-            if let Some(r) = meijer_fallback {
+            // bela: the Meijer-G answer that is repaired, or wrong somewhere
+            // (meijer/branch_check.rs), only when manualintegrate found
+            // nothing, and never where a value shows that it is wrong.
+            if let Some(r) = meijer_fallback
+                && !crate::rule_based::disproved(self, &g, x, &r)
+            {
                 parts.push(self.py_mul(&coeff, &r)?);
                 continue;
             }

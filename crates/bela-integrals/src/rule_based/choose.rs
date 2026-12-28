@@ -141,7 +141,7 @@ fn other_is_better(c: &Context, f: &Expr, x: &Expr, rules: &Expr, other: &Expr) 
 
 /// `e` with its polar numbers as ordinary ones, which is the value of a
 /// `hyper` or `meijerg` on the principal sheet.
-fn polar_free(c: &Context, e: &Expr) -> Expr {
+pub(crate) fn polar_free(c: &Context, e: &Expr) -> Expr {
     let mut plain: crate::hash::ExprMap<Expr> = Default::default();
     for n in crate::traverse::post_order(std::slice::from_ref(e)) {
         if let Node::Func(Func::ExpPolar, a) = n.node()
@@ -161,6 +161,6 @@ fn polar_free(c: &Context, e: &Expr) -> Expr {
 
 /// Whether an answer of the other methods passes the check the rules' answers
 /// pass; a `Piecewise` is checked by its generic piece.
-fn right(c: &Context, f: &Expr, x: &Expr, e: &Expr) -> bool {
+pub(crate) fn right(c: &Context, f: &Expr, x: &Expr, e: &Expr) -> bool {
     super::verify::antiderivative(c, f, x, &polar_free(c, e))
 }

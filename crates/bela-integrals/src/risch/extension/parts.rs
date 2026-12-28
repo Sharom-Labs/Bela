@@ -11,7 +11,8 @@ use crate::number::Number;
 use super::{DiffExt, TFunc};
 use crate::prde::structure::{is_deriv_k, is_log_deriv_k_t_radical};
 use crate::risch::RResult;
-use crate::risch::basics::{derivation, frac_in, integer_powers};
+use crate::risch::basics::{derivation, frac_in, integer_powers, subs_seq};
+use crate::risch::logpow::HeldLog;
 use crate::risch::poly as P;
 
 /// The outcome of `_exp_part`: a new extension or not, or a restart.
@@ -210,6 +211,54 @@ impl DiffExt {
         Ok(ExpPart::New(new_extension))
     }
 
+    /// `u` plus a held constant with the value `log(arg) - u`.
+    fn hold_log(&mut self, c: &Context, arg: &Expr, u: &Expr, cst: &Expr) -> Result<Expr> {
+        let value = c.sub_(&c.func_(Func::Log, vec![arg.clone()]), u);
+        let value = subs_seq(c, &value, &self.backsub_pairs(c)?)?;
+        let constant = c.dummy(Some("c"), &[], None)?;
+        self.held.get_or_insert_with(Vec::new).push(HeldLog {
+            constant: constant.clone(),
+            value,
+            usual: c.func_(Func::Log, vec![cst.clone()]),
+        });
+        Ok(c.add2_(u, &constant))
+    }
+
+    /// Whether `log(arg)` is `log(cst)` plus the terms `t*k` of `ans` (from
+    /// `is_deriv_k`) for every value of the symbols, not only up to a multiple
+    /// of `2*pi*I`: `arg` is a positive multiple of the argument of one
+    /// logarithm of the tower, or everything is positive or real.
+    fn log_splits(&self, c: &Context, arg: &Expr, ans: &[(Expr, Expr)], cst: &Expr) -> bool {
+        use crate::assume::{Fact, ask};
+        let mut terms = ans.iter().filter(|(_, k)| !k.is_zero());
+        let argument = |t: &Expr| {
+            let i = self.t_list.iter().position(|e| e == t)?;
+            let known = self.exts().get(i)?.as_deref() == Some("log");
+            known.then(|| self.extargs()[i].clone()).flatten()
+        };
+        if let (Some((t, k)), None) = (terms.next(), terms.next())
+            && k.is_one()
+            && ask(cst, Fact::Positive) == Some(true)
+            && let Some(a) = argument(t)
+            && c.cancel(&c.sub_(arg, &c.mul_(vec![cst.clone(), a])), &[])
+                .is_ok_and(|rest| rest.is_zero())
+        {
+            return true;
+        }
+        let Ok(pairs) = self.backsub_pairs(c) else {
+            return false;
+        };
+        let is = |e: &Expr, fact| subs_seq(c, e, &pairs).is_ok_and(|e| ask(&e, fact) == Some(true));
+        is(arg, Fact::Positive)
+            && ans
+                .iter()
+                .filter(|(_, k)| !k.is_zero())
+                .all(|(t, _)| match argument(t) {
+                    Some(a) => is(&a, Fact::Positive),
+                    None => is(t, Fact::Real),
+                })
+    }
+
     /// `_log_part(logs)`.
     pub(crate) fn log_part(&mut self, c: &Context, logs: &[Expr]) -> RResult<bool> {
         let mut new_extension = false;
@@ -227,8 +276,12 @@ impl DiffExt {
         for arg in logargs {
             let t = self.t.clone();
             let (arga, argd) = frac_in(c, &arg, &t, false, false)?;
-            if let Some((_, u, cst)) = is_deriv_k(c, &arga, &argd, self)? {
-                let newterm = c.add_(vec![log(&cst), u]);
+            if let Some((ans, u, cst)) = is_deriv_k(c, &arga, &argd, self)? {
+                let newterm = if self.held.is_none() || self.log_splits(c, &arg, &ans, &cst) {
+                    c.add_(vec![log(&cst), u])
+                } else {
+                    self.hold_log(c, &arg, &u, &cst)?
+                };
                 let m: ExprMap<Expr> = [(log(&arg), newterm)].into_iter().collect();
                 self.replace(c, &m);
                 continue;

@@ -15,6 +15,11 @@
 //! the result's derivative is the integrand wherever `k` is continuous:
 //! `x*log(x**x) - x**2*log(x)/2 - x**2/4`. When the rewrite is an identity
 //! (`b` real and `a` positive or `|b| <= 1`) nothing changes.
+//!
+//! The tower does the same to any logarithm that is a combination of those
+//! before it: with `log(x)` in the tower, `log(x**2)` is `2*log(x)` and
+//! `log(-3*x*exp(-x))` is `log(x) - x + log(3) + I*pi`, on one branch only.
+//! `DiffExt::held` has the constants for those.
 use crate::assume::{Fact, ask};
 use crate::error::Result;
 use crate::expr::{Context, Expr, Func, Node};
@@ -82,6 +87,44 @@ fn rewrite_is_identity(base: &Expr, exponent: &Expr) -> bool {
         }
         _ => false,
     }
+}
+
+/// A constant in the tower for the difference between a logarithm and its
+/// rewritten form.
+#[derive(Clone, Debug)]
+pub(crate) struct HeldLog {
+    pub(crate) constant: Expr,
+    pub(crate) value: Expr,
+    /// The value on the branch on which the rewritten form is right.
+    pub(crate) usual: Expr,
+}
+
+/// Whether `e` has no value where every constant has its usual one.
+pub(super) fn singular_on_the_usual_branch(c: &Context, e: &Expr, held: &[HeldLog]) -> bool {
+    let usual: crate::hash::ExprMap<Expr> = held
+        .iter()
+        .map(|h| (h.constant.clone(), h.usual.clone()))
+        .collect();
+    let there = c.xreplace_one(e, &usual);
+    let failed = crate::build::take_pending_error().is_some();
+    // `1/(a - log(3) + log(3))` cancels when it is built.
+    failed || crate::interval::has_illegal(&there)
+}
+
+/// `e` with the constants of [`super::extension::DiffExt::held`] replaced by
+/// their values, which may have earlier ones.
+pub(super) fn restore_held_logs(c: &Context, e: Expr, held: &[HeldLog]) -> Result<Expr> {
+    held.iter().rev().try_fold(
+        e,
+        |e,
+         HeldLog {
+             constant, value, ..
+         }| {
+            let zero = c.zero();
+            let held = [(zero.clone(), zero, constant.clone(), value.clone())];
+            restore_log_power_constants(c, &e, &held)
+        },
+    )
 }
 
 /// `e` with each held constant replaced by its value; terms holding a
