@@ -339,6 +339,7 @@ pub(crate) fn disproved(c: &Context, f: &Expr, x: &Expr, primitive: &Expr) -> bo
     if derivative == *f {
         return false;
     }
+    let [derivative, primitive] = &[&derivative, primitive].map(|e| without_turns(c, e));
     let mut at: ExprMap<Expr> = ExprMap::default();
     for (i, s) in parameters_of(c, f, x).iter().enumerate() {
         let Some(p) = parameter(s, i, 0) else {
@@ -350,7 +351,7 @@ pub(crate) fn disproved(c: &Context, f: &Expr, x: &Expr, primitive: &Expr) -> bo
         c,
         f,
         x,
-        derivative: &derivative,
+        derivative,
         primitive,
         least: 0.0,
         precision: value::PRECISION,
@@ -504,6 +505,7 @@ fn outcome(
     if derivative == *f {
         return Outcome::Right;
     }
+    let [derivative, primitive] = &[&derivative, primitive].map(|e| without_turns(c, e));
     let parameters = parameters_of(c, f, x);
     let directions = if parameters.is_empty() { 1 } else { directions };
     let mut evaluated = Evaluated::new(EVALUATIONS, thorough.map_or(VALUES, |t| t.0), precision);
@@ -543,7 +545,7 @@ fn outcome(
         c,
         f,
         x,
-        derivative: &derivative,
+        derivative,
         primitive,
         least,
         precision,
@@ -607,6 +609,38 @@ fn open_after(imprecise: bool) -> Outcome {
     } else {
         Outcome::Refused
     }
+}
+
+/// `e` with `sqrt(1 - u**2) + I*u` for `exp(I*asin(u))`, and the same for its
+/// integer powers. Past 1 the arcsine is on its cut, and the exponential is a
+/// multiple of `I`, which its own form doesn't tell and only a long proof does.
+fn without_turns(c: &Context, e: &Expr) -> Expr {
+    let mut plain: ExprMap<Expr> = ExprMap::default();
+    for n in crate::traverse::post_order(std::slice::from_ref(e)) {
+        let Node::Func(crate::expr::Func::Exp, a) = n.node() else {
+            continue;
+        };
+        let Some((u, angle)) = a[0].args().iter().find_map(|e| match e.node() {
+            Node::Func(crate::expr::Func::Asin, u) => Some((u[0].clone(), e.clone())),
+            _ => None,
+        }) else {
+            continue;
+        };
+        let i = c.imaginary_unit();
+        let times = c.div_(&a[0], &c.mul_(vec![i.clone(), angle]));
+        let Some(k) = times.as_number().and_then(|n| n.as_integer()?.to_i64()) else {
+            continue;
+        };
+        let square = c.pow_(&u, &c.int(2));
+        let root = c.pow_(&c.sub_(&c.one(), &square), &c.half());
+        let turned = c.mul_(vec![c.int(k.signum()), i, u]);
+        let turned = c.add_(vec![root, turned]);
+        plain.insert(n.clone(), c.pow_(&turned, &c.int(k.abs())));
+    }
+    if plain.is_empty() {
+        return e.clone();
+    }
+    c.xreplace_one(e, &plain)
 }
 
 /// What one point says about an antiderivative.

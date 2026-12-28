@@ -273,6 +273,8 @@ impl TransformsGammaContextInternal for crate::Context {
         let pi = self.special(Special::Pi);
         let half_pi = self.div_(&pi, &self.int(2));
         let mut shifted = false;
+        // Poles inside of the strip that belong to its left, and to its right.
+        let mut inside = [vec![], vec![]];
         while let Some((fact, is_numer)) = args.pop() {
             let fact = match fact {
                 Fact::Sin(a) => {
@@ -400,9 +402,10 @@ impl TransformsGammaContextInternal for crate::Context {
                                 e.as_ref().is_some_and(|e| self.free_symbols(e).is_empty())
                             });
                         if side == Ok(None) && numeric {
-                            // bela: SymPy reads this as if the pole were on the
-                            // side that the gamma function needs.
-                            return Err(TErr::Strip);
+                            // The pole is inside of a loose strip. SymPy reads
+                            // this as if it were on the side that the gamma
+                            // function needs.
+                            inside[usize::from(!pos)].push(pole.clone());
                         }
                         if side == Ok(Some(!pos)) {
                             // bela: some poles of `gamma(u)` are on the other
@@ -499,6 +502,16 @@ impl TransformsGammaContextInternal for crate::Context {
                     plus.push(self.sub_(&self.one(), &c));
                 } else {
                     minus.push(c);
+                }
+            }
+        }
+
+        // bela: some line of the strip must have each of them on its side.
+        for low in inside[0].iter().chain(&a_) {
+            for high in inside[1].iter().chain(&b_) {
+                let line = self.relational(Compound::StrictLessThan, low, high)?;
+                if !inside.iter().all(Vec::is_empty) && !is_true(&line) {
+                    return Err(TErr::Strip);
                 }
             }
         }

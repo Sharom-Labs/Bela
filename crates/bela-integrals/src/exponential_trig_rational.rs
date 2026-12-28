@@ -75,6 +75,16 @@ pub(super) fn integrate(c: &crate::Context, f: &Expr, x: &Expr) -> Result<Option
         }
     }
     let Some(rate) = rate else { return Ok(None) };
+    let single = match (&sin, &cos) {
+        (Some(b), None) => Some((b, Func::Sin)),
+        (None, Some(b)) => Some((b, Func::Cos)),
+        _ => None,
+    };
+    if let Some((b, trig)) = single
+        && let Some(found) = with_polynomial(c, &rest, x, &rate, b, trig)?
+    {
+        return Ok(Some(found));
+    }
     let (frequency, sine, scale) = match (sin, cos) {
         (Some(b), None) => (b, true, c.half()),
         (None, Some(b)) => (b, false, c.half()),
@@ -184,4 +194,55 @@ pub(super) fn integrate(c: &crate::Context, f: &Expr, x: &Expr) -> Result<Option
         sum.push(c.mul_(vec![weight, c.add_(terms)]));
     }
     Ok(Some(c.add_(sum)))
+}
+
+/// The degrees for which the general methods take seconds, or give up.
+const DEGREES: std::ops::RangeInclusive<i64> = 12..=200;
+
+/// The integral of `p*exp(rate*x)*trig(b*x)` for a polynomial `p` of a high
+/// degree, the product of `factors`: a part of `V*exp(lambda*x)` where
+/// `lambda = rate + I*b` and `V' + lambda*V = p`.
+fn with_polynomial(
+    c: &crate::Context,
+    factors: &[Expr],
+    x: &Expr,
+    rate: &Expr,
+    b: &Expr,
+    trig: Func,
+) -> Result<Option<Expr>> {
+    let p = c.mul_(factors.to_vec());
+    if degree_bound(&p, x, *DEGREES.end() as u32, 32).is_none() {
+        return Ok(None);
+    }
+    let Some(p) = c.as_poly_opt(&p, std::slice::from_ref(x))? else {
+        return Ok(None);
+    };
+    let Some(degree) = c.poly_degree(&p, 0).filter(|d| DEGREES.contains(d)) else {
+        return Ok(None);
+    };
+    let square = |e: &Expr| c.pow_(e, &c.int(2));
+    let size = c.add2_(&square(rate), &square(b));
+    let (u, v) = (c.div(rate, &size)?, c.neg_(&c.div(b, &size)?));
+    let times = |a: &Expr, b: &Expr| c.mul_(vec![a.clone(), b.clone()]);
+    let exp = c.exp1(&times(rate, x));
+    let [sin, cos] = [Func::Sin, Func::Cos].map(|f| c.func_(f, vec![times(b, x)]));
+    let (mut re, mut im) = (c.zero(), c.zero());
+    let mut terms = vec![];
+    for j in (0..=degree).rev() {
+        let next = c.int(-(j + 1));
+        let given = c.poly_nth(&p, &[j as usize]);
+        let (g, h) = (c.add2_(&given, &times(&next, &re)), times(&next, &im));
+        re = c.sub_(&times(&g, &u), &times(&h, &v));
+        im = c.add2_(&times(&g, &v), &times(&h, &u));
+        let power = c.pow_(x, &c.int(j));
+        let (of_sin, of_cos) = if trig == Func::Sin {
+            (re.clone(), im.clone())
+        } else {
+            (c.neg_(&im), re.clone())
+        };
+        for (k, f) in [(of_sin, &sin), (of_cos, &cos)] {
+            terms.push(c.mul_(vec![k, power.clone(), exp.clone(), f.clone()]));
+        }
+    }
+    Ok(Some(c.add_(terms)))
 }
