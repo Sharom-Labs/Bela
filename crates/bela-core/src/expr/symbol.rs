@@ -116,7 +116,7 @@ impl SymbolKind {
             SymbolKind::Domain(set) => mix(mix(h, 0xd7), set.0.hash),
             SymbolKind::Scripted(set, _) => mix(mix(h, 0xd8), set.0.hash),
             SymbolKind::Quantity(pair, _) => mix(mix(mix(h, 0xd9), pair[0].0.hash), pair[1].0.hash),
-            SymbolKind::Dummy(i) => mix(mix(h, 0xd0), Number::Integer(i.clone()).hash64()),
+            SymbolKind::Dummy(i) => mix(mix(h, 0xd0), dummy_index_hash(i)),
             SymbolKind::Wild(w) => {
                 let h = w.exclude.iter().fold(mix(h, 0xd1), |h, e| mix(h, e.0.hash));
                 w.properties.iter().fold(h, |h, p| mix(h, p.id()))
@@ -131,12 +131,7 @@ impl SymbolKind {
                 k.as_ref().map_or(h, |k| mix(mix(h, 0xd5), k.0.hash))
             }
             SymbolKind::Custom(c) => {
-                let h = mix(
-                    mix(h, 0xd6),
-                    c.dummy
-                        .as_ref()
-                        .map_or(0, |i| Number::Integer(i.clone()).hash64()),
-                );
+                let h = mix(mix(h, 0xd6), c.dummy.as_ref().map_or(0, dummy_index_hash));
                 c.sorted
                     .iter()
                     .fold(h, |h, (k, v)| mix(hash_bytes(h, k.as_bytes()), *v as u64))
@@ -845,6 +840,20 @@ pub fn set_dummy_count(n: u64) {
 /// The `dummy_index` of the Dummy numbered `count` automatically.
 pub(crate) fn auto_dummy_index(count: u64) -> u64 {
     dummy_base() + count
+}
+
+/// The hash of a `dummy_index`: an automatic one counts from the process's
+/// random base, because hashes decide argument order, which must not differ
+/// between runs.
+fn dummy_index_hash(index: &Integer) -> u64 {
+    let automatic = index
+        .to_i64()
+        .and_then(|i| u64::try_from(i).ok()?.checked_sub(dummy_base()))
+        .filter(|&count| count <= u32::MAX.into());
+    match automatic {
+        Some(count) => mix(0xda, count),
+        None => Number::Integer(index.clone()).hash64(),
+    }
 }
 
 fn dummy_base() -> u64 {

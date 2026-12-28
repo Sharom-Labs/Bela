@@ -7,7 +7,7 @@ use bela_polytools::prelude::*;
 use num_bigint::BigInt;
 use num_integer::Integer as _;
 use num_rational::BigRational;
-use num_traits::ToPrimitive;
+use num_traits::{One, Signed, ToPrimitive};
 
 use crate::Fail;
 use crate::eval::{
@@ -445,41 +445,87 @@ pub(crate) fn function_of_log(c: &Context, u: &Expr, x: &Expr) -> Result<Option<
 }
 
 /// `u` as a function of `a + b x`: `{function of x, a, b}`, except for `x`.
+///
+/// The linear parts of `u` must be rational multiples of each other. `a + b x`
+/// is their greatest common divisor, not the part that comes first: the
+/// answer then doesn't depend on the order of arguments, and `f(x) g(2 x)`
+/// isn't rewritten to `f(x/2) g(x)` and back.
 pub(crate) fn function_of_linear(c: &Context, u: &Expr, x: &Expr) -> Result<Option<Val>, Fail> {
-    fn replace(
+    /// Collects the linear parts as multiples of the first one, `base`.
+    fn collect(
         c: &Context,
         u: &Expr,
         x: &Expr,
         base: &mut Option<Expr>,
-    ) -> Result<Option<Expr>, Fail> {
-        if free_of(u, x) {
-            return Ok(Some(u.clone()));
+        parts: &mut Vec<(Expr, BigRational)>,
+    ) -> Result<bool, Fail> {
+        if free_of(u, x) || parts.iter().any(|(part, _)| part == u) {
+            return Ok(true);
         }
         if poly_degree(u, x) == Some(1) {
             let base = base.get_or_insert_with(|| u.clone());
             let ratio = c.cancel(&c.div(u, base).map_err(eng)?, &[]).map_err(eng)?;
-            return match rat_of(&ratio) {
-                Some(_) => c.mul(vec![ratio, x.clone()]).map(Some).map_err(eng),
-                None => Ok(None),
+            let Some(ratio) = rat_of(&ratio) else {
+                return Ok(false);
             };
+            parts.push((u.clone(), ratio));
+            return Ok(true);
         }
-        let mut args = Vec::with_capacity(u.args().len());
         for a in u.args() {
-            match replace(c, a, x, base)? {
-                Some(a) => args.push(a),
-                None => return Ok(None),
+            if !collect(c, a, x, base, parts)? {
+                return Ok(false);
             }
         }
-        c.rebuild(u.node(), args).map(Some).map_err(eng)
+        Ok(!u.args().is_empty())
     }
-    let mut base = None;
-    let (Some(function), Some(base)) = (replace(c, u, x, &mut base)?, base) else {
+    fn replace(
+        c: &Context,
+        u: &Expr,
+        x: &Expr,
+        parts: &[(Expr, BigRational)],
+    ) -> Result<Expr, Fail> {
+        if free_of(u, x) {
+            return Ok(u.clone());
+        }
+        if let Some((_, ratio)) = parts.iter().find(|(part, _)| part == u) {
+            return c.mul(vec![rat_expr(c, ratio)?, x.clone()]).map_err(eng);
+        }
+        let args = u
+            .args()
+            .iter()
+            .map(|a| replace(c, a, x, parts))
+            .collect::<Result<Vec<_>, _>>()?;
+        c.rebuild(u.node(), args).map_err(eng)
+    }
+    let (mut base, mut parts) = (None, Vec::new());
+    if !collect(c, u, x, &mut base, &mut parts)? {
+        return Ok(None);
+    }
+    let Some(base) = base else {
         return Ok(None);
     };
-    let (a, b) = (coefficient(c, &base, x, 0)?, coefficient(c, &base, x, 1)?);
+    let mut divisor = parts
+        .iter()
+        .map(|(_, ratio)| ratio.clone())
+        .reduce(|p, q| BigRational::new(p.numer().gcd(q.numer()), p.denom().lcm(q.denom())))
+        .expect("the base is a part");
+    let (mut a, mut b) = (coefficient(c, &base, x, 0)?, coefficient(c, &base, x, 1)?);
+    // Parts of both signs: the slope is the positive one.
+    if parts.iter().any(|(_, ratio)| ratio.is_negative()) && !pos_q(c, &b) {
+        divisor = -divisor;
+    }
+    if !divisor.is_one() {
+        let factor = rat_expr(c, &divisor)?;
+        let ar = Arithmetic(c);
+        (a, b) = (ar.mul(&[&factor, &a])?, ar.mul(&[&factor, &b])?);
+        for (_, ratio) in &mut parts {
+            *ratio /= &divisor;
+        }
+    }
     if a.is_zero() && b.is_one() {
         return Ok(None);
     }
+    let function = replace(c, u, x, &parts)?;
     Ok(Some(Val::L(vec![Val::E(function), Val::E(a), Val::E(b)])))
 }
 
@@ -699,6 +745,23 @@ mod tests {
                 .mul(vec![c.integer(2), c.subs(&integrand, &x, &t).unwrap(), dt])
                 .unwrap();
             close(&new, &u, &format!("{u}"));
+        }
+        for (u, expected) in [
+            ("sin(x)*atan(2*x)", None),
+            ("sin(2*x)*atan(x)", None),
+            ("sin(4*x+2)*atan(6*x+3)", Some(("1", "2"))),
+            ("sin(1-x)*atan(x-1)", Some(("-1", "1"))),
+        ] {
+            let u = parse(u);
+            let found = function_of_linear(&c, &u, &x).unwrap();
+            assert_eq!(found.is_some(), expected.is_some(), "{u}");
+            if let (Some(found), Some((a, b))) = (found, expected) {
+                let (a, b) = (parse(a), parse(b));
+                assert_eq!((item(&found, 1), item(&found, 2)), (a.clone(), b.clone()));
+                let base = c.add(vec![a, c.mul(vec![b, x.clone()]).unwrap()]).unwrap();
+                let new = c.subs(&item(&found, 0), &x, &base).unwrap();
+                close(&new, &u, &format!("{u}"));
+            }
         }
         let u = parse("x**2*asin(2*x+1)");
         let v = inverse_function_of_linear(&u, &x).unwrap();
