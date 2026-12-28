@@ -110,3 +110,17 @@ fn identities_keep_normalization_and_zero_division_checks() {
         assert!(SFrac::new(SPoly::zero(&ring), SPoly::zero(&ring)).is_err());
     }
 }
+
+#[test]
+fn fractions_past_the_work_limit_have_a_stand_in() {
+    let ring = PolyRing::new(vec![Gen(Arc::new(NamedGen("x".into())))], Dom::QQ);
+    let field = Dom::Frac(ring.clone());
+    let (x, one) = (SPoly::generator(&ring, 0), SPoly::one(&ring));
+    let over = |p: SPoly| Coef::Frac(Arc::new(SFrac::new(one.clone(), p).unwrap()));
+    let (a, b) = (over(x.clone()), over(x.add(&one)));
+    for operation in [Dom::add, Dom::sub, Dom::mul] {
+        // Any value will do: it isn't used.
+        let (_, used) = bela_par::work::limited(1, || operation(&field, &a, &b));
+        assert!(used.is_none());
+    }
+}

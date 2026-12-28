@@ -48,7 +48,7 @@ impl Dom {
             (Coef::Poly(a), Coef::Poly(b)) => pc(a.add(b)),
             (Coef::Ex(a), Coef::Ex(b)) if self.is_exraw() => ex(self.exb().raw_add(a, b)),
             (Coef::Ex(a), Coef::Ex(b)) => ex(self.exb().add(a, b)),
-            (Coef::Frac(a), Coef::Frac(b)) => fr(a.add(b)),
+            (Coef::Frac(a), Coef::Frac(b)) => self.fraction(a.add(b)),
             (Coef::GInt(a), Coef::GInt(b)) => gi(&a.0 + &b.0, &a.1 + &b.1),
             (Coef::GRat(a), Coef::GRat(b)) => {
                 gq(q_add(&a.0, &b.0, false), q_add(&a.1, &b.1, false))
@@ -81,7 +81,7 @@ impl Dom {
             (Coef::Poly(a), Coef::Poly(b)) => pc(a.sub(b)),
             (Coef::Ex(a), Coef::Ex(b)) if self.is_exraw() => ex(self.exb().raw_sub(a, b)),
             (Coef::Ex(a), Coef::Ex(b)) => ex(self.exb().sub(a, b)),
-            (Coef::Frac(a), Coef::Frac(b)) => fr(a.sub(b)),
+            (Coef::Frac(a), Coef::Frac(b)) => self.fraction(a.sub(b)),
             (Coef::GInt(a), Coef::GInt(b)) => gi(&a.0 - &b.0, &a.1 - &b.1),
             (Coef::GRat(a), Coef::GRat(b)) => gq(q_add(&a.0, &b.0, true), q_add(&a.1, &b.1, true)),
             (Coef::Real(a, _), Coef::Real(b, _)) => self.rr(fl::r_sub(a, b, self.prec())),
@@ -139,7 +139,7 @@ impl Dom {
             (Coef::Poly(a), Coef::Poly(b)) => pc(a.mul(b)),
             (Coef::Ex(a), Coef::Ex(b)) if self.is_exraw() => ex(self.exb().raw_mul(a, b)),
             (Coef::Ex(a), Coef::Ex(b)) => ex(self.exb().mul(a, b)),
-            (Coef::Frac(a), Coef::Frac(b)) => fr(a.mul(b)),
+            (Coef::Frac(a), Coef::Frac(b)) => self.fraction(a.mul(b)),
             (Coef::GInt(a), Coef::GInt(b)) => Coef::GInt(Box::new(gs::gi_mul(a, b))),
             (Coef::GRat(a), Coef::GRat(b)) => Coef::GRat(Box::new(gs::gr_mul(a, b))),
             (Coef::Real(a, _), Coef::Real(b, _)) => self.rr(fl::r_mul(a, b, self.prec())),

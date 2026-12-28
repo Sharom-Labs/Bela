@@ -30,6 +30,12 @@ pub(crate) fn nonzero_division<T: Default>(result: PResult<T>) -> T {
 }
 
 impl Dom {
+    /// The result of an operation on fractions, whose common factor may take
+    /// more than the work limit.
+    pub(super) fn fraction(&self, result: PResult<SFrac>) -> Coef {
+        or_stopped(result.map(fc), || self.one())
+    }
+
     /// `K.exquo(a, b)`: the exact quotient.
     pub fn exquo(&self, a: &Coef, b: &Coef) -> PResult<Coef> {
         within_work()?;
@@ -295,7 +301,7 @@ impl Dom {
                     .numer
                     .lcm(&b.numer)
                     .and_then(|p| Ok((p, a.denom.gcd(&b.denom)?)));
-                or_stopped(parts.map(|(p, q)| fr(SFrac::new(p, q))), || self.one())
+                self.fraction(parts.and_then(|(p, q)| SFrac::new(p, q)))
             }
             _ => panic!("mixed domain elements"),
         }

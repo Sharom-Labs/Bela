@@ -258,10 +258,6 @@ fn fc(f: SFrac) -> Coef {
     Coef::Frac(Arc::new(f))
 }
 
-fn fr(r: PResult<SFrac>) -> Coef {
-    fc(r.expect("rational function arithmetic"))
-}
-
 fn ex(e: ExElem) -> Coef {
     Coef::Ex(e)
 }
@@ -465,7 +461,7 @@ impl Dom {
             Dom::QQ => Coef::Rat(BigRational::from_integer(n)),
             Dom::Poly(r) => pc(SPoly::ground(r, r.dom.from_int(n))),
             Dom::EX(d) => ex(d.0.int_elem(&n)),
-            Dom::Frac(r) => fr(SFrac::ground(r, r.dom.from_int(n))),
+            Dom::Frac(r) => self.fraction(SFrac::ground(r, r.dom.from_int(n))),
             Dom::ZZ_I => gi(n, BigInt::zero()),
             Dom::QQ_I => gq(BigRational::from_integer(n), BigRational::zero()),
             Dom::RR(p) => self.rr(fl::r_int(&n, *p)),

@@ -91,14 +91,18 @@ const SPECIAL: u64 = 1_500_000;
 /// bound uses gigabytes in the same time.
 pub(crate) const OTHERS: u64 = 60_000_000;
 
-/// Run `f` with at most `limit` work; `None` when that was not enough.
+/// Run `f` with at most `limit` work; `None` when that was not enough. The
+/// values that stand in for what was not computed can contradict each other, so
+/// a panic after the limit is the same.
 pub(crate) fn within<T>(limit: u64, f: impl FnOnce() -> T) -> Option<T> {
-    let (result, used) = bela_par::work::limited(limit, f);
+    let f = std::panic::AssertUnwindSafe(f);
+    let (result, used) = bela_par::work::limited(limit, || std::panic::catch_unwind(f));
     if used.is_none() {
         // Errors deferred by what was stopped.
         let _ = crate::build::take_pending_error();
+        return None;
     }
-    used.map(|_| result)
+    Some(result.unwrap_or_else(|panic| std::panic::resume_unwind(panic)))
 }
 
 /// The largest integrand given to the rules.
