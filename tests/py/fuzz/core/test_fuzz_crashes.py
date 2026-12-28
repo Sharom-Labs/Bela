@@ -481,7 +481,15 @@ REVIEWED = {
         "Add(sin(Ei(Integer(18446744073709551617))), Integer(1))",
     ),
     # 1.0**w is 1.0 for every finite w.
-    "integrate(Float('1.0')**exp(x),x)": ("ERR AttributeError", "Symbol('x')"),
+    "integrate(Float('1.0')**exp(x),x)": (
+        "ERR AttributeError",
+        "Mul(Pow(Float('1.0', precision=53), exp(Symbol('x'))), Symbol('x'))",
+    ),
+    # A constant below every hardware number, with its own wide exponent.
+    "integrate(erfc(Float('2.0e10',5))/x,x)": (
+        "ERR OverflowError",
+        "Mul(Float('1.667888e-173718041803217690263', precision=20), log(Symbol('x')))",
+    ),
     "integrate(Float('1.0')**((-1)**Rational(3,2))**x+y,x)": (
         "ERR AttributeError",
         "Mul(Symbol('x'), Add(Symbol('y'), Integer(1)))",

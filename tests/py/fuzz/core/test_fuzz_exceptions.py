@@ -400,20 +400,32 @@ LEFT_UNEVALUATED = (
     "integrate(root(x,x-sqrt(2)),x)",
     "integrate(log(-1-(Symbol('p',positive=True)*Float('1e-20',30)*x),tan(x)),x)",
     "integrate((Float('3.14159')+10*rf(x,x))**(1/log(2)),x)",
+    (
+        "integrate(Piecewise((-(Rational(1,2)**Symbol('p',positive=True))*E*(Symbol('y')+x)"
+        "*Abs(x)**(2**64+1),Lt(16,100)),(12+x**Symbol('y')+x*Float('3.14159'),True)),x)"
+    ),
 )
 
 
 def assert_left_unevaluated(f, x, actual):
-    """`actual` is the integral of `f`, perhaps with a constant in front."""
+    """`actual` is the integral of `f`, perhaps split into terms with constants."""
     # Perhaps with the knowledge that no elementary function solves it.
     actual = actual.replace("NonElementaryIntegral", "Integral")
     if actual == sympy_bela.srepr(sympy_bela.Integral(f, x)):
         return
-    factor, integral = eval(actual, vars(sympy_bela).copy()).as_independent(x)
-    assert isinstance(integral, sympy_bela.Integral)
-    assert integral.variables == [x] and not integral.limits[0][1:]
+    answer = eval(actual, vars(sympy_bela).copy())
+    integrals = answer.atoms(sympy_bela.Integral)
+    assert integrals
+    assert all(i.variables == [x] and not i.limits[0][1:] for i in integrals)
+    # Nothing but integrals depends on x.
+    rest = answer.xreplace({i: sympy_bela.Dummy() for i in integrals})
+    assert not rest.has(x)
+    ratio = answer.diff(x) / f
+    values = {
+        s: sympy_bela.Rational(5 + k, 4) for k, s in enumerate(ratio.free_symbols - {x})
+    }
     for point in (0.7, 1.9, 3.4):
-        value = sympy_bela.N((factor * integral.function / f).subs(x, point))
+        value = sympy_bela.N(ratio.subs(values).subs(x, point))
         assert abs(value - 1) < 1e-12
 
 

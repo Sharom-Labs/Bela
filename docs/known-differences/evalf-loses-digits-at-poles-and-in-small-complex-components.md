@@ -107,3 +107,18 @@ constant (the magnitude of the *inner* exponent's binary exponent).
 SymPy's eager computation raises `OverflowError`. Bela keeps the outer
 function symbolic beyond its existing work budget; it does not turn the
 finite value into `oo` or pretend it has a Float payload.
+
+## A comparison that needs more than a hundred digits
+
+```python
+from sympy import S, cos, sin
+
+one = cos(2)**2 + sin(2)**2
+print(one - 1/S(10**120) < 1)
+```
+
+SymPy leaves this unevaluated: the digits that `evalf` takes don't show the
+difference, and its test `test_round` expects that. Bela encloses both sides
+at rising precision and returns `True`, and `False` for `one + 1/S(10**120) < 1`.
+Where the enclosures don't separate within the limit of bits, as with
+`10**2000`, or for `one < 1`, the comparison stays unevaluated.
