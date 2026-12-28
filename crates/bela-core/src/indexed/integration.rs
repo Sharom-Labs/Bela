@@ -3,7 +3,7 @@
 use super::{Kind, kind};
 use crate::assume::Fact;
 use crate::hash::{ExprMap, ExprSet};
-use crate::{Expr, Result};
+use crate::{Compound, Expr, Node, Result};
 
 pub fn contains(e: &Expr) -> bool {
     crate::traverse::post_order(std::slice::from_ref(e))
@@ -46,7 +46,7 @@ pub fn independent_free(f: &Expr, variables: &[Expr]) -> ExprSet {
 pub fn limits_doit(e: &Expr, deep: bool) -> Result<Option<Expr>> {
     if !matches!(
         e.node(),
-        crate::Node::Compound(crate::Compound::Sum | crate::Compound::Product, _)
+        Node::Compound(Compound::Sum | Compound::Product, _)
     ) {
         return Ok(None);
     }
@@ -72,15 +72,24 @@ pub fn limits_doit(e: &Expr, deep: bool) -> Result<Option<Expr>> {
 /// `e` with a plain integer dummy for each `Idx` that is a parameter of it,
 /// and the map back; `None` without one. An `Idx` holds a symbol and a range,
 /// which the algorithms for symbols would look into. An `Indexed` element is
-/// one parameter as a whole. What depends on a variable bound in `e` stays.
+/// one parameter as a whole. What depends on a variable bound in `e`, or on one
+/// of an integral, stays; the variable of an indefinite integral itself doesn't.
 pub fn without_index_parameters(e: &Expr) -> Option<(Expr, ExprMap<Expr>)> {
     let nodes = crate::traverse::post_order(std::slice::from_ref(e));
     if !nodes.iter().any(|n| kind(n) == Some(Kind::Idx)) {
         return None;
     }
-    let mut bound = vec![];
+    let (mut bound, mut variables) = (vec![], vec![]);
     for n in &nodes {
         bound.extend(crate::build::binder::bound_names(n).ok()?);
+        // The variable of an indefinite integral is free in it.
+        if let Node::Compound(Compound::Integral, a) = n.node() {
+            variables.extend(
+                a[1..]
+                    .iter()
+                    .filter_map(|limit| limit.args().first().cloned()),
+            );
+        }
     }
     let c = e.context();
     let (mut map, mut back) = (ExprMap::default(), ExprMap::default());
@@ -96,10 +105,17 @@ pub fn without_index_parameters(e: &Expr) -> Option<(Expr, ExprMap<Expr>)> {
                 }
                 facts
             }
-            Some(Kind::Indexed) => vec![],
+            Some(Kind::Indexed) => Fact::ALL
+                .iter()
+                .filter_map(|&fact| crate::assume::ask(&n, fact).map(|value| (fact, value)))
+                .collect(),
             _ => continue,
         };
-        if bound.iter().any(|x| crate::traverse::has(&n, x)) {
+        if bound.iter().any(|x| crate::traverse::has(&n, x))
+            || variables
+                .iter()
+                .any(|x| n != *x && crate::traverse::has(&n, x))
+        {
             continue;
         }
         let name = match kind(&n) {
@@ -127,7 +143,7 @@ fn restore(e: &Expr, map: &ExprMap<Expr>) -> Result<Expr> {
             v.clone()
         } else {
             let args = n.args().iter().map(|a| memo[a].clone()).collect();
-            if matches!(n.node(), crate::Node::Compound(crate::Compound::Order, _)) {
+            if matches!(n.node(), Node::Compound(Compound::Order, _)) {
                 c.rebuild_raw(n.node(), args)
             } else {
                 c.rebuild(n.node(), args)?

@@ -33,3 +33,23 @@ def test_indexed_coefficients_and_sums_over_an_index():
     total = s.integrate(s.Sum(B[i] * x, (i, 0, 2)), (x, 0, 2)).doit()
     assert total == 2 * (B[0] + B[1] + B[2])
     assert s.integrate(B[n] ** 2, B[n]) == B[n] ** 3 / 3
+
+
+def test_an_element_that_depends_on_the_variable_is_no_parameter():
+    n, A = s.Idx("n"), s.IndexedBase("A")
+    assert s.integrate(A[x] * n, x) == n * s.Integral(A[x], x)
+    assert s.integrate(A[x, n] * x, x) == s.Integral(x * A[x, n], x)
+    assert s.integrate(A[n] * x, x) == x**2 * A[n] / 2
+    for f in (A[x] + n, A[n + x], A[x] * A[n], A[x] * s.exp(n * x)):
+        assert s.integrate(f, x).has(s.Integral)
+
+
+def test_the_assumptions_of_an_element_are_kept():
+    n, C = s.Idx("n"), s.IndexedBase("C", positive=True)
+    assert s.integrate(abs(x - C[n]), (x, 0, 2 * C[n])) == C[n] ** 2
+
+
+def test_an_index_as_the_variable():
+    n, A = s.Idx("n"), s.IndexedBase("A")
+    assert s.integrate(n * x, n) == n**2 * x / 2
+    assert s.integrate(A[n] * x, n) == x * s.Integral(A[n], n)
