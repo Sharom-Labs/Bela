@@ -57,6 +57,26 @@ thread_local! {
     /// Whether the other methods are running because the rules had no answer
     /// good enough: their own subintegrals keep to the same methods.
     pub(crate) static SUSPENDED: Cell<bool> = const { Cell::new(false) };
+    /// Whether their answer is only for comparison with one by the rules.
+    static COMPARED: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Run `f` for an answer to compare.
+fn compared<T>(f: impl FnOnce() -> T) -> T {
+    struct Restore(bool);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            COMPARED.set(self.0);
+        }
+    }
+    let _restore = Restore(COMPARED.replace(true));
+    f()
+}
+
+/// Whether the rules have an answer already, so that one known to be wrong on
+/// some branch isn't worth a repair.
+pub(crate) fn is_compared() -> bool {
+    COMPARED.get()
 }
 
 /// Run `f` without rule-based integration. Everything that takes limits of an
@@ -123,7 +143,7 @@ pub(crate) fn integrate_first(
         let answer = match attempt(c, exact, x, verify::antiderivative_by_rules) {
             Attempt::Answer(e) => Some(Ok(e)),
             Attempt::Candidate(rules, open, longer) => {
-                let methods = || suspended(|| others(exact));
+                let methods = || compared(|| suspended(|| others(exact)));
                 let chosen = choose::choose(c, exact, x, rules.clone(), open, methods);
                 Some(chosen.map(|e| match longer {
                     Some(longer) if e != rules => {
@@ -234,6 +254,16 @@ pub(crate) fn applies(f: &Expr, x: &Expr) -> bool {
         && has(f, x)
         && !answered_at_once(f, x)
         && supported(f, INTEGRAND_NODES)
+        && !without_rules(f, x)
+}
+
+/// Whether `f` has a zeta function of `x` itself: the rules know it in its
+/// second argument only, and try all they have on every part of `f`.
+fn without_rules(f: &Expr, x: &Expr) -> bool {
+    super::has_node(
+        f,
+        |n| matches!(n.node(), Node::Func(Func::Zeta, a) if has(&a[0], x)),
+    )
 }
 
 enum Attempt {

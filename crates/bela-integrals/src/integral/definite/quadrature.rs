@@ -194,7 +194,7 @@ fn without_cancellation(c: &Context, f: &Expr, t: &Expr) -> Expr {
 /// The integral of `f` over `a < x < b`, with every symbol but `x` replaced
 /// by numbers before, and that of its absolute value. `None` unless it converges
 /// absolutely and fast.
-pub(super) fn integral(
+pub(in crate::integral) fn integral(
     c: &Context,
     f: &Expr,
     x: &Expr,

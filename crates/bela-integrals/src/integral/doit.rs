@@ -1104,8 +1104,14 @@ fn settled(
         && !is_piecewise(value)
         // Asked for without the conditions it needs.
         || search.h.conds == Conds::None
-        || !super::settle::is_wrong(c, f, limit, value)?
     {
+        return Ok(None);
+    }
+    let unevaluated = || c.limits_new_(search.kind, f, vec![limit.clone()], 1);
+    if let Some(right) = super::settle::beside_infinity(c, f, limit, value, search.hints)? {
+        return right.map_or_else(unevaluated, Ok).map(Some);
+    }
+    if !super::settle::is_wrong(c, f, limit, value)? {
         return Ok(None);
     }
     if search.default_indefinite_search
@@ -1113,8 +1119,7 @@ fn settled(
     {
         return Ok(Some(value));
     }
-    c.limits_new_(search.kind, f, vec![limit.clone()], 1)
-        .map(Some)
+    unevaluated().map(Some)
 }
 
 /// The integrations in turn, each by an antiderivative or the Meijer G

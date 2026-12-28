@@ -9,7 +9,7 @@ use crate::prelude::*;
 
 use crate::assume::{Fact, facts};
 use crate::error::Result;
-use crate::expr::{Compound, Context, Expr, Node};
+use crate::expr::{Compound, Context, Expr, Node, Special};
 use crate::hash::ExprMap;
 use crate::integration::{Singular, singular_points};
 use crate::is_integral;
@@ -17,6 +17,7 @@ use crate::traverse::post_order;
 
 use super::IntegralHints;
 use super::definite::check::{Verdict, always_right, verdict};
+use super::definite::{number, quadrature};
 
 /// At most so many points inside of the range are taken apart.
 const POINTS: usize = 4;
@@ -27,6 +28,66 @@ pub(super) fn is_wrong(c: &Context, f: &Expr, limit: &Expr, value: &Expr) -> Res
         return Ok(false);
     };
     Ok(verdict(c, f, x, (a, b), value)? == Verdict::Wrong)
+}
+
+/// For an infinite real `value` of an integral of a complex function, the right
+/// one if its finite imaginary part is wrong: a limit of `log(x - I)` at `-oo`
+/// has lost it. `None` where nothing is wrong, and the integral itself in the
+/// inner `Option` where the right part isn't known.
+pub(super) fn beside_infinity(
+    c: &Context,
+    f: &Expr,
+    limit: &Expr,
+    value: &Expr,
+    hints: &IntegralHints,
+) -> Result<Option<Option<Expr>>> {
+    let infinite = |e: &&Expr| {
+        matches!(
+            e.node(),
+            Node::Special(Special::Infinity | Special::NegativeInfinity)
+        )
+    };
+    let terms = match value.node() {
+        Node::Add(terms) => &terms[..],
+        _ => std::slice::from_ref(value),
+    };
+    let ([x, a, b], Some(term)) = (limit.args(), terms.iter().find(infinite)) else {
+        return Ok(None);
+    };
+    let real = |e: &Expr| facts(e).extended_real() == Some(true);
+    if !real(a) || !real(b) || c.free_symbols(f).iter().any(|s| s != x) {
+        return Ok(None);
+    }
+    let line = c.dummy(None, &[(Fact::Real, true)], None)?;
+    let on_line = c.xreplace1(f, x, &line);
+    if !crate::has_node(&on_line, |n| *n == c.imaginary_unit()) {
+        return Ok(None);
+    }
+    let Some((_, part)) = c.as_real_imag(&on_line, true, None) else {
+        return Ok(None);
+    };
+    let rest = c.add_(terms.iter().filter(|t| *t != term).cloned().collect());
+    let Some(given) = number(c, &rest) else {
+        return Ok(None);
+    };
+    let differs = |im: f64| -> Option<bool> {
+        let (low, high, sign) = match c.is_lt(a, b)? {
+            true => (a, b, 1.0),
+            false => (b, a, -1.0),
+        };
+        let (sum, size) = quadrature::integral(c, &part, &line, low, high)?;
+        Some((sum.re * sign - im).abs() > 1e-6 * size.max(1.0))
+    };
+    if differs(given.im) != Some(true) {
+        return Ok(None);
+    }
+    let right = integral(c, &part, &line, (a, b), hints)?.filter(|right| {
+        number(c, right).is_some_and(|z| z.im == 0.0 && differs(z.re) == Some(false))
+    });
+    Ok(Some(right.map(|right| {
+        let right = c.mul_(vec![c.imaginary_unit(), right]);
+        c.add_(vec![term.clone(), right])
+    })))
 }
 
 /// The integral in another way, where the usual one gave a wrong value.

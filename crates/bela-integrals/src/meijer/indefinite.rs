@@ -342,6 +342,12 @@ impl MeijerIndefiniteContextInternal for crate::Context {
                 None => match verdict {
                     super::branch_check::Verdict::Flawed(res) => res,
                     _ if let Some(res) = reflected(self, f, x)? => return Ok(Some(res)),
+                    super::branch_check::Verdict::WrongKept(_)
+                        if crate::rule_based::is_compared() =>
+                    {
+                        super::branch_check::note_declined();
+                        return Ok(None);
+                    }
                     super::branch_check::Verdict::WrongKept(res)
                         if let Some(even) = by_absolute_value(self, f, x, &res)? =>
                     {

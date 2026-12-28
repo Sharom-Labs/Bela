@@ -13,7 +13,7 @@ mod beta;
 pub(crate) mod check;
 mod exponentials;
 mod mellin;
-mod quadrature;
+pub(super) mod quadrature;
 mod reflection;
 
 #[allow(unused_imports)]
@@ -541,7 +541,7 @@ fn by_primitive(c: &Context, f: &Expr, x: &Expr, a: &Expr, b: &Expr) -> Result<O
     }))
 }
 
-fn number(c: &Context, e: &Expr) -> Option<num_complex::Complex64> {
+pub(super) fn number(c: &Context, e: &Expr) -> Option<num_complex::Complex64> {
     let z = crate::numeric::complex_value_evalf_bounded(c, e, 64);
     let failed = crate::build::take_pending_error().is_some();
     z.filter(|z| !failed && z.re.is_finite() && z.im.is_finite())
