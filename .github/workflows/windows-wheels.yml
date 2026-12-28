@@ -1,6 +1,7 @@
 name: Windows release wheels
 
 # This release job uses hosted Windows minutes; an operator must start it.
+# windows-tests.yml then runs SymPy's tests on the wheels that this one uploads.
 on:
   workflow_dispatch:
     inputs:
@@ -68,12 +69,3 @@ jobs:
           name: bela-win-amd64-wheel-${{ matrix.abi }}
           path: dist/*.whl
           if-no-files-found: error
-      - name: Run the pinned SymPy guard on the installed abi3 wheel
-        if: matrix.abi == 'abi3'
-        timeout-minutes: 60
-        run: |
-          $PSNativeCommandUseErrorActionPreference = $true
-          $wheel = @(Get-ChildItem dist -Filter 'sympy_bela-*-cp312-abi3-win_amd64.whl')
-          if ($wheel.Count -ne 1) { throw 'Expected one bela Windows abi3 wheel' }
-          uv pip install --no-deps --python .venv/Scripts/python.exe ($wheel[0].FullName)
-          uv run --no-sync python just/testing/test_python.py --reference-mode=live --prestart-guards=suite -n 2 tests/py/guards/test_sympy_suite.py
