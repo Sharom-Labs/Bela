@@ -6,8 +6,8 @@ use crate::prelude::*;
 use crate::decimals::KEPT;
 use crate::integral::exceptional;
 use crate::integration::{is_density, set_density};
-use crate::rule_based::SUSPENDED;
 use crate::rule_based::special_cases::NESTED;
+use crate::rule_based::{COMPARED, SUSPENDED};
 
 /// Register the integration subsystem with the kernel: `Integral.doit`
 /// (`bela_core::integration::doit`) and the memos `clear_cache` empties.
@@ -32,6 +32,7 @@ pub fn install() {
 struct Methods {
     keeps_floats: bool,
     rules_suspended: bool,
+    only_compared: bool,
     special_cases: usize,
     single_values_suspended: bool,
     density: bool,
@@ -42,6 +43,7 @@ impl Methods {
         Methods {
             keeps_floats: KEPT.get(),
             rules_suspended: SUSPENDED.get(),
+            only_compared: COMPARED.get(),
             special_cases: NESTED.get(),
             single_values_suspended: exceptional::SUSPENDED.get(),
             density: is_density(),
@@ -51,6 +53,7 @@ impl Methods {
     fn set(&self) {
         KEPT.set(self.keeps_floats);
         SUSPENDED.set(self.rules_suspended);
+        COMPARED.set(self.only_compared);
         NESTED.set(self.special_cases);
         exceptional::SUSPENDED.set(self.single_values_suspended);
         set_density(self.density);
@@ -80,6 +83,7 @@ mod tests {
     fn another_thread_follows_the_methods_of_the_caller() {
         KEPT.set(true);
         SUSPENDED.set(true);
+        COMPARED.set(true);
         NESTED.set(2);
         set_density(true);
         let methods = Methods::current();
@@ -87,14 +91,15 @@ mod tests {
             scope.spawn(|| {
                 let guard = methods.install();
                 assert!(KEPT.get() && SUSPENDED.get() && NESTED.get() == 2);
-                assert!(is_density());
+                assert!(COMPARED.get() && is_density());
                 drop(guard);
                 assert!(!KEPT.get() && !SUSPENDED.get() && NESTED.get() == 0);
-                assert!(!is_density());
+                assert!(!COMPARED.get() && !is_density());
             });
         });
         KEPT.set(false);
         SUSPENDED.set(false);
+        COMPARED.set(false);
         NESTED.set(0);
         set_density(false);
     }

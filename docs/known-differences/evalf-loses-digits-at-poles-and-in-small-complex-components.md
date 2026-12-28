@@ -122,3 +122,15 @@ difference, and its test `test_round` expects that. Bela encloses both sides
 at rising precision and returns `True`, and `False` for `one + 1/S(10**120) < 1`.
 Where the enclosures don't separate within the limit of bits, as with
 `10**2000`, or for `one < 1`, the comparison stays unevaluated.
+
+## A floor just below an integer
+
+```python
+from sympy import exp, floor, log
+
+print(floor(log(8)/log(2) - exp(-1000), evaluate=False).evalf())
+```
+
+SymPy prints 3, and its test `test_evalf_integer_parts` expects that. The
+number is `3 - 5.1e-435`, so its floor is 2. Bela follows such a difference
+until its sign shows, up to 4,096 bits.

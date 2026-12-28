@@ -58,7 +58,7 @@ thread_local! {
     /// good enough: their own subintegrals keep to the same methods.
     pub(crate) static SUSPENDED: Cell<bool> = const { Cell::new(false) };
     /// Whether their answer is only for comparison with one by the rules.
-    static COMPARED: Cell<bool> = const { Cell::new(false) };
+    pub(crate) static COMPARED: Cell<bool> = const { Cell::new(false) };
 }
 
 /// Run `f` for an answer to compare.
