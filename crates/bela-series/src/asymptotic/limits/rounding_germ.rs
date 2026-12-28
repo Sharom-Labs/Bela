@@ -4,7 +4,9 @@
 use super::*;
 use crate::hash::ExprMap;
 
+mod passes_zero;
 mod squeeze;
+pub(super) use passes_zero::is_unfounded;
 pub(super) use squeeze::squeezed;
 
 /// The largest argument of a rounding function whose germ is examined.
@@ -125,18 +127,6 @@ impl Side<'_> {
     }
     fn germ(&self, node: &Expr) -> Result<Germ> {
         let Side { c, x, .. } = *self;
-        if let Node::Pow([base, power]) = node.node()
-            && has(power, x)
-            && jumps(base, x)
-            && !self.is_above_zero(base)?
-            && self.tends_to(base)?.is_none()
-            && self
-                .tends_to(power)?
-                .is_some_and(|v| finite(&v) == Some(true))
-        {
-            // The base may be zero again and again.
-            return Ok(Germ::Undecided);
-        }
         let Node::Func(f, args) = node.node() else {
             return Ok(Germ::Other);
         };

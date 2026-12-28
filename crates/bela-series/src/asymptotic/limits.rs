@@ -787,35 +787,44 @@ impl AsymptoticLimitsContextInternal for crate::Context {
     }
     fn limit_doit_(&self, l: &Expr, deep: bool) -> Result<Expr> {
         let value = self.limit_value(l, deep);
-        let undefined = match &value {
-            Ok(v) if is_nan(v) => true,
-            Ok(v) => crate::traverse::any_post_order(std::slice::from_ref(v), |n| {
-                matches!(n.node(), Node::Func(f, args) if *f != Func::Piecewise
-                    && args.iter().any(|a| has_special(a, Special::ComplexInfinity)))
-            }),
-            Err(_) => false,
-        };
         let a = l.args();
-        let open = match &value {
-            Ok(v) => {
-                undefined || v == l || {
-                    // `oo*sign(AccumBounds(1, 2))`
-                    crate::traverse::any_post_order(std::slice::from_ref(v), |n| {
-                        matches!(n.node(), Node::Func(Func::Sign, args)
-                        if crate::calculus::accumbounds::is_accum(&args[0]))
-                    })
-                }
-            }
-            Err(err) => matches!(exc(err), Exc::NotImpl),
+        let dir = match a[3].node() {
+            Node::Symbol(s) => s.name(),
+            _ => "+",
         };
-        if !open || has_illegal(&a[0]) {
+        let any = |v: &Expr, test: &dyn Fn(&Expr) -> bool| {
+            crate::traverse::any_post_order(std::slice::from_ref(v), test)
+        };
+        let unfounded = |v| rounding_germ::is_unfounded(self, v, &a[0], &a[1], &a[2], dir);
+        let (undefined, open) = match &value {
+            Ok(v) if v == l => (false, true),
+            Ok(v) => {
+                let undefined = is_nan(v)
+                    || any(v, &|n| {
+                        matches!(n.node(), Node::Func(f, args) if *f != Func::Piecewise
+                            && args.iter().any(|a| has_special(a, Special::ComplexInfinity)))
+                    })
+                    || unfounded(Some(v))?;
+                // `oo*sign(AccumBounds(1, 2))`
+                let open = undefined
+                    || any(v, &|n| {
+                        matches!(n.node(), Node::Func(Func::Sign, args)
+                            if crate::calculus::accumbounds::is_accum(&args[0]))
+                    });
+                (undefined, open)
+            }
+            Err(err) if matches!(exc(err), Exc::NotImpl) => (unfounded(None)?, true),
+            Err(_) => (false, false),
+        };
+        if !open {
             return value;
         }
-        let dir = match a[3].node() {
-            Node::Symbol(s) => s.name().to_string(),
-            _ => "+".to_string(),
-        };
-        match rounding_germ::squeezed(self, &a[0], &a[1], &a[2], &dir)? {
+        let unknown = [Special::NaN, Special::ComplexInfinity];
+        if unknown.iter().any(|s| has_special(&a[2], *s)) || has_illegal(&a[0]) {
+            // An undefined point or expression.
+            return value;
+        }
+        match rounding_germ::squeezed(self, &a[0], &a[1], &a[2], dir)? {
             Some(squeezed) => Ok(squeezed),
             None if undefined => Ok(l.clone()),
             None => value,

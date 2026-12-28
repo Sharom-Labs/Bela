@@ -4,7 +4,7 @@ import pytest
 
 from sympy_bela.sympy import (
     Abs, E, Heaviside, Limit, Mod, Piecewise, Rational, Symbol, acot, atan, ceiling, cos, exp,
-    floor, frac, gamma, limit, log, oo, pi, sign, sin, sqrt, zeta)
+    floor, frac, gamma, limit, log, nan, oo, pi, sign, sin, sqrt, zeta)
 from sympy_bela.calculus.accumulationbounds import AccumBounds
 
 x = Symbol("x")
@@ -89,3 +89,17 @@ def test_limits_that_stay_open():
 def test_argument_that_is_constant_but_not_written_so():
     assert limit(cos(floor((x - 2)/(2 - x))), x, oo) == cos(1)
     assert limit(floor(x) + Heaviside(sin(x)), x, oo) == oo
+
+
+def test_bounds_of_powers_that_pass_zero():
+    unit, wave = frac(x)**(1/x), (cos(x) + 1)**x
+    assert limit(unit, x, oo) == AccumBounds(0, 1)
+    assert limit(2*unit + 1, x, oo) == AccumBounds(1, 3)
+    assert limit(wave, x, oo) == limit(((sin(x) + 1)/2)**x, x, oo) == AccumBounds(0, oo)
+    assert limit(2**(-x)*(sin(x) + 1)**x, x, oo) == AccumBounds(0, oo)
+    assert limit(frac(3*sin(1/x))**floor(x), x, 0) == 1
+    assert limit(log(sin(x) + 1), x, oo) == AccumBounds(-oo, log(2))
+    for e, at in [(wave + x, oo), (2*wave + 1, oo), (ceiling(sin(1/x))**x, 0),
+                  (log(cos(1/x)) + 1/x, 0), ((sin(1/x) - 1)**cos(1/x)/x, 0)]:
+        assert isinstance(limit(e, x, at), Limit)
+    assert limit(x, x, nan) is nan

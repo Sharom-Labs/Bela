@@ -20,7 +20,7 @@ pub(in crate::asymptotic::limits) fn squeezed(
     let found = replace(c, e, x, at, dir).and_then(|found| match found {
         // The jumps that are decided may be what shrinks or grows.
         Replaced::Partly(part) if part != *e => side.tends_to(&part),
-        _ => side.squeezed(e),
+        Replaced::Partly(part) | Replaced::All(part) => side.squeezed(&part),
     });
     match found {
         Err(err) if crate::recursion::is_recursion_error(&err) => Err(err),
@@ -257,7 +257,7 @@ impl Side<'_> {
         })
     }
     /// Rational bounds of a real function next to the point.
-    fn range(&self, e: &Expr) -> Result<Option<(BigRational, BigRational)>> {
+    pub(super) fn range(&self, e: &Expr) -> Result<Option<(BigRational, BigRational)>> {
         use Func::*;
         let (zero, one) = (BigRational::zero(), BigRational::one());
         if let Some(n) = e.as_number() {
