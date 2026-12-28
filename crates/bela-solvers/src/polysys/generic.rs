@@ -94,7 +94,15 @@ impl PolysysGenericContext for crate::Context {
         } else {
             polys
         };
-        let r = match self.solve_reduced_system(polys, gens, true, strict) {
+        // Radicals may not express every solution. Unless they are asked for,
+        // the others are `CRootOf`s; none is left out without a word.
+        let r = match self.solve_reduced_system(polys, gens, true, true) {
+            Err(e) if !strict && super::algebraic::is_unsolvable_factor(&e) => {
+                super::algebraic::solutions(self, polys).map(Some)
+            }
+            r => r,
+        };
+        let r = match r {
             Err(Error::Polynomial(m)) if m.starts_with("CoercionFailed") => {
                 return Err(Error::NotImplemented(String::new()));
             }

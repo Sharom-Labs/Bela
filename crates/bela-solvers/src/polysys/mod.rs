@@ -15,6 +15,7 @@ use bela_polytools::prelude::RootsResultsContext as _;
 #[allow(unused_imports)]
 use bela_polytools::prelude::*;
 
+pub(crate) mod algebraic;
 pub mod factor_system;
 pub mod generic;
 pub mod triangulated;
@@ -120,13 +121,19 @@ impl PolysysContext for crate::Context {
         }
         let pe = self.poly_as_expr(p);
         let pp = self.poly_new(&pe, std::slice::from_ref(x), None)?;
-        let p_roots: Vec<Expr> = self
-            .roots_keys(&pp, false)?
-            .into_iter()
-            .map(|r| self.rcollect(&r, y))
-            .collect::<Result<_>>()?;
         let q = self.poly_ltrim(q, 1)?;
-        let q_roots = self.roots_keys(&q, false)?;
+        // Without radicals for every root the general solver goes on.
+        let all_roots = |f: &Poly| match self.roots_keys(f, true) {
+            Err(e) if algebraic::is_unsolvable_factor(&e) => Ok(None),
+            r => r.map(Some),
+        };
+        let (Some(p_roots), Some(q_roots)) = (all_roots(&pp)?, all_roots(&q)?) else {
+            return Ok(None);
+        };
+        let p_roots: Vec<Expr> = p_roots
+            .iter()
+            .map(|r| self.rcollect(r, y))
+            .collect::<Result<_>>()?;
         let mut sols = vec![];
         for qr in &q_roots {
             for pr in &p_roots {
