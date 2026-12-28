@@ -215,6 +215,10 @@ impl RootofEvalfContextInternal for crate::Context {
         Ok((key, i))
     }
     fn crootof_set_interval(&self, e: &Expr, interval: Interval) -> Result<()> {
+        if bela_par::work::stop() {
+            // Computed with stand-in values; the one in the cache is right.
+            return Ok(());
+        }
         let (key, i) = self.rootof_key(e)?;
         let nreals = cache::reals_len(&key).unwrap_or(0);
         match interval {

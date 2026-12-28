@@ -8,7 +8,7 @@ use crate::prelude::*;
 
 use std::cmp::Ordering;
 
-use bela_polys::domain::{Coef, Dom};
+use bela_polys::domain::{Coef, Dom, PolyError};
 use bela_polys_roots::{self as ri, ComplexInterval, RealInterval};
 use num_bigint::BigInt;
 use num_traits::{Signed, Zero};
@@ -30,25 +30,33 @@ fn coefs(key: &Key) -> Vec<Coef> {
 }
 
 /// The isolating intervals of the real roots of the square-free `key`
-/// (`_get_reals_sqf`).
+/// (`_get_reals_sqf`). Only an empty list is stored here: the others are
+/// not yet disjoint and sorted, and would stay so if an interrupt or an error
+/// came before [`collate`] stores them. An index would mean another root.
 fn reals_sqf(key: &Key, use_cache: bool) -> Result<Vec<RealInterval>> {
     if use_cache && let Some(r) = cache::reals(key) {
         return Ok(r);
     }
     let r = ri::dup_isolate_real_roots_sqf_blackbox(&coefs(key), &Dom::ZZ, None, None, None, false)
         .map_err(poly_err)?;
-    cache::set_reals(key, r.clone());
+    finished()?;
+    if r.is_empty() {
+        cache::set_reals(key, vec![]);
+    }
     Ok(r)
 }
 
-/// `_get_complexes_sqf`.
+/// `_get_complexes_sqf`, stored as in [`reals_sqf`].
 fn complexes_sqf(key: &Key, use_cache: bool) -> Result<Vec<ComplexInterval>> {
     if use_cache && let Some(r) = cache::complexes(key) {
         return Ok(r);
     }
     let r = ri::dup_isolate_complex_roots_sqf_blackbox(&coefs(key), &Dom::ZZ, None, None, None)
         .map_err(poly_err)?;
-    cache::set_complexes(key, r.clone());
+    finished()?;
+    if r.is_empty() {
+        cache::set_complexes(key, vec![]);
+    }
     Ok(r)
 }
 
@@ -89,8 +97,21 @@ fn reals_sorted(mut reals: Vec<RealRoot>) -> Result<Vec<RealRoot>> {
         }
     }
     reals.sort_by_cached_key(|x| x.0.as_tuple());
+    finished()?;
     collate(&reals, cache::set_reals);
     Ok(reals)
+}
+
+/// Fail when the computation was stopped: arithmetic goes on with stand-in
+/// values then ([`bela_par::work::stop`]), which no cache may keep.
+fn finished() -> Result<()> {
+    bela_core::interrupt::check()?;
+    if bela_par::work::stop() {
+        return Err(poly_err(PolyError::NotImplemented(
+            "work limit reached".into(),
+        )));
+    }
+    Ok(())
 }
 
 /// Store each factor's intervals, in order (`cache[f] = [...]`).
@@ -282,6 +303,7 @@ impl RootofIndexContextInternal for crate::Context {
                 c.0 = c.0.refine().map_err(poly_err)?;
             }
         }
+        finished()?;
         collate(&complexes, cache::set_complexes);
         Ok(complexes)
     }

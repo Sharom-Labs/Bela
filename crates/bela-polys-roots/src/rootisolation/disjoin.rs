@@ -230,6 +230,10 @@ fn factor_zz(p: ZPoly) -> PResult<Factors> {
             .map(|(f, m)| (zpoly::from_coefs(&f), m))
             .collect(),
     );
+    if bela_par::work::stop() {
+        // Cut short: these may not be the factors.
+        return Ok(factors);
+    }
     CACHE.with(|c| {
         let mut c = c.borrow_mut();
         if c.len() >= 256 {

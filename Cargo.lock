@@ -1444,6 +1444,7 @@ dependencies = [
 name = "bela-polys-roots"
 version = "0.1.0"
 dependencies = [
+ "bela-par",
  "bela-polys",
  "bela-polys-factor",
  "num-bigint",
