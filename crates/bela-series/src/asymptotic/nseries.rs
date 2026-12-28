@@ -536,6 +536,18 @@ impl AsymptoticNseriesContext for crate::Context {
                 }
                 self.func_eval_nseries(e, *f, args, x, n, logx, cdir)
             }
+            // Away from zero, a function's series comes from its derivatives,
+            // which may be the class's own.
+            Node::Apply(h, a)
+                if h.base().is_some()
+                    && h.def().is_some_and(|d| {
+                        (0..a.len()).any(|i| d.fdiff(self, a, i).is_some())
+                            || d.eval_derivative(e, x).is_some()
+                    })
+                    && !matches!(&a[..], [one] if self.series_xreplace1(one, x, &self.zero())?.is_zero()) =>
+            {
+                self.asymptotic_function_eval_nseries(e, x, n, logx)
+            }
             // A subclass of a built-in function: its base's series.
             Node::Apply(h, a) if h.base().is_some() => {
                 let b = self.as_base(e).expect("a subclass of a built-in function");

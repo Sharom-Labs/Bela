@@ -40,6 +40,12 @@ def test_a_partial_derivative_of_the_class_enters_the_chain_rule():
     assert Untouched(x**2).diff(x) == 2 * x * s.cos(x**2)
 
 
+def test_a_series_away_from_zero_uses_the_own_derivative():
+    at_one = Scaled(x).series(x, 1, 2).removeO()
+    assert at_one == Scaled(1) + 9 * s.cos(1) * (x - 1)
+    assert Untouched(x).series(x, 1, 2).removeO() == Untouched(1) + (x - 1) * s.cos(1)
+
+
 def test_an_error_in_the_method_reaches_the_caller():
     class Broken(s.sin):
         def _eval_derivative(self, symbol):
