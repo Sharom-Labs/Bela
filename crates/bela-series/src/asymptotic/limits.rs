@@ -549,6 +549,8 @@ pub trait AsymptoticLimitsContextInternal {
     /// `Limit(e, z, z0, dir).doit()` (deep).
     fn limit_obj(&self, e: &Expr, z: &Expr, z0: &Expr, dir: Option<&str>) -> Result<Expr>;
     fn limit_doit_(&self, l: &Expr, deep: bool) -> Result<Expr>;
+    /// The same, where the rules can give `nan` for an undecided limit.
+    fn limit_value(&self, l: &Expr, deep: bool) -> Result<Expr>;
     /// `set_signs` of `Limit.doit`: `Abs`, `sign` and `arg` of an argument
     /// whose limit has a known sign are replaced.
     fn set_signs(&self, e: &Expr, z: &Expr, z0: &Expr, dir: &str) -> Result<Expr>;
@@ -599,7 +601,10 @@ impl AsymptoticLimitsContextInternal for crate::Context {
             } else {
                 self.asymptotic_limit(&a[0], z, z0, dir)?
             };
-            Ok(!has(&at, z) && finite(&at).is_none() && facts(&at).integer().is_none())
+            Ok(!has(&at, z)
+                && !has_illegal(&at)
+                && finite(&at).is_none()
+                && facts(&at).integer().is_none())
         };
         for term in self.make_add_args(e) {
             let (mut rest, mut found) = (vec![], false);
@@ -781,6 +786,42 @@ impl AsymptoticLimitsContextInternal for crate::Context {
         self.asymptotic_limit_doit(&l, true)
     }
     fn limit_doit_(&self, l: &Expr, deep: bool) -> Result<Expr> {
+        let value = self.limit_value(l, deep);
+        let undefined = match &value {
+            Ok(v) if is_nan(v) => true,
+            Ok(v) => crate::traverse::any_post_order(std::slice::from_ref(v), |n| {
+                matches!(n.node(), Node::Func(f, args) if *f != Func::Piecewise
+                    && args.iter().any(|a| has_special(a, Special::ComplexInfinity)))
+            }),
+            Err(_) => false,
+        };
+        let a = l.args();
+        let open = match &value {
+            Ok(v) => {
+                undefined || v == l || {
+                    // `oo*sign(AccumBounds(1, 2))`
+                    crate::traverse::any_post_order(std::slice::from_ref(v), |n| {
+                        matches!(n.node(), Node::Func(Func::Sign, args)
+                        if crate::calculus::accumbounds::is_accum(&args[0]))
+                    })
+                }
+            }
+            Err(err) => matches!(exc(err), Exc::NotImpl),
+        };
+        if !open || has_illegal(&a[0]) {
+            return value;
+        }
+        let dir = match a[3].node() {
+            Node::Symbol(s) => s.name().to_string(),
+            _ => "+".to_string(),
+        };
+        match rounding_germ::squeezed(self, &a[0], &a[1], &a[2], &dir)? {
+            Some(squeezed) => Ok(squeezed),
+            None if undefined => Ok(l.clone()),
+            None => value,
+        }
+    }
+    fn limit_value(&self, l: &Expr, deep: bool) -> Result<Expr> {
         let _depth = super::enter()?;
         let a = l.args();
         let (mut e, mut z, mut z0) = (a[0].clone(), a[1].clone(), a[2].clone());
@@ -1192,9 +1233,10 @@ impl AsymptoticLimitsContextInternal for crate::Context {
         } else {
             e.clone()
         };
-        let Some(germ) = rounding_germ::replace(self, &signed, &z, &z0, &dir)? else {
-            let value = rounding_germ::squeezed(self, &signed, &z, &z0, &dir)?;
-            return Ok(value.unwrap_or_else(|| l.clone()));
+        let rounding_germ::Replaced::All(germ) =
+            rounding_germ::replace(self, &signed, &z, &z0, &dir)?
+        else {
+            return Ok(l.clone());
         };
         if self.has_open_rounding(&germ, &z, &z0, &dir)? {
             return Ok(l.clone());

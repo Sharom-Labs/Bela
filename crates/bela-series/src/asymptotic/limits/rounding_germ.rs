@@ -4,6 +4,9 @@
 use super::*;
 use crate::hash::ExprMap;
 
+mod squeeze;
+pub(super) use squeeze::squeezed;
+
 /// The largest argument of a rounding function whose germ is examined.
 const NODES: usize = 64;
 
@@ -11,18 +14,12 @@ const NODES: usize = 64;
 /// `Heaviside` or `Piecewise` not where its condition changes. Replace each by
 /// an expression equal throughout the punctured half-interval, not by its
 /// value at the center (or even by its one-sided limit: a fractional part
-/// still varies, which matters in an indeterminate power). `None` where one
-/// can't be decided.
-pub(super) fn replace(
-    c: &Context,
-    e: &Expr,
-    x: &Expr,
-    at: &Expr,
-    dir: &str,
-) -> Result<Option<Expr>> {
+/// still varies, which matters in an indeterminate power). Where one can't be
+/// decided, `Partly` with the others replaced.
+pub(super) fn replace(c: &Context, e: &Expr, x: &Expr, at: &Expr, dir: &str) -> Result<Replaced> {
     let at_infinity = *at == c.oo();
     if !jumps(e, x) || !at_infinity && facts(at).real() != Some(true) || !matches!(dir, "+" | "-") {
-        return Ok(Some(e.clone()));
+        return Ok(Replaced::All(e.clone()));
     }
     // The walk below is an arithmetic rewrite, not a scoped substitution.
     let mut opaque: ExprMap<Expr> = ExprMap::default();
@@ -40,7 +37,7 @@ pub(super) fn replace(
             continue;
         }
         if has(&n, x) && c.free_symbols(&n).contains(x) && jumps(&n, x) {
-            return Ok(None);
+            return Ok(Replaced::Partly(e.clone()));
         }
         let held = c.new_dummy(None, &[]);
         back.insert(held.clone(), n.clone());
@@ -64,7 +61,17 @@ pub(super) fn replace(
             _ => None,
         })
     })?;
-    Ok((!undecided).then(|| held(&value, &back)))
+    let value = held(&value, &back);
+    Ok(if undecided {
+        Replaced::Partly(value)
+    } else {
+        Replaced::All(value)
+    })
+}
+
+pub(super) enum Replaced {
+    All(Expr),
+    Partly(Expr),
 }
 
 /// What is known of a function next to the point.
@@ -84,21 +91,6 @@ struct Side<'a> {
     dir: &'a str,
     t: Expr,
     near: Expr,
-}
-
-/// The limit of an expression with a jump that can't be decided, where that
-/// doesn't matter: a bounded factor beside one that tends to zero.
-pub(super) fn squeezed(
-    c: &Context,
-    e: &Expr,
-    x: &Expr,
-    at: &Expr,
-    dir: &str,
-) -> Result<Option<Expr>> {
-    if (*at != c.oo() && facts(at).real() != Some(true)) || !matches!(dir, "+" | "-") {
-        return Ok(None);
-    }
-    Side::new(c, x, at, dir)?.squeezed(e)
 }
 
 impl<'a> Side<'a> {
@@ -123,91 +115,28 @@ impl<'a> Side<'a> {
 }
 
 impl Side<'_> {
-    fn squeezed(&self, e: &Expr) -> Result<Option<Expr>> {
-        let Side { c, x, .. } = *self;
-        if !jumps(e, x) {
-            let value = self.limit(e)?;
-            return Ok(value.filter(|v| finite(v) == Some(true) && !has_illegal(v)));
-        }
-        match e.node() {
-            Node::Add(terms) => {
-                let mut rest = vec![];
-                for term in terms {
-                    if !jumps(term, x) || !self.is_bounded(term)? {
-                        rest.push(term.clone());
-                    }
-                }
-                if !rest.is_empty()
-                    && rest.len() < terms.len()
-                    && let Some(value) = self.limit(&c.add_r(rest)?)?
-                    && (value == c.oo() || value == c.neg_oo())
-                {
-                    return Ok(Some(value));
-                }
-                let mut sum = vec![];
-                for term in terms {
-                    let value = match self.squeezed(term)? {
-                        None => self.limit(term)?.filter(|v| finite(v) == Some(true)),
-                        value => value,
-                    };
-                    match value {
-                        Some(value) => sum.push(value),
-                        None => return Ok(None),
-                    }
-                }
-                Ok(Some(c.add_r(sum)?))
-            }
-            Node::Mul(factors) => {
-                let mut rest = vec![];
-                for factor in factors {
-                    if !jumps(factor, x) || !self.is_bounded(factor)? {
-                        rest.push(factor.clone());
-                    }
-                }
-                if rest.len() == factors.len() {
-                    return Ok(None);
-                }
-                let rest = self.squeezed(&c.mul_r(rest)?)?;
-                Ok(rest.filter(|v| zero(v) == Some(true)))
-            }
-            Node::Func(f @ (Func::Exp | Func::Sin | Func::Cos | Func::Atan | Func::Tanh), a) => {
-                match self.squeezed(&a[0])? {
-                    Some(value) => Ok(Some(c.func_r(*f, vec![value])?)),
-                    None => Ok(None),
-                }
-            }
-            _ => Ok(None),
-        }
-    }
-    /// Whether a function is shown to be bounded next to the point.
-    fn is_bounded(&self, e: &Expr) -> Result<bool> {
-        use Func::*;
-        let all = |args: &[Expr]| -> Result<bool> {
-            for a in args {
-                if !self.is_bounded(a)? {
-                    return Ok(false);
-                }
-            }
-            Ok(true)
+    /// Whether `e` grows, but isn't known to be real or not in which
+    /// direction: substitution would drop its rounding.
+    fn grows_unknown(&self, e: &Expr) -> Result<bool> {
+        let Some(value) = self.limit(e)?.filter(has_illegal) else {
+            return Ok(false);
         };
-        if !has(e, self.x) {
-            return Ok(finite(e) == Some(true));
-        }
-        match e.node() {
-            Node::Add(args) | Node::Mul(args) => all(args),
-            Node::Pow([base, power]) => Ok(facts(power).integer() == Some(true)
-                && facts(power).nonnegative() == Some(true)
-                && self.is_bounded(base)?),
-            Node::Func(Sin | Cos | Tanh | Sech | Atan | Acot | Erf | Erfc | Sign | Frac, args) => {
-                self.is_real(&args[0])
-            }
-            Node::Func(Heaviside, args) => Ok(self.is_real(&args[0])? && all(&args[1..])?),
-            Node::Func(Floor | Ceiling | Abs, args) => all(args),
-            _ => Ok(false),
-        }
+        Ok(infinite(&value) != Some(true) || !self.is_real(e)?)
     }
     fn germ(&self, node: &Expr) -> Result<Germ> {
         let Side { c, x, .. } = *self;
+        if let Node::Pow([base, power]) = node.node()
+            && has(power, x)
+            && jumps(base, x)
+            && !self.is_above_zero(base)?
+            && self.tends_to(base)?.is_none()
+            && self
+                .tends_to(power)?
+                .is_some_and(|v| finite(&v) == Some(true))
+        {
+            // The base may be zero again and again.
+            return Ok(Germ::Undecided);
+        }
         let Node::Func(f, args) = node.node() else {
             return Ok(Germ::Other);
         };
@@ -217,6 +146,9 @@ impl Side<'_> {
         match f {
             Func::Floor | Func::Ceiling | Func::Frac => {
                 let arg = &args[0];
+                if *f == Func::Frac && self.grows_unknown(arg)? {
+                    return Ok(Germ::Undecided);
+                }
                 let n = match self.rounded(arg, *f == Func::Ceiling)? {
                     Germ::Same(n) => n,
                     other => return Ok(other),
@@ -231,6 +163,14 @@ impl Side<'_> {
             Func::Mod => {
                 let (p, q) = (&args[0], &args[1]);
                 let ratio = c.div_r(p, q)?;
+                if self.grows_unknown(&ratio)? {
+                    // Only the sign of the divisor is open: `q*AccumBounds(0, 1)`.
+                    let known = !has(q, x)
+                        && self.is_real(p)?
+                        && self.is_real(q)?
+                        && self.limit(p)?.is_some_and(|v| infinite(&v) == Some(true));
+                    return Ok(if known { Germ::Other } else { Germ::Undecided });
+                }
                 if !has(q, x)
                     && self.is_real(&ratio)?
                     && self

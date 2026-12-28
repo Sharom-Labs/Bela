@@ -4,7 +4,7 @@ import pytest
 
 from sympy_bela.sympy import (
     Abs, E, Heaviside, Limit, Mod, Piecewise, Rational, Symbol, acot, atan, ceiling, cos, exp,
-    floor, gamma, limit, log, oo, pi, sign, sin, sqrt, zeta)
+    floor, frac, gamma, limit, log, oo, pi, sign, sin, sqrt, zeta)
 from sympy_bela.calculus.accumulationbounds import AccumBounds
 
 x = Symbol("x")
@@ -34,6 +34,33 @@ def test_bounded_factors():
     assert limit(exp(-x)*Mod(x**2 - x, 2), x, oo) == 0
     assert limit(Mod(x**2 - x, 2), x, oo) == AccumBounds(0, 2)
     assert isinstance(limit(x*Heaviside(sin(x)), x, oo), Limit)
+
+
+def test_bounded_powers_and_functions():
+    n = Symbol("n", integer=True, positive=True)
+    y = Symbol("y", positive=True)
+    for e, var in [((1 + Heaviside(sin(n)))**n/n, n), ((1 + Heaviside(sin(y)))**floor(y)/y, y),
+                   (sign(sin(x))*exp(sin(x)), x), (Heaviside(sin(x), x)/x, x)]:
+        assert isinstance(limit(e, var, oo), Limit)
+    for e, var in [((1 + Heaviside(sin(n)))**3/n, n), (Heaviside(sin(y))**y/y, y),
+                   ((1 + Heaviside(sin(y)))**sin(y)/y, y), (sign(sin(x))*exp(sin(x))/x, x),
+                   (sign(sin(x))/(floor(x) + 1), x), (sqrt(1 - sign(sin(x)))/x, x)]:
+        assert limit(e, var, oo) == 0
+    assert limit(x*sign(sin(1/x))*exp(sin(1/x)), x, 0) == 0
+    assert limit(x + Heaviside(sin(x))*exp(cos(x)), x, oo) == oo
+    assert limit(x*exp(Heaviside(sin(x))), x, oo) == oo
+    assert limit(exp(y) + frac(3*sin(y))**(2*y), y, oo) == oo
+    assert limit((1 + Heaviside(cos(1/x)))**x, x, 0) == 1
+
+
+def test_remainders_of_a_free_symbol():
+    b = Symbol("b")
+    r = Symbol("r", real=True)
+    for e, at in [(Mod(x, b)/x, oo), (frac(b*x)/x, oo), (Mod(b, x), 0)]:
+        assert isinstance(limit(e, x, at), Limit)
+    assert limit(Mod(r, x), x, 0) == 0
+    assert limit(Mod(x, r), x, oo) == r*AccumBounds(0, 1)
+    assert limit(floor(r*x), x, oo) == oo*sign(r)
 
 
 def test_branch_of_a_piecewise_inside_other_functions():

@@ -29,15 +29,27 @@ pub(super) fn limit(
             }
         }
         for node in post_order(std::slice::from_ref(e)) {
-            if let Node::Func(Func::Log, a) = node.node()
-                && a.len() == 1
-                && oscillates(&a[0], x)
-                && let Ok(range) = c.asymptotic_limit(&a[0], x, at, dir)
+            let base = match node.node() {
+                Node::Func(Func::Log, a) if a.len() == 1 => &a[0],
+                Node::Pow([base, power])
+                    if has(power, x)
+                        && oscillates(base, x)
+                        && !c
+                            .asymptotic_limit(power, x, at, dir)
+                            .is_ok_and(|v| finite(&v) == Some(true)) =>
+                {
+                    base
+                }
+                _ => continue,
+            };
+            if oscillates(base, x)
+                && let Ok(range) = c.asymptotic_limit(base, x, at, dir)
                 && crate::calculus::accumbounds::is_accum(&range)
                 && positive(crate::calculus::accumbounds::bounds(&range).0) != Some(true)
             {
                 // It passes zero again and again, where the logarithm is
-                // infinite, and has no order beside other terms.
+                // infinite: it, or a power with a growing exponent, has no
+                // order beside other terms.
                 return Ok(Some(Decision::Held));
             }
         }
