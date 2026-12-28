@@ -128,7 +128,7 @@ fn complex_infinity_equality_requires_a_known_domain() {
 }
 
 #[test]
-fn equality_infinity_split_is_bounded_with_a_pending_error() {
+fn equality_infinity_split_ends_with_a_pending_error() {
     let c = Context::new();
     let x = c
         .symbol_with("pending_eq_x", &[(Fact::Real, true)])
@@ -137,10 +137,10 @@ fn equality_infinity_split_is_bounded_with_a_pending_error() {
     let trips = crate::recursion::trips();
     let error = crate::Error::NotImplemented("prior polynomial failure".into());
     crate::build::defer_error(error.clone());
-    // Pending errors prevent new fact deductions. Splitting real terms
-    // then reconstructs this very same comparison; it must not overflow.
+    // Pending errors prevent new fact deductions. The real terms are then
+    // this very same comparison, which is left undecided without recursing.
     assert_eq!(c.is_eq(&c.neg_oo(), &rhs), None);
-    assert!(crate::recursion::trips() > trips);
+    assert_eq!(crate::recursion::trips(), trips);
     assert_eq!(
         crate::build::take_deferred_error().unwrap().to_string(),
         error.to_string()
