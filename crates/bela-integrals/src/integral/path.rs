@@ -327,10 +327,10 @@ fn cut_nodes(
         if !has(&n, x) {
             continue;
         }
+        // A pole of the argument is one of the points where jumps are sought.
         let real = |u: &Expr| {
             facts(u).extended_real() == Some(true)
-                || on_path
-                    .is_some_and(|t| facts(&c.xreplace1(u, x, t)).extended_real() == Some(true))
+                || on_path.is_some_and(|t| super::doit::real_where_finite(&c.xreplace1(u, x, t)))
         };
         let (kind, argument, power) = match n.node() {
             Node::Func(Func::Log, a) => (Kind::Log, &a[0], None),

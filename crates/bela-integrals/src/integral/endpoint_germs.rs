@@ -2,6 +2,7 @@
 //! cannot be read off from a primitive's value as a whole.
 
 use super::IntegralHints;
+use crate::Error;
 use crate::Result;
 use crate::assume::{Fact, facts};
 use crate::expr::{Context, Expr, Func, Node, Special};
@@ -104,6 +105,35 @@ pub(super) fn missing_divergence(
     {
         return Ok(None);
     }
+    // Placing the singularities of a component can take very long.
+    let (found, used) = bela_par::work::limited(COMPONENT_WORK, || {
+        other_component(c, anti, x, (a, b), value)
+    });
+    if used.is_none() {
+        let _ = crate::build::take_pending_error();
+        return Err(Error::NotImplemented(
+            "could not compare the parts of an infinite value".into(),
+        ));
+    }
+    found
+}
+
+/// The work that the search for a second infinite component may take.
+const COMPONENT_WORK: u64 = 300_000;
+
+fn other_component(
+    c: &Context,
+    anti: &Expr,
+    x: &Expr,
+    (a, b): (&Expr, &Expr),
+    value: &Expr,
+) -> Result<Option<Expr>> {
+    let unbounded = |v: &Expr| {
+        matches!(
+            v.node(),
+            Node::Special(Special::Infinity | Special::NegativeInfinity)
+        )
+    };
     let t = c.dummy(None, &[(Fact::Real, true)], None)?;
     let anti = c.subs1(anti, x, &t)?;
     let Some((re, im)) = c.as_real_imag(&anti, true, None) else {

@@ -1196,6 +1196,7 @@ fn by_antiderivatives(c: &Context, function: Expr, search: &Search<'_>) -> Resul
             }
         }
         // The antiderivative of a root of a sum depends on the sign of the scale.
+        let mut scale_tried = false;
         if default_indefinite_search
             && let [_, a, b] = l
             && [a, b].iter().any(|e| facts(e).nonnegative() != Some(true))
@@ -1206,6 +1207,10 @@ fn by_antiderivatives(c: &Context, function: Expr, search: &Search<'_>) -> Resul
                         && crate::assume::is_number(power)
                         && facts(power).integer() == Some(false))
             })
+            && {
+                scale_tried = true;
+                true
+            }
             && let Some(value) = by_scale(c, &function, x, a, b, hints)?
         {
             function = value;
@@ -1296,6 +1301,7 @@ fn by_antiderivatives(c: &Context, function: Expr, search: &Search<'_>) -> Resul
             let i = c.limits_new_(kind, &function, vec![xab.clone()], 1)?;
             let held = without_content(c, &i)?.unwrap_or(i);
             if default_indefinite_search
+                && !scale_tried
                 && let [_, a, b] = l
                 && let Some(value) = by_scale(c, &function, x, a, b, hints)?
             {
@@ -1466,6 +1472,7 @@ fn by_antiderivatives(c: &Context, function: Expr, search: &Search<'_>) -> Resul
             // `Unsupported`): the integral stays unevaluated.
             Err(Error::NotImplemented(_) | Error::Unsupported(_)) => {
                 if default_indefinite_search
+                    && !scale_tried
                     && let [_, a, b] = l
                     && let Some(value) = by_scale(c, &function, x, a, b, hints)?
                 {

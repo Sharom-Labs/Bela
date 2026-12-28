@@ -887,9 +887,19 @@ impl IntervalContextInternal for crate::Context {
                     let mut zeros = finite_superset(self, &zeros)?;
                     let count = zeros.len();
                     zeros.retain(|zero| {
-                        !self
-                            .subs_(&known, a, zero)
-                            .is_ok_and(|e| matches!(e.node(), Node::Special(Special::False)))
+                        // The assumptions on the parameter may exclude the zero.
+                        if self.is_eq(a, zero) == Some(false) {
+                            return false;
+                        }
+                        // The conditions at a root of a polynomial without
+                        // radicals take far longer to decide than the integral.
+                        let implicit = post_order(std::slice::from_ref(zero))
+                            .iter()
+                            .any(|n| matches!(n.node(), Node::Compound(Compound::CRootOf, _)));
+                        implicit
+                            || !self
+                                .subs_(&known, a, zero)
+                                .is_ok_and(|e| matches!(e.node(), Node::Special(Special::False)))
                     });
                     // With another parameter the zeros may not be all of them.
                     (zeros.is_empty() && count > 0 || zeros.len() < count && symbols.len() == 1)
