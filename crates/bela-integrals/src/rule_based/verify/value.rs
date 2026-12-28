@@ -319,7 +319,7 @@ fn double_or_evalf(
 mod tests {
     use super::*;
 
-    /// Without a value in double precision for `polylog(1, ..)`, the value of
+    /// Without a value in double precision for `polylog(1/2, ..)`, the value of
     /// the sum isn't made up from numbers whose difference stays the same.
     #[test]
     fn unknown_functions_count_unless_their_factor_is_zero() {
@@ -332,7 +332,7 @@ mod tests {
             let e = bela_parsing::sympy::parse_expr(&c, s).unwrap();
             value(&c, &e, &at, &mut cheap)
         };
-        let [f, g, h] = ["1/3", "1/5", "1/7"].map(|z| format!("polylog(1, {z})"));
+        let [f, g, h] = ["1/3", "1/5", "1/7"].map(|z| format!("polylog(1/2, {z})"));
         for e in [
             format!("{f} - {g} + 1"),
             format!("{f} - 2*{g} + {h}"),
