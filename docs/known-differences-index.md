@@ -183,6 +183,7 @@ and leave existing names and legacy anchors unchanged.
 - <a id="piecewise-affine-equality-loses-infinity-branch"></a>[Piecewise affine equality loses its branch at infinity](known-differences/piecewise-affine-equality-loses-infinity-branch.md)
 - <a id="piecewise-limits-discard-unknown-or-isolated-equality-branches"></a>[Piecewise limits discard unknown or isolated equality branches](known-differences/piecewise-limits-discard-unknown-or-isolated-equality-branches.md)
 - <a id="polycyclic-constructive-membership-can-cycle-instead-of-dividing-exponents"></a>[Polycyclic constructive membership can cycle instead of dividing exponents](known-differences/polycyclic-constructive-membership-can-cycle-instead-of-dividing-exponents.md)
+- <a id="polynomial-systems-lose-solutions-without-radicals"></a>[Solvers of polynomial systems lose the solutions without radicals](known-differences/polynomial-systems-lose-solutions-without-radicals.md)
 - <a id="powers-combine-across-the-branch-cut"></a>[Powers combine across the branch cut](known-differences/powers-combine-across-the-branch-cut.md)
 - <a id="powers-of-rounded-expressions-ignore-one-sided-jumps"></a>[Powers of rounded expressions can ignore one-sided jumps](known-differences/powers-of-rounded-expressions-ignore-one-sided-jumps.md)
 - <a id="printing-under-evaluatefalse-shows-231"></a>[Printing under `evaluate(False)` shows `2/3**1`](known-differences/printing-under-evaluatefalse-shows-231.md)
