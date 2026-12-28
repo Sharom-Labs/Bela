@@ -1058,4 +1058,28 @@ mod tests {
         assert_ne!(seen[0], seen[1]);
         assert!(binds.iter().all(Option::is_none));
     }
+
+    #[test]
+    fn names_marked_constant_are_bound_only_to_values_free_of_the_variable() {
+        let c = Context::new();
+        let (x, a) = (c.symbol("x"), c.symbol("a"));
+        let (sum, vars) = pattern(&c, "Plus[Pattern[p,Blank[]],Pattern[q,Blank[]]]");
+        let subject = c.add(vec![a.clone(), x.clone()]).unwrap();
+        let mut constant = vec![false; 2];
+        constant[vars.names.iter().position(|n| n == "p").unwrap()] = true;
+        let matches = |m: Matcher| {
+            let mut found = vec![];
+            m.mat(&sum, &subject, &mut vec![None; 2], &mut |b| {
+                found.push(b.clone());
+                Ok(false)
+            })
+            .unwrap();
+            found
+        };
+        assert_eq!(matches(Matcher::new(&c)).len(), 2);
+        let found = matches(Matcher::new(&c).with_constant(&constant, &x));
+        assert_eq!(found.len(), 1);
+        let p = constant.iter().position(|&k| k).unwrap();
+        assert_eq!(found[0][p], Some(a));
+    }
 }

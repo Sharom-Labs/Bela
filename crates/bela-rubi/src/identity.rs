@@ -245,4 +245,65 @@ mod tests {
         let expression = c.div(&c.one(), &denominator).unwrap();
         assert!(!rational_counterexample(&expression));
     }
+
+    #[test]
+    fn enclosures_only_reject_identities() {
+        bela_engine::install_all();
+        let c = Context::new();
+        for source in [
+            "exp(a)-a",
+            "log(a+3)*exp(b)-c",
+            "a**b-b",
+            "exp(33*a)*log(a)+exp(29*a)",
+            "sqrt(a**2+1)-a",
+        ] {
+            assert!(
+                enclosed_counterexample(&c, &parse_expr(&c, source).unwrap()),
+                "{source}"
+            );
+        }
+        for source in [
+            "exp(a+b)-exp(a)*exp(b)",
+            "sin(a)**2+cos(a)**2-1",
+            "log(exp(1))-1",
+            "exp(log(a))*exp(-log(a))-1",
+            "1/(exp(a)*exp(b)-exp(a+b))", // A pole everywhere.
+            "0.1*exp(a)",                 // Not an exact number.
+        ] {
+            assert!(
+                !enclosed_counterexample(&c, &parse_expr(&c, source).unwrap()),
+                "{source}"
+            );
+        }
+        // Zero for the numbers that `d` can be, though not for all.
+        use bela_core::assume::Fact;
+        let d = c.symbol_with("d", &[(Fact::Positive, true)]).unwrap();
+        let root = c.pow(
+            &c.pow(&d, &c.integer(2)).unwrap(),
+            &c.rational(1, 2).unwrap(),
+        );
+        assert!(!enclosed_counterexample(
+            &c,
+            &c.sub(&root.unwrap(), &d).unwrap()
+        ));
+    }
+
+    #[test]
+    fn answers_are_remembered_for_one_integral() {
+        bela_engine::install_all();
+        let c = Context::new();
+        let a = c.symbol("a");
+        let asked = std::cell::Cell::new(0);
+        let ask = || {
+            is_zero(&a, || {
+                asked.set(asked.get() + 1);
+                Ok(false)
+            })
+            .unwrap()
+        };
+        remembering(|| assert!(!ask() && !ask()));
+        assert_eq!(asked.get(), 1);
+        assert!(!ask());
+        assert_eq!(asked.get(), 2);
+    }
 }

@@ -764,3 +764,27 @@ fn constant_names(vars: &Vars, x: usize, cond: Option<&Term>) -> Vec<bool> {
 fn leaf_count(e: &Expr) -> usize {
     1 + e.args().iter().map(leaf_count).sum::<usize>()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_required_freedom_marks_a_constant() {
+        let marked = |cond: &str| {
+            let mut vars = Vars::default();
+            let x = vars.id("x");
+            for name in ["a", "b", "u"] {
+                vars.id(name);
+            }
+            let cond = bela_language::term::parse(cond).unwrap();
+            let constant = constant_names(&vars, x, Some(&cond));
+            let names = vars.names.iter().zip(constant).filter(|(_, k)| *k);
+            names.map(|(n, _)| n.clone()).collect::<Vec<_>>().join(" ")
+        };
+        assert_eq!(marked("FreeQ[List[a,b],x]"), "a b");
+        assert_eq!(marked("And[IGtQ[a,0],And[FreeQ[b,x],FreeQ[u,a]]]"), "b");
+        assert_eq!(marked("Or[FreeQ[a,x],FreeQ[b,x]]"), "");
+        assert_eq!(marked("Not[FreeQ[a,x]]"), "");
+    }
+}
