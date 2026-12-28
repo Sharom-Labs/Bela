@@ -200,6 +200,7 @@ crates/bela-integrals/src/integral/exceptional.rs	SUSPENDED	setting	captured (be
 crates/bela-integrals/src/rule_based/mod.rs	SUSPENDED	setting	captured (bela-integrals install)
 crates/bela-integrals/src/rule_based/mod.rs	COMPARED	setting	captured (bela-integrals install)
 crates/bela-integrals/src/rule_based/special_cases.rs	NESTED	setting	captured (bela-integrals install)
+crates/bela-integrals/src/rule_based/verify.rs	RANGE	setting	captured (bela-integrals install)
 crates/bela-par/src/work.rs	LEFT	setting	a limited scope keeps its work on the calling thread (thread override 1); watched has no limit
 crates/bela-par/src/work.rs	LEAVES	memo	scoped: set while a computation that the user can stop runs on this thread; false on workers, which have the region's own check
 crates/bela-par/src/work.rs	STOPS	memo	counter of the thread's open scopes, compared before/after on the same thread
