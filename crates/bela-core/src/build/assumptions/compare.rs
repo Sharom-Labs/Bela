@@ -435,6 +435,10 @@ impl Context {
                 Some((real, imag))
             };
             if let (Some((lr, li)), Some((rr, ri))) = (split(lhs), split(rhs)) {
+                if li.is_empty() && ri.is_empty() {
+                    // The real parts are the question itself.
+                    return None;
+                }
                 let eq_real = self.is_eq(&self.add_(lr), &self.add_(rr));
                 let eq_imag = self.is_eq(
                     &self.mul_(vec![i.clone(), self.add_(li)]),
