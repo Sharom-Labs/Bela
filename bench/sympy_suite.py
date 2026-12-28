@@ -30,6 +30,7 @@ import json
 import math
 import os
 import subprocess
+import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
 
@@ -66,6 +67,10 @@ def log_crash(path: str, stderr: str) -> None:
         pass
 
 
+# Longer lists of test names go to the child in a file.
+LONGEST_NAMES = 20_000
+
+
 def run_file(
     path: str, only: list[str] | None = None, *, launcher=None, key=None
 ) -> dict:
@@ -89,7 +94,15 @@ def run_file(
     hung: dict = {}
     while True:
         cmd = [sys.executable, __file__, "--child", path]
-        if only is not None:
+        names = None
+        if only is not None and sum(map(len, only)) > LONGEST_NAMES:
+            # Windows allows 32,767 characters for a whole command line.
+            with tempfile.NamedTemporaryFile(
+                "w", encoding="utf-8", suffix=".json", delete=False
+            ) as names:
+                json.dump(only, names)
+            cmd += ["--only-from", names.name]
+        elif only is not None:
             cmd += ["--only", *only]
         for s in skip:
             cmd += ["--skip", s]
@@ -148,6 +161,8 @@ def run_file(
             hung[started[-1]] = "fail: hung (killed after the file timed out)"
             continue
         finally:
+            if names is not None:
+                os.unlink(names.name)
             FILE_METRICS[key] = {
                 "wall_seconds": time.perf_counter() - file_started,
                 "pool_wait_seconds": pool_wait,
@@ -389,8 +404,8 @@ def accept_bela_deprecations(sympy_pytest) -> None:
     """Make ``warns_deprecated_sympy`` accept bela's
     ``SymPyDeprecationWarning`` as well as SymPy's (bela can't warn with
     SymPy's class, and ``sympy.utilities`` stays SymPy's own)."""
-    from sympy_bela.sympy.utilities.exceptions import SymPyDeprecationWarning as ours
     from sympy.utilities.exceptions import SymPyDeprecationWarning as theirs
+    from sympy_bela.sympy.utilities.exceptions import SymPyDeprecationWarning as ours
 
     class Either(type):
         def __subclasscheck__(cls, sub):
@@ -897,10 +912,13 @@ def main() -> None:
         help="run only these test function names (one file; preserves definition order)",
     )
     ap.add_argument("--child", help=argparse.SUPPRESS)
+    ap.add_argument("--only-from", help=argparse.SUPPRESS)
     ap.add_argument("--skip", action="append", default=[], help=argparse.SUPPRESS)
     ap.add_argument("--list-passing", action="store_true", help="print passing tests")
     ap.add_argument("--failures", action="store_true", help="print failure messages")
     args = ap.parse_args()
+    if args.only_from:
+        args.only = json.loads(Path(args.only_from).read_text(encoding="utf-8"))
     if args.child:
         child(args.child, tuple(args.skip), args.only)
         return

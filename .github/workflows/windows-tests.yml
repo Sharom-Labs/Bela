@@ -8,9 +8,6 @@ on:
       run:
         description: Id of the run of windows-wheels.yml whose wheels to test
         required: true
-      ref:
-        description: Commit or tag that the wheels were built from
-        required: true
 
 permissions:
   contents: read
@@ -19,14 +16,22 @@ permissions:
 jobs:
   test-x64:
     runs-on: windows-latest
-    timeout-minutes: 90
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        # Folders of SymPy, in four parts that take about the same time.
+        only:
+          - algebras/,concrete/,holonomic/,liealgebras/,physics/,sandbox/,series/,strategies/,utilities/
+          - categories/,diffgeom/,discrete/,external/,ntheory/,plotting/,polys/,stats/,vector/
+          - codegen/,integrals/,interactive/,logic/,matrices/,sets/,simplify/,solvers/,tensor/,unify/
+          - assumptions/,calculus/,combinatorics/,core/,crypto/,functions/,geometry/,multipledispatch/,parsing/,printing/,testing/
     env:
       PYTHONUTF8: '1'
       SYMPY_SUITE_JOBS: '4'
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.ref }}
           persist-credentials: false
       - uses: astral-sh/setup-uv@v7
       - uses: actions/download-artifact@v4
@@ -46,7 +51,9 @@ jobs:
             & "$venv/Scripts/python.exe" -I just/release_smoke.py
           }
       - name: Run SymPy's tests
-        timeout-minutes: 70
+        timeout-minutes: 45
+        env:
+          SYMPY_SUITE_ONLY: ${{ matrix.only }}
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           uv sync --locked --no-install-project --python 3.12
