@@ -60,7 +60,7 @@ pub(crate) fn finite_superset(c: &crate::Context, s: &Expr) -> Option<Vec<Expr>>
 }
 
 /// Whether `e` has `nan`, `oo`, `-oo`, `zoo` or an `AccumulationBounds`.
-fn has_illegal(e: &Expr) -> bool {
+pub(crate) fn has_illegal(e: &Expr) -> bool {
     post_order(std::slice::from_ref(e)).iter().any(|n| {
         matches!(
             n.node(),

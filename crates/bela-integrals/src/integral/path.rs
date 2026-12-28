@@ -312,8 +312,14 @@ impl Follower<'_> {
 
 /// `e` with each tracked function replaced by a symbol, and the functions in
 /// the order they must be evaluated. `None` when `e` has another function
-/// whose branch cut a non-real argument may cross.
-fn cut_nodes(c: &Context, e: &Expr, x: &Expr) -> Result<Option<Vec<CutNode>>> {
+/// whose branch cut a non-real argument may cross. `on_path` stands for `x`
+/// with what is known of it on the path.
+fn cut_nodes(
+    c: &Context,
+    e: &Expr,
+    x: &Expr,
+    on_path: Option<&Expr>,
+) -> Result<Option<Vec<CutNode>>> {
     let mut nodes: Vec<CutNode> = vec![];
     let mut map: ExprMap<Expr> = ExprMap::default();
     let one = c.one();
@@ -321,7 +327,11 @@ fn cut_nodes(c: &Context, e: &Expr, x: &Expr) -> Result<Option<Vec<CutNode>>> {
         if !has(&n, x) {
             continue;
         }
-        let real = |u: &Expr| facts(u).extended_real() == Some(true);
+        let real = |u: &Expr| {
+            facts(u).extended_real() == Some(true)
+                || on_path
+                    .is_some_and(|t| facts(&c.xreplace1(u, x, t)).extended_real() == Some(true))
+        };
         let (kind, argument, power) = match n.node() {
             Node::Func(Func::Log, a) => (Kind::Log, &a[0], None),
             Node::Func(Func::Atan, a) => (Kind::Atan, &a[0], None),
@@ -588,6 +598,32 @@ fn differentiates_back(c: &Context, f: &Expr, anti: &Expr, x: &Expr, p: &Expr, q
     crate::build::take_pending_error().is_none() && agrees
 }
 
+/// A point of a path along the real line with an infinite end: the finite end
+/// and a positive distance from it. Such a path can't be followed in finitely
+/// many steps, and need not be where every argument is real on it.
+fn on_infinite_path(c: &Context, a: &Expr, b: &Expr) -> Result<Option<Expr>> {
+    use crate::assume::Fact;
+    if [a, b]
+        .iter()
+        .any(|e| facts(e).extended_real() != Some(true))
+    {
+        return Ok(None);
+    }
+    let infinite = |e: &Expr| facts(e).infinite() == Some(true);
+    let (finite, far) = match (infinite(a), infinite(b)) {
+        (false, true) => (a, b),
+        (true, false) => (b, a),
+        (true, true) => return Ok(Some(c.dummy(None, &[(Fact::Real, true)], None)?)),
+        (false, false) => return Ok(None),
+    };
+    let distance = c.dummy(None, &[(Fact::Positive, true)], None)?;
+    Ok(match facts(far).extended_positive() {
+        Some(true) => Some(c.add2_(finite, &distance)),
+        Some(false) => Some(c.sub_(finite, &distance)),
+        None => None,
+    })
+}
+
 /// Follow the antiderivative `anti` of `f` from `a` to `b` (real numbers).
 pub(crate) fn continue_along(
     c: &Context,
@@ -615,10 +651,12 @@ pub(crate) fn continue_along(
         }
         anti = c.xreplace_one(&anti, &map);
     }
-    let Some(nodes) = cut_nodes(c, &anti, x)? else {
+    let on_path = on_infinite_path(c, a, b)?;
+    let on_path = on_path.as_ref();
+    let Some(nodes) = cut_nodes(c, &anti, x, on_path)? else {
         return Ok(Continuation::Unknown);
     };
-    let own = cut_nodes(c, f, x)?;
+    let own = cut_nodes(c, f, x, on_path)?;
     if nodes.is_empty() && own.as_ref().is_some_and(Vec::is_empty) {
         return Ok(Continuation::Real);
     }

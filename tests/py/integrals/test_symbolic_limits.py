@@ -124,3 +124,40 @@ def test_density_does_not_change_later_integrals():
 def test_imaginary_pole():
     value = s.integrate(t / (y**2 + t**2), (y, a, b))
     assert not value.has(s.Integral, s.Piecewise)
+
+
+@pytest.mark.parametrize(
+    ("f", "limits"),
+    [
+        (s.sqrt(w**2 - y**2), (-w, w)),
+        (1 / s.sqrt(w**2 - y**2), (-w, w)),
+        (s.sqrt(w**2 + y**2), (-w, w)),
+        (y * s.sqrt(w * y - y**2), (0, w)),
+        (s.sqrt((y - w) * (2 * w - y)), (w, 2 * w)),
+    ],
+)
+def test_limits_proportional_to_a_parameter(f, limits):
+    value = s.integrate(f, (y, *limits))
+    for at in (R(3, 2), R(-5, 4), 1 + s.I, s.I - 2):
+        lo, hi = (s.sympify(e).subs(w, at) for e in limits)
+        # The singular ends of the path limit the quadrature to some digits.
+        assert (
+            abs(complex(value.subs(w, at).n()) - quadrature(f.subs(w, at), lo, hi))
+            < 1e-7
+        )
+
+
+@pytest.mark.parametrize(
+    ("f", "start", "value"),
+    [
+        (1 / (y * s.log(y) ** 2), 2, 1 / s.log(2)),
+        (1 / (y * s.log(y) ** R(3, 2)), 2, 2 / s.sqrt(s.log(2))),
+        (1 / (y * (1 + s.log(y)) ** 2), 1, 1),
+        (1 / (y * s.log(2 * y) ** 2), 1, 1 / s.log(2)),
+        (1 / (y * s.log(y) * s.log(s.log(y)) ** 2), 3, 1 / s.log(s.log(3))),
+    ],
+)
+def test_slow_decay_by_logarithms(f, start, value):
+    assert s.integrate(f, (y, start, s.oo)) == value
+    assert s.integrate(f, (y, s.oo, start)) == -value
+    assert s.integrate(f.subs(y, -y), (y, -s.oo, -start)) == value

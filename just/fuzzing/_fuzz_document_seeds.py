@@ -749,6 +749,8 @@ def subsystem_cases(stem):
         yield call("Basic.subs", ST("hyperexpand", value), x, 1)
     elif stem == "polynomial-roots-strip-a-parameter-without-a-common-scale":
         yield call("diff", E("RootSum(x**3 + a*x + a**3, tan, x)"), E("a"))
+    elif stem == "integrals-from-infinity-down-raise-a-typeerror":
+        yield call("integrate", E("1/(x*log(x)**2)"), (x, E("oo"), 2))
     elif stem == "zeta-of-a-very-large-order-raises":
         yield call("zeta", E("-Integer(2**64 + 1)"))
     elif stem == "spherical-bessel-rewrites-have-the-wrong-sign-or-order":

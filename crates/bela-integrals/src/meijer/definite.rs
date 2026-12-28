@@ -378,11 +378,8 @@ impl MeijerDefiniteContext for crate::Context {
                 return Ok(Some((self.add_(vec![res1, res2]), cond)));
             }
         } else if *a == oo {
-            // `res = meijerint_definite(f, x, b, oo); return -res[0], res[1]`
             let Some((r, q)) = self.meijerint_definite(&f, x, b, &oo)? else {
-                return Err(crate::error::Error::Type(
-                    "'NoneType' object is not subscriptable".into(),
-                ));
+                return Ok(None);
             };
             return Ok(Some((self.neg_(&r), q)));
         } else if a.is_zero() && *b == oo {

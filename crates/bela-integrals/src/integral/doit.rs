@@ -138,6 +138,99 @@ fn power_branch_at_zero(c: &Context, e: &Expr, x: &Expr) -> Result<bool> {
     Ok(false)
 }
 
+/// The integral of `f` between numeric multiples of a parameter `s` through
+/// `x = s*t`: `sqrt(s**2 - x**2)` is `sqrt(s**2)*sqrt(1 - t**2)` for every `s`,
+/// as the second base is positive in between. The limits of the new integral
+/// are numbers, and `s` must leave its integrand.
+fn by_scale(
+    c: &Context,
+    f: &Expr,
+    x: &Expr,
+    a: &Expr,
+    b: &Expr,
+    hints: &IntegralHints,
+) -> Result<Option<Expr>> {
+    let ((p, u), (q, v)) = (c.as_coeff_mul_expr(a), c.as_coeff_mul_expr(b));
+    let (s, p, q) = match (a.is_zero(), b.is_zero()) {
+        (true, false) => (v, c.zero(), q),
+        (false, true) => (u, p, c.zero()),
+        (false, false) if u == v => (u, p, q),
+        _ => return Ok(None),
+    };
+    if !matches!(s.node(), Node::Symbol(_))
+        || !crate::assume::commutes(&s)
+        || s == *x
+        || [&p, &q].iter().any(|e| facts(e).real() != Some(true))
+    {
+        return Ok(None);
+    }
+    let t = c.dummy(None, &[(Fact::Real, true)], None)?;
+    let scaled = c.mul_(vec![s.clone(), t.clone()]);
+    let mut roots: ExprMap<Expr> = ExprMap::default();
+    for n in post_order(std::slice::from_ref(f)) {
+        let Node::Pow([base, power]) = n.node() else {
+            continue;
+        };
+        if !has(base, x) || facts(power).integer() == Some(true) || has(power, x) {
+            continue;
+        }
+        let there = c.expand_(&c.xreplace1(base, x, &scaled));
+        let mut outer = vec![];
+        let mut inner = vec![];
+        for factor in c.make_mul_args(&c.factor_terms(&there, false, false, false)) {
+            if has(&factor, &s) {
+                outer.push(factor);
+            } else {
+                inner.push(factor);
+            }
+        }
+        let (outer, inner) = (c.mul_(outer), c.mul_(inner));
+        if has(&outer, &t) || !nonnegative_between(c, &inner, &t, &p, &q)? {
+            return Ok(None);
+        }
+        let split = c.mul_(vec![c.pow_(&outer, power), c.pow_(&inner, power)]);
+        roots.insert(n, split);
+    }
+    if roots.is_empty() {
+        return Ok(None);
+    }
+    let g = c.xreplace1(&c.xreplace_one(f, &roots), x, &scaled);
+    let (outer, inner) = c.indep_mul(&c.mul_(vec![s.clone(), g]), &t);
+    if has(&inner, &s) {
+        return Ok(None);
+    }
+    let i = c.limits_new_(Compound::Integral, &inner, vec![c.tuple(&[t, p, q])?], 1)?;
+    let value = if is_integral(&i) {
+        c.integral_doit(&i, hints)?
+    } else {
+        i
+    };
+    // An infinite value has no direction without that of `s`.
+    let done = !crate::interval::has_illegal(&value)
+        && !post_order(std::slice::from_ref(&value))
+            .iter()
+            .any(is_integral);
+    Ok(done.then(|| c.mul_(vec![outer, value])))
+}
+
+/// Whether the polynomial `e` in `t`, of degree 2 at most and with numbers for
+/// coefficients, is nonnegative from `p` to `q`.
+fn nonnegative_between(c: &Context, e: &Expr, t: &Expr, p: &Expr, q: &Expr) -> Result<bool> {
+    let slope = crate::diff::diff(e, t)?;
+    let bend = crate::diff::diff(&slope, t)?;
+    if !crate::assume::is_number(&bend) {
+        return Ok(false);
+    }
+    let at = |point: &Expr| -> Result<bool> {
+        Ok(facts(&c.expand_(&c.subs_(e, t, point)?)).nonnegative() == Some(true))
+    };
+    let ends = at(p)? && at(q)?;
+    // Between two such values only a minimum can be negative.
+    Ok(ends
+        && (facts(&bend).nonpositive() == Some(true)
+            || at(&c.neg_(&c.div_(&c.subs_(&slope, t, &c.zero())?, &bend)))?))
+}
+
 fn value_err(m: &str) -> Error {
     Error::InvalidArgument(m.into())
 }
@@ -1154,6 +1247,13 @@ fn by_antiderivatives(c: &Context, function: Expr, search: &Search<'_>) -> Resul
         let Some(antideriv) = antideriv else {
             let i = c.limits_new_(kind, &function, vec![xab.clone()], 1)?;
             let held = without_content(c, &i)?.unwrap_or(i);
+            if default_indefinite_search
+                && let [_, a, b] = l
+                && let Some(value) = by_scale(c, &function, x, a, b, hints)?
+            {
+                function = value;
+                continue;
+            }
             if l.len() == 3 && !has_func(&function, &[Func::Abs, Func::Sign]) {
                 let done = c.integrate_new_absolute_values(&held, l, hints)?;
                 if !post_order(std::slice::from_ref(&done))
@@ -1317,6 +1417,13 @@ fn by_antiderivatives(c: &Context, function: Expr, search: &Search<'_>) -> Resul
             // SymPy's `NotImplementedError` (which bela's limits report as
             // `Unsupported`): the integral stays unevaluated.
             Err(Error::NotImplemented(_) | Error::Unsupported(_)) => {
+                if default_indefinite_search
+                    && let [_, a, b] = l
+                    && let Some(value) = by_scale(c, &function, x, a, b, hints)?
+                {
+                    function = value;
+                    continue;
+                }
                 undone.push(xab.clone());
                 function = c.limits_new_(kind, &function, vec![xab.clone()], 1)?;
                 if let Some(factored) = without_content(c, &function)?
