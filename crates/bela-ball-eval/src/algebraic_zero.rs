@@ -130,13 +130,81 @@ fn angle(exponent: &Expr) -> Option<Expr> {
     Some(c.add_(angles))
 }
 
+/// Where a number is, as far as the way it is written shows.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Place {
+    Plane,
+    Line,
+    /// Zero or positive.
+    Ray,
+}
+
 struct Bounds {
     of: HashMap<Expr, (Bound, Adjoined)>,
+    places: HashMap<Expr, Place>,
 }
 
 impl Bounds {
     fn get(&self, e: &Expr) -> Option<&(Bound, Adjoined)> {
         self.of.get(e)
+    }
+
+    fn place(&self, e: &Expr) -> Place {
+        self.places.get(e).copied().unwrap_or(Place::Plane)
+    }
+
+    /// Whether every term of an angle is real.
+    fn is_real_angle(&self, angle: &Expr) -> bool {
+        let terms = match angle.node() {
+            Node::Add(terms) => &terms[..],
+            _ => std::slice::from_ref(angle),
+        };
+        terms.iter().all(|term| {
+            split_rational(term).is_some_and(|(_, rest)| match rest.node() {
+                Node::Special(Special::Pi) => true,
+                Node::Func(Func::Atan, a) => self.place(&a[0]) >= Place::Line,
+                _ => false,
+            })
+        })
+    }
+
+    /// Where `e` is, given the places of its arguments.
+    fn placed(&self, e: &Expr) -> Place {
+        let least = |a: &[Expr]| a.iter().map(|e| self.place(e)).min();
+        match e.node() {
+            Node::Number(n) if n.is_negative() => Place::Line,
+            Node::Number(Number::Integer(_) | Number::Rational(_)) => Place::Ray,
+            Node::Add(a) | Node::Mul(a) => least(a).unwrap_or(Place::Plane),
+            Node::Pow([base, exponent]) => match (self.place(base), rational(exponent)) {
+                (Place::Ray, Some(_)) => Place::Ray,
+                (Place::Line, Some((n, 1))) if n.is_even() => Place::Ray,
+                (Place::Line, Some((_, 1))) => Place::Line,
+                _ => Place::Plane,
+            },
+            Node::Func(Func::Abs, _) => Place::Ray,
+            Node::Func(Func::Re | Func::Im, _) => Place::Line,
+            Node::Func(Func::Sin | Func::Cos | Func::Tan, a) if self.is_real_angle(&a[0]) => {
+                Place::Line
+            }
+            _ => Place::Plane,
+        }
+    }
+
+    /// Whether what was adjoined contains its conjugate: a real root, or a
+    /// number `exp(I*t)` with a real `t`, of which the conjugate is the inverse.
+    fn is_closed(&self, what: &Expr) -> bool {
+        self.place(what) == Place::Ray || self.is_real_angle(what)
+    }
+
+    /// What `adjoined` generates, with the imaginary unit and all conjugates.
+    fn with_conjugates(&self, adjoined: &Adjoined) -> Adjoined {
+        let copies = adjoined
+            .iter()
+            .filter(|(what, _, _)| what.as_ref().is_some_and(|e| !self.is_closed(e)))
+            .map(|(what, k, conjugate)| (what.clone(), *k, !conjugate));
+        let mut all: Adjoined = adjoined.iter().cloned().chain(copies).collect();
+        all.insert(IMAGINARY_UNIT);
+        all
     }
 
     /// The bounds of `exp(I*angle)` and of its inverse.
@@ -237,20 +305,16 @@ impl Bounds {
                 adjoined = more;
                 phase
             }
-            Node::Func(f @ (Func::Re | Func::Im | Func::Conjugate), a) => {
+            Node::Func(f @ (Func::Re | Func::Im | Func::Conjugate | Func::Abs), a) => {
                 let b = of(&a[0])?;
-                // The conjugate may need the same extensions once more.
-                adjoined.insert(IMAGINARY_UNIT);
-                let copies: Vec<_> = adjoined
-                    .iter()
-                    .filter(|(what, _, _)| what.is_some())
-                    .map(|(what, k, conjugate)| (what.clone(), *k, !conjugate))
-                    .collect();
-                adjoined.extend(copies);
-                if *f == Func::Conjugate {
-                    b
-                } else {
-                    b.plus(b).times(Bound { u: 0.0, l: 1.0 })
+                adjoined = self.with_conjugates(&adjoined);
+                match f {
+                    Func::Conjugate => b,
+                    Func::Abs => {
+                        adjoined.insert((Some(e.clone()), 2, false));
+                        b.times(b).power(&1.into(), 2.0)?
+                    }
+                    _ => b.plus(b).times(Bound { u: 0.0, l: 1.0 }),
                 }
             }
             _ => return None,
@@ -263,10 +327,11 @@ impl Bounds {
     /// `e` can have without being zero, and the same for its imaginary part.
     fn separation(&self, e: &Expr) -> Option<(f64, f64)> {
         let (b, adjoined) = self.get(e)?;
-        let degree: f64 = adjoined.iter().map(|(_, k, _)| *k as f64).product();
+        let degree = |of: &Adjoined| of.iter().map(|(_, k, _)| *k as f64).product::<f64>();
         let bits = |b: Bound, degree: f64| (degree - 1.0) * b.u.max(0.0) + b.l + 2.0;
         let imaginary = b.plus(*b).times(Bound { u: 0.0, l: 1.0 });
-        Some((bits(*b, degree), bits(imaginary, 2.0 * degree * degree)))
+        let with_conjugates = degree(&self.with_conjugates(adjoined));
+        Some((bits(*b, degree(adjoined)), bits(imaginary, with_conjugates)))
     }
 }
 
@@ -429,6 +494,7 @@ fn value(nodes: &[Expr], bounds: &Bounds, bits: f64) -> Result<C, Stop> {
                     Func::Re => C::real(x.re.clone())?,
                     Func::Im => C::real(x.im.clone())?,
                     Func::Conjugate => x.conj(),
+                    Func::Abs => C::real(x.abs(p)?)?,
                     _ => return Err(Stop::Never),
                 }
             }
@@ -447,8 +513,13 @@ pub fn algebraic_zero(e: &Expr) -> std::result::Result<Option<bool>, ()> {
     if nodes.last() != Some(e) || nodes.len() > MAX_NODES {
         return Err(());
     }
-    let mut bounds = Bounds { of: HashMap::new() };
+    let mut bounds = Bounds {
+        of: HashMap::new(),
+        places: HashMap::new(),
+    };
     for n in &nodes {
+        let place = bounds.placed(n);
+        bounds.places.insert(n.clone(), place);
         // An angle has no bounds of its own, but may be used in a sine.
         let _ = bounds.add(n);
     }
@@ -594,6 +665,27 @@ mod tests {
             c.rational(-5, 3).unwrap(),
         ]);
         assert_eq!(algebraic_zero(&zero), Ok(Some(true)));
+    }
+
+    #[test]
+    fn parts_and_size_of_a_cubic_root() {
+        let c = Context::new();
+        // Cardano's formula for the root 2 of x**3 - 7*x + 6.
+        let i = c.imaginary_unit();
+        let radical = c.mul_(vec![c.rational(10, 9).unwrap(), root(&c, &c.int(3), 2), i]);
+        let u = root(&c, &c.add_(vec![c.int(-3), radical]), 3);
+        let other = c.div_(&c.rational(7, 3).unwrap(), &u);
+        let x = c.add_(vec![u, other]);
+        let part = |f: Func| c.intern(Node::Func(f, Box::new([x.clone()])));
+        assert_eq!(algebraic_zero(&part(Func::Im)), Ok(Some(true)));
+        assert_eq!(algebraic_zero(&part(Func::Re)), Ok(Some(false)));
+        for f in [Func::Re, Func::Abs] {
+            assert_eq!(algebraic_zero(&c.sub_(&part(f), &c.int(2))), Ok(Some(true)));
+            assert_eq!(
+                algebraic_zero(&c.sub_(&part(f), &c.int(3))),
+                Ok(Some(false))
+            );
+        }
     }
 
     #[test]

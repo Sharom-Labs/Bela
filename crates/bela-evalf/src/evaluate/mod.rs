@@ -732,6 +732,9 @@ impl Evaluator<'_> {
             o.fallback = true;
         }
         let xe = self.eval_evalf(&x, prec).ok_or(Fail::NotImpl)?;
+        if matches!(xe.node(), Node::Special(Special::ComplexInfinity)) {
+            return Ok(Res::Zoo);
+        }
         // `re, im = xe.as_real_imag()`: symbolically, so a conjugate pair's
         // imaginary parts cancel exactly (`RootSum._eval_evalf`'s sum of
         // unexpanded complex products), then each part to mpmath.

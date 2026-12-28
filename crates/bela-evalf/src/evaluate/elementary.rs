@@ -178,11 +178,13 @@ impl Evaluator<'_> {
             Some(subs) => self.subs_all(arg, &subs.clone()),
             None => arg.clone(),
         };
-        if prec - &size > workprec
-            && !is_inf_nan(&re)
-            && arg.as_number().is_none()
-            && self.has_plain_unit_modulus(&substituted(o, arg))
-        {
+        if prec - &size > workprec && !is_inf_nan(&re) && arg.as_number().is_none() && {
+            let arg = substituted(o, arg);
+            let one = self.int(if imaginary_term { 1 } else { -1 });
+            let rest = || self.add_(vec![arg.clone(), one]);
+            self.has_plain_unit_modulus(&arg)
+                || kernel::ext::certified_sign::algebraic_zero(&rest()) == Ok(Some(true))
+        } {
             // |arg| = 1, proved without expanding: log|arg| is exactly 0,
             // where evaluating |arg| - 1 climbs to the most precision.
             re = Mpf::zero();

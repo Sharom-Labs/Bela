@@ -208,6 +208,12 @@ impl<'py> bela_core::integer_conversion::IntegerConversionHost for IntegerHost<'
         }
     }
 
+    fn proved_zero(&self) -> bool {
+        self.0.cast::<PyExpr>().is_ok_and(|e| {
+            bela_core::ext::certified_sign::algebraic_zero(&e.get().inner) == Ok(Some(true))
+        })
+    }
+
     fn error(&self, error: bela_core::integer_conversion::ConversionError) -> PyErr {
         PyTypeError::new_err(error.message())
     }

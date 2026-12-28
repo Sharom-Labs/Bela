@@ -72,9 +72,10 @@ def solveset_display():
     out = []
     for sign in (1, -1):
         coeff = "Integer(-1), " if sign < 0 else ""
+        # `inv_w` is known to be real, which orders it first.
         r = _half_root(
-            f"Rational(-11, 6), {reciprocal}, "
-            f"Mul({coeff}Rational(1, 12), {inv_w}), {twice_u}"
+            f"Rational(-11, 6), Mul({coeff}Rational(1, 12), {inv_w}), "
+            f"{reciprocal}, {twice_u}"
         )
         top = _term(sign, w)
         start = (shift, top) if sign > 0 else (top, shift)

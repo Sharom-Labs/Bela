@@ -93,6 +93,11 @@ pub fn resolve_evalf_components(original: &Expr, parts: [&Expr; 2]) -> Option<[E
     if negligible(0) && negligible(1) {
         return Some(own);
     }
+    if lost == [true, true]
+        && crate::ext::certified_sign::algebraic_zero(original) == Ok(Some(true))
+    {
+        return Some([0, 1].map(|_| original.context().zero()));
+    }
     // Terms that cancel leave as much as the working precision does; the open
     // side of a cut leaves the whole value at any precision.
     const MORE_DIGITS: i64 = 130;

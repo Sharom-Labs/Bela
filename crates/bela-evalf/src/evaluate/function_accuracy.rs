@@ -182,6 +182,13 @@ impl Evaluator<'_> {
             && (args.len() > 1 || !measuring())
             && let Some(args) = self.arguments_on_axes(args)
         {
+            if args.iter().any(Expr::is_zero) {
+                // A pole there has a value of its own, and none by rounding.
+                let value = self.func_(f, args.clone());
+                if value.is_zero() || matches!(value.node(), Node::Special(_)) {
+                    return Some(value);
+                }
+            }
             // Only once: a part that is zero has no digits on its axis either.
             return self.measured_on_axes(f, &args, prec);
         }
@@ -377,18 +384,21 @@ impl Evaluator<'_> {
 
     /// The arguments with the real part, or `I` times the imaginary one, in
     /// place of a number for which the other part is proved to be zero, but
-    /// evaluates to rounding error. `None` when there is none.
+    /// evaluates to rounding error, and zero in place of one that is proved to
+    /// be zero. `None` when there is none.
     fn arguments_on_axes(self, args: &[Expr]) -> Option<Vec<Expr>> {
         let on_axis = |x: &Expr| -> Option<Expr> {
             if !self.is_unresolved(x) {
                 return None;
             }
             let part = |f: Func| self.intern(Node::Func(f, vec![x.clone()].into()));
+            let zero = |x: &Expr| kernel::ext::certified_sign::algebraic_zero(x) == Ok(Some(true));
             if self.has_zero_imaginary_part(x) {
-                return Some(part(Func::Re));
+                let re = part(Func::Re);
+                let hidden_zero = self.is_unresolved(&re) && zero(x);
+                return Some(if hidden_zero { self.zero() } else { re });
             }
-            let zero = kernel::ext::certified_sign::algebraic_zero(&part(Func::Re));
-            (zero == Ok(Some(true))).then(|| self.mul_(vec![self.imaginary_unit(), part(Func::Im)]))
+            zero(&part(Func::Re)).then(|| self.mul_(vec![self.imaginary_unit(), part(Func::Im)]))
         };
         let found: Vec<_> = args.iter().map(on_axis).collect();
         found.iter().any(Option::is_some).then(|| {

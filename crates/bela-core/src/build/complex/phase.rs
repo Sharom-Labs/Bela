@@ -76,6 +76,12 @@ impl Context {
         };
         let (x, y) = self.as_real_imag_full(&arg_, true);
         let rv = self.func_(Func::Atan2, vec![y, x]);
+        if !rv.is_zero()
+            && !is_special(&rv, Special::Pi)
+            && let Some(angle) = self.angle_on_real_axis(arg)
+        {
+            return Some(angle);
+        }
         if crate::assume::is_number_deep(&rv) {
             return Some(rv);
         }
@@ -83,6 +89,39 @@ impl Context {
             return Some(self.intern(Node::Func(Func::Arg, Box::new([arg_]))));
         }
         None
+    }
+
+    /// The argument, 0 or pi, of a number proved real though its parts are
+    /// not known to be: they are written with the parts of roots, say. (Of
+    /// one proved zero, it is `arg(0)`.)
+    fn angle_on_real_axis(&self, e: &Expr) -> Option<Expr> {
+        if e.args().is_empty() || !crate::assume::is_number(e) || facts(e).extended_real().is_some()
+        {
+            return None;
+        }
+        let near = crate::numeric::complex_value(e)?;
+        let zero = |e: &Expr| crate::ext::certified_sign::algebraic_zero(e) == Ok(Some(true));
+        if near.norm() < 1e-9 && zero(e) {
+            return Some(self.nan());
+        }
+        if near.im.abs() > 1e-9 * near.re.abs() {
+            return None;
+        }
+        let part = |f: Func| self.intern(Node::Func(f, Box::new([e.clone()])));
+        if !zero(&part(Func::Im)) {
+            return None;
+        }
+        let options = crate::build::evalf::EvalfOptions::default();
+        let value = self.evalf(&part(Func::Re), 15, &options).ok()?;
+        match value.as_number()? {
+            Number::Float(f) if f.prec() > 1 && !f.is_zero() => {}
+            _ => return None,
+        }
+        Some(if value.as_number()?.is_negative() {
+            self.special(Special::Pi)
+        } else {
+            self.zero()
+        })
     }
 
     /// `sign.eval`.

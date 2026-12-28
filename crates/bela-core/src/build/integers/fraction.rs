@@ -45,6 +45,10 @@ impl Context {
                 real = self.add_(vec![real, t]);
             }
         }
+        // What is left of a number may have an imaginary part as well.
+        if !imag.is_zero() && is_number(arg) && facts(&real).extended_real() != Some(true) {
+            return Some(eval(arg));
+        }
         let real = eval(&real);
         let imag = eval(&imag);
         Some(self.add_(vec![real, self.mul_(vec![i_unit, imag])]))

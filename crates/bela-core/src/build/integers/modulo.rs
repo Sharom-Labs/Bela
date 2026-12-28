@@ -13,8 +13,12 @@ impl Context {
 
         // Match Expr.__int__ before entering Expr.round: in particular,
         // non-real infinities are not valid real rounding components.
-        if !is_number(r) || !super::super::compare::is_comparable(r) {
+        if !is_number(r) {
             return None;
+        }
+        if !super::super::compare::is_comparable(r) {
+            return (crate::ext::certified_sign::algebraic_zero(r) == Ok(Some(true)))
+                .then(|| Integer::from(0));
         }
         let mut rounded = self.expr_int_round(r)?.exact_value();
         let mut i = rounded.trunc().to_integer();
@@ -38,8 +42,12 @@ impl Context {
                 return Some(Integer::from_big(i - 1));
             }
             let d = self.sub_(r, &ie);
-            let d = self.expand_(&d);
-            return match facts(&d).zero() {
+            let proved = crate::ext::certified_sign::algebraic_zero(&d);
+            let zero = match proved {
+                Ok(Some(zero)) => Some(zero),
+                _ => facts(&self.expand_(&d)).zero(),
+            };
+            return match zero {
                 Some(true) => Some(Integer::from_big(i)),
                 Some(false) => {
                     let one = num_bigint::BigInt::from(1);
@@ -119,12 +127,24 @@ impl Context {
             return Some(self.zero());
         }
         if let Some(d) = self.expr_int(&r) {
+            if d.is_zero()
+                && !super::super::compare::is_comparable(&r)
+                && crate::ext::certified_sign::algebraic_zero(&r) == Ok(Some(true))
+            {
+                return Some(self.zero());
+            }
             let d = self.number(Number::Integer(d));
             let mut rv = self.sub_(p, &self.mul_(vec![d, q.clone()]));
             let rq = self.mul_(vec![rv.clone(), q.clone()]);
             match self.relational(Compound::StrictLessThan, &rq, &self.zero()) {
                 Ok(t) if t == self.boolean(true) => rv = self.add_(vec![rv, q.clone()]),
-                Ok(_) => {}
+                Ok(t) if t == self.boolean(false) => {}
+                Ok(_) => {
+                    // The sign stayed open, but the floor may be proved.
+                    let floor = self.func_(Func::Floor, vec![r]);
+                    floor.as_number()?;
+                    return Some(self.sub_(p, &self.mul_(vec![floor, q.clone()])));
+                }
                 Err(e) => {
                     // SymPy raises the TypeError of a non-real comparison.
                     super::super::defer_error(e);

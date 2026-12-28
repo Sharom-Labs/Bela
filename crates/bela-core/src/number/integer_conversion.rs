@@ -68,6 +68,10 @@ pub trait IntegerConversionHost {
         relation: IntegerRelation,
     ) -> Result<bool, Self::Error>;
     fn equals_integer(&self, integer: &BigInt) -> Result<Option<bool>, Self::Error>;
+    /// Whether the input is proved to be zero, though no digit of it is known.
+    fn proved_zero(&self) -> bool {
+        false
+    }
     fn error(&self, error: ConversionError) -> Self::Error;
 }
 
@@ -94,6 +98,9 @@ pub fn integer_from_protocol<H: IntegerConversionHost>(host: &H) -> Result<BigIn
         return Err(host.error(ConversionError::Symbols));
     }
     if !host.flag(host.input(), NumericFlag::Comparable)? {
+        if host.proved_zero() {
+            return Ok(BigInt::zero());
+        }
         return Err(host.error(ConversionError::NonComparable));
     }
     let mut rounded = host.round(2)?;

@@ -227,6 +227,9 @@ impl EqualsContextInternal for crate::Context {
                 }
             }
         }
+        if let Ok(Some(zero)) = crate::ext::certified_sign::algebraic_zero(&diff) {
+            return Ok(Some(zero));
+        }
         if let Some(value) = self.equals_surd_proof(&diff)? {
             return Ok(Some(value));
         }

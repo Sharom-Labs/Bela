@@ -129,7 +129,13 @@ pub fn is_comparable(e: &Expr) -> bool {
         return false;
     };
     if !i.is_zero() {
-        return false;
+        // A part without any digits may be zero.
+        let im = || c.intern(crate::expr::Node::Func(Func::Im, Box::new([e.clone()])));
+        if i.as_number().map_or(-1, Number::prec) != 1
+            || crate::ext::certified_sign::algebraic_zero(&im()) != Ok(Some(true))
+        {
+            return false;
+        }
     }
     n.as_number().map_or(-1, Number::prec) != 1
 }

@@ -140,15 +140,9 @@ fn python_complex_uncaught(e: &Expr) -> Option<num_complex::Complex64> {
         };
     }
     // (A number evalf can't take is no coefficient: `complex()` raises.)
-    let r = match c.evalf(e, 15, &crate::EvalfOptions::default()) {
-        Ok(r) => r,
-        // `Expr.as_terms` catches only TypeError and ValueError.
-        Err(crate::EvalfError::PrecisionExhausted(m)) => {
-            crate::build::defer_error(crate::Error::PrecisionExhausted(m));
-            return None;
-        }
-        Err(_) => return None,
-    };
+    // SymPy lets PrecisionExhausted through, so that a sum with an undecided
+    // floor can't be printed.
+    let r = c.evalf(e, 15, &crate::EvalfOptions::default()).ok()?;
     // `oo.as_real_imag()` is `(oo, 0)`, of `zoo` and `nan` `(nan, nan)`.
     match r.node() {
         Node::Special(Special::Infinity) => return Some(Complex64::new(f64::INFINITY, 0.0)),
@@ -213,10 +207,6 @@ fn python_complex_uncaught(e: &Expr) -> Option<num_complex::Complex64> {
     };
     let float_part = |e: &Expr| match c.evalf(e, 15, &crate::EvalfOptions::default()) {
         Ok(v) => part(&v),
-        Err(crate::EvalfError::PrecisionExhausted(m)) => {
-            crate::build::defer_error(crate::Error::PrecisionExhausted(m));
-            None
-        }
         Err(_) => None,
     };
     Some(Complex64::new(float_part(&re)?, float_part(&im)?))

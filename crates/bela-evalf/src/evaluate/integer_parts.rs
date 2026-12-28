@@ -1,4 +1,11 @@
 use super::*;
+use kernel::build::func::{raise_eval, take_eval_error};
+use kernel::build::{defer_error, take_deferred_error};
+
+/// The work that finding an integer part may take. Bits can't tell an integer
+/// from a number that is one without a proof, and each doubling of the bits
+/// costs four times as much: this is some hundred evaluations at 30,000 bits.
+const ROUNDING_WORK: u64 = 1 << 21;
 
 impl Evaluator<'_> {
     // -- floor and ceiling ----------------------------------------------------
@@ -22,9 +29,36 @@ impl Evaluator<'_> {
         Ok(int(re).zip(int(im)))
     }
 
-    /// `get_integer_part(expr, no, options)`.
+    /// `get_integer_part(expr, no, options)`, which gives up as with too few
+    /// digits when that takes too much work.
     #[allow(clippy::type_complexity)]
     pub(super) fn get_integer_part(
+        self,
+        expr: &Expr,
+        no: i64,
+        o: &mut Opts,
+    ) -> Result<(Option<Mpf>, Option<Mpf>, i64, i64), Fail> {
+        let (deferred, raised) = (take_deferred_error(), take_eval_error());
+        let find = || self.find_integer_part(expr, no, o);
+        let (found, used) = bela_par::work::limited(ROUNDING_WORK, find);
+        if used.is_none() {
+            // Errors for want of digits are not those of the expression.
+            let _ = (take_deferred_error(), take_eval_error());
+        }
+        if let Some(error) = deferred {
+            defer_error(error);
+        }
+        if let Some(error) = raised {
+            raise_eval(error);
+        }
+        if used.is_none() {
+            return Err(precision_exhausted(expr).into());
+        }
+        found
+    }
+
+    #[allow(clippy::type_complexity)]
+    fn find_integer_part(
         self,
         expr: &Expr,
         no: i64,
@@ -58,20 +92,60 @@ impl Evaluator<'_> {
         } else {
             assumed_size
         };
+        let known = std::cell::OnceCell::new();
+        let parts = [ire.clone(), iim.clone()];
+        let proved = |i: usize, n: &Int| {
+            known.get_or_init(|| self.proved_integers(expr, &parts))[i].as_ref() == Some(n)
+        };
         let mut re_ = None;
         let mut im_ = None;
         let (mut re_acc, mut im_acc) = (0, 0);
         if let Some(r) = ire.filter(|r| *r != Mpf::zero()) {
             let part = self.func_unevaluated_raw(Func::Re, expr);
-            re_ = Some(self.calc_integer_part(&part, r, no, prec, o)?);
+            re_ = Some(self.calc_integer_part(&part, r, no, prec, o, &|n| proved(0, n))?);
             re_acc = INF;
         }
         if let Some(i) = iim.filter(|i| *i != Mpf::zero()) {
             let part = self.func_unevaluated_raw(Func::Im, expr);
-            im_ = Some(self.calc_integer_part(&part, i, no, prec, o)?);
+            im_ = Some(self.calc_integer_part(&part, i, no, prec, o, &|n| proved(1, n))?);
             im_acc = INF;
         }
         Ok((re_, im_, re_acc, im_acc))
+    }
+
+    /// The parts of `expr`, with the values `parts`, that are proved to be
+    /// integers. More digits never show that.
+    fn proved_integers(self, expr: &Expr, parts: &[Option<Mpf>; 2]) -> [Option<Int>; 2] {
+        let near = parts.each_ref().map(|part| {
+            let Some(x) = part else {
+                return Some(Int::zero());
+            };
+            let n = mp::to_int(x, Some(RND)).ok()?;
+            let rest = mp::mpf_sub(x, &mp::from_int(n.clone(), 0, FAST), 53, FAST);
+            (rest.is_zero() || fastlog(Some(&rest)) < -8).then_some(n)
+        });
+        let vanishes = |e: &Expr, n: Expr| {
+            let difference = self.sub_(e, &n);
+            kernel::ext::certified_sign::algebraic_zero(&difference) == Ok(Some(true))
+        };
+        let integer = |n: &Int| self.number(Number::Integer(Integer::from_big(n.clone())));
+        // The number itself takes fewer digits than one of its parts.
+        if let [Some(re), Some(im)] = &near {
+            let i = self.mul_(vec![integer(im), self.imaginary_unit()]);
+            if vanishes(expr, self.add_(vec![integer(re), i])) {
+                return near;
+            }
+        }
+        let [re, im] = near;
+        let proved = |f: Func, n: Option<Int>, part: &Option<Mpf>| {
+            n.filter(|n| {
+                part.is_none() || vanishes(&self.func_unevaluated_raw(f, expr), integer(n))
+            })
+        };
+        [
+            proved(Func::Re, re, &parts[0]),
+            proved(Func::Im, im, &parts[1]),
+        ]
     }
 
     /// `re(e, evaluate=False)` or `im(e, evaluate=False)`.
@@ -87,6 +161,7 @@ impl Evaluator<'_> {
         no: i64,
         prec: i64,
         o: &mut Opts,
+        proved: &dyn Fn(&Int) -> bool,
     ) -> Result<Mpf, Fail> {
         let to_int = |m: &Mpf| {
             mp::to_int(m, Some(RND)).map_err(|_| {
@@ -157,6 +232,7 @@ impl Evaluator<'_> {
                     e => return Err(e.into()),
                 };
                 if !self.equals_zero(&re_im)
+                    && !proved(&nint)
                     && !matches!(self.equals(&re_im, &self.zero()), Ok(Some(true)))
                 {
                     return Err(exhausted.into());
