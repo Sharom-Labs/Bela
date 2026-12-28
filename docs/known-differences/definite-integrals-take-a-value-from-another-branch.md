@@ -11,6 +11,8 @@ G-function, and some belong to another branch or miss a jump:
   with the wrong sign.
 - `integrate(1/(x - I), (x, -oo, 0))` is `-oo - I*pi/2`. The imaginary part of
   the integrand is positive, and its integral is `pi/2`.
+- `integrate(1/(x*(x**2 + 1)), (x, -oo, 0))` is `-oo - I*pi`. The integrand is
+  real, and the integral is `-oo`.
 - `integrate(n**Rational(1, 3)*exp(n), n)` for a negative symbol `n` is an
   antiderivative of the conjugate of the integrand, so that all differences of
   its values are wrong.
