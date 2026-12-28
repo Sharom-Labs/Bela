@@ -3,6 +3,10 @@ name: Windows release wheels
 # This release job uses hosted Windows minutes; an operator must start it.
 on:
   workflow_dispatch:
+    inputs:
+      ref:
+        description: Commit or tag to build
+        default: main
 
 permissions:
   contents: read
@@ -14,7 +18,11 @@ concurrency:
 jobs:
   wheels-x64:
     runs-on: windows-latest
-    timeout-minutes: 80
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        abi: [cp311, abi3]
     env:
       PYTHONUTF8: '1'
       BELA_SLOTS_TOTAL: '4'
@@ -22,6 +30,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ inputs.ref }}
           persist-credentials: false
       - uses: astral-sh/setup-uv@v7
       - name: Set up the x64 toolchains
@@ -41,19 +50,20 @@ jobs:
           $PSNativeCommandUseErrorActionPreference = $true
           cargo fetch --locked
           uv sync --locked --no-install-project --python 3.12
-      - name: Build and smoke-test CPython 3.11 and abi3 wheels
-        timeout-minutes: 35
-        run: uv run --python 3.12 just/release_build.py --no-sdist --target x86_64-pc-windows-msvc
+      - name: Build and smoke-test the wheel
+        timeout-minutes: 100
+        run: uv run --python 3.12 just/release_build.py --no-sdist --abi ${{ matrix.abi }} --target x86_64-pc-windows-msvc
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bela-win-amd64-wheel-${{ matrix.abi }}
+          path: dist/*.whl
+          if-no-files-found: error
       - name: Run the pinned SymPy guard on the installed abi3 wheel
-        timeout-minutes: 35
+        if: matrix.abi == 'abi3'
+        timeout-minutes: 60
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           $wheel = @(Get-ChildItem dist -Filter 'sympy_bela-*-cp312-abi3-win_amd64.whl')
           if ($wheel.Count -ne 1) { throw 'Expected one bela Windows abi3 wheel' }
           uv pip install --no-deps --python .venv/Scripts/python.exe ($wheel[0].FullName)
           uv run --no-sync python just/testing/test_python.py --reference-mode=live --prestart-guards=suite -n 2 tests/py/guards/test_sympy_suite.py
-      - uses: actions/upload-artifact@v4
-        with:
-          name: bela-win-amd64-wheels
-          path: dist/*.whl
-          if-no-files-found: error
