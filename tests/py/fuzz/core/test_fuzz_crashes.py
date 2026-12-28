@@ -534,11 +534,13 @@ def test_fuzz_crash(case, bela_batch, stored_sympy_reference, sympy_process):
         lambda: normalize(outcome("sympy", case, runner=sympy_process)),
     )
     if case == "limit((x**cos(x))**(E*x),x,-oo,'+')":
-        # Reviewed PRs #28148/#28562/#30569: the original drift case is
-        # also pinned in series/gruntz/data/gruntz_adoptions.json. Supplying cdir
-        # exposes cacheit's LazyExceptionMessage error, not a limit value.
+        # The same case is in series/gruntz/data/gruntz_adoptions.json. An
+        # error inside the computation says nothing about the limit, which
+        # doesn't exist: the magnitude is near 0 and large again and again.
         assert expected == "ERR TypeError"
-        expected = "ERR AttributeError"
+        got = bela_outcome(bela_batch, case, lambda r: r.startswith("Limit("))
+        assert got.startswith("Limit(")
+        return
     if case in EXACT_FIRST:
         assert_exact_first(case)
         return
