@@ -1621,6 +1621,8 @@ dependencies = [
 name = "bela-rubi"
 version = "0.1.0"
 dependencies = [
+ "bela-ball",
+ "bela-ball-eval",
  "bela-core",
  "bela-engine",
  "bela-integrals",

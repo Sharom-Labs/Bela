@@ -1254,21 +1254,3 @@ PiecewiseLinearQ[u,v,x] && Not[IntegerQ[m]] && Not[IntegerQ[n]]
 after = '''
 FreeQ[{m,n},x] && PiecewiseLinearQ[u,v,x] && Not[IntegerQ[m]] && Not[IntegerQ[n]]
 '''
-
-[[left_out]]
-file = "9.3 Miscellaneous integration rules"
-rules = [5, 6, 7, 8, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28]
-contains = "DerivativeDivides["
-reason = "Absent from the bundled rules since they were added; no reason was recorded."
-
-[[left_out]]
-file = "9.3 Miscellaneous integration rules"
-rules = [41]
-contains = "(a_.*v_^m_.)^p_"
-reason = "Absent from the bundled rules since they were added; no reason was recorded."
-
-[[left_out]]
-file = "9.3 Miscellaneous integration rules"
-rules = [63]
-contains = "ExpandIntegrand[u,x]"
-reason = "Absent from the bundled rules since they were added; no reason was recorded."

@@ -8,7 +8,7 @@ use crate::Rubi;
 /// The work one integral may take: evaluation steps, match attempts, and the
 /// checkpoints of the algebra underneath. A count, not a time, so the same
 /// integral has the same answer on every machine.
-const WORK: usize = 400_000;
+const WORK: usize = 600_000;
 
 /// Register the rules with `integrate`. They are read at the first integral
 /// that needs them.

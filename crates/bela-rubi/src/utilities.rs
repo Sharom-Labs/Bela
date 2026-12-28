@@ -1,5 +1,7 @@
 //! Rubi's structural predicates and trig expansions that the evaluator of
 //! rule conditions doesn't treat itself.
+use bela_ball::{Ball, ComplexBall, Precision};
+use bela_ball_eval::proves_complex_unequal;
 use bela_core::{Context, Expr, Func, Node};
 
 use crate::Fail;
@@ -353,6 +355,32 @@ fn easy_derivative(c: &Context, u: &Expr, x: &Expr) -> bool {
     }
 }
 
+/// Whether `e` has provably different values at two neighboring points `x`, for
+/// one choice of its parameters. This takes far less than simplifying it.
+fn varies(c: &Context, e: &Expr, x: &Expr) -> bool {
+    let point = |eighths: i64| -> Option<Vec<(Expr, ComplexBall)>> {
+        let precision = Precision::new(64).ok()?;
+        let eighth = Ball::integer(8).ok()?;
+        let part = |n: i64| Ball::integer(n).ok()?.div(&eighth, precision).ok();
+        let mut at = vec![(
+            x.clone(),
+            ComplexBall {
+                re: part(eighths)?,
+                im: part(3)?,
+            },
+        )];
+        let parameters = c.free_symbols(e).into_iter().filter(|s| s != x);
+        for (parameter, n) in parameters.zip([3, 5, 2, 7, 11, 13, 17, 19].into_iter().cycle()) {
+            at.push((parameter, ComplexBall::integer(n).ok()?));
+        }
+        Some(at)
+    };
+    match (point(9), point(10)) {
+        (Some(a), Some(b)) => proves_complex_unequal(e, &a, e, &b),
+        _ => false,
+    }
+}
+
 /// `u/y'` when it doesn't depend on `x`.
 fn derivative_divides(c: &Context, y: &Expr, u: &Expr, x: &Expr) -> Result<Option<Expr>, Fail> {
     if power_term(c, y, x).is_some_and(|n| n.is_one()) {
@@ -368,10 +396,14 @@ fn derivative_divides(c: &Context, y: &Expr, u: &Expr, x: &Expr) -> Result<Optio
     let y = crate::trig::activate(c, y)?;
     let u = crate::trig::activate(c, u)?;
     let derivative = bela_core::diff::diff(&y, x).map_err(eng)?;
-    if is_zero(c, &derivative)? {
+    if derivative.is_zero() {
         return Ok(None);
     }
     let ratio = c.div(&u, &derivative).map_err(eng)?;
+    // By value first: the symbolic test expands the whole derivative.
+    if varies(c, &ratio, x) || is_zero(c, &derivative)? {
+        return Ok(None);
+    }
     let ratio = if free_of(&ratio, x) {
         ratio
     } else {
