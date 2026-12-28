@@ -55,7 +55,12 @@ def test_floor_power_uses_a_continuous_nonanalytic_germ(direction):
         (lambda x: 3 ** s.Mod(x, 2), 2, 9, 1),
         (lambda x: 2 ** s.Heaviside(s.log(x)), 1, 1, 2),
         (lambda x: s.exp(s.Piecewise((1, s.sqrt(x) < 2), (5, True))), 4, s.E, s.exp(5)),
-        (lambda x: s.Piecewise((2, s.sqrt(x) > 2), (5, s.sqrt(x) >= 2), (7, True)), 4, 7, 2),
+        (
+            lambda x: s.Piecewise((2, s.sqrt(x) > 2), (5, s.sqrt(x) >= 2), (7, True)),
+            4,
+            7,
+            2,
+        ),
     ],
 )
 def test_jumps_of_compound_arguments_inside_other_functions(
@@ -69,3 +74,25 @@ def test_jumps_of_compound_arguments_inside_other_functions(
 def test_a_jump_that_depends_on_a_parameter_stays_open():
     x, a = s.symbols("x a", real=True)
     assert s.limit(2 ** s.floor(x + a), x, 0).has(s.Limit)
+
+
+@pytest.mark.parametrize(
+    "expression,point,left,right",
+    [
+        (lambda x: s.exp(s.acot(x)), 0, s.exp(-s.pi / 2), s.exp(s.pi / 2)),
+        (lambda x: s.exp(s.atan(1 / (x**2 - 1))), 1, s.exp(-s.pi / 2), s.exp(s.pi / 2)),
+        (lambda x: (s.acot(x) + s.pi / 2) / x, 0, -1, s.oo),
+        (lambda x: s.exp(s.acot(-(x**2))), 0, s.exp(-s.pi / 2), s.exp(-s.pi / 2)),
+    ],
+)
+def test_jumps_of_acot_and_atan_inside_other_functions(expression, point, left, right):
+    x = s.Symbol("x")
+    assert s.limit(expression(x), x, point, dir="-") == left
+    assert s.limit(expression(x), x, point, dir="+") == right
+
+
+def test_a_piecewise_that_occurs_twice_keeps_one_branch():
+    x = s.Symbol("x")
+    q = s.Piecewise((1, x < 0), (2, x < 1), (3, True))
+    assert s.limit(s.exp(q) - q, x, 1, dir="-") == s.exp(2) - 2
+    assert s.limit(s.exp(q) - q, x, 1, dir="+") == s.exp(3) - 3

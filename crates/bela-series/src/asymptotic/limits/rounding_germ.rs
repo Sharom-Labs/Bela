@@ -138,8 +138,31 @@ impl Side<'_> {
                 _ => self.unknown(&args[0]),
             }),
             Func::Piecewise => self.branch(node),
+            Func::Acot | Func::Atan => self.quarter_turn(*f, &args[0]),
             _ => Ok(Germ::Other),
         }
+    }
+    /// `acot` jumps where its argument passes zero, and `atan` where it passes
+    /// infinity: for a real `u`, `atan(u) + atan(1/u)` is `sign(u)*pi/2`.
+    fn quarter_turn(&self, f: Func, u: &Expr) -> Result<Germ> {
+        let Side { c, x, at, .. } = *self;
+        if *at == c.oo() || !turns(f, u, x) || !self.is_real(u)? {
+            return Ok(Germ::Other);
+        }
+        let inverse = c.div_r(&c.one(), u)?;
+        let small = if f == Func::Acot { u } else { &inverse };
+        if self.limit(small)?.is_none_or(|v| zero(&v) != Some(true)) {
+            return Ok(Germ::Other);
+        }
+        Ok(match self.sign_at_zero(small)? {
+            Some(s @ (1 | -1)) => {
+                let quarter = c.mul_(vec![c.rat(i64::from(s).into(), 2.into()), c.special(Special::Pi)]);
+                let rest = c.func_r(Func::Atan, vec![small.clone()])?;
+                Germ::Same(c.sub_r(&quarter, &rest)?)
+            }
+            Some(_) => Germ::Other,
+            None => self.unknown(u),
+        })
     }
     /// For an argument with another symbol nothing is known, and the generic
     /// limit is kept.
@@ -392,19 +415,32 @@ impl Side<'_> {
 /// Whether `e` has a function that jumps with `x`.
 pub(super) fn jumps(e: &Expr, x: &Expr) -> bool {
     crate::traverse::any_post_order(std::slice::from_ref(e), |n| {
-        matches!(
-            n.node(),
-            Node::Func(
-                Func::Floor
-                    | Func::Ceiling
-                    | Func::Frac
-                    | Func::Mod
-                    | Func::Heaviside
-                    | Func::Piecewise,
-                _
-            )
-        ) && has(n, x)
+        let Node::Func(f, args) = n.node() else {
+            return false;
+        };
+        let jump = match f {
+            Func::Floor
+            | Func::Ceiling
+            | Func::Frac
+            | Func::Mod
+            | Func::Heaviside
+            | Func::Piecewise => true,
+            Func::Acot | Func::Atan => turns(*f, &args[0], x),
+            _ => false,
+        };
+        jump && has(n, x)
     })
+}
+
+/// Whether `f(u)`, an `acot` or `atan`, may pass from one end of its values to
+/// the other: an `atan` only where `u` has a denominator with `x`.
+fn turns(f: Func, u: &Expr, x: &Expr) -> bool {
+    has(u, x)
+        && (f == Func::Acot
+            || crate::traverse::any_post_order(std::slice::from_ref(u), |n| {
+                matches!(n.node(), Node::Pow([base, power])
+                    if has(base, x) && facts(power).negative() == Some(true))
+            }))
 }
 
 /// For an analytic real germ, the first nonzero derivative fixes the sign

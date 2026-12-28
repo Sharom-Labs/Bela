@@ -31,3 +31,14 @@ stays unevaluated.
 sympy.limit(2**sympy.floor(sympy.sqrt(x)), x, 4, dir='-')
 sympy.limit(3**sympy.Mod(x, 2), x, 2, dir='-')
 ```
+
+`acot(u)` jumps where a real `u` passes zero, and `atan(u)` where it passes
+infinity. SymPy finds `-pi/2` for `acot(x)` left of `0`, but `exp(pi/2)` for
+`exp(acot(x))`, whose limit is `exp(-pi/2)`. So the integral of the positive
+`exp(atan(1/x))/(x**2 + 1)` from `-oo` to `0` came out as `1 - exp(pi/2)`, and is
+`1 - exp(-pi/2)`. bela writes `sign(u)*pi/2 - atan(u)` for `acot(u)` there.
+
+```python
+sympy.limit(sympy.exp(sympy.acot(x)), x, 0, dir='-')
+sympy.integrate(sympy.exp(sympy.atan(1/x))/(x**2 + 1), (x, -sympy.oo, 0))
+```
