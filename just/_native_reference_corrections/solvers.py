@@ -2,15 +2,7 @@
 
 from _native_case_types import E
 
-CORRECTIONS = {
-    # At y=0 the equation is -1=0, not a root at zoo. The list [1/y]
-    # is only a generic answer; exclude affects variable selection, not y's domain.
-    ("solve", repr([E("x*y - 1"), E("x")]), repr({"exclude": [E("y")]})): (
-        "[1/y]",
-        "[Piecewise((1/y, Ne(y, 0)))]",
-        "docs/known-differences/affine-solve-divides-by-a-vanishing-parameter.md",
-    ),
-}
+CORRECTIONS = {}
 
 CORRECTIONS.update(
     {

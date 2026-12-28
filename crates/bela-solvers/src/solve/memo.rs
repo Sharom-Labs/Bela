@@ -44,10 +44,7 @@ pub(super) fn key(
     ordered_symbols: bool,
     flags: &SolveFlags,
 ) -> Option<(Expr, FlagsKey)> {
-    if flags.tsolve_saw.is_some()
-        || flags.denominators.is_some()
-        || !flags.affine_assumptions.is_empty()
-    {
+    if flags.tsolve_saw.is_some() || flags.denominators.is_some() {
         return None;
     }
     let all = f.iter().chain(symbols).chain(&flags.exclude);

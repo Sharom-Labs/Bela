@@ -7,7 +7,7 @@ use crate::prelude::*;
 use bela_simplify::prelude::*;
 
 mod definedness;
-pub use definedness::affine_denominator_conditions;
+pub use definedness::{affine_denominator_conditions, affine_slope_condition};
 pub mod det_quick;
 pub mod dicts;
 pub mod invert;
@@ -151,7 +151,7 @@ pub(crate) fn has_vanishing_affine_coefficient(c: &Context, f: &Expr, x: &Expr) 
 /// An expression with the same zeros as the coefficient wherever the input
 /// is defined, or `None` if there are none. In particular, stripping a
 /// reciprocal removes a definedness requirement, not an answer-changing
-/// condition. The latter is the only one that belongs in the Piecewise.
+/// condition ([`affine_slope_condition`]).
 fn affine_zero_factor(c: &Context, a: &Expr, assumptions: &[Expr]) -> Result<Option<Expr>> {
     // Q.zero is false also for nonzero complex values, unlike Q.nonzero
     // which specifically means real and nonzero. Recognize explicit Ne too.
@@ -240,68 +240,31 @@ fn exact_affine_zero(c: &Context, e: &Expr) -> bool {
     root && c.sqrtdenest(e, 3).is_ok_and(|value| value.is_zero())
 }
 
-/// A scalar affine root on the fiber where the coefficient is nonzero.
-/// The missing Piecewise branch deliberately makes no assertion about the
-/// degenerate fiber, which can have either no solutions or every solution.
-fn conditional_affine_root(
-    c: &Context,
-    equation: &Expr,
-    target: &Expr,
-    assumptions: &[Expr],
-) -> Result<Option<Vec<Sol>>> {
+/// The (absent) roots of a scalar affine equation with a coefficient that is
+/// exactly zero without looking so: never divide by it. `None` for any other
+/// equation, which has the ordinary root.
+fn hidden_zero_slope(c: &Context, equation: &Expr, target: &Expr) -> Result<Option<Vec<Sol>>> {
     let Some(parts) = c.linear_coeffs(equation, std::slice::from_ref(target)) else {
         return Ok(None);
     };
     let [a, constant] = parts.as_slice() else {
         return Ok(None);
     };
-    if ask(a, Fact::Commutative) != Some(true) || ask(constant, Fact::Commutative) != Some(true) {
+    // A structurally recognized parameter-only equation already follows
+    // the ordinary solver contract.
+    if a.is_zero()
+        || ask(a, Fact::Commutative) != Some(true)
+        || ask(constant, Fact::Commutative) != Some(true)
+        || !exact_affine_zero(c, a)
+    {
         return Ok(None);
     }
-    if a.is_zero() {
-        // A structurally recognized parameter-only equation already follows
-        // the ordinary solver contract. Only intercept hidden cancellation.
-        return Ok(None);
+    if ask(constant, Fact::Zero).is_some() || exact_affine_zero(c, constant) {
+        return Ok(Some(vec![]));
     }
-    if exact_affine_zero(c, a) {
-        if ask(constant, Fact::Zero).is_some() || exact_affine_zero(c, constant) {
-            return Ok(Some(vec![]));
-        }
-        return Err(Error::NotImplemented(
-            "the affine coefficient is zero; use solveset for the parameter-only equation".into(),
-        ));
-    }
-    if exact_affine_zero(c, constant) {
-        return Ok(None);
-    }
-    let Some(zero_factor) = affine_zero_factor(c, a, assumptions)? else {
-        return Ok(None);
-    };
-    // On finite complex inputs these expressions have principal values.
-    // Negative powers additionally need the original base to be nonzero.
-    let defined_rhs = |e: &Expr| {
-        crate::traverse::post_order(std::slice::from_ref(e))
-            .iter()
-            .all(|part| match part.node() {
-                Node::Number(_) | Node::Symbol(_) | Node::Add(_) | Node::Mul(_) => true,
-                Node::Special(_) => ask(part, Fact::Finite) == Some(true),
-                Node::Func(Func::Sin | Func::Cos | Func::Exp | Func::Sinh | Func::Cosh, _) => true,
-                Node::Pow([_, exp]) => exp.as_number().is_some_and(|n| n.is_exact()),
-                _ => false,
-            })
-    };
-    if !defined_rhs(constant) {
-        return Err(Error::NotImplemented(
-            "conditional affine solution also requires the right-hand-side domain; use solveset"
-                .into(),
-        ));
-    }
-    let root = c.div_r(&c.neg_(constant), a)?;
-    let guard = c.relational(Compound::Unequality, &zero_factor, &c.zero())?;
-    Ok(Some(vec![vec![(
-        target.clone(),
-        c.piecewise(vec![(root, guard)], true),
-    )]]))
+    Err(Error::NotImplemented(
+        "the affine coefficient is zero; use solveset for the parameter-only equation".into(),
+    ))
 }
 
 /// `Context` methods of this module (an extension trait: inherent
@@ -320,7 +283,8 @@ pub trait SolveContext {
         ordered_symbols: bool,
         flags: SolveFlags,
     ) -> Result<SolveOutput>;
-    /// The table-backed public `solve` operation, including D1 affine guards.
+    /// The table-backed public `solve` operation, which never divides by a
+    /// slope that is exactly zero.
     fn solve_public(
         &self,
         f: Vec<Expr>,
@@ -418,10 +382,16 @@ impl SolveContextInternal for crate::Context {
             }
             result
         };
-        let Some((key, k)) = key else { return run() };
-        crate::build::memo::memoized_if(&memo::SOLVE, 1024, self, &key, k, run, |r| {
-            memo::cacheable_answer(&key, r)
-        })
+        // Candidates are checked by their value, where any failure is "no
+        // answer": the user's interrupt must still end the solve.
+        crate::interrupt::stoppable(|| match key {
+            None => run(),
+            Some((key, k)) => {
+                crate::build::memo::memoized_if(&memo::SOLVE, 1024, self, &key, k, run, |r| {
+                    memo::cacheable_answer(&key, r)
+                })
+            }
+        })?
     }
     fn vsolve_f(&self, e: &Expr, s: &Expr, flags: &SolveFlags) -> Result<Vec<Expr>> {
         let r = self.solve_one(e, std::slice::from_ref(s), flags)?;
@@ -481,8 +451,7 @@ impl SolveContextInternal for crate::Context {
             && p.non_inverts.is_empty()
             && p.swap_sym.is_empty()
             && let ([equation], [symbol]) = (f.as_slice(), symbols.as_slice())
-            && let Some(roots) =
-                conditional_affine_root(self, equation, symbol, &flags.affine_assumptions)?
+            && let Some(roots) = hidden_zero_slope(self, equation, symbol)?
         {
             (!bare_f, roots)
         } else if let Some(roots) = p.power_product_roots {

@@ -66,10 +66,5 @@ def test_noncommutative_independent_prefix(source, operation):
         else:
             assert run(sympy_bela, 0) == ("ok", "Complexes")
             assert run(sympy_bela, 2) == ("ok", "FiniteSet(Integer(-1))")
-    elif source == "y*(x+1)":
-        x, y = sympy_bela.symbols("x y")
-        (root,) = sympy_bela.solve(y * (x + 1), x)
-        assert root == sympy_bela.Piecewise((-1, sympy_bela.Ne(y, 0)))
-        assert root.subs(y, 2) == -1 and root.subs(y, 0) is sympy_bela.nan
     else:
         assert run(sympy_bela) == run(sympy), (source, operation)

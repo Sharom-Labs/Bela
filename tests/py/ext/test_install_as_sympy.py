@@ -241,14 +241,14 @@ def test_fallback_does_not_execute_real_ancestors_or_allow_dependencies(run):
     """)
 
 
-def test_affine_solve_is_guarded_across_import_paths(run):
+def test_affine_solve_is_the_same_across_import_paths(run):
     run("""
         import sympy_bela.sympy as sympy_bela
         import sympy_bela.sympy as direct_alias
         from sympy_bela import install_as_sympy
         a, b, x = sympy_bela.symbols('a b x')
         eq = a*x - b
-        expected = [sympy_bela.Piecewise((b/a, sympy_bela.Ne(a, 0)))]
+        expected = [b/a]
         assert sympy_bela.solve(eq, x) == direct_alias.solve(eq, x) == expected
         install_as_sympy()
         import sympy

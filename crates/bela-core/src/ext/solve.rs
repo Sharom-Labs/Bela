@@ -61,8 +61,6 @@ pub struct SolveFlags {
     pub generic_affine: bool,
     /// The caller checks the branches of roots by itself.
     pub any_branch: bool,
-    /// Ambient assumptions supplied by the caller for scalar affine solves.
-    pub affine_assumptions: Vec<Expr>,
     pub unrad: bool,
     pub tsolve: bool,
     pub split: bool,
@@ -93,7 +91,6 @@ impl Default for SolveFlags {
             exclude: vec![],
             generic_affine: false,
             any_branch: false,
-            affine_assumptions: vec![],
             unrad: true,
             tsolve: false,
             split: true,

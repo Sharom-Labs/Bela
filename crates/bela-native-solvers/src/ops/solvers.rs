@@ -336,22 +336,20 @@ fn solve(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
         .iter()
         .map(|s| ctx.sympify_expr(s))
         .collect::<Result<Vec<_>>>()?;
-    let mut flags = solve_flags(ctx, &a.varkw)?;
+    let flags = solve_flags(ctx, &a.varkw)?;
     let core = ctx.core;
-    if symbols.len() == 1
-        && let [equation] = eqs.as_slice()
-        && core.free_symbols(equation).len() > 1
-    {
-        flags.affine_assumptions = ctx.host.global_assumptions()?;
-    }
     let premises = if tracking && let ([equation], [symbol]) = (eqs.as_slice(), symbols.as_slice())
     {
-        bela_solvers::solve::affine_denominator_conditions(
-            core,
-            equation,
-            symbol,
-            &flags.affine_assumptions,
-        )?
+        let known = if core.free_symbols(equation).len() > 1 {
+            ctx.host.global_assumptions()?
+        } else {
+            vec![]
+        };
+        use bela_solvers::solve::{affine_denominator_conditions, affine_slope_condition};
+        let mut premises = affine_denominator_conditions(core, equation, symbol, &known)?;
+        let slope = affine_slope_condition(core, equation, symbol, &known)?;
+        premises.extend(slope.filter(|condition| !premises.contains(condition)));
+        premises
     } else {
         vec![]
     };

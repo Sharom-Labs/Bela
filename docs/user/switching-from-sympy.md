@@ -24,15 +24,16 @@ your application. For an identity, compare exact expressions or evaluate
 it on points in its domain. In printed output, bela may display inequalities
 in increasing direction, so `x > 0` displays as `0 < x`.
 
-For an affine solve, declare nonzero assumptions only when the problem
-justifies them. For example, a nonzero `a` permits dividing by `a`:
+As in SymPy, `solve` gives the generic root of an affine equation. Ask for
+the conditions to see which values of the parameters it leaves out:
 
 ```python
 import sympy_bela.sympy as s
 
-a = s.Symbol("a", nonzero=True)
-x = s.Symbol("x")
+a, x = s.symbols("a x")
 assert s.solve(a*x - 1, x) == [1/a]
+answer = s.solve(a*x - 1, x, bela={"conditions": True})
+assert answer.conditions == [s.Ne(a, 0)]
 ```
 
 For known differences and their evidence, see [How bela differs from

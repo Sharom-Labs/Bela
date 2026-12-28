@@ -9,39 +9,38 @@ at `a=0`, where every finite complex number solves the equation.
 The off-zero formulas follow directly by division and are valid for
 nonreal as well as real nonzero coefficients.
 
-bela preserves the original affine predicate in a `ConditionSet` when
-it cannot unconditionally divide by this coefficient. List-valued
-`solve` guards its root with a one-arm `Piecewise` in both Python
-profiles and through the shared native and C operation. This applies to
-compound coefficients as well as symbols, and to a single equation
-passed in a list. A guard is needed when the coefficient can vanish on
-its defined domain and the right-hand side is not identically zero.
+bela's `solveset` preserves the original affine predicate in a
+`ConditionSet` when it cannot unconditionally divide by this coefficient.
 Scoped assumptions can establish nonvanishing, as can expressions such
-as reciprocals and exponentials. A zero right-hand side already admits
-`x = 0` wherever the equation is defined. Internal linear solves do not
-use the public `solve` carrier. Use `solveset` for its set-based result,
-and check exceptional parameter values separately.
+as reciprocals and exponentials.
+
+List-valued `solve` returns the plain root, as SymPy does:
+`solve(a*x + b, x)` is `[-b/a]`, which holds where `a` isn't zero. For
+one equation in one unknown, `solve(a*x + b, x, bela={"conditions": True})`
+gives the condition too: its `.result` is `[-b/a]` and its `.conditions`
+contains `Ne(a, 0)`. This applies to compound coefficients as well as
+symbols, and to a single equation passed in a list. There is a condition
+only when the coefficient can vanish on its defined domain and the
+constant term is not identically zero: `x = 0` solves `a*x = 0` for every
+`a`. Check exceptional parameter values separately.
 
 The same issue occurs with an independent symbolic right-hand side,
 `a*x=b`. At `a=0`, the solution set is empty for `b != 0` and is the
 whole domain for `b=0`. A symbolic rather than numeric right-hand side
 is not a justification for dividing by `a`.
 
-An answer guard does not restate the input domain. In
-`solve((a*x - 1)/y, x)`, the returned root `1/a` is guarded by `a != 0`,
-not by `y != 0`. The latter is a definedness premise: the equation is
-not defined at `y = 0`. The coefficient of `(x + 1)/y` never vanishes
-where defined, so public `solve` returns `[-1]` without a Piecewise.
-To see that premise, use `solve((x + 1)/y, x, bela={"conditions": True})`.
-Its `.result` is `[-1]` and its `.conditions` is `[Ne(y, 0)]`. This
-premise [records where the input is defined](../user/correctness.md),
-independently of whether the reported root is admissible.
+The conditions also state where the input is defined. For
+`solve((a*x - 1)/y, x)` they are `Ne(y, 0)`, without which the equation has
+no meaning, and `Ne(a, 0)`, without which it has no solution. The
+coefficient of `(x + 1)/y` never vanishes where it is defined, so the only
+condition of its root `-1` is `Ne(y, 0)`. For `solve(tan(a)*x - 1, x)` the
+conditions exclude the zeros of `sin(a)` and the poles `cos(a) = 0`.
+See [Check the claim](../user/correctness.md).
 
-For `solve(tan(a)*x - 1, x)`, the answer guard excludes the zeros of
-`sin(a)`, while the opt-in conditions exclude the poles `cos(a) = 0`.
-An exactly zero slope is never divided out: `sqrt(2) + sqrt(3) -
-sqrt(5 + 2*sqrt(6))` vanishes by the principal square-root identity, so
-multiplying it by `x` and setting it equal to `1` has no solutions.
+Neither function divides by a coefficient that is exactly zero:
+`sqrt(2) + sqrt(3) - sqrt(5 + 2*sqrt(6))` vanishes by the principal
+square-root identity, so multiplying it by `x` and setting it equal to
+`1` has no solutions.
 
 Audit 20 recovers the two-parameter `solveset` case as a union of a
 singleton guarded by `a != 0` and the whole domain guarded by

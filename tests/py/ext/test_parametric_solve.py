@@ -1,4 +1,4 @@
-"""Guarded affine solutions and optional definedness premises."""
+"""Affine solutions and the optional conditions on their parameters."""
 
 import pytest
 import sympy_bela.sympy as s
@@ -6,33 +6,36 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 
-def test_affine_symbolic_rhs_checks_the_slope():
+def tracked(equation, x):
+    return s.solve(equation, x, bela={"conditions": True})
+
+
+def test_affine_root_is_plain_and_its_condition_is_optional():
     a, b, x = s.symbols("a b x")
-    eq = s.Eq(a * x, b)
-    (root,) = s.solve(eq, x)
-    assert root.subs(a, 0) is s.nan
-    assert (a * root - b).subs(a, 2) == 0
+    assert s.solve(a * x + b, x) == [-b / a]
+    for equation in (a * x + b, s.Eq(a * x, -b), [a * x + b]):
+        result, conditions = tracked(equation, x)
+        assert result == s.solve(equation, x)
+        assert conditions == [s.Ne(a, 0)]
     nonzero = s.Symbol("a", nonzero=True)
-    assert s.solve(s.Eq(nonzero * x, b), x) == [b / nonzero]
+    assert tracked(nonzero * x + b, x) == ([-b / nonzero], [])
 
 
-def test_affine_assumption_is_scoped_and_does_not_reuse_an_unconditional_answer():
+def test_affine_condition_respects_scoped_assumptions():
     from sympy_bela.sympy.assumptions import assuming
 
     a, b, x = s.symbols("a b x")
     eq = a * x - b
-    conditional = [s.Piecewise((b / a, s.Ne(a, 0)))]
-    assert s.solve(eq, x) == conditional
-    assert s.solve(eq, x, implicit=True) == conditional
+    conditional = ([b / a], [s.Ne(a, 0)])
+    assert tracked(eq, x) == conditional
     for fact in (s.Ne(a, 0), s.Q.nonzero(a), s.Q.positive(a)):
         with assuming(fact):
-            assert s.solve(eq, x) == [b / a]
-            assert s.solve([eq], x) == {x: b / a}
-        assert s.solve(eq, x) == conditional
+            assert tracked(eq, x) == ([b / a], [])
+        assert tracked(eq, x) == conditional
     positive = s.Symbol("a", positive=True)
-    assert s.solve(positive * x - b, x) == [b / positive]
+    assert tracked(positive * x - b, x) == ([b / positive], [])
     real = s.Symbol("a", real=True)
-    assert s.solve(real * x - b, x) == [s.Piecewise((b / real, s.Ne(real, 0)))]
+    assert tracked(real * x - b, x) == ([b / real], [s.Ne(real, 0)])
 
 
 @pytest.mark.parametrize(
@@ -45,19 +48,22 @@ def test_affine_assumption_is_scoped_and_does_not_reuse_an_unconditional_answer(
         ("a", "I", {"a": 0}),
         ("a", "sqrt(2)", {"a": 0}),
         ("a", "sin(b)", {"a": 0}),
+        ("a", "log(b)", {"a": 0}),
         ("cosh(a)", "1", {"a": s.I * s.pi / 2}),
     ],
 )
-def test_affine_coefficient_guards_the_scalar_and_single_equation_system(
+def test_affine_condition_excludes_the_zeros_of_the_coefficient(
     coefficient, rhs, zero_at
 ):
     a, b, x = s.symbols("a b x")
     coefficient, rhs = map(s.sympify, (coefficient, rhs))
     eq = coefficient * x - rhs
-    (root,) = s.solve(eq, x)
-    assert root.subs(zero_at, simultaneous=True) is s.nan
+    (root,), (condition,) = tracked(eq, x)
+    assert condition.subs(zero_at, simultaneous=True) is s.false
     point = {a: 2, b: 3}
+    assert condition.subs(point, simultaneous=True) is s.true
     assert (coefficient * root - rhs).subs(point, simultaneous=True) == 0
+    assert s.solve(eq, x) == [root]
     assert s.solve([eq], x) == {x: root}
 
 
@@ -71,7 +77,7 @@ def test_affine_coefficient_guards_the_scalar_and_single_equation_system(
         "2*exp(a)*sech(b)**2/a",
     ],
 )
-def test_affine_coefficient_with_no_zeros_on_its_domain_needs_no_guard(coefficient):
+def test_affine_coefficient_with_no_zeros_on_its_domain_needs_no_condition(coefficient):
     x = s.Symbol("x")
     eq = s.sympify(coefficient) * (x - 3)
     assert s.solve(eq, x) == [3]
@@ -89,7 +95,7 @@ def test_affine_nonvanishing_and_homogeneous_cases_need_no_premises(k):
 
 
 @pytest.mark.parametrize("coefficient", ["log(a)", "a + b", "cosh(a)"])
-def test_homogeneous_affine_solution_does_not_need_a_guard(coefficient):
+def test_homogeneous_affine_solution_needs_no_condition(coefficient):
     x = s.Symbol("x")
     assert s.solve(x * s.sympify(coefficient), x) == [0]
 
@@ -101,9 +107,7 @@ def test_affine_definedness_is_reported_without_changing_the_root(k):
     equation = (x + k) / y
     expected = [-k]
     assert s.solve(equation, x) == expected
-    tracked = s.solve(equation, x, bela={"conditions": True})
-    assert tracked.result == expected
-    assert tracked.conditions == [s.Ne(y, 0)]
+    assert tracked(equation, x) == (expected, [s.Ne(y, 0)])
 
 
 @pytest.mark.parametrize("options", [True, {"typo": True}, {"conditions": 1}])
@@ -125,14 +129,14 @@ def test_affine_exact_radical_cancellation_has_no_solution():
 def test_affine_tangent_distinguishes_zeros_from_poles(k):
     a, x = s.symbols("a x")
     equation = s.tan(a) * x - 1
-    tracked = s.solve(equation, x, bela={"conditions": True})
-    (root,) = tracked.result
-    (defined,) = tracked.conditions
+    (root,), (defined, nonzero) = tracked(equation, x)
     zero, pole, regular = (k * s.pi + t for t in (0, s.pi / 2, s.pi / 4))
-    assert root.subs(a, zero) is s.nan
-    assert defined.subs(a, zero) is s.true
-    assert defined.subs(a, pole) is s.false
-    assert defined.subs(a, regular) is s.true
+    assert [defined.subs(a, v) for v in (zero, pole, regular)] == [
+        s.true,
+        s.false,
+        s.true,
+    ]
+    assert [nonzero.subs(a, v) for v in (zero, regular)] == [s.false, s.true]
     assert equation.subs(x, root).subs(a, regular) == 0
 
 
@@ -141,13 +145,6 @@ def test_affine_system_still_checks_the_input_denominator():
     assert s.solve([(x + 1) / y, y], [x, y]) == []
 
 
-@given(av=st.integers(-8, 8), bv=st.integers(-8, 8))
-@settings(max_examples=20)
-def test_affine_answer_guard_is_independent_of_the_input_denominator(av, bv):
+def test_affine_conditions_name_the_input_denominator_and_the_slope():
     a, b, x = s.symbols("a b x")
-    equation = (a * x - 1) / b
-    (root,) = s.solve(equation, x)
-    assert s.solve(equation, x, bela={"conditions": True}) == ([root], [s.Ne(b, 0)])
-    # Only a=0 changes the answer. b=0 lies outside the equation's input
-    # domain and does not narrow the returned formula or its generic branch.
-    assert root.subs({a: av, b: bv}) == (s.Rational(1, av) if av else s.nan)
+    assert tracked((a * x - 1) / b, x) == ([1 / a], [s.Ne(b, 0), s.Ne(a, 0)])

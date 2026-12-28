@@ -162,11 +162,3 @@ def test_random_same_as_sympy(src):
     if unsupported(mine):
         pytest.skip(mine)
     assert mine == run(sympy, sympy_solvers, src)
-
-
-def test_default_solve_does_not_drop_the_zero_coefficient_fiber():
-    a, b, x = sympy_bela.symbols("a b x")
-    (root,) = sympy_bela.solve(a * x + b, x)
-    assert root == sympy_bela.Piecewise((-b / a, sympy_bela.Ne(a, 0)))
-    assert root.subs(a, 0) is sympy_bela.nan
-    assert root.subs(a, 2) == -b / 2
