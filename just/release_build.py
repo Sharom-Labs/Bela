@@ -139,11 +139,22 @@ def check_wheel(wheel, interpreter, env):
             )
 
 
-def verify_sdist(maturin, tree, scratch, env):
-    """Build and smoke-test a wheel using only the published sources."""
+def verify_sdist(maturin, tree, scratch, env, host):
+    """Build and smoke-test a wheel using only the published sources, as an
+    installer does: optimized, for the machine at hand."""
     out = scratch / "wheel"
     build(
-        [maturin, "build", "--interpreter", sys.executable, "--out", str(out)],
+        [
+            maturin,
+            "build",
+            "--release",
+            "--target",
+            host,
+            "--interpreter",
+            sys.executable,
+            "--out",
+            str(out),
+        ],
         env,
         cwd=tree,
     )
@@ -228,7 +239,7 @@ def main():
         # the resolution seed and let Cargo remove those entries offline.
         env["CARGO_TARGET_DIR"] = str(scratch / "target")
         if not options.no_sdist:
-            verify_sdist(maturin, tree, scratch, env)
+            verify_sdist(maturin, tree, scratch, env, host)
             stamped.replace(out / stamped.name)
         if not options.sdist_only:
             for target in dict.fromkeys(targets):
