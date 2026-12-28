@@ -13,6 +13,7 @@ from sympy_bela._sympy_bela.core.mul import _keep_coeff  # noqa: F401
 from sympy_bela.core.basic import _args_sortkey
 from sympy_bela.core.expr import Expr
 from sympy_bela.core.operations import AssocOp, AssocOpDispatcher
+from sympy_bela.core.singleton import S
 from sympy_bela.core.sympify import sympify
 from sympy_bela.kind import KindDispatcher
 
@@ -48,6 +49,18 @@ class Mul(Expr, AssocOp):
 
     def _eval_is_extended_negative(self):
         return _m.eval_fact(self, "extended_negative")
+
+    def _eval_derivative(self, s):
+        """The sum of the products with one factor differentiated."""
+        args = self.args
+        result = S.Zero
+        for i, a in enumerate(args):
+            if da := a.diff(s):
+                term = S.One
+                for factor in (*args[:i], da, *args[i + 1 :]):
+                    term *= factor
+                result += term
+        return result
 
     @staticmethod
     def _combine_inverse(lhs, rhs):

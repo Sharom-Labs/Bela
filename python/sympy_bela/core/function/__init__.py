@@ -32,6 +32,8 @@ from sympy_bela._sympy_bela.core.function import (  # noqa: F401
 )
 from sympy_bela.core._application import Application, FunctionClass
 from sympy_bela.core.expr import AtomicExpr, Expr
+from sympy_bela.core.singleton import S
+from sympy_bela.core.traversal import preorder_traversal
 
 count_ops = _r._native_function("count_ops", sys.modules[__name__])
 
@@ -42,6 +44,33 @@ class ArgumentIndexError(ValueError):
 
     def __str__(self):
         return f"Invalid operation with argument number {self.args[1]} for Function {self.args[0]}"
+
+
+def _native_owner(cls, name=None):
+    """The first of bela's own classes among the bases of ``cls``, or None
+    if a user's class before it defines ``name``."""
+    for c in cls.__mro__:
+        if _r.naming._bela_module(c).startswith("sympy_bela."):
+            return c
+        if name in vars(c):
+            return None
+    return None
+
+
+def _parent_derivative(self, s):
+    """The derivative that the class of ``self`` inherits from bela's
+    class ``parent``: that of ``parent(*self.args)``, with the new
+    applications of ``parent`` in it made of the class of ``self``."""
+    cls = type(self)
+    parent = _native_owner(cls)
+    held = {"evaluate": False} if isinstance(self, Function) else {}
+    result = parent(*self.args, **held).diff(s)
+    if parent is cls:
+        return result
+    given = {node for a in self.args for node in preorder_traversal(a)}
+    return result.replace(
+        lambda e: type(e) is parent and e not in given, lambda e: cls(*e.args)
+    )
 
 
 class Function(Application, Expr):
@@ -68,6 +97,41 @@ class Function(Application, Expr):
     @property
     def func(self):
         return type(self)
+
+    def _eval_derivative(self, s):
+        """The derivative by the chain rule, for a subclass's method to
+        call (the engine applies the rule itself)."""
+        if isinstance(self, DefinedFunction) and _native_owner(type(self), "fdiff"):
+            return _parent_derivative(self, s)
+        terms = []
+        for i, a in enumerate(self.args, 1):
+            da = a.diff(s)
+            if da.is_zero:
+                continue
+            try:
+                df = self.fdiff(i)
+            except ArgumentIndexError:
+                df = Function.fdiff(self, i)
+            terms.append(df * da)
+        return sum(terms, S.Zero)
+
+    def _eval_evalf(self, prec):
+        """The value by the class's ``_imp_``, or None. A subclass with a
+        method of its own gets that here; for the others the engine
+        evaluates."""
+        from sympy_bela.core.numbers import Float
+
+        cls = type(self)
+        if _native_owner(cls, "_eval_evalf"):
+            return super()._eval_evalf(prec)
+        implementation = getattr(cls, "_imp_", None)
+        if implementation is None:
+            return None
+        try:
+            value = implementation(*[a.evalf(prec) for a in self.args])
+            return Float(value, precision=prec)
+        except (TypeError, ValueError):
+            return None
 
 
 _r._native_install(Function, "Function")
@@ -128,6 +192,22 @@ class DefinedFunction(Function):
     taylor_term = classmethod(_f.taylor_term)
 
 
+def _inherited_fact(fact):
+    """``_eval_is_<fact>`` for a method of a subclass to call: the fact of
+    the application of bela's own class."""
+
+    def method(self):
+        parent = _native_owner(type(self))
+        return getattr(parent(*self.args, evaluate=False), "is_" + fact)
+
+    method.__name__ = method.__qualname__ = "_eval_is_" + fact
+    return method
+
+
+for _fact in _r._fact_names():
+    setattr(DefinedFunction, "_eval_is_" + _fact, _inherited_fact(_fact))
+
+
 class Derivative(Expr):
     """An unevaluated derivative, and SymPy's differentiation:
     ``Derivative(f(x), x)`` stays unevaluated, and with
@@ -168,6 +248,7 @@ class Subs(Expr):
     point = property(lambda self: self.args[2])
     # The substituted variables are bound.
     bound_symbols = property(lambda self: self.args[1])
+    _eval_derivative = _parent_derivative
 
 
 PoleError = _r.PoleError

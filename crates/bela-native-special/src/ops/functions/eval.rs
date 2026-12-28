@@ -58,8 +58,27 @@ pub fn eval(ctx: &Ctx<'_>, a: &Args, own: &'static str) -> Result<Value> {
         .map(|v| ctx.sympify_expr(v))
         .collect::<Result<Vec<_>>>()?;
     Ok(match ctx.detached(|| evaluated(c, f, &args))? {
-        Some(e) => Value::Expr(e),
+        Some(e) => Value::Expr(of_subclass(ctx, &a.value(0), e, &args)?),
         None => Value::None,
+    })
+}
+
+/// The value `e` of a built-in function's `eval` at `args`, called on the
+/// class `cls`: its new applications are of `cls` when that is a user's
+/// subclass (`super().eval(-x)` is `-H(x)`), as those of `cls(...)` in
+/// SymPy's `eval`.
+fn of_subclass(ctx: &Ctx<'_>, cls: &Value, e: Expr, args: &[Expr]) -> Result<Expr> {
+    if matches!(cls, Value::Class(_) | Value::Str(_)) || ctx.host.builtin_function(cls).is_some() {
+        return Ok(e);
+    }
+    let held = vec![("evaluate".to_string(), Value::Bool(false))];
+    let values = args.iter().cloned().map(Value::Expr).collect();
+    let application = ctx.host.call_kw(cls, values, held)?;
+    Ok(match &application {
+        Value::Expr(own) if let Node::Apply(head, _) = own.node() => {
+            ctx.core.rewrap_base_result(head, &e, args)
+        }
+        _ => e,
     })
 }
 

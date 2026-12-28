@@ -37,6 +37,9 @@ class Add(Expr, AssocOp):
     def _eval_is_commutative(self):
         return _m.args_commutative(self)
 
+    def _eval_derivative(self, s):
+        return self.func(*[a.diff(s) for a in self.args])
+
     @staticmethod
     def _combine_inverse(lhs, rhs):
         """``lhs - rhs``, treating ``oo`` like a symbol so that ``oo - oo``

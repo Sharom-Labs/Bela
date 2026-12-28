@@ -139,6 +139,9 @@ _r._native_install(Expr, "Expr")
 class AtomicExpr(Atom, Expr):
     __slots__ = ()
 
+    def _eval_derivative(self, s):
+        return S.One if self == s else S.Zero
+
 
 class UnevaluatedExpr(Expr):
     """An expression that is not evaluated unless released: ``x*(1/x)`` is

@@ -1008,9 +1008,17 @@ pub(crate) fn hook_fact(
     fact: &str,
 ) -> PyResult<Option<bool>> {
     let py = cls.py();
-    let Ok(method) = cls.getattr(PyString::new(py, &format!("_eval_is_{fact}"))) else {
+    let name = PyString::new(py, &format!("_eval_is_{fact}"));
+    let Ok(method) = cls.getattr(&name) else {
         return Ok(None);
     };
+    // The inherited one is for a class's own method to call.
+    if classes::defined_function(py)?
+        .getattr(&name)
+        .is_ok_and(|inherited| inherited.is(&method))
+    {
+        return Ok(None);
+    }
     let r = method.call1((unevaluated(cls, args)?,))?;
     if r.is_none() {
         Ok(None)

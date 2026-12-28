@@ -5,6 +5,7 @@ Construction from the limits is Rust (``sympy_bela._sympy_bela.concrete``)."""
 import sympy_bela._sympy_bela as _r
 import sympy_bela._sympy_bela.concrete as _c
 from sympy_bela.core.expr import Expr
+from sympy_bela.core.function import _parent_derivative
 
 __all__ = ["AddWithLimits", "ExprWithLimits"]
 
@@ -52,6 +53,8 @@ class ExprWithLimits(Expr):
 
     def _eval_interval(self, x, a, b):
         return _c.eval_interval(self, x, a, b)
+
+    _eval_derivative = _parent_derivative
 
 
 class AddWithLimits(ExprWithLimits):

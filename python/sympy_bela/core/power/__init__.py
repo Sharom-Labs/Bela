@@ -21,6 +21,12 @@ class Pow(Expr):
     exp = property(_p.exp)
     kind = property(_p.pow_kind)
 
+    def _eval_derivative(self, s):
+        from sympy_bela.functions.elementary.exponential import log
+
+        base, exp = self.base, self.exp
+        return self * (exp.diff(s) * log(base) + base.diff(s) * exp / base)
+
 
 # is_constant: a shared native operation.
 _r._native_install(Pow, "Pow")
