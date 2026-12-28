@@ -1,8 +1,11 @@
 # How bela differs from SymPy
 
-bela is designed as a drop-in replacement for SymPy 1.14: the same API, the
-same results, byte for byte. This page summarizes where it differs, and why.
-For a case-by-case reference, see the [evidence index](known-differences-index.md).
+bela offers the API of SymPy 1.14, and code written for SymPy should run
+unchanged. Its answers are not always the same. Where SymPy's answer is wrong
+or incomplete, bela aims for the right one, and where bela finds a shorter or
+more general result it may return that. This page summarizes the differences,
+and why they exist. For a case-by-case reference, see the
+[evidence index](known-differences-index.md).
 
 ## Switching
 
@@ -41,7 +44,14 @@ satisfies an equation. When these checks justify a difference, the
 [evidence index](known-differences-index.md) records the inputs, results,
 and the conditions under which they differ.
 
-**3. Implementation details that rarely matter.**
+**3. Different methods, different forms.** `integrate` tries a large collection
+of integration rules (Rubi) before SymPy's own methods, and checks an answer
+from the rules by differentiating it. It solves many integrals that SymPy
+leaves alone, and a result can look different from SymPy's or differ by a
+constant. Compare such results by their difference or their derivative, not by
+their text.
+
+**4. Implementation details that rarely matter.**
 - **Deterministic results.** A few SymPy algorithms give different answers
   depending on `PYTHONHASHSEED`; bela gives one deterministic answer.
 - **Object identity.** Equal expressions compare equal, but `a is b` may differ
@@ -53,7 +63,7 @@ and the conditions under which they differ.
 - **User `Expr` subclasses** without `is_commutative` are treated as
   commutative in `Mul`, where SymPy treats them as noncommutative.
 
-**4. Numeric range limits.** bela's arbitrary-precision floats keep the binary
+**5. Numeric range limits.** bela's arbitrary-precision floats keep the binary
 exponent in a 64-bit integer. Results beyond about `exp(2**62)` stay
 unevaluated instead of becoming astronomically large floats, and a few
 assumptions SymPy decides numerically there answer `None`.

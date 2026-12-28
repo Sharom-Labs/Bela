@@ -1,8 +1,9 @@
 # Differences from SymPy
 
-bela aims to match the observable results of SymPy 1.14, including the shape
-of expressions, argument order and printing. That is a compatibility goal,
-not a guarantee of full coverage. For case-by-case details, see the
+bela offers the API of SymPy 1.14. It aims to match the shape of expressions,
+argument order, and printing wherever SymPy's answer is right, and departs from
+it to correct or complete an answer. That is a goal, not a guarantee of full
+coverage. For case-by-case details, see the
 [known differences](../differences-from-sympy.md).
 
 ## What is not native, and what falls back?
@@ -34,8 +35,8 @@ bela intentionally differs when an independent mathematical check supports
 a different result. For example, a proposed root can fall outside
 the original domain, or a purported antiderivative can differentiate to a
 different expression. Each case note explains the scope and evidence. This
-index follows the repository, so it also includes notes added after the
-0.1.0 wheels were built. See [compatibility overview](../differences-from-sympy.md) for
+index follows the repository, so it can include notes that are newer than the
+version you have installed. See [compatibility overview](../differences-from-sympy.md) for
 what these checks can and cannot establish.
 
 - [A product with a zero factor is sometimes nonzero](../known-differences/a-product-with-a-zero-factor-is-sometimes-nonzero.md)
