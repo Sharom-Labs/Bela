@@ -146,7 +146,7 @@ pub fn risch_integrate_separate(
     }
     // The usual form without the constants is right on one branch only. It is
     // better than an answer without a value on that one, and than one that is much
-    // longer or not complete, if it is right on the whole real line.
+    // longer or not complete, if no value shows that it is wrong.
     let plain = DiffExt::build(c, f, x, first, true, rewrite)
         .and_then(|de| Ok(by_tower(c, f, de, opts)?.0));
     let plain = match plain {
@@ -155,8 +155,7 @@ pub fn risch_integrate_separate(
         Err(_) => None,
     };
     let right = |plain: &(Expr, Expr)| {
-        use crate::rule_based::{standing, verify::Standing};
-        plain.1.is_zero() && standing(c, f, x, &plain.0).is_some_and(|s| s != Standing::Wrong)
+        plain.1.is_zero() && !crate::rule_based::disproved(c, f, x, &plain.0)
     };
     match plain {
         Some(plain)

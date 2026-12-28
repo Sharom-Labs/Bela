@@ -59,17 +59,6 @@ const COMPLEX: [Point; 4] = [(5, 4, 13), (-7, 9, 11), (12, -7, 9), (-4, -3, 17)]
 /// such a point can only speak against an antiderivative.
 const FAR_OUT: Point = (5, 7, 2);
 
-thread_local! {
-    /// Whether the last answer was refused for its value at [`FAR_OUT`] only.
-    static WRONG_FAR_OUT: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
-}
-
-/// Whether the check that has just refused an answer did so for a value far
-/// from the real line only.
-pub(super) fn wrong_far_out_only() -> bool {
-    WRONG_FAR_OUT.replace(false)
-}
-
 /// How the parameters are chosen: all positive, all negative, mixed signs,
 /// and off the real line.
 const DIRECTIONS: usize = 5;
@@ -335,36 +324,25 @@ pub(crate) fn wrong_everywhere(c: &Context, f: &Expr, x: &Expr, primitive: &Expr
     wrong(false) && wrong(true)
 }
 
-/// What values of its derivative say about an answer of the other methods.
-#[derive(Clone, Copy, PartialEq, Debug)]
-pub(crate) enum Standing {
-    /// None of them differs from the integrand.
-    Undisputed,
-    /// It differs somewhere off the real line, and agrees on both sides of zero
-    /// wherever the integrand has a value.
-    RealLine,
-    /// It differs on the real line, or is not known to agree there.
-    Wrong,
-}
-
-/// The [`Standing`] of `primitive` for positive parameters. The other methods
-/// follow SymPy, which takes `log(x**2)` for `2*log(x)` and `sqrt(x**2)` for `x`
-/// in places, and is right near the positive real axis only.
-pub(crate) fn standing(c: &Context, f: &Expr, x: &Expr, primitive: &Expr) -> Standing {
+/// Whether the derivative of `primitive` is shown to differ from `f` at some
+/// point, for positive parameters. The other methods follow SymPy, which takes
+/// `log(x**2)` for `2*log(x)` and `sqrt(x**2)` for `x` in places, and is right
+/// near the positive real axis only.
+pub(crate) fn disproved(c: &Context, f: &Expr, x: &Expr, primitive: &Expr) -> bool {
     let derivative = crate::diff::diff(primitive, x);
     if crate::build::take_pending_error().is_some() {
-        return Standing::Undisputed;
+        return false;
     }
     let Ok(derivative) = derivative else {
-        return Standing::Undisputed;
+        return false;
     };
     if derivative == *f {
-        return Standing::Undisputed;
+        return false;
     }
     let mut at: ExprMap<Expr> = ExprMap::default();
     for (i, s) in parameters_of(c, f, x).iter().enumerate() {
         let Some(p) = parameter(s, i, 0) else {
-            return Standing::Undisputed;
+            return false;
         };
         at.insert(s.clone(), number(c, p));
     }
@@ -376,36 +354,20 @@ pub(crate) fn standing(c: &Context, f: &Expr, x: &Expr, primitive: &Expr) -> Sta
         primitive,
         least: 0.0,
         precision: value::PRECISION,
+        on_cuts: true,
     };
-    let mut evaluated = Evaluated::new(REAL_EVALUATIONS, VALUES, value::PRECISION);
-    let mut verdict = |p: &Point| check.at(*p, &mut at, &mut evaluated);
-    let real: Vec<(bool, Verdict)> = REAL
-        .iter()
-        .filter(|p| allowed(x, p))
-        .map(|p| (p.0 > 0, verdict(p)))
-        .collect();
-    if real.iter().any(|(_, v)| *v == Verdict::Differs) {
-        return Standing::Wrong;
-    }
-    let mut others = COMPLEX.iter().chain([&FAR_OUT]).filter(|p| allowed(x, p));
-    if !others.any(|p| verdict(p) == Verdict::Differs) {
-        return Standing::Undisputed;
-    }
-    // Every side on which the integrand has a value needs one that agrees.
-    let side = |positive: bool| {
-        let mut known = real
-            .iter()
-            .filter(|(side, v)| *side == positive && *v != Verdict::Skipped)
-            .peekable();
-        known.peek().is_none() || known.any(|(_, v)| *v == Verdict::Agrees)
-    };
-    let agrees = real.iter().any(|(_, v)| *v == Verdict::Agrees);
-    if agrees && side(true) && side(false) {
-        Standing::RealLine
-    } else {
-        Standing::Wrong
-    }
+    // Those where such an answer is most likely wrong come first.
+    let mut points: Vec<&Point> = COMPLEX.iter().chain([&FAR_OUT]).chain(&REAL).collect();
+    points.sort_by_key(|p| (p.0 > 0, p.1 == 0));
+    points.into_iter().filter(|p| allowed(x, p)).any(|p| {
+        // Of its own for each point: a long answer may use all of one.
+        let mut evaluated = Evaluated::new(REAL_EVALUATIONS, VALUES, value::PRECISION);
+        check.at(*p, &mut at, &mut evaluated) == Verdict::Differs
+    })
 }
+
+/// The work that [`disproved`] may take.
+pub(super) const DISPROOF: u64 = (REAL.len() + COMPLEX.len() + 1) as u64 * VALUES;
 
 /// Whether `floats` is the value of the exact `e` to nearly all digits of a
 /// double, for every choice of the symbols where both have a value.
@@ -460,13 +422,12 @@ fn confirmed(
         let limits = (thorough, precision);
         outcome(c, f, x, primitive, directions, limits, least)
     };
-    let mut found = with(value::PRECISION);
-    if found == Outcome::Imprecise {
+    match with(value::PRECISION) {
+        Outcome::Right => true,
+        Outcome::Refused => false,
         // Not from the start: such values leave less work for the others.
-        found = with(value::HIGHER_PRECISION);
+        Outcome::Imprecise => with(value::HIGHER_PRECISION) == Outcome::Right,
     }
-    WRONG_FAR_OUT.set(found == Outcome::WrongFarOut);
-    found == Outcome::Right
 }
 
 /// What the whole check says about an antiderivative.
@@ -474,8 +435,6 @@ fn confirmed(
 enum Outcome {
     Right,
     Refused,
-    /// Right but for the point [`FAR_OUT`].
-    WrongFarOut,
     /// It agrees at some point and nothing speaks against it, but it stays open,
     /// and some values need more precision.
     Imprecise,
@@ -553,6 +512,7 @@ fn outcome(
         primitive,
         least,
         precision,
+        on_cuts: false,
     };
     let (mut open, mut without, mut expensive) = (0, 0, false);
     let mut agreed: Vec<(usize, Point)> = vec![];
@@ -588,8 +548,11 @@ fn outcome(
     if !right {
         return open_after(imprecise && !agreed.is_empty());
     }
-    let far_out = allowed(x, &FAR_OUT)
-        && check.at(FAR_OUT, &mut choices[0], &mut evaluated) == Verdict::Differs;
+    if allowed(x, &FAR_OUT)
+        && check.at(FAR_OUT, &mut choices[0], &mut evaluated) == Verdict::Differs
+    {
+        return Outcome::Refused;
+    }
     choices.truncate(REAL_DIRECTIONS);
     // At a special value of a parameter, the answer for all others has passed.
     if directions < DIRECTIONS && !parameters.is_empty()
@@ -597,11 +560,7 @@ fn outcome(
             && (thorough.is_none()
                 || along_cuts::values_follow_the_integral(&check, &mut choices, CUTS))
     {
-        if far_out {
-            Outcome::WrongFarOut
-        } else {
-            Outcome::Right
-        }
+        Outcome::Right
     } else {
         Outcome::Refused
     }
@@ -637,6 +596,9 @@ struct Check<'a> {
     least: f64,
     /// Past this precision in bits, `evalf` gives a value up.
     precision: i64,
+    /// Whether an answer that is right on both sides of a cut has to be right on
+    /// the cut as well: `log(2/x)` is not `log(2) - log(x)` for any `x < 0`.
+    on_cuts: bool,
 }
 
 impl Check<'_> {
@@ -672,6 +634,7 @@ impl Check<'_> {
             value(c, self.derivative, &at, evaluated).map(|v| !self.far(v, wanted))
         });
         Some(match agrees {
+            [Some(true), Some(true)] if self.on_cuts => return None,
             [Some(true), Some(true)] => Verdict::Agrees,
             // An answer for real `x` may be right on the line only.
             [Some(false), Some(false)] if facts(x).real() != Some(true) => Verdict::Differs,
