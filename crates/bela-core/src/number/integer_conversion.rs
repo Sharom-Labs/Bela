@@ -3,6 +3,8 @@
 //! Frontends supply numeric metadata and dispatch operations; the engine owns
 //! precision refinement, exact-value checks and truncation decisions.
 
+use std::cmp::Ordering;
+
 use num_bigint::BigInt;
 use num_traits::{Signed, Zero};
 
@@ -72,6 +74,11 @@ pub trait IntegerConversionHost {
     fn proved_zero(&self) -> bool {
         false
     }
+    /// The floor of a positive input, or the ceiling of a negative one, by
+    /// more digits than its comparison with an integer takes.
+    fn rounded_toward_zero(&self, _positive: bool) -> Option<BigInt> {
+        None
+    }
     fn error(&self, error: ConversionError) -> Self::Error;
 }
 
@@ -85,6 +92,16 @@ fn integer_valued<H: IntegerConversionHost>(host: &H, value: &H::Value) -> Resul
         return Ok(numerator == integer * denominator);
     }
     Ok(false)
+}
+
+/// The integer part of a number next to the nonzero integer `n`, by its order
+/// relative to `n`.
+pub fn truncated(n: BigInt, order: Ordering) -> BigInt {
+    match order {
+        Ordering::Less if n.is_positive() => n - 1,
+        Ordering::Greater if n.is_negative() => n + 1,
+        _ => n,
+    }
 }
 
 /// Truncate a symbolic numeric expression using the compatible host protocol.
@@ -128,19 +145,16 @@ pub fn integer_from_protocol<H: IntegerConversionHost>(host: &H) -> Result<BigIn
         return Ok(integer);
     }
     if host.compare_integer(&integer, IntegerRelation::Greater)? {
-        return Ok(integer);
+        return Ok(truncated(integer, Ordering::Greater));
     }
     if host.compare_integer(&integer, IntegerRelation::Less)? {
-        return Ok(integer - 1);
+        return Ok(truncated(integer, Ordering::Less));
     }
-    match host.equals_integer(&integer)? {
-        None => Err(host.error(ConversionError::Inaccurate)),
-        Some(true) => Ok(integer),
-        Some(false) => {
-            let adjustment = if integer.is_positive() { 1 } else { -1 };
-            Ok(integer - adjustment)
-        }
+    if host.equals_integer(&integer)? == Some(true) {
+        return Ok(integer);
     }
+    host.rounded_toward_zero(integer.is_positive())
+        .ok_or_else(|| host.error(ConversionError::Inaccurate))
 }
 
 #[cfg(test)]

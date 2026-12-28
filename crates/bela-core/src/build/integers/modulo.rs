@@ -35,11 +35,16 @@ impl Context {
             let ie = self.number(Number::Integer(Integer::from_big(i.clone())));
             let tr = self.boolean(true);
             // (self > i) is S.true; a TypeError for a non-real self
+            let truncated = |i, order| {
+                Some(Integer::from_big(crate::integer_conversion::truncated(
+                    i, order,
+                )))
+            };
             if self.relational(Compound::StrictGreaterThan, r, &ie).ok()? == tr {
-                return Some(Integer::from_big(i));
+                return truncated(i, std::cmp::Ordering::Greater);
             }
             if self.relational(Compound::StrictLessThan, r, &ie).ok()? == tr {
-                return Some(Integer::from_big(i - 1));
+                return truncated(i, std::cmp::Ordering::Less);
             }
             let d = self.sub_(r, &ie);
             let proved = crate::ext::certified_sign::algebraic_zero(&d);
@@ -49,18 +54,24 @@ impl Context {
             };
             return match zero {
                 Some(true) => Some(Integer::from_big(i)),
-                Some(false) => {
-                    let one = num_bigint::BigInt::from(1);
-                    Some(Integer::from_big(if i > num_bigint::BigInt::from(0) {
-                        i - one
-                    } else {
-                        i + one
-                    }))
-                }
-                None => None,
+                _ => self.rounded_toward_zero(r, i > num_bigint::BigInt::from(0)),
             };
         }
         Some(Integer::from_big(i))
+    }
+
+    /// The floor of a positive number, or the ceiling of a negative one, if it
+    /// can be found.
+    pub fn rounded_toward_zero(&self, e: &Expr, positive: bool) -> Option<Integer> {
+        let round = if positive { Func::Floor } else { Func::Ceiling };
+        let e = match e.node() {
+            Node::Func(f @ (Func::Floor | Func::Ceiling), a) => self.func_(*f, a.to_vec()),
+            _ => e.clone(),
+        };
+        match self.func_(round, vec![e]).as_number()? {
+            Number::Integer(n) => Some(n.clone()),
+            _ => None,
+        }
     }
 
     /// `number_eval(p, q)` of `Mod.eval`: `p % q` when both are numbers or

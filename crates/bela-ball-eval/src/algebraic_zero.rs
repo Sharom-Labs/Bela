@@ -82,11 +82,23 @@ impl Bound {
     }
 }
 
-/// What was adjoined to the rational numbers, with its degree: a root of an
-/// expression or of what belongs to an angle, or its conjugate (`true`), and
-/// the imaginary unit (`None`).
-type Adjoined = HashSet<(Option<Expr>, i64, bool)>;
-const IMAGINARY_UNIT: (Option<Expr>, i64, bool) = (None, 2, false);
+/// Something adjoined to the rational numbers. Two different roots must never
+/// be equal here: they would count as one, and the bound be too small.
+#[derive(Clone, PartialEq, Eq, Hash)]
+enum Generator {
+    ImaginaryUnit,
+    /// A root of the expression.
+    Root(Expr),
+    /// The absolute value of the expression, a root of its square.
+    Abs(Expr),
+    /// A root of `exp(I*angle)`.
+    Phase(Expr),
+}
+
+/// What was adjoined to the rational numbers, with its degree, and whether it
+/// is the conjugate instead.
+type Adjoined = HashSet<(Generator, i64, bool)>;
+const IMAGINARY_UNIT: (Generator, i64, bool) = (Generator::ImaginaryUnit, 2, false);
 
 fn rational(e: &Expr) -> Option<(bela_core::number::Integer, i64)> {
     let (p, q) = match e.as_number()? {
@@ -192,15 +204,19 @@ impl Bounds {
 
     /// Whether what was adjoined contains its conjugate: a real root, or a
     /// number `exp(I*t)` with a real `t`, of which the conjugate is the inverse.
-    fn is_closed(&self, what: &Expr) -> bool {
-        self.place(what) == Place::Ray || self.is_real_angle(what)
+    fn is_closed(&self, what: &Generator) -> bool {
+        match what {
+            Generator::ImaginaryUnit | Generator::Abs(_) => true,
+            Generator::Root(base) => self.place(base) == Place::Ray,
+            Generator::Phase(angle) => self.is_real_angle(angle),
+        }
     }
 
     /// What `adjoined` generates, with the imaginary unit and all conjugates.
     fn with_conjugates(&self, adjoined: &Adjoined) -> Adjoined {
         let copies = adjoined
             .iter()
-            .filter(|(what, _, _)| what.as_ref().is_some_and(|e| !self.is_closed(e)))
+            .filter(|(what, _, _)| !self.is_closed(what))
             .map(|(what, k, conjugate)| (what.clone(), *k, !conjugate));
         let mut all: Adjoined = adjoined.iter().cloned().chain(copies).collect();
         all.insert(IMAGINARY_UNIT);
@@ -239,12 +255,12 @@ impl Bounds {
             let k = q.checked_mul(roots)?;
             // The numerator of a root of unity is one.
             if let Node::Special(Special::Pi) = rest.node() {
-                adjoined.insert((Some(rest.clone()), q.checked_mul(2)?, false));
+                adjoined.insert((Generator::Phase(rest.clone()), q.checked_mul(2)?, false));
                 continue;
             }
             // The square root in the second case has a degree, too.
             let degree = if roots == 1 { k.checked_mul(2)? } else { k };
-            adjoined.insert((Some(rest.clone()), degree, false));
+            adjoined.insert((Generator::Phase(rest.clone()), degree, false));
             phase = phase.times(base.power(&p, k as f64)?);
             inverse = inverse.times(base.inverse().power(&p, k as f64)?);
         }
@@ -285,7 +301,7 @@ impl Bounds {
                 let (p, q) = rational(exponent)?;
                 let b = of(base)?;
                 if q > 1 {
-                    adjoined.insert((Some(base.clone()), q, false));
+                    adjoined.insert((Generator::Root(base.clone()), q, false));
                 }
                 b.power(&p, q as f64)?
             }
@@ -311,7 +327,7 @@ impl Bounds {
                 match f {
                     Func::Conjugate => b,
                     Func::Abs => {
-                        adjoined.insert((Some(e.clone()), 2, false));
+                        adjoined.insert((Generator::Abs(a[0].clone()), 2, false));
                         b.times(b).power(&1.into(), 2.0)?
                     }
                     _ => b.plus(b).times(Bound { u: 0.0, l: 1.0 }),
@@ -686,6 +702,41 @@ mod tests {
                 Ok(Some(false))
             );
         }
+    }
+
+    #[test]
+    fn absolute_values_and_their_roots_are_different_generators() {
+        let c = Context::new();
+        // A combination of the powers of 5**(1/4) and 13**(1/4) near -2.7e-226.
+        let coefficients: [i64; 16] = [
+            -153483694053939,
+            -147689370320968,
+            19163805386328,
+            204343322974297,
+            414812401664864,
+            -227400806955274,
+            240860477792955,
+            -382164617620246,
+            -368700274535374,
+            593910248110831,
+            -41345837973071,
+            -4488664365110,
+            -337854192369843,
+            -267623734972003,
+            128492828853828,
+            69440663072150,
+        ];
+        let i = c.imaginary_unit();
+        let fourth_root = |n: i64, m: i64| {
+            let z = c.add_(vec![c.int(n), c.mul_(vec![c.int(m), i.clone()])]);
+            root(&c, &c.intern(Node::Func(Func::Abs, Box::new([z]))), 2)
+        };
+        let (a, b) = (fourth_root(1, 2), fourth_root(2, 3));
+        let terms = coefficients.iter().zip(0..).map(|(k, n)| {
+            let (p, q) = (c.pow_(&a, &c.int(n / 4)), c.pow_(&b, &c.int(n % 4)));
+            c.mul_(vec![c.int(*k), p, q])
+        });
+        assert_eq!(algebraic_zero(&c.add_(terms.collect())), Ok(Some(false)));
     }
 
     #[test]

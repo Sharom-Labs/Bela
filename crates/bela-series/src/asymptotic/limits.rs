@@ -565,6 +565,10 @@ pub trait AsymptoticLimitsContextInternal {
     /// Bounding the terms separately gives `AccumBounds(-2, 2)` for
     /// `sin(x) - sin(x + 1/x)`, whose limit is 0.
     fn single_phase_limit(&self, e: &Expr, z: &Expr) -> Result<Option<Expr>>;
+    /// Whether a term is the floor or ceiling of a number, with another
+    /// symbol, that isn't known to be finite or an integer: substitution
+    /// would give the number itself.
+    fn has_open_rounding(&self, e: &Expr, z: &Expr, z0: &Expr, dir: &str) -> Result<bool>;
     /// Whether `e` divides by an oscillating function with zeros at
     /// arbitrarily large `z`.
     fn recurring_poles(&self, e: &Expr, z: &Expr) -> Result<bool>;
@@ -582,6 +586,39 @@ fn oscillates(e: &Expr, z: &Expr) -> bool {
 }
 
 impl AsymptoticLimitsContextInternal for crate::Context {
+    fn has_open_rounding(&self, e: &Expr, z: &Expr, z0: &Expr, dir: &str) -> Result<bool> {
+        let open = |e: &Expr| -> Result<bool> {
+            let Node::Func(Func::Floor | Func::Ceiling, a) = e.node() else {
+                return Ok(false);
+            };
+            if !has(&a[0], z) || self.free_symbols(&a[0]).len() < 2 {
+                return Ok(false);
+            }
+            let at = if finite(z0) == Some(true) {
+                self.subs1(&a[0], z, z0)?
+            } else {
+                self.asymptotic_limit(&a[0], z, z0, dir)?
+            };
+            Ok(!has(&at, z) && finite(&at).is_none() && facts(&at).integer().is_none())
+        };
+        for term in self.make_add_args(e) {
+            let (mut rest, mut found) = (vec![], false);
+            for factor in self.make_mul_args(&term) {
+                if open(&factor)? {
+                    found = true;
+                } else {
+                    rest.push(factor);
+                }
+            }
+            if found {
+                let rest = self.asymptotic_limit(&self.mul_r(rest)?, z, z0, dir);
+                if !rest.is_ok_and(|v| v.is_zero()) {
+                    return Ok(true);
+                }
+            }
+        }
+        Ok(false)
+    }
     fn single_phase_limit(&self, e: &Expr, z: &Expr) -> Result<Option<Expr>> {
         let mut waves: Vec<Expr> = vec![];
         for n in post_order(std::slice::from_ref(e)) {
@@ -1156,8 +1193,12 @@ impl AsymptoticLimitsContextInternal for crate::Context {
             e.clone()
         };
         let Some(germ) = rounding_germ::replace(self, &signed, &z, &z0, &dir)? else {
-            return Ok(l.clone());
+            let value = rounding_germ::squeezed(self, &signed, &z, &z0, &dir)?;
+            return Ok(value.unwrap_or_else(|| l.clone()));
         };
+        if self.has_open_rounding(&germ, &z, &z0, &dir)? {
+            return Ok(l.clone());
+        }
         if germ != e && has_illegal(&germ) {
             // Rounding can expose an expression undefined on this entire side.
             return Ok(l.clone());
@@ -1366,6 +1407,10 @@ impl AsymptoticLimitsContextInternal for crate::Context {
             e.clone()
         };
         let Node::Func(f @ (Func::Abs | Func::Sign | Func::Arg), a) = expr.node() else {
+            if expr != *e && matches!(e.node(), Node::Func(Func::Abs | Func::Sign, _)) {
+                // `sign(Abs(z))` became `-sign(z)`.
+                return self.set_signs(&expr, z, z0, dir);
+            }
             return Ok(expr);
         };
         let a0 = a[0].clone();

@@ -3,8 +3,8 @@ gives the roots of a cubic with integer roots as sums of complex radicals."""
 
 import pytest
 
-from sympy_bela.sympy import (Ei, I, Mod, N, Rational, arg, atan, ceiling, cot, exp, floor,
-                              frac, li, log, nan, pi, sqrt, zoo)
+from sympy_bela.sympy import (Ei, I, Mod, N, Rational, arg, atan, ceiling, cos, cot, erf, exp,
+                              floor, frac, li, log, nan, pi, sin, sqrt, tanh, zoo)
 
 OMEGA = Rational(-1, 2) + sqrt(3)*I/2
 
@@ -56,3 +56,31 @@ def test_functions_of_a_number_that_is_exactly_zero():
     root, n = cardano(-5, 5, 2)
     assert n == 0
     assert complex(root) == 0
+
+
+def test_numbers_very_close_to_an_integer():
+    root, n = cardano(1, 2, 0)
+    assert n == 2
+    tiny = Rational(1, 10**160)
+    zero = root - n
+    assert (floor(3 + zero - tiny), ceiling(3 + zero - tiny)) == (2, 3)
+    assert (floor(3 + zero + tiny), ceiling(3 + zero + tiny)) == (3, 4)
+    assert (int(root - tiny), int(root + tiny)) == (1, 2)
+    unit = cos(2)**2 + sin(2)**2
+    assert (int(unit - 3 - tiny), int(unit - 3 + tiny)) == (-2, -1)
+    assert (int(-2 - exp(-100)), int(-2 + exp(-100))) == (-2, -1)
+    assert (int(2 - exp(-100)), int(2 + exp(-100))) == (1, 2)
+    assert floor(tanh(300)) == floor(erf(30)) == 0
+    assert ceiling(tanh(300)) == 1
+    assert floor(-erf(30)) == -1
+
+
+def test_rounding_of_large_numbers():
+    third = Rational(10**160 + 1, 3)
+    held = floor(third, evaluate=False)
+    assert int(held) == (10**160 + 1)//3
+    assert float(held) == float(third)
+    assert held.evalf() == third.evalf()
+    assert int(ceiling(-third, evaluate=False)) == -((10**160 + 1)//3)
+    digits = floor(10**160*pi)
+    assert int(digits) == int(str(N(pi, 200)).replace(".", "")[:161])

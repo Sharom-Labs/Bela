@@ -214,6 +214,11 @@ impl<'py> bela_core::integer_conversion::IntegerConversionHost for IntegerHost<'
         })
     }
 
+    fn rounded_toward_zero(&self, positive: bool) -> Option<BigInt> {
+        let e = &self.0.cast::<PyExpr>().ok()?.get().inner;
+        Some(e.context().rounded_toward_zero(e, positive)?.to_big())
+    }
+
     fn error(&self, error: bela_core::integer_conversion::ConversionError) -> PyErr {
         PyTypeError::new_err(error.message())
     }

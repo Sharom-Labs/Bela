@@ -76,6 +76,22 @@ def test_piecewise_real_domain_boundaries(
             ("limit.piecewise-punctured-cos", parameter), expected
         )
         return
+    if (
+        operation == "limit(e,x,0)"
+        and parameter in ("positive", "negative")
+        and condition in ("x < p", "x >= p", "Eq(x,p)", "Ne(x,p)")
+    ):
+        # The sign of p decides which arm holds next to zero.
+        assert expected == ("err", "NotImplementedError")
+        first = {
+            "x < p": parameter == "positive",
+            "x >= p": parameter == "negative",
+            "Eq(x,p)": False,
+            "Ne(x,p)": True,
+        }[condition]
+        correct = sympy_bela.cos(1) if first else sympy_bela.Integer(1)
+        assert run(sympy_bela) == ("ok", sympy_bela.srepr(correct))
+        return
     # These nine expansions now follow the punctured-germ definition, beyond
     # the reference's supported nseries cases. Pin its actual refusal (not a
     # false scalar answer), and check an independent exact asymptotic series.

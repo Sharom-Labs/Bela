@@ -28,6 +28,19 @@ pub(super) fn limit(
                 return Ok(Some(Decision::Held));
             }
         }
+        for node in post_order(std::slice::from_ref(e)) {
+            if let Node::Func(Func::Log, a) = node.node()
+                && a.len() == 1
+                && oscillates(&a[0], x)
+                && let Ok(range) = c.asymptotic_limit(&a[0], x, at, dir)
+                && crate::calculus::accumbounds::is_accum(&range)
+                && positive(crate::calculus::accumbounds::bounds(&range).0) != Some(true)
+            {
+                // It passes zero again and again, where the logarithm is
+                // infinite, and has no order beside other terms.
+                return Ok(Some(Decision::Held));
+            }
+        }
         if let Node::Pow([base, v]) = e.node()
             && let Node::Func(Func::Ei, a) = base.node()
             && has(&a[0], x)

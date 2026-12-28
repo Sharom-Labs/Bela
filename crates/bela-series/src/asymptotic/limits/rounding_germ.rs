@@ -54,22 +54,7 @@ pub(super) fn replace(
         }
     };
     let e = held(e, &opaque);
-    let t = c.new_dummy(None, &[(Fact::Positive, true)]);
-    let near = if at_infinity {
-        c.div_r(&c.one(), &t)?
-    } else if dir == "-" {
-        c.sub_r(at, &t)?
-    } else {
-        c.add2_(at, &t)
-    };
-    let side = Side {
-        c,
-        x,
-        at,
-        dir,
-        t,
-        near,
-    };
+    let side = Side::new(c, x, at, dir)?;
     let mut undecided = false;
     let value = c.replace_walk_shared(&e, false, &mut |node| {
         let found = side.germ(node)?;
@@ -101,7 +86,126 @@ struct Side<'a> {
     near: Expr,
 }
 
+/// The limit of an expression with a jump that can't be decided, where that
+/// doesn't matter: a bounded factor beside one that tends to zero.
+pub(super) fn squeezed(
+    c: &Context,
+    e: &Expr,
+    x: &Expr,
+    at: &Expr,
+    dir: &str,
+) -> Result<Option<Expr>> {
+    if (*at != c.oo() && facts(at).real() != Some(true)) || !matches!(dir, "+" | "-") {
+        return Ok(None);
+    }
+    Side::new(c, x, at, dir)?.squeezed(e)
+}
+
+impl<'a> Side<'a> {
+    fn new(c: &'a Context, x: &'a Expr, at: &'a Expr, dir: &'a str) -> Result<Self> {
+        let t = c.new_dummy(None, &[(Fact::Positive, true)]);
+        let near = if *at == c.oo() {
+            c.div_r(&c.one(), &t)?
+        } else if dir == "-" {
+            c.sub_r(at, &t)?
+        } else {
+            c.add2_(at, &t)
+        };
+        Ok(Side {
+            c,
+            x,
+            at,
+            dir,
+            t,
+            near,
+        })
+    }
+}
+
 impl Side<'_> {
+    fn squeezed(&self, e: &Expr) -> Result<Option<Expr>> {
+        let Side { c, x, .. } = *self;
+        if !jumps(e, x) {
+            let value = self.limit(e)?;
+            return Ok(value.filter(|v| finite(v) == Some(true) && !has_illegal(v)));
+        }
+        match e.node() {
+            Node::Add(terms) => {
+                let mut rest = vec![];
+                for term in terms {
+                    if !jumps(term, x) || !self.is_bounded(term)? {
+                        rest.push(term.clone());
+                    }
+                }
+                if !rest.is_empty()
+                    && rest.len() < terms.len()
+                    && let Some(value) = self.limit(&c.add_r(rest)?)?
+                    && (value == c.oo() || value == c.neg_oo())
+                {
+                    return Ok(Some(value));
+                }
+                let mut sum = vec![];
+                for term in terms {
+                    let value = match self.squeezed(term)? {
+                        None => self.limit(term)?.filter(|v| finite(v) == Some(true)),
+                        value => value,
+                    };
+                    match value {
+                        Some(value) => sum.push(value),
+                        None => return Ok(None),
+                    }
+                }
+                Ok(Some(c.add_r(sum)?))
+            }
+            Node::Mul(factors) => {
+                let mut rest = vec![];
+                for factor in factors {
+                    if !jumps(factor, x) || !self.is_bounded(factor)? {
+                        rest.push(factor.clone());
+                    }
+                }
+                if rest.len() == factors.len() {
+                    return Ok(None);
+                }
+                let rest = self.squeezed(&c.mul_r(rest)?)?;
+                Ok(rest.filter(|v| zero(v) == Some(true)))
+            }
+            Node::Func(f @ (Func::Exp | Func::Sin | Func::Cos | Func::Atan | Func::Tanh), a) => {
+                match self.squeezed(&a[0])? {
+                    Some(value) => Ok(Some(c.func_r(*f, vec![value])?)),
+                    None => Ok(None),
+                }
+            }
+            _ => Ok(None),
+        }
+    }
+    /// Whether a function is shown to be bounded next to the point.
+    fn is_bounded(&self, e: &Expr) -> Result<bool> {
+        use Func::*;
+        let all = |args: &[Expr]| -> Result<bool> {
+            for a in args {
+                if !self.is_bounded(a)? {
+                    return Ok(false);
+                }
+            }
+            Ok(true)
+        };
+        if !has(e, self.x) {
+            return Ok(finite(e) == Some(true));
+        }
+        match e.node() {
+            Node::Add(args) | Node::Mul(args) => all(args),
+            Node::Pow([base, power]) => Ok(facts(power).integer() == Some(true)
+                && facts(power).nonnegative() == Some(true)
+                && self.is_bounded(base)?),
+            Node::Func(Sin | Cos | Tanh | Sech | Atan | Acot | Erf | Erfc | Sign | Frac, args) => {
+                self.is_real(&args[0])
+            }
+            Node::Func(Heaviside, args) => Ok(self.is_real(&args[0])? && all(&args[1..])?),
+            Node::Func(Floor | Ceiling | Abs, args) => all(args),
+            _ => Ok(false),
+        }
+    }
     fn germ(&self, node: &Expr) -> Result<Germ> {
         let Side { c, x, .. } = *self;
         let Node::Func(f, args) = node.node() else {
@@ -126,7 +230,18 @@ impl Side<'_> {
             // `p - q*floor(p/q)`
             Func::Mod => {
                 let (p, q) = (&args[0], &args[1]);
-                Ok(match self.rounded(&c.div_r(p, q)?, false)? {
+                let ratio = c.div_r(p, q)?;
+                if !has(q, x)
+                    && self.is_real(&ratio)?
+                    && self
+                        .limit(&ratio)?
+                        .is_some_and(|v| infinite(&v) == Some(true))
+                {
+                    // The parts grow, but not their difference.
+                    let part = c.func_r(Func::Frac, vec![ratio])?;
+                    return Ok(Germ::Same(c.mul_r(vec![q.clone(), part])?));
+                }
+                Ok(match self.rounded(&ratio, false)? {
                     Germ::Same(n) => Germ::Same(c.sub_r(p, &c.mul_r(vec![q.clone(), n])?)?),
                     other => other,
                 })
@@ -202,12 +317,26 @@ impl Side<'_> {
                 Some(_) => Germ::Same(mid),
                 None => Germ::Undecided,
             },
-            None => Germ::Undecided,
+            None => {
+                // Digits show that it lies between two integers.
+                let below = c.func_r(Func::Floor, vec![mid.clone()])?;
+                let above = c.add2_(&below, &c.one());
+                let between = below.as_number().is_some()
+                    && positive(&c.sub_r(&mid, &below)?) == Some(true)
+                    && positive(&c.sub_r(&above, &mid)?) == Some(true);
+                if between {
+                    Germ::Same(if up { above } else { below })
+                } else {
+                    Germ::Undecided
+                }
+            }
         })
     }
     /// The branch of a `Piecewise` that holds next to the point.
     fn branch(&self, node: &Expr) -> Result<Germ> {
         let Side { c, x, at, .. } = *self;
+        // The other branches must go, even if this one is what substitution
+        // finds: the generic limit of a composition takes the last one.
         let conditions = |test: &dyn Fn(&Expr) -> bool| {
             let mut pairs = node.args().iter();
             pairs.any(|pair| c.free_symbols(&pair.args()[1]).iter().any(test))
@@ -215,21 +344,9 @@ impl Side<'_> {
         if !conditions(&|s| s == x) {
             return Ok(Germ::Other);
         }
-        // Only a branch other than the one at the point itself is a jump.
-        let center = if *at == c.oo() {
-            None
-        } else {
-            c.subs1(node, x, at).ok()
-        };
-        let jump = |branch: Expr| -> Result<Germ> {
-            if center.is_some() && c.subs1(&branch, x, at).ok() == center {
-                return Ok(Germ::Other);
-            }
-            Ok(Germ::Same(branch))
-        };
         for pair in node.args() {
             match self.holds(&pair.args()[1])? {
-                Some(true) => return jump(pair.args()[0].clone()),
+                Some(true) => return Ok(Germ::Same(pair.args()[0].clone())),
                 Some(false) => (),
                 None => break,
             }
@@ -251,7 +368,7 @@ impl Side<'_> {
             _ => Some(near),
         };
         Ok(match branch {
-            Some(branch) => jump(c.subs1(&branch, x, &back)?)?,
+            Some(branch) => Germ::Same(c.subs1(&branch, x, &back)?),
             None if conditions(&|s| s != x) => Germ::Other,
             None => Germ::Undecided,
         })
@@ -354,9 +471,11 @@ impl Side<'_> {
             Node::Func(
                 Exp | Sin | Cos | Tan | Cot | Sec | Csc | Sinh | Cosh | Tanh | Coth | Sech | Csch
                 | Asinh | Atan | Acot | Abs | Sign | Floor | Ceiling | Frac | Heaviside | Sinc
-                | Erf | Erfc | Erfi | Si | Shi | Max | Min,
+                | Erf | Erfc | Erfi | Si | Shi | Max | Min | Gamma | Digamma | Factorial | Fresnels
+                | Fresnelc | Airyai | Airybi,
                 args,
             ) => all(args),
+            Node::Func(Zeta, args) if args.len() == 1 => all(args),
             Node::Func(Asin | Acos | Atanh, args) => {
                 let one = c.one();
                 Ok(self.real_node(&args[0])?
@@ -396,6 +515,14 @@ impl Side<'_> {
         if let Some(s) = sign(&ray) {
             return Ok(Some(s));
         }
+        // A zero that isn't written as one has no leading term to find.
+        let sample = c.subs1(&ray, &self.t, &c.rat(1.into(), 7.into())).ok();
+        let vanishes = sample
+            .and_then(|v| crate::numeric::complex_value(&v))
+            .is_none_or(|v| v.norm() < 1e-12);
+        if vanishes && let Some(s) = sign(&c.simplify(&ray, Default::default())?) {
+            return Ok(Some(s));
+        }
         if *at != c.oo() && c.asymptotic_is_meromorphic(u, x, at)? == Some(true) {
             let found = leading_sign(c, u, x, at, dir == "-")?;
             if found.is_some() {
@@ -410,8 +537,16 @@ impl Side<'_> {
         {
             return Ok(Some(s));
         }
-        let plain = c.simplify(&ray, Default::default())?;
-        Ok(sign(&plain))
+        if !vanishes && let Some(s) = sign(&c.simplify(&ray, Default::default())?) {
+            return Ok(Some(s));
+        }
+        // A coefficient with a logarithm, or an exponential: the inverse
+        // tends to one of the infinities.
+        Ok(match self.limit(&c.div_r(&c.one(), u)?)? {
+            Some(v) if v == c.oo() => Some(1),
+            Some(v) if v == c.neg_oo() => Some(-1),
+            _ => None,
+        })
     }
 }
 

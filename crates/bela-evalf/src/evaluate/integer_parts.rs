@@ -7,6 +7,10 @@ use kernel::build::{defer_error, take_deferred_error};
 /// costs four times as much: this is some hundred evaluations at 30,000 bits.
 const ROUNDING_WORK: u64 = 1 << 21;
 
+/// The bits up to which the difference from an integer is followed, when it
+/// isn't shown to be zero: `1 - tanh(300)` is about 2**-865.
+const DIFFERENCE_BITS: i64 = 4_096;
+
 impl Evaluator<'_> {
     // -- floor and ceiling ----------------------------------------------------
 
@@ -39,8 +43,10 @@ impl Evaluator<'_> {
         o: &mut Opts,
     ) -> Result<(Option<Mpf>, Option<Mpf>, i64, i64), Fail> {
         let (deferred, raised) = (take_deferred_error(), take_eval_error());
+        let maxprec = o.maxprec;
         let find = || self.find_integer_part(expr, no, o);
         let (found, used) = bela_par::work::limited(ROUNDING_WORK, find);
+        o.maxprec = maxprec;
         if used.is_none() {
             // Errors for want of digits are not those of the expression.
             let _ = (take_deferred_error(), take_eval_error());
@@ -64,6 +70,12 @@ impl Evaluator<'_> {
         no: i64,
         o: &mut Opts,
     ) -> Result<(Option<Mpf>, Option<Mpf>, i64, i64), Fail> {
+        if let Some(n @ (Number::Integer(_) | Number::Rational(_))) = expr.as_number() {
+            let x = n.exact_value();
+            let n = if no > 0 { x.ceil() } else { x.floor() }.to_integer();
+            let value = (!n.is_zero()).then(|| mp::from_int(n, 0, FAST));
+            return Ok((value, None, INF, 0));
+        }
         // The expression is likely less than 2^30 or so.
         let assumed_size = 30;
         let Res::Val(q) = self.evalf_(expr, assumed_size, o)? else {
@@ -97,6 +109,10 @@ impl Evaluator<'_> {
         let proved = |i: usize, n: &Int| {
             known.get_or_init(|| self.proved_integers(expr, &parts))[i].as_ref() == Some(n)
         };
+        if prec > DEFAULT_MAXPREC / 3 {
+            // The digits before the point come on top of the usual ones.
+            o.maxprec = Some(o.maxprec().max(DEFAULT_MAXPREC.saturating_add(prec)));
+        }
         let mut re_ = None;
         let mut im_ = None;
         let (mut re_acc, mut im_acc) = (0, 0);
@@ -172,6 +188,7 @@ impl Evaluator<'_> {
         let mut nexpr = nexpr;
         let mut nint = to_int(&nexpr)?;
         let mut re_im = re_im.clone();
+        let mut no_digits = false;
         if is_int {
             // Make sure there was enough precision to tell nint from re_im.
             let d = self.sub_(
@@ -182,8 +199,14 @@ impl Evaluator<'_> {
                 return Err(Fail::NotImpl);
             };
             let mut ire = q.re;
+            if ire.is_none() {
+                // The difference is exactly zero.
+                return Ok(mp::from_int(nint, 0, FAST));
+            }
+            // Without any digit of the difference, it may as well not be zero.
+            let known = q.re_acc >= 3;
             let size = -fastlog(ire.as_ref()) + 2;
-            if size > prec {
+            if known && size > prec {
                 let Res::Val(q) = self.evalf_(&re_im, evalf_workprec(&size)?, o)? else {
                     return Err(Fail::NotImpl);
                 };
@@ -193,7 +216,8 @@ impl Evaluator<'_> {
             nint = to_int(&nexpr)?;
             // `_, _, new_exp, _ = ire` (a TypeError in SymPy when ire is None)
             let new_exp = ire.as_ref().ok_or(Fail::NotImpl)?.exp.clone();
-            is_int = new_exp == 0;
+            is_int = known && new_exp == 0;
+            no_digits = !known && o.subs.is_none();
         }
         if !is_int {
             // With subs whose values all have integer real and imaginary
@@ -216,11 +240,15 @@ impl Evaluator<'_> {
             }
             let n = self.number(Number::Integer(Integer::from_big(nint.clone())));
             let re_im = self.unevaluated_add(vec![re_im, self.neg_(&n)]);
-            let Res::Val(q) = self.evalf_(&re_im, 10, o)? else {
-                return Err(Fail::NotImpl);
+            let (mut x, acc) = if no_digits {
+                (None, 0)
+            } else {
+                let Res::Val(q) = self.evalf_(&re_im, 10, o)? else {
+                    return Err(Fail::NotImpl);
+                };
+                let acc = complex_accuracy(&val(q.re.clone(), None, q.re_acc, 0));
+                (q.re, acc)
             };
-            let mut x = q.re.clone();
-            let acc = complex_accuracy(&val(q.re, None, q.re_acc, 0));
             if acc < 3 {
                 // check_target raised PrecisionExhausted (building its
                 // message first, which can raise): fine only if the
@@ -235,9 +263,13 @@ impl Evaluator<'_> {
                     && !proved(&nint)
                     && !matches!(self.equals(&re_im, &self.zero()), Ok(Some(true)))
                 {
-                    return Err(exhausted.into());
+                    x = self.followed_difference(&re_im, o);
+                    if x.is_none() {
+                        return Err(exhausted.into());
+                    }
+                } else {
+                    x = None;
                 }
-                x = None;
             }
             let x = x.unwrap_or_else(Mpf::zero);
             if i64::from(mp::mpf_cmp(&x, &Mpf::zero())) == no {
@@ -245,6 +277,19 @@ impl Evaluator<'_> {
             }
         }
         Ok(mp::from_int(nint, 0, FAST))
+    }
+
+    /// The value of a difference from an integer, with enough digits to show
+    /// that it isn't zero.
+    fn followed_difference(self, e: &Expr, o: &mut Opts) -> Option<Mpf> {
+        let maxprec = o.maxprec;
+        o.maxprec = Some(o.maxprec().max(DIFFERENCE_BITS));
+        let value = self.evalf_(e, 10, o);
+        o.maxprec = maxprec;
+        match value {
+            Ok(Res::Val(q)) if q.re_acc >= 3 => q.re,
+            _ => None,
+        }
     }
 
     /// `e.equals(0)` where SymPy's `get_integer_part` asks it, as far as
