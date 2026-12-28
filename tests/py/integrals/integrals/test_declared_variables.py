@@ -36,3 +36,18 @@ def test_differences_are_the_integral(f, x):
 def test_power_and_exponential_for_a_negative_symbol():
     answer = s.integrate(n ** R(1, 3) * s.exp(n), n)
     assert answer == s.root(-1, 3) * s.uppergamma(R(4, 3), -n)
+
+
+x = s.Symbol("x")
+
+
+@pytest.mark.parametrize(
+    "f, low, high, value",
+    [
+        (1 / (x - s.I), -s.oo, 0, -s.oo + s.I * s.pi / 2),
+        (1 / (x + s.I), -s.oo, -1, -s.oo - s.I * s.pi / 4),
+        (1 / x + 1 / (x + s.I), 0, 1, s.oo - s.I * s.pi / 4),
+    ],
+)
+def test_imaginary_part_beside_infinity(f, low, high, value):
+    assert s.integrate(f, (x, low, high)) == value
