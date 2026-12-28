@@ -13,6 +13,7 @@ mod beta;
 pub(crate) mod check;
 mod exponentials;
 mod mellin;
+mod narrow;
 pub(super) mod quadrature;
 mod reflection;
 
@@ -482,6 +483,16 @@ fn by_exponential(c: &Context, f: &Expr, x: &Expr, a: &Expr, b: &Expr) -> Result
     if is_infinite(c, a).0 || is_infinite(c, b).1 || facts(&width).positive() != Some(true) {
         return Ok(None);
     }
+    // An exponential of `x` becomes one of an exponential, which has no transform
+    // here.
+    let twice = |n: &Expr| {
+        use Func::{Cosh, Coth, Csch, Exp, Sech, Sinh, Tanh};
+        matches!(n.node(), Node::Func(Exp | Sinh | Cosh | Tanh | Coth | Sech | Csch, a)
+            if has(&a[0], x) && !has_func(&a[0], &[Func::Log]))
+    };
+    if crate::has_node(f, twice) {
+        return Ok(None);
+    }
     let t = c.dummy(Some("t"), &[(Fact::Positive, true)], None)?;
     let part = c.mul_(vec![width, c.exp_(&c.neg_(&t))?]);
     for (from, sign) in [(a, 1), (b, -1)] {
@@ -510,7 +521,10 @@ fn by_primitive(c: &Context, f: &Expr, x: &Expr, a: &Expr, b: &Expr) -> Result<O
     let Some(wanted) = quadrature::integral(c, f, x, a, b) else {
         return Ok(None);
     };
-    let Some(primitive) = crate::rule_based::primitive(c, f, x) else {
+    let range = Some([x.clone(), a.clone(), b.clone()]);
+    let Some(primitive) =
+        crate::rule_based::verify::within_range(range, || crate::rule_based::primitive(c, f, x))
+    else {
         return Ok(None);
     };
     let Some(upper) = settled(c.limit(&primitive, x, b, "-").map(Some))? else {

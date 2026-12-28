@@ -38,6 +38,9 @@ impl Evaluator<'_> {
         }
         let mut result = Vec::with_capacity(terms.len());
         let mut found = false;
+        // What is no peak: its own quadrature then has none to miss, and the
+        // area of the peaks is finite in any case.
+        let mut smooth = vec![];
         for term in terms {
             if matches!(
                 term.as_number(),
@@ -52,12 +55,22 @@ impl Evaluator<'_> {
                 continue;
             }
             let (coeff, rest) = self.as_coeff_mul_rational(term);
-            let profile = QuadraticPeak::recognize_exact(self.0, &rest, x)?;
+            let Some(profile) = QuadraticPeak::recognize_exact(self.0, &rest, x) else {
+                smooth.push(term.clone());
+                continue;
+            };
             found = true;
             let integral = self.profile_integral(&profile, a, b);
             result.push(self.mul_(vec![coeff.expr(self.0), profile.height, integral]));
         }
-        found.then(|| self.add_(result))
+        if !found {
+            return None;
+        }
+        if !smooth.is_empty() {
+            let rest = self.add_(smooth);
+            result.push(self.xreplace1(expr, integrand, &rest));
+        }
+        Some(self.add_(result))
     }
 
     fn profile_integral(self, p: &QuadraticPeak, a: &Expr, b: &Expr) -> Expr {

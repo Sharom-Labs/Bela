@@ -159,7 +159,7 @@ pub(super) fn between(
 
 /// The fraction with the smallest denominator between two numbers: exact powers
 /// of fractions with large ones have large numbers under roots to factor.
-pub(super) fn simplest(low: f64, high: f64) -> (i64, i64) {
+pub(crate) fn simplest(low: f64, high: f64) -> (i64, i64) {
     if low < 0.0 {
         if high >= 0.0 {
             return (0, 1);

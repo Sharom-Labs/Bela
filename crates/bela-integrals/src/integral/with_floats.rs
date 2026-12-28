@@ -20,15 +20,38 @@ use crate::{has, is_integral};
 /// of the exact value.
 const FLOATS: u64 = 500_000;
 
+/// The work to find the content of an integral that stays as it is.
+const FACTORS: u64 = 1_000_000;
+
+/// The largest number in an exponent of an integral to factor.
+const HIGH: f64 = 30.0;
+
 /// Whether no integral is left in `e`.
 fn solved(e: &Expr) -> bool {
     !post_order(std::slice::from_ref(e)).iter().any(is_integral)
 }
 
+/// Whether `e` is a dense polynomial of a high degree in its exponentials:
+/// `exp(40*x - 900)` is one in `exp(x)` and in `E`.
+fn high_exponentials(e: &Expr) -> bool {
+    let high = |e: &Expr| e.as_number().is_some_and(|n| n.to_f64().abs() > HIGH);
+    post_order(std::slice::from_ref(e)).iter().any(|n| {
+        use Func::{Cosh, Exp, Sech, Sinh, Tanh};
+        matches!(n.node(), Node::Func(Exp | Sinh | Cosh | Tanh | Sech, a)
+            if post_order(std::slice::from_ref(&a[0])).iter().any(high))
+    })
+}
+
 /// An integral that is left as it is, with constant factors in front. `None` if
 /// the only one is the content 1.0 that every polynomial with Floats has.
 pub(super) fn without_content(c: &Context, integral: &Expr) -> Result<Option<Expr>> {
-    let factored = c.factor(integral, &[])?;
+    if high_exponentials(integral) {
+        return Ok(None);
+    }
+    let Some(factored) = crate::rule_based::within(FACTORS, || c.factor(integral, &[])) else {
+        return Ok(None);
+    };
+    let factored = factored?;
     let only_one = matches!(factored.node(), Node::Mul(t)
         if t.iter().any(crate::decimals::is_nearly_one));
     Ok((!only_one).then_some(factored))

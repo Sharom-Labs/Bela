@@ -734,6 +734,11 @@ pub fn dup_zz_zassenhaus(f: &[Coef]) -> PResult<Vec<Dup>> {
     'outer: while 2 * s <= sorted_t.len() {
         let remaining = sorted_t.clone();
         for subset in combinations(&remaining, s) {
+            // There may be exponentially many of them.
+            bela_par::work::charge(subset.len() * n);
+            if bela_par::work::stop_now() {
+                return Err(PolyError::NotImplemented("work limit reached".into()));
+            }
             let mut gg;
             if b.is_one() {
                 let mut q = BigInt::one();

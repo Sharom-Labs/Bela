@@ -7,7 +7,7 @@ use crate::decimals::KEPT;
 use crate::integral::exceptional;
 use crate::integration::{is_density, set_density};
 use crate::rule_based::special_cases::NESTED;
-use crate::rule_based::{COMPARED, SUSPENDED};
+use crate::rule_based::{COMPARED, SUSPENDED, verify};
 
 /// Register the integration subsystem with the kernel: `Integral.doit`
 /// (`bela_core::integration::doit`) and the memos `clear_cache` empties.
@@ -33,6 +33,7 @@ struct Methods {
     keeps_floats: bool,
     rules_suspended: bool,
     only_compared: bool,
+    range: Option<[crate::expr::Expr; 3]>,
     special_cases: usize,
     single_values_suspended: bool,
     density: bool,
@@ -44,6 +45,7 @@ impl Methods {
             keeps_floats: KEPT.get(),
             rules_suspended: SUSPENDED.get(),
             only_compared: COMPARED.get(),
+            range: verify::range(),
             special_cases: NESTED.get(),
             single_values_suspended: exceptional::SUSPENDED.get(),
             density: is_density(),
@@ -54,6 +56,7 @@ impl Methods {
         KEPT.set(self.keeps_floats);
         SUSPENDED.set(self.rules_suspended);
         COMPARED.set(self.only_compared);
+        verify::set_range(self.range.clone());
         NESTED.set(self.special_cases);
         exceptional::SUSPENDED.set(self.single_values_suspended);
         set_density(self.density);

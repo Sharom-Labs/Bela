@@ -60,6 +60,10 @@ pub(super) fn beside_infinity(
     }
     let line = c.dummy(None, &[(Fact::Real, true)], None)?;
     let on_line = c.xreplace1(f, x, &line);
+    if super::doit::real_where_finite(&on_line) {
+        let right = super::doit::infinite_part(value.clone());
+        return Ok((right != *value).then_some(Some(right)));
+    }
     if !crate::has_node(&on_line, |n| *n == c.imaginary_unit()) {
         return Ok(None);
     }

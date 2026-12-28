@@ -24,6 +24,7 @@ use super::super::{has, has_node, is_integral};
 use super::definite::{Checked, Stage};
 use super::with_floats::{self, without_content};
 use super::{Conds, EvalKw, IntegralHints};
+use crate::rule_based::verify::within_range;
 
 fn is_piecewise(e: &Expr) -> bool {
     matches!(e.node(), Node::Func(Func::Piecewise, _))
@@ -1298,7 +1299,16 @@ fn by_antiderivatives(c: &Context, function: Expr, search: &Search<'_>) -> Resul
                 r => r,
             }
         };
-        let eval_primitive = |f: &Expr| with_floats::antiderivative(c, f, x, eval_primitive);
+        let range = match l {
+            [x, a, b] => Some([x.clone(), a.clone(), b.clone()]),
+            // Perhaps for a definite one.
+            _ => crate::rule_based::verify::range(),
+        };
+        let eval_primitive = |f: &Expr| {
+            within_range(range.clone(), || {
+                with_floats::antiderivative(c, f, x, eval_primitive)
+            })
+        };
         let mut antideriv: Option<Expr>;
         if is_piecewise(&function) {
             antideriv = if l.len() == 1 {

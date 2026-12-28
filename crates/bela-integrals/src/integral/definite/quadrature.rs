@@ -201,6 +201,20 @@ pub(in crate::integral) fn integral(
     a: &Expr,
     b: &Expr,
 ) -> Option<(Complex64, f64)> {
+    let points = super::narrow::points(c, f, x, a, b)?;
+    let mut total = (Complex64::default(), 0.0);
+    let mut from = a;
+    for to in points.iter().chain([b]) {
+        let (part, size) = of_one_part(c, f, x, from, to)?;
+        total.0 += part;
+        total.1 += size;
+        from = to;
+    }
+    Some(total)
+}
+
+/// [`integral`] where nothing between `a` and `b` is too narrow.
+fn of_one_part(c: &Context, f: &Expr, x: &Expr, a: &Expr, b: &Expr) -> Option<(Complex64, f64)> {
     let (mut total, mut size) = (Complex64::new(0.0, 0.0), 0.0);
     over_pieces(c, f, x, a, b, |values| {
         let (v, s) = unit(values)?;

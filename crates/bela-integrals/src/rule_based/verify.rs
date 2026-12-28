@@ -5,6 +5,7 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 use num_complex::Complex64;
+use std::cell::RefCell;
 
 use crate::assume::facts;
 use crate::expr::{Context, Expr, Node};
@@ -16,6 +17,7 @@ mod segment;
 mod steady;
 mod thorough;
 mod value;
+pub(crate) use regions::simplest;
 use value::{Evaluated, has_value, value};
 
 /// The relative difference still taken for rounding.
@@ -184,6 +186,44 @@ fn allowed(x: &Expr, p: &Point) -> bool {
     !(known.real() == Some(true) && p.1 != 0
         || known.nonnegative() == Some(true) && p.0 < 0
         || known.nonpositive() == Some(true) && p.0 > 0)
+}
+
+thread_local! {
+    /// The variable of the definite integral for which an antiderivative is
+    /// looked for, and its limits.
+    static RANGE: RefCell<Option<[Expr; 3]>> = const { RefCell::new(None) };
+}
+
+/// The range that [`within_range`] has set, for another thread.
+pub(crate) fn range() -> Option<[Expr; 3]> {
+    RANGE.with_borrow(Clone::clone)
+}
+
+pub(crate) fn set_range(range: Option<[Expr; 3]>) {
+    RANGE.set(range);
+}
+
+/// Run `f`, which looks for an antiderivative to be used in the `range` only.
+/// Outside of it, the answer may belong to either side of a cut.
+pub(crate) fn within_range<T>(range: Option<[Expr; 3]>, f: impl FnOnce() -> T) -> T {
+    struct Restore(Option<[Expr; 3]>);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            RANGE.set(self.0.take());
+        }
+    }
+    let _restore = Restore(RANGE.replace(range));
+    f()
+}
+
+/// Whether the value of `x` in `at` is outside of the range of integration.
+fn outside(c: &Context, x: &Expr, at: &ExprMap<Expr>) -> bool {
+    let (Some([variable, a, b]), Some(p)) = (range(), at.get(x)) else {
+        return false;
+    };
+    let below = |e: &Expr| c.is_lt(p, e) == Some(true);
+    let above = |e: &Expr| c.is_lt(e, p) == Some(true);
+    variable == *x && (below(&a) && below(&b) || above(&a) && above(&b))
 }
 
 fn is_real(z: Complex64) -> bool {
@@ -715,6 +755,7 @@ impl Check<'_> {
             // it, but the differences of the answer aren't.
             [Some(_), Some(_)]
                 if facts(x).real() == Some(true)
+                    && !outside(c, x, on_line)
                     && (steady || segment::disagrees(self, p, on_line, evaluated)) =>
             {
                 Verdict::Differs
