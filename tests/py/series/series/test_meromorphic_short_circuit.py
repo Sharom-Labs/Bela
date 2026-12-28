@@ -57,6 +57,14 @@ def test_limits_after_lazy_meromorphic_group(expression, direction):
             module.limit(eval(expression, ns), ns["x"], 0, dir=direction)
         )
 
+    if "x**x" in expression and direction != "+":
+        # x**x isn't real on the left of zero: the condition can't be decided.
+        if direction == "-":
+            assert run(sympy_bela).startswith("Limit(")
+        else:
+            with pytest.raises(ValueError, match="limit does not exist"):
+                run(sympy_bela)
+        return
     assert run(sympy_bela) == run(sympy)
 
 

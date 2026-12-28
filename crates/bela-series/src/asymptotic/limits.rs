@@ -1147,7 +1147,13 @@ impl AsymptoticLimitsContextInternal for crate::Context {
         if has_float(&e) {
             e = self.nsimplify(&e, &Default::default())?;
         }
-        let Some(germ) = rounding_germ::replace(self, &e, &z, &z0, &dir)? else {
+        let signed = if rounding_germ::jumps(&e, &z) {
+            // `floor(Abs(z))`: the argument without the absolute value.
+            self.set_signs(&e, &z, &z0, &dir)?
+        } else {
+            e.clone()
+        };
+        let Some(germ) = rounding_germ::replace(self, &signed, &z, &z0, &dir)? else {
             return Ok(l.clone());
         };
         if germ != e && has_illegal(&germ) {

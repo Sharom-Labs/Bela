@@ -198,6 +198,20 @@ impl AsymptoticNseriesFunctionsContextInternal for crate::Context {
         cdir: &Expr,
     ) -> Result<Expr> {
         let args = sympy_args(e);
+        let one = self.one();
+        let side = if cdir.is_zero() { &one } else { cdir };
+        for t in &args {
+            // The value at the point itself is that of another branch in
+            // `cos(Piecewise((1, x > 0), (0, True)))`.
+            if matches!(t.node(), Node::Func(Func::Piecewise, _))
+                && self.free_symbols(t).iter().all(|s| s == x)
+                && let Some(branch) = self.piecewise_branch_for_dominance(t, x, side)
+                && self.subs1(&branch, x, &self.zero())? != self.subs1(t, x, &self.zero())?
+            {
+                let e = self.xreplace1(e, t, &branch);
+                return self.asymptotic_eval_nseries(&e, x, n, logx, cdir);
+            }
+        }
         let args0 = args
             .iter()
             .map(|t| {

@@ -43,3 +43,29 @@ def test_floor_power_uses_a_continuous_nonanalytic_germ(direction):
     # On the requested side both arguments lie in (-1, 0).
     for argument in (-s.sqrt(t), -s.Abs(x)):
         assert s.limit(2 ** s.floor(argument), x, 0, dir=direction) == s.S.Half
+
+
+@pytest.mark.parametrize(
+    "expression,point,left,right",
+    [
+        (lambda x: 2 ** s.floor(s.sqrt(x)), 4, 2, 4),
+        (lambda x: 2 ** s.floor((x**2 - 1) / (x - 1)), 1, 2, 4),
+        (lambda x: 2 ** s.floor(s.tan(x)), s.pi / 4, 1, 2),
+        (lambda x: 2 ** s.floor(s.atan(1 / x)), 0, s.Rational(1, 4), 2),
+        (lambda x: 3 ** s.Mod(x, 2), 2, 9, 1),
+        (lambda x: 2 ** s.Heaviside(s.log(x)), 1, 1, 2),
+        (lambda x: s.exp(s.Piecewise((1, s.sqrt(x) < 2), (5, True))), 4, s.E, s.exp(5)),
+        (lambda x: s.Piecewise((2, s.sqrt(x) > 2), (5, s.sqrt(x) >= 2), (7, True)), 4, 7, 2),
+    ],
+)
+def test_jumps_of_compound_arguments_inside_other_functions(
+    expression, point, left, right
+):
+    x = s.Symbol("x")
+    assert s.limit(expression(x), x, point, dir="-") == left
+    assert s.limit(expression(x), x, point, dir="+") == right
+
+
+def test_a_jump_that_depends_on_a_parameter_stays_open():
+    x, a = s.symbols("x a", real=True)
+    assert s.limit(2 ** s.floor(x + a), x, 0).has(s.Limit)

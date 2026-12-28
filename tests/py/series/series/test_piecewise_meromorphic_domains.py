@@ -58,6 +58,18 @@ def test_piecewise_real_domain_boundaries(
         ),
         lambda: run(sympy),
     )
+    if condition == "And(x>0,x<2)" and operation != "e.is_meromorphic(x,0)":
+        # The first arm holds next to zero on the right, though not at zero.
+        series = operation == "e.nseries(x,0,3)"
+        assert expected == (
+            ("err", "NotImplementedError") if series else ("ok", "Integer(1)")
+        )
+        x = sympy_bela.Symbol("x")
+        correct = sympy_bela.cos(1)
+        if series:
+            correct += sympy_bela.Order(x**3, (x, 0))
+        assert run(sympy_bela) == ("ok", sympy_bela.srepr(correct))
+        return
     if operation == "limit(e,x,0)" and condition == "Ne(x,0)":
         # Every punctured point has value cos(1), independent of unused p.
         assert run(sympy_bela) == corrected(

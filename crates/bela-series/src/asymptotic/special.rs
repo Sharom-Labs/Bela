@@ -29,6 +29,14 @@ pub trait AsymptoticSpecialContextInternal {
     /// Certify a dominance comparison without globally rewriting ordered
     /// Piecewise series into a different conditional representation.
     fn piecewise_branch_for_dominance(&self, e: &Expr, x: &Expr, cdir: &Expr) -> Option<Expr>;
+    /// Whether `condition` holds next to zero, `None` where that is not known.
+    fn piecewise_punctured_condition(
+        &self,
+        condition: &Expr,
+        x: &Expr,
+        cdir: &Expr,
+        ordered: bool,
+    ) -> Option<bool>;
     fn piecewise_germ_branch(&self, e: &Expr, x: &Expr, cdir: &Expr, ordered: bool)
     -> Option<Expr>;
     /// `f(x0)` with `x -> 0` replaced (`self.subs(x, 0)`), and the
@@ -298,6 +306,31 @@ impl AsymptoticSpecialContextInternal for crate::Context {
             None
         }
     }
+    fn piecewise_punctured_condition(
+        &self,
+        condition: &Expr,
+        x: &Expr,
+        cdir: &Expr,
+        ordered: bool,
+    ) -> Option<bool> {
+        if let Node::Compound(kind @ (Compound::And | Compound::Or), args) = condition.node() {
+            let mut all_known = true;
+            for a in args {
+                match self.piecewise_punctured_condition(a, x, cdir, ordered) {
+                    Some(value) if value == (*kind == Compound::Or) => return Some(value),
+                    Some(_) => (),
+                    None => all_known = false,
+                }
+            }
+            return all_known.then_some(*kind == Compound::And);
+        }
+        self.piecewise_punctured_equality(condition, x, cdir)
+            .or_else(|| {
+                ordered
+                    .then(|| self.piecewise_punctured_ordering(condition, x, cdir))
+                    .flatten()
+            })
+    }
     fn piecewise_punctured_branch(&self, e: &Expr, x: &Expr, cdir: &Expr) -> Option<Expr> {
         self.piecewise_germ_branch(e, x, cdir, false)
     }
@@ -322,13 +355,7 @@ impl AsymptoticSpecialContextInternal for crate::Context {
             if *condition == self.boolean(false) {
                 continue;
             }
-            match self
-                .piecewise_punctured_equality(condition, x, cdir)
-                .or_else(|| {
-                    ordered
-                        .then(|| self.piecewise_punctured_ordering(condition, x, cdir))
-                        .flatten()
-                })? {
+            match self.piecewise_punctured_condition(condition, x, cdir, ordered)? {
                 true => return Some(branch.clone()),
                 false => continue,
             }
