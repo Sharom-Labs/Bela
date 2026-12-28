@@ -79,3 +79,27 @@ def test_matches_quadrature(family):
             continue
         value = mpmath.mpmathify(got.evalf(20))
         assert mpmath.almosteq(value, want, 1e-7, 1e-7), (f, a, b, got)
+
+
+a = s.Symbol("a")
+ROOT = 1 / s.sqrt(1 + 1 / x**2) / (1 + x**2)
+
+
+@pytest.mark.parametrize(
+    "f, low, high, value",
+    [
+        ((x**a - 1) / s.log(x), 0, 1, s.log(a + 1)),
+        (x ** R(1, 3) * s.exp(x), -3, -1, 0.18738829599 + 0.3245660494j),
+        (s.log(x) * s.exp(-x), -1, 1, -2.11450175075 + 5.39814156908j),
+        (ROOT.diff(x), -1, s.oo, -s.sqrt(2) / 4),
+        (ROOT.diff(x), s.oo, -1, s.sqrt(2) / 4),
+    ],
+)
+def test_value_from_the_branch_of_the_integrand(f, low, high, value):
+    got = s.integrate(f, (x, low, high)).subs(a, R(3, 2))
+    assert abs(complex(s.N(got - s.sympify(value).subs(a, R(3, 2))))) < 1e-9
+
+
+def test_value_without_its_conditions_is_kept():
+    f = s.exp(a * (x**3 - 3 * x))
+    assert not s.integrate(f, (x, 0, s.oo), conds="none").has(s.Integral)

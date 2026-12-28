@@ -357,6 +357,7 @@ pub trait AsymptoticLimitsContext {
         e: &Expr,
         z: &Expr,
         z0: &Expr,
+        dir: &str,
     ) -> Result<Option<Expr>>;
     /// `heuristics(e, z, z0, dir)`.
     fn asymptotic_heuristics(
@@ -418,11 +419,12 @@ impl AsymptoticLimitsContext for crate::Context {
         e: &Expr,
         z: &Expr,
         z0: &Expr,
+        dir: &str,
     ) -> Result<Option<Expr>> {
         self.check(e)?;
         self.check(z)?;
         self.check(z0)?;
-        self.pow_heuristics(e, z, z0)
+        self.pow_heuristics(e, z, z0, dir)
     }
     fn asymptotic_heuristics(
         &self,
@@ -556,7 +558,7 @@ pub trait AsymptoticLimitsContextInternal {
     /// `None` when `u` may be real.
     fn nonreal_abs(&self, e: &Expr, z: &Expr, z0: &Expr, dir: &str) -> Result<Option<Expr>>;
     /// `Limit.pow_heuristics(e, z, z0)` (PR #28148).
-    fn pow_heuristics(&self, e: &Expr, z: &Expr, z0: &Expr) -> Result<Option<Expr>>;
+    fn pow_heuristics(&self, e: &Expr, z: &Expr, z0: &Expr, dir: &str) -> Result<Option<Expr>>;
     /// The limit at `oo` of `A*sin(p) + B*cos(p) + C`, where the sines and
     /// cosines in `e` have arguments `p + d` with one growing `p` and
     /// different `d` that tend to 0: `C` plus or minus `sqrt(A**2 + B**2)`.
@@ -1263,7 +1265,7 @@ impl AsymptoticLimitsContextInternal for crate::Context {
                 if matches!(e.node(), Node::Pow(_)) {
                     // PR #28148: e already uses the infinity sign change;
                     // use its transformed point, not the original Limit args.
-                    if let Some(r) = self.pow_heuristics(&e, &z, &z0)? {
+                    if let Some(r) = self.pow_heuristics(&e, &z, &z0, &dir)? {
                         return Ok(r);
                     }
                 }
@@ -1440,21 +1442,21 @@ impl AsymptoticLimitsContextInternal for crate::Context {
             self.subs1(&v, &t, &back)?
         }))
     }
-    fn pow_heuristics(&self, e: &Expr, z: &Expr, z0: &Expr) -> Result<Option<Expr>> {
+    fn pow_heuristics(&self, e: &Expr, z: &Expr, z0: &Expr, dir: &str) -> Result<Option<Expr>> {
         let (b1, e1) = self.as_base_exp_strict(e);
         if !has(&b1, z) {
             let res =
-                self.asymptotic_limit(&self.mul_r(vec![e1.clone(), self.log_(&b1)?])?, z, z0, "+")?;
+                self.asymptotic_limit(&self.mul_r(vec![e1.clone(), self.log_(&b1)?])?, z, z0, dir)?;
             return Ok(Some(self.exp_(&res)?));
         }
-        let ex_lim = self.asymptotic_limit(&e1, z, z0, "+")?;
-        let base_lim = self.asymptotic_limit(&b1, z, z0, "+")?;
+        let ex_lim = self.asymptotic_limit(&e1, z, z0, dir)?;
+        let base_lim = self.asymptotic_limit(&b1, z, z0, dir)?;
         if base_lim.is_one() && (ex_lim == self.oo() || ex_lim == self.neg_oo()) {
             let res = self.asymptotic_limit(
                 &self.mul_r(vec![e1.clone(), self.sub_r(&b1, &self.one())?])?,
                 z,
                 z0,
-                "+",
+                dir,
             )?;
             return Ok(Some(self.exp_(&res)?));
         }

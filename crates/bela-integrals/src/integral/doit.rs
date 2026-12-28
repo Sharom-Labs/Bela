@@ -1090,6 +1090,33 @@ struct Search<'a> {
     default_indefinite_search: bool,
 }
 
+/// What stands for the `value` of `Integral(f, limit)`, if that is wrong.
+fn settled(
+    c: &Context,
+    f: &Expr,
+    limit: &Expr,
+    value: &Expr,
+    search: &Search<'_>,
+) -> Result<Option<Expr>> {
+    if post_order(std::slice::from_ref(value))
+        .iter()
+        .any(|e| is_integral(e) && e.args()[0] == *f)
+        && !is_piecewise(value)
+        // Asked for without the conditions it needs.
+        || search.h.conds == Conds::None
+        || !super::settle::is_wrong(c, f, limit, value)?
+    {
+        return Ok(None);
+    }
+    if search.default_indefinite_search
+        && let Some(value) = super::settle::again(c, f, limit, search.hints)?
+    {
+        return Ok(Some(value));
+    }
+    c.limits_new_(search.kind, f, vec![limit.clone()], 1)
+        .map(Some)
+}
+
 /// The integrations in turn, each by an antiderivative or the Meijer G
 /// function.
 fn by_antiderivatives(c: &Context, function: Expr, search: &Search<'_>) -> Result<Expr> {
@@ -1104,7 +1131,23 @@ fn by_antiderivatives(c: &Context, function: Expr, search: &Search<'_>) -> Resul
     let mut function = function;
     let mut undone: Vec<Expr> = vec![];
     let mut ulj = ExprSet::default();
-    for xab in limits {
+    // The integrand and the limit of the step before, to check its value.
+    let mut step: Option<(Expr, &Expr)> = None;
+    for xab in limits.iter().map(Some).chain([None]) {
+        if let Some((f, limit)) = step.take()
+            && let Some(settled) = settled(c, &f, limit, &function, search)?
+        {
+            if is_integral(&settled) {
+                undone.push(limit.clone());
+            }
+            function = settled;
+        }
+        let Some(xab) = xab else {
+            break;
+        };
+        if kind == Compound::Integral && xab.args().len() == 3 {
+            step = Some((function.clone(), xab));
+        }
         let l = xab.args();
         let x = &l[0];
         let uli: ExprSet = match l.len() {

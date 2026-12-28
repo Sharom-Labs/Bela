@@ -522,11 +522,15 @@ fn pow_heuristics(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
         ))
         .into());
     }
+    let [_, z, z0, dir] = receiver.args() else {
+        unreachable!("four arguments, as checked above")
+    };
+    let dir = match dir.node() {
+        bela_core::Node::Symbol(s) if s.name() == "-" => "-",
+        _ => "+",
+    };
     Ok(ctx
-        .detached(|| {
-            ctx.core
-                .limit_pow_heuristics(e, &receiver.args()[1], &receiver.args()[2])
-        })?
+        .detached(|| ctx.core.limit_pow_heuristics(e, z, z0, dir))?
         .map_or(Value::None, Value::Expr))
 }
 pub static LIMIT_POW_HEURISTICS: Op = Op::method(

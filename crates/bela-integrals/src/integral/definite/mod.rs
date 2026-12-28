@@ -10,6 +10,7 @@
 //! for the wrong branch, a jump of the antiderivative inside of the range, and
 //! a divergent integral all fail that.
 mod beta;
+pub(crate) mod check;
 mod exponentials;
 mod mellin;
 mod quadrature;

@@ -117,6 +117,61 @@ fn unit(values: &mut Values<'_>) -> Option<(Complex64, f64)> {
     None
 }
 
+/// The terms that sum number `level` of [`unit`] adds to those before, without
+/// a look at whether the sums converge.
+fn terms(values: &mut Values<'_>, level: u32) -> Option<(Complex64, f64)> {
+    use std::f64::consts::PI;
+    let step = 0.5f64.powi(level as i32);
+    let count = (REACH / step) as i64;
+    let mut sum = Complex64::new(0.0, 0.0);
+    let mut size = 0.0;
+    for j in -count..=count {
+        if level > 2 && j % 2 == 0 {
+            continue;
+        }
+        let s = j as f64 * step;
+        let u = (PI * s.sinh()).exp();
+        let t = 1.0 / (1.0 + u);
+        let weight = PI * s.cosh() * t * (u / (1.0 + u));
+        // Too small to matter, unless the integrand is large there.
+        if t < 1.0 && weight > 1e-12 {
+            let term = values.at(t)? * weight;
+            sum += term;
+            size += term.norm();
+        }
+    }
+    Some((sum, size))
+}
+
+/// Whether one of the first sums is next to `value`: that is no accident, and
+/// it is found much sooner than an integral.
+pub(super) fn is_close(
+    c: &Context,
+    f: &Expr,
+    x: &Expr,
+    (a, b): (&Expr, &Expr),
+    value: Complex64,
+    relative: f64,
+) -> bool {
+    let (mut sum, mut size) = (Complex64::new(0.0, 0.0), 0.0);
+    for level in 2..=3 {
+        let summed = over_pieces(c, f, x, a, b, |values| {
+            let (v, s) = terms(values, level)?;
+            sum += v;
+            size += s;
+            Some(())
+        });
+        if summed.is_none() {
+            return false;
+        }
+        let step = 0.5f64.powi(level as i32);
+        if (value - sum * step).norm() <= relative * size * step {
+            return true;
+        }
+    }
+    false
+}
+
 /// `f` with the polynomials in `t` multiplied out: `1 - (1 - t)**2` has no
 /// digits left for a small `t`.
 fn without_cancellation(c: &Context, f: &Expr, t: &Expr) -> Expr {
@@ -146,6 +201,25 @@ pub(super) fn integral(
     a: &Expr,
     b: &Expr,
 ) -> Option<(Complex64, f64)> {
+    let (mut total, mut size) = (Complex64::new(0.0, 0.0), 0.0);
+    over_pieces(c, f, x, a, b, |values| {
+        let (v, s) = unit(values)?;
+        total += v;
+        size += s;
+        Some(())
+    })?;
+    Some((total, size))
+}
+
+/// `each` for the parts of `a < x < b`, mapped to `0 < t < 1`.
+fn over_pieces(
+    c: &Context,
+    f: &Expr,
+    x: &Expr,
+    a: &Expr,
+    b: &Expr,
+    mut each: impl FnMut(&mut Values<'_>) -> Option<()>,
+) -> Option<()> {
     let infinite = |e: &Expr, s: Special| *e == c.special(s);
     let from_left = infinite(a, Special::NegativeInfinity);
     let to_right = infinite(b, Special::Infinity);
@@ -188,8 +262,6 @@ pub(super) fn integral(
             pieces.push((c.sub_(b, &step), half));
         }
     }
-    let mut total = Complex64::new(0.0, 0.0);
-    let mut size = 0.0;
     let mut left = EVALUATIONS;
     for (at, slope) in pieces {
         let g = c.subs_(f, x, &at).ok()?;
@@ -200,12 +272,10 @@ pub(super) fn integral(
             left,
             known: ExprMap::default(),
         };
-        let (v, s) = unit(&mut values)?;
+        each(&mut values)?;
         left = values.left;
-        total += v;
-        size += s;
     }
-    Some((total, size))
+    Some(())
 }
 
 /// Use the same singular points as evalf to put quadrature nodes on each

@@ -21,6 +21,7 @@ pub(crate) mod path;
 pub(crate) mod pole_free;
 mod poles;
 pub mod principal_value;
+mod settle;
 #[cfg(test)]
 mod simplify_tests;
 pub(crate) mod singular_points;

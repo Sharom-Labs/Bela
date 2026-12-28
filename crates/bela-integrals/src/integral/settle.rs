@@ -1,0 +1,191 @@
+//! What follows a definite integral that the quadrature contradicts.
+//!
+//! The antiderivative was read off on the wrong side of a branch cut, jumps
+//! inside of the range, or belongs to other parameters. The integral is then
+//! tried again in forms that avoid these, and else stays as it is.
+
+#[allow(unused_imports)]
+use crate::prelude::*;
+
+use crate::assume::{Fact, facts};
+use crate::error::Result;
+use crate::expr::{Compound, Context, Expr, Node};
+use crate::hash::ExprMap;
+use crate::integration::{Singular, singular_points};
+use crate::is_integral;
+use crate::traverse::post_order;
+
+use super::IntegralHints;
+use super::definite::check::{Verdict, always_right, verdict};
+
+/// At most so many points inside of the range are taken apart.
+const POINTS: usize = 4;
+
+/// Whether the quadrature contradicts the `value` of `Integral(f, limit)`.
+pub(super) fn is_wrong(c: &Context, f: &Expr, limit: &Expr, value: &Expr) -> Result<bool> {
+    let [x, a, b] = limit.args() else {
+        return Ok(false);
+    };
+    Ok(verdict(c, f, x, (a, b), value)? == Verdict::Wrong)
+}
+
+/// The integral in another way, where the usual one gave a wrong value.
+pub(super) fn again(
+    c: &Context,
+    f: &Expr,
+    limit: &Expr,
+    hints: &IntegralHints,
+) -> Result<Option<Expr>> {
+    let [x, a, b] = limit.args() else {
+        return Ok(None);
+    };
+    let ways = [
+        without_meijerg,
+        reflected,
+        in_parts,
+        for_positive_parameters,
+    ];
+    for way in ways {
+        let found = match way(c, f, x, (a, b), hints) {
+            Ok(found) => found,
+            Err(e) if crate::methods::has_given_up(&e, f) => {
+                let _ = crate::build::take_pending_error();
+                None
+            }
+            Err(e) => return Err(e),
+        };
+        if let Some(value) = found
+            && always_right(c, f, x, (a, b), &value)?
+        {
+            return Ok(Some(value));
+        }
+    }
+    Ok(None)
+}
+
+/// `Integral(f, (x, a, b))` by the methods of `hints`, unless it stays.
+fn integral(
+    c: &Context,
+    f: &Expr,
+    x: &Expr,
+    (a, b): (&Expr, &Expr),
+    hints: &IntegralHints,
+) -> Result<Option<Expr>> {
+    let limits = c.tuple(&[x.clone(), a.clone(), b.clone()])?;
+    let i = c.limits_new_(Compound::Integral, f, vec![limits], 1)?;
+    let value = if is_integral(&i) {
+        c.integral_doit(&i, hints)?
+    } else {
+        i
+    };
+    let open = post_order(std::slice::from_ref(&value))
+        .iter()
+        .any(is_integral);
+    Ok((!open).then_some(value))
+}
+
+fn without_meijerg(
+    c: &Context,
+    f: &Expr,
+    x: &Expr,
+    range: (&Expr, &Expr),
+    hints: &IntegralHints,
+) -> Result<Option<Expr>> {
+    let mut hints = hints.clone();
+    hints.meijerg = Some(false);
+    integral(c, f, x, range, &hints)
+}
+
+/// With `-x` for an `x` that isn't positive: the methods know powers and
+/// special functions on the positive axis best.
+fn reflected(
+    c: &Context,
+    f: &Expr,
+    x: &Expr,
+    (a, b): (&Expr, &Expr),
+    hints: &IntegralHints,
+) -> Result<Option<Expr>> {
+    if [a, b]
+        .iter()
+        .any(|e| facts(e).extended_nonpositive() != Some(true))
+    {
+        return Ok(None);
+    }
+    let t = c.dummy(None, &[], None)?;
+    let g = c.subs_(f, x, &c.neg_(&t))?;
+    integral(c, &g, &t, (&c.neg_(b), &c.neg_(a)), hints)
+}
+
+/// From one singular point of the integrand to the next, and to zero, where
+/// roots and logarithms of `x` have their branch points.
+fn in_parts(
+    c: &Context,
+    f: &Expr,
+    x: &Expr,
+    (a, b): (&Expr, &Expr),
+    hints: &IntegralHints,
+) -> Result<Option<Expr>> {
+    let (low, high, back) = match c.is_lt(a, b) {
+        Some(true) => (a, b, false),
+        _ if c.is_lt(b, a) == Some(true) => (b, a, true),
+        _ => return Ok(None),
+    };
+    let mut points = match singular_points(c, f, x, [low, high]) {
+        Singular::Points(points, _) => points,
+        Singular::Divergent => return Ok(None),
+    };
+    let zero = c.zero();
+    if c.is_lt(low, &zero) == Some(true)
+        && c.is_lt(&zero, high) == Some(true)
+        && !points.contains(&zero)
+    {
+        let after = points
+            .iter()
+            .position(|p| c.is_lt(&zero, p) == Some(true))
+            .unwrap_or(points.len());
+        points.insert(after, zero);
+    }
+    if points.is_empty() || points.len() > POINTS {
+        return Ok(None);
+    }
+    points.push(high.clone());
+    let mut parts = vec![];
+    let mut from = low.clone();
+    for to in points {
+        let Some(part) = integral(c, f, x, (&from, &to), hints)? else {
+            return Ok(None);
+        };
+        parts.push(part);
+        from = to;
+    }
+    let value = c.add_(parts);
+    Ok(Some(if back { c.neg_(&value) } else { value }))
+}
+
+/// For parameters of which nothing is known, the value for positive ones: it
+/// holds for the others as well where it is an analytic function of them.
+fn for_positive_parameters(
+    c: &Context,
+    f: &Expr,
+    x: &Expr,
+    (a, b): (&Expr, &Expr),
+    hints: &IntegralHints,
+) -> Result<Option<Expr>> {
+    let (mut there, mut back) = (ExprMap::<Expr>::default(), ExprMap::<Expr>::default());
+    for s in [f, a, b].into_iter().flat_map(|e| c.free_symbols(e)) {
+        if s != *x
+            && matches!(s.node(), Node::Symbol(s) if s.given().is_empty())
+            && !there.contains_key(&s)
+        {
+            let p = c.dummy(None, &[(Fact::Positive, true)], None)?;
+            back.insert(p.clone(), s.clone());
+            there.insert(s, p);
+        }
+    }
+    if there.is_empty() {
+        return Ok(None);
+    }
+    let [f, a, b] = [f, a, b].map(|e| c.xreplace_one(e, &there));
+    let value = integral(c, &f, x, (&a, &b), hints)?;
+    Ok(value.map(|value| c.xreplace_one(&value, &back)))
+}

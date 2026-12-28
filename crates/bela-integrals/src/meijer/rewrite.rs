@@ -309,7 +309,8 @@ pub(super) fn strip_polar_zero(c: &Context, e: &Expr) -> Expr {
             },
         )
     })
-    .expect("identity replacement has no failing operation")
+    // It fails only when the work is stopped, and then nothing is used.
+    .unwrap_or_else(|_| e.clone())
 }
 
 /// Project a completed Mellin result with the ordinary unpolarify rules.

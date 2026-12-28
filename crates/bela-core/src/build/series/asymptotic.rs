@@ -237,6 +237,7 @@ pub trait Asymptotic: Send + Sync + 'static {
         e: &Expr,
         z: &Expr,
         z0: &Expr,
+        dir: &str,
     ) -> Result<Option<Expr>> {
         Err(Error::Unsupported(
             "limit_pow_heuristics: the series subsystem is not installed".into(),
@@ -636,8 +637,14 @@ impl Context {
         service().limit_doit(self, l, deep)
     }
 
-    pub fn limit_pow_heuristics(&self, e: &Expr, z: &Expr, z0: &Expr) -> Result<Option<Expr>> {
-        service().limit_pow_heuristics(self, e, z, z0)
+    pub fn limit_pow_heuristics(
+        &self,
+        e: &Expr,
+        z: &Expr,
+        z0: &Expr,
+        dir: &str,
+    ) -> Result<Option<Expr>> {
+        service().limit_pow_heuristics(self, e, z, z0, dir)
     }
 
     pub fn heuristics(&self, e: &Expr, z: &Expr, z0: &Expr, dir: &str) -> Result<Option<Expr>> {

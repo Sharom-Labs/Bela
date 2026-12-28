@@ -146,8 +146,9 @@ impl Asymptotic for Algorithms {
         e: &Expr,
         z: &Expr,
         z0: &Expr,
+        dir: &str,
     ) -> Result<Option<Expr>> {
-        cx.asymptotic_limit_pow_heuristics(e, z, z0)
+        cx.asymptotic_limit_pow_heuristics(e, z, z0, dir)
     }
 
     fn heuristics(

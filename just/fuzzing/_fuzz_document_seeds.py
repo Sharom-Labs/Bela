@@ -763,6 +763,12 @@ def subsystem_cases(stem):
             ),
             x,
         )
+    elif stem == "one-sided-limits-of-powers-come-from-the-right":
+        yield call("limit", E("2**(1/x)"), x, 0, dir="-")
+    elif stem == "ei-limits-at-zero-change-the-sheet-of-the-logarithm":
+        yield call("limit", E("Ei(-x) - log(x)"), x, 0, dir="-")
+    elif stem == "definite-integrals-take-a-value-from-another-branch":
+        yield call("integrate", E("x**Rational(1, 3)*exp(x)"), (x, -3, -1))
     elif stem == "integrate-raises-where-a-method-gives-up":
         yield call("integrate", E("exp(x/log(x**2 + 1))*log(x)/log(x**2 + 1)"), x)
     elif stem == "zeta-of-a-very-large-order-raises":

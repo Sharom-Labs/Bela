@@ -19,6 +19,11 @@ pub trait SeriesContextInternal {
     fn at0(&self, arg: &Expr, x: &Expr, cdir: &Expr, bad: Special, re_dir: bool) -> Result<Expr>;
     /// `log(c) + e*logx + EulerGamma` of the leading term `c*x**e`.
     fn log_lead(&self, arg: &Expr, x: &Expr, logx: Logx) -> Result<Expr>;
+    /// The leading term of `EulerGamma + log(z)` in the direction `cdir`.
+    fn log_lead_along(&self, z: &Expr, x: &Expr, logx: Logx, cdir: &Expr) -> Result<Expr>;
+    /// Whether `z`, which tends to zero, does so along the negative axis: `Ei`
+    /// is the mean of its two sides there, and `log` isn't.
+    fn comes_from_below(&self, z: &Expr, x: &Expr, cdir: &Expr) -> Result<bool>;
     /// `_eval_as_leading_term` of the special functions; `None` for
     /// `Function._eval_as_leading_term`.
     fn sf_leading_term(
@@ -192,6 +197,35 @@ impl SeriesContextInternal for crate::Context {
             self.special(Special::EulerGamma),
         ]))
     }
+    fn log_lead_along(&self, z: &Expr, x: &Expr, logx: Logx, cdir: &Expr) -> Result<Expr> {
+        if cdir.is_zero() {
+            return self.log_lead(&self.lterm(z, x, None, cdir)?, x, logx);
+        }
+        let log = self.lterm(&self.log1(z), x, logx, cdir)?;
+        Ok(self.a2(&self.special(Special::EulerGamma), &log))
+    }
+    fn comes_from_below(&self, z: &Expr, x: &Expr, cdir: &Expr) -> Result<bool> {
+        // `log(w)` is on the same side of the axis as `w - 1`.
+        let z = &match z.node() {
+            Node::Func(Func::Log, w) => self.sub_(&w[0], &self.one()),
+            _ => z.clone(),
+        };
+        let arg = self.lterm(z, x, None, cdir)?;
+        let from = self.dir(&arg, x, cdir)?;
+        if facts(&self.re_(&from)).negative() != Some(true)
+            || facts(&self.im_(&from)).zero() == Some(false)
+        {
+            return Ok(false);
+        }
+        let side = if cdir.is_zero() {
+            self.one()
+        } else {
+            cdir.clone()
+        };
+        let t = self.dummy(None, &[(crate::assume::Fact::Positive, true)], None)?;
+        let near = self.subs1(z, x, &self.m2(&side, &t))?;
+        Ok(facts(&self.im_(&near)).zero() != Some(false))
+    }
     fn sf_leading_term(
         &self,
         e: &Expr,
@@ -265,13 +299,11 @@ impl SeriesContextInternal for crate::Context {
             }
             F::Ei => {
                 let x0 = self.limit(z, x, &self.zero(), "+")?;
-                let arg = self.lterm(z, x, None, cdir)?;
-                let cd = self.dir(&arg, x, cdir)?;
                 if facts(&x0).zero() != Some(true) {
                     return Ok(None);
                 }
-                let r = self.log_lead(&arg, x, logx)?;
-                if facts(&self.re_(&cd)).negative() == Some(true) {
+                let r = self.log_lead_along(z, x, logx, cdir)?;
+                if self.comes_from_below(z, x, cdir)? {
                     self.sub_(&r, &self.i_pi())
                 } else {
                     r
@@ -333,6 +365,10 @@ impl SeriesContextInternal for crate::Context {
                         "Cannot expand {e} around 0"
                     )));
                 }
+                if z0.is_one() {
+                    let r = self.sf1(F::Ei, &self.log1(z));
+                    return self.lterm(&r, x, logx, cdir).map(Some);
+                }
                 return Ok(None);
             }
             F::Eis => {
@@ -390,8 +426,7 @@ impl SeriesContextInternal for crate::Context {
                     return Ok(None);
                 }
                 if k == 1 {
-                    let arg = self.lterm(z, x, None, cdir)?;
-                    self.neg_(&self.log_lead(&arg, x, logx)?)
+                    self.neg_(&self.log_lead_along(z, x, logx, cdir)?)
                 } else {
                     self.ratq(1, k - 1)
                 }
@@ -427,6 +462,8 @@ impl SeriesContextInternal for crate::Context {
         }
         let z = &args[0];
         let nser = |r: &Expr| self.eval_nseries(r, x, n, logx, &self.zero());
+        // A logarithm's sheet depends on the direction.
+        let along = |r: &Expr| self.eval_nseries(r, x, n, logx, cdir);
         Ok(Some(match f {
             F::Ei => {
                 let x0 = self.limit(z, x, &self.zero(), "+")?;
@@ -434,12 +471,14 @@ impl SeriesContextInternal for crate::Context {
                     return Ok(None);
                 }
                 let s = self.a2(&self.sf1(F::Shi, z), &self.sf1(F::Chi, z));
-                let r = if facts(z).negative() == Some(true) {
+                let below = facts(z).negative() == Some(true)
+                    || !cdir.is_zero() && self.comes_from_below(z, x, cdir)?;
+                let r = if below {
                     self.sub_(&s, &self.i_pi())
                 } else {
                     s
                 };
-                nser(&r)?
+                along(&r)?
             }
             F::Expint => {
                 let nu = &args[0];
@@ -448,7 +487,7 @@ impl SeriesContextInternal for crate::Context {
                 }
                 if is_int_one(nu) {
                     let r = self.sub_(&self.sf1(F::Shi, &args[1]), &self.sf1(F::Chi, &args[1]));
-                    nser(&r)?
+                    along(&r)?
                 } else if as_int(nu).is_some_and(|k| k > 1) {
                     // In terms of the first one, which has the principal
                     // logarithm: that of `Ei` is on another sheet.
@@ -470,7 +509,7 @@ impl SeriesContextInternal for crate::Context {
                         &self.m2(&self.pow_(&minus, &self.int(k - 1)), &first),
                         &self.m2(&self.exp1(&minus), &self.add_(powers)),
                     );
-                    nser(&self.div_(&r, &self.fact_int(k - 1)))?
+                    along(&self.div_(&r, &self.fact_int(k - 1)))?
                 } else {
                     return Ok(None);
                 }
@@ -503,27 +542,8 @@ impl SeriesContextInternal for crate::Context {
                 // truncation in powers of log(z) (`li(1 + x).series(x)` gave
                 // `log(x + 1)**3/18 + ... + log(log(x + 1)) + EulerGamma`,
                 // no power series and no order term) is kept only at z0 = 0.
-                // Ei(w) = Shi(w) + Chi(w) off the negative axis; where log(z)
-                // approaches 0 through negative values (z -> 1 from below,
-                // li real), Chi's log(w) carries I*pi that Ei does not.
                 if facts(&self.sub_(&z0, &self.one())).zero() == Some(true) {
-                    let w = self.log1(z);
-                    let mut r = self.a2(&self.sf1(F::Shi, &w), &self.sf1(F::Chi, &w));
-                    let lead = self.as_leading_term(
-                        &self.sub_(z, &self.one()),
-                        std::slice::from_ref(x),
-                        logx,
-                        cdir,
-                    )?;
-                    let side = if cdir.is_zero() {
-                        self.one()
-                    } else {
-                        cdir.clone()
-                    };
-                    if facts(&self.subs1(&lead, x, &side)?).negative() == Some(true) {
-                        r = self.sub_(&r, &self.i_pi());
-                    }
-                    return Ok(Some(nser(&r)?));
+                    return Ok(Some(along(&self.sf1(F::Ei, &self.log1(z)))?));
                 }
                 let n = self.to_int(n)?;
                 let lz = self.log1(z);
@@ -561,7 +581,7 @@ impl SeriesContextInternal for crate::Context {
                     base = self.add_(vec![base, self.special(Special::EulerGamma), self.log1(x)]);
                 }
                 let r = self.subs1(&base, x, z)?;
-                nser(&r)?
+                along(&r)?
             }
             F::Eis => {
                 let x0 = self.limit(z, x, &self.zero(), "+")?;
@@ -569,7 +589,7 @@ impl SeriesContextInternal for crate::Context {
                     return Ok(None);
                 }
                 let r = self.m2(&self.exp1(&self.neg_(z)), &self.sf1(F::Ei, z));
-                nser(&r)?
+                along(&r)?
             }
             // #30562: z is the argument, not the expansion variable x.
             // Use the original variable for composite and independent
