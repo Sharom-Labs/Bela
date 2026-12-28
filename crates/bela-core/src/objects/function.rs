@@ -83,6 +83,12 @@ pub trait FunctionDef: Send + Sync {
         None
     }
 
+    /// The class's own `f(*args)._eval_derivative(s)`, which comes before
+    /// the chain rule; `None` without one.
+    fn eval_derivative(&self, _e: &Expr, _s: &Expr) -> Option<Expr> {
+        None
+    }
+
     /// An applied function class's custom `free_symbols` property.
     /// `None` uses the ordinary argument traversal.
     fn free_symbols(&self, _e: &Expr) -> Option<Vec<Expr>> {

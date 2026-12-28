@@ -13,7 +13,8 @@ mod expand;
 mod ops;
 
 pub(crate) use classes::{
-    accepts, application_new, hook_eval, hook_evalf, hook_fact, hook_fdiff, undefined_class_of,
+    accepts, application_new, hook_eval, hook_eval_derivative, hook_evalf, hook_fact, hook_fdiff,
+    undefined_class_of,
 };
 
 pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {

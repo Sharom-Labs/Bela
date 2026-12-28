@@ -124,6 +124,10 @@ impl FunctionDef for PyFunctionDef {
         self.call(|_, cls| core::function::hook_fdiff(cls, args, i))
     }
 
+    fn eval_derivative(&self, e: &Expr, s: &Expr) -> Option<Expr> {
+        self.call(|_, cls| core::function::hook_eval_derivative(cls, e, s))
+    }
+
     fn evalf(&self, e: &Expr, prec: u32) -> Option<Expr> {
         self.call(|_, cls| core::function::hook_evalf(cls, e, prec))
     }

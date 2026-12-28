@@ -497,8 +497,15 @@ impl Context {
                 self.py_mul(e, &self.py_add(&t1, &t2)?)?
             }
             Node::Func(f, a) => return self.eval_derivative_func(e, *f, a, s),
-            // A subclass of a built-in function: its base's derivative.
+            Node::Apply(h, _) if let Some(own) = h.def().and_then(|d| d.eval_derivative(e, s)) => {
+                own
+            }
+            // A subclass of a built-in function: its base's derivative, by the
+            // chain rule where the class has a partial derivative of its own.
             Node::Apply(h, a) if h.base().is_some() => {
+                if (0..a.len()).any(|i| h.def().is_some_and(|d| d.fdiff(self, a, i).is_some())) {
+                    return Ok(Some(self.function_eval_derivative(e, s)?));
+                }
                 let b = self.as_base(e).expect("a subclass of a built-in function");
                 let Node::Func(f, _) = b.node() else {
                     unreachable!("as_base builds a built-in function")

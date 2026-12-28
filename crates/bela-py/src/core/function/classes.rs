@@ -1019,6 +1019,35 @@ pub(crate) fn hook_fact(
     }
 }
 
+/// The engine's call of `e._eval_derivative(s)` for an application `e` of a
+/// class that defines the method; None without one.
+pub(crate) fn hook_eval_derivative(
+    cls: &Bound<'_, PyAny>,
+    e: &Expr,
+    s: &Expr,
+) -> PyResult<Option<Expr>> {
+    let py = cls.py();
+    let name = pyo3::intern!(py, "_eval_derivative");
+    let mut own = false;
+    for klass in cls.getattr(pyo3::intern!(py, "__mro__"))?.try_iter()? {
+        let klass = klass?;
+        if has_own(&klass, "_eval_derivative")? {
+            own = !crate::naming::module_of(&klass)?.starts_with("sympy_bela.");
+            break;
+        }
+    }
+    if !own {
+        return Ok(None);
+    }
+    let value = Out(e.clone())
+        .into_pyobject(py)?
+        .call_method1(name, (Out(s.clone()),))?;
+    if value.is_none() {
+        return Ok(None);
+    }
+    crate::core::sympify::sympify_expr(&value).map(Some)
+}
+
 /// The engine's call of `cls(*args).fdiff(i + 1)`, or None for SymPy's
 /// default derivative.
 pub(crate) fn hook_fdiff(
