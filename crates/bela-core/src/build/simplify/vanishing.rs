@@ -1,7 +1,7 @@
 //! The test for a zero that is not written as one, shared by every division
 //! by a pivot, a leading coefficient, or a determinant.
 use crate::assume::{Fact, ask, facts};
-use crate::expr::{Compound, Func, Node};
+use crate::expr::{Compound, Func, Node, Special};
 use crate::hash::ExprMap;
 use crate::number::{Integer, Number};
 use crate::traverse::post_order;
@@ -37,13 +37,16 @@ impl Context {
             if self.has_value_other_than_zero(e)? {
                 return Ok(Some(false));
             }
-            // An infinite value, like that of beta(-1, -1), hides in it.
-            if self.parts_of_value(e).is_some_and(|parts| {
-                [&parts.0, &parts.1]
-                    .iter()
-                    .any(|part| matches!(part.node(), Node::Special(_)))
-            }) {
-                return Ok(None);
+            // An infinite value, like that of beta(-1, -1), hides in it, or
+            // a part has no value, which may still cancel.
+            if let Some((re, im)) = self.parts_of_value(e) {
+                let parts = [re.node(), im.node()];
+                if parts.contains(&&Node::Special(Special::NaN)) {
+                    return Ok(self.simplified_number(e).map(|n| n.is_zero()));
+                }
+                if parts.iter().any(|part| matches!(part, Node::Special(_))) {
+                    return Ok(None);
+                }
             }
             if let Ok(zero) = crate::ext::certified_sign::algebraic_zero(e) {
                 return Ok(zero);
@@ -67,6 +70,15 @@ impl Context {
             return Ok(Some(true));
         }
         self.proves_zero(plain)
+    }
+
+    /// The exact number that `e` simplifies to.
+    fn simplified_number(&self, e: &Expr) -> Option<Expr> {
+        let simple = self.simplify(e, Default::default());
+        if crate::build::take_pending_error().is_some() {
+            return None;
+        }
+        simple.ok().filter(|n| n.as_number().is_some())
     }
 
     /// [`Context::vanishes`] for an expression that is to be divided by:
