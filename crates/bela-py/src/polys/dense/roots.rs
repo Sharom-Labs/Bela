@@ -7,9 +7,13 @@ use bela_polys::domain::{Coef, Dom};
 use bela_polys_roots::{self as ri, ComplexInterval, RealInterval};
 use num_rational::BigRational;
 use pyo3::prelude::*;
+use pyo3::sync::PyOnceLock;
 
 use crate::polys::conv::{Py2, coef_in};
 use crate::polys::errors::perr;
+
+/// Where the one `ZZ` and the one `QQ` are, which `interval.dom` returns.
+const DOMAINS: &str = "sympy_bela.polys.domains";
 
 /// A rational argument (`eps`, `inf`, `sup`, an endpoint).
 fn rat(x: Option<&Bound<'_, PyAny>>) -> PyResult<Option<BigRational>> {
@@ -97,11 +101,6 @@ fn either_interval(o: &Bound<'_, PyAny>) -> PyResult<ri::RootInterval> {
     ))
 }
 
-/// The domain object `name` of `polys.domains`.
-fn domain<'py>(py: Python<'py>, name: &str) -> PyResult<Bound<'py, PyAny>> {
-    py.import("sympy_bela.polys.domains")?.getattr(name)
-}
-
 /// `item in interval`: `(re, im)`.
 fn contains(item: &Bound<'_, PyAny>) -> PyResult<ri::Point> {
     Ok(point(Some(item))?.expect("not None"))
@@ -130,10 +129,12 @@ impl PyRealInterval {
         Ok(q2(self.0.as_tuple()).py(py)?.unbind())
     }
 
-    /// The domain of the polynomial's coefficients.
+    /// `ZZ`: SymPy clears the denominators before it isolates real roots, so
+    /// a polynomial over `QQ` has intervals over `ZZ` too.
     #[getter]
     fn dom<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
-        domain(py, "ZZ")
+        static ZZ: PyOnceLock<Py<PyAny>> = PyOnceLock::new();
+        ZZ.import(py, DOMAINS, "ZZ").cloned()
     }
 
     #[getter]
@@ -223,11 +224,11 @@ impl PyComplexInterval {
         slf.get_type()
     }
 
-    /// The domain of the polynomial's coefficients: rational here, integer
-    /// for a real root.
+    /// `QQ`: SymPy bisects rectangles in the field of fractions.
     #[getter]
     fn dom<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
-        domain(py, "QQ")
+        static QQ: PyOnceLock<Py<PyAny>> = PyOnceLock::new();
+        QQ.import(py, DOMAINS, "QQ").cloned()
     }
 
     fn as_tuple(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
