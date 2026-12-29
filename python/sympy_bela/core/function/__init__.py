@@ -137,6 +137,35 @@ class Function(Application, Expr):
 _r._native_install(Function, "Function")
 
 
+class UndefSageHelper:
+    """Converts ``f`` and ``f(x)`` to SageMath, for ``f = Function("f")``.
+
+    A descriptor, as the class ``f`` needs a conversion of its own: without
+    one, ``f._sage_`` is the method for ``f(x)``."""
+
+    def __get__(self, instance, owner):
+        def convert():
+            import sage.all as sage
+
+            function = sage.function(owner.__name__)
+            if instance is None:
+                return function
+            return function(*[arg._sage_() for arg in instance.args])
+
+        return convert
+
+
+# Sage puts a helper of its own here.
+_undef_sage_helper = UndefSageHelper()
+
+
+class _CurrentSageHelper:
+    """The helper in place when it is asked for, whenever ``f`` was made."""
+
+    def __get__(self, instance, owner):
+        return _undef_sage_helper.__get__(instance, owner)
+
+
 class AppliedUndef(Function):
     """An undefined function applied to arguments: ``f(x)`` for
     ``f = Function("f")``."""
@@ -144,6 +173,7 @@ class AppliedUndef(Function):
     __slots__ = ()
     _diff_wrt = True
     is_number = False
+    _sage_ = _CurrentSageHelper()
 
 
 class UndefinedFunction(FunctionClass):
