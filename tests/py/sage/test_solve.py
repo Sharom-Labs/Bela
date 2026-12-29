@@ -174,7 +174,7 @@ def test_errors(bela):
         (TypeError, (x**2 == 7, 7), {}),
         (TypeError, (x**2 == 7, x), {"nosuch": 3}),
         (ValueError, (x**2 == 7, x), {"domain": "rational"}),
-        (ValueError, ([x == 1, y == 2], x, y), {"domain": "real"}),
+        (ValueError, ([x - y == 4, x * y == 21], x, y), {"domain": "real"}),
         (ValueError, (x == y,), {}),
         (ValueError, ([], x), {}),
         (ValueError, (x**2 == 7, x), {"multiplicities": True}),
