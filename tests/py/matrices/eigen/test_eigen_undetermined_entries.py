@@ -26,3 +26,10 @@ def test_eigenvalue_without_a_value():
 def test_nan_entry_is_refused():
     with pytest.raises(sp.PolynomialError, match="for nan"):
         sp.Matrix([[1, sp.nan], [0, 2]]).eigenvects()
+
+
+def test_floats_need_values():
+    matrix = sp.Matrix([[1.5, b], [0, 2]])
+    for method in ("eigenvects", "eigenvals", "diagonalize"):
+        with pytest.raises(ValueError, match="cannot decide"):
+            getattr(matrix, method)()

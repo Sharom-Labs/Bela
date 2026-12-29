@@ -170,6 +170,10 @@ impl EigenMpmathContextInternal for crate::Context {
             e.clone()
         };
         let _ = dps_to_prec;
+        let nan = |e: &Expr| matches!(e.node(), Node::Special(Special::NaN));
+        if nan(&v) && !nan(e) {
+            return Err(crate::Context::undecided_divisor().into());
+        }
         self.eig_convert(&v, prec).ok_or_else(|| {
             MatrixError::Type(format!(
                 "cannot create mpf from {}",
