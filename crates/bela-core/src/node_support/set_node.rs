@@ -14,6 +14,30 @@ pub fn set_kind(e: &Expr) -> Option<Compound> {
     }
 }
 
+/// The member of `e` that its host class defines itself, by the first of
+/// `names` it has (see `OpaqueDef::set_member`).
+pub fn host_member(
+    e: &Expr,
+    names: &[&'static str],
+    args: &[Expr],
+) -> Option<Result<Option<Expr>>> {
+    match e.node() {
+        Node::Opaque(class, _) => class.def().set_member(e, names, args),
+        _ => None,
+    }
+}
+
+/// [`host_member`], as a truth value.
+pub fn host_fact(e: &Expr, names: &[&'static str], args: &[Expr]) -> Option<Result<Option<bool>>> {
+    Some(host_member(e, names, args)?.map(|value| {
+        value.and_then(|v| match v.node() {
+            Node::Special(Special::True) => Some(true),
+            Node::Special(Special::False) => Some(false),
+            _ => None,
+        })
+    }))
+}
+
 /// `isinstance(e, Set)`.
 pub fn is_set(e: &Expr) -> bool {
     set_kind(e).is_some()

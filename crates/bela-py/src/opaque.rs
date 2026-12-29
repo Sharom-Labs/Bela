@@ -29,6 +29,14 @@ thread_local! {
     static RUNNING: RefCell<Vec<(usize, &'static str)>> = const { RefCell::new(Vec::new()) };
 }
 
+/// A member of a set, with the element it was asked about.
+type SetMember = (usize, &'static str, Option<usize>);
+
+thread_local! {
+    /// The members of Python-defined sets running on this thread.
+    static SET_MEMBERS: RefCell<Vec<SetMember>> = const { RefCell::new(Vec::new()) };
+}
+
 /// An `OpaqueDef` implemented by a Python class.
 struct PyOpaqueDef {
     cls: Py<PyType>,
@@ -221,6 +229,70 @@ impl OpaqueDef for PyOpaqueDef {
 
     fn set_kind(&self) -> Option<bela_core::Compound> {
         self.set_kind
+    }
+
+    fn set_member(
+        &self,
+        e: &Expr,
+        names: &[&'static str],
+        args: &[Expr],
+    ) -> Option<bela_core::Result<Option<Expr>>> {
+        self.set_kind?;
+        let result = crate::host_attach(|py| -> PyResult<Option<Option<Expr>>> {
+            let cls = self.cls.bind(py);
+            let base = py.import("sympy_bela.sets")?.getattr("Set")?;
+            for &name in names {
+                let Some(own) = cls.getattr_opt(name)? else {
+                    continue;
+                };
+                if base
+                    .getattr_opt(name)?
+                    .is_some_and(|inherited| own.is(&inherited))
+                {
+                    continue;
+                }
+                // A `super()` call for the same element.
+                let key = (e.id(), name, args.first().map(Expr::id));
+                if SET_MEMBERS.with_borrow(|running| running.contains(&key)) {
+                    continue;
+                }
+                SET_MEMBERS.with_borrow_mut(|running| running.push(key));
+                let _running = bela_core::unwind::OnDrop(|| {
+                    SET_MEMBERS.with_borrow_mut(|running| {
+                        running.pop();
+                    });
+                });
+                let member = Out(e.clone()).into_pyobject(py)?.getattr(name)?;
+                let value = if member.is_callable() {
+                    let args = args.iter().cloned().map(Out);
+                    member.call1(pyo3::types::PyTuple::new(py, args)?)?
+                } else {
+                    member
+                };
+                let value = if name == "__iter__" {
+                    pyo3::types::PyTuple::new(py, value.try_iter()?.collect::<PyResult<Vec<_>>>()?)?
+                        .into_any()
+                } else {
+                    value
+                };
+                return Ok(Some(if value.is_none() {
+                    None
+                } else {
+                    Some(crate::core::sympify::sympify_expr(&value)?)
+                }));
+            }
+            Ok(None)
+        });
+        match result {
+            Ok(value) => value.map(Ok),
+            Err(error) => Some(Err(crate::host_attach(|py| {
+                if error.is_instance_of::<pyo3::exceptions::PyNotImplementedError>(py) {
+                    bela_core::Error::NotImplemented(error.value(py).to_string())
+                } else {
+                    crate::foreign_errors::foreign(error)
+                }
+            }))),
+        }
     }
 
     fn limits_kind(&self) -> Option<bela_core::Compound> {
@@ -876,6 +948,8 @@ pub(crate) fn opaque_class(
                     "ProductSet",
                     "Range",
                     "ConditionSet",
+                    // A set the engine knows nothing about.
+                    "Set",
                 ]
                 .into_iter()
                 .filter_map(|name| r.classes.get(name).map(|base| (name, base.clone_ref(py))))

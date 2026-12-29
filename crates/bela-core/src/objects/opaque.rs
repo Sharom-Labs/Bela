@@ -138,6 +138,20 @@ pub trait OpaqueDef: Send + Sync {
         None
     }
 
+    /// The member of the set `e` that a host subclass of `Set` defines
+    /// itself, by the first of `names` it has: a property, or a method
+    /// called with `args`. `None` when it leaves them all to the engine,
+    /// `Some(Ok(None))` for a result that isn't known. The elements of an
+    /// `__iter__` come as a tuple.
+    fn set_member(
+        &self,
+        _e: &Expr,
+        _names: &[&'static str],
+        _args: &[Expr],
+    ) -> Option<crate::Result<Option<Expr>>> {
+        None
+    }
+
     /// The inherited native limits layout of a host subclass.
     fn limits_kind(&self) -> Option<crate::Compound> {
         None

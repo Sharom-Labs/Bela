@@ -11,6 +11,7 @@ use crate::build::logic::is_expr;
 pub use crate::build::set_support::fuzzy_bool;
 use crate::error::{Error, Result};
 use crate::expr::{Compound, Expr, Node, Special};
+use crate::set_node::host_member;
 
 /// `fuzzy_bool` of an optional result (`None` stays unknown).
 pub(crate) fn fuzzy_opt(e: &Option<Expr>) -> Option<bool> {
@@ -38,6 +39,9 @@ impl ContainsContext for crate::Context {
         let Some(k) = set_kind(s) else {
             return Err(Error::Type(format!("{s} is not a Set")));
         };
+        if let Some(known) = host_member(s, &["_contains"], std::slice::from_ref(other)) {
+            return known;
+        }
         if let Node::Symbol(symbol) = other.node()
             && let Some(domain) = symbol.declared_domain()
             && (self.set_eq(domain, s)
@@ -216,7 +220,12 @@ impl ContainsContext for crate::Context {
             Compound::CartesianComplexRegion | Compound::PolarComplexRegion => {
                 self.complex_region_contains(s, other)?
             }
-            _ => return Err(Error::NotImplemented(format!("{}._contains", k.name()))),
+            _ => {
+                return Err(Error::NotImplemented(format!(
+                    "{}._contains",
+                    crate::order::class_name(s)
+                )));
+            }
         })
     }
     fn sets_set_contains(&self, s: &Expr, other: &Expr) -> Result<Expr> {

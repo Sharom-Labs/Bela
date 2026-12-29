@@ -127,6 +127,9 @@ fn kind_of(e: &Expr) -> Kind {
         Node::Compound(..) => Kind::Undefined,
         Node::Opaque(..) if crate::matrix_node::is_matrix(e) => Kind::Matrix,
         Node::Opaque(c, _) if c.has(crate::opaque::hooks::BOOLEAN) => Kind::Boolean,
+        Node::Opaque(c, _) if c.def().set_kind() == Some(Compound::Set) => {
+            Kind::set_of(Kind::Undefined)
+        }
         Node::Opaque(c, _) if let Some(k) = c.ext().and_then(|x| x.kind(e)) => k,
         Node::Opaque(..) => Kind::Undefined,
     }

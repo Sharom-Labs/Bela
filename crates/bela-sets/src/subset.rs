@@ -8,6 +8,7 @@ use super::{fuzzy_bool, is_finiteset, is_interval, is_set, lazy_and, set_kind};
 use crate::assume::{facts, fuzzy_and, fuzzy_not, fuzzy_or};
 use crate::error::{Error, Result};
 use crate::expr::{Compound, Expr};
+use crate::set_node::host_fact;
 
 #[cfg(test)]
 #[path = "subset/endpoint_tests.rs"]
@@ -99,6 +100,9 @@ pub(crate) trait SubsetContextInternal {
 
 impl SubsetContextInternal for crate::Context {
     fn eval_is_subset(&self, s: &Expr, other: &Expr) -> Result<Option<bool>> {
+        if let Some(known) = host_fact(s, &["_eval_is_subset"], std::slice::from_ref(other)) {
+            return known;
+        }
         Ok(match set_kind(s) {
             Some(Compound::FiniteSet) => lazy_and(self.elements(s), |e| {
                 Ok(super::contains::fuzzy_opt(
@@ -130,7 +134,11 @@ impl SubsetContextInternal for crate::Context {
         })
     }
     fn eval_is_superset(&self, s: &Expr, other: &Expr) -> Result<Option<bool>> {
+        if let Some(known) = host_fact(s, &["_eval_is_superset"], std::slice::from_ref(other)) {
+            return known;
+        }
         Ok(match set_kind(s) {
+            Some(Compound::UniversalSet) => Some(true),
             Some(Compound::Complement) if is_interval(other) && is_interval(&s.args()[1]) => {
                 // A is contained in C \ D when A is contained in C and
                 // the two intervals A and D are provably disjoint. Use the

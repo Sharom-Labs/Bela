@@ -105,6 +105,8 @@ class Set(Basic, EvalfMixin):
     is_comparable = False
 
     def __new__(cls, *args):
+        if cls is not Set:
+            return Basic.__new__(cls, *args)
         return _r._set_new("Set", [sympify(a) for a in args])
 
     @property

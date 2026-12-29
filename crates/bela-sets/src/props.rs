@@ -10,6 +10,7 @@ use super::{Iv, fuzzy_bool, is_interval, lazy_and, lazy_or, set_kind};
 use crate::assume::facts;
 use crate::error::{Error, Result};
 use crate::expr::{Compound, Expr, Func, Node};
+use crate::set_node::{host_fact, host_member};
 
 /// `Context` methods of this module (an extension trait: inherent
 /// methods cannot be added to the kernel's type from this crate).
@@ -49,12 +50,24 @@ pub trait PropsContext {
     fn sets_set_elements(&self, s: &Expr) -> Result<Vec<Expr>>;
 }
 
+/// A property that the host class of `s` defines itself.
+fn host_value(s: &Expr, names: &[&'static str]) -> Option<Result<Expr>> {
+    Some(host_member(s, names, &[])?.and_then(|value| {
+        value.ok_or_else(|| {
+            Error::NotImplemented(format!("({}).{}", crate::display::to_str(s), names[0]))
+        })
+    }))
+}
+
 impl PropsContext for crate::Context {
     fn sets_set_is_empty(&self, s: &Expr) -> Result<Option<bool>> {
         crate::install();
         let Some(k) = set_kind(s) else {
             return Err(Error::Type(format!("{s} is not a Set")));
         };
+        if let Some(known) = host_fact(s, &["is_empty"], &[]) {
+            return known;
+        }
         Ok(match k {
             Compound::EmptySet => Some(true),
             Compound::Ext(h) if h.family == crate::ext::families::NATIVE_NUMBER_SETS => Some(false),
@@ -95,6 +108,9 @@ impl PropsContext for crate::Context {
         let Some(k) = set_kind(s) else {
             return Err(Error::Type(format!("{s} is not a Set")));
         };
+        if let Some(known) = host_fact(s, &["is_finite_set"], &[]) {
+            return known;
+        }
         Ok(match k {
             Compound::EmptySet | Compound::FiniteSet => Some(true),
             Compound::Ext(h) if h.family == crate::ext::families::NATIVE_NUMBER_SETS => Some(false),
@@ -157,6 +173,9 @@ impl PropsContext for crate::Context {
         let Some(k) = set_kind(s) else {
             return Err(Error::Type(format!("{s} is not a Set")));
         };
+        if let Some(measure) = host_value(s, &["measure", "_measure"]) {
+            return measure;
+        }
         match k {
             Compound::Interval | Compound::Reals => {
                 let iv = self.iv(s).unwrap();
@@ -208,6 +227,9 @@ impl PropsContext for crate::Context {
         let Some(k) = set_kind(s) else {
             return Err(Error::Type(format!("{s} is not a Set")));
         };
+        if let Some(boundary) = host_value(s, &["boundary", "_boundary"]) {
+            return boundary;
+        }
         match k {
             Compound::Interval | Compound::Reals => {
                 let iv = self.iv(s).unwrap();
@@ -364,7 +386,7 @@ impl PropsContext for crate::Context {
             )),
             _ => Err(Error::Attribute(format!(
                 "'{}' object has no attribute 'as_relational'",
-                k.name()
+                crate::order::class_name(s)
             ))),
         }
     }
@@ -429,6 +451,13 @@ impl PropsContext for crate::Context {
                 Ok(out)
             }
             Some(Compound::Intersection) => self.intersection_elements(s),
+            // The elements of a set defined in Python, unless they may not end.
+            Some(Compound::Set)
+                if self.set_is_finite_set(s)? == Some(true)
+                    && let Some(elements) = host_value(s, &["__iter__"]) =>
+            {
+                Ok(elements?.args().to_vec())
+            }
             // Python's iter() of a set without __iter__.
             Some(
                 k @ (Compound::Interval
@@ -438,7 +467,11 @@ impl PropsContext for crate::Context {
                 | Compound::Set),
             ) => Err(Error::Type(format!(
                 "'{}' object is not iterable",
-                k.name()
+                if k == Compound::Set {
+                    crate::order::class_name(s)
+                } else {
+                    k.name()
+                }
             ))),
             Some(k) => Err(Error::Unsupported(format!("iterating over {}", k.name()))),
             None => Err(Error::Type(format!("{s} is not a Set"))),
@@ -466,6 +499,14 @@ impl PropsContextInternal for crate::Context {
         let Some(k) = set_kind(s) else {
             return Err(Error::Type(format!("{s} is not a Set")));
         };
+        let names: &[&'static str] = if inf {
+            &["inf", "_inf"]
+        } else {
+            &["sup", "_sup"]
+        };
+        if let Some(bound) = host_value(s, names) {
+            return bound;
+        }
         let mm = if inf { Func::Min } else { Func::Max };
         match k {
             Compound::Interval | Compound::Reals => {
