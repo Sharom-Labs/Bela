@@ -27,7 +27,6 @@ pub(crate) mod coset_table;
 pub(crate) mod cycle;
 pub(crate) mod homomorphisms;
 mod perm;
-pub(crate) use perm::is_sequence;
 pub(crate) mod prufer;
 pub(crate) mod rewriting;
 pub(crate) mod subsets;

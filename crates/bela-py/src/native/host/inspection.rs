@@ -21,15 +21,7 @@ pub(super) fn is_free_group_word(host: &PyHost<'_>, value: &Value) -> Result<boo
 }
 
 pub(super) fn is_sequence(host: &PyHost<'_>, value: &Value) -> Result<bool, NativeError> {
-    host.py
-        .import("sympy_bela.utilities.iterables")
-        .and_then(|module| {
-            module
-                .getattr("is_sequence")?
-                .call1((host.obj(value).map_err(|e| adapter::error(host.py, e))?,))?
-                .is_truthy()
-        })
-        .map_err(py_err)
+    crate::sequence::is_sequence(&host.obj(value)?).map_err(py_err)
 }
 
 pub(super) fn hash_value(host: &PyHost<'_>, value: &Value) -> Result<i64, NativeError> {
@@ -40,31 +32,7 @@ pub(super) fn hash_value(host: &PyHost<'_>, value: &Value) -> Result<i64, Native
 }
 
 pub(super) fn iterable(host: &PyHost<'_>, value: &Value) -> Result<bool, NativeError> {
-    let object = host.obj(value)?;
-    if object.hasattr("_iterable").map_err(py_err)? {
-        return object
-            .getattr("_iterable")
-            .and_then(|flag| flag.is_truthy())
-            .map_err(py_err);
-    }
-    match object.try_iter() {
-        Ok(_) => {}
-        Err(error) if error.is_instance_of::<pyo3::exceptions::PyTypeError>(host.py) => {
-            return Ok(false);
-        }
-        Err(error) => return Err(py_err(error)),
-    }
-    if object.is_instance_of::<pyo3::types::PyString>()
-        || object.is_instance_of::<pyo3::types::PyDict>()
-    {
-        return Ok(false);
-    }
-    let excluded = host
-        .py
-        .import("sympy_bela.utilities.iterables")
-        .and_then(|m| m.getattr("NotIterable"))
-        .map_err(py_err)?;
-    Ok(!object.is_instance(&excluded).map_err(py_err)?)
+    crate::sequence::iterable(&host.obj(value)?).map_err(py_err)
 }
 
 pub(super) fn same_object(host: &PyHost<'_>, a: &Value, b: &Value) -> bool {

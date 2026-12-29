@@ -201,6 +201,94 @@ pub(crate) fn sympify_expr(a: &Bound<'_, PyAny>) -> PyResult<Expr> {
     crate::require(&sympify_value(a)?)
 }
 
+/// Whether `a` is no expression and no registered type, but an object that
+/// `sympify` converts by calling its `_sympy_` method.
+pub(crate) fn converts_itself(a: &Bound<'_, PyAny>) -> PyResult<bool> {
+    let py = a.py();
+    if a.cast::<PyExpr>().is_ok()
+        || a.cast::<crate::bindings::expression::Expression>().is_ok()
+        || registered(&a.get_type())?.is_some()
+    {
+        return Ok(false);
+    }
+    Ok(crate::attr::getattr_opt(a, intern!(py, "_sympy_"))?.is_some_and(|f| !f.is_none()))
+}
+
+/// `Basic` of the real SymPy, if that is loaded.
+fn real_basic<'py>(py: Python<'py>) -> PyResult<Option<Bound<'py, PyType>>> {
+    let modules = py
+        .import("sys")?
+        .getattr("modules")?
+        .cast_into::<PyDict>()?;
+    let Some(module) = modules.get_item("sympy.core.basic")? else {
+        return Ok(None);
+    };
+    let Some(basic) = crate::attr::getattr_opt(&module, intern!(py, "Basic"))? else {
+        return Ok(None);
+    };
+    // While bela stands in for SymPy this is bela's own class.
+    Ok(basic
+        .cast_into::<PyType>()
+        .ok()
+        .filter(|basic| !basic.is_subclass_of::<PyExpr>().unwrap_or(false)))
+}
+
+/// `a` rebuilt on bela, if it is an expression, a matrix, or an expression
+/// class of the real SymPy. A class made by a user of SymPy, or by SymPy at
+/// run time (`Function("f")`), has another module, or none, so inheritance
+/// decides rather than the module's name.
+fn from_real_sympy<'py>(
+    a: &Bound<'py, PyAny>,
+    cls: &Bound<'py, PyType>,
+) -> PyResult<Option<Bound<'py, PyAny>>> {
+    let py = a.py();
+    let truth = |name| -> PyResult<bool> {
+        Ok(crate::attr::getattr_opt(a, name)?.is_some_and(|v| v.is(PyBool::new(py, true))))
+    };
+    let convert = |name: &str| py.import("sympy_bela._sympy")?.call_method1(name, (a,));
+    if let Ok(class) = a.cast::<PyType>() {
+        return match real_basic(py)? {
+            Some(basic) if class.is_subclass(&basic)? => convert("class_from_sympy").map(Some),
+            _ => Ok(None),
+        };
+    }
+    let module = type_module(cls)?;
+    let ours = module == "sympy" || module.starts_with("sympy.");
+    // Not an arbitrary object defined in a sympy.* module (including upstream
+    // test fixtures): an expression, a matrix, or an exact rational scalar.
+    let expression = truth(intern!(py, "__sympy__"))?
+        && (ours
+            || match real_basic(py)? {
+                Some(basic) => a.is_instance(&basic)?,
+                None => false,
+            });
+    if !(expression
+        || ours
+            && (truth(intern!(py, "is_Matrix"))?
+                || (crate::attr::hasattr(a, intern!(py, "numerator"))?
+                    && crate::attr::hasattr(a, intern!(py, "denominator"))?)))
+    {
+        return Ok(None);
+    }
+    let converted = convert("from_sympy")?;
+    let is_matrix = crate::attr::getattr_opt(&converted, intern!(py, "is_Matrix"))?
+        .map_or(Ok(false), |m| m.is_truthy())?;
+    if is_matrix {
+        converted.call_method0("as_immutable").map(Some)
+    } else {
+        Ok(Some(converted))
+    }
+}
+
+/// `a._sympy_()`, which may be an object of the real SymPy.
+fn call_conversion<'py>(a: &Bound<'py, PyAny>) -> PyResult<Bound<'py, PyAny>> {
+    let v = a.call_method0(intern!(a.py(), "_sympy_"))?;
+    if v.cast::<PyExpr>().is_ok() {
+        return Ok(v);
+    }
+    Ok(from_real_sympy(&v, &v.get_type())?.unwrap_or(v))
+}
+
 /// `sympify` past the fast paths, in SymPy's order of checks.
 pub(crate) fn convert_other<'py>(
     a: &Bound<'py, PyAny>,
@@ -208,27 +296,11 @@ pub(crate) fn convert_other<'py>(
     opts: &Options<'py>,
 ) -> PyResult<Bound<'py, PyAny>> {
     let py = a.py();
-    let module = type_module(cls)?;
-    if (module == "sympy" || module.starts_with("sympy."))
-        && (crate::attr::getattr_opt(a, intern!(py, "__sympy__"))?
-            .is_some_and(|v| v.is(PyBool::new(py, true)))
-            || crate::attr::getattr_opt(a, intern!(py, "is_Matrix"))?
-                .is_some_and(|v| v.is(PyBool::new(py, true)))
-            || (crate::attr::hasattr(a, intern!(py, "numerator"))?
-                && crate::attr::hasattr(a, intern!(py, "denominator"))?))
+    // A class is no expression; strictly it isn't converted (below).
+    if !(opts.strict && a.is_instance_of::<PyType>())
+        && let Some(v) = from_real_sympy(a, cls)?
     {
-        // A real SymPy expression/matrix or exact rational scalar, not an arbitrary object
-        // defined in a sympy.* module (including upstream test fixtures).
-        let a = py
-            .import("sympy_bela._sympy")?
-            .call_method1("from_sympy", (a,))?;
-        let is_matrix = crate::attr::getattr_opt(&a, intern!(py, "is_Matrix"))?
-            .map_or(Ok(false), |m| m.is_truthy())?;
-        return if is_matrix {
-            a.call_method0("as_immutable")
-        } else {
-            Ok(a)
-        };
+        return Ok(v);
     }
     let is_sympy = crate::attr::getattr_opt(a, intern!(py, "__sympy__"))?;
     if let Some(flag) = &is_sympy
@@ -284,7 +356,7 @@ pub(crate) fn convert_other<'py>(
         return convert_numpy_types(a, &opts);
     }
     if crate::attr::getattr_opt(a, intern!(py, "_sympy_"))?.is_some_and(|f| !f.is_none()) {
-        return a.call_method0("_sympy_");
+        return call_conversion(a);
     }
     if !opts.strict {
         // NumPy arrays and the like, before the float/int fallbacks (which
@@ -317,7 +389,7 @@ pub(crate) fn convert_other<'py>(
     if opts.strict {
         return Err(sympify_error(py, a, None));
     }
-    if iterable(a)? {
+    if crate::sequence::iterable(a)? {
         let _level = crate::nesting::Level::enter(py)?;
         let elems = Options {
             strict: false,
@@ -372,23 +444,9 @@ pub(crate) fn _do_eq_sympify<'py>(
         && !other.is_instance_of::<PyType>()
         && !type_module(&other.get_type())?.starts_with("sympy_bela")
     {
-        return other.call_method0("_sympy_").map(Some);
+        return call_conversion(other).map(Some);
     }
     Ok(None)
-}
-
-/// SymPy's `iterable`: `iter(i)` works and `i` isn't a `str` or `dict`.
-#[pyfunction]
-#[pyo3(name = "_iterable")]
-pub(crate) fn iterable(i: &Bound<'_, PyAny>) -> PyResult<bool> {
-    if i.is_instance_of::<PyString>() || i.is_instance_of::<PyDict>() {
-        return Ok(false);
-    }
-    match i.try_iter() {
-        Ok(_) => Ok(true),
-        Err(e) if e.is_instance_of::<PyTypeError>(i.py()) => Ok(false),
-        Err(e) => Err(e),
-    }
 }
 
 /// The bela class `name`, or, if it isn't ported yet, a stand-in raising
@@ -464,7 +522,8 @@ pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("_sympify_strict", m.getattr("_sympify")?)?;
     m.add_function(wrap_pyfunction!(_sympify_args, m)?)?;
     m.add_function(wrap_pyfunction!(_do_eq_sympify, m)?)?;
-    m.add_function(wrap_pyfunction!(iterable, m)?)?;
+    m.add_function(wrap_pyfunction!(crate::sequence::iterable, m)?)?;
+    m.add_function(wrap_pyfunction!(crate::sequence::is_sequence, m)?)?;
     m.add_function(wrap_pyfunction!(missing_py, m)?)?;
     m.add_function(wrap_pyfunction!(is_numpy_instance, m)?)?;
     m.add_function(wrap_pyfunction!(_from_mpmath, m)?)?;

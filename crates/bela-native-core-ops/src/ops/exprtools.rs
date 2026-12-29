@@ -114,7 +114,7 @@ fn factor_terms(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
 /// of a list, tuple or set) over the common factors and denominator of
 /// its terms, without expanding; an atom or a non-`Basic` is returned.
 fn gcd_terms(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
-    let terms = a.value(0);
+    let terms = ctx.own_expression(a.value(0))?;
     let (isprimitive, clear, fraction) = (a.truthy(ctx, 1)?, a.truthy(ctx, 2)?, a.truthy(ctx, 3)?);
     let core = ctx.core;
     let (ts, list): (Vec<Expr>, bool) = match &terms {

@@ -6,14 +6,14 @@ use crate::context::readers::value_error;
 use crate::object::{attr, slot};
 use crate::op::{Lit, opt, pos};
 use crate::{Args, Ctx, Op, Result, Ty, Value};
-use num_traits::ToPrimitive;
-use std::sync::Arc;
 use bela_core::{Error, Expr, Node};
 use bela_native_matrix_support as matrix_owner;
 use bela_tensor::array::{
     self as ar, Array, Storage, creation,
     snapshot::{Class, Snapshot},
 };
+use num_traits::ToPrimitive;
+use std::sync::Arc;
 
 pub static STORAGE: Op = Op::function(
     "_slim_te1_array_storage",
@@ -92,7 +92,11 @@ pub fn scan(c: &Ctx<'_>, v: &Value) -> Result<(Vec<Expr>, Vec<usize>)> {
             shape(c, &attr::get(c, v, "shape")?)?,
         ));
     }
-    if c.string_value(v).is_none() && instance(c, v, "collections.abc", "Iterable")? {
+    // An indexable object without `__iter__` is a row too, not one element.
+    if c.string_value(v).is_none()
+        && (instance(c, v, "collections.abc", "Iterable")?
+            || native.is_none() && matches!(v, Value::Foreign(_)) && c.host.is_sequence(v)?)
+    {
         let it = c.host.iterator(v)?;
         let mut flat = vec![];
         let mut sub = None;

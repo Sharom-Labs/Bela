@@ -17,6 +17,14 @@ fn type_error(m: &str) -> NativeError {
     NativeError::Core(Error::Type(m.into()))
 }
 
+/// The items of a limit given as a sequence (None for any other value).
+fn limit_items(ctx: &Ctx<'_>, v: &Value) -> Result<Option<Vec<Value>>> {
+    match v {
+        Value::Foreign(_) => ctx.host.iter_items(v, true),
+        _ => Ok(sequence_items(v)),
+    }
+}
+
 /// The items of a tuple, list or `Tuple` (None for any other value).
 fn sequence_items(v: &Value) -> Option<Vec<Value>> {
     match v {
@@ -115,7 +123,7 @@ pub fn process_limits(
             }
             continue;
         }
-        if let Some(mut items) = sequence_items(&v) {
+        if let Some(mut items) = limit_items(ctx, &v)? {
             if items.len() == 2
                 && let Some(k) = compound(&items[1])
                 && k.is_set()

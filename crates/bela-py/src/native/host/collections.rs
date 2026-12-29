@@ -150,7 +150,7 @@ pub(super) fn iter_items(
         (None, Value::Expr(_)) => host.obj(v)?,
         _ => return Ok(None),
     };
-    if sequence && !crate::combinatorics::is_sequence(&o) {
+    if sequence && !crate::sequence::is_sequence(&o).map_err(py_err)? {
         return Ok(None);
     }
     // Exact tuples have immutable membership and the builtin iteration

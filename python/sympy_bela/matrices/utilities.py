@@ -9,14 +9,8 @@ from contextlib import ContextDecorator as _ContextDecorator
 from operator import index as _index
 
 from sympy_bela import _sympy_bela as _r
+from sympy_bela._sympy_bela.core.sympify import _is_sequence
 from sympy_bela.core import Integer, Symbol, sympify
-
-
-def _is_sequence(i):
-    """SymPy's ``is_sequence``."""
-    return (
-        hasattr(i, "__getitem__") and hasattr(i, "__iter__") and not isinstance(i, str)
-    )
 
 
 def _as_int(n):

@@ -121,6 +121,32 @@ def from_sympy(expr):
     return memo[id(keep[-1])]
 
 
+def class_from_sympy(cls):
+    """The bela class of a SymPy expression class: ``sin``, ``Function("f")``."""
+    import importlib
+
+    from sympy.core.function import UndefinedFunction
+
+    if isinstance(cls, UndefinedFunction):
+        return _undefined_function(cls)
+    module, name = cls.__module__, cls.__name__
+    if module.startswith("sympy."):
+        try:
+            found = getattr(importlib.import_module("sympy_bela" + module[5:]), name)
+        except (ImportError, AttributeError):
+            found = None
+        if isinstance(found, type):
+            return found
+    raise NotImplementedError(f"cannot convert the class {name} to sympy_bela yet")
+
+
+def _undefined_function(cls):
+    from sympy_bela.core.function import UndefinedFunction
+
+    given = getattr(cls, "_explicit_class_assumptions", {})
+    return UndefinedFunction(cls.__name__, **given)
+
+
 _MATRIX_SCALARS = ("MatrixElement", "Trace", "Determinant", "Permanent", "DotProduct")
 
 
@@ -188,13 +214,11 @@ def _convert_node(sympy, e, args):
         if isinstance(e, sympy.Order):
             return Order(args[0], *[tuple(t.args) for t in args[1:]])
         return Limit(args[0], args[1], args[2], str(e.args[3]))
-    if name in _FUNCS:
-        return _core.func(name, args)
     if isinstance(e, sympy.core.function.AppliedUndef):
-        from sympy_bela.core.function import UndefinedFunction
-
-        given = getattr(type(e), "_explicit_class_assumptions", {})
-        return UndefinedFunction(name, **given)(*args, evaluate=False)
+        return _undefined_function(type(e))(*args, evaluate=False)
+    # Not a user's class that happens to have such a name.
+    if name in _FUNCS and type(e).__module__.startswith("sympy."):
+        return _core.func(name, args)
     raise NotImplementedError(f"cannot convert {type(e).__name__} to sympy_bela yet")
 
 

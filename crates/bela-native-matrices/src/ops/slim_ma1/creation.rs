@@ -19,7 +19,15 @@ fn mismatch() -> crate::NativeError {
     value_error("mismatched dimensions")
 }
 
+/// Whether `value` is indexable and iterable, `str` and `dict` aside. A Python
+/// object need not have `__iter__` for that, so its host decides.
 pub fn is_sequence(c: &Ctx<'_>, value: &Value) -> Result<bool> {
+    match value {
+        Value::List(_) | Value::Tuple(_) => return Ok(true),
+        Value::None | Value::Bool(_) | Value::Int(_) | Value::Float(_) => return Ok(false),
+        _ if c.host.exports_containers() => return c.host.is_sequence(value),
+        _ => {}
+    }
     Ok(attr::has(c, value, "__getitem__")?
         && attr::has(c, value, "__iter__")?
         && !super::protocol::instance(c, value, "builtins", "str")?

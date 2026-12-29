@@ -12,9 +12,15 @@ use bela_core::opaque::{ClassSpec, OpaqueClass, OpaqueDef, OpaqueKind, hooks};
 use bela_core::{Expr, Node, WeakExpr};
 use pyo3::prelude::*;
 
-/// The held objects, by serial number, with their nodes (an entry goes
-/// once its node is gone).
-type Held = HashMap<i64, (WeakExpr, Py<PyAny>)>;
+/// A held object, its hash (None for an unhashable one), and its node.
+struct Entry {
+    node: WeakExpr,
+    object: Py<PyAny>,
+    hash: Option<isize>,
+}
+
+/// The held objects, by serial number (an entry goes once its node is gone).
+type Held = HashMap<i64, Entry>;
 
 fn held() -> &'static Mutex<Held> {
     static HELD: OnceLock<Mutex<Held>> = OnceLock::new();
@@ -99,28 +105,62 @@ fn class() -> &'static OpaqueClass {
     })
 }
 
-/// The node standing for the Python object `o`.
+/// The node standing for the Python object `o`. Equal hashable objects of one
+/// class have one node, so that `Basic(o) == Basic(o)` as their `args` are
+/// equal; an unhashable object (a list, which may change) is only itself.
 pub(crate) fn hold(o: &Bound<'_, PyAny>) -> PyResult<Expr> {
-    // `None` is one object: one node, kept for good (so `Basic(None) ==
-    // Basic(None)`, as their `args` are equal).
+    // `None` is one object: one node, kept for good.
     if o.is_none() {
         if let Some(e) = NONE.get() {
             return Ok(e.clone());
         }
-        let e = hold_new(o)?;
+        let e = hold_new(o, None)?;
         return Ok(NONE.get_or_init(|| e).clone());
     }
-    hold_new(o)
+    let hash = o.hash().ok();
+    match held_node(o, hash) {
+        Some(e) => Ok(e),
+        None => hold_new(o, hash),
+    }
 }
 
-fn hold_new(o: &Bound<'_, PyAny>) -> PyResult<Expr> {
+/// The live node of an object equal to `o`.
+fn held_node(o: &Bound<'_, PyAny>, hash: Option<isize>) -> Option<Expr> {
+    // `==` may run Python code, which may hold another object: compare after
+    // releasing the lock.
+    let candidates: Vec<(Expr, Bound<'_, PyAny>)> = {
+        let held = held().lock().unwrap();
+        held.values()
+            .filter(|entry| entry.hash == hash)
+            .filter_map(|entry| Some((entry.node.upgrade()?, entry.object.bind(o.py()).clone())))
+            .collect()
+    };
+    candidates
+        .into_iter()
+        .find(|(_, held)| {
+            held.is(o)
+                || hash.is_some()
+                    && held.get_type().is(&o.get_type())
+                    && held.eq(o).unwrap_or(false)
+        })
+        .map(|(e, _)| e)
+}
+
+fn hold_new(o: &Bound<'_, PyAny>, hash: Option<isize>) -> PyResult<Expr> {
     static NEXT: AtomicI64 = AtomicI64::new(0);
     let n = NEXT.fetch_add(1, Ordering::Relaxed);
     let c = crate::ctx();
     let e = c.opaque(class(), &[c.integer(n)]).map_err(crate::err)?;
     let mut held = held().lock().unwrap();
-    held.retain(|_, (node, _)| node.is_alive());
-    held.insert(n, (e.downgrade(), o.clone().unbind()));
+    held.retain(|_, entry| entry.node.is_alive());
+    held.insert(
+        n,
+        Entry {
+            node: e.downgrade(),
+            object: o.clone().unbind(),
+            hash,
+        },
+    );
     Ok(e)
 }
 
@@ -137,5 +177,5 @@ pub(crate) fn object<'py>(py: Python<'py>, e: &Expr) -> Option<Bound<'py, PyAny>
     };
     let n = n.to_i64()?;
     let held = held().lock().unwrap();
-    held.get(&n).map(|(_, o)| o.bind(py).clone())
+    held.get(&n).map(|entry| entry.object.bind(py).clone())
 }

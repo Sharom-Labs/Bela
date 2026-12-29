@@ -131,6 +131,15 @@ pub fn argument_with(c: &Ctx<'_>, value: &Value, codec: &dyn ArgumentCodec) -> R
             return Ok(GArg::Expr(expression));
         }
     }
+    // Any other object that can be read by index is a list of coordinates.
+    if c.host.is_sequence(value)? {
+        let iterator = iter::of(c, value)?;
+        let mut items = Vec::new();
+        while let Some(item) = codec.next(&iterator)? {
+            items.push(argument_with(c, &item, codec)?);
+        }
+        return Ok(GArg::Seq(items));
+    }
     Ok(GArg::Other(c.host.type_name(value)))
 }
 

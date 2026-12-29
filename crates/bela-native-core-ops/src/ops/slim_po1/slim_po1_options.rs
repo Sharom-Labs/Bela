@@ -67,14 +67,7 @@ fn sequence(c: &Ctx<'_>, v: &Value) -> Result<bool> {
     if instance(c, v, "builtins.str")? || instance(c, v, "builtins.dict")? {
         return Ok(false);
     }
-    if !c.host.exports_containers() {
-        return c.host.is_sequence(v);
-    }
-    let has = |n| -> Result<bool> {
-        Ok(c.host.has_class_member(v, n).unwrap_or(false)
-            || (!basic(c, v)? && attr::has(c, v, n).unwrap_or(false)))
-    };
-    Ok(has("__getitem__")? && has("__iter__")?)
+    c.host.is_sequence(v)
 }
 fn strings(c: &Ctx<'_>, v: &Value) -> Result<Value> {
     Ok(Value::List(

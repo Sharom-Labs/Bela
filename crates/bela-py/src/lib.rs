@@ -102,6 +102,7 @@ mod numbers;
 mod polymatrix;
 mod polys;
 mod rootof;
+mod sequence;
 mod sets;
 mod solvers;
 mod special_fns;

@@ -129,6 +129,19 @@ impl<'a> Ctx<'a> {
         }
     }
 
+    /// `v`, or its conversion if it is an expression object of another
+    /// package (SymPy's, marked by `__sympy__`), for the functions that ask
+    /// an object for a method, or hand it back, before converting it.
+    pub fn own_expression(&self, v: Value) -> Result<Value> {
+        if matches!(v, Value::Foreign(_))
+            && let Some(marked) = self.host.optional_attribute(&v, "__sympy__")?
+            && self.truthy(&marked)?
+        {
+            return self.sympify(&v);
+        }
+        Ok(v)
+    }
+
     /// SymPy's `sympify(v)`, keeping a non-`Basic` result.
     pub fn sympify(&self, v: &Value) -> Result<Value> {
         if let Value::Expr(_) = v {

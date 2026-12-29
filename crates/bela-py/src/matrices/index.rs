@@ -12,17 +12,8 @@ use pyo3::prelude::*;
 use pyo3::types::{PyBool, PyList, PySlice, PyTuple};
 
 use super::rep::DenseRep;
+use crate::sequence::is_sequence;
 use crate::{Out, err, require};
-
-// Python indexing/assignment protocols stay in the view adapter. Constructor
-// sequence policy lives in the shared native reader, not in this module.
-fn is_sequence(x: &Bound<'_, PyAny>) -> PyResult<bool> {
-    use crate::attr::AttrExt as _;
-    Ok(x.has_attr("__getitem__")?
-        && x.has_attr("__iter__")?
-        && !x.is_instance_of::<pyo3::types::PyString>()
-        && !x.is_instance_of::<pyo3::types::PyDict>())
-}
 
 /// The shape and entries of a matrix object: a mutable matrix's
 /// `DenseRep`, an immutable dense matrix's node, or the entries of an

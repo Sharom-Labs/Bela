@@ -71,7 +71,7 @@ fn set_default(kwargs: &mut Vec<(String, Value)>, name: &str, value: Value) {
 /// has a `diff` method, else `_derivative_dispatch(f, *symbols,
 /// evaluate=True, **kwargs)`.
 fn diff(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
-    let f = a.value(0);
+    let f = ctx.own_expression(a.value(0))?;
     let (symbols, mut kwargs) = (a.varargs.clone(), a.varkw.clone());
     // A retained Basic-backed instance (a C caller's Quaternion handle) has
     // its class's own `diff` too: dispatch on its expression projection.

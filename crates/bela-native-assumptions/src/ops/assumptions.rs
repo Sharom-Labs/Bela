@@ -65,7 +65,7 @@ fn ask(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
 /// `refine(expr, assumptions=True)`: anything that is not a `Basic` is
 /// returned unchanged.
 fn refine(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
-    let v = a.value(0);
+    let v = ctx.own_expression(a.value(0))?;
     let e = match &v {
         Value::Expr(e) => e.clone(),
         Value::Payload(__n16_payload_0)

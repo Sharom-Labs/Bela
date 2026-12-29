@@ -404,6 +404,12 @@ pub(crate) fn basic_new_from<'py>(
             items.push(crate::operand(e));
             continue;
         }
+        // SymPy's `Basic.__new__` converts nothing. An object with its own
+        // conversion may use this very class for it, which would not end.
+        if crate::core::sympify::converts_itself(&a)? {
+            items.push(crate::core::sympify::raw_object::hold(&a)?);
+            continue;
+        }
         match sympify_strict(&a) {
             Ok(v) => items.push(crate::require(&v)?),
             // SymPy's `Basic.__new__` keeps any object among its `args`

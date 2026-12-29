@@ -23,8 +23,11 @@ fn limits(c: &Ctx<'_>, v: &Value) -> Result<Option<LimitsArg>> {
         return Ok(None);
     }
     if !c.host.builtin_type_is(v, "str", false)?
-        && attr::has(c, v, "__getitem__")?
-        && attr::has(c, v, "__iter__")?
+        && if c.host.exports_containers() {
+            c.host.is_sequence(v)?
+        } else {
+            attr::has(c, v, "__getitem__")? && attr::has(c, v, "__iter__")?
+        }
     {
         let it = iter::of(c, v)?;
         let mut xs = vec![];
