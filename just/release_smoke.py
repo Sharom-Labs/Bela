@@ -11,6 +11,7 @@ import subprocess
 import sys
 import threading
 import time
+import tomllib
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -88,7 +89,9 @@ def check():
     assert (
         Path(sympy_bela.__file__).resolve().is_relative_to(Path(sys.prefix).resolve())
     )
-    assert importlib.metadata.version("sympy-bela") == "0.1.0"
+    project = tomllib.loads((Path(__file__).parents[1] / "pyproject.toml").read_text())
+    version = project["project"]["version"]
+    assert importlib.metadata.version("sympy-bela") == version
     assert set(sympy_bela.__all__) == {"install_as_sympy", "sympy"}
     leaked = [name for name in NATIVE_EXPORTS if hasattr(sympy_bela, name)]
     assert not leaked, f"native root exports in the release: {leaked}"
