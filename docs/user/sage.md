@@ -4,10 +4,13 @@ Bela needs SageMath with Python 3.11 or newer. Install it into your own
 Python packages; SageMath itself stays as it is:
 
 ```console
-sage -pip install --user "sympy-bela>=0.1.1"
+sage -pip install --user "sympy-bela>0.1.1"
 ```
 
-There are two ways to use it, and they answer different needs:
+Version 0.1.1 has only the second of the two ways below; the module
+`sympy_bela.sage` came after it.
+
+The two ways to use it answer different needs:
 
 | | What changes |
 | --- | --- |
@@ -102,7 +105,7 @@ settings of its kernel. In `kernel.json`, add `"env": {"BELA_AUTO": "1"}`.
 ```python
 import sympy_bela.sage
 sympy_bela.sage.providers()
-# {'sympy': 'SymPy 1.14.0', 'bela': 'Bela 0.1.1'}
+# such as {'sympy': 'SymPy 1.14.0', 'bela': 'Bela 0.1.2'}
 ```
 
 With `BELA_AUTO=1`, both names give Bela, also after `enable()`.
