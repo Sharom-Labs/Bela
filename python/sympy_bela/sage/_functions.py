@@ -1,7 +1,7 @@
 """Pairs of functions of SageMath and Bela that have the same values.
 
 Each pair was compared with numbers: positive, negative, and complex ones,
-and on the branch cuts. `tests/py/sage/test_functions.py` repeats this. A
+and on the branch cuts. `tests/py/sage/test_conversion.py` repeats this. A
 function that is in neither table has no counterpart, and converting it is an
 error.
 """
