@@ -140,7 +140,7 @@ fn held_node(o: &Bound<'_, PyAny>, hash: Option<isize>) -> Option<Expr> {
         .find(|(_, held)| {
             held.is(o)
                 || hash.is_some()
-                    && held.get_type().is(&o.get_type())
+                    && held.get_type().is(o.get_type())
                     && held.eq(o).unwrap_or(false)
         })
         .map(|(e, _)| e)
