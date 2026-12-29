@@ -56,6 +56,8 @@ CLOSED = [
     2 - n**3,
     log(n),
     3 - log(n),
+    sp.asinh(2 * pi * r + pi / 12),
+    sp.atan(r / 3) * 4,
     I * n + 4,
     n + I,
 ]

@@ -35,4 +35,15 @@ Related answers that also differ:
 - A part with more than 10,000 elements stays an `ImageSet` over a `Range`.
   SymPy lists its elements in a `FiniteSet`.
 
+SymPy's own `test_solve_abs` depends on this. It compares the real solutions
+of `sin(Abs(x)) = 1`, which are `pi/2 + 2*n*pi` and `-pi/2 - 2*n*pi` for
+`n >= 0`, with a set that has only the first half of them. The comparison
+replaces the bound symbol in both sets, and with a symbol that isn't known to be
+real, both become `{0}`, which isn't a solution at all. bela gives
+
+```python
+Union(ImageSet(Lambda(n, -2*n*pi - pi/2), Range(0, oo, 1)),
+      ImageSet(Lambda(n, 2*n*pi + pi/2), Range(0, oo, 1)))
+```
+
 Regression: `tests/py/sets/test_image_set_intersections.py`.

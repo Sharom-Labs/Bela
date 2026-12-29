@@ -76,10 +76,10 @@ pub(crate) trait FancysetsImageIntervalContextInternal {
     /// The real parameters for which `f` lies in an interval, for functions
     /// that are continuous between finitely many borders.
     fn piecewise_preimage(&self, f: &Expr, n: &Expr, interval: &Expr) -> Result<Option<Expr>>;
-    /// The borders of a rational function of `n`, or of a logarithm, an
-    /// exponential function, or a root of one.
+    /// The borders of a rational function of `n`, or of such a function inside
+    /// a logarithm, a root, or a function that is continuous on the real line.
     fn image_shape(&self, f: &Expr, n: &Expr) -> Result<Option<Shape>>;
-    /// `(numerator, denominator)` as polynomials in `n` over the rationals.
+    /// `(numerator, denominator)` as polynomials in `n` with real coefficients.
     fn rational_parts(&self, f: &Expr, n: &Expr) -> Option<(Expr, Expr)>;
     /// The real points where `f` has a finite end as its value.
     fn end_preimage(&self, f: &Expr, n: &Expr, end: &Expr) -> Result<Option<Vec<Expr>>>;
@@ -357,7 +357,12 @@ impl FancysetsImageIntervalContextInternal for crate::Context {
         // with a rational exponent that is no integer are not real.
         let (inner, positive) = match core.node() {
             Node::Func(Func::Log, args) if args.len() == 1 => (args[0].clone(), true),
-            Node::Func(Func::Exp, args) if args.len() == 1 => (args[0].clone(), false),
+            // Real and continuous for every real argument.
+            Node::Func(Func::Exp | Func::Sinh | Func::Tanh | Func::Asinh | Func::Atan, args)
+                if args.len() == 1 =>
+            {
+                (args[0].clone(), false)
+            }
             Node::Pow([base, exponent]) => {
                 let (base, exponent) = (base.clone(), exponent.clone());
                 if facts(&exponent).rational() == Some(true)
@@ -374,6 +379,16 @@ impl FancysetsImageIntervalContextInternal for crate::Context {
             }
             _ => return Ok(None),
         };
+        // exp(2*pi*n) with an interval stays an intersection, as in SymPy.
+        if matches!(core.node(), Node::Func(Func::Exp, _))
+            && !crate::ext::polys::polys().rational_polynomial(
+                self,
+                &inner,
+                std::slice::from_ref(n),
+            )
+        {
+            return Ok(None);
+        }
         let Some((top, bottom)) = self.rational_parts(&inner, n) else {
             return Ok(None);
         };
@@ -393,7 +408,26 @@ impl FancysetsImageIntervalContextInternal for crate::Context {
     fn rational_parts(&self, f: &Expr, n: &Expr) -> Option<(Expr, Expr)> {
         let polys = crate::ext::polys::polys();
         let (top, bottom) = self.fraction(&polys.together(self, f), false);
-        let polynomial = |e: &Expr| polys.rational_polynomial(self, e, std::slice::from_ref(n));
+        let polynomial = |e: &Expr| {
+            polys.rational_polynomial(self, e, std::slice::from_ref(n))
+                || self.make_add_args(&self.expand_(e)).iter().all(|term| {
+                    let (with, without): (Vec<Expr>, Vec<Expr>) = self
+                        .make_mul_args(term)
+                        .into_iter()
+                        .partition(|part| self.free_symbols(part).contains(n));
+                    let power = match &with[..] {
+                        [] => true,
+                        [part] => {
+                            let (base, exponent) = self.as_base_exp(part);
+                            base == *n
+                                && facts(&exponent).integer() == Some(true)
+                                && facts(&exponent).positive() == Some(true)
+                        }
+                        _ => false,
+                    };
+                    power && without.iter().all(|part| facts(part).real() == Some(true))
+                })
+        };
         (polynomial(&top) && polynomial(&bottom)).then_some((top, bottom))
     }
 
