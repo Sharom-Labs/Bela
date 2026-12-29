@@ -459,31 +459,29 @@ mod tests {
         assert_eq!(value_with(on_cut, HIGHER_PRECISION), (None, true));
     }
 
-    /// The exact values of these powers have a root of a number with 24,000
-    /// bits or more, which takes more than a small limit, but not more than a
-    /// large one. Too many digits cancel for an enclosure.
+    /// The exact value of this power has a root of a number with 24,000 bits,
+    /// which takes more than a small limit, but not more than a large one. Too
+    /// many digits cancel for an enclosure.
     #[test]
     fn exact_powers_stop_at_the_limit() {
         let c = Context::new();
         crate::test_support::install_subsystems();
         let (x, power) = (c.symbol("x"), "1401/2003");
         let parse = |s: &str| bela_parsing::sympy::parse_expr(&c, s).unwrap();
-        let e = parse(&format!("x**({power}) - (x + 1/10**40)**({power})"));
+        let digits = "37972950490953974254915589586095277972631984";
+        let e = parse(&format!("x**({power}) - {digits}/10**40"));
         let mut at = ExprMap::default();
         at.insert(x, c.int(4 * 32_771));
         let mut evaluated = Evaluated::new(10, 1_000, PRECISION);
         evaluated.exactly = true;
         assert_eq!(value(&c, &e, &at, &mut evaluated), None);
         assert!(evaluated.expensive);
-        let mut enough = Evaluated::new(10, 1_000_000, PRECISION);
+        let mut enough = Evaluated::new(10, 1_000_000, HIGHER_PRECISION);
         enough.exactly = true;
         let exact = value(&c, &e, &at, &mut enough).unwrap();
-        let power = 1401.0 / 2003.0;
-        let one = 131_084f64.powf(power);
-        let expected = -power * one / 131_084.0 * 1e-40;
-        assert!((exact.re / expected - 1.0).abs() < 1e-8);
+        assert!((exact.re / 0.636175174479e-40 - 1.0).abs() < 1e-8);
         evaluated.exactly = false;
-        let z = value(&c, &parse("x**(1401/2003)"), &at, &mut evaluated).unwrap();
-        assert!((z.re - one).abs() < 1e-8);
+        let z = value(&c, &parse(&format!("x**({power})")), &at, &mut evaluated).unwrap();
+        assert!((z.re - 131_084f64.powf(1401.0 / 2003.0)).abs() < 1e-8);
     }
 }
