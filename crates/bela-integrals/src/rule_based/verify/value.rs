@@ -32,12 +32,17 @@ const STEP: f64 = 1e-5;
 const SAME: f64 = 1e-9;
 /// The work `evalf` may do for one value.
 const VALUE: u64 = 250_000;
+/// After so many enclosures without a value no other one is tried: they fail
+/// for the same reason at most points.
+const UNENCLOSED: usize = 2;
+/// The work it may do before an enclosure is tried: that takes as long as this
+/// or less, but several times as long as `evalf` for a short expression.
+const BRIEF: u64 = 3_000;
 
 /// The values of the subexpressions `evalf` was asked for, at one point or
 /// with only some of the symbols, and how often it may still be asked.
 pub(super) struct Evaluated {
-    /// Each value, and whether it is missing because it took too much work.
-    known: ExprMap<(Option<Complex64>, bool)>,
+    known: ExprMap<Result<Option<Complex64>, Unknown>>,
     /// The special functions found by themselves.
     functions: apart::Functions,
     left: usize,
@@ -56,6 +61,8 @@ pub(super) struct Evaluated {
     /// Whether an expression with special functions took too much work as a
     /// whole. It would at the other points too.
     hopeless: bool,
+    /// How many enclosures in a row have shown no value.
+    unenclosed: usize,
     /// Whether a value was given up for its work since this was last reset.
     pub(super) expensive: bool,
 }
@@ -73,6 +80,7 @@ impl Evaluated {
             cheaply: false,
             accepted: ACCEPTED,
             hopeless: false,
+            unenclosed: 0,
             expensive: false,
         }
     }
@@ -93,46 +101,9 @@ pub(super) fn value(
             evaluated.expensive = true;
             return None;
         }
-        if let Some(z) = enclosed(e, at) {
-            return Some(z);
-        }
-        // Exact powers of the numbers can be the slowest part.
-        let limit = VALUE.min(evaluated.work);
-        let (replaced, used) =
-            bela_par::work::limited(limit, || crate::subs::xreplace(std::slice::from_ref(e), at));
-        evaluated.work -= used.unwrap_or(limit);
-        if used.is_none() {
-            evaluated.expensive = true;
-            return None;
-        }
-        let e = replaced.ok()?.pop()?;
-        if let Some(n) = e.as_number() {
-            return Some(Complex64::new(n.to_f64(), 0.0)).filter(|z| z.re.is_finite());
-        }
-        if let Some((z, expensive)) = evaluated.known.get(&e) {
-            evaluated.expensive |= expensive;
-            return *z;
-        }
-        evaluated.left = evaluated.left.checked_sub(1)?;
-        let limit = VALUE.min(evaluated.work);
-        if limit == 0 {
-            evaluated.expensive = true;
-            return None;
-        }
-        let precision = evaluated.precision;
-        let digits = if precision > PRECISION { 30 } else { 15 };
-        let (found, used) = bela_par::work::limited(limit, || {
-            crate::build::evalf::with_precision_ceiling(precision, || accurate(c, &e, digits))
-        });
-        evaluated.work -= used.unwrap_or(limit);
-        let failed = crate::build::take_pending_error().is_some() || used.is_none();
-        let (z, capped) = found;
-        let imprecise = capped || z == Err(Imprecise);
-        let z = z.ok().flatten().filter(|_| !capped && !failed);
-        evaluated.expensive |= used.is_none();
-        evaluated.imprecise |= imprecise;
-        evaluated.known.insert(e, (z, used.is_none()));
-        z
+        evalf_or_enclosed(evaluated, e, at, |evaluated, limit| {
+            by_evalf_within(c, e, at, evaluated, limit)
+        })
     };
     if evaluated.exactly {
         return by_evalf(evaluated, e);
@@ -218,11 +189,17 @@ pub(super) fn value(
     if found.is_some() {
         return found;
     }
-    if !evaluated.cheaply {
+    let functions: Vec<_> = there.iter().map(|(h, p, _)| (h, p)).collect();
+    let apart = |evaluated: &mut Evaluated| {
         let before = std::mem::take(&mut evaluated.expensive);
-        let functions: Vec<_> = there.iter().map(|(h, p, _)| (h, p)).collect();
         let found = apart::value(c, &around, &functions, at, evaluated);
         evaluated.expensive |= before;
+        found
+    };
+    // One function takes less as a part of the whole.
+    let alone = functions.len() == 1;
+    if !alone && !evaluated.cheaply {
+        let found = apart(evaluated);
         if found.is_some() {
             return found;
         }
@@ -235,14 +212,111 @@ pub(super) fn value(
     let found = by_evalf(evaluated, e);
     evaluated.hopeless = evaluated.expensive && !evaluated.cheaply;
     evaluated.expensive |= before;
+    if found.is_none() && alone && !evaluated.cheaply && !evaluated.hopeless {
+        return apart(evaluated);
+    }
     found
+}
+
+/// Why `evalf` can't tell a value, or that there is none.
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Unknown {
+    /// It would do more work than it may.
+    Expensive,
+    /// It knows too few digits.
+    Imprecise,
+}
+
+/// The value of `e` by `evalf`, which gets a limit, or by an enclosure where a
+/// brief `evalf` can't tell.
+fn evalf_or_enclosed(
+    evaluated: &mut Evaluated,
+    e: &Expr,
+    at: &ExprMap<Expr>,
+    mut by_evalf: impl FnMut(&mut Evaluated, u64) -> Result<Option<Complex64>, Unknown>,
+) -> Option<Complex64> {
+    let before = evaluated.imprecise;
+    let try_enclosure = evaluated.unenclosed < UNENCLOSED;
+    let mut found = by_evalf(evaluated, if try_enclosure { BRIEF } else { VALUE });
+    if found.is_err() && try_enclosure {
+        if let Some(z) = enclosed(e, at) {
+            evaluated.unenclosed = 0;
+            evaluated.imprecise = before;
+            return Some(z);
+        }
+        evaluated.unenclosed += 1;
+        if found == Err(Unknown::Expensive) {
+            found = by_evalf(evaluated, VALUE);
+        }
+    }
+    evaluated.expensive |= found == Err(Unknown::Expensive);
+    found.ok().flatten()
+}
+
+/// The value of `e` by `evalf` with no more work than `limit`.
+fn by_evalf_within(
+    c: &Context,
+    e: &Expr,
+    at: &ExprMap<Expr>,
+    evaluated: &mut Evaluated,
+    limit: u64,
+) -> Result<Option<Complex64>, Unknown> {
+    // Exact powers of the numbers can be the slowest part.
+    let most = limit.min(evaluated.work);
+    let (replaced, used) =
+        bela_par::work::limited(most, || crate::subs::xreplace(std::slice::from_ref(e), at));
+    evaluated.work -= used.unwrap_or(most);
+    if used.is_none() {
+        return Err(Unknown::Expensive);
+    }
+    let Some(e) = replaced.ok().and_then(|mut e| e.pop()) else {
+        return Ok(None);
+    };
+    if let Some(n) = e.as_number() {
+        return Ok(Some(Complex64::new(n.to_f64(), 0.0)).filter(|z| z.re.is_finite()));
+    }
+    if let Some(known) = evaluated.known.get(&e) {
+        return *known;
+    }
+    if evaluated.left == 0 {
+        return Ok(None);
+    }
+    let most = limit.min(evaluated.work);
+    if most == 0 {
+        return Err(Unknown::Expensive);
+    }
+    let precision = evaluated.precision;
+    let digits = if precision > PRECISION { 30 } else { 15 };
+    let (found, used) = bela_par::work::limited(most, || {
+        crate::build::evalf::with_precision_ceiling(precision, || accurate(c, &e, digits))
+    });
+    evaluated.work -= used.unwrap_or(most);
+    let failed = crate::build::take_pending_error().is_some();
+    if used.is_none() && limit < VALUE {
+        return Err(Unknown::Expensive);
+    }
+    evaluated.left -= 1;
+    let (z, capped) = found;
+    let imprecise = capped || z == Err(Unknown::Imprecise);
+    evaluated.imprecise |= imprecise;
+    let z = if used.is_none() {
+        Err(Unknown::Expensive)
+    } else if imprecise {
+        Err(Unknown::Imprecise)
+    } else if failed {
+        Ok(None)
+    } else {
+        z
+    };
+    evaluated.known.insert(e, z);
+    z
 }
 
 /// The precision in bits of [`enclosed`].
 const ENCLOSED: u32 = 160;
 
-/// The value of an elementary `e` by an enclosure, which takes far less than
-/// `evalf`; `None` where that is wider than the last digits of a double, meets
+/// The value of an elementary `e` by an enclosure, which has no trouble with
+/// parts that cancel; `None` where that is wider than the last digits of a double, meets
 /// a pole or a branch cut, or has no end. A power on the negative axis has its
 /// principal value.
 fn enclosed(e: &Expr, at: &ExprMap<Expr>) -> Option<Complex64> {
@@ -269,12 +343,8 @@ fn enclosed(e: &Expr, at: &ExprMap<Expr>) -> Option<Complex64> {
         .then_some(value)
 }
 
-/// `evalf` knows too few digits of a value.
-#[derive(Clone, Copy, PartialEq, Debug)]
-struct Imprecise;
-
 /// The finite value of `e` by `evalf`, `None` where it finds no number.
-fn accurate(c: &Context, e: &Expr, digits: usize) -> Result<Option<Complex64>, Imprecise> {
+fn accurate(c: &Context, e: &Expr, digits: usize) -> Result<Option<Complex64>, Unknown> {
     let Ok(v) = c.evalf(
         e,
         digits as _,
@@ -298,7 +368,7 @@ fn accurate(c: &Context, e: &Expr, digits: usize) -> Result<Option<Complex64>, I
     if error_of(re, z.re).max(error_of(im, z.im)) <= DIGITS * z.norm() {
         Ok(Some(z))
     } else {
-        Err(Imprecise)
+        Err(Unknown::Imprecise)
     }
 }
 

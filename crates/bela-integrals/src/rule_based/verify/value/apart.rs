@@ -1,6 +1,6 @@
 //! Values by `evalf` with every special function found by itself: many of them
 //! together take too much work, and each may be needed in several values.
-use super::{ADDED, DIGITS, Evaluated, VALUE, accurate, enclosed, error_of};
+use super::{ADDED, DIGITS, Evaluated, Unknown, VALUE, accurate, error_of, evalf_or_enclosed};
 use crate::expr::{Context, Expr};
 use crate::hash::ExprMap;
 use crate::number::Number;
@@ -45,16 +45,13 @@ pub(super) fn value(
             ]);
             at.insert((*placeholder).clone(), z);
         }
-        // `evalf` looks for the digits of each part, and an imaginary part that
-        // cancels has none.
-        if let Some(z) = enclosed(around, &at) {
-            return Some(z);
-        }
-        limited(evaluated, || {
-            let e = crate::subs::xreplace(std::slice::from_ref(around), &at)
-                .ok()?
-                .pop()?;
-            accurate(c, &e, 15).ok().flatten()
+        evalf_or_enclosed(evaluated, around, &at, |evaluated, limit| {
+            limited_to(evaluated, limit, || {
+                let e = crate::subs::xreplace(std::slice::from_ref(around), &at);
+                e.ok()
+                    .and_then(|mut e| e.pop())
+                    .map_or(Ok(None), |e| accurate(c, &e, 15))
+            })
         })
     };
     let found = put(None)?;
@@ -111,17 +108,32 @@ fn function(
 
 /// What `f` finds within the work left for one value.
 fn limited<T>(evaluated: &mut Evaluated, f: impl FnOnce() -> Option<T>) -> Option<T> {
-    let limit = VALUE.min(evaluated.work);
+    let found = limited_to(evaluated, VALUE, || Ok(f()));
+    evaluated.expensive |= matches!(found, Err(Unknown::Expensive));
+    found.ok().flatten()
+}
+
+/// What `f` finds within `limit` and the work left.
+fn limited_to<T>(
+    evaluated: &mut Evaluated,
+    limit: u64,
+    f: impl FnOnce() -> Result<Option<T>, Unknown>,
+) -> Result<Option<T>, Unknown> {
+    let limit = limit.min(evaluated.work);
     if limit == 0 {
-        evaluated.expensive = true;
-        return None;
+        return Err(Unknown::Expensive);
     }
     let ((found, capped), used) = bela_par::work::limited(limit, || {
         crate::build::evalf::with_precision_ceiling(evaluated.precision, f)
     });
     evaluated.work -= used.unwrap_or(limit);
-    evaluated.expensive |= used.is_none();
     evaluated.imprecise |= capped;
-    let failed = crate::build::take_pending_error().is_some() || used.is_none();
-    found.filter(|_| !capped && !failed)
+    let failed = crate::build::take_pending_error().is_some();
+    if used.is_none() {
+        return Err(Unknown::Expensive);
+    }
+    if capped {
+        return Err(Unknown::Imprecise);
+    }
+    if failed { Ok(None) } else { found }
 }
