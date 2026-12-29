@@ -54,6 +54,15 @@ impl Context {
             })
             .collect();
         let default = pairs.iter().any(|(_, c)| is_true(c));
+        let uncovered = |condition: &Expr| {
+            Error::NotImplemented(crate::error_text::filldedent(&format!(
+                "A method to determine whether a multivariate conditional is \
+                 consistent with a complete coverage of all variables has not \
+                 been implemented so the rewrite is being stopped after \
+                 encountering `{condition}`. This error would not occur if a default \
+                 expression like `(foo, True)` were given."
+            )))
+        };
         let mut byfree: Vec<(Expr, Expr)> = vec![];
         let mut end = None;
         for i in 0..pairs.len() {
@@ -77,7 +86,11 @@ impl Context {
                 let mut free: Vec<Expr> = self.free_symbols(sc).into_iter().collect();
                 ordered(&mut free);
                 let Some(x) = free.first().cloned() else {
-                    return Err(Error::Key("pop from an empty set".into()));
+                    // A condition like `f(2) > 0` covers no set of values.
+                    if default {
+                        continue;
+                    }
+                    return Err(uncovered(sc));
                 };
                 if !byfree.iter().any(|(s, _)| *s == x) {
                     byfree.push((x.clone(), self.empty_set()));
@@ -99,15 +112,7 @@ impl Context {
                     }
                     Err(Error::NotImplemented(_)) => {
                         if !default {
-                            return Err(Error::NotImplemented(crate::error_text::filldedent(
-                                &format!(
-                                    "A method to determine whether a multivariate conditional is \
-                                 consistent with a complete coverage of all variables has not \
-                                 been implemented so the rewrite is being stopped after \
-                                 encountering `{sc}`. This error would not occur if a default \
-                                 expression like `(foo, True)` were given."
-                                ),
-                            )));
+                            return Err(uncovered(sc));
                         }
                     }
                     Err(e) => return Err(e),

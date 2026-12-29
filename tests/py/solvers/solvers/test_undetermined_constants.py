@@ -41,3 +41,11 @@ def test_constant_in_a_solvable_equation():
     c = 1 / f(2)
     assert sp.solve(sp.tan(x) + c, x) == [-sp.atan(c)]
     assert sp.solve(f(2) ** x - c, x) == [-1]
+
+
+def test_condition_without_a_symbol():
+    """The conditions of the Piecewise for `arg` have no symbol to solve for."""
+    with pytest.raises(NotImplementedError):
+        sp.solve(g(x, sp.arg(sp.sqrt(f(2)))), x)
+    choice = sp.Piecewise((x > 1, f(2) > 0), (x > 2, True))
+    assert choice.rewrite(sp.ITE) == sp.ITE(f(2) > 0, x > 1, x > 2)
