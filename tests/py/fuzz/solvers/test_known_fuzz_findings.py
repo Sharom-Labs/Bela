@@ -239,6 +239,13 @@ WITHOUT_A_VALUE = {
     "solve(p + besselj(sqrt(3)*x, 1/uppergamma(-oo, 100)), x)": "ERR NotImplementedError",
 }
 
+# SymPy takes numbers out of the difference in `equals` again and again.
+ENDLESS_IN_SYMPY = {
+    "solve((factorial(k)/Float('1.0') + 2)**2, x)": "[]",
+    "solve((factorial(k)/Float('2.0') + 2)**2, x)": "[]",
+    "(Float('4.0')*(Float('0.5')*factorial(k) + 1)**2).equals(0)": "False",
+}
+
 
 def run(M, src):
     ns = public(M)
@@ -283,6 +290,9 @@ def test_same_as_sympy(src, stored_sympy_reference):
         # A function has no value at its argument, for which SymPy raises.
         assert expected in {"ERR ValueError", "ERR TypeError"}
         expected = WITHOUT_A_VALUE[src]
+    if src in ENDLESS_IN_SYMPY:
+        assert expected == "ERR RecursionError"
+        expected = ENDLESS_IN_SYMPY[src]
     if src in OPEN_LIMITS:
         # The condition can't be decided near -oo.
         assert expected == "ERR NotImplementedError"
