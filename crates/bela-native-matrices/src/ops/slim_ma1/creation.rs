@@ -132,6 +132,28 @@ impl<'a, 'h> Reader<'a, 'h> {
     fn raw(&self, value: &Value) -> Result<bool> {
         Ok(is_sequence(self.c, value)? && !self.ismat(value)?)
     }
+    /// Whether `value` is a matrix of another library, like mpmath's, which
+    /// iterates over its entries and not over its rows.
+    fn foreign_matrix(&self, value: &Value) -> Result<bool> {
+        if matches!(
+            value,
+            Value::List(_)
+                | Value::Tuple(_)
+                | Value::None
+                | Value::Bool(_)
+                | Value::Int(_)
+                | Value::Float(_)
+        ) || value.to_expr().is_some()
+        {
+            return Ok(false);
+        }
+        for name in ["cols", "rows", "tolist"] {
+            if !attr::has(self.c, value, name)? {
+                return Ok(false);
+            }
+        }
+        Ok(!self.is_base(value)? && self.c.host.native_expression(value)?.is_none())
+    }
     fn is_matrix_attr(&self, value: &Value) -> bool {
         attr::get(self.c, value, "is_Matrix")
             .and_then(|v| self.c.truthy(&v))
@@ -250,10 +272,29 @@ impl<'a, 'h> Reader<'a, 'h> {
                 }
             };
         }
+        if self.foreign_matrix(a)? {
+            let flat = self.entries(a)?;
+            let flat = flat
+                .iter()
+                .map(|v| self.sympify(v))
+                .collect::<Result<_>>()?;
+            return Ok((
+                self.usize(&attr::get(self.c, a, "rows")?)?,
+                self.cols(a)?,
+                flat,
+            ));
+        }
         if !is_sequence(self.c, a)? {
             return Err(not_understood());
         }
-        let dat = items(self.c, a)?;
+        let mut dat = items(self.c, a)?;
+        if self.evaluate {
+            for block in &mut dat {
+                if self.foreign_matrix(block)? {
+                    *block = self.sympify(block)?;
+                }
+            }
+        }
         let dat = if self.evaluate {
             super::explicit::make_explicit_rows(self.c, dat)?
         } else {
