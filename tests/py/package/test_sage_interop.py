@@ -46,6 +46,8 @@ def test_undefined_function_uses_the_installed_helper(monkeypatch):
             return lambda: (owner.__name__, instance)
 
     monkeypatch.setattr(function, "_undef_sage_helper", Helper())
+    # Sage also puts a plain method on the base class.
+    monkeypatch.setattr(function.AppliedUndef, "_sage_", lambda self: None)
     assert f._sage_() == ("f", None)
     assert f(x)._sage_() == ("f", f(x))
     assert sp.Function("g")._sage_() == ("g", None)
@@ -60,3 +62,18 @@ def test_undefined_function_converts_by_itself(monkeypatch):
     f, g = sp.symbols("f g", cls=sp.Function)
     assert f._sage_()() == ("f", ())
     assert f(g())._sage_() == ("f", (("g", ()),))
+
+
+def test_domain_rationals_convert_to_sage_s_field(monkeypatch):
+    def field(pair):
+        return "QQ", pair
+
+    value = sp.QQ(1, 2) - 2
+    assert value._rational_(field) == ("QQ", (-3, 2))
+    # Sage also calls it without naming the field.
+    module = ModuleType("sage.rings.rational_field")
+    module.QQ = field
+    for name in ("sage", "sage.rings"):
+        monkeypatch.setitem(sys.modules, name, ModuleType(name))
+    monkeypatch.setitem(sys.modules, "sage.rings.rational_field", module)
+    assert value._rational_() == ("QQ", (-3, 2))

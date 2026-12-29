@@ -176,6 +176,21 @@ impl Mpq {
         ))
     }
 
+    /// SageMath's conversion to its field `QQ`. Sage knows the rationals of
+    /// gmpy2 by itself, which SymPy uses there, but not this class.
+    #[pyo3(signature = (field=None))]
+    fn _rational_<'py>(
+        &self,
+        py: Python<'py>,
+        field: Option<Bound<'py, PyAny>>,
+    ) -> PyResult<Bound<'py, PyAny>> {
+        let field = match field {
+            Some(field) => field,
+            None => py.import("sage.rings.rational_field")?.getattr("QQ")?,
+        };
+        field.call1(((self.q.numer().clone(), self.q.denom().clone()),))
+    }
+
     fn __float__<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
         let n = self.q.numer().clone().into_pyobject(py)?;
         n.call_method1("__truediv__", (self.q.denom().clone(),))

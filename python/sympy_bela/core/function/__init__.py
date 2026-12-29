@@ -166,6 +166,9 @@ class _CurrentSageHelper:
         return _undef_sage_helper.__get__(instance, owner)
 
 
+_current_sage_helper = _CurrentSageHelper()
+
+
 class AppliedUndef(Function):
     """An undefined function applied to arguments: ``f(x)`` for
     ``f = Function("f")``."""
@@ -173,7 +176,7 @@ class AppliedUndef(Function):
     __slots__ = ()
     _diff_wrt = True
     is_number = False
-    _sage_ = _CurrentSageHelper()
+    _sage_ = _current_sage_helper
 
 
 class UndefinedFunction(FunctionClass):
