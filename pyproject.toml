@@ -9,12 +9,13 @@ authors = [{ name = "The bela developers" }]
 keywords = ["computer algebra", "symbolic mathematics", "sympy"]
 readme = "python/README.md"
 requires-python = ">=3.11"
-# SymPy's own runtime dependency, with SymPy 1.14's bounds: bela computes
-# arbitrary-precision floats with mpmath where SymPy does.
-# Pyodide 314.0.8 bundles mpmath 1.4.1. Keep the pinned
-# SymPy range everywhere else.
+# SymPy's own runtime dependency: bela computes arbitrary-precision floats
+# with mpmath where SymPy does. SymPy 1.14 itself allows only mpmath below
+# 1.4; bela works with 1.4 too, which SageMath and Pyodide ship. The
+# development environment installs SymPy and so keeps mpmath 1.3.
+# Pyodide 314.0.8 bundles mpmath 1.4.1, so that is pinned there.
 dependencies = [
-    "mpmath>=1.1.0,<1.4; sys_platform != 'emscripten'",
+    "mpmath>=1.1.0,<1.5; sys_platform != 'emscripten'",
     "mpmath==1.4.1; sys_platform == 'emscripten'",
 ]
 license = "MIT OR Apache-2.0 OR BSD-3-Clause"

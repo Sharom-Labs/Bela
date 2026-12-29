@@ -6,7 +6,7 @@
 | --- | --- |
 | bela (`requires-python`) | CPython **3.11 and later** |
 | Wheel | One full-ABI CPython 3.11 wheel and one `cp312-abi3` wheel per platform (PyO3 `abi3-py312`) for CPython ≥ 3.12 |
-| Runtime dependency | `mpmath>=1.1.0,<1.4` (SymPy 1.14's own bound) |
+| Runtime dependency | `mpmath>=1.1.0,<1.5` (SymPy 1.14 itself allows only mpmath below 1.4; installed together, mpmath stays at 1.3) |
 | SymPy 1.14 (the reference) | CPython ≥ 3.9; classifiers up to 3.13, runs on 3.14 and 3.15 |
 | Free-threaded builds (`3.13t`, `3.14t`) | not supported: abi3 extensions don't load there. 3.15's `abi3t` (PEP 803, PyO3's `abi3t-py315`) is the planned route |
 | PyPy, GraalPy | not supported (no abi3) |
