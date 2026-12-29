@@ -26,7 +26,9 @@ fn antiderivative(c: &Context, f: &Expr, x: &Expr) -> Option<RuleAnswer> {
     let rubi = Rubi::shared(c)?.ok()?;
     let (f, x, names) = private_symbols(c, f, x)?;
     let ((found, exhausted), mut found_and_assumed) = crate::assumed::recording(|| {
-        interrupt::with_work_limit(WORK, || rubi.integrate(c, &f, &x))
+        interrupt::with_work_limit(WORK, || {
+            crate::identity::remembering(|| rubi.integrate(c, &f, &x))
+        })
     });
     found_and_assumed.insert(0, found.ok().filter(|_| !exhausted)?);
     if !names.is_empty() {

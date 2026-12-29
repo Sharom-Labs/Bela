@@ -1,6 +1,6 @@
 //! Rubi's structural predicates and trig expansions that the evaluator of
 //! rule conditions doesn't treat itself.
-use bela_ball::{Ball, ComplexBall, Precision};
+use bela_ball::{Ball, ComplexBall, Dyadic};
 use bela_ball_eval::proves_complex_unequal;
 use bela_core::{Context, Expr, Func, Node};
 
@@ -358,15 +358,13 @@ fn easy_derivative(c: &Context, u: &Expr, x: &Expr) -> bool {
 /// Whether `e` has provably different values at two neighboring points `x`, for
 /// one choice of its parameters. This takes far less than simplifying it.
 fn varies(c: &Context, e: &Expr, x: &Expr) -> bool {
-    let point = |eighths: i64| -> Option<Vec<(Expr, ComplexBall)>> {
-        let precision = Precision::new(64).ok()?;
-        let eighth = Ball::integer(8).ok()?;
-        let part = |n: i64| Ball::integer(n).ok()?.div(&eighth, precision).ok();
+    let point = |sixteenths: i64, im: i64| -> Option<Vec<(Expr, ComplexBall)>> {
+        let part = |n: i64| Some(Ball::exact(Dyadic::new(n.into(), -4).ok()?));
         let mut at = vec![(
             x.clone(),
             ComplexBall {
-                re: part(eighths)?,
-                im: part(3)?,
+                re: part(sixteenths)?,
+                im: part(im)?,
             },
         )];
         let parameters = c.free_symbols(e).into_iter().filter(|s| s != x);
@@ -375,10 +373,15 @@ fn varies(c: &Context, e: &Expr, x: &Expr) -> bool {
         }
         Some(at)
     };
-    match (point(9), point(10)) {
-        (Some(a), Some(b)) => proves_complex_unequal(e, &a, e, &b),
-        _ => false,
-    }
+    crate::identity::varies(e, x, || {
+        // Small ones for towers of exponentials.
+        [(18, 20, 6), (1, 2, 1)]
+            .into_iter()
+            .any(|(a, b, im)| match (point(a, im), point(b, im)) {
+                (Some(a), Some(b)) => proves_complex_unequal(e, &a, e, &b),
+                _ => false,
+            })
+    })
 }
 
 /// `u/y'` when it doesn't depend on `x`.

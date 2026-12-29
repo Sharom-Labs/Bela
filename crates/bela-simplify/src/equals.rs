@@ -193,7 +193,10 @@ impl EqualsContextInternal for crate::Context {
         if !has_add_mod {
             return Ok(Some(false));
         }
-        let factors = self.equals_factors(&diff);
+        // A number that isn't zero decides nothing, and simplifying what is left
+        // may take out another one, again and again.
+        let mut factors = self.equals_factors(&diff);
+        factors.retain(|f| f.as_number().is_none_or(Number::is_zero));
         if factors.len() > 1 {
             let zero = self.zero();
             let mut fz = vec![];

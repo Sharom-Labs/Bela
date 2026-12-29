@@ -48,3 +48,11 @@ def test_equals_tail(source, sympy_reference):
         ("test_equals_tail", source), lambda: run(sympy)
     )
     assert run(sympy_bela) == tuple(expected)
+
+
+def test_a_float_in_front_of_a_fraction_ends():
+    # Each simplification took a number out of the factor that was left.
+    S = sympy_bela
+    z = 1 - 2 / (1 - S.Float("0.2") * S.sqrt(S.I))
+    assert z.equals(1) is False
+    assert abs(S.N(S.polylog(2, z)) - S.polylog(2, S.N(z))) < 1e-12

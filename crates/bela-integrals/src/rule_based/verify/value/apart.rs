@@ -1,6 +1,6 @@
 //! Values by `evalf` with every special function found by itself: many of them
 //! together take too much work, and each may be needed in several values.
-use super::{ADDED, DIGITS, Evaluated, VALUE, accurate, error_of};
+use super::{ADDED, DIGITS, Evaluated, VALUE, accurate, enclosed, error_of};
 use crate::expr::{Context, Expr};
 use crate::hash::ExprMap;
 use crate::number::Number;
@@ -44,6 +44,11 @@ pub(super) fn value(
                 c.mul_(vec![scale, im.clone(), c.imaginary_unit()]),
             ]);
             at.insert((*placeholder).clone(), z);
+        }
+        // `evalf` looks for the digits of each part, and an imaginary part that
+        // cancels has none.
+        if let Some(z) = enclosed(around, &at) {
+            return Some(z);
         }
         limited(evaluated, || {
             let e = crate::subs::xreplace(std::slice::from_ref(around), &at)

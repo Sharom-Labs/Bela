@@ -1,8 +1,13 @@
-//! Exact counterexamples can reject rational identities, never establish them.
+//! Counterexamples can reject identities, never establish them.
+use crate::Fail;
 use crate::eval::{int_of, rat_of};
-use bela_core::{Expr, Node};
+use bela_ball_eval::{Ball, ComplexBall, Dyadic, proves_complex_unequal};
+use bela_core::assume::{Fact, ask};
+use bela_core::hash::{ExprMap, ExprSet};
+use bela_core::{Context, Expr, Node};
 use num_rational::BigRational;
 use num_traits::{One, ToPrimitive, Zero};
+use std::cell::RefCell;
 use std::collections::HashMap;
 
 /// One finite, exact rational specialization disproves an identity. A zero
@@ -76,6 +81,119 @@ pub(crate) fn rational_counterexample(e: &Expr) -> bool {
     value(e, &mut HashMap::new(), &mut HashMap::new()).is_some_and(|v| !v.is_zero())
 }
 
+/// The multiples of a unit that [`enclosed_counterexample`] gives to the
+/// symbols in turn.
+const MULTIPLES: [i64; 8] = [21, 27, 13, 35, 9, 43, 29, 11];
+
+/// The binary exponent of that unit, and the imaginary part in the same unit:
+/// ordinary values first, then small ones for towers of exponentials, and one
+/// off the real axis, away from branch cuts.
+const POINTS: [(i64, i64); 3] = [(-4, 0), (-8, 0), (-4, 5)];
+
+/// Whether an enclosure of `e` at one point excludes zero: this disproves
+/// `e = 0` for exponentials, logarithms, and other functions too. A pole, a
+/// branch cut, an enclosure that contains zero, or an unsupported function
+/// proves nothing, and neither does an inexact number.
+pub(crate) fn enclosed_counterexample(c: &Context, e: &Expr) -> bool {
+    if !bela_core::assume::commutes(e) {
+        return false;
+    }
+    let (mut seen, mut pending, mut symbols) = (ExprSet::default(), vec![e], vec![]);
+    while let Some(e) = pending.pop() {
+        match e.node() {
+            Node::Number(n) if !n.is_exact() => return false,
+            Node::Symbol(_) if seen.insert(e.clone()) => symbols.push(e),
+            _ if !e.args().is_empty() && seen.insert(e.clone()) => pending.extend(e.args()),
+            _ => {}
+        }
+    }
+    let zero = c.zero();
+    POINTS.into_iter().any(|(exponent, im)| {
+        let point: Option<Vec<_>> = symbols
+            .iter()
+            .enumerate()
+            .map(|(i, s)| Some(((*s).clone(), sample(c, s, i, exponent, im)?)))
+            .collect();
+        point.is_some_and(|point| proves_complex_unequal(e, &point, &zero, &[]))
+    })
+}
+
+/// The value of the symbol with the number `i`, if its assumptions allow one.
+fn sample(c: &Context, symbol: &Expr, i: usize, exponent: i64, im: i64) -> Option<ComplexBall> {
+    let Node::Symbol(s) = symbol.node() else {
+        return None;
+    };
+    let allowed = |n: i64, d: i64, im: i64| {
+        s.assumptions()
+            .iter()
+            .all(|&(fact, expected)| (fact, expected) == (Fact::Commutative, true))
+            || im == 0
+                && c.rational(n, d).is_ok_and(|value| {
+                    s.assumptions()
+                        .iter()
+                        .all(|&(fact, expected)| ask(&value, fact) == Some(expected))
+                })
+    };
+    let ball = |n: i64, exponent: i64| Some(Ball::exact(Dyadic::new(n.into(), exponent).ok()?));
+    let round = i / MULTIPLES.len();
+    let n = MULTIPLES[i % MULTIPLES.len()] + 48 * round as i64;
+    if allowed(n, 1 << -exponent, im) {
+        return Some(ComplexBall {
+            re: ball(n, exponent)?,
+            im: ball(im, exponent)?,
+        });
+    }
+    let n = i as i64 + 2;
+    allowed(n, 1, 0)
+        .then(|| ComplexBall::integer(n).ok())
+        .flatten()
+}
+
+/// The answers kept during one integral: hundreds of rules ask the
+/// same questions about the same subexpressions.
+#[derive(Default)]
+struct Answers {
+    zero: ExprMap<bool>,
+    varies: HashMap<(Expr, Expr), bool>,
+}
+
+thread_local! {
+    static ANSWERS: RefCell<Option<Answers>> = const { RefCell::new(None) };
+}
+
+/// Run `f`, whose answers to [`is_zero`] and [`varies`] are kept meanwhile.
+pub(crate) fn remembering<T>(f: impl FnOnce() -> T) -> T {
+    struct Restore(Option<Answers>);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            ANSWERS.set(self.0.take());
+        }
+    }
+    let _restore = Restore(ANSWERS.replace(Some(Answers::default())));
+    f()
+}
+
+/// `find(e)`, or what it was before in [`remembering`]. An error is not kept.
+pub(crate) fn is_zero(e: &Expr, find: impl FnOnce() -> Result<bool, Fail>) -> Result<bool, Fail> {
+    if let Some(zero) = ANSWERS.with_borrow(|a| a.as_ref()?.zero.get(e).copied()) {
+        return Ok(zero);
+    }
+    let zero = find()?;
+    ANSWERS.with_borrow_mut(|a| a.as_mut().map(|a| a.zero.insert(e.clone(), zero)));
+    Ok(zero)
+}
+
+/// The same for whether `e` varies with `x`.
+pub(crate) fn varies(e: &Expr, x: &Expr, find: impl FnOnce() -> bool) -> bool {
+    let key = (e.clone(), x.clone());
+    if let Some(varies) = ANSWERS.with_borrow(|a| a.as_ref()?.varies.get(&key).copied()) {
+        return varies;
+    }
+    let varies = find();
+    ANSWERS.with_borrow_mut(|a| a.as_mut().map(|a| a.varies.insert(key, varies)));
+    varies
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -126,5 +244,66 @@ mod tests {
         let denominator = c.sub(&a, &c.integer(2)).unwrap();
         let expression = c.div(&c.one(), &denominator).unwrap();
         assert!(!rational_counterexample(&expression));
+    }
+
+    #[test]
+    fn enclosures_only_reject_identities() {
+        bela_engine::install_all();
+        let c = Context::new();
+        for source in [
+            "exp(a)-a",
+            "log(a+3)*exp(b)-c",
+            "a**b-b",
+            "exp(33*a)*log(a)+exp(29*a)",
+            "sqrt(a**2+1)-a",
+        ] {
+            assert!(
+                enclosed_counterexample(&c, &parse_expr(&c, source).unwrap()),
+                "{source}"
+            );
+        }
+        for source in [
+            "exp(a+b)-exp(a)*exp(b)",
+            "sin(a)**2+cos(a)**2-1",
+            "log(exp(1))-1",
+            "exp(log(a))*exp(-log(a))-1",
+            "1/(exp(a)*exp(b)-exp(a+b))", // A pole everywhere.
+            "0.1*exp(a)",                 // Not an exact number.
+        ] {
+            assert!(
+                !enclosed_counterexample(&c, &parse_expr(&c, source).unwrap()),
+                "{source}"
+            );
+        }
+        // Zero for the numbers that `d` can be, though not for all.
+        use bela_core::assume::Fact;
+        let d = c.symbol_with("d", &[(Fact::Positive, true)]).unwrap();
+        let root = c.pow(
+            &c.pow(&d, &c.integer(2)).unwrap(),
+            &c.rational(1, 2).unwrap(),
+        );
+        assert!(!enclosed_counterexample(
+            &c,
+            &c.sub(&root.unwrap(), &d).unwrap()
+        ));
+    }
+
+    #[test]
+    fn answers_are_remembered_for_one_integral() {
+        bela_engine::install_all();
+        let c = Context::new();
+        let a = c.symbol("a");
+        let asked = std::cell::Cell::new(0);
+        let ask = || {
+            is_zero(&a, || {
+                asked.set(asked.get() + 1);
+                Ok(false)
+            })
+            .unwrap()
+        };
+        remembering(|| assert!(!ask() && !ask()));
+        assert_eq!(asked.get(), 1);
+        assert!(!ask());
+        assert_eq!(asked.get(), 2);
     }
 }

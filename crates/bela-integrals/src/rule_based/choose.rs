@@ -127,7 +127,10 @@ fn other_is_better(c: &Context, f: &Expr, x: &Expr, rules: &Expr, other: &Expr) 
     if (rules_new || !other_new) && !more_cases && size(other) < size(rules) {
         return true;
     }
-    let more_often_real = if has_root_sum(other) && !has_root_sum(rules) {
+    let more_often_real = if new_imaginary_unit(f, other) && !new_imaginary_unit(f, rules) {
+        // Its imaginary parts only cancel.
+        false
+    } else if has_root_sum(other) && !has_root_sum(rules) {
         // The roots come in conjugate pairs. Their logarithms take long to
         // evaluate one by one.
         !more_cases && super::verify::leaves_the_reals(c, f, x, rules)

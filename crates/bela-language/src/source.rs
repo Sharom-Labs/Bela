@@ -14,6 +14,9 @@ pub struct NativeDefinition {
     /// Bind typed variables first (e.g. the integration variable), before AC search.
     pub prebind: Vec<usize>,
     pub needs: Vec<Vec<Class>>,
+    /// For each name of `vars` whether the guard is false unless its value is
+    /// free of the first typed variable.
+    pub constant: Vec<bool>,
     pub section: String,
     pub ordinal: usize,
 }
@@ -139,6 +142,17 @@ impl Session {
             ))
         })
     }
+    /// The value of the held term `t`, kept in `value`.
+    fn lowered<'a>(
+        &self,
+        value: &'a mut Option<Value>,
+        t: &T,
+    ) -> std::result::Result<&'a Value, NativeFail> {
+        if value.is_none() {
+            *value = Some(self.lower_runtime(t).map_err(NativeFail::Unsupported)?);
+        }
+        Ok(value.as_ref().expect("the value was just set"))
+    }
     /// Apply the registered source, evaluating guards inside the native match
     /// continuation: a declined guard/RHS backtracks instead of losing alternatives.
     pub fn apply_definition_sources(
@@ -195,59 +209,52 @@ impl Session {
                 let mut order = def.prebind.clone();
                 order.extend((0..xs.len()).filter(|i| !def.prebind.contains(i)));
                 let mut result = None;
-                match_arguments(
-                    &Matcher { c: &c },
-                    def,
-                    &xs,
-                    &order,
-                    0,
-                    &mut bs,
-                    &mut |bs| {
-                        let b = def
-                            .vars
-                            .names
-                            .iter()
-                            .zip(bs.iter())
-                            .filter_map(|(n, v)| {
-                                v.as_ref().map(|v| (n.clone(), Value::Expr(v.clone())))
-                            })
-                            .collect();
-                        if let Some(g) = &def.guard {
-                            let guard = self.lower_runtime(g).map_err(NativeFail::Unsupported)?;
-                            let guard = self.substitute(&guard, &b);
-                            self.native_source_depth += 1;
-                            let checked = self.eval(guard);
-                            self.native_source_depth -= 1;
-                            match checked {
-                                Ok(v) if v.name() == Some("True") => {}
-                                Ok(_) => return Ok(false),
-                                Err(e) => {
-                                    *self
-                                        .source_stats
-                                        .declined
-                                        .entry(flow_error(e))
-                                        .or_default() += 1;
-                                    return Ok(false);
-                                }
-                            }
-                        }
-                        let rhs = self
-                            .lower_runtime(&def.rhs)
-                            .map_err(NativeFail::Unsupported)?;
-                        let rhs = self.substitute(&rhs, &b);
+                // One pattern can match in thousands of ways: read its guard
+                // and its right-hand side once.
+                let (mut lowered_guard, mut lowered_rhs) = (None, None);
+                let mut matcher = Matcher::new(&c);
+                if let Some(&i) = def.prebind.first() {
+                    matcher = matcher.with_constant(&def.constant, &xs[i]);
+                }
+                match_arguments(&matcher, def, &xs, &order, 0, &mut bs, &mut |bs| {
+                    let b = def
+                        .vars
+                        .names
+                        .iter()
+                        .zip(bs.iter())
+                        .filter_map(|(n, v)| {
+                            v.as_ref().map(|v| (n.clone(), Value::Expr(v.clone())))
+                        })
+                        .collect();
+                    if let Some(g) = &def.guard {
+                        let guard = self.lowered(&mut lowered_guard, g)?;
+                        let guard = self.substitute(guard, &b);
                         self.native_source_depth += 1;
-                        let out = self.eval(rhs);
+                        let checked = self.eval(guard);
                         self.native_source_depth -= 1;
-                        match out {
-                            Ok(v) => {
-                                result = Some(v);
-                                Ok(true)
+                        match checked {
+                            Ok(v) if v.name() == Some("True") => {}
+                            Ok(_) => return Ok(false),
+                            Err(e) => {
+                                *self.source_stats.declined.entry(flow_error(e)).or_default() += 1;
+                                return Ok(false);
                             }
-                            Err(Flow::Error(e)) if e == NO_MATCH => Ok(false),
-                            Err(e) => Err(NativeFail::Unsupported(flow_error(e))),
                         }
-                    },
-                )
+                    }
+                    let rhs = self.lowered(&mut lowered_rhs, &def.rhs)?;
+                    let rhs = self.substitute(rhs, &b);
+                    self.native_source_depth += 1;
+                    let out = self.eval(rhs);
+                    self.native_source_depth -= 1;
+                    match out {
+                        Ok(v) => {
+                            result = Some(v);
+                            Ok(true)
+                        }
+                        Err(Flow::Error(e)) if e == NO_MATCH => Ok(false),
+                        Err(e) => Err(NativeFail::Unsupported(flow_error(e))),
+                    }
+                })
                 .map_err(|e| e.to_string())?;
                 if let Some(result) = result {
                     *self.source_stats.hits.entry(def.ordinal).or_default() += 1;

@@ -400,7 +400,7 @@ fn is_polynomial(f: &Expr, x: &Expr) -> bool {
 
 /// Whether `f` is an elementary function, one value for one value of its
 /// arguments and analytic away from its branch cuts.
-pub(super) fn elementary(f: Func) -> bool {
+pub(crate) fn elementary(f: Func) -> bool {
     use Func::*;
     matches!(
         f,
