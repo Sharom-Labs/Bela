@@ -161,6 +161,7 @@ crates/bela-py/src/codegen/args.rs	PENDING	host	Python binding state; binding co
 crates/bela-py/src/native/object.rs	DEPTH	host	Python binding state; binding code never runs on a worker
 crates/bela-py/src/opaque.rs	RUNNING	host	Python binding state; binding code never runs on a worker
 crates/bela-py/src/opaque.rs	NUMBER_DEPTH	host	Python binding state; binding code never runs on a worker
+crates/bela-py/src/opaque.rs	SET_MEMBERS	host	Python binding state; binding code never runs on a worker
 crates/bela-py/src/polys/conv/coef.rs	OUT_DOM	host	Python binding state; binding code never runs on a worker
 crates/bela-py/src/polys/domains/mod.rs	PENDING	host	Python binding state; binding code never runs on a worker
 crates/bela-py/src/printing/latex/settings.rs	LAST	host	Python binding state; binding code never runs on a worker
@@ -207,6 +208,7 @@ crates/bela-par/src/work.rs	STOPS	memo	counter of the thread's open scopes, comp
 crates/bela-par/src/work.rs	UNTIL_POLL	memo	countdown to the next look for an interrupt
 crates/bela-rubi/src/assumed.rs	ASSUMED	setting	recorded only inside a limited scope, which keeps its work on the calling thread
 crates/bela-rubi/src/integrator.rs	INTERRUPT_AFTER	memo	tests only
+crates/bela-rubi/src/identity.rs	ANSWERS	memo	kept during one integral only; a worker without it finds the answers again
 crates/bela-core/src/runtime/interrupt.rs	RAISED	memo	the host is asked on the calling thread only; workers see the region's cancel token
 crates/bela-py/src/nesting.rs	DEPTH	memo	nesting of the containers being converted; back at 0 after each conversion
 crates/bela-native-discrete/src/rewriting/mod.rs	STOPPED	memo	per-call host cancellation error consumed on the same thread when the search stops
