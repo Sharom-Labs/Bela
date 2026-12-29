@@ -97,6 +97,11 @@ fn either_interval(o: &Bound<'_, PyAny>) -> PyResult<ri::RootInterval> {
     ))
 }
 
+/// The domain object `name` of `polys.domains`.
+fn domain<'py>(py: Python<'py>, name: &str) -> PyResult<Bound<'py, PyAny>> {
+    py.import("sympy_bela.polys.domains")?.getattr(name)
+}
+
 /// `item in interval`: `(re, im)`.
 fn contains(item: &Bound<'_, PyAny>) -> PyResult<ri::Point> {
     Ok(point(Some(item))?.expect("not None"))
@@ -123,6 +128,12 @@ impl PyRealInterval {
 
     fn as_tuple(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
         Ok(q2(self.0.as_tuple()).py(py)?.unbind())
+    }
+
+    /// The domain of the polynomial's coefficients.
+    #[getter]
+    fn dom<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
+        domain(py, "ZZ")
     }
 
     #[getter]
@@ -210,6 +221,13 @@ impl PyComplexInterval {
     #[getter]
     fn func<'py>(slf: &Bound<'py, Self>) -> Bound<'py, pyo3::types::PyType> {
         slf.get_type()
+    }
+
+    /// The domain of the polynomial's coefficients: rational here, integer
+    /// for a real root.
+    #[getter]
+    fn dom<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
+        domain(py, "QQ")
     }
 
     fn as_tuple(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
