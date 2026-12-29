@@ -39,9 +39,8 @@
       "reference_error": "ValueError",
       "before_error": "ValueError",
       "expected": null,
-      "expected_error": "ValueError",
       "rejected_pin_outcome": "The earlier [] proposal and fresh 25s nontermination both follow undefined NaN-order simplification, not a certified constancy result.",
-      "certificate": "The unchanged 1.14 numerical difference bessely(zoo,1)-bessely(nan,1) raises ValueError. Simplifying it to NaN cannot certify unequal sample values. Preserve the numerical validation error instead of adopting undefined evidence."
+      "certificate": "The unchanged 1.14 numerical difference bessely(zoo,1)-bessely(nan,1) raises ValueError. Simplifying it to NaN cannot certify unequal sample values. bela has no value there instead of an error, and the expression counts as not constant by its derivative, as bessely(r, 1) does, so [] is again the generic-parameter convention."
     },
     {
       "tsv_line": 1953,

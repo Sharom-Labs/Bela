@@ -82,3 +82,9 @@ def test_no_number_is_nan_and_undecided():
     assert sp.harmonic(sp.I * sp.oo).evalf() is sp.nan
     assert sp.Eq(value, 2) == sp.Eq(value, 2, evaluate=False)
     assert (x > value).free_symbols == {x}
+
+
+def test_powers_of_a_missing_value():
+    for base in (sp.besselj(0, sp.nan), sp.gamma(sp.I * sp.oo)):
+        for exponent in (-7, -2, -1, 2, 7):
+            assert (base**exponent).evalf() is sp.nan

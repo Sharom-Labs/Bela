@@ -514,6 +514,9 @@ def combo24_cases(stem):
             E("meijerg(((Rational(1,2),1,1),()),((Rational(1,2),1),(0,)),1)"),
             25,
         )
+    elif stem == "special-functions-raise-at-nonfinite-arguments":
+        yield call("EvalfMixin.evalf", E("lowergamma(oo, 1)"), 15)
+        yield call("floor", E("3*lowergamma(oo, 1)"))
     elif stem == "fresnels-of-a-large-argument-wrong-from-the-11th-digit":
         yield call("EvalfMixin.evalf", E("fresnels(2*10**10)"), 15)
     elif stem == "float-substitution-loses-digits-near-orthogonal-polynomial-roots":

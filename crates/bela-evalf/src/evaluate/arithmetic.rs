@@ -294,6 +294,10 @@ impl Evaluator<'_> {
             let Res::Val(q) = self.evalf_(base, prec + 5, o)? else {
                 return Ok(if p.is_negative() { zero() } else { Res::Zoo });
             };
+            if [&q.re, &q.im].into_iter().flatten().any(Mpf::is_nan) {
+                // mpmath divides by zero for powers below -1.
+                return Ok(real(Mpf::nan(), target_prec));
+            }
             let pow = |m: &Mpf| mp::mpf_pow_int(m, &pb, target_prec, FAST).map_err(numeric_failure);
             match (&q.re, &q.im) {
                 (Some(re), None) => return Ok(real(pow(re)?, carried(q.re_acc))),

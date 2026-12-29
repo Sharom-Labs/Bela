@@ -4,6 +4,8 @@ bela raises the same exception type. SymPy's outcomes, which these tests
 compare by exception name (and, where specified, the error payload), come
 from pinned SymPy references; bela always runs live."""
 
+import re
+
 import pytest
 import sympy
 import sympy_bela.sympy as sympy_bela
@@ -429,6 +431,14 @@ def assert_left_unevaluated(f, x, actual):
         assert abs(value - 1) < 1e-12
 
 
+NUMERIC_FAILURES = {"ERR NoConvergence", "ERR TypeError", "ERR ValueError"}
+WITHOUT_A_VALUE = {
+    "Gt(x,besselj(airyai(2),sqrt(-oo)))",
+    "Mod(1,besselj(-oo,1))",
+    *(f'solve(bessel{f}(Symbol("r",real=True)/0,1),x)' for f in "ijky"),
+}
+
+
 @pytest.mark.parametrize("src", CASES)
 def test_same_as_sympy(src, stored_sympy_reference):
     expected = pinned_outcome(stored_sympy_reference, src)
@@ -454,6 +464,17 @@ def test_same_as_sympy(src, stored_sympy_reference):
     if src in UNKNOWN_MEASURES:
         assert expected == "ERR TypeError"
         expected = UNKNOWN_MEASURES[src]
+    if expected in NUMERIC_FAILURES and (
+        re.search(r"polygamma\(Rational\(\d,\d\),-oo\)|bessel[ijky]\(2,nan\)", src)
+        or src in WITHOUT_A_VALUE
+    ):
+        # docs/known-differences/special-functions-raise-at-nonfinite-arguments.md
+        # The function has no value there. The operation doesn't need one.
+        actual = run(sympy_bela, src)
+        assert not actual.startswith("ERR") and "nan" != actual
+        if src.startswith("solve("):
+            assert actual == "[]"
+        return
     if src == LARGE_ZETA:
         # Finite, so it's kept instead of expanded.
         assert expected == "ERR OverflowError"

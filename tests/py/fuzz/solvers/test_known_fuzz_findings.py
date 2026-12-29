@@ -231,6 +231,16 @@ CASES = [
 ]
 
 
+WITHOUT_A_VALUE = {
+    "besseli(nan, nan).evalf(2)": "nan",
+    "besseli(oo, nan).evalf(2)": "nan",
+    "solve((p + k)*atan2(Float('3.14159'), k) + besselj((12/z)**Rational(3, 2), Float('3.14159')/uppergamma(-oo, 100)), x)": "[]",
+    "solve(Piecewise((x, x > 1), (fresnelc(nan), True)), x)": "[]",
+    # As in SymPy for a power of gamma(zoo): solve doesn't end by itself.
+    "solve(p + besselj(sqrt(3)*x, 1/uppergamma(-oo, 100)), x)": "ERR RecursionError",
+}
+
+
 def run(M, src):
     ns = public(M)
     ns.update({n: M.Symbol(n, **a) for n, a in SYMBOLS.items()})
@@ -270,6 +280,10 @@ def test_same_as_sympy(src, stored_sympy_reference):
     expected = original_nonzero_expected(("known", src), expected)
     expected = nonfinite_solver_expected(("linear", src), expected)
     actual = run(sympy_bela, src)
+    if src in WITHOUT_A_VALUE:
+        # A function has no value at its argument, for which SymPy raises.
+        assert expected in {"ERR ValueError", "ERR TypeError"}
+        expected = WITHOUT_A_VALUE[src]
     if src in OPEN_LIMITS:
         # The condition can't be decided near -oo.
         assert expected == "ERR NotImplementedError"
@@ -280,8 +294,14 @@ def test_same_as_sympy(src, stored_sympy_reference):
 
 def test_lowergamma_to_the_left_of_zero():
     """SymPy ends with a RecursionError: mpmath's upper and lower function call each other."""
-    p, x = sympy_bela.Symbol("p", **SYMBOLS["p"]), sympy_bela.Symbol("x", **SYMBOLS["x"])
+    p, x = (
+        sympy_bela.Symbol("p", **SYMBOLS["p"]),
+        sympy_bela.Symbol("x", **SYMBOLS["x"]),
+    )
     small = sympy_bela.lowergamma(100 + p, sympy_bela.Float("-2e-20"))
     assert sympy_bela.solve(sympy_bela.erfc(small), x) == []
     assert sympy_bela.erfc(small).is_constant() is not True
-    assert sympy_bela.lowergamma(100 + p, sympy_bela.Rational(-1, 2)).is_constant() is not True
+    assert (
+        sympy_bela.lowergamma(100 + p, sympy_bela.Rational(-1, 2)).is_constant()
+        is not True
+    )
