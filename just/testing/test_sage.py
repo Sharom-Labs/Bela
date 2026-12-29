@@ -83,6 +83,8 @@ def main():
                 "--noconftest",
                 "-p",
                 "no:cacheprovider",
+                # Longer reports print SageMath's source, which is GPL code.
+                "--tb=line",
                 *(pytest_arguments or ["-q"]),
             ]
             if not any(a.startswith("tests/") for a in pytest_arguments):
