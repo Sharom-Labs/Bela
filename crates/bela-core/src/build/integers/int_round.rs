@@ -144,26 +144,12 @@ impl Context {
     }
 
     fn expr_round_real_for_int(&self, r: &Expr, places: i64) -> Option<Number> {
-        // _mag first takes abs(x.n()), not the unmodified complex
-        // approximation. NaN and infinity retry via the missing _mpf_
-        // attribute after Python log10/ceil fail.
+        // Without a finite value (NaN, infinity) it is no integer. SymPy
+        // ends with an AttributeError.
         let value = self
             .evalf(r, 15, &super::super::evalf::EvalfOptions::default())
             .ok()?;
         let absolute = self.func_(crate::Func::Abs, vec![value]);
-        if let crate::expr::Node::Special(s @ (crate::Special::NaN | crate::Special::Infinity)) =
-            absolute.node()
-        {
-            let class = if *s == crate::Special::NaN {
-                "NaN"
-            } else {
-                "Infinity"
-            };
-            crate::build::defer_error(crate::Error::Attribute(format!(
-                "'{class}' object has no attribute '_mpf_'",
-            )));
-            return None;
-        }
         let approx = absolute.as_number()?.exact_value().abs();
         if approx.is_zero() {
             return Some(Number::zero());

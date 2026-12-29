@@ -104,7 +104,8 @@ impl EigenContext for crate::Context {
         // pivot. In particular EX fallback must not manufacture a nullspace
         // of A - NaN*I. Keep the stable polynomial error instead of returning
         // an apparent eigenbasis whose residual is itself NaN.
-        if crate::traverse::post_order(&m.data)
+        // A function of NaN is a formal quantity, like `gamma(zoo)`.
+        if m.data
             .iter()
             .any(|e| matches!(e.node(), crate::Node::Special(crate::Special::NaN)))
         {
