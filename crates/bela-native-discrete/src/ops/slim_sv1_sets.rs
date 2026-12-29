@@ -1,6 +1,7 @@
 //! SV1 set transport. Mathematical operations remain in the frozen kernel.
 use crate::Value;
 use crate::op::{Lit, Op, Ty, opt, pos};
+use bela_core::expr::{Compound, Node, Special};
 use bela_core::{Error, Expr};
 use bela_sets::RangeSlice;
 use bela_sets::prelude::ConditionContext as _;
@@ -74,6 +75,25 @@ pub static SV1_SET_BOOL: Op = Op::function(
     Ty::Any,
     |c, a| {
         let op = c.string(&a.value(0), "op")?;
+        if op == "in" && c.host.set_member_override(&a.value(1), "_contains")? {
+            // A set defined in Python answers for itself.
+            let answer = c.host.call_method(&a.value(1), "contains", vec![a.value(2)], vec![])?;
+            return match &answer {
+                Value::Expr(e) if matches!(e.node(), Node::Special(Special::True)) => {
+                    Ok(Value::Bool(true))
+                }
+                Value::Expr(e) if matches!(e.node(), Node::Special(Special::False)) => {
+                    Ok(Value::Bool(false))
+                }
+                Value::Expr(e) if matches!(e.node(), Node::Compound(Compound::Contains, _)) => {
+                    Err(Error::Type("did not evaluate to a bool: None".into()).into())
+                }
+                _ => {
+                    let shown = c.host.to_str(&answer)?;
+                    Err(Error::Type(format!("did not evaluate to a bool: {shown}")).into())
+                }
+            };
+        }
         let s = a.expr(c, 1)?;
         let other: Option<Expr> = a.opt_expr(c, 2)?;
         let need = || {
