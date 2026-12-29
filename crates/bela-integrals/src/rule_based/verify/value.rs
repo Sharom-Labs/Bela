@@ -365,6 +365,7 @@ mod tests {
         for e in [
             "exp(x)*log(x) + x**(1/3)",
             "atan(x)/sqrt(1 - x**2)",
+            "log(-2) + exp(x)",
             on_the_axis,
             close,
         ] {
@@ -374,8 +375,7 @@ mod tests {
             let found = enclosed(&e, &at).unwrap();
             assert!((found - expected).norm() <= 1e-13 * expected.norm(), "{e}");
         }
-        let [cut, pole, zero, special] = [
-            "log(-2) + exp(x)",
+        let [pole, zero, special] = [
             "1/(exp(x)*exp(1) - exp(x + 1))",
             "sin(x)**2 + cos(x)**2 - 1",
             "gamma(x)",
@@ -384,7 +384,6 @@ mod tests {
         assert_eq!(enclosed(&pole, &at), None);
         assert_eq!(enclosed(&zero, &at), None);
         assert_eq!(enclosed(&special, &at), None);
-        assert_eq!(enclosed(&cut, &at), None);
     }
 
     /// Without a value in double precision for `polylog(1/2, ..)`, the value of
@@ -460,14 +459,16 @@ mod tests {
         assert_eq!(value_with(on_cut, HIGHER_PRECISION), (None, true));
     }
 
-    /// The exact value of this power has a root of a number with 24,000 bits,
-    /// which takes more than a small limit, but not more than a large one.
+    /// The exact values of these powers have a root of a number with 24,000
+    /// bits or more, which takes more than a small limit, but not more than a
+    /// large one. Too many digits cancel for an enclosure.
     #[test]
     fn exact_powers_stop_at_the_limit() {
         let c = Context::new();
         crate::test_support::install_subsystems();
-        let x = c.symbol("x");
-        let e = bela_parsing::sympy::parse_expr(&c, "x**(1401/2003)").unwrap();
+        let (x, power) = (c.symbol("x"), "1401/2003");
+        let parse = |s: &str| bela_parsing::sympy::parse_expr(&c, s).unwrap();
+        let e = parse(&format!("x**({power}) - (x + 1/10**40)**({power})"));
         let mut at = ExprMap::default();
         at.insert(x, c.int(4 * 32_771));
         let mut evaluated = Evaluated::new(10, 1_000, PRECISION);
@@ -477,9 +478,12 @@ mod tests {
         let mut enough = Evaluated::new(10, 1_000_000, PRECISION);
         enough.exactly = true;
         let exact = value(&c, &e, &at, &mut enough).unwrap();
-        assert!((exact.re - 131_084f64.powf(1401.0 / 2003.0)).abs() < 1e-8);
+        let power = 1401.0 / 2003.0;
+        let one = 131_084f64.powf(power);
+        let expected = -power * one / 131_084.0 * 1e-40;
+        assert!((exact.re / expected - 1.0).abs() < 1e-8);
         evaluated.exactly = false;
-        let z = value(&c, &e, &at, &mut evaluated).unwrap();
-        assert!((z.re - 131_084f64.powf(1401.0 / 2003.0)).abs() < 1e-8);
+        let z = value(&c, &parse("x**(1401/2003)"), &at, &mut evaluated).unwrap();
+        assert!((z.re - one).abs() < 1e-8);
     }
 }
