@@ -236,8 +236,7 @@ WITHOUT_A_VALUE = {
     "besseli(oo, nan).evalf(2)": "nan",
     "solve((p + k)*atan2(Float('3.14159'), k) + besselj((12/z)**Rational(3, 2), Float('3.14159')/uppergamma(-oo, 100)), x)": "[]",
     "solve(Piecewise((x, x > 1), (fresnelc(nan), True)), x)": "[]",
-    # As in SymPy for a power of gamma(zoo): solve doesn't end by itself.
-    "solve(p + besselj(sqrt(3)*x, 1/uppergamma(-oo, 100)), x)": "ERR RecursionError",
+    "solve(p + besselj(sqrt(3)*x, 1/uppergamma(-oo, 100)), x)": "ERR NotImplementedError",
 }
 
 

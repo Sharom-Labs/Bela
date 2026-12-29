@@ -88,6 +88,16 @@ pub(crate) trait SolveTsolveContextInternal {
         rhs: &Expr,
         flags: &mut SolveFlags,
     ) -> Result<Option<Vec<Expr>>>;
+    /// `e.rewrite(exp)`, evaluated again.
+    fn exponential_form(&self, e: &Expr) -> Result<Expr>;
+    /// `e` with a new symbol, noted in `held`, for each part without `sym`
+    /// that `exponential_form` changes again and again.
+    fn hold_growing_constants(
+        &self,
+        e: &Expr,
+        sym: &Expr,
+        held: &mut Vec<(Expr, Expr)>,
+    ) -> Result<Expr>;
     /// `equal(expr1, expr2)` in `_tsolve`.
     fn tsolve_equal(&self, a: &Expr, b: &Expr) -> Result<Option<bool>>;
     /// The bivariate (Lambert) part of `_tsolve`.
@@ -262,24 +272,63 @@ impl SolveTsolveContextInternal for crate::Context {
         let pending =
             || crate::build::deferred_error_pending() || crate::build::func::eval_error_pending();
         let was_pending = pending();
-        let rewrite = self.rewrite(lhs, Target::Exp)?;
+        // A power of a constant like `u(2)` gets another factor each time, so
+        // the equation would never be one seen before.
+        let mut held = vec![];
+        let kept = self.hold_growing_constants(lhs, sym, &mut held)?;
+        let rewrite = crate::ode_helpers::xreplace(&self.exponential_form(&kept)?, &held)?;
         if !was_pending
             && pending()
             && let Some(error) = crate::build::take_pending_error()
         {
             return Err(error);
         }
-        // rebuild(rewrite): the tree evaluated again
-        let rewrite =
-            crate::traverse::try_map_post_order(std::slice::from_ref(&rewrite), |node, args| {
-                self.rebuild(node, args)
-            })?
-            .pop()
-            .unwrap();
         if rewrite != *lhs {
             return vs(&self.sub(&rewrite, rhs)?, flags).map(|v| Some(Some(v)));
         }
         Ok(None)
+    }
+    fn exponential_form(&self, e: &Expr) -> Result<Expr> {
+        let rewrite = self.rewrite(e, Target::Exp)?;
+        // rebuild(rewrite): the tree evaluated again
+        Ok(
+            crate::traverse::try_map_post_order(std::slice::from_ref(&rewrite), |node, args| {
+                self.rebuild(node, args)
+            })?
+            .pop()
+            .unwrap(),
+        )
+    }
+    fn hold_growing_constants(
+        &self,
+        e: &Expr,
+        sym: &Expr,
+        held: &mut Vec<(Expr, Expr)>,
+    ) -> Result<Expr> {
+        if e.args().is_empty() {
+            return Ok(e.clone());
+        }
+        if !self.has_free_expr(e, sym) {
+            let once = self.exponential_form(e)?;
+            if once == *e || self.exponential_form(&once)? == once {
+                return Ok(e.clone());
+            }
+            if let Some((name, _)) = held.iter().find(|(_, constant)| constant == e) {
+                return Ok(name.clone());
+            }
+            let name = self.dummy(Some("constant"), &[], None)?;
+            held.push((name.clone(), e.clone()));
+            return Ok(name);
+        }
+        let old = e.args();
+        let new = old
+            .iter()
+            .map(|a| self.hold_growing_constants(a, sym, held))
+            .collect::<Result<Vec<_>>>()?;
+        if new.as_slice() == old {
+            return Ok(e.clone());
+        }
+        self.rebuild(e.node(), new)
     }
     #[allow(clippy::too_many_arguments)]
     fn tsolve_pow(
