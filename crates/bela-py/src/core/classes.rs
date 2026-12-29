@@ -42,7 +42,6 @@ core_objects! {
     defined_function = "function"."DefinedFunction";
     undefined_function = "function"."UndefinedFunction";
     applied_undef = "function"."AppliedUndef";
-    undefined_sage_helper = "function"."_current_sage_helper";
     derivative = "function"."Derivative";
     subs = "function"."Subs";
     singleton = "singleton"."S";

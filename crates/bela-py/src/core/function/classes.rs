@@ -320,6 +320,13 @@ fn undefined_new<'py>(
     wrap_undefined_head(mcl, head)
 }
 
+/// The `_sage_` of an undefined function's class. SymPy's `UndefinedFunction`
+/// also gives each new class the module's helper.
+fn undefined_sage_helper(py: Python<'_>) -> PyResult<Bound<'_, PyAny>> {
+    py.import(pyo3::intern!(py, "sympy_bela.core.function"))?
+        .getattr(pyo3::intern!(py, "_undef_sage_helper"))
+}
+
 /// Bind an existing engine head without reconstructing it from Python flags.
 fn wrap_undefined_head<'py>(
     mcl: &Bound<'py, PyType>,
@@ -343,9 +350,7 @@ fn wrap_undefined_head<'py>(
     let ns = PyDict::new(py);
     ns.set_item("_head", &head)?;
     ns.set_item("__module__", "sympy_bela.core.function")?;
-    // The class has its own, as in SymPy: Sage replaces `AppliedUndef`'s by
-    // a method, which only works for applications.
-    ns.set_item("_sage_", classes::undefined_sage_helper(py)?)?;
+    ns.set_item("_sage_", undefined_sage_helper(py)?)?;
     ns.set_item("name", &name)?;
     ns.set_item("_nargs", nargs)?;
     // the class's `is_<fact>`, as SymPy's UndefinedFunction: all the
@@ -441,9 +446,7 @@ fn undefined_with_attributes<'py>(
     }
     let ns = PyDict::new(py);
     ns.set_item("__module__", "sympy_bela.core.function")?;
-    // The class has its own, as in SymPy: Sage replaces `AppliedUndef`'s by
-    // a method, which only works for applications.
-    ns.set_item("_sage_", classes::undefined_sage_helper(py)?)?;
+    ns.set_item("_sage_", undefined_sage_helper(py)?)?;
     ns.set_item("name", name)?;
     ns.set_item("_nargs", nargs.clone())?;
     ns.update(extra.as_mapping())?;
