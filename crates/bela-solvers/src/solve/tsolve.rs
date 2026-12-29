@@ -309,6 +309,14 @@ impl SolveTsolveContextInternal for crate::Context {
             return Ok(e.clone());
         }
         if !self.has_free_expr(e, sym) {
+            // Other constants don't change, or only once.
+            let power = |e: &Expr| {
+                matches!(e.node(), Node::Pow([base, _])
+                    if !matches!(base.node(), Node::Number(_) | Node::Special(_)))
+            };
+            if count_where(e, &power) == 0 {
+                return Ok(e.clone());
+            }
             let once = self.exponential_form(e)?;
             if once == *e || self.exponential_form(&once)? == once {
                 return Ok(e.clone());
