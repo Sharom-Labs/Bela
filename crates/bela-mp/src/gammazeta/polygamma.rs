@@ -128,6 +128,10 @@ pub fn mpc_psi0(z: &Mpc, prec: i64, rnd: Rnd) -> MpResult<Mpc> {
     if im.is_zero() {
         return Ok((mpf_psi0(re, prec, rnd)?, Mpf::zero()));
     }
+    // As for the other orders: the remainder sum below would never end.
+    if re.is_special() || im.is_special() {
+        return Ok((Mpf::nan(), Mpf::nan()));
+    }
     let wp = prec + 20;
     let (sign, exp, bc) = (re.sign, re.exp.clone(), re.bc);
     // Reflection formula

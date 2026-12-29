@@ -1,9 +1,11 @@
-"""Polygamma's override does not catch _to_mpmath conversion failures."""
+"""Polygamma at nonfinite arguments: SymPy's values, and no error where an
+argument has no number."""
 
 import pytest
 import sympy
 import sympy_bela.sympy as sympy_bela
 from module_namespace import public
+from numeric_failures import same_unless_numeric_failure
 
 
 @pytest.mark.parametrize("order", ["0", "1", "zoo"])
@@ -41,4 +43,6 @@ def test_polygamma_numeric_conversion(order, argument, operation):
         reference = f"Eq(0,polygamma({order},{argument}),evaluate=False)"
         assert run(sympy_bela) == sympy.srepr(eval(reference, public(sympy)))
     else:
-        assert run(sympy_bela) == run(sympy)
+        assert same_unless_numeric_failure(
+            run(sympy_bela), run(sympy), evaluated="evalf" in operation
+        )

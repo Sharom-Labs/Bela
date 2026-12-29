@@ -4,6 +4,7 @@ import pytest
 import sympy
 import sympy_bela.sympy as sympy_bela
 from module_namespace import public
+from numeric_failures import same_unless_numeric_failure
 
 
 @pytest.mark.parametrize("function", ["besselj", "besseli"])
@@ -26,5 +27,7 @@ def test_bessel_infinite_magnitude(function, order, argument, operation):
             return type(error).__name__, str(error)
 
     expected = run(sympy)
-    assert run(sympy_bela) == expected
-    assert run(sympy_bela) == expected
+    for _ in range(2):
+        assert same_unless_numeric_failure(
+            run(sympy_bela), expected, evaluated="evalf" in operation
+        )

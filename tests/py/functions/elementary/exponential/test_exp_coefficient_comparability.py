@@ -1,9 +1,11 @@
-"""exp's Mul scan must use Expr.is_comparable, including numeric failures."""
+"""exp's Mul scan must use Expr.is_comparable. A term without a
+value is no reason to raise, as SymPy does."""
 
 import pytest
 import sympy
 import sympy_bela.sympy as sympy_bela
 from module_namespace import public
+from numeric_failures import same_unless_numeric_failure
 
 
 @pytest.mark.parametrize(
@@ -36,7 +38,7 @@ def test_coefficient_comparability(term, coefficient, function):
         except Exception as error:  # noqa: BLE001 - compare the error
             return type(error).__name__, str(error)
 
-    assert run(sympy_bela) == run(sympy)
+    assert same_unless_numeric_failure(run(sympy_bela), run(sympy), evaluated=False)
 
 
 def test_a_function_at_its_pole_stays():

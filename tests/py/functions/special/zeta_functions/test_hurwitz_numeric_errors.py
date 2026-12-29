@@ -1,16 +1,22 @@
-"""Hurwitz zeta numeric poles and failures must escape _eval_evalf."""
+"""Hurwitz zeta poles raise as in SymPy; an infinite argument for which the
+series fails to converge has no number, which is no error."""
 
 import pytest
 import sympy
 import sympy_bela.sympy as sympy_bela
 from module_namespace import public
-
+from numeric_failures import same_unless_numeric_failure
 
 # SymPy 1.14 gives zeta(s, oo) = 0 for every s; the value is the limit of
 # a**(1 - s)/(s - 1): the pole at s = 1, -oo for real s < 1. Those cases are
 # compared with SymPy on the correct value (docs/known-differences/
 # constructors-give-wrong-values-at-exceptional-numbers.md).
-AT_INFINITY = {"Float('1.0',5)": "zoo", "Float('1.0',60)": "zoo", "0": "-oo", "-1": "-oo"}
+AT_INFINITY = {
+    "Float('1.0',5)": "zoo",
+    "Float('1.0',60)": "zoo",
+    "0": "-oo",
+    "-1": "-oo",
+}
 
 
 @pytest.mark.parametrize(
@@ -33,7 +39,11 @@ def test_hurwitz_numeric_errors(degree, argument, operation):
         except Exception as error:  # noqa: BLE001 - compare the error
             return type(error).__name__, str(error)
 
-    if operation.startswith("Le") and degree.startswith("Float") and argument in ("2", "-oo"):
+    if (
+        operation.startswith("Le")
+        and degree.startswith("Float")
+        and argument in ("2", "-oo")
+    ):
         # The evaluated oo may be a rounded value close to the pole, so the
         # comparison stays undecided where SymPy rejects it.
         assert run(sympy)[0] == "TypeError"
@@ -41,4 +51,10 @@ def test_hurwitz_numeric_errors(degree, argument, operation):
         return
     if argument == "oo" and degree in AT_INFINITY:
         source = operation.format(e=AT_INFINITY[degree])
-    assert run(sympy_bela, original) == run(sympy)
+    if argument != "-oo":
+        # At a finite argument this is a pole, not a missing number.
+        assert run(sympy_bela, original) == run(sympy)
+        return
+    assert same_unless_numeric_failure(
+        run(sympy_bela, original), run(sympy), evaluated="evalf" in operation
+    )

@@ -184,6 +184,11 @@ impl Evaluator<'_> {
                 Fail::Err(EvalfError::Value("cannot convert inf or nan to int".into()))
             })
         };
+        if mp::to_int(&nexpr, Some(RND)).is_err() {
+            // An argument without a finite value has no integer part: the
+            // floor or ceiling stays as written.
+            return Err(Fail::NotImpl);
+        }
         let mut is_int = nexpr.exp.clone() == 0;
         let mut nexpr = nexpr;
         let mut nint = to_int(&nexpr)?;

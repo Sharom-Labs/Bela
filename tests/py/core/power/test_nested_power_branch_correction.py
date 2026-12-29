@@ -39,7 +39,7 @@ def test_nested_power_branch_correction(base, inner, outer, sympy_reference):
         except Exception as error:  # noqa: BLE001 - compare the error
             return type(error).__name__, str(error)
 
-    if inner == "-1" and base in {
+    if base in {
         "beta(2,-oo)",
         "lowergamma(nan,1)",
         "lowergamma(oo,1)",
@@ -48,7 +48,7 @@ def test_nested_power_branch_correction(base, inner, outer, sympy_reference):
         # A held nonfinite special function has no known phase. Leave the
         # nesting intact instead of trying to take a floor of that phase.
         ns = public(sympy_bela)
-        held = eval(f"Pow(1/({base}),{outer},evaluate=False)", ns)
+        held = eval(f"Pow(({base})**({inner}),{outer},evaluate=False)", ns)
         assert run(sympy_bela) == sympy_bela.srepr(held)
         return
 

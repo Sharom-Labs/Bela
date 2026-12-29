@@ -1,8 +1,9 @@
-"""Nonfinite Fresnel evaluation follows mpmath's magnitude arithmetic."""
+"""Nonfinite Fresnel evaluation: SymPy's values, and NaN where it fails."""
 
 import pytest
 import sympy
 import sympy_bela.sympy as sympy_bela
+from numeric_failures import same_unless_numeric_failure
 
 
 @pytest.mark.parametrize("function", ["fresnels", "fresnelc"])
@@ -35,4 +36,6 @@ def test_numeric_dispatch(function, argument, operation):
         except Exception as error:  # noqa: BLE001 - compare the error
             return (type(error).__name__, str(error))
 
-    assert run(sympy_bela) == run(sympy)
+    assert same_unless_numeric_failure(
+        run(sympy_bela), run(sympy), evaluated="evalf" in operation
+    )

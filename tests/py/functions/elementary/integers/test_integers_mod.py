@@ -640,7 +640,6 @@ OTHER = [
 ]
 
 NUMBERS = [
-    "ceiling(oo + acos(GoldenRatio))",
     "floor(oo + I)",
     "floor(-oo + I*pi)",
     "floor(I*oo + 2)",
@@ -804,9 +803,19 @@ def test_mod_by_zero_after_subs():
 def test_remainders_of_complex_numbers_have_no_sign():
     x = sympy_bela.Symbol("x")
     r = sympy_bela.Symbol("r", real=True)
-    assert sympy_bela.Mod(x, 3).rewrite(sympy_bela.floor).subs(x, sympy_bela.I) == sympy_bela.I
+    assert (
+        sympy_bela.Mod(x, 3).rewrite(sympy_bela.floor).subs(x, sympy_bela.I)
+        == sympy_bela.I
+    )
     assert sympy_bela.Mod(x, 3).is_real is None
     assert sympy_bela.Mod(x, 3).is_nonnegative is None
     assert sympy_bela.Mod(x, -3).is_nonpositive is None
     assert sympy_bela.Mod(r, 3).is_nonnegative is True
     assert sympy_bela.Mod(r, -3).is_nonpositive is True
+
+
+def test_ceiling_without_a_value():
+    # SymPy raises a ValueError: there is no integer part of oo.
+    M = sympy_bela
+    value = M.ceiling(M.oo + M.acos(M.GoldenRatio))
+    assert value.func is M.ceiling

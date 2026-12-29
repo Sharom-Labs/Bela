@@ -268,6 +268,7 @@ and leave existing names and legacy anchors unchanged.
 - <a id="solveset-real-rational-powers-are-inverted-as-real-roots"></a>[Real-domain `solveset` reads `x**(p/q)` as a real root](known-differences/solveset-real-rational-powers-are-inverted-as-real-roots.md)
 - <a id="solveset-returns-nonfinite-points-outside-its-complex-domain"></a>[Solveset returns nonfinite points outside its complex domain](known-differences/solveset-returns-nonfinite-points-outside-its-complex-domain.md)
 - <a id="solveset-zero-base-loses-the-zero-exponent"></a>[Solveset loses the zero exponent when an exponential base is zero](known-differences/solveset-zero-base-loses-the-zero-exponent.md)
+- <a id="special-functions-raise-at-nonfinite-arguments"></a>[Special functions raise at nonfinite arguments](known-differences/special-functions-raise-at-nonfinite-arguments.md)
 - <a id="spherical-bessel-rewrites-have-the-wrong-sign-or-order"></a>[Spherical Bessel rewrites have the wrong sign or order](known-differences/spherical-bessel-rewrites-have-the-wrong-sign-or-order.md)
 - <a id="sqrtdenest-orders-nonreal-nested-radicands"></a>[Square-root denesting attempts to order nonreal radicands](known-differences/sqrtdenest-orders-nonreal-nested-radicands.md)
 - <a id="square-free-list-can-merge-coincident-finite-field-factors"></a>[`sqf_list` can return a repeated factor as square-free over GF(p)](known-differences/square-free-list-can-merge-coincident-finite-field-factors.md)

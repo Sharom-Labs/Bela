@@ -6,21 +6,15 @@ import sympy_bela.sympy as sympy_bela
 
 
 @pytest.mark.parametrize("function", ["besselj", "bessely"])
-@pytest.mark.parametrize("operation", ["equals", "is_constant", "solve"])
-def test_undefined_bessel_samples_preserve_numerical_evaluation_errors(
-    function, operation
-):
-    for module in [sympy, sympy_bela]:
-        f = getattr(module, function)
-        x = module.Symbol("x")
-        r = module.Symbol("r", real=True)
-        with pytest.raises(ValueError):
-            if operation == "equals":
-                f(module.zoo, 1).equals(f(module.nan, 1))
-            elif operation == "is_constant":
-                f(r / 0, 1).is_constant()
-            else:
-                module.solve(f(r / 0, 1), x)
+def test_undefined_bessel_samples_do_not_raise(function):
+    # SymPy lets mpmath's errors out of all three.
+    m = sympy_bela
+    f = getattr(m, function)
+    r = m.Symbol("r", real=True)
+    assert f(m.zoo, 1).equals(f(m.nan, 1)) is None
+    # From the derivative, which is not zero as written.
+    assert f(r / 0, 1).is_constant() is False
+    assert m.solve(f(r / 0, 1), m.Symbol("x")) == []
 
 
 @pytest.mark.parametrize("module", [sympy, sympy_bela])

@@ -1,4 +1,5 @@
-"""Mul._eval_is_integer compares denominators via is_gt, including errors."""
+"""Mul._eval_is_integer compares denominators via is_gt. Where a denominator
+has no number, SymPy raises and bela leaves the question open."""
 
 import pytest
 import sympy
@@ -37,4 +38,12 @@ def test_mul_integer_numeric_comparison(source, query):
                 outcomes.append(("err", type(error).__name__))
         return outcomes
 
-    assert run(sympy_bela) == run(sympy), (source, query)
+    ours, theirs = run(sympy_bela), run(sympy)
+    if theirs[0][0] == "ok":
+        assert ours == theirs, (source, query)
+    elif query == "E.is_integer":
+        assert ours == [("ok", None)] * 3
+    else:
+        assert [kind for kind, _ in ours] == ["ok"] * 3
+        assert len({parts for _, parts in ours}) == 1
+        assert ours[0][1][0].startswith("re(") and ours[0][1][1].startswith("im(")

@@ -1,9 +1,11 @@
-"""Harmonic's direct numeric override preserves conversion failures."""
+"""Harmonic numbers without a value: SymPy raises, bela has NaN or decides
+nothing."""
 
 import pytest
 import sympy
 import sympy_bela.sympy as sympy_bela
 from module_namespace import public
+from numeric_failures import same_unless_numeric_failure
 
 
 @pytest.mark.parametrize(
@@ -45,4 +47,6 @@ def test_harmonic_numeric_failures(argument, order, operation):
         h = eval(f"harmonic({argument},{order})", public(M))
         assert h.func is M.harmonic
         expected = M.srepr(M.Ne(0, h, evaluate=False))
-    assert run(sympy_bela) == expected
+    assert same_unless_numeric_failure(
+        run(sympy_bela), expected, evaluated="evalf" in operation
+    )

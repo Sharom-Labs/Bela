@@ -1,4 +1,4 @@
-"""Expr._random catches only the first substituted probe's Value/Type errors."""
+"""Expr._random: SymPy's values, and NaN where the expression has none."""
 
 import pytest
 import sympy
@@ -37,6 +37,10 @@ def test_random_eval_errors(source):
         item = RELATIONAL_ADOPTIONS[source]
         assert expected == tuple(item["old_detailed"])
         expected = tuple(item["expected_detailed"])
+    if "_random" in source and "-oo" in source:
+        # Every value is at a pole's end: there is no number.
+        assert outcome(sympy_bela) == ("ok", "nan")
+        return
     assert outcome(sympy_bela) == expected
 
 
@@ -54,11 +58,12 @@ def test_nonfinite_relational_safety_does_not_evaluate_unknown_order(value):
     assert actual == original
     assert actual.lhs == original.lhs and actual.rhs == original.rhs
     assert actual.rel_op == original.rel_op == ">"
-    # Concrete evaluation is still invalid; simplification must not pretend
-    # to decide a Boolean using a random numeric order probe.
+    # Without a number there, the relation stays undecided at a concrete
+    # order too.
     for expression in [original, actual]:
-        with pytest.raises(ValueError, match="cannot convert inf or nan to int"):
-            expression.subs(x, value)
+        assert expression.subs(x, value) == sympy_bela.Gt(
+            sympy_bela.polygamma(value, -sympy_bela.oo), 1, evaluate=False
+        )
 
 
 @pytest.mark.parametrize("symbolic", [False, True])

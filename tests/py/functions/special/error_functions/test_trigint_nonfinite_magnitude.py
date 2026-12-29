@@ -1,10 +1,11 @@
-"""Match the uninitialized magnitude in mpmath's complex Taylor kernel; NaN
-magnitude comparisons are false, not huge integer comparisons."""
+"""Trigonometric integrals at nonfinite arguments: SymPy's values, and no
+error where the magnitude is undefined in mpmath's complex Taylor kernel."""
 
 import pytest
 import sympy
 import sympy_bela.sympy as sympy_bela
 from module_namespace import public
+from numeric_failures import same_unless_numeric_failure
 
 
 @pytest.mark.parametrize(
@@ -23,7 +24,10 @@ def test_trigint_nonfinite_magnitude(function, argument):
         except Exception as error:  # noqa: BLE001 - compare the error
             return "err", type(error).__name__, str(error)
 
-    assert run(sympy_bela) == run(sympy), (function, argument)
+    assert same_unless_numeric_failure(run(sympy_bela), run(sympy), evaluated=True), (
+        function,
+        argument,
+    )
 
 
 @pytest.mark.parametrize(
@@ -40,4 +44,6 @@ def test_trigint_magnitude_printing(source):
         except Exception as error:  # noqa: BLE001 - compare the error
             return "err", type(error).__name__, str(error)
 
-    assert run(sympy_bela) == run(sympy), source
+    assert same_unless_numeric_failure(run(sympy_bela), run(sympy), evaluated=False), (
+        source
+    )

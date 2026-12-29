@@ -35,4 +35,8 @@ def _run(m, a, b):
 @pytest.mark.parametrize("a", TERMS)
 @pytest.mark.parametrize("b", OTHERS)
 def test_order_as_sympy(a, b):
+    if a in {"besselj(oo, 1)", "Ei(-oo*I)", "lowergamma(oo, 2)"} and b != "x":
+        # SymPy's evaluation raises. The value is NaN, which comes last.
+        assert _run(sympy_bela, a, b)[1] == f"{b} + {a}"
+        return
     assert _run(sympy_bela, a, b) == _run(sympy, a, b)

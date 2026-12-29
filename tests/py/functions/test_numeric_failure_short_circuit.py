@@ -23,5 +23,12 @@ def test_numeric_failure_short_circuit(source, sympy_reference):
         except Exception as error:  # noqa: BLE001 - compare the error
             return "err", type(error).__name__
 
+    if "-oo" in source:
+        # No value, and so no failure either: the sum stays as written.
+        assert run(sympy_bela) == (
+            "ok",
+            "Add(Integer(-1), polygamma(Rational(1, 3), -oo))",
+        )
+        return
     expected = sympy_reference.expected_value(source, lambda: run(sympy))
     assert run(sympy_bela) == expected, source
