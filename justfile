@@ -23,6 +23,10 @@ test-rust-target +args:
 test-py-target +args: build-ext
     uv run --no-sync python just/testing/test_python.py {{args}}
 
+# The tests of Bela in SageMath, which has its own Python (see the script).
+test-sage *args:
+    uv run --no-project just/testing/test_sage.py {{args}}
+
 gen-docstrings *args:
     uv run --no-project just/docs/gen_docstrings.py {{args}}
 

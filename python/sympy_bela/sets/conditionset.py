@@ -50,6 +50,17 @@ with
     condition = property(lambda self: self.args[1])
     base_set = property(lambda self: self.args[2])
 
+    # SageMath assigns its own set to this attribute when it converts one. A
+    # set of the engine has no room for it, so it is not kept: a conversion
+    # back is not implemented, neither here nor in SymPy.
+    @property
+    def _sage_object(self):
+        raise AttributeError("a set does not keep the object of SageMath")
+
+    @_sage_object.setter
+    def _sage_object(self, value):
+        pass
+
     @property
     def bound_symbols(self):
         def flat(s):

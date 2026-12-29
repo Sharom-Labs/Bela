@@ -176,6 +176,27 @@ impl Mpq {
         ))
     }
 
+    /// The three methods that SageMath looks for in an object that it is to
+    /// turn into a rational number, a real number, or a real interval.
+    /// Without them, `QQ(q)`, and the roots of a polynomial that SageMath
+    /// takes from `CRootOf`, end with an error.
+    fn _rational_<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
+        let rationals = py
+            .import(pyo3::intern!(py, "sage.all"))?
+            .getattr(pyo3::intern!(py, "QQ"))?;
+        rationals
+            .call1((self.numerator(py)?,))?
+            .div(rationals.call1((self.denominator(py)?,))?)
+    }
+
+    fn _mpfr_<'py>(&self, field: &Bound<'py, PyAny>) -> PyResult<Bound<'py, PyAny>> {
+        field.call1((self._rational_(field.py())?,))
+    }
+
+    fn _real_mpfi_<'py>(&self, field: &Bound<'py, PyAny>) -> PyResult<Bound<'py, PyAny>> {
+        field.call1((self._rational_(field.py())?,))
+    }
+
     fn __float__<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyAny>> {
         let n = self.q.numer().clone().into_pyobject(py)?;
         n.call_method1("__truediv__", (self.q.denom().clone(),))

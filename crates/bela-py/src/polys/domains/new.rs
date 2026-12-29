@@ -230,6 +230,30 @@ pub(crate) fn construct(
     )
 }
 
+/// `QQ(*args)`: `PythonMPQ(*args)`, which takes only Python's own integers.
+/// In SageMath every number that is typed in is an integer of another class,
+/// which SymPy's `QQ` accepts there, so exact integers (`__index__`) are too.
+fn rational<'py>(args: &Bound<'py, PyTuple>) -> PyResult<Bound<'py, PyAny>> {
+    let py = args.py();
+    let class = py.get_type::<Mpq>();
+    let refused = match class.call1(args) {
+        Err(error) if error.is_instance_of::<PyTypeError>(py) => error,
+        made => return made,
+    };
+    let integers: Option<Vec<BigInt>> = args
+        .iter()
+        .map(|a| {
+            (!crate::is_expression(&a))
+                .then(|| a.extract().ok())
+                .flatten()
+        })
+        .collect();
+    match integers {
+        Some(integers) => class.call1(PyTuple::new(py, integers)?),
+        None => Err(refused),
+    }
+}
+
 /// `K(*args)` (`K.new`): an element made as SymPy's `K.dtype(*args)`.
 pub(crate) fn call(slf: &Bound<'_, Domain>, args: &Bound<'_, PyTuple>) -> PyResult<Py<PyAny>> {
     let py = slf.py();
@@ -242,7 +266,7 @@ pub(crate) fn call(slf: &Bound<'_, Domain>, args: &Bound<'_, PyTuple>) -> PyResu
         // `int(x)` is `x` itself for an exact int.
         Dom::ZZ if args.len() == 1 && a0()?.is_exact_instance_of::<pyo3::types::PyInt>() => a0()?,
         Dom::ZZ => py.get_type::<pyo3::types::PyInt>().call1(args)?,
-        Dom::QQ => py.get_type::<Mpq>().call1(args)?,
+        Dom::QQ => rational(args)?,
         Dom::FF(f) => {
             let v = a0()?;
             let val = match v.cast::<ModInt>() {
