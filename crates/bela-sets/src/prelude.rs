@@ -25,6 +25,7 @@ pub use crate::fancysets::complex_region::FancysetsComplexRegionContext;
 pub use crate::fancysets::complex_region::FancysetsComplexRegionContextInternal;
 pub use crate::fancysets::image_contains::FancysetsImageContainsContextInternal;
 pub use crate::fancysets::image_intersection::FancysetsImageIntersectionContextInternal;
+pub(crate) use crate::fancysets::image_interval::FancysetsImageIntervalContextInternal;
 pub use crate::fancysets::imageset::FancysetsImagesetContext;
 pub use crate::fancysets::normalize_theta::FancysetsNormalizeThetaContext;
 pub(crate) use crate::fancysets::normalize_theta::FancysetsNormalizeThetaContextInternal;

@@ -1,7 +1,7 @@
 //! `intersection_sets(ImageSet, other)`: an image of the integers with
 //! the integers or another such image (by `diophantine`),
 //! with the reals (the parameters that make it real) and with an
-//! interval (by inverting the map at the endpoints).
+//! interval (see `image_interval`).
 #[allow(unused_imports)]
 use crate::prelude::*;
 
@@ -9,7 +9,6 @@ use super::is_imageset;
 use crate::assume::{Fact, facts};
 use crate::error::{Error, Result};
 use crate::expr::{Compound, Expr, Node};
-use crate::set_node::is_finiteset;
 use crate::set_node::set_kind;
 
 /// `Context` methods of this module (an extension trait: inherent
@@ -47,7 +46,23 @@ impl FancysetsImageIntersectionContextInternal for crate::Context {
                 gm = Some(m.clone());
             }
             if let Some(gm) = gm {
-                let eq = self.sub(&f, &gm)?;
+                let mut eq = self.sub(&f, &gm)?;
+                let free = self.free_symbols(&eq);
+                if free.iter().any(|v| *v != n && *v != m) {
+                    return Ok(None);
+                }
+                // An imaginary unit in all terms is a common factor. In some
+                // of them, it makes two equations of this one, which the
+                // solver does not see.
+                let i = self.imaginary_unit();
+                let has_i =
+                    |e: &Expr| crate::traverse::post_order(std::slice::from_ref(e)).contains(&i);
+                if has_i(&eq) {
+                    eq = self.expand_(&self.div(&eq, &i)?);
+                    if has_i(&eq) {
+                        return Ok(None);
+                    }
+                }
                 let syms = [n.clone(), m.clone()];
                 let t = self.int_symbol("t")?;
                 let solns =
@@ -72,10 +87,7 @@ impl FancysetsImageIntersectionContextInternal for crate::Context {
                     let soln = &solns[0][0];
                     let fs = self.free_symbols(soln);
                     if fs.len() != 1 {
-                        return Err(Error::InvalidArgument(format!(
-                            "not enough values to unpack (expected 1, got {})",
-                            fs.len()
-                        )));
+                        return Ok(None);
                     }
                     let t = fs.into_iter().next().expect("one symbol");
                     let e = self.expand_(&self.subs(&f, &n, &self.subs(soln, &t, &n)?)?);
@@ -90,6 +102,13 @@ impl FancysetsImageIntersectionContextInternal for crate::Context {
             }
         }
         if self.is_reals(other) {
+            // The rule splits f(n) for a real n.
+            if !self.base_is_real(&base_set)? {
+                return Ok(None);
+            }
+            if let Some(real) = self.real_values(&f, &n, &base_set)? {
+                return Ok(Some(real));
+            }
             let name = match n.node() {
                 Node::Symbol(s) => s.name().to_string(),
                 _ => "n".into(),
@@ -98,11 +117,14 @@ impl FancysetsImageIntersectionContextInternal for crate::Context {
             let f_ = self.subs(&f, &n, &n_)?;
             let (re, im) = self.as_real_imag_pub(&f_)?;
             let im = self.expand_complex_pub(&im);
+            // Not what the name of the parameter may assume: the base set
+            // says which values it takes.
+            let im_zero = facts(&im).zero();
             let re = self.subs(&re, &n_, &n)?;
             let im = self.subs(&im, &n_, &n)?;
             let ifree = self.free_symbols(&im);
             let lam = self.lambda1(&n, &re)?;
-            match facts(&im).zero() {
+            match im_zero {
                 Some(true) => {}
                 Some(false) => return Ok(Some(self.empty_set())),
                 None => {
@@ -120,58 +142,7 @@ impl FancysetsImageIntersectionContextInternal for crate::Context {
             return self.imageset(&lam, vec![base_set]).map(Some);
         }
         if matches!(set_kind(other), Some(Compound::Interval)) {
-            let iv = self.iv(other).expect("interval");
-            let (inf, sup) = (self.set_inf(other)?, self.set_sup(other)?);
-            let real = facts(&f).real() == Some(true);
-            let inv = |y: &Expr| {
-                if real {
-                    crate::ext::solve::invert_real(self, &f, y, &n)
-                } else {
-                    crate::ext::solve::invert_complex(self, &f, y, &n, &self.complexes())
-                }
-            };
-            let (g1, h1) = inv(&inf)?;
-            let (g2, h2) = inv(&sup)?;
-            if is_finiteset(&h1) && is_finiteset(&h2) {
-                let mut new_inf = None;
-                let mut new_sup = None;
-                if g1 == n && self.elements(&h1).len() == 1 {
-                    new_inf = Some(self.elements(&h1)[0].clone());
-                }
-                if g2 == n && self.elements(&h2).len() == 1 {
-                    new_sup = Some(self.elements(&h2)[0].clone());
-                }
-                let (Some(mut new_inf), Some(mut new_sup)) = (new_inf, new_sup) else {
-                    return Ok(None);
-                };
-                let (mut lo, mut ro) = (iv.lo, iv.ro);
-                let mut range_set = self.empty_set();
-                if facts(&new_sup).real() == Some(true) && facts(&new_inf).real() == Some(true) {
-                    let gt = self.relational(Compound::StrictGreaterThan, &new_inf, &new_sup)?;
-                    if self.rel_truth(&gt)? {
-                        std::mem::swap(&mut new_inf, &mut new_sup);
-                        std::mem::swap(&mut lo, &mut ro);
-                    }
-                    let ni = self.interval(&new_inf, &new_sup, lo, ro)?;
-                    range_set = self.intersect2(&base_set, &ni)?;
-                } else if self.set_is_subset(other, &self.reals())? == Some(true) {
-                    let solutions = crate::ext::solve::solveset(self, &f, &n, &self.reals())?;
-                    range_set = self.intersect2(&solutions, other)?;
-                }
-                if set_kind(&range_set) == Some(Compound::EmptySet) {
-                    return Ok(Some(self.empty_set()));
-                }
-                if set_kind(&range_set) == Some(Compound::Range) {
-                    let size = self.range_size(&range_set)?;
-                    if !matches!(size.node(), Node::Special(crate::expr::Special::Infinity)) {
-                        let items = self.set_elements(&range_set)?;
-                        range_set = self.finite_set(items, true)?;
-                    }
-                }
-                let l = self.lambda1(&n, &f)?;
-                return self.imageset(&l, vec![range_set]).map(Some);
-            }
-            return Ok(None);
+            return self.image_in_interval(s, other);
         }
         Ok(None)
     }

@@ -3,7 +3,8 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 
-use crate::error::Result;
+use crate::assume::{Fact, facts};
+use crate::error::{Error, Result};
 use crate::expr::{Compound, Expr, Node};
 use crate::hash::ExprMap;
 
@@ -95,6 +96,25 @@ impl FancysetsImageContainsContextInternal for crate::Context {
         let Some(solnset) = solnset else {
             return Ok(None);
         };
-        Ok(self.set_is_empty(&solnset)?.map(|e| self.boolean(!e)))
+        let mut empty = self.set_is_empty(&solnset)?;
+        if empty == Some(true)
+            && let ([equation], [v], [domain]) = (&equations[..], &vars[..], &domains[..])
+            && self.base_is_real(domain)?
+        {
+            // Over a real domain, `solveset` finds only solutions for which
+            // both sides are real, but sqrt(-12) belongs to the image of the
+            // integers under sqrt.
+            let real = self.dummy(None, &[(Fact::Real, true)], None)?;
+            let side = self.subs(&equation.args()[0], v, &real)?;
+            if facts(&side).real() != Some(true) {
+                let all = match crate::ext::solve::solveset(self, equation, v, &self.complexes()) {
+                    Ok(all) => all,
+                    Err(Error::NotImplemented(_) | Error::InvalidArgument(_)) => return Ok(None),
+                    Err(e) => return Err(e),
+                };
+                empty = self.set_is_empty(&self.intersect2(&all, domain)?)?;
+            }
+        }
+        Ok(empty.map(|e| self.boolean(!e)))
     }
 }

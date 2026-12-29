@@ -10,6 +10,7 @@ use crate::prelude::*;
 pub mod complex_region;
 pub mod image_contains;
 pub mod image_intersection;
+pub(crate) mod image_interval;
 pub mod imageset;
 pub mod normalize_theta;
 pub mod set_function;

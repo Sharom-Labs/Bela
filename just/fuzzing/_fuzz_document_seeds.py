@@ -736,6 +736,12 @@ def subsystem_cases(stem):
     elif stem == "hyperexpand-exponential-integral-is-complex-for-negative-arguments":
         expanded = ST("hyperexpand", E("hyper((1, 1), (2, 2), x)"))
         yield call("Basic.subs", expanded, x, -1)
+    elif stem == "images-of-integers-in-half-lines":
+        yield call(
+            "Intersection",
+            E("ImageSet(Lambda(x, 3*x), S.Integers)"),
+            E("Interval.open(0, oo)"),
+        )
     elif stem == "images-of-sets-without-a-simpler-form":
         yield call("imageset", x, E("sqrt(x)"), E("Interval(-1, 4)"))
     elif stem == "monotonic-functions-with-a-flat-point":

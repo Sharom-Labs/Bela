@@ -125,6 +125,7 @@ and leave existing names and legacy anchors unchanged.
 - <a id="hyperbolic-functions-of-acoth-on-its-cut"></a>[Hyperbolic functions of acoth have the wrong sign on its cut](known-differences/hyperbolic-functions-of-acoth-on-its-cut.md)
 - <a id="hyperexpand-exponential-integral-is-complex-for-negative-arguments"></a>[hyperexpand gives a real series a complex value for negative arguments](known-differences/hyperexpand-exponential-integral-is-complex-for-negative-arguments.md)
 - <a id="hypergeometric-binomial-primitive-uses-wrong-sheet"></a>[Branch selection in a hypergeometric binomial primitive](known-differences/hypergeometric-binomial-primitive-uses-wrong-sheet.md)
+- <a id="images-of-integers-in-half-lines"></a>[Images of integers in half-lines and among real numbers](known-differences/images-of-integers-in-half-lines.md)
 - <a id="images-of-sets-without-a-simpler-form"></a>[Images of sets without a simpler form](known-differences/images-of-sets-without-a-simpler-form.md)
 - <a id="indefinite-binomial-powers-use-the-wrong-real-sheet"></a>[Real-axis branch selection for indefinite binomial powers](known-differences/indefinite-binomial-powers-use-the-wrong-real-sheet.md)
 - <a id="inequalities-drop-real-roots-they-cannot-decide"></a>[Inequalities drop the critical points they can't decide](known-differences/inequalities-drop-real-roots-they-cannot-decide.md)
