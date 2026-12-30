@@ -8,8 +8,8 @@
 //! Hashes decide the order of arguments, which must not differ between runs,
 //! so an automatic dummy hashes by its distance from the starting point.
 
-use std::hash::{BuildHasher, Hasher};
-use std::sync::RwLock;
+use std::hash::BuildHasher;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use crate::hash::mix;
 use crate::number::{Integer, Number};
@@ -17,76 +17,108 @@ use crate::number::{Integer, Number};
 /// How many numbers after a starting point count as automatic.
 const WINDOW: u64 = u32::MAX as u64;
 
-/// The starting points of this process, the current one last. The others are
-/// those of the processes it was forked from: their dummies are still alive
-/// here, and keep the hashes that they had.
-static STARTS: RwLock<Vec<u64>> = RwLock::new(Vec::new());
+/// How many starting points are remembered.
+const REMEMBERED: usize = 64;
 
-/// A random starting point whose window overlaps none of `starts`.
-fn new_start(starts: &[u64]) -> u64 {
+/// The starting points of this process, in order, up to the first 0. All but
+/// the last are those of the processes it was forked from: their dummies are
+/// still alive here, and keep the hashes that they had. Entries never change
+/// once they are set.
+///
+/// There is no lock: the child of a fork would wait forever for one that
+/// another thread of its parent held.
+static STARTS: [AtomicU64; REMEMBERED] = [const { AtomicU64::new(0) }; REMEMBERED];
+
+/// The starting point in use, or 0 before the first dummy.
+static CURRENT: AtomicU64 = AtomicU64::new(0);
+
+fn starts() -> impl Iterator<Item = u64> + Clone {
+    let all = STARTS.iter().map(|start| start.load(Ordering::Acquire));
+    all.take_while(|start| *start != 0)
+}
+
+/// Enter `start` in the first free place. When there is none (after so many
+/// forks inside each other), it stays out from the beginning, and its dummies
+/// hash like those with a number of their own.
+fn remember(start: u64) {
+    for place in &STARTS {
+        let set = place.compare_exchange(0, start, Ordering::AcqRel, Ordering::Acquire);
+        if set.is_ok() {
+            return;
+        }
+    }
+}
+
+/// A starting point drawn from `seed`, the time, and the process, whose
+/// window overlaps none of `starts`.
+fn new_start(seed: u64, starts: impl Iterator<Item = u64> + Clone) -> u64 {
     let time = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_nanos() as u64);
-    // The seed of the standard hasher comes from the system, but a forked
-    // child inherits it, so its process number and the time go in too.
     #[cfg(unix)]
     let process = u64::from(std::process::id());
     #[cfg(not(unix))]
     let process = 0;
-    let mut hasher = std::collections::hash_map::RandomState::new().build_hasher();
-    hasher.write_u64(time);
-    hasher.write_u64(process);
-    let mut random = hasher.finish();
+    let mut random = mix(mix(seed, time), process);
     loop {
         // Above the numbers that older releases and SymPy give out.
         let start = (1 << 32) + (random >> 2) / 4 * 3;
-        if starts.iter().all(|s| s.abs_diff(start) > 2 * WINDOW) {
+        if starts.clone().all(|s| s.abs_diff(start) > 2 * WINDOW) {
             return start;
         }
         random = mix(random, time);
     }
 }
 
-fn with_starts<R>(f: impl Fn(&[u64]) -> R) -> R {
-    {
-        let starts = STARTS.read().unwrap_or_else(|e| e.into_inner());
-        if !starts.is_empty() {
-            return f(&starts);
-        }
+/// The starting point in use, chosen by the first thread that asks.
+#[inline]
+fn current_start() -> u64 {
+    match CURRENT.load(Ordering::Acquire) {
+        0 => first_start(),
+        start => start,
     }
-    let mut starts = STARTS.write().unwrap_or_else(|e| e.into_inner());
-    if starts.is_empty() {
-        starts.push(new_start(&[]));
-    }
-    f(&starts)
+}
+
+#[cold]
+fn first_start() -> u64 {
+    // The seed of the standard hasher comes from the system.
+    let seed = std::collections::hash_map::RandomState::new().hash_one(0);
+    let mine = new_start(seed, std::iter::empty());
+    // Several threads may come here: the first one's is everybody's.
+    let first = STARTS[0]
+        .compare_exchange(0, mine, Ordering::AcqRel, Ordering::Acquire)
+        .map_or_else(|theirs| theirs, |_| mine);
+    let set = CURRENT.compare_exchange(0, first, Ordering::AcqRel, Ordering::Acquire);
+    set.map_or_else(|theirs| theirs, |_| first)
 }
 
 /// The `dummy_index` of the dummy numbered `count` automatically.
 pub(crate) fn auto_dummy_index(count: u64) -> u64 {
-    with_starts(|starts| starts[starts.len() - 1]) + count
+    current_start() + count
 }
 
 /// Number the following dummies from a new random point: called in the child
 /// of a fork, which would otherwise give out the numbers that its parent and
 /// its siblings do.
 pub(crate) fn restart_dummy_numbers() {
-    let mut starts = STARTS.write().unwrap_or_else(|e| e.into_inner());
-    let start = new_start(&starts);
-    starts.push(start);
+    // The parent's random point is seed enough, and nothing is asked of the
+    // system, which may take a lock.
+    let start = new_start(current_start(), starts());
+    remember(start);
+    CURRENT.store(start, Ordering::Release);
 }
 
 /// The hash of a `dummy_index`.
 pub(super) fn dummy_index_hash(index: &Integer) -> u64 {
+    // A number is hashed by the same rule before and after the first dummy.
+    current_start();
     let automatic = index
         .to_i64()
         .and_then(|i| u64::try_from(i).ok())
         .and_then(|i| {
-            with_starts(|starts| {
-                let of = |&start: &u64| i.checked_sub(start).filter(|&count| count <= WINDOW);
-                starts
-                    .iter()
-                    .enumerate()
-                    .find_map(|(fork, start)| of(start).map(|count| (fork as u64, count)))
+            starts().enumerate().find_map(|(fork, start)| {
+                let count = i.checked_sub(start).filter(|count| *count <= WINDOW)?;
+                Some((fork as u64, count))
             })
         });
     match automatic {
@@ -111,9 +143,9 @@ mod tests {
 
     #[test]
     fn starting_points_are_large_random_and_apart() {
-        let mut starts = Vec::new();
+        let mut starts: Vec<u64> = Vec::new();
         for _ in 0..100 {
-            let start = new_start(&starts);
+            let start = new_start(starts.len() as u64, starts.iter().copied());
             assert!((1 << 32..1 << 62).contains(&start));
             starts.push(start);
         }
