@@ -66,3 +66,13 @@ fn a_line_and_its_digits() {
     assert_eq!(t.split_digits(), "");
     assert_eq!(t, Text(vec![plain("ab")]));
 }
+
+#[test]
+fn an_excerpt_is_the_whole_text_unless_it_is_long() {
+    let c = Context::new();
+    let [x, y] = ["x", "y"].map(|s| c.symbol(s));
+    let small = nested(&c, &x, &y, 4);
+    assert_eq!(Excerpt(&small).to_string(), to_str(&small));
+    let deep = Excerpt(&nested(&c, &x, &y, 80)).to_string();
+    assert!(deep.ends_with("...") && deep.len() < 100 * EXCERPT);
+}

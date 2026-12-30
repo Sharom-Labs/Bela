@@ -7,6 +7,7 @@ use crate::error::{Error, Result};
 use crate::expr::{Compound, Context, Expr, Func, Node, Special};
 use crate::number::{Integer, Number};
 use crate::order::sympy_args;
+use crate::per_node::PerNode;
 use crate::traverse::post_order;
 
 /// The Python exception class an [`Error`] stands for, for SymPy's
@@ -598,14 +599,23 @@ impl Context {
     }
 
     pub fn is_polynomial(&self, e: &Expr, x: &Expr) -> bool {
-        match e.node() {
+        self.has_polynomial_parts(e, x, &mut PerNode::default())
+    }
+
+    fn has_polynomial_parts(&self, e: &Expr, x: &Expr, known: &mut PerNode<()>) -> bool {
+        if !e.args().is_empty() && known.get(e).is_some() {
+            return true;
+        }
+        let holds = match e.node() {
             Node::Number(_) | Node::Symbol(_) | Node::Special(_) => true,
-            Node::Add(_) | Node::Mul(_) => sympy_args(e).iter().all(|a| self.is_polynomial(a, x)),
+            Node::Add(_) | Node::Mul(_) => sympy_args(e)
+                .iter()
+                .all(|a| self.has_polynomial_parts(a, x, known)),
             Node::Pow([b, ex]) => {
                 if has(ex, x) {
                     false
                 } else if has(b, x) {
-                    self.is_polynomial(b, x)
+                    self.has_polynomial_parts(b, x, known)
                         && is_integer_lit(ex)
                         && !ex.as_number().is_some_and(|n| n.is_negative())
                 } else {
@@ -614,7 +624,12 @@ impl Context {
             }
             Node::Func(Func::Exp, a) => !has(&a[0], x),
             _ => e == x || !self.has_free(e, x),
+        };
+        // The first one that isn't ends the walk.
+        if holds {
+            known.keep(e, &());
         }
+        holds
     }
 }
 

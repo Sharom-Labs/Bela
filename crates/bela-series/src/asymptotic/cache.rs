@@ -92,6 +92,7 @@ pub(crate) fn memo(mut key: Key, f: impl FnOnce() -> Result<Val>) -> Result<Val>
 /// Empty the memo (SymPy's `clear_cache` for these functions).
 pub fn clear_cache() {
     MEMO.with(|m| m.borrow_mut().clear());
+    super::auxiliary::clear();
     crate::build::clear_memos();
 }
 

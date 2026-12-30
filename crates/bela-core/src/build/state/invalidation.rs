@@ -27,6 +27,7 @@ pub fn clear_memos() {
 pub(crate) fn clear_thread_memos() {
     crate::pure::clear();
     pow::clear_memo();
+    crate::display::text::clear_memo();
     assoc_memo::clear();
     ctor_memo::clear();
     crate::ext::lifecycle::clear_thread_memos();

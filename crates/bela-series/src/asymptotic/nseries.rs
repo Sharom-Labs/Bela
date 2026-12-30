@@ -3,6 +3,7 @@
 //! `elementary.rs`).
 #[allow(unused_imports)]
 use crate::prelude::*;
+use bela_core::display::text::Excerpt;
 
 use super::leading::Logx;
 use super::order::order_expr;
@@ -325,7 +326,8 @@ impl AsymptoticNseriesContext for crate::Context {
 
         // From here on x0 = 0 and dir = '+'.
         if (positive(&x).is_none() && negative(&x).is_none()) || !is_symbol(&x) {
-            let xpos = self.new_dummy(Some("x"), &[(crate::assume::Fact::Positive, true)]);
+            let positive = [(crate::assume::Fact::Positive, true)];
+            let xpos = super::auxiliary::auxiliary(self, Some("x"), &positive, &[e, &x]);
             let s = self.subs1(e, &x, &xpos)?;
             let rv = self.asymptotic_series(&s, Some(&xpos), x0, n, "+", logx, &cdir)?;
             return self.subs1(&rv, &xpos, &x);
@@ -384,7 +386,10 @@ impl AsymptoticNseriesContext for crate::Context {
                     }
                 }
                 if !found {
-                    return Err(value_err(format!("Could not calculate {n} terms for {e}")));
+                    return Err(value_err(format!(
+                        "Could not calculate {n} terms for {}",
+                        Excerpt(e)
+                    )));
                 }
                 s1 = self.add_r(vec![
                     s1,
@@ -508,7 +513,7 @@ impl AsymptoticNseriesContext for crate::Context {
                 Err(Error::Pole(message))
                     if message == format!("Cannot expand {local} around 0") =>
                 {
-                    Err(pole(format!("Cannot expand {e} around 0")))
+                    Err(pole(format!("Cannot expand {} around 0", Excerpt(e))))
                 }
                 result => result,
             };

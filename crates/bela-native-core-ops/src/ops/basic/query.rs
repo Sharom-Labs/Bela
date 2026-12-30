@@ -48,7 +48,12 @@ pub static FIND: Op = Op::method(
     ],
     Ty::Any,
     find,
-);
+)
+.source_documentation(Some(
+    "Find all subexpressions matching a query.\n\n\
+     A callable query is asked once for each distinct subexpression, however \
+     often it occurs.",
+));
 
 pub static COUNT: Op = Op::method(
     "Basic.count",
@@ -57,7 +62,12 @@ pub static COUNT: Op = Op::method(
     &[SELF, pos("query", Ty::Any)],
     Ty::Int,
     count,
-);
+)
+.source_documentation(Some(
+    "Count the number of matching subexpressions.\n\n\
+     Every occurrence counts. A callable query is asked once for each \
+     distinct subexpression, however often it occurs.",
+));
 
 pub static MATCH: Op = Op::method(
     "Basic.match",

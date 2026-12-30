@@ -86,10 +86,56 @@ def test_inverse():
         assert s.Matrix([[1, e], [0, 1]]).inv() == s.Matrix([[1, -e], [0, 1]])
 
 
+@pytest.mark.parametrize(
+    ("operation", "depth", "expected"),
+    [
+        (s.trigsimp, 6, lambda e: e),
+        (s.simplify, 5, lambda e: e),
+        (lambda e: s.limit(e, x, 0), 4, lambda e: e.subs(x, 0)),
+        (lambda e: s.solve(e * z - 1, z)[0], 5, lambda e: 1 / e),
+        (
+            lambda e: s.series(e, x, 0, 2).removeO(),
+            4,
+            lambda e: e.subs(x, 0) + x * e.diff(x).subs(x, 0),
+        ),
+    ],
+    ids=["trigsimp", "simplify", "limit", "solve", "series"],
+)
+def test_algorithms_keep_the_value(operation, depth, expected):
+    """These rewrite each level. The work must not multiply with each one."""
+    e = nested(depth, step=lambda e: s.sin(e) * s.cos(e + y) + 1)
+    point = {x: s.Rational(1, 3), y: s.Rational(2, 7)}
+    difference = operation(e) - expected(e)
+    assert abs(difference.evalf(30, subs=point)) < 1e-20
+
+
+@pytest.mark.parametrize(
+    ("f", "expected"),
+    [
+        # With and without a term in x, whose limits have different forms.
+        (s.sinh(y + x), (s.exp(2 * y) - 1) * s.exp(-y) / 2),
+        (s.sinh(y + x**2), s.exp(y) / 2 - s.exp(-y) / 2),
+        (s.exp(y + x**2) - s.exp(-y), s.exp(y) - s.exp(-y)),
+    ],
+)
+def test_limit_of_an_entire_function_keeps_its_form(f, expected):
+    assert s.limit(f, x, 0) == expected
+
+
 def test_replace_calls_a_function_for_every_occurrence():
     seen = []
     nested(3).replace(lambda e: e == x, lambda e: seen.append(e) or e)
     assert len(seen) == 8
+
+
+def test_count_with_a_function_counts_every_occurrence():
+    """The function is asked once for each distinct part."""
+    for depth in (3, DEEP):
+        asked = []
+        e = nested(depth)
+        assert e.count(lambda a: asked.append(a) or a == x) == 2**depth
+        assert len(asked) == len(set(asked))
+        assert e.find(lambda a: a == x) == {x}
 
 
 @pytest.mark.parametrize("depth", [3, 12])

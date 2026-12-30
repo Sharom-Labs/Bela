@@ -1,6 +1,7 @@
 use super::*;
 #[allow(unused_imports)]
 use crate::prelude::*;
+use bela_core::display::text::Excerpt;
 
 /// An unresolved, varying Min/Max may switch branches at the Taylor centre.
 /// Its symbolic derivative at the tie uses Heaviside(0), not a punctured jet.
@@ -258,7 +259,7 @@ impl AsymptoticNseriesFunctionsContextInternal for crate::Context {
                 .any(|t| matches!(t.node(), Node::Compound(Compound::TupleArg, _)))
             {
                 // A parameter list has no series of its own.
-                return Err(pole(format!("Cannot expand {e} around 0")));
+                return Err(pole(format!("Cannot expand {} around 0", Excerpt(e))));
             }
             let a = args
                 .iter()
@@ -314,7 +315,7 @@ impl AsymptoticNseriesFunctionsContextInternal for crate::Context {
                 }
                 let term = self.subs1(&ex, x, &self.zero())?;
                 if has_infinite_part(self, &term) || is_nan(&term) {
-                    return Err(pole(format!("Cannot expand {e} around 0")));
+                    return Err(pole(format!("Cannot expand {} around 0", Excerpt(e))));
                 }
                 let regular_point = finite(&term) == Some(true);
                 if regular_point
@@ -349,7 +350,7 @@ impl AsymptoticNseriesFunctionsContextInternal for crate::Context {
                         subs = self.asymptotic_limit(&ee, &xi, &self.zero(), "+")?;
                     }
                     if has_infinite_part(self, &subs) {
-                        return Err(pole(format!("Cannot expand {e} around 0")));
+                        return Err(pole(format!("Cannot expand {} around 0", Excerpt(e))));
                     }
                     // subs*x**i/fact and series += term use the operand's
                     // arithmetic (notably AccumBounds), not bare constructors.
@@ -357,7 +358,7 @@ impl AsymptoticNseriesFunctionsContextInternal for crate::Context {
                     let term = self.py_div(&term, &fact)?;
                     let term = self.expand_r(&term)?;
                     if has_infinite_part(self, &term) {
-                        return Err(pole(format!("Cannot expand {e} around 0")));
+                        return Err(pole(format!("Cannot expand {} around 0", Excerpt(e))));
                     }
                     series = self.py_add(&series, &term)?;
                 }

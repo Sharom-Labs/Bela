@@ -3,6 +3,7 @@
 //! hyperbolic functions and their inverses, `Abs`, `sign` and `arg`.
 #[allow(unused_imports)]
 use crate::prelude::*;
+use bela_core::display::text::Excerpt;
 
 use std::sync::Mutex;
 
@@ -434,7 +435,7 @@ impl AsymptoticElementaryContextInternal for crate::Context {
                 }
                 let a0 = self.subs1(&a, x, &self.zero())?;
                 if has_special(&a0, Special::NaN) || has_special(&a0, Special::ComplexInfinity) {
-                    return Err(pole(format!("Cannot expand {e} around 0")));
+                    return Err(pole(format!("Cannot expand {} around 0", Excerpt(e))));
                 }
                 self.asymptotic_function_eval_nseries(e, x, n, logx)
             }
@@ -652,7 +653,7 @@ impl AsymptoticElementaryContextInternal for crate::Context {
             return Ok(e.clone());
         }
         if infinite(&arg0) == Some(true) {
-            return Err(pole(format!("Cannot expand {e} around 0")));
+            return Err(pole(format!("Cannot expand {} around 0", Excerpt(e))));
         }
         if sympy_args(&arg0).iter().any(|a| is_func(a, Func::Sign)) {
             return Ok(e.clone());

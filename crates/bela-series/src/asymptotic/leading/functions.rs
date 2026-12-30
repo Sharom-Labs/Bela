@@ -1,6 +1,7 @@
 use super::*;
 #[allow(unused_imports)]
 use crate::prelude::*;
+use bela_core::display::text::Excerpt;
 
 /// `Context` methods of this module (an extension trait: inherent
 /// methods cannot be added to the kernel's type from this crate).
@@ -54,7 +55,7 @@ impl AsymptoticLeadingFunctionsContextInternal for crate::Context {
                 if infinite(&arg0) == Some(false) {
                     return self.exp_(&arg0);
                 }
-                Err(pole(format!("Cannot expand {e} around 0")))
+                Err(pole(format!("Cannot expand {} around 0", Excerpt(e))))
             }
             Log => self.log_eval_as_leading_term(arg, x, logx, cdir),
             Sin | Cos | Tan | Cot | Sec | Csc => self.trig_leading_term(e, f, arg, x, cdir),
@@ -109,7 +110,7 @@ impl AsymptoticLeadingFunctionsContextInternal for crate::Context {
                 } else if negative(&z) == Some(true) {
                     Ok(self.special(Special::Pi))
                 } else {
-                    Err(pole(format!("Cannot expand {e} around 0")))
+                    Err(pole(format!("Cannot expand {} around 0", Excerpt(e))))
                 }
             }
             // Classes with methods of their own that bela doesn't port

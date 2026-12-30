@@ -12,6 +12,7 @@ use crate::expr::{Context, Expr, Node};
 use crate::hash::ExprMap;
 use crate::number::{Integer, Number};
 use crate::order::sympy_args;
+use crate::per_node::PerNode;
 
 /// `Factors`: a product as `base -> integer exponent`, in insertion order.
 #[derive(Clone, Debug, Default)]
@@ -279,6 +280,13 @@ pub(crate) trait FactorContextInternal {
     ) -> Expr;
     /// `gcd_terms(e, isprimitive, clear, fraction)` for any expression.
     fn gcd_terms_any(&self, e: &Expr, isprimitive: bool, clear: bool, fraction: bool) -> Expr;
+    /// [`Self::gcd_terms_any`] with the subexpressions done so far.
+    fn gcd_terms_any_in(
+        &self,
+        e: &Expr,
+        options: (bool, bool, bool),
+        known: &mut PerNode<Expr>,
+    ) -> Expr;
     fn factor_terms_rec(&self, e: &Expr, o: FtOpts, memo: &mut crate::hash::ExprMap<Expr>) -> Expr;
     fn factor_terms_guarded(
         &self,
@@ -556,13 +564,28 @@ impl FactorContextInternal for crate::Context {
         self.keep_coeff_with(&coeff.expr(self), &rest, clear, false)
     }
     fn gcd_terms_any(&self, e: &Expr, isprimitive: bool, clear: bool, fraction: bool) -> Expr {
-        let rec = |a: &Expr| self.gcd_terms_any(a, isprimitive, clear, fraction);
-        match e.node() {
+        self.gcd_terms_any_in(e, (isprimitive, clear, fraction), &mut PerNode::default())
+    }
+    fn gcd_terms_any_in(
+        &self,
+        e: &Expr,
+        options: (bool, bool, bool),
+        known: &mut PerNode<Expr>,
+    ) -> Expr {
+        let (isprimitive, clear, fraction) = options;
+        if e.args().is_empty() {
+            return e.clone();
+        }
+        if let Some(done) = known.get(e) {
+            return done;
+        }
+        let dummies = crate::expr::dummy_count();
+        let mut rec = |a: &Expr| self.gcd_terms_any_in(a, options, known);
+        let result = match e.node() {
             Node::Add(_) => self.gcd_terms_addlike(&sympy_args(e), isprimitive, clear, fraction),
-            _ if e.args().is_empty() => e.clone(),
             Node::Mul(_) => {
                 let (c, rest) = self.as_coeff_mul_rational(e);
-                let args: Vec<Expr> = self.make_mul_args(&rest).iter().map(rec).collect();
+                let args: Vec<Expr> = self.make_mul_args(&rest).iter().map(&mut rec).collect();
                 self.keep_coeff_with(&c.expr(self), &self.mul_(args), clear, false)
             }
             // A Dict keeps its keys (some may be lost otherwise).
@@ -581,7 +604,9 @@ impl FactorContextInternal for crate::Context {
                 let args: Vec<Expr> = e.args().iter().map(rec).collect();
                 self.rebuild(e.node(), args).unwrap_or_else(|_| e.clone())
             }
-        }
+        };
+        known.keep_pure(e, &result, dummies);
+        result
     }
     fn factor_terms_rec(&self, e: &Expr, o: FtOpts, memo: &mut crate::hash::ExprMap<Expr>) -> Expr {
         crate::recursion::nested_or(|| e.clone(), || self.factor_terms_guarded(e, o, memo))

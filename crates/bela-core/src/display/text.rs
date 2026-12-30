@@ -8,6 +8,7 @@
 use super::str::StrPrinter;
 use super::{StrSettings, to_str};
 use crate::expr::{Expr, Node};
+use std::cell::RefCell;
 use std::cmp::Ordering;
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -37,6 +38,22 @@ pub(super) struct LongTexts {
     known: HashMap<(usize, i64, i64), (Expr, String), crate::hash::MixBuildHasher>,
     /// Whether the length of a text was asked for.
     pub(super) measured: bool,
+    /// The digit limit of the texts.
+    digits: usize,
+}
+
+/// More long texts than this aren't kept for the next run.
+const KEPT: usize = 4096;
+
+thread_local! {
+    /// The long texts of the runs so far: the generators of nested
+    /// expressions contain each other.
+    static LONG_TEXTS: RefCell<LongTexts> = RefCell::default();
+}
+
+/// Empty the memo.
+pub(crate) fn clear_memo() {
+    LONG_TEXTS.take();
 }
 
 impl LongTexts {
@@ -94,16 +111,24 @@ pub fn to_text(e: &Expr) -> Text {
         return Text(vec![Part::Plain(to_str(e))]);
     }
     let mut p = StrPrinter::new(StrSettings::default());
-    p.long_texts = Some(LongTexts::default());
+    let digits = super::digits::current_limit();
+    let known = LONG_TEXTS.take();
+    p.long_texts = Some(if known.digits == digits && known.texts.len() < KEPT {
+        known
+    } else {
+        LongTexts {
+            digits,
+            ..LongTexts::default()
+        }
+    });
     let s = p.print_at(e, 0, false);
     let texts = p.long_texts.take().expect("the kept texts");
-    if texts.texts.is_empty() {
-        return Text(vec![Part::Plain(s)]);
-    }
     if texts.measured {
         return Text(vec![Part::Plain(to_str(e))]);
     }
-    texts.parse(&s)
+    let text = texts.parse(&s);
+    LONG_TEXTS.set(texts);
+    text
 }
 
 /// The error of `str(e)`, if printing fails.
@@ -114,6 +139,35 @@ pub fn check_str(e: &Expr) -> crate::Result<()> {
     let mut p = StrPrinter::new(StrSettings::default());
     p.long_texts = Some(LongTexts::default());
     p.print_checked_at(e, 0, false).map(|_| ())
+}
+
+/// `str(e)` for an error message: cut off when it is very long. An algorithm
+/// may raise and catch the error of an expression that can't be written out.
+pub struct Excerpt<'a>(pub &'a Expr);
+
+/// The characters shown of a long text, at least.
+const EXCERPT: usize = 10_000;
+
+impl std::fmt::Display for Excerpt<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let text = to_text(self.0);
+        let mut open = vec![text.0.iter()];
+        let mut shown = 0;
+        while let Some(parts) = open.last_mut() {
+            match parts.next() {
+                Some(_) if shown > EXCERPT => return f.write_str("..."),
+                Some(Part::Plain(s)) => {
+                    shown += s.len();
+                    f.write_str(s)?;
+                }
+                Some(Part::Shared(t)) => open.push(t.0.iter()),
+                None => {
+                    open.pop();
+                }
+            }
+        }
+        Ok(())
+    }
 }
 
 impl Text {

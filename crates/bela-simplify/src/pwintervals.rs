@@ -14,6 +14,7 @@ use crate::error_text::filldedent;
 use crate::expr::{Compound, Expr, Func, Node, Special};
 use crate::hash::ExprMap;
 use crate::order::{ordered, sympy_args};
+use crate::per_node::PerNode;
 use crate::settings::SimplifyOpts;
 use crate::traverse::post_order;
 
@@ -578,6 +579,12 @@ pub(crate) trait PwintervalsContextInternal {
     /// SymPy's `e.xreplace(rule)`: a node is rebuilt (and evaluated) when
     /// any argument matched the rule, even by an equal value.
     fn xreplace_rebuild(&self, e: &Expr, rule: &ExprMap<Expr>) -> Result<(Expr, bool)>;
+    fn xreplace_rebuild_in(
+        &self,
+        e: &Expr,
+        rule: &ExprMap<Expr>,
+        known: &mut PerNode<(Expr, bool)>,
+    ) -> Result<(Expr, bool)>;
     /// `_solve_relational(r)` of `_intervals`: `None` when it fails.
     fn pw_solve_relational(&self, r: &Expr, sym: &Expr) -> Result<Option<Expr>>;
     /// `c.subs(x, a) == True`.
@@ -598,6 +605,14 @@ impl PwintervalsContextInternal for crate::Context {
             .collect()
     }
     fn xreplace_rebuild(&self, e: &Expr, rule: &ExprMap<Expr>) -> Result<(Expr, bool)> {
+        self.xreplace_rebuild_in(e, rule, &mut PerNode::default())
+    }
+    fn xreplace_rebuild_in(
+        &self,
+        e: &Expr,
+        rule: &ExprMap<Expr>,
+        known: &mut PerNode<(Expr, bool)>,
+    ) -> Result<(Expr, bool)> {
         if let Some(v) = rule.get(e) {
             return Ok((v.clone(), true));
         }
@@ -605,21 +620,30 @@ impl PwintervalsContextInternal for crate::Context {
         if args.is_empty() || rule.is_empty() {
             return Ok((e.clone(), false));
         }
+        if let Some(done) = known.get(e) {
+            return Ok(done);
+        }
         let mut changed = false;
         let mut new = vec![];
         for a in sympy_args(e) {
-            let (b, c) = self.xreplace_rebuild(&a, rule)?;
+            let (b, c) = self.xreplace_rebuild_in(&a, rule, known)?;
             changed |= c;
             new.push(b);
         }
         if !changed {
-            return Ok((e.clone(), false));
+            let same = (e.clone(), false);
+            known.keep(e, &same);
+            return Ok(same);
         }
         let r = self.rebuild(e.node(), new)?;
         if let Some(err) = crate::build::take_deferred_error() {
             return Err(err);
         }
-        Ok((r, true))
+        let changed = (r, true);
+        if !e.has_impure_opaque() {
+            known.keep(e, &changed);
+        }
+        Ok(changed)
     }
     fn pw_solve_relational(&self, r: &Expr, sym: &Expr) -> Result<Option<Expr>> {
         if !self.free_symbols(r).contains(sym) {
