@@ -4,6 +4,14 @@ What changed for users of bela, newest version first. Wrong answers come first
 in each version, with the versions that have them: check there whether a result
 that you already have is affected.
 
+## Unreleased
+
+### Other corrections
+
+- **`nargs`** of `legendre_symbol`, `jacobi_symbol`, `kronecker_symbol`,
+  `divisor_sigma`, and `udivisor_sigma` said one argument. The first three take
+  two, the others one or two.
+
 ## 0.1.3 (2026-12-30)
 
 ### Wrong answers corrected

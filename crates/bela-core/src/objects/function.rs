@@ -527,7 +527,10 @@ impl crate::Func {
             | F::Powm1
             | F::Isign
             | F::Dsign
-            | F::Cmplx => Some(&[2]),
+            | F::Cmplx
+            | F::LegendreSymbol
+            | F::JacobiSymbol
+            | F::KroneckerSymbol => Some(&[2]),
             F::Fma | F::Merge => Some(&[3]),
             // `nargs` isn't set: any number.
             F::NpMinimum | F::NpMaximum | F::FFunction | F::F95Function => None,
@@ -554,7 +557,9 @@ impl crate::Func {
             | F::Genocchi
             | F::DirichletEta
             | F::Stieltjes
-            | F::LambertW => Some(&[1, 2]),
+            | F::LambertW
+            | F::DivisorSigma
+            | F::UdivisorSigma => Some(&[1, 2]),
             F::Min
             | F::Max
             | F::Piecewise
