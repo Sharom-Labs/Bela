@@ -37,6 +37,7 @@ struct Simplification;
 impl Subsystem for Simplification {
     fn clear_thread_memos(&self) {
         super::trigsimp::clear_memo();
+        super::fu::rule_memo::clear_memo();
         super::simplify::clear_memo();
     }
 }

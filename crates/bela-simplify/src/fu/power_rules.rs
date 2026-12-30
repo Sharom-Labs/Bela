@@ -1,3 +1,4 @@
+use super::rule_memo::{Rule, RuleMemoContext};
 use super::*;
 #[allow(unused_imports)]
 use crate::prelude::*;
@@ -54,7 +55,10 @@ impl FuPowerRulesContextInternal for crate::Context {
         max: i64,
         pow: bool,
     ) -> Result<Expr> {
-        self.bu(rv, &mut |rv| self.tr56_node(rv, f, g, h, max, pow))
+        // `g` names the identity: no two of them lead to the same function.
+        self.bu_rule(Rule(g.name(), max, pow), rv, &mut |rv| {
+            self.tr56_node(rv, f, g, h, max, pow)
+        })
     }
     fn tr56_node(
         &self,
@@ -151,26 +155,30 @@ impl FuPowerRulesContextInternal for crate::Context {
         self.tr1516(rv, Func::Cos, Func::Tan, max, pow)
     }
     fn tr1516(&self, rv: &Expr, f: Func, g: Func, max: i64, pow: bool) -> Result<Expr> {
-        self.bu(rv, &mut |rv| {
-            let Node::Pow([b, e]) = rv.node() else {
-                return Ok(rv.clone());
-            };
-            if !is_f(b, f) {
-                return Ok(rv.clone());
-            }
-            if self.mod_(e, &self.fi(2)) == self.one() {
-                // both TR15 and TR16 call TR15 here
-                let up = self.tr15(&self.pow_(b, &self.fa(e, &self.one())), 4, false)?;
-                return Ok(self.div_(&up, b));
-            }
-            let ia = self.div_(&self.one(), rv);
-            // Not below: there the squares are of `f`, not of `1/f`.
-            let a = self.tr56_node(&ia, f, g, &|x| self.fa(&self.one(), x), max, pow)?;
-            Ok(if a != ia { a } else { rv.clone() })
-        })
+        self.bu_rule(
+            Rule(if f == Func::Sin { "TR15" } else { "TR16" }, max, pow),
+            rv,
+            &mut |rv| {
+                let Node::Pow([b, e]) = rv.node() else {
+                    return Ok(rv.clone());
+                };
+                if !is_f(b, f) {
+                    return Ok(rv.clone());
+                }
+                if self.mod_(e, &self.fi(2)) == self.one() {
+                    // both TR15 and TR16 call TR15 here
+                    let up = self.tr15(&self.pow_(b, &self.fa(e, &self.one())), 4, false)?;
+                    return Ok(self.div_(&up, b));
+                }
+                let ia = self.div_(&self.one(), rv);
+                // Not below: there the squares are of `f`, not of `1/f`.
+                let a = self.tr56_node(&ia, f, g, &|x| self.fa(&self.one(), x), max, pow)?;
+                Ok(if a != ia { a } else { rv.clone() })
+            },
+        )
     }
     fn tr111(&self, rv: &Expr) -> Result<Expr> {
-        self.bu(rv, &mut |rv| {
+        self.bu_rule(Rule("TR111", 0, false), rv, &mut |rv| {
             let Node::Pow([b, e]) = rv.node() else {
                 return Ok(rv.clone());
             };
@@ -189,7 +197,7 @@ impl FuPowerRulesContextInternal for crate::Context {
         })
     }
     fn tr22(&self, rv: &Expr, max: i64, pow: bool) -> Result<Expr> {
-        self.bu(rv, &mut |rv| {
+        self.bu_rule(Rule("TR22", max, pow), rv, &mut |rv| {
             let Node::Pow([b, _]) = rv.node() else {
                 return Ok(rv.clone());
             };

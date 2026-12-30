@@ -1,3 +1,4 @@
+use super::rule_memo::{Rule, RuleMemoContext};
 use super::*;
 #[allow(unused_imports)]
 use crate::prelude::*;
@@ -29,7 +30,7 @@ impl FuAngleRulesContextInternal for crate::Context {
             })
         })?;
         let pi = self.special(Special::Pi);
-        self.bu(&rv, &mut |rv| {
+        self.bu_rule(Rule("TR3", 0, false), &rv, &mut |rv| {
             if !is_trig(rv) {
                 return Ok(rv.clone());
             }
@@ -85,7 +86,7 @@ impl FuAngleRulesContextInternal for crate::Context {
         )
     }
     fn tr10(&self, rv: &Expr, first: bool) -> Result<Expr> {
-        self.bu(rv, &mut |rv| {
+        self.bu_rule(Rule("TR10", 0, first), rv, &mut |rv| {
             let Some(f @ (Func::Cos | Func::Sin)) = func_of(rv) else {
                 return Ok(rv.clone());
             };
@@ -123,7 +124,7 @@ impl FuAngleRulesContextInternal for crate::Context {
         })
     }
     fn tr10i(&self, rv: &Expr) -> Result<Expr> {
-        self.bu(rv, &mut |rv| self.tr10i_f(rv))
+        self.bu_rule(Rule("TR10i", 0, false), rv, &mut |rv| self.tr10i_f(rv))
     }
     fn tr10i_f(&self, rv: &Expr) -> Result<Expr> {
         if !is_add(rv) {
@@ -260,7 +261,7 @@ impl FuAngleRulesContextInternal for crate::Context {
         })
     }
     fn tr11_(&self, rv: &Expr) -> Result<Expr> {
-        self.bu(rv, &mut |rv| {
+        self.bu_rule(Rule("_TR11", 0, false), rv, &mut |rv| {
             if !Self::is_expr_node(rv) {
                 return Ok(rv.clone());
             }

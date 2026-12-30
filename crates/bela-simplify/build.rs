@@ -145,6 +145,12 @@ impl VisitMut for Route<'_> {
             );
             return;
         }
+        if name == "bu_rule" {
+            // A remembered result would skip the steps that led to it.
+            call.method = format_ident!("trace_bu");
+            call.args = call.args.iter().skip(1).cloned().collect();
+            return;
+        }
         if name == "futrig_one_memo" {
             call.method = format_ident!("trace_futrig_one");
             return;
@@ -193,7 +199,9 @@ impl Route<'_> {
         }
     }
     fn routed(&self, name: &str) -> bool {
-        name == "futrig_one_memo" || self.names.contains_key(name) || OPAQUE.contains(&name)
+        ["futrig_one_memo", "bu_rule"].contains(&name)
+            || self.names.contains_key(name)
+            || OPAQUE.contains(&name)
     }
 }
 fn context_impl(item: &syn::ItemImpl) -> bool {
