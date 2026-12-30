@@ -30,6 +30,7 @@ mod compound;
 #[cfg(test)]
 pub(crate) mod compound_golden_tests;
 mod context;
+mod dummy_numbers;
 mod func;
 mod special;
 mod symbol;
@@ -37,6 +38,7 @@ mod symbol;
 pub use compound::*;
 pub use context::*;
 pub(crate) use context::{NodeInner, variants_alive};
+pub(crate) use dummy_numbers::{auto_dummy_index, restart_dummy_numbers};
 pub use func::*;
 pub use special::*;
 pub use symbol::*;
