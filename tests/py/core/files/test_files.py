@@ -9,11 +9,9 @@ import zlib
 from pathlib import Path
 
 import pytest
-
 import sympy_bela.sympy as s
-from sympy_bela import from_bytes, to_bytes
-
 from file_examples import DUMMIES, EXAMPLES, ROOTS, ROWS, class_names, describe
+from sympy_bela import from_bytes, to_bytes
 
 x, y, z, n = s.symbols("x y z n")
 f, g, h = s.symbols("f g h", cls=s.Function)
@@ -46,7 +44,9 @@ def test_every_class_has_an_example():
 STORED = HERE.parents[2] / "crates/bela-serialization/tests/files"
 
 
-@pytest.mark.parametrize("path", sorted(STORED.glob("releases/*.txt")), ids=lambda p: p.stem)
+@pytest.mark.parametrize(
+    "path", sorted(STORED.glob("releases/*.txt")), ids=lambda p: p.stem
+)
 def test_files_of_every_release_are_read(path):
     """These files are never changed. A failure means that somebody's files
     can't be read any more, or mean something else."""
@@ -60,7 +60,9 @@ def test_files_of_every_release_are_read(path):
     assert wrong == []
 
 
-@pytest.mark.parametrize("path", sorted(STORED.glob("releases/*.txt")), ids=lambda p: p.stem)
+@pytest.mark.parametrize(
+    "path", sorted(STORED.glob("releases/*.txt")), ids=lambda p: p.stem
+)
 def test_the_roots_of_polynomials_keep_their_numbers(path):
     files = dict(line.split("\t")[:2] for line in path.read_text().splitlines())
     for coefficients, values in ROOTS.items():
@@ -93,13 +95,24 @@ def test_mutable_objects_stay_one_or_two(make, change):
     assert repr(second[0]) == before
 
 
-@pytest.mark.parametrize("make", [set, frozenset, dict.fromkeys], ids=["set", "frozenset", "dict"])
+@pytest.mark.parametrize(
+    "make", [set, frozenset, dict.fromkeys], ids=["set", "frozenset", "dict"]
+)
 def test_numbers_that_bela_tells_apart(make):
-    for value in (make([1.0, s.Integer(1)]), make([s.Integer(0), -0.0]), make([1 + 0j, s.Integer(1), s.Rational(1, 2)])):
+    for value in (
+        make([1.0, s.Integer(1)]),
+        make([s.Integer(0), -0.0]),
+        make([1 + 0j, s.Integer(1), s.Rational(1, 2)]),
+    ):
         again = from_bytes(to_bytes(value))
         assert again == value
         assert sorted(map(repr, again)) == sorted(map(repr, value))
-    for value in (make([True, 1.5]), make([1, s.Rational(1, 2), 0.5]), make([s.true, s.Integer(1)]), make([s.Float(1), 1])):
+    for value in (
+        make([True, 1.5]),
+        make([1, s.Rational(1, 2), 0.5]),
+        make([s.true, s.Integer(1)]),
+        make([s.Float(1), 1]),
+    ):
         assert from_bytes(to_bytes(value)) == value
 
 
@@ -277,7 +290,6 @@ def test_lists_and_matrices_keep_their_identity():
         s.Integral(f(x, y), (y, 0, g(x))).diff(x),
         s.sin(f(g(x))).diff(x, 2),
     ],
-    ids=str,
 )
 def test_derivatives_come_back(e):
     assert describe(from_bytes(to_bytes(e))) == describe(e)
@@ -298,7 +310,6 @@ def test_a_subs_with_an_integral_in_it_is_refused_by_name():
         (x * s.zeta(17), "number in zeta"),
         (x**5000 + 1, "very large result"),
     ],
-    ids=str,
 )
 def test_a_derivative_that_is_refused_says_why(inner, reason):
     with pytest.raises(TypeError, match=reason):
@@ -350,7 +361,6 @@ class MyInt(int):
         s.Dict({x: 1}),
         s.Poly(x**2 + s.sqrt(2), x, extension=True),
     ],
-    ids=str,
 )
 def test_what_a_file_cannot_hold_is_refused(value):
     for held in [value, [value], {"a": (1, value)}]:
