@@ -349,9 +349,21 @@ pub(crate) fn plainer(c: &Context, e: &Expr) -> Result<Expr> {
     with_exponentials(c, &without_polar_arguments(c, e)?)
 }
 
+/// `-r` for `r*exp_polar(I*pi)` with a positive number `r`.
+fn after_half_turn(c: &Context, z: &Expr) -> Result<Option<Expr>> {
+    let half_turn = c.func(
+        Func::ExpPolar,
+        &[c.mul([c.pi(), c.special(Special::ImaginaryUnit)])?],
+    )?;
+    let r = c.xreplace_one(z, &std::iter::once((half_turn, c.one())).collect());
+    let positive = r != *z && c.free_symbols(&r).is_empty() && facts(&r).positive() == Some(true);
+    Ok(if positive { Some(c.neg(&r)?) } else { None })
+}
+
 /// `e` without polar numbers in the inverse functions, which have only their
 /// principal value: a polar argument says nothing more to them than the number
-/// itself.
+/// itself. The polylogarithm has more values, but a negative number is a
+/// half turn away from its cut.
 fn without_polar_arguments(c: &Context, e: &Expr) -> Result<Expr> {
     use Func::{Acos, Acosh, Asin, Asinh, Atan, Atanh};
     let mut map: ExprMap<Expr> = ExprMap::default();
@@ -362,6 +374,11 @@ fn without_polar_arguments(c: &Context, e: &Expr) -> Result<Expr> {
                 let value = c.func(*g, &[plain])?;
                 map.insert(n, value);
             }
+        } else if let Node::Func(Func::Polylog, u) = n.node()
+            && let Some(plain) = after_half_turn(c, &u[1])?
+        {
+            let value = c.func(Func::Polylog, &[u[0].clone(), plain])?;
+            map.insert(n, value);
         }
     }
     Ok(if map.is_empty() {
