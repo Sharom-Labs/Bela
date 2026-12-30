@@ -83,10 +83,12 @@ impl Context {
         let mut stack = vec![(e.clone(), false)];
         while let Some((n, expanded)) = stack.pop() {
             if expanded {
-                order.push(n);
+                if seen.insert(n.clone()) {
+                    order.push(n);
+                }
                 continue;
             }
-            if n.args().is_empty() || known(&n) || !seen.insert(n.clone()) {
+            if n.args().is_empty() || known(&n) || seen.contains(&n) {
                 continue;
             }
             stack.push((n.clone(), true));

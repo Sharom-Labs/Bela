@@ -120,3 +120,31 @@ fn parent_counts_share() {
     assert_eq!(counts[&s], 2);
     assert_eq!(counts[&e], 1);
 }
+
+/// Both are 0 once their variable is replaced, so the outer `Subs` equals its
+/// own point. What is between them still needs the inner one first.
+#[test]
+fn a_node_inside_an_equal_one_is_not_left_out() {
+    let c = Context::new();
+    let (x, y) = (c.symbol("x"), c.symbol("y"));
+    let zero = |v: &Expr| c.intern(Node::Mul([c.zero(), v.clone()].into()));
+    let subs = |v: &Expr, p: &Expr| {
+        let (v, p) = (c.tuple_(vec![v.clone()]), c.tuple_(vec![p.clone()]));
+        let args = [zero(&v.args()[0]), v, p].into();
+        c.intern(Node::Compound(crate::Compound::Subs, args))
+    };
+    let inner = subs(&y, &c.one());
+    let outer = subs(&x, &inner);
+    assert_eq!(inner, outer);
+    let order = post_order(std::slice::from_ref(&outer));
+    for (i, n) in order.iter().enumerate() {
+        assert!(n.args().iter().all(|a| order[..i].contains(a)));
+    }
+    let mut visited = Vec::new();
+    any_post_order(std::slice::from_ref(&outer), |n| {
+        visited.push(n.id());
+        false
+    });
+    assert_eq!(visited, order.iter().map(Expr::id).collect::<Vec<_>>());
+    c.free_symbols(&outer);
+}
