@@ -4,6 +4,15 @@ What changed for users of bela, newest version first. Wrong answers come first
 in each version, with the versions that have them: check there whether a result
 that you already have is affected.
 
+## 0.1.5 (not released yet)
+
+### Faster
+
+- **`trigsimp`** and the functions that use its rules remember what a rule made
+  of a large part, and don't work it out again where the part comes back.
+- Some operations on large expressions with shared parts had become slower in
+  0.1.4, since counting their nodes took longer. They are as fast as before.
+
 ## 0.1.4 (2026-12-30)
 
 ### Wrong answers corrected
