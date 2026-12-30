@@ -24,10 +24,10 @@ that you already have is affected.
   `doit`, `refine`, `Poly`, `linsolve`, and `nsimplify` do the work for each
   distinct part once. Before, they did not finish on expressions that repeat a
   part in every one of 30 or more levels.
-- **`limit`, `series`, `trigsimp`, `simplify`, and `solve`** do much less work
-  twice in such expressions. In our example, a function of itself in each
-  level, 0.1.3 took more than 5 seconds from 4 to 6 levels on. Now they finish 8
-  levels, and `trigsimp` finishes 20.
+- **`limit`, `series`, `trigsimp`, `simplify`, and `solve`** repeat much less
+  work in such expressions. In our example, 0.1.3 needed more than 5 seconds
+  from 4 to 6 levels on. Now `series` takes 4 seconds for 10 levels, `limit`
+  5 seconds for 12, and `trigsimp` 4 seconds for 20.
 - `count_ops`, `count`, and `ordered` are faster on ordinary expressions, too.
 
 ### Changed
