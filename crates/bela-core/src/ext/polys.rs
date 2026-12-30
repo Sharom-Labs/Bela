@@ -423,13 +423,18 @@ pub fn rootsum_has_free_symbols(a: &[Expr]) -> bool {
 
 /// Whether `e` has a free symbol other than `bound`.
 fn has_free_except(e: &Expr, bound: &Expr) -> bool {
-    if e.is_constant() || e == bound {
-        return false;
+    let mut seen = crate::hash::ExprSet::default();
+    let mut stack = vec![e];
+    while let Some(e) = stack.pop() {
+        if e.is_constant() || e == bound || !seen.insert(e.clone()) {
+            continue;
+        }
+        if matches!(e.node(), Node::Symbol(_)) {
+            return true;
+        }
+        stack.extend(e.args());
     }
-    match e.node() {
-        Node::Symbol(_) => true,
-        _ => e.args().iter().any(|a| has_free_except(a, bound)),
-    }
+    false
 }
 
 /// Whether `minimal_polynomial` failed because its argument is not
@@ -464,5 +469,28 @@ pub fn not_an_expr(e: &Expr) -> bool {
 pub(crate) fn clear_installed_caches() {
     if let Some(provider) = POLYS.get() {
         provider.clear_caches();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{Context, Func};
+
+    #[test]
+    fn free_symbols_of_deep_and_shared_bodies() {
+        let c = Context::new();
+        let (x, y) = (c.symbol("x"), c.symbol("y"));
+        let deep = (0..100_000).fold(x.clone(), |e, _| {
+            c.intern(Node::Func(Func::Sin, [e].into()))
+        });
+        assert!(!has_free_except(&deep, &x));
+        assert!(has_free_except(&deep, &y));
+        // 2^200 paths to one symbol.
+        let shared = (0..200).fold(x.clone(), |e, _| {
+            c.intern(Node::Compound(Compound::Tuple, [e.clone(), e].into()))
+        });
+        assert!(!has_free_except(&shared, &x));
+        assert!(has_free_except(&shared, &y));
     }
 }
