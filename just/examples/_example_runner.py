@@ -49,7 +49,7 @@ from contextlib import contextmanager, redirect_stderr, redirect_stdout
 from just.runtime.portable import deadline
 from just.runtime.workspace_tmp import workspace_tempdir
 
-DIALECT = re.compile(r"\bbela\.sympy\b")
+DIALECT = re.compile(r"\bsympy_bela\.sympy\b")
 ADDRESS = re.compile(r"\b0x[0-9a-fA-F]{6,}\b")
 ANSI = re.compile(r"\x1b\[[0-9;]*m")
 
@@ -124,7 +124,7 @@ def _error(exc: BaseException | None) -> dict | None:
     message = PATH.sub("(<file>)", normalise(str(exc)))
     return {
         "type": type(exc).__name__,
-        "message": re.sub(r"\bbela\b", "sympy", message),
+        "message": re.sub(r"\bsympy_bela(\.sympy)?\b", "sympy", message),
     }
 
 
@@ -335,6 +335,18 @@ def run_script(path: Path, engine: str) -> list:
 RUNNERS = {"jupyter": run_jupyter, "marimo": run_marimo, "script": run_script}
 
 
+def check_engine(engine: str) -> None:
+    """Refuse a record made with the other package, or with both: a record
+    of the wrong engine would be compared with itself."""
+    loaded = {
+        name: any(m == name or m.startswith(f"{name}.") for m in sys.modules)
+        for name in ("sympy_bela", "sympy")
+    }
+    if loaded != {name: name == engine for name in loaded}:
+        used = [name for name, there in loaded.items() if there]
+        raise SystemExit(f"a record of {engine} was made with {used or 'neither'}")
+
+
 def run(kind: str, path: Path, engine: str) -> list:
     os.environ["MPLBACKEND"] = "Agg"
     path = Path(path).resolve()
@@ -342,7 +354,9 @@ def run(kind: str, path: Path, engine: str) -> list:
         # A notebook runs in its own directory, as Jupyter and marimo run
         # it (a notebook may read a file next to it).
         os.chdir(path.parent)
-    return RUNNERS[kind](path, engine)
+    record = RUNNERS[kind](path, engine)
+    check_engine(engine)
+    return record
 
 
 def main() -> None:

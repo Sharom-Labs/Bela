@@ -210,7 +210,7 @@ def identity_matters(obj) -> bool:
 
 
 _ADDR = re.compile(r" at 0x[0-9a-fA-F]+")
-_LIB = re.compile(r"\bbela\b")
+_LIB = re.compile(r"\bsympy_bela(\.sympy)?\b")
 
 
 def _default_repr(value) -> str:

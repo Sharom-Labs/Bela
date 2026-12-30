@@ -92,12 +92,12 @@
         ]
       ],
       "result": {
-        "repr": "Piecewise((zeta(y), 1 < re(y)), (Sum(x**(-y), (x, 1, oo)), True))",
-        "str": "Piecewise((zeta(y), 1 < re(y)), (Sum(x**(-y), (x, 1, oo)), True))"
+        "repr": "Piecewise((zeta(y), re(y) > 1), (Sum(x**(-y), (x, 1, oo)), True))",
+        "str": "Piecewise((zeta(y), re(y) > 1), (Sum(x**(-y), (x, 1, oo)), True))"
       },
       "shown": {
         "text/latex": "$\\displaystyle \\begin{cases} \\zeta\\left(y\\right) & \\text{for}\\: \\operatorname{re}{\\left(y\\right)} > 1 \\\\\\sum_{x=1}^{\\infty} x^{- y} & \\text{otherwise} \\end{cases}$",
-        "text/plain": "Piecewise((zeta(y), 1 < re(y)), (Sum(x**(-y), (x, 1, oo)), True))"
+        "text/plain": "Piecewise((zeta(y), re(y) > 1), (Sum(x**(-y), (x, 1, oo)), True))"
       },
       "warnings": []
     },
@@ -111,7 +111,7 @@
       ],
       "result": {
         "repr": "<sympy.plotting.backends.matplotlibbackend.matplotlib.MatplotlibBackend object at 0x?>",
-        "str": "Plot object containing:\n[0]: cartesian line: Piecewise((zeta(y), 1 < re(y)), (Sum(x**(-y), (x, 1, 1000)), True)) for y over (2.0, 10.0)"
+        "str": "Plot object containing:\n[0]: cartesian line: Piecewise((zeta(y), re(y) > 1), (Sum(x**(-y), (x, 1, 1000)), True)) for y over (2.0, 10.0)"
       },
       "shown": {
         "text/plain": "<sympy.plotting.backends.matplotlibbackend.matplotlib.MatplotlibBackend at 0x?>"
@@ -197,7 +197,7 @@
         "numpy": "2.5.4"
       },
       "notebook": "jupyter/plot_advanced.ipynb",
-      "runner_sha256": "6afe5fd01480268fd204bfdd140bd54515ddc47f82e93293b1ea36ca27b1bfb8",
+      "runner_sha256": "e99d24a8e8f2f95b4f60a9c94aaa1963a04f5677a29174a725fc35c03fdaab67",
       "source_sha256": "b9d4c058862dc16d737720322e76697ee34a51cba2c01103b017323196f67d71"
     }
   },

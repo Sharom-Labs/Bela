@@ -15,11 +15,13 @@ import functools
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 from importlib.metadata import version
 from pathlib import Path
 
+from pristine_python import PristinePython
 from relational_display import normalize_relational_display
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -89,21 +91,59 @@ def ids(paths):
     return [str(p.relative_to(EXAMPLES)) for p in paths]
 
 
+# What an example of each kind imports besides bela. Importing these takes
+# most of a small example's time: bela's examples run in forks of a process
+# that has done it once, each still in a process of its own.
+IMPORTS = {
+    "jupyter": ("IPython", "nbformat", "matplotlib.pyplot"),
+    "marimo": ("marimo", "matplotlib.pyplot"),
+    "script": ("matplotlib.pyplot",),
+}
+# The first import of bela chooses between Unicode and ASCII output by the
+# stdout it finds. An example imports it while the runner records, and that
+# stdout has no encoding: ASCII. A fork has the choice of the earlier import.
+RUN_FORKED = """
+import runpy, sys
+from sympy_bela.sympy.printing.pretty.pretty_symbology import pretty_use_unicode
+pretty_use_unicode(False)
+sys.argv.pop(0)
+runpy.run_path(sys.argv[0], run_name="__main__")
+"""
+
+
+@functools.cache
+def _runner(kind: str) -> PristinePython:
+    return PristinePython("0", preload_bela=True, modules=IMPORTS[kind])
+
+
+def close_runners() -> None:
+    for kind in IMPORTS:
+        _runner(kind).close()
+    _runner.cache_clear()
+
+
 def run_example(kind: str, path: Path, engine: str) -> list:
     env = dict(
         os.environ,
         PYTHONHASHSEED="0",
+        PYTHONUTF8="1",
         MPLBACKEND="Agg",
         EXAMPLE_CELL_TIMEOUT=CELL_TIMEOUT,
     )
-    p = subprocess.run(
-        [sys.executable, str(RUNNER), kind, str(path), "--engine", engine],
-        capture_output=True,
-        text=True,
-        env=env,
-        cwd=ROOT,
-        check=False,
-    )
+    args = [kind, str(path), "--engine", engine]
+    if engine == "sympy_bela":
+        p = _runner(kind).run(
+            RUN_FORKED, [str(RUNNER), *args], timeout=None, cwd=ROOT, env=env
+        )
+    else:
+        p = subprocess.run(
+            [sys.executable, str(RUNNER), *args],
+            capture_output=True,
+            text=True,
+            env=env,
+            cwd=ROOT,
+            check=False,
+        )
     if p.returncode:
         raise RuntimeError(f"{engine} run of {path.name} crashed:\n{p.stderr[-4000:]}")
     return json.loads(p.stdout)
@@ -224,12 +264,71 @@ def sympy_record(cache, kind: str, path: Path, stored=None) -> list:
     return json.loads(cache.expected(case, compute))
 
 
-# List only parts of a cell that cannot yet match the reference.
-KNOWN_DIFFERENCES = {}
+# Parts of a record that rightly differ from SymPy's: {example: {where: what
+# bela gives there}}, `where` being the keys and indexes that lead to it in the
+# record. Everything else in the cell is still compared.
+_ATAN = "atan(x/sqrt(y))/sqrt(y)"  # its derivative is 1/(x**2 + y)
+# The solutions also where a = 0 or b = 0
+# (docs/known-differences/affine-solve-divides-by-a-vanishing-parameter.md).
+_QUADRATIC = (
+    "Union(ConditionSet(x, Eq(a, 0) & Ne(b, 0), {-c/b}), "
+    "ConditionSet(x, Eq(a, 0) & Eq(b, 0) & Eq(c, 0), Complexes), "
+    "ConditionSet(x, Ne(a, 0), {-b/(2*a) - sqrt(-4*a*c + b**2)/(2*a), "
+    "-b/(2*a) + sqrt(-4*a*c + b**2)/(2*a)}))"
+)
+
+
+def _value(text: str) -> dict:
+    return {"repr": text, "str": text}
+
+
+KNOWN_DIFFERENCES = {
+    "jupyter/sympy_in_10_minutes.ipynb": {
+        (20, "result"): _value(_ATAN),
+        (20, "shown"): ...,  # the same value, typeset
+        (23, "events"): ...,  # `integrate??`: SymPy's is a Python function
+        (24, "result"): _value(_QUADRATIC),
+        (24, "shown"): ...,
+        (25, "result"): _value(_QUADRATIC),
+        (25, "shown"): ...,
+    },
+    "marimo/sympy_in_10_minutes.py": {
+        (0, "outputs", 30): _value(_ATAN),
+        (0, "outputs", 38): _value(_QUADRATIC),
+        (0, "outputs", 40): _value(_QUADRATIC),
+    },
+}
 
 
 def known_differences(path: Path) -> dict:
     return KNOWN_DIFFERENCES.get(path.relative_to(EXAMPLES).as_posix(), {})
+
+
+# What `help` and `init_session` say about the package itself.
+_ABOUT_THE_PACKAGE = [
+    (
+        re.compile(
+            r"Help on (?:built-in )?function (\w+) in module "
+            r"(?:sympy_bela\._sympy_bela|sympy_bela|sympy)\."
+        ),
+        r"Help on function \1 in module sympy.",
+    ),
+    (
+        re.compile(r"console for SymPy \S+ (\(Python \S+\)) \(ground types: \w+\)"),
+        r"console for SymPy \1",
+    ),
+    (re.compile(r"(?m)^>>> from sympy_bela\.sympy import \*$"), ">>> from sympy import *"),
+    (re.compile(r"https://docs\.sympy\.org/[\w.]+/"), "https://docs.sympy.org/"),
+]
+
+
+def _without_package(record: list) -> list:
+    for cell in record:
+        for event in cell["events"]:
+            if event[0] == "stdout":
+                for pattern, text in _ABOUT_THE_PACKAGE:
+                    event[1] = pattern.sub(text, event[1])
+    return record
 
 
 def _plot_reference_display(value):
@@ -267,11 +366,17 @@ def assert_same(kind: str, path: Path, cache, *, stored=None) -> None:
         assert theirs == adoption["sympy_1_14"]
         theirs = adoption["master"]
     assert len(ours) == len(theirs)
-    for cell, key in known_differences(path):
-        assert ours[cell].get(key) != theirs[cell].get(key), (
-            f"cell {cell}'s {key} now matches SymPy: drop it from KNOWN_DIFFERENCES"
+    ours, theirs = _without_package(ours), _without_package(theirs)
+    for (*to, key), known in known_differences(path).items():
+        mine, reference = ours, theirs
+        for step in to:
+            mine, reference = mine[step], reference[step]
+        where = f"{path.name}, {[*to, key]}"
+        assert mine[key] != reference[key], (
+            f"{where} now matches SymPy: drop it from KNOWN_DIFFERENCES"
         )
-        ours[cell][key] = theirs[cell][key]
+        assert known in (..., mine[key]), f"{where} is neither SymPy's nor the known"
+        mine[key] = reference[key]
     if path.relative_to(EXAMPLES).as_posix() in {
         "jupyter/plot_advanced.ipynb",
         "marimo/plot_advanced.py",

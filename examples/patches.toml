@@ -328,7 +328,7 @@ in IPython); in marimo the cell does what it does: import everything, define
 the common symbols and functions, and turn on pretty printing"""
 cell = 4
 old = "init_session()"
-new = """from sympy_bela import *
+new = """from sympy_bela.sympy import *
 x, y, z, t = symbols('x y z t')
 k, m, n = symbols('k m n', integer=True)
 f, g, h = symbols('f g h', cls=Function)
