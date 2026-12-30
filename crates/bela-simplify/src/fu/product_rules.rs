@@ -1,3 +1,4 @@
+use super::rule_memo::{Rule, RuleMemoContext};
 use super::*;
 #[allow(unused_imports)]
 use crate::prelude::*;
@@ -225,7 +226,9 @@ impl FuProductRulesContextInternal for crate::Context {
     fn trmorrie(&self, rv: &Expr) -> Result<Expr> {
         #[cfg(feature = "fu-profile")]
         let _profile = crate::fu_profile::Span::new("trmorrie", 0, rv);
-        self.bu(rv, &mut |rv| self.morrie_f(rv, true))
+        self.bu_rule(Rule("TRmorrie", 0, false), rv, &mut |rv| {
+            self.morrie_f(rv, true)
+        })
     }
     fn morrie_f(&self, rv: &Expr, first: bool) -> Result<Expr> {
         #[cfg(feature = "fu-profile")]
@@ -339,7 +342,7 @@ impl FuProductRulesContextInternal for crate::Context {
         Ok(self.mul_(all))
     }
     fn tr14(&self, rv: &Expr, first: bool) -> Result<Expr> {
-        self.bu(rv, &mut |rv| self.tr14_f(rv, first))
+        self.bu_rule(Rule("TR14", 0, first), rv, &mut |rv| self.tr14_f(rv, first))
     }
     fn tr14_f(&self, rv: &Expr, first: bool) -> Result<Expr> {
         if !is_mul(rv) {

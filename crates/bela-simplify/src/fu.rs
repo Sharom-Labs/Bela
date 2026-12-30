@@ -26,6 +26,7 @@ pub mod factorization;
 pub mod power_rules;
 pub mod product_rules;
 pub mod reciprocal_rules;
+pub(crate) mod rule_memo;
 pub mod sum_rules;
 pub mod tangent_rules;
 pub mod trig_matching;

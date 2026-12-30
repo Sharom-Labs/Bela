@@ -1,3 +1,4 @@
+use super::rule_memo::{Rule, RuleMemoContext};
 use super::*;
 #[allow(unused_imports)]
 use crate::prelude::*;
@@ -24,7 +25,7 @@ impl FuReciprocalRulesContextInternal for crate::Context {
         Ok(self.expand_(&f))
     }
     fn tr1(&self, rv: &Expr) -> Result<Expr> {
-        self.bu(rv, &mut |rv| {
+        self.bu_rule(Rule("TR1", 0, false), rv, &mut |rv| {
             Ok(match func_of(rv) {
                 Some(Func::Sec) => self.div_(&self.one(), &self.ff(Func::Cos, &arg0(rv))),
                 Some(Func::Csc) => self.div_(&self.one(), &self.ff(Func::Sin, &arg0(rv))),
@@ -33,7 +34,7 @@ impl FuReciprocalRulesContextInternal for crate::Context {
         })
     }
     fn tr2(&self, rv: &Expr) -> Result<Expr> {
-        self.bu(rv, &mut |rv| {
+        self.bu_rule(Rule("TR2", 0, false), rv, &mut |rv| {
             Ok(match func_of(rv) {
                 Some(Func::Tan) => {
                     let a = arg0(rv);
@@ -48,7 +49,7 @@ impl FuReciprocalRulesContextInternal for crate::Context {
         })
     }
     fn tr2i(&self, rv: &Expr, half: bool) -> Result<Expr> {
-        self.bu(rv, &mut |rv| self.tr2i_f(rv, half))
+        self.bu_rule(Rule("TR2i", 0, half), rv, &mut |rv| self.tr2i_f(rv, half))
     }
     fn tr2i_ok(&self, k: &Expr, e: &Expr, half: bool) -> bool {
         (facts(e).integer() == Some(true) || facts(k).positive() == Some(true))

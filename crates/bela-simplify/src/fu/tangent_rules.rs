@@ -1,3 +1,4 @@
+use super::rule_memo::{Rule, RuleMemoContext};
 use super::*;
 #[allow(unused_imports)]
 use crate::prelude::*;
@@ -16,7 +17,7 @@ pub(crate) trait FuTangentRulesContextInternal {
 
 impl FuTangentRulesContextInternal for crate::Context {
     fn tr12(&self, rv: &Expr, first: bool) -> Result<Expr> {
-        self.bu(rv, &mut |rv| {
+        self.bu_rule(Rule("TR12", 0, first), rv, &mut |rv| {
             if !is_f(rv, Func::Tan) {
                 return Ok(rv.clone());
             }
