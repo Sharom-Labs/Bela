@@ -4,9 +4,21 @@ What changed for users of bela, newest version first. Wrong answers come first
 in each version, with the versions that have them: check there whether a result
 that you already have is affected.
 
-## 0.1.3 (not released yet)
+## 0.1.3 (2026-12-30)
 
 ### Wrong answers corrected
+
+Affected versions: 0.1.0 to 0.1.2.
+
+- **Inverse Laplace transforms with symbolic exponents** could be 0, as for
+  `1/(s*s**b)`. Some functions got an inverse although they have none, such as
+  `gamma(s)`. Now bela gives the right inverse, or leaves the transform
+  unevaluated.
+- **Laplace transforms of a `Piecewise`** with a symbolic bound could have a
+  condition that never holds, or a wrong value if the bounds are in the other
+  order.
+- **Limits at `-oo`** in a variable declared negative could have the wrong sign:
+  `limit(sqrt(x**2 + 1)/x, x, -oo)` was 1. It is -1.
 
 In SageMath, affected version: 0.1.2.
 
@@ -21,6 +33,19 @@ In SageMath, affected version: 0.1.2.
 - **Numeric values** of some correct results were wrong, because SageMath
   evaluates `dilog` and a few other functions differently beyond their branch
   points. Such results are now written in a form with the right value.
+
+### Hangs and crashes corrected
+
+Affected versions: 0.1.0 to 0.1.2.
+
+- **Large expressions with many repeated parts.** `lambdify`, `count_ops`,
+  `count`, `find`, `rewrite`, and `evalf(subs=...)` could run practically
+  forever, for example on the Jacobian of a long chain of rotations. They now
+  visit each distinct part once.
+- **Integrals whose integrand changes sign many times**, such as that of
+  `Abs(sin(4*x))` from 0 to 7, ran forever and ignored Ctrl-C.
+- `stieltjes` of a complex order failed with an internal error in `evalf`. It
+  stays unevaluated.
 
 ### Added
 
