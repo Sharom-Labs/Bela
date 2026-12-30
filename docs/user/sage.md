@@ -1,12 +1,20 @@
 # Using Bela in SageMath
 
-Bela supports SageMath since version 0.1.2. It needs SageMath with Python 3.11
-or newer. Install it into your own Python packages; SageMath itself stays as it
-is:
+Bela supports SageMath since version 0.1.2. You need SageMath itself, with
+Python 3.11 or newer, installed in [the usual
+way](https://doc.sagemath.org/html/en/installation/index.html). Then install
+Bela with SageMath's own `pip`:
 
 ```console
 sage -pip install --user "sympy-bela>=0.1.2"
 ```
+
+This puts Bela into your own Python packages; SageMath itself stays as it is.
+
+`uv add sympy-bela` is not enough here: it installs Bela into the Python
+environment of your project, and SageMath has its own Python, which doesn't look
+there. It is the right command for using Bela without SageMath. Bela doesn't
+install SageMath, and doesn't need it otherwise.
 
 The two ways to use it answer different needs:
 
@@ -37,9 +45,22 @@ solve(x^2 - 2*x - 15 < 0, x, algorithm="bela")
 give the same results as before. `disable()` takes the algorithm away again,
 and `is_enabled()` tells the state.
 
-To have it in every session, put the first two lines into `~/.sage/init.sage`.
-SageMath reads this file when an interactive session or a notebook starts,
-but not for scripts.
+This is all you need at the `sage` prompt, in a notebook with SageMath's kernel,
+and in `.sage` files. In a Python file, which you run with `sage -python`,
+import SageMath's functions first, and write powers with `**`:
+
+```python
+from sage.all import *
+import sympy_bela.sage
+sympy_bela.sage.enable()
+
+x = var("x")
+print(integrate(x**2*exp(-7*x), x, algorithm="bela"))
+```
+
+To have it in every session, put `import sympy_bela.sage` and
+`sympy_bela.sage.enable()` into `~/.sage/init.sage`. SageMath reads this file
+when an interactive session or a notebook starts, but not for scripts.
 
 ### What the answers mean
 
