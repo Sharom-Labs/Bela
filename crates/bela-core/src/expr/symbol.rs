@@ -681,9 +681,16 @@ impl Context {
             None => (name.unwrap_or_default().into(), None),
         };
         let mut given_custom: Vec<(Box<str>, bool)> = vec![];
-        let mut places = std::collections::HashMap::new();
+        // Only many facts are worth a table.
+        let mut places = (custom.len() > 8).then(std::collections::HashMap::new);
         for (k, v) in custom {
-            let place = *places.entry(k.as_str()).or_insert(given_custom.len());
+            let place = match &mut places {
+                Some(places) => *places.entry(k.as_str()).or_insert(given_custom.len()),
+                None => {
+                    let found = given_custom.iter().position(|(g, _)| **g == **k);
+                    found.unwrap_or(given_custom.len())
+                }
+            };
             match given_custom.get_mut(place) {
                 Some(e) => e.1 = *v,
                 None => given_custom.push((k.as_str().into(), *v)),
