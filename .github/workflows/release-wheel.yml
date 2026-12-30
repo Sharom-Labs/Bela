@@ -1,0 +1,310 @@
+name: Release wheel
+
+# One wheel of release-build.yml, from the source archive of the same run:
+# builds it, installs it on its own platform, and runs SymPy's tests on it.
+on:
+  workflow_call:
+    inputs:
+      commit:
+        description: Commit whose source archive the run has built
+        required: true
+        type: string
+      name:
+        description: Short name of the platform
+        required: true
+        type: string
+      builder:
+        description: Runner that builds the wheel
+        required: true
+        type: string
+      tester:
+        description: Runner that tests the wheel
+        required: true
+        type: string
+      target:
+        description: Rust target
+        required: true
+        type: string
+      tag:
+        description: Platform tag of the wheel
+        required: true
+        type: string
+      abi:
+        description: cp311, or abi3 for Python 3.12 and later
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  # Every wheel of a release comes from the same compiler; the shells of the
+  # build steps name maturin's and Zig's versions.
+  RUST_VERSION: '1.100.1'
+  RUSTUP_MAX_RETRIES: '10'
+  CARGO_NET_RETRY: '10'
+  UV_MANAGED_PYTHON: '1'
+  PYTHONUTF8: '1'
+  PYTHONDONTWRITEBYTECODE: '1'
+  PYTHONUNBUFFERED: '1'
+  # just/artifact_privacy.py also looks for the user's name, and that of the
+  # hosted runners ("runner") is an ordinary word in the sources. The last job
+  # looks for the runners' folders instead.
+  LOGNAME: bela-release-build
+
+jobs:
+  build:
+    name: Build
+    runs-on: ${{ inputs.builder }}
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.commit }}
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: source
+          path: source
+      - name: Set up Rust and Python, and fetch the dependencies
+        timeout-minutes: 15
+        run: |
+          rustup toolchain install "$RUST_VERSION" --profile minimal --no-self-update
+          rustup default "$RUST_VERSION"
+          rustc -vV
+          uv python install 3.11 3.12
+          cargo fetch --locked
+      - name: Build the wheel from the source archive
+        timeout-minutes: 150
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+          CARGO_NET_OFFLINE: 'true'
+          CARGO_INCREMENTAL: '0'
+          MACOSX_DEPLOYMENT_TARGET: '11.0'
+          ABI: ${{ inputs.abi }}
+          TARGET: ${{ inputs.target }}
+          TAG: ${{ inputs.tag }}
+        shell: uv run --no-project --python 3.12 --with maturin==1.15.0 --with ziglang==0.17.1 python {0}
+        run: |
+          import os, pathlib, shutil, subprocess, tarfile
+          from just.artifact_privacy import (
+              remapped_environment,
+              strip_maturin_sbom,
+              verify_artifact,
+          )
+
+          root = pathlib.Path.cwd().resolve()
+          work = pathlib.Path(os.environ["RUNNER_TEMP"], "bela").resolve()
+          [archive] = root.glob("source/sympy_bela-*.tar.gz")
+          with tarfile.open(archive) as sources:
+              sources.extractall(work / "source", filter="data")
+          [tree] = (work / "source").iterdir()
+
+          target, abi = os.environ["TARGET"], os.environ["ABI"]
+          epoch = subprocess.check_output(["git", "log", "-1", "--format=%ct"], text=True)
+          env = dict(os.environ)
+          if "linux" in target:
+              # The sources deny linker messages, and Zig prints one about an old option.
+              env["RUSTFLAGS"] = "-A linker-messages"
+          env = remapped_environment(env, root, work)
+          env["SOURCE_DATE_EPOCH"] = epoch.strip()
+          env["CARGO_TARGET_DIR"] = str(work / "target")
+          python = subprocess.check_output(
+              ["uv", "python", "find", "--no-project", "--system", "3.11" if abi == "cp311" else "3.12"],
+              text=True,
+          ).strip()
+          command = [
+              shutil.which("maturin"), "build", "--release", "--strip",
+              "--target", target, "--interpreter", python, "--out", str(work / "wheel"),
+          ]
+          if abi == "cp311":
+              command += ["--no-default-features", "--features=mimalloc"]
+          if "linux" in target:
+              # Zig links against the symbols of glibc 2.28, not the runner's.
+              command += ["--zig", "--compatibility", "manylinux_2_28"]
+          print("+", *command, flush=True)
+          subprocess.run(command, cwd=tree, env=env, check=True)
+
+          [wheel] = (work / "wheel").glob("*.whl")
+          python_tag = "cp311-cp311" if abi == "cp311" else "cp312-abi3"
+          if not wheel.name.endswith(f"-{python_tag}-{os.environ['TAG']}.whl"):
+              raise SystemExit(f"unexpected wheel {wheel.name}")
+          strip_maturin_sbom(wheel)
+          verify_artifact(wheel)
+          (root / "dist").mkdir()
+          shutil.move(wheel, root / "dist" / wheel.name)
+          print(wheel.name, (root / "dist" / wheel.name).stat().st_size, "bytes")
+      - name: Check the macOS version that the extension requires
+        if: runner.os == 'macOS'
+        run: |
+          unzip -q dist/*.whl 'sympy_bela/_sympy_bela*' -d "$RUNNER_TEMP/extension"
+          otool -l "$RUNNER_TEMP"/extension/sympy_bela/_sympy_bela*.so | grep -E 'minos|sdk|version' | tee versions.txt
+          grep -qE 'minos 11\.0$|^ *version 11\.0$' versions.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: wheel-${{ inputs.name }}-${{ inputs.abi }}
+          path: dist/*.whl
+          compression-level: 0
+          if-no-files-found: error
+
+  smoke:
+    name: Install
+    needs: build
+    runs-on: ${{ inputs.tester }}
+    timeout-minutes: 30
+    env:
+      VERSIONS: ${{ inputs.abi == 'cp311' && '3.11' || '3.12 3.13 3.14' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.commit }}
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: wheel-${{ inputs.name }}-${{ inputs.abi }}
+          path: dist
+      - name: Try the wheel on every Python version that it supports
+        run: |
+          wheel=$(ls dist/*.whl)
+          for version in $VERSIONS; do
+            venv="$RUNNER_TEMP/smoke-$version"
+            uv venv --python "$version" "$venv"
+            uv pip install --python "$venv" --only-binary :all: "./$wheel"
+            if [ "$RUNNER_OS" = Windows ]; then python="$venv/Scripts/python.exe"; else python="$venv/bin/python"; fi
+            "$python" -I just/release_smoke.py
+          done
+      - name: Try the wheel on a system with glibc 2.28
+        if: runner.os == 'Linux'
+        run: |
+          docker run --rm -e VERSIONS -v "$PWD:/bela:ro" "quay.io/pypa/manylinux_2_28_$(uname -m)" bash -euc '
+            ldd --version | head -1
+            wheel=$(ls /bela/dist/*.whl)
+            for version in ${VERSIONS//./}; do
+              /opt/python/cp$version-cp$version/bin/python -m venv /tmp/$version
+              /tmp/$version/bin/python -m pip install -q --disable-pip-version-check --only-binary :all: $wheel
+              /tmp/$version/bin/python -I /bela/just/release_smoke.py
+            done'
+
+  suite:
+    name: SymPy's tests ${{ matrix.part }}
+    needs: build
+    runs-on: ${{ inputs.tester }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+        # Folders of SymPy, in four parts that take about the same time.
+        include:
+          - part: 1
+            only: algebras/,concrete/,holonomic/,liealgebras/,physics/,sandbox/,series/,strategies/,utilities/
+          - part: 2
+            only: categories/,diffgeom/,discrete/,external/,ntheory/,plotting/,polys/,stats/,vector/
+          - part: 3
+            only: codegen/,integrals/,interactive/,logic/,matrices/,sets/,simplify/,solvers/,tensor/,unify/
+          - part: 4
+            only: assumptions/,calculus/,combinatorics/,core/,crypto/,functions/,geometry/,multipledispatch/,parsing/,printing/,testing/
+    env:
+      SYMPY_SUITE_JOBS: '4'
+      # Many processes import the same modules here: compile those once.
+      PYTHONDONTWRITEBYTECODE: ''
+      UV_COMPILE_BYTECODE: '1'
+      SYMPY_SUITE_ONLY: ${{ matrix.only }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.commit }}
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: wheel-${{ inputs.name }}-${{ inputs.abi }}
+          path: dist
+      - name: Install the wheel beside SymPy
+        timeout-minutes: 15
+        run: |
+          uv sync --locked --no-install-project --python ${{ inputs.abi == 'cp311' && '3.11' || '3.12' }}
+          uv pip install --no-deps --python .venv ./dist/*.whl
+      - name: Run SymPy's tests
+        timeout-minutes: 45
+        shell: uv run --no-sync python {0}
+        run: |
+          import os, pathlib, subprocess, sys, sysconfig
+          import xml.etree.ElementTree as ElementTree
+          import sympy_bela
+
+          installed = pathlib.Path(sympy_bela.__file__).resolve()
+          print(sys.version, installed, flush=True)
+          assert installed.is_relative_to(pathlib.Path(sysconfig.get_path("platlib")).resolve())
+
+          # Tests that SymPy 1.14 itself is known to fail on the hosted runners. One
+          # may fail here only if SymPy fails it too, on this machine and in this run.
+          known = {"darwin": [], "win32": [
+              # They ask for more digits than a long double has, reopen a temporary
+              # file that is still open, or expect / in paths.
+              "codegen/tests/test_algorithms.py::test_newtons_method_function__rtol_cse_nan",
+              "parsing/tests/test_custom_latex.py::test_custom1",
+              "parsing/tests/test_custom_latex.py::test_custom2",
+              "testing/tests/test_runtests_pytest.py::TestUpdateArgsWithPaths::test_keyword_match_in_multiple_files",
+              "testing/tests/test_runtests_pytest.py::TestUpdateArgsWithPaths::test_multiple_keywords",
+          ]}
+          # They link an extension with a second copy of Python's library on macOS,
+          # which crashes, and with MinGW on Windows.
+          for system in known.values():
+              system += [
+                  "utilities/_compilation/tests/test_compilation.py::test_compile_link_import_strings",
+                  "utilities/_compilation/tests/test_compilation.py::test_compile_sources",
+              ]
+
+          report = pathlib.Path(os.environ["RUNNER_TEMP"], "suite.xml").resolve()
+          guard = [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "--slow",
+                   f"--junitxml={report}", "tests/py/guards/test_sympy_suite.py"]
+          code = subprocess.run(guard).returncode
+          if code != 1:  # 1: every test ran, and some failed
+              sys.exit(code)
+
+          failed = []
+          for case in ElementTree.parse(report).iter("testcase"):
+              if case.find("failure") is not None or case.find("error") is not None:
+                  failed.append(case.get("name").removeprefix("test_still_passes[").removesuffix("]"))
+          if not failed:
+              sys.exit("pytest failed without naming a test")
+
+          def with_sympy(*arguments):
+              return subprocess.run([sys.executable, *arguments], cwd=report.parent).returncode
+
+          if with_sympy("-c", "import sympy; assert sympy.__version__ == '1.14.0' and not hasattr(sympy, '__bela__')"):
+              sys.exit("SymPy 1.14.0 is not installed beside the wheel")
+          # NumPy chooses its functions by the processor, which varies.
+          with_sympy("-c", "import numpy; numpy.show_runtime()")
+          unexplained = []
+          for test in failed:
+              file, name = test.split("::", 1)
+              module = "sympy." + file.removesuffix(".py").replace("/", ".")
+              print(f"\n==== {test} with SymPy itself", flush=True)
+              code = with_sympy("-m", "pytest", "-q", "-p", "no:cacheprovider", "--tb=short", "--pyargs", f"{module}::{name}")
+              # 1 is a failed test; 2 to 5 mean that pytest did not run it; anything
+              # else means that the process crashed.
+              sympy_fails = code == 1 or code not in range(6)
+              accepted = sympy_fails and test in known.get(sys.platform, [])
+              print(f"==== {test}: SymPy {'fails too' if sympy_fails else 'does not fail'} (exit code {code}):",
+                    "accepted" if accepted else "NOT accepted", flush=True)
+              if not accepted:
+                  unexplained.append(test)
+          if unexplained:
+              sys.exit("failed:\n" + "\n".join(unexplained))
+      - name: Show the output of test files that crashed
+        if: always()
+        run: if [ -f target/sympy_suite_crashes.log ]; then tail -n 300 target/sympy_suite_crashes.log; fi
