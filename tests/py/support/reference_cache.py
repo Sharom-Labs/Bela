@@ -81,31 +81,40 @@ def cache_directory():
 
 def _imported_files(source):
     """``source`` and the modules of tests/py it imports, directly or not."""
-    roots = [Path(__file__).parent, Path(__file__).parents[1]]
     found, todo = {}, [Path(source).resolve()]
     while todo:
         path = todo.pop()
-        if path in found:
-            continue
-        text = path.read_bytes()
-        found[path] = hashlib.sha256(text).hexdigest()
-        names = set()
-        for node in ast.walk(ast.parse(text)):
-            if isinstance(node, ast.Import):
-                names.update(alias.name for alias in node.names)
-            elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
-                names.add(node.module)
-                names.update(f"{node.module}.{alias.name}" for alias in node.names)
-        for name in names:
-            parts = name.split(".")
-            for root in (path.parent, *roots):
-                for file in (
-                    root.joinpath(*parts).with_suffix(".py"),
-                    root.joinpath(*parts, "__init__.py"),
-                ):
-                    if file.is_file():
-                        todo.append(file.resolve())
+        if path not in found:
+            stat = path.stat()
+            found[path], imports = _file(path, stat.st_mtime_ns, stat.st_size)
+            todo.extend(imports)
     return sorted(found.values())
+
+
+@functools.cache
+def _file(path, _mtime, _size):
+    """The digest of a file's code, without comments and layout, and the files
+    of tests/py it imports. Most helpers belong to many test files."""
+    roots = [path.parent, Path(__file__).parent, Path(__file__).parents[1]]
+    tree = ast.parse(path.read_bytes())
+    names = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            names.update(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
+            names.add(node.module)
+            names.update(f"{node.module}.{alias.name}" for alias in node.names)
+    imports = []
+    for name in sorted(names):
+        parts = name.split(".")
+        for root in roots:
+            for file in (
+                root.joinpath(*parts).with_suffix(".py"),
+                root.joinpath(*parts, "__init__.py"),
+            ):
+                if file.is_file():
+                    imports.append(file.resolve())
+    return hashlib.sha256(ast.dump(tree).encode("utf-8", "replace")).hexdigest(), imports
 
 
 # Packages SymPy computes or prints with when they are installed.
@@ -190,8 +199,8 @@ def atomic_json(path, value):
 
 
 class ReferenceCache:
-    def __init__(self, root, mode, identity, engine=nullcontext):
-        """``engine(case)`` is a context a reference is computed in: the
+    def __init__(self, root, mode, identity, engine=lambda case, compute: nullcontext()):
+        """``engine(case, compute)`` is a context a reference is computed in: the
         tests' cache passes ``reference_engine.only_sympy``."""
         if mode not in ("live", "cached", "refresh"):
             raise ValueError(f"unknown reference mode: {mode}")
@@ -243,7 +252,7 @@ class ReferenceCache:
 
     def fresh(self, case, compute, seed=SEEDS[0]):
         def run():
-            with fresh_sympy(seed), self.engine(case):
+            with fresh_sympy(seed), self.engine(case, compute):
                 return compute()
 
         return self.measure("sympy", case, run)

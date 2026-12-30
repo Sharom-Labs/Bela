@@ -25,10 +25,17 @@ def test_the_engine_of_a_reference_is_checked(cache, tmp_path):
         cache.expected("bela", lambda: _simplified(sympy_bela.sympy))
     with pytest.raises(WrongEngine):
         cache.expected("nobody", lambda: "answer")
+    # Functions without Python code, and no function at all.
+    symbol = sympy_bela.sympy.Symbol("x")
+    with pytest.raises(WrongEngine):
+        cache.expected("native", lambda: str(symbol.subs(symbol, 1)))
+    with pytest.raises(WrongEngine):
+        cache.expected("attribute", lambda: str(symbol.is_Atom))
     assert not list(tmp_path.glob("*.json"))
+    assert cache.expected("of a class", lambda: str(sympy.Symbol.is_Atom)) == "True"
     answer = cache.expected("sympy", lambda: _simplified(sympy))
     assert answer == "Add(Symbol('x'), Integer(1))"
-    assert len(list(tmp_path.glob("*.json"))) == 1
+    assert len(list(tmp_path.glob("*.json"))) == 2
 
 
 def test_the_engine_of_a_child_is_checked(cache):
@@ -56,6 +63,8 @@ def test_a_changed_helper_is_another_reference(tmp_path):
     test.write_text("from its_helper import f\n")
     helper.write_text("f = 1\n")
     before = reference_identity(test)
+    assert reference_identity(test) == before
+    helper.write_text("# A comment.\nf  =  1\n")
     assert reference_identity(test) == before
     helper.write_text("f = 2\n")
     assert reference_identity(test) != before

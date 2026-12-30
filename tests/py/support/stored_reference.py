@@ -46,8 +46,8 @@ def call_key(expression: str, inputs: dict) -> tuple[str, dict]:
 
 
 class StoredReferences:
-    def __init__(self, directory, mode: str, refresh_dir: Path, engine=nullcontext):
-        """``engine(expression)`` is a context an answer is computed in: the
+    def __init__(self, directory, mode: str, refresh_dir: Path, engine=lambda case, compute: nullcontext()):
+        """``engine(expression, compute)`` is a context an answer is computed in: the
         tests' store passes ``reference_engine.only_sympy``."""
         self.directory = directory
         self.mode = mode
@@ -124,7 +124,7 @@ class StoredReferences:
                     test,
                     "A fixed PYTHONHASHSEED is required for refresh",
                 )
-            with fresh_sympy(int(seed)), self.engine(expression):
+            with fresh_sympy(int(seed)), self.engine(expression, compute):
                 answer = json.loads(encode(compute()))
             row = {
                 "schema_version": SCHEMA_VERSION,
