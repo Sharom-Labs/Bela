@@ -104,8 +104,7 @@ as invalid, but a reader may fail to notice.
   inside others: `([],)` and `([],)` with two different lists are two tuples with different content. (Only Python's
   `tuple` and containers that can change hold such objects. No expression does.)
 
-**"All
-different"** means that no two have the same content, whether they are one node or two. Bela also refuses two equal
+**"All different"** means that no two have the same content, whether they are one node or two. Bela also refuses two equal
 symbols with different given facts there (`x` and `Symbol("x", commutative=True)`).†
 
 ### The fixed parts
