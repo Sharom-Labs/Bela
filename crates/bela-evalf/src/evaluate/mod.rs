@@ -294,6 +294,16 @@ impl Opts {
             }
             let eligible = match e.node() {
                 Node::Number(_) | Node::Special(_) => ArithmeticEligibility::Immutable,
+                // The substitution is the same during the whole call, except
+                // for an integrand.
+                Node::Symbol(_)
+                    if !self.integrand
+                        && self
+                            .sub(&e)
+                            .is_some_and(|v| matches!(v.node(), Node::Number(_))) =>
+                {
+                    ArithmeticEligibility::Immutable
+                }
                 Node::Compound(kernel::expr::Compound::CRootOf, _) if !e.has_opaque() => {
                     ArithmeticEligibility::RootDependent
                 }
@@ -546,7 +556,7 @@ impl Evaluator<'_> {
         // Repeated subexpressions in algebraic eigenvectors otherwise evaluate
         // their CRootOf leaves many times. Only immutable numerical arithmetic
         // is memoized; symbolic expressions and user callbacks stay live.
-        let memoize = x.is_constant()
+        let memoize = (x.is_constant() || (o.subs.is_some() && !o.integrand))
             && !x.has_opaque()
             && (memoizable_arithmetic_node(x)
                 || matches!(x.node(), Node::Compound(kernel::expr::Compound::CRootOf, _)))

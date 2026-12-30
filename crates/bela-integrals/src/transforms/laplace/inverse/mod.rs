@@ -17,6 +17,7 @@ use bela_polytools::prelude::*;
 pub mod fast;
 pub mod integration;
 pub mod irrational;
+mod powers;
 pub mod rules;
 
 use super::prog::{g, mtch, refunc};
@@ -196,6 +197,7 @@ impl TransformsLaplaceInverseContextInternal for crate::Context {
                 term = self.subs(&self.together(&self.subs(&term, s, &ms)?)?, s, &ms)?;
             }
             let (k, f) = self.as_independent(&term, std::slice::from_ref(s), Some(false));
+            let f = powers::combine_powers(self, &f, s);
             let r = if dorational && self.is_rational_function_in(&term, s) {
                 self.inverse_laplace_rational(&f, s, t, plane, simplify)?
             } else if let Some(r) = self.inverse_laplace_apply_simple_rules(&f, s, t)? {
@@ -529,21 +531,23 @@ impl TransformsLaplaceInverseContextInternal for crate::Context {
                 // Heaviside(t)*r(t): each value r^(k)(0+) that isn't zero
                 // leaves DiracDelta^(n-1-k)(t).
                 let mut terms = vec![];
+                let mut conditions = vec![c];
                 let mut d = r;
                 for k in 0..order {
-                    let at0 = self.subs(&d, &x, &self.zero())?;
-                    if ask(&at0, Fact::Finite) == Some(false)
-                        || u::has(&at0, &self.special(Special::NaN))
-                    {
+                    let Some((at0, condition)) = powers::value_at_zero(self, &d, &x)? else {
                         return Ok(None);
-                    }
+                    };
+                    conditions.push(condition);
                     let delta =
                         self.func(Func::DiracDelta, &[x.clone(), self.int(order - 1 - k)])?;
                     terms.push(self.mul_(vec![at0, delta]));
                     d = self.derivative_(&d, vec![(x.clone(), self.one())], true)?;
                 }
                 terms.push(self.mul_(vec![h, d]));
-                return Ok(Some((self.subs(&self.add_(terms), &x, t)?, c)));
+                return Ok(Some((
+                    self.subs(&self.add_(terms), &x, t)?,
+                    self.and_or(true, conditions)?,
+                )));
             }
         }
         Ok(None)

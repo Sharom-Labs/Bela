@@ -14,6 +14,16 @@ mod geometric_modulus;
 mod rounding_germ;
 mod transcendental_germs;
 
+/// Another variable for a limit that is taken as one at `oo`, if `z` can't get
+/// there. For a negative `z`, `z -> -z` at `-oo` would give an expression in
+/// a variable that tends to `oo` and counts as negative.
+pub(super) fn variable_to_infinity(c: &Context, z: &Expr) -> Result<Option<Expr>> {
+    if facts(z).extended_nonpositive() != Some(true) {
+        return Ok(None);
+    }
+    Ok(Some(c.dummy(Some("x"), &[], None)?))
+}
+
 /// `int(n)` for a number (truncating toward zero).
 fn int_trunc(n: &Number) -> i64 {
     match n {
@@ -981,6 +991,13 @@ impl AsymptoticLimitsContextInternal for crate::Context {
         if infinite(&z0) == Some(true) {
             let s = self.func_r(Func::Sign, vec![z0.clone()])?;
             let cdir = self.div_r(&s, &self.func_r(Func::Abs, vec![s.clone()])?)?;
+            if !cdir.is_one()
+                && let Some(free) = variable_to_infinity(self, &z)?
+            {
+                let e = self.subs1(&e, &z, &free)?;
+                let value = self.limit_value(&self.limit_node(&e, &free, &z0, &dir)?, deep)?;
+                return Ok(if has(&value, &free) { l.clone() } else { value });
+            }
             e = self.subs1(&e, &z, &self.mul_r(vec![cdir, z.clone()])?)?;
             dir = "-".to_string();
             z0 = self.oo();

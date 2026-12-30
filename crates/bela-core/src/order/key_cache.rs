@@ -13,8 +13,8 @@ thread_local! {
     static KEYS: [RefCell<Cache>; 2] = std::array::from_fn(|_| RefCell::default());
 }
 
-/// [`key`] while an error waits to be raised: nothing may be remembered for
-/// later, but each level asks for the keys below it more than once, so without
+/// [`key`] while an error waits to be raised, or with an object that may change:
+/// nothing may be remembered for later, but each level asks for the keys below it more than once, so without
 /// any memory a nested expression takes exponential time.
 fn unkept(e: &Expr, call: super::SortKeyCall, f: impl FnOnce() -> Key) -> Key {
     let outermost = UNKEPT.with_borrow_mut(|keys| {
@@ -57,8 +57,11 @@ pub(super) fn key(e: &Expr, call: super::SortKeyCall, f: impl FnOnce() -> Key) -
     ) {
         return e.sort_key_cached(f);
     }
-    if e.has_impure_opaque() || !crate::recursion::can_enter() {
+    if !crate::recursion::can_enter() {
         return f();
+    }
+    if e.has_impure_opaque() {
+        return unkept(e, call, f);
     }
     let Some(stamp) = crate::build::func::eval_stamp() else {
         return unkept(e, call, f);

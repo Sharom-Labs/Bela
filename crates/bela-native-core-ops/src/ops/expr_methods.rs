@@ -361,7 +361,9 @@ fn count_ops(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
     let ops = c.count_ops_visual(&e);
     if !ctx.truthy(&a.value(1))? {
         return Ok(Value::Int(bela_core::Integer::from(
-            ops.iter().map(|(_, n)| n).sum::<i64>(),
+            ops.into_iter()
+                .map(|(_, n)| n)
+                .sum::<num_bigint::BigInt>(),
         )));
     }
     let terms = ops

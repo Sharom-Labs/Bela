@@ -12,6 +12,7 @@
 //! [`Host::rewrite_method`]: crate::Host::rewrite_method
 //! [`Host::rebuild`]: crate::Host::rebuild
 
+use bela_core::hash::ExprMap;
 use bela_core::rewrite::Target;
 use bela_core::{Compound, Error, Expr, Node};
 
@@ -132,9 +133,12 @@ pub fn rewrite_node(
         }
         None => true,
     };
-    walk(ctx, e, pattern, rule, method, &hints, deep)
+    let mut known = ExprMap::default();
+    walk(ctx, e, pattern, rule, method, &hints, deep, &mut known)
 }
 
+/// `known` holds the results of the subexpressions met before.
+#[allow(clippy::too_many_arguments)]
 fn walk(
     ctx: &Ctx<'_>,
     e: &Value,
@@ -143,6 +147,7 @@ fn walk(
     method: &str,
     hints: &[(String, Value)],
     deep: bool,
+    known: &mut ExprMap<Value>,
 ) -> Result<Value> {
     let Value::Expr(node) = e else {
         // Not a `Basic` (a host object among the arguments): its own
@@ -159,11 +164,16 @@ fn walk(
             kw,
         );
     };
+    if let Some(done) = known.get(node) {
+        return Ok(done.clone());
+    }
     let own = node_args(ctx, e, node)?;
     let args = if deep {
         own.iter()
             .map(|a| {
-                bela_core::recursion::nested(|| walk(ctx, a, pattern, rule, method, hints, true))?
+                bela_core::recursion::nested(|| {
+                    walk(ctx, a, pattern, rule, method, hints, true, known)
+                })?
             })
             .collect::<Result<Vec<_>>>()?
     } else {
@@ -180,13 +190,16 @@ fn walk(
             None => eval_rewrite(ctx, e, rule, &args, hints)?,
         };
         if !rewritten.is_none() {
+            known.insert(node.clone(), rewritten.clone());
             return Ok(rewritten);
         }
     }
     if args.is_empty() {
         return Ok(e.clone());
     }
-    ctx.host.rebuild(ctx.core, e, args)
+    let rebuilt = ctx.host.rebuild(ctx.core, e, args)?;
+    known.insert(node.clone(), rebuilt.clone());
+    Ok(rebuilt)
 }
 
 /// `e.args` as values (the host's view for its own objects).

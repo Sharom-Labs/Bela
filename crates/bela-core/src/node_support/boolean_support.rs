@@ -75,6 +75,8 @@ impl Context {
 
     /// `_distribute((expr, outer, inner))`.
     fn boolean_distribute(&self, e: &Expr, outer: Compound, inner: Compound) -> Result<Expr> {
+        // The normal form can be exponentially long.
+        crate::interrupt::check_signals()?;
         if is_kind(e, inner) {
             let args = sympy_args(e);
             let Some(conj) = args.iter().find(|a| is_kind(a, outer)).cloned() else {

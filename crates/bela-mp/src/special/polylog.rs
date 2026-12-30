@@ -5,7 +5,7 @@
 use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock};
 
-use super::ctx::{PrecGuard, R, RND, go_on, prec, set_prec, value_err};
+use super::ctx::{Er, PrecGuard, R, RND, go_on, prec, set_prec, value_err};
 use super::elem::{bernoulli, exp, fac, fadd, fneg_exact, gamma, harmonic, ln, sin, wrap};
 use super::gammainc::gammainc_v;
 use super::value::V;
@@ -403,7 +403,9 @@ fn lerchphi_inner(z: &V, s: &V, a: &V) -> R<V> {
         }
         let c = (1 - a.re()).mpf().unwrap();
         let m = crate::mpf::to_int(&crate::mpf::mpf_ceil(&c, prec(), RND), None)?;
-        let m = num_traits::ToPrimitive::to_i64(&m).unwrap();
+        let Some(m) = num_traits::ToPrimitive::to_i64(&m) else {
+            return Err(Er::NotImpl);
+        };
         let mut v = V::zero();
         let mut zpow = V::one();
         for n in 0..m {
@@ -464,6 +466,9 @@ pub(crate) fn stieltjes(n: &V, a: &V) -> R<V> {
     let (n, a) = (n.cv(), a.cv());
     if n.lti(0) {
         return value_err("Stieltjes constants defined for n >= 0");
+    }
+    if n.is_complex() {
+        return Err(Er::NotImpl);
     }
     let key = if n.isint() { n.to_i64().ok() } else { None };
     if a.eqi(1) {

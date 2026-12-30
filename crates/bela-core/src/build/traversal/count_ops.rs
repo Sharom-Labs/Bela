@@ -6,9 +6,91 @@ use crate::expr::{Compound, Context, Expr, Func, Node, Special};
 use crate::hash::ExprMap;
 use crate::number::Number;
 use crate::order::sympy_args;
+use num_bigint::BigInt;
+use num_traits::{ToPrimitive, Zero};
 
-/// The visual form: `(name, count)` terms, `ops = Add(*ops)`.
+/// One node's operations: `(name, count)` terms.
 type Ops = Vec<(String, i64)>;
+
+/// The visual form: `(name, count)` terms, `ops = Add(*ops)`. A shared
+/// expression of a few hundred nodes can have more operations than an `i64`.
+type Total = Vec<(String, BigInt)>;
+
+fn add_to(total: &mut Total, name: &str, n: BigInt) {
+    match total.iter_mut().find(|(k, _)| k == name) {
+        Some(e) => e.1 += n,
+        None => total.push((name.to_string(), n)),
+    }
+}
+
+/// The sum of the operations that `step` finds in the tree walk from `root`:
+/// it adds a node's operations and the expressions to walk on to, which both
+/// depend only on the node. Each distinct node is visited once, and counts as
+/// often as the walk would reach it.
+fn tally(root: &Expr, total: &mut Total, step: impl Fn(Expr, &mut Ops, &mut Vec<Expr>)) {
+    struct Visited {
+        ops: Ops,
+        kids: Vec<usize>,
+        /// How often it is reached.
+        times: BigInt,
+    }
+    struct Frame {
+        node: Expr,
+        ops: Ops,
+        kids: Vec<Expr>,
+        done: Vec<usize>,
+    }
+    let open = |node: Expr| {
+        let (mut ops, mut kids) = (vec![], vec![]);
+        step(node.clone(), &mut ops, &mut kids);
+        let done = Vec::with_capacity(kids.len());
+        Frame {
+            node,
+            ops,
+            kids,
+            done,
+        }
+    };
+    let mut index: ExprMap<usize> = ExprMap::default();
+    let mut visited: Vec<Visited> = vec![];
+    let mut stack = vec![open(root.clone())];
+    while let Some(top) = stack.last_mut() {
+        if let Some(kid) = top.kids.last() {
+            match index.get(kid) {
+                Some(&i) => {
+                    top.done.push(i);
+                    top.kids.pop();
+                }
+                None => {
+                    let frame = open(kid.clone());
+                    stack.push(frame);
+                }
+            }
+            continue;
+        }
+        let Frame {
+            node, ops, done, ..
+        } = stack.pop().expect("a frame");
+        index.insert(node, visited.len());
+        visited.push(Visited {
+            ops,
+            kids: done,
+            times: BigInt::zero(),
+        });
+    }
+    // Every node comes after its kids.
+    if let Some(root) = visited.last_mut() {
+        root.times = BigInt::from(1);
+    }
+    while let Some(v) = visited.pop() {
+        for (name, n) in v.ops {
+            add_to(total, &name, &v.times * n);
+        }
+        for kid in v.kids {
+            visited[kid].times += &v.times;
+        }
+    }
+}
 
 fn push(ops: &mut Ops, name: &str, n: i64) {
     match ops.iter_mut().find(|(k, _)| k == name) {
@@ -39,14 +121,15 @@ impl Context {
         if Self::is_expr_node(e) {
             return self.count_expr_total(e);
         }
-        self.count_ops_visual(e).iter().map(|(_, n)| *n).sum()
+        let total: BigInt = self.count_ops_visual(e).into_iter().map(|(_, n)| n).sum();
+        total.to_i64().unwrap_or(i64::MAX)
     }
 
     /// The sum of the operations [`Self::count_expr_step`]'s walk finds
     /// from `e`. SymPy walks the tree, visiting a repeated subexpression at
     /// each occurrence; a node's operations and what it walks on to depend
     /// only on the node, so each distinct node's total is found once and
-    /// reused, with the same sum.
+    /// reused, with the same sum (at most `i64::MAX`).
     fn count_expr_total(&self, e: &Expr) -> i64 {
         struct Frame {
             node: Expr,
@@ -70,7 +153,7 @@ impl Context {
             let top = stack.last_mut().expect("a frame");
             if let Some(k) = top.kids.pop() {
                 match memo.get(&k) {
-                    Some(t) => top.total += *t,
+                    Some(t) => top.total = top.total.saturating_add(*t),
                     None => {
                         let frame = open(k, &mut ops);
                         stack.push(frame);
@@ -81,7 +164,7 @@ impl Context {
             let done = stack.pop().expect("a frame");
             memo.insert(done.node, done.total);
             match stack.last_mut() {
-                Some(parent) => parent.total += done.total,
+                Some(parent) => parent.total = parent.total.saturating_add(done.total),
                 None => return done.total,
             }
         }
@@ -89,10 +172,10 @@ impl Context {
 
     /// `count_ops(expr, visual=True)` as `(OP, count)` terms (zero counts
     /// left out).
-    pub fn count_ops_visual(&self, e: &Expr) -> Vec<(String, i64)> {
-        let mut ops: Ops = vec![];
+    pub fn count_ops_visual(&self, e: &Expr) -> Vec<(String, BigInt)> {
+        let mut ops: Total = vec![];
         self.count_into(e, &mut ops);
-        ops.retain(|(_, n)| *n != 0);
+        ops.retain(|(_, n)| !n.is_zero());
         ops
     }
 
@@ -238,12 +321,9 @@ impl Context {
         }
     }
 
-    fn count_into(&self, expr: &Expr, ops: &mut Ops) {
+    fn count_into(&self, expr: &Expr, ops: &mut Total) {
         if Self::is_expr_node(expr) {
-            let mut args = vec![expr.clone()];
-            while let Some(a) = args.pop() {
-                self.count_expr_step(a, ops, &mut args);
-            }
+            tally(expr, ops, |a, ops, args| self.count_expr_step(a, ops, args));
         } else if let Node::Compound(Compound::Ext(h), a) = expr.node()
             && let Some(mode) = crate::ext::family(h.family).count_ops(*h)
         {
@@ -256,14 +336,13 @@ impl Context {
             }
             // Another entity, a Basic: each node with arguments counts once
             // under its class name.
-            let mut args = vec![expr.clone()];
-            while let Some(e) = args.pop() {
+            tally(expr, ops, |e, ops, args| {
                 let sa = sympy_args(&e);
                 if !sa.is_empty() {
                     push(ops, &crate::order::class_name(&e).to_uppercase(), 1);
                     args.extend(sa);
                 }
-            }
+            });
         } else if let Node::Compound(k, a) = expr.node()
             && (k.is_relational()
                 || k.is_boolean()
@@ -297,17 +376,16 @@ impl Context {
                 Compound::LessThan => "LE",
                 Compound::StrictGreaterThan => "GT",
                 Compound::GreaterThan => "GE",
-                k => return push(ops, &k.name().to_uppercase(), 1),
+                k => return add_to(ops, &k.name().to_uppercase(), BigInt::from(1)),
             };
-            push(ops, name, 1);
+            add_to(ops, name, BigInt::from(1));
         } else if !matches!(expr.node(), Node::Special(_)) {
             // Any other Basic: each node with arguments counts as its
             // class, a Boolean once per extra argument.
-            let mut args = vec![expr.clone()];
-            while let Some(a) = args.pop() {
+            tally(expr, ops, |a, ops, args| {
                 let aargs = sympy_args(&a);
                 if aargs.is_empty() {
-                    continue;
+                    return;
                 }
                 let name = crate::order::class_name(&a).to_uppercase();
                 if super::logic::is_boolean(&a) {
@@ -316,7 +394,7 @@ impl Context {
                     push(ops, &name, 1);
                 }
                 args.extend(aargs);
-            }
+            });
         }
     }
 }

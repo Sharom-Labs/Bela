@@ -238,6 +238,12 @@ impl AsymptoticGruntzContext for crate::Context {
             e.clone()
         };
         let e = &rewritten;
+        if *z0 != self.oo()
+            && let Some(free) = super::limits::variable_to_infinity(self, z)?
+        {
+            let e = self.subs1(e, z, &free)?;
+            return self.asymptotic_gruntz(&e, &free, z0, dir);
+        }
         let i_oo = self.mul_(vec![self.imaginary_unit(), self.oo()]);
         let i_noo = self.mul_(vec![self.imaginary_unit(), self.neg_oo()]);
         let e0 = if *z0 == self.oo() || *z0 == i_oo {

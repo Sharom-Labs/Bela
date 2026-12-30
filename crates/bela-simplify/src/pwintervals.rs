@@ -157,6 +157,14 @@ impl PwintervalsContext for crate::Context {
                 }
                 continue;
             }
+            if let Some(intervals) = crate::pwcells::many_intervals(self, cond, sym)? {
+                for (a, b) in intervals {
+                    let l = self.py_rel(Compound::StrictLessThan, &a, sym)?;
+                    let r = self.py_rel(Compound::StrictLessThan, sym, &b)?;
+                    expr_cond.push((i, expr.clone(), self.and_or(true, vec![l, r])?));
+                }
+                continue;
+            }
             let mut c = self.boolean_cnf(cond)?;
             if kind(&c) == Some(Compound::And) {
                 c = self.distribute_or_over_and(&c)?;

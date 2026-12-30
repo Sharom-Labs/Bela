@@ -6,6 +6,7 @@
 //! tested against the node's SymPy classes). The host answers which nodes
 //! are instances ([`crate::Host::instances`]) in one call per query.
 
+use bela_core::hash::ExprMap;
 use bela_core::order::sympy_args;
 use bela_core::{Expr, Repl, traverse};
 
@@ -13,6 +14,7 @@ use crate::bind::Args;
 use crate::context::{Ctx, Items};
 use crate::error::{NativeError, Result};
 use crate::op::{Lit, Op, Param, Ty, opt, pos, varargs};
+use crate::ops::structure::traversal::Tally;
 use crate::value::Value;
 
 const SELF: Param = pos("self", Ty::Basic);
@@ -99,16 +101,36 @@ fn public_nodes(e: Expr) -> Vec<Expr> {
     out
 }
 
-/// The nodes of `e` in preorder, repeated as often as they occur (SymPy's
-/// `preorder_traversal`).
-fn preorder(e: Expr) -> Vec<Expr> {
-    let mut out = vec![];
-    let mut stack = vec![e];
-    while let Some(n) = stack.pop() {
-        stack.extend(sympy_args(&n).into_iter().rev());
-        out.push(n);
+/// The distinct subexpressions in pre-order, with how often
+/// each occurs in the tree.
+fn occurrences(root: Expr) -> (Vec<Expr>, Vec<Tally>) {
+    let mut index = ExprMap::<usize>::default();
+    let mut nodes: Vec<Expr> = vec![];
+    let mut args: Vec<Vec<Expr>> = vec![];
+    // Post-order positions, so that every node comes after its arguments.
+    let mut finished = vec![];
+    let mut stack = vec![(root, false)];
+    while let Some((n, done)) = stack.pop() {
+        if done {
+            finished.push(index[&n]);
+        } else if !index.contains_key(&n) {
+            index.insert(n.clone(), nodes.len());
+            let own = sympy_args(&n);
+            nodes.push(n.clone());
+            stack.push((n, true));
+            stack.extend(own.iter().rev().map(|a| (a.clone(), false)));
+            args.push(own);
+        }
     }
-    out
+    let mut counts = vec![Tally::ZERO; nodes.len()];
+    counts[0] = Tally::Small(1);
+    for i in finished.into_iter().rev() {
+        let count = counts[i].clone();
+        for a in &args[i] {
+            counts[index[a]].add(&count);
+        }
+    }
+    (nodes, counts)
 }
 
 fn set_of(nodes: impl IntoIterator<Item = Expr>) -> Value {
@@ -255,28 +277,18 @@ fn find(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
     let root = a.basic(ctx, 0)?;
     let query = Query::new(ctx, &a.value(1))?;
     let group = a.truthy(ctx, 2)?;
-    let nodes = preorder(root);
+    let (nodes, counts) = occurrences(root);
     let hits = query.test(ctx, &nodes)?;
     let found = nodes
         .into_iter()
+        .zip(counts)
         .zip(hits)
-        .filter(|(_, h)| *h)
-        .map(|(n, _)| n);
+        .filter_map(|(found, hit)| hit.then_some(found));
     if !group {
-        return Ok(set_of(found));
-    }
-    let mut counts: Vec<(Expr, i64)> = vec![];
-    for n in found {
-        match counts.iter_mut().find(|(k, _)| *k == n) {
-            Some(c) => c.1 += 1,
-            None => counts.push((n, 1)),
-        }
+        return Ok(Value::Set(found.map(|(n, _)| Value::Expr(n)).collect()));
     }
     Ok(Value::Dict(
-        counts
-            .into_iter()
-            .map(|(k, c)| (Value::Expr(k), Value::int(c)))
-            .collect(),
+        found.map(|(k, c)| (Value::Expr(k), c.value())).collect(),
     ))
 }
 
@@ -284,8 +296,15 @@ fn find(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
 fn count(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
     let root = a.basic(ctx, 0)?;
     let query = Query::new(ctx, &a.value(1))?;
-    let hits = query.test(ctx, &preorder(root))?;
-    Ok(Value::int(hits.into_iter().filter(|h| *h).count() as i64))
+    let (nodes, counts) = occurrences(root);
+    let hits = query.test(ctx, &nodes)?;
+    let mut total = Tally::ZERO;
+    for (count, hit) in counts.iter().zip(hits) {
+        if hit {
+            total.add(count);
+        }
+    }
+    Ok(total.value())
 }
 
 fn repl_value(r: Option<Repl>) -> Value {

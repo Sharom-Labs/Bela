@@ -58,6 +58,7 @@ pub mod gammasimp;
 pub mod logcombine;
 pub mod nsimplify;
 pub mod powsimp;
+mod pwcells;
 pub mod pwintervals;
 pub mod radsimp;
 pub mod relsimp;

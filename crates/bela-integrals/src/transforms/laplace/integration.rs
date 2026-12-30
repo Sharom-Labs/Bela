@@ -92,6 +92,10 @@ pub(crate) trait TransformsLaplaceIntegrationContextInternal {
         s: &Expr,
         t: &Expr,
     ) -> Result<Option<(Expr, Expr)>>;
+    /// Whether two parts of the conjunction `cond` exclude each other, such as
+    /// `a > 0` and `a < 0`, or it asks for a real number with another argument
+    /// than 0 or `pi`: an integral with this condition has no value anywhere.
+    fn is_contradictory(&self, cond: &Expr) -> bool;
     /// `replie(x, y)`: simplify `x < y`.
     fn laplace_replie(&self, x: &Expr, y: &Expr, s: &Expr, a: &Expr) -> Result<Expr>;
     /// `bigger(ex1, ex2)`: `Some(true)` only if `|ex1| > |ex2|`,
@@ -138,10 +142,9 @@ impl TransformsLaplaceIntegrationContextInternal for crate::Context {
         let mut conds = vec![];
         for c in make_args(&cond, Compound::Or) {
             match self.laplace_process_conds(&c, &s, t)? {
+                Some(x) if self.is_contradictory(&x.1) => {}
                 Some(x) => conds.push(x),
-                None => {
-                    return Err(Error::Type("'NoneType' object is not subscriptable".into()));
-                }
+                None => return Ok(None),
             }
         }
         let noo = self.special(Special::NegativeInfinity);
@@ -188,8 +191,13 @@ impl TransformsLaplaceIntegrationContextInternal for crate::Context {
         };
         for k in 1..order.len() {
             let mut j = k;
-            while j > 0 && lt(order[j], order[j - 1])? {
-                order.swap(j, j - 1);
+            while j > 0 {
+                match lt(order[j], order[j - 1]) {
+                    Ok(true) => order.swap(j, j - 1),
+                    Ok(false) => break,
+                    Err(Error::RelationalTruth(_)) => return Ok(None),
+                    Err(e) => return Err(e),
+                }
                 j -= 1;
             }
         }
@@ -366,6 +374,44 @@ impl TransformsLaplaceIntegrationContextInternal for crate::Context {
             aux
         };
         Ok(Some((a, aux)))
+    }
+    fn is_contradictory(&self, cond: &Expr) -> bool {
+        // Each `x < y` as `(y - x, true)`, and `x <= y` as `(y - x, false)`.
+        let mut signs: Vec<(Expr, bool)> = vec![];
+        for c in make_args(cond, Compound::And) {
+            let Node::Compound(k, v) = c.node() else {
+                continue;
+            };
+            if *k == Compound::Equality {
+                let angle = match (v[0].node(), &v[1]) {
+                    (Node::Func(Func::Abs, x), y) => (&x[0], y),
+                    _ => (&v[0], &v[1]),
+                };
+                if let Node::Func(Func::Arg, x) = angle.0.node()
+                    && ask(&x[0], Fact::ExtendedReal) == Some(true)
+                    && ask(angle.1, Fact::Nonzero) == Some(true)
+                    && *angle.1 != self.special(Special::Pi)
+                {
+                    return true;
+                }
+                continue;
+            }
+            let strict = matches!(k, Compound::StrictLessThan | Compound::StrictGreaterThan);
+            if !strict && !matches!(k, Compound::LessThan | Compound::GreaterThan) {
+                continue;
+            }
+            let (low, high) = lts_gts(&c);
+            let sign = self.sub_(&high, &low);
+            let opposite = self.neg_(&sign);
+            if signs
+                .iter()
+                .any(|(x, other)| *x == opposite && (strict || *other))
+            {
+                return true;
+            }
+            signs.push((sign, strict));
+        }
+        false
     }
     fn laplace_replie(&self, x: &Expr, y: &Expr, s: &Expr, a: &Expr) -> Result<Expr> {
         let pos = |e: &Expr| ask(e, Fact::Positive) == Some(true) || is_abs(e);

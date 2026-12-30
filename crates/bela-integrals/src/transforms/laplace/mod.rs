@@ -50,6 +50,27 @@ pub(crate) fn lts_gts(e: &Expr) -> (Expr, Expr) {
     }
 }
 
+/// `(low, high)` of a condition that combines `t > low` and `t < high`.
+fn outer_bounds(cond: &Expr, t: &Expr) -> Option<(Expr, Expr)> {
+    use crate::expr::Compound as C;
+    let (mut low, mut high) = (None, None);
+    for c in u::args(cond) {
+        let bound = match c.node() {
+            Node::Compound(C::StrictGreaterThan | C::GreaterThan, a) if a[0] == *t => {
+                low.replace(a[1].clone())
+            }
+            Node::Compound(C::StrictLessThan | C::LessThan, a) if a[0] == *t => {
+                high.replace(a[1].clone())
+            }
+            _ => return None,
+        };
+        if bound.is_some() {
+            return None;
+        }
+    }
+    low.zip(high)
+}
+
 /// `Context` methods of this module (an extension trait: inherent
 /// methods cannot be added to the kernel's type from this crate).
 pub trait TransformsLaplaceContext {
@@ -211,41 +232,30 @@ impl TransformsLaplaceContextInternal for crate::Context {
                 }
                 let (lts, gts) = lts_gts(cond);
                 r.push(self.mul_(vec![heaviside(self.sub_(&gts, &lts))?, fun.clone()]));
-            } else if u::is_kind(cond, Compound::Or) && cond.args().len() == 2 {
-                for c2 in u::args(cond) {
-                    if is_relational(&c2) && c2.args()[0] == *t {
-                        let (lts, gts) = lts_gts(&c2);
-                        r.push(self.mul_(vec![heaviside(self.sub_(&gts, &lts))?, fun.clone()]));
-                    } else {
-                        return Ok(f.clone());
-                    }
-                }
-            } else if u::is_kind(cond, Compound::And) && cond.args().len() == 2 {
-                let ca = u::args(cond);
-                let (mut c0, mut c1) = (ca[0].clone(), ca[1].clone());
-                if is_relational(&c0)
-                    && is_relational(&c1)
-                    && c0.args()[0] == *t
-                    && c1.args()[0] == *t
-                {
-                    if matches!(
-                        c0.node(),
-                        Node::Compound(Compound::StrictGreaterThan | Compound::GreaterThan, _)
-                    ) {
-                        std::mem::swap(&mut c0, &mut c1);
-                    }
-                    let (l1, g1) = lts_gts(&c1);
-                    let (l0, g0) = lts_gts(&c0);
-                    r.push(self.mul_(vec![
-                        self.sub_(
-                            &heaviside(self.sub_(&g1, &l1))?,
-                            &heaviside(self.sub_(&l0, &g0))?,
-                        ),
-                        fun.clone(),
-                    ]));
+            } else if (u::is_kind(cond, Compound::Or) || u::is_kind(cond, Compound::And))
+                && let Some((low, high)) = outer_bounds(cond, t)
+            {
+                let after = |a: &Expr| heaviside(self.sub_(t, a));
+                let (first, last) = if u::is_kind(cond, Compound::And) {
+                    (&low, &high)
                 } else {
-                    return Ok(f.clone());
-                }
+                    (&high, &low)
+                };
+                // 1 between the bounds, if they are in this order.
+                let ordered = heaviside(self.sub_(last, first))?;
+                let between = self.sub_(&after(first)?, &after(last)?);
+                r.push(if u::is_kind(cond, Compound::And) {
+                    self.mul_(vec![between, ordered, fun.clone()])
+                } else if ordered.is_one() || first == last {
+                    let before = heaviside(self.sub_(&high, t))?;
+                    self.add_(vec![
+                        self.mul_(vec![before, fun.clone()]),
+                        self.mul_(vec![after(&low)?, fun.clone()]),
+                    ])
+                } else {
+                    let outside = self.sub_(&self.one(), &self.mul_(vec![between, ordered]));
+                    self.mul_(vec![outside, fun.clone()])
+                });
             } else {
                 return Ok(f.clone());
             }

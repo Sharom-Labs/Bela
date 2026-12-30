@@ -150,6 +150,25 @@ impl TransformsLaplaceProgContextInternal for crate::Context {
                     self.special(Special::True),
                 )));
             }
+            if ask(&av, Fact::Zero) != Some(true)
+                && !u::has_func(&mg, Func::Heaviside)
+                && !u::has_func(&mg, Func::DiracDelta)
+            {
+                // All of it less the part after `a`, whose transform has the
+                // condition `a > 0`.
+                let h = self.heaviside1(&self.sub_(t, &av))?;
+                let whole = self.laplace_transform_(&mg, t, s, false)?;
+                let after = self.laplace_transform_(&self.mul_(vec![h, mg]), t, s, false)?;
+                if !u::has_func(&whole.0, Func::LaplaceTransform)
+                    && !u::has_func(&after.0, Func::LaplaceTransform)
+                {
+                    return Ok(Some((
+                        self.sub_(&whole.0, &after.0),
+                        self.func(Func::Max, &[whole.1, after.1])?,
+                        self.and_or(true, vec![whole.2, after.2])?,
+                    )));
+                }
+            }
         }
         Ok(None)
     }
