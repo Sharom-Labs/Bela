@@ -144,6 +144,7 @@ and leave existing names and legacy anchors unchanged.
 - <a id="is-normal-uses-abelian-cache-instead-of-conjugation"></a>[`is_normal` uses an abelian cache instead of testing conjugation](known-differences/is-normal-uses-abelian-cache-instead-of-conjugation.md)
 - <a id="lambertw-series-about-a-nonzero-argument-uses-the-zero-expansion"></a>[LambertW series about a nonzero argument uses the expansion at zero](known-differences/lambertw-series-about-a-nonzero-argument-uses-the-zero-expansion.md)
 - <a id="laplace-impulses-at-polynomial-roots-and-at-the-origin"></a>[Laplace transforms misplace or lose impulses](known-differences/laplace-impulses-at-polynomial-roots-and-at-the-origin.md)
+- <a id="laplace-inverses-of-powers-and-of-two-sided-transforms"></a>[Laplace transforms with parameters give zero, two-sided functions, or impossible conditions](known-differences/laplace-inverses-of-powers-and-of-two-sided-transforms.md)
 - <a id="laplace-shifted-delta-orders-an-unassumed-location"></a>[Laplace transform of a shifted delta orders an unassumed location](known-differences/laplace-shifted-delta-orders-an-unassumed-location.md)
 - <a id="laplace-tables-contain-wrong-rows"></a>[Laplace tables contain wrong rows and lose branch conditions](known-differences/laplace-tables-contain-wrong-rows.md)
 - <a id="limit-zero-base-power-at-infinity"></a>[A zero-base power limit introduces `log(0)`](known-differences/limit-zero-base-power-at-infinity.md)

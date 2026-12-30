@@ -376,7 +376,10 @@ impl MeijerInversionContextInternal for crate::Context {
         for a in &g.an {
             for b in &g.bm {
                 let d = self.sub_(a, b);
-                if crate::assume::ask(&d, Fact::Integer) == Some(true) && truth(&gt(a, b)?)? {
+                // `a > b` itself is undecided for equal but complex parameters.
+                if crate::assume::ask(&d, Fact::Integer) == Some(true)
+                    && crate::assume::ask(&d, Fact::Nonpositive) != Some(true)
+                {
                     return Ok(self.special(Special::False));
                 }
             }

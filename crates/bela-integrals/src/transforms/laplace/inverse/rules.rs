@@ -8,6 +8,8 @@ use crate::prelude::*;
 use super::super::prog::mtch;
 use super::Ilt;
 use crate::Result;
+use crate::assume::{Fact, ask};
+use crate::build::matching::Repl;
 use crate::expr::{Expr, Func, Special};
 use bela_solvers::ode_helpers as u;
 
@@ -26,9 +28,22 @@ pub(crate) trait TransformsLaplaceInverseRulesContextInternal {
         s: &Expr,
         t: &Expr,
     ) -> Result<Option<Ilt>>;
+    /// Whether a row holds for the parameters it was matched with: none has a
+    /// vanishing `a` (another row has that function), and `1/gamma(n)` is 0
+    /// for the polynomials `s**-n`, whose inverse is an impulse.
+    fn ilt_row_holds(&self, m: &Repl, a: &Expr, b: &Expr, c: &Expr) -> bool;
 }
 
 impl TransformsLaplaceInverseRulesContextInternal for crate::Context {
+    fn ilt_row_holds(&self, m: &Repl, a: &Expr, b: &Expr, c: &Expr) -> bool {
+        let known = |w: &Expr, f: Fact| u::get(m, w).is_some_and(|e| ask(&e, f) == Some(true));
+        let impulse = |n: &Expr| known(n, Fact::Integer) && known(n, Fact::Nonpositive);
+        // `c` is matched in the row of `(s + a)**-c` only, which has `a = 0` too.
+        match u::get(m, c) {
+            Some(_) => !impulse(c),
+            None => !known(a, Fact::Zero) && !impulse(b),
+        }
+    }
     fn inverse_laplace_apply_simple_rules(
         &self,
         f: &Expr,
@@ -69,6 +84,9 @@ impl TransformsLaplaceInverseRulesContextInternal for crate::Context {
         let fsubs = self.subs(f, s, &s_)?;
         for (s_dom, t_dom) in rules {
             if let Some(ma) = mtch(self, &fsubs, &s_dom)? {
+                if !self.ilt_row_holds(&ma, &a, &b, &cw) {
+                    continue;
+                }
                 let r = self.subs(&u::xreplace(&t_dom, &ma.0)?, &t_, t)?;
                 return Ok(Some((self.mul_(vec![self.heaviside1(t)?, r]), tru)));
             }
