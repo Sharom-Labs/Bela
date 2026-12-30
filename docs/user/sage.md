@@ -1,14 +1,12 @@
 # Using Bela in SageMath
 
-Bela needs SageMath with Python 3.11 or newer. Install it into your own
-Python packages; SageMath itself stays as it is:
+Bela supports SageMath since version 0.1.2. It needs SageMath with Python 3.11
+or newer. Install it into your own Python packages; SageMath itself stays as it
+is:
 
 ```console
 sage -pip install --user "sympy-bela>=0.1.2"
 ```
-
-Version 0.1.1 has only the second of the two ways below; the module
-`sympy_bela.sage` came after it.
 
 The two ways to use it answer different needs:
 
