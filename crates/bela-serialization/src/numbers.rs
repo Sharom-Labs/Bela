@@ -84,7 +84,7 @@ pub(crate) fn read_precision(input: &mut Input) -> Result<i64> {
 
 /// The finite number `x`, as `m * 2^e` with an odd `m`.
 pub(crate) fn write_binary(out: &mut Output, x: &Mpf, precision: i64) -> Result<()> {
-    let mantissa: BigInt = x.man.clone().into();
+    let mantissa: BigInt = x.man.clone();
     let exponent: BigInt = x.exp.clone().into();
     if mantissa.is_zero() && !exponent.is_zero() {
         return Err(Error::Unsupported(
@@ -118,7 +118,7 @@ pub(crate) fn read_binary(input: &mut Input, precision: i64) -> Result<Mpf> {
     }
     Ok(Mpf {
         sign: u8::from(m.is_negative()),
-        man: m.abs().into(),
+        man: m.abs(),
         exp: e.into(),
         bc: bits,
     })

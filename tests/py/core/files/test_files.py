@@ -158,8 +158,18 @@ def test_sparse_matrices_below_much(name):
 def test_sparse_matrices_inside_each_other():
     # Put together here, since making the matrices takes long.
     count = 20_000
-    nodes = [b"\x04\x01x"] + [b"\x0c\x02\x01\x01\x01\x00" + uint(i) for i in range(count)]
-    parts = [to_bytes(x)[:19], b"\0", uint(count + 1), *nodes, b"\0", uint(count), b"\0"]
+    nodes = [b"\x04\x01x"] + [
+        b"\x0c\x02\x01\x01\x01\x00" + uint(i) for i in range(count)
+    ]
+    parts = [
+        to_bytes(x)[:19],
+        b"\0",
+        uint(count + 1),
+        *nodes,
+        b"\0",
+        uint(count),
+        b"\0",
+    ]
     data = with_checksum(b"".join(parts))
     again = from_bytes(data)
     assert type(again) is s.ImmutableSparseMatrix
