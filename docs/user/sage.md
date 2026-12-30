@@ -100,11 +100,12 @@ integrate(x^2*exp(-7*x), x, algorithm="sympy")
 A notebook that isn't started from this shell needs the variable in the
 settings of its kernel. In `kernel.json`, add `"env": {"BELA_AUTO": "1"}`.
 
-`sympy_bela.sage.providers()` tells which library answers to which name:
+`sympy_bela.sage.algorithm_libraries()` tells which library is behind
+each `algorithm=` name:
 
 ```python
 import sympy_bela.sage
-sympy_bela.sage.providers()
+sympy_bela.sage.algorithm_libraries()
 # such as {'sympy': 'SymPy 1.14.0', 'bela': 'Bela 0.1.2'}
 ```
 

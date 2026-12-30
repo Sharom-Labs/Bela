@@ -87,7 +87,7 @@ def test_another_algorithm_of_this_name():
 
 
 def test_providers():
-    found = module.providers()
+    found = module.algorithm_libraries()
     assert set(found) == {"sympy", "bela"}
     assert found["bela"].startswith("Bela ")
 
@@ -96,7 +96,7 @@ def test_importing_stays_apart():
     """The package does not import the module, and the module no SymPy."""
     code = (
         "import sys, sympy_bela; assert 'sympy_bela.sage' not in sys.modules;"
-        "import sympy_bela.sage as m; m.providers(); assert not m.is_enabled();"
+        "import sympy_bela.sage as m; m.algorithm_libraries(); assert not m.is_enabled();"
         "names = sys.modules; assert getattr(names.get('sympy'), '__name__',"
         " 'sympy_bela').startswith('sympy_bela')"
     )

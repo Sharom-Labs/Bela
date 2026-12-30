@@ -98,7 +98,7 @@ def is_enabled():
 def enable():
     """Add `algorithm="bela"` to `integrate`, `limit`, `solve`, and `sum`.
 
-    Calls without it give the same results as before. Returns `providers()`.
+    Calls without it give the same results as before. Returns `algorithm_libraries()`.
     """
     with _LOCK:
         if not is_enabled():
@@ -109,7 +109,7 @@ def enable():
             available_integrators[NAME] = _operations.integrate
             for extended in _FUNCTIONS.values():
                 extended.install()
-    return providers()
+    return algorithm_libraries()
 
 
 def disable():
@@ -121,7 +121,7 @@ def disable():
             del available_integrators[NAME]
 
 
-def providers():
+def algorithm_libraries():
     """The library that answers for `algorithm="sympy"` and for `"bela"`."""
     from sympy_bela import __version__
 
