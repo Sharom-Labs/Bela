@@ -198,7 +198,10 @@ impl FunctionHead {
         if let Some(h) = cache.get(&key).and_then(Weak::upgrade) {
             return Ok(FunctionHead(h));
         }
-        cache.retain(|_, w| w.strong_count() > 0);
+        // At every doubling, so that many functions don't take quadratic time.
+        if cache.len().is_power_of_two() {
+            cache.retain(|_, w| w.strong_count() > 0);
+        }
         let head = Arc::new(HeadInner {
             id: NEXT_ID.fetch_add(1, Ordering::Relaxed),
             name: name.into(),
