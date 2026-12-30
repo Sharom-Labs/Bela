@@ -12,6 +12,7 @@ import sympy_bela._sympy_bela as _r
 import sympy_bela._sympy_bela.core.boolalg as _bl
 import sympy_bela._sympy_bela.simplify as _simp
 from sympy_bela.core._application import Application
+from sympy_bela.core._boolalg._sage import to_sage
 from sympy_bela.core._operations import LatticeOp
 from sympy_bela.core.basic import Basic
 from sympy_bela.core.expr import _NoAttr
@@ -186,6 +187,7 @@ class And(LatticeOp, BooleanFunction):
     __new__ = BooleanFunction.__new__
     zero = property(lambda self: S.false)
     identity = property(lambda self: S.true)
+    _sage_ = to_sage
 
     def _eval_rewrite_as_Nor(self, *args, **kwargs):
         return _bl.rewrite_negated(self, "Nor")
@@ -198,6 +200,7 @@ class Or(LatticeOp, BooleanFunction):
     __new__ = BooleanFunction.__new__
     zero = property(lambda self: S.true)
     identity = property(lambda self: S.false)
+    _sage_ = to_sage
 
     def _eval_rewrite_as_Nand(self, *args, **kwargs):
         return _bl.rewrite_negated(self, "Nand")
