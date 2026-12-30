@@ -67,7 +67,13 @@ pub fn args_cnc(e: &Expr) -> (Vec<Expr>, Vec<Expr>) {
 /// unevaluated product with two), then `zoo`, then the other arguments in
 /// `Basic.compare` order.
 fn arg_cmp(a: &Expr, b: &Expr) -> Ordering {
-    arg_rank(a).cmp(&arg_rank(b)).then_with(|| compare(a, b))
+    arg_cmp_in(a, b, &mut limited::Unlimited)
+}
+
+pub(super) fn arg_cmp_in<S: limited::Steps>(a: &Expr, b: &Expr, steps: &mut S) -> Ordering {
+    arg_rank(a)
+        .cmp(&arg_rank(b))
+        .then_with(|| basic::compare_in(a, b, steps))
 }
 
 fn arg_rank(a: &Expr) -> u8 {
