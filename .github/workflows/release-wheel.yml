@@ -241,7 +241,7 @@ jobs:
         timeout-minutes: 45
         shell: uv run --no-sync python {0}
         run: |
-          import os, pathlib, subprocess, sys, sysconfig
+          import os, pathlib, platform, subprocess, sys, sysconfig
           import xml.etree.ElementTree as ElementTree
           import sympy_bela
 
@@ -268,6 +268,59 @@ jobs:
                   "utilities/_compilation/tests/test_compilation.py::test_compile_sources",
               ]
 
+          # These compare Bela's floats exactly with NumPy's, and NumPy has other
+          # functions for some x86-64 processors. The last digits may differ there.
+          last_digits = {
+              "plotting/intervalmath/tests/test_interval_functions.py::" + test: function
+              for test, function in (
+                  ("test_acos", "arccos"), ("test_acosh", "arccosh"), ("test_atanh", "arctanh"),
+              )
+          } if sys.platform == "linux" and platform.machine() == "x86_64" else {}
+          # Runs SymPy's test on the installed wheel once more. Only a comparison with
+          # the named function of NumPy allows 2 units in the last place; every other
+          # assertion stays as it is. It fails too if no such difference shows up,
+          # because then something else made the test fail.
+          within_two_units = r"""
+          import importlib.metadata, importlib.util, math, struct, sys
+          import numpy
+          import sympy_bela.auto
+          import sympy
+
+          test, function = sys.argv[1:]
+          file, name = test.split("::")
+          assert sympy.__version__ == "1.14.0+bela"
+          path = importlib.metadata.distribution("sympy").locate_file("sympy/" + file)
+          spec = importlib.util.spec_from_file_location("sympy_test", path)
+          module = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(module)
+          distances = []
+
+          def place(value):
+              [bits] = struct.unpack("<q", struct.pack("<d", value))
+              return bits if bits >= 0 else -(bits & (2**63 - 1))
+
+          class Near(numpy.float64):
+              __hash__ = None
+              def __eq__(self, other):
+                  ours, numpys = float(other), float(self)
+                  if not (math.isfinite(ours) and math.isfinite(numpys)):
+                      return ours == numpys
+                  distances.append(abs(place(ours) - place(numpys)))
+                  print(f"Bela {ours!r}, NumPy {numpys!r}: {distances[-1]} units in the last place")
+                  return distances[-1] <= 2
+              def __ne__(self, other):
+                  return not self == other
+
+          class NumPy:
+              def __getattr__(self, attribute):
+                  value = getattr(numpy, attribute)
+                  return (lambda x: Near(value(x))) if attribute == function else value
+
+          module.np = NumPy()
+          getattr(module, name)()
+          assert any(distances), "no difference in the last digits explains the failure"
+          """
+
           report = pathlib.Path(os.environ["RUNNER_TEMP"], "suite.xml").resolve()
           guard = [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "--slow",
                    f"--junitxml={report}", "tests/py/guards/test_sympy_suite.py"]
@@ -285,7 +338,7 @@ jobs:
           def with_sympy(*arguments):
               return subprocess.run([sys.executable, *arguments], cwd=report.parent).returncode
 
-          if with_sympy("-c", "import sympy; assert sympy.__version__ == '1.14.0' and not hasattr(sympy, '__bela__')"):
+          if with_sympy("-c", "import sympy; assert sympy.__version__ == '1.14.0'"):
               sys.exit("SymPy 1.14.0 is not installed beside the wheel")
           # NumPy chooses its functions by the processor, which varies.
           with_sympy("-c", "import numpy; numpy.show_runtime()")
@@ -299,6 +352,9 @@ jobs:
               # else means that the process crashed.
               sympy_fails = code == 1 or code not in range(6)
               accepted = sympy_fails and test in known.get(sys.platform, [])
+              if test in last_digits and not sympy_fails:
+                  print(f"==== {test} with Bela, compared with NumPy's {last_digits[test]}", flush=True)
+                  accepted = with_sympy("-c", within_two_units, test, last_digits[test]) == 0
               print(f"==== {test}: SymPy {'fails too' if sympy_fails else 'does not fail'} (exit code {code}):",
                     "accepted" if accepted else "NOT accepted", flush=True)
               if not accepted:
