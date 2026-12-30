@@ -153,6 +153,9 @@ pub(crate) struct HeadInner {
     given: Box<[(Fact, bool)]>,
     assumptions: Box<[(Fact, bool)]>,
     nargs: Option<Box<[usize]>>,
+    /// Whether `nargs` is in increasing order, so that a long one can be
+    /// searched quickly.
+    sorted_nargs: bool,
     def: Option<Box<dyn FunctionDef>>,
     /// The built-in function this one subclasses (`class R(Abs)`), whose
     /// evaluation, assumptions and derivative it inherits.
@@ -160,6 +163,15 @@ pub(crate) struct HeadInner {
     /// An undefined function with methods of its own (`Function("f",
     /// fdiff=...)`): still SymPy's `AppliedUndef`.
     undefined: bool,
+}
+
+impl HeadInner {
+    fn accepts(&self, count: usize) -> bool {
+        self.nargs.as_ref().is_none_or(|n| match self.sorted_nargs {
+            true => n.binary_search(&count).is_ok(),
+            false => n.contains(&count),
+        })
+    }
 }
 
 /// Name, deduced assumptions, whether commutativity was given (SymPy keeps it
@@ -198,12 +210,16 @@ impl FunctionHead {
         if let Some(h) = cache.get(&key).and_then(Weak::upgrade) {
             return Ok(FunctionHead(h));
         }
-        cache.retain(|_, w| w.strong_count() > 0);
+        // At every doubling, so that many functions don't take quadratic time.
+        if cache.len().is_power_of_two() {
+            cache.retain(|_, w| w.strong_count() > 0);
+        }
         let head = Arc::new(HeadInner {
             id: NEXT_ID.fetch_add(1, Ordering::Relaxed),
             name: name.into(),
             given: given.into(),
             assumptions: assumptions.into(),
+            sorted_nargs: nargs.as_ref().is_some_and(|n| n.is_sorted()),
             nargs,
             def: None,
             base: None,
@@ -242,6 +258,7 @@ impl FunctionHead {
             name: name.into(),
             given: given.into(),
             assumptions: assumptions.into(),
+            sorted_nargs: nargs.is_some_and(<[usize]>::is_sorted),
             nargs: nargs.map(Into::into),
             def: Some(def),
             base,
@@ -264,6 +281,7 @@ impl FunctionHead {
             name: name.into(),
             given: given.into(),
             assumptions: assumptions.into(),
+            sorted_nargs: nargs.is_some_and(<[usize]>::is_sorted),
             nargs: nargs.map(Into::into),
             def: Some(def),
             base: None,
@@ -380,7 +398,7 @@ impl Context {
     /// through the head's `eval` if it has one.
     pub fn apply(&self, head: &FunctionHead, args: &[Expr]) -> crate::Result<Expr> {
         if let Some(n) = head.nargs() {
-            if !n.contains(&args.len()) {
+            if !head.0.accepts(args.len()) {
                 return Err(crate::Error::FunctionArity {
                     name: head.name().into(),
                     expected: n.to_vec(),
@@ -396,7 +414,7 @@ impl Context {
     /// `f(*args, evaluate=False)`.
     pub fn apply_unevaluated(&self, head: &FunctionHead, args: &[Expr]) -> crate::Result<Expr> {
         if let Some(n) = head.nargs() {
-            if !n.contains(&args.len()) {
+            if !head.0.accepts(args.len()) {
                 return Err(crate::Error::FunctionArity {
                     name: head.name().into(),
                     expected: n.to_vec(),
@@ -524,7 +542,10 @@ impl crate::Func {
             | F::Powm1
             | F::Isign
             | F::Dsign
-            | F::Cmplx => Some(&[2]),
+            | F::Cmplx
+            | F::LegendreSymbol
+            | F::JacobiSymbol
+            | F::KroneckerSymbol => Some(&[2]),
             F::Fma | F::Merge => Some(&[3]),
             // `nargs` isn't set: any number.
             F::NpMinimum | F::NpMaximum | F::FFunction | F::F95Function => None,
@@ -551,7 +572,9 @@ impl crate::Func {
             | F::Genocchi
             | F::DirichletEta
             | F::Stieltjes
-            | F::LambertW => Some(&[1, 2]),
+            | F::LambertW
+            | F::DivisorSigma
+            | F::UdivisorSigma => Some(&[1, 2]),
             F::Min
             | F::Max
             | F::Piecewise

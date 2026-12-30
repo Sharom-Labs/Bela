@@ -514,7 +514,7 @@ class Reals(Interval):
 class FiniteSet(Set):
     """A finite set of elements: ``FiniteSet(1, 2, x)``."""
 
-    __slots__ = ("_args_set",)
+    __slots__ = ()
     is_FiniteSet = True
     is_iterable = True
 
@@ -524,8 +524,11 @@ class FiniteSet(Set):
         result = _r._set_new("FiniteSet", args, evaluate=evaluate)
         if cls is not FiniteSet and type(result) is FiniteSet:
             result = Basic.__new__(cls, *result.args)
-            result._args_set = set(result.args)
         return result
+
+    @property
+    def _args_set(self):
+        return set(self.args)
 
     @property
     def _elements(self):

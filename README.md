@@ -41,6 +41,9 @@ as if they were interchangeable.
 To use bela in SageMath, see [Using Bela in
 SageMath](https://github.com/Sharom-Labs/Bela/blob/main/docs/user/sage.md).
 
+To keep results in files, see [Saving
+expressions](https://github.com/Sharom-Labs/Bela/blob/main/docs/user/saving.md).
+
 bela is in alpha. The compatibility target is the SymPy 1.14 API, not a
 claim of complete coverage.
 

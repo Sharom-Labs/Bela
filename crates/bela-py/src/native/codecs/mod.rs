@@ -8,6 +8,7 @@ use std::sync::OnceLock;
 
 mod compound_domain;
 mod fast;
+pub(crate) mod files;
 mod manual;
 pub(crate) mod matrices;
 mod po4;

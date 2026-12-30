@@ -92,7 +92,7 @@ def check():
     project = tomllib.loads((Path(__file__).parents[1] / "pyproject.toml").read_text())
     version = project["project"]["version"]
     assert importlib.metadata.version("sympy-bela") == version
-    assert set(sympy_bela.__all__) == {"install_as_sympy", "sympy"}
+    assert set(sympy_bela.__all__) == {"from_bytes", "install_as_sympy", "sympy", "to_bytes"}
     leaked = [name for name in NATIVE_EXPORTS if hasattr(sympy_bela, name)]
     assert not leaked, f"native root exports in the release: {leaked}"
     leaked = [

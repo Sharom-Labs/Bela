@@ -606,7 +606,12 @@ impl Host for PyHost<'_> {
         request: bela_native::payload::CapabilityRequest<'_>,
         output: &mut dyn std::any::Any,
     ) -> Result<bela_native::payload::Attempt<()>, NativeError> {
-        super::codecs::matrices::capability_into(self, source, &request, output)
+        match super::codecs::matrices::capability_into(self, source, &request, output)? {
+            bela_native::payload::Attempt::Declined => {
+                super::codecs::files::capability_into(self, source, &request, output)
+            }
+            handled => Ok(handled),
+        }
     }
     fn capability(
         &self,

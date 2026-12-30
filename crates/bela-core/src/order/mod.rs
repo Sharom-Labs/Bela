@@ -16,11 +16,13 @@ use basic::{class_rank, listed_rank};
 mod arguments;
 pub(crate) use arguments::is_leading_factor;
 pub use arguments::{args_cnc, sympy_args, sympy_args_iter};
+mod limited;
+pub(crate) use limited::in_standard_order;
 mod key_builders;
 pub use key_builders::{atom_str, iterable_key};
 use key_builders::{class_key, number_key, one_key};
 mod sequence;
-pub use sequence::{node_count, ordered, sort_factors, sort_key};
+pub use sequence::{NodeCounts, node_count, ordered, sort_factors, sort_key};
 
 pub(crate) mod key_cache;
 pub mod py_sort;

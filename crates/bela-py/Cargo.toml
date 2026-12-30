@@ -34,6 +34,7 @@ bela-native-integrals-support.workspace = true
 bela-polytools.workspace = true
 bela-matrices.workspace = true
 bela-resultants.workspace = true
+bela-serialization.workspace = true
 bela-series.workspace = true
 bela-engine.workspace = true
 bela-simplify.workspace = true

@@ -34,10 +34,17 @@ use crate::expr::Expr;
 pub use bela_par::Captured;
 pub use bela_par::register as register_runtime_state;
 pub use bela_par::{
-    after_fork_in_child, default_threads, in_worker, install_release_wait, interrupt,
-    is_worker_process, mark_worker_process, regions_run, set_thread_override, set_threads,
-    thread_override, threads, wait_idle,
+    default_threads, in_worker, install_release_wait, interrupt, is_worker_process,
+    mark_worker_process, regions_run, set_thread_override, set_threads, thread_override, threads,
+    wait_idle,
 };
+
+/// In the child of a fork: rebuild the pool lazily, and number new dummies
+/// apart from those of the parent and its other children.
+pub fn after_fork_in_child() {
+    bela_par::after_fork_in_child();
+    crate::expr::restart_dummy_numbers();
+}
 
 /// Register the engine's thread state and worker memo clearing with the
 /// pool (once per process).

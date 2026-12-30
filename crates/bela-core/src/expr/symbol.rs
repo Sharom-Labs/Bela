@@ -3,9 +3,10 @@
 use std::cmp::Ordering;
 use std::sync::Arc;
 
+use super::dummy_numbers::{auto_dummy_index, dummy_index_hash};
 use super::{Compound, Context, Expr, Node};
 use crate::hash::{hash_bytes, mix};
-use crate::number::{Integer, Number};
+use crate::number::Integer;
 use crate::symbol_scripts::ScriptedName;
 
 /// A symbol: a name plus assumptions.
@@ -248,6 +249,22 @@ impl Symbol {
         match &self.kind {
             SymbolKind::Quantity(pair, _) => Some(&pair[1]),
             _ => None,
+        }
+    }
+
+    /// Every expression that this symbol holds, for dropping them one by one.
+    pub(super) fn into_children(self) -> Vec<Expr> {
+        match self.kind {
+            SymbolKind::Domain(e) | SymbolKind::Scripted(e, _) => vec![e],
+            SymbolKind::Quantity(pair, _) => (*pair).into(),
+            SymbolKind::Subclass(_, key) => key.into_iter().collect(),
+            SymbolKind::Wild(spec) => {
+                Arc::into_inner(spec).map_or_else(Vec::new, |spec| spec.exclude.into_vec())
+            }
+            SymbolKind::Plain
+            | SymbolKind::Dummy(_)
+            | SymbolKind::WildFunction(_)
+            | SymbolKind::Custom(_) => Vec::new(),
         }
     }
 
@@ -664,8 +681,10 @@ impl Context {
             None => (name.unwrap_or_default().into(), None),
         };
         let mut given_custom: Vec<(Box<str>, bool)> = vec![];
+        let mut places = std::collections::HashMap::new();
         for (k, v) in custom {
-            match given_custom.iter_mut().find(|(g, _)| **g == **k) {
+            let place = *places.entry(k.as_str()).or_insert(given_custom.len());
+            match given_custom.get_mut(place) {
                 Some(e) => e.1 = *v,
                 None => given_custom.push((k.as_str().into(), *v)),
             }
@@ -729,7 +748,7 @@ impl Context {
                     }
                 });
                 let name = name.map_or_else(|| format!("Dummy_{count}"), str::to_string);
-                (name, Integer::from_big((dummy_base() + count).into()))
+                (name, Integer::from_big(auto_dummy_index(count).into()))
             }
         };
         Ok(self.intern(Node::Symbol(Symbol {
@@ -829,39 +848,7 @@ pub fn rewind_dummy_count(from: u64, to: u64) -> bool {
 }
 
 /// SymPy's `Dummy._count = n`: the next automatically numbered Dummy is
-/// `Dummy_{n}`, with `dummy_index` the process base plus `n`.
+/// `Dummy_{n}`, with `dummy_index` the starting point (`dummy_numbers`) plus `n`.
 pub fn set_dummy_count(n: u64) {
     DUMMY_COUNT.store(n, std::sync::atomic::Ordering::Relaxed);
-}
-
-/// The first dummy index of this process: random in `[10**6, 9*10**6)` like
-/// SymPy's `_base_dummy_index`, so that dummies recreated from another
-/// session's `srepr` are unlikely to collide with new ones.
-/// The `dummy_index` of the Dummy numbered `count` automatically.
-pub(crate) fn auto_dummy_index(count: u64) -> u64 {
-    dummy_base() + count
-}
-
-/// The hash of a `dummy_index`: an automatic one counts from the process's
-/// random base, because hashes decide argument order, which must not differ
-/// between runs.
-fn dummy_index_hash(index: &Integer) -> u64 {
-    let automatic = index
-        .to_i64()
-        .and_then(|i| u64::try_from(i).ok()?.checked_sub(dummy_base()))
-        .filter(|&count| count <= u32::MAX.into());
-    match automatic {
-        Some(count) => mix(0xda, count),
-        None => Number::Integer(index.clone()).hash64(),
-    }
-}
-
-fn dummy_base() -> u64 {
-    static BASE: std::sync::OnceLock<u64> = std::sync::OnceLock::new();
-    *BASE.get_or_init(|| {
-        let nanos = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map_or(0, |d| d.subsec_nanos() as u64 ^ d.as_secs());
-        1_000_000 + nanos % 8_000_000
-    })
 }

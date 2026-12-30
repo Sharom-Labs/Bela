@@ -68,6 +68,29 @@ pub(super) fn commutative(e: &Expr) -> (Option<bool>, Option<bool>) {
     }
 }
 
+/// The instance slot of a sum, product, or power that may not commute, kept
+/// on the node: each asks its arguments, so that without it a shared part
+/// would be asked once for every path to it.
+pub(super) fn slot(e: &Expr) -> Option<bool> {
+    use std::sync::atomic::Ordering::Relaxed;
+    const VALUES: [Option<bool>; 3] = [None, Some(false), Some(true)];
+    let cell = e.commutative_slot_cell();
+    if let Some(value) = VALUES.get(usize::from(cell.load(Relaxed)))
+        && crate::recursion::can_enter()
+    {
+        return *value;
+    }
+    let stamp = crate::build::func::eval_stamp();
+    let value = crate::recursion::nested_or(|| None, || commutative(e).0);
+    // A user class may answer differently the next time, and an interrupted
+    // query gives no answer.
+    if !e.has_impure_opaque() && stamp.is_some() && crate::build::func::eval_stamp() == stamp {
+        let i = VALUES.iter().position(|v| *v == value).expect("listed");
+        cell.store(i as u8, Relaxed);
+    }
+    value
+}
+
 /// Whether `e` is known to commute (`e.is_commutative` is True).
 pub fn commutes(e: &Expr) -> bool {
     !e.maybe_nc() || ask(e, Fact::Commutative) == Some(true)

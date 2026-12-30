@@ -80,29 +80,65 @@ pub fn set_dict_class(c: crate::opaque::OpaqueClass) {
     let _ = DICT.set(c);
 }
 
+/// A number of nodes, as a key to sort by.
+struct Nodes(f64);
+
+impl PartialEq for Nodes {
+    fn eq(&self, other: &Self) -> bool {
+        self.cmp(other).is_eq()
+    }
+}
+
+impl Eq for Nodes {}
+
+impl PartialOrd for Nodes {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl Ord for Nodes {
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        self.0.total_cmp(&other.0)
+    }
+}
+
 /// The `ImmutableSparseMatrix` node of `m`: `(rows, cols, Dict(...))`
 /// with the stored entries in `ordered` order. Native callers use the engine
 /// Dict class when no Python Dict class has been registered.
 pub fn from_matrix_sparse(ctx: &Context, m: &Matrix) -> Expr {
+    from_matrix_sparse_counted(ctx, m, &mut Default::default())
+}
+
+/// [`from_matrix_sparse`] for many matrices that can be entries of each
+/// other: all entries must live as long as `counts`.
+pub fn from_matrix_sparse_counted(
+    ctx: &Context,
+    m: &Matrix,
+    counts: &mut crate::order::NodeCounts,
+) -> Expr {
     let mut items = vec![];
     for i in 0..m.rows {
         for j in 0..m.cols {
             let v = m.get(i, j);
             if crate::matrix_data::stored(v) {
                 let key = ctx.tuple_(vec![ctx.int(i as i64), ctx.int(j as i64)]);
-                items.push(ctx.tuple_(vec![key, v.clone()]));
+                items.push((
+                    Nodes(1.0 + (3.0 + counts.of(v))),
+                    ctx.tuple_(vec![key, v.clone()]),
+                ));
             }
         }
     }
-    crate::order::ordered(&mut items);
+    // The order of `ordered`: by the number of nodes, and then by the place,
+    // which no two entries share. So no entry's own key is needed, which would
+    // be as long as everything in it.
+    items.sort_by(|a, b| a.0.cmp(&b.0));
+    let items: Vec<Expr> = items.into_iter().map(|(_, item)| item).collect();
     let d = if let Some(dict) = DICT.get() {
         ctx.opaque(dict, &items)
     } else {
-        let pairs = items
-            .iter()
-            .map(|item| (item.args()[0].clone(), item.args()[1].clone()))
-            .collect();
-        crate::containers::dict(ctx, pairs)
+        crate::containers::dict_of_ordered(ctx, items)
     };
     let d = match d {
         Ok(d) => d,

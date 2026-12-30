@@ -4,7 +4,7 @@ What changed for users of bela, newest version first. Wrong answers come first
 in each version, with the versions that have them: check there whether a result
 that you already have is affected.
 
-## Unreleased
+## 0.1.4 (2026-12-30)
 
 ### Wrong answers corrected
 
@@ -13,10 +13,20 @@ that you already have is affected.
   could become `sin(sin(x)**(-4))**(-4)`. The same goes for `TR15` and `TR16` of
   `sympy.simplify.fu`. Affected versions: 0.1.0 to 0.1.3.
 
-### Added
+### New
 
-- `jacobian` and `hessian` take `bela={"minimize": "operations"}`: of two
+- **`to_bytes` and `from_bytes`** turn expressions, matrices, polynomials, and
+  Python containers of them into bytes and back. Every later version of bela can
+  read them, and reading never runs code from them. See [Saving
+  expressions](https://github.com/Sharom-Labs/Bela/blob/main/docs/user/saving.md).
+- **`jacobian` and `hessian`** take `bela={"minimize": "operations"}`: of two
   equal forms, they return the one that needs fewer operations after `cse`.
+
+### Other corrections
+
+- **`nargs`** of `legendre_symbol`, `jacobi_symbol`, `kronecker_symbol`,
+  `divisor_sigma`, and `udivisor_sigma` said one argument. The first three take
+  two, the others one or two.
 
 ### Faster
 
