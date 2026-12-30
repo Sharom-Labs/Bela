@@ -53,6 +53,8 @@ pub(crate) struct NodeInner {
     pub(in crate::expr) never_infinite: bool,
     /// See [`Expr::class_rank_cell`].
     pub(in crate::expr) class_rank: std::sync::atomic::AtomicU8,
+    /// See [`Expr::commutative_slot_cell`].
+    pub(in crate::expr) commutative_slot: std::sync::atomic::AtomicU8,
     /// Whether the intern table files the node under its hash mixed with
     /// its class (see [`table_hash`]).
     pub(in crate::expr) class_hashed: bool,
@@ -278,6 +280,7 @@ impl Context {
             maybe_nc,
             never_infinite,
             class_rank: std::sync::atomic::AtomicU8::new(u8::MAX),
+            commutative_slot: std::sync::atomic::AtomicU8::new(u8::MAX),
             assoc_state,
             class_hashed,
             sympy_order: std::sync::OnceLock::new(),

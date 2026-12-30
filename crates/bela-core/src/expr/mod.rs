@@ -279,6 +279,12 @@ impl Expr {
         &self.0.class_rank
     }
 
+    /// The commutativity of a sum, product, or power, filled on first use by
+    /// `assume` (`u8::MAX` until then).
+    pub(crate) fn commutative_slot_cell(&self) -> &std::sync::atomic::AtomicU8 {
+        &self.0.commutative_slot
+    }
+
     /// Whether the expression contains a `Subs` (computed at construction):
     /// the only class whose `Basic.compare` can raise.
     pub fn has_subs(&self) -> bool {
@@ -542,7 +548,7 @@ impl Ord for Expr {
         rank(self)
             .cmp(&rank(o))
             .then(self.0.hash.cmp(&o.0.hash))
-            .then_with(|| structural_cmp(self, o))
+            .then_with(|| crate::recursion::with_stack(|| structural_cmp(self, o)))
     }
 }
 

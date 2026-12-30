@@ -133,7 +133,7 @@ fn ask_override(e: &Expr, fact: Fact) -> Option<bool> {
             if !e.maybe_nc() {
                 return Some(true);
             }
-            return crate::recursion::nested_or(|| None, || commutative(e).0);
+            return commutativity::slot(e);
         }
     }
     // Float explicitly shadows these two attributes with None. That class
