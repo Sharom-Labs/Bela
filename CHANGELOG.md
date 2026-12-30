@@ -32,7 +32,8 @@ In SageMath, affected version: 0.1.2.
   sums and integrals that contain them.
 - **Numeric values** of some correct results were wrong, because SageMath
   evaluates `dilog` and a few other functions differently beyond their branch
-  points. Such results are now written in a form with the right value.
+  points. Results that contain such a number are now written in a form with the
+  right value.
 
 ### Hangs and crashes corrected
 
@@ -55,11 +56,15 @@ Affected versions: 0.1.0 to 0.1.2.
   precision of coefficients with more than 53 bits.
 - **SageMath.** Converted expressions work in SageMath's arithmetic, as in
   `2*to_bela(x)`.
+- **SageMath.** Variables, limits, and endpoints can be objects of Bela, and
+  `to_bela` returns such objects unchanged.
 
 ### Changed
 
 - **SageMath.** Results that SageMath can't write come back unevaluated, not as
   a `ConversionError`.
+- **SageMath.** Laplace transforms such as that of `(1 - cos(t))/t` are
+  unevaluated as a whole, not a sum of transforms that don't exist.
 - **SageMath.** Assumptions such as `a > 1` are used to choose between cases.
 - **SageMath.** `enable()` returns nothing. `algorithm_libraries()` gives the
   table of libraries.
