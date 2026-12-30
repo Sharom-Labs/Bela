@@ -1,9 +1,8 @@
 # /// script
 # requires-python = ">=3.12"
 # ///
-"""Seed this checkout's SymPy reference cache from the repository's other
-worktrees, so a new worktree's first `just test` doesn't recompute every
-reference answer.
+"""Collect SymPy answers from checkouts that kept a reference cache of their
+own (`target/reference-cache`) in the one all checkouts of this machine share.
 
 Safe because an entry is only a real SymPy answer, filed under the digest of
 everything it depends on (SymPy/mpmath/Python versions, platform, hash seed,
@@ -13,7 +12,7 @@ well-formed entries whose name, key and checksum agree are copied, and
 existing entries are never overwritten. Nothing is ever written to another
 worktree.
 
-    uv run just/reference/seed_reference_cache.py            # from every other worktree
+    uv run just/reference/seed_reference_cache.py            # from every worktree
     uv run just/reference/seed_reference_cache.py PATH ...   # from these checkouts
 """
 
@@ -76,7 +75,7 @@ def seed(sources, target):
     copied = 0
     for source in sources:
         directory = source / CACHE
-        if source.resolve() == ROOT.resolve() or not directory.is_dir():
+        if not directory.is_dir():
             continue
         for path in directory.glob("*.json"):
             if path.name in have or not valid(path):
@@ -95,7 +94,9 @@ def seed(sources, target):
 
 def main(argv):
     sources = [Path(a) for a in argv] or worktrees()
-    copied = seed(sources, ROOT / CACHE)
+    from tests.py.support.reference_cache import cache_directory
+
+    copied = seed(sources, cache_directory())
     print(f"Reference cache: seeded {copied} SymPy answer(s) from other checkouts")
 
 

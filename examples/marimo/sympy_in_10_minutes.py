@@ -67,6 +67,13 @@ def _():
 def _():
     import numpy as np
     import matplotlib.pyplot as plt
+    import sympy_bela.sympy  # nothing used from *
+
+    return np, plt
+
+
+@app.cell
+def _():
     from sympy_bela.sympy import (
         Eq,
         Function,
@@ -89,7 +96,10 @@ def _():
         sqrt,
         symbols,
     )
-
+    x, y, z, t = symbols('x y z t')
+    k, m, n = symbols('k m n', integer=True)
+    f, g, h = symbols('f g h', cls=Function)
+    init_printing()
     return (
         Eq,
         Function,
@@ -100,30 +110,21 @@ def _():
         dsolve,
         exp,
         factorial,
-        init_printing,
         integrate,
         lambdify,
-        np,
         pi,
         plot,
-        plt,
         simplify,
         sin,
         solve,
         solveset,
         sqrt,
         symbols,
+        t,
+        x,
+        y,
+        z,
     )
-
-
-@app.cell
-def _(Function, init_printing, symbols):
-    import sympy_bela  # nothing used from *
-    x, y, z, t = symbols('x y z t')
-    k, m, n = symbols('k m n', integer=True)
-    f, g, h = symbols('f g h', cls=Function)
-    init_printing()
-    return t, x, y, z
 
 
 @app.cell

@@ -6,6 +6,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "just"))
 
+import gc
 import os
 import uuid
 from collections import Counter
@@ -49,12 +50,19 @@ _hypothesis_settings.load_profile(os.environ.get("BELA_HYPOTHESIS_PROFILE", "gat
 os.environ.update(slots.limit_threads(os.environ))
 _HELD: list = []
 
+# Collection allocates millions of objects and drops almost none: the garbage
+# collector only walks them again and again (a sixth of the time). It is on
+# again, with all of them set aside, before the first test
+# (pytest_collection_finish).
+gc.disable()
+
 from just.testing.pytest_import_paths import compact_checkout_paths
 from just.testing.pytest_slot_batch import SlotBatch
 
 # Every test has a time limit it fails at, whatever it is stuck in (default
 # 300 s; @pytest.mark.timeout(seconds) for a known-slow test).
 pytest_plugins = [
+    "just.testing.pytest_report_blobs",
     "just.testing.pytest_durations",
     "just.testing.pytest_hard_timeout",
     "just.testing.pytest_slow",
@@ -97,6 +105,7 @@ def pytest_collection_finish(session):
 
     with deterministic_PRNG():
         pass
+    gc.enable()
     gc.collect()
     gc.freeze()
 
@@ -186,8 +195,9 @@ def pytest_addoption(parser):
     )
     parser.addoption(
         "--reference-cache-dir",
-        default=str(ROOT / "target" / "reference-cache"),
-        help="Persistent reference-only cache directory",
+        default=None,
+        help="reference-only cache directory (default: $BELA_REFERENCE_CACHE, "
+        "or ~/.cache/bela/reference-cache, shared by all checkouts)",
     )
     parser.addoption(
         "--slow",
@@ -205,6 +215,11 @@ def pytest_configure(config):
             returncode=3,
         )
     # just/testing/test_python.py names the run when it prestarts the guards.
+    from reference_cache import cache_directory
+
+    config.option.reference_cache_dir = config.option.reference_cache_dir or str(
+        cache_directory()
+    )
     config._reference_run_id = getattr(config, "workerinput", {}).get(
         "reference_run_id",
         os.environ.get("BELA_REFERENCE_RUN_ID") or uuid.uuid4().hex,
@@ -224,11 +239,13 @@ def pytest_configure_node(node):
 @pytest.fixture(scope="module")
 def sympy_reference(request):
     from reference_cache import ReferenceCache, atomic_json, reference_identity
+    from reference_engine import only_sympy
 
     cache = ReferenceCache(
         request.config.getoption("--reference-cache-dir"),
         request.config.getoption("--reference-mode"),
         reference_identity(request.module.__file__),
+        only_sympy,
     )
     yield cache
     output = ROOT / "target" / "test-metrics" / request.config._reference_run_id
@@ -237,6 +254,7 @@ def sympy_reference(request):
 
 @pytest.fixture(scope="session")
 def stored_reference_store(request):
+    from reference_engine import only_sympy
     from stored_reference import StoredReferences
 
     return StoredReferences(
@@ -246,6 +264,7 @@ def stored_reference_store(request):
         / "target/test-metrics"
         / request.config._reference_run_id
         / "stored-refreshes",
+        only_sympy,
     )
 
 

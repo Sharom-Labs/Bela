@@ -9,6 +9,7 @@ pytest nor the broker executes the cases. Unsupported start methods use exec.
 """
 
 import atexit
+import functools
 import gc
 import json
 import multiprocessing
@@ -24,6 +25,8 @@ from pathlib import Path
 # seeded state (reference_cache.fresh_sympy): a child started meanwhile
 # seeds SymPy's generators with it, so the reference stays reproducible.
 REFERENCE_SEED = None
+# How many children ran a reference: such a child must not have used bela.
+REFERENCE_CHILDREN = 0
 
 
 def _execute(request, stdin, stdout, stderr):
@@ -63,6 +66,8 @@ def _execute(request, stdin, stdout, stderr):
             main = types.ModuleType("__main__")
             sys.modules["__main__"] = main
             exec(compile(request["program"], "<string>", "exec"), main.__dict__)  # noqa: S102
+            if request.get("rng_seed") is not None and "sympy_bela" in sys.modules:
+                raise RuntimeError("a child computing a SymPy reference ran bela")
         finally:
             # multiprocessing reports uncaught exceptions after this returns.
             sys.stdin, sys.stdout, sys.stderr = previous
@@ -164,6 +169,15 @@ def _serve(preload_bela=False, modules=(), *, cold=False):
             print(json.dumps(response), flush=True)
 
 
+def _import_environment(env):
+    prefixes = ("BELA_", "SYMPY_", "MPMATH_", "PYTHON", "RAYON_")
+    return {
+        name: value
+        for name, value in env.items()
+        if name.startswith(prefixes) and name != "PYTHONHASHSEED"
+    }
+
+
 class PristinePython:
     def __init__(
         self,
@@ -212,9 +226,13 @@ class PristinePython:
         env = dict(os.environ if env is None else env, PYTHONHASHSEED=self.seed)
         flags = ["-s", "-P"] if self.preload_bela else []
         command = [sys.executable, *flags, "-c", program, *args]
+        if REFERENCE_SEED is not None:
+            global REFERENCE_CHILDREN
+            REFERENCE_CHILDREN += 1
         with self.lock:
             if self.process is None and not self.fallback:
                 broker_env = env.copy()
+                self.imported_under = _import_environment(env)
                 broker = [sys.executable, *flags, str(Path(__file__).resolve())]
                 if self.preload_bela:
                     broker_env["PYTHONPATH"] = os.pathsep.join(_preload_paths())
@@ -275,6 +293,12 @@ class PristinePython:
             command, result["returncode"], result["stdout"], result["stderr"]
         )
 
+    def matches(self, env):
+        """Whether a child of the running server sees what a new process would.
+
+        An import can read these variables, and the server imported once."""
+        return self.process is None or _import_environment(env) == self.imported_under
+
     def run_script(self, path, args=(), **kwargs):
         program = """
 import runpy
@@ -287,6 +311,30 @@ if not sys.flags.safe_path:
 runpy.run_path(str(script), run_name="__main__")
 """
         return self.run(program, [str(path), *args], **kwargs)
+
+
+@functools.cache
+def _shared(modules):
+    return PristinePython(preload_bela=True, modules=modules)
+
+
+def run_bela(program, args=(), timeout=60, *, env=None, modules=(), **kwargs):
+    """Run a program in its own process, forked after bela was imported.
+
+    It stands for ``subprocess.run([sys.executable, "-c", program, *args])``
+    where the program uses the dialect: a crash, an interrupt or a deadline
+    ends only that process, and shows in the return code (or as
+    ``TimeoutExpired``) as before. The import, most of a small program's
+    time, happens once per pytest worker. Use a real process where startup
+    itself is tested. An environment that could change the import, or another
+    hash seed, gets one here.
+    """
+    env = dict(os.environ if env is None else env)
+    runner = _shared(tuple(modules))
+    seed = env.get("PYTHONHASHSEED", runner.seed)
+    if seed != runner.seed or not runner.matches(env):
+        runner = PristinePython(seed, preload_bela=True, force_exec=True)
+    return runner.run(program, args, timeout, env=env, **kwargs)
 
 
 if __name__ == "__main__":

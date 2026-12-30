@@ -1,9 +1,7 @@
 """Methods that call each other through Python on a deep expression."""
 
-import subprocess
-import sys
-
 import pytest
+from pristine_python import run_bela
 
 SETUP = """
 import signal
@@ -20,7 +18,7 @@ P = deep(lambda e: (e + 1)**x, DEPTH)
 
 def run(code, depth):
     code = SETUP.replace("DEPTH", str(depth)) + code
-    done = subprocess.run([sys.executable, "-c", code], check=False, capture_output=True, text=True, timeout=60)
+    done = run_bela(code)
     assert done.returncode == 0, done.stdout[-300:] + done.stderr[-500:]
 
 

@@ -60,8 +60,8 @@ The default selection excludes the costliest comparison suites and limits
 the SymPy-suite guard to selected modules. The run reports pass/fail counts
 and writes JUnit XML and `summary.json` under `target/python-matrix/`.
 
-The reference cache (`target/reference-cache`) keys every entry by the full
-`sys.version`, so cached SymPy answers are never reused across interpreter
+The reference cache (`~/.cache/bela/reference-cache`, shared by all checkouts,
+or `$BELA_REFERENCE_CACHE`) keys every entry by the full `sys.version`, so cached SymPy answers are never reused across interpreter
 versions; the matrix bypasses it anyway.
 
 ## Version-specific behavior bela reproduces

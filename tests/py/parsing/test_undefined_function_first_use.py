@@ -1,12 +1,10 @@
 """An undefined function first met in a parsed string, before any
 `Function(name)` in the process, is an application of SymPy's class
 `Function(name)` (not a bare engine object). Each case runs in a fresh
-interpreter: once `Function("f")` exists, the class is already there."""
-
-import subprocess
-import sys
+process: once `Function("f")` exists, the class is already there."""
 
 import pytest
+from pristine_python import PristinePython, run_bela
 
 CASES = [
     "sympify('f(x)')",
@@ -23,16 +21,20 @@ print(type(v).__name__, srepr(v), getattr(v, 'func', v) is Function(getattr(v, '
 """
 
 
-def fresh(lib, src):
-    out = subprocess.run(
-        [sys.executable, "-c", PROBE.format(lib=lib, src=src)],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+@pytest.fixture(scope="module")
+def run_sympy():
+    runner = PristinePython()
+    yield runner.run
+    runner.close()
+
+
+def fresh(run, lib, src):
+    # Each child is forked from a process that has only imported the library.
+    out = run(PROBE.format(lib=lib, src=src))
     return out.stdout.strip() or out.stderr.strip().splitlines()[-1]
 
 
 @pytest.mark.parametrize("src", CASES)
-def test_first_use_in_a_fresh_process(src):
-    assert fresh("sympy_bela.sympy", src) == fresh("sympy", src)
+def test_first_use_in_a_fresh_process(src, run_sympy):
+    ours = fresh(run_bela, "sympy_bela.sympy", src)
+    assert ours == fresh(run_sympy, "sympy", src)

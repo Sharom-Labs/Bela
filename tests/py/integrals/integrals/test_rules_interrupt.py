@@ -1,10 +1,9 @@
 """Ctrl-C stops `integrate` in the integration rules, in the check of their
 answers, and in the methods after them."""
 
-import subprocess
-import sys
 
 import pytest
+from pristine_python import run_bela
 
 CODE = """
 import itertools, os, signal, threading, time
@@ -39,11 +38,5 @@ print("fine")
 )
 def test_interrupt_ends_integrate(integrand, delay):
     code = CODE.replace("DELAY", str(delay)).replace("INTEGRAND", integrand)
-    result = subprocess.run(
-        [sys.executable, "-c", code],
-        check=False,
-        capture_output=True,
-        text=True,
-        timeout=30,
-    )
+    result = run_bela(code, timeout=30)
     assert result.stdout.split() == ["interrupted", "fine"], result.stderr

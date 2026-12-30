@@ -8,6 +8,7 @@ import platform
 import shlex
 import tempfile
 import zlib
+from contextlib import nullcontext
 from importlib.metadata import version
 from pathlib import Path
 
@@ -45,10 +46,13 @@ def call_key(expression: str, inputs: dict) -> tuple[str, dict]:
 
 
 class StoredReferences:
-    def __init__(self, directory: Path, mode: str, refresh_dir: Path):
+    def __init__(self, directory, mode: str, refresh_dir: Path, engine=lambda case, compute: nullcontext()):
+        """``engine(expression, compute)`` is a context an answer is computed in: the
+        tests' store passes ``reference_engine.only_sympy``."""
         self.directory = directory
         self.mode = mode
         self.refresh_dir = refresh_dir
+        self.engine = engine
         # Metadata lookup does not import either oracle package.
         self.versions = {package: version(package) for package in ("sympy", "mpmath")}
 
@@ -120,7 +124,7 @@ class StoredReferences:
                     test,
                     "A fixed PYTHONHASHSEED is required for refresh",
                 )
-            with fresh_sympy(int(seed)):
+            with fresh_sympy(int(seed)), self.engine(expression, compute):
                 answer = json.loads(encode(compute()))
             row = {
                 "schema_version": SCHEMA_VERSION,

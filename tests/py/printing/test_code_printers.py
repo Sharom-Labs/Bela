@@ -6,18 +6,6 @@ import random
 import re
 from itertools import product
 
-import sympy_bela.sympy as sympy_bela
-import sympy_bela.sympy.printing.c as _bela_sympy_printing_c  # noqa: F401 - load the submodule
-import sympy_bela.sympy.printing.codeprinter as _bela_sympy_printing_codeprinter  # noqa: F401 - load the submodule
-import sympy_bela.sympy.printing.cxx as _bela_sympy_printing_cxx  # noqa: F401 - load the submodule
-import sympy_bela.sympy.printing.fortran as _bela_sympy_printing_fortran  # noqa: F401 - load the submodule
-import sympy_bela.sympy.printing.glsl as _bela_sympy_printing_glsl  # noqa: F401 - load the submodule
-import sympy_bela.sympy.printing.jscode as _bela_sympy_printing_jscode  # noqa: F401 - load the submodule
-import sympy_bela.sympy.printing.julia as _bela_sympy_printing_julia  # noqa: F401 - load the submodule
-import sympy_bela.sympy.printing.maple as _bela_sympy_printing_maple  # noqa: F401 - load the submodule
-import sympy_bela.sympy.printing.octave as _bela_sympy_printing_octave  # noqa: F401 - load the submodule
-import sympy_bela.sympy.printing.python as _bela_sympy_printing_python  # noqa: F401 - load the submodule
-import sympy_bela.sympy.printing.rcode as _bela_sympy_printing_rcode  # noqa: F401 - load the submodule
 import code_exprs
 import code_printer_adoptions
 import pytest
@@ -32,6 +20,18 @@ import sympy.printing.maple
 import sympy.printing.octave
 import sympy.printing.python
 import sympy.printing.rcode
+import sympy_bela.sympy as sympy_bela
+import sympy_bela.sympy.printing.c as _bela_sympy_printing_c  # noqa: F401 - load the submodule
+import sympy_bela.sympy.printing.codeprinter as _bela_sympy_printing_codeprinter  # noqa: F401 - load the submodule
+import sympy_bela.sympy.printing.cxx as _bela_sympy_printing_cxx  # noqa: F401 - load the submodule
+import sympy_bela.sympy.printing.fortran as _bela_sympy_printing_fortran  # noqa: F401 - load the submodule
+import sympy_bela.sympy.printing.glsl as _bela_sympy_printing_glsl  # noqa: F401 - load the submodule
+import sympy_bela.sympy.printing.jscode as _bela_sympy_printing_jscode  # noqa: F401 - load the submodule
+import sympy_bela.sympy.printing.julia as _bela_sympy_printing_julia  # noqa: F401 - load the submodule
+import sympy_bela.sympy.printing.maple as _bela_sympy_printing_maple  # noqa: F401 - load the submodule
+import sympy_bela.sympy.printing.octave as _bela_sympy_printing_octave  # noqa: F401 - load the submodule
+import sympy_bela.sympy.printing.python as _bela_sympy_printing_python  # noqa: F401 - load the submodule
+import sympy_bela.sympy.printing.rcode as _bela_sympy_printing_rcode  # noqa: F401 - load the submodule
 import sympy_exact
 from case_batches import case_batches, run_cases
 from code_exprs import EXPRS, error, mod, namespace
@@ -143,11 +143,16 @@ def sympy_expected(reference, case, compute):
     return reference.expected_value([case, HELPERS], compute, is_error)
 
 
-def sympy_printed(src, printer, **kw):
+def reviewed_or_sympy(reference, case, src, printer, **kw):
+    """The answer of SymPy, or of its master where that was adopted."""
     if src == "acot(-x)" and printer in {"fortran", "fortran-free"}:
         return normalize(
             code_exprs.MASTER_ACOT_FORTRAN_OUTPUTS[(printer, tuple(sorted(kw.items())))]
         )
+    return sympy_expected(reference, case, lambda: sympy_printed(src, printer, **kw))
+
+
+def sympy_printed(src, printer, **kw):
     try:
         theirs = evaluated(sympy, src)
     except Exception:  # noqa: BLE001
@@ -162,9 +167,7 @@ def test_printer(batch, sympy_reference):
 
 def _check_printer(src, printer, sympy_reference):
     case = ("printer", src, printer)
-    expected = sympy_expected(
-        sympy_reference, case, lambda: sympy_printed(src, printer)
-    )
+    expected = reviewed_or_sympy(sympy_reference, case, src, printer)
     if expected == CANT_BUILD:
         pytest.skip("SymPy can't build it")
 
@@ -182,9 +185,7 @@ def test_printer_settings(batch, sympy_reference):
 def _check_printer_settings(src, printer, variant, sympy_reference):
     kw = VARIANTS[variant]
     case = ("settings", src, printer, variant)
-    expected = sympy_expected(
-        sympy_reference, case, lambda: sympy_printed(src, printer, **kw)
-    )
+    expected = reviewed_or_sympy(sympy_reference, case, src, printer, **kw)
     if expected == CANT_BUILD:
         pytest.skip("SymPy can't build it")
 

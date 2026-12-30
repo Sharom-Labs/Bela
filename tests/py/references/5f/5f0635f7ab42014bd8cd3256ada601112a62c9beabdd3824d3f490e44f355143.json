@@ -1395,7 +1395,7 @@
         "numpy": "2.5.4"
       },
       "notebook": "jupyter/limit_examples_advanced.ipynb",
-      "runner_sha256": "6afe5fd01480268fd204bfdd140bd54515ddc47f82e93293b1ea36ca27b1bfb8",
+      "runner_sha256": "e99d24a8e8f2f95b4f60a9c94aaa1963a04f5677a29174a725fc35c03fdaab67",
       "source_sha256": "c84066b3664a48353842e2d87f0d4d2974a48df4daabe8ff64940c335985698a"
     }
   },
