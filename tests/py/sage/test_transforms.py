@@ -152,7 +152,7 @@ def test_forms_and_errors(bela, transform):
     assert mapped.arguments() == (t,)
     assert bool(transform(3 * t**0, t, s, "bela") == transform(3, t, s, **bela))
     for arguments in ((t, 3, s), (t, t, 3), (t, t, s + 1)):
-        with pytest.raises(TypeError):
+        with pytest.raises(ValueError):
             transform(*arguments, **bela)
     for arguments in ((t, t, t), (t * s, t, s)):
         with pytest.raises(ValueError):

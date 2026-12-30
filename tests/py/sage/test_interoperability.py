@@ -75,6 +75,15 @@ def test_set_with_a_condition():
     assert converted == sympy.ConditionSet(s, s**2 > 7, sympy.S.Integers)
 
 
+def test_sagemath_converts_with_its_own_converter(monkeypatch):
+    import sympy_bela.sage
+
+    monkeypatch.setattr(sympy_bela.sage, "to_sage", None)
+    assert bool((s**2 + 3)._sage_() == x**2 + 3)
+    assert bool(SR(s + 1) == x + 1)
+    assert bool(2 * x - s == x)
+
+
 def test_undefined_functions():
     g = sympy.Function("g")
     assert g._sage_() == function("g")

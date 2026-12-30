@@ -1,11 +1,14 @@
 """Integrals, limits, sums, and products with `algorithm="bela"`."""
 
+import operator
+
 import sage.all as sage
 from sage.functions.other import symbolic_limit
 
 from sympy_bela import sympy as bela
-from sympy_bela.sage import _to_bela, _to_sage
-from sympy_bela.sage._errors import ConversionError
+from sympy_bela.sage import _to_bela
+from sympy_bela.sage._answers import answer
+from sympy_bela.sage._errors import NotAVariable
 from sympy_bela.sage._symbols import Assumptions, Names, is_expression, is_variable
 
 # What Bela raises for something that it cannot compute.
@@ -21,11 +24,11 @@ def symbolic(obj):
 
 
 def variable_named(obj):
-    """The variable that an argument names, else `TypeError`."""
+    """The variable that an argument names, else `NotAVariable`."""
     if isinstance(obj, str):
         obj = sage.SR.var(obj)
     if not is_variable(obj):
-        raise TypeError(f"{obj} is not a variable")
+        raise NotAVariable(f"{obj} is not a variable")
     return obj
 
 
@@ -48,31 +51,45 @@ def _has_no_value(result):
 
 
 def integrate(expression, v, a=None, b=None):
-    """The integrator that SageMath calls: `v` is a variable."""
+    """The integrator that SageMath calls."""
+    if v is None:
+        raise NotAVariable("name the variable of integration: integrate(f, x)")
+    v = variable_named(v)
+    ends = () if a is None else (a, b)
+    if not ends and _is_equation(expression):
+        return integrate(expression.lhs(), v) == integrate(expression.rhs(), v)
+
+    def hold():
+        return sage.integrate(expression, v, *ends, hold=True)
+
     names = Names(Assumptions().facts)
-    converter = _to_bela.Converter(names=names)
-    integrand, symbol = converter.convert(expression), names.symbol(v)
-    limits = (
-        (symbol,) if a is None else (symbol, converter.convert(a), converter.convert(b))
-    )
+    integrand, limits = _to_bela.Converter(names=names).integral(expression, v, *ends)
+    unevaluated = bela.Integral(integrand, limits)
     try:
         result = bela.integrate(integrand, limits)
-        if _has_no_value(result):
-            result = bela.Integral(integrand, limits)
     except UNSOLVED:
-        result = bela.Integral(integrand, limits)
-    if result == bela.Integral(integrand, limits):
-        bounds = () if a is None else (a, b)
-        return sage.integrate(expression, v, *bounds, hold=True)
-    return sage.SR(_to_sage.Converter(names).convert(result))
+        return hold()
+    if _has_no_value(result) or result == unevaluated:
+        return hold()
+    return answer(names, result, hold, unevaluated if ends else None)
+
+
+def _is_equation(expression):
+    return is_expression(expression) and expression.operator() is operator.eq
 
 
 @on_values
-def _limit(expression, variable, point, direction):
+def _limit(expression, variable, point, direction, only_hold):
+    def hold():
+        side = {"+": ["plus"], "-": ["minus"], None: []}[direction]
+        return symbolic_limit(expression, variable, point, *map(sage.SR.var, side))
+
+    if only_hold:
+        return hold()
     names = Names(Assumptions().facts)
     converter = _to_bela.Converter(names=names)
-    body, target = converter.convert(expression), converter.convert(point)
-    symbol = names.symbol(variable)
+    target = converter.convert(point)
+    body, symbol = converter.approach(expression, variable, target)
 
     def one_sided(side):
         try:
@@ -83,21 +100,20 @@ def _limit(expression, variable, point, direction):
 
     def value():
         if direction:
-            return _limit_value(one_sided(direction), names)
+            return one_sided(direction)
         if target.is_infinite:
-            return _limit_value(one_sided("+-"), names)
+            return one_sided("+-")
         above, below = one_sided("+"), one_sided("-")
         if above is None or below is None:
             return None
         if above != below and not _equal(above, below):
             return _different(above, below)
-        return _limit_value(above, names)
+        return above
 
     result = value()
-    if result is None:
-        side = {"+": ["plus"], "-": ["minus"], None: []}[direction]
-        return symbolic_limit(expression, variable, point, *map(sage.SR.var, side))
-    return sage.SR(result)
+    if isinstance(result, bela.Basic):
+        result = _limit_value(result, names, hold)
+    return hold() if result is None else sage.SR(result)
 
 
 def _equal(a, b):
@@ -133,8 +149,8 @@ def _bounded(value):
     return value.is_finite is not False and not value.has(*_NO_NUMBERS)
 
 
-def _limit_value(value, names):
-    if value is None or value is bela.nan:
+def _limit_value(value, names, hold):
+    if value is bela.nan:
         return None
     if isinstance(value, bela.AccumBounds):
         return sage.SR.var("ind") if _bounded(value) else None
@@ -147,7 +163,7 @@ def _limit_value(value, names):
     ):
         # Such as oo*sign(a), which SageMath cannot write.
         return None
-    return _to_sage.Converter(names).convert(value)
+    return answer(names, value, hold)
 
 
 def limit(ex, *args, dir=None, taylor=False, algorithm=None, **kwargs):
@@ -157,6 +173,8 @@ def limit(ex, *args, dir=None, taylor=False, algorithm=None, **kwargs):
         raise ValueError(
             f"dir is one of {', '.join(_FROM_ABOVE + _FROM_BELOW)}, or left out"
         )
+    # A variable could have this name, too.
+    only_hold = len(args) + len(kwargs) != 1 and kwargs.pop("hold", False)
     if args and kwargs:
         raise ValueError("give the variable and the point in one way, not in both")
     if len(args) == 2:
@@ -167,7 +185,7 @@ def limit(ex, *args, dir=None, taylor=False, algorithm=None, **kwargs):
     else:
         raise ValueError("a limit needs one variable and the point that it approaches")
     side = None if dir is None else "+" if dir in _FROM_ABOVE else "-"
-    return _limit(ex, variable_named(variable), symbolic(point), side)
+    return _limit(ex, variable_named(variable), symbolic(point), side, only_hold)
 
 
 def _last_step(start, end):
@@ -200,16 +218,18 @@ def _over_steps(evaluate, unevaluated, hold, empty):
         v = variable_named(v)
         if v in a.variables() + b.variables():
             raise ValueError(f"an endpoint contains the variable {v}")
-        if only_hold:
+
+        def held():
             return hold(expression, v, a, b, hold=True)
+
+        if only_hold:
+            return held()
         names = Names(Assumptions().facts)
-        symbol = names.symbol(v, {"integer": True})
         for end in (a, b):
             if is_variable(end):
                 names.symbol(end, {"integer": True})
         converter = _to_bela.Converter(names=names)
-        term = converter.convert(expression)
-        start, end = converter.convert(a), converter.convert(b)
+        term, (symbol, start, end) = converter.steps(expression, v, a, b)
         end = _last_step(start, end)
         if end is None:
             return sage.SR(empty)
@@ -217,20 +237,11 @@ def _over_steps(evaluate, unevaluated, hold, empty):
         try:
             result = evaluate(term, limits)
         except UNSOLVED:
-            result = bela.nan
-        if (
-            _has_no_value(result)
-            or result is bela.nan
-            or result == unevaluated(term, limits)
-        ):
-            return hold(expression, v, a, b, hold=True)
-        try:
-            return sage.SR(_to_sage.Converter(names).convert(result))
-        except ConversionError:
-            if result.has(bela.oo, -bela.oo, bela.zoo):
-                # Such as a*oo, which SageMath cannot write.
-                return hold(expression, v, a, b, hold=True)
-            raise
+            return held()
+        written = unevaluated(term, limits)
+        if _has_no_value(result) or result is bela.nan or result == written:
+            return held()
+        return answer(names, result, held, written)
 
     return operation
 

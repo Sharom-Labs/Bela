@@ -6,7 +6,21 @@
 import pytest
 
 from tests.py.sage._support import bela, close, number  # isort:skip
-from sage.all import QQ, SR, assume, cos, exp, function, lambert_w, pi, sin, solve, sqrt
+from sage.all import (
+    QQ,
+    SR,
+    RealField,
+    assume,
+    assumptions,
+    cos,
+    exp,
+    function,
+    lambert_w,
+    pi,
+    sin,
+    solve,
+    sqrt,
+)
 
 x, y, a = SR.var("x, y, a")
 f = function("f")
@@ -73,10 +87,10 @@ def test_infinitely_many_solutions(bela, equation):
     found = []
     for value in values(solve(equation, x, **bela)):
         [parameter] = value.variables()
-        assert parameter.is_integer()
         found += [number(value.subs({parameter: j})) for j in range(-6, 7)]
     for value in found:
         assert close(number(equation.lhs(), x=value), number(equation.rhs()), 1e-8)
+    assert assumptions() == []
     if equation.lhs() == cos(x):
         expected = [
             s * 2.0943951023931953 + 6.283185307179586 * j
@@ -171,10 +185,10 @@ def test_dictionaries(bela):
 
 def test_errors(bela):
     for error, arguments, options in (
-        (TypeError, (x**2 == 7, 7), {}),
+        (ValueError, (x**2 == 7, 7), {}),
         (TypeError, (x**2 == 7, x), {"nosuch": 3}),
         (ValueError, (x**2 == 7, x), {"domain": "rational"}),
-        (ValueError, ([x - y == 4, x * y == 21], x, y), {"domain": "real"}),
+        (ValueError, (x**2 == 7, x + y), {}),
         (ValueError, (x == y,), {}),
         (ValueError, ([], x), {}),
         (ValueError, (x**2 == 7, x), {"multiplicities": True}),
@@ -183,6 +197,24 @@ def test_errors(bela):
     ):
         with pytest.raises(error):
             solve(*arguments, **options, **bela)
+
+
+def test_real_solutions_of_a_system(bela):
+    system = [x**2 + y**2 == 1, x**4 == 1]
+    found = solve(system, x, y, domain="real", **bela)
+    assert sorted(found, key=str) == [[x == -1, y == 0], [x == 1, y == 0]]
+    assert solve([x**2 == -1, y == x], x, y, domain="real", **bela) == []
+
+
+def test_numbers_with_many_digits(bela):
+    field = RealField(100)
+    found = values(solve(x**2 == field(2), x, **bela))
+    root = field(2).sqrt()
+    assert sorted(v.pyobject() for v in found) == [-root, root]
+    [value] = values(solve(a * x == field(2).sqrt(), x, **bela))
+    assert abs(value.subs(a=1).n(100) - field(2).sqrt()) < field(2) ** -98
+    [value] = values(solve(x**5 - x == field(3), x, domain="real", **bela))
+    assert abs((value**5 - value).n(100) - 3) < field(2) ** -90
 
 
 def test_solutions_on_a_grid(bela):

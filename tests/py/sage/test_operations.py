@@ -147,7 +147,7 @@ def test_limits_without_a_value(bela):
 def test_limit_forms_and_errors(bela):
     assert limit((7 * x).function(x), x=2, **bela)(5) == 14
     assert limit(3, x=2, **bela) == 3
-    with pytest.raises(TypeError):
+    with pytest.raises(ValueError):
         limit(3 * x, 7, 7, **bela)
     for arguments, options in (
         ((), {"x": 7, "y": 2}),
@@ -205,7 +205,7 @@ def test_sum_forms_and_errors(bela):
     assert sage_sum([3, 4, 5]) == 12
     assert str(sage_sum(k, k, 3, 9, hold=True, **bela)) == "sum(k, k, 3, 9)"
     assert str(sage_sum(f(k), k, 2, n, **bela)) == "sum(f(k), k, 2, n)"
-    with pytest.raises(TypeError):
+    with pytest.raises(ValueError):
         sage_sum(k, 3, 3, 9, **bela)
     with pytest.raises(ValueError):
         sage_sum(k, k, k, 9, **bela)
@@ -279,7 +279,7 @@ def test_product_forms_and_errors(bela):
     assert product([3, 4, 5]) == 60
     assert str(product(k, k, 3, 9, hold=True, **bela)) == "product(k, k, 3, 9)"
     assert str(product(f(k), k, 2, n, **bela)) == "product(f(k), k, 2, n)"
-    with pytest.raises(TypeError):
+    with pytest.raises(ValueError):
         product(k, 3, 3, 9, **bela)
     with pytest.raises(ValueError):
         product(k, k, k, 9, **bela)

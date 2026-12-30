@@ -4,6 +4,7 @@ import operator
 from dataclasses import dataclass, field
 
 from sympy_bela import sympy as bela
+from sympy_bela.sage._conditions import interval
 
 EVERY_REAL = ("every real number",)
 EVERY_NUMBER = ("every number",)
@@ -52,21 +53,10 @@ class Target:
 
     def interval(self):
         """The real numbers that satisfy the bounds."""
-        allowed = bela.S.Reals
-        for op, bound in self.bounds:
-            allowed = allowed.intersect(_HALF_LINES[op](bound))
-        return allowed
+        return interval(self.bounds)
 
 
 _WORDS = ("integer", "even", "odd", "rational", "irrational", "imaginary")
-_HALF_LINES = {
-    operator.lt: lambda b: bela.Interval.open(-bela.oo, b),
-    operator.le: lambda b: bela.Interval(-bela.oo, b),
-    operator.gt: lambda b: bela.Interval.open(b, bela.oo),
-    operator.ge: lambda b: bela.Interval(b, bela.oo),
-    operator.eq: lambda b: bela.FiniteSet(b),
-    operator.ne: lambda b: bela.S.Reals - bela.FiniteSet(b),
-}
 
 
 def is_real(value):

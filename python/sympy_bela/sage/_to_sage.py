@@ -4,9 +4,11 @@ import operator
 
 import sage.all as sage
 from sage.functions.other import symbolic_limit
+from sage.structure.element import Element
 
 from sympy_bela import sympy as bela
 from sympy_bela.sage._errors import ConversionError
+from sympy_bela.sage._evaluable import evaluable
 from sympy_bela.sage._functions import TO_SAGE
 from sympy_bela.sage._symbols import Names
 from sympy_bela.sage._to_bela import refuse_sympy
@@ -42,6 +44,8 @@ def to_sage(obj):
     The reverse of `to_bela`. Assumptions of a symbol are not carried over: a
     variable of SageMath has those of the session.
 
+    An object of SageMath stays as it is, also in a list.
+
     An object without a faithful counterpart raises `ConversionError`.
     """
     return Converter().convert(obj)
@@ -55,6 +59,8 @@ class Converter:
 
     def convert(self, obj):
         refuse_sympy(obj)
+        if isinstance(obj, Element):
+            return obj
         if obj is True or obj is False:
             return obj
         if obj in (bela.true, bela.false) and isinstance(obj, bela.Basic):
@@ -89,7 +95,7 @@ class Converter:
         for symbol in sorted(obj.free_symbols, key=str):
             self.names.variable(symbol)
         try:
-            return self.expression(obj)
+            return self.expression(evaluable(obj))
         except (ConversionError, RecursionError):
             raise
         except (

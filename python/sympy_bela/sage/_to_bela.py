@@ -5,6 +5,8 @@ import sys
 
 import sage.all as sage
 from sage.rings.complex_mpfr import ComplexField_class
+from sage.rings.polynomial.multi_polynomial_ring_base import MPolynomialRing_base
+from sage.rings.polynomial.polynomial_ring import PolynomialRing_generic
 from sage.rings.real_mpfr import RealField_class
 from sage.structure.element import Element, Matrix, Vector
 from sage.symbolic.function import BuiltinFunction, Function
@@ -13,7 +15,16 @@ from sage.symbolic.operators import FDerivativeOperator, add_vararg, mul_vararg
 from sympy_bela import sympy as bela
 from sympy_bela.sage._errors import ConversionError
 from sympy_bela.sage._functions import function_to_bela
-from sympy_bela.sage._symbols import RELATIONS, Assumptions, Names, is_expression
+from sympy_bela.sage._symbols import (
+    RELATIONS,
+    Assumptions,
+    Names,
+    approach_facts,
+    is_expression,
+    is_variable,
+    step_facts,
+    variable,
+)
 from sympy_bela.sage._unevaluated import INVERSE_LAPLACE, LAPLACE
 
 _ARITHMETIC = {
@@ -42,6 +53,7 @@ _CONSTANTS = {
     "NaN": bela.nan,
 }
 _DIRECTIONS = {"plus": "+", "minus": "-"}
+_POLYNOMIAL_RINGS = (PolynomialRing_generic, MPolynomialRing_base)
 
 
 def symbolic_classes(module):
@@ -101,9 +113,24 @@ class Converter:
         if isinstance(obj, Matrix):
             entries = [self.convert(entry) for entry in obj.list()]
             return bela.Matrix(obj.nrows(), obj.ncols(), entries)
+        if isinstance(obj, Element) and isinstance(obj.parent(), _POLYNOMIAL_RINGS):
+            return self._polynomial(obj)
         if isinstance(obj, Vector):
             return bela.Matrix(len(obj), 1, [self.convert(entry) for entry in obj])
         return number_to_bela(obj)
+
+    def _polynomial(self, obj):
+        """An element of a polynomial ring, with its variables as symbols."""
+        if obj.parent().characteristic() != 0:
+            raise ConversionError("a polynomial over a finite ring")
+        symbols = [self.names.symbol(variable(str(g))) for g in obj.parent().gens()]
+        terms = []
+        for exponents, coefficient in obj.dict().items():
+            if len(symbols) == 1:
+                exponents = (exponents,)
+            powers = [s ** int(e) for s, e in zip(symbols, exponents, strict=True)]
+            terms.append(bela.Mul(self.convert(coefficient), *powers))
+        return bela.Add(*terms)
 
     def _build(self, function, *arguments):
         """Bela refuses some arguments that SageMath allows."""
@@ -155,7 +182,7 @@ class Converter:
         """A function with its arguments."""
         name = op.name()
         if op in (LAPLACE, INVERSE_LAPLACE):
-            return self._transform(op, [self.expression(a) for a in obj.operands()])
+            return self.transform(op, *obj.operands())
         if not isinstance(op, BuiltinFunction):
             arguments = [self.expression(a) for a in obj.operands()]
             return self.names.function(op)(*arguments)
@@ -164,10 +191,19 @@ class Converter:
             return special(self, obj)
         return function_to_bela(name, [self.expression(a) for a in obj.operands()])
 
-    def _transform(self, op, arguments):
-        body, old, new = arguments
-        if not old.is_Symbol:
-            raise ConversionError(f"a transform of {body} needs a variable")
+    def bound(self, obj, old, facts):
+        """An expression, and the symbol of the variable that is bound in it."""
+        if not is_variable(old):
+            raise ConversionError(f"{old} is not a variable")
+        with self.names.binding(old, facts) as symbol:
+            return self.expression(obj), symbol
+
+    def transform(self, op, body, old, new):
+        new = self.expression(new)
+        # A Laplace transform integrates over all times from 0. They are not
+        # called positive: a Dirac delta at 0 counts in full.
+        facts = {"nonnegative": True} if op == LAPLACE else {}
+        body, old = self.bound(body, old, facts)
         if op == LAPLACE:
             return bela.LaplaceTransform(body, old, new)
         return bela.InverseLaplaceTransform(body, old, new, None)
@@ -175,6 +211,8 @@ class Converter:
     def _derivative(self, op, operands):
         """`D[0, 0, 1](f)(a, b)`: a `Derivative`, or its value at a point."""
         function, positions = op.function(), op.parameter_set()
+        if function in (LAPLACE, INVERSE_LAPLACE):
+            return self._transform_derivative(function, positions, operands)
         arguments = [self.expression(a) for a in operands]
         inner, substituted = list(arguments), {}
         for i in sorted(set(positions)):
@@ -191,12 +229,6 @@ class Converter:
             if name == "dirac_delta":
                 return bela.DiracDelta(arguments[0], len(positions))
             value = function_to_bela(name, inner)
-        elif function in (LAPLACE, INVERSE_LAPLACE):
-            if set(positions) != {2}:
-                raise ConversionError(
-                    f"no counterpart of this derivative of {function}"
-                )
-            value = self._transform(function, inner)
         else:
             value = self.names.function(function)(*inner)
         value = bela.Derivative(value, *[inner[i] for i in positions])
@@ -208,29 +240,58 @@ class Converter:
             tuple(arguments[i] for i in substituted),
         )
 
-    # Functions that need more than their converted arguments.
+    def _transform_derivative(self, function, positions, operands):
+        """The derivative in the new variable, the only one that is free."""
+        body, old, new = operands
+        if set(positions) != {2}:
+            raise ConversionError(f"no counterpart of this derivative of {function}")
+        if is_variable(new):
+            value = self.transform(function, body, old, new)
+            return bela.Derivative(value, (self.expression(new), len(positions)))
+        place = sage.SR.symbol()
+        value = self.transform(function, body, old, place)
+        symbol = self.expression(place)
+        value = bela.Derivative(value, (symbol, len(positions)))
+        return bela.Subs(value, symbol, self.expression(new))
+
+    # Functions that bind a variable.
+
+    def integral(self, body, variable, *ends):
+        """The integrand, and the symbol with its converted endpoints."""
+        if not ends:
+            return self.expression(body), (self.expression(variable),)
+        ends = [self.convert(e) for e in ends]
+        body, symbol = self.bound(body, variable, {})
+        return body, (symbol, *ends)
+
+    def steps(self, body, variable, *ends):
+        """The same for a sum or a product."""
+        ends = [self.expression(e) for e in ends]
+        body, symbol = self.bound(body, variable, step_facts(*ends))
+        return body, (symbol, *ends)
+
+    def approach(self, body, variable, point):
+        """The same for a limit; `point` is converted already."""
+        facts = self.names.facts(variable)
+        return self.bound(body, variable, approach_facts(point, facts))
 
     def _integral(self, obj):
-        integrand, *limits = (self.expression(a) for a in obj.operands())
-        return bela.Integral(integrand, tuple(limits))
+        return bela.Integral(*self.integral(*obj.operands()))
 
     def _sum(self, obj):
-        term, *limits = (self.expression(a) for a in obj.operands())
-        return bela.Sum(term, tuple(limits))
+        return bela.Sum(*self.steps(*obj.operands()))
 
     def _product(self, obj):
-        factor, *limits = (self.expression(a) for a in obj.operands())
-        return bela.Product(factor, tuple(limits))
+        return bela.Product(*self.steps(*obj.operands()))
 
     def _limit(self, obj):
         body, variable, point, *direction = obj.operands()
         direction = _DIRECTIONS[str(direction[0])] if direction else "+-"
-        return bela.Limit(
-            self.expression(body),
-            self.expression(variable),
-            self.expression(point),
-            direction,
-        )
+        point = self.expression(point)
+        body, symbol = self.approach(body, variable, point)
+        return bela.Limit(body, symbol, point, direction)
+
+    # Functions that need more than their converted arguments.
 
     def _cases(self, obj):
         clauses = []

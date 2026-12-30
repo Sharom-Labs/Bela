@@ -6,12 +6,13 @@ import sage.all as sage
 
 from sympy_bela import sympy as bela
 from sympy_bela.sage import _systems, _to_bela, _to_sage
-from sympy_bela.sage._errors import ConversionError
+from sympy_bela.sage._errors import ConversionError, NotAVariable
 from sympy_bela.sage._solution_sets import EVERY_NUMBER, EVERY_REAL, Problem, Target
 from sympy_bela.sage._symbols import Assumptions, Names, is_expression, is_variable
 
 # What Bela raises for an equation that it cannot solve.
 UNSOLVED = (NotImplementedError, ValueError, TypeError, ArithmeticError)
+_USUAL_PRECISION = 53
 
 
 def solve(
@@ -44,12 +45,10 @@ def solve(
     variables = _variables(args, equations)
     if system and len(equations) == 1 and len(variables) == 1:
         system = False
-    if domain is not None and (system or len(variables) > 1):
-        raise ValueError("domain works only with a single equation in one variable")
     if len(variables) == 1:
         answer = _one_variable(equations, variables[0], domain, system)
     else:
-        answer = _systems.solve(equations, variables)
+        answer = _systems.solve(equations, variables, domain)
     return _dictionaries(answer, variables) if solution_dict else answer
 
 
@@ -74,7 +73,7 @@ def _variables(args, equations, optional=False):
             raise ValueError("name the variables to solve for")
     for v in variables:
         if not is_variable(v):
-            raise TypeError(f"{v} is not a variable")
+            raise NotAVariable(f"{v} is not a variable")
     if len(set(variables)) != len(variables):
         raise ValueError("a variable is named twice")
     return variables
@@ -116,12 +115,20 @@ def _one_variable(equations, variable, domain, nested):
         return unchanged
     symbol = names.symbol(variable, {"real": True} if real else {})
     problem = Problem(symbol, target[0], bool(real))
-    pieces = problem.solve([_relation(converter, e) for e in equations])
+    relations = [converter.convert(e) for e in equations]
+    precision = _precision(relations)
+    if precision:
+        relations = [_exact(r) for r in relations]
+    pieces = problem.solve(relations)
     back = _to_sage.Converter(names)
     if pieces is None:
         return unchanged
+    if precision:
+        pieces.found.sort(key=_place)
     try:
-        answer = [_piece(back, variable, piece) for piece in pieces.found]
+        answer = [
+            _piece(back, variable, _rounded(piece, precision)) for piece in pieces.found
+        ]
     except ConversionError:
         return unchanged
     if not pieces.complete:
@@ -153,8 +160,57 @@ def problem_names(variables):
     return Names(assumptions.facts), targets
 
 
-def _relation(converter, equation):
-    return converter.convert(equation)
+def _precision(relations):
+    """The precision of numbers with more bits than usual, else `None`.
+
+    Bela would solve such an equation with the usual precision.
+    """
+    found = [f._prec for r in relations for f in r.atoms(bela.Float)]
+    return min(found) if found and min(found) > _USUAL_PRECISION else None
+
+
+def _exact(relation):
+    """The relation with each Float as the fraction that it is."""
+    return relation.xreplace({f: bela.Rational(f) for f in relation.atoms(bela.Float)})
+
+
+def _place(piece):
+    """Numbers in the usual order, and before everything else."""
+    value = piece[1] if len(piece) > 1 else None
+    if isinstance(value, bela.Expr) and value.is_number and value.is_real:
+        return (0, float(value))
+    return (1, 0.0)
+
+
+def _rounded(piece, precision):
+    """A piece with its numbers in this precision."""
+    if not precision:
+        return piece
+    return tuple(
+        _digits(part, precision) if isinstance(part, bela.Expr) else part
+        for part in piece
+    )
+
+
+def _digits(value, precision):
+    if value.is_infinite:
+        return value
+    if not value.is_number:
+        return value.xreplace(
+            {
+                number: bela.Float(number, precision=precision)
+                for number in value.atoms(bela.Rational)
+                if number.q.bit_length() > _USUAL_PRECISION
+            }
+        )
+    real, imaginary = value.evalf(int(precision * 0.302) + 10).as_real_imag()
+    return bela.Add(
+        *(
+            bela.Float(part, precision=precision) * unit
+            for part, unit in ((real, 1), (imaginary, bela.I))
+            if part != 0
+        )
+    )
 
 
 def _piece(back, variable, piece):

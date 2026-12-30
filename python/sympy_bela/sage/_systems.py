@@ -10,7 +10,7 @@ from sympy_bela.sage._solution_sets import all_of
 _UNSOLVED = (NotImplementedError, ValueError, TypeError, ArithmeticError)
 
 
-def solve(equations, variables):
+def solve(equations, variables, domain=None):
     """One list for each solution, with one equation for each variable.
 
     If other solutions are possible, the last list has the system itself.
@@ -23,6 +23,9 @@ def solve(equations, variables):
         names.symbol(v, {"real": True} if t.facts.get("real") else {})
         for v, t in zip(variables, targets, strict=True)
     ]
+    if domain == "real":
+        for target in targets:
+            target.facts["real"] = True
     relations = [converter.convert(e) for e in equations]
     unchanged = [list(equations)]
     try:
