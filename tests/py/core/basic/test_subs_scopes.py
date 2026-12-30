@@ -284,3 +284,72 @@ def test_a_random_symbol_is_one_variable():
     # `y` is made from `x` but does not mention it.
     e = sp.Sum(x * Z, (x, 0, 2))
     assert e.subs(Z, y) == sp.Sum(x * y, (x, 0, 2))
+
+
+f, g, h = sp.symbols("f g h", cls=sp.Function)
+
+
+def test_a_function_is_replaced_where_applications_are_variables():
+    # https://github.com/Sharom-Labs/Bela/issues/1
+    e = sp.ConditionSet(f(X), f(X) < g(X))
+    assert e.subs(f, g).dummy_eq(e)
+    assert e.subs(g, f).dummy_eq(sp.ConditionSet(T, sp.Lt(T, f(X))))
+    assert e.subs(g, h) == sp.ConditionSet(f(X), f(X) < h(X))
+    assert e.subs(f, sp.sin).dummy_eq(e)
+    assert e.subs(f, sp.Lambda(T, g(T))).dummy_eq(e)
+    e = sp.ConditionSet(f(X), f(X) < g(Y), sp.Interval(0, f(X)))
+    assert e.subs(g, sp.Lambda(T, f(X) + T)).dummy_eq(
+        sp.ConditionSet(T, sp.Lt(T, f(X) + Y), sp.Interval(0, f(X)))
+    )
+    assert e.subs(f, g).args[2] == sp.Interval(0, g(X))
+
+
+def test_a_variable_that_captures_nothing_keeps_its_form():
+    e = sp.ConditionSet(f(X), f(X) < f(Y))
+    assert e.subs(f, g) == sp.ConditionSet(g(X), g(X) < g(Y))
+    e = sp.Derivative(f(X) ** 2 * h(X), f(X))
+    assert e.subs(f, g) == sp.Derivative(g(X) ** 2 * h(X), g(X))
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        f(X) * g(X),
+        f(X) ** 2 * g(X) ** 3 + g(X) * h(X),
+        f(X) * g(Y) + g(X) ** 2 * f(X),
+        f(X) * sp.sin(X) * g(X),
+    ],
+)
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [(f, g), (g, f), (f, sp.sin), (g, sp.Lambda(T, f(T) + T)), (f, sp.Lambda(T, T**2))],
+)
+def test_evaluations_and_derivatives_by_an_application(body, old, new):
+    # The same with a symbol as the variable, which nothing can capture.
+    free = body.subs(f(X), T)
+    e = sp.Subs(body, f(X), Z)
+    want = free.subs(T, Z).subs(old, new)
+    assert sp.expand(e.subs(old, new).doit() - want) == 0
+    e = sp.Derivative(body, f(X))
+    want = free.diff(T).subs(T, f(X)).subs(old, new)
+    assert sp.expand(e.subs(old, new).doit() - want) == 0
+
+
+def test_derivatives_of_the_variable_stay():
+    speed = f(X).diff(X)
+    e = sp.Derivative(f(X) * g(X) * speed, f(X))
+    assert e.subs(g, f).doit() == f(X) * speed
+    assert e.subs(f, g).doit() == g(X) * g(X).diff(X)
+    e = sp.Derivative(f(X) * g(X).diff(X), f(X))
+    assert e.subs(f, g).doit() == g(X).diff(X)
+    e = sp.Derivative(f(X) * h(f(X), g(X)), f(X))
+    got = e.subs(f, g).subs(h, sp.Lambda((T, Y), T**2 * Y**3)).doit()
+    assert got == 3 * g(X) ** 5
+
+
+def test_two_variables_that_become_one():
+    e = sp.Derivative(f(X) ** 2 * g(X) ** 3, f(X), g(X))
+    assert e.subs(f, g).doit() == 6 * g(X) ** 3
+    e = sp.Derivative(h(f(X), g(X)), f(X), g(X))
+    got = e.subs(f, g).subs(h, sp.Lambda((T, Y), T**2 * Y**3)).doit()
+    assert got == 6 * g(X) ** 3

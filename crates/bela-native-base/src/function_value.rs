@@ -461,7 +461,12 @@ pub fn substitute_function(
     new: &Value,
 ) -> Result<Option<Expr>> {
     let function = |v: &Value| reference(c, v).ok().flatten();
-    let (Some(FunctionRef::Head(old)), Some(new)) = (function(old), function(new)) else {
+    let (Some(old), Some(new)) = (function(old), function(new)) else {
+        return Ok(None);
+    };
+    let apart = bela_core::build::binder::NewFunction::Function(&new);
+    let e = &c.core.function_scopes_apart(e, &old, apart)?;
+    let FunctionRef::Head(old) = old else {
         return Ok(None);
     };
     let mut memo = std::collections::HashMap::<Expr, Expr>::new();

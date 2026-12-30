@@ -239,21 +239,27 @@ pub fn subs(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
     Ok(rv)
 }
 
-/// `e` with the bound variables renamed that a free symbol of the function
-/// `new` would become where `old` is applied:
-/// `Integral(f(x), (x, 0, 1)).subs(f, Lambda(t, t*x))`.
+/// `e` with the variables of binders kept apart from what the replacement
+/// of the function `old` by `new` makes:
+/// `Integral(f(x), (x, 0, 1)).subs(f, Lambda(t, t*x))`,
+/// `ConditionSet(f(x), f(x) < g(x)).subs(f, g)`.
 fn scopes_apart(ctx: &Ctx<'_>, e: &Value, old: &Value, new: &Value) -> Result<Value> {
-    let (Value::Expr(root), Value::Expr(function)) = (e, new) else {
+    use bela_core::build::binder::NewFunction;
+    let Value::Expr(root) = e else {
         return Ok(e.clone());
     };
-    let names = ctx.core.free_symbols(function);
-    if names.is_empty() {
-        return Ok(e.clone());
-    }
     let Some(old) = ctx.host.function_reference(old)? else {
         return Ok(e.clone());
     };
-    let apart = (ctx.core).scopes_apart(root, &names, &|n| old.applied_in(n))?;
+    let class = ctx.host.function_reference(new)?;
+    let new = match (&class, new) {
+        (Some(f), _) => NewFunction::Function(f),
+        (None, Value::Expr(l)) if bela_core::lambda::is_lambda(l) => {
+            NewFunction::Lambda(l)
+        }
+        _ => NewFunction::Other,
+    };
+    let apart = ctx.detached(|| ctx.core.function_scopes_apart(root, &old, new))?;
     Ok(Value::Expr(apart))
 }
 

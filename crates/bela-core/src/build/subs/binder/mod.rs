@@ -8,16 +8,19 @@
 //! - `rename`: renaming of bound and free variables.
 //! - `apart`: renaming just the variables a replacement would be captured
 //!   by (substitution).
+//! - `functions`: the same where a function is replaced by another one.
 
 use crate::expr::{Compound, Expr, Node};
 use crate::opaque::hooks;
 use crate::{Func, Result};
 
 mod apart;
+mod functions;
 mod open;
 mod rename;
 
 pub(crate) use apart::{Replaced, Replacements, clear_memo};
+pub use functions::NewFunction;
 pub use open::Opened;
 pub use rename::{binders_of, bound_names, fresh, rename_bound, rename_free, replace};
 pub(crate) use rename::{put, rename_own};

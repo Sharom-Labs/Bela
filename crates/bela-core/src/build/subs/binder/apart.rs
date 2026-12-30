@@ -10,12 +10,11 @@
 
 use std::cell::RefCell;
 
-use super::rename::{rebuild, rename_own, rename_own_and};
+use super::rename::{rename_own, rename_own_and};
 use super::{Binder, Name, Part, Place, fresh, may_bind, rename_free};
 use crate::build::memo::Lru;
 use crate::hash::{ExprMap, ExprSet};
-use crate::recursion::nested;
-use crate::traverse::{has, has_node, post_order};
+use crate::traverse::{has, post_order};
 use crate::{Compound, Context, Expr, Node, Result};
 
 thread_local! {
@@ -58,7 +57,10 @@ fn stand_in(name: &Expr, taken: &ExprSet) -> Result<Expr> {
 }
 
 /// A stand-in for each variable of `binder`, none of them in `around`.
-fn stand_ins<'a>(binder: &Binder, around: impl Iterator<Item = &'a Expr>) -> Result<Vec<Expr>> {
+pub(super) fn stand_ins<'a>(
+    binder: &Binder,
+    around: impl Iterator<Item = &'a Expr>,
+) -> Result<Vec<Expr>> {
     let mut taken: ExprSet = around
         .flat_map(|e| post_order(std::slice::from_ref(e)))
         .filter(|n| matches!(n.node(), Node::Symbol(_)))
@@ -116,7 +118,7 @@ impl Binder {
     /// What variable `i` reaches: parts, and points where the node is
     /// evaluated, with the variables that reach them. The target of a limit
     /// counts, as `Limit` doesn't allow its variable there.
-    fn reached<'e>(
+    pub(super) fn reached<'e>(
         &'e self,
         e: &'e Expr,
         i: usize,
@@ -138,7 +140,7 @@ impl Binder {
 
     /// `part`, which the variables `scope` reach, with `dummies` for those
     /// `hidden`.
-    fn masked(
+    pub(super) fn masked(
         &self,
         part: &Expr,
         scope: &[usize],
@@ -386,56 +388,4 @@ impl Context {
         }
         crate::subs::replace_scoped(e, replacements, false)
     }
-
-    /// `e` with the variables renamed whose name is in `names` and whose
-    /// scope has what `inside` says: what is put there next can then mention
-    /// the free symbols of these names.
-    pub fn scopes_apart(
-        &self,
-        e: &Expr,
-        names: &ExprSet,
-        inside: &dyn Fn(&Expr) -> bool,
-    ) -> Result<Expr> {
-        self.check(e)?;
-        if names.is_empty() {
-            return Ok(e.clone());
-        }
-        scopes_apart(e, names, inside, &mut ExprMap::default())
-    }
-}
-
-fn scopes_apart(
-    e: &Expr,
-    names: &ExprSet,
-    inside: &dyn Fn(&Expr) -> bool,
-    memo: &mut ExprMap<Expr>,
-) -> Result<Expr> {
-    if let Some(known) = memo.get(e) {
-        return Ok(known.clone());
-    }
-    if !has_node(e, inside) {
-        return Ok(e.clone());
-    }
-    let mut out = e.clone();
-    if let Some(binder) = Binder::of(e)? {
-        let hit: Vec<usize> = (0..binder.names.len())
-            .filter(|&i| {
-                names.contains(&binder.names[i].symbol)
-                    && binder.reached(e, i).any(|(part, _)| has_node(part, inside))
-            })
-            .collect();
-        if !hit.is_empty() {
-            let dummies = stand_ins(&binder, std::iter::once(e).chain(names))?;
-            let to: Vec<_> = hit.into_iter().map(|i| (i, dummies[i].clone())).collect();
-            out = rename_own(e, &binder, &to)?;
-        }
-    }
-    let args = nested(|| {
-        (out.args().iter())
-            .map(|a| scopes_apart(a, names, inside, memo))
-            .collect::<Result<Vec<_>>>()
-    })??;
-    out = rebuild(&out, args)?;
-    memo.insert(e.clone(), out.clone());
-    Ok(out)
 }
