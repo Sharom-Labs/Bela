@@ -241,41 +241,70 @@ jobs:
         timeout-minutes: 45
         shell: uv run --no-sync python {0}
         run: |
-          import os, pathlib, platform, subprocess, sys, sysconfig
+          import os, pathlib, subprocess, sys, sysconfig
+          import xml.etree.ElementTree as ElementTree
           import sympy_bela
 
           installed = pathlib.Path(sympy_bela.__file__).resolve()
           print(sys.version, installed, flush=True)
           assert installed.is_relative_to(pathlib.Path(sysconfig.get_path("platlib")).resolve())
-          guard = "tests/py/guards/test_sympy_suite.py"
-          command = [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "--slow", guard]
-          # SymPy 1.14 itself fails these tests on the hosted runners.
-          unavailable = []
-          if sys.platform in ("darwin", "win32"):
-              # They link an extension with a second copy of Python's library
-              # on macOS, which crashes, and with MinGW on Windows.
-              unavailable += [
+
+          # Tests that SymPy 1.14 itself is known to fail on the hosted runners. One
+          # may fail here only if SymPy fails it too, on this machine and in this run.
+          known = {"darwin": [], "win32": [
+              # They ask for more digits than a long double has, reopen a temporary
+              # file that is still open, or expect / in paths.
+              "codegen/tests/test_algorithms.py::test_newtons_method_function__rtol_cse_nan",
+              "parsing/tests/test_custom_latex.py::test_custom1",
+              "parsing/tests/test_custom_latex.py::test_custom2",
+              "testing/tests/test_runtests_pytest.py::TestUpdateArgsWithPaths::test_keyword_match_in_multiple_files",
+              "testing/tests/test_runtests_pytest.py::TestUpdateArgsWithPaths::test_multiple_keywords",
+          ]}
+          # They link an extension with a second copy of Python's library on macOS,
+          # which crashes, and with MinGW on Windows.
+          for system in known.values():
+              system += [
                   "utilities/_compilation/tests/test_compilation.py::test_compile_link_import_strings",
                   "utilities/_compilation/tests/test_compilation.py::test_compile_sources",
               ]
-          if sys.platform == "win32":
-              # They ask for more digits than a long double has, reopen a
-              # temporary file that is still open, or expect / in paths.
-              unavailable += [
-                  "codegen/tests/test_algorithms.py::test_newtons_method_function__rtol_cse_nan",
-                  "parsing/tests/test_custom_latex.py::test_custom1",
-                  "parsing/tests/test_custom_latex.py::test_custom2",
-                  "testing/tests/test_runtests_pytest.py::TestUpdateArgsWithPaths::test_keyword_match_in_multiple_files",
-                  "testing/tests/test_runtests_pytest.py::TestUpdateArgsWithPaths::test_multiple_keywords",
-              ]
-          for test in unavailable:
-              command += ["--deselect", f"{guard}::test_still_passes[{test}]"]
-          if sys.platform == "linux" and platform.machine() == "x86_64":
-              # Some of these runners have AVX-512, for which NumPy uses other
-              # functions. Their last bit can differ from the C library's, and
-              # the tests of plotting's intervals compare the two exactly.
-              os.environ["NPY_DISABLE_CPU_FEATURES"] = "X86_V4"
-          sys.exit(subprocess.run(command).returncode)
+
+          report = pathlib.Path(os.environ["RUNNER_TEMP"], "suite.xml").resolve()
+          guard = [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "--slow",
+                   f"--junitxml={report}", "tests/py/guards/test_sympy_suite.py"]
+          code = subprocess.run(guard).returncode
+          if code != 1:  # 1: every test ran, and some failed
+              sys.exit(code)
+
+          failed = []
+          for case in ElementTree.parse(report).iter("testcase"):
+              if case.find("failure") is not None or case.find("error") is not None:
+                  failed.append(case.get("name").removeprefix("test_still_passes[").removesuffix("]"))
+          if not failed:
+              sys.exit("pytest failed without naming a test")
+
+          def with_sympy(*arguments):
+              return subprocess.run([sys.executable, *arguments], cwd=report.parent).returncode
+
+          if with_sympy("-c", "import sympy; assert sympy.__version__ == '1.14.0' and not hasattr(sympy, '__bela__')"):
+              sys.exit("SymPy 1.14.0 is not installed beside the wheel")
+          # NumPy chooses its functions by the processor, which varies.
+          with_sympy("-c", "import numpy; numpy.show_runtime()")
+          unexplained = []
+          for test in failed:
+              file, name = test.split("::", 1)
+              module = "sympy." + file.removesuffix(".py").replace("/", ".")
+              print(f"\n==== {test} with SymPy itself", flush=True)
+              code = with_sympy("-m", "pytest", "-q", "-p", "no:cacheprovider", "--tb=short", "--pyargs", f"{module}::{name}")
+              # 1 is a failed test; 2 to 5 mean that pytest did not run it; anything
+              # else means that the process crashed.
+              sympy_fails = code == 1 or code not in range(6)
+              accepted = sympy_fails and test in known.get(sys.platform, [])
+              print(f"==== {test}: SymPy {'fails too' if sympy_fails else 'does not fail'} (exit code {code}):",
+                    "accepted" if accepted else "NOT accepted", flush=True)
+              if not accepted:
+                  unexplained.append(test)
+          if unexplained:
+              sys.exit("failed:\n" + "\n".join(unexplained))
       - name: Show the output of test files that crashed
-        if: failure()
+        if: always()
         run: if [ -f target/sympy_suite_crashes.log ]; then tail -n 300 target/sympy_suite_crashes.log; fi
