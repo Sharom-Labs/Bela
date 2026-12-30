@@ -132,7 +132,7 @@ impl Node {
             Node::Mul(a) => children(0x32, a),
             Node::Pow(a) => children(0x33, a),
             Node::Func(f, a) => children(mix(0x34, *f as u64), a),
-            Node::Apply(h, a) => children(mix(0x35, h.id()), a),
+            Node::Apply(h, a) => children(mix(0x35, h.application_hash()), a),
             Node::Compound(k @ Compound::Ext(h), a) if let Some(n) = h.public_args() => {
                 children(mix(0x36, k.code()), &a[..n])
             }
