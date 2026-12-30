@@ -1,4 +1,4 @@
-"""Integrals, limits, and sums with `algorithm="bela"`. Run with `just test-sage`."""
+"""Integrals, limits, sums, and products with `algorithm="bela"`. Run with `just test-sage`."""
 
 # The fixture `bela` is imported by name.
 # ruff: noqa: F401, F811
@@ -23,7 +23,9 @@ from sage.all import (
     log,
     pi,
     piecewise,
+    product,
     sin,
+    sinh,
     sqrt,
     unsigned_infinity,
 )
@@ -207,6 +209,84 @@ def test_sum_forms_and_errors(bela):
         sage_sum(k, 3, 3, 9, **bela)
     with pytest.raises(ValueError):
         sage_sum(k, k, k, 9, **bela)
+
+
+# Products
+
+
+@pytest.mark.parametrize(
+    "factor",
+    [
+        k,
+        k * (k + 3),
+        k - 4,
+        (k - 2) * (k - 5),
+        2 * k - 1,
+        k**2 + 1,
+        k + a,
+        a**k,
+        (k + 1) / k,
+        k + n,
+        k - n,
+        f(k),
+    ],
+)
+def test_products_are_partial_products(bela, factor):
+    result = product(factor, k, 1, n, **bela)
+    for last in range(8):
+        expected = SR(1)
+        for step in range(1, last + 1):
+            expected *= factor.subs(n=last).subs(k=step)
+        found = result.subs(n=last)
+        if factor == f(k):
+            assert bool(found.unhold() == expected)
+        else:
+            assert same(found, expected, POINTS)
+
+
+def test_infinite_products(bela):
+    for factor, start, value in (
+        (1 + 1 / k**2, 1, sinh(pi) / pi),
+        (1 - 1 / k**2, 2, QQ(1) / 2),
+        (1 - a**2 / k**2, 1, sin(pi * a) / (pi * a)),
+        (QQ(1) / 3, 1, 0),
+    ):
+        assert same(product(factor, k, start, oo, **bela), value, POINTS)
+    assert is_infinity(product(k, k, 1, oo, **bela), 1)
+    assert "product" in str(product(SR(-1), k, 1, oo, **bela))
+
+
+@pytest.mark.parametrize(
+    ("start", "end", "value"),
+    [
+        (3, 5, 60),
+        (3, 1, 1),
+        (5, -5, 1),
+        (1, QQ(9) / 2, 24),
+        (QQ(1) / 2, 3, QQ(15) / 8),
+        (n, n + 1, n**2 + n),
+        (n + 3, n, 1),
+        (oo, 3, 1),
+    ],
+)
+def test_products_have_whole_steps(bela, start, end, value):
+    assert bool(product(k, k, start, end, **bela) == value)
+
+
+def test_product_forms_and_errors(bela):
+    assert product(k, "k", 2, 4, **bela) == 24
+    assert (3 * k).prod(k, 1, 3, **bela) == 162
+    assert product([3, 4, 5]) == 60
+    assert str(product(k, k, 3, 9, hold=True, **bela)) == "product(k, k, 3, 9)"
+    assert str(product(f(k), k, 2, n, **bela)) == "product(f(k), k, 2, n)"
+    with pytest.raises(TypeError):
+        product(k, 3, 3, 9, **bela)
+    with pytest.raises(ValueError):
+        product(k, k, k, 9, **bela)
+
+
+def test_a_sum_that_no_number_describes(bela):
+    assert "sum" in str(sage_sum(a, k, 1, oo, **bela))
 
 
 def test_assumptions_reach_bela(bela):

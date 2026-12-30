@@ -324,3 +324,15 @@ def test_a_second_argument_of_the_lambert_function():
     there = to_bela(sage.lambert_w(-1, x))
     assert close(complex(there.subs(sx, -0.2).evalf(20)), -2.54264135777353, 1e-12)
     assert FIELD(sage.lambert_w(-1, -0.2)).real() < -2.5
+
+
+@pytest.mark.parametrize("base", [-3, -1, 0, 2])
+def test_factorial_powers_of_whole_numbers(base):
+    """SageMath's own function gives 0 for all n if the base is -3."""
+    count = sp.Symbol("n", integer=True)
+    for power in (sp.RisingFactorial, sp.FallingFactorial):
+        converted = to_sage(power(base, count))
+        for value in range(7):
+            assert converted.subs(n=value) == int(power(base, value))
+    with pytest.raises(ConversionError):
+        to_sage(sp.RisingFactorial(-3, sp.Symbol("n")))

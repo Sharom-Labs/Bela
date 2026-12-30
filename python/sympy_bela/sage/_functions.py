@@ -138,9 +138,11 @@ def _step(argument, at_zero=None):
 
 
 def _delta(argument, order=0):
-    if order != 0:
-        raise ConversionError("a derivative of DiracDelta has no counterpart")
-    return sage.dirac_delta(argument)
+    if order == 0:
+        return sage.dirac_delta(argument)
+    variable = sage.SR.symbol()
+    derivative = sage.dirac_delta(variable).derivative(variable, int(order))
+    return derivative.subs({variable: argument})
 
 
 def _sinc(argument):

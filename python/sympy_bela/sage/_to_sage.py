@@ -9,7 +9,7 @@ from sympy_bela import sympy as bela
 from sympy_bela.sage._errors import ConversionError
 from sympy_bela.sage._functions import TO_SAGE
 from sympy_bela.sage._symbols import Names
-from sympy_bela.sage._to_bela import refuse_sympy
+from sympy_bela.sage._to_bela import INVERSE_LAPLACE, LAPLACE, refuse_sympy
 
 _RELATIONS = (
     (bela.Eq, operator.eq),
@@ -123,6 +123,10 @@ class Converter:
         if isinstance(obj, bela.core.function.AppliedUndef):
             function = self.names.function_back(obj.func.__name__)
             return function(*[self.expression(a) for a in obj.args])
+        if isinstance(obj, _FACTORIAL_POWERS):
+            obj = _at_whole_steps(obj)
+            if obj.is_Mul:
+                return self.expression(obj)
         function = TO_SAGE.get(obj.func)
         if function is not None:
             return sage.SR(function(*self._arguments(obj)))
@@ -209,6 +213,15 @@ class Converter:
         return symbolic_limit(
             self.expression(body), variable, point, *map(sage.SR.var, word)
         )
+
+    def _laplace(self, obj):
+        return LAPLACE(*(self.expression(a) for a in obj.args))
+
+    def _inverse_laplace(self, obj):
+        *arguments, plane = obj.args
+        if bela.InverseLaplaceTransform(*arguments, None) != obj:
+            raise ConversionError(f"SageMath has no half-plane {plane} in a transform")
+        return INVERSE_LAPLACE(*(self.expression(a) for a in arguments))
 
     def _derivative(self, obj):
         # SageMath differentiates at once. That is right for these only.
@@ -309,6 +322,8 @@ _SPECIAL = (
     (bela.Sum, Converter._sum),
     (bela.Product, Converter._product),
     (bela.Limit, Converter._limit),
+    (bela.LaplaceTransform, Converter._laplace),
+    (bela.InverseLaplaceTransform, Converter._inverse_laplace),
     (bela.Derivative, Converter._derivative),
     (bela.Subs, Converter._subs),
     (bela.Piecewise, Converter._piecewise),
@@ -316,6 +331,31 @@ _SPECIAL = (
     (bela.RootSum, Converter._root_sum),
     (bela.Order, Converter._order),
 )
+
+
+_FACTORIAL_POWERS = (bela.RisingFactorial, bela.FallingFactorial)
+
+
+def _at_whole_steps(obj):
+    """Write `RisingFactorial(-2, n)` with `FallingFactorial(2, n)`, and reverse.
+
+    SageMath writes them with gamma, which has a pole there: it would answer 0
+    for every n, although the first values are others.
+    """
+    rising, falling = _FACTORIAL_POWERS
+    base, count = obj.args
+    is_rising = isinstance(obj, rising)
+    if (
+        not base.is_Integer
+        or base > 0
+        or count.is_Number
+        or (base == 0 and not is_rising)
+    ):
+        return obj
+    if not count.is_integer:
+        raise ConversionError(f"{obj} jumps if {count} is not known to be an integer")
+    other = falling if is_rising else rising
+    return bela.Mul(bela.S.NegativeOne**count, other(-base, count), evaluate=False)
 
 
 def _number(obj):
