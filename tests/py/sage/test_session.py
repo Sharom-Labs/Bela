@@ -55,6 +55,7 @@ def ordinary():
         lambda: sage.simplify(x, algorithm="nosuch"),
         lambda: x.simplify(algorithm="nosuch"),
         lambda: x.simplify("nosuch"),
+        lambda: x.simplify(algorithm="bela"),
         lambda: x.laplace(x, s, algorithm="nosuch"),
     ):
         with pytest.raises((TypeError, ValueError)) as caught:
@@ -72,6 +73,7 @@ def test_other_calls_stay_the_same():
     module.enable()
     assert module.is_enabled()
     assert ordinary() == before
+    assert vars(type(x))["simplify"] is method
     copied = sage.limit
     module.disable()
     assert not module.is_enabled()
@@ -88,7 +90,6 @@ def test_other_calls_stay_the_same():
         lambda: sage.laplace(x, x, s, algorithm="bela"),
         lambda: sage.inverse_laplace(1 / s, s, x, algorithm="bela"),
         lambda: sage.simplify(x, algorithm="bela"),
-        lambda: x.simplify(algorithm="bela"),
     ):
         with pytest.raises(ValueError):
             call()
@@ -101,21 +102,6 @@ def test_names_from_before(bela):
     assert held_simplify(sage.sin(x) ** 2 + sage.cos(x) ** 2, **bela) == 1
     assert bool(held_laplace(x, x, s, **bela) == 1 / s**2)
     assert bool(held_inverse(1 / s**2, s, x, **bela) == x)
-
-
-def test_a_loop_across_enable_and_disable():
-    """Python remembers where it found a method; that must not outlive a change."""
-
-    def call():
-        return (3 * x / x).simplify(algorithm="bela")
-
-    for _ in range(3):
-        module.enable()
-        assert {str(call()) for _ in range(50)} == {"3"}
-        module.disable()
-        for _ in range(50):
-            with pytest.raises(ValueError):
-                call()
 
 
 def test_another_algorithm_of_this_name():
@@ -177,7 +163,7 @@ def test_bela_in_place_of_sympy(first):
         "for name in ('sympy', 'bela'):\n"
         "    m.enable()\n"
         "    assert integrate(cos(3*x), x, algorithm=name) == sin(3*x)/3\n"
-        "    assert (x*y/y).simplify(algorithm=name) == x\n"
+        "    assert simplify(sin(x)**2 + cos(x)**2, algorithm=name) == 1\n"
         "print(type(x._sympy_()).__module__.partition('.')[0])\n"
         "print(*{v.split()[0] for v in m.algorithm_libraries().values()})\n"
         "print(len(solve_diophantine(x**2 - 9*y**2 == 7, solution_dict=True)))\n"
@@ -198,3 +184,22 @@ def test_sympy_was_there_first():
         "assert integrate(cos(3*x), x, algorithm='bela') == sin(3*x)/3\n"
         "print(m.algorithm_libraries()['sympy'].split()[0])\n"
     ) == ["True", "SymPy"]
+
+
+def test_a_version_without_unevaluated_transforms():
+    """What another version of SageMath lacks doesn't stop the rest."""
+    assert in_a_new_session(
+        "import sage.all as sage\n"
+        "from sage.calculus import calculus\n"
+        "del calculus.dummy_laplace, calculus.dummy_inverse_laplace\n"
+        "import sympy_bela.sage as m\n"
+        "m.enable()\n"
+        "s, t = sage.SR.var('s, t')\n"
+        "assert sage.integrate(3*t**2, t, algorithm='bela') == t**3\n"
+        "assert sage.laplace(t, t, s, algorithm='bela') == 1/s**2\n"
+        "assert sage.inverse_laplace(1/s**2, s, t, algorithm='bela') == t\n"
+        "try:\n"
+        "    sage.laplace(sage.gamma(t), t, s, algorithm='bela')\n"
+        "except m.ConversionError:\n"
+        "    print('refused')\n"
+    ) == ["refused"]

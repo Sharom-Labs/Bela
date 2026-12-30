@@ -5,13 +5,10 @@ so their code is replaced while the module is on. The function objects stay the
 same: a name that a session or a script holds already, or a copy that is made
 meanwhile, follows both changes.
 
-The methods of expressions call these functions, except `simplify`, which is
-compiled. Its entry in the class of expressions is replaced.
+The methods of expressions call these functions, except `simplify`. That method
+is compiled and stays as it is.
 """
 
-import ctypes
-import functools
-import gc
 import inspect
 import sys
 import threading
@@ -26,7 +23,6 @@ from sage.calculus.calculus import (
     symbolic_sum,
 )
 from sage.calculus.functional import simplify
-from sage.symbolic.expression import Expression
 from sage.symbolic.integration.integral import available_integrators
 from sage.symbolic.relation import solve
 
@@ -93,37 +89,6 @@ def _chosen(signature, args, kwds):
     )
 
 
-class _ExtendedMethod:
-    """A compiled method of SageMath that takes one more algorithm.
-
-    Its class is compiled, too, and refuses new attributes. So the table of
-    its attributes is changed, and Python is told about that.
-    """
-
-    def __init__(self, owner, name, implementation):
-        self.owner, self.name = owner, name
-        self.original = original = vars(owner)[name]
-        signature = inspect.signature(original)
-
-        @functools.wraps(original)
-        def method(*args, **kwds):
-            chosen = _chosen(signature, args, kwds)
-            return (implementation if chosen else original)(*args, **kwds)
-
-        self.method = method
-
-    def _set(self, method):
-        [table] = gc.get_referents(vars(self.owner))
-        table[self.name] = method
-        ctypes.pythonapi.PyType_Modified(ctypes.py_object(self.owner))
-
-    def install(self):
-        self._set(self.method)
-
-    def remove(self):
-        self._set(self.original)
-
-
 _FUNCTIONS = {
     function.__name__: _Extended(function, implementation)
     for function, implementation in (
@@ -136,10 +101,6 @@ _FUNCTIONS = {
         (simplify, _simplification.simplify),
     )
 }
-_EXTENDED = (
-    _ExtendedMethod(Expression, "simplify", _simplification.simplify_expression),
-    *_FUNCTIONS.values(),
-)
 _LOCK = threading.Lock()
 
 
@@ -153,11 +114,12 @@ def is_enabled():
 
 
 def enable():
-    """Add `algorithm="bela"` wherever SageMath has `algorithm="sympy"`.
+    """Add `algorithm="bela"` to the functions that take `algorithm="sympy"`.
 
     These are `integrate`, `limit`, `sum`, `product`, `solve`, `laplace`,
-    `inverse_laplace`, and `simplify`. Calls without it give the same results
-    as before. Returns `algorithm_libraries()`.
+    `inverse_laplace`, and `simplify`. Of the methods of expressions,
+    `simplify` is the exception: it doesn't take it. Calls without it give the
+    same results as before. Returns `algorithm_libraries()`.
     """
     with _LOCK:
         if not is_enabled():
@@ -165,7 +127,7 @@ def enable():
                 raise RuntimeError(
                     "SageMath has another integration algorithm with the name bela"
                 )
-            for extended in _EXTENDED:
+            for extended in _FUNCTIONS.values():
                 extended.install()
             available_integrators[NAME] = _operations.integrate
     return algorithm_libraries()
@@ -175,7 +137,7 @@ def disable():
     """Take `algorithm="bela"` away again."""
     with _LOCK:
         if is_enabled():
-            for extended in _EXTENDED:
+            for extended in _FUNCTIONS.values():
                 extended.remove()
             del available_integrators[NAME]
 

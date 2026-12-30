@@ -4,7 +4,6 @@ import operator
 import sys
 
 import sage.all as sage
-from sage.calculus.calculus import dummy_inverse_laplace, dummy_laplace
 from sage.rings.complex_mpfr import ComplexField_class
 from sage.rings.real_mpfr import RealField_class
 from sage.structure.element import Element, Matrix, Vector
@@ -15,6 +14,7 @@ from sympy_bela import sympy as bela
 from sympy_bela.sage._errors import ConversionError
 from sympy_bela.sage._functions import function_to_bela
 from sympy_bela.sage._symbols import RELATIONS, Assumptions, Names, is_expression
+from sympy_bela.sage._unevaluated import INVERSE_LAPLACE, LAPLACE
 
 _ARITHMETIC = {
     add_vararg: bela.Add,
@@ -42,12 +42,6 @@ _CONSTANTS = {
     "NaN": bela.nan,
 }
 _DIRECTIONS = {"plus": "+", "minus": "-"}
-# SageMath writes unevaluated transforms with these. They are no built-in
-# functions, and `function("laplace")` is another one.
-LAPLACE, INVERSE_LAPLACE = (
-    hold(*sage.SR.var("x, y, z")).operator()
-    for hold in (dummy_laplace, dummy_inverse_laplace)
-)
 
 
 def symbolic_classes(module):

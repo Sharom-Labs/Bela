@@ -23,7 +23,7 @@ The two ways to use it answer different needs:
 | | What changes |
 | --- | --- |
 | `import sympy_bela.auto` | Bela takes the place of SymPy in this session or script: all that SageMath computes with SymPy, it computes with Bela. |
-| `algorithm="bela"` | You choose Bela call by call, wherever SageMath has `algorithm="sympy"`: for `integrate`, `limit`, `sum`, `product`, `solve`, `laplace`, `inverse_laplace`, and `simplify`. SymPy stays available for comparison. |
+| `algorithm="bela"` | You choose Bela call by call, for the functions that take `algorithm="sympy"`: `integrate`, `limit`, `sum`, `product`, `solve`, `laplace`, `inverse_laplace`, and `simplify`. SymPy stays available for comparison. |
 
 ## Bela in place of SymPy
 
@@ -100,9 +100,11 @@ simplify(tan(x)*cos(x), algorithm="bela")
 ```
 
 `enable()` affects these eight functions, their other names `integral` and
-`lim`, and the methods `integrate`, `integral`, `limit`, `sum`, `prod`, `solve`,
-and `simplify` of expressions. The methods `laplace` and `inverse_laplace` take
-no `algorithm` in SageMath; use the functions. Calls without `algorithm="bela"`
+`lim`, and the methods `integrate`, `integral`, `limit`, `sum`, `prod`, and
+`solve` of expressions. Use the function `simplify(expr, algorithm="bela")`: the
+method `expr.simplify` is compiled and doesn't take it. The methods `laplace` and
+`inverse_laplace` take no `algorithm` in SageMath, so use the functions there,
+too. Calls without `algorithm="bela"`
 give the same results as before. `disable()` takes the algorithm away again,
 and `is_enabled()` tells the state.
 

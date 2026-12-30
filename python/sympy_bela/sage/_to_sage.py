@@ -9,7 +9,8 @@ from sympy_bela import sympy as bela
 from sympy_bela.sage._errors import ConversionError
 from sympy_bela.sage._functions import TO_SAGE
 from sympy_bela.sage._symbols import Names
-from sympy_bela.sage._to_bela import INVERSE_LAPLACE, LAPLACE, refuse_sympy
+from sympy_bela.sage._to_bela import refuse_sympy
+from sympy_bela.sage._unevaluated import INVERSE_LAPLACE, LAPLACE, unevaluated
 
 _RELATIONS = (
     (bela.Eq, operator.eq),
@@ -215,13 +216,13 @@ class Converter:
         )
 
     def _laplace(self, obj):
-        return LAPLACE(*(self.expression(a) for a in obj.args))
+        return unevaluated(LAPLACE, *(self.expression(a) for a in obj.args))
 
     def _inverse_laplace(self, obj):
         *arguments, plane = obj.args
         if bela.InverseLaplaceTransform(*arguments, None) != obj:
             raise ConversionError(f"SageMath has no half-plane {plane} in a transform")
-        return INVERSE_LAPLACE(*(self.expression(a) for a in arguments))
+        return unevaluated(INVERSE_LAPLACE, *(self.expression(a) for a in arguments))
 
     def _derivative(self, obj):
         # SageMath differentiates at once. That is right for these only.

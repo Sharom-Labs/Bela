@@ -40,11 +40,7 @@ POINTS = [{"x": 0.7, "y": 1.9}, {"x": 1.3 + 0.4j, "y": -0.8}]
     ],
 )
 def test_expressions(bela, expression, expected):
-    for result in (
-        expression.simplify(**bela),
-        expression.simplify("bela"),
-        simplify(expression, **bela),
-    ):
+    for result in (simplify(expression, **bela), simplify(expression, "bela")):
         assert same(result, expression, POINTS)
         assert bool(result == expected)
         assert len(str(result)) <= len(str(expression))
@@ -52,24 +48,24 @@ def test_expressions(bela, expression, expected):
 
 def test_assumptions(bela):
     root, logarithm = sqrt(x**2), log(exp(x))
-    assert bool(root.simplify(**bela) != x)
-    assert same(logarithm.simplify(**bela), logarithm, [{"x": 7j}])
+    assert bool(simplify(root, **bela) != x)
+    assert same(simplify(logarithm, **bela), logarithm, [{"x": 7j}])
     assume(x > 0)
-    assert str(root.simplify(**bela)) == "x"
-    assert str(logarithm.simplify(**bela)) == "x"
+    assert str(simplify(root, **bela)) == "x"
+    assert str(simplify(logarithm, **bela)) == "x"
 
 
 def test_relations_stay_relations(bela):
     one = sin(x) ** 2 + cos(x) ** 2
-    always, never = (one == 1).simplify(**bela), (one == 2).simplify(**bela)
+    always, never = simplify(one == 1, **bela), simplify(one == 2, **bela)
     assert always.is_relational() and bool(always)
     assert never.is_relational() and not bool(never)
     assert solve([never, x == 3], x, **bela) == []
-    assert str((3 * x == 21).simplify(**bela)) == "x == 7"
+    assert str(simplify(3 * x == 21, **bela)) == "x == 7"
 
 
 def test_other_objects(bela):
-    mapped = (x * y / y + sin(x) / tan(x)).function(x).simplify(**bela)
+    mapped = simplify((x * y / y + sin(x) / tan(x)).function(x), **bela)
     assert mapped.arguments() == (x,)
     assert bool(mapped(x) == x + cos(x))
     one = sin(x) ** 2 + cos(x) ** 2
@@ -81,8 +77,8 @@ def test_other_objects(bela):
 
 def test_errors(bela):
     with pytest.raises(ConversionError):
-        struve_H(2, x).simplify(**bela)
+        simplify(struve_H(2, x), **bela)
     with pytest.raises(TypeError):
-        x.simplify(nosuch=3, **bela)
+        simplify(x, nosuch=3, **bela)
     with pytest.raises(TypeError):
         simplify(to_bela(x), **bela)

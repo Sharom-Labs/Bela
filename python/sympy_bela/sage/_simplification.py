@@ -23,11 +23,6 @@ def _simplify(expression):
     return sage.SR(_to_sage.Converter(names).convert(result))
 
 
-def simplify_expression(expression, algorithm=None):
-    """The method `simplify` of an expression."""
-    return _simplify(expression)
-
-
 def simplify(f, algorithm=None):
     """The function `simplify`, which leaves other objects as they are."""
     _to_bela.refuse_symbolic(f)

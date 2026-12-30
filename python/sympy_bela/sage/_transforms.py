@@ -1,7 +1,8 @@
 """Laplace transforms and their inverses with `algorithm="bela"`."""
 
+from functools import partial
+
 import sage.all as sage
-from sage.calculus.calculus import dummy_inverse_laplace, dummy_laplace
 
 from sympy_bela import sympy as bela
 from sympy_bela.sage import _to_bela, _to_sage
@@ -11,6 +12,8 @@ from sympy_bela.sage._operations import (
     variable_named,
 )
 from sympy_bela.sage._symbols import Assumptions, Names
+from sympy_bela.sage._unevaluated import INVERSE_LAPLACE, LAPLACE
+from sympy_bela.sage._unevaluated import unevaluated as written
 
 _NO_VALUES = (bela.AccumBounds, bela.oo, -bela.oo, bela.zoo, bela.nan)
 
@@ -30,11 +33,11 @@ def _converted(expression, facts, old, new):
 def _answer(names, result, condition, unevaluated, hold):
     """The result where its condition holds, otherwise unevaluated."""
     if result.has(*_NO_VALUES):
-        return hold
+        return hold()
     if condition is not bela.true:
         condition = bela.simplify(condition)
     if condition is bela.false:
-        return hold
+        return hold()
     if condition is not bela.true:
         result = bela.Piecewise((result, condition), (unevaluated, True))
     return sage.SR(_to_sage.Converter(names).convert(result))
@@ -42,7 +45,7 @@ def _answer(names, result, condition, unevaluated, hold):
 
 @on_values
 def _laplace(expression, t, s):
-    hold = dummy_laplace(expression, t, s)
+    hold = partial(written, LAPLACE, expression, t, s)
     # Not positive: a Dirac delta at 0 counts in full.
     names, body, time, frequency = _converted(
         expression, {str(t): {"nonnegative": True}}, t, s
@@ -51,13 +54,13 @@ def _laplace(expression, t, s):
     try:
         found = bela.laplace_transform(body, time, frequency, noconds=False)
     except UNSOLVED:
-        return hold
+        return hold()
     if not isinstance(found, (tuple, bela.Tuple)):
-        return hold
+        return hold()
     # The half-plane of convergence is left out, as SageMath does it.
     result, _, condition = found
     if result == unevaluated or frequency in condition.free_symbols:
-        return hold
+        return hold()
     return _answer(names, result, condition, unevaluated, hold)
 
 
@@ -67,7 +70,7 @@ def laplace(ex, t, s, algorithm=None):
 
 @on_values
 def _inverse_laplace(expression, s, t):
-    hold = dummy_inverse_laplace(expression, s, t)
+    hold = partial(written, INVERSE_LAPLACE, expression, s, t)
     names, body, frequency, time = _converted(
         expression, {str(s): {}, str(t): {"real": True}}, s, t
     )
@@ -77,14 +80,14 @@ def _inverse_laplace(expression, s, t):
     try:
         found = bela.inverse_laplace_transform(body, frequency, time, noconds=False)
     except UNSOLVED:
-        return hold
+        return hold()
     if not isinstance(found, (tuple, bela.Tuple)):
-        return hold
+        return hold()
     result, condition = found
     if result == unevaluated or time in condition.free_symbols:
-        return hold
+        return hold()
     if not _is_complete(result, body, time):
-        return hold
+        return hold()
     return _answer(names, _after_zero(result, time), condition, unevaluated, hold)
 
 
