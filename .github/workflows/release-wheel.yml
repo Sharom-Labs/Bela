@@ -216,6 +216,9 @@ jobs:
             only: assumptions/,calculus/,combinatorics/,core/,crypto/,functions/,geometry/,multipledispatch/,parsing/,printing/,testing/
     env:
       SYMPY_SUITE_JOBS: '4'
+      # Many processes import the same modules here: compile those once.
+      PYTHONDONTWRITEBYTECODE: ''
+      UV_COMPILE_BYTECODE: '1'
       SYMPY_SUITE_ONLY: ${{ matrix.only }}
     steps:
       - uses: actions/checkout@v7
@@ -238,7 +241,7 @@ jobs:
         timeout-minutes: 45
         shell: uv run --no-sync python {0}
         run: |
-          import os, pathlib, subprocess, sys, sysconfig
+          import os, pathlib, platform, subprocess, sys, sysconfig
           import sympy_bela
 
           installed = pathlib.Path(sympy_bela.__file__).resolve()
@@ -246,18 +249,33 @@ jobs:
           assert installed.is_relative_to(pathlib.Path(sysconfig.get_path("platlib")).resolve())
           guard = "tests/py/guards/test_sympy_suite.py"
           command = [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "--slow", guard]
-          if os.name == "nt":
-              # SymPy 1.14 itself fails these on the hosted Windows runners: they
-              # reopen a temporary file that is still open, link an extension with
-              # MinGW, expect / in paths, or ask for more digits than long double has.
-              for test in (
+          # SymPy 1.14 itself fails these tests on the hosted runners.
+          unavailable = []
+          if sys.platform in ("darwin", "win32"):
+              # They link an extension with a second copy of Python's library
+              # on macOS, which crashes, and with MinGW on Windows.
+              unavailable += [
+                  "utilities/_compilation/tests/test_compilation.py::test_compile_link_import_strings",
+                  "utilities/_compilation/tests/test_compilation.py::test_compile_sources",
+              ]
+          if sys.platform == "win32":
+              # They ask for more digits than a long double has, reopen a
+              # temporary file that is still open, or expect / in paths.
+              unavailable += [
                   "codegen/tests/test_algorithms.py::test_newtons_method_function__rtol_cse_nan",
                   "parsing/tests/test_custom_latex.py::test_custom1",
                   "parsing/tests/test_custom_latex.py::test_custom2",
                   "testing/tests/test_runtests_pytest.py::TestUpdateArgsWithPaths::test_keyword_match_in_multiple_files",
                   "testing/tests/test_runtests_pytest.py::TestUpdateArgsWithPaths::test_multiple_keywords",
-                  "utilities/_compilation/tests/test_compilation.py::test_compile_link_import_strings",
-                  "utilities/_compilation/tests/test_compilation.py::test_compile_sources",
-              ):
-                  command += ["--deselect", f"{guard}::test_still_passes[{test}]"]
+              ]
+          for test in unavailable:
+              command += ["--deselect", f"{guard}::test_still_passes[{test}]"]
+          if sys.platform == "linux" and platform.machine() == "x86_64":
+              # Some of these runners have AVX-512, for which NumPy uses other
+              # functions. Their last bit can differ from the C library's, and
+              # the tests of plotting's intervals compare the two exactly.
+              os.environ["NPY_DISABLE_CPU_FEATURES"] = "X86_V4"
           sys.exit(subprocess.run(command).returncode)
+      - name: Show the output of test files that crashed
+        if: failure()
+        run: if [ -f target/sympy_suite_crashes.log ]; then tail -n 300 target/sympy_suite_crashes.log; fi
