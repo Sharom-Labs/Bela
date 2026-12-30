@@ -14,6 +14,7 @@ from sympy_bela import sympy as bela
 from sympy_bela.sage._errors import ConversionError
 from sympy_bela.sage._functions import function_to_bela
 from sympy_bela.sage._symbols import RELATIONS, Assumptions, Names, is_expression
+from sympy_bela.sage._unevaluated import INVERSE_LAPLACE, LAPLACE
 
 _ARITHMETIC = {
     add_vararg: bela.Add,
@@ -153,6 +154,8 @@ class Converter:
     def apply(self, op, obj):
         """A function with its arguments."""
         name = op.name()
+        if op in (LAPLACE, INVERSE_LAPLACE):
+            return self._transform(op, [self.expression(a) for a in obj.operands()])
         if not isinstance(op, BuiltinFunction):
             arguments = [self.expression(a) for a in obj.operands()]
             return self.names.function(op)(*arguments)
@@ -160,6 +163,14 @@ class Converter:
         if special is not None:
             return special(self, obj)
         return function_to_bela(name, [self.expression(a) for a in obj.operands()])
+
+    def _transform(self, op, arguments):
+        body, old, new = arguments
+        if not old.is_Symbol:
+            raise ConversionError(f"a transform of {body} needs a variable")
+        if op == LAPLACE:
+            return bela.LaplaceTransform(body, old, new)
+        return bela.InverseLaplaceTransform(body, old, new, None)
 
     def _derivative(self, op, operands):
         """`D[0, 0, 1](f)(a, b)`: a `Derivative`, or its value at a point."""
@@ -177,7 +188,15 @@ class Converter:
             name = function.name()
             if name in _SPECIAL:
                 raise ConversionError(f"no counterpart of the derivative of {name}")
+            if name == "dirac_delta":
+                return bela.DiracDelta(arguments[0], len(positions))
             value = function_to_bela(name, inner)
+        elif function in (LAPLACE, INVERSE_LAPLACE):
+            if set(positions) != {2}:
+                raise ConversionError(
+                    f"no counterpart of this derivative of {function}"
+                )
+            value = self._transform(function, inner)
         else:
             value = self.names.function(function)(*inner)
         value = bela.Derivative(value, *[inner[i] for i in positions])

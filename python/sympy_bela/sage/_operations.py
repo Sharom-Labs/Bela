@@ -1,25 +1,26 @@
-"""Integrals, limits, and sums with `algorithm="bela"`."""
+"""Integrals, limits, sums, and products with `algorithm="bela"`."""
 
 import sage.all as sage
 from sage.functions.other import symbolic_limit
 
 from sympy_bela import sympy as bela
 from sympy_bela.sage import _to_bela, _to_sage
+from sympy_bela.sage._errors import ConversionError
 from sympy_bela.sage._symbols import Assumptions, Names, is_expression, is_variable
 
 # What Bela raises for something that it cannot compute.
-_UNSOLVED = (NotImplementedError, ValueError, TypeError, ArithmeticError)
+UNSOLVED = (NotImplementedError, ValueError, TypeError, ArithmeticError)
 _NO_NUMBERS = (bela.AccumBounds, bela.oo, -bela.oo, bela.zoo, bela.nan)
 _FROM_ABOVE = ("plus", "+", "right", "above")
 _FROM_BELOW = ("minus", "-", "left", "below")
 
 
-def _symbolic(obj):
+def symbolic(obj):
     _to_bela.refuse_symbolic(obj)
     return obj if is_expression(obj) else sage.SR(obj)
 
 
-def _variable(obj):
+def variable_named(obj):
     """The variable that an argument names, else `TypeError`."""
     if isinstance(obj, str):
         obj = sage.SR.var(obj)
@@ -28,11 +29,11 @@ def _variable(obj):
     return obj
 
 
-def _on_values(function):
+def on_values(function):
     """Apply to the values of a callable function and make that callable."""
 
     def wrapper(expression, *args, **options):
-        expression = _symbolic(expression)
+        expression = symbolic(expression)
         if hasattr(expression.parent(), "arguments"):
             result = function(sage.SR(expression), *args, **options)
             return result.function(*expression.arguments())
@@ -58,7 +59,7 @@ def integrate(expression, v, a=None, b=None):
         result = bela.integrate(integrand, limits)
         if _has_no_value(result):
             result = bela.Integral(integrand, limits)
-    except _UNSOLVED:
+    except UNSOLVED:
         result = bela.Integral(integrand, limits)
     if result == bela.Integral(integrand, limits):
         bounds = () if a is None else (a, b)
@@ -66,7 +67,7 @@ def integrate(expression, v, a=None, b=None):
     return sage.SR(_to_sage.Converter(names).convert(result))
 
 
-@_on_values
+@on_values
 def _limit(expression, variable, point, direction):
     names = Names(Assumptions().facts)
     converter = _to_bela.Converter(names=names)
@@ -76,7 +77,7 @@ def _limit(expression, variable, point, direction):
     def one_sided(side):
         try:
             result = bela.limit(body, symbol, target, side)
-        except _UNSOLVED:
+        except UNSOLVED:
             return None
         return None if result.has(bela.Limit) else result
 
@@ -166,14 +167,15 @@ def limit(ex, *args, dir=None, taylor=False, algorithm=None, **kwargs):
     else:
         raise ValueError("a limit needs one variable and the point that it approaches")
     side = None if dir is None else "+" if dir in _FROM_ABOVE else "-"
-    return _limit(ex, _variable(variable), _symbolic(point), side)
+    return _limit(ex, variable_named(variable), symbolic(point), side)
 
 
 def _last_step(start, end):
     """The last value of the variable, or `None` if there is no value.
 
-    Bela continues the formula of a sum to endpoints that are no whole number
-    of steps apart, or in the wrong order. SageMath adds up what is there.
+    Bela continues the formula of a sum or a product to endpoints that are no
+    whole number of steps apart, or in the wrong order. SageMath takes the
+    terms that are there.
     """
     if start == bela.oo or end == -bela.oo:
         return None
@@ -183,39 +185,63 @@ def _last_step(start, end):
     if not distance.is_number:
         return end
     if not distance.is_real:
-        raise ValueError("the endpoints of a sum are a real distance apart")
+        raise ValueError("the endpoints of a sum or product are a real distance apart")
     steps = bela.floor(distance)
     if steps < 0:
         return None
     return end if steps == distance else start + steps
 
 
+def _over_steps(evaluate, unevaluated, hold, empty):
+    """A sum or a product, for a variable that goes in whole steps."""
+
+    def operation(expression, v, a, b, only_hold):
+        expression, a, b = (sage.SR(symbolic(e)) for e in (expression, a, b))
+        v = variable_named(v)
+        if v in a.variables() + b.variables():
+            raise ValueError(f"an endpoint contains the variable {v}")
+        if only_hold:
+            return hold(expression, v, a, b, hold=True)
+        names = Names(Assumptions().facts)
+        symbol = names.symbol(v, {"integer": True})
+        for end in (a, b):
+            if is_variable(end):
+                names.symbol(end, {"integer": True})
+        converter = _to_bela.Converter(names=names)
+        term = converter.convert(expression)
+        start, end = converter.convert(a), converter.convert(b)
+        end = _last_step(start, end)
+        if end is None:
+            return sage.SR(empty)
+        limits = (symbol, start, end)
+        try:
+            result = evaluate(term, limits)
+        except UNSOLVED:
+            result = bela.nan
+        if (
+            _has_no_value(result)
+            or result is bela.nan
+            or result == unevaluated(term, limits)
+        ):
+            return hold(expression, v, a, b, hold=True)
+        try:
+            return sage.SR(_to_sage.Converter(names).convert(result))
+        except ConversionError:
+            if result.has(bela.oo, -bela.oo, bela.zoo):
+                # Such as a*oo, which SageMath cannot write.
+                return hold(expression, v, a, b, hold=True)
+            raise
+
+    return operation
+
+
+_sum = _over_steps(bela.summation, bela.Sum, sage.sum, 0)
+_product = _over_steps(bela.product, bela.Product, sage.product, 1)
+
+
 def symbolic_sum(expression, v, a, b, algorithm=None, hold=False):
-    expression, a, b = (sage.SR(_symbolic(e)) for e in (expression, a, b))
-    v = _variable(v)
-    if v in a.variables() + b.variables():
-        raise ValueError(f"an endpoint of the sum contains its variable {v}")
-    if hold:
-        return sage.sum(expression, v, a, b, hold=True)
-    names = Names(Assumptions().facts)
-    # The variable takes whole steps from one endpoint to the other.
-    symbol = names.symbol(v, {"integer": True})
-    for end in (a, b):
-        if is_variable(end):
-            names.symbol(end, {"integer": True})
-    converter = _to_bela.Converter(names=names)
-    term = converter.convert(expression)
-    start, end = converter.convert(a), converter.convert(b)
-    end = _last_step(start, end)
-    if end is None:
-        return sage.SR(0)
-    limits = (symbol, start, end)
-    try:
-        result = bela.summation(term, limits)
-        if _has_no_value(result) or result is bela.nan:
-            result = bela.Sum(term, limits)
-    except _UNSOLVED:
-        result = bela.Sum(term, limits)
-    if result == bela.Sum(term, limits):
-        return sage.sum(expression, v, a, b, hold=True)
-    return sage.SR(_to_sage.Converter(names).convert(result))
+    return _sum(expression, v, a, b, hold)
+
+
+def symbolic_product(expression, v, a, b, algorithm=None, hold=False):
+    return _product(expression, v, a, b, hold)

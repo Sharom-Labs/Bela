@@ -1,9 +1,12 @@
 """Switch `algorithm="bela"` on and off.
 
-SageMath has a table of integration algorithms. `limit`, `sum`, and `solve`
-have none, so the code of these functions is replaced while the module is on.
-The function objects stay the same: a name that a session or a script holds
-already, or a copy that is made meanwhile, follows both changes.
+SageMath has a table of integration algorithms. The other functions have none,
+so their code is replaced while the module is on. The function objects stay the
+same: a name that a session or a script holds already, or a copy that is made
+meanwhile, follows both changes.
+
+The methods of expressions call these functions, except `simplify`. That method
+is compiled and stays as it is.
 """
 
 import inspect
@@ -12,11 +15,18 @@ import threading
 from importlib import metadata
 from types import FunctionType
 
-from sage.calculus.calculus import limit, symbolic_sum
+from sage.calculus.calculus import (
+    inverse_laplace,
+    laplace,
+    limit,
+    symbolic_product,
+    symbolic_sum,
+)
+from sage.calculus.functional import simplify
 from sage.symbolic.integration.integral import available_integrators
 from sage.symbolic.relation import solve
 
-from sympy_bela.sage import _operations, _solve
+from sympy_bela.sage import _operations, _simplification, _solve, _transforms
 
 NAME = "bela"
 
@@ -65,14 +75,18 @@ class _Extended:
         self.function.__dict__.pop("__wrapped__", None)
 
     def __call__(self, args, kwds):
-        if "algorithm" in kwds:
-            chosen = kwds["algorithm"]
-            chosen = isinstance(chosen, str) and chosen == NAME
-        else:
-            chosen = any(type(a) is str and a == NAME for a in args) and (
-                self.signature.bind(*args, **kwds).arguments.get("algorithm") == NAME
-            )
+        chosen = _chosen(self.signature, args, kwds)
         return (self.implementation if chosen else self.original)(*args, **kwds)
+
+
+def _chosen(signature, args, kwds):
+    """Whether a call names Bela as its algorithm."""
+    if "algorithm" in kwds:
+        algorithm = kwds["algorithm"]
+        return isinstance(algorithm, str) and algorithm == NAME
+    return any(type(a) is str and a == NAME for a in args) and (
+        signature.bind(*args, **kwds).arguments.get("algorithm") == NAME
+    )
 
 
 _FUNCTIONS = {
@@ -80,7 +94,11 @@ _FUNCTIONS = {
     for function, implementation in (
         (limit, _operations.limit),
         (symbolic_sum, _operations.symbolic_sum),
+        (symbolic_product, _operations.symbolic_product),
         (solve, _solve.solve),
+        (laplace, _transforms.laplace),
+        (inverse_laplace, _transforms.inverse_laplace),
+        (simplify, _simplification.simplify),
     )
 }
 _LOCK = threading.Lock()
@@ -96,9 +114,12 @@ def is_enabled():
 
 
 def enable():
-    """Add `algorithm="bela"` to `integrate`, `limit`, `solve`, and `sum`.
+    """Add `algorithm="bela"` to the functions that take `algorithm="sympy"`.
 
-    Calls without it give the same results as before. Returns `algorithm_libraries()`.
+    These are `integrate`, `limit`, `sum`, `product`, `solve`, `laplace`,
+    `inverse_laplace`, and `simplify`. Of the methods of expressions,
+    `simplify` is the exception: it doesn't take it. Calls without it give the
+    same results as before. Returns `algorithm_libraries()`.
     """
     with _LOCK:
         if not is_enabled():
@@ -106,9 +127,9 @@ def enable():
                 raise RuntimeError(
                     "SageMath has another integration algorithm with the name bela"
                 )
-            available_integrators[NAME] = _operations.integrate
             for extended in _FUNCTIONS.values():
                 extended.install()
+            available_integrators[NAME] = _operations.integrate
     return algorithm_libraries()
 
 
