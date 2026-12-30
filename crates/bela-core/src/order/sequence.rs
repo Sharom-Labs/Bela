@@ -77,23 +77,38 @@ pub struct NodeCounts(std::collections::HashMap<usize, f64, crate::hash::MixBuil
 impl NodeCounts {
     /// The nodes in the tree of `e`, a Float counting one half.
     pub fn of(&mut self, e: &Expr) -> f64 {
-        let mut stack = vec![(e, false)];
-        while let Some((e, finished)) = stack.pop() {
-            if self.0.contains_key(&e.id()) {
-                continue;
-            }
-            if !finished && !e.args().is_empty() {
-                stack.push((e, true));
-                stack.extend(e.args().iter().map(|a| (a, false)));
-                continue;
-            }
-            let count = match e.node() {
-                Node::Number(Number::Float(_)) => 0.5,
-                _ => 1.0 + e.args().iter().map(|a| self.0[&a.id()]).sum::<f64>(),
-            };
-            self.0.insert(e.id(), count);
+        if let Some(count) = self.known(e) {
+            return count;
         }
-        self.0[&e.id()]
+        // Each expression with the arguments not looked at yet, and the count
+        // so far.
+        let mut stack = vec![(e, e.args().iter(), 1.0)];
+        loop {
+            let (e, rest, count) = stack.last_mut().expect("the root is last");
+            if let Some(a) = rest.next() {
+                match self.known(a) {
+                    Some(n) => *count += n,
+                    None => stack.push((a, a.args().iter(), 1.0)),
+                }
+                continue;
+            }
+            let count = *count;
+            self.0.insert(e.id(), count);
+            stack.pop();
+            match stack.last_mut() {
+                Some((_, _, above)) => *above += count,
+                None => return count,
+            }
+        }
+    }
+
+    /// The count of an atom, or of what was counted before.
+    fn known(&self, e: &Expr) -> Option<f64> {
+        match e.node() {
+            Node::Number(Number::Float(_)) => Some(0.5),
+            _ if e.args().is_empty() => Some(1.0),
+            _ => self.0.get(&e.id()).copied(),
+        }
     }
 }
 
