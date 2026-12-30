@@ -189,7 +189,7 @@ impl Costs {
 
 fn with(e: &Expr) -> String {
     format!(
-        "a Subs with a {} that depends on its variable or is in a function of it",
+        "a Subs with this in its body, where it depends on the variable: {}",
         bela_core::order::class_name(e)
     )
 }
@@ -304,9 +304,25 @@ fn all_bound(e: &Expr, work: &mut u64) -> bool {
     symbols.is_subset(&bound)
 }
 
+fn large_number(e: &Expr) -> String {
+    format!(
+        "a Subs with a large or very precise number in {}",
+        bela_core::order::class_name(e)
+    )
+}
+
+/// A class in a point that could be a constant.
+fn with_class(e: &Expr) -> String {
+    let name = match e.node() {
+        Node::Compound(Compound::ExprCondPair, _) => "Piecewise with a constant piece".into(),
+        _ => bela_core::order::class_name(e).to_string(),
+    };
+    format!("a Subs at a point with this in it: {name}")
+}
+
 fn with_constant(e: &Expr) -> String {
     format!(
-        "a Subs with a constant {} in it",
+        "a Subs with this function of constants in it: {}",
         bela_core::order::class_name(e)
     )
 }
@@ -362,7 +378,7 @@ impl Printed {
                 Compound::Tuple | Compound::TupleArg | Compound::Derivative | Compound::Subs,
                 _,
             ) => Ok(()),
-            Node::Compound(..) => Err(with_constant(e)),
+            Node::Compound(..) => Err(with_class(e)),
             _ => Ok(()),
         }
     }
@@ -493,7 +509,7 @@ impl Seen {
             }
             let large = |a: &Expr| self.sizes[&a.id()].bits > CONSTANT;
             if *f != Func::Hyper && args.iter().any(large) {
-                return Err(too_large());
+                return Err(large_number(e));
             }
             self.evaluated += if args.len() == 1 { 1 << 14 } else { 1 << 16 };
         }
@@ -715,7 +731,7 @@ fn function(f: Func, e: &Expr, args: &[Size], precision: u64) -> Result<Size, St
             Some(work)
                 if precision > work.precision || args.iter().any(|a| a.bits > work.argument) =>
             {
-                return Err(too_large());
+                return Err(large_number(e));
             }
             _ if bits == 0 => result(8, 8, 16),
             _ => result(1024, 128, 256),

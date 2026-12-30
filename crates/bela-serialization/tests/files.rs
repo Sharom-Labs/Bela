@@ -57,6 +57,25 @@ fn files_of_the_model_are_read_and_written_again() {
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
+/// The files of each release, which are never changed. What they hold is
+/// checked from Python (`tests/py/core/files`).
+#[test]
+fn files_of_every_release_are_read() {
+    let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/files/releases");
+    for entry in std::fs::read_dir(folder).unwrap() {
+        let text = std::fs::read_to_string(entry.unwrap().path()).unwrap();
+        let files: String = text
+            .lines()
+            .map(|line| line.rsplit_once('\t').unwrap().0.to_owned() + "\n")
+            .collect();
+        for (name, file) in self::files(&files) {
+            if let Err(error) = read(&Context::new(), &file) {
+                panic!("{name}: {error}");
+            }
+        }
+    }
+}
+
 #[test]
 fn unusual_files_are_read() {
     for (name, file) in files(include_str!("files/valid.txt")) {

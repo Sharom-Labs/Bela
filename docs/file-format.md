@@ -17,6 +17,40 @@ changes to Bela itself.
   of undefined functions with the same name and different assumptions: their
   order is that in which the program made them.
 
+## Writing your own reader
+
+This page and the list of classes are all that you need; no part of Bela's code is.
+A reader without a computer algebra system can stop at the node table: it is the
+whole value. In order:
+
+1. Check the magic, the tag, the version, and the checksum. For another version,
+   stop: its layout is unknown.
+2. Read the class table, the nodes, the values, and the extras. For a kind, a
+   class name, a revision, a domain, or a fact that you don't know, stop, and
+   name it with the release in `needs`.
+3. Check that nothing is left, and the rules for what a `ref` may point to.
+4. Make each node into an object of yours, in the order of the file. Don't
+   evaluate: `sin(0)` in a file is the held `sin(0)`, and `2**3` is a power.
+
+The [limits](#limits) and the rules for [`Subs`](#what-a-subs-may-hold) protect
+Bela from files made to be slow. Every file that Bela writes obeys them. Your
+reader may accept files that break only those, but your writer has to obey them,
+or Bela refuses the file. Be ready for deep nesting: a file of a few kilobytes
+can hold an expression thousands of levels deep, so don't recurse, and a shared
+node can occur 2^1000 times when an expression is written out.
+
+Example files with what they hold are in
+`crates/bela-serialization/tests/files/releases/`, in a text file for each
+release: a name, the file in hexadecimal, and the value written out, with tabs
+between them. Every later Bela reads all of them. In the text, a class is
+followed by its `.args` in their order, assumptions are those given, and an
+explicit matrix lists its cells row by row. A list, dict, set, or mutable
+matrix that occurs again is `#1=...` the first time and `#1` after that. The
+terms of a `Poly` show their coefficients as expressions, the elements of a set
+are sorted by their text, strings are as Python's `repr` shows them, and
+`nargs=Naturals0` is any number of arguments. These texts were written from the
+values before they were stored, not from the files.
+
 ## Layout
 
 This page and the [list of classes](file-format-classes.md) are the specification. **Whatever they do not allow is invalid,** and a reader must
@@ -40,13 +74,13 @@ its bits are kept, including -0.0 and NaN payloads. "Counted X" means a `uint` c
 |---|---|
 | magic | 8 bytes `89 42 45 4C 41 0D 0A 1A` (`\x89BELA\r\n\x1a`): catches text-mode transfers, as in PNG |
 | tag | 4 bytes `EXPR` |
-| version | 4 bytes, little-endian: 1 |
+| version | 4 bytes, unsigned, little-endian: 1 |
 | needs | 3 `uint`: the oldest Bela release that can read this file, such as 0, 2, 0. For error messages only: a reader neither checks it nor refuses because of it |
 | class table | counted class rows: `string` name, `uint` revision, `flag` order |
 | node table | counted nodes, at least one, children before parents, numbered from 0 |
 | values | `uint` 0, then the number of a node: a single value. Or `uint` 1, then counted pairs of a `string` name and the number of a node: named values, at least one, names not empty and all different |
 | extras | counted extras (0 in version 1): `string` name (not empty, all different), `flag` must-understand, `uint` length, that many bytes. An extra may refer only to nodes that the values use |
-| checksum | 4 bytes, little-endian: CRC-32 (as in zlib and PNG) of everything before it |
+| checksum | 4 bytes, little-endian: CRC-32 of everything before it, as in zlib and PNG: reflected polynomial `EDB88320`, start value and final XOR `FFFFFFFF` |
 
 Nothing may follow the checksum. A reader skips an extra that it does not know, but refuses the file if that extra is
 must-understand. Every node is used by a later node or a value, and every class row by a node. No two class rows are
@@ -66,7 +100,7 @@ So the mark can never be false in a way that changes the value.
 
 ### Nodes
 Each node starts with a `uint` kind. Kinds from 64 up are applications of class row (kind − 64): counted `ref`s, the
-arguments as the list of classes describes them. Kinds below 64 have their own layout:
+arguments as the list of classes describes them. Kinds below 64 have their own layout. The objects are those of SymPy with these names:
 
 | Kind | Object | After the kind |
 |---|---|---|
@@ -186,7 +220,8 @@ something can be relaxed later, while accepting it can never be taken back.
 ## Limits
 
 A reader refuses files beyond these limits, and a writer doesn't write them.
-They may be raised later, never lowered.
+They may be raised later, never lowered. The two limits for hash tables stop files made to be slow; no other file
+reaches them.
 
 | What | Limit |
 |---|---|
@@ -238,8 +273,9 @@ an imaginary part, where the engine does that), the precision of the `Float`s, a
   `harmonic`, `Heaviside`, `hyper`, `KroneckerDelta`, `lowergamma`, `Mod`, `polygamma`, `RisingFactorial`, and
   `uppergamma`; its numbers have at most 4 bits.
 - The engine names a point of up to 1,000 nodes by its text. Its numbers, sums, products, and powers are measured,
-  and its functions without symbols follow the rules above. Other classes without symbols, such as a definite
-  integral, are refused there.
+  and its functions without symbols follow the rules above. Any other class with arguments is refused there if it has no
+  symbols, or only such as also occur in its arguments after the first: an integral, or a `Piecewise` with a constant
+  piece.
 - At most 100 variables.
 
 A measured node counts as 256 walked nodes, a function that is not elementary as 1,024 to 196,608, and `Min` and `Max`
@@ -250,8 +286,9 @@ What differentiation makes is `Subs(Derivative(f(_xi, ...), _xi), _xi, g(x))`: t
 the function, so for an undefined `f` everything passes, whatever the other arguments are. For a function of the
 engine, its other arguments are measured. The bounds may be raised later, never lowered.
 
-A file that breaks only this rule is not damaged: Bela says that it needs a newer release. The exact estimate is in
-`crates/bela-serialization/src/renaming.rs`.
+A file that breaks only this rule is not damaged: Bela says that it needs a newer release. For another writer, the
+derivatives of undefined functions above are always accepted.
+How Bela adds up the measure is in `crates/bela-serialization/src/renaming.rs`; no reader needs it.
 
 ## How the format grows
 
