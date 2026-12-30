@@ -300,9 +300,10 @@ class MyInt(int):
         MyInt(3),
         s.sin,
         s.Symbol,
-        object(),
+        # A name of their own: str() has an address or a path, and every test process must find the same names.
+        pytest.param(object(), id="object"),
         print,
-        s,
+        pytest.param(s, id="module"),
         b"abc",
         range(3),
         s.Dict({x: 1}),
