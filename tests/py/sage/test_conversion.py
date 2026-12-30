@@ -101,12 +101,10 @@ def test_special_values():
 
 def test_refused_values():
     sympy = pytest.importorskip("sympy")
-    for value in (sp.Integer(3), sympy.Symbol("x")):
-        with pytest.raises(TypeError):
-            to_bela(value)
     if not sympy.__name__.startswith("sympy_bela"):
-        with pytest.raises(TypeError):
-            to_sage(sympy.Symbol("x"))
+        for convert in (to_bela, to_sage):
+            with pytest.raises(TypeError):
+                convert(sympy.Symbol("x"))
     for value in (sage.struve_H(1, x), QQbar(sage.complex_root_of(x**5 - x - 3, 0))):
         with pytest.raises(ConversionError):
             to_bela(value)

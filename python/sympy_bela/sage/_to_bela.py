@@ -64,16 +64,14 @@ def symbolic_classes(module):
     )
 
 
-def refuse_symbolic(obj):
-    """`TypeError` for an object of Bela or of SymPy, without importing SymPy."""
-    if isinstance(obj, symbolic_classes(bela)):
-        raise TypeError("this object already belongs to Bela")
-    refuse_sympy(obj)
+def is_of_bela(obj):
+    return isinstance(obj, symbolic_classes(bela))
 
 
 def refuse_sympy(obj):
+    """`TypeError` for an object of SymPy, without importing SymPy."""
     module = sys.modules.get("sympy")
-    if module is None or isinstance(obj, symbolic_classes(bela)):
+    if module is None or is_of_bela(obj):
         return
     if isinstance(obj, symbolic_classes(module)):
         raise TypeError(
@@ -88,7 +86,8 @@ def to_bela(obj, assumptions=True):
     Numbers, symbolic expressions, relations, matrices, vectors, and lists,
     tuples, and dictionaries of these are converted. A symbol gets what the
     session assumes about its variable, unless `assumptions` is false.
-    Relations between two variables are not passed on.
+    Relations between two variables are not passed on. An object of Bela stays as
+    it is, also in a list.
 
     An object without a faithful counterpart raises `ConversionError`.
     """
@@ -103,7 +102,9 @@ class Converter:
         self.names = names or Names(facts)
 
     def convert(self, obj):
-        refuse_symbolic(obj)
+        if is_of_bela(obj):
+            return obj
+        refuse_sympy(obj)
         if isinstance(obj, (list, tuple)):
             return type(obj)([self.convert(item) for item in obj])
         if isinstance(obj, dict):

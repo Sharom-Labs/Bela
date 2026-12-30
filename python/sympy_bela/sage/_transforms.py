@@ -31,7 +31,7 @@ def _converted(expression, facts, old, new):
 
 def _answer(names, result, condition, unevaluated, hold):
     """The result where its condition holds, otherwise unevaluated."""
-    if result.has(*_NO_VALUES):
+    if result.has(*_NO_VALUES) or _is_partial(result):
         return hold()
     if condition is not bela.true:
         condition = bela.simplify(condition)
@@ -40,6 +40,16 @@ def _answer(names, result, condition, unevaluated, hold):
     if condition is not bela.true:
         result = bela.Piecewise((result, condition), (unevaluated, True))
     return answer(names, result, hold)
+
+
+def _is_partial(result):
+    """Whether a part of a known function is left, as in `(1 - cos(t))/t`.
+
+    The transforms of the parts need not exist where that of the whole does.
+    """
+    rest = result.atoms(bela.LaplaceTransform, bela.InverseLaplaceTransform)
+    unknown = bela.core.function.AppliedUndef
+    return any(not part.args[0].has(unknown) for part in rest)
 
 
 @on_values
@@ -73,7 +83,7 @@ def _inverse_laplace(expression, s, t):
     names, body, frequency, time = _converted(
         expression, {str(s): {}, str(t): {"real": True}}, s, t
     )
-    # Bela, like SymPy 1.14, takes 1/(s*s**a) for the transform of 0.
+    # Powers with the same base become one, so that Bela sees its exponent.
     body = bela.powsimp(body, combine="exp")
     unevaluated = bela.InverseLaplaceTransform(body, frequency, time, None)
     try:

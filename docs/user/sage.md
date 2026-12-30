@@ -61,7 +61,9 @@ len(solve_diophantine(x^2 - 9*y^2 == 7))
 
 Here `algorithm="sympy"` answers in the form that SageMath gives SymPy's results.
 For example, `laplace` gives a tuple with the condition of convergence.
-`algorithm="bela"` works here, too.
+`algorithm="bela"` works here, too. For equations with parameters, it is the
+better choice: `solve(a*x == b, x, algorithm="sympy")` can return an object
+`ConditionSet`, while `algorithm="bela"` gives `[x == b/a]`.
 
 `sympy_bela.sage.algorithm_libraries()` tells which library is behind
 each `algorithm=` name:
@@ -149,9 +151,6 @@ when an interactive session or a notebook starts, but not for scripts.
 - A result that needs a condition is a `cases` expression. It can't be plotted
   or differentiated in SageMath. If you know which case you need, `assume` it
   first.
-- `x*hypergeometric((1, 1, 1), (2, 2), x)` is `dilog(x)`. It is written this
-  way where `x` may be greater than 1, because the numeric values of `dilog` lack
-  their imaginary part there.
 - **Integrals.** An integral that diverges to infinity is `+Infinity` or
   `-Infinity`. If it diverges in another way, such as `1/x` from -1 to 1, it is
   `NaN`. For a function made with `piecewise`, use its method:
@@ -253,9 +252,11 @@ Some values differ between the two systems:
 - On their branch cuts, some functions of SageMath take the value from the other
   side for real numbers, or have none: `arctanh(3)` has the imaginary part `pi/2`
   in SageMath and `-pi/2` in Bela, and `arccos(3).n()` is `NaN`. `arccosh`,
-  `arcsech`, `dilog`, and `bessel_Y` have such arguments, too. For a number that
-  is already in the expression, `to_sage` writes the value so that `.n()` is
-  right. If you put one in later, use a complex number: `arccos(CC(3))`.
+  `arcsech`, `dilog`, `bessel_Y`, and the Bessel functions of half-integer order
+  have such arguments, too. For a number that is already in the expression,
+  `to_sage` writes the value so that `.n()` is right. A number that you put into
+  such a function later gets SageMath's branch: `dilog(9).n()` lacks its
+  imaginary part. Use a complex number then: `dilog(CC(9))`, or `arccos(CC(3))`.
 - `heaviside(0)` has no value in SageMath, and 1/2 in Bela.
 - SageMath can't differentiate `cases` expressions. Differentiate in Bela
   first, and then convert.

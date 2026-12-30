@@ -210,6 +210,86 @@ def test_other_functions():
         right_number(value)
 
 
+# Functions of a variable stay as they are, so that SageMath can use them.
+
+
+@pytest.mark.parametrize(
+    "expression",
+    [
+        *(sage.dilog(v) for v in (x, -x, 3 * x + 1, x**2)),
+        *(sage.polylog(order, x) for order in (3, QQ(5) / 2)),
+        *(sage.bessel_J(order, x) for order in (0, QQ(1) / 3)),
+        *(sage.bessel_Y(order, x) for order in (0, QQ(1) / 3)),
+        sage.bessel_I(QQ(1) / 3, x),
+        *(sage.binomial(x, 3), sage.binomial(5, x)),
+        *(sage.arccos(x), sage.arccosh(x), sage.arcsech(x)),
+        *(sage.arctanh(x), sage.arccoth(x), sgn(x)),
+    ],
+    ids=str,
+)
+def test_functions_of_a_variable_keep_their_form(bela, expression):
+    assert bool(to_sage(to_bela(expression)) == expression)
+    assert str(sage_sum(expression, k, 1, 1, **bela)) == str(expression)
+
+
+def test_bessel_functions_of_half_integer_order_keep_their_form():
+    for order in (sp.S.Half, sp.Rational(5, 2)):
+        for kind, name in ((sp.besselj, "bessel_J"), (sp.bessely, "bessel_Y")):
+            found = to_sage(kind(order, sp.Symbol("x")))
+            assert str(found) == f"{name}({order}, x)"
+
+
+@pytest.mark.parametrize(
+    ("integrand", "low", "high"),
+    [(log(1 + x) / x, 1, 2), (sage.dilog(x), 0.1, 0.9), (sage.dilog(-x), 1, 2)],
+)
+def test_what_sagemath_does_with_antiderivatives(bela, integrand, low, high):
+    found = integrate(integrand, x, **bela)
+    # Simpson's rule on values that are computed one by one.
+    steps = 200
+    width = (high - low) / steps
+    values = [number(found, x=low + j * width).real for j in range(steps + 1)]
+    expected = values[0] + values[-1]
+    expected += 4 * sum(values[1:-1:2]) + 2 * sum(values[2:-1:2])
+    value, _ = sage.numerical_integral(found, low, high)
+    assert close(value, expected * width / 3, 1e-7)
+    curve = sage.plot(found, (x, low, high))
+    assert len(curve[0].xdata) > 100
+    assert limit(found, x=0, dir="+", **bela).is_zero()
+    for at in (low, high):
+        assert close(number(found.diff(x), x=at), number(integrand, x=at))
+    assert "integrate" not in str(integrate(found, x, **bela))
+
+
+@pytest.mark.parametrize("other", [log(x + 5), log(x**2 + 3)])
+def test_antiderivatives_with_several_dilogarithms(bela, other):
+    integrand = sage.arctan(3 * x) * other
+    found = integrate(integrand, x, **bela)
+    assert "hypergeometric" not in str(found)
+    for at in (0.4, 1.7):
+        assert close(number(found.diff(x), x=at), number(integrand, x=at), 1e-9)
+
+
+# Arguments that belong to Bela.
+
+
+def test_objects_of_bela_as_arguments(bela):
+    there, step, end = to_bela(x), to_bela(k), to_bela(y)
+    assert to_bela(there) is there and to_bela([there]) == [there]
+    assert bool(integrate(x**2, there, 0, end, **bela) == y**3 / 3)
+    assert bool(integrate(there**2, there, **bela) == x**3 / 3)
+    assert limit(1 / x, there, sp.oo, **bela) == 0
+    assert bool(limit(there**2, x=end, **bela) == y**2)
+    assert bool(sage_sum(step, step, sp.Integer(1), end, **bela) == y * (y + 1) / 2)
+    assert product(k, step, sp.Integer(2), 4, **bela) == 24
+    assert bool(laplace(to_bela(t), to_bela(t), to_bela(s), **bela) == 1 / s**2)
+    found = sage.inverse_laplace(1 / to_bela(s) ** 2, to_bela(s), to_bela(t), **bela)
+    assert bool(found == t)
+    assert solve(sp.Eq(there, 3), there, **bela) == [x == 3]
+    with pytest.raises(ValueError):
+        integrate(x, sp.Integer(5), **bela)
+
+
 # Results that SageMath cannot write.
 
 

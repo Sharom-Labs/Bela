@@ -24,6 +24,8 @@ from sage.all import (
     laplace,
     log,
     matrix,
+    numerical_integral,
+    oo,
     pi,
     sin,
     sqrt,
@@ -164,6 +166,19 @@ def test_forms_and_errors(bela, transform):
             transform(*arguments, **bela)
     with pytest.raises(ConversionError):
         transform(matrix([[t]]), t, s, **bela)
+
+
+def test_no_transforms_of_parts(bela):
+    """`1/t` alone has no transform, although `(1 - cos(t))/t` has one."""
+    for expression in ((1 - cos(t)) / t, (exp(-t) - exp(-3 * t)) / t + t):
+        found = laplace(expression, t, s, **bela)
+        if "laplace" in str(found):
+            assert found.operator() == laplace(f(t), t, s, **bela).operator()
+        else:
+            value, _ = numerical_integral(expression * exp(-2 * t), 0, oo)
+            assert close(number(found, s=2), value, 1e-7)
+    found = laplace(f(t) / t + t, t, s, **bela)
+    assert bool(found - 1 / s**2 == laplace(f(t) / t, t, s, **bela))
 
 
 def test_unevaluated_transforms_there_and_back():

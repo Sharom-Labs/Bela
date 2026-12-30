@@ -7,6 +7,7 @@ import sage.all as sage
 from sympy_bela import sympy as bela
 from sympy_bela.sage import _systems, _to_bela, _to_sage
 from sympy_bela.sage._errors import ConversionError, NotAVariable
+from sympy_bela.sage._operations import of_sagemath
 from sympy_bela.sage._solution_sets import EVERY_NUMBER, EVERY_REAL, Problem, Target
 from sympy_bela.sage._symbols import Assumptions, Names, is_expression, is_variable
 
@@ -54,11 +55,9 @@ def solve(
 
 def _equation(item):
     """A relation, or `True` or `False`."""
+    item = of_sagemath(item)
     if isinstance(item, bool):
         return item
-    if not is_expression(item):
-        _to_bela.refuse_symbolic(item)
-        item = sage.SR(item)
     item = sage.SR(item)
     return item if item.is_relational() else item == 0
 
@@ -66,7 +65,7 @@ def _equation(item):
 def _variables(args, equations, optional=False):
     if len(args) == 1 and isinstance(args[0], (list, tuple)):
         args = args[0]
-    variables = list(args)
+    variables = [of_sagemath(v) for v in args]
     if not variables:
         variables = sorted({v for e in equations for v in e.variables()}, key=str)
         if len(variables) != 1 and not optional:

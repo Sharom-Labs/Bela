@@ -80,5 +80,4 @@ def test_errors(bela):
         simplify(struve_H(2, x), **bela)
     with pytest.raises(TypeError):
         simplify(x, nosuch=3, **bela)
-    with pytest.raises(TypeError):
-        simplify(to_bela(x), **bela)
+    assert simplify(to_bela(sin(x) ** 2 + cos(x) ** 2), **bela) == 1

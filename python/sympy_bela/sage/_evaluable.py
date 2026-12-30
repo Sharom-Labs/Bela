@@ -68,44 +68,22 @@ def _dilogarithm(z):
     )
 
 
-def _for_real_symbols(z):
-    """The same expression, with symbols that stand for real numbers."""
-    real = {
-        s: bela.Dummy(s.name, **{**s.assumptions0, "real": True})
-        for s in z.free_symbols
-        if s.is_real is None and s.is_imaginary is not True
-    }
-    return z.xreplace(real)
-
-
-def _is_at_most_one(z):
-    try:
-        z = _for_real_symbols(z)
-        return bool(z.is_nonpositive or (1 - z).is_nonnegative)
-    except (TypeError, ValueError, NotImplementedError):
-        return False
-
-
 def _has_digits(z):
     return all(part.is_Rational or part.is_Float for part in z.as_real_imag())
 
 
-def _polylog(order, z, symbolic):
+def _polylog(order, z, numbers):
     if order == 1:
         return -bela.log(1 - z)
     if order != 2:
         # SageMath computes the numbers of a higher order only if the argument
         # is written with digits, not for exp(7).
         whole = order.is_Integer and order > 2
-        if symbolic and whole and z.is_number and not _has_digits(z):
+        if numbers and whole and z.is_number and not _has_digits(z):
             order = int(order)
             return z * bela.hyper([1] * (order + 1), [2] * order, z)
         return None
-    if z.is_number:
-        return _dilogarithm(z) if z.is_real and z > 1 else None
-    if symbolic and not _is_at_most_one(z):
-        return z * bela.hyper([1, 1, 1], [2, 2], z)
-    return None
+    return _dilogarithm(z) if z.is_number and z.is_real and z > 1 else None
 
 
 def _lerchphi(z, order, shift):
@@ -142,11 +120,11 @@ def _dirichlet_eta(order, shift=bela.S.One):
     return (1 - 2 ** (1 - order)) * bela.zeta(order)
 
 
-def _written(function, symbolic):
+def _written(function, numbers):
     """Another expression of one function value, or `None`."""
     kind, arguments = function.func, function.args
     if kind is bela.polylog:
-        return _polylog(*arguments, symbolic)
+        return _polylog(*arguments, numbers)
     if kind is bela.lerchphi:
         return _lerchphi(*arguments)
     if kind is bela.dirichlet_eta:
@@ -156,36 +134,32 @@ def _written(function, symbolic):
     z = arguments[-1]
     if kind is bela.sign:
         return z / bela.Abs(z) if z.is_number and z.is_real is False else None
-    if kind in _HALF_ORDERS and arguments[0].is_Rational and arguments[0].q == 2:
-        # SageMath writes them with roots as soon as a number is put in, but
-        # with the other sign for negative ones.
-        fixed = not symbolic or z.is_number or z.is_positive
-        return None if fixed else bela.expand_func(function)
     if kind in _BEYOND and all(a.is_number for a in arguments) and z.is_real:
         return _BEYOND[kind](*arguments)
     return None
 
 
-_HALF_ORDERS = (bela.besselj, bela.bessely, bela.besseli)
 _KINDS = (
     *(bela.polylog, bela.lerchphi, bela.dirichlet_eta, bela.sign, bela.binomial),
-    *_HALF_ORDERS,
     *_BEYOND,
 )
 
 
-def evaluable(expression, symbolic=False):
+def evaluable(expression, numbers=False):
     """The expression with such functions replaced.
 
-    With `symbolic`, this includes a dilogarithm whose argument may become
-    greater than 1. That form is right, but longer.
+    Functions of a variable stay, because SageMath can plot, integrate, and
+    differentiate them best that way.
+
+    With `numbers`, polylogarithms of a higher order get a form that is longer,
+    but that `.n()` can compute.
     """
     found = sorted(expression.atoms(*_KINDS), key=bela.count_ops)
     changes = {}
     for function in found:
         inner = function.xreplace(changes)
         if isinstance(inner, _KINDS):
-            other = _written(inner, symbolic)
+            other = _written(inner, numbers)
             inner = inner if other is None else other
         if inner != function:
             changes[function] = inner

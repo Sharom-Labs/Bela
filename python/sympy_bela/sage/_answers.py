@@ -21,7 +21,7 @@ def answer(names, result, hold, number=None):
     try:
         result = _without_polar(result, number)
         result = Conditions(Assumptions(), names).within(result)
-        result = evaluable(result, symbolic=True)
+        result = evaluable(result, numbers=True)
         return sage.SR(_to_sage.Converter(names).convert(result))
     except ConversionError:
         return hold()

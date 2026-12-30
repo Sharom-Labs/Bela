@@ -6,7 +6,7 @@ import sage.all as sage
 from sage.functions.other import symbolic_limit
 
 from sympy_bela import sympy as bela
-from sympy_bela.sage import _to_bela
+from sympy_bela.sage import _to_bela, _to_sage
 from sympy_bela.sage._answers import answer
 from sympy_bela.sage._errors import NotAVariable
 from sympy_bela.sage._symbols import Assumptions, Names, is_expression, is_variable
@@ -18,8 +18,16 @@ _FROM_ABOVE = ("plus", "+", "right", "above")
 _FROM_BELOW = ("minus", "-", "left", "below")
 
 
+def of_sagemath(obj):
+    """An argument of a call, which can be an object of Bela, too."""
+    if _to_bela.is_of_bela(obj):
+        return _to_sage.to_sage(obj)
+    _to_bela.refuse_sympy(obj)
+    return obj
+
+
 def symbolic(obj):
-    _to_bela.refuse_symbolic(obj)
+    obj = of_sagemath(obj)
     return obj if is_expression(obj) else sage.SR(obj)
 
 
@@ -27,6 +35,7 @@ def variable_named(obj):
     """The variable that an argument names, else `NotAVariable`."""
     if isinstance(obj, str):
         obj = sage.SR.var(obj)
+    obj = of_sagemath(obj)
     if not is_variable(obj):
         raise NotAVariable(f"{obj} is not a variable")
     return obj
