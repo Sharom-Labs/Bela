@@ -1,12 +1,11 @@
 """Symbolic log integrals should return an antiderivative or decline safely."""
 
-import os
-import subprocess
 import sys
 
 import pytest
 import sympy_bela.sympy as s
 from integral_answers import assert_same_or_as_good
+from pristine_python import run_bela
 
 
 @pytest.mark.parametrize("exponent", ["m", "-m"])
@@ -22,14 +21,7 @@ result = s.integrate(integrand, x)
 expected = -s.polylog(2, f*x**a*s.exp_polar(s.I*s.pi))/a
 assert_same_or_as_good(integrand, x, result, expected)
 """
-    completed = subprocess.run(
-        [sys.executable, "-c", code],
-        check=False,
-        env=dict(os.environ, BELA_THREADS="1", PYTHONPATH=os.pathsep.join(sys.path)),
-        capture_output=True,
-        text=True,
-        timeout=60,
-    )
+    completed = run_bela("import sys\nsys.path[:0] = sys.argv[1:]\n" + code, sys.path)
     assert completed.returncode == 0, completed.stderr
 
 

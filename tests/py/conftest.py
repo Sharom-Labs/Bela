@@ -6,6 +6,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "just"))
 
+import gc
 import os
 import uuid
 from collections import Counter
@@ -48,6 +49,12 @@ _hypothesis_settings.load_profile(os.environ.get("BELA_HYPOTHESIS_PROFILE", "gat
 # Set thread limits before test-module collection imports numerical libraries.
 os.environ.update(slots.limit_threads(os.environ))
 _HELD: list = []
+
+# Collection allocates millions of objects and drops almost none: the garbage
+# collector only walks them again and again (a sixth of the time). It is on
+# again, with all of them set aside, before the first test
+# (pytest_collection_finish).
+gc.disable()
 
 from just.testing.pytest_import_paths import compact_checkout_paths
 from just.testing.pytest_slot_batch import SlotBatch
@@ -97,6 +104,7 @@ def pytest_collection_finish(session):
 
     with deterministic_PRNG():
         pass
+    gc.enable()
     gc.collect()
     gc.freeze()
 

@@ -2,10 +2,9 @@
 
 import inspect
 import json
-import subprocess
-import sys
 
 import pytest
+from pristine_python import run_bela
 
 MATRICES = {
     "high_precision": "s.Matrix([[5, 0, p**4], [y*2*s.Float('-2.5', 60), 1, 3], [0, q*x, s.sqrt(k)]])",
@@ -77,11 +76,6 @@ def test_complete_float_qr_matches_stored_reference_with_deadline(
         + f"\nq, r = matrix_for(s, {source!r}, {SYMBOLS!r}).QRdecomposition()\n"
         + "print(json.dumps([s.srepr(q), s.srepr(r)]))\n"
     )
-    result = subprocess.run(
-        [sys.executable, "-c", code],
-        capture_output=True,
-        text=True,
-        check=True,
-        timeout=15,
-    )
+    result = run_bela(code, timeout=15)
+    assert result.returncode == 0, result.stderr
     assert json.loads(result.stdout) == expected

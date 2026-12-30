@@ -1,10 +1,9 @@
 """Egyptian expansions fail safely before oversized allocations."""
 
 import importlib
-import subprocess
-import sys
 
 import pytest
+from pristine_python import run_bela
 
 
 @pytest.mark.parametrize("algorithm", ["graham_jewett", "takenouchi"])
@@ -38,7 +37,8 @@ except MemoryError:
 else:
     raise AssertionError('allocation did not raise MemoryError')
 """
-    subprocess.run([sys.executable, "-c", code], check=True, timeout=10)
+    result = run_bela(code, timeout=10)
+    assert result.returncode == 0, result.stderr
 
 
 @pytest.mark.parametrize("algorithm", ["Graham Jewett", "Takenouchi"])
@@ -52,4 +52,5 @@ except MemoryError:
 else:
     raise AssertionError('allocation did not raise MemoryError')
 """
-    subprocess.run([sys.executable, "-c", code], check=True, timeout=10)
+    result = run_bela(code, timeout=10)
+    assert result.returncode == 0, result.stderr

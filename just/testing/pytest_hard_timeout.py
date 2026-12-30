@@ -159,8 +159,11 @@ class Watchdog:
         self.seconds = seconds
         self.grace = grace
         self.lock = threading.Lock()
-        self.timer = None
         self.running = None  # (nodeid, limit, thread id) of the armed test
+        self.deadline = math.inf  # its soft stop, on the monotonic clock
+        self.wakes = math.inf  # when the watching thread looks next
+        self.earlier = threading.Event()
+        self.thread = None
         self.fired = {}  # nodeid -> stacks at the soft stop
         self.record = None
         if directory and workerinput:
@@ -211,9 +214,15 @@ class Watchdog:
             os.write(fd, (json.dumps(header) + "\n").encode())
         with self.lock:
             self.running = (nodeid, limit, threading.get_ident())
-            self.timer = threading.Timer(limit, self.soft_stop, (nodeid,))
-            self.timer.daemon = True
-            self.timer.start()
+            self.deadline = time.monotonic() + limit
+            early = self.deadline < self.wakes
+        if self.thread is None:
+            self.thread = threading.Thread(
+                target=self.watch, name="bela-soft-timeout", daemon=True
+            )
+            self.thread.start()
+        elif early:
+            self.earlier.set()
         faulthandler.dump_traceback_later(limit + self.grace, exit=True, file=self.dump)
 
     def disarm(self):
@@ -221,20 +230,34 @@ class Watchdog:
             return
         faulthandler.cancel_dump_traceback_later()
         with self.lock:
-            if self.timer is not None:
-                self.timer.cancel()
-            running, self.running, self.timer = self.running, None, None
+            running, self.running, self.deadline = self.running, None, math.inf
             if running and running[0] in self.fired:
                 # A soft stop not yet delivered must not hit the next test.
                 _raise_in(running[2], None)
         if self.record is not None:
             os.ftruncate(self.record.fileno(), 0)
 
-    def soft_stop(self, nodeid):
-        with self.lock:
-            if self.running is None or self.running[0] != nodeid:
-                return
-            _, limit, thread_id = self.running
+    def watch(self):
+        """One thread for all tests: starting one per test took longer than
+        many a test. It sleeps until the deadline it last saw; a later test
+        that ends sooner wakes it."""
+        while True:
+            with self.lock:
+                self.earlier.clear()
+                now = time.monotonic()
+                due = self.running is not None and self.deadline <= now
+                if due:
+                    self.deadline = math.inf
+                    self.soft_stop()
+                # No deadline: look again as if a test with the usual limit
+                # started now. An earlier one sets the event.
+                self.wakes = min(self.deadline, now + self.seconds)
+            self.earlier.wait(max(0.0, self.wakes - now))
+
+    def soft_stop(self):
+        """End the running test (the lock is held)."""
+        if self.running is not None:
+            nodeid, limit, thread_id = self.running
             self.fired[nodeid] = python_stacks(skip={threading.get_ident()})
             TestTimeout.message = (
                 f"Timeout: {nodeid} exceeded its {limit:g} s limit "

@@ -1,11 +1,11 @@
 """Keep #27686's Float termination without its nonlinear false negatives."""
 
-import subprocess
-import sys
 from pathlib import Path
 
+import pristine_python
 import pytest
 import sympy_bela.sympy as S
+from pristine_python import run_bela
 from sympy_bela.sympy.integrals.risch import NonElementaryIntegral
 
 
@@ -81,21 +81,17 @@ def test_original_factorable_solutions_are_preserved_with_deadline(example):
 
 def _bounded(function, *args):
     # A native recursion/hang must fail rather than wedge the pytest worker.
-    subprocess.run(
+    result = run_bela(
+        "import runpy, sys; sys.path.append(sys.argv[1]); "
+        "ns = runpy.run_path(sys.argv[2]); ns[sys.argv[3]](*sys.argv[4:])",
         [
-            sys.executable,
-            "-c",
-            (
-                "import runpy, sys; ns = runpy.run_path(sys.argv[1]); "
-                "ns[sys.argv[2]](*sys.argv[3:])"
-            ),
+            str(Path(pristine_python.__file__).parent),
             str(Path(__file__).resolve()),
             function,
             *args,
         ],
-        check=True,
-        timeout=60,
     )
+    assert result.returncode == 0, result.stderr
 
 
 def test_nonlinear_progress_preserves_scaling_branches_and_order():

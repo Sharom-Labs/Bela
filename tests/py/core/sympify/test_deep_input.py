@@ -1,9 +1,7 @@
 """Deep or self-containing input raises an exception; it never ends the process."""
 
-import subprocess
-import sys
-
 import pytest
+from pristine_python import run_bela
 
 SETUP = """
 import sys
@@ -52,7 +50,7 @@ CASES = [
 @pytest.mark.parametrize("case", CASES)
 def test_deep_input(case):
     code = f"{SETUP}\ntry:\n    {case}\nexcept Exception as error:\n    print(type(error).__name__)\nassert sin(x).diff(x) == cos(x)\n"
-    done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=60)
+    done = run_bela(code)
     assert done.returncode == 0, done.stderr[-500:]
 
 
@@ -84,7 +82,7 @@ def test_functions_of_deep_expressions(shape):
         for function in FUNCTIONS
     )
     code = f"{SETUP}\nE = {SHAPES[shape]}\n{steps}"
-    done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=60)
+    done = run_bela(code)
     assert done.returncode == 0, done.stdout.splitlines()[-1]
 
 
