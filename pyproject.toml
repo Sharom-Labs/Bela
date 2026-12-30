@@ -26,7 +26,7 @@ license-files = [
     "LICENSES/CPython.txt", "LICENSES/egg.txt", "LICENSES/Rubi.txt", "THIRD-PARTY-LICENSES",
     "crates/bela-core/src/display/UNICODE-LICENSE.txt",
 ]
-version = "0.1.1"
+version = "0.1.2"
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Intended Audience :: Science/Research",
