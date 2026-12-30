@@ -149,6 +149,7 @@ and leave existing names and legacy anchors unchanged.
 - <a id="laplace-tables-contain-wrong-rows"></a>[Laplace tables contain wrong rows and lose branch conditions](known-differences/laplace-tables-contain-wrong-rows.md)
 - <a id="limit-zero-base-power-at-infinity"></a>[A zero-base power limit introduces `log(0)`](known-differences/limit-zero-base-power-at-infinity.md)
 - <a id="limits-can-lose-exponential-growth-or-a-branch"></a>[Limits can lose exponential growth or a branch](known-differences/limits-can-lose-exponential-growth-or-a-branch.md)
+- <a id="limits-of-a-negative-variable-at-minus-infinity"></a>[Limits at minus infinity in a negative variable have the wrong sign](known-differences/limits-of-a-negative-variable-at-minus-infinity.md)
 - <a id="limits-of-abs-use-the-real-sign"></a>[Limits and series of Abs use a rule for real arguments](known-differences/limits-of-abs-use-the-real-sign.md)
 - <a id="limits-through-li-drop-the-terms-of-its-expansion-at-infinity"></a>[Limits through `li` drop the terms of its expansion at infinity](known-differences/limits-through-li-drop-the-terms-of-its-expansion-at-infinity.md)
 - <a id="log-finiteness-with-zero-admitting-assumptions"></a>[Log finiteness must allow for zero](known-differences/log-finiteness-with-zero-admitting-assumptions.md)
