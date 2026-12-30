@@ -1,4 +1,5 @@
-"""Opt-in reference-only cache. Never stores bela results or test outcomes.
+"""Opt-in reference-only cache. Never stores bela results or test outcomes
+(``reference_engine.only_sympy`` checks which engine computed an answer).
 
 A reference is computed in a fresh SymPy state: SymPy's caches cleared
 (cacheit memos, which also hold assumption results of cached constructors)
@@ -11,6 +12,7 @@ stored (any old entry is removed) and the case is recorded under
 """
 
 import ast
+import functools
 import hashlib
 import json
 import os
@@ -18,7 +20,7 @@ import platform
 import sys
 import tempfile
 import time
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from pathlib import Path
 
 SCHEMA = 2
@@ -67,6 +69,62 @@ def fresh_sympy(seed):
             generator.setstate(state)
 
 
+def cache_directory():
+    """One cache for every checkout on this machine: a new worktree starts
+    with the answers the others computed. Entries are filed under everything
+    they depend on (``reference_identity``) and written whole."""
+    return Path(
+        os.environ.get("BELA_REFERENCE_CACHE")
+        or Path.home() / ".cache" / "bela" / "reference-cache"
+    )
+
+
+def _imported_files(source):
+    """``source`` and the modules of tests/py it imports, directly or not."""
+    roots = [Path(__file__).parent, Path(__file__).parents[1]]
+    found, todo = {}, [Path(source).resolve()]
+    while todo:
+        path = todo.pop()
+        if path in found:
+            continue
+        text = path.read_bytes()
+        found[path] = hashlib.sha256(text).hexdigest()
+        names = set()
+        for node in ast.walk(ast.parse(text)):
+            if isinstance(node, ast.Import):
+                names.update(alias.name for alias in node.names)
+            elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
+                names.add(node.module)
+                names.update(f"{node.module}.{alias.name}" for alias in node.names)
+        for name in names:
+            parts = name.split(".")
+            for root in (path.parent, *roots):
+                for file in (
+                    root.joinpath(*parts).with_suffix(".py"),
+                    root.joinpath(*parts, "__init__.py"),
+                ):
+                    if file.is_file():
+                        todo.append(file.resolve())
+    return sorted(found.values())
+
+
+# Packages SymPy computes or prints with when they are installed.
+OPTIONAL = ("numpy", "scipy", "python-flint", "gmpy2", "matplotlib", "lark")
+
+
+@functools.cache
+def _optional_versions():
+    from importlib.metadata import PackageNotFoundError, version
+
+    found = {}
+    for name in OPTIONAL:
+        try:
+            found[name] = version(name)
+        except PackageNotFoundError:
+            found[name] = None
+    return found
+
+
 def reference_identity(source):
     import mpmath
     import sympy
@@ -79,7 +137,11 @@ def reference_identity(source):
         "sympy": sympy.__version__,
         "mpmath": mpmath.__version__,
         "hash_seed": seed,
-        "helper": hashlib.sha256(Path(source).read_bytes()).hexdigest(),
+        "optional": _optional_versions(),
+        "environment": {
+            name: value for name, value in os.environ.items() if name.startswith("SYMPY_")
+        },
+        "helpers": _imported_files(source),
         "cache_code": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
     }
 
@@ -128,7 +190,9 @@ def atomic_json(path, value):
 
 
 class ReferenceCache:
-    def __init__(self, root, mode, identity):
+    def __init__(self, root, mode, identity, engine=nullcontext):
+        """``engine(case)`` is a context a reference is computed in: the
+        tests' cache passes ``reference_engine.only_sympy``."""
         if mode not in ("live", "cached", "refresh"):
             raise ValueError(f"unknown reference mode: {mode}")
         if mode != "live" and (
@@ -142,6 +206,7 @@ class ReferenceCache:
         self.root = Path(root)
         self.mode = mode
         self.identity = identity
+        self.engine = engine
         self.events = []
 
     def measure(self, engine, case, compute):
@@ -178,7 +243,7 @@ class ReferenceCache:
 
     def fresh(self, case, compute, seed=SEEDS[0]):
         def run():
-            with fresh_sympy(seed):
+            with fresh_sympy(seed), self.engine(case):
                 return compute()
 
         return self.measure("sympy", case, run)
