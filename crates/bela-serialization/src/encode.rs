@@ -13,7 +13,7 @@ use crate::error::{Error, Result};
 use crate::facts::{write_facts, write_nargs};
 use crate::limits::{Budget, GENERATORS, REDUCED_BITS, dense_length};
 use crate::numbers::{write_binary, write_fraction, write_precision};
-use crate::polynomials::{Part, Term, is_generator, write_domain, write_terms};
+use crate::polynomials::{Part, Term, generator_cost, write_domain, write_terms};
 use crate::primitives::Output;
 use crate::shapes;
 use crate::value::{Entries, Matrix, Value};
@@ -253,8 +253,8 @@ fn polynomial(e: &Expr, out: &mut Output, sink: &mut dyn Sink) -> Result<()> {
     if poly.gens.len() > GENERATORS {
         return Err(too_many_generators());
     }
-    if !poly.gens.iter().all(is_generator) {
-        return unsupported("a Poly in anything but symbols and undefined functions yet");
+    if poly.gens.iter().any(|g| generator_cost(g).is_none()) {
+        return unsupported("a Poly in anything but symbols and simple functions yet");
     }
     out.uint(13);
     out.flag(matches!(e.node(), Node::Compound(Compound::PurePoly, _)));

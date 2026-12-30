@@ -5,10 +5,18 @@
 
 use bela_core::{Compound, Expr, Node, Number, Special};
 
-use crate::catalogue::{Class, Kind, Shape};
+use crate::catalogue::{Class, Head, Kind, Shape};
 
 pub(crate) fn fits(class: &Class, args: &[Expr]) -> bool {
     class.shapes.iter().any(|shape| takes(shape, args))
+        && (class.head != Head::Compound(Compound::Subs) || pairs(&args[1], &args[2]))
+}
+
+/// The different variables of a `Subs`, with one point for each.
+fn pairs(variables: &Expr, points: &Expr) -> bool {
+    let variables = variables.args();
+    let different: std::collections::HashSet<_> = variables.iter().collect();
+    different.len() == variables.len() && variables.len() == points.args().len()
 }
 
 fn takes(shape: &Shape, args: &[Expr]) -> bool {
@@ -32,6 +40,7 @@ fn is(e: &Expr, kind: Kind) -> bool {
         Kind::Count => tuple(e).is_some_and(|t| t.len() == 2),
         Kind::Limits => tuple(e).is_some_and(|t| (1..=3).contains(&t.len())),
         Kind::Point => tuple(e).is_some_and(|t| t.len() == 2 && is_symbol(&t[0])),
+        Kind::Variables => tuple(e).is_some_and(|t| !t.is_empty() && t.iter().all(is_symbol)),
         Kind::Slice => tuple(e).is_some_and(|t| t.len() == 3),
         Kind::Signature => is_signature(e),
         Kind::Direction => match e.node() {

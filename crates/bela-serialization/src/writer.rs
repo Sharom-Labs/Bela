@@ -6,7 +6,7 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use bela_core::Node;
+use bela_core::{Compound, Node};
 use sha2::{Digest as _, Sha256};
 
 use crate::catalogue::CLASSES;
@@ -14,14 +14,20 @@ use crate::encode::{CLASS, Item, Sink, charge_cells, encode};
 use crate::error::{Error, Result};
 use crate::header;
 use crate::keys::check_different;
-use crate::limits::{Budget, Hashes, charge_interning};
+use crate::limits::{Budget, Hashes, charge_interning, check_containers};
+use crate::polynomials::generator_cost;
 use crate::primitives::Output;
+use crate::renaming::Costs;
 use crate::value::{Value, Values};
 
 /// The file that holds `values`.
 pub fn write(values: &Values) -> Result<Vec<u8>> {
+    write_within(values, Budget::new())
+}
+
+pub(crate) fn write_within(values: &Values, budget: Budget) -> Result<Vec<u8>> {
     bela_matrices::install();
-    let mut writer = Writer::default();
+    let mut writer = Writer::new(budget);
     let mut end = Output::default();
     match values {
         Values::Single(value) => {
@@ -48,7 +54,7 @@ pub fn write(values: &Values) -> Result<Vec<u8>> {
         .map(|&(class, order)| (&CLASSES[class], order));
     Ok(header::assemble(
         rows,
-        writer.count,
+        writer.depths.len(),
         &writer.nodes.0,
         &end.0,
     ))
@@ -158,7 +164,10 @@ fn walk<R: Copy>(
             }
             continue;
         }
-        let r = finish(&top.item, &top.children, &top.done)?;
+        let r = match finish(&top.item, &top.children, &top.done) {
+            Ok(r) => r,
+            Err(error) => return Err(at(error, name, &stack[..stack.len() - 1])),
+        };
         memo.insert(&top.item, r);
         stack.pop();
         match stack.last_mut() {
@@ -223,7 +232,8 @@ impl<R> Sink for Finished<'_, R> {
 
 struct Writer {
     nodes: Output,
-    count: usize,
+    /// How many containers are inside each other, for each node.
+    depths: Vec<usize>,
     numbers: Memo<u64>,
     /// Nodes that may stand for every object with the same content.
     contents: HashMap<Vec<u8>, u64>,
@@ -232,30 +242,30 @@ struct Writer {
     row_numbers: HashMap<(usize, bool), u64>,
     expressions: Vec<bela_core::Expr>,
     budget: Budget,
+    renamed: Costs,
 }
 
-impl Default for Writer {
-    fn default() -> Self {
+impl Writer {
+    fn new(budget: Budget) -> Self {
         Writer {
             nodes: Output::default(),
-            count: 0,
+            depths: Vec::new(),
             numbers: Memo(HashMap::new()),
             contents: HashMap::new(),
             fingerprints: Memo(HashMap::new()),
             rows: Vec::new(),
             row_numbers: HashMap::new(),
             expressions: Vec::new(),
-            budget: Budget::new(),
+            budget,
+            renamed: Costs::default(),
         }
     }
-}
 
-impl Writer {
     /// The number of the node of `value`.
     fn add(&mut self, value: &Value, name: &str) -> Result<u64> {
         let Writer {
             nodes,
-            count,
+            depths,
             numbers,
             contents,
             fingerprints,
@@ -263,6 +273,7 @@ impl Writer {
             row_numbers,
             expressions,
             budget,
+            renamed,
         } = self;
         let mut class = |out: &mut Output, class: usize, order: bool| {
             let number = *row_numbers.entry((class, order)).or_insert_with(|| {
@@ -292,13 +303,15 @@ impl Writer {
                 if !mutable && let Some(number) = contents.get(&out.0) {
                     return Ok(*number);
                 }
-                check_node(item, children, done, budget)?;
+                let depth = depth(item, done, depths);
+                check_containers(depth)?;
+                check_node(item, children, done, budget, renamed)?;
                 if let Item::Value(Value::Expr(e)) = item {
                     expressions.push(e.clone());
                 }
                 nodes.0.extend_from_slice(&out.0);
-                let number = *count as u64;
-                *count += 1;
+                let number = depths.len() as u64;
+                depths.push(depth);
                 if !mutable {
                     contents.insert(out.0, number);
                 }
@@ -309,20 +322,51 @@ impl Writer {
 
     /// The reader's check of the hashes, which needs the number of nodes.
     fn check_expressions(&self) -> Result<()> {
-        let mut hashes = Hashes::new(self.count);
+        let mut hashes = Hashes::new(self.depths.len());
         self.expressions.iter().try_for_each(|e| hashes.add(e))
     }
 }
 
+fn depth(item: &Item, done: &[u64], depths: &[usize]) -> usize {
+    let deepest = || done.iter().map(|n| depths[*n as usize]).max().unwrap_or(0);
+    match item {
+        Item::Value(
+            Value::Tuple(_) | Value::List(_) | Value::Dict(_) | Value::Set(_) | Value::FrozenSet(_),
+        ) => deepest() + 1,
+        _ => 0,
+    }
+}
+
 /// What the reader checks about a node besides its layout.
-fn check_node(item: &Item, children: &[Item], done: &[u64], budget: &mut Budget) -> Result<()> {
+fn check_node(
+    item: &Item,
+    children: &[Item],
+    done: &[u64],
+    budget: &mut Budget,
+    renamed: &mut Costs,
+) -> Result<()> {
+    let generators = |budget: &mut Budget| {
+        // All expressions that polynomials and domains refer to.
+        children.iter().try_for_each(|child| match child {
+            Item::Value(Value::Expr(e)) => budget.walk(generator_cost(e).unwrap_or(0)),
+            _ => Ok(()),
+        })
+    };
     let Item::Value(value) = item else {
-        return Ok(());
+        return generators(budget);
     };
     charge_cells(budget, value)?;
     let step = match value {
         Value::Expr(e) => {
-            if let Node::Compound(class, args) = e.node() {
+            if let Node::Compound(Compound::Subs, args) = e.node() {
+                let cost = renamed
+                    .of(args)
+                    .map_err(|what| Error::Unsupported(format!("cannot store {what} yet")))?;
+                budget.walk(cost.nodes)?;
+                renamed.insert(e.clone(), cost);
+            } else if let Node::Compound(Compound::Poly | Compound::PurePoly, _) = e.node() {
+                generators(budget)?;
+            } else if let Node::Compound(class, args) = e.node() {
                 charge_interning(budget, *class, args)?;
             }
             return Ok(());

@@ -15,13 +15,26 @@ const CELLS: u64 = 1 << 24;
 
 /// The most nodes that the engine may walk while it interns the nodes of a
 /// file whose classes look at their whole content (see [`Budget::walk`]).
-const WALKED: u64 = 1 << 24;
+const WALKED: u64 = 1 << 22;
 
 /// How deep polynomial rings and fraction fields may be nested.
 pub(crate) const DOMAINS: usize = 8;
 
 /// The most generators of a `Poly`: its dense form nests once for each.
 pub(crate) const GENERATORS: usize = 1000;
+
+/// How deep Python containers may be nested: they are dropped, compared, and
+/// converted recursively.
+pub const CONTAINERS: usize = 1000;
+
+pub(crate) fn check_containers(depth: usize) -> Result<()> {
+    if depth > CONTAINERS {
+        return Err(Error::Limit(format!(
+            "a file cannot hold more than {CONTAINERS} containers inside each other"
+        )));
+    }
+    Ok(())
+}
 
 /// How many different nodes may share a slot of a hash table.
 pub(crate) const PER_SLOT: usize = 1000;
@@ -42,6 +55,11 @@ impl Budget {
             cells: CELLS,
             walked: WALKED,
         }
+    }
+
+    #[cfg(test)]
+    pub fn of(cells: u64, walked: u64) -> Self {
+        Budget { cells, walked }
     }
 
     pub fn cells(&mut self, n: u64) -> Result<()> {
@@ -164,5 +182,16 @@ mod tests {
         assert!(matches!(budget.cells(1), Err(Error::Limit(_))));
         budget.walk(WALKED).unwrap();
         assert!(budget.walk(1).is_err());
+    }
+
+    #[test]
+    fn too_many_nodes_in_one_slot_are_refused() {
+        let c = bela_core::Context::new();
+        let mut hashes = Hashes::new(1);
+        for i in 0..PER_SLOT {
+            hashes.add(&c.symbol(&format!("x{i}"))).unwrap();
+        }
+        let error = hashes.add(&c.symbol("y")).unwrap_err();
+        assert!(matches!(error, Error::Limit(_)), "{error}");
     }
 }

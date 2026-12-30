@@ -20,7 +20,7 @@ fn model() -> Vec<(&'static str, Vec<u8>)> {
 }
 
 /// Files that say the same as ours in other bytes.
-const OTHER_BYTES: [&str; 5] = [
+const OTHER_BYTES: [&str; 6] = [
     // The model orders the elements of sets by another fingerprint.
     "set",
     "frozenset",
@@ -29,6 +29,7 @@ const OTHER_BYTES: [&str; 5] = [
     "constants",
     // Two functions of one name have no order but that of their creation.
     "f both",
+    "two functions",
 ];
 
 #[test]

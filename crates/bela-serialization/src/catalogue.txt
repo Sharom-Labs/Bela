@@ -12,6 +12,7 @@
 #   Limits      Tuple(x), Tuple(x, upper), or Tuple(x, lower, upper)
 #   Point       Tuple(x: symbol, point)
 #   Slice       Tuple(start, stop, step)
+#   Variables   a Tuple of one or more different symbols, with a point for each
 #   Signature   a Tuple of symbols and nested Tuples of them
 #   Direction   the Symbol "+", "-", or "+-"
 #   Index       an Integer from 0
@@ -171,7 +172,7 @@ jacobi 1 0.2.0 : n a b x
 Ynm 1 0.2.0 : n m theta phi
 Znm 1 0.2.0 : n m theta phi
 DiracDelta 1 0.2.0 : x | x k
-Heaviside 1 0.2.0 : x | x h0
+Heaviside 1 0.2.0 : x h0
 SingularityFunction 1 0.2.0 : x a n
 KroneckerDelta 1 0.2.0 : i j | i j range:Tuple
 LeviCivita 1 0.2.0 : indices*
@@ -200,6 +201,7 @@ Mul 1 0.2.0 : a b factors*
 Pow 1 0.2.0 : base exponent
 UnevaluatedExpr 1 0.2.0 : value
 Derivative 1 0.2.0 : e counts:Count*
+Subs 1 0.2.0 : e variables:Variables points:Tuple
 Integral 1 0.2.0 : integrand limits:Limits*
 NonElementaryIntegral 1 0.2.0 : integrand limits:Limits*
 Sum 1 0.2.0 : term limits:Limits*

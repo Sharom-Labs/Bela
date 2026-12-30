@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use bela_core::{Expr, Node};
+use bela_core::{Expr, Func, Node};
 use bela_polys::domain::{Coef, Dom, wide};
 use bela_polys::ff::FFDom;
 use bela_polys::rings::{MonomialOrder, PolyRing, SPoly};
@@ -16,6 +16,7 @@ use crate::numbers::{
     read_binary, read_fraction, read_precision, write_binary, write_fraction, write_precision,
 };
 use crate::primitives::{Input, Output};
+use crate::renaming;
 
 /// Exponents of all generators, and the coefficient.
 pub(crate) type Term = (Vec<u64>, Coef);
@@ -85,8 +86,10 @@ pub(crate) fn write_domain(out: &mut Output, dom: &Dom, refer: &mut Refer) -> Re
             out.count(ring.symbols.len());
             for symbol in &ring.symbols {
                 let generator = gen_expr(symbol);
-                if !is_generator(&generator) {
-                    return unsupported("a polynomial ring in anything but symbols");
+                if generator_cost(&generator).is_none() {
+                    return unsupported(
+                        "a polynomial ring in anything but symbols and simple functions",
+                    );
                 }
                 refer(out, Part::Expr(generator))?;
             }
@@ -105,13 +108,30 @@ pub(crate) trait Defined {
     /// An expression that may be an argument.
     fn argument(&self, number: u64) -> Result<Expr>;
     fn domain(&self, number: u64) -> Result<Dom>;
+    /// Pay for nodes that are looked at.
+    fn walk(&self, nodes: u64) -> Result<()>;
 }
 
-/// Whether files hold polynomials in `e`. The engine multiplies the terms of
-/// a polynomial out, and powers of these are never evaluated: a power of a
-/// number that is held could take any time.
-pub(crate) fn is_generator(e: &Expr) -> bool {
-    matches!(e.node(), Node::Symbol(_) | Node::Apply(..))
+/// The nodes that the engine may look at to multiply powers of `e`, or
+/// `None` if files don't hold polynomials in it. The engine multiplies the
+/// terms of a polynomial out. A power of a symbol or function stays a power,
+/// but one of a number that is held could take any time, and so could one of
+/// the functions below, whose powers are made from their arguments.
+pub(crate) fn generator_cost(e: &Expr) -> Option<u64> {
+    match e.node() {
+        Node::Symbol(_) | Node::Apply(..) => Some(0),
+        Node::Func(
+            Func::Exp
+            | Func::ExpPolar
+            | Func::Abs
+            | Func::Sign
+            | Func::KroneckerDelta
+            | Func::Piecewise,
+            _,
+        ) => None,
+        Node::Func(..) => renaming::cost_of_arguments(e),
+        _ => None,
+    }
 }
 
 /// Counted generators: at least one, all different. `None` if this release
@@ -132,7 +152,13 @@ pub(crate) fn read_generators(
     if generators.is_empty() {
         return Err(Error::damaged("a polynomial has no generators"));
     }
-    Ok(generators.iter().all(is_generator).then_some(generators))
+    for generator in &generators {
+        match generator_cost(generator) {
+            Some(nodes) => defined.walk(nodes)?,
+            None => return Ok(None),
+        }
+    }
+    Ok(Some(generators))
 }
 
 /// `None` for a domain that this release doesn't know.

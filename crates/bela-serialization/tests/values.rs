@@ -168,14 +168,3 @@ fn nested_integrals_come_back() {
     };
     back(&c, Value::Expr(nest(200)));
 }
-
-#[test]
-fn substitutions_are_not_stored_yet() {
-    let c = Context::new();
-    let x = tuple(&c, vec![c.symbol("x")]);
-    let subs = c.intern(Node::Compound(
-        Compound::Subs,
-        [c.symbol("y"), x.clone(), x].into(),
-    ));
-    assert!(refusal(Value::Expr(subs)).contains("Subs yet"));
-}

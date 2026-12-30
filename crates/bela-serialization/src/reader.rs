@@ -3,11 +3,12 @@
 //! One loop over the nodes: children come before parents, so that nothing
 //! here is recursive but the coefficients of nested polynomial rings.
 
+use std::cell::{Cell, RefCell};
 use std::sync::Arc;
 
 use bela_core::function::FunctionHead;
 use bela_core::matrix_data::Matrix as Dense;
-use bela_core::{Context, Expr, Float, Integer, Node, Number, matrix_node};
+use bela_core::{Compound, Context, Expr, Float, Integer, Node, Number, matrix_node};
 use bela_polys::densebasic::dmp_from_dict;
 use bela_polys::domain::Dom;
 use bela_polytools::poly::Poly;
@@ -19,15 +20,20 @@ use crate::error::{Error, Result};
 use crate::facts::{read_facts, read_nargs};
 use crate::header::{self, Row};
 use crate::keys::check_different;
-use crate::limits::{Budget, GENERATORS, Hashes, charge_interning, dense_length};
+use crate::limits::{Budget, GENERATORS, Hashes, charge_interning, check_containers, dense_length};
 use crate::numbers::{read_binary, read_fraction, read_precision};
 use crate::polynomials::{Defined, machine_exponents, read_domain, read_generators, read_terms};
 use crate::primitives::Input;
+use crate::renaming::Costs;
 use crate::shapes;
 use crate::value::{Entries, Matrix, Value, Values};
 
 /// The values that a file holds, as expressions of `context`.
 pub fn read(context: &Context, file: &[u8]) -> Result<Values> {
+    read_within(context, file, Budget::new())
+}
+
+pub(crate) fn read_within(context: &Context, file: &[u8], budget: Budget) -> Result<Values> {
     bela_matrices::install();
     let header = header::read(file)?;
     let mut input = header.rest;
@@ -39,18 +45,23 @@ pub fn read(context: &Context, file: &[u8]) -> Result<Values> {
         context,
         needs: header.needs,
         rows: header.rows.iter().map(|row| (*row, false)).collect(),
-        nodes: Nodes(Vec::with_capacity(count)),
+        nodes: Nodes {
+            entries: Vec::with_capacity(count),
+            depths: Vec::with_capacity(count),
+        },
         used: vec![false; count],
         hashes: Hashes::new(count),
-        budget: Budget::new(),
+        budget,
+        renamed: Costs::default(),
         steps: 16 * file.len() as u64 + (1 << 16),
     };
     for _ in 0..count {
-        let entry = reader.node(&mut input)?;
+        let (entry, depth) = reader.node(&mut input)?;
         if let Entry::Value(Value::Expr(e), _) = &entry {
             reader.hashes.add(e)?;
         }
-        reader.nodes.0.push(entry);
+        reader.nodes.entries.push(entry);
+        reader.nodes.depths.push(depth);
     }
     let values = reader.values(&mut input)?;
     if !reader.used.iter().all(|used| *used) || !reader.rows.iter().all(|(_, used)| *used) {
@@ -66,13 +77,17 @@ enum Entry {
     Domain(Dom),
 }
 
-struct Nodes(Vec<Entry>);
+struct Nodes {
+    entries: Vec<Entry>,
+    /// How many containers are inside each other, for each node.
+    depths: Vec<usize>,
+}
 
 impl Nodes {
     fn get(&self, number: u64) -> Result<&Entry> {
         usize::try_from(number)
             .ok()
-            .and_then(|i| self.0.get(i))
+            .and_then(|i| self.entries.get(i))
             .ok_or_else(|| Error::damaged("a node refers to one that is not before it"))
     }
 
@@ -84,7 +99,7 @@ impl Nodes {
     }
 }
 
-impl Defined for Nodes {
+impl Nodes {
     fn argument(&self, number: u64) -> Result<Expr> {
         match self.get(number)? {
             Entry::Value(Value::Expr(e), _) => Ok(e.clone()),
@@ -103,7 +118,10 @@ impl Defined for Nodes {
 /// [`Nodes`], noting which ones are used.
 struct Using<'a> {
     nodes: &'a Nodes,
-    used: std::cell::RefCell<&'a mut Vec<bool>>,
+    used: RefCell<&'a mut Vec<bool>>,
+    budget: RefCell<&'a mut Budget>,
+    /// The deepest container that was referred to.
+    deepest: Cell<usize>,
 }
 
 impl Using<'_> {
@@ -116,7 +134,10 @@ impl Using<'_> {
 
     fn value(&self, number: u64) -> Result<(&Value, bool)> {
         self.mark(number);
-        self.nodes.value(number)
+        let value = self.nodes.value(number)?;
+        let depth = self.nodes.depths[number as usize];
+        self.deepest.set(self.deepest.get().max(depth));
+        Ok(value)
     }
 
     fn arguments(&self, input: &mut Input) -> Result<Vec<Expr>> {
@@ -136,6 +157,10 @@ impl Defined for Using<'_> {
         self.mark(number);
         self.nodes.domain(number)
     }
+
+    fn walk(&self, nodes: u64) -> Result<()> {
+        self.budget.borrow_mut().walk(nodes)
+    }
 }
 
 struct Reader<'a> {
@@ -146,6 +171,7 @@ struct Reader<'a> {
     used: Vec<bool>,
     hashes: Hashes,
     budget: Budget,
+    renamed: Costs,
     /// What finding out about the order of held sums may still cost.
     steps: u64,
 }
@@ -163,11 +189,14 @@ impl Reader<'_> {
         }
     }
 
-    fn node(&mut self, input: &mut Input) -> Result<Entry> {
+    /// The next node, and how many containers it has inside each other.
+    fn node(&mut self, input: &mut Input) -> Result<(Entry, usize)> {
         let kind = input.uint()?;
         let using = Using {
             nodes: &self.nodes,
-            used: std::cell::RefCell::new(&mut self.used),
+            used: RefCell::new(&mut self.used),
+            budget: RefCell::new(&mut self.budget),
+            deepest: Cell::new(0),
         };
         let c = self.context;
         let e = match kind {
@@ -205,7 +234,7 @@ impl Reader<'_> {
                 let nargs = read_nargs(input)?;
                 let head = FunctionHead::undefined_with_nargs(name, &given.facts, nargs.as_deref())
                     .map_err(refused)?;
-                return Ok(Entry::Value(Value::Function(head), true));
+                return Ok((Entry::Value(Value::Function(head), true), 0));
             }
             9 => {
                 let count = input.count(1)?;
@@ -225,20 +254,25 @@ impl Reader<'_> {
                 let name = input.string()?;
                 c.wild_function(name, read_nargs(input)?)
             }
-            12 => return matrix(c, input, &using, &mut self.budget),
-            13 => match polynomial(c, input, &using, &mut self.budget)? {
+            12 => return Ok((matrix(c, input, &using)?, 0)),
+            13 => match polynomial(c, input, &using)? {
                 Some(e) => e,
                 None => return Err(self.too_new("a Poly that this release lacks")),
             },
             14 => {
                 return match read_domain(input, &using)? {
-                    Some(dom) => Ok(Entry::Domain(dom)),
+                    Some(dom) => Ok((Entry::Domain(dom), 0)),
                     None => Err(self.too_new("a polynomial domain that this release lacks")),
                 };
             }
             16..=27 => {
                 let (value, hashable) = python(kind, input, &using)?;
-                return Ok(Entry::Value(value, hashable));
+                let depth = match kind {
+                    23..=27 => using.deepest.get() + 1,
+                    _ => 0,
+                };
+                check_containers(depth)?;
+                return Ok((Entry::Value(value, hashable), depth));
             }
             CLASS.. => {
                 let row = usize::try_from(kind - CLASS)
@@ -248,17 +282,42 @@ impl Reader<'_> {
                 row.1 = true;
                 let (class, order) = row.0;
                 let args = using.arguments(input)?;
+                check_shape(class, &args)?;
+                if CLASSES[class].head == Head::Compound(Compound::Subs) {
+                    let e = self.renaming(args)?;
+                    return Ok((Entry::Value(Value::Expr(e), true), 0));
+                }
                 application(c, class, order, args, &mut self.budget, &mut self.steps)?
             }
             _ => return Err(self.too_new(format!("objects of kind {kind}"))),
         };
-        Ok(Entry::Value(Value::Expr(e), true))
+        Ok((Entry::Value(Value::Expr(e), true), 0))
+    }
+
+    /// A `Subs`, whose variables the engine renames.
+    fn renaming(&mut self, args: Vec<Expr>) -> Result<Expr> {
+        let cost = self.renamed.of(&args).map_err(|what| self.too_new(what))?;
+        self.budget.walk(cost.nodes)?;
+        // An error in it would come up in a later operation.
+        let earlier = bela_core::take_pending_error();
+        let e = (self.context).intern(Node::Compound(Compound::Subs, args.into()));
+        let error = bela_core::take_pending_error();
+        if let Some(earlier) = earlier {
+            bela_core::defer_error(earlier);
+        }
+        if let Some(error) = error {
+            return Err(refused(error));
+        }
+        self.renamed.insert(e.clone(), cost);
+        Ok(e)
     }
 
     fn values(&mut self, input: &mut Input) -> Result<Values> {
         let using = Using {
             nodes: &self.nodes,
-            used: std::cell::RefCell::new(&mut self.used),
+            used: RefCell::new(&mut self.used),
+            budget: RefCell::new(&mut self.budget),
+            deepest: Cell::new(0),
         };
         let value = |input: &mut Input| Ok(using.value(input.uint()?)?.0.clone());
         if !input.flag()? {
@@ -273,6 +332,16 @@ impl Reader<'_> {
     }
 }
 
+fn check_shape(class: usize, args: &[Expr]) -> Result<()> {
+    if shapes::fits(&CLASSES[class], args) {
+        return Ok(());
+    }
+    Err(Error::damaged(format!(
+        "{} has arguments that it cannot have",
+        CLASSES[class].name
+    )))
+}
+
 /// The node of a class with these arguments, as they are: nothing here
 /// evaluates.
 fn application(
@@ -284,12 +353,6 @@ fn application(
     steps: &mut u64,
 ) -> Result<Expr> {
     let class = &CLASSES[class];
-    if !shapes::fits(class, &args) {
-        return Err(Error::damaged(format!(
-            "{} has arguments that it cannot have",
-            class.name
-        )));
-    }
     Ok(match class.head {
         Head::Add | Head::Mul => c
             .stored_assoc(class.head == Head::Mul, args, order, steps)
@@ -307,7 +370,7 @@ fn application(
     })
 }
 
-fn matrix(c: &Context, input: &mut Input, using: &Using, budget: &mut Budget) -> Result<Entry> {
+fn matrix(c: &Context, input: &mut Input, using: &Using) -> Result<Entry> {
     let (flavor, rows, columns) = (input.uint()?, input.uint()?, input.uint()?);
     if flavor > 3 {
         return Err(Error::damaged("a matrix is of an unknown kind"));
@@ -341,7 +404,7 @@ fn matrix(c: &Context, input: &mut Input, using: &Using, budget: &mut Budget) ->
             Entry::Value(Value::Expr(matrix_node::from_matrix(c, &matrix)), true)
         });
     }
-    budget.cells(cells)?;
+    using.budget.borrow_mut().cells(cells)?;
     let mut stored = Vec::new();
     let mut next = 0u64;
     for _ in 0..input.count(2)? {
@@ -384,12 +447,7 @@ fn mutable_matrix(rows: usize, columns: usize, entries: Entries) -> Entry {
     Entry::Value(Value::Matrix(Arc::new(matrix)), false)
 }
 
-fn polynomial(
-    c: &Context,
-    input: &mut Input,
-    using: &Using,
-    budget: &mut Budget,
-) -> Result<Option<Expr>> {
+fn polynomial(c: &Context, input: &mut Input, using: &Using) -> Result<Option<Expr>> {
     let pure = input.flag()?;
     let Some(gens) = read_generators(input, using)? else {
         return Ok(None);
@@ -400,7 +458,7 @@ fn polynomial(
     let dom = using.domain(input.uint()?)?;
     let terms = read_terms(input, &dom, gens.len(), using)?;
     let exponents: Vec<&[u64]> = terms.iter().map(|(m, _)| m.as_slice()).collect();
-    budget.cells(dense_length(&exponents))?;
+    using.budget.borrow_mut().cells(dense_length(&exponents))?;
     let terms = terms
         .iter()
         .map(|(m, k)| Ok((machine_exponents(m)?, k.clone())))

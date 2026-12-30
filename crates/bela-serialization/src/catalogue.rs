@@ -18,6 +18,7 @@ pub(crate) enum Kind {
     Limits,
     Point,
     Slice,
+    Variables,
     Signature,
     Direction,
     Index,
@@ -141,6 +142,7 @@ fn kind_named(name: &str) -> Option<Kind> {
         "Limits" => Kind::Limits,
         "Point" => Kind::Point,
         "Slice" => Kind::Slice,
+        "Variables" => Kind::Variables,
         "Signature" => Kind::Signature,
         "Direction" => Kind::Direction,
         "Index" => Kind::Index,
@@ -150,12 +152,11 @@ fn kind_named(name: &str) -> Option<Kind> {
 }
 
 /// The structural classes of the catalogue whose names are the engine's.
-/// Listed one by one: a class enters the format only on purpose. `Subs` is
-/// not here: making one renames its variables and evaluates the result, so
-/// that a small file could start a computation of any size.
+/// Listed one by one: a class enters the format only on purpose.
 const COMPOUNDS: &[Compound] = &[
     Compound::UnevaluatedExpr,
     Compound::Derivative,
+    Compound::Subs,
     Compound::Integral,
     Compound::NonElementaryIntegral,
     Compound::Sum,
@@ -234,7 +235,7 @@ mod tests {
 
     #[test]
     fn every_row_has_its_own_class() {
-        assert_eq!(CLASSES.len(), 258);
+        assert_eq!(CLASSES.len(), 259);
         assert_eq!(BY_HEAD.len(), CLASSES.len());
         assert_eq!(BY_NAME.len(), CLASSES.len());
     }
