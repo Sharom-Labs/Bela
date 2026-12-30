@@ -118,6 +118,47 @@ def test_a_deep_finite_set():
     assert again == {again.args[0]}
 
 
+SPARSE = lambda e: s.ImmutableSparseMatrix([[e, 0], [0, e]])
+AROUND = {
+    "itself": SPARSE,
+    "dense": lambda e: s.ImmutableMatrix([[e]]),
+    "Tuple": s.Tuple,
+    "function": lambda e: f(e, evaluate=False),
+    "sin": lambda e: s.sin(e, evaluate=False),
+    "Pow": lambda e: s.Pow(e, 3, evaluate=False),
+    "Add": lambda e: s.Add(e, 1, evaluate=False),
+    "Mul": lambda e: s.Mul(e, 2, evaluate=False),
+    "Lambda": lambda e: s.Lambda(y, e),
+}
+
+
+@pytest.mark.parametrize("name", AROUND)
+def test_sparse_matrices_below_much(name):
+    """The Python object of each node here holds those of its arguments."""
+    bottom, around = SPARSE(x), AROUND[name]
+    if name not in ("itself", "dense", "Tuple", "Lambda"):
+        bottom = s.Trace(bottom, evaluate=False)
+    data = to_bytes(deep(bottom, around, 20_000))
+    again = from_bytes(data)
+    assert to_bytes(again) == data
+
+
+def deep(e, around, levels):
+    for _ in range(levels):
+        e = around(e)
+    return e
+
+
+def test_a_subs_that_equals_its_own_point():
+    def zero(v, point):
+        e = s.Mul(0, v, evaluate=False)
+        return s.Basic.__new__(s.Subs, e, s.Tuple(v), s.Tuple(point))
+
+    e = zero(x, zero(y, s.Integer(1)))
+    assert e == e.args[2][0]
+    assert to_bytes(from_bytes(to_bytes(e))) == to_bytes(e)
+
+
 def test_a_key_that_python_cannot_hash_is_a_bad_file():
     e = x
     for _ in range(3000):

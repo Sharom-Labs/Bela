@@ -83,6 +83,25 @@ fn to_bytes(ctx: &Ctx<'_>, args: &Args) -> Result<Value> {
 }
 
 fn from_bytes(ctx: &Ctx<'_>, args: &Args) -> Result<Value> {
+    without_panic(|| read(ctx, args))
+}
+
+/// A file must never do worse than being refused, so a panic, which is a bug
+/// of ours, counts as a file that can't be read.
+fn without_panic<T>(read: impl FnOnce() -> Result<T>) -> Result<T> {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(read)).unwrap_or_else(|payload| {
+        bela_core::unwind::recover_after_panic();
+        let text = payload.downcast_ref::<String>().map(String::as_str);
+        let text = text.or_else(|| payload.downcast_ref::<&str>().copied());
+        Err(Error::InvalidArgument(format!(
+            "the file can't be read, because of an error in Bela: {}",
+            text.unwrap_or("a panic")
+        ))
+        .into())
+    })
+}
+
+fn read(ctx: &Ctx<'_>, args: &Args) -> Result<Value> {
     let Value::Bytes(file) = args.value(0) else {
         return Err(Error::Type("from_bytes() takes a bytes object".into()).into());
     };
@@ -248,4 +267,14 @@ fn value(ctx: &bela_core::Context, stored: &Stored) -> Result<Value> {
 crate::register_ops! {
     TO_BYTES,
     FROM_BYTES,
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn a_panic_is_a_bad_file() {
+        let result = super::without_panic::<()>(|| panic!("no entry"));
+        let error = result.err().expect("an error");
+        assert!(format!("{error:?}").contains("no entry"));
+    }
 }
