@@ -76,6 +76,6 @@ def test_complete_float_qr_matches_stored_reference_with_deadline(
         + f"\nq, r = matrix_for(s, {source!r}, {SYMBOLS!r}).QRdecomposition()\n"
         + "print(json.dumps([s.srepr(q), s.srepr(r)]))\n"
     )
-    result = run_bela(code, timeout=15)
+    result = run_bela(code, cpu=15)
     assert result.returncode == 0, result.stderr
     assert json.loads(result.stdout) == expected

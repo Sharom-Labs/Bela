@@ -38,5 +38,5 @@ print("fine")
 )
 def test_interrupt_ends_integrate(integrand, delay):
     code = CODE.replace("DELAY", str(delay)).replace("INTEGRAND", integrand)
-    result = run_bela(code, timeout=30)
+    result = run_bela(code, cpu=None, timeout=30)
     assert result.stdout.split() == ["interrupted", "fine"], result.stderr

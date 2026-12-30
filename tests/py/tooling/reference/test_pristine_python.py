@@ -74,6 +74,19 @@ def test_pristine_timeout_and_recovery(preload_bela, request):
         check(request.getfixturevalue("reference_runner"))
 
 
+@pytest.mark.parametrize("force_exec", [False, True])
+def test_a_limit_on_processor_time_counts_the_childs_own(force_exec):
+    runner = PristinePython("0", preload_bela=True, force_exec=force_exec)
+    try:
+        # Waiting (or being stopped) is free, work is not.
+        waits = runner.run("import time; time.sleep(1.5); print('done')", cpu=1)
+        assert waits.stdout == "done\n"
+        with pytest.raises(subprocess.TimeoutExpired):
+            runner.run("while True: pass", cpu=1)
+    finally:
+        runner.close()
+
+
 def test_pristine_captures_native_output_and_exit(reference_runner):
     result = reference_runner.run(
         "import os,sys; os.write(1,b'out'); os.write(2,b'err'); sys.exit(7)"
@@ -127,7 +140,7 @@ Path('local.txt').write_text('one')
             cwd=first,
             env=env,
             input_text="résumé\n",
-            timeout=15,
+            cpu=15,
         )
         assert a.returncode == 0, a.stderr
         assert a.stderr == "native stderr\n"
@@ -145,7 +158,7 @@ print(os.getpid())
 """,
             cwd=second,
             env=env,
-            timeout=15,
+            cpu=15,
         )
         assert b.returncode == 0 and b.stderr == "", b.stderr
         assert int(a.stdout) != int(b.stdout)

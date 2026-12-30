@@ -9,9 +9,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "just"))
 
 
 import os
-import subprocess
 
 import pytest
+from pristine_python import run_limited
 
 ROOT = Path(__file__).resolve().parents[4]
 PROGRAM = r"""
@@ -55,7 +55,7 @@ else:
 def test_asymmetric_quantum_imports(first, quantum, tmp_path):
     module = tmp_path / "example.py"
     module.write_text("# physics.quantum\n" if quantum else "# ordinary module\n")
-    result = subprocess.run(
+    result = run_limited(
         [
             sys.executable,
             "-c",
@@ -65,10 +65,9 @@ def test_asymmetric_quantum_imports(first, quantum, tmp_path):
             str(ROOT / "tests/py/conftest.py"),
         ],
         cwd=ROOT,
-        check=False,
         env={**os.environ, "PYTHONHASHSEED": "0", "MPLBACKEND": "Agg"},
         capture_output=True,
         text=True,
-        timeout=30,
+        cpu=30,
     )
     assert result.returncode == 0, result.stdout + result.stderr

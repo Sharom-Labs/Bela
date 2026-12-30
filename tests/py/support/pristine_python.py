@@ -14,12 +14,18 @@ import gc
 import json
 import multiprocessing
 import os
+import signal
 import subprocess
 import sys
 import tempfile
 import threading
 import types
 from pathlib import Path
+
+try:
+    import resource
+except ImportError:  # Windows
+    resource = None
 
 # Set (to an int) while a cached SymPy reference is computed in a fresh,
 # seeded state (reference_cache.fresh_sympy): a child started meanwhile
@@ -29,7 +35,45 @@ REFERENCE_SEED = None
 REFERENCE_CHILDREN = 0
 
 
+# With a limit on a child's processor time, its wall clock only ends a hang:
+# just before the test's own limit (300 s) would.
+BACKSTOP = 280
+
+
+def _limit_cpu(seconds):
+    """End this process after so much time of its own. A machine that is busy,
+    or a process that is stopped for a while, doesn't use it up."""
+    resource.setrlimit(resource.RLIMIT_CPU, (seconds, seconds + 5))
+
+
+def _limits(cpu, timeout):
+    """The limits (cpu, wall clock) of a child; only the wall clock if its
+    processor time can't be limited."""
+    if cpu is None:
+        return None, timeout
+    return (None, cpu) if resource is None else (cpu, BACKSTOP)
+
+
+def _check_cpu(result, cpu):
+    if cpu is not None and result.returncode == -signal.SIGXCPU:
+        raise subprocess.TimeoutExpired(
+            result.args, cpu, output=result.stdout, stderr=result.stderr
+        )
+    return result
+
+
+def run_limited(command, *, cpu, **kwargs):
+    """``subprocess.run`` for work that takes at most ``cpu`` seconds of
+    processor time (``TimeoutExpired``)."""
+    cpu, timeout = _limits(cpu, None)
+    if cpu is not None:
+        kwargs["preexec_fn"] = functools.partial(_limit_cpu, cpu)
+    return _check_cpu(subprocess.run(command, timeout=timeout, check=False, **kwargs), cpu)
+
+
 def _execute(request, stdin, stdout, stderr):
+    if request["cpu"] is not None:
+        _limit_cpu(request["cpu"])
     preload = sys.modules.get("_suite_preload_bela")
     if request["cold"]:
         assert not ({"sympy_bela", "sympy"} & sys.modules.keys()), (
@@ -221,8 +265,18 @@ class PristinePython:
             self.process = None
 
     def run(
-        self, program, args=(), timeout=300, *, cwd=None, env=None, input_text=None
+        self,
+        program,
+        args=(),
+        timeout=300,
+        *,
+        cpu=None,
+        cwd=None,
+        env=None,
+        input_text=None,
     ):
+        """Run it in a child with a limit on the wall clock, or, for a test
+        about work rather than a hang, on its own processor time (``cpu``)."""
         env = dict(os.environ if env is None else env, PYTHONHASHSEED=self.seed)
         flags = ["-s", "-P"] if self.preload_bela else []
         command = [sys.executable, *flags, "-c", program, *args]
@@ -254,17 +308,18 @@ class PristinePython:
                     self.close()
                     self.fallback = True
             if self.fallback:
-                return subprocess.run(
-                    command,
-                    cwd=cwd,
-                    env=env,
-                    input=input_text,
-                    capture_output=True,
-                    text=True,
-                    encoding="utf-8",
-                    timeout=timeout,
-                    check=False,
-                )
+                options = {
+                    "cwd": cwd,
+                    "env": env,
+                    "input": input_text,
+                    "capture_output": True,
+                    "text": True,
+                    "encoding": "utf-8",
+                }
+                if cpu is not None:
+                    return run_limited(command, cpu=cpu, **options)
+                return subprocess.run(command, timeout=timeout, check=False, **options)
+            cpu, timeout = _limits(cpu, timeout)
             self.process.stdin.write(
                 json.dumps(
                     {
@@ -274,6 +329,7 @@ class PristinePython:
                         "cwd": None if cwd is None else str(cwd),
                         "input": input_text,
                         "timeout": timeout,
+                        "cpu": cpu,
                         "rng_seed": REFERENCE_SEED,
                         "cold": self.cold,
                     }
@@ -289,8 +345,11 @@ class PristinePython:
             raise subprocess.TimeoutExpired(
                 command, timeout, output=result["stdout"], stderr=result["stderr"]
             )
-        return subprocess.CompletedProcess(
-            command, result["returncode"], result["stdout"], result["stderr"]
+        return _check_cpu(
+            subprocess.CompletedProcess(
+                command, result["returncode"], result["stdout"], result["stderr"]
+            ),
+            cpu,
         )
 
     def matches(self, env):
@@ -318,14 +377,15 @@ def _shared(modules):
     return PristinePython(preload_bela=True, modules=modules)
 
 
-def run_bela(program, args=(), timeout=60, *, env=None, modules=(), **kwargs):
+def run_bela(program, args=(), *, cpu=60, env=None, modules=(), **kwargs):
     """Run a program in its own process, forked after bela was imported.
 
     It stands for ``subprocess.run([sys.executable, "-c", program, *args])``
     where the program uses the dialect: a crash, an interrupt or a deadline
     ends only that process, and shows in the return code (or as
     ``TimeoutExpired``) as before. The import, most of a small program's
-    time, happens once per pytest worker. Use a real process where startup
+    time, happens once per pytest worker. ``cpu`` limits its processor time;
+    give ``cpu=None, timeout=...`` where a hang is tested. Use a real process where startup
     itself is tested. An environment that could change the import, or another
     hash seed, gets one here.
     """
@@ -334,7 +394,7 @@ def run_bela(program, args=(), timeout=60, *, env=None, modules=(), **kwargs):
     seed = env.get("PYTHONHASHSEED", runner.seed)
     if seed != runner.seed or not runner.matches(env):
         runner = PristinePython(seed, preload_bela=True, force_exec=True)
-    return runner.run(program, args, timeout, env=env, **kwargs)
+    return runner.run(program, args, cpu=cpu, env=env, **kwargs)
 
 
 if __name__ == "__main__":

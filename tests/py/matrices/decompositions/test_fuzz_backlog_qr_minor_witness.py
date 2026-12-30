@@ -88,7 +88,7 @@ def test_complete_qr_factors_match_stored_reference_with_deadline(
         + f"\nq, r = matrix_for(s, {source!r}, {SYMBOLS!r}).QRdecomposition()\n"
         + "print(json.dumps([s.srepr(q), s.srepr(r)]))\n"
     )
-    result = run_bela(code, timeout=15)
+    result = run_bela(code, cpu=15)
     assert result.returncode == 0, result.stderr
     assert json.loads(result.stdout) == expected
 
@@ -146,5 +146,5 @@ def test_qr_with_closed_log_and_dyadic_entry_finishes(float_literal, pinned):
         inspect.getsource(certify_log_minor)
         + f"\ncertify_log_minor({float_literal!r}, {pinned!r})"
     )
-    result = run_bela(code, timeout=5)
+    result = run_bela(code, cpu=5)
     assert result.returncode == 0, result.stderr

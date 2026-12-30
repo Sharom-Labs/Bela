@@ -37,7 +37,7 @@ except MemoryError:
 else:
     raise AssertionError('allocation did not raise MemoryError')
 """
-    result = run_bela(code, timeout=10)
+    result = run_bela(code, cpu=10)
     assert result.returncode == 0, result.stderr
 
 
@@ -52,5 +52,5 @@ except MemoryError:
 else:
     raise AssertionError('allocation did not raise MemoryError')
 """
-    result = run_bela(code, timeout=10)
+    result = run_bela(code, cpu=10)
     assert result.returncode == 0, result.stderr
