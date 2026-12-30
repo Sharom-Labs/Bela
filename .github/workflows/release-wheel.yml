@@ -75,8 +75,11 @@ jobs:
           path: source
       - name: Set up Rust and Python, and fetch the dependencies
         timeout-minutes: 15
+        env:
+          TARGET: ${{ inputs.target }}
+        shell: bash
         run: |
-          rustup toolchain install "$RUST_VERSION" --profile minimal --no-self-update
+          rustup toolchain install "$RUST_VERSION" --profile minimal --no-self-update --target "$TARGET"
           rustup default "$RUST_VERSION"
           rustc -vV
           uv python install 3.11 3.12
