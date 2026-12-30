@@ -139,3 +139,142 @@ fn containers_are_nested_within_a_limit() {
     let file = header::assemble([].iter().copied(), count as usize, &nodes.0, &end.0);
     assert!(is_limit(read(&c, &file)));
 }
+
+/// A file with one value, the last of these nodes without classes.
+fn file_of(nodes: &[Vec<u8>]) -> Vec<u8> {
+    let mut end = Output::default();
+    end.uint(0);
+    end.uint(nodes.len() as u64 - 1);
+    header::assemble([].iter().copied(), nodes.len(), &nodes.concat(), &end.0)
+}
+
+fn node(write: impl FnOnce(&mut Output)) -> Vec<u8> {
+    let mut out = Output::default();
+    write(&mut out);
+    out.0
+}
+
+fn uints(numbers: &[u64]) -> Vec<u8> {
+    node(|out| numbers.iter().for_each(|&n| out.uint(n)))
+}
+
+#[test]
+fn a_count_beyond_the_end_takes_no_memory() {
+    let c = Context::new();
+    for n in [100, 1 << 40, u64::MAX] {
+        let long = [
+            uints(&[23, n]),
+            uints(&[24, n]),
+            uints(&[25, n]),
+            uints(&[26, n]),
+            uints(&[22, n]),
+            uints(&[1, n]),
+            uints(&[8, 0, n]),
+            uints(&[8, 0, 0, n]),
+            uints(&[12, 0, n, 1]),
+            uints(&[12, 2, 2, 2, n]),
+        ];
+        for node in long {
+            assert!(read(&c, &file_of(std::slice::from_ref(&node))).is_err());
+        }
+        let nodes = header::assemble([].iter().copied(), n as usize, &[16], &[0, 0]);
+        assert!(read(&c, &nodes).is_err());
+    }
+}
+
+#[test]
+fn matrices_without_cells_have_a_largest_size() {
+    let c = Context::new();
+    let most = 1 << 24;
+    for flavor in 0..4 {
+        let file = |rows, columns| {
+            let mut layout = vec![12, flavor, rows, columns];
+            if flavor >= 2 {
+                layout.push(0);
+            }
+            file_of(&[uints(&layout)])
+        };
+        assert!(read(&c, &file(most, 0)).is_ok());
+        assert!(read(&c, &file(0, most)).is_ok());
+        for (rows, columns) in [
+            (most + 1, 0),
+            (0, most + 1),
+            (1 << 63, 0),
+            (1 << 63, 2),
+            (1 << 32, 1 << 32),
+            (u64::MAX, u64::MAX),
+        ] {
+            let error = read(&c, &file(rows, columns));
+            assert!(is_limit(error), "{flavor}: {rows} x {columns}");
+        }
+    }
+}
+
+#[test]
+fn floats_have_a_largest_exponent_and_precision() {
+    let c = Context::new();
+    let float = |bits: u64, exponent: &num_bigint::BigInt| {
+        file_of(&[node(|out| {
+            out.uint(3);
+            out.uint(bits);
+            out.integer(&1.into());
+            out.integer(exponent);
+        })])
+    };
+    let one = num_bigint::BigInt::from(1);
+    let too_large: num_bigint::BigInt = &one << 65_536u32;
+    let largest: num_bigint::BigInt = &too_large - 1;
+    for exponent in [largest.clone(), -&largest] {
+        let file = float(53, &exponent);
+        let value = read(&c, &file).unwrap();
+        assert_eq!(write(&value).unwrap(), file);
+    }
+    assert!(is_limit(read(&c, &float(53, &too_large))));
+    assert!(is_limit(read(&c, &float(53, &-too_large))));
+    assert!(read(&c, &float(1 << 22, &one)).is_ok());
+    assert!(is_limit(read(&c, &float((1 << 22) + 1, &one))));
+    assert!(is_limit(read(&c, &float(u64::MAX, &one))));
+}
+
+/// Python hashes a shared tuple once for each time that it occurs.
+#[test]
+fn shared_tuples_in_keys_are_counted_written_out() {
+    let c = Context::new();
+    for (kind, collection) in [(23, 26), (27, 26), (23, 27), (23, 25)] {
+        let file = |levels: u64| {
+            let mut nodes = vec![uints(&[16])];
+            nodes.extend((0..levels).map(|i| match kind {
+                23 => uints(&[23, 2, i, i]),
+                // The elements of a set are different.
+                _ if i == 0 => uints(&[23, 1, 0]),
+                _ if i % 2 == 1 => uints(&[27, 1, i]),
+                _ => uints(&[23, 2, i, i]),
+            }));
+            nodes.push(match collection {
+                25 => uints(&[25, 1, levels, 0]),
+                _ => uints(&[collection, 1, levels]),
+            });
+            file_of(&nodes)
+        };
+        let small = read(&c, &file(20)).unwrap();
+        assert!(write(&small).is_ok());
+        assert!(is_limit(read(&c, &file(60))), "{kind} in {collection}");
+        assert!(is_limit(read(&c, &file(900))), "{kind} in {collection}");
+    }
+    // The writer asks the same.
+    let shared = |levels| {
+        let tuple = (0..levels).fold(Value::None, |v, _| Value::Tuple([v.clone(), v].into()));
+        Values::Single(Value::Set([tuple].into()))
+    };
+    assert!(write(&shared(20)).is_ok());
+    assert!(is_limit(write(&shared(60))));
+}
+
+#[test]
+fn a_set_holds_one_nan() {
+    let nan = |bits| Value::Float(f64::NAN.to_bits() + bits);
+    let set = |items: &[Value]| Values::Single(Value::Set(items.into()));
+    assert!(write(&set(&[nan(0), Value::None])).is_ok());
+    let error = write(&set(&[nan(0), nan(1)])).unwrap_err().to_string();
+    assert!(error.contains("several NaNs"), "{error}");
+}

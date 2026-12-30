@@ -11,7 +11,7 @@ use num_traits::One as _;
 use crate::catalogue::{self, CLASSES, Head};
 use crate::error::{Error, Result};
 use crate::facts::{write_facts, write_nargs};
-use crate::limits::{Budget, GENERATORS, REDUCED_BITS, dense_length};
+use crate::limits::{Budget, GENERATORS, REDUCED_BITS, check_side, dense_length};
 use crate::numbers::{write_binary, write_fraction, write_precision};
 use crate::polynomials::{Part, Term, generator_cost, write_domain, write_terms};
 use crate::primitives::Output;
@@ -322,6 +322,8 @@ fn dense(
     out: &mut Output,
     sink: &mut dyn Sink,
 ) -> Result<()> {
+    check_side(rows)?;
+    check_side(columns)?;
     if rows.checked_mul(columns) != Some(entries.len() as u64) {
         return unsupported("a matrix whose entries don't fill it");
     }
@@ -344,6 +346,8 @@ fn sparse(
     out.uint(flavor);
     out.uint(rows);
     out.uint(columns);
+    check_side(rows)?;
+    check_side(columns)?;
     let stored = |(_, e): &&(u64, Expr)| !e.as_number().is_some_and(is_integer_zero);
     out.count(cells.iter().filter(stored).count());
     let mut next = 0;

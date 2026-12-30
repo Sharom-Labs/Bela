@@ -23,6 +23,11 @@ pub(crate) enum Kind {
     Direction,
     Index,
     MinusOne,
+    Pair,
+    Function1,
+    Function2,
+    Parameters,
+    Explicit,
 }
 
 /// One list of arguments that a class takes.
@@ -147,6 +152,12 @@ fn kind_named(name: &str) -> Option<Kind> {
         "Direction" => Kind::Direction,
         "Index" => Kind::Index,
         "MinusOne" => Kind::MinusOne,
+        "Bounds" => Kind::Slice,
+        "Pair" => Kind::Pair,
+        "Function1" => Kind::Function1,
+        "Function2" => Kind::Function2,
+        "Parameters" => Kind::Parameters,
+        "Explicit" => Kind::Explicit,
         _ => return None,
     })
 }

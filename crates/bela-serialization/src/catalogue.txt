@@ -11,286 +11,291 @@
 #   Count       Tuple(variable, count)
 #   Limits      Tuple(x), Tuple(x, upper), or Tuple(x, lower, upper)
 #   Point       Tuple(x: symbol, point)
+#   Bounds      Tuple(i, first, last)
+#   Pair        Tuple(first, last)
 #   Slice       Tuple(start, stop, step)
 #   Variables   a Tuple of one or more different symbols, with a point for each
-#   Signature   a Tuple of symbols and nested Tuples of them
-#   Direction   the Symbol "+", "-", or "+-"
+#   Signature   a Tuple of symbols and nested Tuples of them, none twice
+#   Function1   a Lambda of one argument, Function2 of two
+#   Parameters  a TupleArg of two TupleArgs
+#   Explicit    an immutable explicit matrix
+#   Direction   the Symbol "+", "-", or "+-", without assumptions
 #   Index       an Integer from 0
 #   MinusOne    the Integer -1
 
 # Elementary functions
-exp 1 0.2.0 : x
-log 1 0.2.0 : x | x b
-LambertW 1 0.2.0 : x | x k
-exp_polar 1 0.2.0 : x
-sin 1 0.2.0 : x
-cos 1 0.2.0 : x
-tan 1 0.2.0 : x
-cot 1 0.2.0 : x
-sec 1 0.2.0 : x
-csc 1 0.2.0 : x
-sinc 1 0.2.0 : x
-asin 1 0.2.0 : x
-acos 1 0.2.0 : x
-atan 1 0.2.0 : x
-acot 1 0.2.0 : x
-asec 1 0.2.0 : x
-acsc 1 0.2.0 : x
-atan2 1 0.2.0 : y x
-sinh 1 0.2.0 : x
-cosh 1 0.2.0 : x
-tanh 1 0.2.0 : x
-coth 1 0.2.0 : x
-sech 1 0.2.0 : x
-csch 1 0.2.0 : x
-asinh 1 0.2.0 : x
-acosh 1 0.2.0 : x
-atanh 1 0.2.0 : x
-acoth 1 0.2.0 : x
-asech 1 0.2.0 : x
-acsch 1 0.2.0 : x
-Abs 1 0.2.0 : x
-sign 1 0.2.0 : x
-re 1 0.2.0 : x
-im 1 0.2.0 : x
-arg 1 0.2.0 : x
-conjugate 1 0.2.0 : x
-transpose 1 0.2.0 : x
-adjoint 1 0.2.0 : x
-polar_lift 1 0.2.0 : x
-periodic_argument 1 0.2.0 : x period
-principal_branch 1 0.2.0 : x period
-floor 1 0.2.0 : x
-ceiling 1 0.2.0 : x
-frac 1 0.2.0 : x
-Mod 1 0.2.0 : p q
-Rem 1 0.2.0 : p q
-Max 1 0.2.0 : xs*
-Min 1 0.2.0 : xs*
+exp 1 0.1.4 : x
+log 1 0.1.4 : x | x b
+LambertW 1 0.1.4 : x | x k
+exp_polar 1 0.1.4 : x
+sin 1 0.1.4 : x
+cos 1 0.1.4 : x
+tan 1 0.1.4 : x
+cot 1 0.1.4 : x
+sec 1 0.1.4 : x
+csc 1 0.1.4 : x
+sinc 1 0.1.4 : x
+asin 1 0.1.4 : x
+acos 1 0.1.4 : x
+atan 1 0.1.4 : x
+acot 1 0.1.4 : x
+asec 1 0.1.4 : x
+acsc 1 0.1.4 : x
+atan2 1 0.1.4 : y x
+sinh 1 0.1.4 : x
+cosh 1 0.1.4 : x
+tanh 1 0.1.4 : x
+coth 1 0.1.4 : x
+sech 1 0.1.4 : x
+csch 1 0.1.4 : x
+asinh 1 0.1.4 : x
+acosh 1 0.1.4 : x
+atanh 1 0.1.4 : x
+acoth 1 0.1.4 : x
+asech 1 0.1.4 : x
+acsch 1 0.1.4 : x
+Abs 1 0.1.4 : x
+sign 1 0.1.4 : x
+re 1 0.1.4 : x
+im 1 0.1.4 : x
+arg 1 0.1.4 : x
+conjugate 1 0.1.4 : x
+transpose 1 0.1.4 : x
+adjoint 1 0.1.4 : x
+polar_lift 1 0.1.4 : x
+periodic_argument 1 0.1.4 : x period
+principal_branch 1 0.1.4 : x period
+floor 1 0.1.4 : x
+ceiling 1 0.1.4 : x
+frac 1 0.1.4 : x
+Mod 1 0.1.4 : p q
+Rem 1 0.1.4 : p q
+Max 1 0.1.4 : xs*
+Min 1 0.1.4 : xs*
 
 # Combinatorial and number theory functions
-factorial 1 0.2.0 : n
-factorial2 1 0.2.0 : n
-subfactorial 1 0.2.0 : n
-binomial 1 0.2.0 : n k
-RisingFactorial 1 0.2.0 : x k
-FallingFactorial 1 0.2.0 : x k
-fibonacci 1 0.2.0 : n | n x
-lucas 1 0.2.0 : n
-tribonacci 1 0.2.0 : n | n x
-bernoulli 1 0.2.0 : n | n x
-bell 1 0.2.0 : n | n x | n k xs:Tuple
-euler 1 0.2.0 : n | n x
-genocchi 1 0.2.0 : n | n x
-andre 1 0.2.0 : n
-catalan 1 0.2.0 : n
-harmonic 1 0.2.0 : n | n m
-partition 1 0.2.0 : n
-motzkin 1 0.2.0 : n
-totient 1 0.2.0 : n
-reduced_totient 1 0.2.0 : n
-mobius 1 0.2.0 : n
-primenu 1 0.2.0 : n
-primeomega 1 0.2.0 : n
-primepi 1 0.2.0 : n
-divisor_sigma 1 0.2.0 : n | n k
-udivisor_sigma 1 0.2.0 : n | n k
-legendre_symbol 1 0.2.0 : a p
-jacobi_symbol 1 0.2.0 : m n
-kronecker_symbol 1 0.2.0 : a n
+factorial 1 0.1.4 : n
+factorial2 1 0.1.4 : n
+subfactorial 1 0.1.4 : n
+binomial 1 0.1.4 : n k
+RisingFactorial 1 0.1.4 : x k
+FallingFactorial 1 0.1.4 : x k
+fibonacci 1 0.1.4 : n | n x
+lucas 1 0.1.4 : n
+tribonacci 1 0.1.4 : n | n x
+bernoulli 1 0.1.4 : n | n x
+bell 1 0.1.4 : n | n x | n k xs:Tuple
+euler 1 0.1.4 : n | n x
+genocchi 1 0.1.4 : n | n x
+andre 1 0.1.4 : n
+catalan 1 0.1.4 : n
+harmonic 1 0.1.4 : n | n m
+partition 1 0.1.4 : n
+motzkin 1 0.1.4 : n
+totient 1 0.1.4 : n
+reduced_totient 1 0.1.4 : n
+mobius 1 0.1.4 : n
+primenu 1 0.1.4 : n
+primeomega 1 0.1.4 : n
+primepi 1 0.1.4 : n
+divisor_sigma 1 0.1.4 : n | n k
+udivisor_sigma 1 0.1.4 : n | n k
+legendre_symbol 1 0.1.4 : a p
+jacobi_symbol 1 0.1.4 : m n
+kronecker_symbol 1 0.1.4 : a n
 
 # Special functions
-gamma 1 0.2.0 : x
-loggamma 1 0.2.0 : x
-digamma 1 0.2.0 : x
-trigamma 1 0.2.0 : x
-polygamma 1 0.2.0 : n x
-multigamma 1 0.2.0 : x p
-lowergamma 1 0.2.0 : a x
-uppergamma 1 0.2.0 : a x
-beta 1 0.2.0 : x | x y
-betainc 1 0.2.0 : a b x1 x2
-betainc_regularized 1 0.2.0 : a b x1 x2
-erf 1 0.2.0 : x
-erfc 1 0.2.0 : x
-erfi 1 0.2.0 : x
-erf2 1 0.2.0 : x y
-erfinv 1 0.2.0 : x
-erfcinv 1 0.2.0 : x
-erf2inv 1 0.2.0 : x y
-Ei 1 0.2.0 : x
-expint 1 0.2.0 : nu x
-li 1 0.2.0 : x
-Li 1 0.2.0 : x
-Si 1 0.2.0 : x
-Ci 1 0.2.0 : x
-Shi 1 0.2.0 : x
-Chi 1 0.2.0 : x
-fresnels 1 0.2.0 : x
-fresnelc 1 0.2.0 : x
-zeta 1 0.2.0 : s | s a
-dirichlet_eta 1 0.2.0 : s | s a
-riemann_xi 1 0.2.0 : s
-polylog 1 0.2.0 : s x
-lerchphi 1 0.2.0 : x s a
-stieltjes 1 0.2.0 : n | n a
-besselj 1 0.2.0 : nu x
-bessely 1 0.2.0 : nu x
-besseli 1 0.2.0 : nu x
-besselk 1 0.2.0 : nu x
-hankel1 1 0.2.0 : nu x
-hankel2 1 0.2.0 : nu x
-jn 1 0.2.0 : nu x
-yn 1 0.2.0 : nu x
-hn1 1 0.2.0 : nu x
-hn2 1 0.2.0 : nu x
-airyai 1 0.2.0 : x
-airybi 1 0.2.0 : x
-airyaiprime 1 0.2.0 : x
-airybiprime 1 0.2.0 : x
-marcumq 1 0.2.0 : m a b
-elliptic_k 1 0.2.0 : m
-elliptic_f 1 0.2.0 : x m
-elliptic_e 1 0.2.0 : m | x m
-elliptic_pi 1 0.2.0 : n m | n x m
-mathieus 1 0.2.0 : a q x
-mathieuc 1 0.2.0 : a q x
-mathieusprime 1 0.2.0 : a q x
-mathieucprime 1 0.2.0 : a q x
-legendre 1 0.2.0 : n x
-assoc_legendre 1 0.2.0 : n m x
-hermite 1 0.2.0 : n x
-hermite_prob 1 0.2.0 : n x
-laguerre 1 0.2.0 : n x
-assoc_laguerre 1 0.2.0 : n a x
-chebyshevt 1 0.2.0 : n x
-chebyshevu 1 0.2.0 : n x
-chebyshevt_root 1 0.2.0 : n k
-chebyshevu_root 1 0.2.0 : n k
-gegenbauer 1 0.2.0 : n a x
-jacobi 1 0.2.0 : n a b x
-Ynm 1 0.2.0 : n m theta phi
-Znm 1 0.2.0 : n m theta phi
-DiracDelta 1 0.2.0 : x | x k
-Heaviside 1 0.2.0 : x h0
-SingularityFunction 1 0.2.0 : x a n
-KroneckerDelta 1 0.2.0 : i j | i j range:Tuple
-LeviCivita 1 0.2.0 : indices*
-hyper 1 0.2.0 : ap:TupleArg bq:TupleArg x
-meijerg 1 0.2.0 : as:TupleArg bs:TupleArg x
-appellf1 1 0.2.0 : a b1 b2 c x y
+gamma 1 0.1.4 : x
+loggamma 1 0.1.4 : x
+digamma 1 0.1.4 : x
+trigamma 1 0.1.4 : x
+polygamma 1 0.1.4 : n x
+multigamma 1 0.1.4 : x p
+lowergamma 1 0.1.4 : a x
+uppergamma 1 0.1.4 : a x
+beta 1 0.1.4 : x | x y
+betainc 1 0.1.4 : a b x1 x2
+betainc_regularized 1 0.1.4 : a b x1 x2
+erf 1 0.1.4 : x
+erfc 1 0.1.4 : x
+erfi 1 0.1.4 : x
+erf2 1 0.1.4 : x y
+erfinv 1 0.1.4 : x
+erfcinv 1 0.1.4 : x
+erf2inv 1 0.1.4 : x y
+Ei 1 0.1.4 : x
+expint 1 0.1.4 : nu x
+li 1 0.1.4 : x
+Li 1 0.1.4 : x
+Si 1 0.1.4 : x
+Ci 1 0.1.4 : x
+Shi 1 0.1.4 : x
+Chi 1 0.1.4 : x
+fresnels 1 0.1.4 : x
+fresnelc 1 0.1.4 : x
+zeta 1 0.1.4 : s | s a
+dirichlet_eta 1 0.1.4 : s | s a
+riemann_xi 1 0.1.4 : s
+polylog 1 0.1.4 : s x
+lerchphi 1 0.1.4 : x s a
+stieltjes 1 0.1.4 : n | n a
+besselj 1 0.1.4 : nu x
+bessely 1 0.1.4 : nu x
+besseli 1 0.1.4 : nu x
+besselk 1 0.1.4 : nu x
+hankel1 1 0.1.4 : nu x
+hankel2 1 0.1.4 : nu x
+jn 1 0.1.4 : nu x
+yn 1 0.1.4 : nu x
+hn1 1 0.1.4 : nu x
+hn2 1 0.1.4 : nu x
+airyai 1 0.1.4 : x
+airybi 1 0.1.4 : x
+airyaiprime 1 0.1.4 : x
+airybiprime 1 0.1.4 : x
+marcumq 1 0.1.4 : m a b
+elliptic_k 1 0.1.4 : m
+elliptic_f 1 0.1.4 : x m
+elliptic_e 1 0.1.4 : m | x m
+elliptic_pi 1 0.1.4 : n m | n x m
+mathieus 1 0.1.4 : a q x
+mathieuc 1 0.1.4 : a q x
+mathieusprime 1 0.1.4 : a q x
+mathieucprime 1 0.1.4 : a q x
+legendre 1 0.1.4 : n x
+assoc_legendre 1 0.1.4 : n m x
+hermite 1 0.1.4 : n x
+hermite_prob 1 0.1.4 : n x
+laguerre 1 0.1.4 : n x
+assoc_laguerre 1 0.1.4 : n a x
+chebyshevt 1 0.1.4 : n x
+chebyshevu 1 0.1.4 : n x
+chebyshevt_root 1 0.1.4 : n k
+chebyshevu_root 1 0.1.4 : n k
+gegenbauer 1 0.1.4 : n a x
+jacobi 1 0.1.4 : n a b x
+Ynm 1 0.1.4 : n m theta phi
+Znm 1 0.1.4 : n m theta phi
+DiracDelta 1 0.1.4 : x | x k
+Heaviside 1 0.1.4 : x h0
+SingularityFunction 1 0.1.4 : x a n
+KroneckerDelta 1 0.1.4 : i j | i j range:Pair
+LeviCivita 1 0.1.4 : indices*
+hyper 1 0.1.4 : ap:TupleArg bq:TupleArg x
+meijerg 1 0.1.4 : as:Parameters bs:Parameters x
+appellf1 1 0.1.4 : a b1 b2 c x y
 
 # Constants
-Pi 1 0.2.0 :
-Exp1 1 0.2.0 :
-ImaginaryUnit 1 0.2.0 :
-EulerGamma 1 0.2.0 :
-Catalan 1 0.2.0 :
-GoldenRatio 1 0.2.0 :
-TribonacciConstant 1 0.2.0 :
-Infinity 1 0.2.0 :
-NegativeInfinity 1 0.2.0 :
-ComplexInfinity 1 0.2.0 :
-NaN 1 0.2.0 :
-BooleanTrue 1 0.2.0 :
-BooleanFalse 1 0.2.0 :
+Pi 1 0.1.4 :
+Exp1 1 0.1.4 :
+ImaginaryUnit 1 0.1.4 :
+EulerGamma 1 0.1.4 :
+Catalan 1 0.1.4 :
+GoldenRatio 1 0.1.4 :
+TribonacciConstant 1 0.1.4 :
+Infinity 1 0.1.4 :
+NegativeInfinity 1 0.1.4 :
+ComplexInfinity 1 0.1.4 :
+NaN 1 0.1.4 :
+BooleanTrue 1 0.1.4 :
+BooleanFalse 1 0.1.4 :
 
 # Arithmetic and calculus
-Add 1 0.2.0 : a b terms*
-Mul 1 0.2.0 : a b factors*
-Pow 1 0.2.0 : base exponent
-UnevaluatedExpr 1 0.2.0 : value
-Derivative 1 0.2.0 : e counts:Count*
-Subs 1 0.2.0 : e variables:Variables points:Tuple
-Integral 1 0.2.0 : integrand limits:Limits*
-NonElementaryIntegral 1 0.2.0 : integrand limits:Limits*
-Sum 1 0.2.0 : term limits:Limits*
-Product 1 0.2.0 : term limits:Limits*
-Limit 1 0.2.0 : e x x0 direction:Direction
-Order 1 0.2.0 : e points:Point*
-Lambda 1 0.2.0 : signature:Signature body
-IdentityFunction 1 0.2.0 :
-Piecewise 1 0.2.0 : pieces:ExprCondPair*
-ExprCondPair 1 0.2.0 : value condition
-AccumulationBounds 1 0.2.0 : min max
-ComplexRootOf 1 0.2.0 : polynomial index:Index
-RootSum 1 0.2.0 : polynomial f:Lambda x:symbol
+Add 1 0.1.4 : a b terms*
+Mul 1 0.1.4 : a b factors*
+Pow 1 0.1.4 : base exponent
+UnevaluatedExpr 1 0.1.4 : value
+Derivative 1 0.1.4 : e count:Count counts:Count*
+Subs 1 0.1.4 : e variables:Variables points:Tuple
+Integral 1 0.1.4 : integrand limit:Limits limits:Limits*
+NonElementaryIntegral 1 0.1.4 : integrand limit:Limits limits:Limits*
+Sum 1 0.1.4 : term limit:Bounds limits:Bounds*
+Product 1 0.1.4 : term limit:Bounds limits:Bounds*
+Limit 1 0.1.4 : e x x0 direction:Direction
+Order 1 0.1.4 : e points:Point*
+Lambda 1 0.1.4 : signature:Signature body
+IdentityFunction 1 0.1.4 :
+Piecewise 1 0.1.4 : piece:ExprCondPair pieces:ExprCondPair*
+ExprCondPair 1 0.1.4 : value condition
+AccumulationBounds 1 0.1.4 : min max
+ComplexRootOf 1 0.1.4 : polynomial index:Index
+RootSum 1 0.1.4 : polynomial f:Function1 x:symbol
 
 # Containers
-Tuple 1 0.2.0 : items*
-TupleArg 1 0.2.0 : items*
+Tuple 1 0.1.4 : items*
+TupleArg 1 0.1.4 : items*
 
 # Logic
-Equality 1 0.2.0 : left right
-Unequality 1 0.2.0 : left right
-StrictLessThan 1 0.2.0 : left right
-LessThan 1 0.2.0 : left right
-StrictGreaterThan 1 0.2.0 : left right
-GreaterThan 1 0.2.0 : left right
-And 1 0.2.0 : args*
-Or 1 0.2.0 : args*
-Xor 1 0.2.0 : args*
-Nand 1 0.2.0 : args*
-Nor 1 0.2.0 : args*
-Xnor 1 0.2.0 : args*
-Equivalent 1 0.2.0 : args*
-Not 1 0.2.0 : arg
-Implies 1 0.2.0 : p q
-ITE 1 0.2.0 : condition then else
-Contains 1 0.2.0 : x s
+Equality 1 0.1.4 : left right
+Unequality 1 0.1.4 : left right
+StrictLessThan 1 0.1.4 : left right
+LessThan 1 0.1.4 : left right
+StrictGreaterThan 1 0.1.4 : left right
+GreaterThan 1 0.1.4 : left right
+And 1 0.1.4 : args*
+Or 1 0.1.4 : args*
+Xor 1 0.1.4 : args*
+Nand 1 0.1.4 : args*
+Nor 1 0.1.4 : args*
+Xnor 1 0.1.4 : args*
+Equivalent 1 0.1.4 : args*
+Not 1 0.1.4 : arg
+Implies 1 0.1.4 : p q
+ITE 1 0.1.4 : condition then else
+Contains 1 0.1.4 : x s
 
 # Sets
-EmptySet 1 0.2.0 :
-UniversalSet 1 0.2.0 :
-Naturals 1 0.2.0 :
-Naturals0 1 0.2.0 :
-Integers 1 0.2.0 :
-Rationals 1 0.2.0 :
-Reals 1 0.2.0 :
-Complexes 1 0.2.0 :
-Interval 1 0.2.0 : start end left_open:bool right_open:bool
-FiniteSet 1 0.2.0 : elements*
-Union 1 0.2.0 : sets*
-Intersection 1 0.2.0 : sets*
-ProductSet 1 0.2.0 : sets*
-DisjointUnion 1 0.2.0 : sets*
-Complement 1 0.2.0 : a b
-SymmetricDifference 1 0.2.0 : a b
-Range 1 0.2.0 : start stop step
-ImageSet 1 0.2.0 : f:Lambda sets*
-ConditionSet 1 0.2.0 : x:symbol condition base | x:Tuple condition base
-PowerSet 1 0.2.0 : s
-CartesianComplexRegion 1 0.2.0 : s
-PolarComplexRegion 1 0.2.0 : s
+EmptySet 1 0.1.4 :
+UniversalSet 1 0.1.4 :
+Naturals 1 0.1.4 :
+Naturals0 1 0.1.4 :
+Integers 1 0.1.4 :
+Rationals 1 0.1.4 :
+Reals 1 0.1.4 :
+Complexes 1 0.1.4 :
+Interval 1 0.1.4 : start end left_open:bool right_open:bool
+FiniteSet 1 0.1.4 : elements*
+Union 1 0.1.4 : sets*
+Intersection 1 0.1.4 : sets*
+ProductSet 1 0.1.4 : sets*
+DisjointUnion 1 0.1.4 : sets*
+Complement 1 0.1.4 : a b
+SymmetricDifference 1 0.1.4 : a b
+Range 1 0.1.4 : start stop step
+ImageSet 1 0.1.4 : f:Lambda sets*
+ConditionSet 1 0.1.4 : x:symbol condition base | x:Tuple condition base
+PowerSet 1 0.1.4 : s
+CartesianComplexRegion 1 0.1.4 : s
+PolarComplexRegion 1 0.1.4 : s
 
 # Matrix expressions
-MatrixSymbol 1 0.2.0 : name:Str rows columns | name:symbol rows columns
-MatrixElement 1 0.2.0 : m i j
-MatAdd 1 0.2.0 : args*
-MatMul 1 0.2.0 : args*
-HadamardProduct 1 0.2.0 : args*
-KroneckerProduct 1 0.2.0 : args*
-BlockDiagMatrix 1 0.2.0 : args*
-MatPow 1 0.2.0 : base exponent
-Inverse 1 0.2.0 : m exponent:MinusOne
-Transpose 1 0.2.0 : m
-Adjoint 1 0.2.0 : m
-Trace 1 0.2.0 : m
-Determinant 1 0.2.0 : m
-Permanent 1 0.2.0 : m
-DiagMatrix 1 0.2.0 : m
-DiagonalMatrix 1 0.2.0 : m
-DiagonalOf 1 0.2.0 : m
-BlockMatrix 1 0.2.0 : m
-HadamardPower 1 0.2.0 : base exponent
-Identity 1 0.2.0 : n
-ZeroMatrix 1 0.2.0 : rows columns
-OneMatrix 1 0.2.0 : rows columns
-GenericIdentity 1 0.2.0 :
-GenericZeroMatrix 1 0.2.0 :
-MatrixUnit 1 0.2.0 : rows columns i j
-DotProduct 1 0.2.0 : a b
-FunctionMatrix 1 0.2.0 : rows columns f:Lambda
-ElementwiseApplyFunction 1 0.2.0 : f:Lambda m
-MatrixSlice 1 0.2.0 : m rows:Slice columns:Slice
-MatrixSet 1 0.2.0 : rows columns entries
+MatrixSymbol 1 0.1.4 : name:Str rows columns | name:symbol rows columns
+MatrixElement 1 0.1.4 : m i j
+MatAdd 1 0.1.4 : arg args*
+MatMul 1 0.1.4 : arg args*
+HadamardProduct 1 0.1.4 : arg args*
+KroneckerProduct 1 0.1.4 : arg args*
+BlockDiagMatrix 1 0.1.4 : args*
+MatPow 1 0.1.4 : base exponent
+Inverse 1 0.1.4 : m exponent:MinusOne
+Transpose 1 0.1.4 : m
+Adjoint 1 0.1.4 : m
+Trace 1 0.1.4 : m
+Determinant 1 0.1.4 : m
+Permanent 1 0.1.4 : m
+DiagMatrix 1 0.1.4 : m
+DiagonalMatrix 1 0.1.4 : m
+DiagonalOf 1 0.1.4 : m
+BlockMatrix 1 0.1.4 : blocks:Explicit
+HadamardPower 1 0.1.4 : base exponent
+Identity 1 0.1.4 : n
+ZeroMatrix 1 0.1.4 : rows columns
+OneMatrix 1 0.1.4 : rows columns
+GenericIdentity 1 0.1.4 :
+GenericZeroMatrix 1 0.1.4 :
+MatrixUnit 1 0.1.4 : rows columns i j
+DotProduct 1 0.1.4 : a b
+FunctionMatrix 1 0.1.4 : rows columns f:Function2
+ElementwiseApplyFunction 1 0.1.4 : f:Function1 m
+MatrixSlice 1 0.1.4 : m rows:Slice columns:Slice
+MatrixSet 1 0.1.4 : rows columns entries

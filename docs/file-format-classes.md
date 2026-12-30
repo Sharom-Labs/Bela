@@ -1,14 +1,15 @@
 # The classes in files of `to_bytes`
 
 Part of [the file format](file-format.md): 259 classes, each with revision 1, all
-read since Bela 0.2.0. A class row in a file has one of these names.
+read since Bela 0.1.4. A class row in a file has one of these names.
 
 Conventions:
 
 - The arguments of a class node are listed in order. `*` means any number of them, also none unless stated.
 - **Enforced**, in files and by `to_bytes`: the number of arguments, and the kinds that are written with a class name
   (`Tuple` with its stated length and items, `TupleArg`, `Lambda`, `Str`, `Integer`, `Symbol`, `ExprCondPair`), `bool`
-  (`BooleanTrue` or `BooleanFalse`), and **symbol** (kinds 4 to 7). They mean exactly that class.
+  (`BooleanTrue` or `BooleanFalse`), and **symbol** (kinds 4 to 7). They mean exactly that class. A few classes have more
+  rules, [listed below](#rules-for-single-classes). A reader must enforce all of these.
 - **Not enforced:** expr (also where no kind is given), logic, set, matrix, and any. They say what the argument is meant
   to be, and every class argument of the file format is valid there. Bela builds sums of matrix expressions (`Sum(A**x, (x, 0,
   3))`), `exp(A)`, and `sin(Interval(0, 1))`, held, without complaint, and what it can build, a file must hold.
@@ -28,6 +29,38 @@ of its Python class, where the engine does not see it; `LaplaceTransform` and th
 another one; set ordinals, `SetExpr`, matrix factorizations, `PermutationMatrix`, and `MatrixPermute`, for a smaller
 first group; `HyperRep` classes, which are internal.
 
+### Rules for single classes
+
+Also enforced:
+
+| Class | Rule |
+|---|---|
+| `Integral`, `NonElementaryIntegral`, `Sum`, `Product`, `Derivative` | At least one variable |
+| `Order` | It may have no variable: `Order(1)` |
+| `Sum`, `Product` | Each index has a first and a last value |
+| `Limit` | The direction is a `Symbol` of kind 4, without facts, named `+`, `-`, or `+-` |
+| `Lambda` | No symbol occurs twice in the signature, at any depth, and no `Tuple` with items either. The signature may be empty |
+| `Subs` | The variables are all different, and there is one point for each |
+| `ImageSet` | One set for each item of the signature of f, so at least one if f has arguments |
+| `FunctionMatrix` | The signature of f has two items |
+| `RootSum`, `ElementwiseApplyFunction` | The signature of f has one item |
+| `KroneckerDelta` | The range, if there is one, is a `Tuple` of two items |
+| `bell` | The third argument, if there is one, is a `Tuple`, of any length |
+| `hyper` | Both lists are `TupleArg`s, of any length |
+| `meijerg` | Both lists are `TupleArg`s of exactly two `TupleArg`s, each of any length |
+| `ComplexRootOf` | The index is an `Integer` from 0, and below the degree. The degree of a sum is the highest of its terms, of a product the sum of its factors, of `Pow(b, n)` with an `Integer` n and b not a number the absolute value of n, of numbers and constants 0, and of anything else 1. This is the usual degree for a polynomial that is written out; whether the first argument is such a polynomial in one symbol is not checked† |
+| `Inverse` | The second argument is the `Integer` −1 |
+| `BlockMatrix` | The argument is an explicit matrix (kind 12, flavor 0 or 2). Its cells are not checked |
+| `Piecewise`, `MatAdd`, `MatMul`, `HadamardProduct`, `KroneckerProduct` | At least one argument |
+
+**Which root** a `ComplexRootOf` is: the real roots come first, in increasing order, and a root of multiplicity m has m
+numbers. Then come the other roots in pairs of conjugates, the one with the negative imaginary part first. The *pairs* have the order in which SymPy 1.14
+numbers them, which comes from its way to isolate the roots. It is often, but not always, that of the real parts. Bela keeps
+this numbering for this format forever. There is no short rule for it: another program may need Bela, SymPy, or a numeric check to
+find out which non-real root is meant, and should otherwise keep the polynomial and the index, and not guess.
+`crates/bela-serialization/tests/files/roots.txt` has examples: the coefficients, highest first, the index, the real
+part, and the imaginary part, with tabs between them.
+
 ### Elementary functions (48)
 
 `exp(x)`, `log(x) or log(x, b)`, `LambertW(x) or LambertW(x, k)`, `exp_polar(x)`, `sin(x)`, `cos(x)`, `tan(x)`, `cot(x)`, `sec(x)`, `csc(x)`, `sinc(x)`, `asin(x)`, `acos(x)`, `atan(x)`, `acot(x)`, `asec(x)`, `acsc(x)`, `atan2(y, x)`, `sinh(x)`, `cosh(x)`, `tanh(x)`, `coth(x)`, `sech(x)`, `csch(x)`, `asinh(x)`, `acosh(x)`, `atanh(x)`, `acoth(x)`, `asech(x)`, `acsch(x)`, `Abs(x)`, `sign(x)`, `re(x)`, `im(x)`, `arg(x)`, `conjugate(x)`, `transpose(x)`, `adjoint(x)`, `polar_lift(x)`, `periodic_argument(x, period)`, `principal_branch(x, period)`, `floor(x)`, `ceiling(x)`, `frac(x)`, `Mod(p, q)`, `Rem(p, q)`, `Max(*xs)`, `Min(*xs)`.
@@ -38,7 +71,7 @@ first group; `HyperRep` classes, which are internal.
 
 ### Special functions (79)
 
-`gamma(x)`, `loggamma(x)`, `digamma(x)`, `trigamma(x)`, `polygamma(n, x)`, `multigamma(x, p)`, `lowergamma(a, x)`, `uppergamma(a, x)`, `beta(x) or beta(x, y)`, `betainc(a, b, x1, x2)`, `betainc_regularized(a, b, x1, x2)`, `erf(x)`, `erfc(x)`, `erfi(x)`, `erf2(x, y)`, `erfinv(x)`, `erfcinv(x)`, `erf2inv(x, y)`, `Ei(x)`, `expint(nu, x)`, `li(x)`, `Li(x)`, `Si(x)`, `Ci(x)`, `Shi(x)`, `Chi(x)`, `fresnels(x)`, `fresnelc(x)`, `zeta(s) or zeta(s, a)`, `dirichlet_eta(s) or dirichlet_eta(s, a)`, `riemann_xi(s)`, `polylog(s, x)`, `lerchphi(x, s, a)`, `stieltjes(n) or stieltjes(n, a)`, `besselj(nu, x)`, `bessely(nu, x)`, `besseli(nu, x)`, `besselk(nu, x)`, `hankel1(nu, x)`, `hankel2(nu, x)`, `jn(nu, x)`, `yn(nu, x)`, `hn1(nu, x)`, `hn2(nu, x)`, `airyai(x)`, `airybi(x)`, `airyaiprime(x)`, `airybiprime(x)`, `marcumq(m, a, b)`, `elliptic_k(m)`, `elliptic_f(x, m)`, `elliptic_e(m) or elliptic_e(x, m)`, `elliptic_pi(n, m) or elliptic_pi(n, x, m)`, `mathieus(a, q, x)`, `mathieuc(a, q, x)`, `mathieusprime(a, q, x)`, `mathieucprime(a, q, x)`, `legendre(n, x)`, `assoc_legendre(n, m, x)`, `hermite(n, x)`, `hermite_prob(n, x)`, `laguerre(n, x)`, `assoc_laguerre(n, a, x)`, `chebyshevt(n, x)`, `chebyshevu(n, x)`, `chebyshevt_root(n, k)`, `chebyshevu_root(n, k)`, `gegenbauer(n, a, x)`, `jacobi(n, a, b, x)`, `Ynm(n, m, theta, phi)`, `Znm(n, m, theta, phi)`, `DiracDelta(x) or DiracDelta(x, k)`, `Heaviside(x, h0)`, `SingularityFunction(x, a, n)`, `KroneckerDelta(i, j) or KroneckerDelta(i, j, range: Tuple)`, `LeviCivita(*indices)`, `hyper(ap: TupleArg, bq: TupleArg, x)`, `meijerg(as: TupleArg, bs: TupleArg, x)`, `appellf1(a, b1, b2, c, x, y)`.
+`gamma(x)`, `loggamma(x)`, `digamma(x)`, `trigamma(x)`, `polygamma(n, x)`, `multigamma(x, p)`, `lowergamma(a, x)`, `uppergamma(a, x)`, `beta(x) or beta(x, y)`, `betainc(a, b, x1, x2)`, `betainc_regularized(a, b, x1, x2)`, `erf(x)`, `erfc(x)`, `erfi(x)`, `erf2(x, y)`, `erfinv(x)`, `erfcinv(x)`, `erf2inv(x, y)`, `Ei(x)`, `expint(nu, x)`, `li(x)`, `Li(x)`, `Si(x)`, `Ci(x)`, `Shi(x)`, `Chi(x)`, `fresnels(x)`, `fresnelc(x)`, `zeta(s) or zeta(s, a)`, `dirichlet_eta(s) or dirichlet_eta(s, a)`, `riemann_xi(s)`, `polylog(s, x)`, `lerchphi(x, s, a)`, `stieltjes(n) or stieltjes(n, a)`, `besselj(nu, x)`, `bessely(nu, x)`, `besseli(nu, x)`, `besselk(nu, x)`, `hankel1(nu, x)`, `hankel2(nu, x)`, `jn(nu, x)`, `yn(nu, x)`, `hn1(nu, x)`, `hn2(nu, x)`, `airyai(x)`, `airybi(x)`, `airyaiprime(x)`, `airybiprime(x)`, `marcumq(m, a, b)`, `elliptic_k(m)`, `elliptic_f(x, m)`, `elliptic_e(m) or elliptic_e(x, m)`, `elliptic_pi(n, m) or elliptic_pi(n, x, m)`, `mathieus(a, q, x)`, `mathieuc(a, q, x)`, `mathieusprime(a, q, x)`, `mathieucprime(a, q, x)`, `legendre(n, x)`, `assoc_legendre(n, m, x)`, `hermite(n, x)`, `hermite_prob(n, x)`, `laguerre(n, x)`, `assoc_laguerre(n, a, x)`, `chebyshevt(n, x)`, `chebyshevu(n, x)`, `chebyshevt_root(n, k)`, `chebyshevu_root(n, k)`, `gegenbauer(n, a, x)`, `jacobi(n, a, b, x)`, `Ynm(n, m, theta, phi)`, `Znm(n, m, theta, phi)`, `DiracDelta(x) or DiracDelta(x, k)`, `Heaviside(x, h0)`, `SingularityFunction(x, a, n)`, `KroneckerDelta(i, j) or KroneckerDelta(i, j, range: Tuple(first, last))`, `LeviCivita(*indices)`, `hyper(ap: TupleArg, bq: TupleArg, x)`, `meijerg(as: TupleArg(TupleArg, TupleArg), bs: TupleArg(TupleArg, TupleArg), x)`, `appellf1(a, b1, b2, c, x, y)`.
 
 ### Constants (no arguments) (13)
 
@@ -60,7 +93,7 @@ first group; `HyperRep` classes, which are internal.
 | `Subs` | e: expr, variables: Tuple of one or more different symbols, points: Tuple of as many expr. [What `e` may hold](file-format.md#what-a-subs-may-hold) |
 | `Integral` | integrand: expr, then per variable, innermost first, Tuple(x), Tuple(x, upper), or Tuple(x, lower, upper) |
 | `NonElementaryIntegral` | as `Integral`, known to have no elementary antiderivative |
-| `Sum` | term: expr, then per index, innermost first, Tuple(i, first, last), Tuple(i), or Tuple(i, last) |
+| `Sum` | term: expr, then per index, innermost first, Tuple(i, first, last) |
 | `Product` | as `Sum` |
 | `Limit` | e: expr, x: expr, x0: expr, direction: Symbol `+`, `-`, or `+-` |
 | `Order` | e: expr, then per variable Tuple(x: symbol, point: expr) |
@@ -69,7 +102,7 @@ first group; `HyperRep` classes, which are internal.
 | `Piecewise` | *pieces: ExprCondPair; the first piece whose condition is true holds |
 | `ExprCondPair` | value: expr, condition: logic |
 | `AccumulationBounds` | min: expr, max: expr |
-| `ComplexRootOf` | polynomial: expr in one symbol, index: Integer from 0. Real roots come first, increasing; then the complex ones in the order of Bela 0.1 |
+| `ComplexRootOf` | polynomial: expr in one symbol, index: Integer from 0. [Which root](#rules-for-single-classes) |
 | `RootSum` | polynomial: expr, f: Lambda, x: symbol. The sum of f over the roots of the polynomial in x |
 
 ### Containers (2)

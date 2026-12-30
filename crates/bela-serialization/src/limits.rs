@@ -17,6 +17,13 @@ const CELLS: u64 = 1 << 24;
 /// file whose classes look at their whole content (see [`Budget::walk`]).
 const WALKED: u64 = 1 << 22;
 
+/// The most nodes of tuples and frozensets in keys and set elements, written
+/// out: Python looks at a shared part once for each time that it occurs.
+const KEYS: u64 = 1 << 22;
+
+/// The most rows, and the most columns, of a matrix without cells.
+pub(crate) const SIDE: u64 = 1 << 24;
+
 /// How deep polynomial rings and fraction fields may be nested.
 pub(crate) const DOMAINS: usize = 8;
 
@@ -36,6 +43,39 @@ pub(crate) fn check_containers(depth: usize) -> Result<()> {
     Ok(())
 }
 
+/// The containers of a value.
+#[derive(Clone, Copy)]
+pub(crate) struct Nesting {
+    /// How many are inside each other.
+    pub depth: usize,
+    /// The nodes when they are written out as a tree.
+    pub size: u64,
+}
+
+impl Nesting {
+    pub const NONE: Self = Nesting { depth: 0, size: 1 };
+    /// An empty container.
+    pub const CONTAINER: Self = Nesting { depth: 1, size: 1 };
+
+    /// A container with one more part.
+    pub fn with(self, part: Nesting) -> Self {
+        Nesting {
+            depth: self.depth.max(part.depth + 1),
+            size: self.size.saturating_add(part.size),
+        }
+    }
+}
+
+/// Whether a matrix may have so many rows or columns.
+pub(crate) fn check_side(n: u64) -> Result<()> {
+    if n > SIDE {
+        return Err(Error::Limit(format!(
+            "a file cannot hold a matrix with more than {SIDE} rows or columns"
+        )));
+    }
+    Ok(())
+}
+
 /// How many different nodes may share a slot of a hash table.
 pub(crate) const PER_SLOT: usize = 1000;
 
@@ -47,6 +87,7 @@ pub(crate) const REDUCED_BITS: u64 = 8 * 4096;
 pub(crate) struct Budget {
     cells: u64,
     walked: u64,
+    keys: u64,
 }
 
 impl Budget {
@@ -54,17 +95,31 @@ impl Budget {
         Budget {
             cells: CELLS,
             walked: WALKED,
+            keys: KEYS,
         }
     }
 
     #[cfg(test)]
     pub fn of(cells: u64, walked: u64) -> Self {
-        Budget { cells, walked }
+        Budget {
+            cells,
+            walked,
+            keys: KEYS,
+        }
     }
 
     pub fn cells(&mut self, n: u64) -> Result<()> {
         take(&mut self.cells, n, || {
             format!("more than {CELLS} cells of sparse matrices and polynomials")
+        })
+    }
+
+    /// Pay for a key or an element of a set.
+    pub fn key(&mut self, written_out: u64) -> Result<()> {
+        // What is not a container takes no longer than its bytes.
+        let n = if written_out > 1 { written_out } else { 0 };
+        take(&mut self.keys, n, || {
+            "keys or elements of sets with so many nested tuples".into()
         })
     }
 

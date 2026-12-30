@@ -46,6 +46,18 @@ fn nesting(mut dom: &Dom) -> usize {
     n
 }
 
+/// Whether the format says which of the equal fractions of polynomials over
+/// this domain is the reduced one.
+fn has_normal_fractions(ground: &Dom) -> bool {
+    matches!(ground, Dom::ZZ | Dom::QQ | Dom::ZZ_I | Dom::QQ_I)
+}
+
+fn too_many_domains() -> Error {
+    Error::Limit(format!(
+        "a file cannot hold more than {DOMAINS} nested polynomial domains"
+    ))
+}
+
 pub(crate) fn write_domain(out: &mut Output, dom: &Dom, refer: &mut Refer) -> Result<()> {
     let unsupported = |what: &str| Err(Error::Unsupported(format!("cannot store {what} yet")));
     match dom {
@@ -72,10 +84,11 @@ pub(crate) fn write_domain(out: &mut Output, dom: &Dom, refer: &mut Refer) -> Re
             if !ring.dom.is_exact() {
                 return unsupported("a polynomial ring over floating-point numbers");
             }
+            if matches!(dom, Dom::Frac(_)) && !has_normal_fractions(&ring.dom) {
+                return unsupported("a fraction field over anything but ZZ, QQ, ZZ_I, and QQ_I");
+            }
             if nesting(dom) > DOMAINS {
-                return Err(Error::Limit(format!(
-                    "a file cannot hold more than {DOMAINS} nested polynomial domains"
-                )));
+                return Err(too_many_domains());
             }
             let Some((order, _)) = ORDERS.iter().find(|(_, o)| *o == ring.order) else {
                 return unsupported("a polynomial ring with this order of monomials");
@@ -179,11 +192,11 @@ pub(crate) fn read_domain(input: &mut Input, defined: &dyn Defined) -> Result<Op
         }
         d @ (9 | 10) => {
             let ground = defined.domain(input.uint()?)?;
-            if !ground.is_exact() {
+            if !ground.is_exact() || d == 10 && !has_normal_fractions(&ground) {
                 return Ok(None);
             }
             if nesting(&ground) >= DOMAINS {
-                return Err(Error::damaged("polynomial domains are nested too deeply"));
+                return Err(too_many_domains());
             }
             let order = input.string()?;
             let Some(&(_, order)) = ORDERS.iter().find(|(name, _)| *name == order) else {

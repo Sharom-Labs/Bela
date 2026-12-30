@@ -70,8 +70,8 @@ pub(crate) fn write_facts(out: &mut Output, facts: &[(Fact, bool)], own: &[(Box<
     }
 }
 
-/// `own` allows facts of the user's own.
-pub(crate) fn read_facts(input: &mut Input, own: bool) -> Result<Given> {
+/// `own` allows facts of the user's own. `needs` is what the file needs.
+pub(crate) fn read_facts(input: &mut Input, own: bool, needs: [u64; 3]) -> Result<Given> {
     let mut given = Given::default();
     for _ in 0..input.count(1)? {
         let code = input.uint()?;
@@ -84,10 +84,14 @@ pub(crate) fn read_facts(input: &mut Input, own: bool) -> Result<Given> {
             given.own.push((name.into(), value));
             continue;
         }
+        if number == OWN || !given.own.is_empty() {
+            return Err(Error::damaged("an assumption is out of place"));
+        }
         let fact = usize::try_from(number).ok().and_then(|i| FACTS.get(i));
-        let Some(fact) = fact.filter(|_| given.own.is_empty()) else {
-            return Err(Error::damaged("an assumption is unknown or out of place"));
-        };
+        let fact = fact.ok_or_else(|| Error::TooNew {
+            needs,
+            what: "an assumption that this release lacks".into(),
+        })?;
         if given.facts.iter().any(|(f, _)| f == fact) {
             return Err(Error::damaged("an assumption is repeated"));
         }

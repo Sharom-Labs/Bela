@@ -10,8 +10,21 @@ use crate::error::{Error, Result};
 use crate::limits::REDUCED_BITS;
 use crate::primitives::{Input, Output};
 
-/// The largest precision of a floating-point number, in bits.
-const PRECISION: u64 = u32::MAX as u64;
+/// The largest precision of a floating-point number, in bits: about a
+/// million digits.
+const PRECISION: u64 = 1 << 22;
+
+/// The most bits of the exponent of a floating-point number.
+const EXPONENT: u64 = 1 << 16;
+
+fn check_exponent(e: &BigInt) -> Result<()> {
+    if e.bits() > EXPONENT {
+        return Err(Error::Limit(
+            "a file cannot hold a Float with such a large exponent".into(),
+        ));
+    }
+    Ok(())
+}
 
 pub(crate) fn write_fraction(out: &mut Output, q: &BigRational) {
     out.integer(q.numer());
@@ -47,7 +60,10 @@ pub(crate) fn write_precision(out: &mut Output, precision: i64) -> Result<()> {
 pub(crate) fn read_precision(input: &mut Input) -> Result<i64> {
     match input.uint()? {
         bits @ 1..=PRECISION => Ok(bits as i64),
-        _ => Err(Error::damaged("a precision is out of range")),
+        0 => Err(Error::damaged("a precision is 0")),
+        bits => Err(Error::Limit(format!(
+            "a file cannot hold a precision of {bits} bits"
+        ))),
     }
 }
 
@@ -65,6 +81,7 @@ pub(crate) fn write_binary(out: &mut Output, x: &Mpf, precision: i64) -> Result<
             "a file cannot hold a Float with more digits than its precision".into(),
         ));
     }
+    check_exponent(&exponent)?;
     out.integer(&if x.sign == 1 { -mantissa } else { mantissa });
     out.integer(&exponent);
     Ok(())
@@ -79,6 +96,7 @@ pub(crate) fn read_binary(input: &mut Input, precision: i64) -> Result<Mpf> {
             Err(Error::damaged("a zero has an exponent"))
         };
     }
+    check_exponent(&e)?;
     let bits = m.bits() as i64;
     if m.is_even() || bits > precision {
         return Err(Error::damaged("a binary number is not in its only form"));

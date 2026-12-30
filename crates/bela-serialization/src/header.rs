@@ -14,7 +14,7 @@ const VERSION: u32 = 1;
 const CHECKSUM: usize = 4;
 
 /// The first release that reads files at all.
-const FIRST: [u64; 3] = [0, 2, 0];
+const FIRST: [u64; 3] = [0, 1, 4];
 
 /// A whole file: `end` is the values.
 pub(crate) fn assemble<'a>(
@@ -59,23 +59,33 @@ pub(crate) struct Header<'a> {
 }
 
 pub(crate) fn read(file: &[u8]) -> Result<Header<'_>> {
-    let mut input = Input::new(file);
-    if file.len() < MAGIC.len() || input.take(MAGIC.len())? != MAGIC {
+    if !file.starts_with(MAGIC) {
         return Err(Error::NotAFile);
     }
-    let tag = input.take(TAG.len())?;
-    let version = input.take(4)?;
-    let version = u32::from_le_bytes([version[0], version[1], version[2], version[3]]);
-    if tag != TAG || version != VERSION {
-        return Err(Error::Version(version));
-    }
-    let content = input.take(input.left().checked_sub(CHECKSUM).ok_or(Error::EndsEarly)?)?;
-    let (before, checksum) = file.split_at(file.len() - CHECKSUM);
+    let end = file.len().checked_sub(CHECKSUM).ok_or(Error::EndsEarly)?;
+    let (before, checksum) = file.split_at(end);
+    // First, so that damage never looks like a later version. Every version
+    // has this checksum, and everything up to `needs`, at the same place.
     if checksum != crc32(before).to_le_bytes() {
         return Err(Error::damaged("checksum mismatch"));
     }
-    let mut input = Input::new(content);
+    let mut input = Input::new(before);
+    input.take(MAGIC.len())?;
+    if input.take(TAG.len())? != TAG {
+        return Err(Error::Content);
+    }
+    let version = input.take(4)?;
+    let version = u32::from_le_bytes([version[0], version[1], version[2], version[3]]);
     let needs = [input.uint()?, input.uint()?, input.uint()?];
+    if version == 0 {
+        return Err(Error::damaged("it has version 0"));
+    }
+    if version != VERSION {
+        return Err(Error::TooNew {
+            needs,
+            what: format!("version {version} of the format"),
+        });
+    }
     let mut rows = Vec::new();
     for _ in 0..input.count(3)? {
         rows.push(row(&mut input, needs)?);
@@ -90,6 +100,11 @@ pub(crate) fn read(file: &[u8]) -> Result<Header<'_>> {
     })
 }
 
+/// A name of the file, safe to show.
+fn short(name: &str) -> String {
+    name.escape_debug().take(100).collect()
+}
+
 fn row(input: &mut Input, needs: [u64; 3]) -> Result<Row> {
     let (name, revision, order) = (input.string()?, input.uint()?, input.flag()?);
     if revision == 0 {
@@ -97,7 +112,7 @@ fn row(input: &mut Input, needs: [u64; 3]) -> Result<Row> {
     }
     let class = catalogue::of_name(name, revision).ok_or_else(|| Error::TooNew {
         needs,
-        what: name.escape_debug().take(100).collect(),
+        what: format!("the class {} with revision {revision}", short(name)),
     })?;
     if order && !matches!(CLASSES[class].head, Head::Add | Head::Mul) {
         return Err(Error::damaged("a class has an order that it cannot have"));
@@ -125,7 +140,7 @@ pub(crate) fn skip_extras(input: &mut Input, needs: [u64; 3]) -> Result<()> {
         if must_understand {
             return Err(Error::TooNew {
                 needs,
-                what: name.escape_debug().take(100).collect(),
+                what: format!("a part named {}", short(name)),
             });
         }
         names.push(name);

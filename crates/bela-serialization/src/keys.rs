@@ -13,6 +13,8 @@ use crate::value::Value;
 #[derive(PartialEq, Eq, Hash)]
 enum Key {
     Number(BigInt),
+    /// Python would keep several, but nothing tells them apart in a file.
+    NaN,
     Str(std::sync::Arc<str>),
     Expr(Expr),
     /// Compared by its number in the file only.
@@ -25,6 +27,8 @@ fn key(value: &Value, number: u64) -> Key {
         BigInt::from_f64(x).filter(|_| x.fract() == 0.0)
     };
     match value {
+        Value::Float(x) if f64::from_bits(*x).is_nan() => Key::NaN,
+        Value::Complex(re, im) if [re, im].iter().any(|x| f64::from_bits(**x).is_nan()) => Key::NaN,
         Value::Bool(b) => Key::Number(u8::from(*b).into()),
         Value::Int(n) => Key::Number(n.clone()),
         Value::Float(x) => integral(*x).map_or(Key::Node(number), Key::Number),
@@ -45,7 +49,13 @@ pub(crate) fn check_different<'a>(keys: impl IntoIterator<Item = (&'a Value, u64
     let mut seen = HashSet::new();
     let mut numbers = HashSet::new();
     for (value, number) in keys {
-        if !seen.insert(key(value, number)) || !numbers.insert(number) {
+        let key = key(value, number);
+        if key == Key::NaN && seen.contains(&key) {
+            return Err(Error::Limit(
+                "a file cannot hold a set or dict with several NaNs".into(),
+            ));
+        }
+        if !seen.insert(key) || !numbers.insert(number) {
             return Err(Error::Limit(
                 "a file cannot hold a set or dict with two equal elements or keys".into(),
             ));

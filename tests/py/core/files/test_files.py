@@ -12,7 +12,7 @@ import pytest
 import sympy_bela.sympy as s
 from sympy_bela import from_bytes, to_bytes
 
-from file_examples import DUMMIES, EXAMPLES, ROWS, class_names, describe
+from file_examples import DUMMIES, EXAMPLES, ROOTS, ROWS, class_names, describe
 
 x, y, z, n = s.symbols("x y z n")
 f, g, h = s.symbols("f g h", cls=s.Function)
@@ -42,10 +42,10 @@ def test_every_class_has_an_example():
     assert sorted(set(ROWS) - names) == []
 
 
-RELEASES = HERE.parents[2] / "crates/bela-serialization/tests/files/releases"
+STORED = HERE.parents[2] / "crates/bela-serialization/tests/files"
 
 
-@pytest.mark.parametrize("path", sorted(RELEASES.glob("*.txt")), ids=lambda p: p.stem)
+@pytest.mark.parametrize("path", sorted(STORED.glob("releases/*.txt")), ids=lambda p: p.stem)
 def test_files_of_every_release_are_read(path):
     """These files are never changed. A failure means that somebody's files
     can't be read any more, or mean something else."""
@@ -57,6 +57,37 @@ def test_files_of_every_release_are_read(path):
         if describe(from_bytes(bytes.fromhex(file))) != text:
             wrong.append(name)
     assert wrong == []
+
+
+@pytest.mark.parametrize("path", sorted(STORED.glob("releases/*.txt")), ids=lambda p: p.stem)
+def test_the_roots_of_polynomials_keep_their_numbers(path):
+    files = dict(line.split("\t")[:2] for line in path.read_text().splitlines())
+    for coefficients, values in ROOTS.items():
+        roots = from_bytes(bytes.fromhex(files[f"roots of {coefficients}"])).args
+        assert [r.args[1] for r in roots] == list(range(len(values)))
+        numbers = [complex(r.evalf(20)) for r in roots]
+        assert numbers == pytest.approx(values, abs=1e-12), coefficients
+
+
+def test_files_made_by_hand_are_read():
+    wrong = []
+    for line in (STORED / "valid.txt").read_text().splitlines():
+        name, file, text = line.split("\t")
+        # `from_bytes` returns single values only.
+        if text.startswith("named("):
+            with pytest.raises(ValueError, match="named"):
+                from_bytes(bytes.fromhex(file))
+        elif describe(from_bytes(bytes.fromhex(file))) != text:
+            wrong.append(name)
+    assert wrong == []
+
+
+def test_invalid_files_are_value_errors():
+    for line in (STORED / "invalid.txt").read_text().splitlines():
+        name, file, _ = line.split("\t")
+        with pytest.raises(ValueError):
+            from_bytes(bytes.fromhex(file))
+            pytest.fail(name)
 
 
 SCRIPT = """

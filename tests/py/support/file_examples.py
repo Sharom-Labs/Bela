@@ -4,12 +4,12 @@ every class that files can hold, many of them held or with unusual details.
 Any process that imports this makes the same values, but for the dummies.
 """
 
+import json
 import re
 from pathlib import Path
 
 import sympy_bela.sympy as s
 from sympy_bela.sympy import FiniteSet, Function, Integer, Interval, Lambda, S, Symbol, Tuple
-from sympy_bela.sympy.core.function import AppliedUndef, UndefinedFunction
 from sympy_bela.sympy.core.symbol import Str
 from sympy_bela.sympy.functions.combinatorial.numbers import udivisor_sigma
 from sympy_bela.sympy.functions.special.bessel import marcumq
@@ -17,8 +17,10 @@ from sympy_bela.sympy.integrals.risch import NonElementaryIntegral
 from sympy_bela.sympy.logic.boolalg import Xnor
 from sympy_bela.sympy.matrices import expressions as me
 from sympy_bela.sympy.matrices.expressions import special as special_matrices
-from sympy_bela.sympy.polys.domains import ZZ
-from sympy_bela.sympy.polys.orderings import grlex
+from sympy_bela.sympy.polys.domains import GF, QQ, QQ_I, ZZ, ZZ_I, ComplexField, RealField
+from sympy_bela.sympy.polys.orderings import grevlex, grlex
+
+from file_text import LISTED, describe
 
 ROOT = Path(__file__).resolve().parents[3]
 ROWS = {}
@@ -35,6 +37,7 @@ d = s.Dummy("t")
 A, B = s.MatrixSymbol("A", 3, 3), s.MatrixSymbol("B", 3, 3)
 M = s.Matrix([[1, x], [x, 2]])
 SHARED = [1]
+BIG = s.Integer(2) ** 10800
 
 
 def functions():
@@ -51,8 +54,35 @@ def functions():
             yield f"{name} of {len(shape)}", cls(*s.symbols("x y z a b c")[: len(shape)], evaluate=False)
 
 
+def nested_subs(n):
+    """Each has the variable of the next one in it."""
+    e, v = f(x), s.symbols("v:9")
+    for i in range(n):
+        e = s.Subs(s.Derivative(f(e, v[i]), v[i]), v[i], f(v[i + 1]))
+    return e
+
+
+# The numbering of the roots of a polynomial is part of the format: its
+# coefficients, highest first, and each root as SymPy 1.14 numbers and computes
+# it. With conjugate pairs, equal real parts, and orders that are not those of
+# the real parts.
+ROOTS = {}
+for line in (ROOT / "crates/bela-serialization/tests/files/roots.txt").read_text().splitlines():
+    coefficients, _, real, imaginary = line.split("\t")
+    ROOTS.setdefault(coefficients, []).append(complex(float(real), float(imaginary)))
+
+
+def roots():
+    for coefficients, values in ROOTS.items():
+        polynomial = s.Poly(json.loads(coefficients), x).as_expr()
+        yield f"roots of {coefficients}", Tuple(
+            *(s.CRootOf(polynomial, i, radicals=False) for i in range(len(values)))
+        )
+
+
 EXAMPLES = {
     **dict(functions()),
+    **dict(roots()),
     # Numbers and symbols
     "zero": S.Zero,
     "negative big": -(S(7) ** 300),
@@ -61,6 +91,10 @@ EXAMPLES = {
     "Float 0": s.Float(0),
     "Float -2.5": s.Float(-2.5),
     "false facts": Symbol("q", real=False, zero=False),
+    "every fact true": Tuple(*(Symbol(f"t{i}", **{name: True}) for i, name in enumerate(sorted(LISTED)))),
+    "every fact false": Tuple(*(Symbol(f"f{i}", **{name: False}) for i, name in enumerate(sorted(LISTED)))),
+    "facts in another order": Tuple(Symbol("a", zero=False, real=True), Symbol("b", real=True, zero=False)),
+    "explicitly commutative": Tuple(x, Symbol("x", commutative=True)),
     "own fact": Symbol("i", below_fermi=True, real=True),
     "equal symbols": Tuple(Symbol("p", complex=True), Symbol("p", complex=True, finite=True)),
     "names": Tuple(Symbol("α\u0301 \x00"), Symbol(""), s.Dummy("a", dummy_index=-3)),
@@ -94,6 +128,20 @@ EXAMPLES = {
     "derivative": f(x, y).diff(x, 2, y),
     "derivative at a point": s.Subs(f(x), x, 0),
     "derivative of a composition": f(g(x)).diff(x, 3),
+    # Close to the most that a `Subs` may evaluate to: no release refuses them.
+    "large Subs": Tuple(
+        s.Subs((x + y + z) ** 350, x, 0),
+        s.Subs(f(x) * x**4000, x, y),
+        s.Subs((BIG + 1) * x + (BIG - 1) * y, x, z),
+        s.Subs(f(x), x, (BIG + 1) * y + (BIG - 1) * z),
+        s.Subs(s.zeta(7 * x + 1), x, y),
+        s.Subs(s.besselj(127, x), x, y),
+        s.Subs(f(x), x, y * s.gamma(s.Rational(15, 3) / 2)),
+        s.Subs(s.sin(x + s.Float(1, precision=4096)), x, y),
+        s.Subs(s.Min(*(x + y * a for a in s.symbols("a:60"))), x, y),
+    ),
+    "Subs of many variables": s.Subs(f(*s.symbols("v:100")), s.symbols("v:100"), [f(i) for i in range(100)]),
+    "nested Subs": nested_subs(8),
     "integrals": Tuple(
         s.Integral(s.exp(-(x**2)), (x, -s.oo, s.oo)),
         s.Integral(x * y, (x, 0, y), (y, 0, 1)),
@@ -193,6 +241,28 @@ EXAMPLES = {
         s.Poly(x * s.sin(y) + 1, x),
         s.PurePoly(x**2 + 1, x),
     ),
+    "domains": (
+        s.Poly(x**2 + 2 * s.I * x - 3, x, domain="ZZ_I"),
+        s.Poly(x / 3 + 1, x, domain=RealField(100)),
+        s.Poly(x / 3 + 1, x, domain=ComplexField(100)),
+        s.Poly(x**2 + x + 1, x, modulus=2),
+        s.Poly(3 * x**2 + 2 * x + 1, x, modulus=4),
+        s.Poly(3 * x**2 + 2 * x + 1, x, modulus=4, symmetric=False),
+    ),
+    "polynomial rings": (
+        s.Poly(x * (y / 2 + z**2), x, domain=QQ.poly_ring(y, z, order=grevlex)),
+        s.Poly(x * (y + s.I), x, domain=ZZ_I[y]),
+        s.Poly(x * y / 3 + s.I, x, domain=QQ_I[y]),
+        s.Poly(x * y + 4, x, domain=GF(5)[y]),
+        s.Poly(x * y + 4, x, domain=GF(5, symmetric=False)[y]),
+    ),
+    "fraction fields": (
+        s.Poly(x * (y + z**2) / (y * z + 2), x, domain=ZZ.frac_field(y, z, order=grlex)),
+        s.Poly(x / (1 - 2 * y), x, domain=QQ.frac_field(y)),
+        s.Poly(x / (s.I * y + 1), x, domain=ZZ_I.frac_field(y)),
+        s.Poly(x / (s.I * y / 2 + 1), x, domain=QQ_I.frac_field(y)),
+        s.Poly(x * z / y, x, domain=ZZ.frac_field(y)[z]),
+    ),
     # Python
     "numbers apart": [None, 1, True, 1.0, Integer(1), s.Float(1), 0.0, -0.0, False, 0],
     "floats": [float("inf"), 1e-320, 1 + 2j, complex(0.0, -0.0)],
@@ -241,89 +311,6 @@ def class_names(data):
         uint()
         uint()
     return names
-
-
-def describe(value):
-    """The value written out: classes, assumptions as given, and arguments in
-    their order, all of which `srepr` can hide. A list, dict, set, or mutable
-    matrix that occurs twice is `#1=[...]` first and `#1` after that."""
-    count, numbers, shown = {}, {}, set()
-
-    def parts(o):
-        if isinstance(o, dict):
-            return [part for item in o.items() for part in item]
-        return list(o) if isinstance(o, (list, tuple, set, frozenset)) else []
-
-    def look(o):
-        if isinstance(o, (list, dict, set, frozenset, s.MatrixBase)):
-            count[id(o)] = count.get(id(o), 0) + 1
-            if count[id(o)] > 1:
-                return
-        for part in parts(o):
-            look(part)
-
-    def facts(o):
-        given = getattr(o, "_assumptions_orig", {})
-        return "".join(f", {name}={value}" for name, value in given.items())
-
-    def several(items):
-        return ", ".join(map(show, items))
-
-    def function(o):
-        # What pickling keeps: the assumptions as given, and nargs.
-        import copyreg
-
-        given = dict(copyreg.dispatch_table[type(o)](o)[1][1])
-        return f"Function({o.__name__!r}" + "".join(f", {k}={v}" for k, v in given.items()) + ")"
-
-    def show(o):
-        if count.get(id(o), 0) < 2 or not isinstance(o, (list, dict, set, frozenset, s.MatrixBase)):
-            return content(o)
-        number = numbers.setdefault(id(o), len(numbers) + 1)
-        if number in shown:
-            return f"#{number}"
-        shown.add(number)
-        return f"#{number}={content(o)}"
-
-    def content(o):
-        kind = type(o).__name__
-        if type(o) in (type(None), bool, int, float, complex, str):
-            return repr(o)
-        if type(o) in (list, tuple):
-            return f"{kind}({several(o)})"
-        if type(o) in (set, frozenset):
-            return f"{kind}({', '.join(sorted(map(show, o)))})"
-        if type(o) is dict:
-            return "dict(" + ", ".join(f"{show(a)}: {show(b)}" for a, b in o.items()) + ")"
-        if isinstance(o, (s.Integer, s.Rational)):
-            return f"Integer({o.p})" if o.q == 1 else f"Rational({o.p}, {o.q})"
-        if isinstance(o, s.Float):
-            sign, mantissa, exponent, _ = o._mpf_
-            return f"Float({-mantissa if sign else mantissa} * 2**{exponent}, precision={o._prec})"
-        if isinstance(o, s.Wild):
-            return f"Wild({o.name!r}{facts(o)}, exclude=({several(o.exclude)}))"
-        if isinstance(o, s.WildFunction):
-            return f"WildFunction({o.name!r}, nargs={o.nargs})"
-        if isinstance(o, s.Dummy):
-            return f"Dummy({o.name!r}, {o.dummy_index}{facts(o)})"
-        if isinstance(o, s.Symbol):
-            return f"Symbol({o.name!r}{facts(o)})"
-        if isinstance(o, Str):
-            return f"Str({o.name!r})"
-        if isinstance(o, s.Poly):
-            terms = ", ".join(f"{powers}: {show(c)}" for powers, c in o.terms())
-            return f"{kind}({several(o.gens)}, domain={o.domain!r}, terms={{{terms}}})"
-        if isinstance(o, s.MatrixBase):
-            cells = (o[i, j] for i in range(o.rows) for j in range(o.cols))
-            return f"{kind}({o.rows}, {o.cols}, [{several(cells)}])"
-        if isinstance(o, UndefinedFunction):
-            return function(o)
-        if isinstance(o, AppliedUndef):
-            return f"{function(o.func)}({several(o.args)})"
-        return f"{kind}({several(o.args)})"
-
-    look(value)
-    return show(value)
 
 
 if __name__ == "__main__":

@@ -14,7 +14,7 @@ use crate::encode::{CLASS, Item, Sink, charge_cells, encode};
 use crate::error::{Error, Result};
 use crate::header;
 use crate::keys::check_different;
-use crate::limits::{Budget, Hashes, charge_interning, check_containers};
+use crate::limits::{Budget, Hashes, Nesting, charge_interning, check_containers};
 use crate::polynomials::generator_cost;
 use crate::primitives::Output;
 use crate::renaming::Costs;
@@ -54,7 +54,7 @@ pub(crate) fn write_within(values: &Values, budget: Budget) -> Result<Vec<u8>> {
         .map(|&(class, order)| (&CLASSES[class], order));
     Ok(header::assemble(
         rows,
-        writer.depths.len(),
+        writer.nesting.len(),
         &writer.nodes.0,
         &end.0,
     ))
@@ -232,8 +232,8 @@ impl<R> Sink for Finished<'_, R> {
 
 struct Writer {
     nodes: Output,
-    /// How many containers are inside each other, for each node.
-    depths: Vec<usize>,
+    /// For each node.
+    nesting: Vec<Nesting>,
     numbers: Memo<u64>,
     /// Nodes that may stand for every object with the same content.
     contents: HashMap<Vec<u8>, u64>,
@@ -249,7 +249,7 @@ impl Writer {
     fn new(budget: Budget) -> Self {
         Writer {
             nodes: Output::default(),
-            depths: Vec::new(),
+            nesting: Vec::new(),
             numbers: Memo(HashMap::new()),
             contents: HashMap::new(),
             fingerprints: Memo(HashMap::new()),
@@ -265,7 +265,7 @@ impl Writer {
     fn add(&mut self, value: &Value, name: &str) -> Result<u64> {
         let Writer {
             nodes,
-            depths,
+            nesting,
             numbers,
             contents,
             fingerprints,
@@ -303,15 +303,16 @@ impl Writer {
                 if !mutable && let Some(number) = contents.get(&out.0) {
                     return Ok(*number);
                 }
-                let depth = depth(item, done, depths);
-                check_containers(depth)?;
+                let inside = nesting_of(item, done, nesting);
+                check_containers(inside.depth)?;
+                check_keys(item, done, nesting, budget)?;
                 check_node(item, children, done, budget, renamed)?;
                 if let Item::Value(Value::Expr(e)) = item {
                     expressions.push(e.clone());
                 }
                 nodes.0.extend_from_slice(&out.0);
-                let number = depths.len() as u64;
-                depths.push(depth);
+                let number = nesting.len() as u64;
+                nesting.push(inside);
                 if !mutable {
                     contents.insert(out.0, number);
                 }
@@ -322,19 +323,31 @@ impl Writer {
 
     /// The reader's check of the hashes, which needs the number of nodes.
     fn check_expressions(&self) -> Result<()> {
-        let mut hashes = Hashes::new(self.depths.len());
+        let mut hashes = Hashes::new(self.nesting.len());
         self.expressions.iter().try_for_each(|e| hashes.add(e))
     }
 }
 
-fn depth(item: &Item, done: &[u64], depths: &[usize]) -> usize {
-    let deepest = || done.iter().map(|n| depths[*n as usize]).max().unwrap_or(0);
+fn nesting_of(item: &Item, done: &[u64], nesting: &[Nesting]) -> Nesting {
     match item {
         Item::Value(
             Value::Tuple(_) | Value::List(_) | Value::Dict(_) | Value::Set(_) | Value::FrozenSet(_),
-        ) => deepest() + 1,
-        _ => 0,
+        ) => done
+            .iter()
+            .fold(Nesting::CONTAINER, |all, n| all.with(nesting[*n as usize])),
+        _ => Nesting::NONE,
     }
+}
+
+/// What the keys of a dict and the elements of a set cost to hash.
+fn check_keys(item: &Item, done: &[u64], nesting: &[Nesting], budget: &mut Budget) -> Result<()> {
+    let step = match item {
+        // Keys and values take turns.
+        Item::Value(Value::Dict(_)) => 2,
+        Item::Value(Value::Set(_) | Value::FrozenSet(_)) => 1,
+        _ => return Ok(()),
+    };
+    (done.iter().step_by(step)).try_for_each(|n| budget.key(nesting[*n as usize].size))
 }
 
 /// What the reader checks about a node besides its layout.

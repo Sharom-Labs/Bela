@@ -20,7 +20,10 @@ use crate::error::{Error, Result};
 use crate::facts::{read_facts, read_nargs};
 use crate::header::{self, Row};
 use crate::keys::check_different;
-use crate::limits::{Budget, GENERATORS, Hashes, charge_interning, check_containers, dense_length};
+use crate::limits::{
+    Budget, GENERATORS, Hashes, Nesting, charge_interning, check_containers, check_side,
+    dense_length,
+};
 use crate::numbers::{read_binary, read_fraction, read_precision};
 use crate::polynomials::{Defined, machine_exponents, read_domain, read_generators, read_terms};
 use crate::primitives::Input;
@@ -47,7 +50,7 @@ pub(crate) fn read_within(context: &Context, file: &[u8], budget: Budget) -> Res
         rows: header.rows.iter().map(|row| (*row, false)).collect(),
         nodes: Nodes {
             entries: Vec::with_capacity(count),
-            depths: Vec::with_capacity(count),
+            nesting: Vec::with_capacity(count),
         },
         used: vec![false; count],
         hashes: Hashes::new(count),
@@ -56,12 +59,12 @@ pub(crate) fn read_within(context: &Context, file: &[u8], budget: Budget) -> Res
         steps: 16 * file.len() as u64 + (1 << 16),
     };
     for _ in 0..count {
-        let (entry, depth) = reader.node(&mut input)?;
+        let (entry, nesting) = reader.node(&mut input)?;
         if let Entry::Value(Value::Expr(e), _) = &entry {
             reader.hashes.add(e)?;
         }
         reader.nodes.entries.push(entry);
-        reader.nodes.depths.push(depth);
+        reader.nodes.nesting.push(nesting);
     }
     let values = reader.values(&mut input)?;
     if !reader.used.iter().all(|used| *used) || !reader.rows.iter().all(|(_, used)| *used) {
@@ -79,8 +82,7 @@ enum Entry {
 
 struct Nodes {
     entries: Vec<Entry>,
-    /// How many containers are inside each other, for each node.
-    depths: Vec<usize>,
+    nesting: Vec<Nesting>,
 }
 
 impl Nodes {
@@ -120,8 +122,8 @@ struct Using<'a> {
     nodes: &'a Nodes,
     used: RefCell<&'a mut Vec<bool>>,
     budget: RefCell<&'a mut Budget>,
-    /// The deepest container that was referred to.
-    deepest: Cell<usize>,
+    /// That of a container of what was referred to.
+    nesting: Cell<Nesting>,
 }
 
 impl Using<'_> {
@@ -135,8 +137,19 @@ impl Using<'_> {
     fn value(&self, number: u64) -> Result<(&Value, bool)> {
         self.mark(number);
         let value = self.nodes.value(number)?;
-        let depth = self.nodes.depths[number as usize];
-        self.deepest.set(self.deepest.get().max(depth));
+        let inside = self.nodes.nesting[number as usize];
+        self.nesting.set(self.nesting.get().with(inside));
+        Ok(value)
+    }
+
+    /// A key of a dict or an element of a set, which Python hashes.
+    fn key(&self, number: u64) -> Result<&Value> {
+        let (value, hashable) = self.value(number)?;
+        if !hashable {
+            return Err(Error::damaged("an element or key cannot be hashed"));
+        }
+        let size = self.nodes.nesting[number as usize].size;
+        self.budget.borrow_mut().key(size)?;
         Ok(value)
     }
 
@@ -189,14 +202,13 @@ impl Reader<'_> {
         }
     }
 
-    /// The next node, and how many containers it has inside each other.
-    fn node(&mut self, input: &mut Input) -> Result<(Entry, usize)> {
+    fn node(&mut self, input: &mut Input) -> Result<(Entry, Nesting)> {
         let kind = input.uint()?;
         let using = Using {
             nodes: &self.nodes,
             used: RefCell::new(&mut self.used),
             budget: RefCell::new(&mut self.budget),
-            deepest: Cell::new(0),
+            nesting: Cell::new(Nesting::CONTAINER),
         };
         let c = self.context;
         let e = match kind {
@@ -214,7 +226,7 @@ impl Reader<'_> {
                     6 => Some(Some(Integer::from_big(input.integer()?))),
                     _ => None,
                 };
-                let given = read_facts(input, true)?;
+                let given = read_facts(input, true, self.needs)?;
                 if kind == 5 && given.facts.is_empty() && given.own.is_empty() {
                     return Err(Error::damaged("a symbol has an empty list of assumptions"));
                 }
@@ -223,18 +235,18 @@ impl Reader<'_> {
             }
             7 => {
                 let name = input.string()?;
-                let given = read_facts(input, false)?;
+                let given = read_facts(input, false, self.needs)?;
                 let exclude = using.arguments(input)?;
                 c.wild(name, &given.facts, exclude, Vec::new())
                     .map_err(refused)?
             }
             8 => {
                 let name = input.string()?;
-                let given = read_facts(input, false)?;
+                let given = read_facts(input, false, self.needs)?;
                 let nargs = read_nargs(input)?;
                 let head = FunctionHead::undefined_with_nargs(name, &given.facts, nargs.as_deref())
                     .map_err(refused)?;
-                return Ok((Entry::Value(Value::Function(head), true), 0));
+                return Ok((Entry::Value(Value::Function(head), true), Nesting::NONE));
             }
             9 => {
                 let count = input.count(1)?;
@@ -254,25 +266,25 @@ impl Reader<'_> {
                 let name = input.string()?;
                 c.wild_function(name, read_nargs(input)?)
             }
-            12 => return Ok((matrix(c, input, &using)?, 0)),
+            12 => return Ok((matrix(c, input, &using)?, Nesting::NONE)),
             13 => match polynomial(c, input, &using)? {
                 Some(e) => e,
                 None => return Err(self.too_new("a Poly that this release lacks")),
             },
             14 => {
                 return match read_domain(input, &using)? {
-                    Some(dom) => Ok((Entry::Domain(dom), 0)),
+                    Some(dom) => Ok((Entry::Domain(dom), Nesting::NONE)),
                     None => Err(self.too_new("a polynomial domain that this release lacks")),
                 };
             }
             16..=27 => {
                 let (value, hashable) = python(kind, input, &using)?;
-                let depth = match kind {
-                    23..=27 => using.deepest.get() + 1,
-                    _ => 0,
+                let nesting = match kind {
+                    23..=27 => using.nesting.get(),
+                    _ => Nesting::NONE,
                 };
-                check_containers(depth)?;
-                return Ok((Entry::Value(value, hashable), depth));
+                check_containers(nesting.depth)?;
+                return Ok((Entry::Value(value, hashable), nesting));
             }
             CLASS.. => {
                 let row = usize::try_from(kind - CLASS)
@@ -285,13 +297,13 @@ impl Reader<'_> {
                 check_shape(class, &args)?;
                 if CLASSES[class].head == Head::Compound(Compound::Subs) {
                     let e = self.renaming(args)?;
-                    return Ok((Entry::Value(Value::Expr(e), true), 0));
+                    return Ok((Entry::Value(Value::Expr(e), true), Nesting::NONE));
                 }
                 application(c, class, order, args, &mut self.budget, &mut self.steps)?
             }
             _ => return Err(self.too_new(format!("objects of kind {kind}"))),
         };
-        Ok((Entry::Value(Value::Expr(e), true), 0))
+        Ok((Entry::Value(Value::Expr(e), true), Nesting::NONE))
     }
 
     /// A `Subs`, whose variables the engine renames.
@@ -317,7 +329,7 @@ impl Reader<'_> {
             nodes: &self.nodes,
             used: RefCell::new(&mut self.used),
             budget: RefCell::new(&mut self.budget),
-            deepest: Cell::new(0),
+            nesting: Cell::new(Nesting::CONTAINER),
         };
         let value = |input: &mut Input| Ok(using.value(input.uint()?)?.0.clone());
         if !input.flag()? {
@@ -377,14 +389,9 @@ fn matrix(c: &Context, input: &mut Input, using: &Using) -> Result<Entry> {
     }
     let too_large = || Error::Limit("a matrix is too large".into());
     let cells = rows.checked_mul(columns).ok_or_else(too_large)?;
-    // The engine counts rows and columns with signed numbers.
-    let size = |n: u64| {
-        usize::try_from(n)
-            .ok()
-            .filter(|n| i64::try_from(*n).is_ok())
-            .ok_or_else(too_large)
-    };
-    let (m, n) = (size(rows)?, size(columns)?);
+    check_side(rows)?;
+    check_side(columns)?;
+    let (m, n) = (rows as usize, columns as usize);
     let (mutable, sparse) = (flavor % 2 == 1, flavor >= 2);
     if !sparse {
         if cells > input.left() as u64 {
@@ -489,7 +496,7 @@ fn python(kind: u64, input: &mut Input, using: &Using) -> Result<(Value, bool)> 
             let mut items = Vec::new();
             for _ in 0..input.count(2)? {
                 let number = input.uint()?;
-                let key = hashable(using.value(number)?)?;
+                let key = using.key(number)?;
                 keys.push((key, number));
                 items.push((key.clone(), using.value(input.uint()?)?.0.clone()));
             }
@@ -501,15 +508,20 @@ fn python(kind: u64, input: &mut Input, using: &Using) -> Result<(Value, bool)> 
             let mut numbered = Vec::new();
             for _ in 0..input.count(1)? {
                 let number = input.uint()?;
-                let (value, is_hashable) = using.value(number)?;
-                all_hashable &= is_hashable;
+                let value = match kind {
+                    26 | 27 => using.key(number)?,
+                    _ => {
+                        let (value, is_hashable) = using.value(number)?;
+                        all_hashable &= is_hashable;
+                        value
+                    }
+                };
                 numbered.push((value, number));
             }
             let items = numbered.iter().map(|(v, _)| (*v).clone()).collect();
             return Ok(match kind {
                 23 => (Value::Tuple(items), all_hashable),
                 24 => (Value::List(items), false),
-                _ if !all_hashable => return Err(not_hashable()),
                 _ => {
                     check_keys(numbered)?;
                     match kind {
@@ -525,12 +537,4 @@ fn python(kind: u64, input: &mut Input, using: &Using) -> Result<(Value, bool)> 
 
 fn check_keys(keys: Vec<(&Value, u64)>) -> Result<()> {
     check_different(keys).map_err(|_| Error::damaged("a set or dict has an element or key twice"))
-}
-
-fn hashable((value, hashable): (&Value, bool)) -> Result<&Value> {
-    hashable.then_some(value).ok_or_else(not_hashable)
-}
-
-fn not_hashable() -> Error {
-    Error::damaged("an element or key cannot be hashed")
 }

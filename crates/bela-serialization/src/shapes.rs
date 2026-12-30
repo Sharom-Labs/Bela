@@ -3,13 +3,51 @@
 //! The writer and the reader ask the same question, so that every file that
 //! is written can be read.
 
-use bela_core::{Compound, Expr, Node, Number, Special};
+use bela_core::{Compound, Expr, Node, Number, Special, matrix_node};
 
 use crate::catalogue::{Class, Head, Kind, Shape};
 
 pub(crate) fn fits(class: &Class, args: &[Expr]) -> bool {
     class.shapes.iter().any(|shape| takes(shape, args))
-        && (class.head != Head::Compound(Compound::Subs) || pairs(&args[1], &args[2]))
+        && match class.head {
+            Head::Compound(Compound::Subs) => pairs(&args[1], &args[2]),
+            // One set for each argument of the function.
+            Head::Compound(Compound::ImageSet) => parameters(&args[0]) == Some(args.len() - 1),
+            // A polynomial has as many roots as its degree.
+            Head::Compound(Compound::CRootOf) => integer(&args[1])
+                .and_then(bela_core::Integer::to_i64)
+                .is_some_and(|index| index.unsigned_abs() < degree(&args[0])),
+            _ => true,
+        }
+}
+
+/// The degree of a polynomial in one symbol that is written as a sum, or
+/// more for other expressions.
+fn degree(e: &Expr) -> u64 {
+    match e.node() {
+        Node::Add(terms) => terms.iter().map(term_degree).max().unwrap_or(0),
+        _ => term_degree(e),
+    }
+}
+
+fn term_degree(e: &Expr) -> u64 {
+    match e.node() {
+        Node::Mul(factors) => factors
+            .iter()
+            .map(factor_degree)
+            .fold(0, u64::saturating_add),
+        _ => factor_degree(e),
+    }
+}
+
+fn factor_degree(e: &Expr) -> u64 {
+    match e.node() {
+        Node::Number(_) | Node::Special(_) => 0,
+        Node::Pow([base, exponent]) if !matches!(base.node(), Node::Number(_)) => integer(exponent)
+            .and_then(bela_core::Integer::to_i64)
+            .map_or(1, i64::unsigned_abs),
+        _ => 1,
+    }
 }
 
 /// The different variables of a `Subs`, with one point for each.
@@ -17,6 +55,13 @@ fn pairs(variables: &Expr, points: &Expr) -> bool {
     let variables = variables.args();
     let different: std::collections::HashSet<_> = variables.iter().collect();
     different.len() == variables.len() && variables.len() == points.args().len()
+}
+
+/// How many arguments a `Lambda` takes.
+fn parameters(e: &Expr) -> Option<usize> {
+    items(e, Compound::Lambda)
+        .and_then(|args| tuple(&args[0]))
+        .map(<[Expr]>::len)
 }
 
 fn takes(shape: &Shape, args: &[Expr]) -> bool {
@@ -44,10 +89,24 @@ fn is(e: &Expr, kind: Kind) -> bool {
         Kind::Slice => tuple(e).is_some_and(|t| t.len() == 3),
         Kind::Signature => is_signature(e),
         Kind::Direction => match e.node() {
-            Node::Symbol(s) => matches!(s.name(), "+" | "-" | "+-"),
+            Node::Symbol(s) => {
+                matches!(s.name(), "+" | "-" | "+-")
+                    && s.given().is_empty()
+                    && s.custom_assumptions().is_empty()
+                    && s.dummy_index().is_none()
+                    && s.wild().is_none()
+                    && !s.is_wild_function()
+            }
             _ => false,
         },
         Kind::Index => integer(e).is_some_and(|i| !i.is_negative()),
+        Kind::Pair => tuple(e).is_some_and(|t| t.len() == 2),
+        Kind::Function1 => parameters(e) == Some(1),
+        Kind::Parameters => items(e, Compound::TupleArg).is_some_and(|both| {
+            both.len() == 2 && both.iter().all(|a| items(a, Compound::TupleArg).is_some())
+        }),
+        Kind::Function2 => parameters(e) == Some(2),
+        Kind::Explicit => matrix_node::explicit_kind(e).is_some(),
         Kind::MinusOne => integer(e).is_some_and(|i| i.to_i64() == Some(-1)),
     }
 }
@@ -74,7 +133,8 @@ fn is_symbol(e: &Expr) -> bool {
     matches!(e.node(), Node::Symbol(_))
 }
 
-/// Shared parts are looked at once, so that the time is not exponential.
+/// Tuples of tuples and symbols, none of them twice. So shared parts are
+/// looked at once, and the time is not exponential.
 fn is_signature(e: &Expr) -> bool {
     let mut seen = std::collections::HashSet::new();
     let mut stack = vec![e];
@@ -83,10 +143,10 @@ fn is_signature(e: &Expr) -> bool {
     }
     while let Some(e) = stack.pop() {
         match tuple(e) {
-            Some(items) if seen.insert(e.id()) => stack.extend(items),
-            Some(_) => {}
-            None if is_symbol(e) => {}
-            None => return false,
+            Some([]) => {}
+            Some(items) if seen.insert(e.clone()) => stack.extend(items),
+            None if is_symbol(e) && seen.insert(e.clone()) => {}
+            _ => return false,
         }
     }
     true

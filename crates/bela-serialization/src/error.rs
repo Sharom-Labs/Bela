@@ -13,8 +13,8 @@ pub enum Error {
     Limit(String),
     /// The bytes are not a Bela file.
     NotAFile,
-    /// The file has another version of the format, or other content.
-    Version(u32),
+    /// A file of the same family that holds something else than values.
+    Content,
     /// The file stops in the middle.
     EndsEarly,
     /// The checksum is right or not reached, but the content breaks a rule.
@@ -29,19 +29,30 @@ impl Error {
     }
 }
 
+fn own_release() -> [u64; 3] {
+    let number = |text: &str| text.parse().unwrap_or(0);
+    [
+        number(env!("CARGO_PKG_VERSION_MAJOR")),
+        number(env!("CARGO_PKG_VERSION_MINOR")),
+        number(env!("CARGO_PKG_VERSION_PATCH")),
+    ]
+}
+
 impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Error::Unsupported(what) | Error::Limit(what) => f.write_str(what),
             Error::NotAFile => f.write_str("not a Bela file"),
-            Error::Version(version) => write!(
-                f,
-                "this file is of version {version} of the format, or holds something else than \
-                 values; this is Bela {}, which reads version 1",
-                env!("CARGO_PKG_VERSION")
-            ),
+            Error::Content => f.write_str("a Bela file that does not hold values"),
             Error::EndsEarly => f.write_str("the file ends early"),
             Error::Damaged(why) => write!(f, "the file is damaged: {why}"),
+            // A file can name a release that lacks what it uses: a limit, or
+            // a mistake of another program that wrote it.
+            Error::TooNew { needs, what } if *needs <= own_release() => write!(
+                f,
+                "this file uses {what}, which this Bela {} cannot read",
+                env!("CARGO_PKG_VERSION")
+            ),
             Error::TooNew {
                 needs: [a, b, c],
                 what,
