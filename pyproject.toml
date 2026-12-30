@@ -47,6 +47,7 @@ classifiers = [
 
 [project.urls]
 Homepage = "https://github.com/Sharom-Labs/Bela"
+Changelog = "https://github.com/Sharom-Labs/Bela/blob/main/CHANGELOG.md"
 Issues = "https://github.com/Sharom-Labs/Bela/issues"
 
 [dependency-groups]

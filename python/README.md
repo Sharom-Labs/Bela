@@ -44,6 +44,9 @@ SageMath](https://github.com/Sharom-Labs/Bela/blob/main/docs/user/sage.md).
 bela is in alpha. The compatibility target is the SymPy 1.14 API, not a
 claim of complete coverage.
 
+The [change log](https://github.com/Sharom-Labs/Bela/blob/main/CHANGELOG.md)
+says what is new, and which wrong answers were corrected.
+
 ## License
 
 bela is available under your choice of MIT, Apache 2.0, or BSD 3-Clause.
