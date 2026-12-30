@@ -1,0 +1,63 @@
+name: Windows wheel tests
+
+# Tests wheels that windows-wheels.yml has built, without compiling anything.
+# This job uses hosted Windows minutes; an operator must start it.
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: Id of the run of windows-wheels.yml whose wheels to test
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  test-x64:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        # Folders of SymPy, in four parts that take about the same time.
+        only:
+          - algebras/,concrete/,holonomic/,liealgebras/,physics/,sandbox/,series/,strategies/,utilities/
+          - categories/,diffgeom/,discrete/,external/,ntheory/,plotting/,polys/,stats/,vector/
+          - codegen/,integrals/,interactive/,logic/,matrices/,sets/,simplify/,solvers/,tensor/,unify/
+          - assumptions/,calculus/,combinatorics/,core/,crypto/,functions/,geometry/,multipledispatch/,parsing/,printing/,testing/
+    env:
+      PYTHONUTF8: '1'
+      SYMPY_SUITE_JOBS: '4'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ inputs.run }}
+          github-token: ${{ github.token }}
+          path: dist
+          merge-multiple: true
+      - name: Try the wheels on every supported Python version
+        timeout-minutes: 15
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          foreach ($version in '3.11', '3.12', '3.13', '3.14') {
+            $venv = "$env:RUNNER_TEMP/smoke-$version"
+            uv venv --python $version $venv
+            uv pip install --python "$venv/Scripts/python.exe" --find-links dist --only-binary sympy-bela 'sympy-bela==0.1.0'
+            & "$venv/Scripts/python.exe" -I just/release_smoke.py
+          }
+      - name: Run SymPy's tests
+        timeout-minutes: 45
+        env:
+          SYMPY_SUITE_ONLY: ${{ matrix.only }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          uv sync --locked --no-install-project --python 3.12
+          $wheel = @(Get-ChildItem dist -Filter 'sympy_bela-*-cp312-abi3-win_amd64.whl')
+          if ($wheel.Count -ne 1) { throw 'Expected one bela Windows abi3 wheel' }
+          uv pip install --no-deps --python .venv/Scripts/python.exe ($wheel[0].FullName)
+          uv run --no-sync python -m pytest -q -p no:cacheprovider --slow tests/py/guards/test_sympy_suite.py
