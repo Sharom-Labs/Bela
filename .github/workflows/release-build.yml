@@ -156,11 +156,15 @@ jobs:
 
           target, abi = os.environ["TARGET"], os.environ["ABI"]
           epoch = subprocess.check_output(["git", "log", "-1", "--format=%ct"], text=True)
-          env = remapped_environment(os.environ, root, work)
+          env = dict(os.environ)
+          if "linux" in target:
+              # The sources deny linker messages, and Zig prints one about an old option.
+              env["RUSTFLAGS"] = "-A linker-messages"
+          env = remapped_environment(env, root, work)
           env["SOURCE_DATE_EPOCH"] = epoch.strip()
           env["CARGO_TARGET_DIR"] = str(work / "target")
           python = subprocess.check_output(
-              ["uv", "python", "find", "--no-project", "3.11" if abi == "cp311" else "3.12"],
+              ["uv", "python", "find", "--no-project", "--system", "3.11" if abi == "cp311" else "3.12"],
               text=True,
           ).strip()
           command = [
