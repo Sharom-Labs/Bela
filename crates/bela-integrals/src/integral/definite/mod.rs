@@ -349,14 +349,24 @@ pub(crate) fn plainer(c: &Context, e: &Expr) -> Result<Expr> {
     with_exponentials(c, &without_polar_arguments(c, e)?)
 }
 
-/// `-r` for `r*exp_polar(I*pi)` with a positive number `r`.
+/// `-r` for the product `r*exp_polar(I*pi)` with a positive number `r`. More
+/// turns are on another sheet, and a sum doesn't turn as a whole.
 fn after_half_turn(c: &Context, z: &Expr) -> Result<Option<Expr>> {
     let half_turn = c.func(
         Func::ExpPolar,
         &[c.mul([c.pi(), c.special(Special::ImaginaryUnit)])?],
     )?;
-    let r = c.xreplace_one(z, &std::iter::once((half_turn, c.one())).collect());
-    let positive = r != *z && c.free_symbols(&r).is_empty() && facts(&r).positive() == Some(true);
+    let factors = match z.node() {
+        Node::Mul(factors) => factors.to_vec(),
+        _ => vec![z.clone()],
+    };
+    let (turns, rest): (Vec<_>, Vec<_>) = factors.into_iter().partition(|f| *f == half_turn);
+    let polar = |n: &Expr| matches!(n.node(), Node::Func(Func::ExpPolar | Func::PolarLift, _));
+    if turns.len() != 1 || post_order(&rest).iter().any(polar) {
+        return Ok(None);
+    }
+    let r = c.mul(rest)?;
+    let positive = c.free_symbols(&r).is_empty() && facts(&r).positive() == Some(true);
     Ok(if positive { Some(c.neg(&r)?) } else { None })
 }
 
@@ -826,3 +836,7 @@ pub(super) fn simple_polylogarithms(c: &Context, e: &Expr) -> Result<Expr> {
     }
     Ok(c.expand_(&c.xreplace_one(e, &map)))
 }
+
+#[cfg(test)]
+#[path = "polar_tests.rs"]
+mod polar_tests;
