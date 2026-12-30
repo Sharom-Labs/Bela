@@ -9,10 +9,12 @@ use num_traits::FromPrimitive as _;
 use crate::error::{Error, Result};
 use crate::value::Value;
 
-/// What Python compares: numbers of different types can be equal.
+/// What the engine and Python compare. `1`, `True`, and `1.0` are equal in
+/// Python. `Integer(1)` equals the first two, and not `1.0`.
 #[derive(PartialEq, Eq, Hash)]
 enum Key {
     Number(BigInt),
+    Integer(BigInt),
     /// Python would keep several, but nothing tells them apart in a file.
     NaN,
     Str(std::sync::Arc<str>),
@@ -37,11 +39,15 @@ fn key(value: &Value, number: u64) -> Key {
         }
         Value::Str(s) => Key::Str(s.clone()),
         Value::Expr(e) => match e.node() {
-            Node::Number(Number::Integer(i)) => Key::Number(i.to_big()),
+            Node::Number(Number::Integer(i)) => Key::Integer(i.to_big()),
             _ => Key::Expr(e.clone()),
         },
         _ => Key::Node(number),
     }
+}
+
+fn twice() -> Error {
+    Error::Limit("a file cannot hold a set or dict with two equal elements or keys".into())
 }
 
 /// Refuse equal keys (or elements), as far as they can be told cheaply.
@@ -50,15 +56,18 @@ pub(crate) fn check_different<'a>(keys: impl IntoIterator<Item = (&'a Value, u64
     let mut numbers = HashSet::new();
     for (value, number) in keys {
         let key = key(value, number);
+        if let (Value::Bool(_) | Value::Int(_), Key::Number(n)) = (value, &key)
+            && !seen.insert(Key::Integer(n.clone()))
+        {
+            return Err(twice());
+        }
         if key == Key::NaN && seen.contains(&key) {
             return Err(Error::Limit(
                 "a file cannot hold a set or dict with several NaNs".into(),
             ));
         }
         if !seen.insert(key) || !numbers.insert(number) {
-            return Err(Error::Limit(
-                "a file cannot hold a set or dict with two equal elements or keys".into(),
-            ));
+            return Err(twice());
         }
     }
     Ok(())

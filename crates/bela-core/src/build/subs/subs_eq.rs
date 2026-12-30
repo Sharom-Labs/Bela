@@ -77,16 +77,32 @@ impl Context {
 /// Points with at most this many nodes written out are named by their text.
 const TEXT_NAMED_POINT_NODES: usize = 1000;
 
+/// The same for the bytes of the names in them. A variable's replacement is
+/// a name that holds the text of a point, and can come into a point of a
+/// `Subs` further inside: without a limit such names multiply.
+const TEXT_NAMED_POINT_LETTERS: usize = 4096;
+
 /// Whether `p` written out as a tree has at most [`TEXT_NAMED_POINT_NODES`]
 /// nodes (shared parts counted at each use, as printing does).
 fn small(p: &Expr) -> bool {
     let mut budget = TEXT_NAMED_POINT_NODES;
+    let mut letters = TEXT_NAMED_POINT_LETTERS;
     let mut stack = vec![p];
     while let Some(e) = stack.pop() {
         let Some(left) = budget.checked_sub(1) else {
             return false;
         };
         budget = left;
+        let name = match e.node() {
+            Node::Symbol(s) => s.name().len(),
+            Node::Str(s) => s.len(),
+            Node::Apply(head, _) => head.name().len(),
+            _ => 0,
+        };
+        let Some(left) = letters.checked_sub(name) else {
+            return false;
+        };
+        letters = left;
         stack.extend(e.args().iter());
     }
     true

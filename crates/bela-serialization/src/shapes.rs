@@ -3,22 +3,51 @@
 //! The writer and the reader ask the same question, so that every file that
 //! is written can be read.
 
+use std::collections::HashMap;
+
 use bela_core::{Compound, Expr, Node, Number, Special, matrix_node};
 
 use crate::catalogue::{Class, Head, Kind, Shape};
 
-pub(crate) fn fits(class: &Class, args: &[Expr]) -> bool {
-    class.shapes.iter().any(|shape| takes(shape, args))
+/// What was found out about arguments that many nodes can share.
+#[derive(Default)]
+pub(crate) struct Known {
+    signatures: HashMap<Expr, bool>,
+    degrees: HashMap<Expr, Option<i64>>,
+}
+
+pub(crate) fn fits(class: &Class, args: &[Expr], known: &mut Known) -> bool {
+    class.shapes.iter().any(|shape| takes(shape, args, known))
         && match class.head {
             Head::Compound(Compound::Subs) => pairs(&args[1], &args[2]),
             // One set for each argument of the function.
             Head::Compound(Compound::ImageSet) => parameters(&args[0]) == Some(args.len() - 1),
             Head::Compound(Compound::CRootOf) => integer(&args[1])
                 .and_then(bela_core::Integer::to_i64)
-                .zip(degree(&args[0]))
+                .zip(known.degree(&args[0]))
                 .is_some_and(|(index, degree)| (0..degree).contains(&index)),
             _ => true,
         }
+}
+
+impl Known {
+    fn signature(&mut self, e: &Expr) -> bool {
+        if let Some(known) = self.signatures.get(e) {
+            return *known;
+        }
+        let result = is_signature(e);
+        self.signatures.insert(e.clone(), result);
+        result
+    }
+
+    fn degree(&mut self, e: &Expr) -> Option<i64> {
+        if let Some(known) = self.degrees.get(e) {
+            return *known;
+        }
+        let result = degree(e);
+        self.degrees.insert(e.clone(), result);
+        result
+    }
 }
 
 /// The degree of a polynomial in one symbol with integer coefficients, or
@@ -70,18 +99,21 @@ fn parameters(e: &Expr) -> Option<usize> {
         .map(<[Expr]>::len)
 }
 
-fn takes(shape: &Shape, args: &[Expr]) -> bool {
+fn takes(shape: &Shape, args: &[Expr], known: &mut Known) -> bool {
     let Some((fixed, rest)) = args.split_at_checked(shape.fixed.len()) else {
         return false;
     };
-    fixed.iter().zip(&shape.fixed).all(|(a, k)| is(a, *k))
+    fixed
+        .iter()
+        .zip(&shape.fixed)
+        .all(|(a, k)| is(a, *k, known))
         && match shape.rest {
-            Some(kind) => rest.iter().all(|a| is(a, kind)),
+            Some(kind) => rest.iter().all(|a| is(a, kind, known)),
             None => rest.is_empty(),
         }
 }
 
-fn is(e: &Expr, kind: Kind) -> bool {
+fn is(e: &Expr, kind: Kind, known: &mut Known) -> bool {
     match kind {
         Kind::Any => true,
         Kind::Class(class) => items(e, class).is_some(),
@@ -93,7 +125,7 @@ fn is(e: &Expr, kind: Kind) -> bool {
         Kind::Point => tuple(e).is_some_and(|t| t.len() == 2 && is_symbol(&t[0])),
         Kind::Variables => tuple(e).is_some_and(|t| !t.is_empty() && t.iter().all(is_symbol)),
         Kind::Slice => tuple(e).is_some_and(|t| t.len() == 3),
-        Kind::Signature => is_signature(e),
+        Kind::Signature => known.signature(e),
         Kind::Direction => match e.node() {
             Node::Symbol(s) => {
                 matches!(s.name(), "+" | "-" | "+-")

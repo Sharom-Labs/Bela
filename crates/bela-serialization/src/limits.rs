@@ -79,9 +79,14 @@ pub(crate) fn check_side(n: u64) -> Result<()> {
 /// How many different nodes may share a slot of a hash table.
 pub(crate) const PER_SLOT: usize = 1000;
 
-/// The longest numerator and denominator, in bits, that are checked for a
-/// common factor: the check takes quadratic time.
+/// The longest numbers, in bits, in which a fraction field or the writer
+/// looks for a common factor: that takes quadratic time.
 pub(crate) const REDUCED_BITS: u64 = 8 * 4096;
+
+/// How much finding the common factors of large numerators and denominators
+/// may take for one file, as products of their bits: a number of a million
+/// bits over another takes half a second.
+pub(crate) const FACTORING: u64 = 1 << 40;
 
 /// What is left of the limits.
 pub(crate) struct Budget {

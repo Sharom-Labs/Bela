@@ -16,11 +16,12 @@ pub fn is_dict(e: &Expr) -> bool {
 
 pub fn dict(c: &Context, pairs: Vec<(Expr, Expr)>) -> Result<Expr> {
     let mut unique: Vec<(Expr, Expr)> = Vec::new();
+    let mut places: crate::hash::ExprMap<usize> = Default::default();
     for (k, v) in pairs {
-        if let Some(old) = unique.iter_mut().find(|(key, _)| *key == k) {
-            old.1 = v;
-        } else {
-            unique.push((k, v));
+        let place = *places.entry(k.clone()).or_insert(unique.len());
+        match unique.get_mut(place) {
+            Some(old) => old.1 = v,
+            None => unique.push((k, v)),
         }
     }
     let mut pairs = unique
@@ -32,6 +33,12 @@ pub fn dict(c: &Context, pairs: Vec<(Expr, Expr)>) -> Result<Expr> {
     let insertion = c.tuple(&[c.tuple(&pairs)?])?;
     crate::order::ordered(&mut pairs);
     pairs.push(insertion);
+    c.opaque(dict_class(), &pairs)
+}
+
+/// The same for pairs with different keys that are in the order of `ordered`.
+pub(crate) fn dict_of_ordered(c: &Context, mut pairs: Vec<Expr>) -> Result<Expr> {
+    pairs.push(c.tuple(&[c.tuple(&pairs)?])?);
     c.opaque(dict_class(), &pairs)
 }
 

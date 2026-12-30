@@ -41,8 +41,8 @@ A file can come from somebody who wants to do harm:
 - Compare each count with the bytes that are left before you reserve memory: every
   item takes at least one byte. Only the rows, the columns, and the cells of a
   sparse matrix, and the exponents of a polynomial can be large in a small file.
-- Don't recurse, neither when you read nor in what you do with the result. A few
-  kilobytes can hold an expression thousands of levels deep.
+- Don't recurse, neither when you read nor in what you do with the result, nor when you free it. A few
+  kilobytes can hold an expression thousands of levels deep, also through the `exclude` list of a `Wild`.
 - A node can be shared: 60 tuples can stand for 2^60 when they are written out.
   Compute hashes, depths, sizes, and whether something is hashable once for each
   node, and not for each place where it occurs. Before you print, count.
@@ -199,7 +199,7 @@ arguments as the list of classes describes them. Kinds below 64 have their own l
 | Kind | Object | After the kind |
 |---|---|---|
 | 1 | `Integer` | `integer` |
-| 2 | `Rational` | `integer` numerator, `integer` denominator ≥ 2, no common factor† (other than 1) |
+| 2 | `Rational` | `integer` numerator, not 0, `integer` denominator ≥ 2, no common factor† (other than 1) |
 | 3 | `Float` | `uint` precision in bits (at least 1), then a binary number (below) |
 | 4 | `Symbol`, no assumptions | `string` name |
 | 5 | `Symbol` | `string` name, facts (at least one) |
@@ -231,10 +231,23 @@ All other kinds are free for later. A reader refuses them, as it does everything
 - Items of Python containers, and values, are anything but kind 14.
 - The key of a dict and the element of a set must be hashable: not a list, dict, set, or mutable matrix, nor a tuple
   or frozenset that holds one, at any depth.
-- No two keys of a dict, and no two elements of a set, have the same content†, or are equal in Python† (such as `1`,
-  `True`, and `Integer(1)`). `to_bytes` refuses exactly the sets and dicts that `from_bytes` refuses. A reader has to notice the same node, equal strings, and equal whole numbers among kinds 1 and 17 to 21.
+- No two keys of a dict, and no two elements of a set, are equal, in the sense of the next paragraph.† A reader has to
+  notice the same node, equal strings, equal whole numbers among kinds 17 to 21, and an `Integer` with the value of a kind
+  17, 18, or 19.
 - At most one key or element is a NaN: a `float` NaN, or a `complex` with one. Python can hold several, and nothing
   tells them apart.
+- *Equal keys* are defined by the kinds, and don't depend on a release of Bela or SymPy:
+    - Two keys with the same content are equal, and so are two expressions that differ only in the order of given facts, or in given
+      facts from which the same ones follow.
+    - Python numbers (kinds 17 to 21) are equal if their values are: `1`, `True`, `1.0`, and `1+0j`.
+    - An `Integer` equals the Python `int` and `bool` of the same value, and *not* the `float` or `complex`. So `{1.0, Integer(1)}`
+      and `{0.0, Integer(0)}` are sets of two elements, and `{1, Integer(1)}` is not.
+    - A `Float` of precision 53 equals the Python `float` of the same value, and no `Integer`, `Rational`, `int`, or `bool`.
+    - `Infinity` and `NegativeInfinity` equal the `float`s inf and -inf. `BooleanTrue` and `BooleanFalse` equal `True` and `False`.
+    - A `complex` equals the expression that it becomes in Bela, such as `1.5*I`.
+    - Two tuples are equal if their items are, one by one, and so are a tuple and a `Tuple`. Two frozensets are equal if each element
+      of one equals one of the other.
+    - Everything else is different.
 - A container never holds itself, at any depth: a `ref` points to an earlier node. Python can make such a list; it cannot
   be stored.
 
@@ -272,7 +285,7 @@ processes meet is therefore unlikely, and not impossible.
 
 | d | Domain | After d | A coefficient is |
 |---|---|---|---|
-| 0, 1 | ZZ, QQ | | `integer`; `integer` numerator and `integer` denominator ≥ 1, no common factor† |
+| 0, 1 | ZZ, QQ | | `integer`; `integer` numerator and `integer` denominator ≥ 1, no common factor†; zero is 0/1 |
 | 2, 3 | ZZ_I, QQ_I | | two of the coefficients of ZZ or QQ: real part, imaginary part |
 | 4, 5 | | reserved for EX and EXRAW | A reader of version 1 refuses them, as it does all numbers from 11 |
 | 6, 7 | RR, CC | `uint` precision, at least 1 | a binary number of that precision; two of them, real part first |
@@ -379,7 +392,9 @@ another reader may accept more.** Bela may raise a limit later, and never lowers
 - **Walked nodes**: what a `Subs` and a generator count is below. For each `Sum`, `Product`, `Integral`, `NonElementaryIntegral`, and `RootSum`, count the different
   nodes below it. A node below two of them counts twice.
 
-A fraction with a numerator or denominator above 4 KB may be unreduced without Bela noticing it.
+Bela looks for common factors in fractions as long as the products of the bits of numerator and denominator add up to at
+most 2^40 in a file, and for elements of fraction fields in coefficients of at most 4 KB. So an unreduced fraction of a million digits
+can pass without Bela noticing it.
 
 Bela also refuses a file with more than 1,000 different expressions that meet in one place of its internal hash table.
 This is no rule of the format, and the hash can change: such a file has to be made on purpose, and no writer needs to think
@@ -407,7 +422,7 @@ simpler rule. A `Subs` is always accepted if:
   `cosh`, `tanh`, `asin`, `acos`, and `atan` with a symbol somewhere in their argument;
 - names in the points have at most 100 bytes.
 
-Such a `Subs` counts as at most 100,000 walked nodes, plus, for each node below it, 1 and the number of its arguments.
+Such a `Subs` counts as at most 120,000 walked nodes, plus, for each node below it, 1 and the number of its arguments.
 
 This is what differentiation makes: `Subs(Derivative(f(_xi, ...), _xi), _xi, g(x))`. The variable is a direct argument of
 the function, so the other arguments can be anything. Bela accepts much more than this rule; the exact estimate is in `crates/bela-serialization/src/renaming.rs`.

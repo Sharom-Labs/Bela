@@ -18,6 +18,7 @@ use crate::limits::{Budget, Hashes, Nesting, charge_interning, check_containers}
 use crate::polynomials::generator_cost;
 use crate::primitives::Output;
 use crate::renaming::Costs;
+use crate::shapes::{self, Known};
 use crate::value::{Value, Values};
 
 /// The file that holds `values`.
@@ -92,16 +93,28 @@ fn is_mutable(item: &Item) -> bool {
 }
 
 /// Results by identity. The items are kept, so that no address is used again.
-struct Memo<R>(HashMap<Identity, (R, Item)>);
+struct Memo<R> {
+    results: HashMap<Identity, (R, Item)>,
+    known: Known,
+}
+
+impl<R> Default for Memo<R> {
+    fn default() -> Self {
+        Memo {
+            results: HashMap::new(),
+            known: Known::default(),
+        }
+    }
+}
 
 impl<R: Copy> Memo<R> {
     fn get(&self, item: &Item) -> Option<R> {
-        self.0.get(&identity(item)?).map(|(r, _)| *r)
+        self.results.get(&identity(item)?).map(|(r, _)| *r)
     }
 
     fn insert(&mut self, item: &Item, r: R) {
         if let Some(id) = identity(item) {
-            self.0.insert(id, (r, item.clone()));
+            self.results.insert(id, (r, item.clone()));
         }
     }
 }
@@ -112,15 +125,21 @@ struct Frame<R> {
     done: Vec<R>,
 }
 
-/// Finds the children of a node.
-#[derive(Default)]
-struct Children(Vec<Item>);
+/// Finds the children of a node, and whether it can have them.
+struct Children<'a> {
+    items: Vec<Item>,
+    known: &'a mut Known,
+}
 
-impl Sink for Children {
+impl Sink for Children<'_> {
     fn class(&mut self, _: &mut Output, _: usize, _: bool) {}
 
+    fn fits(&mut self, class: usize, args: &[bela_core::Expr]) -> bool {
+        shapes::fits(&CLASSES[class], args, self.known)
+    }
+
     fn child(&mut self, _: &mut Output, item: Item) -> Result<()> {
-        self.0.push(item);
+        self.items.push(item);
         Ok(())
     }
 }
@@ -133,27 +152,32 @@ fn walk<R: Copy>(
     mut sort: impl FnMut(&Item, &mut Vec<Item>) -> Result<()>,
     mut finish: impl FnMut(&Item, &[Item], &[R]) -> Result<R>,
 ) -> Result<R> {
-    let mut frame = |item: Item| {
-        let mut children = Children::default();
+    let mut frame = |item: Item, known: &mut Known| {
+        let mut children = Children {
+            items: Vec::new(),
+            known,
+        };
         encode(&item, &mut Output::default(), &mut children)?;
-        sort(&item, &mut children.0)?;
+        sort(&item, &mut children.items)?;
         Ok(Frame {
             item,
-            children: children.0,
+            children: children.items,
             done: Vec::new(),
         })
     };
     if let Some(r) = memo.get(&root) {
         return Ok(r);
     }
-    let mut stack = vec![frame(root).map_err(|e| at(e, name, &[] as &[Frame<R>]))?];
+    let mut stack =
+        vec![frame(root, &mut memo.known).map_err(|e| at(e, name, &[] as &[Frame<R>]))?];
     loop {
         let top = stack.last_mut().expect("not empty");
         if let Some(child) = top.children.get(top.done.len()) {
             if let Some(r) = memo.get(child) {
                 top.done.push(r);
             } else {
-                let next = frame(child.clone()).map_err(|e| at(e, name, &stack))?;
+                let next =
+                    frame(child.clone(), &mut memo.known).map_err(|e| at(e, name, &stack))?;
                 stack.push(next);
             }
             continue;
@@ -244,9 +268,9 @@ impl Writer {
         Writer {
             nodes: Output::default(),
             nesting: Vec::new(),
-            numbers: Memo(HashMap::new()),
+            numbers: Memo::default(),
             contents: HashMap::new(),
-            fingerprints: Memo(HashMap::new()),
+            fingerprints: Memo::default(),
             rows: Vec::new(),
             row_numbers: HashMap::new(),
             expressions: Vec::new(),

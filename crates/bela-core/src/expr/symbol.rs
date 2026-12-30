@@ -252,6 +252,22 @@ impl Symbol {
         }
     }
 
+    /// Every expression that this symbol holds, for dropping them one by one.
+    pub(super) fn into_children(self) -> Vec<Expr> {
+        match self.kind {
+            SymbolKind::Domain(e) | SymbolKind::Scripted(e, _) => vec![e],
+            SymbolKind::Quantity(pair, _) => (*pair).into(),
+            SymbolKind::Subclass(_, key) => key.into_iter().collect(),
+            SymbolKind::Wild(spec) => {
+                Arc::into_inner(spec).map_or_else(Vec::new, |spec| spec.exclude.into_vec())
+            }
+            SymbolKind::Plain
+            | SymbolKind::Dummy(_)
+            | SymbolKind::WildFunction(_)
+            | SymbolKind::Custom(_) => Vec::new(),
+        }
+    }
+
     pub(super) fn declaration_args(&self) -> &[Expr] {
         match &self.kind {
             SymbolKind::Quantity(pair, _) => pair.as_slice(),
@@ -665,8 +681,10 @@ impl Context {
             None => (name.unwrap_or_default().into(), None),
         };
         let mut given_custom: Vec<(Box<str>, bool)> = vec![];
+        let mut places = std::collections::HashMap::new();
         for (k, v) in custom {
-            match given_custom.iter_mut().find(|(g, _)| **g == **k) {
+            let place = *places.entry(k.as_str()).or_insert(given_custom.len());
+            match given_custom.get_mut(place) {
                 Some(e) => e.1 = *v,
                 None => given_custom.push((k.as_str().into(), *v)),
             }

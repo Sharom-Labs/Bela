@@ -110,7 +110,13 @@ fn from_bytes(ctx: &Ctx<'_>, args: &Args) -> Result<Value> {
         .host
         .capability_into(ctx.core, &Value::None, request, &mut given)?
     {
-        Attempt::Handled(()) => Ok(given.object),
+        Attempt::Handled(()) => {
+            // What comparing the keys of a dict or set noted down.
+            if let Some(noted) = bela_core::take_pending_error() {
+                return Err(Error::InvalidArgument(format!("the file is damaged: {noted}")).into());
+            }
+            Ok(given.object)
+        }
         Attempt::Declined => value(ctx.core, &given.stored),
     }
 }

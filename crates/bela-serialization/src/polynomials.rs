@@ -1,5 +1,6 @@
 //! Polynomials: their domains, coefficients, and terms.
 
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use bela_core::{Expr, Func, Node};
@@ -94,7 +95,7 @@ pub(crate) fn write_domain(out: &mut Output, dom: &Dom, refer: &mut Refer) -> Re
                 return unsupported("a polynomial ring with this order of monomials");
             };
             let generators: Vec<Expr> = ring.symbols.iter().map(gen_expr).collect();
-            if shares_generators(&ring.dom, &generators) {
+            if Generators::default().shared(&ring.dom, &generators) {
                 return unsupported("a polynomial ring with the same generator twice");
             }
             out.uint(if matches!(dom, Dom::Poly(_)) { 9 } else { 10 });
@@ -124,6 +125,8 @@ pub(crate) trait Defined {
     /// An expression that may be an argument.
     fn argument(&self, number: u64) -> Result<Expr>;
     fn domain(&self, number: u64) -> Result<Dom>;
+    /// Whether a domain has one of these generators, at any depth.
+    fn shares(&self, dom: &Dom, generators: &[Expr]) -> bool;
     /// Pay for nodes that are looked at.
     fn walk(&self, nodes: u64) -> Result<()>;
 }
@@ -157,7 +160,7 @@ pub(crate) fn read_generators(
     defined: &dyn Defined,
 ) -> Result<Option<Vec<Expr>>> {
     let mut generators = Vec::new();
-    let mut seen = std::collections::HashSet::new();
+    let mut seen = HashSet::new();
     for _ in 0..input.count(1)? {
         let e = defined.argument(input.uint()?)?;
         if !seen.insert(e.clone()) {
@@ -177,20 +180,26 @@ pub(crate) fn read_generators(
     Ok(Some(generators))
 }
 
-/// Whether one of these is also a generator of the domain, or of one inside
-/// it.
-pub(crate) fn shares_generators(mut dom: &Dom, generators: &[Expr]) -> bool {
-    while let Dom::Poly(ring) | Dom::Frac(ring) = dom {
-        if ring
-            .symbols
-            .iter()
-            .any(|g| generators.contains(&gen_expr(g)))
-        {
-            return true;
+/// The generators of rings, by the address of the ring. Many polynomials can
+/// share a large one.
+#[derive(Default)]
+pub(crate) struct Generators(HashMap<usize, HashSet<Expr>>);
+
+impl Generators {
+    /// Whether one of these is also a generator of the domain, or of one
+    /// inside it. The domain must live as long as this.
+    pub fn shared(&mut self, mut dom: &Dom, generators: &[Expr]) -> bool {
+        while let Dom::Poly(ring) | Dom::Frac(ring) = dom {
+            let all = || ring.symbols.iter().map(gen_expr).collect();
+            let address = Arc::as_ptr(ring) as usize;
+            let known = self.0.entry(address).or_insert_with(all);
+            if generators.iter().any(|g| known.contains(g)) {
+                return true;
+            }
+            dom = &ring.dom;
         }
-        dom = &ring.dom;
+        false
     }
-    false
 }
 
 pub(crate) fn repeated_generator() -> Error {
@@ -228,7 +237,7 @@ pub(crate) fn read_domain(input: &mut Input, defined: &dyn Defined) -> Result<Op
             let Some(generators) = read_generators(input, defined)? else {
                 return Ok(None);
             };
-            if shares_generators(&ground, &generators) {
+            if defined.shares(&ground, &generators) {
                 return Err(repeated_generator());
             }
             let ring =

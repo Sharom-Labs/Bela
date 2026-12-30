@@ -73,12 +73,13 @@ pub(crate) fn write_facts(out: &mut Output, facts: &[(Fact, bool)], own: &[(Box<
 /// `own` allows facts of the user's own. `needs` is what the file needs.
 pub(crate) fn read_facts(input: &mut Input, own: bool, needs: [u64; 3]) -> Result<Given> {
     let mut given = Given::default();
+    let mut names = std::collections::HashSet::new();
     for _ in 0..input.count(1)? {
         let code = input.uint()?;
         let (number, value) = (code >> 1, code & 1 == 1);
         if number == OWN && own {
             let name = input.string()?;
-            if NAMES.contains(&name) || given.own.iter().any(|(n, _)| n == name) {
+            if NAMES.contains(&name) || !names.insert(name) {
                 return Err(Error::damaged("a fact is repeated, or listed but named"));
             }
             given.own.push((name.into(), value));

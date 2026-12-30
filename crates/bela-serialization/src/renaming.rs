@@ -109,6 +109,8 @@ const TEXT_NODES: usize = 1000;
 #[derive(Clone, Copy)]
 pub(crate) struct Cost {
     pub nodes: u64,
+    /// The same without making the `Subs` in its points again.
+    renamed: u64,
     nested: u32,
 }
 
@@ -135,8 +137,12 @@ impl Costs {
         // The engine replaces what equals a variable.
         let variables: HashSet<&Expr> = variables.iter().collect();
         let nodes = post_order(body);
+        // Each variable is compared with each.
+        let walked = (variables.len() * variables.len()) as u64
+            + nodes.iter().map(|e| 1 + e.args().len() as u64).sum::<u64>();
         let mut cost = Cost {
-            nodes: nodes.iter().map(|e| 1 + e.args().len() as u64).sum(),
+            nodes: walked,
+            renamed: walked,
             nested: 1,
         };
         let mut renamed = HashSet::new();
@@ -162,6 +168,7 @@ impl Costs {
                 Node::Compound(Compound::Subs, _) => {
                     let (inner, _) = self.0.get(&e.id()).expect("a Subs that was read before");
                     cost.nodes = cost.nodes.saturating_add(inner.nodes);
+                    cost.renamed = cost.renamed.saturating_add(inner.renamed);
                     cost.nested = cost.nested.max(inner.nested + 1);
                 }
                 Node::Add(_) | Node::Mul(_) | Node::Pow(_) | Node::Func(..) => seen.enter(e)?,
@@ -172,16 +179,26 @@ impl Costs {
             return Err(format!("more than {NESTED} Subs inside each other"));
         }
         let mut printed = Printed::default();
+        let mut inside = HashSet::new();
+        let mut named = 0u64;
         for point in points.args() {
-            cost.nodes = cost.nodes.saturating_add(text(point, &mut printed)?);
+            named = named.saturating_add(text(point, &mut printed, &mut inside)?);
         }
         if seen.total.max(printed.products.total) > MEASURE {
             return Err(too_large());
         }
         for part in [seen, printed.products, printed.constants] {
-            cost.nodes = (cost.nodes)
+            named = (named)
                 .saturating_add(part.evaluated)
                 .saturating_add(part.total);
+        }
+        cost.nodes = cost.nodes.saturating_add(named);
+        cost.renamed = cost.renamed.saturating_add(named);
+        // A name has the numbers of the dummies in it, for which the `Subs`
+        // in a point are made again.
+        for id in inside {
+            let (inner, _) = self.0.get(&id).expect("a Subs that was read before");
+            cost.nodes = cost.nodes.saturating_add(inner.renamed);
         }
         Ok(cost)
     }
@@ -229,7 +246,8 @@ fn post_order(root: &Expr) -> Vec<&Expr> {
 }
 
 /// The work for the name of a point, which is its text if it is small.
-fn text(point: &Expr, printed: &mut Printed) -> Result<u64, String> {
+/// The `Subs` in it are added to `inside`.
+fn text(point: &Expr, printed: &mut Printed, inside: &mut HashSet<usize>) -> Result<u64, String> {
     // Parents before children.
     let mut nodes: Vec<(&Expr, usize)> = vec![(point, 0)];
     let mut work = 0u64;
@@ -260,6 +278,18 @@ fn text(point: &Expr, printed: &mut Printed) -> Result<u64, String> {
             _ => 0,
         };
         work += letters as u64;
+        match e.node() {
+            Node::Compound(Compound::Subs, _) => {
+                inside.insert(e.id());
+            }
+            // Its cells are made as wide as the longest one, and a name in it
+            // can become longer.
+            _ if bela_core::matrix_node::is_explicit(e) => {
+                let digits = printed.products.total / 512;
+                work += nodes.len() as u64 * (16 + digits);
+            }
+            _ => {}
+        }
         if matches!(
             e.node(),
             Node::Number(_) | Node::Add(_) | Node::Mul(_) | Node::Pow(_)

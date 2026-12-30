@@ -65,11 +65,34 @@ fn int_of(p: &Coef) -> Option<BigInt> {
 }
 
 /// `PolyRing(symbols, domain, lex)`.
-#[derive(Clone, PartialEq, Eq, Hash, Debug)]
+#[derive(Clone, Debug)]
 pub struct PolyRing {
     pub symbols: Vec<Gen>,
     pub dom: Dom,
     pub order: MonomialOrder,
+    /// The hash of the rest, so that the many polynomials over one large
+    /// ring don't look at each of its generators.
+    digest: std::sync::OnceLock<u64>,
+}
+
+impl PartialEq for PolyRing {
+    fn eq(&self, other: &Self) -> bool {
+        self.symbols == other.symbols && self.dom == other.dom && self.order == other.order
+    }
+}
+
+impl Eq for PolyRing {}
+
+impl std::hash::Hash for PolyRing {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        use std::hash::{DefaultHasher, Hasher as _};
+        let digest = self.digest.get_or_init(|| {
+            let mut hasher = DefaultHasher::new();
+            (&self.symbols, &self.dom, &self.order).hash(&mut hasher);
+            hasher.finish()
+        });
+        state.write_u64(*digest);
+    }
 }
 
 pub type Monom = Vec<usize>;
@@ -106,6 +129,7 @@ impl PolyRing {
             symbols,
             dom,
             order,
+            digest: Default::default(),
         })
     }
 

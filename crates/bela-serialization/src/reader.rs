@@ -8,6 +8,7 @@ use std::sync::Arc;
 
 use bela_core::function::FunctionHead;
 use bela_core::matrix_data::Matrix as Dense;
+use bela_core::order::NodeCounts;
 use bela_core::{Compound, Context, Expr, Float, Integer, Node, Number, matrix_node};
 use bela_polys::densebasic::dmp_from_dict;
 use bela_polys::domain::Dom;
@@ -26,18 +27,26 @@ use crate::limits::{
 };
 use crate::numbers::{read_binary, read_fraction, read_precision};
 use crate::polynomials::{
-    Defined, machine_exponents, read_domain, read_generators, read_terms, repeated_generator,
-    shares_generators,
+    Defined, Generators, machine_exponents, read_domain, read_generators, read_terms,
+    repeated_generator,
 };
 use crate::primitives::Input;
 use crate::renaming::Costs;
-use crate::shapes;
+use crate::shapes::{self, Known};
 use crate::standard_order::sorted;
 use crate::value::{Entries, Matrix, Value, Values};
 
 /// The values that a file holds, as expressions of `context`.
 pub fn read(context: &Context, file: &[u8]) -> Result<Values> {
-    read_within(context, file, Budget::new())
+    // What the engine only notes down about a node would come up in some later
+    // operation of the program. An error from before is none of this file.
+    let earlier = bela_core::take_pending_error();
+    let values = read_within(context, file, Budget::new());
+    let _ = bela_core::take_pending_error();
+    if let Some(earlier) = earlier {
+        bela_core::defer_error(earlier);
+    }
+    values
 }
 
 pub(crate) fn read_within(context: &Context, file: &[u8], budget: Budget) -> Result<Values> {
@@ -62,9 +71,15 @@ pub(crate) fn read_within(context: &Context, file: &[u8], budget: Budget) -> Res
         renamed: Costs::default(),
         steps: 16 * file.len() as u64 + (1 << 16),
         sorting: SORTED,
+        known: Known::default(),
+        generators: Generators::default(),
+        counts: NodeCounts::default(),
     };
     for _ in 0..count {
         let (entry, nesting) = reader.node(&mut input)?;
+        if let Some(error) = bela_core::take_pending_error() {
+            return Err(refused(error));
+        }
         if let Entry::Value(Value::Expr(e), _) = &entry {
             reader.hashes.add(e)?;
         }
@@ -131,6 +146,8 @@ struct Using<'a> {
     nodes: &'a Nodes,
     used: RefCell<&'a mut Vec<bool>>,
     budget: RefCell<&'a mut Budget>,
+    generators: RefCell<&'a mut Generators>,
+    counts: RefCell<&'a mut NodeCounts>,
     /// That of a container of what was referred to.
     nesting: Cell<Nesting>,
 }
@@ -180,6 +197,10 @@ impl Defined for Using<'_> {
         self.nodes.domain(number)
     }
 
+    fn shares(&self, dom: &Dom, generators: &[Expr]) -> bool {
+        self.generators.borrow_mut().shared(dom, generators)
+    }
+
     fn walk(&self, nodes: u64) -> Result<()> {
         self.budget.borrow_mut().walk(nodes)
     }
@@ -198,6 +219,9 @@ struct Reader<'a> {
     steps: u64,
     /// How many nodes may still be sorted.
     sorting: u64,
+    known: Known,
+    generators: Generators,
+    counts: NodeCounts,
 }
 
 /// What the engine refuses about a node.
@@ -219,6 +243,8 @@ impl Reader<'_> {
             nodes: &self.nodes,
             used: RefCell::new(&mut self.used),
             budget: RefCell::new(&mut self.budget),
+            generators: RefCell::new(&mut self.generators),
+            counts: RefCell::new(&mut self.counts),
             nesting: Cell::new(Nesting::CONTAINER),
         };
         let c = self.context;
@@ -305,7 +331,7 @@ impl Reader<'_> {
                 row.1 = true;
                 let (class, order) = row.0;
                 let args = using.arguments(input)?;
-                check_shape(class, &args)?;
+                check_shape(class, &args, &mut self.known)?;
                 if CLASSES[class].head == Head::Compound(Compound::Subs) {
                     let e = self.renaming(args)?;
                     return Ok((Entry::Value(Value::Expr(e), true), Nesting::NONE));
@@ -325,16 +351,7 @@ impl Reader<'_> {
     fn renaming(&mut self, args: Vec<Expr>) -> Result<Expr> {
         let cost = self.renamed.of(&args).map_err(|what| self.too_new(what))?;
         self.budget.walk(cost.nodes)?;
-        // An error in it would come up in a later operation.
-        let earlier = bela_core::take_pending_error();
         let e = (self.context).intern(Node::Compound(Compound::Subs, args.into()));
-        let error = bela_core::take_pending_error();
-        if let Some(earlier) = earlier {
-            bela_core::defer_error(earlier);
-        }
-        if let Some(error) = error {
-            return Err(refused(error));
-        }
         self.renamed.insert(e.clone(), cost);
         Ok(e)
     }
@@ -344,6 +361,8 @@ impl Reader<'_> {
             nodes: &self.nodes,
             used: RefCell::new(&mut self.used),
             budget: RefCell::new(&mut self.budget),
+            generators: RefCell::new(&mut self.generators),
+            counts: RefCell::new(&mut self.counts),
             nesting: Cell::new(Nesting::CONTAINER),
         };
         let value = |input: &mut Input| Ok(using.value(input.uint()?)?.0.clone());
@@ -359,8 +378,8 @@ impl Reader<'_> {
     }
 }
 
-fn check_shape(class: usize, args: &[Expr]) -> Result<()> {
-    if shapes::fits(&CLASSES[class], args) {
+fn check_shape(class: usize, args: &[Expr], known: &mut Known) -> Result<()> {
+    if shapes::fits(&CLASSES[class], args, known) {
         return Ok(());
     }
     Err(Error::damaged(format!(
@@ -454,7 +473,11 @@ fn matrix(c: &Context, input: &mut Input, using: &Using) -> Result<Entry> {
             data,
         };
         Entry::Value(
-            Value::Expr(matrix_node::from_matrix_sparse(c, &matrix)),
+            Value::Expr(matrix_node::from_matrix_sparse_counted(
+                c,
+                &matrix,
+                &mut using.counts.borrow_mut(),
+            )),
             true,
         )
     })
@@ -478,7 +501,7 @@ fn polynomial(c: &Context, input: &mut Input, using: &Using) -> Result<Option<Ex
         return Err(too_many_generators());
     }
     let dom = using.domain(input.uint()?)?;
-    if shares_generators(&dom, &gens) {
+    if using.shares(&dom, &gens) {
         return Err(repeated_generator());
     }
     let terms = read_terms(input, &dom, gens.len(), using)?;

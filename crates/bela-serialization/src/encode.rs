@@ -4,20 +4,15 @@ use bela_core::{Compound, Expr, Node, Number, Symbol, matrix_node};
 use bela_polys::densebasic::dmp_to_dict;
 use bela_polys::domain::Dom;
 use bela_polytools::poly::basic::PolyBasicContext as _;
-use num_integer::Integer as _;
 use num_rational::BigRational;
-use num_traits::One as _;
 
 use crate::catalogue::{self, CLASSES, Head};
 use crate::error::{Error, Result};
 use crate::facts::{write_facts, write_nargs};
 use crate::limits::{Budget, GENERATORS, REDUCED_BITS, check_side, dense_length};
-use crate::numbers::{write_binary, write_fraction, write_precision};
-use crate::polynomials::{
-    Part, Term, generator_cost, shares_generators, write_domain, write_terms,
-};
+use crate::numbers::{is_reduced, write_binary, write_fraction, write_precision};
+use crate::polynomials::{Generators, Part, Term, generator_cost, write_domain, write_terms};
 use crate::primitives::Output;
-use crate::shapes;
 use crate::standard_order::has_standard_order;
 use crate::value::{Entries, Matrix, Value};
 
@@ -41,6 +36,10 @@ impl From<&Expr> for Item {
 pub(crate) trait Sink {
     /// The kind of an application of a class, with its order mark.
     fn class(&mut self, out: &mut Output, class: usize, order: bool);
+    /// Whether a class can have these arguments. Asked once is enough.
+    fn fits(&mut self, _class: usize, _args: &[Expr]) -> bool {
+        true
+    }
     /// The reference to a child. Children come in the order of the layout.
     fn child(&mut self, out: &mut Output, item: Item) -> Result<()>;
 }
@@ -169,7 +168,7 @@ fn expression(e: &Expr, out: &mut Output, sink: &mut dyn Sink) -> Result<()> {
     let Some(class) = catalogue::of_head(head).filter(|_| !private) else {
         return unsupported(format_args!("a {} yet", bela_core::order::class_name(e)));
     };
-    if !shapes::fits(&CLASSES[class], &args) {
+    if !sink.fits(class, &args) {
         return unsupported(format_args!(
             "a {} with these arguments",
             CLASSES[class].name
@@ -188,7 +187,7 @@ fn number(n: &Number, out: &mut Output) -> Result<()> {
         }
         Number::Rational(q) => {
             let (p, q) = (q.numer().to_big(), q.denom().to_big());
-            if p.bits().max(q.bits()) <= REDUCED_BITS && !p.gcd(&q).is_one() {
+            if !is_reduced(&p, &q, REDUCED_BITS * REDUCED_BITS) {
                 return unsupported("a Rational that is not reduced");
             }
             out.uint(2);
@@ -259,7 +258,7 @@ fn polynomial(e: &Expr, out: &mut Output, sink: &mut dyn Sink) -> Result<()> {
     if poly.gens.iter().any(|g| generator_cost(g).is_none()) {
         return unsupported("a Poly in anything but symbols and simple functions yet");
     }
-    if shares_generators(&poly.dom, &poly.gens) {
+    if Generators::default().shared(&poly.dom, &poly.gens) {
         return unsupported("a Poly with a generator that its coefficients have too");
     }
     out.uint(13);

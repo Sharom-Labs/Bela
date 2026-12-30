@@ -5,6 +5,7 @@ import copy
 import pickle
 import subprocess
 import sys
+import zlib
 from pathlib import Path
 
 import pytest
@@ -90,6 +91,42 @@ def test_mutable_objects_stay_one_or_two(make, change):
     change(first[0])
     assert repr(third[0]) == repr(first[0]) != before
     assert repr(second[0]) == before
+
+
+@pytest.mark.parametrize("make", [set, frozenset, dict.fromkeys], ids=["set", "frozenset", "dict"])
+def test_numbers_that_bela_tells_apart(make):
+    for value in (make([1.0, s.Integer(1)]), make([s.Integer(0), -0.0]), make([1 + 0j, s.Integer(1), s.Rational(1, 2)])):
+        again = from_bytes(to_bytes(value))
+        assert again == value
+        assert sorted(map(repr, again)) == sorted(map(repr, value))
+    for value in (make([True, 1.5]), make([1, s.Rational(1, 2), 0.5]), make([s.true, s.Integer(1)]), make([s.Float(1), 1])):
+        assert from_bytes(to_bytes(value)) == value
+
+
+def with_checksum(data):
+    return bytes(data) + zlib.crc32(data).to_bytes(4, "little")
+
+
+def test_a_deep_finite_set():
+    e = x
+    for _ in range(4400):
+        e = s.Tuple(e)
+    # Made from another class, since `FiniteSet` takes long to make one.
+    data = to_bytes(e)[:-4].replace(b"\x05Tuple\x01\x00", b"\x09FiniteSet\x01\x01")
+    again = from_bytes(with_checksum(data))
+    assert type(again) is s.FiniteSet
+    assert again == {again.args[0]}
+
+
+def test_a_key_that_python_cannot_hash_is_a_bad_file():
+    e = x
+    for _ in range(3000):
+        e = s.Tuple(e)
+    # A tuple of one item, made into a set.
+    data = bytearray(to_bytes((e,))[:-4])
+    data[data.rindex(b"\x17\x01")] = 26
+    with pytest.raises(ValueError, match="recursion"):
+        from_bytes(with_checksum(data))
 
 
 def test_files_made_by_hand_are_read():

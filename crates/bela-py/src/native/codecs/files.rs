@@ -11,7 +11,7 @@ use bela_native::Value as Native;
 use bela_native::ops::files::{self, Given};
 use bela_native::payload::{Attempt, CapabilityRequest};
 use bela_serialization::{CONTAINERS, Shared, Value};
-use pyo3::exceptions::{PyTypeError, PyValueError};
+use pyo3::exceptions::{PyException, PyMemoryError, PyTypeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::{
     PyBool, PyComplex, PyDict, PyFloat, PyFrozenSet, PyInt, PyList, PySet, PyString, PyTuple,
@@ -41,12 +41,28 @@ pub(crate) fn capability_into(
             .expect("the output of files.give");
         let object = Giver::default()
             .object(py, &given.stored)
-            .map_err(super::super::host::py_err)?;
+            .map_err(|error| super::super::host::py_err(as_bad_file(py, error)))?;
         given.object = super::super::free_groups::raw(object);
     } else {
         return Ok(Attempt::Declined);
     }
     Ok(Attempt::Handled(()))
+}
+
+/// Python can fail to hash or compare what is in a set, such as something
+/// very deep. The caller gets one kind of error for a file that can't be read.
+fn as_bad_file(py: Python<'_>, error: PyErr) -> PyErr {
+    if error.is_instance_of::<PyValueError>(py)
+        || error.is_instance_of::<PyMemoryError>(py)
+        || !error.is_instance_of::<PyException>(py)
+    {
+        return error;
+    }
+    let bad = PyValueError::new_err(format!(
+        "the file holds a value that can't be made: {error}"
+    ));
+    bad.set_cause(py, Some(error));
+    bad
 }
 
 fn take(object: &Bound<'_, PyAny>) -> PyResult<Value> {

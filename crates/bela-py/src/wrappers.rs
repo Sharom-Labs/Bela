@@ -640,16 +640,8 @@ pub(crate) fn new_instance<'py>(
     } else {
         None
     };
-    let finite_set = matches!(e.node(), Node::Compound(bela_core::Compound::FiniteSet, _));
     let control_view = state.is_some() || tfm;
     let obj = new_instance_raw(py, cls, e)?;
-    if finite_set {
-        let args = args_of(py, obj.cast::<PyExpr>()?.get())?;
-        obj.setattr(
-            pyo3::intern!(py, "_args_set"),
-            pyo3::types::PySet::new(py, args.iter())?,
-        )?;
-    }
     if let Some(p) = poly {
         obj.setattr(pyo3::intern!(py, "_rep"), super::pp(p))?;
     }

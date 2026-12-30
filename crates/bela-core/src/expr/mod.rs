@@ -168,7 +168,8 @@ impl Node {
             | Node::Compound(_, a)
             | Node::Opaque(_, a) => a.into_vec(),
             Node::Pow(a) => a.into(),
-            _ => Vec::new(),
+            Node::Symbol(s) => s.into_children(),
+            Node::Number(_) | Node::Special(_) | Node::Str(_) => Vec::new(),
         }
     }
 }

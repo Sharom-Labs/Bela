@@ -5,6 +5,7 @@
 use num_bigint::{BigInt, Sign};
 
 use crate::error::{Error, Result};
+use crate::limits::FACTORING;
 
 /// The bytes of a file as they are written.
 #[derive(Default)]
@@ -43,20 +44,28 @@ impl Output {
 }
 
 /// The part of a file that is not read yet.
-pub(crate) struct Input<'a>(&'a [u8]);
+pub(crate) struct Input<'a> {
+    rest: &'a [u8],
+    /// How much more work common factors of large numbers may take, as
+    /// products of their bits.
+    pub factoring: u64,
+}
 
 impl<'a> Input<'a> {
-    pub fn new(bytes: &'a [u8]) -> Self {
-        Input(bytes)
+    pub fn new(rest: &'a [u8]) -> Self {
+        Input {
+            rest,
+            factoring: FACTORING,
+        }
     }
 
     pub fn left(&self) -> usize {
-        self.0.len()
+        self.rest.len()
     }
 
     pub fn take(&mut self, n: usize) -> Result<&'a [u8]> {
-        let (taken, rest) = self.0.split_at_checked(n).ok_or(Error::EndsEarly)?;
-        self.0 = rest;
+        let (taken, rest) = self.rest.split_at_checked(n).ok_or(Error::EndsEarly)?;
+        self.rest = rest;
         Ok(taken)
     }
 
