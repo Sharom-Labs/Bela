@@ -36,7 +36,7 @@ fn shared_exprs(c: &Context) -> Vec<Expr> {
 fn memoized_total_matches_the_visual_walk() {
     let c = Context::new();
     for e in shared_exprs(&c) {
-        let visual: i64 = c.count_ops_visual(&e).iter().map(|(_, n)| *n).sum();
-        assert_eq!(c.count_ops(&e), visual, "{e:?}");
+        let visual: num_bigint::BigInt = c.count_ops_visual(&e).into_iter().map(|(_, n)| n).sum();
+        assert_eq!(num_bigint::BigInt::from(c.count_ops(&e)), visual, "{e:?}");
     }
 }

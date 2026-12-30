@@ -22,9 +22,13 @@ struct Tree<'a> {
     canonical: bool,
     to_eliminate: HashSet<Val>,
     seen: HashSet<Val>,
+    /// Seen again, but kept for an ignored symbol: a third time adds nothing.
+    seen_again: HashSet<Val>,
     excluded: HashSet<String>,
     subs: HashMap<Val, Expr>,
     replacements: Vec<(Expr, Expr)>,
+    /// The rebuilt form of what is repeated and kept for an ignored symbol.
+    kept: HashMap<Val, Expr>,
 }
 
 impl Tree<'_> {
@@ -76,7 +80,9 @@ impl Tree<'_> {
             self.to_eliminate.insert(v.clone());
             return Ok(());
         }
-        self.seen.insert(v.clone());
+        if !self.seen.insert(v.clone()) && !self.seen_again.insert(v.clone()) {
+            return Ok(());
+        }
         let target = match v {
             Val::E(e) => self.opt.subs.get(e).cloned().unwrap_or_else(|| v.clone()),
             Val::U(_) => v.clone(),
@@ -136,7 +142,7 @@ impl Tree<'_> {
                 return self.ctx.rebuild(e.node(), new_args);
             }
         }
-        if let Some(s) = self.subs.get(v) {
+        if let Some(s) = self.subs.get(v).or_else(|| self.kept.get(v)) {
             return Ok(s.clone());
         }
         let target = match v {
@@ -160,6 +166,9 @@ impl Tree<'_> {
             _ => self.opt.build(self.ctx, &target, new_args)?,
         };
         if !self.to_eliminate.contains(v) {
+            if self.seen_again.contains(v) {
+                self.kept.insert(v.clone(), new_expr.clone());
+            }
             return Ok(new_expr);
         }
         let sym = loop {
@@ -221,6 +230,8 @@ pub fn tree_cse(
         canonical,
         to_eliminate: HashSet::new(),
         seen: HashSet::new(),
+        seen_again: HashSet::new(),
+        kept: HashMap::new(),
         excluded: HashSet::new(),
         subs: HashMap::new(),
         replacements: Vec::new(),

@@ -142,7 +142,7 @@ fn gcd_terms(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
 /// The operations of `v` by name: a dict's keys and values, a container's
 /// items, anything else sympified (nothing for what does not sympify to
 /// an expression).
-fn ops_of(ctx: &Ctx<'_>, v: &Value) -> Result<Vec<(String, i64)>> {
+fn ops_of(ctx: &Ctx<'_>, v: &Value) -> Result<Vec<(String, num_bigint::BigInt)>> {
     let items = match v {
         Value::Expr(e) => return Ok(ctx.core.count_ops_visual(e)),
         Value::Dict(kv) => Some(Items::Mapping(kv.clone())),
@@ -180,7 +180,11 @@ fn ops_of(ctx: &Ctx<'_>, v: &Value) -> Result<Vec<(String, i64)>> {
 fn count_ops(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
     let ops = ops_of(ctx, &a.value(0))?;
     if !a.truthy(ctx, 1)? {
-        return Ok(Value::int(ops.iter().map(|(_, n)| n).sum::<i64>()));
+        return Ok(Value::Int(bela_core::Integer::from(
+            ops.into_iter()
+                .map(|(_, n)| n)
+                .sum::<num_bigint::BigInt>(),
+        )));
     }
     let c = ctx.core;
     let terms = ops

@@ -3,8 +3,15 @@
 use super::protocol::*;
 use crate::object::attr;
 use crate::{Ctx, Result, Value};
-fn visit(c: &Ctx<'_>, n: &Names, function_class: &Value, expr: &Value, ns: &Value) -> Result<()> {
-    bela_core::recursion::light(|| visit_in(c, n, function_class, expr, ns))?
+use bela_core::hash::ExprSet;
+fn visit(c: &Ctx<'_>, n: &Names, function_class: &Value, expr: &Value, ns: &Value, seen: &mut ExprSet) -> Result<()> {
+    // A shared subexpression has the same functions wherever it occurs.
+    if let Some(e) = c.host.native_expression(expr)?
+        && !seen.insert(e)
+    {
+        return Ok(());
+    }
+    bela_core::recursion::light(|| visit_in(c, n, function_class, expr, ns, seen))?
 }
 
 fn visit_in(
@@ -13,11 +20,12 @@ fn visit_in(
     function_class: &Value,
     expr: &Value,
     ns: &Value,
+    seen: &mut ExprSet,
 ) -> Result<()> {
     if attr::has(c, expr, "__getitem__")? && n.iterable(c, expr)? && !n.basic(c, expr)? {
         let it = c.host.iterator(expr)?;
         while let Some(value) = c.host.next_object(&it)? {
-            visit(c, n, function_class, &value, ns)?;
+            visit(c, n, function_class, &value, ns, seen)?;
         }
         return Ok(());
     }
@@ -25,8 +33,8 @@ fn visit_in(
         let it = n.dict_iter(c, expr)?.expect("dictionary storage");
         while let Some(pair) = c.host.next_object(&it)? {
             let pair = c.host.tuple_items(&pair)?;
-            visit(c, n, function_class, &pair[0], ns)?;
-            visit(c, n, function_class, &pair[1], ns)?;
+            visit(c, n, function_class, &pair[0], ns, seen)?;
+            visit(c, n, function_class, &pair[1], ns, seen)?;
         }
         return Ok(());
     }
@@ -70,7 +78,7 @@ fn visit_in(
         && let Ok(it) = c.host.iterator(&args)
     {
         while let Some(value) = c.host.next_object(&it)? {
-            visit(c, n, function_class, &value, ns)?;
+            visit(c, n, function_class, &value, ns, seen)?;
         }
     }
     Ok(())
@@ -99,6 +107,6 @@ pub fn namespace(c: &Ctx<'_>, a: &crate::bind::Args) -> Result<Value> {
         n.storage_iter = Some(b[8].clone());
         (n, b[7].clone())
     };
-    visit(c, &n, &class, &a.value(0), &ns)?;
+    visit(c, &n, &class, &a.value(0), &ns, &mut ExprSet::default())?;
     Ok(ns)
 }
