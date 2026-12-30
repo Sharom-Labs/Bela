@@ -175,6 +175,12 @@ pub fn check_work() -> Result<()> {
 /// Run the host's pending signal handlers, failing with what they raise.
 pub fn check() -> Result<()> {
     check_work()?;
+    check_signals()
+}
+
+/// [`check`] for a loop that isn't a work checkpoint: how much a caller's
+/// budget allows doesn't change with it.
+pub fn check_signals() -> Result<()> {
     if let Some(cancelled) = bela_par::worker_cancel_requested() {
         return if cancelled {
             note_cut_short();
