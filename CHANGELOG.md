@@ -8,14 +8,38 @@ that you already have is affected.
 
 ### Wrong answers corrected
 
-- **SageMath.** `to_sage` turned a rising factorial of a negative integer, such
-  as `RisingFactorial(-2, n)`, into 0. Results of `algorithm="bela"` that
-  contain one could be wrong. Affected version: 0.1.2.
+In SageMath, affected version: 0.1.2.
+
+- **Assumptions about a bound variable** changed integrals, sums, and limits
+  over that variable. After `assume(x > 0)`, the integral of `sgn(x)` from -3
+  to 3 was 6. It is 0.
+- **Integrating over something that is not a variable** gave a wrong result. If
+  `x` was 5, `integrate(x^2, x, 0, 1, algorithm="bela")` gave 25. It is an error
+  now.
+- **Rising factorials** of negative integers became 0 in `to_sage`, and so in
+  sums and integrals that contain them.
+- **Numeric values** of some correct results were wrong, because SageMath
+  evaluates `dilog` and a few other functions differently beyond their branch
+  points. Such results are now written in a form with the right value.
 
 ### Added
 
 - **SageMath.** `algorithm="bela"` works for `product`, `laplace`,
   `inverse_laplace`, and `simplify`, too.
+- **SageMath.** `solve` accepts `domain="real"` for systems, and keeps the
+  precision of coefficients with more than 53 bits.
+- **SageMath.** Converted expressions work in SageMath's arithmetic, as in
+  `2*to_bela(x)`.
+
+### Changed
+
+- **SageMath.** Results that SageMath can't write come back unevaluated, not as
+  a `ConversionError`.
+- **SageMath.** Assumptions such as `a > 1` are used to choose between cases.
+- **SageMath.** `enable()` returns nothing. `algorithm_libraries()` gives the
+  table of libraries.
+- **SageMath.** `solve` no longer adds to `assumptions()`.
+- The guide's install command also works in SageMath 11.0 for Linux.
 
 ## 0.1.2 (2026-12-30)
 
