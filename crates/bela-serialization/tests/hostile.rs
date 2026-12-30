@@ -29,7 +29,9 @@ fn there_and_back(make: impl FnOnce(&Context) -> Expr + Send + 'static) {
 #[test]
 fn deep_wild_symbols_are_dropped_one_by_one() {
     there_and_back(|c| {
-        (0..30_000).fold(c.symbol("x"), |e, _| c.wild("w", &[], vec![e], vec![]).unwrap())
+        (0..30_000).fold(c.symbol("x"), |e, _| {
+            c.wild("w", &[], vec![e], vec![]).unwrap()
+        })
     });
 }
 
