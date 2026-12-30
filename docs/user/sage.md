@@ -1,15 +1,17 @@
 # Using Bela in SageMath
 
-Bela supports SageMath since version 0.1.2. You need SageMath itself, with
+Bela supports SageMath since version 0.1.3. You need SageMath itself, with
 Python 3.11 or newer, installed in [the usual
 way](https://doc.sagemath.org/html/en/installation/index.html). Then install
 Bela with SageMath's own `pip`:
 
 ```console
-sage -pip install --user "sympy-bela>=0.1.2"
+sage -pip install "sympy-bela>=0.1.3"
 ```
 
-This puts Bela into your own Python packages; SageMath itself stays as it is.
+This puts Bela among SageMath's packages, or among your own if you can't write
+there. Where SageMath allows it, `sage -pip install --user` keeps Bela out of
+SageMath's folder in any case.
 
 `uv add sympy-bela` is not enough here: it installs Bela into the Python
 environment of your project, and SageMath has its own Python, which doesn't look
@@ -20,8 +22,57 @@ The two ways to use it answer different needs:
 
 | | What changes |
 | --- | --- |
-| `algorithm="bela"` | You choose Bela call by call for `integrate`, `limit`, `sum`, and `solve`. SymPy stays available for comparison. |
-| `BELA_AUTO=1` | Bela takes the place of SymPy: all that SageMath computes with SymPy, it computes with Bela. |
+| `import sympy_bela.auto` | Bela takes the place of SymPy in this session or script: all that SageMath computes with SymPy, it computes with Bela. |
+| `algorithm="bela"` | You choose Bela call by call, wherever SageMath has `algorithm="sympy"`: for `integrate`, `limit`, `sum`, `product`, `solve`, `laplace`, `inverse_laplace`, and `simplify`. SymPy stays available for comparison. |
+
+## Bela in place of SymPy
+
+Make this the first line of a session, a notebook, or a script:
+
+```python
+import sympy_bela.auto
+```
+
+Then `algorithm="sympy"`, `import sympy`, and all that SageMath does with SymPy
+by itself, such as `solve_diophantine`, mean Bela:
+
+```python
+x, y = var("x, y")
+integrate(x^2*exp(-7*x), x, algorithm="sympy")
+# -1/343*(49*x^2 + 14*x + 2)*e^(-7*x)
+len(solve_diophantine(x^2 - 9*y^2 == 7))
+# 4
+```
+
+- **Only what SageMath computes with SymPy gets faster.** By default, `limit`,
+  `sum`, `product`, `solve`, `laplace`, `inverse_laplace`, and `simplify` use
+  Maxima, so they need `algorithm="sympy"` or, after `enable()`,
+  `algorithm="bela"`.
+- The import has to come before anything uses SymPy. Afterwards it raises
+  `ImportError: sympy_bela.auto must be imported before sympy`; then restart
+  SageMath.
+- To have it in every session, put the line at the top of `~/.sage/init.sage`.
+  SageMath reads this file when an interactive session or a notebook starts, but
+  not for scripts.
+- To use Bela without changing the code, set `BELA_AUTO` before SageMath starts:
+  `BELA_AUTO=1 sage`, or `BELA_AUTO=1 sage script.sage`. A notebook that isn't
+  started from this shell needs the variable in the settings of its kernel. In
+  `kernel.json`, add `"env": {"BELA_AUTO": "1"}`.
+
+Here `algorithm="sympy"` answers in the form that SageMath gives SymPy's results.
+For example, `laplace` gives a tuple with the condition of convergence.
+`algorithm="bela"` works here, too.
+
+`sympy_bela.sage.algorithm_libraries()` tells which library is behind
+each `algorithm=` name:
+
+```python
+import sympy_bela.sage
+sympy_bela.sage.algorithm_libraries()
+# such as {'sympy': 'Bela 0.1.3', 'bela': 'Bela 0.1.3'}
+```
+
+Without `sympy_bela.auto` and `BELA_AUTO`, the first is SymPy with its version.
 
 ## `algorithm="bela"`
 
@@ -29,19 +80,29 @@ The two ways to use it answer different needs:
 import sympy_bela.sage
 sympy_bela.sage.enable()
 
-x, k = var("x, k")
+x, k, s, t = var("x, k, s, t")
 integrate(x^2*exp(-7*x), x, algorithm="bela")
 # -1/343*(49*x^2 + 14*x + 2)*e^(-7*x)
 limit(abs(x - 7)/(x - 7), x=7, algorithm="bela")
 # und
 sum(1/(k*(k + 4)), k, 1, oo, algorithm="bela")
 # 25/48
+product(1 + 1/k^2, k, 1, oo, algorithm="bela")
+# sinh(pi)/pi
 solve(x^2 - 2*x - 15 < 0, x, algorithm="bela")
 # [[x > -3, x < 5]]
+laplace(t^3*exp(-2*t), t, s, algorithm="bela")
+# 6/(s + 2)^4
+inverse_laplace(s/(s + 3), s, t, algorithm="bela")
+# dirac_delta(t) - 3*e^(-3*t)
+simplify(tan(x)*cos(x), algorithm="bela")
+# sin(x)
 ```
 
-`enable()` affects these four functions, their other names `integral` and
-`lim`, and the methods of the same names. Calls without `algorithm="bela"`
+`enable()` affects these eight functions, their other names `integral` and
+`lim`, and the methods `integrate`, `integral`, `limit`, `sum`, `prod`, `solve`,
+and `simplify` of expressions. The methods `laplace` and `inverse_laplace` take
+no `algorithm` in SageMath; use the functions. Calls without `algorithm="bela"`
 give the same results as before. `disable()` takes the algorithm away again,
 and `is_enabled()` tells the state.
 
@@ -76,11 +137,29 @@ when an interactive session or a notebook starts, but not for scripts.
 - **Limits.** `und` means that the two one-sided limits exist and differ. `ind`
   means that the function stays bounded without a limit. `Infinity` without a
   sign means that only the absolute value has a limit.
-- **Sums.** The variable of the sum and an endpoint that is a variable stand for
-  integers. The variable goes from the first endpoint in whole steps as long as
-  it doesn't pass the last one, so that a sum from 3 to 1 is 0. A formula with a
-  variable endpoint is right only if the last endpoint isn't smaller than the
-  first one. A sum that needs a condition gives a `cases` expression.
+- **Sums and products.** Their variable and an endpoint that is a variable stand
+  for integers. The variable goes from the first endpoint in whole steps as long
+  as it doesn't pass the last one, so that from 3 to 1 a sum is 0 and a product
+  is 1. A formula with a variable endpoint is right only if the last endpoint
+  isn't smaller than the first one. A result that needs a condition is a `cases`
+  expression. Formulas with parameters are the generic ones: they can fail for
+  single values, such as those where a factor of the product is 0.
+- **Laplace transforms.** The result is the transform alone, without the
+  half-plane of `s` where the integral converges. If it needs a condition on a
+  parameter, it is a `cases` expression, and unevaluated where the condition
+  doesn't hold: `t^a` needs `real_part(a) > -1`. With `assume(a > 0)` first, you
+  get the formula alone. A `dirac_delta(t)` counts in full, so that its transform
+  is 1.
+- **Inverse Laplace transforms** are functions for `t > 0`, and a factor
+  `heaviside(t)` is left out, as SageMath's default algorithm does it. Later
+  steps such as `heaviside(t - 2)` stay, and so do `dirac_delta(t)` and its
+  derivatives. They are part of the answer: without them, `laplace` doesn't give
+  the original back. What is no transform of a function that starts at 0, such
+  as `exp(2*s)`, stays unevaluated. Powers are the exception: `sqrt(s)` gives
+  `-1/2/(sqrt(pi)*t^(3/2))`, whose own integral diverges at 0.
+- **`simplify`** uses the assumptions of the session. A relation stays a
+  relation: one that always holds becomes `0 == 0`, and one that never holds
+  `1 == 0`.
 - **Equations** are solved in the complex numbers. Inequalities, equations
   with `domain="real"`, and those for a variable that is known to be real are
   solved in the real numbers.
@@ -101,37 +180,6 @@ when an interactive session or a notebook starts, but not for scripts.
 Bela knows what `assume` and `var(..., domain=...)` say about a single
 variable: `assume(x, "integer")`, `assume(x > 2)`, and so on. It is not told
 about relations between two variables, such as `assume(x > y)`.
-
-## Bela in place of SymPy
-
-Set `BELA_AUTO` before SageMath starts:
-
-```console
-BELA_AUTO=1 sage
-```
-
-Then `algorithm="sympy"` and `import sympy` mean Bela:
-
-```python
-integrate(x^2*exp(-7*x), x, algorithm="sympy")
-```
-
-A notebook that isn't started from this shell needs the variable in the
-settings of its kernel. In `kernel.json`, add `"env": {"BELA_AUTO": "1"}`.
-
-`sympy_bela.sage.algorithm_libraries()` tells which library is behind
-each `algorithm=` name:
-
-```python
-import sympy_bela.sage
-sympy_bela.sage.algorithm_libraries()
-# such as {'sympy': 'SymPy 1.14.0', 'bela': 'Bela 0.1.2'}
-```
-
-With `BELA_AUTO=1`, both names give Bela, also after `enable()`.
-
-Only what SageMath computes with SymPy gets faster. By default, `limit`,
-`solve`, and `sum` use Maxima.
 
 ## Converting expressions yourself
 
