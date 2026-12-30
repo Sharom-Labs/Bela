@@ -20,6 +20,7 @@ pub mod derivative_at_point;
 pub mod error;
 pub mod function_domain;
 pub mod function_value;
+pub mod independent_calls;
 pub mod indexed;
 pub mod iter_host;
 pub mod method_dispatch;

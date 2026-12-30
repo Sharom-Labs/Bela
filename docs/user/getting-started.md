@@ -62,6 +62,33 @@ x**3 + 2*x
 0
 ```
 
+## Integrate several expressions
+
+Use `integrate_many` when the entries are independent. It returns a list in
+input order. An integral that bela cannot evaluate stays unevaluated.
+
+```python
+from sympy_bela import integrate_many, set_num_threads
+from sympy_bela.sympy import cos, symbols
+
+x, y = symbols("x y")
+with set_num_threads(2):
+    primitives = integrate_many([x, cos(x)], x)  # [x**2/2, sin(x)]
+    mixed = integrate_many([(x, x), (y, (y, 0, 1))])  # [x**2/2, 1/2]
+```
+
+Pass a list, tuple, or generator of entries. Positional arguments after the
+collection are shared. To give each entry its own arguments, put those
+arguments in tuples and omit the shared positional arguments. Keyword options
+apply to every call. `integrate` still takes one expression. A string like
+`"x**2"` can be one entry, but it cannot be the whole collection.
+
+Bela uses one thread by default. Set `BELA_THREADS=2` before starting Python,
+call `set_num_threads(2)`, or use the `with` block above to change the number
+only for the current thread and block. Small batches and batches that need
+Python callbacks run on the calling thread. Generators are evaluated one
+entry at a time so their code runs in the same order as in a loop.
+
 ## 4. Solve a linear system exactly
 
 Use `Rational` for an exact fraction; `1/3` on its own is already a Python

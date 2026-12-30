@@ -279,4 +279,5 @@ collect! {
     ("verified", 4, "ext.verified.check_simplify", "sympy_bela.ext.verified.check_simplify"; Classified("Sympifiable input and candidate; equivalence must be established on the checker’s supported domain."), Unverified),
     ("verified", 5, "ext.verified.check_solution", "sympy_bela.ext.verified.check_solution"; Classified("Sympifiable residual, variable and candidate; validate substitution only on supported domains."), Unverified),
     ("verified", 6, "ext.verified.check_ode", "sympy_bela.ext.verified.check_ode"; Classified("Sympifiable residual, variable, candidate and jet entries; initial conditions are triples with nonnegative derivative orders."), Unverified),
+    ("concrete_integral", 0, "integrate_many", "sympy_bela.integrate_many"; "integrate_many", Classified("Only independent native integrals without caller-only scopes can run in parallel; otherwise run the scalar calls in order."), Unverified),
 }

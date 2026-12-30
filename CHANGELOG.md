@@ -4,6 +4,14 @@ What changed for users of bela, newest version first. Wrong answers come first
 in each version, with the versions that have them: check there whether a result
 that you already have is affected.
 
+## Unreleased
+
+- `sympy_bela.integrate_many` evaluates independent integrals and returns their
+  results in order. Limits may be shared or given separately for each entry.
+  Larger jobs can run side by side with `set_num_threads` or `BELA_THREADS`.
+- The antiderivative of `(cosh(x) - sinh(x))/(cosh(x) + sinh(x))` always
+  uses the exponential form, regardless of earlier integration calls.
+
 ## 0.1.3 (2026-12-30)
 
 ### Wrong answers corrected
