@@ -105,4 +105,27 @@ print(sympy.Matrix([[1, 1], [1, -1]]).LUsolve(rhs))
 Matrix([[2/3], [1/3]])
 ```
 
+## Solve several independent problems
+
+Use `solve_many` for independent calls to `solve`. An entry can be one
+expression or a list of equations that belong to the same system.
+
+```python
+from sympy_bela import set_num_threads, solve_many
+from sympy_bela.sympy import symbols
+
+x, y = symbols("x y")
+system = [x + y - 3, x - y - 1]
+with set_num_threads(2):
+    solutions = solve_many([system, x**2 - 4], [x, y], dict=True)
+    different_symbols = solve_many([(system, [x, y]), (x**2 - 4, x)])
+```
+
+The outer collection can be a list, tuple, or generator. A tuple entry gives
+the arguments for one `solve` call, so do not combine tuple entries with shared
+positional arguments. Keyword options, including `bela=`, apply to every call.
+Each result keeps its usual type, and the outer result is a list in input
+order. A string can be one entry, but not the whole collection. The ordinary
+`solve` function is unchanged.
+
 Next: [differences from SymPy](differences-from-sympy.md).

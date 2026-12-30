@@ -9,6 +9,9 @@ that you already have is affected.
 - `sympy_bela.integrate_many` evaluates independent integrals and returns their
   results in order. Limits may be shared or given separately for each entry.
   Larger jobs can run side by side with `set_num_threads` or `BELA_THREADS`.
+- `sympy_bela.solve_many` solves independent equations and systems in order.
+  Each result has the same type as its ordinary `solve` result. Larger jobs
+  use the same threading setting as `integrate_many`.
 - The antiderivative of `(cosh(x) - sinh(x))/(cosh(x) + sinh(x))` always
   uses the exponential form, regardless of earlier integration calls.
 

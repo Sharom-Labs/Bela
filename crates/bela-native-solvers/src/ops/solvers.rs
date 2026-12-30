@@ -31,6 +31,7 @@ use crate::error::{NativeError, Result};
 use crate::op::{Lit, Op, Param, Ty, opt, pos, varargs, varkw};
 use crate::value::Value;
 
+mod batch;
 mod conditions;
 
 pub static SOLVE: Op = Op::function(
@@ -44,6 +45,19 @@ pub static SOLVE: Op = Op::function(
     Ty::Any,
     solve,
 );
+
+pub static SOLVE_MANY: Op = Op::function(
+    "solve_many",
+    "sympy_bela.solve_many",
+    &[
+        pos("entries", Ty::Any),
+        varargs("symbols", Ty::Any),
+        varkw("flags"),
+    ],
+    Ty::Any,
+    batch::run,
+);
+crate::register_ops! { SOLVE_MANY }
 
 pub static CHECKSOL: Op = Op::function(
     "checksol",

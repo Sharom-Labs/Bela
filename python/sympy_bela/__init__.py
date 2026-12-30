@@ -12,7 +12,13 @@ from sympy_bela import _deferred
 from sympy_bela._sympy_alias import install_as_sympy as install_as_sympy
 from sympy_bela._sympy_bela import __version__ as __version__
 
-__all__ = ["install_as_sympy", "integrate_many", "set_num_threads", "sympy"]
+__all__ = [
+    "install_as_sympy",
+    "integrate_many",
+    "set_num_threads",
+    "solve_many",
+    "sympy",
+]
 
 if not _deferred.defer(globals()):
     # The dialect registers its classes and shared services as it loads.
@@ -24,3 +30,4 @@ if not _deferred.defer(globals()):
 
     sympy = _import_module("sympy_bela.sympy")
     integrate_many = _batch_function(_sys.modules[__name__], "integrate_many")
+    solve_many = _batch_function(_sys.modules[__name__], "solve_many")
