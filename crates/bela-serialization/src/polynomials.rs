@@ -1,0 +1,331 @@
+//! Polynomials: their domains, coefficients, and terms.
+
+use std::sync::Arc;
+
+use bela_core::{Expr, Node};
+use bela_polys::domain::{Coef, Dom, wide};
+use bela_polys::ff::FFDom;
+use bela_polys::rings::{MonomialOrder, PolyRing, SPoly};
+use bela_polytools::poly::{expr_gen, gen_expr};
+use num_bigint::BigInt;
+use num_traits::{One as _, Signed as _};
+
+use crate::error::{Error, Result};
+use crate::limits::DOMAINS;
+use crate::numbers::{
+    read_binary, read_fraction, read_precision, write_binary, write_fraction, write_precision,
+};
+use crate::primitives::{Input, Output};
+
+/// Exponents of all generators, and the coefficient.
+pub(crate) type Term = (Vec<u64>, Coef);
+
+/// What a polynomial refers to.
+pub(crate) enum Part<'a> {
+    Expr(Expr),
+    Domain(&'a Dom),
+}
+
+/// Writes the reference to a part.
+pub(crate) type Refer<'a> = dyn FnMut(&mut Output, Part) -> Result<()> + 'a;
+
+const ORDERS: [(&str, MonomialOrder); 3] = [
+    ("lex", MonomialOrder::Lex),
+    ("grlex", MonomialOrder::Grlex),
+    ("grevlex", MonomialOrder::Grevlex),
+];
+
+/// How deep rings and fields are nested in `dom`.
+fn nesting(mut dom: &Dom) -> usize {
+    let mut n = 0;
+    while let Dom::Poly(ring) | Dom::Frac(ring) = dom {
+        n += 1;
+        dom = &ring.dom;
+    }
+    n
+}
+
+pub(crate) fn write_domain(out: &mut Output, dom: &Dom, refer: &mut Refer) -> Result<()> {
+    let unsupported = |what: &str| Err(Error::Unsupported(format!("cannot store {what} yet")));
+    match dom {
+        Dom::ZZ => out.uint(0),
+        Dom::QQ => out.uint(1),
+        Dom::ZZ_I => out.uint(2),
+        Dom::QQ_I => out.uint(3),
+        Dom::RR(precision) => {
+            out.uint(6);
+            write_precision(out, *precision)?;
+        }
+        Dom::CC(precision) => {
+            out.uint(7);
+            write_precision(out, *precision)?;
+        }
+        Dom::FF(field) => {
+            out.uint(8);
+            out.integer(&field.p);
+            out.flag(field.sym);
+        }
+        Dom::Poly(ring) | Dom::Frac(ring) => {
+            // Its elements remember the order in which their terms were
+            // made, and later sums round by it.
+            if !ring.dom.is_exact() {
+                return unsupported("a polynomial ring over floating-point numbers");
+            }
+            if nesting(dom) > DOMAINS {
+                return Err(Error::Limit(format!(
+                    "a file cannot hold more than {DOMAINS} nested polynomial domains"
+                )));
+            }
+            let Some((order, _)) = ORDERS.iter().find(|(_, o)| *o == ring.order) else {
+                return unsupported("a polynomial ring with this order of monomials");
+            };
+            out.uint(if matches!(dom, Dom::Poly(_)) { 9 } else { 10 });
+            refer(out, Part::Domain(&ring.dom))?;
+            out.string(order);
+            out.count(ring.symbols.len());
+            for symbol in &ring.symbols {
+                let generator = gen_expr(symbol);
+                if !is_generator(&generator) {
+                    return unsupported("a polynomial ring in anything but symbols");
+                }
+                refer(out, Part::Expr(generator))?;
+            }
+        }
+        // The numbers 4 and 5 are kept for them.
+        Dom::EX(_) | Dom::EXRAW(_) => return unsupported("a Poly over EX or EXRAW"),
+        Dom::Alg(_) => return unsupported("an algebraic field"),
+        Dom::FinExt(_) => return unsupported("a finite extension"),
+        Dom::Agca(_) => return unsupported("this kind of ring"),
+    }
+    Ok(())
+}
+
+/// What a file already defines, by the numbers that it uses.
+pub(crate) trait Defined {
+    /// An expression that may be an argument.
+    fn argument(&self, number: u64) -> Result<Expr>;
+    fn domain(&self, number: u64) -> Result<Dom>;
+}
+
+/// Whether files hold polynomials in `e`. The engine multiplies the terms of
+/// a polynomial out, and powers of these are never evaluated: a power of a
+/// number that is held could take any time.
+pub(crate) fn is_generator(e: &Expr) -> bool {
+    matches!(e.node(), Node::Symbol(_) | Node::Apply(..))
+}
+
+/// Counted generators: at least one, all different. `None` if this release
+/// doesn't know such polynomials.
+pub(crate) fn read_generators(
+    input: &mut Input,
+    defined: &dyn Defined,
+) -> Result<Option<Vec<Expr>>> {
+    let mut generators = Vec::new();
+    let mut seen = std::collections::HashSet::new();
+    for _ in 0..input.count(1)? {
+        let e = defined.argument(input.uint()?)?;
+        if !seen.insert(e.clone()) {
+            return Err(Error::damaged("a generator is repeated"));
+        }
+        generators.push(e);
+    }
+    if generators.is_empty() {
+        return Err(Error::damaged("a polynomial has no generators"));
+    }
+    Ok(generators.iter().all(is_generator).then_some(generators))
+}
+
+/// `None` for a domain that this release doesn't know.
+pub(crate) fn read_domain(input: &mut Input, defined: &dyn Defined) -> Result<Option<Dom>> {
+    Ok(Some(match input.uint()? {
+        0 => Dom::ZZ,
+        1 => Dom::QQ,
+        2 => Dom::ZZ_I,
+        3 => Dom::QQ_I,
+        6 => Dom::RR(read_precision(input)?),
+        7 => Dom::CC(read_precision(input)?),
+        8 => {
+            let modulus = input.integer()?;
+            if modulus <= BigInt::one() {
+                return Err(Error::damaged("a modulus is less than 2"));
+            }
+            Dom::FF(Arc::new(FFDom::new(modulus, input.flag()?)))
+        }
+        d @ (9 | 10) => {
+            let ground = defined.domain(input.uint()?)?;
+            if !ground.is_exact() {
+                return Ok(None);
+            }
+            if nesting(&ground) >= DOMAINS {
+                return Err(Error::damaged("polynomial domains are nested too deeply"));
+            }
+            let order = input.string()?;
+            let Some(&(_, order)) = ORDERS.iter().find(|(name, _)| *name == order) else {
+                return Err(Error::damaged("the order of monomials is unknown"));
+            };
+            let Some(generators) = read_generators(input, defined)? else {
+                return Ok(None);
+            };
+            let ring =
+                PolyRing::with_order(generators.iter().map(expr_gen).collect(), ground, order);
+            if d == 9 {
+                Dom::Poly(ring)
+            } else {
+                Dom::Frac(ring)
+            }
+        }
+        _ => return Ok(None),
+    }))
+}
+
+/// Terms in decreasing order of their exponents.
+pub(crate) fn write_terms(
+    out: &mut Output,
+    terms: &[Term],
+    dom: &Dom,
+    refer: &mut Refer,
+) -> Result<()> {
+    out.count(terms.len());
+    for (exponents, coefficient) in terms {
+        for &e in exponents {
+            out.uint(e);
+        }
+        write_coefficient(out, coefficient, dom, refer)?;
+    }
+    Ok(())
+}
+
+fn element_terms(p: &SPoly) -> Vec<Term> {
+    let terms = p.terms.as_map().iter().rev();
+    terms
+        .map(|(m, c)| (m.iter().map(|&e| e as u64).collect(), c.clone()))
+        .collect()
+}
+
+fn write_coefficient(
+    out: &mut Output,
+    coefficient: &Coef,
+    dom: &Dom,
+    refer: &mut Refer,
+) -> Result<()> {
+    match (coefficient, dom) {
+        (Coef::Int(n), Dom::ZZ) => out.integer(n),
+        (Coef::Rat(q), Dom::QQ) => write_fraction(out, q),
+        (Coef::GInt(z), Dom::ZZ_I) => {
+            out.integer(&z.0);
+            out.integer(&z.1);
+        }
+        (Coef::GRat(z), Dom::QQ_I) => {
+            write_fraction(out, &z.0);
+            write_fraction(out, &z.1);
+        }
+        (Coef::Real(x, _), Dom::RR(precision)) => write_binary(out, x, *precision)?,
+        (Coef::Cplx(z, _), Dom::CC(precision)) => {
+            write_binary(out, &z.0, *precision)?;
+            write_binary(out, &z.1, *precision)?;
+        }
+        (Coef::Mod(n), Dom::FF(_)) => out.integer(n),
+        (Coef::Poly(p), Dom::Poly(ring)) => write_terms(out, &element_terms(p), &ring.dom, refer)?,
+        (Coef::Frac(f), Dom::Frac(ring)) => {
+            write_terms(out, &element_terms(&f.numer), &ring.dom, refer)?;
+            write_terms(out, &element_terms(&f.denom), &ring.dom, refer)?;
+        }
+        (Coef::BigPoly(_) | Coef::BigFrac(_), _) => {
+            return Err(Error::Limit(
+                "a file cannot hold a polynomial with exponents from 2^64".into(),
+            ));
+        }
+        _ => {
+            return Err(Error::Unsupported(
+                "cannot store a coefficient that is not of its domain".into(),
+            ));
+        }
+    }
+    Ok(())
+}
+
+pub(crate) fn read_terms(
+    input: &mut Input,
+    dom: &Dom,
+    generators: usize,
+    defined: &dyn Defined,
+) -> Result<Vec<Term>> {
+    let count = input.count(generators.saturating_add(1))?;
+    let mut terms: Vec<Term> = Vec::with_capacity(count);
+    for _ in 0..count {
+        let exponents = (0..generators)
+            .map(|_| input.uint())
+            .collect::<Result<Vec<_>>>()?;
+        if terms.last().is_some_and(|(last, _)| *last <= exponents) {
+            return Err(Error::damaged("the terms of a polynomial are out of order"));
+        }
+        let coefficient = read_coefficient(input, dom, defined)?;
+        if is_zero(&coefficient) {
+            return Err(Error::damaged("a coefficient is zero"));
+        }
+        terms.push((exponents, coefficient));
+    }
+    Ok(terms)
+}
+
+/// A fraction is zero if its numerator is.
+fn is_zero(coefficient: &Coef) -> bool {
+    match coefficient {
+        Coef::Frac(f) => f.numer.is_zero(),
+        other => other.is_zero(),
+    }
+}
+
+fn read_coefficient(input: &mut Input, dom: &Dom, defined: &dyn Defined) -> Result<Coef> {
+    Ok(match dom {
+        Dom::ZZ => Coef::Int(input.integer()?),
+        Dom::QQ => Coef::Rat(read_fraction(input, 1)?),
+        Dom::ZZ_I => Coef::GInt(Box::new((input.integer()?, input.integer()?))),
+        Dom::QQ_I => Coef::GRat(Box::new((
+            read_fraction(input, 1)?,
+            read_fraction(input, 1)?,
+        ))),
+        Dom::RR(p) => Coef::Real(Box::new(read_binary(input, *p)?), *p),
+        Dom::CC(p) => Coef::Cplx(
+            Box::new((read_binary(input, *p)?, read_binary(input, *p)?)),
+            *p,
+        ),
+        Dom::FF(field) => {
+            let n = input.integer()?;
+            if n.is_negative() || n >= field.p {
+                return Err(Error::damaged("a residue is out of range"));
+            }
+            Coef::Mod(n)
+        }
+        Dom::Poly(ring) => read_element(input, ring, defined)?,
+        Dom::Frac(ring) => {
+            let numerator = read_element(input, ring, defined)?;
+            let denominator = read_element(input, ring, defined)?;
+            if denominator.is_zero() {
+                return Err(Error::damaged("a denominator is zero"));
+            }
+            wide::raw_fraction_from_polynomials(numerator, denominator)
+        }
+        Dom::EX(_) | Dom::EXRAW(_) | Dom::Alg(_) | Dom::FinExt(_) | Dom::Agca(_) => {
+            return Err(Error::damaged("a domain has no coefficients in files"));
+        }
+    })
+}
+
+/// Nested as deep as domains are, which is limited.
+fn read_element(input: &mut Input, ring: &Arc<PolyRing>, defined: &dyn Defined) -> Result<Coef> {
+    let terms = read_terms(input, &ring.dom, ring.ngens(), defined)?
+        .into_iter()
+        .map(|(exponents, c)| Ok((machine_exponents(&exponents)?, c)))
+        .collect::<Result<Vec<_>>>()?;
+    Ok(Coef::Poly(Arc::new(SPoly::from_terms(ring, terms))))
+}
+
+/// The exponents as the engine keeps them.
+pub(crate) fn machine_exponents(exponents: &[u64]) -> Result<Vec<usize>> {
+    let machine = |&e| {
+        usize::try_from(e)
+            .map_err(|_| Error::Limit("an exponent is too large for this machine".into()))
+    };
+    exponents.iter().map(machine).collect()
+}

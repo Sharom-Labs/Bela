@@ -1638,6 +1638,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "bela-serialization"
+version = "0.1.3"
+dependencies = [
+ "bela-core",
+ "bela-matrices",
+ "bela-mp",
+ "bela-polys",
+ "bela-polytools",
+ "num-bigint",
+ "num-integer",
+ "num-rational",
+ "num-traits",
+ "sha2",
+]
+
+[[package]]
 name = "bela-series"
 version = "0.1.3"
 dependencies = [
