@@ -62,6 +62,7 @@ from just.testing.pytest_slot_batch import SlotBatch
 # Every test has a time limit it fails at, whatever it is stuck in (default
 # 300 s; @pytest.mark.timeout(seconds) for a known-slow test).
 pytest_plugins = [
+    "just.testing.pytest_report_blobs",
     "just.testing.pytest_durations",
     "just.testing.pytest_hard_timeout",
     "just.testing.pytest_slow",
