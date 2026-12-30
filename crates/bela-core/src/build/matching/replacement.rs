@@ -1,10 +1,17 @@
 use super::*;
 use crate::build::subs::Symbols;
+use crate::per_node::PerNode;
 
-/// Results by node identity, not equality class (two equal `Subs` can
-/// show different bound variables), for subexpressions of the walked
-/// expression, which keeps them alive.
-type ReplaceMemo = std::collections::HashMap<usize, Expr, crate::hash::MixBuildHasher>;
+/// Which results [`Context::replace_walk`] uses again for another occurrence
+/// of the same node.
+enum Reuse {
+    /// None: `f` may keep state.
+    Never,
+    /// Those that depend on the node alone ([`PerNode::keep_pure`]).
+    Pure(PerNode<Expr>),
+    /// All of them.
+    Always(PerNode<Expr>),
+}
 
 impl Context {
     /// `e.subs(d)` for a dict `d` (as `replace` applies a match): the
@@ -96,29 +103,39 @@ impl Context {
     /// `simultaneous`, a node rebuilt into one of its own (changed)
     /// arguments isn't targeted again.
     ///
-    /// Like SymPy's `walk`, this visits every occurrence of a shared
-    /// subexpression, so `f` may keep state (fresh dummies, counters).
-    /// When `f` is a function of its argument alone, use
-    /// [`Context::replace_walk_shared`].
+    /// The answer of `f` may depend only on its argument: each distinct node
+    /// is walked once, so the cost is the size of the expression DAG rather
+    /// than of its tree. For an `f` that keeps state (a caller's function),
+    /// use [`Context::replace_walk_each`].
     pub fn replace_walk(
         &self,
         e: &Expr,
         simultaneous: bool,
         f: &mut dyn FnMut(&Expr) -> Result<Option<Expr>>,
     ) -> Result<Expr> {
-        self.replace_walk_in(e, simultaneous, f, &mut None)
+        self.replace_walk_in(e, simultaneous, f, &mut Reuse::Pure(PerNode::default()))
     }
 
-    /// [`Context::replace_walk`] for an `f` whose answer depends only on
-    /// its argument: each distinct node is walked once, so the cost is the
-    /// size of the expression DAG rather than of its tree.
+    /// [`Context::replace_walk`] visiting every occurrence of a shared
+    /// subexpression, as SymPy's `walk` does.
+    pub fn replace_walk_each(
+        &self,
+        e: &Expr,
+        simultaneous: bool,
+        f: &mut dyn FnMut(&Expr) -> Result<Option<Expr>>,
+    ) -> Result<Expr> {
+        self.replace_walk_in(e, simultaneous, f, &mut Reuse::Never)
+    }
+
+    /// [`Context::replace_walk`] for an `f` that answers the same each time
+    /// also for the instances of user classes.
     pub fn replace_walk_shared(
         &self,
         e: &Expr,
         simultaneous: bool,
         f: &mut dyn FnMut(&Expr) -> Result<Option<Expr>>,
     ) -> Result<Expr> {
-        self.replace_walk_in(e, simultaneous, f, &mut Some(ReplaceMemo::default()))
+        self.replace_walk_in(e, simultaneous, f, &mut Reuse::Always(PerNode::default()))
     }
 
     fn replace_walk_in(
@@ -126,14 +143,19 @@ impl Context {
         e: &Expr,
         simultaneous: bool,
         f: &mut dyn FnMut(&Expr) -> Result<Option<Expr>>,
-        memo: &mut Option<ReplaceMemo>,
+        reuse: &mut Reuse,
     ) -> Result<Expr> {
-        if let Some(done) = memo.as_ref().and_then(|m| m.get(&e.id())) {
-            return Ok(done.clone());
+        if let Reuse::Pure(known) | Reuse::Always(known) = reuse
+            && let Some(done) = known.get(e)
+        {
+            return Ok(done);
         }
-        let rv = crate::recursion::nested(|| self.replace_walk_node(e, simultaneous, f, memo))??;
-        if let Some(m) = memo {
-            m.insert(e.id(), rv.clone());
+        let dummies = crate::expr::dummy_count();
+        let rv = crate::recursion::nested(|| self.replace_walk_node(e, simultaneous, f, reuse))??;
+        match reuse {
+            Reuse::Never => {}
+            Reuse::Pure(known) => known.keep_pure(e, &rv, dummies),
+            Reuse::Always(known) => known.keep(e, &rv),
         }
         Ok(rv)
     }
@@ -143,7 +165,7 @@ impl Context {
         e: &Expr,
         simultaneous: bool,
         f: &mut dyn FnMut(&Expr) -> Result<Option<Expr>>,
-        memo: &mut Option<ReplaceMemo>,
+        reuse: &mut Reuse,
     ) -> Result<Expr> {
         let entries = crate::matrix_node::entries(e);
         let is_matrix = entries.is_some();
@@ -152,7 +174,7 @@ impl Context {
         if !args.is_empty() {
             let newargs = args
                 .iter()
-                .map(|a| self.replace_walk_in(a, simultaneous, f, memo))
+                .map(|a| self.replace_walk_in(a, simultaneous, f, reuse))
                 .collect::<Result<Vec<_>>>()?;
             if args != newargs {
                 rv = if is_matrix {

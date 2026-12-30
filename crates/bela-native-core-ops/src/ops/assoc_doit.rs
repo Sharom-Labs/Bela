@@ -27,10 +27,7 @@ fn assoc_doit(c: &Ctx<'_>, a: &Args) -> Result<Value> {
     };
     let mut args = iter::items(c, &children)?;
     if deep {
-        args = args
-            .iter()
-            .map(|arg| attr::call_kw(c, arg, "doit", vec![], a.varkw.clone()))
-            .collect::<Result<Vec<_>>>()?;
+        args = super::doit_args::doit_args(c, args, &a.varkw, true)?;
     }
     if let Value::Expr(expr) = &value {
         let args = args

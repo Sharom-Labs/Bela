@@ -12,6 +12,7 @@ use crate::prelude::*;
 use crate::error::{Error, Result};
 use crate::expr::{Compound, Expr, Node, Special};
 use crate::number::Integer;
+use crate::per_node::PerNode;
 use crate::poly::Poly;
 
 pub use crate::ext::polys::rootsum_has_free_symbols as has_free_symbols;
@@ -46,7 +47,20 @@ fn is_rational_function(e: &Expr, v: &Expr) -> bool {
 }
 
 fn has_free(e: &Expr, v: &Expr) -> bool {
-    e == v || (!e.is_constant() && e.args().iter().any(|a| has_free(a, v)))
+    fn search(e: &Expr, v: &Expr, absent: &mut PerNode<()>) -> bool {
+        if e == v {
+            return true;
+        }
+        if e.is_constant() || absent.get(e).is_some() {
+            return false;
+        }
+        let found = e.args().iter().any(|a| search(a, v, absent));
+        if !found {
+            absent.keep(e, &());
+        }
+        found
+    }
+    search(e, v, &mut PerNode::default())
 }
 
 /// `Context` methods of this module (an extension trait: inherent

@@ -187,6 +187,11 @@ impl std::ops::Deref for Items {
 }
 
 impl Items {
+    /// The address of the items, the same for every clone.
+    pub fn id(&self) -> usize {
+        Arc::as_ptr(&self.0).cast::<Key>() as usize
+    }
+
     /// Move the tuples that only this one holds to `pending`.
     fn release(&mut self, pending: &mut Vec<Items>) {
         for key in Arc::get_mut(&mut self.0).into_iter().flatten() {

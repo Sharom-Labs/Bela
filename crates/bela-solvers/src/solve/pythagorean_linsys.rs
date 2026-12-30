@@ -119,7 +119,7 @@ fn to_expr(c: &crate::Context, p: &Poly, atoms: &[Expr], float: bool) -> Result<
 }
 
 fn has_float(e: &Expr) -> bool {
-    matches!(e.node(), Node::Number(n) if !n.is_exact()) || e.args().iter().any(has_float)
+    crate::traverse::has_where(e, |x| matches!(x.node(), Node::Number(n) if !n.is_exact()))
 }
 
 /// Solve the system `sum(coefficient * unknown) + constant = 0` exactly,

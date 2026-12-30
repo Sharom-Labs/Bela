@@ -401,6 +401,7 @@ fn predicate_eval(c: &Ctx<'_>, a: &Args) -> Result<Value> {
         ctx: c.core,
         assumptions,
         global: &global,
+        refined: Default::default(),
     }
     .eval_with_carrier(&predicate, &args)?;
     Ok(match result {

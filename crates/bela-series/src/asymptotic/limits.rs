@@ -3,6 +3,7 @@
 use crate::prelude::*;
 
 use crate::assume::Fact;
+use crate::per_node::PerNode;
 use bela_polytools::options::{PolyOpts, domain_from_name};
 use bela_polytools::prelude::OptionsConstructContextInternal as _;
 
@@ -564,7 +565,18 @@ pub trait AsymptoticLimitsContextInternal {
     /// `set_signs` of `Limit.doit`: `Abs`, `sign` and `arg` of an argument
     /// whose limit has a known sign are replaced.
     fn set_signs(&self, e: &Expr, z: &Expr, z0: &Expr, dir: &str) -> Result<Expr>;
-    fn set_signs_guarded(&self, e: &Expr, z: &Expr, z0: &Expr, dir: &str) -> Result<Expr>;
+    fn set_signs_in(
+        &self,
+        e: &Expr,
+        at: (&Expr, &Expr, &str),
+        known: &mut PerNode<Expr>,
+    ) -> Result<Expr>;
+    fn set_signs_guarded(
+        &self,
+        e: &Expr,
+        at: (&Expr, &Expr, &str),
+        known: &mut PerNode<Expr>,
+    ) -> Result<Expr>;
     /// `Abs(u)`, `sign(u)` or `arg(u)` when `u` isn't real for real `z` close
     /// to `z0`: written without it if possible, and otherwise as it is.
     /// `None` when `u` may be real.
@@ -1495,16 +1507,36 @@ impl AsymptoticLimitsContextInternal for crate::Context {
         }
     }
     fn set_signs(&self, e: &Expr, z: &Expr, z0: &Expr, dir: &str) -> Result<Expr> {
-        crate::recursion::nested(|| self.set_signs_guarded(e, z, z0, dir))?
+        self.set_signs_in(e, (z, z0, dir), &mut PerNode::default())
     }
-    fn set_signs_guarded(&self, e: &Expr, z: &Expr, z0: &Expr, dir: &str) -> Result<Expr> {
+    fn set_signs_in(
+        &self,
+        e: &Expr,
+        at: (&Expr, &Expr, &str),
+        known: &mut PerNode<Expr>,
+    ) -> Result<Expr> {
+        if let Some(done) = known.get(e) {
+            return Ok(done);
+        }
+        let dummies = crate::expr::dummy_count();
+        let new = crate::recursion::nested(|| self.set_signs_guarded(e, at, known))??;
+        known.keep_pure(e, &new, dummies);
+        Ok(new)
+    }
+    fn set_signs_guarded(
+        &self,
+        e: &Expr,
+        at: (&Expr, &Expr, &str),
+        known: &mut PerNode<Expr>,
+    ) -> Result<Expr> {
+        let (z, z0, dir) = at;
         let args = sympy_args(e);
         if args.is_empty() {
             return Ok(e.clone());
         }
         let newargs = args
             .iter()
-            .map(|a| self.set_signs(a, z, z0, dir))
+            .map(|a| self.set_signs_in(a, at, known))
             .collect::<Result<Vec<_>>>()?;
         let expr = if newargs != args {
             self.rebuild_r(e, newargs)?
@@ -1514,7 +1546,7 @@ impl AsymptoticLimitsContextInternal for crate::Context {
         let Node::Func(f @ (Func::Abs | Func::Sign | Func::Arg), a) = expr.node() else {
             if expr != *e && matches!(e.node(), Node::Func(Func::Abs | Func::Sign, _)) {
                 // `sign(Abs(z))` became `-sign(z)`.
-                return self.set_signs(&expr, z, z0, dir);
+                return self.set_signs_in(&expr, at, known);
             }
             return Ok(expr);
         };

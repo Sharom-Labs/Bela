@@ -28,6 +28,7 @@ pub fn eval(
         ctx: c,
         assumptions: assumptions.clone(),
         global,
+        refined: Default::default(),
     };
     match args {
         Some(args) => asker.eval(predicate, args),

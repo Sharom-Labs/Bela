@@ -4,6 +4,15 @@ What changed for users of bela, newest version first. Wrong answers come first
 in each version, with the versions that have them: check there whether a result
 that you already have is affected.
 
+## Unreleased
+
+### Faster
+
+- **Expressions with many shared parts:** `default_sort_key`, `ordered`,
+  `doit`, `refine`, `Poly`, `linsolve`, and `nsimplify` do the work for each
+  distinct part once. Before, they did not finish on expressions that repeat a
+  part in every one of 30 or more levels.
+
 ## 0.1.3 (2026-12-30)
 
 ### Wrong answers corrected

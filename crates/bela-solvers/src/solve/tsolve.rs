@@ -21,7 +21,7 @@ use crate::util::{has, is_func};
 
 /// The number of subexpressions satisfying `p`, with repeats.
 fn count_where(e: &Expr, p: &impl Fn(&Expr) -> bool) -> usize {
-    usize::from(p(e)) + e.args().iter().map(|a| count_where(a, p)).sum::<usize>()
+    crate::per_node::count_occurrences(e, p)
 }
 
 /// `_filtered_gens(None, sym)`: `as_poly()` returned `None`.

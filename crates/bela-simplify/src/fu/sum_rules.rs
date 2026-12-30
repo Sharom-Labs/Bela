@@ -12,16 +12,16 @@ mod pair_rebuild_tests;
 // products can introduce different factors before the existing rejection test.
 fn plain_pair_term(e: &Expr) -> bool {
     fn scalar_arg(e: &Expr) -> bool {
-        match e.node() {
+        crate::per_node::holds_throughout(e, &|n| match n.node() {
             Node::Number(Number::Integer(_) | Number::Rational(_))
-            | Node::Special(Special::Pi | Special::E | Special::ImaginaryUnit) => true,
+            | Node::Special(Special::Pi | Special::E | Special::ImaginaryUnit)
+            | Node::Add(_)
+            | Node::Mul(_)
+            | Node::Func(Func::Sin | Func::Cos, _)
+            | Node::Pow(_) => true,
             Node::Symbol(s) => s.subclass().is_none(),
-            Node::Add(xs) | Node::Mul(xs) | Node::Func(Func::Sin | Func::Cos, xs) => {
-                xs.iter().all(scalar_arg)
-            }
-            Node::Pow(xs) => xs.iter().all(scalar_arg),
             _ => false,
-        }
+        })
     }
     fn factor(e: &Expr) -> bool {
         match e.node() {

@@ -49,7 +49,7 @@ impl FuncKind {
 }
 
 fn count_kind(e: &Expr, k: FuncKind) -> usize {
-    usize::from(k.is(e)) + e.args().iter().map(|a| count_kind(a, k)).sum::<usize>()
+    crate::per_node::count_occurrences(e, &|n| k.is(n))
 }
 
 /// A logarithm of a term with one factor `b**g`, namely `g*log(b)` plus the

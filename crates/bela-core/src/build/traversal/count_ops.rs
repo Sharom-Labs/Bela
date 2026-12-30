@@ -6,6 +6,7 @@ use crate::expr::{Compound, Context, Expr, Func, Node, Special};
 use crate::hash::ExprMap;
 use crate::number::Number;
 use crate::order::sympy_args;
+use crate::per_node::PerNode;
 use num_bigint::BigInt;
 use num_traits::{ToPrimitive, Zero};
 
@@ -28,6 +29,12 @@ fn add_to(total: &mut Total, name: &str, n: BigInt) {
 /// depend only on the node. Each distinct node is visited once, and counts as
 /// often as the walk would reach it.
 fn tally(root: &Expr, total: &mut Total, step: impl Fn(Expr, &mut Ops, &mut Vec<Expr>)) {
+    if let Some(ops) = tally_small(root, &step) {
+        for (name, n) in ops {
+            add_to(total, &name, n.into());
+        }
+        return;
+    }
     struct Visited {
         ops: Ops,
         kids: Vec<usize>,
@@ -92,6 +99,19 @@ fn tally(root: &Expr, total: &mut Total, step: impl Fn(Expr, &mut Ops, &mut Vec<
     }
 }
 
+/// [`tally`] of a walk that reaches few nodes, one by one.
+fn tally_small(root: &Expr, step: &impl Fn(Expr, &mut Ops, &mut Vec<Expr>)) -> Option<Ops> {
+    let mut ops = vec![];
+    let mut stack = vec![root.clone()];
+    for _ in 0..64 {
+        let Some(node) = stack.pop() else {
+            return Some(ops);
+        };
+        step(node, &mut ops, &mut stack);
+    }
+    None
+}
+
 fn push(ops: &mut Ops, name: &str, n: i64) {
     match ops.iter_mut().find(|(k, _)| k == name) {
         Some(e) => e.1 += n,
@@ -136,7 +156,7 @@ impl Context {
             kids: Vec<Expr>,
             total: i64,
         }
-        let mut memo: ExprMap<i64> = ExprMap::default();
+        let mut memo: PerNode<i64> = PerNode::default();
         let mut ops: Ops = vec![];
         let open = |a: Expr, ops: &mut Ops| {
             ops.clear();
@@ -153,7 +173,7 @@ impl Context {
             let top = stack.last_mut().expect("a frame");
             if let Some(k) = top.kids.pop() {
                 match memo.get(&k) {
-                    Some(t) => top.total = top.total.saturating_add(*t),
+                    Some(t) => top.total = top.total.saturating_add(t),
                     None => {
                         let frame = open(k, &mut ops);
                         stack.push(frame);
@@ -162,7 +182,7 @@ impl Context {
                 continue;
             }
             let done = stack.pop().expect("a frame");
-            memo.insert(done.node, done.total);
+            memo.keep(&done.node, &done.total);
             match stack.last_mut() {
                 Some(parent) => parent.total = parent.total.saturating_add(done.total),
                 None => return done.total,

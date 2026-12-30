@@ -104,7 +104,13 @@ impl Asker<'_> {
     /// recurses until `RecursionError`; a SymPy level is two or more
     /// Python frames.
     pub fn refine(&self, e: &Expr) -> Result<Expr> {
-        crate::recursion::nested_n(2, || self.refine_level(e))?
+        if let Some(done) = self.refined.borrow_mut().get(e) {
+            return Ok(done);
+        }
+        let dummies = crate::expr::dummy_count();
+        let new = crate::recursion::nested_n(2, || self.refine_level(e))??;
+        self.refined.borrow_mut().keep_pure(e, &new, dummies);
+        Ok(new)
     }
 
     fn refine_level(&self, e: &Expr) -> Result<Expr> {
@@ -529,6 +535,7 @@ impl RefineContext for crate::Context {
             ctx: self,
             assumptions: assumptions.clone(),
             global,
+            refined: Default::default(),
         };
         let matrix_kind = match kind {
             Refinement::MatMul => Some(bela_matrices::expressions::MatClass::MatMul),
@@ -604,6 +611,7 @@ impl RefineContext for crate::Context {
             ctx: self,
             assumptions: assumptions.clone(),
             global,
+            refined: Default::default(),
         };
         a.refine(e)
     }

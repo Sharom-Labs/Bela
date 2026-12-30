@@ -26,16 +26,7 @@ fn basic_doit(c: &Ctx<'_>, a: &Args) -> Result<Value> {
     } else {
         attr::get(c, &value, "args")?
     };
-    let args = iter::items(c, &children)?
-        .into_iter()
-        .map(|arg| {
-            if c.host.basic_expr(&arg)?.is_some() {
-                attr::call_kw(c, &arg, "doit", vec![], a.varkw.clone())
-            } else {
-                Ok(arg)
-            }
-        })
-        .collect::<Result<Vec<_>>>()?;
+    let args = super::doit_args::doit_args(c, iter::items(c, &children)?, &a.varkw, false)?;
     if let Value::Expr(expr) = &value {
         let args = args
             .iter()

@@ -15,6 +15,7 @@
 //! - [`repr`]: `ReprPrinter` (`srepr`).
 //! - [`float`], [`strings`] and [`digits`]: number and string formatting
 //!   (and Python's int-string limit) shared by the printers.
+//! - [`text`]: `str(e)` with the long texts of shared parts kept once.
 //! - [`rules`]: the str/repr/precedence rules of classes defined outside
 //!   the printers (registered through `bela_printing::ext`).
 
@@ -28,6 +29,7 @@ pub mod rules;
 pub mod settings;
 pub mod str;
 pub mod strings;
+pub mod text;
 mod unicode_repr;
 pub use unicode_repr::is_printable as is_printable_character;
 

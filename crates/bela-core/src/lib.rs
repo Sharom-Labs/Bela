@@ -86,6 +86,8 @@ pub mod python_hash;
 pub use python_hash as pyset;
 #[path = "node_support/ordinal_node.rs"]
 mod ordinal_node;
+#[path = "dag/per_node.rs"]
+pub mod per_node;
 pub mod raw;
 #[path = "runtime/recursion.rs"]
 pub mod recursion;

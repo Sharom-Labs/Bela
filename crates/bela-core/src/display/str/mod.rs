@@ -94,7 +94,7 @@ fn integer(i: &Integer, s: &StrSettings) -> String {
 pub struct StrPrinter<'a> {
     /// SymPy's `_print_level`; -1 while a `_print_X` method called
     /// directly prints its own node.
-    level: i64,
+    pub(super) level: i64,
     s: StrSettings,
     hook: Option<StrHook<'a>>,
     /// Don't call the hook for the next node (the method that called back
@@ -109,6 +109,8 @@ pub struct StrPrinter<'a> {
     error: Option<crate::Error>,
     checking: bool,
     memo: memo::PrintMemo,
+    /// Set to print the long texts of subexpressions only once.
+    pub(super) long_texts: Option<super::text::LongTexts>,
     pure_hooks: bool,
     source_relations: bool,
 }
@@ -126,6 +128,7 @@ impl<'a> StrPrinter<'a> {
             error: None,
             checking: false,
             memo: memo::PrintMemo::default(),
+            long_texts: None,
             pure_hooks: false,
             source_relations: false,
         }
@@ -289,6 +292,9 @@ impl<'a> StrPrinter<'a> {
     /// `print_inner(e)`, reusing the text of a shared sum, product, power
     /// or function printed before (see [`memo`]).
     fn print_memoized(&mut self, e: &Expr) -> String {
+        if self.long_texts.is_some() {
+            return self.print_apart(e);
+        }
         if !matches!(
             e.node(),
             Node::Add(_) | Node::Mul(_) | Node::Pow(_) | Node::Func(..)

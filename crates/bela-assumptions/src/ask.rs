@@ -56,6 +56,8 @@ pub struct Asker<'a> {
     pub ctx: &'a Context,
     pub assumptions: Expr,
     pub global: &'a [Expr],
+    /// What `refine` made of the parts of its expression.
+    pub refined: std::cell::RefCell<crate::per_node::PerNode<Expr>>,
 }
 
 impl<'a> Asker<'a> {
@@ -443,6 +445,7 @@ impl AskContextInternal for crate::Context {
             ctx: self,
             assumptions: assumptions.clone(),
             global,
+            refined: Default::default(),
         };
         let applied = self.applied(&key, &args);
         if let Some(r) = asker.eval_ask(&applied)? {
