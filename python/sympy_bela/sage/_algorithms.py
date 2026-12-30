@@ -119,7 +119,7 @@ def enable():
     These are `integrate`, `limit`, `sum`, `product`, `solve`, `laplace`,
     `inverse_laplace`, and `simplify`. Of the methods of expressions,
     `simplify` is the exception: it doesn't take it. Calls without it give the
-    same results as before. Returns `algorithm_libraries()`.
+    same results as before. `algorithm_libraries()` tells which library answers.
     """
     with _LOCK:
         if not is_enabled():
@@ -130,7 +130,6 @@ def enable():
             for extended in _FUNCTIONS.values():
                 extended.install()
             available_integrators[NAME] = _operations.integrate
-    return algorithm_libraries()
 
 
 def disable():

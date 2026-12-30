@@ -1,6 +1,7 @@
 """Variables of SageMath, symbols of Bela, and what is assumed about them."""
 
 import operator
+from contextlib import contextmanager
 
 import sage.all as sage
 from sage.structure.element import Expression
@@ -12,6 +13,7 @@ from sympy_bela.sage._errors import ConversionError
 _WORDS = frozenset(
     ("integer", "even", "odd", "rational", "irrational", "real", "imaginary")
 )
+_WHOLE = ("integer", "even", "odd")
 _MIRRORED = {
     operator.lt: operator.gt,
     operator.le: operator.ge,
@@ -64,16 +66,41 @@ def _sign_fact(relation, bound):
     return facts
 
 
+def step_facts(start, end):
+    """What is known about the variable of a sum or a product.
+
+    `assume(k > 0)` is about another `k` than that of a sum from -3 to 3. The
+    variable is an integer if an endpoint is one. An endpoint that isn't known
+    is taken for one.
+    """
+    for end_ in (start, end):
+        if not end_.is_infinite:
+            return {} if end_.is_integer is False else {"integer": True}
+    return {"integer": True}
+
+
+def approach_facts(point, facts):
+    """What a variable keeps of `facts` that comes close to a point.
+
+    Only at infinity, it can stay an integer.
+    """
+    if not point.is_infinite:
+        return {}
+    return {word: True for word in _WHOLE if facts.get(word)}
+
+
 class Assumptions:
     """The assumptions of the session that concern a single variable.
 
     `facts` has the keywords of `Symbol` for each name. `bounds` has the
-    relations with a real number, as pairs of an operator and the number.
+    relations with a real number, as pairs of an operator and the number, and
+    `sizes` those of the absolute value.
     """
 
     def __init__(self):
         self.facts = {}
         self.bounds = {}
+        self.sizes = {}
         for item in sage.assumptions():
             if is_expression(item):
                 self._relation(item)
@@ -90,9 +117,13 @@ class Assumptions:
         if relation not in RELATIONS:
             return
         left, right = item.operands()
-        if is_variable(right) and not is_variable(left):
+        if right.variables() and not left.variables():
             left, right, relation = right, left, _MIRRORED[relation]
-        if not is_variable(left) or right.variables():
+        if right.variables() or len(left.variables()) != 1:
+            return
+        [subject] = left.variables()
+        size = not is_variable(left)
+        if size and not (left - subject.abs()).is_zero():
             return
         from sympy_bela.sage._to_bela import Converter
 
@@ -102,7 +133,10 @@ class Assumptions:
             return
         if not bound.is_extended_real:
             return
-        name = str(left)
+        name = str(subject)
+        if size:
+            self.sizes.setdefault(name, []).append((relation, bound))
+            return
         self.facts.setdefault(name, {}).update(_sign_fact(relation, bound))
         self.bounds.setdefault(name, []).append((relation, bound))
 
@@ -112,6 +146,8 @@ class Names:
 
     def __init__(self, facts=None):
         self._facts = facts or {}
+        self._bound = {}
+        self._scopes = [{}]
         self._symbols = {}
         self._variables = {}
         self._functions = {}
@@ -120,6 +156,9 @@ class Names:
     def symbol(self, variable_, extra=None):
         """Bela's symbol for a variable. The first call decides its facts."""
         name = str(variable_)
+        inner = self._scopes[-1].get(name)
+        if inner is not None:
+            return inner
         symbol = self._symbols.get(name)
         if symbol is None:
             facts = dict(self._facts.get(name, {}))
@@ -133,6 +172,25 @@ class Names:
             self._symbols[name] = symbol
             self._variables[name] = variable_
         return symbol
+
+    def facts(self, variable_):
+        """What is assumed about a variable."""
+        return self._facts.get(str(variable_), {})
+
+    @contextmanager
+    def binding(self, variable_, facts):
+        """The symbol of a bound variable, which `symbol` gives meanwhile.
+
+        Nothing but `facts` is known about it.
+        """
+        name = str(variable_)
+        symbol = bela.Symbol(name, **facts)
+        self._bound[symbol] = variable_
+        self._scopes.append(self._scopes[-1] | {name: symbol})
+        try:
+            yield symbol
+        finally:
+            self._scopes.pop()
 
     def function(self, function_):
         name = function_.name()
@@ -151,15 +209,10 @@ class Names:
         """The variable for a symbol, a new one for each `Dummy`."""
         if isinstance(symbol, bela.Dummy):
             if symbol not in self._fresh:
-                domain = (
-                    "integer"
-                    if symbol.is_integer
-                    else "real"
-                    if symbol.is_real
-                    else None
-                )
-                self._fresh[symbol] = self.fresh(symbol.name.strip("_"), domain)
+                self._fresh[symbol] = self.fresh(symbol.name.strip("_"))
             return self._fresh[symbol]
+        if symbol in self._bound:
+            return self._bound[symbol]
         name = symbol.name
         if self._symbols.setdefault(name, symbol) != symbol:
             raise ConversionError(
@@ -182,7 +235,11 @@ class Names:
                 return variable(name)
         return self.fresh("x")
 
-    def fresh(self, stem="k", domain=None):
+    def is_free(self, symbol):
+        """Whether the symbol stands only for a variable that is not bound."""
+        return symbol not in self._bound and self._symbols.get(symbol.name) == symbol
+
+    def fresh(self, stem="k"):
         """A variable that nothing in this session has used so far."""
         if not (stem.isidentifier() and stem.isascii()):
             stem = "x"
@@ -192,7 +249,7 @@ class Names:
             name = f"{stem}_{number}"
             if name not in self._symbols and name not in assumed:
                 break
-        return sage.SR.var(name, domain=domain) if domain else sage.SR.var(name)
+        return sage.SR.var(name)
 
 
 _COUNTERS = {}

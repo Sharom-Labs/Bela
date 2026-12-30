@@ -2,10 +2,9 @@
 
 from functools import partial
 
-import sage.all as sage
-
 from sympy_bela import sympy as bela
-from sympy_bela.sage import _to_bela, _to_sage
+from sympy_bela.sage import _to_bela
+from sympy_bela.sage._answers import answer
 from sympy_bela.sage._operations import (
     UNSOLVED,
     on_values,
@@ -40,7 +39,7 @@ def _answer(names, result, condition, unevaluated, hold):
         return hold()
     if condition is not bela.true:
         result = bela.Piecewise((result, condition), (unevaluated, True))
-    return sage.SR(_to_sage.Converter(names).convert(result))
+    return answer(names, result, hold)
 
 
 @on_values

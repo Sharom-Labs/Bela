@@ -137,7 +137,7 @@ def test_dummies_are_new_variables():
     first, second = sp.Dummy("k", integer=True), sp.Dummy("k", integer=True)
     result = to_sage(first - 2 * second)
     assert len(result.variables()) == 2 and k not in result.variables()
-    assert all(v.is_integer() for v in result.variables())
+    assert sage.assumptions() == []
 
 
 def test_finite_sets():
@@ -276,11 +276,8 @@ TWO = [
     ("elliptic_f", QQ(1) / 3),
 ]
 AT = [0.4, 2.7, 0.3 + 0.9j, -1.6 - 0.7j, 1.1 - 2.3j]
-# On these cuts, SageMath and Bela take the value from different sides, or
-# SageMath's own numeric value of a real argument is wrong.
-ON_CUTS = [-0.6, -3.2]
-OTHER_SIDE = {"arctanh", "arccoth", "arccosh", "arcsech", "arcsec", "arccsc", "arcsin"}
-OTHER_SIDE |= {"arccos", "dilog", "log_gamma", "exp_integral_ei", "log_integral"}
+# As numbers of a complex field: see `test_values_of_exact_real_arguments`.
+ON_CUTS = [-0.6, -3.2, 21.3]
 
 
 def values_agree(ours, theirs, point):
@@ -293,7 +290,7 @@ def values_agree(ours, theirs, point):
 @pytest.mark.parametrize("name", ONE)
 def test_functions_of_one_argument(name):
     expression = abs(x) if name == "abs" else getattr(sage, name)(x)
-    for point in AT + ([] if name in OTHER_SIDE else ON_CUTS):
+    for point in AT + ON_CUTS:
         values_agree(expression, expression, point)
     assert bool(to_sage(to_bela(expression)) == expression)
 

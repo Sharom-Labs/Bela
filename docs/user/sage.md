@@ -108,6 +108,19 @@ too. Calls without `algorithm="bela"`
 give the same results as before. `disable()` takes the algorithm away again,
 and `is_enabled()` tells the state.
 
+- **Don't leave out `enable()`.** Without it, SageMath's `solve` ignores the
+  unknown name and gives its own answer without a warning. `is_enabled()` makes
+  sure.
+- `reset()` clears your variables, the assumptions, and the imported names such as
+  `sympy_bela` and `to_bela`, but the algorithm stays enabled.
+- Many equations are meant in the real numbers. Then add `domain="real"`,
+  which also works for systems:
+
+  ```python
+  solve(abs(x - 3) == 5, x, domain="real", algorithm="bela")
+  # [x == -2, x == 8]
+  ```
+
 This is all you need at the `sage` prompt, in a notebook with SageMath's kernel,
 and in `.sage` files. In a Python file, which you run with `sage -python`,
 import SageMath's functions first, and write powers with `**`:
@@ -127,9 +140,18 @@ when an interactive session or a notebook starts, but not for scripts.
 
 ### What the answers mean
 
-- What Bela can't compute comes back unevaluated, not as an error.
-- A function without a checked counterpart in Bela gives a `ConversionError`,
-  which is a `NotImplementedError`.
+- What Bela can't compute comes back unevaluated, not as an error, and so does
+  a result that SageMath has no way to write.
+- An input with a function that has no checked counterpart in Bela gives a
+  `ConversionError`, which is a `NotImplementedError`.
+- Something else in the place of a variable, such as an `x` that is 5 by now,
+  gives a `ValueError`.
+- A result that needs a condition is a `cases` expression. It can't be plotted
+  or differentiated in SageMath. If you know which case you need, `assume` it
+  first.
+- `x*hypergeometric((1, 1, 1), (2, 2), x)` is `dilog(x)`. It is written this
+  way where `x` may be greater than 1, because the numeric values of `dilog` lack
+  their imaginary part there.
 - **Integrals.** An integral that diverges to infinity is `+Infinity` or
   `-Infinity`. If it diverges in another way, such as `1/x` from -1 to 1, it is
   `NaN`. For a function made with `piecewise`, use its method:
@@ -143,8 +165,7 @@ when an interactive session or a notebook starts, but not for scripts.
   for integers. The variable goes from the first endpoint in whole steps as long
   as it doesn't pass the last one, so that from 3 to 1 a sum is 0 and a product
   is 1. A formula with a variable endpoint is right only if the last endpoint
-  isn't smaller than the first one. A result that needs a condition is a `cases`
-  expression. Formulas with parameters are the generic ones: they can fail for
+  isn't smaller than the first one. Formulas with parameters are the generic ones: they can fail for
   single values, such as those where a factor of the product is 0.
 - **Laplace transforms.** The result is the transform alone, without the
   half-plane of `s` where the integral converges. If it needs a condition on a
@@ -166,7 +187,8 @@ when an interactive session or a notebook starts, but not for scripts.
   with `domain="real"`, and those for a variable that is known to be real are
   solved in the real numbers.
   - A new variable such as `k_1` in a solution stands for every integer, and
-    `r_1` in the solution of a system for every value.
+    `r_1` in the solution of a system for every value. SageMath isn't told so:
+    `assume(k_1, "integer")` if you compute with it.
   - **If the equation itself is in the list, there may be more solutions** than
     those before it.
   - Solutions with parameters are the generic ones. `a*x == 7` gives `7/a`
@@ -180,8 +202,15 @@ when an interactive session or a notebook starts, but not for scripts.
 ### Assumptions
 
 Bela knows what `assume` and `var(..., domain=...)` say about a single
-variable: `assume(x, "integer")`, `assume(x > 2)`, and so on. It is not told
-about relations between two variables, such as `assume(x > y)`.
+variable: `assume(x, "integer")`, `assume(x > 2)`, `assume(abs(x) < 1)`, and so
+on. It is not told about relations between two variables, such as
+`assume(x > y)`.
+
+The variable of a definite integral, a sum, a product, or a transform is another
+one than that of `assume`, and so is the variable of a limit: after
+`assume(x > 0)`, the integral of `sgn(x)` from -3 to 3 is still 0. But SageMath
+itself applies some assumptions as soon as you write an expression: `abs(x)`
+becomes `x`.
 
 ## Converting expressions yourself
 
@@ -193,8 +222,27 @@ to_sage(expression.simplify())
 # 1
 ```
 
-`to_bela` takes numbers, symbolic expressions, equations, matrices, vectors,
-lists, tuples, and dictionaries, and keeps numbers exact or at their precision.
+Bela's other functions are in `sympy_bela.sympy`, under the names that SymPy
+gives them. This is how to use one that has no `algorithm="bela"`, such as
+`dsolve`:
+
+```python
+from sympy_bela import sympy
+
+f = function("f")
+to_sage(sympy.dsolve(to_bela(diff(f(x), x) == 3*f(x)), to_bela(f(x))))
+# f(x) == C1*e^(3*x)
+```
+
+Convert back before you go on in SageMath. `2*to_bela(x)` is an expression of
+SageMath and `to_bela(x)*2` one of Bela, as with objects of SymPy: the left
+operand decides. `to_sage(expression)` and `SR(expression)` say clearly what you
+get, and functions such as `sin` need one of them.
+
+`to_bela` takes numbers, symbolic expressions, equations, polynomials, matrices,
+vectors, lists, tuples, and dictionaries, and keeps numbers exact or at their
+precision. A vector becomes a matrix with one column:
+`vector(to_sage(m).column(0))` turns it back.
 `to_bela(x, assumptions=False)` leaves out what the session assumes. Finite
 sets become SageMath's sets; for other sets, `to_sage` raises
 `ConversionError`. Objects of SymPy are refused by both functions: the two
@@ -202,12 +250,13 @@ libraries are not mixed.
 
 Some values differ between the two systems:
 
-- On their branch cuts, `arctanh` and `arccoth` take the value from the other
-  side. `arctanh(3)` has the imaginary part `pi/2` in SageMath and `-pi/2` in
-  Bela. Elsewhere the functions agree.
+- On their branch cuts, some functions of SageMath take the value from the other
+  side for real numbers, or have none: `arctanh(3)` has the imaginary part `pi/2`
+  in SageMath and `-pi/2` in Bela, and `arccos(3).n()` is `NaN`. `arccosh`,
+  `arcsech`, `dilog`, and `bessel_Y` have such arguments, too. For a number that
+  is already in the expression, `to_sage` writes the value so that `.n()` is
+  right. If you put one in later, use a complex number: `arccos(CC(3))`.
 - `heaviside(0)` has no value in SageMath, and 1/2 in Bela.
-- SageMath computes some numeric values of real arguments without their
-  imaginary part. `arccos(3).n()` is `NaN`, but `arccos(CC(3))` has a value.
 - SageMath can't differentiate `cases` expressions. Differentiate in Bela
   first, and then convert.
 

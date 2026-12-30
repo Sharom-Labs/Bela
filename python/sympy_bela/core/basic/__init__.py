@@ -84,21 +84,40 @@ class Basic(_r.Base, Printable):
         return self.args
 
     def _sage_(self):
-        """Convert to SageMath once Sage has installed its converter."""
+        """Convert to SageMath, with the converter that Sage has installed.
+
+        Sage installs one if Bela stands in for SymPy. Beside SymPy, the
+        converter is Bela's own.
+        """
         # Match the lazy conversion protocol in SymPy 1.14's Basic._sage_.
         placeholder = self._sage_
-        from sage.interfaces.sympy import sympy_init
+        try:
+            from sage.interfaces.sympy import sympy_init
 
-        sympy_init()
+            sympy_init()
+        except ImportError:
+            # No SageMath, or a SageMath without SymPy.
+            pass
         converter = self._sage_
-        if converter == placeholder:
-            raise NotImplementedError("conversion to SageMath is not implemented")
-        return converter()
+        if converter != placeholder:
+            return converter()
+        try:
+            from sympy_bela.sage import to_sage
+        except ImportError as error:
+            raise NotImplementedError(
+                "conversion to SageMath works only inside SageMath"
+            ) from error
+        return to_sage(self)
+
+    def _symbolic_(self, ring):
+        """SageMath asks for this in ``SR(obj)``."""
+        return ring(self._sage_())
 
     def __dir__(self):
         # The expression classes are shared. Prefer native.rewrite in
         # instance completion without changing compatibility lookup.
-        return [name for name in super().__dir__() if name != "rewrite"]
+        hidden = ("rewrite", "_symbolic_")
+        return [name for name in super().__dir__() if name not in hidden]
 
     @classmethod
     def fromiter(cls, args, **assumptions):

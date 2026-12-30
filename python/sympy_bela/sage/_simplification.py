@@ -4,7 +4,8 @@ import sage.all as sage
 from sage.structure.element import Matrix, Vector
 
 from sympy_bela import sympy as bela
-from sympy_bela.sage import _to_bela, _to_sage
+from sympy_bela.sage import _to_bela
+from sympy_bela.sage._answers import answer
 from sympy_bela.sage._operations import UNSOLVED, on_values
 from sympy_bela.sage._symbols import Assumptions, Names, is_expression
 
@@ -20,7 +21,7 @@ def _simplify(expression):
     if result in (bela.true, bela.false):
         # A relation stays one, since `solve` reads 1 and 0 as equations.
         return sage.SR(0 if result else 1) == sage.SR(0)
-    return sage.SR(_to_sage.Converter(names).convert(result))
+    return answer(names, result, lambda: expression)
 
 
 def simplify(f, algorithm=None):

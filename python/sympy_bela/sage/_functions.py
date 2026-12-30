@@ -200,6 +200,8 @@ TO_SAGE |= {
     bela.elliptic_e: _elliptic_e,
     bela.elliptic_pi: _elliptic_pi,
     bela.hyper: sage.hypergeometric,
+    bela.digamma: _only(1, sage.psi),
+    bela.trigamma: _only(1, lambda z: sage.psi(1, z)),
     bela.Li: sage.log_integral_offset,
     bela.sinc: _sinc,
     bela.RisingFactorial: sage.rising_factorial,
