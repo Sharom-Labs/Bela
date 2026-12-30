@@ -15,6 +15,16 @@ pub(crate) trait FuPowerRulesContextInternal {
         max: i64,
         pow: bool,
     ) -> Result<Expr>;
+    /// The step of [`Self::tr56`] at `rv` itself.
+    fn tr56_node(
+        &self,
+        rv: &Expr,
+        f: Func,
+        g: Func,
+        h: &dyn Fn(&Expr) -> Expr,
+        max: i64,
+        pow: bool,
+    ) -> Result<Expr>;
     /// `TR5`: sin**2 to 1 - cos**2.
     fn tr5(&self, rv: &Expr, max: i64, pow: bool) -> Result<Expr>;
     /// `TR6`: cos**2 to 1 - sin**2.
@@ -44,55 +54,64 @@ impl FuPowerRulesContextInternal for crate::Context {
         max: i64,
         pow: bool,
     ) -> Result<Expr> {
-        self.bu(rv, &mut |rv| {
-            let Node::Pow([b, x]) = rv.node() else {
+        self.bu(rv, &mut |rv| self.tr56_node(rv, f, g, h, max, pow))
+    }
+    fn tr56_node(
+        &self,
+        rv: &Expr,
+        f: Func,
+        g: Func,
+        h: &dyn Fn(&Expr) -> Expr,
+        max: i64,
+        pow: bool,
+    ) -> Result<Expr> {
+        let Node::Pow([b, x]) = rv.node() else {
+            return Ok(rv.clone());
+        };
+        if func_of(b) != Some(f) {
+            return Ok(rv.clone());
+        }
+        if facts(x).real() != Some(true) {
+            return Ok(rv.clone());
+        }
+        if self.is_lt(x, &self.zero()) == Some(true) {
+            return Ok(rv.clone());
+        }
+        if self.is_gt(x, &self.fi(max)) == Some(true) {
+            return Ok(rv.clone());
+        }
+        let is_int = |v: i64| *x == self.fi(v);
+        if is_int(1) {
+            return Ok(rv.clone());
+        }
+        let a = arg0(b);
+        let sq = self.pow_(&self.ff(g, &a), &self.fi(2));
+        if is_int(2) {
+            return Ok(h(&sq));
+        }
+        let m2 = self.mod_(x, &self.fi(2));
+        let floor_half = || self.ff(Func::Floor, &self.div_(x, &self.fi(2)));
+        if m2 == self.one() {
+            let e = floor_half();
+            return Ok(self.fm(&self.ff(f, &a), &self.pow_(&h(&sq), &e)));
+        }
+        let e = if is_int(4) {
+            self.fi(2)
+        } else if !pow {
+            if !m2.is_zero() {
                 return Ok(rv.clone());
+            }
+            floor_half()
+        } else {
+            let Some(Number::Integer(n)) = x.as_number() else {
+                return Err(unsupported("perfect_power of a non-integer"));
             };
-            if func_of(b) != Some(f) {
+            if crate::build::pow::perfect_power(n).is_none() {
                 return Ok(rv.clone());
             }
-            if facts(x).real() != Some(true) {
-                return Ok(rv.clone());
-            }
-            if self.is_lt(x, &self.zero()) == Some(true) {
-                return Ok(rv.clone());
-            }
-            if self.is_gt(x, &self.fi(max)) == Some(true) {
-                return Ok(rv.clone());
-            }
-            let is_int = |v: i64| *x == self.fi(v);
-            if is_int(1) {
-                return Ok(rv.clone());
-            }
-            let a = arg0(b);
-            let sq = self.pow_(&self.ff(g, &a), &self.fi(2));
-            if is_int(2) {
-                return Ok(h(&sq));
-            }
-            let m2 = self.mod_(x, &self.fi(2));
-            let floor_half = || self.ff(Func::Floor, &self.div_(x, &self.fi(2)));
-            if m2 == self.one() {
-                let e = floor_half();
-                return Ok(self.fm(&self.ff(f, &a), &self.pow_(&h(&sq), &e)));
-            }
-            let e = if is_int(4) {
-                self.fi(2)
-            } else if !pow {
-                if !m2.is_zero() {
-                    return Ok(rv.clone());
-                }
-                floor_half()
-            } else {
-                let Some(Number::Integer(n)) = x.as_number() else {
-                    return Err(unsupported("perfect_power of a non-integer"));
-                };
-                if crate::build::pow::perfect_power(n).is_none() {
-                    return Ok(rv.clone());
-                }
-                floor_half()
-            };
-            Ok(self.pow_(&h(&sq), &e))
-        })
+            floor_half()
+        };
+        Ok(self.pow_(&h(&sq), &e))
     }
     fn tr5(&self, rv: &Expr, max: i64, pow: bool) -> Result<Expr> {
         self.tr56(
@@ -145,7 +164,8 @@ impl FuPowerRulesContextInternal for crate::Context {
                 return Ok(self.div_(&up, b));
             }
             let ia = self.div_(&self.one(), rv);
-            let a = self.tr56(&ia, f, g, &|x| self.fa(&self.one(), x), max, pow)?;
+            // Not below: there the squares are of `f`, not of `1/f`.
+            let a = self.tr56_node(&ia, f, g, &|x| self.fa(&self.one(), x), max, pow)?;
             Ok(if a != ia { a } else { rv.clone() })
         })
     }

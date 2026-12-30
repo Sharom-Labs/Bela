@@ -6,6 +6,13 @@ that you already have is affected.
 
 ## Unreleased
 
+### Wrong answers corrected
+
+- **`simplify`** could give a wrong result for a power of `1/sin` or `1/cos`
+  whose argument has a power of the same function: `sin(sin(x)**4)**(-4)`
+  could become `sin(sin(x)**(-4))**(-4)`. The same goes for `TR15` and `TR16` of
+  `sympy.simplify.fu`. Affected versions: 0.1.0 to 0.1.3.
+
 ### Added
 
 - `jacobian` and `hessian` take `bela={"minimize": "operations"}`: of two
