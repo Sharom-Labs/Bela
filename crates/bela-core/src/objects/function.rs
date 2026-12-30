@@ -14,6 +14,7 @@ use num_complex::Complex64;
 
 use crate::assume::Fact;
 use crate::expr::{Context, Expr};
+use crate::hash::{hash_bytes, mix};
 
 /// The behavior of a user-defined function, as a SymPy `Function` subclass
 /// defines it. Every method has a default that leaves the function
@@ -149,6 +150,9 @@ pub struct FunctionHead(pub(crate) Arc<HeadInner>);
 
 pub(crate) struct HeadInner {
     id: u64,
+    /// The hash of its applications: for an undefined function made from what
+    /// it is, so that it is the same in every process.
+    hash: u64,
     name: Box<str>,
     given: Box<[(Fact, bool)]>,
     assumptions: Box<[(Fact, bool)]>,
@@ -163,6 +167,17 @@ pub(crate) struct HeadInner {
     /// An undefined function with methods of its own (`Function("f",
     /// fdiff=...)`): still SymPy's `AppliedUndef`.
     undefined: bool,
+}
+
+/// The hash of an undefined function, from all that tells it from others.
+fn undefined_hash((name, assumptions, commutative, nargs): &UndefinedKey) -> u64 {
+    let hash = hash_bytes(u64::from(*commutative), name.as_bytes());
+    let hash = assumptions.iter().fold(hash, |h, (fact, value)| {
+        mix(h, (*fact as u64) << 1 | u64::from(*value))
+    });
+    nargs.as_ref().map_or(hash, |counts| {
+        counts.iter().fold(mix(hash, 1), |h, n| mix(h, *n as u64))
+    })
 }
 
 impl HeadInner {
@@ -216,6 +231,7 @@ impl FunctionHead {
         }
         let head = Arc::new(HeadInner {
             id: NEXT_ID.fetch_add(1, Ordering::Relaxed),
+            hash: undefined_hash(&key),
             name: name.into(),
             given: given.into(),
             assumptions: assumptions.into(),
@@ -253,8 +269,10 @@ impl FunctionHead {
         base: Option<crate::Func>,
     ) -> crate::Result<FunctionHead> {
         let assumptions = crate::assume::closure(given)?;
+        let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
         Ok(FunctionHead(Arc::new(HeadInner {
-            id: NEXT_ID.fetch_add(1, Ordering::Relaxed),
+            id,
+            hash: id,
             name: name.into(),
             given: given.into(),
             assumptions: assumptions.into(),
@@ -276,8 +294,10 @@ impl FunctionHead {
         def: Box<dyn FunctionDef>,
     ) -> crate::Result<FunctionHead> {
         let assumptions = crate::assume::closure(given)?;
+        let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
         Ok(FunctionHead(Arc::new(HeadInner {
-            id: NEXT_ID.fetch_add(1, Ordering::Relaxed),
+            id,
+            hash: id,
             name: name.into(),
             given: given.into(),
             assumptions: assumptions.into(),
@@ -287,6 +307,11 @@ impl FunctionHead {
             base: None,
             undefined: true,
         })))
+    }
+
+    /// What the hashes of its applications start with.
+    pub(crate) fn application_hash(&self) -> u64 {
+        self.0.hash
     }
 
     /// The built-in function this one subclasses, if any.

@@ -106,9 +106,31 @@ pub(crate) fn keep_args(py: Python<'_>, obj: &Bound<'_, PyAny>, e: &Expr) -> PyR
         return Ok(());
     }
     if let Ok(w) = obj.cast::<PyExpr>() {
+        let _below = objects_below(py, e)?;
         args_of(py, w.get())?;
     }
     Ok(())
+}
+
+/// The objects that making the objects of `e`'s arguments needs, made one by
+/// one from the innermost: each would otherwise make those of its own
+/// arguments (see [`keep_args`]), as deep as `e` is. They are found again by
+/// [`cached`] while the result is held.
+fn objects_below<'py>(py: Python<'py>, e: &Expr) -> PyResult<Vec<Bound<'py, PyAny>>> {
+    let missing = |a: &Expr| a.has_opaque() && !a.args().is_empty() && cached(py, a).is_none();
+    let mut made = Vec::new();
+    let mut seen = std::collections::HashSet::new();
+    let mut stack: Vec<(&Expr, bool)> = Vec::new();
+    stack.extend(e.args().iter().filter(|a| missing(a)).map(|a| (a, false)));
+    while let Some((a, ready)) = stack.pop() {
+        if ready {
+            made.push(Out(a.clone()).into_pyobject(py)?);
+        } else if seen.insert(a.id()) {
+            stack.push((a, true));
+            stack.extend(a.args().iter().filter(|b| missing(b)).map(|b| (b, false)));
+        }
+    }
+    Ok(made)
 }
 
 /// The object a cached constructor (`Symbol`, a function application,

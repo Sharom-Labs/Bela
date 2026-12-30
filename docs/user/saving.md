@@ -92,7 +92,9 @@ An older Bela can't read a file that uses something newer. It raises a
 
 Don't compare bytes to find out whether two expressions are equal; compare the
 expressions. Two equal expressions can differ in details that the bytes keep, and
-another version of Bela may write other bytes for the same expression.
+another version of Bela may write other bytes for the same expression. The same
+computation can also give another form of its answer when you run it again, and
+then its bytes differ too.
 
 ## Compared with other ways
 

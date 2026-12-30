@@ -202,3 +202,25 @@ fn nested_integrals_come_back() {
     };
     back(&c, Value::Expr(nest(200)));
 }
+
+/// A process numbers its functions as it makes them. The name of a large point
+/// must not depend on that.
+#[test]
+fn the_order_in_which_functions_are_made_does_not_matter() {
+    let file = |names: [&str; 2]| {
+        let c = Context::new();
+        let functions = names.map(|n| FunctionHead::undefined(n, &[]).unwrap());
+        let find = |name| functions.iter().find(|f| f.name() == name).unwrap();
+        let x = c.symbol("x");
+        let h = c
+            .apply(&FunctionHead::undefined("h", &[]).unwrap(), &[x.clone()])
+            .unwrap();
+        let long = c.symbol(&"n".repeat(5000));
+        let subs = ["made_a", "made_b"].map(|name| {
+            let point = c.apply(find(name), &[long.clone()]).unwrap();
+            c.subs_node(&h, std::slice::from_ref(&x), &[point]).unwrap()
+        });
+        write(&Values::Single(Value::Expr(c.add(subs).unwrap()))).unwrap()
+    };
+    assert!(file(["made_a", "made_b"]) == file(["made_b", "made_a"]));
+}

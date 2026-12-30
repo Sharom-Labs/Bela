@@ -131,6 +131,85 @@ def test_a_deep_finite_set():
     assert again == {again.args[0]}
 
 
+SPARSE = lambda e: s.ImmutableSparseMatrix([[e, 0], [0, e]])
+AROUND = {
+    "dense": lambda e: s.ImmutableMatrix([[e]]),
+    "Tuple": s.Tuple,
+    "function": lambda e: f(e, evaluate=False),
+    "sin": lambda e: s.sin(e, evaluate=False),
+    "Pow": lambda e: s.Pow(e, 3, evaluate=False),
+    "Add": lambda e: s.Add(e, 1, evaluate=False),
+    "Mul": lambda e: s.Mul(e, 2, evaluate=False),
+    "Lambda": lambda e: s.Lambda(y, e),
+}
+
+
+@pytest.mark.parametrize("name", AROUND)
+def test_sparse_matrices_below_much(name):
+    """The Python object of each node here holds those of its arguments."""
+    bottom, around = SPARSE(x), AROUND[name]
+    if name not in ("dense", "Tuple", "Lambda"):
+        bottom = s.Trace(bottom)
+    data = to_bytes(deep(bottom, around, 20_000))
+    again = from_bytes(data)
+    assert to_bytes(again) == data
+
+
+def test_sparse_matrices_inside_each_other():
+    # Put together here, since making the matrices takes long.
+    count = 20_000
+    nodes = [b"\x04\x01x"] + [
+        b"\x0c\x02\x01\x01\x01\x00" + uint(i) for i in range(count)
+    ]
+    parts = [
+        to_bytes(x)[:19],
+        b"\0",
+        uint(count + 1),
+        *nodes,
+        b"\0",
+        uint(count),
+        b"\0",
+    ]
+    data = with_checksum(b"".join(parts))
+    again = from_bytes(data)
+    assert type(again) is s.ImmutableSparseMatrix
+    assert to_bytes(again) == data
+
+
+def uint(n):
+    out = b""
+    while n > 127:
+        out, n = out + bytes([n & 127 | 128]), n >> 7
+    return out + bytes([n])
+
+
+@pytest.mark.parametrize("around", [s.Mul, s.Add])
+def test_a_shared_sparse_matrix_is_not_asked_again_at_every_level(around):
+    """This took twice as long for each level."""
+    e = deep(s.Trace(SPARSE(x)), lambda e: around(e, e, evaluate=False), 200)
+    data = to_bytes(e)
+    del e
+    assert to_bytes(from_bytes(data)) == data
+
+
+def deep(e, around, levels):
+    for _ in range(levels):
+        e = around(e)
+    return e
+
+
+def test_a_subs_that_equals_its_own_point():
+    # Subs(Subs(0*x*Subs(0, (y, n, x), (2, 1, z)), (n, z, x, y), (p, x, x, x)), (z, x), (x, x))
+    # with p = Subs(0*x*y, (x, y), (x, x)), which made Bela panic.
+    data = to_bytes(x)[:16] + bytes.fromhex(
+        "00010403055475706c65010004537562730100034d756c010016010004017904016e040178400301"
+        "020301020201020104017a40030506074103000408040178420300090a400402070301420300010a"
+        "4002030140020a0a41030d0e0f4004100a0a0341030b0c114002070340020a0a4103121314001500"
+    )
+    again = from_bytes(with_checksum(data))
+    assert again.args[0] == again.args[0].args[2][0]
+
+
 def test_a_key_that_python_cannot_hash_is_a_bad_file():
     e = x
     for _ in range(3000):

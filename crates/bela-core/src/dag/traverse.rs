@@ -10,6 +10,10 @@ use crate::hash::{ExprMap, ExprSet, MixBuildHasher};
 
 /// Distinct nodes reachable from `roots`, children before parents (one of
 /// each set of equal nodes; see [`post_order_objects`]).
+///
+/// A node can equal one inside itself: `Subs(0*x, x, Subs(0*y, y, 0))` equals
+/// its own point. So a node counts as seen only after its children, or the
+/// inner one would be left out, though its parents come before the outer one.
 pub fn post_order(roots: &[Expr]) -> Vec<Expr> {
     let mut out = Vec::new();
     let mut seen = ExprSet::default();
@@ -17,13 +21,14 @@ pub fn post_order(roots: &[Expr]) -> Vec<Expr> {
     let mut stack: Vec<(Expr, bool)> = roots.iter().rev().map(|r| (r.clone(), false)).collect();
     while let Some((e, expanded)) = stack.pop() {
         if expanded {
-            out.push(e);
+            if seen.insert(e.clone()) {
+                out.push(e);
+            }
             continue;
         }
         if seen.contains(&e) {
             continue;
         }
-        seen.insert(e.clone());
         stack.push((e.clone(), true));
         for a in e.args().iter().rev() {
             if !seen.contains(a) {
@@ -42,12 +47,12 @@ pub fn any_post_order(roots: &[Expr], mut predicate: impl FnMut(&Expr) -> bool) 
     let mut stack: Vec<(&Expr, bool)> = roots.iter().rev().map(|r| (r, false)).collect();
     while let Some((e, expanded)) = stack.pop() {
         if expanded {
-            if predicate(e) {
+            if seen.insert(e.clone()) && predicate(e) {
                 return true;
             }
             continue;
         }
-        if !seen.insert(e.clone()) {
+        if seen.contains(e) {
             continue;
         }
         stack.push((e, true));

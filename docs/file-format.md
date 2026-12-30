@@ -15,8 +15,10 @@ changes to Bela itself.
   [equal ones](#what-a-subs-may-hold); the node itself stays as it is.)
 - Reading never runs code from a file, never imports a module that a file names,
   and never recurses into the file. A bad file is an error.
-- The same value gives the same bytes on every machine with the same release.
-  A later release may write other bytes for it. The exception is a sum, a product,
+- Values with [the same content](#layout) give the same bytes on every machine with the same release.
+  A later release may write other bytes for them. Equal is not enough: equal `Subs` can have different
+  variables. Nor is computing something again: Bela can find another form of the same answer in another
+  process, and its new dummies have other numbers. The exception is a sum, a product,
   or another [sorted class](#file) that holds undefined functions with the same name
   and different assumptions: their order is that in which the program made them.
 
