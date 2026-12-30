@@ -47,7 +47,7 @@ jobs:
           foreach ($version in '3.11', '3.12', '3.13', '3.14') {
             $venv = "$env:RUNNER_TEMP/smoke-$version"
             uv venv --python $version $venv
-            uv pip install --python "$venv/Scripts/python.exe" --find-links dist --only-binary sympy-bela 'sympy-bela==0.1.0'
+            uv pip install --python "$venv/Scripts/python.exe" --find-links dist --only-binary sympy-bela 'sympy-bela==0.1.1'
             & "$venv/Scripts/python.exe" -I just/release_smoke.py
           }
       - name: Run SymPy's tests
