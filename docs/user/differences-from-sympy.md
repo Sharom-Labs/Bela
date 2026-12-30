@@ -6,6 +6,27 @@ it to correct or complete an answer. That is a goal, not a guarantee of full
 coverage. For case-by-case details, see the
 [known differences](../differences-from-sympy.md).
 
+## What bela adds
+
+bela has a z-transform and its inverse, which SymPy 1.14 lacks:
+
+```python
+from sympy_bela.sympy import symbols
+from sympy_bela.sympy.integrals.transforms import inverse_z_transform, z_transform
+
+n, z, a = symbols("n z a")
+z_transform(a**n, n, z, noconds=True)  # z/(-a + z)
+z_transform(a**n, n, z)  # (z/(-a + z), Abs(a), True)
+inverse_z_transform(z / (z - 1) ** 2, z, n)  # n
+```
+
+It is the unilateral transform, the sum of `f(n)*z**(-n)` over `n >= 0`.
+Without `noconds=True`, the result also gives the radius outside which the sum
+converges, here `abs(z) > abs(a)`, and any further condition.
+
+Extra options on SymPy's own functions use the `bela=` keyword. See
+[what bela adds](../differences-from-sympy.md#what-bela-adds-without-changing-sympy-behavior).
+
 ## What is not native, and what falls back?
 
 - **Python-only is not the same as falling back to SymPy.** Python-facing
