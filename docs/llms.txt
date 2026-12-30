@@ -6,7 +6,9 @@ Install `sympy-bela` and use `import sympy_bela.auto` before importing SymPy.
 For an explicit per-module backend, use `import sympy_bela.sympy as sympy`.
 
 - [Getting started](guide/getting-started.md)
+- [Saving expressions](user/saving.md)
 - [Using Bela in SageMath](user/sage.md)
+- [The file format of to_bytes](file-format.md)
 - [Compatibility and known differences](differences-from-sympy.md)
 - [Evidence for known differences](known-differences-index.md)
 - [Build from source and run focused tests](contributing/setup.md)

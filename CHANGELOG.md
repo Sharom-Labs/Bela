@@ -6,6 +6,13 @@ that you already have is affected.
 
 ## Unreleased
 
+### New
+
+- **`to_bytes` and `from_bytes`** turn expressions, matrices, polynomials, and
+  Python containers of them into bytes and back. Every later version of bela can
+  read them, and reading never runs code from them. See [Saving
+  expressions](https://github.com/Sharom-Labs/Bela/blob/main/docs/user/saving.md).
+
 ### Other corrections
 
 - **`nargs`** of `legendre_symbol`, `jacobi_symbol`, `kronecker_symbol`,
