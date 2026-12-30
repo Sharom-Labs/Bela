@@ -41,6 +41,30 @@ def install(site, wheel):
             shutil.move(file, site)
 
 
+def package_folder(sage, folder, environment):
+    """The folder below `folder` from which SageMath's Python will import.
+
+    That is the user's folder. In a virtual environment, Python can ignore it;
+    then `environment` gets a folder that Python reads in the same way, with
+    its .pth files.
+    """
+    code = "import site; print(site.ENABLE_USER_SITE, site.getusersitepackages())"
+    answer = subprocess.check_output(
+        [sage, "-python", "-c", code], env=environment, text=True
+    )
+    enabled, _, path = answer.splitlines()[-1].partition(" ")
+    if enabled == "True":
+        return Path(path)
+    packages, startup = folder / "packages", folder / "startup"
+    startup.mkdir()
+    (startup / "sitecustomize.py").write_text(
+        f"import site\n\nsite.addsitedir({str(packages)!r})\n"
+    )
+    earlier = environment.get("PYTHONPATH")
+    environment["PYTHONPATH"] = os.pathsep.join(filter(None, (str(startup), earlier)))
+    return packages
+
+
 def main():
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -64,12 +88,7 @@ def main():
             "DOT_SAGE": str(folder / "settings"),
         }
         environment.pop("BELA_AUTO", None)
-        site = subprocess.check_output(
-            [options.sage, "-python", "-m", "site", "--user-site"],
-            env=environment,
-            text=True,
-        ).strip()
-        install(Path(site), options.wheel)
+        install(package_folder(options.sage, folder, environment), options.wheel)
         status = 0
         for name, extra in (("beside", {}), ("instead", {"BELA_AUTO": "1"})):
             if options.only not in (None, name):
