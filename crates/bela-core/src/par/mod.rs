@@ -243,6 +243,12 @@ pub fn try_map<I: Sync, T: Send + Exprs>(
     let made = DummiesMade::default();
     let r = made.count(|| {
         bela_par::map(items, &opts, |_, e| {
+            // If the pool could not capture a scope, it calls us inline.
+            // Leave that state (including pending channels) to the caller's
+            // real serial path rather than speculatively evaluating here.
+            if !bela_par::in_worker() {
+                return Ok(None);
+            }
             let r = f(e);
             if state::channels_pending() {
                 clear_channels();
