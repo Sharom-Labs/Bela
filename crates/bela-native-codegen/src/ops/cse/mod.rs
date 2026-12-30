@@ -12,7 +12,7 @@
 #[allow(unused_imports)]
 use bela_native_polys::{CtxPolysExt as _, HostPolysExt as _, ValueExt as _};
 
-use bela_codegen::cse::{CseOptions, cse_with, postprocess};
+use bela_codegen::cse::{CseOptions, cse_with, postprocess, remembered};
 use bela_core::matrix_data::Matrix;
 use bela_core::{Error, Expr};
 
@@ -447,7 +447,15 @@ fn cse_list(ctx: &Ctx<'_>, exprs: Value, kw: &Kw) -> Result<Value> {
         canonical: ctx.string_value(&kw.order).is_none_or(|o| o != "none"),
         ignore,
     };
-    let result = if kw.symbols.is_none() {
+    let usual = kw.symbols.is_none()
+        && kw.postprocess.is_none()
+        && steps.is_empty()
+        && options.canonical
+        && options.ignore.is_empty();
+    let known = usual.then(|| remembered(&roots)).flatten();
+    let result = if let Some(known) = known {
+        known
+    } else if kw.symbols.is_none() {
         let mut n = 0usize;
         let mut next = || {
             let s = ctx.core.symbol(&format!("x{n}"));

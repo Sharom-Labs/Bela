@@ -115,6 +115,7 @@ dense_fn!(
         pos("f", Ty::Any),
         pos("varlist", Ty::Any),
         opt("constraints", Ty::Any, Lit::EmptyTuple),
+        kwonly("bela", Ty::Any, Lit::None),
     ],
     hessian
 );
@@ -381,6 +382,7 @@ fn casoratian(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
 
 /// `hessian(f, varlist, constraints=())`.
 fn hessian(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
+    let fewest = crate::ops::matrices::minimize::operations(ctx, &a.value(3))?;
     let varlist = a.value(1);
     let vars: Vec<Value> = if super::is_matrix_base(ctx, &varlist) {
         let m = matrix_of(ctx, &varlist)?;
@@ -428,7 +430,11 @@ fn hessian(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
         .map(|v| ctx.convert(v))
         .collect::<Result<Vec<_>>>()?;
     let core = ctx.core;
-    let r = ctx.detached(|| core.matrix_hessian(&exprs[0], &vars, &exprs[1..]))?;
+    let mut r = ctx.detached(|| core.matrix_hessian(&exprs[0], &vars, &exprs[1..]))?;
+    if fewest {
+        let choose = || bela_codegen::fewest_operations::hessian(core, r, &exprs[0], &vars);
+        r = ctx.detached(choose)?;
+    }
     Ok(same_dense(r))
 }
 

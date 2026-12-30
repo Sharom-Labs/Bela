@@ -28,7 +28,7 @@ use super::{call_method, matrix_method, recv, same};
 use crate::bind::Args;
 use crate::context::Ctx;
 use crate::error::{NativeError, Result};
-use crate::op::{Lit, Op, Param, Ty, opt, pos, varargs, varkw};
+use crate::op::{Lit, Op, Param, Ty, kwonly, opt, pos, varargs, varkw};
 use crate::value::Value;
 
 const SELF: Param = pos("self", Ty::Matrix);
@@ -163,7 +163,11 @@ matrix_method!(
 matrix_method!(
     JACOBIAN,
     "jacobian",
-    &[SELF, pos("X", Ty::Any)],
+    &[
+        SELF,
+        pos("X", Ty::Any),
+        kwonly("bela", Ty::Any, Lit::None),
+    ],
     Ty::Matrix,
     jacobian
 );
@@ -703,6 +707,7 @@ fn new_like(ctx: &Ctx<'_>, s: &Value, x: &Value) -> Result<Matrix> {
 
 /// `M.jacobian(X)`: the `m x n` matrix of `self[j].diff(X[i])`.
 fn jacobian(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
+    let fewest = crate::ops::matrices::minimize::operations(ctx, &a.value(2))?;
     let s = a.value(0);
     let x = a.value(1);
     let v = if super::is_matrix_base(ctx, &x) {
@@ -747,7 +752,11 @@ fn jacobian(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
         let fm = Matrix::new(m, 1, f.data[..m].to_vec());
         let vm = Matrix::new(n, 1, v.data[..n].to_vec());
         let core = ctx.core;
-        let r = ctx.detached(|| core.matrix_jacobian(&fm, &vm))?;
+        let mut r = ctx.detached(|| core.matrix_jacobian(&fm, &vm))?;
+        if fewest {
+            let choose = || bela_codegen::fewest_operations::jacobian(core, r, &fm.data, &vm.data);
+            r = ctx.detached(choose)?;
+        }
         return Ok(same(r));
     }
     let mut data = Vec::with_capacity(m * n);

@@ -6,6 +6,11 @@ that you already have is affected.
 
 ## Unreleased
 
+### Added
+
+- `jacobian` and `hessian` take `bela={"minimize": "operations"}`: of two
+  equal forms, they return the one that needs fewer operations after `cse`.
+
 ### Faster
 
 - **Expressions with many shared parts:** `default_sort_key`, `ordered`,

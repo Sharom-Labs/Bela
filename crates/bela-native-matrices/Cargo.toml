@@ -17,6 +17,7 @@ bela-native-base.workspace = true
 bela-native-matrix-support.workspace = true
 # Existing CO1 typed-kind codec; retain its owner during the N17a move.
 bela-native-core-ops.workspace = true
+bela-codegen.workspace = true
 bela-core.workspace = true
 
 bela-assumptions.workspace = true

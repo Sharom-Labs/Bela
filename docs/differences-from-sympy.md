@@ -85,6 +85,23 @@ Extra options on SymPy operations use `bela=`. For example,
 `solve(expr, x, bela={"conditions": True})` attaches the input's definedness
 premises to the ordinary result. Calls without `bela=` do not opt in.
 
+`F.jacobian(X, bela={"minimize": "operations"})` and
+`hessian(f, X, bela={"minimize": "operations"})` are for matrices that you are
+going to evaluate. They build the matrix in two ways and return the one that
+needs fewer operations once `cse` has taken out the common parts. Both forms
+are mathematically equal. Run `cse` on the result: written out in full, the
+matrix can be longer than the ordinary one.
+
+```python
+from sympy import Matrix, acos, atan2, cse, sqrt, symbols
+
+x, y, z = symbols("x y z")
+r = sqrt(x**2 + y**2 + z**2)
+F = Matrix([r, acos(z / r), atan2(y, x)])
+J = F.jacobian([x, y, z], bela={"minimize": "operations"})
+replacements, (reduced,) = cse(J)
+```
+
 `sympy.integrals.transforms` also has the unilateral z-transform, which SymPy
 lacks. `z_transform(f, n, z)` returns `(F, R, cond)` for the sum of
 `f(n)*z**(-n)` over `n >= 0`, which converges for `abs(z) > R`, and
