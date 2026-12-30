@@ -1,7 +1,10 @@
 # The classes that files can hold. Part of the file format: rows are only ever
 # added, never changed or removed.
 #
-# name, revision, first release that reads it : arguments
+# name, revision, first release that reads it, order mark : arguments
+#
+# Order mark: "standard" is always 1, "either" is 0 or 1, and without a word
+# it is 0.
 #
 # "|" separates alternatives, "*" stands for any number of arguments. After a
 # colon is what an argument must be; without one, any class argument is valid.
@@ -70,8 +73,8 @@ ceiling 1 0.1.4 : x
 frac 1 0.1.4 : x
 Mod 1 0.1.4 : p q
 Rem 1 0.1.4 : p q
-Max 1 0.1.4 : xs*
-Min 1 0.1.4 : xs*
+Max 1 0.1.4 either : xs*
+Min 1 0.1.4 either : xs*
 
 # Combinatorial and number theory functions
 factorial 1 0.1.4 : n
@@ -179,10 +182,10 @@ Znm 1 0.1.4 : n m theta phi
 DiracDelta 1 0.1.4 : x | x k
 Heaviside 1 0.1.4 : x h0
 SingularityFunction 1 0.1.4 : x a n
-KroneckerDelta 1 0.1.4 : i j | i j range:Pair
+KroneckerDelta 1 0.1.4 either : i j | i j range:Pair
 LeviCivita 1 0.1.4 : indices*
-hyper 1 0.1.4 : ap:TupleArg bq:TupleArg x
-meijerg 1 0.1.4 : as:Parameters bs:Parameters x
+hyper 1 0.1.4 standard : ap:TupleArg bq:TupleArg x
+meijerg 1 0.1.4 standard : as:Parameters bs:Parameters x
 appellf1 1 0.1.4 : a b1 b2 c x y
 
 # Constants
@@ -201,18 +204,18 @@ BooleanTrue 1 0.1.4 :
 BooleanFalse 1 0.1.4 :
 
 # Arithmetic and calculus
-Add 1 0.1.4 : a b terms*
-Mul 1 0.1.4 : a b factors*
+Add 1 0.1.4 either : a b terms*
+Mul 1 0.1.4 either : a b factors*
 Pow 1 0.1.4 : base exponent
 UnevaluatedExpr 1 0.1.4 : value
-Derivative 1 0.1.4 : e count:Count counts:Count*
+Derivative 1 0.1.4 either : e count:Count counts:Count*
 Subs 1 0.1.4 : e variables:Variables points:Tuple
 Integral 1 0.1.4 : integrand limit:Limits limits:Limits*
 NonElementaryIntegral 1 0.1.4 : integrand limit:Limits limits:Limits*
 Sum 1 0.1.4 : term limit:Bounds limits:Bounds*
 Product 1 0.1.4 : term limit:Bounds limits:Bounds*
 Limit 1 0.1.4 : e x x0 direction:Direction
-Order 1 0.1.4 : e points:Point*
+Order 1 0.1.4 standard : e points:Point*
 Lambda 1 0.1.4 : signature:Signature body
 IdentityFunction 1 0.1.4 :
 Piecewise 1 0.1.4 : piece:ExprCondPair pieces:ExprCondPair*
@@ -232,13 +235,13 @@ StrictLessThan 1 0.1.4 : left right
 LessThan 1 0.1.4 : left right
 StrictGreaterThan 1 0.1.4 : left right
 GreaterThan 1 0.1.4 : left right
-And 1 0.1.4 : args*
-Or 1 0.1.4 : args*
-Xor 1 0.1.4 : args*
+And 1 0.1.4 either : args*
+Or 1 0.1.4 either : args*
+Xor 1 0.1.4 either : args*
 Nand 1 0.1.4 : args*
 Nor 1 0.1.4 : args*
 Xnor 1 0.1.4 : args*
-Equivalent 1 0.1.4 : args*
+Equivalent 1 0.1.4 either : args*
 Not 1 0.1.4 : arg
 Implies 1 0.1.4 : p q
 ITE 1 0.1.4 : condition then else
@@ -254,9 +257,9 @@ Rationals 1 0.1.4 :
 Reals 1 0.1.4 :
 Complexes 1 0.1.4 :
 Interval 1 0.1.4 : start end left_open:bool right_open:bool
-FiniteSet 1 0.1.4 : elements*
-Union 1 0.1.4 : sets*
-Intersection 1 0.1.4 : sets*
+FiniteSet 1 0.1.4 standard : elements*
+Union 1 0.1.4 standard : sets*
+Intersection 1 0.1.4 standard : sets*
 ProductSet 1 0.1.4 : sets*
 DisjointUnion 1 0.1.4 : sets*
 Complement 1 0.1.4 : a b

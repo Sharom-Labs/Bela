@@ -14,7 +14,9 @@ Conventions:
   to be, and every class argument of the file format is valid there. Bela builds sums of matrix expressions (`Sum(A**x, (x, 0,
   3))`), `exp(A)`, and `sin(Interval(0, 1))`, held, without complaint, and what it can build, a file must hold.
 - The meaning is that of SymPy 1.14 for the class of that name. It never changes: another meaning is another revision.
-- Order 1 in the class row is allowed for `Add` and `Mul` only.
+- The order mark in the class row is explained [there](file-format.md#file): it is 0 or 1 for `Add`, `Mul`, `Max`, `Min`, `And`, `Or`,
+  `Xor`, `Equivalent`, `KroneckerDelta`, and `Derivative`, always 1 for `FiniteSet`, `Union`, `Intersection`, `Order`, `hyper`, and `meijerg`,
+  and always 0 for all others.
 - The names are file names. Bela may call the class something else: `adjoint` is called `Dagger` as soon as
   `sympy.physics.quantum` is imported, and is still written `adjoint`.
 
@@ -39,7 +41,7 @@ Also enforced:
 | `Order` | It may have no variable: `Order(1)` |
 | `Sum`, `Product` | Each index has a first and a last value |
 | `Limit` | The direction is a `Symbol` of kind 4, without facts, named `+`, `-`, or `+-` |
-| `Lambda` | No symbol occurs twice in the signature, at any depth, and no `Tuple` with items either. The signature may be empty |
+| `Lambda` | No symbol occurs twice in the signature, at any depth (two nodes with equal symbols count as twice), and no `Tuple` with items either. The signature may be empty |
 | `Subs` | The variables are all different, and there is one point for each |
 | `ImageSet` | One set for each item of the signature of f, so at least one if f has arguments |
 | `FunctionMatrix` | The signature of f has two items |
@@ -48,13 +50,17 @@ Also enforced:
 | `bell` | The third argument, if there is one, is a `Tuple`, of any length |
 | `hyper` | Both lists are `TupleArg`s, of any length |
 | `meijerg` | Both lists are `TupleArg`s of exactly two `TupleArg`s, each of any length |
-| `ComplexRootOf` | The index is an `Integer` from 0, and below the degree. The degree of a sum is the highest of its terms, of a product the sum of its factors, of `Pow(b, n)` with an `Integer` n and b not a number the absolute value of n, of numbers and constants 0, and of anything else 1. This is the usual degree for a polynomial that is written out; whether the first argument is such a polynomial in one symbol is not checked† |
+| `ComplexRootOf` | The first argument is an `Add` of at least two terms. Each term is c, x, c·x, x**n, or c·x**n, where c is an `Integer`, n is an `Integer` of at least 2, and x is the same symbol everywhere. The products and powers are nodes `Mul` and `Pow` with two arguments. No two terms have the same exponent of x, and one has x. So there is no coefficient such as i, 1/2, π, or y. The polynomial is irreducible over the rational numbers†. The index is an `Integer` from 0, and below the highest exponent |
 | `Inverse` | The second argument is the `Integer` −1 |
 | `BlockMatrix` | The argument is an explicit matrix (kind 12, flavor 0 or 2). Its cells are not checked |
 | `Piecewise`, `MatAdd`, `MatMul`, `HadamardProduct`, `KroneckerProduct` | At least one argument |
 
-**Which root** a `ComplexRootOf` is: the real roots come first, in increasing order, and a root of multiplicity m has m
-numbers. Then come the other roots in pairs of conjugates, the one with the negative imaginary part first. The *pairs* have the order in which SymPy 1.14
+**Repeated roots** do not occur in a file, since an irreducible polynomial has none. If a program asks for a root of another
+polynomial, Bela finds the irreducible factor that has the root, and the object holds that factor and the number of the root there. For
+`x**4 + 2*x**2 + 1`, which is `(x**2 + 1)**2`, the numbers 0 and 1 give −i, which is `ComplexRootOf(x**2 + 1, 0)`, and 2 and 3 give i,
+`ComplexRootOf(x**2 + 1, 1)`.
+
+**Which root** a `ComplexRootOf` is: the real roots come first, in increasing order. Then come the other roots in pairs of conjugates, the one with the negative imaginary part first. The *pairs* have the order in which SymPy 1.14
 numbers them, which comes from its way to isolate the roots. It is often, but not always, that of the real parts. Bela keeps
 this numbering for this format forever. There is no short rule for it: another program may need Bela, SymPy, or a numeric check to
 find out which non-real root is meant, and should otherwise keep the polynomial and the index, and not guess.
@@ -85,8 +91,8 @@ part, and the imaginary part, with tabs between them.
 
 | Name | Arguments |
 |---|---|
-| `Add` | *terms: expr, at least 2. Order 1 allowed |
-| `Mul` | *factors: expr, at least 2. Order 1 allowed |
+| `Add` | *terms: expr, at least 2 |
+| `Mul` | *factors: expr, at least 2 |
 | `Pow` | base: expr, exponent: expr |
 | `UnevaluatedExpr` | value: expr |
 | `Derivative` | e: expr, then per variable, in the order of differentiation, Tuple(variable: expr, count: expr) |

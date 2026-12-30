@@ -8,15 +8,17 @@ changes to Bela itself.
 ## What stays the same
 
 - Every Bela reads every file that an earlier release wrote. The exception is a
-  class that Bela itself has removed: the error names it.
+  class that Bela itself has removed: the error names it. Bela also protects its
+  own hash table from files that were [made to fill it](#limits). No expression that
+  a program makes for its own purpose comes near that.
 - Nothing is evaluated on reading. (For a `Subs`, Bela computes a key to find
   [equal ones](#what-a-subs-may-hold); the node itself stays as it is.)
 - Reading never runs code from a file, never imports a module that a file names,
   and never recurses into the file. A bad file is an error.
 - The same value gives the same bytes on every machine with the same release.
-  A later release may write other bytes for it. The exception is a sum or product
-  of undefined functions with the same name and different assumptions: their
-  order is that in which the program made them.
+  A later release may write other bytes for it. The exception is a sum, a product,
+  or another [sorted class](#file) that holds undefined functions with the same name
+  and different assumptions: their order is that in which the program made them.
 
 ## Writing your own reader
 
@@ -59,13 +61,14 @@ between its parts:
   values, extras, and other orders.
 - `roots.txt` says which root of a polynomial [each number means](file-format-classes.md#rules-for-single-classes).
 - `invalid.txt` has files to be refused: a name, the file, and the reason. It starts with `invalid:` for a broken
-  rule, with `limit:` for what only goes beyond a [limit](#limits), and with `later:` for what a later release may add.
+  rule, with `limit:` for what only goes beyond a number in the table of [limits](#limits), and with `later:` for what a later
+  release may add. A `Subs` or a generator that Bela refuses because of its [estimate](#what-a-subs-may-hold) is `later:` too.
 
 The text of a value has this form, with `, ` between the items of every list:
 
 | Value | Text |
 |---|---|
-| a class node | `Name(argument, ...)`, with the arguments in the order of the file; for order 1, in Bela's standard order |
+| a class node | `Name(argument, ...)`, with the arguments in the order of the file; for order 1, in Bela's standard order. So the text of a sum with order 1 whose file has another order can't be made without Bela: compare the terms without their order. `valid.txt` has such files, and their names say so |
 | `Integer`, `Rational`, `Float` | `Integer(5)`, `Rational(-22, 7)`, `Float(3*2^-1, precision=53)` with the m and e of the file |
 | `Symbol`, `Dummy`, `Wild` | `Symbol("x", real=True, "of mine"=False)`: the name, then the facts in the order of the file, those of the user's own with quotes. `Dummy("t", 5, integer=True)`: the index follows the name. `Wild("w", integer=True, exclude=[Integer(1)])`: the list is always there |
 | functions | `Function("f", real=True, nargs=[1, 3])`, or `nargs=any`, and `Function(...)(argument, ...)` when applied. `WildFunction("F", nargs=any)` |
@@ -90,8 +93,18 @@ This page and the [list of classes](file-format-classes.md) are the specificatio
 refuse it. A few rules are marked † because checking them can be too expensive, or needs Bela: breaking them is just
 as invalid, but a reader may fail to notice.
 
-**"The same content"** below means: the same kind and the same data, and `ref`s to nodes with the same content. Floats are
-compared by their bits. So `1`, `True`, `1.0`, and `Integer(1)` differ, and so do two symbols with other given facts. **"All
+**"The same content"** below means: the same kind and the same data, and `ref`s to nodes with the same content. In detail:
+
+- Floats are compared by their bits. So `1`, `True`, `1.0`, and `Integer(1)` differ, and so do two symbols with other given
+  facts, or with the same facts in another order.
+- A class node: the same name, revision, order mark, and arguments, in the same order. For order 1, the arguments are taken
+  in the reader's standard order. Without knowing that order, compare them in the order of the file.†
+- A set or frozenset: the same elements, in any order. A dict: the same items, in the same order.
+- A list, dict, set, or mutable matrix has the same content only as itself, that is, as the same node. This also holds
+  inside others: `([],)` and `([],)` with two different lists are two tuples with different content. (Only Python's
+  `tuple` and containers that can change hold such objects. No expression does.)
+
+**"All
 different"** means that no two have the same content, whether they are one node or two. Bela also refuses two equal
 symbols with different given facts there (`x` and `Symbol("x", commutative=True)`).†
 
@@ -139,25 +152,44 @@ Every node is used by a later node or a value, and every class row by a node. Wh
 alike.
 
 **Class rows.** Name and revision are in the list of classes. *Revision* counts, from 1, the changes to the argument list of
-the class or to the *meaning* of an argument. *Order* is 1 for an `Add` or `Mul` whose arguments are in Bela's
-standard order, as in every evaluated sum, and 0 for every other row. (`MatAdd` and `MatMul` have 0, although their
-Python classes derive from `Add` and `Mul`.) So `x + y` and `Add(y, x, evaluate=False)` use two rows named `Add`.
+the class or to the *meaning* of an argument. *Order* is about classes whose
+arguments Bela sorts:
 
-- Order 1 says: "this is the sum or product of these arguments, in the reader's own standard order". Bela sorts them,
-  whatever order the file has.
+| Class | Order |
+|---|---|
+| `Add`, `Mul`, `Max`, `Min`, `And`, `Or`, `Xor`, `Equivalent`, `KroneckerDelta` (the two indices), `Derivative` (the variables) | 1 if the arguments are in Bela's standard order, as in every evaluated sum, and 0 if they are not, or if Bela doesn't check it |
+| `FiniteSet`, `Union`, `Intersection`, `Order` (the variables), `hyper` (within each list), `meijerg` (within each of the four lists) | 1 always: Bela sorts them in held objects too. 0 is invalid |
+| every other class | 0 always, since the order has a meaning or Bela never changes it. 1 is invalid |
+
+(`MatAdd` and `MatMul` are in the last row, although their Python classes derive from `Add` and `Mul`.) So `x + y` and
+`Add(y, x, evaluate=False)` use two rows named `Add`. The mark is needed because in Bela two objects with their arguments
+in another order are not equal. If a later release changes the standard order, it sorts the arguments with order 1
+again, and an old file still equals what the program makes then.
+
+- Order 1 says: "this is the sum, product, or set of these arguments, in the reader's own standard order", whatever order
+  the file has.
 - Order 0 says: "in exactly this order".
 
 The order of noncommutative factors among themselves always has a meaning, and no reader changes it.
 
-Bela's standard order is not described here, and **no other program needs it**. A reader may keep the order of the
-file, for both marks: Bela writes arguments with order 1 in its standard order. A writer uses 1 for the usual sum or
-product, in any order, and 0 for one that is held in a special order. (Bela writes 1 whenever the order is the standard
-one; the result is the same as with 0.) So the mark can never be false in a way that changes the value.
+Bela's standard order is not described here, and no other program needs it to give a file the right meaning. A reader may
+keep the order of the file, for both marks: Bela writes arguments with order 1 in its standard order. A writer uses 1 for
+the usual sum, product, or set, in any order, and 0 for one that is held in a special order. The mark can never be false in
+a way that changes the mathematical value.
+
+**What Bela 0.1.4 does with order 1.** It sorts the arguments of `Add` and `Mul` always. It sorts those of the other classes in
+the first row of the table if they are small: at most 1,024 nodes when they are written out, and no `Subs`, or, for a
+`Derivative`, a variable that is neither a symbol nor an applied undefined function. For the rest, and for the classes in the second row,
+it keeps the order of the file, since sorting could take very long. For files from Bela 0.1.4 that is the standard order. For
+a file from another program it may be another one: then the object that Bela reads has the right meaning, but `==` says that it
+differs from the one that Bela makes. The same limits decide when Bela writes 0 because it doesn't check. A later release may
+sort more.
 
 **What commutes.** A symbol or an undefined function is noncommutative if the fact *commutative* is given as false.
 Without that fact it is commutative; the same fact given as true changes nothing about that, but is kept. (Such a symbol
 equals the one without the fact, and its content differs.) Matrix expressions are noncommutative.
-`KroneckerDelta` is commutative. Everything else is noncommutative if one of its arguments is, and an applied undefined
+`KroneckerDelta`, `Trace`, `Determinant`, `Permanent`, `MatrixElement`, and `DotProduct` are commutative scalars,
+whatever they hold. Everything else is noncommutative if one of its arguments is, and an applied undefined
 function also if the function is. A reader that cannot tell keeps the order of all factors.
 
 ### Nodes
@@ -174,11 +206,11 @@ arguments as the list of classes describes them. Kinds below 64 have their own l
 | 6 | `Dummy` | `string` name, `integer` `dummy_index` (may be negative), facts (any number, also none) |
 | 7 | `Wild` | `string` name, facts, counted `ref`s to class arguments (`exclude`: the order counts, repeats are allowed) |
 | 8 | undefined function `f` | `string` name, facts, nargs |
-| 9 | `f(x, ...)` | counted `ref`s: first the function, a node of kind 8, then the arguments. The count includes the function |
+| 9 | `f(x, ...)` | counted `ref`s: first the function, a node of kind 8, then the arguments. The count includes the function. If the function has nargs, the number of arguments is one of them |
 | 10 | `Str` | `string` |
 | 11 | `WildFunction` | `string` name, nargs |
 | 12 | explicit matrix | `uint` flavor (0 immutable dense, 1 mutable dense, 2 immutable sparse, 3 mutable sparse), `uint` rows, `uint` columns, entries |
-| 13 | `Poly` | `flag` 1 for `PurePoly`, counted `ref`s to the generators (1 to 1,000, all different), `ref` to a domain, terms |
+| 13 | `Poly` | `flag` 1 for `PurePoly`, counted `ref`s to the generators (1 to 1,000, all different, and none of them a generator of the domain or of one inside it), `ref` to a domain, terms |
 | 14 | polynomial domain | below |
 | 16, 17, 18 | Python `None`, `False`, `True` | |
 | 19 | Python `int` | `integer` |
@@ -200,13 +232,13 @@ All other kinds are free for later. A reader refuses them, as it does everything
 - The key of a dict and the element of a set must be hashable: not a list, dict, set, or mutable matrix, nor a tuple
   or frozenset that holds one, at any depth.
 - No two keys of a dict, and no two elements of a set, have the same content†, or are equal in Python† (such as `1`,
-  `True`, and `Integer(1)`). A reader has to notice the same node, equal strings, and equal whole numbers among kinds 1 and 17 to 21.
+  `True`, and `Integer(1)`). `to_bytes` refuses exactly the sets and dicts that `from_bytes` refuses. A reader has to notice the same node, equal strings, and equal whole numbers among kinds 1 and 17 to 21.
 - At most one key or element is a NaN: a `float` NaN, or a `complex` with one. Python can hold several, and nothing
   tells them apart.
 - A container never holds itself, at any depth: a `ref` points to an earlier node. Python can make such a list; it cannot
   be stored.
 
-**When two dummies are the same.** If their names, their indices, and their given facts are all the same: in one file, in
+**When two dummies are the same.** If their names, their indices, and their given facts are all the same, the facts in any order: in one file, in
 two files, and between a file and the running program. So a dummy that is read is the one that was written, also if it is
 still in use. Each Bela process starts to number its dummies at a random place. That two dummies of different
 processes meet is therefore unlikely, and not impossible.
@@ -225,8 +257,9 @@ processes meet is therefore unlikely, and not impossible.
       of the content.
     - Only *given* facts are stored; deduced ones are found again. Facts that contradict each other are invalid.†
     - *Later facts* get the numbers 31 to 62 and 64 up; 63 never stands for a listed fact. The names that c = 63 excludes
-      stay these 31. So a name has one encoding in each release: by its number if it is listed, and by c = 63 otherwise. A file
-      in which c = 63 has a name that was listed later stays valid, and means that fact.
+      stay these 31. So a name has one encoding in each release: by its number if it is listed, and by c = 63 otherwise.
+    - *A fact with c = 63 stays the user's own for good.* If a later release adds a fact of the same name to its list, it reads an
+      old file as before: the symbol has the user's fact, and Bela deduces nothing from it and never calls it contradictory.
 - **nargs**: `uint` 0 for any number of arguments. Otherwise the count of allowed numbers plus 1, then those numbers
   as `uint`, strictly increasing, and below 2^64. (So 1 is invalid.)
 - **binary number**: `integer` m, `integer` e, for the value m·2^e. m is odd and has at most *precision* bits. Zero is
@@ -244,8 +277,18 @@ processes meet is therefore unlikely, and not impossible.
 | 4, 5 | | reserved for EX and EXRAW | A reader of version 1 refuses them, as it does all numbers from 11 |
 | 6, 7 | RR, CC | `uint` precision, at least 1 | a binary number of that precision; two of them, real part first |
 | 8 | GF | `integer` modulus ≥ 2, `flag` symmetric | `integer` r from 0 to modulus − 1, also when symmetric |
-| 9 | polynomial ring | `ref` to the ground domain, `string` order (`lex`, `grlex`, or `grevlex`), counted `ref`s to the generators (at least one, all different) | terms, over the ground domain and these generators |
+| 9 | polynomial ring | `ref` to the ground domain, `string` order (`lex`, `grlex`, or `grevlex`, [below](#monomial-orders)), counted `ref`s to the generators (at least one, all different, and none of them a generator of the ground domain or of one inside it) | terms, over the ground domain and these generators |
 | 10 | fraction field | as for 9; the ground domain is ZZ, QQ, ZZ_I, or QQ_I | two times terms: numerator, denominator. The denominator is not zero, and the fraction is reduced (below)† |
+
+<a id="monomial-orders"></a>**Monomial orders.** They compare two terms by their exponents (a1, a2, ...) and (b1, b2, ...), in the order of the generators:
+
+- `lex`: the first exponent that differs decides; the term with the larger one is higher.
+- `grlex`: the term with the larger sum of exponents is higher; if the sums are equal, `lex` decides.
+- `grevlex`: the term with the larger sum of exponents is higher; if the sums are equal, the *last* exponent that differs
+  decides, and the term with the *smaller* one is higher.
+
+The terms in a file are always in the order of `lex`. The order of a ring or field says how its elements are shown, and which
+coefficient is the leading one.
 
 **GF.** The flag says how a residue is shown, and what it becomes as an `Integer`: r if the flag is 0. If it is 1, r when
 2·r ≤ modulus, and r − modulus otherwise. So 2 modulo 4 is 2, 3 modulo 4 is −1, and 1 modulo 2 is 1.
@@ -372,7 +415,8 @@ the function, so the other arguments can be anything. Bela accepts much more tha
 **A generator** of a `Poly`, a ring, or a fraction field is a symbol, an applied undefined function, or a function of the engine other than
 `exp`, `exp_polar`, `Abs`, `sign`, `KroneckerDelta`, and `Piecewise`. The same estimate is made for the arguments of such a
 function. It is always accepted if it is one of the functions named above (but not `exp` and `Abs`) and its argument obeys the rule for points; it
-counts as at most 100,000 walked nodes.
+counts as at most 100,000 walked nodes. Any other generator is refused, and so is one whose estimate is too large. Both errors say that the
+file needs a newer release, since a later one may accept it.
 
 ## How the format grows
 

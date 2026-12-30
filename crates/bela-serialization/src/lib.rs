@@ -26,11 +26,12 @@ mod primitives;
 mod reader;
 mod renaming;
 mod shapes;
+mod standard_order;
 mod value;
 mod writer;
 
 pub use error::{Error, Result};
 pub use limits::CONTAINERS;
 pub use reader::read;
-pub use value::{Entries, Matrix, Value, Values};
+pub use value::{Entries, Matrix, Shared, Value, Values};
 pub use writer::write;

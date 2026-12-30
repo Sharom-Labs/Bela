@@ -69,6 +69,29 @@ def test_the_roots_of_polynomials_keep_their_numbers(path):
         assert numbers == pytest.approx(values, abs=1e-12), coefficients
 
 
+@pytest.mark.parametrize(
+    "make, change",
+    [
+        (list, lambda v: v.append(5)),
+        (lambda: [1], lambda v: v.append(5)),
+        (dict, lambda v: v.update(a=5)),
+        (set, lambda v: v.add(5)),
+        (lambda: s.zeros(1, 0), lambda v: v.row_del(0)),
+        (lambda: s.zeros(1, 1), lambda v: v.__setitem__((0, 0), 5)),
+    ],
+    ids=["empty list", "list", "empty dict", "empty set", "empty matrix", "matrix"],
+)
+def test_mutable_objects_stay_one_or_two(make, change):
+    a, b = make(), make()
+    first, second, third = from_bytes(to_bytes(((a,), (b,), (a, None))))
+    assert first[0] is third[0]
+    assert first[0] is not second[0]
+    before = repr(second[0])
+    change(first[0])
+    assert repr(third[0]) == repr(first[0]) != before
+    assert repr(second[0]) == before
+
+
 def test_files_made_by_hand_are_read():
     wrong = []
     for line in (STORED / "valid.txt").read_text().splitlines():

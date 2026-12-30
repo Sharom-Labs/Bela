@@ -56,11 +56,45 @@ fn one_object_stays_one_and_two_stay_two() {
         panic!("a tuple")
     };
     let address = |v: &Value| match v {
-        Value::List(items) => Arc::as_ptr(items).cast::<()>(),
+        Value::List(items) => items.address(),
         _ => panic!("a list"),
     };
     assert_eq!(address(&all[0]), address(&all[1]));
     assert_ne!(address(&all[0]), address(&all[2]));
+}
+
+/// Inside of tuples too, and when they are empty.
+#[test]
+fn empty_lists_are_told_apart() {
+    let c = Context::new();
+    let list = || Value::List(vec![].into());
+    let tuple = |items: Vec<Value>| Value::Tuple(items.into());
+    let shared = list();
+    let all = back(
+        &c,
+        tuple(vec![
+            tuple(vec![list()]),
+            tuple(vec![list()]),
+            tuple(vec![shared.clone()]),
+            tuple(vec![shared, Value::None]),
+        ]),
+    );
+    let Value::Tuple(all) = all else {
+        panic!("a tuple")
+    };
+    let inner: Vec<usize> = all
+        .iter()
+        .map(|v| match v {
+            Value::Tuple(items) => match &items[0] {
+                Value::List(items) => items.address(),
+                _ => panic!("a list"),
+            },
+            _ => panic!("a tuple"),
+        })
+        .collect();
+    assert_ne!(inner[0], inner[1]);
+    assert_ne!(inner[1], inner[2]);
+    assert_eq!(inner[2], inner[3]);
 }
 
 #[test]

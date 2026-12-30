@@ -93,12 +93,15 @@ pub(crate) fn write_domain(out: &mut Output, dom: &Dom, refer: &mut Refer) -> Re
             let Some((order, _)) = ORDERS.iter().find(|(_, o)| *o == ring.order) else {
                 return unsupported("a polynomial ring with this order of monomials");
             };
+            let generators: Vec<Expr> = ring.symbols.iter().map(gen_expr).collect();
+            if shares_generators(&ring.dom, &generators) {
+                return unsupported("a polynomial ring with the same generator twice");
+            }
             out.uint(if matches!(dom, Dom::Poly(_)) { 9 } else { 10 });
             refer(out, Part::Domain(&ring.dom))?;
             out.string(order);
             out.count(ring.symbols.len());
-            for symbol in &ring.symbols {
-                let generator = gen_expr(symbol);
+            for generator in generators {
                 if generator_cost(&generator).is_none() {
                     return unsupported(
                         "a polynomial ring in anything but symbols and simple functions",
@@ -174,6 +177,26 @@ pub(crate) fn read_generators(
     Ok(Some(generators))
 }
 
+/// Whether one of these is also a generator of the domain, or of one inside
+/// it.
+pub(crate) fn shares_generators(mut dom: &Dom, generators: &[Expr]) -> bool {
+    while let Dom::Poly(ring) | Dom::Frac(ring) = dom {
+        if ring
+            .symbols
+            .iter()
+            .any(|g| generators.contains(&gen_expr(g)))
+        {
+            return true;
+        }
+        dom = &ring.dom;
+    }
+    false
+}
+
+pub(crate) fn repeated_generator() -> Error {
+    Error::damaged("a generator is repeated in the domain of the coefficients")
+}
+
 /// `None` for a domain that this release doesn't know.
 pub(crate) fn read_domain(input: &mut Input, defined: &dyn Defined) -> Result<Option<Dom>> {
     Ok(Some(match input.uint()? {
@@ -205,6 +228,9 @@ pub(crate) fn read_domain(input: &mut Input, defined: &dyn Defined) -> Result<Op
             let Some(generators) = read_generators(input, defined)? else {
                 return Ok(None);
             };
+            if shares_generators(&ground, &generators) {
+                return Err(repeated_generator());
+            }
             let ring =
                 PolyRing::with_order(generators.iter().map(expr_gen).collect(), ground, order);
             if d == 9 {

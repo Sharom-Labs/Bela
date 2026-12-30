@@ -25,10 +25,14 @@ use crate::limits::{
     dense_length,
 };
 use crate::numbers::{read_binary, read_fraction, read_precision};
-use crate::polynomials::{Defined, machine_exponents, read_domain, read_generators, read_terms};
+use crate::polynomials::{
+    Defined, machine_exponents, read_domain, read_generators, read_terms, repeated_generator,
+    shares_generators,
+};
 use crate::primitives::Input;
 use crate::renaming::Costs;
 use crate::shapes;
+use crate::standard_order::sorted;
 use crate::value::{Entries, Matrix, Value, Values};
 
 /// The values that a file holds, as expressions of `context`.
@@ -57,6 +61,7 @@ pub(crate) fn read_within(context: &Context, file: &[u8], budget: Budget) -> Res
         budget,
         renamed: Costs::default(),
         steps: 16 * file.len() as u64 + (1 << 16),
+        sorting: SORTED,
     };
     for _ in 0..count {
         let (entry, nesting) = reader.node(&mut input)?;
@@ -73,6 +78,10 @@ pub(crate) fn read_within(context: &Context, file: &[u8], budget: Budget) -> Res
     header::skip_extras(&mut input, header.needs)?;
     Ok(values)
 }
+
+/// The nodes that are sorted for one file, written out. Files of this release
+/// are in this order already.
+const SORTED: u64 = 1 << 17;
 
 /// What a node gives, and whether Python can hash it.
 enum Entry {
@@ -187,6 +196,8 @@ struct Reader<'a> {
     renamed: Costs,
     /// What finding out about the order of held sums may still cost.
     steps: u64,
+    /// How many nodes may still be sorted.
+    sorting: u64,
 }
 
 /// What the engine refuses about a node.
@@ -299,6 +310,10 @@ impl Reader<'_> {
                     let e = self.renaming(args)?;
                     return Ok((Entry::Value(Value::Expr(e), true), Nesting::NONE));
                 }
+                let args = match order {
+                    true => sorted(&CLASSES[class], &args, &mut self.sorting).unwrap_or(args),
+                    false => args,
+                };
                 application(c, class, order, args, &mut self.budget, &mut self.steps)?
             }
             _ => return Err(self.too_new(format!("objects of kind {kind}"))),
@@ -463,6 +478,9 @@ fn polynomial(c: &Context, input: &mut Input, using: &Using) -> Result<Option<Ex
         return Err(too_many_generators());
     }
     let dom = using.domain(input.uint()?)?;
+    if shares_generators(&dom, &gens) {
+        return Err(repeated_generator());
+    }
     let terms = read_terms(input, &dom, gens.len(), using)?;
     let exponents: Vec<&[u64]> = terms.iter().map(|(m, _)| m.as_slice()).collect();
     using.budget.borrow_mut().cells(dense_length(&exponents))?;

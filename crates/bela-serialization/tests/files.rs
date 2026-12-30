@@ -105,8 +105,7 @@ fn every_broken_rule_is_noticed() {
         };
         let right = match about.split_once(": ").unwrap().0 {
             "later" => matches!(error, Error::TooNew { .. }),
-            // A later release may hold more in a `Subs`.
-            "limit" => matches!(error, Error::Limit(_) | Error::TooNew { .. }),
+            "limit" => matches!(error, Error::Limit(_)),
             "invalid" => !matches!(error, Error::Limit(_) | Error::TooNew { .. }),
             _ => false,
         };

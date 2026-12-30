@@ -49,6 +49,17 @@ pub(crate) enum Head {
     Compound(Compound),
 }
 
+/// Which order marks a class may have in files.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Order {
+    /// The order of the arguments has a meaning.
+    Given,
+    /// The usual objects have the standard order, held ones any.
+    Either,
+    /// The engine sorts always.
+    Standard,
+}
+
 #[derive(Debug)]
 pub(crate) struct Class {
     /// The name in files, which may differ from the class's own.
@@ -57,6 +68,7 @@ pub(crate) struct Class {
     /// The first release that reads it.
     pub since: [u64; 3],
     pub head: Head,
+    pub order: Order,
     pub shapes: Vec<Shape>,
 }
 
@@ -102,11 +114,18 @@ fn class(line: &'static str) -> Option<Class> {
     let revision = row.next()?.parse().ok()?;
     let mut since = row.next()?.split('.').map(str::parse);
     let mut number = || since.next()?.ok();
+    let order = match row.next() {
+        None => Order::Given,
+        Some("either") => Order::Either,
+        Some("standard") => Order::Standard,
+        Some(_) => return None,
+    };
     Some(Class {
         name,
         revision,
         since: [number()?, number()?, number()?],
         head: head(name)?,
+        order,
         shapes: shapes.split('|').map(shape).collect::<Option<_>>()?,
     })
 }

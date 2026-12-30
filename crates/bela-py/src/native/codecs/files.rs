@@ -10,7 +10,7 @@ use bela_core::raw::FunctionRef;
 use bela_native::Value as Native;
 use bela_native::ops::files::{self, Given};
 use bela_native::payload::{Attempt, CapabilityRequest};
-use bela_serialization::{CONTAINERS, Value};
+use bela_serialization::{CONTAINERS, Shared, Value};
 use pyo3::exceptions::{PyTypeError, PyValueError};
 use pyo3::prelude::*;
 use pyo3::types::{
@@ -116,7 +116,7 @@ impl Taker {
     fn items<'py>(
         &mut self,
         items: impl Iterator<Item = Bound<'py, PyAny>>,
-    ) -> PyResult<Arc<[Value]>> {
+    ) -> PyResult<Shared<Value>> {
         items
             .enumerate()
             .map(|(i, item)| self.item(format!("[{i}]"), &item))
@@ -220,7 +220,7 @@ fn scalar(o: &Bound<'_, PyAny>) -> PyResult<Option<Value>> {
     }))
 }
 
-/// Makes the objects. Each `Arc` becomes one object.
+/// Makes the objects. Each `Shared` and `Arc` becomes one object.
 #[derive(Default)]
 struct Giver<'py> {
     done: HashMap<usize, Bound<'py, PyAny>>,
@@ -243,11 +243,11 @@ impl<'py> Giver<'py> {
             }
             Value::Str(s) => return Ok(PyString::new(py, s).into_any()),
             Value::Matrix(m) => Arc::as_ptr(m) as usize,
-            Value::Dict(items) => Arc::as_ptr(items).cast::<u8>() as usize,
+            Value::Dict(items) => items.address(),
             Value::Tuple(items)
             | Value::List(items)
             | Value::Set(items)
-            | Value::FrozenSet(items) => Arc::as_ptr(items).cast::<u8>() as usize,
+            | Value::FrozenSet(items) => items.address(),
         };
         if let Some(object) = self.done.get(&address) {
             return Ok(object.clone());

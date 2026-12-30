@@ -273,7 +273,7 @@ fn shared_tuples_in_keys_are_counted_written_out() {
 #[test]
 fn a_set_holds_one_nan() {
     let nan = |bits| Value::Float(f64::NAN.to_bits() + bits);
-    let set = |items: &[Value]| Values::Single(Value::Set(items.into()));
+    let set = |items: &[Value]| Values::Single(Value::Set(items.to_vec().into()));
     assert!(write(&set(&[nan(0), Value::None])).is_ok());
     let error = write(&set(&[nan(0), nan(1)])).unwrap_err().to_string();
     assert!(error.contains("several NaNs"), "{error}");

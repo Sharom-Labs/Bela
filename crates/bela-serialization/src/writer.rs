@@ -69,23 +69,17 @@ enum Identity {
 }
 
 fn identity(item: &Item) -> Option<Identity> {
-    fn object<T: ?Sized>(a: &Arc<T>) -> Option<Identity> {
-        Some(Identity::Object(Arc::as_ptr(a).cast::<()>() as usize))
-    }
     let Item::Value(value) = item else {
         return None;
     };
     match value {
         Value::Expr(e) => Some(Identity::Expr(e.id())),
         Value::Function(head) => Some(Identity::Function(head.id())),
-        Value::Matrix(m) => object(m),
-        // Empty slices may share an address.
-        Value::Tuple(items) | Value::List(items) | Value::Set(items) | Value::FrozenSet(items)
-            if !items.is_empty() =>
-        {
-            object(items)
+        Value::Matrix(m) => Some(Identity::Object(Arc::as_ptr(m) as usize)),
+        Value::Tuple(items) | Value::List(items) | Value::Set(items) | Value::FrozenSet(items) => {
+            Some(Identity::Object(items.address()))
         }
-        Value::Dict(items) if !items.is_empty() => object(items),
+        Value::Dict(items) => Some(Identity::Object(items.address())),
         _ => None,
     }
 }

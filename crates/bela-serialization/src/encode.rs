@@ -13,9 +13,12 @@ use crate::error::{Error, Result};
 use crate::facts::{write_facts, write_nargs};
 use crate::limits::{Budget, GENERATORS, REDUCED_BITS, check_side, dense_length};
 use crate::numbers::{write_binary, write_fraction, write_precision};
-use crate::polynomials::{Part, Term, generator_cost, write_domain, write_terms};
+use crate::polynomials::{
+    Part, Term, generator_cost, shares_generators, write_domain, write_terms,
+};
 use crate::primitives::Output;
 use crate::shapes;
+use crate::standard_order::has_standard_order;
 use crate::value::{Entries, Matrix, Value};
 
 /// The first kind that stands for a class.
@@ -172,7 +175,7 @@ fn expression(e: &Expr, out: &mut Output, sink: &mut dyn Sink) -> Result<()> {
             CLASSES[class].name
         ));
     }
-    let order = matches!(head, Head::Add | Head::Mul) && !e.is_ordered();
+    let order = has_standard_order(&CLASSES[class], e, &args);
     sink.class(out, class, order);
     children(out, sink, args.iter())
 }
@@ -255,6 +258,9 @@ fn polynomial(e: &Expr, out: &mut Output, sink: &mut dyn Sink) -> Result<()> {
     }
     if poly.gens.iter().any(|g| generator_cost(g).is_none()) {
         return unsupported("a Poly in anything but symbols and simple functions yet");
+    }
+    if shares_generators(&poly.dom, &poly.gens) {
+        return unsupported("a Poly with a generator that its coefficients have too");
     }
     out.uint(13);
     out.flag(matches!(e.node(), Node::Compound(Compound::PurePoly, _)));

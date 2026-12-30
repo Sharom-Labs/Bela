@@ -11,7 +11,7 @@ use bela_core::Error;
 use bela_core::matrix_data::{Matrix, MatrixStorage};
 use bela_core::raw::FunctionRef;
 use bela_native_matrix_support::{MatrixClass, values as matrices};
-use bela_serialization::{self as files, Entries, Value as Stored, Values};
+use bela_serialization::{self as files, Entries, Shared, Value as Stored, Values};
 
 use crate::bind::Args;
 use crate::context::Ctx;
@@ -118,7 +118,7 @@ fn from_bytes(ctx: &Ctx<'_>, args: &Args) -> Result<Value> {
 /// A value without a runtime. Lists and mutable matrices are stored once
 /// for each time that they occur.
 fn stored(value: &Value) -> Result<Stored> {
-    let all = |items: &[Value]| -> Result<Arc<[Stored]>> { items.iter().map(stored).collect() };
+    let all = |items: &[Value]| -> Result<Shared<Stored>> { items.iter().map(stored).collect() };
     Ok(match value {
         Value::None => Stored::None,
         Value::Bool(b) => Stored::Bool(*b),

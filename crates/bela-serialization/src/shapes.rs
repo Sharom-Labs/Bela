@@ -13,41 +13,47 @@ pub(crate) fn fits(class: &Class, args: &[Expr]) -> bool {
             Head::Compound(Compound::Subs) => pairs(&args[1], &args[2]),
             // One set for each argument of the function.
             Head::Compound(Compound::ImageSet) => parameters(&args[0]) == Some(args.len() - 1),
-            // A polynomial has as many roots as its degree.
             Head::Compound(Compound::CRootOf) => integer(&args[1])
                 .and_then(bela_core::Integer::to_i64)
-                .is_some_and(|index| index.unsigned_abs() < degree(&args[0])),
+                .zip(degree(&args[0]))
+                .is_some_and(|(index, degree)| (0..degree).contains(&index)),
             _ => true,
         }
 }
 
-/// The degree of a polynomial in one symbol that is written as a sum, or
-/// more for other expressions.
-fn degree(e: &Expr) -> u64 {
-    match e.node() {
-        Node::Add(terms) => terms.iter().map(term_degree).max().unwrap_or(0),
-        _ => term_degree(e),
+/// The degree of a polynomial in one symbol with integer coefficients, or
+/// `None` for anything else. It must be written as the engine does: a sum
+/// with one term `c`, `x`, `c*x`, `x**n`, or `c*x**n` for each exponent.
+fn degree(e: &Expr) -> Option<i64> {
+    let Node::Add(terms) = e.node() else {
+        return None;
+    };
+    let mut symbol = None;
+    let mut exponents = std::collections::HashSet::new();
+    for term in terms.iter() {
+        let power = match term.node() {
+            Node::Mul(factors) => match &factors[..] {
+                [a, b] if integer(a).is_some() => b,
+                [a, b] if integer(b).is_some() => a,
+                _ => return None,
+            },
+            _ => term,
+        };
+        let (base, n) = match power.node() {
+            Node::Number(Number::Integer(_)) if power == term => (None, 0),
+            Node::Pow([base, n]) => (Some(base), integer(n)?.to_i64().filter(|n| *n > 1)?),
+            _ => (Some(power), 1),
+        };
+        if let Some(base) = base
+            && !(is_symbol(base) && symbol.get_or_insert(base) == &base)
+        {
+            return None;
+        }
+        if !exponents.insert(n) {
+            return None;
+        }
     }
-}
-
-fn term_degree(e: &Expr) -> u64 {
-    match e.node() {
-        Node::Mul(factors) => factors
-            .iter()
-            .map(factor_degree)
-            .fold(0, u64::saturating_add),
-        _ => factor_degree(e),
-    }
-}
-
-fn factor_degree(e: &Expr) -> u64 {
-    match e.node() {
-        Node::Number(_) | Node::Special(_) => 0,
-        Node::Pow([base, exponent]) if !matches!(base.node(), Node::Number(_)) => integer(exponent)
-            .and_then(bela_core::Integer::to_i64)
-            .map_or(1, i64::unsigned_abs),
-        _ => 1,
-    }
+    exponents.into_iter().max()
 }
 
 /// The different variables of a `Subs`, with one point for each.

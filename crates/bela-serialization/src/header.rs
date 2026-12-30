@@ -2,7 +2,7 @@
 
 use std::collections::HashSet;
 
-use crate::catalogue::{self, CLASSES, Class, Head};
+use crate::catalogue::{self, CLASSES, Class, Order};
 use crate::checksum::crc32;
 use crate::error::{Error, Result};
 use crate::primitives::{Input, Output};
@@ -114,7 +114,12 @@ fn row(input: &mut Input, needs: [u64; 3]) -> Result<Row> {
         needs,
         what: format!("the class {} with revision {revision}", short(name)),
     })?;
-    if order && !matches!(CLASSES[class].head, Head::Add | Head::Mul) {
+    let wrong = match CLASSES[class].order {
+        Order::Given => order,
+        Order::Either => false,
+        Order::Standard => !order,
+    };
+    if wrong {
         return Err(Error::damaged("a class has an order that it cannot have"));
     }
     Ok((class, order))

@@ -25,7 +25,7 @@ from file_text import LISTED, describe
 ROOT = Path(__file__).resolve().parents[3]
 ROWS = {}
 for line in (ROOT / "crates/bela-serialization/src/catalogue.txt").read_text().splitlines():
-    if row := re.fullmatch(r"(\w+) \d+ [\d.]+ :(.*)", line):
+    if row := re.fullmatch(r"(\w+) \d+ [\d.]+(?: \w+)? :(.*)", line):
         ROWS[row[1]] = [shape.split() for shape in row[2].split("|")]
 
 x, y, z, w = s.symbols("x y z w")
@@ -37,6 +37,7 @@ d = s.Dummy("t")
 A, B = s.MatrixSymbol("A", 3, 3), s.MatrixSymbol("B", 3, 3)
 M = s.Matrix([[1, x], [x, 2]])
 SHARED = [1]
+EMPTY = []
 BIG = s.Integer(2) ** 10800
 
 
@@ -154,6 +155,7 @@ EXAMPLES = {
     "order": s.series(s.exp(x), x, 0, 4),
     "bounds": s.AccumBounds(-1, 1),
     "roots": Tuple(s.rootof(x**5 - x + 1, 0), s.RootSum(x**3 + x + 1, Lambda(x, s.log(x)))),
+    "repeated roots": Tuple(*(s.CRootOf(x**4 + 2 * x**2 + 1, i, radicals=False) for i in range(4))),
     # Logic and sets
     "relations": Tuple(
         s.Eq(1, 1, evaluate=False), s.Ne(x, y), x < y, x <= y, s.Gt(x, y), s.Ge(x, y)
@@ -162,6 +164,17 @@ EXAMPLES = {
     "held logic": Tuple(
         s.Nand(x, y, evaluate=False), s.Nor(x, y, evaluate=False), Xnor(x, y, evaluate=False),
         s.Equivalent(x, y), s.Implies(x, y), s.Not(x), s.ITE(x > 0, y > 0, s.true), s.Contains(x, S.Reals),
+    ),
+    "arguments in the standard order": Tuple(
+        s.And(y, x), s.Or(y, x), s.Xor(y, x), s.Equivalent(y, x), s.Max(y, x), s.Min(y, x), FiniteSet(y, x, 2, 1),
+        s.Union(Interval(3, 4), Interval(0, 1)), s.Intersection(Interval(y, 4), Interval(x, 1)),
+        s.KroneckerDelta(y, x), s.Derivative(f(x, y), y, x), s.Order(x + y, (y, 0), (x, 0)), s.hyper((y, x), (w, z), x),
+        s.meijerg(((y, x), (w, z)), ((y, x), (w, z)), x),
+    ),
+    "arguments in another order": Tuple(
+        s.And(y, x, evaluate=False), s.Or(y, x, evaluate=False), s.Xor(y, x, evaluate=False),
+        s.Equivalent(y, x, evaluate=False), s.KroneckerDelta(y, x, evaluate=False),
+        s.Derivative(f(x, y), y, x, evaluate=False), s.Derivative(f(x), x, x, evaluate=False),
     ),
     "set names": Tuple(
         S.Reals, S.Integers, S.EmptySet, S.UniversalSet, S.Naturals, S.Naturals0, S.Rationals, S.Complexes
@@ -268,6 +281,8 @@ EXAMPLES = {
     "floats": [float("inf"), 1e-320, 1 + 2j, complex(0.0, -0.0)],
     "strings": ["", "α", x, -(10**40)],
     "shared": {"a": SHARED, "b": (SHARED, M), "c": M, "d": [1]},
+    "one empty list in two tuples": ((EMPTY,), (EMPTY, 1)),
+    "two empty lists in tuples": (([],), ([],)),
     "dict": {y: 1, x: 2, "k": None, (1, x): f},
     "empty": [[], (), {}, set(), frozenset()],
     "in sets": {x, y, 1, "a", (1, 2), frozenset([x, 1])},
