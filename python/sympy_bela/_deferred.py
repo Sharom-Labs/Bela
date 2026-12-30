@@ -235,7 +235,7 @@ def defer(namespace: dict) -> bool:
     _held[_PACKAGE] = {
         k: namespace.pop(k)
         for k in list(namespace)
-        if not (k.startswith("_") or k in {"core", "install_as_sympy"})
+        if not (k.startswith("_") or k in {"core", "install_as_sympy", "from_bytes", "to_bytes"})
     }
     package.__class__ = _DeferredPackage
     vars(core)["__dir__"] = _core_dir

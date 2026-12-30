@@ -78,6 +78,7 @@ bela-native-core-ops = { path = "crates/bela-native-core-ops" }
 bela-native-codegen = { path = "crates/bela-native-codegen" }
 bela-native-calculus = { path = "crates/bela-native-calculus" }
 bela-native-physics = { path = "crates/bela-native-physics" }
+bela-serialization = { path = "crates/bela-serialization" }
 bela-native-misc = { path = "crates/bela-native-misc" }
 bela-native-discrete = { path = "crates/bela-native-discrete" }
 bela-native-plotting = { path = "crates/bela-native-plotting" }

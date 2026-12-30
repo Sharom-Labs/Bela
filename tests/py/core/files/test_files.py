@@ -1,0 +1,290 @@
+"""`to_bytes` and `from_bytes`: every class that files can hold comes back,
+here and in another process, and everything else is refused by name."""
+
+import copy
+import pickle
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+import sympy_bela.sympy as s
+from sympy_bela import from_bytes, to_bytes
+
+from file_examples import DUMMIES, EXAMPLES, ROWS, class_names, describe
+
+x, y, z, n = s.symbols("x y z n")
+f, g, h = s.symbols("f g h", cls=s.Function)
+HERE = Path(__file__).parents[2] / "support"
+
+
+@pytest.mark.parametrize("name", EXAMPLES)
+def test_a_value_comes_back(name):
+    value = EXAMPLES[name]
+    data = to_bytes(value)
+    again = from_bytes(data)
+    assert describe(again) == describe(value)
+    assert to_bytes(again) == data
+
+
+def test_expressions_are_the_same_objects():
+    values = {k: v for k, v in (EXAMPLES | DUMMIES).items() if isinstance(v, s.Basic)}
+    again = from_bytes(to_bytes(values))
+    assert [k for k in values if again[k] != values[k]] == []
+
+
+def test_every_class_has_an_example():
+    names = set()
+    for value in EXAMPLES.values():
+        names |= class_names(to_bytes(value))
+    # `jacobi` and the others are functions like any other here.
+    assert sorted(set(ROWS) - names) == []
+
+
+RELEASES = HERE.parents[2] / "crates/bela-serialization/tests/files/releases"
+
+
+@pytest.mark.parametrize("path", sorted(RELEASES.glob("*.txt")), ids=lambda p: p.stem)
+def test_files_of_every_release_are_read(path):
+    """These files are never changed. A failure means that somebody's files
+    can't be read any more, or mean something else."""
+    lines = path.read_text().splitlines()
+    assert len(lines) > 100
+    wrong = []
+    for line in lines:
+        name, file, text = line.split("\t")
+        if describe(from_bytes(bytes.fromhex(file))) != text:
+            wrong.append(name)
+    assert wrong == []
+
+
+SCRIPT = """
+import sys, pickle
+sys.path.insert(0, {here!r})
+from file_examples import EXAMPLES, describe
+from sympy_bela import from_bytes, to_bytes
+mode, path = sys.argv[1:]
+if mode == "write":
+    data = {{k: to_bytes(v) for k, v in EXAMPLES.items()}}
+    pickle.dump(data, open(path, "wb"))
+else:
+    files = pickle.load(open(path, "rb"))
+    # Read all before anything else is made.
+    values = {{k: from_bytes(v) for k, v in files.items() if k != "dummies"}}
+    first, second = map(from_bytes, files["dummies"])
+    assert first + second[0] - second[0] == first and first - second[1] == 0
+    wrong = [k for k, v in values.items() if describe(v) != describe(EXAMPLES[k])]
+    wrong += [k for k, v in values.items() if to_bytes(EXAMPLES[k]) != files[k]]
+    assert wrong == [], wrong
+"""
+
+
+def run(mode, path):
+    script = SCRIPT.format(here=str(HERE))
+    subprocess.run([sys.executable, "-c", script, mode, str(path)], check=True)
+
+
+def test_values_come_back_in_another_process(tmp_path):
+    path = tmp_path / "files"
+    run("write", path)
+    theirs = pickle.loads(path.read_bytes())
+    # The same bytes in each process.
+    assert [k for k, v in EXAMPLES.items() if to_bytes(v) != theirs[k]] == []
+    d = s.Dummy("t")
+    theirs["dummies"] = [to_bytes(d**2 + d), to_bytes([d, d**2 + d])]
+    path.write_bytes(pickle.dumps(theirs))
+    run("read", path)
+
+
+def test_lists_and_matrices_keep_their_identity():
+    inner, m = [x], s.Matrix([[x]])
+    a, b, c, d, e = from_bytes(to_bytes([inner, inner, [x], m, m]))
+    assert a is b and a is not c
+    assert d is e and d is not m
+    a.append(1)
+    d[0, 0] = y
+    assert inner == [x] and m[0, 0] == x
+
+
+# What differentiation makes
+
+
+@pytest.mark.parametrize(
+    "e",
+    [
+        f(g(x)).diff(x),
+        f(g(x)).diff(x, 2),
+        f(g(x)).diff(x, 3),
+        f(x, g(x)).diff(x),
+        f(x, g(x)).diff(x, 2),
+        f(x, g(x)).diff(x, 3),
+        f(x**2 + y).diff(x),
+        f(x**2 + y).diff(x, y),
+        f(x**2 + y).diff(x, 2, y),
+        f(x * y, g(h(x))).diff(x, 2, y),
+        f(g(x, y), g(y, x)).diff(x, y, 2),
+        f(s.sin(x) / x + s.sqrt(y)).diff(x, 3),
+        f(s.exp(-x) * s.pi, x).diff(x, 2),
+        f(s.zeta(3) * x, s.besselj(0, x)).diff(x, 2),
+        s.besselj(n, g(x)).diff(x),
+        s.besselj(n, g(x)).diff(x, n),
+        s.besselj(g(x), x).diff(x),
+        s.besselj(g(x), x**2 + 1).diff(x, 2),
+        s.polygamma(g(x), x).diff(x),
+        s.legendre(g(x), y).diff(x),
+        s.zeta(x, y * x).diff(x),
+        s.uppergamma(g(x), x).diff(x),
+        s.lowergamma(x**2, x).diff(x),
+        s.elliptic_pi(g(x), x).diff(x),
+        s.hyper((f(x), 1), (g(x),), x).diff(x),
+        s.hyper((1, 2), (3,), f(x)).diff(x, 2),
+        s.hyper((f(x), n), (3,), g(x)).diff(x),
+        s.meijerg(((f(x),), ()), ((0,), ()), y).diff(x),
+        s.expint(g(x), x).diff(x),
+        s.Integral(f(x, y), (y, 0, g(x))).diff(x),
+        s.sin(f(g(x))).diff(x, 2),
+    ],
+    ids=str,
+)
+def test_derivatives_come_back(e):
+    assert describe(from_bytes(to_bytes(e))) == describe(e)
+
+
+def test_a_subs_with_an_integral_in_it_is_refused_by_name():
+    e = s.Subs(s.Integral(f(x, y), (y, 0, x)), x, 2)
+    with pytest.raises(TypeError, match="a Subs with this in its body.*: Integral"):
+        to_bytes(e)
+
+
+@pytest.mark.parametrize(
+    ("inner", "reason"),
+    [
+        (s.Integral(g(y), (y, 0, x)), "Integral"),
+        (s.Piecewise((x, x > 0), (0, True)), "Piecewise with a constant piece"),
+        (x * s.besselk(0, 1), "function of constants in it: besselk"),
+        (x * s.zeta(17), "number in zeta"),
+        (x**5000 + 1, "very large result"),
+    ],
+    ids=str,
+)
+def test_a_derivative_that_is_refused_says_why(inner, reason):
+    with pytest.raises(TypeError, match=reason):
+        to_bytes(f(inner).diff(x))
+
+
+# What can't be stored
+
+
+class MySymbol(s.Symbol):
+    pass
+
+
+class MyFunction(s.Function):
+    nargs = 1
+
+
+class MyExpr(s.Expr):
+    pass
+
+
+class MyList(list):
+    pass
+
+
+class MyInt(int):
+    pass
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        MySymbol("x"),
+        MySymbol("x") + 1,
+        MyFunction(x),
+        MyFunction,
+        MyExpr(x),
+        MyExpr(x) + 1,
+        MyList([1]),
+        MyInt(3),
+        s.sin,
+        s.Symbol,
+        object(),
+        print,
+        s,
+        b"abc",
+        range(3),
+        s.Dict({x: 1}),
+        s.Poly(x**2 + s.sqrt(2), x, extension=True),
+    ],
+    ids=str,
+)
+def test_what_a_file_cannot_hold_is_refused(value):
+    for held in [value, [value], {"a": (1, value)}]:
+        with pytest.raises(TypeError, match="^(cannot|a file cannot)"):
+            to_bytes(held)
+
+
+def test_a_message_says_where():
+    with pytest.raises(TypeError, match=r'type object \(at \["a"\]\[1\]\)'):
+        to_bytes({"a": [1, object()]})
+
+
+def test_containers_inside_themselves():
+    loop = []
+    loop.append(loop)
+    with pytest.raises(TypeError, match="contains itself"):
+        to_bytes(loop)
+    deep = []
+    for _ in range(999):
+        deep = [deep]
+    again = from_bytes(to_bytes(deep))
+    for _ in range(999):
+        (again,) = again
+    assert again == []
+    with pytest.raises(ValueError, match="1000 containers|1,000 containers"):
+        to_bytes([deep])
+
+
+def test_a_deep_expression():
+    e = x
+    for _ in range(20_000):
+        e = s.sin(e, evaluate=False)
+    data = to_bytes(e)
+    assert from_bytes(data) == e
+
+
+# Files that are not good
+
+
+@pytest.mark.parametrize("data", ["text", 3, None, [1]], ids=str)
+def test_only_bytes_are_read(data):
+    with pytest.raises(TypeError):
+        from_bytes(data)
+
+
+def test_a_damaged_file_is_a_value_error():
+    data = to_bytes([x + y, f(x), s.Matrix([[x]])])
+    for i in range(len(data)):
+        with pytest.raises(ValueError):
+            from_bytes(data[:i])
+        with pytest.raises(ValueError):
+            from_bytes(data[:i] + bytes([data[i] ^ 1]) + data[i + 1 :])
+    with pytest.raises(ValueError):
+        from_bytes(data + b"\0")
+    with pytest.raises(ValueError):
+        from_bytes(pickle.dumps(x))
+
+
+def test_reading_runs_no_code_and_imports_nothing():
+    # A name in the file is only ever looked up in the list of classes.
+    data = to_bytes(s.Function("os.system")(s.Symbol("__import__('os')")))
+    before = set(sys.modules)
+    e = from_bytes(data)
+    assert set(sys.modules) == before
+    assert e.func.__name__ == "os.system" and e.args[0].name == "__import__('os')"
+
+
+def test_copies_have_the_same_bytes():
+    value = EXAMPLES["shared"]
+    assert to_bytes(copy.deepcopy(value)) == to_bytes(value)
