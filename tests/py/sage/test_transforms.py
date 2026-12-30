@@ -134,9 +134,14 @@ def test_powers_of_the_frequency(bela):
             assert same(found, expected + (extra and 3), [{"t": 1.7, "a": 0.8}])
 
 
-@pytest.mark.parametrize("image", [s * f(s), s / (s + 1) ** a])
-def test_no_jump_at_zero_is_lost(bela, image):
-    assert str(inverse_laplace(image, s, t, **bela)).startswith("ilt(")
+def test_no_jump_at_zero_is_lost(bela):
+    assert str(inverse_laplace(s * f(s), s, t, **bela)).startswith("ilt(")
+    # At a = 1, there is a dirac_delta(t) that the formula doesn't have.
+    image = s / (s + 1) ** a
+    found = inverse_laplace(image, s, t, **bela)
+    assert str(found.subs(a=1)).startswith("ilt(")
+    expected = (t ** (a - 1) * exp(-t) / gamma(a)).diff(t)
+    assert same(found, expected, [{"t": 1.7, "a": 2.5}, {"t": 0.4, "a": 3}])
 
 
 def test_what_is_assumed_about_the_time(bela):
