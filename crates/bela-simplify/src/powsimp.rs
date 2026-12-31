@@ -785,22 +785,22 @@ impl PowsimpContextInternal for crate::Context {
                 glogb = self.keep_coeff(&cg.expr(self), &self.mul_(vec![rg, self.add_(parts)]));
             }
         }
-        if matches!(glogb.node(), Node::Func(Func::Log, _)) || !matches!(glogb.node(), Node::Mul(_))
-        {
-            // `glogb.args[0]`: an atom (log(b) expanded to a number, say)
-            // has no arguments.
-            let Some(a0) = glogb.args().first().cloned() else {
-                crate::build::defer_error(crate::Error::Index("tuple index out of range".into()));
-                return eq;
-            };
+        if let Node::Func(Func::Log, a0) = glogb.node() {
+            let a0 = a0[0].clone();
             if is_pow_or_exp(&a0) {
                 let d = self.denest_pow(&a0);
                 let (db, de) = self.as_base_exp(&d);
+                // (db**de)**e is db**(de*e) if de*arg(db) is an argument.
                 let ade = self.func_(Func::Abs, vec![de.clone()]);
-                if self.is_lt(&ade, &self.one()) == Some(true) {
+                if facts(&de).extended_real() == Some(true)
+                    && self.is_lt(&ade, &self.one()) == Some(true)
+                {
                     return self.pow_(&db, &self.mul_(vec![de, e]));
                 }
             }
+            return eq;
+        }
+        if !matches!(glogb.node(), Node::Mul(_)) {
             return eq;
         }
         let (mut add, mut other) = (vec![], vec![]);

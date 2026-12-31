@@ -18,6 +18,8 @@ These are in every version from 0.1.0 to 0.1.5, and in SymPy too.
 - **`simplify`** of conditions lost those that hold at a single point:
   `(r**2 <= 0) & (r < 1)` gave `False`, and gives `Eq(r, 0)` now. A `Piecewise`
   with such a condition lost its value at that point.
+- **`simplify`, `powsimp`, and `powdenest`** lost a factor of a power:
+  `(x**2*exp(sqrt(2)))**y` gave `2**(y/2)`.
 
 ### New
 

@@ -199,6 +199,7 @@ and leave existing names and legacy anchors unchanged.
 - <a id="polynomial-roots-strip-a-parameter-without-a-common-scale"></a>[Polynomial roots strip a parameter that is not a common scale](known-differences/polynomial-roots-strip-a-parameter-without-a-common-scale.md)
 - <a id="polynomial-systems-lose-solutions-without-radicals"></a>[Solvers of polynomial systems lose the solutions without radicals](known-differences/polynomial-systems-lose-solutions-without-radicals.md)
 - <a id="powers-combine-across-the-branch-cut"></a>[Powers combine across the branch cut](known-differences/powers-combine-across-the-branch-cut.md)
+- <a id="powers-of-products-lose-a-factor"></a>[Powers of products with an exponential lose a factor](known-differences/powers-of-products-lose-a-factor.md)
 - <a id="powers-of-rounded-expressions-ignore-one-sided-jumps"></a>[Powers of rounded expressions can ignore one-sided jumps](known-differences/powers-of-rounded-expressions-ignore-one-sided-jumps.md)
 - <a id="printing-under-evaluatefalse-shows-231"></a>[Printing under `evaluate(False)` shows `2/3**1`](known-differences/printing-under-evaluatefalse-shows-231.md)
 - <a id="product-fractional-power-loses-phase"></a>[A finite product moves a principal power across its branch cut](known-differences/product-fractional-power-loses-phase.md)
