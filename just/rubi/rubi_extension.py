@@ -82,6 +82,8 @@ def translate(clone: Path, commit: str) -> tuple[list[str], int]:
             text = corrections.apply(short, text)
             if text is None:
                 continue
+            if short in corrections.credits:
+                lines.append(f"(* {corrections.credits[short]} *)")
             for number, rule in enumerate(rules_of(name, text)):
                 lines += [f"(* rule {short}{'+' * number} *)", fullform(rule)]
     if known != seen:

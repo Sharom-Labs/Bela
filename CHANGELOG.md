@@ -28,7 +28,7 @@ that you already have is affected.
   negative. For positive `a` and `b`, `1/sqrt(a - b*x**2)` gives
   `asin(sqrt(b)*x/sqrt(a))/sqrt(b)`, and answers with elliptic integrals often
   lose a factor. With other symbols the answers stay the same.
-- **`integrate`** has 366 more rules, for integrands that the rules of Rubi leave
+- **`integrate`** has 377 more rules, for integrands that the rules of Rubi leave
   open: products of three square roots of quadratics in `x**2`, or of one of them
   and of a quartic, such as `sqrt(a + b*x**2)/sqrt(1 - x**4)`; trigonometric
   functions of two angles, such as `csc(x)*csc(x + a)**2`; exponentials with
@@ -36,6 +36,10 @@ that you already have is affected.
   quadratics; and powers of `c + d*sqrt(a + b*x**2)`. The rules
   come from [OSR-Lean](https://github.com/Sharom-Labs/OSR-Lean), which has a
   proof of each. Where Rubi alone has an answer, it stays the same.
+- **`integrate`** integrates `polylog(2, u)`, also times a power of `d + e*x`, where
+  `u` is a quotient of polynomials of degree 2 at most: `polylog(2, x**2 + 1)`,
+  for example. Ben Ruijl proposed the [rule](https://github.com/RuleBasedIntegration/Rubi/issues/63)
+  for Rubi.
 
 ### Fixed
 

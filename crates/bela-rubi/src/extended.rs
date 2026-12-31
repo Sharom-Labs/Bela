@@ -23,7 +23,7 @@ fn every_rule_is_understood() {
     assert_eq!(extension.skipped, []);
     let named = |line: &&str| line.starts_with("(* rule ");
     let rules = crate::EXTENSION.lines().filter(named).count();
-    assert!(rules >= 366 && extension.rules.len() >= rules);
+    assert!(rules >= 377 && extension.rules.len() >= rules);
 }
 
 /// One integral for each kind of rule; the last one takes an exponent that
@@ -43,6 +43,28 @@ fn integrals_that_need_more_than_rubi() {
         let found = integrated(&c, f);
         assert!(found.contains(function), "{f}: {found}");
         assert!(!found.contains("Integral"), "{f}: {found}");
+    }
+}
+
+/// By parts, where the integral that is left has an answer.
+#[test]
+fn a_dilogarithm_of_a_rational_function() {
+    bela_engine::install_all();
+    let c = Context::new();
+    let (rubi, extension) = (Rubi::shared(&c), Rubi::extension(&c));
+    let (rubi, extension) = (rubi.unwrap().unwrap(), extension.unwrap().unwrap());
+    let x = c.symbol("x");
+    let by_rules =
+        |f: &str| crate::shared::integrate(&rubi, Some(&extension), &c, &parse(&c, f), &x);
+    for f in ["polylog(2, x/(1 + x))", "polylog(2, 1 + x**2)/x**2"] {
+        let found = by_rules(f).unwrap().to_string();
+        assert!(
+            found.contains("*polylog(2") || found.contains("polylog(2, x**2 + 1)/x"),
+            "{f}: {found}"
+        );
+    }
+    for f in ["polylog(2, 1 + x + x**3)", "polylog(3, x/(1 + x))"] {
+        assert!(by_rules(f).is_err(), "{f}");
     }
 }
 

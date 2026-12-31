@@ -6,6 +6,9 @@ Generated from the locked extension dependency graph (all platforms and features
 
 Rubi 4.17.3, Rule-based Integration (MIT)
 The integration rules in crates/bela-rubi/rules, translated from its source
+The rule 08_08DilogarithmByParts in crates/bela-rubi/rules/extension.m was
+proposed for Rubi by Ben Ruijl:
+https://github.com/RuleBasedIntegration/Rubi/issues/63
 
 
 MIT License
