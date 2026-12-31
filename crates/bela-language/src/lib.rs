@@ -717,7 +717,7 @@ impl Session {
             a = flat;
         }
         if self.attr(&name, "Orderless") {
-            a.sort_by_key(|v| self.full_form(v));
+            a.sort_by_cached_key(|v| self.full_form(v));
         }
         if self.attr(&name, "Listable") && a.iter().any(|v| v.is("List")) {
             let n = a.iter().find(|v| v.is("List")).unwrap().args().len();

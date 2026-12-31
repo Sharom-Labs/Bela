@@ -403,7 +403,7 @@ impl Session {
                 }
             }
             if self.attr(head, "Orderless") {
-                xs.sort_by_key(|x| self.full_form(x));
+                xs.sort_by_cached_key(|x| self.full_form(x));
             }
             Value::Call(h.clone(), xs)
         } else {
