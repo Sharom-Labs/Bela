@@ -163,6 +163,10 @@ fn confirmed(c: &Context, x: &Expr, a: &[Expr], forcing: &Expr, y: &Expr) -> Res
             continue;
         };
         size += right.norm();
+        // So small that floats lose digits, as exp(-x**4) far away.
+        if size > 0.0 && size < 1e12 * f64::MIN_POSITIVE {
+            continue;
+        }
         if (total - right).norm() > 1e-6 * size {
             return Ok(false);
         }

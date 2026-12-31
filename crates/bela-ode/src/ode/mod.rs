@@ -32,6 +32,8 @@ pub mod series;
 pub mod simp;
 pub mod single;
 pub mod subscheck;
+mod first_order;
+mod symmetry;
 pub mod systems;
 pub mod util;
 

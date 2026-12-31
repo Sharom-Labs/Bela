@@ -7,6 +7,7 @@ from sympy_bela.sympy import (
     Eq,
     Function,
     Order,
+    Piecewise,
     Rational,
     atan,
     cos,
@@ -119,3 +120,65 @@ def test_a_work_limit_does_not_raise():
 def test_the_initial_value_chooses_the_branch(start, value, solution):
     found = dsolve(f(x).diff(x) - sqrt(f(x)), ics={f(start): value})
     assert (found.rhs - solution).expand() == 0
+
+
+def right_somewhere(equation, solution, values):
+    rest = equation.subs(f(x), solution.subs(values)).doit().subs(values)
+    points = (Rational(k, 10) for k in range(-19, 20, 4))
+    numbers = [abs(complex(rest.subs(x, t).evalf(25))) for t in points]
+    return any(n < 1e-9 for n in numbers)
+
+
+@pytest.mark.parametrize("power", [1.5, Rational(3, 2)])
+def test_curvature_has_one_sign(power):
+    """The parameter is in the answer with its sign. From the collection of
+    N. M. Abbasi, https://www.12000.org."""
+    a, C2 = symbols("a C2")
+    equation = f(x).diff(x, 2) - a * (df**2 + 1) ** power
+    solution = dsolve(equation, f(x))
+    assert isinstance(solution, Eq)
+    for value in (2, -2):
+        values = {a: value, C1: Rational(1, 3), C2: 1}
+        assert right_somewhere(equation, solution.rhs, values)
+
+
+def test_signs_that_a_parameter_decides():
+    r, C2 = symbols("r C2")
+    equation = r * f(x).diff(x, 2) - (df**2 + 1) ** 1.5
+    solutions = dsolve(equation, f(x))
+    assert len(solutions) == 2
+    for value in (3, -3):
+        values = {r: value, C1: 1, C2: Rational(1, 3)}
+        right = [right_somewhere(equation, s.rhs, values) for s in solutions]
+        assert sorted(right) == [False, True]
+
+
+def test_solutions_without_a_value_in_one_case_stay():
+    # The case of a = 0 is nan in these three.
+    a = symbols("a")
+    found = dsolve(3 * f(x) ** 2 * df - a * f(x) ** 3 - x - 1)
+    assert len(found) == 3
+    for solution in found:
+        assert solution.lhs == f(x) and not solution.rhs.has(f)
+
+
+@pytest.mark.parametrize(
+    "equation, value",
+    [
+        # The solution was an identity (22360).
+        (df - 1 / (x**2 + f(x) ** 2), 0),
+        # A name stood for one case of the solution (8471).
+        (
+            df - 4 * x + f(x) * Piecewise((2, (x >= 0) & (x <= 1)), (-2 / x, x > 1)),
+            3,
+        ),
+    ],
+    ids=["identity", "cases"],
+)
+def test_no_internal_error(equation, value):
+    try:
+        found = dsolve(equation, f(x), ics={f(0): value})
+    except (NotImplementedError, ValueError):
+        return
+    for solution in found if isinstance(found, list) else [found]:
+        assert solution.has(f)

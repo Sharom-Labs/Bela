@@ -142,6 +142,18 @@ fn adds_a_particular_solution() {
     ));
 }
 
+/// `sqrt(x**2 + 1)*sqrt(x)*z = exp(+-(x**2 + 1)**2/8)`, almost zero far away.
+#[test]
+fn a_solution_below_the_smallest_float() {
+    let (c, x) = setup();
+    let r = parse(
+        &c,
+        "x**2*(x**2 + 1)**2/4 + 2*x**2/(x**2 + 1)**2 + (2*x/(x**2 + 1) + 1/x)**2/4 \
+         - 1/(x**2 + 1) + 1/(2*x**2)",
+    );
+    solved(&c, &x, &r);
+}
+
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(24))]
 

@@ -2607,19 +2607,31 @@ fn dsolve_impl(
                 None => unsolved(&eq, REDUCTION),
             };
         }
-        let s = require_supported_series_data(&m, &func, &opts.ics).and_then(|()| {
-            helper_simplify(
-                c,
-                &cl.eq,
-                &func,
-                cl.order,
-                &h,
-                &m,
-                simplify_flag,
-                &opts.ics,
-                sympy,
-            )
-        });
+        let solve = || {
+            require_supported_series_data(&m, &func, &opts.ics).and_then(|()| {
+                helper_simplify(
+                    c,
+                    &cl.eq,
+                    &func,
+                    cl.order,
+                    &h,
+                    &m,
+                    simplify_flag,
+                    &opts.ics,
+                    sympy,
+                )
+            })
+        };
+        let first_order = cl.order == 1 && simplify_flag;
+        let s = if first_order {
+            let series = matches!(m, HintMatch::Series1(_));
+            match super::first_order::in_turn(c, &eq, &func, &opts.ics, series, solve)? {
+                Turn::Other(found) => return Ok(DsolveOut::Sols(found)),
+                Turn::Usual(s) => s,
+            }
+        } else {
+            solve()
+        };
         let s = match s {
             // No solution of the simpler equations satisfies this one.
             Ok(s) if s.is_empty() && cl.order == 2 => {
@@ -2668,6 +2680,11 @@ fn dsolve_impl(
                     return Ok(DsolveOut::Sols(found));
                 }
                 bela_core::interrupt::check_work()?;
+                if first_order
+                    && let Some(found) = super::first_order::solve(c, &eq, &func, &opts.ics)?
+                {
+                    return Ok(DsolveOut::Sols(found));
+                }
                 if let Some(found) = power_series(c, &eq, &func, cl.order, &h, opts) {
                     return Ok(found);
                 }
@@ -3634,6 +3651,7 @@ fn by_kovacic(
     found.ok().filter(|_| !failed)
 }
 
+use super::first_order::Turn;
 use super::reduction::HINT as REDUCTION;
 
 /// The solutions of a nonlinear equation of the second order by one of the
@@ -3662,6 +3680,18 @@ fn by_reduction(c: &Context, eq: &Expr, func: &Expr, ics: &[(Expr, Expr)]) -> Re
         let _ = crate::build::take_pending_error();
         bela_core::interrupt::check_work()?;
     }
+    Ok(meeting(c, eq, func, &k, found, ics))
+}
+
+/// The solutions with the constants `k` for which they meet the conditions.
+pub(super) fn meeting(
+    c: &Context,
+    eq: &Expr,
+    func: &Expr,
+    k: &[Expr],
+    found: Vec<Expr>,
+    ics: &[(Expr, Expr)],
+) -> Option<Sols> {
     let mut out = vec![];
     for s in found {
         let constants: Vec<Expr> = k.iter().filter(|k| has(&s, k)).cloned().collect();
@@ -3670,7 +3700,7 @@ fn by_reduction(c: &Context, eq: &Expr, func: &Expr, ics: &[(Expr, Expr)]) -> Re
         }
         let _ = crate::build::take_pending_error();
     }
-    Ok((!out.is_empty()).then_some(out))
+    (!out.is_empty()).then_some(out)
 }
 
 /// The power series of a first-order equation that the method `failed` leaves
@@ -3752,6 +3782,18 @@ pub fn helper_simplify(
         // Every solution satisfies an equation without the roots, whose general
         // solution is no solution of this one.
         return Ok(found);
+    }
+    if some && found.is_empty() && ics.is_empty() {
+        // The relation from which they came may still be right.
+        let relations = hint_solution(c, eq, func, order, m, false, false)?;
+        let relations = relations
+            .iter()
+            .map(|s| handle_integral(c, s, hint))
+            .collect::<Result<Vec<_>>>()?;
+        let found = super::branches::holding(c, eq, func, relations);
+        if !found.is_empty() {
+            return Ok(found);
+        }
     }
     if found.is_empty() {
         return unsolved(eq, hint);
@@ -4265,9 +4307,18 @@ fn constants_from_ics(
                 if is_false(&sol2) {
                     return value_err("Initial conditions contradict the solution");
                 }
-                if !is_true(&sol2) {
-                    subs_sols.push(sol2);
+                if is_true(&sol2) {
+                    continue;
                 }
+                // No value of a constant can meet a condition without one.
+                if is_eq(&sol2)
+                    && !constants.iter().any(|k| has(&sol2, k))
+                    && !has_where(&sol2, |e| is_applied_undef(e) || is_integral(e))
+                    && super::branches::never_equal(c, &lhs(&sol2), &rhs(&sol2))
+                {
+                    return value_err("Initial conditions contradict the solution");
+                }
+                subs_sols.push(sol2);
             }
         }
     }

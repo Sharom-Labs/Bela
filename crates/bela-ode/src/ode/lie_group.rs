@@ -42,6 +42,24 @@ pub struct LieMatch {
 /// One pair of infinitesimals `(xi, eta)` (in terms of `f(x)`).
 pub type Inf = (Expr, Expr);
 
+/// The expansions in these two are not counted elsewhere, and a slope with a
+/// cubic root makes them long.
+fn count_work(c: &Context, e: &Expr) {
+    bela_par::work::charge_with(|| (c.count_ops(e).max(0) as usize).pow(2) / 2);
+}
+
+fn simplify(c: &Context, e: &Expr) -> Result<Expr> {
+    count_work(c, e);
+    bela_core::interrupt::check_work()?;
+    super::util::simplify(c, e)
+}
+
+fn cancel(c: &Context, e: &Expr) -> Result<Expr> {
+    count_work(c, e);
+    bela_core::interrupt::check_work()?;
+    super::util::cancel(c, e)
+}
+
 /// `LieGroup._matches`.
 pub fn lie_group_match(p: &OdeProblem) -> Result<Option<Matched>> {
     let (Some(xi), Some(eta)) = (&p.xi, &p.eta) else {

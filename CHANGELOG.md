@@ -17,6 +17,11 @@ that you already have is affected.
   without `pi*I`. It has all digits now. Where `N` really can't decide on which side of a cut
   a number lies, `complex` and `float` of the result raise `TypeError`: they took the size of
   the unknown part for its value, and gave `-4j` for it. This is also in 0.1.5.
+- `dsolve` puts solutions with a `Piecewise` and implicit ones into the equation too,
+  and leaves out those that are false for all values of the constants and parameters.
+  It gave two for `y'' = a*(y'**2 + 1)**1.5`, of which one has the wrong sign for every
+  `a`, and a false relation for `x*y' = y + x/cos(y/x)**2`. A solution that is right
+  for some values, or on a part of the line, stays.
 
 ### New
 
@@ -40,6 +45,13 @@ that you already have is affected.
   first order. Examples are `y*y'' = y'**2 + 1` and `y'' + 2*y*y' = 0` with
   `y(0) = 0` and `y'(0) = 1`, which gives `tanh(x)`. It needs no option. The method
   has the hint `2nd_nonlinear_reducible`.
+- **`dsolve`** solves many equations of the first order that it refused, that took
+  very long, or for which it gave a power series only: those that keep their form
+  when the plane is moved, scaled, or rotated, such as
+  `x + 3*(x + y)*y' + 2*y = 1`, those of Clairaut in any form, with their envelopes,
+  and those that a product of powers as an integrating factor, a new function
+  `y = s(x)*z + h(x)`, or a particular solution of an equation of Riccati solves. It
+  needs no option. The power series is still there with `hint="1st_power_series"`.
 - **`integrate`** has 366 more rules, for integrands that the rules of Rubi leave
   open: products of three square roots of quadratics in `x**2`, or of one of them
   and of a quartic, such as `sqrt(a + b*x**2)/sqrt(1 - x**4)`; trigonometric
@@ -70,8 +82,6 @@ that you already have is affected.
   `NotImplementedError`. This is an old fault.
 - `integrate(1/(cos(10**5*x) + cos(x)), x)` took minutes and gigabytes of memory, for a
   polynomial of that degree. This is an old fault.
-- `integrate` checks answers with many roots and logarithms several times faster. An example
-  is `acos(a*x)/(c + d*x**2)**2`, which took 10 seconds and takes less than 2 now.
 - `integrate` gives up fewer right answers. Where the check of an answer ran out
   of work and nothing spoke against it, the answer was dropped; now it is checked
   for longer, more strictly. An example is `cot(x)**4/(a + a*sin(x))**(1/3)`.
@@ -103,9 +113,17 @@ that you already have is affected.
 - `dsolve` failed with `TypeError` or `AttributeError` for some nonlinear equations of
   the second order without `y`, such as `(x**2 + 1)*y'' + y'**2 + 1 = x`. It raises
   `NotImplementedError` now when it finds no solution.
+- Sorting terms with decimal numbers could stop with an internal error ("does not
+  correctly implement a total order"), as in some calls of `dsolve`: an exact number
+  and an equal decimal had the same place. The exact one comes first now.
+- `dsolve` no longer stops with an internal error where a solution is an identity, as
+  for `y' = 1/(x**2 + y**2)` with `y(0) = 0`, or where its short form gave a name to
+  one case of a `Piecewise`.
 
 ### Faster
 
+- `integrate` checks answers with many roots and logarithms several times faster. An example
+  is `acos(a*x)/(c + d*x**2)**2`, which took 10 seconds and takes less than 2 now.
 - `dsolve` gives up much earlier on first-order equations without a symmetry that
   the method `lie_group` can find: one took 23 seconds, and 0.2 now. For some
   Riccati equations with parameters it had solved the same equation inside of
@@ -141,10 +159,16 @@ These are in every version from 0.1.0 to 0.1.4.
   - Power series, the answer for some linear equations of the second order, had wrong
     coefficients where the equation has parameters: `b*c*x**2/4` in place of
     `b*c*x**3/6` for `y'' = (a*x**2 + b*c*x)*y`. The answer could also be an empty
-    `O(1)`. Series with more than 12 terms were wrong without parameters too.
+    `O(1)`. Series with more than 12 terms were wrong without parameters too,
+    and so were those at a point `x0` other than zero, and some with coefficients
+    such as `exp(x)`, for instance `y'' = exp(x)*y` with `n=3`. The remainder at `x0` is now written
+    `O((x - x0)**n, (x, x0))`, and initial conditions at `x0` are met.
   - Some equations had false solutions beside the right ones, such as three of the
     four with `LambertW` for `(2*y - x)*y'/y**2 + (x*y + 1)/y = 0`. Bela now
     puts the solutions into the equation and leaves out those that prove false.
+  - The hint `2nd_power_series_regular` ignored initial conditions that the series
+    can't meet, such as those at another point, and gave a general solution. It
+    refuses them now; without a hint, `dsolve` tries its other methods.
 
 ### New
 
@@ -175,6 +199,10 @@ These are in every version from 0.1.0 to 0.1.4.
   the second order, such as `x**2*(4 - 2*x)*y'' - x*(4 - x)*y' + (3 - x)*y = 0`.
 - `dsolve` refused initial conditions that leave two values for a constant, when
   both give the same solution.
+- `integrate` could end the whole Python process with a stack overflow, when Ctrl-C or
+  a limit on the work came in one step of the Risch algorithm. This is an old fault.
+- `dsolve` failed with `TypeError` for some equations with floating-point numbers,
+  such as `x**2*y'' + 2*x**2*y' + (x - 0.75)*y = 0`.
 - Ctrl-C ends a long call within about a second in many places that didn't react
   to it, some for minutes: `fu`, `trigsimp`, `simplify`, `det`, `inv`,
   `resultant`, `gcd`, `collect`, and `expand` of a high power, and

@@ -15,7 +15,7 @@ use crate::prelude::*;
 
 mod exact;
 mod motion;
-mod scaling;
+pub(super) mod scaling;
 #[cfg(test)]
 mod tests;
 
@@ -24,7 +24,7 @@ use super::riccati::linearization::{numeric, sample_values};
 use super::single::Matched;
 use super::util::*;
 use crate::Result;
-use crate::expr::{Context, Expr};
+use crate::expr::{Context, Expr, Func};
 use crate::function::FunctionHead;
 pub(super) use motion::Start;
 use scaling::Scaling;
@@ -36,7 +36,7 @@ const WHOLE: u64 = 5_000_000;
 /// The work for the equation of the first order.
 const FIRST_ORDER: u64 = 1_500_000;
 /// The work to solve a relation for the function.
-const INVERSION: u64 = 500_000;
+pub(super) const INVERSION: u64 = 500_000;
 /// An integrand with more operations is left as it is, and no equation of the
 /// first order with more is tried.
 const LARGE: i64 = 300;
@@ -94,6 +94,41 @@ impl Jet {
         Ok(has(&j.e, &j.q).then_some(j))
     }
 
+    /// The same for an equation of the first order, without `q`.
+    pub fn first_order(c: &Context, equation: &Expr, func: &Expr) -> Result<Option<Jet>> {
+        let x = &func.args()[0];
+        if !is_symbol(x) || func.args().len() != 1 {
+            return Ok(None);
+        }
+        let mut j = Jet::new(c, equation, x.clone());
+        let whole = if is_eq(equation) {
+            sub(c, &lhs(equation), &rhs(equation))
+        } else {
+            equation.clone()
+        };
+        let pairs = [
+            (diffn(c, func, x, 1)?, j.p.clone()),
+            (func.clone(), j.y.clone()),
+        ];
+        let e = xreplace(&whole, &pairs)?;
+        // One with cases can have other symmetries in each, and a solution of one
+        // of them is none of the equation.
+        let has_cases = |e: &Expr| {
+            use Func::{Ceiling, DiracDelta, Floor, Heaviside};
+            is_func(e, Func::Piecewise)
+                || [Ceiling, DiracDelta, Floor, Heaviside]
+                    .iter()
+                    .any(|&f| is_func(e, f))
+        };
+        if has_where(&e, |e| {
+            is_applied_undef(e) || is_derivative(e) || is_integral(e) || has_cases(e)
+        }) {
+            return Ok(None);
+        }
+        j.e = numer_denom(c, &together(c, &e)?).0;
+        Ok(has(&j.e, &j.p).then_some(j))
+    }
+
     fn variables(&self) -> [&Expr; 4] {
         [&self.x, &self.y, &self.p, &self.q]
     }
@@ -145,7 +180,7 @@ fn is_zero(c: &Context, e: &Expr) -> bool {
     e.is_zero() || expand(c, e).is_ok_and(|e| e.is_zero())
 }
 
-fn tidy(c: &Context, e: &Expr) -> Expr {
+pub(super) fn tidy(c: &Context, e: &Expr) -> Expr {
     let found = cancel(c, e);
     let _ = crate::build::take_pending_error();
     found.unwrap_or_else(|_| e.clone())
@@ -160,7 +195,7 @@ fn unknown(c: &Context, name: &str, of: &Expr) -> Result<Expr> {
 }
 
 /// `f` within the limit; an error of a method means that it found nothing.
-fn attempt<T>(limit: u64, f: impl FnOnce() -> Result<T>) -> Result<Option<T>> {
+pub(super) fn attempt<T>(limit: u64, f: impl FnOnce() -> Result<T>) -> Result<Option<T>> {
     let (found, used) = bela_par::work::limited(limit, f);
     bela_core::interrupt::check_work()?;
     let failed = crate::build::take_pending_error().is_some();
@@ -247,7 +282,7 @@ fn count_zeros(c: &Context, e: &Expr, x: &Expr) -> (usize, usize) {
 
 /// Whether `e` is zero, where a root can belong to another branch at a few of
 /// the points.
-fn vanishes(c: &Context, e: &Expr, x: &Expr) -> bool {
+pub(super) fn vanishes(c: &Context, e: &Expr, x: &Expr) -> bool {
     let (good, bad) = count_zeros(c, e, x);
     good > 1 && good > 2 * bad
 }
@@ -273,8 +308,7 @@ fn satisfies(c: &Context, j: &Jet, func: &Expr, s: &Expr) -> Result<bool> {
 }
 
 /// An integral that is right, evaluated if possible.
-fn primitive(c: &Context, of: &Expr, x: &Expr) -> Result<Expr> {
-    use crate::expr::Func;
+pub(super) fn primitive(c: &Context, of: &Expr, x: &Expr) -> Result<Expr> {
     let series = |e: &Expr| is_func(e, Func::Hyper) || is_func(e, Func::Meijerg);
     if has_where(of, series) || c.count_ops(of) > LARGE {
         return integral(c, of, x);
