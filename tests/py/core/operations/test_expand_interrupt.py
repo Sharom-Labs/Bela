@@ -5,8 +5,7 @@ import threading
 import time
 
 import pytest
-
-from sympy_bela.sympy import cos, expand, exp, sin, symbols
+from sympy_bela.sympy import cos, exp, expand, sin, symbols
 
 
 class Stopped(Exception):

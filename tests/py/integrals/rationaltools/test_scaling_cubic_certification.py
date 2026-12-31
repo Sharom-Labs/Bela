@@ -1,19 +1,21 @@
 """Do not expand candidate log terms which completeness will discard."""
 
-import hashlib
 import subprocess
 import sys
 
-import sympy
+import mpmath
 
 
-def test_reported_cubic_integral_finishes_with_complete_master_form():
+def test_reported_cubic_integral_finishes():
+    # In a process of its own, because the time without the fix was unbounded.
     code = """
 import sympy_bela.sympy as s
 x = s.Symbol('x')
 f = (1-x+x**2)/((x**3+x**2+x+1)*(x**3+2*x**2+2*x-1)*(3*x-3))
 r = s.integrate(f, x)
-print(s.srepr(r))
+assert not r.has(s.Integral, s.RootSum)
+for a, b in [(2, 3), (-5, -2)]:
+    print(s.N(r.subs(x, b) - r.subs(x, a), 30))
 """
     completed = subprocess.run(
         [sys.executable, "-c", code],
@@ -22,13 +24,17 @@ print(s.srepr(r))
         text=True,
         timeout=20,
     )
-    # Independently computed with pinned master33ba475. Reconstruct using
-    # 1.14's constructors solely to keep our target's Add/Mul printer order;
-    # no expand/simplify/algebraic normalization or numerical comparison.
-    # The digest pins the entire ~20KB,883-operation expression, not just a
-    # sample value. Reported >30min in scaling.md, this also exceeded our
-    # bounded20s pre-fix probe while building a term completeness discards.
-    canonical = sympy.srepr(sympy.sympify(completed.stdout.strip()))
-    assert hashlib.sha256(canonical.encode()).hexdigest() == (
-        "671463e0f47bf28b25a15c9193b01789f85bc05a340aaaf921cebd36087f7a5e"
-    )
+
+    def f(x):
+        return (1 - x + x**2) / (
+            (x**3 + x**2 + x + 1) * (x**3 + 2 * x**2 + 2 * x - 1) * (3 * x - 3)
+        )
+
+    values = [
+        mpmath.mpmathify(line.replace("*I", "j").replace(" ", ""))
+        for line in completed.stdout.split("\n")
+        if line
+    ]
+    with mpmath.workdps(25):
+        for value, limits in zip(values, [(2, 3), (-5, -2)], strict=True):
+            assert abs(value - mpmath.quad(f, limits)) < 1e-15

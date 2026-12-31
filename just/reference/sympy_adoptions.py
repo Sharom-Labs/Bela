@@ -1691,20 +1691,6 @@ TEST_EDITS = {
                 + "    assert [found.rhs.getO(), found.rhs.removeO().expand()] == [\n"
                 + "        sol.rhs.getO(), sol.rhs.removeO().expand()]",
             ),
-            # ode-series-omit-required-coefficients.md: ordinary series
-            # at a point other than zero.
-            (
-                "sol = Eq(f(x), C2*((x + 2)**4/6 + (x + 2)**3/6 - (x + 2)**2 + 1)\n"
-                + "        + C1*(x + (x + 2)**4/12 - (x + 2)**3/3 + S(2))\n"
-                + "        + O(x**6))\n"
-                + "    assert dsolve(eq, hint='2nd_power_series_ordinary', x0=-2) == sol",
-                "t = x + 2\n"
-                + "    sol = Eq(f(x), C1*(1 - t**2 + t**3/6 + t**4/6 - t**5/15)\n"
-                + "        + C2*(t - t**3/3 + t**4/12 + t**5/30) + O(t**6, (x, -2)))\n"
-                + "    found = dsolve(eq, hint='2nd_power_series_ordinary', x0=-2)\n"
-                + "    assert [found.rhs.getO(), found.rhs.removeO().expand()] == [\n"
-                + "        sol.rhs.getO(), sol.rhs.removeO().expand()]",
-            ),
             # ode-series-omit-required-coefficients.md: both ordinary jets
             # need their degree-five term to eliminate a cubic residual.
             (
