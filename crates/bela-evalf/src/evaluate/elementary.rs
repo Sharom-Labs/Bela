@@ -284,5 +284,7 @@ fn angle_accuracy(x: Option<&Mpf>, y: &Mpf, (x_acc, y_acc): (i64, i64), prec: i6
     };
     let loss = x_size + y_size - size.clone() - size - angle;
     // An error in a small x is small beside y, also if x has no digit.
-    carried_accuracy(x_acc.min(y_acc), &loss, prec)
+    let acc = carried_accuracy(x_acc.min(y_acc), &loss, prec);
+    // But without a digit of y, its size is only a bound, and x may be larger.
+    if y_acc < 1 { acc.min(y_acc) } else { acc }
 }
