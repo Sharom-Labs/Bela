@@ -8,9 +8,12 @@ that you already have is affected.
 
 ### New
 
-- **`integrate_many` and `solve_many`** take a list of independent integrals or
-  equations and return the results of the single calls in order. They can work on
-  several of them at once, see [Independent
+- **`integrate_many`, `solve_many`, `simplify_many`, `limit_many`,
+  `summation_many`, `dsolve_many`, `diff_many`, `expand_many`, `factor_many`, and
+  `series_many`** in `sympy_bela` take a list of independent calls and return the
+  results of the single calls in order. With `set_num_threads` or `BELA_THREADS`
+  they can work on several of them at once. Limits at nonzero finite points stay
+  on the calling thread. See [Independent
   calls](https://github.com/Sharom-Labs/Bela/blob/main/docs/user/independent-calls.md).
 
 ### Fixed
