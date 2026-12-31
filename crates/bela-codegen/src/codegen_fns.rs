@@ -176,7 +176,7 @@ impl CodegenFnsContextInternal for crate::Context {
                     return self.eval_log(&self.add_(vec![a.clone(), self.one()]));
                 }
                 // A Float: log(Rational(arg) + 1), as adding 1 isn't safe.
-                let q = num.expect("a Float").exact_value();
+                let q = num.expect("a Float").exact_value()?;
                 let r = self.rat(
                     Integer::from_big(q.numer().clone()),
                     Integer::from_big(q.denom().clone()),

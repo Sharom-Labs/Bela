@@ -569,7 +569,8 @@ impl Context {
     }
 }
 
-/// `p % q` for numbers, as `Number.__mod__` computes it.
+/// `p % q` for numbers, as `Number.__mod__` computes it. `None` for a zero `q`,
+/// and for a Float whose exact value is too large to store.
 pub(crate) fn number_mod(
     c: &Context,
     a: &crate::number::Number,
@@ -594,12 +595,12 @@ pub(crate) fn number_mod(
         }
         _ => {
             // Float.__mod__ and Rational.__mod__.
-            let exact = |n: &Number| Number::from_big_rational(n.exact_value());
+            let exact = |n: &Number| n.exact_value().map(Number::from_big_rational);
             let float =
                 |r: Expr, prec| Some(c.number(Number::Float(r.as_number()?.to_float(prec))));
             match (a, b) {
                 (Number::Float(f), Number::Rational(_)) => {
-                    float(number_mod(c, &exact(a), b)?, f.prec())
+                    float(number_mod(c, &exact(a)?, b)?, f.prec())
                 }
                 (Number::Float(f), _) => {
                     if let Number::Float(g) = b {
@@ -618,7 +619,7 @@ pub(crate) fn number_mod(
                     let m = bela_mp::mpf::mpf_mod(f.mpf(), &rhs, prec, crate::number::RND).ok()?;
                     Some(c.number(crate::number::float_new(m, prec)?))
                 }
-                (_, Number::Float(g)) => float(number_mod(c, a, &exact(b))?, g.prec()),
+                (_, Number::Float(g)) => float(number_mod(c, a, &exact(b)?)?, g.prec()),
                 _ => unreachable!("exact operands"),
             }
         }

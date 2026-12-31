@@ -10,7 +10,9 @@ fn rational(ctx: &Ctx<'_>, v: &Value) -> Result<Expr> {
     let x = ctx.sympify_expr(v)?;
     let x = match x.as_number() {
         Some(Number::Float(f)) => {
-            let r = f.to_big_rational();
+            let r = f
+                .to_big_rational()
+                .ok_or_else(bela_core::number::too_large)?;
             ctx.core.rational(r.numer().clone(), r.denom().clone())?
         }
         Some(Number::Integer(_) | Number::Rational(_)) => x,

@@ -84,7 +84,7 @@ impl Context {
     /// `int(n)` of a number.
     pub fn o_int(&self, n: &Expr) -> Result<BigInt> {
         match n.node() {
-            Node::Number(x) => Ok(x.exact_value().trunc().to_integer()),
+            Node::Number(x) => Ok(x.truncated()?.to_big()),
             Node::Special(Special::Infinity) => Err(Error::Type("Cannot convert oo to int".into())),
             Node::Special(Special::NegativeInfinity) => {
                 Err(Error::Type("Cannot convert -oo to int".into()))

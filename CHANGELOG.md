@@ -18,6 +18,10 @@ that you already have is affected.
 
 ### Fixed
 
+- A number with an enormous exponent, such as `exp(exp(50.0))`, no longer
+  crashes `Rem`, `divmod`, `evalf`, or the power of a matrix, and `solve` takes
+  it. A remainder or `nsimplify` leaves it as it is; `int`, `floor`, and `round` give an
+  `OverflowError` or a `MemoryError`. `int` of an extremely small number is 0.
 - Ctrl-C ends a long call within about a second in many places that didn't react
   to it, some for minutes: `fu`, `trigsimp`, `simplify`, `det`, `inv`,
   `resultant`, `gcd`, `collect`, and `expand` of a high power.

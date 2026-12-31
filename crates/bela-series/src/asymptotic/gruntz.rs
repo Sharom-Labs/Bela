@@ -395,11 +395,7 @@ impl AsymptoticGruntzContext for crate::Context {
         for t in terms.drain(..) {
             let ex = self.asymptotic_as_coeff_exponent(&t, &k)?.1;
             let key = match ex.as_number() {
-                Some(nm) => {
-                    let r = nm.exact_value();
-                    let q = r.numer() / r.denom();
-                    i64::try_from(q).unwrap_or(0)
-                }
+                Some(nm) => nm.truncated()?.to_i64().unwrap_or(0),
                 None => return Err(type_err("int() of a symbolic exponent")),
             };
             keyed.push((key, t));

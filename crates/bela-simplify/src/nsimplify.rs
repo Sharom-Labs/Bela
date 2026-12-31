@@ -404,7 +404,7 @@ pub(crate) trait NsimplifyContextInternal {
     fn parse_identified(&self, s: &str) -> Result<Expr>;
     fn float_atoms(e: &Expr) -> Vec<Expr>;
     fn float_of(e: &Expr) -> &Float;
-    fn rational_of_float(&self, f: &Float) -> Expr;
+    fn rational_of_float(&self, f: &Float) -> Option<Expr>;
     fn is_zero_number(e: &Expr) -> bool;
     /// `nsimplify_real(x)` inside `nsimplify`.
     fn nsimplify_real(
@@ -456,9 +456,9 @@ impl NsimplifyContextInternal for crate::Context {
             _ => unreachable!("a Float"),
         }
     }
-    fn rational_of_float(&self, f: &Float) -> Expr {
-        let r = f.to_big_rational();
-        self.number(Number::from_big_rational(r))
+    fn rational_of_float(&self, f: &Float) -> Option<Expr> {
+        f.to_big_rational()
+            .map(|r| self.number(Number::from_big_rational(r)))
     }
     fn is_zero_number(e: &Expr) -> bool {
         e.as_number().is_some_and(Number::is_zero)
@@ -472,6 +472,10 @@ impl NsimplifyContextInternal for crate::Context {
         bprec: i64,
     ) -> std::result::Result<Expr, RealFail> {
         let n = x.as_number().expect("a number");
+        if n.exact_value().is_none() {
+            // Too large or too small to be recognized.
+            return Err(RealFail::Value);
+        }
         // `x._to_mpmath(bprec)`: an Integer stays a Python int.
         let xv = match n {
             Number::Integer(i) => mp::from_int(i.to_big(), 0, Rnd::Nearest),
@@ -551,8 +555,15 @@ impl NsimplifyContextInternal for crate::Context {
         let mut reps = crate::hash::ExprMap::default();
         for fl in Self::float_atoms(expr) {
             let f = Self::float_of(&fl).clone();
+            // A Float whose rational is too large to store stays as it is.
+            let Some(value) = self.rational_of_float(&f) else {
+                continue;
+            };
             let r = if let Some(rn) = &reduce_num {
-                let q = f.to_big_rational();
+                let q = value
+                    .as_number()
+                    .and_then(Number::exact_value)
+                    .expect("exact");
                 let (p, q) = limit_denominator(q.numer(), q.denom(), rn);
                 self.number(Number::from_big_rational(num_rational::BigRational::new(
                     p, q,
@@ -570,7 +581,7 @@ impl NsimplifyContextInternal for crate::Context {
                     p, q,
                 )))
             } else if exact {
-                self.rational_of_float(&f)
+                value
             } else {
                 let r = self.nsimplify(
                     &fl,
@@ -580,7 +591,7 @@ impl NsimplifyContextInternal for crate::Context {
                     },
                 )?;
                 if !f.is_zero() && r.is_zero() {
-                    self.rational_of_float(&f)
+                    value
                 } else if matches!(
                     r.as_number(),
                     Some(Number::Integer(_) | Number::Rational(_))

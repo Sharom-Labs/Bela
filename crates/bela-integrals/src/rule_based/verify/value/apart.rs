@@ -93,10 +93,12 @@ fn function(
             return None;
         }
         let exact = |n: &Number| match n {
-            Number::Float(n) => c.number(Number::from_big_rational(n.to_big_rational())),
-            n => c.number(n.clone()),
+            Number::Float(n) => n
+                .to_big_rational()
+                .map(|r| c.number(Number::from_big_rational(r))),
+            n => Some(c.number(n.clone())),
         };
-        Some((exact(x), exact(y)))
+        Some((exact(x)?, exact(y)?))
     });
     // Only a value that took too much work is known to be out of reach.
     if parts.is_some() || evaluated.expensive {

@@ -222,7 +222,6 @@ impl Context {
             return Ok(self.nan());
         }
         if let (Some(x), Some(y)) = (a.as_number(), b.as_number()) {
-            let zero = || Error::ZeroDivision("division by zero".into());
             if y.is_zero() {
                 // The Python operation each `__mod__` reaches (3.12/3.13
                 // wording; the binding rewords it for 3.14): `p % 0` for an
@@ -238,7 +237,9 @@ impl Context {
                     .into(),
                 ));
             }
-            return super::compare::number_mod(self, x, y).ok_or_else(zero);
+            if let Some(r) = super::compare::number_mod(self, x, y) {
+                return Ok(r);
+            }
         }
         Ok(self.mod_(a, b))
     }
@@ -268,14 +269,15 @@ impl Context {
         let float = |e: &Expr| matches!(e.as_number(), Some(Number::Float(_)));
         let rat = match b.as_number() {
             Some(n @ Number::Float(_)) => {
-                let exact = self.number(Number::from_big_rational(n.exact_value()));
+                let exact = n.exact_value().ok_or_else(crate::number::too_large)?;
+                let exact = self.number(Number::from_big_rational(exact));
                 self.div_(a, &exact)
             }
             _ => self.div_(a, b),
         };
         if facts(b).finite() == Some(true) {
             let rv = rat.as_number().expect("a number");
-            let t = Integer::from_big(rv.exact_value().trunc().to_integer());
+            let t = rv.truncated()?;
             // int(rat) if rat >= 0 else int(rat) - 1
             let w = if rv.is_negative() {
                 t.sub(&Integer::ONE)

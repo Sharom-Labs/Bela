@@ -92,7 +92,9 @@ pub fn invoke(
                     let expression = c.sympify_expr(value)?;
                     if let Node::Number(number) = expression.node() {
                         return Ok(match number {
-                            Number::Float(number) => number.to_big_rational(),
+                            Number::Float(number) => number
+                                .to_big_rational()
+                                .ok_or_else(bela_core::number::too_large)?,
                             _ => number.to_big_rational().expect("exact number"),
                         });
                     }

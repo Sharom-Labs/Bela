@@ -39,7 +39,7 @@ fn is_bool(e: &Expr, v: bool) -> bool {
 
 fn rational(e: &Expr) -> Option<BigRational> {
     match e.as_number()? {
-        Number::Integer(_) | Number::Rational(_) => Some(e.as_number()?.exact_value()),
+        Number::Integer(_) | Number::Rational(_) => e.as_number()?.exact_value(),
         _ => None,
     }
 }

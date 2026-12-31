@@ -25,7 +25,7 @@ fn exact_fraction(n: &Number) -> Option<(Integer, Integer)> {
         if exponent.unsigned_abs() > MAX_BITS as u64 || m.bc > MAX_BITS as i64 {
             return None;
         }
-        let exact = Number::from_big_rational(n.exact_value());
+        let exact = Number::from_big_rational(n.exact_value()?);
         exact.as_fraction()
     } else {
         n.as_fraction()

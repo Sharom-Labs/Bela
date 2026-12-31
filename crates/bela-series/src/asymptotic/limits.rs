@@ -29,11 +29,7 @@ pub(super) fn variable_to_infinity(c: &Context, z: &Expr) -> Result<Option<Expr>
 fn int_trunc(n: &Number) -> i64 {
     match n {
         Number::Integer(i) => i.to_i64().unwrap_or(0),
-        _ => {
-            let r = n.exact_value();
-            let q = r.numer() / r.denom();
-            i64::try_from(q).unwrap_or(0)
-        }
+        _ => n.truncated().ok().and_then(|i| i.to_i64()).unwrap_or(0),
     }
 }
 

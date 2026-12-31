@@ -61,7 +61,7 @@ impl Context {
             if rv.is_zero() {
                 return Some(rv);
             }
-            let places = 1 - magnitude(&rv.exact_value().abs())?;
+            let places = 1 - magnitude(&rv.exact_value()?.abs())?;
             return self.expr_round_for_int(&self.number(rv), places);
         }
         match self.evalf(r, digits, &super::super::evalf::EvalfOptions::default()) {
@@ -150,7 +150,7 @@ impl Context {
             .evalf(r, 15, &super::super::evalf::EvalfOptions::default())
             .ok()?;
         let absolute = self.func_(crate::Func::Abs, vec![value]);
-        let approx = absolute.as_number()?.exact_value().abs();
+        let approx = absolute.as_number()?.exact_value()?.abs();
         if approx.is_zero() {
             return Some(Number::zero());
         }
@@ -175,14 +175,14 @@ impl Context {
         let xf = self
             .int_round_eval(r, dps + 1)?
             .mul(&number(scale.clone()))?;
-        let mut xi = xf.exact_value().trunc().to_integer();
+        let mut xi = xf.exact_value()?.trunc().to_integer();
         // Use the already evaluated scaled number, as _round_real does;
         // asking the original expression's sign can re-enter assumptions.
         let sign = if xf.is_positive() { 1 } else { -1 };
         let difference = xf.add(&Number::Integer(Integer::from_big(-xi.clone())))?;
         let diff = self
             .int_round_eval(&self.number(difference), 1)?
-            .exact_value()
+            .exact_value()?
             * BigInt::from(sign);
         // Expr.round compares this 1-digit Float with Python's 0.5
         // using structural equality, not equal_valued. A 7-bit Float
