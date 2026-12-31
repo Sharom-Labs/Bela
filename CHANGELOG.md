@@ -97,7 +97,9 @@ that you already have is affected.
   classical system cyclic-6 takes hundredths of a second there, and cyclic-7,
   katsura-9 and eco-10 a few seconds. Over `GF(p)` cyclic-6 takes 2 milliseconds
   instead of 3 seconds, and cyclic-7 a tenth of a second, where it had no answer
-  after a minute. The bases are the same as before.
+  after a minute. The bases are the same as before. Systems that take the earlier
+  algorithm little work, and most with long coefficients, are left to it; it is up to
+  twice as fast as it was.
 - `dsolve` gives up much earlier on first-order equations without a symmetry that
   the method `lie_group` can find: one took 23 seconds, and 0.2 now. For some
   Riccati equations with parameters it had solved the same equation inside of

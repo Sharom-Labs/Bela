@@ -6,9 +6,9 @@ use num_traits::One as _;
 
 use super::*;
 use crate::domain::PResult;
-use crate::f4::over_rationals;
 use crate::f4::proof::{Verdict, prove};
 use crate::f4::rational::{Candidate, IntegralTerms, LANES, Primes, Remainders, Trace, generators};
+use crate::f4::{over_rationals, with_little_work};
 
 /// The first prime that the algorithm takes.
 const FIRST: i64 = 4_294_967_291;
@@ -18,27 +18,99 @@ fn rational_ring(n: usize, order: MonomialOrder) -> Arc<PolyRing> {
     PolyRing::with_order(symbols, Dom::QQ, order)
 }
 
-/// The basis by the algorithm for large systems, also of a tiny one.
+/// The basis by F4, also where Buchberger's algorithm would do.
 fn proved(ring: &Arc<PolyRing>, polys: &[SPoly]) -> PResult<Vec<SPoly>> {
-    let terms = polys
-        .iter()
-        .map(|f| f.terms.iter().map(|(m, c)| (m.clone(), c)));
-    let basis = over_rationals(terms, ring.ngens(), ring.order, |_| false)?;
-    let basis = basis.expect("a proof").into_iter();
-    Ok(basis.map(|f| SPoly::from_terms(ring, f)).collect())
+    Ok(over_rationals(ring, polys)?.expect("a proof"))
+}
+
+/// Three quadrics in three variables, with coefficients of 1,300 bits.
+fn long_coefficients() -> (Arc<PolyRing>, Vec<SPoly>) {
+    let ring = rational_ring(3, MonomialOrder::Grevlex);
+    let mut state = Random(400);
+    let mut coefficient = || {
+        let digits = (0..44).map(|_| state.below(1 << 30));
+        let n = digits.fold(BigInt::one(), |n, d| (n << 30) + d);
+        Coef::Rat(BigRational::from_integer(n))
+    };
+    let monomials = [
+        [2, 0, 0],
+        [1, 1, 0],
+        [0, 2, 0],
+        [0, 1, 1],
+        [0, 0, 2],
+        [0, 0, 1],
+        [0, 0, 0],
+    ];
+    let polys = [(); 3].map(|()| {
+        let terms = monomials.map(|m| (m.to_vec(), coefficient()));
+        SPoly::from_terms(&ring, terms)
+    });
+    (ring, polys.to_vec())
+}
+
+fn katsura(n: usize) -> (Arc<PolyRing>, Vec<SPoly>) {
+    let ring = rational_ring(n + 1, MonomialOrder::Grevlex);
+    let polys = systems::katsura(n);
+    let polys = polys.iter().map(|f| polynomial(&ring, f)).collect();
+    (ring, polys)
 }
 
 #[test]
-fn tiny_systems_are_left_to_buchberger() {
-    let ring = rational_ring(3, MonomialOrder::Lex);
-    for (system, tiny) in [(systems::cyclic(3), true), (systems::katsura(3), false)] {
-        let ring = match system[0][0].0.len() {
-            3 => ring.clone(),
-            n => rational_ring(n, MonomialOrder::Lex),
-        };
-        let polys: Vec<SPoly> = system.iter().map(|f| polynomial(&ring, f)).collect();
-        assert_eq!(groebner_in(&ring, &polys).unwrap().is_none(), tiny);
+fn long_coefficients_are_left_to_buchberger() {
+    let (ring, polys) = long_coefficients();
+    // Measured: 2.35 million, 0.2 seconds where F4 took 102.
+    let (basis, used) = bela_par::work::limited(3_000_000, || groebner_in(&ring, &polys));
+    let used = used.expect("F4 was started");
+    assert!(
+        used > 1_000_000,
+        "{used} show nothing about long coefficients"
+    );
+    assert_eq!(basis.unwrap().unwrap(), buchberger(&polys, &ring).unwrap());
+    assert!(with_little_work(&ring, &polys).unwrap().is_some());
+    // Buchberger's algorithm would take 1.6 million here too.
+    let (ring, polys) = katsura(6);
+    assert!(with_little_work(&ring, &polys).unwrap().is_none());
+}
+
+thread_local! {
+    /// How often the host is asked before it says that the user stopped the
+    /// computation, which it keeps saying; and whether it has.
+    static PATIENCE: std::cell::Cell<Option<u32>> = const { std::cell::Cell::new(None) };
+    static TOLD: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+fn interrupted() -> bool {
+    let left = PATIENCE.get();
+    PATIENCE.set(left.map(|n| n.saturating_sub(1)));
+    TOLD.set(TOLD.get() || left == Some(0));
+    left == Some(0)
+}
+
+#[test]
+fn an_interrupt_ends_the_trial_and_what_follows() {
+    bela_par::work::install_poll(interrupted);
+    let (ring, polys) = katsura(6);
+    let mut stopped = 0;
+    let mut patience = 0;
+    loop {
+        PATIENCE.set(Some(patience));
+        TOLD.set(false);
+        let result = groebner_in(&ring, &polys);
+        PATIENCE.set(None);
+        bela_par::work::resume();
+        if !TOLD.get() {
+            assert!(result.unwrap().is_some());
+            break;
+        }
+        assert!(result.is_err(), "went on after question {patience}");
+        stopped += 1;
+        patience += 1 + patience / 3;
     }
+    // The trial asks a few times, F4 more often.
+    assert!(stopped > 9, "{stopped}");
+    // So does a limit of the caller, which is not taken for the trial's.
+    let (result, used) = bela_par::work::limited(500, || groebner_in(&ring, &polys));
+    assert!(result.is_err() && used.is_none());
 }
 
 #[test]

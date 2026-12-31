@@ -4,7 +4,7 @@
 use num_bigint::BigInt;
 use num_traits::{One as _, Zero as _};
 
-use crate::domain::{Coef, Dom, PResult, PolyError};
+use crate::domain::{Coef, Dom, PResult, PolyError, within_work};
 use crate::rings::{PolyRing, SPoly, mono_div, mono_mul};
 
 pub(super) fn normal_monic(f: &SPoly, divisors: &[SPoly]) -> PResult<SPoly> {
@@ -52,6 +52,7 @@ fn fraction_free(f: &SPoly, divisors: &[SPoly]) -> PResult<SPoly> {
     let lts: Vec<_> = gs.iter().map(SPoly::lt).collect();
     let mut r = SPoly::zero(&ring);
     while let Some((pm, pc)) = p.leading_term().map(|(m, c)| (m.clone(), c.clone())) {
+        within_work()?;
         let mut divided = false;
         for (g, (gm, gc)) in gs.iter().zip(&lts) {
             let Some(m) = mono_div(&pm, gm) else {

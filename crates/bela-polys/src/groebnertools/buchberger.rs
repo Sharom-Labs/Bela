@@ -5,23 +5,29 @@
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
+use bela_par::work::charge;
+
 use super::{key, monomial_div, monomial_lcm, monomial_mul, sort_desc, spoly};
-use crate::domain::PResult;
+use crate::domain::{PResult, within_work};
 use crate::rings::{PolyRing, SPoly};
 
 /// The working set: the polynomials found so far, by index.
 struct Basis {
     f: Vec<SPoly>,
+    /// The leading monomials: finding one looks at each term.
+    leads: Vec<Vec<usize>>,
 }
 
 impl Basis {
     fn lm(&self, i: usize) -> Vec<usize> {
-        self.f[i].lm()
+        self.leads[i].clone()
     }
 
     /// `normal(g, J)`: the monic remainder of `g` by `f[J]`, added to the
     /// set if new; its index, or `None` when it is zero.
     fn normal(&mut self, g: &SPoly, j: &[usize]) -> PResult<Option<usize>> {
+        // The copies.
+        charge(j.iter().map(|&i| self.f[i].terms.len()).sum());
         let divisors: Vec<SPoly> = j.iter().map(|&i| self.f[i].clone()).collect();
         let h = super::normal::normal_monic(g, &divisors)?;
         if h.is_zero() {
@@ -30,6 +36,7 @@ impl Basis {
         if let Some(i) = self.f.iter().position(|p| *p == h) {
             return Ok(Some(i));
         }
+        self.leads.push(h.lm());
         self.f.push(h);
         Ok(Some(self.f.len() - 1))
     }
@@ -109,7 +116,8 @@ pub fn buchberger(f: &[SPoly], ring: &Arc<PolyRing>) -> PResult<Vec<SPoly>> {
             break f0;
         }
     };
-    let mut basis = Basis { f };
+    let leads = f.iter().map(SPoly::lm).collect();
+    let mut basis = Basis { f, leads };
     let mut todo: BTreeSet<usize> = (0..basis.f.len()).collect();
     let mut g = BTreeSet::new();
     let mut cp = BTreeSet::new();
@@ -123,6 +131,9 @@ pub fn buchberger(f: &[SPoly], ring: &Arc<PolyRing>) -> PResult<Vec<SPoly>> {
         (g, cp) = basis.update(g, cp, ih);
     }
     while !cp.is_empty() {
+        // Choosing the pair, and the criteria for each if there is something new.
+        charge(4 * cp.len());
+        within_work()?;
         // the pair with the least lcm of leading monomials
         let pair = *cp
             .iter()
@@ -132,7 +143,7 @@ pub fn buchberger(f: &[SPoly], ring: &Arc<PolyRing>) -> PResult<Vec<SPoly>> {
         let h = spoly(&basis.f[pair.0], &basis.f[pair.1]);
         // dividing by the smaller leading monomials first ([Cox] page 111)
         let mut g1: Vec<usize> = g.iter().copied().collect();
-        g1.sort_by_key(|&i| key(ring, &basis.lm(i)));
+        g1.sort_by_cached_key(|&i| key(ring, &basis.lm(i)));
         if let Some(ih) = basis.normal(&h, &g1)? {
             (g, cp) = basis.update(g, cp, ih);
         }

@@ -26,9 +26,10 @@ use num_bigint::BigInt;
 use num_rational::BigRational;
 use num_traits::{One as _, ToPrimitive as _};
 
-use crate::domain::{Coef, Dom, PResult};
+use crate::domain::{Coef, Dom, PResult, within_work};
+use crate::groebnertools::buchberger;
 use crate::orderings::MonomialOrder;
-use crate::rings::{PolyRing, SPoly};
+use crate::rings::{Gen, PolyRing, SPoly};
 
 /// Terms with distinct monomials and nonzero coefficients.
 pub(crate) type Terms = Vec<(Vec<usize>, u64)>;
@@ -83,7 +84,14 @@ where
     T: Iterator<Item = (Vec<usize>, &'a Coef)>,
 {
     if *dom == Dom::QQ {
-        return over_rationals(polys, variables, order, is_tiny);
+        let symbols = (0..variables).map(|i| Gen::named(&format!("x{i}")));
+        let ring = PolyRing::with_order(symbols.collect(), Dom::QQ, order);
+        let polys: Vec<SPoly> = polys
+            .map(|f| SPoly::from_terms(&ring, f.map(|(m, c)| (m, c.clone()))))
+            .filter(|f| !f.is_zero())
+            .collect();
+        let basis = groebner_in(&ring, &polys)?;
+        return Ok(basis.map(|basis| basis.iter().map(SPoly::ordered_terms).collect()));
     }
     let Some(p) = word_prime(dom) else {
         return Ok(None);
@@ -108,63 +116,68 @@ where
     }))
 }
 
-/// [`groebner_terms`] over the rational numbers, `None` for a system to `skip`.
-fn over_rationals<'a, T>(
-    polys: impl Iterator<Item = T>,
-    variables: usize,
-    order: MonomialOrder,
-    skip: impl Fn(&[rational::IntegralTerms]) -> bool,
-) -> PResult<Option<Vec<DomainTerms>>>
-where
-    T: Iterator<Item = (Vec<usize>, &'a Coef)>,
-{
-    let mut input: Vec<rational::IntegralTerms> = vec![];
-    for f in polys {
-        let f: Vec<(Vec<usize>, &Coef)> = f.collect();
+/// The basis over the rational numbers of polynomials other than 0, by F4.
+fn over_rationals(ring: &Arc<PolyRing>, polys: &[SPoly]) -> PResult<Option<Vec<SPoly>>> {
+    let integral = |f: &SPoly| {
         let one = BigInt::one();
         let common = f
+            .terms
             .iter()
             .fold(one, |l, (_, c)| crate::intgcd::lcm(&l, c.as_rat().denom()));
-        let terms = f.into_iter().map(|(m, c)| {
+        let term = |(m, c): (&Vec<usize>, &Coef)| {
             let c = c.as_rat();
-            (m, c.numer() * (&common / c.denom()))
-        });
-        input.push(terms.collect());
-    }
-    if skip(&input) {
-        return Ok(None);
-    }
-    let basis = rational::groebner(&input, variables, order)?;
-    Ok(basis.map(|basis| {
-        basis
-            .into_iter()
-            .map(|f| {
-                let lead = f[0].1.clone();
-                f.into_iter()
-                    .map(|(m, c)| (m, Coef::Rat(BigRational::new(c, lead.clone()))))
-                    .collect()
-            })
-            .collect()
-    }))
+            (m.clone(), c.numer() * (&common / c.denom()))
+        };
+        f.terms.iter().map(term).collect()
+    };
+    let input: Vec<rational::IntegralTerms> = polys.iter().map(integral).collect();
+    let basis = rational::groebner(&input, ring.ngens(), ring.order)?;
+    let monic = |f: rational::IntegralTerms| {
+        let lead = f[0].1.clone();
+        let quotient = |c| Coef::Rat(BigRational::new(c, lead.clone()));
+        SPoly::from_terms(ring, f.into_iter().map(|(m, c)| (m, quotient(c))))
+    };
+    Ok(basis.map(|basis| basis.into_iter().map(monic).collect()))
 }
 
-/// Whether Buchberger's algorithm takes less time than the preparations here:
-/// a few tens of microseconds. The product of the degrees bounds the number of
-/// solutions where that is finite. The limit is measured: two conics or
-/// cyclic-3 are faster there, two cubics or katsura-3 here.
-fn is_tiny(polys: &[rational::IntegralTerms]) -> bool {
-    let degree = |f: &rational::IntegralTerms| {
-        let degrees = f.iter().map(|(m, _)| m.iter().sum::<usize>());
-        degrees.max().unwrap_or(0).max(1)
-    };
-    let solutions = polys
-        .iter()
-        .fold(1usize, |n, f| n.saturating_mul(degree(f)));
-    solutions <= 6 && polys.iter().map(Vec::len).sum::<usize>() <= 32
+/// The work that Buchberger's algorithm may do before F4 starts, 10_000 units
+/// take 3 to 10 milliseconds.
+///
+/// Over the rational numbers F4 needs primes for each bit of the basis and of
+/// the factors in its proof, and time that grows faster than their number. It
+/// wins where the basis has short coefficients, as many systems with short ones
+/// have. With long ones that depend on nothing it loses nearly always, by up to
+/// a thousand times. So the budget grows with the coefficients, up to about a
+/// second. The factor is measured, with random systems of 3 to 1,300 bits.
+fn budget(polys: &[SPoly]) -> u64 {
+    let coefficients = polys.iter().flat_map(|f| f.terms.values());
+    let bits = |c: &Coef| c.as_rat().numer().bits().max(c.as_rat().denom().bits());
+    let longest = coefficients.map(bits).max().unwrap_or(0).min(400);
+    10_000 + longest.pow(3) / 4
+}
+
+/// The basis by Buchberger's algorithm, if that takes little work. The work is
+/// counted, so the choice is the same on every machine.
+fn with_little_work(ring: &Arc<PolyRing>, polys: &[SPoly]) -> PResult<Option<Vec<SPoly>>> {
+    let (basis, used) = bela_par::work::limited(budget(polys), || buchberger(polys, ring));
+    if used.is_some() {
+        return basis.map(Some);
+    }
+    // The user or a caller's limit may have ended it, which holds from here on.
+    if bela_par::work::stop_now() {
+        within_work()?;
+    }
+    Ok(None)
 }
 
 /// [`groebner_terms`] for polynomials of `ring`.
 pub(crate) fn groebner_in(ring: &Arc<PolyRing>, polys: &[SPoly]) -> PResult<Option<Vec<SPoly>>> {
+    if ring.dom == Dom::QQ {
+        return match with_little_work(ring, polys)? {
+            Some(basis) => Ok(Some(basis)),
+            None => over_rationals(ring, polys),
+        };
+    }
     let terms = polys
         .iter()
         .map(|f| f.terms.iter().map(|(m, c)| (m.clone(), c)));
