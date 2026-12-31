@@ -76,6 +76,12 @@ that you already have is affected.
   rejected the answer.
 - `integrate` finds `x**m/((d + e*x**2)*sqrt(a + c*x**4))` and
   `(a + c*x**4)**p/(d + e*x**2)**3`. It split a sum that a rule needs as it is.
+- `integrate` finds more integrals with `appellf1` and elliptic functions, such as
+  `(e + f*x)**p*(g + h*x)**q/((a + b*x)*(c + d*x))`,
+  `(A + B*sin(x)**2)*(a + b*sin(x)**2)**p`, and
+  `sqrt(a + c*x**2)/((d + e*x)*sqrt(f + g*x))`. It had the right answer, but its check
+  couldn't evaluate it at enough points. Arguments of special functions no longer
+  have fractions inside of fractions.
 
 ### Faster
 

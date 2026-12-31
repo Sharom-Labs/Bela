@@ -32,6 +32,7 @@ use crate::expr::{Context, Expr, Func, Node, Special};
 use crate::has;
 use crate::number::Number;
 
+mod arguments;
 pub(crate) mod choose;
 mod doubles;
 mod exponential_integrals;
@@ -467,6 +468,7 @@ fn attempt_as(
     let Some(RuleAnswer { primitive, nonzero }) = found else {
         return Attempt::Miss;
     };
+    let primitive = within(SPECIAL, || arguments::plain(c, &primitive)).unwrap_or(primitive);
     if within(CHECK, || right(c, f, x, &primitive)) != Some(true) {
         return Attempt::Miss;
     }

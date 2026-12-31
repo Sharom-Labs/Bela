@@ -282,3 +282,39 @@ fn an_answer_without_values_for_negative_parameters_is_refused() {
     let partial = parse("Piecewise((a*sin(x), a > -1/2))");
     assert!(!antiderivative(&c, &f, &x, &partial));
 }
+
+/// A pole of the integrand in every part of a segment on a cut: the integral
+/// over it has no value that the answer could contradict.
+#[test]
+fn poles_beside_a_cut_contradict_nothing() {
+    let c = Context::new();
+    crate::test_support::install_subsystems();
+    let x = c.symbol("x");
+    let parse = |s: &str| bela_parsing::sympy::parse_expr(&c, s).unwrap();
+    // The poles are in the first and the last part of a segment.
+    for poles in ["(x - 253/112)*(x - 263/112)", "(x - 1/3)*(x - 5/2)"] {
+        let e = parse(&format!("I*elliptic_f(asin(x), 1/4) + log(({poles})**2)"));
+        let f = c.diff1(&e, &x).unwrap();
+        assert!(antiderivative(&c, &f, &x, &e), "{poles}");
+    }
+}
+
+/// The equations between complex parameters are decided by their values.
+#[test]
+fn cases_of_a_piecewise_are_decided_for_complex_parameters() {
+    let c = Context::new();
+    crate::test_support::install_subsystems();
+    let x = c.symbol("x");
+    let parse = |s: &str| bela_parsing::sympy::parse_expr(&c, s).unwrap();
+    let f = parse("1/(a*sin(x) + b*cos(x))");
+    let root = "sqrt(a**2 + b**2)";
+    let answer = |sign: &str| {
+        parse(&format!(
+            "Piecewise((log(tan(x/2))/a, Eq(b, 0)), (-I/(b*cos(x) - I*b*sin(x)), Eq(a, -I*b)), \
+             (I/(b*cos(x) + I*b*sin(x)), Eq(a, I*b)), \
+             ({sign}(log(tan(x/2) - a/b + {root}/b) - log(tan(x/2) - a/b - {root}/b))/{root}, True))"
+        ))
+    };
+    assert!(antiderivative(&c, &f, &x, &answer("")));
+    assert!(!antiderivative(&c, &f, &x, &answer("-")));
+}

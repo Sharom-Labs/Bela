@@ -104,6 +104,30 @@ fn a_root_of_a_quartic_over_a_square() {
     }
 }
 
+/// Right answers whose check needs values of special functions with arguments on
+/// a cut, close to a singular point, or in a form whose parts cancel. From the
+/// tests of integration by Nasser M. Abbasi, 12000.org.
+#[test]
+fn answers_with_arguments_that_are_hard_to_evaluate() {
+    let c = Context::new();
+    for (f, function) in [
+        (
+            "(e + f*x)**p*(g + h*x)**q/((a + b*x)*(c + d*x))",
+            "appellf1",
+        ),
+        ("(A + B*sin(x)**2)*(a + b*sin(x)**2)**p", "appellf1"),
+        (
+            "(d*sin(x))**n*(A + B*sin(x) + C*sin(x)**2)/(a + b*sin(x))",
+            "appellf1",
+        ),
+        ("sqrt(a + c*x**2)/((d + e*x)*sqrt(f + g*x))", "elliptic_pi"),
+    ] {
+        let found = integrated(&c, f);
+        assert!(found.contains(function), "{f}: {found}");
+        assert!(!found.contains("Integral"), "{f}: {found}");
+    }
+}
+
 /// By parts, where the integral that is left has an answer.
 #[test]
 fn a_dilogarithm_of_a_rational_function() {
