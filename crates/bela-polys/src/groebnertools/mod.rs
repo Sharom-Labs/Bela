@@ -65,9 +65,16 @@ pub fn groebner(seq: &[SPoly], ring: &Arc<PolyRing>, method: Method) -> PResult<
         .collect::<PResult<Vec<_>>>()?;
     // Zero generators have no leading monomial and do not affect the ideal.
     seq.retain(|p| !p.is_zero());
-    let g = match method {
-        Method::Buchberger => buchberger(&seq, &work)?,
-        Method::F5B => f5b(&seq, &work)?,
+    // The reduced basis is the same for each algorithm. A single
+    // polynomial is its own basis.
+    let f4 = match seq.len() {
+        0 | 1 => None,
+        _ => crate::f4::groebner_in(&work, &seq)?,
+    };
+    let g = match (f4, method) {
+        (Some(g), _) => g,
+        (None, Method::Buchberger) => buchberger(&seq, &work)?,
+        (None, Method::F5B) => f5b(&seq, &work)?,
     };
     match orig {
         None => Ok(g),

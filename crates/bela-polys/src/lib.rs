@@ -16,6 +16,7 @@ pub mod domain;
 pub mod domain_names;
 pub mod euclidtools;
 pub mod ex;
+mod f4;
 #[cfg(any(test, feature = "factor-test-support"))]
 #[doc(hidden)]
 pub mod factor_profile;

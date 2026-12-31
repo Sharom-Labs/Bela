@@ -91,6 +91,10 @@ that you already have is affected.
 
 ### Faster
 
+- **`groebner`** over `GF(p)`, for `p` below `2**64`, uses the F4 algorithm. The
+  classical system cyclic-6 takes 2 milliseconds instead of 3 seconds, and cyclic-7 a
+  tenth of a second, where it had no answer after a minute. The bases are the same as
+  before.
 - `dsolve` gives up much earlier on first-order equations without a symmetry that
   the method `lie_group` can find: one took 23 seconds, and 0.2 now. For some
   Riccati equations with parameters it had solved the same equation inside of
