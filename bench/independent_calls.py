@@ -2,11 +2,16 @@
 
 Run on a built checkout: python bench/independent_calls.py
 Each child gets at most five seconds, including setup and result validation.
+On macOS, /usr/bin/time reports retired instructions for the whole process
+and Mach processor ticks measure idle capacity during each pair.
 """
 
 import argparse
+import ctypes
 import json
 import os
+import re
+import signal
 import statistics
 import subprocess
 import sys
@@ -14,17 +19,21 @@ import time
 
 SIZES = (1, 10, 1000)
 THREAD_COUNTS = (1, 2)
+OPERATIONS = ("integrate", "solve", "integrate-mixed")
 TIMEOUT = 5
 
 
 def child(operation, size, threads, method):
     from sympy_bela import _parallel, integrate_many, set_num_threads, solve_many
-    from sympy_bela.sympy import integrate, solve, srepr, symbols
+    from sympy_bela.sympy import integrate, sin, solve, srepr, symbols
 
     x = symbols("x")
-    if operation == "integrate":
+    if operation.startswith("integrate"):
         scalar, batch = integrate, integrate_many
         source = [(x + i) ** 5 + x**7 + i * x for i in range(1, size + 1)]
+        if operation == "integrate-mixed":
+            # One form-sensitive integral prevents speculation for the list.
+            source[size // 2] = sin(x**2)
     else:
         scalar, batch = solve, solve_many
         source = [
@@ -43,76 +52,155 @@ def child(operation, size, threads, method):
     print(json.dumps([elapsed, regions, list(map(srepr, result))]))
 
 
-def sample(operation, size, threads, method):
-    try:
-        process = subprocess.run(
-            [
-                sys.executable,
-                __file__,
-                "--child",
-                operation,
-                str(size),
-                str(threads),
-                method,
-            ],
-            env=dict(os.environ, PYTHONHASHSEED="0"),
-            check=True,
-            capture_output=True,
-            text=True,
-            timeout=TIMEOUT,
-        )
-    except subprocess.TimeoutExpired:
+def sample(operation, size, threads, method, parallel_instructions):
+    command = [
+        sys.executable, __file__, "--child", operation, str(size), str(threads), method
+    ]
+    instructions = sys.platform == "darwin" and (threads == 1 or parallel_instructions)
+    if instructions:
+        command[:0] = ["/usr/bin/time", "-l"]
+    with subprocess.Popen(
+        command,
+        env=dict(os.environ, PYTHONHASHSEED="0", BELA_THREADS=str(threads)),
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        start_new_session=os.name == "posix",
+    ) as process:
+        try:
+            stdout, stderr = process.communicate(timeout=TIMEOUT)
+        except subprocess.TimeoutExpired:
+            if os.name == "posix":
+                # Kill the timed computation as well as the counter wrapper.
+                try:
+                    os.killpg(process.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+            else:
+                process.kill()
+            process.communicate()
+            return None
+        if process.returncode:
+            raise RuntimeError(f"{operation} {size} {threads}t {method}: {stderr}")
+    count = None
+    if instructions:
+        match = re.search(r"(?m)^\s*(\d+)\s+instructions retired\s*$", stderr)
+        if not match:
+            raise RuntimeError("/usr/bin/time -l did not report instructions retired")
+        count = int(match[1])
+    elapsed, regions, structure = json.loads(stdout)
+    return elapsed, regions, structure, count
+
+
+def cpu_ticks():
+    """Per-CPU ticks, in user/system/idle/nice order (macOS)."""
+    if sys.platform != "darwin":
         return None
-    return json.loads(process.stdout)
+    m = ctypes.CDLL("/usr/lib/libSystem.B.dylib")
+    m.mach_host_self.restype = ctypes.c_uint
+    pointer = ctypes.POINTER(ctypes.c_uint)()
+    processors, length = ctypes.c_uint(), ctypes.c_uint()
+    if m.host_processor_info(
+        m.mach_host_self(), 2, ctypes.byref(processors), ctypes.byref(pointer), ctypes.byref(length)
+    ) != 0:
+        raise RuntimeError("host_processor_info failed")
+    try:
+        ticks = pointer[:length.value]
+    finally:
+        m.vm_deallocate(
+            ctypes.c_uint.in_dll(m, "mach_task_self_"),
+            ctypes.cast(pointer, ctypes.c_void_p),
+            ctypes.c_size_t(length.value * ctypes.sizeof(ctypes.c_uint)),
+        )
+    return [ticks[i : i + 4] for i in range(0, len(ticks), 4)]
 
 
-def measure(operation, size, repeats):
-    samples = {
-        (threads, method): []
-        for threads in THREAD_COUNTS
-        for method in ("loop", "batch")
-    }
+def availability(before, after):
+    if before is None or after is None:
+        return None
+    idle = []
+    for base, current in zip(before, after, strict=True):
+        ticks = [(b - a) % (1 << 32) for a, b in zip(base, current, strict=True)]
+        idle.append(ticks[2] / sum(ticks) if sum(ticks) else 0)
+    return sum(idle), sum(fraction >= 0.95 for fraction in idle)
+
+
+def measure(operation, size, threads, repeats, parallel_instructions):
+    samples = {"loop": [], "batch": []}
+    timeouts = dict.fromkeys(samples, 0)
+    loads, idle, free = [], [], []
     expected = None
-    for _ in range(repeats):
-        for (threads, method), series in samples.items():
-            result = sample(operation, size, threads, method)
+    completed = attempts = 0
+    # Retry a censored pair, without ever relaxing the per-child deadline.
+    while completed < repeats and attempts < 2 * repeats:
+        attempts += 1
+        before = cpu_ticks()
+        pair = {}
+        for method in ("loop", "batch"):
+            result = sample(operation, size, threads, method, parallel_instructions)
             if result is None:
-                series.append(None)
+                timeouts[method] += 1
                 continue
-            elapsed, regions, structure = result
+            elapsed, regions, structure, count = result
             if expected is None:
                 expected = structure
             assert expected == structure, (operation, size, threads, method)
-            series.append((elapsed, regions))
+            pair[method] = (elapsed, regions, count)
+        if len(pair) == len(samples):
+            for method, result in pair.items():
+                samples[method].append(result)
+            completed += 1
+        if (available := availability(before, cpu_ticks())) is not None:
+            equivalent, near_idle = available
+            idle.append(equivalent)
+            free.append(near_idle)
+        if hasattr(os, "getloadavg"):
+            loads.append(os.getloadavg()[0])
 
-    for threads in THREAD_COUNTS:
-        row = {}
-        active_regions = set()
-        for method in ("loop", "batch"):
-            series = samples[threads, method]
-            if any(s is None for s in series):
-                row[method] = None
-            else:
-                row[method] = statistics.median(s[0] for s in series)
-                if method == "batch":
-                    active_regions = {s[1] for s in series}
-        loop, batch = row["loop"], row["batch"]
+    def summarize(method):
+        series = samples[method]
+        return {
+            "ms": statistics.median(s[0] * 1000 for s in series) if series else None,
+            "instructions": (
+                statistics.median(s[2] for s in series)
+                if series and series[0][2] is not None
+                else None
+            ),
+            "regions": sorted({s[1] for s in series}),
+            "timeouts": timeouts[method],
+        }
 
-        def fmt(t):
-            return "timeout" if t is None else f"{1000 * t:.3f} ms"
+    loop, batch = map(summarize, ("loop", "batch"))
 
-        ratio = "n/a" if loop is None or batch is None else f"{loop / batch:.2f}x"
-        print(
-            f"{operation:<9} {size:4d} {threads}t: loop {fmt(loop):>10}; "
-            f"batch {fmt(batch):>10}; {ratio}; batch regions {sorted(active_regions)}",
-            flush=True,
-        )
+    def ratio(a, b):
+        return a / b if a is not None and b else None
+
+    row = {
+        "operation": operation,
+        "size": size,
+        "threads": threads,
+        "pairs": completed,
+        "pair_attempts": attempts,
+        "loop": loop,
+        "batch": batch,
+        "speedup": ratio(loop["ms"], batch["ms"]),
+        "instruction_ratio": ratio(loop["instructions"], batch["instructions"]),
+        "load_1m": statistics.median(loads) if loads else None,
+        "idle_core_equivalents": statistics.median(idle) if idle else None,
+        "near_idle_cores": [min(free), max(free)] if free else None,
+        "logical_cpus": os.cpu_count(),
+    }
+    print(json.dumps(row), flush=True)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--child", nargs=4, help=argparse.SUPPRESS)
-    parser.add_argument("--repeats", type=int, default=3)
+    parser.add_argument("--repeats", type=int, default=7)
+    parser.add_argument("--operation", choices=OPERATIONS)
+    parser.add_argument("--size", type=int, choices=SIZES)
+    parser.add_argument("--threads", type=int, choices=THREAD_COUNTS)
+    parser.add_argument("--parallel-instructions", action="store_true")
     args = parser.parse_args()
     if args.child:
         operation, size, threads, method = args.child
@@ -120,9 +208,13 @@ def main():
         return
     if args.repeats < 1:
         parser.error("--repeats must be positive")
-    for operation in ("integrate", "solve"):
-        for size in SIZES:
-            measure(operation, size, args.repeats)
+    operations = (args.operation,) if args.operation else OPERATIONS
+    sizes = (args.size,) if args.size else SIZES
+    thread_counts = (args.threads,) if args.threads else THREAD_COUNTS
+    for operation in operations:
+        for size in sizes:
+            for threads in thread_counts:
+                measure(operation, size, threads, args.repeats, args.parallel_instructions)
 
 
 if __name__ == "__main__":

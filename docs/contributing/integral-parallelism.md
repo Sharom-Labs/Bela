@@ -31,3 +31,18 @@ The pool wait checks Python signals on the caller with the GIL released during
 waits. Workers poll cancellation instead of running a Python signal handler.
 Batch calls use this same wait. They also use the scalar operation in order
 when a task fails, leaves a warning or pending error, or returns a fresh Dummy.
+
+To measure the cost of batch dispatch, run `python bench/independent_calls.py`
+with the native extension built. The benchmark alternates scalar loops and
+batches in fresh child processes, checking the returned forms. Each child has
+five seconds, including setup and result serialization. Time medians cover
+completed pairs and timeouts are reported separately. On macOS, single-thread
+instruction counts include the whole child process, not just the timed call.
+The load and idle capacity are sampled over the pairs; an idle-core equivalent
+is the sum of the idle fractions across logical CPUs, and a near-idle CPU spent
+at least 95% of the sample idle.
+
+The mixed workload replaces one polynomial with `sin(x**2)`. This measures
+screening plus scalar fallback, not the cost of running a worker and discarding
+its result: the mixed batch never starts a region. A two-thread request under
+load is not evidence that two cores were available.
