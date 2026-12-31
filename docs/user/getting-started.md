@@ -77,7 +77,7 @@ with set_num_threads(2):
     mixed = integrate_many([(x, x), (y, (y, 0, 1))])  # [x**2/2, 1/2]
 ```
 
-Pass a list, tuple, or generator of entries. Positional arguments after the
+Pass any iterable of entries, such as a list, tuple, or generator. Positional arguments after the
 collection are shared. To give each entry its own arguments, put those
 arguments in tuples and omit the shared positional arguments. Keyword options
 apply to every call. `integrate` still takes one expression. A string like
@@ -121,11 +121,12 @@ with set_num_threads(2):
     different_symbols = solve_many([(system, [x, y]), (x**2 - 4, x)])
 ```
 
-The outer collection can be a list, tuple, or generator. A tuple entry gives
+The outer collection can be any iterable of entries. A tuple entry gives
 the arguments for one `solve` call, so do not combine tuple entries with shared
 positional arguments. Keyword options, including `bela=`, apply to every call.
 Each result keeps its usual type, and the outer result is a list in input
 order. A string can be one entry, but not the whole collection. The ordinary
-`solve` function is unchanged.
+`solve` function is unchanged. See [batch integration and solving](independent-calls.md)
+for failure and threading behavior.
 
 Next: [differences from SymPy](differences-from-sympy.md).

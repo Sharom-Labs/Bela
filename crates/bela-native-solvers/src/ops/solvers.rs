@@ -50,7 +50,7 @@ pub static SOLVE_MANY: Op = Op::function(
     "solve_many",
     "sympy_bela.solve_many",
     &[
-        pos("entries", Ty::Any),
+        pos("items", Ty::Any),
         varargs("symbols", Ty::Any),
         varkw("flags"),
     ],

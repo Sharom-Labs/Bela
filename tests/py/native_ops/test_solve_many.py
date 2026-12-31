@@ -32,10 +32,28 @@ def test_per_entry_symbols_iterables_and_empty_input():
     assert solve_many([]) == solve_many(()) == solve_many(entry for entry in ()) == []
 
 
-@pytest.mark.parametrize("outer", ["x - 1", {x}, frozenset({x}), {x: y}])
-def test_only_ordered_collections_are_accepted(outer):
-    with pytest.raises(TypeError, match="list, tuple, or generator"):
+@pytest.mark.parametrize(
+    "outer", ["x - 1", type("Text", (str,), {})("x - 1"), "\ud800"]
+)
+def test_outer_string_is_not_a_collection(outer):
+    with pytest.raises(TypeError, match="iterable of items, not a string"):
         solve_many(outer, x)
+
+
+def test_general_iterables_and_repeated_systems():
+    class Requests:
+        def __iter__(self):
+            return iter([system, [x**2 - 4], system])
+
+    for items in (Requests(), {x - 1: None, x - 2: None}, {x - 2}, frozenset({x - 1})):
+        assert solve_many(items, [x, y]) == [solve(f, [x, y]) for f in items]
+    assert solve_many(items=iter([(x - 2, x), (x - 1, x), (x - 2, x)])) == [
+        [2],
+        [1],
+        [2],
+    ]
+    with pytest.raises(TypeError):
+        solve_many(x, x)
 
 
 def test_strings_inside_the_collection_still_work():
@@ -77,6 +95,26 @@ def test_generator_does_not_advance_past_first_error():
     with set_num_threads(2), pytest.raises(ValueError, match="first equation failed"):
         solve_many(entries(), x)
     assert not advanced
+
+
+def test_solve_error_stops_before_later_callback():
+    seen = []
+    error = ValueError("bad equation")
+
+    class Equation:
+        def __init__(self, n):
+            self.n = n
+
+        def _sympy_(self):
+            seen.append(self.n)
+            if self.n == 2:
+                raise error
+            return x - self.n
+
+    with set_num_threads(2), pytest.raises(ValueError) as caught:
+        solve_many([Equation(1), Equation(2), Equation(3)], x)
+    assert caught.value is error
+    assert seen == [1, 2]
 
 
 def test_tiny_jobs_do_not_start_workers():

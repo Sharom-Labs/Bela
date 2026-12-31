@@ -32,7 +32,7 @@ pub static INTEGRATE_MANY: Op = Op::function(
     "integrate_many",
     "sympy_bela.integrate_many",
     &[
-        pos("entries", Ty::Any),
+        pos("items", Ty::Any),
         varargs("args", Ty::Any),
         varkw("kwargs"),
     ],

@@ -46,22 +46,22 @@ pub fn run<Options, Request>(
     let invoke = |values| scalar.run(ctx, &crate::bind::bind(scalar, values, args.varkw.clone())?);
     let inputs = match args.value(0) {
         Value::List(items) | Value::Tuple(items) => items,
-        other if ctx.host.is_generator(&other) || ctx.host.is_list_tuple(&other)? => {
-            // Do not advance a generator or custom iterator past a failed
-            // call or ahead of a callback that can change its behavior.
+        other => {
+            if ctx.host.builtin_type_is(&other, "str", false)? {
+                return Err(Error::Type(format!(
+                    "{} expects an iterable of items, not a string",
+                    batch.name
+                ))
+                .into());
+            }
+            // Do not advance an iterator past a failed call or ahead of a
+            // callback that can change its behavior.
             let iter = ctx.host.iterator(&other)?;
             let mut answers = Vec::new();
             while let Some(entry) = ctx.host.next_item(&iter)? {
                 answers.push(invoke(position(entry)?)?);
             }
             return Ok(Value::List(answers));
-        }
-        _ => {
-            return Err(Error::Type(format!(
-                "{} expects a list, tuple, or generator",
-                batch.name
-            ))
-            .into());
         }
     };
     let options = if bela_core::par::may_run(inputs.len()) {

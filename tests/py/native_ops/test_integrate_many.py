@@ -50,10 +50,31 @@ def test_integrate_many():
     ]
 
 
-@pytest.mark.parametrize("outer", ["x", {x}, frozenset([x]), {x: y}, x, Matrix([[x]])])
-def test_outer_collection_must_be_ordered(outer):
-    with pytest.raises(TypeError, match="list, tuple, or generator"):
+class StringSubclass(str):
+    pass
+
+
+@pytest.mark.parametrize("outer", ["x", StringSubclass("x"), "\ud800"])
+def test_outer_string_is_not_a_collection(outer):
+    with pytest.raises(TypeError, match="iterable of items, not a string"):
         integrate_many(outer, x)
+
+
+def test_general_iterables_and_repeated_entries():
+    class Requests:
+        def __iter__(self):
+            return iter([x**2, x, x**2])
+
+    for items in (Requests(), {x**2: None, x: None}, {x, x**2}, frozenset([x, x**2])):
+        assert integrate_many(items, x) == [integrate(f, x) for f in items]
+    assert integrate_many(items=iter([x**2, x, x**2])) == [
+        x**3 / 3,
+        x**2 / 2,
+        x**3 / 3,
+    ]
+    assert integrate(x, x) == x**2 / 2
+    with pytest.raises(TypeError):
+        integrate_many(x, x)
 
 
 def test_error_order_and_unevaluated_entry():
