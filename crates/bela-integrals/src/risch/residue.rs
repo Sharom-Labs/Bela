@@ -110,6 +110,30 @@ pub fn residue_reduce(
     z: Option<&Expr>,
     invert: bool,
 ) -> Result<(LogPart, bool)> {
+    reduced(c, a, d, de, z, invert, false)
+}
+
+/// The same for an integral, with [`constant_residues`] first. Its polynomials
+/// are other ones for the same sum.
+pub(crate) fn residues(
+    c: &Context,
+    a: &Poly,
+    d: &Poly,
+    de: &mut DiffExt,
+    z: &Expr,
+) -> Result<(LogPart, bool)> {
+    reduced(c, a, d, de, Some(z), true, true)
+}
+
+fn reduced(
+    c: &Context,
+    a: &Poly,
+    d: &Poly,
+    de: &mut DiffExt,
+    z: Option<&Expr>,
+    invert: bool,
+    constant_first: bool,
+) -> Result<(LogPart, bool)> {
     let z = crate::given_or_dummy(c, z, "z")?;
     let zs = std::slice::from_ref(&z);
     let t = de.t.clone();
@@ -125,7 +149,11 @@ pub fn residue_reduce(
         return Ok((vec![], true));
     }
     let (_, a) = P::div(c, &a, &d)?;
-    let (known, a, d) = constant_residues(c, a, d, de, &z)?;
+    let (known, a, d) = if constant_first {
+        constant_residues(c, a, d, de, &z)?
+    } else {
+        (vec![], a, d)
+    };
     if P::is_zero(c, &a) {
         return Ok((known, true));
     }

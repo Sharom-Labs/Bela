@@ -13,7 +13,7 @@ use super::hermite::hermite_reduce;
 use super::nonelementary::non_elementary_integral;
 use super::poly as P;
 use super::primitive::{reduced_part, remainder};
-use super::residue::{residue_reduce, residue_reduce_to_basic};
+use super::residue::{residue_reduce_to_basic, residues};
 use super::{RResult, RischError};
 use crate::Conds;
 use crate::rde::risch_de;
@@ -135,7 +135,7 @@ pub fn integrate_hyperexponential(
     let mut s = vec![(z.clone(), c.pow_(&de.t, &c.int(-1)))];
     s.extend(de.backsub_pairs(c)?);
     let (g1, h, r) = hermite_reduce(c, a, d, de)?;
-    let (g2, b) = residue_reduce(c, &h.0, &h.1, de, Some(&z), true)?;
+    let (g2, b) = residues(c, &h.0, &h.1, de, &z)?;
     let g1e = c.div_(&P::ex(c, &g1.0), &P::ex(c, &g1.1));
     if !b {
         let i = remainder(c, a, d, &g1, &g2, de, &z)?;

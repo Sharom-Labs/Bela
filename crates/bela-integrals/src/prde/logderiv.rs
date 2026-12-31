@@ -15,7 +15,7 @@ use crate::risch::basics::{
     PolyOrExpr, big_expr, derivation_of, frac_in, frac_in_pair, ilcm_all, rat_denom,
 };
 use crate::risch::poly as P;
-use crate::risch::residue::{residue_reduce, residue_reduce_derivation};
+use crate::risch::residue::{residue_reduce_derivation, residues};
 use crate::risch::split::splitfactor;
 use crate::risch::{Case, DiffExt, RResult, RischError, not_impl, value_error};
 
@@ -261,7 +261,7 @@ pub fn is_log_deriv_k_t_radical_in_field(
     let (fa, fd) = P::cancel(c, fa, fd)?;
     let _ = splitfactor(c, &fd, de, false, None)?;
     let z = crate::given_or_dummy(c, z, "z")?;
-    let (h, b) = residue_reduce(c, &fa, &fd, de, Some(&z), true)?;
+    let (h, b) = residues(c, &fa, &fd, de, &z)?;
     if !b {
         return Ok(None);
     }
