@@ -17,6 +17,7 @@ use crate::hash::ExprSet;
 use crate::solve::SolveFlags;
 use crate::solve::SolveOutput;
 use crate::{Error, Result};
+use bela_simplify::prelude::SimplifyFloatingContext;
 
 pub use bela_solvers::ode_contract::OdeOpts;
 
@@ -2300,6 +2301,11 @@ fn require_supported_series_data(m: &HintMatch, func: &Expr, ics: &[(Expr, Expr)
         {
             not_impl("Ordinary series cannot enforce these initial conditions")
         }
+        HintMatch::SeriesRegular(series)
+            if series.terms == 0 || !jet_data_at_centre(func, &series.x0, series.terms, ics) =>
+        {
+            not_impl("Regular series cannot enforce these initial conditions")
+        }
         _ => Ok(()),
     }
 }
@@ -3567,7 +3573,21 @@ fn by_kovacic(
         hint: KOVACIC.into(),
         ..opts.clone()
     };
-    let found = dsolve(c, eq, Some(func), simplify_flag, &opts);
+    let floats = !atoms_where(eq, is_float_lit).is_empty();
+    let solve = || -> Result<DsolveOut> {
+        if !floats {
+            return dsolve(c, eq, Some(func), simplify_flag, &opts);
+        }
+        let exact = super::util::exact_floats(c, eq)?;
+        let mut found = dsolve(c, &exact, Some(func), simplify_flag, &opts)?;
+        if let DsolveOut::Sols(found) = &mut found {
+            for s in found {
+                *s = super::util::eq(c, &lhs(s), &c.nfloat(&rhs(s), 15)?)?;
+            }
+        }
+        Ok(found)
+    };
+    let found = solve();
     let failed = crate::build::take_pending_error().is_some();
     found.ok().filter(|_| !failed)
 }
@@ -3872,7 +3892,7 @@ fn simplified_solutions(
                         crate::build::predicates::ExprKind::Polynomial,
                     ) != Some(true)
                 {
-                    return Ok(rv);
+                    return not_impl("Regular series cannot enforce these initial conditions");
                 }
                 let trial = super::util::eq(c, func, &polynomial)?;
                 let mut constants: Vec<_> = free(c, &trial)

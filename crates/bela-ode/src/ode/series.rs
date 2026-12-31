@@ -13,6 +13,7 @@ use crate::expr::{Context, Expr, Func, Node};
 use crate::function::FunctionHead;
 use crate::solve::SolveFlags;
 use crate::{Error, Result};
+use bela_simplify::prelude::SimplifyFloatingContext;
 
 /// A series recurrence index must be an actual integer, not an unknown
 /// symbolic exponent silently replaced by zero.
@@ -821,6 +822,23 @@ pub fn regular_solution(
         serdict1 = frobenius(c, &t1, &m1, &p0, &q0, p, q, x0, x, &c0, None)?;
         let t2 = sub(c, &sub(c, &int(c, terms), &m2_), &c.one());
         let diffm = sub(c, &m1, &m2_);
+        if let Some(crate::Number::Float(gap)) = diffm.as_number()
+            && (gap.value() - gap.value().round()).abs() < 1e-9
+        {
+            // Whether there is a logarithm needs the exact numbers.
+            let exact = PowerSeriesRegular {
+                p: exact_floats(c, p)?,
+                q: exact_floats(c, q)?,
+                ..m.clone()
+            };
+            let Some(solution) = regular_solution(c, eq_, func, &exact)? else {
+                return Ok(None);
+            };
+            let body = rhs(&solution);
+            let tail = c.get_o(&body).unwrap_or_else(|| c.zero());
+            let body = c.nfloat(&c.remove_o(&body), 15)?;
+            return Ok(Some(eq(c, func, &a2(c, &body, &tail))?));
+        }
         serdict2 = if crate::assume::facts(&diffm).integer() != Some(true) {
             frobenius(c, &t2, &m2_, &p0, &q0, p, q, x0, x, &c1, None)?
         } else {
@@ -846,6 +864,19 @@ pub fn regular_solution(
     let col = collect(c, &a2(c, &fs1, &fs2), &[c0, c1], None)?;
     let o = c.order(&powi(c, &xx0, terms), Some(&[(x.clone(), x0.clone())]))?;
     Ok(Some(eq(c, func, &a2(c, &col, &o))?))
+}
+
+/// The Taylor coefficients, for a rational function by a division, not by the
+/// derivatives of the quotient, which grow with the order.
+fn quotient_taylor(c: &Context, e: &Expr, x: &Expr, point: &Expr, n: usize) -> Result<Vec<Expr>> {
+    let special = |e: &Expr| matches!(e.node(), Node::Func(..)) || is_float_lit(e);
+    if free(c, e).iter().all(|s| s == x)
+        && !has_where(e, special)
+        && let Some(found) = analytic_quotient_coefficients(c, e, x, point, n)?
+    {
+        return Ok(found);
+    }
+    taylor_coefficients(c, e, x, point, n)
 }
 
 /// `_frobenius(n, m, p0, q0, p, q, x0, x, c, check)`: the coefficients
@@ -875,8 +906,8 @@ fn frobenius(
     }
     let n = nf.max(0) as usize;
     let d = dummy(c, "d");
-    let ps = taylor_coefficients(c, p, x, x0, n + 1)?;
-    let qs = taylor_coefficients(c, q, x, x0, n + 1)?;
+    let ps = quotient_taylor(c, p, x, x0, n + 1)?;
+    let qs = quotient_taylor(c, q, x, x0, n + 1)?;
     if ps.iter().chain(&qs).any(has_infinity) {
         return Ok(None);
     }

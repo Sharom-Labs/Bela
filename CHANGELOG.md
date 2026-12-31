@@ -27,6 +27,9 @@ that you already have is affected.
   `x0` other than zero, some with an internal `r(3)`, and at zero for coefficients
   such as `exp(x)`, or with `n=3`. The remainder at `x0` is now
   `O((x - x0)**n, (x, x0))`, and initial conditions at `x0` are met.
+- `dsolve` with the hint `2nd_power_series_regular` ignored initial conditions that
+  the series can't meet, such as those at another point, and gave a general
+  solution. It refuses them now; without a hint, it tries its other methods.
 - `dsolve` called both constants of a solution with a `Piecewise` `C1`, as in those of
   `y'' = c*(y'**2 + 1)**(3/2)`, and lost solutions by that.
 
@@ -55,6 +58,8 @@ that you already have is affected.
   the second order, such as `x**2*(4 - 2*x)*y'' - x*(4 - x)*y' + (3 - x)*y = 0`.
 - `dsolve` refused initial conditions that leave two values for a constant, when
   both give the same solution.
+- `dsolve` failed with `TypeError` for some equations with floating-point numbers,
+  such as `x**2*y'' + 2*x**2*y' + (x - 0.75)*y = 0`.
 - Ctrl-C ends a long call within about a second in many places that didn't react
   to it, some for minutes: `fu`, `trigsimp`, `simplify`, `det`, `inv`,
   `resultant`, `gcd`, `collect`, and `expand` of a high power.

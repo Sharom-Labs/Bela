@@ -189,3 +189,29 @@ def test_power_series_meets_its_initial_conditions(point):
     assert solution.free_symbols == {x}
     assert solution.subs(x, point) == 2
     assert solution.diff(x).subs(x, point) == 3
+
+
+@pytest.mark.parametrize("number", [0.75, 0.25])
+def test_regular_series_with_floating_point_numbers(number):
+    """Equation 11136 of the collection has 3/4: the exponents differ by 2."""
+    equation = x**2 * f(x).diff(x, 2) + 2 * x**2 * df + (x - number) * f(x)
+    exact = equation.subs(number, Rational(number))
+    solution = dsolve(equation, f(x), hint="2nd_power_series_regular").rhs
+    rest = exact.subs(f(x), solution.removeO()).doit()
+    values = {Symbol("C1"): 2, Symbol("C2"): 3}
+    small, smaller = (
+        abs(rest.subs(values).subs(x, Rational(1, k)).evalf(30)) for k in (10, 20)
+    )
+    # The rest is of the order of x**5 or less.
+    assert smaller < small / 2**4.5
+
+
+def test_regular_series_refuses_conditions_that_it_cannot_meet():
+    equation = x * f(x).diff(x, 2) + df + x * f(x)
+    data = {f(1): 1, df.subs(x, 1): 0}
+    with pytest.raises(NotImplementedError):
+        dsolve(equation, f(x), hint="2nd_power_series_regular", ics=data)
+    solution = dsolve(equation, f(x), ics=data).rhs
+    assert solution.free_symbols == {x}
+    assert abs(solution.subs(x, 1).evalf() - 1) < 1e-10
+    assert abs(solution.diff(x).subs(x, 1).evalf()) < 1e-10
