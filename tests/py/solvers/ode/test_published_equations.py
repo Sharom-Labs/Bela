@@ -76,3 +76,18 @@ def test_branches_of_lambertw_that_do_not_solve_the_equation():
     assert found
     for solution in found:
         assert_solved(equation, solution, 1)
+
+
+@pytest.mark.parametrize(
+    "equation",
+    [
+        (f(x) - x * df) * (df - 1) - df,
+        (3 * x + 5) * df**2 - (x + 3 * f(x)) * df + f(x),
+    ],
+)
+def test_clairaut_equation_with_a_pole(equation):
+    solutions = dsolve(equation)
+    assert len(solutions) == 3
+    assert_solved(equation, solutions[0], 1)
+    for envelope in solutions[1:]:
+        assert_solved(equation, envelope, 0)

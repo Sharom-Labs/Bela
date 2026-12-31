@@ -32,6 +32,8 @@ that you already have is affected.
 
 ### Fixed
 
+- `dsolve` failed with an internal error for some equations of Clairaut, such as
+  `(y - x*y')*(y' - 1) = y'`.
 - Ctrl-C ends a long call within about a second in many places that didn't react
   to it, some for minutes: `fu`, `trigsimp`, `simplify`, `det`, `inv`,
   `resultant`, `gcd`, `collect`, and `expand` of a high power.
