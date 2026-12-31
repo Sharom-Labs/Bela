@@ -154,3 +154,38 @@ def test_power_series_with_parameters(q, r, terms):
     assert solution.free_symbols == {x, a, b, Symbol("C1"), Symbol("C2")}
     rest = equation.subs(f(x), solution.removeO()).doit().expand()
     assert all(rest.coeff(x, k) == 0 for k in range(terms - 2))
+
+
+@pytest.mark.parametrize("terms", [3, 6, 9])
+@pytest.mark.parametrize("point", [0, 1, -2, Rational(1, 2)])
+@pytest.mark.parametrize(
+    "p, q, r",
+    [
+        (1, 0, -x),
+        (1, 2 * x, 1),
+        (x + 3, x**2, 1 - x),
+        (1, x, exp(x)),
+        (1, sin(x), x),
+        (a, x, b),
+    ],
+)
+def test_power_series_at_a_point(p, q, r, point, terms):
+    equation = p * f(x).diff(x, 2) + q * df + r * f(x)
+    hint = "2nd_power_series_ordinary"
+    solution = dsolve(equation, f(x), hint=hint, x0=point, n=terms).rhs
+    assert solution.getO() == Order((x - point) ** terms, (x, point))
+    assert solution.free_symbols == equation.free_symbols | {Symbol("C1"), Symbol("C2")}
+    rest = equation.subs(f(x), solution.removeO()).doit()
+    for k in range(terms - 2):
+        assert rest.diff(x, k).subs(x, point).expand() == 0
+
+
+@pytest.mark.parametrize("point", [0, 1])
+def test_power_series_meets_its_initial_conditions(point):
+    equation = f(x).diff(x, 2) + x * df + exp(x) * f(x)
+    data = {f(point): 2, df.subs(x, point): 3}
+    hint = "2nd_power_series_ordinary"
+    solution = dsolve(equation, f(x), hint=hint, x0=point, ics=data).rhs.removeO()
+    assert solution.free_symbols == {x}
+    assert solution.subs(x, point) == 2
+    assert solution.diff(x).subs(x, point) == 3

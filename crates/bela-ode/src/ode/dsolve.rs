@@ -2156,52 +2156,6 @@ fn inconsistent_singular_anchor(
     Ok(false)
 }
 
-/// The pinned explicit ordinary hint skips both supplied anchor constraints.
-/// Adopt the native constrained recurrence only on the reviewed analytic
-/// chart. Default-hint dispatch is deliberately not part of this adoption.
-fn reviewed_explicit_ordinary_data(
-    c: &Context,
-    f: &Expr,
-    m: &PowerSeriesOrdinary,
-    ics: &[(Expr, Expr)],
-) -> Result<bool> {
-    if !m.x0.is_zero() || !matches!(m.terms, 6 | 8) || ics.len() != 2 {
-        return Ok(false);
-    }
-    let x = &f.args()[0];
-    let point = &m.x0;
-    let anchor = subs(c, f, x, point)?;
-    let slope = diff(c, f, x)?;
-    let mut seen_value = false;
-    let mut seen_slope = false;
-    for (key, target) in ics {
-        if !is_rational_lit(target) {
-            return Ok(false);
-        }
-        if *key == anchor {
-            seen_value = true;
-        } else if is_kind(key, Compound::Subs) {
-            let args = key.args();
-            if args[0] == slope
-                && args[1].args() == std::slice::from_ref(x)
-                && args[2].args() == std::slice::from_ref(point)
-            {
-                seen_slope = true;
-            }
-        }
-    }
-    if !seen_value || !seen_slope {
-        return Ok(false);
-    }
-    for coefficient in [&m.a3, &m.b3, &m.c3] {
-        if !series::analytic_coefficient(c, coefficient, x, point, &[])? {
-            return Ok(false);
-        }
-    }
-    let leading = subs(c, &m.a3, x, point)?;
-    Ok(is_rational_lit(&leading) && !leading.is_zero())
-}
-
 /// A value and first derivative of the same function at one exact anchor.
 fn ordinary_ivp_data(
     c: &Context,
@@ -2299,21 +2253,6 @@ fn default_ordinary_ivp(
     if !linear.rhs.is_zero() {
         return Ok(None);
     }
-    let x = &f.args()[0];
-    // The independently reviewed option-sensitive operator has two pinned
-    // outcomes outside the adopted default-depth IVP chart.
-    if p.is_one() && r.is_one() && q == x {
-        if !anchor.is_zero() && opts.x0.as_ref() == Some(&anchor) {
-            return value_err("Couldn't solve for initial conditions");
-        }
-        if anchor.is_zero() && m.x0.is_zero() && m.terms == 1 {
-            let six = PowerSeriesOrdinary {
-                terms: 6,
-                ..m.clone()
-            };
-            return bind_zero_centred_legacy(c, original, f, &six, &seeds);
-        }
-    }
     if m.terms != 6 || opts.x0.as_ref().is_some_and(|point| !point.is_zero()) {
         return Ok(None);
     }
@@ -2343,12 +2282,7 @@ fn default_ordinary_ivp(
     Ok(Some(corrected))
 }
 
-fn require_supported_series_data(
-    m: &HintMatch,
-    func: &Expr,
-    ics: &[(Expr, Expr)],
-    bind_ordinary: bool,
-) -> Result<()> {
+fn require_supported_series_data(m: &HintMatch, func: &Expr, ics: &[(Expr, Expr)]) -> Result<()> {
     if ics.is_empty() {
         return Ok(());
     }
@@ -2360,12 +2294,9 @@ fn require_supported_series_data(
         {
             not_impl("First-order series only supports one function value as initial conditions")
         }
-        // The legacy ordinary producer ignores the data. The constrained
-        // producer can only bind derivatives known at the series centre.
+        // A series knows its derivatives at its centre only.
         HintMatch::SeriesOrdinary(series)
-            if !bind_ordinary
-                || series.terms == 0
-                || !jet_data_at_centre(func, &series.x0, series.terms, ics) =>
+            if series.terms == 0 || !jet_data_at_centre(func, &series.x0, series.terms, ics) =>
         {
             not_impl("Ordinary series cannot enforce these initial conditions")
         }
@@ -2643,7 +2574,6 @@ fn dsolve_impl(
         {
             return Ok(DsolveOut::Sols(vec![jet]));
         }
-        require_supported_series_data(&m, &func, &opts.ics, !sympy)?;
         // A special function at the anchor may have a limit only, so the
         // condition goes to the linear equation, not to the general solution.
         if !opts.ics.is_empty()
@@ -2655,17 +2585,19 @@ fn dsolve_impl(
         {
             return Ok(DsolveOut::Sols(vec![solution]));
         }
-        let s = helper_simplify(
-            c,
-            &cl.eq,
-            &func,
-            cl.order,
-            &h,
-            &m,
-            simplify_flag,
-            &opts.ics,
-            sympy,
-        );
+        let s = require_supported_series_data(&m, &func, &opts.ics).and_then(|()| {
+            helper_simplify(
+                c,
+                &cl.eq,
+                &func,
+                cl.order,
+                &h,
+                &m,
+                simplify_flag,
+                &opts.ics,
+                sympy,
+            )
+        });
         let s = match s {
             Ok(s) => {
                 if let HintMatch::SeriesRegular(_) = &m
@@ -2817,17 +2749,7 @@ fn dsolve_impl(
     {
         return Ok(DsolveOut::Sols(vec![result]));
     }
-    let adopt_explicit_ivp = if sympy
-        && simplify_flag
-        && hint == "2nd_power_series_ordinary"
-        && let HintMatch::SeriesOrdinary(series) = &m
-    {
-        reviewed_explicit_ordinary_data(c, &func, series, &opts.ics)?
-    } else {
-        false
-    };
-    let legacy_ordinary = sympy && !adopt_explicit_ivp;
-    require_supported_series_data(&m, &func, &opts.ics, !legacy_ordinary)?;
+    require_supported_series_data(&m, &func, &opts.ics)?;
     let s = helper_simplify(
         c,
         &cl.eq,
@@ -2837,7 +2759,7 @@ fn dsolve_impl(
         &m,
         simplify_flag,
         &opts.ics,
-        legacy_ordinary,
+        sympy,
     )?;
     Ok(DsolveOut::Sols(s))
 }
@@ -3768,38 +3690,15 @@ fn simplified_solutions(
     {
         return Ok(vec![potential]);
     }
-    let sols = if let HintMatch::SeriesOrdinary(series) = m
-        && sympy
-        // The reviewed ordinary-series doctest promises the complete
-        // order-six harmonic jet at zero. The legacy recurrence drops its
-        // odd fifth-degree coefficient. Keep the adoption narrowly scoped
-        // and use the individually guarded correction below for other jets.
-        && !(simplify_flag
-            && ics.is_empty()
-            && series.x0.is_zero()
-            && series.terms == 6
-            && series.a3.is_one()
-            && series.b3.is_zero()
-            && series.c3.is_one())
-    {
-        vec![
-            if (simplify_flag && ics.is_empty()) || series::has_parameters(c, func, series) {
-                series::reviewed_ordinary_solution(c, eq, func, order, series)?
-            } else {
-                series::ordinary_solution_legacy(c, eq, func, order, series)?
-            },
-        ]
-    } else {
-        hint_solution(
-            c,
-            eq,
-            func,
-            order,
-            m,
-            simplify_flag,
-            hint.ends_with("_Integral"),
-        )?
-    };
+    let sols = hint_solution(
+        c,
+        eq,
+        func,
+        order,
+        m,
+        simplify_flag,
+        hint.ends_with("_Integral"),
+    )?;
     if principal
         && ics.is_empty()
         && let [raw] = sols.as_slice()
@@ -3829,7 +3728,7 @@ fn simplified_solutions(
     // collapse its remainder. Use the already-normalized local series.
     let shifted_jet = match m {
         HintMatch::Series1(m) => !m.f0.is_zero(),
-        HintMatch::SeriesOrdinary(m) => !sympy && !m.x0.is_zero(),
+        HintMatch::SeriesOrdinary(m) => !m.x0.is_zero(),
         HintMatch::SeriesRegular(m) => !m.x0.is_zero(),
         _ => false,
     };
@@ -3951,7 +3850,7 @@ fn simplified_solutions(
         restore_translated_square_root(c, eq, func, &mut rv)?;
     }
     let jet = match m {
-        HintMatch::SeriesOrdinary(m) if !sympy => Some((&m.x0, m.terms, false)),
+        HintMatch::SeriesOrdinary(m) => Some((&m.x0, m.terms, false)),
         HintMatch::SeriesRegular(m) => Some((&m.x0, m.terms, true)),
         _ => None,
     };

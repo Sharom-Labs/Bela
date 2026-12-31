@@ -23,6 +23,10 @@ that you already have is affected.
 - The power series of `dsolve` had wrong coefficients for some linear equations with
   parameters: `b*c*x**2/4` in place of `b*c*x**3/6` for
   `y'' = (a*x**2 + b*c*x)*y`.
+- The hint `2nd_power_series_ordinary` of `dsolve` gave wrong series at a point
+  `x0` other than zero, some with an internal `r(3)`, and at zero for coefficients
+  such as `exp(x)`, or with `n=3`. The remainder at `x0` is now
+  `O((x - x0)**n, (x, x0))`, and initial conditions at `x0` are met.
 - `dsolve` called both constants of a solution with a `Piecewise` `C1`, as in those of
   `y'' = c*(y'**2 + 1)**(3/2)`, and lost solutions by that.
 
