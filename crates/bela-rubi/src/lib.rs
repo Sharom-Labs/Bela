@@ -693,7 +693,7 @@ impl Rubi {
         let lit = |t: &Term| self.literal(c, t);
         let pat = compile(&integrand, &mut vars, None, c, &lit)?;
         let (rhs, cond) = split_condition(&t.args()[1]);
-        let rhs = conditional::generic(rhs, xname);
+        let rhs = conditional::generic(rhs, xname, cond.as_ref());
         validate_power_bindings(&integrand, &rhs, cond.as_ref())?;
         validate_trig_trinomial_bindings(&integrand, &rhs, cond.as_ref())?;
         validate_reciprocal_trig_branches(&integrand, &rhs, cond.as_ref())?;
