@@ -54,6 +54,7 @@ and leave existing names and legacy anchors unchanged.
 - <a id="complex-improper-integrals-can-hide-slower-divergence"></a>[Complex improper integrals can hide slower divergence](known-differences/complex-improper-integrals-can-hide-slower-divergence.md)
 - <a id="complex-splitting-points-cannot-order-real-improper-bounds"></a>[Complex splitting points cannot order real improper bounds](known-differences/complex-splitting-points-cannot-order-real-improper-bounds.md)
 - <a id="concave-polygon-enclosure-can-miss-boundary-crossings"></a>[Concave polygon enclosure can miss boundary crossings](known-differences/concave-polygon-enclosure-can-miss-boundary-crossings.md)
+- <a id="conditions-at-a-single-point-are-lost"></a>[Simplified conditions lose single points](known-differences/conditions-at-a-single-point-are-lost.md)
 - <a id="confluent-hyperexpand-loses-the-common-complex-branch"></a>[Confluent hypergeometric expansions lose a common complex branch](known-differences/confluent-hyperexpand-loses-the-common-complex-branch.md)
 - <a id="conjugates-move-into-functions-on-their-branch-cuts"></a>[Conjugates move into functions on their branch cuts](known-differences/conjugates-move-into-functions-on-their-branch-cuts.md)
 - <a id="constructors-apply-generic-parameter-values-at-special-parameters"></a>[Constructors apply generic-parameter values at special parameters](known-differences/constructors-apply-generic-parameter-values-at-special-parameters.md)

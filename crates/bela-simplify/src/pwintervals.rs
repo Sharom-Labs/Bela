@@ -16,7 +16,7 @@ use crate::hash::ExprMap;
 use crate::order::{ordered, sympy_args};
 use crate::per_node::PerNode;
 use crate::settings::SimplifyOpts;
-use crate::traverse::post_order;
+use crate::traverse::{has, post_order};
 
 fn kind(e: &Expr) -> Option<Compound> {
     match e.node() {
@@ -377,9 +377,7 @@ impl PwintervalsContext for crate::Context {
         let Some(iv) = self.piecewise_intervals(&pairs, &x, true)? else {
             return Ok(expr.clone());
         };
-        if iv.is_empty() {
-            return Ok(self.boolean(false));
-        }
+        let points = self.isolated_points(expr, &x)?;
         let mut args = vec![];
         let le = |a: &Expr, b: &Expr| self.py_rel(Compound::LessThan, a, b);
         let lt = |a: &Expr, b: &Expr| self.py_rel(Compound::StrictLessThan, a, b);
@@ -419,7 +417,15 @@ impl PwintervalsContext for crate::Context {
             };
             args.push(c);
         }
-        self.and_or(false, args)
+        // `x**2 <= 0` holds at a point that no interval has.
+        let mut found = self.and_or(false, args)?;
+        for p in points {
+            if self.subs_is_true(expr, &x, &p)? && !self.subs_is_true(&found, &x, &p)? {
+                let point = self.relational(Compound::Equality, &x, &p)?;
+                found = self.and_or(false, vec![found, point])?;
+            }
+        }
+        Ok(found)
     }
     fn pw_simplify_intervals(
         &self,
@@ -429,6 +435,12 @@ impl PwintervalsContext for crate::Context {
         let Some(abe) = self.piecewise_intervals(pairs, x, true)? else {
             return Ok(None);
         };
+        for (_, c) in pairs {
+            // The intervals have no place for the value at a single point.
+            if !self.isolated_points(c, x)?.is_empty() {
+                return Ok(None);
+            }
+        }
         let include = |c: &Expr, a: &Expr| -> Result<bool> {
             match self.subs(c, x, a) {
                 Ok(r) => {
@@ -587,6 +599,9 @@ pub(crate) trait PwintervalsContextInternal {
     ) -> Result<(Expr, bool)>;
     /// `_solve_relational(r)` of `_intervals`: `None` when it fails.
     fn pw_solve_relational(&self, r: &Expr, sym: &Expr) -> Result<Option<Expr>>;
+    /// The points that the inequalities of `cond` have as solutions next to, or
+    /// instead of, intervals.
+    fn isolated_points(&self, cond: &Expr, x: &Expr) -> Result<Vec<Expr>>;
     /// `c.subs(x, a) == True`.
     fn subs_is_true(&self, c: &Expr, x: &Expr, a: &Expr) -> Result<bool>;
     /// `make_exclusive(*pwargs)` of `piecewise_exclusive`.
@@ -681,6 +696,32 @@ impl PwintervalsContextInternal for crate::Context {
             return Ok(Some(self.boolean(true)));
         }
         Ok(Some(rv))
+    }
+    fn isolated_points(&self, cond: &Expr, x: &Expr) -> Result<Vec<Expr>> {
+        let mut points = vec![];
+        for r in post_order(std::slice::from_ref(cond)) {
+            let inequality = lts_gts(&r).is_some();
+            let bound = r.args().contains(x) && r.args().iter().any(|a| !has(a, x));
+            if !inequality || bound || !has(&r, x) {
+                continue;
+            }
+            let solution = match self.solve_inequality_(&r, x, false) {
+                Err(Error::NotImplemented(_)) => continue,
+                solution => solution?,
+            };
+            for e in post_order(std::slice::from_ref(&solution)) {
+                if kind(&e) != Some(Compound::Equality) {
+                    continue;
+                }
+                let sides = e.args();
+                let point = if sides[0] == *x { &sides[1] } else { &sides[0] };
+                if !points.contains(point) {
+                    points.push(point.clone());
+                }
+            }
+        }
+        ordered(&mut points);
+        Ok(points)
     }
     fn subs_is_true(&self, c: &Expr, x: &Expr, a: &Expr) -> Result<bool> {
         let r = self.subs(c, x, a)?;

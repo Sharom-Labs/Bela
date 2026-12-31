@@ -15,6 +15,9 @@ These are in every version from 0.1.0 to 0.1.5, and in SymPy too.
   gave `{x: 2, y: 2}`, and gives `[]` now. With a condition made of several, such as
   `solve([x**2 - 4, (x > 1) | (x < -3)], x)`, it found nothing. `reduce_inequalities`
   of a single `Or` or `And` was `False`.
+- **`simplify`** of conditions lost those that hold at a single point:
+  `(r**2 <= 0) & (r < 1)` gave `False`, and gives `Eq(r, 0)` now. A `Piecewise`
+  with such a condition lost its value at that point.
 
 ### New
 
