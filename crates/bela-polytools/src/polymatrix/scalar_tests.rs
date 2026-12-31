@@ -19,21 +19,23 @@ fn scalar_extension_unifies_full_polynomial_matrix_ring() {
     ));
 }
 
-/// A scalar that can't be converted for want of work is an error at once, not
-/// tried again in the same domain for ever.
+/// Once the work is used up, a division in the domain fails and the scalar
+/// can't be converted. It must not be tried again in the same domain for ever.
 #[test]
 fn scaling_ends_once_the_work_is_used_up() {
     crate::test_support::install_subsystems();
     let c = Context::new();
     let (x, y) = (c.symbol("x"), c.symbol("y"));
+    let scalar = c.div_(&x, &c.add_(vec![x.clone(), c.one()]));
+    let (field, _) = c.construct_domain(std::slice::from_ref(&scalar)).unwrap();
     let a = c
         .pm_from_exprs(1, 1, &[c.one()], std::slice::from_ref(&y))
         .unwrap();
-    let scalar = c.pow_(&c.add_(vec![x, y, c.one()]), &c.integer(3));
+    let a = c.pm_to_ring(&a, &[y], &field).unwrap();
+    assert!(c.pm_scale(&a, &scalar).is_ok());
     let (scaled, used) = bela_par::work::limited(1, || {
         bela_par::work::charge(1);
         c.pm_scale(&a, &scalar)
     });
     assert!(scaled.is_err() && used.is_none());
-    crate::build::take_deferred_error();
 }
