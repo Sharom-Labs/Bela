@@ -64,6 +64,7 @@ and leave existing names and legacy anchors unchanged.
 - <a id="coordinatesymbols-symbol-cache-overwrites-its-coordinate-system"></a>[CoordinateSymbol's Symbol cache overwrites its coordinate system](known-differences/coordinatesymbols-symbol-cache-overwrites-its-coordinate-system.md)
 - <a id="count-roots-rejects-a-complex-point"></a>[`count_roots` rejects a complex point](known-differences/count-roots-rejects-a-complex-point.md)
 - <a id="covariant-derivatives-depend-on-temporary-function-cache-state"></a>[Covariant derivatives depend on temporary-function cache state](known-differences/covariant-derivatives-depend-on-temporary-function-cache-state.md)
+- <a id="cse-names-noncommutative-parts-with-commutative-symbols"></a>[`cse` names noncommutative parts with commutative symbols](known-differences/cse-names-noncommutative-parts-with-commutative-symbols.md)
 - <a id="decompose-misses-nonmonic-integer-components"></a>[`decompose` misses nonmonic integer components](known-differences/decompose-misses-nonmonic-integer-components.md)
 - <a id="definite-fractional-powers-can-use-one-branch-across-zero"></a>[Definite fractional powers can use one branch across zero](known-differences/definite-fractional-powers-can-use-one-branch-across-zero.md)
 - <a id="definite-integrals-are-undefined-at-single-parameter-values"></a>[Definite integrals are undefined at single parameter values](known-differences/definite-integrals-are-undefined-at-single-parameter-values.md)

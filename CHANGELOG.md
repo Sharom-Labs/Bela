@@ -24,6 +24,8 @@ These are in every version from 0.1.0 to 0.1.5, and in SymPy too.
   another: `Abs(Abs(x) - 1) - 5` had none, and has `{-6, 6}`.
 - **`factor`, `factor_nc`, `separatevars`, and `combsimp`** lost terms with
   noncommutative symbols: `A*B - B*A + 1/A` gave `1/A`.
+- **`cse`** gave commutative symbols to noncommutative parts, so that putting them
+  back changed the order of the factors.
 
 ### New
 
