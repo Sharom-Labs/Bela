@@ -341,23 +341,28 @@ impl FactorNcContext for crate::Context {
         new_mid = self.subs_pairs(&new_mid, &m2.reps)?;
         new_mid = self.subs_pairs(&new_mid, &unrep1)?;
         let gl = |x: Expr| self.mul_(vec![g.clone(), l.clone(), x, r.clone()]);
+        // The factors are those for commuting symbols: `A*B - B*A` is 0 there.
+        let pem = Hints {
+            deep: true,
+            power_base: false,
+            power_exp: true,
+            mul: true,
+            log: false,
+            multinomial: true,
+            basic: false,
+            complex: false,
+            trig: false,
+            force: false,
+            factor: false,
+        };
+        let target = || self.expand_with(&self.div_(&expr, &c), &pem);
         if let Node::Pow(_) = new_mid.node() {
-            return Ok(self.keep_coeff(&c, &gl(new_mid)));
+            let power = gl(new_mid.clone());
+            if self.expand_with(&power, &pem) == target() {
+                return Ok(self.keep_coeff(&c, &power));
+            }
         }
         if let Node::Mul(_) = new_mid.node() {
-            let pem = Hints {
-                deep: true,
-                power_base: false,
-                power_exp: true,
-                mul: true,
-                log: false,
-                multinomial: true,
-                basic: false,
-                complex: false,
-                trig: false,
-                force: false,
-                factor: false,
-            };
             let mut cfac = vec![];
             let mut ncfac = vec![];
             for f in sympy_args(&new_mid) {
@@ -385,7 +390,7 @@ impl FactorNcContext for crate::Context {
                 ));
             }
             let pre_mid = self.mul_(vec![g.clone(), self.mul_(cfac), l.clone()]);
-            let target = self.expand_with(&self.div_(&expr, &c), &pem);
+            let target = target();
             let mut found = None;
             permutations(ncfac.len(), &mut |perm| {
                 let s: Vec<Expr> = perm.iter().map(|&i| ncfac[i].clone()).collect();

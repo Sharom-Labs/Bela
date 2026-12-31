@@ -20,6 +20,7 @@ from relational_display import assert_relational_display
 NC_ADOPTIONS = {
     **load_adoptions("nc_derivative_adoptions.json"),
     **load_adoptions("nc_matrix_adoptions.json"),
+    **load_adoptions("nc_simplification_adoptions.json"),
 }
 
 

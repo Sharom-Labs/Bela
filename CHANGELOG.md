@@ -22,6 +22,8 @@ These are in every version from 0.1.0 to 0.1.5, and in SymPy too.
   `(x**2*exp(sqrt(2)))**y` gave `2**(y/2)`.
 - **`solveset`** over the real numbers lost solutions with an absolute value inside
   another: `Abs(Abs(x) - 1) - 5` had none, and has `{-6, 6}`.
+- **`factor`, `factor_nc`, `separatevars`, and `combsimp`** lost terms with
+  noncommutative symbols: `A*B - B*A + 1/A` gave `1/A`.
 
 ### New
 

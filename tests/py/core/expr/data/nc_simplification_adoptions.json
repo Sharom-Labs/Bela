@@ -1,0 +1,8 @@
+{
+  "factor(A**2 + 2*A*B + B**2)": {
+    "input": "factor(A**2 + 2*A*B + B**2)",
+    "old": "Pow(Add(Symbol('A', commutative=False), Symbol('B', commutative=False)), Integer(2)) | (A + B)**2",
+    "expected": "Add(Mul(Integer(2), Symbol('A', commutative=False), Symbol('B', commutative=False)), Pow(Symbol('A', commutative=False), Integer(2)), Pow(Symbol('B', commutative=False), Integer(2))) | 2*A*B + A**2 + B**2",
+    "why": "A*B isn't B*A, so this is not (A + B)**2."
+  }
+}

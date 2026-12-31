@@ -106,6 +106,7 @@ and leave existing names and legacy anchors unchanged.
 - <a id="even-roots-of-powers-lose-the-local-branch-in-series"></a>[Even roots of powers can lose their local branch in series](known-differences/even-roots-of-powers-lose-the-local-branch-in-series.md)
 - <a id="expint-positive-ray-series-adds-a-cut-term"></a>[`expint` series on the positive ray adds a cut term](known-differences/expint-positive-ray-series-adds-a-cut-term.md)
 - <a id="extended-real-products-and-sums-can-be-nan"></a>[`is_extended_real` is true for products and sums that can be `nan`](known-differences/extended-real-products-and-sums-can-be-nan.md)
+- <a id="factor-loses-noncommutative-terms"></a>[`factor` loses noncommutative terms](known-differences/factor-loses-noncommutative-terms.md)
 - <a id="factorial-gamma-ratios-discard-infinite-polynomial-specializations"></a>[Factorial gamma ratios discard infinite polynomial specializations](known-differences/factorial-gamma-ratios-discard-infinite-polynomial-specializations.md)
 - <a id="facts-concluded-from-the-converse-of-a-rule"></a>[Assumption facts are concluded from the converse of a rule](known-differences/facts-concluded-from-the-converse-of-a-rule.md)
 - <a id="falling-factorial-limit-drops-real-order-oscillations"></a>[Falling-factorial limits drop real-order oscillations](known-differences/falling-factorial-limit-drops-real-order-oscillations.md)
