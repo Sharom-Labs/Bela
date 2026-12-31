@@ -7,7 +7,7 @@ use crate::decimals::KEPT;
 use crate::integral::exceptional;
 use crate::integration::{is_density, set_density};
 use crate::rule_based::special_cases::NESTED;
-use crate::rule_based::{COMPARED, SUSPENDED, verify};
+use crate::rule_based::{COMPARED, SUSPENDED, WITHOUT_OTHERS, verify};
 
 /// Register the integration subsystem with the kernel: `Integral.doit`
 /// (`bela_core::integration::doit`) and the memos `clear_cache` empties.
@@ -33,6 +33,7 @@ struct Methods {
     keeps_floats: bool,
     rules_suspended: bool,
     only_compared: bool,
+    without_others: bool,
     range: Option<[crate::expr::Expr; 3]>,
     special_cases: usize,
     single_values_suspended: bool,
@@ -45,6 +46,7 @@ impl Methods {
             keeps_floats: KEPT.get(),
             rules_suspended: SUSPENDED.get(),
             only_compared: COMPARED.get(),
+            without_others: WITHOUT_OTHERS.get(),
             range: verify::range(),
             special_cases: NESTED.get(),
             single_values_suspended: exceptional::SUSPENDED.get(),
@@ -56,6 +58,7 @@ impl Methods {
         KEPT.set(self.keeps_floats);
         SUSPENDED.set(self.rules_suspended);
         COMPARED.set(self.only_compared);
+        WITHOUT_OTHERS.set(self.without_others);
         verify::set_range(self.range.clone());
         NESTED.set(self.special_cases);
         exceptional::SUSPENDED.set(self.single_values_suspended);
@@ -87,6 +90,7 @@ mod tests {
         KEPT.set(true);
         SUSPENDED.set(true);
         COMPARED.set(true);
+        WITHOUT_OTHERS.set(true);
         NESTED.set(2);
         set_density(true);
         let methods = Methods::current();
@@ -94,15 +98,16 @@ mod tests {
             scope.spawn(|| {
                 let guard = methods.install();
                 assert!(KEPT.get() && SUSPENDED.get() && NESTED.get() == 2);
-                assert!(COMPARED.get() && is_density());
+                assert!(COMPARED.get() && WITHOUT_OTHERS.get() && is_density());
                 drop(guard);
                 assert!(!KEPT.get() && !SUSPENDED.get() && NESTED.get() == 0);
-                assert!(!COMPARED.get() && !is_density());
+                assert!(!COMPARED.get() && !WITHOUT_OTHERS.get() && !is_density());
             });
         });
         KEPT.set(false);
         SUSPENDED.set(false);
         COMPARED.set(false);
+        WITHOUT_OTHERS.set(false);
         NESTED.set(0);
         set_density(false);
     }

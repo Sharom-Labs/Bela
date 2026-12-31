@@ -20,3 +20,19 @@ pub(crate) fn install_subsystems() {
     bela_vector::install();
     bela_parsing::sympy::install();
 }
+
+/// `RootSum(polynomial, Lambda(t, term))`, which the parser can't build here.
+pub(crate) fn root_sum(
+    c: &crate::expr::Context,
+    polynomial: &str,
+    term: &str,
+) -> crate::expr::Expr {
+    use bela_polytools::prelude::*;
+    install_subsystems();
+    let parse = |s: &str| bela_parsing::sympy::parse_expr(c, s).unwrap();
+    let t = c.symbol("t");
+    let polynomial = c
+        .poly_new(&parse(polynomial), std::slice::from_ref(&t), None)
+        .unwrap();
+    c.rootsum_raw(&polynomial, &c.lambda1(&t, &parse(term)).unwrap())
+}
