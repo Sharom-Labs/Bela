@@ -32,6 +32,10 @@ that you already have is affected.
 
 ### Fixed
 
+- `N` of an elliptic integral has digits in more cases where the amplitude is
+  exactly on a branch cut, such as in antiderivatives with square roots. It gave
+  `0.e+0`, which says that no digit is known. `integrate` finds more answers with
+  elliptic integrals for the same reason.
 - Ctrl-C ends a long call within about a second in many places that didn't react
   to it, some for minutes: `fu`, `trigsimp`, `simplify`, `det`, `inv`,
   `resultant`, `gcd`, `collect`, and `expand` of a high power.
