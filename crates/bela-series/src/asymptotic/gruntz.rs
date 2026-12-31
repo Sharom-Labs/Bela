@@ -750,6 +750,17 @@ impl AsymptoticGruntzContextInternal for crate::Context {
             return Ok(self.zero());
         }
         if !has(e, x) {
+            if let Some(sign) = parameter_signs::sign_of(self, e) {
+                return Ok(self.int(sign));
+            }
+            // A number that is 0 without being written so, such as
+            // `1 - log(sqrt(2)**(2/log(2)))`.
+            if crate::assume::is_number(e)
+                && !has_func(e, Func::ExpPolar)
+                && self.vanishes(e)? == Some(true)
+            {
+                return Ok(self.zero());
+            }
             let e = self.logcombine(e, false);
             return self.func_r(Func::Sign, vec![e]);
         }
@@ -840,7 +851,14 @@ impl AsymptoticGruntzContextInternal for crate::Context {
             if self.pattern_match(&c0, &pat, false)?.is_some() {
                 return self.mul_r(vec![c0, self.oo()]);
             }
-            let s = self.gz_sign(&c0, &x)?;
+            let s = if has(&c0, &x) {
+                self.gz_sign(&c0, &x)?
+            } else {
+                match parameter_signs::sign_of_coefficient(self, &c0)? {
+                    s if matches!(s.node(), Node::Func(Func::Sign, _)) => self.gz_sign(&c0, &x)?,
+                    s => s,
+                }
+            };
             if s.is_zero() {
                 return Err(value_err("Leading term should not be 0"));
             }
@@ -849,6 +867,11 @@ impl AsymptoticGruntzContextInternal for crate::Context {
         if sig.is_zero() {
             let c0 = if c0 == old { self.cancel_(&c0)? } else { c0 };
             return self.limitinf(&c0, &x);
+        }
+        if matches!(sig.node(), Node::Func(Func::Sign, a)
+            if has_symbol(&a[0]) && facts(&a[0]).real() == Some(true))
+        {
+            return Err(parameter_signs::undecided_result(&sig));
         }
         Err(value_err(format!("{sig} could not be evaluated")))
     }
@@ -1005,6 +1028,7 @@ impl AsymptoticGruntzContextInternal for crate::Context {
         let (f, back) = self.gz_constant_pows_as_exp(&f, x, &w)?;
         let lt = match self.asymptotic_leadterm(&f, &w, Some(&logw), &self.one()) {
             Ok(lt) => lt,
+            Err(err) if parameter_signs::is_undecided(&err) => return Err(err),
             Err(err) if matches!(exc(&err), Exc::NotImpl | Exc::Pole | Exc::Value) => {
                 let n0 = self.one();
                 let mut series = self.asymptotic_order(&self.one(), None)?;
@@ -1038,6 +1062,7 @@ impl AsymptoticGruntzContextInternal for crate::Context {
                 let series = self.remove_o(&self.expand_r(&series)?);
                 match self.asymptotic_leadterm(&series, &w, Some(&logw), &self.one()) {
                     Ok(lt) => lt,
+                    Err(err) if parameter_signs::is_undecided(&err) => return Err(err),
                     Err(err) if matches!(exc(&err), Exc::NotImpl | Exc::Pole | Exc::Value) => {
                         let mut lt = self.asymptotic_as_coeff_exponent(&f, &w)?;
                         if has(&lt.0, &w) {
@@ -1203,7 +1228,7 @@ impl AsymptoticGruntzContextInternal for crate::Context {
                 .iter()
                 .any(crate::calculus::accumbounds::is_accum);
             if !sig.is_one() && sig != self.int(-1) && !accum {
-                return Err(not_impl(format!("Result depends on the sign of {sig}")));
+                return Err(parameter_signs::undecided_result(&sig));
             }
         }
         let g = sorted.last().expect("nonempty").0.clone();

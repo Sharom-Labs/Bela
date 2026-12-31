@@ -383,32 +383,10 @@ impl AsymptoticLimitsContext for crate::Context {
     }
     fn asymptotic_limit_doit(&self, l: &Expr, deep: bool) -> Result<Expr> {
         bela_core::interrupt::check()?;
+        let inner = super::is_nested();
         let a = l.args();
-        let Some(z) = super::auxiliary::representative(&[&a[0], &a[2]], &a[1]) else {
-            return self.limit_doit_checked(l, deep);
-        };
-        let renamed = self.xreplace1(l, &a[1], &z);
-        let e = renamed.args()[0].clone();
-        let deep_key = deep.then(|| self.one());
-        let key = [
-            Some(e),
-            Some(z.clone()),
-            Some(a[2].clone()),
-            Some(a[3].clone()),
-        ];
-        let key = key.into_iter().chain([deep_key]).collect();
-        let value = super::cache::memo((30, key), || {
-            let value = self.limit_doit_checked(&renamed, deep)?;
-            Ok(super::cache::Val::Expr(value))
-        })?;
-        match value {
-            // Unevaluated in part, with the variable of another depth.
-            super::cache::Val::Expr(value) if z != a[1] && has(&value, &z) => {
-                self.limit_doit_checked(l, deep)
-            }
-            super::cache::Val::Expr(value) => Ok(value),
-            _ => unreachable!("a limit"),
-        }
+        self.limit_doit_known(l, deep)
+            .or_else(|error| parameter_signs::by_cases(self, l, deep, inner, error))
     }
     fn asymptotic_limit_pow_heuristics(
         &self,
@@ -547,6 +525,9 @@ pub trait AsymptoticLimitsContextInternal {
     fn limit_doit_(&self, l: &Expr, deep: bool) -> Result<Expr>;
     /// [`Self::limit_doit_`] without an auxiliary variable in the answer.
     fn limit_doit_checked(&self, l: &Expr, deep: bool) -> Result<Expr>;
+    /// `Limit.doit(deep=deep)` for limits that no parameter's sign decides,
+    /// remembered.
+    fn limit_doit_known(&self, l: &Expr, deep: bool) -> Result<Expr>;
     /// The same, where the rules can give `nan` for an undecided limit.
     fn limit_value(&self, l: &Expr, deep: bool) -> Result<Expr>;
     /// `set_signs` of `Limit.doit`: `Abs`, `sign` and `arg` of an argument
@@ -600,6 +581,34 @@ fn oscillates(e: &Expr, z: &Expr) -> bool {
 }
 
 impl AsymptoticLimitsContextInternal for crate::Context {
+    fn limit_doit_known(&self, l: &Expr, deep: bool) -> Result<Expr> {
+        let a = l.args();
+        let Some(z) = super::auxiliary::representative(&[&a[0], &a[2]], &a[1]) else {
+            return self.limit_doit_checked(l, deep);
+        };
+        let renamed = self.xreplace1(l, &a[1], &z);
+        let e = renamed.args()[0].clone();
+        let deep_key = deep.then(|| self.one());
+        let key = [
+            Some(e),
+            Some(z.clone()),
+            Some(a[2].clone()),
+            Some(a[3].clone()),
+        ];
+        let key = key.into_iter().chain([deep_key]).collect();
+        let value = super::cache::memo((30, key), || {
+            let value = self.limit_doit_checked(&renamed, deep)?;
+            Ok(super::cache::Val::Expr(value))
+        })?;
+        match value {
+            // Unevaluated in part, with the variable of another depth.
+            super::cache::Val::Expr(value) if z != a[1] && has(&value, &z) => {
+                self.limit_doit_checked(l, deep)
+            }
+            super::cache::Val::Expr(value) => Ok(value),
+            _ => unreachable!("a limit"),
+        }
+    }
     fn limit_doit_checked(&self, l: &Expr, deep: bool) -> Result<Expr> {
         let a = l.args();
         let oscillating = a[2] == self.oo() && oscillates(&a[0], &a[1]);
@@ -1407,7 +1416,7 @@ impl AsymptoticLimitsContextInternal for crate::Context {
                         Some(n) => int_trunc(n) % 2 != 0,
                         None => return Err(type_err("int() of a symbolic exponent")),
                     };
-                    let sg = self.func_r(Func::Sign, vec![coeff])?;
+                    let sg = parameter_signs::sign_of_coefficient(self, &coeff)?;
                     if cdir.is_one() || !odd {
                         return self.mul_r(vec![self.oo(), sg]);
                     } else if cdir == self.int(-1) {
@@ -1496,7 +1505,7 @@ impl AsymptoticLimitsContextInternal for crate::Context {
                     } else if ex == self.zero() {
                         return Ok(coeff);
                     } else if negative(&ex) == Some(true) {
-                        let sg = self.func_r(Func::Sign, vec![coeff])?;
+                        let sg = parameter_signs::sign_of_coefficient(self, &coeff)?;
                         if cdir.is_one() {
                             return self.mul_r(vec![self.oo(), sg]);
                         } else if cdir == self.int(-1) {
@@ -1507,7 +1516,7 @@ impl AsymptoticLimitsContextInternal for crate::Context {
                             return Ok(self.zoo());
                         }
                     } else {
-                        return Err(not_impl(format!("Not sure of sign of {ex}")));
+                        return Err(parameter_signs::undecided(&ex));
                     }
                 }
             }

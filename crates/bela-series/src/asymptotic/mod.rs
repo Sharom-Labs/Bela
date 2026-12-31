@@ -29,6 +29,7 @@ pub mod lseries;
 pub mod nseries;
 pub mod order;
 mod order_at_zero;
+mod parameter_signs;
 pub mod perturbation;
 
 mod positive_monomials;
@@ -70,6 +71,11 @@ impl Drop for DepthGuard {
     fn drop(&mut self) {
         DEPTH.with(|d| d.set(d.get() - 1));
     }
+}
+
+/// Whether a series or limit is being computed.
+fn is_nested() -> bool {
+    DEPTH.get() > 0
 }
 
 /// Enter one level of recursion, or fail with `RecursionError`.
