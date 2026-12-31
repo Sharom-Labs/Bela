@@ -74,25 +74,77 @@ fn tree_count_direct(e: &Expr, budget: &mut usize) -> Option<f64> {
 #[derive(Default)]
 pub struct NodeCounts(std::collections::HashMap<usize, f64, crate::hash::MixBuildHasher>);
 
+/// The levels that are counted by recursion, which is faster than a list of
+/// what is left to do. WebAssembly's stack can't grow.
+const RECURSIVE_LEVELS: u32 = if cfg!(target_family = "wasm") {
+    128
+} else {
+    8192
+};
+/// So often, the stack gets more room if it needs some.
+const CHECKED_LEVELS: u32 = 128;
+
 impl NodeCounts {
     /// The nodes in the tree of `e`, a Float counting one half.
     pub fn of(&mut self, e: &Expr) -> f64 {
-        if let Some(count) = self.known(e) {
+        match e.node() {
+            Node::Number(Number::Float(_)) => 0.5,
+            _ => self.within(e, e.args(), RECURSIVE_LEVELS - 1),
+        }
+    }
+
+    /// The count of an expression, no Float, with these arguments.
+    fn within(&mut self, e: &Expr, args: &[Expr], levels: u32) -> f64 {
+        if args.is_empty() {
+            return 1.0;
+        }
+        if let Some(&count) = self.0.get(&e.id()) {
             return count;
         }
-        // Each expression with the arguments not looked at yet, and the count
-        // so far.
-        let mut stack = vec![(e, e.args().iter(), 1.0)];
+        if levels.is_multiple_of(CHECKED_LEVELS) {
+            return self.with_room(e, args, levels);
+        }
+        let mut sum = 0.0;
+        for a in args {
+            sum += match a.node() {
+                Node::Number(Number::Float(_)) => 0.5,
+                _ => match a.args() {
+                    [] => 1.0,
+                    args => self.within(a, args, levels - 1),
+                },
+            };
+        }
+        let count = 1.0 + sum;
+        self.0.insert(e.id(), count);
+        count
+    }
+
+    /// [`Self::within`] after a check of the stack. Apart from it, whose frame
+    /// stays small.
+    #[cold]
+    #[inline(never)]
+    fn with_room(&mut self, e: &Expr, args: &[Expr], levels: u32) -> f64 {
+        match levels {
+            0 => self.deep(e),
+            _ => crate::recursion::with_stack(|| self.within(e, args, levels - 1)),
+        }
+    }
+
+    /// The count of an expression that has arguments, however deep it is.
+    fn deep(&mut self, e: &Expr) -> f64 {
+        // Each expression with the arguments not looked at yet, and the sum
+        // of the others' counts.
+        let mut stack = vec![(e, e.args().iter(), 0.0)];
         loop {
-            let (e, rest, count) = stack.last_mut().expect("the root is last");
+            let (e, rest, sum) = stack.last_mut().expect("the root is last");
             if let Some(a) = rest.next() {
                 match self.known(a) {
-                    Some(n) => *count += n,
-                    None => stack.push((a, a.args().iter(), 1.0)),
+                    Some(n) => *sum += n,
+                    None => stack.push((a, a.args().iter(), 0.0)),
                 }
                 continue;
             }
-            let count = *count;
+            let count = 1.0 + *sum;
             self.0.insert(e.id(), count);
             stack.pop();
             match stack.last_mut() {
@@ -104,11 +156,16 @@ impl NodeCounts {
 
     /// The count of an atom, or of what was counted before.
     fn known(&self, e: &Expr) -> Option<f64> {
-        match e.node() {
-            Node::Number(Number::Float(_)) => Some(0.5),
-            _ if e.args().is_empty() => Some(1.0),
-            _ => self.0.get(&e.id()).copied(),
-        }
+        atom_count(e).or_else(|| self.0.get(&e.id()).copied())
+    }
+}
+
+/// The count of an expression without arguments.
+#[inline]
+fn atom_count(e: &Expr) -> Option<f64> {
+    match e.node() {
+        Node::Number(Number::Float(_)) => Some(0.5),
+        _ => e.args().is_empty().then_some(1.0),
     }
 }
 

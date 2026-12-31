@@ -70,3 +70,16 @@ fn nan_node_counts_retain_the_original_comparator() {
         assert_eq!(actual, expected);
     }
 }
+
+#[test]
+fn a_tree_of_any_depth_is_counted() {
+    use crate::expr::Compound;
+    let c = Context::new();
+    let mut e = c.number(Number::Float(crate::number::Float::new(0.25).unwrap()));
+    for levels in 1..=9000 {
+        e = c.intern(Node::Compound(Compound::Tuple, vec![e].into()));
+        if [200, 9000].contains(&levels) {
+            assert_eq!(node_count(&e), 0.5 + f64::from(levels));
+        }
+    }
+}
