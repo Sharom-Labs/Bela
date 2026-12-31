@@ -59,6 +59,9 @@ that you already have is affected.
   exponential form, whatever was integrated before.
 - `integrate` recognizes a linear argument in any form, such as that of
   `asec((2*x - 3)*(p - 5))`, where it gave a very long answer or none.
+- `integrate` grows its stack where it integrates parts of an integrand, and where
+  it compares a long integrand with its rules. It could crash in a thread with a
+  small stack.
 
 ### Faster
 

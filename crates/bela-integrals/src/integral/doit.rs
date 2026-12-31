@@ -663,7 +663,9 @@ impl IntegralDoitContext for crate::Context {
             return Ok(self.xreplace_one(&value, &back));
         }
         crate::interrupt::stoppable(|| {
-            let value = self.integral_value(e, hints)?;
+            // The methods integrate parts of the integrand in the same way, and
+            // each level takes much stack.
+            let value = crate::recursion::nested(|| self.integral_value(e, hints))??;
             let unbounded = |n: &Expr| {
                 matches!(
                     n.node(),
