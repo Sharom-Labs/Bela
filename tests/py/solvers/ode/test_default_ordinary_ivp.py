@@ -36,9 +36,23 @@ def conditions(y, point, value, slope):
     return {y.subs(x, point): value, y.diff(x).subs(x, point): slope}
 
 
-@pytest.mark.parametrize(
-    "case", [1742, 1788, 2363, 2544, 15181, 18752, 22100, 23308, 23314]
-)
+def assert_closed_form(ode, y, point, value, slope, answer):
+    x = y.args[0]
+    assert not answer.rhs.has(sp.Order, sp.Integral)
+    assert answer.rhs.free_symbols == {x}
+    assert sp.simplify(ode.subs(y, answer.rhs).doit()) == 0
+    assert sp.simplify(answer.rhs.subs(x, point) - value) == 0
+    assert sp.simplify(answer.rhs.diff(x).subs(x, point) - slope) == 0
+
+
+@pytest.mark.parametrize("case", [1742, 1788, 2363, 2544])
+def test_default_ivp_in_closed_form(case):
+    ode, y, point, value, slope = witness(sr, case)
+    answer = sr.dsolve(ode, func=y, ics=conditions(y, point, value, slope))
+    assert_closed_form(*witness(sp, case), sp.sympify(sr.srepr(answer)))
+
+
+@pytest.mark.parametrize("case", [15181, 18752, 22100, 23308, 23314])
 def test_default_ivp_corpus(case):
     ode, y, point, value, slope = witness(sr, case)
     answer = sr.dsolve(ode, func=y, ics=conditions(y, point, value, slope))
@@ -58,12 +72,12 @@ def reviewed(m, point, **opts):
     return m.dsolve(ode, y, ics=conditions(y, point, value, slope), **opts)
 
 
-def test_reviewed_explicit_shift_preserves_pinned_error():
-    with pytest.raises(ValueError, match="Couldn't solve for initial conditions"):
-        reviewed(sp, 1, x0=1)
-    with pytest.raises(ValueError, match="Couldn't solve for initial conditions"):
-        reviewed(sr, 1, x0=1)
-
-
-def test_reviewed_default_n_one_preserves_pinned_output():
-    assert sr.srepr(reviewed(sr, 0, n=1)) == sp.srepr(reviewed(sp, 0, n=1))
+@pytest.mark.parametrize("point, options", [(1, {"x0": 1}), (0, {"n": 1})])
+def test_options_of_a_series_leave_a_closed_form(point, options):
+    """The options are for the series methods only."""
+    x = sp.Symbol("x")
+    y = sp.Function("y")(x)
+    ode = y.diff(x, 2) + x * y.diff(x) + y
+    value, slope = (1, 2) if point else (2, 3)
+    answer = sp.sympify(sr.srepr(reviewed(sr, point, **options)))
+    assert_closed_form(ode, y, point, value, slope, answer)

@@ -12,11 +12,16 @@ def test_native_linear_normal(k):
     y = sympy_bela.Function("y")(x)
     # y = exp(x**2)*u transforms this to u'' + k*u = x.
     ode = (
-        y.diff(x, 2) - 4 * x * y.diff(x) + (4 * x**2 - 2 + k) * y - x * sympy_bela.exp(x**2)
+        y.diff(x, 2)
+        - 4 * x * y.diff(x)
+        + (4 * x**2 - 2 + k) * y
+        - x * sympy_bela.exp(x**2)
     )
     native = dsolve_native
     result = native(ode, y)
-    ode_ref, result_ref = [sympy.sympify(sympy_bela.srepr(expr)) for expr in (ode, result)]
+    ode_ref, result_ref = [
+        sympy.sympify(sympy_bela.srepr(expr)) for expr in (ode, result)
+    ]
     assert sympy.checkodesol(ode_ref, result_ref) == (True, 0)
     assert len(result_ref.free_symbols - {sympy.Symbol("x")}) == 2
 
@@ -57,7 +62,9 @@ def test_native_monic_constant_original_residual(forcing):
         ode = y.diff(x, 2) - y - 4 * sympy_bela.exp(-x) / (1 - sympy_bela.exp(-2 * x))
     native = dsolve_native
     result = native(ode, y)
-    ode_ref, result_ref = [sympy.sympify(sympy_bela.srepr(expr)) for expr in (ode, result)]
+    ode_ref, result_ref = [
+        sympy.sympify(sympy_bela.srepr(expr)) for expr in (ode, result)
+    ]
     assert sympy.checkodesol(ode_ref, result_ref) == (True, 0)
     assert len(result_ref.free_symbols - {sympy.Symbol("x")}) == 2
 
@@ -96,7 +103,9 @@ def test_power_chart_polynomial_forcing():
     y = sympy_bela.Function("y")(x)
     ode = x * y.diff(x, 2) - y.diff(x) - 4 * x**3 * y - 8 * x**5
     native = dsolve_native
-    ref, result = [sympy.sympify(sympy_bela.srepr(expr)) for expr in (ode, native(ode, y))]
+    ref, result = [
+        sympy.sympify(sympy_bela.srepr(expr)) for expr in (ode, native(ode, y))
+    ]
     assert sympy.checkodesol(ref, result) == (True, 0)
     assert len(result.free_symbols - {sympy.Symbol("x")}) == 2
 
@@ -104,7 +113,6 @@ def test_power_chart_polynomial_forcing():
 @pytest.mark.parametrize("shifted_basis", [False, True])
 def test_anchored_reduction_checks_original_equation_and_initial_data(shifted_basis):
     from just.benchmarks.cas_suite.ode_syntax import Constructor
-    from just.benchmarks.cas_suite.ode_verify import explicit_quadrature_residual
 
     x = sympy_bela.Symbol("x")
     f = sympy_bela.Function("f")
@@ -126,13 +134,15 @@ def test_anchored_reduction_checks_original_equation_and_initial_data(shifted_ba
         )
         initial_slope = 2
     native = dsolve_native
-    answer = native(ode, y, ics={f(0): 1, sympy_bela.Subs(y.diff(x), x, 0): initial_slope})
+    answer = native(
+        ode, y, ics={f(0): 1, sympy_bela.Subs(y.diff(x), x, 0): initial_slope}
+    )
     constructor = Constructor(sympy)
     residual, branch, func = (
         constructor.candidate(sympy_bela.srepr(e)) for e in (ode, answer, y)
     )
     t = func.args[0]
-    assert explicit_quadrature_residual(residual, branch, func, sympy)
+    assert sympy.simplify(residual.subs(func, branch.rhs).doit()) == 0
     assert branch.rhs.subs(t, 0).doit() == 1
     assert branch.rhs.diff(t).subs(t, 0).doit() == initial_slope
 
@@ -250,7 +260,6 @@ def test_native_elementary_linear_symmetry_basis(coordinate):
 
 def test_native_shifted_euler_reduction_preserves_ivp():
     from just.benchmarks.cas_suite.ode_syntax import Constructor
-    from just.benchmarks.cas_suite.ode_verify import explicit_quadrature_residual
 
     x = sympy_bela.Symbol("x")
     y = sympy_bela.Function("y")(x)
@@ -261,7 +270,7 @@ def test_native_shifted_euler_reduction_preserves_ivp():
     c = Constructor(sympy)
     ref, solution, func = (c.candidate(sympy_bela.srepr(e)) for e in (ode, answer, y))
     t = func.args[0]
-    assert explicit_quadrature_residual(ref, solution, func, sympy)
+    assert sympy.simplify(ref.subs(func, solution.rhs).doit()) == 0
     assert solution.rhs.subs(t, 0).doit() == 3
     assert solution.rhs.diff(t).subs(t, 0).doit() == -6
 

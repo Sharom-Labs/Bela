@@ -1589,6 +1589,13 @@ TEST_EDITS = {
                 "C1*(x**4/24 - x**2/2 + 1)/sqrt(x)",
                 "C1*(-x**6/720 + x**4/24 - x**2/2 + 1)/sqrt(x)",
             ),
+            # ode-closed-forms-instead-of-series.md
+            (
+                "            C2*x**2*(-x**3/60 + x**2/20 + x/2 + 1) + O(x**6))\n"
+                + "    assert dsolve(eq) == sol",
+                "            C2*x**2*(-x**3/60 + x**2/20 + x/2 + 1) + O(x**6))\n"
+                + "    assert dsolve(eq, hint='2nd_power_series_regular') == sol",
+            ),
         ],
         "test_classify_ode": [
             (
@@ -1651,7 +1658,7 @@ TEST_EDITS = {
             ),
             (
                 "assert classify_ode(eq) == ('factorable', '2nd_power_series_ordinary',)",
-                "assert classify_ode(eq) == ('2nd_power_series_ordinary',)",
+                "assert classify_ode(eq) == ('2nd_linear_kovacic', '2nd_power_series_ordinary',)",
             ),
             # ode-series-omit-required-coefficients.md: both ordinary jets
             # need their degree-five term to eliminate a cubic residual.
@@ -1659,7 +1666,7 @@ TEST_EDITS = {
                 "sol = Eq(f(x), C2*(x**4/8 - x**2/2 + 1) + C1*x*(-x**2/3 + 1) + O(x**6))\n"
                 + "    assert dsolve(eq) == sol",
                 "sol = Eq(f(x), C1*(1 - x**2/2 + x**4/8) + C2*(x - x**3/3 + x**5/15) + O(x**6))\n"
-                + "    assert dsolve(eq).expand() == sol.expand()",
+                + "    assert dsolve(eq, hint='2nd_power_series_ordinary').expand() == sol.expand()",
             ),
             (
                 "sol = Eq(f(x), C2*(-x**4/24 + x**3/6 + 1)\n"

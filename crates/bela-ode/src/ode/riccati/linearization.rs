@@ -560,26 +560,27 @@ pub fn solve(
     Ok(Some(eq(c, func, &answer)?))
 }
 
-fn numeric(c: &Context, e: &Expr, at: &[(Expr, Expr)]) -> Option<num_complex::Complex64> {
+pub(in crate::ode) fn numeric(
+    c: &Context,
+    e: &Expr,
+    at: &[(Expr, Expr)],
+) -> Option<num_complex::Complex64> {
     let e = xreplace(e, at).ok()?;
     let z = crate::numeric::complex_value_evalf_bounded(c, &e, 64);
     let failed = crate::build::take_pending_error().is_some();
     z.filter(|z| !failed && z.re.is_finite() && z.im.is_finite())
 }
 
-/// Whether the answer satisfies the equation at every point where it has a
-/// value, and at one at least.
-fn confirmed(
+/// Values for the symbols of `of` but `x`, as their assumptions allow.
+pub(in crate::ode) fn sample_values<'a>(
     c: &Context,
     x: &Expr,
-    [b0, b1, b2]: &[Expr; 3],
-    answer: &Expr,
-    mut at: Vec<(Expr, Expr)>,
-) -> Result<bool> {
-    let slope = diff(c, answer, x)?;
-    let mut others: Vec<Expr> = free(c, answer)
+    of: impl IntoIterator<Item = &'a Expr>,
+    at: &mut Vec<(Expr, Expr)>,
+) {
+    let mut others: Vec<Expr> = of
         .into_iter()
-        .chain([b0, b1, b2].into_iter().flat_map(|b| free(c, b)))
+        .flat_map(|e| free(c, e))
         .filter(|s| s != x && !at.iter().any(|(k, _)| k == s))
         .collect();
     crate::order::ordered(&mut others);
@@ -595,6 +596,19 @@ fn confirmed(
         let negative = known.negative() == Some(true) || known.nonpositive() == Some(true);
         at.push((s.clone(), if negative { neg(c, &value) } else { value }));
     }
+}
+
+/// Whether the answer satisfies the equation at every point where it has a
+/// value, and at one at least.
+fn confirmed(
+    c: &Context,
+    x: &Expr,
+    [b0, b1, b2]: &[Expr; 3],
+    answer: &Expr,
+    mut at: Vec<(Expr, Expr)>,
+) -> Result<bool> {
+    let slope = diff(c, answer, x)?;
+    sample_values(c, x, [answer, b0, b1, b2], &mut at);
     let mut good = 0;
     for point in [(3, 10), (7, 5), (-4, 5)] {
         let mut there = at.clone();

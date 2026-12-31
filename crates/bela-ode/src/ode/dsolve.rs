@@ -168,6 +168,10 @@ pub fn classify_ode(
     };
     for h in user_map {
         bela_core::interrupt::check_work()?;
+        // It solves the equation to match, so only where nothing else does.
+        if h == Hint::SecondLinearKovacic && !out.hints.is_empty() {
+            continue;
+        }
         if let Some(m) = try_match(&prob, h)? {
             if let Matched::Unsplit(normalized) = &m
                 && user_hint != "factorable"
@@ -2690,6 +2694,13 @@ fn dsolve_impl(
                     return Ok(DsolveOut::Sols(vec![solution]));
                 }
                 bela_core::interrupt::check_work()?;
+                if cl.order == 2
+                    && h != KOVACIC
+                    && let Some(found) = by_kovacic(c, &eq, &func, simplify_flag, opts)
+                {
+                    return Ok(found);
+                }
+                bela_core::interrupt::check_work()?;
                 return power_series(c, &eq, &func, cl.order, &h, opts).ok_or(error);
             }
         };
@@ -3617,6 +3628,26 @@ fn jet_data_at_centre(func: &Expr, point: &Expr, terms: usize, ics: &[(Expr, Exp
             false
         }
     })
+}
+
+const KOVACIC: &str = "2nd_linear_kovacic";
+
+/// The solution by Kovacic's algorithm of a linear equation that the method
+/// of the default hint matches but doesn't solve.
+fn by_kovacic(
+    c: &Context,
+    eq: &Expr,
+    func: &Expr,
+    simplify_flag: bool,
+    opts: &OdeOpts,
+) -> Option<DsolveOut> {
+    let opts = OdeOpts {
+        hint: KOVACIC.into(),
+        ..opts.clone()
+    };
+    let found = dsolve(c, eq, Some(func), simplify_flag, &opts);
+    let failed = crate::build::take_pending_error().is_some();
+    found.ok().filter(|_| !failed)
 }
 
 /// The power series of a first-order equation that the method `failed` leaves

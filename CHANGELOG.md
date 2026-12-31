@@ -23,6 +23,13 @@ that you already have is affected.
 
 ### New
 
+- **`dsolve`** decides for linear equations of the second order with rational
+  coefficients whether they have solutions in closed form, by Kovacic's algorithm,
+  and gives them: for `y'' - 2*x*y' + 8*y = 0`, where it had a power series only,
+  and for many equations that it refused. The same goes for Riccati equations
+  through their linear equation. It needs no option. The method has the hint
+  `2nd_linear_kovacic`, and the series are still there with
+  `hint="2nd_power_series_ordinary"` and `hint="2nd_power_series_regular"`.
 - **`integrate_many`, `solve_many`, `simplify_many`, `limit_many`,
   `summation_many`, `dsolve_many`, `diff_many`, `expand_many`, `factor_many`, and
   `series_many`** in `sympy_bela` take a list of independent calls and return the
