@@ -12,7 +12,7 @@ use crate::prelude::*;
 #[allow(unused_imports)]
 use bela_polytools::prelude::*;
 
-use crate::error::{Error, Result};
+use crate::error::Result;
 use crate::expr::{Compound, Expr, Func, Node};
 
 use super::rules::{Kind, Rule};
@@ -76,35 +76,13 @@ impl ManualStepsContext for crate::Context {
     fn integral_steps(&self, integrand: &Expr, x: &Expr) -> Result<Rule> {
         self.check_all([integrand, x])?;
         let key = self.manual_cache_key(integrand, x)?;
-        if self.integral_cache_enter(&key) {
-            // Stop this attempt, because it leads around in a loop
-            return Ok(Rule::new(integrand, x, Kind::DontKnow));
-        }
-        let Some(step) = self.search_step() else {
-            self.integral_cache_leave(&key);
+        let Some(_step) = self.search_step(key) else {
             return Ok(Rule::new(integrand, x, Kind::DontKnow));
         };
-        let steps = self.integral_steps_inner(integrand, x);
-        drop(step);
-        match steps {
-            Ok(r) => {
-                self.integral_cache_leave(&key);
-                Ok(r)
-            }
-            Err(e) => {
-                // SymPy leaves the key behind when a rule raises. Errors
-                // bela raises where SymPy wouldn't don't.
-                if matches!(e, Error::Unsupported(_)) {
-                    self.integral_cache_leave(&key);
-                }
-                Err(e)
-            }
-        }
+        self.integral_steps_inner(integrand, x)
     }
     fn manualintegrate(&self, f: &Expr, var: &Expr) -> Result<Expr> {
         let result = self.manual_eval(&self.integral_steps(f, var)?)?;
-        // Clear the cache of u-parts
-        self.parts_u_clear();
         // If we got Piecewise with two parts, put generic first
         if let Node::Func(Func::Piecewise, args) = result.node()
             && args.len() == 2

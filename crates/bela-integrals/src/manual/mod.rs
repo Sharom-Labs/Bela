@@ -52,8 +52,7 @@ struct Caches {
     dummy: Option<Expr>,
     integral: Vec<Expr>,
     parts_u: ExprMap<i64>,
-    /// Nested and total calls of `integral_steps` for the outermost integral.
-    search_depth: u32,
+    /// Total calls of `integral_steps` for the outermost integral.
     search_steps: u32,
 }
 
@@ -63,13 +62,19 @@ struct Caches {
 /// need the most take about 500.
 const MAX_STEPS: u32 = 1000;
 
-/// A step of the search in progress. Leaving it also when unwinding keeps the count of
-/// one integral out of the next.
+/// A step of the search in progress. The cycle key must be removed even
+/// when a trial errors or unwinds. The integration-by-parts counts belong
+/// to the same outer search, not to whichever integral runs next.
 pub(crate) struct SearchStep;
 
 impl Drop for SearchStep {
     fn drop(&mut self) {
-        CACHES.with_borrow_mut(|c| c.search_depth -= 1);
+        CACHES.with_borrow_mut(|c| {
+            c.integral.pop();
+            if c.integral.is_empty() {
+                c.parts_u.clear();
+            }
+        });
     }
 }
 
@@ -85,18 +90,13 @@ pub(crate) trait ManualContextInternal {
     fn manual_cache_dummy(&self) -> Result<Expr>;
     /// `integrand.xreplace({symbol: _cache_dummy})`.
     fn manual_cache_key(&self, e: &Expr, x: &Expr) -> Result<Expr>;
-    /// Whether `key` is in `_integral_cache`; if not, add it.
-    fn integral_cache_enter(&self, key: &Expr) -> bool;
-    fn integral_cache_leave(&self, key: &Expr);
     /// `_parts_u_cache[key]`.
     fn parts_u_count(&self, key: &Expr) -> i64;
     /// `_parts_u_cache[key] += 1`.
     fn parts_u_bump(&self, key: &Expr);
-    /// `_parts_u_cache.clear()`.
-    fn parts_u_clear(&self);
-    /// Count a step of the search, which lasts as long as the result is held. `None` once
-    /// the outermost integral has used up [`MAX_STEPS`].
-    fn search_step(&self) -> Option<SearchStep>;
+    /// Enter a step until its guard drops. Reject cycles and searches that
+    /// have used up [`MAX_STEPS`].
+    fn search_step(&self, key: Expr) -> Option<SearchStep>;
 }
 
 impl ManualContextInternal for crate::Context {
@@ -107,30 +107,12 @@ impl ManualContextInternal for crate::Context {
             return Ok(d);
         }
         let d = self.dummy(Some("z"), &[], None)?;
-        CACHES.with_borrow_mut(|c| {
-            *c = Caches {
-                dummy: Some(d.clone()),
-                ..Default::default()
-            }
-        });
+        CACHES.with_borrow_mut(|c| c.dummy = Some(d.clone()));
         Ok(d)
     }
     fn manual_cache_key(&self, e: &Expr, x: &Expr) -> Result<Expr> {
         let z = self.manual_cache_dummy()?;
         self.mxreplace(e, &[(x.clone(), z)])
-    }
-    fn integral_cache_enter(&self, key: &Expr) -> bool {
-        CACHES.with_borrow_mut(|c| {
-            if c.integral.contains(key) {
-                true
-            } else {
-                c.integral.push(key.clone());
-                false
-            }
-        })
-    }
-    fn integral_cache_leave(&self, key: &Expr) {
-        CACHES.with_borrow_mut(|c| c.integral.retain(|k| k != key));
     }
     fn parts_u_count(&self, key: &Expr) -> i64 {
         CACHES.with_borrow(|c| c.parts_u.get(key).copied().unwrap_or(0))
@@ -138,20 +120,20 @@ impl ManualContextInternal for crate::Context {
     fn parts_u_bump(&self, key: &Expr) {
         CACHES.with_borrow_mut(|c| *c.parts_u.entry(key.clone()).or_insert(0) += 1);
     }
-    fn search_step(&self) -> Option<SearchStep> {
+    fn search_step(&self, key: Expr) -> Option<SearchStep> {
         CACHES.with_borrow_mut(|c| {
-            if c.search_depth == 0 {
+            if c.integral.contains(&key) {
+                return None;
+            }
+            if c.integral.is_empty() {
                 c.search_steps = 0;
             }
             c.search_steps += 1;
             if c.search_steps > MAX_STEPS {
                 return None;
             }
-            c.search_depth += 1;
+            c.integral.push(key);
             Some(SearchStep)
         })
-    }
-    fn parts_u_clear(&self) {
-        CACHES.with_borrow_mut(|c| c.parts_u.clear());
     }
 }
