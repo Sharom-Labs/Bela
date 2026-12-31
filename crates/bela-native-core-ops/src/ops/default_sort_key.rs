@@ -49,6 +49,10 @@ fn atom(c: &Ctx<'_>, key: &Key) -> Value {
         Key::Float(f) => Value::Float(*f),
         Key::Str(s) => Value::str(s.as_ref()),
         Key::Num(n) => Value::Expr(n.expr(c.core)),
+        Key::DummyIndex(i) => match i.to_i64() {
+            Some(i) => Value::int(i),
+            None => Value::Expr(c.core.number(bela_core::Number::Integer((**i).clone()))),
+        },
         Key::Tuple(_) => unreachable!("not an atom"),
     }
 }

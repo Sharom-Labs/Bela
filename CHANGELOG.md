@@ -14,6 +14,8 @@ that you already have is affected.
 - `copy`, `deepcopy`, and `pickle` of an object of your own subclass of
   `FiniteSet`, `Interval`, or `Set` keep its class. They gave an object of the
   class of bela, or failed.
+- Some derivatives, such as that of `besselj(g(x), x**2 + 1)`, had their terms or
+  signs in a different order from one process to the next.
 
 ### Faster
 
