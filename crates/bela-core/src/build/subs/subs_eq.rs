@@ -17,21 +17,17 @@ impl Context {
     /// The key two `Subs` with the arguments `args` (`expr`, the variables
     /// and the point) are equal by: `Tuple(_expr, *ordered(pairs))`, from
     /// SymPy's `Subs.__new__` (`obj._expr`) and `_hashable_content`, and the
-    /// points at which the expression is taken. By the names alone, `f(x, y)` at
+    /// points whose names are in `_expr`. By the names alone, `f(x, y)` at
     /// `x = 0, y = 1` would be equal to `f(x, _1)` at `x = 0`, which the first
-    /// gives inside another key. A variable that the expression only binds itself
-    /// has a point that doesn't matter.
+    /// gives inside another key.
     pub(crate) fn subs_eq_key(&self, args: &[Expr]) -> Expr {
-        let (mut key, _) = self.subs_named(args);
-        let (expr, vars, point) = (&args[0], args[1].args(), args[2].args());
-        let free = self.free_symbols(expr);
-        let mut points: Vec<Expr> = vec![];
-        for (v, p) in vars.iter().zip(point) {
-            let bound = matches!(v.node(), Node::Symbol(_)) && !free.contains(v);
-            if !bound && !points.contains(p) {
-                points.push(p.clone());
-            }
-        }
+        let (mut key, points) = self.subs_named(args);
+        let free = self.free_symbols(&key[0]);
+        let mut points: Vec<Expr> = points
+            .into_iter()
+            .filter(|(_, name)| free.contains(name))
+            .map(|(p, _)| p)
+            .collect();
         points.sort_by_key(Expr::structural_hash);
         key.push(self.tuple_(points));
         self.tuple_(key)
@@ -40,7 +36,8 @@ impl Context {
     /// What orders two `Subs`, as in SymPy: their key without the small points.
     pub(crate) fn subs_order_key(&self, args: &[Expr]) -> Expr {
         let (mut key, points) = self.subs_named(args);
-        let mut large: Vec<Expr> = points.into_iter().filter(|p| !small(p)).collect();
+        let points = points.into_iter().map(|(p, _)| p);
+        let mut large: Vec<Expr> = points.filter(|p| !small(p)).collect();
         if !large.is_empty() {
             large.sort_by_key(Expr::structural_hash);
             key.push(self.tuple_(large));
@@ -48,8 +45,8 @@ impl Context {
         self.tuple_(key)
     }
 
-    /// `(_expr, *ordered(pairs))`, and the distinct points.
-    fn subs_named(&self, args: &[Expr]) -> (Vec<Expr>, Vec<Expr>) {
+    /// `(_expr, *ordered(pairs))`, and the distinct points with their names.
+    fn subs_named(&self, args: &[Expr]) -> (Vec<Expr>, Vec<(Expr, Expr)>) {
         let (expr, vars, point) = (&args[0], args[1].args(), args[2].args());
         // `pts = sorted(set(point), key=default_sort_key)` names each
         // distinct point once.
@@ -97,7 +94,9 @@ impl Context {
         pairs.sort_by_cached_key(crate::order::sort_key);
         let mut key = vec![canonical];
         key.extend(pairs);
-        (key, pts)
+        let symbols = names.iter().map(|n| self.symbol(&format!("{pre}{n}")));
+        let points = symbols.zip(&pts).map(|(n, p)| (p.clone(), n)).collect();
+        (key, points)
     }
 }
 

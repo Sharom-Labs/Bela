@@ -101,7 +101,7 @@ impl NodeCounts {
         if let Some(&count) = self.0.get(&e.id()) {
             return count;
         }
-        if levels.is_multiple_of(CHECKED_LEVELS) {
+        if levels % CHECKED_LEVELS == 0 {
             return self.with_room(e, args, levels);
         }
         let mut sum = 0.0;
