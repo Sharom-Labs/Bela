@@ -30,6 +30,23 @@ def test_a_wrong_answer_of_a_named_hint_is_refused():
         s.pdsolve(TURN, hint=VARIABLE)
 
 
+@pytest.mark.parametrize(
+    "equation",
+    [
+        # The answer was nan for every a but 0.
+        U.diff(x) + (a * y + b * x**k) * U.diff(y),
+        # These raised IndexError.
+        f(x) * U.diff(x) + g(y) * U.diff(y),
+        U.diff(x) + (a * y + b * y**k) * U.diff(y),
+    ],
+)
+def test_a_named_hint_without_an_answer_is_not_implemented(equation):
+    with pytest.raises(NotImplementedError):
+        s.pdsolve(equation, hint=VARIABLE)
+    assert isinstance(s.pdsolve(equation, hint="all")[VARIABLE], NotImplementedError)
+    assert s.pdsolve(equation).lhs == U
+
+
 @pytest.mark.parametrize("hint", ["all", "all_Integral"])
 def test_a_wrong_answer_among_all_is_an_error_entry(hint):
     found = s.pdsolve(TURN, hint=hint)

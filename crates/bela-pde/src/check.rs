@@ -73,7 +73,52 @@ pub fn verdict(c: &Context, problem: &Problem, candidate: &Candidate) -> Result<
             _ => out = Verdict::Unknown,
         }
     }
+    if out == Verdict::Unknown && has_no_value(c, candidate)? {
+        out = Verdict::Fails;
+    }
     Ok(out)
+}
+
+/// Whether numbers for the symbols leave `nan` or `zoo` in the answer, each
+/// time. That is no solution; an answer that only this check cannot evaluate
+/// is another matter.
+fn has_no_value(c: &Context, candidate: &Candidate) -> Result<bool> {
+    let e = match candidate {
+        Candidate::Explicit(e) => e.clone(),
+        Candidate::Implicit(l, r) => sub(c, l, r),
+    };
+    if !has_undefined(&e) {
+        return Ok(false);
+    }
+    let mut symbols: Vec<Expr> = c.free_symbols(&e).into_iter().collect();
+    bela_core::order::ordered(&mut symbols);
+    for k in 0..ENOUGH {
+        let at: Vec<(Expr, Expr)> = symbols
+            .iter()
+            .enumerate()
+            .map(|(i, s)| {
+                let x = COORDINATES[(k * 3 + i * 4) % COORDINATES.len()];
+                let x = value_of(s, if (k >> (i % 2)) & 1 == 1 { -x } else { x });
+                (s.clone(), rat(c, (x * 100.0).round() as i64, 100))
+            })
+            .collect();
+        let Ok(value) = c.subs_dict(&e, &at) else {
+            // A function that does not take such a number.
+            let _ = bela_core::take_pending_error();
+            bela_core::interrupt::check_work()?;
+            return Ok(false);
+        };
+        if !has_undefined(&value) {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
+fn has_undefined(e: &Expr) -> bool {
+    let c = e.context();
+    let (nan, zoo) = (c.nan(), c.zoo());
+    has(e, &nan) || has(e, &zoo)
 }
 
 /// Which concrete functions stand for the arbitrary ones that are not in the
@@ -324,4 +369,28 @@ fn lower_limits(c: &Context, e: &Expr) -> Result<Expr> {
         };
     }
     Ok(body)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Whether `Piecewise((arm, condition), (nan, True))` has no value.
+    fn is_empty(arm: &str, condition: &str) -> bool {
+        bela_engine::install_all();
+        let c = Context::new();
+        let text = format!("Piecewise(({arm}, {condition}), (nan, True))");
+        let e = bela_parsing::sympy::parse_expr(&c, &text)
+            .unwrap_or_else(|_| panic!("cannot read {text}"));
+        has_no_value(&c, &Candidate::Explicit(e)).expect("a decision")
+    }
+
+    #[test]
+    fn nan_counts_where_it_is_the_arm_that_applies() {
+        assert!(is_empty("x*y", "Eq(a, 0)"));
+        assert!(!is_empty("x*y", "Ne(a, 0)"));
+        // The check has no value for these arms, but they are not nan.
+        assert!(!is_empty("totient(x)", "Ne(a, 0)"));
+        assert!(!is_empty("f(x)", "Ne(a, 0)"));
+    }
 }
