@@ -27,6 +27,8 @@ that you already have is affected.
 - The heuristic method of `integrate` and `heurisch` built any number of terms
   before it gave up, for minutes and with gigabytes of memory. It estimates the
   number first now.
+- Multiplying out sums inside `integrate` and other methods with a limit on their
+  work ends before the terms fill the memory.
 - Arithmetic of rational functions with `I` failed for some fractions such as `I/4`,
   which left integrals unevaluated.
 
@@ -37,6 +39,7 @@ that you already have is affected.
   exponentials took more than 5 seconds for that reason.
 - Products of polynomials in several variables with few terms, as in some greatest
   common divisors with `I`.
+- `expand` of large products of sums with functions takes about a fifth less work.
 
 ## 0.1.5 (not released yet)
 

@@ -15,8 +15,9 @@ const GROWTH: usize = 8;
 const MEASURED: usize = 100_000;
 /// The work the other methods may do while the rules already have an answer.
 const OTHER_WORK: u64 = 1_000_000;
-/// The same when that answer may be missing a special case.
-const OTHER_WORK_FOR_CASES: u64 = 4_000_000;
+/// The same when that answer may be missing a special case. The one with all
+/// cases for `1/(x**(3/2)*(a + b*x)**3)` takes 4,018,000.
+const OTHER_WORK_FOR_CASES: u64 = 4_050_000;
 /// The work for the check of their answer, and for the comparison.
 const CHECK: u64 = 1_000_000;
 

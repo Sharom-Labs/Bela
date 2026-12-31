@@ -28,10 +28,10 @@ pub(super) fn monomials(variables: usize, degree: u64) -> Option<usize> {
 }
 
 /// The largest expansion of a numerator ([`terms_within`]) for a linear system.
-/// Each term is an expression of several hundred bytes. Of 473 integrals, the
-/// largest one with a solution had 14,533, another one 51,177, and the next ones
-/// 7 million and more.
-const MOST_TERMS: usize = 200_000;
+/// Each term is an expression of several hundred bytes. The integral of
+/// `1/(a + b*cos(x)**2)` takes 309,000, and those that never end 7 million and
+/// more.
+const MOST_TERMS: usize = 1_000_000;
 
 /// Whether the numerator `e` can be expanded for a linear system.
 pub(super) fn can_expand(e: &Expr) -> bool {
