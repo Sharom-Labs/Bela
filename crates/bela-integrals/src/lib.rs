@@ -27,6 +27,7 @@
 use bela_core::*;
 pub mod prelude;
 
+pub mod batch;
 mod bessel;
 mod collapse;
 mod decimals;

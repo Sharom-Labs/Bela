@@ -28,6 +28,18 @@ pub static INTEGRATE: Op = Op::function(
     Ty::Any,
     integrate,
 );
+pub static INTEGRATE_MANY: Op = Op::function(
+    "integrate_many",
+    "sympy_bela.integrate_many",
+    &[
+        pos("items", Ty::Any),
+        varargs("args", Ty::Any),
+        varkw("kwargs"),
+    ],
+    Ty::Any,
+    integrate_many,
+);
+crate::register_ops! { INTEGRATE_MANY }
 pub static EXPR_INTEGRATE: Op = Op::method(
     "Expr.integrate",
     "sympy.core.expr.Expr.integrate",
@@ -258,6 +270,116 @@ fn integrate(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
         }
     }
     integrate_values(ctx, &a.varargs, flags, kwargs)
+}
+
+// Only prepare plain engine expressions and limits speculatively. All other
+// input, including objects with an Integral construction hook, uses the scalar
+// descriptor at its position in the loop.
+fn batch_request(ctx: &Ctx<'_>, args: &[Value]) -> Option<bela_integrals::batch::IntegralRequest> {
+    let plain = |v: &Value| match v {
+        Value::Expr(e)
+            if ctx.core.owns(e)
+                && matches!(
+                    e.node(),
+                    Node::Number(_)
+                        | Node::Symbol(_)
+                        | Node::Add(_)
+                        | Node::Mul(_)
+                        | Node::Pow(_)
+                        | Node::Func(..)
+                        | Node::Special(_)
+                )
+                && !e.needs_host() =>
+        {
+            Some(e.clone())
+        }
+        Value::Int(i) => Some(ctx.core.integer(i.clone())),
+        _ => None,
+    };
+    let (f, limits) = args.split_first()?;
+    let integrand = plain(f)?;
+    if ctx.host.has_class_member(f, "_eval_Integral").ok()? {
+        return None;
+    }
+    let limit = |values: &[Value]| {
+        let ([Value::Expr(x)] | [Value::Expr(x), _, _]) = values else {
+            return None;
+        };
+        if !matches!(x.node(), Node::Symbol(_)) {
+            return None;
+        }
+        values.iter().map(plain).collect::<Option<Vec<_>>>()
+    };
+    let limits = limits
+        .iter()
+        .map(|v| match v {
+            Value::List(xs) | Value::Tuple(xs) => limit(xs),
+            _ => limit(std::slice::from_ref(v)),
+        })
+        .collect::<Option<_>>()?;
+    Some(bela_integrals::batch::IntegralRequest { integrand, limits })
+}
+
+fn batch_hints(ctx: &Ctx<'_>, kwargs: &[(String, Value)]) -> Option<IntegralHints> {
+    let mut flags = vec![("deep".into(), Value::Bool(false))];
+    for (name, value) in kwargs {
+        match (name.as_str(), value) {
+            ("conds", Value::Str(_))
+            | ("manual" | "heurisch" | "risch" | "meijerg", Value::None | Value::Bool(_)) => {
+                flags.push((name.clone(), value.clone()));
+            }
+            ("bela", Value::Dict(kv)) if kv.is_empty() => (),
+            _ => return None,
+        }
+    }
+    integral_hints(ctx, &flags).ok()
+}
+
+fn integral_value(e: Expr, conds: Conds) -> Value {
+    if conds == Conds::Separate
+        && let Node::Compound(Compound::Tuple, args) = e.node()
+        && args.len() == 2
+    {
+        Value::Tuple(args.iter().cloned().map(Value::Expr).collect())
+    } else {
+        Value::Expr(e)
+    }
+}
+
+fn integrate_many(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
+    bela_native_base::independent_calls::run(
+        ctx,
+        a,
+        &INTEGRATE_MANY,
+        &INTEGRATE,
+        || batch_hints(ctx, &a.varkw),
+        |args| {
+            let request = batch_request(ctx, args)?;
+            (!request.needs_caller()).then_some(request)
+        },
+        |hints, requests| {
+            if !bela_integrals::batch::worth_parallelizing(requests)
+                || !ctx
+                    .host
+                    .global_assumptions()
+                    .is_ok_and(|facts| facts.is_empty())
+            {
+                return Ok(None);
+            }
+            bela_native_base::par::prepare_workers();
+            let c = ctx.core;
+            let values =
+                ctx.detached(|| bela_integrals::batch::try_integrate_many(c, requests, hints))?;
+            Ok(Some(
+                values
+                    .into_iter()
+                    .map(|value| {
+                        value.map(|candidate| candidate.map(|e| integral_value(e, hints.conds)))
+                    })
+                    .collect(),
+            ))
+        },
+    )
 }
 
 /// `Expr.integrate(self, *args, **kwargs)`: `integrate(self, *args,

@@ -250,6 +250,12 @@ pub fn try_map<I: Sync, T: Send + Exprs>(
     let made = DummiesMade::default();
     let r = made.count(|| {
         bela_par::map(items, &opts, |_, e| {
+            // If the pool could not capture a scope, it calls us inline.
+            // Leave that state (including pending channels) to the caller's
+            // real serial path rather than speculatively evaluating here.
+            if !bela_par::in_worker() {
+                return Ok(None);
+            }
             let r = f(e);
             if state::channels_pending() {
                 clear_channels();
@@ -273,6 +279,95 @@ pub fn try_map<I: Sync, T: Send + Exprs>(
             Ok(None)
         }
     }
+}
+
+/// One speculative answer that can be used without replay. Automatic Dummy
+/// allocations are committed only if the caller reaches this entry.
+pub struct IndependentValue<T> {
+    value: T,
+    dummies: u64,
+}
+
+impl<T> IndependentValue<T> {
+    pub fn map<U>(self, f: impl FnOnce(T) -> U) -> IndependentValue<U> {
+        IndependentValue {
+            value: f(self.value),
+            dummies: self.dummies,
+        }
+    }
+
+    pub fn accept(self) -> T {
+        if self.dummies != 0 {
+            crate::expr::skip_dummy_numbers(self.dummies);
+        }
+        self.value
+    }
+}
+
+/// Speculate on independent requests that do not call the host. Reject an
+/// individual answer if it failed, left a warning or pending error, or contains
+/// a newly numbered Dummy. The caller must consume accepted answers and replay
+/// rejected requests in input order. A failure to capture the calling thread
+/// leaves every request for the caller.
+pub fn try_map_independent<I: Sync, T: Send + Exprs>(
+    items: &[I],
+    f: impl Fn(&I) -> Option<T> + Sync,
+) -> Result<Vec<Option<IndependentValue<T>>>> {
+    if !may_run(items.len()) || crate::expr::dummy_counter().is_some() {
+        return Ok(items.iter().map(|_| None).collect());
+    }
+    register();
+    let start = crate::expr::dummy_count();
+    let wait = |poll: &mut dyn FnMut(std::time::Duration) -> bool, cancel: &dyn Fn()| {
+        crate::interrupt::wait(poll, cancel)
+    };
+    let opts = bela_par::Options {
+        min_items: 2,
+        wait: Some(&wait),
+        interrupted: Some(&interrupted),
+    };
+    let made = DummiesMade::default();
+    let results = made.count(|| {
+        bela_par::map(items, &opts, |_, item| {
+            if !bela_par::in_worker() {
+                return Ok(None);
+            }
+            let local = DummiesMade::default();
+            let value = local.count(|| f(item));
+            if state::channels_pending() {
+                clear_channels();
+                return Ok(None);
+            }
+            Ok(value.map(|value| IndependentValue {
+                value,
+                dummies: local.get(),
+            }))
+        })
+    });
+    let mut results = match results {
+        Ok(results) => results,
+        Err(error) => {
+            made.give_back(start);
+            return Err(error);
+        }
+    };
+    let watermark = crate::expr::auto_dummy_index(start);
+    for result in &mut results {
+        if result
+            .as_ref()
+            .is_some_and(|r| r.value.each_expr(&mut |e| has_dummy_from(e, watermark)))
+        {
+            *result = None;
+        }
+    }
+    if !crate::expr::rewind_dummy_count(start, start + made.get()) {
+        // Another thread allocated numbers in this interval. They cannot
+        // be reused; the speculative numbers have already been counted.
+        for result in results.iter_mut().flatten() {
+            result.dummies = 0;
+        }
+    }
+    Ok(results)
 }
 
 /// The total tree size (nodes visited, shared subtrees counted each time)

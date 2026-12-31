@@ -6,6 +6,13 @@ that you already have is affected.
 
 ## 0.1.5 (not released yet)
 
+### New
+
+- **`integrate_many` and `solve_many`** take a list of independent integrals or
+  equations and return the results of the single calls in order. They can work on
+  several of them at once, see [Independent
+  calls](https://github.com/Sharom-Labs/Bela/blob/main/docs/user/independent-calls.md).
+
 ### Fixed
 
 - Ctrl-C ends a long call within about a second in many places that didn't react
@@ -16,9 +23,15 @@ that you already have is affected.
   class of bela, or failed.
 - Some derivatives, such as that of `besselj(g(x), x**2 + 1)`, had their terms or
   signs in a different order from one process to the next.
+- The antiderivative of `(cosh(x) - sinh(x))/(cosh(x) + sinh(x))` always has the
+  exponential form, whatever was integrated before.
+- `integrate` recognizes a linear argument in any form, such as that of
+  `asec((2*x - 3)*(p - 5))`, where it gave a very long answer or none.
 
 ### Faster
 
+- `integrate` gives up earlier on some functions with decimal numbers: one took
+  45 seconds, and 0.6 with fractions in their place.
 - **`trigsimp`** and the functions that use its rules remember what a rule made
   of a large part, and don't work it out again where the part comes back.
 - Counting the nodes of a large expression, which sorting expressions needs,

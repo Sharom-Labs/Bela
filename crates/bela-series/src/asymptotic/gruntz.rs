@@ -571,12 +571,12 @@ impl AsymptoticGruntzContextInternal for crate::Context {
     }
     fn mrv_in(&self, e: &Expr, x: &Expr, known: &mut Sets) -> Result<(SubsSet, Expr)> {
         if e.args().is_empty() {
-            return self.mrv_uncached(e, x, known);
+            return super::with_stack(|| self.mrv_uncached(e, x, known));
         }
         if let Some(found) = known.get(e) {
             return Ok(found);
         }
-        let found = self.mrv_uncached(e, x, known)?;
+        let found = super::with_stack(|| self.mrv_uncached(e, x, known))?;
         known.keep(e, &found);
         Ok(found)
     }
@@ -798,7 +798,7 @@ impl AsymptoticGruntzContextInternal for crate::Context {
     fn limitinf(&self, e: &Expr, x: &Expr) -> Result<Expr> {
         let key = (4, vec![Some(e.clone()), Some(x.clone())]);
         match super::cache::memo(key, || {
-            Ok(super::cache::Val::Expr(self.limitinf_uncached(e, x)?))
+            super::with_stack(|| self.limitinf_uncached(e, x)).map(super::cache::Val::Expr)
         })? {
             super::cache::Val::Expr(r) => Ok(r),
             _ => unreachable!(),

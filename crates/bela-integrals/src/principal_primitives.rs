@@ -33,6 +33,9 @@ pub fn principal_primitive(c: &Context, f: &Expr, x: &Expr) -> Result<Option<Exp
             }
         }
         Node::Add(_) | Node::Mul(_) => {
+            if let Some(primitive) = hyperbolic_ratio(c, f, x)? {
+                return Ok(Some(primitive));
+            }
             if let Some(primitive) = quadratic_root_moment(c, f, x)? {
                 return Ok(Some(primitive));
             }
@@ -68,6 +71,42 @@ pub fn principal_primitive(c: &Context, f: &Expr, x: &Expr) -> Result<Option<Exp
             }
         }
         _ => {}
+    }
+    Ok(None)
+}
+
+/// The two hyperbolic sums are `exp(-x)` and `exp(x)`. The latter never
+/// vanishes, so the ratio is `exp(-2*x)`, with no branch or domain change.
+/// Taking this route also avoids a choice between algebraic forms in the
+/// generic solver that depends on the preceding integrals.
+fn hyperbolic_ratio(c: &Context, f: &Expr, x: &Expr) -> Result<Option<Expr>> {
+    let Node::Mul(factors) = f.node() else {
+        return Ok(None);
+    };
+    let [a, b] = factors.as_ref() else {
+        return Ok(None);
+    };
+    for (numerator, inverse) in [(a, b), (b, a)] {
+        let Node::Pow([denominator, power]) = inverse.node() else {
+            continue;
+        };
+        let Node::Add(terms) = denominator.node() else {
+            continue;
+        };
+        let [left, right] = terms.as_ref() else {
+            continue;
+        };
+        if power != &c.int(-1) {
+            continue;
+        }
+        for (cosh, sinh) in [(left, right), (right, left)] {
+            if matches!(cosh.node(), Node::Func(Func::Cosh, args) if args.as_ref() == std::slice::from_ref(x))
+                && matches!(sinh.node(), Node::Func(Func::Sinh, args) if args.as_ref() == std::slice::from_ref(x))
+                && *numerator == c.sub(cosh, sinh)?
+            {
+                return Ok(Some(-c.half() * (c.int(-2) * x).exp()));
+            }
+        }
     }
     Ok(None)
 }

@@ -108,3 +108,32 @@ fn a_new_dummy_reruns_serially() {
         "no attempt kept a clean Dummy count: other threads kept numbering Dummies, or the parallel region reissued numbers"
     );
 }
+
+#[test]
+fn independent_results_commit_dummy_allocations_only_in_order() {
+    let c = Context::global();
+    let start = crate::expr::dummy_count();
+    let items = [0, 1, 2, 3];
+    let candidates = at(2, || {
+        try_map_independent(&items, |&i| {
+            assert!(in_worker());
+            let dummy = c.dummy(Some("batch_trial"), &[], None).unwrap();
+            match i {
+                1 => Some(dummy), // Would expose a speculative number.
+                2 => {
+                    crate::build::defer_error(crate::Error::Runtime("trial error".into()));
+                    Some(c.int(i))
+                }
+                _ => Some(c.int(i)),
+            }
+        })
+    })
+    .unwrap();
+    let [first, fresh, pending, skipped] = candidates.try_into().ok().unwrap();
+    assert!(fresh.is_none());
+    assert!(pending.is_none());
+    assert!(skipped.is_some());
+    assert_eq!(crate::expr::dummy_count(), start);
+    assert_eq!(first.unwrap().accept(), c.zero());
+    assert_eq!(crate::expr::dummy_count(), start + 1);
+}

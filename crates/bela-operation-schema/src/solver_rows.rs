@@ -152,4 +152,5 @@ collect! {
     ("tier1_solvers", 1, "solve_biquadratic", "sympy.solvers.polysys.solve_biquadratic"),
     ("tier1_solvers", 2, "classify_pde", "sympy.solvers.pde.classify_pde"),
     ("tier1_solvers", 3, "infinitesimals", "sympy.solvers.ode.lie_group.infinitesimals"),
+    ("solvers", 0, "solve_many", "sympy_bela.solve_many"; "solve_many", Classified("Only independent native solves without caller-only scopes can run in parallel; otherwise run the scalar calls in order."), Unverified),
 }

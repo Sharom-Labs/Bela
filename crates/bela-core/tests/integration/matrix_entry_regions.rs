@@ -94,5 +94,15 @@ pub(super) fn matrix_entry_region_guards() {
     assert_eq!(visits.load(Ordering::Relaxed), items.len());
     assert!(pending().lock().unwrap().is_empty());
 
+    let scope = par::SerialScope::enter();
+    let out = par::try_map(
+        &items,
+        || false,
+        |_| -> Option<Expr> { panic!("a rejected region must not start its speculative job") },
+    )
+    .unwrap();
+    assert!(out.is_none());
+    drop(scope);
+
     par::set_thread_override(previous);
 }
