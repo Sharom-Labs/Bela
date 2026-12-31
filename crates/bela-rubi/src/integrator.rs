@@ -41,7 +41,8 @@ fn by_rules(c: &Context, f: &Expr, x: &Expr, extension: Option<&Rubi>) -> Option
     let ((found, exhausted), mut found_and_assumed) = crate::assumed::recording(|| {
         interrupt::with_work_limit(work, || {
             crate::identity::remembering(|| {
-                let found = crate::shared::integrate(&rubi, extension, c, &f, &x);
+                let rules = || crate::shared::integrate(&rubi, extension, c, &f, &x);
+                let found = crate::signs::with_signs(c, &f, &x, rules);
                 let found = found.map(|e| match extension {
                     Some(_) => crate::gathered::gathered(c, &e, &x).unwrap_or(e),
                     None => e,
@@ -232,6 +233,43 @@ mod tests {
         let f = parse("cos(D*x + Int)");
         let result = antiderivative(&c, &f, &x).unwrap();
         assert_eq!(bela_core::diff::diff(&result.primitive, &x).unwrap(), f);
+    }
+
+    /// The declared signs of coefficients choose the rule, those of exponents don't.
+    #[test]
+    fn declared_signs_give_shorter_answers() {
+        use bela_core::assume::Fact;
+        bela_engine::install_all();
+        install();
+        let c = Context::new();
+        let x = c.symbol("x");
+        let parse = |s: &str| bela_parsing::sympy::parse_expr(&c, s).unwrap();
+        let signs: ExprMap<Expr> = [
+            ("a", Fact::Positive),
+            ("b", Fact::Positive),
+            ("n", Fact::Positive),
+        ]
+        .map(|(name, fact)| {
+            (
+                c.symbol(name),
+                c.symbol_with(name, &[(fact, true)]).unwrap(),
+            )
+        })
+        .into_iter()
+        .collect();
+        let put = |e: &Expr| {
+            let mut e = bela_core::subs::xreplace(std::slice::from_ref(e), &signs).unwrap();
+            e.pop().unwrap()
+        };
+        let found = |f: &Expr| antiderivative(&c, f, &x).unwrap().primitive;
+        let f = parse("1/sqrt(a - b*x**2)");
+        assert_eq!(
+            found(&put(&f)),
+            put(&parse("asin(sqrt(b)*x/sqrt(a))/sqrt(b)"))
+        );
+        assert!(found(&f).to_string().contains("atan"));
+        let f = parse("x**(n + 3)*sinh(x)");
+        assert_eq!(found(&put(&f)), put(&found(&f)));
     }
 
     /// An antiderivative by the rules can jump by a multiple of `I*pi` at a pole:

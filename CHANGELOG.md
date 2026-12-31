@@ -24,6 +24,10 @@ that you already have is affected.
 - **`integrate`** changes the variable for roots inside roots, until at most one
   root is left: `sqrt(1 + sqrt(x + 1))`, `sqrt(x + sqrt(x**2 + 1))/x`, and
   `x**2*(c*x**2 + d*sqrt(a + c**2*x**4/d**2))**p` have an answer now.
+- **`integrate`** uses the signs of symbols that are declared positive or
+  negative. For positive `a` and `b`, `1/sqrt(a - b*x**2)` gives
+  `asin(sqrt(b)*x/sqrt(a))/sqrt(b)`, and answers with elliptic integrals often
+  lose a factor. With other symbols the answers stay the same.
 - **`integrate`** has 366 more rules, for integrands that the rules of Rubi leave
   open: products of three square roots of quadratics in `x**2`, or of one of them
   and of a quartic, such as `sqrt(a + b*x**2)/sqrt(1 - x**4)`; trigonometric
