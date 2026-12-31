@@ -26,10 +26,11 @@ thread_local! {
 
 const MESSAGES: [&str; 2] = ["Not sure of sign of ", "Result depends on the sign of "];
 
-/// Whether nothing else can find the sign of `e`: it has a parameter.
-/// That of a number is only hidden.
+/// Whether nothing else can find the sign of `e`: it has a parameter, or it is a
+/// number on another sheet like `-1 - exp_polar(I*pi)`, which has none. That of
+/// another number is only hidden.
 fn has_no_sign(e: &Expr) -> bool {
-    has_symbol(e)
+    has_symbol(e) || has_func(e, Func::ExpPolar)
 }
 
 /// The error of a step that needs the sign of `e`.

@@ -80,6 +80,8 @@ that you already have is affected.
 
 ### Fixed
 
+- `integrate(exp(-1/x), (x, 0, 1))` and the same integral between other limits
+  around or beside 0 raised `TypeError`.
 - `Integral.principal_value` works for functions with infinitely many poles, such as
   `tan(x)`, and `Integral.transform(x, -y)` finds the new limits.
 - `integrate` of functions such as `Abs(sin(p + y))`, `Abs(cos(x) - p)`, and
