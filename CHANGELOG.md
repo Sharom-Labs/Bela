@@ -38,6 +38,10 @@ that you already have is affected.
   `log(-3 - I*x**2)` starts with `-I*pi`.
 - Limits of differences of waves that come together, `sin(sqrt(x + 1)) -
   sin(sqrt(x))`, are 0 and not an interval. Limits of `x*(2 + sin(x))` are `oo`.
+- `residue` gave 0 at some essential singularities (`x**2*exp(1/x)`), at some poles
+  whose place is an irrational number (`1/(x**2 + x + 1)` at `exp(2*I*pi/3)`), and
+  where the function has no residue (`sqrt(x)`). It gives the right value, or
+  `NotImplementedError`.
 - `N` of a complex logarithm, and of `atan2`, claimed all digits of an angle where
   no digit of the argument is known, such as for `atan2(t, t**2)` with a sum `t` too
   small to represent. It claims none now. This is also in 0.1.4 and 0.1.5.
