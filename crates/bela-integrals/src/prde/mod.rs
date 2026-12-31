@@ -10,6 +10,7 @@
 //! - [`limited`]: limited integration;
 //! - [`logderiv`]: the parametric logarithmic derivative problem and
 //!   `is_log_deriv_k_t_radical_in_field`;
+//! - [`radical`]: the same without a heuristic, for several elements;
 //! - [`relations`]: linear relations over the rational numbers;
 //! - [`structure`]: the structure theorems (`is_deriv_k`,
 //!   `is_log_deriv_k_t_radical`).
@@ -30,6 +31,7 @@ pub mod limited;
 pub mod logderiv;
 pub mod param;
 pub mod poly;
+pub(crate) mod radical;
 mod relations;
 pub mod structure;
 

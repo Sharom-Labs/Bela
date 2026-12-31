@@ -17,7 +17,7 @@ use crate::risch::basics::{
 use crate::risch::poly as P;
 use crate::risch::residue::{residue_reduce, residue_reduce_derivation};
 use crate::risch::split::splitfactor;
-use crate::risch::{Case, DiffExt, RResult, not_impl, value_error};
+use crate::risch::{Case, DiffExt, RResult, RischError, not_impl, value_error};
 
 fn is_rational(e: &Expr) -> bool {
     matches!(
@@ -222,7 +222,8 @@ fn finish(
     )))
 }
 
-/// `parametric_log_deriv(fa, fd, wa, wd, DE)`: the heuristic only.
+/// `parametric_log_deriv(fa, fd, wa, wd, DE)`: the heuristic, and where it
+/// can't decide, the whole problem ([`super::radical`]).
 pub fn parametric_log_deriv(
     c: &Context,
     fa: &Poly,
@@ -231,14 +232,18 @@ pub fn parametric_log_deriv(
     wd: &Poly,
     de: &mut DiffExt,
 ) -> RResult<Option<(Expr, Expr, Expr)>> {
-    Ok(
-        parametric_log_deriv_heu(c, fa, fd, wa, wd, de)?.map(|r| match r {
-            ParametricLogDerivative::Rational(n, m, v) => {
-                (c.integer(n), c.integer(m), P::ex(c, &v))
-            }
-            ParametricLogDerivative::General(n, m, v) => (n, m, v),
-        }),
-    )
+    let heuristic = match parametric_log_deriv_heu(c, fa, fd, wa, wd, de) {
+        Err(RischError::Err(crate::Error::NotImplemented(_))) => {
+            let f = c.div_(&P::ex(c, fa), &P::ex(c, fd));
+            let w = c.div_(&P::ex(c, wa), &P::ex(c, wd));
+            return super::radical::parametric_log_deriv_full(c, &f, &w, de);
+        }
+        decided => decided?,
+    };
+    Ok(heuristic.map(|r| match r {
+        ParametricLogDerivative::Rational(n, m, v) => (c.integer(n), c.integer(m), P::ex(c, &v)),
+        ParametricLogDerivative::General(n, m, v) => (n, m, v),
+    }))
 }
 
 /// `is_log_deriv_k_t_radical_in_field(fa, fd, DE, case, z)`: `(n, u)`
