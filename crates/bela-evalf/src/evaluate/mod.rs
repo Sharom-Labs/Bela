@@ -625,8 +625,9 @@ impl Evaluator<'_> {
                     real(m.expect("nonzero denominator"), prec)
                 }
             }
-            // Such a number is only a bound, like the value it came from.
-            Node::Number(Number::Float(f)) if f.prec() <= 1 && !f.mpf().is_zero() => {
+            // Such a number is only a bound, like the value it came from. A tiny
+            // one is what rounding leaves of a zero, and counts as a value.
+            Node::Number(n @ Number::Float(f)) if kernel::numeric::is_undetermined(n) => {
                 val(Some(f.mpf().clone()), None, -1, prec)
             }
             Node::Number(Number::Float(f)) => real(f.mpf().clone(), prec),

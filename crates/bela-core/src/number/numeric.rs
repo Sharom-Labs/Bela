@@ -58,7 +58,7 @@ const NEGLIGIBLE: f64 = 1.0 / (1u64 << 30) as f64;
 /// only a bound.
 fn bound_only(n: &Number) -> Option<f64> {
     match n {
-        Number::Float(f) if f.prec() <= 1 => Some(n.to_f64().abs()).filter(|b| *b > 0.0),
+        Number::Float(f) if f.prec() <= 1 && !f.mpf().is_zero() => Some(n.to_f64().abs()),
         _ => None,
     }
 }
