@@ -70,6 +70,8 @@ that you already have is affected.
   `NotImplementedError`. This is an old fault.
 - `integrate(1/(cos(10**5*x) + cos(x)), x)` took minutes and gigabytes of memory, for a
   polynomial of that degree. This is an old fault.
+- `integrate` checks answers with many roots and logarithms several times faster. An example
+  is `acos(a*x)/(c + d*x**2)**2`, which took 10 seconds and takes less than 2 now.
 - `integrate` gives up fewer right answers. Where the check of an answer ran out
   of work and nothing spoke against it, the answer was dropped; now it is checked
   for longer, more strictly. An example is `cot(x)**4/(a + a*sin(x))**(1/3)`.

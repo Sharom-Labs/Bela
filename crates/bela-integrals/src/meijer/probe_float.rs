@@ -63,6 +63,10 @@ impl Near {
             real: true,
         }
     }
+    /// The number, if its error is within the bound.
+    fn accepted(self, bound: f64) -> Option<Complex64> {
+        (self.err <= bound * self.z.norm().max(1.0)).then_some(self.z)
+    }
     fn neg(self) -> Near {
         Near { z: -self.z, ..self }
     }
@@ -247,29 +251,26 @@ fn function(f: Func, x: Near) -> Option<Near> {
 fn node_value(
     e: &Expr,
     values: &[(Expr, Near)],
-    known: &crate::hash::ExprMap<Near>,
+    at: impl Fn(usize) -> Option<Near>,
     other: &mut dyn FnMut(&Expr) -> Option<Complex64>,
 ) -> Option<Near> {
-    let at = |x: &Expr| known.get(x).copied();
     match e.node() {
         Node::Number(n) => Near::real(n.to_f64()),
         Node::Special(Special::ImaginaryUnit) => Some(I),
         Node::Special(s) => Near::real(s.f64_value()?),
         Node::Symbol(_) => values.iter().find(|(s, _)| s == e).map(|(_, v)| *v),
-        Node::Add(xs) => xs.iter().try_fold(Near::int(0), |sum, x| sum.add(at(x)?)),
-        Node::Mul(xs) => xs
-            .iter()
-            .try_fold(Near::int(1), |product, x| product.mul(at(x)?)),
-        Node::Pow([b, k]) => match k.as_number().and_then(|k| k.as_integer()) {
-            Some(n) => at(b)?.powi(n.to_i64().filter(|n| n.abs() <= MAX_POWER)?),
-            None => at(b)?.pow(at(k)?),
+        Node::Add(xs) => (0..xs.len()).try_fold(Near::int(0), |sum, i| sum.add(at(i)?)),
+        Node::Mul(xs) => (0..xs.len()).try_fold(Near::int(1), |product, i| product.mul(at(i)?)),
+        Node::Pow([_, k]) => match k.as_number().and_then(|k| k.as_integer()) {
+            Some(n) => at(0)?.powi(n.to_i64().filter(|n| n.abs() <= MAX_POWER)?),
+            None => at(0)?.pow(at(1)?),
         },
         Node::Func(f, _) if by_itself(*f) => {
             let z = other(e)?;
             // `other` is right to 15 digits.
             Near::new(z, 1e-14 * z.norm(), false)
         }
-        Node::Func(f, args) if args.len() == 1 => function(*f, at(&args[0])?),
+        Node::Func(f, args) if args.len() == 1 => function(*f, at(0)?),
         _ => None,
     }
 }
@@ -301,7 +302,7 @@ fn evaluate(
 ) -> Option<Near> {
     let mut known = crate::hash::ExprMap::default();
     for n in crate::traverse::post_order(std::slice::from_ref(e)) {
-        let v = node_value(&n, values, &known, other)?;
+        let v = node_value(&n, values, |i| known.get(&n.args()[i]).copied(), other)?;
         known.insert(n, v);
     }
     known.get(e).copied()
@@ -329,8 +330,65 @@ pub(crate) fn value_within(
         .iter()
         .map(|(s, p)| Some((s.clone(), evaluate(p, &[], &mut |_| None)?)))
         .collect::<Option<Vec<_>>>()?;
-    let v = evaluate(e, &values, other)?;
-    (v.err <= accepted * v.z.norm().max(1.0)).then_some(v.z)
+    evaluate(e, &values, other)?.accepted(accepted)
+}
+
+/// [`value_at`] for one expression at many values of one symbol: what doesn't
+/// contain it is evaluated only once.
+pub(crate) struct Along {
+    /// The nodes that contain the symbol, with the places of their arguments.
+    moving: Vec<(usize, Expr, Vec<usize>)>,
+    /// The values of all nodes, the last one that of the expression.
+    values: Vec<Near>,
+    symbol: Option<usize>,
+}
+
+impl Along {
+    /// `None` where a part without the symbol `x` has no value.
+    pub(crate) fn new(e: &Expr, x: &Expr, fixed: &[(Expr, Expr)]) -> Option<Along> {
+        let fixed = fixed
+            .iter()
+            .map(|(s, p)| Some((s.clone(), evaluate(p, &[], &mut |_| None)?)))
+            .collect::<Option<Vec<_>>>()?;
+        let mut along = Along {
+            moving: vec![],
+            values: vec![],
+            symbol: None,
+        };
+        let mut moves: Vec<bool> = vec![];
+        let mut places = crate::hash::ExprMap::default();
+        for (place, n) in crate::traverse::post_order(std::slice::from_ref(e))
+            .into_iter()
+            .enumerate()
+        {
+            let args: Vec<usize> = n.args().iter().map(|a| places[a]).collect();
+            let is_symbol = n == *x;
+            moves.push(is_symbol || args.iter().any(|a| moves[*a]));
+            let value = if is_symbol {
+                along.symbol = Some(place);
+                Near::int(0)
+            } else if moves[place] {
+                along.moving.push((place, n.clone(), args));
+                Near::int(0)
+            } else {
+                node_value(&n, &fixed, |i| Some(along.values[args[i]]), &mut |_| None)?
+            };
+            along.values.push(value);
+            places.insert(n, place);
+        }
+        Some(along)
+    }
+
+    pub(crate) fn at(&mut self, u: f64) -> Option<Complex64> {
+        if let Some(place) = self.symbol {
+            self.values[place] = Near::real(u)?;
+        }
+        for (place, n, args) in &self.moving {
+            let value = node_value(n, &[], |i| Some(self.values[args[i]]), &mut |_| None)?;
+            self.values[*place] = value;
+        }
+        self.values.last()?.accepted(ACCEPTED)
+    }
 }
 
 #[cfg(test)]
@@ -351,6 +409,31 @@ mod tests {
             }
         }
         out
+    }
+
+    #[test]
+    fn along_a_line_the_values_are_the_same() {
+        crate::test_support::install_subsystems();
+        let c = Context::new();
+        let (x, a) = (c.symbol("x"), c.symbol("a"));
+        let e = c.add_(vec![
+            c.func_(Func::Log, vec![c.mul_(vec![a.clone(), x.clone()])]),
+            c.func_(Func::Sin, vec![a.clone()]),
+            c.pow_(
+                &c.add_(vec![x.clone(), a.clone()]),
+                &c.rat(1.into(), 2.into()),
+            ),
+        ]);
+        let fixed = [(a, c.rat(7.into(), 3.into()))];
+        for e in [e, x.clone(), c.pi()] {
+            let mut along = Along::new(&e, &x, &fixed).expect("the parts have values");
+            for u in [-2.5, -0.5, 0.0, 0.25, 3.0] {
+                let mut values = fixed.to_vec();
+                let number = crate::number::Number::float(u).expect("finite");
+                values.push((x.clone(), c.number(number)));
+                assert_eq!(along.at(u), value_at(&e, &values, &mut |_| None));
+            }
+        }
     }
 
     /// Every value given agrees with `evalf`, and few are not given.

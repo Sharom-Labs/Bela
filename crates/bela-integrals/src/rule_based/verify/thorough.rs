@@ -7,7 +7,7 @@ use super::value::{Evaluated, has_value as exists};
 use super::{Check, Outcome, Point, Verdict, allowed, number, open_after};
 use crate::expr::Expr;
 use crate::hash::ExprMap;
-use crate::number::Number;
+use crate::meijer::probe_float::Along;
 #[allow(unused_imports)]
 use crate::prelude::*;
 
@@ -53,20 +53,13 @@ pub(super) fn covered(
             .filter(|(s, _)| *s != x)
             .map(|(s, v)| (s.clone(), v.clone()))
             .collect();
+        let mut lines: Vec<Option<Along>> =
+            list.iter().map(|e| Along::new(e, x, &parameters)).collect();
         // Every parameter keeps its value, `x` runs over the real line.
         let regions = between(
             |u| allowed(x, &(if u < 0.0 { -1 } else { 1 }, 0, 1)),
-            |u| {
-                bela_par::work::charge(list.len() / 8);
-                let mut values = parameters.clone();
-                match Number::float(u) {
-                    Some(u) => values.push((x.clone(), c.number(u))),
-                    None => return vec![None; list.len()],
-                }
-                list.iter()
-                    .map(|e| crate::meijer::probe_float::value_at(e, &values, &mut |_| None))
-                    .collect()
-            },
+            list.len(),
+            |k, u| lines[k].as_mut()?.at(u),
         );
         for (low, high) in regions {
             let inside = |(n, i, d): Point| {

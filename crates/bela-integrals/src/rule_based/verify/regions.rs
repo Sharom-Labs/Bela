@@ -97,44 +97,49 @@ fn stays_beside_the_positive_axis(left: Option<Complex64>, right: Option<Complex
 }
 
 /// The intervals between zero and the zeros of the critical
-/// expressions, whose values at a real point `values` gives.
+/// expressions: `value` gives that of one of the `count` at a real point.
 pub(super) fn between(
     allowed: impl Fn(f64) -> bool,
-    mut values: impl FnMut(f64) -> Vec<Option<Complex64>>,
+    count: usize,
+    mut value: impl FnMut(usize, f64) -> Option<Complex64>,
 ) -> Vec<(f64, f64)> {
     let step = (RANGE.1 - RANGE.0) / STEPS as f64;
     let mut cuts = vec![RANGE.0, 0.0, RANGE.1];
     let places: Vec<f64> = (0..=STEPS).map(|i| RANGE.0 + step * i as f64).collect();
-    let there: Vec<_> = places.iter().map(|u| values(*u)).collect();
-    for k in 0..there[0].len() {
+    // As much as `count / 8` for each place, and one for each search.
+    bela_par::work::charge(places.len() * (count / 8));
+    for k in 0..count {
+        let there: Vec<_> = places.iter().map(|u| value(k, *u)).collect();
         for i in 1..places.len() {
-            let (left, right) = (side(there[i - 1][k]), side(there[i][k]));
+            let (left, right) = (side(there[i - 1]), side(there[i]));
             if left != right {
                 // Bisection for the place where it changes.
+                bela_par::work::charge(1);
                 let (mut a, mut b) = (places[i - 1], places[i]);
                 for _ in 0..40 {
                     let m = f64::midpoint(a, b);
-                    if side(values(m)[k]) == left {
+                    if side(value(k, m)) == left {
                         a = m;
                     } else {
                         b = m;
                     }
                 }
-                if !stays_beside_the_positive_axis(values(a)[k], values(b)[k]) {
+                if !stays_beside_the_positive_axis(value(k, a), value(k, b)) {
                     cuts.push(b);
                 }
                 continue;
             }
-            let size = |i: usize| there[i][k].map(|z| z.norm());
+            let size = |i: usize| there[i].map(|z| z.norm());
             if i + 1 < places.len()
                 && let (Some(l), Some(m), Some(r)) = (size(i - 1), size(i), size(i + 1))
                 && m <= l
                 && m <= r
-                && side(there[i + 1][k]) == right
+                && side(there[i + 1]) == right
             {
                 // It may touch zero between the neighbors.
+                bela_par::work::charge(1);
                 let (mut a, mut b) = (places[i - 1], places[i + 1]);
-                let mut at = |u: f64| values(u)[k].map_or(f64::INFINITY, |z| z.norm());
+                let mut at = |u: f64| value(k, u).map_or(f64::INFINITY, |z| z.norm());
                 for _ in 0..60 {
                     let third = (b - a) / 3.0;
                     if at(a + third) < at(b - third) {
@@ -184,7 +189,7 @@ mod tests {
     fn regions_end_at_zeros_with_and_without_a_change_of_sign() {
         let real = |v: f64| Some(Complex64::from(v));
         let ends = |f: &dyn Fn(f64) -> Option<Complex64>| -> Vec<f64> {
-            let all = between(|_| true, |u| vec![f(u)]);
+            let all = between(|_| true, 1, |_, u| f(u));
             all.iter().skip(1).map(|r| r.0).collect()
         };
         let near = |a: Vec<f64>, b: &[f64]| {
@@ -205,7 +210,7 @@ mod tests {
         near(ends(&|u| Some(Complex64::new(1.0, u.powi(9)))), &[0.0]);
         // The same on the cut.
         assert_eq!(ends(&|u| Some(Complex64::new(-1.0, u.powi(9)))).len(), 3);
-        assert_eq!(between(|u| u > 0.0, |u| vec![real(u - 1.0)]).len(), 2);
+        assert_eq!(between(|u| u > 0.0, 1, |_, u| real(u - 1.0)).len(), 2);
     }
 
     #[test]
