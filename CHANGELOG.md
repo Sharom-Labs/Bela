@@ -66,6 +66,8 @@ that you already have is affected.
   both sides of them, between all singular points, and for parameters of any order
   of size. `sqrt(a + b/x)` had an answer that was wrong for negative `x`; now it
   gives `x*sqrt(a + b/x) + b*atanh(sqrt(a + b/x)/sqrt(a))/sqrt(a)`.
+- `integrate` gives exponential integrals where the hyperbolic ones lose their digits
+  to cancellation, such as in the answer for `(c*e + d*e*x)**3/(a + b*asinh(c + d*x))`.
 
 ### Faster
 

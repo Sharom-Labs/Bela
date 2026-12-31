@@ -34,6 +34,7 @@ use crate::number::Number;
 
 pub(crate) mod choose;
 mod doubles;
+mod exponential_integrals;
 mod linear;
 mod shorter;
 pub(crate) mod special_cases;
