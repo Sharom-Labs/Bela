@@ -5,6 +5,7 @@ use std::collections::{HashMap, HashSet};
 
 use super::Replacements;
 use bela_core::Error;
+use bela_core::assume::{Fact, ask};
 use bela_core::order::{ordered, sympy_args};
 use bela_core::recursion::nested;
 use bela_core::{Context, Expr, Node, Result};
@@ -124,6 +125,15 @@ impl Tree<'_> {
         Ok(args.into_iter().map(Val::E).collect())
     }
 
+    /// Whether a part can change places with the other factors of a product. Its
+    /// symbol must be able to do the same.
+    fn commutes(&self, part: &Val) -> bool {
+        match part {
+            Val::E(e) => ask(e, Fact::Commutative) != Some(false),
+            Val::U(u) => self.opt.unevals[*u].args.iter().all(|a| self.commutes(a)),
+        }
+    }
+
     /// `_rebuild`.
     fn rebuild(
         &mut self,
@@ -201,6 +211,17 @@ impl Tree<'_> {
                     &rows,
                     &cols,
                 )?
+            }
+            _ if !self.commutes(v) => {
+                let Node::Symbol(s) = sym.node() else {
+                    return Err(Error::Type("cse symbols must be Symbols".into()));
+                };
+                let given = [(Fact::Commutative, false)];
+                if s.dummy_index().is_some() {
+                    self.ctx.dummy(Some(s.name()), &given, None)?
+                } else {
+                    self.ctx.symbol_with(s.name(), &given)?
+                }
             }
             _ => sym,
         };

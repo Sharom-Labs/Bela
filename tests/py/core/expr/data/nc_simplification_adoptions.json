@@ -1,0 +1,32 @@
+{
+  "cse(x*A*B + y*A*B)": {
+    "input": "cse(x*A*B + y*A*B)",
+    "old": "tuple(list(tuple(Symbol('x0') | x0, Mul(Symbol('A', commutative=False), Symbol('B', commutative=False)) | A*B)), list(Add(Mul(Symbol('x'), Symbol('x0')), Mul(Symbol('x0'), Symbol('y'))) | x*x0 + x0*y))",
+    "expected": "tuple(list(tuple(Symbol('x0', commutative=False) | x0, Mul(Symbol('A', commutative=False), Symbol('B', commutative=False)) | A*B)), list(Add(Mul(Symbol('x'), Symbol('x0', commutative=False)), Mul(Symbol('y'), Symbol('x0', commutative=False))) | x*x0 + y*x0))",
+    "why": "The symbol of a noncommutative part doesn't commute either."
+  },
+  "cse([A*B + B*A, A*B])": {
+    "input": "cse([A*B + B*A, A*B])",
+    "old": "tuple(list(tuple(Symbol('x0') | x0, Mul(Symbol('A', commutative=False), Symbol('B', commutative=False)) | A*B)), list(Add(Symbol('x0'), Mul(Symbol('B', commutative=False), Symbol('A', commutative=False))) | x0 + B*A, Symbol('x0') | x0))",
+    "expected": "tuple(list(tuple(Symbol('x0', commutative=False) | x0, Mul(Symbol('A', commutative=False), Symbol('B', commutative=False)) | A*B)), list(Add(Mul(Symbol('B', commutative=False), Symbol('A', commutative=False)), Symbol('x0', commutative=False)) | B*A + x0, Symbol('x0', commutative=False) | x0))",
+    "why": "The symbol of a noncommutative part doesn't commute either."
+  },
+  "cse((A*B)**2 + A*B)": {
+    "input": "cse((A*B)**2 + A*B)",
+    "old": "tuple(list(tuple(Symbol('x0') | x0, Mul(Symbol('A', commutative=False), Symbol('B', commutative=False)) | A*B)), list(Add(Pow(Symbol('x0'), Integer(2)), Symbol('x0')) | x0**2 + x0))",
+    "expected": "tuple(list(tuple(Symbol('x0', commutative=False) | x0, Mul(Symbol('A', commutative=False), Symbol('B', commutative=False)) | A*B)), list(Add(Symbol('x0', commutative=False), Pow(Symbol('x0', commutative=False), Integer(2))) | x0 + x0**2))",
+    "why": "The symbol of a noncommutative part doesn't commute either."
+  },
+  "cse(sin(A*B) + cos(A*B))": {
+    "input": "cse(sin(A*B) + cos(A*B))",
+    "old": "tuple(list(tuple(Symbol('x0') | x0, Mul(Symbol('A', commutative=False), Symbol('B', commutative=False)) | A*B)), list(Add(sin(Symbol('x0')), cos(Symbol('x0'))) | sin(x0) + cos(x0)))",
+    "expected": "tuple(list(tuple(Symbol('x0', commutative=False) | x0, Mul(Symbol('A', commutative=False), Symbol('B', commutative=False)) | A*B)), list(Add(sin(Symbol('x0', commutative=False)), cos(Symbol('x0', commutative=False))) | sin(x0) + cos(x0)))",
+    "why": "The symbol of a noncommutative part doesn't commute either."
+  },
+  "factor(A**2 + 2*A*B + B**2)": {
+    "input": "factor(A**2 + 2*A*B + B**2)",
+    "old": "Pow(Add(Symbol('A', commutative=False), Symbol('B', commutative=False)), Integer(2)) | (A + B)**2",
+    "expected": "Add(Mul(Integer(2), Symbol('A', commutative=False), Symbol('B', commutative=False)), Pow(Symbol('A', commutative=False), Integer(2)), Pow(Symbol('B', commutative=False), Integer(2))) | 2*A*B + A**2 + B**2",
+    "why": "A*B isn't B*A, so this is not (A + B)**2."
+  }
+}

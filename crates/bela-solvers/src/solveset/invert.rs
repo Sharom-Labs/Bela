@@ -163,6 +163,24 @@ pub(crate) trait SolvesetInvertContextInternal {
     fn guarded_values(&self, g_x: &Expr, conditions: Vec<Expr>, values: &Expr) -> Result<Expr>;
 }
 
+/// The union of what `invert` gives for each member of the finite set `ys`.
+fn one_by_one(
+    c: &crate::Context,
+    ys: &Expr,
+    invert: &dyn Fn(&Expr) -> Result<(Expr, Expr)>,
+) -> Result<(Expr, Expr)> {
+    let mut found: Option<(Expr, Expr)> = None;
+    for y in c.elements(ys).to_vec() {
+        let (g_x, values) = invert(&c.finite_set(vec![y], true)?)?;
+        found = Some(match found {
+            None => (g_x, values),
+            Some((x, earlier)) if x == g_x => (x, c.union2(&earlier, &values)?),
+            Some(_) => return Err(Error::NotImplemented(String::new())),
+        });
+    }
+    found.ok_or_else(|| Error::NotImplemented(String::new()))
+}
+
 impl SolvesetInvertContextInternal for crate::Context {
     fn img(&self, n: &Expr, body: &Expr, set: &Expr) -> Result<Expr> {
         let lam = self.lambda1(n, body)?;
@@ -244,6 +262,10 @@ impl SolvesetInvertContextInternal for crate::Context {
                 ));
             }
             let (ys, conditions) = reachable_targets(self, *func, g_ys, true)?;
+            if !conditions.is_empty() && self.elements(&ys).len() > 1 {
+                // Each value has its own condition.
+                return one_by_one(self, &ys, &|y| self.invert_real_(f, y, symbol));
+            }
             let body = self.func(inv, std::slice::from_ref(&n))?;
             let (g_x, values) = self.invert_real_(&args[0], &self.img(&n, &body, &ys)?, symbol)?;
             if conditions.is_empty() {
@@ -517,6 +539,10 @@ impl SolvesetInvertContextInternal for crate::Context {
                 ));
             }
             let (ys, conditions) = reachable_targets(self, *func, g_ys, false)?;
+            if !conditions.is_empty() && self.elements(&ys).len() > 1 {
+                // Each value has its own condition.
+                return one_by_one(self, &ys, &|y| self.invert_complex_(f, y, symbol));
+            }
             let body = self.func(inv, std::slice::from_ref(&n))?;
             let (g_x, values) =
                 self.invert_complex_(&args[0], &self.img(&n, &body, &ys)?, symbol)?;
@@ -598,46 +624,55 @@ impl SolvesetInvertContextInternal for crate::Context {
             }
             return Ok((parg.0, self.union2(&narg.1, &parg.1)?));
         }
-        let mut unknown = vec![];
+        let (mut known, mut unknown) = (vec![], vec![]);
         for a in self.elements(g_ys).to_vec() {
+            // An absolute value takes no negative one, but it can be 0.
             let is_number = matches!(a.node(), Node::Number(_))
                 || matches!(a.node(), Node::Special(s) if s.is_number_class());
-            let ok = if is_number {
-                facts(&a).nonnegative()
-            } else {
-                facts(&a).positive()
-            };
-            match ok {
-                None => unknown.push(a),
-                Some(false) => return Ok((symbol.clone(), self.empty_set())),
-                Some(true) => {}
+            match facts(&a).nonnegative() {
+                Some(false) => {}
+                Some(true) if is_number || facts(&a).positive() == Some(true) => known.push(a),
+                _ => unknown.push(a),
             }
         }
-        let conditions = if unknown.is_empty() {
-            self.boolean(true)
-        } else {
-            let pos = self.interval(&self.zero(), &self.oo(), false, false)?;
-            let mut c = vec![];
-            for i in &unknown {
-                c.push(self.contains_new(i, &pos, true)?);
-            }
-            self.and_or(true, c)?
-        };
         let n = self.dummy(Some("n"), &[(Fact::Real, true)], None)?;
-        let a = self.img(&n, &n, g_ys)?;
-        let b = self.img(&n, &self.neg(&n)?, g_ys)?;
-        let both = self.union2(&a, &b)?;
-        let (g_x, values) = self.invert_real_(f, &both, symbol)?;
-        if crate::set_node::is_true(&conditions) {
-            return Ok((g_x, values));
+        let both = |values: Vec<Expr>| {
+            let values = self.finite_set(values, true)?;
+            let negative = self.img(&n, &self.neg(&n)?, &values)?;
+            self.invert_real_(f, &self.union2(&values, &negative)?, symbol)
+        };
+        if known.is_empty() && unknown.is_empty() {
+            return Ok((symbol.clone(), self.empty_set()));
         }
-        if !matches!(g_x.node(), Node::Symbol(_)) {
-            return Err(Error::InvalidArgument(format!(
-                "`{}` is not symbol-like",
-                crate::display::to_str(&g_x)
-            )));
+        // Each value that can be negative has its own condition.
+        let nonnegative = self.interval(&self.zero(), &self.oo(), false, false)?;
+        let guarded = |y: &Expr| {
+            let a = self.elements(y)[0].clone();
+            let condition = self.contains_new(&a, &nonnegative, true)?;
+            let (g_x, values) = both(vec![a])?;
+            if crate::set_node::is_true(&condition) {
+                return Ok((g_x, values));
+            }
+            if !matches!(g_x.node(), Node::Symbol(_)) {
+                return Err(Error::InvalidArgument(format!(
+                    "`{}` is not symbol-like",
+                    crate::display::to_str(&g_x)
+                )));
+            }
+            let values = self.condition_set(&g_x, &condition, &values)?;
+            Ok((g_x, values))
+        };
+        if unknown.is_empty() {
+            return both(known);
         }
-        let cs = self.condition_set(&g_x, &conditions, &values)?;
-        Ok((g_x, cs))
+        let others = one_by_one(self, &self.finite_set(unknown, true)?, &guarded)?;
+        if known.is_empty() {
+            return Ok(others);
+        }
+        let (g_x, values) = both(known)?;
+        if g_x != others.0 {
+            return Err(Error::NotImplemented(String::new()));
+        }
+        Ok((g_x, self.union2(&values, &others.1)?))
     }
 }

@@ -51,6 +51,22 @@ that you already have is affected.
   gives `x*sqrt(a + b/x) + b*atanh(sqrt(a + b/x)/sqrt(a))/sqrt(a)` now. The answers of
   the rules are checked at more points: on branch cuts and on both sides of them,
   between all singular points, and for parameters of any order of size.
+- **`solve`** gave false solutions of systems with a root, a logarithm, or an inverse
+  function that become linear without it: `solve([sqrt(x + y) + 2, x - y], [x, y])`
+  gave `{x: 2, y: 2}`, and gives `[]` now. With a condition made of several, such as
+  `solve([x**2 - 4, (x > 1) | (x < -3)], x)`, it found nothing. `reduce_inequalities`
+  of a single `Or` or `And` was `False`.
+- **`simplify`** of conditions lost those that hold at a single point:
+  `(r**2 <= 0) & (r < 1)` gave `False`, and gives `Eq(r, 0)` now. A `Piecewise`
+  with such a condition lost its value at that point.
+- **`simplify`, `powsimp`, and `powdenest`** lost a factor of a power:
+  `(x**2*exp(sqrt(2)))**y` gave `2**(y/2)`.
+- **`solveset`** over the real numbers lost solutions with an absolute value inside
+  another: `Abs(Abs(x) - 1) - 5` had none, and has `{-6, 6}`.
+- **`factor`, `factor_nc`, `separatevars`, and `combsimp`** lost terms with
+  noncommutative symbols: `A*B - B*A + 1/A` gave `1/A`.
+- **`cse`** gave commutative symbols to noncommutative parts, so that putting them
+  back changed the order of the factors.
 
 ### New
 
@@ -213,16 +229,13 @@ that you already have is affected.
   `sqrt(a + c*x**2)/((d + e*x)*sqrt(f + g*x))`. It had the right answer, but its check
   couldn't evaluate it at enough points. Arguments of special functions no longer
   have fractions inside of fractions.
+- `solve` and `reduce_inequalities` failed with `ValueError` for an absolute value
+  and an irrational number, such as `Abs(x - 1) < sqrt(2)`.
+- `simplify` of conditions failed with `TypeError` where a part has a pole, such as
+  `(1/x < 2) & (x < 1)`.
 
 ### Faster
 
-- **`groebner`** over the rational numbers and over `GF(p)`, for `p` below `2**64`,
-  uses the F4 algorithm. Over the rational numbers it computes modulo several primes
-  and then proves the result exactly, so a basis is never just probably right. The
-  classical system cyclic-6 takes hundredths of a second there, and cyclic-7,
-  katsura-9 and eco-10 a few seconds. Over `GF(p)` cyclic-6 takes 2 milliseconds
-  instead of 3 seconds, and cyclic-7 a tenth of a second, where it had no answer
-  after a minute. The bases are the same as before.
 - `dsolve` gives up much earlier on first-order equations without a symmetry that
   the method `lie_group` can find: one took 23 seconds, and 0.2 now. For some
   Riccati equations with parameters it had solved the same equation inside of

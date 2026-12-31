@@ -21,6 +21,7 @@ _TABLES = {
     "nan_simplification_safety_adoptions.json": "core/sorting/data/nan_simplification_safety_adoptions.json",
     "nc_derivative_adoptions.json": "core/function/data/nc_derivative_adoptions.json",
     "nc_matrix_adoptions.json": "core/expr/data/nc_matrix_adoptions.json",
+    "nc_simplification_adoptions.json": "core/expr/data/nc_simplification_adoptions.json",
     "polygamma_relational_adoptions.json": "fuzz/core/data/polygamma_relational_adoptions.json",
     "power_exp_extensions.json": "fuzz/core/data/power_exp_extensions.json",
     "relational_infinite_adoptions.json": "fuzz/core/data/relational_infinite_adoptions.json",

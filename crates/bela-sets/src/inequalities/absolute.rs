@@ -20,7 +20,7 @@ impl InequalitiesAbsoluteContext for crate::Context {
             )));
         }
         let mut inequalities = vec![];
-        for (e, conds) in self.abs_scan(expr)? {
+        for (e, conds) in self.abs_scan(expr, gv)? {
             let r = match rel {
                 "<" => self.relational_op(&self.neg(&e)?, &self.zero(), ">")?,
                 "<=" => self.relational_op(&self.neg(&e)?, &self.zero(), ">=")?,
@@ -59,18 +59,18 @@ impl InequalitiesAbsoluteContext for crate::Context {
 /// methods cannot be added to the kernel's type from this crate).
 pub(crate) trait InequalitiesAbsoluteContextInternal {
     /// `_bottom_up_scan(expr)` of `reduce_abs_inequality`.
-    fn abs_scan(&self, e: &Expr) -> Result<Vec<(Expr, Vec<Expr>)>>;
+    fn abs_scan(&self, e: &Expr, gv: &Expr) -> Result<Vec<(Expr, Vec<Expr>)>>;
 }
 
 impl InequalitiesAbsoluteContextInternal for crate::Context {
-    fn abs_scan(&self, e: &Expr) -> Result<Vec<(Expr, Vec<Expr>)>> {
+    fn abs_scan(&self, e: &Expr, gv: &Expr) -> Result<Vec<(Expr, Vec<Expr>)>> {
         let is_exp = |e: &Expr| matches!(e.node(), Node::Pow([b, _]) if matches!(b.node(), Node::Special(Special::E)));
         match e.node() {
             Node::Add(_) | Node::Mul(_) => {
                 let add = matches!(e.node(), Node::Add(_));
                 let mut exprs: Vec<(Expr, Vec<Expr>)> = vec![];
                 for arg in sympy_args(e) {
-                    let sub = self.abs_scan(&arg)?;
+                    let sub = self.abs_scan(&arg, gv)?;
                     if exprs.is_empty() {
                         exprs = sub;
                     } else {
@@ -92,21 +92,22 @@ impl InequalitiesAbsoluteContextInternal for crate::Context {
                 }
                 Ok(exprs)
             }
-            Node::Pow([b, n]) if !is_exp(e) => {
+            // (`sqrt(2)` is only a number.)
+            Node::Pow([b, n]) if !is_exp(e) && has(e, gv) => {
                 if !matches!(n.as_number(), Some(crate::number::Number::Integer(_))) {
                     return Err(Error::InvalidArgument(
                         "Only Integer Powers are allowed on Abs.".into(),
                     ));
                 }
                 let mut out = vec![];
-                for (x, c) in self.abs_scan(b)? {
+                for (x, c) in self.abs_scan(b, gv)? {
                     out.push((self.pow(&x, n)?, c));
                 }
                 Ok(out)
             }
             Node::Func(Func::Abs, a) => {
                 let mut out = vec![];
-                for (x, c) in self.abs_scan(&a[0])? {
+                for (x, c) in self.abs_scan(&a[0], gv)? {
                     let mut c1 = c.clone();
                     c1.push(self.relational(Compound::GreaterThan, &x, &self.zero())?);
                     out.push((x.clone(), c1));
