@@ -28,6 +28,10 @@ that you already have is affected.
   signs in a different order from one process to the next.
 - The antiderivative of `(cosh(x) - sinh(x))/(cosh(x) + sinh(x))` always has the
   exponential form, whatever was integrated before.
+- `integrate` solves many more integrals with nested exponentials and logarithms,
+  where the Risch algorithm gave up or took very long. It also knows now that
+  constants such as `log(4)` and `log(2)`, or `exp(9/2)` and `exp(1/2)`, are
+  related.
 - `integrate` recognizes a linear argument in any form, such as that of
   `asec((2*x - 3)*(p - 5))`, where it gave a very long answer or none.
 
