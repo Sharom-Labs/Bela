@@ -40,3 +40,17 @@ fn huge_exponential_coefficient_round_trips_in_heurisch() {
     assert_eq!(result, expected);
     assert!(crate::build::take_pending_error().is_none());
 }
+
+/// The polynomials of these methods can't have such a degree, which leaves the
+/// integral as it is.
+#[test]
+fn a_power_too_large_for_the_polynomials_is_not_integrated() {
+    crate::test_support::install_subsystems();
+    let c = Context::new();
+    let x = c.symbol("x");
+    for source in ["x**(10**9)*tan(x)", "1/(x**(10**9) + sin(x))"] {
+        let f = bela_parsing::sympy::parse_expr(&c, source).unwrap();
+        let found = crate::integrate(&c, &f, std::slice::from_ref(&x));
+        assert!(crate::has_integral(&found.unwrap()), "{source}");
+    }
+}

@@ -136,7 +136,9 @@ fn is_step_failure(e: &Error) -> bool {
             | Error::Overflow(_)
             | Error::ShiftOverflow
             | Error::Memory
-    ) || matches!(e, Error::NotImplemented(m) if m.ends_with("is too large for bela's polynomials"))
+    ) || matches!(e, Error::NotImplemented(m)
+        if m.ends_with("is too large for bela's polynomials")
+            || m.ends_with("is too large for a dense polynomial"))
 }
 
 /// Whether the method that returned `e` for the integrand `f` has just failed,
