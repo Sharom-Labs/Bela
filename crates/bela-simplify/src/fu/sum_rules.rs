@@ -137,6 +137,7 @@ impl FuSumRulesContextInternal for crate::Context {
                     {
                         continue;
                     }
+                    bela_core::interrupt::check_work()?;
                     let was = {
                         #[cfg(feature = "fu-profile")]
                         let _profile = crate::fu_profile::Span::new("pair_add", 0, &ai);

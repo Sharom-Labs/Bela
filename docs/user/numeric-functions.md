@@ -56,15 +56,19 @@ warnings.simplefilter("error", LambdifyFallbackWarning)
 - A real argument outside the real domain gives `nan`, also for `x**(1/3)` with a
   negative number, where plain Python numbers give a complex one. Pass a complex
   number to get the complex value: `f(-8 + 0j)`.
+- A constant that isn't real, such as `I` or `acos(3)`, makes Bela calculate the
+  whole expression with complex numbers. Then `sqrt(x)` in it is `1j` at -1.
 - On a branch cut you get the value of `N`, whatever the sign of a zero: `asin(2)`
   is `1.57 - 1.32*I`, and NumPy has `1.57 + 1.32j`.
 - `loggamma` of a negative number is `nan`, as its value isn't real. SciPy returns
   the logarithm of the absolute value.
 - An order of numbers that aren't real, such as `x > 1` for `x = 2j`, has no truth
   value, and a `Piecewise` that depends on it is `nan`. NumPy compares the real
-  parts first. In all other cases a comparison with `nan` is false, as in NumPy,
-  except inside the argument of a function without a fast version, such as
-  `erf(Piecewise(...))`: this is `nan` if any of its variables is.
+  parts first. The same holds for `sqrt(x) > 1` or `Eq(im(log(x)), 0)` where `x` is
+  a real number and `sqrt(x)` or `log(x)` isn't. In all other cases a comparison
+  with `nan` is false, as in NumPy, except inside the argument of a function without
+  a fast version, such as `erf(Piecewise(...))`: this is `nan` if any of its
+  variables is.
 - `Heaviside` of `nan` is `nan`, and 1 with NumPy.
 - A matrix with some constant entries accepts arrays. The array for a matrix has
   the shape of the matrix, followed by that of the arguments.

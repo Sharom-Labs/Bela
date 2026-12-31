@@ -115,6 +115,22 @@ that you already have is affected.
   products such as `csc(x + a)*sec(x + b)` and `coth(x)*csch(x + a)`, and
   functions of inverse functions such as `sin(2*acsc(a + b*x))**2`. Some answers
   that filled pages are a line or two now.
+- **`simplify(expr, bela={"effort": "max"})`** returns the shortest form that all
+  simplifying functions find together, on the whole expression and on its parts.
+  For example, `(2*x + 3)/(x**2 + 3*x + 2)` gives `1/(x + 2) + 1/(x + 1)`. It is never
+  longer than the result of plain `simplify`, and takes longer to find.
+  `{"full_simplify": True}` now means the same. See [Differences from
+  SymPy](https://github.com/Sharom-Labs/Bela/blob/main/docs/differences-from-sympy.md).
+
+### Changed
+
+- **`simplify` tries more**: it also factors polynomials, also inside of roots and
+  other functions, rationalizes and denests numbers, and recognizes numbers that
+  are exactly zero. For example, `sqrt(a**2 + 2*a*b + b**2)` gives `a + b` for
+  positive symbols, and `1/(sqrt(2) + sqrt(3))` gives `sqrt(3) - sqrt(2)`. The
+  result is never longer than before by the measure in use. Code that compares the
+  result with an expanded form, as `simplify(e) == x**2 + 2*x + 1`, can need a
+  change.
 
 ### Fixed
 

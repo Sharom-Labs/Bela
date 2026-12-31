@@ -347,3 +347,15 @@ assert not integrate(sqrt(3 + sin(x)), x).has(Integral)
         cpu=30,
     )
     assert process.returncode == 0, process.stderr
+
+
+@pytest.mark.parametrize(
+    ("single", "message"),
+    [
+        (Symbol("x"), "not a single expression; wrap it in a list"),
+        ("x**2", "wrap a single request in a list"),
+    ],
+)
+def test_a_single_request_says_what_is_missing(single, message):
+    with pytest.raises(TypeError, match=message):
+        integrate_many(single)

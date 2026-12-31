@@ -162,12 +162,10 @@ fn root_value(e: Expr, literal: bool) -> Value {
 fn simplified(ctx: &Ctx<'_>, f: Option<&Value>, v: Value) -> Result<Value> {
     match f {
         Some(f) => ctx.host.call(f, vec![v]),
-        None => run_op(
-            ctx,
-            &bela_native_matrix_support::parallel::refs::SIMPLIFY,
-            vec![v],
-            vec![],
-        ),
+        None => bela_core::ext::simplify::for_engine(|| {
+            let simplify = &bela_native_matrix_support::parallel::refs::SIMPLIFY;
+            run_op(ctx, simplify, vec![v], vec![])
+        }),
     }
 }
 

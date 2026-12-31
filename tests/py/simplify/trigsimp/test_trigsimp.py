@@ -812,4 +812,10 @@ def test_same_as_sympy(setup, src, sympy_reference):
     case = (setup, src)
     expected = sympy_reference.expected(case, lambda: run(sympy, setup, src))
     actual = sympy_reference.measure("sympy_bela", case, lambda: run(sympy_bela, setup, src))
-    assert actual == expected
+    if src == "simplify(eq.expand())":
+        # The factored form is shorter; SymPy leaves the sum.
+        x, y = sympy_bela.symbols("x y")
+        assert actual == sympy_bela.srepr((x + 1) * (x + 2 * y) * 2)
+        assert expected == sympy_bela.srepr(sympy_bela.expand((x + 1) * (x + 2 * y) * 2))
+    else:
+        assert actual == expected

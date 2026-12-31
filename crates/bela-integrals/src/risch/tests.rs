@@ -2,11 +2,13 @@ mod towers;
 
 use crate::Context;
 use crate::expr::Func;
+use crate::prde::constraints::constant_system;
 #[allow(unused_imports)]
 use crate::prelude::*;
 #[allow(unused_imports)]
 use bela_polytools::prelude::*;
 
+use super::extension::{DiffExt, HandleFirst};
 use super::integrate::{RischOptions, risch_integrate};
 
 #[test]
@@ -53,4 +55,27 @@ fn log_of_power_is_not_rewritten_to_a_different_function() {
         .unwrap();
     let r = risch_integrate(&c, &f, &x, None, &opts).unwrap();
     assert_eq!(r.to_string(), "x*log(sqrt(x)) - x/2");
+}
+
+/// One derivative can take long, so a system stops between them, and not only
+/// in the steps before and after. Which step it is depends on the limit.
+#[test]
+fn a_system_for_constants_ends_once_the_work_is_used_up() {
+    crate::test_support::install_subsystems();
+    let c = Context::new();
+    let x = c.symbol("x");
+    let f = c.func(Func::Exp, std::slice::from_ref(&x)).unwrap();
+    let mut de = DiffExt::build(&c, &f, &x, HandleFirst::Log, true, None)
+        .ok()
+        .unwrap();
+    let t = [de.t_list[1].clone()];
+    let row = [c.one(), x.clone()];
+    let a = c.pm_from_exprs(1, 2, &row, &t).unwrap();
+    let u = c.pm_zeros(1, 1, &t);
+    assert!(constant_system(&c, &a, &u, &mut de).is_ok());
+    let stops = |limit: u64, de: &mut DiffExt| {
+        let (found, _) = bela_par::work::limited(limit, || constant_system(&c, &a, &u, de));
+        found.is_err_and(|e| format!("{e:?}").contains("constant_system"))
+    };
+    assert!((0..200).any(|limit| stops(limit, &mut de)));
 }

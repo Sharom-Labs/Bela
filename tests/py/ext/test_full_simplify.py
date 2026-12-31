@@ -14,11 +14,15 @@ def test_explicit_opt_in_keeps_default_dialect():
     assert full_simplify(source) == target
     # The legacy positive timeout setting must not limit the search.
     assert s.simplify(source, bela={"full_simplify": True, "timeout_ms": 1}) == target
-    assert s.simplify(source) == source
-    assert s.simplify(source, bela={"full_simplify": False}) == source
+    # Plain simplify denests it too, and the option starts from its result.
+    assert s.simplify(source) == target
+    assert s.simplify(source, bela={"full_simplify": False}) == target
     assert "bela" not in inspect.signature(s.simplify).parameters
-    assert full_simplify(source, max_nodes=0) == source
-    assert s.simplify(source, bela={"full_simplify": True, "timeout_ms": 0}) == source
+    x = s.Symbol("x")
+    longer = (2 * x + 3) / (x**2 + 3 * x + 2)
+    assert full_simplify(longer) != s.simplify(longer)
+    assert full_simplify(longer, max_nodes=0) == s.simplify(longer)
+    assert s.simplify(longer, bela={"full_simplify": True, "timeout_ms": 0}) == s.simplify(longer)
     with pytest.raises(ValueError, match="dialect options"):
         s.simplify(source, ratio=1, bela={"full_simplify": True})
 

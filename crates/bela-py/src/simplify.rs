@@ -80,7 +80,14 @@ pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
         m.setattr("expand_fraction", m.getattr("fraction_expand")?)?;
         m.setattr("expand_numer", m.getattr("numer_expand")?)?;
         m.setattr("expand_denom", m.getattr("denom_expand")?)?;
-        crate::native::add_functions(m, &["_algebraic_number_simplify", "_split_gcd"])?;
+        crate::native::add_functions(
+            m,
+            &[
+                "_algebraic_number_simplify",
+                "_plain_simplify",
+                "_split_gcd",
+            ],
+        )?;
         m.add_function(wrap_pyfunction!(_subsets, m)?)?;
         m.add_function(wrap_pyfunction!(_sqrt_numeric_denest, m)?)?;
         m.add_function(wrap_pyfunction!(_sqrt_match, m)?)?;

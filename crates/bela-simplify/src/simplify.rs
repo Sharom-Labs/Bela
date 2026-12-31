@@ -108,6 +108,14 @@ pub trait SimplifyContext {
 
 impl SimplifyContext for crate::Context {
     fn simplify_run(&self, expr: &Expr, opts: SimplifyOpts) -> Result<Expr> {
+        if opts.wider {
+            let plain = SimplifyOpts {
+                wider: false,
+                ..opts
+            };
+            let again = |e: &Expr| self.simplify_run(e, plain);
+            return crate::wider::wider(self, &again(expr)?, again);
+        }
         if !crate::pure::verifying()
             && !expr.has_impure_opaque()
             && measure_installed()

@@ -183,7 +183,7 @@ fn simplify_capture(c: &Ctx<'_>) -> Result<Option<Value>> {
 /// PRIVATE_FUNCTIONS: call the captured binding or native Rust simplification.
 fn simplify(c: &Ctx<'_>, function: Option<Value>, value: Value) -> Result<Value> {
     if let Some(function) = function {
-        c.host.call_object(&function, vec![value])
+        bela_core::ext::simplify::for_engine(|| c.host.call_object(&function, vec![value]))
     } else {
         Ok(Value::Expr(
             c.core

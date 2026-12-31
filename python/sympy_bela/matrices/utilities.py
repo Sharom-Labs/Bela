@@ -62,10 +62,10 @@ def _fuzzy_or(args):
 
 
 def _simplify(expr):
-    """``simplify(expr)`` (SymPy's wrapper avoiding circular imports)."""
-    from sympy_bela.simplify import simplify
+    """``simplify(expr)`` for the matrix algorithms."""
+    from sympy_bela._sympy_bela.simplify import _plain_simplify
 
-    return simplify(expr)
+    return _plain_simplify(expr)
 
 
 def _iszero(x):

@@ -117,10 +117,16 @@ fn simplify(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
     {
         return result;
     }
-    simplify_dialect(ctx, a)
+    simplify_dialect(ctx, a, None)
 }
 
-pub(in crate::ops) fn simplify_dialect(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
+/// `simplify` without `bela=`, or with the search of at most `effort` nodes
+/// that `{"effort": "max"}` adds.
+pub(in crate::ops) fn simplify_dialect(
+    ctx: &Ctx<'_>,
+    a: &Args,
+    effort: Option<usize>,
+) -> Result<Value> {
     let measure = a
         .given(2)
         .filter(|m| !ctx.host.is_builtin(m, "count_ops"))
@@ -137,23 +143,28 @@ pub(in crate::ops) fn simplify_dialect(ctx: &Ctx<'_>, a: &Args) -> Result<Value>
         &rational,
         &inverse,
         &doit,
+        effort,
     )
 }
 
-/// The native dialect floor used by opt-in FullSimplify.
+/// `simplify` for the engine: its own steps with the default options.
 pub(in crate::ops) fn simplify_default(ctx: &Ctx<'_>, expr: &Value) -> Result<Value> {
-    simplify_with(
-        ctx,
-        expr,
-        &Value::Float(1.7),
-        None,
-        &Value::Bool(false),
-        &Value::Bool(false),
-        &Value::Bool(true),
-    )
+    bela_core::ext::simplify::for_engine(|| {
+        simplify_with(
+            ctx,
+            expr,
+            &Value::Float(1.7),
+            None,
+            &Value::Bool(false),
+            &Value::Bool(false),
+            &Value::Bool(true),
+            None,
+        )
+    })
 }
 
 /// `simplify` with its options as values (`measure` None: the default).
+#[allow(clippy::too_many_arguments)] // SymPy's options, one for one
 fn simplify_with(
     ctx: &Ctx<'_>,
     v: &Value,
@@ -162,6 +173,7 @@ fn simplify_with(
     rational: &Value,
     inverse: &Value,
     doit: &Value,
+    effort: Option<usize>,
 ) -> Result<Value> {
     let c = ctx.core;
     // `sympify(expr, rational=rational)`: a string's floats parse as
@@ -202,7 +214,8 @@ fn simplify_with(
             "matrix.data",
             &e,
         )?;
-        if !m.data.iter().any(has_periodic_piecewise_guard)
+        if effort.is_none()
+            && !m.data.iter().any(has_periodic_piecewise_guard)
             && let Some(data) =
                 crate::par::simplify_entries(ctx, &m.data, ratio, rational, inverse, doit)?
         {
@@ -216,7 +229,8 @@ fn simplify_with(
             );
         }
         for x in &mut m.data {
-            let r = simplify_with(ctx, &expr(x.clone()), ratio, None, rational, inverse, doit)?;
+            let x_ = expr(x.clone());
+            let r = simplify_with(ctx, &x_, ratio, None, rational, inverse, doit, effort)?;
             *x = ctx.convert(&r)?;
         }
         return crate::owner::query_host(
@@ -285,6 +299,7 @@ fn simplify_with(
         inverse: ctx.truthy(inverse)?,
         doit: ctx.truthy(doit)?,
         rational,
+        wider: bela_core::ext::simplify::for_user(),
     };
     if has_periodic_piecewise_guard(&x) {
         return Ok(expr(x));
@@ -293,7 +308,18 @@ fn simplify_with(
     let errors: Stash = Rc::new(RefCell::new(None));
     let call = || -> Result<Expr> {
         let run = || {
-            bela_simplify::settings::with_ratio_error(ratio_error.clone(), || c.simplify(&x, opts))
+            bela_simplify::settings::with_ratio_error(ratio_error.clone(), || {
+                let plain = c.simplify(&x, opts)?;
+                match effort {
+                    Some(nodes) => {
+                        let source = if opts.doit { c.doit(&x)? } else { x.clone() };
+                        bela_fullsimplify::effort::shortest(&source, &plain, nodes, &|e| {
+                            c.simplify(e, opts)
+                        })
+                    }
+                    None => Ok(plain),
+                }
+            })
         };
         if !ctx.host.has_units() {
             return Ok(run()?);

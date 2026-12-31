@@ -1,10 +1,17 @@
 //! What each output of a program depends on, and whether it is real.
-use crate::{Instruction, Program, Unary};
+use num_complex::Complex64;
+
+use crate::{Binary, Instruction, Program, Unary};
 
 impl Program {
     /// For each output, whether it is a real number whatever the values of the
     /// inputs, when `real[j]` says that input `j` is real.
     pub fn real_outputs(&self, real: &[bool]) -> Vec<bool> {
+        let known = self.real_registers(real);
+        self.outputs.iter().map(|&r| known[r as usize]).collect()
+    }
+
+    pub(crate) fn real_registers(&self, real: &[bool]) -> Vec<bool> {
         let mut known = Vec::with_capacity(self.register_count());
         known.extend_from_slice(real);
         for instr in &self.code {
@@ -17,6 +24,7 @@ impl Program {
                 Instruction::Unary(Unary::Log | Unary::Log1p, _) => false,
                 Instruction::Unary(_, a) => of(a),
                 Instruction::Elementary(f, a) => f.is_real() || f.keeps_real() && of(a),
+                Instruction::Binary(Binary::Atan2 | Binary::IfKnown, a, b) => of(a) && of(b),
                 Instruction::Binary(..) => true,
                 Instruction::Select(k) => {
                     let [_, a, b] = self.choices[k as usize];
@@ -25,7 +33,45 @@ impl Program {
             };
             known.push(value);
         }
-        self.outputs.iter().map(|&r| known[r as usize]).collect()
+        known
+    }
+
+    /// Whether a constant in it is computed from numbers that aren't real, so
+    /// that real arithmetic has no value for it, as `acos(3)`.
+    pub(crate) fn has_complex_constant(&self) -> bool {
+        let mut constant = vec![false; self.register_count()];
+        let mut reals = vec![0.0f64; self.register_count()];
+        let mut all = vec![Complex64::default(); self.register_count()];
+        for (i, &op) in self.code.iter().enumerate() {
+            let i = self.inputs + i;
+            constant[i] = self.operands(op).all(|r| constant[r as usize]);
+            if constant[i] {
+                reals[i] = self.apply(op, &reals);
+                all[i] = self.apply(op, &all);
+                if reals[i].is_nan() && !all[i].is_nan() {
+                    return true;
+                }
+            }
+        }
+        false
+    }
+
+    /// The registers that an instruction reads.
+    fn operands(&self, op: Instruction) -> impl Iterator<Item = u32> {
+        let mut found = Vec::new();
+        match op {
+            Instruction::Load(_) => {}
+            Instruction::PowI(a, _) | Instruction::Unary(_, a) | Instruction::Elementary(_, a) => {
+                found.push(a)
+            }
+            Instruction::Add(a, b)
+            | Instruction::Mul(a, b)
+            | Instruction::Pow(a, b)
+            | Instruction::Binary(_, a, b) => found.extend([a, b]),
+            Instruction::Select(k) => found.extend(self.choices[k as usize]),
+            Instruction::Numeric(k) => found.extend(self.numeric[k as usize].registers()),
+        }
+        found.into_iter()
     }
 
     /// For each output, the inputs that it is computed from.
@@ -42,21 +88,7 @@ impl Program {
                     sets[target + word] |= sets[r as usize * words + word];
                 }
             };
-            match *instr {
-                Instruction::Load(_) => {}
-                Instruction::PowI(a, _)
-                | Instruction::Unary(_, a)
-                | Instruction::Elementary(_, a) => join(a),
-                Instruction::Add(a, b)
-                | Instruction::Mul(a, b)
-                | Instruction::Pow(a, b)
-                | Instruction::Binary(_, a, b) => {
-                    join(a);
-                    join(b);
-                }
-                Instruction::Select(k) => self.choices[k as usize].into_iter().for_each(join),
-                Instruction::Numeric(k) => self.numeric[k as usize].registers().for_each(join),
-            }
+            self.operands(*instr).for_each(&mut join);
         }
         let set = |r: u32| &sets[r as usize * words..][..words];
         let has = |r: u32, j: usize| set(r)[j / 64] >> (j % 64) & 1 == 1;

@@ -32,6 +32,8 @@ pub enum Binary {
     Max,
     /// The value at zero is the second argument.
     Heaviside,
+    /// The first argument, or NaN if the second is NaN.
+    IfKnown,
     // The ones below give truth values: 1, 0, or NaN for undefined, which only
     // an order of numbers that aren't real is. A comparison with NaN is false.
     Less,
@@ -133,6 +135,8 @@ impl Elementary {
             Self::Floor => x.floor(),
             Self::Ceiling => x.ceil(),
             Self::Re | Self::Conjugate => x,
+            // NaN can stand for a number that isn't real.
+            Self::Im if x.is_nan() => x,
             Self::Im => 0.0,
             Self::Arg if x.is_nan() => x,
             Self::Arg if x < 0.0 => std::f64::consts::PI,
@@ -177,6 +181,8 @@ impl Binary {
             Self::Unequal => truth(a != b),
             Self::And if a == 0.0 || b == 0.0 => 0.0,
             Self::Or if a.abs() > 0.0 || b.abs() > 0.0 => 1.0,
+            Self::IfKnown if b.is_nan() => b,
+            Self::IfKnown => a,
             Self::Heaviside if a < 0.0 => 0.0,
             Self::Heaviside if a > 0.0 => 1.0,
             _ if a.is_nan() || b.is_nan() => f64::NAN,
@@ -189,12 +195,15 @@ impl Binary {
         }
     }
 
-    /// Most have no value for arguments that aren't real.
+    /// Orders, `Min`, `Max`, and `Heaviside` have no value for arguments that
+    /// aren't real.
     pub(crate) fn complex(self, a: Complex64, b: Complex64) -> Complex64 {
         match self {
             Self::Equal => return truth(a == b).into(),
             Self::Unequal => return truth(a != b).into(),
             Self::Less | Self::LessEqual if a.is_nan() || b.is_nan() => return 0.0.into(),
+            Self::IfKnown => return if b.is_nan() { f64::NAN.into() } else { a },
+            Self::Atan2 if a.im != 0.0 || b.im != 0.0 => return complex::atan2(a, b),
             _ => {}
         }
         if a.im == 0.0 && b.im == 0.0 {

@@ -69,7 +69,7 @@ fn basescalarfield_dunder_call(c: &Ctx<'_>, a: &Args) -> Result<Value> {
         slot::get_item(c, &coords, &index)?
     };
     if let Some(simplify) = simplify {
-        let simplified = c.host.call_object(&simplify, vec![coordinate])?;
+        let simplified = bela_core::ext::simplify::for_engine(|| c.host.call_object(&simplify, vec![coordinate]))?;
         attr::call(c, &simplified, "doit", vec![])
     } else {
         let coordinate = model::node(c, &coordinate)?;

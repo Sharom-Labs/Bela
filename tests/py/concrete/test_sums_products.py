@@ -496,6 +496,10 @@ def test_same_as_sympy(mode, src, sympy_reference):
         assert expected == run(sympy, mode, legacy)
         expected = run(sympy, mode, corrected)
     actual = sympy_reference.measure("sympy_bela", case, lambda: run(sympy_bela, mode, src))
+    if src == "Product(0, (i, 1, n)).is_zero":
+        # Empty for n = 0, and then 1.
+        assert expected == run(sympy, mode, "True")
+        expected = run(sympy, mode, "None")
     # docs/known-differences/closed-sums-miss-exceptional-parameters.md
     odd_series = {
         "summation(x**(2*i+1)/(2*i+1), (i, 0, oo))": "atanh",
@@ -652,3 +656,13 @@ def test_binomial_sum_with_unknown_sign_of_integer_upper_bound(kind, expected):
     for result in (held.doit(), sympy_bela.summation(term, (k, 0, n))):
         assert result.subs({n: 4, x: 2}).doit() == expected
         assert result.subs({n: -1, x: 2}).doit() == 0
+
+
+def test_a_product_of_zeros_can_be_empty():
+    b, k, n = sympy_bela.symbols("b k n")
+    product = sympy_bela.Product
+    assert product(0, (k, 1, n)).is_zero is None
+    assert product(0, (k, b, n)).is_zero is None
+    assert product(0, (k, 1, 3)).is_zero is True
+    assert product(0, (k, 1, 0)).is_nonpositive is False
+    assert sympy_bela.simplify(product(0, (k, b, n))) == 0 ** (n - b + 1)

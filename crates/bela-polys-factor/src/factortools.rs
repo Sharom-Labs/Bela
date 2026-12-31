@@ -1854,6 +1854,14 @@ fn gaussian_norm(f: &Dmp, u: usize) -> Dmp {
     )
 }
 
+/// How many coefficients aren't zero.
+fn nonzero(f: &Dmp) -> usize {
+    match f {
+        Dmp::L(coefficients) => coefficients.iter().filter(|c| !c.is_zero()).count(),
+        Dmp::N(parts) => parts.iter().map(nonzero).sum(),
+    }
+}
+
 fn gaussian_unit_times(s: i64) -> Coef {
     use num_rational::BigRational;
     Coef::GRat(Box::new((
@@ -1889,6 +1897,10 @@ fn gaussian_sqf_norm(
         poll()?;
         let a: Vec<Coef> = s.iter().map(|si| gaussian_unit_times(-si)).collect();
         let fs = crate::densetools::dmp_shift(f, &a, u, &k);
+        // The squares in the norm take a time like that of so many steps.
+        for _ in 0..nonzero(&fs).pow(2) / 256 {
+            poll()?;
+        }
         let r = gaussian_norm(&fs, u);
         if crate::sqfreetools::dmp_sqf_p(&r, u, &q)? {
             return Ok(Some((s.to_vec(), fs, r)));

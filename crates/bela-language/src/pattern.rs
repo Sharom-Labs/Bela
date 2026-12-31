@@ -956,6 +956,22 @@ mod tests {
     }
 
     #[test]
+    fn a_long_sum_is_matched_with_little_stack() {
+        // Every term is matched from inside the match of the one before.
+        let run = || {
+            let c = Context::new();
+            let terms: Vec<_> = (0..60).map(|i| c.symbol(&format!("x{i}"))).collect();
+            let sum = c.add(terms.clone()).unwrap();
+            let p = Pat::Plus(terms.into_iter().map(Pat::Lit).collect());
+            Matcher::new(&c)
+                .mat(&p, &sum, &mut vec![], &mut |_| Ok(true))
+                .unwrap()
+        };
+        let thread = std::thread::Builder::new().stack_size(256 * 1024);
+        assert!(thread.spawn(run).unwrap().join().unwrap());
+    }
+
+    #[test]
     fn native_named_application_preserves_head_scope_arity_and_arguments() {
         let c = Context::new();
         let (pat, vars) = pattern(&c, "Rubi`sin[Pattern[u,Blank[]]]");

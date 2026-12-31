@@ -143,7 +143,7 @@ fn operating_point(c: &Ctx<'_>, point: Value) -> Result<Value> {
 }
 fn simplify(c: &Ctx<'_>, value: Value) -> Result<Value> {
     if c.host.exports_containers() {
-        attr::call(c, &value, "simplify", vec![])?;
+        bela_core::ext::simplify::for_engine(|| attr::call(c, &value, "simplify", vec![]))?;
         return Ok(value);
     }
     let m = c.host.matrix(&value)?;

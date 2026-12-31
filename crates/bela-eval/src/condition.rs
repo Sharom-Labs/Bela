@@ -71,13 +71,13 @@ impl Compiler {
         let regs: Vec<_> = args.iter().map(|e| self.regs[e]).collect();
         match (head, &regs[..]) {
             (C::ExprCondPair, &[value, _]) => Ok(value),
-            (C::Equality, &[a, b]) => self.binary(Binary::Equal, a, b),
-            (C::Unequality, &[a, b]) => self.binary(Binary::Unequal, a, b),
+            (C::Equality, &[a, b]) => self.compare(Binary::Equal, a, b),
+            (C::Unequality, &[a, b]) => self.compare(Binary::Unequal, a, b),
             (C::StrictLessThan, &[a, b]) | (C::StrictGreaterThan, &[b, a]) => {
-                self.binary(Binary::Less, a, b)
+                self.compare(Binary::Less, a, b)
             }
             (C::LessThan, &[a, b]) | (C::GreaterThan, &[b, a]) => {
-                self.binary(Binary::LessEqual, a, b)
+                self.compare(Binary::LessEqual, a, b)
             }
             (C::Not, &[a]) => self.not(a),
             (C::Implies, &[a, b]) => {
@@ -115,6 +115,21 @@ impl Compiler {
 
     fn all(&mut self, f: Binary, first: Register, rest: &[Register]) -> Result<Register> {
         rest.iter().try_fold(first, |a, &b| self.binary(f, a, b))
+    }
+
+    /// In real arithmetic a number that isn't real is NaN. Nothing is known
+    /// about it, where a comparison with an argument that is NaN is false.
+    fn compare(&mut self, f: Binary, a: Register, b: Register) -> Result<Register> {
+        let real = self
+            .program
+            .real_registers(&vec![true; self.program.inputs]);
+        let mut value = self.binary(f, a, b)?;
+        for side in [a, b] {
+            if !real[side as usize] {
+                value = self.binary(Binary::IfKnown, value, side)?;
+            }
+        }
+        Ok(value)
     }
 
     fn binary(&mut self, f: Binary, a: Register, b: Register) -> Result<Register> {

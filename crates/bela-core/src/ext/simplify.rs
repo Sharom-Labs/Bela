@@ -59,6 +59,28 @@ pub fn simplify(c: &Context, expr: &Expr, opts: SimplifyOpts) -> Result<Expr> {
     }
 }
 
+thread_local! {
+    static FOR_ENGINE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Run `f`, where the public `simplify` serves the engine and tries nothing
+/// more than [`simplify`] with the default options does.
+pub fn for_engine<T>(f: impl FnOnce() -> T) -> T {
+    struct Restore(bool);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            FOR_ENGINE.set(self.0);
+        }
+    }
+    let _restore = Restore(FOR_ENGINE.replace(true));
+    f()
+}
+
+/// Whether a call of the public `simplify` comes from the user.
+pub fn for_user() -> bool {
+    !FOR_ENGINE.get()
+}
+
 /// The `fu` transformations kernel code applies on its own: SymPy's
 /// `series.fourier` imports `TR1`, `TR2`, `TR10` and `sincos_to_sum` from
 /// `simplify.fu`.
