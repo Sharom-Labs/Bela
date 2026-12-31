@@ -41,6 +41,13 @@ that you already have is affected.
   for example. Ben Ruijl proposed the [rule](https://github.com/RuleBasedIntegration/Rubi/issues/63)
   for Rubi.
 
+- **`integrate`** has rules for more integrals with symbolic powers:
+  `(A + B*cos(x) + C*sin(x))*(a + b*cos(x) + c*sin(x))**n`,
+  `sin(x)**m/(a*cos(x) + b*sin(x))`, the same with `cos(x)**m`, and
+  `(g*cos(x))**p*(a + b*sin(x))**m*(c + d*sin(x))`; and for `atan(c*x)` or
+  `atanh(c*x)` times `log(f + g*x**2)/x`. These rules have no proof yet; like all
+  others, their answers are checked.
+
 ### Fixed
 
 - `N` of an elliptic integral has digits in more cases where the amplitude is

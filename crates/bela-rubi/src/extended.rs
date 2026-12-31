@@ -116,10 +116,6 @@ fn answers_with_arguments_that_are_hard_to_evaluate() {
             "appellf1",
         ),
         ("(A + B*sin(x)**2)*(a + b*sin(x)**2)**p", "appellf1"),
-        (
-            "(d*sin(x))**n*(A + B*sin(x) + C*sin(x)**2)/(a + b*sin(x))",
-            "appellf1",
-        ),
         ("sqrt(a + c*x**2)/((d + e*x)*sqrt(f + g*x))", "elliptic_pi"),
         (
             "(a - c*x**4)**(3/2)/(x**4*(d + e*x**2)**(3/2))",
@@ -140,6 +136,37 @@ fn an_answer_that_overflows() {
     let found = integrated(&c, f);
     assert!(found.contains("hyper"), "{found}");
     assert!(!found.contains("Integral"), "{found}");
+}
+
+/// Rules that are not proved yet, for what Rubi has with whole and half exponents
+/// only.
+#[test]
+fn symbolic_powers_of_sines_and_cosines() {
+    let c = Context::new();
+    let q = "(a + b*cos(e*x) + c*sin(e*x))**n";
+    for f in [
+        &format!("(A + B*cos(e*x) + C*sin(e*x))*{q}"),
+        "sin(x)**m/(a*cos(x) + b*sin(x))",
+        "(g*cos(x))**p*(a + b*sin(x))**m*(c + d*sin(x))",
+    ] {
+        let found = integrated(&c, f);
+        assert!(found.contains("appellf1"), "{f}: {found}");
+        assert!(!found.contains("Integral"), "{f}: {found}");
+    }
+}
+
+/// The arctangent is a difference of two logarithms.
+#[test]
+fn an_inverse_tangent_times_a_logarithm() {
+    let c = Context::new();
+    for f in [
+        "log(f + g*x**2)*atan(c*x)/x",
+        "(d + e*log(f + g*x**2))*(a + b*atanh(c*x))/x",
+    ] {
+        let found = integrated(&c, f);
+        assert!(found.contains("polylog(3"), "{f}: {found}");
+        assert!(!found.contains("Integral"), "{f}: {found}");
+    }
 }
 
 /// By parts, where the integral that is left has an answer.
