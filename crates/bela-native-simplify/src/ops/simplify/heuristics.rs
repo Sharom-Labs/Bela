@@ -142,15 +142,17 @@ pub(in crate::ops) fn simplify_dialect(ctx: &Ctx<'_>, a: &Args) -> Result<Value>
 
 /// The native dialect floor used by opt-in FullSimplify.
 pub(in crate::ops) fn simplify_default(ctx: &Ctx<'_>, expr: &Value) -> Result<Value> {
-    simplify_with(
-        ctx,
-        expr,
-        &Value::Float(1.7),
-        None,
-        &Value::Bool(false),
-        &Value::Bool(false),
-        &Value::Bool(true),
-    )
+    bela_core::ext::simplify::for_engine(|| {
+        simplify_with(
+            ctx,
+            expr,
+            &Value::Float(1.7),
+            None,
+            &Value::Bool(false),
+            &Value::Bool(false),
+            &Value::Bool(true),
+        )
+    })
 }
 
 /// `simplify` with its options as values (`measure` None: the default).
@@ -285,6 +287,7 @@ fn simplify_with(
         inverse: ctx.truthy(inverse)?,
         doit: ctx.truthy(doit)?,
         rational,
+        wider: bela_core::ext::simplify::for_user(),
     };
     if has_periodic_piecewise_guard(&x) {
         return Ok(expr(x));

@@ -3,6 +3,7 @@ use bela_core::Context;
 
 #[test]
 fn test_simplify_many() {
+    bela_engine::install_all();
     let c = Context::global();
     let ctx = Ctx::new(c, &NativeHost);
     let parsed = |s: &str| bela_parsing::sympy::parse_expr(c, s).unwrap();

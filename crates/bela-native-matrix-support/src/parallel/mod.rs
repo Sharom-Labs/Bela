@@ -81,6 +81,7 @@ pub fn simplify_plan(
         inverse: *inverse,
         doit: *doit,
         rational,
+        wider: bela_core::ext::simplify::for_user(),
     }))
 }
 

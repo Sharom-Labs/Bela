@@ -131,6 +131,7 @@ collect! {
     ("slim_ca1_simplify", 4, "slim_ca1_sqrt_numeric_denest", "sympy_bela._runtime.slim_ca1_sqrt_numeric_denest"),
     ("slim_ca1_simplify", 5, "_algebraic_number_simplify", "sympy_bela._runtime._algebraic_number_simplify"),
     ("slim_ca1_simplify", 6, "_split_gcd", "sympy_bela._runtime._split_gcd"),
+    ("slim_ca1_simplify", 7, "_plain_simplify", "sympy_bela._runtime._plain_simplify"; "plain_simplify", Classified("Everything that simplify takes."), Unverified),
     ("tier1_hyper", 0, "devise_plan", "sympy.simplify.hyperexpand.devise_plan"),
     ("tier1_hyper", 1, "devise_plan_meijer", "sympy.simplify.hyperexpand.devise_plan_meijer"),
     ("tier1_hyper", 2, "try_polynomial", "sympy.simplify.hyperexpand.try_polynomial"),

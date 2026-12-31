@@ -120,4 +120,12 @@ pub static ALGEBRAIC_ALIAS: Op = Op::function_alias(
 );
 pub static SPLIT_GCD_ALIAS: Op =
     Op::function_alias(&SPLIT_GCD, "_split_gcd", "sympy_bela._runtime._split_gcd");
-crate::register_ops! { ALGEBRAIC, SUBSETS, SPLIT_GCD, SQRT_MATCH, SQRT_NUMERIC, ALGEBRAIC_ALIAS, SPLIT_GCD_ALIAS, }
+/// `simplify(expr)` for Bela's own Python code.
+pub static PLAIN: Op = Op::function(
+    "_plain_simplify",
+    "sympy_bela._runtime._plain_simplify",
+    &[pos("expr", Ty::Any)],
+    Ty::Any,
+    |ctx, a| super::simplify::heuristics::simplify_default(ctx, &a.value(0)),
+);
+crate::register_ops! { ALGEBRAIC, SUBSETS, SPLIT_GCD, SQRT_MATCH, SQRT_NUMERIC, ALGEBRAIC_ALIAS, SPLIT_GCD_ALIAS, PLAIN, }

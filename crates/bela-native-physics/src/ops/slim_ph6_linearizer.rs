@@ -87,7 +87,7 @@ impl lin::Linear for SourceLinear<'_, '_> {
     }
     fn simplify(&mut self, m: &Matrix) -> Result<Matrix> {
         let value = py_matrix(self.c, m.clone())?;
-        attr::call(self.c, &value, "simplify", vec![])?;
+        bela_core::ext::simplify::for_engine(|| attr::call(self.c, &value, "simplify", vec![]))?;
         engine_matrix(self.c, &value)
     }
 }

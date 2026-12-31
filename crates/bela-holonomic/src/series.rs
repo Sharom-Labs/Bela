@@ -674,7 +674,7 @@ impl HfSeries for Series<'_> {
         };
         runtime(|_| {
             let e = host.call("hyperexpand", &[h])?;
-            host.method(&e, "simplify", &[])
+            bela_core::ext::simplify::for_engine(|| host.method(&e, "simplify", &[]))
         })
     }
 

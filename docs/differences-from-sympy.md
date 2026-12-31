@@ -78,6 +78,14 @@ grammar more closely than SymPy's parser (operator precedence, Unicode names,
 `Rule` spellings and others); see the "Mathematica" entries in
 [evidence index](known-differences-index.md).
 
+**7. `simplify` tries more.** After SymPy's steps, `simplify` also factors
+polynomials, also inside of roots and other functions, rationalizes and denests
+numbers such as `1/(sqrt(2) + sqrt(3))` and `sqrt(5 + 2*sqrt(6))`, and
+recognizes numbers that are exactly zero. A step is taken only if the result is
+shorter by the measure in use, so `x**2 + 2*x + 1` gives `(x + 1)**2`, and
+`x**5 - 1` stays. Very large expressions are left as SymPy has them. Other
+functions that simplify inside, such as `solve` and `integrate`, are unchanged.
+
 ## What bela adds without changing SymPy behavior
 
 Extra options on SymPy operations use `bela=`. For example,

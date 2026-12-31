@@ -16,6 +16,16 @@ that you already have is affected.
   the ordinary function. See [Fast numeric
   functions](https://github.com/Sharom-Labs/Bela/blob/main/docs/user/numeric-functions.md).
 
+### Changed
+
+- **`simplify` tries more**: it also factors polynomials, also inside of roots and
+  other functions, rationalizes and denests numbers, and recognizes numbers that
+  are exactly zero. For example, `sqrt(a**2 + 2*a*b + b**2)` gives `a + b` for
+  positive symbols, and `1/(sqrt(2) + sqrt(3))` gives `sqrt(3) - sqrt(2)`. The
+  result is never longer than before by the measure in use. Code that compares the
+  result with an expanded form, as `simplify(e) == x**2 + 2*x + 1`, can need a
+  change.
+
 ## 0.1.5 (not released yet)
 
 ### Wrong answers corrected

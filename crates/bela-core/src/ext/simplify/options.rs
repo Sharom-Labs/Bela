@@ -10,6 +10,9 @@ pub struct SimplifyOpts {
     /// `rational`: `Some(true)` rationalizes Floats first, `None` also
     /// turns the result back into Floats.
     pub rational: Option<bool>,
+    /// Also try what only a call by the user does: factoring, rationalizing
+    /// and denesting numbers, and recognizing zero.
+    pub wider: bool,
 }
 
 impl Default for SimplifyOpts {
@@ -19,6 +22,7 @@ impl Default for SimplifyOpts {
             inverse: false,
             doit: true,
             rational: Some(false),
+            wider: false,
         }
     }
 }
