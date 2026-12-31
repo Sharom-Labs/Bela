@@ -17,6 +17,10 @@ use crate::risch::RResult;
 use crate::risch::basics::frac_in;
 use crate::risch::poly as P;
 
+/// Rewriting an exponential restarts the construction, which can then repeat
+/// itself.
+const MOST_PASSES: usize = 60;
+
 /// `handle_first`: which kind of monomial each pass adds first.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum HandleFirst {
@@ -162,22 +166,21 @@ impl DiffExt {
         let (mut exp_new, mut log_new) = (true, true);
         let (mut exps, mut pows, mut numpows, mut sympows) = (vec![], vec![], vec![], vec![]);
         let (mut logs, mut symlogs) = (vec![], vec![]);
-        loop {
-            if de.rational_in_t(c, de.newf.as_ref().unwrap()) {
+        // bela correction: SymPy gives up after a pass without a new monomial
+        // even where it tried only one of the two kinds, with functions
+        // collected before the last monomial was added. Here a pass that
+        // changes nothing is followed by one that tries both.
+        let (mut both, mut stuck) = (false, false);
+        for _ in 0..MOST_PASSES {
+            let newf = de.newf.clone().unwrap();
+            if de.rational_in_t(c, &newf) || stuck {
                 break;
-            }
-            if !exp_new && !log_new {
-                return Err(Error::NotImplemented(format!(
-                    "Couldn't find an elementary transcendental extension for {}.  Try using a \
-                     manual extension with the extension flag.",
-                    crate::display::to_str(f)
-                ))
-                .into());
             }
             (exps, pows, numpows, sympows, log_new) =
                 de.rewrite_exps_pows(c, exps, pows, numpows, sympows, log_new)?;
             (logs, symlogs) = de.rewrite_logs(c, logs, symlogs)?;
-            if handle_first == HandleFirst::Exp || !log_new {
+            let try_exp = both || handle_first == HandleFirst::Exp || !log_new;
+            if try_exp {
                 match de.exp_part(c, &exps)? {
                     ExpPart::Restart => {
                         de.f = de.newf.clone();
@@ -188,9 +191,22 @@ impl DiffExt {
                     ExpPart::New(b) => exp_new = b,
                 }
             }
-            if handle_first == HandleFirst::Log || !exp_new {
+            let try_log = both || handle_first == HandleFirst::Log || !exp_new;
+            if try_log {
                 log_new = de.log_part(c, &logs)?;
             }
+            let idle =
+                !(try_exp && exp_new) && !(try_log && log_new) && de.newf.as_ref() == Some(&newf);
+            stuck = idle && try_exp && try_log;
+            both = idle;
+        }
+        if !de.rational_in_t(c, de.newf.as_ref().unwrap()) {
+            return Err(Error::NotImplemented(format!(
+                "Couldn't find an elementary transcendental extension for {}.  Try using a \
+                 manual extension with the extension flag.",
+                crate::display::to_str(f)
+            ))
+            .into());
         }
         let t = de.t.clone();
         let (fa, fd) = frac_in(c, de.newf.as_ref().unwrap(), &t, false, false)?;
