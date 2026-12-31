@@ -287,6 +287,12 @@ impl AsymptoticNseriesPowersContextInternal for crate::Context {
                 .and_then(|o| evaluation_result(self.py_add(&res, &o)))
             {
                 Ok(r) => res = r,
+                Err(err) if exc(&err) == Exc::NotImpl && !inex.is_zero() && has_symbol(&inex) => {
+                    // All terms have the power `x**inex` of the leading one,
+                    // and are complete up to `n` more.
+                    let o = self.pow_r(x, &self.add_r(vec![n.clone(), inex.clone()])?)?;
+                    res = self.py_add(&res, &self.asymptotic_order_x(&o, x)?)?;
+                }
                 Err(err) if exc(&err) == Exc::NotImpl => {
                     let el = self.exp_(&self.mul_r(vec![ex.clone(), self.log_(&b)?])?)?;
                     return self.asymptotic_eval_nseries(&el, x, n, logx, cdir);
@@ -312,7 +318,7 @@ impl AsymptoticNseriesPowersContextInternal for crate::Context {
         }
         let e0 = self.asymptotic_limit(&self.remove_o(&e_series), x, &self.zero(), "+")?;
         if e0 == self.neg_oo() {
-            return self.asymptotic_order_x(&self.pow_r(x, n)?, x);
+            return super::super::vanishing_exponential::series(self, e, ex, x, n, logx);
         }
         if e0 == self.oo() {
             return Ok(e.clone());

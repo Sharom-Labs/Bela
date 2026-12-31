@@ -647,7 +647,7 @@ impl AsymptoticElementaryContextInternal for crate::Context {
         }
         let arg0 = self.asymptotic_limit(&self.remove_o(&arg_series), x, &self.zero(), "+")?;
         if arg0 == self.neg_oo() {
-            return self.asymptotic_order_x(&self.pow_r(x, n)?, x);
+            return super::vanishing_exponential::series(self, e, arg, x, n, logx);
         }
         if arg0 == self.oo() {
             return Ok(e.clone());

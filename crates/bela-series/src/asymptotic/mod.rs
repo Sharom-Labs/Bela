@@ -39,6 +39,7 @@ pub mod relations;
 pub mod residue;
 pub mod special;
 pub mod truncated;
+mod vanishing_exponential;
 pub use install::install_asymptotic;
 
 use crate::assume::facts;

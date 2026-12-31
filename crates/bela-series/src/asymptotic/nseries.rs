@@ -337,6 +337,11 @@ impl AsymptoticNseriesContext for crate::Context {
         let mut o = self.get_o(&s1);
         if let Some(oo) = o.clone() {
             let ngot = self.asymptotic_getn(&oo)?.expect("an Order term");
+            if !has(&ngot, &x) && self.sub_r(&ngot, &ni)?.as_number().is_none() && has_symbol(&ngot)
+            {
+                // `x**a*(1 + ...)`: no more terms reach a fixed power of `x`.
+                return Ok(s1);
+            }
             if self.py_gt(&ngot, &ni)? {
                 if n != 0 {
                     // Expr.series uses Rational(n, ngot), not n/ngot.
@@ -411,7 +416,9 @@ impl AsymptoticNseriesContext for crate::Context {
                         Some(oo)
                     };
                 }
-                Err(err) if exc(&err) == Exc::NotImpl => return Ok(s1),
+                // Whether the terms are in the `O` isn't known, or can't be
+                // asked in a branch that is `zoo`: they stay.
+                Err(err) if matches!(exc(&err), Exc::NotImpl | Exc::Type) => return Ok(s1),
                 Err(err) => return Err(err),
             }
         }

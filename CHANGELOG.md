@@ -27,6 +27,8 @@ that you already have is affected.
 - `series` dropped terms that are larger than its `O` where the inner function
   starts with a fractional power: `1/(exp(sqrt(x)) - 1)`, `log(1 + exp(sqrt(x)))`,
   `acos(1 - sqrt(x))`. Some limits were wrong because of it.
+- `series` gave only `O(x**n)` for powers whose exponent has the variable or a
+  symbol, such as `x**(1 + x)`, `sin(x)**cos(x)`, and `(x + x**2)**a`.
 - `series` of `log(log(x))` held an internal symbol.
 - `limit` picked one case without saying so where the answer depends on the size of a
   parameter: `(x**a + x)/x**a` for `x -> oo` was `oo` for every positive `a`. It

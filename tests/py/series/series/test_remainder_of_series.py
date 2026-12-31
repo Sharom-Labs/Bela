@@ -48,6 +48,33 @@ def test_fractional_powers(f):
     check(f, 2)
 
 
+@pytest.mark.parametrize(
+    "f",
+    [
+        x ** (1 + x),
+        x ** (1 + 1 / s.log(x)),
+        s.sin(x) ** s.cos(x),
+        (x + x**2) ** (1 + x),
+        s.sin(x) ** (2 + x),
+        s.tan(x) ** (1 + s.sin(x)),
+        s.exp(-s.sqrt(-s.log(x))),
+        x + s.exp(-s.sqrt(-s.log(x))),
+        s.exp(-1 / x),
+    ],
+)
+def test_exponents_that_tend_to_minus_infinity(f):
+    check(f, 3)
+
+
+@pytest.mark.parametrize("f", [(x + x**2) ** a, s.sin(x) ** a, (x * s.sin(x)) ** a])
+def test_symbolic_power(f):
+    series = s.series(f, x, 0, 4)
+    for value in (R(1, 2), R(7, 3)):
+        g = s.lambdify(x, (f - series.removeO()).subs(a, value), "mpmath")
+        with mp.workdps(60):
+            assert abs(g(mp.mpf(10) ** -8)) < mp.mpf(10) ** (-8 * (4 + value) + 2)
+
+
 def test_a_limit_through_a_fractional_series():
     f = (1 / (s.exp(s.sqrt(x)) - 1) - 1 / s.sqrt(x) + R(1, 2) - s.sqrt(x) / 12) / x
     assert s.limit(f, x, 0) == 0
