@@ -87,6 +87,7 @@ def test_a_limit_through_a_fractional_series():
         s.log(-3 + s.I * x**2),
         s.log(-2 - s.cos(x - s.I * x)),
         s.acosh(-2 - s.cos(x - s.I * x)),
+        s.asinh(-2 * s.I + s.exp((1 + x**3) ** R(1, 3) - 1) - 1),
     ],
 )
 @pytest.mark.parametrize("n", [2, 3])

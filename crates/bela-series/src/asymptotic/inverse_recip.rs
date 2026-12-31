@@ -157,7 +157,7 @@ impl AsymptoticInverseRecipContextInternal for crate::Context {
         let i = self.imaginary_unit();
         let one = self.one();
         let m1 = self.int(-1);
-        let arg0 = self.subs1(arg, x, &self.zero())?;
+        let arg0 = super::elementary::value_at_zero(self, arg, x)?;
         let t2 = |t: &Expr| self.pow_r(t, &self.int(2));
         let ipi = self.mul_r(vec![i.clone(), pi.clone()])?;
         let log_form = || -> Result<Expr> {

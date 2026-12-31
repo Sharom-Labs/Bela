@@ -980,7 +980,7 @@ impl AsymptoticElementaryContextInternal for crate::Context {
         let pi = self.special(Special::Pi);
         let pi2 = self.div_r(&pi, &self.int(2))?;
         let one = self.one();
-        let arg0 = self.subs1(arg, x, &self.zero())?;
+        let arg0 = value_at_zero(self, arg, x)?;
         if arg0 == one || arg0 == self.int(-1) {
             let t = self.new_dummy(Some("t"), &[(crate::assume::Fact::Positive, true)]);
             let t2 = self.pow_r(&t, &self.int(2))?;
@@ -1079,7 +1079,7 @@ impl AsymptoticElementaryContextInternal for crate::Context {
         let pi = self.special(Special::Pi);
         let i = self.imaginary_unit();
         let one = self.one();
-        let arg0 = self.subs1(arg, x, &self.zero())?;
+        let arg0 = value_at_zero(self, arg, x)?;
         if arg0 == i || arg0 == self.neg_(&i) {
             let r = self.rewrite(e, crate::rewrite::Target::Log)?;
             return self.asymptotic_eval_nseries(&r, x, n, logx, cdir);
@@ -1161,7 +1161,7 @@ impl AsymptoticElementaryContextInternal for crate::Context {
         let ipi = self.mul_r(vec![i.clone(), pi.clone()])?;
         let one = self.one();
         let m1 = self.int(-1);
-        let arg0 = self.subs1(arg, x, &self.zero())?;
+        let arg0 = value_at_zero(self, arg, x)?;
         let log_form = || -> Result<Expr> {
             let r = self.rewrite(e, crate::rewrite::Target::Log)?;
             self.asymptotic_eval_nseries(&r, x, n, logx, cdir)
@@ -1297,4 +1297,18 @@ pub(super) fn terms_of_root(c: &Context, leading: &Expr, x: &Expr, n: &Expr) -> 
         Some(exponent) => c.ceiling_(&c.div_r(&twice, &exponent)?),
         None => c.ceiling_(&twice),
     }
+}
+
+/// `arg` at 0. A number is multiplied out, so that `(-E + E*(1 + 2*I))*exp(-1)`
+/// is seen to lie on a branch cut.
+pub(super) fn value_at_zero(c: &Context, arg: &Expr, x: &Expr) -> Result<Expr> {
+    let value = c.subs1(arg, x, &c.zero())?;
+    if value.as_number().is_none()
+        && matches!(value.node(), Node::Add(_) | Node::Mul(_))
+        && !has_illegal(&value)
+        && crate::assume::is_number(&value)
+    {
+        return Ok(c.powsimp_e(&c.expand_r(&value)?));
+    }
+    Ok(value)
 }
