@@ -4,7 +4,7 @@ import cmath
 import math
 
 import pytest
-from sympy_bela.sympy import Float, I, N, Rational, cos, exp, log, pi, sin, sqrt
+from sympy_bela.sympy import Float, I, N, Rational, cos, exp, floor, log, pi, sin, sqrt
 
 # Exactly -8, but written with an imaginary part.
 CUBE = (1 - sqrt(3) * I) ** 3
@@ -32,15 +32,23 @@ def test_beside_the_cut_the_side_counts():
     assert abs(complex(below) - (cmath.log(2) - cmath.pi * 1j)) < 1e-13
 
 
-def test_a_number_without_digits_is_not_converted():
-    undecided = log(-2 + I * (sin(1) ** 2 + cos(1) ** 2 - 1)).evalf()
-    for value in (undecided, undecided + 1, undecided * 2):
-        with pytest.raises(TypeError):
-            complex(value)
-    part = undecided.as_real_imag()[1]
-    for convert in (float, complex):
-        with pytest.raises(TypeError):
-            convert(part)
+def test_a_number_on_an_undecided_side_is_not_converted():
+    zero = sin(1) ** 2 + cos(1) ** 2 - 1
+    with pytest.raises(TypeError):
+        complex(log(-2 + I * zero))
+
+
+def test_calculations_go_on_with_a_number_without_digits():
+    # The sum has a precision of one bit, and still the value 1.
+    one = N((sqrt(2) + sqrt(3)) ** 2 - 5 - 2 * sqrt(6)) + 1
+    assert one._prec == 1
+    assert round(one) == one.round() == floor(one) == int(one) == 1
+    assert float(one) == complex(one) == complex(one * 2) / 2 == 1
+    assert complex(one + I) == 1 + 1j
+    assert one.evalf().is_comparable
+    assert abs(N(pi * one) - pi.evalf()) < 1e-13
+    assert abs(N(exp(one)) - 2.75) < 0.1
+    assert round(one * 100) == 128
 
 
 def test_the_rounding_of_a_zero_is_converted():

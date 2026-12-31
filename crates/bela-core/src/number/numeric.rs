@@ -51,24 +51,6 @@ pub fn complex_value_evalf_bounded(
     Some(Complex64::new(float(&re)?, float(&im)?))
 }
 
-/// Below this a bound without digits passes for the rounding of a zero.
-const NEGLIGIBLE: f64 = 1.0 / (1u64 << 30) as f64;
-
-/// The size of a number that evaluation left without any digit, so that it is
-/// only a bound.
-fn bound_only(n: &Number) -> Option<f64> {
-    match n {
-        Number::Float(f) if f.prec() <= 1 && !f.mpf().is_zero() => Some(n.to_f64().abs()),
-        _ => None,
-    }
-}
-
-/// Whether the number `n` has no digits and could be anything of its size, so
-/// that a conversion to a primitive number must not succeed.
-pub fn is_undetermined(n: &Number) -> bool {
-    bound_only(n).is_some_and(|b| b > NEGLIGIBLE)
-}
-
 /// `parts` of the evaluated `original`, for a conversion to primitive numbers.
 /// A component without digits is only a bound: a zero that rounding hides, or
 /// a value whose side of a cut stayed open. It is replaced by zero where the
@@ -76,7 +58,10 @@ pub fn is_undetermined(n: &Number) -> bool {
 /// matter: beside a known component it is below the last digit of, or because
 /// it goes down with the precision. `None` when a component is unknown.
 pub fn resolve_evalf_components(original: &Expr, parts: [&Expr; 2]) -> Option<[Expr; 2]> {
-    let bound = |part: &Expr| part.as_number().and_then(bound_only);
+    let bound = |part: &Expr| match part.as_number() {
+        Some(n @ Number::Float(f)) if f.prec() <= 1 => Some(n.to_f64().abs()),
+        _ => None,
+    };
     let bounds = parts.map(bound);
     if bounds == [None, None] {
         return Some(parts.map(Clone::clone));
@@ -95,19 +80,6 @@ pub fn resolve_evalf_components(original: &Expr, parts: [&Expr; 2]) -> Option<[E
         }));
     }
     let own = parts.map(Clone::clone);
-    // More precision can't help where the original itself holds such bounds.
-    if post_order(std::slice::from_ref(original))
-        .iter()
-        .any(|e| bound(e).is_some())
-    {
-        let known = parts.map(|p| match bound(p) {
-            Some(_) => 0.0,
-            None => p.as_number().map_or(0.0, |n| n.to_f64().abs()),
-        });
-        let scale = known[0].max(known[1]).max(1.0);
-        let small = bounds.iter().flatten().all(|b| *b <= NEGLIGIBLE * scale);
-        return small.then_some(own);
-    }
     let negligible = |lost: usize| match (bounds[lost], bounds[1 - lost]) {
         (None, _) => true,
         (Some(b), None) => {

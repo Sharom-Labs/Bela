@@ -14,9 +14,7 @@ that you already have is affected.
 - `N` of a logarithm or a root on its cut lost the imaginary part, or the whole value,
   where the argument is negative but written with imaginary numbers next to a function,
   such as in `log((1 - sqrt(3)*I)**3*exp(-Rational(9, 10)))`: it printed `1.179... + 0.e+0*I`,
-  without `pi*I`. It has all digits now. Where `N` really can't decide on which side of a cut
-  a number lies, `complex` and `float` of the result raise `TypeError`: they took the size of
-  the unknown part for its value, and gave `-4j` for it. This is also in 0.1.5.
+  without `pi*I`. It has all digits now. This is also in 0.1.5.
 - `dsolve` puts solutions with a `Piecewise` and implicit ones into the equation too,
   and leaves out those that are false for all values of the constants and parameters.
   It gave two for `y'' = a*(y'**2 + 1)**1.5`, of which one has the wrong sign for every
