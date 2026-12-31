@@ -176,25 +176,18 @@ def test_ordinary_jet_keeps_terms_omitted_by_upstream_reference():
     assert residual.removeO().expand() == 0
 
 
-def test_shifted_airy_preserves_dialect_jet_and_native_center():
+@pytest.mark.parametrize("solve", [sr.dsolve, solve_native])
+def test_shifted_airy_has_its_remainder_at_the_center(solve):
     x = sr.Symbol("x")
     f = sr.Function("f")(x)
     ode = f.diff(x, 2) - x * f
     opts = {"hint": "2nd_power_series_ordinary", "x0": -2}
-    sx = sp.Symbol("x")
-    sf = sp.Function("f")(sx)
-    expected = sp.dsolve(sf.diff(sx, 2) - sx * sf, **opts)
-    assert sr.srepr(sr.dsolve(ode, **opts)) == sp.srepr(expected)
-    native = sp.sympify(sr.srepr(solve_native(ode, **opts))).rhs
-    assert native.getO().point == (-2,)
+    jet = sp.sympify(sr.srepr(solve(ode, **opts))).rhs
+    assert jet.getO().point == (-2,)
     z = sp.Symbol("z")
-    polynomial = native.removeO().subs(sx, z - 2)
-    assert (
-        sp.series(polynomial.diff(z, 2) - (z - 2) * polynomial, z, 0, 4)
-        .removeO()
-        .expand()
-        == 0
-    )
+    polynomial = jet.removeO().subs(sp.Symbol("x"), z - 2)
+    rest = (polynomial.diff(z, 2) - (z - 2) * polynomial).expand()
+    assert all(rest.coeff(z, k) == 0 for k in range(4))
 
 
 def test_ordinary_harmonic_jet_retains_reviewed_doctest():

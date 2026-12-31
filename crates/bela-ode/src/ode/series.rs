@@ -11,7 +11,6 @@ use super::util::*;
 use crate::build::asymptotic::Logx;
 use crate::expr::{Context, Expr, Func, Node};
 use crate::function::FunctionHead;
-use crate::hash::ExprSet;
 use crate::solve::SolveFlags;
 use crate::{Error, Result};
 
@@ -523,137 +522,13 @@ pub(super) fn analytic_coefficient(
     }
 }
 
-/// Adopt the pinned ordinary-series correction only for unanchored,
-/// bounded polynomial or entire-coefficient equations, whose parameters stay
-/// symbols. The
-/// original constant labels and initial coefficients must agree; a distinct
-/// resulting polynomial has a nonzero residual below the tail cutoff, by
-/// uniqueness of the coefficient recurrence.
-pub(super) fn reviewed_ordinary_solution(
-    c: &Context,
-    eq_: &Expr,
-    f: &Expr,
-    order: usize,
-    m: &PowerSeriesOrdinary,
-) -> Result<Expr> {
-    let old = ordinary_solution_legacy(c, eq_, f, order, m)?;
-    if !m.x0.is_zero() || !(4..=24).contains(&m.terms) {
-        return Ok(old);
-    }
-    let x = &f.args()[0];
-    let mut parameters = ExprSet::default();
-    for coefficient in [&m.a3, &m.b3, &m.c3] {
-        let fixed = atoms_where(coefficient, |e| !has(e, x));
-        if !analytic_coefficient(c, coefficient, x, &m.x0, &fixed)? {
-            return Ok(old);
-        }
-        parameters.extend(free(c, coefficient));
-    }
-    let leading = subs(c, &m.a3, x, &m.x0)?;
-    if !is_rational_lit(&leading) {
-        return Ok(old);
-    }
-    let original = c.remove_o(&rhs(&old));
-    let constants = numbered_symbols(
-        c,
-        "C",
-        1,
-        &constant_exclusions(c, std::slice::from_ref(eq_)),
-        2,
-    );
-    if free(c, &original)
-        .iter()
-        .any(|v| v != x && !constants.contains(v) && !parameters.contains(v))
-    {
-        return Ok(old);
-    }
-    let initial = [
-        expand(c, &subs(c, &original, x, &m.x0)?)?,
-        expand(c, &subs(c, &diff(c, &original, x)?, x, &m.x0)?)?,
-    ];
-    if initial.as_slice() != constants.as_slice() {
-        // A legacy basis can mix the initial slope with the initial
-        // value (notably when there is no y term). Keep its parameter
-        // map, but require an exact nonsingular rational change of basis.
-        let mut rows = Vec::new();
-        for value in &initial {
-            let a = coeff(c, value, &constants[0]);
-            let b = coeff(c, value, &constants[1]);
-            if !is_rational_lit(&a)
-                || !is_rational_lit(&b)
-                || *value != a2(c, &m2(c, &a, &constants[0]), &m2(c, &b, &constants[1]))
-            {
-                return ordinary_solution_from_legacy(c, f, m, old, &constants);
-            }
-            rows.push((a, b));
-        }
-        if sub(
-            c,
-            &m2(c, &rows[0].0, &rows[1].1),
-            &m2(c, &rows[0].1, &rows[1].0),
-        )
-        .is_zero()
-        {
-            // The legacy jet has lost a solution.
-            return ordinary_solution_from_legacy(c, f, m, old, &constants);
-        }
-    }
-    let n = m.terms;
-    let polynomial = c.is_expr_kind(
-        &original,
-        std::slice::from_ref(x),
-        crate::build::predicates::ExprKind::Polynomial,
-    ) == Some(true);
-    if polynomial && expand(c, &diffn(c, &original, x, n)?)?.is_zero() {
-        return ordinary_solution_from_legacy(c, f, m, old, &initial);
-    }
-    if !polynomial && !analytic_coefficient(c, &original, x, &m.x0, &constants)? {
-        return Ok(old);
-    }
-    let tail = c.order(&powi(c, x, n as i64), Some(&[(x.clone(), m.x0.clone())]))?;
-    if c.get_o(&rhs(&old)).as_ref() != Some(&tail) {
-        return Ok(old);
-    }
-    let corrected = ordinary_solution_from_legacy(c, f, m, old.clone(), &initial)?;
-    if corrected == old {
-        return Ok(old);
-    }
-    // Analytic terms within a legacy jet need not be printed as polynomials.
-    // Compare their Taylor coefficients, not their expression shapes. A
-    // certified difference with the same initial values refutes the jet.
-    let delta = sub(c, &original, &c.remove_o(&rhs(&corrected)));
-    let coeffs = taylor_coefficients(c, &delta, x, &m.x0, n)?;
-    for coefficient in coeffs {
-        for (a, b) in [(1, 0), (0, 1)] {
-            let value = expand(
-                c,
-                &xreplace(
-                    &coefficient,
-                    &[
-                        (constants[0].clone(), int(c, a)),
-                        (constants[1].clone(), int(c, b)),
-                    ],
-                )?,
-            )?;
-            // `corrected` is right in any case. With parameters a difference
-            // needn't be a number to refute the other jet.
-            if !value.is_zero() && (is_rational_lit(&value) || !parameters.is_empty()) {
-                return Ok(corrected);
-            }
-        }
-    }
-    Ok(old)
-}
+/// The work for the form of the older recurrence.
+const LEGACY_FORM: u64 = 3_000_000;
 
-/// Whether the coefficients have symbols besides the variable.
-pub(super) fn has_parameters(c: &Context, f: &Expr, m: &PowerSeriesOrdinary) -> bool {
-    [&m.a3, &m.b3, &m.c3]
-        .iter()
-        .any(|e| free(c, e).iter().any(|s| *s != f.args()[0]))
-}
-
-/// Compute a Taylor jet from the triangular coefficient equations. Keep the
-/// upstream representation if its jet is already identical through degree n-1.
+/// The power series from the triangular equations of its coefficients. Where
+/// the older recurrence has the same series, its form and constants are kept.
+/// That one adds up the equations of the first coefficients, and takes the
+/// value of a function for a constant, so it isn't right in general.
 pub fn ordinary_solution(
     c: &Context,
     eq_: &Expr,
@@ -661,7 +536,8 @@ pub fn ordinary_solution(
     order: usize,
     m: &PowerSeriesOrdinary,
 ) -> Result<Expr> {
-    let old = ordinary_solution_legacy(c, eq_, f, order, m)?;
+    let x = &f.args()[0];
+    let n = m.terms;
     let constants = numbered_symbols(
         c,
         "C",
@@ -669,62 +545,122 @@ pub fn ordinary_solution(
         &constant_exclusions(c, std::slice::from_ref(eq_)),
         2,
     );
-    ordinary_solution_from_legacy(c, f, m, old, &constants)
+    let Some([p, q, r]) = ordinary_taylor(c, x, m)? else {
+        // The error of the older recurrence can say more.
+        bela_par::work::limited(LEGACY_FORM, || {
+            ordinary_solution_legacy(c, eq_, f, order, m)
+        })
+        .0?;
+        return Err(Error::NotImplemented(
+            "the coefficients have no known Taylor series at the point".into(),
+        ));
+    };
+    let jet = |seeds: &[Expr]| ordinary_coefficients(c, &p, &q, &r, seeds);
+    let own = jet(&constants)?;
+    let z = sub(c, x, &m.x0);
+    let tail = c.order(&powi(c, &z, n as i64), Some(&[(x.clone(), m.x0.clone())]))?;
+    let shown = |a: &[Expr]| {
+        let terms = a
+            .iter()
+            .enumerate()
+            .map(|(i, a)| m2(c, a, &powi(c, &z, i as i64)))
+            .collect();
+        eq(c, f, &a2(c, &add(c, terms), &tail))
+    };
+    if !m.x0.is_zero() || n == 0 {
+        return shown(&own);
+    }
+    let (old, used) = bela_par::work::limited(LEGACY_FORM, || {
+        ordinary_solution_legacy(c, eq_, f, order, m)
+    });
+    let failed = crate::build::take_pending_error().is_some();
+    let (Ok(old), Some(_), false) = (old, used, failed) else {
+        return shown(&own);
+    };
+    let body = c.remove_o(&rhs(&old));
+    let undefined = |e: &Expr| matches!(e.node(), Node::Apply(..)) && !has(eq_, e);
+    if has_where(&body, undefined) || c.get_o(&rhs(&old)).as_ref() != Some(&tail) {
+        return shown(&own);
+    }
+    let found = taylor_coefficients(c, &body, x, &m.x0, n.max(2))?;
+    if found.iter().any(has_infinity) {
+        return shown(&own);
+    }
+    let seeds = [expand(c, &found[0])?, expand(c, &found[1])?];
+    let ours = if seeds.as_slice() == constants.as_slice() {
+        own
+    } else if independent_values(c, &seeds, &constants) {
+        // The constants of the older form can be other than the first two
+        // coefficients.
+        jet(&seeds)?
+    } else {
+        return shown(&own);
+    };
+    for (a, b) in found.iter().zip(&ours) {
+        if !expand(c, &sub(c, a, b))?.is_zero() && !cancel(c, &sub(c, a, b))?.is_zero() {
+            return shown(&ours);
+        }
+    }
+    Ok(old)
 }
 
-fn ordinary_solution_from_legacy(
+/// Whether the two values are independent linear combinations of the
+/// constants with rational coefficients.
+fn independent_values(c: &Context, values: &[Expr; 2], constants: &[Expr]) -> bool {
+    let row = |value: &Expr| {
+        let a = coeff(c, value, &constants[0]);
+        let b = coeff(c, value, &constants[1]);
+        let whole = a2(c, &m2(c, &a, &constants[0]), &m2(c, &b, &constants[1]));
+        (is_rational_lit(&a) && is_rational_lit(&b) && whole == *value).then_some([a, b])
+    };
+    let [Some([a, b]), Some([d, e])] = [row(&values[0]), row(&values[1])] else {
+        return false;
+    };
+    !sub(c, &m2(c, &a, &e), &m2(c, &b, &d)).is_zero()
+}
+
+/// The Taylor coefficients of `a3`, `b3`, and `c3`, or of their quotients by
+/// `a3`, where that is not zero at the point. A parameter that `a3` has there
+/// isn't one of its zeros.
+fn ordinary_taylor(
     c: &Context,
-    f: &Expr,
+    x: &Expr,
     m: &PowerSeriesOrdinary,
-    old: Expr,
-    constants: &[Expr],
-) -> Result<Expr> {
-    if !(2..=24).contains(&m.terms) {
-        return Ok(old);
+) -> Result<Option<[Vec<Expr>; 3]>> {
+    let n = m.terms.max(1);
+    let all = [&m.a3, &m.b3, &m.c3];
+    if all
+        .iter()
+        .any(|e| has_where(e, |g| has_free(c, g, x) && non_smooth_head(g)))
+    {
+        return Ok(None);
     }
-    let x = &f.args()[0];
-    let n = m.terms;
     let coeffs = |a: &Expr| taylor_coefficients(c, a, x, &m.x0, n);
     let p = coeffs(&m.a3)?;
-    let (p, q, r) = if p[0].is_zero() && !m.a3.is_zero() {
+    let leading = cancel(c, &p[0])?;
+    let zero = leading.is_zero()
+        || (crate::assume::facts(&leading).nonzero() != Some(true)
+            && free(c, &leading).is_empty()
+            && !crate::numeric::complex_value_evalf_bounded(c, &leading, 64)
+                .is_some_and(|v| v.norm() > 1e-15));
+    let parts = if zero {
         // A common vanishing scale does not make the normalized equation
-        // singular. Work on the punctured chart only when both ratios have
-        // certified analytic Taylor coefficients at the original centre.
+        // singular.
         let normalized = |a: &Expr| {
             let ratio = cancel(c, &div(c, a, &m.a3))?;
             analytic_quotient_coefficients(c, &ratio, x, &m.x0, n)
         };
         let (Some(q), Some(r)) = (normalized(&m.b3)?, normalized(&m.c3)?) else {
-            return Ok(old);
+            return Ok(None);
         };
         let mut monic = vec![c.zero(); n];
         monic[0] = c.one();
-        (monic, q, r)
-    } else if crate::assume::facts(&p[0]).nonzero() == Some(true) {
-        (p, coeffs(&m.b3)?, coeffs(&m.c3)?)
+        [monic, q, r]
     } else {
-        return Ok(old);
+        [p, coeffs(&m.b3)?, coeffs(&m.c3)?]
     };
-    if p.iter().chain(&q).chain(&r).any(has_infinity) {
-        return Ok(old);
-    }
-    let a = ordinary_coefficients(c, &p, &q, &r, constants)?;
-    let z = sub(c, x, &m.x0);
-    let polynomial = add(
-        c,
-        a.into_iter()
-            .enumerate()
-            .map(|(i, ai)| m2(c, &ai, &powi(c, &z, i as i64)))
-            .collect(),
-    );
-    let order_term = c.order(&powi(c, &z, n as i64), Some(&[(x.clone(), m.x0.clone())]))?;
-    let corrected = a2(c, &polynomial, &order_term);
-    // Preserve the old ordering and constant labels when they differ only
-    // syntactically. The legacy constants can be swapped by odesimp later.
-    if m.x0.is_zero() && expand(c, &sub(c, &c.remove_o(&rhs(&old)), &polynomial))?.is_zero() {
-        return Ok(old);
-    }
-    eq(c, f, &corrected)
+    let known = !parts.iter().flatten().any(has_infinity);
+    Ok(known.then_some(parts))
 }
 
 fn ordinary_coefficients(
@@ -736,7 +672,9 @@ fn ordinary_coefficients(
 ) -> Result<Vec<Expr>> {
     let n = p.len();
     let mut a = seeds.to_vec();
-    for k in 0..n - 2 {
+    a.truncate(n);
+    for k in 0..n.saturating_sub(2) {
+        bela_core::interrupt::check_work()?;
         let mut terms = Vec::new();
         for j in 0..=k {
             let i = k - j;

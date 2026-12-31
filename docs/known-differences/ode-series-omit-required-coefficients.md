@@ -40,6 +40,33 @@ fifth-degree terms to annihilate the residual below `O(x**4)`. The
 adopted assertions compare the expanded jets, so different grouping of
 otherwise identical terms is immaterial.
 
+## Ordinary series at a point other than zero
+
+`test_2nd_power_series_ordinary` expects for `y'' - x*y = 0` at `x0 = -2`,
+with `t = x + 2`,
+
+```text
+C2*(1 - t**2 + t**3/6 + t**4/6) + C1*(t - t**3/3 + t**4/12) + O(x**6)
+```
+
+The recurrence is `(n + 2)*(n + 1)*a[n+2] = a[n-1] - 2*a[n]`, so
+`a[5] = (a[2] - 2*a[3])/20 = -a[0]/15 + a[1]/30`. Without that term, the
+equation leaves `(4*C2/3 - 2*C1/3)*t**3`. The remainder is
+`O(t**6, (x, -2))`, as `O(x**6)` is not small at `x = -2`; the test has a
+FIXME about it. The adopted assertion states both.
+
+This is general. For other equations at such a point, SymPy 1.14.0 has wrong
+coefficients, or an answer with its internal `r(3)`, and also at zero if a
+coefficient has a function such as `exp(x)`. bela computes the coefficients one
+after another from the Taylor series of `p`, `q`, and `r` in
+`p*y'' + q*y' + r*y = 0`. Where SymPy's series is the same, its form is kept.
+
+`test_issue_22523` has such a series at zero, for
+`4.0*N*sqrt(N - 1)*rho + (4*s**2*(N - 1) + (N - 2*s*(N - 1))**2)*rho'' = 0`.
+Its expected answer has no term with `s**5` under `O(s**6)`: with `N = 3`,
+`C1 = 2`, and `C2 = 3`, the equation leaves about `210.9*s**3`. The adopted
+assertion puts the answer into the equation.
+
 ## Constant-coefficient corpus witnesses
 
 Abbasi report rows 410–412 reproduce the ordinary defect for

@@ -1634,6 +1634,23 @@ TEST_EDITS = {
                 "assert b['best_hint'] == '1st_linear'",
             ),
         ],
+        # ode-series-omit-required-coefficients.md: the degree-five term.
+        "test_issue_22523": [
+            (
+                "assert filldedent(sol) == filldedent(str('''\n"
+                + "        Eq(rho(s), C2*(1 - 4.0*s**4*sqrt(N - 1.0)/N + 0.666666666666667*s**4/N\n"
+                + "        - 2.66666666666667*s**3*sqrt(N - 1.0)/N - 2.0*s**2*sqrt(N - 1.0)/N +\n"
+                + "        9.33333333333333*s**4*sqrt(N - 1.0)/N**2 - 0.666666666666667*s**4/N**2\n"
+                + "        + 2.66666666666667*s**3*sqrt(N - 1.0)/N**2 -\n"
+                + "        5.33333333333333*s**4*sqrt(N - 1.0)/N**3) + C1*s*(1.0 -\n"
+                + "        1.33333333333333*s**3*sqrt(N - 1.0)/N - 0.666666666666667*s**2*sqrt(N\n"
+                + "        - 1.0)/N + 1.33333333333333*s**3*sqrt(N - 1.0)/N**2) + O(s**6))'''))",
+                "rest = eqn.subs(rho(s), sol.rhs.removeO()).doit()\n"
+                + "    rest = rest.subs({N: 3, C1: 2, C2: 3}).expand()\n"
+                + "    assert 'r(' not in str(sol) and all(\n"
+                + "        abs(rest.coeff(s, k)) < 1e-9 for k in range(4))",
+            ),
+        ],
         "test_2nd_power_series_ordinary": [
             # #28450: retain the entire slow original and exact Airy input;
             # pinned master adds its Bessel-transform classification too.
@@ -1652,6 +1669,20 @@ TEST_EDITS = {
             (
                 "assert classify_ode(eq) == ('factorable', '2nd_power_series_ordinary',)",
                 "assert classify_ode(eq) == ('2nd_power_series_ordinary',)",
+            ),
+            # ode-series-omit-required-coefficients.md: ordinary series
+            # at a point other than zero.
+            (
+                "sol = Eq(f(x), C2*((x + 2)**4/6 + (x + 2)**3/6 - (x + 2)**2 + 1)\n"
+                + "        + C1*(x + (x + 2)**4/12 - (x + 2)**3/3 + S(2))\n"
+                + "        + O(x**6))\n"
+                + "    assert dsolve(eq, hint='2nd_power_series_ordinary', x0=-2) == sol",
+                "t = x + 2\n"
+                + "    sol = Eq(f(x), C1*(1 - t**2 + t**3/6 + t**4/6 - t**5/15)\n"
+                + "        + C2*(t - t**3/3 + t**4/12 + t**5/30) + O(t**6, (x, -2)))\n"
+                + "    found = dsolve(eq, hint='2nd_power_series_ordinary', x0=-2)\n"
+                + "    assert [found.rhs.getO(), found.rhs.removeO().expand()] == [\n"
+                + "        sol.rhs.getO(), sol.rhs.removeO().expand()]",
             ),
             # ode-series-omit-required-coefficients.md: both ordinary jets
             # need their degree-five term to eliminate a cubic residual.
