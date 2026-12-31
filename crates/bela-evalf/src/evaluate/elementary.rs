@@ -118,8 +118,33 @@ impl Evaluator<'_> {
         if conjugation_safe && self.conjugate_(e) == *e {
             return true;
         }
+        self.algebraic_imaginary_part_is_zero(e) || self.is_real_termwise(e)
+    }
+
+    fn algebraic_imaginary_part_is_zero(self, e: &Expr) -> bool {
         let im = self.intern(Node::Func(Func::Im, vec![e.clone()].into()));
         kernel::ext::certified_sign::algebraic_zero(&im) == Ok(Some(true))
+    }
+
+    /// Whether each term of `e` is an algebraic number on the real axis times
+    /// real factors of any kind, like `(1 - sqrt(3)*I)**3*exp(-9/10)`.
+    fn is_real_termwise(self, e: &Expr) -> bool {
+        let terms = match e.node() {
+            Node::Add(terms) => &terms[..],
+            _ => std::slice::from_ref(e),
+        };
+        terms.iter().all(|term| {
+            let factors = match term.node() {
+                Node::Mul(factors) => &factors[..],
+                _ => std::slice::from_ref(term),
+            };
+            let rest: Vec<Expr> = factors
+                .iter()
+                .filter(|f| kernel::assume::ask(f, kernel::assume::Fact::Real) != Some(true))
+                .cloned()
+                .collect();
+            rest.is_empty() || self.algebraic_imaginary_part_is_zero(&self.mul_(rest))
+        })
     }
 
     pub(super) fn evalf_log(self, arg: &Expr, prec: i64, o: &mut Opts) -> R {

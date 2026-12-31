@@ -11,6 +11,12 @@ that you already have is affected.
 - `N` of a complex logarithm, and of `atan2`, claimed all digits of an angle where
   no digit of the argument is known, such as for `atan2(t, t**2)` with a sum `t` too
   small to represent. It claims none now. This is also in 0.1.4 and 0.1.5.
+- `N` of a logarithm or a root on its cut lost the imaginary part, or the whole value,
+  where the argument is negative but written with imaginary numbers next to a function,
+  such as in `log((1 - sqrt(3)*I)**3*exp(-Rational(9, 10)))`: it printed `1.179... + 0.e+0*I`,
+  without `pi*I`. It has all digits now. Where `N` really can't decide on which side of a cut
+  a number lies, `complex` and `float` of the result raise `TypeError`: they took the size of
+  the unknown part for its value, and gave `-4j` for it. This is also in 0.1.5.
 
 ### New
 

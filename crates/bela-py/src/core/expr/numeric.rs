@@ -58,10 +58,15 @@ fn mag<'py>(x: &Bound<'py, PyAny>) -> PyResult<Bound<'py, PyAny>> {
 fn to_float(e: &Bound<'_, PyAny>) -> PyResult<f64> {
     let py = e.py();
     if e.is_instance(&classes::number(py)?)? {
-        return e.cast::<PyExpr>()?.get().float_value();
+        let number = e.cast::<PyExpr>()?.get();
+        determined(number)?;
+        return number.float_value();
     }
     let result = evalf_default(e)?;
     if attr_true(&result, pyo3::intern!(py, "is_Number"))? {
+        if let Ok(number) = result.cast::<PyExpr>() {
+            determined(number.get())?;
+        }
         return float_of(&result);
     }
     if attr_true(&result, pyo3::intern!(py, "is_number"))?
@@ -70,6 +75,16 @@ fn to_float(e: &Bound<'_, PyAny>) -> PyResult<f64> {
         return Err(PyTypeError::new_err("Cannot convert complex to float"));
     }
     Err(PyTypeError::new_err("Cannot convert expression to float"))
+}
+
+/// An error for a number without digits.
+fn determined(e: &PyExpr) -> PyResult<()> {
+    match e.inner.as_number() {
+        Some(n) if bela_core::numeric::is_undetermined(n) => Err(PyTypeError::new_err(
+            "Cannot convert a number without accurate digits",
+        )),
+        _ => Ok(()),
+    }
 }
 
 fn float_of(v: &Bound<'_, PyAny>) -> PyResult<f64> {
@@ -83,7 +98,7 @@ fn to_complex(e: &Bound<'_, PyAny>) -> PyResult<num_complex::Complex64> {
     if e.is_instance(&classes::number(py)?)? {
         // `as_real_imag()` of `nan` (`S.NaN` or `Float('nan')`) is
         // `(nan, nan)`; of any other number, `(e, 0)`.
-        let re = float_of(e)?;
+        let re = to_float(e)?;
         let im = if re.is_nan() { f64::NAN } else { 0.0 };
         return Ok(num_complex::Complex64::new(re, im));
     }
