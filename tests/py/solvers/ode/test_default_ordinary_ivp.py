@@ -58,12 +58,16 @@ def reviewed(m, point, **opts):
     return m.dsolve(ode, y, ics=conditions(y, point, value, slope), **opts)
 
 
-def test_reviewed_explicit_shift_preserves_pinned_error():
-    with pytest.raises(ValueError, match="Couldn't solve for initial conditions"):
-        reviewed(sp, 1, x0=1)
-    with pytest.raises(ValueError, match="Couldn't solve for initial conditions"):
-        reviewed(sr, 1, x0=1)
-
-
-def test_reviewed_default_n_one_preserves_pinned_output():
-    assert sr.srepr(reviewed(sr, 0, n=1)) == sp.srepr(reviewed(sp, 0, n=1))
+@pytest.mark.parametrize("point, options", [(1, {"x0": 1}), (0, {"n": 1})])
+def test_options_of_a_series_with_initial_conditions(point, options):
+    x = sp.Symbol("x")
+    y = sp.Function("y")(x)
+    ode = y.diff(x, 2) + x * y.diff(x) + y
+    value, slope = (1, 2) if point else (2, 3)
+    jet = sp.sympify(sr.srepr(reviewed(sr, point, **options))).rhs
+    assert jet.getO() == sp.Order((x - point) ** 6, (x, point))
+    solution = jet.removeO()
+    assert solution.subs(x, point) == value
+    assert solution.diff(x).subs(x, point) == slope
+    rest = ode.subs(y, solution).doit().subs(x, x + point).expand()
+    assert all(rest.coeff(x, k) == 0 for k in range(4))

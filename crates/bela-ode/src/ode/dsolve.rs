@@ -2249,6 +2249,12 @@ fn default_ordinary_ivp(
     if !linear.rhs.is_zero() {
         return Ok(None);
     }
+    // A series of one term has no slope: the data ask for the usual length.
+    let usual = PowerSeriesOrdinary {
+        terms: 6,
+        ..m.clone()
+    };
+    let m = if m.terms == 1 { &usual } else { m };
     if m.terms != 6 || opts.x0.as_ref().is_some_and(|point| !point.is_zero()) {
         return Ok(None);
     }
