@@ -178,7 +178,7 @@ pub(super) fn antiderivative(
     // Rounded coefficients don't cancel, so polynomials over them grow where the
     // exact ones stay small. What was in vain exactly, or took too long, isn't
     // worth much more with Floats.
-    let limit = FLOATS.max(2 * used.unwrap_or(WORK));
+    let limit = WORK.max(2 * used.unwrap_or(WORK));
     let found = usable_within(limit, f)?.map(|a| plain_conditions(c, &a));
     // Not the integral itself with rounded coefficients, unless it is known to
     // have no elementary answer.
