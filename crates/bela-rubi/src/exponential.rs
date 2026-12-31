@@ -176,6 +176,67 @@ pub(crate) fn analyze(c: &Context, u: &Expr, x: &Expr) -> Result<Option<Coordina
     }))
 }
 
+/// `u` with `exp((a + b)*x**n)` for `exp(a*x**n + b*x**n)`, in every factor. A
+/// rule for one power of `x` doesn't see that the second one has only one.
+pub(crate) fn like_terms_collected(
+    c: &Context,
+    u: &Expr,
+    x: &Expr,
+) -> bela_core::Result<Option<Expr>> {
+    let factors = match u.node() {
+        Node::Mul(factors) => factors.as_ref(),
+        _ => std::slice::from_ref(u),
+    };
+    let mut changed = false;
+    let mut out = Vec::with_capacity(factors.len());
+    for factor in factors {
+        let collected = match factor.node() {
+            Node::Func(Func::Exp, exponent) => match exponent[0].node() {
+                Node::Add(terms) => one_power(c, terms, x)?,
+                _ => None,
+            },
+            _ => None,
+        };
+        changed |= collected.is_some();
+        out.push(match collected {
+            Some(exponent) => c.func(Func::Exp, &[exponent])?,
+            None => factor.clone(),
+        });
+    }
+    if changed {
+        c.mul(out).map(Some)
+    } else {
+        Ok(None)
+    }
+}
+
+/// The sum of `terms` as one coefficient times a power of `x`.
+fn one_power(c: &Context, terms: &[Expr], x: &Expr) -> bela_core::Result<Option<Expr>> {
+    let mut power: Option<&Expr> = None;
+    let mut coefficients = vec![];
+    for term in terms {
+        let factors = match term.node() {
+            Node::Mul(factors) => factors.as_ref(),
+            _ => std::slice::from_ref(term),
+        };
+        let mut with_x = factors.iter().filter(|e| !crate::eval::free_of(e, x));
+        let (Some(here), None) = (with_x.next(), with_x.next()) else {
+            return Ok(None);
+        };
+        let is_power = here == x
+            || matches!(here.node(), Node::Pow([b, n]) if b == x && crate::eval::free_of(n, x));
+        if !is_power || *power.get_or_insert(here) != here {
+            return Ok(None);
+        }
+        let free: Vec<Expr> = factors.iter().filter(|e| *e != here).cloned().collect();
+        coefficients.push(c.mul(free)?);
+    }
+    let Some(power) = power else {
+        return Ok(None);
+    };
+    c.mul(vec![c.add(coefficients)?, power.clone()]).map(Some)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

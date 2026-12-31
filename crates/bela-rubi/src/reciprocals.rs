@@ -110,6 +110,90 @@ pub(crate) fn named(c: &Context, u: &Expr, x: &Expr) -> Result<Expr, Fail> {
     }
 }
 
+/// The powers `[m, n]` of `sin(z)^m*cos(z)^n` that a function stands for.
+type Functions = [(Func, [i64; 2]); 6];
+const CIRCULAR: Functions = [
+    (Func::Sin, [1, 0]),
+    (Func::Cos, [0, 1]),
+    (Func::Tan, [1, -1]),
+    (Func::Cot, [-1, 1]),
+    (Func::Sec, [0, -1]),
+    (Func::Csc, [-1, 0]),
+];
+const HYPERBOLIC: Functions = [
+    (Func::Sinh, [1, 0]),
+    (Func::Cosh, [0, 1]),
+    (Func::Tanh, [1, -1]),
+    (Func::Coth, [-1, 1]),
+    (Func::Sech, [0, -1]),
+    (Func::Csch, [-1, 0]),
+];
+/// Larger powers are left as they are.
+const LARGEST: i64 = 1_000;
+
+/// A product of integer powers of circular or hyperbolic functions of one
+/// argument and of something else with `x`, with those functions as the rules
+/// for such products expect them: `x*sin(z)` for `x*cos(z)/cot(z)`, and
+/// `x*sec(z)*tan(z)` for `x*sin(z)/cos(z)**2`. The language of the rules never
+/// has the other forms. `None` where nothing changes.
+pub(crate) fn beside_others(c: &Context, u: &Expr, x: &Expr) -> Result<Option<Expr>, Fail> {
+    let Node::Mul(factors) = u.node() else {
+        return Ok(None);
+    };
+    let mut found: Option<(&Functions, &Expr)> = None;
+    let mut powers = [0i64; 2];
+    let (mut others, mut functions, mut with_x) = (vec![], 0, false);
+    for factor in factors {
+        let (base, n) = match factor.node() {
+            Node::Pow([base, n]) => (base, int_of(n).and_then(|n| i64::try_from(&n).ok())),
+            _ => (factor, Some(1)),
+        };
+        let kind = match base.node() {
+            Node::Func(f, z) if !free_of(base, x) => [&CIRCULAR, &HYPERBOLIC]
+                .into_iter()
+                .find_map(|kind| Some((kind, kind.iter().find(|(g, _)| g == f)?.1, &z[0]))),
+            _ => None,
+        };
+        let Some((kind, [p, q], z)) = kind else {
+            if has_function(factor, x) {
+                return Ok(None);
+            }
+            with_x |= !free_of(factor, x);
+            others.push(factor.clone());
+            continue;
+        };
+        let Some(n) = n.filter(|n| n.abs() <= LARGEST) else {
+            return Ok(None);
+        };
+        if found.is_some_and(|known| !std::ptr::eq(known.0, kind) || known.1 != z) {
+            return Ok(None);
+        }
+        found = Some((kind, z));
+        functions += 1;
+        powers = [powers[0] + p * n, powers[1] + q * n];
+    }
+    let Some((kind, z)) = found.filter(|_| functions > 1 && with_x) else {
+        return Ok(None);
+    };
+    let [m, n] = powers;
+    // As many quotients as there are, and what is left of one of the two.
+    let k = if m.signum() * n.signum() < 0 {
+        m.abs().min(n.abs())
+    } else {
+        0
+    };
+    let (m, n, tangents) = (m - k * m.signum(), n - k * n.signum(), k * m.signum());
+    for (power, up, down) in [(m, 0, 5), (n, 1, 4), (tangents, 2, 3)] {
+        if power != 0 {
+            let f = kind[if power > 0 { up } else { down }].0;
+            let f = c.func(f, std::slice::from_ref(z)).map_err(Fail::Engine)?;
+            others.push(c.pow(&f, &c.integer(power.abs())).map_err(Fail::Engine)?);
+        }
+    }
+    let new = c.mul(others).map_err(Fail::Engine)?;
+    Ok((new != *u).then_some(new))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -129,6 +213,29 @@ mod tests {
             ("x/sin(a)", "x/sin(a)"),
         ] {
             assert_eq!(named(&c, &parse(u), &x).unwrap(), parse(form), "{u}");
+        }
+    }
+
+    #[test]
+    fn products_with_something_else_have_the_forms_of_the_rules() {
+        bela_engine::install_all();
+        let c = Context::new();
+        let x = c.symbol("x");
+        let parse = |s: &str| bela_parsing::sympy::parse_expr(&c, s).unwrap();
+        for (u, form) in [
+            ("x*cos(a + b*x)/cot(a + b*x)", Some("x*sin(a + b*x)")),
+            ("x*sin(x)/cos(x)**2", Some("x*sec(x)*tan(x)")),
+            ("x*cosh(x)/sinh(x)**3", Some("x*coth(x)*csch(x)**2")),
+            ("x*cot(x)*sec(x)", Some("x*csc(x)")),
+            ("x*sin(x)*csc(x)**2", Some("x*csc(x)")),
+            // The usual form, functions alone, or of two arguments.
+            ("x*cos(x)*cot(x)", None),
+            ("cos(x)/cot(x)", None),
+            ("x*cos(x)/cot(2*x)", None),
+            ("x*sqrt(cos(x))/cot(x)", None),
+        ] {
+            let found = beside_others(&c, &parse(u), &x).unwrap();
+            assert_eq!(found, form.map(parse), "{u}");
         }
     }
 }

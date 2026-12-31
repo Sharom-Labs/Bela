@@ -224,6 +224,11 @@ fn hook(s: &mut Session, h: &str, a: &[Value]) -> Result<Option<Value>, String> 
     if h == "IntHide" {
         return s.evaluate_value(s.call_value("Int", a.to_vec())).map(Some);
     }
+    // The argument is the result of an integral, which may be left as it is.
+    if h == "IntegralFreeQ" && a.len() == 1 {
+        let free = !contains_int(s, &a[0]);
+        return Ok(Some(s.symbol_value(if free { "True" } else { "False" })));
+    }
     // Unresolved integrals belong to the shared driver, not the utility Ev's
     // cross-check-only Int implementation. Keep them held, including under Star.
     if a.iter().any(|v| contains_int(s, v)) {
@@ -387,6 +392,18 @@ fn drive(s: &mut Session, a: &[Value], u: &Expr, x: &Expr) -> Result<Value, Stri
     if named != *u {
         return s
             .evaluate_value(s.call_value("Int", vec![Value::Expr(named), Value::Expr(x.clone())]));
+    }
+    if let Ok(Some(form)) = crate::exponential::like_terms_collected(&s.context, u, x)
+        && form != *u
+    {
+        return s
+            .evaluate_value(s.call_value("Int", vec![Value::Expr(form), Value::Expr(x.clone())]));
+    }
+    if let Some(form) =
+        crate::reciprocals::beside_others(&s.context, u, x).map_err(|e| e.to_string())?
+    {
+        return s
+            .evaluate_value(s.call_value("Int", vec![Value::Expr(form), Value::Expr(x.clone())]));
     }
     if let Some((coefficient, rest)) =
         crate::eval::split_free_factor(&s.context, u, x).map_err(|e| e.to_string())?

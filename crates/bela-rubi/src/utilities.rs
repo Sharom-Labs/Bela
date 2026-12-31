@@ -785,7 +785,7 @@ pub(crate) fn apply(ev: &mut Ev, head: &str, args: &[Term]) -> Result<Option<Val
             }
             yes(complex_free(&u))
         }
-        _ => Ok(None),
+        _ => crate::rare_utilities::apply(ev, head, args),
     }
 }
 

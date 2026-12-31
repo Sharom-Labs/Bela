@@ -60,6 +60,12 @@ that you already have is affected.
 - `integrate` gives up fewer right answers. Where the check of an answer ran out
   of work and nothing spoke against it, the answer was dropped; now it is checked
   for longer, more strictly. An example is `cot(x)**4/(a + a*sin(x))**(1/3)`.
+- `integrate` applies rules that it left out because of a missing condition:
+  `log(c*(b*x**n)**p)**2`, `(a + b*log(c*(d*(e + f*x)**m)**n))**4`, and
+  `x*F**(c/(a + b*x)**2)` have an answer now.
+- `integrate` solves products such as `(c + d*x)*cos(a + b*x)*cot(a + b*x)` and
+  `(c + d*x)**3*sin(x)**2*tan(x)`, `exp(x**2)*sin(a + c*x**2)`, and
+  `(a*cos(x) + b*sin(x))**(5/2)`.
 - `integrate` solves many more integrals with nested exponentials and logarithms,
   where the Risch algorithm gave up or took very long. It also knows now that
   constants such as `log(4)` and `log(2)`, or `exp(9/2)` and `exp(1/2)`, are

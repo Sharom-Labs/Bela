@@ -294,7 +294,7 @@ pub(crate) fn primitive(c: &Context, f: &Expr, x: &Expr) -> Option<Expr> {
 
 /// Whether `f` has only analytic functions and at most so many nodes.
 pub(crate) fn understood(f: &Expr, nodes: usize) -> bool {
-    supported(f, nodes, false)
+    supported(f, nodes, None)
 }
 
 /// Whether the rules should see this integrand at all.
@@ -305,7 +305,7 @@ pub(crate) fn applies(f: &Expr, x: &Expr) -> bool {
         && crate::assume::commutes(x)
         && has(f, x)
         && !answered_at_once(f, x)
-        && supported(f, INTEGRAND_NODES, false)
+        && supported(f, INTEGRAND_NODES, None)
         && !without_rules(f, x)
 }
 
@@ -529,7 +529,7 @@ fn by_engine(
         }
         // An error raised while a rule was tried says nothing about the integral.
         let failed = crate::build::take_pending_error().is_some();
-        found.filter(|a| !failed && supported(&a.primitive, usize::MAX, true))
+        found.filter(|a| !failed && supported(&a.primitive, usize::MAX, Some(x)))
     });
     found.flatten()
 }
@@ -701,9 +701,10 @@ fn special(f: Func) -> bool {
 }
 
 /// Whether every node of `e` is one the rules are stated for: exact numbers,
-/// commuting symbols, arithmetic, and analytic functions; for an answer also a
-/// sum over the roots of a polynomial, if `sums`.
-fn supported(e: &Expr, mut budget: usize, sums: bool) -> bool {
+/// commuting symbols, arithmetic, and analytic functions. An `answer` in that
+/// variable may also have a sum over the roots of a polynomial, and the angle of
+/// a rotation, if that has parameters only.
+fn supported(e: &Expr, mut budget: usize, answer: Option<&Expr>) -> bool {
     let mut stack = vec![e.clone()];
     while let Some(e) = stack.pop() {
         let Some(left) = budget.checked_sub(1) else {
@@ -715,13 +716,14 @@ fn supported(e: &Expr, mut budget: usize, sums: bool) -> bool {
             Node::Symbol(_) => crate::assume::commutes(&e),
             Node::Special(s) => matches!(s, Special::Pi | Special::E | Special::ImaginaryUnit),
             Node::Add(_) | Node::Mul(_) | Node::Pow(_) => !e.is_ordered(),
+            Node::Func(Func::Atan2, _) => answer.is_some_and(|x| !has(&e, x)),
             Node::Func(f, _) => elementary(*f) || special(*f),
             // The parameter lists of `hyper`.
             Node::Compound(crate::expr::Compound::Tuple | crate::expr::Compound::TupleArg, _) => {
                 true
             }
             Node::Compound(crate::expr::Compound::RootSum | crate::expr::Compound::Lambda, _) => {
-                sums
+                answer.is_some()
             }
             _ => false,
         };

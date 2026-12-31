@@ -31,6 +31,7 @@ mod inverse;
 mod leftover;
 mod normalize;
 mod polynomial;
+mod rare_utilities;
 mod rearrangement;
 mod reciprocals;
 pub mod shared;
