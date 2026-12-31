@@ -13,6 +13,7 @@ import itertools as _itertools
 import sys
 
 import sympy_bela._sympy_bela as _r
+import sympy_bela._sympy_bela.core.basic as _b
 
 _sv1_set_expr = _r._native_function("slim_sv1_set_expr")
 _sv1_set_bool = _r._native_function("slim_sv1_set_bool")
@@ -115,6 +116,8 @@ class Set(Basic, EvalfMixin):
         _warn_is_EmptySet()
 
     def __reduce__(self):
+        if _b.is_user(self):
+            return Basic.__reduce__(self)
         return (_rebuild_set, (type(self).__name__, self.args))
 
     @staticmethod

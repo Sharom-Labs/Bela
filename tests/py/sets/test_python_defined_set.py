@@ -1,5 +1,8 @@
 """Sets defined in Python take part in every operation, as in SymPy."""
 
+import copy
+import pickle
+
 import pytest
 import sympy_bela.sympy as sp
 
@@ -166,3 +169,33 @@ def test_an_exception_of_the_class_reaches_the_caller():
         sp.Contains(1, Broken())
     with pytest.raises(KeyError, match="mine"):
         sp.Intersection(Broken(), FEW)
+
+
+class Named(sp.FiniteSet):
+    pass
+
+
+class Stretch(sp.Interval):
+    pass
+
+
+@pytest.mark.parametrize(
+    "rebuild",
+    [copy.copy, copy.deepcopy, lambda s: pickle.loads(pickle.dumps(s))],
+    ids=["copy", "deepcopy", "pickle"],
+)
+@pytest.mark.parametrize(
+    "make",
+    [
+        lambda: Named(1, x, 3),
+        lambda: Stretch(0, y, True, False),
+        Unknown,
+        lambda: Above(3),
+    ],
+    ids=["FiniteSet", "Interval", "Set", "Set-with-arguments"],
+)
+def test_a_copy_is_of_the_same_class(make, rebuild):
+    original = make()
+    made = rebuild(original)
+    assert type(made) is type(original)
+    assert made == original and made.args == original.args

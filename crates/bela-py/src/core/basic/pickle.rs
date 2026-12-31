@@ -6,6 +6,7 @@ use pyo3::sync::PyOnceLock;
 use pyo3::types::{PyDict, PyTuple, PyType};
 
 /// Whether `obj` is an instance of a user class (an opaque node).
+#[pyfunction]
 fn is_user(obj: &Bound<'_, PyAny>) -> PyResult<bool> {
     Ok(crate::kind_name(&obj.cast::<crate::PyExpr>()?.get().inner) == "UserClass")
 }
@@ -166,6 +167,7 @@ fn setstate(obj: &Bound<'_, PyAny>, state: &Bound<'_, PyAny>) -> PyResult<()> {
 
 pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(_rebuild, m)?)?;
+    m.add_function(wrap_pyfunction!(is_user, m)?)?;
     m.add_function(wrap_pyfunction!(reduce, m)?)?;
     m.add_function(wrap_pyfunction!(atom_reduce, m)?)?;
     m.add_function(wrap_pyfunction!(setstate, m)?)?;

@@ -11,6 +11,9 @@ that you already have is affected.
 - Ctrl-C ends a long call within about a second in many places that didn't react
   to it, some for minutes: `fu`, `trigsimp`, `simplify`, `det`, `inv`,
   `resultant`, `gcd`, `collect`, and `expand` of a high power.
+- `copy`, `deepcopy`, and `pickle` of an object of your own subclass of
+  `FiniteSet`, `Interval`, or `Set` keep its class. They gave an object of the
+  class of bela, or failed.
 
 ### Faster
 
