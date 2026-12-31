@@ -14,6 +14,8 @@ that you already have is affected.
 - `dsolve` gave a wrong particular solution for some linear equations, such as
   `y' + 2*y*csc(2*x) = sin(x)`: it evaluated the integral in the integrating factor
   in two ways that differ by a constant.
+- `dsolve` wrote `C1` for `exp(3*C1)` in one part of some long solutions, such as
+  those of `2*x + (4*x + y - 6)*y' - y = 0`, and kept the old `C1` in another.
 
 ### New
 
