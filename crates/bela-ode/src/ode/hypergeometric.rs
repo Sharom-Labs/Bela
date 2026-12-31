@@ -204,7 +204,7 @@ fn equivalence_hypergeometric(
             let raw = c.roots_poly(&poly, RootsOpts::default(), true)?;
             let rs = c.roots_merge(raw);
             let Some((r0, _)) = rs.first() else {
-                return Err(crate::Error::Index("list index out of range".into()));
+                return Ok(None);
             };
             sing_point.push(r0.clone());
         }
@@ -296,9 +296,12 @@ fn match_2f1(
         &mul(c, vec![int(c, 4), x2.clone(), powi(c, &sub(c, x, &one), 2)]),
     );
     let (mob, t) = if sing_point.len() != 2 || !sing_point[0].is_zero() || !sing_point[1].is_one() {
-        let sp = |n: usize| sing_point.get(n).cloned();
-        let s0 = sp(0).ok_or_else(|| crate::Error::Index("list index out of range".into()))?;
-        let s1 = sp(1).ok_or_else(|| crate::Error::Index("list index out of range".into()))?;
+        let [s0, s1, ..] = sing_point else {
+            // The equation of the hypergeometric function has two finite
+            // singular points.
+            return Ok(None);
+        };
+        let (s0, s1) = (s0.clone(), s1.clone());
         let bb = m2(c, &neg(c, &alpha), &s0);
         let dd = m2(c, &neg(c, &gamma), &s1);
         let mut gg = alpha.clone();
