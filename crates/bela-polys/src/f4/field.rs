@@ -103,3 +103,73 @@ prime_field!(
     u64,
     u128
 );
+
+/// `L` prime fields at once, for primes below `2**32`. An element is zero
+/// where it's zero in each of them.
+#[derive(Clone, Copy)]
+pub(super) struct Lanes<const L: usize> {
+    fields: [Half; L],
+}
+
+impl<const L: usize> Lanes<L> {
+    pub(super) fn new(primes: [u64; L]) -> Lanes<L> {
+        Lanes {
+            fields: primes.map(Half::new),
+        }
+    }
+
+    fn map<T: Copy>(self, f: impl Fn(Half, usize) -> T) -> [T; L] {
+        std::array::from_fn(|i| f(self.fields[i], i))
+    }
+}
+
+/// `Default` for arrays stops at a length of 32 and isn't generic.
+#[derive(Clone, Copy)]
+pub(super) struct Accumulators<const L: usize>([u64; L]);
+
+impl<const L: usize> Default for Accumulators<L> {
+    fn default() -> Self {
+        Accumulators([0; L])
+    }
+}
+
+impl<const L: usize> Field for Lanes<L> {
+    type Coef = [u32; L];
+    type Acc = Accumulators<L>;
+
+    fn element(self, c: u64) -> [u32; L] {
+        self.map(|f, _| f.element(c))
+    }
+
+    fn residue(self, c: [u32; L]) -> u64 {
+        u64::from(c[0])
+    }
+
+    #[inline(always)]
+    fn load(self, c: [u32; L]) -> Accumulators<L> {
+        Accumulators(c.map(u64::from))
+    }
+
+    #[inline(always)]
+    fn sub_mul(self, a: Accumulators<L>, m: [u32; L], c: [u32; L]) -> Accumulators<L> {
+        Accumulators(self.map(|f, i| f.sub_mul(a.0[i], m[i], c[i])))
+    }
+
+    #[inline(always)]
+    fn reduce(self, a: Accumulators<L>) -> Option<[u32; L]> {
+        if a.0 == [0; L] {
+            return None;
+        }
+        let r = self.map(|f, i| f.reduce(a.0[i]).unwrap_or(0));
+        (r != [0; L]).then_some(r)
+    }
+
+    #[inline(always)]
+    fn mul(self, a: [u32; L], b: [u32; L]) -> [u32; L] {
+        self.map(|f, i| f.mul(a[i], b[i]))
+    }
+
+    fn inverse(self, a: [u32; L]) -> [u32; L] {
+        self.map(|f, i| f.inverse(a[i]))
+    }
+}

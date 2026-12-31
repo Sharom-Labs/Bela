@@ -22,7 +22,13 @@ pub(super) struct Layout {
     pub(super) variables: usize,
     bits: u32,
     pub(super) words: usize,
-    order: MonomialOrder,
+    /// Whether the total degree decides first.
+    pub(super) graded: bool,
+    /// The number of each variable's field.
+    fields: Vec<usize>,
+    /// The bits of the fields that compare in reverse, in the first word and
+    /// in the others.
+    flip: (u64, u64),
     /// The top bit of each field.
     guard: u64,
     multipliers: Vec<u64>,
@@ -31,10 +37,32 @@ pub(super) struct Layout {
 impl Layout {
     /// `None` for an order that isn't global. `bits` divides 64.
     pub(super) fn new(variables: usize, bits: u32, order: MonomialOrder) -> Option<Layout> {
-        if !order.is_global() {
-            return None;
-        }
-        let words = variables.div_ceil(64 / bits as usize).max(1);
+        let (fields, flip): (Vec<usize>, _) = match order {
+            MonomialOrder::Lex | MonomialOrder::Grlex => ((0..variables).collect(), (0, 0)),
+            MonomialOrder::Grevlex => ((0..variables).rev().collect(), (!0, !0)),
+            _ => return None,
+        };
+        let graded = order != MonomialOrder::Lex;
+        Some(Layout::with(bits, graded, fields, flip))
+    }
+
+    /// The layout for homogeneous polynomials with one more variable, the
+    /// last one: of two monomials of the same degree that is the larger one
+    /// whose part in the first `variables` variables is.
+    pub(super) fn homogeneous(variables: usize, bits: u32, order: MonomialOrder) -> Option<Layout> {
+        let new = variables;
+        let (fields, flip): (Vec<usize>, _) = match order {
+            MonomialOrder::Lex => ((0..=new).collect(), (0, 0)),
+            // The degree of that part decides, so the new variable in reverse.
+            MonomialOrder::Grlex => ((1..=new).chain([0]).collect(), (u64::MAX << (64 - bits), 0)),
+            MonomialOrder::Grevlex => ((0..=new).rev().collect(), (!0, !0)),
+            _ => return None,
+        };
+        Some(Layout::with(bits, true, fields, flip))
+    }
+
+    fn with(bits: u32, graded: bool, fields: Vec<usize>, flip: (u64, u64)) -> Layout {
+        let words = fields.len().div_ceil(64 / bits as usize).max(1);
         let mut seed = 0u64;
         let multipliers = (0..words)
             .map(|_| {
@@ -47,26 +75,21 @@ impl Layout {
             })
             .collect();
         let ones = u64::MAX / (u64::MAX >> (64 - bits));
-        Some(Layout {
-            variables,
+        Layout {
+            variables: fields.len(),
             bits,
             words,
-            order,
+            graded,
+            fields,
+            flip,
             guard: ones << (bits - 1),
             multipliers,
-        })
-    }
-
-    pub(super) fn is_graded(&self) -> bool {
-        self.order != MonomialOrder::Lex
+        }
     }
 
     /// The word and the shift of a variable's field.
     fn place(&self, variable: usize) -> (usize, u32) {
-        let i = match self.order {
-            MonomialOrder::Grevlex => self.variables - 1 - variable,
-            _ => variable,
-        };
+        let i = self.fields[variable];
         let per = 64 / self.bits as usize;
         (i / per, 64 - self.bits * (i % per + 1) as u32)
     }
@@ -119,11 +142,17 @@ impl Layout {
     /// Compare monomials given with their degrees.
     #[inline]
     pub(super) fn compare(&self, a: (u64, &[u64]), b: (u64, &[u64])) -> Ordering {
-        match self.order {
-            MonomialOrder::Grevlex => a.0.cmp(&b.0).then_with(|| b.1.cmp(a.1)),
-            MonomialOrder::Grlex => a.0.cmp(&b.0).then_with(|| a.1.cmp(b.1)),
-            _ => a.1.cmp(b.1),
+        if self.graded && a.0 != b.0 {
+            return a.0.cmp(&b.0);
         }
+        let mut flip = self.flip.0;
+        for (x, y) in a.1.iter().zip(b.1) {
+            if x != y {
+                return (x ^ flip).cmp(&(y ^ flip));
+            }
+            flip = self.flip.1;
+        }
+        Ordering::Equal
     }
 
     /// Whether `a` divides `b`.
