@@ -4044,6 +4044,22 @@ fn with_ics(
         let point = &at.args()[0];
         found.retain(|s| !super::branches::fails_at(c, eq, func, s, point));
     }
+    if found.len() > 1 {
+        // Values with which the family is the same function, as C2 and -C2 in
+        // C2*atan(C2*x).
+        let mut distinct: Vec<Expr> = vec![];
+        for s in found {
+            let mut known = false;
+            for d in &distinct {
+                known |= *d == s
+                    || (lhs(d) == lhs(&s) && simplify(c, &sub(c, &rhs(d), &rhs(&s)))?.is_zero());
+            }
+            if !known {
+                distinct.push(s);
+            }
+        }
+        found = distinct;
+    }
     let mut found = found.into_iter();
     match (found.next(), found.next()) {
         (Some(solution), None) => Ok(solution),
