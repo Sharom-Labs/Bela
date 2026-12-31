@@ -241,7 +241,13 @@ impl SolvePrepareContextInternal for crate::Context {
                 }
                 f[i] = fi.clone();
             }
-            if is_relational(&fi) {
+            // An `And` or `Or` of relations is a condition, too, not an equation.
+            let condition = || {
+                crate::build::logic::is_boolean(&fi)
+                    && !is_symbol(&fi)
+                    && has_where(&fi, is_relational)
+            };
+            if is_relational(&fi) || condition() {
                 if symbols.len() != 1 {
                     return Err(Error::InvalidArgument(
                         "can only solve for one symbol at a time".into(),

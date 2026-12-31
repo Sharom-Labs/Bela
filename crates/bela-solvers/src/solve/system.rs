@@ -17,6 +17,7 @@ use crate::checksol::CheckOpts;
 use crate::error::{Error, Result};
 use crate::expr::{Expr, Node, Special};
 use crate::hash::ExprSet;
+use crate::util::has;
 
 mod affine_steps;
 mod components;
@@ -448,7 +449,24 @@ impl SolveSystemContextInternal for crate::Context {
             }
             result = keep;
         }
-        if check && !linear {
+        // An equation that was inverted holds only on one side of the inverse:
+        // `sqrt(x + y) = -2` isn't `x + y = 4`, though that one is linear.
+        let inverted = |e: &Expr| {
+            crate::util::has_where(e, |n| {
+                let arithmetic = match n.node() {
+                    Node::Number(_) | Node::Symbol(_) | Node::Add(_) | Node::Mul(_) => true,
+                    Node::Pow([_, exponent]) => {
+                        matches!(
+                            exponent.as_number(),
+                            Some(crate::number::Number::Integer(_))
+                        )
+                    }
+                    _ => false,
+                };
+                !arithmetic && !symbols.contains(n) && symbols.iter().any(|s| has(n, s))
+            })
+        };
+        if check && (!linear || check_exprs.iter().any(inverted)) {
             let mut keep = vec![];
             // Without failed equations the values solve the polynomials
             // exactly. An equation that is one of them, or a quotient whose

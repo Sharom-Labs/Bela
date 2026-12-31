@@ -6,6 +6,16 @@ that you already have is affected.
 
 ## 0.1.6 (not released yet)
 
+### Wrong answers corrected
+
+These are in every version from 0.1.0 to 0.1.5, and in SymPy too.
+
+- **`solve`** gave false solutions of systems with a root, a logarithm, or an inverse
+  function that become linear without it: `solve([sqrt(x + y) + 2, x - y], [x, y])`
+  gave `{x: 2, y: 2}`, and gives `[]` now. With a condition made of several, such as
+  `solve([x**2 - 4, (x > 1) | (x < -3)], x)`, it found nothing. `reduce_inequalities`
+  of a single `Or` or `And` was `False`.
+
 ### New
 
 - **`lambdify(args, expr, modules="bela")`** makes a function that runs on Bela's

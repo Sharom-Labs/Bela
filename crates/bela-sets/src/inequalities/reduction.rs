@@ -2,6 +2,45 @@ use super::*;
 #[allow(unused_imports)]
 use crate::prelude::*;
 
+/// The most systems that `reduce_inequalities` takes its conditions apart into.
+const ALTERNATIVES: usize = 256;
+
+/// The systems of plain relations of which one has to hold, where there is an
+/// `And` or `Or` among the conditions.
+fn alternatives(conditions: &[Expr]) -> Option<Vec<Vec<Expr>>> {
+    let parts = |e: &Expr, kind: Compound| match e.node() {
+        Node::Compound(k, _) if *k == kind => Some(sympy_args(e)),
+        _ => None,
+    };
+    let at = conditions
+        .iter()
+        .position(|e| parts(e, Compound::And).or(parts(e, Compound::Or)).is_some())?;
+    let mut systems = vec![conditions.to_vec()];
+    let mut next = Some((0, at));
+    while let Some((i, at)) = next {
+        let mut system = systems.swap_remove(i);
+        let nested = system.remove(at);
+        if let Some(all) = parts(&nested, Compound::And) {
+            system.splice(at..at, all);
+            systems.push(system);
+        } else {
+            for one in parts(&nested, Compound::Or)? {
+                let mut with = system.clone();
+                with.insert(at, one);
+                systems.push(with);
+            }
+        }
+        if systems.len() > ALTERNATIVES {
+            return None;
+        }
+        next = systems.iter().enumerate().find_map(|(i, system)| {
+            let nested = |e: &Expr| parts(e, Compound::And).or(parts(e, Compound::Or)).is_some();
+            Some((i, system.iter().position(nested)?))
+        });
+    }
+    Some(systems)
+}
+
 /// `Context` methods of this module (an extension trait: inherent
 /// methods cannot be added to the kernel's type from this crate).
 pub trait InequalitiesReductionContext {
@@ -12,6 +51,13 @@ pub trait InequalitiesReductionContext {
 impl InequalitiesReductionContext for crate::Context {
     fn reduce_inequalities(&self, inequalities: &[Expr], symbols: &[Expr]) -> Result<Expr> {
         crate::install();
+        if let Some(alternatives) = alternatives(inequalities) {
+            let reduced = alternatives
+                .iter()
+                .map(|all| self.reduce_inequalities(all, symbols))
+                .collect::<Result<Vec<_>>>()?;
+            return self.and_or(false, reduced);
+        }
         let mut gens: Vec<Expr> = vec![];
         for i in inequalities {
             let mut f: Vec<Expr> = self.free_symbols(i).into_iter().collect();
@@ -70,6 +116,13 @@ impl InequalitiesReductionContext for crate::Context {
                     && matches!(i.as_number(), Some(crate::number::Number::Integer(_))) =>
                 {
                     self.boolean(false)
+                }
+                None if crate::build::logic::is_boolean(&i)
+                    && !matches!(i.node(), Node::Symbol(_)) =>
+                {
+                    return Err(Error::NotImplemented(format!(
+                        "could not reduce the condition {raw}"
+                    )));
                 }
                 None => self.relational(Compound::Equality, &i, &self.zero())?,
             };
