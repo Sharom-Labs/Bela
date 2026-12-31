@@ -23,7 +23,7 @@ impl Default for ScopeMemo {
     fn default() -> Self {
         ScopeMemo {
             results: DerivativeMemo::default(),
-            hashes: crate::python_hash::HashMemo::retaining(),
+            hashes: crate::python_hash::HashMemo::retaining_fixed(),
             nan_free: ExprSet::default(),
             canonical: ExprSet::default(),
         }
@@ -34,11 +34,11 @@ fn with_scope<R>(f: impl FnOnce(&mut ScopeMemo) -> R) -> Option<R> {
     DERIVATIVE_MEMO.with(|m| m.borrow_mut().as_mut().map(f))
 }
 
-/// `hash(e)` as SymPy computes it, each node hashed once per
-/// differentiation.
+/// `hash(e)` as SymPy computes it with `PYTHONHASHSEED=0`, whatever the seed of
+/// this process is, each node hashed once per differentiation.
 pub(super) fn structural_hash(e: &Expr) -> Option<u64> {
     with_scope(|m| crate::python_hash::structural_hash_with(e, &mut m.hashes))
-        .unwrap_or_else(|| crate::python_hash::structural_hash(e))
+        .unwrap_or_else(|| crate::python_hash::structural_hash_fixed(e))
 }
 
 /// Whether `StrPrinter` might fail on `e`: only through a host class or

@@ -14,10 +14,11 @@ pub struct HashMemo {
 }
 
 impl HashMemo {
-    /// A memo for many calls of [`structural_hash_with`].
-    pub fn retaining() -> Self {
+    /// A memo for many calls of [`structural_hash_with`], which then hashes as
+    /// [`structural_hash_fixed`] does.
+    pub fn retaining_fixed() -> Self {
         HashMemo {
-            fixed: false,
+            fixed: true,
             hashes: Default::default(),
             alive: Some(Vec::new()),
         }

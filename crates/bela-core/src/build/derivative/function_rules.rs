@@ -122,7 +122,8 @@ impl Context {
         }
         let name = format!("xi_{}", ix + 1);
         // Function.fdiff uses Dummy(..., dummy_index=hash(argument)). Python
-        // hashes are signed; the index also participates in canonical order.
+        // hashes are signed; the index also participates in canonical order, so
+        // it must be the same in every process.
         let index = scope::structural_hash(a)
             .map(|hash| crate::Integer::from(hash as i64))
             .unwrap_or_else(|| crate::Integer::from_big(a.structural_hash().into()));

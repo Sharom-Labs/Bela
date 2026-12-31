@@ -167,10 +167,6 @@ pub enum Key {
     Num(Coeff),
     Str(Arc<str>),
     Tuple(Items),
-    /// The number of a dummy. It says nothing about the expression, and can
-    /// be another one in the next process, so it decides an order only where
-    /// nothing else in the whole key does.
-    DummyIndex(Arc<crate::number::Integer>),
 }
 
 /// The items of a tuple in a sort key. The key of a nested expression is as
@@ -235,7 +231,7 @@ impl Key {
 
     fn rank(&self) -> u8 {
         match self {
-            Key::Int(_) | Key::Bool(_) | Key::Float(_) | Key::Num(_) | Key::DummyIndex(_) => 0,
+            Key::Int(_) | Key::Bool(_) | Key::Float(_) | Key::Num(_) => 0,
             Key::Str(_) => 1,
             Key::Tuple(_) => 2,
         }
@@ -284,20 +280,11 @@ impl Key {
     /// an equal number of another type). A tuple compares at its first
     /// element that isn't `==`, so `None` propagates outward.
     fn py_cmp(&self, o: &Self) -> Option<Ordering> {
-        let mut dummies = Ordering::Equal;
-        let order = self.py_cmp_in(o, &mut dummies)?;
-        Some(order.then(dummies))
-    }
-
-    /// [`Self::py_cmp`] except for the numbers of dummies: the order of the
-    /// first two that differ goes to `dummies`.
-    fn py_cmp_in(&self, o: &Self, dummies: &mut Ordering) -> Option<Ordering> {
         let as_num = |k: &Key| -> Option<Coeff> {
             match k {
                 Key::Int(v) => Some(Coeff::Num(Number::int(*v))),
                 Key::Bool(b) => Some(Coeff::Num(Number::int(*b as i64))),
                 Key::Num(c) => Some(c.clone()),
-                Key::DummyIndex(i) => Some(Coeff::Num(Number::Integer((**i).clone()))),
                 _ => None,
             }
         };
@@ -306,19 +293,15 @@ impl Key {
         }
         Some(match (self, o) {
             (Key::Str(a), Key::Str(b)) => a.cmp(b),
-            (Key::DummyIndex(a), Key::DummyIndex(b)) => {
-                *dummies = dummies.then_with(|| a.cmp(b));
-                Ordering::Equal
-            }
             (Key::Tuple(a), Key::Tuple(b)) => {
                 if Arc::ptr_eq(&a.0, &b.0) {
                     return Some(Ordering::Equal);
                 }
                 for (x, y) in a.iter().zip(b.iter()) {
                     let order = if matches!(x, Key::Tuple(_)) {
-                        crate::recursion::with_stack(|| x.py_cmp_in(y, dummies))
+                        crate::recursion::with_stack(|| x.py_cmp(y))
                     } else {
-                        x.py_cmp_in(y, dummies)
+                        x.py_cmp(y)
                     };
                     match order {
                         Some(Ordering::Equal) => {}
@@ -333,7 +316,7 @@ impl Key {
                 let b = as_num(o).map_or(0.0, |c| c.to_f64());
                 a.partial_cmp(&b)?
             }
-            (_, Key::Float(_)) if self.rank() == o.rank() => o.py_cmp_in(self, dummies)?.reverse(),
+            (_, Key::Float(_)) if self.rank() == o.rank() => o.py_cmp(self)?.reverse(),
             _ if self.rank() == 0 && o.rank() == 0 => {
                 let (a, b) = (as_num(self).unwrap(), as_num(o).unwrap());
                 if let Some(r) = foreign_num_cmp(&a, &b) {
@@ -457,7 +440,12 @@ impl SortKeys {
                     class_key(e),
                     Key::tuple(vec![
                         Key::Int(2),
-                        Key::tuple(vec![Key::str(s.name()), Key::DummyIndex(i.into())]),
+                        Key::tuple(vec![
+                            Key::str(s.name()),
+                            i.to_i64()
+                                .map(Key::Int)
+                                .unwrap_or_else(|| Key::Num(Coeff::Num(Number::Integer(i)))),
+                        ]),
                     ]),
                     one_key(),
                     Key::Num(Coeff::Num(Number::one())),
@@ -610,8 +598,6 @@ impl SortKeys {
         ])
     }
 }
-#[cfg(test)]
-mod dummy_number_tests;
 #[cfg(test)]
 mod error_tests;
 pub mod terms;

@@ -12,12 +12,6 @@ pub(super) fn materialize<'py>(py: Python<'py>, key: &Key) -> PyResult<Bound<'py
         Key::Float(f) => f.into_pyobject(py)?.into_any(),
         Key::Str(s) => s.as_ref().into_pyobject(py)?.into_any(),
         Key::Num(n) => Out(n.expr(ctx())).into_pyobject(py)?.into_any(),
-        Key::DummyIndex(i) => match i.to_i64() {
-            Some(i) => i.into_pyobject(py)?.into_any(),
-            None => Out(ctx().number(bela_core::Number::Integer((**i).clone())))
-                .into_pyobject(py)?
-                .into_any(),
-        },
         Key::Tuple(items) => PyTuple::new(
             py,
             items
