@@ -2,7 +2,7 @@ use super::*;
 use bela_polytools::poly::rational::PolyRationalContext as _;
 
 /// The subsystems, with no rules, so that every integral comes here.
-fn context() -> Context {
+pub(crate) fn context() -> Context {
     static ONCE: std::sync::Once = std::sync::Once::new();
     ONCE.call_once(|| {
         bela_integrals::rule_based::register(|_, _, _| None);
@@ -12,13 +12,13 @@ fn context() -> Context {
     Context::new()
 }
 
-fn parse(c: &Context, s: &str) -> Expr {
+pub(crate) fn parse(c: &Context, s: &str) -> Expr {
     bela_parsing::sympy::parse_expr(c, s).unwrap()
 }
 
 /// `integrate(f, x)`, whose answers have passed the check, for an `f` with a
 /// substitution. Without the check it could come from another method.
-fn integrated(c: &Context, f: &str) -> Expr {
+pub(crate) fn integrated(c: &Context, f: &str) -> Expr {
     let (f, x) = (parse(c, f), c.symbol("x"));
     assert!(antiderivative(c, &f, &x).is_some(), "no substitution: {f}");
     let found = bela_integrals::integrate(c, &f, std::slice::from_ref(&x)).unwrap();
@@ -70,7 +70,7 @@ fn a_function_made_by_a_substitution_is_integrated() {
 
 /// Integrals that aren't elementary, or need another method, go on to it.
 #[test]
-fn no_substitution() {
+fn no_substitution_for_one_root() {
     let c = context();
     let x = c.symbol("x");
     for f in [
@@ -88,7 +88,7 @@ fn no_substitution() {
         "sin(x)*sqrt(x**3 + 1)",
         "sqrt(x**3 + y**x)",
     ] {
-        assert!(antiderivative(&c, &parse(&c, f), &x).is_none(), "{f}");
+        assert!(by_one_root(&c, &parse(&c, f), &x).is_none(), "{f}");
     }
 }
 

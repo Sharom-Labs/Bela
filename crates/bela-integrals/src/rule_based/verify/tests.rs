@@ -171,3 +171,21 @@ fn a_value_with_a_small_part_gets_more_precision() {
     assert!(antiderivative_by_rules(&c, &f, &x, &with(" + ")));
     assert!(!antiderivative_by_rules(&c, &f, &x, &with(" - ")));
 }
+
+/// Right on both sides of the real line, and with the other sign on it.
+#[test]
+fn an_answer_that_is_wrong_on_a_cut_only() {
+    let c = Context::new();
+    crate::test_support::install_subsystems();
+    let x = c.symbol("x");
+    let parse = |s: &str| bela_parsing::sympy::parse_expr(&c, s).unwrap();
+    let f = parse("x/sqrt(-x**2 - 1)");
+    for (primitive, wrong) in [
+        ("-sqrt(-x**2 - 1)", false),
+        ("-1/sqrt(1/(-x**2 - 1))", true),
+    ] {
+        let primitive = parse(primitive);
+        assert!(antiderivative_by_rules(&c, &f, &x, &primitive));
+        assert_eq!(wrong_on_the_line(&c, &f, &x, &primitive), wrong);
+    }
+}

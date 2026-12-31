@@ -340,7 +340,7 @@ fn attempt(
     x: &Expr,
     right: fn(&Context, &Expr, &Expr, &Expr) -> bool,
 ) -> Attempt {
-    let found = attempt_by_rules(c, f, x, right, &ENGINE);
+    let found = attempt_by_rules(c, f, x, right, ENGINE.get().copied());
     if !matches!(found, Attempt::Miss) {
         return found;
     }
@@ -357,7 +357,7 @@ fn attempt(
                 Attempt::Answer(e)
             };
         }
-        let substituted = match attempt_as(c, f, x, right, &FALLBACK, None) {
+        let substituted = match attempt_as(c, f, x, right, FALLBACK.get().copied(), None) {
             Attempt::Answer(e) | Attempt::Candidate(e, ..) | Attempt::Compared(e) => Some(e),
             Attempt::Miss => None,
         };
@@ -405,7 +405,7 @@ fn attempt_extended(
     x: &Expr,
     right: fn(&Context, &Expr, &Expr, &Expr) -> bool,
 ) -> Option<Expr> {
-    let engine = EXTENSION.get()?;
+    let engine = *EXTENSION.get()?;
     let collected = || within(SPECIAL, || linear::collected(c, f, x)).flatten();
     let answer = by_engine(c, f, x, engine, None)
         .or_else(|| by_engine(c, f, x, engine, Some(collected()?)))?;
@@ -432,7 +432,7 @@ fn attempt_by_rules(
     f: &Expr,
     x: &Expr,
     right: fn(&Context, &Expr, &Expr, &Expr) -> bool,
-    engine: &OnceLock<RuleEngine>,
+    engine: Option<RuleEngine>,
 ) -> Attempt {
     let first = attempt_as(c, f, x, right, engine, None);
     if matches!(first, Attempt::Answer(_)) {
@@ -459,10 +459,10 @@ fn attempt_as(
     f: &Expr,
     x: &Expr,
     right: fn(&Context, &Expr, &Expr, &Expr) -> bool,
-    engine: &OnceLock<RuleEngine>,
+    engine: Option<RuleEngine>,
     form: Option<linear::Collected>,
 ) -> Attempt {
-    let found = engine.get().and_then(|e| by_engine(c, f, x, e, form));
+    let found = engine.and_then(|e| by_engine(c, f, x, e, form));
     let Some(RuleAnswer { primitive, nonzero }) = found else {
         return Attempt::Miss;
     };
@@ -483,12 +483,29 @@ fn attempt_as(
     }
 }
 
+/// The antiderivative of a part of an integral by the rules, unchecked, for
+/// a fallback engine.
+pub fn unchecked(c: &Context, f: &Expr, x: &Expr) -> Option<RuleAnswer> {
+    let engines = [&ENGINE, &EXTENSION];
+    let mut found = engines
+        .into_iter()
+        .filter_map(|engine| by_engine(c, f, x, *engine.get()?, None));
+    found.next()
+}
+
+/// Whether `e` passes the check of an answer by the rules for `f`.
+pub fn is_antiderivative(c: &Context, f: &Expr, x: &Expr, e: &Expr) -> bool {
+    let right =
+        || verify::antiderivative_by_rules(c, f, x, e) && !verify::wrong_on_the_line(c, f, x, e);
+    within(CHECK, right) == Some(true)
+}
+
 /// What one engine finds, unchecked.
 fn by_engine(
     c: &Context,
     f: &Expr,
     x: &Expr,
-    engine: &RuleEngine,
+    engine: RuleEngine,
     form: Option<linear::Collected>,
 ) -> Option<RuleAnswer> {
     // An error pending from before belongs to the caller.
@@ -767,10 +784,9 @@ mod tests {
             })
         }
         let given = |f: &str, engine: RuleEngine| {
-            let engine = OnceLock::from(engine);
             let right = verify::antiderivative_by_rules;
             !matches!(
-                attempt_as(&c, &parse(&c, f), &x, right, &engine, None),
+                attempt_as(&c, &parse(&c, f), &x, right, Some(engine), None),
                 Attempt::Miss
             )
         };

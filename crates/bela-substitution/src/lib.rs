@@ -9,6 +9,9 @@
 //! it finds is worked out with the parameters themselves, and then `h` is
 //! integrated like any rational function.
 //!
+//! Where roots are inside of others, or powers of `x` have symbols in their
+//! exponents, [`nested`] changes the variable until the rules have an answer.
+//!
 //! The answers are checked like those of the rules
 //! (`bela_integrals::rule_based`), which also completes them with special
 //! values of the parameters.
@@ -20,6 +23,7 @@
 mod answer;
 mod field;
 mod integrand;
+mod nested;
 mod search;
 #[cfg(test)]
 mod tests;
@@ -43,6 +47,11 @@ pub fn install() {
 
 /// The antiderivative of `f` by a substitution, unchecked.
 fn antiderivative(c: &Context, f: &Expr, x: &Expr) -> Option<RuleAnswer> {
+    by_one_root(c, f, x).or_else(|| nested::antiderivative(c, f, x))
+}
+
+/// The same for an integrand with one root.
+fn by_one_root(c: &Context, f: &Expr, x: &Expr) -> Option<RuleAnswer> {
     let root = integrand::root(f, x)?;
     let parameters = integrand::parameters(f, x)?;
     let sampled = Coefficients::sampled(&parameters);
