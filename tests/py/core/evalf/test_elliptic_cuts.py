@@ -97,6 +97,38 @@ def test_the_side_of_a_cut(z, m, right):
         assert abs(complex(elliptic_f(z, m).evalf(digits)) - right) < 1e-7
 
 
+def test_an_antiderivative_on_a_cut_has_digits():
+    """The amplitude is on the cut of the pole wherever `1 - 2*x**2` is negative."""
+    n = 2 * sqrt(3) / (2 * sqrt(3) - 3 * I)
+    m = Rational(1, 7) + 4 * sqrt(3) * I / 7
+
+    def primitive(x):
+        z = asin(x * sqrt((2 - sqrt(3) * I) / (2 * x**2 - 1)))
+        return elliptic_pi(n, z, m)
+
+    # It isn't known whether this amplitude is real.
+    hidden = asin(sqrt(14) * 3**Rational(3, 4) * I * sqrt(-I * (-6 - 4 * sqrt(3) * I)) / 21)
+    for value in (primitive(2), primitive(Rational(4, 5)), elliptic_pi(n, hidden, m)):
+        for digits in DIGITS:
+            assert all(part._prec > 1 for part in value.evalf(digits).as_real_imag())
+
+
+def test_one_side_where_the_amplitude_is_hidden_at_half_a_turn():
+    """The sine of the amplitude is real and above 1, which only shows in its square."""
+    n, m = 4 * sqrt(3) / (6 + 4 * sqrt(3)), (4 * sqrt(3) - 6) / (4 * sqrt(3) + 6)
+    whole = complex(elliptic_pi(n, pi / 2, m).evalf(20)).real
+    signs = set()
+    for k in range(10, 31):
+        x = Rational(k, 10)
+        z = asin(sqrt(2) * x * sqrt((-6 - 4 * sqrt(3)) / sqrt(3)) / (2 * sqrt(-1 - 2 * x**2)))
+        for digits in (15, 30):
+            real, imaginary = elliptic_pi(n, z, m).evalf(digits).as_real_imag()
+            assert real._prec > 1 and imaginary._prec > 1
+            assert abs(abs(real) - whole) < 1e-13
+            signs.add(real * imaginary > 0)
+    assert len(signs) == 1
+
+
 @pytest.mark.parametrize("m", [Rational(-36, 25), S(3), Rational(9, 10)])
 @pytest.mark.parametrize("height", [acosh(Rational(12, 5)), -asinh(3)])
 def test_periods_and_symmetry_hold_on_the_cuts(m, height):

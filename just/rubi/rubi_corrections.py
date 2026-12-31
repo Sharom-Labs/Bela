@@ -78,3 +78,35 @@ def replace_once(cell: str, edit: dict) -> str:
             f"{edit['file']} #{edit['rule']}: found {len(at)} times: {edit['before']}"
         )
     return "\n".join(lines[: at[0]] + after + lines[at[0] + len(before) :])
+
+
+class ExtensionCorrections:
+    """The corrections of the rules that extend Rubi, by the name of the rule:
+    `[[extension]]` with `before` and `after`, with `added` for more rules that
+    follow it, or with `left_out = true`."""
+
+    def __init__(self, data: dict) -> None:
+        self.edits: dict[str, list[dict]] = defaultdict(list)
+        for c in data.get("extension", []):
+            self.edits[c["rule"]].append(c)
+        self.unused = set(self.edits)
+
+    @classmethod
+    def load(cls, path: Path = DATA) -> ExtensionCorrections:
+        return cls(tomllib.loads(path.read_text(encoding="utf-8")))
+
+    def apply(self, rule: str, text: str) -> str | None:
+        """The corrected text of a rule; `None` for one that is left out."""
+        self.unused.discard(rule)
+        for edit in self.edits.get(rule, []):
+            if edit.get("left_out"):
+                return None
+            if "added" in edit:
+                text += "\n" + edit["added"]
+            else:
+                text = replace_once(text, {"file": "extension", **edit})
+        return text
+
+    def assert_all_used(self) -> None:
+        if self.unused:
+            raise CorrectionError(f"not found in the extension: {sorted(self.unused)}")

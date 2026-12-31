@@ -11,6 +11,7 @@ bela-integrals.workspace = true
 bela-polytools.workspace = true
 bela-language.workspace = true
 bela-core.workspace = true
+bela-polys.workspace = true
 bela-par.workspace = true
 bela-ball.workspace = true
 bela-ball-eval.workspace = true

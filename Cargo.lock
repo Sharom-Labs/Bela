@@ -1638,6 +1638,7 @@ dependencies = [
  "bela-language",
  "bela-par",
  "bela-parsing",
+ "bela-polys",
  "bela-polytools",
  "num-bigint",
  "num-integer",

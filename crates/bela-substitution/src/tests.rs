@@ -2,22 +2,23 @@ use super::*;
 use bela_polytools::poly::rational::PolyRationalContext as _;
 
 /// The subsystems, with no rules, so that every integral comes here.
-fn context() -> Context {
+pub(crate) fn context() -> Context {
     static ONCE: std::sync::Once = std::sync::Once::new();
     ONCE.call_once(|| {
         bela_integrals::rule_based::register(|_, _, _| None);
+        bela_integrals::rule_based::register_extension(|_, _, _| None);
         bela_engine::install_all();
     });
     Context::new()
 }
 
-fn parse(c: &Context, s: &str) -> Expr {
+pub(crate) fn parse(c: &Context, s: &str) -> Expr {
     bela_parsing::sympy::parse_expr(c, s).unwrap()
 }
 
 /// `integrate(f, x)`, whose answers have passed the check, for an `f` with a
 /// substitution. Without the check it could come from another method.
-fn integrated(c: &Context, f: &str) -> Expr {
+pub(crate) fn integrated(c: &Context, f: &str) -> Expr {
     let (f, x) = (parse(c, f), c.symbol("x"));
     assert!(antiderivative(c, &f, &x).is_some(), "no substitution: {f}");
     let found = bela_integrals::integrate(c, &f, std::slice::from_ref(&x)).unwrap();
@@ -69,7 +70,7 @@ fn a_function_made_by_a_substitution_is_integrated() {
 
 /// Integrals that aren't elementary, or need another method, go on to it.
 #[test]
-fn no_substitution() {
+fn no_substitution_for_one_root() {
     let c = context();
     let x = c.symbol("x");
     for f in [
@@ -87,7 +88,7 @@ fn no_substitution() {
         "sin(x)*sqrt(x**3 + 1)",
         "sqrt(x**3 + y**x)",
     ] {
-        assert!(antiderivative(&c, &parse(&c, f), &x).is_none(), "{f}");
+        assert!(by_one_root(&c, &parse(&c, f), &x).is_none(), "{f}");
     }
 }
 
@@ -134,4 +135,46 @@ fn a_sum_over_roots() {
     let c = context();
     let f = integrand(&c, "x + 1", "x**4 + 3", 2, ["1", "v**3 + v + 7"]);
     assert!(integrated(&c, &f).to_string().contains("RootSum"));
+}
+
+/// The value of a definite integral has to come out right or not at all, also
+/// where the antiderivative jumps by a constant between the limits.
+#[test]
+fn definite_integrals_across_a_jump() {
+    let c = context();
+    let x = c.symbol("x");
+    for (f, from, to, wanted, jumps) in [
+        (
+            "(-2*x - 4)/(sqrt(x**2 - 2)*(2*x**2 + 2*x - 1))",
+            "27/20",
+            "29/20",
+            "-0.259879433468763429 + 0.362476908323709006*I",
+            true,
+        ),
+        (
+            "(2*x**2 + 2*x - 1)/((2*x + 1)*sqrt(x**4 - x))",
+            "-79/1000",
+            "151/1000",
+            "-0.626077721528719965 + 0.638360581647975035*I",
+            false,
+        ),
+    ] {
+        let [from, to, wanted] = [from, to, wanted].map(|s| parse(&c, s));
+        let gap = |value: &Expr| -> f64 {
+            let gap = c.add(vec![value.clone(), c.neg(&wanted).unwrap()]).unwrap();
+            let gap = c.evalf(&gap, 15, &Default::default()).unwrap();
+            let (re, im) = c.as_real_imag(&gap, true, None).unwrap();
+            let part = |e: &Expr| e.as_number().unwrap().to_f64();
+            part(&re).hypot(part(&im))
+        };
+        let found = integrated(&c, f);
+        let at = |point: &Expr| c.subs(&found, &x, point).unwrap();
+        let difference = c.add(vec![at(&to), c.neg(&at(&from)).unwrap()]).unwrap();
+        assert_eq!(gap(&difference) > 0.1, jumps, "{found}");
+        let limits = c.tuple(&[x.clone(), from, to]).unwrap();
+        let value = bela_integrals::integrate(&c, &parse(&c, f), &[limits]).unwrap();
+        if !value.to_string().contains("Integral") {
+            assert!(gap(&value) < 1e-9, "{f}: {value}");
+        }
+    }
 }

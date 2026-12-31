@@ -39,7 +39,7 @@ pub(super) fn shorter(c: &Context, f: &Expr, x: &Expr, primitive: &Expr) -> Expr
 
 /// `e` with every node simplified, from the inside out. `None` if a node can't
 /// be built again.
-fn simplified(c: &Context, x: &Expr, e: &Expr) -> Option<Expr> {
+pub(super) fn simplified(c: &Context, x: &Expr, e: &Expr) -> Option<Expr> {
     if e.args().is_empty() || !has(e, x) {
         return Some(e.clone());
     }

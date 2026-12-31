@@ -14,6 +14,7 @@
 //! compares the two results.
 //!
 //! Where the rules have no answer, the engine registered by
+//! [`register_extension`] tries with more rules, and then the one registered by
 //! [`register_fallback`] (`bela-substitution`) is asked before the other
 //! methods, and its answers go the same way. So do those of
 //! [`crate::exponentials`], the last engine.
@@ -54,11 +55,18 @@ pub struct RuleAnswer {
 pub type RuleEngine = fn(&Context, &Expr, &Expr) -> Option<RuleAnswer>;
 
 static ENGINE: OnceLock<RuleEngine> = OnceLock::new();
+static EXTENSION: OnceLock<RuleEngine> = OnceLock::new();
 static FALLBACK: OnceLock<RuleEngine> = OnceLock::new();
 
 /// Install the rule engine (idempotent; the first one stays).
 pub fn register(engine: RuleEngine) {
     let _ = ENGINE.set(engine);
+}
+
+/// Install the engine that has more rules, for integrands without an answer by
+/// the first one (idempotent; the first one stays).
+pub fn register_extension(engine: RuleEngine) {
+    let _ = EXTENSION.set(engine);
 }
 
 /// Install the engine for integrands without an answer by the rules
@@ -141,6 +149,10 @@ const SPECIAL: u64 = 1_500_000;
 /// bound uses gigabytes in the same time.
 pub(crate) const OTHERS: u64 = 60_000_000;
 
+/// Their work where only more rules, or more work by the rules, have an answer.
+/// Theirs is better only without special functions.
+const BRIEF: u64 = 2_000_000;
+
 /// Run `f` with at most `limit` work; `None` when that was not enough. The
 /// values that stand in for what was not computed can contradict each other, so
 /// a panic after the limit is the same.
@@ -181,6 +193,15 @@ pub(crate) fn integrate_first(
                     }
                     _ => e,
                 }))
+            }
+            Attempt::Compared(rules) => {
+                let methods = || compared(|| suspended(|| others(exact)));
+                let brief = || match within(BRIEF, methods) {
+                    Some(Ok(e)) if has_special(&e) => c.integral_indef(exact, x),
+                    Some(found) => found,
+                    None => c.integral_indef(exact, x),
+                };
+                Some(choose::choose(c, exact, x, rules, false, brief))
             }
             Attempt::Miss => None,
         };
@@ -265,7 +286,7 @@ fn rounded(c: &Context, decimals: &Decimals, x: &Expr, e: &Expr) -> Option<Expr>
 /// An antiderivative by rules, right up to a piecewise constant.
 pub(crate) fn primitive(c: &Context, f: &Expr, x: &Expr) -> Option<Expr> {
     match attempt(c, f, x, verify::antiderivative) {
-        Attempt::Answer(e) | Attempt::Candidate(e, ..) => Some(e),
+        Attempt::Answer(e) | Attempt::Candidate(e, ..) | Attempt::Compared(e) => Some(e),
         Attempt::Miss => None,
     }
 }
@@ -301,37 +322,113 @@ enum Attempt {
     /// The answer, whether a parameter value may have none, and the form it
     /// had before it was shortened.
     Candidate(Expr, bool, Option<RuleAnswer>),
+    /// An answer where the other methods may quickly find a better one.
+    Compared(Expr),
     Miss,
 }
 
-/// An answer by the rules that passes the check `right`, or else one by the
-/// fallback or through exponentials that does. The other methods can't compete
-/// with these: they have no general one for the integrands, take long to give
-/// up on them or give a much longer answer, and integrate a rational function
-/// the same way. So they aren't asked at special parameter values either.
+/// An answer by the rules that passes the check `right`, or else one by more
+/// rules or by the fallback, the elementary one if there is any, or else one
+/// through exponentials. The other methods can't compete with the latter three: they have no general one for
+/// integrands with roots, take long to give up on them, and integrate a rational
+/// function the same way. So they aren't asked at special parameter values
+/// either. Without roots, such as for products of polynomials, exponentials, and
+/// logarithms, they may have a much shorter answer than an expansion by the
+/// rules, and are asked for a short time.
 fn attempt(
     c: &Context,
     f: &Expr,
     x: &Expr,
     right: fn(&Context, &Expr, &Expr, &Expr) -> bool,
 ) -> Attempt {
-    let by_rules = attempt_by_rules(c, f, x, right);
-    if !matches!(by_rules, Attempt::Miss) {
-        return by_rules;
+    let found = attempt_by_rules(c, f, x, right, ENGINE.get().copied());
+    if !matches!(found, Attempt::Miss) {
+        return found;
     }
-    let engines = [FALLBACK.get().copied(), Some(THROUGH_EXPONENTIALS)];
-    for engine in engines.into_iter().flatten() {
-        match without_others(|| attempt_as(c, f, x, right, Some(engine), None)) {
-            Attempt::Candidate(e, ..) => return Attempt::Answer(e),
-            Attempt::Miss => {}
-            found => return found,
+    without_others(|| {
+        let rootless = !has_root(f, x);
+        let extended = attempt_extended(c, f, x, right);
+        if let Some(e) = &extended
+            && is_elementary(e)
+        {
+            let e = e.clone();
+            return if rootless {
+                Attempt::Compared(e)
+            } else {
+                Attempt::Answer(e)
+            };
         }
-    }
-    Attempt::Miss
+        let by = |engine| match attempt_as(c, f, x, right, engine, None) {
+            Attempt::Answer(e) | Attempt::Candidate(e, ..) | Attempt::Compared(e) => Some(e),
+            Attempt::Miss => None,
+        };
+        let substituted = by(FALLBACK.get().copied());
+        match (extended, substituted) {
+            (Some(_), Some(e)) if is_elementary(&e) => Attempt::Answer(e),
+            (Some(e), _) if rootless => Attempt::Compared(e),
+            (Some(e), _) | (None, Some(e)) => Attempt::Answer(e),
+            (None, None) => by(Some(THROUGH_EXPONENTIALS)).map_or(Attempt::Miss, Attempt::Answer),
+        }
+    })
 }
 
 /// The last engine, for trigonometric and hyperbolic functions.
 const THROUGH_EXPONENTIALS: RuleEngine = crate::exponentials::antiderivative;
+
+/// Whether `e` has no special function, sum over roots, or the like.
+fn is_elementary(e: &Expr) -> bool {
+    !super::has_node(e, |n| match n.node() {
+        Node::Func(f, _) => !elementary(*f),
+        Node::Compound(..) => true,
+        _ => false,
+    })
+}
+
+/// Whether `e` has a special function or a sum over roots.
+fn has_special(e: &Expr) -> bool {
+    super::has_node(e, |n| match n.node() {
+        Node::Func(f, _) => special(*f),
+        Node::Compound(kind, _) => matches!(kind, crate::expr::Compound::RootSum),
+        _ => false,
+    })
+}
+
+/// Whether `e` has a power of a function of `x` that isn't an integer.
+fn has_root(e: &Expr, x: &Expr) -> bool {
+    super::has_node(e, |n| {
+        matches!(n.node(), Node::Pow([base, exponent])
+            if has(base, x) && !matches!(exponent.node(), Node::Number(Number::Integer(_))))
+    })
+}
+
+/// An answer by the rules of [`EXTENSION`]. Many are long and have special
+/// functions, whose values take most of the time: so the short form is checked
+/// first, and the one it comes from only where that fails.
+fn attempt_extended(
+    c: &Context,
+    f: &Expr,
+    x: &Expr,
+    right: fn(&Context, &Expr, &Expr, &Expr) -> bool,
+) -> Option<Expr> {
+    let engine = *EXTENSION.get()?;
+    let collected = || within(SPECIAL, || linear::collected(c, f, x)).flatten();
+    let answer = by_engine(c, f, x, engine, None)
+        .or_else(|| by_engine(c, f, x, engine, Some(collected()?)))?;
+    let short = within(SPECIAL, || shorter::simplified(c, x, &answer.primitive)).flatten();
+    let failed = crate::build::take_pending_error().is_some();
+    let short = short.filter(|e| {
+        !failed && *e != answer.primitive && choose::size(e) <= choose::size(&answer.primitive)
+    });
+    // Where the check can't find the values of one form, it can't for the other.
+    let again = short.is_none() || is_elementary(&answer.primitive);
+    let mut forms = short.into_iter().chain(again.then_some(answer.primitive));
+    let primitive = forms.find(|e| within(CHECK, || right(c, f, x, e)) == Some(true))?;
+    let tidied = within(SPECIAL, || tidy::tidy(c, f, x, &primitive)).unwrap_or(primitive);
+    match completed(c, f, x, tidied, &answer.nonzero) {
+        Attempt::Answer(e) | Attempt::Candidate(e, ..) | Attempt::Compared(e) => Some(e),
+        Attempt::Miss => None,
+    }
+}
 
 /// An answer by the rules. Where they have no good one, they see `f` again
 /// with its linear arguments collected.
@@ -340,15 +437,16 @@ fn attempt_by_rules(
     f: &Expr,
     x: &Expr,
     right: fn(&Context, &Expr, &Expr, &Expr) -> bool,
+    engine: Option<RuleEngine>,
 ) -> Attempt {
-    let first = attempt_as(c, f, x, right, ENGINE.get().copied(), None);
+    let first = attempt_as(c, f, x, right, engine, None);
     if matches!(first, Attempt::Answer(_)) {
         return first;
     }
     let Some(collected) = within(SPECIAL, || linear::collected(c, f, x)).flatten() else {
         return first;
     };
-    let second = attempt_as(c, f, x, right, ENGINE.get().copied(), Some(collected));
+    let second = attempt_as(c, f, x, right, engine, Some(collected));
     match (&first, &second) {
         (_, Attempt::Answer(_)) | (Attempt::Miss, _) => second,
         (Attempt::Candidate(a, ..), Attempt::Candidate(b, ..))
@@ -369,24 +467,8 @@ fn attempt_as(
     engine: Option<RuleEngine>,
     form: Option<linear::Collected>,
 ) -> Attempt {
-    let Some(engine) = engine else {
-        return Attempt::Miss;
-    };
-    // An error pending from before belongs to the caller.
-    if bela_mp::mpf::error_maybe_pending() {
-        return Attempt::Miss;
-    }
-    let found = within(RULES, || {
-        let g = trigonometric::quotients(c, form.as_ref().map_or(f, |g| &g.form), x);
-        let mut found = engine(c, &g, x);
-        if let (Some(g), Some(answer)) = (&form, &mut found) {
-            answer.primitive = linear::replace(&answer.primitive, &g.back)?;
-        }
-        // An error raised while a rule was tried says nothing about the integral.
-        let failed = crate::build::take_pending_error().is_some();
-        found.filter(|a| !failed && supported(&a.primitive, usize::MAX, true))
-    });
-    let Some(RuleAnswer { primitive, nonzero }) = found.flatten() else {
+    let found = engine.and_then(|e| by_engine(c, f, x, e, form));
+    let Some(RuleAnswer { primitive, nonzero }) = found else {
         return Attempt::Miss;
     };
     if within(CHECK, || right(c, f, x, &primitive)) != Some(true) {
@@ -404,6 +486,48 @@ fn attempt_as(
         },
         _ => completed(c, f, x, tidied, &nonzero),
     }
+}
+
+/// The antiderivative of a part of an integral by the rules, unchecked, for
+/// a fallback engine.
+pub fn unchecked(c: &Context, f: &Expr, x: &Expr) -> Option<RuleAnswer> {
+    let engines = [&ENGINE, &EXTENSION];
+    let mut found = engines
+        .into_iter()
+        .filter_map(|engine| by_engine(c, f, x, *engine.get()?, None));
+    found.next()
+}
+
+/// Whether `e` passes the check of an answer by the rules for `f`.
+pub fn is_antiderivative(c: &Context, f: &Expr, x: &Expr, e: &Expr) -> bool {
+    let right =
+        || verify::antiderivative_by_rules(c, f, x, e) && !verify::wrong_on_the_line(c, f, x, e);
+    within(CHECK, right) == Some(true)
+}
+
+/// What one engine finds, unchecked.
+fn by_engine(
+    c: &Context,
+    f: &Expr,
+    x: &Expr,
+    engine: RuleEngine,
+    form: Option<linear::Collected>,
+) -> Option<RuleAnswer> {
+    // An error pending from before belongs to the caller.
+    if bela_mp::mpf::error_maybe_pending() {
+        return None;
+    }
+    let found = within(RULES, || {
+        let g = trigonometric::quotients(c, form.as_ref().map_or(f, |g| &g.form), x);
+        let mut found = engine(c, &g, x);
+        if let (Some(g), Some(answer)) = (&form, &mut found) {
+            answer.primitive = linear::replace(&answer.primitive, &g.back)?;
+        }
+        // An error raised while a rule was tried says nothing about the integral.
+        let failed = crate::build::take_pending_error().is_some();
+        found.filter(|a| !failed && supported(&a.primitive, usize::MAX, true))
+    });
+    found.flatten()
 }
 
 /// The antiderivative of `f`, an integrand at a special parameter value.

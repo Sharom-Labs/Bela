@@ -21,6 +21,17 @@ that you already have is affected.
   first order. Examples are `y*y'' = y'**2 + 1` and `y'' + 2*y*y' = 0` with
   `y(0) = 0` and `y'(0) = 1`, which gives `tanh(x)`. It needs no option. The method
   has the hint `2nd_nonlinear_reducible`.
+- **`integrate`** has 366 more rules, for integrands that the rules of Rubi leave
+  open: products of three square roots of quadratics in `x**2`, or of one of them
+  and of a quartic, such as `sqrt(a + b*x**2)/sqrt(1 - x**4)`; trigonometric
+  functions of two angles, such as `csc(x)*csc(x + a)**2`; exponentials with
+  powers of two trigonometric or hyperbolic functions; logarithms with
+  quadratics; and powers of `c + d*sqrt(a + b*x**2)`. The rules
+  come from [OSR-Lean](https://github.com/Sharom-Labs/OSR-Lean), which has a
+  proof of each. Where Rubi alone has an answer, it stays the same.
+- **`integrate`** changes the variable for roots inside roots, until at most one
+  root is left: `sqrt(1 + sqrt(x + 1))`, `sqrt(x + sqrt(x**2 + 1))/x`, and
+  `x**2*(c*x**2 + d*sqrt(a + c**2*x**4/d**2))**p` have an answer now.
 - `integrate` writes trigonometric and hyperbolic functions as exponentials where
   its other rules have no answer, and gives the result in real form. It solves
   products such as `csc(x + a)*sec(x + b)` and `coth(x)*csch(x + a)`, and
@@ -44,6 +55,10 @@ that you already have is affected.
   work ends before the terms fill the memory.
 - Arithmetic of rational functions with `I` failed for some fractions such as `I/4`,
   which left integrals unevaluated.
+- `N` of an elliptic integral has digits in more cases where the amplitude is
+  exactly on a branch cut, such as in antiderivatives with square roots. It gave
+  `0.e+0`, which says that no digit is known. `integrate` finds more answers with
+  elliptic integrals for the same reason.
 - `dsolve` failed with `TypeError` or `AttributeError` for some nonlinear equations of
   the second order without `y`, such as `(x**2 + 1)*y'' + y'**2 + 1 = x`. It raises
   `NotImplementedError` now when it finds no solution.

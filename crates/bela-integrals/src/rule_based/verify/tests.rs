@@ -109,10 +109,9 @@ fn small_integrands_are_compared_by_their_size() {
     }
 }
 
-/// The antiderivative has the right derivative, but for a negative
-/// discriminant `R**2` the arguments are real only up to rounding, and its
-/// value jumps from one point of the real line to the next.
-const JUMPS: &str = "\
+/// For a negative discriminant `R**2`, the squares of the sines are real only
+/// after their imaginary parts cancel. `evalf` finds that out.
+const REAL_IN_THE_END: &str = "\
     (-sqrt(2)*sqrt(a*(d/x**2 + e)/(2*a*e - b*d - d*R))*sqrt(-a*(a/x**4 + b/x**2 + \
     c)/(-4*a*c + b**2))*R*sqrt(a + b*x**2 + \
     c*x**4)*elliptic_f(asin(sqrt(2)*sqrt((2*a/x**2 + b + R)/R)/2), -2*d*R/(2*a*e - \
@@ -137,8 +136,15 @@ fn an_answer_that_jumps_by_rounding_is_refused() {
     let parse = |s: &str| bela_parsing::sympy::parse_expr(&c, s).unwrap();
     let x = c.symbol("x");
     let f = parse("sqrt(a + b*x**2 + c*x**4)/sqrt(d + e*x**2)");
-    let jumps = parse(&JUMPS.replace('R', "sqrt(-4*a*c + b**2)"));
-    assert!(!antiderivative_by_rules(&c, &f, &x, &jumps));
+    let steady = parse(&REAL_IN_THE_END.replace('R', "sqrt(-4*a*c + b**2)"));
+    assert!(antiderivative_by_rules(&c, &f, &x, &steady));
+    // The factor of the sine is 2. If `evalf` doesn't find out that it is
+    // real, the side of the cut is open, and the value can jump.
+    let f = parse("2*I/(sqrt(1 - 4*x**2)*sqrt(1 - 4*x**2/30))");
+    for (factor, right) in [("2", true), ("2*(cos(1) + I*sin(1))*exp(-I)", false)] {
+        let primitive = parse(&format!("I*elliptic_f(asin({factor}*x), 1/30)"));
+        assert_eq!(antiderivative_by_rules(&c, &f, &x, &primitive), right);
+    }
     // A constant that isn't real is no jump.
     let log = parse("log(-3*x**2)/2");
     assert!(antiderivative_by_rules(&c, &parse("1/x"), &x, &log));
@@ -164,4 +170,22 @@ fn a_value_with_a_small_part_gets_more_precision() {
     };
     assert!(antiderivative_by_rules(&c, &f, &x, &with(" + ")));
     assert!(!antiderivative_by_rules(&c, &f, &x, &with(" - ")));
+}
+
+/// Right on both sides of the real line, and with the other sign on it.
+#[test]
+fn an_answer_that_is_wrong_on_a_cut_only() {
+    let c = Context::new();
+    crate::test_support::install_subsystems();
+    let x = c.symbol("x");
+    let parse = |s: &str| bela_parsing::sympy::parse_expr(&c, s).unwrap();
+    let f = parse("x/sqrt(-x**2 - 1)");
+    for (primitive, wrong) in [
+        ("-sqrt(-x**2 - 1)", false),
+        ("-1/sqrt(1/(-x**2 - 1))", true),
+    ] {
+        let primitive = parse(primitive);
+        assert!(antiderivative_by_rules(&c, &f, &x, &primitive));
+        assert_eq!(wrong_on_the_line(&c, &f, &x, &primitive), wrong);
+    }
 }

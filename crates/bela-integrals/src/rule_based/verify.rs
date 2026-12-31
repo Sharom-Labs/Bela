@@ -14,6 +14,7 @@ use crate::hash::ExprMap;
 mod along_cuts;
 mod regions;
 mod segment;
+mod slope;
 mod steady;
 mod thorough;
 mod value;
@@ -407,6 +408,47 @@ pub(crate) fn disproved(c: &Context, f: &Expr, x: &Expr, primitive: &Expr) -> bo
     })
 }
 
+/// Whether the derivative of `primitive` differs from `f` at some real point, also
+/// where `f` is on a cut and the derivative is right on both sides of it, as
+/// `log(2) - log(x)` is for `log(2/x)` and `x < 0`.
+pub(super) fn wrong_on_the_line(c: &Context, f: &Expr, x: &Expr, primitive: &Expr) -> bool {
+    let derivative = derivative(c, primitive, x);
+    let failed = crate::build::take_pending_error().is_some();
+    let Some(derivative) = derivative.ok().filter(|_| !failed) else {
+        return true;
+    };
+    let [derivative, primitive] = &[&derivative, primitive].map(|e| without_turns(c, e));
+    let check = Check {
+        c,
+        f,
+        x,
+        derivative,
+        primitive,
+        least: 0.0,
+        precision: value::PRECISION,
+        on_cuts: true,
+    };
+    let parameters = parameters_of(c, f, x);
+    let directions = if parameters.is_empty() {
+        1
+    } else {
+        REAL_DIRECTIONS
+    };
+    let mut evaluated = Evaluated::new(EVALUATIONS, VALUES, value::PRECISION);
+    (0..directions).any(|direction| {
+        let mut at: ExprMap<Expr> = ExprMap::default();
+        for (i, s) in parameters.iter().enumerate() {
+            let Some(p) = parameter(s, i, direction) else {
+                return true;
+            };
+            at.insert(s.clone(), number(c, p));
+        }
+        REAL.iter()
+            .filter(|p| allowed(x, p))
+            .any(|p| check.at(*p, &mut at, &mut evaluated) == Verdict::Differs)
+    })
+}
+
 /// Whether `primitive` has a `Piecewise` without a last resort, or a piece that
 /// is `nan`, and is undefined at a real point where `f` has a value, for
 /// positive parameters.
@@ -648,7 +690,9 @@ fn outcome(
 /// needed at some points.
 fn derivative(c: &Context, e: &Expr, x: &Expr) -> crate::Result<Expr> {
     use bela_polytools::prelude::*;
-    let sums = super::doubles::functions(e).into_iter();
+    let functions = super::doubles::functions(e);
+    let special = !functions.is_empty();
+    let sums = functions.into_iter();
     let sums = sums.filter_map(|n| Some((n.clone(), super::doubles::root_sum::parts(&n)?)));
     let mut placeholders: ExprMap<Expr> = ExprMap::default();
     let mut back: ExprMap<Expr> = ExprMap::default();
@@ -667,6 +711,14 @@ fn derivative(c: &Context, e: &Expr, x: &Expr) -> crate::Result<Expr> {
         back.insert(placeholder, sum);
     }
     if slopes.is_empty() {
+        // Whatever goes wrong there, the usual derivative may still be found.
+        let slope = special.then(|| slope::slope(c, e, x));
+        let failed = crate::build::take_pending_error().is_some();
+        if let Some(Ok(slope)) = slope
+            && !failed
+        {
+            return Ok(slope);
+        }
         return crate::diff::diff(e, x);
     }
     let around = c.xreplace_one(e, &placeholders);

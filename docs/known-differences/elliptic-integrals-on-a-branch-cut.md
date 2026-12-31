@@ -25,3 +25,30 @@ Elsewhere on its cuts it often has a value of neither side: the mean of both if
 
 If bela can't find out whether an argument is on the cut or beside it, the value
 is printed without digits (`0.e+0`).
+
+## In antiderivatives
+
+Many integrals of square roots have elliptic integrals in their answer. For some
+signs of the parameters, the amplitude is on a branch cut along a whole interval
+of the variable. Evaluate such an answer with `N` or `evalf`:
+
+```python
+from sympy_bela.sympy import N, integrate, sqrt, symbols
+
+a, b, c, d, x = symbols("a b c d x")
+primitive = integrate(sqrt(a + b*x**2)/sqrt(c + d*x**2), x)
+F = primitive.subs({a: 1, b: -2, c: 1, d: 1})
+N(F.subs(x, 3) - F.subs(x, 2))  # 1.25424602951323*I, which is right
+```
+
+`N` finds from the exact arguments that they are on the cut. Functions that get
+rounded arguments can't, and take either side by chance. That is so for mpmath and
+SciPy, and for `lambdify` with one of them: with mpmath, `lambdify(x, F)` gives
+`1.18809979882708*I` for the same difference, without a warning.
+
+A value without digits (`0.e+0`) isn't zero. `float` and `complex` drop that mark,
+so look at the value itself first.
+
+With the numbers put in before the integration, a definite integral is checked for
+jumps between its limits: `integrate(f.subs(...), (x, 2, 3))` is right or stays
+unevaluated.

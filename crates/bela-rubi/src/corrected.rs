@@ -18,7 +18,11 @@ fn with_powers(c: &Context, rule: &str) -> Session {
         .collect();
     rules.push(rule);
     let mut session = Session::with_context(c.clone());
-    attach(&mut session, &Rubi::load(c, &rules.join("\n")).unwrap());
+    attach(
+        &mut session,
+        &Rubi::load(c, &rules.join("\n")).unwrap(),
+        None,
+    );
     session
 }
 
