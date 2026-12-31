@@ -182,6 +182,17 @@ fn spread(s: &Expr, i: usize, (even, odd, d): (i64, i64, i64)) -> Option<Point> 
     Some((if signed { v.abs() * n.signum() } else { v }, 0, d))
 }
 
+/// The value `v` of parameter number `i`, a little smaller and with a prime of
+/// its own in the denominator, so that no sum of a few of them is an integer.
+fn unrelated(c: &Context, s: &Expr, v: &Expr, i: usize) -> Expr {
+    const PRIMES: [i64; 12] = [29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73];
+    if facts(s).integer() == Some(true) {
+        return v.clone();
+    }
+    let prime = PRIMES[i % PRIMES.len()];
+    c.mul_(vec![number(c, (prime - 1, 0, prime)), v.clone()])
+}
+
 fn number(c: &Context, (re, im, d): Point) -> Expr {
     let re = c.rat(re.into(), d.into());
     if im == 0 {
@@ -651,41 +662,56 @@ fn outcome(
         least,
         precision,
     };
-    // `open` are the points without a value, `without` those of each choice where
-    // more digits wouldn't help.
-    let (mut open, mut without) = (0, vec![0; choices.len()]);
+    // For each choice, `open` are the points without a value, `without` those
+    // where more digits wouldn't help.
+    let (mut open, mut without) = (vec![0; choices.len()], vec![0; choices.len()]);
     let (mut imprecise, mut expensive) = (false, false);
     let mut agreed: Vec<(usize, Point)> = vec![];
-    for (i, p) in points {
-        for (direction, at) in choices.iter_mut().enumerate() {
-            // Every point for positive parameters, half of them for others.
-            if direction > 0 && (i + direction) % 2 == 0 {
-                continue;
+    let mut asked: Vec<usize> = (0..choices.len()).collect();
+    let mut again = false;
+    while !asked.is_empty() {
+        for (i, p) in &points {
+            for &direction in &asked {
+                // Every point for positive parameters, half of them for others.
+                if direction > 0 && (i + direction) % 2 == 0 {
+                    continue;
+                }
+                evaluated.imprecise = false;
+                let verdict = check.at(**p, &mut choices[direction], &mut evaluated);
+                imprecise |= evaluated.imprecise;
+                match verdict {
+                    Verdict::Agrees => agreed.push((direction, **p)),
+                    Verdict::Differs => return Outcome::Refused,
+                    Verdict::Expensive if thorough.is_none() => {
+                        return open_after(imprecise && !agreed.is_empty());
+                    }
+                    Verdict::Expensive => expensive = true,
+                    Verdict::NoValue => {
+                        open[direction] += 1;
+                        without[direction] += usize::from(!evaluated.imprecise);
+                    }
+                    Verdict::Skipped => (),
+                }
             }
-            evaluated.imprecise = false;
-            let verdict = check.at(*p, at, &mut evaluated);
-            imprecise |= evaluated.imprecise;
-            match verdict {
-                Verdict::Agrees => agreed.push((direction, *p)),
-                Verdict::Differs => return Outcome::Refused,
-                Verdict::Expensive if thorough.is_none() => {
-                    return open_after(imprecise && !agreed.is_empty());
+        }
+        // No value for one whole choice of the parameters may be due to their
+        // values: `hyper((1,), (m + p,), x)` has none where `m + p` is -3. But
+        // not for a second choice with the same signs.
+        asked.retain(|k| without[*k] > 0 && !agreed.iter().any(|(direction, _)| direction == k));
+        if !asked.is_empty() && again {
+            return open_after(imprecise && !agreed.is_empty());
+        }
+        again = true;
+        for &direction in &asked {
+            (open[direction], without[direction]) = (0, 0);
+            for (i, s) in parameters.iter().enumerate() {
+                if let Some(v) = choices[direction].get_mut(s) {
+                    *v = unrelated(c, s, v, i);
                 }
-                Verdict::Expensive => expensive = true,
-                Verdict::NoValue => {
-                    open += 1;
-                    without[direction] += usize::from(!evaluated.imprecise);
-                }
-                Verdict::Skipped => (),
             }
         }
     }
-    // No value for one whole choice of the parameters is not a matter of luck.
-    let never =
-        |(k, n): (usize, &usize)| *n > 0 && !agreed.iter().any(|(direction, _)| *direction == k);
-    if without.iter().enumerate().any(never) {
-        return open_after(imprecise && !agreed.is_empty());
-    }
+    let open: usize = open.iter().sum();
     let right = if expensive {
         open == 0
             && thorough.is_some_and(|(_, work)| {

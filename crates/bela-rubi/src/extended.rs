@@ -128,6 +128,15 @@ fn answers_with_arguments_that_are_hard_to_evaluate() {
     }
 }
 
+/// The check of this answer needs parameters that don't add up to an integer.
+#[test]
+fn a_product_of_powers_with_three_symbolic_parameters() {
+    let c = Context::new();
+    let found = integrated(&c, "(e*x)**m*(f + g*x)*(b*x + c*x**2)**p");
+    assert!(found.contains("hyper"), "{found}");
+    assert!(!found.contains("Integral"), "{found}");
+}
+
 /// Far from zero the values of this answer overflow, which says nothing.
 #[test]
 fn an_answer_that_overflows() {
