@@ -8,7 +8,7 @@ use crate::expr::{Context, Expr, Node};
 use crate::ode::util::*;
 
 /// What stays the same under a scaling.
-pub(super) enum Scaling {
+pub(in crate::ode) enum Scaling {
     /// `y -> k*y`: the equation is homogeneous in `y` and its derivatives.
     Function,
     /// `x -> k*x`, `y -> k**n*y`.
@@ -83,7 +83,7 @@ impl Weights<'_> {
 }
 
 /// The scalings of an equation without a sum in a denominator.
-pub(super) fn scalings(c: &Context, jet: &Jet) -> Result<Vec<Scaling>> {
+pub(in crate::ode) fn scalings(c: &Context, jet: &Jet) -> Result<Vec<Scaling>> {
     let mut w = Weights {
         c,
         jet,

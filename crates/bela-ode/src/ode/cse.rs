@@ -49,8 +49,13 @@ fn is_order(e: &Expr) -> bool {
     matches!(e.node(), Node::Compound(Compound::Order, _))
 }
 
-fn is_tuple(e: &Expr) -> bool {
-    matches!(e.node(), Node::Compound(Compound::Tuple, _))
+/// Whether only the parts of `e` can have a name: a symbol is no case of a
+/// `Piecewise`.
+fn is_container(e: &Expr) -> bool {
+    matches!(
+        e.node(),
+        Node::Compound(Compound::Tuple | Compound::ExprCondPair, _)
+    )
 }
 
 /// An ordered set of value numbers.
@@ -240,7 +245,7 @@ impl<'a> Cse<'a> {
         if is_atom(expr) || is_order(expr) {
             return Ok(());
         }
-        if is_tuple(expr) {
+        if is_container(expr) {
             for a in expr.args() {
                 self.find_opts(a, seen, adds, muls)?;
             }
@@ -357,7 +362,7 @@ impl<'a> Cse<'a> {
                     }
                     return;
                 }
-                if is_tuple(e) {
+                if is_container(e) {
                     e.args().iter().cloned().map(Val::E).collect()
                 } else {
                     if seen.contains(v) {
@@ -408,7 +413,7 @@ impl<'a> Cse<'a> {
             if e.args().is_empty() {
                 return Ok(e.clone());
             }
-            if is_tuple(e) {
+            if is_container(e) {
                 let mut na = vec![];
                 for a in e.args() {
                     na.push(self.rebuild(

@@ -7,6 +7,7 @@ from sympy_bela.sympy import (
     Eq,
     Function,
     Order,
+    Piecewise,
     Rational,
     atan,
     cos,
@@ -150,3 +151,34 @@ def test_signs_that_a_parameter_decides():
         values = {r: value, C1: 1, C2: Rational(1, 3)}
         right = [right_somewhere(equation, s.rhs, values) for s in solutions]
         assert sorted(right) == [False, True]
+
+
+def test_solutions_without_a_value_in_one_case_stay():
+    # The case of a = 0 is nan in these three.
+    a = symbols("a")
+    found = dsolve(3 * f(x) ** 2 * df - a * f(x) ** 3 - x - 1)
+    assert len(found) == 3
+    for solution in found:
+        assert solution.lhs == f(x) and not solution.rhs.has(f)
+
+
+@pytest.mark.parametrize(
+    "equation, value",
+    [
+        # The solution was an identity (22360).
+        (df - 1 / (x**2 + f(x) ** 2), 0),
+        # A name stood for one case of the solution (8471).
+        (
+            df - 4 * x + f(x) * Piecewise((2, (x >= 0) & (x <= 1)), (-2 / x, x > 1)),
+            3,
+        ),
+    ],
+    ids=["identity", "cases"],
+)
+def test_no_internal_error(equation, value):
+    try:
+        found = dsolve(equation, f(x), ics={f(0): value})
+    except (NotImplementedError, ValueError):
+        return
+    for solution in found if isinstance(found, list) else [found]:
+        assert solution.has(f)

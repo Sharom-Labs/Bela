@@ -21,7 +21,11 @@ that you already have is affected.
   implicit ones, and leaves out those that are false for all values of the constants
   and parameters. It gave four with `LambertW` where only one is right, and two for
   `y'' = a*(y'**2 + 1)**1.5`, of which one has the wrong sign for every `a`. A
-  solution that is right for some values, or on a part of the line, stays.
+  solution that is right for some values, or on a part of the line, stays. The same
+  check found a false relation for `x*y' = y + x/cos(y/x)**2`.
+- `dsolve` no longer stops with an internal error where a solution is an identity, as
+  for `y' = 1/(x**2 + y**2)` with `y(0) = 0`, or where its short form gave a name to
+  one case of a `Piecewise`.
 - The power series of `dsolve` had wrong coefficients for some linear equations with
   parameters: `b*c*x**2/4` in place of `b*c*x**3/6` for
   `y'' = (a*x**2 + b*c*x)*y`.
@@ -50,6 +54,13 @@ that you already have is affected.
   first order. Examples are `y*y'' = y'**2 + 1` and `y'' + 2*y*y' = 0` with
   `y(0) = 0` and `y'(0) = 1`, which gives `tanh(x)`. It needs no option. The method
   has the hint `2nd_nonlinear_reducible`.
+- **`dsolve`** solves many equations of the first order that it refused, that took
+  very long, or for which it gave a power series only: those that keep their form
+  when the plane is moved, scaled, or rotated, such as
+  `x + 3*(x + y)*y' + 2*y = 1`, those of Clairaut in any form, with their envelopes,
+  and those that a product of powers as an integrating factor, a new function
+  `y = s(x)*z + h(x)`, or a particular solution of an equation of Riccati solves. It
+  needs no option. The power series is still there with `hint="1st_power_series"`.
 - **`integrate_many`, `solve_many`, `simplify_many`, `limit_many`,
   `summation_many`, `dsolve_many`, `diff_many`, `expand_many`, `factor_many`, and
   `series_many`** in `sympy_bela` take a list of independent calls and return the

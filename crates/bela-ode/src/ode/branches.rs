@@ -28,6 +28,8 @@ const POINTS: [(i64, i64); 12] = [
     (1003, 1),
     (-997, 1),
 ];
+/// Points at a greater distance from zero are far away.
+const FAR: i64 = 100;
 const CONSTANTS: [[(i64, i64); 2]; 4] = [
     // re, im, both in tenths
     [(23, 0), (7, 0)],
@@ -121,6 +123,19 @@ pub(super) fn without_false(
     let plain = !has_branches(equation, func);
     let several = solutions.len() > 1;
     for s in solutions {
+        // An identity says nothing about the function.
+        if !is_eq(&s) {
+            kept.refuted_everywhere = false;
+            continue;
+        }
+        if several && lhs(&s) == *func && is_infinite(&rhs(&s)) {
+            continue;
+        }
+        // A power series is right near its point only: see `series_fit`.
+        if has_order(&s) {
+            kept.solutions.push(s);
+            continue;
+        }
         let work = if plain && !inverted(func, &s, several) {
             PLAIN
         } else {
@@ -139,6 +154,11 @@ pub(super) fn without_false(
     kept
 }
 
+/// Whether a solution has no value, and not only in one of several cases.
+pub(super) fn is_infinite(e: &Expr) -> bool {
+    has_infinity(e) && !has_func(e, Func::Piecewise)
+}
+
 /// Those of `solutions` that were seen to hold somewhere.
 pub(super) fn holding(
     c: &Context,
@@ -151,7 +171,10 @@ pub(super) fn holding(
         let failed = crate::build::take_pending_error().is_some();
         used.is_some() && !failed && matches!(verdict, Verdict::Holds)
     };
-    solutions.into_iter().filter(holds).collect()
+    solutions
+        .into_iter()
+        .filter(|s| is_eq(s) && holds(s))
+        .collect()
 }
 
 /// What a solution leaves in the equation.
@@ -260,7 +283,8 @@ fn is_nonzero_number(e: &Expr) -> bool {
 
 /// A point in each of the intervals between the real zeros of what `e` has
 /// below roots and logarithms, when these are polynomials in `x`: a branch
-/// changes only there.
+/// changes only there. It is not the middle, where a false solution that is an
+/// even function can fit by accident.
 fn between_breaks(c: &Context, e: &Expr, x: &Expr) -> Vec<Expr> {
     use bela_polys::domain::Dom;
     let mut breaks = Vec::<Expr>::new();
@@ -305,10 +329,11 @@ fn between_breaks(c: &Context, e: &Expr, x: &Expr) -> Vec<Expr> {
         return vec![];
     };
     let mut points = vec![c.sub_(first, &c.one()), c.add2_(last, &c.one())];
+    let part = rat(c, 8, 13);
     points.extend(
         ordered
             .windows(2)
-            .map(|w| c.div_(&c.add2_(&w[0], &w[1]), &c.int(2))),
+            .map(|w| a2(c, &w[0], &m2(c, &part, &sub(c, &w[1], &w[0])))),
     );
     points
 }
@@ -342,6 +367,32 @@ fn left_at(
         }
         Some(terms.iter().map(|t| c.xreplace_one(t, at)).collect())
     })
+}
+
+/// Whether two values differ at every choice of their parameters where they
+/// have a value, and at one at least.
+pub(super) fn never_equal(c: &Context, a: &Expr, b: &Expr) -> bool {
+    let difference = sub(c, a, b);
+    let mut parameters: Vec<Expr> = free(c, &difference).into_iter().collect();
+    crate::order::ordered(&mut parameters);
+    let choices = if parameters.is_empty() {
+        1
+    } else {
+        CONSTANTS.len() + SIGNS
+    };
+    let mut differ = false;
+    for n in 0..choices {
+        let at: Vec<(Expr, Expr)> = sample(c, &parameters, n).into_iter().collect();
+        let value = |e: &Expr| super::riccati::linearization::numeric(c, e, &at);
+        let (Some(a), Some(b)) = (value(a), value(b)) else {
+            continue;
+        };
+        if (a - b).norm() <= 1e-9 * (a.norm() + b.norm()) {
+            return false;
+        }
+        differ = true;
+    }
+    differ
 }
 
 /// Values for the symbols `others`, the sample with the number `n`.
@@ -388,6 +439,9 @@ fn examine(
     terms: impl Fn(&crate::hash::ExprMap<Expr>) -> Option<Vec<Expr>>,
 ) -> Verdict {
     let mut refuted = 0;
+    let mut fits_in_the_limit = false;
+    // Near one point, for a series, some terms are always small.
+    let whole_line = enough > 1;
     let signs = if others.is_empty() { 0 } else { SIGNS };
     for n in 0..CONSTANTS.len() + signs {
         let at = sample(c, others, n);
@@ -395,7 +449,8 @@ fn examine(
         if enough > 1 {
             places.extend(between_breaks(c, &c.xreplace_one(form, &at), x));
         }
-        for place in places {
+        for (i, place) in places.into_iter().enumerate() {
+            let far = points.get(i).is_some_and(|&(p, q)| p.abs() > FAR * q);
             let mut at = at.clone();
             at.insert(x.clone(), place);
             let value = |e: &Expr| -> Option<Complex64> {
@@ -414,18 +469,35 @@ fn examine(
             if size == 0.0 && there.iter().any(|e| !e.is_zero()) {
                 continue;
             }
-            if parts.iter().sum::<Complex64>().norm() <= tolerance * size {
-                return Verdict::Holds;
-            }
-            // So small that rounding can decide, as where a solution decays.
-            if size < 1e-3 {
+            let fits = parts.iter().sum::<Complex64>().norm() <= tolerance * size;
+            // So small that rounding can decide, as where a solution decays. Only
+            // the linear part of the equation counts there, so that a false
+            // solution can fit too.
+            if size > 0.0 && size < 1e-3 {
+                fits_in_the_limit |= fits;
                 continue;
+            }
+            // Far away only the largest parts count, and where a term hardly counts
+            // the solution can be one of the equation without it.
+            let least = parts
+                .iter()
+                .map(|z| z.norm())
+                .filter(|&z| z > 0.0)
+                .fold(f64::INFINITY, f64::min);
+            if fits && whole_line && (far || least < 10.0 * tolerance * size) {
+                fits_in_the_limit = true;
+                continue;
+            }
+            if fits {
+                return Verdict::Holds;
             }
             refuted += 1;
         }
     }
     if refuted >= enough {
         Verdict::False
+    } else if fits_in_the_limit && refuted == 0 {
+        Verdict::Holds
     } else {
         Verdict::Open
     }
@@ -468,6 +540,43 @@ mod tests {
             // It holds on its curve only, and nothing is said about it.
             assert_eq!(left(relation(powi(&c, &f, 2), power)), 1);
         }
+        // f = x*f' + sqrt(f'**2 + 1): of (1 -+ x**2)/sqrt(1 - x**2), the second
+        // fits at x = 0 only.
+        let under = a2(&c, &powi(&c, &slope, 2), &c.one());
+        let line = sub(&c, &sub(&c, &f, &m2(&c, &x, &slope)), &sqrt(&c, &under));
+        let square = powi(&c, &x, 2);
+        for (sign, right) in [(-1, 1), (1, 0)] {
+            let top = a2(&c, &c.one(), &m2(&c, &int(&c, sign), &square));
+            let value = div(&c, &top, &sqrt(&c, &sub(&c, &c.one(), &square)));
+            let found = holding(&c, &line, &f, vec![relation(f.clone(), value)]);
+            assert_eq!(found.len(), right);
+        }
+        // f' = f*(1 + f), with C1*exp(x): right for its linear part only, which
+        // is all that is left at large negative x.
+        let above = sub(&c, &sub(&c, &slope, &f), &powi(&c, &f, 2));
+        let value = m2(&c, &c.symbol("C1"), &exp(&c, &x).unwrap());
+        assert!(holding(&c, &above, &f, vec![relation(f.clone(), value)]).is_empty());
+        // x*f' = f + x, with f/x = log(x) + C1, and with (f/x)**5 added, which
+        // hardly counts far away.
+        let line = sub(&c, &sub(&c, &m2(&c, &x, &slope), &f), &x);
+        let (part, end) = (
+            div(&c, &f, &x),
+            a2(&c, &log(&c, &x).unwrap(), &c.symbol("C1")),
+        );
+        let more = a2(&c, &part, &powi(&c, &part, 5));
+        for (value, right) in [(part, 1), (more, 0)] {
+            let solutions = vec![relation(value, end.clone())];
+            let kept = without_false(&c, &line, &f, solutions).solutions;
+            assert_eq!(kept.len(), right);
+        }
+        // No function at all, next to one.
+        let infinite = m2(&c, &c.special(crate::expr::Special::ComplexInfinity), &x);
+        let both = vec![
+            relation(f.clone(), infinite),
+            relation(f.clone(), m2(&c, &c.symbol("C1"), &x)),
+        ];
+        let straight = sub(&c, &m2(&c, &x, &slope), &f);
+        assert_eq!(without_false(&c, &straight, &f, both).solutions.len(), 1);
         // Right for negative values of a parameter only.
         let a = c.symbol("a");
         let root = sqrt(&c, &powi(&c, &a, 2));
@@ -506,5 +615,18 @@ mod tests {
             let solution = crate::ode::util::eq(&c, &f, &long).unwrap();
             assert_eq!(judge(&c, &equation, &f, &solution), verdict);
         }
+    }
+
+    #[test]
+    fn values_that_can_be_equal() {
+        crate::test_support::install_subsystems();
+        let c = Context::new();
+        let a = c.symbol("a");
+        let root = sqrt(&c, &powi(&c, &a, 2));
+        // Equal for a > 0.
+        assert!(!never_equal(&c, &root, &a));
+        assert!(!never_equal(&c, &a, &a));
+        assert!(never_equal(&c, &a, &c.zero()));
+        assert!(never_equal(&c, &c.one(), &c.zero()));
     }
 }
