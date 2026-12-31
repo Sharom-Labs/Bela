@@ -6,8 +6,41 @@ that you already have is affected.
 
 ## 0.1.6 (not released yet)
 
+### Wrong answers corrected
+
+These are in every version from 0.1.0 to 0.1.5.
+
+- **`pdsolve`** ignored `ics=` without a word: with `ics={u(x, 0): sin(x)}` it
+  returned the general solution. It uses the data now, or raises an error where it
+  can't. SymPy ignores `ics=` too.
+- **`pdsolve`** gave solutions that hold for one sign of a variable only: so for
+  `y*u_x - x*u_y = u`, `y*u_x + x*u_y = x**2*u`, and `y*u_x + u_y = x`, all of them
+  wrong for `y > 0`. Bela now puts each solution into the equation at points where
+  the variables have either sign, and does not return one that fails. This holds for
+  calls without a hint: with one of SymPy's hints, such as
+  `hint="1st_linear_variable_coeff"`, or with `hint="all"`, these answers are still
+  returned.
+
 ### New
 
+- **`pdsolve`** solves many more kinds of equations. It knew linear equations of the
+  first order in two variables only, as SymPy does. Where that method has a right
+  answer, the answer keeps its form. New are:
+  - linear and quasilinear equations of the first order in two and more variables,
+    such as `u_x + u*u_y = 0`;
+  - nonlinear equations of the first order, by complete integrals with the constants
+    `C1`, `C2`, and so on, such as `u_x**2 + u_y**2 = 9`;
+  - linear equations with constant coefficients whose operator is a product of
+    first-order factors, such as the wave equation, with arbitrary functions
+    `F`, `G`, `H`, and so on;
+  - some linear equations of the second order that are of the first order for a
+    derivative of `u`;
+  - initial data with `ics=`, and the heat, wave, and Laplace equations with
+    conditions at the ends of an interval.
+
+  Where an equation has several solutions, `pdsolve` returns a list. See [Partial
+  differential
+  equations](https://github.com/Sharom-Labs/Bela/blob/main/docs/user/partial-differential-equations.md).
 - **`lambdify(args, expr, modules="bela")`** makes a function that runs on Bela's
   own evaluator, without generated Python code. Calls with single numbers of a long
   expression are several times faster than with `cse=True`. It takes every function
@@ -73,9 +106,13 @@ that you already have is affected.
 - `dsolve` failed with `TypeError` or `AttributeError` for some nonlinear equations of
   the second order without `y`, such as `(x**2 + 1)*y'' + y'**2 + 1 = x`. It raises
   `NotImplementedError` now when it finds no solution.
+- `pdsolve` failed with `IndexError` for some equations with functions as
+  coefficients, such as `f(x)*u_x + g(y)*u_y = 0`.
 
 ### Faster
 
+- `pdsolve` limits the work of SymPy's method and goes on with its own:
+  `u_x + a*u_y = u + sin(b*x)` ran for minutes, and takes about 3 seconds now.
 - `dsolve` gives up much earlier on first-order equations without a symmetry that
   the method `lie_group` can find: one took 23 seconds, and 0.2 now. For some
   Riccati equations with parameters it had solved the same equation inside of
