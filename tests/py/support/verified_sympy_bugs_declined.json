@@ -78,6 +78,26 @@
  },
  {
   "key": [
+   "test_meijer_result_polar_projection",
+   "(x+y+1)*sqrt(x)",
+   "meijerint_indefinite"
+  ],
+  "sympy_sha256": "db0c7d44dcd9f196c02704f60bc28654bab777291b659a9d3c7a82b2dbe8ab22",
+  "bela_sha256": "fe234ee9e90f826bb609242ba2d1d58d5296d295d03801d6305c1621ace6e0a6",
+  "bela_outcome": "('ok', 'None')"
+ },
+ {
+  "key": [
+   "test_meijer_result_polar_projection",
+   "(x+y+1)/sqrt(x)",
+   "meijerint_indefinite"
+  ],
+  "sympy_sha256": "4101b2c3959a008554b19066e759b9861b9490b771f70715f98b2a903e49758f",
+  "bela_sha256": "fe234ee9e90f826bb609242ba2d1d58d5296d295d03801d6305c1621ace6e0a6",
+  "bela_outcome": "('ok', 'None')"
+ },
+ {
+  "key": [
    "test_meijer_dispatch",
    "1/(x*sqrt(1 - x**2))"
   ],

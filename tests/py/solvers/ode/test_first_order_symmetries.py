@@ -7,6 +7,7 @@ import pytest
 from sympy_bela.sympy import (
     Eq,
     Function,
+    I,
     Integral,
     O,
     Piecewise,
@@ -194,6 +195,24 @@ def test_special_solutions_meet_the_condition_for_the_slope():
     for solution in found:
         assert solution.rhs.subs(x, 0) == -1
         assert solution.rhs.diff(x).subs(x, 0) == 0
+
+
+def test_an_equation_for_the_tangent():
+    # 20345: C1*exp(-x**2) - x**2/2 + 1/2 is -tan(y). The points are on the real line
+    # and on both sides of the cuts of atan, which are above I and below -I.
+    equation = p / cos(y) ** 2 + 2 * x * tan(y) - x**3
+    solution = dsolve(equation, y)
+    assert not solution.rhs.has(O, Integral)
+    tangent = C1 * exp(-(x**2)) - x**2 / 2 + Rational(1, 2)
+    sides = set()
+    for c1 in (Rational(1, 2), -3, 2 * I, -2 * I, -3 + 3 * I, -3 - 3 * I):
+        residual = equation.subs(y, solution.rhs.subs(C1, c1)).doit()
+        for at in (Rational(-7, 5), Rational(1, 100), Rational(3, 5), Rational(11, 10)):
+            assert abs(residual.subs(x, at).evalf()) < 1e-9
+            w = complex(tangent.subs({C1: c1, x: at}))
+            if abs(w.imag) > 1:
+                sides.add((w.real > 0, w.imag > 0))
+    assert len(sides) == 4
 
 
 def test_the_series_of_a_factor_stays():

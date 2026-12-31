@@ -154,6 +154,15 @@ At `x=1, y=-1`, the pinned SymPy primitive has derivative `-sqrt(2)/4`
 instead of `sqrt(2)/4`. The updated guard checks both branches of the
 corrected result on the original integrand.
 
+**A lifted parameter.** For `(x + y + 1)*sqrt(x)` and `(x + y + 1)/sqrt(x)`, SymPy's
+`meijerint_indefinite` gives sums with roots of `polar_lift(-y - 1)` and of
+`1 + w*exp_polar(-I*pi)`. For `y > -1` and `x > 0`, `w` is larger than 1, and the
+answer is right only for a square root that keeps the side of the cut that the polar
+number has. `N` takes the principal value and gives the other sign: at
+`y = 7/10` and `x = 3/10` the derivative evaluates to `-sqrt(x)*(x + y + 1)`. bela
+returns no answer that evaluates to a wrong value, so `meijerint_indefinite` gives
+`None`, and `integrate` finds `2*x**(5/2)/5 + 2*x**(3/2)*(y + 1)/3` by another method.
+
 **No wrong last resort.** A single expression without parameters that no
 repair makes right is no longer an answer of `integrate`. SymPy's antiderivative of
 `1/(x**2*sqrt(x**2 + sqrt(x**4 + 1)))` is a constant times
