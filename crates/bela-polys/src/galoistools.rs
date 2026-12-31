@@ -15,6 +15,7 @@ use num_bigint::BigInt;
 use num_integer::Integer as _;
 use num_traits::{ToPrimitive as _, Zero as _};
 
+use crate::densearith::charge_short;
 use crate::domain::{Coef, PResult, PolyError, int_gcdex};
 
 /// A polynomial over `GF(p)`, highest degree first, without leading zeros.
@@ -255,6 +256,7 @@ pub fn gf_add(f: &[u64], g: &[u64], p: u64) -> Gf {
     if g.is_empty() {
         return f.to_vec();
     }
+    charge_short(f.len().max(g.len()), 1);
     if f.len() == g.len() {
         return gf_strip(f.iter().zip(g).map(|(&a, &b)| addm(a, b, p)).collect());
     }
@@ -273,6 +275,7 @@ pub fn gf_sub(f: &[u64], g: &[u64], p: u64) -> Gf {
     if f.is_empty() {
         return gf_neg(g, p);
     }
+    charge_short(f.len().max(g.len()), 1);
     if f.len() == g.len() {
         return gf_strip(f.iter().zip(g).map(|(&a, &b)| subm(a, b, p)).collect());
     }
@@ -294,6 +297,7 @@ pub fn gf_mul(f: &[u64], g: &[u64], p: u64) -> Gf {
     if f.is_empty() || g.is_empty() {
         return vec![];
     }
+    charge_short(f.len(), g.len());
     let (df, dg) = (f.len() - 1, g.len() - 1);
     let mut h = Vec::with_capacity(df + dg + 1);
     // Products of coefficients below 2**32 are below 2**64, so up to 2**64
@@ -353,6 +357,7 @@ pub fn gf_div(f: &[u64], g: &[u64], p: u64) -> PResult<(Gf, Gf)> {
     let (df, dg) = (df as usize, dg as usize);
     let mut h = f.to_vec();
     let dq = df - dg;
+    charge_short(dq + 1, g.len());
     if p >> 32 == 0 && f.iter().chain(g).all(|&c| c >> 32 == 0) {
         // Every coefficient and every computed entry is below 2**32, so
         // each product is below 2**64 and a row of them sums in a u128

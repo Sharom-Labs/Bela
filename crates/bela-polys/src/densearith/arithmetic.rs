@@ -11,6 +11,7 @@ pub fn dup_add(f: &[Coef], g: &[Coef], k: &Dom) -> Vec<Coef> {
         return f.to_vec();
     }
     let (df, dg) = (f.len(), g.len());
+    charge_short(df.max(dg), 1);
     if df == dg {
         return dup_strip(f.iter().zip(g).map(|(a, b)| k.add(a, b)).collect());
     }
@@ -63,6 +64,7 @@ pub fn dup_sub(f: &[Coef], g: &[Coef], k: &Dom) -> Vec<Coef> {
         return f.to_vec();
     }
     let (df, dg) = (f.len(), g.len());
+    charge_short(df.max(dg), 1);
     if df == dg {
         return dup_strip(f.iter().zip(g).map(|(a, b)| k.sub(a, b)).collect());
     }
@@ -181,6 +183,31 @@ pub fn dup_mul(f: &[Coef], g: &[Coef], k: &Dom) -> Vec<Coef> {
     dup_strip(h)
 }
 
+/// Which rows are zero. Most are where the degrees are high and the terms few.
+fn zero_rows(rows: &[Dmp], v: usize) -> Vec<bool> {
+    rows.iter().map(|row| dmp_zero_p(row, v)).collect()
+}
+
+/// Add `row` to a sum that may have no term yet.
+fn add_row(sum: &mut Option<Dmp>, row: Dmp, v: usize, k: &Dom) {
+    *sum = Some(match sum.take() {
+        Some(sum) => dmp_add(&sum, &row, v, k),
+        None => row,
+    });
+}
+
+/// Count the `m*n` products of rows in a product in several variables: also a
+/// zero row is looked at. True once the work is used up; the caller then
+/// returns anything, which is not used.
+fn rows_stopped(m: usize, n: usize) -> bool {
+    charge_short(m, n);
+    let stopped = bela_par::work::stop();
+    if stopped {
+        bela_par::work::leave_if_stopped();
+    }
+    stopped
+}
+
 /// `dmp_mul(f, g, u, K)`.
 pub fn dmp_mul(f: &Dmp, g: &Dmp, u: usize, k: &Dom) -> Dmp {
     if u == 0 {
@@ -198,14 +225,20 @@ pub fn dmp_mul(f: &Dmp, g: &Dmp, u: usize, k: &Dom) -> Dmp {
         return g.clone();
     }
     let (df, dg) = (df as usize, dg as usize);
+    if rows_stopped(df + 1, dg + 1) {
+        return f.clone();
+    }
     let (fv, gv, v) = (f.node(), g.node(), u - 1);
+    let (f_zeros, g_zeros) = (zero_rows(fv, v), zero_rows(gv, v));
     let mut h = Vec::with_capacity(df + dg + 1);
     for i in 0..=df + dg {
-        let mut coeff = dmp_zero(v);
+        let mut coeff: Option<Dmp> = None;
         for j in i.saturating_sub(dg)..=df.min(i) {
-            coeff = dmp_add(&coeff, &dmp_mul(&fv[j], &gv[i - j], v, k), v, k);
+            if !f_zeros[j] && !g_zeros[i - j] {
+                add_row(&mut coeff, dmp_mul(&fv[j], &gv[i - j], v, k), v, k);
+            }
         }
-        h.push(coeff);
+        h.push(coeff.unwrap_or_else(|| dmp_zero(v)));
     }
     dmp_strip(Dmp::N(h), u)
 }
@@ -252,11 +285,15 @@ pub fn dmp_sqr(f: &Dmp, u: usize, k: &Dom) -> Dmp {
         return f.clone();
     }
     let df = df as usize;
+    if rows_stopped(df + 1, df / 2 + 1) {
+        return f.clone();
+    }
     let (fv, v) = (f.node(), u - 1);
     let two = k.from_int(2);
+    let zeros = zero_rows(fv, v);
     let mut h = Vec::with_capacity(2 * df + 1);
     for i in 0..=2 * df {
-        let mut c = dmp_zero(v);
+        let mut c: Option<Dmp> = None;
         let jmin = i.saturating_sub(df);
         let jmax = i.min(df);
         let n = jmax - jmin + 1;
@@ -264,15 +301,17 @@ pub fn dmp_sqr(f: &Dmp, u: usize, k: &Dom) -> Dmp {
         let mut j = jmin as i64;
         while j <= jmax2 {
             let jj = j as usize;
-            c = dmp_add(&c, &dmp_mul(&fv[jj], &fv[i - jj], v, k), v, k);
+            if !zeros[jj] && !zeros[i - jj] {
+                add_row(&mut c, dmp_mul(&fv[jj], &fv[i - jj], v, k), v, k);
+            }
             j += 1;
         }
-        c = dmp_mul_ground(&c, &two, v, k);
-        if n & 1 == 1 {
-            let elem = dmp_sqr(&fv[(jmax2 + 1) as usize], v, k);
-            c = dmp_add(&c, &elem, v, k);
+        c = c.map(|c| dmp_mul_ground(&c, &two, v, k));
+        let middle = (jmax2 + 1) as usize;
+        if n & 1 == 1 && !zeros[middle] {
+            add_row(&mut c, dmp_sqr(&fv[middle], v, k), v, k);
         }
-        h.push(c);
+        h.push(c.unwrap_or_else(|| dmp_zero(v)));
     }
     dmp_strip(Dmp::N(h), u)
 }

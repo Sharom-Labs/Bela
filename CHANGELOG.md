@@ -4,6 +4,27 @@ What changed for users of bela, newest version first. Wrong answers come first
 in each version, with the versions that have them: check there whether a result
 that you already have is affected.
 
+## 0.1.6 (not released yet)
+
+### Fixed
+
+- `integrate` solves many more integrals with nested exponentials and logarithms,
+  where the Risch algorithm gave up or took very long. It also knows now that
+  constants such as `log(4)` and `log(2)`, or `exp(9/2)` and `exp(1/2)`, are
+  related.
+- Some integrals ran on for minutes, took many gigabytes of memory, and could not be
+  interrupted: so that of `(4*exp((5 - x**2)/x))**(exp(5*E*x) - 5)` times a factor.
+  Products of polynomials in several variables now ask for an interrupt, and count
+  as work where Bela limits the work of a method.
+
+### Faster
+
+- `integrate` leaves the integration rules when a question that they ask takes too
+  long to decide, and goes on with the other methods. Some integrals of nested
+  exponentials took more than 5 seconds for that reason.
+- Products of polynomials in several variables with few terms, as in some greatest
+  common divisors with `I`.
+
 ## 0.1.5 (not released yet)
 
 ### Wrong answers corrected
@@ -74,10 +95,6 @@ These are in every version from 0.1.0 to 0.1.4.
   derivative is the same in every process too.
 - The antiderivative of `(cosh(x) - sinh(x))/(cosh(x) + sinh(x))` always has the
   exponential form, whatever was integrated before.
-- `integrate` solves many more integrals with nested exponentials and logarithms,
-  where the Risch algorithm gave up or took very long. It also knows now that
-  constants such as `log(4)` and `log(2)`, or `exp(9/2)` and `exp(1/2)`, are
-  related.
 - `integrate` recognizes a linear argument in any form, such as that of
   `asec((2*x - 3)*(p - 5))`, where it gave a very long answer or none.
 
@@ -85,9 +102,6 @@ These are in every version from 0.1.0 to 0.1.4.
 
 - `integrate` gives up earlier on some functions with decimal numbers: one took
   45 seconds, and 0.6 with fractions in their place.
-- `integrate` leaves the integration rules when a question that they ask takes too
-  long to decide, and goes on with the other methods. Some integrals of nested
-  exponentials took more than 5 seconds for that reason.
 - **`trigsimp`** and the functions that use its rules remember what a rule made
   of a large part, and don't work it out again where the part comes back.
 - Counting the nodes of a large expression, which sorting expressions needs,
