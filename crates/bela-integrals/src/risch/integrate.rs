@@ -141,17 +141,35 @@ pub fn risch_integrate_separate(
     {
         return Ok(found);
     }
-    let found = by_its_towers(c, f, x, opts);
-    let complete = match &found {
-        Ok((r, i)) => i.is_zero() && !super::check::is_wrong(c, f, x, r, i),
-        Err(RischError::Err(e)) if crate::recursion::is_recursion_error(e) => true,
+    settled(c, f, x, by_its_towers(c, f, x, opts), || {
+        let split = super::constants::with_split_exponentials(c, f)?;
+        with_generic_constants(c, &split, x, opts)
+    })
+}
+
+/// `found` for the integral of `f`, unless it is incomplete and the `second`
+/// attempt has an answer. An answer that is certainly wrong is none.
+fn settled(
+    c: &Context,
+    f: &Expr,
+    x: &Expr,
+    found: RResult<(Expr, Expr)>,
+    second: impl FnOnce() -> RResult<Option<(Expr, Expr)>>,
+) -> RResult<(Expr, Expr)> {
+    let wrong = match &found {
+        Ok((r, i)) if i.is_zero() => super::check::is_wrong(c, f, x, r, i),
+        Ok(_) => false,
+        Err(RischError::Err(e)) if crate::recursion::is_recursion_error(e) => return found,
         Err(_) => false,
     };
-    if !complete {
-        let split = super::constants::with_split_exponentials(c, f)?;
-        if let Some(better) = with_generic_constants(c, &split, x, opts)? {
-            return Ok(better);
-        }
+    let complete = matches!(&found, Ok((_, i)) if i.is_zero()) && !wrong;
+    if !complete && let Some(better) = second()? {
+        return Ok(better);
+    }
+    if wrong {
+        return Err(not_impl(
+            "the constants have a relation unknown to the tower",
+        ));
     }
     found
 }
@@ -392,4 +410,25 @@ pub fn risch_integrate(
 ) -> RResult<Expr> {
     let (r, i) = risch_integrate_separate(c, f, x, extension, opts)?;
     Ok(c.add_(vec![r, i]))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_refuted_answer_without_a_better_one_is_an_error() {
+        crate::test_support::install_subsystems();
+        let c = Context::new();
+        let x = c.symbol("x");
+        let answer = |e: Expr| (e, c.zero());
+        let wrong = || Ok(answer(c.pow_(&x, &c.int(3))));
+        let right = c.div_(&c.pow_(&x, &c.int(2)), &c.int(2));
+        assert!(settled(&c, &x, &x, wrong(), || Ok(None)).is_err());
+        let better = settled(&c, &x, &x, wrong(), || Ok(Some(answer(right.clone()))));
+        assert_eq!(better.ok().unwrap().0, right);
+        // There is no second attempt after a right one.
+        let found = settled(&c, &x, &x, Ok(answer(right.clone())), || unreachable!());
+        assert_eq!(found.ok().unwrap().0, right);
+    }
 }
