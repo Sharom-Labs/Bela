@@ -23,6 +23,8 @@ These are in every version from 0.1.0 to 0.1.4.
     `sin(2*x)*y' = 2*y + 2*cos(x)`, had a wrong particular solution.
   - Some long solutions with three roots of a cubic equation, such as those of
     `2*x + (4*x + y - 6)*y' - y = 0`, mixed two meanings of the constant `C1`.
+  - Both constants of a solution with a `Piecewise` could be called `C1`, as in those
+    of `y'' = c*(y'**2 + 1)**(3/2)`, and solutions were lost by that.
   - Some equations had false solutions beside the right ones, such as three of the
     four with `LambertW` for `(2*y - x)*y'/y**2 + (x*y + 1)/y = 0`. Bela now
     puts the solutions into the equation and leaves out those that prove false.
