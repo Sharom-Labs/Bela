@@ -23,6 +23,10 @@ pub(crate) fn zz_mul(f: &[&BigInt], g: &[&BigInt]) -> Vec<BigInt> {
     if column_bits < 127 {
         return small_mul(f, g);
     }
+    // Two passes over all the words, at least.
+    let words = (f.len() + g.len()) as u64 * column_bits / 64;
+    bela_par::work::charge((words >> 4) as usize);
+    crate::domain::arith::before_long(64 * words);
     if terms < 4 {
         return schoolbook(f, g);
     }

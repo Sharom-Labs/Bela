@@ -139,4 +139,5 @@ collect! {
     ("unevaluated9", 1, "Unevaluated.__str__", "sympy.simplify.cse_main.Unevaluated.__str__", "Unevaluated"),
     ("unevaluated9", 2, "Unevaluated.__repr__", "sympy.simplify.cse_main.Unevaluated.__repr__", "Unevaluated"),
     ("unevaluated9", 3, "Unevaluated.as_unevaluated_basic", "sympy.simplify.cse_main.Unevaluated.as_unevaluated_basic", "Unevaluated"),
+    ("simplify::heuristics", 0, "simplify_many", "sympy_bela.simplify_many"; "simplify_many", Classified("Only independent native simplifications without caller-only scopes can run in parallel; otherwise run the scalar calls in order."), Unverified),
 }

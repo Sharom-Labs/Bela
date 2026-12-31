@@ -1,0 +1,24 @@
+[package]
+name = "bela-substitution"
+description = "Integration of algebraic functions by a substitution that makes them rational"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+bela-core.workspace = true
+bela-integrals.workspace = true
+bela-par.workspace = true
+bela-polys.workspace = true
+bela-polytools.workspace = true
+num-bigint = "0.4"
+num-integer = "0.1.47"
+num-traits = "0.2.19"
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+bela-parsing.workspace = true
+bela-engine.workspace = true

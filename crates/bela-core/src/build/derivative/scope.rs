@@ -37,8 +37,15 @@ fn with_scope<R>(f: impl FnOnce(&mut ScopeMemo) -> R) -> Option<R> {
 /// `hash(e)` as SymPy computes it with `PYTHONHASHSEED=0`, whatever the seed of
 /// this process is, each node hashed once per differentiation.
 pub(super) fn structural_hash(e: &Expr) -> Option<u64> {
-    with_scope(|m| crate::python_hash::structural_hash_with(e, &mut m.hashes))
-        .unwrap_or_else(|| crate::python_hash::structural_hash_fixed(e))
+    use crate::python_hash::{HashMemo, structural_hash_with};
+    with_scope(|m| structural_hash_with(e, &mut m.hashes))
+        .unwrap_or_else(|| structural_hash_with(e, &mut HashMemo::retaining_fixed()))
+}
+
+/// Give the derivatives of functions of `dummy`, which stands for `value` during
+/// this differentiation, the dummies that those of `value` have.
+pub(super) fn stands_for(dummy: &Expr, value: &Expr) {
+    with_scope(|m| m.hashes.stands_for(dummy, value));
 }
 
 /// Whether `StrPrinter` might fail on `e`: only through a host class or

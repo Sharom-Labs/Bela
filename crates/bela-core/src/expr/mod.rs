@@ -30,7 +30,7 @@ mod compound;
 #[cfg(test)]
 pub(crate) mod compound_golden_tests;
 mod context;
-mod dummy_numbers;
+pub(crate) mod dummy_numbers;
 mod func;
 mod special;
 mod symbol;

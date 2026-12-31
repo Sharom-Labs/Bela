@@ -195,6 +195,7 @@ dependencies = [
  "bela-assumptions",
  "bela-codegen",
  "bela-core",
+ "bela-evalf",
  "bela-logic",
  "bela-matrices",
  "bela-matrix",
@@ -218,6 +219,7 @@ name = "bela-codegen"
 version = "0.1.4"
 dependencies = [
  "bela-core",
+ "bela-evalf",
  "bela-logic",
  "bela-matrices",
  "bela-matrix",
@@ -333,6 +335,7 @@ dependencies = [
  "bela-solvers",
  "bela-special",
  "bela-stats",
+ "bela-substitution",
  "bela-tensor",
  "bela-vector",
  "num-bigint",
@@ -526,6 +529,7 @@ name = "bela-matrix"
 version = "0.1.4"
 dependencies = [
  "bela-core",
+ "bela-evalf",
  "bela-mp",
  "bela-polys",
  "bela-polys-factor",
@@ -1785,6 +1789,22 @@ dependencies = [
  "bela-sets",
  "bela-simplify",
  "bela-special",
+]
+
+[[package]]
+name = "bela-substitution"
+version = "0.1.4"
+dependencies = [
+ "bela-core",
+ "bela-engine",
+ "bela-integrals",
+ "bela-par",
+ "bela-parsing",
+ "bela-polys",
+ "bela-polytools",
+ "num-bigint",
+ "num-integer",
+ "num-traits",
 ]
 
 [[package]]

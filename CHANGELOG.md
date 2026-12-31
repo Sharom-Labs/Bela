@@ -6,15 +6,49 @@ that you already have is affected.
 
 ## 0.1.5 (not released yet)
 
+### Wrong answers corrected
+
+These are in every version from 0.1.0 to 0.1.4.
+
+- **Second and higher derivatives** of a function that has a derivative among its
+  arguments, such as `f(x**2 + 1, g(x**2 + 1).diff(x))`, contained a symbol that
+  nobody had made, with a name such as `_x**2 + 1`, in place of the expression
+  `x**2 + 1`. The series of `ff(x - 1, acsc(1/x))` was wrong in the same way.
+- **`dsolve`** gave solutions that don't solve the equation:
+  - `x*y'' - (2*x**2 + 1)*y' = 0` was taken for an Euler equation and gave
+    `C1 + C2*x**(2*x**2 + 2)`. This happened where a coefficient has a second factor
+    with `x`.
+  - Some linear equations of the first order, such as `y' + 2*y*csc(2*x) = sin(x)`,
+    and some that an integrating factor makes exact, such as
+    `sin(2*x)*y' = 2*y + 2*cos(x)`, had a wrong particular solution.
+  - Some long solutions with three roots of a cubic equation, such as those of
+    `2*x + (4*x + y - 6)*y' - y = 0`, mixed two meanings of the constant `C1`.
+  - Both constants of a solution with a `Piecewise` could be called `C1`, which loses
+    solutions: so in `y'' = c*(y'**2 + 1)**(3/2)` with `hint="nth_order_reducible"`.
+  - Power series, the answer for some linear equations of the second order, had wrong
+    coefficients where the equation has parameters: `b*c*x**2/4` in place of
+    `b*c*x**3/6` for `y'' = (a*x**2 + b*c*x)*y`. The answer could also be an empty
+    `O(1)`. Series with more than 12 terms were wrong without parameters too.
+  - Some equations had false solutions beside the right ones, such as three of the
+    four with `LambertW` for `(2*y - x)*y'/y**2 + (x*y + 1)/y = 0`. Bela now
+    puts the solutions into the equation and leaves out those that prove false.
+
 ### New
 
 - **`integrate_many`, `solve_many`, `simplify_many`, `limit_many`,
   `summation_many`, `dsolve_many`, `diff_many`, `expand_many`, `factor_many`, and
   `series_many`** in `sympy_bela` take a list of independent calls and return the
-  results of the single calls in order. With `set_num_threads` or `BELA_THREADS`
-  they can work on several of them at once. Limits at nonzero finite points stay
+  results of the single calls in order. With **`set_num_threads`**, also new in
+  `sympy_bela`, or the environment variable `BELA_THREADS` they can work on several
+  of them at once. Limits at nonzero finite points stay
   on the calling thread. See [Independent
   calls](https://github.com/Sharom-Labs/Bela/blob/main/docs/user/independent-calls.md).
+- **`integrate`** looks for a substitution where its rules have no answer, for
+  algebraic functions with one square root, cube root, or fourth root:
+  `(3*x**5 + 2)/(sqrt(x**5 - 1)*(x**5 - x**2 - 1))` gives
+  `log(x/sqrt(x**5 - 1) - 1) - log(x/sqrt(x**5 - 1) + 1)`. It stayed unevaluated
+  before. Like those by the rules, these answers are checked, and
+  special values of parameters get their own case.
 
 ### Fixed
 
@@ -22,14 +56,22 @@ that you already have is affected.
   crashes `Rem`, `divmod`, `evalf`, or the power of a matrix, and `solve` takes
   it. A remainder or `nsimplify` leaves it as it is; `int`, `floor`, and `round` give an
   `OverflowError` or a `MemoryError`. `int` of an extremely small number is 0.
+- `dsolve` failed with an internal error for some equations of Clairaut, such as
+  `(y - x*y')*(y' - 1) = y'`.
+- `dsolve` and `classify_ode` failed with `IndexError` for some linear equations of
+  the second order, such as `x**2*(4 - 2*x)*y'' - x*(4 - x)*y' + (3 - x)*y = 0`.
+- `dsolve` refused initial conditions that leave two values for a constant, when
+  both give the same solution.
 - Ctrl-C ends a long call within about a second in many places that didn't react
   to it, some for minutes: `fu`, `trigsimp`, `simplify`, `det`, `inv`,
-  `resultant`, `gcd`, `collect`, and `expand` of a high power.
+  `resultant`, `gcd`, `collect`, and `expand` of a high power, and
+  `integrate` with decimal numbers.
 - `copy`, `deepcopy`, and `pickle` of an object of your own subclass of
   `FiniteSet`, `Interval`, or `Set` keep its class. They gave an object of the
   class of bela, or failed.
 - Some derivatives, such as that of `besselj(g(x), x**2 + 1)`, had their terms or
-  signs in a different order from one process to the next.
+  signs in a different order from one process to the next. `to_bytes` of a
+  derivative is the same in every process too.
 - The antiderivative of `(cosh(x) - sinh(x))/(cosh(x) + sinh(x))` always has the
   exponential form, whatever was integrated before.
 - `integrate` solves many more integrals with nested exponentials and logarithms,

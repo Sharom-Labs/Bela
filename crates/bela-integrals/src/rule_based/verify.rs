@@ -525,7 +525,7 @@ fn outcome(
     (thorough, precision): (Option<(u64, u64)>, i64),
     least: f64,
 ) -> Outcome {
-    let Ok(derivative) = crate::diff::diff(primitive, x) else {
+    let Ok(derivative) = derivative(c, primitive, x) else {
         let _ = crate::build::take_pending_error();
         return Outcome::Refused;
     };
@@ -641,6 +641,40 @@ fn outcome(
     } else {
         Outcome::Refused
     }
+}
+
+/// The derivative of `e`. That of a sum over the roots of a polynomial stays
+/// one: without them it takes long to find for a high degree, and it is only
+/// needed at some points.
+fn derivative(c: &Context, e: &Expr, x: &Expr) -> crate::Result<Expr> {
+    use bela_polytools::prelude::*;
+    let sums = super::doubles::functions(e).into_iter();
+    let sums = sums.filter_map(|n| Some((n.clone(), super::doubles::root_sum::parts(&n)?)));
+    let mut placeholders: ExprMap<Expr> = ExprMap::default();
+    let mut back: ExprMap<Expr> = ExprMap::default();
+    let mut slopes = vec![];
+    for (sum, parts) in sums {
+        if crate::has(&sum.args()[0], x) {
+            return crate::diff::diff(e, x);
+        }
+        let placeholder = c.dummy(Some("s"), &[], None)?;
+        placeholders.insert(sum.clone(), placeholder.clone());
+        let slope = crate::diff::diff(&parts.body, x)?;
+        let args = sum.args();
+        let polynomial = c.poly_new(&args[0], std::slice::from_ref(&args[2]), None)?;
+        let slope = c.rootsum_raw(&polynomial, &c.lambda1(&parts.variable, &slope)?);
+        slopes.push((placeholder.clone(), slope));
+        back.insert(placeholder, sum);
+    }
+    if slopes.is_empty() {
+        return crate::diff::diff(e, x);
+    }
+    let around = c.xreplace_one(e, &placeholders);
+    let mut terms = vec![crate::diff::diff(&around, x)?];
+    for (placeholder, slope) in slopes {
+        terms.push(c.mul_(vec![crate::diff::diff(&around, &placeholder)?, slope]));
+    }
+    Ok(c.xreplace_one(&c.add_(terms), &back))
 }
 
 fn open_after(imprecise: bool) -> Outcome {

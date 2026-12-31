@@ -588,6 +588,8 @@ impl SPoly {
                         q.iadd_term(m.clone(), c.clone());
                     }
                     let negc = k.neg(&c);
+                    // Each term is looked up in the rest.
+                    bela_par::work::charge(4 * g.terms.len());
                     for (gk, gv) in g.terms.in_order() {
                         p.iadd_term(mono_mul(gk, &m), k.mul(gv, &negc));
                     }

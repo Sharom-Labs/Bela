@@ -232,6 +232,7 @@ proptest! {
 
     #[test]
     fn programs_match_direct_evaluation(rs in prop::collection::vec(recipe(), 1..5)) {
+        bela_evalf::install();
         let c = Context::new();
         // Share structure between outputs, as real workloads do.
         let base: Vec<Expr> = rs.iter().map(|r| build(&c, r)).collect();
@@ -258,6 +259,7 @@ proptest! {
 
     #[test]
     fn symbolic_cse_round_trips(rs in prop::collection::vec(recipe(), 1..4)) {
+        bela_evalf::install();
         let c = Context::new();
         let roots: Vec<Expr> = rs.iter().map(|r| build(&c, r)).collect();
         let r = cse(&roots, "x").unwrap();
@@ -282,6 +284,7 @@ proptest! {
 
 #[test]
 fn rounded_large_trig_phase_is_checked_independently() {
+    bela_evalf::install();
     let c = Context::new();
     let inputs: Vec<_> = VARS.iter().map(|v| c.symbol(v)).collect();
     let phase = -7_962_624 * inputs[2].powi(5);

@@ -2813,4 +2813,5 @@ collect! {
     ("tier1_dense", 5, "add_columns", "sympy.polys.matrices.normalforms.add_columns"),
     ("tier1_poly_finish", 0, "rs_series", "sympy.polys.ring_series.rs_series"),
     ("tier1_poly_finish", 1, "ComplexRootOf.eval_approx", "sympy.polys.rootoftools.ComplexRootOf.eval_approx", "ComplexRootOf"),
+    ("polys::factor", 0, "factor_many", "sympy_bela.factor_many"; "factor_many", Classified("Only independent native factorizations without caller-only scopes can run in parallel; otherwise run the scalar calls in order."), Unverified),
 }

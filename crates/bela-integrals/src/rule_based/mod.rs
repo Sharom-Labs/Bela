@@ -13,7 +13,12 @@
 //! is long) is only a candidate: the other methods run too, and [`choose`]
 //! compares the two results.
 //!
-//! The engine crate depends on this one, so it registers itself through a hook.
+//! Where the rules have no answer, the engine registered by
+//! [`register_fallback`] (`bela-substitution`) is asked before the other
+//! methods, and its answers go the same way.
+//!
+//! The engine crates depend on this one, so they register themselves through
+//! hooks.
 use std::cell::Cell;
 use std::sync::OnceLock;
 
@@ -48,10 +53,17 @@ pub struct RuleAnswer {
 pub type RuleEngine = fn(&Context, &Expr, &Expr) -> Option<RuleAnswer>;
 
 static ENGINE: OnceLock<RuleEngine> = OnceLock::new();
+static FALLBACK: OnceLock<RuleEngine> = OnceLock::new();
 
 /// Install the rule engine (idempotent; the first one stays).
 pub fn register(engine: RuleEngine) {
     let _ = ENGINE.set(engine);
+}
+
+/// Install the engine for integrands without an answer by the rules
+/// (idempotent; the first one stays).
+pub fn register_fallback(engine: RuleEngine) {
+    let _ = FALLBACK.set(engine);
 }
 
 thread_local! {
@@ -60,6 +72,22 @@ thread_local! {
     pub(crate) static SUSPENDED: Cell<bool> = const { Cell::new(false) };
     /// Whether their answer is only for comparison with one by the rules.
     pub(crate) static COMPARED: Cell<bool> = const { Cell::new(false) };
+    /// Whether the special parameter values of an answer are left to the rules
+    /// and the fallback.
+    pub(crate) static WITHOUT_OTHERS: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Run `f`, in which only the rules and the fallback integrate at special
+/// parameter values.
+fn without_others<T>(f: impl FnOnce() -> T) -> T {
+    struct Restore(bool);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            WITHOUT_OTHERS.set(self.0);
+        }
+    }
+    let _restore = Restore(WITHOUT_OTHERS.replace(true));
+    f()
 }
 
 /// Run `f` for an answer to compare.
@@ -243,7 +271,7 @@ pub(crate) fn primitive(c: &Context, f: &Expr, x: &Expr) -> Option<Expr> {
 
 /// Whether `f` has only analytic functions and at most so many nodes.
 pub(crate) fn understood(f: &Expr, nodes: usize) -> bool {
-    supported(f, nodes)
+    supported(f, nodes, false)
 }
 
 /// Whether the rules should see this integrand at all.
@@ -254,7 +282,7 @@ pub(crate) fn applies(f: &Expr, x: &Expr) -> bool {
         && crate::assume::commutes(x)
         && has(f, x)
         && !answered_at_once(f, x)
-        && supported(f, INTEGRAND_NODES)
+        && supported(f, INTEGRAND_NODES, false)
         && !without_rules(f, x)
 }
 
@@ -275,22 +303,42 @@ enum Attempt {
     Miss,
 }
 
-/// An answer by the rules that passes the check `right`. Where they have no
-/// good one, they see `f` again with its linear arguments collected.
+/// An answer by the rules that passes the check `right`, or else one by the
+/// fallback that does. The other methods can't compete with the latter: they
+/// have no general one for its integrands, take long to give up on them, and
+/// integrate a rational function the same way. So they aren't asked at special
+/// parameter values either.
 fn attempt(
     c: &Context,
     f: &Expr,
     x: &Expr,
     right: fn(&Context, &Expr, &Expr, &Expr) -> bool,
 ) -> Attempt {
-    let first = attempt_as(c, f, x, right, None);
+    match attempt_by_rules(c, f, x, right) {
+        Attempt::Miss => match without_others(|| attempt_as(c, f, x, right, &FALLBACK, None)) {
+            Attempt::Candidate(e, ..) => Attempt::Answer(e),
+            found => found,
+        },
+        found => found,
+    }
+}
+
+/// An answer by the rules. Where they have no good one, they see `f` again
+/// with its linear arguments collected.
+fn attempt_by_rules(
+    c: &Context,
+    f: &Expr,
+    x: &Expr,
+    right: fn(&Context, &Expr, &Expr, &Expr) -> bool,
+) -> Attempt {
+    let first = attempt_as(c, f, x, right, &ENGINE, None);
     if matches!(first, Attempt::Answer(_)) {
         return first;
     }
     let Some(collected) = within(SPECIAL, || linear::collected(c, f, x)).flatten() else {
         return first;
     };
-    let second = attempt_as(c, f, x, right, Some(collected));
+    let second = attempt_as(c, f, x, right, &ENGINE, Some(collected));
     match (&first, &second) {
         (_, Attempt::Answer(_)) | (Attempt::Miss, _) => second,
         (Attempt::Candidate(a, ..), Attempt::Candidate(b, ..))
@@ -302,15 +350,16 @@ fn attempt(
     }
 }
 
-/// [`attempt`], where the rules see `f` in another `form`.
+/// An answer by one engine, which sees `f` in another `form` if there is one.
 fn attempt_as(
     c: &Context,
     f: &Expr,
     x: &Expr,
     right: fn(&Context, &Expr, &Expr, &Expr) -> bool,
+    engine: &OnceLock<RuleEngine>,
     form: Option<linear::Collected>,
 ) -> Attempt {
-    let Some(engine) = ENGINE.get() else {
+    let Some(engine) = engine.get() else {
         return Attempt::Miss;
     };
     // An error pending from before belongs to the caller.
@@ -325,7 +374,7 @@ fn attempt_as(
         }
         // An error raised while a rule was tried says nothing about the integral.
         let failed = crate::build::take_pending_error().is_some();
-        found.filter(|a| !failed && supported(&a.primitive, usize::MAX))
+        found.filter(|a| !failed && supported(&a.primitive, usize::MAX, true))
     });
     let Some(RuleAnswer { primitive, nonzero }) = found.flatten() else {
         return Attempt::Miss;
@@ -345,6 +394,19 @@ fn attempt_as(
         },
         _ => completed(c, f, x, tidied, &nonzero),
     }
+}
+
+/// The antiderivative of `f`, an integrand at a special parameter value.
+fn at_special_value(c: &Context, f: &Expr, x: &Expr) -> Option<Expr> {
+    if WITHOUT_OTHERS.get() && applies(f, x) {
+        return primitive(c, f, x);
+    }
+    let i = c.integral_indef(f, x).ok()?;
+    if !super::is_integral(&i) {
+        return Some(i);
+    }
+    use crate::integral::doit::IntegralDoitContext as _;
+    c.integral_doit(&i, &Default::default()).ok()
 }
 
 /// The verified `primitive` with a case for every special parameter value.
@@ -501,8 +563,9 @@ fn special(f: Func) -> bool {
 }
 
 /// Whether every node of `e` is one the rules are stated for: exact numbers,
-/// commuting symbols, arithmetic, and analytic functions.
-fn supported(e: &Expr, mut budget: usize) -> bool {
+/// commuting symbols, arithmetic, and analytic functions; for an answer also a
+/// sum over the roots of a polynomial, if `sums`.
+fn supported(e: &Expr, mut budget: usize, sums: bool) -> bool {
     let mut stack = vec![e.clone()];
     while let Some(e) = stack.pop() {
         let Some(left) = budget.checked_sub(1) else {
@@ -518,6 +581,9 @@ fn supported(e: &Expr, mut budget: usize) -> bool {
             // The parameter lists of `hyper`.
             Node::Compound(crate::expr::Compound::Tuple | crate::expr::Compound::TupleArg, _) => {
                 true
+            }
+            Node::Compound(crate::expr::Compound::RootSum | crate::expr::Compound::Lambda, _) => {
+                sums
             }
             _ => false,
         };
@@ -574,5 +640,45 @@ mod tests {
         let power = parse(&c, "(a + b*log(x))**3/(3*b)");
         assert!(special_cases::covers_more(&c, &f, &x, &expanded, &power));
         assert!(!special_cases::covers_more(&c, &f, &x, &power, &expanded));
+    }
+
+    /// An answer of a registered engine is only given if it passes the check, also
+    /// with a sum over the roots of a polynomial.
+    #[test]
+    fn an_unconfirmed_answer_is_refused() {
+        let c = Context::new();
+        let x = c.symbol("x");
+        fn answer(primitive: Expr) -> Option<RuleAnswer> {
+            Some(RuleAnswer {
+                primitive,
+                nonzero: vec![],
+            })
+        }
+        let given = |f: &str, engine: RuleEngine| {
+            let engine = OnceLock::from(engine);
+            let right = verify::antiderivative_by_rules;
+            !matches!(
+                attempt_as(&c, &parse(&c, f), &x, right, &engine, None),
+                Attempt::Miss
+            )
+        };
+        assert!(given("x/sqrt(x**2 + 1)", |c, _, _| answer(parse(
+            c,
+            "sqrt(x**2 + 1)"
+        ))));
+        assert!(!given("x/sqrt(x**2 + 1)", |c, _, _| answer(parse(
+            c,
+            "2*sqrt(x**2 + 1)"
+        ))));
+        assert!(!given("x/sqrt(x**2 + 1)", |_, _, _| None));
+        let f = "1/(x**5 + x + 3)";
+        assert!(given(f, |c, _, _| {
+            let term = "log(x - t)/(5*t**4 + 1)";
+            answer(crate::test_support::root_sum(c, "t**5 + t + 3", term))
+        }));
+        assert!(!given(f, |c, _, _| {
+            let term = "log(x - t)/(5*t**4 + 2)";
+            answer(crate::test_support::root_sum(c, "t**5 + t + 3", term))
+        }));
     }
 }

@@ -632,8 +632,8 @@ collect! {
     ("numeric_evaluator", 0, "compile_numeric", "sympy_bela.ext.compile_numeric"),
     ("numeric_function", 0, "native.numeric_function", "sympy_bela.Expression.numeric_function"; "numeric_function", Classified("Distinct symbol variables covering every free symbol and a named backend library."), Unverified),
     ("numeric_function", 1, "NativeAffineTransform.numeric_function", "sympy_bela.ext.native.AffineTransform.numeric_function", "NativeAffineTransform"; "transform_numeric_function", Classified("A transform with explicit entries; distinct symbol variables covering its free symbols and a named backend library."), Unverified),
-    ("files", 0, "to_bytes", "sympy_bela._files.to_bytes"),
-    ("files", 1, "from_bytes", "sympy_bela._files.from_bytes"),
+    ("files", 0, "to_bytes", "sympy_bela._files.to_bytes"; "to_bytes", Classified("The value consists of expressions, containers, and numbers that the file format can hold; anything else is an error that names it."), Unverified),
+    ("files", 1, "from_bytes", "sympy_bela._files.from_bytes"; "from_bytes", Classified("The bytes are a file by to_bytes; a damaged or unknown file is an error, never another value."), Unverified),
 
     ("parallel", 0, "pure", "sympy_bela.ext.pure"),
     ("parallel", 1, "_pure_cache_hits", "sympy_bela.ext._pure_cache_hits"),
@@ -846,4 +846,9 @@ collect! {
     ("weyl_shape19", 0, "WeylGroup.__new__", "sympy.liealgebras.weyl_group.WeylGroup.__new__", "WeylGroup"),
     ("weyl_shape19", 1, "WeylGroup.group_name", "sympy.liealgebras.weyl_group.WeylGroup.group_name", "WeylGroup"),
     ("weyl_shape19", 2, "WeylGroup.coxeter_diagram", "sympy.liealgebras.weyl_group.WeylGroup.coxeter_diagram", "WeylGroup"),
+    ("calculus::derivative", 0, "diff_many", "sympy_bela.diff_many"; "diff_many", Classified("Only independent native derivatives without caller-only scopes can run in parallel; otherwise run the scalar calls in order."), Unverified),
+    ("calculus::series", 0, "limit_many", "sympy_bela.limit_many"; "limit_many", Classified("Only independent native limits without caller-only scopes can run in parallel; otherwise run the scalar calls in order."), Unverified),
+    ("calculus::series", 1, "series_many", "sympy_bela.series_many"; "series_many", Classified("Only independent native expansions without caller-only scopes can run in parallel; otherwise run the scalar calls in order."), Unverified),
+    ("concrete", 3, "summation_many", "sympy_bela.summation_many"; "summation_many", Classified("Only independent native sums without caller-only scopes can run in parallel; otherwise run the scalar calls in order."), Unverified),
+    ("expand", 0, "expand_many", "sympy_bela.expand_many"; "expand_many", Classified("Only independent native expansions without caller-only scopes can run in parallel; otherwise run the scalar calls in order."), Unverified),
 }

@@ -3,11 +3,12 @@
 //! where there is none, `evalf` has to find it.
 use num_complex::Complex64;
 
-use crate::expr::{Expr, Func, Node};
+use crate::expr::{Compound, Expr, Func, Node};
 
 mod elliptic;
 mod euler;
 mod polylog;
+pub(super) mod root_sum;
 mod series;
 mod tanh_sinh;
 
@@ -56,13 +57,18 @@ fn known(f: Func) -> bool {
     )
 }
 
-/// The outermost functions in `e` that [`value`] knows.
+/// The outermost functions in `e` that [`value`] knows, and sums over roots.
 pub(super) fn functions(e: &Expr) -> Vec<Expr> {
     let mut found = vec![];
     let mut rest = vec![e.clone()];
     while let Some(n) = rest.pop() {
         match n.node() {
             Node::Func(f, _) if known(*f) => {
+                if !found.contains(&n) {
+                    found.push(n);
+                }
+            }
+            Node::Compound(Compound::RootSum, _) => {
                 if !found.contains(&n) {
                     found.push(n);
                 }
@@ -77,7 +83,7 @@ pub(super) fn functions(e: &Expr) -> Vec<Expr> {
 /// `None` where double precision has none.
 pub(super) fn value(e: &Expr, values: &[(Expr, Expr)]) -> Option<Value> {
     let Node::Func(f, args) = e.node() else {
-        return None;
+        return root_sum::value(e, values);
     };
     let (args, upper): (Vec<Expr>, usize) = if *f == Func::Hyper {
         let (upper, lower, z) = crate::build::hyper_node::hyper_parts(args);
@@ -236,14 +242,15 @@ pub(super) fn exists(e: &Expr, values: &[(Expr, Expr)]) -> bool {
 
 /// Whether an argument of the function may lie on one of its cuts, where the
 /// formula for its derivative can have the other sign than the change of its
-/// values. Yes, where an argument has no value.
+/// values. Yes, where an argument has no value. The logarithms in a sum over
+/// roots have the same derivative on both sides.
 pub(super) fn on_a_cut(e: &Expr, values: &[(Expr, Expr)]) -> bool {
     let number = |e: &Expr| within(e, values, &mut |_| None, ARGUMENT[3]);
     let one = Complex64::from(1.0);
     // Of a root or a logarithm of `z`.
     let negative = |z: Complex64| z.re < 0.0 && z.im.abs() <= 1e-9 * z.norm();
     let Node::Func(f, args) = e.node() else {
-        return true;
+        return false;
     };
     let args: Vec<Expr> = if *f == Func::Hyper {
         vec![crate::build::hyper_node::hyper_parts(args).2.clone()]

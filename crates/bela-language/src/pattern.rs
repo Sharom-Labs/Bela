@@ -667,6 +667,22 @@ impl<'c> Matcher<'c> {
         b: &mut Binds,
         k: K,
     ) -> Result<bool, Fail> {
+        // The rest of the pattern is matched from inside, so all of it is on the
+        // stack at once.
+        bela_core::recursion::with_stack(|| self.ac_step(ps, done, items, used, times, b, k))
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn ac_step(
+        &self,
+        ps: &[Pat],
+        done: u64,
+        items: &[Expr],
+        used: Vec<bool>,
+        times: bool,
+        b: &mut Binds,
+        k: K,
+    ) -> Result<bool, Fail> {
         // One pattern can match in very many ways. A step takes less than the
         // evaluation of a guard, whose steps count one by one.
         let steps = self.steps.get() + 1;

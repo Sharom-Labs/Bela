@@ -128,7 +128,7 @@ pub trait RationaltoolsContext {
 const RATIONAL_WORK: u64 = 4_000_000;
 
 /// The work the real form of a logarithmic part may take.
-const REAL_FORM_WORK: u64 = 700_000;
+const REAL_FORM_WORK: u64 = 900_000;
 
 /// The part of it for the logarithm of one pair of conjugate roots.
 const AT_A_ROOT_WORK: u64 = 100_000;

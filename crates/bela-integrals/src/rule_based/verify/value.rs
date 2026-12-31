@@ -263,13 +263,15 @@ fn by_evalf_within(
 ) -> Result<Option<Complex64>, Unknown> {
     // Exact powers of the numbers can be the slowest part.
     let most = limit.min(evaluated.work);
-    let (replaced, used) =
-        bela_par::work::limited(most, || crate::subs::xreplace(std::slice::from_ref(e), at));
+    let (replaced, used) = bela_par::work::limited(most, || {
+        let e = super::super::doubles::root_sum::at_roots(e, at)?;
+        crate::subs::xreplace(std::slice::from_ref(&e), at).ok()
+    });
     evaluated.work -= used.unwrap_or(most);
     if used.is_none() {
         return Err(Unknown::Expensive);
     }
-    let Some(e) = replaced.ok().and_then(|mut e| e.pop()) else {
+    let Some(e) = replaced.and_then(|mut e| e.pop()) else {
         return Ok(None);
     };
     if let Some(n) = e.as_number() {

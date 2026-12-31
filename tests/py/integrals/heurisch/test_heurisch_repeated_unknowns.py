@@ -38,6 +38,16 @@ def run(M, src):
 
 @pytest.mark.parametrize("src", CASES)
 def test_same_as_sympy(src, sympy_reference):
+    if src.startswith("integrate(x**Rational"):
+        # A substitution answers before heurisch, in a fifth of the length.
+        x = sympy_bela.Symbol("x")
+        f = 1 / (sympy_bela.sqrt(x) * (x + sympy_bela.Rational(49, 4)) + 1)
+        found = sympy_bela.sympify(run(sympy_bela, src))
+        assert sympy_bela.count_ops(found) < 1000
+        for point in (sympy_bela.Rational(1, 3), 5):
+            error = (found.diff(x) - f).subs(x, point)
+            assert abs(error.evalf(20, maxn=300, chop=True)) < 1e-15
+        return
     expected = expected_outcome(sympy_reference, src, lambda: run(sympy, src))
     actual = run(sympy_bela, src)
     if "Float" in src and actual != expected:

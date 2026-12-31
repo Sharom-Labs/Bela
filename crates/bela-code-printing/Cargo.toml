@@ -22,6 +22,7 @@ num-bigint = "0.4"
 num-traits = "0.2.19"
 
 [dev-dependencies]
+bela-evalf.workspace = true
 bela-polys-factor.workspace = true
 bela-assumptions.workspace = true
 bela-logic.workspace = true
