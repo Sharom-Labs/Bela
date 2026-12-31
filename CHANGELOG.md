@@ -13,7 +13,8 @@ that you already have is affected.
   `C1 + C2*x**(2*x**2 + 2)`.
 - `dsolve` gave a wrong particular solution for some linear equations, such as
   `y' + 2*y*csc(2*x) = sin(x)`: it evaluated the integral in the integrating factor
-  in two ways that differ by a constant.
+  in two ways that differ by a constant. The same happened for exact equations with
+  an integrating factor, such as `sin(2*x)*y' = 2*y + 2*cos(x)`.
 - `dsolve` wrote `C1` for `exp(3*C1)` in one part of some long solutions, such as
   those of `2*x + (4*x + y - 6)*y' - y = 0`, and kept the old `C1` in another.
 - `dsolve` puts solutions with `LambertW`, and several with roots or logarithms,

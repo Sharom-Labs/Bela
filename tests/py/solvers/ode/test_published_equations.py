@@ -63,6 +63,12 @@ def test_one_primitive_for_both_places_of_the_integrating_factor(forcing):
         assert_solved(equation, dsolve(equation, f(x), hint=hint), 1)
 
 
+def test_exact_equation_with_the_integral_of_a_sum_in_its_factor():
+    equation = sin(2 * x) * df - 2 * f(x) - 2 * cos(x)
+    for hint in ("1st_exact", "1st_linear"):
+        assert_solved(equation, dsolve(equation, f(x), hint=hint), 1)
+
+
 def test_a_constant_keeps_one_meaning_in_a_cubic_root():
     equation = 2 * x + (4 * x + f(x) - 6) * df - f(x)
     solutions = dsolve(equation, hint="linear_coefficients")

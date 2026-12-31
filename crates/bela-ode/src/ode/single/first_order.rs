@@ -298,6 +298,13 @@ pub(super) fn solution(
                 let ny = m2(c, &n, &y);
                 let correction = cancel(c, &sub(c, &m, &diff(c, &ny, x)?))?;
                 if !has(&correction, &y) {
+                    // The same at y = 0, with the integral of the factor as it
+                    // is in N: another form of it can have another constant.
+                    let correction = if has_integral(&m) {
+                        subs(c, &m, &y, &c.zero())?
+                    } else {
+                        correction
+                    };
                     let potential = a2(c, &m2(c, &n, fx), &integral(c, &correction, x)?);
                     return Ok(vec![eq(c, &potential, &c1)?]);
                 }
