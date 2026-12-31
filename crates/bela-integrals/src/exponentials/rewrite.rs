@@ -181,7 +181,8 @@ fn is_inverse(f: Func) -> bool {
 /// The largest power of one function; the numbers of terms grow with it.
 const LARGEST_POWER: i64 = 12;
 
-/// The largest multiple of one angle, which becomes a degree.
+/// The largest multiple of one angle or inverse function, which becomes a
+/// degree.
 const LARGEST_MULTIPLE: i64 = 40;
 
 /// Whether `f` is a rational function of `x`, exponentials, and trigonometric or
@@ -302,7 +303,11 @@ pub(super) fn rewritten(c: &Context, f: &Expr, x: &Expr) -> Option<Rewritten> {
             let own = std::slice::from_ref(&v.function);
             let (rest, multiple) = c.as_independent(&argument, own, Some(true));
             let k = c.div_(&multiple, &v.function);
-            if circular != v.circular || !matches!(k.as_number(), Some(Number::Integer(_))) {
+            let Some(Number::Integer(n)) = k.as_number() else {
+                return None;
+            };
+            let short = n.to_i64().is_some_and(|n| n.abs() <= LARGEST_MULTIPLE);
+            if circular != v.circular || !short {
                 return None;
             }
             algebraic.push(c.pow_(&v.symbol, &k));
