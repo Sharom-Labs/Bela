@@ -124,3 +124,25 @@ fn fractions_past_the_work_limit_have_a_stand_in() {
         assert!(used.is_none());
     }
 }
+
+#[test]
+fn polynomials_over_fractions_convert_past_the_work_limit() {
+    let ring = PolyRing::new(vec![Gen(Arc::new(NamedGen("x".into())))], Dom::QQ);
+    let (field, poly) = (Dom::Frac(ring.clone()), Dom::Poly(ring.clone()));
+    let x = SPoly::generator(&ring, 0);
+    // x**2/x, whose conversion to a polynomial divides.
+    let f = [Coef::Frac(Arc::new(SFrac::raw(x.mul(&x), x.clone())))];
+    let convert = || {
+        crate::densebasic::dup_convert(&f, &field, &poly);
+        crate::densetools::dup_clear_denoms(&f, &field, None, true);
+        let nested = crate::densebasic::Dmp::N(vec![crate::densebasic::Dmp::L(f.to_vec())]);
+        crate::densetools::dmp_clear_denoms(&nested, 1, &field, None, true);
+    };
+    convert();
+    // Any value will do past the limit: it isn't used.
+    let (_, used) = bela_par::work::limited(1, || {
+        bela_par::work::charge(2);
+        convert();
+    });
+    assert!(used.is_none());
+}

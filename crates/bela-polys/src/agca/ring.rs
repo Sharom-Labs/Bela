@@ -195,7 +195,12 @@ impl AgcaRing {
         match self {
             AgcaRing::Global(r) => pc(SPoly::one(&r.ring)),
             AgcaRing::Local(r) | AgcaRing::Frac(r) => fc(SFrac::one(&r.ring)),
-            AgcaRing::Quot(q) => self.quot_new(q, q.base.one()).expect("1 reduces"),
+            AgcaRing::Quot(q) => {
+                let one = q.base.one();
+                crate::domain::or_stopped(self.quot_new(q, one.clone()), || {
+                    Coef::Quot(Arc::new(one))
+                })
+            }
         }
     }
 

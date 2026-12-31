@@ -136,9 +136,14 @@ impl FinExtDom {
 
     /// `(f.rep * g.rep) % mod`.
     pub fn mul(&self, a: &[Coef], b: &[Coef]) -> Coef {
-        ext(self
-            .reduce(&da::dup_mul(a, b, &self.dom))
-            .expect("the modulus is monic"))
+        ext(self.product(a, b))
+    }
+
+    /// The reduced product. The modulus is monic, so only the work limit can
+    /// stop the division.
+    fn product(&self, a: &[Coef], b: &[Coef]) -> ExtRep {
+        let product = da::dup_mul(a, b, &self.dom);
+        crate::domain::or_stopped(self.reduce(&product), || vec![self.dom.one()])
     }
 
     /// `f**n` by squaring, reducing each product.
@@ -148,9 +153,9 @@ impl FinExtDom {
         let mut n = n;
         while n > 0 {
             if n % 2 == 1 {
-                r = self.reduce(&da::dup_mul(&r, &b, &self.dom)).expect("monic");
+                r = self.product(&r, &b);
             }
-            b = self.reduce(&da::dup_mul(&b, &b, &self.dom)).expect("monic");
+            b = self.product(&b, &b);
             n /= 2;
         }
         ext(r)

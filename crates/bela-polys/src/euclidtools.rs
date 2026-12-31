@@ -1119,8 +1119,7 @@ pub fn dmp_cancel(f: &Dmp, g: &Dmp, u: usize, k: &Dom) -> PResult<(Dmp, Dmp)> {
         if !(k.is_field() && k.has_assoc_ring()) {
             return c.clone();
         }
-        k.convert_from(c, &k.get_ring())
-            .expect("ring into its domain")
+        crate::domain::or_stopped(k.convert_from(c, &k.get_ring()), || k.one())
     };
     Ok((
         dmp_mul_ground(&p, &conv(&cp), u, k),

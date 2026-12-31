@@ -67,9 +67,7 @@ impl Dom {
             (Coef::Mod(a), Coef::Mod(b)) => Coef::Mod(self.ff().add(a, b)),
             (Coef::Alg(a), Coef::Alg(b)) => Coef::Alg(Arc::new(self.alg().add(a, b))),
             (Coef::FinExt(a), Coef::FinExt(b)) => self.fe().add(a, b),
-            (Coef::Quot(_), Coef::Quot(_)) => {
-                self.agca_ring().add(a, b).expect("quotient arithmetic")
-            }
+            (Coef::Quot(_), Coef::Quot(_)) => or_stopped(self.agca_ring().add(a, b), || a.clone()),
             (Coef::BigPoly(_), _) | (_, Coef::BigPoly(_)) => {
                 wide::pack_polynomial(wide::polynomial(a).add(&wide::polynomial(b)))
             }
@@ -98,9 +96,7 @@ impl Dom {
             (Coef::Mod(a), Coef::Mod(b)) => Coef::Mod(self.ff().sub(a, b)),
             (Coef::Alg(a), Coef::Alg(b)) => Coef::Alg(Arc::new(self.alg().sub(a, b))),
             (Coef::FinExt(a), Coef::FinExt(b)) => self.fe().sub(a, b),
-            (Coef::Quot(_), Coef::Quot(_)) => {
-                self.agca_ring().sub(a, b).expect("quotient arithmetic")
-            }
+            (Coef::Quot(_), Coef::Quot(_)) => or_stopped(self.agca_ring().sub(a, b), || a.clone()),
             (Coef::BigPoly(_), _) | (_, Coef::BigPoly(_)) => {
                 wide::pack_polynomial(wide::polynomial(a).sub(&wide::polynomial(b)))
             }
@@ -159,9 +155,7 @@ impl Dom {
             (Coef::Mod(a), Coef::Mod(b)) => Coef::Mod(self.ff().mul(a, b)),
             (Coef::Alg(a), Coef::Alg(b)) => Coef::Alg(Arc::new(self.alg().mul(a, b))),
             (Coef::FinExt(a), Coef::FinExt(b)) => self.fe().mul(a, b),
-            (Coef::Quot(_), Coef::Quot(_)) => {
-                self.agca_ring().mul(a, b).expect("quotient arithmetic")
-            }
+            (Coef::Quot(_), Coef::Quot(_)) => or_stopped(self.agca_ring().mul(a, b), || a.clone()),
             (Coef::BigPoly(_), _) | (_, Coef::BigPoly(_)) => {
                 wide::pack_polynomial(wide::polynomial(a).mul(&wide::polynomial(b)))
             }
@@ -191,7 +185,7 @@ impl Dom {
             Coef::Mod(a) => Coef::Mod(self.ff().neg(a)),
             Coef::Alg(a) => Coef::Alg(Arc::new(self.alg().neg(a))),
             Coef::FinExt(a) => self.fe().neg(a),
-            Coef::Quot(_) => self.agca_ring().neg(a).expect("quotient arithmetic"),
+            Coef::Quot(_) => or_stopped(self.agca_ring().neg(a), || a.clone()),
         }
     }
 
@@ -270,7 +264,7 @@ impl Dom {
             Coef::Mod(a) => Coef::Mod(self.ff().pow(a, &BigInt::from(n)).expect("n >= 0")),
             Coef::Alg(a) => Coef::Alg(Arc::new(self.alg().pow(a, n))),
             Coef::FinExt(a) => self.fe().pow(a, n),
-            Coef::Quot(_) => self.agca_ring().pow(a, n).expect("quotient arithmetic"),
+            Coef::Quot(_) => or_stopped(self.agca_ring().pow(a, n), || a.clone()),
         }
     }
 

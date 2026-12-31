@@ -235,6 +235,8 @@ that you already have is affected.
   and an irrational number, such as `Abs(x - 1) < sqrt(2)`.
 - `simplify` of conditions failed with `TypeError` where a part has a pole, such as
   `(1/x < 2) & (x < 1)`.
+- Polynomial steps that reach the work limit no longer print a Rust panic, as
+  `integrate(1/((0.31 + exp(-1.1*x**2))*(x**2 + 0.9)), x)` did.
 
 ### Faster
 
