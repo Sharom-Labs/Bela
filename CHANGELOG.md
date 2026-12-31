@@ -20,6 +20,8 @@ These are in every version from 0.1.0 to 0.1.5, and in SymPy too.
   with such a condition lost its value at that point.
 - **`simplify`, `powsimp`, and `powdenest`** lost a factor of a power:
   `(x**2*exp(sqrt(2)))**y` gave `2**(y/2)`.
+- **`solveset`** over the real numbers lost solutions with an absolute value inside
+  another: `Abs(Abs(x) - 1) - 5` had none, and has `{-6, 6}`.
 
 ### New
 
