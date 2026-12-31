@@ -11,7 +11,7 @@ use crate::Rubi;
 const WORK: usize = 600_000;
 /// The same with the rules that extend Rubi: many of them only lower an exponent
 /// by one, and there is a search for each of these steps.
-const EXTENDED: usize = 1_500_000;
+const EXTENDED: usize = 2_500_000;
 
 /// Register the rules with `integrate`. They are read at the first integral
 /// that needs them, and those that extend Rubi at the first one that Rubi has no
