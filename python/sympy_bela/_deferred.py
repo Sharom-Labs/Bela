@@ -235,7 +235,7 @@ def defer(namespace: dict) -> bool:
     _held[_PACKAGE] = {
         k: namespace.pop(k)
         for k in list(namespace)
-        if not (k.startswith("_") or k in {"core", "install_as_sympy", "from_bytes", "to_bytes"})
+        if not (k.startswith("_") or k in _BOUND)
     }
     package.__class__ = _DeferredPackage
     vars(core)["__dir__"] = _core_dir
@@ -245,6 +245,10 @@ def defer(namespace: dict) -> bool:
     _state = "pending"
     _sympy_bela._set_deferred_loader(load)
     return True
+
+
+#: What the root has before it is loaded.
+_BOUND = {"LambdifyFallbackWarning", "core", "from_bytes", "install_as_sympy", "to_bytes"}
 
 
 def pending() -> bool:

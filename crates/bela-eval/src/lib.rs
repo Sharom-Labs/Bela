@@ -23,15 +23,20 @@
 #![forbid(unsafe_code)]
 
 mod batch;
+mod complex;
+mod condition;
 mod dag_codegen;
 pub use dag_codegen::JacobianCodegen;
+mod elementary;
 mod emit;
-
 mod execute;
 mod lower;
+mod numeric;
+mod reality;
 pub mod stability;
 
 use bela_core::{Expr, Special, number::Number};
+pub use elementary::{Binary, Elementary};
 pub use execute::{Scalar, Scratch, TILE_WIDTH};
 pub use num_complex::Complex64;
 
@@ -64,6 +69,14 @@ pub enum Instruction {
     Pow(Register, Register),
     PowI(Register, i32),
     Unary(Unary, Register),
+    /// Only in programs from [`Program::compile_any`], as the ones below.
+    Elementary(Elementary, Register),
+    Binary(Binary, Register, Register),
+    /// One of two registers, by the choice of this index in
+    /// [`Program::choices`].
+    Select(u32),
+    /// The value of an expression by `N`, from the inputs themselves.
+    Numeric(u32),
 }
 
 /// Symbolic literal data, independent of machine rounding. A `Number::Float`
@@ -81,6 +94,8 @@ pub struct Program {
     code: Vec<Instruction>,
     literals: Vec<Literal>,
     machine_literals: Vec<Complex64>,
+    numeric: Vec<numeric::Numeric>,
+    choices: Vec<[Register; 3]>,
     outputs: Vec<Register>,
     requires_complex: bool,
     batch: batch::BatchPlan,
@@ -103,8 +118,20 @@ impl Program {
         &self.literals
     }
 
+    /// The registers of each [`Instruction::Select`]: its value is the second
+    /// one if the first one is true (not zero), else the third, and NaN if the
+    /// first one is NaN.
+    pub fn choices(&self) -> &[[Register; 3]] {
+        &self.choices
+    }
+
     pub fn output_registers(&self) -> &[Register] {
         &self.outputs
+    }
+
+    /// Whether some values come from `N`, which can be stopped.
+    pub fn has_numeric(&self) -> bool {
+        !self.numeric.is_empty()
     }
 
     pub fn requires_complex(&self) -> bool {

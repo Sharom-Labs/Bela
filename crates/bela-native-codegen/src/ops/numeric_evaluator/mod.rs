@@ -1,7 +1,7 @@
 //! Shared public compilation operation. Array transport belongs to the adapters.
 use crate::{
     Ctx, Result, Value,
-    op::{Op, Ty, pos},
+    op::{Lit, Op, Ty, opt, pos},
     payload::{Exposure, PayloadSpec, PayloadType, ValueFlags, ValueProtocols},
 };
 use std::sync::Arc;
@@ -60,12 +60,21 @@ fn expressions(c: &Ctx<'_>, value: Value) -> Result<Vec<bela_core::Expr>> {
 pub static COMPILE_NUMERIC: Op = Op::function(
     "compile_numeric",
     "sympy_bela.ext.compile_numeric",
-    &[pos("inputs", Ty::Any), pos("outputs", Ty::Any)],
+    &[
+        pos("inputs", Ty::Any),
+        pos("outputs", Ty::Any),
+        opt("any_function", Ty::Truthy, Lit::Bool(false)),
+    ],
     Ty::Any,
     |c, a| {
         let inputs = expressions(c, a.value(0))?;
         let outputs = expressions(c, a.value(1))?;
-        Ok(NUMERIC.value(Arc::new(Program::compile(&inputs, &outputs)?)))
+        let compile = if a.truthy(c, 2)? {
+            Program::compile_any
+        } else {
+            Program::compile
+        };
+        Ok(NUMERIC.value(Arc::new(compile(&inputs, &outputs)?)))
     },
 );
 crate::register_ops! { COMPILE_NUMERIC }

@@ -105,10 +105,22 @@ def lambdify(
     >>> f = lambdify([x, y], sin(x) + y, 'math')
     >>> f(0, 2)
     2.0
+
+    ``modules="bela"`` runs on Bela's own evaluator, without generated
+    Python code. It takes numbers and NumPy arrays.
+
+    >>> f = lambdify([x, y], sin(x) + y, 'bela')
+    >>> f(0, 2)
+    2.0
     """
     from sympy_bela.core import Expr, Symbol
 
     args, expr = _r._dialect_object(args), _r._dialect_object(expr)
+    if modules == "bela" or type(modules) in (list, tuple) and "bela" in modules:
+        rest = [m for m in modules if m != "bela"] if modules != "bela" else []
+        return _by_bela(
+            args, expr, rest, printer, use_imps, dummify, cse, docstring_limit
+        )
     if modules is None:
         try:
             _import("scipy")
@@ -188,6 +200,31 @@ def lambdify(
         [str(n) for n in names], expr, funcstr, imp_mod_lines, docstring_limit
     )
     return func
+
+
+def _by_bela(args, expr, rest, printer, use_imps, dummify, cse, docstring_limit):
+    """``lambdify(modules="bela")``, or with ``rest``, the other modules."""
+    from sympy_bela._numeric import lambdified
+
+    # `cse=True` changes nothing: Bela always computes a repeated part once.
+    refused = (
+        "the option printer"
+        if printer is not None
+        else "a function as the option cse"
+        if callable(cse)
+        else "other modules beside it"
+        if rest
+        else "a set of arguments"
+        if isinstance(args, set)
+        else None
+    )
+
+    def otherwise():
+        return lambdify(
+            args, expr, rest or None, printer, use_imps, dummify, cse, docstring_limit
+        )
+
+    return lambdified(args, expr, otherwise, refused)
 
 
 def _cse(expr):

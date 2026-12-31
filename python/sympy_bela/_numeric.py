@@ -1,5 +1,207 @@
-"""The compiled numeric evaluator over NumPy buffers, used internally
-(symbolic regression) until it gets a public ``numeric_function`` backend."""
+"""The compiled numeric evaluator, as ``lambdify(modules="bela")``, and as
+an array function of its own."""
+
+import math
+import warnings
+
+
+class LambdifyFallbackWarning(UserWarning):
+    """``lambdify(modules="bela")`` used ordinary ``lambdify`` instead."""
+
+
+def lambdified(args, expr, otherwise, refused=None):
+    """The function of ``lambdify(args, expr, modules="bela")``.
+
+    ``otherwise()`` makes the ordinary one, for what Bela has no compiled
+    function for: the option ``refused``, a kind of argument or result, an
+    expression without a numerical value, or, in a call, a value that isn't a
+    machine number.
+    """
+    from sympy_bela._engine_tools import compile_numeric
+
+    inputs, outputs = [], []
+    try:
+        if refused is not None:
+            raise NotImplementedError(refused)
+        in_shape = _shape(args, inputs, "argument")
+        out_shape = _shape(expr, outputs, "result")
+        program = compile_numeric(inputs, outputs, any_function=True)
+    except (NotImplementedError, TypeError, ValueError) as error:
+        _warn(str(error), 4)
+        return otherwise()
+    in_shape = [None] if in_shape is None else list(in_shape)
+    function = _function(program, in_shape, out_shape, otherwise)
+    _describe(function, args, expr)
+    return function
+
+
+def _warn(reason, level):
+    warnings.warn(
+        f'lambdify(modules="bela") uses ordinary lambdify: {reason}',
+        LambdifyFallbackWarning,
+        stacklevel=level + 1,
+    )
+
+
+def _shape(value, found, role):
+    """The form of nested arguments or results, with their numbers in
+    ``found``: None for a number, and "rows,columns" for a matrix."""
+    from sympy_bela.core import Expr, Tuple
+    from sympy_bela.matrices import MatrixBase
+
+    if isinstance(value, Tuple):
+        value = tuple(value)
+    if type(value) in (list, tuple):
+        return type(value)([_shape(v, found, role) for v in value])
+    if isinstance(value, MatrixBase) and role == "result":
+        if "Sparse" in type(value).__name__:
+            raise NotImplementedError("a sparse matrix as a result")
+        found.extend(value.flat())
+        return f"{value.rows},{value.cols}"
+    if isinstance(value, (Expr, int, float, complex)):
+        found.append(value)
+        return None
+    raise NotImplementedError(f"{type(value).__name__} as {role}")
+
+
+def _function(program, in_shape, out_shape, otherwise):
+    plain = program.scalar_function(in_shape, out_shape)
+    count = len(in_shape)
+    ordinary = None
+
+    def _lambdifygenerated(*values, **named):
+        nonlocal ordinary
+        if named:
+            values = _lambdifygenerated.__signature__.bind(*values, **named).args
+        if len(values) != count:
+            raise TypeError(f"expected {count} arguments, got {len(values)}")
+        result = plain(*values)
+        if result is not None:
+            return result
+        arrays = _arrays(in_shape, values)
+        if type(arrays) is str:
+            if ordinary is None:
+                _warn(arrays, 2)
+                ordinary = otherwise()
+            return ordinary(*values)
+        if all(a.ndim == 0 for a in arrays):
+            numbers = iter([a.item() for a in arrays])
+            return plain(*(_filled(shape, numbers) for shape in in_shape))
+        return _on_arrays(program, arrays, out_shape)
+
+    return _lambdifygenerated
+
+
+def _describe(function, args, expr):
+    from inspect import Parameter, Signature
+
+    from sympy_bela.core import Expr
+
+    names = [str(a) for a in ([args] if isinstance(args, Expr) else args)]
+    if len(set(names)) < len(names) or not all(n.isidentifier() for n in names):
+        names = [f"arg_{i}" for i in range(len(names))]
+    try:
+        parameters = [Parameter(n, Parameter.POSITIONAL_OR_KEYWORD) for n in names]
+    except ValueError:  # a keyword of Python
+        parameters = [
+            Parameter(f"arg_{i}", Parameter.POSITIONAL_OR_KEYWORD)
+            for i in range(len(names))
+        ]
+    function.__signature__ = Signature(parameters)
+    text = str(expr)
+    text = text if len(text) <= 75 else text[:75] + "..."
+    function.__doc__ = f"Created with lambdify, compiled by Bela.\n\nExpression:\n\n{text}"
+
+
+def _filled(shape, numbers):
+    """The values from ``numbers`` in the form ``shape``."""
+    if shape is None:
+        return next(numbers)
+    return [_filled(s, numbers) for s in shape]
+
+
+def _arrays(shape, values):
+    """The numbers of nested arguments as arrays of doubles, or why not."""
+    try:
+        import numpy as np
+    except ImportError:
+        return "an argument that isn't a machine number"
+    arrays = []
+    for form, value in zip(shape, values, strict=True):
+        if form is not None:
+            inner = _arrays(form, value)
+            if type(inner) is str:
+                return inner
+            arrays += inner
+            continue
+        a = np.asarray(value)
+        if a.dtype == np.float64 and a.dtype.isnative and a.flags.aligned:
+            pass
+        elif a.dtype.kind in "iub" and (a.size == 0 or -_EXACT <= a.min() and a.max() <= _EXACT):
+            a = a.astype(np.float64)
+        elif a.dtype.kind == "f" and a.itemsize <= 8:
+            a = a.astype(np.float64, copy=False)
+        elif a.dtype.kind == "c" and a.itemsize <= 16:
+            a = a.astype(np.complex128, copy=False)
+        else:
+            kind = type(value).__name__ if a.ndim == 0 else f"array of {a.dtype}"
+            return f"an argument beyond machine numbers ({kind})"
+        arrays.append(a)
+    return arrays
+
+
+#: Up to here a double holds every integer.
+_EXACT = 2**53
+
+
+def _on_arrays(program, arrays, out_shape):
+    import numpy as np
+
+    complex = program.requires_complex or any(a.dtype.kind == "c" for a in arrays)
+    shapes = {a.shape for a in arrays if a.ndim}
+    shape = shapes.pop() if len(shapes) == 1 else np.broadcast_shapes(*shapes)
+    columns = [
+        a.reshape(-1)
+        if a.ndim == 0 or a.shape == shape and a.flags.c_contiguous
+        else np.broadcast_to(a, shape).flatten()
+        for a in arrays
+    ]
+    used = program.dependencies()
+    real = program.real_outputs([a.dtype.kind != "c" for a in arrays])
+    points = math.prod(shape)
+    out = np.empty((len(used), points), dtype="complex128" if complex else "float64")
+    if points and len(used):
+        program._batch(points, columns, list(out), complex)
+    out = out.reshape((len(used), *shape))
+
+    def number(k):
+        """Result ``k`` in the shape of the arguments that it depends on."""
+        value = out[k].real if complex and real[k] else out[k]
+        if all(arrays[j].shape != shape for j in used[k]):
+            own = np.broadcast_shapes(*(arrays[j].shape for j in used[k]))
+            if not points:
+                return np.empty(own, dtype=value.dtype)
+            value = value[(0,) * (len(shape) - len(own))]
+            value = value[tuple(slice(0, n) for n in own)]
+        return value.item() if value.ndim == 0 else value
+
+    def build(form, start):
+        if form is None:
+            return number(start), start + 1
+        if type(form) is str:
+            rows, cols = map(int, form.split(","))
+            stop = start + rows * cols
+            value = out[start:stop].reshape((rows, cols, *shape))
+            if complex and all(real[start:stop]):
+                value = value.real
+            return value, stop
+        items = []
+        for inner in form:
+            item, start = build(inner, start)
+            items.append(item)
+        return type(form)(items), start
+
+    return build(out_shape, 0)[0]
 
 
 def compiled_function(args, expr):

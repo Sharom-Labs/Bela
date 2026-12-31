@@ -25,6 +25,7 @@ pub(super) mod head;
 pub(super) mod held_math;
 pub(super) mod native_set;
 mod numeric;
+mod numeric_scalars;
 mod numeric_solution;
 mod numeric_value;
 pub(super) mod pattern_match;

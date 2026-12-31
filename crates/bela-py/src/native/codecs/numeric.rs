@@ -19,6 +19,16 @@ pub(super) static CODEC: PyCodec = PyCodec {
 #[pyclass(frozen, module = "sympy_bela._engine_tools")]
 struct NumericProgram(Arc<Program>);
 
+/// Run a program that uses the numerical evaluator, with the errors of that
+/// which matter: a panic or Ctrl-C. The others belong to values it doesn't have.
+pub(super) fn with_evaluator(run: impl FnOnce() -> bela_core::Result<()>) -> PyResult<()> {
+    crate::panics::dispatch(|| {
+        let result = run();
+        let _ = bela_core::take_pending_error();
+        result.map_err(crate::err)
+    })
+}
+
 fn invalid(message: &'static str) -> PyErr {
     PyValueError::new_err(message)
 }
@@ -34,6 +44,23 @@ impl NumericProgram {
     }
     fn emit_rust(&self) -> PyResult<String> {
         self.0.emit_rust().map_err(crate::err)
+    }
+
+    fn dependencies(&self) -> Vec<Vec<usize>> {
+        self.0.dependencies()
+    }
+    fn real_outputs(&self, real: Vec<bool>) -> PyResult<Vec<bool>> {
+        if real.len() != self.0.input_count() {
+            return Err(invalid("wrong number of evaluator inputs"));
+        }
+        Ok(self.0.real_outputs(&real))
+    }
+    fn scalar_function(
+        &self,
+        inputs: Vec<Bound<'_, PyAny>>,
+        outputs: &Bound<'_, PyAny>,
+    ) -> PyResult<super::numeric_scalars::ScalarFunction> {
+        super::numeric_scalars::ScalarFunction::new(self.0.clone(), &inputs, outputs)
     }
 
     /// Private transport. The calling wrapper owns the output arrays, and the
@@ -123,6 +150,17 @@ impl NumericProgram {
                 .load_tile(n, &mut scratch, |j, dest| {
                     let b = &inputs[j];
                     let scalar = b.shape()[0] == 1;
+                    if !scalar && !promoted[j] {
+                        // SAFETY: the pinned, validated buffer has these
+                        // elements. They are copied while Python is attached,
+                        // and never through a Rust reference to memory that
+                        // another Python thread can edit.
+                        unsafe {
+                            let from = b.buf_ptr().cast::<T>().add(start);
+                            std::ptr::copy_nonoverlapping(from, dest.as_mut_ptr(), dest.len());
+                        }
+                        return;
+                    }
                     for (i, value) in dest.iter_mut().enumerate() {
                         let k = if scalar { 0 } else { start + i };
                         // SAFETY: the pinned, validated buffer has this element.
@@ -142,8 +180,16 @@ impl NumericProgram {
                 })
                 .map_err(crate::err)?;
             let mut cols: Vec<_> = values.iter_mut().map(|v| &mut v[..n]).collect();
-            py.detach(|| self.0.evaluate_loaded_tile(&mut scratch, &mut cols))
-                .map_err(crate::err)?;
+            if self.0.has_numeric() {
+                // The numerical evaluator may use what belongs to this thread.
+                with_evaluator(|| self.0.evaluate_loaded_tile(&mut scratch, &mut cols))?;
+                // Other threads of Python may go on in between.
+                py.detach(|| {});
+                py.check_signals()?;
+            } else {
+                py.detach(|| self.0.evaluate_loaded_tile(&mut scratch, &mut cols))
+                    .map_err(crate::err)?;
+            }
             for (b, col) in outputs.iter().zip(&values) {
                 // SAFETY: writable export and checked bounds. Source is a
                 // private Rust allocation, disjoint from every Python buffer.
