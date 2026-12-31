@@ -36,6 +36,8 @@ that you already have is affected.
   crashes `Rem`, `divmod`, `evalf`, or the power of a matrix, and `solve` takes
   it. A remainder or `nsimplify` leaves it as it is; `int`, `floor`, and `round` give an
   `OverflowError` or a `MemoryError`. `int` of an extremely small number is 0.
+- `dsolve` failed with an internal error for some equations of Clairaut, such as
+  `(y - x*y')*(y' - 1) = y'`.
 - Ctrl-C ends a long call within about a second in many places that didn't react
   to it, some for minutes: `fu`, `trigsimp`, `simplify`, `det`, `inv`,
   `resultant`, `gcd`, `collect`, and `expand` of a high power, and

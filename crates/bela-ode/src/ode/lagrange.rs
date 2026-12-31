@@ -67,6 +67,10 @@ pub(super) fn solve(c: &Context, residual: &Expr, func: &Expr) -> Result<Option<
         {
             for at in points {
                 let solution = line(&at)?;
+                if !is_eq(&solution) {
+                    // A pole of the shift, where the numerator is zero as well.
+                    continue;
+                }
                 let left = super::subscheck::sub_func_doit(c, residual, func, &rhs(&solution));
                 if matches!(left.and_then(|r| simplify(c, &r)), Ok(r) if r.is_zero()) {
                     found.push(solution);
