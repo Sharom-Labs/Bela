@@ -34,6 +34,7 @@ mod polynomial;
 mod rearrangement;
 mod reciprocals;
 pub mod shared;
+mod signs;
 mod special;
 mod substitutions;
 mod trig;

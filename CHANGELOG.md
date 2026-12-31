@@ -39,6 +39,10 @@ that you already have is affected.
 - **`integrate`** changes the variable for roots inside roots, until at most one
   root is left: `sqrt(1 + sqrt(x + 1))`, `sqrt(x + sqrt(x**2 + 1))/x`, and
   `x**2*(c*x**2 + d*sqrt(a + c**2*x**4/d**2))**p` have an answer now.
+- **`integrate`** uses the signs of symbols that are declared positive or
+  negative. For positive `a` and `b`, `1/sqrt(a - b*x**2)` gives
+  `asin(sqrt(b)*x/sqrt(a))/sqrt(b)`, and answers with elliptic integrals often
+  lose a factor. With other symbols the answers stay the same.
 - `integrate` writes trigonometric and hyperbolic functions as exponentials where
   its other rules have no answer, and gives the result in real form. It solves
   products such as `csc(x + a)*sec(x + b)` and `coth(x)*csch(x + a)`, and

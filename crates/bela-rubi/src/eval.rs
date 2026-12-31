@@ -19,6 +19,7 @@ use bela_polytools::prelude::PolyRationalContext as _;
 #[allow(unused_imports)]
 use bela_polytools::prelude::*;
 
+use bela_core::assume::Fact;
 use bela_core::raw::{FunctionRef, as_function_class};
 use bela_core::{Context, Expr, Func, Node, Number, Special};
 use num_bigint::BigInt;
@@ -412,6 +413,15 @@ impl Ev<'_> {
                 let mut ok = true;
                 for w in xs.windows(2) {
                     let (Some(p), Some(q)) = (real(c, &w[0]), real(c, &w[1])) else {
+                        let fact = match head {
+                            "GtQ" => Fact::ExtendedPositive,
+                            "LtQ" => Fact::ExtendedNegative,
+                            "GeQ" => Fact::ExtendedNonnegative,
+                            _ => Fact::ExtendedNonpositive,
+                        };
+                        if crate::signs::hold(c, &w[0], &w[1], fact) {
+                            continue;
+                        }
                         return Ok(b(false));
                     };
                     ok &= match head {

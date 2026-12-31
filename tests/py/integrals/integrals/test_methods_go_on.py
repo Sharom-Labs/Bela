@@ -13,8 +13,6 @@ SQUARE = s.expand(((ROOT - 1) * s.exp(x) + 2) ** 2)
 @pytest.mark.parametrize(
     "integrand",
     [
-        # The constant that joins the pieces is a limit of an open integral.
-        s.log(x**2 - 9) / (x**3 * s.sqrt(x**2 - 9)),
         # No polynomial in log(x).
         s.exp(x / s.log(x**2 + 1)) * s.log(x) / s.log(x**2 + 1),
         # Numbers that are too large to evaluate, or not in the ring.
@@ -23,6 +21,15 @@ SQUARE = s.expand(((ROOT - 1) * s.exp(x) + 2) ** 2)
 )
 def test_open_integral_is_no_error(integrand):
     assert s.integrate(integrand, x).has(s.Integral)
+
+
+def test_constant_that_joins_pieces_is_an_open_limit():
+    integrand = s.log(x**2 - 9) / (x**3 * s.sqrt(x**2 - 9))
+    found = s.integrate(integrand, x)
+    assert not found.has(s.Integral)
+    for at in (s.Rational(1, 3), s.Rational(-2, 3), s.Rational(7, 2)):
+        wanted, value = (complex(e.subs(x, at).n()) for e in (integrand, found.diff(x)))
+        assert abs(wanted - value) < 1e-9 * abs(wanted)
 
 
 def test_error_of_a_method_is_no_error_of_integrate():
