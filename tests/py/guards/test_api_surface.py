@@ -184,3 +184,13 @@ def test_exempt_attrs_keeps_matching_submodules_and_future_features():
     pkg.engine = types.ModuleType("sympy_bela._engine")
     exempt = rules.exempt_attrs(pkg, lambda n: n == "same")
     assert exempt == {"same", "annotations", "engine"}
+
+
+def test_only_accepted_functions_may_add_the_bela_option():
+    def f(a, *, bela=None): ...
+
+    def g(a): ...
+
+    added, plain = rules.signature_of(f), rules.signature_of(g)
+    assert rules.without_bela_option("hessian", added) == plain
+    assert rules.without_bela_option("other", added) == added

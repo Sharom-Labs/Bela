@@ -45,7 +45,15 @@ CATEGORIES = GAP_CATEGORIES + INFO_CATEGORIES
 # per module, apart from the per-SymPy-name categories above).
 EXTRA_CATEGORY = "extra_name"
 # bela's own modules (its API beyond SymPy's): never extra names.
-BELA_ONLY_MODULES = frozenset({"sympy_bela", "sympy_bela._engine", "sympy_bela._interop"})
+BELA_ONLY_MODULES = frozenset(
+    {"sympy_bela", "sympy_bela._engine", "sympy_bela._interop"}
+)
+
+# Functions with bela's own keyword-only option `bela=None`, an accepted
+# addition to SymPy's signature (docs/differences-from-sympy.md): a call
+# without it means the same as in SymPy.
+WITH_BELA_OPTION = frozenset({"hessian"})
+BELA_OPTION = ["bela", "KEYWORD_ONLY", "None"]
 
 # Values whose identity is meaningless (interned/copied freely).
 PRIMITIVES = (int, float, complex, str, bytes, bool, type(None), tuple, frozenset)
@@ -234,6 +242,14 @@ def signature_of(obj):
         default = None if p.default is p.empty else _default_repr(p.default)
         out.append([p.name, p.kind.name, default])
     return out
+
+
+def without_bela_option(name, sig):
+    """The signature of the bela function `name` without an accepted
+    `bela=None` (``WITH_BELA_OPTION``)."""
+    if sig is None or name not in WITH_BELA_OPTION:
+        return sig
+    return [p for p in sig if p != BELA_OPTION]
 
 
 def format_signature(sig) -> str:

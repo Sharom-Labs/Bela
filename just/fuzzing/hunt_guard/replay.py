@@ -178,6 +178,12 @@ def accepted(row, got):
             and got.get("expected") == row["case"]["expected"]
             and got.get("value") == row["corrected"]
         )
+    if row.get("family") == "adversarial" and row["status"] == "reviewed-adoption":
+        # The certificate proves this one answer, whose form the checker
+        # can't prove. Any other answer has to pass the checker.
+        return status == "proven-by-exact-check" or (
+            status == "unknown" and got.get("value") == row["corrected"]
+        )
     if (audit := DOMAIN_AUDITS.get(row["id"])) is not None:
         return (
             status == "outside-domain"

@@ -6,11 +6,22 @@ after making more of them pass. The files run in parallel (see
 ``run_files``), in one run of the whole list (``guard_runs``).
 """
 
+import sys
+
 import guard_runs
 import pytest
 
 PASSING = guard_runs.suite_passing()
 DIFFERENCES = guard_runs.suite_differences()
+
+# Python 3.15 can't import the modules that SymPy compiles with Cython here
+# ("initialization of ... did not return an extension module"), with SymPy
+# itself in place of bela, too.
+CYTHON = "utilities/_compilation/tests/test_compilation.py::"
+FAIL_IN_SYMPY = {
+    CYTHON + "test_compile_link_import_strings",
+    CYTHON + "test_compile_sources",
+}
 
 # The module's first test waits for the whole guard run (its fixture), which
 # the per-test limit would otherwise cut short; the run's own children have
@@ -37,6 +48,8 @@ def results(cpu_pool, request):
 
 @pytest.mark.parametrize("test", PASSING)
 def test_still_passes(results, test):
+    if test in FAIL_IN_SYMPY and sys.version_info[:2] == (3, 15):
+        pytest.skip("SymPy itself fails this test on Python 3.15")
     file, name = test.split("::", 1)
     if results[file].get(name) == "skip(slow)":
         pytest.skip("SymPy @slow test (run with --slow / just test-full)")

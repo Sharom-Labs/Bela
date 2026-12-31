@@ -113,6 +113,7 @@ def extra_entries(mod, smod) -> list[dict]:
 
 def compare_callable(kind, a, b, issues):
     sa, sb = rules.signature_of(a), rules.signature_of(b)
+    sb = rules.without_bela_option(getattr(a, "__name__", ""), sb)
     if sa is None or sb is None:
         side = (
             "both"
@@ -139,7 +140,9 @@ def compare_callable(kind, a, b, issues):
 
 
 def compare_class(a, b, issues):
-    diff = rules.compare_mro(rules.mro_names(a, "sympy"), rules.mro_names(b, "sympy_bela"))
+    diff = rules.compare_mro(
+        rules.mro_names(a, "sympy"), rules.mro_names(b, "sympy_bela")
+    )
     if diff:
         issues.append({"category": "mro_mismatch", **diff})
     missing = rules.missing_members(a, b)
@@ -264,7 +267,9 @@ def main() -> None:
     import sympy
     import sympy_bela
 
-    emit({"versions": {"sympy": sympy.__version__, "sympy_bela": sympy_bela.__version__}})
+    emit(
+        {"versions": {"sympy": sympy.__version__, "sympy_bela": sympy_bela.__version__}}
+    )
     identity: dict = {}
     skip = set(args.skip)
     for m in mods:
