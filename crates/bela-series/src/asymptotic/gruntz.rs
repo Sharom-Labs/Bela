@@ -202,6 +202,13 @@ fn exp_arg(e: &Expr) -> &Expr {
 /// `(dummy, rewrite)` pairs.
 pub use crate::build::asymptotic::SubsSetParts;
 
+/// Whether `error` says that a step needs the sign of a number on another sheet,
+/// such as `-1 - exp_polar(I*pi)`. It has none.
+fn needs_a_polar_sign(error: &Error) -> bool {
+    matches!(error, Error::NotImplemented(m)
+        if m.starts_with("Not sure of sign of ") && m.contains("exp_polar("))
+}
+
 /// `Context` methods of this module (an extension trait: inherent
 /// methods cannot be added to the kernel's type from this crate).
 pub trait AsymptoticGruntzContext {
@@ -1006,48 +1013,59 @@ impl AsymptoticGruntzContextInternal for crate::Context {
         let lt = match self.asymptotic_leadterm(&f, &w, Some(&logw), &self.one()) {
             Ok(lt) => lt,
             Err(err) if matches!(exc(&err), Exc::NotImpl | Exc::Pole | Exc::Value) => {
-                let n0 = self.one();
-                let mut series = self.asymptotic_order(&self.one(), None)?;
-                let mut incr = self.one();
-                if super::order_at_zero::has_nonzero_value(self, &f, &w)
-                    && let Some(linear) = super::order_at_zero::has_linear_term(self, &f, &w)?
-                {
-                    // The value at 0 is all that counts here. The next
-                    // coefficient has a term for each path to `w` once it is
-                    // expanded: `w` alone stands for it.
-                    let value =
-                        self.asymptotic_eval_nseries(&f, &w, &n0, Some(&logw), &self.one())?;
-                    if !is_order(&value) {
-                        series = self.remove_o(&value);
-                        if linear {
-                            series = self.add_r(vec![series, w.clone()])?;
+                let by_series = || -> Result<(Expr, Expr)> {
+                    let n0 = self.one();
+                    let mut series = self.asymptotic_order(&self.one(), None)?;
+                    let mut incr = self.one();
+                    if super::order_at_zero::has_nonzero_value(self, &f, &w)
+                        && let Some(linear) = super::order_at_zero::has_linear_term(self, &f, &w)?
+                    {
+                        // The value at 0 is all that counts here. The next
+                        // coefficient has a term for each path to `w` once it is
+                        // expanded: `w` alone stands for it.
+                        let value =
+                            self.asymptotic_eval_nseries(&f, &w, &n0, Some(&logw), &self.one())?;
+                        if !is_order(&value) {
+                            series = self.remove_o(&value);
+                            if linear {
+                                series = self.add_r(vec![series, w.clone()])?;
+                            }
                         }
                     }
-                }
-                while is_order(&series) {
-                    bela_core::interrupt::check()?;
-                    // An expansion can fail to get past its Order term.
-                    if self.is_lt(&self.int(64), &incr) == Some(true) {
-                        return Err(not_impl("no leading term found by the series"));
-                    }
-                    let n = self.add_r(vec![n0.clone(), incr.clone()])?;
-                    // PR #28562: the inherited Expr method requires cdir.
-                    series = self.asymptotic_eval_nseries(&f, &w, &n, Some(&logw), &self.one())?;
-                    incr = self.mul_r(vec![incr, self.int(2)])?;
-                }
-                let series = self.remove_o(&self.expand_r(&series)?);
-                match self.asymptotic_leadterm(&series, &w, Some(&logw), &self.one()) {
-                    Ok(lt) => lt,
-                    Err(err) if matches!(exc(&err), Exc::NotImpl | Exc::Pole | Exc::Value) => {
-                        let mut lt = self.asymptotic_as_coeff_exponent(&f, &w)?;
-                        if has(&lt.0, &w) {
-                            let (fb, fe) = self.as_base_exp(&f);
-                            let base = self.asymptotic_as_coeff_exponent(&fb, &w)?;
-                            lt = (self.pow_r(&base.0, &fe)?, self.mul_r(vec![base.1, fe])?);
+                    while is_order(&series) {
+                        bela_core::interrupt::check()?;
+                        // An expansion can fail to get past its Order term.
+                        if self.is_lt(&self.int(64), &incr) == Some(true) {
+                            return Err(not_impl("no leading term found by the series"));
                         }
-                        lt
+                        let n = self.add_r(vec![n0.clone(), incr.clone()])?;
+                        // PR #28562: the inherited Expr method requires cdir.
+                        series =
+                            self.asymptotic_eval_nseries(&f, &w, &n, Some(&logw), &self.one())?;
+                        incr = self.mul_r(vec![incr, self.int(2)])?;
                     }
-                    Err(err) => return Err(err),
+                    let series = self.remove_o(&self.expand_r(&series)?);
+                    match self.asymptotic_leadterm(&series, &w, Some(&logw), &self.one()) {
+                        Ok(lt) => Ok(lt),
+                        Err(err) if matches!(exc(&err), Exc::NotImpl | Exc::Pole | Exc::Value) => {
+                            let mut lt = self.asymptotic_as_coeff_exponent(&f, &w)?;
+                            if has(&lt.0, &w) {
+                                let (fb, fe) = self.as_base_exp(&f);
+                                let base = self.asymptotic_as_coeff_exponent(&fb, &w)?;
+                                lt = (self.pow_r(&base.0, &fe)?, self.mul_r(vec![base.1, fe])?);
+                            }
+                            Ok(lt)
+                        }
+                        Err(err) => Err(err),
+                    }
+                };
+                match by_series() {
+                    // The terms of the series can't be put in order either.
+                    Err(Error::Type(_)) if needs_a_polar_sign(&err) => {
+                        let _ = crate::build::take_pending_error();
+                        return Err(err);
+                    }
+                    found => found?,
                 }
             }
             Err(err) => return Err(err),

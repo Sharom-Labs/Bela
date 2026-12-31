@@ -18,6 +18,8 @@ mod endpoint_germs;
 pub(crate) mod exceptional;
 mod function_singularities;
 pub(crate) mod path;
+#[cfg(test)]
+mod polar_limit_tests;
 pub(crate) mod pole_free;
 mod poles;
 pub mod principal_value;
