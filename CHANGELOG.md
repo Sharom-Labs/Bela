@@ -8,31 +8,33 @@ that you already have is affected.
 
 ### Wrong answers corrected
 
-- `dsolve` took an equation such as `x*y'' - (2*x**2 + 1)*y' = 0` for an Euler
-  equation, though a coefficient has another factor with `x`, and gave the wrong
-  `C1 + C2*x**(2*x**2 + 2)`.
-- `dsolve` gave a wrong particular solution for some linear equations, such as
-  `y' + 2*y*csc(2*x) = sin(x)`: it evaluated the integral in the integrating factor
-  in two ways that differ by a constant. The same happened for exact equations with
-  an integrating factor, such as `sin(2*x)*y' = 2*y + 2*cos(x)`.
-- `dsolve` wrote `C1` for `exp(3*C1)` in one part of some long solutions, such as
-  those of `2*x + (4*x + y - 6)*y' - y = 0`, and kept the old `C1` in another.
-- `dsolve` puts solutions with `LambertW`, and several with roots or logarithms,
-  into the equation, and leaves out those that are false. It gave four with
-  `LambertW` where only one is right.
-- Second and higher derivatives of a function with a derivative among its
-  arguments, such as `f(x**2 + 1, g(x**2 + 1).diff(x))`, were wrong: a symbol named
-  after a point, such as `_x**2 + 1`, took the place of the point. This is so in
-  all versions from 0.1.0 to 0.1.4. The series of
-  `ff(x - 1, acsc(1/x))` was wrong in the same way.
+These are in every version from 0.1.0 to 0.1.4.
+
+- **Second and higher derivatives** of a function that has a derivative among its
+  arguments, such as `f(x**2 + 1, g(x**2 + 1).diff(x))`, contained a symbol that
+  nobody had made, with a name such as `_x**2 + 1`, in place of the expression
+  `x**2 + 1`. The series of `ff(x - 1, acsc(1/x))` was wrong in the same way.
+- **`dsolve`** gave solutions that don't solve the equation:
+  - `x*y'' - (2*x**2 + 1)*y' = 0` was taken for an Euler equation and gave
+    `C1 + C2*x**(2*x**2 + 2)`. This happened where a coefficient has a second factor
+    with `x`.
+  - Some linear equations of the first order, such as `y' + 2*y*csc(2*x) = sin(x)`,
+    and some that an integrating factor makes exact, such as
+    `sin(2*x)*y' = 2*y + 2*cos(x)`, had a wrong particular solution.
+  - Some long solutions with three roots of a cubic equation, such as those of
+    `2*x + (4*x + y - 6)*y' - y = 0`, mixed two meanings of the constant `C1`.
+  - Some equations had false solutions beside the right ones, such as three of the
+    four with `LambertW` for `(2*y - x)*y'/y**2 + (x*y + 1)/y = 0`. Bela now
+    puts the solutions into the equation and leaves out those that prove false.
 
 ### New
 
 - **`integrate_many`, `solve_many`, `simplify_many`, `limit_many`,
   `summation_many`, `dsolve_many`, `diff_many`, `expand_many`, `factor_many`, and
   `series_many`** in `sympy_bela` take a list of independent calls and return the
-  results of the single calls in order. With `set_num_threads` or `BELA_THREADS`
-  they can work on several of them at once. Limits at nonzero finite points stay
+  results of the single calls in order. With **`set_num_threads`**, also new in
+  `sympy_bela`, or the environment variable `BELA_THREADS` they can work on several
+  of them at once. Limits at nonzero finite points stay
   on the calling thread. See [Independent
   calls](https://github.com/Sharom-Labs/Bela/blob/main/docs/user/independent-calls.md).
 - **`integrate`** looks for a substitution where its rules have no answer, for
