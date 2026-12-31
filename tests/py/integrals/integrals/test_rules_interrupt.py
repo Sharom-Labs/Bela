@@ -41,3 +41,34 @@ def test_interrupt_ends_integrate(integrand, delay):
     # Without the interrupt it never ends. On its own time: the machine may pause it.
     result = run_bela(code, cpu=30)
     assert result.stdout.split() == ["interrupted", "fine"], result.stderr
+
+
+RISCH = """
+import signal
+from sympy_bela.sympy import Symbol, exp, integrate, log
+
+class Stop(Exception): pass
+
+def stop(*_): raise Stop
+
+signal.signal(signal.SIGALRM, stop)
+for i in range(1, 13):
+    x = Symbol(f"x{i}")
+    inner = x + log(25 + x)
+    outer = log(exp(x) + x*log(log(inner)))
+    signal.setitimer(signal.ITIMER_REAL, 0.025*i)
+    try:
+        integrate((1 + log(log(inner))*outer)/(x*log(inner) + exp(x)*outer), x)
+    except Stop:
+        pass
+    signal.setitimer(signal.ITIMER_REAL, 0)
+print("fine")
+"""
+
+
+def test_interrupts_at_any_depth_of_the_risch_algorithm():
+    # A step that failed because it was stopped was tried again to the end of
+    # the stack. The moment for it is short: `scaling_ends_once_the_work_is_used_up`
+    # (bela-polytools) tests that step itself, this the way out of all others.
+    result = run_bela(RISCH, cpu=15)
+    assert result.stdout.split() == ["fine"], result.stderr
