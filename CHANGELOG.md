@@ -41,6 +41,9 @@ that you already have is affected.
 
 - `integrate` gives up earlier on some functions with decimal numbers: one took
   45 seconds, and 0.6 with fractions in their place.
+- `integrate` leaves the integration rules when a question that they ask takes too
+  long to decide, and goes on with the other methods. Some integrals of nested
+  exponentials took more than 5 seconds for that reason.
 - **`trigsimp`** and the functions that use its rules remember what a rule made
   of a large part, and don't work it out again where the part comes back.
 - Counting the nodes of a large expression, which sorting expressions needs,

@@ -1193,7 +1193,7 @@ pub fn is_zero(c: &Context, e: &Expr) -> Result<bool, Fail> {
         {
             return Ok(false);
         }
-        vanishes(c, e)
+        crate::identity::within_work(|| vanishes(c, e))?
     })
 }
 

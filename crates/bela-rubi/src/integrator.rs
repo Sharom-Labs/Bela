@@ -17,7 +17,7 @@ pub fn install() {
 }
 
 /// The antiderivative of `f` by the rules, unchecked; `None` when they leave
-/// an integral, or run out of work.
+/// an integral, run out of work, or need an answer that takes too much of it.
 fn antiderivative(c: &Context, f: &Expr, x: &Expr) -> Option<RuleAnswer> {
     // Share only the compiled deck. Each call gets a new Rubi driver and
     // language session, and the rule assumptions and work scopes are local.
@@ -25,10 +25,13 @@ fn antiderivative(c: &Context, f: &Expr, x: &Expr) -> Option<RuleAnswer> {
     let (f, x, names) = private_symbols(c, f, x)?;
     let ((found, exhausted), mut found_and_assumed) = crate::assumed::recording(|| {
         interrupt::with_work_limit(WORK, || {
-            crate::identity::remembering(|| rubi.integrate(c, &f, &x))
+            crate::identity::remembering(|| {
+                let found = rubi.integrate(c, &f, &x);
+                found.ok().filter(|_| !crate::identity::undecided())
+            })
         })
     });
-    found_and_assumed.insert(0, found.ok().filter(|_| !exhausted)?);
+    found_and_assumed.insert(0, found.filter(|_| !exhausted)?);
     if !names.is_empty() {
         found_and_assumed = bela_core::subs::xreplace(&found_and_assumed, &names).ok()?;
     }
