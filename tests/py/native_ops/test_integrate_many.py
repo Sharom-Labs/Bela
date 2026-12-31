@@ -1,11 +1,11 @@
 import json
 import os
-import subprocess
 import sys
 import warnings
 from threading import get_ident
 
 import pytest
+from pristine_python import run_limited
 from sympy_bela import _parallel, integrate_many, set_num_threads
 from sympy_bela.sympy import (
     Function,
@@ -162,16 +162,15 @@ def test_callback_error_stops_before_the_next_entry():
 def test_default_stays_at_one_thread():
     env = os.environ.copy()
     env.pop("BELA_THREADS", None)
-    subprocess.run(
+    run_limited(
         [
             sys.executable,
             "-c",
             "from sympy_bela import _parallel; assert _parallel.get_num_threads() == 1",
         ],
         env=env,
-        check=True,
-        timeout=15,
-    )
+        cpu=15,
+    ).check_returncode()
 
 
 def test_tiny_and_singleton_skip_the_pool():
@@ -236,7 +235,7 @@ print(json.dumps([list(map(snapshot, answers)), regions]))
 @pytest.mark.parametrize("seed,warm", [(4, 0), (17, 1)])
 def test_batch_matches_scalar_in_fresh_processes(seed, warm):
     def run(threads, mode):
-        process = subprocess.run(
+        process = run_limited(
             [
                 sys.executable,
                 "-c",
@@ -246,11 +245,10 @@ def test_batch_matches_scalar_in_fresh_processes(seed, warm):
                 str(warm),
                 mode,
             ],
-            check=False,
             env=dict(os.environ, PYTHONHASHSEED="0", BELA_THREADS=str(threads)),
             capture_output=True,
             text=True,
-            timeout=90,
+            cpu=90,
         )
         assert process.returncode == 0, process.stderr
         return json.loads(process.stdout)
@@ -342,11 +340,10 @@ assert list(map(srepr, values)) == [srepr(integrate(f, x)) for f in requests]
 assert values[0] == cos(1)*Si(x + 1) - sin(1)*Ci(x + 1)
 assert not integrate(sqrt(3 + sin(x)), x).has(Integral)
 """
-    process = subprocess.run(
+    process = run_limited(
         [sys.executable, "-c", code],
-        check=False,
         capture_output=True,
         text=True,
-        timeout=30,
+        cpu=30,
     )
     assert process.returncode == 0, process.stderr

@@ -1,10 +1,10 @@
 import json
 import os
-import subprocess
 import sys
 from threading import get_ident
 
 import pytest
+from pristine_python import run_limited
 from sympy_bela import _parallel, set_num_threads, solve_many
 from sympy_bela.sympy import Eq, Matrix, sin, solve, srepr, symbols
 
@@ -183,13 +183,12 @@ print(json.dumps([list(map(snapshot, results)), regions]))
 @pytest.mark.parametrize("threads", [1, 2, 4])
 def test_fresh_process_matches_scalar_solves(threads):
     def run(mode):
-        result = subprocess.run(
+        result = run_limited(
             [sys.executable, "-c", PROCESS_CASES, str(threads), mode],
             env=dict(os.environ, PYTHONHASHSEED="0", BELA_THREADS=str(threads)),
             capture_output=True,
             text=True,
-            timeout=45,
-            check=False,
+            cpu=45,
         )
         assert result.returncode == 0, result.stderr
         return json.loads(result.stdout)

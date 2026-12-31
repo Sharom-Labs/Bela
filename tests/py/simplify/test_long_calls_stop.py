@@ -47,5 +47,5 @@ assert expand((x + 1)**2) == x**2 + 2*x + 1
     ],
 )
 def test_a_long_call_stops(call):
-    result = run_bela(CODE.replace("CALL", call), cpu=None, timeout=60)
+    result = run_bela(CODE.replace("CALL", call), cpu=60)
     assert result.stdout.strip() == "in time", result.stderr

@@ -1,9 +1,9 @@
 """Exercise the shared pool through both Python entry points."""
 
-import subprocess
 import sys
 
 import pytest
+from pristine_python import run_limited
 
 CONCURRENT = r"""
 from concurrent.futures import ThreadPoolExecutor
@@ -77,11 +77,10 @@ assert _parallel._par_regions_run() > before
     "code", [CONCURRENT, INTERRUPT_SOLVE], ids=["threads", "solve-interrupt"]
 )
 def test_independent_process(code):
-    process = subprocess.run(
+    process = run_limited(
         [sys.executable, "-c", code],
         text=True,
         capture_output=True,
-        timeout=45,
-        check=False,
+        cpu=45,
     )
     assert process.returncode == 0, process.stdout + process.stderr
