@@ -4,6 +4,11 @@
 //! zero, or free of a variable. For most equations they are not, and a value at
 //! one point says so at once. Only what is certainly not zero is refuted here;
 //! everything else goes on to the algebra.
+//!
+//! A mistake here can lose a method and can't give a wrong answer: the only
+//! outcome is that a heuristic returns no symmetry, as it does for most
+//! equations, and `dsolve` goes on with the next one. No symmetry and no
+//! solution is ever made from these values.
 use super::*;
 use num_complex::Complex64;
 
