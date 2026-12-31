@@ -326,7 +326,10 @@ impl SPoly {
             // `PolyElement.__mul__`: accumulate in dict order.
             let mut p = SPoly::zero(&self.ring);
             for (m1, c1) in self.terms.in_order() {
-                bela_par::work::leave_sometimes();
+                if bela_par::work::stop() {
+                    bela_par::work::leave_if_stopped();
+                    break;
+                }
                 for (m2, c2) in o.terms.in_order() {
                     p.terms.accumulate(k, mono_mul(m1, m2), k.mul(c1, c2));
                 }
@@ -336,7 +339,10 @@ impl SPoly {
         }
         let mut p: BTreeMap<Monom, Coef> = BTreeMap::new();
         for (m1, c1) in &self.terms {
-            bela_par::work::leave_sometimes();
+            if bela_par::work::stop() {
+                bela_par::work::leave_if_stopped();
+                break;
+            }
             for (m2, c2) in &o.terms {
                 let m = mono_mul(m1, m2);
                 let prod = k.mul(c1, c2);
@@ -373,7 +379,10 @@ impl SPoly {
         let mut p: BTreeMap<Monom, Coef> = BTreeMap::new();
         for (f, g) in pairs {
             for (m1, c1) in &f.terms {
-                bela_par::work::leave_sometimes();
+                if bela_par::work::stop() {
+                    bela_par::work::leave_if_stopped();
+                    break;
+                }
                 for (m2, c2) in &g.terms {
                     let prod = k.mul(c1, c2);
                     match p.entry(mono_mul(m1, m2)) {

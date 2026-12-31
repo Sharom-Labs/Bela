@@ -19,6 +19,7 @@ pub fn dup_pdiv(f: &[Coef], g: &[Coef], k: &Dom) -> PResult<(Vec<Coef>, Vec<Coef
     let mut big_n = df - dg + 1;
     let lc_g = dup_lc(g, k);
     loop {
+        crate::domain::within_work()?;
         let lc_r = dup_lc(&r, k);
         let j = (dr - dg) as usize;
         big_n -= 1;
@@ -53,6 +54,7 @@ pub fn dup_prem(f: &[Coef], g: &[Coef], k: &Dom) -> PResult<Vec<Coef>> {
     let lc_g = dup_lc(g, k);
     let cancel_leading = prem_cancels_leading(k);
     loop {
+        crate::domain::within_work()?;
         let lc_r = dup_lc(&r, k);
         let j = (dr - dg) as usize;
         big_n -= 1;
@@ -108,6 +110,7 @@ pub fn dmp_pdiv(f: &Dmp, g: &Dmp, u: usize, k: &Dom) -> PResult<(Dmp, Dmp)> {
     let mut big_n = df - dg + 1;
     let lc_g = dmp_lc(g, u);
     loop {
+        crate::domain::within_work()?;
         let lc_r = dmp_lc(&r, u);
         let j = (dr - dg) as usize;
         big_n -= 1;
@@ -173,6 +176,7 @@ pub fn dmp_prem(f: &Dmp, g: &Dmp, u: usize, k: &Dom) -> PResult<Dmp> {
     let lc_g = dmp_lc(g, u);
     let cancel_leading = prem_cancels_leading(k);
     loop {
+        crate::domain::within_work()?;
         let lc_r = dmp_lc(&r, u);
         let j = (dr - dg) as usize;
         big_n -= 1;
@@ -260,6 +264,7 @@ fn dup_long_div(
     let mut start = 0usize;
     let mut dr = df;
     loop {
+        crate::domain::within_work()?;
         let Some(c) = step(&r[start])? else { break };
         let j = (dr - dg) as usize;
         if c.is_zero() {
@@ -307,6 +312,7 @@ pub fn dmp_rr_div(f: &Dmp, g: &Dmp, u: usize, k: &Dom) -> PResult<(Dmp, Dmp)> {
     }
     let (lc_g, v) = (dmp_lc(g, u), u - 1);
     loop {
+        crate::domain::within_work()?;
         let lc_r = dmp_lc(&r, u);
         let (c, rr) = dmp_rr_div(&lc_r, &lc_g, v, k)?;
         if !dmp_zero_p(&rr, v) {
@@ -348,6 +354,7 @@ pub fn dup_ff_div(f: &[Coef], g: &[Coef], k: &Dom) -> PResult<(Vec<Coef>, Vec<Co
         );
     }
     loop {
+        crate::domain::within_work()?;
         let lc_r = dup_lc(&r, k);
         let c = k.exquo(&lc_r, &lc_g)?;
         let j = (dr - dg) as usize;
@@ -397,6 +404,7 @@ pub fn dmp_ff_div(f: &Dmp, g: &Dmp, u: usize, k: &Dom) -> PResult<(Dmp, Dmp)> {
     }
     let (lc_g, v) = (dmp_lc(g, u), u - 1);
     loop {
+        crate::domain::within_work()?;
         let lc_r = dmp_lc(&r, u);
         let (c, rr) = dmp_ff_div(&lc_r, &lc_g, v, k)?;
         if !dmp_zero_p(&rr, v) {

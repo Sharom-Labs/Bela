@@ -94,7 +94,8 @@ fn resultant(c: &Ctx<'_>, a: &Args) -> Result<Value> {
         .core
         .parallel_polys(&[p.expression.clone(), q.expression.clone()], &order)?
         .ok_or_else(|| Error::InvalidArgument("resultant needs polynomial operands".into()))?;
-    let r = c.core.poly_resultant(&polys[0], &polys[1])?;
+    let core = c.core;
+    let r = c.detached(|| core.poly_resultant(&polys[0], &polys[1]))?;
     Ok(eliminant(c, r))
 }
 

@@ -447,15 +447,16 @@ fn resultant(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
     };
     let pure = ps[0].1;
     let p = polys(&opt);
+    let core = ctx.core;
     if include {
-        let (res, prs) = ctx.core.poly_resultant_prs(&ps[0].0, &ps[1].0)?;
+        let (res, prs) = ctx.detached(|| core.poly_resultant_prs(&ps[0].0, &ps[1].0))?;
         let prs = prs.into_iter().map(|r| out(ctx, r, pure, p)).collect();
         return Ok(Value::Tuple(vec![
             out_either(ctx, res, pure, p),
             Value::List(prs),
         ]));
     }
-    let res = ctx.core.poly_resultant(&ps[0].0, &ps[1].0)?;
+    let res = ctx.detached(|| core.poly_resultant(&ps[0].0, &ps[1].0))?;
     Ok(out_either(ctx, res, pure, p))
 }
 
