@@ -57,6 +57,9 @@ that you already have is affected.
 
 ### Fixed
 
+- `N` gives a number for `hyper` of a polar number past the unit circle, and for a
+  sum with a polar number in it. It left both unevaluated, so an answer of `integrate` such as
+  `x*hyper((-1/2, 1/4), (5/4,), x**4*exp_polar(2*I*pi))` had no value for `x = 2`.
 - `integrate` leaves `x**(10**9)*tan(x)` and similar integrals as they are. It raised
   `NotImplementedError`. This is an old fault.
 - `integrate(1/(cos(10**5*x) + cos(x)), x)` took minutes and gigabytes of memory, for a

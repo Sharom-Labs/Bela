@@ -84,7 +84,7 @@ impl Evaluator<'_> {
         let is_add = matches!(x.node(), Node::Add(_));
         let build = |args: Vec<Expr>| {
             if is_add {
-                self.add_(args)
+                self.add_(args.iter().map(|a| self.summand(a, prec)).collect())
             } else {
                 self.mul_(args)
             }
@@ -125,6 +125,27 @@ impl Evaluator<'_> {
             return build(out);
         }
         build(args.iter().map(|a| self.evalf_or_self(a, prec)).collect())
+    }
+
+    /// A term of a sum with its polar factors as ordinary numbers: polar numbers
+    /// have a product, but no sum.
+    fn summand(self, term: &Expr, prec: i64) -> Expr {
+        let ordinary = |e: &Expr| match e.node() {
+            Node::Func(Func::ExpPolar, angle) if is_number(&angle[0]) => {
+                let value = self.func_(Func::Exp, angle.to_vec());
+                Some(self.evalf_or_self(&value, prec))
+            }
+            _ => None,
+        };
+        match term.node() {
+            Node::Mul(factors) if factors.iter().any(|e| ordinary(e).is_some()) => self.mul_(
+                factors
+                    .iter()
+                    .map(|e| ordinary(e).unwrap_or_else(|| e.clone()))
+                    .collect(),
+            ),
+            _ => ordinary(term).unwrap_or_else(|| term.clone()),
+        }
     }
 
     /// `Mul._eval_evalf`.

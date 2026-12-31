@@ -106,6 +106,7 @@ pub trait NumericPayloadsSpecialNumericContextInternal {
     /// it is infinite or its digits cannot be reached.
     fn appellf1_value(&self, args: &[Expr], prec: i64) -> Option<Expr>;
     /// `meijerg._eval_evalf`: the branch of the argument goes into `r`.
+    fn hyper_evalf(&self, args: &[Expr], prec: i64) -> Option<Expr>;
     fn meijerg_evalf(&self, args: &[Expr], prec: i64) -> Option<Expr>;
 }
 
@@ -499,8 +500,25 @@ impl NumericPayloadsSpecialNumericContextInternal for crate::Context {
             }
             F::Marcumq | F::BesseliTractable | F::BesselkTractable => None,
             F::Erf2 | F::Erfcinv | F::Erf2inv | F::Erfs | F::Eis | F::RiemannXi => None,
+            F::Hyper => self.hyper_evalf(args, prec),
             _ => self.sp_mpmath(f, args, prec),
         }
+    }
+    /// `hyper` of a polar number. The series has one value around zero, so the
+    /// function takes that of the ordinary number, also past the unit circle,
+    /// where it is continued along the ray. A series that converges nowhere is
+    /// no such function.
+    fn hyper_evalf(&self, args: &[Expr], prec: i64) -> Option<Expr> {
+        let [above, below, z] = args else {
+            return self.sp_mpmath(Func::Hyper, args, prec);
+        };
+        let polar = crate::traverse::post_order(std::slice::from_ref(z))
+            .iter()
+            .any(|n| matches!(n.node(), Node::Func(Func::ExpPolar, _)));
+        if !polar || above.args().len() > below.args().len() + 1 {
+            return self.sp_mpmath(Func::Hyper, args, prec);
+        }
+        self.hyper_value_at(args, &self.unpolarify_(z), prec)
     }
     fn meijerg_evalf(&self, args: &[Expr], prec: i64) -> Option<Expr> {
         let z = &args[2];
