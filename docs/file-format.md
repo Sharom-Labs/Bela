@@ -57,8 +57,8 @@ In `crates/bela-serialization/tests/files/`, with one file in each line, and tab
 between its parts:
 
 - `releases/` has a list for each release that writes anything differently from the one before: a name, the file
-  in hexadecimal, and the value written out. Every later Bela reads all of them. (0.1.5 writes
-  what 0.1.4 does.) These texts were written from the values before they were stored, not from the files.
+  in hexadecimal, and the value written out. Every later Bela reads all of them. (0.1.5 and 0.1.6
+  write what 0.1.4 does.) These texts were written from the values before they were stored, not from the files.
 - `valid.txt` has the same three parts, for files that Bela itself would write in another way or not at all: named
   values, extras, and other orders.
 - `roots.txt` says which root of a polynomial [each number means](file-format-classes.md#rules-for-single-classes).
