@@ -45,7 +45,8 @@ pub fn test_term(c: &Context, coeff: &Expr, func: &Expr, order: usize) -> Result
                 return Ok(false);
             }
             let xo = powi(c, x, order as i64);
-            Ok(coeff.args().contains(&xo))
+            let mut others = coeff.args().iter().filter(|e| **e != xo);
+            Ok(coeff.args().contains(&xo) && !others.any(|e| has_free(c, e, x)))
         }
         Node::Pow([b, e]) => Ok(b == x && *e == c.integer(order as i64)),
         _ => Ok(order == 1 && coeff == x),

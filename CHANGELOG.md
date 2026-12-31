@@ -6,6 +6,12 @@ that you already have is affected.
 
 ## 0.1.5 (not released yet)
 
+### Wrong answers corrected
+
+- `dsolve` took an equation such as `x*y'' - (2*x**2 + 1)*y' = 0` for an Euler
+  equation, though a coefficient has another factor with `x`, and gave the wrong
+  `C1 + C2*x**(2*x**2 + 2)`.
+
 ### New
 
 - **`integrate_many`, `solve_many`, `simplify_many`, `limit_many`,
