@@ -128,6 +128,22 @@ after = '''
 '''
 
 [[correction]]
+file = "1.2.1.1 (a+b x+c x^2)^p"
+rule = 20
+reason = """The same integral up to a constant on each side of a cut. Rubi's answer has
+the lower parameter p+2, so that it has no value for p = -2, -3, ..., and it is
+nowhere real for b^2 < 4*a*c. This one has neither problem and no root. It holds
+because the derivative of y*Hypergeometric2F1[1/2,-p,3/2,y^2/q^2] is
+(1-y^2/q^2)^p, after Pfaff's transformation of the function."""
+before = '''
+  With[{q=Rt[b^2-4*a*c,2]},
+  -(a+b*x+c*x^2)^(p+1)/(q*(p+1)*((q-b-2*c*x)/(2*q))^(p+1))*Hypergeometric2F1[-p,p+1,p+2,(b+q+2*c*x)/(2*q)]] /;
+'''
+after = '''
+  (b+2*c*x)*(a+b*x+c*x^2)^p/(2*c)*Hypergeometric2F1[1,-p,3/2,(b+2*c*x)^2/(4*c*(a+b*x+c*x^2))] /;
+'''
+
+[[correction]]
 file = "1.2.1.2 (d+e x)^m (a+b x+c x^2)^p"
 rule = 41
 reason = "The power of d is m+IntPart[p]."

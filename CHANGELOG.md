@@ -68,6 +68,9 @@ that you already have is affected.
   gives `x*sqrt(a + b/x) + b*atanh(sqrt(a + b/x)/sqrt(a))/sqrt(a)`.
 - `integrate` gives exponential integrals where the hyperbolic ones lose their digits
   to cancellation, such as in the answer for `(c*e + d*e*x)**3/(a + b*asinh(c + d*x))`.
+- The antiderivative of `(a + b*x + c*x**2)**p` has values for `p = -2`, `-3`, and so
+  on, and is real where the quadratic is positive and has no real zeros. This also
+  holds for products with polynomials.
 
 ### Faster
 

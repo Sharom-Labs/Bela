@@ -101,6 +101,30 @@ fn assert_zero(c: &Context, e: &Expr, x: &Expr) {
     }
 }
 
+/// 1.2.1.1 #20, also where Rubi's own form has no value or none that is real.
+#[test]
+fn any_power_of_a_quadratic() {
+    bela_engine::install_all();
+    let c = Context::new();
+    let x = c.symbol("x");
+    let rule = numbered("1.2.1.1", 20);
+    for f in ["(2 + 3*x + 5*x**2)**p", "(2 - 7*x + 3*x**2)**p"] {
+        let slope = derivative_of_one_step(&c, rule, &parse(&c, f), &x).unwrap();
+        for p in ["-2", "-3", "4/7"] {
+            let at = |e: &Expr| c.xreplace1(e, &c.symbol("p"), &parse(&c, p));
+            let difference = c.sub(&at(&slope), &at(&parse(&c, f))).unwrap();
+            assert_zero(&c, &difference, &x);
+        }
+    }
+    crate::integrator::install();
+    let f = parse(&c, "(2 + 3*x + 5*x**2)**p");
+    let answer = bela_integrals::integrate(&c, &f, std::slice::from_ref(&x)).unwrap();
+    let there = c.xreplace1(&answer, &c.symbol("p"), &parse(&c, "-11/7"));
+    let there = c.xreplace1(&there, &x, &parse(&c, "3/10"));
+    let value = c.evalf(&there, 15, &Default::default()).unwrap();
+    assert_eq!(facts(&value).real(), Some(true), "{answer}: {value}");
+}
+
 /// 4.5.9 #17 and #18, with a free factor of the cosine or sine that isn't 1.
 #[test]
 fn free_factors_of_powers_of_the_tangent() {
