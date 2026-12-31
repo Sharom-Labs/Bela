@@ -100,11 +100,6 @@ sign, with concrete functions for the arbitrary ones and constants of either sig
 It does not return a solution that fails at one of these points. This is a numerical
 check, not a proof.
 
-The answers of SymPy's method are checked only when you give no hint. With one of
-SymPy's hints, or with `hint="all"`, they come back unchecked, and some hold for one
-sign of a variable only: so for `y*u_x - x*u_y = u` with
-`hint="1st_linear_variable_coeff"`.
-
 For an infinite `Sum`, Bela checks the first three terms in the equation and at the
 ends, and compares coefficients in closed form with numerical integrals for the first
 four `n`. It does not check that the sum converges.
@@ -116,6 +111,8 @@ four `n`. It does not check that the sum converges.
 - equations outside the table, such as `u_xy = u`;
 - a solution that holds for a part of its constants or variables only, as it finds
   for `sqrt(u_x) + sqrt(u_y) = 2*x`;
+- one of SymPy's hints whose answer fails the check, where `pdsolve` without a hint may
+  have a solution (with `hint="all"` the error is the entry for that hint);
 - initial data for nonlinear equations that are not quasilinear, and with SymPy's hints;
 - data on a characteristic, such as `u(x, x)` for `u_x + u_y = 0`;
 - values other than zero at the ends of the interval, and a source term together with

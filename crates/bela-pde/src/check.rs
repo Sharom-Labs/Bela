@@ -42,6 +42,19 @@ const LARGE: f64 = 1e9;
 /// with its roots as they are, for constants and arbitrary functions of
 /// either sign. An answer for a part of these only is none.
 pub fn holds(c: &Context, problem: &Problem, candidate: &Candidate) -> Result<bool> {
+    Ok(verdict(c, problem, candidate)? == Verdict::Holds)
+}
+
+/// What the points say about an answer.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Verdict {
+    Holds,
+    Fails,
+    /// Too few points where the equation has a value.
+    Unknown,
+}
+
+pub fn verdict(c: &Context, problem: &Problem, candidate: &Candidate) -> Result<Verdict> {
     let known = applied_undefs(&problem.equation);
     let arbitrary = match candidate {
         Candidate::Explicit(e) => applied_undefs(e),
@@ -52,15 +65,15 @@ pub fn holds(c: &Context, problem: &Problem, candidate: &Candidate) -> Result<bo
     } else {
         &[Sample::Plain, Sample::Negative]
     };
+    let mut out = Verdict::Holds;
     for sample in samples {
-        let Some((good, bad)) = count(c, problem, candidate, *sample)? else {
-            return Ok(false);
-        };
-        if good < ENOUGH || bad > 0 {
-            return Ok(false);
+        match count(c, problem, candidate, *sample)? {
+            Some((_, bad)) if bad > 0 => return Ok(Verdict::Fails),
+            Some((good, _)) if good >= ENOUGH => {}
+            _ => out = Verdict::Unknown,
         }
     }
-    Ok(true)
+    Ok(out)
 }
 
 /// Which concrete functions stand for the arbitrary ones that are not in the

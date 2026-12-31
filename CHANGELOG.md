@@ -16,10 +16,8 @@ These are in every version from 0.1.0 to 0.1.5.
 - **`pdsolve`** gave solutions that hold for one sign of a variable only: so for
   `y*u_x - x*u_y = u`, `y*u_x + x*u_y = x**2*u`, and `y*u_x + u_y = x`, all of them
   wrong for `y > 0`. Bela now puts each solution into the equation at points where
-  the variables have either sign, and does not return one that fails. This holds for
-  calls without a hint: with one of SymPy's hints, such as
-  `hint="1st_linear_variable_coeff"`, or with `hint="all"`, these answers are still
-  returned.
+  the variables have either sign, and does not return one that fails. The
+  same goes for the answers of SymPy's hints and of `hint="all"`.
 
 ### New
 

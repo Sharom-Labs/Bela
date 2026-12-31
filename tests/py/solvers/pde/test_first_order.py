@@ -21,6 +21,55 @@ def test_wrong_branch_is_not_returned(equation):
     assert len(solution.rhs.atoms(AppliedUndef)) == 1
 
 
+TURN = y * U.diff(x) - x * U.diff(y) - U
+VARIABLE = "1st_linear_variable_coeff"
+
+
+def test_a_wrong_answer_of_a_named_hint_is_refused():
+    with pytest.raises(NotImplementedError, match=f"{VARIABLE}.*without a hint"):
+        s.pdsolve(TURN, hint=VARIABLE)
+
+
+@pytest.mark.parametrize("hint", ["all", "all_Integral"])
+def test_a_wrong_answer_among_all_is_an_error_entry(hint):
+    found = s.pdsolve(TURN, hint=hint)
+    assert (found["order"], found["default"]) == (1, VARIABLE)
+    assert isinstance(found[VARIABLE], NotImplementedError)
+
+
+@pytest.mark.parametrize(
+    ("hint", "equation", "form"),
+    [
+        (
+            "1st_linear_constant_coeff_homogeneous",
+            2 * U.diff(x) + 3 * U.diff(y),
+            "F(3*x - 2*y)",
+        ),
+        (
+            "1st_linear_constant_coeff",
+            U.diff(x) + U.diff(y) - x - 3 * y,
+            "x*y + y**2 + F(x - y)",
+        ),
+        ("1st_linear_constant_coeff_Integral", U.diff(x) + U.diff(y) - x - 3 * y, None),
+        (
+            VARIABLE,
+            x * U.diff(x) + y * U.diff(y) - 3 * U - x * y,
+            "x*(x**2*F(y/x) - y)",
+        ),
+    ],
+)
+def test_a_right_answer_of_a_named_hint_stays(hint, equation, form):
+    solution = s.pdsolve(equation, hint=hint)
+    everything = "all_Integral" if hint.endswith("Integral") else "all"
+    assert s.pdsolve(equation, hint=everything)[hint] == solution
+    if form is None:
+        assert solution.has(s.Integral)
+        solution = solution.doit()
+    else:
+        assert str(solution.rhs) == form
+    assert max(map(abs, residuals(equation, solution, U))) < 1e-8
+
+
 @pytest.mark.parametrize(
     "equation",
     [

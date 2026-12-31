@@ -6,7 +6,7 @@ use bela_ode::ode::deutils::preprocess;
 use bela_ode::ode::util::*;
 use bela_ode::pde::{self, PDE_ALLHINTS, PdeAllValue, PdeMatch, PdsolveOut};
 
-use crate::check::{Candidate, holds};
+use crate::check::{Candidate, Verdict, holds, verdict};
 use crate::constant::{ConstantCoefficients, solve_constant_coefficients};
 use crate::first::{Quasilinear, solve_nonlinear, solve_quasilinear};
 use crate::hints::{CHARACTERISTICS, COMPLETE_INTEGRAL, FACTORED, OWN, REDUCED, SEPARATED};
@@ -160,9 +160,13 @@ pub fn pdsolve(
     if two {
         let known = pde::classify_pde(c, &whole, Some(&function), false)?.default;
         if known.is_some() || !["all", "all_Integral", "best"].contains(&hint) {
+            let problem = Problem::new(c, &whole, &function)?;
             return Ok(match pde::pdsolve(c, eq, func, hint, solvefun)? {
-                PdsolveOut::Sol(s) => PdeAnswer::Solutions(Solutions::One(s)),
-                PdsolveOut::All(all) => PdeAnswer::All(all),
+                PdsolveOut::Sol(s) => {
+                    not_wrong(c, problem.as_ref(), hint, &s)?;
+                    PdeAnswer::Solutions(Solutions::One(s))
+                }
+                PdsolveOut::All(all) => PdeAnswer::All(only_right(c, problem.as_ref(), all)?),
             });
         }
     } else if PDE_ALLHINTS.contains(&hint) {
@@ -185,6 +189,49 @@ pub fn pdsolve(
         out.push((h, value));
     }
     Ok(PdeAnswer::All(out))
+}
+
+/// An error where the answer of SymPy's method `hint` fails in the equation.
+fn not_wrong(c: &Context, problem: Option<&Problem>, hint: &str, s: &Expr) -> Result<()> {
+    if let Some(p) = problem
+        && is_eq(s)
+        && lhs(s) == p.function
+        && verdict(c, p, &Candidate::Explicit(rhs(s)))? == Verdict::Fails
+    {
+        return not_impl(format!(
+            "pdsolve: the hint {hint} gives no right solution of {}. \
+             pdsolve without a hint may solve it.",
+            sstr(&p.equation)
+        ));
+    }
+    Ok(())
+}
+
+/// The entries for `hint='all'`, with the error in place of a wrong answer.
+/// As for a method that fails, it comes after the answers.
+fn only_right(
+    c: &Context,
+    problem: Option<&Problem>,
+    all: Vec<(String, PdeAllValue)>,
+) -> Result<Vec<(String, PdeAllValue)>> {
+    let (mut out, mut failed) = (vec![], vec![]);
+    for (hint, value) in all {
+        let wrong = match &value {
+            PdeAllValue::Sol(s) => not_wrong(c, problem, &hint, s),
+            PdeAllValue::Failed(_) => {
+                failed.push((hint, value));
+                continue;
+            }
+            _ => Ok(()),
+        };
+        match wrong {
+            Ok(()) => out.push((hint, value)),
+            Err(e @ Error::NotImplemented(_)) => failed.push((hint, PdeAllValue::Failed(e))),
+            Err(e) => return Err(e),
+        }
+    }
+    out.extend(failed);
+    Ok(out)
 }
 
 fn cannot_solve(eq: &Expr) -> Error {
