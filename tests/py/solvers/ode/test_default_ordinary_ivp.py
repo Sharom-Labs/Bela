@@ -36,9 +36,23 @@ def conditions(y, point, value, slope):
     return {y.subs(x, point): value, y.diff(x).subs(x, point): slope}
 
 
-@pytest.mark.parametrize(
-    "case", [1742, 1788, 2363, 2544, 15181, 18752, 22100, 23308, 23314]
-)
+def assert_closed_form(ode, y, point, value, slope, answer):
+    x = y.args[0]
+    assert not answer.rhs.has(sp.Order, sp.Integral)
+    assert answer.rhs.free_symbols == {x}
+    assert sp.simplify(ode.subs(y, answer.rhs).doit()) == 0
+    assert sp.simplify(answer.rhs.subs(x, point) - value) == 0
+    assert sp.simplify(answer.rhs.diff(x).subs(x, point) - slope) == 0
+
+
+@pytest.mark.parametrize("case", [1742, 1788, 2363, 2544])
+def test_default_ivp_in_closed_form(case):
+    ode, y, point, value, slope = witness(sr, case)
+    answer = sr.dsolve(ode, func=y, ics=conditions(y, point, value, slope))
+    assert_closed_form(*witness(sp, case), sp.sympify(sr.srepr(answer)))
+
+
+@pytest.mark.parametrize("case", [15181, 18752, 22100, 23308, 23314])
 def test_default_ivp_corpus(case):
     ode, y, point, value, slope = witness(sr, case)
     answer = sr.dsolve(ode, func=y, ics=conditions(y, point, value, slope))
@@ -59,15 +73,29 @@ def reviewed(m, point, **opts):
 
 
 @pytest.mark.parametrize("point, options", [(1, {"x0": 1}), (0, {"n": 1})])
-def test_options_of_a_series_with_initial_conditions(point, options):
+def test_options_of_a_series_leave_a_closed_form(point, options):
+    """The options are for the series methods only."""
     x = sp.Symbol("x")
     y = sp.Function("y")(x)
     ode = y.diff(x, 2) + x * y.diff(x) + y
     value, slope = (1, 2) if point else (2, 3)
-    jet = sp.sympify(sr.srepr(reviewed(sr, point, **options))).rhs
+    answer = sp.sympify(sr.srepr(reviewed(sr, point, **options)))
+    assert_closed_form(ode, y, point, value, slope, answer)
+
+
+@pytest.mark.parametrize("point, options", [(1, {"x0": 1}), (0, {"n": 1})])
+def test_options_of_a_series_with_initial_conditions(point, options):
+    """An equation without a closed form."""
+    x = sr.Symbol("x")
+    y = sr.Function("y")(x)
+    ode = y.diff(x, 2) - (x**2 + 2) * y
+    answer = sr.dsolve(ode, y, ics=conditions(y, point, 2, 3), **options)
+    jet = sp.sympify(sr.srepr(answer)).rhs
+    x = sp.Symbol("x")
     assert jet.getO() == sp.Order((x - point) ** 6, (x, point))
     solution = jet.removeO()
-    assert solution.subs(x, point) == value
-    assert solution.diff(x).subs(x, point) == slope
-    rest = ode.subs(y, solution).doit().subs(x, x + point).expand()
+    assert solution.subs(x, point) == 2
+    assert solution.diff(x).subs(x, point) == 3
+    rest = solution.diff(x, 2) - (x**2 + 2) * solution
+    rest = rest.subs(x, x + point).expand()
     assert all(rest.coeff(x, k) == 0 for k in range(4))

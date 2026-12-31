@@ -17,6 +17,7 @@ use crate::hash::ExprSet;
 use crate::solve::SolveFlags;
 use crate::solve::SolveOutput;
 use crate::{Error, Result};
+use bela_simplify::prelude::SimplifyFloatingContext;
 
 pub use bela_solvers::ode_contract::OdeOpts;
 
@@ -168,6 +169,14 @@ pub fn classify_ode(
     };
     for h in user_map {
         bela_core::interrupt::check_work()?;
+        // Only where nothing else matches.
+        if matches!(
+            h,
+            Hint::SecondLinearKovacic | Hint::SecondNonlinearReducible
+        ) && !out.hints.is_empty()
+        {
+            continue;
+        }
         if let Some(m) = try_match(&prob, h)? {
             if let Matched::Unsplit(normalized) = &m
                 && user_hint != "factorable"
@@ -2592,6 +2601,12 @@ fn dsolve_impl(
         {
             return Ok(DsolveOut::Sols(vec![solution]));
         }
+        if h == REDUCTION {
+            return match by_reduction(c, &eq, &func, &opts.ics)? {
+                Some(found) => Ok(DsolveOut::Sols(found)),
+                None => unsolved(&eq, REDUCTION),
+            };
+        }
         let s = require_supported_series_data(&m, &func, &opts.ics).and_then(|()| {
             helper_simplify(
                 c,
@@ -2606,6 +2621,12 @@ fn dsolve_impl(
             )
         });
         let s = match s {
+            // No solution of the simpler equations satisfies this one.
+            Ok(s) if s.is_empty() && cl.order == 2 => {
+                return Ok(DsolveOut::Sols(
+                    by_reduction(c, &eq, &func, &opts.ics)?.unwrap_or(s),
+                ));
+            }
             Ok(s) => {
                 if let HintMatch::SeriesRegular(_) = &m
                     && opts.ics.is_empty()
@@ -2633,7 +2654,28 @@ fn dsolve_impl(
                     return Ok(DsolveOut::Sols(vec![solution]));
                 }
                 bela_core::interrupt::check_work()?;
-                return power_series(c, &eq, &func, cl.order, &h, opts).ok_or(error);
+                if cl.order == 2
+                    && h != KOVACIC
+                    && let Some(found) = by_kovacic(c, &eq, &func, simplify_flag, opts)
+                {
+                    return Ok(found);
+                }
+                bela_core::interrupt::check_work()?;
+                if cl.order == 2
+                    && h != REDUCTION
+                    && let Some(found) = by_reduction(c, &eq, &func, &opts.ics)?
+                {
+                    return Ok(DsolveOut::Sols(found));
+                }
+                bela_core::interrupt::check_work()?;
+                if let Some(found) = power_series(c, &eq, &func, cl.order, &h, opts) {
+                    return Ok(found);
+                }
+                return match error {
+                    // Of a method that met a form it doesn't expect.
+                    Error::Attribute(_) | Error::Type(_) => unsolved(&eq, &h),
+                    error => Err(error),
+                };
             }
         };
         if cl.order == 1
@@ -2748,6 +2790,12 @@ fn dsolve_impl(
             anchored_liouville(c, &original, &func, g, h, y, &opts.ics, held_liouville)?
     {
         return Ok(DsolveOut::Sols(vec![result]));
+    }
+    if hint == REDUCTION {
+        return match by_reduction(c, &cl.eq, &func, &opts.ics)? {
+            Some(found) => Ok(DsolveOut::Sols(found)),
+            None => unsolved(&cl.eq, REDUCTION),
+        };
     }
     require_supported_series_data(&m, &func, &opts.ics)?;
     let s = helper_simplify(
@@ -3552,6 +3600,79 @@ fn jet_data_at_centre(func: &Expr, point: &Expr, terms: usize, ics: &[(Expr, Exp
     })
 }
 
+const KOVACIC: &str = "2nd_linear_kovacic";
+
+/// The solution by Kovacic's algorithm of a linear equation that the method
+/// of the default hint matches but doesn't solve.
+fn by_kovacic(
+    c: &Context,
+    eq: &Expr,
+    func: &Expr,
+    simplify_flag: bool,
+    opts: &OdeOpts,
+) -> Option<DsolveOut> {
+    let opts = OdeOpts {
+        hint: KOVACIC.into(),
+        ..opts.clone()
+    };
+    let floats = !atoms_where(eq, is_float_lit).is_empty();
+    let solve = || -> Result<DsolveOut> {
+        if !floats {
+            return dsolve(c, eq, Some(func), simplify_flag, &opts);
+        }
+        let exact = super::util::exact_floats(c, eq)?;
+        let mut found = dsolve(c, &exact, Some(func), simplify_flag, &opts)?;
+        if let DsolveOut::Sols(found) = &mut found {
+            for s in found {
+                *s = super::util::eq(c, &lhs(s), &c.nfloat(&rhs(s), 15)?)?;
+            }
+        }
+        Ok(found)
+    };
+    let found = solve();
+    let failed = crate::build::take_pending_error().is_some();
+    found.ok().filter(|_| !failed)
+}
+
+use super::reduction::HINT as REDUCTION;
+
+/// The solutions of a nonlinear equation of the second order by one of the
+/// first.
+fn by_reduction(c: &Context, eq: &Expr, func: &Expr, ics: &[(Expr, Expr)]) -> Result<Option<Sols>> {
+    let k = super::problem::numbered_symbols(
+        c,
+        "C",
+        1,
+        &super::problem::constant_exclusions(c, std::slice::from_ref(eq)),
+        2,
+    );
+    let start = ordinary_ivp_data(c, func, ics)?;
+    let known = start.is_some();
+    let start = start.map(|(x, [y, p])| super::reduction::Start { x, y, p });
+    let found = super::reduction::solve(c, eq, func, &k, start);
+    let failed = crate::build::take_pending_error().is_some();
+    bela_core::interrupt::check_work()?;
+    let mut found = found.ok().filter(|_| !failed).unwrap_or_default();
+    if ics.is_empty() || (known && !found.is_empty()) {
+        return Ok((!found.is_empty()).then_some(found));
+    }
+    if known {
+        // The general solution, and its constants after.
+        found = super::reduction::solve(c, eq, func, &k, None).unwrap_or_default();
+        let _ = crate::build::take_pending_error();
+        bela_core::interrupt::check_work()?;
+    }
+    let mut out = vec![];
+    for s in found {
+        let constants: Vec<Expr> = k.iter().filter(|k| has(&s, k)).cloned().collect();
+        if let Ok(s) = with_ics(c, eq, func, &s, &constants, ics) {
+            out.push(s);
+        }
+        let _ = crate::build::take_pending_error();
+    }
+    Ok((!out.is_empty()).then_some(out))
+}
+
 /// The power series of a first-order equation that the method `failed` leaves
 /// unsolved, if the equation is regular at the centre.
 fn power_series(
@@ -3595,6 +3716,13 @@ fn power_series(
     regular.then_some(DsolveOut::Sols(found))
 }
 
+fn unsolved<T>(eq: &Expr, hint: &str) -> Result<T> {
+    not_impl(format!(
+        "no solution of {} was found by the method {hint}",
+        sstr(eq)
+    ))
+}
+
 /// `_helper_simplify(eq, hint, match, simplify, ics)`. An empty list would say
 /// that the equation has no solution, which no method here proves: finding
 /// none is an error. The exception is an equation whose algebraic solutions all
@@ -3626,10 +3754,7 @@ pub fn helper_simplify(
         return Ok(found);
     }
     if found.is_empty() {
-        return not_impl(format!(
-            "no solution of {} was found by the method {hint}",
-            sstr(eq)
-        ));
+        return unsolved(eq, hint);
     }
     Ok(found)
 }

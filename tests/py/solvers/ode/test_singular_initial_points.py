@@ -5,6 +5,7 @@ import pytest
 from sympy_bela.sympy import (
     Eq,
     Function,
+    Order,
     S,
     besselj,
     dsolve,
@@ -35,7 +36,8 @@ def test_nonlinear_equation_of_second_order():
 
 
 def test_series_has_both_solutions():
-    solution = dsolve(x * d2f + (1 - x) * df + 2 * f(x), f(x)).rhs
+    solution = dsolve(3 * x * d2f + 3 * (1 - x) * df + f(x), f(x)).rhs
+    assert solution.has(Order)
     assert solution.has(C1) and solution.has(C2) and solution.has(log)
 
 

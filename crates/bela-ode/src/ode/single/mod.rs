@@ -85,6 +85,13 @@ pub enum Matched {
     },
     Hypergeometric(super::hypergeometric::Match2F1),
     Lie(super::lie_group::LieMatch),
+    /// Two independent solutions and a particular one.
+    Kovacic {
+        values: [Expr; 2],
+        particular: Option<Expr>,
+    },
+    /// A nonlinear equation of the second order that a group reduces.
+    Reduction,
 }
 
 /// `solver.matches()`.
@@ -124,6 +131,8 @@ pub fn try_match(p: &OdeProblem, hint: Hint) -> Result<Option<Matched>> {
         SecondLinearAiry => second_order::airy_match(p),
         SecondHypergeometric => super::hypergeometric::hypergeometric_match(p),
         LieGroup => super::lie_group::lie_group_match(p),
+        SecondLinearKovacic => super::kovacic::kovacic_match(p),
+        SecondNonlinearReducible => super::reduction::reduction_match(p),
     }
 }
 
@@ -174,6 +183,8 @@ pub(super) fn general_solution_for_hint(
         SecondLinearAiry => second_order::airy_solution(p, m),
         SecondHypergeometric => super::hypergeometric::hypergeometric_solution(p, m),
         LieGroup => super::lie_group::lie_group_solution(p, m),
+        SecondLinearKovacic => super::kovacic::kovacic_solution(p, m),
+        SecondNonlinearReducible => super::reduction::reduction_solution(p),
     }
 }
 

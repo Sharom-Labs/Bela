@@ -110,7 +110,7 @@ def test_frobenius_analytic_jet_respects_same_center_value():
     x = sr.Symbol("x")
     y = sr.Function("y")(x)
     ode = x * y.diff(x, 2) - (4 * x + 1) * y.diff(x) + (4 * x + 2) * y
-    result = sr.dsolve(ode, y, ics={y.subs(x, 0): 0})
+    result = sr.dsolve(ode, y, hint="2nd_power_series_regular", ics={y.subs(x, 0): 0})
     ode_ref, result_ref, y_ref = (
         sp.sympify(sr.srepr(expr)) for expr in (ode, result, y)
     )
@@ -259,9 +259,7 @@ def test_corpus_ordinary_homogeneous_jet_recurrence(row):
 
     f, ode = expressions(sp)
     depth = {9381: 8, 9399: 8, 9508: 8, 9510: 8, 16863: 5}.get(row, 6)
-    options = (
-        {} if row in (267, 12348) else {"hint": "2nd_power_series_ordinary", "n": depth}
-    )
+    options = {"hint": "2nd_power_series_ordinary", "n": depth}
     y, sr_ode = expressions(sr)
     sol = sp.sympify(sr.srepr(sr.dsolve(sr_ode, y, **options)))
     assert sol.rhs.getO().getn() == depth
@@ -316,7 +314,8 @@ def test_default_ordinary_jet_does_not_collapse_to_vacuous_order():
 
     x, y, ode = problem(sp)
     _, ys, os = problem(sr)
-    rhs = sp.sympify(sr.srepr(sr.dsolve(os, func=ys, ics={}))).rhs
+    answer = sr.dsolve(os, func=ys, hint="2nd_power_series_ordinary", ics={})
+    rhs = sp.sympify(sr.srepr(answer)).rhs
     assert rhs.getO() == sp.Order(x**6, x)
     poly = rhs.removeO()
     assert len(poly.free_symbols - {x}) == 2

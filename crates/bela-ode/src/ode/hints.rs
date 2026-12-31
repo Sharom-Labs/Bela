@@ -35,6 +35,8 @@ pub const ALLHINTS: &[&str] = &[
     "2nd_hypergeometric",
     "2nd_hypergeometric_Integral",
     "nth_order_reducible",
+    "2nd_linear_kovacic",
+    "2nd_nonlinear_reducible",
     "2nd_power_series_ordinary",
     "2nd_power_series_regular",
     "nth_algebraic_Integral",
@@ -85,6 +87,8 @@ pub enum Hint {
     SecondNonlinearAutonomousConserved,
     NthAlgebraic,
     LieGroup,
+    SecondLinearKovacic,
+    SecondNonlinearReducible,
 }
 
 use Hint::*;
@@ -119,6 +123,8 @@ pub const SOLVER_MAP: &[Hint] = &[
     SecondNonlinearAutonomousConserved,
     NthAlgebraic,
     LieGroup,
+    SecondLinearKovacic,
+    SecondNonlinearReducible,
 ];
 
 impl Hint {
@@ -160,6 +166,8 @@ impl Hint {
             SecondNonlinearAutonomousConserved => "2nd_nonlinear_autonomous_conserved",
             NthAlgebraic => "nth_algebraic",
             LieGroup => "lie_group",
+            SecondLinearKovacic => "2nd_linear_kovacic",
+            SecondNonlinearReducible => "2nd_nonlinear_reducible",
         }
     }
 
@@ -202,6 +210,8 @@ impl Hint {
             SecondNonlinearAutonomousConserved => "SecondNonlinearAutonomousConserved",
             NthAlgebraic => "NthAlgebraic",
             LieGroup => "LieGroup",
+            SecondLinearKovacic => "SecondLinearKovacic",
+            SecondNonlinearReducible => "SecondNonlinearReducible",
         }
     }
 
@@ -250,9 +260,11 @@ impl Hint {
             | HomogeneousCoeffSubsIndepDivDep
             | HomogeneousCoeffBest
             | LinearCoefficients => Some(&[1]),
-            SecondNonlinearAutonomousConserved | Liouville | SecondLinearBesselTransform => {
-                Some(&[2])
-            }
+            SecondNonlinearAutonomousConserved
+            | Liouville
+            | SecondLinearBesselTransform
+            | SecondLinearKovacic
+            | SecondNonlinearReducible => Some(&[2]),
             _ => None,
         }
     }

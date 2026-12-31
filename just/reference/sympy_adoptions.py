@@ -1589,6 +1589,13 @@ TEST_EDITS = {
                 "C1*(x**4/24 - x**2/2 + 1)/sqrt(x)",
                 "C1*(-x**6/720 + x**4/24 - x**2/2 + 1)/sqrt(x)",
             ),
+            # ode-closed-forms-instead-of-series.md
+            (
+                "            C2*x**2*(-x**3/60 + x**2/20 + x/2 + 1) + O(x**6))\n"
+                + "    assert dsolve(eq) == sol",
+                "            C2*x**2*(-x**3/60 + x**2/20 + x/2 + 1) + O(x**6))\n"
+                + "    assert dsolve(eq, hint='2nd_power_series_regular') == sol",
+            ),
         ],
         "test_classify_ode": [
             (
@@ -1668,7 +1675,21 @@ TEST_EDITS = {
             ),
             (
                 "assert classify_ode(eq) == ('factorable', '2nd_power_series_ordinary',)",
-                "assert classify_ode(eq) == ('2nd_power_series_ordinary',)",
+                "assert classify_ode(eq) == ('2nd_linear_kovacic', '2nd_power_series_ordinary',)",
+            ),
+            # ode-series-omit-required-coefficients.md: ordinary series
+            # at a point other than zero.
+            (
+                "sol = Eq(f(x), C2*((x + 2)**4/6 + (x + 2)**3/6 - (x + 2)**2 + 1)\n"
+                + "        + C1*(x + (x + 2)**4/12 - (x + 2)**3/3 + S(2))\n"
+                + "        + O(x**6))\n"
+                + "    assert dsolve(eq, hint='2nd_power_series_ordinary', x0=-2) == sol",
+                "t = x + 2\n"
+                + "    sol = Eq(f(x), C1*(1 - t**2 + t**3/6 + t**4/6 - t**5/15)\n"
+                + "        + C2*(t - t**3/3 + t**4/12 + t**5/30) + O(t**6, (x, -2)))\n"
+                + "    found = dsolve(eq, hint='2nd_power_series_ordinary', x0=-2)\n"
+                + "    assert [found.rhs.getO(), found.rhs.removeO().expand()] == [\n"
+                + "        sol.rhs.getO(), sol.rhs.removeO().expand()]",
             ),
             # ode-series-omit-required-coefficients.md: ordinary series
             # at a point other than zero.
@@ -1690,7 +1711,7 @@ TEST_EDITS = {
                 "sol = Eq(f(x), C2*(x**4/8 - x**2/2 + 1) + C1*x*(-x**2/3 + 1) + O(x**6))\n"
                 + "    assert dsolve(eq) == sol",
                 "sol = Eq(f(x), C1*(1 - x**2/2 + x**4/8) + C2*(x - x**3/3 + x**5/15) + O(x**6))\n"
-                + "    assert dsolve(eq).expand() == sol.expand()",
+                + "    assert dsolve(eq, hint='2nd_power_series_ordinary').expand() == sol.expand()",
             ),
             (
                 "sol = Eq(f(x), C2*(-x**4/24 + x**3/6 + 1)\n"

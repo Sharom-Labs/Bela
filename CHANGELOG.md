@@ -8,6 +8,19 @@ that you already have is affected.
 
 ### New
 
+- **`dsolve`** decides for linear equations of the second order with rational
+  coefficients whether they have solutions in closed form, by Kovacic's algorithm,
+  and gives them: for `y'' - 2*x*y' + 8*y = 0`, where it had a power series only,
+  and for many equations that it refused. The same goes for Riccati equations
+  through their linear equation. It needs no option. The method has the hint
+  `2nd_linear_kovacic`, and the series are still there with
+  `hint="2nd_power_series_ordinary"` and `hint="2nd_power_series_regular"`.
+- **`dsolve`** solves many nonlinear equations of the second order that it refused:
+  those without `x`, those homogeneous in `y`, those that keep their form when `x` and
+  `y` change their scales, and those that are the derivative of an equation of the
+  first order. Examples are `y*y'' = y'**2 + 1` and `y'' + 2*y*y' = 0` with
+  `y(0) = 0` and `y'(0) = 1`, which gives `tanh(x)`. It needs no option. The method
+  has the hint `2nd_nonlinear_reducible`.
 - `integrate` writes trigonometric and hyperbolic functions as exponentials where
   its other rules have no answer, and gives the result in real form. It solves
   products such as `csc(x + a)*sec(x + b)` and `coth(x)*csch(x + a)`, and
@@ -31,9 +44,16 @@ that you already have is affected.
   work ends before the terms fill the memory.
 - Arithmetic of rational functions with `I` failed for some fractions such as `I/4`,
   which left integrals unevaluated.
+- `dsolve` failed with `TypeError` or `AttributeError` for some nonlinear equations of
+  the second order without `y`, such as `(x**2 + 1)*y'' + y'**2 + 1 = x`. It raises
+  `NotImplementedError` now when it finds no solution.
 
 ### Faster
 
+- `dsolve` gives up much earlier on first-order equations without a symmetry that
+  the method `lie_group` can find: one took 23 seconds, and 0.2 now. For some
+  Riccati equations with parameters it had solved the same equation inside of
+  itself, up to 100 times.
 - `integrate` leaves the integration rules when a question that they ask takes too
   long to decide, and goes on with the other methods. Some integrals of nested
   exponentials took more than 5 seconds for that reason.
@@ -65,16 +85,10 @@ These are in every version from 0.1.0 to 0.1.4.
   - Power series, the answer for some linear equations of the second order, had wrong
     coefficients where the equation has parameters: `b*c*x**2/4` in place of
     `b*c*x**3/6` for `y'' = (a*x**2 + b*c*x)*y`. The answer could also be an empty
-    `O(1)`. Series with more than 12 terms were wrong without parameters too,
-    and so were those at a point `x0` other than zero, and some with coefficients
-    such as `exp(x)`, for instance `y'' = exp(x)*y` with `n=3`. The remainder at `x0` is now written
-    `O((x - x0)**n, (x, x0))`, and initial conditions at `x0` are met.
+    `O(1)`. Series with more than 12 terms were wrong without parameters too.
   - Some equations had false solutions beside the right ones, such as three of the
     four with `LambertW` for `(2*y - x)*y'/y**2 + (x*y + 1)/y = 0`. Bela now
     puts the solutions into the equation and leaves out those that prove false.
-  - The hint `2nd_power_series_regular` ignored initial conditions that the series
-    can't meet, such as those at another point, and gave a general solution. It
-    refuses them now; without a hint, `dsolve` tries its other methods.
 
 ### New
 
@@ -105,10 +119,6 @@ These are in every version from 0.1.0 to 0.1.4.
   the second order, such as `x**2*(4 - 2*x)*y'' - x*(4 - x)*y' + (3 - x)*y = 0`.
 - `dsolve` refused initial conditions that leave two values for a constant, when
   both give the same solution.
-- `integrate` could end the whole Python process with a stack overflow, when Ctrl-C or
-  a limit on the work came in one step of the Risch algorithm. This is an old fault.
-- `dsolve` failed with `TypeError` for some equations with floating-point numbers,
-  such as `x**2*y'' + 2*x**2*y' + (x - 0.75)*y = 0`.
 - Ctrl-C ends a long call within about a second in many places that didn't react
   to it, some for minutes: `fu`, `trigsimp`, `simplify`, `det`, `inv`,
   `resultant`, `gcd`, `collect`, and `expand` of a high power, and

@@ -19,7 +19,7 @@ use crate::{Error, Result};
 pub fn handle_integral(c: &Context, expr: &Expr, hint: &str) -> Result<Expr> {
     if matches!(
         hint,
-        "nth_linear_constant_coeff_homogeneous" | "2nd_linear_airy"
+        "nth_linear_constant_coeff_homogeneous" | "2nd_linear_airy" | "2nd_linear_kovacic"
     ) || hint.ends_with("_Integral")
     {
         Ok(expr.clone())

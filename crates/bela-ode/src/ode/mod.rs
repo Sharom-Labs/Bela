@@ -18,9 +18,11 @@ pub mod hypergeometric;
 pub mod impulse_native;
 #[doc(hidden)]
 pub mod initial_data;
+mod kovacic;
 mod lagrange;
 pub mod lie_group;
 pub mod nonhomogeneous;
+mod reduction;
 pub mod problem;
 mod residual;
 pub mod riccati;
