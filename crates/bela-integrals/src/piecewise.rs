@@ -730,13 +730,16 @@ impl PiecewiseContextInternal for crate::Context {
     }
 }
 
+/// The two ends, the expression, and the number of its pair.
+type Interval = (Expr, Expr, Expr, usize);
+
 /// The intervals of the `pairs`, or None if they can't be found. A bound with a
 /// parameter, like `asin(p)`, may be one that can't be put in order.
 fn intervals_of(
     c: &crate::Context,
     pairs: &[(Expr, Expr)],
     x: &Expr,
-) -> Result<Option<Vec<(Expr, Expr, Expr, usize)>>> {
+) -> Result<Option<Vec<Interval>>> {
     match c.piecewise_intervals(pairs, x, false) {
         Err(Error::Type(_) | Error::RelationalTruth(_)) => {
             let _ = crate::build::take_pending_error();

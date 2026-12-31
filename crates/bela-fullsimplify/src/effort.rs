@@ -329,7 +329,7 @@ fn steps(c: &Context, e: &Expr) -> Vec<Apply> {
     step(|c, e| Ok(c.powsimp(e, true, Combine::All, false)));
     step(|c, e| c.expand(e));
     if !bela_core::assume::commutes(e) {
-        step(|c, e| bela_core::ext::simplify::factor_nc(c, e));
+        step(bela_core::ext::simplify::factor_nc);
         return steps;
     }
     let exact = nodes

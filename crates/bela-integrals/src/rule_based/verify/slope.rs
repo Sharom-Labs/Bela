@@ -86,24 +86,6 @@ fn of_product(c: &Context, factors: &[Expr], x: &Expr) -> crate::Result<Expr> {
     ]))
 }
 
-#[cfg(test)]
-mod tests {
-    use super::slope;
-
-    /// No value of the elliptic integral is needed where its factor is constant.
-    #[test]
-    fn a_factor_with_derivative_zero() {
-        let c = crate::expr::Context::new();
-        crate::test_support::install_subsystems();
-        let parse = |s: &str| bela_parsing::sympy::parse_expr(&c, s).unwrap();
-        let constant = "sqrt(k + p*x**2)/(sqrt(a*(k + p*x**2)/(k*(a + x**2)))*sqrt(a + x**2))";
-        let e = parse(&format!("{constant}*elliptic_f(atan(x), m) + sqrt(x)*x"));
-        let found = slope(&c, &e, &parse("x")).unwrap();
-        assert!(!found.to_string().contains("elliptic_f"), "{found}");
-        assert!(found.to_string().contains("3*sqrt(x)/2"), "{found}");
-    }
-}
-
 /// The derivative of `e`. That of a sum over the roots of a polynomial stays
 /// one: without them it takes long to find for a high degree, and it is only
 /// needed at some points.
@@ -146,4 +128,22 @@ pub(super) fn derivative(c: &Context, e: &Expr, x: &Expr) -> crate::Result<Expr>
         terms.push(c.mul_(vec![crate::diff::diff(&around, &placeholder)?, slope]));
     }
     Ok(c.xreplace_one(&c.add_(terms), &back))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::slope;
+
+    /// No value of the elliptic integral is needed where its factor is constant.
+    #[test]
+    fn a_factor_with_derivative_zero() {
+        let c = crate::expr::Context::new();
+        crate::test_support::install_subsystems();
+        let parse = |s: &str| bela_parsing::sympy::parse_expr(&c, s).unwrap();
+        let constant = "sqrt(k + p*x**2)/(sqrt(a*(k + p*x**2)/(k*(a + x**2)))*sqrt(a + x**2))";
+        let e = parse(&format!("{constant}*elliptic_f(atan(x), m) + sqrt(x)*x"));
+        let found = slope(&c, &e, &parse("x")).unwrap();
+        assert!(!found.to_string().contains("elliptic_f"), "{found}");
+        assert!(found.to_string().contains("3*sqrt(x)/2"), "{found}");
+    }
 }
