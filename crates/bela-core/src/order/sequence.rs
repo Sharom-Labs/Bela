@@ -186,7 +186,11 @@ pub fn ordered(seq: &mut [Expr]) {
             .into_iter()
             .map(|(n, e)| (n, keys.key(&e), e))
             .collect();
-        keyed.sort_by(|a, b| a.0.total_cmp(&b.0).then_with(|| a.1.cmp(&b.1)));
+        keyed.sort_by(|a, b| {
+            a.0.partial_cmp(&b.0)
+                .unwrap_or(Ordering::Equal)
+                .then_with(|| a.1.cmp(&b.1))
+        });
         for (slot, (_, _, e)) in seq.iter_mut().zip(keyed) {
             *slot = e;
         }
