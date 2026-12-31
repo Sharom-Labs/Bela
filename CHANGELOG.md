@@ -52,6 +52,10 @@ that you already have is affected.
 
 ### Faster
 
+- `dsolve` gives up much earlier on first-order equations without a symmetry that
+  the method `lie_group` can find: one took 23 seconds, and 0.2 now. For some
+  Riccati equations with parameters it had solved the same equation inside of
+  itself, up to 100 times.
 - `integrate` gives up earlier on some functions with decimal numbers: one took
   45 seconds, and 0.6 with fractions in their place.
 - **`trigsimp`** and the functions that use its rules remember what a rule made

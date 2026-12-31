@@ -85,6 +85,14 @@ pub(super) fn bivariate(c: &Context, d: &LieData) -> Result<Option<Vec<Inf>>> {
             neg(c, &m2(c, &deta, hy)),
         ],
     );
+    // The same with the factors of dxi and deta, and of their derivatives.
+    let condition = vec![
+        [neg(c, hx), neg(c, h), neg(c, &powi(c, h, 2))],
+        [neg(c, hy), c.one(), h.clone()],
+    ];
+    if refute::only_zero_solves(c, &condition, deg, x, y) {
+        return Ok(None);
+    }
     let mut xieq = symbol(c, "xi0");
     let mut etaeq = symbol(c, "eta0");
     for i in 0..=deg {
@@ -112,6 +120,9 @@ pub(super) fn bivariate(c: &Context, d: &LieData) -> Result<Option<Vec<Inf>>> {
             }
             xieq = a2(c, &xieq, &add(c, xs));
             etaeq = a2(c, &etaeq, &add(c, es));
+        }
+        if i < deg && refute::only_zero_solves(c, &condition, i, x, y) {
+            continue;
         }
         let substituted = doit(
             c,
@@ -175,6 +186,10 @@ pub(super) fn chi(c: &Context, d: &LieData) -> Result<Option<Vec<Inf>>> {
             neg(c, &m2(c, hy, &chif)),
         ],
     );
+    let condition = vec![[neg(c, hy), c.one(), h.clone()]];
+    if refute::only_zero_solves(c, &condition, deg, x, y) {
+        return Ok(None);
+    }
     let mut chieq = symbol(c, "chi");
     for i in 1..=deg {
         let mut xs = vec![];
@@ -191,6 +206,9 @@ pub(super) fn chi(c: &Context, d: &LieData) -> Result<Option<Vec<Inf>>> {
             ));
         }
         chieq = a2(c, &chieq, &add(c, xs));
+        if i < deg && refute::only_zero_solves(c, &condition, i, x, y) {
+            continue;
+        }
         let sub_ = doit(c, &subs_dict(c, &cpde, &[(chif.clone(), chieq.clone())])?)?;
         let (cnum, _) = numer_denom(c, &cancel(c, &sub_)?);
         let cnum = expand(c, &cnum)?;

@@ -1305,6 +1305,7 @@ dependencies = [
  "bela-assumptions",
  "bela-concrete",
  "bela-core",
+ "bela-evalf",
  "bela-logic",
  "bela-matrix",
  "bela-par",

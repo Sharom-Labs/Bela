@@ -225,7 +225,10 @@ fn try_heuristic(
     for (xi0, eta0) in &inf {
         let xiinf = subs(c, xi0, func, y)?;
         let etainf = subs(c, eta0, func, y)?;
-        if simplify(c, &div(c, &etainf, &xiinf))? == *h {
+        let slope = simplify(c, &div(c, &etainf, &xiinf))?;
+        if slope == *h || simplify(c, &sub(c, &slope, h))?.is_zero() {
+            // Moves every solution along itself: its invariants would be the
+            // solutions of the same equation.
             continue;
         }
         let rpde = a2(
@@ -520,6 +523,7 @@ mod abaco2;
 mod function_sum;
 mod linear;
 mod polynomial;
+mod refute;
 
 use abaco1::abaco1_product;
 use abaco1::abaco1_simple;

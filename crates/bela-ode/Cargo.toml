@@ -31,5 +31,6 @@ bela-logic.workspace = true
 bela-concrete.workspace = true
 bela-special.workspace = true
 bela-assumptions.workspace = true
+bela-evalf.workspace = true
 bela-stats.workspace = true
 bela-vector.workspace = true

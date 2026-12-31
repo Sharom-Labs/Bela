@@ -2,20 +2,54 @@ use super::*;
 #[allow(unused_imports)]
 use crate::prelude::*;
 
+/// Whether `g_y/g_yy` depends on `x` or `y`, and the quotient of its
+/// derivatives on `y`: then `g` has no symmetry of the form that
+/// [`abaco2_similar`] looks for.
+fn has_no_similar(c: &Context, g: &Expr, x: &Expr, y: &Expr) -> Result<bool> {
+    let first = diff(c, g, y)?;
+    let second = diff(c, &first, y)?;
+    // The derivatives of the factor, times the square of the second one.
+    let along = |v: &Expr| -> Result<Expr> {
+        let change = m2(c, &first, &diff(c, &second, v)?);
+        Ok(sub(c, &m2(c, &diff(c, &first, v)?, &second), &change))
+    };
+    let (by_x, by_y) = (along(x)?, along(y)?);
+    Ok(refute::is_not_zero(c, &by_y, x, y) && refute::quotient_depends_on(c, &by_x, &by_y, x, y)?)
+}
+
 pub(super) fn abaco2_similar(c: &Context, d: &LieData) -> Result<Option<Vec<Inf>>> {
-    let (x, y, h, hx, hy, hinv, func) = (&d.x, &d.y, &d.h, &d.hx, &d.hy, &d.hinv, &d.func);
+    if !has_no_similar(c, &d.h, &d.x, &d.y)?
+        && let Some(found) = similar_in_y(c, d)?
+    {
+        return Ok(Some(found));
+    }
+    if has_no_similar(c, &d.hinv, &d.x, &d.y)? {
+        return Ok(None);
+    }
+    similar_in_x(c, d)
+}
+
+/// `A + B*exp(y/C)` with functions of `x`.
+fn exponential_in(
+    c: &Context,
+    target: &Expr,
+    x: &Expr,
+    y: &Expr,
+) -> Result<Option<(Expr, Expr, Expr)>> {
+    let a = wild(c, "A", std::slice::from_ref(y))?;
+    let b = wild(c, "B", std::slice::from_ref(y))?;
+    let cw = wild(c, "C", &[x.clone(), y.clone()])?;
+    let pat = a2(c, &a, &m2(c, &b, &exp(c, &div(c, y, &cw))?));
+    Ok(mtch(c, target, &pat)?.map(|m| (get0(c, &m, &a), get0(c, &m, &b), get0(c, &m, &cw))))
+}
+
+fn similar_in_y(c: &Context, d: &LieData) -> Result<Option<Vec<Inf>>> {
+    let (x, y, h, hx, hy) = (&d.x, &d.y, &d.h, &d.hx, &d.hy);
     let factor = cancel(c, &div(c, &diff(c, h, y)?, &diffn(c, h, y, 2)?))?;
     let factorx = diff(c, &factor, x)?;
     let factory = diff(c, &factor, y)?;
-    let exp_match = |target: &Expr| -> Result<Option<(Expr, Expr, Expr)>> {
-        let a = wild(c, "A", std::slice::from_ref(y))?;
-        let b = wild(c, "B", std::slice::from_ref(y))?;
-        let cw = wild(c, "C", &[x.clone(), y.clone()])?;
-        let pat = a2(c, &a, &m2(c, &b, &exp(c, &div(c, y, &cw))?));
-        Ok(mtch(c, target, &pat)?.map(|m| (get0(c, &m, &a), get0(c, &m, &b), get0(c, &m, &cw))))
-    };
     if !has(&factor, x) && !has(&factor, y) {
-        if let Some((ma, mb, mc)) = exp_match(h)? {
+        if let Some((ma, mb, mc)) = exponential_in(c, h, x, y)? {
             if !mb.is_zero() && !mc.is_zero() {
                 if let Some(i) = try_integrate(c, &div(c, &ma, &mc), x)? {
                     let tau = div(c, &exp(c, &neg(c, &i))?, &mb);
@@ -44,11 +78,16 @@ pub(super) fn abaco2_similar(c: &Context, d: &LieData) -> Result<Option<Vec<Inf>
             }
         }
     }
+    Ok(None)
+}
+
+fn similar_in_x(c: &Context, d: &LieData) -> Result<Option<Vec<Inf>>> {
+    let (x, y, hinv, func) = (&d.x, &d.y, &d.hinv, &d.func);
     let factor = cancel(c, &div(c, &diff(c, hinv, y)?, &diffn(c, hinv, y, 2)?))?;
     let factorx = diff(c, &factor, x)?;
     let factory = diff(c, &factor, y)?;
     if !has(&factor, x) && !has(&factor, y) {
-        if let Some((ma, mb, mc)) = exp_match(hinv)? {
+        if let Some((ma, mb, mc)) = exponential_in(c, hinv, x, y)? {
             if !mb.is_zero() && !mc.is_zero() {
                 if let Some(i) = try_integrate(c, &div(c, &ma, &mc), x)? {
                     let tau = div(c, &exp(c, &neg(c, &i))?, &mb);
@@ -184,26 +223,56 @@ pub(super) fn abaco2_unique_general(c: &Context, d: &LieData) -> Result<Option<V
     let ayy = diff(c, &ay, y)?;
     let two = int(c, 2);
     let three = int(c, 3);
-    let dd = sub(
+    let mixed = add(
+        c,
+        vec![
+            m2(c, &two, &axy),
+            m2(c, hx, &ay),
+            neg(c, &m2(c, &ax, hy)),
+            m2(c, &a2(c, &m2(c, hx, hy), &m2(c, &two, &a)), &a),
+        ],
+    );
+    let product = mul(c, vec![three.clone(), ax.clone(), ay.clone()]);
+    // Both cases need a condition on the second derivatives in x and in y.
+    let of_x = sub(
         c,
         &m2(
             c,
-            &simplify(
+            &sub(
                 c,
-                &add(
-                    c,
-                    vec![
-                        m2(c, &two, &axy),
-                        m2(c, hx, &ay),
-                        neg(c, &m2(c, &ax, hy)),
-                        m2(c, &a2(c, &m2(c, hx, hy), &m2(c, &two, &a)), &a),
-                    ],
-                ),
-            )?,
+                &m2(c, &two, &axx),
+                &m2(c, &a2(c, &powi(c, hx, 2), &m2(c, &two, &cc)), &a),
+            ),
             &a,
         ),
-        &mul(c, vec![three.clone(), ax.clone(), ay.clone()]),
+        &m2(c, &three, &powi(c, &ax, 2)),
     );
+    let of_y = sub(
+        c,
+        &m2(
+            c,
+            &a2(
+                c,
+                &m2(c, &two, &ayy),
+                &m2(c, &sub(c, &m2(c, &two, &b), &powi(c, hy, 2)), &a),
+            ),
+            &a,
+        ),
+        &m2(c, &three, &powi(c, &ay, 2)),
+    );
+    let plain = sub(c, &m2(c, &mixed, &a), &product);
+    let condition = add(
+        c,
+        vec![
+            mul(c, vec![int(c, 4), powi(c, &a, 3), plain.clone()]),
+            neg(c, &powi(c, &plain, 2)),
+            m2(c, &of_y, &of_x),
+        ],
+    );
+    if refute::is_not_zero(c, &plain, x, y) && refute::is_not_zero(c, &condition, x, y) {
+        return Ok(None);
+    }
+    let dd = sub(c, &m2(c, &simplify(c, &mixed)?, &a), &product);
     if dd.is_zero() {
         let e1 = simplify(
             c,
