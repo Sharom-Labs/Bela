@@ -6,7 +6,7 @@ use bela_polytools::prelude::PolymatrixContext as _;
 #[allow(unused_imports)]
 use bela_polytools::prelude::*;
 
-use crate::error::Result;
+use crate::error::{Error, Result};
 use crate::expr::{Context, Expr};
 use bela_polytools::poly::Poly;
 use bela_polytools::polymatrix::PolyMatrix;
@@ -99,6 +99,10 @@ pub fn constant_system(
     let ts = de.t_list.clone();
     let (cols, rows) = (a.cols, a.rows);
     let dd = |x: &PolyOrExpr, de: &mut DiffExt| -> RResult<Expr> {
+        // One derivative can take long, and there is one for each entry.
+        if bela_par::work::stop_now() {
+            return Err(Error::NotImplemented("constant_system: work limit reached".into()).into());
+        }
         Ok(derivation_basic(c, x, de, false)?)
     };
     for j in 0..cols {
