@@ -62,6 +62,27 @@ x**3 + 2*x
 0
 ```
 
+## Find the shortest form
+
+`simplify` is fast, and good enough most of the time. When you want the shortest
+form that Bela can find, and can wait a little longer, ask for the maximum effort:
+
+```python
+import sympy_bela.sympy as sympy
+
+x = sympy.symbols("x")
+f = (2*x + 3)/(x**2 + 3*x + 2)
+print(sympy.simplify(f))
+print(sympy.simplify(f, bela={"effort": "max"}))
+```
+
+```text
+(2*x + 3)/((x + 1)*(x + 2))
+1/(x + 2) + 1/(x + 1)
+```
+
+The result is never longer than that of plain `simplify`.
+
 ## Integrate several expressions
 
 Use `integrate_many` when the integrals are independent.

@@ -89,9 +89,31 @@ functions that simplify inside, such as `solve` and `integrate`, are unchanged.
 ## What bela adds without changing SymPy behavior
 
 Extra options on SymPy operations use `bela=`. For example,
-`simplify(expr, bela={"full_simplify": True})` enables a broader search, and
+`simplify(expr, bela={"effort": "max"})` looks for the shortest form with every
+method there is, and
 `solve(expr, x, bela={"conditions": True})` attaches the input's definedness
 premises to the ordinary result. Calls without `bela=` do not opt in.
+
+With `{"effort": "max"}`, `simplify` applies every simplifying function to the
+expression, to its parts, and to each other's results, and also searches with
+rules that are proved. It returns the shortest form found, never a longer one than
+plain `simplify`. No step needs assumptions that the symbols don't have. As in plain
+`simplify`, common factors cancel: `x**2/x` is `x`, also at 0. It often takes
+more than ten times as long, but the work has a limit, and that limit doesn't
+depend on the speed of your computer. You can pass your own `measure` with it, but
+no other option. The older `{"full_simplify": True}` means the same.
+
+```python
+from sympy import cos, simplify, sin, symbols
+
+x = symbols("x")
+simplify((2*x + 3)/(x**2 + 3*x + 2))
+# (2*x + 3)/((x + 1)*(x + 2))
+simplify((2*x + 3)/(x**2 + 3*x + 2), bela={"effort": "max"})
+# 1/(x + 2) + 1/(x + 1)
+simplify(sin(x)**4 - 2*sin(x)**2*cos(x)**2 + cos(x)**4, bela={"effort": "max"})
+# cos(2*x)**2
+```
 
 `F.jacobian(X, bela={"minimize": "operations"})` and
 `hessian(f, X, bela={"minimize": "operations"})` are for matrices that you are

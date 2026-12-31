@@ -618,7 +618,9 @@ pub(crate) fn limits_fact(e: &Expr, f: crate::assume::Fact) -> Option<Option<boo
             }
             let z = facts(func).zero();
             if z == Some(true) {
-                Some(true)
+                // An empty product is 1, and one with reversed limits divides.
+                (c.has_empty_sequence(e) == Some(false) && c.has_reversed_limits(e) == Some(false))
+                    .then_some(true)
             } else if c.has_finite_limits(e) == Some(true) {
                 z
             } else {
@@ -677,7 +679,7 @@ pub(crate) fn limits_fact(e: &Expr, f: crate::assume::Fact) -> Option<Option<boo
         }
         Fact::ExtendedNonpositive if !sum => {
             if c.has_empty_sequence(e) == Some(true) {
-                Some(true)
+                Some(false)
             } else {
                 None
             }

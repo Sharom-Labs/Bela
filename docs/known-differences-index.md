@@ -237,6 +237,7 @@ and leave existing names and legacy anchors unchanged.
 - <a id="series-taylor-term-count-needs-a-number"></a>[A symbolic Taylor term count crashes `series` and `nseries`](known-differences/series-taylor-term-count-needs-a-number.md)
 - <a id="seriesdoit-drops-state-space-components-after-the-second"></a>[`Series.doit` drops state-space components after the second](known-differences/seriesdoit-drops-state-space-components-after-the-second.md)
 - <a id="set-ends-written-in-two-forms"></a>[Set ends that are the same number in two forms](known-differences/set-ends-written-in-two-forms.md)
+- <a id="simplify-factors-and-denests-where-that-is-shorter"></a>[`simplify` factors, rationalizes, and denests where that is shorter](known-differences/simplify-factors-and-denests-where-that-is-shorter.md)
 - <a id="simplify-moves-infinity-across-an-inequality"></a>[Simplifying an inequality can introduce an indeterminate sum](known-differences/simplify-moves-infinity-across-an-inequality.md)
 - <a id="simplify-nonfinite-equality-discards-a-piecewise-branch"></a>[Simplifying a nonfinite equality discards a Piecewise branch](known-differences/simplify-nonfinite-equality-discards-a-piecewise-branch.md)
 - <a id="simplify-piecewise-restricts-tangent-to-one-period"></a>[`simplify` restricts Piecewise tangent inequalities to one period](known-differences/simplify-piecewise-restricts-tangent-to-one-period.md)

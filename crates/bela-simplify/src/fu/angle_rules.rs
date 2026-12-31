@@ -174,6 +174,7 @@ impl FuAngleRulesContextInternal for crate::Context {
                             let Some(y) = byrad[bi].1[j].clone() else {
                                 continue;
                             };
+                            bela_core::interrupt::check_work()?;
                             let was = self.fa(&x, &y);
                             let new = do_(&was)?;
                             if new != was {

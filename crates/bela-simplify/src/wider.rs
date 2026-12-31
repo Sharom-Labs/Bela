@@ -19,8 +19,30 @@ const BITS: u64 = 128;
 /// Checkpoints for all steps together.
 const WORK: usize = 4_096;
 
+/// How often its own steps follow a shorter result.
+const ROUNDS: usize = 3;
+
 /// The result of `simplify`, or something shorter by the measure in use.
-pub(crate) fn wider(c: &Context, e: &Expr) -> Result<Expr> {
+/// `again` is `simplify` with its own steps only. It brings a shorter result
+/// into the form that a second call would.
+pub(crate) fn wider(c: &Context, e: &Expr, again: impl Fn(&Expr) -> Result<Expr>) -> Result<Expr> {
+    let mut e = e.clone();
+    for _ in 0..ROUNDS {
+        let best = once(c, &e)?;
+        if best == e {
+            break;
+        }
+        e = shortest_of(c, &[again(&best)?, best]);
+    }
+    Ok(e)
+}
+
+/// The first of the shortest by the measure in use.
+pub fn shortest_of(c: &Context, choices: &[Expr]) -> Expr {
+    c.shorter(choices)
+}
+
+fn once(c: &Context, e: &Expr) -> Result<Expr> {
     if e.args().is_empty() || e.needs_host() || e.has_opaque() {
         return Ok(e.clone());
     }
@@ -55,10 +77,10 @@ fn search(c: &Context, best: &mut Expr) -> Result<()> {
             let forms = if number {
                 numbers(c, part)?
             } else {
-                attempt(c.factor(part, &[]))?.into_iter().collect()
+                attempt(|| c.factor(part, &[]))?.into_iter().collect()
             };
             for form in forms.into_iter().filter(|form| form != part) {
-                let Some(whole) = replaced(c, best, part, form) else {
+                let Some(whole) = with_part(c, best, part, form)? else {
                     continue;
                 };
                 let shorter = c.shorter(&[best.clone(), whole.clone()]);
@@ -95,25 +117,33 @@ fn parts(e: &Expr) -> Option<Vec<Expr>> {
 }
 
 /// The value, or none for an error that isn't the caller's.
-fn attempt(value: Result<Expr>) -> Result<Option<Expr>> {
-    match value {
-        Err(error @ Error::Foreign(_)) => Err(error),
-        value => {
-            interrupt::check()?;
-            Ok(value.ok())
-        }
-    }
+fn attempt(value: impl FnOnce() -> Result<Expr>) -> Result<Option<Expr>> {
+    let value = contained(value)?;
+    interrupt::check()?;
+    Ok(value)
 }
 
-fn replaced(c: &Context, e: &Expr, part: &Expr, form: Expr) -> Option<Expr> {
-    let map: ExprMap<Expr> = [(part.clone(), form)].into_iter().collect();
+/// What `f` gives, or none if it fails. An error that it leaves for later, as
+/// constructors without a result type do, doesn't reach the caller either.
+/// The caller's own errors, such as Ctrl-C, go on.
+pub fn contained(f: impl FnOnce() -> Result<Expr>) -> Result<Option<Expr>> {
     let earlier = bela_core::take_deferred_error();
-    let whole = c.xreplace_one(e, &map);
-    let failed = bela_core::take_deferred_error().is_some();
+    let value = f();
+    let left = bela_core::take_deferred_error();
     if let Some(error) = earlier {
         bela_core::defer_error(error);
     }
-    (!failed).then_some(whole)
+    match (value, left) {
+        (Err(error @ Error::Foreign(_)), _) | (_, Some(error @ Error::Foreign(_))) => Err(error),
+        (Ok(value), None) => Ok(Some(value)),
+        _ => Ok(None),
+    }
+}
+
+/// `e` with `form` in place of `part`, or none if that has no value.
+pub fn with_part(c: &Context, e: &Expr, part: &Expr, form: Expr) -> Result<Option<Expr>> {
+    let map: ExprMap<Expr> = [(part.clone(), form)].into_iter().collect();
+    contained(|| Ok(c.xreplace_one(e, &map)))
 }
 
 /// A sum of numbers with roots, or a root of or a division by one.
@@ -165,9 +195,9 @@ fn numbers(c: &Context, e: &Expr) -> Result<Vec<Expr>> {
         return Ok(Vec::new());
     }
     let mut forms = Vec::new();
-    let denested = attempt(c.sqrtdenest(e, 3))?;
+    let denested = attempt(|| c.sqrtdenest(e, 3))?;
     for form in [Some(e.clone()), denested].into_iter().flatten() {
-        if let Some(rational) = attempt(c.radsimp(&form, false, 4))? {
+        if let Some(rational) = attempt(|| c.radsimp(&form, false, 4))? {
             forms.push(rational);
         }
         forms.push(form);

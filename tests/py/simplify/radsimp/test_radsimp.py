@@ -114,6 +114,10 @@ def test_same_as_sympy(src):
         values, expected = CONJUGATE_ZEROS[src]
         result = eval(src, ns)
         assert result.subs({ns[k]: v for k, v in values.items()}) == expected
+    elif src == "simplify(1/(sqrt(2) + sqrt(3)))":
+        # simplify also rationalizes numbers; SymPy leaves the quotient.
+        m = sympy_bela
+        assert eval(src, namespace(m)) == m.sqrt(3) - m.sqrt(2)
     elif src == "radsimp(1/(2*b*sqrt(c)))":
         m = sympy_bela
         ns = namespace(m)

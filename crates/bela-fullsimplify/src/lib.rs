@@ -1,4 +1,5 @@
 //! Native finite-real equality saturation. No dialect or adapter dependencies.
+pub mod effort;
 pub mod packs;
 mod rules;
 mod transcendental;

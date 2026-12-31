@@ -113,7 +113,8 @@ impl SimplifyContext for crate::Context {
                 wider: false,
                 ..opts
             };
-            return crate::wider::wider(self, &self.simplify_run(expr, plain)?);
+            let again = |e: &Expr| self.simplify_run(e, plain);
+            return crate::wider::wider(self, &again(expr)?, again);
         }
         if !crate::pure::verifying()
             && !expr.has_impure_opaque()

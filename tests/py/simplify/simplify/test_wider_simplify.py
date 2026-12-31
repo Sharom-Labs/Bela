@@ -23,7 +23,7 @@ SURDS = s.sqrt(5 + 2 * s.sqrt(6))
         (s.sqrt(a**2 + 2 * a * b + b**2), a + b),
         (s.sqrt(x**2 + 2 * x * y + y**2), s.sqrt((x + y) ** 2)),
         (s.sin(x) + s.exp(-(x**2) + 2 * x - 1), s.sin(x) + s.exp(-((x - 1) ** 2))),
-        (s.exp(2 * x) / (s.exp(4 * x) + 2 * s.exp(2 * x) + 1), s.exp(2 * x) / (s.exp(2 * x) + 1) ** 2),
+        (s.exp(2 * x) / (s.exp(4 * x) + 2 * s.exp(2 * x) + 1), 1 / (4 * s.cosh(x) ** 2)),
     ],
 )  # fmt: skip
 def test_what_is_found(given, wanted):
@@ -63,7 +63,6 @@ def test_the_measure_in_use_decides():
 def test_the_matrix_algorithms_keep_their_simplification():
     m = s.Matrix([[x**2 + 2 * x + 1, 0], [0, SURDS]])
     assert m.rref(simplify=True)[0] == s.eye(2)
-    assert s.simplify(SURDS, bela={"full_simplify": True, "max_nodes": 0}) == SURDS
 
 
 sums = st.recursive(
@@ -87,3 +86,17 @@ def test_never_longer_and_the_same_value(e):
         before = plain.subs(point).evalf(30)
         if before.is_finite:
             assert abs((wide.subs(point) - plain.subs(point)).evalf(30)) <= abs(before) * 1e-20 + 1e-20, e
+
+
+@pytest.mark.parametrize(
+    "e",
+    [
+        a * (a + 1) - a**2 * b - a * b,
+        (45 * x**2 - 80 * x + 41) * -(5**-1) * (2 * x - 1) ** s.Rational(-5, 2),
+        s.Sum(x, (x, a, b)).doit() / 3,
+        (s.exp(x) - 1) ** 2 * s.exp(-2 * x) / x**2,
+    ],
+)
+def test_a_second_call_changes_nothing(e):
+    once = s.simplify(e)
+    assert s.simplify(once) == once

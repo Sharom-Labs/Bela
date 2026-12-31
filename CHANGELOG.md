@@ -16,6 +16,13 @@ that you already have is affected.
   the ordinary function. See [Fast numeric
   functions](https://github.com/Sharom-Labs/Bela/blob/main/docs/user/numeric-functions.md).
 
+- **`simplify(expr, bela={"effort": "max"})`** returns the shortest form that all
+  simplifying functions find together, on the whole expression and on its parts.
+  For example, `(2*x + 3)/(x**2 + 3*x + 2)` gives `1/(x + 2) + 1/(x + 1)`. It is never
+  longer than the result of plain `simplify`, and takes longer to find.
+  `{"full_simplify": True}` now means the same. See [Differences from
+  SymPy](https://github.com/Sharom-Labs/Bela/blob/main/docs/differences-from-sympy.md).
+
 ### Changed
 
 - **`simplify` tries more**: it also factors polynomials, also inside of roots and

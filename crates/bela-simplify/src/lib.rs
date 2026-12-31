@@ -65,7 +65,7 @@ pub mod relsimp;
 mod residual_install;
 pub mod separatevars;
 pub mod sumsimp;
-mod wider;
+pub mod wider;
 pub use residual_install::install_residual;
 
 // From the kernel's `hyperexpand_impl` module.

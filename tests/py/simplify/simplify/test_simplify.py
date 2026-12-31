@@ -157,7 +157,14 @@ def run(M, c):
 
 @pytest.mark.parametrize("src", CASES)
 def test_same_as_sympy(src):
-    assert run(sympy_bela, src) == run(sympy, src)
+    ours, theirs = run(sympy_bela, src), run(sympy, src)
+    if src == "simplify(x**2 + 2*x*y + y**2)":
+        # The factored form is shorter; SymPy leaves the sum.
+        x, y = sympy_bela.symbols("x y")
+        assert ours == sympy_bela.srepr((x + y) ** 2)
+        assert theirs == sympy_bela.srepr(sympy_bela.expand((x + y) ** 2))
+    else:
+        assert ours == theirs
 
 
 def test_simplify_keeps_a_periodic_condition():
