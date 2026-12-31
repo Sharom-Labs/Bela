@@ -23,8 +23,8 @@ These are in every version from 0.1.0 to 0.1.4.
     `sin(2*x)*y' = 2*y + 2*cos(x)`, had a wrong particular solution.
   - Some long solutions with three roots of a cubic equation, such as those of
     `2*x + (4*x + y - 6)*y' - y = 0`, mixed two meanings of the constant `C1`.
-  - Both constants of a solution with a `Piecewise` could be called `C1`, as in those
-    of `y'' = c*(y'**2 + 1)**(3/2)`, and solutions were lost by that.
+  - Both constants of a solution with a `Piecewise` could be called `C1`, which loses
+    solutions: so in `y'' = c*(y'**2 + 1)**(3/2)` with `hint="nth_order_reducible"`.
   - Power series, the answer for some linear equations of the second order, had wrong
     coefficients where the equation has parameters: `b*c*x**2/4` in place of
     `b*c*x**3/6` for `y'' = (a*x**2 + b*c*x)*y`. The answer could also be an empty
