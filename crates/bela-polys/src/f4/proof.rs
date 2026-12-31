@@ -81,7 +81,7 @@ use num_traits::One as _;
 
 use super::engine::{Failure, Step};
 use super::field::{Field as _, Half, Lanes};
-use super::rational::{Candidate, LANES, Primes, Remainders, Trace, residue};
+use super::rational::{Candidate, LANES, Primes, Remainders, Trace, more, residue};
 use crate::domain::{PResult, within_work};
 
 /// `H` modulo four primes.
@@ -191,6 +191,7 @@ pub(super) fn prove(
         let mut matrix = vec![];
         for &row in list {
             let mut factors: Vec<Vec<[u32; LANES]>> = vec![];
+            let mut next = enough;
             loop {
                 within_work()?;
                 let i = factors.len();
@@ -215,9 +216,10 @@ pub(super) fn prove(
                     return Ok(Verdict::Rejected);
                 };
                 factors.push(new);
-                if factors.len() < enough {
+                if factors.len() < next {
                     continue;
                 }
+                next = more(LANES * factors.len()) / LANES;
                 let mut own = BigInt::one();
                 if prover.holds(step, row, &factors, &mut denominator)
                     || prover.holds(step, row, &factors, &mut own)

@@ -395,6 +395,7 @@ pub(super) fn candidate(
     let mut found: Vec<Vec<BigInt>> = vec![];
     let mut start = 0;
     let mut misfits = 0;
+    let mut enough = LANES;
     loop {
         within_work()?;
         let Some(batch) = primes.batch() else {
@@ -416,6 +417,10 @@ pub(super) fn candidate(
                 .values
                 .push(basis.iter().flat_map(|f| &f[1..]).map(|c| c[i]).collect());
         }
+        if images.primes.len() < enough {
+            continue;
+        }
+        enough = more(images.primes.len());
         // What earlier primes gave has to fit these ones.
         let mut at = 0;
         for (f, size) in found.iter().zip(&sizes) {
@@ -495,6 +500,12 @@ pub(super) fn groebner(
         }
     }
     Ok(None)
+}
+
+/// With how many primes to try again what `primes` didn't suffice for. A try
+/// costs the square of their number, so all tries cost a few times the last one.
+pub(super) fn more(primes: usize) -> usize {
+    primes + (primes / 8).next_multiple_of(LANES).max(LANES)
 }
 
 /// How many primes may give a trace that turns out wrong. One in a billion does.
