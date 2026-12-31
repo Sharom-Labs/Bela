@@ -16,6 +16,8 @@ that you already have is affected.
   interrupted: so that of `(4*exp((5 - x**2)/x))**(exp(5*E*x) - 5)` times a factor.
   Products of polynomials in several variables now ask for an interrupt, and count
   as work where Bela limits the work of a method.
+- Arithmetic of rational functions with `I` failed for some fractions such as `I/4`,
+  which left integrals unevaluated.
 
 ### Faster
 
