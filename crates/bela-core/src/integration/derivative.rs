@@ -17,6 +17,10 @@ impl Context {
     pub(crate) fn has_moving_jump(&self, e: &Expr, sym: &Expr) -> Result<bool> {
         let args = e.args();
         let bound: Vec<Expr> = args[1..].iter().map(|l| l.args()[0].clone()).collect();
+        // In the integrand it is the variable of integration then, no parameter.
+        if bound.contains(sym) {
+            return Ok(false);
+        }
         for n in post_order(&args[..1]) {
             let Node::Func(Func::Piecewise, pairs) = n.node() else {
                 continue;

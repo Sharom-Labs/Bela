@@ -125,6 +125,10 @@ pub(super) fn evaluate(
     for (_, _, e, _) in abei {
         // Also at a number: `Max(0, p)` comes to 0 for a negative `p`.
         for end in &ends {
+            // A piece without an end is cut at the limits.
+            if has_illegal(end) && *end != lo && *end != hi {
+                continue;
+            }
             singular = singular || has_illegal(&c.subs_(e, x, end)?);
         }
     }

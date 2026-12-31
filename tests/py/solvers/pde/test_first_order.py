@@ -35,9 +35,8 @@ def test_a_wrong_answer_of_a_named_hint_is_refused():
     [
         # The answer was nan for every a but 0.
         U.diff(x) + (a * y + b * x**k) * U.diff(y),
-        # These raised IndexError.
+        # This raised IndexError.
         f(x) * U.diff(x) + g(y) * U.diff(y),
-        U.diff(x) + (a * y + b * y**k) * U.diff(y),
     ],
 )
 def test_a_named_hint_without_an_answer_is_not_implemented(equation):
@@ -45,6 +44,14 @@ def test_a_named_hint_without_an_answer_is_not_implemented(equation):
         s.pdsolve(equation, hint=VARIABLE)
     assert isinstance(s.pdsolve(equation, hint="all")[VARIABLE], NotImplementedError)
     assert s.pdsolve(equation).lhs == U
+
+
+def test_a_power_of_the_variable_in_the_coefficient():
+    equation = U.diff(x) + (a * y + b * y**k) * U.diff(y)
+    values = {a: s.Rational(3, 2), b: s.Rational(2, 3), k: 3}
+    for solution in (s.pdsolve(equation), s.pdsolve(equation, hint=VARIABLE)):
+        given = [e.subs(values).doit() for e in (equation, solution)]
+        assert max(map(abs, residuals(*given, U))) < 1e-8
 
 
 @pytest.mark.parametrize("hint", ["all", "all_Integral"])

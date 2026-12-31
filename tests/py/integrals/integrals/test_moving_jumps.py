@@ -18,3 +18,9 @@ def test_the_derivative_of_continuous_pieces():
     slope = s.diff(f, x)
     assert not slope.has(s.Derivative)
     assert slope.subs(x, R(1, 3)).doit() == R(1, 3)
+
+
+def test_the_variable_of_integration_moves_no_jump():
+    f = s.Piecewise((2, x < 0), (1, True))
+    for limit in (x, (x, 0, x)):
+        assert s.diff(s.Integral(f, limit), x) == f

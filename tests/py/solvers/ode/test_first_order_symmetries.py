@@ -198,8 +198,9 @@ def test_special_solutions_meet_the_condition_for_the_slope():
 
 def test_the_series_of_a_factor_stays():
     # 20345: cos(y)**2 is below a fraction, and the series has its O(x**6).
-    found = dsolve(p / cos(y) ** 2 + 2 * x * tan(y) - x**3, y)
+    equation = p / cos(y) ** 2 + 2 * x * tan(y) - x**3
+    found = dsolve(equation, y, hint="1st_power_series")
     assert found.has(O)
     with_c1 = found.rhs.removeO().subs(C1, Rational(1, 2))
-    residual = (p / cos(y) ** 2 + 2 * x * tan(y) - x**3).subs(y, with_c1).doit()
+    residual = equation.subs(y, with_c1).doit()
     assert abs(residual.subs(x, Rational(1, 100)).evalf()) < 1e-9
