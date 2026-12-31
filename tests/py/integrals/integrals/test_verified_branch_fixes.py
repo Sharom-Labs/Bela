@@ -842,3 +842,15 @@ def test_an_answer_for_positive_values_needs_a_positive_variable(integrand):
     derivative = s.diff(result.subs(p, x), x)
     for point in ["1/3", "29/11"]:
         assert relative_error(derivative, f, point) < 1e-10, point
+
+
+def test_a_root_of_a_shifted_reciprocal_for_positive_parameters():
+    # An answer with `sqrt(x)*sqrt(a*x + b)` has the wrong sign for negative `x`.
+    a, b = s.symbols("a b", positive=True)
+    f = s.sqrt(a + b / x)
+    result = s.integrate(f, x)
+    assert str(result) == "x*sqrt(a + b/x) + b*atanh(sqrt(a + b/x)/sqrt(a))/sqrt(a)"
+    values = {a: R(3, 2), b: R(7, 5)}
+    derivative = s.diff(result, x).subs(values)
+    for point in ["3/10", "-3/10", "-7/10", "-21/10", "1 + I/2", "-2/5 + 9*I/10"]:
+        assert relative_error(derivative, f.subs(values), point) < 1e-20, point

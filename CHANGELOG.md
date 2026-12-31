@@ -47,10 +47,12 @@ that you already have is affected.
 - `Integral.transform` gave a wrong integral where the new variable has a pole
   between the limits, such as `1/x` from -1 to 1. It raises `ValueError`. This
   is also in 0.1.4 and 0.1.5.
-- `integrate` gave an answer for `sqrt(a + b/x)` that was wrong for negative `x`. It
-  gives `x*sqrt(a + b/x) + b*atanh(sqrt(a + b/x)/sqrt(a))/sqrt(a)` now. The answers of
-  the rules are checked at more points: on branch cuts and on both sides of them,
-  between all singular points, and for parameters of any order of size.
+- `integrate` gave an answer for `sqrt(a + b/x)` with `a` and `b` declared positive that
+  was wrong for negative `x`, also in 0.1.5. It gives
+  `x*sqrt(a + b/x) + b*atanh(sqrt(a + b/x)/sqrt(a))/sqrt(a)` now. Without declared signs,
+  the answer was right and is the same as before. The answers of the rules are checked
+  at more points: on branch cuts and on both sides of them, between all singular points,
+  and for parameters of any order of size.
 - **`solve`** gave false solutions of systems with a root, a logarithm, or an inverse
   function that become linear without it: `solve([sqrt(x + y) + 2, x - y], [x, y])`
   gave `{x: 2, y: 2}`, and gives `[]` now. With a condition made of several, such as
@@ -198,7 +200,7 @@ that you already have is affected.
   `NotImplementedError` now when it finds no solution.
 - Sorting terms with decimal numbers could stop with an internal error ("does not
   correctly implement a total order"), as in some calls of `dsolve`: an exact number
-  and an equal decimal had the same place. The exact one comes first now.
+  and an equal decimal had the same place.
 - `dsolve` no longer stops with an internal error where a solution is an identity, as
   for `y' = 1/(x**2 + y**2)` with `y(0) = 0`, or where its short form gave a name to
   one case of a `Piecewise`.

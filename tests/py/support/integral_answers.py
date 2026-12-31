@@ -171,13 +171,23 @@ def assert_rounds_exact(f, x, answer):
     exact = sympy.integrate(exact_f, x)
     assert not exact.has(sympy.Integral)
     assert sympy.simplify(sympy.expand(exact.diff(x) - exact_f)) == 0
-    # The large constants added to `x`, and those the terms are multiplied by.
-    rounded, exact = (
-        sympy.expand(with_exact_numbers(e)).replace(
+
+    def is_huge(t):
+        # `exp(-2**64)` as a decimal: its fraction would fill the memory.
+        return t.is_Float and abs(t._mpf_[2]) > 10**4
+
+    def rounding(e):
+        huge = {t: sympy.Dummy() for t in e.atoms(sympy.Float) if is_huge(t)}
+        e = with_exact_numbers(e.xreplace(huge))
+        e = e.xreplace({name: t for t, name in huge.items()})
+        # The large constants added to `x`, and those the terms are multiplied by.
+        e = sympy.expand(e).replace(
             lambda t: t.is_Rational and abs(t) > 2**60, lambda t: sympy.Float(t, 14)
         )
-        for e in (answer, exact)
-    )
+        powers = {t: t.evalf(20) for t in e.atoms(sympy.exp) if t.args[0].is_number}
+        return sympy.expand(e.xreplace(powers))
+
+    rounded, exact = rounding(answer), rounding(exact)
     rounded, exact = (e.as_coefficients_dict() for e in (rounded, exact))
     assert len(rounded) == len(exact)
     for term, number in exact.items():

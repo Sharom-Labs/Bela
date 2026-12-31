@@ -191,6 +191,15 @@ INLINE_CASES = {
             ),
         ),
     ],
+    "ode-closed-forms-instead-of-series": [
+        ("dsolve", ("Derivative(f(x),x,2)+x*Derivative(f(x),x)+f(x)", "f(x)")),
+    ],
+    "ode-first-order-by-symmetries": [
+        ("dsolve", ("(x*Derivative(f(x),x)-f(x))**2-Derivative(f(x),x)**2-1", "f(x)")),
+    ],
+    "ode-nonlinear-second-order-by-reduction": [
+        ("dsolve", ("f(x)*Derivative(f(x),x,2)-Derivative(f(x),x)**2", "f(x)")),
+    ],
     "dsolve-dalembert-loses-slope-root": [
         ("dsolve", ("x*Derivative(f(x),x)+f(x)-4*sqrt(Derivative(f(x),x))", "f(x)")),
     ],
@@ -708,6 +717,11 @@ def subsystem_cases(stem):
         u = "Function('u')(x,y)"
         eq = E(f"y**2*Derivative({u},x) + x*Derivative({u},y) - x*({u} - 2*y)")
         yield call("pdsolve", eq)
+    elif stem == "pdsolve-returns-an-answer-for-one-sign-of-a-variable":
+        u = "Function('u')(x,y)"
+        yield call("pdsolve", E(f"y*Derivative({u},x) - x*Derivative({u},y) - 2*{u}"))
+    elif stem == "transform-refuses-a-change-of-sign":
+        yield call("integrate", x, E("(x, a, b)"))
     elif stem == "rsolve-returns-zero-for-the-general-solution":
         yield call("rsolve", E("(n + 1)*f(n + 1) - (n + 3)*f(n)"), E("f(n)"))
     elif stem == "stirling-with-distance-and-few-sets":
