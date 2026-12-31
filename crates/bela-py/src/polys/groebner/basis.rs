@@ -7,8 +7,9 @@
 #[allow(unused_imports)]
 use bela_polytools::prelude::*;
 
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
+use bela_core::Expr;
 use bela_native::GroebnerValue;
 use pyo3::IntoPyObjectExt;
 use pyo3::prelude::*;
@@ -29,6 +30,9 @@ type Poly = bela_polytools::poly::Poly;
 )]
 pub struct PyGroebnerBasis {
     pub(crate) v: Arc<GroebnerValue>,
+    /// The expressions of the basis, built when first asked for: `G[i]` and
+    /// `G.exprs[i]` in a loop would build all of them each time.
+    exprs: OnceLock<Vec<Expr>>,
 }
 
 /// The Python `Poly` of a poly.
@@ -38,18 +42,15 @@ fn poly_obj<'py>(py: Python<'py>, p: Poly) -> PyResult<Obj<'py>> {
         .call_method1("_new", (pp(p),))
 }
 
-/// A poly as an item: a `Poly` or (unless `polys`) its expression.
-fn out<'py>(py: Python<'py>, p: Poly, polys: bool) -> PyResult<Obj<'py>> {
-    if polys {
-        poly_obj(py, p)
-    } else {
-        Out(ctx().poly_as_expr(&p)).into_bound_py_any(py)
-    }
-}
-
 /// The `GroebnerBasis` object of a value.
 pub(crate) fn to_py<'py>(py: Python<'py>, v: Arc<GroebnerValue>) -> PyResult<Obj<'py>> {
-    let state = Bound::new(py, PyGroebnerBasis { v })?;
+    let state = Bound::new(
+        py,
+        PyGroebnerBasis {
+            v,
+            exprs: OnceLock::new(),
+        },
+    )?;
     py.import("sympy_bela.polys._groebner")?
         .getattr("GroebnerBasis")?
         .call_method1("_new", (state,))
@@ -72,21 +73,21 @@ pub(crate) fn of_py(o: &Obj<'_>) -> PyResult<Option<Arc<GroebnerValue>>> {
 }
 
 impl PyGroebnerBasis {
+    /// The items: `Poly`s with the option `polys`, or else expressions.
     fn items<'py>(&self, py: Python<'py>) -> PyResult<Vec<Obj<'py>>> {
-        self.v
-            .g
-            .basis
-            .iter()
-            .map(|p| out(py, p.clone(), self.v.polys))
-            .collect()
+        if self.v.polys {
+            self.polys_vec(py)
+        } else {
+            self.exprs_vec(py)
+        }
     }
 
     fn exprs_vec<'py>(&self, py: Python<'py>) -> PyResult<Vec<Obj<'py>>> {
-        self.v
-            .g
-            .basis
+        let basis = &self.v.g.basis;
+        self.exprs
+            .get_or_init(|| basis.iter().map(|p| ctx().poly_as_expr(p)).collect())
             .iter()
-            .map(|p| out(py, p.clone(), false))
+            .map(|e| Out(e.clone()).into_bound_py_any(py))
             .collect()
     }
 

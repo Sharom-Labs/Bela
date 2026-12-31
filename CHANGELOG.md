@@ -100,6 +100,8 @@ that you already have is affected.
   after a minute. The bases are the same as before. Systems that take the earlier
   algorithm little work, and most with long coefficients, are left to it; it is up to
   twice as fast as it was.
+- A loop over `G.exprs[i]` or `G[i]` of a Groebner basis built the expressions of
+  the whole basis at every step. They are built once now.
 - `dsolve` gives up much earlier on first-order equations without a symmetry that
   the method `lie_group` can find: one took 23 seconds, and 0.2 now. For some
   Riccati equations with parameters it had solved the same equation inside of
