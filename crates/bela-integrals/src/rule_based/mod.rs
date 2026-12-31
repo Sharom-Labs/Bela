@@ -28,6 +28,7 @@ use crate::number::Number;
 
 pub(crate) mod choose;
 mod doubles;
+mod linear;
 mod shorter;
 pub(crate) mod special_cases;
 mod tidy;
@@ -274,12 +275,40 @@ enum Attempt {
     Miss,
 }
 
-/// An answer by the rules that passes the check `right`.
+/// An answer by the rules that passes the check `right`. Where they have no
+/// good one, they see `f` again with its linear arguments collected.
 fn attempt(
     c: &Context,
     f: &Expr,
     x: &Expr,
     right: fn(&Context, &Expr, &Expr, &Expr) -> bool,
+) -> Attempt {
+    let first = attempt_as(c, f, x, right, None);
+    if matches!(first, Attempt::Answer(_)) {
+        return first;
+    }
+    let Some(collected) = within(SPECIAL, || linear::collected(c, f, x)).flatten() else {
+        return first;
+    };
+    let second = attempt_as(c, f, x, right, Some(collected));
+    match (&first, &second) {
+        (_, Attempt::Answer(_)) | (Attempt::Miss, _) => second,
+        (Attempt::Candidate(a, ..), Attempt::Candidate(b, ..))
+            if choose::size(b) < choose::size(a) =>
+        {
+            second
+        }
+        _ => first,
+    }
+}
+
+/// [`attempt`], where the rules see `f` in another `form`.
+fn attempt_as(
+    c: &Context,
+    f: &Expr,
+    x: &Expr,
+    right: fn(&Context, &Expr, &Expr, &Expr) -> bool,
+    form: Option<linear::Collected>,
 ) -> Attempt {
     let Some(engine) = ENGINE.get() else {
         return Attempt::Miss;
@@ -289,8 +318,11 @@ fn attempt(
         return Attempt::Miss;
     }
     let found = within(RULES, || {
-        let g = trigonometric::quotients(c, f, x);
-        let found = engine(c, &g, x);
+        let g = trigonometric::quotients(c, form.as_ref().map_or(f, |g| &g.form), x);
+        let mut found = engine(c, &g, x);
+        if let (Some(g), Some(answer)) = (&form, &mut found) {
+            answer.primitive = linear::replace(&answer.primitive, &g.back)?;
+        }
         // An error raised while a rule was tried says nothing about the integral.
         let failed = crate::build::take_pending_error().is_some();
         found.filter(|a| !failed && supported(&a.primitive, usize::MAX))

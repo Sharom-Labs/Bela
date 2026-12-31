@@ -152,11 +152,12 @@ pub(super) fn antiderivative(
     x: &Expr,
     methods: impl Fn(&Expr) -> Result<Option<Expr>>,
 ) -> Result<Option<Expr>> {
-    let usable = |f: &Expr| {
-        crate::rule_based::within(crate::rule_based::OTHERS, || methods(f))
+    let usable_within = |limit: u64, f: &Expr| {
+        crate::rule_based::within(limit, || methods(f))
             .unwrap_or(Ok(None))
             .map(|a| a.filter(|a| !crate::undefined(a) || crate::undefined(f)))
     };
+    let usable = |f: &Expr| usable_within(crate::rule_based::OTHERS, f);
     let Some(decimals) = exact(c, f, x) else {
         return usable(f);
     };
@@ -174,7 +175,11 @@ pub(super) fn antiderivative(
         return Ok(Some(with_its_floats(c, f, x, a, |f| methods(f).ok()?)));
     }
     let _ = crate::build::take_pending_error();
-    let found = usable(f)?.map(|a| plain_conditions(c, &a));
+    // Rounded coefficients don't cancel, so polynomials over them grow where the
+    // exact ones stay small. What took little work exactly, in vain, isn't worth
+    // much more with Floats.
+    let limit = used.map_or(crate::rule_based::OTHERS, |used| FLOATS.max(4 * used));
+    let found = usable_within(limit, f)?.map(|a| plain_conditions(c, &a));
     // Not the integral itself with rounded coefficients, unless it is known to
     // have no elementary answer.
     let unchanged = |a: &Expr| {
