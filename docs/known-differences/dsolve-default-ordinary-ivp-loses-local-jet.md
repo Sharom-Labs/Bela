@@ -33,6 +33,6 @@ coefficients at that point and uses the supplied data as its first two
 coefficients. When the zero-centred legacy polynomial with its prescribed
 constants already equals the correct jet, its representation is retained.
 
-The separately reviewed explicit `x0=1` and `n=1` calls for
-`y''+x*y'+y=0` are parity controls, not broadened adoptions: compatibility
-keeps the pinned explicit-shift error and the pinned `n=1` output.
+With `x0=1` and conditions at 1, SymPy raises the same error for
+`y''-(x**2+2)*y=0`. The series at `x0` meets them. A series with `n=1` has no
+slope to set, so it gets the usual six terms if a slope is prescribed.

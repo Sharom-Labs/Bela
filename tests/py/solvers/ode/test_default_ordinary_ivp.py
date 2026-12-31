@@ -81,3 +81,21 @@ def test_options_of_a_series_leave_a_closed_form(point, options):
     value, slope = (1, 2) if point else (2, 3)
     answer = sp.sympify(sr.srepr(reviewed(sr, point, **options)))
     assert_closed_form(ode, y, point, value, slope, answer)
+
+
+@pytest.mark.parametrize("point, options", [(1, {"x0": 1}), (0, {"n": 1})])
+def test_options_of_a_series_with_initial_conditions(point, options):
+    """An equation without a closed form."""
+    x = sr.Symbol("x")
+    y = sr.Function("y")(x)
+    ode = y.diff(x, 2) - (x**2 + 2) * y
+    answer = sr.dsolve(ode, y, ics=conditions(y, point, 2, 3), **options)
+    jet = sp.sympify(sr.srepr(answer)).rhs
+    x = sp.Symbol("x")
+    assert jet.getO() == sp.Order((x - point) ** 6, (x, point))
+    solution = jet.removeO()
+    assert solution.subs(x, point) == 2
+    assert solution.diff(x).subs(x, point) == 3
+    rest = solution.diff(x, 2) - (x**2 + 2) * solution
+    rest = rest.subs(x, x + point).expand()
+    assert all(rest.coeff(x, k) == 0 for k in range(4))
