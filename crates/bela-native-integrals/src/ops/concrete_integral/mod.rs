@@ -358,7 +358,7 @@ fn integrate_many(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
             (!request.needs_caller()).then_some(request)
         },
         |hints, requests| {
-            if !bela_integrals::batch::worth_parallelizing(requests, hints)
+            if !bela_integrals::batch::worth_parallelizing(requests)
                 || !ctx
                     .host
                     .global_assumptions()
@@ -370,12 +370,14 @@ fn integrate_many(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
             let c = ctx.core;
             let values =
                 ctx.detached(|| bela_integrals::batch::try_integrate_many(c, requests, hints))?;
-            Ok(values.map(|values| {
+            Ok(Some(
                 values
                     .into_iter()
-                    .map(|e| integral_value(e, hints.conds))
-                    .collect()
-            }))
+                    .map(|value| {
+                        value.map(|candidate| candidate.map(|e| integral_value(e, hints.conds)))
+                    })
+                    .collect(),
+            ))
         },
     )
 }

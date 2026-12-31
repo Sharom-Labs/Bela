@@ -847,6 +847,18 @@ pub fn rewind_dummy_count(from: u64, to: u64) -> bool {
         .is_ok()
 }
 
+/// Account for private Dummies made by an accepted speculative call, without
+/// constructing their nodes again.
+pub(crate) fn skip_dummy_numbers(n: u64) {
+    use std::sync::atomic::Ordering::Relaxed;
+    DUMMY_COUNT.fetch_add(n, Relaxed);
+    DUMMY_COUNTER.with_borrow(|counter| {
+        if let Some(counter) = counter {
+            counter.fetch_add(n, Relaxed);
+        }
+    });
+}
+
 /// SymPy's `Dummy._count = n`: the next automatically numbered Dummy is
 /// `Dummy_{n}`, with `dummy_index` the starting point (`dummy_numbers`) plus `n`.
 pub fn set_dummy_count(n: u64) {

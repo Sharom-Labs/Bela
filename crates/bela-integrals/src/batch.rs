@@ -2,6 +2,7 @@
 
 use crate::expr::{Compound, Context, Expr, Node};
 use crate::integral::doit::IntegralDoitContext;
+use crate::par::IndependentValue;
 use crate::{Conds, IntegralHints, Result};
 
 /// One scalar integral with its own normalized limits. An empty `limits`
@@ -19,7 +20,7 @@ impl IntegralRequest {
             .any(|e| e.needs_host() || crate::has_node(e, |n| matches!(n.node(), Node::Apply(..))))
     }
 
-    pub fn evaluate(&self, c: &Context, hints: &IntegralHints) -> Result<Expr> {
+    fn evaluate(&self, c: &Context, hints: &IntegralHints) -> Result<Option<Expr>> {
         let limits = if self.limits.is_empty() {
             c.api_limits(&self.integrand, &[])?
         } else {
@@ -35,8 +36,13 @@ impl IntegralRequest {
             1,
             crate::parameters::evaluate(),
         )?;
-        if !matches!(integral.node(), Node::Compound(Compound::Integral, _)) || !hints.integrals {
-            return Ok(integral);
+        // Constructors can return a wrapper (for instance around an
+        // unevaluated equality) that the scalar binding processes specially.
+        if !matches!(integral.node(), Node::Compound(Compound::Integral, _)) {
+            return Ok(None);
+        }
+        if !hints.integrals {
+            return Ok(Some(integral));
         }
         if hints.conds == Conds::Piecewise
             && [hints.manual, hints.meijerg, hints.risch, hints.heurisch]
@@ -44,9 +50,9 @@ impl IntegralRequest {
                 .all(Option::is_none)
             && let Some(value) = crate::principal_integral(c, &integral)?
         {
-            return Ok(value);
+            return Ok(Some(value));
         }
-        c.integral_doit(&integral, hints)
+        c.integral_doit(&integral, hints).map(Some)
     }
 }
 
@@ -56,56 +62,27 @@ pub fn nontrivial(integrand: &Expr) -> bool {
     crate::par::size_at_least(std::slice::from_ref(integrand), 8)
 }
 
-/// Restrict speculation to exact polynomial primitives. General integration
-/// can choose a different algorithm on a worker, changing the returned form
-/// (or whether the integral is evaluated at all). These requests reach the
-/// scalar polynomial path without that search. Other requests stay on the
-/// caller, including all definite limits and explicit method choices.
-fn exact_polynomial_primitive(request: &IntegralRequest) -> bool {
-    use bela_core::Number;
-    let indefinite = match request.limits.as_slice() {
-        [] => true,
-        [limit] => matches!(limit.as_slice(), [x] if crate::assume::commutes(x)),
-        _ => false,
-    };
-    indefinite
-        && !request.needs_caller()
-        && !crate::has_node(&request.integrand, |e| match e.node() {
-            Node::Number(Number::Integer(_) | Number::Rational(_))
-            | Node::Add(_)
-            | Node::Mul(_) => false,
-            Node::Symbol(_) => !crate::assume::commutes(e),
-            // Avoid dispatch into heuristics for rational or symbolic powers,
-            // and leave pathological polynomial expansions to the caller.
-            Node::Pow([_, exponent]) => {
-                !crate::rde::special::as_i64(exponent).is_some_and(|n| (0..=32).contains(&n))
-            }
-            _ => true,
-        })
+pub fn worth_parallelizing(requests: &[IntegralRequest]) -> bool {
+    requests.iter().any(|r| nontrivial(&r.integrand))
+        || requests
+            .iter()
+            .any(|r| r.limits.iter().any(|l| l.len() > 1))
 }
 
-pub fn worth_parallelizing(requests: &[IntegralRequest], hints: &IntegralHints) -> bool {
-    [hints.manual, hints.meijerg, hints.risch, hints.heurisch]
-        .iter()
-        .all(Option::is_none)
-        && requests.iter().any(|r| nontrivial(&r.integrand))
-        && requests.iter().all(exact_polynomial_primitive)
-}
-
-/// Try the independent scalar jobs on the pool. A caller with work that
-/// requires the host must keep its serial loop; it also replays in order on
-/// a speculative task error, warning, or freshly numbered output Dummy.
+/// Try scalar jobs on the pool. The caller commits answers in input order
+/// and replays any errors or warnings through its normal scalar path.
 pub fn try_integrate_many(
     c: &Context,
     requests: &[IntegralRequest],
     hints: &IntegralHints,
-) -> Result<Option<Vec<Expr>>> {
+) -> Result<Vec<Option<IndependentValue<Expr>>>> {
     crate::install();
-    crate::par::try_map(
-        requests,
-        || !worth_parallelizing(requests, hints),
-        |r| r.evaluate(c, hints).ok(),
-    )
+    crate::par::try_map_independent(requests, |r| {
+        if r.needs_caller() {
+            return None;
+        }
+        r.evaluate(c, hints).ok().flatten()
+    })
 }
 
 #[cfg(test)]
@@ -134,10 +111,13 @@ mod tests {
         let n = crate::par::set_thread_override(Some(2));
         let actual = try_integrate_many(&c, &requests, &hints);
         crate::par::set_thread_override(n);
-        let actual = actual?.expect("eligible independent requests");
+        let actual: Vec<_> = actual?
+            .into_iter()
+            .map(|value| value.expect("eligible independent request").accept())
+            .collect();
         let scalar = requests
             .iter()
-            .map(|r| r.evaluate(&c, &hints))
+            .map(|r| r.evaluate(&c, &hints).map(Option::unwrap))
             .collect::<Result<Vec<_>>>()?;
         assert_eq!(actual, scalar);
         assert_eq!(actual[1], y.powi(3) / c.int(3));

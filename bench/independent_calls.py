@@ -25,15 +25,16 @@ TIMEOUT = 5
 
 def child(operation, size, threads, method):
     from sympy_bela import _parallel, integrate_many, set_num_threads, solve_many
-    from sympy_bela.sympy import integrate, sin, solve, srepr, symbols
+    from sympy_bela.sympy import integrate, solve, srepr, symbols
 
     x = symbols("x")
     if operation.startswith("integrate"):
         scalar, batch = integrate, integrate_many
         source = [(x + i) ** 5 + x**7 + i * x for i in range(1, size + 1)]
         if operation == "integrate-mixed":
-            # One form-sensitive integral prevents speculation for the list.
-            source[size // 2] = sin(x**2)
+            # A string needs scalar sympification; adjacent runs can still
+            # use the workers.
+            source[size // 2] = "sin(x**2)"
     else:
         scalar, batch = solve, solve_many
         source = [
@@ -54,7 +55,13 @@ def child(operation, size, threads, method):
 
 def sample(operation, size, threads, method, parallel_instructions):
     command = [
-        sys.executable, __file__, "--child", operation, str(size), str(threads), method
+        sys.executable,
+        __file__,
+        "--child",
+        operation,
+        str(size),
+        str(threads),
+        method,
     ]
     instructions = sys.platform == "darwin" and (threads == 1 or parallel_instructions)
     if instructions:
@@ -100,12 +107,19 @@ def cpu_ticks():
     m.mach_host_self.restype = ctypes.c_uint
     pointer = ctypes.POINTER(ctypes.c_uint)()
     processors, length = ctypes.c_uint(), ctypes.c_uint()
-    if m.host_processor_info(
-        m.mach_host_self(), 2, ctypes.byref(processors), ctypes.byref(pointer), ctypes.byref(length)
-    ) != 0:
+    if (
+        m.host_processor_info(
+            m.mach_host_self(),
+            2,
+            ctypes.byref(processors),
+            ctypes.byref(pointer),
+            ctypes.byref(length),
+        )
+        != 0
+    ):
         raise RuntimeError("host_processor_info failed")
     try:
-        ticks = pointer[:length.value]
+        ticks = pointer[: length.value]
     finally:
         m.vm_deallocate(
             ctypes.c_uint.in_dll(m, "mach_task_self_"),
@@ -136,7 +150,8 @@ def measure(operation, size, threads, repeats, parallel_instructions):
         attempts += 1
         before = cpu_ticks()
         pair = {}
-        for method in ("loop", "batch"):
+        order = ("loop", "batch") if attempts % 2 else ("batch", "loop")
+        for method in order:
             result = sample(operation, size, threads, method, parallel_instructions)
             if result is None:
                 timeouts[method] += 1
@@ -214,7 +229,9 @@ def main():
     for operation in operations:
         for size in sizes:
             for threads in thread_counts:
-                measure(operation, size, threads, args.repeats, args.parallel_instructions)
+                measure(
+                    operation, size, threads, args.repeats, args.parallel_instructions
+                )
 
 
 if __name__ == "__main__":

@@ -2,6 +2,7 @@ import json
 import os
 import subprocess
 import sys
+import warnings
 from threading import get_ident
 
 import pytest
@@ -14,6 +15,7 @@ from sympy_bela.sympy import (
     S,
     Symbol,
     assuming,
+    cos,
     exp,
     integrate,
     oo,
@@ -260,11 +262,11 @@ def test_batch_matches_scalar_in_fresh_processes(seed, warm):
         if n > 1:
             one_at_a_time, _ = run(n, "serial")
             assert answers == one_at_a_time
-            assert regions == 0
+            assert regions > 0
 
 
 def test_polynomial_primitives_on_workers():
-    items = [(x + i)**5 + x**7 for i in range(1, 16)]
+    items = [(x + i) ** 5 + x**7 for i in range(1, 16)]
     with set_num_threads(2):
         before = _parallel._par_regions_run()
         actual = integrate_many(items, x)
@@ -274,21 +276,49 @@ def test_polynomial_primitives_on_workers():
     assert list(map(srepr, actual)) == list(map(srepr, expected))
 
 
+def test_general_workers_on_both_sides_of_a_caller_entry():
+    caller = get_ident()
+
+    class Hook:
+        def _eval_Integral(self, *limits, **kwargs):
+            assert get_ident() == caller
+            assert _parallel._par_regions_run() == before + 1
+            warnings.warn("caller integral", UserWarning, stacklevel=2)
+            return S(42)
+
+    left = [(sin(x) / (x + 1), x), (cos(x**2), x)]
+    right = [(1 / (2 + S.ImaginaryUnit * cos(x)), (x, 0, 2 * S.Pi)), (exp(-(x**2)), x)]
+    expected = [
+        *(integrate(*args) for args in left),
+        S(42),
+        *(integrate(*args) for args in right),
+    ]
+    with set_num_threads(2):
+        before = _parallel._par_regions_run()
+        with pytest.warns(UserWarning, match="caller integral") as seen:
+            actual = integrate_many([*left, Hook(), *right])
+        assert _parallel._par_regions_run() == before + 2
+    assert len(seen) == 1
+    assert list(map(srepr, actual)) == list(map(srepr, expected))
+
+
 def test_ctrl_c_stops_batch_and_leaves_pool_usable():
     code = r"""
 import os, signal, threading
 from sympy_bela import _parallel, integrate_many, set_num_threads
-from sympy_bela.sympy import integrate, symbols
+from sympy_bela.sympy import Ci, Integral, Si, cos, integrate, sin, sqrt, srepr, symbols
 signal.signal(signal.SIGINT, signal.default_int_handler)
 set_num_threads(2)
 x = symbols('x')
-requests = [(x+i)**20 + x**23 for i in range(1, 1025)]
+requests = [sin(x*x+n*x)/(x+n) for n in range(1, 65)]
 before = _parallel._par_regions_run()
 stop = threading.Event()
 
 def interrupt():
     while not stop.wait(0.001):
         if _parallel._par_regions_run() > before:
+            if stop.wait(0.020):
+                return
             os.kill(os.getpid(), signal.SIGINT)
             return
 
@@ -304,10 +334,13 @@ finally:
     stop.set()
     sender.join(5)
 assert integrate_many([x**2, x**3], x) == [x**3/3, x**4/4]
-f = (x + 1)**5 + x**7
+requests = [sin(x)/(x+1), cos(x*x)]
 before = _parallel._par_regions_run()
-assert integrate_many([f, f + x], x) == [integrate(f, x), integrate(f + x, x)]
-assert _parallel._par_regions_run() > before
+values = integrate_many(requests, x)
+assert _parallel._par_regions_run() == before + 1
+assert list(map(srepr, values)) == [srepr(integrate(f, x)) for f in requests]
+assert values[0] == cos(1)*Si(x + 1) - sin(1)*Ci(x + 1)
+assert not integrate(sqrt(3 + sin(x)), x).has(Integral)
 """
     process = subprocess.run(
         [sys.executable, "-c", code],

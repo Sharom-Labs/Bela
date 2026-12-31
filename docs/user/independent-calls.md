@@ -39,8 +39,11 @@ not an exception. `Ctrl-C` raises `KeyboardInterrupt` on the main Python
 thread; later calls can still use the pool.
 
 Bela uses one thread by default. Use `BELA_THREADS=2` at startup or
-`set_num_threads(2)` on the calling thread. Small requests, iterators that
-must be consumed in order, and requests that need Python callbacks do not
-use the batch worker pool. Integration uses the pool for eligible exact
-polynomial primitives; general and definite integrals stay on the caller
-so the worker cannot choose a different form. Batching may not improve short or cheap workloads.
+`set_num_threads(2)` on the calling thread. Lists and tuples can use the
+pool for runs of sufficiently large native requests, including non-polynomial
+and definite integrals. Requests needing the caller (for example, a Python
+callback or string conversion) separate those runs. The next run starts after
+the caller-only request finishes. General iterators stay on the caller so
+requests are not pulled ahead. Small batches and batches under Python global
+assumptions also stay on the caller. Batching may not improve short or cheap
+workloads.

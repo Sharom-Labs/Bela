@@ -13,9 +13,9 @@ struct Request {
     ordered: bool,
 }
 
-// Use the scalar parser for anything that might consult the host: strings,
-// matrices, custom expressions, unusual symbol containers, and quantities.
-// In particular, the arithmetic admitted here cannot need the scalar unit hook.
+// Use the scalar parser for anything that might consult the host or need
+// input flattening: strings, matrices, custom expressions, and quantities.
+// Native elementary and special functions need neither.
 fn arithmetic(c: &Context, value: &Value) -> Option<Expr> {
     match value {
         Value::Expr(e)
@@ -26,6 +26,8 @@ fn arithmetic(c: &Context, value: &Value) -> Option<Expr> {
                         node.node(),
                         Node::Number(_)
                             | Node::Symbol(_)
+                            | Node::Special(_)
+                            | Node::Func(..)
                             | Node::Add(_)
                             | Node::Mul(_)
                             | Node::Pow(_)
@@ -119,23 +121,24 @@ pub(super) fn run(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
             }
             bela_native_base::par::prepare_workers();
             let results = ctx.detached(|| {
-                par::try_map(
-                    requests,
-                    || false,
-                    |r| {
-                        c.solve_public(
-                            r.equations.clone(),
-                            r.bare,
-                            r.symbols.clone(),
-                            r.ordered,
-                            flags.clone(),
-                        )
-                        .ok()
-                        .map(Candidate)
-                    },
-                )
+                par::try_map_independent(requests, |r| {
+                    c.solve_public(
+                        r.equations.clone(),
+                        r.bare,
+                        r.symbols.clone(),
+                        r.ordered,
+                        flags.clone(),
+                    )
+                    .ok()
+                    .map(Candidate)
+                })
             })?;
-            Ok(results.map(|xs| xs.into_iter().map(|x| solve_output(x.0)).collect()))
+            Ok(Some(
+                results
+                    .into_iter()
+                    .map(|value| value.map(|candidate| candidate.map(|x| solve_output(x.0))))
+                    .collect(),
+            ))
         },
     )
 }

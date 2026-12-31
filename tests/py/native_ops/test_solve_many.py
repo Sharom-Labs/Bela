@@ -2,10 +2,11 @@ import json
 import os
 import subprocess
 import sys
+from threading import get_ident
 
 import pytest
 from sympy_bela import _parallel, set_num_threads, solve_many
-from sympy_bela.sympy import Eq, Matrix, solve, symbols
+from sympy_bela.sympy import Eq, Matrix, sin, solve, srepr, symbols
 
 x, y = symbols("x y")
 system = [x + y - 3, x - y - 1]
@@ -115,6 +116,25 @@ def test_solve_error_stops_before_later_callback():
         solve_many([Equation(1), Equation(2), Equation(3)], x)
     assert caught.value is error
     assert seen == [1, 2]
+
+
+def test_solve_workers_on_both_sides_of_a_caller_entry():
+    caller = get_ident()
+
+    class Equation:
+        def _sympy_(self):
+            assert get_ident() == caller
+            assert _parallel._par_regions_run() == before + 1
+            return x - 42
+
+    left = [(x - 1) * (x + 2) * (x - 3) * (x + 4), 2 * sin(x) - 1]
+    right = [(x - 2) * (x + 3) * (x - 4) * (x + 5), 3 * sin(x) - 1]
+    expected = [solve(eq, x) for eq in [*left, x - 42, *right]]
+    with set_num_threads(2):
+        before = _parallel._par_regions_run()
+        actual = solve_many([*left, Equation(), *right], x)
+        assert _parallel._par_regions_run() == before + 2
+    assert list(map(srepr, actual)) == list(map(srepr, expected))
 
 
 def test_tiny_jobs_do_not_start_workers():
