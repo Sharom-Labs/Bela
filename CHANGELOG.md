@@ -24,6 +24,9 @@ that you already have is affected.
 - `Integral.transform` gave a wrong integral where the new variable has a pole
   between the limits, such as `1/x` from -1 to 1. It raises `ValueError`. This
   is also in 0.1.4 and 0.1.5.
+- `series` dropped terms that are larger than its `O` where the inner function
+  starts with a fractional power: `1/(exp(sqrt(x)) - 1)`, `log(1 + exp(sqrt(x)))`,
+  `acos(1 - sqrt(x))`. Some limits were wrong because of it.
 - `N` of a complex logarithm, and of `atan2`, claimed all digits of an angle where
   no digit of the argument is known, such as for `atan2(t, t**2)` with a sum `t` too
   small to represent. It claims none now. This is also in 0.1.4 and 0.1.5.

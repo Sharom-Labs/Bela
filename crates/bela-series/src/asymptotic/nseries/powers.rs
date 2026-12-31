@@ -320,14 +320,19 @@ impl AsymptoticNseriesPowersContextInternal for crate::Context {
         let t = self.sub_r(&e_series, &e0)?;
         let mut term = self.exp_(&e0)?;
         let mut exp_series = term.clone();
-        for i in 1..self.to_int(n)? {
+        // `exp(sqrt(x))` needs twice as many terms.
+        let terms = match super::super::elementary::slow_exponent(self, &t, x, logx)? {
+            Some(cf) => self.ceiling_(&self.div_r(n, &cf)?)?,
+            None => n.clone(),
+        };
+        for i in 1..self.to_int(&terms)? {
             term = self.mul_r(vec![term, self.div_r(&t, &self.int_(i))?])?;
             term = self.asymptotic_nser(&term, x, n, logx, &self.zero())?;
             exp_series = self.add_r(vec![exp_series, term.clone()])?;
         }
         exp_series = self.add_r(vec![
             exp_series,
-            self.asymptotic_order_x(&self.pow_r(&t, n)?, x)?,
+            self.asymptotic_order_x(&self.pow_r(&t, &terms)?, x)?,
         ])?;
         Ok(self.powsimp_e(&exp_series))
     }

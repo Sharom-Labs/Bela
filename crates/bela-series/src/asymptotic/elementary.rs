@@ -670,14 +670,19 @@ impl AsymptoticElementaryContextInternal for crate::Context {
             Err(err) if matches!(exc(&err), Exc::NotImpl | Exc::Pole) => self.zero(),
             Err(err) => return Err(err),
         };
-        if truthy(&cf) && self.py_gt(&cf, &self.zero())? {
+        // `exp(sqrt(x))` needs twice as many terms, and so does
+        // `exp(1 + sqrt(x))`.
+        let shift = self.sub_r(&arg_series, &arg0)?;
+        let slow = slow_exponent(self, &shift, x, logx)?;
+        if let Some(cf) = &slow {
+            nterms = self.ceiling_(&self.div_r(n, cf)?)?;
+        } else if truthy(&cf) && self.py_gt(&cf, &self.zero())? {
             nterms = self.ceiling_(&self.div_r(n, &cf)?)?;
         }
         if let Some(r) = self.exp_nseries_rational(&arg_series, &arg0, &cf, x, n) {
             return r;
         }
         let exp_series = self.exp_taylor(&t, self.to_int(&nterms)?)?;
-        let shift = self.sub_r(&arg_series, &arg0)?;
         let mut r = self.mul_r(vec![
             self.exp_(&arg0)?,
             self.subs1(&exp_series, &t, &shift)?,
@@ -689,7 +694,8 @@ impl AsymptoticElementaryContextInternal for crate::Context {
         if back == *e {
             return Ok(r);
         }
-        let o = self.asymptotic_order_x(&self.pow_r(&shift, n)?, x)?;
+        let power = if slow.is_some() { &nterms } else { n };
+        let o = self.asymptotic_order_x(&self.pow_r(&shift, power)?, x)?;
         if truthy(&cf) && self.py_gt(&cf, &self.one())? {
             let p = self.mul_r(vec![self.sub_r(&cf, &self.one())?, n.clone()])?;
             r = self.add_r(vec![r, self.div_r(&o, &self.pow_r(x, &p)?)?])?;
@@ -1240,4 +1246,34 @@ impl AsymptoticElementaryContextInternal for crate::Context {
             }
         }
     }
+}
+
+/// The exponent of the leading power of `x` in `shift` if it's between 0 and 1:
+/// `shift**n` is larger than `x**n` then.
+pub(super) fn slow_exponent(
+    c: &Context,
+    shift: &Expr,
+    x: &Expr,
+    logx: Logx,
+) -> Result<Option<Expr>> {
+    let root = |e: &Expr| {
+        matches!(e.node(), Node::Pow([_, p])
+            if p.as_number().is_some_and(|p| !matches!(p, Number::Integer(_))) && has(e, x))
+    };
+    if !crate::traverse::any_post_order(std::slice::from_ref(shift), root) {
+        return Ok(None);
+    }
+    let exponent = match c
+        .asymptotic_lterm(&c.remove_o(shift), x, logx, &c.zero())
+        .and_then(|l| c.asymptotic_order_x(&l, x))
+        .and_then(|o| c.asymptotic_getn(&o))
+    {
+        Ok(Some(exponent)) => exponent,
+        Ok(None) => return Ok(None),
+        Err(err) if matches!(exc(&err), Exc::NotImpl | Exc::Pole) => return Ok(None),
+        Err(err) => return Err(err),
+    };
+    let between =
+        positive(&exponent) == Some(true) && positive(&c.sub_r(&c.one(), &exponent)?) == Some(true);
+    Ok(between.then_some(exponent))
 }
