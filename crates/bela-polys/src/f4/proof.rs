@@ -1,37 +1,80 @@
 //! The proof that a candidate is the reduced basis over the rational numbers.
 //!
-//! Let `F` be the homogeneous generators and `H` the candidate. The proof
-//! goes up by the degree. In degree `d` the steps of the first prime have a
-//! matrix whose rows are the generators of degree `d` and the multiples of
-//! elements of `H` of lower degree for the pairs that Gebauer and Moeller's
-//! criteria leave. Each such row `r` is shown to be a combination
+//! **What is proved.** Let `F` be the generators, made homogeneous with a new
+//! variable `t` that is last in the order, and `H` the lifted polynomials of the
+//! homogeneous basis. If [`prove`] says `Proved`, then `H` is a Groebner basis of
+//! the ideal `(F)` over the rational numbers, and the polynomials that
+//! [`Trace::result`] names are the reduced basis of the ideal of the given,
+//! inhomogeneous generators, up to constant factors. Nothing of this relies on
+//! the primes being lucky, on the lifted coefficients being right, or on a
+//! probability. It relies on the code of this module, on the pairs of
+//! [`super::pairs`], and on the primes being distinct primes.
 //!
-//! `D*r = sum(x_k*u_k) + sum(y_j*h_j)`
+//! **The equations.** The computation modulo the first prime `q` left a matrix
+//! for each degree. Its lower rows are the generators of this degree and
+//! multiples of elements of `H` of lower degree. For each such row `r` there is
+//! to be an equation
 //!
-//! of the reducers `u_k`, multiples of elements of lower degree with distinct
-//! leading monomials, and of the elements `h_j` of degree `d`.
+//! `D*r = sum(x_k*u_k) + sum(y_j*h_j)`, with an integer `D != 0`,
 //!
-//! - The rows that gave the `h_j` show that these lie in the ideal of `F`: the
-//!   matrix `(y_j)` of these rows is invertible, since it is so modulo a prime.
-//! - All rows together show that the generators lie in the ideal of `H`, and
-//!   that all S-polynomials have a standard representation. So `H` is a
-//!   Groebner basis, of the ideal of `F`.
+//! where the `u_k` are the reducers, multiples of elements of lower degree with
+//! distinct leading monomials, and the `h_j` are the elements of this degree.
 //!
-//! The criteria look at leading monomials only, which are those of the prime.
+//! **Why an equation holds.** All of it is scaled to integers. The factors are
+//! known modulo each prime of a set with the product `M`; `x_k` and `y_j` are
+//! taken of least absolute value modulo `M`. So the two sides are equal modulo
+//! `M`, coefficient by coefficient. The bits of the factors and of the largest
+//! coefficients bound the sum of the absolute values of all terms, of both
+//! sides, by less than `M`. A multiple of `M` that is less than `M` is 0. This
+//! needs distinct primes, or `M` would be less than their product.
 //!
-//! **How an equation is proved.** Its coefficients are integers: scale the
-//! `u_k`, `h_j` and `r`. The factors are known modulo each prime of a set with
-//! the product `M`, and so are `x_k`, `y_j` of least absolute value modulo
-//! `M`. The two sides are then equal modulo `M`. If the absolute values of all
-//! terms of a coefficient add up to less than `M`, they are equal.
+//! **`H` lies in `(F)`.** By induction on the degree. Take the rows that gave
+//! the `h_j`, as many as there are. Their left sides and the `u_k` lie in `(F)`,
+//! so `sum(y_j*h_j)` does for each of these rows. The square matrix of the `y_j`
+//! is invertible modulo a prime, hence over the rational numbers, and each
+//! `h_j` is a combination of these sums.
 //!
-//! **The rows that gave nothing.** Often they need no proof. Over any field
-//! the quotient by `r <= n` forms in `n` variables has in each degree at least
-//! the dimension that `r` generic forms of the same degrees have, the
-//! coefficient of `prod(1 - t**d_i)/(1 - t)**n`, and over the rational
-//! numbers it has at most the dimension it has modulo a prime (the rank of a
-//! matrix only drops modulo a prime). Where the two bounds agree, the
-//! multiples of the `h_j`, which lie in the ideal, span it by their number.
+//! **`F` lies in `(H)`**, by the equations of the generators themselves. Each
+//! has to have a row, which is checked.
+//!
+//! **`H` is a Groebner basis.** The two multiples of a pair, with the least
+//! common multiple as their leading monomial, are rows of the matrix of its
+//! degree, or a chain of such rows leads from one to the other. The equation of
+//! a row has exactly one `u_k` with the row's leading monomial, so it writes the
+//! S-polynomial as a sum with smaller leading monomials: a standard
+//! representation. The pairs without rows are those that the criteria of
+//! Gebauer and Moeller omit. These look at leading monomials only, and those
+//! of `H` are the ones modulo `q`: the lifted leading coefficients aren't 0.
+//!
+//! **The rows that gave nothing** often need no equation. Let `n` be the
+//! number of variables with `t`, and `P` the polynomials. In degree `d`
+//!
+//! - `dim (P/(F))_d` over the rational numbers is at least the coefficient of
+//!   `t**d` in `prod(1 - t**d_i)/(1 - t)**n`, if there are at most `n`
+//!   generators, of degrees `d_i`: generic forms are a regular sequence, which
+//!   has this dimension, and no forms of these degrees have a smaller one
+//!   (Froeberg, "An inequality for Hilbert series of graded algebras", Math.
+//!   Scand. 56, 1985);
+//! - the multiples of `H` of degree `d` lie in `(F)`, as above, and their
+//!   leading monomials are known, so the dimension is at most the number of
+//!   the other monomials.
+//!
+//! Where the two agree ([`super::hilbert`]) these multiples span `(F)_d`.
+//! So the generators of degree `d` and the S-polynomials of this degree,
+//! which all lie in `(F)_d`, have standard representations without more work.
+//!
+//! **Without `t`.** For `t = 1` the elements of `H` are a Groebner basis of the
+//! given ideal: `t` is last, so the leading monomials only lose their power of
+//! `t` (the layout has the order for it, also for the lexicographic one). Those
+//! with minimal leading monomials remain, and a last step, with equations of
+//! the same kind, reduces their tails. Its matrix of the `y_j` is invertible
+//! too, so its results lie in the ideal; they have the leading monomials
+//! of the minimal elements, and no term that another one divides.
+//!
+//! **Example.** `x**2 - y` and `x + p*y` have the basis `x, y` modulo `p`, but
+//! `x + p*y, y**2 - y/p**2` over the rational numbers. With `x, y` as the
+//! candidate no equation shows that `y` lies in the ideal: modulo another prime
+//! the generators don't give it.
 
 use num_bigint::BigInt;
 use num_traits::One as _;
@@ -39,7 +82,7 @@ use num_traits::One as _;
 use super::engine::{Failure, Step};
 use super::field::{Field as _, Half, Lanes};
 use super::rational::{Candidate, LANES, Primes, Remainders, Trace, residue};
-use crate::domain::within_work;
+use crate::domain::{PResult, within_work};
 
 /// `H` modulo four primes.
 struct Batch {
@@ -84,7 +127,7 @@ pub(super) enum Verdict {
     Proved,
     /// Something doesn't fit: the first prime, or a coefficient.
     Rejected,
-    /// The proof would take too much memory.
+    /// The proof would take too much memory or too many primes.
     TooLarge,
 }
 
@@ -121,7 +164,7 @@ pub(super) fn prove(
     let leads = basis.iter().map(|l| engine.layout.unpack(&l.words));
     let forms: Vec<u64> = inputs.iter().map(|l| l.degree).collect();
     let top = steps.last().map_or(0, |s| s.degree);
-    let generic = super::hilbert::generic(leads.collect(), &forms, top);
+    let generic = super::hilbert::generic(leads.collect(), &forms, top)?;
     // Without a row for each generator there would be nothing to show that it
     // lies in the ideal.
     let mut covered = vec![false; engine.inputs];
@@ -157,7 +200,10 @@ pub(super) fn prove(
                 while prover.batches.len() <= i {
                     let batch = match known.next() {
                         Some(p) => std::array::from_fn(|i| p[i]),
-                        None => std::array::from_fn(|_| primes.next().unwrap_or(3)),
+                        None => match primes.batch() {
+                            Some(batch) => batch,
+                            None => return Ok(Verdict::TooLarge),
+                        },
                     };
                     if let Some(batch) = Batch::new(&candidate.polynomials, batch) {
                         prover.batches.push(batch);
@@ -188,25 +234,29 @@ pub(super) fn prove(
                 matrix.push(new.iter().map(|y| y[0]).collect());
             }
         }
-        if !invertible(matrix, prover.batches[0].primes[0]) {
+        if !invertible(matrix, prover.batches[0].primes[0])? {
             return Ok(Verdict::Rejected);
         }
     }
     Ok(Verdict::Proved)
 }
 
-/// Whether a square matrix is invertible modulo `p`.
-fn invertible(mut rows: Vec<Vec<u32>>, p: u64) -> bool {
+/// Whether a matrix is square and invertible modulo `p`.
+fn invertible(mut rows: Vec<Vec<u32>>, p: u64) -> PResult<bool> {
+    if rows.iter().any(|r| r.len() != rows.len()) {
+        return Ok(false);
+    }
     let field = Half::new(p);
     for k in 0..rows.len() {
         let Some(i) = (k..rows.len()).find(|&i| rows[i][k] != 0) else {
-            return false;
+            return Ok(false);
         };
         rows.swap(i, k);
         let (above, below) = rows.split_at_mut(k + 1);
         let pivot = &above[k];
         let scale = field.inverse(pivot[k]);
         for row in below {
+            within_work()?;
             let factor = field.mul(row[k], scale);
             for (x, &y) in row[k..].iter_mut().zip(&pivot[k..]) {
                 let reduced = field.sub_mul(field.load(*x), factor, y);
@@ -214,7 +264,7 @@ fn invertible(mut rows: Vec<Vec<u32>>, p: u64) -> bool {
             }
         }
     }
-    true
+    Ok(true)
 }
 
 impl Prover {

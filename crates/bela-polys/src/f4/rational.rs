@@ -26,7 +26,8 @@ pub(super) const LANES: usize = 4;
 /// Terms with distinct monomials and nonzero integer coefficients.
 pub(super) type IntegralTerms = Vec<(Vec<usize>, BigInt)>;
 
-/// The primes below `2**32`, the largest first, that divide no coefficient.
+/// The primes between `2**31` and `2**32`, the largest first and each once, that
+/// divide no coefficient.
 pub(super) struct Primes<'a> {
     next: u64,
     coefficients: Vec<&'a BigInt>,
@@ -39,13 +40,22 @@ impl Primes<'_> {
             coefficients: polys.iter().flatten().map(|t| &t.1).collect(),
         }
     }
+
+    /// The next primes, `None` if there aren't enough.
+    pub(super) fn batch(&mut self) -> Option<[u64; LANES]> {
+        let mut batch = [0; LANES];
+        for p in &mut batch {
+            *p = self.next()?;
+        }
+        Some(batch)
+    }
 }
 
 impl Iterator for Primes<'_> {
     type Item = u64;
 
     fn next(&mut self) -> Option<u64> {
-        loop {
+        while self.next > (1 << 31) + 1 {
             self.next -= 2;
             let p = self.next;
             if bela_ntheory::isprime_u64(p) && self.coefficients.iter().all(|c| residue(c, p) != 0)
@@ -53,6 +63,7 @@ impl Iterator for Primes<'_> {
                 return Some(p);
             }
         }
+        None
     }
 }
 
@@ -105,8 +116,10 @@ impl Trace {
         plain: &Layout,
         polys: &[IntegralTerms],
         p: u64,
-    ) -> Result<Trace, Failure> {
-        let (engine, mut steps) = learn(Half::new(p), layout, &modulo(polys, p))?;
+    ) -> Result<Option<Trace>, Failure> {
+        let Some((engine, mut steps)) = learn(Half::new(p), layout, &modulo(polys, p))? else {
+            return Ok(None);
+        };
         let homogeneous = steps.len();
         let (last, _) = engine.dehomogenize(plain).last_step()?;
         let leads = last.columns.iter().map(|c| c[0]).collect();
@@ -132,12 +145,12 @@ impl Trace {
         if !reduced {
             steps.push(last);
         }
-        Ok(Trace {
+        Ok(Some(Trace {
             engine,
             steps,
             homogeneous,
             result,
-        })
+        }))
     }
 
     /// The generators modulo these primes, monic and in the engine's order.
@@ -384,7 +397,9 @@ pub(super) fn candidate(
     let mut misfits = 0;
     loop {
         within_work()?;
-        let batch: [u64; LANES] = std::array::from_fn(|_| primes.next().unwrap_or(3));
+        let Some(batch) = primes.batch() else {
+            return Ok(None);
+        };
         let Some(image) = trace.repeat(generators, batch)? else {
             // One of these primes doesn't fit the first one, or the other way
             // round.
@@ -492,7 +507,12 @@ fn attempts(
 ) -> Result<Option<Vec<IntegralTerms>>, Failure> {
     let mut primes = Primes::new(polys);
     for _ in 0..ATTEMPTS {
-        let trace = Trace::new(layout, plain, polys, primes.next().unwrap_or(3))?;
+        let Some(p) = primes.next() else {
+            break;
+        };
+        let Some(trace) = Trace::new(layout, plain, polys, p)? else {
+            continue;
+        };
         let Some(generators) = generators(&trace, polys) else {
             continue;
         };
@@ -506,13 +526,10 @@ fn attempts(
         if proof == Verdict::Proved {
             let polynomials = &candidate.polynomials;
             let terms = |(i, m): &(usize, Vec<Vec<usize>>)| {
-                debug_assert_eq!(m.len(), polynomials[*i].len());
-                m.iter()
-                    .cloned()
-                    .zip(polynomials[*i].iter().cloned())
-                    .collect()
+                let f = polynomials.get(*i)?;
+                (m.len() == f.len()).then(|| m.iter().cloned().zip(f.iter().cloned()).collect())
             };
-            return Ok(Some(trace.result.iter().map(terms).collect()));
+            return Ok(trace.result.iter().map(terms).collect());
         }
     }
     Ok(None)

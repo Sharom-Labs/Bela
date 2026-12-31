@@ -140,18 +140,29 @@ fn a_constant_generates_everything() {
 }
 
 #[test]
-fn the_proof_needs_a_row_for_each_generator() {
+fn a_trace_that_leaves_something_out_is_rejected() {
     let order = MonomialOrder::Grevlex;
     let layout = Layout::homogeneous(2, 8, order).unwrap();
     let plain = Layout::new(2, 8, order).unwrap();
+    // A constant ends the computation early.
     let polys = integral(&vec![vec![(vec![2, 0], 1)], vec![(vec![0, 0], 7)]]);
-    let trace = Trace::new(&layout, &plain, &polys, FIRST as u64).unwrap_or_else(|_| panic!());
+    assert!(trace_of(&layout, &plain, &polys).is_none());
+    // Without the steps no generator has a row.
+    let polys = integral(&vec![vec![(vec![2, 0], 1)], vec![(vec![0, 1], 1)]]);
+    let mut trace = trace_of(&layout, &plain, &polys).unwrap();
+    trace.steps.clear();
+    trace.homogeneous = 0;
     let candidate = Candidate {
         polynomials: generators(&trace, &polys).unwrap(),
         primes: vec![],
     };
     let proof = prove(&trace, &candidate, &mut Primes::new(&polys));
     assert_eq!(proof.unwrap_or_else(|_| panic!()), Verdict::Rejected);
+}
+
+/// The trace of the first prime.
+fn trace_of(layout: &Layout, plain: &Layout, polys: &[IntegralTerms]) -> Option<Trace> {
+    Trace::new(layout, plain, polys, FIRST as u64).unwrap_or_else(|_| panic!())
 }
 
 fn integral(system: &systems::System) -> Vec<IntegralTerms> {
@@ -175,7 +186,7 @@ fn the_proof_rejects_what_is_wrong() {
         let layout = Layout::homogeneous(n, 8, order).unwrap();
         let plain = Layout::new(n, 8, order).unwrap();
         let polys = integral(&system);
-        let trace = Trace::new(&layout, &plain, &polys, FIRST as u64).unwrap_or_else(|_| panic!());
+        let trace = trace_of(&layout, &plain, &polys).unwrap();
         // The basis modulo the first prime, taken for one over the rationals.
         let mut polynomials = generators(&trace, &polys).unwrap();
         let symmetric = |c: &u32| {
@@ -243,14 +254,14 @@ fn hilbert_functions_of_generic_forms() {
     use crate::f4::hilbert::generic;
     // x**2, y**3 in three variables, and the ideal of cyclic-3 by its leads.
     let leads = vec![vec![2, 0, 0], vec![0, 3, 0]];
-    assert_eq!(generic(leads, &[2, 3], 9), vec![true; 10]);
+    assert_eq!(generic(leads, &[2, 3], 9).unwrap(), vec![true; 10]);
     let leads = vec![vec![1, 0, 0], vec![0, 2, 0], vec![0, 0, 3]];
-    assert_eq!(generic(leads, &[1, 2, 3], 7), vec![true; 8]);
+    assert_eq!(generic(leads, &[1, 2, 3], 7).unwrap(), vec![true; 8]);
     // x*y and x*z have x in common: one more element of degree 3 than two
     // generic forms leave.
     let leads = vec![vec![1, 1, 0], vec![1, 0, 1]];
-    let found = generic(leads, &[2, 2], 5);
+    let found = generic(leads, &[2, 2], 5).unwrap();
     assert_eq!(found, [true, true, true, false, false, false]);
     // Too many forms.
-    assert_eq!(generic(vec![vec![1], vec![2]], &[1, 2], 3), []);
+    assert_eq!(generic(vec![vec![1], vec![2]], &[1, 2], 3).unwrap(), []);
 }
