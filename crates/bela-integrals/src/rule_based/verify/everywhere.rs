@@ -19,6 +19,9 @@ const CRITICAL: usize = 24;
 /// How many regions get a point for one choice of the parameters: there is no
 /// end of them for a periodic integrand.
 const REGIONS: usize = 12;
+/// Where a part of the integrand is larger than this, or as small, the answer may
+/// have no value only because it overflows.
+const LARGEST: f64 = 1e60;
 /// The largest denominator of a point.
 const DENOMINATOR: i64 = 1000;
 
@@ -55,19 +58,20 @@ pub(super) fn nothing_speaks_against(
             .map(|(s, v)| (s.clone(), v.clone()))
             .collect();
         bela_par::work::charge(places.len() * list.len() / 8);
+        let values_at = |u: f64| {
+            let mut values = parameters.clone();
+            match Number::float(u) {
+                Some(u) => values.push((x.clone(), c.number(u))),
+                None => return vec![None; list.len()],
+            }
+            list.iter()
+                .map(|e| crate::meijer::probe_float::value_at(e, &values, &mut |_| None))
+                .collect::<Vec<_>>()
+        };
         let regions = between(
             &places,
             |u| allowed(x, &(if u < 0.0 { -1 } else { 1 }, 0, 1)),
-            |u| {
-                let mut values = parameters.clone();
-                match Number::float(u) {
-                    Some(u) => values.push((x.clone(), c.number(u))),
-                    None => return vec![None; list.len()],
-                }
-                list.iter()
-                    .map(|e| crate::meijer::probe_float::value_at(e, &values, &mut |_| None))
-                    .collect()
-            },
+            values_at,
         );
         let mut evaluated = Evaluated::new(EVALUATIONS, work, check.precision);
         let without_a_point = regions.into_iter().filter(|(low, high)| {
@@ -90,6 +94,12 @@ pub(super) fn nothing_speaks_against(
                 let (n, d) = simplest(middle - around, middle + around);
                 if d > DENOMINATOR {
                     break;
+                }
+                let moderate = |z: &Option<num_complex::Complex64>| {
+                    z.is_some_and(|z| z.norm() < LARGEST && z.norm() > 1.0 / LARGEST)
+                };
+                if !values_at(n as f64 / d as f64).iter().all(moderate) {
+                    continue;
                 }
                 at.insert(x.clone(), number(c, (n, 0, d)));
                 evaluated.imprecise = false;

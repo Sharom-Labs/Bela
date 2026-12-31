@@ -132,6 +132,16 @@ fn answers_with_arguments_that_are_hard_to_evaluate() {
     }
 }
 
+/// Far from zero the values of this answer overflow, which says nothing.
+#[test]
+fn an_answer_that_overflows() {
+    let c = Context::new();
+    let f = "F**(c*(b*x + a))*(g*cosh(e*x + d) + f*sinh(e*x + d))**(3/2)";
+    let found = integrated(&c, f);
+    assert!(found.contains("hyper"), "{found}");
+    assert!(!found.contains("Integral"), "{found}");
+}
+
 /// By parts, where the integral that is left has an answer.
 #[test]
 fn a_dilogarithm_of_a_rational_function() {
