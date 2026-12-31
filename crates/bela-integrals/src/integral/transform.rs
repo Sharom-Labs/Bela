@@ -136,7 +136,13 @@ impl IntegralTransformContext for crate::Context {
             let (pdiff, reps) = self.posify_syms(&self.sub_(u, x))?;
             let puvar = reps.get(&uvar).cloned().unwrap_or_else(|| uvar.clone());
             let back: ExprMap<Expr> = reps.iter().map(|(k, v)| (v.clone(), k.clone())).collect();
-            let soln = self.solve_poly_for(&pdiff, &puvar)?;
+            let mut soln = self.solve_poly_for(&pdiff, &puvar)?;
+            let mut back = back;
+            if soln.is_empty() {
+                // `x = -u` has no solution for a positive `x` and `u`.
+                back = ExprMap::default();
+                soln = self.solve_poly_for(&self.sub_(u, x), &uvar)?;
+            }
             if soln.is_empty() {
                 return Err(value_err("no solution for solve(F(x) - f(u), u)"));
             }
@@ -194,6 +200,13 @@ impl IntegralTransformContext for crate::Context {
             }
             match l.len() {
                 3 => {
+                    for new in &big_f {
+                        if self.breaks_between(new, &d, &l[1], &l[2])? {
+                            return Err(value_err(
+                                "The mapping between F(x) and f(u) has a pole between the limits.",
+                            ));
+                        }
+                    }
                     let (mut a, mut b) = (calc_limit(&l[1], &l[2])?, calc_limit(&l[2], &l[1])?);
                     let gt = self.relational(
                         Compound::StrictGreaterThan,
@@ -224,6 +237,10 @@ pub(crate) trait IntegralTransformContextInternal {
     /// whose numerator is a polynomial in `v` (`solve(eq, v)`), those
     /// known to contradict `v`'s assumptions dropped.
     fn solve_poly_for(&self, eq: &Expr, v: &Expr) -> Result<Vec<Expr>>;
+    /// Whether the new variable `new(d)` is known to be infinite for a `d`
+    /// strictly between `a` and `b`: `1/x` for `x` from -1 to 1 takes all values
+    /// but those between -1 and 1.
+    fn breaks_between(&self, new: &Expr, d: &Expr, a: &Expr, b: &Expr) -> Result<bool>;
     /// `posify(e)`: the symbols not known positive replaced by positive
     /// Dummies, and the map back.
     fn posify_syms(&self, e: &Expr) -> Result<(Expr, ExprMap<Expr>)>;
@@ -250,6 +267,28 @@ impl IntegralTransformContextInternal for crate::Context {
             .map(|(r, _)| r)
             .filter(|r| !(pos && facts(r).positive() == Some(false)))
             .collect())
+    }
+    fn breaks_between(&self, new: &Expr, d: &Expr, a: &Expr, b: &Expr) -> Result<bool> {
+        use crate::interval::IntervalContextInternal as _;
+        let (_, denominator) = self.as_numer_denom(&self.together_(new));
+        if !self.has_free(&denominator, d) {
+            return Ok(false);
+        }
+        let (low, high) = if self.is_lt(b, a) == Some(true) {
+            (b, a)
+        } else {
+            (a, b)
+        };
+        let Some(points) = self.interval_singularities(new, d, a, b)? else {
+            return Ok(false);
+        };
+        Ok(points.iter().any(|s| {
+            self.is_lt(low, s) == Some(true)
+                && self.is_lt(s, high) == Some(true)
+                && self
+                    .subs_(new, d, s)
+                    .is_ok_and(|v| crate::interval::has_illegal(&v))
+        }))
     }
     fn posify_syms(&self, e: &Expr) -> Result<(Expr, ExprMap<Expr>)> {
         let mut reps = ExprMap::default();

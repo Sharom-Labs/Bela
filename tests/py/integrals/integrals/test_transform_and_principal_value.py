@@ -1,0 +1,50 @@
+"""`Integral.transform` and `Integral.principal_value`."""
+
+import pytest
+import sympy_bela.sympy as s
+
+x, y = s.symbols("x y")
+
+
+@pytest.mark.parametrize(
+    ("integral", "change"),
+    [
+        (s.Integral(1 / (1 + x**2), (x, -1, 1)), (1 / x, y)),
+        (s.Integral(1 / (1 + x**2), (x, -1, 1)), (x, 1 / y)),
+        (s.Integral(1 / (1 + x**2), (x, 0, 3)), (1 / (x - 1), y)),
+        (s.Integral(s.exp(-(x**2)), (x, -s.oo, s.oo)), (x, 1 / y)),
+    ],
+)
+def test_no_transform_with_a_pole_between_the_limits(integral, change):
+    with pytest.raises(ValueError):
+        integral.transform(*change)
+
+
+@pytest.mark.parametrize(
+    ("integral", "change"),
+    [
+        (s.Integral(x**2, (x, 0, 1)), (x, -y)),
+        (s.Integral(x**2, (x, 0, 1)), (x, -2 * y)),
+        (s.Integral(x**2, (x, 0, 1)), (x, 1 - y)),
+        (s.Integral(1 / (1 + x**2), (x, 1, 3)), (x, 1 / y)),
+        (s.Integral(1 / (1 + x**2), (x, 0, 3)), (1 / (x + 1), y)),
+    ],
+)
+def test_transform_keeps_the_value(integral, change):
+    value = integral.transform(*change).doit()
+    assert abs(s.N(value - integral.doit())) < 1e-12
+
+
+@pytest.mark.parametrize(
+    ("integral", "value"),
+    [
+        (s.Integral(s.tan(x), (x, 0, 3)), -s.log(-s.cos(3))),
+        (
+            s.Integral(1 / s.sin(x), (x, -1, 2)),
+            s.log(s.tan(1)) - s.log(s.tan(s.Rational(1, 2))),
+        ),
+        (s.Integral(1 / x, (x, -1, 2)), s.log(2)),
+    ],
+)
+def test_principal_value(integral, value):
+    assert abs(s.N(integral.principal_value() - value)) < 1e-12

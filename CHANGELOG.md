@@ -21,6 +21,9 @@ that you already have is affected.
 - `diff` of an integral whose integrand jumps at a place that moves with the
   variable, such as that of `Piecewise((1, y**2 < x), (0, True))` over `y`, gave 0.
   It leaves the derivative unevaluated. This is also in 0.1.4 and 0.1.5.
+- `Integral.transform` gave a wrong integral where the new variable has a pole
+  between the limits, such as `1/x` from -1 to 1. It raises `ValueError`. This
+  is also in 0.1.4 and 0.1.5.
 - `N` of a complex logarithm, and of `atan2`, claimed all digits of an angle where
   no digit of the argument is known, such as for `atan2(t, t**2)` with a sum `t` too
   small to represent. It claims none now. This is also in 0.1.4 and 0.1.5.
@@ -70,6 +73,8 @@ that you already have is affected.
 
 ### Fixed
 
+- `Integral.principal_value` works for functions with infinitely many poles, such as
+  `tan(x)`, and `Integral.transform(x, -y)` finds the new limits.
 - `integrate` of functions such as `Abs(sin(p + y))`, `Abs(cos(x) - p)`, and
   `exp(-Abs(x - y))` raised `TypeError` or `AssertionError`.
 - `integrate` solves many more integrals with nested exponentials and logarithms,
