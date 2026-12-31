@@ -26,6 +26,9 @@ that you already have is affected.
 - `dsolve` no longer stops with an internal error where a solution is an identity, as
   for `y' = 1/(x**2 + y**2)` with `y(0) = 0`, or where its short form gave a name to
   one case of a `Piecewise`.
+- Sorting terms with decimal numbers could stop with an internal error ("does not
+  correctly implement a total order"), as in some calls of `dsolve`: an exact number
+  and an equal decimal had the same place. The exact one comes first now.
 - The power series of `dsolve` had wrong coefficients for some linear equations with
   parameters: `b*c*x**2/4` in place of `b*c*x**3/6` for
   `y'' = (a*x**2 + b*c*x)*y`.

@@ -246,7 +246,8 @@ fn num_cmp(a: &Coeff, b: &Coeff) -> Ordering {
     // unordered without raising (handled by Key::py_cmp).
     if (matches!(a, NaN) || matches!(b, NaN)) && a != b {
         crate::build::defer_error(crate::Error::Type("Invalid NaN comparison".into()));
-        return Ordering::Equal;
+        // Last, as a sort that has begun still needs an order.
+        return matches!(a, NaN).cmp(&matches!(b, NaN));
     }
     match (a, b) {
         (Num(x), Num(y)) => x.cmp_value(y),
@@ -329,11 +330,47 @@ impl Key {
     }
 }
 
+/// The order of two keys that aren't tuples and that Python leaves
+/// unordered: NaN last, then exact numbers before a `Float` of the same
+/// value, by precision, and the numbers of user classes by their text.
+fn unordered(a: &Key, b: &Key) -> Ordering {
+    let precision = |k: &Key| match k {
+        Key::Num(Coeff::Num(Number::Float(f))) => Some(f.prec()),
+        _ => None,
+    };
+    let text = |k: &Key| match k {
+        Key::Num(Coeff::Foreign(e)) => Some(e.to_string()),
+        _ => None,
+    };
+    a.is_nan()
+        .cmp(&b.is_nan())
+        .then_with(|| precision(a).cmp(&precision(b)))
+        .then_with(|| text(a).cmp(&text(b)))
+}
+
 impl Ord for Key {
-    /// For sorting, unordered values count as equal (a stable sort keeps
-    /// them in place, as Python's sort does when neither is `<`).
+    /// Python's order, and a total one also where Python has none (see
+    /// [`unordered`]): "equal" for `1` and `1.0` would put `(1, 5)` and
+    /// `(1, 4)` both level with `(1.0, 3)`, and such an order can't be
+    /// sorted by.
     fn cmp(&self, o: &Self) -> Ordering {
-        self.py_cmp(o).unwrap_or(Ordering::Equal)
+        let (Key::Tuple(a), Key::Tuple(b)) = (self, o) else {
+            return self.py_cmp(o).unwrap_or_else(|| unordered(self, o));
+        };
+        if Arc::ptr_eq(&a.0, &b.0) {
+            return Ordering::Equal;
+        }
+        for (x, y) in a.iter().zip(b.iter()) {
+            let order = if matches!(x, Key::Tuple(_)) {
+                crate::recursion::with_stack(|| x.cmp(y))
+            } else {
+                x.cmp(y)
+            };
+            if order.is_ne() {
+                return order;
+            }
+        }
+        a.len().cmp(&b.len())
     }
 }
 
@@ -601,6 +638,8 @@ impl SortKeys {
 #[cfg(test)]
 mod error_tests;
 pub mod terms;
+#[cfg(test)]
+mod total_order_tests;
 pub use terms::{
     AsTerm, MonomialOrder, as_terms, ordered_terms, ordered_terms_special_case, ordered_terms_with,
 };
