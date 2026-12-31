@@ -42,18 +42,41 @@ pub fn run<Options, Request>(
     parallel: impl Fn(&Options, &[Request]) -> Result<Option<Vec<Option<IndependentValue<Value>>>>>,
 ) -> Result<Value> {
     let position = |entry| positional(ctx, entry, &args.varargs);
-    let invoke = |values| scalar.run(ctx, &crate::bind::bind(scalar, values, args.varkw.clone())?);
-    let inputs = match args.value(0) {
+    let keywords = || args.varkw.iter().map(|(k, v)| (k.as_str(), v.clone()));
+    let finish = |bound: Args| {
+        let value = scalar.run(ctx, &bound)?;
+        if let Some(error) = bela_core::take_pending_error() {
+            return Err(error.into());
+        }
+        ctx.host.check_runtime_signals()?;
+        Ok(value)
+    };
+    let invoke = |values| finish(crate::bind::bind(scalar, values, keywords())?);
+    let invoke_item = |entry| {
+        if matches!(entry, Value::Tuple(_) | Value::Foreign(_)) {
+            return invoke(position(entry)?);
+        }
+        // A bare entry needs no temporary positional vector, even when
+        // several arguments are shared across the entire batch.
+        let mut values = std::iter::once(entry).chain(args.varargs.iter().cloned());
+        finish(crate::bind::bind_with(
+            scalar,
+            1 + args.varargs.len(),
+            |_| Ok(values.next().expect("one entry and the shared arguments")),
+            keywords(),
+        )?)
+    };
+    let inputs = match args.given(0).expect("bound items") {
         Value::List(items) | Value::Tuple(items) => items,
         other => {
-            if ctx.host.builtin_type_is(&other, "str", false)? {
+            if ctx.host.builtin_type_is(other, "str", false)? {
                 return Err(Error::Type(format!(
                     "{} expects an iterable of items, not a string; wrap a single request in a list",
                     batch.name
                 ))
                 .into());
             }
-            if matches!(other, Value::Expr(_)) {
+            if ctx.host.is_expression(other)? {
                 return Err(Error::Type(format!(
                     "{} expects an iterable of items, not a single expression; wrap it in a list",
                     batch.name
@@ -62,10 +85,10 @@ pub fn run<Options, Request>(
             }
             // Do not advance an iterator past a failed call or ahead of a
             // callback that can change its behavior.
-            let iter = ctx.host.iterator(&other)?;
+            let iter = ctx.host.iterator(other)?;
             let mut answers = Vec::new();
             while let Some(entry) = ctx.host.next_item(&iter)? {
-                answers.push(invoke(position(entry)?)?);
+                answers.push(invoke_item(entry)?);
             }
             return Ok(Value::List(answers));
         }
@@ -78,14 +101,15 @@ pub fn run<Options, Request>(
     let Some(options) = options else {
         return Ok(Value::List(
             inputs
-                .into_iter()
-                .map(|entry| invoke(position(entry)?))
+                .iter()
+                .cloned()
+                .map(invoke_item)
                 .collect::<Result<_>>()?,
         ));
     };
     // A foreign entry may implement tuple conversion via Python. Leave it
     // untouched until all preceding entries have committed their results.
-    let mut inputs = inputs.into_iter().peekable();
+    let mut inputs = inputs.iter().cloned().peekable();
     let mut answers = Vec::with_capacity(inputs.len());
     let mut jobs = Vec::new();
     let mut originals = Vec::new();
@@ -130,4 +154,151 @@ pub fn run<Options, Request>(
         }
     }
     Ok(Value::List(answers))
+}
+
+/// A batch exposing the scalar descriptor's arguments after its collection.
+#[macro_export]
+macro_rules! independent_call {
+    ($id:ident, $name:literal, $scalar:ident, $minimum:expr, $eligible:expr) => {
+        pub static $id: $crate::Op = $crate::Op::function(
+            $name,
+            concat!("sympy_bela.", $name),
+            &[
+                $crate::op::pos("items", $crate::op::Ty::Any),
+                $crate::op::varargs("args", $crate::op::Ty::Any),
+                $crate::op::varkw("kwargs"),
+            ],
+            $crate::op::Ty::Any,
+            |ctx, args| {
+                $crate::independent_calls::run_native(
+                    ctx, args, &$id, &$scalar, $minimum, $eligible,
+                )
+            },
+        );
+    };
+}
+
+/// Plain scalar expression trees. Owners can opt in additional structural
+/// heads explicitly. Opaque objects and user callbacks never leave the caller.
+pub fn scalar_tree(expr: &bela_core::Expr, extra: &[bela_core::Compound]) -> bool {
+    use bela_core::{Node, traverse::has_where};
+    !expr.needs_host()
+        && !has_where(expr, |e| match e.node() {
+            Node::Number(_)
+            | Node::Special(_)
+            | Node::Symbol(_)
+            | Node::Add(_)
+            | Node::Mul(_)
+            | Node::Pow(_)
+            | Node::Func(..)
+            | Node::Apply(..) => false,
+            Node::Compound(kind, _) => !extra.contains(kind),
+            _ => true,
+        })
+}
+
+/// Values the native adapter can read without calling the embedding runtime.
+fn portable(value: &Value) -> bool {
+    match value {
+        Value::Expr(expr) => !expr.needs_host(),
+        Value::None | Value::Bool(_) | Value::Int(_) | Value::Float(_) | Value::Str(_) => true,
+        Value::Tuple(xs) => xs.iter().all(portable),
+        _ => false,
+    }
+}
+
+// Unlike NativeHost, a speculative host cannot silently discard warnings.
+// Even if scalar code catches a warning service error, replay on the caller.
+#[derive(Default)]
+struct WorkerHost(std::cell::Cell<bool>);
+
+impl crate::Host for WorkerHost {
+    fn warning(&self, _: &str, _: &str, _: &str, _: usize) -> Result<()> {
+        self.0.set(true);
+        Ok(())
+    }
+
+    fn deprecation_warning(&self, _: &str, _: &str, _: &str, _: i64) -> Result<()> {
+        self.0.set(true);
+        Ok(())
+    }
+}
+
+struct NativeAnswer(Value);
+
+impl bela_core::par::Exprs for NativeAnswer {
+    fn each_expr(&self, visit: &mut dyn FnMut(&bela_core::Expr) -> bool) -> bool {
+        fn walk(value: &Value, visit: &mut dyn FnMut(&bela_core::Expr) -> bool) -> bool {
+            match value {
+                Value::Expr(e) => visit(e),
+                Value::List(xs) | Value::Tuple(xs) => xs.iter().any(|x| walk(x, visit)),
+                _ => false,
+            }
+        }
+        walk(&self.0, visit)
+    }
+}
+
+fn transferable_answer(v: &Value) -> bool {
+    match v {
+        Value::List(xs) | Value::Tuple(xs) => xs.iter().all(transferable_answer),
+        v => portable(v),
+    }
+}
+
+/// Dispatch audited native shapes through their scalar kernel. `eligible`
+/// must also account for differences between the caller's host and NativeHost,
+/// such as overrides, construction modes, and options interpreted by Python.
+pub fn run_native(
+    ctx: &Ctx<'_>,
+    args: &Args,
+    batch: &Op,
+    scalar: &'static Op,
+    minimum: Option<usize>,
+    eligible: impl Fn(&Ctx<'_>, &Args) -> bool,
+) -> Result<Value> {
+    use bela_core::par;
+    let c = ctx.core;
+    run(
+        ctx,
+        args,
+        batch,
+        scalar,
+        || minimum.filter(|_| args.varkw.iter().all(|(_, v)| portable(v))),
+        |values| {
+            if !values.iter().all(portable) {
+                return None;
+            }
+            let bound = crate::bind::bind_with(
+                scalar,
+                values.len(),
+                |i| Ok(values[i].clone()),
+                args.varkw.iter().map(|(k, v)| (k.as_str(), v.clone())),
+            )
+            .ok()?;
+            eligible(ctx, &bound).then_some(bound)
+        },
+        |minimum, requests| {
+            if !requests.iter().any(|a| {
+                matches!(a.given(0), Some(Value::Expr(e)) if par::size_at_least(std::slice::from_ref(e), *minimum))
+            }) || !ctx.host.global_assumptions().is_ok_and(|facts| facts.is_empty()) {
+                return Ok(None);
+            }
+            crate::par::prepare_workers();
+            let results = ctx.detached(|| {
+                par::try_map_independent(requests, |a| {
+                    let host = WorkerHost::default();
+                    let native = Ctx::new(c, &host);
+                    let value = scalar.run(&native, a).ok()?;
+                    (!host.0.get() && transferable_answer(&value)).then_some(NativeAnswer(value))
+                })
+            })?;
+            Ok(Some(
+                results
+                    .into_iter()
+                    .map(|v| v.map(|answer| answer.map(|v| v.0)))
+                    .collect(),
+            ))
+        },
+    )
 }
