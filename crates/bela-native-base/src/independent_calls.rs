@@ -1,4 +1,4 @@
-//! Positional arguments for the independent integration and solve APIs.
+//! Ordered dispatch for independent scalar calls.
 
 use crate::{Args, Ctx, NativeError, Op, Result, Value};
 use bela_core::{Error, par::IndependentValue};
@@ -48,7 +48,14 @@ pub fn run<Options, Request>(
         other => {
             if ctx.host.builtin_type_is(&other, "str", false)? {
                 return Err(Error::Type(format!(
-                    "{} expects an iterable of items, not a string",
+                    "{} expects an iterable of items, not a string; wrap a single request in a list",
+                    batch.name
+                ))
+                .into());
+            }
+            if matches!(other, Value::Expr(_)) {
+                return Err(Error::Type(format!(
+                    "{} expects an iterable of items, not a single expression; wrap it in a list",
                     batch.name
                 ))
                 .into());
