@@ -23,7 +23,7 @@ fn every_rule_is_understood() {
     assert_eq!(extension.skipped, []);
     let named = |line: &&str| line.starts_with("(* rule ");
     let rules = crate::EXTENSION.lines().filter(named).count();
-    assert!(rules >= 377 && extension.rules.len() >= rules);
+    assert!(rules >= 384 && extension.rules.len() >= rules);
 }
 
 /// One integral for each kind of rule; the last one takes an exponent that
@@ -42,6 +42,35 @@ fn integrals_that_need_more_than_rubi() {
     ] {
         let found = integrated(&c, f);
         assert!(found.contains(function), "{f}: {found}");
+        assert!(!found.contains("Integral"), "{f}: {found}");
+    }
+}
+
+/// All partial fractions at once, with sums of products in the coefficients.
+#[test]
+fn poles_of_sines_and_cosines_with_different_shifts() {
+    let c = Context::new();
+    for f in [
+        "csc(x)**2*csc(x + a)**2",
+        "sec(x)**3*sec(x + a)",
+        "csc(x)**2*sec(x + a)",
+    ] {
+        let found = integrated(&c, f);
+        assert!(!found.contains("Integral"), "{f}: {found}");
+    }
+}
+
+/// `(1 - 3*x)**(-2)/x` has partial fractions, and a root of `1 - 3*x` beside it
+/// must not hide them.
+#[test]
+fn a_rational_factor_is_expanded_by_itself() {
+    let c = Context::new();
+    for f in [
+        "1/(x*(1 - 3*x)**(3/2)*sqrt(1 + x + 2*x**2))",
+        "1/(x*(1 - 3*x)**(5/2)*sqrt(1 + x + 2*x**2))",
+    ] {
+        let found = integrated(&c, f);
+        assert!(found.contains("elliptic_pi"), "{f}: {found}");
         assert!(!found.contains("Integral"), "{f}: {found}");
     }
 }

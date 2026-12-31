@@ -904,9 +904,10 @@ impl Ev<'_> {
                 let xs = self.exprs(args)?;
                 let (u, x) = (&xs[xs.len() - 2], &xs[xs.len() - 1]);
                 let u = if xs.len() == 3 {
-                    // A polynomial is expanded by itself: partial fractions of
-                    // the product would split what the rule keeps together.
-                    if poly_degree(u, x).is_some()
+                    // It is expanded by itself. Partial fractions of the product
+                    // would split what the rule keeps together, and a product
+                    // of powers of one base would hide the poles.
+                    if rational_in(u, x)
                         && let Node::Add(terms) = expand_integrand(c, u, x)?.node()
                     {
                         let terms = terms

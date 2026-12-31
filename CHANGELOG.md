@@ -28,7 +28,7 @@ that you already have is affected.
   negative. For positive `a` and `b`, `1/sqrt(a - b*x**2)` gives
   `asin(sqrt(b)*x/sqrt(a))/sqrt(b)`, and answers with elliptic integrals often
   lose a factor. With other symbols the answers stay the same.
-- **`integrate`** has 377 more rules, for integrands that the rules of Rubi leave
+- **`integrate`** has 384 more rules, for integrands that the rules of Rubi leave
   open: products of three square roots of quadratics in `x**2`, or of one of them
   and of a quartic, such as `sqrt(a + b*x**2)/sqrt(1 - x**4)`; trigonometric
   functions of two angles, such as `csc(x)*csc(x + a)**2`; exponentials with
