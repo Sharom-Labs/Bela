@@ -185,6 +185,7 @@ and leave existing names and legacy anchors unchanged.
 - <a id="nroots-returns-zero-for-small-roots"></a>[`nroots` returns zero for small roots](known-differences/nroots-returns-zero-for-small-roots.md)
 - <a id="nsimplify-chops-components-beyond-tolerance"></a>[`nsimplify` erases components beyond the requested tolerance](known-differences/nsimplify-chops-components-beyond-tolerance.md)
 - <a id="ode-closed-forms-instead-of-series"></a>[ODE solutions in closed form where SymPy has a series](known-differences/ode-closed-forms-instead-of-series.md)
+- <a id="ode-first-order-by-symmetries"></a>[Equations of the first order that SymPy refuses](known-differences/ode-first-order-by-symmetries.md)
 - <a id="ode-nonlinear-second-order-by-reduction"></a>[Nonlinear equations of the second order that SymPy refuses](known-differences/ode-nonlinear-second-order-by-reduction.md)
 - <a id="ode-series-omit-required-coefficients"></a>[ODE series omit required coefficients below the advertised order](known-differences/ode-series-omit-required-coefficients.md)
 - <a id="one-sided-limits-of-powers-come-from-the-right"></a>[One-sided limits of powers come from the right](known-differences/one-sided-limits-of-powers-come-from-the-right.md)
