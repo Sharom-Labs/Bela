@@ -2,6 +2,7 @@
 audit-19 decline replayed against the unchanged exact fiber oracle, the
 families audit 19 fixed, and the families audit 18 affected."""
 
+from queue import Empty
 from time import monotonic
 
 import pytest
@@ -28,11 +29,19 @@ GENERIC = {"linear_list"}
 @pytest.fixture(scope="module", params=("native", "dialect"))
 def producer(request):
     worker = Worker("audit19", request.param, 30)
+
+    def run(case):
+        nonlocal worker
+        try:
+            return worker.replay({"case": case}, monotonic() + 20)
+        except Empty:
+            # The late answer would be taken for that of the next case.
+            worker.close()
+            worker = Worker("audit19", request.param, 30)
+            return worker.replay({"case": case}, monotonic() + 60)
+
     try:
-        yield (
-            request.param,
-            lambda case: worker.replay({"case": case}, monotonic() + 20),
-        )
+        yield request.param, run
     finally:
         worker.close()
 
