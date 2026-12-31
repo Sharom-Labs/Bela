@@ -3,6 +3,7 @@ dsolve gave a wrong answer or failed. Every answer is put into its equation."""
 
 import pytest
 from sympy_bela.sympy import (
+    Eq,
     Function,
     LambertW,
     Rational,
@@ -91,3 +92,12 @@ def test_clairaut_equation_with_a_pole(equation):
     assert_solved(equation, solutions[0], 1)
     for envelope in solutions[1:]:
         assert_solved(equation, envelope, 0)
+
+
+def test_two_values_of_a_constant_for_the_same_solution():
+    equation = f(x).diff(x, 2) - x * df**2
+    solution = dsolve(equation, ics={f(0): 1, df.subs(x, 0): Rational(1, 2)})
+    assert isinstance(solution, Eq)
+    assert_solved(equation, solution, 0)
+    assert solution.rhs.subs(x, 0) == 1
+    assert solution.rhs.diff(x).subs(x, 0) == Rational(1, 2)
