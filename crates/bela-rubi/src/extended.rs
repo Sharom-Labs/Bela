@@ -121,6 +121,10 @@ fn answers_with_arguments_that_are_hard_to_evaluate() {
             "appellf1",
         ),
         ("sqrt(a + c*x**2)/((d + e*x)*sqrt(f + g*x))", "elliptic_pi"),
+        (
+            "(a - c*x**4)**(3/2)/(x**4*(d + e*x**2)**(3/2))",
+            "elliptic_pi",
+        ),
     ] {
         let found = integrated(&c, f);
         assert!(found.contains(function), "{f}: {found}");

@@ -426,6 +426,35 @@ mod tests {
         found(f, -0.451_935_566_338_860_04, 0.183_629_788_469_992_34);
     }
 
+    /// A pole beside the line, on one side of it or on the other, and a branch
+    /// point farther from it on either side.
+    #[test]
+    fn a_way_between_singularities_on_both_sides() {
+        for (phi, re, im) in [
+            (
+                "1009/1000 + 19*I/25",
+                4.263_144_898_385_092,
+                -0.347_825_027_762_863_75,
+            ),
+            (
+                "503/500 + 19*I/25",
+                2.930_608_993_812_734_7,
+                3.078_847_588_428_367_3,
+            ),
+            (
+                "132/125 + 223*I/250",
+                2.907_579_727_130_127,
+                -0.896_276_543_858_004_3,
+            ),
+        ] {
+            found(
+                &format!("elliptic_pi(14/27 - I/2, {phi}, 1/27 - I)"),
+                re,
+                im,
+            );
+        }
+    }
+
     /// For an imaginary number past `I`, the arctangent is on its cut.
     #[test]
     fn amplitudes_on_the_cut_of_the_arctangent() {
@@ -433,6 +462,8 @@ mod tests {
         found("elliptic_f(2*atan(2*I), 1/7)", re, im);
         let (re, im) = (3.026_193_304_375_826, 1.137_410_344_211_744_2);
         found("elliptic_e(2*atan(2*I), 1/7)", re, im);
+        let (re, im) = (1.631_906_796_078_438, 0.598_734_599_385_295_2);
+        found("elliptic_f(atan(2*I), 1/7)", re, im);
         let (re, im) = (4.012_941_719_241_356, 0.928_584_403_331_376_5);
         found("elliptic_pi(1/3, 2*atan(sqrt(-4)), 1/7)", re, im);
     }

@@ -11,25 +11,27 @@ const AGREE: f64 = 1e-9;
 /// value is far less, but this is what is known of it.
 const SETTLED: f64 = 1e-12;
 
-/// The way from 0 to 1.
+/// The way `u + i*w*u*(1-u)` from 0 to 1, for `u` in `0..1` and the number `w`:
+/// straight for 0, below the line for a negative one.
 #[derive(Clone, Copy, PartialEq)]
-pub(super) enum Path {
-    Straight,
-    /// `u - i*u*(1-u)` for `u` in `0..1`: below a singularity on the line, as for
-    /// an argument on a cut, whose values `evalf` takes from below.
-    Below,
-    /// `u + i*u*(1-u)`: away from a singularity just below the line.
-    Above,
-}
+pub(super) struct Path(f64);
 
-/// A singularity closer to the straight way than this, next to the depth of the
-/// others, takes too many points.
+/// A singularity closer to the straight way than this, as a difference of `w`,
+/// takes too many points.
 const CLOSE: f64 = 0.2;
+/// No way goes farther from the line than half of this.
+const FARTHEST: f64 = 2.0;
 
 impl Path {
-    /// The way for functions with singularities at the `1/z`, `None` where
-    /// one is too close to both ways or between them.
+    /// The way for functions with singularities at the `1/z`, `None` where one is
+    /// too close to the line. Those on the line are passed below, as for an
+    /// argument on a cut, whose values `evalf` takes from below.
     pub(super) fn among(singular: &[Complex64]) -> Option<Path> {
+        Path::beside(singular, false)
+    }
+
+    /// The same, with those on the line passed `above` it if that is set.
+    pub(super) fn beside(singular: &[Complex64], above: bool) -> Option<Path> {
         let real = |z: &Complex64| z.re >= 1.0 && z.im == 0.0;
         let close = |z: &Complex64| z.re >= 1.0 && z.im.abs() <= 1e-12 * z.re;
         if singular
@@ -38,35 +40,25 @@ impl Path {
         {
             return None;
         }
-        // Where they lie over the line, next to how far the other ways go. The
-        // ray from one of them away from 0, where the principal branch of a power
-        // ends, meets no way that leaves it on the same side as the line does.
-        let heights: Vec<f64> = singular
-            .iter()
-            .map(|z| 1.0 / z)
-            .filter(|t| t.re > 0.0 && t.re < 1.0)
-            .map(|t| t.im / (t.re * (1.0 - t.re)))
-            .collect();
-        let between = |low: f64, high: f64| heights.iter().any(|h| low < *h && *h < high);
-        let distance = |way: f64| {
-            let all = heights.iter().map(|h| (h - way).abs());
-            all.fold(f64::INFINITY, f64::min)
+        // The `w` of the ways through them. The ray from one of them away from 0,
+        // where the principal branch of a power ends, meets no way that leaves it
+        // on the same side as the line does.
+        let through = || {
+            singular
+                .iter()
+                .map(|z| 1.0 / z)
+                .filter(|t| t.re > 0.0 && t.re < 1.0 && t.im != 0.0)
+                .map(|t| t.im / (t.re * (1.0 - t.re)))
         };
-        if singular.iter().any(real) {
-            return (!between(-1.05, 0.0)).then_some(Path::Below);
-        }
-        let mut best = (Path::Straight, distance(0.0));
-        if best.1 < CLOSE {
-            for (path, way, free) in [
-                (Path::Below, -1.0, !between(-1.05, 0.0)),
-                (Path::Above, 1.0, !between(0.0, 1.05)),
-            ] {
-                if free && distance(way) > best.1 {
-                    best = (path, distance(way));
-                }
-            }
-        }
-        Some(best.0)
+        let low = through().filter(|w| *w < 0.0).fold(-FARTHEST, f64::max);
+        let high = through().filter(|w| *w > 0.0).fold(FARTHEST, f64::min);
+        Some(Path(if singular.iter().any(real) {
+            if above { high / 2.0 } else { low / 2.0 }
+        } else if high.min(-low) >= CLOSE {
+            0.0
+        } else {
+            f64::midpoint(low, high)
+        }))
     }
 }
 
@@ -85,7 +77,7 @@ impl At {
     /// and `dt/du*u*(1-u)/(t*(1-t))` there.
     fn new(path: Path, ln_u: f64, ln_rest: f64) -> (At, Complex64) {
         let (u, rest) = (ln_u.exp(), ln_rest.exp());
-        if path == Path::Straight {
+        if path == Path(0.0) {
             let at = At {
                 t: u.into(),
                 rest: rest.into(),
@@ -94,7 +86,7 @@ impl At {
             };
             return (at, 1.0.into());
         }
-        let side = if path == Path::Above { 1.0 } else { -1.0 };
+        let Path(side) = path;
         let (left, right) = (
             Complex64::new(1.0, side * rest),
             Complex64::new(1.0, -side * u),
