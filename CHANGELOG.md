@@ -102,7 +102,7 @@ that you already have is affected.
   common divisors with `I`.
 - `expand` of large products of sums with functions takes about a fifth less work.
 
-## 0.1.5 (not released yet)
+## 0.1.5 (2026-12-31)
 
 ### Wrong answers corrected
 
