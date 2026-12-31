@@ -8,7 +8,7 @@ use super::constants::{constant_renumber, constantsimp};
 use super::problem::{constant_exclusions, numbered_symbols};
 use super::util::*;
 use crate::checksol::CheckOpts;
-use crate::expr::{Context, Expr, Func, Node};
+use crate::expr::{Compound, Context, Expr, Func, Node};
 use crate::hash::ExprSet;
 use crate::solve::SolveFlags;
 use crate::solve::SolveOutput;
@@ -24,8 +24,67 @@ pub fn handle_integral(c: &Context, expr: &Expr, hint: &str) -> Result<Expr> {
     {
         Ok(expr.clone())
     } else {
-        doit(c, expr)
+        doit(c, &same_primitives(c, expr)?)
     }
+}
+
+/// `expr` with one primitive for an integral that occurs inside another one
+/// and, up to a constant factor, also outside of it, as in
+/// `(C1 + Integral(q*exp(Integral(p))))/exp(Integral(p))`. Evaluated
+/// separately the two can differ by a constant, and then the formula doesn't
+/// solve the equation.
+fn same_primitives(c: &Context, expr: &Expr) -> Result<Expr> {
+    let integrals = |e: &Expr| atoms_where(e, |n| is_kind(n, Compound::Integral));
+    let (around, inner): (Vec<_>, Vec<_>) = integrals(expr)
+        .into_iter()
+        .partition(|e| has_integral(&e.args()[0]));
+    if around.is_empty() {
+        return Ok(expr.clone());
+    }
+    let without: Vec<_> = around.iter().map(|e| (e.clone(), c.zero())).collect();
+    let outside = integrals(&xreplace(expr, &without)?);
+    let mut known = vec![];
+    for i in inner.iter().filter(|i| around.iter().any(|e| has(e, i))) {
+        for o in outside.iter().filter(|o| o.args()[1..] == i.args()[1..]) {
+            let ratio = if o == i {
+                c.one()
+            } else {
+                cancel(c, &div(c, &i.args()[0], &o.args()[0]))?
+            };
+            if i.args()[1..].iter().any(|l| has(&ratio, &l.args()[0])) {
+                continue;
+            }
+            let value = doit(c, o)?;
+            if !has_integral(&value) {
+                let value = atanh_as_logarithms(c, &expand_mul(c, &m2(c, &ratio, &value)))?;
+                known.push((i.clone(), value));
+            }
+            break;
+        }
+    }
+    if known.is_empty() {
+        return Ok(expr.clone());
+    }
+    let around = around
+        .into_iter()
+        .map(|e| Ok((e.clone(), xreplace(&e, &known)?)))
+        .collect::<Result<Vec<_>>>()?;
+    xreplace(expr, &around)
+}
+
+/// `atanh(u)` written as `(log(1 + u) - log(1 - u))/2`, its definition: the
+/// exponential of it has roots only, which can be integrated more often.
+fn atanh_as_logarithms(c: &Context, e: &Expr) -> Result<Expr> {
+    let logarithms = atoms_where(e, |n| is_func(n, Func::Atanh))
+        .into_iter()
+        .map(|n| {
+            let u = &n.args()[0];
+            let (above, below) = (a2(c, &c.one(), u), sub(c, &c.one(), u));
+            let half = |e: &Expr| -> Result<Expr> { Ok(m2(c, &c.half(), &log(c, e)?)) };
+            Ok((n.clone(), sub(c, &half(&above)?, &half(&below)?)))
+        })
+        .collect::<Result<Vec<_>>>()?;
+    Ok(expand_mul(c, &xreplace(e, &logarithms)?))
 }
 
 /// `solve(eq, func, **flags)` as a list (`NotImplementedError` raised).

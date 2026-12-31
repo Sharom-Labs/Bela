@@ -11,6 +11,9 @@ that you already have is affected.
 - `dsolve` took an equation such as `x*y'' - (2*x**2 + 1)*y' = 0` for an Euler
   equation, though a coefficient has another factor with `x`, and gave the wrong
   `C1 + C2*x**(2*x**2 + 2)`.
+- `dsolve` gave a wrong particular solution for some linear equations, such as
+  `y' + 2*y*csc(2*x) = sin(x)`: it evaluated the integral in the integrating factor
+  in two ways that differ by a constant.
 
 ### New
 

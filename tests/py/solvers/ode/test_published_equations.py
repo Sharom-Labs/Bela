@@ -8,8 +8,10 @@ from sympy_bela.sympy import (
     Symbol,
     classify_ode,
     cos,
+    csc,
     dsolve,
     exp,
+    sin,
 )
 
 x = Symbol("x")
@@ -49,3 +51,11 @@ def test_a_constant_factor_is_an_euler_equation(factor):
 def test_second_order_equation_without_the_function():
     equation = x * f(x).diff(x, 2) - (2 * x**2 + 1) * df
     assert_solved(equation, dsolve(equation), 2)
+
+
+@pytest.mark.parametrize("forcing", [sin(x), cos(2 * x)])
+def test_one_primitive_for_both_places_of_the_integrating_factor(forcing):
+    # exp(atanh(cos(2*x))) is outside of an integral, and its inverse inside.
+    equation = df + 2 * f(x) * csc(2 * x) - forcing
+    for hint in ("1st_exact", "1st_linear"):
+        assert_solved(equation, dsolve(equation, f(x), hint=hint), 1)
