@@ -133,10 +133,58 @@ pub fn risch_integrate_separate(
             }
         }
     }
-    let (first, rewrite) = (opts.handle_first, opts.rewrite_complex);
     if let Some(de) = extension {
         return Ok(by_tower(c, f, de, opts)?.0);
     }
+    if super::constants::are_hard(c, f)
+        && let Some(found) = with_generic_constants(c, f, x, opts)?
+    {
+        return Ok(found);
+    }
+    let found = by_its_towers(c, f, x, opts);
+    let complete = match &found {
+        Ok((r, i)) => i.is_zero() && !super::check::is_wrong(c, f, x, r, i),
+        Err(RischError::Err(e)) if crate::recursion::is_recursion_error(e) => true,
+        Err(_) => false,
+    };
+    if !complete {
+        let split = super::constants::with_split_exponentials(c, f)?;
+        if let Some(better) = with_generic_constants(c, &split, x, opts)? {
+            return Ok(better);
+        }
+    }
+    found
+}
+
+/// The work that the integral with symbols for the constants may take.
+const GENERIC: u64 = 2_000_000;
+
+/// The integral of `f` through one with symbols for its constants
+/// ([`super::constants`]), if that is elementary.
+fn with_generic_constants(
+    c: &Context,
+    f: &Expr,
+    x: &Expr,
+    opts: &RischOptions,
+) -> RResult<Option<(Expr, Expr)>> {
+    let Some(generic) = super::constants::generic(c, f)? else {
+        return Ok(None);
+    };
+    let found =
+        crate::rule_based::within(GENERIC, || by_its_towers(c, &generic.integrand, x, opts));
+    match found {
+        Some(Ok((r, i))) if i.is_zero() => Ok(generic
+            .restore(c, &r)
+            .filter(|r| !super::check::is_wrong(c, f, x, r, &i))
+            .map(|r| (r, i))),
+        Some(Err(RischError::Err(e))) if crate::recursion::is_recursion_error(&e) => Err(e.into()),
+        _ => Ok(None),
+    }
+}
+
+/// The integral of `f` with the tower for every branch, or the usual one.
+fn by_its_towers(c: &Context, f: &Expr, x: &Expr, opts: &RischOptions) -> RResult<(Expr, Expr)> {
+    let (first, rewrite) = (opts.handle_first, opts.rewrite_complex);
     let de = DiffExt::build_holding(c, f, x, first, rewrite)?;
     let holds = de.held.as_ref().is_some_and(|h| !h.is_empty());
     let (held, singular) = by_tower(c, f, de, opts)?;

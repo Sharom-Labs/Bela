@@ -33,6 +33,7 @@ pub mod linnumer;
 pub(crate) mod linsys;
 pub(crate) mod modular;
 pub(crate) mod run;
+mod size;
 pub mod terms;
 pub(crate) mod wrapper;
 

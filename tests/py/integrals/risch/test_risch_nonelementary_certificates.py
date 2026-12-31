@@ -108,32 +108,47 @@ def test_param_rischDE_over_two_exponentials():
         assert exactly_zero(lhs - rhs)
 
 
-# Over x, t0 = log(x), t1 with Dt1 = t1/(t0 + 1), clearing a repeated
+# Over x, t0 = log(x), t1 with Dt1 = k*t1/(t0 + 1), clearing a repeated
 # normal denominator gives a parametric RDE whose degree bound needs
-# parametric_log_deriv(1/(t0 + 1), 1/(t0 + 1)), where the heuristic fails;
-# param_rischDE then guesses the bound 5. An empty answer under that guess
-# proves nothing, and a vector found under it can be wrong.
+# parametric_log_deriv(k/(t0 + 1), k/(t0 + 1)), where the heuristic fails.
+# The full problem decides it for k = 1. For k = I it is left undecided, and
+# param_rischDE guesses the bound 5. An empty answer under that guess proves
+# nothing, and a vector found under it can be wrong.
 _t0, _t1 = S.symbols("t0 t1")
-_guess_de_D = [S.Poly(1, x), S.Poly(1 / x, _t0), S.Poly(_t1 / (_t0 + 1), _t1)]
 
 
-def _guess_limited_integrate(f, w):
-    de = DifferentialExtension(extension={"D": _guess_de_D})
+def _guess_de_D(k=1):
+    return [S.Poly(1, x), S.Poly(1 / x, _t0), S.Poly(k * _t1 / (_t0 + 1), _t1)]
+
+
+def _guess_limited_integrate(f, w, k=1):
+    de = DifferentialExtension(extension={"D": _guess_de_D(k)})
     fa, fd = (S.Poly(e, _t1) for e in S.fraction(S.cancel(f)))
     wa, wd = (S.Poly(e, _t1) for e in S.fraction(S.cancel(w)))
     return limited_integrate(fa, fd, [(wa, wd)], de)
 
 
-@pytest.mark.parametrize(
+_no_solution = pytest.mark.parametrize(
     "f, w",
     [
         (1 / (_t1 + 1) ** 2, 1 / (_t1 + 1)),
         (_t1 / (_t1 + 1) ** 2, 1 / (_t1 + 1)),
     ],
 )
+
+
+@_no_solution
 def test_guessed_degree_bound_is_not_a_proof(f, w):
     with pytest.raises(NotImplementedError, match="guessed degree bound"):
-        _guess_limited_integrate(f, w)
+        _guess_limited_integrate(f, w, S.I)
+
+
+@_no_solution
+def test_decided_degree_bound_is_a_proof(f, w):
+    # The double pole of f at t1 = -1 forces v = +-(t0 + 1)/(t1 + 1) + ... in
+    # f = Dv + c*w. The simple pole then needs c = 1 - 1/x or c = 1/x, which
+    # are no constants.
+    assert _guess_limited_integrate(f, w) is None
 
 
 @pytest.mark.parametrize("k", [1, 4, 5, 7])
@@ -148,7 +163,7 @@ def test_limited_integrate_under_a_guessed_bound_is_right_or_declines(k):
         assert k > 4
         return
     y = ya.as_expr() / yd.as_expr()
-    de = DifferentialExtension(extension={"D": _guess_de_D})
+    de = DifferentialExtension(extension={"D": _guess_de_D()})
     dy = S.cancel(
         derivation(ya, de).as_expr() / yd.as_expr()
         - y * derivation(yd, de).as_expr() / yd.as_expr()

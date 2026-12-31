@@ -1,0 +1,134 @@
+{
+  "DifferentialExtension((-2*(exp(x)))/(1*(2**x) + 2), x)._important_attrs": [
+    "ERR NotImplementedError",
+    [
+      "Poly(-2*t0, t1, domain='ZZ[t0]')",
+      "Poly(t1 + 2, t1, domain='ZZ')",
+      [
+        "Poly(1, x, domain='ZZ')",
+        "Poly(t0, t0, domain='ZZ')",
+        "Poly(log(2)*t1, t1, domain='ZZ[log(2)]')"
+      ],
+      [
+        "Symbol('x')",
+        "Symbol('t0')",
+        "Symbol('t1')"
+      ],
+      [
+        "Lambda(Tuple(Symbol('i')), exp(Symbol('i')))",
+        "Lambda(Tuple(Symbol('i')), exp(Mul(Symbol('i'), log(Integer(2)))))"
+      ],
+      [
+        [
+          "exp(Mul(Symbol('x'), log(Integer(2))))",
+          "Pow(Integer(2), Symbol('x'))"
+        ]
+      ],
+      [
+        "None",
+        "exp",
+        "exp"
+      ],
+      [
+        "None",
+        "Symbol('x')",
+        "Mul(Symbol('x'), log(Integer(2)))"
+      ]
+    ]
+  ],
+  "DifferentialExtension((2*(2**x)*(x) + 3*(exp(2*x)))/(1*(exp(x)*log(x)) + 1), x)._important_attrs": [
+    "ERR NotImplementedError",
+    [
+      "Poly(2*x*t2 + 3*t1**2, t2, domain='ZZ[x,t1]')",
+      "Poly(t0*t1 + 1, t2, domain='ZZ[t0,t1]')",
+      [
+        "Poly(1, x, domain='ZZ')",
+        "Poly(1/x, t0, domain='ZZ(x)')",
+        "Poly(t1, t1, domain='ZZ')",
+        "Poly(log(2)*t2, t2, domain='ZZ[log(2)]')"
+      ],
+      [
+        "Symbol('x')",
+        "Symbol('t0')",
+        "Symbol('t1')",
+        "Symbol('t2')"
+      ],
+      [
+        "Lambda(Tuple(Symbol('i')), log(Symbol('i')))",
+        "Lambda(Tuple(Symbol('i')), exp(Symbol('i')))",
+        "Lambda(Tuple(Symbol('i')), exp(Mul(Symbol('i'), log(Integer(2)))))"
+      ],
+      [
+        [
+          "exp(Mul(Symbol('x'), log(Integer(2))))",
+          "Pow(Integer(2), Symbol('x'))"
+        ]
+      ],
+      [
+        "None",
+        "log",
+        "exp",
+        "exp"
+      ],
+      [
+        "None",
+        "Symbol('x')",
+        "Symbol('x')",
+        "Mul(Symbol('x'), log(Integer(2)))"
+      ]
+    ]
+  ],
+  "DifferentialExtension((3*(2**x))/(1*(exp(2*x)) + 3), x)._important_attrs": [
+    "ERR NotImplementedError",
+    [
+      "Poly(3*t1, t1, domain='ZZ')",
+      "Poly(t0 + 3, t1, domain='ZZ[t0]')",
+      [
+        "Poly(1, x, domain='ZZ')",
+        "Poly(2*t0, t0, domain='ZZ')",
+        "Poly(log(2)*t1, t1, domain='ZZ[log(2)]')"
+      ],
+      [
+        "Symbol('x')",
+        "Symbol('t0')",
+        "Symbol('t1')"
+      ],
+      [
+        "Lambda(Tuple(Symbol('i')), exp(Mul(Integer(2), Symbol('i'))))",
+        "Lambda(Tuple(Symbol('i')), exp(Mul(Symbol('i'), log(Integer(2)))))"
+      ],
+      [
+        [
+          "exp(Mul(Symbol('x'), log(Integer(2))))",
+          "Pow(Integer(2), Symbol('x'))"
+        ]
+      ],
+      [
+        "None",
+        "exp",
+        "exp"
+      ],
+      [
+        "None",
+        "Mul(Integer(2), Symbol('x'))",
+        "Mul(Symbol('x'), log(Integer(2)))"
+      ]
+    ]
+  ],
+  "integrate((-1*(exp(2*x)) + -2*(exp(x/2))*(exp(exp(x))))/(-1*(2**x) + 2), x, risch=True)": [
+    "Integral(Mul(Pow(Add(Pow(Integer(2), Symbol('x')), Integer(-2)), Integer(-1)), Add(Mul(Integer(2), exp(Mul(Rational(1, 2), Symbol('x'))), exp(exp(Symbol('x')))), exp(Mul(Integer(2), Symbol('x'))))), Tuple(Symbol('x')))",
+    "NonElementaryIntegral(Mul(Pow(Add(Pow(Integer(2), Symbol('x')), Integer(-2)), Integer(-1)), Add(Mul(Integer(2), exp(Mul(Rational(1, 2), Symbol('x'))), exp(exp(Symbol('x')))), exp(Mul(Integer(2), Symbol('x'))))), Tuple(Symbol('x')))"
+  ],
+  "integrate((2*(exp(x**2))*(exp(exp(x))) + 3*(2**x))/(2*(log(x + 1)) + 1), x, risch=True)": [
+    "Integral(Mul(Add(Mul(Integer(3), Pow(Integer(2), Symbol('x'))), Mul(Integer(2), exp(Pow(Symbol('x'), Integer(2))), exp(exp(Symbol('x'))))), Pow(Add(Mul(Integer(2), log(Add(Symbol('x'), Integer(1)))), Integer(1)), Integer(-1))), Tuple(Symbol('x')))",
+    "NonElementaryIntegral(Mul(Add(Mul(Integer(3), Pow(Integer(2), Symbol('x'))), Mul(Integer(2), exp(Pow(Symbol('x'), Integer(2))), exp(exp(Symbol('x'))))), Pow(Add(Mul(Integer(2), log(Add(Symbol('x'), Integer(1)))), Integer(1)), Integer(-1))), Tuple(Symbol('x')))"
+  ],
+  "risch_integrate((-2*(exp(x/2)) + -2*(exp(x))*(log(2*x)))/(-1*(2**x) + 2), x)": [
+    "ERR NotImplementedError",
+    "NonElementaryIntegral(Mul(Pow(Add(Pow(Integer(2), Symbol('x')), Integer(-2)), Integer(-1)), Add(Mul(Integer(2), exp(Mul(Rational(1, 2), Symbol('x')))), Mul(Integer(2), exp(Symbol('x')), log(Symbol('x'))), Mul(Integer(2), exp(Symbol('x')), log(Integer(2))))), Tuple(Symbol('x')))"
+  ],
+  "risch_integrate((3*(x)*(2**x))/(1*(exp(x/2)) + 2), x)": [
+    "ERR NotImplementedError",
+    "NonElementaryIntegral(Mul(Integer(3), Pow(Integer(2), Symbol('x')), Symbol('x'), Pow(Add(exp(Mul(Rational(1, 2), Symbol('x'))), Integer(2)), Integer(-1))), Tuple(Symbol('x')))"
+  ]
+}

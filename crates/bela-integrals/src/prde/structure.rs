@@ -14,12 +14,15 @@ use crate::number::Number;
 use bela_polytools::poly::Poly;
 use bela_polytools::polymatrix::PolyMatrix;
 
+use num_rational::BigRational;
+
 use super::constraints::constant_system;
+use super::relations::{equal_up_to_constants, equal_up_to_factors, has_plain_constants, rational};
 use crate::risch::basics::{
     PolyOrExpr, big_expr, derivation, derivation_basic, ilcm_all, rat_denom,
 };
 use crate::risch::poly as P;
-use crate::risch::{Case, DiffExt, RResult, not_impl};
+use crate::risch::{Case, DiffExt, RResult, RischError, not_impl};
 
 /// The check that the tower is elementary (every monomial an `exp` or a
 /// `log`).
@@ -121,6 +124,80 @@ fn extarg(de: &DiffExt, i: usize) -> RResult<Expr> {
         .ok_or_else(|| Error::Type("'NoneType' object is not subscriptable".into()).into())
 }
 
+/// The coefficients of the exponentials and logarithms of the tower as
+/// expressions, by `decide` ([`super::relations`]). The outer `None` stands for
+/// a field over which the derivatives must decide.
+#[allow(clippy::type_complexity)]
+fn algebraic(
+    c: &Context,
+    f: &Expr,
+    basis: &[Expr],
+    de: &DiffExt,
+    decide: fn(&Context, &Expr, &[Expr], &[Expr]) -> RResult<Option<Vec<BigRational>>>,
+) -> RResult<Option<Option<Vec<Expr>>>> {
+    let known = |ext: &Option<String>| matches!(ext.as_deref(), None | Some("exp" | "log"));
+    if !de.exts().iter().all(known)
+        || !has_plain_constants(basis)
+        || !has_plain_constants(std::slice::from_ref(f))
+    {
+        return Ok(None);
+    }
+    match decide(c, f, basis, &de.t_list) {
+        // `exp(a*x)` is new next to `exp(x)` for most values of `a` only: the
+        // derivatives find such a relation, and the construction ends there.
+        Ok(None) if with_parameters(c, f, basis, de) => Ok(None),
+        Ok(u) => Ok(Some(u.map(|u| u.iter().map(|k| rational(c, k)).collect()))),
+        Err(RischError::Err(Error::NotImplemented(_))) => Ok(None),
+        Err(e) => Err(e),
+    }
+}
+
+/// Whether `f` or `basis` have symbols that are not in the tower.
+fn with_parameters(c: &Context, f: &Expr, basis: &[Expr], de: &DiffExt) -> bool {
+    basis
+        .iter()
+        .chain([f])
+        .any(|e| c.free_symbols(e).iter().any(|s| !de.t_list.contains(s)))
+}
+
+/// The same by the derivatives: `dfa/dfd` in terms of those in the tower.
+fn coefficients(
+    c: &Context,
+    dfa: &Poly,
+    dfd: &Poly,
+    de: &mut DiffExt,
+) -> RResult<Option<Vec<Expr>>> {
+    let rhs = c.div_(&P::ex(c, dfa), &P::ex(c, dfd));
+    let Some((_, u)) = solve_structure(c, &rhs, de)? else {
+        return Ok(None);
+    };
+    if !u.iter().all(is_rational) {
+        return Err(not_impl(
+            "Cannot work with non-rational coefficients in this case.",
+        ));
+    }
+    Ok(Some(u))
+}
+
+/// `D(fa/fd)`, or `fa/fd` itself without `df`.
+fn derivative(
+    c: &Context,
+    fa: &Poly,
+    fd: &Poly,
+    de: &mut DiffExt,
+    df: bool,
+) -> RResult<(Poly, Poly)> {
+    if !df {
+        return Ok((fa.clone(), fd.clone()));
+    }
+    let num = P::sub(
+        c,
+        &P::mul(c, fd, &derivation(c, fa, de, false)?)?,
+        &P::mul(c, fa, &derivation(c, fd, de, false)?)?,
+    )?;
+    Ok(P::cancel(c, &num, &P::pow(c, fd, 2))?)
+}
+
 /// `is_deriv_k(fa, fd, DE)`: `(ans, u, const)` with `Df/f == Du`, or
 /// `None`.
 #[allow(clippy::type_complexity)]
@@ -130,23 +207,31 @@ pub fn is_deriv_k(
     fd: &Poly,
     de: &mut DiffExt,
 ) -> RResult<Option<(Vec<(Expr, Expr)>, Expr, Expr)>> {
-    let dfa = P::sub(
-        c,
-        &P::mul(c, fd, &derivation(c, fa, de, false)?)?,
-        &P::mul(c, fa, &derivation(c, fd, de, false)?)?,
-    )?;
-    let dfd = P::mul(c, fd, fa)?;
-    let (dfa, dfd) = P::cancel(c, &dfa, &dfd)?;
     check_elementary(de)?;
-    let rhs = c.div_(&P::ex(c, &dfa), &P::ex(c, &dfd));
-    let Some((_, u)) = solve_structure(c, &rhs, de)? else {
+    let f = c.div_(&P::ex(c, fa), &P::ex(c, fd));
+    let mut basis = vec![];
+    for i in de.indices("exp") {
+        basis.push(de.t_list[i].clone());
+    }
+    for i in de.indices("log") {
+        basis.push(extarg(de, i)?);
+    }
+    let u = match algebraic(c, &f, &basis, de, equal_up_to_factors)? {
+        Some(u) => u,
+        None => {
+            let dfa = P::sub(
+                c,
+                &P::mul(c, fd, &derivation(c, fa, de, false)?)?,
+                &P::mul(c, fa, &derivation(c, fd, de, false)?)?,
+            )?;
+            let dfd = P::mul(c, fd, fa)?;
+            let (dfa, dfd) = P::cancel(c, &dfa, &dfd)?;
+            coefficients(c, &dfa, &dfd, de)?
+        }
+    };
+    let Some(u) = u else {
         return Ok(None);
     };
-    if !u.iter().all(is_rational) {
-        return Err(not_impl(
-            "Cannot work with non-rational coefficients in this case.",
-        ));
-    }
     let mut terms = vec![];
     for i in de.indices("exp") {
         terms.push(extarg(de, i)?);
@@ -181,7 +266,6 @@ pub fn is_deriv_k(
         l.push(powers(&n)?);
         ld.push(powers(&d)?);
     }
-    let f = c.div_(&P::ex(c, fa), &P::ex(c, fd));
     let cst = c.cancel(&c.mul_(vec![c.div_(&f, &c.mul_(l)), c.mul_(ld)]), &[])?;
     Ok(Some((ans, result, cst)))
 }
@@ -196,26 +280,30 @@ pub fn is_log_deriv_k_t_radical(
     de: &mut DiffExt,
     df: bool,
 ) -> RResult<Option<(Vec<(Expr, Expr)>, Expr, Expr, Expr)>> {
-    let (dfa, dfd) = if df {
-        let num = P::sub(
-            c,
-            &P::mul(c, fd, &derivation(c, fa, de, false)?)?,
-            &P::mul(c, fa, &derivation(c, fd, de, false)?)?,
-        )?;
-        P::cancel(c, &num, &P::pow(c, fd, 2))?
-    } else {
-        (fa.clone(), fd.clone())
-    };
     check_elementary(de)?;
-    let rhs = c.div_(&P::ex(c, &dfa), &P::ex(c, &dfd));
-    let Some((_, u)) = solve_structure(c, &rhs, de)? else {
+    let mut basis = vec![];
+    for i in de.indices("exp") {
+        basis.push(extarg(de, i)?);
+    }
+    for i in de.indices("log") {
+        basis.push(de.t_list[i].clone());
+    }
+    let f = c.div_(&P::ex(c, fa), &P::ex(c, fd));
+    let known = if df {
+        algebraic(c, &f, &basis, de, equal_up_to_constants)?
+    } else {
+        None
+    };
+    let u = match known {
+        Some(u) => u,
+        None => {
+            let (dfa, dfd) = derivative(c, fa, fd, de, df)?;
+            coefficients(c, &dfa, &dfd, de)?
+        }
+    };
+    let Some(u) = u else {
         return Ok(None);
     };
-    if !u.iter().all(is_rational) {
-        return Err(not_impl(
-            "Cannot work with non-rational coefficients in this case.",
-        ));
-    }
     let n = big_expr(c, ilcm_all(u.iter().map(|i| rat_denom(c, i))));
     let u: Vec<Expr> = u
         .iter()
@@ -244,7 +332,6 @@ pub fn is_log_deriv_k_t_radical(
             .map(|(i, j)| c.mul_(vec![i.clone(), c.div_(j, &n)]))
             .collect(),
     );
-    let f = c.div_(&P::ex(c, fa), &P::ex(c, fd));
     let cst = c.cancel(&c.add_(vec![f, c.neg_(&sum)]), &[])?;
     Ok(Some((ans, result, n, cst)))
 }

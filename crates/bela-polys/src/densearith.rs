@@ -7,7 +7,11 @@
 mod norm_tests;
 #[cfg(test)]
 mod prem_tests;
+#[cfg(test)]
+mod work_tests;
 mod zzmul;
+
+pub(crate) use zzmul::charge_short;
 
 use crate::densebasic::{
     Dmp, dmp_degree, dmp_lc, dmp_one, dmp_one_p, dmp_strip, dmp_zero, dmp_zero_p, dmp_zeros,

@@ -5,9 +5,8 @@
 use crate::error::Result;
 use crate::expr::{Compound, Context, Expr, Func, Node, Special};
 
-/// Return an explicit primitive, or the original unevaluated integral if a
-/// reviewed input has no admitted branch-preserving representation.
-/// `None` leaves unrelated inputs to the ordinary solver.
+/// Return an explicit primitive for a reviewed input. `None` leaves other
+/// inputs to the ordinary solver.
 pub fn principal_integral(c: &Context, integral: &Expr) -> Result<Option<Expr>> {
     let Node::Compound(Compound::Integral, _) = integral.node() else {
         return Ok(None);
@@ -32,7 +31,7 @@ pub fn principal_integral(c: &Context, integral: &Expr) -> Result<Option<Expr>> 
     if !crate::has_node(f, |e| matches!(e.node(), Node::Func(Func::Log, _))) {
         return Ok(None);
     }
-    hebisch(c, f, x, integral)
+    hebisch(c, f, x)
 }
 
 fn blake(c: &Context, f: &Expr, x: &Expr) -> Result<Option<Expr>> {
@@ -107,7 +106,7 @@ fn cubic_moment(c: &Context, x: &Expr, m: i64) -> Result<Expr> {
     Ok(c.piecewise(vec![(inner, inner_chart), (outer, yes)], true))
 }
 
-fn hebisch(c: &Context, f: &Expr, x: &Expr, held: &Expr) -> Result<Option<Expr>> {
+fn hebisch(c: &Context, f: &Expr, x: &Expr) -> Result<Option<Expr>> {
     let has = |e: &Expr| crate::traverse::has(f, e);
     let l = x.log();
     if has(&l) {
@@ -155,19 +154,6 @@ fn hebisch(c: &Context, f: &Expr, x: &Expr, held: &Expr) -> Result<Option<Expr>>
                 // log(2*x) has the same cut as log(x); reuse the former.
                 return Ok(Some(&b * logs + c.int(5) * b + (&two * x).log()));
             }
-        }
-    }
-    let ex = x.exp();
-    let five = c.int(5);
-    let log = (&five * &ex / (five.log() - five.exp())).log();
-    if has(&log) {
-        let t = &ex * log;
-        let d = &t + &five * &ex - x;
-        let n = t + c.int(6) * ex - c.one();
-        if *f == n / d {
-            // This is D'/D, but log(D) can have a new cut where the
-            // source is analytic. Do not return an unconditional log(D).
-            return Ok(Some(held.clone()));
         }
     }
     Ok(None)

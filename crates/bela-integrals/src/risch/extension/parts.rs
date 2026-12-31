@@ -94,6 +94,14 @@ impl DiffExt {
         self.newf = Some(f);
     }
 
+    /// Whether every power in `ans` is one of an exponential of the tower.
+    fn is_exponential(&self, ans: &[(Expr, Expr)]) -> bool {
+        ans.iter().filter(|(_, k)| !k.is_zero()).all(|(u, _)| {
+            let i = self.t_list.iter().position(|t| t == u);
+            i.is_some_and(|i| self.exts()[i].as_deref() == Some("exp"))
+        })
+    }
+
     /// `_exp_part(exps)`.
     pub(crate) fn exp_part(&mut self, c: &Context, exps: &[Expr]) -> RResult<ExpPart> {
         let mut new_extension = false;
@@ -155,36 +163,28 @@ impl DiffExt {
                     cst = c.neg_(&cst);
                     ans = ans.into_iter().map(|(i, j)| (i, c.neg_(&j))).collect();
                 }
-                let prod = || c.mul_(ans.iter().map(|(u, p)| c.pow_(u, p)).collect());
-                if n.is_one() {
-                    let m: ExprMap<Expr> =
-                        [(exp(arg.clone()), c.mul_(vec![exp(cst.clone()), prod()]))]
-                            .into_iter()
-                            .collect();
-                    self.replace(c, &m);
-                    let mut m = ExprMap::default();
-                    for (exparg, p) in &others {
-                        m.insert(
-                            exp(c.mul_(vec![p.clone(), exparg.clone()])),
-                            c.mul_(vec![exp(c.mul_(vec![cst.clone(), p.clone()])), prod()]),
-                        );
+                // bela correction: with `exparg = p*arg` the exponential
+                // `exp(exparg)` is `(exp(cst)*u)**p`. SymPy looks for
+                // `exp(p*exparg)`, and forgets the power of `u`.
+                let power = |p: &Expr, n: &Expr| {
+                    let mut factors = vec![exp(c.mul_(vec![cst.clone(), p.clone()]))];
+                    for (u, k) in &ans {
+                        let e = c.div_(&c.mul_(vec![k.clone(), p.clone()]), n);
+                        factors.push(c.pow_(u, &e));
                     }
+                    c.mul_(factors)
+                };
+                let m: ExprMap<Expr> = others
+                    .iter()
+                    .map(|(exparg, p)| (exp(exparg.clone()), power(p, &n)))
+                    .collect();
+                if n.is_one() {
                     self.replace(c, &m);
                     continue;
                 }
-                if !cst.is_zero() || ans.len() > 1 {
-                    let rad = c.mul_(
-                        ans.iter()
-                            .map(|(term, power)| c.pow_(term, &c.div_(power, &n)))
-                            .collect(),
-                    );
-                    let mut m = ExprMap::default();
-                    for (exparg, p) in &others {
-                        m.insert(
-                            exp(c.mul_(vec![p.clone(), exparg.clone()])),
-                            c.mul_(vec![exp(c.mul_(vec![cst.clone(), p.clone()])), rad.clone()]),
-                        );
-                    }
+                // A root of an exponential is an exponential; the next tower
+                // has the smaller one.
+                if !cst.is_zero() || ans.len() > 1 || self.is_exponential(&ans) {
                     self.replace(c, &m);
                     let back: ExprMap<Expr> = self.backsub_pairs(c)?.into_iter().collect();
                     self.replace(c, &back);

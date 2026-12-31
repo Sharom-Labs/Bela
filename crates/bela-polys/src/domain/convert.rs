@@ -288,6 +288,20 @@ impl Dom {
                 let d = SPoly::ground(r1, Coef::Int(q.denom().clone()));
                 Ok(fc(SFrac::new(n, d)?))
             }
+            // The same over ZZ_I, with an integer denominator.
+            (Dom::Frac(r1), _, Coef::Rat(_) | Coef::GRat(_)) if r1.dom == Dom::ZZ_I => {
+                let zero = BigRational::zero();
+                let (re, im) = match a {
+                    Coef::GRat(g) => (&g.0, &g.1),
+                    Coef::Rat(q) => (q, &zero),
+                    _ => unreachable!("matched above"),
+                };
+                let d = re.denom().lcm(im.denom());
+                let part = |q: &BigRational| q.numer() * (&d / q.denom());
+                let n = SPoly::ground(r1, gi(part(re), part(im)));
+                let d = SPoly::ground(r1, gi(d, BigInt::zero()));
+                Ok(fc(SFrac::new(n, d)?))
+            }
             (Dom::Frac(r1), _, _) => {
                 let c = r1.dom.convert_from(a, k0)?;
                 Ok(fc(SFrac::ground(r1, c)?))
@@ -369,3 +383,7 @@ impl Dom {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "convert/tests.rs"]
+mod tests;

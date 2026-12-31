@@ -27,6 +27,79 @@ pub(crate) fn gcd_gens(c: &Context, f: &Poly, g: &Poly, gens: &[Expr]) -> Result
     P::gcd(c, &f, &g)
 }
 
+/// The part of the logarithms of the simple `a/d` (`d` monic) whose residues
+/// are in the constants of the tower, and the rest of `a/d`.
+///
+/// bela: SymPy finds every residue as a root of a resultant over the fractions
+/// in the lower monomials, which grows fast with their number. For an
+/// irreducible factor `q` of `d` the residue at its roots is `a/Dd` modulo `q`
+/// (Bronstein, "Symbolic Integration I", 2nd ed., section 5.6), so that a
+/// constant one is a quotient of two coefficients. The resultant is left with
+/// the factors whose residues are not constant, or conjugate.
+fn constant_residues(
+    c: &Context,
+    a: Poly,
+    d: Poly,
+    de: &mut DiffExt,
+    z: &Expr,
+) -> Result<(LogPart, Poly, Poly)> {
+    let t = de.t.clone();
+    let ts = std::slice::from_ref(&t);
+    let (numerator, _) = c.as_numer_denom(&P::ex(c, &d));
+    let Ok((_, factors)) = c.factor_list(&numerator, &[]) else {
+        return Ok((vec![], a, d));
+    };
+    let dd = derivation(c, &d, de, false)?;
+    let mut groups: Vec<(Expr, Poly)> = vec![];
+    let mut rest = P::poly_field(c, &c.one(), ts)?;
+    for (q, k) in factors {
+        if !crate::has(&q, &t) {
+            continue;
+        }
+        if !k.expr(c).is_one() {
+            return Ok((vec![], a, d));
+        }
+        let q = P::monic(c, &P::poly_field(c, &q, ts)?)?;
+        let (ra, rd) = (P::rem(c, &a, &q)?, P::rem(c, &dd, &q)?);
+        let mut residue = None;
+        if !P::is_zero(c, &rd) && P::deg(&ra) == P::deg(&rd) {
+            let r = c.cancel(&c.div_(&P::lc(c, &ra), &P::lc(c, &rd)), &[])?;
+            if !de.t_list.iter().any(|t| crate::has(&r, t))
+                && P::is_zero(
+                    c,
+                    &P::sub(c, &ra, &P::mul(c, &rd, &P::poly_field(c, &r, ts)?)?)?,
+                )
+            {
+                residue = Some(r);
+            }
+        }
+        let Some(residue) = residue else {
+            rest = P::mul(c, &rest, &q)?;
+            continue;
+        };
+        match groups.iter_mut().find(|(r, _)| *r == residue) {
+            Some((_, p)) => *p = P::mul(c, p, &q)?,
+            None => groups.push((residue, q)),
+        }
+    }
+    if groups.is_empty() {
+        return Ok((vec![], a, d));
+    }
+    // `a/d` is the sum of `a_i/d_i` over the groups, and the numerator of the
+    // rest is `a*(d/rest)**-1` modulo it.
+    let known = groups
+        .iter()
+        .map(|(r, p)| Ok((P::poly1(c, &c.sub_(z, r), z)?, p.clone())))
+        .collect::<Result<LogPart>>()?;
+    if P::deg(&rest) == 0 {
+        return Ok((known, P::poly_int(c, 0, &t)?, rest));
+    }
+    let others = P::quo(c, &d, &rest)?;
+    let inverse = c.poly_invert(&P::rem(c, &others, &rest)?, &rest)?;
+    let a = P::rem(c, &P::mul(c, &a, &inverse)?, &rest)?;
+    Ok((known, a, rest))
+}
+
 /// `residue_reduce(a, d, DE, z, invert)`: `(G, b)`, with `a/d - Dg` in
 /// `k[t]` when `b` (`g` the sum of the `RootSum`s of `G`).
 pub fn residue_reduce(
@@ -36,6 +109,30 @@ pub fn residue_reduce(
     de: &mut DiffExt,
     z: Option<&Expr>,
     invert: bool,
+) -> Result<(LogPart, bool)> {
+    reduced(c, a, d, de, z, invert, false)
+}
+
+/// The same for an integral, with [`constant_residues`] first. Its polynomials
+/// are other ones for the same sum.
+pub(crate) fn residues(
+    c: &Context,
+    a: &Poly,
+    d: &Poly,
+    de: &mut DiffExt,
+    z: &Expr,
+) -> Result<(LogPart, bool)> {
+    reduced(c, a, d, de, Some(z), true, true)
+}
+
+fn reduced(
+    c: &Context,
+    a: &Poly,
+    d: &Poly,
+    de: &mut DiffExt,
+    z: Option<&Expr>,
+    invert: bool,
+    constant_first: bool,
 ) -> Result<(LogPart, bool)> {
     let z = crate::given_or_dummy(c, z, "z")?;
     let zs = std::slice::from_ref(&z);
@@ -52,6 +149,14 @@ pub fn residue_reduce(
         return Ok((vec![], true));
     }
     let (_, a) = P::div(c, &a, &d)?;
+    let (known, a, d) = if constant_first {
+        constant_residues(c, a, d, de, &z)?
+    } else {
+        (vec![], a, d)
+    };
+    if P::is_zero(c, &a) {
+        return Ok((known, true));
+    }
     let pz = P::poly1(c, &z, &t)?;
     let dd = derivation(c, &d, de, false)?;
     let q = P::sub(c, &a, &P::mul(c, &pz, &dd)?)?;
@@ -71,7 +176,7 @@ pub fn residue_reduce(
     }
     let r = P::poly(c, &r, zs)?;
     let (np, sp) = splitfactor_sqf(c, &r, de, true, Some(&z), false)?;
-    let mut h_out = vec![];
+    let mut h_out = known;
     for (s, i) in sp {
         if i as i64 == P::deg_in(&d, &t)? {
             let s = P::monic(c, &P::repoly(c, &s, zs)?)?;

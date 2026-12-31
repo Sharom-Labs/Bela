@@ -4,7 +4,7 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 
-use crate::expr::{Compound, Context, Expr, Special};
+use crate::expr::{Compound, Context, Expr, Node, Special};
 use bela_polytools::poly::Poly;
 
 use super::basics::{as_poly_1t, derivation, frac_in, frac_in_pair, subs_seq};
@@ -13,7 +13,7 @@ use super::hermite::hermite_reduce;
 use super::nonelementary::non_elementary_integral;
 use super::poly as P;
 use super::primitive::{reduced_part, remainder};
-use super::residue::{residue_reduce, residue_reduce_to_basic};
+use super::residue::{residue_reduce_to_basic, residues};
 use super::{RResult, RischError};
 use crate::Conds;
 use crate::rde::risch_de;
@@ -135,7 +135,7 @@ pub fn integrate_hyperexponential(
     let mut s = vec![(z.clone(), c.pow_(&de.t, &c.int(-1)))];
     s.extend(de.backsub_pairs(c)?);
     let (g1, h, r) = hermite_reduce(c, a, d, de)?;
-    let (g2, b) = residue_reduce(c, &h.0, &h.1, de, Some(&z), true)?;
+    let (g2, b) = residues(c, &h.0, &h.1, de, &z)?;
     let g1e = c.div_(&P::ex(c, &g1.0), &P::ex(c, &g1.1));
     if !b {
         let i = remainder(c, a, d, &g1, &g2, de, &z)?;
@@ -159,7 +159,10 @@ pub fn integrate_hyperexponential(
     let qas = subs_seq(c, &P::ex(c, &qa), &s)?;
     let qds = subs_seq(c, &P::ex(c, &qd), &s)?;
     let x = de.x.clone();
-    if conds == Conds::Piecewise && !c.free_symbols(&qds).contains(&x) {
+    // The other case has no answer to add where the condition is known to hold.
+    let ne = c.relational(Compound::Unequality, &qds, &c.zero())?;
+    let holds = matches!(ne.node(), Node::Special(Special::True));
+    if conds == Conds::Piecewise && !c.free_symbols(&qds).contains(&x) && !holds {
         let rest = c.add_(vec![p.clone(), c.neg_(&i)]);
         // SymPy substitutes `t = 1` here; bela substitutes the value `t`
         // takes where its derivative vanishes (degenerate_value).
@@ -175,7 +178,6 @@ pub fn integrate_hyperexponential(
         } else {
             integral
         };
-        let ne = c.relational(Compound::Unequality, &qds, &c.zero())?;
         let pw = c.piecewise(
             vec![
                 (c.div_(&qas, &qds), ne),

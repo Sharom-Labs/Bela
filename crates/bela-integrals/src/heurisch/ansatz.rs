@@ -31,6 +31,7 @@ use crate::number::{Integer, Number};
 use crate::order::ordered;
 
 use super::super::has;
+use super::size::{MOST_MONOMIALS, monomials};
 
 /// What the candidate is built from: the variables `V` standing for the
 /// terms, the substitution `mapping` (term to variable), the derivation's
@@ -75,9 +76,14 @@ const MONOMIAL: usize = 200;
 
 /// `itermonomials(V, d)`: the monomials of total degree at most `d`.
 ///
-/// `None` once the work is used up: many variables at a high degree have
-/// millions, and each is an unknown of the linear system.
+/// `None` for too many, before any is made, and once the work is used up: many
+/// variables at a high degree have millions, and each is an unknown of the
+/// linear system.
 fn itermonomials(c: &Context, vs: &[Expr], d: i64) -> Option<Vec<Expr>> {
+    let degree = u64::try_from(d).unwrap_or(0);
+    if monomials(vs.len(), degree).is_none_or(|n| n > MOST_MONOMIALS) {
+        return None;
+    }
     let mut out = vec![c.one()];
     let mut frontier = vec![(c.one(), 0usize)];
     for _ in 0..d.max(0) {

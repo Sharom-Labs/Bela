@@ -69,10 +69,17 @@ impl Context {
         }
         let plain = self.mul_(plain);
         let terms = self.expand_sums(&sums);
-        let args = terms
-            .into_iter()
-            .map(|t| self.mul_(vec![plain.clone(), t]))
-            .collect();
+        if plain.is_one() {
+            return self.add_(terms);
+        }
+        bela_par::work::charge(TERM / 2 * terms.len());
+        let mut args = Vec::with_capacity(terms.len());
+        for t in &terms {
+            if bela_par::work::stop() {
+                return self.mul_(vec![plain, self.add_(terms)]);
+            }
+            args.push(self.mul_(vec![plain.clone(), t.clone()]));
+        }
         self.add_(args)
     }
 
@@ -84,17 +91,25 @@ impl Context {
         let half = sums.len() / 2;
         let left = self.expand_sums(&sums[..half]);
         let right = self.expand_sums(&sums[half..]);
-        let count = left.len() * right.len();
-        bela_par::work::charge(count);
+        bela_par::work::charge_with(|| product_work(&left, &right));
+        let unexpanded = |left, right| vec![self.mul_(vec![self.add_(left), self.add_(right)])];
         if bela_par::work::stop() {
-            return vec![self.mul_(vec![self.add_(left), self.add_(right)])];
+            return unexpanded(left, right);
         }
-        let mut terms = Vec::with_capacity(count);
+        let mut terms = Vec::new();
+        if terms
+            .try_reserve_exact(left.len().saturating_mul(right.len()))
+            .is_err()
+        {
+            crate::build::defer_error(crate::Error::Memory);
+            return unexpanded(left, right);
+        }
         for a in &left {
-            if bela_par::work::stop() {
-                break;
-            }
             for b in &right {
+                if bela_par::work::stop() {
+                    // Not a part of the sum, which is another value.
+                    return unexpanded(left, right);
+                }
                 terms.push(self.mul_(vec![a.clone(), b.clone()]));
             }
         }
@@ -102,3 +117,36 @@ impl Context {
         self.make_add_args(&added)
     }
 }
+
+/// The work for one term of a product of sums: to make it and to collect it,
+/// about 40,000 instructions.
+const TERM: usize = 4;
+
+/// The work for one factor of such a term, about 10,000 instructions.
+const FACTOR: usize = 1;
+
+/// The most terms of one product where the work is limited. A term takes 600 to
+/// 850 bytes, so these are most of a gigabyte.
+const MOST_TERMS: usize = 1_000_000;
+
+/// The work to multiply out two sums, known before any term is made. More than
+/// any limit if the terms would fill the memory.
+fn product_work(left: &[Expr], right: &[Expr]) -> usize {
+    let count = left.len().saturating_mul(right.len());
+    if count > MOST_TERMS {
+        return usize::MAX;
+    }
+    let factors = |terms: &[Expr]| -> usize {
+        let number = |t: &Expr| match t.node() {
+            Node::Mul(factors) => factors.len(),
+            _ => 1,
+        };
+        terms.iter().map(number).sum()
+    };
+    let factors = factors(left) * right.len() + factors(right) * left.len();
+    TERM * count + FACTOR * factors
+}
+
+#[cfg(test)]
+#[path = "products/tests.rs"]
+mod tests;

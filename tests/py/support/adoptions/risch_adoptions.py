@@ -3,15 +3,13 @@
 import json
 from pathlib import Path
 
-HEURISTIC_FAILURE_MESSAGE = (
-    "parametric_log_deriv_heu() heuristic failed: the full parametric logarithmic "
-    "derivative problem (using the structure theorems) is not yet implemented."
-)
-
-RANDOM_BOUND_EXPECTATIONS = json.loads(
-    (
-        Path(__file__).parents[2] / "guards/data/risch_bounds_master_programs.json"
-    ).read_text(encoding="utf-8")
+# What SymPy leaves undecided and the full parametric logarithmic derivative
+# problem or the linear relations of the exponents decide. Each integral was
+# checked by hand not to be elementary.
+DECIDED_EXPECTATIONS = json.loads(
+    (Path(__file__).parents[2] / "guards/data/risch_decided.json").read_text(
+        encoding="utf-8"
+    )
 )
 
 NORMALIZATION_EXPECTATIONS = {

@@ -21,6 +21,7 @@ pub(crate) fn zz_mul(f: &[&BigInt], g: &[&BigInt]) -> Vec<BigInt> {
     let terms = f.len().min(g.len()) as u64;
     let column_bits = bf + bg + 64 - terms.leading_zeros() as u64;
     if column_bits < 127 {
+        charge_short(f.len(), g.len());
         return small_mul(f, g);
     }
     // Two passes over all the words, at least.
@@ -31,6 +32,15 @@ pub(crate) fn zz_mul(f: &[&BigInt], g: &[&BigInt]) -> Vec<BigInt> {
         return schoolbook(f, g);
     }
     kronecker(f, g, column_bits + 1)
+}
+
+/// Count a product of polynomials with `m` and `n` coefficients in machine
+/// words, or for `n` = 1 a sum with `m` of them. Sixteen steps take about the
+/// time of one product of [`crate::domain::Dom::mul`], and so does the
+/// allocation around them.
+#[inline(always)]
+pub(crate) fn charge_short(m: usize, n: usize) {
+    bela_par::work::charge_with(|| 1 + (m.saturating_mul(n) >> 4));
 }
 
 fn small_mul(f: &[&BigInt], g: &[&BigInt]) -> Vec<BigInt> {
