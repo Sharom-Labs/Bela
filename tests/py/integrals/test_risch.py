@@ -18,9 +18,8 @@ import sympy_bela.sympy.integrals.risch as _bela_sympy_integrals_risch  # noqa: 
 from integral_answers import assert_same_or_as_good
 from module_namespace import public
 from support.adoptions.risch_adoptions import (
-    HEURISTIC_FAILURE_MESSAGE,
+    DECIDED_EXPECTATIONS,
     NORMALIZATION_EXPECTATIONS,
-    RANDOM_BOUND_EXPECTATIONS,
 )
 
 # Monomials of the towers: exponentials and logarithms of rational
@@ -234,16 +233,8 @@ def test_random_same_as_sympy(src, sympy_reference):
     if "RootSum" in str(expected):
         pytest.skip("bela has no RootSum")
     got = sympy_reference.measure("sympy_bela", case, lambda: run(sympy_bela, src))
-    if src in RANDOM_BOUND_EXPECTATIONS:
-        # #30180: an undecidable heuristic cannot certify nonelementarity.
-        # Check the entire reviewed old/new outcome BEFORE the unported skip.
-        reviewed = RANDOM_BOUND_EXPECTATIONS[src]
-        assert expected == reviewed["old"]
-        assert got == reviewed["master"]
-        if got == "ERR NotImplementedError":
-            with pytest.raises(NotImplementedError) as caught:
-                eval(src, namespace(sympy_bela))
-            assert str(caught.value) == HEURISTIC_FAILURE_MESSAGE
+    if src in DECIDED_EXPECTATIONS:
+        assert [expected, got] == DECIDED_EXPECTATIONS[src]
         return
     if expected != got and (
         got == "ERR NotImplementedError"
