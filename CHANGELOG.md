@@ -6,6 +6,14 @@ that you already have is affected.
 
 ## 0.1.6 (not released yet)
 
+### New
+
+- `integrate` writes trigonometric and hyperbolic functions as exponentials where
+  its other rules have no answer, and gives the result in real form. It solves
+  products such as `csc(x + a)*sec(x + b)` and `coth(x)*csch(x + a)`, and
+  functions of inverse functions such as `sin(2*acsc(a + b*x))**2`. Some answers
+  that filled pages are a line or two now.
+
 ### Fixed
 
 - `integrate` solves many more integrals with nested exponentials and logarithms,

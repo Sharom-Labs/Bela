@@ -34,7 +34,7 @@ pub(super) fn undecided(what: &str) -> crate::risch::RischError {
 }
 
 /// The value of a rational coefficient.
-fn rational_value(c: &Context, k: &Expr) -> Option<BigRational> {
+pub(crate) fn rational_value(c: &Context, k: &Expr) -> Option<BigRational> {
     let integer = |e: &Expr| match e.as_number() {
         Some(Number::Integer(i)) => Some(i.to_big()),
         _ => None,
@@ -49,7 +49,7 @@ fn rational_value(c: &Context, k: &Expr) -> Option<BigRational> {
 }
 
 /// The rational number `k` as an expression.
-pub(super) fn rational(c: &Context, k: &BigRational) -> Expr {
+pub(crate) fn rational(c: &Context, k: &BigRational) -> Expr {
     c.div_(
         &big_expr(c, k.numer().clone()),
         &big_expr(c, k.denom().clone()),

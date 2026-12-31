@@ -35,6 +35,8 @@ pub(crate) mod radical;
 mod relations;
 pub mod structure;
 
+pub(crate) use relations::{rational, rational_value};
+
 use crate::error::Result;
 use crate::expr::{Context, Expr};
 use bela_polytools::poly::Poly;

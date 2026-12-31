@@ -15,7 +15,8 @@
 //!
 //! Where the rules have no answer, the engine registered by
 //! [`register_fallback`] (`bela-substitution`) is asked before the other
-//! methods, and its answers go the same way.
+//! methods, and its answers go the same way. So do those of
+//! [`crate::exponentials`], the last engine.
 //!
 //! The engine crates depend on this one, so they register themselves through
 //! hooks.
@@ -304,24 +305,33 @@ enum Attempt {
 }
 
 /// An answer by the rules that passes the check `right`, or else one by the
-/// fallback that does. The other methods can't compete with the latter: they
-/// have no general one for its integrands, take long to give up on them, and
-/// integrate a rational function the same way. So they aren't asked at special
-/// parameter values either.
+/// fallback or through exponentials that does. The other methods can't compete
+/// with these: they have no general one for the integrands, take long to give
+/// up on them or give a much longer answer, and integrate a rational function
+/// the same way. So they aren't asked at special parameter values either.
 fn attempt(
     c: &Context,
     f: &Expr,
     x: &Expr,
     right: fn(&Context, &Expr, &Expr, &Expr) -> bool,
 ) -> Attempt {
-    match attempt_by_rules(c, f, x, right) {
-        Attempt::Miss => match without_others(|| attempt_as(c, f, x, right, &FALLBACK, None)) {
-            Attempt::Candidate(e, ..) => Attempt::Answer(e),
-            found => found,
-        },
-        found => found,
+    let by_rules = attempt_by_rules(c, f, x, right);
+    if !matches!(by_rules, Attempt::Miss) {
+        return by_rules;
     }
+    let engines = [FALLBACK.get().copied(), Some(THROUGH_EXPONENTIALS)];
+    for engine in engines.into_iter().flatten() {
+        match without_others(|| attempt_as(c, f, x, right, Some(engine), None)) {
+            Attempt::Candidate(e, ..) => return Attempt::Answer(e),
+            Attempt::Miss => {}
+            found => return found,
+        }
+    }
+    Attempt::Miss
 }
+
+/// The last engine, for trigonometric and hyperbolic functions.
+const THROUGH_EXPONENTIALS: RuleEngine = crate::exponentials::antiderivative;
 
 /// An answer by the rules. Where they have no good one, they see `f` again
 /// with its linear arguments collected.
@@ -331,14 +341,14 @@ fn attempt_by_rules(
     x: &Expr,
     right: fn(&Context, &Expr, &Expr, &Expr) -> bool,
 ) -> Attempt {
-    let first = attempt_as(c, f, x, right, &ENGINE, None);
+    let first = attempt_as(c, f, x, right, ENGINE.get().copied(), None);
     if matches!(first, Attempt::Answer(_)) {
         return first;
     }
     let Some(collected) = within(SPECIAL, || linear::collected(c, f, x)).flatten() else {
         return first;
     };
-    let second = attempt_as(c, f, x, right, &ENGINE, Some(collected));
+    let second = attempt_as(c, f, x, right, ENGINE.get().copied(), Some(collected));
     match (&first, &second) {
         (_, Attempt::Answer(_)) | (Attempt::Miss, _) => second,
         (Attempt::Candidate(a, ..), Attempt::Candidate(b, ..))
@@ -356,10 +366,10 @@ fn attempt_as(
     f: &Expr,
     x: &Expr,
     right: fn(&Context, &Expr, &Expr, &Expr) -> bool,
-    engine: &OnceLock<RuleEngine>,
+    engine: Option<RuleEngine>,
     form: Option<linear::Collected>,
 ) -> Attempt {
-    let Some(engine) = engine.get() else {
+    let Some(engine) = engine else {
         return Attempt::Miss;
     };
     // An error pending from before belongs to the caller.
@@ -655,10 +665,9 @@ mod tests {
             })
         }
         let given = |f: &str, engine: RuleEngine| {
-            let engine = OnceLock::from(engine);
             let right = verify::antiderivative_by_rules;
             !matches!(
-                attempt_as(&c, &parse(&c, f), &x, right, &engine, None),
+                attempt_as(&c, &parse(&c, f), &x, right, Some(engine), None),
                 Attempt::Miss
             )
         };

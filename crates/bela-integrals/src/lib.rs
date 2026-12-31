@@ -35,6 +35,7 @@ pub(crate) mod deltafunctions;
 pub(crate) mod dispatch;
 mod exp_polynomial;
 mod exponential_trig_rational;
+mod exponentials;
 pub mod finite_polynomial;
 pub mod heurisch;
 pub(crate) mod indexed;
