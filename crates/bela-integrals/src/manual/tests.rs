@@ -44,3 +44,17 @@ fn manualintegrate_basic_rules() {
     ]);
     assert_eq!(mi(&g), "cos(x)**7/7 - cos(x)**5/5");
 }
+
+/// The Chebyshev polynomial of such a degree takes more memory than there is.
+#[test]
+fn a_large_multiple_of_an_angle_is_not_expanded() {
+    let c = Context::new();
+    crate::test_support::install_subsystems();
+    let x = c.symbol("x");
+    let cos = |n: i64| c.mf(Func::Cos, &c.mul_(vec![c.int(n), x.clone()]));
+    let f = c.pow_(&c.add2_(&cos(20_000), &cos(1)), &c.int(-1));
+    let (_, used) = bela_par::work::limited(1_000_000, || {
+        assert!(crate::has_integral(&c.manualintegrate(&f, &x).unwrap()));
+    });
+    assert!(used.is_some());
+}

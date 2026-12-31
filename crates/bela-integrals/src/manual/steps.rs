@@ -14,6 +14,7 @@ use bela_polytools::prelude::*;
 
 use crate::error::Result;
 use crate::expr::{Compound, Expr, Func, Node};
+use crate::number::Number;
 
 use super::rules::{Kind, Rule};
 use super::util::{func_of, is_inverse_trig, is_orthogonal_poly, is_trig};
@@ -131,6 +132,10 @@ pub(crate) trait ManualStepsContextInternal {
     /// `derivative_rule`.
     fn derivative_rule(&self, integrand: &Expr, x: &Expr) -> Result<Rule>;
 }
+
+/// The largest multiple of an angle that is expanded: the polynomial in the
+/// functions of the angle has as many terms, with coefficients as long.
+const LARGEST_MULTIPLE: i64 = 100;
 
 impl ManualStepsContextInternal for crate::Context {
     fn manual_key(&self, integrand: &Expr, x: &Expr) -> Key {
@@ -296,7 +301,13 @@ impl ManualStepsContextInternal for crate::Context {
                 args.push(n.args()[0].clone());
             }
         }
-        if args.len() <= 1 {
+        let is_large = |a: &Expr| {
+            let (k, _) = self.as_coeff_mul_expr(a);
+            let large = |k: i64| k.abs() > LARGEST_MULTIPLE;
+            matches!(k.as_number(), Some(Number::Integer(k)) if k.to_i64().is_none_or(large))
+        };
+        let expand = |a: &Expr| self.make_add_args(a).iter().any(is_large);
+        if args.len() <= 1 || args.iter().any(expand) {
             return Ok(None);
         }
         let hints = crate::build::expand::Hints {

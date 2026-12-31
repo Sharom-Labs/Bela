@@ -57,6 +57,10 @@ that you already have is affected.
 
 ### Fixed
 
+- `integrate` leaves `x**(10**9)*tan(x)` and similar integrals as they are. It raised
+  `NotImplementedError`. This is an old fault.
+- `integrate(1/(cos(10**5*x) + cos(x)), x)` took minutes and gigabytes of memory, for a
+  polynomial of that degree. This is an old fault.
 - `integrate` gives up fewer right answers. Where the check of an answer ran out
   of work and nothing spoke against it, the answer was dropped; now it is checked
   for longer, more strictly. An example is `cot(x)**4/(a + a*sin(x))**(1/3)`.
