@@ -195,6 +195,7 @@ dependencies = [
  "bela-assumptions",
  "bela-codegen",
  "bela-core",
+ "bela-evalf",
  "bela-logic",
  "bela-matrices",
  "bela-matrix",
@@ -218,6 +219,7 @@ name = "bela-codegen"
 version = "0.1.4"
 dependencies = [
  "bela-core",
+ "bela-evalf",
  "bela-logic",
  "bela-matrices",
  "bela-matrix",
@@ -527,6 +529,7 @@ name = "bela-matrix"
 version = "0.1.4"
 dependencies = [
  "bela-core",
+ "bela-evalf",
  "bela-mp",
  "bela-polys",
  "bela-polys-factor",

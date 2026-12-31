@@ -1,5 +1,6 @@
 //! Printers select codegen macros and tensor index algorithms too.
 pub(crate) fn install_subsystems() {
+    bela_evalf::install();
     bela_logic::install();
     bela_sets::install();
     bela_special::install();

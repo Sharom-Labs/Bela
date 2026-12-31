@@ -1,5 +1,6 @@
 //! Composition for codegen owner unit tests.
 pub(crate) fn install_subsystems() {
+    bela_evalf::install();
     bela_logic::install();
     bela_sets::install();
     bela_special::install();
