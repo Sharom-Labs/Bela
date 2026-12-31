@@ -8,6 +8,9 @@ that you already have is affected.
 
 ### Wrong answers corrected
 
+- `diff` of an integral whose integrand jumps at a place that moves with the
+  variable, such as that of `Piecewise((1, y**2 < x), (0, True))` over `y`, gave 0.
+  It leaves the derivative unevaluated. This is also in 0.1.4 and 0.1.5.
 - `N` of a complex logarithm, and of `atan2`, claimed all digits of an angle where
   no digit of the argument is known, such as for `atan2(t, t**2)` with a sum `t` too
   small to represent. It claims none now. This is also in 0.1.4 and 0.1.5.
