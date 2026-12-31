@@ -155,6 +155,8 @@ fn sample(c: &Context, symbol: &Expr, i: usize, exponent: i64, im: i64) -> Optio
 struct Answers {
     zero: ExprMap<bool>,
     varies: HashMap<(Expr, Expr), bool>,
+    /// Whether a proof took too much work.
+    undecided: bool,
 }
 
 thread_local! {
@@ -181,6 +183,42 @@ pub(crate) fn is_zero(e: &Expr, find: impl FnOnce() -> Result<bool, Fail>) -> Re
     let zero = find()?;
     ANSWERS.with_borrow_mut(|a| a.as_mut().map(|a| a.zero.insert(e.clone(), zero)));
     Ok(zero)
+}
+
+/// The work one exact proof may take ([`bela_par::work`]). Expanding a sum of
+/// fractions can take any amount. Of 1,000 integrals that the rules solve, the
+/// largest proof took 38,000 and the second largest 5,400.
+const PROOF: u64 = 200_000;
+
+/// Run the proof `f`. Without an answer after the work it may take, nothing is
+/// known: neither zero nor nonzero. A rule chosen by a guess could be a wrong
+/// one, and one left out would let a later rule apply that must not. So this
+/// ends the whole integral ([`undecided`]), and every later question at once.
+pub(crate) fn within_work<T>(f: impl FnOnce() -> T) -> Result<T, Fail> {
+    let unknown = || {
+        Fail::Engine(bela_core::Error::NotImplemented(
+            "it takes too much work to decide whether an expression is zero".into(),
+        ))
+    };
+    if undecided() {
+        return Err(unknown());
+    }
+    let f = std::panic::AssertUnwindSafe(f);
+    let (result, used) = bela_par::work::limited(PROOF, || std::panic::catch_unwind(f));
+    if used.is_none() {
+        // What stands in for the values that were not computed can contradict
+        // itself, so a panic is the same.
+        // Errors deferred by what was stopped.
+        let _ = bela_core::build::take_pending_error();
+        ANSWERS.with_borrow_mut(|a| a.as_mut().map(|a| a.undecided = true));
+        return Err(unknown());
+    }
+    Ok(result.unwrap_or_else(|panic| std::panic::resume_unwind(panic)))
+}
+
+/// Whether a question during this [`remembering`] had no answer.
+pub(crate) fn undecided() -> bool {
+    ANSWERS.with_borrow(|a| a.as_ref().is_some_and(|a| a.undecided))
 }
 
 /// The same for whether `e` varies with `x`.
@@ -305,5 +343,23 @@ mod tests {
         assert_eq!(asked.get(), 1);
         assert!(!ask());
         assert_eq!(asked.get(), 2);
+    }
+
+    #[test]
+    fn a_proof_without_an_end_leaves_everything_undecided() {
+        bela_engine::install_all();
+        let c = Context::new();
+        remembering(|| {
+            assert_eq!(within_work(|| 1).unwrap(), 1);
+            assert!(!undecided());
+            let long = || bela_par::work::charge(PROOF as usize);
+            assert!(matches!(within_work(long), Err(Fail::Engine(_))));
+            assert!(undecided());
+            // Not a value for a later question either.
+            assert!(within_work(|| 1).is_err());
+            assert!(is_zero(&c.symbol("a"), || within_work(|| false)).is_err());
+        });
+        assert!(!undecided());
+        assert_eq!(within_work(|| 1).unwrap(), 1);
     }
 }
