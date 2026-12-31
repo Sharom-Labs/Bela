@@ -3782,11 +3782,13 @@ fn simplified_solutions(
             && series.b3.is_zero()
             && series.c3.is_one())
     {
-        vec![if simplify_flag && ics.is_empty() {
-            series::reviewed_ordinary_solution(c, eq, func, order, series)?
-        } else {
-            series::ordinary_solution_legacy(c, eq, func, order, series)?
-        }]
+        vec![
+            if (simplify_flag && ics.is_empty()) || series::has_parameters(c, func, series) {
+                series::reviewed_ordinary_solution(c, eq, func, order, series)?
+            } else {
+                series::ordinary_solution_legacy(c, eq, func, order, series)?
+            },
+        ]
     } else {
         hint_solution(
             c,

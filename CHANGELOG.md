@@ -20,6 +20,9 @@ that you already have is affected.
 - `dsolve` puts solutions with `LambertW`, and several with roots or logarithms,
   into the equation, and leaves out those that are false. It gave four with
   `LambertW` where only one is right.
+- The power series of `dsolve` had wrong coefficients for some linear equations with
+  parameters: `b*c*x**2/4` in place of `b*c*x**3/6` for
+  `y'' = (a*x**2 + b*c*x)*y`.
 - `dsolve` called both constants of a solution with a `Piecewise` `C1`, as in those of
   `y'' = c*(y'**2 + 1)**(3/2)`, and lost solutions by that.
 
