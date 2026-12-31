@@ -42,6 +42,12 @@ that you already have is affected.
   through their linear equation. It needs no option. The method has the hint
   `2nd_linear_kovacic`, and the series are still there with
   `hint="2nd_power_series_ordinary"` and `hint="2nd_power_series_regular"`.
+- **`dsolve`** solves many nonlinear equations of the second order that it refused:
+  those without `x`, those homogeneous in `y`, those that keep their form when `x` and
+  `y` change their scales, and those that are the derivative of an equation of the
+  first order. Examples are `y*y'' = y'**2 + 1` and `y'' + 2*y*y' = 0` with
+  `y(0) = 0` and `y'(0) = 1`, which gives `tanh(x)`. It needs no option. The method
+  has the hint `2nd_nonlinear_reducible`.
 - **`integrate_many`, `solve_many`, `simplify_many`, `limit_many`,
   `summation_many`, `dsolve_many`, `diff_many`, `expand_many`, `factor_many`, and
   `series_many`** in `sympy_bela` take a list of independent calls and return the
@@ -56,6 +62,9 @@ that you already have is affected.
   `(y - x*y')*(y' - 1) = y'`.
 - `dsolve` and `classify_ode` failed with `IndexError` for some linear equations of
   the second order, such as `x**2*(4 - 2*x)*y'' - x*(4 - x)*y' + (3 - x)*y = 0`.
+- `dsolve` failed with `TypeError` or `AttributeError` for some nonlinear equations of
+  the second order without `y`, such as `(x**2 + 1)*y'' + y'**2 + 1 = x`. It raises
+  `NotImplementedError` now when it finds no solution.
 - `dsolve` refused initial conditions that leave two values for a constant, when
   both give the same solution.
 - `dsolve` failed with `TypeError` for some equations with floating-point numbers,

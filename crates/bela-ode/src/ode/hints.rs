@@ -36,6 +36,7 @@ pub const ALLHINTS: &[&str] = &[
     "2nd_hypergeometric_Integral",
     "nth_order_reducible",
     "2nd_linear_kovacic",
+    "2nd_nonlinear_reducible",
     "2nd_power_series_ordinary",
     "2nd_power_series_regular",
     "nth_algebraic_Integral",
@@ -87,6 +88,7 @@ pub enum Hint {
     NthAlgebraic,
     LieGroup,
     SecondLinearKovacic,
+    SecondNonlinearReducible,
 }
 
 use Hint::*;
@@ -122,6 +124,7 @@ pub const SOLVER_MAP: &[Hint] = &[
     NthAlgebraic,
     LieGroup,
     SecondLinearKovacic,
+    SecondNonlinearReducible,
 ];
 
 impl Hint {
@@ -164,6 +167,7 @@ impl Hint {
             NthAlgebraic => "nth_algebraic",
             LieGroup => "lie_group",
             SecondLinearKovacic => "2nd_linear_kovacic",
+            SecondNonlinearReducible => "2nd_nonlinear_reducible",
         }
     }
 
@@ -207,6 +211,7 @@ impl Hint {
             NthAlgebraic => "NthAlgebraic",
             LieGroup => "LieGroup",
             SecondLinearKovacic => "SecondLinearKovacic",
+            SecondNonlinearReducible => "SecondNonlinearReducible",
         }
     }
 
@@ -258,7 +263,8 @@ impl Hint {
             SecondNonlinearAutonomousConserved
             | Liouville
             | SecondLinearBesselTransform
-            | SecondLinearKovacic => Some(&[2]),
+            | SecondLinearKovacic
+            | SecondNonlinearReducible => Some(&[2]),
             _ => None,
         }
     }

@@ -22,6 +22,7 @@ mod kovacic;
 mod lagrange;
 pub mod lie_group;
 pub mod nonhomogeneous;
+mod reduction;
 pub mod problem;
 mod residual;
 pub mod riccati;
