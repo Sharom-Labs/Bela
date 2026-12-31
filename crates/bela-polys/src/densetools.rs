@@ -898,9 +898,7 @@ pub fn dmp_clear_denoms(
     let f = if k1.is_one(&common) {
         f.clone()
     } else {
-        let c = k0
-            .convert_from(&common, k1)
-            .expect("ring element converts to its field");
+        let c = crate::domain::or_stopped(k0.convert_from(&common, k1), || k0.one());
         dmp_mul_ground(f, &c, u, k0)
     };
     if convert {

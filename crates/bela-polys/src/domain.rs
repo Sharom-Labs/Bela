@@ -469,10 +469,10 @@ impl Dom {
             Dom::FF(f) => Coef::Mod(f.reduce(&n)),
             Dom::Alg(_) => Coef::Alg(Arc::new(AlgDom::from_rat(BigRational::from_integer(n)))),
             Dom::EXRAW(d) => ex(d.0.int_elem(&n)),
-            Dom::FinExt(e) => e.ground(e.dom.from_int(n)).expect("monic modulus"),
-            Dom::Agca(r) => r
-                .ground(r.ground_dom().from_int(n))
-                .expect("a ground element"),
+            Dom::FinExt(e) => or_stopped(e.ground(e.dom.from_int(n)), || {
+                crate::finext::ext(vec![e.dom.one()])
+            }),
+            Dom::Agca(r) => or_stopped(r.ground(r.ground_dom().from_int(n)), || r.one()),
         }
     }
 

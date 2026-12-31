@@ -236,7 +236,7 @@ pub fn dup_convert(f: &[Coef], k0: &Dom, k1: &Dom) -> Vec<Coef> {
     }
     dup_strip(
         f.iter()
-            .map(|c| k1.convert_from(c, k0).expect("convertible"))
+            .map(|c| crate::domain::or_stopped(k1.convert_from(c, k0), || k1.one()))
             .collect(),
     )
 }

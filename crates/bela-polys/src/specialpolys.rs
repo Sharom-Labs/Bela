@@ -179,8 +179,9 @@ pub fn swinnerton_dyer(n: usize) -> Vec<Coef> {
             if t.is_empty() {
                 break;
             }
-            let t = da::dup_exquo_ground(&t, &Coef::Int(fact.clone()), k)
-                .expect("f^(d)/d! has integer coefficients");
+            // f^(d)/d! has integer coefficients.
+            let quotient = da::dup_exquo_ground(&t, &Coef::Int(fact.clone()), k);
+            let t = crate::domain::or_stopped(quotient, || t);
             // f(x - y) has the term (-y)^d f^(d)(x)/d!; y^d = p^(d/2) or
             // y p^((d-1)/2).
             let sign = if d % 2 == 0 { 1 } else { -1 };
