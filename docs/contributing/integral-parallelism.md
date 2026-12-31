@@ -13,12 +13,15 @@ cannot rule out differences caused by temporary symbols: manual integration
 retains its cache-key Dummy, heurisch has a separate private namespace, and
 Meijer integration retains both temporary Dummies and rewrite memos. Candidate
 selection, not just mathematical equivalence, needs to be checked in cold and
-warm processes. For example, a worker returned a Fresnel primitive with an
-unsimplified gamma ratio and left one sine integral unevaluated where the
-caller returned a sine-integral expression. The batch therefore admits only
-exact polynomial primitives to the pool; general and definite integration
-uses the scalar descriptor for the whole batch. Cold and warm checks cover
-both routes.
+warm processes.
+
+The rule deck is immutable and shared, while a Rubi call starts a fresh
+language session and keeps its assumptions and work scopes on its thread.
+Skipping the rules on the pool led to different candidate searches: a Fresnel
+primitive kept an unsimplified gamma ratio, and `sin(x)/(x + 1)` was left
+unevaluated instead of giving a `Ci`/`Si` expression. Workers now use the same
+rules as the caller. The batch eligibility check still admits only exact
+polynomial primitives while parity for broader requests is being verified.
 
 The scalar binding reads Python assumptions before detaching, then opens an
 engine assumption scope during evaluation. Such scopes belong to the thread

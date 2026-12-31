@@ -19,10 +19,8 @@ pub fn install() {
 /// The antiderivative of `f` by the rules, unchecked; `None` when they leave
 /// an integral, or run out of work.
 fn antiderivative(c: &Context, f: &Expr, x: &Expr) -> Option<RuleAnswer> {
-    // A worker's settings are only those of its task.
-    if bela_core::par::in_worker() {
-        return None;
-    }
+    // Share only the compiled deck. Each call gets a new Rubi driver and
+    // language session, and the rule assumptions and work scopes are local.
     let rubi = Rubi::shared(c)?.ok()?;
     let (f, x, names) = private_symbols(c, f, x)?;
     let ((found, exhausted), mut found_and_assumed) = crate::assumed::recording(|| {
@@ -116,6 +114,44 @@ fn private_symbols(c: &Context, f: &Expr, x: &Expr) -> Option<(Expr, Expr, ExprM
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn integration_uses_the_same_rules_on_a_pool_worker() -> bela_core::Result<()> {
+        use bela_core::par;
+
+        bela_engine::install_all();
+        let c = Context::new();
+        let x = c.symbol("x");
+        let indefinite = |source| {
+            (
+                bela_parsing::sympy::parse_expr(&c, source).unwrap(),
+                x.clone(),
+            )
+        };
+        let period = bela_parsing::sympy::parse_expr(&c, "2*pi").unwrap();
+        let finite = (
+            bela_parsing::sympy::parse_expr(&c, "1/(2 + I*cos(x))").unwrap(),
+            c.tuple(&[x.clone(), c.zero(), period])?,
+        );
+        let requests = [
+            indefinite("sin(x)/(x + 1)"),
+            indefinite("cos(x**2)"),
+            finite,
+        ];
+        let integrate = |(f, limit): &(Expr, Expr)| {
+            bela_integrals::integrate(&c, f, std::slice::from_ref(limit))
+        };
+        let previous = par::set_thread_override(Some(2));
+        let actual = par::try_map(&requests, || false, |request| integrate(request).ok());
+        par::set_thread_override(previous);
+        let actual = actual?.expect("the requests must use the pool without scalar replay");
+        let expected = requests
+            .iter()
+            .map(integrate)
+            .collect::<bela_core::Result<Vec<_>>>()?;
+        assert_eq!(actual, expected);
+        Ok(())
+    }
 
     /// `integrate` must reach the rules, and only for inputs meant for them.
     #[test]
