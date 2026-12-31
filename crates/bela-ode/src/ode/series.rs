@@ -11,6 +11,7 @@ use super::util::*;
 use crate::build::asymptotic::Logx;
 use crate::expr::{Context, Expr, Func, Node};
 use crate::function::FunctionHead;
+use crate::hash::ExprSet;
 use crate::solve::SolveFlags;
 use crate::{Error, Result};
 
@@ -523,7 +524,8 @@ pub(super) fn analytic_coefficient(
 }
 
 /// Adopt the pinned ordinary-series correction only for unanchored,
-/// bounded rational polynomial or entire-coefficient equations. The
+/// bounded polynomial or entire-coefficient equations, whose parameters stay
+/// symbols. The
 /// original constant labels and initial coefficients must agree; a distinct
 /// resulting polynomial has a nonzero residual below the tail cutoff, by
 /// uniqueness of the coefficient recurrence.
@@ -535,14 +537,17 @@ pub(super) fn reviewed_ordinary_solution(
     m: &PowerSeriesOrdinary,
 ) -> Result<Expr> {
     let old = ordinary_solution_legacy(c, eq_, f, order, m)?;
-    if !m.x0.is_zero() || !(4..=12).contains(&m.terms) {
+    if !m.x0.is_zero() || !(4..=24).contains(&m.terms) {
         return Ok(old);
     }
     let x = &f.args()[0];
+    let mut parameters = ExprSet::default();
     for coefficient in [&m.a3, &m.b3, &m.c3] {
-        if !analytic_coefficient(c, coefficient, x, &m.x0, &[])? {
+        let fixed = atoms_where(coefficient, |e| !has(e, x));
+        if !analytic_coefficient(c, coefficient, x, &m.x0, &fixed)? {
             return Ok(old);
         }
+        parameters.extend(free(c, coefficient));
     }
     let leading = subs(c, &m.a3, x, &m.x0)?;
     if !is_rational_lit(&leading) {
@@ -558,7 +563,7 @@ pub(super) fn reviewed_ordinary_solution(
     );
     if free(c, &original)
         .iter()
-        .any(|v| v != x && !constants.contains(v))
+        .any(|v| v != x && !constants.contains(v) && !parameters.contains(v))
     {
         return Ok(old);
     }
@@ -578,7 +583,7 @@ pub(super) fn reviewed_ordinary_solution(
                 || !is_rational_lit(&b)
                 || *value != a2(c, &m2(c, &a, &constants[0]), &m2(c, &b, &constants[1]))
             {
-                return Ok(old);
+                return ordinary_solution_from_legacy(c, f, m, old, &constants);
             }
             rows.push((a, b));
         }
@@ -589,7 +594,8 @@ pub(super) fn reviewed_ordinary_solution(
         )
         .is_zero()
         {
-            return Ok(old);
+            // The legacy jet has lost a solution.
+            return ordinary_solution_from_legacy(c, f, m, old, &constants);
         }
     }
     let n = m.terms;
@@ -629,12 +635,21 @@ pub(super) fn reviewed_ordinary_solution(
                     ],
                 )?,
             )?;
-            if is_rational_lit(&value) && !value.is_zero() {
+            // `corrected` is right in any case. With parameters a difference
+            // needn't be a number to refute the other jet.
+            if !value.is_zero() && (is_rational_lit(&value) || !parameters.is_empty()) {
                 return Ok(corrected);
             }
         }
     }
     Ok(old)
+}
+
+/// Whether the coefficients have symbols besides the variable.
+pub(super) fn has_parameters(c: &Context, f: &Expr, m: &PowerSeriesOrdinary) -> bool {
+    [&m.a3, &m.b3, &m.c3]
+        .iter()
+        .any(|e| free(c, e).iter().any(|s| *s != f.args()[0]))
 }
 
 /// Compute a Taylor jet from the triangular coefficient equations. Keep the

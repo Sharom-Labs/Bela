@@ -6,6 +6,7 @@ from sympy_bela.sympy import (
     Eq,
     Function,
     LambertW,
+    Order,
     Rational,
     Symbol,
     classify_ode,
@@ -17,6 +18,7 @@ from sympy_bela.sympy import (
 )
 
 x = Symbol("x")
+a, b = Symbol("a"), Symbol("b")
 f = Function("f")
 df = f(x).diff(x)
 
@@ -131,3 +133,24 @@ def test_both_constants_of_a_solution_with_a_piecewise(hint):
     found = dsolve(equation, f(x), hint=hint)
     for solution in found if isinstance(found, list) else [found]:
         assert solution.free_symbols == {x, c, Symbol("C1"), Symbol("C2")}
+
+
+@pytest.mark.parametrize("terms", [5, 6, 8, 13])
+@pytest.mark.parametrize(
+    "q, r",
+    [
+        (0, -(a * x**2 + b * x)),
+        (a * x, x**3 + b),
+        (x**2 + a, b * x**2 - x + a),
+        (a * b, 2),
+    ],
+)
+def test_power_series_with_parameters(q, r, terms):
+    """Also by the equation of the collection y'' = (a*x**2 + b*c*x)*y."""
+    equation = f(x).diff(x, 2) + q * df + r * f(x)
+    hint = "2nd_power_series_ordinary"
+    solution = dsolve(equation, f(x), hint=hint, n=terms).rhs
+    assert solution.getO() == Order(x**terms)
+    assert solution.free_symbols == {x, a, b, Symbol("C1"), Symbol("C2")}
+    rest = equation.subs(f(x), solution.removeO()).doit().expand()
+    assert all(rest.coeff(x, k) == 0 for k in range(terms - 2))

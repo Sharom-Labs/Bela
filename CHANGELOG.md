@@ -25,6 +25,10 @@ These are in every version from 0.1.0 to 0.1.4.
     `2*x + (4*x + y - 6)*y' - y = 0`, mixed two meanings of the constant `C1`.
   - Both constants of a solution with a `Piecewise` could be called `C1`, as in those
     of `y'' = c*(y'**2 + 1)**(3/2)`, and solutions were lost by that.
+  - Power series, the answer for some linear equations of the second order, had wrong
+    coefficients where the equation has parameters: `b*c*x**2/4` in place of
+    `b*c*x**3/6` for `y'' = (a*x**2 + b*c*x)*y`. The answer could also be an empty
+    `O(1)`. Series with more than 12 terms were wrong without parameters too.
   - Some equations had false solutions beside the right ones, such as three of the
     four with `LambertW` for `(2*y - x)*y'/y**2 + (x*y + 1)/y = 0`. Bela now
     puts the solutions into the equation and leaves out those that prove false.
