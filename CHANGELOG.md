@@ -35,6 +35,9 @@ These are in every version from 0.1.0 to 0.1.4.
   - Some equations had false solutions beside the right ones, such as three of the
     four with `LambertW` for `(2*y - x)*y'/y**2 + (x*y + 1)/y = 0`. Bela now
     puts the solutions into the equation and leaves out those that prove false.
+  - The hint `2nd_power_series_regular` ignored initial conditions that the series
+    can't meet, such as those at another point, and gave a general solution. It
+    refuses them now; without a hint, `dsolve` tries its other methods.
 
 ### New
 
@@ -67,6 +70,8 @@ These are in every version from 0.1.0 to 0.1.4.
   both give the same solution.
 - `integrate` could end the whole Python process with a stack overflow, when Ctrl-C or
   a limit on the work came in one step of the Risch algorithm. This is an old fault.
+- `dsolve` failed with `TypeError` for some equations with floating-point numbers,
+  such as `x**2*y'' + 2*x**2*y' + (x - 0.75)*y = 0`.
 - Ctrl-C ends a long call within about a second in many places that didn't react
   to it, some for minutes: `fu`, `trigsimp`, `simplify`, `det`, `inv`,
   `resultant`, `gcd`, `collect`, and `expand` of a high power, and

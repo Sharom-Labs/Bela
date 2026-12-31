@@ -2296,6 +2296,11 @@ fn require_supported_series_data(m: &HintMatch, func: &Expr, ics: &[(Expr, Expr)
         {
             not_impl("Ordinary series cannot enforce these initial conditions")
         }
+        HintMatch::SeriesRegular(series)
+            if series.terms == 0 || !jet_data_at_centre(func, &series.x0, series.terms, ics) =>
+        {
+            not_impl("Regular series cannot enforce these initial conditions")
+        }
         _ => Ok(()),
     }
 }
@@ -3841,7 +3846,7 @@ fn simplified_solutions(
                         crate::build::predicates::ExprKind::Polynomial,
                     ) != Some(true)
                 {
-                    return Ok(rv);
+                    return not_impl("Regular series cannot enforce these initial conditions");
                 }
                 let trial = super::util::eq(c, func, &polynomial)?;
                 let mut constants: Vec<_> = free(c, &trial)
