@@ -27,6 +27,7 @@ that you already have is affected.
 - `series` dropped terms that are larger than its `O` where the inner function
   starts with a fractional power: `1/(exp(sqrt(x)) - 1)`, `log(1 + exp(sqrt(x)))`,
   `acos(1 - sqrt(x))`. Some limits were wrong because of it.
+- `series` of `log(log(x))` held an internal symbol.
 - `N` of a complex logarithm, and of `atan2`, claimed all digits of an angle where
   no digit of the argument is known, such as for `atan2(t, t**2)` with a sum `t` too
   small to represent. It claims none now. This is also in 0.1.4 and 0.1.5.

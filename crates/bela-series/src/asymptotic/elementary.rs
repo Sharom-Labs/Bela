@@ -839,6 +839,7 @@ impl AsymptoticElementaryContextInternal for crate::Context {
             Ok((coeff, exp))
         };
         let mut n = n.clone();
+        let in_x = |e: &Expr| self.subs1(e, &t, &self.div_r(x, &cdir)?);
         let (a, b) = match self.asymptotic_leadterm(&z, &t, logx, &self.one()) {
             Ok(r) => r,
             Err(err) if matches!(exc(&err), Exc::Value | Exc::NotImpl | Exc::Pole) => {
@@ -894,6 +895,8 @@ impl AsymptoticElementaryContextInternal for crate::Context {
                 trig: false,
                 factor: false,
             };
+            // The coefficient `log(t)` of `log(log(t))`.
+            let res = in_x(&res)?;
             let expr = self.expand_with(&self.log_(arg)?, &force);
             let real_log = self.log_(x)?;
             let _res =

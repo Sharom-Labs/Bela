@@ -81,3 +81,10 @@ def test_random_compositions(seed):
         check(f, 2)
     except (NotImplementedError, s.PoleError):
         pass
+
+
+@pytest.mark.parametrize(
+    "f", [s.log(s.log(x)), s.log(x * s.log(x)), s.log(x + x * s.log(x))]
+)
+def test_no_variable_of_the_method_is_left(f):
+    assert s.series(f, x, 0, 2).free_symbols == {x}
