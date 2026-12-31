@@ -18,6 +18,8 @@ use crate::expr::{Compound, Expr, Func, Node, Special};
 use crate::hash::ExprMap;
 use crate::traverse::post_order;
 
+mod by_place;
+
 use super::integral::EvalKw;
 
 fn is_piecewise(e: &Expr) -> bool {
@@ -109,6 +111,16 @@ pub(crate) trait PiecewiseContextInternal {
         hi: &Expr,
         first: bool,
     ) -> Result<Expr>;
+    /// The value by the place of a parameter among the ends of the `pieces`
+    /// (see [`by_place`]).
+    fn pw_by_place(
+        &self,
+        pieces: &[(Expr, Expr)],
+        abei: &[(Expr, Expr, Expr, usize)],
+        x: &Expr,
+        lo: &Expr,
+        hi: &Expr,
+    ) -> Result<Option<Expr>>;
     /// `_eval_interval` with limits of unknown order: both orders, as a
     /// Piecewise on `lo < hi`.
     fn pw_interval_symbolic(&self, pw: &Expr, x: &Expr, lo: &Expr, hi: &Expr) -> Result<Expr>;
@@ -579,6 +591,9 @@ impl PiecewiseContextInternal for crate::Context {
             .iter()
             .map(|(a, b, _, _)| (a.clone(), b.clone()))
             .collect();
+        if let Some(value) = self.pw_by_place(&pieces, &abei, x, lo, hi)? {
+            return Ok(value);
+        }
         let done = self.pw_done(&pieces, lo, hi);
         let mut sum = self.zero();
         let mut defined = Vec::new();
@@ -622,6 +637,19 @@ impl PiecewiseContextInternal for crate::Context {
                 true,
             ))
         }
+    }
+    fn pw_by_place(
+        &self,
+        pieces: &[(Expr, Expr)],
+        abei: &[(Expr, Expr, Expr, usize)],
+        x: &Expr,
+        lo: &Expr,
+        hi: &Expr,
+    ) -> Result<Option<Expr>> {
+        if let Some(value) = by_place::beside_a_number(self, pieces, abei, x, lo, hi)? {
+            return Ok(Some(value));
+        }
+        by_place::evaluate(self, pieces, abei, x, lo, hi)
     }
     fn pw_interval_symbolic(&self, pw: &Expr, x: &Expr, lo: &Expr, hi: &Expr) -> Result<Expr> {
         use crate::build::compare::is_comparable;

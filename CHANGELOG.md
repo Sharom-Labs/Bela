@@ -8,6 +8,10 @@ that you already have is affected.
 
 ### Wrong answers corrected
 
+- Integrals of functions such as `sign(Abs(x) - p)` were wrong for a negative
+  `p`, and those of `log(Abs(x - p))` from 0 to 1, or of `log(Abs(x))` from `p` to
+  `q`, had no value where the singular point is between the limits. This is also in
+  0.1.4 and 0.1.5.
 - Integrals of a `Piecewise` whose condition has the variable of integration: an
   answer could still depend on that variable. The integral of `Heaviside(x - y**2)`
   over `y` and then `x`, both from -1 to 1, is `4/3` and no longer holds `y`.
