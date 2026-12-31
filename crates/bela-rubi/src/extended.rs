@@ -23,7 +23,7 @@ fn every_rule_is_understood() {
     assert_eq!(extension.skipped, []);
     let named = |line: &&str| line.starts_with("(* rule ");
     let rules = crate::EXTENSION.lines().filter(named).count();
-    assert!(rules >= 366 && extension.rules.len() >= rules);
+    assert!(rules >= 384 && extension.rules.len() >= rules);
 }
 
 /// One integral for each kind of rule; the last one takes an exponent that
@@ -43,6 +43,124 @@ fn integrals_that_need_more_than_rubi() {
         let found = integrated(&c, f);
         assert!(found.contains(function), "{f}: {found}");
         assert!(!found.contains("Integral"), "{f}: {found}");
+    }
+}
+
+/// All partial fractions at once, with sums of products in the coefficients.
+#[test]
+fn poles_of_sines_and_cosines_with_different_shifts() {
+    let c = Context::new();
+    for f in [
+        "csc(x)**2*csc(x + a)**2",
+        "sec(x)**3*sec(x + a)",
+        "csc(x)**2*sec(x + a)",
+    ] {
+        let found = integrated(&c, f);
+        assert!(!found.contains("Integral"), "{f}: {found}");
+    }
+}
+
+/// `(1 - 3*x)**(-2)/x` has partial fractions, and a root of `1 - 3*x` beside it
+/// must not hide them.
+#[test]
+fn a_rational_factor_is_expanded_by_itself() {
+    let c = Context::new();
+    for f in [
+        "1/(x*(1 - 3*x)**(3/2)*sqrt(1 + x + 2*x**2))",
+        "1/(x*(1 - 3*x)**(5/2)*sqrt(1 + x + 2*x**2))",
+    ] {
+        let found = integrated(&c, f);
+        assert!(found.contains("elliptic_pi"), "{f}: {found}");
+        assert!(!found.contains("Integral"), "{f}: {found}");
+    }
+}
+
+/// `1/(d + e*x**2)` as a sum over `d**2 - e**2*x**4` stays one.
+#[test]
+fn a_power_of_a_quartic_beside_a_quadratic() {
+    let c = Context::new();
+    for f in [
+        "x**m/((d + e*x**2)*sqrt(a + c*x**4))",
+        "(a + c*x**4)**p/(d + e*x**2)**3",
+    ] {
+        let found = integrated(&c, f);
+        assert!(found.contains("appellf1"), "{f}: {found}");
+        assert!(!found.contains("Integral"), "{f}: {found}");
+    }
+}
+
+/// Where the sign of a quotient shows only after its root is taken together: the
+/// other form is wrong on both sides of the zero of `1 - sqrt(c/a)*x**2`.
+#[test]
+fn a_root_of_a_quartic_over_a_square() {
+    let c = Context::new();
+    for f in [
+        "sqrt(a + c*x**4)/(d + e*x**2)**2",
+        "sqrt(a + b*x**2 + c*x**4)/(d + e*x**2)**2",
+    ] {
+        let found = integrated(&c, f);
+        assert!(found.contains("elliptic_pi"), "{f}: {found}");
+        assert!(!found.contains("Integral"), "{f}: {found}");
+    }
+}
+
+/// Right answers whose check needs values of special functions with arguments on
+/// a cut, close to a singular point, or in a form whose parts cancel. From the
+/// tests of integration by Nasser M. Abbasi, 12000.org.
+#[test]
+fn answers_with_arguments_that_are_hard_to_evaluate() {
+    let c = Context::new();
+    for (f, function) in [
+        (
+            "(e + f*x)**p*(g + h*x)**q/((a + b*x)*(c + d*x))",
+            "appellf1",
+        ),
+        ("(A + B*sin(x)**2)*(a + b*sin(x)**2)**p", "appellf1"),
+        (
+            "(d*sin(x))**n*(A + B*sin(x) + C*sin(x)**2)/(a + b*sin(x))",
+            "appellf1",
+        ),
+        ("sqrt(a + c*x**2)/((d + e*x)*sqrt(f + g*x))", "elliptic_pi"),
+        (
+            "(a - c*x**4)**(3/2)/(x**4*(d + e*x**2)**(3/2))",
+            "elliptic_pi",
+        ),
+    ] {
+        let found = integrated(&c, f);
+        assert!(found.contains(function), "{f}: {found}");
+        assert!(!found.contains("Integral"), "{f}: {found}");
+    }
+}
+
+/// Far from zero the values of this answer overflow, which says nothing.
+#[test]
+fn an_answer_that_overflows() {
+    let c = Context::new();
+    let f = "F**(c*(b*x + a))*(g*cosh(e*x + d) + f*sinh(e*x + d))**(3/2)";
+    let found = integrated(&c, f);
+    assert!(found.contains("hyper"), "{found}");
+    assert!(!found.contains("Integral"), "{found}");
+}
+
+/// By parts, where the integral that is left has an answer.
+#[test]
+fn a_dilogarithm_of_a_rational_function() {
+    bela_engine::install_all();
+    let c = Context::new();
+    let (rubi, extension) = (Rubi::shared(&c), Rubi::extension(&c));
+    let (rubi, extension) = (rubi.unwrap().unwrap(), extension.unwrap().unwrap());
+    let x = c.symbol("x");
+    let by_rules =
+        |f: &str| crate::shared::integrate(&rubi, Some(&extension), &c, &parse(&c, f), &x);
+    for f in ["polylog(2, x/(1 + x))", "polylog(2, 1 + x**2)/x**2"] {
+        let found = by_rules(f).unwrap().to_string();
+        assert!(
+            found.contains("*polylog(2") || found.contains("polylog(2, x**2 + 1)/x"),
+            "{f}: {found}"
+        );
+    }
+    for f in ["polylog(2, 1 + x + x**3)", "polylog(3, x/(1 + x))"] {
+        assert!(by_rules(f).is_err(), "{f}");
     }
 }
 

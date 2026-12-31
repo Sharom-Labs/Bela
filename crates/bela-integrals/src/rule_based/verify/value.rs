@@ -4,7 +4,7 @@ use crate::prelude::*;
 use num_complex::Complex64;
 
 use super::super::doubles::{Value, within};
-use crate::expr::{Context, Expr, Node};
+use crate::expr::{Compound, Context, Expr, Node, Special};
 use crate::hash::ExprMap;
 use crate::number::Number;
 
@@ -272,13 +272,16 @@ fn by_evalf_within(
     let most = limit.min(evaluated.work);
     let (replaced, used) = bela_par::work::limited(most, || {
         let e = super::super::doubles::root_sum::at_roots(e, at)?;
-        crate::subs::xreplace(std::slice::from_ref(&e), at).ok()
+        let e = crate::subs::xreplace(std::slice::from_ref(&e), at)
+            .ok()?
+            .pop()?;
+        Some(without_false_cases(c, e))
     });
     evaluated.work -= used.unwrap_or(most);
     if used.is_none() {
         return Err(Unknown::Expensive);
     }
-    let Some(e) = replaced.and_then(|mut e| e.pop()) else {
+    let Some(e) = replaced else {
         return Ok(None);
     };
     if let Some(n) = e.as_number() {
@@ -319,6 +322,34 @@ fn by_evalf_within(
     };
     evaluated.known.insert(e, z);
     z
+}
+
+/// `e` without the equations between numbers whose values clearly differ: `a`
+/// and `-I*b` stay an equation where both have an imaginary part, and then the
+/// `Piecewise` with that case has no value.
+fn without_false_cases(c: &Context, e: Expr) -> Expr {
+    let mut decided: ExprMap<Expr> = ExprMap::default();
+    for n in crate::traverse::post_order(std::slice::from_ref(&e)) {
+        let result = match n.node() {
+            Node::Compound(Compound::Equality, _) => c.special(Special::False),
+            Node::Compound(Compound::Unequality, _) => c.special(Special::True),
+            _ => continue,
+        };
+        let sides: Vec<_> = n
+            .args()
+            .iter()
+            .filter_map(|side| within(side, &[], &mut |_| None, ACCEPTED))
+            .collect();
+        if let [a, b] = sides[..]
+            && (a - b).norm() > 1e-6 * (a.norm() + b.norm())
+        {
+            decided.insert(n, result);
+        }
+    }
+    if decided.is_empty() {
+        return e;
+    }
+    c.xreplace_one(&e, &decided)
 }
 
 /// The precision in bits of [`enclosed`].

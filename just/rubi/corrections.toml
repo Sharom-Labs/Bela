@@ -128,6 +128,22 @@ after = '''
 '''
 
 [[correction]]
+file = "1.2.1.1 (a+b x+c x^2)^p"
+rule = 20
+reason = """The same integral up to a constant on each side of a cut. Rubi's answer has
+the lower parameter p+2, so that it has no value for p = -2, -3, ..., and it is
+nowhere real for b^2 < 4*a*c. This one has neither problem and no root. It holds
+because the derivative of y*Hypergeometric2F1[1/2,-p,3/2,y^2/q^2] is
+(1-y^2/q^2)^p, after Pfaff's transformation of the function."""
+before = '''
+  With[{q=Rt[b^2-4*a*c,2]},
+  -(a+b*x+c*x^2)^(p+1)/(q*(p+1)*((q-b-2*c*x)/(2*q))^(p+1))*Hypergeometric2F1[-p,p+1,p+2,(b+q+2*c*x)/(2*q)]] /;
+'''
+after = '''
+  (b+2*c*x)*(a+b*x+c*x^2)^p/(2*c)*Hypergeometric2F1[1,-p,3/2,(b+2*c*x)^2/(4*c*(a+b*x+c*x^2))] /;
+'''
+
+[[correction]]
 file = "1.2.1.2 (d+e x)^m (a+b x+c x^2)^p"
 rule = 41
 reason = "The power of d is m+IntPart[p]."
@@ -1259,41 +1275,20 @@ FreeQ[{m,n},x] && PiecewiseLinearQ[u,v,x] && Not[IntegerQ[m]] && Not[IntegerQ[n]
 # name of the rule in the source. `added` are more rules, to stand after it.
 
 [[extension]]
-rule = "01_01_02ThreeBinomialOrderedPole"
+rule = "01_01_02ThreeBinomialPoleComplex"
 reason = """
-All rules for this moment ask for signs of the coefficients, which symbols don't
-have, and so nothing that is reduced to it has an answer with parameters. The
-rule of 1.1.2.5 for the integral of the first kind holds without signs, up to a
-factor with derivative 0. With its t = x/Sqrt[a+b*x^2] the weight is
-x^2 = a*t^2/(1-b*t^2)."""
-added = '''
-Int[x_^2/(Sqrt[a_+b_.*x_^2]*Sqrt[c_+d_.*x_^2]*Sqrt[e_+f_.*x_^2]),x_Symbol] :=
-  a*Sqrt[c+d*x^2]*Sqrt[a*(e+f*x^2)/(e*(a+b*x^2))]/(c*Sqrt[e+f*x^2]*Sqrt[a*(c+d*x^2)/(c*(a+b*x^2))])*
-    Subst[Int[x^2/((1-b*x^2)*Sqrt[1-(b*c-a*d)*x^2/c]*Sqrt[1-(b*e-a*f)*x^2/e]),x],x,x/Sqrt[a+b*x^2]] /;
-  FreeQ[{a,b,c,d,e,f},x]
+It holds for coefficients of any sign, but for a*c < 0 or a*e < 0 it has roots of
+negative quotients. The next rule, ThreeBinomialPoleReal, is real there. It has
+no turn after a rule that takes everything, so this one leaves these to it."""
+before = '''
+  FreeQ[{a,b,c,d,e,f},x] && NeQ[a,0] && NeQ[c,0] && NeQ[e,0]
+'''
+after = '''
+  FreeQ[{a,b,c,d,e,f},x] && NeQ[a,0] && NeQ[c,0] && NeQ[e,0] && Not[LtQ[a*c,0] || LtQ[a*e,0]]
 '''
 
-[[extension]]
-rule = "09_03ComposedSignedConic"
-reason = """
-`x_^m_.` stands for a power of x, and has no match where there is none. The
-rule holds for m = 0 too: this is it without the power."""
-added = '''
-Int[(c_+d_.*Sqrt[a_+b_.*x_^2])^p_,x_Symbol] :=
-  With[{r=Sqrt[a]},
-    2*Subst[Int[(r+b*x^2)*(c+d*r+d*b*x^2)^p/Sqrt[2*r+b*x^2],x],x,x/Sqrt[Sqrt[a+b*x^2]+r]]] /;
-  FreeQ[{a,b,c,d,p},x] && NeQ[b,0]
-'''
+# Who proposed a rule. It stands before the rule in extension.m.
 
-[[extension]]
-rule = "09_03ComposedSignedConicAppell"
-reason = "As for ComposedSignedConic: the rule for m = 0."
-added = '''
-Int[(c_+d_.*Sqrt[a_+b_.*x_^2])^p_,x_Symbol] :=
-  With[{r=Sqrt[a]},
-    With[{y=x/Sqrt[Sqrt[a+b*x^2]+r],v0=c+d*r},
-      With[{z1=-(b/(2*r))*y^2,z2=-(d*b/v0)*y^2},
-        2*((v0+d*b*y^2)^p*Sqrt[1-z1]/(Sqrt[2*r+b*y^2]*(1-z2)^p))*
-          (r*y*AppellF1[1/2,1/2,-p,3/2,z1,z2]+b*(y^3/3)*AppellF1[3/2,1/2,-p,5/2,z1,z2])]]] /;
-  FreeQ[{a,b,c,d,p},x] && NeQ[b*a*(c+d*Sqrt[a]),0]
-'''
+[[credit]]
+rule = "08_08DilogarithmByParts"
+text = "Proposed by Ben Ruijl, https://github.com/RuleBasedIntegration/Rubi/issues/63"

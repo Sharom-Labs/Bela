@@ -3,7 +3,7 @@
 //! where there is none, `evalf` has to find it.
 use num_complex::Complex64;
 
-use crate::expr::{Compound, Expr, Func, Node};
+use crate::expr::{Compound, Expr, Func, Node, Special};
 
 mod elliptic;
 mod euler;
@@ -165,6 +165,15 @@ fn argument(e: &Expr, values: &[(Expr, Expr)]) -> Option<Value> {
                 error: v.error / (s * s - 1.0).sqrt(),
             })
         }
+        // Past `I` and `-I` on the cut: from the right and from the left.
+        Node::Func(Func::Atan, args) if turned(&args[0], values) == Some(true) => {
+            let v = number(&args[0])?;
+            let y = v.z.im;
+            (y.abs() > 1.0 + 1e-9).then(|| Value {
+                z: Complex64::new(std::f64::consts::FRAC_PI_2.copysign(y), (1.0 / y).atanh()),
+                error: v.error / (y * y - 1.0),
+            })
+        }
         Node::Mul(factors) => {
             let one = Value {
                 z: 1.0.into(),
@@ -185,23 +194,56 @@ fn argument(e: &Expr, values: &[(Expr, Expr)]) -> Option<Value> {
 
 /// Whether `e` is real by its form, however it is rounded.
 fn real(e: &Expr, values: &[(Expr, Expr)]) -> bool {
-    let all = |es: &[Expr]| es.iter().all(|e| real(e, values));
+    turned(e, values) == Some(false)
+}
+
+/// Whether `e` is a multiple of `I` by a real number by its form, however it is
+/// rounded, or real; `None` where it doesn't tell.
+fn turned(e: &Expr, values: &[(Expr, Expr)]) -> Option<bool> {
+    let number = |e: &Expr| within(e, values, &mut |_| None, ARGUMENT[3]);
     match e.node() {
-        Node::Number(_) => true,
-        Node::Symbol(_) => values.iter().any(|(s, v)| s == e && real(v, &[])),
-        Node::Add(terms) => all(terms),
-        Node::Mul(factors) => all(factors),
-        Node::Pow([base, exponent]) => {
-            let positive =
-                || within(base, values, &mut |_| None, ARGUMENT[3]).is_some_and(|z| z.re > 1e-9);
-            real(base, values)
-                && real(exponent, values)
-                && (exponent
-                    .as_number()
-                    .is_some_and(|n| n.as_integer().is_some())
-                    || positive())
+        Node::Number(_) | Node::Special(Special::Pi | Special::E) => Some(false),
+        Node::Special(Special::ImaginaryUnit) => Some(true),
+        Node::Symbol(_) => values
+            .iter()
+            .any(|(s, v)| s == e && real(v, &[]))
+            .then_some(false),
+        Node::Add(terms) => {
+            let first = turned(terms.first()?, values)?;
+            let all = terms.iter().all(|t| turned(t, values) == Some(first));
+            all.then_some(first)
         }
-        _ => false,
+        Node::Mul(factors) => factors
+            .iter()
+            .try_fold(false, |turn, e| Some(turn != turned(e, values)?)),
+        Node::Pow([base, exponent]) => {
+            let turn = turned(base, values)?;
+            if let Some(n) = exponent.as_number().and_then(|n| n.as_integer()) {
+                return Some(turn && !n.is_even());
+            }
+            if turn || !real(exponent, values) {
+                return None;
+            }
+            let base = number(base)?.re;
+            if base > 1e-9 {
+                return Some(false);
+            }
+            let halves = exponent.as_number()?.to_f64() * 2.0;
+            (base < -1e-9 && halves.fract() == 0.0).then_some(true)
+        }
+        Node::Func(f, args) => {
+            use Func::*;
+            let everywhere = matches!(
+                f,
+                Sin | Cos | Tan | Cot | Sec | Csc | Sinh | Cosh | Tanh | Coth | Exp | Atan | Asinh
+            );
+            let [u] = &args[..] else {
+                return None;
+            };
+            let positive = || number(u).is_some_and(|z| z.re > 1e-9);
+            (real(u, values) && (everywhere || *f == Log && positive())).then_some(false)
+        }
+        _ => None,
     }
 }
 
@@ -359,6 +401,98 @@ mod tests {
             "elliptic_pi(-6, 1, 1/2)",
         ] {
             assert!(!on(s), "{s}");
+        }
+    }
+
+    fn found(s: &str, re: f64, im: f64) {
+        let c = crate::expr::Context::new();
+        crate::test_support::install_subsystems();
+        let e = bela_parsing::sympy::parse_expr(&c, s).unwrap();
+        let v = value(&e, &[]).unwrap_or_else(|| panic!("no value of {s}"));
+        let wanted = Complex64::new(re, im);
+        assert!((v.z - wanted).norm() < 1e-11, "{s}: {v:?}");
+    }
+
+    /// The values are from mpmath. The first two have a singularity close to the
+    /// line on either side of it.
+    #[test]
+    fn singularities_beside_the_line_take_another_way() {
+        let y = "9998/10000 - 99*I/10000";
+        let f = format!("appellf1(1/2, 8/5, 2/5, 3/2, 2277/1000 - 226*I/10000, {y})");
+        found(&f, -0.300_718_235_374_376_02, -0.587_969_984_146_019_4);
+        let f = "appellf1(3/2, 8/5, 2/5, 5/2, 2277/1000 + 226*I/10000, -31/10)";
+        found(f, -0.853_990_482_253_461_1, 0.247_408_752_344_748_6);
+        let f = "appellf1(33/10, 1, -103/50, 43/10, 31/10 - I/100, 36/100 + 42*I/100)";
+        found(f, -0.451_935_566_338_860_04, 0.183_629_788_469_992_34);
+    }
+
+    /// A pole beside the line, on one side of it or on the other, and a branch
+    /// point farther from it on either side.
+    #[test]
+    fn a_way_between_singularities_on_both_sides() {
+        for (phi, re, im) in [
+            (
+                "1009/1000 + 19*I/25",
+                4.263_144_898_385_092,
+                -0.347_825_027_762_863_75,
+            ),
+            (
+                "503/500 + 19*I/25",
+                2.930_608_993_812_734_7,
+                3.078_847_588_428_367_3,
+            ),
+            (
+                "132/125 + 223*I/250",
+                2.907_579_727_130_127,
+                -0.896_276_543_858_004_3,
+            ),
+        ] {
+            found(
+                &format!("elliptic_pi(14/27 - I/2, {phi}, 1/27 - I)"),
+                re,
+                im,
+            );
+        }
+    }
+
+    /// For an imaginary number past `I`, the arctangent is on its cut.
+    #[test]
+    fn amplitudes_on_the_cut_of_the_arctangent() {
+        let (re, im) = (3.263_813_592_156_876, 1.062_272_167_962_961_5);
+        found("elliptic_f(2*atan(2*I), 1/7)", re, im);
+        let (re, im) = (3.026_193_304_375_826, 1.137_410_344_211_744_2);
+        found("elliptic_e(2*atan(2*I), 1/7)", re, im);
+        let (re, im) = (1.631_906_796_078_438, 0.598_734_599_385_295_2);
+        found("elliptic_f(atan(2*I), 1/7)", re, im);
+        let (re, im) = (4.012_941_719_241_356, 0.928_584_403_331_376_5);
+        found("elliptic_pi(1/3, 2*atan(sqrt(-4)), 1/7)", re, im);
+    }
+
+    #[test]
+    fn real_and_imaginary_forms() {
+        let c = crate::expr::Context::new();
+        crate::test_support::install_subsystems();
+        let turn = |s: &str| turned(&bela_parsing::sympy::parse_expr(&c, s).unwrap(), &[]);
+        for s in [
+            "tan(3)*atan(5)",
+            "sqrt(-2)*sqrt(-3)",
+            "(3*I)**2",
+            "log(5)*sqrt(7)",
+            "exp(-pi)",
+        ] {
+            assert_eq!(turn(s), Some(false), "{s}");
+        }
+        for s in [
+            "sqrt(-tan(1))",
+            "I*sin(4)",
+            "(2*I)**3",
+            "(-5)**(3/2)",
+            "I + sqrt(-2)",
+        ] {
+            assert_eq!(turn(s), Some(true), "{s}");
+        }
+        for s in ["1 + I", "(-2)**(1/3)", "log(-2)", "asin(3)"] {
+            assert_eq!(turn(s), None, "{s}");
         }
     }
 }

@@ -34,8 +34,10 @@ use crate::has;
 use crate::number::Number;
 use verify::Checked;
 
+mod arguments;
 pub(crate) mod choose;
 mod doubles;
+mod exponential_integrals;
 mod linear;
 mod shorter;
 pub(crate) mod special_cases;
@@ -141,7 +143,7 @@ pub(crate) fn is_suspended() -> bool {
 /// products of coefficients ([`bela_par::work`]).
 const RULES: u64 = 3_000_000;
 /// The work for its check, whose parts have limits of their own.
-const CHECK: u64 = 5_000_000 + verify::CUTS;
+const CHECK: u64 = 5_000_000 + verify::CUTS + verify::EVERYWHERE;
 /// The work for the special parameter values of an answer.
 const SPECIAL: u64 = 1_500_000;
 
@@ -465,6 +467,7 @@ fn attempt_as(
     let Some(RuleAnswer { primitive, nonzero }) = found else {
         return Attempt::Miss;
     };
+    let primitive = within(SPECIAL, || arguments::plain(c, &primitive)).unwrap_or(primitive);
     let passes = match within(CHECK, || right(c, f, x, &primitive)) {
         Some(Checked::Right) => true,
         Some(Checked::Unfinished) => {

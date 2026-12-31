@@ -14,8 +14,9 @@ use crate::hash::ExprMap;
 ///   Both have the derivative `u'/(1 - u**2)`; `acoth` is real there and
 ///   `atanh` is not, so an answer for a real integrand stays real,
 /// - `Chi(u)` for `Ci(I*u)`, which is less by a constant and real where `u`
-///   is positive, and
-/// - `I*u + v` for `I*(u - I*v)`.
+///   is positive,
+/// - `I*u + v` for `I*(u - I*v)`, and
+/// - exponential integrals for some pairs of hyperbolic ones.
 pub(super) fn tidy(c: &Context, f: &Expr, x: &Expr, primitive: &Expr) -> Expr {
     // What replaces a product still has its factors as they were.
     let once = step(c, f, x, primitive);
@@ -24,7 +25,11 @@ pub(super) fn tidy(c: &Context, f: &Expr, x: &Expr, primitive: &Expr) -> Expr {
     } else {
         step(c, f, x, &once)
     };
-    common_exponential(c, &better).unwrap_or(better)
+    let better = common_exponential(c, &better).unwrap_or(better);
+    match super::exponential_integrals::exponential_form(c, &better) {
+        Some(e) if super::verify::antiderivative(c, f, x, &e) => e,
+        _ => better,
+    }
 }
 
 /// `(u + v)*exp(w)` for `u*exp(w) + v*exp(w)`: shorter, and a quotient by
@@ -81,8 +86,12 @@ fn step(c: &Context, f: &Expr, x: &Expr, primitive: &Expr) -> Expr {
     }
 }
 
-/// `u` for `I*u`.
+/// `u` for `I*u`, also where it is a sum.
 fn without_unit(c: &Context, e: &Expr) -> Option<Expr> {
+    if let Node::Add(terms) = e.node() {
+        let rest: Option<Vec<Expr>> = terms.iter().map(|t| without_unit(c, t)).collect();
+        return Some(c.add_(rest?));
+    }
     let Node::Mul(factors) = e.node() else {
         return None;
     };

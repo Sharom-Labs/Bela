@@ -8,8 +8,9 @@
 use bela_language::term::Term;
 
 /// The right-hand side `t` of a rule for the variable `x` without a
-/// `ConditionalExpression`.
-pub(crate) fn generic(t: Term, x: &str) -> Term {
+/// `ConditionalExpression`. Its guard is `cond`: a pattern `u` with
+/// `Not[FreeQ[u,x]]` there stands for a function of the variable.
+pub(crate) fn generic(t: Term, x: &str, cond: Option<&Term>) -> Term {
     // Rubi's own rules have none.
     fn occurs(t: &Term) -> bool {
         t.is("ConditionalExpression")
@@ -89,7 +90,24 @@ pub(crate) fn generic(t: Term, x: &str) -> Term {
         varying.truncate(outside);
         Term::App(head.clone(), args)
     }
-    visit(&t, &mut vec![x.to_owned()])
+    fn functions(cond: &Term, x: &str, found: &mut Vec<String>) {
+        if cond.is("And") {
+            cond.args().iter().for_each(|c| functions(c, x, found));
+        } else if cond.is("Not")
+            && let [free] = cond.args()
+            && free.is("FreeQ")
+            && let [u, of] = free.args()
+            && of.sym() == Some(x)
+            && let Some(u) = u.sym()
+        {
+            found.push(u.to_owned());
+        }
+    }
+    let mut varying = vec![x.to_owned()];
+    if let Some(cond) = cond {
+        functions(cond, x, &mut varying);
+    }
+    visit(&t, &mut varying)
 }
 
 #[cfg(test)]
@@ -99,7 +117,7 @@ mod tests {
 
     #[test]
     fn a_condition_on_the_parameters_stays() {
-        let rhs = |s: &str| generic(parse(s).unwrap(), "x").to_string();
+        let rhs = |s: &str| generic(parse(s).unwrap(), "x", None).to_string();
         assert_eq!(
             rhs(
                 "With[List[Set[w,Plus[a,x]],Set[r,Plus[a,1]]],ConditionalExpression[Log[w],And[Unequal[w,0],Less[Abs[Arg[w]],Pi],Unequal[r,0],Not[And[Element[r,Integers],LessEqual[r,0]]]]]]"
@@ -107,5 +125,22 @@ mod tests {
             "With[List[Set[w,Plus[a,x]],Set[r,Plus[a,1]]],Condition[Log[w],And[NeQ[r,0],Not[And[IntegerQ[r],LeQ[r,0]]]]]]"
         );
         assert_eq!(rhs("ConditionalExpression[Log[x],Unequal[x,0]]"), "Log[x]");
+    }
+
+    #[test]
+    fn a_condition_on_a_function_of_the_variable_is_dropped() {
+        let rhs = "ConditionalExpression[Log[u],And[Unequal[u,0],Unequal[a,0]]]";
+        let with = |cond: &str| {
+            let cond = parse(cond).unwrap();
+            generic(parse(rhs).unwrap(), "x", Some(&cond)).to_string()
+        };
+        assert_eq!(
+            with("And[FreeQ[a,x],Not[FreeQ[u,x]]]"),
+            "Condition[Log[u],And[NeQ[a,0]]]"
+        );
+        assert_eq!(
+            with("FreeQ[List[a,u],x]"),
+            "Condition[Log[u],And[NeQ[u,0],NeQ[a,0]]]"
+        );
     }
 }

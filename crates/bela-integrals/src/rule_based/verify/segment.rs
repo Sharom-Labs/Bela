@@ -51,20 +51,31 @@ pub(super) fn disagrees(
     at: &ExprMap<Expr>,
     evaluated: &mut Evaluated,
 ) -> bool {
+    follows(check, p, at, evaluated) == Some(false)
+}
+
+/// Whether the values of the answer change by the integral from `p` on, `None`
+/// where too few are known.
+pub(super) fn follows(
+    check: &Check,
+    p: Point,
+    at: &ExprMap<Expr>,
+    evaluated: &mut Evaluated,
+) -> Option<bool> {
     let size = 0.2 + (p.0 as f64).hypot(p.1 as f64) / p.2 as f64;
     let mut contradicted = 0;
     for length in LENGTHS {
         match agree(check, p, length * size, &mut at.clone(), evaluated) {
             Some(true) => {
                 evaluated.accepted = ACCEPTED;
-                return false;
+                return Some(true);
             }
             Some(false) => contradicted += 1,
             None => (),
         }
     }
     evaluated.accepted = ACCEPTED;
-    contradicted >= 2
+    (contradicted >= 2).then_some(false)
 }
 
 fn agree(

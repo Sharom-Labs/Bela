@@ -10,6 +10,7 @@ use crate::expr::Expr;
 use crate::hash::ExprMap;
 #[allow(unused_imports)]
 use crate::prelude::*;
+use num_complex::Complex64;
 
 /// The points `(2*k + 1)/14` to look for cuts, for `k` in this range.
 const PLACES: std::ops::Range<i64> = -51..41;
@@ -20,6 +21,8 @@ const SEGMENTS: usize = 3;
 const EVALUATIONS: usize = 100;
 /// The error of a difference next to the two values, and next to the integral.
 const CLOSE: (f64, f64) = (1e-6, 1e-3);
+/// How much of a contradiction the integral over the two halves may differ.
+const SETTLED: f64 = 0.01;
 /// The parts of a segment that must all differ: a singular point inside of it
 /// spoils the integral only in one of them.
 const PARTS: i64 = 3;
@@ -116,6 +119,18 @@ fn differs(check: &Check, k: i64, at: &mut ExprMap<Expr>, evaluated: &mut Evalua
         if error <= CLOSE.0 * size || error <= CLOSE.1 * between.norm() {
             return false;
         }
+        // Next to a pole the nodes are too few, and the integral isn't known.
+        let middle = ((2 * k + 1) * PARTS + 2 * i - 1, 0, DENOMINATOR * PARTS);
+        let mut finer = Complex64::from(0.0);
+        for (from, to) in [(point(i - 1), middle), (middle, point(i))] {
+            let Some(half) = gauss(check, from, to, at, evaluated) else {
+                return false;
+            };
+            finer += half;
+        }
+        if (finer - between).norm() > error * SETTLED {
+            return false;
+        }
         before = here;
     }
     true
@@ -143,7 +158,6 @@ mod tests {
                 primitive: &primitive,
                 least: 0.0,
                 precision: 256,
-                on_cuts: false,
             };
             let mut choices = [ExprMap::default()];
             let found = values_follow_the_integral(&check, &mut choices, 1_000_000, true);

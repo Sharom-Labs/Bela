@@ -83,13 +83,16 @@ def replace_once(cell: str, edit: dict) -> str:
 class ExtensionCorrections:
     """The corrections of the rules that extend Rubi, by the name of the rule:
     `[[extension]]` with `before` and `after`, with `added` for more rules that
-    follow it, or with `left_out = true`."""
+    follow it, or with `left_out = true`. `[[credit]]` says who proposed a rule."""
 
     def __init__(self, data: dict) -> None:
         self.edits: dict[str, list[dict]] = defaultdict(list)
         for c in data.get("extension", []):
             self.edits[c["rule"]].append(c)
-        self.unused = set(self.edits)
+        self.credits: dict[str, str] = {
+            c["rule"]: c["text"] for c in data.get("credit", [])
+        }
+        self.unused = set(self.edits) | set(self.credits)
 
     @classmethod
     def load(cls, path: Path = DATA) -> ExtensionCorrections:

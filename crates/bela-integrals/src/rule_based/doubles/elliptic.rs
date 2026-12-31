@@ -82,11 +82,13 @@ fn quarter(kind: Kind, phi: Complex64, m: Complex64, n: Complex64) -> Option<Val
         return None;
     }
     // The sine is past 1 at `pi/2 - i*y` and at `pi/2 + i*y`; the way below
-    // the singular points belongs to the first.
-    if s2.im == 0.0 && s2.re > 1.0 && phi.re * phi.im > 0.0 {
+    // the singular points belongs to the first, the one above to the second.
+    let above = s2.im == 0.0 && s2.re > 1.0 && phi.re * phi.im > 0.0;
+    // There `evalf` passes the others on the line on another side.
+    if above && [ms, ns].iter().any(|z| z.im == 0.0 && z.re >= 1.0) {
         return None;
     }
-    let path = Path::among(&singular)?;
+    let path = Path::beside(&singular, above)?;
     let ([sum], [size], change) = integrals(
         path,
         (1.0, 0.5),

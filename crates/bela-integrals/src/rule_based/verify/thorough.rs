@@ -2,7 +2,7 @@
 //! between the possible singular points and jumps must have a point that
 //! agrees, for every choice of the parameters, and no point may leave a doubt.
 
-use super::regions::{between, critical, simplest};
+use super::regions::{between, close_places, critical, simplest};
 use super::value::{Evaluated, has_value as exists};
 use super::{Check, Outcome, Point, Verdict, allowed, number, open_after};
 use crate::expr::Expr;
@@ -20,12 +20,13 @@ const CRITICAL: usize = 48;
 /// The largest denominator of a point.
 const DENOMINATOR: i64 = 10_000;
 
-/// `agreed` are the points that agree so far, with the number of the choice;
+/// `agreed` are the points that agree so far, with the number of the choice, and
+/// get the further ones;
 /// `work` is what `evalf` may do for further ones.
 pub(super) fn covered(
     check: &Check,
     choices: &mut [ExprMap<Expr>],
-    agreed: &[(usize, Point)],
+    agreed: &mut Vec<(usize, Point)>,
     work: u64,
 ) -> Outcome {
     let Check {
@@ -46,7 +47,7 @@ pub(super) fn covered(
         return Outcome::Unfinished;
     }
     let mut evaluated = Evaluated::new(EVALUATIONS, work, check.precision);
-    let mut count = agreed.len();
+    let places = close_places();
     for (choice, at) in choices.iter_mut().enumerate() {
         let parameters: Vec<(Expr, Expr)> = at
             .iter()
@@ -57,6 +58,7 @@ pub(super) fn covered(
             list.iter().map(|e| Along::new(e, x, &parameters)).collect();
         // Every parameter keeps its value, `x` runs over the real line.
         let regions = between(
+            &places,
             |u| allowed(x, &(if u < 0.0 { -1 } else { 1 }, 0, 1)),
             list.len(),
             |k, u| lines[k].as_mut()?.at(u),
@@ -88,7 +90,10 @@ pub(super) fn covered(
                 }
                 let p = (n, 0, d);
                 match check.at(p, at, &mut evaluated) {
-                    Verdict::Agrees => found = has_value(p, at, &mut evaluated),
+                    Verdict::Agrees => {
+                        found = has_value(p, at, &mut evaluated);
+                        agreed.push((choice, p));
+                    }
                     Verdict::Differs => return Outcome::Refused,
                     Verdict::NoValue => return open_after(evaluated.imprecise),
                     Verdict::Expensive | Verdict::Skipped => continue,
@@ -103,10 +108,9 @@ pub(super) fn covered(
             if !found {
                 return Outcome::Imprecise;
             }
-            count += 1;
         }
     }
-    if count >= AGREEING {
+    if agreed.len() >= AGREEING {
         Outcome::Right
     } else {
         open_after(evaluated.imprecise)

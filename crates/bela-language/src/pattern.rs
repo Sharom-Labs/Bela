@@ -441,6 +441,13 @@ fn compile_inner(
 pub type Binds = Vec<Option<Expr>>;
 pub type K<'a> = &'a mut dyn FnMut(&mut Binds) -> Result<bool, Fail>;
 
+/// Run a step of the matcher, which calls itself once for each operand and
+/// each nested pattern, with enough stack for it.
+#[inline]
+fn with_stack<T>(step: impl FnOnce() -> T) -> T {
+    stacker::maybe_grow(64 * 1024, 1024 * 1024, step)
+}
+
 pub struct Matcher<'c> {
     pub c: &'c Context,
     /// For each name whether its value must not contain the expression.
@@ -649,8 +656,10 @@ impl<'c> Matcher<'c> {
         if i == ps.len() {
             return k(b);
         }
-        self.mat(&ps[i], &ss[i], b, &mut |b: &mut Binds| {
-            self.seq(ps, ss, i + 1, b, k)
+        with_stack(|| {
+            self.mat(&ps[i], &ss[i], b, &mut |b: &mut Binds| {
+                self.seq(ps, ss, i + 1, b, k)
+            })
         })
     }
 
@@ -669,7 +678,7 @@ impl<'c> Matcher<'c> {
     ) -> Result<bool, Fail> {
         // The rest of the pattern is matched from inside, so all of it is on the
         // stack at once.
-        bela_core::recursion::with_stack(|| self.ac_step(ps, done, items, used, times, b, k))
+        with_stack(|| self.ac_step(ps, done, items, used, times, b, k))
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -899,6 +908,29 @@ mod tests {
         })
         .unwrap();
         (pat, vars)
+    }
+
+    /// Matching goes one level deeper for each operand and each nested pattern.
+    #[test]
+    fn a_nested_pattern_has_enough_stack() {
+        const DEPTH: usize = 150;
+        let c = Context::new();
+        let source = format!(
+            "{}Pattern[u,Blank[]]{}",
+            "g[".repeat(DEPTH),
+            "]".repeat(DEPTH)
+        );
+        let (nested, vars) = pattern(&c, &source);
+        let mut subject = c.symbol("x");
+        for _ in 0..DEPTH {
+            subject = named(&c, "g", &[subject]);
+        }
+        let matcher = Matcher::new(&c);
+        let mut b = vec![None; vars.names.len()];
+        let found = stacker::grow(96 * 1024, || {
+            matcher.mat(&nested, &subject, &mut b, &mut |_| Ok(true))
+        });
+        assert!(found.unwrap());
     }
 
     #[test]

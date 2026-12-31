@@ -8,6 +8,12 @@ use crate::traverse::post_order;
 /// Where the points of the check lie, and the steps in which it is searched.
 const RANGE: (f64, f64) = (-51.0 / 7.0, 41.0 / 7.0);
 const STEPS: usize = 192;
+/// The number of steps where fewer have to do.
+const FEW: usize = 60;
+/// How many steps go outside of the range on each side, and how much each one
+/// is farther out than the one before.
+const OUTSIDE: i32 = 14;
+const GROWTH: f64 = 1.4;
 /// A value this small next to its neighbors is a zero without a change of
 /// sign.
 const TOUCHES: f64 = 1e-6;
@@ -96,16 +102,33 @@ fn stays_beside_the_positive_axis(left: Option<Complex64>, right: Option<Complex
     l.re > 0.0 && r.re > 0.0 && (l - r).norm() <= 1e-6 * l.norm()
 }
 
-/// The intervals between zero and the zeros of the critical
-/// expressions: `value` gives that of one of the `count` at a real point.
+/// The places to look for the ends of regions, close to each other in the
+/// range of the check.
+pub(super) fn close_places() -> Vec<f64> {
+    let step = (RANGE.1 - RANGE.0) / STEPS as f64;
+    (0..=STEPS).map(|i| RANGE.0 + step * i as f64).collect()
+}
+
+/// Fewer places there, and more outside of it with growing distances if `far`.
+pub(super) fn wide_places(far: bool) -> Vec<f64> {
+    let step = (RANGE.1 - RANGE.0) / FEW as f64;
+    let outside = |end: f64| (1..=if far { OUTSIDE } else { 0 }).map(move |i| end * GROWTH.powi(i));
+    let mut places: Vec<f64> = outside(RANGE.0).collect();
+    places.reverse();
+    places.extend((0..=FEW).map(|i| RANGE.0 + step * i as f64));
+    places.extend(outside(RANGE.1));
+    places
+}
+
+/// The intervals between zero and the zeros of the critical expressions, as far
+/// as the `places` go: `value` gives that of one of the `count` at a real point.
 pub(super) fn between(
+    places: &[f64],
     allowed: impl Fn(f64) -> bool,
     count: usize,
     mut value: impl FnMut(usize, f64) -> Option<Complex64>,
 ) -> Vec<(f64, f64)> {
-    let step = (RANGE.1 - RANGE.0) / STEPS as f64;
-    let mut cuts = vec![RANGE.0, 0.0, RANGE.1];
-    let places: Vec<f64> = (0..=STEPS).map(|i| RANGE.0 + step * i as f64).collect();
+    let mut cuts = vec![places[0], 0.0, places[places.len() - 1]];
     // As much as `count / 8` for each place, and one for each search.
     bela_par::work::charge(places.len() * (count / 8));
     for k in 0..count {
@@ -189,7 +212,7 @@ mod tests {
     fn regions_end_at_zeros_with_and_without_a_change_of_sign() {
         let real = |v: f64| Some(Complex64::from(v));
         let ends = |f: &dyn Fn(f64) -> Option<Complex64>| -> Vec<f64> {
-            let all = between(|_| true, 1, |_, u| f(u));
+            let all = between(&close_places(), |_| true, 1, |_, u| f(u));
             all.iter().skip(1).map(|r| r.0).collect()
         };
         let near = |a: Vec<f64>, b: &[f64]| {
@@ -210,7 +233,13 @@ mod tests {
         near(ends(&|u| Some(Complex64::new(1.0, u.powi(9)))), &[0.0]);
         // The same on the cut.
         assert_eq!(ends(&|u| Some(Complex64::new(-1.0, u.powi(9)))).len(), 3);
-        assert_eq!(between(|u| u > 0.0, 1, |_, u| real(u - 1.0)).len(), 2);
+        let positive = |places: &[f64], zero: f64| {
+            between(places, |u| u > 0.0, 1, |_, u| real(u - zero)).len()
+        };
+        assert_eq!(positive(&close_places(), 1.0), 2);
+        assert_eq!(positive(&close_places(), 100.0), 1);
+        assert_eq!(positive(&wide_places(true), 100.0), 2);
+        assert_eq!(positive(&wide_places(false), 100.0), 1);
     }
 
     #[test]

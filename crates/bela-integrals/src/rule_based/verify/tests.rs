@@ -186,14 +186,23 @@ fn an_answer_that_is_wrong_on_a_cut_only() {
     crate::test_support::install_subsystems();
     let x = c.symbol("x");
     let parse = |s: &str| bela_parsing::sympy::parse_expr(&c, s).unwrap();
-    let f = parse("x/sqrt(-x**2 - 1)");
-    for (primitive, wrong) in [
-        ("-sqrt(-x**2 - 1)", false),
-        ("-1/sqrt(1/(-x**2 - 1))", true),
+    for (f, primitive, right) in [
+        ("x/sqrt(-x**2 - 1)", "-sqrt(-x**2 - 1)", true),
+        ("x/sqrt(-x**2 - 1)", "-1/sqrt(1/(-x**2 - 1))", false),
+        (
+            "sqrt(1 + 1/x)",
+            "x*sqrt(1 + 1/x) + atanh(sqrt(1 + 1/x))",
+            true,
+        ),
+        (
+            "sqrt(1 + 1/x)",
+            "sqrt(x)*sqrt(x + 1) + asinh(sqrt(x))",
+            false,
+        ),
     ] {
-        let primitive = parse(primitive);
-        assert!(antiderivative_by_rules(&c, &f, &x, &primitive));
-        assert_eq!(wrong_on_the_line(&c, &f, &x, &primitive), wrong);
+        let (f, primitive) = (parse(f), parse(primitive));
+        assert_eq!(antiderivative_by_rules(&c, &f, &x, &primitive), right);
+        assert_eq!(wrong_on_the_line(&c, &f, &x, &primitive), !right);
     }
 }
 
@@ -218,13 +227,133 @@ fn an_answer_that_takes_too_much_work_is_checked_for_longer() {
         ))
     };
     let right = with("12");
-    assert_eq!(
+    assert_ne!(
         super::antiderivative_by_rules(&c, &f, &x, &right),
-        Checked::Unfinished
+        Checked::Refused
     );
     assert!(antiderivative_by_long_check(&c, &f, &x, &right));
     assert_eq!(
         super::antiderivative_by_rules(&c, &f, &x, &with("-12")),
         Checked::Refused
     );
+}
+
+/// What stays unnoticed with one order of the sizes of positive parameters.
+#[test]
+fn positive_parameters_have_every_order() {
+    let c = Context::new();
+    crate::test_support::install_subsystems();
+    let x = c.symbol("x");
+    let positive = |name: &str| {
+        c.symbol_with(name, &[(crate::assume::Fact::Positive, true)])
+            .unwrap()
+    };
+    let [p, q, r] = ["p", "q", "r"].map(positive);
+    let plain = |s: &str| bela_parsing::sympy::parse_expr(&c, s).unwrap();
+    let parse = |s: &str| {
+        let known = [("p", &p), ("q", &q), ("r", &r)];
+        let known = known.map(|(name, s)| (c.symbol(name), s.clone()));
+        c.xreplace_one(&plain(s), &known.into_iter().collect())
+    };
+    let f = parse("p*q*r*cos(x)");
+    assert!(antiderivative(&c, &f, &x, &parse("p*q*r*sin(x)")));
+    for (a, b) in [
+        ("p", "q"),
+        ("q", "p"),
+        ("q", "r"),
+        ("r", "q"),
+        ("p", "r"),
+        ("r", "p"),
+    ] {
+        let flipped = parse(&format!("p*q*r*sin(x)*sqrt(({a} - {b})**2)/({a} - {b})"));
+        assert!(!antiderivative(&c, &f, &x, &flipped), "{flipped}");
+    }
+}
+
+/// An answer that is wrong, or has no value, between two singular points or
+/// beyond all of them, where no fixed point of the check is.
+#[test]
+fn every_region_of_the_integrand_counts() {
+    let c = Context::new();
+    crate::test_support::install_subsystems();
+    let x = c.symbol("x");
+    let parse = |s: &str| bela_parsing::sympy::parse_expr(&c, s).unwrap();
+    let flip = |a: i64| format!("sqrt((x - {a})**2)/(x - {a})");
+    for (f, right, wrong) in [
+        (
+            "1/((x - 2)*(x - 5))",
+            "(log(x - 5) - log(x - 2))/3",
+            format!("(log(x - 5) - log(x - 2))/3*{}*{}", flip(2), flip(5)),
+        ),
+        (
+            "1/(x - 20)",
+            "log(x - 20)",
+            format!("log(x - 20)*{}", flip(20)),
+        ),
+        (
+            "1/(x + 20)",
+            "log(x + 20)",
+            format!("log(x + 20)*{}", flip(-20)),
+        ),
+        (
+            "1/(x - 20)",
+            "log(x - 20)",
+            "Piecewise((log(x - 20), x < 20))".into(),
+        ),
+    ] {
+        let [f, right, wrong] = [f, right, &wrong].map(parse);
+        for check in [antiderivative, antiderivative_by_rules] {
+            assert!(check(&c, &f, &x, &right), "{right}");
+            assert!(!check(&c, &f, &x, &wrong), "{wrong}");
+        }
+    }
+}
+
+/// No value for one whole choice of the parameters.
+#[test]
+fn an_answer_without_values_for_negative_parameters_is_refused() {
+    let c = Context::new();
+    crate::test_support::install_subsystems();
+    let x = c.symbol("x");
+    let parse = |s: &str| bela_parsing::sympy::parse_expr(&c, s).unwrap();
+    let f = parse("a*cos(x)");
+    assert!(antiderivative(&c, &f, &x, &parse("a*sin(x)")));
+    let partial = parse("Piecewise((a*sin(x), a > -1/2))");
+    assert!(!antiderivative(&c, &f, &x, &partial));
+}
+
+/// A pole of the integrand in every part of a segment on a cut: the integral
+/// over it has no value that the answer could contradict.
+#[test]
+fn poles_beside_a_cut_contradict_nothing() {
+    let c = Context::new();
+    crate::test_support::install_subsystems();
+    let x = c.symbol("x");
+    let parse = |s: &str| bela_parsing::sympy::parse_expr(&c, s).unwrap();
+    // The poles are in the first and the last part of a segment.
+    for poles in ["(x - 253/112)*(x - 263/112)", "(x - 1/3)*(x - 5/2)"] {
+        let e = parse(&format!("I*elliptic_f(asin(x), 1/4) + log(({poles})**2)"));
+        let f = c.diff1(&e, &x).unwrap();
+        assert!(antiderivative(&c, &f, &x, &e), "{poles}");
+    }
+}
+
+/// The equations between complex parameters are decided by their values.
+#[test]
+fn cases_of_a_piecewise_are_decided_for_complex_parameters() {
+    let c = Context::new();
+    crate::test_support::install_subsystems();
+    let x = c.symbol("x");
+    let parse = |s: &str| bela_parsing::sympy::parse_expr(&c, s).unwrap();
+    let f = parse("1/(a*sin(x) + b*cos(x))");
+    let root = "sqrt(a**2 + b**2)";
+    let answer = |sign: &str| {
+        parse(&format!(
+            "Piecewise((log(tan(x/2))/a, Eq(b, 0)), (-I/(b*cos(x) - I*b*sin(x)), Eq(a, -I*b)), \
+             (I/(b*cos(x) + I*b*sin(x)), Eq(a, I*b)), \
+             ({sign}(log(tan(x/2) - a/b + {root}/b) - log(tan(x/2) - a/b - {root}/b))/{root}, True))"
+        ))
+    };
+    assert!(antiderivative(&c, &f, &x, &answer("")));
+    assert!(!antiderivative(&c, &f, &x, &answer("-")));
 }

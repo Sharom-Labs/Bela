@@ -47,6 +47,10 @@ that you already have is affected.
 - `Integral.transform` gave a wrong integral where the new variable has a pole
   between the limits, such as `1/x` from -1 to 1. It raises `ValueError`. This
   is also in 0.1.4 and 0.1.5.
+- `integrate` gave an answer for `sqrt(a + b/x)` that was wrong for negative `x`. It
+  gives `x*sqrt(a + b/x) + b*atanh(sqrt(a + b/x)/sqrt(a))/sqrt(a)` now. The answers of
+  the rules are checked at more points: on branch cuts and on both sides of them,
+  between all singular points, and for parameters of any order of size.
 
 ### New
 
@@ -95,14 +99,6 @@ that you already have is affected.
   Where an equation has several solutions, `pdsolve` returns a list. See [Partial
   differential
   equations](https://github.com/Sharom-Labs/Bela/blob/main/docs/user/partial-differential-equations.md).
-- **`integrate`** has 366 more rules, for integrands that the rules of Rubi leave
-  open: products of three square roots of quadratics in `x**2`, or of one of them
-  and of a quartic, such as `sqrt(a + b*x**2)/sqrt(1 - x**4)`; trigonometric
-  functions of two angles, such as `csc(x)*csc(x + a)**2`; exponentials with
-  powers of two trigonometric or hyperbolic functions; logarithms with
-  quadratics; and powers of `c + d*sqrt(a + b*x**2)`. The rules
-  come from [OSR-Lean](https://github.com/Sharom-Labs/OSR-Lean), which has a
-  proof of each. Where Rubi alone has an answer, it stays the same.
 - **`integrate`** changes the variable for roots inside roots, until at most one
   root is left: `sqrt(1 + sqrt(x + 1))`, `sqrt(x + sqrt(x**2 + 1))/x`, and
   `x**2*(c*x**2 + d*sqrt(a + c**2*x**4/d**2))**p` have an answer now.
@@ -121,6 +117,18 @@ that you already have is affected.
   longer than the result of plain `simplify`, and takes longer to find.
   `{"full_simplify": True}` now means the same. See [Differences from
   SymPy](https://github.com/Sharom-Labs/Bela/blob/main/docs/differences-from-sympy.md).
+- **`integrate`** has 384 more rules, for integrands that the rules of Rubi leave
+  open: products of three square roots of quadratics in `x**2`, or of one of them
+  and of a quartic, such as `sqrt(a + b*x**2)/sqrt(1 - x**4)`; trigonometric
+  functions of two angles, such as `csc(x)*csc(x + a)**2`; exponentials with
+  powers of two trigonometric or hyperbolic functions; logarithms with
+  quadratics; and powers of `c + d*sqrt(a + b*x**2)`. The rules
+  come from [OSR-Lean](https://github.com/Sharom-Labs/OSR-Lean), which has a
+  proof of each. Where Rubi alone has an answer, it stays the same.
+- **`integrate`** integrates `polylog(2, u)`, also times a power of `d + e*x`, where
+  `u` is a quotient of polynomials of degree 2 at most: `polylog(2, x**2 + 1)`,
+  for example. Ben Ruijl proposed the [rule](https://github.com/RuleBasedIntegration/Rubi/issues/63)
+  for Rubi.
 
 ### Changed
 
@@ -186,11 +194,28 @@ that you already have is affected.
   `exp(-Abs(x - y))` raised `TypeError` or `AssertionError`.
 - `integrate(exp(-1/x), (x, 0, 1))` and the same integral between other limits
   around or beside 0 raised `TypeError`.
+- `integrate` grows its stack where it integrates parts of an integrand, and where
+  it compares a long integrand with its rules. It could crash in a thread with a
+  small stack.
+- `integrate` gives exponential integrals where the hyperbolic ones lose their digits
+  to cancellation, such as in the answer for `(c*e + d*e*x)**3/(a + b*asinh(c + d*x))`.
+- The antiderivative of `(a + b*x + c*x**2)**p` has values for `p = -2`, `-3`, and so
+  on, and is real where the quadratic is positive and has no real zeros. This also
+  holds for products with polynomials.
+- `integrate` finds `sqrt(a + b*x**2 + c*x**4)/(d + e*x**2)**2`, also without `b`. It
+  took the sign of a coefficient from a form that wasn't simplified, and its check
+  rejected the answer.
+- `integrate` finds `x**m/((d + e*x**2)*sqrt(a + c*x**4))` and
+  `(a + c*x**4)**p/(d + e*x**2)**3`. It split a sum that a rule needs as it is.
+- `integrate` finds more integrals with `appellf1` and elliptic functions, such as
+  `(e + f*x)**p*(g + h*x)**q/((a + b*x)*(c + d*x))`,
+  `(A + B*sin(x)**2)*(a + b*sin(x)**2)**p`, and
+  `sqrt(a + c*x**2)/((d + e*x)*sqrt(f + g*x))`. It had the right answer, but its check
+  couldn't evaluate it at enough points. Arguments of special functions no longer
+  have fractions inside of fractions.
 
 ### Faster
 
-- `integrate` checks answers with many roots and logarithms several times faster. An example
-  is `acos(a*x)/(c + d*x**2)**2`, which took 10 seconds and takes less than 2 now.
 - **`groebner`** over the rational numbers and over `GF(p)`, for `p` below `2**64`,
   uses the F4 algorithm. Over the rational numbers it computes modulo several primes
   and then proves the result exactly, so a basis is never just probably right. The
