@@ -340,7 +340,7 @@ impl Field<'_> {
         let mut out: Vec<(Laurent, T)> = vec![];
         for (mut p, n) in factors {
             while let Some((j, product)) = out.iter().enumerate().find_map(|(j, (q, m))| {
-                if *m != n {
+                if *m != n || bela_par::work::stop() {
                     return None;
                 }
                 let product = p.times(q);

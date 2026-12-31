@@ -109,6 +109,7 @@ impl Laurent {
     }
 
     pub(super) fn times(&self, other: &Self) -> Self {
+        bela_par::work::charge(self.0.len() * other.0.len());
         Self::from_terms(self.0.iter().flat_map(|(a, k)| {
             other.0.iter().map(move |(b, l)| {
                 let exponents = a.iter().zip(b).map(|(a, b)| a + b).collect();
