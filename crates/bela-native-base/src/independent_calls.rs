@@ -259,12 +259,26 @@ pub fn run_native(
 ) -> Result<Value> {
     use bela_core::par;
     let c = ctx.core;
+    let large = |value: &Value, minimum| matches!(value, Value::Expr(e) if par::size_at_least(std::slice::from_ref(e), minimum));
     run(
         ctx,
         args,
         batch,
         scalar,
-        || minimum.filter(|_| args.varkw.iter().all(|(_, v)| portable(v))),
+        || {
+            let minimum = minimum?;
+            let (Some(Value::List(items)) | Some(Value::Tuple(items))) = args.given(0) else {
+                return None;
+            };
+            // Check cost before binding or walking callback eligibility. A
+            // host tuple subclass can stay on the caller in a small batch.
+            (args.varkw.iter().all(|(_, v)| portable(v))
+                && items.iter().any(|item| match item {
+                    Value::Tuple(values) => values.first().is_some_and(|v| large(v, minimum)),
+                    v => large(v, minimum),
+                }))
+            .then_some(minimum)
+        },
         |values| {
             if !values.iter().all(portable) {
                 return None;
@@ -279,9 +293,14 @@ pub fn run_native(
             eligible(ctx, &bound).then_some(bound)
         },
         |minimum, requests| {
-            if !requests.iter().any(|a| {
-                matches!(a.given(0), Some(Value::Expr(e)) if par::size_at_least(std::slice::from_ref(e), *minimum))
-            }) || !ctx.host.global_assumptions().is_ok_and(|facts| facts.is_empty()) {
+            if !requests
+                .iter()
+                .any(|a| a.given(0).is_some_and(|v| large(v, *minimum)))
+                || !ctx
+                    .host
+                    .global_assumptions()
+                    .is_ok_and(|facts| facts.is_empty())
+            {
                 return Ok(None);
             }
             crate::par::prepare_workers();
