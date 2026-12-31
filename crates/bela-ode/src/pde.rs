@@ -432,6 +432,14 @@ fn free_minus(c: &Context, e: &Expr, minus: &[&Expr]) -> Vec<Expr> {
     v
 }
 
+/// `solve` finds no inverse of the characteristics. SymPy takes the first
+/// entry of the empty list and raises `IndexError`.
+fn no_chart() -> Error {
+    Error::NotImplemented(
+        "Cannot solve the partial differential equation: no inverse of its characteristics".into(),
+    )
+}
+
 fn variable_coeff(
     c: &Context,
     _eq: &Expr,
@@ -502,12 +510,12 @@ fn variable_coeff(
     let etat = solve_list(c, &sol, solsym, chart.clone())?
         .first()
         .cloned()
-        .ok_or_else(|| Error::Index("list index out of range".into()))?;
+        .ok_or_else(no_chart)?;
     let etat = subs(c, &etat, &dx, y)?;
     let ysub = solve_list(c, &sub(c, &eta, &etat), y, chart)?
         .first()
         .cloned()
-        .ok_or_else(|| Error::Index("list index out of range".into()))?;
+        .ok_or_else(no_chart)?;
     let fx = apply(c, &f, std::slice::from_ref(x))?;
     let deq = subs(
         c,

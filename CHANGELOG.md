@@ -22,6 +22,15 @@ that you already have is affected.
   It gave two for `y'' = a*(y'**2 + 1)**1.5`, of which one has the wrong sign for every
   `a`, and a false relation for `x*y' = y + x/cos(y/x)**2`. A solution that is right
   for some values, or on a part of the line, stays.
+- **`pdsolve`** ignored `ics=` without a word: with `ics={u(x, 0): sin(x)}` it
+  returned the general solution. It uses the data now, or raises an error where it
+  can't. This is in every version from 0.1.0 to 0.1.5, and in SymPy.
+- **`pdsolve`** gave solutions that hold for one sign of a variable only: so for
+  `y*u_x - x*u_y = u`, `y*u_x + x*u_y = x**2*u`, and `y*u_x + u_y = x`, all of them
+  wrong for `y > 0`. Bela now puts each solution into the equation at points where
+  the variables have either sign, and does not return one that fails. The
+  same goes for the answers of SymPy's hints and of `hint="all"`. This is in every
+  version from 0.1.0 to 0.1.5.
 
 ### New
 
@@ -52,6 +61,24 @@ that you already have is affected.
   and those that a product of powers as an integrating factor, a new function
   `y = s(x)*z + h(x)`, or a particular solution of an equation of Riccati solves. It
   needs no option. The power series is still there with `hint="1st_power_series"`.
+- **`pdsolve`** solves many more kinds of equations. It knew linear equations of the
+  first order in two variables only, as SymPy does. Where that method has a right
+  answer, the answer keeps its form. New are:
+  - linear and quasilinear equations of the first order in two and more variables,
+    such as `u_x + u*u_y = 0`;
+  - nonlinear equations of the first order, by complete integrals with the constants
+    `C1`, `C2`, and so on, such as `u_x**2 + u_y**2 = 9`;
+  - linear equations with constant coefficients whose operator is a product of
+    first-order factors, such as the wave equation, with arbitrary functions
+    `F`, `G`, `H`, and so on;
+  - some linear equations of the second order that are of the first order for a
+    derivative of `u`;
+  - initial data with `ics=`, and the heat, wave, and Laplace equations with
+    conditions at the ends of an interval.
+
+  Where an equation has several solutions, `pdsolve` returns a list. See [Partial
+  differential
+  equations](https://github.com/Sharom-Labs/Bela/blob/main/docs/user/partial-differential-equations.md).
 - **`integrate`** has 366 more rules, for integrands that the rules of Rubi leave
   open: products of three square roots of quadratics in `x**2`, or of one of them
   and of a quartic, such as `sqrt(a + b*x**2)/sqrt(1 - x**4)`; trigonometric
@@ -119,6 +146,8 @@ that you already have is affected.
 - `dsolve` no longer stops with an internal error where a solution is an identity, as
   for `y' = 1/(x**2 + y**2)` with `y(0) = 0`, or where its short form gave a name to
   one case of a `Piecewise`.
+- `pdsolve` failed with `IndexError` for some equations with functions as
+  coefficients, such as `f(x)*u_x + g(y)*u_y = 0`.
 
 ### Faster
 
@@ -134,6 +163,8 @@ that you already have is affected.
 - Products of polynomials in several variables with few terms, as in some greatest
   common divisors with `I`.
 - `expand` of large products of sums with functions takes about a fifth less work.
+- `pdsolve` limits the work of SymPy's method and goes on with its own:
+  `u_x + a*u_y = u + sin(b*x)` ran for minutes, and takes about 3 seconds now.
 
 ## 0.1.5 (2026-12-31)
 

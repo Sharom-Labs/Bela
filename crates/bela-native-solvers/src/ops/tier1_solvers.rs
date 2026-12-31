@@ -18,7 +18,6 @@ use crate::op::{Lit, Op, Ty, kwonly, opt, pos, varkw};
 use crate::value::Value;
 use bela_core::{Error, Node};
 use bela_ode::ode;
-use bela_ode::pde;
 
 fn optional_expr(c: &Ctx<'_>, value: &Value) -> Result<Option<bela_core::Expr>> {
     if value.is_none() {
@@ -124,7 +123,7 @@ fn classify_pde(c: &Ctx<'_>, a: &Args) -> Result<Value> {
     let eq = c.sympify_expr(&a.value(0))?;
     let func = optional_expr(c, &a.value(1))?;
     let prep = c.truthy(&a.value(3))?;
-    let result = c.detached(|| pde::classify_pde(c.core, &eq, func.as_ref(), prep))?;
+    let result = c.detached(|| bela_pde::classify_pde(c.core, &eq, func.as_ref(), prep))?;
     if result.as_tuple || !c.truthy(&a.value(2))? {
         return Ok(strings(result.ordered.unwrap_or_default()));
     }
@@ -136,12 +135,14 @@ fn classify_pde(c: &Ctx<'_>, a: &Args) -> Result<Value> {
     for (hint, m) in result.hints {
         values.push((
             Value::str(&hint),
-            Value::Dict(vec![
-                (Value::str("b"), Value::Expr(m.b)),
-                (Value::str("c"), Value::Expr(m.c)),
-                (Value::str("d"), Value::Expr(m.d)),
-                (Value::str("e"), Value::Expr(m.e)),
-            ]),
+            Value::Dict(m.map_or(vec![], |m| {
+                vec![
+                    (Value::str("b"), Value::Expr(m.b)),
+                    (Value::str("c"), Value::Expr(m.c)),
+                    (Value::str("d"), Value::Expr(m.d)),
+                    (Value::str("e"), Value::Expr(m.e)),
+                ]
+            })),
         ));
     }
     values.push((

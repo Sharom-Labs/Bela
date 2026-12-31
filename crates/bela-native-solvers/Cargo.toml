@@ -17,6 +17,7 @@ bela-native-matrix-support.workspace = true
 bela-solvers.workspace = true
 bela-series.workspace = true
 bela-ode.workspace = true
+bela-pde.workspace = true
 bela-native-base.workspace = true
 bela-core.workspace = true
 bela-evidence.workspace = true

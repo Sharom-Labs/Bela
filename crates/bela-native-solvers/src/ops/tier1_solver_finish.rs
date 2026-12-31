@@ -1,13 +1,16 @@
 //! ODE constants/infinitesimal verification, PDE solving and numeric roots.
 use crate::op::{Lit, Op, Ty, kwonly, opt, pos, varargs, varkw};
 use crate::runtime_object::RuntimeObject;
+use crate::bind::Args;
+use crate::context::Items;
 use crate::{Ctx, NativeError, Result, Value};
 use std::sync::Arc;
 use bela_core::{Compound, Error, Expr, Node};
 #[allow(unused_imports)]
 use bela_native_matrix_support as matrix_owner;
 use bela_ode::ode;
-use bela_ode::pde;
+use bela_ode::pde::PdeAllValue;
+use bela_pde::{PdeAnswer, Solutions};
 use bela_solvers::nsolve::NsolveArgs;
 #[allow(unused_imports)]
 use bela_solvers::prelude::*;
@@ -152,6 +155,26 @@ fn exception(error: Error) -> Value {
         original: None,
     }))
 }
+/// The items of `ics`, one of the keywords SymPy's `pdsolve` hands on.
+fn initial_data(c: &Ctx<'_>, a: &Args) -> Result<Vec<(Expr, Expr)>> {
+    let Some((_, ics)) = a.varkw.iter().find(|(name, _)| name == "ics") else {
+        return Ok(vec![]);
+    };
+    if ics.is_none() {
+        return Ok(vec![]);
+    }
+    match c.items(ics)? {
+        Some(Items::Mapping(pairs)) => pairs
+            .iter()
+            .map(|(k, v)| Ok((c.sympify_expr(k)?, c.sympify_expr(v)?)))
+            .collect(),
+        _ => Err(Error::Attribute(format!(
+            "'{}' object has no attribute 'items'",
+            c.host.type_name(ics)
+        ))
+        .into()),
+    }
+}
 pub static PDSOLVE: Op = Op::function(
     "pdsolve",
     "sympy.solvers.pde.pdsolve",
@@ -182,11 +205,16 @@ pub static PDSOLVE: Op = Op::function(
         let Node::Apply(head, _) = applied.node() else {
             return Err(Error::Type("solvefun must be a function".into()).into());
         };
-        use pde::{PdeAllValue, PdsolveOut};
+        let ics = initial_data(c, a)?;
         Ok(
-            match c.detached(|| pde::pdsolve(c.core, &eq, func.as_ref(), &hint, head))? {
-                PdsolveOut::Sol(sol) => Value::Expr(sol),
-                PdsolveOut::All(items) => Value::Dict(
+            match c
+                .detached(|| bela_pde::pdsolve(c.core, &eq, func.as_ref(), &hint, head, &ics))?
+            {
+                PdeAnswer::Solutions(Solutions::One(sol)) => Value::Expr(sol),
+                PdeAnswer::Solutions(Solutions::Several(all)) => {
+                    Value::List(all.into_iter().map(Value::Expr).collect())
+                }
+                PdeAnswer::All(items) => Value::Dict(
                     items
                         .into_iter()
                         .map(|(key, value)| {

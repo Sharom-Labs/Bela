@@ -1,0 +1,23 @@
+[package]
+name = "bela-pde"
+description = "bela partial differential equation solvers: characteristics, complete integrals, and factored operators"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+bela-core.workspace = true
+bela-eval.workspace = true
+bela-ode.workspace = true
+bela-par.workspace = true
+bela-polytools.workspace = true
+bela-simplify.workspace = true
+bela-solvers.workspace = true
+
+[dev-dependencies]
+bela-engine.workspace = true
+bela-parsing.workspace = true

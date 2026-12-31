@@ -47,6 +47,9 @@ expressions](https://github.com/Sharom-Labs/Bela/blob/main/docs/user/saving.md).
 To evaluate a long expression many times, see [Fast numeric
 functions](https://github.com/Sharom-Labs/Bela/blob/main/docs/user/numeric-functions.md).
 
+To solve partial differential equations, see [Partial differential
+equations](https://github.com/Sharom-Labs/Bela/blob/main/docs/user/partial-differential-equations.md).
+
 bela is in alpha. The compatibility target is the SymPy 1.14 API, not a
 claim of complete coverage.
 
