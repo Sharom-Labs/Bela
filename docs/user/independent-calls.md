@@ -41,4 +41,6 @@ thread; later calls can still use the pool.
 Bela uses one thread by default. Use `BELA_THREADS=2` at startup or
 `set_num_threads(2)` on the calling thread. Small requests, iterators that
 must be consumed in order, and requests that need Python callbacks do not
-use the batch worker pool. Batching may not improve short or cheap workloads.
+use the batch worker pool. Integration uses the pool for eligible exact
+polynomial primitives; general and definite integrals stay on the caller
+so the worker cannot choose a different form. Batching may not improve short or cheap workloads.

@@ -56,10 +56,40 @@ pub fn nontrivial(integrand: &Expr) -> bool {
     crate::par::size_at_least(std::slice::from_ref(integrand), 8)
 }
 
-/// Do not send tiny integrals or caller-only operations to the pool.
-pub fn worth_parallelizing(requests: &[IntegralRequest]) -> bool {
-    requests.iter().any(|r| nontrivial(&r.integrand))
-        && !requests.iter().any(IntegralRequest::needs_caller)
+/// Restrict speculation to exact polynomial primitives. General integration
+/// can choose a different algorithm on a worker, changing the returned form
+/// (or whether the integral is evaluated at all). These requests reach the
+/// scalar polynomial path without that search. Other requests stay on the
+/// caller, including all definite limits and explicit method choices.
+fn exact_polynomial_primitive(request: &IntegralRequest) -> bool {
+    use bela_core::Number;
+    let indefinite = match request.limits.as_slice() {
+        [] => true,
+        [limit] => matches!(limit.as_slice(), [x] if crate::assume::commutes(x)),
+        _ => false,
+    };
+    indefinite
+        && !request.needs_caller()
+        && !crate::has_node(&request.integrand, |e| match e.node() {
+            Node::Number(Number::Integer(_) | Number::Rational(_))
+            | Node::Add(_)
+            | Node::Mul(_) => false,
+            Node::Symbol(_) => !crate::assume::commutes(e),
+            // Avoid dispatch into heuristics for rational or symbolic powers,
+            // and leave pathological polynomial expansions to the caller.
+            Node::Pow([_, exponent]) => {
+                !crate::rde::special::as_i64(exponent).is_some_and(|n| (0..=32).contains(&n))
+            }
+            _ => true,
+        })
+}
+
+pub fn worth_parallelizing(requests: &[IntegralRequest], hints: &IntegralHints) -> bool {
+    [hints.manual, hints.meijerg, hints.risch, hints.heurisch]
+        .iter()
+        .all(Option::is_none)
+        && requests.iter().any(|r| nontrivial(&r.integrand))
+        && requests.iter().all(exact_polynomial_primitive)
 }
 
 /// Try the independent scalar jobs on the pool. A caller with work that
@@ -73,7 +103,7 @@ pub fn try_integrate_many(
     crate::install();
     crate::par::try_map(
         requests,
-        || !worth_parallelizing(requests),
+        || !worth_parallelizing(requests, hints),
         |r| r.evaluate(c, hints).ok(),
     )
 }
@@ -94,7 +124,7 @@ mod tests {
             },
             IntegralRequest {
                 integrand: y.powi(2),
-                limits: vec![vec![y, c.zero(), c.one()]],
+                limits: vec![vec![y.clone()]],
             },
         ];
         let hints = IntegralHints {
@@ -110,7 +140,7 @@ mod tests {
             .map(|r| r.evaluate(&c, &hints))
             .collect::<Result<Vec<_>>>()?;
         assert_eq!(actual, scalar);
-        assert_eq!(actual[1], c.rat(1.into(), 3.into()));
+        assert_eq!(actual[1], y.powi(3) / c.int(3));
         Ok(())
     }
 }

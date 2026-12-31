@@ -41,6 +41,7 @@ from threading import Event, Thread
 from sympy_bela import _parallel, set_num_threads, solve_many
 from sympy_bela.sympy import solve, symbols
 
+signal.signal(signal.SIGINT, signal.default_int_handler)
 set_num_threads(2)
 x = symbols('x')
 request = (x-1)*(x+2)*(x-3)*(x+4)

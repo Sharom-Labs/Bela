@@ -127,7 +127,7 @@ def test_tiny_jobs_do_not_start_workers():
 PROCESS_CASES = r"""
 import json, random, re, sys
 from sympy_bela import _parallel, solve_many
-from sympy_bela.sympy import Dummy, Eq, solve, srepr, symbols
+from sympy_bela.sympy import Dummy, Eq, Rational, solve, srepr, symbols
 
 x, y = symbols('x y')
 threads, mode = int(sys.argv[1]), sys.argv[2]
@@ -142,6 +142,9 @@ requests = [
     ([(x + 1)**2 + y - 4, x - y], [x, y]),
     ([x + y - 1, x - y - 3], [x, y]),
     (x**2 + 1, x),
+    (x**Rational(1, 2) + x**Rational(1, 3) - 2, x),
+    ([1/x - 1/y, x+y-3], [x, y]),
+    (x**6+3*x+1, x),
 ] + [(x**2 - i*x + i, x) for i in rng.sample(range(2, 26), 14)]
 rng.shuffle(requests)
 solve(x**2 - 1, x)

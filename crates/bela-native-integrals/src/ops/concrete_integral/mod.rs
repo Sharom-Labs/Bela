@@ -358,7 +358,7 @@ fn integrate_many(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
             (!request.needs_caller()).then_some(request)
         },
         |hints, requests| {
-            if !bela_integrals::batch::worth_parallelizing(requests)
+            if !bela_integrals::batch::worth_parallelizing(requests, hints)
                 || !ctx
                     .host
                     .global_assumptions()

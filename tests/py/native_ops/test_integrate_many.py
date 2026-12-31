@@ -18,6 +18,7 @@ from sympy_bela.sympy import (
     integrate,
     oo,
     sin,
+    srepr,
 )
 
 x = Symbol("x")
@@ -183,7 +184,7 @@ PROCESS_CASES = r"""
 import json, random, re, sys
 from sympy_bela import _parallel, integrate_many
 from sympy_bela.sympy import (Dummy, Rational, atan, cos, cosh, exp, integrate, log,
-                            oo, sin, sinh, sqrt, srepr, symbols, tan)
+                            oo, sec, sin, sinh, sqrt, srepr, symbols, tan, tanh)
 
 threads, seed, warm = map(int, sys.argv[1:4])
 mode = sys.argv[4]
@@ -196,6 +197,8 @@ y = Dummy('y')
 ratio = (cosh(x) - sinh(x)) / (sinh(x) + cosh(x))
 requests = [
     (ratio, x), (exp(-x*x), x), (sin(x*x), x), (cos(x*x), x),
+    (sin(2*x*x)+1, x), (cos(x*x+2*x+3), x), (sin(x*x)**2, x),
+    (tanh(x), x), (sec(x), x), (exp(x)*cos(x), x), (sin(x)/(x+1), x),
     (1/(x**5 + x + 1), x), (sqrt(x*x + 1), x), (log(x)**2, x),
     (atan(x), x), (tan(x)**3, (x, 0, Rational(1, 3))), (exp(a*x), x),
     (exp(-x*x), (x, -oo, oo)), (exp(-a*x), (x, 0, oo)),
@@ -257,34 +260,52 @@ def test_batch_matches_scalar_in_fresh_processes(seed, warm):
         if n > 1:
             one_at_a_time, _ = run(n, "serial")
             assert answers == one_at_a_time
-            assert regions > 0
+            assert regions == 0
+
+
+def test_polynomial_primitives_on_workers():
+    items = [(x + i)**5 + x**7 for i in range(1, 16)]
+    with set_num_threads(2):
+        before = _parallel._par_regions_run()
+        actual = integrate_many(items, x)
+        assert _parallel._par_regions_run() > before
+    expected = [integrate(e, x) for e in items]
+    assert actual == expected
+    assert list(map(srepr, actual)) == list(map(srepr, expected))
 
 
 def test_ctrl_c_stops_batch_and_leaves_pool_usable():
     code = r"""
-import os, signal, threading, time
+import os, signal, threading
 from sympy_bela import _parallel, integrate_many, set_num_threads
-from sympy_bela.sympy import cos, sin, sqrt, symbols
+from sympy_bela.sympy import integrate, symbols
+signal.signal(signal.SIGINT, signal.default_int_handler)
 set_num_threads(2)
-a, b, c, d, e, m, x = symbols('a b c d e m x')
-f = sqrt(a + b*sin(c + d*x))*(e + cos(c + d*x))**m/x
-requests = [f.subs(m, m + i) for i in range(24)]
+x = symbols('x')
+requests = [(x+i)**20 + x**23 for i in range(1, 1025)]
 before = _parallel._par_regions_run()
+stop = threading.Event()
+
 def interrupt():
-    while _parallel._par_regions_run() == before:
-        time.sleep(0.001)
-    os.kill(os.getpid(), signal.SIGINT)
-threading.Thread(target=interrupt, daemon=True).start()
+    while not stop.wait(0.001):
+        if _parallel._par_regions_run() > before:
+            os.kill(os.getpid(), signal.SIGINT)
+            return
+
+sender = threading.Thread(target=interrupt, daemon=True)
+sender.start()
 try:
     integrate_many(requests, x)
 except KeyboardInterrupt:
     pass
 else:
-    raise AssertionError('expected KeyboardInterrupt')
+    raise AssertionError('expected KeyboardInterrupt inside an integration region')
+finally:
+    stop.set()
+    sender.join(5)
 assert integrate_many([x**2, x**3], x) == [x**3/3, x**4/4]
 f = (x + 1)**5 + x**7
 before = _parallel._par_regions_run()
-from sympy_bela.sympy import integrate
 assert integrate_many([f, f + x], x) == [integrate(f, x), integrate(f + x, x)]
 assert _parallel._par_regions_run() > before
 """
