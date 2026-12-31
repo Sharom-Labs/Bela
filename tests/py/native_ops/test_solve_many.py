@@ -12,7 +12,7 @@ x, y = symbols("x y")
 system = [x + y - 3, x - y - 1]
 
 
-def test_shared_symbols_and_systems():
+def test_solve_many():
     equations = [system, x**2 - 1]
     expected = [solve(equation, [x, y]) for equation in equations]
     results = solve_many(equations, [x, y])
