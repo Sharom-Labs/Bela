@@ -11,8 +11,8 @@ that you already have is affected.
 - **`lambdify(args, expr, modules="bela")`** makes a function that runs on Bela's
   own evaluator, without generated Python code. Calls with single numbers of a long
   expression are several times faster than with `cse=True`. It takes every function
-  that `N` can evaluate, and elliptic integrals have the right value on a branch
-  cut too. Where it can't do something, it gives a `LambdifyFallbackWarning` and
+  that `N` can evaluate, and `Piecewise`, and elliptic integrals have the right value
+  on a branch cut too. Where it can't do something, it gives a `LambdifyFallbackWarning` and
   the ordinary function. See [Fast numeric
   functions](https://github.com/Sharom-Labs/Bela/blob/main/docs/user/numeric-functions.md).
 

@@ -225,7 +225,7 @@ fn degrees(program: &Program) -> Vec<Option<u32>> {
             Instruction::Pow(a, b) => constant(a).and(constant(b)),
             Instruction::Unary(_, a) | Instruction::Elementary(_, a) => constant(a),
             Instruction::Binary(_, a, b) => constant(a).and(constant(b)),
-            Instruction::Numeric(_) => None,
+            Instruction::Select(..) | Instruction::Numeric(_) => None,
         };
         degree.push(next);
     }

@@ -57,6 +57,9 @@ pub trait Scalar:
     fn elementary(self, f: Elementary) -> Self;
     #[doc(hidden)]
     fn binary(self, f: Binary, other: Self) -> Self;
+    /// `a` if this is true (not zero), else `b`; NaN if it is NaN.
+    #[doc(hidden)]
+    fn select(self, a: Self, b: Self) -> Self;
     #[doc(hidden)]
     fn to_complex(self) -> Complex64;
     /// NaN where a number that isn't real has to be real.
@@ -97,6 +100,16 @@ impl Scalar for f64 {
     #[inline]
     fn binary(self, f: Binary, other: Self) -> Self {
         f.real(self, other)
+    }
+    #[inline]
+    fn select(self, a: Self, b: Self) -> Self {
+        if self.is_nan() {
+            self
+        } else if self != 0.0 {
+            a
+        } else {
+            b
+        }
     }
     fn to_complex(self) -> Complex64 {
         self.into()
@@ -149,6 +162,16 @@ impl Scalar for Complex64 {
     #[inline]
     fn binary(self, f: Binary, other: Self) -> Self {
         f.complex(self, other)
+    }
+    #[inline]
+    fn select(self, a: Self, b: Self) -> Self {
+        if self.is_nan() {
+            f64::NAN.into()
+        } else if self != Complex64::ZERO {
+            a
+        } else {
+            b
+        }
     }
     fn to_complex(self) -> Complex64 {
         self
@@ -225,6 +248,10 @@ impl Program {
                 }
                 Instruction::Elementary(f, a) => r[a as usize].elementary(f),
                 Instruction::Binary(f, a, b) => r[a as usize].binary(f, r[b as usize]),
+                Instruction::Select(k) => {
+                    let [c, a, b] = self.choices[k as usize];
+                    r[c as usize].select(r[a as usize], r[b as usize])
+                }
                 Instruction::Numeric(k) => T::from_complex(
                     self.numeric[k as usize].value(|input| r[input as usize].to_complex()),
                 ),
@@ -421,6 +448,7 @@ impl Program {
                 }
                 Operation::Elementary(f, a) => map(dst, reg(a), |a| a.elementary(f)),
                 Operation::Binary(f, a, b) => binary(dst, reg(a), reg(b), |a, b| a.binary(f, b)),
+                Operation::Select(c, a, b) => ternary(dst, reg(c), reg(a), reg(b), T::select),
                 Operation::Numeric(k) => {
                     for (lane, out) in dst.iter_mut().enumerate() {
                         *out = T::from_complex(

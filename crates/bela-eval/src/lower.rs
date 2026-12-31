@@ -147,16 +147,17 @@ pub(crate) fn compile_primal(inputs: &[Expr], outputs: &[Expr]) -> Result<Progra
     Ok(compiler.program)
 }
 
-struct Compiler {
+pub(crate) struct Compiler {
     reorder: bool,
     /// Take functions without an instruction of their own too.
     any: bool,
     program: Program,
     anchor: Option<Expr>,
-    regs: ExprMap<Register>,
+    pub(crate) regs: ExprMap<Register>,
     inputs: ExprMap<Register>,
     stack: Vec<(Expr, bool)>,
     arithmetic: HashMap<Instruction, Register>,
+    choices: HashMap<[Register; 3], u32>,
 }
 
 impl Compiler {
@@ -172,6 +173,7 @@ impl Compiler {
                 literals: Vec::new(),
                 machine_literals: Vec::new(),
                 numeric: Vec::new(),
+                choices: Vec::new(),
                 outputs: Vec::new(),
                 requires_complex: false,
                 batch: Default::default(),
@@ -179,6 +181,7 @@ impl Compiler {
             anchor: inputs.first().cloned(),
             stack: Vec::new(),
             arithmetic: HashMap::new(),
+            choices: HashMap::new(),
         })
     }
 
@@ -241,6 +244,8 @@ impl Compiler {
                 {
                     args
                 }
+                Node::Func(Func::Piecewise, args) if self.any => args,
+                Node::Compound(head, args) if self.any && crate::condition::known(*head) => args,
                 Node::Func(..) if self.any => &[],
                 _ if self.any => return Err(unsupported(&expr)),
                 Node::Symbol(s) => {
@@ -268,7 +273,7 @@ impl Compiler {
         Ok(self.regs[root])
     }
 
-    fn lower_node(&mut self, expr: &Expr) -> Result<Register> {
+    pub(crate) fn lower_node(&mut self, expr: &Expr) -> Result<Register> {
         match expr.node() {
             Node::Number(n) => {
                 self.literal(Literal::Number(n.clone()), Complex64::new(n.to_f64(), 0.0))
@@ -281,6 +286,8 @@ impl Compiler {
                     Special::Infinity if self.any => f64::INFINITY.into(),
                     Special::NegativeInfinity if self.any => f64::NEG_INFINITY.into(),
                     Special::NaN if self.any => f64::NAN.into(),
+                    Special::True if self.any => 1.0.into(),
+                    Special::False if self.any => 0.0.into(),
                     _ if self.any => crate::numeric::constant(expr)?,
                     _ => {
                         return Err(Error::Unsupported(format!(
@@ -309,6 +316,8 @@ impl Compiler {
             Node::Func(f, args) if args.len() == 1 && unary(*f).is_some() => {
                 self.emit(Instruction::Unary(unary(*f).unwrap(), self.regs[&args[0]]))
             }
+            Node::Func(Func::Piecewise, pairs) => self.piecewise(expr, pairs),
+            Node::Compound(head, args) => self.condition(*head, args),
             Node::Func(f, args) => match (form(*f), binary(*f)) {
                 (Some(form), _) if args.len() == 1 => {
                     let x = self.regs[&args[0]];
@@ -388,8 +397,28 @@ impl Compiler {
         Ok(r)
     }
 
+    /// The register of `a` if `condition` is true, else of `b`.
+    pub(crate) fn select(
+        &mut self,
+        condition: Register,
+        a: Register,
+        b: Register,
+    ) -> Result<Register> {
+        let choice = [condition, a, b];
+        let k = match self.choices.get(&choice) {
+            Some(&k) => k,
+            None => {
+                let k = index(self.program.choices.len())?;
+                self.program.choices.push(choice);
+                self.choices.insert(choice, k);
+                k
+            }
+        };
+        self.shared(Instruction::Select(k))
+    }
+
     /// The register of an instruction, which may be there already.
-    fn shared(&mut self, instr: Instruction) -> Result<Register> {
+    pub(crate) fn shared(&mut self, instr: Instruction) -> Result<Register> {
         if let Some(&reg) = self.arithmetic.get(&instr) {
             return Ok(reg);
         }

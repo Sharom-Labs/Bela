@@ -1,7 +1,7 @@
 //! Functions without a machine version, by the numerical evaluator of
 //! expressions (`N`).
 use bela_core::hash::ExprMap;
-use bela_core::{EvalfOptions, Expr, Func, Node, Result, Special, number::Number};
+use bela_core::{EvalfOptions, Expr, Node, Result, Special, number::Number};
 use num_complex::Complex64;
 
 use crate::Register;
@@ -24,9 +24,6 @@ pub(crate) struct Numeric {
 impl Numeric {
     /// An error if it has no value at any of a few points.
     pub(crate) fn new(expr: &Expr, registers: &ExprMap<Register>) -> Result<Self> {
-        if matches!(expr.node(), Node::Func(Func::Piecewise, _)) {
-            return Err(crate::lower::unsupported(expr));
-        }
         let mut inputs: Vec<(Expr, Register)> = Vec::new();
         let mut complex = false;
         let (mut seen, mut stack) = (ExprMap::default(), vec![expr.clone()]);
@@ -46,6 +43,9 @@ impl Numeric {
                 | Node::Mul(_)
                 | Node::Pow(_)
                 | Node::Func(..) => stack.extend(e.args().iter().cloned()),
+                Node::Compound(head, _) if crate::condition::known(*head) => {
+                    stack.extend(e.args().iter().cloned());
+                }
                 _ => return Err(crate::lower::unsupported(&e)),
             }
         }

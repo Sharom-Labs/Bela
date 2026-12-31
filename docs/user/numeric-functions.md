@@ -30,13 +30,16 @@ can be faster.
   fast version, such as `erf` or `besselj`, takes some microseconds for each value,
   and an elliptic integral some hundred. The value is right even where rounding
   the argument would lose the side of a branch cut.
+- A `Piecewise` can have any conditions made of comparisons, `And`, `Or`, `Not`, and
+  the other logical functions. A division by zero in a branch that isn't chosen
+  doesn't matter, and where no condition is true, the value is `nan`.
 
 ## When Bela can't do it
 
-For a `Piecewise`, a function of your own, a sparse matrix, or an option such as
-`printer`, you get one `LambdifyFallbackWarning` with the reason, and the ordinary
-function of `lambdify`. The same happens in a call with a number that isn't a
-machine number, such as `2**60 + 1` or a `Fraction`. To get an error instead:
+For a function of your own, a sparse matrix, or an option such as `printer`, you get
+one `LambdifyFallbackWarning` with the reason, and the ordinary function of
+`lambdify`. The same happens in a call with a number that isn't a machine number,
+such as `2**60 + 1` or a `Fraction`. To get an error instead:
 
 ```python
 import warnings
@@ -57,5 +60,11 @@ warnings.simplefilter("error", LambdifyFallbackWarning)
   is `1.57 - 1.32*I`, and NumPy has `1.57 + 1.32j`.
 - `loggamma` of a negative number is `nan`, as its value isn't real. SciPy returns
   the logarithm of the absolute value.
+- An order of numbers that aren't real, such as `x > 1` for `x = 2j`, has no truth
+  value, and a `Piecewise` that depends on it is `nan`. NumPy compares the real
+  parts first. In all other cases a comparison with `nan` is false, as in NumPy,
+  except inside the argument of a function without a fast version, such as
+  `erf(Piecewise(...))`: this is `nan` if any of its variables is.
+- `Heaviside` of `nan` is `nan`, and 1 with NumPy.
 - A matrix with some constant entries accepts arrays. The array for a matrix has
   the shape of the matrix, followed by that of the arguments.

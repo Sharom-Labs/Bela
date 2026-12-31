@@ -130,6 +130,61 @@ def test_complex_functions_are_accurate_for_all_sizes(f):
         assert found == wanted or abs(found - wanted) <= 4e-15 * abs(wanted), (a, b)
 
 
+def branches(pairs, last):
+    return s.Piecewise(*pairs, *([(last, True)] if last is not None else []))
+
+
+sides = st.sampled_from([x, y, x + y, x * y, x**2, s.Min(x, y), s.Max(x, 1), s.Heaviside(x), s.Integer(0), s.Integer(1)])
+conditions = st.recursive(
+    st.builds(lambda r, a, b: r(a, b), st.sampled_from([s.Lt, s.Le, s.Gt, s.Ge, s.Eq, s.Ne]), sides, sides),
+    lambda c: st.one_of(
+        st.builds(lambda f, a, b: f(a, b), st.sampled_from([s.And, s.Or, s.Xor, s.Implies, s.Equivalent]), c, c),
+        st.builds(s.Not, c),
+        st.builds(s.ITE, c, c, c),
+    ),
+    max_leaves=5,
+)
+values = st.sampled_from([x, y, 1 / x, s.log(y), 1 / (x - y), s.sqrt(x) + y, s.Integer(3), s.Heaviside(y, 0)])
+piecewise = st.builds(branches, st.lists(st.tuples(values, conditions), min_size=1, max_size=3), st.none() | values)
+
+
+@settings(max_examples=250, deadline=None)
+@given(e=st.one_of(piecewise, st.builds(lambda a, b: a * b + a, piecewise, piecewise)))
+def test_piecewise_agrees_with_numpy(e):
+    assume(e.has(s.Piecewise) and not e.has(s.zoo, s.nan))
+    some = [-2.0, -1.0, 0.0, 0.5, 1.0, 3.0]
+    a, b = (np.array(v) for v in zip(*itertools.product(some, some), strict=True))
+    with np.errstate(all="ignore"):
+        wanted = np.broadcast_to(s.lambdify((x, y), e)(a, b), a.shape)
+    f = by_bela((x, y), e)
+    np.testing.assert_allclose(np.broadcast_to(f(a, b), a.shape), wanted, rtol=1e-14, err_msg=str(e))
+    for p, q, value in zip(a, b, wanted, strict=True):
+        assert f(p, q) == pytest.approx(value, rel=1e-14, nan_ok=True), (e, p, q)
+
+
+def test_nan_and_numbers_that_are_not_real_in_conditions():
+    p = s.Piecewise((1, x > 1), (2, s.Ne(x, 1)), (3, True))
+    assert by_bela(x, p)(math.nan) == 2 == s.lambdify(x, p)(math.nan)
+    f = by_bela((x, y), [s.Piecewise((1, x > 1), (2, True)), s.Piecewise((1, s.Eq(x, 2 * s.I)), (2, x > 1), (3, True))])
+    # An order without a truth value matters only where it decides.
+    for y_value in (0.0, 0j):
+        assert f(3 + 0j, y_value) == [1, 2]
+        assert f(2j, y_value) == pytest.approx([math.nan, 1], nan_ok=True)
+    np.testing.assert_array_equal(f(np.array([3, 2j]), 0.0), [[1, math.nan], [2, 1]])
+    either = by_bela((x, y), s.Piecewise((1, s.Or(x > 1, y > 1)), (5, s.And(x > 1, y >= 0)), (2, True)))
+    assert either(2j, 2.0) == 1 and either(2j, 0.0) != either(2j, 0.0)
+
+
+def test_piecewise_inside_other_functions():
+    p = s.Piecewise((1 / x, x > 1), (x, True))
+    f = by_bela(x, [s.erf(p), s.sin(p), s.gamma(s.Piecewise((s.nan, x < 0), (2 + x, True)))])
+    for value in (4.0, 0.5):
+        inner = 1 / value if value > 1 else value
+        assert f(value) == pytest.approx([math.erf(inner), math.sin(inner), math.gamma(2 + value)])
+    assert np.shape(f(np.array([4.0, 0.5]))[0]) == (2,)
+    assert cmath.isnan(by_bela(x, s.erf(p))(2j))
+
+
 def test_forms_of_arguments_and_results():
     f = by_bela([x, (y, [z])], [x + y, (z, s.Matrix([[x, 1], [2, z]]))])
     first, (second, matrix) = f(1, (2, [3]))
@@ -195,7 +250,7 @@ def test_elliptic_integrals_on_a_branch_cut():
 @pytest.mark.parametrize(
     "args, expr, options, reason",
     [
-        ([x], s.Piecewise((x, x > 1), (1, True)), {}, "Piecewise"),
+        ([x], s.Piecewise((x, s.Contains(x, s.S.Integers)), (1, True)), {}, "Contains"),
         ([x], s.Integral(s.exp(-(y**2)), (y, 0, x)), {"modules": ["bela", "mpmath"]}, "other modules"),
         ([x], x + 1, {"cse": lambda e: ([], e)}, "cse"),
         ([x], x + s.Function("g")(x), {"modules": ["bela", {"g": math.sin}]}, "other modules"),

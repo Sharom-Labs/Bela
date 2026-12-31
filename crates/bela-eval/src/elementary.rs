@@ -21,6 +21,8 @@ pub enum Elementary {
     Im,
     Conjugate,
     Arg,
+    /// The opposite of a truth value.
+    Not,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -28,6 +30,17 @@ pub enum Binary {
     Atan2,
     Min,
     Max,
+    /// The value at zero is the second argument.
+    Heaviside,
+    // The ones below give truth values: 1, 0, or NaN for undefined, which only
+    // an order of numbers that aren't real is. A comparison with NaN is false.
+    Less,
+    LessEqual,
+    Equal,
+    Unequal,
+    And,
+    Or,
+    Xor,
 }
 
 /// How a function of one argument is computed from others.
@@ -78,14 +91,22 @@ pub(crate) fn binary(f: Func) -> Option<Binary> {
         Func::Atan2 => Binary::Atan2,
         Func::Min => Binary::Min,
         Func::Max => Binary::Max,
+        Func::Heaviside => Binary::Heaviside,
         _ => return None,
     })
+}
+
+fn truth(value: bool) -> f64 {
+    f64::from(u8::from(value))
 }
 
 impl Elementary {
     /// Whether the value is real for any argument.
     pub(crate) fn is_real(self) -> bool {
-        matches!(self, Self::Abs | Self::Re | Self::Im | Self::Arg)
+        matches!(
+            self,
+            Self::Abs | Self::Re | Self::Im | Self::Arg | Self::Not
+        )
     }
 
     /// Whether the value is real for every real argument.
@@ -116,6 +137,8 @@ impl Elementary {
             Self::Arg if x.is_nan() => x,
             Self::Arg if x < 0.0 => std::f64::consts::PI,
             Self::Arg => 0.0,
+            Self::Not if x.is_nan() => x,
+            Self::Not => truth(x == 0.0),
         }
     }
 
@@ -138,6 +161,8 @@ impl Elementary {
             Self::Im => z.im.into(),
             Self::Conjugate => z.conj(),
             Self::Arg => z.arg().into(),
+            Self::Not if z.is_nan() => z,
+            Self::Not => truth(z == Complex64::ZERO).into(),
         }
     }
 }
@@ -146,14 +171,32 @@ impl Binary {
     pub(crate) fn real(self, a: f64, b: f64) -> f64 {
         match self {
             Self::Atan2 => (a + 0.0).atan2(b + 0.0),
+            Self::Less => truth(a < b),
+            Self::LessEqual => truth(a <= b),
+            Self::Equal => truth(a == b),
+            Self::Unequal => truth(a != b),
+            Self::And if a == 0.0 || b == 0.0 => 0.0,
+            Self::Or if a.abs() > 0.0 || b.abs() > 0.0 => 1.0,
+            Self::Heaviside if a < 0.0 => 0.0,
+            Self::Heaviside if a > 0.0 => 1.0,
             _ if a.is_nan() || b.is_nan() => f64::NAN,
             Self::Min => a.min(b),
             Self::Max => a.max(b),
+            Self::Heaviside => b,
+            Self::And => 1.0,
+            Self::Or => 0.0,
+            Self::Xor => truth((a == 0.0) != (b == 0.0)),
         }
     }
 
-    /// These have no value for arguments that aren't real.
+    /// Most have no value for arguments that aren't real.
     pub(crate) fn complex(self, a: Complex64, b: Complex64) -> Complex64 {
+        match self {
+            Self::Equal => return truth(a == b).into(),
+            Self::Unequal => return truth(a != b).into(),
+            Self::Less | Self::LessEqual if a.is_nan() || b.is_nan() => return 0.0.into(),
+            _ => {}
+        }
         if a.im == 0.0 && b.im == 0.0 {
             self.real(a.re, b.re).into()
         } else {

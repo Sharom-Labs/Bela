@@ -40,7 +40,7 @@ impl JacobianCodegen {
                         "Jacobian source graph requires integer exponents".into(),
                     ));
                 }
-                I::Elementary(..) | I::Binary(..) | I::Numeric(_) => {
+                I::Elementary(..) | I::Binary(..) | I::Select(..) | I::Numeric(_) => {
                     return Err(Error::Unsupported(
                         "Jacobian source graph of a program for any expression".into(),
                     ));
@@ -400,6 +400,7 @@ impl Graph {
                 literals: vec![],
                 machine_literals: vec![],
                 numeric: Vec::new(),
+                choices: Vec::new(),
                 outputs: vec![],
                 requires_complex: false,
                 batch: Default::default(),

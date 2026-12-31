@@ -18,6 +18,10 @@ impl Program {
                 Instruction::Unary(_, a) => of(a),
                 Instruction::Elementary(f, a) => f.is_real() || f.keeps_real() && of(a),
                 Instruction::Binary(..) => true,
+                Instruction::Select(k) => {
+                    let [_, a, b] = self.choices[k as usize];
+                    of(a) && of(b)
+                }
             };
             known.push(value);
         }
@@ -50,6 +54,7 @@ impl Program {
                     join(a);
                     join(b);
                 }
+                Instruction::Select(k) => self.choices[k as usize].into_iter().for_each(join),
                 Instruction::Numeric(k) => self.numeric[k as usize].registers().for_each(join),
             }
         }

@@ -244,6 +244,7 @@ fn cost(program: &Program) -> usize {
             | Instruction::Pow(..)
             | Instruction::Elementary(..)
             | Instruction::Binary(..)
+            | Instruction::Select(..)
             | Instruction::Numeric(_) => 8,
         })
         .sum()

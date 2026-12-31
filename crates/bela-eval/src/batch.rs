@@ -11,6 +11,7 @@ pub(crate) enum Operation {
     Unary(Unary, Register),
     Elementary(Elementary, Register),
     Binary(Binary, Register, Register),
+    Select(Register, Register, Register),
     Numeric(u32),
     /// `(a*b) + c` or `c + (a*b)`, *not* an FMA.
     ProductSum {
@@ -47,7 +48,7 @@ impl Operation {
             | Self::Pow(a, b)
             | Self::Binary(_, a, b)
             | Self::AddSinCos { a, b, .. } => [Some(a), Some(b), None],
-            Self::ProductSum { a, b, c, .. } => [Some(a), Some(b), Some(c)],
+            Self::ProductSum { a, b, c, .. } | Self::Select(a, b, c) => [Some(a), Some(b), Some(c)],
             Self::SinCos { source, .. } => [Some(source), None, None],
         }
     }
@@ -91,6 +92,7 @@ impl BatchPlan {
                     count(b);
                 }
                 PowI(a, _) | U(_, a) | Instruction::Elementary(_, a) => count(a),
+                Instruction::Select(k) => program.choices[k as usize].into_iter().for_each(count),
             }
         }
         // Terminal, uniquely returned registers can write directly to their
@@ -116,6 +118,10 @@ impl BatchPlan {
                     Instruction::Pow(a, b) => Operation::Pow(a, b),
                     Instruction::Elementary(f, a) => Operation::Elementary(f, a),
                     Instruction::Binary(f, a, b) => Operation::Binary(f, a, b),
+                    Instruction::Select(k) => {
+                        let [a, b, c] = program.choices[k as usize];
+                        Operation::Select(a, b, c)
+                    }
                     Instruction::Numeric(k) => Operation::Numeric(k),
                 })
             })

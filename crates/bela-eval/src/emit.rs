@@ -35,6 +35,7 @@ impl Program {
                     count(b);
                 }
                 PowI(a, _) | Unary(_, a) | Elementary(_, a) => count(a),
+                Select(k) => self.choices[k as usize].into_iter().for_each(&mut count),
                 Load(_) | Numeric(_) => (),
             }
         }
@@ -218,7 +219,10 @@ impl Program {
                         format!("bela_powi(r{a}, {e})")
                     }
                 }
-                Instruction::Elementary(..) | Instruction::Binary(..) | Instruction::Numeric(_) => {
+                Instruction::Elementary(..)
+                | Instruction::Binary(..)
+                | Instruction::Select(..)
+                | Instruction::Numeric(_) => {
                     return Err(Error::Unsupported(
                         "source emission of a program for any expression".into(),
                     ));

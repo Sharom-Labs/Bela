@@ -24,6 +24,7 @@
 
 mod batch;
 mod complex;
+mod condition;
 mod dag_codegen;
 pub use dag_codegen::JacobianCodegen;
 mod elementary;
@@ -71,6 +72,9 @@ pub enum Instruction {
     /// Only in programs from [`Program::compile_any`], as the ones below.
     Elementary(Elementary, Register),
     Binary(Binary, Register, Register),
+    /// One of two registers, by the choice of this index in
+    /// [`Program::choices`].
+    Select(u32),
     /// The value of an expression by `N`, from the inputs themselves.
     Numeric(u32),
 }
@@ -91,6 +95,7 @@ pub struct Program {
     literals: Vec<Literal>,
     machine_literals: Vec<Complex64>,
     numeric: Vec<numeric::Numeric>,
+    choices: Vec<[Register; 3]>,
     outputs: Vec<Register>,
     requires_complex: bool,
     batch: batch::BatchPlan,
@@ -111,6 +116,13 @@ impl Program {
 
     pub fn literals(&self) -> &[Literal] {
         &self.literals
+    }
+
+    /// The registers of each [`Instruction::Select`]: its value is the second
+    /// one if the first one is true (not zero), else the third, and NaN if the
+    /// first one is NaN.
+    pub fn choices(&self) -> &[[Register; 3]] {
+        &self.choices
     }
 
     pub fn output_registers(&self) -> &[Register] {
