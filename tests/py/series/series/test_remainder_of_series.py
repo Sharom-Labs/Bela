@@ -80,6 +80,20 @@ def test_a_limit_through_a_fractional_series():
     assert s.limit(f, x, 0) == 0
 
 
+@pytest.mark.parametrize(
+    "f",
+    [
+        s.log(-3 - s.I * x**2),
+        s.log(-3 + s.I * x**2),
+        s.log(-2 - s.cos(x - s.I * x)),
+        s.acosh(-2 - s.cos(x - s.I * x)),
+    ],
+)
+@pytest.mark.parametrize("n", [2, 3])
+def test_side_of_a_branch_cut(f, n):
+    check(f, n)
+
+
 def composition(rng, depth):
     if depth == 0:
         return rng.choice([x, s.sqrt(x), x ** R(1, 3), 2 * x, x**2, x * s.sqrt(x)])

@@ -157,10 +157,9 @@ impl AsymptoticLeadingLogarithmsContextInternal for crate::Context {
             return Ok(self.zero());
         }
         let (coeff, _) = self.asymptotic_as_coeff_exponent(&term, t)?;
-        let h = self.func_r(
-            Func::Heaviside,
-            vec![self.neg_(&self.im_(&coeff)), self.zero()],
-        )?;
+        // Multiplied out: `(1 - I)**2` has no real part.
+        let below = self.expand_r(&self.neg_(&self.im_(&self.expand_r(&coeff)?)))?;
+        let h = self.func_r(Func::Heaviside, vec![below, self.zero()])?;
         let pi = self.special(Special::Pi);
         self.mul_r(vec![self.int(-2), self.imaginary_unit(), pi, h])
     }

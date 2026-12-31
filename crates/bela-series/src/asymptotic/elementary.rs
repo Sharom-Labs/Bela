@@ -911,6 +911,14 @@ impl AsymptoticElementaryContextInternal for crate::Context {
             if _res == expr {
                 return Ok(res);
             }
+            let res = if super::branch_side::is_negative(self, &a) && self.im_(&z) != self.zero() {
+                // The terms beyond the order still say on which side of the
+                // branch cut the argument is.
+                let side = self.log_branch_term(&z, &t)?;
+                self.add_r(vec![res, side])?
+            } else {
+                res
+            };
             return self.py_add(&res, &self.asymptotic_order_x(&self.pow_r(x, &n)?, x)?);
         }
         let mul = |d1: &OrderedDict, d2: &OrderedDict, n: &Expr| -> Result<OrderedDict> {
