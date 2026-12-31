@@ -13,6 +13,7 @@ use crate::groebnertools::{buchberger, f5b, is_groebner, is_reduced};
 use crate::orderings::MonomialOrder;
 use crate::rings::{Gen, PolyRing, SPoly};
 
+mod rational;
 mod systems;
 
 const ORDERS: [MonomialOrder; 3] = [
@@ -176,14 +177,13 @@ fn degenerate_ideals() {
             let one = SPoly::one(&ring);
             assert_eq!(f4(&ring, &[]), []);
             assert_eq!(f4(&ring, &[SPoly::zero(&ring)]), []);
-            assert_eq!(f4(&ring, std::slice::from_ref(&f)), [f.clone()]);
-            assert_eq!(
-                f4(&ring, &[f.clone(), SPoly::zero(&ring), f.clone()]),
-                [f.clone()]
-            );
-            assert_eq!(f4(&ring, &[f.clone(), one.clone()]), [one.clone()]);
+            let (itself, unit) = ([f.clone()], [one.clone()]);
+            assert_eq!(f4(&ring, &itself), itself);
+            let repeated = [f.clone(), SPoly::zero(&ring), f.clone()];
+            assert_eq!(f4(&ring, &repeated), itself);
+            assert_eq!(f4(&ring, &[f.clone(), one.clone()]), unit);
             // x*y + y and x*y + y + 1
-            assert_eq!(f4(&ring, &[f.clone(), f.add(&one)]), [one]);
+            assert_eq!(f4(&ring, &[f.clone(), f.add(&one)]), unit);
         }
     }
     // The gcd in one variable: (x + 1)**2*x and (x + 1)*(x + 2).

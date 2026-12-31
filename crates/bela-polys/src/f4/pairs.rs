@@ -37,7 +37,7 @@ impl Lead {
 /// lexicographic order that would take far too many pairs at a time: there
 /// it's the pairs with the least lcm.
 pub(super) fn compare_turn(layout: &Layout, a: (u64, &[u64]), b: (u64, &[u64])) -> Ordering {
-    if layout.is_graded() {
+    if layout.graded {
         a.0.cmp(&b.0)
     } else {
         layout.compare(a, b)

@@ -1,4 +1,4 @@
-//! Reduced Groebner bases over a prime field by the F4 algorithm (Faugere,
+//! Reduced Groebner bases by the F4 algorithm (Faugere,
 //! "A new efficient algorithm for computing Groebner bases (F4)", J. Pure
 //! Appl. Algebra 139, 1999).
 //!
@@ -7,17 +7,24 @@
 //! sparse matrix, whose echelon form gives the new polynomials. The reduced
 //! basis of an ideal is unique, so the result is that of Buchberger's
 //! algorithm.
+//!
+//! Over a prime field that is all. Over the rational numbers the bases modulo
+//! several primes give a candidate (`rational`), and that is proved (`proof`).
 
 mod engine;
 mod field;
+mod hilbert;
 mod matrix;
 mod monomials;
 mod pairs;
+mod proof;
+mod rational;
 
 use std::sync::Arc;
 
 use num_bigint::BigInt;
-use num_traits::ToPrimitive as _;
+use num_rational::BigRational;
+use num_traits::{One as _, ToPrimitive as _};
 
 use crate::domain::{Coef, Dom, PResult};
 use crate::orderings::MonomialOrder;
@@ -75,6 +82,9 @@ pub(crate) fn groebner_terms<'a, T>(
 where
     T: Iterator<Item = (Vec<usize>, &'a Coef)>,
 {
+    if *dom == Dom::QQ {
+        return over_rationals(polys, variables, order, is_tiny);
+    }
     let Some(p) = word_prime(dom) else {
         return Ok(None);
     };
@@ -96,6 +106,61 @@ where
             .map(|f| f.into_iter().map(coefficient).collect())
             .collect()
     }))
+}
+
+/// [`groebner_terms`] over the rational numbers, `None` for a system to `skip`.
+fn over_rationals<'a, T>(
+    polys: impl Iterator<Item = T>,
+    variables: usize,
+    order: MonomialOrder,
+    skip: impl Fn(&[rational::IntegralTerms]) -> bool,
+) -> PResult<Option<Vec<DomainTerms>>>
+where
+    T: Iterator<Item = (Vec<usize>, &'a Coef)>,
+{
+    let mut input: Vec<rational::IntegralTerms> = vec![];
+    for f in polys {
+        let f: Vec<(Vec<usize>, &Coef)> = f.collect();
+        let one = BigInt::one();
+        let common = f
+            .iter()
+            .fold(one, |l, (_, c)| crate::intgcd::lcm(&l, c.as_rat().denom()));
+        let terms = f.into_iter().map(|(m, c)| {
+            let c = c.as_rat();
+            (m, c.numer() * (&common / c.denom()))
+        });
+        input.push(terms.collect());
+    }
+    if skip(&input) {
+        return Ok(None);
+    }
+    let basis = rational::groebner(&input, variables, order)?;
+    Ok(basis.map(|basis| {
+        basis
+            .into_iter()
+            .map(|f| {
+                let lead = f[0].1.clone();
+                f.into_iter()
+                    .map(|(m, c)| (m, Coef::Rat(BigRational::new(c, lead.clone()))))
+                    .collect()
+            })
+            .collect()
+    }))
+}
+
+/// Whether Buchberger's algorithm takes less time than the preparations here:
+/// a few tens of microseconds. The product of the degrees bounds the number of
+/// solutions where that is finite. The limit is measured: two conics or
+/// cyclic-3 are faster there, two cubics or katsura-3 here.
+fn is_tiny(polys: &[rational::IntegralTerms]) -> bool {
+    let degree = |f: &rational::IntegralTerms| {
+        let degrees = f.iter().map(|(m, _)| m.iter().sum::<usize>());
+        degrees.max().unwrap_or(0).max(1)
+    };
+    let solutions = polys
+        .iter()
+        .fold(1usize, |n, f| n.saturating_mul(degree(f)));
+    solutions <= 6 && polys.iter().map(Vec::len).sum::<usize>() <= 32
 }
 
 /// [`groebner_terms`] for polynomials of `ring`.

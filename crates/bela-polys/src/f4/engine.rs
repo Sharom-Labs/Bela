@@ -3,7 +3,7 @@
 
 use super::Terms;
 use super::field::Field;
-use super::matrix::{Matrix, Poly, Reduced};
+use super::matrix::{Found, Matrix, Reduced};
 use super::monomials::{Layout, Overflow, Table};
 use super::pairs::{Lead, Pairs, compare_turn};
 use crate::domain::{PResult, PolyError, within_work};
@@ -28,18 +28,37 @@ impl From<PolyError> for Failure {
     }
 }
 
-struct Engine<F: Field> {
+/// The matrix of a step, for its repetition over another field.
+pub(super) struct Step {
+    pub(super) matrix: Matrix,
+    /// The rows that gave the new polynomials.
+    pub(super) useful: Vec<u32>,
+    pub(super) degree: u64,
+    /// The first new polynomial.
+    pub(super) first: usize,
+    /// The columns of the new polynomials.
+    pub(super) columns: Vec<Vec<u32>>,
+}
+
+pub(super) struct Engine<F: Field> {
     field: F,
-    layout: Layout,
+    pub(super) layout: Layout,
     /// The monomials of the polynomials.
-    table: Table,
-    polynomials: Vec<Poly<F::Coef>>,
-    leads: Vec<Lead>,
+    pub(super) table: Table,
+    /// The generators and then the polynomials of the basis: their monomials
+    /// in decreasing order and their coefficients, the first one 1.
+    pub(super) monomials: Vec<Vec<u32>>,
+    pub(super) coefficients: Vec<Vec<F::Coef>>,
+    pub(super) leads: Vec<Lead>,
+    /// The number of generators, and which of the given ones they are.
+    pub(super) inputs: usize,
+    pub(super) origins: Vec<usize>,
     /// The polynomials whose leading monomial no later one divides, the
     /// shortest first, and their packed leading monomials.
     active: Vec<u32>,
     active_words: Vec<u64>,
     pairs: Pairs,
+    steps: Option<Vec<Step>>,
 }
 
 /// The reduced basis by decreasing leading monomial, its terms too.
@@ -48,72 +67,61 @@ pub(super) fn basis<F: Field>(
     layout: &Layout,
     polys: &[Terms],
 ) -> Result<Vec<Terms>, Failure> {
-    let mut engine = Engine {
-        field,
-        layout: layout.clone(),
-        table: Table::new(),
-        polynomials: vec![],
-        leads: vec![],
-        active: vec![],
-        active_words: vec![],
-        pairs: Pairs::new(),
-    };
-    if engine.complete(polys)? {
+    let mut engine = Engine::new(field, layout, polys)?;
+    if engine.complete()? {
         return Ok(vec![vec![(vec![0; layout.variables], 1)]]);
     }
     engine.reduced()
 }
 
+/// The basis of homogeneous polynomials with the steps that led to it. Each
+/// polynomial found is one of the reduced basis: only those of a lower degree
+/// and those found with it could reduce it.
+pub(super) fn learn<F: Field>(
+    field: F,
+    layout: &Layout,
+    polys: &[Terms],
+) -> Result<(Engine<F>, Vec<Step>), Failure> {
+    let mut engine = Engine::new(field, layout, polys)?;
+    engine.steps = Some(vec![]);
+    engine.complete()?;
+    let steps = engine.steps.take().unwrap_or_default();
+    Ok((engine, steps))
+}
+
 impl<F: Field> Engine<F> {
-    /// Extend the ideal's generators to a Groebner basis. Whether the ideal
-    /// is the whole ring.
-    fn complete(&mut self, polys: &[Terms]) -> Result<bool, Failure> {
+    fn new(field: F, layout: &Layout, polys: &[Terms]) -> Result<Engine<F>, Failure> {
+        let mut engine = Engine {
+            field,
+            layout: layout.clone(),
+            table: Table::new(),
+            monomials: vec![],
+            coefficients: vec![],
+            leads: vec![],
+            inputs: 0,
+            origins: vec![],
+            active: vec![],
+            active_words: vec![],
+            pairs: Pairs::new(),
+            steps: None,
+        };
         let mut inputs = vec![];
-        for p in polys.iter().filter(|p| !p.is_empty()) {
-            inputs.push(self.input(p)?);
+        for (i, p) in polys.iter().enumerate().filter(|(_, p)| !p.is_empty()) {
+            inputs.push((engine.input(p)?, i));
         }
-        let layout = self.layout.clone();
-        let turn_of = |a: &Lead, b: &Lead| compare_turn(&layout, a.view(), b.view());
-        inputs.sort_by(|a, b| turn_of(&b.0, &a.0));
-        let mut matrix = Matrix::new();
-        loop {
-            within_work()?;
-            // An input counts as a pair whose lcm is its leading monomial.
-            let mut turn = self.pairs.next(&self.layout);
-            if let Some((input, _)) = inputs.last()
-                && turn.as_ref().is_none_or(|t| turn_of(input, t).is_lt())
-            {
-                turn = Some(input.clone());
-            }
-            let Some(turn) = turn else {
-                return Ok(false);
-            };
-            matrix.clear();
-            self.add_pairs(&mut matrix, &turn)?;
-            let first = self.polynomials.len();
-            while inputs
-                .last()
-                .is_some_and(|(lead, _)| turn_of(lead, &turn).is_eq())
-            {
-                self.polynomials
-                    .extend(inputs.pop().map(|(_, input)| input));
-            }
-            let one = vec![0; self.layout.words];
-            for i in first..self.polynomials.len() {
-                self.add_row(&mut matrix, i as u32, &one, false)?;
-            }
-            self.preprocess(&mut matrix, |_| false)?;
-            let found = matrix.reduce(self.field, &self.layout, &self.polynomials)?;
-            self.polynomials.truncate(first);
-            for r in found {
-                if self.insert(&matrix, r)? {
-                    return Ok(true);
-                }
-            }
+        inputs.sort_by(|a, b| compare_turn(layout, a.0.0.view(), b.0.0.view()));
+        engine.inputs = inputs.len();
+        for ((lead, monomials, coefficients), origin) in inputs {
+            engine.origins.push(origin);
+            engine.leads.push(lead);
+            engine.monomials.push(monomials);
+            engine.coefficients.push(coefficients);
         }
+        Ok(engine)
     }
 
-    fn input(&mut self, terms: &Terms) -> Result<(Lead, Poly<F::Coef>), Overflow> {
+    #[expect(clippy::type_complexity)]
+    fn input(&mut self, terms: &Terms) -> Result<(Lead, Vec<u32>, Vec<F::Coef>), Overflow> {
         let mut sorted = vec![];
         let mut words = vec![];
         for (m, c) in terms {
@@ -126,15 +134,63 @@ impl<F: Field> Engine<F> {
         }
         sorted.sort_by(|a, b| self.table.compare(&self.layout, b.0, a.0));
         let scale = self.field.inverse(sorted[0].1);
-        let poly = Poly {
-            monomials: sorted.iter().map(|t| t.0).collect(),
-            coefficients: sorted.iter().map(|t| self.field.mul(t.1, scale)).collect(),
-        };
         let lead = Lead {
             words: self.table.words(&self.layout, sorted[0].0).to_vec(),
             degree: self.table.degree(sorted[0].0),
         };
-        Ok((lead, poly))
+        Ok((
+            lead,
+            sorted.iter().map(|t| t.0).collect(),
+            sorted.iter().map(|t| self.field.mul(t.1, scale)).collect(),
+        ))
+    }
+
+    /// Extend the generators to a Groebner basis. Whether the ideal is the
+    /// whole ring.
+    fn complete(&mut self) -> Result<bool, Failure> {
+        let layout = self.layout.clone();
+        let turn_of = |a: &Lead, b: &Lead| compare_turn(&layout, a.view(), b.view());
+        let one = vec![0; self.layout.words];
+        let mut inputs = 0..self.inputs;
+        let mut matrix = Matrix::new();
+        loop {
+            within_work()?;
+            // An input counts as a pair whose lcm is its leading monomial.
+            let mut turn = self.pairs.next(&self.layout);
+            if let Some(input) = inputs.clone().next().map(|i| &self.leads[i])
+                && turn.as_ref().is_none_or(|t| turn_of(input, t).is_lt())
+            {
+                turn = Some(input.clone());
+            }
+            let Some(turn) = turn else {
+                return Ok(false);
+            };
+            matrix.clear();
+            self.add_pairs(&mut matrix, &turn)?;
+            while !inputs.is_empty() && turn_of(&self.leads[inputs.start], &turn).is_eq() {
+                self.add_row(&mut matrix, inputs.start as u32, &one, false)?;
+                inputs.start += 1;
+            }
+            self.preprocess(&mut matrix, |_| false)?;
+            matrix.sort(&self.layout);
+            let (found, useful) = matrix.echelon(self.field, &self.coefficients, matrix.lower())?;
+            let first = self.monomials.len();
+            let columns = found.iter().map(|r| r.columns.clone()).collect();
+            for r in found {
+                if self.insert(&matrix, r)? {
+                    return Ok(true);
+                }
+            }
+            if let Some(steps) = &mut self.steps {
+                steps.push(Step {
+                    matrix: std::mem::replace(&mut matrix, Matrix::new()),
+                    useful,
+                    degree: turn.degree,
+                    first,
+                    columns,
+                });
+            }
+        }
     }
 
     fn add_row(
@@ -147,7 +203,7 @@ impl<F: Field> Engine<F> {
         matrix.add(
             &self.layout,
             &self.table,
-            &self.polynomials,
+            &self.monomials[polynomial as usize],
             polynomial,
             factor,
             reduces,
@@ -163,7 +219,7 @@ impl<F: Field> Engine<F> {
             members.sort_unstable();
             members.dedup();
             let lcm = self.pairs.lcms.words(&self.layout, group[0].lcm);
-            members.sort_by_key(|&i| self.polynomials[i as usize].monomials.len());
+            members.sort_by_key(|&i| self.monomials[i as usize].len());
             for i in members {
                 let factor: Vec<u64> = lcm
                     .iter()
@@ -211,7 +267,7 @@ impl<F: Field> Engine<F> {
             }
             within_work()?;
             let polynomial = self.active[k];
-            bela_par::work::charge(1 + self.polynomials[polynomial as usize].monomials.len() / 8);
+            bela_par::work::charge(1 + self.monomials[polynomial as usize].len() / 8);
             self.add_row(matrix, polynomial, &factor, true)?;
         }
         Ok(())
@@ -233,11 +289,9 @@ impl<F: Field> Engine<F> {
         if degree == 0 {
             return Ok(true);
         }
-        let new = self.polynomials.len() as u32;
-        self.polynomials.push(Poly {
-            monomials,
-            coefficients: row.coefficients,
-        });
+        let new = self.monomials.len() as u32;
+        self.monomials.push(monomials);
+        self.coefficients.push(row.coefficients);
         self.leads.push(Lead { words, degree });
         self.pairs
             .update(&self.layout, &self.leads, &self.active, new);
@@ -246,7 +300,7 @@ impl<F: Field> Engine<F> {
         self.active
             .retain(|&i| !layout.divides(lead, &leads[i as usize].words));
         // The first divisor found is the shortest one.
-        let length = |i: u32| self.polynomials[i as usize].monomials.len();
+        let length = |i: u32| self.monomials[i as usize].len();
         let at = self.active.partition_point(|&i| length(i) <= length(new));
         self.active.insert(at, new);
         self.active_words.clear();
@@ -256,17 +310,14 @@ impl<F: Field> Engine<F> {
         Ok(false)
     }
 
-    /// The reduced basis: the polynomials with minimal leading monomials,
-    /// their tails reduced.
-    fn reduced(&self) -> Result<Vec<Terms>, Failure> {
+    /// The step from a basis to the reduced one: the polynomials with minimal
+    /// leading monomials, by increasing leading monomial, their tails reduced.
+    pub(super) fn last_step(&self) -> Result<(Step, Found<F::Coef>), Failure> {
         let (layout, leads) = (&self.layout, &self.leads);
         // By increasing leading monomial, a divisor comes before its
         // multiples.
         let mut order = self.active.clone();
-        order.sort_by(|&a, &b| {
-            let lead = |i: u32| (leads[i as usize].degree, &leads[i as usize].words[..]);
-            layout.compare(lead(a), lead(b))
-        });
+        order.sort_by(|&a, &b| layout.compare(leads[a as usize].view(), leads[b as usize].view()));
         let mut minimal: Vec<u32> = vec![];
         for i in order {
             let words = &leads[i as usize].words;
@@ -287,23 +338,78 @@ impl<F: Field> Engine<F> {
             .map(|&i| &leads[i as usize].words[..])
             .collect();
         self.preprocess(&mut matrix, |m| known.contains(m))?;
-        let found = matrix.reduce(self.field, layout, &self.polynomials)?;
+        matrix.sort(layout);
+        let (found, useful) = matrix.echelon(self.field, &self.coefficients, matrix.lower())?;
+        let step = Step {
+            matrix,
+            useful,
+            degree: 0,
+            first: self.monomials.len(),
+            columns: found.iter().map(|r| r.columns.clone()).collect(),
+        };
+        Ok((step, found))
+    }
+
+    fn reduced(&self) -> Result<Vec<Terms>, Failure> {
+        let (step, found) = self.last_step()?;
+        let term = |(&c, &a): (&u32, &F::Coef)| {
+            let words = step.matrix.monomial(&self.layout, c);
+            (self.layout.unpack(words), self.field.residue(a))
+        };
         Ok(found
             .iter()
             .rev()
-            .map(|r| {
-                r.columns
-                    .iter()
-                    .zip(&r.coefficients)
-                    .map(|(&c, &a)| {
-                        (
-                            layout.unpack(matrix.monomial(layout, c)),
-                            self.field.residue(a),
-                        )
-                    })
-                    .collect()
-            })
+            .map(|r| r.columns.iter().zip(&r.coefficients).map(term).collect())
             .collect())
+    }
+
+    /// The polynomials of a homogeneous basis without the last variable.
+    pub(super) fn dehomogenize(&self, layout: &Layout) -> Engine<F> {
+        let mut table = Table::new();
+        let mut words = vec![];
+        let ids: Vec<u32> = (0..self.table.len() as u32)
+            .map(|i| {
+                let mut m = self.layout.unpack(self.table.words(&self.layout, i));
+                m.pop();
+                words.clear();
+                layout
+                    .pack(&m, &mut words)
+                    .expect("a part of a monomial that fits");
+                table.insert(layout, &words)
+            })
+            .collect();
+        let monomials: Vec<Vec<u32>> = self
+            .monomials
+            .iter()
+            .map(|f| f.iter().map(|&m| ids[m as usize]).collect())
+            .collect();
+        let leads: Vec<Lead> = monomials
+            .iter()
+            .map(|f| Lead {
+                words: table.words(layout, f[0]).to_vec(),
+                degree: table.degree(f[0]),
+            })
+            .collect();
+        let mut active: Vec<u32> = (self.inputs as u32..monomials.len() as u32).collect();
+        active.sort_by_key(|&i| monomials[i as usize].len());
+        let active_words = active
+            .iter()
+            .flat_map(|&i| leads[i as usize].words.iter().copied())
+            .collect();
+        Engine {
+            field: self.field,
+            layout: layout.clone(),
+            table,
+            monomials,
+            coefficients: self.coefficients.clone(),
+            leads,
+            inputs: self.inputs,
+            origins: vec![],
+            active,
+            active_words,
+            pairs: Pairs::new(),
+            steps: None,
+        }
     }
 }
 

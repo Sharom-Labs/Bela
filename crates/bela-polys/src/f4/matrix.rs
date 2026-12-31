@@ -6,17 +6,11 @@
 //! after the other, in a dense vector of accumulators, by the reducers and by
 //! the rows before them.
 
+use std::collections::HashSet;
+
 use super::field::Field;
 use super::monomials::{Layout, Overflow, Table};
 use crate::domain::{PResult, within_work};
-
-/// A polynomial with leading coefficient 1, its monomials in decreasing
-/// order in the basis's table.
-#[derive(Clone, Debug)]
-pub(super) struct Poly<C> {
-    pub(super) monomials: Vec<u32>,
-    pub(super) coefficients: Vec<C>,
-}
 
 const NONE: u32 = u32::MAX;
 
@@ -48,6 +42,9 @@ pub(super) struct Reduced<C> {
     pub(super) coefficients: Vec<C>,
 }
 
+/// The rows of an echelon form.
+pub(super) type Found<C> = Vec<Reduced<C>>;
+
 impl Matrix {
     pub(super) fn new() -> Matrix {
         Matrix {
@@ -72,23 +69,18 @@ impl Matrix {
 
     /// Add `factor` times the polynomial as a row: as the reducer of its
     /// leading monomial if `reduces` and there is none yet.
-    pub(super) fn add<C>(
+    pub(super) fn add(
         &mut self,
         layout: &Layout,
         basis: &Table,
-        polynomials: &[Poly<C>],
+        monomials: &[u32],
         polynomial: u32,
         factor: &[u64],
         reduces: bool,
     ) -> Result<(), Overflow> {
         let start = self.columns.len();
-        self.table.insert_products(
-            layout,
-            factor,
-            basis,
-            &polynomials[polynomial as usize].monomials,
-            &mut self.columns,
-        )?;
+        self.table
+            .insert_products(layout, factor, basis, monomials, &mut self.columns)?;
         self.reducer.resize(self.table.len(), NONE);
         let row = self.rows.len() as u32;
         self.rows.push(Row { start, polynomial });
@@ -109,7 +101,7 @@ impl Matrix {
     }
 
     /// Number the columns by decreasing monomial.
-    fn sort(&mut self, layout: &Layout) {
+    pub(super) fn sort(&mut self, layout: &Layout) {
         let table = &self.table;
         self.reducer.resize(table.len(), NONE);
         let (mut order, mut free): (Vec<u32>, Vec<u32>) =
@@ -133,35 +125,110 @@ impl Matrix {
             .collect();
     }
 
+    /// Whether the tails of the lower rows have none of the columns `leads`,
+    /// and there are no reducers: the echelon form is what is there already.
+    pub(super) fn is_reduced(&self, leads: &HashSet<u32>) -> bool {
+        // Only lower rows are left then.
+        let starts: HashSet<usize> = self.rows.iter().map(|r| r.start).collect();
+        self.free == 0
+            && self
+                .columns
+                .iter()
+                .enumerate()
+                .all(|(i, c)| starts.contains(&i) || !leads.contains(c))
+    }
+
+    /// The polynomial of a row.
+    pub(super) fn polynomial(&self, row: u32) -> usize {
+        self.rows[row as usize].polynomial as usize
+    }
+
+    /// The polynomial of the reducer that leads a column.
+    pub(super) fn reducer(&self, column: usize) -> usize {
+        self.polynomial(self.reducer[column])
+    }
+
+    /// The number of reducers, whose columns come first.
+    pub(super) fn reducers(&self) -> usize {
+        self.free
+    }
+
+    /// Write `row` as a combination of the reducers and of `basis`, which has
+    /// the columns `columns`: the factors of the reducers by column, then those
+    /// of the basis. `None` when that isn't possible.
+    pub(super) fn combination<F: Field>(
+        &self,
+        field: F,
+        polynomials: &[Vec<F::Coef>],
+        row: u32,
+        columns: &[Vec<u32>],
+        basis: &[Vec<F::Coef>],
+        dense: &mut Vec<F::Acc>,
+    ) -> PResult<Option<Vec<F::Coef>>> {
+        dense.clear();
+        dense.resize(self.order.len(), F::Acc::default());
+        let row = self.row(row, polynomials);
+        for (&c, &a) in row.0.iter().zip(row.1) {
+            dense[c as usize] = field.load(a);
+        }
+        let mut factors = vec![field.element(0); self.free + basis.len()];
+        let leads = (0..self.free).chain(columns.iter().map(|c| c[0] as usize));
+        for (k, lead) in leads.enumerate() {
+            let Some(a) = field.reduce(dense[lead]) else {
+                continue;
+            };
+            factors[k] = a;
+            let (at, by) = if k < self.free {
+                self.row(self.reducer[k], polynomials)
+            } else {
+                (&columns[k - self.free][..], &basis[k - self.free][..])
+            };
+            work(at.len())?;
+            for (&c, &b) in at.iter().zip(by) {
+                let x = &mut dense[c as usize];
+                *x = field.sub_mul(*x, a, b);
+            }
+        }
+        let zero = dense.iter().all(|x| field.reduce(*x).is_none());
+        Ok(zero.then_some(factors))
+    }
+
     /// The monomial of a column.
     pub(super) fn monomial<'a>(&'a self, layout: &Layout, column: u32) -> &'a [u64] {
         self.table.words(layout, self.order[column as usize])
     }
 
-    fn row<'a, C>(&'a self, row: u32, polynomials: &'a [Poly<C>]) -> (&'a [u32], &'a [C]) {
+    fn row<'a, C>(&'a self, row: u32, polynomials: &'a [Vec<C>]) -> (&'a [u32], &'a [C]) {
         let Row { start, polynomial } = self.rows[row as usize];
-        let coefficients = &polynomials[polynomial as usize].coefficients;
+        let coefficients = &polynomials[polynomial as usize];
         (&self.columns[start..][..coefficients.len()], coefficients)
     }
 
-    /// The nonzero rows of the reduced echelon form that no reducer leads, by
-    /// increasing leading monomial.
-    pub(super) fn reduce<F: Field>(
-        &mut self,
+    /// The rows without a pivot of their own.
+    pub(super) fn lower(&self) -> &[u32] {
+        &self.lower
+    }
+
+    /// The rows of the reduced echelon form of the reducers and `rows` that no
+    /// reducer leads, by increasing leading monomial, and those of `rows` that
+    /// weren't combinations of the ones before them.
+    pub(super) fn echelon<F: Field>(
+        &self,
         field: F,
-        layout: &Layout,
-        polynomials: &[Poly<F::Coef>],
-    ) -> PResult<Vec<Reduced<F::Coef>>> {
-        self.sort(layout);
+        polynomials: &[Vec<F::Coef>],
+        rows: &[u32],
+    ) -> PResult<(Found<F::Coef>, Vec<u32>)> {
         let mut dense = vec![F::Acc::default(); self.order.len()];
         let mut found: Vec<Reduced<F::Coef>> = vec![];
         let mut leads = vec![NONE; self.order.len()];
-        for &r in &self.lower {
+        let mut useful = vec![];
+        for &r in rows {
             let row = self.row(r, polynomials);
             let new = self.eliminate(field, polynomials, row, &found, &leads, &mut dense)?;
             if let Some(new) = new {
                 leads[new.columns[0] as usize] = found.len() as u32;
                 found.push(new);
+                useful.push(r);
             }
         }
         // The rows reduce each other, the one with the least lead first.
@@ -179,7 +246,7 @@ impl Matrix {
             }
         }
         found.sort_by_key(|r| std::cmp::Reverse(r.columns[0]));
-        Ok(found)
+        Ok((found, useful))
     }
 
     /// `row` reduced and made monic, or `None` for zero. `dense` is zero
@@ -187,7 +254,7 @@ impl Matrix {
     fn eliminate<F: Field>(
         &self,
         field: F,
-        polynomials: &[Poly<F::Coef>],
+        polynomials: &[Vec<F::Coef>],
         row: (&[u32], &[F::Coef]),
         found: &[Reduced<F::Coef>],
         leads: &[u32],
