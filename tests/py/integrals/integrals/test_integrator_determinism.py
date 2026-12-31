@@ -55,7 +55,8 @@ def test_integration_has_seed_independent_result_and_work(source, budget):
                 capture_output=True,
                 text=True,
                 check=True,
-                timeout=15,
+                # Only for a process that hangs: a busy machine may let one wait.
+                timeout=120,
             ).stdout
         )
         for seed in ("0", "1", "2", "3")
