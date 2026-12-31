@@ -123,51 +123,9 @@ fn spend(units: u64) {
 /// Whether it is time to ask the host.
 #[inline]
 fn count_down() -> bool {
-    UNTIL_POLL.with(tick)
-}
-
-#[inline]
-fn tick(until: &Cell<u32>) -> bool {
-    let left = until.get();
-    until.set(if left == 0 { POLL } else { left - 1 });
-    left == 0
-}
-
-/// A count of its own for a caller that has its thread-local at hand.
-pub struct Countdown(Cell<u32>);
-
-impl Countdown {
-    pub const fn new() -> Self {
-        Self(Cell::new(POLL))
-    }
-
-    /// Start again, as [`begin`] does.
-    pub fn restart(&self) {
-        self.0.set(POLL);
-    }
-
-    /// The computation was stopped: be due at every step until [`Self::restart`].
-    pub fn stay_due(&self) {
-        self.0.set(0);
-    }
-
-    /// Whether [`stop_now`] is due. In a scope [`stop`] is asked instead.
-    #[inline]
-    pub fn due(&self) -> bool {
-        tick(&self.0)
-    }
-}
-
-impl Default for Countdown {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-/// Whether any thread has a scope open, where each step has to ask [`stop`].
-#[inline]
-pub fn scopes_open() -> bool {
-    SCOPES.load(Relaxed) != 0
+    let until = UNTIL_POLL.get();
+    UNTIL_POLL.set(if until == 0 { POLL } else { until - 1 });
+    until == 0
 }
 
 /// Whether the work is used up or the user stopped the computation, so that
@@ -213,7 +171,7 @@ pub fn begin() {
 
 /// The computation that the user stopped has ended: the next one may work.
 pub fn resume() {
-    if scopes_open() && HALTED.replace(false) {
+    if HALTED.replace(false) {
         LEFT.set(None);
         STOPS.set(0);
         SCOPES.fetch_sub(1, Relaxed);

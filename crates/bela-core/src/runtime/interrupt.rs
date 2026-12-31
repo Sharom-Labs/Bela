@@ -263,7 +263,7 @@ pub fn with_host_error<T>(f: impl FnOnce() -> T) -> (T, Option<Error>) {
     let previous = RAISED.with_borrow(|raised| raised.as_ref().and_then(Clone::clone));
     let mut restore = Restore(RAISED.replace(Some(previous)));
     if restore.0.is_none() {
-        crate::recursion::begin();
+        bela_par::work::begin();
     }
     let result = f();
     let stopped = RAISED.take().flatten();
@@ -290,31 +290,10 @@ pub fn watched<T>(f: impl FnOnce() -> T) -> Result<T> {
     if RAISED.with_borrow(Option::is_some) {
         return Ok(f());
     }
-    // `with_host_error` where no other is open, for calls that take no time.
-    RAISED.with(|raised| {
-        struct Close<'a>(&'a std::cell::RefCell<Option<Option<Error>>>);
-        impl Drop for Close<'_> {
-            fn drop(&mut self) {
-                drop(self.0.take());
-                bela_par::work::resume();
-            }
-        }
-        let errors_were_pending = crate::build::errors_pending();
-        raised.replace(Some(None));
-        let close = Close(raised);
-        crate::recursion::begin();
-        let value = f();
-        let stopped = raised.take().flatten();
-        drop(close);
-        let Some(error) = stopped else {
-            return Ok(value);
-        };
-        if !errors_were_pending {
-            crate::build::clear_pending_errors();
-            bela_mp::mpf::clear_error_maybe_pending();
-        }
-        Err(error)
-    })
+    match with_host_error(f) {
+        (_, Some(error)) => Err(error),
+        (value, None) => Ok(value),
+    }
 }
 
 /// `f()`, ended when the host stops it (`KeyboardInterrupt`), also where only

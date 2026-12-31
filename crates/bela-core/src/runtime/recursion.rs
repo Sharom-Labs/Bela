@@ -60,8 +60,6 @@ struct State {
     /// going on with what was cut short (which can take exponential time
     /// when nothing below can be cached).
     abort: Cell<bool>,
-    /// The levels until the host is asked whether the user stopped it.
-    until_asked: bela_par::work::Countdown,
     #[cfg(target_os = "macos")]
     main_stack: std::cell::OnceCell<Option<macos::MainStack>>,
 }
@@ -73,7 +71,6 @@ thread_local! {
             trips: Cell::new(0),
             attempting: Cell::new(false),
             abort: Cell::new(false),
-            until_asked: bela_par::work::Countdown::new(),
             #[cfg(target_os = "macos")]
             main_stack: std::cell::OnceCell::new(),
         }
@@ -129,12 +126,6 @@ impl Drop for Level {
     }
 }
 
-/// A computation begins (see [`bela_par::work::begin`]).
-pub(crate) fn begin() {
-    bela_par::work::begin();
-    STATE.with(|s| s.until_asked.restart());
-}
-
 /// Whether one more guarded level would be allowed. A cached leaf may
 /// return without stack growth only when this is true; otherwise it must
 /// enter the normal guard to preserve abort and deferred-error behavior.
@@ -173,8 +164,7 @@ pub fn light<R>(f: impl FnOnce() -> R) -> Result<R> {
 
 fn enter<R>(weight: u32, f: impl FnOnce() -> R) -> Result<R> {
     bela_par::work::charge(1);
-    let in_scope = bela_par::work::scopes_open();
-    if in_scope && bela_par::work::stop() {
+    if bela_par::work::stop() {
         return Err(Error::Unsupported(OUT_OF_WORK_MSG.into()));
     }
     // The depth before this level, or whether the limit was hit just now
@@ -189,7 +179,6 @@ fn enter<R>(weight: u32, f: impl FnOnce() -> R) -> Result<R> {
             s.abort.set(true);
             return Err(true);
         }
-        let ask = !in_scope && s.until_asked.due();
         s.depth.set(d + weight);
         #[cfg(target_os = "macos")]
         let grow = s
@@ -199,9 +188,9 @@ fn enter<R>(weight: u32, f: impl FnOnce() -> R) -> Result<R> {
             .is_some_and(macos::MainStack::should_grow);
         #[cfg(not(target_os = "macos"))]
         let grow = false;
-        Ok((d, grow, ask))
+        Ok((d, grow))
     });
-    let (d, grow, ask) = match entered {
+    let (d, grow) = match entered {
         Ok(entry) => entry,
         Err(hit) => {
             if hit {
@@ -213,10 +202,6 @@ fn enter<R>(weight: u32, f: impl FnOnce() -> R) -> Result<R> {
         }
     };
     let _level = Level(d);
-    if ask && bela_par::work::stop_now() {
-        STATE.with(|s| s.until_asked.stay_due());
-        return Err(Error::Unsupported(OUT_OF_WORK_MSG.into()));
-    }
     Ok(if grow {
         stacker::grow(SEGMENT, f)
     } else {
