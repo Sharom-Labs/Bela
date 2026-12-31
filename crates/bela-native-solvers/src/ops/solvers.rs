@@ -56,7 +56,16 @@ pub static SOLVE_MANY: Op = Op::function(
     ],
     Ty::Any,
     batch::run,
-);
+)
+.source_documentation(bela_native_base::independent_call_documentation!(
+    "solve",
+    ">>> from sympy_bela import solve_many\n\
+     >>> from sympy_bela.sympy import symbols\n\
+     >>> x, y = symbols(\"x y\")\n\
+     >>> system = [x + y - 3, x - y - 1]\n\
+     >>> solve_many([(x**2 - 1, x), (system, [x, y])])\n\
+     [[-1, 1], {x: 2, y: 1}]\n"
+));
 crate::register_ops! { SOLVE_MANY, DSOLVE_MANY }
 
 pub static CHECKSOL: Op = Op::function(
@@ -867,7 +876,20 @@ fn dsolve(ctx: &Ctx<'_>, a: &Args, native: bool) -> Result<Value> {
     })
 }
 
-bela_native_base::independent_call!(DSOLVE_MANY, "dsolve_many", DSOLVE, Some(8), dsolve_request);
+bela_native_base::independent_call!(
+    DSOLVE_MANY,
+    "dsolve_many",
+    DSOLVE,
+    Some(8),
+    dsolve_request,
+    "dsolve",
+    ">>> from sympy_bela import dsolve_many\n\
+     >>> from sympy_bela.sympy import Function, symbols\n\
+     >>> x = symbols(\"x\")\n\
+     >>> f = Function(\"f\")\n\
+     >>> dsolve_many([f(x).diff(x) - f(x), f(x).diff(x) - 1], f(x))\n\
+     [Eq(f(x), C1*exp(x)), Eq(f(x), C1 + x)]\n"
+);
 
 fn dsolve_request(_: &Ctx<'_>, a: &Args) -> bool {
     use bela_native_base::independent_calls::scalar_tree;

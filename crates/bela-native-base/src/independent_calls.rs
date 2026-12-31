@@ -156,10 +156,36 @@ pub fn run<Options, Request>(
     Ok(Value::List(answers))
 }
 
+/// The docstring of the batch of `$scalar` calls, with an example.
+#[macro_export]
+macro_rules! independent_call_documentation {
+    ($scalar:literal, $example:literal) => {
+        Some(concat!(
+            "Call ``",
+            $scalar,
+            "`` for each item, and return the results as a list.\n\n",
+            "``items`` is an iterable, and the results have its order. Each is what the\n",
+            "single call returns. The arguments after ``items`` go to every call.\n",
+            "An item can also be a tuple with all the positional arguments of its own\n",
+            "call; then give no others after ``items``. Keyword arguments always go to\n",
+            "every call.\n\n",
+            "If a call raises an exception, the first one in the order of the items is\n",
+            "raised, and there is no partial list. A single string or expression as\n",
+            "``items`` is a ``TypeError``: put it in a list.\n\n",
+            "Bela uses one thread by default. ``with set_num_threads(4):``, or the\n",
+            "environment variable ``BELA_THREADS=4`` at the start, lets it work on\n",
+            "several large items at once. The results are the same.\n\n",
+            "Examples\n========\n\n",
+            $example,
+        ))
+    };
+}
+
 /// A batch exposing the scalar descriptor's arguments after its collection.
 #[macro_export]
 macro_rules! independent_call {
-    ($id:ident, $name:literal, $scalar:ident, $minimum:expr, $eligible:expr) => {
+    ($id:ident, $name:literal, $scalar:ident, $minimum:expr, $eligible:expr,
+     $scalar_name:literal, $example:literal) => {
         pub static $id: $crate::Op = $crate::Op::function(
             $name,
             concat!("sympy_bela.", $name),
@@ -174,7 +200,11 @@ macro_rules! independent_call {
                     ctx, args, &$id, &$scalar, $minimum, $eligible,
                 )
             },
-        );
+        )
+        .source_documentation($crate::independent_call_documentation!(
+            $scalar_name,
+            $example
+        ));
     };
 }
 

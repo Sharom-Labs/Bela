@@ -326,7 +326,19 @@ fn expr_limit(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
     limit(ctx, &args)
 }
 
-bela_native_base::independent_call!(LIMIT_MANY, "limit_many", LIMIT, Some(10), limit_request);
+bela_native_base::independent_call!(
+    LIMIT_MANY,
+    "limit_many",
+    LIMIT,
+    Some(10),
+    limit_request,
+    "limit",
+    ">>> from sympy_bela import limit_many\n\
+     >>> from sympy_bela.sympy import exp, sin, symbols\n\
+     >>> x = symbols(\"x\")\n\
+     >>> limit_many([sin(x)/x, (exp(x) - 1)/x], x, 0)\n\
+     [1, 1]\n"
+);
 crate::register_ops! { LIMIT_MANY, SERIES_MANY }
 
 fn limit_request(ctx: &Ctx<'_>, a: &Args) -> bool {
@@ -347,7 +359,19 @@ fn limit_request(ctx: &Ctx<'_>, a: &Args) -> bool {
         && a.given(3).is_none_or(|v| matches!(v, Value::Str(_)))
 }
 
-bela_native_base::independent_call!(SERIES_MANY, "series_many", SERIES, Some(8), series_request);
+bela_native_base::independent_call!(
+    SERIES_MANY,
+    "series_many",
+    SERIES,
+    Some(8),
+    series_request,
+    "series",
+    ">>> from sympy_bela import series_many\n\
+     >>> from sympy_bela.sympy import cos, exp, symbols\n\
+     >>> x = symbols(\"x\")\n\
+     >>> series_many([exp(x), cos(x)], x, 0, 4)\n\
+     [1 + x + x**2/2 + x**3/6 + O(x**4), 1 - x**2/2 + O(x**4)]\n"
+);
 
 fn series_request(ctx: &Ctx<'_>, a: &Args) -> bool {
     use bela_native_base::independent_calls::scalar_tree;

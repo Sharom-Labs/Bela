@@ -38,7 +38,17 @@ pub static INTEGRATE_MANY: Op = Op::function(
     ],
     Ty::Any,
     integrate_many,
-);
+)
+.source_documentation(bela_native_base::independent_call_documentation!(
+    "integrate",
+    ">>> from sympy_bela import integrate_many\n\
+     >>> from sympy_bela.sympy import cos, symbols\n\
+     >>> x, y = symbols(\"x y\")\n\
+     >>> integrate_many([x, cos(x)], x)\n\
+     [x**2/2, sin(x)]\n\
+     >>> integrate_many([(x, x), (y, (y, 0, 1))])\n\
+     [x**2/2, 1/2]\n"
+));
 crate::register_ops! { INTEGRATE_MANY }
 pub static EXPR_INTEGRATE: Op = Op::method(
     "Expr.integrate",

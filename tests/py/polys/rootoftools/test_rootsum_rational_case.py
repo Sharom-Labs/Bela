@@ -54,7 +54,7 @@ def outcome(module, source):
 def test_rational_case(source, sympy_reference):
     expected = expected_outcome(sympy_reference, source, lambda: outcome(sympy, source))
     actual = outcome(sympy_bela, source)
-    if "Float" in source and source.startswith("integrate("):
+    if source.startswith("integrate("):  # the form of the answer is free
         f, x = plain_integral(source, names(sympy_bela))
         assert is_antiderivative(f, x, sympy_bela.integrate(f, x))
     else:

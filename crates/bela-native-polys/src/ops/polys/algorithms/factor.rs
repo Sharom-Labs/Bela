@@ -311,7 +311,19 @@ fn generic_factor_list(ctx: &Ctx<'_>, a: &Args, sqf: bool) -> Result<Value> {
     })
 }
 
-bela_native_base::independent_call!(FACTOR_MANY, "factor_many", FACTOR, Some(16), factor_request);
+bela_native_base::independent_call!(
+    FACTOR_MANY,
+    "factor_many",
+    FACTOR,
+    Some(16),
+    factor_request,
+    "factor",
+    ">>> from sympy_bela import factor_many\n\
+     >>> from sympy_bela.sympy import symbols\n\
+     >>> x = symbols(\"x\")\n\
+     >>> factor_many([x**2 - 1, x**2 + 2*x + 1])\n\
+     [(x - 1)*(x + 1), (x + 1)**2]\n"
+);
 crate::register_ops! { FACTOR_MANY }
 
 fn factor_request(_: &Ctx<'_>, a: &Args) -> bool {

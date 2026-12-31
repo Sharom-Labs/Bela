@@ -478,7 +478,19 @@ fn expand_log(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
     ))
 }
 
-bela_native_base::independent_call!(EXPAND_MANY, "expand_many", EXPAND, Some(8), expand_request);
+bela_native_base::independent_call!(
+    EXPAND_MANY,
+    "expand_many",
+    EXPAND,
+    Some(8),
+    expand_request,
+    "expand",
+    ">>> from sympy_bela import expand_many\n\
+     >>> from sympy_bela.sympy import symbols\n\
+     >>> x, y = symbols(\"x y\")\n\
+     >>> expand_many([(x + 1)**2, x*(x + y)])\n\
+     [x**2 + 2*x + 1, x**2 + x*y]\n"
+);
 crate::register_ops! { EXPAND_MANY }
 
 fn expand_request(ctx: &Ctx<'_>, a: &Args) -> bool {

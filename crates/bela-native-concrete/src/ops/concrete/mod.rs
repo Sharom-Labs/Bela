@@ -196,7 +196,13 @@ bela_native_base::independent_call!(
     "summation_many",
     SUMMATION,
     Some(8),
-    summation_request
+    summation_request,
+    "summation",
+    ">>> from sympy_bela import summation_many\n\
+     >>> from sympy_bela.sympy import symbols\n\
+     >>> n = symbols(\"n\")\n\
+     >>> summation_many([n, n**2], (n, 1, 3))\n\
+     [6, 14]\n"
 );
 
 fn summation_request(_: &Ctx<'_>, a: &Args) -> bool {

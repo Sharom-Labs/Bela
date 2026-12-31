@@ -376,7 +376,19 @@ pub fn derivative_new(
     Ok(Value::Expr(r))
 }
 
-bela_native_base::independent_call!(DIFF_MANY, "diff_many", DIFF, Some(128), diff_request);
+bela_native_base::independent_call!(
+    DIFF_MANY,
+    "diff_many",
+    DIFF,
+    Some(128),
+    diff_request,
+    "diff",
+    ">>> from sympy_bela import diff_many\n\
+     >>> from sympy_bela.sympy import sin, symbols\n\
+     >>> x = symbols(\"x\")\n\
+     >>> diff_many([x**2, sin(x)], x)\n\
+     [2*x, cos(x)]\n"
+);
 crate::register_ops! { DIFF_MANY }
 
 fn diff_request(ctx: &Ctx<'_>, a: &Args) -> bool {

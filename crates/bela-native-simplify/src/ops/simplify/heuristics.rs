@@ -509,7 +509,13 @@ bela_native_base::independent_call!(
     "simplify_many",
     SIMPLIFY,
     Some(16),
-    simplify_request
+    simplify_request,
+    "simplify",
+    ">>> from sympy_bela import simplify_many\n\
+     >>> from sympy_bela.sympy import cos, sin, symbols\n\
+     >>> x = symbols(\"x\")\n\
+     >>> simplify_many([sin(x)**2 + cos(x)**2, (x**2 - 1)/(x - 1)])\n\
+     [1, x + 1]\n"
 );
 crate::register_ops! { SIMPLIFY_MANY }
 

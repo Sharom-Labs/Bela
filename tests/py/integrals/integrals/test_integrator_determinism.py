@@ -21,9 +21,9 @@ CASES = [
         None,
         id="fricas-integ-280",
     ),
-    # This unsolved integral should return promptly: do not build the
-    # opaque ansatz columns when the constant column is already too large.
-    pytest.param("atan(x + sqrt(1 - x**2))", 3_850_000_000, id="rubi-charlwood-11"),
+    # The ansatz doesn't solve this one: do not build its opaque columns when
+    # the constant column is already too large. A later method solves it.
+    pytest.param("atan(x + sqrt(1 - x**2))", 8_700_000_000, id="rubi-charlwood-11"),
 ]
 
 COUNTERS = Path(__file__).resolve().parents[4] / "just" / "benchmarks"

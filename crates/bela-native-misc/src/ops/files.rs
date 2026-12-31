@@ -27,7 +27,29 @@ pub static TO_BYTES: Op = Op::function(
     Ty::Any,
     to_bytes,
 )
-.borrow_objects();
+.borrow_objects()
+.source_documentation(Some(
+    "Turn an expression into bytes that every later version of Bela can read.
+
+``value`` can be an expression, equation, set, matrix, or polynomial, a plain
+Python value such as a number or string, or a tuple, list, dict, or set of
+all these. ``from_bytes`` gives it back in every detail.
+
+What can't be stored, such as an object of your own class, raises a
+``TypeError`` that says what it is. A value beyond a limit of the format
+raises a ``ValueError``.
+
+Examples
+========
+
+>>> from sympy_bela import from_bytes, to_bytes
+>>> from sympy_bela.sympy import sin, symbols
+>>> x = symbols(\"x\")
+>>> data = to_bytes({\"f\": sin(x), \"df\": sin(x).diff(x)})
+>>> from_bytes(data)[\"df\"]
+cos(x)
+",
+));
 
 pub static FROM_BYTES: Op = Op::function(
     "from_bytes",
@@ -35,7 +57,25 @@ pub static FROM_BYTES: Op = Op::function(
     &[pos("data", Ty::Any)],
     Ty::Any,
     from_bytes,
-);
+)
+.source_documentation(Some(
+    "Give back the value that ``to_bytes`` turned into bytes.
+
+``data`` is a ``bytes`` object; anything else raises a ``TypeError``. Loading
+never runs code from it, unlike ``pickle``. Bytes that aren't from
+``to_bytes``, are damaged, or need a newer version of Bela raise a
+``ValueError`` that says so.
+
+Examples
+========
+
+>>> from sympy_bela import from_bytes, to_bytes
+>>> from sympy_bela.sympy import symbols
+>>> x = symbols(\"x\", positive=True)
+>>> from_bytes(to_bytes(x**2 + 1)) == x**2 + 1
+True
+",
+));
 
 /// A runtime's object as what a file holds, into a `Option<Stored>`.
 pub static TAKE: CapabilitySpec = CapabilitySpec {

@@ -116,19 +116,21 @@ def test_poly_inject_of_huge_domain_degree_raises_memory_error(mod):
     )
 
 
-def test_backlog_branch_check_probe_left_unevaluated_is_skipped():
+def test_backlog_exponential_of_a_symbolic_power():
     # Backlog 1794859119:206 took over 60 s: at complex probes of `c`,
     # evalf leaves `(x/2)**((-7)**c)`'s derivative as a large expression,
     # and splitting that into real and imaginary parts symbolically took
     # minutes per probe. Such a probe is now inconclusive (a few seconds
     # in all). SymPy's lowergamma result is wrong for many c even at real
-    # x > 0 (c = 1/3, x = 5/2: relative error 1), which the probes see
-    # once polar factors get their values, so it is declined
-    # (docs/known-differences-index.md, bug 8).
+    # x > 0 (c = 1/3, x = 5/2: relative error 1; docs/known-differences-index.md,
+    # bug 8). The answer with uppergamma is right there too.
     x = sympy_bela.Symbol("x")
     c = sympy_bela.Symbol("c", complex=True, finite=True)
-    r = sympy_bela.integrate(sympy_bela.exp((x / 2) ** ((-7) ** c)), x)
-    assert str(r) == "Integral(exp((x/2)**((-7)**c)), x)"
+    f = sympy_bela.exp((x / 2) ** ((-7) ** c))
+    residual = sympy_bela.integrate(f, x).diff(x) - f
+    for point in ("5/2", "-3/5", "7/10 + 2*I/5"):
+        for power in ("1/3", "2", "-1", "3/10 + I/7"):
+            assert abs(residual.subs({x: point, c: power}).evalf(20)) < 1e-15
 
 
 @pytest.mark.parametrize("mod", [sympy_bela])
