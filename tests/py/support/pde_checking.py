@@ -15,7 +15,7 @@ VALUES = {a: s.Rational(13, 10), b: s.Rational(7, 10), c: s.Rational(9, 20), k: 
 POINTS = [(0.7, 0.4, 0.9), (1.2, -0.6, 0.5), (-0.8, 1.1, -0.3), (-0.5, -0.9, 1.3)]
 
 
-def concrete(e):
+def concrete(e, sign=1):
     """The arbitrary functions as given ones, from the inside out."""
     for _ in range(4):
         names = {}
@@ -24,6 +24,8 @@ def concrete(e):
                 head, *rest = h.args
                 names[h] = 2 + s.sin(head) / 3 + head**2 / 9
                 names[h] += sum(s.cos(r) / 2 + head * r / 5 for r in rest)
+                if sign < 0 and h.func not in (f, g):
+                    names[h] = -2 - names[h]
         if not names:
             break
         e = e.xreplace(names).doit()
@@ -31,12 +33,24 @@ def concrete(e):
 
 
 def residuals(equation, solution, function):
+    """The equation at the points, for constants and arbitrary functions of
+    either sign."""
+    return [
+        r
+        for sign in (1, -1)
+        for r in signed_residuals(equation, solution, function, sign)
+    ]
+
+
+def signed_residuals(equation, solution, function, sign):
     """The equation at the points; for a relation, on its level sets."""
     variables = function.args
     equation = concrete(equation).subs(VALUES)
-    solution = concrete(solution).subs(VALUES)
+    solution = concrete(solution, sign).subs(VALUES)
     constants = sorted(solution.free_symbols - set(variables), key=str)
-    solution = solution.subs({s_: 0.6 + 0.3 * i for i, s_ in enumerate(constants)})
+    solution = solution.subs(
+        {c_: sign * (0.6 + 0.8 * i) for i, c_ in enumerate(constants)}
+    )
     value = s.Dummy("value")
     explicit = solution.lhs == function and not solution.rhs.has(function)
     relation = (solution.lhs - solution.rhs).subs(function, value)

@@ -61,6 +61,28 @@ def test_both_signs_of_a_root():
     assert s.simplify(first.rhs + second.rhs) == 0
 
 
+def test_a_root_of_the_unknown():
+    """The square of (x + F)/2 is a solution only where x + F >= 0."""
+    (solution,) = check(U.diff(x) + U.diff(y) - s.sqrt(U))
+    assert solution.lhs.has(s.sqrt(U)) or solution.rhs.has(s.sqrt(U))
+
+
+@pytest.mark.slow
+def test_powers_with_given_functions():
+    equation = U.diff(x) + (f(x) * y + g(x) * y**k) * U.diff(y)
+    concrete = {f: s.Lambda(x, 1 / x), g: s.Lambda(x, x), k: 3}
+    solution = s.pdsolve(equation)
+    given = [e.subs(concrete).doit() for e in (equation, solution)]
+    assert max(map(abs, residuals(*given, U))) < 1e-8
+
+
+@pytest.mark.slow
+def test_long_work_in_sympys_method_is_given_up():
+    n = s.Symbol("n")
+    check(U.diff(x) + a * U.diff(y) - U - s.sin(b * x))
+    check((U.diff(x) + a * s.cos(k * x) * s.cos(n * y) * U.diff(y)).subs(n, 2))
+
+
 def test_sympys_form_stays():
     F = s.Function("F")
     assert s.pdsolve(2 * U.diff(x) + 3 * U.diff(y)) == s.Eq(U, F(3 * x - 2 * y))
