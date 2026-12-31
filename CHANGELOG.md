@@ -36,6 +36,8 @@ that you already have is affected.
 - Limits and series of roots and logarithms that come to the negative axis from
   below: `sqrt(-x**2 - I*x)` tends to `-oo*I` for `x -> oo`, not `oo*I`, and
   `log(-3 - I*x**2)` starts with `-I*pi`.
+- Limits of differences of waves that come together, `sin(sqrt(x + 1)) -
+  sin(sqrt(x))`, are 0 and not an interval. Limits of `x*(2 + sin(x))` are `oo`.
 - `N` of a complex logarithm, and of `atan2`, claimed all digits of an angle where
   no digit of the argument is known, such as for `atan2(t, t**2)` with a sum `t` too
   small to represent. It claims none now. This is also in 0.1.4 and 0.1.5.

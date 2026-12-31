@@ -557,6 +557,8 @@ pub trait AsymptoticLimitsContextInternal {
     /// Bounding the terms separately gives `AccumBounds(-2, 2)` for
     /// `sin(x) - sin(x + 1/x)`, whose limit is 0.
     fn single_phase_limit(&self, e: &Expr, z: &Expr) -> Result<Option<Expr>>;
+    /// `e` with `c**2` written as `1 - s**2`, multiplied out.
+    fn without_square(&self, e: &Expr, s: &Expr, c: &Expr) -> Result<Expr>;
     /// Whether a term is the floor or ceiling of a number, with another
     /// symbol, that isn't known to be finite or an integer: substitution
     /// would give the number itself.
@@ -720,58 +722,86 @@ impl AsymptoticLimitsContextInternal for crate::Context {
                 waves.push(n);
             }
         }
-        let first = match waves.first() {
-            Some(w) => w.args()[0].clone(),
-            None => return Ok(None),
+        let Some(first) = waves.first() else {
+            return Ok(None);
         };
-        if waves.iter().all(|w| w.args()[0] == first) {
+        // `x*sin(x)**2 + x*cos(x)**2` can cancel; two bounds of one wave are for
+        // the caller.
+        let same = waves.iter().all(|w| w.args()[0] == first.args()[0]);
+        if same && waves.iter().all(|w| w == first) {
             return Ok(None);
         }
-        let mut phase: Option<Expr> = None;
-        let mut map = crate::hash::ExprMap::default();
         let (s, c) = (
             self.new_dummy(Some("s"), &[]),
             self.new_dummy(Some("c"), &[]),
         );
+        // The part of each argument that grows, and the one that fades.
+        let mut parts: Vec<(Expr, Expr, Expr)> = vec![];
         for w in &waves {
-            let Node::Func(f, a) = w.node() else {
-                unreachable!()
-            };
             let (mut grows, mut fades) = (vec![], vec![]);
-            for t in self.make_add_args(&self.expand_r(&a[0])?) {
+            for t in self.make_add_args(&self.expand_r(&w.args()[0])?) {
                 let fading = has(&t, z)
                     && matches!(self.limit_doit_(&self.limit_node(&t, z, &self.oo(), "-")?, false),
                         Ok(l) if l.is_zero());
                 if fading { &mut fades } else { &mut grows }.push(t);
             }
             let p = self.add_r(grows)?;
-            if !has(&p, z) {
-                // Not an oscillation: part of the coefficients.
-                continue;
+            if has(&p, z) {
+                parts.push((w.clone(), p, self.add_r(fades)?));
             }
-            match &phase {
-                Some(q) if *q != p => return Ok(None),
-                _ => phase = Some(p),
-            }
-            let d = self.add_r(fades)?;
-            let (sd, cd) = (
-                self.func_r(Func::Sin, vec![d.clone()])?,
-                self.func_r(Func::Cos, vec![d])?,
-            );
-            let turned = if *f == Func::Sin {
-                self.add_r(vec![
-                    self.mul_r(vec![s.clone(), cd])?,
-                    self.mul_r(vec![c.clone(), sd])?,
-                ])?
-            } else {
-                self.sub_r(
-                    &self.mul_r(vec![c.clone(), cd])?,
-                    &self.mul_r(vec![s.clone(), sd])?,
-                )?
-            };
-            map.insert(w.clone(), turned);
         }
-        let Some(phase) = phase else {
+        // One phase of which the others are multiples, but for a finite limit.
+        let mut phases: Vec<Expr> = vec![];
+        for (_, p, _) in &parts {
+            if !phases.contains(p) {
+                phases.push(p.clone());
+            }
+        }
+        let mut found = None;
+        'phases: for phase in phases.iter().take(4) {
+            let mut map = crate::hash::ExprMap::default();
+            for (w, p, fades) in &parts {
+                let (times, d) = if p == phase {
+                    (1, fades.clone())
+                } else {
+                    let times = match self.cancel_(&self.div_r(p, phase)?)?.as_number() {
+                        Some(Number::Integer(k)) => k.to_i64().unwrap_or(0),
+                        Some(_) => 0,
+                        None => 1,
+                    };
+                    if !(1..=4).contains(&times) {
+                        continue 'phases;
+                    }
+                    // `sqrt(x + 1)` and `sqrt(x)` differ by less and less.
+                    let multiple = self.mul_r(vec![self.int(times), phase.clone()])?;
+                    let d = self.sub_r(&w.args()[0], &multiple)?;
+                    let gap = self.limit_doit_(&self.limit_node(&d, z, &self.oo(), "-")?, false);
+                    if !gap.is_ok_and(|l| facts(&l).real() == Some(true) && !has(&l, z)) {
+                        continue 'phases;
+                    }
+                    (times, d)
+                };
+                let plus = |a: &Expr, b: &Expr, u: &Expr, v: &Expr, sign: i64| {
+                    let second = self.mul_r(vec![self.int(sign), u.clone(), v.clone()])?;
+                    self.add_r(vec![self.mul_r(vec![a.clone(), b.clone()])?, second])
+                };
+                let (mut sin, mut cos) = (s.clone(), c.clone());
+                for _ in 1..times {
+                    (sin, cos) = (plus(&sin, &c, &cos, &s, 1)?, plus(&cos, &c, &sin, &s, -1)?);
+                }
+                let sd = self.func_r(Func::Sin, vec![d.clone()])?;
+                let cd = self.func_r(Func::Cos, vec![d])?;
+                let turned = if is_func(w, Func::Sin) {
+                    plus(&sin, &cd, &cos, &sd, 1)?
+                } else {
+                    plus(&cos, &cd, &sin, &sd, -1)?
+                };
+                map.insert(w.clone(), turned);
+            }
+            found = Some((phase.clone(), map));
+            break;
+        }
+        let Some((phase, map)) = found else {
             return Ok(None);
         };
         if map.len() < 2 || facts(&phase).extended_real() == Some(false) {
@@ -781,7 +811,16 @@ impl AsymptoticLimitsContextInternal for crate::Context {
         if !matches!(&grows, Ok(l) if *l == self.oo() || *l == self.neg_oo()) {
             return Ok(None);
         }
-        let turned = self.expand_r(&self.xreplace_one(e, &map))?;
+        let turned = self.without_square(&self.expand_r(&self.xreplace_one(e, &map))?, &s, &c)?;
+        if !has(&turned, &s) && !has(&turned, &c) {
+            return match self.asymptotic_limit(&turned, z, &self.oo(), "-") {
+                Ok(l) if !is_limit(&l) => Ok(Some(l)),
+                _ => Ok(None),
+            };
+        }
+        if same {
+            return Ok(None);
+        }
         let mut parts = [vec![], vec![], vec![]];
         for t in self.make_add_args(&turned) {
             let (in_s, in_c) = (has(&t, &s), has(&t, &c));
@@ -821,6 +860,26 @@ impl AsymptoticLimitsContextInternal for crate::Context {
             &self.sub_r(&limits[2], &size)?,
             &self.add_r(vec![limits[2].clone(), size])?,
         )?))
+    }
+    fn without_square(&self, e: &Expr, s: &Expr, c: &Expr) -> Result<Expr> {
+        let rest = self.sub_r(&self.one(), &self.pow_r(s, &self.int(2))?)?;
+        let reduced = self.replace_walk(e, false, &mut |n: &Expr| {
+            let Node::Pow([base, power]) = n.node() else {
+                return Ok(None);
+            };
+            match power.as_number() {
+                Some(Number::Integer(k)) if base == c => {
+                    let Some(k) = k.to_i64().filter(|k| (2..=8).contains(k)) else {
+                        return Ok(None);
+                    };
+                    let squares = self.pow_r(&rest, &self.int(k / 2))?;
+                    let single = self.pow_r(c, &self.int(k % 2))?;
+                    self.mul_r(vec![squares, single]).map(Some)
+                }
+                _ => Ok(None),
+            }
+        })?;
+        self.expand_r(&reduced)
     }
     fn recurring_poles(&self, e: &Expr, z: &Expr) -> Result<bool> {
         use crate::calculus::accumbounds::{bounds, is_accum};

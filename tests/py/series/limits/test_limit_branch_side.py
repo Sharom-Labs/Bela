@@ -39,6 +39,16 @@ def test_against_a_value_nearby(f):
         assert abs(complex(s.N(s.limit(f, x, 0))) - near) < 1e-7
 
 
+def test_waves_with_the_same_phase():
+    for f in (
+        s.cos(s.sqrt(x**2 + 1)) - s.cos(x),
+        s.sin(s.log(x + 1)) - s.sin(s.log(x)),
+        s.sin(x) * s.cos(x) - s.sin(2 * x) / 2,
+        x - x * s.sin(x) ** 2 - x * s.cos(x) ** 2,
+    ):
+        assert s.limit(f, x, s.oo) == 0
+
+
 def test_limits_through_fractional_series():
     e = s.exp(s.sqrt(x))
     for f, value in [

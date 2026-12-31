@@ -69,6 +69,11 @@ def test_one_value_for_all_signs(f, at, value):
     assert s.limit(f, x, at) == value
 
 
+def test_waves_that_come_together():
+    assert s.limit(s.sin(s.sqrt(x + 1)) - s.sin(s.sqrt(x)), x, s.oo) == 0
+    assert s.limit(s.cos(x + 1 / x) - s.cos(x), x, s.oo) == 0
+
+
 def test_an_oscillating_factor():
     assert s.limit(x * (2 + s.sin(x)), x, s.oo) == s.oo
     assert s.limit(x * s.sin(x), x, s.oo) == s.AccumBounds(-s.oo, s.oo)
