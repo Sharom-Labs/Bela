@@ -240,7 +240,11 @@ fn cost(program: &Program) -> usize {
                         0
                     }
             }
-            Instruction::Unary(..) | Instruction::Pow(..) => 8,
+            Instruction::Unary(..)
+            | Instruction::Pow(..)
+            | Instruction::Elementary(..)
+            | Instruction::Binary(..)
+            | Instruction::Numeric(_) => 8,
         })
         .sum()
 }

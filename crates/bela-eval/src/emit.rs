@@ -30,12 +30,12 @@ impl Program {
         let mut count = |r: Register| uses[r as usize] = uses[r as usize].saturating_add(1);
         for &op in &self.code {
             match op {
-                Add(a, b) | Mul(a, b) | Pow(a, b) => {
+                Add(a, b) | Mul(a, b) | Pow(a, b) | Binary(_, a, b) => {
                     count(a);
                     count(b);
                 }
-                PowI(a, _) | Unary(_, a) => count(a),
-                Load(_) => (),
+                PowI(a, _) | Unary(_, a) | Elementary(_, a) => count(a),
+                Load(_) | Numeric(_) => (),
             }
         }
         for &out in &self.outputs {
@@ -217,6 +217,11 @@ impl Program {
                     } else {
                         format!("bela_powi(r{a}, {e})")
                     }
+                }
+                Instruction::Elementary(..) | Instruction::Binary(..) | Instruction::Numeric(_) => {
+                    return Err(Error::Unsupported(
+                        "source emission of a program for any expression".into(),
+                    ));
                 }
                 Instruction::Unary(f, a) => {
                     let name = match f {

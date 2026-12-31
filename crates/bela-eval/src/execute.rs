@@ -2,12 +2,13 @@ use std::ops::{Add, Mul};
 
 use bela_core::{Error, Result};
 
-use super::{Complex64, Instruction, Program, Unary};
+use super::{Binary, Complex64, Elementary, Instruction, Program, Unary};
 
 /// Maximum number of points processed by each bytecode dispatch in batch mode.
 pub const TILE_WIDTH: usize = 128;
 
 use super::batch::{Operation, tile_width};
+use super::complex;
 
 mod sealed {
     pub trait Sealed {}
@@ -52,6 +53,15 @@ pub trait Scalar:
     fn ln_1p(self) -> Self;
     #[doc(hidden)]
     fn exp_m1(self) -> Self;
+    #[doc(hidden)]
+    fn elementary(self, f: Elementary) -> Self;
+    #[doc(hidden)]
+    fn binary(self, f: Binary, other: Self) -> Self;
+    #[doc(hidden)]
+    fn to_complex(self) -> Complex64;
+    /// NaN where a number that isn't real has to be real.
+    #[doc(hidden)]
+    fn from_complex(z: Complex64) -> Self;
 }
 
 macro_rules! primitives {
@@ -80,6 +90,20 @@ impl Scalar for f64 {
     fn powi(self, exponent: i32) -> Self {
         f64::powi(self, exponent)
     }
+    #[inline]
+    fn elementary(self, f: Elementary) -> Self {
+        f.real(self)
+    }
+    #[inline]
+    fn binary(self, f: Binary, other: Self) -> Self {
+        f.real(self, other)
+    }
+    fn to_complex(self) -> Complex64 {
+        self.into()
+    }
+    fn from_complex(z: Complex64) -> Self {
+        if z.im == 0.0 { z.re } else { f64::NAN }
+    }
 }
 
 impl Scalar for Complex64 {
@@ -91,22 +115,46 @@ impl Scalar for Complex64 {
     #[inline]
     fn pow(self, exponent: Self) -> Self {
         // powf handles zero imaginary exponents without computing ln(z)*0.
+        let base = complex::unsigned_zeros(self);
         if exponent.im == 0.0 {
-            self.powf(exponent.re)
+            base.powf(exponent.re)
         } else {
-            self.powc(exponent)
+            base.powc(exponent)
         }
     }
     fn ln_1p(self) -> Self {
-        Complex64::new(1.0 + self.re, self.im).ln()
+        Scalar::ln(Complex64::new(1.0 + self.re, self.im))
     }
     fn exp_m1(self) -> Self {
         self.exp() - 1.0
     }
-    primitives!(Complex64; sin, cos, tan, sinh, cosh, tanh, exp, ln);
+    fn ln(self) -> Self {
+        complex::ln(self)
+    }
+    fn tan(self) -> Self {
+        complex::tan(self)
+    }
+    fn tanh(self) -> Self {
+        complex::tanh(self)
+    }
+    primitives!(Complex64; sin, cos, sinh, cosh, exp);
     #[inline]
     fn powi(self, exponent: i32) -> Self {
-        Complex64::powi(&self, exponent)
+        complex::powi(self, exponent)
+    }
+    #[inline]
+    fn elementary(self, f: Elementary) -> Self {
+        f.complex(self)
+    }
+    #[inline]
+    fn binary(self, f: Binary, other: Self) -> Self {
+        f.complex(self, other)
+    }
+    fn to_complex(self) -> Complex64 {
+        self
+    }
+    fn from_complex(z: Complex64) -> Self {
+        z
     }
 }
 
@@ -134,6 +182,8 @@ macro_rules! unary {
 #[derive(Debug, Default)]
 pub struct Scratch<T> {
     registers: Vec<T>,
+    /// The rows of the batch plan, with a value for each lane.
+    rows: Vec<Vec<T>>,
     loaded: Option<(usize, usize, usize)>,
 }
 
@@ -173,6 +223,11 @@ impl Program {
                     }
                     unary!(op, apply)
                 }
+                Instruction::Elementary(f, a) => r[a as usize].elementary(f),
+                Instruction::Binary(f, a, b) => r[a as usize].binary(f, r[b as usize]),
+                Instruction::Numeric(k) => T::from_complex(
+                    self.numeric[k as usize].value(|input| r[input as usize].to_complex()),
+                ),
             };
         }
         for (out, &reg) in out.iter_mut().zip(&self.outputs) {
@@ -203,37 +258,45 @@ impl Program {
         if points == 0 || out.is_empty() {
             return Ok(());
         }
-        let max_width = points.min(tile_width::<T>(self.register_count()));
-        let storage = self
-            .register_count()
-            .checked_mul(max_width)
-            .ok_or(Error::Memory)?;
+        let max_width = points.min(self.transport_tile_width::<T>());
         scratch.loaded = None;
-        let buf = &mut scratch.registers;
-        resize(buf, storage)?;
+        self.resize_rows(scratch, max_width)?;
         for start in (0..points).step_by(max_width) {
             let width = (points - start).min(max_width);
             let end = start + width;
-            for (reg, col) in inputs.iter().enumerate() {
-                let dst = &mut buf[reg * width..(reg + 1) * width];
+            for (j, col) in inputs
+                .iter()
+                .enumerate()
+                .filter(|(j, _)| self.batch.used(*j))
+            {
+                let dst = &mut scratch.rows[j][..width];
                 if let [scalar] = **col {
                     dst.fill(scalar);
                 } else {
                     dst.copy_from_slice(&col[start..end]);
                 }
             }
-            self.execute_tile(width, start, buf, out);
+            self.execute_tile(width, start, &mut scratch.rows, out);
         }
         Ok(())
+    }
+
+    fn resize_rows<T: Scalar>(&self, scratch: &mut Scratch<T>, width: usize) -> Result<()> {
+        let rows = &mut scratch.rows;
+        if rows.len() < self.batch.rows() {
+            rows.resize_with(self.batch.rows(), Vec::new);
+        }
+        let mut all = rows[..self.batch.rows()].iter_mut();
+        all.try_for_each(|row| resize(row, width))
     }
 
     // Transport adapters can load directly into the interpreter register
     // tile without allocating or copying a separate input array.
     pub fn transport_tile_width<T: Scalar>(&self) -> usize {
-        tile_width::<T>(self.register_count())
+        tile_width::<T>(self.batch.rows())
     }
 
-    /// Prepare the register tile, reading input column `j` via `read`.
+    /// Prepare a tile, reading input column `j` via `read` if it is used.
     pub fn load_tile<T: Scalar>(
         &self,
         width: usize,
@@ -243,15 +306,10 @@ impl Program {
         if width > self.transport_tile_width::<T>() {
             return Err(Error::InvalidArgument("oversized evaluator tile".into()));
         }
-        resize(
-            &mut scratch.registers,
-            self.register_count()
-                .checked_mul(width)
-                .ok_or(Error::Memory)?,
-        )?;
-        scratch.loaded = Some((width, self.inputs, self.register_count()));
-        for j in 0..self.inputs {
-            read(j, &mut scratch.registers[j * width..(j + 1) * width]);
+        self.resize_rows(scratch, width)?;
+        scratch.loaded = Some((width, self.inputs, self.batch.rows()));
+        for j in (0..self.inputs).filter(|&j| self.batch.used(j)) {
+            read(j, &mut scratch.rows[j][..width]);
         }
         Ok(())
     }
@@ -263,18 +321,18 @@ impl Program {
         out: &mut [&mut [T]],
     ) -> Result<()> {
         self.check_layout::<T>(self.inputs, out.len())?;
-        let Some((width, inputs, registers)) = scratch.loaded.take() else {
+        let Some((width, inputs, rows)) = scratch.loaded.take() else {
             return Err(Error::InvalidArgument("no prepared evaluator tile".into()));
         };
         if inputs != self.inputs
-            || registers != self.register_count()
+            || rows != self.batch.rows()
             || out.iter().any(|col| col.len() != width)
         {
             return Err(Error::InvalidArgument(
                 "prepared evaluator tile shape mismatch".into(),
             ));
         }
-        self.execute_tile(width, 0, &mut scratch.registers, out);
+        self.execute_tile(width, 0, &mut scratch.rows, out);
         Ok(())
     }
 
@@ -282,27 +340,27 @@ impl Program {
         &self,
         width: usize,
         offset: usize,
-        buf: &mut [T],
+        rows: &mut [Vec<T>],
         out: &mut [&mut [T]],
     ) {
         for &(dest, op, direct) in self.batch.ops() {
-            let (src, dsts) = buf.split_at_mut(dest * width);
-            let reg = |r: u32| &src[r as usize * width..(r as usize + 1) * width];
+            // A result has another row than the operands, so its row can be
+            // taken out while they are read.
             if let Operation::AddSinCos { a, b, sin, cos } = op {
-                let (first, second) = (sin.min(cos) as usize, sin.max(cos) as usize);
-                let (sum, tail) = dsts.split_at_mut((first - dest) * width);
-                let (lo, hi) = tail.split_at_mut((second - first) * width);
-                let (s, c) = if sin < cos { (lo, hi) } else { (hi, lo) };
-                for ((((sum, s), c), &a), &b) in sum[..width]
-                    .iter_mut()
-                    .zip(&mut s[..width])
-                    .zip(&mut c[..width])
-                    .zip(reg(a))
-                    .zip(reg(b))
-                {
-                    *sum = a + b;
-                    (*s, *c) = sum.sin_cos();
+                let [mut sum, mut s, mut c] =
+                    [dest, sin as usize, cos as usize].map(|r| std::mem::take(&mut rows[r]));
+                binary(
+                    &mut sum[..width],
+                    &rows[a as usize],
+                    &rows[b as usize],
+                    |a, b| a + b,
+                );
+                for ((s, c), &x) in s.iter_mut().zip(&mut c).zip(&sum[..width]) {
+                    (*s, *c) = x.sin_cos();
                 }
+                rows[dest] = sum;
+                rows[sin as usize] = s;
+                rows[cos as usize] = c;
                 continue;
             }
             if let Operation::SinCos {
@@ -311,21 +369,28 @@ impl Program {
                 sin_first,
             } = op
             {
-                let (first, tail) = dsts.split_at_mut((other as usize - dest) * width);
-                let (first, second) = (&mut first[..width], &mut tail[..width]);
+                let mut first = std::mem::take(&mut rows[dest]);
+                let mut second = std::mem::take(&mut rows[other as usize]);
                 let (sin, cos) = if sin_first {
-                    (first, second)
+                    (&mut first, &mut second)
                 } else {
-                    (second, first)
+                    (&mut second, &mut first)
                 };
-                for ((s, c), &x) in sin.iter_mut().zip(cos).zip(reg(source)) {
+                for ((s, c), &x) in sin.iter_mut().zip(cos).zip(&rows[source as usize][..width]) {
                     (*s, *c) = x.sin_cos();
                 }
+                rows[dest] = first;
+                rows[other as usize] = second;
                 continue;
             }
+            let mut row = match direct {
+                Some(_) => Vec::new(),
+                None => std::mem::take(&mut rows[dest]),
+            };
+            let reg = |r: u32| &rows[r as usize][..width];
             let dst = match direct {
                 Some(column) => &mut out[column][offset..offset + width],
-                None => &mut dsts[..width],
+                None => &mut row[..width],
             };
             match op {
                 Operation::Square(a) => map(dst, reg(a), |a| a * a),
@@ -354,12 +419,23 @@ impl Program {
                     }
                     unary!(op, apply);
                 }
+                Operation::Elementary(f, a) => map(dst, reg(a), |a| a.elementary(f)),
+                Operation::Binary(f, a, b) => binary(dst, reg(a), reg(b), |a, b| a.binary(f, b)),
+                Operation::Numeric(k) => {
+                    for (lane, out) in dst.iter_mut().enumerate() {
+                        *out = T::from_complex(
+                            self.numeric[k as usize].value(|input| reg(input)[lane].to_complex()),
+                        );
+                    }
+                }
                 Operation::SinCos { .. } | Operation::AddSinCos { .. } => unreachable!(),
             }
+            if direct.is_none() {
+                rows[dest] = row;
+            }
         }
-        for &(column, reg) in self.batch.copies() {
-            let src = reg * width;
-            out[column][offset..offset + width].copy_from_slice(&buf[src..src + width]);
+        for &(column, row) in self.batch.copies() {
+            out[column][offset..offset + width].copy_from_slice(&rows[row][..width]);
         }
     }
 

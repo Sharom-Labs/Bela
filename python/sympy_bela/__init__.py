@@ -11,10 +11,12 @@ from sympy_bela import core
 from sympy_bela import _deferred
 from sympy_bela._files import from_bytes as from_bytes
 from sympy_bela._files import to_bytes as to_bytes
+from sympy_bela._numeric import LambdifyFallbackWarning as LambdifyFallbackWarning
 from sympy_bela._sympy_alias import install_as_sympy as install_as_sympy
 from sympy_bela._sympy_bela import __version__ as __version__
 
 __all__ = [
+    "LambdifyFallbackWarning",
     "diff_many",
     "dsolve_many",
     "expand_many",

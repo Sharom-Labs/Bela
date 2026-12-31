@@ -102,6 +102,9 @@ J = F.jacobian([x, y, z], bela={"minimize": "operations"})
 replacements, (reduced,) = cse(J)
 ```
 
+`lambdify(args, expr, modules="bela")` makes a function that runs on Bela's own
+evaluator. See [Fast numeric functions](user/numeric-functions.md).
+
 `sympy.integrals.transforms` also has the unilateral z-transform, which SymPy
 lacks. `z_transform(f, n, z)` returns `(F, R, cond)` for the sum of
 `f(n)*z**(-n)` over `n >= 0`, which converges for `abs(z) > R`, and

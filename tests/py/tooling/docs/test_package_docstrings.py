@@ -7,7 +7,8 @@ import pytest
 import sympy_bela
 
 FUNCTIONS = [n for n in sympy_bela.__all__ if n != "sympy"]
-PLAIN = {"install_as_sympy", "set_num_threads"}  # they change the process
+# These change the process, or are no function.
+PLAIN = {"install_as_sympy", "set_num_threads", "LambdifyFallbackWarning"}
 
 
 @pytest.mark.parametrize("name", FUNCTIONS)

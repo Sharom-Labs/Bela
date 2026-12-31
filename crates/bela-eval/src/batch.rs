@@ -1,5 +1,5 @@
 //! Private column interpreter plan. The public IR and scalar tape are unchanged.
-use super::{Instruction, Program, Register, Unary, execute::Scalar};
+use super::{Binary, Elementary, Instruction, Program, Register, Unary, execute::Scalar};
 
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum Operation {
@@ -9,6 +9,9 @@ pub(crate) enum Operation {
     Pow(Register, Register),
     PowI(Register, i32),
     Unary(Unary, Register),
+    Elementary(Elementary, Register),
+    Binary(Binary, Register, Register),
+    Numeric(u32),
     /// `(a*b) + c` or `c + (a*b)`, *not* an FMA.
     ProductSum {
         a: Register,
@@ -31,10 +34,43 @@ pub(crate) enum Operation {
     },
 }
 
+impl Operation {
+    /// The registers it reads.
+    fn operands(&mut self) -> [Option<&mut Register>; 3] {
+        match self {
+            Self::Load(_) | Self::Numeric(_) => [None, None, None],
+            Self::PowI(a, _) | Self::Unary(_, a) | Self::Elementary(_, a) | Self::Square(a) => {
+                [Some(a), None, None]
+            }
+            Self::Add(a, b)
+            | Self::Mul(a, b)
+            | Self::Pow(a, b)
+            | Self::Binary(_, a, b)
+            | Self::AddSinCos { a, b, .. } => [Some(a), Some(b), None],
+            Self::ProductSum { a, b, c, .. } => [Some(a), Some(b), Some(c)],
+            Self::SinCos { source, .. } => [Some(source), None, None],
+        }
+    }
+
+    /// The registers it writes besides its own.
+    fn more_results(&mut self) -> [Option<&mut Register>; 2] {
+        match self {
+            Self::AddSinCos { sin, cos, .. } => [Some(sin), Some(cos)],
+            Self::SinCos { other, .. } => [Some(other), None],
+            _ => [None, None],
+        }
+    }
+}
+
+/// The operations by rows: the inputs have the first ones, and a row is used
+/// again when its value isn't needed any more.
 #[derive(Debug, Default)]
 pub(crate) struct BatchPlan {
     ops: Vec<(usize, Operation, Option<usize>)>,
     copies: Vec<(usize, usize)>,
+    rows: usize,
+    /// The inputs that anything reads.
+    used: Vec<bool>,
 }
 
 impl BatchPlan {
@@ -48,12 +84,13 @@ impl BatchPlan {
                 *n = n.saturating_add(1);
             };
             match *instr {
-                Instruction::Load(_) => {}
-                Add(a, b) | Mul(a, b) | Instruction::Pow(a, b) => {
+                // The inputs of a `Numeric` always stay.
+                Instruction::Load(_) | Instruction::Numeric(_) => {}
+                Add(a, b) | Mul(a, b) | Instruction::Pow(a, b) | Instruction::Binary(_, a, b) => {
                     count(a);
                     count(b);
                 }
-                PowI(a, _) | U(_, a) => count(a),
+                PowI(a, _) | U(_, a) | Instruction::Elementary(_, a) => count(a),
             }
         }
         // Terminal, uniquely returned registers can write directly to their
@@ -77,6 +114,9 @@ impl BatchPlan {
                     U(op, a) => Operation::Unary(op, a),
                     Instruction::Load(k) => Operation::Load(k),
                     Instruction::Pow(a, b) => Operation::Pow(a, b),
+                    Instruction::Elementary(f, a) => Operation::Elementary(f, a),
+                    Instruction::Binary(f, a, b) => Operation::Binary(f, a, b),
+                    Instruction::Numeric(k) => Operation::Numeric(k),
                 })
             })
             .collect();
@@ -149,25 +189,96 @@ impl BatchPlan {
                 *slot = Some((i, sin));
             }
         }
-        Self {
-            ops: ops
-                .into_iter()
-                .enumerate()
-                .filter_map(|(i, op)| {
-                    let dst = program.inputs + i;
-                    Some((dst, op?, direct[dst]))
-                })
-                .collect(),
-            copies: program
-                .outputs
-                .iter()
-                .enumerate()
-                .filter_map(|(column, &r)| {
-                    let r = r as usize;
-                    direct[r].is_none().then_some((column, r))
-                })
-                .collect(),
+        let ops = ops.into_iter().enumerate().filter_map(|(i, op)| {
+            let dst = program.inputs + i;
+            Some((dst, op?, direct[dst]))
+        });
+        let copies = program
+            .outputs
+            .iter()
+            .enumerate()
+            .filter_map(|(column, &r)| {
+                let r = r as usize;
+                direct[r].is_none().then_some((column, r))
+            });
+        let mut plan = Self {
+            ops: ops.collect(),
+            copies: copies.collect(),
+            rows: 0,
+            used: vec![false; program.inputs],
+        };
+        plan.assign_rows(program);
+        plan
+    }
+
+    /// Replace the registers by rows.
+    fn assign_rows(&mut self, program: &Program) {
+        let mut last = vec![0; program.register_count()];
+        for (i, (_, op, _)) in self.ops.iter_mut().enumerate() {
+            for r in op.operands().into_iter().flatten() {
+                last[*r as usize] = i;
+                if let Some(used) = self.used.get_mut(*r as usize) {
+                    *used = true;
+                }
+            }
+            if let Operation::Numeric(k) = op {
+                for r in program.numeric[*k as usize].registers() {
+                    self.used[r as usize] = true;
+                }
+            }
         }
+        for &(_, r) in &self.copies {
+            last[r] = usize::MAX;
+            if let Some(used) = self.used.get_mut(r) {
+                *used = true;
+            }
+        }
+        let mut row: Vec<Option<usize>> = vec![None; program.register_count()];
+        for (r, row) in row[..program.inputs].iter_mut().enumerate() {
+            *row = Some(r);
+        }
+        self.rows = program.inputs;
+        let mut free: Vec<usize> = Vec::new();
+        for (i, (dst, op, direct)) in self.ops.iter_mut().enumerate() {
+            let mut done: Vec<usize> = Vec::new();
+            for r in op.operands().into_iter().flatten() {
+                let register = *r as usize;
+                *r = row[register].expect("computed before") as Register;
+                if last[register] <= i && register >= program.inputs {
+                    done.push(register);
+                }
+            }
+            let mut result = |register: usize| {
+                let next = free.pop().unwrap_or_else(|| {
+                    self.rows += 1;
+                    self.rows - 1
+                });
+                row[register] = Some(next);
+                if last[register] <= i {
+                    done.push(register);
+                }
+                next
+            };
+            if direct.is_none() {
+                *dst = result(*dst);
+            }
+            for r in op.more_results().into_iter().flatten() {
+                *r = result(*r as usize) as Register;
+            }
+            // Only now: a result never has the row of an operand.
+            free.extend(done.into_iter().filter_map(|r| row[r].take()));
+        }
+        for (_, r) in &mut self.copies {
+            *r = row[*r].expect("computed before");
+        }
+    }
+
+    pub(crate) fn rows(&self) -> usize {
+        self.rows
+    }
+
+    pub(crate) fn used(&self, input: usize) -> bool {
+        self.used[input]
     }
 
     pub(crate) fn ops(&self) -> &[(usize, Operation, Option<usize>)] {
@@ -181,9 +292,9 @@ impl BatchPlan {
 
 /// Budget all columns together; use wider tiles for tiny tapes so setup and
 /// dispatch are amortized, but don't scale the working set with batch length.
-pub(crate) fn tile_width<T: Scalar>(registers: usize) -> usize {
+pub(crate) fn tile_width<T: Scalar>(rows: usize) -> usize {
     const BUDGET: usize = 128 * 1024;
-    let lane_bytes = registers.max(1).saturating_mul(std::mem::size_of::<T>());
+    let lane_bytes = rows.max(1).saturating_mul(std::mem::size_of::<T>());
     (BUDGET / lane_bytes / 8 * 8).clamp(8, super::TILE_WIDTH)
 }
 
@@ -209,10 +320,10 @@ mod tests {
         let p = Program::compile(&[x, y, z], &outputs).unwrap();
         let ops = p.batch.ops();
         assert_eq!(ops.len() + 3, p.instructions().len());
-        assert!(ops.iter().any(|(_, op, _)| matches!(
-            op,
-            Operation::AddSinCos { sin, cos, .. } if cos < sin
-        )));
+        assert!(
+            ops.iter()
+                .any(|(_, op, _)| matches!(op, Operation::AddSinCos { .. }))
+        );
         assert!(
             ops.iter()
                 .any(|(_, op, _)| matches!(op, Operation::ProductSum { a, b, .. } if a == b))
@@ -259,6 +370,33 @@ mod tests {
                 } else {
                     assert_eq!(got.to_bits(), v.to_bits());
                 }
+            }
+        }
+    }
+
+    #[test]
+    fn rows_are_used_again() {
+        let c = Context::new();
+        let (x, y) = (c.symbol("x"), c.symbol("y"));
+        let mut chain = vec![&x + &y];
+        for _ in 1..300 {
+            let e = chain.last().unwrap();
+            chain.push((e.sin() + e.cos().powi(2)) * &x);
+        }
+        let outputs = [chain[299].clone(), chain[7].clone(), x.clone()];
+        let p = Program::compile(&[x, y], &outputs).unwrap();
+        assert!(p.register_count() > 1000 && p.batch.rows() < 12);
+        let points = [[0.25, 1.5, -0.75], [2.0, -0.5, 0.125]];
+        let mut result = [[0.0; 3]; 3];
+        let [a, b, c] = &mut result;
+        let columns = points.each_ref().map(|p| p.as_slice());
+        let mut scratch = Scratch::default();
+        p.evaluate_batch_into(3, &columns, &mut [a, b, c], &mut scratch)
+            .unwrap();
+        for i in 0..3 {
+            let single = p.evaluate(&[points[0][i], points[1][i]]).unwrap();
+            for (column, value) in result.iter().zip(single) {
+                assert!((column[i] - value).abs() <= 1e-9 * value.abs(), "{i}");
             }
         }
     }

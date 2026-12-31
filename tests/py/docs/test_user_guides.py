@@ -15,6 +15,7 @@ PAGES = [
     GUIDES / "agents.md",
     ROOT / "python/README.md",
     ROOT / "docs/user/independent-calls.md",
+    ROOT / "docs/user/numeric-functions.md",
 ]
 
 
