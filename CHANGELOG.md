@@ -20,6 +20,8 @@ that you already have is affected.
 - `dsolve` puts solutions with `LambertW`, and several with roots or logarithms,
   into the equation, and leaves out those that are false. It gave four with
   `LambertW` where only one is right.
+- `dsolve` called both constants of a solution with a `Piecewise` `C1`, as in those of
+  `y'' = c*(y'**2 + 1)**(3/2)`, and lost solutions by that.
 
 ### New
 

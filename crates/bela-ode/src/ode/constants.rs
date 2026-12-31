@@ -275,18 +275,27 @@ pub fn constant_renumber_stream<E: From<crate::Error>>(
         .into_iter()
         .filter(|f| !variables.contains(f))
         .collect();
+    // The walk leaves a `Piecewise` alone. A constant that is only in one keeps
+    // its name, so no other may get it.
+    let mut taken = variables.clone();
+    taken.extend(
+        atoms_where(&r, |e| is_func(e, Func::Piecewise))
+            .iter()
+            .flat_map(|e| free(c, e))
+            .filter(|s| constantsymbols.contains(s) && !found.contains(s)),
+    );
     let news: Vec<Expr> = match next.as_mut() {
         Some(next) => {
             let mut news = vec![];
             while news.len() < found.len() {
                 let Some(value) = next()? else { break };
-                if !variables.contains(&value) {
+                if !taken.contains(&value) {
                     news.push(value);
                 }
             }
             news
         }
-        None => super::problem::numbered_symbols(c, "C", 1, variables, found.len()),
+        None => super::problem::numbered_symbols(c, "C", 1, &taken, found.len()),
     };
     let pairs: Vec<(Expr, Expr)> = found.into_iter().zip(news).collect();
     subs_simultaneous(c, &r, &pairs).map_err(Into::into)

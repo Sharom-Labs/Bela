@@ -122,3 +122,12 @@ def test_singular_points_that_are_not_those_of_a_hypergeometric_function(terms):
     hints = classify_ode(equation, f(x))
     assert "2nd_power_series_regular" in hints
     assert "2nd_hypergeometric" not in hints
+
+
+@pytest.mark.parametrize("hint", ["default", "nth_order_reducible"])
+def test_both_constants_of_a_solution_with_a_piecewise(hint):
+    c = Symbol("c")
+    equation = f(x).diff(x, 2) - c * (df**2 + 1) ** Rational(3, 2)
+    found = dsolve(equation, f(x), hint=hint)
+    for solution in found if isinstance(found, list) else [found]:
+        assert solution.free_symbols == {x, c, Symbol("C1"), Symbol("C2")}
