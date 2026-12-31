@@ -182,3 +182,11 @@ def test_no_internal_error(equation, value):
         return
     for solution in found if isinstance(found, list) else [found]:
         assert solution.has(f)
+
+
+def test_solutions_with_decimals_can_be_sorted():
+    """The order of an exact number and an equal decimal was not total."""
+    a = symbols("a")
+    found = dsolve(f(x).diff(x, 2) - 2 * a * x * (df**2 + 1) ** 1.5, f(x))
+    for solution in found if isinstance(found, list) else [found]:
+        assert solution.has(f(x))
