@@ -16,8 +16,8 @@ use crate::rule_based::verify::{
 use crate::traverse::post_order;
 use crate::{has, is_integral};
 
-/// The least work for the value with Floats throughout, next to four times that
-/// of the exact value.
+/// The least work for the answer with Floats throughout, next to a small multiple
+/// of that of the exact one.
 const FLOATS: u64 = 500_000;
 
 /// The work to find the content of an integral that stays as it is.
@@ -176,9 +176,9 @@ pub(super) fn antiderivative(
     }
     let _ = crate::build::take_pending_error();
     // Rounded coefficients don't cancel, so polynomials over them grow where the
-    // exact ones stay small. What took little work exactly, in vain, isn't worth
-    // much more with Floats.
-    let limit = used.map_or(crate::rule_based::OTHERS, |used| FLOATS.max(4 * used));
+    // exact ones stay small. What was in vain exactly, or took too long, isn't
+    // worth much more with Floats.
+    let limit = FLOATS.max(2 * used.unwrap_or(WORK));
     let found = usable_within(limit, f)?.map(|a| plain_conditions(c, &a));
     // Not the integral itself with rounded coefficients, unless it is known to
     // have no elementary answer.
