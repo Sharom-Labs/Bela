@@ -385,6 +385,18 @@ impl AsymptoticLimitsContext for crate::Context {
         bela_core::interrupt::check()?;
         let inner = super::is_nested();
         let a = l.args();
+        if !inner && let Some(e) = super::hidden_zeros::centered(self, &a[0], &a[1], &a[2])? {
+            let dir = match a[3].node() {
+                Node::Symbol(s) => s.name(),
+                _ => "+",
+            };
+            let value = self.asymptotic_limit(&e, &a[1], &self.zero(), dir)?;
+            let open = |n: &Expr| is_limit(n);
+            if !crate::traverse::any_post_order(std::slice::from_ref(&value), open) {
+                return Ok(value);
+            }
+            return Ok(l.clone());
+        }
         self.limit_doit_known(l, deep)
             .or_else(|error| parameter_signs::by_cases(self, l, deep, inner, error))
     }

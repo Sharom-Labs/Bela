@@ -289,6 +289,10 @@ impl AsymptoticNseriesContext for crate::Context {
                 Err(err) => Err(err),
             };
         }
+        if let Some(near) = super::hidden_zeros::centered(self, e, &x, x0)? {
+            let s = self.asymptotic_series(&near, Some(&x), &self.zero(), n, "+", logx, &cdir)?;
+            return self.subs_map(&s, &[(x.clone(), self.sub_r(&x, x0)?)]);
+        }
         if truthy(x0) || !cdir.is_one() {
             let to = self.add_r(vec![x0.clone(), self.mul_r(vec![cdir.clone(), x.clone()])?])?;
             let s = if let Node::Compound(Compound::Derivative, a) = e.node()

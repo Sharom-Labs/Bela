@@ -21,6 +21,7 @@ mod branch_side;
 mod cache;
 pub mod elementary;
 pub mod gruntz;
+mod hidden_zeros;
 pub mod install;
 pub mod inverse_recip;
 pub mod leading;

@@ -77,3 +77,13 @@ def test_waves_that_come_together():
 def test_an_oscillating_factor():
     assert s.limit(x * (2 + s.sin(x)), x, s.oo) == s.oo
     assert s.limit(x * s.sin(x), x, s.oo) == s.AccumBounds(-s.oo, s.oo)
+
+
+def test_a_zero_that_is_not_written_as_one():
+    w = s.exp(2 * s.I * s.pi / 3)
+    quotient = s.limit((x - w) / (x**2 + x + 1), x, w)
+    assert abs(s.N(quotient - 1 / (2 * w + 1))) < 1e-14
+    r = 1 + s.sqrt(2)
+    assert s.limit((x - s.sqrt(3 + 2 * s.sqrt(2))) / (x - r), x, r) == 1
+    slope = s.limit((x**2 - 2 * x * s.cos(1) + 1) / (x - s.exp(s.I)), x, s.exp(s.I))
+    assert abs(s.N(slope - 2 * s.I * s.sin(1))) < 1e-14
