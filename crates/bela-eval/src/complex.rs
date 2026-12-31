@@ -56,6 +56,18 @@ pub(crate) fn ln(z: Complex64) -> Complex64 {
     complex(re, z.arg())
 }
 
+/// The angle of `x + i*y`, as a function of complex numbers.
+pub(crate) fn atan2(y: Complex64, x: Complex64) -> Complex64 {
+    let size = y.norm().max(x.norm());
+    if size == 0.0 || !size.is_finite() {
+        return f64::NAN.into();
+    }
+    let (y, x) = (y / size, x / size);
+    let z = Complex64::new(x.re - y.im, x.im + y.re);
+    let w = ln(z / sqrt(x * x + y * y));
+    Complex64::new(w.im, -w.re)
+}
+
 pub(crate) fn asin(z: Complex64) -> Complex64 {
     let z = unsigned_zeros(z);
     // Below the cut past 1, and above the one past -1.

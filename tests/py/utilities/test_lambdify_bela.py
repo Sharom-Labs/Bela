@@ -113,6 +113,62 @@ def test_values_on_branch_cuts_are_those_of_evalf(f, points):
             assert g(value) == pytest.approx(wanted, abs=1e-14)
 
 
+@pytest.mark.parametrize(
+    "e",
+    [
+        s.Abs(s.acos(3)) * x, s.cbrt(-1) * x, s.asin(2) * x, s.log(-2) + x, x**s.acos(3), s.im(s.acosh(-2)) * x,
+        s.erf(s.acos(3) * x), s.erf(s.sqrt(1 - s.pi)) * x, s.Piecewise((x, s.Eq(s.im(s.acos(3)), 0)), (2 * x, True)),
+    ],
+    ids=str,
+)  # fmt: skip
+def test_a_constant_that_is_not_real(e):
+    f = by_bela(x, e)
+    wanted = [complex(s.N(e.subs(x, s.Integer(k)))) for k in (1, 2)]
+    assert [complex(f(1.0)), complex(f(2.0))] == pytest.approx(wanted, abs=1e-14)
+    assert f(np.array([1.0, 2.0])) == pytest.approx(np.array(wanted), abs=1e-14)
+
+
+def test_a_real_function_of_a_number_that_is_not_real():
+    # Real arithmetic has no value for it, but some of these have other forms.
+    parts = [s.re, s.im, s.arg, s.conjugate, s.sign, s.Abs]
+    for part, (inner, at) in itertools.product(parts, [(s.asec, 0.4), (s.sqrt, -2.0), (s.log, -1.0), (s.loggamma, -0.5)]):
+        found = complex(by_bela(x, part(inner(x)))(at))
+        right = complex(s.N(part(inner(s.Rational(str(at))))))
+        assert cmath.isnan(found) or found == pytest.approx(right, abs=1e-14), (part, inner)
+    for condition, right in [(s.sqrt(x) > 1, None), (s.Eq(s.im(s.log(x)), 0), 2), (s.Eq(s.im(s.asec(x / 9)), 0), 2)]:
+        f = by_bela(x, s.Piecewise((1, condition), (2, True)))
+        for found in (f(-3.0), f(np.array([-3.0]))[0]):
+            assert np.isnan(found) or found == right, condition
+    assert by_bela(x, s.Piecewise((1, x > 1), (2, True)))(math.nan) == 2
+
+
+@settings(max_examples=150, deadline=None)
+@given(
+    e=expressions,
+    part=st.sampled_from([s.re, s.im, s.arg, s.conjugate, s.sign, s.Abs]),
+    f=st.sampled_from([s.asec, s.log, s.sqrt, s.acosh, s.asin, s.atanh]),
+    a=st.sampled_from([-2.5, -0.75, 0.375, 1.25]),
+)
+def test_real_numbers_give_the_right_value_or_none(e, part, f, a):
+    e = part(f(e.subs(y, s.Rational(1, 3))))
+    assume(not e.has(s.zoo, s.nan))
+    wanted = s.N(e.subs(x, s.Rational(a)), 15)
+    assume(wanted.is_number and wanted.is_finite)
+    g = by_bela(x, e)
+    found, moved = complex(g(a)), complex(g(a * (1 + 1e-13)))
+    if not cmath.isnan(found):
+        assume(abs(moved - found) < 1e-9 * max(1, abs(found)))
+        assert close(complex(wanted), found, 1e-8), e
+
+
+def test_atan2_of_complex_numbers():
+    f = by_bela((y, x), s.atan2(y, x))
+    for a, b in [(1 + 1j, 2), (2, 1 - 3j), (1 + 0.5j, -3 + 1j), (-1j, -2), (2j, 1), (1e200 + 1e200j, -3e200)]:
+        exact = [s.Rational(v.real) + s.I * s.Rational(v.imag) for v in map(complex, (a, b))]
+        assert f(complex(a), complex(b)) == pytest.approx(complex(s.N(s.atan2(*exact))), rel=1e-14)
+    assert f(complex(1), complex(-2)) == pytest.approx(math.atan2(1, -2))
+
+
 PARTS = [0.0, 1e-9, -1e-12, 0.5, -1.0, 1 + 1e-9, 30.0, -400.0, 1e10, -1e200]
 
 

@@ -17,7 +17,7 @@ const DIGITS: i64 = 15;
 pub(crate) struct Numeric {
     expr: Expr,
     inputs: Vec<(Expr, Register)>,
-    /// Whether `I` occurs in it.
+    /// Whether a constant in it isn't real.
     pub(crate) complex: bool,
 }
 
@@ -49,6 +49,7 @@ impl Numeric {
                 _ => return Err(crate::lower::unsupported(&e)),
             }
         }
+        complex = complex || !real_constants(expr);
         inputs.sort_by_key(|(_, r)| *r);
         let numeric = Self {
             expr: expr.clone(),
@@ -101,6 +102,18 @@ impl Numeric {
         };
         machine_number(&result.ok()?)
     }
+}
+
+/// Whether the largest parts of `e` without symbols are real, as far as their
+/// values are known.
+fn real_constants(e: &Expr) -> bool {
+    if e.args().is_empty() || bela_core::assume::facts(e).extended_real() == Some(true) {
+        return true;
+    }
+    if matches!(e.node(), Node::Compound(..)) || !e.context().free_symbols(e).is_empty() {
+        return e.args().iter().all(real_constants);
+    }
+    !constant(e).is_ok_and(|z| z.im != 0.0)
 }
 
 fn number(z: Complex64, like: &Expr) -> Expr {

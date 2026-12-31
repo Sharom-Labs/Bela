@@ -151,7 +151,7 @@ pub(crate) struct Compiler {
     reorder: bool,
     /// Take functions without an instruction of their own too.
     any: bool,
-    program: Program,
+    pub(crate) program: Program,
     anchor: Option<Expr>,
     pub(crate) regs: ExprMap<Register>,
     inputs: ExprMap<Register>,
@@ -186,6 +186,7 @@ impl Compiler {
     }
 
     fn finish(mut self) -> Program {
+        self.program.requires_complex |= self.program.has_complex_constant();
         self.program.batch = super::batch::BatchPlan::build(&self.program);
         self.program
     }

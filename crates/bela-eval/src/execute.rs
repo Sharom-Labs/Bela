@@ -232,35 +232,41 @@ impl Program {
         resize(r, self.register_count())?;
         r[..self.inputs].copy_from_slice(inputs);
         for (i, op) in self.code.iter().enumerate() {
-            r[self.inputs + i] = match *op {
-                Instruction::Load(k) => T::literal(self.machine_literals[k as usize]),
-                Instruction::Add(a, b) => r[a as usize] + r[b as usize],
-                Instruction::Mul(a, b) => r[a as usize] * r[b as usize],
-                Instruction::Pow(a, b) => r[a as usize].pow(r[b as usize]),
-                Instruction::PowI(a, e) => r[a as usize].powi(e),
-                Instruction::Unary(op, a) => {
-                    macro_rules! apply {
-                        ($f:ident) => {
-                            r[a as usize].$f()
-                        };
-                    }
-                    unary!(op, apply)
-                }
-                Instruction::Elementary(f, a) => r[a as usize].elementary(f),
-                Instruction::Binary(f, a, b) => r[a as usize].binary(f, r[b as usize]),
-                Instruction::Select(k) => {
-                    let [c, a, b] = self.choices[k as usize];
-                    r[c as usize].select(r[a as usize], r[b as usize])
-                }
-                Instruction::Numeric(k) => T::from_complex(
-                    self.numeric[k as usize].value(|input| r[input as usize].to_complex()),
-                ),
-            };
+            r[self.inputs + i] = self.apply(*op, r);
         }
         for (out, &reg) in out.iter_mut().zip(&self.outputs) {
             *out = r[reg as usize];
         }
         Ok(())
+    }
+
+    /// The value of an instruction, with the registers `r` before it.
+    #[inline(always)]
+    pub(crate) fn apply<T: Scalar>(&self, op: Instruction, r: &[T]) -> T {
+        match op {
+            Instruction::Load(k) => T::literal(self.machine_literals[k as usize]),
+            Instruction::Add(a, b) => r[a as usize] + r[b as usize],
+            Instruction::Mul(a, b) => r[a as usize] * r[b as usize],
+            Instruction::Pow(a, b) => r[a as usize].pow(r[b as usize]),
+            Instruction::PowI(a, e) => r[a as usize].powi(e),
+            Instruction::Unary(op, a) => {
+                macro_rules! apply {
+                    ($f:ident) => {
+                        r[a as usize].$f()
+                    };
+                }
+                unary!(op, apply)
+            }
+            Instruction::Elementary(f, a) => r[a as usize].elementary(f),
+            Instruction::Binary(f, a, b) => r[a as usize].binary(f, r[b as usize]),
+            Instruction::Select(k) => {
+                let [c, a, b] = self.choices[k as usize];
+                r[c as usize].select(r[a as usize], r[b as usize])
+            }
+            Instruction::Numeric(k) => T::from_complex(
+                self.numeric[k as usize].value(|input| r[input as usize].to_complex()),
+            ),
+        }
     }
 
     /// Evaluate independent points in columns. `inputs[j][p]` is input `j`
