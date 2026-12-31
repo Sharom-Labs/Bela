@@ -241,9 +241,17 @@ pub(super) fn compare_in<S: Steps>(a: &Expr, b: &Expr, steps: &mut S) -> Orderin
         // Subs compares its variable-independent hashable content, not
         // the public (expression, variables, points) argument tuple.
         (Node::Compound(crate::Compound::Subs, x), Node::Compound(crate::Compound::Subs, y)) => {
-            let x = a.context().subs_eq_key(x);
-            let y = b.context().subs_eq_key(y);
-            let (x, y) = (x.args(), y.args());
+            let named = a.context().subs_order_key(x);
+            let other = b.context().subs_order_key(y);
+            if named == other {
+                // Names that agree by chance: the points decide.
+                let last = |c: &crate::Context, s: &[Expr]| c.subs_eq_key(s).args().last().cloned();
+                return match (last(&a.context(), x), last(&b.context(), y)) {
+                    (Some(p), Some(q)) if p != q => compare_in(&p, &q, steps),
+                    _ => Ordering::Equal,
+                };
+            }
+            let (x, y) = (named.args(), other.args());
             let order = x
                 .len()
                 .cmp(&y.len())

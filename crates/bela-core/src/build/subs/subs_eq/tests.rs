@@ -26,6 +26,22 @@ fn subs_equal_up_to_variable_names() {
     assert_ne!(a, b);
 }
 
+#[test]
+fn a_name_is_not_a_point() {
+    // `f(x, y)` at `x = 0, y = 1`, and `f(x, _1)` at `x = 0` with a symbol `_1`.
+    let c = Context::new();
+    let (x, y, name) = (c.symbol("x"), c.symbol("y"), c.symbol("_1"));
+    let f = |b: &crate::Expr| c.pow(&x, b).unwrap();
+    let both = c.subs_node(&f(&y), &[x.clone(), y.clone()], &[c.zero(), c.one()]);
+    let one = c.subs_node(&f(&name), std::slice::from_ref(&x), &[c.zero()]);
+    let (both, one) = (both.unwrap(), one.unwrap());
+    assert_ne!(both, one);
+    assert_ne!(
+        crate::order::compare(&both, &one),
+        std::cmp::Ordering::Equal
+    );
+}
+
 /// `e = e + sin(e)` repeated: a few nodes per step, a written-out tree
 /// that doubles at each.
 fn shared(c: &Context, start: &crate::Expr, depth: usize) -> crate::Expr {
