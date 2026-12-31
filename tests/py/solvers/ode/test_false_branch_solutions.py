@@ -119,3 +119,34 @@ def test_a_work_limit_does_not_raise():
 def test_the_initial_value_chooses_the_branch(start, value, solution):
     found = dsolve(f(x).diff(x) - sqrt(f(x)), ics={f(start): value})
     assert (found.rhs - solution).expand() == 0
+
+
+def right_somewhere(equation, solution, values):
+    rest = equation.subs(f(x), solution.subs(values)).doit().subs(values)
+    points = (Rational(k, 10) for k in range(-19, 20, 4))
+    numbers = [abs(complex(rest.subs(x, t).evalf(25))) for t in points]
+    return any(n < 1e-9 for n in numbers)
+
+
+@pytest.mark.parametrize("power", [1.5, Rational(3, 2)])
+def test_curvature_has_one_sign(power):
+    """The parameter is in the answer with its sign. From the collection of
+    N. M. Abbasi, https://www.12000.org."""
+    a, C2 = symbols("a C2")
+    equation = f(x).diff(x, 2) - a * (df**2 + 1) ** power
+    solution = dsolve(equation, f(x))
+    assert isinstance(solution, Eq)
+    for value in (2, -2):
+        values = {a: value, C1: Rational(1, 3), C2: 1}
+        assert right_somewhere(equation, solution.rhs, values)
+
+
+def test_signs_that_a_parameter_decides():
+    r, C2 = symbols("r C2")
+    equation = r * f(x).diff(x, 2) - (df**2 + 1) ** 1.5
+    solutions = dsolve(equation, f(x))
+    assert len(solutions) == 2
+    for value in (3, -3):
+        values = {r: value, C1: 1, C2: Rational(1, 3)}
+        right = [right_somewhere(equation, s.rhs, values) for s in solutions]
+        assert sorted(right) == [False, True]

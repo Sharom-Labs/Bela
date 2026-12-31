@@ -3,6 +3,8 @@
 //! some that hold on another branch only.
 use num_complex::Complex64;
 
+mod jets;
+
 use super::util::*;
 use crate::expr::{Context, Expr, Func, Node, Special};
 use crate::solve::SolveFlags;
@@ -35,6 +37,9 @@ const CONSTANTS: [[(i64, i64); 2]; 4] = [
 ];
 /// Values of the independent variable for a power series around zero.
 const NEAR: [(i64, i64); 2] = [(1, 1000), (-1, 1000)];
+/// How often the signs of the constants and parameters are chosen, for all
+/// combinations of the first three.
+const SIGNS: usize = 8;
 /// How many of these have to show that a solution is false.
 const REFUTED: usize = 12;
 
@@ -99,9 +104,10 @@ fn inverted(func: &Expr, solution: &Expr, several: bool) -> bool {
     has_func(&value, Func::LambertW) || (several && has_branches(&value, &func.args()[0]))
 }
 
-/// `solutions` without the explicit ones for which `equation` is not zero at
-/// any point. One that holds for some values of its constants or on a part of
-/// the line is kept, and so is one that can't be decided.
+/// `solutions` without those for which `equation` is not zero at any point, for
+/// any values of the constants and parameters tried. One that holds for some
+/// of them or on a part of the line is kept, and so is one that can't be
+/// decided.
 pub(super) fn without_false(
     c: &Context,
     equation: &Expr,
@@ -115,42 +121,78 @@ pub(super) fn without_false(
     let plain = !has_branches(equation, func);
     let several = solutions.len() > 1;
     for s in solutions {
-        if plain {
-            let explicit = is_eq(&s) && lhs(&s) == *func;
-            let work = if inverted(func, &s, several) {
-                INVERTED
-            } else {
-                PLAIN
-            };
-            let false_everywhere = explicit && {
-                let (refuted, used) = bela_par::work::limited(work, || {
-                    residual(c, equation, func, &s)
-                        .is_some_and(|e| is_nonzero_number(&e) || never_zero(c, &e, func))
-                });
-                refuted && used.is_some()
-            };
-            let _ = crate::build::take_pending_error();
-            if !false_everywhere {
-                kept.solutions.push(s);
-            }
-            continue;
-        }
-        match residual(c, equation, func, &s) {
-            Some(e) if is_nonzero_number(&e) => (),
-            Some(e)
-                if matches!(
-                    e.node(),
-                    Node::Special(Special::NaN | Special::ComplexInfinity)
-                ) =>
-            {
-                kept.refuted_everywhere = false
-            }
-            Some(e) if never_zero(c, &e, func) => kept.refuted_everywhere = false,
-            _ => kept.solutions.push(s),
-        }
+        let work = if plain && !inverted(func, &s, several) {
+            PLAIN
+        } else {
+            INVERTED
+        };
+        let (verdict, used) = bela_par::work::limited(work, || judge(c, equation, func, &s));
         let _ = crate::build::take_pending_error();
+        match verdict {
+            _ if used.is_none() => kept.solutions.push(s),
+            Verdict::Never => (),
+            Verdict::Undefined if plain => kept.solutions.push(s),
+            Verdict::False | Verdict::Undefined => kept.refuted_everywhere = false,
+            Verdict::Holds | Verdict::Open => kept.solutions.push(s),
+        }
     }
     kept
+}
+
+/// Those of `solutions` that were seen to hold somewhere.
+pub(super) fn holding(
+    c: &Context,
+    equation: &Expr,
+    func: &Expr,
+    solutions: Vec<Expr>,
+) -> Vec<Expr> {
+    let holds = |s: &Expr| {
+        let (verdict, used) = bela_par::work::limited(INVERTED, || judge(c, equation, func, s));
+        let failed = crate::build::take_pending_error().is_some();
+        used.is_some() && !failed && matches!(verdict, Verdict::Holds)
+    };
+    solutions.into_iter().filter(holds).collect()
+}
+
+/// What a solution leaves in the equation.
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Verdict {
+    /// The same nonzero number everywhere.
+    Never,
+    /// No value.
+    Undefined,
+    /// Not zero at any of enough points.
+    False,
+    /// Zero at one.
+    Holds,
+    /// Not decided.
+    Open,
+}
+
+fn judge(c: &Context, equation: &Expr, func: &Expr, solution: &Expr) -> Verdict {
+    let x = &func.args()[0];
+    let long = jets::is_long(c, &rhs(solution));
+    if !long && let Some(e) = residual(c, equation, func, solution) {
+        return if is_nonzero_number(&e) {
+            Verdict::Never
+        } else if matches!(
+            e.node(),
+            Node::Special(Special::NaN | Special::ComplexInfinity)
+        ) {
+            Verdict::Undefined
+        } else if e.is_zero() {
+            Verdict::Holds
+        } else {
+            left_at(c, &e, x, &POINTS, 1e-7, REFUTED)
+        };
+    }
+    let Some(jets) = jets::Jets::of(c, equation, func, solution) else {
+        return Verdict::Open;
+    };
+    let breaks = c.add_(jets.values.iter().map(|(_, e)| e.clone()).collect());
+    examine(c, &jets.others, x, &breaks, &POINTS, 1e-7, REFUTED, |at| {
+        jets.at(c, x, at)
+    })
 }
 
 /// Whether power series around zero solve the equation near there, and not
@@ -214,10 +256,6 @@ fn is_nonzero_number(e: &Expr) -> bool {
     crate::assume::is_number(e)
         && atoms_where(e, is_float_lit).is_empty()
         && crate::assume::facts(e).zero() == Some(false)
-}
-
-fn never_zero(c: &Context, e: &Expr, func: &Expr) -> bool {
-    nonzero_at(c, e, func, &POINTS, 1e-7, REFUTED)
 }
 
 /// A point in each of the intervals between the real zeros of what `e` has
@@ -284,57 +322,113 @@ fn nonzero_at(
     tolerance: f64,
     enough: usize,
 ) -> bool {
-    let x = &func.args()[0];
+    left_at(c, e, &func.args()[0], points, tolerance, enough) == Verdict::False
+}
+
+fn left_at(
+    c: &Context,
+    e: &Expr,
+    x: &Expr,
+    points: &[(i64, i64)],
+    tolerance: f64,
+    enough: usize,
+) -> Verdict {
     let mut others: Vec<Expr> = free(c, e).into_iter().filter(|s| s != x).collect();
     crate::order::ordered(&mut others);
     let terms = c.make_add_args(e);
-    let mut refuted = 0;
-    for sample in CONSTANTS {
-        let mut at = crate::hash::ExprMap::default();
-        for (i, s) in others.iter().enumerate() {
-            let known = crate::assume::facts(s);
-            let (re, im) = sample[i % 2];
-            let re = re + 11 * (i / 2) as i64;
-            let plain = known.complex().is_none() && known.extended_real().is_none();
-            let mut value = if known.integer() == Some(true) {
-                int(c, re / 5)
-            } else {
-                rat(c, re, 10)
-            };
-            if known.positive() == Some(true) || known.nonnegative() == Some(true) {
-                value = c.func_(Func::Abs, vec![value]);
-            } else if plain && im != 0 {
-                value = add(c, vec![value, m2(c, &rat(c, im, 10), &c.imaginary_unit())]);
-            }
-            at.insert(s.clone(), value);
+    examine(c, &others, x, e, points, tolerance, enough, |at| {
+        if c.xreplace_one(e, at).is_zero() {
+            return Some(vec![c.zero()]);
         }
+        Some(terms.iter().map(|t| c.xreplace_one(t, at)).collect())
+    })
+}
+
+/// Values for the symbols `others`, the sample with the number `n`.
+fn sample(c: &Context, others: &[Expr], n: usize) -> crate::hash::ExprMap<Expr> {
+    let mut at = crate::hash::ExprMap::default();
+    for (i, s) in others.iter().enumerate() {
+        let known = crate::assume::facts(s);
+        let (re, im) = if let Some(values) = CONSTANTS.get(n) {
+            values[i % 2]
+        } else {
+            let size = [27, 9, 14][i % 3];
+            let negative = (n - CONSTANTS.len()) >> (i % 3) & 1 == 1;
+            (if negative { -size } else { size }, 0)
+        };
+        let re = re + (11 * (i / 2) as i64) * if n < CONSTANTS.len() { 1 } else { re.signum() };
+        let plain = known.complex().is_none() && known.extended_real().is_none();
+        let mut value = if known.integer() == Some(true) {
+            int(c, re / 5)
+        } else {
+            rat(c, re, 10)
+        };
+        if known.positive() == Some(true) || known.nonnegative() == Some(true) {
+            value = c.func_(Func::Abs, vec![value]);
+        } else if plain && im != 0 {
+            value = add(c, vec![value, m2(c, &rat(c, im, 10), &c.imaginary_unit())]);
+        }
+        at.insert(s.clone(), value);
+    }
+    at
+}
+
+/// Whether the sum of `terms` is zero at one of the points, or at none of
+/// those where it has a value, if there are `enough`. The branches can change
+/// where `form` has them.
+#[allow(clippy::too_many_arguments)]
+fn examine(
+    c: &Context,
+    others: &[Expr],
+    x: &Expr,
+    form: &Expr,
+    points: &[(i64, i64)],
+    tolerance: f64,
+    enough: usize,
+    terms: impl Fn(&crate::hash::ExprMap<Expr>) -> Option<Vec<Expr>>,
+) -> Verdict {
+    let mut refuted = 0;
+    let signs = if others.is_empty() { 0 } else { SIGNS };
+    for n in 0..CONSTANTS.len() + signs {
+        let at = sample(c, others, n);
         let mut places: Vec<Expr> = points.iter().map(|&(p, q)| rat(c, p, q)).collect();
         if enough > 1 {
-            places.extend(between_breaks(c, &c.xreplace_one(e, &at), x));
+            places.extend(between_breaks(c, &c.xreplace_one(form, &at), x));
         }
         for place in places {
             let mut at = at.clone();
             at.insert(x.clone(), place);
-            if c.xreplace_one(e, &at).is_zero() {
-                return false;
-            }
             let value = |e: &Expr| -> Option<Complex64> {
-                let e = c.xreplace_one(e, &at);
-                let z = crate::numeric::complex_value_evalf_bounded(c, &e, 64);
+                let z = crate::numeric::complex_value_evalf_bounded(c, e, 64);
                 let failed = crate::build::take_pending_error().is_some();
                 z.filter(|z| !failed && z.re.is_finite() && z.im.is_finite())
             };
-            let Some(parts) = terms.iter().map(value).collect::<Option<Vec<_>>>() else {
+            let Some(there) = terms(&at) else {
+                continue;
+            };
+            let Some(parts) = there.iter().map(value).collect::<Option<Vec<_>>>() else {
                 continue;
             };
             let size: f64 = parts.iter().map(|z| z.norm()).sum();
-            if parts.iter().sum::<Complex64>().norm() <= tolerance * size.max(1e-3) {
-                return false;
+            // Below the smallest float, but not zero.
+            if size == 0.0 && there.iter().any(|e| !e.is_zero()) {
+                continue;
+            }
+            if parts.iter().sum::<Complex64>().norm() <= tolerance * size {
+                return Verdict::Holds;
+            }
+            // So small that rounding can decide, as where a solution decays.
+            if size < 1e-3 {
+                continue;
             }
             refuted += 1;
         }
     }
-    refuted >= enough
+    if refuted >= enough {
+        Verdict::False
+    } else {
+        Verdict::Open
+    }
 }
 
 #[cfg(test)]
@@ -363,5 +457,54 @@ mod tests {
         let left = |s: Expr| without_false(&c, &equation, &f, vec![s]).solutions.len();
         assert_eq!(left(growth(2, 0)), 1);
         assert_eq!(left(growth(3, 1)), 0);
+        // The same as relations: log(f) = k*x + C1, and C1*f = exp(k*x).
+        let relation = |a: Expr, b: Expr| crate::ode::util::eq(&c, &a, &b).unwrap();
+        for (rate, right) in [(2, 1), (3, 0)] {
+            let power = m2(&c, &int(&c, rate), &x);
+            let line = a2(&c, &power, &c.symbol("C1"));
+            assert_eq!(left(relation(log(&c, &f).unwrap(), line)), right);
+            let product = m2(&c, &c.symbol("C1"), &f);
+            assert_eq!(left(relation(product, exp(&c, &power).unwrap())), right);
+            // It holds on its curve only, and nothing is said about it.
+            assert_eq!(left(relation(powi(&c, &f, 2), power)), 1);
+        }
+        // Right for negative values of a parameter only.
+        let a = c.symbol("a");
+        let root = sqrt(&c, &powi(&c, &a, 2));
+        let equation = sub(&c, &slope, &m2(&c, &root, &f));
+        let power = exp(&c, &neg(&c, &m2(&c, &a, &x))).unwrap();
+        let one = relation(f.clone(), power);
+        assert_eq!(
+            without_false(&c, &equation, &f, vec![one]).solutions.len(),
+            1
+        );
+    }
+
+    #[test]
+    fn long_solutions_are_checked_by_their_values() {
+        crate::test_support::install_subsystems();
+        let c = Context::new();
+        let x = c.symbol("x");
+        let f = c
+            .apply(
+                &crate::function::FunctionHead::undefined("f", &[]).unwrap(),
+                std::slice::from_ref(&x),
+            )
+            .unwrap();
+        // f'' = 4*f
+        let second = crate::ode::util::diffn(&c, &f, &x, 2).unwrap();
+        let equation = sub(&c, &second, &m2(&c, &int(&c, 4), &f));
+        for (rate, verdict) in [(2, Verdict::Holds), (3, Verdict::False)] {
+            let terms = (1..150)
+                .map(|k| {
+                    let power = exp(&c, &m2(&c, &int(&c, rate), &x)).unwrap();
+                    m2(&c, &pow(&c, &c.symbol("C1"), &int(&c, k)), &power)
+                })
+                .collect();
+            let long = add(&c, terms);
+            assert!(jets::is_long(&c, &long));
+            let solution = crate::ode::util::eq(&c, &f, &long).unwrap();
+            assert_eq!(judge(&c, &equation, &f, &solution), verdict);
+        }
     }
 }

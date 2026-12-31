@@ -17,9 +17,11 @@ that you already have is affected.
   an integrating factor, such as `sin(2*x)*y' = 2*y + 2*cos(x)`.
 - `dsolve` wrote `C1` for `exp(3*C1)` in one part of some long solutions, such as
   those of `2*x + (4*x + y - 6)*y' - y = 0`, and kept the old `C1` in another.
-- `dsolve` puts solutions with `LambertW`, and several with roots or logarithms,
-  into the equation, and leaves out those that are false. It gave four with
-  `LambertW` where only one is right.
+- `dsolve` puts its solutions into the equation, also those with a `Piecewise` and
+  implicit ones, and leaves out those that are false for all values of the constants
+  and parameters. It gave four with `LambertW` where only one is right, and two for
+  `y'' = a*(y'**2 + 1)**1.5`, of which one has the wrong sign for every `a`. A
+  solution that is right for some values, or on a part of the line, stays.
 - The power series of `dsolve` had wrong coefficients for some linear equations with
   parameters: `b*c*x**2/4` in place of `b*c*x**3/6` for
   `y'' = (a*x**2 + b*c*x)*y`.

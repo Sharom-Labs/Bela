@@ -3753,6 +3753,18 @@ pub fn helper_simplify(
         // solution is no solution of this one.
         return Ok(found);
     }
+    if some && found.is_empty() && ics.is_empty() {
+        // The relation from which they came may still be right.
+        let relations = hint_solution(c, eq, func, order, m, false, false)?;
+        let relations = relations
+            .iter()
+            .map(|s| handle_integral(c, s, hint))
+            .collect::<Result<Vec<_>>>()?;
+        let found = super::branches::holding(c, eq, func, relations);
+        if !found.is_empty() {
+            return Ok(found);
+        }
+    }
     if found.is_empty() {
         return unsolved(eq, hint);
     }
