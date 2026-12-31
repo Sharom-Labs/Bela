@@ -29,8 +29,8 @@ These are in every version from 0.1.0 to 0.1.4.
     coefficients where the equation has parameters: `b*c*x**2/4` in place of
     `b*c*x**3/6` for `y'' = (a*x**2 + b*c*x)*y`. The answer could also be an empty
     `O(1)`. Series with more than 12 terms were wrong without parameters too,
-    and so were those at a point `x0` other than zero, those with `n=3`, and those for
-    coefficients such as `exp(x)`. The remainder at `x0` is now written
+    and so were those at a point `x0` other than zero, and some with coefficients
+    such as `exp(x)`, for instance `y'' = exp(x)*y` with `n=3`. The remainder at `x0` is now written
     `O((x - x0)**n, (x, x0))`, and initial conditions at `x0` are met.
   - Some equations had false solutions beside the right ones, such as three of the
     four with `LambertW` for `(2*y - x)*y'/y**2 + (x*y + 1)/y = 0`. Bela now
