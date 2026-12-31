@@ -4,7 +4,7 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 
-use crate::expr::{Compound, Context, Expr, Special};
+use crate::expr::{Compound, Context, Expr, Node, Special};
 use bela_polytools::poly::Poly;
 
 use super::basics::{as_poly_1t, derivation, frac_in, frac_in_pair, subs_seq};
@@ -159,7 +159,10 @@ pub fn integrate_hyperexponential(
     let qas = subs_seq(c, &P::ex(c, &qa), &s)?;
     let qds = subs_seq(c, &P::ex(c, &qd), &s)?;
     let x = de.x.clone();
-    if conds == Conds::Piecewise && !c.free_symbols(&qds).contains(&x) {
+    // The other case has no answer to add where the condition is known to hold.
+    let ne = c.relational(Compound::Unequality, &qds, &c.zero())?;
+    let holds = matches!(ne.node(), Node::Special(Special::True));
+    if conds == Conds::Piecewise && !c.free_symbols(&qds).contains(&x) && !holds {
         let rest = c.add_(vec![p.clone(), c.neg_(&i)]);
         // SymPy substitutes `t = 1` here; bela substitutes the value `t`
         // takes where its derivative vanishes (degenerate_value).
@@ -175,7 +178,6 @@ pub fn integrate_hyperexponential(
         } else {
             integral
         };
-        let ne = c.relational(Compound::Unequality, &qds, &c.zero())?;
         let pw = c.piecewise(
             vec![
                 (c.div_(&qas, &qds), ne),
