@@ -495,6 +495,7 @@ fn dup_zz_gcd_interpolate(h: &BigInt, x: &BigInt) -> Vec<Coef> {
     let mut h = h.clone();
     let half = x.div_floor(&BigInt::from(2));
     while !num_traits::Zero::is_zero(&h) {
+        crate::domain::arith::before_long(h.bits());
         let mut g = h.mod_floor(x);
         if g > half {
             g -= x;
@@ -580,6 +581,7 @@ fn dmp_zz_gcd_interpolate(h: &Dmp, x: &Coef, v: usize, k: &Dom) -> PResult<Dmp> 
     let mut f = vec![];
     let mut h = h.clone();
     while !dmp_zero_p(&h, v) {
+        bela_par::work::leave_sometimes();
         let g = dmp_ground_trunc(&h, x, v, k)?;
         h = dmp_sub(&h, &g, v, k);
         h = dmp_quo_ground(&h, x, v, k)?;

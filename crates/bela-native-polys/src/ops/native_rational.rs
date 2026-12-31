@@ -134,10 +134,10 @@ fn factor(c: &Ctx<'_>, a: &Args, e: &Expr) -> Result<Expr> {
         // does not divide it over the rationals (`(x**2 + 1)/(x - 2)` is
         // `x + 2` mod 5), so the result would read as a false identity
         // with a lost pole. Only polynomials are factored mod p.
-        let symbolic_denominator = c.detached(|| {
+        let symbolic_denominator = c.detached_value(|| {
             let (_, denominator) = c.core.as_numer_denom(e);
             !c.core.free_symbols(&denominator).is_empty()
-        });
+        })?;
         if symbolic_denominator {
             return Err(Error::InvalidArgument(
                 "factor(modulus=) factors polynomials only; a rational function \

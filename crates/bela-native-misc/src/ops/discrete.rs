@@ -484,7 +484,7 @@ fn linrec(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
     }
     b.resize(c.len(), ctx.core.zero());
     let core = ctx.core;
-    Ok(Value::Expr(ctx.detached(|| core.linrec(&c, &b, n))))
+    Ok(Value::Expr(ctx.detached_value(|| core.linrec(&c, &b, n))?))
 }
 
 pub static LINREC: Op = Op::function(

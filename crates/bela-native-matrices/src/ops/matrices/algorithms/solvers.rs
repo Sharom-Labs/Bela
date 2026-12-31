@@ -362,7 +362,7 @@ fn rank_decomposition_of(
     simplify: Value,
 ) -> Result<(Matrix, Matrix, MatrixClass)> {
     let mut p = CallbackPolicy::new(ctx, zero, simplify);
-    let (f, piv) = ctx.core.matrix_rref_with(m, true, &mut p)?;
+    let (f, piv) = p.run(|core, p| core.matrix_rref_with(m, true, p))?;
     let rational = m.data.iter().all(|e| {
         matches!(
             e.as_number(),

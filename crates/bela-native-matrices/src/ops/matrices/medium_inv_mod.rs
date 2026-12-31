@@ -248,7 +248,7 @@ fn inverse(c: &Ctx<'_>, a: &Args) -> Result<Value> {
     };
     let prime = if let Some(Dom::FF(k)) = bela_native_polys::models::transport::domain(&(&domain))
     {
-        c.detached(|| k.is_field())
+        c.detached_value(|| k.is_field())?
     } else {
         c.truthy(&attr::get(c, &domain, "is_Field")?)?
     };

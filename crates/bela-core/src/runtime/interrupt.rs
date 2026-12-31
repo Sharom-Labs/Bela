@@ -210,20 +210,19 @@ fn check_host() -> Result<()> {
 }
 
 /// Whether the host raised an error in this thread's [`with_host_error`]
-/// (asking it again). False outside one: the error would be lost.
+/// (asking it again), or the region of this worker was cancelled. False
+/// outside one: the error would be lost.
 fn stopped_by_host() -> bool {
+    if let Some(cancelled) = bela_par::worker_cancel_requested() {
+        if cancelled {
+            note_cut_short();
+        }
+        return cancelled;
+    }
     match RAISED.with_borrow(|raised| raised.as_ref().map(Option::is_some)) {
         None => false,
         Some(true) => true,
-        Some(false) => match bela_par::worker_cancel_requested() {
-            Some(cancelled) => {
-                if cancelled {
-                    note_cut_short();
-                }
-                cancelled
-            }
-            None => check_host().is_err(),
-        },
+        Some(false) => check_host().is_err(),
     }
 }
 
@@ -246,6 +245,9 @@ pub fn with_host_error<T>(f: impl FnOnce() -> T) -> (T, Option<Error>) {
     impl Drop for Restore {
         fn drop(&mut self) {
             let raised = RAISED.replace(self.0.take()).flatten();
+            if RAISED.with_borrow(Option::is_none) {
+                bela_par::work::resume();
+            }
             // `f` was left by unwinding (`leave_if_stopped`): the error is the
             // outer scope's now.
             if raised.is_some() {
@@ -260,6 +262,9 @@ pub fn with_host_error<T>(f: impl FnOnce() -> T) -> (T, Option<Error>) {
     let errors_were_pending = crate::build::errors_pending();
     let previous = RAISED.with_borrow(|raised| raised.as_ref().and_then(Clone::clone));
     let mut restore = Restore(RAISED.replace(Some(previous)));
+    if restore.0.is_none() {
+        bela_par::work::begin();
+    }
     let result = f();
     let stopped = RAISED.take().flatten();
     if let Some(error) = &stopped {
@@ -276,16 +281,35 @@ pub fn with_host_error<T>(f: impl FnOnce() -> T) -> (T, Option<Error>) {
     (result, stopped)
 }
 
-/// `f()`, ended when the host stops it (`KeyboardInterrupt`), also where only
-/// [`bela_par::work::stop`] is asked and any failure is taken as "no answer".
-/// Inside another such computation the error is that one's.
-pub fn stoppable<T>(f: impl FnOnce() -> T) -> Result<T> {
+pub use bela_par::work::staying;
+
+/// `f()`, which [`bela_par::work::stop`] ends when the host stops it. Unlike in
+/// [`stoppable`], no step of arithmetic is left by unwinding: `f` may be called
+/// from the host and call it.
+pub fn watched<T>(f: impl FnOnce() -> T) -> Result<T> {
     if RAISED.with_borrow(Option::is_some) {
         return Ok(f());
     }
+    match with_host_error(f) {
+        (_, Some(error)) => Err(error),
+        (value, None) => Ok(value),
+    }
+}
+
+/// `f()`, ended when the host stops it (`KeyboardInterrupt`), also where only
+/// [`bela_par::work::stop`] is asked and any failure is taken as "no answer".
+/// Inside another such computation the error is that one's, too.
+pub fn stoppable<T>(f: impl FnOnce() -> T) -> Result<T> {
+    if RAISED.with_borrow(Option::is_some) {
+        return match bela_par::work::leaving(f) {
+            Some(value) => Ok(value),
+            None => Err(RAISED
+                .with_borrow(|raised| raised.as_ref().and_then(Clone::clone))
+                .unwrap_or_else(cancelled)),
+        };
+    }
     let errors_were_pending = crate::build::errors_pending();
-    let (value, stopped) =
-        with_host_error(|| bela_par::work::watched(|| bela_par::work::leaving(f)));
+    let (value, stopped) = with_host_error(|| bela_par::work::leaving(f));
     match (value, stopped) {
         (Some(value), None) => Ok(value),
         (_, Some(error)) => Err(error),
@@ -294,9 +318,13 @@ pub fn stoppable<T>(f: impl FnOnce() -> T) -> Result<T> {
                 crate::build::clear_pending_errors();
                 bela_mp::mpf::clear_error_maybe_pending();
             }
-            Err(Error::Unsupported(CANCELLED_MSG.into()))
+            Err(cancelled())
         }
     }
+}
+
+fn cancelled() -> Error {
+    Error::Unsupported(CANCELLED_MSG.into())
 }
 
 /// Whether `deadline` has passed, for a computation that stops itself at

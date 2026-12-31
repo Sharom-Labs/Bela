@@ -28,7 +28,7 @@ pub static PRIME_COUNT: Op = Op::function(
     Ty::Any,
     |ctx, a| {
         let n = as_int(ctx, &a.value(0))?;
-        ctx.detached(|| ng::primepi(&n))
+        ctx.detached_value(|| ng::primepi(&n))?
             .map(int_val)
             .map_err(overflow)
     },
@@ -47,7 +47,7 @@ pub static NTH_PRIME: Op = Op::function(
         let n = n
             .to_u64()
             .ok_or_else(|| overflow("prime index exceeds the counting budget".into()))?;
-        ctx.detached(|| ng::prime(n)).map(int_val).map_err(overflow)
+        ctx.detached_value(|| ng::prime(n))?.map(int_val).map_err(overflow)
     },
 );
 
@@ -99,7 +99,7 @@ pub static PRIME_SEQUENCE_LEN: Op = Op::method(
     Ty::Any,
     |ctx, a| {
         let seq = sequence(ctx, a)?;
-        ctx.detached(|| seq.len())
+        ctx.detached_value(|| seq.len())?
             .map(Value::int_u64)
             .map_err(overflow)
     },

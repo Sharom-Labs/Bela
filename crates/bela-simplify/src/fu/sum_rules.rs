@@ -126,6 +126,7 @@ impl FuSumRulesContextInternal for crate::Context {
                 let Some(ai) = args[i].clone() else { continue };
                 for j in i + 1..args.len() {
                     let Some(aj) = args[j].clone() else { continue };
+                    crate::recursion::go_on()?;
                     // The same exact rejection as the two-term path, before
                     // allocating an otherwise unused Add. Keep pair order and
                     // every potentially matching pair on the original path.

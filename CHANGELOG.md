@@ -6,6 +6,12 @@ that you already have is affected.
 
 ## 0.1.5 (not released yet)
 
+### Fixed
+
+- Ctrl-C ends a long call within about a second in many places that didn't react
+  to it, some for minutes: `fu`, `trigsimp`, `simplify`, `det`, `inv`,
+  `resultant`, `gcd`, `collect`, and `expand` of a high power.
+
 ### Faster
 
 - **`trigsimp`** and the functions that use its rules remember what a rule made

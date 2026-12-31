@@ -91,6 +91,9 @@ impl Context {
         }
         let mut terms = Vec::with_capacity(count);
         for a in &left {
+            if bela_par::work::stop() {
+                break;
+            }
             for b in &right {
                 terms.push(self.mul_(vec![a.clone(), b.clone()]));
             }

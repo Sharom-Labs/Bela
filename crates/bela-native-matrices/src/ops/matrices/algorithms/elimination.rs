@@ -101,6 +101,17 @@ impl<'c, 'a> CallbackPolicy<'c, 'a> {
     pub fn supports_exact_domains(&self) -> bool {
         self.zero.is_none() && self.simplify.is_none()
     }
+
+    /// An elimination with this policy. Without a callback, its arithmetic can
+    /// be left at any point when the user stops it.
+    pub fn run<T>(&mut self, f: impl FnOnce(&bela_core::Context, &mut Self) -> Result<T>) -> Result<T> {
+        let core = self.ctx.core;
+        if self.supports_exact_domains() {
+            bela_core::interrupt::stoppable(|| f(core, self))?
+        } else {
+            f(core, self)
+        }
+    }
 }
 
 impl EliminationPolicy for CallbackPolicy<'_, '_> {
@@ -224,11 +235,11 @@ pub fn det_matrix(ctx: &Ctx<'_>, m: &Matrix, method: &str, zero: Value) -> Resul
         p.default_zero = ZeroTest::ExpandMul;
     }
     if method == DetMethod::Bareiss && p.zero.is_none() {
-        if let Some(det) = ctx.core.matrix_det_polynomial(m)? {
+        if let Some(det) = p.run(|core, _| Ok(core.matrix_det_polynomial(m)?))? {
             return Ok(det);
         }
     }
-    ctx.core.matrix_det_with(m, method, &mut p)
+    p.run(|core, p| core.matrix_det_with(m, method, p))
 }
 
 /// `M.rank(iszerofunc=_iszero, simplify=False)`.
@@ -236,11 +247,11 @@ fn rank(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
     let m = ctx.host.matrix(&a.value(0))?;
     let mut p = CallbackPolicy::new(ctx, a.value(1), a.value(2));
     if p.zero.is_none() && p.simplify.is_none() {
-        if let Some(rank) = ctx.core.matrix_rank_polynomial(&m)? {
+        if let Some(rank) = p.run(|core, _| Ok(core.matrix_rank_polynomial(&m)?))? {
             return Ok(Value::int(rank as i64));
         }
     }
-    let r = ctx.core.matrix_rank_with(&m, &mut p)?;
+    let r = p.run(|core, p| core.matrix_rank_with(&m, p))?;
     Ok(Value::int(r as i64))
 }
 
@@ -254,13 +265,13 @@ fn rref(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
     let normalize_last = ctx.host.strict_bool(&a.value(4), "normalize_last")?;
     let mut p = CallbackPolicy::new(ctx, a.value(1), a.value(2));
     let fast = if normalize_last && p.supports_exact_domains() {
-        ctx.core.matrix_rref_polynomial(&m)?
+        p.run(|core, _| Ok(core.matrix_rref_polynomial(&m)?))?
     } else {
         None
     };
     let (t, piv) = match fast {
         Some(result) => result,
-        None => ctx.core.matrix_rref_with(&m, normalize_last, &mut p)?,
+        None => p.run(|core, p| core.matrix_rref_with(&m, normalize_last, p))?,
     };
     let rational = m.data.iter().all(|e| {
         matches!(

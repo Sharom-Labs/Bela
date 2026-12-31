@@ -590,7 +590,7 @@ fn primitive(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
     if e.args().is_empty() {
         return Err(bela_core::Error::Index("list index out of range".into()).into());
     }
-    let (c, p) = ctx.detached(|| ctx.core.primitive(&e));
+    let (c, p) = ctx.detached_value(|| ctx.core.primitive(&e))?;
     Ok(pair(ctx.core.number(c), p))
 }
 

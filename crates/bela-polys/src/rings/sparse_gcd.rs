@@ -20,6 +20,7 @@ impl SPoly {
         let (dm, dc) = divisor.lt();
         let k = self.k();
         for _ in 0..limit {
+            bela_par::work::leave_sometimes();
             let Some((m, c)) = pending.leading_term() else {
                 return Ok(Some(quotient));
             };

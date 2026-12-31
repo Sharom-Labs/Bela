@@ -126,6 +126,9 @@ impl Context {
             let mut next =
                 Terms::with_capacity_and_hasher(terms.len() * sum.len(), Default::default());
             for (m, c) in &terms {
+                if bela_par::work::stop() {
+                    return None;
+                }
                 for (tc, tm) in sum {
                     let product = mul_monomials(m, tm)?;
                     let value = c.mul(tc);

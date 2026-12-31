@@ -20,12 +20,12 @@ pub static UNARY: Op = Op::function(
         let name = string(c, &a.value(0))?;
         let core = c.core;
         let result = c
-            .detached(|| match name.as_str() {
+            .detached_value(|| match name.as_str() {
                 "exp_jblock" => Some(core.matrix_exp_jblock(&matrix)),
                 "log_jblock" => Some(core.matrix_log_jblock(&matrix)),
                 "dual" => Some(core.matrix_dual(&matrix)),
                 _ => None,
-            })
+            })?
             .ok_or_else(|| invalid(format!("no matrix function {name}")))?;
         Ok(flat_value(result.map_err(matrix_error)?))
     },

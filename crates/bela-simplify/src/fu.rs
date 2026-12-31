@@ -220,6 +220,7 @@ fn key_lt(a: &[f64], b: &[f64]) -> bool {
 
 /// `greedy(tree, objective)(e)`.
 pub(crate) fn greedy(s: &Strat<'_>, e: &Expr, obj: &dyn Fn(&Expr) -> Vec<f64>) -> Result<Expr> {
+    crate::recursion::go_on()?;
     match s {
         Strat::Leaf(f) => f(e),
         Strat::Chain(v) => {
@@ -270,6 +271,7 @@ fn min_with<K>(xs: Vec<Expr>, m: &FuMeasure<'_, K>) -> Result<Expr> {
 /// `greedy(tree, objective)(e)` with a [`FuMeasure`]: a choice applies
 /// every branch, then takes `min` of the results (SymPy's `minimize`).
 fn greedy_with<K>(s: &Strat<'_>, e: &Expr, m: &FuMeasure<'_, K>) -> Result<Expr> {
+    crate::recursion::go_on()?;
     match s {
         Strat::Leaf(f) => f(e),
         Strat::Chain(v) => {
@@ -611,6 +613,7 @@ impl FuContextInternal for crate::Context {
         if let Some(done) = known.get(rv) {
             return Ok(done);
         }
+        crate::recursion::go_on()?;
         let dummies = crate::expr::dummy_count();
         let mut new = Vec::with_capacity(args.len());
         for a in &args {

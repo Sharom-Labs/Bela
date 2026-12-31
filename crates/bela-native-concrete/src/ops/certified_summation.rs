@@ -61,7 +61,7 @@ pub static GOSPER_SUM: Op = Op::function(
     |c, a| {
         let term = c.sympify_expr(&a.value(0))?;
         let k = c.sympify_expr(&a.value(1))?;
-        let proof = c.detached(|| gosper(c.core, &term, &k)).map(|p| {
+        let proof = c.detached_value(|| gosper(c.core, &term, &k))?.map(|p| {
             let primitive = c
                 .core
                 .mul_(vec![term, c.core.div_(&p.numerator, &p.denominator)]);
@@ -88,7 +88,7 @@ pub static CHECK_GOSPER: Op = Op::function(
             numerator: c.sympify_expr(&a.value(2))?,
             denominator: c.sympify_expr(&a.value(3))?,
         };
-        let proof = c.detached(|| check_gosper(c.core, &term, &k, &p));
+        let proof = c.detached_value(|| check_gosper(c.core, &term, &k, &p))?;
         Ok(report(
             proof.map(|()| (Value::None, Value::None)),
             GOSPER,
@@ -110,7 +110,7 @@ pub static ZEILBERGER_SUM: Op = Op::function(
         let term = c.sympify_expr(&a.value(0))?;
         let n = c.sympify_expr(&a.value(1))?;
         let k = c.sympify_expr(&a.value(2))?;
-        let proof = c.detached(|| zeilberger(c.core, &term, &n, &k)).map(|p| {
+        let proof = c.detached_value(|| zeilberger(c.core, &term, &n, &k))?.map(|p| {
             (
                 Value::Tuple(vec![tuple(p.coefficients), tuple(p.initial)]),
                 tuple([p.witness, p.ratio.numerator, p.ratio.denominator]),
@@ -147,7 +147,7 @@ pub static CHECK_ZEILBERGER: Op = Op::function(
                 denominator: c.sympify_expr(&a.value(7))?,
             },
         };
-        let proof = c.detached(|| check_zeilberger(c.core, &term, &n, &k, &p));
+        let proof = c.detached_value(|| check_zeilberger(c.core, &term, &n, &k, &p))?;
         Ok(report(
             proof.map(|()| (Value::None, Value::None)),
             ZEILBERGER,

@@ -44,6 +44,7 @@ impl Walk<'_> {
         if e.args().is_empty() {
             return Ok(e.clone());
         }
+        crate::recursion::go_on()?;
         if self.visits < FREE_VISITS {
             self.visits += 1;
             return self.apply(e);

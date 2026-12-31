@@ -186,11 +186,17 @@ impl Context {
             return e;
         }
         let mut terms = Vec::new();
+        if bela_par::work::stop() {
+            return self.pow_(&self.add_(p.to_vec()), &self.int(i64::from(n)));
+        }
         // In the order of SymPy's dict (the order Add sums Floats in).
         let all = multinomial_order(m, n);
         let fact = |k: u32| (1..=k).fold(Integer::ONE, |acc, j| acc.mul(&Integer::from(j as i64)));
         let nf = fact(n);
         for ex in all {
+            if bela_par::work::stop() {
+                break;
+            }
             let mut denom = Integer::ONE;
             for &k in &ex {
                 denom = denom.mul(&fact(k));
@@ -314,6 +320,9 @@ impl Context {
                 })
                 .collect();
             for ex in multinomial_order(base.len(), n) {
+                if bela_par::work::stop() {
+                    break;
+                }
                 let mut denom = Integer::ONE;
                 for &k in &ex {
                     denom = denom.mul(&fact[k as usize]);
@@ -335,15 +344,18 @@ impl Context {
         let terms = acc
             .into_iter()
             .map(|(m, c)| {
+                if bela_par::work::stop() {
+                    return None;
+                }
                 let mut factors = vec![c.expr(self)];
                 for (s, k) in syms.iter().zip(m) {
                     if k != 0 {
                         factors.push(self.pow_(s, &self.int(k)));
                     }
                 }
-                self.mul_(factors)
+                Some(self.mul_(factors))
             })
-            .collect();
+            .collect::<Option<_>>()?;
         Some(self.add_(terms))
     }
 }

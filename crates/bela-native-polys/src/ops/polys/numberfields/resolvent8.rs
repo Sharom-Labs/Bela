@@ -74,13 +74,13 @@ fn get_resolvent_by_lookup(c: &Ctx<'_>, a: &Args) -> Result<Value> {
         return Err(Error::Type(message.into()).into());
     };
     let result = c
-        .detached(|| {
+        .detached_value(|| {
             bela_polytools::numberfields::galois::lookup::evaluate(
                 coefficients,
                 selected,
                 &poly.dom,
             )
-        })
+        })?
         .expect("checked resolvent key");
     let mut values = vec![Value::int(1)];
     values.extend(result.into_iter().map(|v| Value::element(&poly.dom, v)));

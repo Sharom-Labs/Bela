@@ -84,7 +84,7 @@ pub static MUL: Op = Op::function(
         let (left, right) = (flat(c, &a.value(0))?, flat(c, &a.value(1))?);
         let core = c.core;
         Ok(flat_value(
-            c.detached(|| core.matrix_multiply(&left, &right, flag)),
+            c.detached_value(|| core.matrix_multiply(&left, &right, flag))?,
         ))
     },
 )

@@ -598,7 +598,7 @@ fn rref_rhs(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
     }
     let big = Matrix::new(n, width, data);
     let mut p = CallbackPolicy::new(ctx, Value::Builtin("_iszero"), Value::Bool(false));
-    let (r, _) = core.matrix_rref_with(&big, true, &mut p)?;
+    let (r, _) = p.run(|core, p| core.matrix_rref_with(&big, true, p))?;
     let rational = big.data.iter().all(|e| {
         matches!(
             e.as_number(),

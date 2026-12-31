@@ -153,7 +153,7 @@ pub static DPLL_INT_REPR: Op = Op::function(
         let cs = int_clauses(ctx, &a.value(0))?;
         let ss = ints(ctx, &a.value(1))?;
         let m = int_model(ctx, &a.value(2))?;
-        let r = ctx.detached(|| dpll::dpll_int_repr(cs, ss.into_iter().collect(), m));
+        let r = ctx.detached_value(|| dpll::dpll_int_repr(cs, ss.into_iter().collect(), m))?;
         Ok(model_or_false(r.map(|m| {
             m.0.into_iter().map(|(k, v)| (Value::Int(k), v)).collect()
         })))

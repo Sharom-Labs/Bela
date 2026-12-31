@@ -3,6 +3,15 @@
 
 use super::*;
 
+/// Called before an operation on an integer of so many bits: a long one takes
+/// long enough to ask whether the user stopped the computation.
+#[inline]
+pub(crate) fn before_long(bits: u64) {
+    if bits > 1 << 14 {
+        bela_par::work::leave_if_stopped();
+    }
+}
+
 impl Dom {
     /// Multiplication preserving errors from rational-function cancellation.
     pub fn try_mul(&self, a: &Coef, b: &Coef) -> PResult<Coef> {
@@ -134,7 +143,10 @@ impl Dom {
             _ => 1,
         });
         match (a, b) {
-            (Coef::Int(a), Coef::Int(b)) => Coef::Int(a * b),
+            (Coef::Int(a), Coef::Int(b)) => {
+                before_long(a.bits().max(b.bits()));
+                Coef::Int(a * b)
+            }
             (Coef::Rat(a), Coef::Rat(b)) => Coef::Rat(q_mul(a, b)),
             (Coef::Poly(a), Coef::Poly(b)) => pc(a.mul(b)),
             (Coef::Ex(a), Coef::Ex(b)) if self.is_exraw() => ex(self.exb().raw_mul(a, b)),
@@ -235,7 +247,10 @@ impl Dom {
             _ => 0,
         });
         match a {
-            Coef::Int(a) => Coef::Int(num_traits::pow(a.clone(), n)),
+            Coef::Int(a) => {
+                before_long(a.bits().saturating_mul(n as u64));
+                Coef::Int(num_traits::pow(a.clone(), n))
+            }
             Coef::Rat(a) => Coef::Rat(num_traits::pow(a.clone(), n)),
             Coef::Poly(p) => pc(p.pow(n)),
             Coef::BigPoly(p) => wide::pack_polynomial(p.pow(n)),

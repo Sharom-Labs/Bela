@@ -16,7 +16,7 @@ where
 {
     Python::attach(|py| {
         let _profile = profile::sympy();
-        f(py)
+        bela_core::interrupt::staying(|| f(py))
     })
 }
 

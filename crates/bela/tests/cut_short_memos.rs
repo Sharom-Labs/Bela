@@ -50,6 +50,8 @@ const CASES: &[(&str, &[&str])] = &[
     ("dsolve", &["Derivative(f(x), x, 2) + f(x)", "f(x)"]),
     ("series", &["exp(sin(x))", "x"]),
     ("limit", &["(exp(x) - 1 - x)/x**2", "x", "0"]),
+    ("fu", &["sin(x)**2*cos(x)**3 + tan(x)*cos(x) - cos(3*x)"]),
+    ("trigsimp", &["sin(x)**4 - cos(y)**4*tan(x) + cos(x)**4"]),
 ];
 
 fn run(c: &Context, name: &str, args: &[&str]) -> String {

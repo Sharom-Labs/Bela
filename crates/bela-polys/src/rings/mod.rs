@@ -318,6 +318,7 @@ impl SPoly {
             terms.saturating_mul(self.ring.ngens() / 16)
         });
         if bela_par::work::stop() {
+            bela_par::work::leave_if_stopped();
             // Not used; zero may be what a caller cannot have.
             return self.clone();
         }
@@ -325,6 +326,7 @@ impl SPoly {
             // `PolyElement.__mul__`: accumulate in dict order.
             let mut p = SPoly::zero(&self.ring);
             for (m1, c1) in self.terms.in_order() {
+                bela_par::work::leave_sometimes();
                 for (m2, c2) in o.terms.in_order() {
                     p.terms.accumulate(k, mono_mul(m1, m2), k.mul(c1, c2));
                 }
@@ -334,6 +336,7 @@ impl SPoly {
         }
         let mut p: BTreeMap<Monom, Coef> = BTreeMap::new();
         for (m1, c1) in &self.terms {
+            bela_par::work::leave_sometimes();
             for (m2, c2) in &o.terms {
                 let m = mono_mul(m1, m2);
                 let prod = k.mul(c1, c2);
@@ -370,6 +373,7 @@ impl SPoly {
         let mut p: BTreeMap<Monom, Coef> = BTreeMap::new();
         for (f, g) in pairs {
             for (m1, c1) in &f.terms {
+                bela_par::work::leave_sometimes();
                 for (m2, c2) in &g.terms {
                     let prod = k.mul(c1, c2);
                     match p.entry(mono_mul(m1, m2)) {
@@ -1121,6 +1125,7 @@ fn gcd_interpolate(h: Result<SPoly, Coef>, x: &BigInt, ring: &Arc<PolyRing>) -> 
     let mut i = 0usize;
     let charge = |h: &BigInt| {
         bela_par::work::charge_with(|| (h.bits().saturating_mul(x.bits()) >> 16) as usize);
+        crate::domain::arith::before_long(h.bits());
     };
     match h {
         Err(c) => {

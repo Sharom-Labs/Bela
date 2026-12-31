@@ -437,6 +437,8 @@ pub fn dup_to_raw_dict(f: &[Coef]) -> Vec<(usize, Coef)> {
 
 /// `dmp_from_dict(f, u, K)`: from `{monomial: coefficient}` terms.
 pub fn dmp_from_dict(f: &[(Monom, Coef)], u: usize, k: &Dom) -> Dmp {
+    // With many generators a dense polynomial is large however few terms it has.
+    bela_par::work::leave_sometimes();
     if u == 0 {
         let Some(n) = f.iter().map(|(m, _)| m[0]).max() else {
             return Dmp::L(vec![]);

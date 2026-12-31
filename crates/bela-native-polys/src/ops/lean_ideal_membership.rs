@@ -106,7 +106,7 @@ pub static IDEAL_MEMBERSHIP: Op = Op::function(
         if default_hypotheses {
             hn = (1..=hypotheses.len()).map(|i| format!("h{i}")).collect();
         }
-        let result = c.detached(|| {
+        let result = c.detached_value(|| {
             let mut work = Work::new(budget);
             let parse = |e, work: &mut Work| polynomial(e, &variables, &domain, work, 0);
             let hyps = hypotheses
@@ -115,7 +115,7 @@ pub static IDEAL_MEMBERSHIP: Op = Op::function(
                 .collect::<PResult<Vec<_>>>()?;
             let goal = parse(&goal, &mut work)?;
             lift(&hyps, &goal, &domain, ORDER, &mut work)
-        });
+        })?;
         let answer = match result {
             Ok(answer) => answer,
             Err(e) if Work::is_exhausted(&e) => Outcome::Unknown("budget"),

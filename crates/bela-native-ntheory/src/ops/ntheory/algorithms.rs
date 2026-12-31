@@ -52,7 +52,7 @@ pub static ECM: Op = Op::function(
         // SymPy's trial division runs `sieve.primerange(2, 100000)`: the
         // engine's `ecm` grows the shared sieve.
         let fs = ctx
-            .detached(|| ecm::ecm(&n, b1, b2, curves, &seed))
+            .detached_value(|| ecm::ecm(&n, b1, b2, curves, &seed))?
             .map_err(ve)?;
         let mut out: Vec<BigInt> = vec![];
         for p in fs {
@@ -81,7 +81,7 @@ fn qs_pairs(ctx: &Ctx<'_>, a: &crate::bind::Args) -> Result<Vec<(Value, Value)>>
     let err = ctx.host.float(&a.value(3))?;
     let seed = int_of(ctx, &a.value(4))?;
     let fs = ctx
-        .detached(|| qs::qs_factor(&n, bound, m, err, &seed))
+        .detached_value(|| qs::qs_factor(&n, bound, m, err, &seed))?
         .map_err(|e| match e.as_str() {
             qs::QS_OVERFLOW => NativeError::Core(bela_core::Error::Overflow(
                 "cannot fit 'int' into an index-sized integer".into(),
@@ -143,7 +143,7 @@ pub static PI_HEX_DIGITS: Op = Op::function(
         let (n, prec) = bbp::pi_hex_digits_limits(&n, &prec)
             .map_err(|m| NativeError::Core(Error::Overflow(m)))?;
         Ok(Value::Str(
-            ctx.detached(|| bbp::pi_hex_digits(n, prec)).into(),
+            ctx.detached_value(|| bbp::pi_hex_digits(n, prec))?.into(),
         ))
     },
 );

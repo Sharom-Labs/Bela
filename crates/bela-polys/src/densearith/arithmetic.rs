@@ -171,6 +171,7 @@ pub fn dup_mul(f: &[Coef], g: &[Coef], k: &Dom) -> Vec<Coef> {
     let (df, dg) = (f.len() - 1, g.len() - 1);
     let mut h = Vec::with_capacity(df + dg + 1);
     for i in 0..=df + dg {
+        bela_par::work::leave_sometimes();
         let mut coeff = k.zero();
         for j in i.saturating_sub(dg)..=df.min(i) {
             coeff = k.add(&coeff, &k.mul(&f[j], &g[i - j]));

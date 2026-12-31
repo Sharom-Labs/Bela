@@ -72,13 +72,13 @@ fn basis(ctx: &Ctx<'_>, a: &Args, kind: &str, zero: Value, simplify: Value) -> R
     let mut p = CallbackPolicy::new(ctx, zero, simplify);
     let fast = match kind {
         _ if !p.supports_exact_domains() => None,
-        "nullspace" => ctx.core.matrix_nullspace_polynomial(&m)?,
-        "columnspace" => ctx.core.matrix_columnspace_polynomial(&m)?,
+        "nullspace" => p.run(|core, _| Ok(core.matrix_nullspace_polynomial(&m)?))?,
+        "columnspace" => p.run(|core, _| Ok(core.matrix_columnspace_polynomial(&m)?))?,
         _ => None,
     };
     let vs = match fast {
         Some(result) => result,
-        None => ctx.core.matrix_basis_with(&m, kind, &mut p)?,
+        None => p.run(|core, p| core.matrix_basis_with(&m, kind, p))?,
     };
     Ok(Value::List(vs.into_iter().map(same).collect()))
 }
@@ -99,9 +99,7 @@ fn rowspace(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
 fn echelon_form(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
     let m = recv(ctx, a)?;
     let mut p = CallbackPolicy::new(ctx, a.value(1), a.value(2));
-    let r = ctx
-        .core
-        .matrix_row_reduce_with(&m, true, false, false, &mut p)?;
+    let r = p.run(|core, p| core.matrix_row_reduce_with(&m, true, false, false, p))?;
     let mat = same(r.matrix);
     if a.truthy(ctx, 3)? {
         return Ok(Value::Tuple(vec![mat, Value::Tuple(ints(r.pivots))]));

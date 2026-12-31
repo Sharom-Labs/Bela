@@ -550,7 +550,7 @@ pub fn int_gcdex(a: &BigInt, b: &BigInt) -> (BigInt, BigInt, BigInt) {
 }
 
 // Rational coefficient arithmetic is shared with the Gaussian domains.
-mod arith;
+pub(crate) mod arith;
 mod convert;
 mod division;
 pub(crate) use division::{nonzero_division, or_stopped, within_work};

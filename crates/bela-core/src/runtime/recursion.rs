@@ -134,6 +134,16 @@ pub fn can_enter() -> bool {
     STATE.with(|s| s.depth.get() < MAX_DEPTH * LEVEL && !s.abort.get()) && !bela_par::work::stop()
 }
 
+/// For a loop or walk with steps of some size: fail once the work is used up
+/// or the user stopped the computation ([`bela_par::work::stop`]).
+#[inline]
+pub fn go_on() -> Result<()> {
+    if bela_par::work::stop() {
+        return Err(Error::Unsupported(OUT_OF_WORK_MSG.into()));
+    }
+    Ok(())
+}
+
 /// Run one level of a recursive function, or fail with `RecursionError`
 /// past [`MAX_DEPTH`] levels (the error is also deferred, see
 /// [`crate::take_deferred_error`]).

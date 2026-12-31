@@ -108,6 +108,7 @@ impl PolyCancelMonomialContextInternal for crate::Context {
         let mut polys = reps.into_iter().map(|rep| {
             let mut result = Polynomial::new();
             for (exponents, coefficient) in rep {
+                crate::recursion::go_on().ok()?;
                 let coefficient = match coefficient.as_number() {
                     Some(number) if number.is_exact() => number.to_big_rational()?,
                     _ => return None,
@@ -172,10 +173,11 @@ impl PolyCancelMonomialContextInternal for crate::Context {
             .keys()
             .zip(coefficients)
             .map(|(monomial, coefficient)| {
+                crate::recursion::go_on().ok()?;
                 let integer = coefficient.numer() * (&scale / coefficient.denom());
-                self.mul_(vec![self.integer(integer), monomial_expr(monomial)])
+                Some(self.mul_(vec![self.integer(integer), monomial_expr(monomial)]))
             })
-            .collect();
+            .collect::<Option<_>>()?;
         let p = self.add_(terms);
         let q = self.mul_(vec![self.integer(scale), monomial_expr(&den_monomial)]);
         Some(self.div_(&p, &q))

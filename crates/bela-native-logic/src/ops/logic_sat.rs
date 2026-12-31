@@ -194,7 +194,7 @@ pub fn dpll2(ctx: &Ctx<'_>, expr: &Value, all: bool, lra: bool) -> Result<Value>
     if all {
         return Ok(all_models(symbols, Some(solver)));
     }
-    let first = ctx.detached(|| solver.next_model());
+    let first = ctx.detached_value(|| solver.next_model())?;
     Ok(match first {
         Some(lits) => model_value(&symbols, &lits),
         None => Value::Bool(false),

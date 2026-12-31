@@ -10,8 +10,8 @@
 //! caller of [`limited`] is told, so nothing computed after that is used.
 //!
 //! The host's check for an interrupt ([`install_poll`]) runs every so often in
-//! a scope, and ends its work when the user stopped it. [`watched`] is a scope
-//! for that alone.
+//! [`stop`]. Once the user stopped the computation, that is like a limit that is
+//! reached, until [`resume`]; no scope is needed for it.
 use std::cell::Cell;
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
@@ -26,10 +26,14 @@ thread_local! {
     static STOPS: Cell<u64> = const { Cell::new(0) };
     /// The calls of [`stop`] until the host is asked again.
     static UNTIL_POLL: Cell<u32> = const { Cell::new(POLL) };
+    /// Whether the user stopped this thread's computation where no scope was
+    /// open. That opened one without any work left.
+    static HALTED: Cell<bool> = const { Cell::new(false) };
 }
 
-/// The host is asked once in so many calls of [`stop`].
-const POLL: u32 = 1024;
+/// The host is asked once in so many calls of [`stop`]. Some callers do
+/// milliseconds of work between two calls.
+const POLL: u32 = 128;
 
 thread_local! {
     /// Whether [`leave_if_stopped`] may unwind, to [`leaving`].
@@ -41,30 +45,42 @@ struct Stopped;
 
 /// For a long step of arithmetic, which has no way to fail: once the user
 /// stopped the computation, unwind to [`leaving`]. Elsewhere it does nothing.
-#[inline(always)]
+#[cold]
+#[inline(never)]
 pub fn leave_if_stopped() {
-    if SCOPES.load(Relaxed) != 0 {
-        leave();
+    if LEAVES.get()
+        && !std::thread::panicking()
+        && INTERRUPTED.get().is_some_and(|interrupted| interrupted())
+    {
+        std::panic::resume_unwind(Box::new(Stopped));
     }
 }
 
-#[cold]
-#[inline(never)]
-fn leave() {
-    if LEAVES.get() && INTERRUPTED.get().is_some_and(|interrupted| interrupted()) {
-        std::panic::resume_unwind(Box::new(Stopped));
+/// [`leave_if_stopped`] for one of many short steps.
+#[inline]
+pub fn leave_sometimes() {
+    if count_down() {
+        leave_if_stopped();
+    }
+}
+
+/// Run `f`, such as a call of the host, without leaving it.
+pub fn staying<T>(f: impl FnOnce() -> T) -> T {
+    let _restore = Leaves(LEAVES.replace(false));
+    f()
+}
+
+struct Leaves(bool);
+
+impl Drop for Leaves {
+    fn drop(&mut self) {
+        LEAVES.set(self.0);
     }
 }
 
 /// Run `f`, where [`leave_if_stopped`] may end it: `None` if it did.
 pub fn leaving<T>(f: impl FnOnce() -> T) -> Option<T> {
-    struct Restore(bool);
-    impl Drop for Restore {
-        fn drop(&mut self) {
-            LEAVES.set(self.0);
-        }
-    }
-    let _restore = Restore(LEAVES.replace(true));
+    let _restore = Leaves(LEAVES.replace(true));
     match std::panic::catch_unwind(std::panic::AssertUnwindSafe(f)) {
         Ok(value) => Some(value),
         Err(payload) if payload.is::<Stopped>() => None,
@@ -104,18 +120,61 @@ fn spend(units: u64) {
     }
 }
 
-/// Whether the work is used up, so that the caller must fail.
-#[inline(always)]
+/// Whether it is time to ask the host.
+#[inline]
+fn count_down() -> bool {
+    let until = UNTIL_POLL.get();
+    UNTIL_POLL.set(if until == 0 { POLL } else { until - 1 });
+    until == 0
+}
+
+/// Whether the work is used up or the user stopped the computation, so that
+/// the caller must fail.
+#[inline]
 pub fn stop() -> bool {
-    SCOPES.load(Relaxed) != 0 && used_up()
+    if SCOPES.load(Relaxed) != 0 {
+        return used_up();
+    }
+    count_down() && halted()
 }
 
 /// [`stop`] before a step that takes long itself: the host is asked at once.
-#[inline(always)]
+#[inline]
 pub fn stop_now() -> bool {
-    SCOPES.load(Relaxed) != 0 && {
+    UNTIL_POLL.set(0);
+    stop()
+}
+
+/// Ask the host, outside of any scope of this thread.
+#[cold]
+#[inline(never)]
+fn halted() -> bool {
+    if !INTERRUPTED.get().is_some_and(|interrupted| interrupted()) {
+        return false;
+    }
+    if crate::in_worker() {
+        // The region ends for good. Until then the answer stays the same.
         UNTIL_POLL.set(0);
-        used_up()
+    } else {
+        HALTED.set(true);
+        LEFT.set(Some(0));
+        STOPS.set(STOPS.get() + 1);
+        SCOPES.fetch_add(1, Relaxed);
+    }
+    true
+}
+
+/// A computation begins: when it asks the host depends on its own steps only.
+pub fn begin() {
+    UNTIL_POLL.set(POLL);
+}
+
+/// The computation that the user stopped has ended: the next one may work.
+pub fn resume() {
+    if HALTED.replace(false) {
+        LEFT.set(None);
+        STOPS.set(0);
+        SCOPES.fetch_sub(1, Relaxed);
     }
 }
 
@@ -123,11 +182,10 @@ pub fn stop_now() -> bool {
 #[inline(never)]
 fn used_up() -> bool {
     if LEFT.get().is_none() {
-        return false;
+        // The open scopes are other threads'.
+        return count_down() && halted();
     }
-    let until = UNTIL_POLL.get();
-    UNTIL_POLL.set(if until == 0 { POLL } else { until - 1 });
-    if until == 0 && INTERRUPTED.get().is_some_and(|interrupted| interrupted()) {
+    if count_down() && INTERRUPTED.get().is_some_and(|interrupted| interrupted()) {
         LEFT.set(Some(0));
     }
     let stopped = LEFT.get() == Some(0);
@@ -151,20 +209,10 @@ pub fn stops() -> u64 {
 /// Run `f` with at most `limit` units of work (a scope inside another spends
 /// that one's too). Returns also the work done, or `None` when it was more.
 pub fn limited<T>(limit: u64, f: impl FnOnce() -> T) -> (T, Option<u64>) {
-    scope(limit, Some(1), f)
-}
-
-/// Run `f` without a limit of its own, but so that the user can stop it.
-pub fn watched<T>(f: impl FnOnce() -> T) -> T {
-    // Parallel regions have their own check while the caller waits.
-    scope(u64::MAX, None, f).0
-}
-
-fn scope<T>(limit: u64, threads: Option<usize>, f: impl FnOnce() -> T) -> (T, Option<u64>) {
     struct Scope {
         outer: Option<u64>,
         start: u64,
-        threads: Option<Option<usize>>,
+        threads: Option<usize>,
     }
     impl Drop for Scope {
         fn drop(&mut self) {
@@ -174,9 +222,7 @@ fn scope<T>(limit: u64, threads: Option<usize>, f: impl FnOnce() -> T) -> (T, Op
                 STOPS.set(0);
                 UNTIL_POLL.set(POLL);
             }
-            if let Some(threads) = self.threads {
-                crate::set_thread_override(threads);
-            }
+            crate::set_thread_override(self.threads);
             SCOPES.fetch_sub(1, Relaxed);
         }
     }
@@ -187,7 +233,7 @@ fn scope<T>(limit: u64, threads: Option<usize>, f: impl FnOnce() -> T) -> (T, Op
     let _scope = Scope {
         outer,
         start,
-        threads: threads.map(|n| crate::set_thread_override(Some(n))),
+        threads: crate::set_thread_override(Some(1)),
     };
     let result = f();
     let left = LEFT.get().unwrap_or(0);

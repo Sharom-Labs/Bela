@@ -224,7 +224,7 @@ fn collect_sqrt(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
 fn collect_abs(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
     let e = a.basic(ctx, 0)?;
     let c = ctx.core;
-    Ok(expr(ctx.detached(|| c.collect_abs(&e))))
+    Ok(expr(ctx.detached_value(|| c.collect_abs(&e))?))
 }
 
 fn rcollect(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {

@@ -565,6 +565,7 @@ impl CollectContextInternal for crate::Context {
         let mut collected: Vec<(Expr, Vec<Expr>)> = vec![];
         let mut disliked = self.zero();
         for product in summa {
+            crate::recursion::go_on()?;
             // args_cnc(split_1=False): the noncommutative factors keep
             // their order, after the (ordered) commutative ones.
             let mut args = self.make_mul_args(&product);

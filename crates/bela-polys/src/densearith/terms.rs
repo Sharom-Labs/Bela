@@ -113,6 +113,7 @@ pub fn dup_mul_term(f: &[Coef], c: &Coef, i: usize, k: &Dom) -> Vec<Coef> {
     if c.is_zero() || f.is_empty() {
         return vec![];
     }
+    bela_par::work::leave_sometimes();
     let mut h: Vec<Coef> = f.iter().map(|cf| k.mul(cf, c)).collect();
     h.extend(std::iter::repeat_n(k.zero(), i));
     h
@@ -166,6 +167,7 @@ pub fn dup_mul_ground(f: &[Coef], c: &Coef, k: &Dom) -> Vec<Coef> {
     if c.is_zero() || f.is_empty() {
         return vec![];
     }
+    bela_par::work::leave_sometimes();
     f.iter().map(|cf| k.mul(cf, c)).collect()
 }
 

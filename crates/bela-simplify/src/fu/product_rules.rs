@@ -62,6 +62,7 @@ fn tr8_walk(c: &Context, rv: &Expr, first: bool, memo: &mut Tr8Memo) -> Result<E
         }
         return Ok(image.clone());
     }
+    crate::recursion::go_on()?;
     let dummies = crate::expr::dummy_count();
     let args = sympy_args(rv);
     if args.is_empty() {

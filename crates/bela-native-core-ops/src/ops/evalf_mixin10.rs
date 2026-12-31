@@ -43,7 +43,7 @@ fn evalfmixin_evalf(c: &Ctx<'_>, a: &Args) -> Result<Value> {
         );
     }
     let precision = a.int(c, 1)?;
-    let result = c.detached(|| c.core.eval_evalf_at(&node, precision));
+    let result = c.detached_value(|| c.core.eval_evalf_at(&node, precision))?;
     if let Some(error) = bela_core::take_deferred_error() {
         return Err(error.into());
     }

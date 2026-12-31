@@ -306,11 +306,25 @@ impl<'a> Ctx<'a> {
         }
     }
 
-    /// Run a long engine computation with the host's lock released.
-    pub fn detached<T: Send>(&self, f: impl FnOnce() -> T + Send) -> T {
+    /// Run a long engine computation with the host's lock released, ended
+    /// when the user stops it (Ctrl-C).
+    pub fn detached<T: Send, E: From<Error> + Send>(
+        &self,
+        f: impl FnOnce() -> std::result::Result<T, E> + Send,
+    ) -> std::result::Result<T, E> {
+        self.detached_value(f)?
+    }
+
+    /// [`Self::detached`] for a computation with any value; the error is the
+    /// user's stop.
+    pub fn detached_value<T: Send>(
+        &self,
+        f: impl FnOnce() -> T + Send,
+    ) -> std::result::Result<T, Error> {
         let mut f = Some(f);
         let mut out = None;
-        self.host.detach(&mut || out = f.take().map(|f| f()));
+        self.host
+            .detach(&mut || out = f.take().map(bela_core::interrupt::stoppable));
         out.expect("detach runs its closure")
     }
 

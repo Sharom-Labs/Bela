@@ -94,7 +94,7 @@ pub static RS_SERIES: Op = Op::function(
             })?;
         let prec = bela_polys::puiseux::Q::from_integer(precision);
         let result = c
-            .detached(|| input.expand(prec))
+            .detached_value(|| input.expand(prec))?
             .map_err(super::polys::dense::perr)?;
         let polynomial = result.into_polynomial();
         let entries = polynomial

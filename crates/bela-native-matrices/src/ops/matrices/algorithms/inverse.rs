@@ -204,7 +204,7 @@ pub fn inverse(
                 }
             }
             let mut p = CallbackPolicy::new(ctx, zero, Value::None);
-            ctx.core.verify_invertible_with(m, &mut p)?;
+            p.run(|core, p| core.verify_invertible_with(m, p))?;
             let eye = Matrix::eye(ctx.core, m.rows);
             // The receiver's own solve: a sparse matrix's follows its
             // nonzero structure.
@@ -220,11 +220,11 @@ pub fn inverse(
         Some(Some("DM")) => Ok((ctx.core.matrix_inv_method_dm(m)?, false)),
         Some(None) if !custom => Ok((ctx.core.matrix_inv(m)?, false)),
         Some(Some("GE")) if !custom => {
-            if let Some(inv) = ctx.core.matrix_inverse_ge_polynomial(m)? {
+            let mut p = CallbackPolicy::new(ctx, Value::Builtin("_iszero"), Value::None);
+            if let Some(inv) = p.run(|core, _| Ok(core.matrix_inverse_ge_polynomial(m)?))? {
                 return Ok((inv, false));
             }
-            let mut p = CallbackPolicy::new(ctx, Value::Builtin("_iszero"), Value::None);
-            Ok((ctx.core.matrix_inverse_with(m, "GE", &mut p)?, false))
+            Ok((p.run(|core, p| core.matrix_inverse_with(m, "GE", p))?, false))
         }
         Some(n @ (None | Some("GE" | "ADJ" | "LU" | "BLOCK"))) => {
             let zero = if custom {
@@ -234,7 +234,7 @@ pub fn inverse(
             };
             let mut p = CallbackPolicy::new(ctx, zero, Value::None);
             let method = n.unwrap_or("GE");
-            Ok((ctx.core.matrix_inverse_with(m, method, &mut p)?, false))
+            Ok((p.run(|core, p| core.matrix_inverse_with(m, method, p))?, false))
         }
         Some(Some("DMNC")) => Err(NativeError::Core(Error::NotImplemented(
             "inv(method='DMNC')".into(),

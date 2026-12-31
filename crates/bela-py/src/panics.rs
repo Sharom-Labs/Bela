@@ -9,8 +9,16 @@ use std::sync::Once;
 /// The boundary discards the interrupted result. It neither holds a lock
 /// across the operation nor tries to resume an interrupted computation.
 pub(crate) fn dispatch<T>(f: impl FnOnce() -> PyResult<T>) -> PyResult<T> {
+    let f = || bela_core::interrupt::watched(f);
     match catch_unwind(AssertUnwindSafe(f)) {
-        Ok(result) => result,
+        Ok(Ok(result)) => result,
+        // The user stopped it (Ctrl-C), whatever `f` made of that.
+        Ok(Err(stopped)) => {
+            crate::clear_callback_error();
+            Err(Python::attach(|py| {
+                crate::native::error(py, stopped.into())
+            }))
+        }
         Err(payload) => {
             // Also clear after unwinding: Drop can release a slot the hook
             // could not clear while the panicking frame still borrowed it.
