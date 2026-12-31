@@ -21,4 +21,6 @@ just test-rust-target -p bela-polys --lib
 just test-py-target tests/py/package -n 0
 ```
 
+A full run, as before a release, is `just test-py-target tests/py --slow`: only `--slow` includes the tests of SymPy itself that Bela must pass.
+
 See [CONTRIBUTING.md](../../CONTRIBUTING.md) for how to submit the change.

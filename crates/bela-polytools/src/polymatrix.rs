@@ -250,7 +250,7 @@ impl PolymatrixContext for crate::Context {
     fn pm_scale(&self, a: &PolyMatrix, e: &Expr) -> Result<PolyMatrix> {
         let s = match self.poly_new_dom(e, &a.gens, &a.dom) {
             Ok(p) => p,
-            Err(_) => {
+            Err(error) => {
                 let (k, _) = self.construct_domain(std::slice::from_ref(e))?;
                 // DomainScalar unifies with K[gens], not just K. Flattening
                 // the scalar into K first bypasses overlapping-generator
@@ -261,6 +261,11 @@ impl PolymatrixContext for crate::Context {
                 ));
                 ring.unify(&k, None).map_err(poly_err)?;
                 let dom = a.dom.unify(&k, None).map_err(poly_err)?;
+                // With the same domain it would fail the same way, for example
+                // because the work is used up or the user stopped it.
+                if dom == a.dom {
+                    return Err(error);
+                }
                 return self.pm_scale(&self.pm_to_ring(a, &a.gens.clone(), &dom)?, e);
             }
         };

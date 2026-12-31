@@ -62,6 +62,8 @@ These are in every version from 0.1.0 to 0.1.4.
   the second order, such as `x**2*(4 - 2*x)*y'' - x*(4 - x)*y' + (3 - x)*y = 0`.
 - `dsolve` refused initial conditions that leave two values for a constant, when
   both give the same solution.
+- `integrate` could end the whole Python process with a stack overflow, when Ctrl-C or
+  a limit on the work came in one step of the Risch algorithm. This is an old fault.
 - Ctrl-C ends a long call within about a second in many places that didn't react
   to it, some for minutes: `fu`, `trigsimp`, `simplify`, `det`, `inv`,
   `resultant`, `gcd`, `collect`, and `expand` of a high power, and
