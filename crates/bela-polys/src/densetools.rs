@@ -374,7 +374,9 @@ pub fn dup_trunc(f: &[Coef], p: &Coef, k: &Dom) -> PResult<Vec<Coef>> {
     let g = f
         .iter()
         .map(|c| {
-            let c = c.as_int().mod_floor(p);
+            let c = c.as_int();
+            bela_par::work::charge_with(|| (c.bits().saturating_mul(p.bits()) >> 19) as usize);
+            let c = c.mod_floor(p);
             Coef::Int(if c > half { c - p } else { c })
         })
         .collect();

@@ -110,7 +110,9 @@ impl MinpolyAlgebraicOpsLocalContextInternal for crate::Context {
         let r = if op == Op::Add && dom.is_qq() {
             let p1 = self.mp_series_of(&mp1)?;
             let p2 = self.mp_series_of(&mp2)?;
-            self.mp_from_series(&rs_compose_add(&p1, &p2), x)
+            let sum = rs_compose_add(&p1, &p2)
+                .ok_or_else(|| Error::NotImplemented("work limit reached".into()))?;
+            self.mp_from_series(&sum, x)
         } else {
             let mp1a = if op == Op::Add {
                 let xy = self.sub_(x, &y);

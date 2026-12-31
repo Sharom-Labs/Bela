@@ -69,14 +69,25 @@ fn exponent(g: &Expr) -> Integer {
     }
 }
 
+/// The work for one monomial of the ansatz: to make it, its unknown, and its
+/// place in the order.
+const MONOMIAL: usize = 200;
+
 /// `itermonomials(V, d)`: the monomials of total degree at most `d`.
-fn itermonomials(c: &Context, vs: &[Expr], d: i64) -> Vec<Expr> {
+///
+/// `None` once the work is used up: many variables at a high degree have
+/// millions, and each is an unknown of the linear system.
+fn itermonomials(c: &Context, vs: &[Expr], d: i64) -> Option<Vec<Expr>> {
     let mut out = vec![c.one()];
     let mut frontier = vec![(c.one(), 0usize)];
     for _ in 0..d.max(0) {
         let mut next = vec![];
         for (m, start) in &frontier {
             for (i, v) in vs.iter().enumerate().skip(*start) {
+                bela_par::work::charge(MONOMIAL);
+                if bela_par::work::stop() {
+                    return None;
+                }
                 let nm = c.mul_(vec![m.clone(), v.clone()]);
                 out.push(nm.clone());
                 next.push((nm, i));
@@ -84,7 +95,7 @@ fn itermonomials(c: &Context, vs: &[Expr], d: i64) -> Vec<Expr> {
         }
         frontier = next;
     }
-    out
+    Some(out)
 }
 
 /// What `_integrate` shares between its calls.
@@ -401,7 +412,9 @@ impl HeurischAnsatzContextInternal for crate::Context {
                 "Python int too large to convert to C ssize_t".into(),
             ));
         };
-        let mut monoms = itermonomials(self, vs, d);
+        let Some(mut monoms) = itermonomials(self, vs, d) else {
+            return Ok(None);
+        };
         ordered(&mut monoms);
         let mut poly_coeffs = self.heurisch_symbols("A", monoms.len(), s.symbol_index)?;
         let poly_part = self.add_(

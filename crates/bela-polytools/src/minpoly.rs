@@ -242,9 +242,14 @@ fn scaled_power_sums(c: &[BigInt], n: usize) -> Vec<BigInt> {
     ps
 }
 
+/// The work of a sum of two algebraic numbers that isn't counted.
+const USUAL: u64 = 2_000_000;
+
 /// `rs_compose_add(p1, p2)`: `prod(p2(x - beta) for beta root of p1)`,
 /// made primitive, for polynomials over QQ given from the constant term.
-fn rs_compose_add(p1: &Series, p2: &Series) -> Series {
+///
+/// `None` once the work is used up.
+fn rs_compose_add(p1: &Series, p2: &Series) -> Option<Series> {
     let (c1, c2) = (clear_denoms(p1), clear_denoms(p2));
     let (d1, d2) = (c1.len() - 1, c2.len() - 1);
     let n = d1 * d2;
@@ -267,7 +272,22 @@ fn rs_compose_add(p1: &Series, p2: &Series) -> Series {
         })
         .collect();
     let mut sums = vec![BigInt::from(n)];
+    // The time of `terms` products of two integers with so many bits together
+    // is charged once the whole passes `USUAL`: the limits of the callers are
+    // set for what is left without the usual ones.
+    let mut spent = 0u64;
+    let mut within = |terms: usize, bits: u64| {
+        let products = (terms as u64).saturating_mul(bits.saturating_mul(bits) >> 21);
+        spent = spent.saturating_add(products);
+        if spent > USUAL {
+            bela_par::work::charge(products as usize);
+        }
+        !bela_par::work::stop()
+    };
     for m in 1..=n {
+        if !within(m, pa[m].bits() + pb[m].bits()) {
+            return None;
+        }
         let mut s = BigInt::zero();
         let mut binom = BigInt::one();
         for k in 0..=m {
@@ -279,6 +299,9 @@ fn rs_compose_add(p1: &Series, p2: &Series) -> Series {
     // Newton's identities: k*e_k = sum((-1)**(i - 1)*e_(k - i)*S_i)
     let mut e = vec![BigInt::one()];
     for k in 1..=n {
+        if !within(k, sums[k].bits()) {
+            return None;
+        }
         let mut s = BigInt::zero();
         for i in 1..=k {
             let t = &e[k - i] * &sums[i];
@@ -311,11 +334,8 @@ fn rs_compose_add(p1: &Series, p2: &Series) -> Series {
     } else {
         BigInt::one()
     };
-    coeffs
-        .iter()
-        .rev()
-        .map(|c| BigRational::from_integer(c / &g * &sign))
-        .collect()
+    let primitive = |c: &BigInt| BigRational::from_integer(c / &g * &sign);
+    Some(coeffs.iter().rev().map(primitive).collect())
 }
 
 // Set while the assumption system computes a minimal polynomial, so

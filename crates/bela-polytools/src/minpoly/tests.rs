@@ -11,17 +11,17 @@ fn compose_add() {
     crate::test_support::install_subsystems();
     // sqrt(2) + sqrt(3)
     assert_eq!(
-        rs_compose_add(&series(&[-2, 0, 1]), &series(&[-3, 0, 1])),
+        rs_compose_add(&series(&[-2, 0, 1]), &series(&[-3, 0, 1])).unwrap(),
         series(&[1, 0, -10, 0, 1])
     );
     // 1/2 + 1/3 = 5/6
     assert_eq!(
-        rs_compose_add(&series(&[-1, 2]), &series(&[-1, 3])),
+        rs_compose_add(&series(&[-1, 2]), &series(&[-1, 3])).unwrap(),
         series(&[-5, 6])
     );
     // 0 + sqrt(2)
     assert_eq!(
-        rs_compose_add(&series(&[0, 1]), &series(&[-2, 0, 1])),
+        rs_compose_add(&series(&[0, 1]), &series(&[-2, 0, 1])).unwrap(),
         series(&[-2, 0, 1])
     );
 }

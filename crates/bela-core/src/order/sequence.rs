@@ -187,6 +187,7 @@ pub fn ordered(seq: &mut [Expr]) {
             .map(|(n, e)| (n, keys.key(&e), e))
             .collect();
         keyed.sort_by(|a, b| {
+            bela_par::work::leave_sometimes();
             a.0.partial_cmp(&b.0)
                 .unwrap_or(Ordering::Equal)
                 .then_with(|| a.1.cmp(&b.1))
@@ -208,7 +209,10 @@ pub fn ordered(seq: &mut [Expr]) {
                 .iter()
                 .map(|(_, e)| (keys.key(e), e.clone()))
                 .collect();
-            keyed.sort_by(|a, b| a.0.cmp(&b.0));
+            keyed.sort_by(|a, b| {
+                bela_par::work::leave_sometimes();
+                a.0.cmp(&b.0)
+            });
             for ((_, slot), (_, e)) in counted[start..end].iter_mut().zip(keyed) {
                 *slot = e;
             }
