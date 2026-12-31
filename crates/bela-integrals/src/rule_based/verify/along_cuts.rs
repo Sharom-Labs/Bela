@@ -25,11 +25,13 @@ const CLOSE: (f64, f64) = (1e-6, 1e-3);
 const PARTS: i64 = 3;
 
 /// Whether the values of the answer change by the integral wherever a function
-/// is on a cut along the real line, as far as `work` is enough for the values.
+/// is on a cut along the real line, as far as `work` is enough for the values;
+/// `to_end` if it has to be enough.
 pub(super) fn values_follow_the_integral(
     check: &Check,
     choices: &mut [ExprMap<Expr>],
     work: u64,
+    to_end: bool,
 ) -> bool {
     let Check {
         c, x, primitive, ..
@@ -70,7 +72,7 @@ pub(super) fn values_follow_the_integral(
             let compared = SEGMENTS.min(segments);
             for i in 0..compared {
                 let k = places[(2 * i + 1) * segments / (2 * compared)];
-                if differs(check, k, at, &mut evaluated) {
+                if differs(check, k, at, &mut evaluated) || to_end && evaluated.used_up() {
                     return false;
                 }
             }
@@ -144,7 +146,7 @@ mod tests {
                 on_cuts: false,
             };
             let mut choices = [ExprMap::default()];
-            let found = values_follow_the_integral(&check, &mut choices, 1_000_000);
+            let found = values_follow_the_integral(&check, &mut choices, 1_000_000, true);
             assert_eq!(found, right);
         }
     }

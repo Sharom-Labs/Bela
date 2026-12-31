@@ -32,6 +32,7 @@ use crate::error::Result;
 use crate::expr::{Context, Expr, Func, Node, Special};
 use crate::has;
 use crate::number::Number;
+use verify::Checked;
 
 pub(crate) mod choose;
 mod doubles;
@@ -285,7 +286,7 @@ fn rounded(c: &Context, decimals: &Decimals, x: &Expr, e: &Expr) -> Option<Expr>
 
 /// An antiderivative by rules, right up to a piecewise constant.
 pub(crate) fn primitive(c: &Context, f: &Expr, x: &Expr) -> Option<Expr> {
-    match attempt(c, f, x, verify::antiderivative) {
+    match attempt(c, f, x, verify::checked) {
         Attempt::Answer(e) | Attempt::Candidate(e, ..) | Attempt::Compared(e) => Some(e),
         Attempt::Miss => None,
     }
@@ -317,6 +318,9 @@ fn without_rules(f: &Expr, x: &Expr) -> bool {
     )
 }
 
+/// The check that an answer has to pass.
+type Check = fn(&Context, &Expr, &Expr, &Expr) -> Checked;
+
 enum Attempt {
     Answer(Expr),
     /// The answer, whether a parameter value may have none, and the form it
@@ -335,12 +339,7 @@ enum Attempt {
 /// either. Without roots, such as for products of polynomials, exponentials, and
 /// logarithms, they may have a much shorter answer than an expansion by the
 /// rules, and are asked for a short time.
-fn attempt(
-    c: &Context,
-    f: &Expr,
-    x: &Expr,
-    right: fn(&Context, &Expr, &Expr, &Expr) -> bool,
-) -> Attempt {
+fn attempt(c: &Context, f: &Expr, x: &Expr, right: Check) -> Attempt {
     let found = attempt_by_rules(c, f, x, right, ENGINE.get().copied());
     if !matches!(found, Attempt::Miss) {
         return found;
@@ -404,12 +403,7 @@ fn has_root(e: &Expr, x: &Expr) -> bool {
 /// An answer by the rules of [`EXTENSION`]. Many are long and have special
 /// functions, whose values take most of the time: so the short form is checked
 /// first, and the one it comes from only where that fails.
-fn attempt_extended(
-    c: &Context,
-    f: &Expr,
-    x: &Expr,
-    right: fn(&Context, &Expr, &Expr, &Expr) -> bool,
-) -> Option<Expr> {
+fn attempt_extended(c: &Context, f: &Expr, x: &Expr, right: Check) -> Option<Expr> {
     let engine = *EXTENSION.get()?;
     let collected = || within(SPECIAL, || linear::collected(c, f, x)).flatten();
     let answer = by_engine(c, f, x, engine, None)
@@ -422,7 +416,7 @@ fn attempt_extended(
     // Where the check can't find the values of one form, it can't for the other.
     let again = short.is_none() || is_elementary(&answer.primitive);
     let mut forms = short.into_iter().chain(again.then_some(answer.primitive));
-    let primitive = forms.find(|e| within(CHECK, || right(c, f, x, e)) == Some(true))?;
+    let primitive = forms.find(|e| within(CHECK, || right(c, f, x, e)) == Some(Checked::Right))?;
     let tidied = within(SPECIAL, || tidy::tidy(c, f, x, &primitive)).unwrap_or(primitive);
     match completed(c, f, x, tidied, &answer.nonzero) {
         Attempt::Answer(e) | Attempt::Candidate(e, ..) | Attempt::Compared(e) => Some(e),
@@ -436,7 +430,7 @@ fn attempt_by_rules(
     c: &Context,
     f: &Expr,
     x: &Expr,
-    right: fn(&Context, &Expr, &Expr, &Expr) -> bool,
+    right: Check,
     engine: Option<RuleEngine>,
 ) -> Attempt {
     let first = attempt_as(c, f, x, right, engine, None);
@@ -463,7 +457,7 @@ fn attempt_as(
     c: &Context,
     f: &Expr,
     x: &Expr,
-    right: fn(&Context, &Expr, &Expr, &Expr) -> bool,
+    right: Check,
     engine: Option<RuleEngine>,
     form: Option<linear::Collected>,
 ) -> Attempt {
@@ -471,7 +465,15 @@ fn attempt_as(
     let Some(RuleAnswer { primitive, nonzero }) = found else {
         return Attempt::Miss;
     };
-    if within(CHECK, || right(c, f, x, &primitive)) != Some(true) {
+    let passes = match within(CHECK, || right(c, f, x, &primitive)) {
+        Some(Checked::Right) => true,
+        Some(Checked::Unfinished) => {
+            let right = || verify::antiderivative_by_long_check(c, f, x, &primitive);
+            within(verify::LONG_CHECK, right) == Some(true)
+        }
+        _ => false,
+    };
+    if !passes {
         return Attempt::Miss;
     }
     let tidied = within(SPECIAL, || tidy::tidy(c, f, x, &primitive)).unwrap_or(primitive);
@@ -500,8 +502,10 @@ pub fn unchecked(c: &Context, f: &Expr, x: &Expr) -> Option<RuleAnswer> {
 
 /// Whether `e` passes the check of an answer by the rules for `f`.
 pub fn is_antiderivative(c: &Context, f: &Expr, x: &Expr, e: &Expr) -> bool {
-    let right =
-        || verify::antiderivative_by_rules(c, f, x, e) && !verify::wrong_on_the_line(c, f, x, e);
+    let right = || {
+        verify::antiderivative_by_rules(c, f, x, e) == Checked::Right
+            && !verify::wrong_on_the_line(c, f, x, e)
+    };
     within(CHECK, right) == Some(true)
 }
 

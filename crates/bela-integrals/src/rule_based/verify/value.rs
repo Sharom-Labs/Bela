@@ -86,6 +86,13 @@ impl Evaluated {
     }
 }
 
+impl Evaluated {
+    /// Whether nothing is left for a further value.
+    pub(super) fn used_up(&self) -> bool {
+        self.work == 0 || self.left == 0
+    }
+}
+
 /// The value of `e` with its symbols replaced, `None` unless finite. Double
 /// precision with a bound on the error decides nearly every value; `evalf`
 /// has the functions it doesn't know and the values it leaves open.

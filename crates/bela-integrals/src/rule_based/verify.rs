@@ -44,6 +44,32 @@ const STEADY: u64 = 750_000;
 /// of a value that is slow.
 pub(super) const CUTS: u64 = 500_000;
 
+/// The work for the values of an answer by the rules.
+#[derive(Clone, Copy, Debug)]
+struct Work {
+    values: u64,
+    /// For those of the second pass, one for each region.
+    regions: u64,
+    cuts: u64,
+    /// Whether the comparisons along cuts must not run out of work.
+    to_end: bool,
+}
+const USUAL: Work = Work {
+    values: VALUES,
+    regions: THOROUGH,
+    cuts: CUTS,
+    to_end: false,
+};
+/// The Appell function and `hyper` along a cut need up to four times as much.
+const LONG: Work = Work {
+    values: 4 * VALUES,
+    regions: 2 * THOROUGH,
+    cuts: 16 * CUTS,
+    to_end: true,
+};
+/// The work of a whole check with [`LONG`].
+pub(super) const LONG_CHECK: u64 = 12_000_000;
+
 /// `re + im*I`, both over the same denominator.
 type Point = (i64, i64, i64);
 
@@ -314,29 +340,57 @@ pub(super) fn only_one_real(c: &Context, f: &Expr, x: &Expr, a: &Expr, b: &Expr)
 /// Whether the derivative of `primitive` is `f` at every point where both
 /// have a value, and at enough of them.
 pub(crate) fn antiderivative(c: &Context, f: &Expr, x: &Expr, primitive: &Expr) -> bool {
-    confirmed(c, f, x, primitive, DIRECTIONS, None, 0.0)
+    confirmed(c, f, x, primitive, DIRECTIONS, None, 0.0) == Checked::Right
+}
+
+/// What the check of an antiderivative says.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub(super) enum Checked {
+    Right,
+    /// It is wrong, or its values can't be found.
+    Refused,
+    /// Nothing speaks against it, but its values took too much work.
+    Unfinished,
+}
+
+/// [`antiderivative`], with the same answer for one that isn't finished.
+pub(super) fn checked(c: &Context, f: &Expr, x: &Expr, primitive: &Expr) -> Checked {
+    if antiderivative(c, f, x, primitive) {
+        Checked::Right
+    } else {
+        Checked::Refused
+    }
 }
 
 /// [`antiderivative`] for an indefinite integral found by rules from start to
 /// end: where a few values take too much work, others in the same parts of
 /// the real line may stand for them ([`thorough`]).
-pub(super) fn antiderivative_by_rules(c: &Context, f: &Expr, x: &Expr, primitive: &Expr) -> bool {
-    confirmed(
-        c,
-        f,
-        x,
-        primitive,
-        DIRECTIONS,
-        Some((VALUES, THOROUGH)),
-        0.0,
-    )
+pub(super) fn antiderivative_by_rules(
+    c: &Context,
+    f: &Expr,
+    x: &Expr,
+    primitive: &Expr,
+) -> Checked {
+    confirmed(c, f, x, primitive, DIRECTIONS, Some(USUAL), 0.0)
+}
+
+/// The same with more work, for an antiderivative that [`Checked::Unfinished`]
+/// is said of. Here the comparisons along cuts have to come to an end too:
+/// otherwise the work would run out just before a jump is found.
+pub(super) fn antiderivative_by_long_check(
+    c: &Context,
+    f: &Expr,
+    x: &Expr,
+    primitive: &Expr,
+) -> bool {
+    confirmed(c, f, x, primitive, DIRECTIONS, Some(LONG), 0.0) == Checked::Right
 }
 
 /// [`antiderivative`] for a right answer with its numbers rounded to Floats:
 /// whether they have enough digits for the terms that cancel. A value below 1
 /// can't be more accurate than such terms, and is compared as if it were 1.
 pub(super) fn rounded_antiderivative(c: &Context, f: &Expr, x: &Expr, primitive: &Expr) -> bool {
-    confirmed(c, f, x, primitive, DIRECTIONS, None, 1.0)
+    confirmed(c, f, x, primitive, DIRECTIONS, None, 1.0) == Checked::Right
 }
 
 /// Whether the derivative of the exact `primitive` differs from the exact `f`
@@ -521,11 +575,11 @@ pub(crate) fn same_value(c: &Context, e: &Expr, floats: &Expr) -> bool {
 /// [`antiderivative`] with fewer parameter values: for an answer that has
 /// passed the whole check, at a special value of a parameter.
 pub(super) fn still_antiderivative(c: &Context, f: &Expr, x: &Expr, primitive: &Expr) -> bool {
-    confirmed(c, f, x, primitive, 2, None, 0.0)
+    confirmed(c, f, x, primitive, 2, None, 0.0) == Checked::Right
 }
 
-/// `thorough` is the work of the first and of the second pass, `None` where only
-/// the first one may decide; values smaller than `least` are compared as if they
+/// `thorough` is the work of the passes, `None` where only the first one may
+/// decide; values smaller than `least` are compared as if they
 /// had that size.
 fn confirmed(
     c: &Context,
@@ -533,18 +587,20 @@ fn confirmed(
     x: &Expr,
     primitive: &Expr,
     directions: usize,
-    thorough: Option<(u64, u64)>,
+    thorough: Option<Work>,
     least: f64,
-) -> bool {
+) -> Checked {
     let with = |precision| {
         let limits = (thorough, precision);
         outcome(c, f, x, primitive, directions, limits, least)
     };
     match with(value::PRECISION) {
-        Outcome::Right => true,
-        Outcome::Refused => false,
+        Outcome::Right => Checked::Right,
+        Outcome::Refused => Checked::Refused,
+        Outcome::Unfinished => Checked::Unfinished,
         // Not from the start: such values leave less work for the others.
-        Outcome::Imprecise => with(value::HIGHER_PRECISION) == Outcome::Right,
+        Outcome::Imprecise if with(value::HIGHER_PRECISION) == Outcome::Right => Checked::Right,
+        Outcome::Imprecise => Checked::Refused,
     }
 }
 
@@ -553,6 +609,8 @@ fn confirmed(
 enum Outcome {
     Right,
     Refused,
+    /// It agrees wherever its values don't take too much work.
+    Unfinished,
     /// It agrees at some point and nothing speaks against it, but it stays open,
     /// and some values need more precision.
     Imprecise,
@@ -564,7 +622,7 @@ fn outcome(
     x: &Expr,
     primitive: &Expr,
     directions: usize,
-    (thorough, precision): (Option<(u64, u64)>, i64),
+    (thorough, precision): (Option<Work>, i64),
     least: f64,
 ) -> Outcome {
     let Ok(derivative) = derivative(c, primitive, x) else {
@@ -590,7 +648,11 @@ fn outcome(
     let [derivative, primitive] = &[&derivative, primitive].map(|e| without_turns(c, e));
     let parameters = parameters_of(c, f, x);
     let directions = if parameters.is_empty() { 1 } else { directions };
-    let mut evaluated = Evaluated::new(EVALUATIONS, thorough.map_or(VALUES, |t| t.0), precision);
+    let mut evaluated = Evaluated::new(
+        EVALUATIONS,
+        thorough.map_or(VALUES, |t| t.values),
+        precision,
+    );
     let exponents: Vec<Expr> = crate::traverse::post_order(std::slice::from_ref(f))
         .iter()
         .filter_map(|n| match n.node() {
@@ -654,16 +716,21 @@ fn outcome(
         }
     }
     let mut imprecise = evaluated.imprecise;
+    let mut unfinished = false;
     let right = if expensive {
         without == 0
-            && thorough.is_some_and(|(_, work)| {
-                let covered = thorough::covered(&check, &mut choices, &agreed, work);
+            && thorough.is_some_and(|work| {
+                let covered = thorough::covered(&check, &mut choices, &agreed, work.regions);
                 imprecise |= covered == Outcome::Imprecise;
+                unfinished = covered == Outcome::Unfinished;
                 covered == Outcome::Right
             })
     } else {
         agreed.len() >= CONFIRMATIONS && agreed.len() > open
     };
+    if unfinished && !imprecise {
+        return Outcome::Unfinished;
+    }
     if !right {
         return open_after(imprecise && !agreed.is_empty());
     }
@@ -676,8 +743,9 @@ fn outcome(
     // At a special value of a parameter, the answer for all others has passed.
     if directions < DIRECTIONS && !parameters.is_empty()
         || steady::keeps_to_one_branch(&check, &mut choices, STEADY, expensive)
-            && (thorough.is_none()
-                || along_cuts::values_follow_the_integral(&check, &mut choices, CUTS))
+            && thorough.is_none_or(|work| {
+                along_cuts::values_follow_the_integral(&check, &mut choices, work.cuts, work.to_end)
+            })
     {
         Outcome::Right
     } else {

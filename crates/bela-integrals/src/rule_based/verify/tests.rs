@@ -50,8 +50,15 @@ fn wrong_in_one_region_is_never_accepted() {
     let (mut wrong, mut right) = (0, [0; WORK.len()]);
     for (f, primitive) in RIGHT {
         let (f, primitive) = (parse(f), parse(primitive));
-        let check = |e: &Expr, work| confirmed(&c, &f, &x, e, DIRECTIONS, Some(work), 0.0);
-        for (count, work) in right.iter_mut().zip(WORK) {
+        let check = |e: &Expr, work| {
+            confirmed(&c, &f, &x, e, DIRECTIONS, Some(work), 0.0) == Checked::Right
+        };
+        let usual = |(values, regions)| Work {
+            values,
+            regions,
+            ..USUAL
+        };
+        for (count, work) in right.iter_mut().zip(WORK.map(usual)) {
             *count += usize::from(check(&primitive, work));
         }
         for flip in FLIPS {
@@ -61,7 +68,7 @@ fn wrong_in_one_region_is_never_accepted() {
                 continue;
             }
             let broken = c.mul_(vec![flip.clone(), primitive.clone()]);
-            for work in [WORK[1], WORK[2], WORK[4]] {
+            for work in [usual(WORK[1]), usual(WORK[2]), usual(WORK[4]), LONG] {
                 assert!(!check(&broken, work), "{f}: {broken} with {work:?}");
                 wrong += 1;
             }
@@ -188,4 +195,36 @@ fn an_answer_that_is_wrong_on_a_cut_only() {
         assert!(antiderivative_by_rules(&c, &f, &x, &primitive));
         assert_eq!(wrong_on_the_line(&c, &f, &x, &primitive), wrong);
     }
+}
+
+fn antiderivative_by_rules(c: &Context, f: &Expr, x: &Expr, primitive: &Expr) -> bool {
+    super::antiderivative_by_rules(c, f, x, primitive) == Checked::Right
+}
+
+/// The Appell function along its cut takes more work than one check may do. That
+/// alone is no reason to refuse an answer, and none to take a wrong one.
+#[test]
+fn an_answer_that_takes_too_much_work_is_checked_for_longer() {
+    let c = Context::new();
+    crate::test_support::install_subsystems();
+    let parse = |s: &str| bela_parsing::sympy::parse_expr(&c, s).unwrap();
+    let x = c.symbol("x");
+    let f = parse("cot(e + f*x)**4/(a + a*sin(e + f*x))**(1/3)");
+    let with = |factor: &str| {
+        parse(&format!(
+            "{factor}*(-a*sin(e + f*x) + a)*(a*sin(e + f*x) + a)**(8/3)\
+             *appellf1(13/6, -3/2, 4, 19/6, (a*sin(e + f*x) + a)/(2*a), (a*sin(e + f*x) + a)/a)\
+             /(13*a**4*f*sqrt(1 - (a*sin(e + f*x) + a)/(2*a))*cos(e + f*x))"
+        ))
+    };
+    let right = with("12");
+    assert_eq!(
+        super::antiderivative_by_rules(&c, &f, &x, &right),
+        Checked::Unfinished
+    );
+    assert!(antiderivative_by_long_check(&c, &f, &x, &right));
+    assert_eq!(
+        super::antiderivative_by_rules(&c, &f, &x, &with("-12")),
+        Checked::Refused
+    );
 }

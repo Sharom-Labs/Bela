@@ -57,6 +57,9 @@ that you already have is affected.
 
 ### Fixed
 
+- `integrate` gives up fewer right answers. Where the check of an answer ran out
+  of work and nothing spoke against it, the answer was dropped; now it is checked
+  for longer, more strictly. An example is `cot(x)**4/(a + a*sin(x))**(1/3)`.
 - `integrate` solves many more integrals with nested exponentials and logarithms,
   where the Risch algorithm gave up or took very long. It also knows now that
   constants such as `log(4)` and `log(2)`, or `exp(9/2)` and `exp(1/2)`, are

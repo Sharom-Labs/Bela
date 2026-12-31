@@ -43,7 +43,7 @@ pub(super) fn covered(
         }
     }
     if list.len() > CRITICAL {
-        return Outcome::Refused;
+        return Outcome::Unfinished;
     }
     let mut evaluated = Evaluated::new(EVALUATIONS, work, check.precision);
     let mut count = agreed.len();
@@ -91,7 +91,7 @@ pub(super) fn covered(
                 let (n, d) = simplest(middle - around, middle + around);
                 if d > DENOMINATOR {
                     // Too narrow for a point whose exact powers can be found.
-                    return Outcome::Refused;
+                    return Outcome::Unfinished;
                 }
                 let p = (n, 0, d);
                 match check.at(p, at, &mut evaluated) {
@@ -104,8 +104,11 @@ pub(super) fn covered(
                     break;
                 }
             }
+            if !found && !evaluated.imprecise {
+                return Outcome::Unfinished;
+            }
             if !found {
-                return open_after(evaluated.imprecise);
+                return Outcome::Imprecise;
             }
             count += 1;
         }
