@@ -57,6 +57,8 @@ that you already have is affected.
 
 ### Fixed
 
+- `integrate` of functions such as `Abs(sin(p + y))`, `Abs(cos(x) - p)`, and
+  `exp(-Abs(x - y))` raised `TypeError` or `AssertionError`.
 - `integrate` solves many more integrals with nested exponentials and logarithms,
   where the Risch algorithm gave up or took very long. It also knows now that
   constants such as `log(4)` and `log(2)`, or `exp(9/2)` and `exp(1/2)`, are
