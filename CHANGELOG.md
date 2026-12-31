@@ -35,6 +35,8 @@ that you already have is affected.
 
 - `dsolve` failed with an internal error for some equations of Clairaut, such as
   `(y - x*y')*(y' - 1) = y'`.
+- `dsolve` and `classify_ode` failed with `IndexError` for some linear equations of
+  the second order, such as `x**2*(4 - 2*x)*y'' - x*(4 - x)*y' + (3 - x)*y = 0`.
 - `dsolve` refused initial conditions that leave two values for a constant, when
   both give the same solution.
 - Ctrl-C ends a long call within about a second in many places that didn't react

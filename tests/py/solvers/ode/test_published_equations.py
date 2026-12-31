@@ -107,3 +107,18 @@ def test_two_values_of_a_constant_for_the_same_solution():
     assert_solved(equation, solution, 0)
     assert solution.rhs.subs(x, 0) == 1
     assert solution.rhs.diff(x).subs(x, 0) == Rational(1, 2)
+
+
+@pytest.mark.parametrize(
+    "terms",
+    [
+        (2 * x**2 * (3 * x + 2), x * (11 * x + 4), x - 1),
+        (x**2 * (4 - 2 * x), x * (x - 4), 3 - x),
+    ],
+)
+def test_singular_points_that_are_not_those_of_a_hypergeometric_function(terms):
+    p, q, r = terms
+    equation = p * f(x).diff(x, 2) + q * df + r * f(x)
+    hints = classify_ode(equation, f(x))
+    assert "2nd_power_series_regular" in hints
+    assert "2nd_hypergeometric" not in hints
