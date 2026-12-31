@@ -21,6 +21,12 @@ use crate::{
     pattern::{Matcher, Vars},
     term::Term as T,
 };
+/// One level of a walk that goes as deep as an expression (matching, printing),
+/// with enough stack for it.
+#[inline]
+fn with_stack<T>(level: impl FnOnce() -> T) -> T {
+    stacker::maybe_grow(64 * 1024, 1024 * 1024, level)
+}
 /// How many evaluation steps pass between two looks at whether the user wants
 /// to stop (which asks the host).
 const POLL: usize = 256;
@@ -436,24 +442,31 @@ impl Session {
                     T::Sym(self.aliases.get(n).cloned().unwrap_or_else(|| n.clone()))
                 }
             }
-            T::App(h, a) => T::App(
-                Box::new(self.display_term(h)),
-                a.iter().map(|x| self.display_term(x)).collect(),
-            ),
+            T::App(h, a) => with_stack(|| {
+                T::App(
+                    Box::new(self.display_term(h)),
+                    a.iter().map(|x| self.display_term(x)).collect(),
+                )
+            }),
             _ => t.clone(),
         }
     }
     fn term(&self, v: &Value) -> T {
         match v {
             Value::Str(s) => T::Str(s.clone()),
-            Value::Call(h, a) => T::App(
-                Box::new(self.term(h)),
-                a.iter().map(|v| self.term(v)).collect(),
-            ),
+            Value::Call(h, a) => with_stack(|| {
+                T::App(
+                    Box::new(self.term(h)),
+                    a.iter().map(|v| self.term(v)).collect(),
+                )
+            }),
             Value::Expr(e) => self.expr_term(e),
         }
     }
     fn expr_term(&self, e: &Expr) -> T {
+        with_stack(|| self.expr_term_level(e))
+    }
+    fn expr_term_level(&self, e: &Expr) -> T {
         match e.node() {
             Node::Symbol(s) if is_language_symbol(s) => T::Sym(s.name().into()),
             Node::Symbol(_) => T::NativeSymbol(e.clone()),
@@ -1297,6 +1310,10 @@ fn flow_error(f: Flow) -> String {
     }
 }
 fn format_term(t: &T) -> String {
+    with_stack(|| format_term_level(t))
+}
+
+fn format_term_level(t: &T) -> String {
     match t {
         T::App(_, a) if t.is("List") => format!(
             "{{{}}}",

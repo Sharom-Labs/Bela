@@ -62,13 +62,18 @@ impl Session {
                 terms.push(T::app("Power", vec![T::app("O", vec![base]), power(max)]));
                 T::app("Plus", terms)
             }
-            Value::Call(h, a) => T::App(
-                Box::new(self.math_print(h, full)),
-                a.iter().map(|x| self.math_print(x, full)).collect(),
-            ),
+            Value::Call(h, a) => with_stack(|| {
+                T::App(
+                    Box::new(self.math_print(h, full)),
+                    a.iter().map(|x| self.math_print(x, full)).collect(),
+                )
+            }),
         }
     }
     fn math_expr_print(&self, e: &Expr, full: bool) -> T {
+        with_stack(|| self.math_expr_level(e, full))
+    }
+    fn math_expr_level(&self, e: &Expr, full: bool) -> T {
         if let Node::Symbol(s) = e.node() {
             if self.removed_names.contains_key(s.name()) {
                 return self.expr_term(e);
@@ -320,5 +325,28 @@ impl Session {
             ),
             _ => self.expr_term(e),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The matcher prints expressions to order them, from wherever it is on its
+    /// stack.
+    #[test]
+    fn deep_expressions_are_printed_on_a_small_stack() {
+        let s = Session::new();
+        let c = s.context.clone();
+        let x = c.symbol("x");
+        let mut e = x.clone();
+        for k in 0..60 {
+            let inner = c.add_(vec![c.pow_(&e, &c.int(-1)), c.int(k + 1)]);
+            e = c.func_(Func::Sin, vec![c.mul_(vec![x.clone(), inner])]);
+        }
+        let v = Value::Expr(e);
+        let (full, input) = stacker::grow(80 * 1024, || (s.full_form(&v), s.input_form(&v)));
+        assert_eq!(full.matches("Sin[").count(), 60);
+        assert_eq!(input.matches("Sin[").count(), 60);
     }
 }

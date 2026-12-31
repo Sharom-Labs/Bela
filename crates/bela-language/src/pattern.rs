@@ -21,8 +21,8 @@
 use bela_core::raw::{FunctionRef, function_class};
 use bela_core::{Compound, Context, Expr, Func, Node, Special};
 
-use crate::NativeFail as Fail;
 use crate::term::Term;
+use crate::{NativeFail as Fail, with_stack};
 
 #[derive(Clone, Debug)]
 pub enum Pat {
@@ -440,13 +440,6 @@ fn compile_inner(
 
 pub type Binds = Vec<Option<Expr>>;
 pub type K<'a> = &'a mut dyn FnMut(&mut Binds) -> Result<bool, Fail>;
-
-/// Run a step of the matcher, which calls itself once for each operand and
-/// each nested pattern, with enough stack for it.
-#[inline]
-fn with_stack<T>(step: impl FnOnce() -> T) -> T {
-    stacker::maybe_grow(64 * 1024, 1024 * 1024, step)
-}
 
 pub struct Matcher<'c> {
     pub c: &'c Context,

@@ -195,8 +195,8 @@ that you already have is affected.
 - `integrate(exp(-1/x), (x, 0, 1))` and the same integral between other limits
   around or beside 0 raised `TypeError`.
 - `integrate` grows its stack where it integrates parts of an integrand, and where
-  it compares a long integrand with its rules. It could crash in a thread with a
-  small stack.
+  it compares a long integrand with its rules, or puts long parts of it in order. It
+  could crash, mostly in a thread with a small stack.
 - `integrate` gives exponential integrals where the hyperbolic ones lose their digits
   to cancellation, such as in the answer for `(c*e + d*e*x)**3/(a + b*asinh(c + d*x))`.
 - The antiderivative of `(a + b*x + c*x**2)**p` has values for `p = -2`, `-3`, and so

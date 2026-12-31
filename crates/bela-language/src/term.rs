@@ -99,7 +99,7 @@ impl fmt::Display for Term {
             Term::Num(s) | Term::Sym(s) => f.write_str(s),
             Term::NativeSymbol(e) => write!(f, "{e}"),
             Term::Str(s) => write!(f, "{s:?}"),
-            Term::App(h, a) => {
+            Term::App(h, a) => super::with_stack(|| {
                 write!(f, "{h}[")?;
                 for (i, x) in a.iter().enumerate() {
                     if i > 0 {
@@ -108,7 +108,7 @@ impl fmt::Display for Term {
                     write!(f, "{x}")?;
                 }
                 f.write_str("]")
-            }
+            }),
         }
     }
 }
