@@ -14,6 +14,7 @@
 use super::piecewise::pair;
 use crate::error::{Error, Result};
 use crate::expr::{Compound, Context, Expr, Func, Node, Special};
+use crate::hash::ExprSet;
 use crate::order::{ordered, sympy_args};
 use crate::traverse::post_order;
 
@@ -41,6 +42,43 @@ fn pairs_of(pw: &Expr) -> Vec<(Expr, Expr)> {
 }
 
 impl Context {
+    /// The outermost `Piecewise` functions of `e` that can be folded out of it.
+    /// One whose conditions have the variable of an integral or a sum around it
+    /// has no meaning outside of that.
+    fn foldable_piecewise(&self, e: &Expr) -> Result<Vec<Expr>> {
+        let mut found = vec![];
+        if !has_piecewise(e) {
+            return Ok(found);
+        }
+        let mut seen = ExprSet::default();
+        let mut stack = vec![e.clone()];
+        while let Some(e) = stack.pop() {
+            if !seen.insert(e.clone()) {
+                continue;
+            }
+            if is_piecewise(&e) {
+                found.push(e);
+            } else if !self.binds_a_condition(&e)? {
+                stack.extend(e.args().iter().cloned());
+            }
+        }
+        Ok(found)
+    }
+
+    /// Whether a condition of a `Piecewise` in `e` has a variable that `e`
+    /// binds, such as `y` in `Integral(Piecewise((1, y < x), (0, True)), (y, 0, 1))`.
+    fn binds_a_condition(&self, e: &Expr) -> Result<bool> {
+        let bound = self.bound_variables(e)?;
+        Ok(!bound.is_empty()
+            && post_order(std::slice::from_ref(e)).iter().any(|n| {
+                is_piecewise(n)
+                    && pairs_of(n).iter().any(|(_, condition)| {
+                        let free = self.free_symbols(condition);
+                        bound.iter().any(|x| free.contains(x))
+                    })
+            }))
+    }
+
     // -- the rewrite as ITE -------------------------------------------------
 
     /// `Piecewise._eval_rewrite_as_ITE(*args)`.
@@ -216,7 +254,7 @@ impl Context {
     /// `evaluate=None`, which only drops repeated conditions.
     pub fn piecewise_fold(&self, e: &Expr, evaluate: Option<bool>) -> Result<Expr> {
         self.check(e)?;
-        if !has_piecewise(e) {
+        if !has_piecewise(e) || !is_piecewise(e) && self.binds_a_condition(e)? {
             return Ok(e.clone());
         }
         let mut new_args: Vec<(Expr, Expr)> = vec![];
@@ -347,12 +385,12 @@ impl Context {
                 }
             }
         }
-        let nested = post_order(std::slice::from_ref(&rv))
-            .iter()
-            .filter(|n| is_piecewise(n))
-            .any(|p| pairs_of(p).iter().any(|(x, _)| has_piecewise(x)));
-        if nested {
-            return self.piecewise_fold(&rv, Some(true));
+        for p in self.foldable_piecewise(&rv)? {
+            for (x, _) in pairs_of(&p) {
+                if !self.foldable_piecewise(&x)?.is_empty() {
+                    return self.piecewise_fold(&rv, Some(true));
+                }
+            }
         }
         Ok(rv)
     }

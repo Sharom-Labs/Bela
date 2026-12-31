@@ -8,6 +8,12 @@ that you already have is affected.
 
 ### Wrong answers corrected
 
+- Integrals of a `Piecewise` whose condition has the variable of integration: an
+  answer could still depend on that variable. The integral of `Heaviside(x - y**2)`
+  over `y` and then `x`, both from -1 to 1, is `4/3` and no longer holds `y`.
+  `simplify` made the same mistake with a `Sum` or an `Integral` of a `Piecewise`.
+  Such an integral is also tried in another order of the variables now, where that
+  can't change the value. This is also in 0.1.4 and 0.1.5.
 - `diff` of an integral whose integrand jumps at a place that moves with the
   variable, such as that of `Piecewise((1, y**2 < x), (0, True))` over `y`, gave 0.
   It leaves the derivative unevaluated. This is also in 0.1.4 and 0.1.5.
