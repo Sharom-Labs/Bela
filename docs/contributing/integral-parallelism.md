@@ -17,7 +17,11 @@ warm processes.
 
 The rule deck is immutable and shared, while a Rubi call starts a fresh
 language session and keeps its assumptions and work scopes on its thread.
-Skipping the rules on the pool led to different candidate searches: a Fresnel
+The shared deck checks construction settings against those used to compile
+it. A worker checks with the caller's captured settings, not its own defaults.
+The pool runs nested regions inline, and the recursive evaluator grows its
+stack when it needs more space. Skipping the rules on the pool led to different
+candidate searches: a Fresnel
 primitive kept an unsimplified gamma ratio, and `sin(x)/(x + 1)` was left
 unevaluated instead of giving a `Ci`/`Si` expression. Workers now use the same
 rules as the caller. The batch eligibility check still admits only exact

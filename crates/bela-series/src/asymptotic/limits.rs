@@ -868,7 +868,7 @@ impl AsymptoticLimitsContextInternal for crate::Context {
         self.asymptotic_limit_doit(&l, true)
     }
     fn limit_doit_(&self, l: &Expr, deep: bool) -> Result<Expr> {
-        let value = self.limit_value(l, deep);
+        let value = super::with_stack(|| self.limit_value(l, deep));
         let a = l.args();
         let dir = match a[3].node() {
             Node::Symbol(s) => s.name(),
@@ -1037,7 +1037,8 @@ impl AsymptoticLimitsContextInternal for crate::Context {
                 && let Some(free) = variable_to_infinity(self, &z)?
             {
                 let e = self.subs1(&e, &z, &free)?;
-                let value = self.limit_value(&self.limit_node(&e, &free, &z0, &dir)?, deep)?;
+                let transformed = self.limit_node(&e, &free, &z0, &dir)?;
+                let value = super::with_stack(|| self.limit_value(&transformed, deep))?;
                 return Ok(if has(&value, &free) { l.clone() } else { value });
             }
             e = self.subs1(&e, &z, &self.mul_r(vec![cdir, z.clone()])?)?;

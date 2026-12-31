@@ -47,6 +47,7 @@ use crate::build::power_options::Combine;
 use crate::order::sympy_args;
 use crate::traverse::post_order;
 use crate::{Compound, Context, Error, Expr, Func, Integer, Node, Number, Result, Special};
+use bela_core::recursion::with_stack;
 
 fn nonnegative_integer_literal(e: &Expr) -> bool {
     matches!(e.as_number(), Some(Number::Integer(n)) if !n.is_negative())
@@ -74,9 +75,9 @@ impl Drop for DepthGuard {
 /// Enter one level of recursion, or fail with `RecursionError`.
 pub(crate) fn enter() -> Result<DepthGuard> {
     DEPTH.with(|d| {
-        // Also short of stack (a thread with a small one): these functions
-        // don't grow it (see `crate::recursion`).
-        if d.get() >= MAX_DEPTH || stacker::remaining_stack().is_some_and(|r| r < 256 * 1024) {
+        // The callers grow the native stack as needed. Only logical
+        // recursion depth, not space left on this stack, limits the search.
+        if d.get() >= MAX_DEPTH {
             return Err(Error::Unsupported(RECURSION_MSG.into()));
         }
         d.set(d.get() + 1);

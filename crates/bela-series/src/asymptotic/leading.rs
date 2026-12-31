@@ -77,9 +77,8 @@ impl AsymptoticLeadingContext for crate::Context {
         let mut key = vec![Some(e.clone()), logx.cloned(), Some(cdir.clone())];
         key.extend(symbols.iter().cloned().map(Some));
         match super::cache::memo((3, key), || {
-            Ok(super::cache::Val::Expr(
-                self.as_leading_term_uncached(e, symbols, logx, cdir)?,
-            ))
+            super::with_stack(|| self.as_leading_term_uncached(e, symbols, logx, cdir))
+                .map(super::cache::Val::Expr)
         })? {
             super::cache::Val::Expr(r) => Ok(r),
             _ => unreachable!(),

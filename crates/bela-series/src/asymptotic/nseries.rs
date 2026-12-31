@@ -457,8 +457,10 @@ impl AsymptoticNseriesContext for crate::Context {
                     // A direct nseries request expands the arms, not just
                     // the punctured germ. In particular the caller can still
                     // substitute the expansion point and select its arm.
-                    let _depth = super::enter()?;
-                    return self.func_eval_nseries(e, Func::Piecewise, pairs, x, &n, logx, cdir);
+                    return super::with_stack(|| {
+                        let _depth = super::enter()?;
+                        self.func_eval_nseries(e, Func::Piecewise, pairs, x, &n, logx, cdir)
+                    });
                 }
                 self.asymptotic_eval_nseries(e, x, &n, logx, cdir)
             }
@@ -479,6 +481,34 @@ impl AsymptoticNseriesContext for crate::Context {
         self.asymptotic_eval_nseries(e, x, n, logx, cdir)
     }
     fn asymptotic_eval_nseries(
+        &self,
+        e: &Expr,
+        x: &Expr,
+        n: &Expr,
+        logx: Logx,
+        cdir: &Expr,
+    ) -> Result<Expr> {
+        super::with_stack(|| self.eval_nseries_value(e, x, n, logx, cdir))
+    }
+}
+
+/// Internal series evaluation, after the caller has ensured stack space.
+pub(crate) trait AsymptoticNseriesContextInternal {
+    fn eval_nseries_value(
+        &self,
+        e: &Expr,
+        x: &Expr,
+        n: &Expr,
+        logx: Logx,
+        cdir: &Expr,
+    ) -> Result<Expr>;
+    /// Min, Max, bounds and unevaluated Expr containers inherit the required
+    /// cdir argument; elementary/Function overrides normally supply a default.
+    fn eval_nseries_omitted_cdir(&self, e: &Expr, x: &Expr, n: &Expr, logx: Logx) -> Result<Expr>;
+}
+
+impl AsymptoticNseriesContextInternal for crate::Context {
+    fn eval_nseries_value(
         &self,
         e: &Expr,
         x: &Expr,
@@ -621,18 +651,7 @@ impl AsymptoticNseriesContext for crate::Context {
             ))),
         }
     }
-}
 
-/// `Context` methods of this module (an extension trait: inherent
-/// methods cannot be added to the kernel's type from this crate).
-pub(crate) trait AsymptoticNseriesContextInternal {
-    /// Internal calls that omit cdir must respect the method signature:
-    /// Min, Max, bounds and unevaluated Expr containers inherit the required
-    /// cdir argument; elementary/Function overrides normally supply a default.
-    fn eval_nseries_omitted_cdir(&self, e: &Expr, x: &Expr, n: &Expr, logx: Logx) -> Result<Expr>;
-}
-
-impl AsymptoticNseriesContextInternal for crate::Context {
     fn eval_nseries_omitted_cdir(&self, e: &Expr, x: &Expr, n: &Expr, logx: Logx) -> Result<Expr> {
         if crate::calculus::accumbounds::is_accum(e)
             || matches!(e.node(), Node::Func(Func::Min | Func::Max, _))

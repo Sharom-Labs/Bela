@@ -142,14 +142,44 @@ mod tests {
             bela_integrals::integrate(&c, f, std::slice::from_ref(limit))
         };
         let previous = par::set_thread_override(Some(2));
-        let actual = par::try_map(&requests, || false, |request| integrate(request).ok());
+        let regions = par::regions_run();
+        let actual = par::try_map(
+            &requests,
+            || false,
+            |request| {
+                assert!(par::in_worker());
+                // Leave considerably less stack than a pool thread normally
+                // reserves. Rubi's recursive evaluator must grow it as needed.
+                stacker::grow(128 * 1024, || integrate(request).ok())
+            },
+        );
         par::set_thread_override(previous);
+        assert_eq!(par::regions_run() - regions, 1, "no nested region");
         let actual = actual?.expect("the requests must use the pool without scalar replay");
         let expected = requests
             .iter()
             .map(integrate)
             .collect::<bela_core::Result<Vec<_>>>()?;
         assert_eq!(actual, expected);
+        assert!(actual.iter().all(|e| !e.to_string().contains("Integral")));
+
+        // The compiled deck still refuses a non-default construction
+        // profile. The worker must see the caller's flags, not defaults.
+        use bela_core::build::memo::SPARSE_EXPONENTS;
+        let sparse = SPARSE_EXPONENTS.replace(true);
+        let previous = par::set_thread_override(Some(2));
+        let checked = par::try_map(
+            &requests,
+            || false,
+            |(_, x)| {
+                assert!(SPARSE_EXPONENTS.get());
+                assert!(Rubi::shared(&c).is_none());
+                Some(x.clone())
+            },
+        );
+        par::set_thread_override(previous);
+        SPARSE_EXPONENTS.set(sparse);
+        assert!(checked?.is_some(), "settings must be checked on the pool");
         Ok(())
     }
 
