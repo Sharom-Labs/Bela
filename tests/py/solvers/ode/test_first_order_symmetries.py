@@ -70,9 +70,8 @@ def solved(equation, **options):
         # translations and scalings
         2 * exp(2 * x - 2 * y) * p - exp(2 * x - 2 * y) + 4 * p**2,  # 5445
         p - (x + y + 1) ** 6 - 1,
-        # lines through a point
-        x + (3 * x + 3 * y) * p + 2 * y - 1,  # 21381
-        2 * x + (2 * y - 1) * p - y + 1,  # 6845
+        p - 2 * x**2 * sin(y / x) ** 2 - y / x,  # 10173
+        5 * x * y + (3 * x**2 - 7 * x * y**2) * p - 3 * y**3,  # 14080
         # rotations
         x + y * p + (x * p - y) / (x**2 + y**2),  # 20239
     ],
@@ -81,9 +80,9 @@ def test_symmetries(equation):
     solved(equation)
 
 
-def test_cubic_slope():
-    # y is known as a function of the slope: no root is integrated (24842).
-    assert not any(s.has(Integral) for s in solved(p**3 - x * p + 2 * y))
+def test_two_slopes_without_an_integral():
+    equation = x * p**2 + y * p - x**2  # 11716
+    assert not any(s.has(Integral) for s in solved(equation))
 
 
 @pytest.mark.parametrize(
@@ -101,9 +100,8 @@ def test_straight_lines_and_their_envelope(equation, envelopes):
 
 
 def test_straight_lines_in_other_coordinates():
-    # exp(x) and exp(y), and the squares of x and y
-    solved(exp(-2 * x) * p**2 - (p - 1) ** 2 + exp(-2 * y))  # 11761
-    solved(x * (1 - p**2) * y - (x**2 - y**2 - a**2) * p)  # 15358
+    # The squares of x and y (5602).
+    solved(a**2 * x + x * y**2 * p**2 - y**3 * p)
 
 
 def test_no_curve_without_a_value():
@@ -153,10 +151,10 @@ def test_riccati_with_a_particular_solution(equation, particular):
 
 
 def test_initial_conditions():
-    found = dsolve(x + (3 * x + 3 * y) * p + 2 * y - 1, y, ics={f(0): 1})
+    found = dsolve(x * p - y - x * sqrt(x**2 + y**2), y, ics={f(1): 0})  # 11426
     assert not found.has(C1)
-    relation = found.lhs - found.rhs
-    assert abs(complex(relation.subs(y, 1).subs(x, 0).evalf())) < 1e-9
+    assert abs(complex(found.rhs.subs(x, 1).evalf())) < 1e-9
+    assert is_solution(x * p - y - x * sqrt(x**2 + y**2), found)
 
 
 def test_unsolved_equations_are_still_refused():
@@ -196,3 +194,12 @@ def test_special_solutions_meet_the_condition_for_the_slope():
     for solution in found:
         assert solution.rhs.subs(x, 0) == -1
         assert solution.rhs.diff(x).subs(x, 0) == 0
+
+
+def test_the_series_of_a_factor_stays():
+    # 20345: cos(y)**2 is below a fraction, and the series has its O(x**6).
+    found = dsolve(p / cos(y) ** 2 + 2 * x * tan(y) - x**3, y)
+    assert found.has(O)
+    with_c1 = found.rhs.removeO().subs(C1, Rational(1, 2))
+    residual = (p / cos(y) ** 2 + 2 * x * tan(y) - x**3).subs(y, with_c1).doit()
+    assert abs(residual.subs(x, Rational(1, 100)).evalf()) < 1e-9

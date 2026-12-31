@@ -210,7 +210,7 @@ pub(super) fn defined(
         if super::branches::is_infinite(&rhs(&s)) {
             continue;
         }
-        if explicit && has(&below, func) {
+        if explicit && !has_order(&s) && has(&below, func) {
             let there = xreplace(&below, &[(func.clone(), rhs(&s))])?;
             if expand(c, &there)?.is_zero() {
                 continue;

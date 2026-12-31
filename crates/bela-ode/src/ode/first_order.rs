@@ -12,7 +12,7 @@ use crate::expr::{Context, Expr};
 
 /// The work after which the other methods get their turn. If they fail, the
 /// first one goes on.
-const PATIENCE: u64 = 3_000_000;
+const PATIENCE: u64 = 8_000_000;
 
 thread_local! {
     /// Whether an equation is being tried with `PATIENCE`: the simpler
@@ -87,7 +87,7 @@ pub(super) fn in_turn(
         // The first one can have an answer without.
         let (result, used) = {
             let _waiting = Waiting::new();
-            bela_par::work::limited(3 * PATIENCE, usual)
+            bela_par::work::limited(2 * PATIENCE, usual)
         };
         bela_core::interrupt::check_work()?;
         if used.is_some() && result.is_ok() {

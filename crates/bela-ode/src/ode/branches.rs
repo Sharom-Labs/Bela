@@ -133,6 +133,8 @@ pub(super) fn without_false(
         }
         // A power series is right near its point only: see `series_fit`.
         if has_order(&s) {
+            // Comparing a series with the function can leave one, and proves nothing.
+            let _ = crate::build::take_pending_error();
             kept.solutions.push(s);
             continue;
         }
