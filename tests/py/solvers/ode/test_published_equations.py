@@ -1,0 +1,51 @@
+"""Equations of the collection of N. M. Abbasi (https://www.12000.org) for which
+dsolve gave a wrong answer or failed. Every answer is put into its equation."""
+
+import pytest
+from sympy_bela.sympy import (
+    Function,
+    Rational,
+    Symbol,
+    classify_ode,
+    cos,
+    dsolve,
+    exp,
+)
+
+x = Symbol("x")
+f = Function("f")
+df = f(x).diff(x)
+
+
+def assert_solved(equation, solution, constants, points=(1, 2, 3)):
+    symbols = sorted(solution.free_symbols - {x}, key=str)
+    assert len(symbols) == constants
+    values = {s: Rational(3 + 2 * k, 7) for k, s in enumerate(symbols)}
+    rest = equation.subs(f(x), solution.rhs.subs(values)).doit()
+    for point in points:
+        assert abs(complex(rest.subs(x, Rational(point, 5)).evalf())) < 1e-9
+
+
+@pytest.mark.parametrize(
+    "equation",
+    [
+        x * f(x).diff(x, 2) - (2 * x**2 + 1) * df,
+        x**2 * f(x).diff(x, 2) - x * (x + 1) * df + f(x),
+        x**3 * f(x).diff(x, 3) + x * exp(x) * df,
+        x**2 * f(x).diff(x, 2) + x**2 * df + f(x) - x**2,
+        x**2 * f(x).diff(x, 2) + x * cos(x) * df + f(x) - 1,
+    ],
+)
+def test_a_variable_factor_is_no_euler_equation(equation):
+    assert not [h for h in classify_ode(equation, f(x)) if "euler" in h]
+
+
+@pytest.mark.parametrize("factor", [3, Symbol("a"), Symbol("a") + 1])
+def test_a_constant_factor_is_an_euler_equation(factor):
+    equation = x**2 * f(x).diff(x, 2) + factor * x * df + f(x)
+    assert "nth_linear_euler_eq_homogeneous" in classify_ode(equation, f(x))
+
+
+def test_second_order_equation_without_the_function():
+    equation = x * f(x).diff(x, 2) - (2 * x**2 + 1) * df
+    assert_solved(equation, dsolve(equation), 2)
