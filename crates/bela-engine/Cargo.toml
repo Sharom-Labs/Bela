@@ -20,6 +20,7 @@ bela-polys-factor.workspace = true
 bela-matrix.workspace = true
 bela-matrices.workspace = true
 bela-rubi.workspace = true
+bela-substitution.workspace = true
 bela-series.workspace = true
 bela-special.workspace = true
 bela-simplify.workspace = true

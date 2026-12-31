@@ -30,6 +30,12 @@ that you already have is affected.
   they can work on several of them at once. Limits at nonzero finite points stay
   on the calling thread. See [Independent
   calls](https://github.com/Sharom-Labs/Bela/blob/main/docs/user/independent-calls.md).
+- **`integrate`** looks for a substitution where its rules have no answer, for
+  algebraic functions with one square root, cube root, or fourth root:
+  `(3*x**5 + 2)/(sqrt(x**5 - 1)*(x**5 - x**2 - 1))` gives
+  `log(x/sqrt(x**5 - 1) - 1) - log(x/sqrt(x**5 - 1) + 1)`. It stayed unevaluated
+  before. Like those by the rules, these answers are checked, and
+  special values of parameters get their own case.
 
 ### Fixed
 

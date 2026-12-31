@@ -333,6 +333,7 @@ dependencies = [
  "bela-solvers",
  "bela-special",
  "bela-stats",
+ "bela-substitution",
  "bela-tensor",
  "bela-vector",
  "num-bigint",
@@ -1784,6 +1785,22 @@ dependencies = [
  "bela-sets",
  "bela-simplify",
  "bela-special",
+]
+
+[[package]]
+name = "bela-substitution"
+version = "0.1.4"
+dependencies = [
+ "bela-core",
+ "bela-engine",
+ "bela-integrals",
+ "bela-par",
+ "bela-parsing",
+ "bela-polys",
+ "bela-polytools",
+ "num-bigint",
+ "num-integer",
+ "num-traits",
 ]
 
 [[package]]
