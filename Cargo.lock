@@ -1631,6 +1631,7 @@ dependencies = [
  "bela-engine",
  "bela-integrals",
  "bela-language",
+ "bela-par",
  "bela-parsing",
  "bela-polytools",
  "num-bigint",
