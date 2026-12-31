@@ -2,7 +2,7 @@
 //! functions for the arbitrary ones.
 
 use bela_core::hash::ExprMap;
-use bela_core::{Compound, Context, Expr, Func, Node, Result};
+use bela_core::{Compound, Context, Expr, Func, Result};
 use bela_eval::Complex64;
 use bela_ode::ode::util::*;
 
@@ -22,6 +22,10 @@ const PARAMETERS: [[f64; 7]; 2] = [
     [1.3, 0.7, 0.45, 1.15, 1.5, 0.85, 2.1],
     [-0.6, 1.7, 0.35, -1.25, 0.55, 2.3, -0.8],
 ];
+/// Values of the constants in an answer, another one at each point.
+const CONSTANTS: [f64; 13] = [
+    0.43, -0.6, 3.7, 0.04, -5.2, 1.3, -0.05, 11.0, -1.4, 0.8, 2.2, -0.25, -13.0,
+];
 /// Coordinates of the points; each point takes them from another start.
 const COORDINATES: [f64; 11] = [
     0.83, 0.37, 1.31, 0.59, 1.07, 0.46, 0.71, 1.43, 0.94, 0.52, 1.19,
@@ -34,37 +38,37 @@ const TOLERANCE: f64 = 1e-7;
 /// Terms this large leave nothing of a small sum.
 const LARGE: f64 = 1e9;
 
-/// Whether the candidate holds. An equation with square roots of the function
-/// or its derivatives has solutions that hold where the root has the right
-/// sign only; elsewhere they have to hold with the other sign.
+/// Whether the candidate holds: at each point where the equation has a value,
+/// with its roots as they are, for constants and arbitrary functions of
+/// either sign. An answer for a part of these only is none.
 pub fn holds(c: &Context, problem: &Problem, candidate: &Candidate) -> Result<bool> {
-    let Some((good, bad)) = count(c, problem, candidate)? else {
-        return Ok(false);
+    let known = applied_undefs(&problem.equation);
+    let arbitrary = match candidate {
+        Candidate::Explicit(e) => applied_undefs(e),
+        Candidate::Implicit(l, r) => applied_undefs(&sub(c, l, r)),
     };
-    Ok(good >= ENOUGH && bad == 0)
-}
-
-/// The equation with each sign of its square roots of the unknown, the
-/// principal ones first.
-fn branches(c: &Context, problem: &Problem, form: &Expr) -> Result<Vec<Expr>> {
-    let unknown = |e: &Expr| {
-        has(e, &problem.value) || problem.derivatives.iter().any(|(_, name)| has(e, name))
+    let samples = if arbitrary.iter().all(|f| known.contains(f)) {
+        &[Sample::Plain][..]
+    } else {
+        &[Sample::Plain, Sample::Negative]
     };
-    let half = |p: &Expr| {
-        let (n, d) = numer_denom(c, p);
-        is_integer_lit(&n) && d == c.integer(2)
-    };
-    let roots = atoms_where(form, |e| match e.node() {
-        Node::Pow([b, p]) => half(p) && unknown(b),
-        _ => false,
-    });
-    let mut out = vec![form.clone()];
-    for root in roots.iter().take(3) {
-        for e in out.clone() {
-            out.push(xreplace(&e, &[(root.clone(), neg(c, root))])?);
+    for sample in samples {
+        let Some((good, bad)) = count(c, problem, candidate, *sample)? else {
+            return Ok(false);
+        };
+        if good < ENOUGH || bad > 0 {
+            return Ok(false);
         }
     }
-    Ok(out)
+    Ok(true)
+}
+
+/// Which concrete functions stand for the arbitrary ones that are not in the
+/// equation.
+#[derive(Clone, Copy, PartialEq)]
+enum Sample {
+    Plain,
+    Negative,
 }
 
 /// Whether the expression is zero at the points, with the symbols' values.
@@ -99,7 +103,18 @@ pub fn vanishes(c: &Context, e: &Expr) -> Result<bool> {
 
 /// The numbers of points where the candidate holds and where it does not;
 /// `None` when it has no numerical value.
-fn count(c: &Context, problem: &Problem, candidate: &Candidate) -> Result<Option<(usize, usize)>> {
+fn count(
+    c: &Context,
+    problem: &Problem,
+    candidate: &Candidate,
+    sample: Sample,
+) -> Result<Option<(usize, usize)>> {
+    let known: Vec<String> = applied_undefs(&problem.equation)
+        .iter()
+        .filter_map(head)
+        .map(|h| h.name().to_string())
+        .collect();
+    let concrete = |c: &Context, e: &Expr| concrete_with(c, e, sample, &known);
     let form = concrete(c, &problem.form)?;
     let (mut inputs, jets) = match candidate {
         Candidate::Explicit(u) => {
@@ -148,13 +163,10 @@ fn count(c: &Context, problem: &Problem, candidate: &Candidate) -> Result<Option
     let Some(jets) = Values::compile(c, &inputs, &jets)? else {
         return Ok(None);
     };
-    let mut forms = vec![];
-    for form in branches(c, problem, &form)? {
-        let Some(terms) = Values::compile(c, &form_inputs, &c.make_add_args(&form))? else {
-            return Ok(None);
-        };
-        forms.push(terms);
-    }
+    let Some(terms) = Values::compile(c, &form_inputs, &c.make_add_args(&form))? else {
+        return Ok(None);
+    };
+    let given = c.free_symbols(&problem.equation);
     let n = problem.variables.len();
     let (mut good, mut bad) = (0, 0);
     for round in PARAMETERS {
@@ -168,7 +180,11 @@ fn count(c: &Context, problem: &Problem, candidate: &Candidate) -> Result<Option
                 })
                 .collect();
             at.extend(parameters.iter().enumerate().map(|(i, p)| {
-                let x = round[i % round.len()] + 0.17 * (i / round.len()) as f64;
+                let x = if given.contains(p) {
+                    round[i % round.len()] + 0.17 * (i / round.len()) as f64
+                } else {
+                    CONSTANTS[(k * (2 * i + 1) + i) % CONSTANTS.len()]
+                };
                 Complex64::new(value_of(p, x), 0.0)
             }));
             let Some(values) = jets.at(&at) else {
@@ -177,26 +193,17 @@ fn count(c: &Context, problem: &Problem, candidate: &Candidate) -> Result<Option
             let mut form_at: Vec<Complex64> = at[..n].to_vec();
             form_at.extend(&at[own..]);
             form_at.extend(&values);
-            let mut right = None;
-            for (i, terms) in forms.iter().enumerate() {
-                let Some(parts) = terms.at(&form_at) else {
-                    continue;
-                };
-                let size: f64 = parts.iter().map(|z| z.norm()).sum();
-                if size > LARGE {
-                    continue;
-                }
-                let sum: Complex64 = parts.iter().sum();
-                if sum.norm() <= TOLERANCE * size.max(1.0) {
-                    right = Some(i);
-                    break;
-                }
-                right.get_or_insert(usize::MAX);
+            let Some(parts) = terms.at(&form_at) else {
+                continue;
+            };
+            let size: f64 = parts.iter().map(|z| z.norm()).sum();
+            if size > LARGE {
+                continue;
             }
-            match right {
-                Some(0) => good += 1,
-                Some(usize::MAX) => bad += 1,
-                _ => {}
+            if parts.iter().sum::<Complex64>().norm() <= TOLERANCE * size.max(1.0) {
+                good += 1;
+            } else {
+                bad += 1;
             }
         }
         if bad > POINTS / 2 {
@@ -227,6 +234,10 @@ fn value_of(symbol: &Expr, x: f64) -> f64 {
 /// The expression with a concrete function for each arbitrary one and a
 /// lower limit for each integral without one.
 pub(crate) fn concrete(c: &Context, e: &Expr) -> Result<Expr> {
+    concrete_with(c, e, Sample::Plain, &[])
+}
+
+fn concrete_with(c: &Context, e: &Expr, sample: Sample, known: &[String]) -> Result<Expr> {
     let mut e = e.clone();
     // An argument can hold another function: from the inside out.
     for _ in 0..8 {
@@ -237,7 +248,11 @@ pub(crate) fn concrete(c: &Context, e: &Expr) -> Result<Expr> {
         }
         let mut names = ExprMap::default();
         for call in inner {
-            let value = sample_function(c, &call)?;
+            let mut value = sample_function(c, &call)?;
+            let own = head(&call).is_none_or(|h| known.iter().any(|k| *k == h.name()));
+            if sample == Sample::Negative && !own {
+                value = sub(c, &rat(c, -9, 4), &value);
+            }
             names.insert(call, value);
         }
         e = c.xreplace_one(&e, &names);

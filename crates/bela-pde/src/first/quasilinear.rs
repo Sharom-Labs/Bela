@@ -172,12 +172,15 @@ fn general_solutions(
             });
         }
     }
-    if with_u > 0 {
-        let others = integrals[1..]
+    // The relation itself, for each: solved for `u` it can hold for one sign
+    // of a root only.
+    for i in 0..with_u {
+        let mut others = integrals.clone();
+        let left = plain_integral(c, &others.remove(i), variables)?;
+        let others = others
             .iter()
             .map(|e| plain_integral(c, e, variables))
             .collect::<Result<Vec<_>>>()?;
-        let left = plain_integral(c, &integrals[0], variables)?;
         out.push(vec![Candidate::Implicit(
             left,
             apply(c, solvefun, &others)?,
