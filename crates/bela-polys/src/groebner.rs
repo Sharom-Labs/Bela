@@ -8,6 +8,7 @@
 use std::cmp::Ordering;
 
 use crate::domain::{Coef, Dom, PResult};
+use crate::orderings::MonomialOrder;
 
 mod fraction_free;
 pub mod lift;
@@ -286,7 +287,37 @@ pub fn groebner(polys: &[GPoly], dom: &Dom, order: MonomOrder) -> PResult<Vec<GP
     if let Some(basis) = fraction_free::groebner(polys, dom, order)? {
         return Ok(basis);
     }
+    if let Some(basis) = prime_field(polys, dom, order)? {
+        return Ok(basis);
+    }
     groebner_field(polys, dom, order)
+}
+
+/// The reduced basis by F4 over a word-size prime field.
+fn prime_field(polys: &[GPoly], dom: &Dom, order: MonomOrder) -> PResult<Option<Vec<GPoly>>> {
+    let Some(variables) = polys.iter().find(|f| !f.is_zero()).map(|f| f.lm().len()) else {
+        return Ok(None);
+    };
+    let order = match order {
+        MonomOrder::Lex => MonomialOrder::Lex,
+        MonomOrder::Grlex => MonomialOrder::Grlex,
+        MonomOrder::Grevlex => MonomialOrder::Grevlex,
+    };
+    let terms = polys.iter().map(|f| {
+        f.terms
+            .iter()
+            .map(|(m, c)| (m.iter().map(|&e| e as usize).collect(), c))
+    });
+    let basis = crate::f4::groebner_terms(terms, variables, dom, order)?;
+    Ok(basis.map(|basis| {
+        let term = |(m, c): (Vec<usize>, Coef)| (m.iter().map(|&e| e as u32).collect(), c);
+        basis
+            .into_iter()
+            .map(|f| GPoly {
+                terms: f.into_iter().map(term).collect(),
+            })
+            .collect()
+    }))
 }
 
 /// The reduced basis by Buchberger's algorithm with field arithmetic.
