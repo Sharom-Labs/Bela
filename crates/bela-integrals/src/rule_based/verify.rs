@@ -12,6 +12,7 @@ use crate::expr::{Context, Expr, Node};
 use crate::hash::ExprMap;
 
 mod along_cuts;
+mod everywhere;
 mod regions;
 mod segment;
 mod slope;
@@ -43,6 +44,10 @@ const STEADY: u64 = 750_000;
 /// top of what the rest of the check may take, which must not have less because
 /// of a value that is slow.
 pub(super) const CUTS: u64 = 500_000;
+
+/// And for points in the parts of the real line without any yet, on top of the
+/// rest as well.
+pub(super) const EVERYWHERE: u64 = 500_000;
 
 /// `re + im*I`, both over the same denominator.
 type Point = (i64, i64, i64);
@@ -79,6 +84,20 @@ const SPREAD: [(i64, i64, i64); 6] = [
     (-38, 3, 10),
 ];
 
+/// The size of parameter number `k` with a known sign: the directions can't
+/// differ in signs, so they do in the order and in the ratios of the sizes.
+fn signed_size(k: i64, direction: usize) -> Point {
+    match (direction, k % 2 == 0) {
+        (0, _) => (9 + 4 * k, 0, 7),
+        (1, _) => (41, 0, 5 + 6 * k),
+        (2, true) => (5 + 2 * k, 0, 11),
+        (2, false) => (23 + 4 * k, 0, 5),
+        (3, true) => (25 + 4 * k, 0, 6),
+        (3, false) => (3 + 2 * k, 0, 13),
+        _ => (29, 0, 8 + 3 * k),
+    }
+}
+
 /// The value of parameter number `i`, or `None` when no value modelled here
 /// agrees with its assumptions.
 fn parameter(s: &Expr, i: usize, direction: usize) -> Option<Point> {
@@ -91,7 +110,8 @@ fn parameter(s: &Expr, i: usize, direction: usize) -> Option<Point> {
         let v = if (direction + i) % 2 == 0 {
             2 + k
         } else {
-            -3 - k
+            // Of a sign that is known, these are in another order.
+            -3 - (3 * k) % 5
         };
         let v = match (known.positive(), known.negative()) {
             (Some(true), _) => v.abs(),
@@ -104,10 +124,11 @@ fn parameter(s: &Expr, i: usize, direction: usize) -> Option<Point> {
         return (!parity_known && known.prime() != Some(true)).then_some((v, 0, 1));
     }
     if known.positive() == Some(true) || known.nonnegative() == Some(true) {
-        return Some(positive);
+        return Some(signed_size(k, direction));
     }
     if known.negative() == Some(true) || known.nonpositive() == Some(true) {
-        return Some(negative);
+        let (size, _, d) = signed_size(k, direction);
+        return Some((-size, 0, d));
     }
     if known.imaginary() == Some(true) {
         return Some((0, 9 + 4 * k, 7));
@@ -396,7 +417,6 @@ pub(crate) fn disproved(c: &Context, f: &Expr, x: &Expr, primitive: &Expr) -> bo
         primitive,
         least: 0.0,
         precision: value::PRECISION,
-        on_cuts: true,
     };
     // Those where such an answer is most likely wrong come first.
     let mut points: Vec<&Point> = COMPLEX.iter().chain([&FAR_OUT]).chain(&REAL).collect();
@@ -426,7 +446,6 @@ pub(super) fn wrong_on_the_line(c: &Context, f: &Expr, x: &Expr, primitive: &Exp
         primitive,
         least: 0.0,
         precision: value::PRECISION,
-        on_cuts: true,
     };
     let parameters = parameters_of(c, f, x);
     let directions = if parameters.is_empty() {
@@ -631,9 +650,11 @@ fn outcome(
         primitive,
         least,
         precision,
-        on_cuts: false,
     };
-    let (mut open, mut without, mut expensive) = (0, 0, false);
+    // `open` are the points without a value, `without` those of each choice where
+    // more digits wouldn't help.
+    let (mut open, mut without) = (0, vec![0; choices.len()]);
+    let (mut imprecise, mut expensive) = (false, false);
     let mut agreed: Vec<(usize, Point)> = vec![];
     for (i, p) in points {
         for (direction, at) in choices.iter_mut().enumerate() {
@@ -641,23 +662,34 @@ fn outcome(
             if direction > 0 && (i + direction) % 2 == 0 {
                 continue;
             }
-            match check.at(*p, at, &mut evaluated) {
+            evaluated.imprecise = false;
+            let verdict = check.at(*p, at, &mut evaluated);
+            imprecise |= evaluated.imprecise;
+            match verdict {
                 Verdict::Agrees => agreed.push((direction, *p)),
                 Verdict::Differs => return Outcome::Refused,
                 Verdict::Expensive if thorough.is_none() => {
-                    return open_after(evaluated.imprecise && !agreed.is_empty());
+                    return open_after(imprecise && !agreed.is_empty());
                 }
                 Verdict::Expensive => expensive = true,
-                Verdict::NoValue => (open, without) = (open + 1, without + 1),
+                Verdict::NoValue => {
+                    open += 1;
+                    without[direction] += usize::from(!evaluated.imprecise);
+                }
                 Verdict::Skipped => (),
             }
         }
     }
-    let mut imprecise = evaluated.imprecise;
+    // No value for one whole choice of the parameters is not a matter of luck.
+    let never =
+        |(k, n): (usize, &usize)| *n > 0 && !agreed.iter().any(|(direction, _)| *direction == k);
+    if without.iter().enumerate().any(never) {
+        return open_after(imprecise && !agreed.is_empty());
+    }
     let right = if expensive {
-        without == 0
+        open == 0
             && thorough.is_some_and(|(_, work)| {
-                let covered = thorough::covered(&check, &mut choices, &agreed, work);
+                let covered = thorough::covered(&check, &mut choices, &mut agreed, work);
                 imprecise |= covered == Outcome::Imprecise;
                 covered == Outcome::Right
             })
@@ -675,7 +707,8 @@ fn outcome(
     choices.truncate(REAL_DIRECTIONS);
     // At a special value of a parameter, the answer for all others has passed.
     if directions < DIRECTIONS && !parameters.is_empty()
-        || steady::keeps_to_one_branch(&check, &mut choices, STEADY, expensive)
+        || everywhere::nothing_speaks_against(&check, &mut choices, &agreed, EVERYWHERE)
+            && steady::keeps_to_one_branch(&check, &mut choices, STEADY, expensive)
             && (thorough.is_none()
                 || along_cuts::values_follow_the_integral(&check, &mut choices, CUTS))
     {
@@ -791,9 +824,6 @@ struct Check<'a> {
     least: f64,
     /// Past this precision in bits, `evalf` gives a value up.
     precision: i64,
-    /// Whether an answer that is right on both sides of a cut has to be right on
-    /// the cut as well: `log(2/x)` is not `log(2) - log(x)` for any `x < 0`.
-    on_cuts: bool,
 }
 
 impl Check<'_> {
@@ -832,8 +862,15 @@ impl Check<'_> {
         let agrees =
             [(found[0], u), (found[1], l)].map(|(v, wanted)| v.map(|v| !self.far(v, wanted)));
         Some(match agrees {
-            [Some(true), Some(true)] if self.on_cuts => return None,
-            [Some(true), Some(true)] => Verdict::Agrees,
+            // Right on both sides, it has to be right on the cut as well:
+            // `log(2/x)` is not `log(2) - log(x)` for any `x < 0`. The formula
+            // for its derivative doesn't tell: rounding may decide on which side
+            // that is.
+            [Some(true), Some(true)] => match segment::follows(self, p, on_line, evaluated) {
+                Some(true) => Verdict::Agrees,
+                Some(false) => Verdict::Differs,
+                None => Verdict::Skipped,
+            },
             // An answer for real `x` may be right on the line only.
             [Some(false), Some(false)] if facts(x).real() != Some(true) => Verdict::Differs,
             // There is no other side for a real `x`: only the values on the line

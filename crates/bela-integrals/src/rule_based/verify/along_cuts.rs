@@ -141,7 +141,6 @@ mod tests {
                 primitive: &primitive,
                 least: 0.0,
                 precision: 256,
-                on_cuts: false,
             };
             let mut choices = [ExprMap::default()];
             let found = values_follow_the_integral(&check, &mut choices, 1_000_000);

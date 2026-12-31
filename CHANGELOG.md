@@ -62,6 +62,10 @@ that you already have is affected.
 - `integrate` grows its stack where it integrates parts of an integrand, and where
   it compares a long integrand with its rules. It could crash in a thread with a
   small stack.
+- `integrate` checks the answers of its rules at more points: on branch cuts and on
+  both sides of them, between all singular points, and for parameters of any order
+  of size. `sqrt(a + b/x)` had an answer that was wrong for negative `x`; now it
+  gives `x*sqrt(a + b/x) + b*atanh(sqrt(a + b/x)/sqrt(a))/sqrt(a)`.
 
 ### Faster
 
