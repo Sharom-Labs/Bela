@@ -182,6 +182,15 @@ INLINE_CASES = {
         ("dsolve", ("x*Derivative(f(x),x)-a*f(x)", "f(x)")),
         ("dsolve", ("Derivative(f(x),x)-sqrt(x**3)", "f(x)")),
     ],
+    "cse-names-noncommutative-parts-with-commutative-symbols": [
+        (
+            "cse",
+            (
+                "Symbol('A',commutative=False)**-1*Symbol('B',commutative=False)**-1"
+                "*Symbol('A',commutative=False)**-1",
+            ),
+        ),
+    ],
     "dsolve-dalembert-loses-slope-root": [
         ("dsolve", ("x*Derivative(f(x),x)+f(x)-4*sqrt(Derivative(f(x),x))", "f(x)")),
     ],
