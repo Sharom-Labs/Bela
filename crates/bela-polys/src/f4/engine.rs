@@ -74,19 +74,25 @@ pub(super) fn basis<F: Field>(
     engine.reduced()
 }
 
+/// A basis and the steps that led to it.
+type Learned<F> = (Engine<F>, Vec<Step>);
+
 /// The basis of homogeneous polynomials with the steps that led to it. Each
 /// polynomial found is one of the reduced basis: only those of a lower degree
-/// and those found with it could reduce it.
+/// and those found with it could reduce it. `None` if a constant turned up,
+/// which ends the computation before all pairs had their turn.
 pub(super) fn learn<F: Field>(
     field: F,
     layout: &Layout,
     polys: &[Terms],
-) -> Result<(Engine<F>, Vec<Step>), Failure> {
+) -> Result<Option<Learned<F>>, Failure> {
     let mut engine = Engine::new(field, layout, polys)?;
     engine.steps = Some(vec![]);
-    engine.complete()?;
-    let steps = engine.steps.take().unwrap_or_default();
-    Ok((engine, steps))
+    if engine.complete()? {
+        return Ok(None);
+    }
+    let steps = engine.steps.take();
+    Ok(steps.map(|steps| (engine, steps)))
 }
 
 impl<F: Field> Engine<F> {

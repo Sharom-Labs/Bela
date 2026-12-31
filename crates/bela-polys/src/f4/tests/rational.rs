@@ -6,9 +6,9 @@ use num_traits::One as _;
 
 use super::*;
 use crate::domain::PResult;
-use crate::f4::over_rationals;
 use crate::f4::proof::{Verdict, prove};
 use crate::f4::rational::{Candidate, IntegralTerms, LANES, Primes, Remainders, Trace, generators};
+use crate::f4::{over_rationals, with_little_work};
 
 /// The first prime that the algorithm takes.
 const FIRST: i64 = 4_294_967_291;
@@ -18,27 +18,99 @@ fn rational_ring(n: usize, order: MonomialOrder) -> Arc<PolyRing> {
     PolyRing::with_order(symbols, Dom::QQ, order)
 }
 
-/// The basis by the algorithm for large systems, also of a tiny one.
+/// The basis by F4, also where Buchberger's algorithm would do.
 fn proved(ring: &Arc<PolyRing>, polys: &[SPoly]) -> PResult<Vec<SPoly>> {
-    let terms = polys
-        .iter()
-        .map(|f| f.terms.iter().map(|(m, c)| (m.clone(), c)));
-    let basis = over_rationals(terms, ring.ngens(), ring.order, |_| false)?;
-    let basis = basis.expect("a proof").into_iter();
-    Ok(basis.map(|f| SPoly::from_terms(ring, f)).collect())
+    Ok(over_rationals(ring, polys)?.expect("a proof"))
+}
+
+/// Three quadrics in three variables, with coefficients of 1,300 bits.
+fn long_coefficients() -> (Arc<PolyRing>, Vec<SPoly>) {
+    let ring = rational_ring(3, MonomialOrder::Grevlex);
+    let mut state = Random(400);
+    let mut coefficient = || {
+        let digits = (0..44).map(|_| state.below(1 << 30));
+        let n = digits.fold(BigInt::one(), |n, d| (n << 30) + d);
+        Coef::Rat(BigRational::from_integer(n))
+    };
+    let monomials = [
+        [2, 0, 0],
+        [1, 1, 0],
+        [0, 2, 0],
+        [0, 1, 1],
+        [0, 0, 2],
+        [0, 0, 1],
+        [0, 0, 0],
+    ];
+    let polys = [(); 3].map(|()| {
+        let terms = monomials.map(|m| (m.to_vec(), coefficient()));
+        SPoly::from_terms(&ring, terms)
+    });
+    (ring, polys.to_vec())
+}
+
+fn katsura(n: usize) -> (Arc<PolyRing>, Vec<SPoly>) {
+    let ring = rational_ring(n + 1, MonomialOrder::Grevlex);
+    let polys = systems::katsura(n);
+    let polys = polys.iter().map(|f| polynomial(&ring, f)).collect();
+    (ring, polys)
 }
 
 #[test]
-fn tiny_systems_are_left_to_buchberger() {
-    let ring = rational_ring(3, MonomialOrder::Lex);
-    for (system, tiny) in [(systems::cyclic(3), true), (systems::katsura(3), false)] {
-        let ring = match system[0][0].0.len() {
-            3 => ring.clone(),
-            n => rational_ring(n, MonomialOrder::Lex),
-        };
-        let polys: Vec<SPoly> = system.iter().map(|f| polynomial(&ring, f)).collect();
-        assert_eq!(groebner_in(&ring, &polys).unwrap().is_none(), tiny);
+fn long_coefficients_are_left_to_buchberger() {
+    let (ring, polys) = long_coefficients();
+    // Measured: 2.35 million, 0.2 seconds where F4 took 102.
+    let (basis, used) = bela_par::work::limited(3_000_000, || groebner_in(&ring, &polys));
+    let used = used.expect("F4 was started");
+    assert!(
+        used > 1_000_000,
+        "{used} show nothing about long coefficients"
+    );
+    assert_eq!(basis.unwrap().unwrap(), buchberger(&polys, &ring).unwrap());
+    assert!(with_little_work(&ring, &polys).unwrap().is_some());
+    // Buchberger's algorithm would take 1.6 million here too.
+    let (ring, polys) = katsura(6);
+    assert!(with_little_work(&ring, &polys).unwrap().is_none());
+}
+
+thread_local! {
+    /// How often the host is asked before it says that the user stopped the
+    /// computation, which it keeps saying; and whether it has.
+    static PATIENCE: std::cell::Cell<Option<u32>> = const { std::cell::Cell::new(None) };
+    static TOLD: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+fn interrupted() -> bool {
+    let left = PATIENCE.get();
+    PATIENCE.set(left.map(|n| n.saturating_sub(1)));
+    TOLD.set(TOLD.get() || left == Some(0));
+    left == Some(0)
+}
+
+#[test]
+fn an_interrupt_ends_the_trial_and_what_follows() {
+    bela_par::work::install_poll(interrupted);
+    let (ring, polys) = katsura(6);
+    let mut stopped = 0;
+    let mut patience = 0;
+    loop {
+        PATIENCE.set(Some(patience));
+        TOLD.set(false);
+        let result = groebner_in(&ring, &polys);
+        PATIENCE.set(None);
+        bela_par::work::resume();
+        if !TOLD.get() {
+            assert!(result.unwrap().is_some());
+            break;
+        }
+        assert!(result.is_err(), "went on after question {patience}");
+        stopped += 1;
+        patience += 1 + patience / 3;
     }
+    // The trial asks a few times, F4 more often.
+    assert!(stopped > 9, "{stopped}");
+    // So does a limit of the caller, which is not taken for the trial's.
+    let (result, used) = bela_par::work::limited(500, || groebner_in(&ring, &polys));
+    assert!(result.is_err() && used.is_none());
 }
 
 #[test]
@@ -140,18 +212,29 @@ fn a_constant_generates_everything() {
 }
 
 #[test]
-fn the_proof_needs_a_row_for_each_generator() {
+fn a_trace_that_leaves_something_out_is_rejected() {
     let order = MonomialOrder::Grevlex;
     let layout = Layout::homogeneous(2, 8, order).unwrap();
     let plain = Layout::new(2, 8, order).unwrap();
+    // A constant ends the computation early.
     let polys = integral(&vec![vec![(vec![2, 0], 1)], vec![(vec![0, 0], 7)]]);
-    let trace = Trace::new(&layout, &plain, &polys, FIRST as u64).unwrap_or_else(|_| panic!());
+    assert!(trace_of(&layout, &plain, &polys).is_none());
+    // Without the steps no generator has a row.
+    let polys = integral(&vec![vec![(vec![2, 0], 1)], vec![(vec![0, 1], 1)]]);
+    let mut trace = trace_of(&layout, &plain, &polys).unwrap();
+    trace.steps.clear();
+    trace.homogeneous = 0;
     let candidate = Candidate {
         polynomials: generators(&trace, &polys).unwrap(),
         primes: vec![],
     };
     let proof = prove(&trace, &candidate, &mut Primes::new(&polys));
     assert_eq!(proof.unwrap_or_else(|_| panic!()), Verdict::Rejected);
+}
+
+/// The trace of the first prime.
+fn trace_of(layout: &Layout, plain: &Layout, polys: &[IntegralTerms]) -> Option<Trace> {
+    Trace::new(layout, plain, polys, FIRST as u64).unwrap_or_else(|_| panic!())
 }
 
 fn integral(system: &systems::System) -> Vec<IntegralTerms> {
@@ -175,7 +258,7 @@ fn the_proof_rejects_what_is_wrong() {
         let layout = Layout::homogeneous(n, 8, order).unwrap();
         let plain = Layout::new(n, 8, order).unwrap();
         let polys = integral(&system);
-        let trace = Trace::new(&layout, &plain, &polys, FIRST as u64).unwrap_or_else(|_| panic!());
+        let trace = trace_of(&layout, &plain, &polys).unwrap();
         // The basis modulo the first prime, taken for one over the rationals.
         let mut polynomials = generators(&trace, &polys).unwrap();
         let symmetric = |c: &u32| {
@@ -243,14 +326,14 @@ fn hilbert_functions_of_generic_forms() {
     use crate::f4::hilbert::generic;
     // x**2, y**3 in three variables, and the ideal of cyclic-3 by its leads.
     let leads = vec![vec![2, 0, 0], vec![0, 3, 0]];
-    assert_eq!(generic(leads, &[2, 3], 9), vec![true; 10]);
+    assert_eq!(generic(leads, &[2, 3], 9).unwrap(), vec![true; 10]);
     let leads = vec![vec![1, 0, 0], vec![0, 2, 0], vec![0, 0, 3]];
-    assert_eq!(generic(leads, &[1, 2, 3], 7), vec![true; 8]);
+    assert_eq!(generic(leads, &[1, 2, 3], 7).unwrap(), vec![true; 8]);
     // x*y and x*z have x in common: one more element of degree 3 than two
     // generic forms leave.
     let leads = vec![vec![1, 1, 0], vec![1, 0, 1]];
-    let found = generic(leads, &[2, 2], 5);
+    let found = generic(leads, &[2, 2], 5).unwrap();
     assert_eq!(found, [true, true, true, false, false, false]);
     // Too many forms.
-    assert_eq!(generic(vec![vec![1], vec![2]], &[1, 2], 3), []);
+    assert_eq!(generic(vec![vec![1], vec![2]], &[1, 2], 3).unwrap(), []);
 }

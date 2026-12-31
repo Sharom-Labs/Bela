@@ -235,6 +235,15 @@ that you already have is affected.
 - `expand` of large products of sums with functions takes about a fifth less work.
 - `pdsolve` limits the work of SymPy's method and goes on with its own:
   `u_x + a*u_y = u + sin(b*x)` ran for minutes, and takes about 3 seconds now.
+- **`groebner`** over the rational numbers and over `GF(p)`, for `p` below `2**64`,
+  uses the F4 algorithm. Over the rational numbers it computes modulo several primes
+  and then proves the result exactly, so a basis is never just probably right. The
+  classical system cyclic-6 takes hundredths of a second there, and cyclic-7,
+  katsura-9 and eco-10 a few seconds. Over `GF(p)` cyclic-6 takes 2 milliseconds
+  instead of 3 seconds, and cyclic-7 a tenth of a second, where it had no answer
+  after a minute. The bases are the same as before. Systems that take the earlier
+  algorithm little work, and most with long coefficients, are left to it; it is up to
+  twice as fast as it was.
 
 ## 0.1.5 (2026-12-31)
 
