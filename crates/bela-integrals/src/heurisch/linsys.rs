@@ -32,6 +32,7 @@ use bela_polytools::prelude::*;
 use bela_polys::domain::{Coef, Dom};
 use bela_polys::matrices::{DMat, Rep, rref};
 
+use super::size::{can_expand, opaque_coefficients_fit};
 use crate::error::{Error, Result};
 use crate::expr::{Context, Expr, Node, Special};
 use crate::number::Number;
@@ -207,44 +208,6 @@ impl Rebuild<'_> {
             _ => Ok(Some(vec![(vec![0; self.width], e.clone())])),
         }
     }
-}
-
-// Domain inference subsequently expands each coefficient's numerator and
-// denominator. An opaque leaf is one term to the rebuild above but can hide
-// a product or a power of sums. Price that second expansion separately.
-fn opaque_coefficients_fit(c: &Context, coeffs: &[Expr]) -> bool {
-    const EXPANSION_BUDGET: usize = 32_768;
-    let parts: Vec<_> = coeffs
-        .iter()
-        .flat_map(|k| {
-            let (n, d) = c.as_numer_denom(k);
-            [n, d]
-        })
-        .collect();
-    let mut counts = crate::hash::ExprMap::<usize>::default();
-    let mut remaining = EXPANSION_BUDGET;
-    for e in crate::traverse::post_order(&parts) {
-        let count = match e.node() {
-            Node::Add(args) => args.iter().fold(0usize, |n, a| n.saturating_add(counts[a])),
-            Node::Mul(args) => args.iter().fold(1usize, |n, a| n.saturating_mul(counts[a])),
-            Node::Pow([base, exponent]) if counts[base] > 1 => exponent
-                .as_number()
-                .and_then(Number::as_integer)
-                .map_or(1, |n| {
-                    let power = n.to_i64().map_or(u32::MAX, |i| {
-                        u32::try_from(i.unsigned_abs()).unwrap_or(u32::MAX)
-                    });
-                    counts[base].saturating_pow(power)
-                }),
-            _ => 1,
-        };
-        let Some(left) = remaining.checked_sub(count) else {
-            return false;
-        };
-        remaining = left;
-        counts.insert(e, count);
-    }
-    true
 }
 
 /// Try the constant-in-unknowns slice before building all the columns.
@@ -757,6 +720,9 @@ impl HeurischLinsysContextInternal for crate::Context {
             None => {
                 // Preserve full expansion and coefficient-operation order for
                 // EX, algebraic parameters and inexact ground coefficients.
+                if !can_expand(raw_numer) {
+                    return Ok(None);
+                }
                 let expanded = self.expand(raw_numer)?;
                 self.sparse_dict_if_gens(&expanded, &distinct)
                     // `except ValueError: raise PolynomialError` (no message)
