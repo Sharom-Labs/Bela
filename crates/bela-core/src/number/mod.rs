@@ -30,6 +30,10 @@ pub mod python_int_power;
 
 /// Largest exponent magnitude evaluated exactly; larger powers stay symbolic.
 const MAX_EXACT_EXPONENT: u64 = 10_000;
+/// The largest exponent of a Float that is still turned into a rational:
+/// 20 million decimal digits. Beyond it the arithmetic with the rational takes
+/// far longer than any caller expects from a number.
+const EXACT_BITS: u64 = 1 << 26;
 
 /// An arbitrary-precision integer, stored inline when it fits in an `i64`.
 #[derive(Clone, PartialEq, Eq, Hash, Debug)]
@@ -380,9 +384,16 @@ impl Float {
     }
 
     /// The exact rational value.
-    pub fn to_big_rational(&self) -> BigRational {
-        let (p, q) = mp::to_rational(&self.mpf).expect("finite");
-        BigRational::new(p, q)
+    /// The rational this Float is, or `None` when it would take more than
+    /// `EXACT_BITS` bits: the exponent of a Float has no limit, so neither has
+    /// the size of its exact value (that of `exp(exp(50.))` has 2**72 bits).
+    pub fn to_big_rational(&self) -> Option<BigRational> {
+        let size = self.mpf.exp.to_i64()?.unsigned_abs();
+        if size > EXACT_BITS {
+            return None;
+        }
+        let (p, q) = mp::to_rational(&self.mpf).ok()?;
+        Some(BigRational::new(p, q))
     }
 
     /// Compare with a number exactly, as SymPy's `_Frel` does: `f*q` with
@@ -405,6 +416,12 @@ impl Float {
     pub fn is_integer_valued(&self) -> bool {
         self.is_zero() || self.mpf.exp.clone() >= 0
     }
+}
+
+/// The error for a Float whose exact value is too large to store, where an
+/// exact number is required.
+pub fn too_large() -> crate::Error {
+    crate::Error::Overflow("too many digits in integer".into())
 }
 
 /// SymPy's `Float._new(mpf, prec)`: a zero result is the integer 0. `None`
@@ -663,12 +680,23 @@ impl Number {
         }
     }
 
-    /// The exact value; a Float's is the rational it represents.
-    pub fn exact_value(&self) -> BigRational {
+    /// The exact value; a Float's is the rational it represents. `None` for a
+    /// Float whose exact value is too large to store.
+    pub fn exact_value(&self) -> Option<BigRational> {
         match self {
             Number::Float(f) => f.to_big_rational(),
-            _ => self.to_big_rational().expect("exact"),
+            _ => self.to_big_rational(),
         }
+    }
+
+    /// `int(self)`: truncated towards zero. An error when the integer is too
+    /// large to store.
+    pub fn truncated(&self) -> crate::Result<Integer> {
+        Ok(match self {
+            Number::Integer(i) => i.clone(),
+            Number::Rational(r) => Integer::from_big(r.to_big().to_integer()),
+            Number::Float(f) => Integer::from_big(mp::to_int(&f.mpf, None)?),
+        })
     }
 
     /// Compare values exactly (SymPy's `_Frel` compares a Float with a
@@ -679,7 +707,7 @@ impl Number {
             (_, Number::Float(f)) => f.cmp_exact(self).map(Ordering::reverse),
             _ => None,
         };
-        by_mpf.unwrap_or_else(|| self.exact_value().cmp(&o.exact_value()))
+        by_mpf.unwrap_or_else(|| self.to_big_rational().cmp(&o.to_big_rational()))
     }
 
     pub fn as_integer(&self) -> Option<&Integer> {
@@ -829,9 +857,8 @@ impl Number {
             }
         }
         match (self, o) {
-            (Number::Float(a), Number::Float(b)) => a
-                .to_big_rational()
-                .cmp(&b.to_big_rational())
+            (Number::Float(a), Number::Float(b)) => mp::mpf_cmp(&a.mpf, &b.mpf)
+                .cmp(&0)
                 .then(a.prec.cmp(&b.prec)),
             (Number::Float(_), _) | (_, Number::Float(_)) => rank(self).cmp(&rank(o)),
             _ => self.to_big_rational().cmp(&o.to_big_rational()),

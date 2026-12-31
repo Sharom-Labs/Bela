@@ -129,7 +129,9 @@ fn has_f64_value(f: Func) -> bool {
 fn integral(n: &Number) -> Option<(f64, bool)> {
     let odd = match n {
         Number::Integer(i) => !i.is_even(),
-        Number::Float(f) if f.is_integer_valued() => f.to_big_rational().numer().bit(0),
+        Number::Float(f) if f.is_integer_valued() => {
+            f.mpf().exp.to_i64() == Some(0) && f.mpf().man.bit(0)
+        }
         _ => return None,
     };
     Some((n.to_f64(), odd))

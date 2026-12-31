@@ -171,7 +171,7 @@ pub fn rational(ctx: &Ctx<'_>, v: &Value) -> Result<BigRational> {
     let e = match v {
         Value::Float(x) => {
             return bela_core::number::Float::new(*x)
-                .map(|f| f.to_big_rational())
+                .and_then(|f| f.to_big_rational())
                 .ok_or_else(|| {
                     NativeError::Core(Error::Polynomial(format!(
                         "CoercionFailed: Cannot convert {x} to QQ"
@@ -181,7 +181,9 @@ pub fn rational(ctx: &Ctx<'_>, v: &Value) -> Result<BigRational> {
         v => ctx.sympify_expr(v)?,
     };
     match e.as_number() {
-        Some(Number::Float(f)) => Ok(f.to_big_rational()),
+        Some(Number::Float(f)) => Ok(f
+            .to_big_rational()
+            .ok_or_else(bela_core::number::too_large)?),
         Some(n) => Ok(n.to_big_rational().expect("rational")),
         None => Err(NativeError::Core(Error::Polynomial(format!(
             "CoercionFailed: expected an object convertible to QQ, got {}",

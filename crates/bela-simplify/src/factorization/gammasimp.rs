@@ -6,8 +6,6 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 
-use num_traits::ToPrimitive;
-
 use crate::Result;
 use crate::assume::facts;
 use crate::build::num::Coeff;
@@ -708,7 +706,7 @@ impl GammasimpContextInternal for crate::Context {
                     let cnt = self
                         .sub_(u, &ui)
                         .as_number()
-                        .and_then(|n| n.exact_value().to_integer().to_i64())
+                        .and_then(|n| n.truncated().ok()?.to_i64())
                         .ok_or_else(|| unsupported("a huge multiplication theorem shift"))?;
                     for k in 0..cnt {
                         numer.push(self.sub_(&con, &self.int(k)));

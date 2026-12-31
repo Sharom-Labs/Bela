@@ -50,7 +50,9 @@ pub fn shr(x: &Int, n: impl Into<crate::exponent::Exponent>) -> Int {
 const MAX_LONG_DIGITS_312: i64 = (i64::MAX - 24) / 4;
 /// CPython 3.14's `MAX_LONG_DIGITS`: `(INT64_MAX - 1) / PyLong_SHIFT`.
 const MAX_LONG_DIGITS_314: i64 = (i64::MAX - 1) / 30;
-const MAX_MATERIALIZED_SHIFT_BITS: i64 = 1_i64 << 40;
+/// The largest integer a shift makes: 1 GiB. An allocation that fails would end
+/// the process, so the limit is far below what machines have.
+const MAX_MATERIALIZED_SHIFT_BITS: i64 = 1_i64 << 33;
 
 /// Materialize a left shift, distinguishing a Python shift-count overflow
 /// from an allocation failure. Zero requires no allocation at any count.

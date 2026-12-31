@@ -467,7 +467,7 @@ impl SolveContextInternal for crate::Context {
                 if !(1e-4..1e6).contains(&size) {
                     return None;
                 }
-                let value = f.to_big_rational();
+                let value = f.to_big_rational()?;
                 (value.denom().bits() <= 16 && value.numer().bits() <= 32)
                     .then(|| self.number(crate::number::Number::from_big_rational(value)))
             };

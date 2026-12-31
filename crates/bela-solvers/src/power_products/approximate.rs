@@ -27,7 +27,11 @@ pub(super) fn roots(
     let ([left, right], [a, b]) = (exponents, residual) else {
         return Ok(None);
     };
-    let coefficient = |term: &[Expr]| c.mul_(term.to_vec()).as_number().map(|n| n.exact_value());
+    let coefficient = |term: &[Expr]| {
+        c.mul_(term.to_vec())
+            .as_number()
+            .and_then(|n| n.exact_value())
+    };
     let (Some(a), Some(b)) = (coefficient(a), coefficient(b)) else {
         return Ok(None);
     };
@@ -53,7 +57,9 @@ pub(super) fn roots(
         let (Some(slope), Some(intercept)) = (slope.as_number(), intercept.as_number()) else {
             return Ok(None);
         };
-        let (m, b) = (slope.exact_value(), intercept.exact_value());
+        let (Some(m), Some(b)) = (slope.exact_value(), intercept.exact_value()) else {
+            return Ok(None);
+        };
         let delta = p - q;
         if m.is_zero() || delta.is_zero() {
             return Ok(None);
@@ -128,7 +134,10 @@ pub(super) fn roots(
     let Some(n) = answer.as_number() else {
         return Ok(None);
     };
-    if !log_ratio(&n.exact_value())?.is_some_and(|v| v.abs() < 1e-13) {
+    let Some(value) = n.exact_value() else {
+        return Ok(None);
+    };
+    if !log_ratio(&value)?.is_some_and(|v| v.abs() < 1e-13) {
         return Ok(None);
     }
     Ok(Some(vec![answer]))

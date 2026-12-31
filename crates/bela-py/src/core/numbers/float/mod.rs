@@ -72,8 +72,7 @@ pub(crate) fn float_reduce<'py>(f: &Bound<'py, PyAny>) -> PyResult<Bound<'py, Py
 pub(crate) fn float_int<'py>(f: &Bound<'py, PyAny>) -> PyResult<Bound<'py, PyAny>> {
     let py = f.py();
     let m = float_mpf(f).ok_or_else(|| PyTypeError::new_err("expected a Float"))?;
-    let (p, q) = mpf_ratio(&m)?;
-    let v = bela_native::ops::slim_co1_numbers::truncate(p, &q);
+    let v = bela_native::ops::slim_co1_numbers::mpf_truncated(&m).map_err(crate::mp_err)?;
     Ok(v.into_pyobject(py)?.into_any())
 }
 

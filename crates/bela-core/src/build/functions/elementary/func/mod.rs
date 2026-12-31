@@ -25,7 +25,7 @@ mod trigonometric;
 
 /// Python's `round(x)` for a number: to the nearest integer, ties to even.
 pub fn round_half_even(n: &Number) -> Option<Integer> {
-    let v = n.exact_value();
+    let v = n.exact_value()?;
     let fl = v.floor();
     let diff = &v - &fl;
     let half = num_rational::BigRational::new(1.into(), 2.into());
@@ -46,7 +46,7 @@ pub fn round_half_even(n: &Number) -> Option<Integer> {
 
 /// `int(x)` for a number: truncated towards zero.
 fn trunc(n: &Number) -> Option<Integer> {
-    Some(Integer::from_big(n.exact_value().trunc().to_integer()))
+    n.truncated().ok()
 }
 
 /// Nesting limit for function evaluation.

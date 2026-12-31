@@ -8,7 +8,7 @@ impl Context {
     pub fn expr_int(&self, r: &Expr) -> Option<Integer> {
         if let Some(n) = r.as_number() {
             // Rational.__int__ and Float.__int__ truncate the exact value.
-            return Some(Integer::from_big(n.exact_value().trunc().to_integer()));
+            return n.truncated().ok();
         }
 
         // Match Expr.__int__ before entering Expr.round: in particular,
@@ -20,7 +20,7 @@ impl Context {
             return (crate::ext::certified_sign::algebraic_zero(r) == Ok(Some(true)))
                 .then(|| Integer::from(0));
         }
-        let mut rounded = self.expr_int_round(r)?.exact_value();
+        let mut rounded = self.expr_int_round(r)?.exact_value()?;
         let mut i = rounded.trunc().to_integer();
         if num_traits::Zero::is_zero(&i) {
             return Some(Integer::from_big(i));
@@ -28,7 +28,7 @@ impl Context {
         if rounded.is_integer() {
             // Master rechecks at 15 places before relational comparisons.
             // A two-place approximation alone can invent an integer tie.
-            rounded = self.expr_int_round_at(r, 15)?.exact_value();
+            rounded = self.expr_int_round_at(r, 15)?.exact_value()?;
             i = rounded.trunc().to_integer();
         }
         if rounded.is_integer() {
@@ -269,6 +269,10 @@ impl Context {
         }
         if facts(q).zero() == Some(true) {
             // The ZeroDivisionError is pending; leave Mod(p, 0) as it is.
+            return None;
+        }
+        if p.as_number().is_some() && q.as_number().is_some() {
+            // The remainder needs a number too large to store.
             return None;
         }
         let mut p = p.clone();

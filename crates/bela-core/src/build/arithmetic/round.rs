@@ -78,7 +78,10 @@ impl Context {
         // exactly here so that values beyond a float's range work too.
         let v = self.round_evalf(x, 15)?;
         let (p, q): (BigInt, BigInt) = match v.as_number() {
-            Some(Number::Float(f)) => bela_mp::mpf::to_rational(f.mpf())?,
+            Some(Number::Float(f)) => {
+                let r = f.to_big_rational().ok_or_else(crate::number::too_large)?;
+                (r.numer().clone(), r.denom().clone())
+            }
             Some(n) => match n.to_big_rational() {
                 Some(r) => (r.numer().clone(), r.denom().clone()),
                 None => return Err(Error::Type("Cannot convert expression to float".into())),
@@ -207,24 +210,12 @@ impl Context {
         }
         // `Integer(xf)`: truncated toward zero.
         let mut xi: BigInt = match xf.as_number() {
-            Some(Number::Float(f)) => {
-                let (num, den) = bela_mp::mpf::to_rational(f.mpf())?;
-                let q = num.abs() / den.abs();
-                if num.is_negative() != den.is_negative() {
-                    -q
-                } else {
-                    q
-                }
-            }
-            Some(n) => match n.to_big_rational() {
-                Some(r) => r.to_integer(),
-                None => return Err(Error::Type("Cannot convert to Integer".into())),
-            },
+            Some(n) => n.truncated()?.to_big(),
             None => return Err(Error::Type("Cannot convert to Integer".into())),
         };
         // `x > 0`, from the exact value of `xf` (a float underflows).
         let positive = match xf.as_number() {
-            Some(Number::Float(f)) => bela_mp::mpf::to_rational(f.mpf())?.0.is_positive(),
+            Some(Number::Float(f)) => !f.is_zero() && !f.is_negative(),
             Some(n) => n.to_big_rational().is_some_and(|r| r.is_positive()),
             None => false,
         };

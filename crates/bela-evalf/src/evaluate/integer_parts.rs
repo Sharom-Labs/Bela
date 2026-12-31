@@ -71,7 +71,7 @@ impl Evaluator<'_> {
         o: &mut Opts,
     ) -> Result<(Option<Mpf>, Option<Mpf>, i64, i64), Fail> {
         if let Some(n @ (Number::Integer(_) | Number::Rational(_))) = expr.as_number() {
-            let x = n.exact_value();
+            let x = n.to_big_rational().expect("exact");
             let n = if no > 0 { x.ceil() } else { x.floor() }.to_integer();
             let value = (!n.is_zero()).then(|| mp::from_int(n, 0, FAST));
             return Ok((value, None, INF, 0));

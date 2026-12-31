@@ -262,7 +262,8 @@ impl Side<'_> {
         let (zero, one) = (BigRational::zero(), BigRational::one());
         if let Some(n) = e.as_number() {
             let known = finite(e) == Some(true);
-            return Ok(known.then(|| (n.exact_value(), n.exact_value())));
+            let value = n.exact_value().filter(|_| known);
+            return Ok(value.map(|v| (v.clone(), v)));
         }
         Ok(match e.node() {
             Node::Add(args) => {
@@ -293,7 +294,7 @@ impl Side<'_> {
                 Some(product)
             }
             Node::Pow([base, power]) => {
-                let power = power.as_number().and_then(|n| n.exact_value().to_i32());
+                let power = power.as_number().and_then(|n| n.exact_value()?.to_i32());
                 match (self.range(base)?, power) {
                     (Some((low, high)), Some(n @ 1..=8))
                         if facts(&e.args()[1]).integer() == Some(true) =>

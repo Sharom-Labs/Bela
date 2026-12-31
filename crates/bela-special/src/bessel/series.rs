@@ -22,7 +22,9 @@ fn rational_half(c: &Context, p: &Expr) -> Result<Expr> {
     let Some(number) = p.as_number() else {
         return Err(Error::Type(format!("invalid input: {p}")));
     };
-    let q = number.exact_value();
+    let q = number
+        .exact_value()
+        .ok_or_else(bela_core::number::too_large)?;
     c.rational(
         crate::Integer::from_big(q.numer().clone()),
         crate::Integer::from_big(q.denom() * 2),

@@ -10,10 +10,7 @@ use crate::number::Number;
 /// The exact value of a `Rational` or `Float`.
 fn value(e: &Expr) -> Option<BigRational> {
     match e.as_number()? {
-        Number::Float(f) => {
-            let (p, q) = bela_mp::mpf::to_rational(f.mpf()).ok()?;
-            Some(BigRational::new(p, q))
-        }
+        Number::Float(f) => f.to_big_rational(),
         n => n.to_big_rational(),
     }
 }

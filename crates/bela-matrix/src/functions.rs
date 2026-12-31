@@ -16,15 +16,13 @@ pub enum MatrixPow {
 }
 
 /// `exp.is_Number and exp % 1 == 0`: the integer value of an integral
-/// number.
-fn integral(e: &Expr) -> Option<crate::Integer> {
-    match e.as_number()? {
-        Number::Integer(i) => Some(i.clone()),
-        Number::Float(f) if f.is_integer_valued() => {
-            Some(crate::Integer::from_big(f.to_big_rational().to_integer()))
-        }
+/// number. An error for one too large to store.
+fn integral(e: &Expr) -> Result<Option<crate::Integer>, MatrixError> {
+    Ok(match e.as_number() {
+        Some(Number::Integer(i)) => Some(i.clone()),
+        Some(n @ Number::Float(f)) if f.is_integer_valued() => Some(n.truncated()?),
         _ => None,
-    }
+    })
 }
 
 fn is_matrix_error(e: &MatrixError) -> bool {
@@ -115,7 +113,7 @@ impl FunctionsContext for crate::Context {
         }
         let mut a = m.clone();
         let mut exp = exp.clone();
-        let int = integral(&exp);
+        let int = integral(&exp)?;
         if let Some(n) = &int {
             if a.rows == 1 {
                 return Ok(M(Matrix::new(1, 1, vec![self.pow_(&a.data[0], &exp)])));

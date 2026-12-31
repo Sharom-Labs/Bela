@@ -123,9 +123,10 @@ impl Context {
     pub fn floats_to_rationals(&self, g: &Expr) -> Result<Expr> {
         self.replace_walk(g, false, &mut |e: &Expr| {
             Ok(match e.as_number() {
-                Some(Number::Float(f)) => {
-                    Some(self.number(Number::from_big_rational(f.to_big_rational())))
-                }
+                // One without an exact value stays a Float.
+                Some(Number::Float(f)) => f
+                    .to_big_rational()
+                    .map(|r| self.number(Number::from_big_rational(r))),
                 _ => None,
             })
         })

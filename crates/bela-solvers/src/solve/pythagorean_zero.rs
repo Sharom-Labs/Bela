@@ -86,7 +86,9 @@ pub(super) fn exact(e: &Expr) -> Option<BigRational> {
                 return Some(BigRational::zero());
             }
             let v = f.value().abs();
-            (v.is_finite() && v > 1e-300 && v < 1e300).then(|| f.to_big_rational())
+            (v.is_finite() && v > 1e-300 && v < 1e300)
+                .then(|| f.to_big_rational())
+                .flatten()
         }
         _ => n.to_big_rational(),
     }

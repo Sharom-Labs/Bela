@@ -44,7 +44,7 @@ fn limited_rational(e: &Expr) -> Result<(BigInt, BigInt)> {
     let Some(n) = e.as_number() else {
         return Err(Error::Type(format!("invalid input: {e}")));
     };
-    let r = n.exact_value();
+    let r = n.exact_value().ok_or_else(bela_core::number::too_large)?;
     Ok(crate::build::rational_support::limit_denominator(
         r.numer(),
         r.denom(),

@@ -105,12 +105,11 @@ impl Context {
         if let (Some(_), Some(_)) = (q.as_number(), p.as_number()) {
             // Integer(p/q): truncated toward zero
             let r = self.div_(p, q);
-            let t = match r.as_number() {
-                Some(Number::Float(f)) => f.to_big_rational().trunc().to_integer(),
-                Some(n) => n.to_big_rational().expect("exact").trunc().to_integer(),
-                None => return Ok(None),
+            // A quotient too large to store leaves the remainder as it is.
+            let Some(t) = r.as_number().and_then(|n| n.truncated().ok()) else {
+                return Ok(None);
             };
-            let m = self.mul_(vec![self.big(t), q.clone()]);
+            let m = self.mul_(vec![self.number(Number::Integer(t)), q.clone()]);
             return Ok(Some(self.sub_(p, &m)));
         }
         Ok(None)

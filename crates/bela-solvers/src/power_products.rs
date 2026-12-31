@@ -33,12 +33,11 @@ fn rational(f: &Expr, x: &Expr) -> bool {
 }
 
 fn small_integer(e: &Expr) -> bool {
-    e.as_number().is_some_and(|n| {
-        let p = n.exact_value();
-        p.is_integer()
-            && p.to_i64()
-                .is_some_and(|i| i.unsigned_abs() <= MAX_OFFSET as u64)
-    })
+    e.as_number()
+        .and_then(|n| n.exact_value())
+        .filter(|p| p.is_integer())
+        .and_then(|p| p.to_i64())
+        .is_some_and(|i| i.unsigned_abs() <= MAX_OFFSET as u64)
 }
 
 fn finite_roots(c: &Context, f: &Expr, x: &Expr, domain: &Expr) -> Result<Option<Vec<Expr>>> {
@@ -92,7 +91,10 @@ pub(crate) fn roots(c: &Context, f: &Expr, x: &Expr, domain: &Expr) -> Result<Op
                 let Some(e) = exponent.as_number() else {
                     return Ok(None);
                 };
-                exponents[i][j] += e.exact_value();
+                let Some(e) = e.exact_value() else {
+                    return Ok(None);
+                };
+                exponents[i][j] += e;
             } else {
                 if !rational(factor, x) {
                     return Ok(None);

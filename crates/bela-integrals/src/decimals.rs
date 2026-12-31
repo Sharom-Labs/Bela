@@ -139,7 +139,7 @@ fn rational(f: &Float) -> Option<BigRational> {
     if !f.mpf().is_zero() && magnitude(f)?.abs() > LARGEST_EXPONENT {
         return None;
     }
-    let exact = f.to_big_rational();
+    let exact = f.to_big_rational()?;
     let digits = |n: &BigRational| n.numer().bits() as i64;
     if exact.is_integer() && digits(&exact) <= f.prec() {
         return Some(exact);
@@ -656,7 +656,10 @@ pub(crate) fn plain_conditions(c: &Context, e: &Expr) -> Expr {
 /// Whether a coefficient is 1 up to the rounding of its Float.
 pub(crate) fn is_nearly_one(e: &Expr) -> bool {
     as_float(e).is_some_and(|f| {
-        let error = (f.to_big_rational() - BigRational::one()).abs();
+        let Some(exact) = f.to_big_rational() else {
+            return false;
+        };
+        let error = (exact - BigRational::one()).abs();
         let bits = error.denom().bits() as i64 - error.numer().bits() as i64;
         error.is_zero() || bits > f.prec() - 8
     })
@@ -724,7 +727,7 @@ mod tests {
         }
         for power in -5..5 {
             let f = Float::new(2f64.powi(power)).unwrap();
-            assert_eq!(rational(&f).unwrap(), f.to_big_rational());
+            assert_eq!(rational(&f).unwrap(), f.to_big_rational().unwrap());
         }
     }
 

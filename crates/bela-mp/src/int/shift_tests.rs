@@ -32,7 +32,7 @@ fn left_shift_limit_distinguishes_allocation_and_overflow() {
     use crate::mpf::MpError;
 
     let x = Int::from(-3);
-    let last = (1_i64 << 40) - 2; // `-3` has two magnitude bits.
+    let last = MAX_MATERIALIZED_SHIFT_BITS - 2; // `-3` has two magnitude bits.
     assert_eq!(check_shl(&x, last).unwrap(), last);
     assert!(matches!(check_shl(&x, last + 1), Err(MpError::Memory)));
     assert!(matches!(

@@ -54,10 +54,7 @@ fn is_special(e: &Expr, s: Special) -> bool {
 fn int_value(e: &Expr) -> Option<i64> {
     match e.as_number()? {
         Number::Integer(i) => i.to_i64(),
-        Number::Float(f) => {
-            let v = Number::Float(f.clone()).exact_value();
-            v.trunc().to_integer().to_i64()
-        }
+        Number::Float(f) => f.to_big_rational()?.to_integer().to_i64(),
         _ => None,
     }
 }

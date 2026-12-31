@@ -175,10 +175,10 @@ fn lt(ctx: &Context, a: &Expr, b: &Expr) -> CgResult<bool> {
 /// `'%d' % x`: the integer part of a number.
 fn pct_d(x: &Expr) -> String {
     match x.as_number() {
-        Some(n) => {
-            let v = n.exact_value();
-            v.trunc().to_integer().to_string()
-        }
+        Some(n) => match n.truncated() {
+            Ok(i) => i.to_string(),
+            Err(_) => crate::display::to_str(x),
+        },
         None => crate::display::to_str(x),
     }
 }
@@ -193,10 +193,7 @@ fn int_of(ctx: &Context, a: &Arg) -> CgResult<Expr> {
             .map(|i| ctx.integer(i))
             .map_err(|_| value_error(format!("invalid literal for int() with base 10: '{s}'"))),
         Arg::Expr(e) => match e.as_number() {
-            Some(n) => {
-                let v = n.exact_value();
-                Ok(ctx.integer(crate::Integer::from_big(v.trunc().to_integer())))
-            }
+            Some(n) => Ok(ctx.integer(n.truncated().map_err(CgError::Core)?)),
             None => Err(CgError::Core(Error::Type(format!(
                 "Cannot convert {} to int",
                 crate::display::to_str(e)

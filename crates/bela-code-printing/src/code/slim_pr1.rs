@@ -247,13 +247,13 @@ pub fn term_hash<E>(e: &Expr, hash: &mut impl FnMut(TermAtom) -> Result<i64, E>)
     if let Node::Number(number) = e.node() {
         return match number {
             Number::Integer(_) => hash(TermAtom::Expression(e.clone())),
-            _ => {
-                let rational = number.exact_value();
-                hash(TermAtom::Fraction(
+            _ => match number.exact_value() {
+                Some(rational) => hash(TermAtom::Fraction(
                     bela_core::Integer::from_big(rational.numer().clone()),
                     bela_core::Integer::from_big(rational.denom().clone()),
-                ))
-            }
+                )),
+                None => hash(TermAtom::Expression(e.clone())),
+            },
         };
     }
     let mut parts = Vec::new();

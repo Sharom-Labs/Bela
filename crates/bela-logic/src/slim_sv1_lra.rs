@@ -6,7 +6,7 @@ pub fn rational(entry: &Expr) -> Result<BigRational> {
     entry
         .as_number()
         .filter(|n| n.as_fraction().is_some())
-        .map(|n| n.exact_value())
+        .and_then(|n| n.exact_value())
         .ok_or_else(|| Error::Type("a rational matrix".into()))
 }
 

@@ -73,6 +73,11 @@ pub fn rational_gcd(c: &Context, mut p: BigInt, mut q: BigInt, g: BigInt) -> Exp
     c.number(Number::rational_unreduced(Integer::from_big(p), Integer::from_big(q)))
 }
 
+/// `int(m)`: truncated towards zero.
+pub fn mpf_truncated(m: &MpfTuple) -> std::result::Result<BigInt, MpError> {
+    bela_mp::mpf::to_int(&Mpf::new(m.0, m.1.clone(), m.2.clone(), m.3), None)
+}
+
 #[inline]
 pub fn mpf_ratio(m: &MpfTuple) -> std::result::Result<(BigInt, BigInt), MpError> {
     let v = Mpf::new(m.0, m.1.clone(), m.2.clone(), m.3);

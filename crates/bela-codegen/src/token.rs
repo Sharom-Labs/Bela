@@ -504,9 +504,7 @@ impl Builder<'_> {
             }
             Arg::Expr(e) => {
                 if let Some(n) = e.as_number() {
-                    return Ok(ctx.integer(crate::Integer::from_big(
-                        n.exact_value().trunc().to_integer(),
-                    )));
+                    return Ok(ctx.integer(n.truncated().map_err(CgError::Core)?));
                 }
             }
             _ => {}
