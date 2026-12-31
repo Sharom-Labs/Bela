@@ -194,3 +194,31 @@ pub(super) fn antiderivative(
         }
     }))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_second_attempt_with_decimals_has_the_work_that_it_needs() {
+        crate::test_support::install_subsystems();
+        let c = Context::new();
+        let x = c.symbol("x");
+        let slope = c.number(crate::Number::float(1.5).unwrap());
+        let f = c.func_(Func::Exp, vec![c.mul_(vec![slope.clone(), x.clone()])]);
+        let expected = c.div_(&f, &slope);
+        let exact_first = std::cell::Cell::new(false);
+        // A method that only does the decimals, with a good deal of work.
+        let method = |f: &Expr| {
+            if !has_float(f) {
+                exact_first.set(true);
+                return Ok(None);
+            }
+            bela_par::work::charge(3_000_000);
+            Ok((!bela_par::work::stop_now()).then(|| expected.clone()))
+        };
+        let found = antiderivative(&c, &f, &x, method).unwrap();
+        assert!(exact_first.get());
+        assert_eq!(found, Some(expected.clone()));
+    }
+}

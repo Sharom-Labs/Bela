@@ -7,11 +7,14 @@ import sympy_bela.sympy as sympy_bela
 
 
 def _subs_equalities(m):
-    x, y, z = m.symbols("x y z")
+    a, b, x, y, z = m.symbols("a b x y z")
     f = m.Function("f")
     S = m.Subs
     return [
         S(x * y, (x, y), (0, 1)) == S(x * z, (x, z), (0, 1)),
+        # The point has one symbol twice.
+        S(x - y, (x, y), (a, a)) == S(x - y, (x, y), (b, b)),
+        S(x - y, (x, y), (a, a)) == S(x - y, (x, y), (a, b)),
         S(x, x, 0) == S(x, x, 1),
         S(y, x, 0) == S(y, z, 0),
         S(y, x, 0) == S(y, x, 1),
