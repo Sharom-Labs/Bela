@@ -1,9 +1,7 @@
 """Do not expand candidate log terms which completeness will discard."""
 
-import subprocess
-import sys
-
 import mpmath
+from pristine_python import run_bela
 
 
 def test_reported_cubic_integral_finishes():
@@ -17,13 +15,8 @@ assert not r.has(s.Integral, s.RootSum)
 for a, b in [(2, 3), (-5, -2)]:
     print(s.N(r.subs(x, b) - r.subs(x, a), 30))
 """
-    completed = subprocess.run(
-        [sys.executable, "-c", code],
-        check=True,
-        capture_output=True,
-        text=True,
-        timeout=20,
-    )
+    completed = run_bela(code, cpu=20)
+    assert completed.returncode == 0, completed.stderr
 
     def f(x):
         return (1 - x + x**2) / (
