@@ -2,20 +2,30 @@ use super::*;
 
 /// Sort the factors of a product as `as_ordered_factors` does: the
 /// leading commutative ones by sort key, then the others (from the first
-/// noncommutative one on) in their order.
+/// noncommutative one on) in their order. Keys that Python leaves without an
+/// order, as those of `x + 1` and `(1.0*x + 1.0)**2`, stay in place as by its sort.
 pub fn sort_factors(factors: &mut [Expr]) {
-    let mut keys = SortKeys;
-    if factors.iter().any(Expr::maybe_nc) {
-        // args_cnc: the commutative factors before the first one that
-        // isn't.
-        let i = factors
+    // args_cnc: the commutative factors before the first one that isn't.
+    let commutative = if factors.iter().any(Expr::maybe_nc) {
+        factors
             .iter()
             .position(|f| !crate::assume::commutes(f))
-            .unwrap_or(factors.len());
-        factors[..i].sort_by_cached_key(|f| keys.key(f));
+            .unwrap_or(factors.len())
+    } else {
+        factors.len()
+    };
+    let factors = &mut factors[..commutative];
+    if factors.len() < 2 {
         return;
     }
-    factors.sort_by_cached_key(|f| keys.key(f));
+    let mut keys = SortKeys;
+    let mut keyed: Vec<(Key, Expr)> = factors.iter().map(|f| (keys.key(f), f.clone())).collect();
+    super::py_sort::py_sort_by(&mut keyed, false, |a, b| {
+        a.0.py_cmp(&b.0) == Some(Ordering::Less)
+    });
+    for (slot, (_, f)) in factors.iter_mut().zip(keyed) {
+        *slot = f;
+    }
 }
 
 /// `e.sort_key()`.
@@ -188,9 +198,7 @@ pub fn ordered(seq: &mut [Expr]) {
             .collect();
         keyed.sort_by(|a, b| {
             bela_par::work::leave_sometimes();
-            a.0.partial_cmp(&b.0)
-                .unwrap_or(Ordering::Equal)
-                .then_with(|| a.1.cmp(&b.1))
+            a.0.total_cmp(&b.0).then_with(|| a.1.cmp(&b.1))
         });
         for (slot, (_, _, e)) in seq.iter_mut().zip(keyed) {
             *slot = e;

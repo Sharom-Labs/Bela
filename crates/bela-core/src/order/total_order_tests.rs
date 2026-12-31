@@ -37,6 +37,26 @@ fn any_term() -> impl Strategy<Value = ([(i64, u8); 3], u8)> {
     )
 }
 
+/// The factors have the order of SymPy, whose keys leave these two level: that
+/// of its arguments, in which powers come first.
+#[test]
+fn factors_with_decimals_keep_the_order_of_sympy() {
+    let c = Context::new();
+    let x = c.symbol("x");
+    let float = |v: f64| c.number(Number::Float(Float::new(v).unwrap()));
+    let sum = |a: Expr, b: Expr| c.add_(vec![a, b]);
+    let square = c.pow_(
+        &sum(c.mul_(vec![float(1.0), x.clone()]), float(-1.0)),
+        &c.int(2),
+    );
+    for (other, printed) in [
+        (sum(x.clone(), c.int(-1)), "(1.0*x - 1.0)**2*(x - 1)"),
+        (sum(x.clone(), c.int(2)), "(1.0*x - 1.0)**2*(x + 2)"),
+    ] {
+        assert_eq!(c.mul_(vec![other, square.clone()]).to_string(), printed);
+    }
+}
+
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(400))]
 
@@ -60,6 +80,9 @@ proptest! {
         let mut terms: Vec<Expr> = terms.iter().map(|(parts, shape)| term(&c, parts, *shape)).collect();
         let sum = c.add_(terms.clone());
         let _ = super::ordered_terms(&sum);
+        let mut factors = terms.clone();
+        super::sort_factors(&mut factors);
+        prop_assert_eq!(factors.len(), terms.len());
         ordered(&mut terms);
         terms.sort_by_cached_key(sort_key);
         let keys: Vec<Key> = terms.iter().map(sort_key).collect();
