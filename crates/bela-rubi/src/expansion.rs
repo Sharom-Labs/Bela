@@ -545,6 +545,39 @@ pub(crate) fn exponential_of_fraction(
     c.mul(vec![front, sum]).map(Some).map_err(eng)
 }
 
+/// A power of a sum of fractions, such as `(d/D - e*x**2/D)**2`, multiplied out:
+/// the rule has chosen their denominators, and partial fractions would undo that.
+pub(crate) fn power_of_fractions(c: &Context, u: &Expr, x: &Expr) -> Result<Option<Expr>, Fail> {
+    const HIGHEST: i64 = 12;
+    let (base, exponent) = match u.node() {
+        Node::Pow([base, exponent]) => (base, int_of(exponent).and_then(|n| n.to_i64())),
+        _ => (u, Some(1)),
+    };
+    let (Node::Add(parts), Some(exponent @ 1..=HIGHEST)) = (base.node(), exponent) else {
+        return Ok(None);
+    };
+    let fraction = |e: &Expr| rational_in(e, x) && poly_degree(e, x).is_none();
+    if !parts.iter().all(fraction) {
+        return Ok(None);
+    }
+    let mut sum = vec![c.one()];
+    for _ in 0..exponent {
+        let mut next = Vec::with_capacity(sum.len() * parts.len());
+        for term in &sum {
+            for part in parts.iter() {
+                next.push(c.mul(vec![term.clone(), part.clone()]).map_err(eng)?);
+            }
+        }
+        // Equal products are taken together.
+        let gathered = c.add(next).map_err(eng)?;
+        sum = match gathered.node() {
+            Node::Add(terms) => terms.to_vec(),
+            _ => vec![gathered.clone()],
+        };
+    }
+    c.add(sum).map(Some).map_err(eng)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

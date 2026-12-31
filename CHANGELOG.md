@@ -74,6 +74,8 @@ that you already have is affected.
 - `integrate` finds `sqrt(a + b*x**2 + c*x**4)/(d + e*x**2)**2`, also without `b`. It
   took the sign of a coefficient from a form that wasn't simplified, and its check
   rejected the answer.
+- `integrate` finds `x**m/((d + e*x**2)*sqrt(a + c*x**4))` and
+  `(a + c*x**4)**p/(d + e*x**2)**3`. It split a sum that a rule needs as it is.
 
 ### Faster
 

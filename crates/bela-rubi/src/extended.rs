@@ -75,6 +75,20 @@ fn a_rational_factor_is_expanded_by_itself() {
     }
 }
 
+/// `1/(d + e*x**2)` as a sum over `d**2 - e**2*x**4` stays one.
+#[test]
+fn a_power_of_a_quartic_beside_a_quadratic() {
+    let c = Context::new();
+    for f in [
+        "x**m/((d + e*x**2)*sqrt(a + c*x**4))",
+        "(a + c*x**4)**p/(d + e*x**2)**3",
+    ] {
+        let found = integrated(&c, f);
+        assert!(found.contains("appellf1"), "{f}: {found}");
+        assert!(!found.contains("Integral"), "{f}: {found}");
+    }
+}
+
 /// Where the sign of a quotient shows only after its root is taken together: the
 /// other form is wrong on both sides of the zero of `1 - sqrt(c/a)*x**2`.
 #[test]

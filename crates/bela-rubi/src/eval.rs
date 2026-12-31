@@ -913,8 +913,13 @@ impl Ev<'_> {
                     // It is expanded by itself. Partial fractions of the product
                     // would split what the rule keeps together, and a product
                     // of powers of one base would hide the poles.
-                    if rational_in(u, x)
-                        && let Node::Add(terms) = expand_integrand(c, u, x)?.node()
+                    let expanded = match crate::expansion::power_of_fractions(c, u, x)? {
+                        Some(sum) => Some(sum),
+                        None if rational_in(u, x) => Some(expand_integrand(c, u, x)?),
+                        None => None,
+                    };
+                    if let Some(sum) = expanded
+                        && let Node::Add(terms) = sum.node()
                     {
                         let terms = terms
                             .iter()
