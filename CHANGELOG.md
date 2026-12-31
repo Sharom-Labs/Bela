@@ -20,6 +20,11 @@ that you already have is affected.
 - `dsolve` puts solutions with `LambertW`, and several with roots or logarithms,
   into the equation, and leaves out those that are false. It gave four with
   `LambertW` where only one is right.
+- Second and higher derivatives of a function with a derivative among its
+  arguments, such as `f(x**2 + 1, g(x**2 + 1).diff(x))`, were wrong: a symbol named
+  after a point, such as `_x**2 + 1`, took the place of the point. This is so in
+  all versions from 0.1.0 to 0.1.4. The series of
+  `ff(x - 1, acsc(1/x))` was wrong in the same way.
 
 ### New
 
@@ -54,11 +59,6 @@ that you already have is affected.
 - `copy`, `deepcopy`, and `pickle` of an object of your own subclass of
   `FiniteSet`, `Interval`, or `Set` keep its class. They gave an object of the
   class of bela, or failed.
-- Second and higher derivatives of a function with a derivative among its
-  arguments, such as `f(x**2 + 1, g(x**2 + 1).diff(x))`, were wrong: a symbol named
-  after a point, such as `_x**2 + 1`, took the place of the point. This is so in
-  all versions from 0.1.0 to 0.1.4. The series of
-  `ff(x - 1, acsc(1/x))` was wrong in the same way.
 - Some derivatives, such as that of `besselj(g(x), x**2 + 1)`, had their terms or
   signs in a different order from one process to the next. `to_bytes` of a
   derivative is the same in every process too.
