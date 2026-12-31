@@ -63,7 +63,7 @@ impl PrettyPrinter<'_> {
             }
             FiniteSet => {
                 let mut items = a.to_vec();
-                items.sort_by_cached_key(sort_key);
+                crate::order::sort_by_key(&mut items, sort_key);
                 self.seq_exprs(&items, Some("{"), Some("}"))
             }
             Union => {

@@ -370,7 +370,7 @@ pub(super) fn call_item(p: &mut CodePrinter, name: &str, item: &Item) -> R<Strin
         ("Dict" | "dict", Item::Dict(kv)) => {
             let mut kv: Vec<&(Expr, Item)> = kv.iter().collect();
             let mut keys = SortKeys;
-            kv.sort_by_cached_key(|(k, _)| keys.key(k));
+            crate::order::sort_by_key(&mut kv, |(k, _)| keys.key(k));
             let parts: R<Vec<String>> = kv
                 .iter()
                 .map(|(k, v)| Ok(format!("{}: {}", p.print(k)?, p.print_item(v)?)))

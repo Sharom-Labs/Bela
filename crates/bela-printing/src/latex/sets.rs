@@ -22,7 +22,7 @@ impl LatexPrinter<'_> {
     /// `_print_set(items)`: `\left\{a, b\right\}`, sorted.
     pub(super) fn print_set_items(&mut self, items: &[Expr]) -> String {
         let mut items = items.to_vec();
-        items.sort_by_cached_key(sort_key);
+        crate::order::sort_by_key(&mut items, sort_key);
         let sep = format!("{} ", self.list_sep());
         let parts: Vec<String> = items.iter().map(|x| self.print(x)).collect();
         format!("\\left\\{{{}\\right\\}}", parts.join(&sep))

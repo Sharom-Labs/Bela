@@ -77,7 +77,7 @@ impl MathmlPrinter<'_> {
     /// `_print_set(items)`: the items sorted, in braces.
     pub(super) fn print_set(&mut self, items: &[Expr]) -> Xml {
         let mut items = items.to_vec();
-        items.sort_by_cached_key(sort_key);
+        crate::order::sort_by_key(&mut items, sort_key);
         let mut brac = Xml::el("mrow").with(mo("{"));
         for (i, x) in items.iter().enumerate() {
             if i > 0 {

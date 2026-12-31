@@ -117,7 +117,7 @@ impl LatexPrinter<'_> {
             }
             "Min" | "Max" => {
                 let mut args = a.clone();
-                args.sort_by_cached_key(sort_key);
+                crate::order::sort_by_key(&mut args, sort_key);
                 let t = format!(
                     "\\{}\\left({}\\right)",
                     name.to_lowercase(),

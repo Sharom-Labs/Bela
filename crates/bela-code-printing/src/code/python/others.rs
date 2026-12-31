@@ -158,7 +158,7 @@ fn lambda(p: &mut CodePrinter, name: &str, e: &Expr) -> R<String> {
             let word = if name == "And" { " and " } else { " or " };
             let mut args = a.to_vec();
             let mut keys = SortKeys;
-            args.sort_by_cached_key(|x| keys.key(x));
+            crate::order::sort_by_key(&mut args, |x| keys.key(x));
             let parts: Vec<String> = args
                 .iter()
                 .map(|x| Ok(format!("({})", p.print(x)?)))

@@ -31,7 +31,7 @@ impl PrettyPrinter<'_> {
     fn boolean(&mut self, a: &[Expr], ch: &str, sort: bool) -> Pict {
         let mut args = a.to_vec();
         if sort {
-            args.sort_by_cached_key(sort_key);
+            crate::order::sort_by_key(&mut args, sort_key);
         }
         let mut p = self.print(&args[0]);
         if bracketed(&args[0]) {
@@ -53,7 +53,7 @@ impl PrettyPrinter<'_> {
     fn logic_function(&mut self, k: Compound, a: &[Expr], sort: bool) -> Pict {
         let mut args = a.to_vec();
         if sort {
-            args.sort_by_cached_key(sort_key);
+            crate::order::sort_by_key(&mut args, sort_key);
         }
         let func = self.print_symbol_named(k.name());
         let s = self.seq_exprs(&args, None, None);

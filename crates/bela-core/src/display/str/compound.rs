@@ -144,7 +144,7 @@ impl StrPrinter<'_> {
             }
             Compound::FiniteSet => {
                 let mut items = a.to_vec();
-                items.sort_by_cached_key(crate::order::sort_key);
+                crate::order::sort_by_key(&mut items, crate::order::sort_key);
                 let args: Vec<String> = items.iter().map(|x| self.print(x)).collect();
                 let nested = items.iter().any(|x| {
                     crate::traverse::post_order(std::slice::from_ref(x))
@@ -187,7 +187,7 @@ impl StrPrinter<'_> {
                 let mut a = a.to_vec();
                 if matches!(k, Compound::Union | Compound::Intersection) {
                     // `_print_LatticeOp`: sorted by default_sort_key.
-                    a.sort_by_cached_key(crate::order::sort_key);
+                    crate::order::sort_by_key(&mut a, crate::order::sort_key);
                 }
                 let args: Vec<String> = a.iter().map(|x| self.print(x)).collect();
                 format!("{}({})", k.name(), args.join(", "))

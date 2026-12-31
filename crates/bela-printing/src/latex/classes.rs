@@ -89,7 +89,7 @@ impl LatexPrinter<'_> {
     /// `_print_Dict` / `_print_dict` of `(key, value)` pairs.
     pub(super) fn print_dict_pairs(&mut self, pairs: &[Expr]) -> String {
         let mut pairs = pairs.to_vec();
-        pairs.sort_by_cached_key(|p| sort_key(&p.args()[0]));
+        crate::order::sort_by_key(&mut pairs, |p| sort_key(&p.args()[0]));
         let items: Vec<String> = pairs
             .iter()
             .map(|p| {

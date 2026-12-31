@@ -55,7 +55,7 @@ fn sorted<'a, T>(
         .iter()
         .map(|t| Some((item_key(c, key(t))?, t)))
         .collect::<Option<Vec<_>>>()?;
-    keyed.sort_by(|a, b| a.0.cmp(&b.0));
+    crate::order::sort_by_key(&mut keyed, |(key, _)| key.clone());
     Some(keyed.into_iter().map(|(_, t)| t).collect())
 }
 

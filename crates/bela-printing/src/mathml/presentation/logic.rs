@@ -28,7 +28,7 @@ impl MathmlPrinter<'_> {
     pub(super) fn p_logic(&mut self, e: &Expr, method: &str) -> Option<Xml> {
         let sorted = || {
             let mut a = sympy_args(e);
-            a.sort_by_cached_key(sort_key);
+            crate::order::sort_by_key(&mut a, sort_key);
             a
         };
         Some(match method {

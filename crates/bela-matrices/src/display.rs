@@ -218,7 +218,7 @@ fn repr_matrix(p: &mut ReprPrinter<'_>, e: &Expr, c: crate::MatClass, a: &[Expr]
         MatClass::MatMul if !p.order().args_factors() => {
             let (mut cpart, ncpart): (Vec<Expr>, Vec<Expr>) =
                 a.iter().cloned().partition(|x| !is_matrix(x));
-            cpart.sort_by_cached_key(crate::order::sort_key);
+            crate::order::sort_by_key(&mut cpart, crate::order::sort_key);
             cpart.extend(ncpart);
             format!("MatMul({})", p.reprs(&cpart))
         }

@@ -22,7 +22,7 @@ mod key_builders;
 pub use key_builders::{atom_str, iterable_key};
 use key_builders::{class_key, number_key, one_key};
 mod sequence;
-pub use sequence::{NodeCounts, node_count, ordered, sort_factors, sort_key};
+pub use sequence::{NodeCounts, node_count, ordered, sort_by_key, sort_factors, sort_key};
 
 pub(crate) mod key_cache;
 pub mod py_sort;

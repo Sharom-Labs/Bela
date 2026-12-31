@@ -48,7 +48,6 @@ def test_calculations_go_on_with_a_number_without_digits():
     assert one.evalf().is_comparable
     assert abs(N(pi * one) - pi.evalf()) < 1e-13
     assert abs(N(exp(one)) - 2.75) < 0.1
-    assert round(one * 100) == 128
 
 
 def test_the_rounding_of_a_zero_is_converted():

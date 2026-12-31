@@ -27,3 +27,13 @@ def test_float_ties(precisions, value, evaluate):
         )
 
     assert run(sympy_bela) == run(sympy)
+
+
+def test_equal_exact_and_decimal_numbers_are_printed_in_place():
+    from sympy_bela.sympy import FiniteSet, Float, Integer, latex, pretty, srepr
+
+    one = FiniteSet(Integer(1), Float(1.0))
+    assert str(one) == "{1.0, 1}"
+    assert latex(one) == r"\left\{1.0, 1\right\}"
+    assert pretty(one) == "{1.0, 1}"
+    assert srepr(one).startswith("FiniteSet(Float(")

@@ -47,7 +47,7 @@ impl LatexPrinter<'_> {
     /// `log_op` of the arguments sorted by `default_sort_key`.
     fn sorted_log_op(&mut self, args: &[Expr], char: &str) -> String {
         let mut args = args.to_vec();
-        args.sort_by_cached_key(sort_key);
+        crate::order::sort_by_key(&mut args, sort_key);
         self.log_op(&args, char)
     }
 

@@ -72,7 +72,7 @@ impl PrettyPrinter<'_> {
     /// `_print_Dict` of `Tuple(key, value)` pairs, sorted by key.
     pub(super) fn print_dict_pairs(&mut self, pairs: &[Expr]) -> Pict {
         let mut pairs = pairs.to_vec();
-        pairs.sort_by_cached_key(|p| crate::order::sort_key(&p.args()[0]));
+        crate::order::sort_by_key(&mut pairs, |p| crate::order::sort_key(&p.args()[0]));
         let items: Vec<(Obj, Obj)> = pairs
             .iter()
             .map(|p| (Obj::from(&p.args()[0]), Obj::from(&p.args()[1])))

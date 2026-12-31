@@ -28,7 +28,7 @@ pub(super) fn call(p: &mut CodePrinter, name: &str, e: &Expr) -> R<String> {
             let prec = precedence(e);
             let mut a = args.to_vec();
             let mut keys = SortKeys;
-            a.sort_by_cached_key(|x| keys.key(x));
+            crate::order::sort_by_key(&mut a, |x| keys.key(x));
             let parts: Vec<String> = a
                 .iter()
                 .map(|x| p.parenthesize(x, prec))

@@ -71,7 +71,7 @@ impl PrettyPrinter<'_> {
     pub(crate) fn function_form(&mut self, e: &Expr, o: &FnOpts) -> Pict {
         let mut args = sympy_args(e);
         if o.sort {
-            args.sort_by_cached_key(sort_key);
+            crate::order::sort_by_key(&mut args, sort_key);
         }
         let name = o.func_name.clone().unwrap_or_else(|| function_name(e).0);
         let func = self.print_symbol_named(&name);

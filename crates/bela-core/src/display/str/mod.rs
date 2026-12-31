@@ -415,7 +415,7 @@ impl<'a> StrPrinter<'a> {
                 let mut a = pargs(e);
                 if matches!(f, Func::Min | Func::Max) {
                     // `_print_LatticeOp`: sorted by default_sort_key.
-                    a.sort_by_cached_key(crate::order::sort_key);
+                    crate::order::sort_by_key(&mut a, crate::order::sort_key);
                 }
                 format!("{}({})", crate::ext::func_name(*f), self.print_args(&a))
             }
@@ -491,7 +491,7 @@ impl<'a> StrPrinter<'a> {
                 let mut a = a.to_vec();
                 if c.has(hooks::LATTICE) {
                     // `_print_LatticeOp`: sorted by default_sort_key.
-                    a.sort_by_cached_key(crate::order::sort_key);
+                    crate::order::sort_by_key(&mut a, crate::order::sort_key);
                 }
                 // `_print_Basic`
                 format!("{}({})", c.name(), self.print_args(&a))

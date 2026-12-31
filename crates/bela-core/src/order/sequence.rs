@@ -15,16 +15,22 @@ pub fn sort_factors(factors: &mut [Expr]) {
         factors.len()
     };
     let factors = &mut factors[..commutative];
-    if factors.len() < 2 {
+    let mut keys = SortKeys;
+    sort_by_key(factors, |f| keys.key(f));
+}
+
+/// `sorted(items, key=...)` for sort keys. Items that Python leaves without an
+/// order, as `1` and `1.0`, stay in place as by its sort.
+pub fn sort_by_key<T: Clone>(items: &mut [T], mut key: impl FnMut(&T) -> Key) {
+    if items.len() < 2 {
         return;
     }
-    let mut keys = SortKeys;
-    let mut keyed: Vec<(Key, Expr)> = factors.iter().map(|f| (keys.key(f), f.clone())).collect();
+    let mut keyed: Vec<(Key, T)> = items.iter().map(|e| (key(e), e.clone())).collect();
     super::py_sort::py_sort_by(&mut keyed, false, |a, b| {
         a.0.py_cmp(&b.0) == Some(Ordering::Less)
     });
-    for (slot, (_, f)) in factors.iter_mut().zip(keyed) {
-        *slot = f;
+    for (slot, (_, e)) in items.iter_mut().zip(keyed) {
+        *slot = e;
     }
 }
 
