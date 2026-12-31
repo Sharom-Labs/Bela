@@ -176,8 +176,10 @@ impl MethodsContextInternal for crate::Context {
             ..Default::default()
         };
         Ok(match risch_integrate_separate(self, f, x, None, &opts) {
-            Ok(r) => Attempt::Done(r),
-            Err(RischError::Err(Error::NotImplemented(_))) => Attempt::Failed,
+            Ok((r, i)) if !super::risch::check::is_wrong(self, f, x, &r, &i) => {
+                Attempt::Done((r, i))
+            }
+            Ok(_) | Err(RischError::Err(Error::NotImplemented(_))) => Attempt::Failed,
             Err(RischError::Err(e)) if crate::recursion::is_recursion_error(&e) => return Err(e),
             // Unsupported marks an unported native step. Actual exceptions
             // from the ported algorithm escape from here, as with `risch=True`;

@@ -13,6 +13,8 @@
 //! - [`primitive`], [`hyperexponential`], [`hypertangent`]: the
 //!   integration of each kind of monomial;
 //! - [`nonelementary`] has `NonElementaryIntegral`;
+//! - [`check`]: a quick check of the answers;
+//! - [`constants`]: constants of the integrand as parameters;
 //! - [`integrate`] has `risch_integrate`.
 //!
 //! The Risch differential equation is in [`super::rde`], the parametric
@@ -24,6 +26,8 @@
 use crate::prelude::*;
 
 pub mod basics;
+pub(crate) mod check;
+mod constants;
 pub mod extension;
 pub mod hermite;
 pub mod hyperexponential;
