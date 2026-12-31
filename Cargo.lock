@@ -1176,6 +1176,7 @@ dependencies = [
  "bela-native-polys",
  "bela-ode",
  "bela-ode-numeric",
+ "bela-pde",
  "bela-polytools",
  "bela-series",
  "bela-sets",
@@ -1373,6 +1374,20 @@ dependencies = [
  "bela-core",
  "bela-result-checkers",
  "proptest",
+]
+
+[[package]]
+name = "bela-pde"
+version = "0.1.5"
+dependencies = [
+ "bela-core",
+ "bela-engine",
+ "bela-eval",
+ "bela-ode",
+ "bela-parsing",
+ "bela-polytools",
+ "bela-simplify",
+ "bela-solvers",
 ]
 
 [[package]]
