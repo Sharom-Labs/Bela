@@ -54,20 +54,17 @@ def test_original_suite_sheet(row):
     answer = sr.integrate(f, x)
     assert f.integrate(x) == answer
     assert sr.Integral(f, x).doit() == answer
-    if row["id"] == "hebisch-1056":
-        assert answer == sr.Integral(f, x)
+    derivative = sp.sympify(str(answer)).diff(ref_x)
+    assert not derivative.has(sp.Integral)
+    if row["id"] in {"blake-1695", "blake-1762"}:
+        # Both inner phases, the exterior, and the overlap seam on the
+        # real line. Exercise distinct cube-root sectors as well.
+        for sample in ("1/2-I/7", "1/2+I/7", "-1/2+I/7", "0", "1", "2", "-2"):
+            assert compare(derivative, ref_f, at(sample)) == "equal"
     else:
-        derivative = sp.sympify(str(answer)).diff(ref_x)
-        assert not derivative.has(sp.Integral)
-        if row["id"] in {"blake-1695", "blake-1762"}:
-            # Both inner phases, the exterior, and the overlap seam on the
-            # real line. Exercise distinct cube-root sectors as well.
-            for sample in ("1/2-I/7", "1/2+I/7", "-1/2+I/7", "0", "1", "2", "-2"):
-                assert compare(derivative, ref_f, at(sample)) == "equal"
-        else:
-            # An exact zero numerator proves the same identity on the
-            # fraction's domain without factoring or cancelling its denominator.
-            numerator, _ = sp.together(derivative - ref_f).as_numer_denom()
-            assert numerator.expand() == 0
-        assert compare(derivative, ref_f, point) == "equal"
-        assert compare(derivative + 1, ref_f, neighbourhood(point)) == "different"
+        # An exact zero numerator proves the same identity on the
+        # fraction's domain without factoring or cancelling its denominator.
+        numerator, _ = sp.together(derivative - ref_f).as_numer_denom()
+        assert numerator.expand() == 0
+    assert compare(derivative, ref_f, point) == "equal"
+    assert compare(derivative + 1, ref_f, neighbourhood(point)) == "different"
