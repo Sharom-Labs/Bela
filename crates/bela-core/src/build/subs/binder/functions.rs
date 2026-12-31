@@ -56,7 +56,7 @@ fn is_variable(e: &Expr) -> bool {
 
 impl Replacement<'_> {
     fn is_in(&self, e: &Expr) -> bool {
-        has_node(e, &|n: &Expr| self.old.applied_in(n))
+        has_node(e, |n: &Expr| self.old.applied_in(n))
     }
 
     /// `e` after the replacement, or None when that is not known here.
