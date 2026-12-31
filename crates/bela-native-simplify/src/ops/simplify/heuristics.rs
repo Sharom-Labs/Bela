@@ -503,3 +503,29 @@ pub fn nsimplify_values(
     let c = ctx.core;
     Ok(expr(c.nsimplify(&e, &opts)?))
 }
+
+bela_native_base::independent_call!(
+    SIMPLIFY_MANY,
+    "simplify_many",
+    SIMPLIFY,
+    Some(16),
+    simplify_request
+);
+crate::register_ops! { SIMPLIFY_MANY }
+
+fn simplify_request(ctx: &Ctx<'_>, a: &Args) -> bool {
+    use bela_native_base::independent_calls::scalar_tree;
+    let Some(v @ Value::Expr(e)) = a.given(0) else {
+        return false;
+    };
+    a.varkw.is_empty()
+        && a.given(1)
+            .is_none_or(|v| matches!(v, Value::Int(_) | Value::Float(_)))
+        && a.given(2).is_none()
+        && (3..=5).all(|i| {
+            a.given(i)
+                .is_none_or(|v| matches!(v, Value::Bool(_) | Value::None))
+        })
+        && scalar_tree(e, &[])
+        && !ctx.host.defines(v, "_eval_simplify")
+}

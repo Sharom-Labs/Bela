@@ -9,16 +9,21 @@ from sympy_bela import core
 
 # isort: split
 from sympy_bela import _deferred
-from sympy_bela._files import from_bytes as from_bytes, to_bytes as to_bytes
+from sympy_bela._files import from_bytes as from_bytes
+from sympy_bela._files import to_bytes as to_bytes
 from sympy_bela._sympy_alias import install_as_sympy as install_as_sympy
 from sympy_bela._sympy_bela import __version__ as __version__
 
 __all__ = [
+    "dsolve_many",
     "from_bytes",
     "install_as_sympy",
     "integrate_many",
+    "limit_many",
     "set_num_threads",
+    "simplify_many",
     "solve_many",
+    "summation_many",
     "sympy",
     "to_bytes",
 ]
@@ -32,5 +37,6 @@ if not _deferred.defer(globals()):
     from sympy_bela._parallel import set_num_threads as set_num_threads
 
     sympy = _import_module("sympy_bela.sympy")
-    integrate_many = _batch_function(_sys.modules[__name__], "integrate_many")
-    solve_many = _batch_function(_sys.modules[__name__], "solve_many")
+    for _name in __all__:
+        if _name.endswith("_many"):
+            globals()[_name] = _batch_function(_sys.modules[__name__], _name)

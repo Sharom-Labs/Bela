@@ -325,3 +325,16 @@ fn expr_limit(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
     )?;
     limit(ctx, &args)
 }
+
+bela_native_base::independent_call!(LIMIT_MANY, "limit_many", LIMIT, Some(10), limit_request);
+crate::register_ops! { LIMIT_MANY }
+
+fn limit_request(_: &Ctx<'_>, a: &Args) -> bool {
+    use bela_native_base::independent_calls::scalar_tree;
+    matches!(a.given(0), Some(Value::Expr(e)) if scalar_tree(e, &[]))
+        && matches!(a.given(1), Some(Value::Expr(z)) if matches!(z.node(), Node::Symbol(_)))
+        && matches!(a.given(2), Some(Value::Int(_)) | Some(Value::Expr(_)))
+        && a.given(2)
+            .is_none_or(|v| !matches!(v, Value::Expr(e) if !scalar_tree(e, &[])))
+        && a.given(3).is_none_or(|v| matches!(v, Value::Str(_)))
+}
