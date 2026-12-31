@@ -15,6 +15,9 @@ use crate::problem::Problem;
 use crate::reduction::{Reduced, solve_reduced};
 use crate::separation::solve_separated;
 
+/// The most work for SymPy's method; then the ones here take over.
+const SYMPY_WORK: u64 = 10_000_000;
+
 /// What one method returns.
 #[derive(Clone, Debug)]
 pub enum Solutions {
@@ -188,6 +191,23 @@ fn cannot_solve(eq: &Expr) -> Error {
     Error::NotImplemented(format!("psolve: Cannot solve {}", sstr(eq)))
 }
 
+/// Run `f` with at most `limit` of work, a count that is the same on every
+/// machine; `None` when that was not enough, an error when the user stopped it.
+fn within<T>(limit: u64, f: impl FnOnce() -> T) -> Result<Option<T>> {
+    let f = std::panic::AssertUnwindSafe(f);
+    let (result, used) = bela_par::work::limited(limit, || std::panic::catch_unwind(f));
+    if used.is_some() {
+        return Ok(Some(
+            result.unwrap_or_else(|panic| std::panic::resume_unwind(panic)),
+        ));
+    }
+    // What stands in for a value that was not computed can end in an error or
+    // a panic of its own.
+    let _ = bela_core::take_pending_error();
+    bela_core::interrupt::check_work()?;
+    Ok(None)
+}
+
 /// SymPy's answer where it has a right one.
 fn solve_default(
     c: &Context,
@@ -199,7 +219,11 @@ fn solve_default(
     let problem = Problem::new(c, eq, function)?;
     let mut failure = None;
     if function.args().len() == 2 && data.is_empty() {
-        match pde::pdsolve(c, eq, Some(function), "default", solvefun) {
+        let found = within(SYMPY_WORK, || {
+            pde::pdsolve(c, eq, Some(function), "default", solvefun)
+        })?
+        .unwrap_or_else(|| Err(cannot_solve(eq)));
+        match found {
             Ok(PdsolveOut::Sol(s)) => {
                 let right = match &problem {
                     Some(p) => holds(c, p, &Candidate::Explicit(rhs(&s)))?,

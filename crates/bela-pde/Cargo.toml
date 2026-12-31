@@ -13,6 +13,7 @@ workspace = true
 bela-core.workspace = true
 bela-eval.workspace = true
 bela-ode.workspace = true
+bela-par.workspace = true
 bela-polytools.workspace = true
 bela-simplify.workspace = true
 bela-solvers.workspace = true

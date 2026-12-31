@@ -1384,6 +1384,7 @@ dependencies = [
  "bela-engine",
  "bela-eval",
  "bela-ode",
+ "bela-par",
  "bela-parsing",
  "bela-polytools",
  "bela-simplify",
