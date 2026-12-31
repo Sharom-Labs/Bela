@@ -180,7 +180,8 @@ fn atom_count(e: &Expr) -> Option<f64> {
 }
 
 /// `ordered(seq)` with the default keys: by `_nodes`, then
-/// `default_sort_key` (a stable sort).
+/// `default_sort_key`. Expressions that the keys leave level, as decimals of
+/// one value and different precision, stay in place as by Python's sort.
 pub fn ordered(seq: &mut [Expr]) {
     if seq.len() < 2 {
         return;
@@ -196,9 +197,10 @@ pub fn ordered(seq: &mut [Expr]) {
             .into_iter()
             .map(|(n, e)| (n, keys.key(&e), e))
             .collect();
-        keyed.sort_by(|a, b| {
+        super::py_sort::py_sort_by(&mut keyed, false, |a, b| {
             bela_par::work::leave_sometimes();
-            a.0.total_cmp(&b.0).then_with(|| a.1.cmp(&b.1))
+            let count = a.0.total_cmp(&b.0);
+            count.is_lt() || count.is_eq() && a.1.py_cmp(&b.1) == Some(Ordering::Less)
         });
         for (slot, (_, _, e)) in seq.iter_mut().zip(keyed) {
             *slot = e;
@@ -217,9 +219,9 @@ pub fn ordered(seq: &mut [Expr]) {
                 .iter()
                 .map(|(_, e)| (keys.key(e), e.clone()))
                 .collect();
-            keyed.sort_by(|a, b| {
+            super::py_sort::py_sort_by(&mut keyed, false, |a, b| {
                 bela_par::work::leave_sometimes();
-                a.0.cmp(&b.0)
+                a.0.py_cmp(&b.0) == Some(Ordering::Less)
             });
             for ((_, slot), (_, e)) in counted[start..end].iter_mut().zip(keyed) {
                 *slot = e;
