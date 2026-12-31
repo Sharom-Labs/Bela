@@ -21,6 +21,14 @@ that you already have is affected.
   `log(x/sqrt(x**5 - 1) - 1) - log(x/sqrt(x**5 - 1) + 1)`. It stayed unevaluated
   before. Like those by the rules, these answers are checked, and
   special values of parameters get their own case.
+- **`integrate`** has 366 more rules, for integrands that the rules of Rubi leave
+  open: products of three square roots of quadratics in `x**2`, or of one of them
+  and of a quartic, such as `sqrt(a + b*x**2)/sqrt(1 - x**4)`; trigonometric
+  functions of two angles, such as `csc(x)*csc(x + a)**2`; exponentials with
+  powers of two trigonometric or hyperbolic functions; logarithms with
+  quadratics; and powers of `c + d*sqrt(a + b*x**2)`. The rules
+  come from [OSR-Lean](https://github.com/Sharom-Labs/OSR-Lean), which has a
+  proof of each. Where Rubi alone has an answer, it stays the same.
 
 ### Fixed
 

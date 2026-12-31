@@ -6,7 +6,7 @@ use crate::{
 };
 use bela_core::{Context, Expr, Node};
 use bela_language::{Session, Value, pattern::Binds, term::Term};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 struct Runtime {
     stack: Vec<Expr>,
@@ -16,6 +16,13 @@ struct Runtime {
     attempted: Vec<HashSet<(Expr, Expr)>>,
     steps: usize,
     max_steps: usize,
+    /// Whether the rules that extend Rubi are there too.
+    extended: bool,
+    /// With them, what has come out for the integrals so far: a reduction meets
+    /// the same ones again and again. How often a limit or a cycle has ended one:
+    /// an integral is only kept as open without that.
+    known: HashMap<(Expr, Expr), Value>,
+    ended: usize,
 }
 fn runtime(s: &mut Session) -> &mut Runtime {
     s.extension_state::<Runtime>()
@@ -25,13 +32,19 @@ pub fn install(s: &mut Session) {
     s.declare_native_symbol("Int");
     s.set_native_hook(hook);
 }
-pub(crate) fn attach(s: &mut Session, r: &Rubi) {
+pub(crate) fn attach(s: &mut Session, r: &Rubi, extension: Option<&Rubi>) {
     s.install_definition_source(r.definition_source.clone());
+    if let Some(e) = extension {
+        s.install_definition_source(e.definition_source.clone());
+    }
     s.set_extension_state(Box::new(Runtime {
         stack: vec![],
         attempted: vec![],
         steps: 0,
         max_steps: r.max_steps,
+        extended: extension.is_some(),
+        known: HashMap::new(),
+        ended: 0,
     }));
     install(s);
 }
@@ -40,9 +53,15 @@ pub(crate) fn attach(s: &mut Session, r: &Rubi) {
 pub(crate) fn enter(s: &mut Session, u: &Expr) {
     runtime(s).stack.push(u.clone());
 }
-pub fn integrate(r: &Rubi, c: &Context, u: &Expr, x: &Expr) -> Result<Expr, Fail> {
+pub fn integrate(
+    r: &Rubi,
+    extension: Option<&Rubi>,
+    c: &Context,
+    u: &Expr,
+    x: &Expr,
+) -> Result<Expr, Fail> {
     let mut s = Session::with_context(c.clone());
-    attach(&mut s, r);
+    attach(&mut s, r, extension);
     let call = s.call_value("Int", vec![Value::Expr(u.clone()), Value::Expr(x.clone())]);
     let result = s
         .evaluate_value(call)
@@ -63,7 +82,7 @@ fn hook(s: &mut Session, h: &str, a: &[Value]) -> Result<Option<Value>, String> 
         }
         if s.extension_state::<Runtime>().is_none() {
             let r = Rubi::embedded(&s.context)?;
-            attach(s, &r);
+            attach(s, &r, None);
         }
         let u = s.native_expression(&a[0])?;
         let x = s.native_expression(&a[1])?;
@@ -83,14 +102,23 @@ fn hook(s: &mut Session, h: &str, a: &[Value]) -> Result<Option<Value>, String> 
             || super::leaf_count(&u) > 4000
             || rt.stack.contains(&u)
         {
+            rt.ended += 1;
             return Ok(Some(s.call_value("Int", a.to_vec())));
         }
+        let key = (u.clone(), x.clone());
+        if let Some(known) = rt.known.get(&key) {
+            return Ok(Some(known.clone()));
+        }
+        let (extended, ended) = (rt.extended, rt.ended);
         rt.stack.push(u.clone());
         rt.attempted.push(HashSet::new());
         let out = drive(s, a, &u, &x);
         runtime(s).stack.pop();
         runtime(s).attempted.pop();
         let out = out?;
+        if extended && (runtime(s).ended == ended || !contains_int(s, &out)) {
+            runtime(s).known.insert(key, out.clone());
+        }
         // Check every subintegral, not only the outer call: a surrounding
         // coefficient may otherwise mask the same unbound RHS symbol.
         // Rubi returns a fixed primitive, without fresh arbitrary constants.
@@ -315,6 +343,30 @@ pub(crate) fn contains_derivative(e: &Expr) -> bool {
         || e.args().iter().any(contains_derivative)
 }
 
+/// The antiderivative of `u` by the rules that extend Rubi, if they are there.
+/// Most of them are written to come last: they take whatever has their form,
+/// also where a rule of Rubi has the better answer. So they are only asked
+/// where Rubi's own rules leave an integral.
+fn by_extension(s: &mut Session, a: &[Value], x: &Expr) -> Result<Option<Value>, String> {
+    if !runtime(s).extended {
+        return Ok(None);
+    }
+    let Some(v) = s.apply_definition_sources(crate::EXTENDED, a)? else {
+        return Ok(None);
+    };
+    if contains_int(s, &v) {
+        return Ok(None);
+    }
+    let Ok(e) = s.native_expression(&v) else {
+        return Ok(Some(v));
+    };
+    if nonfinite(&e) {
+        return Ok(None);
+    }
+    let gathered = crate::gathered::gathered(&s.context, &e, x);
+    Ok(Some(gathered.map_or(v, Value::Expr)))
+}
+
 fn drive(s: &mut Session, a: &[Value], u: &Expr, x: &Expr) -> Result<Value, String> {
     let scalar_normalized =
         crate::eval::normalize_inert_scalar_content(&s.context, u, x).map_err(|e| e.to_string())?;
@@ -380,7 +432,13 @@ fn drive(s: &mut Session, a: &[Value], u: &Expr, x: &Expr) -> Result<Value, Stri
                 vec![Value::Expr(term.clone()), Value::Expr(x.clone())],
             ))?);
         }
-        return crate::leftover::sum(s, parts);
+        let sum = crate::leftover::sum(s, parts)?;
+        if contains_int(s, &sum)
+            && let Some(v) = by_extension(s, a, x)?
+        {
+            return Ok(v);
+        }
+        return Ok(sum);
     }
     if let Some(expanded) =
         crate::eval::split_affine_pole_numerator(&s.context, u, x).map_err(|e| e.to_string())?
@@ -433,6 +491,9 @@ fn drive(s: &mut Session, a: &[Value], u: &Expr, x: &Expr) -> Result<Value, Stri
         // current coverage. Retain that unresolved value, but still try the
         // driver's exact expansion fallback on the original input.
         unresolved = Some(v);
+    }
+    if let Some(v) = by_extension(s, a, x)? {
+        return Ok(v);
     }
     // Active-head rules get first refusal. If they cannot close the integral,
     // try the equivalent private-head representation so polynomial prefactors
@@ -780,7 +841,7 @@ mod tests {
         let c = Context::new();
         let r = Rubi::load(&c, "").unwrap();
         let mut s = Session::with_context(c.clone());
-        attach(&mut s, &r);
+        attach(&mut s, &r, None);
         let x = c.symbol("x");
         runtime(&mut s).stack.push(x.clone());
         for f in [bela_core::Func::Uppergamma, bela_core::Func::Besselj] {
@@ -811,7 +872,7 @@ mod tests {
         let c = Context::new();
         let r = Rubi::load(&c, "").unwrap();
         let mut s = Session::with_context(c.clone());
-        attach(&mut s, &r);
+        attach(&mut s, &r, None);
         let x = c.symbol("x");
         runtime(&mut s).stack.push(x.clone());
         let gamma = c
@@ -838,7 +899,7 @@ mod tests {
             .unwrap();
         let incomplete = Rubi::load(&c, generic).unwrap();
         let mut session = Session::with_context(c.clone());
-        attach(&mut session, &incomplete);
+        attach(&mut session, &incomplete, None);
         let call = session.call_value(
             "Int",
             vec![Value::Expr(sin.clone()), Value::Expr(x.clone())],
@@ -879,7 +940,7 @@ mod tests {
             }
         }
         let mut s = Session::with_context(c.clone());
-        attach(&mut s, &Rubi::load(&c, "").unwrap());
+        attach(&mut s, &Rubi::load(&c, "").unwrap(), None);
         let private = crate::trig::inert(&c, "Rubi`sin", &x).unwrap();
         assert!(
             hook(&mut s, "D", &[Value::Expr(private), Value::Expr(x)])
@@ -901,7 +962,7 @@ mod tests {
         let rejected = Rubi::load(&c, &source.replace("sin,csc,sin", "sin,cos,sin")).unwrap();
         assert!(rejected.integrate(&c, &x, &x).is_err());
         let mut session = Session::with_context(c.clone());
-        attach(&mut session, &r);
+        attach(&mut session, &r, None);
         for name in ["TrigQ", "InertTrigQ", "InertReciprocalQ"] {
             assert!(
                 hook(&mut session, name, &[Value::Expr(c.symbol("Sin"))])

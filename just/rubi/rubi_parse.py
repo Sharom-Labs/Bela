@@ -456,7 +456,7 @@ class Parser:
         if tok.text == "-":
             e = self.expr(480)
             if is_num(e):
-                return "-" + e
+                return neg(e)
             return ["Times", "-1", e]
         if tok.text == "!":
             return ["Not", self.expr(230)]

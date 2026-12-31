@@ -9,24 +9,43 @@ use crate::Rubi;
 /// checkpoints of the algebra underneath. A count, not a time, so the same
 /// integral has the same answer on every machine.
 const WORK: usize = 600_000;
+/// The same with the rules that extend Rubi: many of them only lower an exponent
+/// by one, and there is a search for each of these steps.
+const EXTENDED: usize = 1_500_000;
 
 /// Register the rules with `integrate`. They are read at the first integral
-/// that needs them.
+/// that needs them, and those that extend Rubi at the first one that Rubi has no
+/// answer for.
 pub fn install() {
     bela_integrals::rule_based::register(antiderivative);
+    bela_integrals::rule_based::register_extension(extended_antiderivative);
 }
 
 /// The antiderivative of `f` by the rules, unchecked; `None` when they leave
 /// an integral, run out of work, or need an answer that takes too much of it.
 fn antiderivative(c: &Context, f: &Expr, x: &Expr) -> Option<RuleAnswer> {
+    by_rules(c, f, x, None)
+}
+
+/// The same with the rules that extend Rubi.
+fn extended_antiderivative(c: &Context, f: &Expr, x: &Expr) -> Option<RuleAnswer> {
+    by_rules(c, f, x, Some(&Rubi::extension(c)?.ok()?))
+}
+
+fn by_rules(c: &Context, f: &Expr, x: &Expr, extension: Option<&Rubi>) -> Option<RuleAnswer> {
     // Share only the compiled deck. Each call gets a new Rubi driver and
     // language session, and the rule assumptions and work scopes are local.
     let rubi = Rubi::shared(c)?.ok()?;
     let (f, x, names) = private_symbols(c, f, x)?;
+    let work = extension.map_or(WORK, |_| EXTENDED);
     let ((found, exhausted), mut found_and_assumed) = crate::assumed::recording(|| {
-        interrupt::with_work_limit(WORK, || {
+        interrupt::with_work_limit(work, || {
             crate::identity::remembering(|| {
-                let found = rubi.integrate(c, &f, &x);
+                let found = crate::shared::integrate(&rubi, extension, c, &f, &x);
+                let found = found.map(|e| match extension {
+                    Some(_) => crate::gathered::gathered(c, &e, &x).unwrap_or(e),
+                    None => e,
+                });
                 found.ok().filter(|_| !crate::identity::undecided())
             })
         })

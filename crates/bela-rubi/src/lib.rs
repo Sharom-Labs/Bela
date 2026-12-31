@@ -12,12 +12,17 @@
 
 mod assumed;
 mod binomial_fractions;
+mod coefficients;
+mod conditional;
 #[cfg(test)]
 mod corrected;
 pub mod eval;
 mod expansion;
 mod exponential;
+#[cfg(test)]
+mod extended;
 mod function_patterns;
+mod gathered;
 mod half_angle;
 mod identity;
 mod inert;
@@ -104,6 +109,13 @@ impl std::ops::Deref for Rubi {
 /// The rules of Rubi 4.17.3.
 pub const RULES: &str = include_str!("../rules/rubi.m");
 
+/// Rules that extend Rubi. They are consulted where Rubi's leave an integral.
+pub const EXTENSION: &str = include_str!("../rules/extension.m");
+
+/// The head under which the rules of [`EXTENSION`] are kept, so that Rubi's own
+/// are tried first.
+pub(crate) const EXTENDED: &str = "Rubi`ExtendedInt";
+
 /// An independently matched exponent cannot disappear from both RHS and
 /// guard unless a referenced enclosing capture preserves it. In particular,
 /// accepting unrelated powers and then replacing one by twice the other is
@@ -161,7 +173,8 @@ fn validate_power_bindings(lhs: &Term, rhs: &Term, guard: Option<&Term>) -> Resu
 /// rules of Rubi leave the test out (1.2.1.3 #8, 3.4 #33, and 5.3.2 #23, among
 /// others) and are wrong for an exponent that depends on `x`. The names `u`,
 /// `v`, and `w` stand for expressions in `x` throughout Rubi, as in
-/// `F_^u_` with `LinearQ[u, x]`, and are never meant as constants.
+/// `F_^u_` with `LinearQ[u, x]`, and are never meant as constants; nor is any
+/// other exponent with that test.
 fn with_constant_exponents(lhs: &Term, x: &str, guard: Option<Term>) -> Option<Term> {
     fn exponents(t: &Term, names: &mut Vec<String>) {
         if t.is("Power") && t.args().len() == 2 {
@@ -185,7 +198,7 @@ fn with_constant_exponents(lhs: &Term, x: &str, guard: Option<Term>) -> Option<T
             for a in t.args() {
                 tested(a, names);
             }
-        } else if t.is("FreeQ") {
+        } else if t.is("FreeQ") || t.is("LinearQ") {
             match t.args().first() {
                 Some(Term::Sym(s)) => names.push(s.clone()),
                 Some(list) => {
@@ -427,7 +440,7 @@ fn validate_subintegral_names(rhs: &Term, parameters: &[String]) -> Result<(), F
                 names.push(name.to_string());
             }
         }
-        if t.is("Sum") || t.is("Product") {
+        if ["Sum", "Product", "Table"].iter().any(|head| t.is(head)) {
             for iterator in args.iter().skip(1) {
                 if let Some(name) = iterator.args().first().and_then(Term::sym) {
                     names.push(name.to_string());
@@ -468,6 +481,50 @@ fn validate_subintegral_names(rhs: &Term, parameters: &[String]) -> Result<(), F
     visit(rhs, &bound)
 }
 
+/// Rules compiled once per process.
+struct Embedded {
+    context: Context,
+    settings: Setting,
+    deck: Arc<CompiledDeck>,
+}
+
+impl Embedded {
+    fn compile(load: fn(&Context) -> Result<Rubi, String>) -> Result<Self, String> {
+        // The first integration could be inside an evaluation override or
+        // near its recursion limit. Compile on a fresh thread with neither.
+        std::thread::Builder::new()
+            .name("rubi-compile".into())
+            .spawn(move || {
+                let context = Context::new();
+                let settings = Setting::of(&context);
+                let stamp = bela_core::build::func::eval_stamp();
+                let deck = load(&context)?.deck;
+                if stamp.is_none() || stamp != bela_core::build::func::eval_stamp() {
+                    return Err("embedded Rubi compilation hit an evaluation limit".into());
+                }
+                Ok(Self {
+                    context,
+                    settings,
+                    deck,
+                })
+            })
+            .map_err(|e| e.to_string())?
+            .join()
+            .map_err(|_| "embedded Rubi compilation panicked".to_owned())?
+    }
+}
+
+/// The compiled rules for a use in `c`; `None` when its settings differ from the
+/// ones they were compiled under.
+fn for_context(compiled: &Result<Embedded, String>, c: &Context) -> Option<Result<Rubi, String>> {
+    match compiled {
+        Ok(shared) => (c.options() == shared.context.options()
+            && Setting::of(&shared.context) == shared.settings)
+            .then(|| Ok(Rubi::from_deck(shared.deck.clone()))),
+        Err(e) => Some(Err(e.clone())),
+    }
+}
+
 impl Rubi {
     fn from_deck(deck: Arc<CompiledDeck>) -> Self {
         Self {
@@ -487,50 +544,38 @@ impl Rubi {
     /// The rules compiled once per process; `None` when `c` or the current
     /// settings differ from the ones they were compiled under.
     pub(crate) fn shared(c: &Context) -> Option<Result<Self, String>> {
-        struct Embedded {
-            context: Context,
-            settings: Setting,
-            deck: Arc<CompiledDeck>,
-        }
         static EMBEDDED: OnceLock<Result<Embedded, String>> = OnceLock::new();
-        let shared = EMBEDDED.get_or_init(|| {
-            // The first integration could be inside an evaluation override or
-            // near its recursion limit. Compile on a fresh thread with neither.
-            std::thread::Builder::new()
-                .name("rubi-compile".into())
-                .spawn(|| {
-                    let context = Context::new();
-                    let settings = Setting::of(&context);
-                    let stamp = bela_core::build::func::eval_stamp();
-                    let deck = Self::load(&context, RULES)?.deck;
-                    if stamp.is_none() || stamp != bela_core::build::func::eval_stamp() {
-                        return Err("embedded Rubi compilation hit an evaluation limit".into());
-                    }
-                    Ok(Embedded {
-                        context,
-                        settings,
-                        deck,
-                    })
-                })
-                .map_err(|e| e.to_string())?
-                .join()
-                .map_err(|_| "embedded Rubi compilation panicked".to_owned())?
-        });
-        match shared {
-            Ok(shared) => (c.options() == shared.context.options()
-                && Setting::of(&shared.context) == shared.settings)
-                .then(|| Ok(Self::from_deck(shared.deck.clone()))),
-            Err(e) => Some(Err(e.clone())),
-        }
+        let compiled = EMBEDDED.get_or_init(|| Embedded::compile(|c| Self::load(c, RULES)));
+        for_context(compiled, c)
+    }
+
+    /// The same for the rules of [`EXTENSION`].
+    pub(crate) fn extension(c: &Context) -> Option<Result<Self, String>> {
+        /// Above the numbers of Rubi's rules.
+        const FIRST: usize = 100_000;
+        static EXTENDING: OnceLock<Result<Embedded, String>> = OnceLock::new();
+        let compiled = EXTENDING
+            .get_or_init(|| Embedded::compile(|c| Self::load_as(c, EXTENSION, EXTENDED, FIRST)));
+        for_context(compiled, c)
     }
 
     /// Compile the FullForm rule text produced by `just/rubi/rubi_parse.py`.
     pub fn load(c: &Context, src: &str) -> Result<Rubi, String> {
+        Self::load_as(c, src, "Int", 0)
+    }
+
+    /// Compile rules for `Int` and keep them under the name `kept`. A line
+    /// `(* rule ... *)` names the rule after it, which is its section then. The
+    /// rules are numbered from `first`.
+    fn load_as(c: &Context, src: &str, kept: &str, first: usize) -> Result<Rubi, String> {
         let mut rubi = Self::from_deck(Arc::default());
         let mut section = String::new();
         for line in src.lines() {
             let line = line.trim();
-            if let Some(s) = line.strip_prefix("(* section ") {
+            if let Some(s) = line
+                .strip_prefix("(* section ")
+                .or_else(|| line.strip_prefix("(* rule "))
+            {
                 section = s.trim_end_matches(" *)").to_string();
                 continue;
             }
@@ -542,7 +587,7 @@ impl Rubi {
             if lhs.is("Int") {
                 for t in function_patterns::instances(t) {
                     let lhs = &t.args()[0];
-                    let ordinal = rubi.rules.len() + rubi.skipped.len();
+                    let ordinal = first + rubi.rules.len() + rubi.skipped.len();
                     match rubi.compile_rule(c, &t, &section, ordinal) {
                         Ok(r) => {
                             let def = bela_language::source::NativeDefinition {
@@ -568,7 +613,7 @@ impl Rubi {
                             Arc::get_mut(&mut deck.definition_source)
                                 .unwrap()
                                 .down_values
-                                .entry("Int".into())
+                                .entry(kept.into())
                                 .or_default()
                                 .push(def);
                             deck.rules.push(r);
@@ -647,6 +692,7 @@ impl Rubi {
         let lit = |t: &Term| self.literal(c, t);
         let pat = compile(&integrand, &mut vars, None, c, &lit)?;
         let (rhs, cond) = split_condition(&t.args()[1]);
+        let rhs = conditional::generic(rhs, xname);
         validate_power_bindings(&integrand, &rhs, cond.as_ref())?;
         validate_trig_trinomial_bindings(&integrand, &rhs, cond.as_ref())?;
         validate_reciprocal_trig_branches(&integrand, &rhs, cond.as_ref())?;
@@ -722,7 +768,7 @@ impl Rubi {
 
     /// Integrate `u` with respect to `x`.
     pub fn integrate(&self, c: &Context, u: &Expr, x: &Expr) -> Result<Expr, Fail> {
-        shared::integrate(self, c, u, x)
+        shared::integrate(self, None, c, u, x)
     }
 }
 

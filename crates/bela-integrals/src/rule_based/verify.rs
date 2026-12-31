@@ -14,6 +14,7 @@ use crate::hash::ExprMap;
 mod along_cuts;
 mod regions;
 mod segment;
+mod slope;
 mod steady;
 mod thorough;
 mod value;
@@ -648,7 +649,9 @@ fn outcome(
 /// needed at some points.
 fn derivative(c: &Context, e: &Expr, x: &Expr) -> crate::Result<Expr> {
     use bela_polytools::prelude::*;
-    let sums = super::doubles::functions(e).into_iter();
+    let functions = super::doubles::functions(e);
+    let special = !functions.is_empty();
+    let sums = functions.into_iter();
     let sums = sums.filter_map(|n| Some((n.clone(), super::doubles::root_sum::parts(&n)?)));
     let mut placeholders: ExprMap<Expr> = ExprMap::default();
     let mut back: ExprMap<Expr> = ExprMap::default();
@@ -667,6 +670,14 @@ fn derivative(c: &Context, e: &Expr, x: &Expr) -> crate::Result<Expr> {
         back.insert(placeholder, sum);
     }
     if slopes.is_empty() {
+        // Whatever goes wrong there, the usual derivative may still be found.
+        let slope = special.then(|| slope::slope(c, e, x));
+        let failed = crate::build::take_pending_error().is_some();
+        if let Some(Ok(slope)) = slope
+            && !failed
+        {
+            return Ok(slope);
+        }
         return crate::diff::diff(e, x);
     }
     let around = c.xreplace_one(e, &placeholders);
