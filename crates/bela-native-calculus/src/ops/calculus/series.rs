@@ -325,3 +325,44 @@ fn expr_limit(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
     )?;
     limit(ctx, &args)
 }
+
+bela_native_base::independent_call!(LIMIT_MANY, "limit_many", LIMIT, Some(10), limit_request);
+crate::register_ops! { LIMIT_MANY, SERIES_MANY }
+
+fn limit_request(ctx: &Ctx<'_>, a: &Args) -> bool {
+    use bela_native_base::independent_calls::scalar_tree;
+    matches!(a.given(0), Some(Value::Expr(e)) if scalar_tree(e, &[]))
+        && matches!(a.given(1), Some(Value::Expr(z)) if matches!(z.node(), Node::Symbol(_)))
+        // Shifting several finite centers to zero can give the caller's
+        // asymptotic memo the same expensive subproblem on each call.
+        && match a.given(2) {
+            Some(Value::Int(n)) => n.is_zero(),
+            Some(Value::Expr(e)) => {
+                e.is_zero()
+                    || e == &ctx.core.oo()
+                    || e == &ctx.core.neg_oo()
+            }
+            _ => false,
+        }
+        && a.given(3).is_none_or(|v| matches!(v, Value::Str(_)))
+}
+
+bela_native_base::independent_call!(SERIES_MANY, "series_many", SERIES, Some(8), series_request);
+
+fn series_request(ctx: &Ctx<'_>, a: &Args) -> bool {
+    use bela_native_base::independent_calls::scalar_tree;
+    let Some(v @ Value::Expr(e)) = a.given(0) else {
+        return false;
+    };
+    scalar_tree(e, &[])
+        && a.given(1).is_none_or(|v| {
+            matches!(v, Value::None)
+                || matches!(v, Value::Expr(x) if matches!(x.node(), Node::Symbol(_)))
+        })
+        && a.given(2).is_none_or(|v| {
+            matches!(v, Value::Int(_)) || matches!(v, Value::Expr(x0) if scalar_tree(x0, &[]))
+        })
+        && a.given(3).is_none_or(|v| matches!(v, Value::Int(_)))
+        && a.given(4).is_none_or(|v| matches!(v, Value::Str(_)))
+        && !ctx.host.overrides(v, "series")
+}

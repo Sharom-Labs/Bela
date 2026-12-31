@@ -375,3 +375,21 @@ pub fn derivative_new(
     let r = ctx.detached(|| c.derivative_simplify(&e, &vc, evaluate, simplify))?;
     Ok(Value::Expr(r))
 }
+
+bela_native_base::independent_call!(DIFF_MANY, "diff_many", DIFF, Some(128), diff_request);
+crate::register_ops! { DIFF_MANY }
+
+fn diff_request(ctx: &Ctx<'_>, a: &Args) -> bool {
+    use bela_native_base::independent_calls::scalar_tree;
+    fn symbol(v: &Value) -> bool {
+        matches!(v, Value::Expr(e) if matches!(e.node(), Node::Symbol(_)) && !e.needs_host())
+    }
+    let Some(v @ Value::Expr(e)) = a.given(0) else {
+        return false;
+    };
+    scalar_tree(e, &[])
+        && a.varargs.iter().all(|v| symbol(v) || matches!(v, Value::Int(_))
+            || matches!(v, Value::Tuple(items) if matches!(items.as_slice(), [x, Value::Int(_)] if symbol(x))))
+        && a.varkw.iter().all(|(k, v)| k == "evaluate" && matches!(v, Value::Bool(_)))
+        && !ctx.host.overrides(v, "diff")
+}

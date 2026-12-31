@@ -57,7 +57,7 @@ pub static SOLVE_MANY: Op = Op::function(
     Ty::Any,
     batch::run,
 );
-crate::register_ops! { SOLVE_MANY }
+crate::register_ops! { SOLVE_MANY, DSOLVE_MANY }
 
 pub static CHECKSOL: Op = Op::function(
     "checksol",
@@ -865,4 +865,21 @@ fn dsolve(ctx: &Ctx<'_>, a: &Args, native: bool) -> Result<Value> {
             Value::Dict(out)
         }
     })
+}
+
+bela_native_base::independent_call!(DSOLVE_MANY, "dsolve_many", DSOLVE, Some(8), dsolve_request);
+
+fn dsolve_request(_: &Ctx<'_>, a: &Args) -> bool {
+    use bela_native_base::independent_calls::scalar_tree;
+    let Some(Value::Expr(eq)) = a.given(0) else {
+        return false;
+    };
+    a.varkw.is_empty()
+        && scalar_tree(eq, &[Compound::Equality, Compound::Derivative, Compound::Tuple])
+        && a.given(1).is_none_or(|v| matches!(v, Value::None)
+            || matches!(v, Value::Expr(f) if scalar_tree(f, &[]) && matches!(f.node(), Node::Apply(..))))
+        && a.given(2).is_none_or(|v| matches!(v, Value::Str(hint) if hint.as_ref() != "all" && hint.as_ref() != "all_Integral"))
+        && a.given(3).is_none_or(|v| matches!(v, Value::Bool(_)))
+        && (4..=6).all(|i| a.given(i).is_none_or(Value::is_none))
+        && (7..=8).all(|i| a.given(i).is_none_or(|v| matches!(v, Value::None | Value::Int(_))))
 }

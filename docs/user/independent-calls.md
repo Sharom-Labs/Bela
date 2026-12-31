@@ -1,16 +1,17 @@
-# Batch integration and solving
+# Independent calls
 
-`integrate_many(items, ...)` and `solve_many(items, ...)` take an iterable
-of independent requests. They return a list in the order the iterable yields
-its items. Each element is the result of the equivalent `integrate` or
-`solve` call, with the same expression form and result type. An empty
-iterable returns `[]`. A string can be an item where the scalar operation
-accepts it, but passing a single string instead of an iterable of requests
-raises `TypeError`.
+Bela exports `integrate_many`, `solve_many`, `simplify_many`, `limit_many`,
+`summation_many`, `dsolve_many`, `diff_many`, `expand_many`, `factor_many`,
+and `series_many` from `sympy_bela`. Each takes an iterable of requests
+and returns a list in the order the iterable yields its items.
+The results have the forms and types of the corresponding scalar calls in
+a loop. An empty iterable returns `[]`. A string can be an item where the
+scalar operation accepts it. To submit one string or expression, wrap it in
+a list; passing it directly as the collection raises `TypeError`.
 
 ```python
-from sympy_bela import integrate_many, set_num_threads, solve_many
-from sympy_bela.sympy import symbols
+from sympy_bela import integrate_many, limit_many, set_num_threads, solve_many
+from sympy_bela.sympy import exp, sin, symbols
 
 x, y = symbols("x y")
 with set_num_threads(2):
@@ -18,6 +19,8 @@ with set_num_threads(2):
     # [x**2/2, x**3/3]
     integrals = integrate_many([(x, x), (y, (y, 0, 1))])
     # [x**2/2, 1/2]
+    limits = limit_many([sin(x) / x, (exp(x) - 1) / x], x, 0, dir="-")
+    # [1, 1]
     system = [x + y - 3, x - y - 1]
     solutions = solve_many([(x**2 - 1, x), (system, [x, y])])
     # [[-1, 1], {x: 2, y: 1}]
@@ -28,15 +31,20 @@ request its own positional arguments as a tuple. Do not combine tuple
 requests with shared positional arguments. Keyword options apply to every
 request. To solve a system, pass the equations together as a list within a
 request; the equations in that system are not independent batch entries.
+`dsolve_many` numbers the arbitrary constants for each equation independently,
+just as a loop of `dsolve` calls does.
 
+Warnings are emitted in input order and follow the current warning filters.
 If a request raises, the batch raises the first exception in input order
 and returns no partial list. Earlier requests and their side effects are
 not undone. Iterators are not advanced past the failing request, and later
 Python callbacks are not called. Eligible native requests can be attempted
 speculatively on workers, so a later pure native request may already have
 run before the exception is raised. An unevaluated `Integral` is a result,
-not an exception. `Ctrl-C` raises `KeyboardInterrupt` on the main Python
-thread; later calls can still use the pool.
+not an exception. With `series_many(..., n=None)`, the list contains lazy
+series iterators, just as a loop of `series` calls would. `Ctrl-C` raises
+`KeyboardInterrupt` on the main Python thread; later calls can still use
+the pool.
 
 Bela uses one thread by default. Use `BELA_THREADS=2` at startup or
 `set_num_threads(2)` on the calling thread. Lists and tuples can use the
@@ -45,5 +53,8 @@ and definite integrals. Requests needing the caller (for example, a Python
 callback or string conversion) separate those runs. The next run starts after
 the caller-only request finishes. General iterators stay on the caller so
 requests are not pulled ahead. Small batches and batches under Python global
-assumptions also stay on the caller. Batching may not improve short or cheap
-workloads.
+assumptions also stay on the caller. Limits at nonzero finite points use
+the caller so they can reuse asymptotic calculations after a shift to zero.
+Batching is convenient even for short requests, such as ordinary
+derivatives and expansions, but do not expect a speedup on them. Larger
+derivatives and expansions can use workers.

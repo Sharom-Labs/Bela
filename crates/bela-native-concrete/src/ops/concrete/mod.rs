@@ -9,9 +9,7 @@ use bela_polytools::prelude::*;
 
 // prep-N14: shared constructor, integral operation owner.
 pub use bela_native_concrete_support::limits;
-pub use bela_native_integrals::ops::concrete_integral::{
-    EXPR_INTEGRATE, INTEGRAL_DOIT, INTEGRATE,
-};
+pub use bela_native_integrals::ops::concrete_integral::{EXPR_INTEGRATE, INTEGRAL_DOIT, INTEGRATE};
 
 use bela_core::{Compound, Error, Expr, Node};
 
@@ -43,7 +41,7 @@ macro_rules! constructor {
 constructor!(SUM_NEW, Sum, "sympy.concrete.summations.Sum");
 constructor!(PRODUCT_NEW, Product, "sympy.concrete.products.Product");
 constructor!(INTEGRAL_NEW, Integral, "sympy.integrals.integrals.Integral");
-crate::register_ops! { SUM_NEW, PRODUCT_NEW, INTEGRAL_NEW }
+crate::register_ops! { SUM_NEW, PRODUCT_NEW, INTEGRAL_NEW, SUMMATION_MANY }
 
 /// Use the same constructor descriptor from Python's class slot and the
 /// named C and parser calls. The class slot preserves the type of subclasses.
@@ -191,4 +189,33 @@ fn product(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
         )));
     };
     evaluate(ctx, Compound::Product, f.clone(), symbols, a.varkw.clone())
+}
+
+bela_native_base::independent_call!(
+    SUMMATION_MANY,
+    "summation_many",
+    SUMMATION,
+    Some(8),
+    summation_request
+);
+
+fn summation_request(_: &Ctx<'_>, a: &Args) -> bool {
+    use bela_native_base::independent_calls::scalar_tree;
+    a.varkw.is_empty()
+        && matches!(a.given(0), Some(Value::Expr(e)) if scalar_tree(e, &[]))
+        && !a.varargs.is_empty()
+        && a.varargs.iter().all(|limit| {
+            let Value::Tuple(items) = limit else {
+                return false;
+            };
+            let [Value::Expr(i), lo, hi] = items.as_slice() else {
+                return false;
+            };
+            matches!(i.node(), Node::Symbol(_))
+                && [lo, hi].into_iter().all(|v| match v {
+                    Value::Int(_) => true,
+                    Value::Expr(e) => scalar_tree(e, &[]),
+                    _ => false,
+                })
+        })
 }
