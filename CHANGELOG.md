@@ -41,6 +41,10 @@ that you already have is affected.
   for example. Ben Ruijl proposed the [rule](https://github.com/RuleBasedIntegration/Rubi/issues/63)
   for Rubi.
 
+- **`integrate`** substitutes a product of powers of undefined functions and their
+  derivatives: `(g(x)*f(x).diff(x) + f(x)*g(x).diff(x))/(4 + f(x)**2*g(x)**2)`
+  gives `atan(f(x)*g(x)/2)/2`. It stayed unevaluated before.
+
 ### Fixed
 
 - `N` of an elliptic integral has digits in more cases where the amplitude is
