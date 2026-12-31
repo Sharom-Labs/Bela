@@ -293,6 +293,10 @@ CASES += [
 # substitutions or a general canonical-form retarget. Keep both real 1.14 and
 # independently checked pinned-master forms explicit.
 ADOPTED_ENDPOINTS = {
+    "simplify(And(1/x > 1, x < 3))": (
+        "ERR TypeError: Invalid comparison of non-real zoo",
+        "And(StrictGreaterThan(Symbol('x'), Integer(0)), StrictLessThan(Symbol('x'), Integer(1)))",
+    ),
     "simplify(Not(And(x > 1, x < 3)))": (
         "Or(GreaterThan(Symbol('x'), Integer(3)), StrictLessThan(Symbol('x'), Integer(1)))",
         "Or(GreaterThan(Symbol('x'), Integer(3)), LessThan(Symbol('x'), Integer(1)))",

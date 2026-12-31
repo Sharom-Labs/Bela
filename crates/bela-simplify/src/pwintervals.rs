@@ -602,7 +602,8 @@ pub(crate) trait PwintervalsContextInternal {
     /// The points that the inequalities of `cond` have as solutions next to, or
     /// instead of, intervals.
     fn isolated_points(&self, cond: &Expr, x: &Expr) -> Result<Vec<Expr>>;
-    /// `c.subs(x, a) == True`.
+    /// Whether `c` holds at `x = a`. It doesn't where a side has no real value
+    /// there, as `1/x < 2` at 0.
     fn subs_is_true(&self, c: &Expr, x: &Expr, a: &Expr) -> Result<bool>;
     /// `make_exclusive(*pwargs)` of `piecewise_exclusive`.
     fn make_exclusive(&self, pairs: Vec<(Expr, Expr)>, skip_nan: bool) -> Result<Expr>;
@@ -724,11 +725,12 @@ impl PwintervalsContextInternal for crate::Context {
         Ok(points)
     }
     fn subs_is_true(&self, c: &Expr, x: &Expr, a: &Expr) -> Result<bool> {
-        let r = self.subs(c, x, a)?;
-        if let Some(err) = crate::build::take_deferred_error() {
-            return Err(err);
+        let r = self.subs(c, x, a);
+        match crate::build::take_deferred_error().map_or(r, Err) {
+            Ok(r) => Ok(is_true(&r)),
+            Err(Error::Type(_)) => Ok(false),
+            Err(e) => Err(e),
         }
-        Ok(is_true(&r))
     }
     fn make_exclusive(&self, pairs: Vec<(Expr, Expr)>, skip_nan: bool) -> Result<Expr> {
         let opts = SimplifyOpts::default();

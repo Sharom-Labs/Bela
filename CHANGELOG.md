@@ -58,6 +58,8 @@ These are in every version from 0.1.0 to 0.1.5, and in SymPy too.
 
 - `solve` and `reduce_inequalities` failed with `ValueError` for an absolute value
   and an irrational number, such as `Abs(x - 1) < sqrt(2)`.
+- `simplify` of conditions failed with `TypeError` where a part has a pole, such as
+  `(1/x < 2) & (x < 1)`.
 
 ## 0.1.5 (not released yet)
 
