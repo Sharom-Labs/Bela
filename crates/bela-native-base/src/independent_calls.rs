@@ -246,6 +246,30 @@ fn transferable_answer(v: &Value) -> bool {
     }
 }
 
+/// Count a small node budget without allocating a traversal stack. The
+/// remaining budget bounds the recursion depth, even for a skewed tree.
+fn reaches_node_budget(expr: &bela_core::Expr, minimum: usize) -> bool {
+    fn reaches(exprs: &[bela_core::Expr], remaining: &mut usize) -> bool {
+        if exprs.len() >= *remaining {
+            return true;
+        }
+        *remaining -= exprs.len();
+        for expr in exprs {
+            let children = expr.node().args();
+            if !children.is_empty() && reaches(children, remaining) {
+                return true;
+            }
+        }
+        false
+    }
+    let root = std::slice::from_ref(expr);
+    if minimum > 256 {
+        return bela_core::par::size_at_least(root, minimum);
+    }
+    let mut remaining = minimum;
+    reaches(root, &mut remaining)
+}
+
 /// Dispatch audited native shapes through their scalar kernel. `eligible`
 /// must also account for differences between the caller's host and NativeHost,
 /// such as overrides, construction modes, and options interpreted by Python.
@@ -259,7 +283,8 @@ pub fn run_native(
 ) -> Result<Value> {
     use bela_core::par;
     let c = ctx.core;
-    let large = |value: &Value, minimum| matches!(value, Value::Expr(e) if par::size_at_least(std::slice::from_ref(e), minimum));
+    let large =
+        |value: &Value, minimum| matches!(value, Value::Expr(e) if reaches_node_budget(e, minimum));
     run(
         ctx,
         args,
@@ -270,13 +295,19 @@ pub fn run_native(
             let (Some(Value::List(items)) | Some(Value::Tuple(items))) = args.given(0) else {
                 return None;
             };
-            // Check cost before binding or walking callback eligibility. A
-            // host tuple subclass can stay on the caller in a small batch.
+            // Sample across long collections before paying for preparation.
+            // Sparse expensive entries can stay on the caller; checking every
+            // tree here would tax short requests even without a work region.
+            let stride = 1 + items.len().saturating_sub(1) / 5;
             (args.varkw.iter().all(|(_, v)| portable(v))
-                && items.iter().any(|item| match item {
-                    Value::Tuple(values) => values.first().is_some_and(|v| large(v, minimum)),
-                    v => large(v, minimum),
-                }))
+                && items
+                    .iter()
+                    .step_by(stride)
+                    .chain(items.last())
+                    .any(|item| match item {
+                        Value::Tuple(values) => values.first().is_some_and(|v| large(v, minimum)),
+                        v => large(v, minimum),
+                    }))
             .then_some(minimum)
         },
         |values| {

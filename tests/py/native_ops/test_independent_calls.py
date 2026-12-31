@@ -25,6 +25,10 @@ CASES = [
         (f,),
         {"simplify": False},
     ),
+    ("diff", [x**3 + y, s.exp(x * y)], (x,), {"evaluate": False}),
+    ("expand", [(1 + x) ** 4, (x + y) ** 3], (True,), {"multinomial": False}),
+    ("factor", [x**2 - 1, x**3 + 2 * x + 3], (x,), {"deep": True}),
+    ("series", [s.exp(x), s.cos(x)], (x, 0, 5), {"dir": "-"}),
 ]
 
 
@@ -155,3 +159,25 @@ def test_keyboard_interrupt_stops_caller_requests_and_batch_can_be_reused():
     finally:
         signal.signal(signal.SIGINT, previous)
     assert events == ["interrupted"]
+
+
+def test_series_returns_lazy_iterators_without_drawing_terms():
+    with b.set_num_threads(2):
+        result = b.series_many([s.exp(x), s.sin(x)], x, 0, None)
+    assert type(result) is list
+    assert all(iter(terms) is terms for terms in result)
+    assert [next(terms) for terms in result] == [1, x]
+    assert [next(terms) for terms in result] == [x, -(x**3) / 6]
+
+
+def test_limits_shifted_from_nonzero_centers_stay_on_the_caller():
+    from sympy_bela import _parallel
+
+    requests = [
+        ((s.exp(x - center) - 1) / (x - center), x, center) for center in (2, 3)
+    ]
+    expected = [s.limit(*request) for request in requests]
+    with b.set_num_threads(2):
+        before = _parallel._par_regions_run()
+        assert b.limit_many(requests) == expected
+        assert _parallel._par_regions_run() == before

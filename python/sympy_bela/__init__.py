@@ -15,11 +15,15 @@ from sympy_bela._sympy_alias import install_as_sympy as install_as_sympy
 from sympy_bela._sympy_bela import __version__ as __version__
 
 __all__ = [
+    "diff_many",
     "dsolve_many",
+    "expand_many",
+    "factor_many",
     "from_bytes",
     "install_as_sympy",
     "integrate_many",
     "limit_many",
+    "series_many",
     "set_num_threads",
     "simplify_many",
     "solve_many",

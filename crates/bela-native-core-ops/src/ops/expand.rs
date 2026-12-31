@@ -477,3 +477,20 @@ fn expand_log(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
         ctx.detached(|| c.expand_log_full(&e, deep, force, factor))?,
     ))
 }
+
+bela_native_base::independent_call!(EXPAND_MANY, "expand_many", EXPAND, Some(8), expand_request);
+crate::register_ops! { EXPAND_MANY }
+
+fn expand_request(ctx: &Ctx<'_>, a: &Args) -> bool {
+    use bela_native_base::independent_calls::scalar_tree;
+    let Some(v @ Value::Expr(e)) = a.given(0) else {
+        return false;
+    };
+    a.varkw.is_empty()
+        && a.given(2).is_none_or(Value::is_none)
+        && (1..=8)
+            .filter(|i| *i != 2)
+            .all(|i| a.given(i).is_none_or(|v| matches!(v, Value::Bool(_))))
+        && scalar_tree(e, &[])
+        && !ctx.host.overrides(v, "expand")
+}

@@ -310,3 +310,19 @@ fn generic_factor_list(ctx: &Ctx<'_>, a: &Args, sqf: bool) -> Result<Value> {
         Value::Tuple(vec![Value::Expr(c), factors(fp)])
     })
 }
+
+bela_native_base::independent_call!(FACTOR_MANY, "factor_many", FACTOR, Some(16), factor_request);
+crate::register_ops! { FACTOR_MANY }
+
+fn factor_request(_: &Ctx<'_>, a: &Args) -> bool {
+    use bela_core::Node;
+    use bela_native_base::independent_calls::scalar_tree;
+    matches!(a.given(0), Some(Value::Expr(e)) if scalar_tree(e, &[]))
+        && a.varargs
+            .iter()
+            .all(|v| matches!(v, Value::Expr(e) if matches!(e.node(), Node::Symbol(_))))
+        && a.given(2).is_none_or(|v| matches!(v, Value::Bool(_)))
+        && a.varkw
+            .iter()
+            .all(|(k, v)| k == "fraction" && matches!(v, Value::Bool(_)))
+}
