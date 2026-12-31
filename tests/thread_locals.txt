@@ -212,3 +212,12 @@ crates/bela-rubi/src/identity.rs	ANSWERS	memo	kept during one integral only; a w
 crates/bela-core/src/runtime/interrupt.rs	RAISED	memo	the host is asked on the calling thread only; workers see the region's cancel token
 crates/bela-py/src/nesting.rs	DEPTH	memo	nesting of the containers being converted; back at 0 after each conversion
 crates/bela-native-discrete/src/rewriting/mod.rs	STOPPED	memo	per-call host cancellation error consumed on the same thread when the search stops
+crates/bela-assumptions/src/refine.rs	STOPPED	memo	counter of stopped refinements, compared before/after on the same thread
+crates/bela-codegen/src/cse/mod.rs	LAST	memo	the result kept for the caller that is about to ask for it
+crates/bela-core/src/build/expand/mod.rs	HINTED	memo	cleared by clear_memo
+crates/bela-core/src/display/text.rs	LONG_TEXTS	memo	kept with the digits limit that it was made for
+crates/bela-native-core-ops/src/ops/default_sort_key.rs	SHARED_PARTS	memo
+crates/bela-native-core-ops/src/ops/doit_args.rs	RUNNING	memo	scoped: the results of the doit call that runs on this thread; none on workers
+crates/bela-par/src/work.rs	HALTED	memo	the user stopped the computation of this thread; never set on workers
+crates/bela-series/src/asymptotic/auxiliary.rs	KNOWN	memo	auxiliary variables for reuse
+crates/bela-simplify/src/fu/rule_memo.rs	RESULTS	memo
