@@ -261,6 +261,8 @@ that you already have is affected.
   after a minute. The bases are the same as before. Systems that take the earlier
   algorithm little work, and most with long coefficients, are left to it; it is up to
   twice as fast as it was.
+- A loop over `G.exprs[i]` or `G[i]` of a Groebner basis built the expressions of
+  the whole basis at every step. They are built once now.
 
 ## 0.1.5 (2026-12-31)
 

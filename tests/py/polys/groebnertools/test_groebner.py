@@ -72,3 +72,29 @@ def test_zero_polynomials_do_not_change_the_generated_ideal(method):
     ring, x, _ = r_ring("x,y", sympy_bela.QQ)
     assert r_gt.groebner([ring.zero, x, ring.zero], ring, method=method) == [x]
     assert r_gt.groebner([ring.zero], ring, method=method) == []
+
+
+def test_the_expressions_of_a_basis_are_built_once():
+    from time import process_time
+
+    x = sympy_bela.symbols("x0:7")
+
+    def at(i):
+        return x[abs(i)] if abs(i) < 7 else 0
+
+    span = range(-6, 7)
+    katsura = [sum(at(i) for i in span) - 1]
+    katsura += [sum(at(i) * at(m - i) for i in span) - x[m] for m in range(6)]
+    basis = sympy_bela.groebner(katsura, *x, order="grevlex")
+    basis = sympy_bela.groebner(list(basis.exprs), *x, order="grevlex")
+    start = process_time()
+    first = basis.exprs
+    once = process_time() - start
+    start = process_time()
+    again = [basis.exprs for _ in range(100)]
+    assert process_time() - start < 20 * once + 0.01
+    assert all(found == first for found in again)
+    assert [basis[i] for i in range(len(basis))] == list(basis) == first
+    # The list is the caller's own.
+    first.clear()
+    assert basis.exprs == again[0]
