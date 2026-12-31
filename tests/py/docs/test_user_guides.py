@@ -17,8 +17,8 @@ PAGES = [
 ]
 
 
-def examples(language):
-    for path in PAGES:
+def examples(language, pages=PAGES):
+    for path in pages:
         opened = None
         for line, text in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
             if opened is None:
@@ -56,6 +56,13 @@ def examples(language):
 def test_python_example(path, source):
     # A clean process matters for the import-hook examples.
     subprocess.run([sys.executable, "-c", source], cwd=ROOT, check=True, timeout=30)
+
+
+def test_saving_page(tmp_path):
+    # Its examples continue each other, and write a file.
+    page = examples("python", [ROOT / "docs/user/saving.md"])
+    source = "\n".join(example.values[1] for example in page)
+    subprocess.run([sys.executable, "-c", source], cwd=tmp_path, check=True, timeout=30)
 
 
 def test_agent_session(tmp_path):

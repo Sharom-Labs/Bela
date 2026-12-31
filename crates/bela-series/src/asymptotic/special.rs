@@ -2,6 +2,7 @@
 //! `factorial`, `binomial`, `gamma` and `loggamma`.
 #[allow(unused_imports)]
 use crate::prelude::*;
+use bela_core::display::text::Excerpt;
 
 use super::leading::Logx;
 use super::*;
@@ -614,7 +615,7 @@ impl AsymptoticSpecialContextInternal for crate::Context {
                         return Ok(Some(self.asymptotic_lterm(pe, x, logx, cdir)?));
                     }
                 }
-                return Err(not_impl(format!("as_leading_term({e}, {x})")));
+                return Err(not_impl(format!("as_leading_term({}, {x})", Excerpt(e))));
             }
             Factorial => {
                 let a = self.asymptotic_lt0(&args[0], x)?;
@@ -624,7 +625,7 @@ impl AsymptoticSpecialContextInternal for crate::Context {
                 } else if infinite(&a0) != Some(true) {
                     self.func_r(Factorial, vec![a])?
                 } else {
-                    return Err(pole(format!("Cannot expand {e} around 0")));
+                    return Err(pole(format!("Cannot expand {} around 0", Excerpt(e))));
                 }
             }
             Binomial => {

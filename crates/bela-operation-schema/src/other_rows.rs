@@ -632,6 +632,9 @@ collect! {
     ("numeric_evaluator", 0, "compile_numeric", "sympy_bela.ext.compile_numeric"),
     ("numeric_function", 0, "native.numeric_function", "sympy_bela.Expression.numeric_function"; "numeric_function", Classified("Distinct symbol variables covering every free symbol and a named backend library."), Unverified),
     ("numeric_function", 1, "NativeAffineTransform.numeric_function", "sympy_bela.ext.native.AffineTransform.numeric_function", "NativeAffineTransform"; "transform_numeric_function", Classified("A transform with explicit entries; distinct symbol variables covering its free symbols and a named backend library."), Unverified),
+    ("files", 0, "to_bytes", "sympy_bela._files.to_bytes"),
+    ("files", 1, "from_bytes", "sympy_bela._files.from_bytes"),
+
     ("parallel", 0, "pure", "sympy_bela.ext.pure"),
     ("parallel", 1, "_pure_cache_hits", "sympy_bela.ext._pure_cache_hits"),
     ("parallel", 2, "_par_interrupt", "sympy_bela._parallel._par_interrupt"),

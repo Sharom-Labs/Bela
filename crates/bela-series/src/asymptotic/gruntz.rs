@@ -2,8 +2,12 @@
 //! through the most rapidly varying subexpressions.
 #[allow(unused_imports)]
 use crate::prelude::*;
+use bela_core::display::text::Excerpt;
 
+use super::auxiliary::{Auxiliary, auxiliary, inner_variable};
 use super::*;
+use crate::per_node::PerNode;
+use std::rc::Rc;
 
 /// Heads whose value at an infinite argument `g` has an expansion in the
 /// comparability class of `g` (powers and logs of `g`, possibly times a
@@ -84,6 +88,8 @@ fn mrv_tame_at_infinity(e: &Expr, x: &Expr) -> bool {
 pub(crate) struct SubsSet {
     items: Vec<(Expr, Expr)>,
     rewrites: Vec<(Expr, Expr)>,
+    /// The dummies that [`Self::index`] created.
+    held: Vec<Rc<Auxiliary>>,
 }
 
 impl SubsSet {
@@ -104,9 +110,11 @@ impl SubsSet {
         if let Some(v) = self.get(key) {
             return v.clone();
         }
-        let d = c.new_dummy(None, &[]);
-        self.items.push((key.clone(), d.clone()));
-        d
+        let d = auxiliary(c, None, &[], &[key]);
+        let var = d.clone();
+        self.items.push((key.clone(), var.clone()));
+        self.held.push(Rc::new(d));
+        var
     }
 
     fn set(&mut self, key: Expr, var: Expr) {
@@ -148,6 +156,11 @@ impl SubsSet {
         exps: Option<Expr>,
     ) -> Result<(SubsSet, Option<Expr>)> {
         let mut res = self.clone();
+        for d in &s2.held {
+            if !res.held.iter().any(|h| Rc::ptr_eq(h, d)) {
+                res.held.push(d.clone());
+            }
+        }
         let mut tr: Vec<(Expr, Expr)> = vec![];
         let mut exps = exps;
         for (expr, var) in &s2.items {
@@ -171,6 +184,9 @@ impl SubsSet {
         Ok((res, exps))
     }
 }
+
+/// The most rapidly varying sets of subexpressions, and those rewritten.
+type Sets = PerNode<(SubsSet, Expr)>;
 
 /// `isinstance(e, exp)`.
 fn is_exp(e: &Expr) -> bool {
@@ -271,6 +287,7 @@ impl AsymptoticGruntzContext for crate::Context {
     }
     fn asymptotic_gruntz_mrv(&self, e: &Expr, x: &Expr) -> Result<(SubsSetParts, Expr)> {
         let (s, ex) = self.mrv(e, x)?;
+        s.held.iter().for_each(|d| d.retire());
         Ok(((s.items, s.rewrites), ex))
     }
     fn asymptotic_gruntz_rewrite(
@@ -283,6 +300,7 @@ impl AsymptoticGruntzContext for crate::Context {
         let s = SubsSet {
             items: omega.0,
             rewrites: omega.1,
+            held: vec![],
         };
         self.gz_rewrite(e, &s, x, w)
     }
@@ -316,7 +334,10 @@ impl AsymptoticGruntzContext for crate::Context {
             return self.subs1(&s, &xpos, x);
         }
         let (om, exps) = match self.mrv(e, x) {
-            Ok(r) => r,
+            Ok(r) => {
+                r.0.held.iter().for_each(|d| d.retire());
+                r
+            }
             Err(Error::Pole(_)) => return Ok(e.clone()),
             Err(err) => return Err(err),
         };
@@ -430,6 +451,9 @@ pub(crate) trait AsymptoticGruntzContextInternal {
     /// `mrv(e, x)`: the most rapidly varying subexpressions of `e`, and
     /// `e` with them replaced by their dummies.
     fn mrv(&self, e: &Expr, x: &Expr) -> Result<(SubsSet, Expr)>;
+    /// [`Self::mrv`] with the sets of the subexpressions done so far.
+    fn mrv_in(&self, e: &Expr, x: &Expr, known: &mut Sets) -> Result<(SubsSet, Expr)>;
+    fn mrv_uncached(&self, e: &Expr, x: &Expr, known: &mut Sets) -> Result<(SubsSet, Expr)>;
     /// `mrv_max3(f, expsf, g, expsg, union, expsboth, x)`.
     #[allow(clippy::too_many_arguments)]
     fn mrv_max3(
@@ -453,6 +477,10 @@ pub(crate) trait AsymptoticGruntzContextInternal {
     fn limitinf_uncached(&self, e: &Expr, x: &Expr) -> Result<Expr>;
     /// `e.rewrite('tractable', deep=True, limitvar=x)`.
     fn tractable(&self, e: &Expr, limitvar: &Expr) -> Result<Expr>;
+    /// [`Self::tractable`] with the subexpressions done so far.
+    fn tractable_in(&self, e: &Expr, limitvar: &Expr, known: &mut PerNode<Expr>) -> Result<Expr>;
+    /// `e` itself, whose arguments became `new`.
+    fn tractable_node(&self, e: &Expr, new: Vec<Expr>, limitvar: &Expr) -> Result<Expr>;
     /// `mrv_leadterm(e, x)`: the leading term `c0*w**e0` of `e` in the
     /// most rapidly varying subexpression `w`, as `(c0, e0)`.
     fn mrv_leadterm(&self, e: &Expr, x: &Expr) -> Result<(Expr, Expr)>;
@@ -520,7 +548,8 @@ impl AsymptoticGruntzContextInternal for crate::Context {
                 }
                 let Ok(li) = self.limitinf(&a, x) else {
                     return Err(pole(format!(
-                        "MRV set of '{node}': cannot decide the limit of its argument"
+                        "MRV set of '{}': cannot decide the limit of its argument",
+                        Excerpt(&node)
                     )));
                 };
                 if self
@@ -529,7 +558,8 @@ impl AsymptoticGruntzContextInternal for crate::Context {
                     .any(|t| infinite(t) == Some(true))
                 {
                     return Err(pole(format!(
-                        "MRV set of '{node}': no asymptotic expansion at an infinite argument"
+                        "MRV set of '{}': no asymptotic expansion at an infinite argument",
+                        Excerpt(&node)
                     )));
                 }
             }
@@ -537,6 +567,20 @@ impl AsymptoticGruntzContextInternal for crate::Context {
         Ok(())
     }
     fn mrv(&self, e: &Expr, x: &Expr) -> Result<(SubsSet, Expr)> {
+        self.mrv_in(e, x, &mut Sets::default())
+    }
+    fn mrv_in(&self, e: &Expr, x: &Expr, known: &mut Sets) -> Result<(SubsSet, Expr)> {
+        if e.args().is_empty() {
+            return self.mrv_uncached(e, x, known);
+        }
+        if let Some(found) = known.get(e) {
+            return Ok(found);
+        }
+        let found = self.mrv_uncached(e, x, known)?;
+        known.keep(e, &found);
+        Ok(found)
+    }
+    fn mrv_uncached(&self, e: &Expr, x: &Expr, known: &mut Sets) -> Result<(SubsSet, Expr)> {
         let _depth = super::enter()?;
         let e = self.powsimp_e(e);
         if !has(&e, x) {
@@ -560,7 +604,7 @@ impl AsymptoticGruntzContextInternal for crate::Context {
                     }
                 };
                 if !same_func {
-                    let (s, expr) = self.mrv(&d, x)?;
+                    let (s, expr) = self.mrv_in(&d, x, known)?;
                     return Ok((s, mk(vec![i, expr])?));
                 }
                 let dargs = sympy_args(&d);
@@ -572,8 +616,8 @@ impl AsymptoticGruntzContextInternal for crate::Context {
                 } else {
                     self.raw_mul(dargs[1..].to_vec())
                 };
-                let (s1, e1) = self.mrv(&a, x)?;
-                let (s2, e2) = self.mrv(&b, x)?;
+                let (s1, e1) = self.mrv_in(&a, x, known)?;
+                let (s2, e2) = self.mrv_in(&b, x, known)?;
                 let exps = mk(vec![i, e1, e2])?;
                 self.mrv_max1(s1, s2, exps, x)
             }
@@ -591,19 +635,19 @@ impl AsymptoticGruntzContextInternal for crate::Context {
                 }
                 if has(&e1, x) {
                     let r = self.exp_(&self.mul_r(vec![e1, self.log_(&b1)?])?)?;
-                    return self.mrv(&r, x);
+                    return self.mrv_in(&r, x, known);
                 }
-                let (s, expr) = self.mrv(&b1, x)?;
+                let (s, expr) = self.mrv_in(&b1, x, known)?;
                 Ok((s, self.pow_r(&expr, &e1)?))
             }
             Node::Func(Func::Log, a) => {
-                let (s, expr) = self.mrv(&a[0], x)?;
+                let (s, expr) = self.mrv_in(&a[0], x, known)?;
                 Ok((s, self.log_(&expr)?))
             }
             Node::Func(Func::Exp, _) | Node::Pow(_) => {
                 let ea = self.as_base_exp_strict(&e).1;
                 if is_func(&ea, Func::Log) {
-                    return self.mrv(&ea.args()[0], x);
+                    return self.mrv_in(&ea.args()[0], x, known);
                 }
                 let li = self.limitinf(&ea, x)?;
                 if self
@@ -613,25 +657,25 @@ impl AsymptoticGruntzContextInternal for crate::Context {
                 {
                     let mut s1 = SubsSet::default();
                     let e1 = s1.index(self, &e);
-                    let (s2, e2) = self.mrv(&ea, x)?;
+                    let (s2, e2) = self.mrv_in(&ea, x, known)?;
                     let mut su = s1.union(self, &s2, None)?.0;
                     su.set_rewrite(e1.clone(), self.exp_(&e2)?);
                     let ee2 = self.exp_(&e2)?;
                     return self.mrv_max3(s1, e1.clone(), s2, ee2, su, e1, x);
                 }
-                let (s, expr) = self.mrv(&ea, x)?;
+                let (s, expr) = self.mrv_in(&ea, x, known)?;
                 Ok((s, self.exp_(&expr)?))
             }
             Node::Apply(h, _) if h.is_undefined() => Err(value_err(
                 "MRV set computation for UndefinedFunction is not allowed",
             )),
             Node::Func(Func::Min | Func::Max, _) => {
-                self.mrv(&self.rewrite(&e, crate::rewrite::Target::Abs)?, x)
+                self.mrv_in(&self.rewrite(&e, crate::rewrite::Target::Abs)?, x, known)
             }
             Node::Func(..) | Node::Apply(..) => {
                 let mut l = vec![];
                 for a in sympy_args(&e) {
-                    l.push(self.mrv(&a, x)?);
+                    l.push(self.mrv_in(&a, x, known)?);
                 }
                 let l2: Vec<&SubsSet> =
                     l.iter().map(|(s, _)| s).filter(|s| !s.is_empty()).collect();
@@ -652,7 +696,8 @@ impl AsymptoticGruntzContextInternal for crate::Context {
                 "MRV set computation for derivatives not implemented yet.",
             )),
             _ => Err(not_impl(format!(
-                "Don't know how to calculate the mrv of '{e}'"
+                "Don't know how to calculate the mrv of '{}'",
+                Excerpt(&e)
             ))),
         }
     }
@@ -812,14 +857,26 @@ impl AsymptoticGruntzContextInternal for crate::Context {
         Err(value_err(format!("{sig} could not be evaluated")))
     }
     fn tractable(&self, e: &Expr, limitvar: &Expr) -> Result<Expr> {
+        self.tractable_in(e, limitvar, &mut PerNode::default())
+    }
+    fn tractable_in(&self, e: &Expr, limitvar: &Expr, known: &mut PerNode<Expr>) -> Result<Expr> {
         let args = sympy_args(e);
         if args.is_empty() {
             return Ok(e.clone());
         }
+        if let Some(done) = known.get(e) {
+            return Ok(done);
+        }
+        let dummies = crate::expr::dummy_count();
         let new = args
             .iter()
-            .map(|a| self.tractable(a, limitvar))
+            .map(|a| self.tractable_in(a, limitvar, known))
             .collect::<Result<Vec<_>>>()?;
+        let result = self.tractable_node(e, new, limitvar)?;
+        known.keep_pure(e, &result, dummies);
+        Ok(result)
+    }
+    fn tractable_node(&self, e: &Expr, new: Vec<Expr>, limitvar: &Expr) -> Result<Expr> {
         if let Some(r) = self.special_fn_tractable_limitvar(e, &new, limitvar)? {
             return Ok(r);
         }
@@ -889,7 +946,7 @@ impl AsymptoticGruntzContextInternal for crate::Context {
         if let Some(r) = self.rewrite_node(e, &new, crate::rewrite::Target::Tractable)? {
             return Ok(r);
         }
-        if new != args {
+        if new != sympy_args(e) {
             self.rebuild_r(e, new)
         } else {
             Ok(e.clone())
@@ -916,7 +973,10 @@ impl AsymptoticGruntzContextInternal for crate::Context {
         }
         if omega.contains(x) {
             let ex = self.exp_(x)?;
-            let mut up = SubsSet::default();
+            let mut up = SubsSet {
+                held: omega.held.clone(),
+                ..SubsSet::default()
+            };
             for (expr, var) in &omega.items {
                 up.set(self.series_xreplace1(expr, x, &ex)?, var.clone());
             }
@@ -926,8 +986,15 @@ impl AsymptoticGruntzContextInternal for crate::Context {
             omega = up;
             exps = self.series_xreplace1(&exps, x, &ex)?;
         }
-        let w = self.new_dummy(Some("w"), &[(crate::assume::Fact::Positive, true)]);
+        let positive = [(crate::assume::Fact::Positive, true)];
+        let used = [&exps].into_iter().chain(omega.items.iter().map(|i| &i.0));
+        let used: Vec<&Expr> = used.chain([e, x]).collect();
+        let w = inner_variable(self, Some("w"), &positive, &used);
         let (f, logw) = self.gz_rewrite(&exps, &omega, x, &w)?;
+        let rewritten = |d: &Rc<Auxiliary>| !has(&f, d) && !has(&logw, d);
+        if omega.held.iter().all(rewritten) {
+            omega.held.clear();
+        }
         let f = self.replace_walk(&f, false, &mut |p: &Expr| {
             if let Node::Pow([b, ex]) = p.node()
                 && has(p, x)
@@ -946,6 +1013,21 @@ impl AsymptoticGruntzContextInternal for crate::Context {
                 let n0 = self.one();
                 let mut series = self.asymptotic_order(&self.one(), None)?;
                 let mut incr = self.one();
+                if super::order_at_zero::has_nonzero_value(self, &f, &w)
+                    && let Some(linear) = super::order_at_zero::has_linear_term(self, &f, &w)?
+                {
+                    // The value at 0 is all that counts here. The next
+                    // coefficient has a term for each path to `w` once it is
+                    // expanded: `w` alone stands for it.
+                    let value =
+                        self.asymptotic_eval_nseries(&f, &w, &n0, Some(&logw), &self.one())?;
+                    if !is_order(&value) {
+                        series = self.remove_o(&value);
+                        if linear {
+                            series = self.add_r(vec![series, w.clone()])?;
+                        }
+                    }
+                }
                 while is_order(&series) {
                     bela_core::interrupt::check()?;
                     // An expansion can fail to get past its Order term.
@@ -980,6 +1062,13 @@ impl AsymptoticGruntzContextInternal for crate::Context {
         } else {
             self.xreplace_one(&c, &back)
         };
+        for d in omega.held.iter().filter(|d| has(&c, d) || has(&lt.1, d)) {
+            d.retire();
+        }
+        if has(&c, &w) || has(&lt.1, &w) {
+            let left = self.new_dummy(Some("w"), &positive);
+            return Ok((self.subs1(&c, &w, &left)?, self.subs1(&lt.1, &w, &left)?));
+        }
         Ok((c, lt.1))
     }
     fn gz_constant_pows_as_exp(

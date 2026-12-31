@@ -195,10 +195,7 @@ pub fn symbol_atoms(e: &Expr) -> Vec<Expr> {
 /// `e.count(x)`: the number of subexpressions equal to `x`, counted with
 /// repetition in the tree.
 pub fn count(e: &Expr, x: &Expr) -> usize {
-    if e == x {
-        return 1;
-    }
-    e.args().iter().map(|a| count(a, x)).sum()
+    crate::per_node::count_occurrences(e, &|n| n == x)
 }
 
 // -- construction --

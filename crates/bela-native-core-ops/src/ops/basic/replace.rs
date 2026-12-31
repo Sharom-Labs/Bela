@@ -5,7 +5,7 @@
 //! kept as given when that fails), the query forms in SymPy's order (a
 //! class, a pattern, a callable) with SymPy's `TypeError`s for a value of
 //! the wrong kind, `exact`'s default (more than one `Wild` in the
-//! pattern), and the bottom-up walk ([`bela_core::Context::replace_walk`],
+//! pattern), and the bottom-up walk ([`bela_core::Context::replace_walk_each`],
 //! SymPy's `walk` with its `simultaneous` skip). The host is called back
 //! for what only it can answer: `isinstance` of a class query (once per
 //! node class), a callable query or value, `callable()`.
@@ -210,7 +210,7 @@ impl Walk<'_, '_> {
         let r = if pure {
             core.replace_walk_shared(e, simultaneous, &mut step)
         } else {
-            core.replace_walk(e, simultaneous, &mut step)
+            core.replace_walk_each(e, simultaneous, &mut step)
         };
         if let Some(err) = failure.into_inner() {
             return Err(err);

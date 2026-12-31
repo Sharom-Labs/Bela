@@ -298,12 +298,12 @@ fn sring_gens(e: &Expr) -> Vec<Gen> {
 
 /// `expr.has(Function)`.
 fn has_function(e: &Expr) -> bool {
-    matches!(e.node(), Node::Func(..) | Node::Apply(..)) || e.args().iter().any(has_function)
+    crate::traverse::has_where(e, |n| matches!(n.node(), Node::Func(..) | Node::Apply(..)))
 }
 
 /// `expr.has(a)`.
 fn has(e: &Expr, a: &Expr) -> bool {
-    e == a || e.args().iter().any(|x| has(x, a))
+    crate::traverse::has_where(e, |n| n == a)
 }
 
 /// `ceiling(q)`.

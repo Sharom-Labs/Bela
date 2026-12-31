@@ -51,7 +51,7 @@ pub fn node_count(e: &Expr) -> f64 {
 fn tree_count(e: &Expr) -> f64 {
     // Small trees are counted directly, without a memo table.
     let mut budget = 256usize;
-    tree_count_direct(e, &mut budget).unwrap_or_else(|| tree_count_memo(e, &mut Default::default()))
+    tree_count_direct(e, &mut budget).unwrap_or_else(|| NodeCounts::default().of(e))
 }
 
 /// The count of a tree with at most `budget` nodes; `None` beyond that.
@@ -69,28 +69,32 @@ fn tree_count_direct(e: &Expr, budget: &mut usize) -> Option<f64> {
     })
 }
 
-/// Counts by node identity, for nodes kept alive by the root of the walk.
-fn tree_count_memo(
-    e: &Expr,
-    memo: &mut std::collections::HashMap<usize, f64, crate::hash::MixBuildHasher>,
-) -> f64 {
-    let args = match e.node() {
-        Node::Number(Number::Float(_)) => return 0.5,
-        _ => e.args(),
-    };
-    if args.is_empty() {
-        return 1.0;
+/// [`node_count`] of many expressions that share parts. Each expression that
+/// was counted must live as long as this, since they are known by address.
+#[derive(Default)]
+pub struct NodeCounts(std::collections::HashMap<usize, f64, crate::hash::MixBuildHasher>);
+
+impl NodeCounts {
+    /// The nodes in the tree of `e`, a Float counting one half.
+    pub fn of(&mut self, e: &Expr) -> f64 {
+        let mut stack = vec![(e, false)];
+        while let Some((e, finished)) = stack.pop() {
+            if self.0.contains_key(&e.id()) {
+                continue;
+            }
+            if !finished && !e.args().is_empty() {
+                stack.push((e, true));
+                stack.extend(e.args().iter().map(|a| (a, false)));
+                continue;
+            }
+            let count = match e.node() {
+                Node::Number(Number::Float(_)) => 0.5,
+                _ => 1.0 + e.args().iter().map(|a| self.0[&a.id()]).sum::<f64>(),
+            };
+            self.0.insert(e.id(), count);
+        }
+        self.0[&e.id()]
     }
-    if let Some(&count) = memo.get(&e.id()) {
-        return count;
-    }
-    let mut sum = 0.0;
-    for a in args.iter() {
-        sum += tree_count_memo(a, memo);
-    }
-    let count = 1.0 + sum;
-    memo.insert(e.id(), count);
-    count
 }
 
 /// `ordered(seq)` with the default keys: by `_nodes`, then

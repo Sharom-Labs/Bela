@@ -72,9 +72,27 @@ thread_local! {
     static EXPANDED: super::memo::Memo<Hints, Expr> = Default::default();
 }
 
+/// The nodes one hint visits before it looks up what it did to others.
+const FREE_VISITS: u32 = 48;
+
+/// What one hint did to the nodes of an expression, and whether it did
+/// anything.
+#[derive(Default)]
+struct HintMemo {
+    known: ExprMap<(Expr, bool)>,
+    visits: u32,
+}
+
+thread_local! {
+    /// The same from one call to the next, for large expressions: those that
+    /// are built up in steps are expanded at each step.
+    static HINTED: super::memo::Memo<(Hint, Hints), (Expr, bool)> = Default::default();
+}
+
 /// Empty the `expand` memo.
 pub(super) fn clear_memo() {
     super::memo::clear(&EXPANDED);
+    super::memo::clear(&HINTED);
 }
 
 impl Context {
@@ -251,7 +269,7 @@ impl Context {
 
     /// `Expr._expand_hint(expr, hint, deep=hints.deep, **hints)`.
     fn expand_hint_h(&self, e: &Expr, hint: Hint, hints: &Hints) -> Expr {
-        let mut memo: ExprMap<(Expr, bool)> = ExprMap::default();
+        let mut memo = HintMemo::default();
         if !hints.deep {
             // Only the top node; nested calls are always deep.
             return match self.expand_method(e, hint, hints) {
@@ -267,11 +285,32 @@ impl Context {
         e: &Expr,
         hint: Hint,
         hints: &Hints,
-        memo: &mut ExprMap<(Expr, bool)>,
+        memo: &mut HintMemo,
     ) -> (Expr, bool) {
         crate::recursion::nested_or(
             || (e.clone(), false),
-            || self.expand_hint_guarded(e, hint, hints, memo),
+            || {
+                if e.args().is_empty() {
+                    return self.expand_hint_guarded(e, hint, hints, memo);
+                }
+                if memo.visits < FREE_VISITS {
+                    memo.visits += 1;
+                    return self.expand_hint_guarded(e, hint, hints, memo);
+                }
+                if let Some(r) = memo.known.get(e) {
+                    return r.clone();
+                }
+                let dummies = crate::expr::dummy_count();
+                super::memo::memoized_if(
+                    &HINTED,
+                    1 << 14,
+                    self,
+                    e,
+                    (hint, *hints),
+                    || self.expand_hint_guarded(e, hint, hints, memo),
+                    |_| crate::expr::dummy_count() == dummies,
+                )
+            },
         )
     }
 
@@ -280,9 +319,9 @@ impl Context {
         e: &Expr,
         hint: Hint,
         hints: &Hints,
-        memo: &mut ExprMap<(Expr, bool)>,
+        memo: &mut HintMemo,
     ) -> (Expr, bool) {
-        if let Some(r) = memo.get(e) {
+        if let Some(r) = memo.known.get(e) {
             return r.clone();
         }
         let mut hit = false;
@@ -303,7 +342,7 @@ impl Context {
             Some(new) if new != expr => (new, true),
             _ => (expr, hit),
         };
-        memo.insert(e.clone(), result.clone());
+        memo.known.insert(e.clone(), result.clone());
         result
     }
 

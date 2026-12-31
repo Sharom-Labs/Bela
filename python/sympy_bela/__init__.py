@@ -9,15 +9,18 @@ from sympy_bela import core
 
 # isort: split
 from sympy_bela import _deferred
+from sympy_bela._files import from_bytes as from_bytes, to_bytes as to_bytes
 from sympy_bela._sympy_alias import install_as_sympy as install_as_sympy
 from sympy_bela._sympy_bela import __version__ as __version__
 
 __all__ = [
+    "from_bytes",
     "install_as_sympy",
     "integrate_many",
     "set_num_threads",
     "solve_many",
     "sympy",
+    "to_bytes",
 ]
 
 if not _deferred.defer(globals()):

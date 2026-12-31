@@ -14,6 +14,7 @@ use crate::Result;
 use crate::expr::{Compound, Context, Expr, Func, Node, Special};
 use crate::fu::product_rules::Tr8Memo;
 use crate::order::sympy_args;
+use crate::per_node::PerNode;
 use crate::rewrite::Target;
 use std::cell::RefCell;
 
@@ -30,11 +31,20 @@ pub(crate) fn clear_memo() {
 
 /// `_is_Expr(e)`.
 fn is_expr_tree(e: &Expr) -> bool {
-    match e.node() {
-        Node::Compound(Compound::Derivative, a) => is_expr_tree(&a[0]),
-        _ if !Context::is_expr_node(e) => false,
-        _ => e.args().iter().all(is_expr_tree),
+    fn search(e: &Expr, known: &mut PerNode<()>) -> bool {
+        if known.get(e).is_some() {
+            return true;
+        }
+        let all = match e.node() {
+            Node::Compound(Compound::Derivative, a) => search(&a[0], known),
+            _ => Context::is_expr_node(e) && e.args().iter().all(|a| search(a, known)),
+        };
+        if all && !e.args().is_empty() {
+            known.keep(e, &());
+        }
+        all
     }
+    search(e, &mut PerNode::default())
 }
 
 /// RR-to-QQ factorization would have to materialize an integer shift

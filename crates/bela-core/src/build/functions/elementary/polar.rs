@@ -8,6 +8,7 @@ use super::func_util::*;
 use crate::assume::{facts, fuzzy_and, fuzzy_not, is_number};
 use crate::expr::{Compound, Context, Expr, Func, Node};
 use crate::order::sympy_args;
+use crate::per_node::PerNode;
 use crate::traverse::post_order;
 
 /// Whether `e` has an `exp_polar`, `polar_lift` or `principal_branch`.
@@ -296,13 +297,21 @@ impl Context {
     /// `polar_lift(expr)` becomes `polar_lift(polar_lift(expr))` unless
     /// `expr` is a Symbol, bottom up.
     fn replace_polar_lift_args(&self, e: &Expr) -> Expr {
+        self.replace_polar_lift_in(e, &mut PerNode::default())
+    }
+
+    fn replace_polar_lift_in(&self, e: &Expr, known: &mut PerNode<Expr>) -> Expr {
         let args = sympy_args(e);
         if args.is_empty() {
             return e.clone();
         }
+        if let Some(done) = known.get(e) {
+            return done;
+        }
+        let dummies = crate::expr::dummy_count();
         let new: Vec<Expr> = args
             .iter()
-            .map(|a| self.replace_polar_lift_args(a))
+            .map(|a| self.replace_polar_lift_in(a, known))
             .collect();
         let r = if new == args {
             e.clone()
@@ -310,11 +319,13 @@ impl Context {
             self.rebuild(e.node(), new).unwrap_or_else(|_| e.clone())
         };
         // mr(expr): polar_lift(expr) of a non-Symbol, else the symbol
-        match func_args(&r, Func::PolarLift) {
+        let r = match func_args(&r, Func::PolarLift) {
             Some(a) if matches!(a[0].node(), Node::Symbol(_)) => a[0].clone(),
             Some(a) => self.polar_lift_(&a[0]),
             None => r,
-        }
+        };
+        known.keep_pure(e, &r, dummies);
+        r
     }
 
     /// `unpolarify(eq)`.

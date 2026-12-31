@@ -1,6 +1,7 @@
 use super::*;
 #[allow(unused_imports)]
 use crate::prelude::*;
+use bela_core::display::text::Excerpt;
 
 /// `Context` methods of this module (an extension trait: inherent
 /// methods cannot be added to the kernel's type from this crate).
@@ -142,7 +143,7 @@ impl AsymptoticLeadingAlgebraicContextInternal for crate::Context {
             if infinite(&arg0) == Some(false) {
                 return self.pow_r(b, &arg0);
             }
-            return Err(pole(format!("Cannot expand {e} around 0")));
+            return Err(pole(format!("Cannot expand {} around 0", Excerpt(e))));
         }
         if has(ex, x) {
             let lt = self.exp_(&self.mul_r(vec![ex.clone(), self.log_(b)?])?)?;

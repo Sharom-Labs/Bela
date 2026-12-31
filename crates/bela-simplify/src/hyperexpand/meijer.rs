@@ -16,7 +16,6 @@ use std::sync::{Arc, Mutex};
 use crate::error::{Error, Result};
 use crate::expr::{Compound, Context, Expr, Func, Node, Special};
 use crate::number::Number;
-use crate::order::sympy_args;
 
 use super::ops::{MeijerShift, MeijerUnShift};
 use super::{GFn, Mat, Op, Rewrite};
@@ -70,8 +69,9 @@ impl Cond {
 /// `expr.count(hyper)`: the hypergeometric functions in a preorder
 /// traversal.
 fn count_hyper(e: &Expr) -> i64 {
-    let own = i64::from(matches!(e.node(), Node::Func(Func::Hyper, _)));
-    own + sympy_args(e).iter().map(count_hyper).sum::<i64>()
+    let is_hyper = |n: &Expr| matches!(n.node(), Node::Func(Func::Hyper, _));
+    let n = crate::per_node::count_occurrences(e, &is_hyper);
+    i64::try_from(n).unwrap_or(i64::MAX)
 }
 
 /// `Context` methods of this module (an extension trait: inherent

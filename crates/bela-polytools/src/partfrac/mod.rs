@@ -313,7 +313,7 @@ impl PartfracContextInternal for crate::Context {
         self.py_mul(&common, &self.py_add(&self.poly_as_expr(&poly), &terms)?)
     }
     fn has_rootsum(&self, e: &Expr) -> bool {
-        is_rootsum(e) || e.args().iter().any(|a| self.has_rootsum(a))
+        crate::traverse::has_where(e, is_rootsum)
     }
     fn apart_nc(&self, f: &Expr, x: Option<&Expr>, full: bool, opts: &PolyOpts) -> Result<Expr> {
         match f.node() {

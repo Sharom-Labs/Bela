@@ -3,6 +3,7 @@
 //! `is_meromorphic`.
 #[allow(unused_imports)]
 use crate::prelude::*;
+use bela_core::display::text::Excerpt;
 
 use super::*;
 
@@ -197,7 +198,9 @@ impl AsymptoticLeadingContext for crate::Context {
         let (c, ex) = self.asymptotic_as_coeff_exponent(&l, x)?;
         if self.has_free(&c, x) {
             return Err(value_err(format!(
-                "cannot compute leadterm({e}, {x}). The coefficient should have been free of {x} but got {c}"
+                "cannot compute leadterm({}, {x}). The coefficient should have been free of {x} but got {}",
+                Excerpt(e),
+                Excerpt(&c)
             )));
         }
         let c = self.subs1(&c, &d, &logx_)?;

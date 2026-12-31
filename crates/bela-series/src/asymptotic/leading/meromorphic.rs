@@ -1,3 +1,4 @@
+use super::super::cache::{Val, memo};
 use super::*;
 #[allow(unused_imports)]
 use crate::prelude::*;
@@ -59,9 +60,24 @@ impl AsymptoticLeadingMeromorphicContextInternal for crate::Context {
                 }
                 Ok(Some(!saw_false))
             }
-            Node::Pow([b, ex]) => self.pow_is_meromorphic(b, ex, x, a),
-            Node::Func(f, args) => self.function_is_meromorphic(e, Some(*f), args, x, a),
-            Node::Apply(_, args) => self.function_is_meromorphic(e, None, args, x, a),
+            Node::Pow(_) | Node::Func(..) | Node::Apply(..) => {
+                // Asked for the same arguments at each level of a function
+                // inside a function.
+                let key = [Some(e.clone()), Some(x.clone()), Some(a.clone())];
+                let value = memo((31, key.into()), || {
+                    Ok(Val::Bool(match e.node() {
+                        Node::Pow([b, ex]) => self.pow_is_meromorphic(b, ex, x, a),
+                        Node::Func(f, args) => {
+                            self.function_is_meromorphic(e, Some(*f), args, x, a)
+                        }
+                        _ => self.function_is_meromorphic(e, None, e.args(), x, a),
+                    }?))
+                })?;
+                match value {
+                    Val::Bool(known) => Ok(known),
+                    _ => unreachable!("a truth value"),
+                }
+            }
             _ => {
                 if e == x || !self.has_free(e, x) {
                     Ok(Some(true))

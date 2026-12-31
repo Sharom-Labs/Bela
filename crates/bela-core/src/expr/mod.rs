@@ -30,6 +30,7 @@ mod compound;
 #[cfg(test)]
 pub(crate) mod compound_golden_tests;
 mod context;
+mod dummy_numbers;
 mod func;
 mod special;
 mod symbol;
@@ -37,6 +38,7 @@ mod symbol;
 pub use compound::*;
 pub use context::*;
 pub(crate) use context::{NodeInner, variants_alive};
+pub(crate) use dummy_numbers::{auto_dummy_index, restart_dummy_numbers};
 pub use func::*;
 pub use special::*;
 pub use symbol::*;
@@ -130,7 +132,7 @@ impl Node {
             Node::Mul(a) => children(0x32, a),
             Node::Pow(a) => children(0x33, a),
             Node::Func(f, a) => children(mix(0x34, *f as u64), a),
-            Node::Apply(h, a) => children(mix(0x35, h.id()), a),
+            Node::Apply(h, a) => children(mix(0x35, h.application_hash()), a),
             Node::Compound(k @ Compound::Ext(h), a) if let Some(n) = h.public_args() => {
                 children(mix(0x36, k.code()), &a[..n])
             }
@@ -166,7 +168,8 @@ impl Node {
             | Node::Compound(_, a)
             | Node::Opaque(_, a) => a.into_vec(),
             Node::Pow(a) => a.into(),
-            _ => Vec::new(),
+            Node::Symbol(s) => s.into_children(),
+            Node::Number(_) | Node::Special(_) | Node::Str(_) => Vec::new(),
         }
     }
 }
@@ -275,6 +278,12 @@ impl Expr {
     /// classes, filled on first use by `order` (`u8::MAX` until then).
     pub(crate) fn class_rank_cell(&self) -> &std::sync::atomic::AtomicU8 {
         &self.0.class_rank
+    }
+
+    /// The commutativity of a sum, product, or power, filled on first use by
+    /// `assume` (`u8::MAX` until then).
+    pub(crate) fn commutative_slot_cell(&self) -> &std::sync::atomic::AtomicU8 {
+        &self.0.commutative_slot
     }
 
     /// Whether the expression contains a `Subs` (computed at construction):
@@ -540,7 +549,7 @@ impl Ord for Expr {
         rank(self)
             .cmp(&rank(o))
             .then(self.0.hash.cmp(&o.0.hash))
-            .then_with(|| structural_cmp(self, o))
+            .then_with(|| crate::recursion::with_stack(|| structural_cmp(self, o)))
     }
 }
 

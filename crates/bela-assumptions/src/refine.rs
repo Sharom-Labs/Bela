@@ -7,7 +7,7 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::BTreeSet;
 use std::sync::OnceLock;
 
@@ -29,6 +29,9 @@ static REFINE_HOOK: OnceLock<Box<RefineHook>> = OnceLock::new();
 
 thread_local! {
     static COMPLEX_EXPANSIONS: RefCell<Vec<(usize, usize, bool)>> = const { RefCell::new(Vec::new()) };
+    /// How often [`ComplexExpansion::enter`] stopped a refinement. The result
+    /// then depends on what it is part of.
+    static STOPPED: Cell<u64> = const { Cell::new(0) };
 }
 
 /// An expansion currently being refined by one immutable Asker. Node identity
@@ -42,6 +45,7 @@ impl ComplexExpansion {
         let key = (std::ptr::from_ref(asker) as usize, expression.id(), real);
         COMPLEX_EXPANSIONS.with_borrow_mut(|active| {
             if active.contains(&key) {
+                STOPPED.set(STOPPED.get() + 1);
                 return None;
             }
             active.push(key);
@@ -104,7 +108,15 @@ impl Asker<'_> {
     /// recurses until `RecursionError`; a SymPy level is two or more
     /// Python frames.
     pub fn refine(&self, e: &Expr) -> Result<Expr> {
-        crate::recursion::nested_n(2, || self.refine_level(e))?
+        if let Some(done) = self.refined.borrow_mut().get(e) {
+            return Ok(done);
+        }
+        let (dummies, stopped) = (crate::expr::dummy_count(), STOPPED.get());
+        let new = crate::recursion::nested_n(2, || self.refine_level(e))??;
+        if STOPPED.get() == stopped {
+            self.refined.borrow_mut().keep_pure(e, &new, dummies);
+        }
+        Ok(new)
     }
 
     fn refine_level(&self, e: &Expr) -> Result<Expr> {
@@ -529,6 +541,7 @@ impl RefineContext for crate::Context {
             ctx: self,
             assumptions: assumptions.clone(),
             global,
+            refined: Default::default(),
         };
         let matrix_kind = match kind {
             Refinement::MatMul => Some(bela_matrices::expressions::MatClass::MatMul),
@@ -604,6 +617,7 @@ impl RefineContext for crate::Context {
             ctx: self,
             assumptions: assumptions.clone(),
             global,
+            refined: Default::default(),
         };
         a.refine(e)
     }

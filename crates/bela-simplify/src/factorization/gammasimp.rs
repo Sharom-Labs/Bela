@@ -17,6 +17,7 @@ use crate::expr::{Compound, Expr, Func, Node, Special};
 use crate::hash::{ExprMap, ExprSet};
 use crate::number::{Integer, Number};
 use crate::order::{ordered, sort_key, sympy_args};
+use crate::per_node::PerNode;
 use crate::rewrite::Target;
 use crate::traverse::post_order;
 
@@ -176,6 +177,21 @@ pub(crate) trait GammasimpContextInternal {
     fn gamma_rat(&self, x: &Expr) -> Result<Expr>;
     /// `rule_gamma(expr, level)`.
     fn rule_gamma(&self, expr: &Expr, level: u8, as_comb: bool) -> Result<Expr>;
+    /// [`Self::rule_gamma`] with the subexpressions done so far.
+    fn rule_gamma_in(
+        &self,
+        expr: &Expr,
+        level: u8,
+        as_comb: bool,
+        known: &mut PerNode<Expr>,
+    ) -> Result<Expr>;
+    fn rule_gamma_node(
+        &self,
+        expr: &Expr,
+        level: u8,
+        as_comb: bool,
+        known: &mut PerNode<Expr>,
+    ) -> Result<Expr>;
     /// The level-4 work of `rule_gamma`: collect the gammas and the other
     /// factors, apply the reflection, duplication and multiplication
     /// theorems, absorb factors into the gammas and rebuild.
@@ -412,7 +428,35 @@ impl GammasimpContextInternal for crate::Context {
             x.clone()
         })
     }
-    fn rule_gamma(&self, expr: &Expr, mut level: u8, as_comb: bool) -> Result<Expr> {
+    fn rule_gamma(&self, expr: &Expr, level: u8, as_comb: bool) -> Result<Expr> {
+        self.rule_gamma_in(expr, level, as_comb, &mut PerNode::default())
+    }
+    fn rule_gamma_in(
+        &self,
+        expr: &Expr,
+        level: u8,
+        as_comb: bool,
+        known: &mut PerNode<Expr>,
+    ) -> Result<Expr> {
+        // Below the top all calls are of level 1.
+        if level != 1 || expr.args().is_empty() {
+            return self.rule_gamma_node(expr, level, as_comb, known);
+        }
+        if let Some(done) = known.get(expr) {
+            return Ok(done);
+        }
+        let dummies = crate::expr::dummy_count();
+        let result = self.rule_gamma_node(expr, level, as_comb, known)?;
+        known.keep_pure(expr, &result, dummies);
+        Ok(result)
+    }
+    fn rule_gamma_node(
+        &self,
+        expr: &Expr,
+        mut level: u8,
+        as_comb: bool,
+        known: &mut PerNode<Expr>,
+    ) -> Result<Expr> {
         if expr.args().is_empty() {
             return Ok(expr.clone());
         }
@@ -421,7 +465,7 @@ impl GammasimpContextInternal for crate::Context {
             let args = sympy_args(&expr);
             let mut new = Vec::with_capacity(args.len());
             for a in &args {
-                new.push(self.rule_gamma(a, 1, as_comb)?);
+                new.push(self.rule_gamma_in(a, 1, as_comb, known)?);
             }
             expr = self.rebuild(expr.node(), new)?;
             level = 1;

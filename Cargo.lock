@@ -34,7 +34,7 @@ checksum = "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53"
 
 [[package]]
 name = "bela"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-core",
  "bela-engine",
@@ -54,7 +54,7 @@ dependencies = [
 
 [[package]]
 name = "bela-algebras"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-assumptions",
  "bela-codegen",
@@ -72,7 +72,7 @@ dependencies = [
 
 [[package]]
 name = "bela-api"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-assumptions",
  "bela-concrete",
@@ -104,7 +104,7 @@ dependencies = [
 
 [[package]]
 name = "bela-assumptions"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-codegen",
  "bela-core",
@@ -122,7 +122,7 @@ dependencies = [
 
 [[package]]
 name = "bela-assumptions-checked"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-assumptions",
  "bela-codegen",
@@ -144,7 +144,7 @@ dependencies = [
 
 [[package]]
 name = "bela-assumptions-typed"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-ball",
  "bela-core",
@@ -162,7 +162,7 @@ dependencies = [
 
 [[package]]
 name = "bela-ball"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-mp",
  "num-rational",
@@ -171,7 +171,7 @@ dependencies = [
 
 [[package]]
 name = "bela-ball-eval"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-ball",
  "bela-core",
@@ -182,7 +182,7 @@ dependencies = [
 
 [[package]]
 name = "bela-categories"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-core",
  "bela-sets",
@@ -190,7 +190,7 @@ dependencies = [
 
 [[package]]
 name = "bela-code-printing"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-assumptions",
  "bela-codegen",
@@ -215,7 +215,7 @@ dependencies = [
 
 [[package]]
 name = "bela-codegen"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-core",
  "bela-logic",
@@ -232,7 +232,7 @@ dependencies = [
 
 [[package]]
 name = "bela-combinatorics"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-ntheory-kernel",
  "getrandom 0.3.4",
@@ -243,7 +243,7 @@ dependencies = [
 
 [[package]]
 name = "bela-concrete"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-assumptions",
  "bela-core",
@@ -268,7 +268,7 @@ dependencies = [
 
 [[package]]
 name = "bela-core"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-evalf",
  "bela-mp",
@@ -288,7 +288,7 @@ dependencies = [
 
 [[package]]
 name = "bela-diffgeom"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-core",
  "bela-engine",
@@ -300,11 +300,11 @@ dependencies = [
 
 [[package]]
 name = "bela-docs"
-version = "0.1.3"
+version = "0.1.4"
 
 [[package]]
 name = "bela-engine"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-api",
  "bela-assumptions",
@@ -342,7 +342,7 @@ dependencies = [
 
 [[package]]
 name = "bela-eval"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-ball-eval",
  "bela-core",
@@ -356,7 +356,7 @@ dependencies = [
 
 [[package]]
 name = "bela-evalf"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-core",
  "bela-mp",
@@ -370,11 +370,11 @@ dependencies = [
 
 [[package]]
 name = "bela-evidence"
-version = "0.1.3"
+version = "0.1.4"
 
 [[package]]
 name = "bela-fullsimplify"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-assumptions-checked",
  "bela-ball",
@@ -389,7 +389,7 @@ dependencies = [
 
 [[package]]
 name = "bela-geometry"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-assumptions",
  "bela-concrete",
@@ -412,7 +412,7 @@ dependencies = [
 
 [[package]]
 name = "bela-holonomic"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-api",
  "bela-core",
@@ -425,7 +425,7 @@ dependencies = [
 
 [[package]]
 name = "bela-integrals"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-assumptions",
  "bela-assumptions-checked",
@@ -463,7 +463,7 @@ dependencies = [
 
 [[package]]
 name = "bela-language"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-assumptions",
  "bela-core",
@@ -484,7 +484,7 @@ dependencies = [
 
 [[package]]
 name = "bela-liealgebras"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "num-bigint",
  "num-integer",
@@ -494,7 +494,7 @@ dependencies = [
 
 [[package]]
 name = "bela-logic"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-core",
  "bela-matrices",
@@ -510,7 +510,7 @@ dependencies = [
 
 [[package]]
 name = "bela-matrices"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-combinatorics",
  "bela-core",
@@ -523,7 +523,7 @@ dependencies = [
 
 [[package]]
 name = "bela-matrix"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-core",
  "bela-mp",
@@ -541,7 +541,7 @@ dependencies = [
 
 [[package]]
 name = "bela-mp"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-par",
  "num-bigint",
@@ -551,11 +551,11 @@ dependencies = [
 
 [[package]]
 name = "bela-multipledispatch"
-version = "0.1.3"
+version = "0.1.4"
 
 [[package]]
 name = "bela-native"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-algebras",
  "bela-codegen",
@@ -618,7 +618,7 @@ dependencies = [
 
 [[package]]
 name = "bela-native-algebras"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-algebras",
  "bela-assumptions",
@@ -629,7 +629,7 @@ dependencies = [
 
 [[package]]
 name = "bela-native-assumptions"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-assumptions",
  "bela-assumptions-checked",
@@ -649,7 +649,7 @@ dependencies = [
 
 [[package]]
 name = "bela-native-base"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-core",
  "bela-native-build",
@@ -661,11 +661,11 @@ dependencies = [
 
 [[package]]
 name = "bela-native-build"
-version = "0.1.3"
+version = "0.1.4"
 
 [[package]]
 name = "bela-native-calculus"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-assumptions",
  "bela-ball",
@@ -697,7 +697,7 @@ dependencies = [
 
 [[package]]
 name = "bela-native-codegen"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-ball-eval",
  "bela-categories",
@@ -724,7 +724,7 @@ dependencies = [
 
 [[package]]
 name = "bela-native-concrete"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-concrete",
  "bela-core",
@@ -743,7 +743,7 @@ dependencies = [
 
 [[package]]
 name = "bela-native-concrete-support"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-core",
  "bela-native-integrals-support",
@@ -755,7 +755,7 @@ dependencies = [
 
 [[package]]
 name = "bela-native-core-ops"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-assumptions",
  "bela-assumptions-checked",
@@ -787,7 +787,7 @@ dependencies = [
 
 [[package]]
 name = "bela-native-diffgeom"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-combinatorics",
  "bela-core",
@@ -803,7 +803,7 @@ dependencies = [
 
 [[package]]
 name = "bela-native-discrete"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-combinatorics",
  "bela-core",
@@ -825,7 +825,7 @@ dependencies = [
 
 [[package]]
 name = "bela-native-finite-field"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-core",
  "bela-native-build",
@@ -839,7 +839,7 @@ dependencies = [
 
 [[package]]
 name = "bela-native-geometry"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-core",
  "bela-geometry",
@@ -853,7 +853,7 @@ dependencies = [
 
 [[package]]
 name = "bela-native-holonomic"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-core",
  "bela-holonomic",
@@ -867,7 +867,7 @@ dependencies = [
 
 [[package]]
 name = "bela-native-integrals"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-core",
  "bela-integrals",
@@ -883,7 +883,7 @@ dependencies = [
 
 [[package]]
 name = "bela-native-integrals-support"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-core",
  "bela-integrals",
@@ -895,7 +895,7 @@ dependencies = [
 
 [[package]]
 name = "bela-native-logic"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-assumptions",
  "bela-core",
@@ -908,9 +908,10 @@ dependencies = [
 
 [[package]]
 name = "bela-native-matrices"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-assumptions",
+ "bela-codegen",
  "bela-combinatorics",
  "bela-core",
  "bela-matrices",
@@ -931,7 +932,7 @@ dependencies = [
 
 [[package]]
 name = "bela-native-matrix-support"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-core",
  "bela-matrices",
@@ -944,7 +945,7 @@ dependencies = [
 
 [[package]]
 name = "bela-native-misc"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-core",
  "bela-liealgebras",
@@ -962,6 +963,7 @@ dependencies = [
  "bela-parsing",
  "bela-physics",
  "bela-polys",
+ "bela-serialization",
  "bela-series",
  "num-bigint",
  "num-integer",
@@ -971,7 +973,7 @@ dependencies = [
 
 [[package]]
 name = "bela-native-ntheory"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-core",
  "bela-native-base",
@@ -990,7 +992,7 @@ dependencies = [
 
 [[package]]
 name = "bela-native-ntheory-support"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-core",
  "bela-native-base",
@@ -1001,7 +1003,7 @@ dependencies = [
 
 [[package]]
 name = "bela-native-physics"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-core",
  "bela-logic",
@@ -1034,7 +1036,7 @@ dependencies = [
 
 [[package]]
 name = "bela-native-plotting"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-core",
  "bela-native-base",
@@ -1045,7 +1047,7 @@ dependencies = [
 
 [[package]]
 name = "bela-native-poly-values"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-core",
  "bela-native-base",
@@ -1057,7 +1059,7 @@ dependencies = [
 
 [[package]]
 name = "bela-native-polys"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-assumptions-checked",
  "bela-core",
@@ -1086,7 +1088,7 @@ dependencies = [
 
 [[package]]
 name = "bela-native-polys-factor"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-core",
  "bela-native-build",
@@ -1098,7 +1100,7 @@ dependencies = [
 
 [[package]]
 name = "bela-native-printing"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-assumptions-typed",
  "bela-code-printing",
@@ -1121,7 +1123,7 @@ dependencies = [
 
 [[package]]
 name = "bela-native-report"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-core",
  "bela-native-base",
@@ -1132,7 +1134,7 @@ dependencies = [
 
 [[package]]
 name = "bela-native-simplify"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-codegen",
  "bela-core",
@@ -1157,7 +1159,7 @@ dependencies = [
 
 [[package]]
 name = "bela-native-solvers"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-ball",
  "bela-ball-eval",
@@ -1181,7 +1183,7 @@ dependencies = [
 
 [[package]]
 name = "bela-native-special"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-core",
  "bela-integrals",
@@ -1202,7 +1204,7 @@ dependencies = [
 
 [[package]]
 name = "bela-native-stats"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-core",
  "bela-integrals",
@@ -1221,7 +1223,7 @@ dependencies = [
 
 [[package]]
 name = "bela-native-tensor"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-core",
  "bela-matrices",
@@ -1236,7 +1238,7 @@ dependencies = [
 
 [[package]]
 name = "bela-native-tensor-support"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-core",
  "bela-native-base",
@@ -1245,7 +1247,7 @@ dependencies = [
 
 [[package]]
 name = "bela-native-utilities"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-combinatorics",
  "bela-core",
@@ -1259,7 +1261,7 @@ dependencies = [
 
 [[package]]
 name = "bela-native-vector"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-core",
  "bela-geometry",
@@ -1275,7 +1277,7 @@ dependencies = [
 
 [[package]]
 name = "bela-ntheory"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-ntheory-kernel",
  "num-bigint",
@@ -1284,7 +1286,7 @@ dependencies = [
 
 [[package]]
 name = "bela-ntheory-kernel"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-mp",
  "bela-par",
@@ -1298,7 +1300,7 @@ dependencies = [
 
 [[package]]
 name = "bela-ode"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-assumptions",
  "bela-concrete",
@@ -1325,7 +1327,7 @@ dependencies = [
 
 [[package]]
 name = "bela-ode-numeric"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-core",
  "bela-eval",
@@ -1335,7 +1337,7 @@ dependencies = [
 
 [[package]]
 name = "bela-operation-schema"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-evidence",
  "serde_json",
@@ -1343,14 +1345,14 @@ dependencies = [
 
 [[package]]
 name = "bela-par"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "rayon",
 ]
 
 [[package]]
 name = "bela-parsing"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-core",
  "bela-matrices",
@@ -1361,7 +1363,7 @@ dependencies = [
 
 [[package]]
 name = "bela-patterns"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-core",
  "bela-result-checkers",
@@ -1370,7 +1372,7 @@ dependencies = [
 
 [[package]]
 name = "bela-physics"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-assumptions",
  "bela-ball",
@@ -1403,7 +1405,7 @@ dependencies = [
 
 [[package]]
 name = "bela-plotting"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-core",
  "proptest",
@@ -1411,7 +1413,7 @@ dependencies = [
 
 [[package]]
 name = "bela-polys"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-combinatorics",
  "bela-mp",
@@ -1428,7 +1430,7 @@ dependencies = [
 
 [[package]]
 name = "bela-polys-factor"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-ntheory-kernel",
  "bela-par",
@@ -1443,7 +1445,7 @@ dependencies = [
 
 [[package]]
 name = "bela-polys-roots"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-par",
  "bela-polys",
@@ -1456,7 +1458,7 @@ dependencies = [
 
 [[package]]
 name = "bela-polys-support"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "num-bigint",
  "num-integer",
@@ -1465,7 +1467,7 @@ dependencies = [
 
 [[package]]
 name = "bela-polytools"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-core",
  "bela-evalf",
@@ -1485,7 +1487,7 @@ dependencies = [
 
 [[package]]
 name = "bela-primitive-check"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-core",
  "num-rational",
@@ -1493,7 +1495,7 @@ dependencies = [
 
 [[package]]
 name = "bela-printing"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-codegen",
  "bela-core",
@@ -1516,7 +1518,7 @@ dependencies = [
 
 [[package]]
 name = "bela-py"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-assumptions",
  "bela-assumptions-checked",
@@ -1554,6 +1556,7 @@ dependencies = [
  "bela-printing",
  "bela-py-plotting",
  "bela-resultants",
+ "bela-serialization",
  "bela-series",
  "bela-sets",
  "bela-simplify",
@@ -1575,7 +1578,7 @@ dependencies = [
 
 [[package]]
 name = "bela-py-plotting"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-docs",
  "bela-plotting",
@@ -1584,7 +1587,7 @@ dependencies = [
 
 [[package]]
 name = "bela-result-checkers"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-ball",
  "bela-ball-eval",
@@ -1596,7 +1599,7 @@ dependencies = [
 
 [[package]]
 name = "bela-result-traces"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-ball-eval",
  "bela-core",
@@ -1607,7 +1610,7 @@ dependencies = [
 
 [[package]]
 name = "bela-resultants"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-core",
  "bela-matrix",
@@ -1620,7 +1623,7 @@ dependencies = [
 
 [[package]]
 name = "bela-rubi"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-ball",
  "bela-ball-eval",
@@ -1638,8 +1641,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "bela-serialization"
+version = "0.1.4"
+dependencies = [
+ "bela-core",
+ "bela-matrices",
+ "bela-mp",
+ "bela-polys",
+ "bela-polytools",
+ "num-bigint",
+ "num-integer",
+ "num-rational",
+ "num-traits",
+ "sha2",
+]
+
+[[package]]
 name = "bela-series"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-assumptions",
  "bela-ball",
@@ -1667,7 +1686,7 @@ dependencies = [
 
 [[package]]
 name = "bela-sets"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-core",
  "bela-evalf",
@@ -1680,7 +1699,7 @@ dependencies = [
 
 [[package]]
 name = "bela-simplify"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-ball-eval",
  "bela-codegen",
@@ -1709,7 +1728,7 @@ dependencies = [
 
 [[package]]
 name = "bela-solvers"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-assumptions",
  "bela-concrete",
@@ -1740,7 +1759,7 @@ dependencies = [
 
 [[package]]
 name = "bela-special"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-core",
  "bela-mp",
@@ -1753,7 +1772,7 @@ dependencies = [
 
 [[package]]
 name = "bela-stats"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-codegen",
  "bela-core",
@@ -1769,7 +1788,7 @@ dependencies = [
 
 [[package]]
 name = "bela-tensor"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-assumptions",
  "bela-combinatorics",
@@ -1795,11 +1814,11 @@ dependencies = [
 
 [[package]]
 name = "bela-unify"
-version = "0.1.3"
+version = "0.1.4"
 
 [[package]]
 name = "bela-vector"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-core",
  "bela-logic",
@@ -1817,7 +1836,7 @@ dependencies = [
 
 [[package]]
 name = "bela-vector-core"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-core",
  "bela-matrix",
@@ -1827,7 +1846,7 @@ dependencies = [
 
 [[package]]
 name = "bela-workloads"
-version = "0.1.3"
+version = "0.1.4"
 dependencies = [
  "bela-codegen",
  "bela-core",

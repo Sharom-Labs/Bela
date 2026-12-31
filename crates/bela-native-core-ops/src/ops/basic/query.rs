@@ -48,7 +48,12 @@ pub static FIND: Op = Op::method(
     ],
     Ty::Any,
     find,
-);
+)
+.source_documentation(Some(
+    "Find all subexpressions matching a query.\n\n\
+     A callable query is asked once for each distinct subexpression, however \
+     often it occurs.",
+));
 
 pub static COUNT: Op = Op::method(
     "Basic.count",
@@ -57,7 +62,12 @@ pub static COUNT: Op = Op::method(
     &[SELF, pos("query", Ty::Any)],
     Ty::Int,
     count,
-);
+)
+.source_documentation(Some(
+    "Count the number of matching subexpressions.\n\n\
+     Every occurrence counts. A callable query is asked once for each \
+     distinct subexpression, however often it occurs.",
+));
 
 pub static MATCH: Op = Op::method(
     "Basic.match",
@@ -131,6 +141,22 @@ fn occurrences(root: Expr) -> (Vec<Expr>, Vec<Tally>) {
         }
     }
     (nodes, counts)
+}
+
+/// Every occurrence in a small tree, in pre-order.
+fn few_occurrences(root: &Expr) -> Option<Vec<Expr>> {
+    let mut out: Vec<Expr> = vec![];
+    let mut stack = vec![root.clone()];
+    while let Some(n) = stack.pop() {
+        if out.len() == 64 {
+            return None;
+        }
+        if !n.args().is_empty() {
+            stack.extend(sympy_args(&n).into_iter().rev());
+        }
+        out.push(n);
+    }
+    Some(out)
 }
 
 fn set_of(nodes: impl IntoIterator<Item = Expr>) -> Value {
@@ -296,6 +322,13 @@ fn find(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
 fn count(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
     let root = a.basic(ctx, 0)?;
     let query = Query::new(ctx, &a.value(1))?;
+    // A caller's predicate is asked once for each distinct node.
+    if !matches!(query, Query::Call(_))
+        && let Some(nodes) = few_occurrences(&root)
+    {
+        let hits = query.test(ctx, &nodes)?;
+        return Ok(Value::int(hits.into_iter().filter(|hit| *hit).count() as i64));
+    }
     let (nodes, counts) = occurrences(root);
     let hits = query.test(ctx, &nodes)?;
     let mut total = Tally::ZERO;

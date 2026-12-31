@@ -20,6 +20,7 @@ pub mod postprocess;
 mod tree;
 
 use bela_core::{Expr, Node, Result};
+use std::cell::RefCell;
 
 pub use opt::{Opt, Uneval, UnevalFunc, Val, opt_cse};
 pub use tree::tree_cse;
@@ -72,6 +73,35 @@ pub fn cse(roots: &[Expr], prefix: &str) -> Result<Cse> {
         Ok(Some(s))
     };
     cse_with(roots, &CseOptions::default(), &mut symbols)
+}
+
+thread_local! {
+    /// The root and the result of the last [`remember`].
+    static LAST: RefCell<Option<(Expr, Cse)>> = const { RefCell::new(None) };
+}
+
+/// Keep `cse(&[root], "x")` until the next call, for a caller who is about to
+/// ask for it.
+pub fn remember(root: Expr, result: Cse) {
+    if !root.needs_host() {
+        LAST.set(Some((root, result)));
+    }
+}
+
+/// The kept `cse(roots, "x")`.
+pub fn remembered(roots: &[Expr]) -> Option<Cse> {
+    let [root] = roots else {
+        return None;
+    };
+    LAST.with_borrow(|last| {
+        let (known, result) = last.as_ref()?;
+        (known.context().ptr_eq(&root.context()) && known == root).then(|| result.clone())
+    })
+}
+
+/// Drop the kept result.
+pub fn forget() {
+    drop(LAST.take());
 }
 
 /// SymPy's `opt_cse` and `tree_cse` on `roots`, the new symbols drawn from

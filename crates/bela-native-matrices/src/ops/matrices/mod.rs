@@ -54,6 +54,7 @@ pub mod expressions;
 pub mod functions;
 #[path = "algorithms/graph5.rs"]
 pub mod graph5;
+pub(crate) mod minimize;
 #[path = "protocols/index_keys.rs"]
 pub mod index_keys;
 #[path = "algorithms/inverse.rs"]

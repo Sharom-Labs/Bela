@@ -524,7 +524,6 @@ class FiniteSet(Set):
         result = _r._set_new("FiniteSet", args, evaluate=evaluate)
         if cls is not FiniteSet and type(result) is FiniteSet:
             result = Basic.__new__(cls, *result.args)
-            result._args_set = set(result.args)
         return result
 
     @property
@@ -583,6 +582,23 @@ class FiniteSet(Set):
         from sympy_bela._sympy_bela.simplify import simplify
 
         return FiniteSet(*[simplify(e, **kwargs) for e in self])
+
+
+def _args_set_on_demand(slot):
+    """``slot``, filled when it is first read: making the set of a deep
+    object at once would hash everything in it."""
+
+    def get(self):
+        try:
+            return slot.__get__(self)
+        except AttributeError:
+            slot.__set__(self, set(self.args))
+            return slot.__get__(self)
+
+    return property(get, slot.__set__, slot.__delete__)
+
+
+FiniteSet._args_set = _args_set_on_demand(FiniteSet._args_set)
 
 
 # -- set operations --------------------------------------------------------------

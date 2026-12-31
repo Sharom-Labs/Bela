@@ -18,6 +18,11 @@ class Dict(Basic):
     """``Dict({k: v, ...})`` or ``Dict((k, v), ...)``: an immutable
     dictionary of expressions."""
 
+    # What is known of it follows from its arguments. So the answers about an
+    # expression with a sparse matrix are kept, rather than asked for again
+    # at every level above it.
+    __bela_pure__ = True
+
     @property
     def elements(self):
         return frozenset(self.args)

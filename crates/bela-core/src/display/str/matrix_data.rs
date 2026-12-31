@@ -37,6 +37,11 @@ impl StrPrinter<'_> {
             }
             cells.push(row);
         }
+        if rows > 1
+            && let Some(texts) = self.long_texts.as_mut()
+        {
+            texts.measured = true;
+        }
         let lines: Vec<String> = cells
             .into_iter()
             .map(|row| {

@@ -15,6 +15,47 @@ that you already have is affected.
 - The antiderivative of `(cosh(x) - sinh(x))/(cosh(x) + sinh(x))` always
   uses the exponential form, regardless of earlier integration calls.
 
+## 0.1.4 (2026-12-30)
+
+### Wrong answers corrected
+
+- **`simplify`** could give a wrong result for a power of `1/sin` or `1/cos`
+  whose argument has a power of the same function: `sin(sin(x)**4)**(-4)`
+  could become `sin(sin(x)**(-4))**(-4)`. The same goes for `TR15` and `TR16` of
+  `sympy.simplify.fu`. Affected versions: 0.1.0 to 0.1.3.
+
+### New
+
+- **`to_bytes` and `from_bytes`** turn expressions, matrices, polynomials, and
+  Python containers of them into bytes and back. Every later version of bela can
+  read them, and reading never runs code from them. See [Saving
+  expressions](https://github.com/Sharom-Labs/Bela/blob/main/docs/user/saving.md).
+- **`jacobian` and `hessian`** take `bela={"minimize": "operations"}`: of two
+  equal forms, they return the one that needs fewer operations after `cse`.
+
+### Other corrections
+
+- **`nargs`** of `legendre_symbol`, `jacobi_symbol`, `kronecker_symbol`,
+  `divisor_sigma`, and `udivisor_sigma` said one argument. The first three take
+  two, the others one or two.
+
+### Faster
+
+- **Expressions with many shared parts:** `default_sort_key`, `ordered`,
+  `doit`, `refine`, `Poly`, `linsolve`, and `nsimplify` do the work for each
+  distinct part once. Before, they did not finish on expressions that repeat a
+  part in every one of 30 or more levels.
+- **`limit`, `series`, `trigsimp`, `simplify`, and `solve`** repeat much less
+  work in such expressions. In our example, 0.1.3 needed more than 5 seconds
+  from 4 to 6 levels on. Now `series` takes 4 seconds for 10 levels, `limit`
+  5 seconds for 12, and `trigsimp` 4 seconds for 20.
+- `count_ops`, `count`, and `ordered` are faster on ordinary expressions, too.
+
+### Changed
+
+- The messages of errors in limits and series cut off an expression that is
+  longer than 10,000 characters.
+
 ## 0.1.3 (2026-12-30)
 
 ### Wrong answers corrected

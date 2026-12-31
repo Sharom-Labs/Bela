@@ -110,10 +110,9 @@ fn applied_undefs(e: &Expr) -> Vec<Expr> {
 
 /// `_has_piecewise(e)` in `solve`: a `Piecewise` with a symbol.
 fn has_piecewise_with(e: &Expr, symbols: &[Expr]) -> bool {
-    if is_func(e, Func::Piecewise) {
-        return symbols.iter().any(|s| has(e, s));
-    }
-    e.args().iter().any(|a| has_piecewise_with(a, symbols))
+    crate::traverse::has_where(e, |n| {
+        is_func(n, Func::Piecewise) && symbols.iter().any(|s| has(n, s))
+    })
 }
 
 /// `Context` methods of this module (an extension trait: inherent

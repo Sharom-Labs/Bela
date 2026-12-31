@@ -15,6 +15,7 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 
+mod auxiliary;
 pub mod branch_cuts;
 mod cache;
 pub mod elementary;
@@ -27,6 +28,7 @@ pub mod local_minmax;
 pub mod lseries;
 pub mod nseries;
 pub mod order;
+mod order_at_zero;
 pub mod perturbation;
 
 mod positive_monomials;

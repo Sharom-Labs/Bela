@@ -779,6 +779,12 @@ impl AsymptoticOrderContextInternal for crate::Context {
                     return Ok(Some(rv));
                 }
             }
+            if point.is_zero()
+                && let [x] = &common[..]
+                && let Some(contained) = super::order_at_zero::contains(self, &oe, &ee, x)
+            {
+                return Ok(Some(contained));
+            }
             let mut r: Option<Option<bool>> = None;
             let ratio = self.powsimp_e(&self.py_div(&oe, &ee)?);
             for s in &common {

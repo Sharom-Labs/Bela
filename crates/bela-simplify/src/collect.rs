@@ -13,6 +13,7 @@ use crate::expr::{Compound, Expr, Func, Node, Special};
 use crate::hash::ExprMap;
 use crate::number::Number;
 use crate::order::{ordered, sympy_args};
+use crate::per_node::PerNode;
 
 /// `parse_term`'s result: `(sexpr, rat_expo, sym_expo, deriv)`.
 #[derive(Clone)]
@@ -54,6 +55,8 @@ pub trait CollectContext {
     /// `rcollect(expr, *vars)`: `collect` applied recursively, to every
     /// sum of the expression tree.
     fn rcollect_vars(&self, expr: &Expr, vars: &[Expr]) -> Result<Expr>;
+    /// [`Self::rcollect_vars`] with the subexpressions done so far.
+    fn rcollect_in(&self, expr: &Expr, vars: &[Expr], known: &mut PerNode<Expr>) -> Result<Expr>;
     /// `collect(expr, syms, evaluate=evaluate, exact=exact)`: the collected
     /// expression, or with `evaluate = false` the `(key, value)` pairs in
     /// SymPy's dict order.
@@ -79,7 +82,15 @@ impl CollectContext for crate::Context {
         self.collect_run(expr, syms, evaluate, exact)
     }
     fn rcollect_vars(&self, expr: &Expr, vars: &[Expr]) -> Result<Expr> {
+        self.rcollect_in(expr, vars, &mut PerNode::default())
+    }
+    fn rcollect_in(&self, expr: &Expr, vars: &[Expr], known: &mut PerNode<Expr>) -> Result<Expr> {
         let args = sympy_args(expr);
+        if !args.is_empty()
+            && let Some(done) = known.get(expr)
+        {
+            return Ok(done);
+        }
         let has = crate::traverse::post_order(std::slice::from_ref(expr))
             .iter()
             .any(|n| vars.contains(n));
@@ -88,14 +99,17 @@ impl CollectContext for crate::Context {
         }
         let new = args
             .iter()
-            .map(|a| self.rcollect_vars(a, vars))
+            .map(|a| self.rcollect_in(a, vars, known))
             .collect::<Result<Vec<_>>>()?;
-        let e = self.rebuild(expr.node(), new)?;
+        let mut e = self.rebuild(expr.node(), new)?;
         if matches!(e.node(), Node::Add(_)) {
-            return match self.collect_run(&e, vars, true, Some(false))? {
-                Ok(x) => Ok(x),
+            e = match self.collect_run(&e, vars, true, Some(false))? {
+                Ok(x) => x,
                 Err(_) => unreachable!("evaluated"),
             };
+        }
+        if !expr.has_impure_opaque() {
+            known.keep(expr, &e);
         }
         Ok(e)
     }

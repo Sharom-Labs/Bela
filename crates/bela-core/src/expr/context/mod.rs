@@ -209,6 +209,7 @@ mod keyed;
 mod lifetime;
 pub(super) mod name_registry;
 mod node_state;
+mod stored;
 #[cfg(test)]
 mod tests;
 

@@ -5,6 +5,9 @@
 
 use crate::Result;
 use crate::expr::{Compound, Context, Expr, Node};
+use crate::hash::MixBuildHasher;
+use crate::per_node::FREE_VISITS;
+use std::collections::{HashMap, HashSet};
 
 thread_local! {
     /// `Basic.has_free(*patterns)` (SymPy's method is `cacheit`).
@@ -19,69 +22,117 @@ pub(crate) fn clear_memo() {
     super::memo::clear(&COEFF_ADD);
 }
 
-/// Whether `x` occurs in `e` outside `masked` (the bound variables, as
-/// `as_dummy` would rename them).
-fn occurs(e: &Expr, x: &Expr, masked: &[Expr]) -> bool {
-    crate::recursion::light_or(|| false, || occurs_in(e, x, masked))
+/// The search for a free occurrence of `x`: whether it occurs outside the
+/// bound variables, as `as_dummy` would rename them.
+struct Occurs<'a> {
+    x: &'a Expr,
+    /// The nodes searched, up to [`FREE_VISITS`].
+    visits: u32,
+    /// The nodes searched later without success, with the variables bound
+    /// there.
+    absent: HashMap<Vec<Expr>, HashSet<usize, MixBuildHasher>, MixBuildHasher>,
 }
 
-fn occurs_in(e: &Expr, x: &Expr, masked: &[Expr]) -> bool {
-    if masked.contains(e) {
-        return false;
+/// Whether `x` occurs in `e` outside its bound variables.
+fn occurs(e: &Expr, x: &Expr) -> bool {
+    let absent = HashMap::default();
+    let visits = 0;
+    Occurs { x, visits, absent }.search(e, &[])
+}
+
+impl Occurs<'_> {
+    /// Whether `x` occurs in `e` outside `masked`. A node that was searched
+    /// under the same variables before isn't searched again.
+    fn search(&mut self, e: &Expr, masked: &[Expr]) -> bool {
+        if !masked.is_empty() && masked.contains(e) {
+            return false;
+        }
+        if e == self.x {
+            return true;
+        }
+        if e.args().is_empty() {
+            return false;
+        }
+        if self.visits < FREE_VISITS {
+            self.visits += 1;
+        } else if let Some(nodes) = self.absent.get(masked)
+            && nodes.contains(&e.id())
+        {
+            return false;
+        }
+        let found = crate::recursion::light_or(|| false, || self.search_inside(e, masked));
+        if !found && self.visits == FREE_VISITS {
+            // The nodes are parts of the searched expression, which keeps
+            // their addresses in use.
+            match self.absent.get_mut(masked) {
+                Some(nodes) => {
+                    nodes.insert(e.id());
+                }
+                None => {
+                    let nodes = std::iter::once(e.id()).collect();
+                    self.absent.insert(masked.to_vec(), nodes);
+                }
+            }
+        }
+        found
     }
-    if e == x {
-        return true;
-    }
-    let with = |vars: &mut dyn Iterator<Item = Expr>| -> Vec<Expr> {
-        let mut m = masked.to_vec();
-        m.extend(vars);
-        m
-    };
-    match e.node() {
-        // Sum, Product, Integral: the variables with bounds are bound
-        Node::Compound(k, a) if k.has_limits() => {
-            let limits = &a[1..];
-            let bound = with(&mut limits.iter().filter_map(|l| {
-                let la = l.args();
-                (la.len() != 1).then(|| la[0].clone())
-            }));
-            occurs(&a[0], x, &bound)
-                || limits.iter().any(|l| {
+
+    fn search_inside(&mut self, e: &Expr, masked: &[Expr]) -> bool {
+        let with = |vars: &mut dyn Iterator<Item = Expr>| -> Vec<Expr> {
+            let mut m = masked.to_vec();
+            for v in vars {
+                if !m.contains(&v) {
+                    m.push(v);
+                }
+            }
+            m
+        };
+        match e.node() {
+            // Sum, Product, Integral: the variables with bounds are bound
+            Node::Compound(k, a) if k.has_limits() => {
+                let limits = &a[1..];
+                let bound = with(&mut limits.iter().filter_map(|l| {
                     let la = l.args();
-                    if la.len() == 1 {
-                        occurs(&la[0], x, masked)
-                    } else {
-                        la[1..].iter().any(|b| occurs(b, x, masked))
-                    }
-                })
+                    (la.len() != 1).then(|| la[0].clone())
+                }));
+                self.search(&a[0], &bound)
+                    || limits.iter().any(|l| {
+                        let la = l.args();
+                        if la.len() == 1 {
+                            self.search(&la[0], masked)
+                        } else {
+                            la[1..].iter().any(|b| self.search(b, masked))
+                        }
+                    })
+            }
+            // Lambda(signature, expr)
+            Node::Compound(Compound::Lambda, a) => {
+                let bound = with(
+                    &mut crate::traverse::post_order(std::slice::from_ref(&a[0]))
+                        .into_iter()
+                        .filter(|v| matches!(v.node(), Node::Symbol(_))),
+                );
+                self.search(&a[1], &bound)
+            }
+            // Subs(expr, variables, point)
+            Node::Compound(Compound::Subs, a) => {
+                let bound = with(&mut a[1].args().iter().cloned());
+                self.search(&a[0], &bound) || self.search(&a[2], masked)
+            }
+            // ConditionSet(sym, condition, base_set)
+            Node::Compound(Compound::ConditionSet, a) => {
+                let bound = with(&mut std::iter::once(a[0].clone()));
+                self.search(&a[1], &bound) || self.search(&a[2], masked)
+            }
+            _ => e.args().iter().any(|a| self.search(a, masked)),
         }
-        // Lambda(signature, expr)
-        Node::Compound(Compound::Lambda, a) => {
-            let bound = with(
-                &mut crate::traverse::post_order(std::slice::from_ref(&a[0]))
-                    .into_iter()
-                    .filter(|v| matches!(v.node(), Node::Symbol(_))),
-            );
-            occurs(&a[1], x, &bound)
-        }
-        // Subs(expr, variables, point)
-        Node::Compound(Compound::Subs, a) => {
-            let bound = with(&mut a[1].args().iter().cloned());
-            occurs(&a[0], x, &bound) || occurs(&a[2], x, masked)
-        }
-        // ConditionSet(sym, condition, base_set)
-        Node::Compound(Compound::ConditionSet, a) => {
-            let bound = with(&mut std::iter::once(a[0].clone()));
-            occurs(&a[1], x, &bound) || occurs(&a[2], x, masked)
-        }
-        _ => e.args().iter().any(|a| occurs(a, x, masked)),
     }
 }
 
 impl Context {
     /// `e.has_free(x)` for an expression `x`.
     pub fn has_free_expr(&self, e: &Expr, x: &Expr) -> bool {
-        occurs(e, x, &[])
+        occurs(e, x)
     }
 }
 

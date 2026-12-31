@@ -135,6 +135,8 @@ def _problem(home):
     if isinstance(reference, property) or not callable(reference):
         return None
     actual, expected = _parameters(obj), _parameters(reference)
+    if actual[-1:] == [("bela", inspect.Parameter.KEYWORD_ONLY, "None")]:
+        actual.pop()  # Bela's own options
     if actual != expected:
         return f"signature {actual} != SymPy {expected}"
     return None

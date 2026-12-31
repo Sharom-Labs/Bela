@@ -22,6 +22,7 @@ use num_bigint::BigInt;
 use num_traits::Zero as _;
 
 use crate::Result;
+use crate::display::text::{Text, to_text};
 use crate::display::to_str;
 use crate::error::Error;
 use crate::expr::{Context, Expr, Node, Special};
@@ -82,7 +83,7 @@ pub(crate) fn gens_order(name: &str) -> Option<i64> {
 }
 
 /// A generator's `(rank, name, index)` sort key.
-type GenKey = (i64, String, BigInt);
+type GenKey = (i64, Text, BigInt);
 
 thread_local! {
     /// [`gen_key`] of compound generators: the solvers build polynomials
@@ -118,17 +119,16 @@ fn gen_key(e: &Expr) -> GenKey {
 }
 
 fn gen_key_uncached(e: &Expr) -> GenKey {
-    let s = to_str(e);
     // `$` with re.MULTILINE: the first line break ends the match.
-    let line = s.split('\n').next().unwrap_or("");
-    let digits = line.chars().rev().take_while(char::is_ascii_digit).count();
-    let (name, index) = line.split_at(line.len() - digits);
+    let mut name = to_text(e).first_line();
+    let index = name.split_digits();
     let index = if index.is_empty() {
         BigInt::zero()
     } else {
         index.parse().unwrap()
     };
-    (gens_order(name).unwrap_or(1000), name.to_string(), index)
+    let rank = name.as_plain().and_then(gens_order).unwrap_or(1000);
+    (rank, name, index)
 }
 
 /// Below this many terms a linear scan finds a monomial faster than hashing.

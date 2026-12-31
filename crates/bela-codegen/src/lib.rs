@@ -32,6 +32,7 @@ pub mod prelude;
 
 pub mod cse;
 pub mod emit;
+pub mod fewest_operations;
 mod graph;
 pub mod program;
 

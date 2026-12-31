@@ -8,6 +8,7 @@ import pickle
 import pytest
 import sympy
 import sympy_bela.sympy as sympy_bela
+from sympy_bela.sympy.functions.combinatorial import numbers
 
 CASES = [
     "Subs(Derivative(f(f(x)), x), f, cos)",
@@ -158,3 +159,10 @@ def test_function_class_identity_arity_and_pickle(lib):
     assert UserFunction.nargs == lib.FiniteSet(1, 2)
     assert UserFunction(x).func is UserFunction
     assert type(UserFunction(x)) is UserFunction
+
+
+def test_number_theory_functions_know_how_many_arguments_they_take():
+    for name in ("legendre_symbol", "jacobi_symbol", "kronecker_symbol"):
+        assert getattr(sympy_bela, name).nargs == sympy_bela.FiniteSet(2)
+    for function in (numbers.divisor_sigma, numbers.udivisor_sigma):
+        assert function.nargs == sympy_bela.FiniteSet(1, 2)

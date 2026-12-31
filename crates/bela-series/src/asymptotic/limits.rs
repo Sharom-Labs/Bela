@@ -3,6 +3,7 @@
 use crate::prelude::*;
 
 use crate::assume::Fact;
+use crate::per_node::PerNode;
 use bela_polytools::options::{PolyOpts, domain_from_name};
 use bela_polytools::prelude::OptionsConstructContextInternal as _;
 
@@ -387,42 +388,31 @@ impl AsymptoticLimitsContext for crate::Context {
     fn asymptotic_limit_doit(&self, l: &Expr, deep: bool) -> Result<Expr> {
         bela_core::interrupt::check()?;
         let a = l.args();
-        let oscillating = a[2] == self.oo() && oscillates(&a[0], &a[1]);
-        if oscillating && let Some(r) = self.single_phase_limit(&a[0], &a[1])? {
-            return Ok(r);
-        }
-        let r = match self.limit_doit_(l, deep) {
-            // Gruntz may replace a wave by accumulation bounds, which need
-            // not admit the power series required for its leading term.
-            // That is an undecided real limit, not a series error for the
-            // caller. Leave the distinct complex-limit refusal unchanged.
-            Err(err @ Error::NotImplemented(_)) if oscillating => {
-                let t = self.new_dummy(Some("t"), &[(Fact::Positive, true)]);
-                let on_ray = self.xreplace1(&a[0], &a[1], &t);
-                if facts(&on_ray).extended_real() == Some(true) {
-                    return Ok(l.clone());
-                }
-                return Err(err);
-            }
-            result => result?,
+        let Some(z) = super::auxiliary::representative(&[&a[0], &a[2]], &a[1]) else {
+            return self.limit_doit_checked(l, deep);
         };
-        if is_limit(&r) || r.args().is_empty() && !is_symbol(&r) && !oscillating {
-            return Ok(r);
+        let renamed = self.xreplace1(l, &a[1], &z);
+        let e = renamed.args()[0].clone();
+        let deep_key = deep.then(|| self.one());
+        let key = [
+            Some(e),
+            Some(z.clone()),
+            Some(a[2].clone()),
+            Some(a[3].clone()),
+        ];
+        let key = key.into_iter().chain([deep_key]).collect();
+        let value = super::cache::memo((30, key), || {
+            let value = self.limit_doit_checked(&renamed, deep)?;
+            Ok(super::cache::Val::Expr(value))
+        })?;
+        match value {
+            // Unevaluated in part, with the variable of another depth.
+            super::cache::Val::Expr(value) if z != a[1] && has(&value, &z) => {
+                self.limit_doit_checked(l, deep)
+            }
+            super::cache::Val::Expr(value) => Ok(value),
+            _ => unreachable!("a limit"),
         }
-        // An auxiliary variable of the algorithm is not an answer.
-        let known = self.free_symbols(l);
-        if self.free_symbols(&r).iter().any(|s| !known.contains(s)) {
-            return Ok(l.clone());
-        }
-        if oscillating
-            && !crate::traverse::any_post_order(std::slice::from_ref(&r), |n| {
-                crate::calculus::accumbounds::is_accum(n)
-            })
-            && self.recurring_poles(&a[0], &a[1])?
-        {
-            return Ok(l.clone());
-        }
-        Ok(r)
     }
     fn asymptotic_limit_pow_heuristics(
         &self,
@@ -559,12 +549,25 @@ pub trait AsymptoticLimitsContextInternal {
     /// `Limit(e, z, z0, dir).doit()` (deep).
     fn limit_obj(&self, e: &Expr, z: &Expr, z0: &Expr, dir: Option<&str>) -> Result<Expr>;
     fn limit_doit_(&self, l: &Expr, deep: bool) -> Result<Expr>;
+    /// [`Self::limit_doit_`] without an auxiliary variable in the answer.
+    fn limit_doit_checked(&self, l: &Expr, deep: bool) -> Result<Expr>;
     /// The same, where the rules can give `nan` for an undecided limit.
     fn limit_value(&self, l: &Expr, deep: bool) -> Result<Expr>;
     /// `set_signs` of `Limit.doit`: `Abs`, `sign` and `arg` of an argument
     /// whose limit has a known sign are replaced.
     fn set_signs(&self, e: &Expr, z: &Expr, z0: &Expr, dir: &str) -> Result<Expr>;
-    fn set_signs_guarded(&self, e: &Expr, z: &Expr, z0: &Expr, dir: &str) -> Result<Expr>;
+    fn set_signs_in(
+        &self,
+        e: &Expr,
+        at: (&Expr, &Expr, &str),
+        known: &mut PerNode<Expr>,
+    ) -> Result<Expr>;
+    fn set_signs_guarded(
+        &self,
+        e: &Expr,
+        at: (&Expr, &Expr, &str),
+        known: &mut PerNode<Expr>,
+    ) -> Result<Expr>;
     /// `Abs(u)`, `sign(u)` or `arg(u)` when `u` isn't real for real `z` close
     /// to `z0`: written without it if possible, and otherwise as it is.
     /// `None` when `u` may be real.
@@ -601,6 +604,45 @@ fn oscillates(e: &Expr, z: &Expr) -> bool {
 }
 
 impl AsymptoticLimitsContextInternal for crate::Context {
+    fn limit_doit_checked(&self, l: &Expr, deep: bool) -> Result<Expr> {
+        let a = l.args();
+        let oscillating = a[2] == self.oo() && oscillates(&a[0], &a[1]);
+        if oscillating && let Some(r) = self.single_phase_limit(&a[0], &a[1])? {
+            return Ok(r);
+        }
+        let r = match self.limit_doit_(l, deep) {
+            // Gruntz may replace a wave by accumulation bounds, which need
+            // not admit the power series required for its leading term.
+            // That is an undecided real limit, not a series error for the
+            // caller. Leave the distinct complex-limit refusal unchanged.
+            Err(err @ Error::NotImplemented(_)) if oscillating => {
+                let t = self.new_dummy(Some("t"), &[(Fact::Positive, true)]);
+                let on_ray = self.xreplace1(&a[0], &a[1], &t);
+                if facts(&on_ray).extended_real() == Some(true) {
+                    return Ok(l.clone());
+                }
+                return Err(err);
+            }
+            result => result?,
+        };
+        if is_limit(&r) || r.args().is_empty() && !is_symbol(&r) && !oscillating {
+            return Ok(r);
+        }
+        // An auxiliary variable of the algorithm is not an answer.
+        let known = self.free_symbols(l);
+        if self.free_symbols(&r).iter().any(|s| !known.contains(s)) {
+            return Ok(l.clone());
+        }
+        if oscillating
+            && !crate::traverse::any_post_order(std::slice::from_ref(&r), |n| {
+                crate::calculus::accumbounds::is_accum(n)
+            })
+            && self.recurring_poles(&a[0], &a[1])?
+        {
+            return Ok(l.clone());
+        }
+        Ok(r)
+    }
     fn is_singular_inside(&self, e: &Expr, z: &Expr, z0: &Expr) -> Result<bool> {
         use Func::*;
         for node in post_order(std::slice::from_ref(e)) {
@@ -1344,7 +1386,8 @@ impl AsymptoticLimitsContextInternal for crate::Context {
         }
         if dir == "-" && finite(&z0) == Some(true) && self.is_singular_inside(&e, &z, &z0)? {
             // The leading terms there don't depend on the side: reflect it.
-            let t = self.new_dummy(None, &[(crate::assume::Fact::Positive, true)]);
+            let positive = [(crate::assume::Fact::Positive, true)];
+            let t = super::auxiliary::auxiliary(self, None, &positive, &[&e, &z, &z0]);
             let mirrored = self.subs1(&e, &z, &self.sub_r(&z0, &t)?)?;
             let value = self.asymptotic_limit(&mirrored, &t, &self.zero(), "+")?;
             return Ok(if has(&value, &t) { l.clone() } else { value });
@@ -1380,7 +1423,7 @@ impl AsymptoticLimitsContextInternal for crate::Context {
                 Err(err) => return Err(err),
             }
         }
-        let (newe, newz) = if z0 == self.oo() {
+        let (newe, newz, _held) = if z0 == self.oo() {
             if is_mul(&e) {
                 e = self.factor_terms(&e, false, false, true);
             }
@@ -1394,14 +1437,16 @@ impl AsymptoticLimitsContextInternal for crate::Context {
                     given.push((f, v));
                 }
             }
-            let dummy = self.new_dummy(Some("z"), &given);
+            let dummy = super::auxiliary::auxiliary(self, Some("z"), &given, &[&e, &z]);
             let newe = self.subs1(&e, &z, &self.div_r(&self.one(), &dummy)?)?;
             cdir = self.neg_(&cdir);
-            (newe, dummy)
+            let newz = dummy.clone();
+            (newe, newz, Some(dummy))
         } else {
             (
                 self.subs1(&e, &z, &self.add_r(vec![z.clone(), z0.clone()])?)?,
                 z.clone(),
+                None,
             )
         };
         match self.asymptotic_leadterm(&newe, &newz, None, &cdir) {
@@ -1495,16 +1540,36 @@ impl AsymptoticLimitsContextInternal for crate::Context {
         }
     }
     fn set_signs(&self, e: &Expr, z: &Expr, z0: &Expr, dir: &str) -> Result<Expr> {
-        crate::recursion::nested(|| self.set_signs_guarded(e, z, z0, dir))?
+        self.set_signs_in(e, (z, z0, dir), &mut PerNode::default())
     }
-    fn set_signs_guarded(&self, e: &Expr, z: &Expr, z0: &Expr, dir: &str) -> Result<Expr> {
+    fn set_signs_in(
+        &self,
+        e: &Expr,
+        at: (&Expr, &Expr, &str),
+        known: &mut PerNode<Expr>,
+    ) -> Result<Expr> {
+        if let Some(done) = known.get(e) {
+            return Ok(done);
+        }
+        let dummies = crate::expr::dummy_count();
+        let new = crate::recursion::nested(|| self.set_signs_guarded(e, at, known))??;
+        known.keep_pure(e, &new, dummies);
+        Ok(new)
+    }
+    fn set_signs_guarded(
+        &self,
+        e: &Expr,
+        at: (&Expr, &Expr, &str),
+        known: &mut PerNode<Expr>,
+    ) -> Result<Expr> {
+        let (z, z0, dir) = at;
         let args = sympy_args(e);
         if args.is_empty() {
             return Ok(e.clone());
         }
         let newargs = args
             .iter()
-            .map(|a| self.set_signs(a, z, z0, dir))
+            .map(|a| self.set_signs_in(a, at, known))
             .collect::<Result<Vec<_>>>()?;
         let expr = if newargs != args {
             self.rebuild_r(e, newargs)?
@@ -1514,7 +1579,7 @@ impl AsymptoticLimitsContextInternal for crate::Context {
         let Node::Func(f @ (Func::Abs | Func::Sign | Func::Arg), a) = expr.node() else {
             if expr != *e && matches!(e.node(), Node::Func(Func::Abs | Func::Sign, _)) {
                 // `sign(Abs(z))` became `-sign(z)`.
-                return self.set_signs(&expr, z, z0, dir);
+                return self.set_signs_in(&expr, at, known);
             }
             return Ok(expr);
         };

@@ -5,29 +5,48 @@
 use crate::Result;
 use crate::expr::{Context, Expr};
 use crate::order::sympy_args;
+use crate::per_node::PerNode;
 
 impl Context {
     /// `expr.replace(query, value)` with SymPy's bottom-up walk (`simultaneous=False`
-    /// and `True` agree for these value functions).
+    /// and `True` agree for these value functions). `f` may note what it
+    /// changed, but has to answer the same for the same node: a node that
+    /// occurs often is walked once ([`PerNode`]).
     pub fn replace_bottom_up(
         &self,
         e: &Expr,
         f: &mut dyn FnMut(&Expr) -> Result<Option<Expr>>,
     ) -> Result<Expr> {
-        crate::recursion::nested(|| self.replace_bottom_up_guarded(e, f))?
+        self.replace_bottom_up_in(e, f, &mut PerNode::default())
+    }
+
+    fn replace_bottom_up_in(
+        &self,
+        e: &Expr,
+        f: &mut dyn FnMut(&Expr) -> Result<Option<Expr>>,
+        known: &mut PerNode<Expr>,
+    ) -> Result<Expr> {
+        if let Some(done) = known.get(e) {
+            return Ok(done);
+        }
+        let dummies = crate::expr::dummy_count();
+        let rv = crate::recursion::nested(|| self.replace_bottom_up_guarded(e, f, known))??;
+        known.keep_pure(e, &rv, dummies);
+        Ok(rv)
     }
 
     fn replace_bottom_up_guarded(
         &self,
         e: &Expr,
         f: &mut dyn FnMut(&Expr) -> Result<Option<Expr>>,
+        known: &mut PerNode<Expr>,
     ) -> Result<Expr> {
         let args = sympy_args(e);
         let mut rv = e.clone();
         if !args.is_empty() {
             let mut new = Vec::with_capacity(args.len());
             for a in &args {
-                new.push(self.replace_bottom_up(a, f)?);
+                new.push(self.replace_bottom_up_in(a, f, known)?);
             }
             if new != args {
                 rv = self.rebuild(e.node(), new)?;

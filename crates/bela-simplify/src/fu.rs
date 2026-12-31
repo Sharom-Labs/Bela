@@ -18,6 +18,7 @@ use crate::expr::{Context, Expr, Func, Node, Special};
 use crate::hash::ExprMap;
 use crate::number::{Integer, Number};
 use crate::order::{node_count, ordered, sympy_args};
+use crate::per_node::PerNode;
 use crate::traverse::post_order;
 
 pub mod angle_rules;
@@ -126,8 +127,8 @@ fn is_rational_number(e: &Expr) -> bool {
 
 /// `L(rv)`: the number of trigonometric functions, counting repeats.
 pub(crate) fn trig_count(e: &Expr) -> i64 {
-    let own = i64::from(is_trig(e));
-    own + e.args().iter().map(trig_count).sum::<i64>()
+    let n = crate::per_node::count_occurrences(e, &is_trig);
+    i64::try_from(n).unwrap_or(i64::MAX)
 }
 
 /// An insertion-ordered dictionary keyed by expressions.
@@ -531,6 +532,13 @@ pub(crate) trait FuContextInternal {
     fn fi(&self, v: i64) -> Expr;
     /// `bottom_up(rv, F)` with a fallible `F`.
     fn bu(&self, rv: &Expr, f: &mut dyn FnMut(&Expr) -> Result<Expr>) -> Result<Expr>;
+    /// [`Self::bu`] with the nodes done so far.
+    fn bu_in(
+        &self,
+        rv: &Expr,
+        f: &mut dyn FnMut(&Expr) -> Result<Expr>,
+        known: &mut PerNode<Expr>,
+    ) -> Result<Expr>;
     /// [`Self::bu`] for an `F` whose value depends only on the node it is
     /// given: a subexpression that occurs several times is walked once
     /// (SymPy's tree walk visits it at every occurrence, with the same
@@ -587,20 +595,33 @@ impl FuContextInternal for crate::Context {
         self.int(v)
     }
     fn bu(&self, rv: &Expr, f: &mut dyn FnMut(&Expr) -> Result<Expr>) -> Result<Expr> {
+        self.bu_in(rv, f, &mut PerNode::default())
+    }
+    fn bu_in(
+        &self,
+        rv: &Expr,
+        f: &mut dyn FnMut(&Expr) -> Result<Expr>,
+        known: &mut PerNode<Expr>,
+    ) -> Result<Expr> {
         let args = sympy_args(rv);
         if args.is_empty() {
             return Ok(rv.clone());
         }
+        if let Some(done) = known.get(rv) {
+            return Ok(done);
+        }
+        let dummies = crate::expr::dummy_count();
         let mut new = Vec::with_capacity(args.len());
         for a in &args {
-            new.push(self.bu(a, f)?);
+            new.push(self.bu_in(a, f, known)?);
         }
-        let rv = if new != args {
-            self.rebuild(rv.node(), new)?
+        let result = if new != args {
+            f(&self.rebuild(rv.node(), new)?)?
         } else {
-            rv.clone()
+            f(rv)?
         };
-        f(&rv)
+        known.keep_pure(rv, &result, dummies);
+        Ok(result)
     }
     fn bu_pure(&self, rv: &Expr, f: &mut dyn FnMut(&Expr) -> Result<Expr>) -> Result<Expr> {
         let mut memo = crate::hash::ExprMap::default();

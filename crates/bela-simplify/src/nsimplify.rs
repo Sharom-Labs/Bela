@@ -277,12 +277,12 @@ impl NsimplifyContext for crate::Context {
         // (caught): formatting the message prints `expr`, whose other
         // errors (e.g. from `complex()` of a term) propagate.
         let previous = crate::build::take_deferred_error();
-        let printed = crate::display::to_str_checked(expr);
+        let printed = crate::display::text::check_str(expr);
         let deferred = crate::build::take_deferred_error();
         if let Some(error) = previous {
             crate::build::defer_error(error);
         }
-        match printed.and_then(|_| deferred.map_or(Ok(()), Err)) {
+        match printed.and_then(|()| deferred.map_or(Ok(()), Err)) {
             Ok(())
             | Err(Error::Type(_) | Error::InvalidArgument(_) | Error::RelationalTruth(_)) => {}
             Err(e) => return Err(e),

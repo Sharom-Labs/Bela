@@ -1,3 +1,4 @@
+use super::limited::{Steps, Unlimited};
 use super::*;
 
 /// The class name `Basic.compare` sorts by: `adjoint` is named `Dagger`
@@ -164,7 +165,13 @@ fn cmp_name(a: &Expr, b: &Expr) -> Ordering {
 
 /// `Basic.compare(a, b)`.
 pub fn compare(a: &Expr, b: &Expr) -> Ordering {
-    if a == b {
+    compare_in(a, b, &mut Unlimited)
+}
+
+/// [`compare`], giving up by taking everything that is left as equal when
+/// `steps` run out.
+pub(super) fn compare_in<S: Steps>(a: &Expr, b: &Expr, steps: &mut S) -> Ordering {
+    if a == b || !steps.take(a) {
         return Ordering::Equal;
     }
     let c = cmp_name(a, b);
@@ -213,7 +220,7 @@ pub fn compare(a: &Expr, b: &Expr) -> Ordering {
                 .then_with(|| p.cmp(&q))
                 .then_with(|| x.dummy_index().cmp(&y.dummy_index()))
                 .then_with(|| match (x.subclass_content(), y.subclass_content()) {
-                    (Some(p), Some(q)) => compare(p, q),
+                    (Some(p), Some(q)) => compare_in(p, q, steps),
                     _ => Ordering::Equal,
                 })
         }
@@ -227,7 +234,7 @@ pub fn compare(a: &Expr, b: &Expr) -> Ordering {
             .then_with(|| x.dummy_index().cmp(&y.dummy_index()))
             // What a subclass's own `_hashable_content` appends.
             .then_with(|| match (x.subclass_content(), y.subclass_content()) {
-                (Some(p), Some(q)) => compare(p, q),
+                (Some(p), Some(q)) => compare_in(p, q, steps),
                 _ => Ordering::Equal,
             }),
         (Node::Special(_), Node::Special(_)) => Ordering::Equal,
@@ -237,7 +244,10 @@ pub fn compare(a: &Expr, b: &Expr) -> Ordering {
             let x = a.context().subs_eq_key(x);
             let y = b.context().subs_eq_key(y);
             let (x, y) = (x.args(), y.args());
-            let order = x.len().cmp(&y.len()).then_with(|| compare(&x[0], &y[0]));
+            let order = x
+                .len()
+                .cmp(&y.len())
+                .then_with(|| compare_in(&x[0], &y[0], steps));
             if order != Ordering::Equal {
                 return order;
             }
@@ -257,14 +267,14 @@ pub fn compare(a: &Expr, b: &Expr) -> Ordering {
         (Node::Compound(crate::Compound::Ext(h), x), Node::Compound(_, y))
             if crate::ext::family(h.family).hides_sympy_args(*h) =>
         {
-            compare(&x[0], &y[0])
+            compare_in(&x[0], &y[0], steps)
         }
         _ => {
             let (xa, ya) = (sympy_args_iter(a), sympy_args_iter(b));
             xa.len().cmp(&ya.len()).then_with(|| {
                 crate::recursion::with_stack(|| {
                     xa.zip(ya)
-                        .map(|(l, r)| compare(l, r))
+                        .map(|(l, r)| compare_in(l, r, steps))
                         .find(|c| *c != Ordering::Equal)
                         .unwrap_or(Ordering::Equal)
                 })

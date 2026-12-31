@@ -1,6 +1,7 @@
 use super::*;
 #[allow(unused_imports)]
 use crate::prelude::*;
+use bela_core::display::text::Excerpt;
 
 /// `Context` methods of this module (an extension trait: inherent
 /// methods cannot be added to the kernel's type from this crate).
@@ -90,7 +91,10 @@ impl AsymptoticLeadingLogarithmsContextInternal for crate::Context {
         if has(&c, &t) {
             c = self.subs1(&c, &t, &self.div_r(x, &cdir)?)?;
             if !ex.is_zero() {
-                return Err(pole(format!("Cannot expand log({arg}) around 0")));
+                return Err(pole(format!(
+                    "Cannot expand log({}) around 0",
+                    Excerpt(arg)
+                )));
             }
             return self.log_(&c);
         }
