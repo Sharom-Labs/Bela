@@ -46,14 +46,22 @@ impl IntegralPrincipalValueContext for crate::Context {
         }
         let r = self.dummy(Some("r"), &[], None)?;
         let f = &e.args()[0];
-        let sing = self.singularities(f, x, &self.reals())?;
+        // Those of `tan(x)` are finitely many only between two ends.
+        let mut sing = self.singularities(f, x, &self.reals())?;
+        let kind = crate::set_node::set_kind(&sing);
+        if !matches!(kind, Some(Compound::FiniteSet | Compound::EmptySet)) {
+            let interval = self.interval(a, b, false, false)?;
+            sing = self.intersect2(&sing, &interval)?;
+            if let Some(points) = crate::interval::finite_superset(self, &sing) {
+                sing = self.finite_set(points, true)?;
+            }
+        }
         let sing: Vec<Expr> = match crate::set_node::set_kind(&sing) {
             Some(Compound::FiniteSet) => self.elements(&sing).to_vec(),
             Some(Compound::EmptySet) => vec![],
             _ => {
-                return Err(Error::Type(format!(
-                    "'{}' object is not iterable",
-                    crate::order::class_name(&sing)
+                return Err(Error::NotImplemented(format!(
+                    "the singularities of {f} from {a} to {b}"
                 )));
             }
         };

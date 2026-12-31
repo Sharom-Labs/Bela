@@ -371,6 +371,9 @@ impl Context {
             return Ok(Some(self.zero()));
         }
         if kind.is_integral() {
+            if self.has_moving_jump(e, x)? {
+                return Ok(None);
+            }
             return self.integral_eval_derivative(e, x).map(Some);
         }
         let rebuild = |f: &Expr, limits: Vec<Expr>| {

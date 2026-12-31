@@ -1069,6 +1069,15 @@ impl IntegralDoitContext for crate::Context {
             default_indefinite_search,
         };
         let value = last(by_antiderivatives(self, function.clone(), &search))?;
+        if default_indefinite_search
+            && limits.len() > 1
+            && post_order(std::slice::from_ref(&value))
+                .iter()
+                .any(is_integral)
+            && let Some(value) = super::reorder::integrate(self, &function, limits, hints)?
+        {
+            return Ok(value);
+        }
         if let [limit] = limits
             && limit.args().len() == 3
             && kind == Compound::Integral

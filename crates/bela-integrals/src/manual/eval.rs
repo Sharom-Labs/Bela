@@ -187,7 +187,10 @@ impl ManualEvalContext for crate::Context {
                 substep,
                 restriction,
                 ..
-            } => self.eval_trig_substitution(theta, func, substep, restriction, &x())?,
+            } => match self.eval_trig_substitution(theta, func, substep, restriction, &x())? {
+                Some(value) => value,
+                None => self.mintegral(r.integrand(), &x())?,
+            },
             Kind::Arctan { a, b, c } => {
                 let cb = self.msqrt(&self.div_(c, b));
                 self.mul_(vec![
@@ -391,7 +394,8 @@ pub(crate) trait ManualEvalContextInternal {
         coeffs: &[Expr],
         x: &Expr,
     ) -> Result<Expr>;
-    /// `TrigSubstitutionRule.eval`.
+    /// `TrigSubstitutionRule.eval`; None where the substitution can't be undone
+    /// (SymPy has an assertion there).
     fn eval_trig_substitution(
         &self,
         theta: &Expr,
@@ -399,7 +403,7 @@ pub(crate) trait ManualEvalContextInternal {
         substep: &Rule,
         restriction: &Expr,
         x: &Expr,
-    ) -> Result<Expr>;
+    ) -> Result<Option<Expr>>;
 }
 
 impl ManualEvalContextInternal for crate::Context {
@@ -537,7 +541,7 @@ impl ManualEvalContextInternal for crate::Context {
         substep: &Rule,
         restriction: &Expr,
         x: &Expr,
-    ) -> Result<Expr> {
+    ) -> Result<Option<Expr>> {
         let int = |n: i64| self.int(n);
         let one = int(1);
         let mut func = func.clone();
@@ -563,7 +567,7 @@ impl ManualEvalContextInternal for crate::Context {
             }
         }
         if trig.len() != 1 {
-            return Err(Error::Assertion(String::new()));
+            return Ok(None);
         }
         let tf = trig.pop().unwrap();
         // `relation = solve(x - func, trig_function)`, of one solution.
@@ -573,8 +577,9 @@ impl ManualEvalContextInternal for crate::Context {
             &tf,
             Default::default(),
         )?;
-        let [relation] =
-            <[Expr; 1]>::try_from(relation).map_err(|_| Error::Assertion(String::new()))?;
+        let Ok([relation]) = <[Expr; 1]>::try_from(relation) else {
+            return Ok(None);
+        };
         let (numer, denom) = self.fraction(&relation, false);
         let sq = |e: &Expr| self.msqrt(e);
         let p2 = |e: &Expr| self.pow_(e, &int(2));
@@ -609,6 +614,6 @@ impl ManualEvalContextInternal for crate::Context {
         let ev = self.manual_eval(substep)?;
         let ev = self.msubs_seq(&ev, &substitution)?;
         let ev = self.trigsimp(&ev, "matching", false)?;
-        self.mpiecewise(vec![(ev, restriction.clone())])
+        self.mpiecewise(vec![(ev, restriction.clone())]).map(Some)
     }
 }

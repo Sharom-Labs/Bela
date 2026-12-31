@@ -21,6 +21,7 @@ pub(crate) mod path;
 pub(crate) mod pole_free;
 mod poles;
 pub mod principal_value;
+mod reorder;
 mod settle;
 #[cfg(test)]
 mod simplify_tests;

@@ -18,6 +18,8 @@ use crate::expr::{Compound, Expr, Func, Node, Special};
 use crate::hash::ExprMap;
 use crate::traverse::post_order;
 
+mod by_place;
+
 use super::integral::EvalKw;
 
 fn is_piecewise(e: &Expr) -> bool {
@@ -109,6 +111,16 @@ pub(crate) trait PiecewiseContextInternal {
         hi: &Expr,
         first: bool,
     ) -> Result<Expr>;
+    /// The value by the place of a parameter among the ends of the `pieces`
+    /// (see [`by_place`]).
+    fn pw_by_place(
+        &self,
+        pieces: &[(Expr, Expr)],
+        abei: &[(Expr, Expr, Expr, usize)],
+        x: &Expr,
+        lo: &Expr,
+        hi: &Expr,
+    ) -> Result<Option<Expr>>;
     /// `_eval_interval` with limits of unknown order: both orders, as a
     /// Piecewise on `lo < hi`.
     fn pw_interval_symbolic(&self, pw: &Expr, x: &Expr, lo: &Expr, hi: &Expr) -> Result<Expr>;
@@ -151,12 +163,20 @@ impl PiecewiseContextInternal for crate::Context {
             } else {
                 return Ok(f.clone());
             };
-            // An unsolved inequality stays; the piecewise code declines it.
+            // An unsolved inequality stays; the piecewise code declines it. With
+            // a parameter in it the solver can fail to order the roots.
             match self.solve_univariate_inequality_full(&relation, x, true, &interval, false) {
                 Ok(solution) => {
                     solved.insert(relation.clone(), solution);
                 }
-                Err(Error::NotImplemented(_) | Error::Unsupported(_)) => {}
+                Err(
+                    Error::NotImplemented(_)
+                    | Error::Unsupported(_)
+                    | Error::Type(_)
+                    | Error::RelationalTruth(_),
+                ) => {
+                    let _ = crate::build::take_pending_error();
+                }
                 Err(err) => return Err(err),
             }
         }
@@ -343,6 +363,11 @@ impl PiecewiseContextInternal for crate::Context {
                                 .collect::<Result<Vec<_>>>()?;
                             self.and_or(true, parts)?
                         }
+                        // Bounds with a parameter that can't be put in order.
+                        Err(Error::Type(_) | Error::RelationalTruth(_)) => {
+                            let _ = crate::build::take_pending_error();
+                            self.and_or(true, andargs.clone())?
+                        }
                         Err(e) => return Err(e),
                     }
                 } else if let Some(at_value) = self.at_an_equal_value(&andargs, &free)? {
@@ -451,7 +476,7 @@ impl PiecewiseContextInternal for crate::Context {
             }
         }
         let pairs = self.ipw_pairs(pw);
-        let Some(mut abei) = self.piecewise_intervals(&pairs, x, false)? else {
+        let Some(mut abei) = intervals_of(self, &pairs, x)? else {
             return self.integral_indef(pw, x);
         };
         let pieces: Vec<(Expr, Expr)> = abei
@@ -558,7 +583,7 @@ impl PiecewiseContextInternal for crate::Context {
             }
         }
         let pairs = self.ipw_pairs(pw);
-        let Some(abei) = self.piecewise_intervals(&pairs, x, false)? else {
+        let Some(abei) = intervals_of(self, &pairs, x)? else {
             let d = self.diff1(pw, x)?;
             return self.integral_opt(&d, x, Some(lo), Some(hi));
         };
@@ -566,6 +591,9 @@ impl PiecewiseContextInternal for crate::Context {
             .iter()
             .map(|(a, b, _, _)| (a.clone(), b.clone()))
             .collect();
+        if let Some(value) = self.pw_by_place(&pieces, &abei, x, lo, hi)? {
+            return Ok(value);
+        }
         let done = self.pw_done(&pieces, lo, hi);
         let mut sum = self.zero();
         let mut defined = Vec::new();
@@ -609,6 +637,19 @@ impl PiecewiseContextInternal for crate::Context {
                 true,
             ))
         }
+    }
+    fn pw_by_place(
+        &self,
+        pieces: &[(Expr, Expr)],
+        abei: &[(Expr, Expr, Expr, usize)],
+        x: &Expr,
+        lo: &Expr,
+        hi: &Expr,
+    ) -> Result<Option<Expr>> {
+        if let Some(value) = by_place::beside_a_number(self, pieces, abei, x, lo, hi)? {
+            return Ok(Some(value));
+        }
+        by_place::evaluate(self, pieces, abei, x, lo, hi)
     }
     fn pw_interval_symbolic(&self, pw: &Expr, x: &Expr, lo: &Expr, hi: &Expr) -> Result<Expr> {
         use crate::build::compare::is_comparable;
@@ -686,5 +727,21 @@ impl PiecewiseContextInternal for crate::Context {
             memo.insert(n, r);
         }
         Ok(memo.remove(e).unwrap())
+    }
+}
+
+/// The intervals of the `pairs`, or None if they can't be found. A bound with a
+/// parameter, like `asin(p)`, may be one that can't be put in order.
+fn intervals_of(
+    c: &crate::Context,
+    pairs: &[(Expr, Expr)],
+    x: &Expr,
+) -> Result<Option<Vec<(Expr, Expr, Expr, usize)>>> {
+    match c.piecewise_intervals(pairs, x, false) {
+        Err(Error::Type(_) | Error::RelationalTruth(_)) => {
+            let _ = crate::build::take_pending_error();
+            Ok(None)
+        }
+        found => found,
     }
 }
