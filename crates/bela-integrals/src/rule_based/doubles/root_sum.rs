@@ -4,6 +4,7 @@ use num_complex::Complex64;
 
 use super::{Value, argument, moved};
 use crate::expr::{Compound, Expr, Node};
+use crate::hash::ExprMap;
 use crate::number::Number;
 #[allow(unused_imports)]
 use crate::prelude::*;
@@ -180,6 +181,46 @@ pub(super) fn value(e: &Expr, values: &[(Expr, Expr)]) -> Option<Value> {
     Some(sum)
 }
 
+/// The digits of the roots for `evalf`, more than it needs for a double.
+const DIGITS: i64 = 40;
+
+/// `e` with its symbols at the values `at`, and its sums written out for the
+/// numerical roots. `e` itself if it has no sum. A sum with numbers in it isn't
+/// built: that finds a rational function of the roots from the coefficients,
+/// which can take very long.
+pub(in crate::rule_based) fn at_roots(e: &Expr, at: &ExprMap<Expr>) -> Option<Expr> {
+    use bela_polytools::prelude::*;
+    let c = e.context();
+    let mut sums: ExprMap<Expr> = ExprMap::default();
+    for sum in super::functions(e) {
+        let Some(parts) = parts(&sum) else {
+            continue;
+        };
+        let polynomial = c.xreplace_one(&parts.polynomial, at);
+        let generator = std::slice::from_ref(&parts.generator);
+        let polynomial = c.poly_new(&polynomial, generator, None).ok()?;
+        let roots = c.poly_nroots(&polynomial, DIGITS, 50, true).ok()?;
+        let mut there = at.clone();
+        let terms = roots.into_iter().map(|root| {
+            there.insert(parts.variable.clone(), root);
+            c.xreplace_one(&parts.body, &there)
+        });
+        sums.insert(sum.clone(), c.add_(terms.collect()));
+    }
+    if sums.is_empty() {
+        return Some(e.clone());
+    }
+    let mut placeholders: ExprMap<Expr> = ExprMap::default();
+    let mut back: ExprMap<Expr> = ExprMap::default();
+    for (sum, value) in sums {
+        let placeholder = c.dummy(Some("s"), &[], None).ok()?;
+        placeholders.insert(sum, placeholder.clone());
+        back.insert(placeholder, value);
+    }
+    let around = c.xreplace_one(&c.xreplace_one(e, &placeholders), at);
+    Some(c.xreplace_one(&around, &back))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -208,5 +249,12 @@ mod tests {
         let v = value(&e, &values).unwrap();
         let wanted = (3.5f64 * 3.5 - 3.0).ln();
         assert!((v.z - wanted).norm() < 1e-13 && v.error < 1e-12, "{v:?}");
+        // The same with more digits.
+        let e = at_roots(&e, &values.into_iter().collect()).unwrap();
+        let v = c.evalf(&e, 15, &Default::default()).unwrap();
+        assert!(
+            (v.as_number().unwrap().to_f64() - wanted).abs() < 1e-13,
+            "{v}"
+        );
     }
 }
