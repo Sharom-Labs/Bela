@@ -372,8 +372,8 @@ def assuming(*assumptions):
     True
     """
     old_global_assumptions = global_assumptions.copy()
-    global_assumptions.update(assumptions)
     try:
+        global_assumptions.update(assumptions)
         yield
     finally:
         global_assumptions.clear()

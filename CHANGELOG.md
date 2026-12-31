@@ -45,6 +45,9 @@ that you already have is affected.
 - `Integral.transform` gave a wrong integral where the new variable has a pole
   between the limits, such as `1/x` from -1 to 1. It raises `ValueError`. This
   is also in 0.1.4 and 0.1.5.
+- `with assuming(...)` left the facts before a wrong argument behind, such as
+  `Q.positive(x)` of `assuming(Q.positive(x), [])`, so that they held for all later
+  questions. This is in every version from 0.1.0 to 0.1.5, and in SymPy.
 - `integrate` gave an answer for `sqrt(a + b/x)` with `a` and `b` declared positive that
   was wrong for negative `x`, also in 0.1.5. It gives
   `x*sqrt(a + b/x) + b*atanh(sqrt(a + b/x)/sqrt(a))/sqrt(a)` now. Without declared signs,

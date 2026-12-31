@@ -66,9 +66,9 @@ def test_unbound_receiver(receiver, values):
     ],
 )
 def test_binding(args, kwargs):
-    assert outcome(module("sympy_bela").AssumptionsContext.add, *args, **kwargs) == outcome(
-        module("sympy").AssumptionsContext.add, *args, **kwargs
-    )
+    assert outcome(
+        module("sympy_bela").AssumptionsContext.add, *args, **kwargs
+    ) == outcome(module("sympy").AssumptionsContext.add, *args, **kwargs)
 
 
 def test_real_predicates_and_ask_context():
@@ -84,3 +84,14 @@ def test_real_predicates_and_ask_context():
         )
 
     assert run("sympy_bela") == run("sympy")
+
+
+def test_assuming_leaves_nothing_behind_after_a_wrong_argument():
+    from sympy_bela.sympy import Q, Symbol, ask, assuming
+
+    facts = module("sympy_bela").global_assumptions
+    x, before = Symbol("x"), set(facts)
+    with pytest.raises(TypeError), assuming(Q.positive(x), []):
+        pass
+    assert set(facts) == before
+    assert ask(Q.positive(x)) is None
