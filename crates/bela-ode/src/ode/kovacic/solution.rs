@@ -14,7 +14,7 @@ use bela_polys::domain::Coef;
 use bela_polytools::poly::Poly;
 
 /// The work for one integral. A solution without it keeps the integral.
-const INTEGRAL: u64 = 3_000_000;
+const INTEGRAL: u64 = 1_200_000;
 
 /// Two solutions `y`, and `z1*z2' - z1'*z2` for their `z = y/multiplier`.
 pub(super) struct Pair {

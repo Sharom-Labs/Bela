@@ -85,6 +85,8 @@ pub(super) struct Kept {
 
 /// The work to look at one solution of an equation without branches.
 const INVERTED: u64 = 1_000_000;
+/// The same for one that no inverse gave.
+const PLAIN: u64 = 40_000;
 
 /// Whether an explicit solution can come from another branch of the inverse
 /// that gave it: solving a relation for the function can return several, or
@@ -114,8 +116,14 @@ pub(super) fn without_false(
     let several = solutions.len() > 1;
     for s in solutions {
         if plain {
-            let false_everywhere = inverted(func, &s, several) && {
-                let (refuted, used) = bela_par::work::limited(INVERTED, || {
+            let explicit = is_eq(&s) && lhs(&s) == *func;
+            let work = if inverted(func, &s, several) {
+                INVERTED
+            } else {
+                PLAIN
+            };
+            let false_everywhere = explicit && {
+                let (refuted, used) = bela_par::work::limited(work, || {
                     residual(c, equation, func, &s)
                         .is_some_and(|e| is_nonzero_number(&e) || never_zero(c, &e, func))
                 });
@@ -327,4 +335,33 @@ fn nonzero_at(
         }
     }
     refuted >= enough
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_single_false_solution_is_left_out() {
+        crate::test_support::install_subsystems();
+        let c = Context::new();
+        let x = c.symbol("x");
+        let f = c
+            .apply(
+                &crate::function::FunctionHead::undefined("f", &[]).unwrap(),
+                std::slice::from_ref(&x),
+            )
+            .unwrap();
+        // f' = 2*f, with C1*exp(2*x) and the false C1*exp(3*x) + 1
+        let slope = crate::ode::util::diffn(&c, &f, &x, 1).unwrap();
+        let equation = sub(&c, &slope, &m2(&c, &int(&c, 2), &f));
+        let growth = |rate: i64, rest: i64| {
+            let power = exp(&c, &m2(&c, &int(&c, rate), &x)).unwrap();
+            let value = a2(&c, &m2(&c, &c.symbol("C1"), &power), &int(&c, rest));
+            crate::ode::util::eq(&c, &f, &value).unwrap()
+        };
+        let left = |s: Expr| without_false(&c, &equation, &f, vec![s]).solutions.len();
+        assert_eq!(left(growth(2, 0)), 1);
+        assert_eq!(left(growth(3, 1)), 0);
+    }
 }
