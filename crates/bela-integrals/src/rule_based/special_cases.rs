@@ -479,12 +479,7 @@ fn cases(c: &Context, x: &Expr, values: &[ParameterValue]) -> Option<Vec<(Expr, 
         integrand: at,
     } in values
     {
-        let i = c.integral_indef(at, x).ok()?;
-        let r = if super::super::is_integral(&i) {
-            c.integral_doit(&i, &Default::default()).ok()?
-        } else {
-            i
-        };
+        let r = super::at_special_value(c, at, x)?;
         if super::super::has_integral(&r)
             || undefined(&r)
             || !super::verify::antiderivative(c, at, x, &r)

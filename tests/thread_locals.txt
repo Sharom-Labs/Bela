@@ -200,6 +200,7 @@ crates/bela-integrals/src/decimals.rs	KEPT	setting	captured (bela-integrals inst
 crates/bela-integrals/src/integral/exceptional.rs	SUSPENDED	setting	captured (bela-integrals install)
 crates/bela-integrals/src/rule_based/mod.rs	SUSPENDED	setting	captured (bela-integrals install)
 crates/bela-integrals/src/rule_based/mod.rs	COMPARED	setting	captured (bela-integrals install)
+crates/bela-integrals/src/rule_based/mod.rs	WITHOUT_OTHERS	setting	captured (bela-integrals install)
 crates/bela-integrals/src/rule_based/special_cases.rs	NESTED	setting	captured (bela-integrals install)
 crates/bela-integrals/src/rule_based/verify.rs	RANGE	setting	captured (bela-integrals install)
 crates/bela-par/src/work.rs	LEFT	setting	a limited scope keeps its work on the calling thread (thread override 1); watched has no limit
