@@ -377,6 +377,12 @@ impl Ev<'_> {
         }
     }
 
+    /// An argument that Rubi looks at in its simplest form.
+    fn simplified(&mut self, t: &Term) -> Result<Expr, Fail> {
+        let e = self.expr(t)?;
+        Ok(crate::radicals::reduced(self.c, &e).unwrap_or(e))
+    }
+
     fn utility(&mut self, head: &str, args: &[Term]) -> Result<Val, Fail> {
         let c = self.c;
         let b = Val::B;
@@ -465,11 +471,11 @@ impl Ev<'_> {
                 }))
             }
             "PosQ" => {
-                let v = self.expr(&args[0])?;
+                let v = self.simplified(&args[0])?;
                 Ok(b(pos_q(c, &v)))
             }
             "NegQ" => {
-                let v = self.expr(&args[0])?;
+                let v = self.simplified(&args[0])?;
                 Ok(b(!is_zero(c, &v)? && !pos_q(c, &v)))
             }
             "SimplerQ" => {
@@ -841,8 +847,8 @@ impl Ev<'_> {
                 Ok(ex(c.add(out).map_err(eng)?))
             }
             "Rt" => {
-                let xs = self.exprs(args)?;
-                Ok(ex(rt(c, &xs[0], &xs[1])?))
+                let radicand = self.simplified(&args[0])?;
+                Ok(ex(rt(c, &radicand, &self.expr(&args[1])?)?))
             }
             "RemoveContent" => {
                 let xs = self.exprs(args)?;

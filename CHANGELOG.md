@@ -71,6 +71,9 @@ that you already have is affected.
 - The antiderivative of `(a + b*x + c*x**2)**p` has values for `p = -2`, `-3`, and so
   on, and is real where the quadratic is positive and has no real zeros. This also
   holds for products with polynomials.
+- `integrate` finds `sqrt(a + b*x**2 + c*x**4)/(d + e*x**2)**2`, also without `b`. It
+  took the sign of a coefficient from a form that wasn't simplified, and its check
+  rejected the answer.
 
 ### Faster
 

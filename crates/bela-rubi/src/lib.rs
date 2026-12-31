@@ -31,6 +31,7 @@ mod inverse;
 mod leftover;
 mod normalize;
 mod polynomial;
+mod radicals;
 mod rearrangement;
 mod reciprocals;
 pub mod shared;

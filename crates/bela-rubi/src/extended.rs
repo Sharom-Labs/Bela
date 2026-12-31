@@ -75,6 +75,21 @@ fn a_rational_factor_is_expanded_by_itself() {
     }
 }
 
+/// Where the sign of a quotient shows only after its root is taken together: the
+/// other form is wrong on both sides of the zero of `1 - sqrt(c/a)*x**2`.
+#[test]
+fn a_root_of_a_quartic_over_a_square() {
+    let c = Context::new();
+    for f in [
+        "sqrt(a + c*x**4)/(d + e*x**2)**2",
+        "sqrt(a + b*x**2 + c*x**4)/(d + e*x**2)**2",
+    ] {
+        let found = integrated(&c, f);
+        assert!(found.contains("elliptic_pi"), "{f}: {found}");
+        assert!(!found.contains("Integral"), "{f}: {found}");
+    }
+}
+
 /// By parts, where the integral that is left has an answer.
 #[test]
 fn a_dilogarithm_of_a_rational_function() {
