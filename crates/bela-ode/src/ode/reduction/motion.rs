@@ -2,7 +2,10 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 
-use super::{INVERSION, Jet, attempt, first_order, is_zero, primitive, tidy, unknown, vanishes};
+use super::{
+    INVERSION, Jet, Zero, attempt, first_order, is_zero, primitive, tidy, unknown, vanishes,
+    vanishes_for,
+};
 use crate::Result;
 use crate::expr::{Context, Expr, Func};
 use crate::ode::riccati::linearization::numeric;
@@ -116,8 +119,10 @@ fn shorter(c: &Context, e: &Expr) -> Result<Expr> {
 }
 
 /// The relation solved for the function where that is possible, without the
-/// solutions that don't satisfy the equation.
-fn inverted(c: &Context, j: &Jet, func: &Expr, relation: &Expr) -> Result<Vec<Expr>> {
+/// solutions that don't satisfy the equation. If one satisfies it for some
+/// values of the constants only, the relation is the better answer, as it holds
+/// for all.
+fn inverted(c: &Context, j: &Jet, func: &Expr, relation: &Expr, k: &[Expr]) -> Result<Vec<Expr>> {
     if has_integral(relation) {
         return Ok(vec![relation.clone()]);
     }
@@ -136,8 +141,10 @@ fn inverted(c: &Context, j: &Jet, func: &Expr, relation: &Expr) -> Result<Vec<Ex
         let value = rhs(&s);
         let first = diff(c, &value, x)?;
         let second = diff(c, &first, x)?;
-        if !out.contains(&s) && vanishes(c, &j.at(&value, &first, &second)?, x) {
-            out.push(s);
+        match vanishes_for(c, &j.at(&value, &first, &second)?, x, k) {
+            Zero::ForSome => return Ok(vec![relation.clone()]),
+            Zero::ForAll if !out.contains(&s) => out.push(s),
+            Zero::ForAll | Zero::ForNone => (),
         }
     }
     Ok(if out.is_empty() {
@@ -145,6 +152,13 @@ fn inverted(c: &Context, j: &Jet, func: &Expr, relation: &Expr) -> Result<Vec<Ex
     } else {
         out
     })
+}
+
+/// Whether a function has the value and the slope at the start.
+pub(super) fn begins(c: &Context, value: &Expr, x: &Expr, start: &Start) -> Result<bool> {
+    let there = subs(c, value, x, &start.x)?;
+    let slope = subs(c, &diff(c, value, x)?, x, &start.x)?;
+    Ok(close(c, &there, &start.y) && close(c, &slope, &start.p))
 }
 
 /// Of the solutions, those that have the value and the slope at the start.
@@ -156,10 +170,7 @@ fn beginning(c: &Context, func: &Expr, start: &Start, found: Vec<Expr>) -> Resul
             out.push(s);
             continue;
         }
-        let value = rhs(&s);
-        let there = subs(c, &value, x, &start.x)?;
-        let slope = subs(c, &diff(c, &value, x)?, x, &start.x)?;
-        if close(c, &there, &start.y) && close(c, &slope, &start.p) {
+        if begins(c, &rhs(&s), x, start)? {
             out.push(s);
         }
     }
@@ -199,7 +210,7 @@ pub(super) fn solve(
         let Some(start) = start else {
             let time = time_of(&slope)?;
             let relation = eq(c, &c.put_back(&time, &j.y, func)?, &a2(c, x, &k[1]))?;
-            for s in inverted(c, j, func, &relation)? {
+            for s in inverted(c, j, func, &relation, k)? {
                 if !out.contains(&s) {
                     out.push(s);
                 }
@@ -225,7 +236,7 @@ pub(super) fn solve(
             };
             let right = a2(c, x, &sub(c, &begin, &start.x));
             let relation = eq(c, &c.put_back(&time, &j.y, func)?, &right)?;
-            let found = inverted(c, j, func, &relation)?;
+            let found = inverted(c, j, func, &relation, k)?;
             let mut found = beginning(c, func, start, found)?;
             if found.is_empty() {
                 found.push(relation);

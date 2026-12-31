@@ -74,19 +74,88 @@ pub fn dsolve_legacy(
     } else {
         return Err(Error::Key(format!("sysode_nonlinear_{n}eq_order{order}")));
     };
+    let sols = without_refuted(c, &mt.eq, &flat, sols, &t)?;
     if !ics.is_empty() {
-        let tf = free(c, &tuple(c, sols.clone()));
-        let ef = free(c, &tuple(c, mt.eq.clone()));
-        let mut cons: Vec<Expr> = tf.into_iter().filter(|s| !ef.contains(s)).collect();
-        crate::order::ordered(&mut cons);
-        let solved = solve_ics(c, &sols, &flat, &cons, ics)?;
-        let out = sols
-            .iter()
-            .map(|s| subs_dict(c, s, &solved))
-            .collect::<Result<_>>()?;
-        return Ok((false, out));
+        return Ok((false, with_conditions(c, &mt.eq, &flat, &sols, ics)?));
     }
     Ok((is_set, sols))
+}
+
+/// Whether the list has one or more solutions, each an explicit one with all
+/// functions.
+fn is_explicit(funcs: &[Expr], sols: &[Expr]) -> bool {
+    sols.len() % funcs.len() == 0
+        && sols.chunks(funcs.len()).all(|one| {
+            funcs.iter().all(|f| {
+                one.iter()
+                    .any(|s| is_eq(s) && lhs(s) == *f && !has(&rhs(s), f))
+            })
+        })
+}
+
+/// The solutions without those that are seen not to hold.
+fn without_refuted(
+    c: &Context,
+    eqs: &[Expr],
+    funcs: &[Expr],
+    sols: Vec<Expr>,
+    t: &Expr,
+) -> Result<Vec<Expr>> {
+    if !is_explicit(funcs, &sols) {
+        return Ok(sols);
+    }
+    let left: Vec<Expr> = sols
+        .chunks(funcs.len())
+        .filter(|one| algebraic::holds(c, eqs, one, t) != Some(false))
+        .flatten()
+        .cloned()
+        .collect();
+    if left.is_empty() {
+        return not_impl("The solutions found don't solve the system.");
+    }
+    Ok(left)
+}
+
+/// The solutions that meet the initial conditions.
+fn with_conditions(
+    c: &Context,
+    eqs: &[Expr],
+    funcs: &[Expr],
+    sols: &[Expr],
+    ics: &[(Expr, Expr)],
+) -> Result<Vec<Expr>> {
+    let known = free(c, &tuple(c, eqs.to_vec()));
+    let of_one = if is_explicit(funcs, sols) {
+        funcs.len()
+    } else {
+        sols.len()
+    };
+    let (mut met, mut failed) = (Vec::<Expr>::new(), None);
+    for one in sols.chunks(of_one) {
+        let mut cons: Vec<Expr> = free(c, &tuple(c, one.to_vec()))
+            .into_iter()
+            .filter(|s| !known.contains(s))
+            .collect();
+        crate::order::ordered(&mut cons);
+        // Another of the solutions can meet conditions that this one doesn't.
+        match solve_ics(c, one, funcs, &cons, ics) {
+            Ok(solved) => {
+                let one: Vec<Expr> = one
+                    .iter()
+                    .map(|s| subs_dict(c, s, &solved))
+                    .collect::<Result<_>>()?;
+                if !met.chunks(of_one).any(|other| other == one) {
+                    met.extend(one);
+                }
+            }
+            Err(e @ (Error::InvalidArgument(_) | Error::NotImplemented(_))) => failed = Some(e),
+            Err(e) => return Err(e),
+        }
+    }
+    match failed {
+        Some(e) if met.is_empty() => Err(e),
+        _ => Ok(met),
+    }
 }
 
 mod nonlinear_2eq {
@@ -117,7 +186,11 @@ mod nonlinear_2eq {
             "type1" => Ok((false, type1_2(c, &xt, &yt, &t, &eq_, false)?)),
             "type2" => Ok((false, type1_2(c, &xt, &yt, &t, &eq_, true)?)),
             "type3" => Ok((false, type3(c, &xt, &yt, &t, &eq_)?)),
-            "type4" => Ok((true, type4(c, &xt, &yt, &t, &eq_)?)),
+            "type4" => {
+                let sol = type4(c, &xt, &yt, &t, &eq_)?;
+                // A set doesn't say which parts of several solutions belong together.
+                Ok((sol.len() == 2, sol))
+            }
             _ => Err(Error::Type("cannot access local variable 'sol'".into())),
         }
     }
@@ -221,28 +294,28 @@ mod nonlinear_2eq {
             DsolveOut::Sols(s) => s,
             DsolveOut::All(_) => vec![],
         };
-        let mut sol1 = vec![];
-        let mut last = None;
+        // Each solution of that equation has its own solutions for `u`.
+        let mut sol = vec![];
         for s2 in &sol2r {
+            if lhs(s2) != vu || has(&rhs(s2), &vu) {
+                return not_impl("The orbits of the system have no explicit form.");
+            }
             let integ = doit(
                 c,
                 &integral(c, &div(c, &c.one(), &subs(c, &ff, &vu, &rhs(s2))?), &u)?,
             )?;
-            sol1 = solve_list(
+            for s in solve_list(
                 c,
                 &sub(c, &sub(c, &integ, t), c2),
                 &u,
                 SolveFlags::default(),
-            )?;
-            last = Some(s2.clone());
+            )? {
+                sol.push(eq(c, xt, &s)?);
+                sol.push(eq(c, yt, &subs(c, &rhs(s2), &u, &s)?)?);
+            }
         }
-        let Some(s2) = last else {
-            return Err(Error::Type("cannot access local variable 'sol1'".into()));
-        };
-        let mut sol = vec![];
-        for s in sol1 {
-            sol.push(eq(c, xt, &s)?);
-            sol.push(eq(c, yt, &subs(c, &rhs(&s2), &u, &s)?)?);
+        if sol.is_empty() {
+            return not_impl("The time isn't found from the orbits of the system.");
         }
         Ok(sol)
     }
@@ -252,8 +325,6 @@ mod nonlinear_2eq {
         let c1 = &cs[0];
         let u = symbol(c, "u");
         let v = symbol(c, "v");
-        let uh = FunctionHead::undefined("U", &[])?;
-        let vh = FunctionHead::undefined("V", &[])?;
         let f = wild(c, "f", &[])?;
         let g = wild(c, "g", &[])?;
         let f1 = wild(c, "f1", &[v.clone(), t.clone()])?;
@@ -279,48 +350,45 @@ mod nonlinear_2eq {
                 neg(c, c1),
             ],
         );
-        let sol1r = solve_list(c, &base, &u, SolveFlags::default())?;
-        let sol2r = solve_list(c, &base, &v, SolveFlags::default())?;
-        let vt = apply(c, &vh, std::slice::from_ref(t))?;
-        let ut = apply(c, &uh, std::slice::from_ref(t))?;
-        let mut sol = vec![];
-        for s in sol1r {
-            let e = sub(
-                c,
-                &diff(c, &vt, t)?,
-                &mul(
-                    c,
-                    vec![
-                        subs(c, &subs(c, &ff2, &u, &s)?, &v, &vt)?,
-                        subs(c, &gg2, &v, &vt)?,
-                        subs(c, &subs(c, &phi, &u, &s)?, &v, &vt)?,
-                    ],
-                ),
-            );
-            sol.push(eq(c, yt, &dsolve_rhs(c, &e, "default")?)?);
-        }
-        for s in sol2r {
-            let e = sub(
-                c,
-                &diff(c, &ut, t)?,
-                &mul(
-                    c,
-                    vec![
-                        subs(c, &ff1, &u, &ut)?,
-                        subs(c, &subs(c, &gg1, &v, &s)?, &u, &ut)?,
-                        subs(c, &subs(c, &phi, &v, &s)?, &u, &ut)?,
-                    ],
-                ),
-            );
-            sol.push(eq(c, xt, &dsolve_rhs(c, &e, "default")?)?);
-        }
-        let mut uniq: Vec<Expr> = vec![];
-        for s in sol {
-            if !uniq.contains(&s) {
-                uniq.push(s);
+        // `base = 0` gives one function from the other, which then has an equation
+        // of its own. Its constant is that of the time.
+        let along = |known: &Expr, other: &Expr, slope: &Expr| -> Result<Vec<Expr>> {
+            let (here, there) = if *known == u { (xt, yt) } else { (yt, xt) };
+            let mut sol = vec![];
+            for s in solve_list(c, &base, known, SolveFlags::default())? {
+                let slope = subs(c, &subs(c, slope, known, &s)?, other, there)?;
+                let e = eq(c, &diff(c, there, t)?, &slope)?;
+                let opts = OdeOpts {
+                    n: Some(6),
+                    ..OdeOpts::default()
+                };
+                let DsolveOut::Sols(found) = dsolve(c, &e, Some(there), true, &opts)? else {
+                    continue;
+                };
+                for one in found {
+                    if lhs(&one) != *there || has(&rhs(&one), there) {
+                        return not_impl("A function of the system has no explicit form.");
+                    }
+                    sol.push(eq(c, here, &subs(c, &s, other, &rhs(&one))?)?);
+                    sol.push(one);
+                }
             }
+            if sol.is_empty() {
+                return not_impl("The orbits of the system have no explicit form.");
+            }
+            Ok(sol)
+        };
+        let slope = |a: &Expr, b: &Expr| mul(c, vec![a.clone(), b.clone(), phi.clone()]);
+        match along(&u, &v, &slope(&ff2, &gg2)) {
+            Err(Error::NotImplemented(_)) => {
+                let found = along(&v, &u, &slope(&ff1, &gg1))?;
+                Ok(found
+                    .chunks(2)
+                    .flat_map(|pair| [pair[1].clone(), pair[0].clone()])
+                    .collect())
+            }
+            found => found,
         }
-        Ok(uniq)
     }
 
     fn type5(c: &Context, func: &[FuncEntry], t: &Expr, eq_: &[Expr]) -> Result<Vec<Expr>> {

@@ -4229,7 +4229,7 @@ type ConstantAssignments = Vec<Vec<(Expr, Expr)>>;
 
 /// Every set of values of the constants, one at least; `None` if the conditions
 /// hold for all.
-fn constants_from_ics(
+pub(super) fn constants_from_ics(
     c: &Context,
     sols: &[Expr],
     funcs: &[Expr],

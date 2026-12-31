@@ -11,6 +11,7 @@ use bela_matrix::prelude::JordanContext as _;
 #[allow(unused_imports)]
 use bela_matrix::prelude::*;
 
+mod algebraic;
 pub mod check;
 pub mod components;
 pub mod dict;
@@ -831,6 +832,23 @@ fn principal_triangular_system(
     Ok(None)
 }
 
+/// [`canonical_odes`], also for linear systems that can't be solved for all
+/// highest derivatives. Functions whose derivatives aren't in the system, or
+/// which it gives without solving a differential equation, have equations for
+/// themselves.
+fn explicit_systems(c: &Context, eqs: &[Expr], funcs: &[Expr], t: &Expr) -> Result<Vec<Vec<Expr>>> {
+    match canonical_odes(c, eqs, funcs, t) {
+        Ok(systems) if !systems.is_empty() => return Ok(systems),
+        Ok(_) | Err(Error::Key(_)) => (),
+        Err(e) => return Err(e),
+    }
+    match algebraic::reduced(c, eqs, funcs, t)? {
+        Some(system) if system.is_empty() => Ok(vec![]),
+        Some(system) => Ok(vec![system]),
+        None => not_impl("The system can't be solved for the highest derivatives."),
+    }
+}
+
 /// `dsolve_system(eqs, funcs, t, ics, doit, simplify)`: the solution
 /// sets.
 pub fn dsolve_system(
@@ -879,21 +897,21 @@ pub fn dsolve_system(
         return Ok(branches);
     }
     let mut sols = vec![];
-    for canon in canonical_odes(c, &eqs, &funcs, &t)? {
-        let sol = match strong_component_solver(c, &canon, &funcs, &t) {
-            Ok(Some(s)) => s,
-            Ok(None) | Err(Error::NotImplemented(_)) => component_solver(c, &canon, &funcs, &t)?,
-            Err(e) => return Err(e),
-        };
-        sols.push(sol);
+    for canon in explicit_systems(c, &eqs, &funcs, &t)? {
+        let derived = canon.iter().zip(&funcs).all(|(e, f)| lhs(e) != *f);
+        let sol = algebraic::solve_explicit(c, &canon, &funcs, &t)?;
+        sols.push((sol, derived, canon));
     }
     let mut variables = ExprSet::default();
     for e in &eqs {
         variables.extend(free(c, e));
     }
     let mut finals = vec![];
-    for sol in sols {
+    for (sol, derived, canon) in sols {
         let sol = select_equations(c, &sol, &funcs, &funcs)?;
+        if !derived && algebraic::holds(c, &eqs, &sol, &t) != Some(true) {
+            return not_impl("The solution of the system can't be confirmed.");
+        }
         let tup = constant_renumber(c, &tuple(c, sol), Some(&variables), None)?;
         let mut sol: Vec<Expr> = tup.args().to_vec();
         if !ics.is_empty() {
@@ -902,7 +920,23 @@ pub fn dsolve_system(
                 .filter(|s| !variables.contains(s))
                 .collect();
             crate::order::ordered(&mut cons);
-            let solved = super::dsolve::solve_ics(c, &sol, &funcs, &cons, ics)?;
+            let solved = if cons.is_empty() {
+                // The equations leave no choice, and the conditions hold or not.
+                super::dsolve::constants_from_ics(c, &sol, &funcs, &cons, ics)?;
+                vec![]
+            } else {
+                match super::dsolve::solve_ics(c, &sol, &funcs, &cons, ics) {
+                    Ok(solved) => solved,
+                    Err(e @ Error::InvalidArgument(_)) => {
+                        let Some(other) = algebraic::one_by_one(c, &canon, &funcs, &t, ics)? else {
+                            return Err(e);
+                        };
+                        finals.push(select_equations(c, &other, &funcs, &funcs)?);
+                        continue;
+                    }
+                    Err(e) => return Err(e),
+                }
+            };
             sol = sol
                 .iter()
                 .map(|s| subs_dict(c, s, &solved))

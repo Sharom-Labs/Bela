@@ -5,7 +5,7 @@
 use crate::prelude::*;
 
 use super::dict::{Dict, Val};
-use super::extract_funcs;
+use super::{algebraic, extract_funcs};
 use crate::expr::{Context, Expr};
 use crate::function::FunctionHead;
 use crate::ode::deutils::ode_order;

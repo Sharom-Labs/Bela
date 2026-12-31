@@ -1,5 +1,7 @@
 //! Simplifying the solutions of linear systems: `simpsol`, `_simpsol` and
 //! `_solsimp` of `systems.py`.
+use std::cell::Cell;
+
 #[allow(unused_imports)]
 use crate::prelude::*;
 use bela_polytools::prelude::PolyApiRepresentationContext as _;
@@ -31,11 +33,34 @@ fn simpdep(c: &Context, term: &Expr, wrt1: &[Expr]) -> Result<Expr> {
     subs_dict(c, &term, &rep)
 }
 
+/// The work to remove roots from the denominators of one system's solution. Those
+/// with the roots of a cubic can take much more, and get longer by it.
+const ROOTS: u64 = 4_000_000;
+
+/// `ratsimp(radsimp(coeff))`, or `None` if it takes more than what is `left` of
+/// the work.
+fn without_roots(c: &Context, coeff: &Expr, left: &Cell<u64>) -> Result<Option<Expr>> {
+    if left.get() == 0 {
+        return Ok(None);
+    }
+    let (found, used) = bela_par::work::limited(left.get(), || {
+        c.radsimp(coeff, true, 4).and_then(|e| c.ratsimp(&e))
+    });
+    left.set(used.map_or(0, |used| left.get() - used));
+    if used.is_none() {
+        let _ = crate::build::take_pending_error();
+        // It can also have been the user who stopped it.
+        bela_core::interrupt::check()?;
+        return Ok(None);
+    }
+    found.map(Some)
+}
+
 /// `simpcoeff(coeff, wrt2)`.
-fn simpcoeff(c: &Context, coeff: &Expr, wrt2: Option<&[Expr]>) -> Result<Expr> {
+fn simpcoeff(c: &Context, coeff: &Expr, wrt2: Option<&[Expr]>, left: &Cell<u64>) -> Result<Expr> {
     let mut coeff = together(c, coeff)?;
     if crate::ode::series::is_polynomial_all(c, &coeff) {
-        coeff = c.ratsimp(&c.radsimp(&coeff, true, 4)?)?;
+        coeff = without_roots(c, &coeff, left)?.unwrap_or(coeff);
     }
     let syms: Vec<Expr> = match wrt2 {
         Some(w) => {
@@ -57,7 +82,13 @@ fn simpcoeff(c: &Context, coeff: &Expr, wrt2: Option<&[Expr]>) -> Result<Expr> {
 }
 
 /// `simp_coeff_dep(expr, wrt1, wrt2)`.
-fn simp_coeff_dep(c: &Context, expr: &Expr, wrt1: &[Expr], wrt2: Option<&[Expr]>) -> Result<Expr> {
+fn simp_coeff_dep(
+    c: &Context,
+    expr: &Expr,
+    wrt1: &[Expr],
+    wrt2: Option<&[Expr]>,
+    left: &Cell<u64>,
+) -> Result<Expr> {
     let has1 = |e: &Expr| wrt1.iter().any(|w| has(e, w));
     // expand_mul_mod: expand (deep=False) the products with a dependent sum
     let expanded = c.replace_walk(expr, true, &mut |n| {
@@ -97,9 +128,9 @@ fn simp_coeff_dep(c: &Context, expr: &Expr, wrt1: &[Expr], wrt2: Option<&[Expr]>
     }
     let mut terms = vec![];
     for (d, cf) in dc {
-        let mut cf = simpcoeff(c, &cf, wrt2)?;
+        let mut cf = simpcoeff(c, &cf, wrt2, left)?;
         if let Some(w2) = wrt2 {
-            cf = simp_coeff_dep(c, &cf, w2, None)?;
+            cf = simp_coeff_dep(c, &cf, w2, None, left)?;
         }
         terms.push(m2(c, &cf, &d));
     }
@@ -113,13 +144,14 @@ fn simprhs(
     rep: &[(Expr, Expr)],
     wrt1: &[Expr],
     wrt2: Option<&[Expr]>,
+    left: &Cell<u64>,
 ) -> Result<Expr> {
     let mut r = rhs_.clone();
     if !rep.is_empty() {
         r = subs_dict(c, &r, rep)?;
     }
     let r = c.factor_terms(&r, false, false, true);
-    let r = simp_coeff_dep(c, &r, wrt1, wrt2)?;
+    let r = simp_coeff_dep(c, &r, wrt1, wrt2, left)?;
     Ok(c.signsimp(&r, true))
 }
 
@@ -142,8 +174,12 @@ pub fn simpsol(
             }
         }
     }
+    let left = Cell::new(ROOTS);
     sol.iter()
-        .map(|s| eq(c, &lhs(s), &simprhs(c, &rhs(s), &rep, wrt1, wrt2)?))
+        .map(|s| {
+            let value = simprhs(c, &rhs(s), &rep, wrt1, wrt2, &left)?;
+            eq(c, &lhs(s), &value)
+        })
         .collect()
 }
 

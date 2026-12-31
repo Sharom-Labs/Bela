@@ -179,6 +179,30 @@ pub(super) fn holding(
         .collect()
 }
 
+/// Whether `e`, what a solution of a system leaves in one of its equations, is
+/// zero somewhere (`Some(true)`) or not zero at any of enough points
+/// (`Some(false)`). `None` if that isn't decided.
+pub(super) fn vanishes_somewhere(c: &Context, e: &Expr, x: &Expr) -> Option<bool> {
+    let (verdict, used) = bela_par::work::limited(INVERTED, || {
+        if e.is_zero() || c.expand_(e).is_zero() {
+            Verdict::Holds
+        } else if is_nonzero_number(e) || is_infinite(e) {
+            Verdict::Never
+        } else {
+            left_at(c, e, x, &POINTS, 1e-7, REFUTED)
+        }
+    });
+    let failed = crate::build::take_pending_error().is_some();
+    if used.is_none() || failed {
+        return None;
+    }
+    match verdict {
+        Verdict::Holds => Some(true),
+        Verdict::Never | Verdict::False => Some(false),
+        Verdict::Undefined | Verdict::Open => None,
+    }
+}
+
 /// What a solution leaves in the equation.
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Verdict {

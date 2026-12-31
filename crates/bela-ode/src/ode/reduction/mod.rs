@@ -258,9 +258,12 @@ const POINTS: [(i64, i64); 7] = [
     (1, 7),
 ];
 
-/// At how many points `e` is zero, and at how many it isn't.
-fn count_zeros(c: &Context, e: &Expr, x: &Expr) -> (usize, usize) {
-    let mut at = vec![];
+/// Values of the two constants, in fourths.
+const CONSTANTS: [[i64; 2]; 4] = [[5, 7], [-6, 3], [9, -5], [-2, -10]];
+
+/// At how many points `e` is zero, and at how many it isn't, for these values of
+/// some symbols.
+fn count_zeros(c: &Context, e: &Expr, x: &Expr, mut at: Vec<(Expr, Expr)>) -> (usize, usize) {
     sample_values(c, x, [e], &mut at);
     let terms = add_args(c, e);
     let (mut good, mut bad) = (0, 0);
@@ -283,8 +286,105 @@ fn count_zeros(c: &Context, e: &Expr, x: &Expr) -> (usize, usize) {
 /// Whether `e` is zero, where a root can belong to another branch at a few of
 /// the points.
 pub(super) fn vanishes(c: &Context, e: &Expr, x: &Expr) -> bool {
-    let (good, bad) = count_zeros(c, e, x);
+    let (good, bad) = count_zeros(c, e, x, vec![]);
     good > 1 && good > 2 * bad
+}
+
+/// For which part of the values of the constants an expression is zero.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Zero {
+    ForAll,
+    ForSome,
+    ForNone,
+}
+
+/// The same as [`vanishes`] for several values of the constants `k`.
+fn vanishes_for(c: &Context, e: &Expr, x: &Expr, k: &[Expr]) -> Zero {
+    let (mut yes, mut no) = (0, 0);
+    let choices = if k.iter().any(|k| has(e, k)) {
+        CONSTANTS.len()
+    } else {
+        1
+    };
+    for values in &CONSTANTS[..choices] {
+        let at = k
+            .iter()
+            .zip(values)
+            .map(|(k, n)| (k.clone(), rat(c, *n, 4)))
+            .collect();
+        match count_zeros(c, e, x, at) {
+            (good, bad) if good > 1 && good > 2 * bad => yes += 1,
+            // No value, or one point at which nothing can be said.
+            (good, bad) if good + bad < 2 => (),
+            _ => no += 1,
+        }
+    }
+    match (yes, no) {
+        (0, _) => Zero::ForNone,
+        (_, 0) => Zero::ForAll,
+        _ => Zero::ForSome,
+    }
+}
+
+/// `e` without the jumps that the antiderivatives of trigonometric and hyperbolic
+/// functions have, as in `sqrt(sinh(x)**2)*coth(x)`: the root of a square is
+/// taken for its base. It has the other sign on a part of the line, and so the
+/// caller has to look whether the result is still a solution.
+fn without_jumps(c: &Context, e: &Expr) -> Result<Expr> {
+    let mut pairs = vec![];
+    for node in crate::traverse::post_order(std::slice::from_ref(e)) {
+        let crate::expr::Node::Pow([base, power]) = node.node() else {
+            continue;
+        };
+        let twice = m2(c, power, &int(c, 2));
+        let odd = crate::assume::facts(&twice).odd() == Some(true);
+        if !odd || !has_where(base, is_periodic) {
+            continue;
+        }
+        let short = c.trigsimp(base, "matching", false)?;
+        let (num, den) = numer_denom(c, &factor(c, &short)?);
+        if let (Some(num), Some(den)) = (square_root(c, &num), square_root(c, &den)) {
+            pairs.push((node.clone(), pow(c, &div(c, &num, &den), &twice)));
+        }
+    }
+    // The outer ones first, as they contain the others.
+    pairs.reverse();
+    subs_dict(c, e, &pairs)
+}
+
+fn is_periodic(e: &Expr) -> bool {
+    use Func::{Cos, Cosh, Cot, Coth, Csc, Csch, Sec, Sech, Sin, Sinh, Tan, Tanh};
+    [
+        Sin, Cos, Tan, Cot, Sec, Csc, Sinh, Cosh, Tanh, Coth, Sech, Csch,
+    ]
+    .iter()
+    .any(|&f| is_func(e, f))
+}
+
+/// The base of a square, if every factor is one or a positive number.
+fn square_root(c: &Context, e: &Expr) -> Option<Expr> {
+    let mut out = vec![];
+    for factor in mul_args(c, e) {
+        if crate::assume::facts(&factor).positive() == Some(true) && free(c, &factor).is_empty() {
+            out.push(sqrt(c, &factor));
+            continue;
+        }
+        let crate::expr::Node::Pow([base, power]) = factor.node() else {
+            return None;
+        };
+        if crate::assume::facts(power).even() != Some(true) {
+            return None;
+        }
+        out.push(pow(c, base, &div(c, power, &int(c, 2))));
+    }
+    Some(mul(c, out))
+}
+
+/// Whether a function satisfies the equation.
+fn solves(c: &Context, j: &Jet, value: &Expr) -> Result<bool> {
+    let first = diff(c, value, &j.x)?;
+    let second = diff(c, &first, &j.x)?;
+    Ok(vanishes(c, &j.at(value, &first, &second)?, &j.x))
 }
 
 /// Whether the function that `s` gives, or defines by a relation, satisfies the
@@ -361,7 +461,13 @@ fn logarithmic(
         }
         let Some(start) = start else {
             let inner = primitive(c, &value, &j.x)?;
-            out.push(m2(c, &k[1], &exp(c, &inner)?));
+            let found = m2(c, &k[1], &exp(c, &inner)?);
+            let smooth = without_jumps(c, &found)?;
+            out.push(if smooth != found && solves(c, j, &smooth)? {
+                smooth
+            } else {
+                found
+            });
             continue;
         };
         if start.y.is_zero() {
@@ -374,7 +480,14 @@ fn logarithmic(
             if has_infinity(&there) {
                 continue;
             }
-            out.push(m2(c, &start.y, &exp(c, &sub(c, &inner, &there))?));
+            let found = m2(c, &start.y, &exp(c, &sub(c, &inner, &there))?);
+            let smooth = without_jumps(c, &exp(c, &inner)?)?;
+            let begin = subs(c, &smooth, &j.x, &start.x)?;
+            let smooth = m2(c, &start.y, &div(c, &smooth, &begin));
+            let agrees = !has_infinity(&smooth)
+                && solves(c, j, &smooth)?
+                && motion::begins(c, &smooth, &j.x, start)?;
+            out.push(if agrees { smooth } else { found });
         }
     }
     Ok((!out.is_empty()).then_some(out))
