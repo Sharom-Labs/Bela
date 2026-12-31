@@ -1,5 +1,7 @@
 """The remainder of a series is as small as its `O` says."""
 
+import random
+
 import pytest
 import sympy_bela.sympy as s
 from mpmath import mp
@@ -49,3 +51,33 @@ def test_fractional_powers(f):
 def test_a_limit_through_a_fractional_series():
     f = (1 / (s.exp(s.sqrt(x)) - 1) - 1 / s.sqrt(x) + R(1, 2) - s.sqrt(x) / 12) / x
     assert s.limit(f, x, 0) == 0
+
+
+def composition(rng, depth):
+    if depth == 0:
+        return rng.choice([x, s.sqrt(x), x ** R(1, 3), 2 * x, x**2, x * s.sqrt(x)])
+    u = composition(rng, depth - 1)
+    v = composition(rng, 0)
+    return rng.choice(
+        [
+            s.exp(u),
+            s.sin(u),
+            s.cos(u),
+            s.log(1 + u),
+            s.sqrt(1 + u),
+            1 / (1 + u),
+            u * s.exp(v),
+            u + v,
+            s.atan(u),
+            s.sin(u) / v,
+        ]
+    )
+
+
+@pytest.mark.parametrize("seed", range(30))
+def test_random_compositions(seed):
+    f = composition(random.Random(seed), 2)
+    try:
+        check(f, 2)
+    except (NotImplementedError, s.PoleError):
+        pass

@@ -982,16 +982,16 @@ impl AsymptoticElementaryContextInternal for crate::Context {
                 )
             };
             let ser = self.rewrite(&self.func_r(f, vec![inner])?, crate::rewrite::Target::Log)?;
+            let fl = self.asymptotic_lt0(&arg1, x)?;
             let ser = self.asymptotic_nseries(
                 &ser,
                 Some(&t),
                 &self.zero(),
-                self.to_int(&self.mul_r(vec![self.int(2), n.clone()])?)?,
+                self.to_int(&terms_of_root(self, &fl, x, n)?)?,
                 "+",
                 None,
                 &self.zero(),
             )?;
-            let fl = self.asymptotic_lt0(&arg1, x)?;
             let g = self.div_r(&self.sub_r(&arg1, &fl)?, &fl)?;
             if self.asymptotic_is_meromorphic(&g, x, &self.zero())? != Some(true) {
                 if n.is_zero() {
@@ -1276,4 +1276,14 @@ pub(super) fn slow_exponent(
     let between =
         positive(&exponent) == Some(true) && positive(&c.sub_r(&c.one(), &exponent)?) == Some(true);
     Ok(between.then_some(exponent))
+}
+
+/// How far the series in `t = sqrt(u)` has to go for one up to `x**n`, where
+/// `leading` is the leading term of `u`: up to `t**(2*n)` if that's `x`.
+pub(super) fn terms_of_root(c: &Context, leading: &Expr, x: &Expr, n: &Expr) -> Result<Expr> {
+    let twice = c.mul_r(vec![c.int(2), n.clone()])?;
+    match slow_exponent(c, leading, x, None)? {
+        Some(exponent) => c.ceiling_(&c.div_r(&twice, &exponent)?),
+        None => c.ceiling_(&twice),
+    }
 }
