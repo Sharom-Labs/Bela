@@ -4,6 +4,7 @@
 //! every value of the functions would be needed.
 use crate::expr::{Context, Expr, Node};
 use crate::has;
+use crate::hash::ExprMap;
 use crate::number::Number;
 #[allow(unused_imports)]
 use crate::prelude::*;
@@ -101,4 +102,48 @@ mod tests {
         assert!(!found.to_string().contains("elliptic_f"), "{found}");
         assert!(found.to_string().contains("3*sqrt(x)/2"), "{found}");
     }
+}
+
+/// The derivative of `e`. That of a sum over the roots of a polynomial stays
+/// one: without them it takes long to find for a high degree, and it is only
+/// needed at some points.
+pub(super) fn derivative(c: &Context, e: &Expr, x: &Expr) -> crate::Result<Expr> {
+    use bela_polytools::prelude::*;
+    let functions = super::super::doubles::functions(e);
+    let special = !functions.is_empty();
+    let sums = functions.into_iter();
+    let sums = sums.filter_map(|n| Some((n.clone(), super::super::doubles::root_sum::parts(&n)?)));
+    let mut placeholders: ExprMap<Expr> = ExprMap::default();
+    let mut back: ExprMap<Expr> = ExprMap::default();
+    let mut slopes = vec![];
+    for (sum, parts) in sums {
+        if crate::has(&sum.args()[0], x) {
+            return crate::diff::diff(e, x);
+        }
+        let placeholder = c.dummy(Some("s"), &[], None)?;
+        placeholders.insert(sum.clone(), placeholder.clone());
+        let slope = crate::diff::diff(&parts.body, x)?;
+        let args = sum.args();
+        let polynomial = c.poly_new(&args[0], std::slice::from_ref(&args[2]), None)?;
+        let slope = c.rootsum_raw(&polynomial, &c.lambda1(&parts.variable, &slope)?);
+        slopes.push((placeholder.clone(), slope));
+        back.insert(placeholder, sum);
+    }
+    if slopes.is_empty() {
+        // Whatever goes wrong there, the usual derivative may still be found.
+        let slope = special.then(|| slope(c, e, x));
+        let failed = crate::build::take_pending_error().is_some();
+        if let Some(Ok(slope)) = slope
+            && !failed
+        {
+            return Ok(slope);
+        }
+        return crate::diff::diff(e, x);
+    }
+    let around = c.xreplace_one(e, &placeholders);
+    let mut terms = vec![crate::diff::diff(&around, x)?];
+    for (placeholder, slope) in slopes {
+        terms.push(c.mul_(vec![crate::diff::diff(&around, &placeholder)?, slope]));
+    }
+    Ok(c.xreplace_one(&c.add_(terms), &back))
 }

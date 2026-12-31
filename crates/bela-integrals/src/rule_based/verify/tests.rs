@@ -89,6 +89,35 @@ fn a_complex_constant_is_no_reason_to_refuse() {
     assert!(antiderivative_by_rules(&c, &f, &x, &log));
 }
 
+/// Parameters of this function add up to -3 for one choice of their values, and
+/// it has none there. That says nothing, but an answer without a value for any
+/// negative parameter is not confirmed.
+#[test]
+fn a_choice_of_parameters_without_values_is_made_again() {
+    let c = Context::new();
+    crate::test_support::install_subsystems();
+    let parse = |s: &str| bela_parsing::sympy::parse_expr(&c, s).unwrap();
+    let x = c.symbol("x");
+    let f = parse("(e*x)**m*(f + g*x)*(b*x + c*x**2)**p");
+    let answer = |factor: &str| {
+        parse(&format!(
+            "g*(e*x)**m*(b*x + c*x**2)**(p + 1)/(c*(m + 2*p + 2)) \
+             + {factor}*x*(e*x)**m*(b*x + c*x**2)**p*(c*f*(m + 2*p + 2) - b*g*(m + p + 1)) \
+             *hyper((-p, m + p + 1), (m + p + 2,), -c*x/b) \
+             /(c*(1 + c*x/b)**p*(m + p + 1)*(m + 2*p + 2))"
+        ))
+    };
+    assert!(antiderivative_by_rules(&c, &f, &x, &answer("1")));
+    for wrong in ["(-1)", "sqrt(p**2)/p", "sqrt(b**2)/b", "(1 + 10**(-6))"] {
+        assert!(
+            !antiderivative_by_rules(&c, &f, &x, &answer(wrong)),
+            "{wrong}"
+        );
+    }
+    let nowhere = parse("Piecewise((b*x, b > 0), (nan, True))");
+    assert!(!antiderivative_by_rules(&c, &parse("b"), &x, &nowhere));
+}
+
 /// The size of the integrand makes no difference: a wrong derivative of 1e-12
 /// is as wrong as one of 1.
 #[test]
