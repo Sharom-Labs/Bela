@@ -8,7 +8,7 @@ that you already have is affected.
 
 ### Wrong answers corrected
 
-These are in every version from 0.1.0 to 0.1.5, and in SymPy too.
+These are in 0.1.4 and 0.1.5, and most of them in SymPy too.
 
 - **`solve`** gave false solutions of systems with a root, a logarithm, or an inverse
   function that become linear without it: `solve([sqrt(x + y) + 2, x - y], [x, y])`
