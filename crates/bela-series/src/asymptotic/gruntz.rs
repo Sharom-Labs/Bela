@@ -1026,6 +1026,7 @@ impl AsymptoticGruntzContextInternal for crate::Context {
         })?;
         let f = self.gz_exact_log(&f, &w, &logw)?;
         let (f, back) = self.gz_constant_pows_as_exp(&f, x, &w)?;
+        let _growing = branch_side::growing(x);
         let lt = match self.asymptotic_leadterm(&f, &w, Some(&logw), &self.one()) {
             Ok(lt) => lt,
             Err(err) if parameter_signs::is_undecided(&err) => return Err(err),

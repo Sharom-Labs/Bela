@@ -264,6 +264,12 @@ impl AsymptoticNseriesPowersContextInternal for crate::Context {
             } else {
                 coeff_exp(&self.pow_r(&f, &ex)?)?
             }
+        } else if facts(&ex).integer() != Some(true)
+            && super::super::branch_side::is_below(self, &b, &f, x, logx, cdir)?
+        {
+            let turn = self.pow_r(&self.int(-1), &self.mul_r(vec![self.int(-2), ex.clone()])?)?;
+            let (coeff, exp) = coeff_exp(&self.pow_r(&f, &ex)?)?;
+            (self.mul_r(vec![coeff, turn])?, exp)
         } else {
             coeff_exp(&self.pow_r(&f, &ex)?)?
         };

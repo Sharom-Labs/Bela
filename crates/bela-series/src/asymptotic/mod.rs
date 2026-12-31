@@ -17,6 +17,7 @@ use crate::prelude::*;
 
 mod auxiliary;
 pub mod branch_cuts;
+mod branch_side;
 mod cache;
 pub mod elementary;
 pub mod gruntz;

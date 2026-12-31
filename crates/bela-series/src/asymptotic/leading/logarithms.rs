@@ -110,7 +110,7 @@ impl AsymptoticLeadingLogarithmsContextInternal for crate::Context {
             None => self.log_(x)?,
         };
         res = self.add_r(vec![res, self.mul_r(vec![ex, lx])?])?;
-        if negative(&c) == Some(true) && self.im_(&z) != self.zero() {
+        if branch_side::is_negative(self, &c) && self.im_(&z) != self.zero() {
             res = self.add_r(vec![res, self.log_branch_term(&z, &t)?])?;
         }
         Ok(res)
@@ -128,6 +128,14 @@ impl AsymptoticLeadingLogarithmsContextInternal for crate::Context {
         Ok(if expand { self.expand_(&r) } else { r })
     }
     fn log_branch_term(&self, z: &Expr, t: &Expr) -> Result<Expr> {
+        match branch_side::side(self, z, t, &self.one()) {
+            Some(-1) => {
+                let pi = self.special(Special::Pi);
+                return self.mul_r(vec![self.int(-2), self.imaginary_unit(), pi]);
+            }
+            Some(_) => return Ok(self.zero()),
+            None => {}
+        }
         let terms = self.lseries_first(z, t, 6)?;
         let mut pick = None;
         for (i, term) in terms.iter().enumerate() {

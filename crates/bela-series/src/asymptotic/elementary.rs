@@ -952,7 +952,7 @@ impl AsymptoticElementaryContextInternal for crate::Context {
             let term = self.py_mul(&self.cancel_(v)?, &self.pow_r(&t, ex)?)?;
             res = self.py_add(&res, &term)?;
         }
-        if negative(&a) == Some(true) && self.im_(&z) != self.zero() {
+        if super::branch_side::is_negative(self, &a) && self.im_(&z) != self.zero() {
             res = self.add_r(vec![res, self.log_branch_term(&z, &t)?])?;
         }
         res = self.subs1(&res, &t, &self.div_r(x, &cdir)?)?;

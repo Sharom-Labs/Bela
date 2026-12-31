@@ -33,6 +33,9 @@ that you already have is affected.
 - `limit` picked one case without saying so where the answer depends on the size of a
   parameter: `(x**a + x)/x**a` for `x -> oo` was `oo` for every positive `a`. It
   gives a `Piecewise` with the condition now, or `NotImplementedError` where it can't.
+- Limits and series of roots and logarithms that come to the negative axis from
+  below: `sqrt(-x**2 - I*x)` tends to `-oo*I` for `x -> oo`, not `oo*I`, and
+  `log(-3 - I*x**2)` starts with `-I*pi`.
 - `N` of a complex logarithm, and of `atan2`, claimed all digits of an angle where
   no digit of the argument is known, such as for `atan2(t, t**2)` with a sum `t` too
   small to represent. It claims none now. This is also in 0.1.4 and 0.1.5.
