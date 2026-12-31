@@ -16,6 +16,9 @@ that you already have is affected.
   in two ways that differ by a constant.
 - `dsolve` wrote `C1` for `exp(3*C1)` in one part of some long solutions, such as
   those of `2*x + (4*x + y - 6)*y' - y = 0`, and kept the old `C1` in another.
+- `dsolve` puts solutions with `LambertW`, and several with roots or logarithms,
+  into the equation, and leaves out those that are false. It gave four with
+  `LambertW` where only one is right.
 
 ### New
 

@@ -4,6 +4,7 @@ dsolve gave a wrong answer or failed. Every answer is put into its equation."""
 import pytest
 from sympy_bela.sympy import (
     Function,
+    LambertW,
     Rational,
     Symbol,
     classify_ode,
@@ -67,3 +68,11 @@ def test_a_constant_keeps_one_meaning_in_a_cubic_root():
     assert len(solutions) == 3
     for solution in solutions:
         assert_solved(equation, solution, 1, (1, 2, 9))
+
+
+def test_branches_of_lambertw_that_do_not_solve_the_equation():
+    equation = (2 * f(x) - x) * df / f(x) ** 2 + (x * f(x) + 1) / f(x)
+    found = [s for s in dsolve(equation) if s.rhs.has(LambertW)]
+    assert found
+    for solution in found:
+        assert_solved(equation, solution, 1)
