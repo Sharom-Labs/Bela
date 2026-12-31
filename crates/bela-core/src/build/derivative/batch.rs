@@ -45,6 +45,7 @@ impl Context {
             return exprs.iter().map(|e| self.diff1(e, v)).collect();
         }
         let xi = self.dummy(Some("xi"), &[], None)?;
+        scope::stands_for(&xi, v);
         let map: ExprMap<Expr> = [(v.clone(), xi.clone())].into_iter().collect();
         exprs
             .iter()

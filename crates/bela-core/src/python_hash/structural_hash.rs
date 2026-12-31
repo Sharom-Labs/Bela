@@ -11,17 +11,52 @@ pub struct HashMemo {
     /// The nodes hashed, kept alive (so that no other node takes their
     /// identity) when the memo outlives the root of one walk.
     alive: Option<Vec<Expr>>,
+    /// The hashes of dummies whose numbers differ from process to process.
+    dummies: Option<std::collections::HashMap<usize, u64, MixBuildHasher>>,
 }
 
 impl HashMemo {
     /// A memo for many calls of [`structural_hash_with`], which then hashes as
-    /// [`structural_hash_fixed`] does.
+    /// [`structural_hash_fixed`] does. A dummy that got its number automatically
+    /// hashes by its place among those that the memo has met.
     pub fn retaining_fixed() -> Self {
         HashMemo {
             fixed: true,
             hashes: Default::default(),
             alive: Some(Vec::new()),
+            dummies: Some(Default::default()),
         }
+    }
+
+    /// Hash `dummy` like the `value` that it stands for.
+    pub fn stands_for(&mut self, dummy: &Expr, value: &Expr) {
+        if let Some(hash) = from_inside(value, self) {
+            self.remember_dummy(dummy, hash);
+        }
+    }
+
+    fn remember_dummy(&mut self, dummy: &Expr, hash: u64) {
+        if let (Some(dummies), Some(alive)) = (&mut self.dummies, &mut self.alive) {
+            dummies.insert(dummy.id(), hash);
+            alive.push(dummy.clone());
+        }
+    }
+
+    /// The hash of an automatic dummy, where it is by its place.
+    fn dummy(&mut self, e: &Expr) -> Option<u64> {
+        let dummies = self.dummies.as_ref()?;
+        let Node::Symbol(s) = e.node() else {
+            return None;
+        };
+        if !crate::expr::dummy_numbers::is_automatic(&s.dummy_index()?) {
+            return None;
+        }
+        if let Some(hash) = dummies.get(&e.id()) {
+            return Some(*hash);
+        }
+        let hash = tuple([fixed_seed_str_hash("Dummy"), dummies.len() as u64]);
+        self.remember_dummy(e, hash);
+        Some(hash)
     }
 }
 
@@ -76,6 +111,9 @@ fn from_inside(expr: &Expr, memo: &mut Memo) -> Option<u64> {
 }
 
 fn structural_hash_in(expr: &Expr, memo: &mut Memo) -> Option<u64> {
+    if let Some(hash) = memo.dummy(expr) {
+        return Some(hash);
+    }
     if let Some(hash) = atomic_hash(expr, memo.fixed) {
         return Some(hash);
     }

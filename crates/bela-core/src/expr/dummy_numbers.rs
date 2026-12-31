@@ -108,20 +108,25 @@ pub(crate) fn restart_dummy_numbers() {
     CURRENT.store(start, Ordering::Release);
 }
 
+/// The starting point (0 is the first) and the count of an automatic number.
+fn automatic(index: &Integer) -> Option<(u64, u64)> {
+    let i = u64::try_from(index.to_i64()?).ok()?;
+    starts().enumerate().find_map(|(fork, start)| {
+        let count = i.checked_sub(start).filter(|count| *count <= WINDOW)?;
+        Some((fork as u64, count))
+    })
+}
+
+/// Whether a dummy has a number that differs from process to process.
+pub(crate) fn is_automatic(index: &Integer) -> bool {
+    automatic(index).is_some()
+}
+
 /// The hash of a `dummy_index`.
 pub(super) fn dummy_index_hash(index: &Integer) -> u64 {
     // A number is hashed by the same rule before and after the first dummy.
     current_start();
-    let automatic = index
-        .to_i64()
-        .and_then(|i| u64::try_from(i).ok())
-        .and_then(|i| {
-            starts().enumerate().find_map(|(fork, start)| {
-                let count = i.checked_sub(start).filter(|count| *count <= WINDOW)?;
-                Some((fork as u64, count))
-            })
-        });
-    match automatic {
+    match automatic(index) {
         Some((0, count)) => mix(0xda, count),
         // Dummies of a parent and its child with the same count differ.
         Some((fork, count)) => mix(mix(0xda, count), fork),

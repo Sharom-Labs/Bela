@@ -124,10 +124,16 @@ impl Context {
         // Function.fdiff uses Dummy(..., dummy_index=hash(argument)). Python
         // hashes are signed; the index also participates in canonical order, so
         // it must be the same in every process.
-        let index = scope::structural_hash(a)
+        let mut index = scope::structural_hash(a)
             .map(|hash| crate::Integer::from(hash as i64))
             .unwrap_or_else(|| crate::Integer::from_big(a.structural_hash().into()));
-        let d = self.dummy_indexed(Some(&name), &[], Some(index))?;
+        let mut d = self.dummy_indexed(Some(&name), &[], Some(index.clone()))?;
+        // In `g(A, d)` with the `d` of another derivative, the new one must differ.
+        let others = || args.iter().enumerate().filter(|(i, _)| *i != ix);
+        while others().any(|(_, v)| self.free_symbols(v).contains(&d)) {
+            index = index.add(&crate::Integer::from(1));
+            d = self.dummy_indexed(Some(&name), &[], Some(index.clone()))?;
+        }
         let mut new_args = args.to_vec();
         new_args[ix] = d.clone();
         let fd = if exponential {

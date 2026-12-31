@@ -340,6 +340,7 @@ impl Context {
             {
                 let o = v.clone();
                 v = self.dummy(Some("xi"), &[], None)?;
+                scope::stands_for(&v, &o);
                 let map: ExprMap<Expr> = [(o.clone(), v.clone())].into_iter().collect();
                 expr = self.xreplace_one(&expr, &map);
                 // Derivatives and undefined functions are independent of

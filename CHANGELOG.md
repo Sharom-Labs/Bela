@@ -24,12 +24,19 @@ that you already have is affected.
   `OverflowError` or a `MemoryError`. `int` of an extremely small number is 0.
 - Ctrl-C ends a long call within about a second in many places that didn't react
   to it, some for minutes: `fu`, `trigsimp`, `simplify`, `det`, `inv`,
-  `resultant`, `gcd`, `collect`, and `expand` of a high power.
+  `resultant`, `gcd`, `collect`, and `expand` of a high power, and
+  `integrate` with decimal numbers.
 - `copy`, `deepcopy`, and `pickle` of an object of your own subclass of
   `FiniteSet`, `Interval`, or `Set` keep its class. They gave an object of the
   class of bela, or failed.
+- Second and higher derivatives of a function with a derivative among its
+  arguments, such as `f(x**2 + 1, g(x**2 + 1).diff(x))`, were wrong: a symbol named
+  after a point, such as `_x**2 + 1`, took the place of the point. This is so in
+  all versions from 0.1.0 to 0.1.4. The series of
+  `ff(x - 1, acsc(1/x))` was wrong in the same way.
 - Some derivatives, such as that of `besselj(g(x), x**2 + 1)`, had their terms or
-  signs in a different order from one process to the next.
+  signs in a different order from one process to the next. `to_bytes` of a
+  derivative is the same in every process too.
 - The antiderivative of `(cosh(x) - sinh(x))/(cosh(x) + sinh(x))` always has the
   exponential form, whatever was integrated before.
 - `integrate` recognizes a linear argument in any form, such as that of
