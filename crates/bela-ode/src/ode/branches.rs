@@ -83,9 +83,23 @@ pub(super) struct Kept {
     pub refuted_everywhere: bool,
 }
 
+/// The work to look at one solution of an equation without branches.
+const INVERTED: u64 = 1_000_000;
+
+/// Whether an explicit solution can come from another branch of the inverse
+/// that gave it: solving a relation for the function can return several, or
+/// one with `LambertW`.
+fn inverted(func: &Expr, solution: &Expr, several: bool) -> bool {
+    if !is_eq(solution) || lhs(solution) != *func {
+        return false;
+    }
+    let value = rhs(solution);
+    has_func(&value, Func::LambertW) || (several && has_branches(&value, &func.args()[0]))
+}
+
 /// `solutions` without the explicit ones for which `equation` is not zero at
 /// any point. One that holds for some values of its constants or on a part of
-/// the line is kept.
+/// the line is kept, and so is one that can't be decided.
 pub(super) fn without_false(
     c: &Context,
     equation: &Expr,
@@ -96,11 +110,23 @@ pub(super) fn without_false(
         solutions: vec![],
         refuted_everywhere: true,
     };
-    if !has_branches(equation, func) {
-        kept.solutions = solutions;
-        return kept;
-    }
+    let plain = !has_branches(equation, func);
+    let several = solutions.len() > 1;
     for s in solutions {
+        if plain {
+            let false_everywhere = inverted(func, &s, several) && {
+                let (refuted, used) = bela_par::work::limited(INVERTED, || {
+                    residual(c, equation, func, &s)
+                        .is_some_and(|e| is_nonzero_number(&e) || never_zero(c, &e, func))
+                });
+                refuted && used.is_some()
+            };
+            let _ = crate::build::take_pending_error();
+            if !false_everywhere {
+                kept.solutions.push(s);
+            }
+            continue;
+        }
         match residual(c, equation, func, &s) {
             Some(e) if is_nonzero_number(&e) => (),
             Some(e)
