@@ -59,3 +59,11 @@ def test_one_primitive_for_both_places_of_the_integrating_factor(forcing):
     equation = df + 2 * f(x) * csc(2 * x) - forcing
     for hint in ("1st_exact", "1st_linear"):
         assert_solved(equation, dsolve(equation, f(x), hint=hint), 1)
+
+
+def test_a_constant_keeps_one_meaning_in_a_cubic_root():
+    equation = 2 * x + (4 * x + f(x) - 6) * df - f(x)
+    solutions = dsolve(equation, hint="linear_coefficients")
+    assert len(solutions) == 3
+    for solution in solutions:
+        assert_solved(equation, solution, 1, (1, 2, 9))

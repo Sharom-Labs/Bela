@@ -191,9 +191,8 @@ pub fn constantsimp(c: &Context, expr: &Expr, cs: &ExprSet) -> Result<Expr> {
         if cs_.len() == 1
             && cs.contains(&cs_[0])
             && !symbol_atoms(&rexpr).contains(&cs_[0])
-            && !commons
-                .iter()
-                .any(|ex| ex != s && (ex.0 == cs_[0] || ex.1 == cs_[0]))
+            // A part that holds the constant is put back with its old meaning.
+            && !commons.iter().any(|ex| ex != s && has(&ex.1, &cs_[0]))
         {
             rexpr = subs(c, &rexpr, &s.0, &cs_[0])?;
         } else {
