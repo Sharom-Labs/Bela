@@ -22,6 +22,8 @@ mod by_place;
 
 use super::integral::EvalKw;
 
+const UNDEFINED_REGION: &str = "Can't integrate across undefined region.";
+
 fn is_piecewise(e: &Expr) -> bool {
     matches!(e.node(), Node::Func(Func::Piecewise, _))
 }
@@ -251,7 +253,13 @@ impl PiecewiseContextInternal for crate::Context {
             }
             Handler::Interval(lo, hi) => {
                 if is_piecewise(ipw) {
-                    self.piecewise_eval_interval_(ipw, x, lo, hi, false)
+                    // The limits aren't in order yet: this comes before that.
+                    // No condition without `x` is left, so it ends.
+                    match self.piecewise_eval_interval_(ipw, x, lo, hi, true) {
+                        // One case without a value leaves the others theirs.
+                        Err(Error::InvalidArgument(m)) if m == UNDEFINED_REGION => Ok(self.nan()),
+                        r => r,
+                    }
                 } else {
                     self.eval_interval(ipw, x, Some(lo), Some(hi))
                 }
@@ -706,9 +714,7 @@ impl PiecewiseContextInternal for crate::Context {
             self.piecewise(vec![(neg.clone(), c), (pos.clone(), tru)], true)
         };
         if is_special(&rv, Special::NaN) {
-            return Err(Error::InvalidArgument(
-                "Can't integrate across undefined region.".into(),
-            ));
+            return Err(Error::InvalidArgument(UNDEFINED_REGION.into()));
         }
         if is_piecewise(&pos) || is_piecewise(&neg) {
             return self.piecewise_fold(&rv, None);

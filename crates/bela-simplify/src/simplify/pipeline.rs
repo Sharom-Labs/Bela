@@ -7,6 +7,21 @@ use bela_polytools::prelude::PolyRationalContext as _;
 #[allow(unused_imports)]
 use bela_polytools::prelude::*;
 
+/// Whether `e` has a `Piecewise` whose last condition isn't `True`. It may
+/// have no value somewhere, though it counts as zero where its expressions
+/// are.
+fn has_open_piecewise(e: &Expr) -> bool {
+    has_func(e, &|f| f == Func::Piecewise)
+        && crate::traverse::post_order(std::slice::from_ref(e))
+            .iter()
+            .any(|n| {
+                matches!(n.node(), Node::Func(Func::Piecewise, _))
+                    && n.args().last().is_some_and(|pair| {
+                        !matches!(pair.args()[1].node(), Node::Special(Special::True))
+                    })
+            })
+}
+
 /// `Context` methods of this module (an extension trait: inherent
 /// methods cannot be added to the kernel's type from this crate).
 pub(crate) trait SimplifyPipelineContextInternal {
@@ -20,7 +35,8 @@ impl SimplifyPipelineContextInternal for crate::Context {
         #[cfg(test)]
         SIMPLIFY_RUNS.set(SIMPLIFY_RUNS.get() + 1);
         self.check_owned(expr)?;
-        if Self::is_expr_node(expr) && facts(expr).zero() == Some(true) {
+        if Self::is_expr_node(expr) && facts(expr).zero() == Some(true) && !has_open_piecewise(expr)
+        {
             return Ok(if expr.as_number().is_some() {
                 expr.clone()
             } else {

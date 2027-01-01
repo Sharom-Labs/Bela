@@ -288,17 +288,6 @@ fn carmichael(c: &Ctx<'_>, a: &Args) -> Result<Value> {
     let n = a.expr(c, 1)?;
     Ok(Value::Bool(c.core.number_mod_op(&n, &p)?.is_zero()))
 }
-// SymPy's `_stirling1`/`_stirling2` build `row = [0, 1] + [0]*(k - 1)` and
-// return `row[k]`: for a negative `k` the loop is empty and Python indexing
-// reads the two seed entries (`k = -1` is 1, `k = -2` is 0) or raises.
-fn stirling_seed_row(k: &num_bigint::BigInt) -> Result<num_bigint::BigInt> {
-    match k.to_i64() {
-        Some(-1) => Ok(1.into()),
-        Some(-2) => Ok(0.into()),
-        _ => Err(Error::Index("list index out of range".into()).into()),
-    }
-}
-
 // SymPy's `_eval_stirling2(n, k)` for any integers with `k <= n` (`n` is
 // negative for a reduced number with a large `d`).
 fn stirling2_py(n: &num_bigint::BigInt, k: &num_bigint::BigInt) -> Result<num_bigint::BigInt> {
@@ -317,7 +306,9 @@ fn stirling2_py(n: &num_bigint::BigInt, k: &num_bigint::BigInt) -> Result<num_bi
         return Ok(n * (n - 1) / 2);
     }
     if k.sign() == num_bigint::Sign::Minus {
-        return stirling_seed_row(k);
+        // No set has a negative number of parts. SymPy reads its row of
+        // numbers from the end here.
+        return Ok(BigInt::zero());
     }
     let (n, k) = (
         n.to_u64().ok_or_else(|| ve("n too large"))?,
@@ -330,11 +321,8 @@ fn stirling2_py(n: &num_bigint::BigInt, k: &num_bigint::BigInt) -> Result<num_bi
 fn stirling1_py(n: &num_bigint::BigInt, k: &num_bigint::BigInt) -> Result<num_bigint::BigInt> {
     use num_bigint::BigInt;
     if k.sign() == num_bigint::Sign::Minus {
-        // n == 0, or the special values k = n - 1, n - 2, n - 3 (n < 3: all 0)
-        if n.is_zero() || *k >= n - 3 {
-            return Ok(BigInt::zero());
-        }
-        return stirling_seed_row(k);
+        // No permutation has a negative number of cycles.
+        return Ok(BigInt::zero());
     }
     let (n, k) = (
         n.to_u64().ok_or_else(|| ve("n too large"))?,

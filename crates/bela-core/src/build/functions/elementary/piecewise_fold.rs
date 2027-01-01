@@ -250,6 +250,28 @@ impl Context {
         Ok(r)
     }
 
+    /// The condition under which a `Piecewise` with the pairs `inner`, inside
+    /// of another one under `outer`, has no value: there the pairs after it
+    /// don't count. `None` where the conditions are seen to cover `outer`.
+    fn piecewise_gap(&self, inner: &[(Expr, Expr)], outer: &Expr) -> Result<Option<Expr>> {
+        let covered = self.and_or(false, inner.iter().map(|(_, c)| c.clone()).collect())?;
+        if is_true(&covered) {
+            return Ok(None);
+        }
+        let rest = self.and_or(true, vec![self.not(&covered)?, outer.clone()])?;
+        if matches!(rest.node(), Node::Special(Special::False)) {
+            return Ok(None);
+        }
+        // Three or more conditions can cover the line without `Or` seeing it.
+        if self.free_symbols(&rest).len() == 1
+            && self.as_set(&rest).is_ok_and(|set| set == self.empty_set())
+        {
+            return Ok(None);
+        }
+        // The pairs of `inner` come first, so `outer` alone says the rest.
+        Ok(Some(outer.clone()))
+    }
+
     /// `piecewise_fold(expr, evaluate)`: `None` is SymPy's
     /// `evaluate=None`, which only drops repeated conditions.
     pub fn piecewise_fold(&self, e: &Expr, evaluate: Option<bool>) -> Result<Expr> {
@@ -259,7 +281,9 @@ impl Context {
         }
         let mut new_args: Vec<(Expr, Expr)> = vec![];
         if is_piecewise(e) {
-            for (ei, c) in pairs_of(e) {
+            let pairs = pairs_of(e);
+            let count = pairs.len();
+            for (position, (ei, c)) in pairs.into_iter().enumerate() {
                 let ei = if is_piecewise(&ei) {
                     ei
                 } else {
@@ -272,9 +296,22 @@ impl Context {
                     c
                 };
                 if is_piecewise(&ei) {
-                    for (ej, cj) in pairs_of(&ei) {
+                    let inner = pairs_of(&ei);
+                    let gap = if position + 1 < count {
+                        self.piecewise_gap(&inner, &c)?
+                    } else {
+                        None
+                    };
+                    for (ej, cj) in inner {
                         let ej = self.piecewise_fold(&ej, Some(true))?;
                         new_args.push((ej, self.and_or(true, vec![cj, c.clone()])?));
+                    }
+                    // A pair that has this condition already leaves no gap, and
+                    // repeating the condition would move that pair back.
+                    if let Some(gap) = gap
+                        && !new_args.iter().any(|(_, seen)| *seen == gap)
+                    {
+                        new_args.push((self.special(Special::NaN), gap));
                     }
                 } else {
                     new_args.push((ei, c));

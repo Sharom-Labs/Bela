@@ -32,6 +32,28 @@ that you already have is affected.
   `N(acoth(Rational(1, 10**25)))` had the real part 0, where it is `1.0e-25`, and
   `N(lowergamma(I/10**50, 2))` had the real part `0.693...`, where it is `-0.626...`. This
   is in 0.1.5 and 0.1.6.
+- Integrals of a `Piecewise`, `Min`, or `Max` with a condition on parameters alone were 0
+  or wrong where the lower limit is above the upper one: `integrate(Min(r, s, x), (x, 2, 1))`
+  was 0 for real `r` and `s`. This is also in 0.1.5, and in SymPy.
+- `Min` and `Max` of nested `Max` and `Min` could drop an argument that counts:
+  `Min(5, Max(x, Min(y, 3)), Max(4, z))` lost `Max(4, z)`. An integral with such limits
+  was wrong after `subs`. This is also in 0.1.5, and in SymPy.
+- `piecewise_fold` took the value of a later pair where a `Piecewise` inside of another
+  one has no value, and so did `integrate` and `solve`. That part is `nan` now. This is
+  also in 0.1.5, and in SymPy.
+- `simplify(Piecewise((0, x > 1)))` was 0, also where the `Piecewise` has no value. This
+  is also in 0.1.5, and in SymPy.
+- `ask(Q.nonzero(I*x), Q.complex(x))` was `False`, though the product is -1 for `x = I`.
+  It is `None`, and `True` where the product is known to be real and not zero. This is
+  also in 0.1.5, and in SymPy.
+- `(1/log(-2*k)).is_zero` was `False` for a nonnegative integer `k`, which may be 0. It is
+  `None`. This is also in 0.1.5, and in SymPy.
+- `stirling(n, k)` is 0 for every negative `k`. It was 1 for `k = -1`, and raised
+  `IndexError` from `k = -3` on, as in SymPy.
+
+### Errors corrected
+
+- `ConditionSet(x, x > 1, Range(0))` is `EmptySet` and raises no `TypeError`.
 
 ## 0.1.6 (2026-12-31)
 
