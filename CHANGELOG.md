@@ -42,6 +42,11 @@ that you already have is affected.
   polynomial without radicals in a symbol, such as `a*x**5 - x + 1`. With algebraic
   coefficients, such as in `x**5 - sqrt(2)*x + 1`, it gives the roots as `CRootOf`. This is
   in every version before, and in SymPy.
+- **`rewrite`** of `Ei`, `Si`, `Ci`, `Shi`, `Chi`, `expint`, `besseli`, `besselj`,
+  `besselk`, and `bessely` into each other held in a part of the plane only:
+  `Ei(x).rewrite(expint)` was wrong for negative `x`. The short forms stay for positive and
+  polar arguments, and others get the terms or factors that are missing. This is in every
+  version before, and in SymPy.
 
 ### Fixed
 

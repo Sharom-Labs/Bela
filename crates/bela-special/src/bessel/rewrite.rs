@@ -14,6 +14,11 @@ fn t(e: &Expr, f: Fact) -> bool {
     ask(e, f) == Some(true)
 }
 
+/// Whether the short forms with `polar_lift` hold for `z`.
+fn on_main_sheet(z: &Expr) -> bool {
+    t(z, Fact::Positive) || t(z, Fact::Polar)
+}
+
 /// `Context` methods of this module (an extension trait: inherent
 /// methods cannot be added to the kernel's type from this crate).
 pub trait BesselRewriteContextInternal {
@@ -30,7 +35,12 @@ pub trait BesselRewriteContextInternal {
     fn bessel_rewrite(&self, e: &Expr, f: Func, args: &[Expr], tg: Target) -> Result<Option<Expr>>;
     /// `csc(pi*nu)*(cos(pi*nu)*besselj(nu, z) - besselj(-nu, z))`.
     fn bessely_as_besselj(&self, nu: &Expr, z: &Expr) -> Option<Expr>;
-    /// `exp(-I*pi*nu/2)*besselj(nu, polar_lift(I)*z)`.
+    /// `z**nu*(I*z)**(-nu)*f(nu, I*z)`, or the same with `-I*z` where that is
+    /// shorter. It holds for all `z`: `I` and `J` are `z**nu` times an even
+    /// entire function.
+    fn bessel_on_imaginary_axis(&self, f: Func, nu: &Expr, z: &Expr) -> Expr;
+    /// `exp(-I*pi*nu/2)*besselj(nu, polar_lift(I)*z)` for a polar or positive
+    /// `z`, where that holds.
     fn besseli_as_besselj(&self, nu: &Expr, z: &Expr) -> Expr;
     /// `pi*csc(pi*nu)*(besseli(-nu, z) - besseli(nu, z))/2`.
     fn besselk_as_besseli(&self, nu: &Expr, z: &Expr) -> Option<Expr>;
@@ -109,6 +119,9 @@ impl BesselRewriteContextInternal for crate::Context {
         Ok(match (f, g) {
             // exp(I*pi*nu/2)*besseli(nu, polar_lift(-I)*z)
             (F::Besselj, F::Besseli) => {
+                if !on_main_sheet(z) {
+                    return Ok(Some(self.bessel_on_imaginary_axis(F::Besseli, nu, z)));
+                }
                 let pl = self.sf1(F::PolarLift, &self.neg_(&i));
                 let ex = self
                     .exp1(&self.div_(&self.mul_(vec![i.clone(), pi, nu.clone()]), &self.int(2)));
@@ -172,7 +185,21 @@ impl BesselRewriteContextInternal for crate::Context {
         );
         Some(self.m2(&self.sf1(Func::Csc, &pinu), &inner))
     }
+    fn bessel_on_imaginary_axis(&self, f: Func, nu: &Expr, z: &Expr) -> Expr {
+        let mut turned = self.m2(&self.i_unit(), z);
+        if self.could_extract_minus_sign(&turned) {
+            turned = self.neg_(&turned);
+        }
+        self.mul_(vec![
+            self.pow_(z, nu),
+            self.pow_(&turned, &self.neg_(nu)),
+            self.sf2(f, nu, &turned),
+        ])
+    }
     fn besseli_as_besselj(&self, nu: &Expr, z: &Expr) -> Expr {
+        if !on_main_sheet(z) {
+            return self.bessel_on_imaginary_axis(Func::Besselj, nu, z);
+        }
         let i = self.i_unit();
         let pl = self.sf1(Func::PolarLift, &i);
         let a = self.div_(&self.mul_(vec![i, self.pi_(), nu.clone()]), &self.int(2));
