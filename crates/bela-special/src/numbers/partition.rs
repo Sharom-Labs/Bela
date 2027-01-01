@@ -33,7 +33,7 @@ impl NumbersPartitionContextInternal for crate::Context {
             return Some(self.one());
         }
         let v = integer(n)?.to_i64()?;
-        Some(self.big(seq::partition(v as u64)))
+        Some(self.big(super::unless_stopped(seq::partition_checked(v as u64))?))
     }
     fn partition_mod(&self, p: &Expr, q: &Expr) -> Option<Expr> {
         let Node::Func(Func::Partition, a) = p.node() else {

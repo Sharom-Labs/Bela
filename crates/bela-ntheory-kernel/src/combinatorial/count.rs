@@ -12,18 +12,53 @@ use super::gamma::int_factorial;
 use super::seq;
 
 /// The Stirling number `S(n, k)` of the second kind, or the unsigned one
-/// of the first kind.
-pub fn stirling(n: u64, k: u64, first_kind: bool) -> BigInt {
+/// of the first kind. `None` once the computation is stopped, and for a table
+/// that is too large for any computer.
+pub fn stirling(n: u64, k: u64, first_kind: bool) -> Option<BigInt> {
     if k > n {
-        return BigInt::zero();
+        return Some(BigInt::zero());
     }
-    let row = if first_kind {
-        seq::stirling1_row(n)
-    } else {
-        seq::stirling2_row(n)
-    };
-    row[k as usize].clone()
+    // With r = n - k, v(r, m) = w*v(r - 1, m) + v(r, m - 1) for the number of
+    // m + r items in m sets, where w is m, or m + r - 1 for the first kind.
+    // Also v(0, m) = 1, and v(r, 0) = 0 for r > 0. Only the entries along the
+    // shorter side of the table are kept.
+    let r = n - k;
+    let (short, long) = (r.min(k), r.max(k));
+    if short > MAX_STIRLING_SIDE {
+        return None;
+    }
+    if short == 0 {
+        // All items apart, or no sets for them.
+        return Some(BigInt::from(u8::from(r == 0)));
+    }
+    let along_r = r <= k;
+    let mut line: Vec<BigInt> = (0..=short)
+        .map(|i| BigInt::from(u8::from(!along_r || i == 0)))
+        .collect();
+    for j in 1..=long {
+        if !along_r {
+            line[0] = BigInt::zero();
+        }
+        for i in 1..=short {
+            if bela_par::work::stop() {
+                return None;
+            }
+            let (ri, mi) = if along_r { (i, j) } else { (j, i) };
+            let weight = if first_kind { mi + ri - 1 } else { mi };
+            let i = i as usize;
+            // The entry before in the line, and the one of the line before.
+            line[i] = if along_r {
+                BigInt::from(weight) * &line[i - 1] + &line[i]
+            } else {
+                BigInt::from(weight) * &line[i] + &line[i - 1]
+            };
+        }
+    }
+    line.pop()
 }
+
+/// A table with both sides longer than this has more than 2**56 entries.
+const MAX_STIRLING_SIDE: u64 = 1 << 28;
 
 /// `_nT(n, k)`: the partitions of `n` into exactly `k` positive parts.
 pub fn partitions_into(n: i64, k: i64) -> BigInt {
@@ -210,7 +245,10 @@ pub fn multiset_partitions(mults: &[u64], k: Option<u64>) -> BigInt {
         }
     }
     if mults.iter().all(|&m| m <= 1) {
-        return k.map_or_else(|| bell(total as u64), |k| stirling(total as u64, k, false));
+        return k.map_or_else(
+            || bell(total as u64),
+            |k| seq::stirling2_row(total as u64).swap_remove(k as usize),
+        );
     }
     if let Some(count) = dense_multiset_partitions(mults, k) {
         return count;

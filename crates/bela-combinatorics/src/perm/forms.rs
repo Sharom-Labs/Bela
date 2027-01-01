@@ -29,7 +29,7 @@ pub fn from_array(a: &[i64], size: Option<i64>) -> Result<Af> {
         )));
     }
     let mut af: Af = a.iter().map(|&x| x as usize).collect();
-    extend(&mut af, size);
+    extend(&mut af, size)?;
     Ok(af)
 }
 
@@ -38,33 +38,56 @@ pub fn from_array(a: &[i64], size: Option<i64>) -> Result<Af> {
 pub fn from_cycles(cycles: &[Vec<i64>], size: Option<i64>) -> Result<Af> {
     let mut c = Cycle::default();
     for ci in cycles {
+        if let Some(&largest) = ci.iter().max() {
+            check_size(largest)?;
+        }
         c = c.then(ci)?;
     }
     let mut af = c.list(None)?;
-    extend(&mut af, size);
+    extend(&mut af, size)?;
     Ok(af)
 }
 
-fn extend(af: &mut Af, size: Option<i64>) {
+fn extend(af: &mut Af, size: Option<i64>) -> Result<()> {
     if let Some(s) = size
         && s > af.len() as i64
     {
+        check_size(s)?;
         af.extend(af.len()..s as usize);
     }
+    Ok(())
+}
+
+/// The largest number of points of a permutation: an array form of more points
+/// takes above 32 GB.
+const MAX_SIZE: i64 = 1 << 32;
+
+/// An error for a size whose array form can't be held in memory.
+pub fn check_size(size: i64) -> Result<()> {
+    if size > MAX_SIZE {
+        return Err(Error::value(format!(
+            "a permutation of {size} points is too large"
+        )));
+    }
+    Ok(())
 }
 
 /// `Permutation(*points, size=...)`: the cycle through `points`.
 pub fn from_cycle_args(points: &[i64], size: Option<i64>) -> Result<Af> {
+    if let Some(largest) = points.iter().copied().chain(size).max() {
+        check_size(largest)?;
+    }
     Cycle::from_points(points)?.list(size)
 }
 
 /// `Permutation(n, size=...)`: the identity on `0..=n`.
 pub fn identity_upto(n: i64, size: Option<i64>) -> Result<Af> {
     if let Some(s) = size
-        && n + 1 > s
+        && n >= s
     {
         return Err(Error::value(format!("size is too small when max is {n}")));
     }
+    check_size(n)?;
     Ok((0..(n + 1).max(0) as usize).collect())
 }
 
@@ -131,6 +154,7 @@ pub fn list(a: &[usize], size: Option<i64>) -> Result<Af> {
     let mut rv = a.to_vec();
     if let Some(s) = size {
         if s > a.len() as i64 {
+            check_size(s)?;
             rv.extend(a.len()..s as usize);
         } else {
             while let Some(&last) = rv.last() {
@@ -148,6 +172,7 @@ pub fn list(a: &[usize], size: Option<i64>) -> Result<Af> {
 pub fn resize(a: &[usize], n: usize) -> Result<Option<Af>> {
     let l = a.len();
     if n > l {
+        check_size(i64::try_from(n).unwrap_or(i64::MAX))?;
         let mut af = a.to_vec();
         af.extend(l..n);
         return Ok(Some(af));

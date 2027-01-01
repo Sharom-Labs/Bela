@@ -309,12 +309,20 @@ pub fn list_primes(n: u64) -> Vec<u64> {
 }
 
 /// `ifib(n)`: the `n`-th Fibonacci number (`n >= 0`).
-pub fn ifib(mut n: u64) -> Int {
+pub fn ifib(n: u64) -> Int {
+    ifib_unless(n, || false).expect("never stopped")
+}
+
+/// [`ifib`], asking `stop` before each step: `None` once it returns true.
+pub fn ifib_unless(mut n: u64, stop: impl Fn() -> bool) -> Option<Int> {
     // mpmath.libintmath.ifib: Dijkstra's logarithmic algorithm. Walking
     // every preceding Fibonacci number makes large exact indices quadratic
     // in their output size, even though only one value was requested.
     let (mut a, mut b, mut p, mut q) = (Int::one(), Int::zero(), Int::zero(), Int::one());
     while n != 0 {
+        if stop() {
+            return None;
+        }
         if n & 1 != 0 {
             let aq = &a * &q;
             let next_a = &b * &q + &aq + &a * &p;
@@ -329,7 +337,7 @@ pub fn ifib(mut n: u64) -> Int {
             n >>= 1;
         }
     }
-    b
+    Some(b)
 }
 
 #[cfg(test)]

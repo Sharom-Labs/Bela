@@ -60,6 +60,11 @@ fn none(c: &Ctx<'_>, value: &Value) -> bool {
 }
 
 pub fn argument_with(c: &Ctx<'_>, value: &Value, codec: &dyn ArgumentCodec) -> Result<GArg> {
+    // A list can contain itself.
+    bela_core::recursion::nested(|| argument_inner(c, value, codec))?
+}
+
+fn argument_inner(c: &Ctx<'_>, value: &Value, codec: &dyn ArgumentCodec) -> Result<GArg> {
     if none(c, value) {
         return Ok(GArg::None);
     }

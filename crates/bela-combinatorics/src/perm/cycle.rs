@@ -75,6 +75,7 @@ impl Cycle {
             }
             None => self.size(),
         };
+        super::forms::check_size(i64::try_from(size).unwrap_or(i64::MAX))?;
         Ok((0..size).map(|i| self.get(i)).collect())
     }
 

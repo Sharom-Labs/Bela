@@ -45,6 +45,10 @@ impl NumbersBellContextInternal for crate::Context {
             return None;
         }
         let nv = ni.to_i64()? as u64;
+        // The row of Stirling numbers takes above 8 GB before the first step.
+        if nv > 1 << 28 && symbols.is_none() {
+            return func_err(Error::Memory);
+        }
         let Some(k) = k_sym else {
             return Some(self.big(seq::bell(nv)));
         };

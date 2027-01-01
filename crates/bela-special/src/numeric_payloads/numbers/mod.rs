@@ -178,7 +178,8 @@ impl NumericPayloadsNumbersContextInternal for crate::Context {
             if let Some(k) = nonneg_int(&m) {
                 return match &x {
                     None => {
-                        let e = seq::euler_number(k);
+                        let e = seq::euler_number(k)
+                            .ok_or(mp::MpError::NoConvergence("work limit reached"))?;
                         Ok(C::real(mp::from_int(e, prec, RND), prec))
                     }
                     Some(x) => zeta::eulerpoly(k, x),

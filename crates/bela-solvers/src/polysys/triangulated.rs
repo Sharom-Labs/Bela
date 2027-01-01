@@ -54,6 +54,8 @@ impl PolysysTriangulatedContext for crate::Context {
                 )));
             }
         };
+        // Without given generators, those found in the polynomials.
+        let n = ps.first().map_or(gens.len(), |p| p.gens.len());
         let mut g = self.groebner_of_polys(&ps, MonomOrder::Lex)?;
         g.reverse();
         if !extension && let Some(dom) = domain {
@@ -75,9 +77,10 @@ impl PolysysTriangulatedContext for crate::Context {
                 self.poly_ground_roots(f)
             }
         };
-        let n = gens.len();
-        let f = self.poly_ltrim(&g[0], n - 1)?;
-        let rest = &g[1..];
+        let Some((last, rest)) = g.split_first() else {
+            return Err(Error::Index("list index out of range".into()));
+        };
+        let f = self.poly_ltrim(last, n - 1)?;
         let dom = f.dom.clone();
         // `(values, dom)` pairs, a set in SymPy (the values of distinct
         // pairs are distinct: each extends a distinct partial solution).

@@ -11,8 +11,12 @@ use pyo3::prelude::*;
 use crate::pyint::{Int, Ints};
 
 #[pyfunction]
-fn comb_stirling(n: u64, k: u64, first_kind: bool) -> Ints<BigInt> {
-    Ints(cc::stirling(n, k, first_kind))
+fn comb_stirling(n: u64, k: u64, first_kind: bool) -> PyResult<Ints<BigInt>> {
+    if let Some(count) = cc::stirling(n, k, first_kind) {
+        return Ok(Ints(count));
+    }
+    bela_core::recursion::go_on().map_err(crate::err)?;
+    Err(crate::err(bela_core::Error::Memory))
 }
 
 #[pyfunction]

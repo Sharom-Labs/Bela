@@ -23,8 +23,8 @@ use StatsClass as C;
 /// `(key, value)` pairs, in order.
 type Pairs = Vec<(Expr, Expr)>;
 
-fn class(e: &Expr) -> StatsClass {
-    class_of(e).expect("a stats node")
+fn class(e: &Expr) -> Result<StatsClass> {
+    class_of(e).ok_or_else(|| Error::Type(format!("{e} is not a stochastic process")))
 }
 
 /// Whether a process is indexed by discrete time (`[]` indexing).
@@ -93,7 +93,7 @@ pub trait StochasticContext {
 
 impl StochasticContext for crate::Context {
     fn process_index_set(&self, p: &Expr) -> Result<Expr> {
-        let c = class(p);
+        let c = class(p)?;
         if discrete_time(c) {
             return Ok(self.set_singleton(Compound::Naturals0));
         }
@@ -111,7 +111,7 @@ impl StochasticContext for crate::Context {
     }
     fn process_distribution(&self, p: &Expr, key: &Expr) -> Result<Expr> {
         let a = p.args();
-        match class(p) {
+        match class(p)? {
             C::BernoulliProcess => self.stats_new(
                 C::BernoulliDistribution,
                 vec![a[1].clone(), a[2].clone(), a[3].clone()],
@@ -134,7 +134,7 @@ impl StochasticContext for crate::Context {
         }
     }
     fn process_at(&self, p: &Expr, time: &Expr, call: bool) -> Result<Expr> {
-        let c = class(p);
+        let c = class(p)?;
         if call && !continuous_time(c) {
             return Err(Error::NotImplemented(
                 "Use [] for indexing discrete time stochastic process.".into(),
@@ -186,7 +186,7 @@ impl StochasticContext for crate::Context {
     }
     fn process_joint_distribution(&self, p: &Expr, args: &[Expr]) -> Result<Expr> {
         let mut rvs = vec![];
-        let discrete = class(p) == C::BernoulliProcess
+        let discrete = class(p)? == C::BernoulliProcess
             || self.set_is_subset(
                 &self.process_index_set(p)?,
                 &self.set_singleton(Compound::Integers),
@@ -221,7 +221,7 @@ impl StochasticContext for crate::Context {
         condition: Option<&Expr>,
         evaluate: bool,
     ) -> Result<Expr> {
-        match class(p) {
+        match class(p)? {
             C::DiscreteMarkovChain | C::ContinuousMarkovChain => {
                 self.markov_expectation(p, expr, condition, evaluate)
             }
@@ -242,7 +242,7 @@ impl StochasticContext for crate::Context {
         given: Option<&Expr>,
         evaluate: bool,
     ) -> Result<Expr> {
-        match class(p) {
+        match class(p)? {
             C::DiscreteMarkovChain | C::ContinuousMarkovChain => {
                 self.markov_probability(p, condition, given, evaluate)
             }
@@ -259,7 +259,7 @@ impl StochasticContext for crate::Context {
     fn process_state_space(&self, p: &Expr) -> Result<Expr> {
         let a = p.args();
         let oo = self.special(Special::Infinity);
-        match class(p) {
+        match class(p)? {
             C::BernoulliProcess => self.finite_set(vec![a[2].clone(), a[3].clone()], true),
             C::PoissonProcess => Ok(self.set_singleton(Compound::Naturals0)),
             C::WienerProcess => Ok(self.set_singleton(Compound::Reals)),
@@ -357,7 +357,7 @@ impl StochasticContextInternal for crate::Context {
             .ris_key(rv)
             .ok_or_else(|| Error::Type("no key".into()))?;
         let a = p.args();
-        let (c, args) = match class(&p) {
+        let (c, args) = match class(&p)? {
             C::BernoulliProcess => (
                 C::BernoulliDistribution,
                 vec![a[1].clone(), a[2].clone(), a[3].clone()],
@@ -383,7 +383,7 @@ impl StochasticContextInternal for crate::Context {
     fn process_density(&self, p: &Expr, x: &Expr) -> Result<Expr> {
         let a = p.args();
         let key = || self.ris_key(x).ok_or_else(|| Error::Type("no key".into()));
-        match class(p) {
+        match class(p)? {
             C::BernoulliProcess => self.piecewise_new(
                 vec![
                     (a[1].clone(), self.relational(Compound::Equality, x, &a[2])?),

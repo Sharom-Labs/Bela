@@ -318,9 +318,13 @@ fn walk_next(c: &Ctx<'_>, a: &Args) -> Result<Value> {
     walk_step(&mut NativeWalk { c, stack, target })?.ok_or_else(|| Error::StopIteration.into())
 }
 fn postorder(c: &Ctx<'_>, node: &Value, keys: &Value, out: &mut Vec<Value>) -> Result<()> {
-    for child in children(c, node, keys)? {
-        postorder(c, &child, keys, out)?;
-    }
+    // A list can contain itself.
+    bela_core::recursion::light(|| -> Result<()> {
+        for child in children(c, node, keys)? {
+            postorder(c, &child, keys, out)?;
+        }
+        Ok(())
+    })??;
     out.push(node.clone());
     Ok(())
 }

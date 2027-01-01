@@ -31,8 +31,12 @@ pub enum DistDict {
     Density(Expr),
 }
 
-fn class(d: &Expr) -> StatsClass {
-    class_of(d).expect("a stats node")
+fn class(d: &Expr) -> Result<StatsClass> {
+    class_of(d).ok_or_else(|| {
+        Error::Type(format!(
+            "{d} is not a finite distribution, domain, or space"
+        ))
+    })
 }
 
 fn d_insert(d: &mut FiniteDensity, k: Expr, v: Expr, c: &Context) -> Result<()> {
@@ -73,18 +77,19 @@ pub trait FrvContext {
 impl FrvContext for crate::Context {
     fn finite_is_symbolic(&self, d: &Expr) -> bool {
         let a = d.args();
-        match class(d) {
-            C::DieDistribution | C::BinomialDistribution | C::BetaBinomialDistribution => {
+        match class_of(d) {
+            Some(C::DieDistribution | C::BinomialDistribution | C::BetaBinomialDistribution) => {
                 !is_number(&a[0])
             }
-            C::HypergeometricDistribution => !a.iter().all(is_number),
-            C::RobustSolitonDistribution => !a.iter().all(is_number),
+            Some(C::HypergeometricDistribution | C::RobustSolitonDistribution) => {
+                !a.iter().all(is_number)
+            }
             _ => false,
         }
     }
     fn finite_low_high(&self, d: &Expr) -> Result<(Expr, Expr)> {
         let a = d.args();
-        Ok(match class(d) {
+        Ok(match class(d)? {
             C::DieDistribution => (self.one(), a[0].clone()),
             C::BinomialDistribution | C::BetaBinomialDistribution => (self.zero(), a[0].clone()),
             C::IdealSolitonDistribution | C::RobustSolitonDistribution => {
@@ -130,7 +135,7 @@ impl FrvContext for crate::Context {
     }
     fn finite_dist_dict(&self, d: &Expr) -> Result<DistDict> {
         let a = d.args();
-        let c = class(d);
+        let c = class(d)?;
         if c == C::FiniteDistributionHandmade {
             return Ok(DistDict::Dict(dict_items(&a[0]).unwrap_or_default()));
         }
@@ -189,7 +194,7 @@ impl FrvContext for crate::Context {
         }
     }
     fn finite_space_density(&self, ps: &Expr) -> Result<FiniteDensity> {
-        match class(ps) {
+        match class(ps)? {
             C::SingleFinitePSpace => self.single_finite_density(ps),
             C::ProductFinitePSpace => self.product_finite_density(ps),
             _ => Ok(dict_items(&ps.args()[1]).unwrap_or_default()),
@@ -308,7 +313,7 @@ impl FrvContextInternal for crate::Context {
             let iv = self.interval(&lo, &hi, false, false)?;
             self.set_intersection(vec![n0, iv], true)
         };
-        let items = match class(d) {
+        let items = match class(d)? {
             C::FiniteDistributionHandmade => match self.finite_dist_dict(d)? {
                 DistDict::Dict(items) => items.into_iter().map(|(k, _)| k).collect(),
                 DistDict::Density(_) => vec![],
@@ -372,7 +377,7 @@ impl FrvContextInternal for crate::Context {
     }
     fn finite_dist_pmf(&self, d: &Expr, x: &Expr) -> Result<Expr> {
         let a = d.args();
-        match class(d) {
+        match class(d)? {
             C::FiniteDistributionHandmade => {
                 let xs = self.symbol("x");
                 let mut pairs = vec![];
@@ -528,7 +533,7 @@ impl FrvContextInternal for crate::Context {
         self.add([self.one(), self.div(&self.mul([z, r])?, k)?])
     }
     fn finite_dist_check(&self, d: &Expr) -> Result<()> {
-        match class(d) {
+        match class(d)? {
             C::FiniteDistributionHandmade => {
                 let items = dict_items(&d.args()[0]).unwrap_or_default();
                 for (_, p) in &items {
@@ -581,7 +586,7 @@ impl FrvContextInternal for crate::Context {
         }
     }
     fn finite_space(&self, ps: &Expr) -> Result<FiniteSpace> {
-        match class(ps) {
+        match class(ps)? {
             C::SingleFinitePSpace => {
                 let dist = &ps.args()[1];
                 let density = match self.finite_dist_dict(dist)? {
@@ -629,7 +634,7 @@ impl FrvContextInternal for crate::Context {
     fn product_finite_density(&self, ps: &Expr) -> Result<FiniteDensity> {
         let mut acc: Vec<(Vec<Expr>, Vec<Expr>)> = vec![(vec![], vec![])];
         for space in ps.args() {
-            let dens = match class(space) {
+            let dens = match class(space)? {
                 C::SingleFinitePSpace => self.single_finite_density(space)?,
                 C::ProductFinitePSpace => self.product_finite_density(space)?,
                 _ => dict_items(&space.args()[1]).unwrap_or_default(),
@@ -853,7 +858,7 @@ impl FrvContextInternal for crate::Context {
         )?;
         let prob = self.finite_probability(ps, s, condition)?;
         // `self._density`: keyed by elements for a single space.
-        let density = match class(ps) {
+        let density = match class(ps)? {
             C::SingleFinitePSpace => self.single_finite_density(ps)?,
             _ => s.density.clone(),
         };
@@ -867,7 +872,7 @@ impl FrvContextInternal for crate::Context {
             } else {
                 vec![]
             };
-            let keep = if class(&domain) == C::ConditionalFiniteDomain {
+            let keep = if class(&domain)? == C::ConditionalFiniteDomain {
                 self.finite_domain_test(&domain, &elem)?
             } else {
                 true

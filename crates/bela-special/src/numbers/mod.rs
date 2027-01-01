@@ -76,6 +76,17 @@ fn func_err(e: Error) -> Option<Expr> {
     None
 }
 
+/// The value of a computation of `seq` that can be stopped; `None` with the
+/// error raised if it was.
+fn unless_stopped<T>(value: Option<T>) -> Option<T> {
+    if value.is_none()
+        && let Err(e) = crate::recursion::go_on()
+    {
+        raise_eval(e);
+    }
+    value
+}
+
 /// `Context` methods of this module (an extension trait: inherent
 /// methods cannot be added to the kernel's type from this crate).
 pub(crate) trait NumbersContextInternal {

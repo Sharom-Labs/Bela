@@ -198,6 +198,16 @@ fn ring(ctx: &Ctx<'_>, a: &Args, frac: bool) -> Result<Value> {
         Some(v) => Some(order_of(ctx, v)?),
         None => None,
     };
+    // Python's numbers are no generators. `K[0]` must fail, or the iteration
+    // over `K` by index never ends.
+    if a.varargs
+        .iter()
+        .any(|v| matches!(v, Value::Int(_) | Value::Float(_) | Value::Bool(_)))
+    {
+        return Err(NativeError::Core(Error::Polynomial(
+            "GeneratorsError: expected a string, Symbol or expression or a non-empty sequence of strings, Symbols or expressions".into(),
+        )));
+    }
     let gs = gens(ctx, &a.varargs)?;
     Ok(Value::Domain(match order {
         Some(o) => {

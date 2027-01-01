@@ -251,9 +251,15 @@ impl GosperContextInternal for crate::Context {
         let h = self.dummy(Some("h"), &[], None)?;
         let nh = [n.clone(), h.clone()];
         let d = self.poly_with_dom(&self.add_(vec![n.clone(), h.clone()]), &nh, &am)?;
-        let b2 = self.poly_compose(&bm, &d)?;
+        // The square-free parts have the same common roots, and their resultant
+        // doesn't grow with the multiplicities.
+        let (a1, b1) = match (self.poly_sqf_part(&am), self.poly_sqf_part(&bm)) {
+            (Ok(a1), Ok(b1)) if am.dom.is_exact() && bm.dom.is_exact() => (a1, b1),
+            _ => (am.clone(), bm.clone()),
+        };
+        let b2 = self.poly_compose(&b1, &d)?;
         let mut roots: Vec<i64> = Vec::new();
-        if let Ok(r) = self.poly_resultant(&am, &b2)? {
+        if let Ok(r) = self.poly_resultant(&a1, &b2)? {
             let r = self.poly_with_gens(&r, vec![h.clone()]);
             for v in self.integer_roots(&r, &h)? {
                 if v >= 0 {

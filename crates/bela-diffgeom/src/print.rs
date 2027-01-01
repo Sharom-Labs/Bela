@@ -10,7 +10,12 @@ use crate::expr::{Expr, Node};
 impl Dg<'_> {
     /// The name of the coordinate of a base field.
     fn coord_name(&self, field: &Expr) -> Result<String> {
-        let syms = tuple_items(&field.args()[0].args()[2])?;
+        let Some(names) = field.args()[0].args().get(2) else {
+            return Err(crate::Error::Type(
+                "the first argument of a base field must be a coordinate system".into(),
+            ));
+        };
+        let syms = tuple_items(names)?;
         let index = &field.args()[1];
         let i = match index.as_number() {
             Some(crate::Number::Integer(integer)) if integer.is_negative() => {

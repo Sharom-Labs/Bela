@@ -308,11 +308,18 @@ impl GammaContextInternal for crate::Context {
         };
         if !i.is_negative() {
             let v = i.to_i64()? as u64;
+            // For an even number v!! is 2**(v/2)*(v/2)!.
+            if !factorial_exact_fits(v / 2) {
+                return None;
+            }
             return Some(self.big(int_factorial2(v)));
         }
         if !i.is_even() {
             // arg*(-1)**((1 - arg)/2) / factorial2(-arg)
             let m = i.neg().to_i64()? as u64;
+            if !factorial_exact_fits(m / 2) {
+                return None;
+            }
             let sign = if m.div_ceil(2) % 2 == 0 { 1 } else { -1 };
             let num = BigInt::from(sign) * i.to_big();
             return Some(self.number_rat(BigRational::new(num, int_factorial2(m))));
