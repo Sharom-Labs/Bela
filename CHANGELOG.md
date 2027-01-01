@@ -22,8 +22,6 @@ that you already have is affected.
 - **`solve`** gave `[]` for equations with a derivative or an integral that depends on the
   unknown, such as `f(x).diff(x) - 1` for `x`. It raises `NotImplementedError` now. This is
   in every version before, and in SymPy.
-- `solve([x - 1, re(x) - 2], x)` gave an imaginary part `I`. It is `[]` now. This is in
-  every version before, and in SymPy.
 - **`solveset`** and **`solve`** divided by numbers that are zero in another form, or dropped
   them as factors: `solveset((log(6) - log(2) - log(3))*(x - 1), x)` left the condition
   `log(6) - log(2) - log(3) = 0` undecided beside `{1}`, and `solve` gave `[1]`. Every `x`

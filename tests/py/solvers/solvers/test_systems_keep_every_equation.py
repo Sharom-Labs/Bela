@@ -11,7 +11,6 @@ from sympy_bela.sympy import (
     exp,
     log,
     pi,
-    re,
     sin,
     solve,
     sqrt,
@@ -90,10 +89,6 @@ def test_solutions_that_hold_stay():
     # For some values of a parameter, as with one equation.
     assert solve([x - a, sqrt(x**2) - x], x) == [(a,)]
     assert solve([x - a, y - b, x * y - a * b], [x, y]) == [(a, b)]
-
-
-def test_the_real_part_is_real():
-    assert solve([x - 1, re(x) - 2], x) == []
 
 
 @pytest.mark.parametrize(

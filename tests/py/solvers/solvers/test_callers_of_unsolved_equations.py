@@ -7,6 +7,7 @@ from sympy_bela.sympy import (
     Heaviside,
     Lambda,
     Plane,
+    Poly,
     Polygon,
     Rational,
     Segment,
@@ -82,5 +83,5 @@ def test_what_stays_as_it_is():
     assert step.rewrite(SingularityFunction) == step
     assert Heaviside(x - 2).rewrite(SingularityFunction) == SingularityFunction(x, 2, 0)
     assert nthroot(7 + 5 * sqrt(2), 3) == 1 + sqrt(2)
-    fraction = 1 / (x * (x + 1))
-    assert apart_undetermined_coeffs(fraction) == 1 / x - 1 / (x + 1)
+    parts = apart_undetermined_coeffs(Poly(1, x), Poly(x * (x + 1), x))
+    assert parts == 1 / x - 1 / (x + 1)
