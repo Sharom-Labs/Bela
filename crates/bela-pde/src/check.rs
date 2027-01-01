@@ -149,11 +149,17 @@ enum Sample {
 }
 
 /// Whether an expression meets initial data: at points of either sign where
-/// the data are real numbers.
+/// the data are real numbers, or because all terms cancel.
 pub fn agrees(c: &Context, e: &Expr, data: &Expr) -> Result<bool> {
-    if is_zero(c, &sub(c, e, data))? {
-        return Ok(true);
+    let rest = sub(c, e, data);
+    // Values of integrals take long.
+    if has_integral(&rest) {
+        return Ok(is_zero(c, &rest)? || agrees_at_points(c, e, data)?);
     }
+    Ok(rest.is_zero() || agrees_at_points(c, e, data)? || is_zero(c, &rest)?)
+}
+
+fn agrees_at_points(c: &Context, e: &Expr, data: &Expr) -> Result<bool> {
     let (e, data) = (concrete(c, e)?, concrete(c, data)?);
     let mut symbols: Vec<Expr> = free(c, &tuple(c, vec![e.clone(), data.clone()]))
         .into_iter()

@@ -6,18 +6,32 @@ use bela_ode::ode::util::*;
 
 use crate::algebra::terms;
 use crate::problem::Problem;
+use crate::work::within;
 
 /// The most operations of an equation with the solution put in.
 const LARGE: i64 = 4000;
 /// The most for `simplify`.
 const SHORT: i64 = 250;
+/// The most work to decide whether an expression is zero.
+const WORK: u64 = 3_000_000;
+/// The highest degree of a polynomial for an arbitrary function.
+const DEGREE: usize = 10;
 
 /// Whether the terms of the equation cancel for the solution `u`. The
 /// functions of the equation stay as they are. An arbitrary function is a
-/// polynomial with symbols as coefficients, of the order of the equation: in
-/// a linear equation that decides for all functions.
+/// polynomial with symbols as coefficients. Its degree is the order of the
+/// highest derivative that can occur, so its derivatives at a point have any
+/// values. An integral of one that is left decides nothing.
 pub fn cancels(c: &Context, problem: &Problem, u: &Expr) -> Result<bool> {
-    let u = polynomials(c, problem, u)?;
+    let degree = problem.order()
+        + derivatives(u)
+            .iter()
+            .map(|d| variables(d).len())
+            .sum::<usize>();
+    if degree > DEGREE {
+        return Ok(false);
+    }
+    let (u, coefficients) = polynomials(c, problem, u, degree)?;
     let mut names = vec![(problem.value.clone(), u.clone())];
     for (by, name) in &problem.derivatives {
         let mut d = u.clone();
@@ -29,11 +43,30 @@ pub fn cancels(c: &Context, problem: &Problem, u: &Expr) -> Result<bool> {
         }
         names.push((name.clone(), d));
     }
-    is_zero(c, &xreplace(&problem.form, &names)?)
+    let rest = xreplace(&problem.form, &names)?;
+    if c.count_ops(&rest) > LARGE {
+        return Ok(false);
+    }
+    let Some(rest) = within(WORK, || expand(c, &rest))? else {
+        return Ok(false);
+    };
+    let rest = rest?;
+    if atoms_where(&rest, is_integral)
+        .iter()
+        .any(|e| coefficients.iter().any(|k| has(e, k)))
+    {
+        return Ok(false);
+    }
+    is_zero(c, &rest)
 }
 
 /// Whether an expression is zero by expansion, or by `simplify` if short.
+/// `false` too where that takes too much work.
 pub fn is_zero(c: &Context, e: &Expr) -> Result<bool> {
+    within(WORK, || cancels_out(c, e))?.unwrap_or(Ok(false))
+}
+
+fn cancels_out(c: &Context, e: &Expr) -> Result<bool> {
     if c.count_ops(e) > LARGE || has_infinity(e) {
         return Ok(false);
     }
@@ -49,7 +82,14 @@ pub fn is_zero(c: &Context, e: &Expr) -> Result<bool> {
     Ok(c.count_ops(&e) <= SHORT && simplify(c, &e)?.is_zero())
 }
 
-fn polynomials(c: &Context, problem: &Problem, u: &Expr) -> Result<Expr> {
+/// The expression with polynomials for the arbitrary functions, and the
+/// coefficients of these.
+fn polynomials(
+    c: &Context,
+    problem: &Problem,
+    u: &Expr,
+    degree: usize,
+) -> Result<(Expr, Vec<Expr>)> {
     let known: Vec<String> = applied_undefs(&problem.equation)
         .iter()
         .filter_map(head)
@@ -74,10 +114,7 @@ fn polynomials(c: &Context, problem: &Problem, u: &Expr) -> Result<Expr> {
         let mut names = vec![];
         for call in calls {
             let mut sum = vec![];
-            for (i, m) in monomials(c, call.args(), problem.order())
-                .iter()
-                .enumerate()
-            {
+            for (i, m) in monomials(c, call.args(), degree).iter().enumerate() {
                 let key = symbol(c, &format!("{}_{i}", sstr(&head_name(c, &call))));
                 let k = symbols.entry(key).or_insert_with(|| dummy(c, "K")).clone();
                 sum.push(m2(c, &k, m));
@@ -86,11 +123,10 @@ fn polynomials(c: &Context, problem: &Problem, u: &Expr) -> Result<Expr> {
         }
         e = xreplace(&e, &names)?;
     }
-    if derivatives(&e).is_empty() {
-        Ok(e)
-    } else {
-        doit(c, &e)
+    if !derivatives(&e).is_empty() {
+        e = doit(c, &e)?;
     }
+    Ok((e, symbols.into_values().collect()))
 }
 
 fn head_name(c: &Context, call: &Expr) -> Expr {
@@ -143,5 +179,37 @@ fn outside(c: &Context, e: &Expr) -> Result<Expr> {
         Ok(e.clone())
     } else {
         expand(c, &xreplace(e, &names)?)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn read(c: &Context, text: &str) -> Expr {
+        bela_parsing::sympy::parse_expr(c, text).unwrap_or_else(|_| panic!("cannot read {text}"))
+    }
+
+    #[test]
+    fn derivatives_of_arbitrary_functions_have_any_value() {
+        bela_engine::install_all();
+        let c = Context::new();
+        let wave = "Derivative(u(x, y), x, x) - Derivative(u(x, y), y, y)";
+        let problem = Problem::new(&c, &read(&c, wave), &read(&c, "u(x, y)"))
+            .expect("no error")
+            .expect("a problem");
+        let second = |at: &str| read(&c, &format!("Subs(Derivative(F(s), s, s), s, {at})"));
+        // F'' of a wave is a wave; of x**2*y it is none, as F = s**3 shows:
+        // 6*x**2*y has the second derivatives 12*y and 0.
+        assert!(cancels(&c, &problem, &second("x + y")).expect("a decision"));
+        assert!(!cancels(&c, &problem, &second("x**2*y")).expect("a decision"));
+    }
+
+    #[test]
+    fn a_large_power_is_left_undecided() {
+        bela_engine::install_all();
+        let c = Context::new();
+        let e = read(&c, "(x + y + z + a + b + k + 1)**90 - x");
+        assert!(!is_zero(&c, &e).expect("a decision"));
     }
 }
