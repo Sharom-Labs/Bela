@@ -19,9 +19,9 @@ that you already have is affected.
   `x**Rational(1, 3)` with `x = -2 + I*(sin(1)**2 + cos(1)**2 - 1)`, and `complex` raises
   an error. It chose a side by rounding error. This is in 0.1.5 and 0.1.6.
 - `integrate(1/(2 + cos(x)), (x, 0, a))` with an undeclared `a` left out the jumps of the
-  antiderivative: at `a = 4` it gave `-1.039...` for `2.587...`. It now has the value for
-  a real `a` under the condition `Eq(im(a), 0)`, and else stays an integral. The same
-  holds for `1/(b + cos(x))`, whose answer has logarithms of `tan(a/2)`. This is also in 0.1.5.
+  antiderivative: at `a = 4` it gave `-1.039...` for `2.587...`. It now has the
+  value for every real `a`, with a `floor`. `1/(b + cos(x))` was wrong in the same way, and
+  now has the conditions that it has for a declared real `a`. This is also in 0.1.5.
 - `integrate((exp(a*x) - 1)/x, (x, 0, 1))` had an extra `-I*pi` for negative `a`, also for
   one declared real. This is also in 0.1.5.
 - `integrate(log(3*exp(I*a*x)), (x, 0, 2))` with a real `a` was wrong where the argument

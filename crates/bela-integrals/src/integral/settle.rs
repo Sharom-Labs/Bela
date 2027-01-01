@@ -167,24 +167,22 @@ fn unknown_symbols(c: &Context, e: &Expr) -> Vec<Expr> {
     symbols
 }
 
-/// The value of `Integral(f, limit)` for real symbols in the ends of the range,
-/// and the condition that they are real. `None` if there is no value, or if all
+/// The value of `Integral(f, limit)` for real symbols in the ends of the range.
+/// `None` if there is no value, or if all
 /// of them are known to be real.
 pub(super) fn for_real_ends(
     c: &Context,
     f: &Expr,
     limit: &Expr,
     hints: &IntegralHints,
-) -> Result<Option<(Expr, Expr)>> {
+) -> Result<Option<Expr>> {
     let [x, a, b] = limit.args() else {
         return Ok(None);
     };
     let (mut there, mut back) = (ExprMap::<Expr>::default(), ExprMap::<Expr>::default());
-    let mut conditions = vec![];
     for s in [a, b].into_iter().flat_map(|e| unknown_symbols(c, e)) {
         if !there.contains_key(&s) {
             let real = c.dummy(None, &[(Fact::Real, true)], None)?;
-            conditions.push(c.relational(Compound::Equality, &c.im_(&s), &c.zero())?);
             back.insert(real.clone(), s.clone());
             there.insert(s, real);
         }
@@ -202,8 +200,7 @@ pub(super) fn for_real_ends(
     if is_integral(&value) {
         return Ok(None);
     }
-    let condition = c.and_or(true, conditions)?;
-    Ok(Some((c.xreplace_one(&value, &back), condition)))
+    Ok(Some(c.xreplace_one(&value, &back)))
 }
 
 /// `Integral(f, (x, a, b))` by the methods of `hints`, unless it stays.

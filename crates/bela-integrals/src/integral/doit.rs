@@ -1377,24 +1377,12 @@ fn by_antiderivatives(c: &Context, function: Expr, search: &Search<'_>) -> Resul
             && !is_integral(a)
         {
             if l.len() == 3 && super::settle::jumps_on_real_line(c, a, x, &l[1..])? {
-                // The value between real ends says nothing about others.
+                // As in SymPy, the value for real ends, without that condition.
                 function = match super::settle::for_real_ends(c, &function, xab, hints)? {
-                    Some((value, _)) if h.conds == Conds::None => value,
-                    Some((value, cond)) if h.conds == Conds::Separate && limits.len() == 1 => {
-                        c.tuple_(vec![value, cond])
-                    }
-                    found => {
-                        let held = c.limits_new_(kind, &function, vec![xab.clone()], 1)?;
-                        match found {
-                            Some((value, cond)) => c.piecewise(
-                                vec![(value, cond), (held, c.special(Special::True))],
-                                true,
-                            ),
-                            None => {
-                                undone.push(xab.clone());
-                                held
-                            }
-                        }
+                    Some(value) => value,
+                    None => {
+                        undone.push(xab.clone());
+                        c.limits_new_(kind, &function, vec![xab.clone()], 1)?
                     }
                 };
                 continue;
