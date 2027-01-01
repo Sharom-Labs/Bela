@@ -390,6 +390,75 @@ fn reciprocal_abs_divergence(c: &Context, f: &Expr, lim: &[Expr]) -> Option<Expr
 /// The work that [`known_convergence`] may take to simplify its condition.
 const REFINE_WORK: u64 = 100_000;
 
+/// Integrate an inverse square of an affine form over an exact real box.
+/// The sign at every vertex certifies pole exclusion on the whole box.
+fn affine_inverse_square_box(c: &Context, f: &Expr, limits: &[Expr]) -> Result<Option<Expr>> {
+    let Node::Pow([base, exponent]) = f.node() else {
+        return Ok(None);
+    };
+    let n = limits.len();
+    if !(2..=6).contains(&n) || *exponent != c.int(-2) {
+        return Ok(None);
+    }
+    let rational = |e: &Expr| {
+        matches!(
+            e.as_number(),
+            Some(crate::number::Number::Integer(_) | crate::number::Number::Rational(_))
+        )
+    };
+    let mut vars = Vec::with_capacity(n);
+    let mut ends = Vec::with_capacity(n);
+    for limit in limits {
+        let [var, lo, hi] = limit.args() else {
+            return Ok(None);
+        };
+        if vars.contains(var) || !rational(lo) || !rational(hi) {
+            return Ok(None);
+        }
+        vars.push(var.clone());
+        ends.push([lo, hi]);
+    }
+    let Some(mut coeffs) = c.linear_coeffs(base, &vars) else {
+        return Ok(None);
+    };
+    if !coeffs.iter().all(rational) {
+        return Ok(None);
+    }
+    let offset = coeffs.pop().expect("affine constant coefficient");
+    if coeffs.iter().any(Expr::is_zero) {
+        return Ok(None);
+    }
+    let degree = (n - 2) as i64;
+    let factorial = (1..=degree).product::<i64>();
+    let scale = c.mul(std::iter::once(c.int(factorial)).chain(coeffs.iter().cloned()))?;
+    let mut positive = None;
+    let mut terms = Vec::with_capacity(1 << n);
+    for corner in 0..(1u32 << n) {
+        let mut at = offset.clone();
+        for (i, [lo, hi]) in ends.iter().enumerate() {
+            let value = if corner & (1 << i) == 0 { lo } else { hi };
+            at = c.add2_(&at, &c.mul_(vec![coeffs[i].clone(), (*value).clone()]));
+        }
+        let sign = facts(&at).positive().unwrap_or(false);
+        if at.is_zero() || positive.is_some_and(|first| sign != first) {
+            return Ok(None);
+        }
+        positive = Some(sign);
+        // The n-th primitive of 1/t² is -t^(n-2)*log|t|/(n-2)!
+        // up to a polynomial of degree n-2, whose box difference is zero.
+        let magnitude = if sign { at.clone() } else { c.neg(&at)? };
+        let log = c.func(Func::Log, &[magnitude])?;
+        let signed = if (n - corner.count_ones() as usize) % 2 == 0 {
+            c.int(-1)
+        } else {
+            c.one()
+        };
+        let coefficient = c.div(&c.mul([signed, c.pow(&at, &c.int(degree))?])?, &scale)?;
+        terms.push(c.mul([coefficient, log])?);
+    }
+    Ok(Some(c.add(terms)?))
+}
+
 /// Discharge an affine pole condition over a box of enclosing real limits.
 /// Restrict to exact rational endpoints and coefficients; an unresolved
 /// condition must still travel with the primitive.
@@ -929,6 +998,12 @@ impl IntegralDoitContext for crate::Context {
         }
         if zero == Some(true) {
             return Ok(self.zero());
+        }
+        if chosen == 0
+            && kind == Compound::Integral
+            && let Some(value) = affine_inverse_square_box(self, &args[0], limits)?
+        {
+            return Ok(value);
         }
         if let [lim] = limits
             && chosen == 0
