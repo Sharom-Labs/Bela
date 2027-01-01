@@ -93,28 +93,23 @@ fn cosine_difference(c: &crate::Context, f: &Expr, t: &Expr, s: &Expr) -> Result
     if !matches!(quotient.node(), Node::Pow([base, e]) if base == t && *e == c.int(-1)) {
         return Ok(None);
     }
-    let Node::Add(terms) = numerator.node() else {
-        return Ok(None);
-    };
-    let [first, second] = terms.as_ref() else {
-        return Ok(None);
-    };
-    let (constant, cosine) = if first.is_one() || *first == c.int(-1) {
-        (first, second)
-    } else {
-        (second, first)
-    };
-    if !constant.is_one() && *constant != c.int(-1) {
+    if !matches!(numerator.node(), Node::Add(terms) if terms.len() == 2) {
         return Ok(None);
     }
-    let cosine = if constant.is_one() {
-        c.neg(cosine)?
-    } else {
-        cosine.clone()
-    };
+    let (constant, dependent) = c.indep_add(numerator, t);
+    let (amplitude, cosine) = c.indep_mul(&dependent, t);
     let Node::Func(Func::Cos, args) = cosine.node() else {
         return Ok(None);
     };
+    // A numeric outer scale can have been distributed into the numerator.
+    // Match the cancellation of its two coefficients, not literal ±1.
+    if !c.add2_(&constant, &amplitude).is_zero() {
+        return Ok(None);
+    }
+    let scale = c.mul([scale, constant])?;
+    if facts(&scale).zero() != Some(false) || facts(&scale).finite() != Some(true) {
+        return Ok(None);
+    }
     let (frequency, dependent) = c.as_independent(&args[0], std::slice::from_ref(t), Some(false));
     if dependent != *t
         || facts(&frequency).real() != Some(true)
@@ -124,7 +119,7 @@ fn cosine_difference(c: &crate::Context, f: &Expr, t: &Expr, s: &Expr) -> Result
     }
     let square = c.pow(&c.div(&frequency, s)?, &c.int(2))?;
     let log = c.func(Func::Log, &[c.add([c.one(), square])?])?;
-    let value = c.mul([scale, constant.clone(), c.half(), log])?;
+    let value = c.mul([scale, c.half(), log])?;
     Ok(Some((value, c.zero(), c.special(Special::True))))
 }
 
