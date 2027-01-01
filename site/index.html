@@ -131,7 +131,7 @@ import sympy  <span class="c"># this is Bela now</span></pre></div>
 <p class="small dim">Try x = 6: | |6| − 1 | − 5 = 0.</p></div>
 </div>
 <ul class="proof">
-<li><mark>[PLACEHOLDER: count]</mark> wrong answers of SymPy are corrected. <a href="#correct">Examples</a></li>
+<li>260 wrong answers of SymPy are corrected. <a href="#correct">Examples</a></li>
 <li>More than 10× faster on 11 of 12 ordinary calls, and equal on the other. <a href="#fast">All 12</a></li>
 <li>The 51,345 tests of eight projects built on SymPy give the same results with Bela. <a href="https://github.com/Sharom-Labs/Bela/blob/main/docs/differences-from-sympy.md">Details</a></li>
 </ul>
@@ -140,7 +140,7 @@ import sympy  <span class="c"># this is Bela now</span></pre></div>
 <main id="main">
 <section class="band alt" id="correct"><div class="wrap">
 <h2>Correct, also where SymPy isn’t</h2>
-<p>Bela keeps the form of SymPy’s answers, but not their mistakes. <mark>[PLACEHOLDER: number of SymPy bugs corrected]</mark> Here are five.</p>
+<p>Bela keeps the form of SymPy’s answers, but not their mistakes. We list 345 bugs that we found in it; 326 are corrected in Bela, and 11 in part. Here are five.</p>
 <table class="led"><thead><tr><th scope="col">Call</th><th scope="col">SymPy 1.14</th><th scope="col">Bela</th></tr></thead><tbody>
 <tr><th scope="row"><code>solve([sqrt(x + y) + 2, x - y], [x, y])</code><p>A square root plus 2 is never 0. At x = y = 2, the left side is 4.</p></th><td data-l="SymPy 1.14" class="sy"><code>{x: 2, y: 2}</code></td><td data-l="Bela" class="be"><code>[]</code></td></tr>
 <tr><th scope="row"><code><span>integrate(1/(2</span> + I*cos(x)), (x, 0, 2*pi))</code><p>The real part of the integrand is always positive, so the integral can’t be 0.</p></th><td data-l="SymPy 1.14" class="sy"><code>0</code></td><td data-l="Bela" class="be"><code><span>2*sqrt(5)*pi/5</span></code></td></tr>
