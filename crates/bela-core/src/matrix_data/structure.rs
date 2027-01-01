@@ -100,7 +100,8 @@ impl Matrix {
 
     /// `M.row_insert(pos, other)`; an empty `M` gives `other`.
     pub fn row_insert(&self, pos: i64, other: &Matrix) -> MResult<Matrix> {
-        if self.data.is_empty() {
+        // The rows of a matrix without columns still count.
+        if self.data.is_empty() && (self.rows == 0 || self.cols != other.cols) {
             return Ok(other.clone());
         }
         let pos = clamp_pos(pos, self.rows);
@@ -116,7 +117,7 @@ impl Matrix {
 
     /// `M.col_insert(pos, other)`; an empty `M` gives `other`.
     pub fn col_insert(&self, pos: i64, other: &Matrix) -> MResult<Matrix> {
-        if self.data.is_empty() {
+        if self.data.is_empty() && (self.cols == 0 || self.rows != other.rows) {
             return Ok(other.clone());
         }
         let pos = clamp_pos(pos, self.cols);

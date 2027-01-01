@@ -161,3 +161,25 @@ def test_matrices_of_ones():
     assert ask(Q.invertible(OneMatrix(3, 3))) is False
     for fact in (Q.invertible, Q.positive_definite, Q.diagonal):
         assert ask(fact(OneMatrix(n, n))) is None
+
+
+def test_lu_solve_takes_the_largest_float_as_pivot():
+    m = Matrix([[1e-20, 1], [1, 1]])
+    solution = m.LUsolve(Matrix([1, 2]))
+    assert all(abs(float(entry) - 1) < 1e-12 for entry in solution)
+    inverse = m.inv(method="LU")
+    assert abs(float(inverse[0, 0]) + 1) < 1e-12
+
+
+def test_condition_number_of_a_wide_matrix():
+    # The one singular value of a row is its length, here 3.
+    row = Matrix([[1, 2, 2]])
+    assert row.condition_number() == 1
+    assert Matrix([[1, 0, 0], [0, 2, 0]]).condition_number() == 2
+    assert Matrix([[1, 0, 0], [0, 2, 0]]).norm(-2) == 1
+
+
+def test_insert_into_a_matrix_without_entries():
+    assert Matrix(2, 0, []).row_insert(0, Matrix(1, 0, [])).shape == (3, 0)
+    assert Matrix(0, 3, []).col_insert(0, Matrix(0, 2, [])).shape == (0, 5)
+    assert Matrix(0, 0, []).row_insert(0, Matrix([[1, 2]])) == Matrix([[1, 2]])

@@ -20,6 +20,7 @@ matrix_log_jblock	AnalyticContext	pub
 matrix_norm	AnalyticContext	pub
 matrix_pow_cayley	AnalyticContext	pub
 matrix_singular_values	AnalyticContext	pub
+proper_singular_values	AnalyticContext	pub
 abs_stored	AnalyticContextInternal	crate
 matrix_casoratian	CalculusContext	pub
 matrix_hessian	CalculusContext	pub

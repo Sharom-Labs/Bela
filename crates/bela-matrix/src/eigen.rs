@@ -63,7 +63,9 @@ fn has_dependent_kinds(e: &Expr) -> bool {
         .iter()
         .any(|part| match part.node() {
             Node::Add(_) | Node::Mul(_) | Node::Symbol(_) => false,
-            Node::Pow([_, x]) => !matches!(x.node(), Node::Number(crate::Number::Integer(_))),
+            Node::Pow([_, x]) => {
+                !matches!(x.node(), Node::Number(crate::number::Number::Integer(_)))
+            }
             _ => part.as_number().is_none(),
         })
 }

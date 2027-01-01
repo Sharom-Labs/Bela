@@ -39,6 +39,12 @@ that you already have is affected.
   hide a zero, such as `expand((z - 1 - sqrt(2))**3)`.
 - `Matrix.project` uses the complex inner product: `Matrix([1, I])` projected on itself
   gave `nan`.
+- `Matrix.LUsolve` and `inv(method='LU')` with floats take the largest pivot: for
+  `Matrix([[1e-20, 1], [1, 1]])` rounding errors gave a wrong solution.
+- `condition_number` and `norm(-2)` of a matrix with more columns than rows counted
+  zeros that aren't singular values, and gave `zoo` and 0 for full rank.
+- `row_insert` and `col_insert` keep the shape of a matrix without entries:
+  `Matrix(2, 0, []).row_insert(0, Matrix(1, 0, []))` has 3 rows.
 
 ## 0.1.6 (2026-12-31)
 
