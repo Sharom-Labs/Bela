@@ -225,7 +225,25 @@ pub fn allowance() -> u32 {
     ALLOWANCE.get()
 }
 
-/// Run `f`, in which every limit on work allows `times` as much.
+/// No allowance raises a limit above this. An expression that grows without bound
+/// uses gigabytes with so much work, so a limit also protects the memory.
+pub const MOST_ALLOWED: u64 = 60_000_000;
+
+/// `limit` times the [`allowance`], up to [`MOST_ALLOWED`]. A limit that is higher
+/// by itself stays as it is.
+fn raised(limit: u64) -> u64 {
+    let most = limit.max(MOST_ALLOWED);
+    limit.saturating_mul(u64::from(allowance())).min(most)
+}
+
+/// What the work `used` under the [`allowance`] is as a limit, which
+/// [`limited`] multiplies by it again.
+pub fn as_limit(used: u64) -> u64 {
+    used.div_ceil(u64::from(allowance()))
+}
+
+/// Run `f`, in which every limit on work allows `times` as much, up to
+/// [`MOST_ALLOWED`].
 pub fn with_allowance<T>(times: u32, f: impl FnOnce() -> T) -> T {
     struct Restore(u32);
     impl Drop for Restore {
@@ -237,10 +255,10 @@ pub fn with_allowance<T>(times: u32, f: impl FnOnce() -> T) -> T {
     f()
 }
 
-/// Run `f` with at most `limit` units of work, times the [`allowance`] (a scope
-/// inside another spends that one's too). Returns its value and the work done, or `None` when it was
-/// more. The values that stand in for what was not computed can contradict each
-/// other, so a panic after the limit is the same.
+/// Run `f` with at most `limit` units of work, more with an [`allowance`] (a scope
+/// inside another spends that one's too). Returns its value and the work done, or
+/// `None` when it was more. The values that stand in for what was not computed can
+/// contradict each other, so a panic after the limit is the same.
 pub fn limited<T>(limit: u64, f: impl FnOnce() -> T) -> Option<(T, u64)> {
     struct Scope {
         outer: Option<u64>,
@@ -259,7 +277,7 @@ pub fn limited<T>(limit: u64, f: impl FnOnce() -> T) -> Option<(T, u64)> {
             SCOPES.fetch_sub(1, Relaxed);
         }
     }
-    let limit = limit.saturating_mul(u64::from(allowance()));
+    let limit = raised(limit);
     let outer = LEFT.get();
     let start = outer.map_or(limit, |left| left.min(limit));
     LEFT.set(Some(start));
@@ -306,6 +324,27 @@ mod tests {
         // The scope around it stays the limit.
         let used = work(5, || with_allowance(10, || work(3, || charge(20))));
         assert_eq!(used, None);
+    }
+
+    #[test]
+    fn an_allowance_keeps_the_limit_for_memory() {
+        let work = |limit, units| with_allowance(30, || work(limit, || charge(units)));
+        let most = MOST_ALLOWED as usize;
+        assert_eq!(work(50_000_000, most - 1), Some(MOST_ALLOWED - 1));
+        assert_eq!(work(50_000_000, most), None);
+        // A higher limit isn't lowered.
+        assert_eq!(work(2 * MOST_ALLOWED, most), Some(MOST_ALLOWED));
+        assert_eq!(work(2 * MOST_ALLOWED, 2 * most), None);
+    }
+
+    #[test]
+    fn work_under_an_allowance_is_not_multiplied_again() {
+        assert_eq!(as_limit(90), 90);
+        with_allowance(30, || {
+            assert_eq!(as_limit(90), 3);
+            assert_eq!(work(as_limit(90), || charge(89)), Some(89));
+            assert_eq!(work(as_limit(90), || charge(90)), None);
+        });
     }
 
     #[test]
