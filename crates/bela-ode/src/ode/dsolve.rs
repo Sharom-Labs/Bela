@@ -2405,9 +2405,9 @@ fn dsolve_impl(
     if hint == "default" && opts.ics.is_empty() {
         if ode_order(&eq, &func) == 1
             && dependent_principal_root(c, &eq, &func)
-            && let Ok(Some(solution)) = autonomous_square_root_chart(c, &eq, &func)
+            && let Ok(Some(solutions)) = autonomous_square_root_chart(c, &eq, &func)
         {
-            return Ok(DsolveOut::Sols(vec![solution]));
+            return Ok(DsolveOut::Sols(solutions));
         }
         if let Ok(Some(solution)) = translated_square_root_velocity(c, &eq, &func) {
             return Ok(DsolveOut::Sols(vec![solution]));
@@ -3514,7 +3514,7 @@ fn rational_bernoulli_potential(c: &Context, residual: &Expr, f: &Expr) -> Resul
 
 /// For an autonomous affine radicand, differentiate the principal root
 /// instead of squaring its separated first integral.
-fn autonomous_square_root_chart(c: &Context, residual: &Expr, f: &Expr) -> Result<Option<Expr>> {
+fn autonomous_square_root_chart(c: &Context, residual: &Expr, f: &Expr) -> Result<Option<Sols>> {
     let x = &f.args()[0];
     let dy = diff(c, f, x)?;
     let half = rat(c, 1, 2);
@@ -3546,7 +3546,19 @@ fn autonomous_square_root_chart(c: &Context, residual: &Expr, f: &Expr) -> Resul
     }
     let rate = div(c, &neg(c, &m2(c, &slope, &b)), &m2(c, &int(c, 2), &a));
     let constant = OdeProblem::new(c, residual, f, x, false).numbered_constants(1);
-    super::util::eq(c, root, &a2(c, &m2(c, &rate, x), &constant[0])).map(Some)
+    let moving = super::util::eq(c, root, &a2(c, &m2(c, &rate, x), &constant[0]))?;
+    let equilibrium = div(c, &neg(c, &shift), &slope);
+    // The moving chart was obtained away from zero radicand. At zero,
+    // the original equation, rather than its quotient, admits a constant.
+    let mut solutions = Vec::with_capacity(2);
+    if xreplace(radicand, &[(f.clone(), equilibrium.clone())])
+        .and_then(|value| cancel(c, &value))
+        .is_ok_and(|value| value.is_zero())
+    {
+        solutions.push(super::util::eq(c, f, &equilibrium)?);
+    }
+    solutions.push(moving);
+    Ok(Some(solutions))
 }
 
 /// Preserve the principal-root constraint lost by squaring the separated
@@ -4059,9 +4071,9 @@ fn simplified_solutions(
     }
     if principal
         && ics.is_empty()
-        && let Ok(Some(chart)) = autonomous_square_root_chart(c, eq, func)
+        && let Ok(Some(solutions)) = autonomous_square_root_chart(c, eq, func)
     {
-        return Ok(vec![chart]);
+        return Ok(solutions);
     }
     if principal
         && hint == "Bernoulli"

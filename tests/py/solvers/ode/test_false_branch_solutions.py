@@ -199,7 +199,11 @@ def test_solutions_with_decimals_can_be_sorted():
 def test_translated_autonomous_square_root_preserves_its_principal_slope(rate, shift):
     y = f(x)
     root = sqrt(y + shift)
-    solution = dsolve(y.diff(x) - rate * root, y)
+    equation = y.diff(x) - rate * root
+    solutions = dsolve(equation, y)
+    (solution,) = [sol for sol in solutions if sol.lhs == root]
+    (equilibrium,) = [sol.rhs for sol in solutions if sol.lhs == y]
+    assert equation.subs(y, equilibrium).doit() == 0
     (constant,) = solution.free_symbols - {x}
     for point in (-4, 4):
         # The same squared value is on the wrong branch when x < 0.
