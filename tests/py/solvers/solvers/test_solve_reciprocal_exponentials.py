@@ -33,6 +33,15 @@ def test_shared_reciprocal_exponential_generator_still_solves():
     assert f.subs(r, root).simplify() == 0
 
 
+@pytest.mark.parametrize("take_log", [False, True])
+def test_reciprocal_sine_discards_the_infinite_formal_root(take_log):
+    p = s.Symbol("p", positive=True)
+    a = s.log(p) if take_log else p
+    f = s.sin(a / x)
+    assert s.solve(f, x) == [a / s.pi]
+    assert s.solve(f, x, check=False) == [s.zoo * a, a / s.pi]
+
+
 @pytest.mark.slow
 def test_bubble_point_equation_declines_symbolically_and_has_a_numeric_root():
     f = (

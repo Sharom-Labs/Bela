@@ -1018,6 +1018,12 @@ impl SolveSingleContextInternal for crate::Context {
             )));
         };
         let mut result = remove_duplicate_solutions(result);
+        if checkdens {
+            // Inverting a reciprocal at zero can produce zoo times a
+            // parameter. It is undefined or infinite on every fiber;
+            // do not simplify it or substitute it into the equation.
+            result.retain(|r| !r.iter().any(|(_, value)| never_finite(value)));
+        }
         if flags.simplify_or(true) {
             for d in result.iter_mut() {
                 for (_, v) in d.iter_mut() {

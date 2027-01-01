@@ -26,6 +26,8 @@ that you already have is affected.
   avoiding a recursive rewrite through the cylindrical function.
 - **`series`** at infinity handles reciprocal modified Bessel I functions by
   separating out the decaying exponential before expanding the reciprocal.
+- **`solve`** rejects a reciprocal's formally infinite root before
+  substituting it into the original equation.
 
 ## 0.1.8 (2027-01-01)
 

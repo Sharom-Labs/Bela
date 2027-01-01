@@ -13,8 +13,11 @@ OWN_NEGATIVE = {
     "polylog(2,log(p)*zoo)": ("ok", f"polylog(Integer(2), {ZOO})"),
     "expand(polylog(2,log(p)*factorial(-1)))": ("ok", f"polylog(Integer(2), {ZOO})"),
     "solve(log(w**2)*zoo,x)": ("ok", "[]"),
-    # The solutions log(p)/(n*pi) aren't found.
-    "solve(sin(log(p)/x),x)": ("error", "NotImplementedError"),
+    # solve returns its generic principal root; solveset gives the families.
+    "solve(sin(log(p)/x),x)": (
+        "ok",
+        "[Mul(Pow(pi, Integer(-1)), log(Symbol('p', positive=True)))]",
+    ),
 }
 
 

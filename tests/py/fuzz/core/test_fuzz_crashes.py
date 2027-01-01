@@ -531,7 +531,10 @@ ENDED_ERRORS = {
         "ERR KeyError",
         "polylog(Integer(2), Mul(zoo, log(Symbol('p', positive=True))))",
     ),
-    "solve(sin(log(p)/x),x)": ("ERR KeyError", "ERR NotImplementedError"),
+    "solve(sin(log(p)/x),x)": (
+        "ERR KeyError",
+        "[Mul(Pow(pi, Integer(-1)), log(Symbol('p', positive=True)))]",
+    ),
     "solve(log(Symbol('w',nonzero=True)**2)/0,x)": ("ERR KeyError", "[]"),
     "solve(Symbol('k',integer=True)+(-1)**x,x)": (
         "ERR KeyError",
