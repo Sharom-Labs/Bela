@@ -213,6 +213,21 @@ fn products_of_symbolic_powers_of_two_sines() {
     }
 }
 
+/// The sum itself is taken apart, which needs no `appellf1`.
+#[test]
+fn a_symbolic_power_of_a_sine_times_a_sum_of_two() {
+    let c = Context::new();
+    for f in [
+        "sin(x)**m*(a*cos(x) + b*sin(x))",
+        "(d*cos(e + f*x))**m*(a*cos(e + f*x) + b*sin(e + f*x))",
+        "cos(x)**m*(a*cos(x) + b*sin(x))",
+    ] {
+        let found = integrated(&c, f);
+        assert!(found.contains("hyper"), "{f}: {found}");
+        assert!(!found.contains("Integral"), "{f}: {found}");
+    }
+}
+
 /// The arctangent is a difference of two logarithms.
 #[test]
 fn an_inverse_tangent_times_a_logarithm() {
