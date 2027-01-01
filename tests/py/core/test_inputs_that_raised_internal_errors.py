@@ -78,6 +78,11 @@ def test_eigenvalues_of_a_matrix_with_a_long_float(big):
     assert abs(low - 1) < 1e-14 and abs(high / big - 1) < 1e-14
 
 
+def test_eigenvalues_of_a_matrix_with_a_float_of_100_digits():
+    found = Matrix([[Float("1.5", 100), 1], [2, 3]]).eigenvals()
+    assert abs(sum(found) - 4.5) < 1e-13
+
+
 def test_characteristic_polynomial_over_complex_floats():
     found = diag(Float(0.5), I).charpoly(x).as_expr()
     assert expand(found - (x - 0.5) * (x - I)) == 0
