@@ -11,6 +11,7 @@ mod kernel_sign;
 pub use algebraic_zero::algebraic_zero;
 pub use kernel_sign::install;
 mod numeric;
+mod principal;
 mod taylor;
 mod taylor_remainder;
 pub use numeric::{
@@ -23,6 +24,7 @@ mod tree;
 use bela_ball::Precision;
 pub use bela_ball::{Ball, ComplexBall, Dyadic, Int};
 use bela_core::Expr;
+use complex_tree::OnCuts;
 pub use special::supports_special;
 use std::cmp::Ordering;
 
@@ -146,30 +148,30 @@ pub fn evaluate_complex_at(
     bindings: &[(Expr, ComplexBall)],
     bits: u32,
 ) -> Result<ComplexBall> {
-    complex_at(expression, bindings, bits, false)
+    complex_at(expression, bindings, bits, OnCuts::Nothing)
 }
 
-/// [`evaluate_complex_at`] with the principal value of a power whose base is
-/// known to lie on the negative real axis.
+/// [`evaluate_complex_at`] with the principal values of powers, logarithms, and
+/// inverse functions whose arguments are known to lie on a branch cut.
 pub fn evaluate_principal_at(
     expression: &Expr,
     bindings: &[(Expr, ComplexBall)],
     bits: u32,
 ) -> Result<ComplexBall> {
-    complex_at(expression, bindings, bits, true)
+    complex_at(expression, bindings, bits, OnCuts::Everything)
 }
 
 fn complex_at(
     expression: &Expr,
     bindings: &[(Expr, ComplexBall)],
     bits: u32,
-    principal_at_cut: bool,
+    on_cuts: OnCuts,
 ) -> Result<ComplexBall> {
     if !(16..=MAX_PRECISION).contains(&bits) {
         return Err(Failure::InvalidOptions);
     }
     let precision = Precision::new(bits)?;
-    complex_tree::evaluate(expression, precision, bindings, principal_at_cut)
+    complex_tree::evaluate(expression, precision, bindings, on_cuts)
 }
 
 /// Compare two scalar values at explicit finite bindings. Each tree must
@@ -183,8 +185,8 @@ pub fn proves_complex_unequal(
 ) -> bool {
     let difference = || -> Result<ComplexBall> {
         let p = Precision::new(64)?;
-        let a = complex_tree::evaluate(a, p, at_a, true)?;
-        let b = complex_tree::evaluate(b, p, at_b, true)?;
+        let a = complex_tree::evaluate(a, p, at_a, OnCuts::Powers)?;
+        let b = complex_tree::evaluate(b, p, at_b, OnCuts::Powers)?;
         Ok(a.sub(&b, p)?)
     };
     difference().is_ok_and(|v| {

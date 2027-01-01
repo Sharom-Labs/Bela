@@ -8,11 +8,22 @@ use std::collections::HashMap;
 const MAX_DEGREE: u32 = 12;
 const MAX_NUMERATOR: i64 = 64;
 
+/// What a function gets for a value on its branch cut.
+#[derive(Clone, Copy, PartialEq)]
+pub(crate) enum OnCuts {
+    /// None.
+    Nothing,
+    /// Powers of a negative number have their principal value.
+    Powers,
+    /// The inverse functions have theirs too.
+    Everything,
+}
+
 pub(crate) fn evaluate(
     root: &Expr,
     p: Precision,
     bindings: &[(Expr, C)],
-    principal_at_cut: bool,
+    on_cuts: OnCuts,
 ) -> Result<C> {
     let mut stack = vec![(root, false)];
     let mut values: HashMap<&Expr, Option<C>> = HashMap::new();
@@ -86,10 +97,8 @@ pub(crate) fn evaluate(
                     )?
                 } else {
                     let base = get(a)?;
-                    let on_the_axis = principal_at_cut
-                        && base.im.is_exact()
-                        && base.im.midpoint().is_zero()
-                        && crate::ball_sign(&base.re)? == crate::Sign::Negative;
+                    let on_the_axis =
+                        on_cuts != OnCuts::Nothing && crate::principal::is_negative(base)?;
                     // A root takes a few products, and a logarithm with its
                     // exponential a series each.
                     let fraction = match b.node() {
@@ -125,45 +134,24 @@ pub(crate) fn evaluate(
             Node::Func(Func::Hyper, a) if a.len() == 3 => {
                 get(&a[2])?.hypergeometric(&tuple(&a[0])?, &tuple(&a[1])?, p)?
             }
+            Node::Func(f, a) if a.len() == 1 => {
+                let x = get(&a[0])?;
+                match function(*f, x, p) {
+                    Err(Failure::Ball(bela_ball::Error::OutsideRealBranch))
+                        if on_cuts == OnCuts::Everything =>
+                    {
+                        crate::principal::inverse(*f, x, p)?
+                            .ok_or(Failure::Ball(bela_ball::Error::OutsideRealBranch))?
+                    }
+                    value => value?,
+                }
+            }
             Node::Func(f, a) if crate::supports_special(*f, a.len()) => {
                 let args = a
                     .iter()
                     .map(|arg| get(arg).cloned())
                     .collect::<Result<Vec<_>>>()?;
                 crate::special::evaluate(*f, &args, p)?
-            }
-            Node::Func(f, a) if a.len() == 1 => {
-                let x = get(&a[0])?;
-                match f {
-                    Func::Exp => x.exp(p)?,
-                    Func::Log => x.log(p)?,
-                    Func::Sin => x.sin(p)?,
-                    Func::Cos => x.cos(p)?,
-                    Func::Tan => x.sin(p)?.div(&x.cos(p)?, p)?,
-                    Func::Asin => x.asin(p)?,
-                    Func::Acos => x.acos(p)?,
-                    Func::Atan => x.atan(p)?,
-                    Func::Abs => C::real(x.abs(p)?)?,
-                    Func::Conjugate => x.conj(),
-                    Func::Re => C::real(x.re.clone())?,
-                    Func::Im => C::real(x.im.clone())?,
-                    Func::Arg => C::real(x.log(p)?.im)?,
-                    Func::Sec => C::integer(1)?.div(&x.cos(p)?, p)?,
-                    Func::Csc => C::integer(1)?.div(&x.sin(p)?, p)?,
-                    Func::Cot => x.cos(p)?.div(&x.sin(p)?, p)?,
-                    Func::Sinh | Func::Cosh | Func::Tanh | Func::Coth | Func::Sech | Func::Csch => {
-                        let one = || C::integer(1);
-                        match f {
-                            Func::Sinh => x.sinh(p)?,
-                            Func::Cosh => x.cosh(p)?,
-                            Func::Tanh => x.sinh(p)?.div(&x.cosh(p)?, p)?,
-                            Func::Coth => x.cosh(p)?.div(&x.sinh(p)?, p)?,
-                            Func::Sech => one()?.div(&x.cosh(p)?, p)?,
-                            _ => one()?.div(&x.sinh(p)?, p)?,
-                        }
-                    }
-                    _ => return Err(Failure::Unsupported("complex function head")),
-                }
             }
             _ => return Err(Failure::Unsupported("complex expression head")),
         };
@@ -173,4 +161,41 @@ pub(crate) fn evaluate(
         .remove(root)
         .flatten()
         .ok_or(Failure::Unsupported("non-scalar expression"))
+}
+
+/// The value of a function of one argument, away from its branch cuts.
+fn function(f: Func, x: &C, p: Precision) -> Result<C> {
+    if crate::supports_special(f, 1) {
+        return crate::special::evaluate(f, std::slice::from_ref(x), p);
+    }
+    Ok(match f {
+        Func::Exp => x.exp(p)?,
+        Func::Log => x.log(p)?,
+        Func::Sin => x.sin(p)?,
+        Func::Cos => x.cos(p)?,
+        Func::Tan => x.sin(p)?.div(&x.cos(p)?, p)?,
+        Func::Asin => x.asin(p)?,
+        Func::Acos => x.acos(p)?,
+        Func::Atan => x.atan(p)?,
+        Func::Abs => C::real(x.abs(p)?)?,
+        Func::Conjugate => x.conj(),
+        Func::Re => C::real(x.re.clone())?,
+        Func::Im => C::real(x.im.clone())?,
+        Func::Arg => C::real(x.log(p)?.im)?,
+        Func::Sec => C::integer(1)?.div(&x.cos(p)?, p)?,
+        Func::Csc => C::integer(1)?.div(&x.sin(p)?, p)?,
+        Func::Cot => x.cos(p)?.div(&x.sin(p)?, p)?,
+        Func::Sinh | Func::Cosh | Func::Tanh | Func::Coth | Func::Sech | Func::Csch => {
+            let one = || C::integer(1);
+            match f {
+                Func::Sinh => x.sinh(p)?,
+                Func::Cosh => x.cosh(p)?,
+                Func::Tanh => x.sinh(p)?.div(&x.cosh(p)?, p)?,
+                Func::Coth => x.cosh(p)?.div(&x.sinh(p)?, p)?,
+                Func::Sech => one()?.div(&x.cosh(p)?, p)?,
+                _ => one()?.div(&x.sinh(p)?, p)?,
+            }
+        }
+        _ => return Err(Failure::Unsupported("complex function head")),
+    })
 }

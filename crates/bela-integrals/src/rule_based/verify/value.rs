@@ -34,9 +34,6 @@ const STEP: f64 = 1e-5;
 const SAME: f64 = 1e-9;
 /// The work `evalf` may do for one value.
 const VALUE: u64 = 250_000;
-/// After so many enclosures without a value no other one is tried: they fail
-/// for the same reason at most points.
-const UNENCLOSED: usize = 2;
 
 /// The values of the subexpressions `evalf` was asked for, at one point or
 /// with only some of the symbols, and how often it may still be asked.
@@ -62,8 +59,6 @@ pub(super) struct Evaluated {
     /// Whether an expression with special functions took too much work as a
     /// whole. It would at the other points too.
     hopeless: bool,
-    /// How many enclosures in a row have shown no value.
-    unenclosed: usize,
     /// Whether a value was given up for its work since this was last reset.
     pub(super) expensive: bool,
 }
@@ -82,7 +77,6 @@ impl Evaluated {
             cheaply: false,
             accepted: ACCEPTED,
             hopeless: false,
-            unenclosed: 0,
             expensive: false,
         }
     }
@@ -282,12 +276,10 @@ fn enclosed_or_evalf(
     at: &ExprMap<Expr>,
     by_evalf: impl FnOnce(&mut Evaluated, u64) -> Result<Option<Complex64>, Unknown>,
 ) -> Option<Complex64> {
-    if evaluated.unenclosed < UNENCLOSED && is_elementary(e) {
-        if let Some(z) = enclosed(e, at, &[], DIGITS) {
-            evaluated.unenclosed = 0;
-            return Some(z);
-        }
-        evaluated.unenclosed += 1;
+    if is_elementary(e)
+        && let Some(z) = enclosed(e, at, &[], DIGITS)
+    {
+        return Some(z);
     }
     let found = by_evalf(evaluated, VALUE);
     evaluated.expensive |= found == Err(Unknown::Expensive);
@@ -528,6 +520,33 @@ mod tests {
         assert_eq!(enclosed(&pole, &at, &[], DIGITS), None);
         assert_eq!(enclosed(&zero, &at, &[], DIGITS), None);
         assert!(is_elementary(&zero) && !is_elementary(&special));
+    }
+
+    /// On their branch cuts the functions have the values that `evalf` gives.
+    #[test]
+    fn enclosed_values_on_cuts_are_those_of_evalf() {
+        let c = Context::new();
+        crate::test_support::install_subsystems();
+        let parse = |s: &str| bela_parsing::sympy::parse_expr(&c, s).unwrap();
+        let x = parse("x");
+        let functions = "log atanh acoth atan acot asin acos asinh acosh asec acsc arg";
+        for f in functions.split(' ') {
+            for z in ["7/3", "-7/3", "3/7", "-3/7"] {
+                for unit in ["1", "I"] {
+                    // Not one number, so that nothing is evaluated by form.
+                    let e = parse(&format!("{f}(x + exp(1)*{unit}) + 1/9"));
+                    let at = std::iter::once((x.clone(), parse(&format!("{z}*{unit}"))));
+                    let at: ExprMap<Expr> = at.collect();
+                    let there = crate::subs::xreplace(std::slice::from_ref(&e), &at).unwrap();
+                    let expected = accurate(&c, &there[0], 15).unwrap().unwrap();
+                    let found = enclosed(&e, &at, &[], DIGITS).unwrap();
+                    assert!(
+                        (found - expected).norm() <= 1e-13 * expected.norm(),
+                        "{e} {z}"
+                    );
+                }
+            }
+        }
     }
 
     /// Without a value in double precision for `polylog(1/2, ..)`, the value of
