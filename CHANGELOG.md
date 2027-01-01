@@ -50,6 +50,9 @@ that you already have is affected.
 - **`sqrtdenest`** gave another branch for roots with symbols: `sqrt(x - sqrt(x**2 - 1))`
   had the wrong sign for `x = -2`. It leaves a root whose signs aren't known. This is in
   every version before, and in SymPy.
+- **`nroots`** of polynomials with irrational coefficients and a repeated root showed
+  wrong digits: `0.99999997...` and `1.00000002...` for `(x - 1)**2*(x - sqrt(2))`.
+  This is in every version before, and in SymPy.
 
 ### Fixed
 
