@@ -26,6 +26,10 @@ that you already have is affected.
 - `pycode`, and `lambdify` with the module `math`, left out the brackets around `frac`:
   `z*frac(z)` became `z*z % 1`, which is 0.25 at 1.5, and not 0.75. It is `z*(z % 1)`
   now. This is in 0.1.5 and 0.1.6.
+- `lambdify` with an argument that has the name of a constant or function in the
+  expression, such as `Symbol("pi")` beside `pi`, used the argument for both:
+  `lambdify([Symbol("pi"), x], pi*x + Symbol("pi"))(2, 0.5)` was 3.0, and is 3.5707...
+  now. The arguments get other names in the generated source there. This is in 0.1.6.
 - `rust_code` puts a negative number with a method call in brackets: `(-2)**x` is
   `(-2.0_f64).powf(x)`. It was `-2.0_f64.powf(x)`, which Rust reads as `-(2**x)`. This
   is in 0.1.6.

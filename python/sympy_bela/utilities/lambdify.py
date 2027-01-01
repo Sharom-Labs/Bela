@@ -9,9 +9,11 @@ modules into their namespaces and runs the generated source.
 from __future__ import annotations
 
 import builtins
+import dis
 import inspect
 import linecache
 import weakref
+from types import CodeType
 
 import sympy_bela._sympy_bela as _r
 
@@ -141,8 +143,11 @@ def lambdify(
     namespace = {}
     for m in namespaces[::-1]:
         namespace.update(_namespace(m))
+    hidden = {}
     if hasattr(expr, "atoms"):
-        namespace.update({str(s): s for s in expr.atoms(Symbol)})
+        symbols = {str(s): s for s in expr.atoms(Symbol)}
+        hidden = {name: namespace.get(name) for name in symbols}
+        namespace.update(symbols)
     if printer is None:
         printer = _r._lambdify_printer(namespaces)
     if isinstance(args, set):
@@ -176,6 +181,31 @@ def lambdify(
     funcstr = _r._lambdify_source(
         funcname, iterable_args, _expr, printer, bool(dummify), cses
     )
+    global _lambdify_generated_counter
+    filename = f"<lambdifygenerated-{_lambdify_generated_counter}>"
+    _lambdify_generated_counter += 1
+    code = compile(funcstr, filename, "exec")
+    # An argument can have the name of a constant or function of the modules,
+    # such as Symbol("pi") beside pi. Where the body uses both, the arguments
+    # get names of their own.
+    suspects = [
+        name
+        for name in _function_code(code).co_varnames
+        if hasattr(builtins, name)
+        or (hidden[name] is not None if name in hidden else name in namespace)
+    ]
+    if suspects:
+        renamed = _r._lambdify_source(
+            funcname, iterable_args, _expr, printer, True, cses
+        )
+        other = compile(renamed, filename, "exec")
+        clashes = _globals_used(_function_code(other)).intersection(suspects)
+        if clashes:
+            funcstr, code = renamed, other
+            for name in clashes.intersection(hidden):
+                del namespace[name]
+                if hidden[name] is not None:
+                    namespace[name] = hidden[name]
     imp_mod_lines = []
     for mod, keys in (getattr(printer, "module_imports", None) or {}).items():
         for k in keys:
@@ -188,11 +218,8 @@ def lambdify(
                     exec(ln, {}, namespace)  # noqa: S102 - the printer's imports
                 imp_mod_lines.append(ln)
     namespace.update({"builtins": builtins, "range": range})
-    global _lambdify_generated_counter
-    filename = f"<lambdifygenerated-{_lambdify_generated_counter}>"
-    _lambdify_generated_counter += 1
     funclocals = {}
-    exec(compile(funcstr, filename, "exec"), namespace, funclocals)  # noqa: S102
+    exec(code, namespace, funclocals)  # noqa: S102
     linecache.cache[filename] = (len(funcstr), None, funcstr.splitlines(True), filename)
     func = funclocals[funcname]
     weakref.finalize(func, linecache.cache.pop, filename, None)
@@ -200,6 +227,20 @@ def lambdify(
         [str(n) for n in names], expr, funcstr, imp_mod_lines, docstring_limit
     )
     return func
+
+
+def _function_code(module):
+    """The code of the one function that the code ``module`` defines."""
+    return next(c for c in module.co_consts if isinstance(c, CodeType))
+
+
+def _globals_used(code):
+    """The global names that ``code`` and the code in it read."""
+    used = {i.argval for i in dis.get_instructions(code) if i.opname == "LOAD_GLOBAL"}
+    for inner in code.co_consts:
+        if isinstance(inner, CodeType):
+            used |= _globals_used(inner)
+    return used
 
 
 def _by_bela(args, expr, rest, printer, use_imps, dummify, cse, docstring_limit):
