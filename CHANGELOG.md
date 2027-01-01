@@ -60,8 +60,14 @@ that you already have is affected.
   `solve([x**2 - 4, (x > 1) | (x < -3)], x)`, it found nothing. `reduce_inequalities`
   of a single `Or` or `And` was `False`.
 - **`simplify`** of conditions lost those that hold at a single point:
-  `(r**2 <= 0) & (r < 1)` gave `False`, and gives `Eq(r, 0)` now. A `Piecewise`
-  with such a condition lost its value at that point.
+  `(r**2 <= 0) & (r < 1)` gave `False`, and gives `Eq(r, 0)` now. Its negation
+  gave `True`, and gives `Ne(r, 0)`. A `Piecewise` with such a condition lost its
+  value at that point.
+- **`simplify`** and **`exptrigsimp`** took a negative factor out of a root:
+  `exp(x)*(E - 1)**Rational(1, 3)` gave `(-1)**(1/3)*(1 - E)**(1/3)*exp(x)`, which is
+  another value. It stays as it is now.
+- **`collect_const`** lost the order of noncommutative factors: `-A*B**2*A - B*A**2*B`
+  gave `-(A**2*B**2 + B**2*A**2)`.
 - **`simplify`, `powsimp`, and `powdenest`** lost a factor of a power:
   `(x**2*exp(sqrt(2)))**y` gave `2**(y/2)`.
 - **`solveset`** over the real numbers lost solutions with an absolute value inside

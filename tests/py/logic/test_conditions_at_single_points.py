@@ -5,6 +5,8 @@ from sympy_bela.sympy import (
     Abs,
     And,
     Eq,
+    Ne,
+    Not,
     Or,
     Piecewise,
     Rational,
@@ -24,6 +26,9 @@ POINTS = [Rational(n, 4) for n in range(-12, 13)]
         (And(x**2 <= 0, x < 1), Eq(x, 0)),
         (And(Abs(r - 1) <= 0, r > 0), Eq(r, 1)),
         (And(Abs(r - 1) <= 0, r > 2), False),
+        (Not(And(r**2 <= 0, r < 1)), Ne(r, 0)),
+        (Not(And(x**2 <= 0, x < 1)), Ne(x, 0)),
+        (Not(And((r - 1) ** 2 <= 0, r < 2)), Ne(r, 1)),
     ],
 )
 def test_a_single_point_stays(condition, right):
