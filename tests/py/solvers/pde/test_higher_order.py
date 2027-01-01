@@ -87,3 +87,13 @@ def test_what_has_no_method_is_refused():
     data = {u(0, t): 0, u(1, t): 0, u(x, 0): x}
     with pytest.raises(NotImplementedError):
         s.pdsolve(V.diff(t) + V.diff(x, 2), V, ics=data)
+
+
+def test_the_modulus_of_complex_data_has_no_corner():
+    slope = V.diff(x)
+    ends = {slope.subs(x, 0): 0, slope.subs(x, 1): 0}
+    data = {**ends, u(x, 0): s.Abs(x - s.I)}
+    solution = s.pdsolve(V.diff(t) - k * V.diff(x, 2), V, ics=data).rhs
+    (mean,) = [e for e in s.Add.make_args(solution) if not e.has(s.Sum)]
+    # The integral of sqrt(x**2 + 1) from 0 to 1 is (sqrt(2) + asinh(1))/2.
+    assert abs(complex(s.N(mean)) - 1.147793574696319) < 1e-9

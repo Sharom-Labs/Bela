@@ -18,13 +18,17 @@
 mod algebra;
 pub mod check;
 pub mod constant;
+mod exact;
 pub mod first;
 pub mod hints;
 pub mod initial;
 mod numbers;
+mod pieces;
 mod problem;
 mod reduction;
 mod separation;
 mod solve;
+mod source;
+mod work;
 
 pub use solve::{PdeAnswer, Solutions, classify_pde, pdsolve};

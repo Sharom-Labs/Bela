@@ -6,8 +6,9 @@ use bela_core::{Compound, Context, Error, Expr, Func, Node, Result};
 use bela_eval::Complex64;
 use bela_ode::ode::util::*;
 
-use crate::check::concrete;
+use crate::check::{agrees, concrete};
 use crate::numbers::Values;
+use crate::work::within;
 
 /// The parts of a sum.
 pub fn terms(c: &Context, e: &Expr) -> Vec<Expr> {
@@ -24,6 +25,19 @@ pub fn tidy(c: &Context, e: &Expr) -> Expr {
         Ok(s) if c.count_ops(&s) <= c.count_ops(e) => s,
         _ => e.clone(),
     }
+}
+
+/// A square root, `a` for `a**2` of any sign: only even functions of it are
+/// used, or both signs.
+pub fn root(c: &Context, k: &Expr) -> Expr {
+    let half = |e: &Expr| match e.node() {
+        Node::Pow([b, p]) => match p.as_number().and_then(num_to_i64) {
+            Some(n) if n % 2 == 0 => powi(c, b, n / 2),
+            _ => sqrt(c, e),
+        },
+        _ => sqrt(c, e),
+    };
+    mul(c, c.make_mul_args(k).iter().map(half).collect())
 }
 
 /// A ratio in lowest terms.
@@ -53,10 +67,9 @@ pub fn antiderivative(c: &Context, f: &Expr, x: &Expr, constants: &[Expr]) -> Re
     let parts = terms(c, &expanded);
     let mut out = vec![];
     for candidate in [&expanded, &inner] {
-        let whole = match integrate(c, candidate, x) {
-            Ok(r) => generic_arm(&r)?,
-            Err(Error::NotImplemented(_)) => continue,
-            Err(e) => return Err(e),
+        let whole = match closed_form(c, candidate, x)? {
+            Some(r) => r,
+            None => continue,
         };
         if !has_integral(&whole) {
             return Ok(m2(c, &outer, &whole));
@@ -66,10 +79,9 @@ pub fn antiderivative(c: &Context, f: &Expr, x: &Expr, constants: &[Expr]) -> Re
         }
     }
     for t in &parts {
-        let r = match integrate(c, t, x) {
-            Ok(r) => generic_arm(&r)?,
-            Err(Error::NotImplemented(_)) => integral(c, t, x)?,
-            Err(e) => return Err(e),
+        let r = match closed_form(c, t, x)? {
+            Some(r) => r,
+            None => integral(c, t, x)?,
         };
         out.push(if has_integral(&r) {
             let (k, body) = as_independent(c, t, std::slice::from_ref(x), Some(false));
@@ -79,6 +91,35 @@ pub fn antiderivative(c: &Context, f: &Expr, x: &Expr, constants: &[Expr]) -> Re
         });
     }
     Ok(m2(c, &outer, &add(c, out)))
+}
+
+/// What `integrate` gives for general parameters, within a limit of work.
+/// For a symbolic power of a function its derivative has to be `f` for `x` of
+/// either sign: some forms hold on one side of zero only. A hypergeometric
+/// form of such a power is of no use for the steps that follow.
+fn closed_form(c: &Context, f: &Expr, x: &Expr) -> Result<Option<Expr>> {
+    const WORK: u64 = 1_000_000;
+    let whole = match within(WORK, || integrate(c, f, x))? {
+        Some(Ok(r)) => match generic_arm(&r) {
+            Ok(r) => r,
+            Err(Error::NotImplemented(_)) => return Ok(None),
+            Err(e) => return Err(e),
+        },
+        None | Some(Err(Error::NotImplemented(_))) => return Ok(None),
+        Some(Err(e)) => return Err(e),
+    };
+    let risky = has_where(
+        f,
+        |e| matches!(e.node(), Node::Pow([b, p]) if b != x && has(b, x) && !is_number(p)),
+    );
+    let heavy = [Func::Hyper, Func::Meijerg, Func::Lerchphi, Func::Appellf1];
+    if risky && heavy.iter().any(|h| has_func(&whole, *h)) {
+        return Ok(None);
+    }
+    if risky && !has_integral(&whole) && !agrees(c, &diff(c, &whole, x)?, f)? {
+        return Ok(None);
+    }
+    Ok(Some(whole))
 }
 
 fn own_variable(c: &Context, body: &Expr, x: &Expr, constants: &[Expr]) -> Result<Expr> {

@@ -100,6 +100,13 @@ sign, with concrete functions for the arbitrary ones and constants of either sig
 It does not return a solution that fails at one of these points. This is a numerical
 check, not a proof.
 
+For a solution with an integral, Bela first puts the solution in with symbols. If all
+terms cancel, it doesn't compare values at points. Such an integral can have no value at
+some points: `Integral(1/s, (s, -1, x))` has none for positive `x`, where the path
+crosses the pole at 0. Bela doesn't look for such poles, so check the integrals of an
+answer before you use its values. For a solution without an integral, the terms have to
+cancel only where the points don't decide.
+
 The check has no numbers for some functions, such as `totient`, and too few digits for
 some very large coefficients. SymPy's methods then return their solution unchecked;
 Bela's own methods return none.

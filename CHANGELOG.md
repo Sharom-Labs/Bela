@@ -400,6 +400,30 @@ that you already have is affected.
 - Factoring of polynomials with huge coefficients, and the search for perfect powers of
   huge numbers, count as work, so the methods of `dsolve` that have a limit keep it.
 
+### New
+
+- `pdsolve` solves more equations of the first order: those whose characteristics are a
+  Riccati equation with one solution that its terms show, such as
+  `u_x + (f(x)*y**2 - a**2*x**2*f(x) + a)*u_y = 0`, and those with powers of functions as
+  coefficients, such as `u_x + a*sin(b*x)**k*cos(c*y)**n*u_y = 0`, with an `Integral` in the
+  solution where no closed form holds for `x` of either sign.
+- `pdsolve` takes sources that are unknown functions of one linear form each, such as
+  `u_xx - u_yy = f(x) + g(x + 2*y)`, where all derivatives in the equation have the same
+  order and constant coefficients.
+- `pdsolve` with `ics=` takes data on a plane `z = z0` for
+  `u_z + (a*x + b*y)*u_x + (c*x + d*y)*u_y = g*u` with constant coefficients, such as the
+  rotation `u_z + y*u_x - x*u_y = 0` with `u(x, y, 0) = x`.
+
+### Fixed
+
+- `pdsolve` refused the wave equation with a large speed, such as `299792458`.
+- `pdsolve` left the integral in the coefficients of the series for the heat, wave, and
+  Laplace equations with `Abs`, `Min`, `Max`, `sign`, `Heaviside`, or `Piecewise` in the
+  data. They have a closed form now where the corners are at known parts of the interval
+  and the arguments are real. `Abs(x - I)`, for one, keeps its integral.
+- `pdsolve` gave a long complex expression for `u_x + a*cos(k*x)*cos(n*y)*u_y = 0`. It
+  returns a much shorter solution where it has one.
+
 ## 0.1.6 (2026-12-31)
 
 ### Wrong answers corrected

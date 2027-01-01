@@ -7,6 +7,7 @@ use bela_core::{Context, Error, Expr, Result};
 use bela_ode::ode::util::*;
 
 use super::characteristics::first_integrals;
+use super::flow::along_flow;
 use crate::algebra::{is_even, isolate, plain_integral, rank, tidy};
 use crate::check::{Candidate, holds};
 use crate::initial::{Data, through_curve};
@@ -138,6 +139,11 @@ pub fn solve_quasilinear(
             }
             return Ok(out);
         }
+    }
+    if let [one] = data
+        && let Some(s) = along_flow(c, problem, equation, one)?
+    {
+        return Ok(vec![s]);
     }
     if let Some((one, other)) = missed {
         return Err(Error::NotImplemented(format!(

@@ -1,7 +1,7 @@
 //! `pdsolve` and `classify_pde`: SymPy's methods first, then the ones here.
 
 use bela_core::function::FunctionHead;
-use bela_core::{Context, Error, Expr, Result};
+use bela_core::{Context, Error, Expr, Func, Result};
 use bela_ode::ode::deutils::preprocess;
 use bela_ode::ode::util::*;
 use bela_ode::pde::{self, PDE_ALLHINTS, PdeAllValue, PdeMatch, PdsolveOut};
@@ -14,9 +14,14 @@ use crate::initial::Data;
 use crate::problem::Problem;
 use crate::reduction::{Reduced, solve_reduced};
 use crate::separation::solve_separated;
+use crate::work::{attempt, within};
 
 /// The most work for SymPy's method; then the ones here take over.
 const SYMPY_WORK: u64 = 10_000_000;
+/// An answer of SymPy's method with more operations gives way to one here
+/// that has a third of them at most, unless it is a `Piecewise` with special
+/// cases.
+const LONG: i64 = 50;
 
 /// What one method returns.
 #[derive(Clone, Debug)]
@@ -239,18 +244,6 @@ fn cannot_solve(eq: &Expr) -> Error {
     Error::NotImplemented(format!("psolve: Cannot solve {}", sstr(eq)))
 }
 
-/// Run `f` with at most `limit` of work, a count that is the same on every
-/// machine; `None` when that was not enough, an error when the user stopped it.
-fn within<T>(limit: u64, f: impl FnOnce() -> T) -> Result<Option<T>> {
-    if let Some((value, _)) = bela_par::work::limited(limit, f) {
-        return Ok(Some(value));
-    }
-    // What stands in for a value that was not computed can end in an error.
-    let _ = bela_core::take_pending_error();
-    bela_core::interrupt::check_work()?;
-    Ok(None)
-}
-
 /// SymPy's answer where it has a right one, or one that the check cannot
 /// decide and no method here replaces.
 fn solve_default(
@@ -263,6 +256,7 @@ fn solve_default(
     let problem = Problem::new(c, eq, function)?;
     let mut failure = None;
     let mut undecided = None;
+    let mut shorter = None;
     if function.args().len() == 2 && data.is_empty() {
         let found = within(SYMPY_WORK, || {
             pde::pdsolve(c, eq, Some(function), "default", solvefun)
@@ -275,7 +269,13 @@ fn solve_default(
                     None => Verdict::Holds,
                 };
                 match right {
-                    Verdict::Holds => return Ok(Solutions::One(s)),
+                    Verdict::Holds if c.count_ops(&s) <= LONG || has_func(&s, Func::Piecewise) => {
+                        return Ok(Solutions::One(s));
+                    }
+                    Verdict::Holds => {
+                        shorter = Some(c.count_ops(&s) / 3);
+                        undecided = Some(s);
+                    }
                     Verdict::Unknown => undecided = Some(s),
                     Verdict::Fails => {}
                 }
@@ -295,10 +295,23 @@ fn solve_default(
             hints.push(SEPARATED);
         }
         for hint in hints {
-            match own_solution(c, p, hint, solvefun, data) {
-                Ok(Some(s)) => return Ok(s),
+            let mut found = if shorter.is_some() {
+                // There is a right answer already.
+                within(SYMPY_WORK, || own_solution(c, p, hint, solvefun, data))?.unwrap_or(Ok(None))
+            } else {
+                own_solution(c, p, hint, solvefun, data)
+            };
+            if undecided.is_some() {
+                found = Ok(attempt(found)?);
+            }
+            match found {
+                Ok(Some(s)) => {
+                    let size: i64 = s.list().iter().map(|e| c.count_ops(e)).sum();
+                    if shorter.is_none_or(|most| size <= most) {
+                        return Ok(s);
+                    }
+                }
                 Ok(None) => {}
-                Err(Error::NotImplemented(_)) if undecided.is_some() => {}
                 Err(e) => return Err(e),
             }
         }
