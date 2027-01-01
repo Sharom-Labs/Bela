@@ -889,7 +889,7 @@
     },
     "('Add(Mul(Integer(4), cos(csch(Integer(2)))), Integer(5), Mul(Integer(4), E))', 'rust', [])": {
       "before": "'5.0 + 4.0*E + 2*(-I/(-1_f64/2.0*-2_i32.exp() + (1_f64/2.0)*2_i32.exp())).exp() + 2*(I/(-1_f64/2.0*-2_i32.exp() + (1_f64/2.0)*2_i32.exp())).exp()'",
-      "after": "'5.0 + 4.0*E + 2*(-I/(-(1_f64/2.0)*-2_i32.exp() + (1_f64/2.0)*2_i32.exp())).exp() + 2*(I/(-(1_f64/2.0)*-2_i32.exp() + (1_f64/2.0)*2_i32.exp())).exp()'"
+      "after": "'5.0 + 4.0*E + 2*(-I/(-(1_f64/2.0)*(-2_i32).exp() + (1_f64/2.0)*2_i32.exp())).exp() + 2*(I/(-(1_f64/2.0)*(-2_i32).exp() + (1_f64/2.0)*2_i32.exp())).exp()'"
     },
     "('Add(Mul(Integer(4), cos(csch(Integer(2)))), Integer(5), Mul(Integer(4), E))', 'glsl', [])": {
       "before": "'float E = 2.71828183;\\n4*cos((1.0/(-1.0/2.0*exp(-2) + (1.0/2.0)*exp(2)))) + 5 + 4*E'",
