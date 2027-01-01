@@ -14,6 +14,7 @@
 //!
 //! Copyright (c) SymPy Development Team, BSD-3-Clause (ported code).
 
+mod argument_sides;
 mod arithmetic;
 mod complex_parts;
 mod conversions;

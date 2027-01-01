@@ -4,6 +4,21 @@ What changed for users of bela, newest version first. Wrong answers come first
 in each version, with the versions that have them: check there whether a result
 that you already have is affected.
 
+## Unreleased
+
+### Wrong answers corrected
+
+- `N` of a function inside another one could take the wrong side of a branch cut, where
+  the argument is real but written with imaginary numbers, such as in
+  `elliptic_f(asin((1 - sqrt(3)*I)**3*exp(-Rational(9, 10))), Rational(1, 3))`: it gave
+  `-2.896... - 2.028...*I` with all digits, where the value is `-0.571... + 2.028...*I`.
+  The inner function now has the value of its cut. This is in 0.1.6; before, the imaginary
+  part had no digits, and the real part could be wrong.
+- `N` claims no digit of what depends on the side of a cut where it can't tell whether
+  an imaginary part is zero, also for a function of that value and for a power such as
+  `x**Rational(1, 3)` with `x = -2 + I*(sin(1)**2 + cos(1)**2 - 1)`, and `complex` raises
+  an error. It chose a side by rounding error. This is in 0.1.5 and 0.1.6.
+
 ## 0.1.6 (2026-12-31)
 
 ### Wrong answers corrected

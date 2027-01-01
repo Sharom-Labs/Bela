@@ -9,6 +9,7 @@
 //! with as many more, and one whose loss isn't made up carries the precision
 //! it has (1 bit when that is none).
 
+use super::argument_sides::{is_single_valued, unmeasured};
 use super::function_slopes::{Slope, slope};
 use super::*;
 use bela_mp::exponent::Exponent;
@@ -36,11 +37,11 @@ const LOW: i64 = 30;
 /// The least precision of the other.
 const HIGH: i64 = 56;
 /// Rounded arguments carry five bits beyond the precision of the value.
-const ARGUMENT_BITS: i64 = 5;
+pub(super) const ARGUMENT_BITS: i64 = 5;
 /// Bits added on top of a measured loss, which is itself rounded.
 const MARGIN: i64 = 12;
 /// Two values with fewer bits in common may share them by chance.
-const COMMON_BITS: i64 = 10;
+pub(super) const COMMON_BITS: i64 = 10;
 /// How much a loss may grow between two measurements of a smooth function:
 /// beside a singular point it grows as fast as the precision.
 const STEADY: i64 = 4;
@@ -55,9 +56,9 @@ const PROBE_BITS: i64 = 64;
 const SETTLED: i64 = 16;
 
 /// The measurement in progress; the outermost one owns the values.
-struct Measuring(bool);
+pub(super) struct Measuring(bool);
 impl Measuring {
-    fn start() -> Self {
+    pub(super) fn start() -> Self {
         Measuring(MEASURING.with_borrow_mut(|m| {
             let outermost = m.is_none();
             if outermost {
@@ -72,11 +73,12 @@ impl Drop for Measuring {
         if self.0 {
             MEASURING.with_borrow_mut(|m| *m = None);
             super::cut_side::clear();
+            super::argument_sides::clear();
         }
     }
 }
 
-fn measuring() -> bool {
+pub(super) fn measuring() -> bool {
     MEASURING.with_borrow(Option::is_some)
 }
 
@@ -109,37 +111,7 @@ fn same_each_time(x: &Expr) -> bool {
 }
 
 /// The finite parts of a numeric value.
-type Parts = [Mpf; 2];
-
-/// Functions evaluated as they are: exact, discrete, or with a rule of their
-/// own for what they are given.
-fn unmeasured(f: Func) -> bool {
-    f.is_nt_func()
-        || f.is_comb_number()
-        || matches!(
-            f,
-            Func::Abs
-                | Func::Re
-                | Func::Im
-                | Func::Conjugate
-                | Func::Transpose
-                | Func::Adjoint
-                | Func::Sign
-                | Func::Arg
-                | Func::Floor
-                | Func::Ceiling
-                | Func::Frac
-                | Func::Min
-                | Func::Max
-                | Func::Piecewise
-                | Func::Heaviside
-                | Func::DiracDelta
-                | Func::ExpPolar
-                | Func::PolarLift
-                | Func::PeriodicArgument
-                | Func::PrincipalBranch
-        )
-}
+pub(super) type Parts = [Mpf; 2];
 
 /// Whether a value is as small as the bound of a power too small to compute.
 pub(super) fn vanishes(x: &Mpf) -> bool {
@@ -147,7 +119,7 @@ pub(super) fn vanishes(x: &Mpf) -> bool {
 }
 
 /// The real and imaginary part.
-fn parts_of(x: MpNum) -> Parts {
+pub(super) fn parts_of(x: MpNum) -> Parts {
     match x {
         MpNum::R(re) => [re, Mpf::zero()],
         MpNum::C((re, im)) => [re, im],
@@ -176,10 +148,11 @@ impl Evaluator<'_> {
             // The sign of rounding error.
             return None;
         }
-        // Inside another function only for those of several arguments, so that
-        // nested ones aren't evaluated again at each level.
+        // Inside another function only for those of several arguments, or with
+        // cuts: there the sign of rounding error would choose the side, and
+        // the function around it would show all digits of a wrong value.
         if !unmeasured(f)
-            && (args.len() > 1 || !measuring())
+            && (args.len() > 1 || !measuring() || !is_single_valued(f))
             && let Some(args) = self.arguments_on_axes(args)
         {
             if args.iter().any(Expr::is_zero) {
@@ -380,108 +353,6 @@ impl Evaluator<'_> {
             extra = loss + 2;
         }
         None
-    }
-
-    /// The arguments with the real part, or `I` times the imaginary one, in
-    /// place of a number for which the other part is proved to be zero, but
-    /// evaluates to rounding error, and zero in place of one that is proved to
-    /// be zero. `None` when there is none.
-    fn arguments_on_axes(self, args: &[Expr]) -> Option<Vec<Expr>> {
-        let on_axis = |x: &Expr| -> Option<Expr> {
-            if !self.is_unresolved(x) {
-                return None;
-            }
-            let part = |f: Func| self.intern(Node::Func(f, vec![x.clone()].into()));
-            let zero = |x: &Expr| kernel::ext::certified_sign::algebraic_zero(x) == Ok(Some(true));
-            if self.has_zero_imaginary_part(x) {
-                let re = part(Func::Re);
-                let hidden_zero = self.is_unresolved(&re) && zero(x);
-                return Some(if hidden_zero { self.zero() } else { re });
-            }
-            zero(&part(Func::Re)).then(|| self.mul_(vec![self.imaginary_unit(), part(Func::Im)]))
-        };
-        let found: Vec<_> = args.iter().map(on_axis).collect();
-        found.iter().any(Option::is_some).then(|| {
-            let kept = found.into_iter().zip(args);
-            kept.map(|(new, old)| new.unwrap_or_else(|| old.clone()))
-                .collect()
-        })
-    }
-
-    /// The parts of a function that jump with the sign of a part of the
-    /// argument of which no digit is known: it decides the side of a branch
-    /// cut, or may be large itself. `None` when there are none.
-    fn jumps_at_unknown_side(
-        self,
-        f: Func,
-        args: &[Expr],
-        i: usize,
-        prec: i64,
-    ) -> Option<[bool; 2]> {
-        let x = &args[i];
-        if !self.is_unresolved(x) {
-            return None;
-        }
-        let q =
-            self.quietly(
-                || match self.evalf_(x, prec + ARGUMENT_BITS, &mut Opts::default()) {
-                    Ok(Res::Val(q)) => Some(q),
-                    _ => None,
-                },
-            )?;
-        let part = |part: Option<Mpf>, acc: i64| {
-            let vague = part.is_some() && acc < 1;
-            (part.unwrap_or_else(Mpf::zero), vague)
-        };
-        let ((re, vague_re), (im, vague_im)) = (part(q.re, q.re_acc), part(q.im, q.im_acc));
-        if vague_re == vague_im || is_inf_nan(&re) || is_inf_nan(&im) {
-            return None;
-        }
-        let mut moved = args.to_vec();
-        let mut at = |sign: bool| -> Option<Parts> {
-            let side = |x: &Mpf| {
-                let size = mp::mpf_abs(x, 0, FAST);
-                if sign {
-                    mp::mpf_neg(&size, 0, FAST)
-                } else {
-                    size
-                }
-            };
-            let z = if vague_re {
-                (side(&re), im.clone())
-            } else {
-                (re.clone(), side(&im))
-            };
-            moved[i] = self.mpmath_expr(MpNum::C(z), prec);
-            let v = self.quietly(|| self.function_eval_evalf_in_range(f, &moved, prec))?;
-            self.numeric_parts(&v)
-        };
-        let (above, below) = (at(false)?, at(true)?);
-        let noise = fastlog(Some(if vague_re { &re } else { &im }));
-        let jumps = |i: usize| {
-            let (a, b) = (&above[i], &below[i]);
-            let difference = mp::mpf_sub(a, b, prec, FAST);
-            // At a branch point a small change has a larger effect, about
-            // its square root.
-            !difference.is_zero() && fastlog(Some(&difference)) > noise.clone().min(0.into()) / 4
-        };
-        let jumps = [jumps(0), jumps(1)];
-        jumps.contains(&true).then_some(jumps)
-    }
-
-    /// Whether a number evaluates without an accurate bit in some part.
-    fn is_unresolved(self, x: &Expr) -> bool {
-        if matches!(x.node(), Node::Number(_) | Node::Special(_)) || !is_number(x) {
-            return false;
-        }
-        self.quietly(|| {
-            let Ok(Res::Val(q)) = self.evalf_(x, 15, &mut Opts::default()) else {
-                return None;
-            };
-            let vague = |part: &Option<Mpf>, acc: i64| part.is_some() && acc < 1;
-            Some(vague(&q.re, q.re_acc) || vague(&q.im, q.im_acc))
-        })
-        .unwrap_or(false)
     }
 
     /// A function at exact arguments. Near a zero its terms cancel, and the
@@ -841,7 +712,7 @@ impl Evaluator<'_> {
     /// `x` converted at `prec` as a probe of its own (see `quietly`),
     /// computed once per measurement for a number whose value doesn't
     /// depend on what was computed before it.
-    fn measured_value(self, x: &Expr, prec: i64) -> Option<MpNum> {
+    pub(super) fn measured_value(self, x: &Expr, prec: i64) -> Option<MpNum> {
         let compute = || self.quietly(|| self.to_mpmath(x, prec, true));
         if let Some(value) = kept_value(x, prec) {
             return value;
@@ -870,7 +741,7 @@ impl Evaluator<'_> {
     }
 
     /// The real and imaginary part of a finite numeric value.
-    fn numeric_parts(self, value: &Expr) -> Option<Parts> {
+    pub(super) fn numeric_parts(self, value: &Expr) -> Option<Parts> {
         let Some((re, im)) = self.numeric_real_imag(value) else {
             // A product of complex numbers that isn't expanded.
             let bits = float_bits(value).filter(|bits| *bits > 0)?;

@@ -174,15 +174,14 @@ impl Evaluator<'_> {
             };
             let im_acc = angle_accuracy(xre.as_ref(), &xim, (arg_acc, arg_im_acc), prec);
             // On the cut the sign of the noise in a zero imaginary part
-            // would decide the angle.
+            // would decide the angle, and beside 0 the noise would be one.
             if arg_im_acc < 1
                 && arg_acc >= 1
-                && xre
-                    .as_ref()
-                    .is_some_and(|x| mp::mpf_cmp(x, &Mpf::zero()) < 0)
+                && let Some(x) = &xre
                 && self.has_zero_imaginary_part(arg)
             {
-                return Ok(val(re.re, Some(ef::mpf_pi(prec, RND)), re.re_acc, prec));
+                let angle = (x.sign == 1).then(|| ef::mpf_pi(prec, RND));
+                return Ok(val(re.re, angle, re.re_acc, prec));
             }
             let im = ef::mpf_atan2(&xim, &xre.unwrap_or_else(Mpf::zero), prec, FAST)
                 .map_err(|_| Fail::NotImpl)?;

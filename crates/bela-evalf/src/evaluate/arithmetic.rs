@@ -487,6 +487,11 @@ impl Evaluator<'_> {
             return Ok(zero());
         }
         let nf = numeric_failure;
+        // The cut of a power that isn't a whole one, on an unknown side of it.
+        let unknown_side = xq.im.is_some()
+            && xq.im_acc < 1
+            && xq.re_acc >= 1
+            && xq.re.as_ref().is_some_and(|x| x.sign == 1);
         if let Some(yim) = &y.im {
             let z = (
                 xq.re.clone().unwrap_or_else(z0),
@@ -497,6 +502,7 @@ impl Evaluator<'_> {
             let from_exponent = exponent_accuracy(&y, &logarithm_size(&xq), target_prec);
             let size = fastlog(y.re.as_ref()).max(fastlog(Some(yim)));
             let known = carried_accuracy(complex_accuracy(&Res::Val(xq)), &size, target_prec);
+            let known = if unknown_side { -1 } else { known };
             return finalize_complex(re, im, known.min(from_exponent));
         }
         let yre = y.re.clone().expect("nonzero");
@@ -506,7 +512,12 @@ impl Evaluator<'_> {
             let from_exponent = exponent_accuracy(&y, &logarithm_size(&xq), target_prec);
             let size = fastlog(Some(&yre));
             let known = carried_accuracy(complex_accuracy(&Res::Val(xq)), &size, target_prec);
-            return finalize_complex(re, im, known.min(from_exponent));
+            let power = finalize_complex(re, im, known.min(from_exponent))?;
+            return Ok(match power {
+                // The two sides have conjugate values.
+                Res::Val(q) if unknown_side => val(q.re, q.im, q.re_acc, -1),
+                power => power,
+            });
         }
         let xre = xq.re.expect("nonzero");
         if mp::mpf_lt(&xre, &Mpf::zero()) {
