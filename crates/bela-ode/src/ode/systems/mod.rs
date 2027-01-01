@@ -917,15 +917,16 @@ pub fn dsolve_system(
     let mut sols = vec![];
     let (systems, unchecked) = explicit_systems(c, &eqs, &funcs, &t)?;
     for canon in systems {
+        let unchecked = unchecked || canon.iter().zip(&funcs).any(|(e, f)| lhs(e) == *f);
         let sol = algebraic::solve_explicit(c, &canon, &funcs, &t)?;
-        sols.push((sol, canon));
+        sols.push((sol, unchecked, canon));
     }
     let mut variables = ExprSet::default();
     for e in &eqs {
         variables.extend(free(c, e));
     }
     let mut finals = vec![];
-    for (sol, canon) in sols {
+    for (sol, unchecked, canon) in sols {
         let sol = select_equations(c, &sol, &funcs, &funcs)?;
         if unchecked && algebraic::holds(c, &eqs, &sol, &t) != Some(true) {
             return not_impl("The solution of the system can't be confirmed.");

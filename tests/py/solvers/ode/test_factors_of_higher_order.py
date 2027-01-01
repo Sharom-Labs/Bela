@@ -108,3 +108,12 @@ def test_without_such_a_factor(equation):
     except NotImplementedError:
         return
     assert solution.rhs.has(x)
+
+
+def test_an_equation_of_a_very_high_order():
+    # The binomials of its adjoint equation don't fit in 64 bits.
+    try:
+        solution = dsolve(x * d(70) + d(1) + x**2 * y, y)
+    except NotImplementedError:
+        return
+    assert solution.rhs.has(x)

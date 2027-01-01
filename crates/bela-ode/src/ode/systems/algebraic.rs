@@ -19,6 +19,10 @@ use bela_polytools::prelude::*;
 /// The work to reduce a system.
 const WORK: u64 = 4_000_000;
 
+/// The most derivatives taken of one equation, so that the binomials and their
+/// products fit in 64 bits.
+const SHIFT: usize = 61;
+
 /// `sum(coefficients[j][k] * D**k * funcs[j]) = rest`.
 struct Row {
     coefficients: Vec<Vec<Expr>>,
@@ -78,6 +82,9 @@ impl Row {
         divisor(c, by.at(leading))?;
         let factor = div(c, self.at(at), by.at(leading));
         let shift = at.order - leading.order;
+        if shift > SHIFT {
+            return not_impl("The orders of the equations are too far apart.");
+        }
         // `factor * D**shift * (a*D**k)`, by the rule of Leibniz.
         for (mine, theirs) in self.coefficients.iter_mut().zip(&by.coefficients) {
             for (k, a) in theirs.iter().enumerate().filter(|(_, a)| !a.is_zero()) {

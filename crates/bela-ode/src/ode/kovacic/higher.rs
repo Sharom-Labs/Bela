@@ -29,6 +29,9 @@ use bela_polytools::poly::Poly;
 
 /// The work for one equation.
 const WORK: u64 = 12_000_000;
+/// The largest order, so that the binomials of the adjoint equation and their
+/// products fit in 64 bits.
+const ORDER: usize = 61;
 /// The largest degree of the polynomial in a solution.
 const DEGREE: i64 = 40;
 /// How many combinations of exponents are tried.
@@ -466,7 +469,7 @@ pub(in crate::ode) fn solve(
     k: &[Expr],
 ) -> Result<Option<Expr>> {
     let x = &func.args()[0];
-    if order < 3 || !is_symbol(x) {
+    if !(3..=ORDER).contains(&order) || !is_symbol(x) {
         return Ok(None);
     }
     let Some(found) = linear_coefficients(c, equation, func, order)? else {

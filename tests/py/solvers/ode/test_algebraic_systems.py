@@ -72,6 +72,12 @@ def test_the_functions_are_found_without_naming_them():
         dsolve([Eq(df, f), Eq(df, 2 * f - g * h)])
 
 
+def test_orders_far_apart():
+    # The binomials of the 70th derivative of x*f don't fit in 64 bits.
+    with pytest.raises(NotImplementedError):
+        solve([f.diff(x, 70) - g, x * f - 1])
+
+
 def test_contradictory_equations_have_no_solution():
     assert solve([df + dg - 1, df + dg - x]) == []
 
