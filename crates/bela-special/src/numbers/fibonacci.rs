@@ -4,7 +4,8 @@
 use crate::prelude::*;
 
 use super::seq;
-use super::{integer, is_special, value_error};
+use super::{func_err, integer, is_special, unless_stopped, value_error};
+use crate::error::Error;
 use crate::expr::{Expr, Func, Special};
 use crate::number::Integer;
 
@@ -47,7 +48,11 @@ impl NumbersFibonacciContextInternal for crate::Context {
         let ni = integer(n)?.to_i64()?;
         match sym {
             None => {
-                let v = self.big(seq::fibonacci(ni.unsigned_abs()));
+                // A number of more digits takes above 6 GB.
+                if ni.unsigned_abs() > 1 << 36 {
+                    return func_err(Error::Memory);
+                }
+                let v = self.big(unless_stopped(seq::fibonacci_checked(ni.unsigned_abs()))?);
                 // (-1)**(n + 1) * fibonacci(-n)
                 Some(if ni < 0 && ni % 2 == 0 {
                     self.neg_(&v)
@@ -61,7 +66,7 @@ impl NumbersFibonacciContextInternal for crate::Context {
                         "Fibonacci polynomials are defined only for positive integer indices.",
                     );
                 }
-                Some(self.int_poly_expr(&seq::fibonacci_poly(ni as u64), x))
+                Some(self.int_poly_expr(&unless_stopped(seq::fibonacci_poly(ni as u64))?, x))
             }
         }
     }
@@ -88,8 +93,8 @@ impl NumbersFibonacciContextInternal for crate::Context {
         }
         let ni = ni.to_i64()? as u64;
         Some(match sym {
-            None => self.big(seq::tribonacci(ni)),
-            Some(x) => self.int_poly_expr(&seq::tribonacci_poly(ni), x),
+            None => self.big(unless_stopped(seq::tribonacci(ni))?),
+            Some(x) => self.int_poly_expr(&unless_stopped(seq::tribonacci_poly(ni))?, x),
         })
     }
     fn fibonacci_as_sqrt(&self, n: &Expr) -> Expr {

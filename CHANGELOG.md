@@ -31,6 +31,9 @@ that you already have is affected.
 - A `Permutation` of more than about four billion points raises `ValueError`, and
   `stirling` raises `MemoryError` where no memory holds the computation. They were
   internal errors. `stirling` can also be interrupted, and obeys a work limit.
+- Ctrl-C and a work limit end `tribonacci`, `partition`, `euler`, `andre`, and `fibonacci`
+  for very large indices. `fibonacci` and `bell` raise `MemoryError` where no memory holds
+  the computation, such as for `2**62`.
 - Domains and probability spaces of `sympy_bela.stats` made from something else, such as
   `IndependentProductPSpace(x)`, raise `TypeError`, and so does printing a `BaseVectorField`
   whose first argument is no coordinate system. They were internal errors.
