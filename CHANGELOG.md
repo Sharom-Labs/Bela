@@ -34,12 +34,19 @@ that you already have is affected.
   such as 9 or complex ones.
 - `laplace_transform` of a damped oscillation times another function lost the frequency
   in a part of the result, such as for `exp(-t)*cos(t)*erf(t)`.
+- The density of a discrete distribution is 0 for a number outside of its support:
+  `density(Geometric('G', Rational(1, 3)))(0)` was 1/2.
+- The second moments of area of a `Polygon` with its corners in clockwise order were
+  negative. They are the ones of the figure now, in any order of the corners.
+- `evolute` of an `Ellipse` taller than wide had a complex constant, so that no real point
+  was on it.
 
 ### Other changes
 
 - Moments of `LogNormal`, `StudentT`, `FDistribution`, and `GammaInverse` are computed from
   the density. `E` raised `NotImplementedError` since these distributions have no moment
   generating function.
+- `E(Zeta('Z', 2))` is infinite. It raised `PoleError`.
 
 ## 0.1.6 (2026-12-31)
 

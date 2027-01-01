@@ -374,7 +374,12 @@ impl EllipseContext for crate::Context {
         let two = self.integer(2);
         let t1 = self.pow(&self.mul([h.clone(), self.sub(&x, &c.args()[0])?])?, &r23)?;
         let t2 = self.pow(&self.mul([v.clone(), self.sub(&y, &c.args()[1])?])?, &r23)?;
-        let t3 = self.pow(&self.sub(&self.pow(&h, &two)?, &self.pow(&v, &two)?)?, &r23)?;
+        // The real value of the power for a tall ellipse too.
+        let mut focal = self.sub(&self.pow(&h, &two)?, &self.pow(&v, &two)?)?;
+        if crate::assume::facts(&focal).negative() == Some(true) {
+            focal = self.neg(&focal)?;
+        }
+        let t3 = self.pow(&focal, &r23)?;
         self.sub(&self.add([t1, t2])?, &t3)
     }
     fn ellipse_contains(&self, e: &Expr, o: &Expr) -> Result<bool> {

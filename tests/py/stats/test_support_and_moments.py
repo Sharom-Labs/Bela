@@ -20,6 +20,7 @@ from sympy_bela.sympy.stats import (
     Exponential,
     GammaInverse,
     GaussianInverse,
+    Geometric,
     Gompertz,
     Kumaraswamy,
     Levy,
@@ -29,11 +30,13 @@ from sympy_bela.sympy.stats import (
     LogNormal,
     Maxwell,
     P,
+    Poisson,
     PowerFunction,
     QuadraticU,
     Triangular,
     Uniform,
     WignerSemicircle,
+    Zeta,
     cdf,
     density,
     variance,
@@ -134,3 +137,16 @@ def test_moments_without_a_moment_generating_function():
     assert simplify(E(LogNormal("L", 0, 1)) - exp(HALF)) == 0
     # b/(a - 1)
     assert simplify(E(GammaInverse("I", 3, 1)) - HALF) == 0
+
+
+def test_mass_outside_of_the_support():
+    mass = density(Geometric("G", Rational(1, 3)))
+    assert mass(0) == mass(-1) == mass(HALF) == 0
+    assert mass(2) == Rational(2, 9)
+    assert density(Poisson("Q", 3))(HALF) == 0
+    assert density(Poisson("Q", 3))(0) == exp(-3)
+
+
+def test_infinite_mean_of_zeta():
+    # The terms are 1/(x*zeta(2)).
+    assert E(Zeta("Z", 2)) == oo

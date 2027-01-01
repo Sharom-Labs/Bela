@@ -147,7 +147,7 @@ impl DistContext for crate::Context {
             _ => {}
         }
         // The formulas hold on the support.
-        if c.is_single_continuous()
+        if (c.is_single_continuous() || c.is_single_discrete())
             && facts(x).extended_real() == Some(true)
             && crate::assume::is_number(x)
             && self.set_contains(&self.dist_set(d)?, x)?.node() == &Node::Special(Special::False)
@@ -681,7 +681,7 @@ impl DistContextInternal for crate::Context {
             }
         };
         let deg = self.poly_degree(&p, 0).unwrap_or(0).max(0);
-        let ser = self.series(
+        let ser = match self.series(
             &mgf,
             Some(&t),
             &self.zero(),
@@ -689,7 +689,12 @@ impl DistContextInternal for crate::Context {
             "+",
             None,
             &self.one(),
-        )?;
+        ) {
+            Ok(ser) => ser,
+            // No expansion at 0: not all moments are finite.
+            Err(Error::Pole(_)) => return full(expr),
+            Err(e) => return Err(e),
+        };
         let ser = self.remove_o(&ser);
         let taylor = match self.poly_new(&ser, std::slice::from_ref(&t), None) {
             Ok(p) => p,

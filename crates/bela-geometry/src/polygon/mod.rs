@@ -356,12 +356,22 @@ impl PolygonContext for crate::Context {
             &self.div(&ixy, &self.integer(24))?,
             &self.mul([a.clone(), self.mul([cx.clone(), cy.clone()])?])?,
         )?;
+        // Corners in clockwise order give the area and the moments a
+        // negative sign, which isn't a property of the figure.
+        let clockwise = crate::assume::facts(&a).negative() == Some(true);
+        let oriented = |moments: Vec<Expr>| -> Result<Vec<Expr>> {
+            if clockwise {
+                moments.iter().map(|m| self.neg(m)).collect()
+            } else {
+                Ok(moments)
+            }
+        };
         let Some(pt) = point else {
-            return Ok(vec![ixx_c, iyy_c, ixy_c]);
+            return oriented(vec![ixx_c, iyy_c, ixy_c]);
         };
         let dx = self.sub(&pt.args()[0], &cx)?;
         let dy = self.sub(&pt.args()[1], &cy)?;
-        Ok(vec![
+        oriented(vec![
             self.add([ixx_c, self.mul([a.clone(), sq(&dy)?])?])?,
             self.add([iyy_c, self.mul([a.clone(), sq(&dx)?])?])?,
             self.add([ixy_c, self.mul([a, self.mul([dx, dy])?])?])?,

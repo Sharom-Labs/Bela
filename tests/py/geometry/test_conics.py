@@ -124,3 +124,11 @@ CASES = [
 @pytest.mark.parametrize("src", CASES)
 def test_same_as_sympy(src):
     assert run(sympy_bela, src) == run(sympy, src)
+
+
+def test_evolute_of_a_tall_ellipse_has_its_cusps():
+    x, y = sympy_bela.symbols("x y", real=True)
+    evolute = sympy_bela.Ellipse((0, 0), 2, 3).evolute(x, y)
+    # The center of curvature at a vertex: (a**2 - b**2)/a, and the same for b.
+    for cusp in ((sympy_bela.Rational(5, 2), 0), (0, sympy_bela.Rational(5, 3))):
+        assert evolute.subs({x: cusp[0], y: cusp[1]}) == 0
