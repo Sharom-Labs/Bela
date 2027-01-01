@@ -13,7 +13,7 @@ use crate::error::{Error, Result};
 use crate::expr::{Compound, Expr, Node, Special};
 
 use super::super::has_integral;
-use super::EvalKw;
+use super::{EvalKw, IntegralHints};
 
 /// `Context` methods of this module (an extension trait: inherent
 /// methods cannot be added to the kernel's type from this crate).
@@ -77,11 +77,19 @@ impl IntegralPrincipalValueContext for crate::Context {
                 )));
             }
         }
+        // Without a pole between finite ends it is the integral itself. The
+        // difference of an antiderivative at the ends would miss its jumps.
+        let is = |v: &Expr, s: Special| matches!(v.node(), Node::Special(t) if *t == s);
+        if sing.is_empty() && !is(a, Special::NegativeInfinity) && !is(b, Special::Infinity) {
+            let value = self.integral_doit(e, &IntegralHints::default())?;
+            if value != self.nan() && !has_integral(&value) {
+                return Ok(value);
+            }
+        }
         let big_f = self.integrate_kw(f, x, &EvalKw::default_kw(super::Conds::Piecewise))?;
         if has_integral(&big_f) {
             return Ok(e.clone());
         }
-        let is = |v: &Expr, s: Special| matches!(v.node(), Node::Special(t) if *t == s);
         let mut i = if is(a, Special::NegativeInfinity) && is(b, Special::Infinity) {
             let g = self.sub_(&big_f, &self.subs_(&big_f, x, &self.neg_(x))?);
             self.limit(&g, x, &self.oo(), "+")?

@@ -44,6 +44,10 @@ def test_transform_keeps_the_value(integral, change):
             s.log(s.tan(1)) - s.log(s.tan(s.Rational(1, 2))),
         ),
         (s.Integral(1 / x, (x, -1, 2)), s.log(2)),
+        # Without a pole, but with a jump of the antiderivative at pi.
+        (s.Integral(1 / (2 + s.cos(x)), (x, 0, 2 * s.pi)), 2 * s.sqrt(3) * s.pi / 3),
+        (s.Integral(1 / (5 - 4 * s.cos(x)), (x, 0, 2 * s.pi)), 2 * s.pi / 3),
+        (s.Integral(x, (x, -s.oo, s.oo)), 0),
     ],
 )
 def test_principal_value(integral, value):
