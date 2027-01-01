@@ -44,26 +44,26 @@ same. Corrections that Bela took over from SymPy's own development are not in th
 
 | Kind | Corrected | Partly | Same fault | All |
 | --- | ---: | ---: | ---: | ---: |
-| Wrong answers | 437 | 15 | 21 | 473 |
-| Crashes and hangs | 105 | 8 | 20 | 133 |
+| Wrong answers | 440 | 16 | 21 | 477 |
+| Crashes and hangs | 114 | 8 | 40 | 162 |
 | Lost solutions and results | 35 | 3 | 1 | 39 |
-| **All** | **577** | **26** | **42** | **645** |
+| **All** | **589** | **27** | **62** | **678** |
 
 | Area | Wrong answers | Crashes and hangs | Lost results | All |
 | --- | ---: | ---: | ---: | ---: |
-| Integrals | 52 | 15 | 0 | 67 |
+| Integrals | 53 | 19 | 0 | 72 |
 | Integral transforms | 22 | 3 | 0 | 25 |
-| Limits and series | 65 | 11 | 3 | 79 |
+| Limits and series | 67 | 15 | 3 | 85 |
 | Sums and products | 10 | 3 | 0 | 13 |
-| Equations and inequalities | 38 | 10 | 23 | 71 |
+| Equations and inequalities | 38 | 15 | 23 | 76 |
 | Differential equations and recurrences | 36 | 12 | 6 | 54 |
-| Simplification | 19 | 14 | 0 | 33 |
-| Assumptions | 62 | 2 | 0 | 64 |
-| Matrices | 28 | 6 | 0 | 34 |
+| Simplification | 20 | 18 | 0 | 38 |
+| Assumptions | 62 | 3 | 0 | 65 |
+| Matrices | 28 | 8 | 0 | 36 |
 | Polynomials | 15 | 6 | 3 | 24 |
-| Numerical evaluation | 21 | 11 | 0 | 32 |
-| Special and elementary functions | 31 | 3 | 0 | 34 |
-| Sets, logic, and relations | 14 | 7 | 0 | 21 |
+| Numerical evaluation | 21 | 14 | 0 | 35 |
+| Special and elementary functions | 31 | 7 | 0 | 38 |
+| Sets, logic, and relations | 14 | 9 | 0 | 23 |
 | Geometry and quaternions | 8 | 0 | 1 | 9 |
 | Statistics | 16 | 7 | 0 | 23 |
 | Physics, control, and differential geometry | 10 | 9 | 0 | 19 |
@@ -73,7 +73,7 @@ same. Corrections that Bela took over from SymPy's own development are not in th
 
 | SymPy's development version | All |
 | --- | ---: |
-| Fails | 580 |
+| Fails | 613 |
 | Corrected | 61 |
 | Not run | 4 |
 
@@ -98,6 +98,8 @@ The 46 conventions at the end are not in these tables.
 - `series((sqrt(x + 1) - 1)**I, x, 0, 2)` (Limits and series): [same fault](#series-of-an-imaginary-power-of-a-difference)
 - `hyper([], [], x).is_meromorphic(x, 0)` (Limits and series): [partly](#meromorphic-at-a-point-is-false-for-an-entire-function)
 - `limit(polylog(3, sin(x)/x - S.Half), x, oo)` (Limits and series): [same fault](#limit-of-a-polylogarithm-with-an-oscillating-argument)
+- `series(lowergamma(x, 1)*x, x, 0, 2)` (Limits and series): [partly](#series-of-an-incomplete-gamma-function-at-its-pole)
+- `limit(besseli(p, x)*exp(-x)*sqrt(x), x, oo)` (Limits and series): [same fault](#bessel-limits-and-series-with-a-symbolic-order)
 - `Sum((-1)**n/(n + (-1)**n), (n, 2, oo)).is_convergent()` (Sums and products): [partly](#convergence-test-of-an-alternating-denominator)
 - `solve(sqrt(2*x + 1)/sqrt(x) - sqrt(2 + 1/x), x)` (Equations and inequalities): [partly](#solve-hides-a-region-of-solutions)
 - `solve(1/sqrt(y) + Max(Rational(-5, 6), x), x)` (Equations and inequalities): [partly](#solve-max-drops-the-active-branch-condition)
@@ -109,6 +111,11 @@ The 46 conventions at the end are not in these tables.
 - `solveset(exp(x) - exp(a*x + 1), x).subs(a, 2)` (Equations and inequalities): [same fault](#solveset-loses-the-periods-of-symbolic-exponents)
 - `solve(sqrt(log(x) + 1)*(x - 1) - 3, x)` (Equations and inequalities): [partly](#solve-and-solveset-order-undecided-relations)
 - `linprog([1], [[1]], [2], bounds=(-1, 2))` (Equations and inequalities): [same fault](#linprog-ignores-a-single-pair-of-bounds)
+- `solve((Rational(1, 12) + 2**DiracDelta(z))**2, x)` (Equations and inequalities): [same fault](#solve-with-a-power-of-a-delta-function)
+- `solve(sin(log(p)/x), x)` (Equations and inequalities): [same fault](#solve-substitutes-the-infinite-root-of-a-reciprocal)
+- `solveset(x**n + 1, x)` (Equations and inequalities): [same fault](#solveset-of-a-negative-symbolic-power-recurses)
+- `solve(Piecewise((0, Eq(y, 0)), (x*y, True)), x)` (Equations and inequalities): [same fault](#solve-with-a-zero-piece-at-one-value-of-a-symbol)
+- `solve(Min(fresnels(z/y), 1), x)` (Equations and inequalities): [same fault](#solve-with-a-fresnel-function-of-a-quotient)
 - `dsolve(f(x).diff(x, 2) - sqrt(1 - f(x).diff(x)**2), hint='nth_order_reducible')` (Differential equations and recurrences): [partly](#dsolve-hinted-inverses-lose-principal-orientation)
 - `dsolve((x + f(x)*f(x).diff(x))/sqrt(x**2 + f(x)**2) - 1)` (Differential equations and recurrences): [partly](#dsolve-reciprocal-radial-inverse-sign)
 - `dsolve(x*f(x).diff(x) - f(x), f(x), hint='best', ics={f(x).diff(x).subs(x, 1): 2})` (Differential equations and recurrences): [partly](#dsolve-best-ignores-initial-conditions)
@@ -120,6 +127,10 @@ The 46 conventions at the end are not in these tables.
 - `trigsimp(-3*pi*x - 3*pi + (y*(1 + I) + sqrt(2))/y, method='groebner')` (Simplification): [same fault](#trigsimp-groebner-says-that-an-ideal-is-not-prime)
 - `logcombine(log(p)*zoo)` (Simplification): [same fault](#logcombine-with-a-nonfinite-factor)
 - `gammasimp(gamma(x + S.Half)*gamma(x + 0.25))` (Simplification): [same fault](#gammasimp-with-a-float)
+- `factor(asinh(x - (1 + C)))` (Simplification): [same fault](#solve-with-a-noncommutative-shift-recurses)
+- `simplify(y**(x + 1)*C)` (Simplification): [same fault](#simplify-of-a-power-with-a-noncommutative-factor-recurses)
+- `simplify(1 + Max(x, tan(1)))` (Simplification): [same fault](#simplify-rewrites-a-number-in-a-maximum-as-exponentials)
+- `expand((laguerre(1.0, 0)*x)**y)` (Simplification): [same fault](#power-of-a-float-orthogonal-polynomial-cannot-be-expanded)
 - `((-1)**Rational(1, 4) - (-1)**Rational(3, 4)).is_irrational` (Assumptions): [partly](#facts-concluded-from-the-converse-of-a-rule-5)
 - `csc(r).is_extended_real` (Assumptions): [same fault](#tangent-cosecant-and-similar-functions-are-always-real)
 - `(Max(p, z).is_finite, Max(p, z).is_real)` (Assumptions): [same fault](#maximum-with-a-positive-number-is-finite-and-real)
@@ -128,18 +139,28 @@ The 46 conventions at the end are not in these tables.
 - `(trace(Identity(3) - A)**2).diff(A)` (Matrices): [partly](#matrix-derivative-drops-a-shifted-trace-square)
 - `MatrixExpr.from_index_summation(Sum(exp(A[i, j]*B[j, k]), (j, 0, 2)))` (Matrices): [same fault](#index-summation-of-a-function-of-a-product)
 - `MutableDenseNDimArray([I, 1]).conjugate()` (Matrices): [same fault](#conjugate-of-a-mutable-array)
+- `Matrix([[Float('20000000001.5', 30), 0], [0, 1]]).eigenvals()` (Matrices): [same fault](#eigenvalues-of-a-matrix-with-a-long-float)
+- `Matrix([[0.5, 0], [0, I]]).charpoly(x).as_expr()` (Matrices): [same fault](#characteristic-polynomial-with-a-float-and-an-imaginary-entry)
 - `ZZ[x].factorial(3)` (Polynomials): [same fault](#factorial-in-a-polynomial-ring)
 - `left_over()` (Polynomials): [same fault](#polynomial-options-stay-after-an-error)
 - `nfloat(Piecewise((x, (x > 1) & (y < 2)), (1, True)))` (Numerical evaluation): [same fault](#nfloat-of-a-piecewise-with-a-compound-condition)
 - `bool(abs((-0.3 + 1.5*I)**0.1666666*jn(Rational(-1, 6), 3*I/2 - Rational(1, 3)) + 1.5) < 1e-12)` (Numerical evaluation): [partly](#comparing-a-spherical-bessel-value-recurses)
 - `stieltjes(1, 1 + I).evalf()` (Numerical evaluation): [same fault](#stieltjes-constants-of-a-nonreal-number-do-not-end)
+- `floor(exp(10000))` (Numerical evaluation): [same fault](#rounding-a-function-value-of-many-digits)
+- `exp_polar(I*p).evalf()` (Numerical evaluation): [same fault](#numerical-value-of-a-symbolic-polar-number)
+- `Sum(x**i, (i, 0, 2)).evalf()` (Numerical evaluation): [same fault](#numerical-value-of-a-finite-power-sum-with-a-symbol)
 - `gegenbauer(n, -1, x).subs(n, 2)` (Special and elementary functions): [same fault](#constructors-apply-generic-parameter-values-at-special-parameters)
 - `zeta(s, oo).subs(s, S.Half)` (Special and elementary functions): [same fault](#constructors-apply-generic-parameter-values-at-special-parameters-2)
 - `(elliptic_pi(n, z, 0) - Integral(1/(1 - n*sin(t)**2), (t, 0, z))).subs({n: S.Half, z: Rational(5, 2)}).evalf(5)` (Special and elementary functions): [same fault](#constructors-apply-generic-parameter-values-at-special-parameters-3)
 - `log2(2**x).subs(x, 2*pi*I/log(2))` (Special and elementary functions): [same fault](#constructors-apply-generic-parameter-values-at-special-parameters-4)
 - `diff(meijerg([[x], []], [[0], []], 2), x).subs(x, Rational(1, 3)).evalf(5)` (Special and elementary functions): [partly](#derivative-of-a-meijer-g-function-in-a-parameter)
 - `(hermite_prob(n, 0).subs(n, 2), hermite_prob(2, 0))` (Special and elementary functions): [same fault](#hermite-prob-at-zero)
+- `hyperexpand(hyper([2.0], [3], x))` (Special and elementary functions): [same fault](#hyperexpand-with-a-float-parameter)
+- `sqrt(-oo*Abs(x))` (Special and elementary functions): [same fault](#root-of-minus-infinity-times-a-nonnegative-symbol)
+- `sin(AccumBounds(-p, p))` (Special and elementary functions): [same fault](#sine-of-bounds-with-a-symbol)
 - `Intersection(S.Naturals, Interval(p, oo))` (Sets, logic, and relations): [same fault](#naturals-in-a-half-line-with-a-symbolic-end)
+- `Intersection(S.Integers, Interval(x, 2))` (Sets, logic, and relations): [same fault](#integers-in-an-interval-with-a-symbolic-end)
+- `SymmetricDifference(SymmetricDifference(Interval(x, 2), FiniteSet(100, 2)), Union(Interval(-1, 0), FiniteSet(x, 100)))` (Sets, logic, and relations): [same fault](#symmetric-differences-with-a-symbolic-end-recurse)
 - `P(abs(Normal('X', 0, 1)) > 1).evalf(5)` (Statistics): [same fault](#probability-with-an-absolute-value)
 - `len(measure_partial(Qubit('011')/sqrt(2) + Qubit('100')/sqrt(2), (0, 1, 2)))` (Physics, control, and differential geometry): [same fault](#partial-measurements-merge-outcomes)
 - `Dagger(TensorProduct(Ket('phi'), Bra('phi'))**x)` (Physics, control, and differential geometry): [same fault](#adjoint-of-a-power-of-a-tensor-product)
@@ -208,6 +229,7 @@ The 46 conventions at the end are not in these tables.
 | <a id="residue-in-a-risch-laurent-series"></a>`from sympy.integrals.risch import DifferentialExtension, laurent_series`<br>`t = Symbol('t')`<br>`tower = DifferentialExtension(extension={'D': [Poly(1, x), Poly(1, t)]})`<br>`a_, d_, _ = laurent_series(Poly(36, t), Poly((t - 2)*(t**2 - 1)**2, t), Poly(t**2 - 1, t), 2, tower)`<br>`simplify(a_.eval(0)/d_.eval(0))` | `-8` | -16: the double poles have the coefficients -3 and -9, and the residues -4 and 0 | `-16` | [corrected](known-differences/risch-laurent-principal-part-has-the-wrong-residue.md) | corrected |
 | <a id="residues-at-essential-singularities"></a>`residue(x**2*exp(1/x), x, 0)` | `0` | 1/6 | `1/6` | [corrected](known-differences/residues-at-essential-singularities.md) | fails |
 | <a id="residues-at-irrational-poles-are-zero"></a>`residue(1/(x**2 + x + 1), x, exp(2*I*pi/3))` | `0` | -I/sqrt(3) (At a pole written as another nested root there is a RecursionError.) | `1/(1 + 2*(-1)**(2/3))` | corrected | fails |
+| <a id="antiderivative-with-a-shifted-complex-square-takes-the-wrong-root"></a>`(diff(integrate(1/sqrt((x - I)**2 - 1), x), x) - 1/sqrt((x - I)**2 - 1)).subs(x, -3).evalf(5)` | `-0.61777 + 0.22853*I` | 0 | `0.e-127 + 0.e-127*I` | corrected | fails |
 
 ### Wrong answers: Integral transforms
 
@@ -305,6 +327,8 @@ The 46 conventions at the end are not in these tables.
 | <a id="series-of-a-root-of-a-piecewise-function"></a>`p = Symbol('p', positive=True)`<br>`series(1 + root(Piecewise((x, x > 1), (0, True)), -p), x, oo, 4).removeO().subs({x: 9, p: 2})` | `O(1)` | 4/3 | `4/3` | corrected | fails |
 | <a id="meromorphic-at-a-point-is-false-for-an-entire-function"></a>`hyper([], [], x).is_meromorphic(x, 0)` | `False` | True: the function is exp(x) | `None` | partly | fails |
 | <a id="function-range-leaves-out-an-attained-end"></a>`from sympy.calculus.util import function_range`<br>`function_range(x*exp(-x), x, Interval(0, oo))` | `Interval.Lopen(0, exp(-1))` | Interval(0, exp(-1)): at x = 0 the value is 0 | `Interval(0, exp(-1))` | corrected | fails |
+| <a id="series-at-infinity-drops-a-symbolic-negative-power"></a>`p = Symbol('p', positive=True)`<br>`series(x**(-1/p) + 1, x, oo, 4).removeO().subs({x: 9, p: 2})` | `1` | 4/3: the term x\*\*(-1/p) is larger than O(x\*\*(-4)) for p > 1/4 | `4/3` | corrected | fails |
+| <a id="series-of-an-incomplete-gamma-function-at-its-pole"></a>`series(lowergamma(x, 1)*x, x, 0, 2)` | `zoo + x*lowergamma(0, 1) + O(x**2)` | 1 + O(x): lowergamma(x, 1) has a pole 1/x at 0 | `PoleError: Cannot expand lowergamma(_x, 1) around 0` | partly | fails |
 
 ### Wrong answers: Sums and products
 
@@ -428,6 +452,7 @@ The 46 conventions at the end are not in these tables.
 | <a id="tr15-changes-a-function-inside-its-argument"></a>`from sympy.simplify.fu import TR15`<br>`TR15(1/sin(sin(x)**2)**2)` | `cot(cot(x)**2 + 1)**2 + 1` | 1 + cot(sin(x)\*\*2)\*\*2 | `cot(sin(x)**2)**2 + 1` | corrected | fails |
 | <a id="cse-of-unevaluated-sums-counts-a-term-once"></a>`cse(Add(Add(y, 2, pi, evaluate=False), Add(2, pi, pi, evaluate=False), evaluate=False))` | `([(x0, 2 + pi)], [2*x0 + y])` | the sum of the parts is y + 4 + 3\*pi | `([(x0, 2 + pi)], [2*x0 + y + pi])` | corrected | fails |
 | <a id="cse-of-unevaluated-products-changes-the-value"></a>`w_ = (x + y - 1)/pi`<br>`parts, reduced = cse(w_*Mul(Mul(x, x, evaluate=False), Add(x, x, y, evaluate=False), evaluate=False)*pi)`<br>`(reduced[0].subs(list(reversed(parts))) - x**2*(2*x + y)*(x + y - 1)).subs({x: 2, y: 3}).doit()` | `-32` | 0 | `0` | corrected | fails |
+| <a id="simplify-orders-a-sine-by-its-argument"></a>`simplify(And(sin(x) > 0, x < 3)).subs(x, -4)` | `False` | True: sin(-4) is positive | `True` | corrected | fails |
 
 ### Wrong answers: Assumptions
 
@@ -741,6 +766,10 @@ The 46 conventions at the end are not in these tables.
 | <a id="principal-value-of-a-periodic-rational-function"></a>`Integral(1/(2 + cos(x)), (x, 0, 2*pi)).principal_value()` | `no answer within 10 s` | 2\*pi/sqrt(3) (SymPy has no answer in 60 seconds either.) | `2*sqrt(3)*pi/3` | corrected | fails |
 | <a id="integral-of-an-absolute-value-with-a-parameter"></a>`p, x = symbols('p x', real=True)`<br>`integrate(Abs(cos(x) - p), (x, 0, 1))` | `TypeError: cannot determine truth value of Relational: p - 1 >= 0` | the integral, unevaluated | `Integral(Piecewise((p - cos(x), 0 <= p - cos(x)), (-p + cos(x), True)), (x, 0, 1))` | corrected | fails |
 | <a id="integral-of-an-exponential-of-a-reciprocal"></a>`integrate(exp(-1/x), (x, 0, 1)).evalf(5)` | `TypeError: 'Add' object cannot be interpreted as an integer` | 0.14850 | `0.14850` | corrected | fails |
+| <a id="integral-with-a-float-in-a-sum"></a>`integrate(1/(x**Rational(1, 3) + 0.1), x)` | `_CoeffExpValueError: expr not of form a*x**b: 10.0000000000000` | 1.5\*x\*\*(2/3) - 0.3\*x\*\*(1/3) + 0.03\*log(x\*\*(1/3) + 0.1) (`integrate(exp(x**2)/(x + 0.1), x)` raises too.) | `1.5*x**(2/3) - 0.3*x**(1/3) + 0.03*log(x**(1/3) + 0.1)` | corrected | fails |
+| <a id="integral-of-a-rational-function-with-a-float-and-a-symbol"></a>`integrate(1/((x + y)*(0.5*x**2 + 1)), x)` | `TypeError: unsupported operand type(s) for *: 'PolyElement' and 'PolyElement'` | an elementary antiderivative by partial fractions (`integrate(atanh(0.5*x*(x + y)), x)` fails too.) | `0.707106781186548*y*atan(0.707106781186548*x)/(0.5*y**2 + 1) + log(x + y)/(0.5*y**2 + 1) - 0.5*log(0.5*x**2 + 1)/(0.5*y**2 + 1)` | corrected | fails |
+| <a id="integral-of-a-power-with-a-reciprocal-exponent"></a>`integrate(x**(1/(x - sqrt(2))), x)` | `AttributeError: 'NoneType' object has no attribute 'primitive'` | unevaluated | `Integral(x**(1/(x - sqrt(2))), x)` | corrected | fails |
+| <a id="integral-of-a-power-of-the-float-one"></a>`integrate(1.0**exp(x), x)` | `AttributeError: 'One' object has no attribute 'exp'` | x, also with a float factor | `1.0**exp(x)*x` | corrected | fails |
 
 ### Crashes and hangs: Integral transforms
 
@@ -765,6 +794,10 @@ The 46 conventions at the end are not in these tables.
 | <a id="limit-of-an-incomplete-elliptic-integral-recurses"></a>`limit(elliptic_f(1, x), x, 1)` | `RecursionError: maximum recursion depth exceeded` | elliptic\_f(1, 1), which is 1.2262 | `elliptic_f(1, 1)` | corrected | fails |
 | <a id="series-with-a-minimum-inside-a-function"></a>`tan(Min(1, x)).nseries(x, 0, 3)` | `TypeError: Expr._eval_nseries() missing 1 required positional argument: 'cdir'` | x + O(x\*\*3) | `x + O(x**3)` | corrected | fails |
 | <a id="limit-of-a-polylogarithm-with-an-oscillating-argument"></a>`limit(polylog(3, sin(x)/x - S.Half), x, oo)` | `no answer within 10 s` | polylog(3, -1/2) (Bela answers `polylog(3, nan)` at once, which is wrong too.) | `polylog(3, nan)` | same fault | fails |
+| <a id="limit-of-a-polygamma-function-of-a-polar-number"></a>`limit(polygamma(exp_polar(x - 1), 1), x, -oo)` | `TypeError: Invalid NaN comparison` | -EulerGamma | `-EulerGamma` | corrected | fails |
+| <a id="limit-of-an-incomplete-gamma-function-in-its-order"></a>`limit(exp(lowergamma(1 + x, -y)), x, 0)` | `AttributeError: 'TupleArg' object has no attribute '_eval_is_meromorphic'` | exp(1 - exp(y)) (The series of `cos(uppergamma(x, y))` fails too.) | `exp(1 - exp(y))` | corrected | fails |
+| <a id="bessel-limits-and-series-with-a-symbolic-order"></a>`p = Symbol('p', positive=True)`<br>`limit(besseli(p, x)*exp(-x)*sqrt(x), x, oo)` | `TypeError: invalid input: 2*p - 1` | sqrt(2)/(2\*sqrt(pi)) | `TypeError: invalid input: 1 - 2*p` | same fault | fails |
+| <a id="series-of-elliptic-integrals-in-the-parameter"></a>`elliptic_e(z, x).series(x, 0, 2)` | `RecursionError: maximum recursion depth exceeded` | z + x\*(sin(z)\*cos(z)/4 - z/4) + O(x\*\*2) | `z + x*(-z/4 + sin(z)*cos(z)/4) + O(x**2)` | corrected | fails |
 
 ### Crashes and hangs: Sums and products
 
@@ -788,6 +821,11 @@ The 46 conventions at the end are not in these tables.
 | <a id="solve-recurses-in-a-bessel-function"></a>`r = Symbol('r', real=True)`<br>`k = Symbol('k', integer=True)`<br>`solve(besseli(r + 18446744073709551617, k + Float('3.14159', 60)), x)` | `RecursionError: maximum recursion depth exceeded` | []: x is not in the equation | `[]` | corrected | fails |
 | <a id="solve-evaluates-an-incomplete-gamma-function-of-a-symbol"></a>`solve(y + lowergamma(0, log(z)), x)` | `ValueError: cannot convert to mpmath number` | []: x is not in the equation | `[]` | corrected | fails |
 | <a id="equation-with-two-reciprocal-roots-does-not-end"></a>`solve(2/sqrt(x) - 1/sqrt(x**2 + 1) - 1, x)` | `no answer within 10 s` | one real root, about 1.8247 (SymPy has no answer in 60 seconds either.) | `[CRootOf(x**6 - 8*x**5 + 16*x**4 - 24*x**3 + 32*x**2 - 16*x + 16, 0), CRootOf(x**6 - 8*x**5 + 16*x**4 - 24*x**3 + 32*x**2 - 16*x + 16, 4), CRootOf(x**6 - 8*x**5 + 16*x**4 ...` | corrected | fails |
+| <a id="solve-with-a-power-of-a-delta-function"></a>`solve((Rational(1, 12) + 2**DiracDelta(z))**2, x)` | `ValueError: constants must be real-valued` | [] | `ValueError: constants must be real-valued` | same fault | fails |
+| <a id="solve-substitutes-the-infinite-root-of-a-reciprocal"></a>`p = Symbol('p', positive=True)`<br>`solve(sin(log(p)/x), x)` | `KeyError: zoo` | [log(p)/pi], as for solve(sin(1/x), x) (`solve(k + (-1)**x, x)` with an integer `k` raises too.) | `KeyError: zoo` | same fault | fails |
+| <a id="solveset-of-a-negative-symbolic-power-recurses"></a>`n = Symbol('n', negative=True)`<br>`solveset(x**n + 1, x)` | `RecursionError: maximum recursion depth exceeded` | a set, also unevaluated as for a positive n | `RecursionError: maximum recursion depth exceeded` | same fault | fails |
+| <a id="solve-with-a-zero-piece-at-one-value-of-a-symbol"></a>`solve(Piecewise((0, Eq(y, 0)), (x*y, True)), x)` | `TypeError: cannot unpack non-iterable Symbol object` | [0] | `TypeError: cannot unpack non-iterable Symbol object` | same fault | fails |
+| <a id="solve-with-a-fresnel-function-of-a-quotient"></a>`solve(Min(fresnels(z/y), 1), x)` | `TypeError: unsupported operand type(s) for //: 'mpf' and 'int'` | [] | `ValueError: The argument 'nan' is not comparable.` | same fault | fails |
 
 ### Crashes and hangs: Differential equations and recurrences
 
@@ -824,6 +862,10 @@ The 46 conventions at the end are not in these tables.
 | <a id="trigsimp-groebner-says-that-an-ideal-is-not-prime"></a>`trigsimp(-3*pi*x - 3*pi + (y*(1 + I) + sqrt(2))/y, method='groebner')` | `ValueError: Ideal not prime?` | no error | `ValueError: Ideal not prime?` | same fault | fails |
 | <a id="logcombine-with-a-nonfinite-factor"></a>`p = Symbol('p', positive=True)`<br>`logcombine(log(p)*zoo)` | `KeyError: zoo` | zoo\*log(p) | `KeyError: zoo` | same fault | fails |
 | <a id="gammasimp-with-a-float"></a>`gammasimp(gamma(x + S.Half)*gamma(x + 0.25))` | `AttributeError: 'Float' object has no attribute 'p'` | the product, unchanged | `AttributeError: 'Float' object has no attribute 'p'` | same fault | fails |
+| <a id="solve-with-a-noncommutative-shift-recurses"></a>`C = Symbol('C', commutative=False)`<br>`factor(asinh(x - (1 + C)))` | `RecursionError: maximum recursion depth exceeded` | unchanged (`solveset(cos(2 - C - x), x)` recurses too.) | `RecursionError: maximum recursion depth exceeded` | same fault | fails |
+| <a id="simplify-of-a-power-with-a-noncommutative-factor-recurses"></a>`C = Symbol('C', commutative=False)`<br>`simplify(y**(x + 1)*C)` | `RecursionError: maximum recursion depth exceeded` | unchanged | `RecursionError: maximum recursion depth exceeded` | same fault | fails |
+| <a id="simplify-rewrites-a-number-in-a-maximum-as-exponentials"></a>`simplify(1 + Max(x, tan(1)))` | `ValueError: The argument 'I*(-exp(I) + exp(-I))/(exp(-I) + exp(I))' is not comparable.` | unchanged | `ValueError: The argument 'I*(-exp(I) + exp(-I))/(exp(-I) + exp(I))' is not comparable.` | same fault | fails |
+| <a id="power-of-a-float-orthogonal-polynomial-cannot-be-expanded"></a>`expand((laguerre(1.0, 0)*x)**y)` | `ValueError: keyfunc gave non-binary output` | a power without an error | `ValueError: keyfunc gave non-binary output` | same fault | fails |
 
 ### Crashes and hangs: Assumptions
 
@@ -831,6 +873,7 @@ The 46 conventions at the end are not in these tables.
 | --- | --- | --- | --- | --- | --- |
 | <a id="real-nonzero-tanh-overflows-an-unneeded-zero-probe"></a>`tanh(exp(2**64 + 1)).is_zero` | `OverflowError in 7 of 8 runs, and False in the other` | False | `False` | [corrected](known-differences/real-nonzero-tanh-overflows-an-unneeded-zero-probe.md) | fails |
 | <a id="reality-of-a-reciprocal-hyperbolic-function-rewritten"></a>`sech(x).rewrite(sec).is_extended_real` | `AttributeError: 'cosh' object has no attribute '_eval_is_extended_real'` | None | `None` | corrected | fails |
+| <a id="equality-test-with-a-float-and-a-factorial-recurses"></a>`k = Symbol('k', integer=True)`<br>`(4.0*(0.5*factorial(k) + 1)**2).equals(0)` | `RecursionError: maximum recursion depth exceeded` | False | `False` | corrected | fails |
 
 ### Crashes and hangs: Matrices
 
@@ -842,6 +885,8 @@ The 46 conventions at the end are not in these tables.
 | <a id="symmetric-factorizations-contaminate-compatible-zero-pivots-2"></a>`Matrix([[1, 2], [3, 4]]).inv_mod(1)` | `IndexError: list index out of range` | Matrix([[0, 0], [0, 0]]) | `Matrix([[0, 0], [0, 0]])` | [corrected](known-differences/symmetric-factorizations-contaminate-compatible-zero-pivots.md) | fails |
 | <a id="index-summation-of-a-function-of-a-product"></a>`A = MatrixSymbol('A', 3, 3)`<br>`B = MatrixSymbol('B', 3, 3)`<br>`MatrixExpr.from_index_summation(Sum(exp(A[i, j]*B[j, k]), (j, 0, 2)))` | `IndexError: list index out of range` | the sum, or an error that says that it is no matrix product | `IndexError: list index out of range` | same fault | fails |
 | <a id="conjugate-of-a-mutable-array"></a>`from sympy.tensor.array import MutableDenseNDimArray`<br>`MutableDenseNDimArray([I, 1]).conjugate()` | `AttributeError: 'MutableDenseNDimArray' object has no attribute 'func'` | [-I, 1] | `AttributeError: 'MutableDenseNDimArray' object has no attribute 'func'` | same fault | fails |
+| <a id="eigenvalues-of-a-matrix-with-a-long-float"></a>`Matrix([[Float('20000000001.5', 30), 0], [0, 1]]).eigenvals()` | `PrecisionExhausted:` | {20000000001.5: 1, 1: 1} | `PrecisionExhausted:` | same fault | fails |
+| <a id="characteristic-polynomial-with-a-float-and-an-imaginary-entry"></a>`Matrix([[0.5, 0], [0, I]]).charpoly(x).as_expr()` | `TypeError: no ordering relation is defined for complex numbers` | x\*\*2 - (0.5 + I)\*x + 0.5\*I | `TypeError: no ordering relation is defined for complex numbers` | same fault | fails |
 
 ### Crashes and hangs: Polynomials
 
@@ -869,6 +914,9 @@ The 46 conventions at the end are not in these tables.
 | <a id="root-of-a-product-with-a-float-and-a-gamma-value"></a>`(0.125*sqrt(2)*gamma(Rational(1, 4))**2/sqrt(pi))**Rational(1, 4)` | `no answer within 10 s` | about 1.0700 (SymPy has no answer in 60 seconds either.) | `0.648419777325505*sqrt(gamma(1/4))/pi**(1/8)` | corrected | fails |
 | <a id="comparing-a-spherical-bessel-value-recurses"></a>`bool(abs((-0.3 + 1.5*I)**0.1666666*jn(Rational(-1, 6), 3*I/2 - Rational(1, 3)) + 1.5) < 1e-12)` | `RecursionError: maximum recursion depth exceeded` | False | `TypeError: cannot determine truth value of Relational: sqrt(-I*(-0.3 + 1.5*I)**0.1666666*im((-0.3 + 1.5*I)**0.1666666)*jn(-1/6, -1/3 - 3*I/2)*jn(-1/6, -1/3 + 3*I/2) + (-0 ...` | partly | fails |
 | <a id="stieltjes-constants-of-a-nonreal-number-do-not-end"></a>`stieltjes(1, 1 + I).evalf()` | `no answer within 10 s` | 0.561019 - 0.134474\*I (Bela gives a false number. SymPy has no answer in 60 seconds either.) | `7.13199205282805 - 6.763122721623*I` | same fault | fails |
+| <a id="rounding-a-function-value-of-many-digits"></a>`floor(exp(10000))` | `ValueError: Exceeds the limit (4300 digits) for integer string conversion; use sys.set_int_max_str_digits() to increase the limit` | an integer of 4343 digits (The value is changed to a string on the way. `floor(erfi(100))` raises too.) | `ValueError: Exceeds the limit (4300 digits) for integer string conversion; use sys.set_int_max_str_digits() to increase the limit` | same fault | fails |
+| <a id="numerical-value-of-a-symbolic-polar-number"></a>`p = Symbol('p', positive=True)`<br>`exp_polar(I*p).evalf()` | `TypeError: cannot determine truth value of Relational: p > pi` | unevaluated | `TypeError: cannot determine truth value of Relational: pi < p` | same fault | fails |
+| <a id="numerical-value-of-a-finite-power-sum-with-a-symbol"></a>`i = Symbol('i', integer=True)`<br>`Sum(x**i, (i, 0, 2)).evalf()` | `TypeError: cannot determine truth value of Relational: Abs(x) < 6.93889390390723e-18` | x\*\*2 + x + 1, or unevaluated as for other sums with a symbol | `TypeError: cannot determine truth value of Relational: Abs(x) < 6.93889390390723e-18` | same fault | fails |
 
 ### Crashes and hangs: Special and elementary functions
 
@@ -877,6 +925,10 @@ The 46 conventions at the end are not in these tables.
 | <a id="constructors-give-wrong-values-at-exceptional-numbers-3"></a>`chebyshevu(Rational(-1, 2), x)` | `TypeError: bad operand type for unary -: 'NoneType'` | chebyshevu(-1/2, x) | `chebyshevu(-1/2, x)` | [corrected](known-differences/constructors-give-wrong-values-at-exceptional-numbers.md) | fails |
 | <a id="rewriting-real-parts-of-roots-as-inverse-tangents"></a>`re((y**Rational(3, 2))**Rational(1, 3)).rewrite(atan)` | `TypeError: Invalid NaN comparison` | no error | `((re(y)**2 + im(y)**2)**(3/2)*sin(3*Piecewise((2*atan(im(y)/(sqrt(re(y)**2 + im(y)**2) + re(y))), Ne(im(y), 0)), (pi, re(y) < 0), (0, Ne(re(y), 0)), (nan, True))/2)**2 + ...` | corrected | fails |
 | <a id="polylog-at-a-polar-nan"></a>`polylog(2, exp_polar(nan))` | `TypeError: Invalid NaN comparison` | nan, or unevaluated | `polylog(2, exp_polar(nan))` | corrected | fails |
+| <a id="reciprocal-of-erfi-of-the-imaginary-unit-recurses"></a>`(1/erfi(I)).is_finite` | `RecursionError: maximum recursion depth exceeded` | True (So `integrate(erfi(I)**x, x)` raises too.) | `True` | corrected | fails |
+| <a id="hyperexpand-with-a-float-parameter"></a>`hyperexpand(hyper([2.0], [3], x))` | `TypeError: 'Float' object cannot be interpreted as an integer` | the value for the parameter 2, or unevaluated | `TypeError: 'Float' object cannot be interpreted as an integer` | same fault | fails |
+| <a id="root-of-minus-infinity-times-a-nonnegative-symbol"></a>`sqrt(-oo*Abs(x))` | `AssertionError:` | a value or an unevaluated root | `AssertionError:` | same fault | fails |
+| <a id="sine-of-bounds-with-a-symbol"></a>`p = Symbol('p', positive=True)`<br>`sin(AccumBounds(-p, p))` | `TypeError: input failed to evaluate` | bounds, or unevaluated | `TypeError: input failed to evaluate` | same fault | fails |
 
 ### Crashes and hangs: Sets, logic, and relations
 
@@ -889,6 +941,8 @@ The 46 conventions at the end are not in these tables.
 | <a id="condition-sets-evaluate-their-condition-at-an-invalid-point"></a>`ConditionSet(x, Eq(assoc_legendre(x, 1, z), 0), S.Complexes) - FiniteSet(0)` | `ValueError: assoc_legendre : abs('2nd index') must be <= '1st index' (got 0, 1)` | the difference, unevaluated | `Complement(ConditionSet(x, Eq(assoc_legendre(x, 1, z), 0), Complexes), {0})` | corrected | corrected |
 | <a id="naturals-in-a-half-line-with-a-symbolic-end"></a>`p = Symbol('p', positive=True)`<br>`Intersection(S.Naturals, Interval(p, oo))` | `TypeError: cannot determine truth value of Relational: p > 1` | the intersection, unevaluated | `TypeError: cannot determine truth value of Relational: 1 < ceiling(p)` | same fault | fails |
 | <a id="simplify-of-an-exclusive-or-of-inequalities"></a>`r = Symbol('r', real=True)`<br>`simplify(Xor(r**2 <= 1, r > 0))` | `AttributeError: 'LessThan' object has no attribute 'to_anf'` | no error | `(0 < r) ^ (r**2 <= 1)` | corrected | fails |
+| <a id="integers-in-an-interval-with-a-symbolic-end"></a>`Intersection(S.Integers, Interval(x, 2))` | `TypeError: cannot determine truth value of Relational: ceiling(x) > -oo` | unevaluated | `TypeError: cannot determine truth value of Relational: -oo < ceiling(x)` | same fault | fails |
+| <a id="symmetric-differences-with-a-symbolic-end-recurse"></a>`SymmetricDifference(SymmetricDifference(Interval(x, 2), FiniteSet(100, 2)), Union(Interval(-1, 0), FiniteSet(x, 100)))` | `RecursionError: maximum recursion depth exceeded` | a set, also unevaluated | `RecursionError: maximum recursion depth exceeded` | same fault | fails |
 
 ### Crashes and hangs: Statistics
 
@@ -1096,6 +1150,7 @@ of `PYTHONHASHSEED`; the development version differs too unless the row says oth
 | <a id="slow-factoring-with-many-modular-factors"></a>`from sympy.polys.specialpolys import swinnerton_dyer_poly`<br>`factor_list(Poly(swinnerton_dyer_poly(6, x), x))` | Over 60 seconds for this irreducible polynomial of degree 64. |
 | <a id="slow-isolation-of-complex-roots"></a>`Poly(x**30 - x - 1, x).all_roots()` | 7.6 seconds, and 0.3 in the development version. |
 | <a id="slow-zeta-at-a-large-even-integer"></a>`zeta(10**5)` | Over 60 seconds, for an exact value with a huge Bernoulli number. `zeta(10**6).evalf(5)` computes it too, though the number is 1.0000. |
+| <a id="slow-convolution-of-integer-lists"></a>`len(convolution([Integer(i) for i in range(1, 65)], [Integer(3*i + 1) for i in range(64)]))` | Over 60 seconds, and 0.2 in the development version. |
 | <a id="slow-solution-of-a-trigonometric-equation"></a>`solve(sin(x + 2)*cos(x) - 3, x)` | Over 60 seconds. |
 | <a id="slow-hermite-normal-form-without-a-modulus"></a>`hermite_normal_form(A) for a random integer matrix A with 48 rows and 48 columns` | 56 seconds, and 0.1 with the option `D=abs(det(A))`. Measured earlier, not again for this list. |
 | <a id="slow-gcd-of-sparse-polynomials"></a>`gcd and cancel of sparse polynomials in many variables` | Only the heuristic method is used, which can take very long or give up. Measured earlier, not again for this list. |

@@ -58,32 +58,32 @@
   "date": "2026-11-15"
  },
  "counts": {
-  "bugs": 645,
+  "bugs": 678,
   "conventions": 46,
   "kind": {
-   "wrong answer": 473,
-   "crash or hang": 133,
+   "wrong answer": 477,
+   "crash or hang": 162,
    "lost result": 39
   },
   "status": {
-   "corrected": 577,
-   "partly": 26,
-   "same fault": 42
+   "corrected": 589,
+   "partly": 27,
+   "same fault": 62
   },
   "area": {
-   "Integrals": 67,
+   "Integrals": 72,
    "Integral transforms": 25,
-   "Limits and series": 79,
+   "Limits and series": 85,
    "Sums and products": 13,
-   "Equations and inequalities": 71,
+   "Equations and inequalities": 76,
    "Differential equations and recurrences": 54,
-   "Simplification": 33,
-   "Assumptions": 64,
-   "Matrices": 34,
+   "Simplification": 38,
+   "Assumptions": 65,
+   "Matrices": 36,
    "Polynomials": 24,
-   "Numerical evaluation": 32,
-   "Special and elementary functions": 34,
-   "Sets, logic, and relations": 21,
+   "Numerical evaluation": 35,
+   "Special and elementary functions": 38,
+   "Sets, logic, and relations": 23,
    "Geometry and quaternions": 9,
    "Statistics": 23,
    "Physics, control, and differential geometry": 19,
@@ -92,7 +92,7 @@
    "Number theory": 17
   },
   "development": {
-   "fails": 580,
+   "fails": 613,
    "corrected": 61,
    "not run": 4
   }
@@ -952,6 +952,68 @@
    "sympy": "TypeError: 'Add' object cannot be interpreted as an integer",
    "right": "0.14850",
    "bela": "0.14850",
+   "status": "corrected",
+   "page": "",
+   "development": "fails"
+  },
+  {
+   "id": "integral-with-a-float-in-a-sum",
+   "area": "Integrals",
+   "kind": "crash or hang",
+   "input": "integrate(1/(x**Rational(1, 3) + 0.1), x)",
+   "sympy": "_CoeffExpValueError: expr not of form a*x**b: 10.0000000000000",
+   "right": "1.5*x**(2/3) - 0.3*x**(1/3) + 0.03*log(x**(1/3) + 0.1)",
+   "bela": "1.5*x**(2/3) - 0.3*x**(1/3) + 0.03*log(x**(1/3) + 0.1)",
+   "status": "corrected",
+   "page": "",
+   "note": "`integrate(exp(x**2)/(x + 0.1), x)` raises too.",
+   "development": "fails"
+  },
+  {
+   "id": "integral-of-a-rational-function-with-a-float-and-a-symbol",
+   "area": "Integrals",
+   "kind": "crash or hang",
+   "input": "integrate(1/((x + y)*(0.5*x**2 + 1)), x)",
+   "sympy": "TypeError: unsupported operand type(s) for *: 'PolyElement' and 'PolyElement'",
+   "right": "an elementary antiderivative by partial fractions",
+   "bela": "0.707106781186548*y*atan(0.707106781186548*x)/(0.5*y**2 + 1) + log(x + y)/(0.5*y**2 + 1) - 0.5*log(0.5*x**2 + 1)/(0.5*y**2 + 1)",
+   "status": "corrected",
+   "page": "",
+   "note": "`integrate(atanh(0.5*x*(x + y)), x)` fails too.",
+   "development": "fails"
+  },
+  {
+   "id": "integral-of-a-power-with-a-reciprocal-exponent",
+   "area": "Integrals",
+   "kind": "crash or hang",
+   "input": "integrate(x**(1/(x - sqrt(2))), x)",
+   "sympy": "AttributeError: 'NoneType' object has no attribute 'primitive'",
+   "right": "unevaluated",
+   "bela": "Integral(x**(1/(x - sqrt(2))), x)",
+   "status": "corrected",
+   "page": "",
+   "development": "fails"
+  },
+  {
+   "id": "integral-of-a-power-of-the-float-one",
+   "area": "Integrals",
+   "kind": "crash or hang",
+   "input": "integrate(1.0**exp(x), x)",
+   "sympy": "AttributeError: 'One' object has no attribute 'exp'",
+   "right": "x, also with a float factor",
+   "bela": "1.0**exp(x)*x",
+   "status": "corrected",
+   "page": "",
+   "development": "fails"
+  },
+  {
+   "id": "antiderivative-with-a-shifted-complex-square-takes-the-wrong-root",
+   "area": "Integrals",
+   "kind": "wrong answer",
+   "input": "(diff(integrate(1/sqrt((x - I)**2 - 1), x), x) - 1/sqrt((x - I)**2 - 1)).subs(x, -3).evalf(5)",
+   "sympy": "-0.61777 + 0.22853*I",
+   "right": "0",
+   "bela": "0.e-127 + 0.e-127*I",
    "status": "corrected",
    "page": "",
    "development": "fails"
@@ -2299,6 +2361,81 @@
    "development": "fails"
   },
   {
+   "id": "limit-of-a-polygamma-function-of-a-polar-number",
+   "area": "Limits and series",
+   "kind": "crash or hang",
+   "input": "limit(polygamma(exp_polar(x - 1), 1), x, -oo)",
+   "sympy": "TypeError: Invalid NaN comparison",
+   "right": "-EulerGamma",
+   "bela": "-EulerGamma",
+   "status": "corrected",
+   "page": "",
+   "development": "fails"
+  },
+  {
+   "id": "series-at-infinity-drops-a-symbolic-negative-power",
+   "area": "Limits and series",
+   "kind": "wrong answer",
+   "input": "series(x**(-1/p) + 1, x, oo, 4).removeO().subs({x: 9, p: 2})",
+   "sympy": "1",
+   "right": "4/3: the term x**(-1/p) is larger than O(x**(-4)) for p > 1/4",
+   "bela": "4/3",
+   "status": "corrected",
+   "page": "",
+   "setup": "p = Symbol('p', positive=True)",
+   "development": "fails"
+  },
+  {
+   "id": "limit-of-an-incomplete-gamma-function-in-its-order",
+   "area": "Limits and series",
+   "kind": "crash or hang",
+   "input": "limit(exp(lowergamma(1 + x, -y)), x, 0)",
+   "sympy": "AttributeError: 'TupleArg' object has no attribute '_eval_is_meromorphic'",
+   "right": "exp(1 - exp(y))",
+   "bela": "exp(1 - exp(y))",
+   "status": "corrected",
+   "page": "",
+   "note": "The series of `cos(uppergamma(x, y))` fails too.",
+   "development": "fails"
+  },
+  {
+   "id": "series-of-an-incomplete-gamma-function-at-its-pole",
+   "area": "Limits and series",
+   "kind": "wrong answer",
+   "input": "series(lowergamma(x, 1)*x, x, 0, 2)",
+   "sympy": "zoo + x*lowergamma(0, 1) + O(x**2)",
+   "right": "1 + O(x): lowergamma(x, 1) has a pole 1/x at 0",
+   "bela": "PoleError: Cannot expand lowergamma(_x, 1) around 0",
+   "status": "partly",
+   "page": "",
+   "development": "fails"
+  },
+  {
+   "id": "bessel-limits-and-series-with-a-symbolic-order",
+   "area": "Limits and series",
+   "kind": "crash or hang",
+   "input": "limit(besseli(p, x)*exp(-x)*sqrt(x), x, oo)",
+   "sympy": "TypeError: invalid input: 2*p - 1",
+   "right": "sqrt(2)/(2*sqrt(pi))",
+   "bela": "TypeError: invalid input: 1 - 2*p",
+   "status": "same fault",
+   "page": "",
+   "setup": "p = Symbol('p', positive=True)",
+   "development": "fails"
+  },
+  {
+   "id": "series-of-elliptic-integrals-in-the-parameter",
+   "area": "Limits and series",
+   "kind": "crash or hang",
+   "input": "elliptic_e(z, x).series(x, 0, 2)",
+   "sympy": "RecursionError: maximum recursion depth exceeded",
+   "right": "z + x*(sin(z)*cos(z)/4 - z/4) + O(x**2)",
+   "bela": "z + x*(-z/4 + sin(z)*cos(z)/4) + O(x**2)",
+   "status": "corrected",
+   "page": "",
+   "development": "fails"
+  },
+  {
    "id": "closed-sums-miss-exceptional-parameters",
    "area": "Sums and products",
    "kind": "crash or hang",
@@ -3594,6 +3731,69 @@
    "development": "fails"
   },
   {
+   "id": "solve-with-a-power-of-a-delta-function",
+   "area": "Equations and inequalities",
+   "kind": "crash or hang",
+   "input": "solve((Rational(1, 12) + 2**DiracDelta(z))**2, x)",
+   "sympy": "ValueError: constants must be real-valued",
+   "right": "[]",
+   "bela": "ValueError: constants must be real-valued",
+   "status": "same fault",
+   "page": "",
+   "development": "fails"
+  },
+  {
+   "id": "solve-substitutes-the-infinite-root-of-a-reciprocal",
+   "area": "Equations and inequalities",
+   "kind": "crash or hang",
+   "input": "solve(sin(log(p)/x), x)",
+   "sympy": "KeyError: zoo",
+   "right": "[log(p)/pi], as for solve(sin(1/x), x)",
+   "bela": "KeyError: zoo",
+   "status": "same fault",
+   "page": "",
+   "setup": "p = Symbol('p', positive=True)",
+   "note": "`solve(k + (-1)**x, x)` with an integer `k` raises too.",
+   "development": "fails"
+  },
+  {
+   "id": "solveset-of-a-negative-symbolic-power-recurses",
+   "area": "Equations and inequalities",
+   "kind": "crash or hang",
+   "input": "solveset(x**n + 1, x)",
+   "sympy": "RecursionError: maximum recursion depth exceeded",
+   "right": "a set, also unevaluated as for a positive n",
+   "bela": "RecursionError: maximum recursion depth exceeded",
+   "status": "same fault",
+   "page": "",
+   "setup": "n = Symbol('n', negative=True)",
+   "development": "fails"
+  },
+  {
+   "id": "solve-with-a-zero-piece-at-one-value-of-a-symbol",
+   "area": "Equations and inequalities",
+   "kind": "crash or hang",
+   "input": "solve(Piecewise((0, Eq(y, 0)), (x*y, True)), x)",
+   "sympy": "TypeError: cannot unpack non-iterable Symbol object",
+   "right": "[0]",
+   "bela": "TypeError: cannot unpack non-iterable Symbol object",
+   "status": "same fault",
+   "page": "",
+   "development": "fails"
+  },
+  {
+   "id": "solve-with-a-fresnel-function-of-a-quotient",
+   "area": "Equations and inequalities",
+   "kind": "crash or hang",
+   "input": "solve(Min(fresnels(z/y), 1), x)",
+   "sympy": "TypeError: unsupported operand type(s) for //: 'mpf' and 'int'",
+   "right": "[]",
+   "bela": "ValueError: The argument 'nan' is not comparable.",
+   "status": "same fault",
+   "page": "",
+   "development": "fails"
+  },
+  {
    "id": "checkodesol-confirms-solutions-valid-only-for-positive-symbols",
    "area": "Differential equations and recurrences",
    "kind": "wrong answer",
@@ -4813,6 +5013,69 @@
    "development": "fails"
   },
   {
+   "id": "simplify-orders-a-sine-by-its-argument",
+   "area": "Simplification",
+   "kind": "wrong answer",
+   "input": "simplify(And(sin(x) > 0, x < 3)).subs(x, -4)",
+   "sympy": "False",
+   "right": "True: sin(-4) is positive",
+   "bela": "True",
+   "status": "corrected",
+   "page": "",
+   "development": "fails"
+  },
+  {
+   "id": "solve-with-a-noncommutative-shift-recurses",
+   "area": "Simplification",
+   "kind": "crash or hang",
+   "input": "factor(asinh(x - (1 + C)))",
+   "sympy": "RecursionError: maximum recursion depth exceeded",
+   "right": "unchanged",
+   "bela": "RecursionError: maximum recursion depth exceeded",
+   "status": "same fault",
+   "page": "",
+   "setup": "C = Symbol('C', commutative=False)",
+   "note": "`solveset(cos(2 - C - x), x)` recurses too.",
+   "development": "fails"
+  },
+  {
+   "id": "simplify-of-a-power-with-a-noncommutative-factor-recurses",
+   "area": "Simplification",
+   "kind": "crash or hang",
+   "input": "simplify(y**(x + 1)*C)",
+   "sympy": "RecursionError: maximum recursion depth exceeded",
+   "right": "unchanged",
+   "bela": "RecursionError: maximum recursion depth exceeded",
+   "status": "same fault",
+   "page": "",
+   "setup": "C = Symbol('C', commutative=False)",
+   "development": "fails"
+  },
+  {
+   "id": "simplify-rewrites-a-number-in-a-maximum-as-exponentials",
+   "area": "Simplification",
+   "kind": "crash or hang",
+   "input": "simplify(1 + Max(x, tan(1)))",
+   "sympy": "ValueError: The argument 'I*(-exp(I) + exp(-I))/(exp(-I) + exp(I))' is not comparable.",
+   "right": "unchanged",
+   "bela": "ValueError: The argument 'I*(-exp(I) + exp(-I))/(exp(-I) + exp(I))' is not comparable.",
+   "status": "same fault",
+   "page": "",
+   "development": "fails"
+  },
+  {
+   "id": "power-of-a-float-orthogonal-polynomial-cannot-be-expanded",
+   "area": "Simplification",
+   "kind": "crash or hang",
+   "input": "expand((laguerre(1.0, 0)*x)**y)",
+   "sympy": "ValueError: keyfunc gave non-binary output",
+   "right": "a power without an error",
+   "bela": "ValueError: keyfunc gave non-binary output",
+   "status": "same fault",
+   "page": "",
+   "development": "fails"
+  },
+  {
    "id": "a-product-with-a-zero-factor-is-sometimes-nonzero",
    "area": "Assumptions",
    "kind": "wrong answer",
@@ -5644,6 +5907,19 @@
    "development": "corrected"
   },
   {
+   "id": "equality-test-with-a-float-and-a-factorial-recurses",
+   "area": "Assumptions",
+   "kind": "crash or hang",
+   "input": "(4.0*(0.5*factorial(k) + 1)**2).equals(0)",
+   "sympy": "RecursionError: maximum recursion depth exceeded",
+   "right": "False",
+   "bela": "False",
+   "status": "corrected",
+   "page": "",
+   "setup": "k = Symbol('k', integer=True)",
+   "development": "fails"
+  },
+  {
    "id": "charpoly-numerically-orders-symbolic-block-coefficients",
    "area": "Matrices",
    "kind": "crash or hang",
@@ -6074,6 +6350,30 @@
    "status": "same fault",
    "page": "",
    "setup": "from sympy.tensor.array import MutableDenseNDimArray",
+   "development": "fails"
+  },
+  {
+   "id": "eigenvalues-of-a-matrix-with-a-long-float",
+   "area": "Matrices",
+   "kind": "crash or hang",
+   "input": "Matrix([[Float('20000000001.5', 30), 0], [0, 1]]).eigenvals()",
+   "sympy": "PrecisionExhausted:",
+   "right": "{20000000001.5: 1, 1: 1}",
+   "bela": "PrecisionExhausted:",
+   "status": "same fault",
+   "page": "",
+   "development": "fails"
+  },
+  {
+   "id": "characteristic-polynomial-with-a-float-and-an-imaginary-entry",
+   "area": "Matrices",
+   "kind": "crash or hang",
+   "input": "Matrix([[0.5, 0], [0, I]]).charpoly(x).as_expr()",
+   "sympy": "TypeError: no ordering relation is defined for complex numbers",
+   "right": "x**2 - (0.5 + I)*x + 0.5*I",
+   "bela": "TypeError: no ordering relation is defined for complex numbers",
+   "status": "same fault",
+   "page": "",
    "development": "fails"
   },
   {
@@ -6783,6 +7083,45 @@
    "development": "fails"
   },
   {
+   "id": "rounding-a-function-value-of-many-digits",
+   "area": "Numerical evaluation",
+   "kind": "crash or hang",
+   "input": "floor(exp(10000))",
+   "sympy": "ValueError: Exceeds the limit (4300 digits) for integer string conversion; use sys.set_int_max_str_digits() to increase the limit",
+   "right": "an integer of 4343 digits",
+   "bela": "ValueError: Exceeds the limit (4300 digits) for integer string conversion; use sys.set_int_max_str_digits() to increase the limit",
+   "status": "same fault",
+   "page": "",
+   "note": "The value is changed to a string on the way. `floor(erfi(100))` raises too.",
+   "development": "fails"
+  },
+  {
+   "id": "numerical-value-of-a-symbolic-polar-number",
+   "area": "Numerical evaluation",
+   "kind": "crash or hang",
+   "input": "exp_polar(I*p).evalf()",
+   "sympy": "TypeError: cannot determine truth value of Relational: p > pi",
+   "right": "unevaluated",
+   "bela": "TypeError: cannot determine truth value of Relational: pi < p",
+   "status": "same fault",
+   "page": "",
+   "setup": "p = Symbol('p', positive=True)",
+   "development": "fails"
+  },
+  {
+   "id": "numerical-value-of-a-finite-power-sum-with-a-symbol",
+   "area": "Numerical evaluation",
+   "kind": "crash or hang",
+   "input": "Sum(x**i, (i, 0, 2)).evalf()",
+   "sympy": "TypeError: cannot determine truth value of Relational: Abs(x) < 6.93889390390723e-18",
+   "right": "x**2 + x + 1, or unevaluated as for other sums with a symbol",
+   "bela": "TypeError: cannot determine truth value of Relational: Abs(x) < 6.93889390390723e-18",
+   "status": "same fault",
+   "page": "",
+   "setup": "i = Symbol('i', integer=True)",
+   "development": "fails"
+  },
+  {
    "id": "acoth-reflection-changes-value-at-zero",
    "area": "Special and elementary functions",
    "kind": "wrong answer",
@@ -7237,6 +7576,56 @@
    "development": "fails"
   },
   {
+   "id": "reciprocal-of-erfi-of-the-imaginary-unit-recurses",
+   "area": "Special and elementary functions",
+   "kind": "crash or hang",
+   "input": "(1/erfi(I)).is_finite",
+   "sympy": "RecursionError: maximum recursion depth exceeded",
+   "right": "True",
+   "bela": "True",
+   "status": "corrected",
+   "page": "",
+   "note": "So `integrate(erfi(I)**x, x)` raises too.",
+   "development": "fails"
+  },
+  {
+   "id": "hyperexpand-with-a-float-parameter",
+   "area": "Special and elementary functions",
+   "kind": "crash or hang",
+   "input": "hyperexpand(hyper([2.0], [3], x))",
+   "sympy": "TypeError: 'Float' object cannot be interpreted as an integer",
+   "right": "the value for the parameter 2, or unevaluated",
+   "bela": "TypeError: 'Float' object cannot be interpreted as an integer",
+   "status": "same fault",
+   "page": "",
+   "development": "fails"
+  },
+  {
+   "id": "root-of-minus-infinity-times-a-nonnegative-symbol",
+   "area": "Special and elementary functions",
+   "kind": "crash or hang",
+   "input": "sqrt(-oo*Abs(x))",
+   "sympy": "AssertionError:",
+   "right": "a value or an unevaluated root",
+   "bela": "AssertionError:",
+   "status": "same fault",
+   "page": "",
+   "development": "fails"
+  },
+  {
+   "id": "sine-of-bounds-with-a-symbol",
+   "area": "Special and elementary functions",
+   "kind": "crash or hang",
+   "input": "sin(AccumBounds(-p, p))",
+   "sympy": "TypeError: input failed to evaluate",
+   "right": "bounds, or unevaluated",
+   "bela": "TypeError: input failed to evaluate",
+   "status": "same fault",
+   "page": "",
+   "setup": "p = Symbol('p', positive=True)",
+   "development": "fails"
+  },
+  {
    "id": "accumulation-bounds-with-bounds-for-ends",
    "area": "Sets, logic, and relations",
    "kind": "wrong answer",
@@ -7547,6 +7936,30 @@
    "status": "corrected",
    "page": "",
    "setup": "r = Symbol('r', real=True)",
+   "development": "fails"
+  },
+  {
+   "id": "integers-in-an-interval-with-a-symbolic-end",
+   "area": "Sets, logic, and relations",
+   "kind": "crash or hang",
+   "input": "Intersection(S.Integers, Interval(x, 2))",
+   "sympy": "TypeError: cannot determine truth value of Relational: ceiling(x) > -oo",
+   "right": "unevaluated",
+   "bela": "TypeError: cannot determine truth value of Relational: -oo < ceiling(x)",
+   "status": "same fault",
+   "page": "",
+   "development": "fails"
+  },
+  {
+   "id": "symmetric-differences-with-a-symbolic-end-recurse",
+   "area": "Sets, logic, and relations",
+   "kind": "crash or hang",
+   "input": "SymmetricDifference(SymmetricDifference(Interval(x, 2), FiniteSet(100, 2)), Union(Interval(-1, 0), FiniteSet(x, 100)))",
+   "sympy": "RecursionError: maximum recursion depth exceeded",
+   "right": "a set, also unevaluated",
+   "bela": "RecursionError: maximum recursion depth exceeded",
+   "status": "same fault",
+   "page": "",
    "development": "fails"
   },
   {
@@ -8837,6 +9250,12 @@
    "kind": "slow",
    "input": "zeta(10**5)",
    "finding": "Over 60 seconds, for an exact value with a huge Bernoulli number. `zeta(10**6).evalf(5)` computes it too, though the number is 1.0000."
+  },
+  {
+   "id": "slow-convolution-of-integer-lists",
+   "kind": "slow",
+   "input": "len(convolution([Integer(i) for i in range(1, 65)], [Integer(3*i + 1) for i in range(64)]))",
+   "finding": "Over 60 seconds, and 0.2 in the development version."
   },
   {
    "id": "slow-solution-of-a-trigonometric-equation",
