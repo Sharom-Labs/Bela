@@ -33,6 +33,10 @@ that you already have is affected.
 - **`solve`** lost the roots of equations with roots of two kinds, such as
   `-x**Rational(3, 2) + cbrt(3*x - 1)/2 + Rational(1, 2)`, for which it gave `[]`. This is
   in every version before.
+- **`solve`** gave solutions that aren't real for a symbol declared real or positive:
+  four for `r**4 + r + 1`. Where the assumptions of a number are open, its value decides
+  now. `solveset` over an interval raised `TypeError` for the same reason. This is in every
+  version before, and in SymPy.
 
 ### Fixed
 

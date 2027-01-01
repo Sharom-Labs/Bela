@@ -24,6 +24,41 @@ pub fn complex_value_evalf(c: &crate::expr::Context, e: &Expr) -> Option<Complex
     complex_value_evalf_bounded(c, e, usize::MAX)
 }
 
+/// Whether the value of a number refutes one of `facts` (that it is real, or
+/// has a given sign) where the assumptions don't know. Only a part that is far
+/// from 0 counts: rounding doesn't make one of 30 digits.
+pub fn refuted_by_value(e: &Expr, facts: &[crate::assume::Fact]) -> bool {
+    use crate::assume::Fact;
+    let signs: Vec<f64> = facts
+        .iter()
+        .filter_map(|fact| match fact {
+            Fact::Real | Fact::ExtendedReal => Some(0.0),
+            Fact::Positive
+            | Fact::Nonnegative
+            | Fact::ExtendedPositive
+            | Fact::ExtendedNonnegative => Some(1.0),
+            Fact::Negative
+            | Fact::Nonpositive
+            | Fact::ExtendedNegative
+            | Fact::ExtendedNonpositive => Some(-1.0),
+            _ => None,
+        })
+        .collect();
+    if signs.is_empty() || !crate::assume::is_number(e) || crate::build::deferred_error_pending() {
+        return false;
+    }
+    let value = e
+        .context()
+        .evalf(e, 30, &crate::build::evalf::EvalfOptions::default())
+        .ok()
+        .and_then(|v| complex_value(&v));
+    let _ = crate::build::take_deferred_error();
+    value.is_some_and(|z| {
+        let small = 1e-12 * z.norm();
+        z.im.abs() > small || signs.iter().any(|sign| z.re * sign < -small)
+    })
+}
+
 /// [`complex_value_evalf`], except that `None` is returned, undecided,
 /// when `evalf` leaves an expression of more than `max_nodes` distinct
 /// nodes: splitting that into real and imaginary parts is symbolic work

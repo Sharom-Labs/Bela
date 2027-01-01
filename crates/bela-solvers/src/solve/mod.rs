@@ -644,12 +644,19 @@ impl SolveContextInternal for crate::Context {
             return Some(true);
         };
         let mut known = Some(true);
+        let mut open = vec![];
         for (fact, v) in s.assumptions() {
             match crate::assume::ask(val, *fact) {
-                None => known = None,
+                None => {
+                    known = None;
+                    open.extend(v.then_some(*fact));
+                }
                 Some(e) if e != *v => return Some(false),
                 _ => {}
             }
+        }
+        if crate::numeric::refuted_by_value(val, &open) {
+            return Some(false);
         }
         known
     }

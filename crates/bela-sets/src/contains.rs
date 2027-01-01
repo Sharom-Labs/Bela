@@ -74,6 +74,8 @@ impl ContainsContext for crate::Context {
                     || matches!(other.node(), Node::Special(Special::NaN))
                     || f.real() == Some(false)
                     || has_zoo
+                    || (f.real().is_none()
+                        && crate::numeric::refuted_by_value(other, &[crate::assume::Fact::Real]))
                 {
                     return Ok(Some(self.boolean(false)));
                 }
