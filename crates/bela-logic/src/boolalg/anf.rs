@@ -107,7 +107,10 @@ pub trait BoolalgAnfContext {
 
 impl BoolalgAnfContext for crate::Context {
     fn to_anf(&self, e: &Expr, deep: bool) -> Result<Expr> {
-        if is_anf(e) {
+        if is_anf(e)
+            || (crate::build::logic::is_boolean(e)
+                && !crate::boolean_support::is_boolean_function(e))
+        {
             return Ok(e.clone());
         }
         self.anf_method(e, deep)
@@ -243,7 +246,10 @@ impl BoolalgAnfContextInternal for crate::Context {
     fn anf_args(&self, k: Compound, args: Vec<Expr>, deep: bool) -> Result<Expr> {
         let mut new = Vec::with_capacity(args.len());
         for a in args {
-            new.push(if deep && (!is_literal(&a) || is_not(&a)) {
+            // Another Boolean, like `x**2 < 1`, is an atom of the form.
+            let inner = crate::boolean_support::is_boolean_function(&a)
+                || !crate::build::logic::is_boolean(&a);
+            new.push(if deep && inner && (!is_literal(&a) || is_not(&a)) {
                 self.anf_method(&a, deep)?
             } else {
                 a

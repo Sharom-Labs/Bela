@@ -39,6 +39,7 @@ that you already have is affected.
 - Ctrl-C during such a computation gives `KeyboardInterrupt`, never `RuntimeError`.
 - `simplify` of conditions such as `Eq(x, 0) & (1/x < 2)` raised `TypeError`.
 - `refine(1/(1 - sqrt(2)))` raised `RecursionError`.
+- `simplify(Xor(r**2 <= 1, r > 0))` raised `AttributeError`.
 
 ### Faster
 
