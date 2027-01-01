@@ -10,6 +10,7 @@
 //!
 //! Over a prime field that is all. Over the rational numbers the bases modulo
 //! several primes give a candidate (`rational`), and that is proved (`proof`).
+//! Buchberger's algorithm takes turns with it there (`turns`).
 
 mod engine;
 mod field;
@@ -19,6 +20,7 @@ mod monomials;
 mod pairs;
 mod proof;
 mod rational;
+mod turns;
 
 use std::sync::Arc;
 
@@ -27,7 +29,7 @@ use num_rational::BigRational;
 use num_traits::{One as _, ToPrimitive as _};
 
 use crate::domain::{Coef, Dom, PResult, within_work};
-use crate::groebnertools::buchberger;
+use crate::groebnertools::Completion;
 use crate::orderings::MonomialOrder;
 use crate::rings::{Gen, PolyRing, SPoly};
 
@@ -147,36 +149,37 @@ fn over_rationals(ring: &Arc<PolyRing>, polys: &[SPoly]) -> PResult<Option<Vec<S
 /// the factors in its proof, and time that grows faster than their number. It
 /// wins where the basis has short coefficients, as many systems with short ones
 /// have. With long ones that depend on nothing it loses nearly always, by up to
-/// a thousand times. So the budget grows with the coefficients, up to about a
-/// second. The factor is measured, with random systems of 3 to 1,300 bits.
+/// a thousand times. So the budget grows with the coefficients: at least some
+/// tenths of a second from 17 bits on, and up to some seconds. The factor is
+/// measured, with random systems of 3 to 1,300 bits.
 fn budget(polys: &[SPoly]) -> u64 {
     let coefficients = polys.iter().flat_map(|f| f.terms.values());
     let bits = |c: &Coef| c.as_rat().numer().bits().max(c.as_rat().denom().bits());
     let longest = coefficients.map(bits).max().unwrap_or(0).min(400);
-    10_000 + longest.pow(3) / 4
+    let least = if longest > 16 { 1_500_000 } else { 10_000 };
+    least.max(10_000 + longest.pow(3) / 4)
 }
 
-/// The basis by Buchberger's algorithm, if that takes little work. The work is
-/// counted, so the choice is the same on every machine.
-fn with_little_work(ring: &Arc<PolyRing>, polys: &[SPoly]) -> PResult<Option<Vec<SPoly>>> {
-    let (basis, used) = bela_par::work::limited(budget(polys), || buchberger(polys, ring));
+/// The basis over the rational numbers, by Buchberger's algorithm if that takes
+/// little work, or else by the faster one of the two. The work is counted, so
+/// this goes the same way on every machine.
+fn rational_basis(ring: &Arc<PolyRing>, polys: &[SPoly]) -> PResult<Vec<SPoly>> {
+    let mut completion = Completion::new(polys, ring);
+    let (basis, used) = bela_par::work::limited(budget(polys), || completion.go_on());
     if used.is_some() {
-        return basis.map(Some);
+        return basis;
     }
     // The user or a caller's limit may have ended it, which holds from here on.
     if bela_par::work::stop_now() {
         within_work()?;
     }
-    Ok(None)
+    turns::against(completion, || over_rationals(ring, polys))
 }
 
 /// [`groebner_terms`] for polynomials of `ring`.
 pub(crate) fn groebner_in(ring: &Arc<PolyRing>, polys: &[SPoly]) -> PResult<Option<Vec<SPoly>>> {
     if ring.dom == Dom::QQ {
-        return match with_little_work(ring, polys)? {
-            Some(basis) => Ok(Some(basis)),
-            None => over_rationals(ring, polys),
-        };
+        return rational_basis(ring, polys).map(Some);
     }
     let terms = polys
         .iter()

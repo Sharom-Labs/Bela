@@ -281,8 +281,8 @@ that you already have is affected.
   katsura-9 and eco-10 a few seconds. Over `GF(p)` cyclic-6 takes 2 milliseconds
   instead of 3 seconds, and cyclic-7 a tenth of a second, where it had no answer
   after a minute. The bases are the same as before. Systems that take the earlier
-  algorithm little work, and most with long coefficients, are left to it; it is up to
-  twice as fast as it was.
+  algorithm little work are left to it, and with the others the two take turns until
+  the first has the basis. The earlier one is up to twice as fast as it was.
 - A loop over `G.exprs[i]` or `G[i]` of a Groebner basis built the expressions of
   the whole basis at every step. They are built once now.
 

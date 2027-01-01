@@ -30,9 +30,11 @@
 //!
 //! **`H` lies in `(F)`.** By induction on the degree. Take the rows that gave
 //! the `h_j`, as many as there are. Their left sides and the `u_k` lie in `(F)`,
-//! so `sum(y_j*h_j)` does for each of these rows. The square matrix of the `y_j`
-//! is invertible modulo a prime, hence over the rational numbers, and each
-//! `h_j` is a combination of these sums.
+//! so `sum(y_j*h_j)` does for each of these rows. The square matrix of the
+//! integers `y_j` is invertible modulo a prime, hence over the rational numbers,
+//! and each `h_j` is a combination of these sums. These are the `y_j` with the
+//! denominator `D` of their row: without it their residues would show nothing
+//! for a prime that divides `D`.
 //!
 //! **`F` lies in `(H)`**, by the equations of the generators themselves. Each
 //! has to have a row, which is checked.
@@ -76,12 +78,15 @@
 //! candidate no equation shows that `y` lies in the ideal: modulo another prime
 //! the generators don't give it.
 
+use std::collections::HashMap;
+
 use num_bigint::BigInt;
 use num_traits::One as _;
 
 use super::engine::{Failure, Step};
 use super::field::{Field as _, Half, Lanes};
 use super::rational::{Candidate, LANES, Primes, Remainders, Trace, more, residue};
+use super::turns;
 use crate::domain::{PResult, within_work};
 
 /// `H` modulo four primes.
@@ -94,7 +99,7 @@ struct Batch {
 }
 
 impl Batch {
-    fn new(polynomials: &[Vec<BigInt>], primes: [u64; LANES]) -> Option<Batch> {
+    fn new(polynomials: &[Vec<BigInt>], primes: [u64; LANES]) -> PResult<Option<Batch>> {
         let field = Lanes::new(primes);
         let mut batch = Batch {
             primes,
@@ -102,12 +107,15 @@ impl Batch {
             leading: vec![],
         };
         for f in polynomials {
+            // Residues digit by digit.
+            let digits: usize = f.iter().map(|c| 4 + c.bits() as usize / 32).sum();
+            turns::long(4 * LANES * digits)?;
             let row: Vec<[u32; LANES]> = f
                 .iter()
                 .map(|c| primes.map(|p| residue(c, p) as u32))
                 .collect();
             if row[0].contains(&0) {
-                return None;
+                return Ok(None);
             }
             let scale = field.inverse(row[0]);
             batch.leading.push((row[0], scale));
@@ -115,7 +123,7 @@ impl Batch {
                 .polynomials
                 .push(row.iter().map(|c| field.mul(*c, scale)).collect());
         }
-        Some(batch)
+        Ok(Some(batch))
     }
 }
 
@@ -135,8 +143,8 @@ struct Prover {
     /// The number of bits of the largest coefficient of each polynomial.
     sizes: Vec<u64>,
     batches: Vec<Batch>,
-    /// For the first `4, 8, ...` primes.
-    remainders: Vec<Remainders>,
+    /// For the numbers of batches that were used, which are few.
+    remainders: HashMap<usize, Remainders>,
     /// The precision that comparing sizes needs.
     words: usize,
 }
@@ -154,7 +162,7 @@ pub(super) fn prove(
             .map(|f| f.iter().map(BigInt::bits).max().unwrap_or(0))
             .collect(),
         batches: vec![],
-        remainders: vec![],
+        remainders: HashMap::new(),
         words: 0,
     };
     prover.words = prover.sizes.iter().max().map_or(0, |b| *b as usize / 64) + 3;
@@ -206,10 +214,8 @@ pub(super) fn prove(
                             None => return Ok(Verdict::TooLarge),
                         },
                     };
-                    if let Some(batch) = Batch::new(&candidate.polynomials, batch) {
+                    if let Some(batch) = Batch::new(&candidate.polynomials, batch)? {
                         prover.batches.push(batch);
-                        let all: Vec<u64> = prover.batches.iter().flat_map(|b| b.primes).collect();
-                        prover.remainders.push(Remainders::new(&all, prover.words));
                     }
                 }
                 let Some(new) = prover.factors(step, row, i)? else {
@@ -220,11 +226,11 @@ pub(super) fn prove(
                     continue;
                 }
                 next = more(LANES * factors.len()) / LANES;
+                prover.prepare(factors.len())?;
                 let mut own = BigInt::one();
-                if prover.holds(step, row, &factors, &mut denominator)
-                    || prover.holds(step, row, &factors, &mut own)
-                {
-                    if !own.is_one() {
+                let holds = prover.holds(step, row, &factors, &mut denominator)?;
+                if holds || prover.holds(step, row, &factors, &mut own)? {
+                    if !holds {
                         denominator = own;
                     }
                     enough = (factors.len() - 1).max(1);
@@ -232,8 +238,11 @@ pub(super) fn prove(
                 }
             }
             if step.useful.contains(&row) {
+                // The integers of the equation, with its denominator.
+                let p = prover.batches[0].primes[0];
+                let (field, scale) = (Half::new(p), residue(&denominator, p) as u32);
                 let new = &factors[0][step.matrix.reducers()..];
-                matrix.push(new.iter().map(|y| y[0]).collect());
+                matrix.push(new.iter().map(|y| field.mul(y[0], scale)).collect());
             }
         }
         if !invertible(matrix, prover.batches[0].primes[0])? {
@@ -310,6 +319,19 @@ impl Prover {
         }
     }
 
+    /// What [`Prover::holds`] needs for so many batches.
+    fn prepare(&mut self, batches: usize) -> PResult<()> {
+        if !self.remainders.contains_key(&batches) {
+            let count = LANES * batches;
+            turns::long(count * (300 + 4 * (count + self.words)))?;
+            let used = self.batches[..batches].iter();
+            let all: Vec<u64> = used.flat_map(|b| b.primes).collect();
+            let new = Remainders::new(&all, self.words);
+            self.remainders.insert(batches, new);
+        }
+        Ok(())
+    }
+
     /// Whether the primes suffice to prove the equation of a row. The
     /// denominator `D` is a guess to start with, and is improved.
     fn holds(
@@ -318,22 +340,23 @@ impl Prover {
         row: u32,
         factors: &[Vec<[u32; LANES]>],
         denominator: &mut BigInt,
-    ) -> bool {
-        let remainders = &self.remainders[factors.len() - 1];
+    ) -> PResult<bool> {
+        let remainders = &self.remainders[&factors.len()];
         let used: Vec<usize> = (0..factors[0].len())
             .filter(|&k| factors.iter().any(|f| f[k] != [0; LANES]))
             .collect();
         // So many terms at most, each with less than so many bits.
         let terms = u64::from((used.len() + 1).next_power_of_two().trailing_zeros());
         let Some(limit) = remainders.modulus.bits().checked_sub(1 + terms) else {
-            return false;
+            return Ok(false);
         };
+        let primes = LANES * factors.len();
         for _ in 0..16 {
             if denominator.bits() + self.sizes[step.matrix.polynomial(row)] > limit {
-                return false;
+                return Ok(false);
             }
-            let primes = || self.batches.iter().flat_map(|b| b.primes);
-            let scale: Vec<(Half, u32)> = primes()
+            let all = || self.batches.iter().flat_map(|b| b.primes);
+            let scale: Vec<(Half, u32)> = all()
                 .take(LANES * factors.len())
                 .map(|p| (Half::new(p), residue(denominator, p) as u32))
                 .collect();
@@ -341,21 +364,24 @@ impl Prover {
                 let values = factors.iter().flat_map(move |f| f[k]);
                 values.zip(&scale).map(|(x, (field, d))| field.mul(x, *d))
             };
+            turns::long(used.len() * primes * (5 + self.words / 2))?;
             let large = used.iter().find(|&&k| {
                 remainders.bits(residues(k)) + self.sizes[self.factor(step, k)] > limit
             });
             let Some(&k) = large else {
-                return true;
+                return Ok(true);
             };
             let modulus = BigInt::from(remainders.modulus.clone());
-            let Some(q) = crate::zmod::ratrecon(&remainders.combine(residues(k)), &modulus) else {
-                return false;
+            turns::long(turns::combining(primes))?;
+            let value = remainders.combine(residues(k));
+            let Some(q) = turns::reconstruct(&value, &modulus, primes)? else {
+                return Ok(false);
             };
             if q.denom().is_one() || q.numer().bits() + q.denom().bits() + 24 > modulus.bits() {
-                return false;
+                return Ok(false);
             }
             *denominator *= q.denom();
         }
-        false
+        Ok(false)
     }
 }

@@ -10,6 +10,7 @@ use std::collections::HashSet;
 
 use super::field::Field;
 use super::monomials::{Layout, Overflow, Table};
+use super::turns;
 use crate::domain::{PResult, within_work};
 
 const NONE: u32 = u32::MAX;
@@ -165,6 +166,7 @@ impl Matrix {
         basis: &[Vec<F::Coef>],
         dense: &mut Vec<F::Acc>,
     ) -> PResult<Option<Vec<F::Coef>>> {
+        turns::charge(2 * self.order.len() * F::COST)?;
         dense.clear();
         dense.resize(self.order.len(), F::Acc::default());
         let row = self.row(row, polynomials);
@@ -183,7 +185,7 @@ impl Matrix {
             } else {
                 (&columns[k - self.free][..], &basis[k - self.free][..])
             };
-            work(at.len())?;
+            work::<F>(at.len())?;
             for (&c, &b) in at.iter().zip(by) {
                 let x = &mut dense[c as usize];
                 *x = field.sub_mul(*x, a, b);
@@ -260,6 +262,7 @@ impl Matrix {
         leads: &[u32],
         dense: &mut [F::Acc],
     ) -> PResult<Option<Reduced<F::Coef>>> {
+        turns::charge(dense.len() * F::COST)?;
         for (&c, &a) in row.0.iter().zip(row.1) {
             dense[c as usize] = field.load(a);
         }
@@ -281,7 +284,7 @@ impl Matrix {
                 coefficients.push(a);
                 continue;
             };
-            work(at.len())?;
+            work::<F>(at.len())?;
             for (&c, &b) in at[1..].iter().zip(&by[1..]) {
                 let x = &mut dense[c as usize];
                 *x = field.sub_mul(*x, a, b);
@@ -303,7 +306,8 @@ impl Matrix {
 
 /// Count the subtraction of a multiple of a row, and stop when asked to.
 #[inline]
-fn work(terms: usize) -> PResult<()> {
+fn work<F: Field>(terms: usize) -> PResult<()> {
     bela_par::work::charge(1 + terms / 32);
+    turns::charge(10 + terms * F::COST)?;
     within_work()
 }

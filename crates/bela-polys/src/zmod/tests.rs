@@ -16,3 +16,21 @@ fn crt_and_reconstruction() {
     }
     assert_eq!(symmetric(&crt.values[0], &crt.modulus), BigInt::from(-5));
 }
+
+#[test]
+fn reconstruction_keeps_to_its_bounds() {
+    for m in 3..120_i64 {
+        for x in 0..m {
+            let found = ratrecon(&BigInt::from(x), &BigInt::from(m));
+            let small = |v: i64| 2 * v * v < m;
+            let expected = (1..m)
+                .take_while(|&b| small(b))
+                .flat_map(|b| (-m..m).map(move |a| (a, b)))
+                .find(|&(a, b)| small(a) && (b * x - a) % m == 0 && num_integer::gcd(a, b) == 1);
+            let expected = expected.map(|(a, b)| BigRational::new(a.into(), b.into()));
+            assert_eq!(found, expected, "{x} modulo {m}");
+        }
+    }
+    let m = BigInt::from(1) << 200;
+    assert_eq!(ratrecon_while(&(&m / 3), &m, || false), None);
+}

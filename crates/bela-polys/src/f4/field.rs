@@ -7,6 +7,8 @@ use std::fmt::Debug;
 pub(super) trait Field: Copy {
     type Coef: Copy + PartialEq + Debug;
     type Acc: Copy + Default;
+    /// About the nanoseconds for a step with one coefficient.
+    const COST: usize;
 
     fn element(self, c: u64) -> Self::Coef;
     fn residue(self, c: Self::Coef) -> u64;
@@ -50,6 +52,7 @@ macro_rules! prime_field {
         impl Field for $name {
             type Coef = $coef;
             type Acc = $acc;
+            const COST: usize = 1;
 
             fn element(self, c: u64) -> $coef {
                 c as $coef
@@ -136,6 +139,7 @@ impl<const L: usize> Default for Accumulators<L> {
 impl<const L: usize> Field for Lanes<L> {
     type Coef = [u32; L];
     type Acc = Accumulators<L>;
+    const COST: usize = L;
 
     fn element(self, c: u64) -> [u32; L] {
         self.map(|f, _| f.element(c))

@@ -6,6 +6,7 @@ use super::field::Field;
 use super::matrix::{Found, Matrix, Reduced};
 use super::monomials::{Layout, Overflow, Table};
 use super::pairs::{Lead, Pairs, compare_turn};
+use super::turns;
 use crate::domain::{PResult, PolyError, within_work};
 
 /// Why a computation ended early.
@@ -273,7 +274,9 @@ impl<F: Field> Engine<F> {
             }
             within_work()?;
             let polynomial = self.active[k];
-            bela_par::work::charge(1 + self.monomials[polynomial as usize].len() / 8);
+            let terms = self.monomials[polynomial as usize].len();
+            bela_par::work::charge(1 + terms / 8);
+            turns::charge(20 * terms)?;
             self.add_row(matrix, polynomial, &factor, true)?;
         }
         Ok(())

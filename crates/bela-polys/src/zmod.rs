@@ -131,14 +131,28 @@ pub fn symmetric(x: &BigInt, m: &BigInt) -> BigInt {
 
 /// `a/b` with `a = b*x` modulo `m` and `|a|, b < sqrt(m/2)`, or `None`.
 pub fn ratrecon(x: &BigInt, m: &BigInt) -> Option<BigRational> {
+    ratrecon_while(x, m, || true)
+}
+
+/// [`ratrecon`], or `None` once `go_on` is false.
+pub(crate) fn ratrecon_while(
+    x: &BigInt,
+    m: &BigInt,
+    mut go_on: impl FnMut() -> bool,
+) -> Option<BigRational> {
     let x = x.mod_floor(m);
     if x.is_zero() {
         return Some(BigRational::zero());
     }
-    let at_least_bound = |v: &BigInt| BigInt::from(2) * v * v >= *m;
+    // The least v with 2*v**2 >= m: a square at each step would take most of the time.
+    let bound: BigInt = ((m + 1u32) / 2u32 - 1u32).sqrt() + 1u32;
+    let at_least_bound = |v: &BigInt| *v >= bound;
     let (mut r0, mut s0) = (m.clone(), BigInt::zero());
     let (mut r1, mut s1) = (x, BigInt::one());
     while at_least_bound(&r1) {
+        if !go_on() {
+            return None;
+        }
         let q = r0.div_floor(&r1);
         let r2 = &r0 - &q * &r1;
         let s2 = &s0 - &q * &s1;

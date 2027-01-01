@@ -17,6 +17,7 @@ use super::engine::{Engine, Failure, Step, learn};
 use super::field::{Field as _, Half, Lanes};
 use super::monomials::Layout;
 use super::proof::{Verdict, prove};
+use super::turns;
 use crate::domain::{PResult, within_work};
 use crate::orderings::MonomialOrder;
 
@@ -306,7 +307,8 @@ fn integral(
     images: &Images,
     remainders: &Remainders,
     range: std::ops::Range<usize>,
-) -> Option<Vec<BigInt>> {
+) -> PResult<Option<Vec<BigInt>>> {
+    let primes = images.primes.len();
     let modulus = BigInt::from(remainders.modulus.clone());
     // A few bits less, so that an accident is unlikely.
     let limit = modulus.bits().saturating_sub(24) / 2;
@@ -317,6 +319,8 @@ fn integral(
         if &r + &r > modulus { r - &modulus } else { r }
     };
     for k in range {
+        // With the common factor, below.
+        turns::long(4 * turns::combining(primes))?;
         let value = remainders.combine(images.values.iter().map(|v| v[k]));
         let scaled = symmetric(value * &denominator);
         if scaled.bits() + 24 <= modulus.bits() {
@@ -324,10 +328,12 @@ fn integral(
             continue;
         }
         // Another denominator: both parts have at most half of the bits.
-        let q = crate::zmod::ratrecon(&scaled, &modulus)?;
+        let Some(q) = turns::reconstruct(&scaled, &modulus, primes)? else {
+            return Ok(None);
+        };
         denominator *= q.denom();
         if denominator.bits() > limit || q.numer().bits() > limit {
-            return None;
+            return Ok(None);
         }
         for v in &mut values {
             *v *= q.denom();
@@ -347,7 +353,7 @@ fn integral(
             *v /= &common;
         }
     }
-    Some(values)
+    Ok(Some(values))
 }
 
 /// A basis over the rational numbers that fits all the images. Whether it is
@@ -422,6 +428,10 @@ pub(super) fn candidate(
         }
         enough = more(images.primes.len());
         // What earlier primes gave has to fit these ones.
+        let lengths = found
+            .iter()
+            .map(|f| f.len() * (10 + f[0].bits() as usize / 8));
+        turns::long(LANES * lengths.sum::<usize>())?;
         let mut at = 0;
         for (f, size) in found.iter().zip(&sizes) {
             for (p, v) in images.primes.iter().zip(&images.values).rev().take(LANES) {
@@ -437,11 +447,14 @@ pub(super) fn candidate(
         if start == 0 {
             found.clear();
         }
+        let primes = images.primes.len();
+        // With the check of what is there already, below.
+        turns::long(10 * primes * primes)?;
         let remainders = Remainders::new(&images.primes, 0);
         while found.len() < sizes.len() {
             within_work()?;
             let size = sizes[found.len()];
-            let Some(f) = integral(&images, &remainders, start..start + size) else {
+            let Some(f) = integral(&images, &remainders, start..start + size)? else {
                 break;
             };
             start += size;
