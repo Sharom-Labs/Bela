@@ -267,3 +267,17 @@ def test_an_elementary_integral_is_never_called_nonelementary(f):
     except NotImplementedError:
         return
     assert not result.has(NonElementaryIntegral)
+
+
+@pytest.mark.parametrize(
+    "f",
+    [
+        "(2**m - exp(m*log(2)))*exp(x**2)",
+        "a**m*exp(x)/x - exp(m*log(a))*exp(x)/x**2",
+        "(sqrt(a**2) + a)*exp(x**2)",
+    ],
+)
+def test_a_relation_between_constants_is_no_proof(f):
+    f = S.sympify(f)
+    for result in (risch_integrate(f, x), S.integrate(f, x, risch=True)):
+        assert not result.has(NonElementaryIntegral)
