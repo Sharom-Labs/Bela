@@ -71,56 +71,94 @@ fn outer_bounds(cond: &Expr, t: &Expr) -> Option<(Expr, Expr)> {
     low.zip(high)
 }
 
-/// Transform a cosine difference as a whole: splitting it would introduce
-/// integrals divergent at the origin. Differentiation in the real frequency
-/// gives the transform of sin(w*t); integrating back from w = 0 gives the
-/// principal log below, analytic in the open right half-plane.
-fn cosine_difference(c: &crate::Context, f: &Expr, t: &Expr, s: &Expr) -> Result<Option<Lt>> {
+/// The transform of `sum(k_i*g_i(t))/t` with `sum(k_i) = 0`, where each `g_i`
+/// is a constant, exponential, or (hyperbolic) cosine with a real rate, and
+/// the remaining terms of `f`. Each quotient alone diverges at the origin.
+/// Together, integrating `exp(-u*t)*g_i(t)` over `u` from `s` to infinity
+/// gives `-sum(k_i*L_i(s))` with `L_i = log(s - r)` for `exp(r*t)`.
+fn cancelling_quotients(
+    c: &crate::Context,
+    f: &Expr,
+    t: &Expr,
+    s: &Expr,
+) -> Result<Option<(Lt, Expr)>> {
     use crate::assume::facts;
 
-    let (scale, body) = c.as_independent(f, std::slice::from_ref(t), Some(false));
-    let Node::Mul(factors) = body.node() else {
-        return Ok(None);
-    };
-    let [first, second] = factors.as_ref() else {
-        return Ok(None);
-    };
-    let (quotient, numerator) = if matches!(first.node(), Node::Pow(_)) {
-        (first, second)
-    } else {
-        (second, first)
-    };
-    if !matches!(quotient.node(), Node::Pow([base, e]) if base == t && *e == c.int(-1)) {
+    let inverse = |e: &Expr| matches!(e.node(), Node::Pow([b, e]) if b == t && *e == c.int(-1));
+    if u::atoms_where(f, inverse).is_empty() {
         return Ok(None);
     }
-    if !matches!(numerator.node(), Node::Add(terms) if terms.len() == 2) {
-        return Ok(None);
-    }
-    let (constant, dependent) = c.indep_add(numerator, t);
-    let (amplitude, cosine) = c.indep_mul(&dependent, t);
-    let Node::Func(Func::Cos, args) = cosine.node() else {
-        return Ok(None);
+    let rate = |argument: &Expr| {
+        let (rate, rest) = c.as_independent(argument, std::slice::from_ref(t), Some(false));
+        (rest == *t && facts(&rate).real() == Some(true)).then_some(rate)
     };
-    // A numeric outer scale can have been distributed into the numerator.
-    // Match the cancellation of its two coefficients, not literal ±1.
-    if !c.add2_(&constant, &amplitude).is_zero() {
-        return Ok(None);
+    let mut rest = vec![];
+    let mut weights = vec![];
+    // Weight, rate, and whether the square of the rate is subtracted
+    // (hyperbolic) or added in `log(s**2 ± rate**2)/2`; `None` for `exp`.
+    let mut parts = vec![];
+    let mut constant = false;
+    for term in u::add_args(c, &c.expand(f)?) {
+        let (k, dependent) = c.as_independent(&term, std::slice::from_ref(t), Some(false));
+        let g = c.mul([dependent, t.clone()])?;
+        let part = if g.is_one() {
+            constant = true;
+            weights.push(k);
+            continue;
+        } else if let Some(r) = crate::build::exp::exp_arg(&g).and_then(&rate) {
+            Some((r, None))
+        } else if let Node::Func(head @ (Func::Cos | Func::Cosh), args) = g.node() {
+            rate(&args[0]).map(|r| (r, Some(*head == Func::Cosh)))
+        } else {
+            None
+        };
+        if let Some((r, square)) = part {
+            weights.push(k.clone());
+            parts.push((k, r, square));
+        } else {
+            rest.push(term);
+        }
     }
-    let scale = c.mul([scale, constant])?;
-    if facts(&scale).zero() != Some(false) || facts(&scale).finite() != Some(true) {
-        return Ok(None);
-    }
-    let (frequency, dependent) = c.as_independent(&args[0], std::slice::from_ref(t), Some(false));
-    if dependent != *t
-        || facts(&frequency).real() != Some(true)
-        || facts(&frequency).zero() != Some(false)
+    if parts.is_empty()
+        || !c.add(weights.iter().cloned())?.is_zero()
+        || weights.iter().any(|k| facts(k).finite() == Some(false))
     {
         return Ok(None);
     }
-    let square = c.pow(&c.div(&frequency, s)?, &c.int(2))?;
-    let log = c.func(Func::Log, &[c.add([c.one(), square])?])?;
-    let value = c.mul([scale, c.half(), log])?;
-    Ok(Some((value, c.zero(), c.special(Special::True))))
+    let two = c.int(2);
+    let half_plane = constant || parts.iter().any(|(_, _, square)| *square == Some(false));
+    let mut values = vec![];
+    let mut planes = if half_plane { vec![c.zero()] } else { vec![] };
+    for (k, r, square) in parts {
+        // With a constant term, all logarithms are taken relative to log(s).
+        let (log_argument, factor) = match square {
+            None if constant => (c.sub(&c.one(), &c.div(&r, s)?)?, c.int(-1)),
+            None => (c.sub(s, &r)?, c.int(-1)),
+            Some(hyperbolic) => {
+                let (start, r) = if constant {
+                    (c.one(), c.div(&r, s)?)
+                } else {
+                    (c.pow(s, &two)?, r.clone())
+                };
+                let square = c.pow(&r, &two)?;
+                let square = if hyperbolic { c.neg(&square)? } else { square };
+                (c.add([start, square])?, c.neg(&c.half())?)
+            }
+        };
+        let log = c.func(Func::Log, &[log_argument])?;
+        values.push(c.mul([k, factor, log])?);
+        match square {
+            None => planes.push(r),
+            Some(true) => planes.push(c.func(Func::Abs, &[r])?),
+            Some(false) => {}
+        }
+    }
+    let value = c.add(values)?;
+    let plane = c.func(Func::Max, &planes)?;
+    Ok(Some((
+        (value, plane, c.special(Special::True)),
+        c.add(rest)?,
+    )))
 }
 
 /// `Context` methods of this module (an extension trait: inherent
@@ -139,8 +177,16 @@ pub trait TransformsLaplaceContext {
 
 impl TransformsLaplaceContext for crate::Context {
     fn laplace_transform_(&self, f: &Expr, t: &Expr, s: &Expr, simplify: bool) -> Result<Lt> {
-        if let Some(result) = cosine_difference(self, f, t, s)? {
-            return Ok(result);
+        if let Some((whole, rest)) = cancelling_quotients(self, f, t, s)? {
+            if rest.is_zero() {
+                return Ok(whole);
+            }
+            let other = self.laplace_transform_(&rest, t, s, simplify)?;
+            return Ok((
+                self.add([whole.0, other.0])?,
+                self.func(Func::Max, &[whole.1, other.1])?,
+                self.and_or(true, vec![whole.2, other.2])?,
+            ));
         }
         let mut terms: Vec<(Expr, Expr)> = vec![];
         let heaviside_t = self.heaviside1(t)?;
