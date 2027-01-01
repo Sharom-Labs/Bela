@@ -46,6 +46,7 @@ that you already have is affected.
   leading power to decide which correction terms belong in the expansion.
 - **`hermite_prob(n, 0)`** retains the normalization needed when the
   degree is supplied after construction.
+- **`lambdify(..., "math")`** returns π/2 for `acot` at either signed zero.
 
 ### Hangs and errors fixed
 

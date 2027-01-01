@@ -184,6 +184,17 @@ pub(super) fn print_function(p: &mut CodePrinter, e: &Expr) -> R<String> {
             {
                 return Ok(s);
             }
+            if p.class == super::Class::Python
+                && let Node::Func(Func::Acot, args) = e.node()
+                && let [arg] = args.as_ref()
+            {
+                let atan = p.module_format("math.atan");
+                let pi = p.module_format("math.pi");
+                let arg = p.print(arg)?;
+                // Evaluate the argument only once. Both signed zeros take
+                // the same value rather than dividing by zero.
+                return Ok(format!("(lambda u: {atan}(1/u) if u else {pi}/2)({arg})"));
+            }
             if let Some((target, required)) = rewriteable_function(&name)
                 && can_print(p, target)
                 && required.iter().all(|f| can_print(p, f))

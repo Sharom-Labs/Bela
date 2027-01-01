@@ -881,3 +881,12 @@ def _check_lambdify_random(prog, modules):
         assert isinstance(want, list), want
     want = expected_lambdify(("random_lambdify", prog, modules), want)
     assert random_lambdify_result(sympy_bela, ours, modules) == want
+
+
+def test_math_arccotangent_at_signed_zero():
+    import math
+
+    x = sympy_bela.Symbol("x")
+    f = sympy_bela.lambdify(x, sympy_bela.acot(x), "math")
+    for value, expected in [(0, math.pi / 2), (-0.0, math.pi / 2), (2, math.atan(0.5)), (-2, -math.atan(0.5))]:
+        assert f(value) == expected
