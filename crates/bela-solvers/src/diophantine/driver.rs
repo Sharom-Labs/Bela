@@ -146,12 +146,15 @@ impl DiophantineDriverContext for crate::Context {
         if let Some(syms) = syms.filter(|s| !s.is_empty()) {
             let syms: Vec<Expr> = syms.iter().filter(|i| var.contains(i)).cloned().collect();
             if syms != var {
-                let index = |i: &Expr| syms.iter().position(|s| s == i);
+                if let Some(i) = var.iter().find(|i| !syms.contains(i)) {
+                    return Err(Error::Key(format!("{i:?}")));
+                }
                 let mut out = Uniq::default();
                 for t in self.diophantine(&eq, param, None, permute)? {
                     let mut row = vec![];
-                    for i in &var {
-                        let k = index(i).ok_or_else(|| Error::Key(format!("{i:?}")))?;
+                    for s in &syms {
+                        let k = var.iter().position(|i| i == s);
+                        let k = k.ok_or_else(|| Error::Key(format!("{s:?}")))?;
                         row.push(t[k].clone());
                     }
                     out.push(row);
@@ -314,15 +317,27 @@ impl DiophantineDriverContext for crate::Context {
             };
             let to_e =
                 |v: Vec<Z>| -> Vec<Expr> { v.into_iter().map(|i| self.integer(i)).collect() };
+            // A linear or a mixed term changes with the sign of its variables.
+            let solves = |values: &[Expr]| -> Result<bool> {
+                let at: Vec<(Expr, Expr)> =
+                    var.iter().cloned().zip(values.iter().cloned()).collect();
+                Ok(self.subs_dict(&eq, &at)?.is_zero())
+            };
             if do_permute_signs {
                 for p in permute_signs(&ints) {
-                    final_soln.push(to_e(p));
+                    let p = to_e(p);
+                    if solves(&p)? {
+                        final_soln.push(p);
+                    }
                 }
             } else if permute_few_signs {
                 let target = &ints[1] * &ints[0];
                 for p in permute_signs(&ints) {
                     if &p[0] * &p[1] == target {
-                        final_soln.push(to_e(p));
+                        let p = to_e(p);
+                        if solves(&p)? {
+                            final_soln.push(p);
+                        }
                     }
                 }
             } else if do_permute_signs_var {
