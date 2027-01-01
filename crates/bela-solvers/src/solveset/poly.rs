@@ -156,7 +156,7 @@ impl SolvesetPolyContextInternal for crate::Context {
                 let raw = self.roots_poly(&pg, opts(), true)?;
                 let merged = self.roots_merge(raw);
                 let total: usize = merged.iter().map(|(_, m)| *m).sum();
-                let found = if deg <= total as i64 {
+                let found: Vec<Expr> = if deg <= total as i64 {
                     merged.into_iter().map(|(r, _)| r).collect()
                 } else {
                     // Without all the roots there is no complete answer.

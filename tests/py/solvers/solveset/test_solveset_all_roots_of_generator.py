@@ -2,7 +2,7 @@
 
 import pytest
 from sympy_bela.sympy import (
-    ConditionSet, E, Interval, S, Symbol, cos, exp, expand, pi, sin, solveset,
+    ConditionSet, CRootOf, E, Interval, S, Symbol, cos, exp, expand, log, pi, sin, solveset,
 )
 
 x = Symbol("x")
@@ -54,3 +54,9 @@ def test_solution_at_the_pole_of_the_half_angle_tangent():
     assert pi in solutions
     assert 3 * pi in solutions
     assert 0 not in solutions
+
+
+def test_polynomial_in_a_logarithm():
+    # The real root t of t**5 - t - 1 gives x = exp(t).
+    solution = exp(CRootOf(x**5 - x - 1, 0))
+    assert solution in solveset(log(x) ** 5 - log(x) - 1, x, S.Reals)
