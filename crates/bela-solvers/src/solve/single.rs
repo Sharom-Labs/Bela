@@ -625,6 +625,18 @@ impl SolveSingleContextInternal for crate::Context {
                     .any(|degree| dependent == self.pow_(symbol, &self.int(degree)))
                     && matches!(shift.node(), Node::Symbol(s) if s.given() == [(crate::assume::Fact::Integer, true)])
                 {
+                    if matches!(scale.node(), Node::Add(_))
+                        && scale.args().iter().all(|arg| {
+                            matches!(arg.node(), Node::Symbol(s)
+                            if s.given() == [(crate::assume::Fact::Integer, true)])
+                        })
+                    {
+                        // The scale vanishes when all its free integer
+                        // symbols are zero, with no undefined factors.
+                        return Err(Error::NotImplemented(
+                            "solve cannot represent the non-isolated roots of a vanishing tangent scale; specialize the parameters and use solveset".into(),
+                        ));
+                    }
                     let others = self.free_symbols(&scale);
                     for r in &others {
                         if !matches!(r.node(), Node::Symbol(s) if s.given() == [(crate::assume::Fact::Real, true)])
