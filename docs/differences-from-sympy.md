@@ -128,6 +128,19 @@ It works for definite integrals, with the options of `integrate`, and for
 integrals that stay unevaluated have no closed form at all, so try the plain call
 first. You can interrupt it with Ctrl+C.
 
+```python
+from sympy import Rational, integrate, sqrt, symbols
+
+c, e, x = symbols("c e x")
+f = sqrt(e*x)/((x + c)*(x**2 + 1)**Rational(3, 2))
+integrate(f, x)                            # returned unevaluated
+integrate(f, x, bela={"effort": "max"})    # solved, with elliptic integrals
+```
+
+What the second attempt finds out is remembered like other intermediate results, so a
+plain call later in the same session can find an answer that it doesn't find alone.
+The answer is checked in the same way.
+
 `F.jacobian(X, bela={"minimize": "operations"})` and
 `hessian(f, X, bela={"minimize": "operations"})` are for matrices that you are
 going to evaluate. They build the matrix in two ways and return the one that
