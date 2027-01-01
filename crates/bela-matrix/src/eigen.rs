@@ -82,9 +82,10 @@ fn unknown_constants(c: &crate::Context, e: &Expr) -> crate::Result<Expr> {
         )
     };
     let mut map = crate::hash::ExprMap::default();
-    for part in crate::traverse::atoms_where(e, |part| {
-        matches!(part.node(), Node::Func(_, args) if args.iter().any(undefined))
-    }) {
+    for part in crate::traverse::atoms_where(
+        e,
+        |part| matches!(part.node(), Node::Func(_, args) if args.iter().any(undefined)),
+    ) {
         map.insert(part, c.dummy(Some("c"), &[], None)?);
     }
     Ok(c.xreplace_one(e, &map))
