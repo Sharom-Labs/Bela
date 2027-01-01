@@ -335,24 +335,28 @@ fn try_heuristic(
                 Err(e) => return Err(e),
             }
         } else if !denom.is_zero() {
-            let v = first(solve_list(
-                c,
-                &sub(c, &scoord, &c1),
-                y,
-                SolveFlags::default(),
-            )?)?;
+            let along = sub(c, &scoord, &c1);
+            let Some(v) = solve_for(c, &along, y, SolveFlags::default())?
+                .into_iter()
+                .next()
+            else {
+                tempsol.push(along);
+                continue;
+            };
             return Ok(Some(vec![eq(
                 c,
                 &apply(c, &f, std::slice::from_ref(x))?,
                 &v,
             )?]));
         } else if !num.is_zero() {
-            let v = first(solve_list(
-                c,
-                &sub(c, &rcoord, &c1),
-                y,
-                SolveFlags::default(),
-            )?)?;
+            let along = sub(c, &rcoord, &c1);
+            let Some(v) = solve_for(c, &along, y, SolveFlags::default())?
+                .into_iter()
+                .next()
+            else {
+                tempsol.push(along);
+                continue;
+            };
             return Ok(Some(vec![eq(
                 c,
                 &apply(c, &f, std::slice::from_ref(x))?,

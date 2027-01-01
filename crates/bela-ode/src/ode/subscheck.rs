@@ -79,7 +79,8 @@ pub fn checkodesol_one(
     }
     let solved = lhs(&sol) == *func && !has(&rhs(&sol), func);
     if solve_for_func && !solved {
-        let r = solve_list(c, &sol, func, SolveFlags::default())?;
+        // A relation that can't be solved for the function is checked as it is.
+        let r = solve_for(c, &sol, func, SolveFlags::default())?;
         if !r.is_empty() {
             let mut outs = vec![];
             for t in &r {

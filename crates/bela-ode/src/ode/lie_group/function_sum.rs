@@ -28,7 +28,7 @@ pub(super) fn function_sum(c: &Context, d: &LieData, comp: bool) -> Result<Optio
                         fx = subs(c, &fx, &k, &c.one())?;
                         gy = div(c, &gy, &k);
                     } else {
-                        let sol = solve_list(c, &check, &k, SolveFlags::default())?;
+                        let sol = solve_for(c, &check, &k, SolveFlags::default())?;
                         if let Some(sol) = sol.into_iter().next() {
                             fx = subs(c, &fx, &k, &sol)?;
                             gy = m2(c, &div(c, &gy, &k), &sol);

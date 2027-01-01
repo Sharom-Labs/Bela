@@ -260,7 +260,7 @@ pub(super) fn factorable_match(p: &OdeProblem) -> Result<Option<Matched>> {
         // coefficient (2*df + 1, or a Float rescaling) is not progress.
         return Ok(None);
     }
-    let roots = solve_list(
+    let roots = solve_for(
         c,
         &numerator,
         &df,

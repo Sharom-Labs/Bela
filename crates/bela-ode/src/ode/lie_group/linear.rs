@@ -51,15 +51,16 @@ pub(super) fn linear(c: &Context, d: &LieData) -> Result<Option<Vec<Inf>>> {
         }
     }
     let sollist: Vec<Expr> = coeffdict.into_iter().map(|(_, v)| v).collect();
-    let soldict = match c.solve(sollist, false, cs.clone(), true, SolveFlags::default())? {
-        SolveOutput::Dict(d) => d,
-        SolveOutput::Dicts(ds) => ds.into_iter().next().unwrap_or_default(),
-        SolveOutput::Tuples(ts) => ts
+    let soldict = match c.solve(sollist, false, cs.clone(), true, SolveFlags::default()) {
+        Ok(SolveOutput::Dict(d)) => d,
+        Ok(SolveOutput::Dicts(ds)) => ds.into_iter().next().unwrap_or_default(),
+        Ok(SolveOutput::Tuples(ts)) => ts
             .into_iter()
             .next()
             .map(|t| cs.iter().cloned().zip(t).collect())
             .unwrap_or_default(),
-        _ => vec![],
+        Ok(_) | Err(crate::Error::NotImplemented(_)) => vec![],
+        Err(e) => return Err(e),
     };
     if soldict.is_empty() || !soldict.iter().any(|(_, v)| !v.is_zero()) {
         return Ok(None);

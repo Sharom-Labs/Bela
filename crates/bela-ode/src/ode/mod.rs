@@ -47,3 +47,6 @@ pub use hints::{ALLHINTS, Hint, SOLVER_MAP};
 pub use simp::{ode_sol_simplicity, odesimp};
 pub use single::homogeneous_order;
 pub use subscheck::{CheckOut, checkodesol_one, sub_func_doit};
+
+#[cfg(test)]
+mod tests;

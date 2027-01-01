@@ -510,12 +510,12 @@ fn variable_coeff(
         generic_affine: true,
         ..SolveFlags::default()
     };
-    let etat = solve_list(c, &sol, solsym, chart.clone())?
+    let etat = solve_for(c, &sol, solsym, chart.clone())?
         .first()
         .cloned()
         .ok_or_else(no_chart)?;
     let etat = subs(c, &etat, &dx, y)?;
-    let ysub = solve_list(c, &sub(c, &eta, &etat), y, chart)?
+    let ysub = solve_for(c, &sub(c, &eta, &etat), y, chart)?
         .first()
         .cloned()
         .ok_or_else(no_chart)?;
@@ -560,7 +560,7 @@ pub fn checkpdesol(
     }
     let solved = lhs(&sol) == *func && !has(&rhs(&sol), func);
     if solve_for_func && !solved {
-        let r = solve_list(c, &sol, func, SolveFlags::default())?;
+        let r = solve_for(c, &sol, func, SolveFlags::default())?;
         if !r.is_empty() {
             let mut out = vec![];
             for t in r {

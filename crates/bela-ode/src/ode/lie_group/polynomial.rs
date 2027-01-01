@@ -37,17 +37,18 @@ fn solve_first_dict(
     syms: Vec<Expr>,
 ) -> Result<Option<Vec<(Expr, Expr)>>> {
     let ordered = syms.len() > 1;
-    match c.solve(eqs, false, syms.clone(), ordered, SolveFlags::default())? {
-        SolveOutput::Dict(d) => Ok(Some(d)),
-        SolveOutput::Dicts(ds) => Ok(ds.into_iter().next()),
-        SolveOutput::Tuples(ts) => Ok(ts
+    match c.solve(eqs, false, syms.clone(), ordered, SolveFlags::default()) {
+        Ok(SolveOutput::Dict(d)) => Ok(Some(d)),
+        Ok(SolveOutput::Dicts(ds)) => Ok(ds.into_iter().next()),
+        Ok(SolveOutput::Tuples(ts)) => Ok(ts
             .into_iter()
             .next()
             .map(|t| syms.iter().cloned().zip(t).collect())),
-        SolveOutput::Exprs(v) if syms.len() == 1 => {
+        Ok(SolveOutput::Exprs(v)) if syms.len() == 1 => {
             Ok(v.into_iter().next().map(|e| vec![(syms[0].clone(), e)]))
         }
-        _ => Ok(None),
+        Ok(_) | Err(Error::NotImplemented(_)) => Ok(None),
+        Err(e) => Err(e),
     }
 }
 
