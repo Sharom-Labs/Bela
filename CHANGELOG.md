@@ -23,6 +23,18 @@ that you already have is affected.
   `x0 = 2 + pi`, which has one `pi` too few. `cse` also took the exponent of an
   unevaluated `x*x` for a factor, so that `2*x*y` beside it became `x**2*y`. SymPy
   1.14 gives wrong values for the sums too. This is in 0.1.6 and before.
+- `pycode`, and `lambdify` with the module `math`, left out the brackets around `frac`:
+  `z*frac(z)` became `z*z % 1`, which is 0.25 at 1.5, and not 0.75. It is `z*(z % 1)`
+  now. This is in 0.1.5 and 0.1.6.
+- `rust_code` puts a negative number with a method call in brackets: `(-2)**x` is
+  `(-2.0_f64).powf(x)`. It was `-2.0_f64.powf(x)`, which Rust reads as `-(2**x)`. This
+  is in 0.1.6.
+
+### Errors corrected
+
+- `lambdify(x, x + factorial(200), "bela")`, and any other expression with a constant
+  beyond double precision, gives the ordinary function with a `LambdifyFallbackWarning`.
+  It raised `OverflowError` in 0.1.6.
 
 ## 0.1.6 (2026-12-31)
 

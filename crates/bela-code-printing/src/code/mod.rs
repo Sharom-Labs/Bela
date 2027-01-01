@@ -52,7 +52,7 @@ mod text;
 #[cfg(test)]
 mod tests;
 
-use crate::expr::Expr;
+use crate::expr::{Expr, Func, Node};
 
 pub use classes::{Class, resolve};
 pub use settings::{CodeSettings, Known};
@@ -567,7 +567,12 @@ impl<'a> CodePrinter<'a> {
             e
         };
         let s = self.print(e)?;
-        let precedence = crate::display::precedence(e);
+        let precedence = if matches!(e.node(), Node::Func(Func::Frac, _)) && s.ends_with(" % 1") {
+            // Printed as the remainder `x % 1`, not as a call.
+            crate::display::precedence::MUL
+        } else {
+            crate::display::precedence(e)
+        };
         Ok(if precedence < level || (!strict && precedence == level) {
             format!("({s})")
         } else {

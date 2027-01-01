@@ -140,7 +140,13 @@ fn caller_var(p: &mut CodePrinter, e: &Expr) -> R<String> {
         return Ok(format!("({})", p.print(e)?));
     }
     if crate::assume::is_number(e) {
-        return typed(p, e);
+        let s = typed(p, e)?;
+        // A method call binds tighter than the sign of a literal.
+        return Ok(if s.starts_with('-') {
+            format!("({s})")
+        } else {
+            s
+        });
     }
     p.print(e)
 }
