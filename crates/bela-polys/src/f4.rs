@@ -10,6 +10,7 @@
 //!
 //! Over a prime field that is all. Over the rational numbers the bases modulo
 //! several primes give a candidate (`rational`), and that is proved (`proof`).
+//! Buchberger's algorithm takes turns with it there (`turns`).
 
 mod engine;
 mod field;
@@ -19,6 +20,7 @@ mod monomials;
 mod pairs;
 mod proof;
 mod rational;
+mod turns;
 
 use std::sync::Arc;
 
@@ -27,7 +29,7 @@ use num_rational::BigRational;
 use num_traits::{One as _, ToPrimitive as _};
 
 use crate::domain::{Coef, Dom, PResult, within_work};
-use crate::groebnertools::buchberger;
+use crate::groebnertools::Completion;
 use crate::orderings::MonomialOrder;
 use crate::rings::{Gen, PolyRing, SPoly};
 
@@ -156,27 +158,26 @@ fn budget(polys: &[SPoly]) -> u64 {
     10_000 + longest.pow(3) / 4
 }
 
-/// The basis by Buchberger's algorithm, if that takes little work. The work is
-/// counted, so the choice is the same on every machine.
-fn with_little_work(ring: &Arc<PolyRing>, polys: &[SPoly]) -> PResult<Option<Vec<SPoly>>> {
-    let (basis, used) = bela_par::work::limited(budget(polys), || buchberger(polys, ring));
+/// The basis over the rational numbers, by Buchberger's algorithm if that takes
+/// little work, or else by the faster one of the two. The work is counted, so
+/// this goes the same way on every machine.
+fn rational_basis(ring: &Arc<PolyRing>, polys: &[SPoly]) -> PResult<Vec<SPoly>> {
+    let mut completion = Completion::new(polys, ring);
+    let (basis, used) = bela_par::work::limited(budget(polys), || completion.go_on());
     if used.is_some() {
-        return basis.map(Some);
+        return basis;
     }
     // The user or a caller's limit may have ended it, which holds from here on.
     if bela_par::work::stop_now() {
         within_work()?;
     }
-    Ok(None)
+    turns::against(completion, || over_rationals(ring, polys))
 }
 
 /// [`groebner_terms`] for polynomials of `ring`.
 pub(crate) fn groebner_in(ring: &Arc<PolyRing>, polys: &[SPoly]) -> PResult<Option<Vec<SPoly>>> {
     if ring.dom == Dom::QQ {
-        return match with_little_work(ring, polys)? {
-            Some(basis) => Ok(Some(basis)),
-            None => over_rationals(ring, polys),
-        };
+        return rational_basis(ring, polys).map(Some);
     }
     let terms = polys
         .iter()

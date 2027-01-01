@@ -18,6 +18,7 @@ use std::sync::Arc;
 use crate::domain::{Coef, PResult, PolyError};
 use crate::rings::{Monom, PolyRing, SPoly};
 
+pub(crate) use buchberger::Completion;
 pub use buchberger::buchberger;
 pub use f5b::f5b;
 pub use fglm::{matrix_fglm, representing_matrices};

@@ -30,6 +30,8 @@ impl Basis {
         charge(j.iter().map(|&i| self.f[i].terms.len()).sum());
         let divisors: Vec<SPoly> = j.iter().map(|&i| self.f[i].clone()).collect();
         let h = super::normal::normal_monic(g, &divisors)?;
+        // Past a limit arithmetic gives anything, which must not get into the set.
+        within_work()?;
         if h.is_zero() {
             return Ok(None);
         }
@@ -96,68 +98,134 @@ impl Basis {
     }
 }
 
+/// Buchberger's algorithm, which can stop at any time and go on later.
+pub(crate) struct Completion {
+    ring: Arc<PolyRing>,
+    /// The generators as the last round left them, and what this round has made
+    /// of the first ones.
+    given: Vec<SPoly>,
+    round: Vec<SPoly>,
+    at: usize,
+    /// What follows once a round changes nothing.
+    pairs: Option<Pairs>,
+}
+
+struct Pairs {
+    basis: Basis,
+    /// The polynomials that no later one makes redundant.
+    g: BTreeSet<usize>,
+    waiting: BTreeSet<(usize, usize)>,
+    /// How many of `g` are reduced, and what they are then.
+    done: usize,
+    reduced: BTreeSet<usize>,
+}
+
+impl Pairs {
+    fn new(f: Vec<SPoly>, ring: &PolyRing) -> Pairs {
+        let leads = f.iter().map(SPoly::lm).collect();
+        let basis = Basis { f, leads };
+        let mut todo: BTreeSet<usize> = (0..basis.f.len()).collect();
+        let (mut g, mut waiting) = (BTreeSet::new(), BTreeSet::new());
+        while !todo.is_empty() {
+            // the polynomial with the least leading monomial
+            let ih = *todo
+                .iter()
+                .min_by_key(|&&i| key(ring, &basis.lm(i)))
+                .expect("nonempty");
+            todo.remove(&ih);
+            (g, waiting) = basis.update(g, waiting, ih);
+        }
+        Pairs {
+            basis,
+            g,
+            waiting,
+            done: 0,
+            reduced: BTreeSet::new(),
+        }
+    }
+}
+
+impl Completion {
+    pub(crate) fn new(f: &[SPoly], ring: &Arc<PolyRing>) -> Completion {
+        Completion {
+            ring: ring.clone(),
+            given: f.to_vec(),
+            round: vec![],
+            at: 0,
+            pairs: None,
+        }
+    }
+
+    /// Go on to the reduced basis. After a limit or an interrupt the next call
+    /// goes on where this one was: a step changes the state only when it is
+    /// complete and nothing has stopped it.
+    pub(crate) fn go_on(&mut self) -> PResult<Vec<SPoly>> {
+        let ring = self.ring.clone();
+        // reduce the initial polynomials ([BW] page 203)
+        while self.pairs.is_none() {
+            while let Some(f) = self.given.get(self.at) {
+                let r = super::normal::normal_monic(f, &self.given[..self.at])?;
+                within_work()?;
+                if !r.is_zero() {
+                    self.round.push(r);
+                }
+                self.at += 1;
+            }
+            let round = std::mem::take(&mut self.round);
+            self.at = 0;
+            if round == self.given {
+                self.pairs = Some(Pairs::new(round, &ring));
+            } else {
+                self.given = round;
+            }
+        }
+        let pairs = self.pairs.as_mut().expect("just made");
+        while !pairs.waiting.is_empty() {
+            // Choosing the pair, and the criteria for each if there is something new.
+            charge(4 * pairs.waiting.len());
+            within_work()?;
+            let basis = &mut pairs.basis;
+            // the pair with the least lcm of leading monomials
+            let pair = *pairs
+                .waiting
+                .iter()
+                .min_by_key(|(i, j)| key(&ring, &monomial_lcm(&basis.lm(*i), &basis.lm(*j))))
+                .expect("nonempty");
+            let h = spoly(&basis.f[pair.0], &basis.f[pair.1]);
+            // dividing by the smaller leading monomials first ([Cox] page 111)
+            let mut g1: Vec<usize> = pairs.g.iter().copied().collect();
+            g1.sort_by_cached_key(|&i| key(&ring, &basis.lm(i)));
+            let new = basis.normal(&h, &g1)?;
+            pairs.waiting.remove(&pair);
+            if let Some(ih) = new {
+                let (g, waiting) = (
+                    std::mem::take(&mut pairs.g),
+                    std::mem::take(&mut pairs.waiting),
+                );
+                (pairs.g, pairs.waiting) = basis.update(g, waiting, ih);
+            }
+        }
+        // reduce the basis
+        while let Some(&ig) = pairs.g.iter().nth(pairs.done) {
+            let others: Vec<usize> = pairs.g.iter().copied().filter(|&i| i != ig).collect();
+            let p = pairs.basis.f[ig].clone();
+            if let Some(i) = pairs.basis.normal(&p, &others)? {
+                pairs.reduced.insert(i);
+            }
+            pairs.done += 1;
+        }
+        let mut out: Vec<SPoly> = pairs
+            .reduced
+            .iter()
+            .map(|&i| pairs.basis.f[i].clone())
+            .collect();
+        sort_desc(&mut out);
+        Ok(out)
+    }
+}
+
 /// `_buchberger(f, ring)`: the reduced, monic Groebner basis over a field,
 /// sorted by decreasing leading monomial.
 pub fn buchberger(f: &[SPoly], ring: &Arc<PolyRing>) -> PResult<Vec<SPoly>> {
-    if f.is_empty() {
-        return Ok(vec![]);
-    }
-    // reduce the initial polynomials ([BW] page 203)
-    let mut f1 = f.to_vec();
-    let f = loop {
-        let f0 = std::mem::take(&mut f1);
-        for i in 0..f0.len() {
-            let r = super::normal::normal_monic(&f0[i], &f0[..i])?;
-            if !r.is_zero() {
-                f1.push(r);
-            }
-        }
-        if f0 == f1 {
-            break f0;
-        }
-    };
-    let leads = f.iter().map(SPoly::lm).collect();
-    let mut basis = Basis { f, leads };
-    let mut todo: BTreeSet<usize> = (0..basis.f.len()).collect();
-    let mut g = BTreeSet::new();
-    let mut cp = BTreeSet::new();
-    while !todo.is_empty() {
-        // the polynomial with the least leading monomial
-        let ih = *todo
-            .iter()
-            .min_by_key(|&&i| key(ring, &basis.lm(i)))
-            .expect("nonempty");
-        todo.remove(&ih);
-        (g, cp) = basis.update(g, cp, ih);
-    }
-    while !cp.is_empty() {
-        // Choosing the pair, and the criteria for each if there is something new.
-        charge(4 * cp.len());
-        within_work()?;
-        // the pair with the least lcm of leading monomials
-        let pair = *cp
-            .iter()
-            .min_by_key(|(i, j)| key(ring, &monomial_lcm(&basis.lm(*i), &basis.lm(*j))))
-            .expect("nonempty");
-        cp.remove(&pair);
-        let h = spoly(&basis.f[pair.0], &basis.f[pair.1]);
-        // dividing by the smaller leading monomials first ([Cox] page 111)
-        let mut g1: Vec<usize> = g.iter().copied().collect();
-        g1.sort_by_cached_key(|&i| key(ring, &basis.lm(i)));
-        if let Some(ih) = basis.normal(&h, &g1)? {
-            (g, cp) = basis.update(g, cp, ih);
-        }
-    }
-    // reduce the basis
-    let mut gr = BTreeSet::new();
-    for &ig in &g {
-        let others: Vec<usize> = g.iter().copied().filter(|&i| i != ig).collect();
-        let p = basis.f[ig].clone();
-        if let Some(i) = basis.normal(&p, &others)? {
-            gr.insert(i);
-        }
-    }
-    let mut out: Vec<SPoly> = gr.into_iter().map(|i| basis.f[i].clone()).collect();
-    sort_desc(&mut out);
-    Ok(out)
+    Completion::new(f, ring).go_on()
 }

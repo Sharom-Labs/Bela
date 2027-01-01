@@ -8,7 +8,8 @@ use super::*;
 use crate::domain::PResult;
 use crate::f4::proof::{Verdict, prove};
 use crate::f4::rational::{Candidate, IntegralTerms, LANES, Primes, Remainders, Trace, generators};
-use crate::f4::{over_rationals, with_little_work};
+use crate::f4::{over_rationals, turns};
+use crate::groebnertools::Completion;
 
 /// The first prime that the algorithm takes.
 const FIRST: i64 = 4_294_967_291;
@@ -66,10 +67,6 @@ fn long_coefficients_are_left_to_buchberger() {
         "{used} show nothing about long coefficients"
     );
     assert_eq!(basis.unwrap().unwrap(), buchberger(&polys, &ring).unwrap());
-    assert!(with_little_work(&ring, &polys).unwrap().is_some());
-    // Buchberger's algorithm would take 1.6 million here too.
-    let (ring, polys) = katsura(6);
-    assert!(with_little_work(&ring, &polys).unwrap().is_none());
 }
 
 thread_local! {
@@ -110,6 +107,42 @@ fn an_interrupt_ends_the_trial_and_what_follows() {
     assert!(stopped > 9, "{stopped}");
     // So does a limit of the caller, which is not taken for the trial's.
     let (result, used) = bela_par::work::limited(500, || groebner_in(&ring, &polys));
+    assert!(result.is_err() && used.is_none());
+}
+
+/// Buchberger's algorithm can be stopped anywhere, and F4 is given up for it.
+#[test]
+fn turns_give_the_first_basis() {
+    let (ring, polys) = katsura(4);
+    let expected = buchberger(&polys, &ring).unwrap();
+    for step in [0, 7, 300] {
+        let mut completion = Completion::new(&polys, &ring);
+        let mut turns = 0;
+        let basis = loop {
+            let budget = 1 + step * turns;
+            if let (basis, Some(_)) = bela_par::work::limited(budget, || completion.go_on()) {
+                break basis.unwrap();
+            }
+            turns += 1;
+            if step == 0 && turns == 50 {
+                // Too little for a step, which must not do any harm.
+                break completion.go_on().unwrap();
+            }
+        };
+        assert!(turns > 3, "{turns}");
+        assert_eq!(basis, expected);
+    }
+    let completion = || Completion::new(&polys, &ring);
+    let endless = || loop {
+        turns::long(100_000)?;
+    };
+    assert_eq!(turns::against(completion(), endless).unwrap(), expected);
+    let nothing = || Ok(None);
+    assert_eq!(turns::against(completion(), nothing).unwrap(), expected);
+    let first = || Ok(Some(vec![]));
+    assert_eq!(turns::against(completion(), first).unwrap(), []);
+    // A limit ends both.
+    let (result, used) = bela_par::work::limited(2_000, || turns::against(completion(), endless));
     assert!(result.is_err() && used.is_none());
 }
 
