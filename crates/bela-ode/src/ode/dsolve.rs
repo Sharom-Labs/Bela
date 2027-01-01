@@ -4015,6 +4015,14 @@ fn simplified_solutions(
     } else if simplify_flag {
         for s in &sols {
             let normalized = odesimp(c, eq, s, func, hint)?;
+            if order == 2
+                && ics.is_empty()
+                && super::reduction::holds_for_some(c, eq, func, &normalized)?
+            {
+                // The relation holds for all.
+                rv.push(handle_integral(c, s, hint)?);
+                continue;
+            }
             // The symbolic simplifier can lose the advertised precision of
             // a Laurent/Puiseux jet when simplifying its rational prefactor.
             if matches!(m, HintMatch::SeriesRegular(_))
@@ -4472,7 +4480,7 @@ pub(super) fn constants_from_ics(
         return Ok(None);
     }
     let solved = match c.solve(
-        subs_sols,
+        subs_sols.clone(),
         false,
         constants.to_vec(),
         true,
@@ -4487,13 +4495,90 @@ pub(super) fn constants_from_ics(
             return Ok(None);
         }
         Ok(_) => vec![],
-        Err(Error::NotImplemented(_)) => vec![],
+        Err(Error::NotImplemented(_)) => {
+            bela_core::interrupt::check_work()?;
+            one_after_the_other(c, &subs_sols, constants)?
+        }
         Err(e) => return Err(e),
     };
     if solved.is_empty() {
         return value_err("Couldn't solve for initial conditions");
     }
     Ok(Some(solved))
+}
+
+/// The work to find the constants one after the other.
+const ONE_BY_ONE: u64 = 1_000_000;
+
+/// The constants from equations that can't be solved for all at once: one
+/// equation is solved for one constant, which is put into the others. Whether that
+/// works can depend on the order, so each is tried.
+fn one_after_the_other(
+    c: &Context,
+    equations: &[Expr],
+    constants: &[Expr],
+) -> Result<ConstantAssignments> {
+    if constants.len() < 2 || equations.len() < 2 || !equations.iter().all(is_eq) {
+        return Ok(vec![]);
+    }
+    let left: Vec<Expr> = equations.iter().map(|e| sub(c, &lhs(e), &rhs(e))).collect();
+    let found = super::reduction::attempt(ONE_BY_ONE, || {
+        let found = eliminated(c, &left, constants)?;
+        // Each has to meet all conditions.
+        let mut right = vec![];
+        for values in found {
+            let mut all = true;
+            for e in &left {
+                let there = subs_dict(c, e, &values)?;
+                all &= !has_infinity(&there) && simplify(c, &there)?.is_zero();
+            }
+            if all {
+                right.push(values);
+            }
+        }
+        Ok(right)
+    })?;
+    Ok(found.unwrap_or_default())
+}
+
+/// The values of the constants for which all of `left` are zero.
+fn eliminated(c: &Context, left: &[Expr], constants: &[Expr]) -> Result<ConstantAssignments> {
+    if left.is_empty() {
+        return Ok(vec![vec![]]);
+    }
+    for (i, k) in constants.iter().enumerate() {
+        let others: Vec<Expr> = [&constants[..i], &constants[i + 1..]].concat();
+        for (j, e) in left.iter().enumerate().filter(|(_, e)| has(e, k)) {
+            let mut out: ConstantAssignments = vec![];
+            'values: for value in solve_for(c, e, k, SolveFlags::default())? {
+                if has(&value, k) || has_infinity(&value) {
+                    continue;
+                }
+                let mut rest = vec![];
+                for (n, e) in left.iter().enumerate() {
+                    if n == j {
+                        continue;
+                    }
+                    let e = simplify(c, &subs(c, e, k, &value)?)?;
+                    if has_infinity(&e) || crate::assume::facts(&e).zero() == Some(false) {
+                        continue 'values;
+                    }
+                    if !e.is_zero() {
+                        rest.push(e);
+                    }
+                }
+                for mut values in eliminated(c, &rest, &others)? {
+                    let value = subs_dict(c, &value, &values)?;
+                    values.push((k.clone(), value));
+                    out.push(values);
+                }
+            }
+            if !out.is_empty() {
+                return Ok(out);
+            }
+        }
+    }
+    Ok(vec![])
 }
 
 #[allow(dead_code)]

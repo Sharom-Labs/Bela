@@ -170,7 +170,7 @@ impl Jet {
             any_branch: true,
             ..Default::default()
         };
-        let mut found = solve_list(c, &self.e, &self.q, flags)?;
+        let mut found = solve_for(c, &self.e, &self.q, flags)?;
         found.retain(|e| !has(e, &self.q));
         Ok(if found.len() > 4 { vec![] } else { found })
     }
@@ -326,11 +326,80 @@ fn vanishes_for(c: &Context, e: &Expr, x: &Expr, k: &[Expr]) -> Zero {
     }
 }
 
+/// Whether one of the explicit solutions of an equation of the second order with
+/// roots or logarithms satisfies it for some values of its constants only: squaring
+/// a relation adds branches, and each can be the right one for a part of them.
+pub(super) fn holds_for_some(
+    c: &Context,
+    equation: &Expr,
+    func: &Expr,
+    solutions: &[Expr],
+) -> Result<bool> {
+    if !super::branches::has_branches(equation, func) {
+        return Ok(false);
+    }
+    let Some(j) = Jet::of(c, equation, func)? else {
+        return Ok(false);
+    };
+    let given = free(c, equation);
+    let look = || -> Result<bool> {
+        for s in solutions.iter().filter(|s| is_eq(s)) {
+            let value = rhs(s);
+            if lhs(s) != *func || has(&value, func) || has_order(&value) {
+                continue;
+            }
+            let mut k: Vec<Expr> = free(c, &value)
+                .into_iter()
+                .filter(|s| !given.contains(s) && *s != j.x)
+                .collect();
+            crate::order::ordered(&mut k);
+            let first = diff(c, &value, &j.x)?;
+            let second = diff(c, &first, &j.x)?;
+            if vanishes_for(c, &j.at(&value, &first, &second)?, &j.x, &k) == Zero::ForSome {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    };
+    Ok(attempt(WHOLE, look)?.unwrap_or(false))
+}
+
 /// `e` without the jumps that the antiderivatives of trigonometric and hyperbolic
 /// functions have, as in `sqrt(sinh(x)**2)*coth(x)`: the root of a square is
-/// taken for its base. It has the other sign on a part of the line, and so the
-/// caller has to look whether the result is still a solution.
-fn without_jumps(c: &Context, e: &Expr) -> Result<Expr> {
+/// taken for its base, or with `opposite` for the negative base. It has the
+/// other sign on a part of the line, and so the caller has to look whether the
+/// result is still a solution.
+fn without_jumps(c: &Context, e: &Expr, opposite: bool) -> Result<Expr> {
+    let found = roots_of_squares(c, e, is_periodic, |base| {
+        c.trigsimp(base, "matching", false)
+    })?;
+    if found.is_empty() {
+        return Ok(e.clone());
+    }
+    let smooth = with_signs(c, e, &found, opposite)?;
+    // `cos(x)*tan(x)` has no value at the poles of the tangent.
+    c.replace_walk(&smooth, true, &mut |n| {
+        Ok(if is_mul(n) && has_where(n, is_periodic) {
+            let short = c.trigsimp(n, "matching", false)?;
+            Some(if short == *n && !has_where(n, is_hyperbolic) {
+                c.trigsimp(n, "fu", false)?
+            } else {
+                short
+            })
+        } else {
+            None
+        })
+    })
+}
+
+/// The roots in `e` of squares in which `wanted` is, and their bases to the
+/// same power. The outer ones come first, as they contain the others.
+pub(super) fn roots_of_squares(
+    c: &Context,
+    e: &Expr,
+    wanted: impl Fn(&Expr) -> bool,
+    short: impl Fn(&Expr) -> Result<Expr>,
+) -> Result<Vec<(Expr, Expr)>> {
     let mut pairs = vec![];
     for node in crate::traverse::post_order(std::slice::from_ref(e)) {
         let crate::expr::Node::Pow([base, power]) = node.node() else {
@@ -338,18 +407,41 @@ fn without_jumps(c: &Context, e: &Expr) -> Result<Expr> {
         };
         let twice = m2(c, power, &int(c, 2));
         let odd = crate::assume::facts(&twice).odd() == Some(true);
-        if !odd || !has_where(base, is_periodic) {
+        if !odd || !has_where(base, &wanted) {
             continue;
         }
-        let short = c.trigsimp(base, "matching", false)?;
-        let (num, den) = numer_denom(c, &factor(c, &short)?);
+        let (num, den) = numer_denom(c, &factor(c, &short(base)?)?);
         if let (Some(num), Some(den)) = (square_root(c, &num), square_root(c, &den)) {
             pairs.push((node.clone(), pow(c, &div(c, &num, &den), &twice)));
         }
     }
-    // The outer ones first, as they contain the others.
     pairs.reverse();
+    Ok(pairs)
+}
+
+/// `e` with the bases that [`roots_of_squares`] found, all of them with the
+/// same sign.
+pub(super) fn with_signs(
+    c: &Context,
+    e: &Expr,
+    found: &[(Expr, Expr)],
+    opposite: bool,
+) -> Result<Expr> {
+    let pairs: Vec<(Expr, Expr)> = found
+        .iter()
+        .map(|(root, base)| {
+            let base = if opposite { neg(c, base) } else { base.clone() };
+            (root.clone(), base)
+        })
+        .collect();
     subs_dict(c, e, &pairs)
+}
+
+fn is_hyperbolic(e: &Expr) -> bool {
+    use Func::{Cosh, Coth, Csch, Sech, Sinh, Tanh};
+    [Sinh, Cosh, Tanh, Coth, Sech, Csch]
+        .iter()
+        .any(|&f| is_func(e, f))
 }
 
 fn is_periodic(e: &Expr) -> bool {
@@ -361,11 +453,11 @@ fn is_periodic(e: &Expr) -> bool {
     .any(|&f| is_func(e, f))
 }
 
-/// The base of a square, if every factor is one or a positive number.
+/// The base of a square, if every factor is one or a real number.
 fn square_root(c: &Context, e: &Expr) -> Option<Expr> {
     let mut out = vec![];
     for factor in mul_args(c, e) {
-        if crate::assume::facts(&factor).positive() == Some(true) && free(c, &factor).is_empty() {
+        if crate::assume::facts(&factor).real() == Some(true) && free(c, &factor).is_empty() {
             out.push(sqrt(c, &factor));
             continue;
         }
@@ -462,7 +554,7 @@ fn logarithmic(
         let Some(start) = start else {
             let inner = primitive(c, &value, &j.x)?;
             let found = m2(c, &k[1], &exp(c, &inner)?);
-            let smooth = without_jumps(c, &found)?;
+            let smooth = without_jumps(c, &found, false)?;
             out.push(if smooth != found && solves(c, j, &smooth)? {
                 smooth
             } else {
@@ -481,7 +573,7 @@ fn logarithmic(
                 continue;
             }
             let found = m2(c, &start.y, &exp(c, &sub(c, &inner, &there))?);
-            let smooth = without_jumps(c, &exp(c, &inner)?)?;
+            let smooth = without_jumps(c, &exp(c, &inner)?, false)?;
             let begin = subs(c, &smooth, &j.x, &start.x)?;
             let smooth = m2(c, &start.y, &div(c, &smooth, &begin));
             let agrees = !has_infinity(&smooth)

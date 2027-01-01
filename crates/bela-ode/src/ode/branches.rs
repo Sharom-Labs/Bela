@@ -58,7 +58,7 @@ pub(super) fn unchecked(equation: &Expr, func: &Expr) -> SolveFlags {
 }
 
 /// Whether `e` has a function of `func` with several branches.
-fn has_branches(e: &Expr, func: &Expr) -> bool {
+pub(super) fn has_branches(e: &Expr, func: &Expr) -> bool {
     crate::traverse::post_order(std::slice::from_ref(e))
         .iter()
         .any(|n| match n.node() {

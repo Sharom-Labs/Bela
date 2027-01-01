@@ -46,6 +46,26 @@ fn without_x_and_homogeneous() {
 }
 
 #[test]
+fn roots_of_squares_become_their_bases() {
+    crate::test_support::install_subsystems();
+    let c = Context::new();
+    let parse = |text: &str| bela_parsing::sympy::parse_expr(&c, text).unwrap();
+    for (text, smooth) in [
+        ("sqrt(sinh(x + 1)**2)*coth(x + 1)", "cosh(x + 1)"),
+        (
+            "exp(C1*tan(x + C2)/sqrt(1/cos(x + C2)**2))",
+            "exp(C1*sin(x + C2))",
+        ),
+        // No square, and one without such a function.
+        ("sqrt(sin(x))", "sqrt(sin(x))"),
+        ("sqrt(x**2)", "sqrt(x**2)"),
+    ] {
+        let found = without_jumps(&c, &parse(text), false).unwrap();
+        assert_eq!(found, parse(smooth), "{}", sstr(&found));
+    }
+}
+
+#[test]
 fn leaves_the_others() {
     for equation in ["q + y", "q - sin(x*y)", "p - y**2 + x*sin(q)"] {
         assert!(solved(equation).is_empty(), "{equation}");

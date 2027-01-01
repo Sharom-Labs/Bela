@@ -4,7 +4,7 @@ use crate::prelude::*;
 
 use super::{
     INVERSION, Jet, Zero, attempt, first_order, is_zero, primitive, tidy, unknown, vanishes,
-    vanishes_for,
+    vanishes_for, without_jumps,
 };
 use crate::Result;
 use crate::expr::{Context, Expr, Func};
@@ -121,8 +121,16 @@ fn shorter(c: &Context, e: &Expr) -> Result<Expr> {
 /// The relation solved for the function where that is possible, without the
 /// solutions that don't satisfy the equation. If one satisfies it for some
 /// values of the constants only, the relation is the better answer, as it holds
-/// for all.
-fn inverted(c: &Context, j: &Jet, func: &Expr, relation: &Expr, k: &[Expr]) -> Result<Vec<Expr>> {
+/// for all. Of a solution with jumps and the one without, the second is given,
+/// if it also has the value and the slope at the start.
+fn inverted(
+    c: &Context,
+    j: &Jet,
+    func: &Expr,
+    relation: &Expr,
+    k: &[Expr],
+    start: Option<&Start>,
+) -> Result<Vec<Expr>> {
     if has_integral(relation) {
         return Ok(vec![relation.clone()]);
     }
@@ -133,15 +141,33 @@ fn inverted(c: &Context, j: &Jet, func: &Expr, relation: &Expr, k: &[Expr]) -> R
     let Some(found) = attempt(INVERSION, solve)? else {
         return Ok(vec![relation.clone()]);
     };
+    let solves = |value: &Expr| -> Result<Zero> {
+        let first = diff(c, value, x)?;
+        let second = diff(c, &first, x)?;
+        Ok(vanishes_for(c, &j.at(value, &first, &second)?, x, k))
+    };
     let mut out: Vec<Expr> = vec![];
-    for s in found {
+    'solutions: for s in found {
         if lhs(&s) != *func || has(&rhs(&s), func) {
             continue;
         }
         let value = rhs(&s);
-        let first = diff(c, &value, x)?;
-        let second = diff(c, &first, x)?;
-        match vanishes_for(c, &j.at(&value, &first, &second)?, x, k) {
+        for opposite in [false, true] {
+            let smooth = without_jumps(c, &value, opposite)?;
+            if smooth == value {
+                break;
+            }
+            if solves(&smooth)? == Zero::ForAll
+                && start.map_or(Ok(true), |start| begins(c, &smooth, x, start))?
+            {
+                let smooth = eq(c, func, &smooth)?;
+                if !out.contains(&smooth) {
+                    out.push(smooth);
+                }
+                continue 'solutions;
+            }
+        }
+        match solves(&value)? {
             Zero::ForSome => return Ok(vec![relation.clone()]),
             Zero::ForAll if !out.contains(&s) => out.push(s),
             Zero::ForAll | Zero::ForNone => (),
@@ -210,7 +236,7 @@ pub(super) fn solve(
         let Some(start) = start else {
             let time = time_of(&slope)?;
             let relation = eq(c, &c.put_back(&time, &j.y, func)?, &a2(c, x, &k[1]))?;
-            for s in inverted(c, j, func, &relation, k)? {
+            for s in inverted(c, j, func, &relation, k, start)? {
                 if !out.contains(&s) {
                     out.push(s);
                 }
@@ -236,7 +262,7 @@ pub(super) fn solve(
             };
             let right = a2(c, x, &sub(c, &begin, &start.x));
             let relation = eq(c, &c.put_back(&time, &j.y, func)?, &right)?;
-            let found = inverted(c, j, func, &relation, k)?;
+            let found = inverted(c, j, func, &relation, k, Some(start))?;
             let mut found = beginning(c, func, start, found)?;
             if found.is_empty() {
                 found.push(relation);

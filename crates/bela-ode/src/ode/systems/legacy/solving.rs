@@ -1,4 +1,6 @@
 use super::*;
+use crate::expr::{Func, Node, Special};
+use crate::hash::ExprSet;
 #[allow(unused_imports)]
 use crate::prelude::*;
 
@@ -22,6 +24,46 @@ pub(super) fn dsolve_rhs(c: &Context, eq_: &Expr, hint: &str) -> Result<Expr> {
 /// `dsolve`'s fallback for a system `dsolve_system` can't solve:
 /// `(as_set, solutions)`.
 pub fn dsolve_legacy(
+    c: &Context,
+    eqs: &[Expr],
+    funcs: Option<&[Expr]>,
+    ics: &[(Expr, Expr)],
+) -> Result<(bool, Vec<Expr>)> {
+    match by_type(c, eqs, funcs, ics) {
+        // A division by a function loses the solutions in which it is zero.
+        Err(e @ (Error::InvalidArgument(_) | Error::NotImplemented(_))) if !ics.is_empty() => {
+            match function_by_function(c, eqs, funcs, ics) {
+                Ok(Some(found)) => Ok((false, found)),
+                _ => Err(e),
+            }
+        }
+        found => found,
+    }
+}
+
+/// The solution with initial conditions of a system in which each function has
+/// an equation of its own, after the functions before it are known.
+fn function_by_function(
+    c: &Context,
+    eqs: &[Expr],
+    funcs: Option<&[Expr]>,
+    ics: &[(Expr, Expr)],
+) -> Result<Option<Vec<Expr>>> {
+    let t = first_t(c, eqs)?;
+    let funcs = funcs.map_or_else(|| extract_funcs(eqs), <[Expr]>::to_vec);
+    let systems = super::super::canonical_odes(c, eqs, &funcs, &t)?;
+    let [system] = systems.as_slice() else {
+        return Ok(None);
+    };
+    let Some(found) = algebraic::one_by_one(c, system, &funcs, &t, ics)? else {
+        return Ok(None);
+    };
+    Ok(Some(super::super::select_equations(
+        c, &found, &funcs, &funcs,
+    )?))
+}
+
+fn by_type(
     c: &Context,
     eqs: &[Expr],
     funcs: Option<&[Expr]>,
@@ -104,16 +146,129 @@ fn without_refuted(
     if !is_explicit(funcs, &sols) {
         return Ok(sols);
     }
-    let left: Vec<Expr> = sols
-        .chunks(funcs.len())
-        .filter(|one| algebraic::holds(c, eqs, one, t) != Some(false))
-        .flatten()
-        .cloned()
-        .collect();
+    let mut left: Vec<Expr> = vec![];
+    for one in sols.chunks(funcs.len()) {
+        let one = general_form(c, eqs, one, t)?;
+        if algebraic::holds(c, eqs, &one, t) != Some(false)
+            && !left.chunks(funcs.len()).any(|other| other == one)
+        {
+            left.extend(one);
+        }
+    }
     if left.is_empty() {
         return not_impl("The solutions found don't solve the system.");
     }
     Ok(left)
+}
+
+/// A solution without cases that have no value for some of its constants, and
+/// with the bases of squares in place of their roots: such a root changes its
+/// sign, where the solution goes on with another branch. Only if what is left is
+/// seen to solve the system.
+fn general_form(c: &Context, eqs: &[Expr], one: &[Expr], t: &Expr) -> Result<Vec<Expr>> {
+    let solves = |one: &[Expr]| -> Result<bool> {
+        if one.iter().any(has_infinity) {
+            return Ok(false);
+        }
+        for e in eqs {
+            let whole = if is_eq(e) {
+                sub(c, &lhs(e), &rhs(e))
+            } else {
+                e.clone()
+            };
+            let left = algebraic::with_values(c, &whole, one, t)?;
+            if !left.is_zero() && !crate::ode::reduction::vanishes(c, &left, t) {
+                return Ok(false);
+            }
+        }
+        Ok(true)
+    };
+    let given = free(c, &tuple(c, eqs.to_vec()));
+    // Without the cases, if the formula holds for the constant 0 as well.
+    let mut plain = one.to_vec();
+    let mut nonzero = vec![];
+    if let Some(found) = without_empty_cases(c, one, &given)? {
+        (plain, nonzero) = found;
+    }
+    let holds_for_all = |one: &[Expr]| -> Result<bool> {
+        let there: Vec<Expr> = one
+            .iter()
+            .map(|s| subs_dict(c, s, &nonzero))
+            .collect::<Result<_>>()?;
+        Ok(solves(one)? && (nonzero.is_empty() || there.iter().all(is_eq) && solves(&there)?))
+    };
+    let whole = tuple(c, plain.iter().map(rhs).collect());
+    let squares =
+        crate::ode::reduction::roots_of_squares(c, &whole, |e| e == t, |base| together(c, base))?;
+    if !squares.is_empty() {
+        for opposite in [false, true] {
+            let other = plain
+                .iter()
+                .map(|s| {
+                    let value = crate::ode::reduction::with_signs(c, &rhs(s), &squares, opposite)?;
+                    eq(c, &lhs(s), &factor(c, &value)?)
+                })
+                .collect::<Result<Vec<_>>>()?;
+            if other.iter().all(is_eq) && holds_for_all(&other)? {
+                return Ok(other);
+            }
+        }
+    }
+    Ok(if plain != one && holds_for_all(&plain)? {
+        plain
+    } else {
+        one.to_vec()
+    })
+}
+
+/// The solution without a `Piecewise` that has a value in one case only, in which
+/// a constant is zero or isn't, and the constants that aren't, with the value 0.
+/// `None` if there is none.
+fn without_empty_cases(
+    c: &Context,
+    one: &[Expr],
+    given: &ExprSet,
+) -> Result<Option<(Vec<Expr>, Vec<(Expr, Expr)>)>> {
+    let empty = |e: &Expr| matches!(e.node(), Node::Special(Special::NaN));
+    let mut pairs = vec![];
+    let (mut zero, mut nonzero) = (vec![], vec![]);
+    for node in one
+        .iter()
+        .flat_map(|s| atoms_where(&rhs(s), |e| is_func(e, Func::Piecewise)))
+    {
+        let filled: Vec<&Expr> = node
+            .args()
+            .iter()
+            .filter(|case| !empty(&case.args()[0]))
+            .collect();
+        let [case] = filled.as_slice() else {
+            return Ok(None);
+        };
+        let (value, condition) = (&case.args()[0], &case.args()[1]);
+        let (Node::Compound(kind, _), [k, other]) = (condition.node(), condition.args()) else {
+            return Ok(None);
+        };
+        if !is_symbol(k) || given.contains(k) || !other.is_zero() {
+            return Ok(None);
+        }
+        match kind {
+            crate::Compound::Equality => zero.push((k.clone(), c.zero())),
+            crate::Compound::Unequality => nonzero.push((k.clone(), c.zero())),
+            _ => return Ok(None),
+        }
+        pairs.push((node.clone(), value.clone()));
+    }
+    if pairs.is_empty() {
+        return Ok(None);
+    }
+    let without = one
+        .iter()
+        .map(|s| {
+            let value = xreplace(&rhs(s), &pairs)?;
+            eq(c, &lhs(s), &subs_dict(c, &value, &zero)?)
+        })
+        .collect::<Result<_>>()?;
+    Ok(Some((without, nonzero)))
 }
 
 /// The solutions that meet the initial conditions.
@@ -304,7 +459,7 @@ mod nonlinear_2eq {
                 c,
                 &integral(c, &div(c, &c.one(), &subs(c, &ff, &vu, &rhs(s2))?), &u)?,
             )?;
-            for s in solve_list(
+            for s in solve_for(
                 c,
                 &sub(c, &sub(c, &integ, t), c2),
                 &u,
@@ -355,7 +510,7 @@ mod nonlinear_2eq {
         let along = |known: &Expr, other: &Expr, slope: &Expr| -> Result<Vec<Expr>> {
             let (here, there) = if *known == u { (xt, yt) } else { (yt, xt) };
             let mut sol = vec![];
-            for s in solve_list(c, &base, known, SolveFlags::default())? {
+            for s in solve_for(c, &base, known, SolveFlags::default())? {
                 let slope = subs(c, &subs(c, slope, known, &s)?, other, there)?;
                 let e = eq(c, &diff(c, there, t)?, &slope)?;
                 let opts = OdeOpts {
