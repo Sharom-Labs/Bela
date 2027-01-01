@@ -37,11 +37,14 @@ fn evaluate_with_budget(
             }
             *fuel -= 1;
             if let Node::Compound(
-                kind @ (Compound::Integral | Compound::Sum | Compound::Product),
+                kind @ (Compound::Integral
+                | Compound::NonElementaryIntegral
+                | Compound::Sum
+                | Compound::Product),
                 _,
             ) = e.node()
             {
-                let kind = *kind;
+                let kind = kind.without_claim();
                 let mut evaluate = |x: &Expr, extra: &HashMap<Expr, Ball>| {
                     let mut scope = bindings.clone();
                     scope.extend(extra.iter().map(|(k, v)| (k.clone(), v.clone())));

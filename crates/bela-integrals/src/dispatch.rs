@@ -257,7 +257,7 @@ impl DispatchContextInternal for crate::Context {
         if kw.risch == Some(true) {
             return Ok(match self.risch_integrate_hook(f, x, kw.conds)? {
                 Attempt::Done((r, i)) => {
-                    let i = super::risch::integrate::confirmed(self, f, x, i)?;
+                    let i = super::risch::claims::confirmed(self, f, x, i)?;
                     Some(self.add_(vec![r, i]))
                 }
                 // Without an integral there may still be a proof of that.

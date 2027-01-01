@@ -67,7 +67,7 @@ pub(crate) fn without_hidden_zeros(c: &Context, e: &Expr) -> Result<Expr> {
 }
 
 pub(crate) fn is_kind(e: &Expr, k: Compound) -> bool {
-    matches!(e.node(), Node::Compound(c, _) if *c == k)
+    matches!(e.node(), Node::Compound(c, _) if c.without_claim() == k)
 }
 
 pub(crate) fn is_func(e: &Expr, f: Func) -> bool {

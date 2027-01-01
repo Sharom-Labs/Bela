@@ -38,7 +38,7 @@ impl Context {
                     .collect::<crate::Result<_>>()?;
                 self.rebuild(eq.node(), args)
             }
-            Node::Compound(Compound::Integral, a) => {
+            Node::Compound(Compound::Integral | Compound::NonElementaryIntegral, a) => {
                 // Don't lift the integration variable.
                 let mut args = vec![rec(&a[0], lift, pause)?];
                 for limit in &a[1..] {

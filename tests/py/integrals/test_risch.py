@@ -255,6 +255,10 @@ def test_handpicked_same_as_sympy(src, sympy_reference):
         assert expected == "ERR NotImplementedError"
         assert str(got).startswith("NonElementaryIntegral(")
         return
+    if src == "NonElementaryIntegral(exp(x**2), x) == Integral(exp(x**2), x)":
+        # bela's are equal: integrate returns one where SymPy has the other.
+        assert (expected, got) == ("False", "True")
+        return
     check_integral(src, got, expected)
 
 

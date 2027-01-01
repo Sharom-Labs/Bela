@@ -59,7 +59,8 @@ fn _integral_doit(
         integrals,
     };
     bela_integrals::clear_stale_errors();
-    let r = py.detach(|| bela_integrals::confirmed(ctx(), ctx().integral_doit(&e, &hints)?));
+    let r = py
+        .detach(|| bela_integrals::stated(ctx(), ctx().integral_doit(&e, &hints)?, &hints, false));
     take_callback_error()?;
     let r = r.map_err(err)?;
     crate::native::value_to_py(

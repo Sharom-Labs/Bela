@@ -122,6 +122,12 @@ def assert_as_good(f, x, answer, reference):
             )
 
 
+def without_claims(text):
+    """The `srepr` of an answer with an ``Integral`` for each
+    ``NonElementaryIntegral``. `integrate` proves more of them than SymPy does."""
+    return text.replace("NonElementaryIntegral(", "Integral(")
+
+
 def _expression(outcome):
     """The answer in an outcome: an expression, its `str` or `srepr`, or one of
     these after "ok". None for an error and for an integral left as it is."""
@@ -133,7 +139,7 @@ def _expression(outcome):
         if outcome.startswith("ERR") or outcome in ("None", "UNEVALUATED"):
             return None
         outcome = sympy.sympify(
-            outcome.replace("dummy_index=N", "dummy_index=1"),
+            without_claims(outcome).replace("dummy_index=N", "dummy_index=1"),
             locals={"TupleArg": sympy.Tuple},
         )
     return None if isinstance(outcome, sympy.Integral) else outcome

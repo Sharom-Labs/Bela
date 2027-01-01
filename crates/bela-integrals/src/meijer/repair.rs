@@ -256,7 +256,11 @@ impl MeijerRepairContextInternal for crate::Context {
                 matches!(
                     e.node(),
                     Node::Func(Func::Hyper | Func::Meijerg, _)
-                        | Node::Compound(crate::expr::Compound::Integral, _)
+                        | Node::Compound(
+                            crate::expr::Compound::Integral
+                                | crate::expr::Compound::NonElementaryIntegral,
+                            _
+                        )
                 )
             })
         };

@@ -4,6 +4,42 @@ What changed for users of bela, newest version first. Wrong answers come first
 in each version, with the versions that have them: check there whether a result
 that you already have is affected.
 
+## Unreleased
+
+### Wrong answers corrected
+
+- **`NonElementaryIntegral`** kept its claim when it was changed: with
+  `i = risch_integrate(a*exp(x**2) + 2*x, x)`, the part of `i.subs(a, 0)` that stays
+  unevaluated still claimed to have no elementary antiderivative. After a substitution, a
+  derivative with respect to a parameter, or any other change, it is a plain `Integral`
+  now, except for a new name of a symbol. This is in every version before, and in SymPy.
+
+### New
+
+- **`integrate`** says by itself when there is no elementary antiderivative. Where no method
+  finds an antiderivative, not even one with special functions, it looks for a proof, and
+  returns a `NonElementaryIntegral` if there is one: for instance for
+  `integrate(exp(a*x**2 + exp(x)), x)`. Before, this needed `risch=True`. It prints like an
+  `Integral`; `isinstance` tells them apart. The claim is for general values of the
+  parameters. The proof gets a small amount of work, and more with
+  `bela={"effort": "max"}`. There is no claim for definite integrals.
+
+### Changed
+
+- A `NonElementaryIntegral` is equal to the `Integral` with the same arguments, and has the
+  same hash, so that code such as `integrate(f, x) == Integral(f, x)` works as before.
+
+### Faster
+
+- The greatest common divisor of polynomials over the Gaussian integers or rationals
+  (`gaussian=True`, `extension=I`) takes the fast way for real polynomials. It takes
+  about half the time off the proof that an integral isn't elementary.
+
+### Fixed
+
+- `pprint` and `pretty` write a `NonElementaryIntegral` with an integral sign. It was
+  plain text before.
+
 ## 0.1.8 (2027-01-01)
 
 ### Wrong answers corrected

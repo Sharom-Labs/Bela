@@ -249,10 +249,11 @@ fn unevaluated(a: &Expr, b: &Expr) -> bool {
                     kind @ (Compound::Sum
                     | Compound::Product
                     | Compound::Integral
+                    | Compound::NonElementaryIntegral
                     | Compound::Derivative
                     | Compound::Subs),
                     _,
-                ) => Some(*kind),
+                ) => Some(kind.without_claim()),
                 _ => None,
             })
             .collect::<Vec<_>>()

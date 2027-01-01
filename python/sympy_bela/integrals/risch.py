@@ -90,9 +90,22 @@ class NonElementaryIntegral(Integral):
     values without an algebraic relation between them. It says nothing about
     special values: ``x**m*exp(x)`` has no elementary antiderivative for a
     general ``m``, but it has one for ``m = 2``.
+
+    ``integrate(f, x)`` returns one where no method finds an antiderivative, not
+    even one with special functions, and there is a proof. A plain ``Integral``
+    makes no claim: there may be an elementary antiderivative or not.
+
+    It is equal to the ``Integral`` with the same arguments; ``isinstance``
+    tells them apart. Anything that changes the integral, such as a value for a
+    parameter, gives an ``Integral`` without the claim.
     """
 
     __slots__ = ()
+
+    @property
+    def func(self):
+        """``Integral``: other arguments don't have the claim."""
+        return Integral
 
 
 _r._register_more({"NonElementaryIntegral": NonElementaryIntegral})

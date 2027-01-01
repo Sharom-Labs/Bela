@@ -15,6 +15,7 @@ and leave existing names and legacy anchors unchanged.
 ## Evidence pages
 
 - <a id="a-product-with-a-zero-factor-is-sometimes-nonzero"></a>[A product with a zero factor is sometimes nonzero](known-differences/a-product-with-a-zero-factor-is-sometimes-nonzero.md)
+- <a id="a-substitution-keeps-the-claim-of-a-nonelementaryintegral"></a>[A substitution keeps the claim of a `NonElementaryIntegral`](known-differences/a-substitution-keeps-the-claim-of-a-nonelementaryintegral.md)
 - <a id="aa-and-expaloga-are-not-matched-in-gruntzs-leading-terms"></a>[`a**a` and `exp(a*log(a))` are not matched in Gruntz's leading terms](known-differences/aa-and-expaloga-are-not-matched-in-gruntzs-leading-terms.md)
 - <a id="absolute-reciprocal-improper-integral-adds-imaginary-part"></a>[An improper integral of a nonnegative reciprocal acquires an imaginary part](known-differences/absolute-reciprocal-improper-integral-adds-imaginary-part.md)
 - <a id="accumulation-bounds-with-bounds-for-ends"></a>[Adding a multiple of accumulation bounds puts bounds inside bounds](known-differences/accumulation-bounds-with-bounds-for-ends.md)

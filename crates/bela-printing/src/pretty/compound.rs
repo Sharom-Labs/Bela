@@ -41,7 +41,7 @@ impl PrettyPrinter<'_> {
             Limit => self.print_limit(a),
             Sum => self.print_sum(a),
             Product => self.print_product(a),
-            Integral => self.print_integral(a),
+            Integral | NonElementaryIntegral => self.print_integral(a),
             Order => self.print_order(a),
             AccumBounds => self.seq_exprs(&a[..2], Some("<"), Some(">")),
             CRootOf | RootSum => self.print_rootof(k, a),

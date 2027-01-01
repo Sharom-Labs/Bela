@@ -23,7 +23,10 @@ fn integral(ctx: &Ctx<'_>, a: &Args) -> Result<Expr> {
     let e = ctx.sympify_expr(&value)?;
     if !matches!(
         e.node(),
-        bela_core::Node::Compound(bela_core::Compound::Integral, _)
+        bela_core::Node::Compound(
+            bela_core::Compound::Integral | bela_core::Compound::NonElementaryIntegral,
+            _
+        )
     ) {
         return Err(Error::Attribute(format!(
             "'{}' object has no attribute '{}'",

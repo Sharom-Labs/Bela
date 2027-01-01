@@ -8,7 +8,8 @@ use crate::expr::{Compound, Context, Expr, Func, Node, Special};
 /// Return an explicit primitive for a reviewed input. `None` leaves other
 /// inputs to the ordinary solver.
 pub fn principal_integral(c: &Context, integral: &Expr) -> Result<Option<Expr>> {
-    let Node::Compound(Compound::Integral, _) = integral.node() else {
+    let Node::Compound(Compound::Integral | Compound::NonElementaryIntegral, _) = integral.node()
+    else {
         return Ok(None);
     };
     let [f, limit] = integral.args() else {

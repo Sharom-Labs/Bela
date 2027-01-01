@@ -14,7 +14,12 @@ const TIMES: u32 = 30;
 fn open(e: &Expr) -> usize {
     crate::traverse::post_order(std::slice::from_ref(e))
         .iter()
-        .filter(|n| matches!(n.node(), Node::Compound(Compound::Integral, _)))
+        .filter(|n| {
+            matches!(
+                n.node(),
+                Node::Compound(Compound::Integral | Compound::NonElementaryIntegral, _)
+            )
+        })
         .count()
 }
 

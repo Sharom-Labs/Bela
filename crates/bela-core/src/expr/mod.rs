@@ -136,7 +136,7 @@ impl Node {
             Node::Compound(k @ Compound::Ext(h), a) if let Some(n) = h.public_args() => {
                 children(mix(0x36, k.code()), &a[..n])
             }
-            Node::Compound(k, a) => children(mix(0x36, k.code()), a),
+            Node::Compound(k, a) => children(mix(0x36, k.without_claim().code()), a),
             // By name, so that hashes are reproducible; classes with the
             // same name are told apart by equality.
             Node::Opaque(c, a) => children(hash_bytes(0x37, c.name().as_bytes()), a),

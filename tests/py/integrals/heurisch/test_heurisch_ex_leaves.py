@@ -9,6 +9,7 @@ with every product it divides."""
 import pytest
 import sympy
 import sympy_bela.sympy as sympy_bela
+from integral_answers import without_claims
 from module_namespace import public
 from reference_outcome import expected_outcome
 
@@ -21,7 +22,7 @@ def outcome(module, source):
     for name in "wqxyzn":
         ns[name] = module.Symbol(name)
     try:
-        return module.srepr(eval(source, ns))
+        return without_claims(module.srepr(eval(source, ns)))
     except Exception as error:  # noqa: BLE001 - compare the error
         return f"ERR {type(error).__name__}"
 

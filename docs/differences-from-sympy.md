@@ -141,6 +141,34 @@ What the second attempt finds out is remembered like other intermediate results,
 plain call later in the same session can find an answer that it doesn't find alone.
 The answer is checked in the same way.
 
+Where no method finds an indefinite integral, not even one with special functions,
+`integrate` tries to prove that no elementary antiderivative exists. With a proof it
+returns a `NonElementaryIntegral`, which SymPy only does for `risch=True`. It is a
+subclass of `Integral`, prints like one, and has the same methods:
+
+```python
+from sympy import Integral, exp, integrate, symbols
+from sympy.integrals.risch import NonElementaryIntegral
+
+a, x = symbols("a x")
+f = exp(a*x**2 + exp(x))
+result = integrate(f, x)                    # Integral(exp(a*x**2 + exp(x)), x)
+isinstance(result, NonElementaryIntegral)   # True: there is a proof
+result == Integral(f, x)                    # True
+type(result.subs(a, 0))                     # Integral: no claim for a special value
+```
+
+- The proof is for general values of the parameters. For special ones there can be an
+  elementary antiderivative.
+- A plain `Integral` says nothing: the attempt does a limited amount of work, and some
+  proofs are out of its reach. `bela={"effort": "max"}` allows more.
+- Where the answer is a sum of several integrals, each one that is left can have the claim.
+  Such a part can still have an answer with special functions when you integrate it alone.
+- In Bela a `NonElementaryIntegral` is equal to the `Integral` with the same arguments,
+  and has the same hash. In SymPy the two differ. Use `isinstance` to tell them apart.
+- Whatever changes the integral loses the claim, except for a new name of a symbol.
+  SymPy keeps it for any substitution, also where it is false then.
+
 `F.jacobian(X, bela={"minimize": "operations"})` and
 `hessian(f, X, bela={"minimize": "operations"})` are for matrices that you are
 going to evaluate. They build the matrix in two ways and return the one that

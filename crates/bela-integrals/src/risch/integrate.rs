@@ -8,6 +8,7 @@ use crate::expr::{Context, Expr, Func, Node};
 use crate::number::Number;
 
 use super::basics::{frac_in, frac_in_pair, subs_seq};
+use super::claims::confirmed;
 use super::extension::{Case, DiffExt, HandleFirst};
 use super::hyperexponential::integrate_hyperexponential;
 use super::nonelementary::non_elementary_with_limits;
@@ -425,46 +426,6 @@ pub fn risch_integrate_or_proof(
         Ok((r, i)) if !given => Ok((r, confirmed(c, f, x, i)?)),
         _ => found,
     }
-}
-
-/// What the algorithm left of the integral of `f`, as an `Integral` where
-/// [`super::proof`] doesn't confirm that `i` isn't elementary. The algorithm
-/// takes constants as independent of each other, but the coefficient in
-/// `(2**m - exp(m*log(2)))*exp(x**2)` is zero, and a term of a sum that it
-/// takes apart can be elementary on its own.
-pub(crate) fn confirmed(c: &Context, f: &Expr, x: &Expr, i: Expr) -> crate::error::Result<Expr> {
-    use crate::expr::{Compound, Node};
-    let Node::Compound(Compound::NonElementaryIntegral, args) = i.node() else {
-        return Ok(i);
-    };
-    if super::proof::not_elementary(c, &args[0], x).is_ok()
-        || (args[0] != *f && super::proof::not_elementary(c, f, x).is_ok())
-    {
-        return Ok(i);
-    }
-    c.limits_new_(Compound::Integral, &args[0], args[1..].to_vec(), 1)
-}
-
-/// [`confirmed`] for each integral in the answer `value` of a caller outside
-/// of this crate, also the definite ones.
-pub(crate) fn confirmed_in(c: &Context, value: Expr) -> crate::error::Result<Expr> {
-    use crate::expr::{Compound, Node};
-    let mut map = crate::hash::ExprMap::default();
-    for i in crate::traverse::post_order(std::slice::from_ref(&value)) {
-        if let Node::Compound(Compound::NonElementaryIntegral, args) = i.node()
-            && let Some(x) = args.get(1).and_then(|limits| limits.args().first())
-        {
-            let found = confirmed(c, &args[0], x, i.clone())?;
-            if found != i {
-                map.insert(i, found);
-            }
-        }
-    }
-    Ok(if map.is_empty() {
-        value
-    } else {
-        c.xreplace_one(&value, &map)
-    })
 }
 
 /// `risch_integrate(f, x, ...)`: the integral as one expression.

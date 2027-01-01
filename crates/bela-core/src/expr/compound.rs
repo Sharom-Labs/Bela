@@ -549,6 +549,16 @@ impl Compound {
         matches!(self, Compound::Integral | Compound::NonElementaryIntegral)
     }
 
+    /// The kind that equality, hashing, and the canonical order go by. A
+    /// `NonElementaryIntegral` is the `Integral` with the same arguments, and
+    /// a claim about it: the two are equal, but not the same object.
+    pub fn without_claim(self) -> Compound {
+        match self {
+            Compound::NonElementaryIntegral => Compound::Integral,
+            kind => kind,
+        }
+    }
+
     /// The relation operator, SymPy's `rel_op`.
     pub fn rel_op(self) -> Option<&'static str> {
         Some(match self {

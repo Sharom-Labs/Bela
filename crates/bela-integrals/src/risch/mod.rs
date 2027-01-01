@@ -28,6 +28,7 @@ use crate::prelude::*;
 
 pub mod basics;
 pub(crate) mod check;
+pub(crate) mod claims;
 mod constants;
 pub mod extension;
 pub mod hermite;

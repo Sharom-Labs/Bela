@@ -285,7 +285,13 @@ impl Session {
                 )
             }
             Node::Compound(k, a)
-                if matches!(k, Compound::Sum | Compound::Product | Compound::Integral) =>
+                if matches!(
+                    k,
+                    Compound::Sum
+                        | Compound::Product
+                        | Compound::Integral
+                        | Compound::NonElementaryIntegral
+                ) =>
             {
                 T::app(
                     match k {

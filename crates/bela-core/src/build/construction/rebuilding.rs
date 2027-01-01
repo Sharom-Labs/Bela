@@ -89,8 +89,8 @@ impl Context {
                 self.expr_cond_pair(&args[0], &c)
             }
             // `Sum(*args)` and `Product(*args)` go through `__new__`.
-            Node::Compound(k, _) if k.has_limits() => {
-                return self.limits_new_(*k, &args[0], args[1..].to_vec(), 1);
+            Node::Compound(k, old) if k.has_limits() => {
+                return self.limits_rebuild(*k, old, args);
             }
             _ => self.rebuild_raw(node, args),
         })

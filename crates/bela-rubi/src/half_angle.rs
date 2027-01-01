@@ -111,7 +111,10 @@ pub(crate) fn integrate(c: &Context, u: &Expr, x: &Expr) -> Result<Option<Expr>,
     let sum_over_roots = |n: &Expr| {
         matches!(
             n.node(),
-            Node::Compound(Compound::RootSum | Compound::Integral, _)
+            Node::Compound(
+                Compound::RootSum | Compound::Integral | Compound::NonElementaryIntegral,
+                _
+            )
         )
     };
     if bela_core::traverse::post_order(std::slice::from_ref(&primitive))

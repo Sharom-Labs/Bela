@@ -333,7 +333,9 @@ impl Context {
             }
             Node::Compound(Compound::Derivative, _) => push(ops, "DERIVATIVE", 1),
             Node::Compound(Compound::Sum, _) => push(ops, "SUM", 1),
-            Node::Compound(Compound::Integral, _) => push(ops, "INTEGRAL", 1),
+            Node::Compound(Compound::Integral | Compound::NonElementaryIntegral, _) => {
+                push(ops, "INTEGRAL", 1)
+            }
             _ => {}
         }
         if !matches!(a.node(), Node::Symbol(_)) {

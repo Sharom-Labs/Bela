@@ -4,7 +4,7 @@ import module_namespace
 import pytest
 import sympy
 import sympy_bela.sympy as sympy_bela
-from integral_answers import assert_same_or_as_good
+from integral_answers import assert_same_or_as_good, without_claims
 from reference_cache import source_digest
 
 
@@ -27,7 +27,7 @@ def test_meijer_nested_square_root(function, outer, assumption, sympy_reference)
         try:
             arg = (x**2) ** module.Rational(outer, 2)
             result = module.integrate(getattr(module, function)(arg), x)
-            return "ok", module.srepr(result)
+            return "ok", without_claims(module.srepr(result))
         except Exception as error:  # noqa: BLE001 - compare the error
             return "err", type(error).__name__
 
@@ -61,7 +61,8 @@ def test_meijer_keeps_unproved_nested_power_branches(source, sympy_reference):
         ns = public(module)
         ns.update(x=module.Symbol("x"), z=module.Symbol("z"))
         try:
-            return "ok", module.srepr(module.integrate(eval(source, ns), ns["x"]))
+            answer = module.integrate(eval(source, ns), ns["x"])
+            return "ok", without_claims(module.srepr(answer))
         except Exception as error:  # noqa: BLE001 - compare the error
             return "err", type(error).__name__
 

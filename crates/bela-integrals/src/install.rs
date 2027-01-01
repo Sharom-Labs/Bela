@@ -17,7 +17,7 @@ pub fn install() {
     static ONCE: std::sync::Once = std::sync::Once::new();
     ONCE.call_once(|| {
         crate::integration::register_doit(|c, e, hints| {
-            crate::risch::integrate::confirmed_in(c, c.integral_doit(e, hints)?)
+            crate::stated(c, c.integral_doit(e, hints)?, hints, false)
         });
         crate::integration::register_singular_points(crate::integral::singular_points::find);
         crate::ext::lifecycle::register(&Lifecycle);
@@ -121,5 +121,6 @@ struct Lifecycle;
 impl crate::ext::lifecycle::Subsystem for Lifecycle {
     fn clear_thread_memos(&self) {
         super::meijer::clear_memo();
+        super::risch::proof::clear_memo();
     }
 }

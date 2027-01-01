@@ -53,7 +53,7 @@ impl IntegralRequest {
             return Ok(Some(value));
         }
         let value = c.integral_doit(&integral, hints)?;
-        crate::risch::integrate::confirmed_in(c, value).map(Some)
+        crate::stated(c, value, hints, false).map(Some)
     }
 }
 

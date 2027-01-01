@@ -146,6 +146,9 @@ impl Context {
         orientation: i64,
         evaluate: bool,
     ) -> Result<Expr> {
+        // A changed integral has lost its claim; only
+        // `Context::non_elementary_integral` makes one.
+        let kind = kind.without_claim();
         // _common_new
         if let Node::Compound(Compound::Equality, a) = function.node() {
             let l = self.limits_new_impl(kind, &a[0], limits.clone(), orientation, evaluate)?;
@@ -158,7 +161,7 @@ impl Context {
         let mut function = function.clone();
         // denest any nested calls
         while let Node::Compound(k, a) = function.node() {
-            if *k != kind {
+            if k.without_claim() != kind {
                 break;
             }
             let mut l = a[1..].to_vec();
@@ -351,7 +354,9 @@ impl Context {
         }
         limits.reverse();
         let ls: Vec<Expr> = limits.into_iter().map(|l| self.tuple_(l)).collect();
-        self.limits_new_(*kind, &func, ls, 1)
+        let mut args = vec![func];
+        args.extend(ls);
+        self.limits_rebuild(*kind, a, args)
     }
 
     /// `Sum._eval_derivative` and `Product._eval_derivative`.

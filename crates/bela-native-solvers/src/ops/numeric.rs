@@ -4,10 +4,10 @@
 use crate::bind::Args;
 use crate::op::{BindPolicy, Lit, Op, Ty, kwonly, posonly};
 use crate::{Ctx, Result, Value};
-use std::collections::HashSet;
 use bela_ball_eval::{Ball, Failure, MAX_DIGITS, Numeric, numeric_or_enclosure, precision_cap};
 use bela_core::{Compound, Context, Error, Expr, Node};
 use bela_series::differential_operator::spectrum;
+use std::collections::HashSet;
 
 mod complex;
 mod value;
@@ -56,10 +56,15 @@ fn free_symbol(e: &Expr, bound: &mut Vec<Expr>, seen: &mut HashSet<Expr>) -> Opt
         Node::Symbol(_) => (!bound.contains(e)).then(|| e.clone()),
         // The polynomial's generator is bound by the algebraic root.
         Node::Compound(Compound::CRootOf, _) => None,
-        Node::Compound(Compound::Integral | Compound::Sum | Compound::Product, args)
-            if args.len() == 2
-                && let Node::Compound(Compound::Tuple, limits) = args[1].node()
-                && limits.len() == 3 =>
+        Node::Compound(
+            Compound::Integral
+            | Compound::NonElementaryIntegral
+            | Compound::Sum
+            | Compound::Product,
+            args,
+        ) if args.len() == 2
+            && let Node::Compound(Compound::Tuple, limits) = args[1].node()
+            && limits.len() == 3 =>
         {
             limits[1..]
                 .iter()

@@ -185,7 +185,13 @@ pub fn field(c: &Ctx<'_>, value: &Value, name: &str) -> Result<Value> {
     if let Value::Expr(expr) = value
         && matches!(
             expr.node(),
-            Node::Compound(Compound::Sum | Compound::Product | Compound::Integral, _)
+            Node::Compound(
+                Compound::Sum
+                    | Compound::Product
+                    | Compound::Integral
+                    | Compound::NonElementaryIntegral,
+                _
+            )
         )
     {
         return Ok(match name {

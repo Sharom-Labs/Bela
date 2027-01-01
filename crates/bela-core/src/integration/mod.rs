@@ -6,6 +6,7 @@
 //! `bela-integrals`, which registers `Integral.doit`
 //! (`docs/design/core-architecture.md`, section 17).
 
+mod claim;
 mod density;
 mod derivative;
 mod hints;
@@ -14,6 +15,7 @@ mod node;
 mod series;
 mod simplify;
 
+pub(crate) use claim::claim_holds;
 pub use density::{is_density, of_density, set_density};
 pub use hints::{Conds, IntegralHints};
 pub use hook::{
