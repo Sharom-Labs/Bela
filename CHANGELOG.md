@@ -235,6 +235,9 @@ that you already have is affected.
   expression, such as `Symbol("pi")` beside `pi`, used the argument for both:
   `lambdify([Symbol("pi"), x], pi*x + Symbol("pi"))(2, 0.5)` was 3.0, and is 3.5707...
   now. The arguments get other names in the generated source there. This is in 0.1.6.
+- `ccode` and `cxxcode` of `Mod(x, 3)` used `fmod` alone, which is negative for negative
+  `x`, where `Mod` is not. They add the divisor where the signs aren't known to agree.
+  This is in every version before, and in SymPy.
 - `rust_code` puts a negative number with a method call in brackets: `(-2)**x` is
   `(-2.0_f64).powf(x)`. It was `-2.0_f64.powf(x)`, which Rust reads as `-(2**x)`. This
   is in 0.1.6.

@@ -139,15 +139,16 @@ fn c89(p: &mut CodePrinter, name: &str, e: &Expr) -> R<String> {
             use crate::assume::{Fact, ask};
             let (num, den) = (&a[0], &a[1]);
             let int = |x: &Expr| ask(x, Fact::Integer) == Some(true);
+            let nonneg = |x: &Expr| ask(x, Fact::Nonnegative) == Some(true);
+            let nonpos = |x: &Expr| ask(x, Fact::Nonpositive) == Some(true);
+            let same_sign = (nonneg(num) && nonneg(den)) || (nonpos(num) && nonpos(den));
             if int(num) && int(den) {
                 let prec = precedence(e);
                 let (sn, sd) = (
                     p.parenthesize(num, prec)?,
                     p.parenthesize(den, super::base::mod_divisor_precedence(den))?,
                 );
-                let nonneg = |x: &Expr| ask(x, Fact::Nonnegative) == Some(true);
-                let nonpos = |x: &Expr| ask(x, Fact::Nonpositive) == Some(true);
-                if (nonneg(num) && nonneg(den)) || (nonpos(num) && nonpos(den)) {
+                if same_sign {
                     return Ok(format!("{sn} % {sd}"));
                 }
                 return Ok(format!("(({sn} % {sd}) + {sd}) % {sd}"));
@@ -155,7 +156,15 @@ fn c89(p: &mut CodePrinter, name: &str, e: &Expr) -> R<String> {
             if super::classes::resolve(p.class, "math_func").is_none() {
                 return Err(PrintError::NoMethod("math_func".into()));
             }
-            math_func(p, e, Some("fmod"), false)
+            let remainder = math_func(p, e, Some("fmod"), false)?;
+            let name = remainder.split('(').next().unwrap_or_default().to_string();
+            if same_sign || name.is_empty() {
+                return Ok(remainder);
+            }
+            // `fmod` has the sign of the dividend, and `Mod` that of the divisor.
+            let added = p.parenthesize(den, super::base::mod_divisor_precedence(den))?;
+            let divisor = p.parenthesize(den, 0)?;
+            Ok(format!("{name}({remainder} + {added}, {divisor})"))
         }
         "Rational" => {
             let (num, den) = match e.as_number() {

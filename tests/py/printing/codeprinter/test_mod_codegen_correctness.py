@@ -79,3 +79,15 @@ int main(void) {{
     )
     assert info["exit_status"] == 0, stderr
     assert list(map(float, stdout.split())) == [-4.0, -2.5]
+
+
+def test_the_remainder_in_c_has_the_sign_of_the_divisor():
+    a, b = s.symbols("a b")
+    u, v = s.symbols("u v", positive=True)
+    assert s.ccode(s.Mod(a, 3)) == "fmod(fmod(a, 3) + 3, 3)"
+    assert s.cxxcode(s.Mod(a, b)) == "std::fmod(std::fmod(a, b) + b, b)"
+    assert s.ccode(s.Mod(u, v)) == "fmod(u, v)"
+    for top, bottom in [(-7.5, 3), (7.5, -3), (-7.5, -3), (7.5, 3)]:
+        code = s.ccode(s.Mod(a, b))
+        value = eval(code, {"fmod": math.fmod, "a": top, "b": bottom})
+        assert value == top % bottom
