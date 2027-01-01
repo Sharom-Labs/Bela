@@ -7,8 +7,12 @@ import sys
 
 import sympy_bela._sympy_bela as _r
 import sympy_bela._sympy_bela.core.function as _f
-from sympy_bela._sympy_bela.integrals import _fourier_transform
 from sympy_bela.core.function import Function
+
+
+def _fourier_transform(f, x, k, a, b, name, simplify=True):
+    """Return the Fourier integral with kernel ``a*exp(b*I*x*k)`` and its condition."""
+    return _r._fourier_transform(f, x, k, a, b, name, simplify)
 
 
 class IntegralTransformError(NotImplementedError):

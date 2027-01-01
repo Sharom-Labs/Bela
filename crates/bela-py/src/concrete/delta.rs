@@ -29,7 +29,7 @@ fn _extract_delta(e: &Bound<'_, PyAny>, index: &Bound<'_, PyAny>) -> PyResult<(O
 #[pyo3(signature = (expr))]
 fn _simplify_delta(expr: &Bound<'_, PyAny>) -> PyResult<Out> {
     let e = crate::core::sympify::sympify_expr(expr)?;
-    bela_concrete::delta::simplify_delta(&ctx(), &e)
+    bela_concrete::delta::simplify_delta(ctx(), &e)
         .map(Out)
         .map_err(err)
 }
