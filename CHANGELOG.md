@@ -57,14 +57,6 @@ that you already have is affected.
   when the lower endpoint is supplied after integration.
 - **`solve`** excludes a hyperbolic-tangent inverse whose sign conflicts
   with the specified domain of the unknown.
-- **`solve`** returns its compatibility empty list for a single opaque
-  integral, rather than raising an unsupported-inversion error.
-- **`evalf`** ignores an unmatched undefined function class used as a
-  substitution key; an applied function remains a valid key.
-- **`sympy.concrete.delta._simplify_delta`** is available to callers of
-  the compatibility helper.
-- **`sympy.integrals.transforms._fourier_transform`** accepts the caller's
-  Fourier kernel normalization, including angular frequencies.
 
 ### Hangs and errors fixed
 
@@ -89,6 +81,14 @@ that you already have is affected.
   allowance on products of zero coefficients.
 - **`dsolve`** work limits now bound exact powers of rational numbers used
   while checking symbolic first-order solutions.
+- **`solve`** returns its compatibility empty list for a single opaque
+  integral, rather than raising an unsupported-inversion error.
+- **`evalf`** ignores an unmatched undefined function class used as a
+  substitution key; an applied function remains a valid key.
+- **`sympy.concrete.delta._simplify_delta`** is available to callers of
+  the compatibility helper.
+- **`sympy.integrals.transforms._fourier_transform`** accepts the caller's
+  Fourier kernel normalization, including angular frequencies.
 
 ## 0.1.8 (2027-01-01)
 

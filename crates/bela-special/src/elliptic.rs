@@ -22,9 +22,8 @@ fn t(e: &Expr, f: Fact) -> bool {
 /// `Context` methods of this module (an extension trait: inherent
 /// methods cannot be added to the kernel's type from this crate).
 pub trait EllipticContextInternal {
-    /// A real number `z` with `|z| > pi/2`, where `atan(c*tan(z))/c`
-    /// misses the `2*k*elliptic_pi(n, 0)` that the integral gains per
-    /// half turn (`tan` is periodic, the integral is not).
+    /// Whether `-pi/2 < z < pi/2` is known. Outside this real interval,
+    /// the tangent substitution can lose whole periods of the integral.
     fn in_principal_real_interval(&self, z: &Expr) -> bool;
     fn ell_k(&self, m: &Expr) -> Expr;
     fn ell_e1(&self, m: &Expr) -> Expr;

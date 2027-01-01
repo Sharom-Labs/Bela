@@ -141,9 +141,6 @@ fn power_branch_at_zero(c: &Context, e: &Expr, x: &Expr) -> Result<bool> {
 
 /// The integral of `f` between numeric multiples of `s`, a parameter or an
 /// expression of parameters such as `sqrt(a)`, through
-/// `x = s*t`: `sqrt(s**2 - x**2)` is `sqrt(s**2)*sqrt(1 - t**2)` for every `s`,
-/// as the second base is positive in between. The limits of the new integral
-/// are numbers, and `s` must leave its integrand.
 /// Substitute u = log(k*x) on the positive real ray. Evaluating the
 /// primitive at the endpoints alone would miss the even-order pole at u=0.
 fn even_log_power_tail(c: &Context, f: &Expr, limit: &Expr) -> Result<Option<Expr>> {
@@ -224,6 +221,9 @@ fn even_log_power_tail(c: &Context, f: &Expr, limit: &Expr) -> Result<Option<Exp
     Ok(None)
 }
 
+/// `x = s*t`: `sqrt(s**2 - x**2)` is `sqrt(s**2)*sqrt(1 - t**2)` for every `s`,
+/// as the second base is positive in between. The limits of the new integral
+/// are numbers, and `s` must leave its integrand.
 fn by_scale(
     c: &Context,
     f: &Expr,
