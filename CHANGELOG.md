@@ -44,6 +44,8 @@ that you already have is affected.
   axis, rather than automatically choosing the value on the cut.
 - **Power series with complex exponents** use the real part of the
   leading power to decide which correction terms belong in the expansion.
+- **`hermite_prob(n, 0)`** retains the normalization needed when the
+  degree is supplied after construction.
 
 ### Hangs and errors fixed
 

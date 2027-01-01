@@ -742,17 +742,18 @@ impl PolynomialsContextInternal for crate::Context {
                 return Ok(Some(self.o_mul(&self.o_sign(n), &h)));
             }
             if facts(x).zero() == Some(true) {
-                // 2**n * sqrt(S.Pi) / gamma((S.One - n)/2)
-                // sqrt(S.Pi) / gamma((S.One-n) / 2)
+                // H_n(0) = 2^n sqrt(pi)/Gamma((1-n)/2), and
+                // He_n(x) = 2^(-n/2) H_n(x/sqrt(2)).
                 let g = self.o_f(
                     Func::Gamma,
                     &[&self.div_(&self.sub_(&self.one(), n), &self.int(2))],
                 );
-                let t = if prob {
-                    self.o_sqrt_pi()
+                let exponent = if prob {
+                    self.div_(n, &self.int(2))
                 } else {
-                    self.o_mul(&self.o_pow(&self.int(2), n), &self.o_sqrt_pi())
+                    n.clone()
                 };
+                let t = self.o_mul(&self.o_pow(&self.int(2), &exponent), &self.o_sqrt_pi());
                 return Ok(Some(self.div_(&t, &g)));
             }
             if is_special(x, Special::Infinity) {
