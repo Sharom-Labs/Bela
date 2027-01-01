@@ -240,13 +240,21 @@ impl TransformsLaplaceTrigContextInternal for crate::Context {
                 self.special(Special::True),
             )));
         }
-        let (big_g, g_plane, g_cond) = self.laplace_transform_(&gp, &t, s, false)?;
+        // After a shift or a scaling `s` is an expression such as `s + 1`.
+        // The transform can hold it expanded, `s/2 + 1/2`, where it isn't
+        // found again: transform to a symbol, and put each frequency in.
+        let frequency = if bela_solvers::util::is_symbol(s) {
+            s.clone()
+        } else {
+            self.dummy(Some("s"), &[], None)?
+        };
+        let (big_g, g_plane, g_cond) = self.laplace_transform_(&gp, &t, &frequency, false)?;
         let mut results = vec![];
         let mut planes = vec![];
         for x1 in xm {
             results.push(self.mul_(vec![
                 x1.k.clone(),
-                self.subs(&big_g, s, &self.sub_(s, &x1.a))?,
+                self.subs(&big_g, &frequency, &self.sub_(s, &x1.a))?,
             ]));
             planes.push(self.add_(vec![
                 g_plane.clone(),

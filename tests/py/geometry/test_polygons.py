@@ -289,3 +289,19 @@ def test_current_spun_view(method, args):
         )
         results.append(str(getattr(polygon, method)(*args_lib)))
     assert results[0] == results[1]
+
+
+def test_second_moments_do_not_depend_on_the_order_of_the_corners():
+    corners = [(0, 0), (2, 0), (2, 1), (0, 1)]
+    # width*height**3/12 and height*width**3/12
+    expected = (sympy_bela.Rational(1, 6), sympy_bela.Rational(2, 3), 0)
+    for order in (corners, corners[::-1]):
+        p = Polygon(*order)
+        assert p.second_moment_of_area() == expected
+        assert p.polar_second_moment_of_area() == sympy_bela.Rational(5, 6)
+        # About the corner at the origin: width*height**3/3, and so on.
+        assert p.second_moment_of_area(Point(0, 0)) == (
+            sympy_bela.Rational(2, 3),
+            sympy_bela.Rational(8, 3),
+            1,
+        )

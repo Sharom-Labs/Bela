@@ -147,7 +147,7 @@ impl DistContext for crate::Context {
             _ => {}
         }
         // The formulas hold on the support.
-        if c.is_single_continuous()
+        if (c.is_single_continuous() || c.is_single_discrete())
             && facts(x).extended_real() == Some(true)
             && crate::assume::is_number(x)
             && self.set_contains(&self.dist_set(d)?, x)?.node() == &Node::Special(Special::False)
@@ -274,6 +274,8 @@ impl DistContext for crate::Context {
             )?;
             return self.lambda1(&z, &cdf);
         }
+        // A density in pieces is zero outside of the support by itself.
+        let mut density_is_guarded = false;
         let (cdf, left) = if c.is_single_discrete() {
             let x = self.stats_dummy("x", &[(Fact::Integer, true)]);
             let left = self.set_inf(&set)?;
@@ -285,12 +287,22 @@ impl DistContext for crate::Context {
             let x = self.real_dummy("x");
             let left = self.set_start(&set)?;
             let pdf = self.doit(&self.dist_pdf(d, &x)?)?;
+            density_is_guarded = matches!(pdf.node(), Node::Func(Func::Piecewise, _));
             let lim = self.tuple_(vec![x, left.clone(), z.clone()]);
             let cdf = crate::integration::of_density(|| self.stats_integrate(&pdf, &lim))?;
             (cdf, left)
         };
         let cond = self.relational(Compound::GreaterThan, &z, &left)?;
-        let pw = self.piecewise_new(vec![(cdf, cond), (self.zero(), self.boolean(true))], true)?;
+        let mut pieces = vec![(cdf, cond), (self.zero(), self.boolean(true))];
+        if !c.is_single_discrete() && !density_is_guarded {
+            // The antiderivative goes on growing above the support.
+            let right = self.set_sup(&set)?;
+            if right != self.special(Special::Infinity) {
+                let above = self.relational(Compound::StrictGreaterThan, &z, &right)?;
+                pieces.insert(0, (self.one(), above));
+            }
+        }
+        let pw = self.piecewise_new(pieces, true)?;
         self.lambda1(&z, &pw)
     }
     fn dist_characteristic_function(&self, d: &Expr, t: &Expr) -> Result<Expr> {
@@ -379,7 +391,7 @@ impl DistContext for crate::Context {
     fn dist_expectation(&self, d: &Expr, expr: &Expr, var: &Expr, evaluate: bool) -> Result<Expr> {
         let c = class(d)?;
         match c {
-            C::LogLogisticDistribution => {
+            C::LogLogisticDistribution if expr == var => {
                 let (a, b) = (&d.args()[0], &d.args()[1]);
                 let pi = self.special(Special::Pi);
                 let v = self.div(
@@ -389,13 +401,18 @@ impl DistContext for crate::Context {
                 return self.piecewise_new(
                     vec![
                         (
-                            self.special(Special::NaN),
+                            self.special(Special::Infinity),
                             self.relational(Compound::LessThan, b, &self.one())?,
                         ),
                         (v, self.boolean(true)),
                     ],
                     true,
                 );
+            }
+            C::LogLogisticDistribution if evaluate => {
+                if let Some(r) = self.log_logistic_polynomial_moment(d, expr, var)? {
+                    return Ok(r);
+                }
             }
             C::UniformDistribution => {
                 let r = self.dist_expectation_base(d, expr, var, true)?;
@@ -435,6 +452,16 @@ pub(crate) trait DistContextInternal {
     /// The closed form `which` of a distribution of the types, `None` when
     /// SymPy's method returns None (there is no closed form).
     fn dist_closed_form(&self, d: &Expr, which: Form, value: &Expr) -> Result<Option<Expr>>;
+    /// The expectation of a polynomial of a log-logistic variable, from
+    /// `E(X**k) = alpha**k*(k*pi/beta)/sin(k*pi/beta)` for `k < beta`. The
+    /// moments from `beta` on are infinite. `None` if `expr` isn't a
+    /// polynomial in `var`.
+    fn log_logistic_polynomial_moment(
+        &self,
+        d: &Expr,
+        expr: &Expr,
+        var: &Expr,
+    ) -> Result<Option<Expr>>;
     /// Call a density: a `Lambda`, or a distribution (its `pdf`).
     fn call_density(&self, f: &Expr, args: &[Expr]) -> Result<Expr>;
     /// `integrate(f, lim)`.
@@ -490,6 +517,14 @@ impl DistContextInternal for crate::Context {
         let Some(s) = class_of(d).and_then(spec) else {
             return Ok(None);
         };
+        // The transforms of the triangular distribution divide by c - a and
+        // b - c: with the peak at an end, they come from the density.
+        if s.class == C::TriangularDistribution
+            && matches!(which, Form::Cf | Form::Mgf)
+            && (d.args()[2] == d.args()[0] || d.args()[2] == d.args()[1])
+        {
+            return Ok(None);
+        }
         let (f, var) = match which {
             Form::Pdf => (&s.pdf, "x"),
             Form::Cdf => (&s.cdf, "x"),
@@ -501,6 +536,44 @@ impl DistContextInternal for crate::Context {
             Some(f) => self.spec_eval(s, d, f, var, value).map(Some),
             None => Ok(None),
         }
+    }
+    fn log_logistic_polynomial_moment(
+        &self,
+        d: &Expr,
+        expr: &Expr,
+        var: &Expr,
+    ) -> Result<Option<Expr>> {
+        let p = match self.poly_new(expr, std::slice::from_ref(var), None) {
+            Ok(p) => p,
+            Err(Error::Polynomial(_)) => return Ok(None),
+            Err(e) => return Err(e),
+        };
+        let (alpha, beta) = (&d.args()[0], &d.args()[1]);
+        let mut degree = 0;
+        let mut lead = self.zero();
+        let mut sum = self.zero();
+        for (m, c) in self.poly_terms(&p) {
+            let k = m.first().copied().unwrap_or(0) as i64;
+            if k == 0 {
+                sum = self.add([sum, c])?;
+                continue;
+            }
+            if k > degree {
+                degree = k;
+                lead = c.clone();
+            }
+            let angle = self.div(&self.mul([self.int(k), self.special(Special::Pi)])?, beta)?;
+            let sine = self.func(Func::Sin, std::slice::from_ref(&angle))?;
+            let moment = self.mul([c, self.pow(alpha, &self.int(k))?, self.div(&angle, &sine)?])?;
+            sum = self.add([sum, moment])?;
+        }
+        if degree == 0 {
+            return Ok(Some(sum));
+        }
+        let infinite = self.mul([lead, self.special(Special::Infinity)])?;
+        let condition = self.relational(Compound::LessThan, beta, &self.int(degree))?;
+        self.piecewise_new(vec![(infinite, condition), (sum, self.boolean(true))], true)
+            .map(Some)
     }
     fn call_density(&self, f: &Expr, args: &[Expr]) -> Result<Expr> {
         match f.node() {
@@ -600,13 +673,15 @@ impl DistContextInternal for crate::Context {
         let mgf = if discrete {
             self.dist_moment_generating_function(d, &t)?
         } else {
-            match self.dist_closed_form(d, Form::Mgf, &t)? {
-                Some(m) => m,
-                None => return full(expr),
+            match self.dist_closed_form(d, Form::Mgf, &t) {
+                Ok(Some(m)) => m,
+                // Moments can exist without a moment generating function.
+                Ok(None) | Err(Error::NotImplemented(_)) => return full(expr),
+                Err(e) => return Err(e),
             }
         };
         let deg = self.poly_degree(&p, 0).unwrap_or(0).max(0);
-        let ser = self.series(
+        let ser = match self.series(
             &mgf,
             Some(&t),
             &self.zero(),
@@ -614,7 +689,12 @@ impl DistContextInternal for crate::Context {
             "+",
             None,
             &self.one(),
-        )?;
+        ) {
+            Ok(ser) => ser,
+            // No expansion at 0: not all moments are finite.
+            Err(Error::Pole(_)) => return full(expr),
+            Err(e) => return Err(e),
+        };
         let ser = self.remove_o(&ser);
         let taylor = match self.poly_new(&ser, std::slice::from_ref(&t), None) {
             Ok(p) => p,

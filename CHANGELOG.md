@@ -189,6 +189,37 @@ that you already have is affected.
 - Infinite sums such as `Sum(n**-21, (n, 1, oo)).doit()` no longer take time that grows
   steeply with the exponent.
 - `stirling(n, k)` takes work for `k*(n - k)` numbers instead of `n**2/2`.
+- `P(Max(A, B) < Rational(1, 2))` was 0 for independent continuous variables, and so were
+  `P(Max(A, B) > Rational(1, 2))` and the densities of `Max(A, B)` and `Min(A, B)`. For two
+  uniform variables on [0, 1] they are 1/4, 3/4, `2*z`, and `2 - 2*z`. The density of
+  another expression with `Max` or `Min` of several variables raises
+  `NotImplementedError` instead of being 0.
+- Expectations of five distributions: `E(X**2)` of `LogLogistic` was the mean, and a mean
+  that is infinite was `nan`; `QuadraticU` had wrong moments and a wrong characteristic
+  function, such as the variance 0; the mean of `Gompertz` had the wrong sign;
+  `Kumaraswamy` had the support [0, oo) instead of [0, 1]; the mean of `Triangular` was
+  `nan` with the peak at an end.
+- `cdf` is 0 below the support and 1 above it for `Gompertz`, `LogLogistic`, `Maxwell`,
+  `Levy`, `LogCauchy`, `LogitNormal`, `GaussianInverse`, `BoundedPareto`, `PowerFunction`,
+  `WignerSemicircle`, and `VonMises`. It was the formula of the support, with values
+  such as 9 or complex ones.
+- `laplace_transform` of a damped oscillation times another function lost the frequency
+  in a part of the result, such as for `exp(-t)*cos(t)*erf(t)`.
+- The density of a discrete distribution is 0 for a number outside of its support:
+  `density(Geometric('G', Rational(1, 3)))(0)` was 1/2.
+- The second moments of area of a `Polygon` with its corners in clockwise order were
+  negative. They are the ones of the figure now, in any order of the corners.
+- `evolute` of an `Ellipse` taller than wide had a complex constant, so that no real point
+  was on it.
+
+### Other changes
+
+- Moments of `LogNormal`, `StudentT`, `FDistribution`, and `GammaInverse` are computed from
+  the density. `E` raised `NotImplementedError` since these distributions have no moment
+  generating function.
+- `entropy` of a finite variable with an outcome of probability 0 is a number, such as 0
+  for `Bernoulli('B', 1)`. It was `nan`.
+- `E(Zeta('Z', 2))` is infinite. It raised `PoleError`.
 
 ## 0.1.6 (2026-12-31)
 

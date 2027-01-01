@@ -503,6 +503,13 @@ pub(crate) trait PspaceContextInternal {
     /// The probability that all conditions of a group hold that shares random
     /// variables.
     fn joint_condition_probability(&self, ps: &Expr, group: Vec<Expr>) -> Result<Expr>;
+    /// The density at `z` of the largest (smallest) of independent
+    /// continuous variables, `None` if `expr` isn't of this kind.
+    fn extremum_density(&self, expr: &Expr, z: &Expr) -> Result<Option<Expr>>;
+    /// An inequality with `Max` or `Min` on one side as the conditions on
+    /// its arguments: `Max(a, b) < c` is `(a < c) & (b < c)`, and
+    /// `Max(a, b) > c` is `(a > c) | (b > c)`.
+    fn extremum_condition(&self, condition: &Expr) -> Result<Option<Expr>>;
     /// `IndependentProductPSpace.probability(condition)`.
     fn product_probability(&self, ps: &Expr, condition: &Expr) -> Result<Expr>;
     /// `IndependentProductPSpace.conditional_space(condition)`.
@@ -525,6 +532,16 @@ impl PspaceContextInternal for crate::Context {
             let z = self.real_dummy("z");
             if evaluate && let Some(law) = super::transformed::normal_combination(self, expr)? {
                 return self.lambda1(&z, &self.call_density(&law, std::slice::from_ref(&z))?);
+            }
+            if evaluate {
+                if let Some(density) = self.extremum_density(expr, &z)? {
+                    return self.lambda1(&z, &density);
+                }
+                if contains_extremum(expr) {
+                    // The equation `expr = z` isn't solved for a variable
+                    // inside of Max and Min, and its solutions would be lost.
+                    return Err(extremum_refusal());
+                }
             }
             let d = self.func(Func::DiracDelta, &[self.sub(expr, &z)?])?;
             (
@@ -561,7 +578,118 @@ impl PspaceContextInternal for crate::Context {
             )),
         }
     }
+    fn extremum_density(&self, expr: &Expr, z: &Expr) -> Result<Option<Expr>> {
+        let Node::Func(kind @ (Func::Max | Func::Min), items) = expr.node() else {
+            return Ok(None);
+        };
+        let mut spaces: Vec<&Expr> = vec![];
+        for item in items.iter() {
+            let variables = random_symbols(item);
+            let [variable] = &variables[..] else {
+                return Ok(None);
+            };
+            if variable != item {
+                return Ok(None);
+            }
+            let space = rv_pspace(item);
+            if class(space) != C::SingleContinuousPSpace || spaces.contains(&space) {
+                return Ok(None);
+            }
+            spaces.push(space);
+        }
+        // The derivative of the product of the distribution functions, or
+        // of the survival functions.
+        let mut densities = vec![];
+        let mut weights = vec![];
+        for space in spaces {
+            let law = &space.args()[1];
+            let mut density = self.dist_pdf(law, z)?;
+            if !matches!(density.node(), Node::Func(Func::Piecewise, _)) {
+                // The formula holds on the support only.
+                let set = self.dist_set(law)?;
+                let (left, right) = (self.set_inf(&set)?, self.set_sup(&set)?);
+                let mut within = vec![];
+                if left != self.special(Special::NegativeInfinity) {
+                    within.push(self.relational(Compound::GreaterThan, z, &left)?);
+                }
+                if right != self.special(Special::Infinity) {
+                    within.push(self.relational(Compound::LessThan, z, &right)?);
+                }
+                if !within.is_empty() {
+                    let within = self.and_or(true, within)?;
+                    density = self.piecewise_new(
+                        vec![(density, within), (self.zero(), self.boolean(true))],
+                        true,
+                    )?;
+                }
+            }
+            densities.push(density);
+            let below = self.dist_cdf(law, z)?;
+            weights.push(if *kind == Func::Max {
+                below
+            } else {
+                self.sub(&self.one(), &below)?
+            });
+        }
+        let mut terms = vec![];
+        for (i, density) in densities.iter().enumerate() {
+            let mut factors = vec![density.clone()];
+            factors.extend(
+                weights
+                    .iter()
+                    .enumerate()
+                    .filter(|(j, _)| *j != i)
+                    .map(|(_, w)| w.clone()),
+            );
+            terms.push(self.mul(factors)?);
+        }
+        self.add(terms).map(Some)
+    }
+    fn extremum_condition(&self, condition: &Expr) -> Result<Option<Expr>> {
+        let Node::Compound(
+            relation @ (Compound::LessThan
+            | Compound::StrictLessThan
+            | Compound::GreaterThan
+            | Compound::StrictGreaterThan),
+            sides,
+        ) = condition.node()
+        else {
+            return Ok(None);
+        };
+        let upper = matches!(relation, Compound::LessThan | Compound::StrictLessThan);
+        for (side, left) in [(&sides[0], true), (&sides[1], false)] {
+            let Node::Func(kind @ (Func::Max | Func::Min), items) = side.node() else {
+                continue;
+            };
+            if random_symbols(side).is_empty() {
+                continue;
+            }
+            let conditions = items
+                .iter()
+                .map(|item| {
+                    if left {
+                        self.relational(*relation, item, &sides[1])
+                    } else {
+                        self.relational(*relation, &sides[0], item)
+                    }
+                })
+                .collect::<Result<Vec<_>>>()?;
+            // All of them have to hold for the largest below a bound and
+            // for the smallest above one.
+            let all = (*kind == Func::Max) == (upper == left);
+            return self.and_or(all, conditions).map(Some);
+        }
+        Ok(None)
+    }
     fn product_probability(&self, ps: &Expr, condition: &Expr) -> Result<Expr> {
+        if let Some(condition) = self.extremum_condition(condition)? {
+            // A constant argument can decide the condition.
+            return match condition.node() {
+                Node::Special(Special::True) => Ok(self.one()),
+                Node::Special(Special::False) => Ok(self.zero()),
+                _ => self.product_probability(ps, &condition),
+            };
+        }
         let mut cond_inv = false;
         let condition = match condition.node() {
             Node::Compound(Compound::Unequality, a) => {
@@ -674,6 +802,18 @@ impl PspaceContextInternal for crate::Context {
         let sig = self.tuple_(self.domain_symbols(&domain)?);
         let density = self.lambda_new(&sig, &pdf)?;
         self.stats_new(space, vec![domain, density])
+    }
+}
+
+pub(crate) fn extremum_refusal() -> Error {
+    not_implemented("the density of an expression with Max or Min of random variables")
+}
+
+/// Whether random variables occur inside of a `Max` or `Min`.
+pub(crate) fn contains_extremum(expr: &Expr) -> bool {
+    match expr.node() {
+        Node::Func(Func::Max | Func::Min, _) => !random_symbols(expr).is_empty(),
+        _ => expr.args().iter().any(contains_extremum),
     }
 }
 

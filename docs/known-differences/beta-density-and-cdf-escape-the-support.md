@@ -44,3 +44,22 @@ upstream `given` example prints this branch alone. Bela prints the reality
 condition explicitly when the observation symbol has no assumptions.
 The zero branch is a zero extension outside the observations of the real
 law, not a conditional probability law there.
+
+
+## Distribution functions are 0 below the support and 1 above it
+
+SymPy gives the formula of the support alone for `Gompertz`, `LogLogistic`,
+`Maxwell`, `Levy`, `LogCauchy`, `LogitNormal`, and `GaussianInverse`: at -1,
+`cdf(LogLogistic('X', 1, 2))` is 1/2 and `cdf(Levy('X', 0, 1))` is complex.
+For bounded laws without a guard in the density, such as
+`PowerFunction('X', 2, 0, 1)`, it goes on above the upper end, with the value
+9 at 3. Bela returns a `Piecewise` that is 0 below the support and 1 above it;
+for an argument declared positive, the lower branch disappears.
+
+
+## The transforms of the quadratic U distribution
+
+For `QuadraticU('Y', 1, 2)` the moment generating function at 1 is
+`12*Integral((x - 3/2)**2*exp(x), (x, 1, 2)) = 15*exp(2) - 39*E`, about 4.82.
+SymPy's formula gives `-15*exp(2) + 27*E`, a negative number, although the
+integrand is positive. Bela integrates the density.
