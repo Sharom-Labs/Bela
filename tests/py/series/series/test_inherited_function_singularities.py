@@ -87,3 +87,16 @@ def test_inherited_function_singularities(
         ns["x"] = sympy_bela.Symbol("x")
         expected = ("ok", sympy_bela.srepr(eval(corrections[key], ns).expand()))
     assert run(sympy_bela) == expected, (function, argument, operation)
+
+
+@pytest.mark.parametrize("endpoint", [1, 2])
+def test_lower_incomplete_gamma_pole_cancels_in_product(endpoint):
+    s = sympy_bela
+    x = s.Symbol("x", positive=True)
+    value = (x * s.lowergamma(x, endpoint)).series(x, 0, 2)
+    assert value.getO() == s.O(x**2, x)
+    polynomial = value.removeO().expand()
+    assert polynomial.subs(x, 0) == 1
+    assert (
+        polynomial.coeff(x) + s.EulerGamma - s.Ei(-endpoint)
+    ).simplify() == 0

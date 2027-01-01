@@ -36,6 +36,17 @@ impl AsymptoticLeadingFunctionsContextInternal for crate::Context {
                 let h = self.hyperexpand(e)?;
                 self.asymptotic_lterm(&h, x, logx, cdir)
             }
+            Lowergamma
+                if has(arg, x)
+                    && !has(&args[1], x)
+                    && positive(&args[1]) == Some(true)
+                    && finite(&args[1]) == Some(true)
+                    && self.subs1(arg, x, &self.zero())?.is_zero() =>
+            {
+                // At zero order the residue is 1, regardless of the
+                // positive endpoint. This also budgets product series.
+                self.asymptotic_lterm(&self.div_r(&self.one(), arg)?, x, logx, cdir)
+            }
             Exp => {
                 let arg = self.asymptotic_lterm(&self.cancel_(arg)?, x, logx, &self.zero())?;
                 let mut arg0 = self.subs1(&arg, x, &self.zero())?;

@@ -376,6 +376,23 @@ impl AsymptoticNseriesFunctionsContextInternal for crate::Context {
                 self.series_arg_limit(t, x, &self.zero(), "+")
             })
             .collect::<Result<Vec<_>>>()?;
+        if matches!(e.node(), Node::Func(Func::Lowergamma, _))
+            && let [order, endpoint] = args.as_slice()
+            && has(order, x)
+            && args0[0].is_zero()
+            && !has(endpoint, x)
+            && positive(endpoint) == Some(true)
+            && finite(endpoint) == Some(true)
+        {
+            // Gamma(a) = Gamma(1+a)/a, while the upper incomplete
+            // gamma at a fixed positive endpoint is entire in a. Expose
+            // the single pole to the Laurent-series multiplication code.
+            let shifted = self.add_r(vec![self.one(), order.clone()])?;
+            let regular = self.func(Func::Gamma, &[shifted])?;
+            let upper = self.func(Func::Uppergamma, &args)?;
+            let laurent = self.sub_r(&self.div_r(&regular, order)?, &upper)?;
+            return self.asymptotic_eval_nseries(&laurent, x, n, logx, cdir);
+        }
         if args0.iter().any(|t| finite(t) == Some(false)) {
             let a = args
                 .iter()

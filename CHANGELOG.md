@@ -58,6 +58,9 @@ that you already have is affected.
 - **`solve`** excludes a hyperbolic-tangent inverse whose sign conflicts
   with the specified domain of the unknown.
 
+- **`series`** exposes the simple pole of the lower incomplete gamma at zero
+  order, so multiplication by the order gives a regular expansion.
+
 ### Hangs and errors fixed
 
 - **`solve`** with inequalities no longer gets stuck simplifying powers whose
