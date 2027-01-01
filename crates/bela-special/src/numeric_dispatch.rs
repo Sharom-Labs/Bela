@@ -171,15 +171,7 @@ fn class_evalf(c: &Context, f: Func, args: &[Expr], prec: i64) -> Option<Option<
         })());
     }
     if f.is_orthopoly() {
-        return Some((|| {
-            if f == Func::Laguerre && c.function_mpmath_args(args, prec + 5).is_some() {
-                crate::build::defer_error(crate::Error::Type(
-                    "laguerre() missing 1 required positional argument: 'z'".into(),
-                ));
-                return None;
-            }
-            c.orthopoly_evalf(f, args, prec)
-        })());
+        return Some(c.orthopoly_evalf(f, args, prec));
     }
     None
 }

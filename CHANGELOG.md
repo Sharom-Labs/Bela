@@ -17,6 +17,8 @@ that you already have is affected.
   exponents may be infinite. Unsupported equations report `NotImplementedError`.
 - **`hyperexpand`** uses the exact values of integral Float parameters when
   finding formulas that require integer shifts.
+- **`laguerre`** uses the normalized confluent hypergeometric series for
+  numeric values, including when power expansion asks whether a factor is real.
 
 ## 0.1.8 (2027-01-01)
 

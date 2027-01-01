@@ -45,3 +45,19 @@ def test_laguerre_numeric_dispatch(degree, argument, operation):
         assert same_unless_numeric_failure(ours, theirs, evaluated="evalf" in operation)
     else:
         assert ours == theirs
+
+
+def test_expand_a_power_with_a_laguerre_factor():
+    s = sympy_bela
+    x, y = s.symbols("x y")
+    expanded = s.expand((s.laguerre(1.0, 0) * x) ** y)
+    # L_1(0) = 1, so this is just x**y on the principal branch.
+    assert expanded.subs({x: -4, y: s.S.Half}).evalf() == (2 * s.I).evalf()
+
+
+def test_laguerre_at_nonzero_float_arguments():
+    s = sympy_bela
+    z = s.Rational(1, 4)
+    # L_2(z) = 1 - 2*z + z**2/2, and L_{-1}(z) = exp(z).
+    assert s.laguerre(2.0, z).evalf() == (1 - 2*z + z**2/2).evalf()
+    assert abs(s.laguerre(-1.0, z).evalf(30) - s.exp(z).evalf(30)) < s.Float("1e-28")

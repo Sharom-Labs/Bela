@@ -351,6 +351,21 @@ impl NumericPayloadsSpecialNumericContextInternal for crate::Context {
     }
     fn orthopoly_evalf(&self, f: Func, args: &[Expr], prec: i64) -> Option<Expr> {
         use Func as F;
+        if let (F::Laguerre, [n, z]) = (f, args) {
+            if !args.iter().all(|a| facts(a).finite() == Some(true)) {
+                return None;
+            }
+            // The ordinary Laguerre function is the associated one at
+            // alpha=0, so its normalized series is exactly 1F1(-n; 1; z).
+            let a = self.sp_arg(&self.neg_(n), prec + 5)?;
+            let b = Num::R(Mpf::one());
+            let z = self.sp_arg(z, prec + 5)?;
+            return match sp::hyper(&[a], &[b], &z, prec) {
+                Err(sp::MEMORY_ERROR) => self.sp_value(Err(sp::MEMORY_ERROR), prec),
+                Err(_) => None,
+                value => self.sp_value(value, prec),
+            };
+        }
         if !matches!(
             f,
             F::Legendre
