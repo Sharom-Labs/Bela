@@ -40,6 +40,8 @@ that you already have is affected.
   before it.
 - `limit(log(sqrt((x - 3)**2)/3)/x, x, 0)` was 0, and is `-1/3`. Other logarithms of a
   root that comes to 1 had the same fault, also in 0.1.6, and in SymPy.
+- `Integral.principal_value` ignored jumps of the antiderivative if the integrand has a
+  pole too, such as in `1/x + 1/(2 + cos(x))` from -1 to `2*pi`. This is also in 0.1.6.
 
 ## 0.1.6 (2026-12-31)
 

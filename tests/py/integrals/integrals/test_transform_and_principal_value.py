@@ -48,6 +48,16 @@ def test_transform_keeps_the_value(integral, change):
         (s.Integral(1 / (2 + s.cos(x)), (x, 0, 2 * s.pi)), 2 * s.sqrt(3) * s.pi / 3),
         (s.Integral(1 / (5 - 4 * s.cos(x)), (x, 0, 2 * s.pi)), 2 * s.pi / 3),
         (s.Integral(x, (x, -s.oo, s.oo)), 0),
+        # A pole at 0 and a jump of the antiderivative at pi.
+        (
+            s.Integral(1 / x + 1 / (2 + s.cos(x)), (x, -1, 2 * s.pi)),
+            s.log(2 * s.pi)
+            + 2 * s.sqrt(3) * s.pi / 3
+            + 2 * s.sqrt(3) * s.atan(s.tan(s.Rational(1, 2)) / s.sqrt(3)) / 3,
+        ),
+        # A pole and a jump of the integrand.
+        (s.Integral(1 / x + s.sign(x - s.Rational(1, 2)), (x, -1, 1)), -1),
+        (s.Integral(1 / x + s.floor(x), (x, -1, 2)), s.log(2)),
     ],
 )
 def test_principal_value(integral, value):

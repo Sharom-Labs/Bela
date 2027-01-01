@@ -129,7 +129,7 @@ pub(super) fn again(
 }
 
 /// `Integral(f, (x, a, b))` by the methods of `hints`, unless it stays.
-fn integral(
+pub(super) fn integral(
     c: &Context,
     f: &Expr,
     x: &Expr,
