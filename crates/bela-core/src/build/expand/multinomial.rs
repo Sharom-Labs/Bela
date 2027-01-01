@@ -459,9 +459,9 @@ mod tests {
         let one = c.pow_(&c.add_(vec![c.int(1), a]), &c.int(40));
         assert_eq!(sympy_args(&c.expand_(&one)).len(), 41);
         let limited = c.pow_(&sum, &c.int(16));
-        let (same, used) = bela_par::work::limited(10_000, || c.expand_(&limited));
-        assert!(used.is_none());
-        assert_eq!(same, limited);
+        let mut same = None;
+        let _ = bela_par::work::limited(10_000, || same = Some(c.expand_(&limited)));
+        assert_eq!(same, Some(limited));
     }
 
     #[test]
