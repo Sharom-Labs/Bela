@@ -260,7 +260,11 @@ pub fn solve_constant_coefficients(
         } else {
             by_linear_forms(c, operator, &equation.symbols, right, x, y)?
         };
-        let particular = if let Some(e) = by_forms {
+        let holding = match by_forms {
+            Some(e) if holds(c, problem, &Candidate::Explicit(e.clone()))? => Some(e),
+            _ => None,
+        };
+        let particular = if let Some(e) = holding {
             e
         } else {
             let mut e = div(c, right, &constant);

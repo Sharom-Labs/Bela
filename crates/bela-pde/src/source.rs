@@ -109,14 +109,16 @@ fn repeated(c: &Context, h: &Expr, s: &Expr, order: usize) -> Result<Expr> {
     }
     let (front, h) = as_independent(c, h, std::slice::from_ref(s), Some(false));
     let mut out = vec![];
-    let factorial = |n: usize| (1..=n as i64).product::<i64>();
+    let inverse_factorial = |n: usize| mul(c, (1..=n as i64).map(|i| rat(c, 1, i)).collect());
     for k in 0..order {
         let rest = order - 1 - k;
         let sign = if k % 2 == 0 { 1 } else { -1 };
         out.push(mul(
             c,
             vec![
-                rat(c, sign, factorial(k) * factorial(rest)),
+                int(c, sign),
+                inverse_factorial(k),
+                inverse_factorial(rest),
                 powi(c, s, rest as i64),
                 integral(c, &m2(c, &powi(c, s, k as i64), &h), s)?,
             ],
@@ -148,4 +150,25 @@ fn subs_form(c: &Context, e: &Expr, s: &Expr, form: &Expr) -> Result<Expr> {
         .map(|(j, _, e)| (j.clone(), e.clone()))
         .collect();
     xreplace(&subs(c, &xreplace(e, &hide)?, s, form)?, &show)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_high_order_has_exact_factorials() {
+        bela_engine::install_all();
+        let c = Context::new();
+        let read = |text: &str| {
+            bela_parsing::sympy::parse_expr(&c, text)
+                .unwrap_or_else(|_| panic!("cannot read {text}"))
+        };
+        let (s, h) = (read("s"), read("h(s)"));
+        let whole = repeated(&c, &h, &s, 23).expect("an integral");
+        // Cauchy's formula: the integral of (s - r)**22*h(r)/22! over r. The
+        // part with r**0 has the factor 1/22!.
+        let part = read("s**22*Integral(h(s), s)/1124000727777607680000");
+        assert!(terms(&c, &whole).contains(&part), "{whole}");
+    }
 }
