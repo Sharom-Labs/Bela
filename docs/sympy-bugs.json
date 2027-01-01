@@ -9258,6 +9258,12 @@
    "finding": "Over 60 seconds, and 0.2 in the development version."
   },
   {
+   "id": "slow-discrete-logarithm",
+   "kind": "slow",
+   "input": "discrete_log(265390227570863, 184500076053622, 2)",
+   "finding": "Over 10 seconds, also in the development version. The answer is 17835221372061."
+  },
+  {
    "id": "slow-solution-of-a-trigonometric-equation",
    "kind": "slow",
    "input": "solve(sin(x + 2)*cos(x) - 3, x)",

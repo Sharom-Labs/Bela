@@ -1151,6 +1151,7 @@ of `PYTHONHASHSEED`; the development version differs too unless the row says oth
 | <a id="slow-isolation-of-complex-roots"></a>`Poly(x**30 - x - 1, x).all_roots()` | 7.6 seconds, and 0.3 in the development version. |
 | <a id="slow-zeta-at-a-large-even-integer"></a>`zeta(10**5)` | Over 60 seconds, for an exact value with a huge Bernoulli number. `zeta(10**6).evalf(5)` computes it too, though the number is 1.0000. |
 | <a id="slow-convolution-of-integer-lists"></a>`len(convolution([Integer(i) for i in range(1, 65)], [Integer(3*i + 1) for i in range(64)]))` | Over 60 seconds, and 0.2 in the development version. |
+| <a id="slow-discrete-logarithm"></a>`discrete_log(265390227570863, 184500076053622, 2)` | Over 10 seconds, also in the development version. The answer is 17835221372061. |
 | <a id="slow-solution-of-a-trigonometric-equation"></a>`solve(sin(x + 2)*cos(x) - 3, x)` | Over 60 seconds. |
 | <a id="slow-hermite-normal-form-without-a-modulus"></a>`hermite_normal_form(A) for a random integer matrix A with 48 rows and 48 columns` | 56 seconds, and 0.1 with the option `D=abs(det(A))`. Measured earlier, not again for this list. |
 | <a id="slow-gcd-of-sparse-polynomials"></a>`gcd and cancel of sparse polynomials in many variables` | Only the heuristic method is used, which can take very long or give up. Measured earlier, not again for this list. |
