@@ -61,6 +61,9 @@ that you already have is affected.
 - **`series`** exposes the simple pole of the lower incomplete gamma at zero
   order, so multiplication by the order gives a regular expansion.
 
+- **`linsolve`** refuses nonfinite coefficients instead of returning tuples
+  with an undefined coordinate.
+
 ### Hangs and errors fixed
 
 - **`solve`** with inequalities no longer gets stuck simplifying powers whose

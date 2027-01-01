@@ -33,19 +33,28 @@ fn nonlinear(m: String) -> Error {
     Error::InvalidArgument(m)
 }
 
-/// Whether `e` contains `oo`, `-oo`, `zoo` or `nan`.
-fn has_nonfinite_atom(e: &Expr) -> bool {
-    has_where(e, |n| {
-        matches!(
-            n.node(),
+/// Refuse coefficients outside the finite complex field before elimination.
+/// Infinity may still occur in a binder or in an argument to a function
+/// with a finite value, so do not reject it simply by a subtree search.
+pub fn require_finite_linear_data<'a>(values: impl IntoIterator<Item = &'a Expr>) -> Result<()> {
+    fn bad(e: &Expr) -> bool {
+        match e.node() {
             Node::Special(
                 crate::Special::Infinity
-                    | crate::Special::NegativeInfinity
-                    | crate::Special::ComplexInfinity
-                    | crate::Special::NaN
-            )
-        )
-    })
+                | crate::Special::NegativeInfinity
+                | crate::Special::ComplexInfinity
+                | crate::Special::NaN,
+            ) => true,
+            Node::Add(_) | Node::Mul(_) => e.args().iter().any(bad),
+            _ => false,
+        }
+    }
+    if values.into_iter().any(bad) {
+        return Err(Error::Type(
+            "linear systems require finite coefficients and constants".into(),
+        ));
+    }
+    Ok(())
 }
 
 /// Gauss-Jordan elimination to the reduced row echelon form, the pivots
@@ -226,8 +235,8 @@ impl LinsolveContext for crate::Context {
                 });
             }
         }
+        require_finite_linear_data(&elems)?;
         let (dom, coefs) = self.construct_domain_ext(&elems, true, None, true)?;
-        let nonfinite = matches!(dom, Dom::EX(_)) && elems.iter().any(has_nonfinite_atom);
         let elem = |e: &Expr| coefs[elem_indices[e]].clone();
         let mut indices = ExprMap::default();
         for (j, s) in syms.iter().enumerate() {
@@ -278,11 +287,6 @@ impl LinsolveContext for crate::Context {
                 })
                 .collect();
             pivots
-        } else if nonfinite {
-            // Nonfinite EX entries break field arithmetic (`zoo - zoo` is
-            // `nan`, a pivot times its inverse need not be one), so the
-            // result depends on SymPy's own elimination order.
-            sparse::sdm_irref(&mut rows, nsyms + 1, &dom)?
         } else if bela_polytools::poly::hidden_zeros::may_hide_zeros(&dom) {
             rref_checked(&mut rows, nsyms + 1, &dom, &|e| {
                 self.vanishes_for_certain(&dom_coef_to_expr(self, e, &dom))
@@ -297,13 +301,8 @@ impl LinsolveContext for crate::Context {
         let mut sol: Vec<Vec<Expr>> = vec![vec![]; nsyms];
         for (i, &j) in pivots.iter().enumerate() {
             if let Some(ain) = rows[i].get(&nsyms) {
-                // `sdm_particular_from_rref`: `Ain / Aij`, the pivot one
-                // unless nonfinite arithmetic broke the normalization.
-                if nonfinite {
-                    sol[j].push(to(&dom.exquo(ain, &rows[i][&j]).map_err(poly_err)?));
-                } else {
-                    sol[j].push(to(ain));
-                }
+                // The pivot is normalized to one.
+                sol[j].push(to(ain));
             }
         }
         for (npi, sym) in syms.iter().enumerate() {

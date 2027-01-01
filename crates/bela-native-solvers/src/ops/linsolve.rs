@@ -124,10 +124,7 @@ fn lin_solve(ctx: &Ctx<'_>, eqs: &[Expr], syms: &[Expr]) -> Result<Option<Vec<Ex
     }
 }
 
-/// The matrix form's `eqs, ring = sympy_eqs_to_ring(eqs, symbols)` and
-/// `solve_lin_sys(eqs, ring, _raw=False)` (not `_linsolve`, which the
-/// equation-list form uses: they differ where an infinity is a coefficient,
-/// `linsolve(Matrix([[zoo, 1, 2], [0, 1, 0]]), [x, y])` is `{(0, 0)}`).
+/// The matrix form uses `sympy_eqs_to_ring` and `solve_lin_sys`.
 fn ring_solve(ctx: &Ctx<'_>, eqs: Vec<Expr>, syms: &[Expr]) -> Result<Option<Vec<Expr>>> {
     use crate::ops::polys::linear_systems::{SOLVE_LIN_SYS, SYMPY_EQS_TO_RING};
     let list = |xs: &[Expr]| Value::List(xs.iter().cloned().map(Value::Expr).collect());
@@ -273,6 +270,7 @@ fn linsolve(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
     let Some((am, b_items)) = pair else {
         return Err(value_error("Invalid arguments"));
     };
+    bela_solvers::linsolve::require_finite_linear_data(am.data.iter().chain(&b_items))?;
     let mut symbols: Vec<Value> = if sym_gen {
         let taken = ctx
             .host
