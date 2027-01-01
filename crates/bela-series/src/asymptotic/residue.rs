@@ -27,6 +27,12 @@ impl AsymptoticResidueContext for crate::Context {
             None if x0.is_zero() => expr.clone(),
             None => self.subs_(expr, x, &self.add_(vec![x.clone(), x0.clone()]))?,
         };
+        if has_cut_through_zero(self, &near, x)? {
+            return Err(Error::NotImplemented(format!(
+                "the residue at a point of a branch cut: {}",
+                Excerpt(expr)
+            )));
+        }
         if self.asymptotic_is_meromorphic(&near, x, &self.zero())? == Some(true) {
             return by_series(self, &near, x);
         }
@@ -51,6 +57,33 @@ impl AsymptoticResidueContext for crate::Context {
         parts.push(by_series(self, &self.add_r(meromorphic)?, x)?);
         self.add_r(parts)
     }
+}
+
+/// Whether the branch cut of an inverse function in `e` goes through `x = 0`, as
+/// that of `atan(1/x)` does, from `-I` to `I`: there is no residue then.
+fn has_cut_through_zero(c: &Context, e: &Expr, x: &Expr) -> Result<bool> {
+    for n in post_order(std::slice::from_ref(e)) {
+        let Node::Func(f, a) = n.node() else {
+            continue;
+        };
+        let of_inverse = match f {
+            Func::Asin | Func::Acos | Func::Atan | Func::Asinh | Func::Acosh | Func::Atanh => false,
+            Func::Acot | Func::Asec | Func::Acsc | Func::Acoth | Func::Asech | Func::Acsch => true,
+            _ => continue,
+        };
+        if !has(&a[0], x) {
+            continue;
+        }
+        let at = c.subs1(&a[0], x, &c.zero())?;
+        if if of_inverse {
+            zero(&at) == Some(true)
+        } else {
+            infinite(&at) == Some(true)
+        } {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
 
 /// Whether a function in `e` has an essential singularity or a branch point at

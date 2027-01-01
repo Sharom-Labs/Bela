@@ -61,3 +61,18 @@ def test_a_residue_without_a_formula():
 
 def test_a_pole_of_high_order():
     assert s.residue(s.exp(x) / x**50, x, 0) == 1 / s.factorial(49)
+
+
+@pytest.mark.parametrize(
+    "f", [s.atan(1 / x), s.atan(1 / x) / x, s.acot(x) / x, s.acoth(x) / x]
+)
+def test_no_residue_on_a_branch_cut(f):
+    # The cut from -I to I, or from -1 to 1, goes through 0.
+    with pytest.raises(NotImplementedError):
+        s.residue(f, x, 0)
+
+
+def test_inverse_functions_away_from_their_cuts():
+    # acot(1/x) is atan(x) = x - x**3/3 + ... near 0.
+    assert s.residue(s.acot(1 / x) / x**2, x, 0) == 1
+    assert s.residue(s.atan(x) / x**4, x, 0) == -s.Rational(1, 3)
