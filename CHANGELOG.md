@@ -30,6 +30,9 @@ that you already have is affected.
 - **`subs`** of an exponential in a power of another base had the exponent upside down:
   `(4**r).subs(exp(r), t)` with a real `r`. So `solve(4**r - 2*exp(r), r)` found no
   solution. This is in every version before.
+- **`solve`** lost the roots of equations with roots of two kinds, such as
+  `-x**Rational(3, 2) + cbrt(3*x - 1)/2 + Rational(1, 2)`, for which it gave `[]`. This is
+  in every version before.
 
 ### Fixed
 
