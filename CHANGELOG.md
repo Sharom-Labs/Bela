@@ -4,6 +4,21 @@ What changed for users of bela, newest version first. Wrong answers come first
 in each version, with the versions that have them: check there whether a result
 that you already have is affected.
 
+## 0.1.8 (2027-01-01)
+
+### Changed
+
+- `integrate` gives a compact form with `lowergamma` for a long polynomial, times an
+  exponential, whose expanded antiderivative would be long and lose its digits:
+  the terms of the expanded form cancel each other, so that `evalf` of it
+  could be wrong in every digit at 15 digits.
+
+### Faster
+
+- `Expr.equals` decides numbers that have floats in them by their value. Before, it could
+  take a minute to look for an algebraic proof for a complex one, also within `subs` and
+  the constructor of `polylog`.
+
 ## 0.1.7 (2027-01-01)
 
 ### Wrong answers corrected

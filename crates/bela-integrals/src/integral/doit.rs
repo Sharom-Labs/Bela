@@ -854,6 +854,14 @@ impl IntegralDoitContext for crate::Context {
         {
             let decimals = crate::decimals::exact(self, &function, x);
             let exact = decimals.as_ref().map_or(&function, |d| &d.exact);
+            // The rules write such an answer out in all of its terms.
+            let kw = super::EvalKw::default_kw(h.conds);
+            if decimals.is_none()
+                && let Some(value) =
+                    crate::long_exponential_polynomial::integrate(self, &function, x, &kw)?
+            {
+                return Ok(value);
+            }
             if crate::rule_based::applies(exact, x) {
                 let others = |f: &Expr| {
                     if *f == function {

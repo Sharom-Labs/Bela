@@ -263,6 +263,11 @@ impl DispatchContextInternal for crate::Context {
                 Err(e) if crate::recursion::is_recursion_error(&e) => return Err(e),
                 _ => (),
             }
+            if kw.risch != Some(true)
+                && let Some(r) = super::long_exponential_polynomial::integrate(self, f, x, kw)?
+            {
+                return Ok(Some(r));
+            }
         }
         if kw.risch != Some(false) {
             match self.risch_or_failed(f, x, kw.conds)? {
