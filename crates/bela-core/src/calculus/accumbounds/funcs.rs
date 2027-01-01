@@ -16,6 +16,15 @@ impl Context {
         if !is_accum(&args[0]) {
             return self.accum_at_infinity(f, &args[0]);
         }
+        // Where the waves are cut is not known for a symbolic bound.
+        let (lo, hi) = bounds(&args[0]);
+        if matches!(
+            f,
+            Func::Sin | Func::Cos | Func::Tan | Func::Cot | Func::Sec | Func::Csc
+        ) && ![lo, hi].into_iter().all(crate::assume::is_number)
+        {
+            return None;
+        }
         let r = match f {
             Func::Exp => self.accum_exp(&args[0]),
             Func::Log => self.accum_log(&args[0]),

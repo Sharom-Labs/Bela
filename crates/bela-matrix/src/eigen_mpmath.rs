@@ -122,7 +122,10 @@ impl EigenMpmathContextInternal for crate::Context {
         // `eps = 2**-prec`, a Python float compared exactly.
         let eps = Mpf::new(0, 1.into(), -prec, 1);
         let mut v1: Option<Mpf> = None;
-        while prec < MAXPREC {
+        // Long and large entries need more bits: `eps` is an absolute error.
+        let first = prec;
+        let mut limit = MAXPREC;
+        while prec < limit {
             let n = prec_to_dps(prec);
             let entries = m
                 .data
@@ -157,6 +160,15 @@ impl EigenMpmathContextInternal for crate::Context {
                     return Ok((e, er));
                 }
             }
+            let size = if v2.is_zero() {
+                0
+            } else {
+                (v2.exp.clone() + v2.bc)
+                    .to_i64()
+                    .unwrap_or(0)
+                    .clamp(0, 10_000)
+            };
+            limit = limit.max(4 * (first + size) + 1);
             v1 = Some(v2);
             prec *= 2;
         }

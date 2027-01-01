@@ -1173,19 +1173,9 @@ impl SolveSingleContextInternal for crate::Context {
                 .iter()
                 .map(|p| (p.args()[0].clone(), p.args()[1].clone()))
                 .collect(),
-            // `for expr, cnd in f.args` over what simplification left: no
-            // arguments give no solutions; an expression argument can't be
-            // unpacked.
-            _ => match crate::order::sympy_args(&f).first() {
-                None => return Ok(vec![]),
-                Some(a) if !matches!(a.node(), Node::Compound(Compound::Tuple, _)) => {
-                    return Err(Error::Type(format!(
-                        "cannot unpack non-iterable {} object",
-                        crate::order::class_name(a)
-                    )));
-                }
-                Some(_) => return self.solve_one(&f, std::slice::from_ref(symbol), flags),
-            },
+            // Simplification left no pieces.
+            _ if crate::order::sympy_args(&f).is_empty() && f != *symbol => return Ok(vec![]),
+            _ => return self.solve_one(&f, std::slice::from_ref(symbol), flags),
         };
         for (expr, cnd) in pairs {
             let cond = self.and_or(true, vec![neg.clone(), cnd])?;

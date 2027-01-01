@@ -3,7 +3,7 @@
 
 mod common;
 
-use bela_mp::mpf::{MpError, MpResult, Mpf, Rnd, mpf_sub, to_float};
+use bela_mp::mpf::{MpError, MpResult, Mpf, Rnd, from_float, mpf_sub, to_float};
 use bela_mp::special::{self as sp, Num};
 
 fn mpf(s: &str) -> Mpf {
@@ -291,4 +291,37 @@ fn lerchphi_of_order_one_is_cheap() {
     };
     let (one, two) = (work(num("0,1,0,1")), work(num("0,1,1,1")));
     assert!(20 * one < two, "{one} {two}");
+}
+
+/// Against the coefficients of `zeta(s, a)` at `s = 1`, from a contour
+/// integral of its sum with the correction of Euler and Maclaurin.
+#[test]
+fn stieltjes_constants_off_the_positive_axis() {
+    let float = |v: f64| from_float(v, 53, Rnd::Nearest);
+    for (n, (x, y), (re, im)) in [
+        // `-digamma(3 + I)`
+        (0, (3.0, 1.0), (-0.9946503206224769, -0.3766740474685812)),
+        (0, (1.0, 1.0), (-0.09465032062247698, -1.0766740474685812)),
+        (1, (1.0, 1.0), (0.5610186810578667, -0.13447351896987802)),
+        (1, (2.0, 3.0), (-0.12224599036884688, -1.3368267463112524)),
+        (1, (-0.5, 0.0), (0.0328346803149491, -6.283185307179586)),
+        (2, (1.0, -1.0), (0.17030420146858743, -0.37317719575746951)),
+        (2, (-3.0, 0.5), (8.544520778776375, 3.6804932465412305)),
+    ] {
+        let a = if y == 0.0 {
+            Num::R(float(x))
+        } else {
+            Num::C((float(x), float(y)))
+        };
+        let Num::C((u, v)) = sp::stieltjes(&Num::R(float(f64::from(n))), &a, 53).unwrap() else {
+            panic!("stieltjes({n}, {x} + {y}*I) is real")
+        };
+        for (got, want) in [(u, re), (v, im)] {
+            let got = to_float(&got, Rnd::Nearest);
+            assert!(
+                (got - want).abs() < 1e-13 * (1.0 + want.abs()),
+                "{n} {x} {y}: {got} {want}"
+            );
+        }
+    }
 }

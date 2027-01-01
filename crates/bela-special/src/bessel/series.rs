@@ -17,10 +17,10 @@ fn t(e: &Expr, f: Fact) -> bool {
     ask(e, f) == Some(true)
 }
 
-/// Rational(p, 2), including exact conversion of a finite Float.
-fn rational_half(c: &Context, p: &Expr) -> Result<Expr> {
+/// `p/2`, with a finite Float made exact.
+fn exact_half(c: &Context, p: &Expr) -> Result<Expr> {
     let Some(number) = p.as_number() else {
-        return Err(Error::Type(format!("invalid input: {p}")));
+        return Ok(c.div_(p, &c.int(2)));
     };
     let q = number
         .exact_value()
@@ -107,6 +107,13 @@ pub(crate) fn bessel_aseries(
         return Ok(None);
     }
     let (nu, z) = (&args[0], &args[1]);
+    if c.free_symbols(nu).contains(x) {
+        // The expansion is for a fixed order.
+        return Err(Error::Unsupported(format!(
+            "Cannot expand {} in an order that depends on the variable.",
+            f.name()
+        )));
+    }
     if f == F::Besseli && is_neg_oo(point) {
         // The expansion below holds for `re(z) > 0`.
         let (sign, minus_z) = bessel_i_reflected(c, nu, z);
@@ -123,11 +130,10 @@ pub(crate) fn bessel_aseries(
     let mut s = vec![];
     for k in 0..n {
         // (1/2 - nu)_k*(1/2 + nu)_k. SymPy has nu - 1/2 for the first, which
-        // changes the sign of every term after the leading one.
-        // Rational(1 +/- 2*nu, 2), not symbolic division, both converts
-        // Floats exactly and rejects symbolic orders.
-        let a1 = rational_half(c, &c.sub_(&c.one(), &c.m2(&two, nu)))?;
-        let a2 = rational_half(c, &c.a2(&c.m2(&two, nu), &c.one()))?;
+        // changes the sign of every term after the leading one. It also
+        // refuses a symbolic order, for which the expansion is the same.
+        let a1 = exact_half(c, &c.sub_(&c.one(), &c.m2(&two, nu)))?;
+        let a2 = exact_half(c, &c.a2(&c.m2(&two, nu), &c.one()))?;
         let num = c.m2(
             &c.sf2(F::RisingFactorial, &a1, &c.int(k)),
             &c.sf2(F::RisingFactorial, &a2, &c.int(k)),

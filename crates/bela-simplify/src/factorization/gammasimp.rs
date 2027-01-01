@@ -825,12 +825,8 @@ impl GammasimpContextInternal for crate::Context {
                 let rational = match one.as_number() {
                     Some(Number::Integer(_)) => continue,
                     Some(Number::Rational(r)) => r,
-                    _ => {
-                        return Err(Error::Attribute(format!(
-                            "'{}' object has no attribute 'p'",
-                            crate::order::class_name(one),
-                        )));
-                    }
+                    // Not the exact 1/n of the multiplication theorem.
+                    _ => continue,
                 };
                 if !rational.numer().is_one() || rational.denom().is_one() {
                     continue;

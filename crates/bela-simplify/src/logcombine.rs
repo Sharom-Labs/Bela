@@ -145,19 +145,14 @@ impl LogcombineContextInternal for crate::Context {
                 continue;
             }
             let nk = self.neg_(&k);
-            if combined.iter().any(|(kk, _)| *kk == nk) {
+            // `zoo` is its own negative.
+            if nk != k && combined.iter().any(|(kk, _)| *kk == nk) {
                 let (mut num, mut den) = (k.clone(), nk);
                 if self.count_ops(&num) > self.count_ops(&den) {
                     std::mem::swap(&mut num, &mut den);
                 }
                 let ln = take(&mut combined, &num).unwrap();
-                // A coefficient can be its own negative (notably zoo).
-                // The first pop then removes the denominator key too. Match
-                // SymPy's second dict.pop raising KeyError, not a Rust panic.
-                let Some(ld) = take(&mut combined, &den) else {
-                    crate::build::defer_error(crate::Error::KeyExpr(den));
-                    return rv.clone();
-                };
+                let ld = take(&mut combined, &den).unwrap();
                 let q = self.div_(&ln.args()[0], &ld.args()[0]);
                 other.push(self.mul_(vec![num, self.log_raw(&q)]));
             } else {

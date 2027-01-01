@@ -6,7 +6,7 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 
-use crate::error::{Error, Result};
+use crate::error::Result;
 use crate::expr::{Expr, Func, Special};
 use crate::number::Number;
 
@@ -131,19 +131,10 @@ impl HyperexpandExpandCasesContext for crate::Context {
         let k = self.sub_(&k, &self.one());
         let nap: Vec<Expr> = nap.iter().map(|v| self.sub_(v, &k)).collect();
         let nbq: Vec<Expr> = nbq.iter().map(|v| self.sub_(v, &k)).collect();
-        // `range(r - 1)` and `range(k)` need Python integers (a Float or
-        // symbolic bound raises TypeError).
-        for bound in [self.sub_(&r, &self.one()), k.clone()] {
-            if !matches!(bound.as_number(), Some(Number::Integer(_))) {
-                return Err(Error::Type(format!(
-                    "'{}' object cannot be interpreted as an integer",
-                    crate::order::class_name(&bound)
-                )));
-            }
-        }
+        // The number of terms, which a Float doesn't give.
         let (Some(Number::Integer(rv)), Some(Number::Integer(kv))) = (r.as_number(), k.as_number())
         else {
-            return Err(unsupported("try_shifted_sum"));
+            return Ok(None);
         };
         let (rv, kv) = (rv.to_i64().unwrap_or(0), kv.to_i64().unwrap_or(0));
         let mut ops = Vec::new();

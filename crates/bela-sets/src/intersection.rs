@@ -346,7 +346,9 @@ impl IntersectionContextInternal for crate::Context {
             self.intersection_sets(&s, b)
         };
         match attempt() {
-            Err(Error::InvalidArgument(_)) => Ok(None),
+            // The ends of the interval are not known to be before or after
+            // those of the integers.
+            Err(Error::InvalidArgument(_) | Error::Type(_) | Error::RelationalTruth(_)) => Ok(None),
             r => r,
         }
     }

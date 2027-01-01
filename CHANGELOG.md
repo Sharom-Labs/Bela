@@ -30,6 +30,15 @@ that you already have is affected.
 - `Beam.max_bmoment` and `max_shear_force` gave a wrong largest value where the equation for
   it can't be solved, such as 0 on the whole of a beam with a load of a high order that has
   a symbol in it. They raise `NotImplementedError` now. This is in 0.1.7.
+- `integrate(log(1 + 2*exp(I*x)), (x, 0, 2*pi))` was off by `2*I*pi**2`: an integration by
+  parts that leaves an integral did not count the jumps of the part that it evaluates.
+  This is in 0.1.5, 0.1.6, and 0.1.7.
+- The numerical value of `stieltjes(n, a)` was wrong for every `a` that isn't a positive
+  number, such as `stieltjes(1, 1 + I)`. This is in every version before. An order above
+  50 stays unevaluated there.
+- `limit(polylog(3, sin(x)/x - Rational(1, 2)), x, oo)` gave `polylog(3, nan)`. A limit
+  with `nan` in an argument of a function stays unevaluated now. This is in every version
+  before, and in SymPy.
 
 ### New
 
@@ -70,6 +79,19 @@ that you already have is affected.
 - `integrate` gives up much sooner on many integrals without an answer, such as products of
   symbolic powers of `x` and of trigonometric or hyperbolic functions: often in under a
   second, where it took 4 to 18 seconds.
+
+### Fixed
+
+- Limits of Bessel functions with a symbolic order have a value:
+  `limit(besseli(p, x)*exp(-x)*sqrt(x), x, oo)` raised `TypeError`.
+- These raised an error of the implementation, as in SymPy, and have a result now:
+  `evalf` of `exp_polar(I*p)` and of a finite sum with a symbol; `sin`, `cos`, and `tan`
+  of an `AccumBounds` with a symbol; the intersection of `Integers` or `Naturals` and an
+  interval with a symbolic end; `eigenvals` of a matrix with a long float; `charpoly` with
+  floats and `I`; `sqrt(-oo*Abs(x))`; `gammasimp` and `hyperexpand` with a float parameter;
+  `expand` of a power of `laguerre(1.0, 0)`; `logcombine(log(p)*zoo)`; `nfloat` of a
+  `Piecewise` with `And` or `Or`; and `solve` of a `Piecewise` that simplifies to one
+  expression.
 
 ## 0.1.7 (2027-01-01)
 
