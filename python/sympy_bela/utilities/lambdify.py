@@ -188,9 +188,10 @@ def lambdify(
     # An argument can have the name of a constant or function of the modules,
     # such as Symbol("pi") beside pi. Where the body uses both, the arguments
     # get names of their own.
+    function = _function_code(code)
     suspects = [
         name
-        for name in _function_code(code).co_varnames
+        for name in (*function.co_varnames, *function.co_cellvars)
         if hasattr(builtins, name)
         or (hidden[name] is not None if name in hidden else name in namespace)
     ]
