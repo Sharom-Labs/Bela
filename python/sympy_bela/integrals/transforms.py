@@ -7,6 +7,7 @@ import sys
 
 import sympy_bela._sympy_bela as _r
 import sympy_bela._sympy_bela.core.function as _f
+from sympy_bela._sympy_bela.integrals import _fourier_transform
 from sympy_bela.core.function import Function
 
 

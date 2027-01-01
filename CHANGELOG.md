@@ -63,6 +63,8 @@ that you already have is affected.
   substitution key; an applied function remains a valid key.
 - **`sympy.concrete.delta._simplify_delta`** is available to callers of
   the compatibility helper.
+- **`sympy.integrals.transforms._fourier_transform`** accepts the caller's
+  Fourier kernel normalization, including angular frequencies.
 
 ### Hangs and errors fixed
 

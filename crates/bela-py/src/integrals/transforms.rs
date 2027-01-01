@@ -96,6 +96,39 @@ fn _transform_contour(class: &str) -> PyResult<Out> {
     )))
 }
 
+/// The variable, frequency, and both normalization constants of the Fourier kernel.
+#[pyfunction]
+#[pyo3(signature = (f, x, k, a, b, name, simplify = true))]
+fn _fourier_transform(
+    f: &Bound<'_, PyAny>,
+    x: &Bound<'_, PyAny>,
+    k: &Bound<'_, PyAny>,
+    a: &Bound<'_, PyAny>,
+    b: &Bound<'_, PyAny>,
+    name: &str,
+    simplify: bool,
+) -> PyResult<(Out, Out)> {
+    use crate::core::sympify::sympify_expr;
+    let (f, x, k, a, b) = (
+        sympify_expr(f)?,
+        sympify_expr(x)?,
+        sympify_expr(k)?,
+        sympify_expr(a)?,
+        sympify_expr(b)?,
+    );
+    let (value, condition) = bela_integrals::transforms::fourier::fourier_kernel(
+        ctx(),
+        &f,
+        &x,
+        &k,
+        [a, b],
+        name,
+        simplify,
+    )
+    .map_err(err)?;
+    Ok((Out(value), Out(condition)))
+}
+
 pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(_transform_free_symbols, m)?)?;
     m.add_function(wrap_pyfunction!(_transform_none_sentinel, m)?)?;
@@ -104,5 +137,6 @@ pub(crate) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(_laplace_deep_collect, m)?)?;
     m.add_function(wrap_pyfunction!(_laplace_simplifyconds, m)?)?;
     m.add_function(wrap_pyfunction!(_fast_inverse_laplace, m)?)?;
+    m.add_function(wrap_pyfunction!(_fourier_transform, m)?)?;
     Ok(())
 }

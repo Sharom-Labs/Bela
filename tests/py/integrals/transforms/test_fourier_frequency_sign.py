@@ -67,3 +67,12 @@ def test_half_line_transform_against_quadrature(at):
 def test_lorentzian_is_even():
     got = s.fourier_transform(1 / (x**2 + 1), x, k)
     assert got == s.pi * s.exp(-2 * s.pi * abs(k))
+
+
+@pytest.mark.parametrize("amplitude,exponent", [(1, -1), (3, 2)])
+def test_angular_fourier_helper_accepts_both_normalizations(amplitude, exponent):
+    from sympy_bela.sympy.integrals.transforms import _fourier_transform
+
+    value, condition = _fourier_transform(s.DiracDelta(x - 2), x, k, amplitude, exponent, "Fourier")
+    assert condition is s.S.true
+    assert value == amplitude * s.exp(2 * exponent * s.I * k)

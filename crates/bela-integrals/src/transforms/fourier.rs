@@ -11,6 +11,26 @@ use super::{TErr, TResult, has_integral, transform_name};
 use crate::assume::{Fact, facts};
 use crate::expr::{Compound, Expr, Func, Node, Special};
 
+/// `_fourier_transform(f, x, k, a, b, name, simplify)` in the compatibility API.
+pub fn fourier_kernel(
+    c: &crate::Context,
+    f: &Expr,
+    x: &Expr,
+    k: &Expr,
+    factors: [Expr; 2],
+    name: &str,
+    simplify: bool,
+) -> crate::Result<(Expr, Expr)> {
+    c.integrate_fourier_kernel(f, x, k, factors, "Fourier", simplify)
+        .map_err(|e| match e {
+            TErr::Transform(_, message) => crate::Error::NotImplemented(format!(
+                "{}{name} Transform could not be computed: {message}.",
+                super::TRANSFORM_ERROR
+            )),
+            other => other.into(),
+        })
+}
+
 /// `Context` methods of this module (an extension trait: inherent
 /// methods cannot be added to the kernel's type from this crate).
 pub trait TransformsFourierContext {
@@ -125,6 +145,15 @@ pub(crate) trait TransformsFourierContextInternal {
         k: &Expr,
         simplify: bool,
     ) -> TResult<(Expr, Expr)>;
+    fn integrate_fourier_kernel(
+        &self,
+        f: &Expr,
+        x: &Expr,
+        k: &Expr,
+        factors: [Expr; 2],
+        name: &'static str,
+        simplify: bool,
+    ) -> TResult<(Expr, Expr)>;
     /// The transform `r`, found under the condition `c` on `k`, for `k` of
     /// either sign. The integral is often computed for `k > 0` only:
     /// `pi*exp(-2*pi*k)` for `1/(x**2 + 1)`, whose transform is
@@ -207,8 +236,20 @@ impl TransformsFourierContextInternal for crate::Context {
         k: &Expr,
         simplify: bool,
     ) -> TResult<(Expr, Expr)> {
-        let name = transform_name(kind);
         let (a, b) = self.fourier_a_b(kind);
+        let found =
+            self.integrate_fourier_kernel(f, x, k, [a, b], transform_name(kind), simplify)?;
+        self.fourier_both_signs(kind, f, x, k, simplify, found)
+    }
+    fn integrate_fourier_kernel(
+        &self,
+        f: &Expr,
+        x: &Expr,
+        k: &Expr,
+        [a, b]: [Expr; 2],
+        name: &'static str,
+        simplify: bool,
+    ) -> TResult<(Expr, Expr)> {
         let i = self.special(Special::ImaginaryUnit);
         let kernel = self.func(Func::Exp, &[self.mul_(vec![b, i, x.clone(), k.clone()])])?;
         let noo = self.special(Special::NegativeInfinity);
@@ -233,7 +274,7 @@ impl TransformsFourierContextInternal for crate::Context {
         }
         let (r, c) = self.transform_first_piece(name, &big_f)?;
         let r = self.transform_simplify(&r, simplify)?;
-        self.fourier_both_signs(kind, f, x, k, simplify, (r, c))
+        Ok((r, c))
     }
     fn fourier_both_signs(
         &self,
