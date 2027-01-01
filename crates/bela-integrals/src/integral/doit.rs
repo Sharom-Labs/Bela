@@ -1769,6 +1769,32 @@ impl IntegralDoitContextInternal for crate::Context {
                                 _ => false,
                             }
                         });
+                        // A value with an integral left can't be checked as a
+                        // whole for values of its parameters.
+                        let wrong = wrong
+                            || match (a, &evaluated_part) {
+                                (Some(a), Some(part))
+                                    if !uneval.is_zero()
+                                        && found.1.is_none()
+                                        && !matches!(unfollowed, Followed::Real) =>
+                                {
+                                    use super::definite::check::{Verdict, verdict};
+                                    // With `I`, whether the cut is crossed
+                                    // depends on the size of a parameter.
+                                    let turns = matches!(unfollowed, Followed::Crossing)
+                                        && has_node(integrand, |e| {
+                                            matches!(
+                                                e.node(),
+                                                Node::Special(Special::ImaginaryUnit)
+                                            )
+                                        })
+                                        && self.free_symbols(part).iter().any(|s| s != x);
+                                    turns
+                                        || verdict(self, part, x, (a, b), &found.0)?
+                                            == Verdict::Wrong
+                                }
+                                _ => false,
+                            };
                         if wrong {
                             return Err(Error::NotImplemented(
                                 "the antiderivative crosses a branch cut".into(),
