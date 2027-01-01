@@ -78,11 +78,10 @@ def test_a_polar_factor_beside_a_plain_symbol(f, target, point, value):
 
 
 @pytest.mark.parametrize("f, target", [(besselj, besseli), (besseli, besselj)])
-def test_bessel_functions_at_zero(f, target):
-    # Both are (z/2)**n/gamma(n + 1) near 0.
-    assert f(third, z).rewrite(target).subs(z, 0) == 0
+def test_the_plain_form_of_bessel_functions(f, target):
     assert f(0, z).rewrite(target).subs(z, 0) == 1
     assert not f(2, z).rewrite(target).has(Piecewise)
+    assert not f(n, z).rewrite(target).has(Piecewise)
 
 
 def test_the_incomplete_gamma_function_of_order_zero():

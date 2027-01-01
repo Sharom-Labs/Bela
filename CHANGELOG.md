@@ -107,8 +107,7 @@ that you already have is affected.
 - **`rewrite`** of `Ei`, `Si`, `Ci`, `Shi`, `Chi`, `expint`, `besseli`, `besselj`,
   `besselk`, and `bessely` into each other held in a part of the plane only:
   `Ei(x).rewrite(expint)` was wrong for negative `x`. The short forms stay for positive and
-  polar arguments, and plain ones get the terms or factors that are missing, for the Bessel
-  functions with a case for 0. With a polar factor beside a plain symbol, such as
+  polar arguments, and plain ones get the terms or factors that are missing. With a polar factor beside a plain symbol, such as
   `x*exp_polar(I*pi)`, the function stays. This is in every
   version before, and in SymPy.
 - **`sqrtdenest`** gave another branch for roots with symbols: `sqrt(x - sqrt(x**2 - 1))`
@@ -250,6 +249,10 @@ that you already have is affected.
 
 ### New
 
+- `integrate` finds integrals with undefined functions by the substitution of a product of
+  their powers, also with their derivatives: for
+  `(g(x)*f(x).diff(x) + f(x)*g(x).diff(x))/(4 + f(x)**2*g(x)**2)` it gives
+  `atan(f(x)*g(x)/2)/2`.
 - `dsolve` solves linear equations of an order above two with rational coefficients that
   have a factor of the first order, on the right or on the left, such as
   `x*y''' - y'' - x*y' + y = 1 - x**2`. It tries this after the other methods.
