@@ -412,6 +412,22 @@ that you already have is affected.
   `exp(p/(x**2 + 1))`: questions about the sign of `cosh` and gcds over the Gaussian
   numbers took most of the time.
 
+### New
+
+- **`integrate`** substitutes a product of powers of undefined functions and their
+  derivatives: `(g(x)*f(x).diff(x) + f(x)*g(x).diff(x))/(4 + f(x)**2*g(x)**2)`
+  gives `atan(f(x)*g(x)/2)/2`. It stayed unevaluated before.
+- **`integrate`** has rules for more integrals with symbolic powers:
+  `(A + B*cos(x) + C*sin(x))*(a + b*cos(x) + c*sin(x))**n`,
+  `sin(x)**m/(a*cos(x) + b*sin(x))`, the same with `cos(x)**m`, and
+  `(g*cos(x))**p*(a + b*sin(x))**m*(c + d*sin(x))`; and for `atan(c*x)` or
+  `atanh(c*x)` times `log(f + g*x**2)/x`. These rules have no proof yet; like all
+  others, their answers are checked.
+- **`integrate`** has rules for logarithms and for a linear factor beside symbolic
+  powers: `(d + e*x**2)**q*(a + b*log(c*x**n))`, `x**m*log(x)**2*(1 + x)**q`,
+  and `(c + d*x)*(b*sin(e + f*x))**n`, with `hyper` of more parameters in the answers.
+  These rules have no proof yet either.
+
 ## 0.1.6 (2026-12-31)
 
 ### Wrong answers corrected
