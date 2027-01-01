@@ -390,6 +390,81 @@ fn reciprocal_abs_divergence(c: &Context, f: &Expr, lim: &[Expr]) -> Option<Expr
 /// The work that [`known_convergence`] may take to simplify its condition.
 const REFINE_WORK: u64 = 100_000;
 
+/// Discharge an affine pole condition over a box of enclosing real limits.
+/// Restrict to exact rational endpoints and coefficients; an unresolved
+/// condition must still travel with the primitive.
+fn known_on_outer_box(c: &Context, cond: &Expr, limits: &[Expr]) -> Result<bool> {
+    fn holds(c: &Context, cond: &Expr, vars: &[Expr], ends: &[(&Expr, &Expr)]) -> bool {
+        if *cond == c.boolean(true) {
+            return true;
+        }
+        let Node::Compound(kind, args) = cond.node() else {
+            return false;
+        };
+        let positive = |high: &Expr, low: &Expr, strict: bool| {
+            let delta = c.sub_(high, low);
+            let Some(mut coeffs) = c.linear_coeffs(&delta, vars) else {
+                return false;
+            };
+            let mut min = coeffs.pop().expect("affine constant coefficient");
+            for (coeff, (lo, hi)) in coeffs.iter().zip(ends) {
+                let Some(n) = coeff.as_number().filter(|n| n.is_exact()) else {
+                    return false;
+                };
+                let at = if n.is_negative() { hi } else { lo };
+                min = c.add2_(&min, &c.mul_(vec![coeff.clone(), (*at).clone()]));
+            }
+            let fact = if strict {
+                Fact::Positive
+            } else {
+                Fact::Nonnegative
+            };
+            crate::assume::ask(&min, fact) == Some(true)
+        };
+        match (kind, args.as_ref()) {
+            (Compound::Or, terms) => terms.iter().any(|e| holds(c, e, vars, ends)),
+            (Compound::And, terms) => terms.iter().all(|e| holds(c, e, vars, ends)),
+            (Compound::StrictGreaterThan, [a, b]) => positive(a, b, true),
+            (Compound::StrictLessThan, [a, b]) => positive(b, a, true),
+            (Compound::GreaterThan, [a, b]) => positive(a, b, false),
+            (Compound::LessThan, [a, b]) => positive(b, a, false),
+            (Compound::Unequality, [a, b]) => positive(a, b, true) || positive(b, a, true),
+            _ => false,
+        }
+    }
+
+    if limits.is_empty() || limits.len() > 8 {
+        return Ok(false);
+    }
+    let mut reps = ExprMap::default();
+    let mut vars = vec![];
+    let mut ends = vec![];
+    for limit in limits {
+        let [v, a, b] = limit.args() else {
+            return Ok(false);
+        };
+        if reps.contains_key(v)
+            || ![a, b]
+                .iter()
+                .all(|e| e.as_number().is_some_and(|n| n.is_exact()))
+        {
+            return Ok(false);
+        }
+        let u = c.dummy(None, &[(Fact::Real, true)], None)?;
+        reps.insert(v.clone(), u.clone());
+        vars.push(u);
+        ends.push(if c.is_lt(b, a) == Some(true) {
+            (b, a)
+        } else {
+            (a, b)
+        });
+    }
+    // A real dummy simplifies re/im projections without assuming a sign
+    // outside the box; the bounds above provide the sign proof.
+    let refined = c.xreplace_one(cond, &reps);
+    Ok(holds(c, &refined, &vars, &ends))
+}
+
 /// Determine whether a convergence condition can be discharged using the
 /// declared facts and the active native assumption scope. Refinement can
 /// remove `re` under a real/sign assumption before the affine proof.
@@ -1267,7 +1342,7 @@ fn by_antiderivatives(c: &Context, function: Expr, search: &Search<'_>) -> Resul
     let mut ulj = ExprSet::default();
     // The integrand and the limit of the step before, to check its value.
     let mut step: Option<(Expr, &Expr)> = None;
-    for xab in limits.iter().map(Some).chain([None]) {
+    for (index, xab) in limits.iter().map(Some).chain([None]).enumerate() {
         if let Some((f, limit)) = step.take()
             && let Some(settled) = settled(c, &f, limit, &function, search)?
         {
@@ -1653,7 +1728,10 @@ fn by_antiderivatives(c: &Context, function: Expr, search: &Search<'_>) -> Resul
             // Right only while parameter-dependent singularities stay
             // outside the interval: otherwise the integral unevaluated.
             Ok((f, Some(cond))) => {
-                function = if h.conds == Conds::None || known_convergence(c, &cond)? {
+                function = if h.conds == Conds::None
+                    || known_convergence(c, &cond)?
+                    || known_on_outer_box(c, &cond, &limits[index + 1..])?
+                {
                     f
                 } else if h.conds == Conds::Separate && limits.len() == 1 {
                     c.tuple_(vec![f, cond])

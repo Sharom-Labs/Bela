@@ -41,3 +41,12 @@ def test_reciprocal_quadratic_primitive_survives_a_merging_pole(k):
     primitive = s.integrate(f, x).subs(params).doit()
     assert not primitive.has(s.zoo, s.nan, s.Integral)
     assert s.simplify((primitive.diff(x) - f.subs(params)).subs(x, 5)) == 0
+
+
+
+def test_outer_integration_bounds_rule_out_a_spurious_pole_condition():
+    x, y, z = s.symbols("x y z")
+    f = 1 / (1 + x + y + z) ** 2
+    value = s.integrate(f, (x, 0, 1), (y, 0, 1), (z, 0, 1))
+    # After the three exact primitive differences the value is ln(3**9/2**14).
+    assert s.simplify(value - s.log(s.Rational(19683, 16384))) == 0
