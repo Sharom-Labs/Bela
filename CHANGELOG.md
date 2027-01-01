@@ -34,25 +34,34 @@ that you already have is affected.
   sin(sqrt(x))`, are 0 and not an interval. Limits of `x*(2 + sin(x))` are `oo`.
 - `residue` gave 0 at some essential singularities (`x**2*exp(1/x)`), at some poles
   whose place is an irrational number (`1/(x**2 + x + 1)` at `exp(2*I*pi/3)`), and
-  where the function has no residue (`sqrt(x)`). It gives the right value, or
+  where the function has no residue (`sqrt(x)`, and `atan(1/x)`, whose branch cut goes
+  through 0; for `atan(1/x)/x` it gave `pi/2`). It gives the right value, or
   `NotImplementedError`.
   These faults of `series`, `limit`, and `residue` are also in 0.1.6 and in versions
   before it.
 - `limit(log(sqrt((x - 3)**2)/3)/x, x, 0)` was 0, and is `-1/3`. Other logarithms of a
   root that comes to 1 had the same fault, also in 0.1.6, and in SymPy.
 - `Integral.principal_value` ignored jumps of the antiderivative if the integrand has a
-  pole too, such as in `1/x + 1/(2 + cos(x))` from -1 to `2*pi`. This is also in 0.1.6.
+  pole too, such as in `1/x + p/(2 + cos(x))` from -1 to `2*pi`. This is also in 0.1.6.
 - `(AccumBounds(0, 1) + r*AccumBounds(0, 1)).subs(r, -1)` has numbers for ends, and not
-  bounds: it is `AccumBounds(-1, 1)`.
-- `integrate(log(Abs(x)), (x, a, b))` has a value for `a = 0` and for `b = 0`, where its
-  answer was `nan`.
+  bounds: it is `AccumBounds(-1, 1)`. This is also in 0.1.6.
+- `integrate(log(Abs(x)), (x, a, b))` with real limits has a value for `a = 0` or `b = 0`,
+  or both, where its answer was `nan`. This is also in 0.1.6.
+- Generated C++ and NumPy code gives `pi/2` for `acot(-0.0)`, and not `-pi/2`.
+
+### New
+
 - `inverse_laplace_transform` finds products of a root and a rational function with
   several poles, such as `1/(s*(s - 1)*sqrt(s + 2))`, which it left as they are.
 - `N` gives a number for `hyper((1, 1, 1), (2, 2), -1)` and others with one more
   numerator parameter than denominator ones, where the argument has the absolute value 1
   or slightly more and is not near 1. It left them as they are.
-- Generated C++ and NumPy code gives `pi/2` for `acot(-0.0)`, and not `-pi/2`. Generated
-  Python code gives it for `acot(0)`, where it raised `ZeroDivisionError`.
+
+### Fixed
+
+- Generated Python code gives `pi/2` for `acot(0)`, where it raised `ZeroDivisionError`.
+- `series` of a function of a very small power, such as `exp(x**Rational(1, 1000))`,
+  raises `NotImplementedError` where it would need thousands of terms.
 
 ## 0.1.6 (2026-12-31)
 
