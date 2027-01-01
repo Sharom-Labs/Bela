@@ -177,7 +177,7 @@ that you already have is affected.
   polynomial of that degree. This is an old fault.
 - `integrate` gives up fewer right answers. Where the check of an answer ran out
   of work and nothing spoke against it, the answer was dropped; now it is checked
-  for longer, more strictly. An example is `cot(x)**4/(a + a*sin(x))**(1/3)`.
+  for longer, more strictly.
 - `integrate` applies rules that it left out because of a missing condition:
   `log(c*(b*x**n)**p)**2`, `(a + b*log(c*(d*(e + f*x)**m)**n))**4`, and
   `x*F**(c/(a + b*x)**2)` have an answer now.
