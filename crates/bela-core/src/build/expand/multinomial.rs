@@ -404,4 +404,18 @@ mod tests {
         assert!(used.is_none());
         assert_eq!(same, power);
     }
+
+    #[test]
+    fn the_terms_of_a_power_count_before_they_are_made() {
+        let c = Context::new();
+        let y = c.symbol("y");
+        // Not monomials, so each term is a product of its own: 6,188 of them.
+        let terms = (0..6)
+            .map(|i| c.pow_(&c.symbol(&format!("x{i}")), &y))
+            .collect();
+        let power = c.pow_(&c.add_(terms), &c.int(12));
+        let (same, used) = bela_par::work::limited(20_000, || c.expand_(&power));
+        assert!(used.is_none());
+        assert_eq!(same, power);
+    }
 }
