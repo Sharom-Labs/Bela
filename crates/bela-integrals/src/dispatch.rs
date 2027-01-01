@@ -288,6 +288,12 @@ impl DispatchContextInternal for crate::Context {
             )));
         }
         if !kw.special() {
+            if kw.conds == Conds::Piecewise
+                && let Some(primitive) =
+                    super::normal_forms::reciprocal_quadratic_with_parameter(self, f, x)?
+            {
+                return Ok(Some(primitive));
+            }
             if kw.manual != Some(false)
                 && let Some(primitive) = super::normal_forms::atan_quadratic_radical(self, f, x)?
             {

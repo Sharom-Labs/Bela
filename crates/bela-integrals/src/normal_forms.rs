@@ -30,6 +30,62 @@ use crate::error::Result;
 use crate::expr::{Expr, Func, Node};
 use crate::number::Number;
 
+/// A reciprocal quadratic with real coefficients and nonzero leading term.
+/// Writing u = 2*a*x+b and d = 4*a*c-b² reduces the three cases to
+/// `2*du/(u²+d)`. In particular the d=0 primitive is not obtained by
+/// substituting zero into the generic formula, whose constant diverges.
+pub(super) fn reciprocal_quadratic_with_parameter(
+    ctx: &crate::Context,
+    f: &Expr,
+    x: &Expr,
+) -> Result<Option<Expr>> {
+    use crate::assume::facts;
+    use crate::expr::{Compound, Special};
+    let Node::Pow([q, exponent]) = f.node() else {
+        return Ok(None);
+    };
+    if *exponent != ctx.int(-1)
+        || !matches!(q.node(), Node::Add(_))
+        || facts(x).real() != Some(true)
+    {
+        return Ok(None);
+    }
+    let slope = crate::diff::diff(q, x)?;
+    let bend = crate::diff::diff(&slope, x)?;
+    if facts(&bend).real() != Some(true) || facts(&bend).zero() != Some(false) || has(&bend, x) {
+        return Ok(None);
+    }
+    let a = ctx.div_(&bend, &ctx.int(2));
+    let b = ctx.subs_(&slope, x, &ctx.zero())?;
+    let c = ctx.subs_(q, x, &ctx.zero())?;
+    if facts(&b).real() != Some(true) || facts(&c).real() != Some(true) {
+        return Ok(None);
+    }
+    let d = ctx.sub_(
+        &ctx.mul_(vec![ctx.int(4), a, c]),
+        &ctx.pow_(&b, &ctx.int(2)),
+    );
+    if facts(&d).zero().is_some() || ctx.free_symbols(&d).is_empty() {
+        // Known discriminants already take the regular rational path.
+        return Ok(None);
+    }
+    let positive = ctx.relational(Compound::StrictGreaterThan, &d, &ctx.zero())?;
+    let negative = ctx.relational(Compound::StrictLessThan, &d, &ctx.zero())?;
+    let r = ctx.pow_(&d, &ctx.half());
+    let s = ctx.pow_(&ctx.neg_(&d), &ctx.half());
+    let atan = ctx.func_(Func::Atan, vec![ctx.div_(&slope, &r)]);
+    let ratio = ctx.div_(&ctx.sub_(&slope, &s), &ctx.add2_(&slope, &s));
+    let log = ctx.func_(Func::Log, vec![ctx.func_(Func::Abs, vec![ratio])]);
+    Ok(Some(ctx.piecewise(
+        vec![
+            (ctx.div_(&ctx.mul_(vec![ctx.int(2), atan]), &r), positive),
+            (ctx.div_(&log, &s), negative),
+            (ctx.div_(&ctx.int(-2), &slope), ctx.special(Special::True)),
+        ],
+        true,
+    )))
+}
+
 /// Integrate `atan(c*x*sqrt(a + b*x²))` for rational `a, b, c` with
 /// `b < 0` and `c != 0`. After integration by parts, set `u = sqrt(a + b*x²)`
 /// in the remainder. The factor `x/u` is absorbed by `du/b` and the

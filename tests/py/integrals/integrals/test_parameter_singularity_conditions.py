@@ -29,3 +29,15 @@ def test_value_inside_stays_unevaluated():
     x, y = s.symbols("x y")
     r = s.integrate(1 / (x + y), (x, 0, 1)).subs(y, s.Rational(-1, 2))
     assert r.has(s.Integral)
+
+
+@pytest.mark.parametrize("k", [0, 1, 2])
+def test_reciprocal_quadratic_primitive_survives_a_merging_pole(k):
+    x, a, b, n = s.symbols("x a b n", positive=True)
+    j = s.Symbol("k", integer=True)
+    rho = (a / b) ** (1 / n)
+    f = 1 / (x**2 - 2 * rho * s.cos((1 - 2 * j) * s.pi / n) * x + rho**2)
+    params = {a: 8, b: 1, n: s.Rational(3, 2), j: k}
+    primitive = s.integrate(f, x).subs(params).doit()
+    assert not primitive.has(s.zoo, s.nan, s.Integral)
+    assert s.simplify((primitive.diff(x) - f.subs(params)).subs(x, 5)) == 0
