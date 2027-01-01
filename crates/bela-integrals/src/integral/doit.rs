@@ -874,6 +874,11 @@ impl IntegralDoitContext for crate::Context {
                     others,
                 );
             }
+            let by_rest = |g: &Expr, u: &Expr| crate::integrate(self, g, std::slice::from_ref(u));
+            if let Some(value) = crate::undefined_functions::integrate(self, &function, x, by_rest)
+            {
+                return Ok(value);
+            }
             use crate::{rational_gaussian as gaussian, trig_substitution as trig};
             match trig::integrate(self, &function, x)? {
                 trig::Attempt::Primitive(value) => return Ok(value),

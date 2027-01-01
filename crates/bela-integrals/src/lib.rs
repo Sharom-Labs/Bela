@@ -62,6 +62,7 @@ mod suite_principal;
 pub mod transforms;
 mod trig_substitution;
 pub(crate) mod trigonometry;
+mod undefined_functions;
 
 pub use crate::integration::is_integral;
 pub use crate::traverse::has;
