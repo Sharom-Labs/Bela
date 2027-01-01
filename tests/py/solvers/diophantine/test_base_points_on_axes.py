@@ -22,6 +22,12 @@ x, y, z = symbols("x y z", integer=True)
 def test_parametric_solutions(form):
     (solution,) = diophantine(form)
     parameters = sorted(set().union(*(e.free_symbols for e in solution)), key=str)
+    if form == x * y + y * z + z * x and len(parameters) == 3:
+        # Fix the common scale for the projective check; test the scale
+        # separately when comparing actual integer points.
+        scale = next(p for p in parameters if all(e.diff(p, 2) == 0 for e in solution))
+        solution = tuple(e.subs(scale, 1) for e in solution)
+        parameters.remove(scale)
     assert len(parameters) == 2
     assert form.subs(dict(zip((x, y, z), solution)), simultaneous=True).expand() == 0
     # Up to a factor every small solution is one of the family.
@@ -46,3 +52,13 @@ def direction(point):
     first = next(c for c in point if c)
     g = g if first > 0 else -g
     return tuple(c // g for c in point)
+
+
+def test_symmetric_form_contains_signed_and_nonsquare_axis_points():
+    (family,) = diophantine(x * y + y * z + z * x)
+    params = sorted(set().union(*(e.free_symbols for e in family)), key=str)
+    found = {
+        tuple(int(e.subs(dict(zip(params, values)))) for e in family)
+        for values in itertools.product(range(-3, 4), repeat=len(params))
+    }
+    assert {(-1, 0, 0), (0, 2, 0), (0, 0, -3), (2, 2, -1)} <= found

@@ -205,6 +205,37 @@ impl DiophantineDriverContext for crate::Context {
         if !self.diop_is_polynomial(&eq) {
             return Err(not_polynomial());
         }
+        if let Ok((DiopType::HomogeneousTernaryQuadratic, data)) = self.classify_diop(&eq)
+            && let [x, y, z] = data.free_symbols.as_slice()
+            && data.coeff.0.len() == 3
+        {
+            let coefficient =
+                |a: &Expr, b: &Expr| data.coeff.get(&self.mul_(vec![a.clone(), b.clone()]));
+            let a = coefficient(x, y);
+            if !a.is_zero() && a == coefficient(x, z) && a == coefficient(y, z) {
+                // Set u=x+y and v=y+z. Then u*v=y^2. Nonzero u,v
+                // have the same signed square-free part d; u=d*p^2,
+                // v=d*q^2 and y=d*p*q, with the sign absorbed in p*q.
+                // For a zero coordinate take p=0 or q=0 and let d
+                // carry the other coordinate (including a negative one).
+                let [d, p, q] = ["d", "p", "q"].map(|name| {
+                    let mut name = name.to_string();
+                    while var.iter().any(|v| crate::display::to_str(v) == name) {
+                        name.push('_');
+                    }
+                    self.int_symbol(&name)
+                });
+                let (d, p, q) = (d?, p?, q?);
+                let y = self.mul_(vec![d.clone(), p.clone(), q.clone()]);
+                let x = self.sub_(&self.mul_(vec![d.clone(), self.pow_(&p, &self.int(2))]), &y);
+                let z = self.sub_(&self.mul_(vec![d, self.pow_(&q, &self.int(2))]), &y);
+                let solution = [Some(x), Some(y), Some(z)];
+                return Ok(self
+                    .diop_merge_solution(&var, &data.free_symbols, &solution)?
+                    .into_iter()
+                    .collect());
+            }
+        }
         let mut do_permute_signs = false;
         let mut do_permute_signs_var = false;
         let mut permute_few_signs = false;
