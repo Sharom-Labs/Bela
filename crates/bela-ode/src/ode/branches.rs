@@ -153,7 +153,9 @@ pub(super) fn without_false(
             Verdict::Never => (),
             Verdict::Undefined if plain => kept.solutions.push(s),
             Verdict::False | Verdict::Undefined => kept.refuted_everywhere = false,
-            Verdict::Holds | Verdict::Open if known(&s) && false_on_line(c, equation, func, &s) => {
+            Verdict::Holds | Verdict::Open
+                if known(&s) && false_on_line(c, equation, func, &s, false) =>
+            {
                 kept.refuted_everywhere = false;
             }
             Verdict::Holds | Verdict::Open => kept.solutions.push(s),
@@ -174,13 +176,15 @@ pub(super) fn holding(
     func: &Expr,
     solutions: Vec<Expr>,
 ) -> Vec<Expr> {
+    let given = free(c, equation);
+    let known = |s: &Expr| free(c, &rhs(s)).iter().all(|k| given.contains(k));
     let holds = |s: &Expr| {
         let (verdict, used) = bela_par::work::limited(INVERTED, || judge(c, equation, func, s));
         let failed = crate::build::take_pending_error().is_some();
         used.is_some()
             && !failed
             && matches!(verdict, Verdict::Holds)
-            && !false_on_line(c, equation, func, s)
+            && !false_on_line(c, equation, func, s, known(s))
     };
     solutions
         .into_iter()
@@ -190,8 +194,9 @@ pub(super) fn holding(
 
 /// Whether a solution is false at all real points where it is real, for all real
 /// constants tried. `-sqrt(1 - x**2)` in `f = x*f' + sqrt(f'**2 + 1)` is: it solves the
-/// equation for `|x| > 1`, where it is imaginary.
-fn false_on_line(c: &Context, equation: &Expr, func: &Expr, solution: &Expr) -> bool {
+/// equation for `|x| > 1`, where it is imaginary. With `half`, also whether it
+/// is false at all those on one side of zero.
+fn false_on_line(c: &Context, equation: &Expr, func: &Expr, solution: &Expr, half: bool) -> bool {
     /// How many points have to show it.
     const ENOUGH: usize = 3;
     if !has_branches(equation, func) || lhs(solution) != *func || has_order(solution) {
@@ -219,7 +224,8 @@ fn false_on_line(c: &Context, equation: &Expr, func: &Expr, solution: &Expr) -> 
         } else {
             CONSTANTS.len() + SIGNS
         };
-        let mut refuted = 0;
+        // For negative and for positive points.
+        let (mut refuted, mut fits) = ([0; 2], [false; 2]);
         for n in 0..choices {
             let at = sample(c, &others, n);
             if at.values().any(|v| has(v, &c.imaginary_unit())) {
@@ -228,6 +234,7 @@ fn false_on_line(c: &Context, equation: &Expr, func: &Expr, solution: &Expr) -> 
             let mut places: Vec<Expr> = POINTS.iter().map(|&(p, q)| rat(c, p, q)).collect();
             places.extend(between_breaks(c, &c.xreplace_one(&value, &at), x));
             for place in places {
+                let side = usize::from(crate::assume::facts(&place).positive() == Some(true));
                 let mut at = at.clone();
                 at.insert(x.clone(), place);
                 let real = number(&c.xreplace_one(&value, &at))
@@ -241,13 +248,19 @@ fn false_on_line(c: &Context, equation: &Expr, func: &Expr, solution: &Expr) -> 
                 };
                 let size: f64 = parts.iter().map(|z| z.norm()).sum();
                 if parts.iter().sum::<Complex64>().norm() <= 1e-7 * size {
-                    return false;
+                    if !half {
+                        return false;
+                    }
+                    fits[side] = true;
                 }
                 // Below that rounding can decide.
-                refuted += usize::from(size > 1e-3);
+                refuted[side] += usize::from(size > 1e-3);
             }
         }
-        refuted >= ENOUGH
+        if half && (0..2).any(|side| !fits[side] && refuted[side] >= ENOUGH) {
+            return true;
+        }
+        fits == [false; 2] && refuted[0] + refuted[1] >= ENOUGH
     };
     let (is_false, used) = bela_par::work::limited(INVERTED, look);
     let _ = crate::build::take_pending_error();
@@ -345,6 +358,49 @@ pub(super) fn fails_at(
         .and_then(|e| subs(c, &e, &func.args()[0], point).ok());
     let fails = there.is_some_and(|e| {
         free(c, &e).is_empty()
+            && (is_nonzero_number(&e) || nonzero_at(c, &e, func, &[(0, 1)], 1e-9, 1))
+    });
+    let _ = crate::build::take_pending_error();
+    fails
+}
+
+/// Whether the slope of an implicit solution at `f(point) = value` leaves a
+/// nonzero number in an equation of the first order.
+pub(super) fn slope_fails(
+    c: &Context,
+    equation: &Expr,
+    func: &Expr,
+    relation: &Expr,
+    point: &Expr,
+    value: &Expr,
+) -> bool {
+    let x = &func.args()[0];
+    let known = diff(c, func, x).ok();
+    if derivatives(equation)
+        .iter()
+        .any(|d| Some(d) != known.as_ref())
+    {
+        return false;
+    }
+    let p = dummy(c, "p");
+    let left = || -> crate::Result<Expr> {
+        let slope = diff(c, func, x)?;
+        let there = |e: &Expr| subs(c, &subs(c, e, func, value)?, x, point);
+        let change = diff(c, &sub(c, &lhs(relation), &rhs(relation)), x)?;
+        let change = subs(c, &change, &slope, &p)?;
+        let along = there(&subs(c, &change, &p, &c.zero())?)?;
+        let across = there(&diff(c, &change, &p)?)?;
+        let found = neg(c, &div(c, &along, &across));
+        let equation = if is_eq(equation) {
+            sub(c, &lhs(equation), &rhs(equation))
+        } else {
+            equation.clone()
+        };
+        subs(c, &there(&subs(c, &equation, &slope, &p)?)?, &p, &found)
+    };
+    let fails = left().is_ok_and(|e| {
+        free(c, &e).is_empty()
+            && !has_where(&e, is_derivative)
             && (is_nonzero_number(&e) || nonzero_at(c, &e, func, &[(0, 1)], 1e-9, 1))
     });
     let _ = crate::build::take_pending_error();

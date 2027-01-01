@@ -13,6 +13,9 @@ use crate::expr::{Context, Expr};
 /// The work after which the other methods get their turn. If they fail, the
 /// first one goes on.
 const PATIENCE: u64 = 8_000_000;
+/// The work for these methods where a power series answers an initial value
+/// problem at once.
+const BEFORE_SERIES: u64 = 500_000;
 
 thread_local! {
     /// Whether an equation is being tried with `PATIENCE`: the simpler
@@ -80,7 +83,15 @@ pub(super) fn in_turn(
         }
         let _ = crate::build::take_pending_error();
     }
-    let Some(found) = solve(c, eq, func, ics)? else {
+    let found = if series && !ics.is_empty() {
+        let (found, used) = bela_par::work::limited(BEFORE_SERIES, || solve(c, eq, func, ics));
+        bela_core::interrupt::check_work()?;
+        let _ = crate::build::take_pending_error();
+        found.ok().filter(|_| used.is_some()).flatten()
+    } else {
+        solve(c, eq, func, ics)?
+    };
+    let Some(found) = found else {
         return Ok(Turn::Usual(usual()));
     };
     if !series && found.iter().any(has_integral) {
@@ -125,16 +136,25 @@ pub(super) fn solve(
     let found = meeting(c, eq, func, &k, found, ics).unwrap_or_default();
     let found: Vec<Expr> = found
         .into_iter()
-        .filter(|s| ics.iter().all(|(at, _)| fits_near(c, eq, func, s, at)))
+        .filter(|s| ics.iter().all(|known| fits_near(c, eq, func, s, known)))
         .collect();
     Ok((!found.is_empty()).then_some(found))
 }
 
 /// Whether a solution fits on at least one side of the point of the condition
-/// `at`, `f(x0)`: with a root it can belong to another branch there.
-pub(super) fn fits_near(c: &Context, eq: &Expr, func: &Expr, solution: &Expr, at: &Expr) -> bool {
-    if at.args().len() != 1 || lhs(solution) != *func || has(&rhs(solution), func) {
+/// `f(x0) = value`: with a root it can belong to another branch there.
+pub(super) fn fits_near(
+    c: &Context,
+    eq: &Expr,
+    func: &Expr,
+    solution: &Expr,
+    (at, value): &(Expr, Expr),
+) -> bool {
+    if at.args().len() != 1 || !is_eq(solution) {
         return true;
+    }
+    if lhs(solution) != *func || has(&rhs(solution), func) {
+        return !super::branches::slope_fails(c, eq, func, solution, &at.args()[0], value);
     }
     [1, -1].iter().any(|&side| {
         let near = a2(c, &at.args()[0], &rat(c, side, 1000));

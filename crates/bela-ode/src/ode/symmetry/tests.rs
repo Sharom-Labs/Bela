@@ -58,7 +58,10 @@ fn initial_conditions_of_an_equation_with_a_root() {
             ..OdeOpts::default()
         };
         match dsolve(&c, &equation, Some(&y), true, &opts) {
-            Ok(DsolveOut::Sols(found)) => found.iter().map(|s| sstr(&rhs(s))).collect(),
+            Ok(DsolveOut::Sols(found)) if !found.is_empty() => {
+                found.iter().map(|s| sstr(&rhs(s))).collect()
+            }
+            Ok(_) => panic!("no solution: {text}, {start}"),
             _ => vec![],
         }
     };
@@ -125,6 +128,40 @@ fn several_lines_through_a_point() {
         }
         assert_ne!(found[0], found[1]);
     }
+}
+
+#[test]
+fn no_half_of_a_solution() {
+    let c = Context::new();
+    let (equation, y) = equation(&c, "p - sqrt(y + x**2)");
+    let parse = |e: &str| bela_parsing::sympy::parse_expr(&c, e).unwrap();
+    // The first is right for x < 0 only, and the second for x > 0.
+    for e in ["x**2*(1 - sqrt(17))/8", "x**2*(1 + sqrt(17))/8"] {
+        let s = eq(&c, &y, &parse(e)).unwrap();
+        let found = crate::ode::branches::holding(&c, &equation, &y, vec![s]);
+        assert!(found.is_empty(), "{e}");
+    }
+}
+
+#[test]
+fn a_branch_that_is_right_far_from_the_condition() {
+    use crate::ode::dsolve::{DsolveOut, OdeOpts, dsolve};
+    let c = Context::new();
+    let (equation, y) = equation(&c, "sqrt(p) - y");
+    let at = subs(&c, &y, &c.symbol("x"), &c.zero()).unwrap();
+    let opts = OdeOpts {
+        ics: vec![(at, int(&c, -1))],
+        n: Some(6),
+        ..OdeOpts::default()
+    };
+    // -1/(x + 1) solves it for x < -1 only.
+    let found = dsolve(&c, &equation, Some(&y), true, &opts);
+    let found: Option<Vec<Expr>> = match found {
+        Ok(DsolveOut::Sols(found)) => Some(found),
+        _ => None,
+    };
+    // An empty list would say that there is no solution at all.
+    assert_eq!(found, None);
 }
 
 #[test]

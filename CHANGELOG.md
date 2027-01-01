@@ -73,7 +73,8 @@ that you already have is affected.
 - `dsolve` gave false solutions for equations with a root of the derivative that
   solve it with the other sign only, such as `-sqrt(1 - x**2)` beside `sqrt(1 - x**2)`
   for `y = x*y' + sqrt(y'**2 + 1)`. It leaves them out where it finds them false on the
-  whole real line, and next to the point of an initial condition.
+  whole real line, next to the point of an initial condition, or, without a constant,
+  on one side of zero.
 
 ### New
 
@@ -165,9 +166,10 @@ that you already have is affected.
 
 ### Fixed
 
-- `dsolve` goes on to the power series if the closed form of a linear equation of the
-  second order has no value at the point of the initial conditions, and says that
-  conditions contradict a solution only where they do.
+- `dsolve` goes on to the power series if a closed form can't be fitted to the initial
+  conditions, one series for each slope, such as for `y = 2*x*y' + y'**2` with
+  `y(0) = 1`, and for linear equations of the second order whose closed form has no
+  value at that point. It says that conditions contradict a solution only where they do.
 - `dsolve` returns all solutions that meet an initial condition, if it sees that each
   solves the equation there: two lines for `y = x*y' + y'**2` with `y(0) = 2`. It said
   that there were too many.

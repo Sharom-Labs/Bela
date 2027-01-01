@@ -2682,16 +2682,17 @@ fn dsolve_impl(
                 bela_core::interrupt::check_work()?;
                 if cl.order == 2
                     && h != REDUCTION
-                    && let Some(found) = by_reduction(c, &eq, &func, &opts.ics)?
+                    && let Ok(Some(found)) = by_reduction(c, &eq, &func, &opts.ics)
                 {
                     return Ok(DsolveOut::Sols(found));
                 }
                 bela_core::interrupt::check_work()?;
                 if first_order
-                    && let Some(found) = super::first_order::solve(c, &eq, &func, &opts.ics)?
+                    && let Ok(Some(found)) = super::first_order::solve(c, &eq, &func, &opts.ics)
                 {
                     return Ok(DsolveOut::Sols(found));
                 }
+                bela_core::interrupt::check_work()?;
                 if let Some(found) = power_series(c, &eq, &func, cl.order, &h, opts) {
                     return Ok(found);
                 }
@@ -3752,11 +3753,12 @@ fn fits_conditions(
 ) -> bool {
     ics.iter()
         .filter(|(at, _)| is_applied_undef(at))
-        .all(|(at, _)| super::first_order::fits_near(c, eq, func, solution, at))
+        .all(|known| super::first_order::fits_near(c, eq, func, solution, known))
 }
 
 /// The power series of a first-order equation that the method `failed` leaves
-/// unsolved, if the equation is regular at the centre.
+/// unsolved, or whose solutions can't be fitted to the initial conditions, if
+/// the equation is regular at the centre.
 fn power_series(
     c: &Context,
     eq: &Expr,
@@ -3773,13 +3775,42 @@ fn power_series(
         hint: SERIES.into(),
         ..opts.clone()
     };
-    let found = dsolve(c, eq, Some(func), true, &opts);
-    let failed = crate::build::take_pending_error().is_some();
-    let DsolveOut::Sols(found) = found.ok().filter(|_| !failed)? else {
-        return None;
+    let one = |equation: &Expr| -> Option<Vec<Expr>> {
+        let _ = crate::build::take_pending_error();
+        let found = dsolve(c, equation, Some(func), true, &opts);
+        let failed = crate::build::take_pending_error().is_some();
+        match found.ok().filter(|_| !failed)? {
+            DsolveOut::Sols(found) => is_regular_series(c, eq, func, &found).then_some(found),
+            _ => None,
+        }
     };
-    let regular = !found.is_empty()
-        && super::branches::series_fit(c, eq, func, &found)
+    if let Some(found) = one(eq) {
+        return Some(DsolveOut::Sols(found));
+    }
+    if opts.ics.is_empty() {
+        return None;
+    }
+    // An equation with several slopes has a series for each.
+    let (slope, p) = (diff(c, func, &func.args()[0]).ok()?, dummy(c, "p"));
+    let relation = subs(c, eq, &slope, &p).ok()?;
+    let flags = super::branches::unchecked(eq, func);
+    let slopes = solve_list(c, &relation, &p, flags).ok()?;
+    let mut all: Vec<Expr> = vec![];
+    for value in slopes.iter().filter(|value| !has(value, &p)) {
+        for s in one(&sub(c, &slope, value)).into_iter().flatten() {
+            if !all.contains(&s) {
+                all.push(s);
+            }
+        }
+    }
+    (!all.is_empty()).then_some(DsolveOut::Sols(all))
+}
+
+/// Whether these are power series with finite coefficients that solve the
+/// equation, and not one with another branch.
+fn is_regular_series(c: &Context, eq: &Expr, func: &Expr, found: &[Expr]) -> bool {
+    !found.is_empty()
+        && super::branches::series_fit(c, eq, func, found)
         && found.iter().all(|s| {
             !crate::traverse::post_order(std::slice::from_ref(&rhs(s)))
                 .iter()
@@ -3794,8 +3825,7 @@ fn power_series(
                         )
                     )
                 })
-        });
-    regular.then_some(DsolveOut::Sols(found))
+        })
 }
 
 fn unsolved<T>(eq: &Expr, hint: &str) -> Result<T> {
@@ -3826,7 +3856,6 @@ pub fn helper_simplify(
     let some = !found.is_empty();
     let kept = super::branches::without_false(c, eq, func, found);
     let mut found = kept.solutions;
-    found.retain(|s| fits_conditions(c, eq, func, s, ics));
     if some
         && found.is_empty()
         && kept.refuted_everywhere
@@ -3848,6 +3877,7 @@ pub fn helper_simplify(
             return Ok(found);
         }
     }
+    found.retain(|s| fits_conditions(c, eq, func, s, ics));
     if found.is_empty() {
         return unsolved(eq, hint);
     }
