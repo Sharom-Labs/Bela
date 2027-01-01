@@ -278,8 +278,9 @@ impl Context {
         if facts(b).finite() == Some(true) {
             let rv = rat.as_number().expect("a number");
             let t = rv.truncated()?;
-            // int(rat) if rat >= 0 else int(rat) - 1
-            let w = if rv.is_negative() {
+            // The floor. A Float quotient may be an integer only by rounding,
+            // so that one is corrected with the remainder below.
+            let w = if rv.is_negative() && !matches!(rv, Number::Integer(_)) {
                 t.sub(&Integer::ONE)
             } else {
                 t

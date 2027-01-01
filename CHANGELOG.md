@@ -18,6 +18,12 @@ that you already have is affected.
   an imaginary part is zero, also for a function of that value and for a power such as
   `x**Rational(1, 3)` with `x = -2 + I*(sin(1)**2 + cos(1)**2 - 1)`, and `complex` raises
   an error. It chose a side by rounding error. This is in 0.1.5 and 0.1.6.
+- `//` and `divmod` of an Integer and a Rational were one too low where the quotient is a
+  negative integer: `Integer(-3)//Rational(1, 2)` gave -7, where it is -6, and
+  `divmod(Integer(-4), Rational(4, 3))` gave `(-4, 4/3)`, where it is `(-3, 0)`. This is
+  in 0.1.5 and 0.1.6.
+- `//` by an Integer dropped the fraction of a Rational, float, or Decimal on the left
+  first: `Rational(3, 4)//Integer(-1)` gave 0, where it is -1. This is in 0.1.5 and 0.1.6.
 
 ## 0.1.6 (2026-12-31)
 

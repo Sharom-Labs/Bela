@@ -97,6 +97,15 @@ pub(crate) fn integer_rfloordiv<'py>(
     other: &Bound<'py, PyAny>,
 ) -> PyResult<Bound<'py, PyAny>> {
     let py = n.py();
+    // A Rational, float, or Decimal keeps its fraction: -3/4 // 1 is -1.
+    if exact_integer(other)?.is_none()
+        && let Some(number) = strict_or_none(other)?
+        && number.is_instance(&number_cls(py)?)?
+        && !number.is_instance(&integer_cls(py)?)?
+        && node(&number)?.as_number().is_some()
+    {
+        return number_divmod(&number, n, false)?.get_item(0);
+    }
     let other = integer_new(&integer_cls(py)?, other)?;
     int_obj(py, py_int(&other)?.floor_div(py_int(n)?)?.extract()?)
 }
