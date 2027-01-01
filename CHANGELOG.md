@@ -21,6 +21,9 @@ that you already have is affected.
 - **`hyperexpand`, `expand_func`, and `simplify`** combined powers in the argument of a
   hypergeometric function: `hyper([], [], sqrt(x**2))` gave `exp(x)`, which is wrong for
   negative `x`. This is in every version before, and in SymPy.
+- **`N`** of a root or a logarithm of a real number written with complex exponentials,
+  such as `tan(2).rewrite(exp)**Rational(1, 3)`, could take the wrong side of the cut.
+  This is in every version before, and in SymPy.
 
 ### Fixed
 

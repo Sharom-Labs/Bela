@@ -115,8 +115,12 @@ impl Evaluator<'_> {
                 }
             }
         }
-        if conjugation_safe && self.conjugate_(e) == *e {
-            return true;
+        if conjugation_safe {
+            // The conjugate can have a factor `I` on the other side of a sum.
+            let conjugate = self.conjugate_(e);
+            if conjugate == *e || self.expand_mul_(&conjugate) == self.expand_mul_(e) {
+                return true;
+            }
         }
         self.algebraic_imaginary_part_is_zero(e) || self.is_real_termwise(e)
     }
