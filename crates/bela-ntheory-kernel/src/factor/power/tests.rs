@@ -32,3 +32,34 @@ fn residues_never_rule_out_a_power() {
     let ruled_out = (3..200u64).step_by(2).filter(|&k| !may_be_power(&base, k));
     assert!(ruled_out.count() > 90);
 }
+
+#[test]
+fn lengths_compare_like_powers() {
+    for b in 1..40_u64 {
+        for e in 1..5_u64 {
+            let power = BigInt::from(b.pow(e as u32));
+            for n in [
+                &power - 1,
+                power.clone(),
+                &power + 1,
+                &power * 2,
+                &power / 2,
+            ] {
+                if n > BigInt::from(0) {
+                    assert_eq!(below_power(&n, b, e), n < power, "{n} and {b}**{e}");
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn a_limit_ends_the_search_for_a_power() {
+    // A Mersenne number with a prime exponent p: its factors exceed 2*p.
+    let n = (BigInt::from(1) << 2_000_003) - 1;
+    for all in [true, false] {
+        let search = || perfect_power(&n, None, all, false);
+        let (_, used) = bela_par::work::limited(2_000, search);
+        assert!(used.is_none());
+    }
+}

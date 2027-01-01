@@ -16,7 +16,7 @@ use num_integer::Integer as _;
 use num_traits::{ToPrimitive as _, Zero as _};
 
 use crate::densearith::charge_short;
-use crate::domain::{Coef, PResult, PolyError, int_gcdex};
+use crate::domain::{Coef, PResult, PolyError, int_gcdex, within_work};
 
 /// A polynomial over `GF(p)`, highest degree first, without leading zeros.
 pub type Gf = Vec<u64>;
@@ -1146,6 +1146,7 @@ pub fn gf_ddf_zassenhaus_bounded(
     let b = FactorFrobenius::new(&f0, p)?;
     let mut count = 0usize;
     while 2 * i as i64 <= gf_degree(&f) {
+        within_work()?;
         g = b.apply(&g, &f0, p)?;
         let h = b.gcd(&f, &gf_sub(&g, &[1, 0], p), p)?;
         if h != [1] {
@@ -1191,6 +1192,7 @@ pub fn gf_edf_zassenhaus(f: &[u64], n: usize, p: u64) -> PResult<Vec<Gf>> {
     // trace vectors. Odd characteristic uses bounded random trials.
     let attempts = if p == 2 { degree as usize / 2 } else { 128 };
     for _ in 0..attempts {
+        within_work()?;
         let g = if p == 2 {
             let (mut h, mut r) = (t.clone(), t.clone());
             for _ in 0..n - 1 {
@@ -1243,11 +1245,13 @@ pub fn gf_ddf_shoup(f: &[u64], p: u64) -> PResult<Vec<(Gf, usize)>> {
     // V[i] = x**(p**(k*(i+1)))
     let mut vv = vec![h.clone()];
     for i in 1..k {
+        within_work()?;
         let next = gf_compose_mod(&vv[i - 1], &h, &f, p)?;
         vv.push(next);
     }
     let mut factors = vec![];
     for (i, v) in vv.iter().enumerate() {
+        within_work()?;
         let mut h = vec![1];
         for u in &uu {
             h = gf_rem(&gf_mul(&h, &gf_sub(v, u, p), p), &f, p)?;
@@ -1282,6 +1286,7 @@ pub fn gf_edf_shoup(f: &[u64], n: usize, p: u64) -> PResult<Vec<Gf>> {
     // fails as `gf_edf_zassenhaus` does instead.
     let mut f = f.to_vec();
     for _ in 0..EDF_SHOUP_RETRIES {
+        within_work()?;
         let big_n = gf_degree(&f);
         if big_n <= 0 {
             return Ok(vec![]);

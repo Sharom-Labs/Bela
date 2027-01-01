@@ -528,6 +528,14 @@ fn dup_zz_hensel_step_to(
     Ok((gg, hh, ss, tt))
 }
 
+/// Fail once a limit or the user ended the computation. For long steps.
+pub(crate) fn within_work() -> PResult<()> {
+    if bela_par::work::stop_now() {
+        return Err(PolyError::NotImplemented("work limit reached".into()));
+    }
+    Ok(())
+}
+
 pub mod factor_source;
 pub mod hensel_source;
 mod hensel_tree;
@@ -545,6 +553,7 @@ fn dup_zz_hensel_factors(
 ) -> PResult<(Dup, Dup)> {
     #[cfg(test)]
     let _stage = stage_profile::span("hensel.factor_correction");
+    within_work()?;
     let k = &ZZ;
     let e = dup_trunc(&dup_sub_mul(f, g, h, k), mm, k)?;
     let (q, r) = dup_zz_monic_div_mod(&dup_mul(s, &e, k), h, z(mm))?;
@@ -736,9 +745,7 @@ pub fn dup_zz_zassenhaus(f: &[Coef]) -> PResult<Vec<Dup>> {
         for subset in combinations(&remaining, s) {
             // There may be exponentially many of them.
             bela_par::work::charge(subset.len() * n);
-            if bela_par::work::stop_now() {
-                return Err(PolyError::NotImplemented("work limit reached".into()));
-            }
+            within_work()?;
             let mut gg;
             if b.is_one() {
                 let mut q = BigInt::one();
@@ -2132,6 +2139,9 @@ pub fn dup_irreducible_p(f: &[Coef], k: &Dom) -> PResult<bool> {
     dmp_irreducible_p(&Dmp::L(f.to_vec()), 0, k)
 }
 
+#[cfg(test)]
+#[path = "factortools/limit_tests.rs"]
+mod limit_tests;
 #[cfg(test)]
 #[path = "factortools/modular_monic_division_tests.rs"]
 mod modular_monic_division_tests;
