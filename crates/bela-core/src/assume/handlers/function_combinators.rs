@@ -21,11 +21,11 @@ pub(super) fn minmax(func: Func, args: &[Expr], f: Fact) -> R {
     let max = func == Func::Max;
     let any = |g: Fact| fuzzy_or(args.iter().map(|a| is(a, g)));
     let all = |g: Fact| fuzzy_and(args.iter().map(|a| is(a, g)));
-    // A positive argument makes the largest extended positive only on an
-    // ordered domain. To conclude ordinary positivity, also require finite
-    // arguments: the positive maximum may otherwise be +oo.
+    // Extrema exist only of extended real arguments (the constructor
+    // refuses others), so one positive argument makes the largest extended
+    // positive whatever the others are. To conclude ordinary positivity,
+    // require finite arguments: the maximum may otherwise be +oo.
     let finite = || all(Fact::Real) == Some(true);
-    let ordered = || all(Fact::ExtendedReal) == Some(true);
     Some(match f {
         Fact::Positive | Fact::Nonnegative if max => any(f).filter(|k| !*k || finite()),
         Fact::Negative if !max => any(f).filter(|k| !*k || finite()),
@@ -34,7 +34,7 @@ pub(super) fn minmax(func: Func, args: &[Expr], f: Fact) -> R {
         Fact::Positive | Fact::Nonnegative | Fact::Negative => all(f).filter(|k| *k || finite()),
         Fact::ExtendedPositive | Fact::ExtendedNonnegative => {
             if max {
-                any(f).filter(|k| !*k || ordered())
+                any(f)
             } else {
                 all(f)
             }
@@ -43,7 +43,7 @@ pub(super) fn minmax(func: Func, args: &[Expr], f: Fact) -> R {
             if max {
                 all(f)
             } else {
-                any(f).filter(|k| !*k || ordered())
+                any(f)
             }
         }
         Fact::Algebraic

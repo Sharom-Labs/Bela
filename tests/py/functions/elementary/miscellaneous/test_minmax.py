@@ -157,3 +157,14 @@ def test_extrema_of_unrestricted_arguments_are_not_known_finite(name, sign):
     assert expr.subs(x, 0).is_finite is True
     r = sympy_bela.Symbol("r", real=True)
     assert op(2 * sign, r).is_finite is True
+
+
+def test_extrema_keep_their_extended_sign_for_unrestricted_arguments():
+    s = sympy_bela
+    x = s.Symbol("x")
+    largest, smallest = s.Max(0, x), s.Min(-1, x)
+    assert largest.is_extended_nonnegative is True
+    assert smallest.is_extended_negative is True
+    assert s.sqrt(largest**2) == s.Abs(largest) == largest
+    assert s.Abs(smallest) == -smallest
+    assert (s.Max(1, x) > 0) == s.true
