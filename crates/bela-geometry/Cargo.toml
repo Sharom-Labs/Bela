@@ -22,6 +22,7 @@ num-bigint = "0.4"
 num-rational = "0.4"
 
 [dev-dependencies]
+bela-evalf.workspace = true
 bela-polys-factor.workspace = true
 bela-logic.workspace = true
 bela-sets.workspace = true
