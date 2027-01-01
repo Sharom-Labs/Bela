@@ -106,9 +106,7 @@ fn uniq(_: &Ctx<'_>, a: &Args) -> Result<Value> {
         if !initialized {
             initialized = true;
             size = slot::len(c, &locals[0]).ok();
-            locals[2] = iter::of(c, &locals[0]).map_err(|e| if c.host.is_type_error(&e) {
-                Error::UnboundLocal("cannot access local variable 's' where it is not associated with a value".into()).into()
-            } else { e })?;
+            locals[2] = iter::of(c, &locals[0])?;
             locals[3] = seen_set(c)?;
             if !c.truthy(&locals[1])? { locals[1] = fresh(vec![]); }
         }

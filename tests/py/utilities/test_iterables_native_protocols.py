@@ -101,10 +101,12 @@ def test_callback_exception_identity(name, args):
 
 
 def test_uniq_validation_is_lazy_and_mutation_finishes_generator():
+    generator = iterables(sympy_bela).uniq(7)
+    with pytest.raises(TypeError, match="not iterable"):
+        next(generator)
+    with pytest.raises(StopIteration):
+        next(generator)
     for lib in (sympy, sympy_bela):
-        generator = iterables(lib).uniq(None)
-        with pytest.raises(UnboundLocalError):
-            next(generator)
         values = [1, 2, 3]
         generator = iterables(lib).uniq(values)
         assert next(generator) == 1

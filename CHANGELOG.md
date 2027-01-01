@@ -8,6 +8,8 @@ that you already have is affected.
 
 ### Wrong answers corrected
 
+- **`uniq`** raises `TypeError` on a non-iterable input when iteration begins.
+
 - **`collect`** retains a standalone series order term.
 
 - **`Poly` and `PurePoly`** interpret a symbolic `Tuple` of coefficients
