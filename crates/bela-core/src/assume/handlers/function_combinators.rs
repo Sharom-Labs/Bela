@@ -21,11 +21,11 @@ pub(super) fn minmax(func: Func, args: &[Expr], f: Fact) -> R {
     let max = func == Func::Max;
     let any = |g: Fact| fuzzy_or(args.iter().map(|a| is(a, g)));
     let all = |g: Fact| fuzzy_and(args.iter().map(|a| is(a, g)));
-    // One positive argument makes the largest positive, unless another one is
-    // infinite.
-    let finite = || !args.iter().any(may_be_infinite);
-    // And `1/r` for a real r may have no value.
-    let ordered = || args.iter().all(|a| t(a, Fact::ExtendedReal));
+    // A positive argument makes the largest extended positive only on an
+    // ordered domain. To conclude ordinary positivity, also require finite
+    // arguments: the positive maximum may otherwise be +oo.
+    let finite = || all(Fact::Real) == Some(true);
+    let ordered = || all(Fact::ExtendedReal) == Some(true);
     Some(match f {
         Fact::Positive | Fact::Nonnegative if max => any(f).filter(|k| !*k || finite()),
         Fact::Negative if !max => any(f).filter(|k| !*k || finite()),

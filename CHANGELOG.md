@@ -24,6 +24,8 @@ that you already have is affected.
   affine exponents and excludes spurious `nan` roots.
 - **`tan`, `cot`, `sec`, `csc`** no longer infer an extended-real result
   from a real argument that might be a pole.
+- **`Min` and `Max`** leave finiteness and realness undecided when an
+  unrestricted argument could make the extremum infinite.
 
 ### Hangs and errors fixed
 
