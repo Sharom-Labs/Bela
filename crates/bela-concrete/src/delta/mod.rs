@@ -171,7 +171,10 @@ impl DeltaContextInternal for crate::Context {
         if eqs.is_empty() {
             return Ok(e.clone());
         }
-        let solns = self.delta_solve_dicts(eqs, false)?;
+        let solns = match self.delta_solve_dicts(eqs, false) {
+            Err(Error::NotImplemented(_)) => return Ok(e.clone()),
+            solns => solns?,
+        };
         match solns.len() {
             0 => Ok(self.zero()),
             1 => {

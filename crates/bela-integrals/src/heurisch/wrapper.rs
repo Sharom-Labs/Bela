@@ -73,7 +73,11 @@ impl HeurischWrapperContext for crate::Context {
                     eqs.push(self.meq(k, v)?);
                 }
             }
-            let mut all = self.heurisch_solve_dict(eqs, x)?;
+            // Where several exceptions may hold together isn't known: decline.
+            let mut all = match self.heurisch_solve_dict(eqs, x) {
+                Err(Error::NotImplemented(_)) => return Ok(None),
+                found => found?,
+            };
             all.extend(slns);
             slns = all;
         }

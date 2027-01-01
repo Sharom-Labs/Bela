@@ -9,7 +9,7 @@ use bela_sets::prelude::*;
 
 use super::has_delta;
 use crate::assume::Fact;
-use crate::error::Result;
+use crate::error::{Error, Result};
 use crate::expr::{Compound, Expr, Node, Special};
 use crate::ext::solve::{SolveFlags, SolveOutput};
 use crate::order::{sort_key, sympy_args};
@@ -170,9 +170,12 @@ impl DeltaSumProductContext for crate::Context {
             vec![x.clone()],
             false,
             SolveFlags::default(),
-        )? {
-            SolveOutput::Exprs(v) => v,
-            _ => vec![],
+        ) {
+            Ok(SolveOutput::Exprs(v)) => v,
+            Ok(_) => vec![],
+            // The sum stays where it isn't known which term is not 0.
+            Err(Error::NotImplemented(_)) => return self.sum1(f, x, a, b),
+            Err(error) => return Err(error),
         };
         match solns.len() {
             0 => return Ok(self.zero()),

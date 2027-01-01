@@ -645,10 +645,20 @@ impl SolveTsolveContextInternal for crate::Context {
             match self.bivariate_type(&e2, &g[0], &g[1]) {
                 Ok(Some((gg, p, u))) => {
                     flags.bivariate = false;
-                    if let Some(inversion) = self.tsolve(&self.sub(&gg, &u)?, sym, flags)?
-                        && !inversion.is_empty()
-                    {
+                    // Without an inverse or a solution the next way is tried.
+                    let solved = (|| -> Result<Option<(Vec<Expr>, Vec<Expr>)>> {
+                        let inversion = self.tsolve(&self.sub(&gg, &u)?, sym, flags)?;
+                        let Some(inversion) = inversion.filter(|found| !found.is_empty()) else {
+                            return Ok(None);
+                        };
                         let sol = self.vsolve_f(&p, &u, flags)?;
+                        Ok(Some((inversion, sol)))
+                    })();
+                    let solved = match solved {
+                        Err(Error::NotImplemented(_)) => None,
+                        other => other?,
+                    };
+                    if let Some((inversion, sol)) = solved {
                         let mut out = vec![];
                         for i in &inversion {
                             for s in &sol {
