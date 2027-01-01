@@ -254,14 +254,14 @@ pub(super) fn beside_a_number(
     // Positive distances tell where the ends are.
     let positive = || c.dummy(None, &[(crate::assume::Fact::Positive, true)], None);
     let (near, far) = (positive()?, positive()?);
-    let value = |parts: &[(&Expr, &Expr, &Expr)], back: [(&Expr, Expr); 2]| -> Result<Expr> {
+    let value = |parts: &[(&Expr, &Expr, &Expr)], back: &[(&Expr, Expr)]| -> Result<Expr> {
         let mut sum = vec![];
         for (e, a, b) in parts {
             sum.push(c.eval_interval(e, x, Some(a), Some(b))?);
         }
         let mut total = divergent(&c.add_(sum));
         for (t, distance) in back {
-            total = c.subs_(&total, t, &distance)?;
+            total = c.subs_(&total, t, distance)?;
         }
         Ok(total)
     };
@@ -271,25 +271,39 @@ pub(super) fn beside_a_number(
     let together = c.add2_(&near, &far);
     let on_the_left = value(
         &[(left, &below(&together), &below(&near))],
-        [(&near, c.sub_(middle, hi)), (&far, length())],
+        &[(&near, c.sub_(middle, hi)), (&far, length())],
     )?;
     let on_the_right = value(
         &[(right, &above(&near), &above(&together))],
-        [(&near, c.sub_(lo, middle)), (&far, length())],
+        &[(&near, c.sub_(lo, middle)), (&far, length())],
     )?;
     let across = value(
         &[(left, &below(&near), middle), (right, middle, &above(&far))],
-        [(&near, c.sub_(middle, lo)), (&far, c.sub_(hi, middle))],
+        &[(&near, c.sub_(middle, lo)), (&far, c.sub_(hi, middle))],
     )?;
+    // A limit at the number itself, where the formulas of both of its sides have
+    // no value.
+    let to_the_middle = value(
+        &[(left, &below(&near), middle)],
+        &[(&near, c.sub_(middle, lo))],
+    )?;
+    let from_the_middle = value(
+        &[(right, middle, &above(&far))],
+        &[(&far, c.sub_(hi, middle))],
+    )?;
+    let mut pairs = vec![];
+    for (end, there) in [(hi, to_the_middle), (lo, from_the_middle)] {
+        if !is_comparable(end) && !has_illegal(&there) {
+            pairs.push((there, c.relational(Compound::Equality, end, middle)?));
+        }
+    }
     let at_most = |a: &Expr, b: &Expr| c.relational(Compound::LessThan, a, b);
-    Ok(Some(c.piecewise(
-        vec![
-            (on_the_left, at_most(hi, middle)?),
-            (on_the_right, at_most(middle, lo)?),
-            (across, c.special(Special::True)),
-        ],
-        true,
-    )))
+    pairs.extend([
+        (on_the_left, at_most(hi, middle)?),
+        (on_the_right, at_most(middle, lo)?),
+        (across, c.special(Special::True)),
+    ]);
+    Ok(Some(c.piecewise(pairs, true)))
 }
 
 /// `oo` for `oo + 1/p`: for each `p` the other terms are finite.

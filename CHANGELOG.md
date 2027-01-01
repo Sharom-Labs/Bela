@@ -44,6 +44,8 @@ that you already have is affected.
   pole too, such as in `1/x + 1/(2 + cos(x))` from -1 to `2*pi`. This is also in 0.1.6.
 - `(AccumBounds(0, 1) + r*AccumBounds(0, 1)).subs(r, -1)` has numbers for ends, and not
   bounds: it is `AccumBounds(-1, 1)`.
+- `integrate(log(Abs(x)), (x, a, b))` has a value for `a = 0` and for `b = 0`, where its
+  answer was `nan`.
 
 ## 0.1.6 (2026-12-31)
 

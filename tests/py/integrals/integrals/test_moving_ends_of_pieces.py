@@ -41,6 +41,16 @@ def test_a_singular_point_between_symbolic_limits(f):
 
 
 @pytest.mark.parametrize(
+    ("lo", "hi", "expected"),
+    [(0, 2, 2 * s.log(2) - 2), (2, 0, 2 - 2 * s.log(2)), (-3, 0, 3 * s.log(3) - 3)],
+)
+@pytest.mark.parametrize("names", [(p, q), s.symbols("k l")])
+def test_a_symbolic_limit_at_the_singular_point(names, lo, hi, expected):
+    value = s.integrate(s.log(s.Abs(x)), (x, *names))
+    assert s.simplify(value.subs(dict(zip(names, (lo, hi)))) - expected) == 0
+
+
+@pytest.mark.parametrize(
     "f",
     [
         s.log(s.Abs(x - p)),
