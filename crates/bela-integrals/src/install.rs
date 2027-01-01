@@ -16,7 +16,9 @@ use crate::rule_based::{COMPARED, SUSPENDED, WITHOUT_OTHERS, verify};
 pub fn install() {
     static ONCE: std::sync::Once = std::sync::Once::new();
     ONCE.call_once(|| {
-        crate::integration::register_doit(|c, e, hints| c.integral_doit(e, hints));
+        crate::integration::register_doit(|c, e, hints| {
+            crate::risch::integrate::confirmed_in(c, c.integral_doit(e, hints)?)
+        });
         crate::integration::register_singular_points(crate::integral::singular_points::find);
         crate::ext::lifecycle::register(&Lifecycle);
         crate::par::register_runtime_state(

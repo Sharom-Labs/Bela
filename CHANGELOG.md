@@ -8,7 +8,7 @@ that you already have is affected.
 
 ### Wrong answers corrected
 
-- `risch_integrate` and `integrate(..., risch=True)` returned a `NonElementaryIntegral`, a
+- `risch_integrate` and `integrate` could return a `NonElementaryIntegral`, a
   proof that there is no elementary antiderivative, for integrands that are zero or
   elementary by a relation between constants: `(2**m - exp(m*log(2)))*exp(x**2)` is zero.
   Where the integrand has parameters or other constants, such a claim now needs a second

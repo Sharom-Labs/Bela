@@ -608,6 +608,22 @@ fn the_first_algorithm_needs_certain_constants() {
     for f in ["exp(-x**2)", "exp(a*x)/x", "1/log(x)", "a*exp(x**2) + b"] {
         assert!(claims(f), "{f}");
     }
+    // The same where it is one method of several.
+    let integrate = |source: &str| {
+        let c = Context::new();
+        let f = parse_expr(&c, source).unwrap();
+        let limits = [c.symbol("x")];
+        let value = crate::integrate(&c, &f, &limits).unwrap();
+        post_order(&[value]).iter().any(|e| {
+            matches!(
+                e.node(),
+                Node::Compound(crate::expr::Compound::NonElementaryIntegral, _)
+            )
+        })
+    };
+    assert!(!integrate("1 + (2**m - exp(m*log(2)))*log(x)/(exp(x) + 1)"));
+    assert!(integrate("1/(x*(exp(x) + 1))"));
+    assert!(integrate("1/(x*(a + b*exp(x)))"));
 }
 
 /// For negative values of the parameters these are zero.

@@ -464,6 +464,29 @@ pub(crate) fn confirmed(c: &Context, f: &Expr, x: &Expr, i: Expr) -> crate::erro
     )
 }
 
+/// [`confirmed`] for each indefinite integral in the answer `value` of a
+/// caller outside of this crate.
+pub(crate) fn confirmed_in(c: &Context, value: Expr) -> crate::error::Result<Expr> {
+    use crate::expr::{Compound, Node};
+    let mut map = crate::hash::ExprMap::default();
+    for i in crate::traverse::post_order(std::slice::from_ref(&value)) {
+        if let Node::Compound(Compound::NonElementaryIntegral, args) = i.node()
+            && let [f, limits] = &args[..]
+            && let [x] = limits.args()
+        {
+            let found = confirmed(c, f, x, i.clone())?;
+            if found != i {
+                map.insert(i, found);
+            }
+        }
+    }
+    Ok(if map.is_empty() {
+        value
+    } else {
+        c.xreplace_one(&value, &map)
+    })
+}
+
 /// `risch_integrate(f, x, ...)`: the integral as one expression.
 pub fn risch_integrate(
     c: &Context,

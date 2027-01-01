@@ -92,7 +92,7 @@ pub fn integrate(c: &Context, f: &Expr, limits: &[Expr]) -> Result<Expr> {
         deep: false,
         ..Default::default()
     };
-    c.integral_doit(&e, &hints)
+    risch::integrate::confirmed_in(c, c.integral_doit(&e, &hints)?)
 }
 
 /// Drop the evaluation errors an earlier computation left behind, before
