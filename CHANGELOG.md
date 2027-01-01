@@ -8,6 +8,8 @@ that you already have is affected.
 
 ### Wrong answers corrected
 
+- **`evalf`** uses exact integration for Dirac delta terms instead of missing their mass in pointwise quadrature.
+
 - Strict inequalities against an infinite endpoint now retain cases where an extended-real operand can equal the endpoint.
 
 - **`solve`** can use Lambert W on equations with a positive rational exponential base.
