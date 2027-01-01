@@ -109,6 +109,7 @@ fn _fourier_transform(
     simplify: bool,
 ) -> PyResult<(Out, Out)> {
     use crate::core::sympify::sympify_expr;
+    let py = f.py();
     let (f, x, k, a, b) = (
         sympify_expr(f)?,
         sympify_expr(x)?,
@@ -116,16 +117,19 @@ fn _fourier_transform(
         sympify_expr(a)?,
         sympify_expr(b)?,
     );
-    let (value, condition) = bela_integrals::transforms::fourier::fourier_kernel(
-        ctx(),
-        &f,
-        &x,
-        &k,
-        [a, b],
-        name,
-        simplify,
-    )
-    .map_err(err)?;
+    let result = py.detach(|| {
+        bela_integrals::transforms::fourier::fourier_kernel(
+            ctx(),
+            &f,
+            &x,
+            &k,
+            [a, b],
+            name,
+            simplify,
+        )
+    });
+    take_callback_error()?;
+    let (value, condition) = result.map_err(err)?;
     Ok((Out(value), Out(condition)))
 }
 

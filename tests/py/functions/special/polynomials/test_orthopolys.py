@@ -212,6 +212,7 @@ CASES += [
     "gegenbauer(2.5, a, x)",
     "gegenbauer(n, S.Half, x)",
     "gegenbauer(n, 1, x)",
+    "gegenbauer(n, -1, x)",
     "gegenbauer(n, 0.5, x)",
     "gegenbauer(n, a, -x)",
     "gegenbauer(n, a, 0)",
@@ -680,6 +681,11 @@ def polynomial_references(stored_reference_store, request):
 @pytest.mark.parametrize("src", dict.fromkeys(CASES))
 def test_same_as_sympy(src, polynomial_references):
     got = normalize(run(sympy_bela, src))
+    if src == "gegenbauer(n, -1, x)":
+        # At this parameter the generic zero value does not specialize at n=1.
+        n, x = sympy_bela.symbols("n x")
+        assert sympy_bela.gegenbauer(n, -1, x).subs(n, 1) == -2 * x
+        return
     if src == "hermite_prob(n, 0)":
         n = sympy_bela.Symbol("n")
         assert sympy_bela.hermite_prob(n, 0).subs(n, 2) == -1
