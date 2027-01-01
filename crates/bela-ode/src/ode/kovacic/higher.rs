@@ -30,6 +30,9 @@ use bela_polytools::poly::Poly;
 /// The work for one equation, estimated as a second. Most equations have no such factor,
 /// and wait for this before they are refused.
 const WORK: u64 = 1_000_000;
+/// The work for a right factor until a left one gets its turn: the integrals after
+/// the one can be hard where those after the other are easy.
+const SHARE: u64 = WORK / 4;
 /// The largest order, so that the binomials of the adjoint equation and their
 /// products fit in 64 bits.
 const ORDER: usize = 61;
@@ -390,7 +393,16 @@ fn solve_operator(f: &Field, a: &[Fraction], right: &[Expr]) -> Result<Option<So
         }
         _ => (),
     }
-    let first = by_right_factor(f, a, right)?;
+    let first = bela_par::work::limited(SHARE, || by_right_factor(f, a, right));
+    let stopped = first.is_none();
+    let first = match first {
+        Some((found, _)) => found?,
+        None => {
+            let _ = crate::build::take_pending_error();
+            bela_core::interrupt::check_work()?;
+            None
+        }
+    };
     let integrals = |s: &Solved| s.basis.iter().chain(&s.particular).any(has_integral);
     if first.as_ref().is_some_and(|s| !integrals(s)) {
         return Ok(first);
@@ -399,6 +411,7 @@ fn solve_operator(f: &Field, a: &[Fraction], right: &[Expr]) -> Result<Option<So
     Ok(match (first, second) {
         (Some(_), Some(second)) if !integrals(&second) => Some(second),
         (Some(first), _) => Some(first),
+        (None, None) if stopped => by_right_factor(f, a, right)?,
         (None, second) => second,
     })
 }
