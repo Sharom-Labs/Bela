@@ -8,14 +8,16 @@ that you already have is affected.
 
 ### Faster
 
-- The first `integrate` of a process reads much less of the integration rules: the body of a
-  rule is read when the rule first matches.
-- `integrate` checks its answers faster, most of all those with many logarithms, arctangents,
-  and roots. Enclosures of a value evaluate narrow intervals by their midpoint and an error,
-  with the elementary functions in fixed point, and the special functions in an answer are
-  counted with their errors in one evaluation instead of one for each of them.
+- The first `integrate` of a process, which reads the integration rules, takes less than half
+  of the work: the body of a rule is read when the rule first matches.
+- `integrate` checks its answers faster, most of all long ones with square roots and elliptic
+  integrals: some take a tenth of the work. Enclosures of a value evaluate narrow intervals by
+  their midpoint and an error, with the elementary functions in fixed point, and the errors of
+  the special functions in an answer are counted in one evaluation instead of one for each of
+  them.
 - Complex roots of polynomials of degree over 32, as in `solve` of trigonometric equations
-  with high powers, are approximated by a certified iteration, as those of lower degree.
+  with high powers, are approximated by a certified iteration, as those of lower degree, and
+  for all degrees it needs an exact analysis less often.
 
 ## 0.1.8 (2027-01-01)
 
