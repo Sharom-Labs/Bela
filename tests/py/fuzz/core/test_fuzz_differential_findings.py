@@ -276,11 +276,6 @@ def run(M, setup, call):
 # master outputs replace only these reviewed 1.14 exceptions, not the
 # reference cache or other formatting expectations.
 PRETTY_NAN_ADOPTIONS = {
-    # zoo + x**2/k has no value, so the logarithm and its integral are nan.
-    (
-        "log(((Float('-2.5', 5)*o*x)/log(Integer(1))) + ((Integer(1)/k)*x**2))",
-        "integrate(E, x)",
-    ): "nan",
     ("sin(-oo) + nan", "pretty(E, use_unicode=False)"): "<-1, 1> + nan",
     ("Add(nan, x, evaluate=False)", "pretty(E)"): "x + nan",
     ("AccumBounds(-1, 2) + nan", "pretty(E)"): "<-1, 2> + nan",
@@ -328,6 +323,8 @@ def test_same_as_sympy(setup, call, stored_sympy_reference):
         return
     if (setup, call) == STATEFUL_CASE:
         assert expected == "ERR TypeError"
+        # zoo + x**2/k has no value, and neither has its logarithm.
+        expected = "nan"
     if (setup, call) in SINGULAR_TAYLOR_POINTS:
         assert expected == "ERR NotImplementedError"
         expected = "ERR PoleError"

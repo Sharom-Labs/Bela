@@ -160,19 +160,25 @@ def sympy_printed(src, printer, **kw):
     return printed(sympy, theirs, printer, **kw)
 
 
-# The remainder in C has the sign of the dividend, and `%` in Python binds no
-# tighter than `*`. See docs/known-differences/generated-code-computes-another-value.md
-CORRECTED = {
-    "2*x % 1 + y % 1**2": "2*(x % 1) + (y % 1)**2",
-    **{
-        code: code.replace(call, f"{fmod}({call} + {m}, {m})")
-        for fmod in ("fmod", "std::fmod")
-        for call, m, code in [
-            (f"{fmod}(x, y)", "y", f"{fmod}(x, y)"),
-            (f"{fmod}(x, 3)", "3", f"2*({fmod}(x, 3))"),
-        ]
-    },
-}
+def _euclidean(code):
+    """The remainder in C has the sign of the dividend, so the divisor is added.
+
+    See docs/known-differences/generated-code-computes-another-value.md
+    """
+    match = re.search(r"(?:std::)?fmod\(", code)
+    if match is None:
+        return code
+    depth, comma, end = 0, None, match.end()
+    for end in range(match.end(), len(code)):
+        character = code[end]
+        if character == ")" and depth == 0:
+            break
+        depth += (character == "(") - (character == ")")
+        if character == "," and depth == 0:
+            comma = end
+    call, divisor = code[match.start() : end + 1], code[comma + 2 : end]
+    added = f"({divisor})" if "*" in divisor else divisor
+    return f"{code[: match.start()]}{match[0]}{call} + {added}, {divisor}){code[end + 1 :]}"
 
 
 def grouped(printer, code):
@@ -180,7 +186,10 @@ def grouped(printer, code):
     than a minus sign in Rust, and a product or power tighter than `%`."""
     if printer == "rust" and isinstance(code, str):
         return re.sub(r"(?<![\w.)])(-\d[\w.]*)\.(\w+)\(", r"(\1).\2(", code)
-    return CORRECTED.get(code, code) if isinstance(code, str) else code
+    if code == "2*x % 1 + y % 1**2":
+        # `%` in Python binds no tighter than `*`, and less than `**`.
+        return "2*(x % 1) + (y % 1)**2"
+    return _euclidean(code) if isinstance(code, str) else code
 
 
 @pytest.mark.parametrize("batch", case_batches(product(EXPRS, PRINTERS)))

@@ -344,7 +344,23 @@ impl Context {
                 Some(self.mul_(vec![s, m]))
             }
             ec => {
-                let (t, prec) = ec.as_mpf_op(prec);
+                let (t, prec) = match &ec {
+                    // Every bit of the exponent before its point takes one from
+                    // the digits of the power.
+                    Coeff::Num(n @ Number::Rational(r)) => {
+                        let bits =
+                            r.numer().to_big().bits() as i64 - r.denom().to_big().bits() as i64;
+                        if bits > 16 {
+                            let working = prec + bits + 10;
+                            let y = mpf_pow(f.mpf(), &n.to_mpf(working), working, RND);
+                            if let Ok(y) = y {
+                                return Some(Coeff::from_mpf(y, prec).expr(self));
+                            }
+                        }
+                        ec.as_mpf_op(prec)
+                    }
+                    _ => ec.as_mpf_op(prec),
+                };
                 match mpf_pow(f.mpf(), &t, prec, RND) {
                     Ok(y) => Some(Coeff::from_mpf(y, prec).expr(self)),
                     Err(bela_mp::MpError::ComplexResult) => {

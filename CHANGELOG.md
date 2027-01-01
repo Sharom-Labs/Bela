@@ -4,7 +4,7 @@ What changed for users of bela, newest version first. Wrong answers come first
 in each version, with the versions that have them: check there whether a result
 that you already have is affected.
 
-## Unreleased
+## 0.1.7 (not released yet)
 
 ### Wrong answers corrected
 
@@ -125,6 +125,9 @@ that you already have is affected.
 - **`sqrtdenest`** gave another branch for roots with symbols: `sqrt(x - sqrt(x**2 - 1))`
   had the wrong sign for `x = -2`. It leaves a root whose signs aren't known. This is in
   every version before, and in SymPy.
+- `Float("3.14159")**(Rational(3, 4)*(2**64 + 1))` was `6.16e+6878092275743480513`, where
+  it is `1.454e+6878092275743480514`: a large fraction as the exponent lost digits. This is
+  in 0.1.6 and before, and in SymPy.
 - `series` dropped terms with fractional powers inside a function: for
   `sin(sqrt(x) + 1)` up to `O(x)` it gave `sin(1)`, without `sqrt(x)*cos(1)`. This is
   the same for `erf`, `gamma`, Bessel functions, and others, also in 0.1.5 and 0.1.6,
