@@ -369,31 +369,45 @@ pub(crate) fn plainer(c: &Context, e: &Expr) -> Result<Expr> {
     with_exponentials(c, &without_polar_arguments(c, e)?)
 }
 
-/// `-r` for the product `r*exp_polar(I*pi)` with a positive number `r`. More
-/// turns are on another sheet, and a sum doesn't turn as a whole.
-fn after_half_turn(c: &Context, z: &Expr) -> Result<Option<Expr>> {
-    let half_turn = c.func(
-        Func::ExpPolar,
-        &[c.mul([c.pi(), c.special(Special::ImaginaryUnit)])?],
-    )?;
+/// The plain number for the product `r*exp_polar(I*t)` with a positive number
+/// `r` and a rational multiple `t` of `pi`, positive and less than a full turn.
+/// On the way out from zero at such an angle there is no cut of a
+/// polylogarithm. A full turn is on the cut, and a sum doesn't turn as a whole.
+fn within_a_turn(c: &Context, z: &Expr) -> Result<Option<Expr>> {
     let factors = match z.node() {
         Node::Mul(factors) => factors.to_vec(),
         _ => vec![z.clone()],
     };
-    let (turns, rest): (Vec<_>, Vec<_>) = factors.into_iter().partition(|f| *f == half_turn);
     let polar = |n: &Expr| matches!(n.node(), Node::Func(Func::ExpPolar | Func::PolarLift, _));
-    if turns.len() != 1 || post_order(&rest).iter().any(polar) {
+    let (turns, rest): (Vec<_>, Vec<_>) = factors
+        .into_iter()
+        .partition(|f| matches!(f.node(), Node::Func(Func::ExpPolar, _)));
+    let [turn] = &turns[..] else {
+        return Ok(None);
+    };
+    if post_order(&rest).iter().any(polar) {
+        return Ok(None);
+    }
+    let angle = &turn.args()[0];
+    let half_turn = c.mul([c.pi(), c.special(Special::ImaginaryUnit)])?;
+    let half_turns = c.div_(angle, &half_turn);
+    let Some(half_turns) = half_turns.as_number().and_then(|n| n.to_big_rational()) else {
+        return Ok(None);
+    };
+    if !half_turns.is_positive() || half_turns >= BigRational::from_integer(2.into()) {
         return Ok(None);
     }
     let r = c.mul(rest)?;
-    let positive = c.free_symbols(&r).is_empty() && facts(&r).positive() == Some(true);
-    Ok(if positive { Some(c.neg(&r)?) } else { None })
+    if !c.free_symbols(&r).is_empty() || facts(&r).positive() != Some(true) {
+        return Ok(None);
+    }
+    Ok(Some(c.m2(&r, &c.exp_(angle)?)))
 }
 
 /// `e` without polar numbers in the inverse functions, which have only their
 /// principal value: a polar argument says nothing more to them than the number
-/// itself. The polylogarithm has more values, but a negative number is a
-/// half turn away from its cut.
+/// itself. The polylogarithm has more values, but only the principal one on a
+/// ray from zero beside its cut.
 fn without_polar_arguments(c: &Context, e: &Expr) -> Result<Expr> {
     use Func::{Acos, Acosh, Asin, Asinh, Atan, Atanh};
     let mut map: ExprMap<Expr> = ExprMap::default();
@@ -405,7 +419,7 @@ fn without_polar_arguments(c: &Context, e: &Expr) -> Result<Expr> {
                 map.insert(n, value);
             }
         } else if let Node::Func(Func::Polylog, u) = n.node()
-            && let Some(plain) = after_half_turn(c, &u[1])?
+            && let Some(plain) = within_a_turn(c, &u[1])?
         {
             let value = c.func(Func::Polylog, &[u[0].clone(), plain])?;
             map.insert(n, value);

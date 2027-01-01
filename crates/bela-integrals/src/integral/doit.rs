@@ -1775,7 +1775,14 @@ impl IntegralDoitContextInternal for crate::Context {
         let mut order = vec![];
         let mut symbolic = false;
         for t in self.make_mul_args(f) {
-            let value = self.subs_(&t, x, at)?;
+            let value = match self.subs_(&t, x, at) {
+                // A condition such as `x <= 1/x` says nothing at 0.
+                Err(Error::Type(_)) if has_func(&t, &[Func::Piecewise]) => {
+                    let _ = crate::build::take_pending_error();
+                    return Ok(None);
+                }
+                value => value?,
+            };
             let (base, power) = self.as_base_exp(&t);
             if !has(&power, x)
                 && has(&base, x)

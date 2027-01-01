@@ -16,7 +16,6 @@ use crate::is_integral;
 use crate::traverse::post_order;
 
 use super::IntegralHints;
-use super::atan_continuity::IntegralAtanContinuityContext as _;
 use super::definite::check::{Verdict, always_right, verdict};
 use super::definite::{number, quadrature};
 
