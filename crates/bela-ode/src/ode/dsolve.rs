@@ -3130,7 +3130,9 @@ fn logarithmic_first_integral(c: &Context, residual: &Expr, f: &Expr) -> Result<
         c,
         &m2(c, &diff(c, &q, x)?, &sub(c, &ratio, &div(c, &l, &u))),
     )?;
-    if has(&k, x) || has(&k, &u) {
+    // Without the term k*y the relation has an explicit solution, which the
+    // separable method gives.
+    if k.is_zero() || has(&k, x) || has(&k, &u) {
         return Ok(None);
     }
     let constant = OdeProblem::new(c, residual, f, x, false).numbered_constants(1);

@@ -237,6 +237,17 @@ def test_nth_order_reduction_keeps_the_principal_sine_chart():
     assert moving
 
 
+@pytest.mark.parametrize("scale", [1, -1, 2])
+def test_separable_logarithmic_equation_keeps_its_explicit_solution(scale):
+    y = f(x)
+    equation = scale * x * y.diff(x) - y * log(y)
+    solution = dsolve(equation, y)
+    assert solution.lhs == y
+    (constant,) = solution.free_symbols - {x}
+    rest = equation.subs(y, solution.rhs).doit().subs({constant: Rational(1, 3), x: 2})
+    assert abs(rest.evalf()) < 1e-12
+
+
 @pytest.mark.parametrize("scale", [1, 3])
 def test_logarithmic_inverse_chart_keeps_the_original_logarithm(scale):
     y = f(x)
