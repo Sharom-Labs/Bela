@@ -586,29 +586,35 @@ impl QuantumQubitContextInternal for crate::Context {
     }
     fn possible_outcomes(&self, m: &Matrix, bits: &[i64]) -> Result<Vec<Matrix>> {
         let size = m.rows.max(m.cols);
-        let nqubits = ((size as f64).log2() + 0.1) as u32;
-        let dim = 1usize << nqubits;
-        let mut outs = vec![Matrix::zeros(self, dim, 1); 1 << bits.len()];
-        let masks: Vec<usize> = bits.iter().map(|b| 1usize << b).collect();
-        for i in 0..dim {
-            let mut trueness = 0;
-            for (j, mask) in masks.iter().enumerate() {
-                if i & mask != 0 {
-                    trueness += j + 1;
-                }
-            }
-            let v = m
-                .data
-                .get(i)
-                .cloned()
-                .ok_or_else(|| Error::Index("Index out of range".into()))?;
-            let out = outs
-                .get_mut(trueness)
-                .ok_or_else(|| Error::Index("list index out of range".into()))?;
-            out.data[i] = v;
+        if !size.is_power_of_two() || m.data.len() != size {
+            return Err(Error::InvalidArgument(
+                "measurement needs a qubit state vector".into(),
+            ));
         }
-        Ok(outs)
+        let nqubits = i64::from(size.trailing_zeros());
+        if bits.len() >= usize::BITS as usize || bits.iter().any(|&b| b < 0 || b >= nqubits) {
+            return Err(Error::Index("qubit measurement bit out of range".into()));
+        }
+        let masks: Vec<_> = bits.iter().map(|&b| 1usize << b).collect();
+        // Each observed bit has its own weight. Adding j+1 conflated
+        // outcomes 011 and 100. Only form a state for a nonempty outcome.
+        let mut outcomes = std::collections::BTreeMap::new();
+        for (i, v) in m.data.iter().enumerate() {
+            if v.is_zero() || is_float_zero(v) {
+                continue;
+            }
+            let observed = masks
+                .iter()
+                .enumerate()
+                .fold(0, |key, (j, mask)| key | (usize::from(i & mask != 0) << j));
+            let out = outcomes
+                .entry(observed)
+                .or_insert_with(|| Matrix::zeros(self, size, 1));
+            out.data[i] = v.clone();
+        }
+        Ok(outcomes.into_values().collect())
     }
+
     fn outcome_prob(&self, o: &Matrix) -> Expr {
         let h = Matrix::new(
             1,

@@ -34,6 +34,8 @@ that you already have is affected.
   branch for an unrestricted exponent.
 - **`elliptic_pi(n, z, 0)`** uses the tangent formula only on its proven
   interval, so later specialization no longer loses whole periods.
+- **`measure_partial`** separates outcomes with different measured bit
+  patterns even when their old integer labels collided.
 
 ### Hangs and errors fixed
 

@@ -469,3 +469,14 @@ def test_rk_gate_subclass_k_and_format_errors(library):
         with pytest.raises(NotImplementedError) as error:
             gates.RkGate(0, 4).get_target_matrix(fmt)
         assert str(error.value) == f"Invalid format for the R_k gate: {fmt!r}"
+
+
+def test_partial_measurement_keeps_distinct_bit_patterns():
+    qb = _q(sympy_bela, "qubit")
+    left, right = qb.Qubit("011"), qb.Qubit("100")
+    state = (left + right) / sympy_bela.sqrt(2)
+    for bits in ((0, 1, 2), (2, 1, 0)):
+        assert dict(qb.measure_partial(state, bits)) == {
+            left: sympy_bela.S.Half,
+            right: sympy_bela.S.Half,
+        }
