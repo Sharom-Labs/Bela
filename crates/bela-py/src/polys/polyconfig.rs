@@ -51,6 +51,7 @@ fn configure(py: Python<'_>) -> PyResult<()> {
 #[pyclass(name = "_Using", module = "sympy_bela._sympy_bela.polys.polyconfig")]
 struct Using {
     items: Py<PyDict>,
+    previous: Option<Py<PyAny>>,
 }
 
 #[pymethods]
@@ -60,34 +61,36 @@ impl Using {
     fn new(py: Python<'_>, kwargs: Option<Bound<'_, PyDict>>) -> Self {
         Using {
             items: kwargs.unwrap_or_else(|| PyDict::new(py)).unbind(),
+            previous: None,
         }
     }
 
-    fn __enter__(&self, py: Python<'_>) -> PyResult<()> {
-        crate::polys::polyoptions::invoke(
+    fn __enter__(&mut self, py: Python<'_>) -> PyResult<()> {
+        let previous = crate::polys::polyoptions::invoke(
             py,
             &bela_native::ops::slim_po1::slim_po1_configuration::ENTER,
             vec![crate::native::convert::retained_value(
                 self.items.bind(py).as_any(),
             )],
         )?;
+        self.previous = Some(previous.unbind());
         Ok(())
     }
 
     fn __exit__(
-        &self,
+        &mut self,
         py: Python<'_>,
         _t: &Bound<'_, PyAny>,
         _v: &Bound<'_, PyAny>,
         _tb: &Bound<'_, PyAny>,
     ) -> PyResult<bool> {
-        crate::polys::polyoptions::invoke(
-            py,
-            &bela_native::ops::slim_po1::slim_po1_configuration::EXIT,
-            vec![crate::native::convert::retained_value(
-                self.items.bind(py).as_any(),
-            )],
-        )?;
+        if let Some(previous) = self.previous.take() {
+            crate::polys::polyoptions::invoke(
+                py,
+                &bela_native::ops::slim_po1::slim_po1_configuration::EXIT,
+                vec![crate::native::convert::retained_value(previous.bind(py))],
+            )?;
+        }
         Ok(false)
     }
 }

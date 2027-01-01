@@ -61,16 +61,57 @@ fn configure(c: &Ctx<'_>, _: &Args) -> Result<Value> {
     }
     Ok(Value::None)
 }
-pub fn enter(c: &Ctx<'_>, d: &Value, reset: bool) -> Result<Value> {
+/// Convert the entire batch before changing any option so that an invalid
+/// value cannot leave an earlier option installed.
+fn overrides(c: &Ctx<'_>, d: &Value) -> Result<Vec<(String, Option<ConfigValue>)>> {
     let keys = attr::call(c, d, "keys", vec![])?;
-    for key in items(c, &keys)? {
-        let v = if reset {
-            Value::None
-        } else {
-            crate::object::slot::get_item(c, d, &key)?
-        };
-        setup(c, &string(c, &key, "key")?, &v)?;
+    items(c, &keys)?
+        .into_iter()
+        .map(|key| {
+            let v = crate::object::slot::get_item(c, d, &key)?;
+            let name = string(c, &key, "key")?.to_uppercase();
+            Ok((
+                name,
+                if none(c, &v) {
+                    None
+                } else {
+                    Some(value(c, &v)?)
+                },
+            ))
+        })
+        .collect()
+}
+
+fn enter(c: &Ctx<'_>, d: &Value) -> Result<Value> {
+    let changes = overrides(c, d)?;
+    let mut config = cfg::snapshot();
+    let mut saved = vec![];
+    let mut seen = std::collections::HashSet::new();
+    for (key, new) in changes {
+        let v = new
+            .or_else(|| cfg::default(&key))
+            .ok_or_else(|| Error::Key(key.clone()))?;
+        if seen.insert(key.clone()) {
+            let old = config.get(&key).cloned().map(output).unwrap_or(Value::None);
+            saved.push((Value::str(&key), old));
+        }
+        config.insert(key, v);
     }
+    cfg::restore(config);
+    Ok(Value::Dict(saved))
+}
+
+fn exit(c: &Ctx<'_>, saved: &Value) -> Result<Value> {
+    let changes = overrides(c, saved)?;
+    let mut config = cfg::snapshot();
+    for (key, previous) in changes {
+        if let Some(previous) = previous {
+            config.insert(key, previous);
+        } else {
+            config.remove(&key);
+        }
+    }
+    cfg::restore(config);
     Ok(Value::None)
 }
 pub static SETUP: Op = Op::function(
@@ -107,7 +148,7 @@ pub static ENTER: Op = Op::function(
     "sympy_bela._runtime._po1_config_enter",
     &[pos("items", Ty::Any)],
     Ty::Any,
-    |c, a| enter(c, &a.value(0), false),
+    |c, a| enter(c, &a.value(0)),
 )
 .borrow_objects();
 pub static EXIT: Op = Op::function(
@@ -115,7 +156,7 @@ pub static EXIT: Op = Op::function(
     "sympy_bela._runtime._po1_config_exit",
     &[pos("items", Ty::Any)],
     Ty::Any,
-    |c, a| enter(c, &a.value(0), true),
+    |c, a| exit(c, &a.value(0)),
 )
 .borrow_objects();
 crate::register_ops! {SETUP,QUERY,CONFIGURE,ENTER,EXIT}

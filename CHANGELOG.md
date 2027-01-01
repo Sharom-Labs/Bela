@@ -11,7 +11,8 @@ that you already have is affected.
 - **`solve`** no longer gives nonreal values to the real or imaginary components
   of a complex unknown. For example, `solve([x - 1, re(x) - 2], x)` gives `[]`.
 - **`polys.polyconfig.using`** resets temporary polynomial settings even if
-  the block raises an exception.
+  the block raises an exception, restoring the previous values rather than
+  the defaults.
 - **`laplace_transform`** transforms cosine differences divided by time as a
   whole, giving the right half-plane of convergence instead of splitting
   the difference into divergent integrals.
