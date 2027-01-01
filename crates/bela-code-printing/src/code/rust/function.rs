@@ -22,6 +22,9 @@ pub(super) fn pow(p: &mut CodePrinter, e: &Expr) -> R<String> {
         if p.level > MAX_LEVEL {
             return Err(PrintError::Recursion);
         }
+        if a[0].as_number().is_none() {
+            return print_call(p, e, true);
+        }
         let base = float_of(&a[0])?;
         let pw = e.context().pow(&base, &a[1])?;
         return p.print(&pw);
@@ -88,6 +91,12 @@ fn builtin_pick(name: &str, args: &[Expr]) -> Option<(String, i64)> {
 
 /// `_print_Function`.
 pub(super) fn print_function(p: &mut CodePrinter, e: &Expr) -> R<String> {
+    print_call(p, e, false)
+}
+
+/// [`print_function`]; with `cast`, the first argument is an integer that
+/// the `f64` method needs as a float.
+fn print_call(p: &mut CodePrinter, e: &Expr, cast: bool) -> R<String> {
     let name = super::super::base::func_name(e);
     let args = sympy_args(e);
     let pick = match p.s.known(&name).cloned() {
@@ -119,7 +128,7 @@ pub(super) fn print_function(p: &mut CodePrinter, e: &Expr) -> R<String> {
     };
     Ok(match style {
         1 => {
-            let var = caller_var(p, arg(0)?)?;
+            let var = receiver(p, arg(0)?, cast)?;
             let rest = if args.len() > 1 {
                 p.print_args(&args[1..], ", ")?
             } else {
@@ -127,10 +136,19 @@ pub(super) fn print_function(p: &mut CodePrinter, e: &Expr) -> R<String> {
             };
             format!("{var}.{func}({rest})")
         }
-        2 => format!("{}.{func}()", caller_var(p, arg(0)?)?),
+        2 => format!("{}.{func}()", receiver(p, arg(0)?, cast)?),
         3 => format!("{}.{func}()", caller_var(p, arg(1)?)?),
         _ => format!("{func}({})", p.print_args(&args, ", ")?),
     })
+}
+
+/// The receiver of a method call, cast to a float with `cast`.
+fn receiver(p: &mut CodePrinter, e: &Expr, cast: bool) -> R<String> {
+    if cast {
+        let s = p.parenthesize(e, crate::display::precedence::MUL + 1)?;
+        return Ok(format!("({s} as f64)"));
+    }
+    caller_var(p, e)
 }
 
 /// `_print_caller_var`: parenthesized when it has arguments, a number

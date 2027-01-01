@@ -39,6 +39,8 @@ that you already have is affected.
 - `lambdify(x, x + factorial(200), "bela")`, and any other expression with a constant
   beyond double precision, gives the ordinary function with a `LambdifyFallbackWarning`.
   It raised `OverflowError` in 0.1.6.
+- `rust_code(sqrt(n))` with an integer symbol `n` is `(n as f64).sqrt()`. It raised
+  `TypeError`, as in SymPy.
 
 ## 0.1.6 (2026-12-31)
 
