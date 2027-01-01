@@ -158,6 +158,32 @@ def test_initial_conditions():
     assert is_solution(x * p - y - x * sqrt(x**2 + y**2), found)
 
 
+@pytest.mark.parametrize(
+    "equation, conditions, count",
+    [
+        # -sqrt(1 - x**2) has the sign of another equation.
+        (y - x * p - sqrt(1 + p**2), {f(0): -1}, 0),
+        (y - x * p - sqrt(1 + p**2), {f(0): 1}, 2),
+        (y - x * p - sqrt(1 + p**2), {f(0): 2}, 2),
+        (y - x * p - x * sqrt(1 + p**2), {f(1): -1}, 0),
+        (y - x * p - x * sqrt(1 + p**2), {f(1): 1}, 1),
+        (y - x * p - p**2, {f(0): 2}, 2),
+    ],
+)
+def test_initial_conditions_choose_the_branch(equation, conditions, count):
+    try:
+        found = dsolve(equation, y, ics=conditions)
+    except (NotImplementedError, ValueError):
+        found = []
+    found = found if isinstance(found, list) else [found]
+    assert len(found) == count
+    [(at, value)] = conditions.items()
+    for s in found:
+        assert (s.rhs.subs(x, at.args[0]) - value).simplify() == 0
+        left = equation.subs(y, s.rhs).doit().subs(x, at.args[0] + Rational(1, 50))
+        assert abs(complex(left.evalf())) < 1e-9
+
+
 def test_unsolved_equations_are_still_refused():
     with pytest.raises(NotImplementedError):
         dsolve(p**5 - y * p + sin(x), y)

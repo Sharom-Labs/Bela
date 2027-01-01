@@ -3671,6 +3671,7 @@ fn by_reduction(c: &Context, eq: &Expr, func: &Expr, ics: &[(Expr, Expr)]) -> Re
     let failed = crate::build::take_pending_error().is_some();
     bela_core::interrupt::check_work()?;
     let mut found = found.ok().filter(|_| !failed).unwrap_or_default();
+    found.retain(|s| fits_conditions(c, eq, func, s, ics));
     if ics.is_empty() || (known && !found.is_empty()) {
         return Ok((!found.is_empty()).then_some(found));
     }
@@ -3695,12 +3696,26 @@ pub(super) fn meeting(
     let mut out = vec![];
     for s in found {
         let constants: Vec<Expr> = k.iter().filter(|k| has(&s, k)).cloned().collect();
-        if let Ok(s) = with_ics(c, eq, func, &s, &constants, ics) {
-            out.push(s);
+        if let Ok(found) = with_ics(c, eq, func, &s, &constants, ics) {
+            out.extend(found);
         }
         let _ = crate::build::take_pending_error();
     }
+    out.retain(|s| fits_conditions(c, eq, func, s, ics));
     (!out.is_empty()).then_some(out)
+}
+
+/// Whether a solution isn't refuted next to the points of the conditions.
+fn fits_conditions(
+    c: &Context,
+    eq: &Expr,
+    func: &Expr,
+    solution: &Expr,
+    ics: &[(Expr, Expr)],
+) -> bool {
+    ics.iter()
+        .filter(|(at, _)| is_applied_undef(at))
+        .all(|(at, _)| super::first_order::fits_near(c, eq, func, solution, at))
 }
 
 /// The power series of a first-order equation that the method `failed` leaves
@@ -3773,7 +3788,8 @@ pub fn helper_simplify(
     let found = simplified_solutions(c, eq, func, order, hint, m, simplify_flag, ics, sympy)?;
     let some = !found.is_empty();
     let kept = super::branches::without_false(c, eq, func, found);
-    let found = kept.solutions;
+    let mut found = kept.solutions;
+    found.retain(|s| fits_conditions(c, eq, func, s, ics));
     if some
         && found.is_empty()
         && kept.refuted_everywhere
@@ -4058,12 +4074,12 @@ fn simplified_solutions(
             v
         };
         if rv.len() == 1 {
-            return Ok(vec![with_ics(c, eq, func, &rv[0], &cons(&rv[0]), ics)?]);
+            return with_ics(c, eq, func, &rv[0], &cons(&rv[0]), ics);
         }
         let mut rv1 = vec![];
         for s in &rv {
             match with_ics(c, eq, func, s, &cons(s), ics) {
-                Ok(solution) => rv1.push(solution),
+                Ok(found) => rv1.extend(found),
                 Err(Error::InvalidArgument(_)) => continue,
                 Err(e) => return Err(e),
             }
@@ -4076,9 +4092,10 @@ fn simplified_solutions(
     Ok(rv)
 }
 
-/// The solution with the constants that the initial conditions determine. An
-/// equation with a root can leave several values for them, of which all but one
-/// belong to another branch of the root at the initial point.
+/// The solutions with the constants that the initial conditions determine. An
+/// equation with a root can leave several values for them, of which some belong
+/// to another branch of the root at the initial point. Several solutions are
+/// given only if each is seen to hold there.
 fn with_ics(
     c: &Context,
     eq: &Expr,
@@ -4086,13 +4103,13 @@ fn with_ics(
     solution: &Expr,
     constants: &[Expr],
     ics: &[(Expr, Expr)],
-) -> Result<Expr> {
+) -> Result<Vec<Expr>> {
     let one = std::slice::from_ref;
     let solution = &without_singular_parts(c, func, solution, constants, ics)?;
     let mut found = vec![];
     let Some(values) = constants_from_ics(c, one(solution), one(func), constants, ics)? else {
         // Every solution of the family satisfies them.
-        return Ok(solution.clone());
+        return Ok(vec![solution.clone()]);
     };
     for mut solved in values {
         // The solution of the initial constraints can express one constant
@@ -4139,11 +4156,16 @@ fn with_ics(
         }
         found = distinct;
     }
-    let mut found = found.into_iter();
-    match (found.next(), found.next()) {
-        (Some(solution), None) => Ok(solution),
-        _ => not_impl("Initial conditions produced too many solutions for constants"),
+    let hold = |s: &Expr| {
+        ics.iter().all(|(at, _)| {
+            condition_place(func, at)
+                .is_some_and(|(point, _)| super::branches::holds_near(c, eq, func, s, &point))
+        })
+    };
+    if found.len() == 1 || (!found.is_empty() && found.iter().all(hold)) {
+        return Ok(found);
     }
+    not_impl("Initial conditions produced too many solutions for constants")
 }
 
 /// The point and the order of the derivative that an initial condition fixes.

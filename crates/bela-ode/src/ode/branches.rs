@@ -122,6 +122,9 @@ pub(super) fn without_false(
     };
     let plain = !has_branches(equation, func);
     let several = solutions.len() > 1;
+    let given = free(c, equation);
+    // Without constants of its own.
+    let known = |s: &Expr| free(c, &rhs(s)).iter().all(|k| given.contains(k));
     for s in solutions {
         // An identity says nothing about the function.
         if !is_eq(&s) {
@@ -150,6 +153,9 @@ pub(super) fn without_false(
             Verdict::Never => (),
             Verdict::Undefined if plain => kept.solutions.push(s),
             Verdict::False | Verdict::Undefined => kept.refuted_everywhere = false,
+            Verdict::Holds | Verdict::Open if known(&s) && false_on_line(c, equation, func, &s) => {
+                kept.refuted_everywhere = false;
+            }
             Verdict::Holds | Verdict::Open => kept.solutions.push(s),
         }
     }
@@ -171,12 +177,103 @@ pub(super) fn holding(
     let holds = |s: &Expr| {
         let (verdict, used) = bela_par::work::limited(INVERTED, || judge(c, equation, func, s));
         let failed = crate::build::take_pending_error().is_some();
-        used.is_some() && !failed && matches!(verdict, Verdict::Holds)
+        used.is_some()
+            && !failed
+            && matches!(verdict, Verdict::Holds)
+            && !false_on_line(c, equation, func, s)
     };
     solutions
         .into_iter()
         .filter(|s| is_eq(s) && holds(s))
         .collect()
+}
+
+/// Whether a solution is false at all real points where it is real, for all real
+/// constants tried. `-sqrt(1 - x**2)` in `f = x*f' + sqrt(f'**2 + 1)` is: it solves the
+/// equation for `|x| > 1`, where it is imaginary.
+fn false_on_line(c: &Context, equation: &Expr, func: &Expr, solution: &Expr) -> bool {
+    /// How many points have to show it.
+    const ENOUGH: usize = 3;
+    if !has_branches(equation, func) || lhs(solution) != *func || has_order(solution) {
+        return false;
+    }
+    let value = rhs(solution);
+    let x = &func.args()[0];
+    let mut others: Vec<Expr> = free(c, equation).into_iter().collect();
+    others.extend(free(c, &value));
+    others.retain(|s| s != x);
+    crate::order::ordered(&mut others);
+    others.dedup();
+    let number = |e: &Expr| {
+        let z = crate::numeric::complex_value_evalf_bounded(c, e, 64);
+        let failed = crate::build::take_pending_error().is_some();
+        z.filter(|z| !failed && z.re.is_finite() && z.im.is_finite())
+    };
+    let look = || {
+        let Some(left) = residual(c, equation, func, solution) else {
+            return false;
+        };
+        let terms = c.make_add_args(&left);
+        let choices = if others.is_empty() {
+            1
+        } else {
+            CONSTANTS.len() + SIGNS
+        };
+        let mut refuted = 0;
+        for n in 0..choices {
+            let at = sample(c, &others, n);
+            if at.values().any(|v| has(v, &c.imaginary_unit())) {
+                continue;
+            }
+            let mut places: Vec<Expr> = POINTS.iter().map(|&(p, q)| rat(c, p, q)).collect();
+            places.extend(between_breaks(c, &c.xreplace_one(&value, &at), x));
+            for place in places {
+                let mut at = at.clone();
+                at.insert(x.clone(), place);
+                let real = number(&c.xreplace_one(&value, &at))
+                    .is_some_and(|z| z.im.abs() <= 1e-12 * (1.0 + z.re.abs()));
+                if !real {
+                    continue;
+                }
+                let parts = terms.iter().map(|t| number(&c.xreplace_one(t, &at)));
+                let Some(parts) = parts.collect::<Option<Vec<_>>>() else {
+                    continue;
+                };
+                let size: f64 = parts.iter().map(|z| z.norm()).sum();
+                if parts.iter().sum::<Complex64>().norm() <= 1e-7 * size {
+                    return false;
+                }
+                // Below that rounding can decide.
+                refuted += usize::from(size > 1e-3);
+            }
+        }
+        refuted >= ENOUGH
+    };
+    let (is_false, used) = bela_par::work::limited(INVERTED, look);
+    let _ = crate::build::take_pending_error();
+    is_false && used.is_some()
+}
+
+/// Whether an explicit solution is seen to satisfy the equation next to `point`
+/// on the real line.
+pub(super) fn holds_near(
+    c: &Context,
+    equation: &Expr,
+    func: &Expr,
+    solution: &Expr,
+    point: &Expr,
+) -> bool {
+    let x = &func.args()[0];
+    let Some(left) = residual(c, equation, func, solution) else {
+        return false;
+    };
+    let holds = [1, -1].iter().any(|&side| {
+        let near = a2(c, point, &rat(c, side, 1000));
+        subs(c, &left, x, &near)
+            .is_ok_and(|e| e.is_zero() || left_at(c, &e, x, &[(0, 1)], 1e-9, 1) == Verdict::Holds)
+    });
+    let _ = crate::build::take_pending_error();
+    holds
 }
 
 /// What a solution leaves in the equation.
