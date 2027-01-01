@@ -1514,7 +1514,7 @@ Int[(a_.+b_.*Log[c_.*x_^n_.])*(d_+e_.*x_^r_.)^q_,x_Symbol] :=
     b*n*HypergeometricPFQ[{-q,1/r,1/r},{1/r+1,1/r+1},-e*x^r/d]) /;
   FreeQ[{a,b,c,d,e,n,q,r},x] && Not[RationalQ[q]] && Not[ILtQ[1/r,0]]
 
-Int[(f_.*x_)^m_*(a_.+b_.*Log[c_.*x_^n_.])*(d_+e_.*x_^r_.)^q_,x_Symbol] :=
+Int[(f_.*x_)^m_.*(a_.+b_.*Log[c_.*x_^n_.])*(d_+e_.*x_^r_.)^q_,x_Symbol] :=
   (f*x)^(m+1)*(d+e*x^r)^q/(f*(m+1)*(1+e*x^r/d)^q)*((a+b*Log[c*x^n])*Hypergeometric2F1[-q,(m+1)/r,(m+1)/r+1,-e*x^r/d]-
     b*n/(m+1)*HypergeometricPFQ[{-q,(m+1)/r,(m+1)/r},{(m+1)/r+1,(m+1)/r+1},-e*x^r/d]) /;
   FreeQ[{a,b,c,d,e,f,m,n,q,r},x] && NeQ[m,-1] && Not[RationalQ[m] && RationalQ[q]] && Not[IntegerQ[q] && GtQ[q,0]] && Not[ILtQ[(m+1)/r,0]]
@@ -1525,7 +1525,7 @@ Int[(a_.+b_.*Log[c_.*x_^n_.])^2*(d_+e_.*x_^r_.)^q_,x_Symbol] :=
     2*b^2*n^2*HypergeometricPFQ[{-q,1/r,1/r,1/r},{1/r+1,1/r+1,1/r+1},-e*x^r/d]) /;
   FreeQ[{a,b,c,d,e,n,q,r},x] && Not[RationalQ[q]] && Not[ILtQ[1/r,0]]
 
-Int[(f_.*x_)^m_*(a_.+b_.*Log[c_.*x_^n_.])^2*(d_+e_.*x_^r_.)^q_,x_Symbol] :=
+Int[(f_.*x_)^m_.*(a_.+b_.*Log[c_.*x_^n_.])^2*(d_+e_.*x_^r_.)^q_,x_Symbol] :=
   (f*x)^(m+1)*(d+e*x^r)^q/(f*(m+1)*(1+e*x^r/d)^q)*((a+b*Log[c*x^n])^2*Hypergeometric2F1[-q,(m+1)/r,(m+1)/r+1,-e*x^r/d]-
     2*b*n/(m+1)*(a+b*Log[c*x^n])*HypergeometricPFQ[{-q,(m+1)/r,(m+1)/r},{(m+1)/r+1,(m+1)/r+1},-e*x^r/d]+
     2*b^2*n^2/(m+1)^2*HypergeometricPFQ[{-q,(m+1)/r,(m+1)/r,(m+1)/r},{(m+1)/r+1,(m+1)/r+1,(m+1)/r+1},-e*x^r/d]) /;

@@ -16,7 +16,7 @@ const CANCELLATION: f64 = 1e3;
 const TERMS: usize = 12;
 
 /// `log(1 + z)`, also for small `z`.
-fn ln_1p(z: Complex64) -> Complex64 {
+pub(super) fn ln_1p(z: Complex64) -> Complex64 {
     if z.norm() > 0.01 {
         return (1.0 + z).ln();
     }
@@ -27,7 +27,7 @@ fn ln_1p(z: Complex64) -> Complex64 {
 }
 
 /// The first `count` coefficients of the series of `(1-x*t)**(-b1)*(1-y*t)**(-b2)`.
-fn coefficients(
+pub(super) fn coefficients(
     count: usize,
     b1: Complex64,
     b2: Complex64,

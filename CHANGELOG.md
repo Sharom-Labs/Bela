@@ -4,6 +4,25 @@ What changed for users of bela, newest version first. Wrong answers come first
 in each version, with the versions that have them: check there whether a result
 that you already have is affected.
 
+## 0.1.8 (unreleased)
+
+### New
+
+- `integrate` has 20 more rules for symbolic powers:
+  - `(a + b*cos(x) + c*sin(x))**n`, also times `A + B*cos(x) + C*sin(x)`, with `appellf1`.
+  - `sin(x)**m/(a*cos(x) + b*sin(x))`, the same with `cos(x)**m`, and
+    `(g*cos(x))**p*(a + b*sin(x))**m*(c + d*sin(x))`, also with `sin` and `cos` exchanged.
+  - `log(f + g*x**2)/x` times `atan(c*x)` or `atanh(c*x)`.
+  - `x**m*(d + e*x**r)**q` times `a + b*log(c*x**n)` or its square, with `hyper`.
+  - `x**m` times two logarithms, of `x` and `d + e*x` or both of `d + e*x`, with `hyper`.
+  - `(c + d*x)*(b*sin(e + f*x))**n`, the same with `cos` and with `sinh`, with `hyper`.
+- `integrate` has closed forms that Rubi doesn't know:
+  `(c + d*x)**m*(b*sinh(e + f*x))**n` with any whole `m > 0`, the same with `cosh`,
+  `sin`, and `cos`, powers of `x` beside powers of `asinh`, `acosh`, `asin`, and `acos`,
+  such as `(a + b*asinh(x))**4/sqrt(x)`, and `(d + e*x**r)**q*log(x)**2/x`, with `hyper`;
+  and `(c + d*x)**2*sqrt(b*tanh(e + f*x))`, the same with `coth`, `tan`, and `cot`, with
+  `polylog(3, ...)`.
+
 ## 0.1.7 (2027-01-01)
 
 ### Wrong answers corrected
@@ -411,29 +430,6 @@ that you already have is affected.
 - `simplify(..., bela={"effort": "max"})` of short input that it doesn't change, such as
   `exp(p/(x**2 + 1))`: questions about the sign of `cosh` and gcds over the Gaussian
   numbers took most of the time.
-
-### New
-
-- **`integrate`** substitutes a product of powers of undefined functions and their
-  derivatives: `(g(x)*f(x).diff(x) + f(x)*g(x).diff(x))/(4 + f(x)**2*g(x)**2)`
-  gives `atan(f(x)*g(x)/2)/2`. It stayed unevaluated before.
-- **`integrate`** has rules for more integrals with symbolic powers:
-  `(A + B*cos(x) + C*sin(x))*(a + b*cos(x) + c*sin(x))**n`,
-  `sin(x)**m/(a*cos(x) + b*sin(x))`, the same with `cos(x)**m`, and
-  `(g*cos(x))**p*(a + b*sin(x))**m*(c + d*sin(x))`; and for `atan(c*x)` or
-  `atanh(c*x)` times `log(f + g*x**2)/x`. These rules have no proof yet; like all
-  others, their answers are checked.
-- **`integrate`** has rules for logarithms and for a linear factor beside symbolic
-  powers: `(d + e*x**2)**q*(a + b*log(c*x**n))`, `x**m*log(x)**2*(1 + x)**q`,
-  and `(c + d*x)*(b*sin(e + f*x))**n`, with `hyper` of more parameters in the answers.
-  These rules have no proof yet either.
-- **`integrate`** has closed forms for `(c + d*x)**m*(b*sinh(e + f*x))**n` with any whole
-  `m > 0`, the same with `cosh`, `sin`, and `cos`, powers of `x` beside powers of
-  `asinh`, `acosh`, `asin`, and `acos`, such as `(a + b*asinh(x))**4/sqrt(x)`, and
-  `(d + e*x**r)**q*log(x)**2/x`. The answers have `hyper`.
-  `(c + d*x)**2*sqrt(b*tanh(e + f*x))` and the same with `coth`, `tan`, and `cot` give
-  `polylog(3, ...)`. Rubi leaves all of these as integrals. These rules have no proof in
-  Lean either.
 
 ## 0.1.6 (2026-12-31)
 
