@@ -3,14 +3,17 @@
 import pytest
 from sympy_bela.sympy import (
     E,
+    Eq,
     Function,
     Integral,
     Matrix,
+    Rational,
     Symbol,
     cos,
     exp,
     log,
     pi,
+    simplify,
     sin,
     solve,
     sqrt,
@@ -131,3 +134,32 @@ def test_an_unknown_without_a_value_is_a_parameter():
     assert solve([equation], a) == [(1 / b,)]
     assert solve([equation], [a, b]) == [(1 / b, b)]
     assert solve([equation**2], dict=True) == [{a: 1 / b}]
+
+
+@pytest.mark.parametrize("assumed", [False, True])
+def test_singleton_system_keeps_the_scalar_radical_root(assumed):
+    t = Symbol("x", **({"real": True} if assumed else {}))
+    v = Symbol("y", **({"positive": True} if assumed else {}))
+    equation = Eq(v, sqrt(t + 1) - sqrt(t))
+    result = solve([equation], [t], dict=True)
+    assert len(result) == 1
+    root = result[0][t]
+    assert simplify(root - (1 - v**2) ** 2 / (4 * v**2)) == 0
+    # The principal real branch exists for 0 < y <= 1.
+    for y0 in (Rational(1, 2), Rational(3, 4), 1):
+        assert equation.subs({v: y0, t: root.subs(v, y0)})
+    assert solve([equation.subs(v, 2)], [t], dict=True) == []
+
+
+@pytest.mark.parametrize(
+    ("equation", "roots"),
+    [
+        (2 * x - 1, [Rational(1, 2)]),
+        (x**2 - 1, [-1, 1]),
+        (exp(x) - 2, [log(2)]),
+        (sin(x), [0, pi]),
+        (x / (x - 1), [0]),
+    ],
+)
+def test_singleton_system_roots_agree_with_the_scalar_equation(equation, roots):
+    assert solve([equation], [x], dict=True) == [{x: root} for root in roots]

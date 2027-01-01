@@ -497,6 +497,31 @@ impl SolveContextInternal for crate::Context {
                     (false, solution)
                 }
             }
+        } else if !flags.particular
+            && !flags.manual
+            && !flags.implicit
+            && let ([equation], [symbol]) = (f.as_slice(), symbols.as_slice())
+        {
+            // A one-by-one system has exactly the scalar equation's roots.
+            // Inverting it as a system row can lose branch information
+            // before the scalar root finder sees the equation.
+            let (linear, solution) = match self.solve_one(equation, &symbols, &flags) {
+                Ok(solution) => {
+                    let linear = !flags.dict
+                        && !as_set
+                        && solution.len() == 1
+                        && self.solve_linear(equation, &self.zero(), &symbols, &[])?.0 == *symbol;
+                    (linear, solution)
+                }
+                // Preserve results the system path can find if the scalar
+                // path cannot express an answer.
+                Err(Error::NotImplemented(_)) => self.solve_system(&f, &symbols, &flags)?,
+                Err(e) => return Err(e),
+            };
+            if solution.is_empty() && flags.check {
+                self.masked_equations(&f, &symbols, &flags, &p.non_inverts)?;
+            }
+            (linear, solution)
         } else {
             let (linear, solution) = self.solve_system(&f, &symbols, &flags)?;
             if solution.is_empty() && flags.check && !flags.implicit {
