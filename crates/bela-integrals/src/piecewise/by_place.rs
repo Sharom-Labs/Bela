@@ -297,6 +297,11 @@ pub(super) fn beside_a_number(
             pairs.push((there, c.relational(Compound::Equality, end, middle)?));
         }
     }
+    // From the number to itself.
+    if pairs.len() == 2 {
+        let both = pairs.iter().map(|(_, at)| at.clone()).collect();
+        pairs.insert(0, (c.zero(), c.and_or(true, both)?));
+    }
     let at_most = |a: &Expr, b: &Expr| c.relational(Compound::LessThan, a, b);
     pairs.extend([
         (on_the_left, at_most(hi, middle)?),
