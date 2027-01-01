@@ -18,6 +18,17 @@ that you already have is affected.
   an imaginary part is zero, also for a function of that value and for a power such as
   `x**Rational(1, 3)` with `x = -2 + I*(sin(1)**2 + cos(1)**2 - 1)`, and `complex` raises
   an error. It chose a side by rounding error. This is in 0.1.5 and 0.1.6.
+- `integrate(1/(2 + cos(x)), (x, 0, a))` with an undeclared `a` left out the jumps of the
+  antiderivative: at `a = 4` it gave `-1.039...` for `2.587...`. It now has the value for
+  a real `a` under the condition `Eq(im(a), 0)`, and else stays an integral, as do others
+  like it. This is also in 0.1.5.
+- `integrate((exp(a*x) - 1)/x, (x, 0, 1))` had an extra `-I*pi` for negative `a`, also for
+  one declared real. This is also in 0.1.5.
+- `integrate(log(3*exp(I*a*x)), (x, 0, 2))` with a real `a` was wrong where the argument
+  of the logarithm turns past the negative axis, and for negative `a`. This is also in 0.1.5.
+- A definite integral with parameters is compared with a quadrature for negative
+  parameters too, where their sign isn't known, and isn't given if it is wrong for
+  some. One that agrees for positive parameters was taken before.
 
 ## 0.1.6 (2026-12-31)
 

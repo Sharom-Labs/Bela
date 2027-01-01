@@ -1,9 +1,9 @@
 //! The check of a definite integral, whatever method found it.
 //!
-//! A value is rejected only when a [`quadrature`] contradicts it clearly for
-//! every choice of the parameters that decides anything. One that is right for
-//! some of them holds under a condition that isn't stated, which isn't told
-//! here from a wrong one. The quadrature has no result for an integral that
+//! A value is rejected when a [`quadrature`] contradicts it clearly for a choice
+//! of the parameters, also if it is right for another one: then it holds under
+//! a condition that isn't stated. Where the sign of a parameter isn't known, a
+//! negative one is tried besides a positive one. The quadrature has no result for an integral that
 //! diverges, oscillates, or converges slowly, and then nothing is said.
 
 #[allow(unused_imports)]
@@ -31,7 +31,7 @@ fn rat(c: &Context, p: i64, q: i64) -> Expr {
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Verdict {
-    /// At a sample of the parameters at least.
+    /// At a sample of the parameters at least, and wrong at none.
     Right,
     Wrong,
     Open,
@@ -237,14 +237,20 @@ pub(crate) fn verdict(
     }
     quietly(|| {
         let samples = if parameters.is_empty() { 1 } else { 5 };
-        let (mut wrong, mut open) = (false, 0);
+        // The samples start with positive values, and then negative ones.
+        let signed = parameters.iter().all(|s| {
+            facts(s).extended_nonnegative() == Some(true)
+                || facts(s).extended_nonpositive() == Some(true)
+        });
+        let needed = if signed { 1 } else { 2 };
+        let (mut right, mut open) = (false, 0);
         for k in 0..samples {
             let found = sample(c, &parameters, k)
                 .map(|at| at_sample(c, f, x, (a, b), value, &at))
                 .unwrap_or(Verdict::Open);
             match found {
-                Verdict::Right => return Verdict::Right,
-                Verdict::Wrong => wrong = true,
+                Verdict::Wrong => return Verdict::Wrong,
+                Verdict::Right => right = true,
                 Verdict::Open => {
                     open += 1;
                     if open == OPEN {
@@ -252,8 +258,11 @@ pub(crate) fn verdict(
                     }
                 }
             }
+            if right && k + 1 >= needed {
+                break;
+            }
         }
-        if wrong { Verdict::Wrong } else { Verdict::Open }
+        if right { Verdict::Right } else { Verdict::Open }
     })
 }
 
