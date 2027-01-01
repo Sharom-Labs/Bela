@@ -31,6 +31,11 @@ KINDS = {
 CONVENTION = "convention"
 STATUSES = ("corrected", "partly", "same fault")
 FIELDS = ("id", "area", "kind", "input", "sympy", "right", "bela", "status", "page")
+# Whether the input of a bug fails on SymPy's development version too.
+DEVELOPMENT = ("fails", "corrected", "not run")
+# Findings that are no bugs by the definition of the list, in a section of their own.
+OTHER_KINDS = {"slow": "Slow", "nondeterministic": "Different from run to run"}
+OTHER_FIELDS = ("id", "kind", "input", "finding")
 
 
 def counts(rows: list[dict]) -> dict:
@@ -47,6 +52,10 @@ def counts(rows: list[dict]) -> dict:
         "kind": by("kind", KINDS),
         "status": by("status", STATUSES),
         "area": by("area", dict.fromkeys(row["area"] for row in rows)),
+        "development": {
+            name: sum(row.get("development", "not run") == name for row in bugs)
+            for name in DEVELOPMENT
+        },
     }
 
 
@@ -65,6 +74,16 @@ def check_rows(rows: list[dict], root: Path) -> None:
             raise ValueError(f"row {name} has an unknown status: {row['status']}")
         if row["page"] and not (root / "docs" / row["page"]).is_file():
             raise ValueError(f"row {name} links to a missing page: {row['page']}")
+        if row.get("development", "not run") not in DEVELOPMENT:
+            raise ValueError(f"row {name} has an unknown development status")
+
+
+def check_other(rows: list[dict]) -> None:
+    for row in rows:
+        if missing := [field for field in OTHER_FIELDS if field not in row]:
+            raise ValueError(f"row {row.get('id')} lacks {', '.join(missing)}")
+        if row["kind"] not in OTHER_KINDS:
+            raise ValueError(f"row {row['id']} has an unknown kind: {row['kind']}")
 
 
 def cell(text: str) -> str:
@@ -95,10 +114,11 @@ def program(text: str) -> str:
 
 
 def table(rows: list[dict]) -> list[str]:
-    lines = [
-        "| Input | SymPy 1.14.0 | Right | Bela | Status |",
-        "| --- | --- | --- | --- | --- |",
-    ]
+    names = ["Input", "SymPy 1.14.0", "Right", "Bela", "Status"]
+    bugs = any(row["kind"] != CONVENTION for row in rows)
+    if bugs:
+        names.append("Development version")
+    lines = [f"| {' | '.join(names)} |", f"| {' | '.join('---' for _ in names)} |"]
     for row in rows:
         before = program(row.get("setup", ""))
         notes = [row["note"]] if row.get("note") else []
@@ -117,6 +137,7 @@ def table(rows: list[dict]) -> list[str]:
             ),
             code(row["bela"]),
             status,
+            *([row.get("development", "not run")] if bugs else []),
         ]
         lines.append(f"| {' | '.join(cells)} |")
     return lines
@@ -144,6 +165,16 @@ def count_tables(rows: list[dict]) -> list[str]:
         if number:
             by_kind = " | ".join(str(found[kind]) for kind in KINDS)
             lines.append(f"| {area} | {by_kind} | {number} |")
+    lines += ["", "| SymPy's development version | All |", "| --- | ---: |"]
+    lines += [f"| {k.capitalize()} | {n} |" for k, n in total["development"].items()]
+    return lines
+
+
+def other_table(rows: list[dict]) -> list[str]:
+    lines = ["| Input | Finding |", "| --- | --- |"]
+    for row in rows:
+        text = f"{program(row.get('setup', ''))}{code(row['input'])}"
+        lines.append(f'| <a id="{row["id"]}"></a>{text} | {prose(row["finding"])} |')
     return lines
 
 
@@ -182,6 +213,12 @@ def list_text(data: dict) -> str:
                 lines += ["", f"### {title}: {area}", "", *table(part)]
     lines += ["", "## Conventions, not counted as bugs", "", *data["conventions"], ""]
     lines += table([row for row in rows if row["kind"] == CONVENTION])
+    if other := data.get("other_rows"):
+        lines += ["", "## Slow or nondeterministic, not counted as bugs", ""]
+        lines += data["other"]
+        for kind, title in OTHER_KINDS.items():
+            part = [row for row in other if row["kind"] == kind]
+            lines += ["", f"### {title}", "", *other_table(part)]
     return "\n".join(lines) + "\n"
 
 
@@ -190,6 +227,7 @@ def generate(root: Path = ROOT, *, check: bool = False) -> None:
     page = root / "docs/sympy-bugs.md"
     data = json.loads(source.read_text(encoding="utf-8"))
     check_rows(data["rows"], root)
+    check_other(data.get("other_rows", []))
     total = counts(data["rows"])
     text = list_text(data)
     if check:
