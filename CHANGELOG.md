@@ -18,6 +18,28 @@ that you already have is affected.
   an imaginary part is zero, also for a function of that value and for a power such as
   `x**Rational(1, 3)` with `x = -2 + I*(sin(1)**2 + cos(1)**2 - 1)`, and `complex` raises
   an error. It chose a side by rounding error. This is in 0.1.5 and 0.1.6.
+- `P(Max(A, B) < Rational(1, 2))` was 0 for independent continuous variables, and so were
+  `P(Max(A, B) > Rational(1, 2))` and the densities of `Max(A, B)` and `Min(A, B)`. For two
+  uniform variables on [0, 1] they are 1/4, 3/4, `2*z`, and `2 - 2*z`. The density of
+  another expression with `Max` or `Min` of several variables raises
+  `NotImplementedError` instead of being 0.
+- Expectations of five distributions: `E(X**2)` of `LogLogistic` was the mean, and a mean
+  that is infinite was `nan`; `QuadraticU` had wrong moments and a wrong characteristic
+  function, such as the variance 0; the mean of `Gompertz` had the wrong sign;
+  `Kumaraswamy` had the support [0, oo) instead of [0, 1]; the mean of `Triangular` was
+  `nan` with the peak at an end.
+- `cdf` is 0 below the support and 1 above it for `Gompertz`, `LogLogistic`, `Maxwell`,
+  `Levy`, `LogCauchy`, `LogitNormal`, `GaussianInverse`, `BoundedPareto`, `PowerFunction`,
+  `WignerSemicircle`, and `VonMises`. It was the formula of the support, with values
+  such as 9 or complex ones.
+- `laplace_transform` of a damped oscillation times another function lost the frequency
+  in a part of the result, such as for `exp(-t)*cos(t)*erf(t)`.
+
+### Other changes
+
+- Moments of `LogNormal`, `StudentT`, `FDistribution`, and `GammaInverse` are computed from
+  the density. `E` raised `NotImplementedError` since these distributions have no moment
+  generating function.
 
 ## 0.1.6 (2026-12-31)
 

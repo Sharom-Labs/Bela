@@ -271,15 +271,15 @@ pub(crate) static CONTINUOUS: &[Spec] = &[
     spec!(GompertzDistribution ["b", "eta"] {
         set: "Interval(0, oo)",
         pdf: "b*eta*exp(b*x)*exp(eta)*exp(-eta*exp(b*x))",
-        cdf: "1 - exp(eta)*exp(-eta*exp(b*x))",
-        mgf: "eta * exp(eta) * expint(t/b, eta)",
+        cdf: "Piecewise((S.Zero, x < 0), (1 - exp(eta)*exp(-eta*exp(b*x)), True))",
+        mgf: "eta * exp(eta) * expint(-t/b, eta)",
         checks: &[
             ("b > 0", "b must be positive"),
             ("eta > 0", "eta must be positive"),
         ],
     }),
     spec!(KumaraswamyDistribution ["a", "b"] {
-        set: "Interval(0, oo)",
+        set: "Interval(0, 1)",
         pdf: "a * b * x**(a-1) * (1-x**a)**(b-1)",
         cdf: "Piecewise((S.Zero, x < S.Zero), (1 - (1 - x**a)**b, x <= S.One), (S.One, True))",
         checks: &[
@@ -301,7 +301,7 @@ pub(crate) static CONTINUOUS: &[Spec] = &[
     spec!(LevyDistribution ["mu", "c"] {
         set: "Interval(mu, oo)",
         pdf: "sqrt(c/(2*pi))*exp(-c/(2*(x - mu)))/((x - mu)**(S.One + S.Half))",
-        cdf: "erfc(sqrt(c/(2*(x - mu))))",
+        cdf: "Piecewise((S.Zero, x <= mu), (erfc(sqrt(c/(2*(x - mu)))), True))",
         cf: "exp(I * mu * t - sqrt(-2 * I * c * t))",
         mgf: "!The moment generating function of Levy distribution does not exist.",
         checks: &[
@@ -312,7 +312,7 @@ pub(crate) static CONTINUOUS: &[Spec] = &[
     spec!(LogCauchyDistribution ["mu", "sigma"] {
         set: "Interval.open(0, oo)",
         pdf: "1/(x*pi)*(sigma/((log(x) - mu)**2 + sigma**2))",
-        cdf: "(1/pi)*atan((log(x) - mu)/sigma) + S.Half",
+        cdf: "Piecewise((S.Zero, x <= 0), ((1/pi)*atan((log(x) - mu)/sigma) + S.Half, True))",
         cf: "!The characteristic function for the Log-Cauchy distribution does not exist.",
         mgf: "!The moment generating function for the Log-Cauchy distribution does not exist.",
         checks: &[
@@ -332,7 +332,7 @@ pub(crate) static CONTINUOUS: &[Spec] = &[
     spec!(LogLogisticDistribution ["alpha", "beta"] {
         set: "Interval(0, oo)",
         pdf: "((beta/alpha)*(x/alpha)**(beta - 1))/(1 + (x/alpha)**beta)**2",
-        cdf: "1/(1 + (x/alpha)**(-beta))",
+        cdf: "Piecewise((S.Zero, x <= 0), (1/(1 + (x/alpha)**(-beta)), True))",
         quantile: "alpha*((p/(1 - p))**(1/beta))",
         checks: &[
             ("alpha > 0", "Scale parameter Alpha must be positive."),
@@ -342,7 +342,7 @@ pub(crate) static CONTINUOUS: &[Spec] = &[
     spec!(LogitNormalDistribution ["mu", "s"] {
         set: "Interval.open(0, 1)",
         pdf: "exp(-(log(x / (1 - x)) - mu)**2/(2*s**2))*(S.One/sqrt(2*pi*(s**2)))*(1/(x*(1 - x)))",
-        cdf: "(S.One/2)*(1 + erf((log(x / (1 - x)) - mu)/(sqrt(2*s**2))))",
+        cdf: "Piecewise((S.Zero, x <= 0), ((S.One/2)*(1 + erf((log(x / (1 - x)) - mu)/(sqrt(2*s**2)))), x < 1), (S.One, True))",
         checks: &[
             ("pyand(not_false(is_real(s**2)), s ** 2 > 0)", "Squared scale parameter s must be positive."),
             ("not_false(is_real(mu))", "Location parameter must be real"),
@@ -368,7 +368,7 @@ pub(crate) static CONTINUOUS: &[Spec] = &[
     spec!(MaxwellDistribution ["a"] {
         set: "Interval(0, oo)",
         pdf: "sqrt(2/pi)*x**2*exp(-x**2/(2*a**2))/a**3",
-        cdf: "erf(sqrt(2)*x/(2*a)) - sqrt(2)*x*exp(-x**2/(2*a**2))/(sqrt(pi)*a)",
+        cdf: "Piecewise((S.Zero, x < 0), (erf(sqrt(2)*x/(2*a)) - sqrt(2)*x*exp(-x**2/(2*a**2))/(sqrt(pi)*a), True))",
         checks: &[("a > 0", "Parameter a must be positive.")],
     }),
     spec!(MoyalDistribution ["mu", "sigma"] {
@@ -400,7 +400,7 @@ pub(crate) static CONTINUOUS: &[Spec] = &[
     spec!(GaussianInverseDistribution ["mean", "shape"] {
         set: "Interval(0, oo)",
         pdf: "exp(-shape*(x - mean)**2 / (2*x*mean**2)) * sqrt(shape/(2*pi*x**3))",
-        cdf: "erf(sqrt(2)*(sqrt(shape/x) * ((x/mean) - S.One))/2)/2 + S.Half + exp(2*shape/mean) * (erf(sqrt(2)*(-sqrt(shape/x)*(x/mean + S.One))/2)/2 + S.Half)",
+        cdf: "Piecewise((S.Zero, x <= 0), (erf(sqrt(2)*(sqrt(shape/x) * ((x/mean) - S.One))/2)/2 + S.Half + exp(2*shape/mean) * (erf(sqrt(2)*(-sqrt(shape/x)*(x/mean + S.One))/2)/2 + S.Half), True))",
         cf: "exp((shape/mean)*(1 - sqrt(1 - (2*mean**2*I*t)/shape)))",
         mgf: "exp((shape/mean)*(1 - sqrt(1 - (2*mean**2*t)/shape)))",
         checks: &[
@@ -432,8 +432,6 @@ pub(crate) static CONTINUOUS: &[Spec] = &[
     spec!(QuadraticUDistribution ["a", "b"] {
         set: "Interval(a, b)",
         pdf: "Piecewise((12 / (b-a)**3 * (x-(a+b) / 2)**2, And(a<=x, x<=b)), (S.Zero, True))",
-        cf: "-3*I*(exp(I*a*t*exp(I*b*t)) * (4*I - (-4*b + (a+b)**2)*t)) / ((a-b)**3 * t**2)",
-        mgf: "-3 * (exp(a*t) * (4  + (a**2 + 2*a*(-2 + b) + b**2) * t) - exp(b*t) * (4 + (-4*b + (a + b)**2) * t)) / ((a-b)**3 * t**2)",
         checks: &[("b > a", "Parameter b must be in range ({a}, oo).")],
     }),
     spec!(RaisedCosineDistribution ["mu", "s"] {
