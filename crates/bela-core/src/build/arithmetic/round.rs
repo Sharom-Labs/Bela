@@ -12,6 +12,10 @@ use crate::error::{Error, Result};
 use crate::expr::{Context, Expr, Node, Special};
 use crate::number::{Float, Integer, Number, python_int};
 
+/// How often rounding goes on to the real part of a number that isn't known to
+/// be real. Each step can bring the part into a form whose realness is known.
+const REAL_PART_SPLITS: u8 = 4;
+
 fn evalf_error(e: EvalfError) -> Error {
     match e {
         EvalfError::PrecisionExhausted(m) => Error::PrecisionExhausted(m),
@@ -133,6 +137,13 @@ impl Context {
 
     /// `x.round(n)` (see the module docs).
     pub fn expr_round(&self, x: &Expr, n: Option<&Integer>) -> Result<Expr> {
+        self.round_parts(x, n, REAL_PART_SPLITS)
+    }
+
+    /// [`Context::expr_round`], with at most `splits` more steps to the real
+    /// part of a number that isn't known to be real. A real part can be the
+    /// number itself, still without a known sign or realness.
+    fn round_parts(&self, x: &Expr, n: Option<&Integer>, splits: u8) -> Result<Expr> {
         if !crate::assume::is_number(x) {
             return Err(Error::Type("Cannot round symbolic expression".into()));
         }
@@ -156,16 +167,18 @@ impl Context {
             return Ok(x.clone());
         }
         let xr = ask(x, Fact::ExtendedReal);
-        if xr != Some(true) {
+        if xr != Some(true) && splits > 0 {
             let (r, i) = self.as_real_imag_pub(x)?;
             if xr == Some(false) {
-                let r = self.expr_round(&r, n)?;
-                let i = self.expr_round(&i, n)?;
+                // Both parts are real, so each step must come to an end.
+                let left = splits.saturating_sub(1);
+                let r = self.round_parts(&r, n, left)?;
+                let i = self.round_parts(&i, n, left)?;
                 let ii = self.mul([self.imaginary_unit(), i])?;
                 return self.add([r, ii]);
             }
-            if self.equals(&i, &self.zero())? == Some(true) {
-                return self.expr_round(&r, n);
+            if r != *x && self.equals(&i, &self.zero())? == Some(true) {
+                return self.round_parts(&r, n, splits - 1);
             }
         }
         if x.as_number().is_some_and(Number::is_zero) {

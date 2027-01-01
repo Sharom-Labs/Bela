@@ -161,6 +161,9 @@ that you already have is affected.
 
 ### Fixed
 
+- `round` and `int` of a number that is real, but not known to be, such as
+  `round(sqrt(2 - exp(I) - exp(-I)))`, crashed the process. This is in every version
+  from 0.1.0 to 0.1.5; SymPy ends with a `RecursionError`.
 - `N` gives a number for `hyper` of a polar number past the unit circle, and for a
   sum with a polar number in it. It left both unevaluated, so an answer of `integrate` such as
   `x*hyper((-1/2, 1/4), (5/4,), x**4*exp_polar(2*I*pi))` had no value for `x = 2`.
