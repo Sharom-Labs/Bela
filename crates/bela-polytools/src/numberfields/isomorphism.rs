@@ -82,8 +82,9 @@ pub(crate) fn isomorphism_pslq(c: &Context, a: &AlgNum, b: &AlgNum) -> Result<Op
             .evalf(&b.root, n, &crate::EvalfOptions::default())
             .map_err(|e| crate::error::Error::InvalidArgument(format!("{e:?}")))?;
         let prec = bela_mp::mpf::dps_to_prec(n);
-        let mut basis = vec![c.int(1), bv.clone()];
-        for i in 2..m {
+        // Only the powers below the degree are independent.
+        let mut basis = vec![c.int(1)];
+        for i in 1..m {
             basis.push(c.pow(&bv, &c.int(i as i64))?);
         }
         basis.push(c.neg_(&av));
@@ -109,6 +110,10 @@ pub(crate) fn isomorphism_pslq(c: &Context, a: &AlgNum, b: &AlgNum) -> Result<Op
             break;
         }
         let last = Q::from_integer(coeffs[coeffs.len() - 1].clone());
+        if last.is_zero() {
+            // A relation by rounding error, without `a`.
+            break;
+        }
         let mut cs: Vec<Q> = coeffs[..coeffs.len() - 1]
             .iter()
             .map(|x| Q::from_integer(x.clone()) / &last)

@@ -34,6 +34,9 @@ that you already have is affected.
 - Ctrl-C and a work limit end `tribonacci`, `partition`, `euler`, `andre`, and `fibonacci`
   for very large indices. `fibonacci` and `bell` raise `MemoryError` where no memory holds
   the computation, such as for `2**62`.
+- `factorial2` of a huge number stays unevaluated, as `factorial` does, where its value
+  would have many millions of digits. It seemed to hang.
+- `field_isomorphism_pslq` works for two rational numbers, which was an internal error.
 - Domains and probability spaces of `sympy_bela.stats` made from something else, such as
   `IndependentProductPSpace(x)`, raise `TypeError`, and so does printing a `BaseVectorField`
   whose first argument is no coordinate system. They were internal errors.
