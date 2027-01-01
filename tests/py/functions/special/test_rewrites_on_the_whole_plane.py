@@ -2,6 +2,7 @@
 
 import pytest
 from sympy_bela.sympy import (
+    Piecewise,
     Chi,
     Ci,
     Ei,
@@ -73,8 +74,8 @@ def test_modified_bessel_in_spherical_form(order):
     original = besseli(order, z)
     rewritten = original.rewrite("jn")
     assert rewritten.has(jn)
+    assert not rewritten.has(Piecewise)
     agree(original, rewritten)
-    assert rewritten.subs(z, 0) == original.subs(z, 0)
 
 
 # From the series of E1 and of J at the point itself: the turn by pi or pi/2

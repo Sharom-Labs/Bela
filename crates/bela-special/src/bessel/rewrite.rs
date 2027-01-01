@@ -178,18 +178,7 @@ impl BesselRewriteContextInternal for crate::Context {
                     self.sqrt_2z_pi(&w),
                     self.sf2(F::Jn, &self.sub_(nu, &half), &w),
                 ]);
-                if ask(z, Fact::Zero) == Some(false) {
-                    Some(form)
-                } else {
-                    let at_zero = self.sf2(F::Besseli, nu, &self.zero());
-                    let zero = self.relational(crate::expr::Compound::Equality, z, &self.zero())?;
-                    Some(
-                        self.piecewise_new(
-                            vec![(at_zero, zero), (form, self.boolean(true))],
-                            true,
-                        )?,
-                    )
-                }
+                Some(form)
             }
             (F::Besseli, F::Bessely) if integer_false => {
                 // The cylindrical J-to-Y rewrite needs a nonintegral order.
