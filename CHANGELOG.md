@@ -46,6 +46,8 @@ that you already have is affected.
   bounds: it is `AccumBounds(-1, 1)`.
 - `integrate(log(Abs(x)), (x, a, b))` has a value for `a = 0` and for `b = 0`, where its
   answer was `nan`.
+- `inverse_laplace_transform` finds products of a root and a rational function with
+  several poles, such as `1/(s*(s - 1)*sqrt(s + 2))`, which it left as they are.
 
 ## 0.1.6 (2026-12-31)
 
