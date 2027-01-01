@@ -67,6 +67,7 @@ def test_density_of_the_largest_and_smallest():
     # The smallest of two exponential variables has the sum of the rates.
     x, y = Exponential("X", 2), Exponential("Y", 3)
     assert simplify(density(Min(x, y))(1) - 5 * exp(-5)) == 0
+    assert density(Min(x, y))(-1) == 0
 
 
 def test_density_with_an_extremum_inside_is_refused():

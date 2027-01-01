@@ -592,7 +592,27 @@ impl PspaceContextInternal for crate::Context {
         let mut weights = vec![];
         for space in spaces {
             let law = &space.args()[1];
-            densities.push(self.dist_pdf(law, z)?);
+            let mut density = self.dist_pdf(law, z)?;
+            if !matches!(density.node(), Node::Func(Func::Piecewise, _)) {
+                // The formula holds on the support only.
+                let set = self.dist_set(law)?;
+                let (left, right) = (self.set_inf(&set)?, self.set_sup(&set)?);
+                let mut within = vec![];
+                if left != self.special(Special::NegativeInfinity) {
+                    within.push(self.relational(Compound::GreaterThan, z, &left)?);
+                }
+                if right != self.special(Special::Infinity) {
+                    within.push(self.relational(Compound::LessThan, z, &right)?);
+                }
+                if !within.is_empty() {
+                    let within = self.and_or(true, within)?;
+                    density = self.piecewise_new(
+                        vec![(density, within), (self.zero(), self.boolean(true))],
+                        true,
+                    )?;
+                }
+            }
+            densities.push(density);
             let below = self.dist_cdf(law, z)?;
             weights.push(if *kind == Func::Max {
                 below
