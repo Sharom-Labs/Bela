@@ -8,6 +8,8 @@ that you already have is affected.
 
 ### Wrong answers corrected
 
+- **`solve`** does not advertise zero as an unconditional root when the power can specialize to zero.
+
 - **Bessel asymptotics** keep the exact binary value of a floating-point order.
 
 - **`trigsimp`** preserves the imaginary unit inside principal powers in Gröbner mode.

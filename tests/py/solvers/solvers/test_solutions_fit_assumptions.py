@@ -121,3 +121,13 @@ def test_principal_square_root_requires_a_sign_for_a_real_parameter():
         solve(equation, x)
     assert solve(equation.subs(k, -1), x) == []
     assert solve(equation.subs(k, 2), x) == [4]
+
+
+def test_solve_cannot_return_an_unconditional_root_for_a_vanishing_power():
+    x = Symbol("x")
+    k = Symbol("k", integer=True)
+    f = x ** sqrt(-k)
+    assert f.subs(k, 0) == 1
+    with pytest.raises(NotImplementedError, match="parameter-dependent exponent"):
+        solve(f, x)
+    assert solve(f.subs(k, -4), x) == [0]

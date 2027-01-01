@@ -35,7 +35,6 @@ def test_same_as_sympy(src):
     assert run(sympy_bela, src) == run(sympy, src)
 
 
-
 def test_groebner_trigsimp_preserves_imaginary_unit_under_principal_powers():
     s = sympy_bela
     m = s.Symbol("m", negative=True)
