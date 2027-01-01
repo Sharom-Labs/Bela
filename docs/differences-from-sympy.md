@@ -117,10 +117,14 @@ simplify(sin(x)**4 - 2*sin(x)**2*cos(x)**2 + cos(x)**4, bela={"effort": "max"})
 ```
 
 `integrate(f, x, bela={"effort": "max"})` is for an integral that plain `integrate`
-returns unevaluated. It runs the same methods once more and lets each do 30 times as
-much work. An answer has to pass the same checks and holds under the same
-conditions, and where plain `integrate` has one, you get that. It works for definite
-integrals and with the options of `integrate`, too. It can take minutes, and most
+returns unevaluated. It runs the same methods once more and lets each do up to 30
+times as much work, less where that could take too much memory. An answer has to pass
+the same checks. It states the conditions that it needs, which can be fewer than with
+the plain call, because more work can prove more of them. Where plain `integrate` has
+an answer without any integral left in it, you get that one. An answer with an integral
+left, such as one for the other case of a condition, can be replaced by one with fewer.
+It works for definite integrals, with the options of `integrate`, and for
+`Integral(f, x).doit(bela={"effort": "max"})`, too. It can take minutes, and most
 integrals that stay unevaluated have no closed form at all, so try the plain call
 first. You can interrupt it with Ctrl+C.
 

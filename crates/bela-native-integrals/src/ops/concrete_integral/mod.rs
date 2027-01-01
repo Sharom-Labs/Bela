@@ -199,7 +199,13 @@ fn doit_integral(ctx: &Ctx<'_>, e: &Expr, flags: &[(String, Value)]) -> Result<V
 
 fn integral_doit(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
     let e = a.basic(ctx, 0)?;
-    doit_integral(ctx, &e, &a.varkw)
+    let mut flags = a.varkw.clone();
+    if let Some(options) = option(&a.varkw, "bela")
+        && highest_effort(ctx, options)?
+    {
+        flags.push((EFFORT.to_owned(), Value::Bool(true)));
+    }
+    doit_integral(ctx, &e, &flags)
 }
 
 /// SymPy's `integrate(*args, meijerg, conds, risch, heurisch, manual,

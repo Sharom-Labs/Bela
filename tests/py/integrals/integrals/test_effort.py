@@ -33,8 +33,17 @@ def test_an_integral_without_an_answer_stays():
 def test_other_options_are_errors(options):
     with pytest.raises(ValueError, match="bela"):
         integrate(x, x, bela=options)
+    with pytest.raises(ValueError, match="bela"):
+        Integral(x, x).doit(bela=options)
 
 
 def test_options_must_be_a_mapping():
     with pytest.raises(TypeError, match="mapping"):
         integrate(x, x, bela="max")
+    with pytest.raises(TypeError, match="mapping"):
+        Integral(x, x).doit(bela="max")
+
+
+def test_doit_has_the_option_too():
+    for options in (MAX, {}):
+        assert Integral(x * exp(x), x).doit(bela=options) == (x - 1) * exp(x)

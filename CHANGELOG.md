@@ -392,9 +392,10 @@ that you already have is affected.
 
 ### New
 
-- `integrate(f, x, bela={"effort": "max"})` lets each method do 30 times as much work
-  where plain `integrate` returns an integral unevaluated. Checks and conditions are the
-  same. It can take minutes.
+- `integrate(f, x, bela={"effort": "max"})` lets each method do up to 30 times as much
+  work where plain `integrate` returns an integral unevaluated. The checks are the same.
+  It can take minutes. `Integral(f, x).doit(bela={"effort": "max"})` does the same, and
+  `doit` of an integral no longer ignores unknown options in `bela`.
 
 ### Faster
 
