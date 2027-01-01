@@ -43,6 +43,7 @@ mod install;
 pub mod integral;
 pub(crate) mod interval;
 mod lineintegrals;
+mod long_exponential_polynomial;
 pub mod manual;
 pub mod meijer;
 pub(crate) mod methods;

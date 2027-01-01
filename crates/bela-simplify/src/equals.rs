@@ -105,6 +105,13 @@ fn degree_bound(e: &Expr) -> (Option<u64>, bool) {
     (d, transcendental)
 }
 
+/// Whether there is a Float anywhere in `e`.
+fn has_float(e: &Expr) -> bool {
+    post_order(std::slice::from_ref(e))
+        .iter()
+        .any(|n| matches!(n.as_number(), Some(Number::Float(_))))
+}
+
 /// `Context` methods of this module (an extension trait: inherent
 /// methods cannot be added to the kernel's type from this crate).
 pub trait EqualsContext {
@@ -225,7 +232,9 @@ impl EqualsContextInternal for crate::Context {
                 if crate::build::compare::is_comparable(&nd) {
                     return Ok(Some(false));
                 }
-                if only_true && self.has_significant_value(&nd) {
+                // With floats in it, the algebraic proofs below would work on
+                // binary fractions with huge numerators for minutes.
+                if (only_true || has_float(&diff)) && self.has_significant_value(&nd) {
                     return Ok(Some(false));
                 }
             }
