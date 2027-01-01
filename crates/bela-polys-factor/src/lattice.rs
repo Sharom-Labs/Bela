@@ -170,7 +170,8 @@ fn lll_inner(
     let mut steps = 0;
     while k < m {
         steps += 1;
-        if removal_bound.is_some() && steps > 100_000 {
+        bela_par::work::charge(m);
+        if removal_bound.is_some() && (steps > 100_000 || bela_par::work::stop()) {
             return Err(DMError::Value("recombination LLL work limit".into()));
         }
         if !small(&mu, k, k - 1) {

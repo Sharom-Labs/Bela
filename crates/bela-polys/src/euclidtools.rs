@@ -34,6 +34,8 @@ mod gaussian;
 pub(crate) mod modgcd_zz;
 #[doc(hidden)]
 pub mod modres;
+mod modres_multi;
+mod number_field;
 
 pub type Gcd<P> = (P, P, P);
 
@@ -184,6 +186,15 @@ pub fn dup_resultant(f: &[Coef], g: &[Coef], k: &Dom) -> PResult<Coef> {
     {
         return Ok(r);
     }
+    if *k == Dom::QQ && f.len().min(g.len()) > 2 {
+        // res(a*f, b*g) = a**m * b**n * res(f, g), without fractions on the way.
+        let (a, f) = dup_clear_denoms(f, k, Some(&Dom::ZZ), true);
+        let (b, g) = dup_clear_denoms(g, k, Some(&Dom::ZZ), true);
+        let r = dup_resultant(&f, &g, &Dom::ZZ)?;
+        let zz = Dom::ZZ;
+        let scale = zz.mul(&zz.pow(&a, g.len() - 1), &zz.pow(&b, f.len() - 1));
+        return k.quo(&k.convert_from(&r, &zz)?, &k.convert_from(&scale, &zz)?);
+    }
     Ok(dup_prs_resultant(f, g, k)?.0)
 }
 
@@ -278,6 +289,9 @@ pub fn dmp_prs_resultant(f: &Dmp, g: &Dmp, u: usize, k: &Dom) -> PResult<(Dmp, V
 
 /// `dmp_resultant(f, g, u, K)` for `u > 0`.
 pub fn dmp_resultant(f: &Dmp, g: &Dmp, u: usize, k: &Dom) -> PResult<Dmp> {
+    if let Some(r) = modres_multi::resultant(f, g, u, k)? {
+        return Ok(r);
+    }
     Ok(dmp_prs_resultant(f, g, u, k)?.0)
 }
 
@@ -757,6 +771,13 @@ pub fn dup_inner_gcd(f: &[Coef], g: &[Coef], k: &Dom) -> PResult<Gcd<Vec<Coef>>>
                 r => return r,
             }
         }
+        // The remainders of short polynomials have no time to grow.
+        if matches!(k, Dom::Alg(_)) && f.len().min(g.len()) > 3 {
+            let (a, b) = (Dmp::L(f.to_vec()), Dmp::L(g.to_vec()));
+            if let Some((h, a, b)) = number_field::cofactors(&a, &b, 0, k)? {
+                return Ok((h.into_leaf(), a.into_leaf(), b.into_leaf()));
+            }
+        }
         // For larger number fields the subresultant coefficients swell.
         // Keep small inputs on PRS; the modular function-field algorithm
         // reconstructs and trial-divides before accepting a monic gcd.
@@ -850,6 +871,14 @@ fn dmp_inner_gcd_raw(f: &Dmp, g: &Dmp, u: usize, k: &Dom) -> PResult<Gcd<Dmp>> {
             match dmp_qq_heu_gcd(f, g, u, k) {
                 Err(PolyError::HeuristicGCDFailed) => {}
                 r => return r,
+            }
+        }
+        if matches!(k, Dom::Alg(_)) {
+            if let Some(r) = dmp_ff_trivial_gcd(f, g, u, k)? {
+                return Ok(r);
+            }
+            if let Some(r) = number_field::cofactors(f, g, u, k)? {
+                return Ok(r);
             }
         }
         dmp_ff_prs_gcd(f, g, u, k)

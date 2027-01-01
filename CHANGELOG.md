@@ -365,6 +365,17 @@ that you already have is affected.
 - `series` of a function of a very small power, such as `exp(x**Rational(1, 1000))`,
   raises `NotImplementedError` where it would need thousands of terms.
 
+### Faster
+
+- `gcd` and `factor` over algebraic extensions, such as `factor(f, extension=sqrt(2))`:
+  the gcd is found modulo primes and checked by exact division. Before, its coefficients
+  could grow without need, in one variable and even more in several.
+- `resultant` of polynomials in one variable with rational coefficients, and of many dense
+  ones in two or three variables with integer or rational coefficients. The latter are
+  found modulo primes, as many as the size of the result needs. Sparse polynomials of
+  high degree keep the algorithm that they had. In four and more variables some small
+  ones take up to 0.02 seconds longer than before.
+
 ## 0.1.6 (2026-12-31)
 
 ### Wrong answers corrected

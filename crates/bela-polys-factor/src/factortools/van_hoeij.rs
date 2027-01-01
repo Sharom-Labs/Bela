@@ -334,6 +334,7 @@ fn recombine_over_columns(
     let bound = &scale * &scale * (r + 1);
     let mut tried = 0;
     for coefficient in 0..columns {
+        super::within_work()?;
         let mut column: Vec<_> = {
             #[cfg(test)]
             let _stage = super::stage_profile::span("recombine.traces");

@@ -9,6 +9,28 @@ use crate::generate::{nextprime, primes_in};
 use crate::primetest::isprime_u64;
 use crate::util::{big, iroot, log2, remove};
 
+/// Count some divisions of `n` by small numbers and say whether a limit or the
+/// user ends the search. What it gives then is not used ([`bela_par::work`]).
+fn ended(n: &BigInt) -> bool {
+    bela_par::work::charge(1 + (n.bits() >> 12) as usize);
+    // A long number takes milliseconds for each step.
+    if n.bits() > 1 << 20 {
+        bela_par::work::stop_now()
+    } else {
+        bela_par::work::stop()
+    }
+}
+
+/// Whether `n < b**e`. Their lengths mostly tell without the power.
+fn below_power(n: &BigInt, b: u64, e: u64) -> bool {
+    let (bits, long) = (n.bits(), 64 - u64::from(b.leading_zeros()));
+    if bits > long * e {
+        false
+    } else {
+        bits <= (long - 1) * e || *n < num_traits::pow(BigInt::from(b), e as usize)
+    }
+}
+
 /// Whether the large `n` can be a power `k`, by its residues modulo a few
 /// primes `q` with `k | q - 1`, where only one residue in `k` is one. Much
 /// quicker than the root.
@@ -125,6 +147,9 @@ pub fn perfect_power_max(n: &BigInt, next_p: u64) -> Option<(BigInt, u64)> {
     if next_p < tf_max {
         for p in primes_in(next_p, tf_max) {
             let pb = BigInt::from(p);
+            if ended(&n) {
+                return None;
+            }
             let (m, t) = remove(&n, &pb);
             if t == 0 {
                 continue;
@@ -164,6 +189,9 @@ pub fn perfect_power_max(n: &BigInt, next_p: u64) -> Option<(BigInt, u64)> {
     let mut logn = log2(&n);
     let threshold = logn / 40.0;
     for p in prime_iter {
+        if ended(&n) {
+            return None;
+        }
         if threshold < p as f64 {
             loop {
                 let b = 2f64.powf(logn / p as f64);
@@ -189,7 +217,7 @@ pub fn perfect_power_max(n: &BigInt, next_p: u64) -> Option<(BigInt, u64)> {
                 logn = log2(&n);
             }
         }
-        if n < num_traits::pow(BigInt::from(next_p), (p + 2) as usize) {
+        if below_power(&n, next_p, p + 2) {
             break;
         }
     }
@@ -248,6 +276,9 @@ pub fn perfect_power(
             cs.reverse();
         }
         for e in cs {
+            if ended(n) {
+                return None;
+            }
             let (r, ok) = iroot(n, e as u32);
             if ok {
                 return Some((r, e));
@@ -258,6 +289,9 @@ pub fn perfect_power(
     let cands = primes_in(min_possible, max_possible);
     let mut fac = BigInt::from(2 + (n % 2u32).to_u32().unwrap_or(0));
     for e in cands {
+        if ended(n) {
+            return None;
+        }
         let cur = fac.clone();
         fac = nextprime(&fac);
         if factor && (n % &cur).is_zero() {
