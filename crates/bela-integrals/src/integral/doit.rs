@@ -932,6 +932,11 @@ impl IntegralDoitContext for crate::Context {
             && let [x] = limit.args()
             && default_indefinite_search
         {
+            if let Some(value) =
+                crate::normal_forms::reciprocal_quadratic_with_parameter(self, &function, x)?
+            {
+                return Ok(value);
+            }
             let decimals = crate::decimals::exact(self, &function, x);
             let exact = decimals.as_ref().map_or(&function, |d| &d.exact);
             // The rules write such an answer out in all of its terms.

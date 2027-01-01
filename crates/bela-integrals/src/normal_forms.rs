@@ -34,7 +34,7 @@ use crate::number::Number;
 /// Writing u = 2*a*x+b and d = 4*a*c-b² reduces the three cases to
 /// `2*du/(u²+d)`. In particular the d=0 primitive is not obtained by
 /// substituting zero into the generic formula, whose constant diverges.
-pub(super) fn reciprocal_quadratic_with_parameter(
+pub(crate) fn reciprocal_quadratic_with_parameter(
     ctx: &crate::Context,
     f: &Expr,
     x: &Expr,
