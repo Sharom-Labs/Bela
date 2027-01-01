@@ -76,10 +76,22 @@ pub(super) fn misses_principal_range(c: &Context, equation: &Expr, symbol: &Expr
         }
         _ => None,
     };
+    if range.is_none() && !matches!(main.node(), Node::Func(_, _)) {
+        return Ok(false);
+    }
+    let target = c.neg_(&c.div_r(&constant, &coefficient)?);
+    if facts(&coefficient).zero() == Some(false) && facts(&coefficient).finite() == Some(true) {
+        let primal = facts(&main);
+        let image = facts(&target);
+        if (primal.positive() == Some(true) && image.nonpositive() == Some(true))
+            || (primal.negative() == Some(true) && image.nonnegative() == Some(true))
+        {
+            return Ok(true);
+        }
+    }
     let Some(range) = range else {
         return Ok(false);
     };
-    let target = c.neg_(&c.div_r(&constant, &coefficient)?);
     Ok(facts(&target).real() == Some(true) && is_false(&c.contains_new(&target, &range, true)?))
 }
 

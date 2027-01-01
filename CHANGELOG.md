@@ -55,6 +55,8 @@ that you already have is affected.
   logarithmic charts instead of admitting an incompatible Lambert W branch.
 - **Definite logarithmic tails** retain the divergence at a pole even
   when the lower endpoint is supplied after integration.
+- **`solve`** excludes a hyperbolic-tangent inverse whose sign conflicts
+  with the specified domain of the unknown.
 
 ### Hangs and errors fixed
 

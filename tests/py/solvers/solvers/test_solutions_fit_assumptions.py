@@ -101,3 +101,11 @@ def test_powers_with_the_unknown_in_the_exponent(equation):
     with pytest.raises(NotImplementedError):
         solve(equation, x)
     assert solve(log(x**2) - 2 * I, x) == [-exp(I), exp(I)]
+
+
+@pytest.mark.parametrize("sign", [1, -1])
+def test_hyperbolic_tangent_respects_symbolic_sign_before_inverting(sign):
+    y = symbols("y", **({"positive": True} if sign > 0 else {"negative": True}))
+    a = symbols("a", positive=True)
+    assert solve(tanh(y) + sign * a, y) == []
+    assert solve(tanh(y) - sign * Rational(1, 2), y)
