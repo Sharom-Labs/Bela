@@ -571,6 +571,45 @@ fn constants_with_a_relation_are_no_proof() {
     }
 }
 
+/// The first algorithm takes constants as independent. What it leaves of these
+/// integrals is zero, so it is no proof.
+#[test]
+fn the_first_algorithm_needs_certain_constants() {
+    crate::test_support::install_subsystems();
+    let options = super::super::integrate::RischOptions::default();
+    let claims = |source: &str| {
+        let c = Context::new();
+        let f = parse_expr(&c, source).unwrap();
+        let (_, i) = super::super::integrate::risch_integrate_or_proof(
+            &c,
+            &f,
+            &c.symbol("x"),
+            None,
+            &options,
+        )
+        .unwrap();
+        matches!(
+            i.node(),
+            Node::Compound(crate::expr::Compound::NonElementaryIntegral, _)
+        )
+    };
+    for f in [
+        "a**m*exp(x)/x - exp(m*log(a))*exp(x)/x**2",
+        "(2**m - exp(m*log(2)))*exp(x**2)",
+        "(a**(1 + 1/m) - a*a**(1/m))/log(x) + 1",
+        "(sqrt(a*b) - sqrt(a)*sqrt(b))*exp(x**2)",
+        "(sqrt(a**2) + a)*exp(x**2)",
+        "(log(a*b) - log(a) - log(b))*exp(x**2)",
+        "(sin(2*a) - 2*sin(a)*cos(a))*exp(x**2)",
+        "sqrt(a**2)*log(log(x)) + a/log(x)",
+    ] {
+        assert!(!claims(f), "{f}");
+    }
+    for f in ["exp(-x**2)", "exp(a*x)/x", "1/log(x)", "a*exp(x**2) + b"] {
+        assert!(claims(f), "{f}");
+    }
+}
+
 /// For negative values of the parameters these are zero.
 #[test]
 fn branches_of_constants_are_no_proof() {
