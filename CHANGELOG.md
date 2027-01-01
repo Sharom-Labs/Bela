@@ -13,6 +13,8 @@ that you already have is affected.
 
 ### Wrong answers corrected
 
+- **`nsolve`** rejects roots that contradict declared assumptions and retries from admissible starting points before reporting no convergence.
+
 - **`rust_code`** casts integer operands when mixed with a floating-point power, even if the power has no realness assumption.
 
 - **`evalf`** uses exact integration for Dirac delta terms instead of missing their mass in pointwise quadrature.

@@ -135,3 +135,40 @@ def test_nsolve_mdnewton_accepts_a_named_system_solver():
     x, y = sympy_bela.symbols("x y")
     root = sympy_bela.nsolve([x + y - 3, x - y - 1], [x, y], [0, 0], solver="mdnewton")
     assert list(map(float, root)) == [2, 1]
+
+
+@pytest.mark.parametrize(
+    ("assumption", "start", "sign"), [("positive", -1, 1), ("negative", 1, -1)]
+)
+def test_nsolve_retries_from_the_declared_half_line(assumption, start, sign):
+    s = sympy_bela
+    p = s.Symbol("p", **{assumption: True})
+    root = s.nsolve(p**2 - 2, p, start)
+    assert sign * root > 0
+    assert abs(root**2 - 2) < 1e-12
+    plain = s.Symbol("p")
+    assert sign * s.nsolve(plain**2 - 2, plain, start) < 0
+
+
+def test_nsolve_retries_a_system_in_the_declared_quadrant():
+    s = sympy_bela
+    x, y = s.symbols("x y", positive=True)
+    rx, ry = s.nsolve([y - x**2, y - 2], [x, y], [-1, -5])
+    assert rx > 0 and ry > 0
+    assert abs(ry - 2) < 1e-12
+    assert abs(ry - rx**2) < 1e-12
+
+
+def test_nsolve_validates_a_discrete_root_in_the_original_equation():
+    s = sympy_bela
+    p = s.Symbol("p", integer=True, negative=True)
+    assert float(s.nsolve(p**2 - 9, p, 2)) == -3.0
+    with pytest.raises(ValueError, match="declared assumptions"):
+        s.nsolve(p**2 - 2, p, -1)
+
+
+def test_nsolve_does_not_return_an_imaginary_root_for_a_real_unknown():
+    s = sympy_bela
+    r = s.Symbol("r", real=True)
+    with pytest.raises(ValueError, match="declared assumptions"):
+        s.nsolve(r**2 + 1, r, s.I)
