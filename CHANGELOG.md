@@ -19,6 +19,28 @@ that you already have is affected.
   `x**Rational(1, 3)` with `x = -2 + I*(sin(1)**2 + cos(1)**2 - 1)`, and `complex` raises
   an error. It chose a side by rounding error. This is in 0.1.5 and 0.1.6.
 
+### Fixed
+
+- A list that contains itself, or one nested very deeply, raises `RecursionError` in
+  `Point`, `Circle`, and the other geometry classes, and in `postorder_traversal`. It
+  ended the Python process.
+- `ZZ[0]` raises `GeneratorsError`: a number is no generator. So `list(ZZ[x])` and
+  `Matrix(ZZ[x])` end with this error, instead of never.
+- `solve_triangulated` finds the generators when none are given, and raises `IndexError`
+  when no equation is left. Both were internal errors.
+- A `Permutation` of more than about four billion points raises `ValueError`, and
+  `stirling` raises `MemoryError` where no memory holds the computation. They were
+  internal errors. `stirling` can also be interrupted, and obeys a work limit.
+- Domains and probability spaces of `sympy_bela.stats` made from something else, such as
+  `IndependentProductPSpace(x)`, raise `TypeError`, and so does printing a `BaseVectorField`
+  whose first argument is no coordinate system. They were internal errors.
+
+### Faster
+
+- Infinite sums such as `Sum(n**-21, (n, 1, oo)).doit()` no longer take time that grows
+  steeply with the exponent.
+- `stirling(n, k)` takes work for `k*(n - k)` numbers instead of `n**2/2`.
+
 ## 0.1.6 (2026-12-31)
 
 ### Wrong answers corrected

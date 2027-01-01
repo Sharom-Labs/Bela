@@ -28,7 +28,11 @@ fn optional(c: &Ctx<'_>, obj: &Value, af: Option<Af>) -> Result<Value> { af.map_
 fn new(c: &Ctx<'_>, cls: &Value, args: &Value, size: &Value) -> Result<Value> {
     let size = if t::is_none(c, size) { None } else { Some(integer(c, size)?) };
     let args = c.host.tuple_items(args)?;
-    if args.is_empty() { return of_class(c, cls, perm::identity(size.unwrap_or(0).max(0) as usize)); }
+    if args.is_empty() {
+        let size = size.unwrap_or(0).max(0);
+        forms::check_size(size).map_err(s::cerr)?;
+        return of_class(c, cls, perm::identity(size as usize));
+    }
     if args.len() > 1 {
         let pts = args.iter().map(|v| as_int(c, v)).collect::<Result<Vec<_>>>()?;
         return of_class(c, cls, forms::from_cycle_args(&pts, size).map_err(s::cerr)?);

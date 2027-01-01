@@ -299,6 +299,16 @@ fn stirling_seed_row(k: &num_bigint::BigInt) -> Result<num_bigint::BigInt> {
     }
 }
 
+// A count, or the error that ended it: the work limit, an interrupt, or a size
+// that no memory holds.
+fn counted(count: Option<num_bigint::BigInt>) -> Result<num_bigint::BigInt> {
+    if let Some(count) = count {
+        return Ok(count);
+    }
+    bela_core::recursion::go_on()?;
+    Err(crate::NativeError::Memory)
+}
+
 // SymPy's `_eval_stirling2(n, k)` for any integers with `k <= n` (`n` is
 // negative for a reduced number with a large `d`).
 fn stirling2_py(n: &num_bigint::BigInt, k: &num_bigint::BigInt) -> Result<num_bigint::BigInt> {
@@ -323,7 +333,7 @@ fn stirling2_py(n: &num_bigint::BigInt, k: &num_bigint::BigInt) -> Result<num_bi
         n.to_u64().ok_or_else(|| ve("n too large"))?,
         k.to_u64().ok_or_else(|| ve("k too large"))?,
     );
-    Ok(bela_core::comb_count::stirling(n, k, false))
+    counted(bela_core::comb_count::stirling(n, k, false))
 }
 
 // SymPy's `_eval_stirling1(n, k)` for `0 <= n` and `k <= n`.
@@ -340,7 +350,7 @@ fn stirling1_py(n: &num_bigint::BigInt, k: &num_bigint::BigInt) -> Result<num_bi
         n.to_u64().ok_or_else(|| ve("n too large"))?,
         k.to_u64().ok_or_else(|| ve("k too large"))?,
     );
-    Ok(bela_core::comb_count::stirling(n, k, true))
+    counted(bela_core::comb_count::stirling(n, k, true))
 }
 
 fn stirling(c: &Ctx<'_>, a: &Args) -> Result<Value> {

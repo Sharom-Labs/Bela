@@ -16,15 +16,18 @@ use crate::expr::{Compound, Context, Expr, Func, Node, Special};
 
 use StatsClass as C;
 
-fn class(ps: &Expr) -> StatsClass {
-    class_of(ps).expect("a stats node")
+fn class(ps: &Expr) -> Result<StatsClass> {
+    class_of(ps).ok_or_else(|| Error::Type(format!("{ps} is not a probability space")))
 }
 
 fn attr_error(ps: &Expr, attr: &str) -> Error {
-    Error::Attribute(format!(
-        "'{}' object has no attribute '{attr}'",
-        class(ps).name()
-    ))
+    match class(ps) {
+        Ok(class) => Error::Attribute(format!(
+            "'{}' object has no attribute '{attr}'",
+            class.name()
+        )),
+        Err(error) => error,
+    }
 }
 
 /// `S.Zero` or `S.One` of a probability given `cond_inv`.
@@ -90,7 +93,7 @@ pub trait PspaceContext {
 impl PspaceContext for crate::Context {
     fn pspace_domain(&self, ps: &Expr) -> Result<Expr> {
         let a = ps.args();
-        match class(ps) {
+        match class(ps)? {
             C::SingleContinuousPSpace => self.stats_new(
                 C::SingleContinuousDomain,
                 vec![a[0].clone(), self.dist_set(&a[1])?],
@@ -108,7 +111,7 @@ impl PspaceContext for crate::Context {
                     .iter()
                     .map(|s| self.pspace_domain(s))
                     .collect::<Result<Vec<_>>>()?;
-                let cls = if class(ps) == C::ProductFinitePSpace {
+                let cls = if class(ps)? == C::ProductFinitePSpace {
                     C::ProductFiniteDomain
                 } else {
                     C::ProductDomain
@@ -127,7 +130,7 @@ impl PspaceContext for crate::Context {
         }
     }
     fn pspace_symbols(&self, ps: &Expr) -> Result<Vec<Expr>> {
-        match class(ps) {
+        match class(ps)? {
             c if c.is_single_pspace() => Ok(vec![ps.args()[0].clone()]),
             C::IndependentProductPSpace | C::ProductFinitePSpace => {
                 let syms = self
@@ -141,7 +144,7 @@ impl PspaceContext for crate::Context {
         }
     }
     fn pspace_values(&self, ps: &Expr) -> Result<Vec<Expr>> {
-        match class(ps) {
+        match class(ps)? {
             C::IndependentProductPSpace | C::ProductFinitePSpace => {
                 let mut out: Vec<Expr> = vec![];
                 for s in ps.args() {
@@ -161,7 +164,7 @@ impl PspaceContext for crate::Context {
         }
     }
     fn pspace_value(&self, ps: &Expr) -> Result<Expr> {
-        let c = match class(ps) {
+        let c = match class(ps)? {
             c if c.is_single_pspace() || c == C::CompoundPSpace => C::RandomSymbol,
             C::JointPSpace => C::JointRandomSymbol,
             _ => return Err(attr_error(ps, "value")),
@@ -169,7 +172,7 @@ impl PspaceContext for crate::Context {
         self.stats_new(c, vec![ps.args()[0].clone(), ps.clone()])
     }
     fn pspace_distribution(&self, ps: &Expr) -> Result<Expr> {
-        match class(ps) {
+        match class(ps)? {
             C::StochasticPSpace => Ok(ps.args()[2].clone()),
             c if c.is_single_pspace()
                 || matches!(c, C::JointPSpace | C::CompoundPSpace | C::MatrixPSpace) =>
@@ -180,28 +183,36 @@ impl PspaceContext for crate::Context {
         }
     }
     fn pspace_is_finite(&self, ps: &Expr) -> Option<bool> {
-        if class(ps) == C::CompoundPSpace {
+        if class_of(ps) == Some(C::CompoundPSpace) {
             return Some(self.compound_kind(&ps.args()[1]).2);
         }
-        class(ps).is_finite_pspace().then_some(true)
+        class_of(ps)
+            .is_some_and(StatsClass::is_finite_pspace)
+            .then_some(true)
     }
     fn pspace_is_continuous(&self, ps: &Expr) -> Option<bool> {
-        if class(ps) == C::CompoundPSpace {
+        if class_of(ps) == Some(C::CompoundPSpace) {
             return Some(self.compound_kind(&ps.args()[1]).0);
         }
-        class(ps).is_continuous_pspace().then_some(true)
+        class_of(ps)
+            .is_some_and(StatsClass::is_continuous_pspace)
+            .then_some(true)
     }
     fn pspace_is_discrete(&self, ps: &Expr) -> Option<bool> {
-        if class(ps) == C::CompoundPSpace {
+        if class_of(ps) == Some(C::CompoundPSpace) {
             return Some(self.compound_kind(&ps.args()[1]).1);
         }
-        class(ps).is_discrete_pspace().then_some(true)
+        class_of(ps)
+            .is_some_and(StatsClass::is_discrete_pspace)
+            .then_some(true)
     }
     fn pspace_is_real(&self, ps: &Expr) -> Option<bool> {
-        (class(ps).is_continuous_pspace() || class(ps).is_discrete_pspace()).then_some(true)
+        class_of(ps)
+            .is_some_and(|class| class.is_continuous_pspace() || class.is_discrete_pspace())
+            .then_some(true)
     }
     fn pspace_set(&self, ps: &Expr) -> Result<Expr> {
-        match class(ps) {
+        match class(ps)? {
             C::SingleContinuousPSpace | C::SingleDiscretePSpace | C::CompoundPSpace => {
                 self.dist_set(&ps.args()[1])
             }
@@ -210,7 +221,7 @@ impl PspaceContext for crate::Context {
         }
     }
     fn pspace_pdf(&self, ps: &Expr) -> Result<Expr> {
-        match class(ps) {
+        match class(ps)? {
             c if c.is_continuous_pspace() || c.is_discrete_pspace() => {
                 let syms = self.pspace_symbols(ps)?;
                 self.call_density(&self.pspace_density(ps)?, &syms)
@@ -242,7 +253,7 @@ impl PspaceContext for crate::Context {
         rvs: Option<&[Expr]>,
         evaluate: bool,
     ) -> Result<Expr> {
-        match class(ps) {
+        match class(ps)? {
             C::SingleContinuousPSpace => self.single_cont_expectation(ps, expr, rvs, evaluate),
             C::ContinuousPSpace => self.cont_expectation(ps, expr, rvs),
             C::SingleDiscretePSpace => self.single_disc_expectation(ps, expr, rvs, evaluate),
@@ -288,7 +299,7 @@ impl PspaceContext for crate::Context {
         }
     }
     fn pspace_compute_density(&self, ps: &Expr, expr: &Expr) -> Result<Density> {
-        match class(ps) {
+        match class(ps)? {
             C::MatrixPSpace => {
                 if class_of(expr) != Some(C::RandomMatrixSymbol) {
                     return Err(not_implemented(
@@ -325,7 +336,7 @@ impl PspaceContext for crate::Context {
         }
     }
     fn pspace_compute_cdf(&self, ps: &Expr, expr: &Expr) -> Result<Density> {
-        match class(ps) {
+        match class(ps)? {
             C::SingleContinuousPSpace => self.single_cont_cdf(ps, expr).map(Density::Expr),
             C::ContinuousPSpace => self.cont_cdf(ps, expr).map(Density::Expr),
             C::SingleDiscretePSpace => {
@@ -356,7 +367,7 @@ impl PspaceContext for crate::Context {
         }
     }
     fn pspace_compute_transform(&self, ps: &Expr, expr: &Expr, cf: bool) -> Result<Expr> {
-        match class(ps) {
+        match class(ps)? {
             C::SingleContinuousPSpace | C::SingleDiscretePSpace
                 if *expr == self.pspace_value(ps)? =>
             {
@@ -386,7 +397,7 @@ impl PspaceContext for crate::Context {
         }
     }
     fn pspace_compute_quantile(&self, ps: &Expr, expr: &Expr) -> Result<Expr> {
-        match class(ps) {
+        match class(ps)? {
             C::SingleContinuousPSpace | C::SingleDiscretePSpace
                 if *expr == self.pspace_value(ps)? =>
             {
@@ -416,7 +427,7 @@ impl PspaceContext for crate::Context {
         }
     }
     fn pspace_probability(&self, ps: &Expr, condition: &Expr) -> Result<Expr> {
-        match class(ps) {
+        match class(ps)? {
             C::SingleContinuousPSpace | C::ContinuousPSpace => self.cont_probability(ps, condition),
             C::SingleDiscretePSpace | C::DiscretePSpace => self.disc_probability(ps, condition),
             C::SingleFinitePSpace => {
@@ -439,7 +450,7 @@ impl PspaceContext for crate::Context {
         }
     }
     fn pspace_where(&self, ps: &Expr, condition: &Expr) -> Result<Expr> {
-        match class(ps) {
+        match class(ps)? {
             C::SingleContinuousPSpace | C::ContinuousPSpace => self.cont_where(ps, condition),
             C::SingleDiscretePSpace | C::DiscretePSpace => self.disc_where(ps, condition),
             c if c.is_finite_pspace() => {
@@ -457,7 +468,7 @@ impl PspaceContext for crate::Context {
         }
     }
     fn pspace_conditional_space(&self, ps: &Expr, condition: &Expr) -> Result<Expr> {
-        match class(ps) {
+        match class(ps)? {
             C::SingleContinuousPSpace | C::ContinuousPSpace => {
                 self.cont_conditional_space(ps, condition)
             }
@@ -541,7 +552,7 @@ impl PspaceContextInternal for crate::Context {
             .collect();
         spaces.dedup();
         match &spaces[..] {
-            [space] if class(space).is_single_pspace() => {
+            [space] if class(space)?.is_single_pspace() => {
                 let condition = self.and_or(true, group)?;
                 self.pspace_probability(space, &condition)
             }

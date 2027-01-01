@@ -21,8 +21,8 @@ use StatsClass as C;
 /// value)` pairs, in the order SymPy builds it.
 pub(crate) type FiniteElem = Vec<(Expr, Expr)>;
 
-fn class(d: &Expr) -> StatsClass {
-    class_of(d).expect("a stats node")
+fn class(d: &Expr) -> Result<StatsClass> {
+    class_of(d).ok_or_else(|| Error::Type(format!("{d} is not a random domain")))
 }
 
 fn is_true(e: &Expr) -> bool {
@@ -63,7 +63,7 @@ pub trait DomainContext {
 
 impl DomainContext for crate::Context {
     fn domain_symbols(&self, d: &Expr) -> Result<Vec<Expr>> {
-        Ok(match class(d) {
+        Ok(match class(d)? {
             C::SingleDomain
             | C::SingleContinuousDomain
             | C::SingleDiscreteDomain
@@ -81,13 +81,13 @@ impl DomainContext for crate::Context {
         })
     }
     fn domain_domains(&self, d: &Expr) -> Vec<Expr> {
-        if class(d) == C::ConditionalFiniteDomain {
+        if class_of(d) == Some(C::ConditionalFiniteDomain) {
             return self.domain_domains(&d.args()[0]);
         }
         d.args().to_vec()
     }
     fn domain_set(&self, d: &Expr) -> Result<Expr> {
-        match class(d) {
+        match class(d)? {
             C::ProductDomain
             | C::ProductContinuousDomain
             | C::ProductDiscreteDomain
@@ -124,7 +124,7 @@ impl DomainContext for crate::Context {
             }
             C::ConditionalFiniteDomain => {
                 let full = &d.args()[0];
-                if class(full) != C::SingleFiniteDomain {
+                if class(full)? != C::SingleFiniteDomain {
                     return Err(not_implemented(
                         "Not implemented on multi-dimensional conditional domain",
                     ));
@@ -146,7 +146,7 @@ impl DomainContext for crate::Context {
         }
     }
     fn domain_as_boolean(&self, d: &Expr) -> Result<Expr> {
-        match class(d) {
+        match class(d)? {
             C::SingleContinuousDomain => self.set_as_relational(&d.args()[1], &d.args()[0]),
             C::SingleDiscreteDomain => self.contains_new(&d.args()[0], &d.args()[1], true),
             C::ContinuousDomain => Err(not_implemented("Not Implemented for generic Domains")),
@@ -188,7 +188,7 @@ impl DomainContext for crate::Context {
         }
     }
     fn finite_domain_elements(&self, d: &Expr) -> Result<Vec<FiniteElem>> {
-        match class(d) {
+        match class(d)? {
             C::SingleFiniteDomain => {
                 let sym = &d.args()[0];
                 Ok(self
@@ -284,7 +284,7 @@ impl DomainContext for crate::Context {
     ) -> Result<Expr> {
         let symbols = self.domain_symbols(d)?;
         let variables = variables.map_or_else(|| symbols.clone(), <[Expr]>::to_vec);
-        match class(d) {
+        match class(d)? {
             C::SingleContinuousDomain => {
                 if variables.is_empty() {
                     return Ok(expr.clone());
@@ -453,8 +453,8 @@ pub trait DomainContextInternal {
 impl DomainContextInternal for crate::Context {
     fn domain_has_as_boolean(&self, d: &Expr) -> bool {
         !matches!(
-            class(d),
-            C::RandomDomain | C::SingleDomain | C::MatrixDomain | C::DiscreteDomain
+            class_of(d),
+            None | Some(C::RandomDomain | C::SingleDomain | C::MatrixDomain | C::DiscreteDomain)
         )
     }
     fn finite_elem_expr(&self, elem: &[(Expr, Expr)]) -> Result<Expr> {

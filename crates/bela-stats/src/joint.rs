@@ -22,8 +22,8 @@ use bela_matrices::expressions as mx;
 
 use StatsClass as C;
 
-fn class(e: &Expr) -> StatsClass {
-    class_of(e).expect("a stats node")
+fn class(e: &Expr) -> Result<StatsClass> {
+    class_of(e).ok_or_else(|| Error::Type(format!("{e} is not a joint distribution")))
 }
 
 /// The parameter names of the joint distributions (`_argnames`).
@@ -96,7 +96,7 @@ pub trait JointContext {
 impl JointContext for crate::Context {
     fn joint_pdf(&self, d: &Expr, xs: &[Expr]) -> Result<Expr> {
         let a = d.args();
-        match class(d) {
+        match class(d)? {
             C::JointDistributionHandmade | C::JointDistribution => self.call_density(&a[0], xs),
             C::MultivariateNormalDistribution => {
                 let (mu, sigma) = (&a[0], &a[1]);
@@ -576,7 +576,7 @@ impl JointContextInternal for crate::Context {
         let a = d.args();
         let reals = self.set_singleton(Compound::Reals);
         let oo = self.special(Special::Infinity);
-        match class(d) {
+        match class(d)? {
             C::JointDistributionHandmade => Ok(a[1].clone()),
             C::MultivariateNormalDistribution
             | C::MultivariateLaplaceDistribution
@@ -618,12 +618,13 @@ impl JointContextInternal for crate::Context {
         }
     }
     fn joint_kind(&self, d: &Expr) -> (Option<bool>, Option<bool>) {
-        match class(d) {
-            C::MultivariateEwensDistribution
-            | C::MultinomialDistribution
-            | C::NegativeMultinomialDistribution => (Some(false), Some(true)),
-            C::JointDistribution => (None, None),
-            C::MarginalDistribution => (None, None),
+        match class_of(d) {
+            Some(
+                C::MultivariateEwensDistribution
+                | C::MultinomialDistribution
+                | C::NegativeMultinomialDistribution,
+            ) => (Some(false), Some(true)),
+            None | Some(C::JointDistribution | C::MarginalDistribution) => (None, None),
             _ => (Some(true), None),
         }
     }
@@ -717,7 +718,7 @@ impl JointContextInternal for crate::Context {
             }
             Ok(())
         };
-        match class(d) {
+        match class(d)? {
             c @ (C::MultivariateNormalDistribution
             | C::MultivariateLaplaceDistribution
             | C::MultivariateTDistribution) => {
