@@ -32,6 +32,11 @@ that you already have is affected.
   `Poly((x + 1)**2*(x - 5)).count_roots(-1 - I, 1 + I)` gave 1, and it is 2, as for a
   repeated root inside. A rectangle without width or height, such as from `-I` to `I`,
   now gives the count instead of an error. This is in 0.1.5 and 0.1.6.
+- `nroots` gave wrong digits, or a complex pair, for close real roots of a polynomial with
+  rational coefficients: for `(x - 1)*(x - 1 - Rational(1, 10**12))` it gave
+  `1.0000000000005 - 1.35e-11*I` and its counterpart. It now checks the roots, and computes
+  them again with more digits if they aren't good to the digits asked for. This is in 0.1.5
+  and 0.1.6.
 
 ## 0.1.6 (2026-12-31)
 
