@@ -202,13 +202,10 @@ fn polynomials_times_powers_of_hyperbolic_functions() {
     for (f, parameters) in [
         ("(c + d*x)**2*(b*sinh(e + f*x))**n", "(1 - n/2, 1 - n/2, 1 - n/2)"),
         ("(c + d*x)*(b*cosh(e + f*x))**n", "(1 - n/2, 1 - n/2)"),
-        ("x**2*sqrt(sin(x))", "(3/4, 3/4, 3/4)"),
-        ("x**2*cos(x)**(1/3)", "(5/6, 5/6, 5/6)"),
         ("x**(3*n - 1)*sinh(c + d*x**n)**p", "(1 - p/2, 1 - p/2, 1 - p/2)"),
+        ("(e*x)**(2*n - 1)*(b*sinh(c + d*x**n))**p", "(p/2 + 3/2, p/2 + 2)"),
+        ("(h + i*x)**q*log(c*x)**2/x", "(1 - q, 1 - q, 1 - q)"),
         ("(a + b*asinh(c + d*x))**4/sqrt(c*e + d*e*x)", "(3/4, 3/4, 3/4, 3/4)"),
-        ("x**m*asin(x)**3", "hyper("),
-        ("sqrt(x)*acosh(x)**3", "hyper("),
-        ("(h + i*x)**q*(a + b*log(c*(e + f*x)))**2/(d*e + d*f*x)", "(1 - q, 1 - q, 1 - q)"),
     ] {
         let found = integrated(&c, f);
         assert!(found.contains(parameters), "{f}: {found}");

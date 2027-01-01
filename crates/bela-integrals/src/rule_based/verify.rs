@@ -642,6 +642,8 @@ fn outcome(
     // where more digits wouldn't help.
     let (mut open, mut without) = (vec![0; choices.len()], vec![0; choices.len()]);
     let (mut imprecise, mut expensive) = (false, false);
+    // At how many complex points a value takes too much work.
+    let mut beside = 0;
     let mut agreed: Vec<(usize, Point)> = vec![];
     let mut asked: Vec<usize> = (0..choices.len()).collect();
     // Without parameters, or with fewer choices at a special value of one, the
@@ -663,6 +665,8 @@ fn outcome(
                     Verdict::Expensive if thorough.is_none() => {
                         return open_after(imprecise && !agreed.is_empty());
                     }
+                    // The regions of the real line don't stand for it: it is open.
+                    Verdict::Expensive if p.1 != 0 => beside += 1,
                     Verdict::Expensive => expensive = true,
                     Verdict::NoValue => {
                         open[direction] += 1;
@@ -698,7 +702,7 @@ fn outcome(
                 covered == Outcome::Right
             })
     } else {
-        agreed.len() >= CONFIRMATIONS && agreed.len() > open
+        agreed.len() >= CONFIRMATIONS && agreed.len() > open + beside
     };
     if unfinished && !imprecise {
         return Outcome::Unfinished;
@@ -715,7 +719,7 @@ fn outcome(
     // At a special value of a parameter, the answer for all others has passed.
     if directions < DIRECTIONS && !parameters.is_empty()
         || everywhere::nothing_speaks_against(&check, &mut choices, &agreed, EVERYWHERE)
-            && steady::keeps_to_one_branch(&check, &mut choices, STEADY, expensive)
+            && steady::keeps_to_one_branch(&check, &mut choices, STEADY, expensive || beside > 0)
             && thorough.is_none_or(|work| {
                 along_cuts::values_follow_the_integral(&check, &mut choices, work.cuts, work.to_end)
             })

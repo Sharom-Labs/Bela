@@ -24,12 +24,9 @@ def parsed(text):
         "(c + d*x)**2*(b*sinh(e + f*x))**p",
         "(c + d*x)*(b*cosh(e + f*x))**p",
         "(c + d*x)**3*cosh(x)**p",
-        "x**2*sin(x)**p",
-        "x**2*cos(x)**p",
         "(e*x)**(2*n - 1)*(b*sinh(c + d*x**n))**p",
         "(a + b*asinh(c + d*x))**4/sqrt(c*e + d*e*x)",
-        "x**p*asin(x)**3",
-        "(a + b*x)**p*log(c + d*x)**2/(c + d*x)",
+        "(a + b*x)**p*log(c*x)**2/x",
         "(c + d*x)**2*sqrt(b*tanh(e + f*x))",
         "(c + d*x)**2/sqrt(b*tanh(e + f*x))",
         "(c + d*x)**2*sqrt(b*coth(e + f*x))",
@@ -51,18 +48,40 @@ def test_difference_of_the_antiderivative_is_the_integral(integrand):
 
 
 @pytest.mark.parametrize(
+    ("integrand", "low", "high"),
+    [
+        ("x**2*sinh(x)**(2/3)", -2, -1),
+        ("x**3*sinh(x)**(4/5)", Rational(-17, 10), Rational(-3, 10)),
+        ("x**2*(-sinh(x))**(2/3)", 1, 2),
+        ("log(x)**2*(3 - x)**(1/3)/x", 4, 5),
+        ("log(x)**4*(3 - x)**(1/3)/x", 4, 5),
+        ("asinh(x)**4/sqrt(x)", -2, -1),
+    ],
+)
+def test_values_where_the_argument_of_hyper_is_past_1(integrand, low, high):
+    f = parsed(integrand)
+    primitive = integrate(f, x)
+    assert not primitive.has(Integral)
+    expected = complex(mpmath.quad(lambdify(x, f, "mpmath"), [float(low), float(high)]))
+    exact = complex(N(primitive.subs(x, high))) - complex(N(primitive.subs(x, low)))
+    value = lambdify(x, primitive, "mpmath")
+    assert abs(exact - expected) < 1e-9
+    assert abs(complex(value(float(high))) - complex(value(float(low))) - expected) < 1e-9
+
+
+@pytest.mark.parametrize(
     ("integrand", "low", "high", "breaks"),
     [
         ("x**2*sinh(x)**(2/3)", -1, 2, [0]),
         ("x**2*cosh(x)**(1/3)", -1, 2, []),
-        ("x**2*sin(x)**(1/3)", 2, 4, ["pi"]),
-        ("x**2*cos(x)**(1/3)", 1, 2, ["pi/2"]),
         ("x**2*sqrt(tanh(x))", -1, 2, [0]),
         ("x**2*sqrt(coth(x))", -1, 2, [0]),
         ("x**2*sqrt(tan(x))", 0, 1, []),
         ("x**2*sqrt(tan(x))", 1, 2, ["pi/2"]),
         ("x**2*sqrt(tan(x))", 2, 4, ["pi"]),
         ("x**2*sqrt(cot(x))", 1, 2, ["pi/2"]),
+        ("x**2*sqrt(-tan(x))", -1, 1, [0]),
+        ("x**2/sqrt(-2*tan(x))", 1, 2, ["pi/2"]),
         ("asinh(x)**3*sqrt(x)", -1, 2, [0]),
     ],
 )

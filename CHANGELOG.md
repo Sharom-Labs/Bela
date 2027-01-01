@@ -17,11 +17,12 @@ that you already have is affected.
   - `x**m` times two logarithms, of `x` and `d + e*x` or both of `d + e*x`, with `hyper`.
   - `(c + d*x)*(b*sin(e + f*x))**n`, the same with `cos` and with `sinh`, with `hyper`.
 - `integrate` has closed forms that Rubi doesn't know:
-  `(c + d*x)**m*(b*sinh(e + f*x))**n` with any whole `m > 0`, the same with `cosh`,
-  `sin`, and `cos`, powers of `x` beside powers of `asinh`, `acosh`, `asin`, and `acos`,
-  such as `(a + b*asinh(x))**4/sqrt(x)`, and `(d + e*x**r)**q*log(x)**2/x`, with `hyper`;
-  and `(c + d*x)**2*sqrt(b*tanh(e + f*x))`, the same with `coth`, `tan`, and `cot`, with
-  `polylog(3, ...)`.
+  - `(c + d*x)**m*(b*sinh(e + f*x))**n` with any whole `m > 0`, the same with `cosh`,
+    and `(e*x)**(2*n - 1)*(b*sinh(c + d*x**n))**p`, with `hyper`.
+  - Powers of `x` beside powers of `asinh` and `acosh`, such as `(a + b*asinh(x))**4/sqrt(x)`,
+    and `(d + e*x**r)**q*log(x)**2/x`, with `hyper`.
+  - `(c + d*x)**2*sqrt(b*tanh(e + f*x))`, the same with `coth`, `tan`, and `cot`, and with
+    the root in the denominator, with `polylog(3, ...)`.
 
 ## 0.1.7 (2027-01-01)
 
