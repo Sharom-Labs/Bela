@@ -254,7 +254,7 @@ impl GosperContextInternal for crate::Context {
         // The square-free parts have the same common roots, and their resultant
         // doesn't grow with the multiplicities.
         let (a1, b1) = match (self.poly_sqf_part(&am), self.poly_sqf_part(&bm)) {
-            (Ok(a1), Ok(b1)) => (a1, b1),
+            (Ok(a1), Ok(b1)) if am.dom.is_exact() && bm.dom.is_exact() => (a1, b1),
             _ => (am.clone(), bm.clone()),
         };
         let b2 = self.poly_compose(&b1, &d)?;
