@@ -8,52 +8,26 @@ that you already have is affected.
 
 ### Wrong answers corrected
 
-- `N` of a function inside another one could take the wrong side of a branch cut, where
-  the argument is real but written with imaginary numbers, such as in
-  `elliptic_f(asin((1 - sqrt(3)*I)**3*exp(-Rational(9, 10))), Rational(1, 3))`: it gave
-  `-2.896... - 2.028...*I` with all digits, where the value is `-0.571... + 2.028...*I`.
-  The inner function now has the value of its cut. This is in 0.1.6; before, the imaginary
-  part had no digits, and the real part could be wrong.
-- `N` claims no digit of what depends on the side of a cut where it can't tell whether
-  an imaginary part is zero, also for a function of that value and for a power such as
-  `x**Rational(1, 3)` with `x = -2 + I*(sin(1)**2 + cos(1)**2 - 1)`, and `complex` raises
-  an error. It chose a side by rounding error. This is in 0.1.5 and 0.1.6.
 - `//` and `divmod` of an Integer and a Rational were one too low where the quotient is a
   negative integer: `Integer(-3)//Rational(1, 2)` gave -7, where it is -6, and
   `divmod(Integer(-4), Rational(4, 3))` gave `(-4, 4/3)`, where it is `(-3, 0)`. This is
   in 0.1.5 and 0.1.6.
 - `//` by an Integer dropped the fraction of a Rational, float, or Decimal on the left
   first: `Rational(3, 4)//Integer(-1)` gave 0, where it is -1. This is in 0.1.5 and 0.1.6.
-- `N` of `zeta(s, a)` left out the terms beside zero where `a` is far to the left of it:
-  `N(zeta(3, -Rational(1003, 10)))` gave `4.92e-5`, where it is `-34.4187...`. `sign`,
-  `floor`, and comparisons, and `N` of `harmonic` and `lerchphi`, were wrong with it. Where
-  `a` is below -65536, `N` now leaves the function as it is. This is in 0.1.5 and 0.1.6.
-- `N` lost the smaller part of some values at an argument that is tiny beside 1:
-  `N(acoth(Rational(1, 10**25)))` had the real part 0, where it is `1.0e-25`, and
-  `N(lowergamma(I/10**50, 2))` had the real part `0.693...`, where it is `-0.626...`. This
-  is in 0.1.5 and 0.1.6.
-- Integrals of a `Piecewise`, `Min`, or `Max` with a condition on parameters alone were 0
-  or wrong where the lower limit is above the upper one: `integrate(Min(r, s, x), (x, 2, 1))`
-  was 0 for real `r` and `s`. This is also in 0.1.5, and in SymPy.
 - `Min` and `Max` of nested `Max` and `Min` could drop an argument that counts:
   `Min(5, Max(x, Min(y, 3)), Max(4, z))` lost `Max(4, z)`. An integral with such limits
   was wrong after `subs`. This is also in 0.1.5, and in SymPy.
-- `piecewise_fold` took the value of a later pair where a `Piecewise` inside of another
-  one has no value, and so did `integrate` and `solve`. That part is `nan` now. This is
-  also in 0.1.5, and in SymPy.
-- `simplify(Piecewise((0, x > 1)))` was 0, also where the `Piecewise` has no value. This
-  is also in 0.1.5, and in SymPy.
-- `ask(Q.nonzero(I*x), Q.complex(x))` was `False`, though the product is -1 for `x = I`.
-  It is `None`, and `True` where the product is known to be real and not zero. This is
-  also in 0.1.5, and in SymPy.
-- `(1/log(-2*k)).is_zero` was `False` for a nonnegative integer `k`, which may be 0. It is
-  `None`. This is also in 0.1.5, and in SymPy.
-- `stirling(n, k)` is 0 for every negative `k`. It was 1 for `k = -1`, and raised
-  `IndexError` from `k = -3` on, as in SymPy.
-
-### Errors corrected
-
-- `ConditionSet(x, x > 1, Range(0))` is `EmptySet` and raises no `TypeError`.
+- `integrate(1/(2 + cos(x)), (x, 0, a))` with an undeclared `a` left out the jumps of the
+  antiderivative: at `a = 4` it gave `-1.039...` for `2.587...`. It now has the
+  value for every real `a`, with a `floor`. `1/(b + cos(x))` was wrong in the same way, and
+  now has the conditions that it has for a declared real `a`. This is also in 0.1.5.
+- `integrate((exp(a*x) - 1)/x, (x, 0, 1))` had an extra `-I*pi` for negative `a`, also for
+  one declared real. This is also in 0.1.5.
+- `integrate(log(3*exp(I*a*x)), (x, 0, 2))` with a real `a` was wrong where the argument
+  of the logarithm turns past the negative axis, and for negative `a`. This is also in 0.1.5.
+- Integrals of a `Piecewise`, `Min`, or `Max` with a condition on parameters alone were 0
+  or wrong where the lower limit is above the upper one: `integrate(Min(r, s, x), (x, 2, 1))`
+  was 0 for real `r` and `s`. This is also in 0.1.5, and in SymPy.
 - `solveset` gave no solution for equations that are a polynomial in an exponential or a
   logarithm whose roots aren't all radicals: `EmptySet` for `exp(5*x) - exp(x) - 1` over
   the real numbers, which `x = 0.1546...` solves. It uses the `CRootOf` roots now, and
@@ -67,6 +41,135 @@ that you already have is affected.
   poles: `1/sin(x)**2 > 0` and `tan(x)**2 >= 0` gave all real numbers. This is in 0.1.6.
 - `solveset` of an inequality lost single points where a root is 0, such as `x = 0` in
   `sqrt(x)*sqrt(x - 1) >= 0`. This is in 0.1.5 and 0.1.6, and in SymPy.
+- **`solveset`** over the real numbers gave families with members that aren't real:
+  those of `sin(exp(x))` held `log(0)` and logarithms of negative numbers. It also lost
+  solutions of a power of a negative number. This is in every version before.
+- **`solve`** lost the roots of equations with roots of two kinds, such as
+  `-x**Rational(3, 2) + cbrt(3*x - 1)/2 + Rational(1, 2)`, for which it gave `[]`. This is
+  in every version before.
+- **`solve`** gave `[]`, no solution, for equations that it can't solve, such as
+  `x**x - 2*x` and `cos(x) - x**2 - x`. It raises `NotImplementedError` now, also for a
+  polynomial without radicals in a symbol, such as `a*x**5 - x + 1`. With algebraic
+  coefficients, such as in `x**5 - sqrt(2)*x + 1`, it gives the roots as `CRootOf`. This is
+  in every version before, and in SymPy.
+- **`solve`** gave solutions that aren't real for a symbol declared real or positive:
+  four for `r**4 + r + 1`. Where the assumptions of a number are open, its value decides
+  now. `solveset` over an interval raised `TypeError` for the same reason. This is in every
+  version before, and in SymPy.
+- **`subs`** of an exponential in a power of another base had the exponent upside down:
+  `(4**r).subs(exp(r), t)` with a real `r`. So `solve(4**r - 2*exp(r), r)` found no
+  solution. This is in every version before.
+- `P(Max(A, B) < Rational(1, 2))` was 0 for independent continuous variables, and so were
+  `P(Max(A, B) > Rational(1, 2))` and the densities of `Max(A, B)` and `Min(A, B)`. For two
+  uniform variables on [0, 1] they are 1/4, 3/4, `2*z`, and `2 - 2*z`. The density of
+  another expression with `Max` or `Min` of several variables raises
+  `NotImplementedError` instead of being 0.
+- Expectations of five distributions: `E(X**2)` of `LogLogistic` was the mean, and a mean
+  that is infinite was `nan`; `QuadraticU` had wrong moments and a wrong characteristic
+  function, such as the variance 0; the mean of `Gompertz` had the wrong sign;
+  `Kumaraswamy` had the support [0, oo) instead of [0, 1]; the mean of `Triangular` was
+  `nan` with the peak at an end.
+- `cdf` is 0 below the support and 1 above it for `Gompertz`, `LogLogistic`, `Maxwell`,
+  `Levy`, `LogCauchy`, `LogitNormal`, `GaussianInverse`, `BoundedPareto`, `PowerFunction`,
+  `WignerSemicircle`, and `VonMises`. It was the formula of the support, with values
+  such as 9 or complex ones.
+- The density of a discrete distribution is 0 for a number outside of its support:
+  `density(Geometric('G', Rational(1, 3)))(0)` was 1/2.
+- `piecewise_fold` took the value of a later pair where a `Piecewise` inside of another
+  one has no value, and so did `integrate` and `solve`. That part is `nan` now. This is
+  also in 0.1.5, and in SymPy.
+- `simplify(Piecewise((0, x > 1)))` was 0, also where the `Piecewise` has no value. This
+  is also in 0.1.5, and in SymPy.
+- `N` of a function inside another one could take the wrong side of a branch cut, where
+  the argument is real but written with imaginary numbers, such as in
+  `elliptic_f(asin((1 - sqrt(3)*I)**3*exp(-Rational(9, 10))), Rational(1, 3))`: it gave
+  `-2.896... - 2.028...*I` with all digits, where the value is `-0.571... + 2.028...*I`.
+  The inner function now has the value of its cut. This is in 0.1.6; before, the imaginary
+  part had no digits, and the real part could be wrong.
+- `N` claims no digit of what depends on the side of a cut where it can't tell whether
+  an imaginary part is zero, also for a function of that value and for a power such as
+  `x**Rational(1, 3)` with `x = -2 + I*(sin(1)**2 + cos(1)**2 - 1)`, and `complex` raises
+  an error. It chose a side by rounding error. This is in 0.1.5 and 0.1.6.
+- **`N`** of a root or a logarithm of a real number written with complex exponentials,
+  such as `tan(2).rewrite(exp)**Rational(1, 3)`, could take the wrong side of the cut.
+  This is in every version before, and in SymPy.
+- `N` of `zeta(s, a)` left out the terms beside zero where `a` is far to the left of it:
+  `N(zeta(3, -Rational(1003, 10)))` gave `4.92e-5`, where it is `-34.4187...`. `sign`,
+  `floor`, and comparisons, and `N` of `harmonic` and `lerchphi`, were wrong with it. Where
+  `a` is below -65536, `N` now leaves the function as it is. This is in 0.1.5 and 0.1.6.
+- `N` lost the smaller part of some values at an argument that is tiny beside 1:
+  `N(acoth(Rational(1, 10**25)))` had the real part 0, where it is `1.0e-25`, and
+  `N(lowergamma(I/10**50, 2))` had the real part `0.693...`, where it is `-0.626...`. This
+  is in 0.1.5 and 0.1.6.
+- **`hyperexpand`, `expand_func`, and `simplify`** combined powers in the argument of a
+  hypergeometric function: `hyper([], [], sqrt(x**2))` gave `exp(x)`, which is wrong for
+  negative `x`. This is in every version before, and in SymPy.
+- **`rewrite`** of `Ei`, `Si`, `Ci`, `Shi`, `Chi`, `expint`, `besseli`, `besselj`,
+  `besselk`, and `bessely` into each other held in a part of the plane only:
+  `Ei(x).rewrite(expint)` was wrong for negative `x`. The short forms stay for positive and
+  polar arguments, and plain ones get the terms or factors that are missing, for the Bessel
+  functions with a case for 0. With a polar factor beside a plain symbol, such as
+  `x*exp_polar(I*pi)`, the function stays. This is in every
+  version before, and in SymPy.
+- **`sqrtdenest`** gave another branch for roots with symbols: `sqrt(x - sqrt(x**2 - 1))`
+  had the wrong sign for `x = -2`. It leaves a root whose signs aren't known. This is in
+  every version before, and in SymPy.
+- `series` dropped terms with fractional powers inside a function: for
+  `sin(sqrt(x) + 1)` up to `O(x)` it gave `sin(1)`, without `sqrt(x)*cos(1)`. This is
+  the same for `erf`, `gamma`, Bessel functions, and others, also in 0.1.5 and 0.1.6,
+  and in SymPy. Some of these series raised `PoleError`, and have an answer now.
+- `series` dropped terms that are larger than its `O` where the inner function
+  starts with a fractional power: `1/(exp(sqrt(x)) - 1)`, `log(1 + exp(sqrt(x)))`,
+  `acos(1 - sqrt(x))`. Some limits were wrong because of it.
+- `series` gave only `O(x**n)` for powers whose exponent has the variable or a
+  symbol, such as `x**(1 + x)`, `sin(x)**cos(x)`, and `(x + x**2)**a`.
+- `series` of `log(log(x))` held an internal symbol.
+- `series` of `sign` took every argument for a real one: for `sign(1 + I*x)` it gave 1.
+  This is also in 0.1.5 and 0.1.6, and in SymPy.
+- `limit` picked one case without saying so where the answer depends on the size of a
+  parameter: `(x**a + x)/x**a` for `x -> oo` was `oo` for every positive `a`. It
+  gives a `Piecewise` with the condition now, or `NotImplementedError` where it can't.
+- Limits and series of roots and logarithms that come to the negative axis from
+  below: `sqrt(-x**2 - I*x)` tends to `-oo*I` for `x -> oo`, not `oo*I`, and
+  `log(-3 - I*x**2)` starts with `-I*pi`.
+- Limits of differences of waves that come together, `sin(sqrt(x + 1)) -
+  sin(sqrt(x))`, are 0 and not an interval. Limits of `x*(2 + sin(x))` are `oo`.
+- `limit(log(sqrt((x - 3)**2)/3)/x, x, 0)` was 0, and is `-1/3`. Other logarithms of a
+  root that comes to 1 had the same fault, also in 0.1.6, and in SymPy.
+- `residue` gave 0 at some essential singularities (`x**2*exp(1/x)`), at some poles
+  whose place is an irrational number (`1/(x**2 + x + 1)` at `exp(2*I*pi/3)`), and
+  where the function has no residue (`sqrt(x)`, and `atan(1/x)`, whose branch cut goes
+  through 0; for `atan(1/x)/x` it gave `pi/2`). It gives the right value, or
+  `NotImplementedError`.
+  These faults of `series`, `limit`, and `residue` are also in 0.1.6 and in versions
+  before it.
+- `Integral.principal_value` ignored jumps of the antiderivative if the integrand has a
+  pole too, such as in `1/x + p/(2 + cos(x))` from -1 to `2*pi`. This is also in 0.1.6.
+- `integrate(log(Abs(x)), (x, a, b))` with real limits has a value for `a = 0` or `b = 0`,
+  or both, where its answer was `nan`. This is also in 0.1.6.
+- The derivative of `meijerg` in a parameter dropped a part where the gamma functions
+  of the other parameters don't cancel, such as in `meijerg([[x], []], [[0], []], 2)`.
+  It is not evaluated there now. This is also in 0.1.5 and 0.1.6.
+- The derivative of a `Piecewise` with a value at one point was wrong at that point:
+  `Piecewise((0, Eq(x, 0)), (x, True))` is `x`, and had the derivative 0 at 0. It is 1
+  now. This is corrected for polynomials, `exp`, `sin`, `cos`, `sinh`, and `cosh` of
+  them. The fault is also in 0.1.5 and 0.1.6.
+- `summation(1/k**2, (k, -oo, oo))` gave `zeta(2, -oo)`, which has no value. This is
+  also in 0.1.5 and 0.1.6.
+- `(AccumBounds(0, 1) + r*AccumBounds(0, 1)).subs(r, -1)` has numbers for ends, and not
+  bounds: it is `AccumBounds(-1, 1)`. This is also in 0.1.6.
+- `laplace_transform` of a damped oscillation times another function lost the frequency
+  in a part of the result, such as for `exp(-t)*cos(t)*erf(t)`.
+- `dsolve` of nonlinear systems of two equations of first order gave false solutions, such
+  as `f = -2*exp(C1)/(C2*exp(C1) + x**2)` with `g = -2/(C1 + x**2)` for
+  `f' = x*f*g, g' = x*g**2`, or mixed the branches of two solutions. Every solution is now
+  put into the system. With initial conditions, such systems raised an error even where
+  there is a solution. This is in 0.1.6.
+- `dsolve` of a linear system in which one equation has no derivatives gave false solutions:
+  `g = C2*exp(-x) + x - 1` for `f' = g, g = x` with the functions `[f, g]`. This is in 0.1.6.
+- `dsolve` gave a solution of `y'' = 1/sqrt(y)` solved for `y` that is right only for some
+  values of the constants; it now gives the relation that holds for all. The solution of
+  `y*y'' - y'**2 = 1` has no jump any more where the slope is zero. This is in 0.1.6.
 - `diophantine` with `syms` could give the values in the wrong order, such as for
   `diophantine(z - 2*x - 3*y, syms=(z, x, y))`, and with `permute=True` tuples that don't
   solve the equation, such as `(2, 0)` for `x**2 + x + y**2 - 2`. This is in 0.1.5 and
@@ -90,11 +193,9 @@ that you already have is affected.
   `1.0000000000005 - 1.35e-11*I` and its counterpart. It now checks the roots, and computes
   them again with more digits if they aren't good to the digits asked for. This is in 0.1.5
   and 0.1.6.
-
-### Fixed
-
-- Constant and linear polynomials are factored modulo any large prime, such as in
-  `Poly(3*x - 1, x, modulus=2**89 - 1).factor_list()`, which raised `NotImplementedError`.
+- **`nroots`** of polynomials with irrational coefficients and a repeated root showed
+  wrong digits: `0.99999997...` and `1.00000002...` for `(x - 1)**2*(x - sqrt(2))`.
+  This is in every version before, and in SymPy.
 - `diagonalize`, `jordan_form`, and `eigenvects` took one eigenvalue in two forms for two,
   such as `log(6)` and `log(2) + log(3)`, or `sin(x)**2` and `1 - cos(x)**2`: they gave a
   singular matrix, or a vector with a division by zero. This is in 0.1.5 and 0.1.6, as are
@@ -112,32 +213,17 @@ that you already have is affected.
   invertible, orthogonal, or unitary matrices, sums of matrices, block matrices, powers with
   an exponent that may not be real, and `OneMatrix(n, n)`. `OneMatrix(1, 5)` has full rank,
   and sums, inverses, transposes, and integer powers of Hermitian matrices are Hermitian.
-- `solve` and `eigenvals` gave 0/0 for a cubic with a triple root whose coefficients
-  hide a zero, such as `expand((z - 1 - sqrt(2))**3)`.
-- `Matrix.project` uses the complex inner product: `Matrix([1, I])` projected on itself
-  gave `nan`.
 - `Matrix.LUsolve` and `inv(method='LU')` with floats take the largest pivot: for
   `Matrix([[1e-20, 1], [1, 1]])` rounding errors gave a wrong solution.
 - `condition_number` and `norm(-2)` of a matrix with more columns than rows counted
   zeros that aren't singular values, and gave `zoo` and 0 for full rank.
-- `row_insert` and `col_insert` keep the shape of a matrix without entries:
-  `Matrix(2, 0, []).row_insert(0, Matrix(1, 0, []))` has 3 rows.
-
-### Fixed
-
-- **`expand`** of a high power of a sum with noncommutative symbols, such as
-  `(A + B)**(10**9)`, ended the process, also inside of `simplify` and `cancel`. A power
-  with more than about 4 million terms now stays as it is.
-- **`expand(M*K + M*L)`** and `expand(M*(K + L))` of matrix symbols raised `TypeError`.
-  Only the method `expand` worked.
-- **`is_extended_real`** of a secant or cosecant whose reciprocal is another function, such
-  as `sech(x).rewrite(sec)`, raised `AttributeError`, and so did rewriting a power of a
-  sum with it.
-- **`factor`** sees at once that a cyclotomic polynomial such as
-  `x**320 - x**240 + x**160 - x**80 + 1` is irreducible. It tried the products of its many
-  factors modulo a prime, whose number grows exponentially.
-- **`TR8`** leaves powers of a sine or cosine above `2**20` as they are, where a list of
-  all factors filled the memory.
+- `scalar_potential` ignored the scale factors of cylindrical, spherical, and other
+  curvilinear systems: for the gradient of `r**2*theta` it gave `r*theta`. This is in
+  0.1.6, and may be in versions before it.
+- The second moments of area of a `Polygon` with its corners in clockwise order were
+  negative. They are the ones of the figure now, in any order of the corners.
+- `evolute` of an `Ellipse` taller than wide had a complex constant, so that no real point
+  was on it.
 - `cse`, and `lambdify` with `cse=True`, lost repeated arguments of unevaluated sums:
   `y + 2 + pi + (2 + pi + pi)`, made with `evaluate=False`, became `2*x0 + y` with
   `x0 = 2 + pi`, which has one `pi` too few. `cse` also took the exponent of an
@@ -153,17 +239,75 @@ that you already have is affected.
 - `rust_code` puts a negative number with a method call in brackets: `(-2)**x` is
   `(-2.0_f64).powf(x)`. It was `-2.0_f64.powf(x)`, which Rust reads as `-(2**x)`. This
   is in 0.1.6.
+- Generated C++ and NumPy code gives `pi/2` for `acot(-0.0)`, and not `-pi/2`.
+- `ask(Q.nonzero(I*x), Q.complex(x))` was `False`, though the product is -1 for `x = I`.
+  It is `None`, and `True` where the product is known to be real and not zero. This is
+  also in 0.1.5, and in SymPy.
+- `(1/log(-2*k)).is_zero` was `False` for a nonnegative integer `k`, which may be 0. It is
+  `None`. This is also in 0.1.5, and in SymPy.
+- `stirling(n, k)` is 0 for every negative `k`. It was 1 for `k = -1`, and raised
+  `IndexError` from `k = -3` on, as in SymPy.
 
-### Errors corrected
+### New
 
+- `dsolve` solves linear equations of an order above two with rational coefficients that
+  have a factor of the first order, on the right or on the left, such as
+  `x*y''' - y'' - x*y' + y = 1 - x**2`. It tries this after the other methods.
+- `dsolve` solves linear systems in which some equations have no derivatives, such as
+  `f' = g, g = x`, or in which the matrix of the derivatives is singular. It finds the
+  functions without derivatives itself if there are as many functions as equations.
+- `pdsolve` solves more equations of the first order: those whose characteristics are a
+  Riccati equation with one solution that its terms show, such as
+  `u_x + (f(x)*y**2 - a**2*x**2*f(x) + a)*u_y = 0`, and those with powers of functions as
+  coefficients, such as `u_x + a*sin(b*x)**k*cos(c*y)**n*u_y = 0`, with an `Integral` in the
+  solution where no closed form holds for `x` of either sign.
+- `pdsolve` takes sources that are unknown functions of one linear form each, such as
+  `u_xx - u_yy = f(x) + g(x + 2*y)`, where all derivatives in the equation have the same
+  order and constant coefficients.
+- `pdsolve` with `ics=` takes data on a plane `z = z0` for
+  `u_z + (a*x + b*y)*u_x + (c*x + d*y)*u_y = g*u` with constant coefficients, such as the
+  rotation `u_z + y*u_x - x*u_y = 0` with `u(x, y, 0) = x`.
+- `inverse_laplace_transform` finds products of a root and a rational function with
+  several poles, such as `1/(s*(s - 1)*sqrt(s + 2))`, which it left as they are.
+- `N` gives a number for `hyper((1, 1, 1), (2, 2), -1)` and others with one more
+  numerator parameter than denominator ones, where the argument has the absolute value 1
+  or slightly more and is not near 1. It left them as they are.
+
+### Changed
+
+- A definite integral with parameters is compared with a quadrature for negative
+  parameters too, where their sign isn't known, and isn't given if it is wrong for
+  some. One that agrees for positive parameters was taken before.
+- `lowergamma` and `uppergamma` of an order above 100 stay as they are; before, they
+  became sums of as many terms, in which floats lose all digits. `expand_func` gives the
+  sum.
+
+### Fixed
+
+- `ConditionSet(x, x > 1, Range(0))` is `EmptySet` and raises no `TypeError`.
+- Constant and linear polynomials are factored modulo any large prime, such as in
+  `Poly(3*x - 1, x, modulus=2**89 - 1).factor_list()`, which raised `NotImplementedError`.
+- `solve` and `eigenvals` gave 0/0 for a cubic with a triple root whose coefficients
+  hide a zero, such as `expand((z - 1 - sqrt(2))**3)`.
+- `Matrix.project` uses the complex inner product: `Matrix([1, I])` projected on itself
+  gave `nan`.
+- `row_insert` and `col_insert` keep the shape of a matrix without entries:
+  `Matrix(2, 0, []).row_insert(0, Matrix(1, 0, []))` has 3 rows.
+- **`expand`** of a high power of a sum with noncommutative symbols, such as
+  `(A + B)**(10**9)`, ended the process, also inside of `simplify` and `cancel`. A power
+  with more than about 4 million terms now stays as it is.
+- **`expand(M*K + M*L)`** and `expand(M*(K + L))` of matrix symbols raised `TypeError`.
+  Only the method `expand` worked.
+- **`is_extended_real`** of a secant or cosecant whose reciprocal is another function, such
+  as `sech(x).rewrite(sec)`, raised `AttributeError`, and so did rewriting a power of a
+  sum with it.
+- **`TR8`** leaves powers of a sine or cosine above `2**20` as they are, where a list of
+  all factors filled the memory.
 - `lambdify(x, x + factorial(200), "bela")`, and any other expression with a constant
   beyond double precision, gives the ordinary function with a `LambdifyFallbackWarning`.
   It raised `OverflowError` in 0.1.6.
 - `rust_code(sqrt(n))` with an integer symbol `n` is `(n as f64).sqrt()`. It raised
   `TypeError`, as in SymPy.
-
-### Fixed
-
 - A list that contains itself, or one nested very deeply, raises `RecursionError` in
   `Point`, `Circle`, and the other geometry classes, and in `postorder_traversal`. It
   ended the Python process.
@@ -183,125 +327,16 @@ that you already have is affected.
 - Domains and probability spaces of `sympy_bela.stats` made from something else, such as
   `IndependentProductPSpace(x)`, raise `TypeError`, and so does printing a `BaseVectorField`
   whose first argument is no coordinate system. They were internal errors.
-
-### Faster
-
-- Infinite sums such as `Sum(n**-21, (n, 1, oo)).doit()` no longer take time that grows
-  steeply with the exponent.
-- `stirling(n, k)` takes work for `k*(n - k)` numbers instead of `n**2/2`.
-- `P(Max(A, B) < Rational(1, 2))` was 0 for independent continuous variables, and so were
-  `P(Max(A, B) > Rational(1, 2))` and the densities of `Max(A, B)` and `Min(A, B)`. For two
-  uniform variables on [0, 1] they are 1/4, 3/4, `2*z`, and `2 - 2*z`. The density of
-  another expression with `Max` or `Min` of several variables raises
-  `NotImplementedError` instead of being 0.
-- Expectations of five distributions: `E(X**2)` of `LogLogistic` was the mean, and a mean
-  that is infinite was `nan`; `QuadraticU` had wrong moments and a wrong characteristic
-  function, such as the variance 0; the mean of `Gompertz` had the wrong sign;
-  `Kumaraswamy` had the support [0, oo) instead of [0, 1]; the mean of `Triangular` was
-  `nan` with the peak at an end.
-- `cdf` is 0 below the support and 1 above it for `Gompertz`, `LogLogistic`, `Maxwell`,
-  `Levy`, `LogCauchy`, `LogitNormal`, `GaussianInverse`, `BoundedPareto`, `PowerFunction`,
-  `WignerSemicircle`, and `VonMises`. It was the formula of the support, with values
-  such as 9 or complex ones.
-- `laplace_transform` of a damped oscillation times another function lost the frequency
-  in a part of the result, such as for `exp(-t)*cos(t)*erf(t)`.
-- The density of a discrete distribution is 0 for a number outside of its support:
-  `density(Geometric('G', Rational(1, 3)))(0)` was 1/2.
-- The second moments of area of a `Polygon` with its corners in clockwise order were
-  negative. They are the ones of the figure now, in any order of the corners.
-- `evolute` of an `Ellipse` taller than wide had a complex constant, so that no real point
-  was on it.
-
-### Other changes
-
 - Moments of `LogNormal`, `StudentT`, `FDistribution`, and `GammaInverse` are computed from
   the density. `E` raised `NotImplementedError` since these distributions have no moment
   generating function.
 - `entropy` of a finite variable with an outcome of probability 0 is a number, such as 0
   for `Bernoulli('B', 1)`. It was `nan`.
 - `E(Zeta('Z', 2))` is infinite. It raised `PoleError`.
-- `series` dropped terms with fractional powers inside a function: for
-  `sin(sqrt(x) + 1)` up to `O(x)` it gave `sin(1)`, without `sqrt(x)*cos(1)`. This is
-  the same for `erf`, `gamma`, Bessel functions, and others, also in 0.1.5 and 0.1.6,
-  and in SymPy. Some of these series raised `PoleError`, and have an answer now.
-- `series` of `sign` took every argument for a real one: for `sign(1 + I*x)` it gave 1.
-  This is also in 0.1.5 and 0.1.6, and in SymPy.
-- The derivative of `meijerg` in a parameter dropped a part where the gamma functions
-  of the other parameters don't cancel, such as in `meijerg([[x], []], [[0], []], 2)`.
-  It is not evaluated there now. This is also in 0.1.5 and 0.1.6.
-- `scalar_potential` ignored the scale factors of cylindrical, spherical, and other
-  curvilinear systems: for the gradient of `r**2*theta` it gave `r*theta`. This is in
-  0.1.6, and may be in versions before it.
-- The derivative of a `Piecewise` with a value at one point was wrong at that point:
-  `Piecewise((0, Eq(x, 0)), (x, True))` is `x`, and had the derivative 0 at 0. It is 1
-  now. This is corrected for polynomials, `exp`, `sin`, `cos`, `sinh`, and `cosh` of
-  them. The fault is also in 0.1.5 and 0.1.6.
-- `summation(1/k**2, (k, -oo, oo))` gave `zeta(2, -oo)`, which has no value. This is
-  also in 0.1.5 and 0.1.6.
-- `integrate(1/(2 + cos(x)), (x, 0, a))` with an undeclared `a` left out the jumps of the
-  antiderivative: at `a = 4` it gave `-1.039...` for `2.587...`. It now has the
-  value for every real `a`, with a `floor`. `1/(b + cos(x))` was wrong in the same way, and
-  now has the conditions that it has for a declared real `a`. This is also in 0.1.5.
-- `integrate((exp(a*x) - 1)/x, (x, 0, 1))` had an extra `-I*pi` for negative `a`, also for
-  one declared real. This is also in 0.1.5.
-- `integrate(log(3*exp(I*a*x)), (x, 0, 2))` with a real `a` was wrong where the argument
-  of the logarithm turns past the negative axis, and for negative `a`. This is also in 0.1.5.
-- A definite integral with parameters is compared with a quadrature for negative
-  parameters too, where their sign isn't known, and isn't given if it is wrong for
-  some. One that agrees for positive parameters was taken before.
-
-### Errors corrected
-
 - `integrate(Min(x, 1/x), (x, 0, 3))` raised `TypeError`, as did other pieces whose
   condition has no value at an end of the range. It is `1/2 + log(3)`.
 - `integrate(log(1 + I*x)/x, (x, 1, 3))` had a polar number in its `polylog`, for which
   `N` gave no number.
-- **`hyperexpand`, `expand_func`, and `simplify`** combined powers in the argument of a
-  hypergeometric function: `hyper([], [], sqrt(x**2))` gave `exp(x)`, which is wrong for
-  negative `x`. This is in every version before, and in SymPy.
-- **`N`** of a root or a logarithm of a real number written with complex exponentials,
-  such as `tan(2).rewrite(exp)**Rational(1, 3)`, could take the wrong side of the cut.
-  This is in every version before, and in SymPy.
-- **`solveset`** over the real numbers gave families with members that aren't real:
-  those of `sin(exp(x))` held `log(0)` and logarithms of negative numbers. It also lost
-  solutions of a power of a negative number. This is in every version before.
-- **`subs`** of an exponential in a power of another base had the exponent upside down:
-  `(4**r).subs(exp(r), t)` with a real `r`. So `solve(4**r - 2*exp(r), r)` found no
-  solution. This is in every version before.
-- **`solve`** lost the roots of equations with roots of two kinds, such as
-  `-x**Rational(3, 2) + cbrt(3*x - 1)/2 + Rational(1, 2)`, for which it gave `[]`. This is
-  in every version before.
-- **`solve`** gave solutions that aren't real for a symbol declared real or positive:
-  four for `r**4 + r + 1`. Where the assumptions of a number are open, its value decides
-  now. `solveset` over an interval raised `TypeError` for the same reason. This is in every
-  version before, and in SymPy.
-- **`solve`** gave `[]`, no solution, for equations that it can't solve, such as
-  `x**x - 2*x` and `cos(x) - x**2 - x`. It raises `NotImplementedError` now, also for a
-  polynomial without radicals in a symbol, such as `a*x**5 - x + 1`. With algebraic
-  coefficients, such as in `x**5 - sqrt(2)*x + 1`, it gives the roots as `CRootOf`. This is
-  in every version before, and in SymPy.
-- **`rewrite`** of `Ei`, `Si`, `Ci`, `Shi`, `Chi`, `expint`, `besseli`, `besselj`,
-  `besselk`, and `bessely` into each other held in a part of the plane only:
-  `Ei(x).rewrite(expint)` was wrong for negative `x`. The short forms stay for positive and
-  polar arguments, and plain ones get the terms or factors that are missing, for the Bessel
-  functions with a case for 0. With a polar factor beside a plain symbol, such as
-  `x*exp_polar(I*pi)`, the function stays. This is in every
-  version before, and in SymPy.
-- **`sqrtdenest`** gave another branch for roots with symbols: `sqrt(x - sqrt(x**2 - 1))`
-  had the wrong sign for `x = -2`. It leaves a root whose signs aren't known. This is in
-  every version before, and in SymPy.
-- **`nroots`** of polynomials with irrational coefficients and a repeated root showed
-  wrong digits: `0.99999997...` and `1.00000002...` for `(x - 1)**2*(x - sqrt(2))`.
-  This is in every version before, and in SymPy.
-
-### Changed
-
-- `lowergamma` and `uppergamma` of an order above 100 stay as they are; before, they
-  became sums of as many terms, in which floats lose all digits. `expand_func` gives the
-  sum.
-
-### Fixed
-
 - A computation that reached an inner work limit could end with `RuntimeError`, from
   the values that stand in for what was not computed. Such an attempt counts as one
   without an answer now.
@@ -314,56 +349,16 @@ that you already have is affected.
   conditions compare two symbols `TypeError`.
 - `expand_complex`, `re`, `conjugate`, and others of a sum with a `CRootOf` raised
   `PolynomialError`, and so did `solve(sqrt(x) + x**2 + 1/sqrt(x) - 4, x)`.
-
-### Faster
-
-- `simplify(..., bela={"effort": "max"})` of short input that it doesn't change, such as
-  `exp(p/(x**2 + 1))`: questions about the sign of `cosh` and gcds over the Gaussian
-  numbers took most of the time.
-- `series` dropped terms that are larger than its `O` where the inner function
-  starts with a fractional power: `1/(exp(sqrt(x)) - 1)`, `log(1 + exp(sqrt(x)))`,
-  `acos(1 - sqrt(x))`. Some limits were wrong because of it.
-- `series` gave only `O(x**n)` for powers whose exponent has the variable or a
-  symbol, such as `x**(1 + x)`, `sin(x)**cos(x)`, and `(x + x**2)**a`.
-- `series` of `log(log(x))` held an internal symbol.
-- `limit` picked one case without saying so where the answer depends on the size of a
-  parameter: `(x**a + x)/x**a` for `x -> oo` was `oo` for every positive `a`. It
-  gives a `Piecewise` with the condition now, or `NotImplementedError` where it can't.
-- Limits and series of roots and logarithms that come to the negative axis from
-  below: `sqrt(-x**2 - I*x)` tends to `-oo*I` for `x -> oo`, not `oo*I`, and
-  `log(-3 - I*x**2)` starts with `-I*pi`.
-- Limits of differences of waves that come together, `sin(sqrt(x + 1)) -
-  sin(sqrt(x))`, are 0 and not an interval. Limits of `x*(2 + sin(x))` are `oo`.
-- `residue` gave 0 at some essential singularities (`x**2*exp(1/x)`), at some poles
-  whose place is an irrational number (`1/(x**2 + x + 1)` at `exp(2*I*pi/3)`), and
-  where the function has no residue (`sqrt(x)`, and `atan(1/x)`, whose branch cut goes
-  through 0; for `atan(1/x)/x` it gave `pi/2`). It gives the right value, or
-  `NotImplementedError`.
-  These faults of `series`, `limit`, and `residue` are also in 0.1.6 and in versions
-  before it.
-- `limit(log(sqrt((x - 3)**2)/3)/x, x, 0)` was 0, and is `-1/3`. Other logarithms of a
-  root that comes to 1 had the same fault, also in 0.1.6, and in SymPy.
-- `Integral.principal_value` ignored jumps of the antiderivative if the integrand has a
-  pole too, such as in `1/x + p/(2 + cos(x))` from -1 to `2*pi`. This is also in 0.1.6.
-- `(AccumBounds(0, 1) + r*AccumBounds(0, 1)).subs(r, -1)` has numbers for ends, and not
-  bounds: it is `AccumBounds(-1, 1)`. This is also in 0.1.6.
-- `integrate(log(Abs(x)), (x, a, b))` with real limits has a value for `a = 0` or `b = 0`,
-  or both, where its answer was `nan`. This is also in 0.1.6.
-- Generated C++ and NumPy code gives `pi/2` for `acot(-0.0)`, and not `-pi/2`.
-
-### New
-
-- `inverse_laplace_transform` finds products of a root and a rational function with
-  several poles, such as `1/(s*(s - 1)*sqrt(s + 2))`, which it left as they are.
-- `N` gives a number for `hyper((1, 1, 1), (2, 2), -1)` and others with one more
-  numerator parameter than denominator ones, where the argument has the absolute value 1
-  or slightly more and is not near 1. It left them as they are.
-
-### Fixed
-
 - Generated Python code gives `pi/2` for `acot(0)`, where it raised `ZeroDivisionError`.
 - `series` of a function of a very small power, such as `exp(x**Rational(1, 1000))`,
   raises `NotImplementedError` where it would need thousands of terms.
+- `pdsolve` refused the wave equation with a large speed, such as `299792458`.
+- `pdsolve` left the integral in the coefficients of the series for the heat, wave, and
+  Laplace equations with `Abs`, `Min`, `Max`, `sign`, `Heaviside`, or `Piecewise` in the
+  data. They have a closed form now where the corners are at known parts of the interval
+  and the arguments are real. `Abs(x - I)`, for one, keeps its integral.
+- `pdsolve` gave a long complex expression for `u_x + a*cos(k*x)*cos(n*y)*u_y = 0`. It
+  returns a much shorter solution where it has one.
 
 ### Faster
 
@@ -375,54 +370,17 @@ that you already have is affected.
   found modulo primes, as many as the size of the result needs. Sparse polynomials of
   high degree keep the algorithm that they had. In four and more variables some small
   ones take up to 0.02 seconds longer than before.
-- `dsolve` of nonlinear systems of two equations of first order gave false solutions, such
-  as `f = -2*exp(C1)/(C2*exp(C1) + x**2)` with `g = -2/(C1 + x**2)` for
-  `f' = x*f*g, g' = x*g**2`, or mixed the branches of two solutions. Every solution is now
-  put into the system. With initial conditions, such systems raised an error even where
-  there is a solution. This is in 0.1.6.
-- `dsolve` of a linear system in which one equation has no derivatives gave false solutions:
-  `g = C2*exp(-x) + x - 1` for `f' = g, g = x` with the functions `[f, g]`. This is in 0.1.6.
-- `dsolve` gave a solution of `y'' = 1/sqrt(y)` solved for `y` that is right only for some
-  values of the constants; it now gives the relation that holds for all. The solution of
-  `y*y'' - y'**2 = 1` has no jump any more where the slope is zero. This is in 0.1.6.
-
-### New
-
-- `dsolve` solves linear equations of an order above two with rational coefficients that
-  have a factor of the first order, on the right or on the left, such as
-  `x*y''' - y'' - x*y' + y = 1 - x**2`. It tries this after the other methods.
-- `dsolve` solves linear systems in which some equations have no derivatives, such as
-  `f' = g, g = x`, or in which the matrix of the derivatives is singular. It finds the
-  functions without derivatives itself if there are as many functions as equations.
-
-### Faster
-
+- **`factor`** sees at once that a cyclotomic polynomial such as
+  `x**320 - x**240 + x**160 - x**80 + 1` is irreducible. It tried the products of its many
+  factors modulo a prime, whose number grows exponentially.
 - Factoring of polynomials with huge coefficients, and the search for perfect powers of
   huge numbers, count as work, so the methods of `dsolve` that have a limit keep it.
-
-### New
-
-- `pdsolve` solves more equations of the first order: those whose characteristics are a
-  Riccati equation with one solution that its terms show, such as
-  `u_x + (f(x)*y**2 - a**2*x**2*f(x) + a)*u_y = 0`, and those with powers of functions as
-  coefficients, such as `u_x + a*sin(b*x)**k*cos(c*y)**n*u_y = 0`, with an `Integral` in the
-  solution where no closed form holds for `x` of either sign.
-- `pdsolve` takes sources that are unknown functions of one linear form each, such as
-  `u_xx - u_yy = f(x) + g(x + 2*y)`, where all derivatives in the equation have the same
-  order and constant coefficients.
-- `pdsolve` with `ics=` takes data on a plane `z = z0` for
-  `u_z + (a*x + b*y)*u_x + (c*x + d*y)*u_y = g*u` with constant coefficients, such as the
-  rotation `u_z + y*u_x - x*u_y = 0` with `u(x, y, 0) = x`.
-
-### Fixed
-
-- `pdsolve` refused the wave equation with a large speed, such as `299792458`.
-- `pdsolve` left the integral in the coefficients of the series for the heat, wave, and
-  Laplace equations with `Abs`, `Min`, `Max`, `sign`, `Heaviside`, or `Piecewise` in the
-  data. They have a closed form now where the corners are at known parts of the interval
-  and the arguments are real. `Abs(x - I)`, for one, keeps its integral.
-- `pdsolve` gave a long complex expression for `u_x + a*cos(k*x)*cos(n*y)*u_y = 0`. It
-  returns a much shorter solution where it has one.
+- Infinite sums such as `Sum(n**-21, (n, 1, oo)).doit()` no longer take time that grows
+  steeply with the exponent.
+- `stirling(n, k)` takes work for `k*(n - k)` numbers instead of `n**2/2`.
+- `simplify(..., bela={"effort": "max"})` of short input that it doesn't change, such as
+  `exp(p/(x**2 + 1))`: questions about the sign of `cosh` and gcds over the Gaussian
+  numbers took most of the time.
 
 ## 0.1.6 (2026-12-31)
 
