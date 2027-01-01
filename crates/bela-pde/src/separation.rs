@@ -2,13 +2,14 @@
 //! conditions at its two ends, by separation of variables: a sum of
 //! eigenfunctions with the coefficients of the other data.
 
-use bela_core::{Context, Expr, Func, Node, Result};
+use bela_core::{Context, Expr, Func, Result};
 use bela_ode::ode::util::*;
 
-use crate::algebra::{degree, generic_arm, ratio, tidy};
+use crate::algebra::{degree, generic_arm, ratio, root, tidy};
 use crate::check::{Candidate, holds, vanishes};
 use crate::constant::ConstantCoefficients;
 use crate::initial::Data;
+use crate::pieces::{Piece, pieces};
 use crate::problem::Problem;
 
 /// `u` or its normal derivative where the variable is `at`.
@@ -215,19 +216,6 @@ fn parts(
     }
 }
 
-/// A square root, `a` for `a**2` of any sign: only even functions of it are
-/// used.
-fn root(c: &Context, k: &Expr) -> Expr {
-    let half = |e: &Expr| match e.node() {
-        Node::Pow([b, p]) => match p.as_number().and_then(num_to_i64) {
-            Some(n) if n % 2 == 0 => powi(c, b, n / 2),
-            _ => sqrt(c, e),
-        },
-        _ => sqrt(c, e),
-    };
-    mul(c, c.make_mul_args(k).iter().map(half).collect())
-}
-
 fn is_positive(e: &Expr) -> Option<bool> {
     bela_core::assume::facts(e).positive()
 }
@@ -285,10 +273,37 @@ impl Eigenfunctions {
         Ok(Some(out))
     }
 
-    /// `2/length*Integral(f*X_n)`; its value is compared for the first `n`.
+    /// The interval, in parts where `f` has corners or jumps.
+    fn parts(&self, c: &Context, f: &Expr) -> Result<Vec<Piece>> {
+        if let Some(all) = pieces(c, f, &self.x, &self.start, &self.length)? {
+            return Ok(all);
+        }
+        Ok(vec![Piece {
+            from: self.start.clone(),
+            to: a2(c, &self.start, &self.length),
+            body: f.clone(),
+        }])
+    }
+
+    /// `2/length*Integral(f*X_n)`.
     fn coefficient(&self, c: &Context, f: &Expr, n: &Expr) -> Result<Option<Expr>> {
+        let mut sum = vec![];
+        for part in self.parts(c, f)? {
+            let Some(k) = self.coefficient_on(c, &part, n)? else {
+                return Ok(None);
+            };
+            sum.push(k);
+        }
+        Ok(Some(match sum.as_slice() {
+            [k] => k.clone(),
+            _ => c.factor_terms(&expand(c, &add(c, sum))?, false, false, true),
+        }))
+    }
+
+    /// The same over a part; its value is compared for the first `n`.
+    fn coefficient_on(&self, c: &Context, part: &Piece, n: &Expr) -> Result<Option<Expr>> {
         let m = self.frequency(c, n);
-        let (from, to) = (self.start.clone(), a2(c, &self.start, &self.length));
+        let (from, to, f) = (part.from.clone(), part.to.clone(), &part.body);
         let front = div(c, &int(c, 2), &self.length);
         let body = m2(c, f, &self.at(c, &m)?);
         let open = m2(
@@ -331,7 +346,15 @@ impl Eigenfunctions {
     }
 
     fn mean(&self, c: &Context, f: &Expr) -> Result<Expr> {
-        let (from, to) = (self.start.clone(), a2(c, &self.start, &self.length));
+        let mut sum = vec![];
+        for part in self.parts(c, f)? {
+            sum.push(self.mean_on(c, &part)?);
+        }
+        expand(c, &add(c, sum))
+    }
+
+    fn mean_on(&self, c: &Context, part: &Piece) -> Result<Expr> {
+        let (from, to, f) = (part.from.clone(), part.to.clone(), &part.body);
         let open = integral_lim(c, f, &self.x, Some(&from), Some(&to))?;
         let value = if applied_undefs(f).is_empty() {
             match integrate(c, f, &self.x) {

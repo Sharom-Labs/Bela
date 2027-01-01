@@ -21,6 +21,10 @@ pub fn first_integrals(
         if found.len() + 1 == variables.len() && rank(c, &found, variables)? == found.len() {
             return Ok(Some(found));
         }
+        // No variable is eliminated from two: the second round is the same.
+        if rates.iter().filter(|r| !r.is_zero()).count() < 3 {
+            break;
+        }
     }
     Ok(None)
 }

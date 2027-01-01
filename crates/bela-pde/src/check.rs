@@ -6,6 +6,7 @@ use bela_core::{Compound, Context, Expr, Func, Result};
 use bela_eval::Complex64;
 use bela_ode::ode::util::*;
 
+use crate::exact::{cancels, is_zero};
 use crate::numbers::Values;
 use crate::problem::Problem;
 
@@ -40,7 +41,8 @@ const TOLERANCE: f64 = 1e-7;
 const LARGE: f64 = 1e9;
 const COARSE: f64 = 1e-4;
 
-/// Whether the candidate holds: at each point where the equation has a value,
+/// Whether the candidate holds: where the points do not decide, all its terms
+/// have to cancel. At each point where the equation has a value,
 /// with its roots as they are, for constants and arbitrary functions of
 /// either sign. An answer for a part of these only is none.
 pub fn holds(c: &Context, problem: &Problem, candidate: &Candidate) -> Result<bool> {
@@ -57,6 +59,13 @@ pub enum Verdict {
 }
 
 pub fn verdict(c: &Context, problem: &Problem, candidate: &Candidate) -> Result<Verdict> {
+    // Values of integrals take long, and there are none across a pole.
+    if let Candidate::Explicit(u) = candidate
+        && has_integral(u)
+        && cancels(c, problem, u)?
+    {
+        return Ok(Verdict::Holds);
+    }
     let known = applied_undefs(&problem.equation);
     let arbitrary = match candidate {
         Candidate::Explicit(e) => applied_undefs(e),
@@ -78,6 +87,13 @@ pub fn verdict(c: &Context, problem: &Problem, candidate: &Candidate) -> Result<
     }
     if out == Verdict::Unknown && has_no_value(c, candidate)? {
         out = Verdict::Fails;
+    }
+    if out == Verdict::Unknown
+        && let Candidate::Explicit(u) = candidate
+        && !has_integral(u)
+        && cancels(c, problem, u)?
+    {
+        out = Verdict::Holds;
     }
     Ok(out)
 }
@@ -135,6 +151,9 @@ enum Sample {
 /// Whether an expression meets initial data: at points of either sign where
 /// the data are real numbers.
 pub fn agrees(c: &Context, e: &Expr, data: &Expr) -> Result<bool> {
+    if is_zero(c, &sub(c, e, data))? {
+        return Ok(true);
+    }
     let (e, data) = (concrete(c, e)?, concrete(c, data)?);
     let mut symbols: Vec<Expr> = free(c, &tuple(c, vec![e.clone(), data.clone()]))
         .into_iter()

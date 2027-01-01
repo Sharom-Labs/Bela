@@ -11,6 +11,7 @@ use crate::algebra::{antiderivative, degree, exponential, ratio, tidy};
 use crate::check::{Candidate, holds};
 use crate::initial::{Data, two_waves};
 use crate::problem::Problem;
+use crate::source::by_linear_forms;
 
 /// `operator(D_x, D_y) u = right`.
 #[derive(Clone, Debug)]
@@ -253,10 +254,21 @@ pub fn solve_constant_coefficients(
     }
     let mut rest = c.zero();
     if !equation.right.is_zero() {
-        let mut particular = div(c, &equation.right, &constant);
-        for f in &factors {
-            particular = f.invert(c, &particular, x, y)?;
-        }
+        let (operator, right) = (&equation.operator, &equation.right);
+        let by_forms = if applied_undefs(right).is_empty() {
+            None
+        } else {
+            by_linear_forms(c, operator, &equation.symbols, right, x, y)?
+        };
+        let particular = if let Some(e) = by_forms {
+            e
+        } else {
+            let mut e = div(c, right, &constant);
+            for f in &factors {
+                e = f.invert(c, &e, x, y)?;
+            }
+            e
+        };
         terms.push(particular.clone());
         rest = particular;
     }

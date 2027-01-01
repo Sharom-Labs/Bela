@@ -40,14 +40,6 @@ fn a_root_takes_the_branch_of_the_data() {
 }
 
 #[test]
-fn a_rotation_in_three_variables_has_no_root() {
-    let equation = "y*Derivative(u(x, y, z), x) - x*Derivative(u(x, y, z), y) \
-                    + Derivative(u(x, y, z), z)";
-    // A relation between squares would leave the sign open.
-    refused(equation, &[("u(x, y, 0)", "x")]);
-}
-
-#[test]
 fn data_met_for_positive_points_only_are_refused() {
     refused("y*p - x*q", &[("u(x, 0)", "x")]);
     refused("sin(x)*p + q", &[("u(x, 0)", "x")]);

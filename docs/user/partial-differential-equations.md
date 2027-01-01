@@ -100,6 +100,9 @@ sign, with concrete functions for the arbitrary ones and constants of either sig
 It does not return a solution that fails at one of these points. This is a numerical
 check, not a proof.
 
+Where a solution has an integral, or the points don't decide, Bela first puts the
+solution in with symbols and lets all terms cancel.
+
 The check has no numbers for some functions, such as `totient`, and too few digits for
 some very large coefficients. SymPy's methods then return their solution unchecked;
 Bela's own methods return none.
