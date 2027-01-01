@@ -461,9 +461,13 @@ impl JordanContext for crate::Context {
                         let k = dict
                             .iter()
                             .find(|(key, _)| {
-                                expanded.as_ref().is_some_and(|expanded| {
-                                    regular(key) && self.expand(key).as_ref() == Ok(expanded)
-                                })
+                                // Equal values can have different expansions,
+                                // like log(6) and log(2) + log(3).
+                                regular(key)
+                                    && expanded.as_ref().is_some_and(|expanded| {
+                                        self.expand(key).as_ref() == Ok(expanded)
+                                            || self.vanishes(&self.sub_(key, &k)) == Ok(Some(true))
+                                    })
                             })
                             .map_or(k.clone(), |(key, _)| key.clone());
                         if !dict.iter().any(|(key, _)| *key == k) {

@@ -53,6 +53,9 @@ pub trait AnalyticContext {
     /// `M.H*M` (or `M*M.H`), with multiplicity, padded with zeros to the
     /// number of columns, largest first by `default_sort_key`.
     fn matrix_singular_values(&self, m: &Matrix) -> MResult<Vec<Expr>>;
+    /// The singular values without the zeros that `matrix_singular_values`
+    /// adds for a wide matrix, one for each column.
+    fn proper_singular_values(&self, m: &Matrix) -> MResult<Vec<Expr>>;
     /// `M.condition_number()`: the largest singular value over the
     /// smallest.
     fn matrix_condition_number(&self, m: &Matrix) -> MResult<Expr>;
@@ -203,11 +206,21 @@ impl AnalyticContext for crate::Context {
         vals.reverse();
         Ok(vals)
     }
+    fn proper_singular_values(&self, m: &Matrix) -> MResult<Vec<Expr>> {
+        let mut added = m.cols.saturating_sub(m.rows);
+        let mut values = self.matrix_singular_values(m)?;
+        values.retain(|value| {
+            let keep = added == 0 || !value.is_zero();
+            added -= usize::from(!keep);
+            keep
+        });
+        Ok(values)
+    }
     fn matrix_condition_number(&self, m: &Matrix) -> MResult<Expr> {
         if m.data.is_empty() {
             return Ok(self.zero());
         }
-        let sv = self.matrix_singular_values(m)?;
+        let sv = self.proper_singular_values(m)?;
         let hi = self.func(Func::Max, &sv)?;
         let lo = self.func(Func::Min, &sv)?;
         Ok(self.div_(&hi, &lo))
@@ -264,7 +277,7 @@ impl AnalyticContext for crate::Context {
             return Ok(self.func(Func::Max, &self.matrix_singular_values(m)?)?);
         }
         if is_int(ord, -2) {
-            return Ok(self.func(Func::Min, &self.matrix_singular_values(m)?)?);
+            return Ok(self.func(Func::Min, &self.proper_singular_values(m)?)?);
         }
         if is_special(ord, Special::Infinity) {
             return abs_sums(true);

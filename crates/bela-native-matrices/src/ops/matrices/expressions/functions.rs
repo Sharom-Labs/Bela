@@ -209,7 +209,7 @@ fn lu_decomposition(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
 fn insert(ctx: &Ctx<'_>, a: &Args, rows: bool) -> Result<Value> {
     let m = recv(ctx, a)?;
     let other = ctx.host.matrix(&a.value(2))?;
-    if m.data.is_empty() {
+    if m.data.is_empty() && m.rows == 0 && m.cols == 0 {
         return Ok(same(other));
     }
     let pos = as_int(ctx, &a.value(1))?;

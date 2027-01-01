@@ -206,8 +206,15 @@ pub fn eval_transpose(e: &Expr) -> Result<Option<Expr>> {
             .collect::<Result<Vec<_>>>()?;
         return Ok(Some(product(&ctx, args, false, true)?));
     }
-    let t = super::doit::transpose(&e.args()[0])?;
-    Ok(Some(power(&ctx, &t, &e.args()[1])?))
+    // The base or the exponent can be the scalar.
+    let t = |a: &Expr| {
+        if is_matrix(a) {
+            super::doit::transpose(a)
+        } else {
+            Ok(a.clone())
+        }
+    };
+    Ok(Some(power(&ctx, &t(&e.args()[0])?, &t(&e.args()[1])?)?))
 }
 
 /// `_eval_adjoint`: the default, `Adjoint(e)`.

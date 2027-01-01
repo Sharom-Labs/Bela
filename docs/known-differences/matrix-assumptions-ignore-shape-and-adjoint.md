@@ -22,6 +22,10 @@ matrix has determinant -1, not +1. Over complex entries orthogonality
 (`A.T*A = I`) does not imply unitarity (`A.H*A = I`): take
 `A = [[5/4,3*I/4],[-3*I/4,5/4]]`.
 
+A principal submatrix of an invertible, orthogonal, or unitary matrix need not
+have that property: the first entry of `[[0,1],[1,0]]` is 0. SymPy answers true
+for `ask(Q.invertible(X[1:3, 1:3]), Q.invertible(X))`; bela leaves it open.
+
 bela uses transpose for orthogonal cancellation and the adjoint for
 unitary cancellation. Its inference checks shape and scalar conditions
 and leaves undecided cases alone. Public reference fact tables still

@@ -853,6 +853,25 @@ pub(crate) trait DetContextInternal {
     ) -> Result<Option<Expr>, P::Error>;
 }
 
+/// The place of the largest absolute value in a column of real numbers with
+/// a `Float`, the first one of equal values.
+fn largest_of_floats(col: &[Expr]) -> Option<usize> {
+    let numbers: Vec<Number> = col
+        .iter()
+        .map(|x| x.context().number_abs(x).as_number().cloned())
+        .collect::<Option<_>>()?;
+    if !numbers.iter().any(|n| matches!(n, Number::Float(_))) {
+        return None;
+    }
+    let mut best = 0;
+    for i in 1..numbers.len() {
+        if numbers[i].cmp_value(&numbers[best]) == std::cmp::Ordering::Greater {
+            best = i;
+        }
+    }
+    Some(best)
+}
+
 impl DetContextInternal for crate::Context {
     fn det_block(&self, block: &Matrix, method: DetMethod) -> Expr {
         match method {
@@ -932,6 +951,13 @@ impl DetContextInternal for crate::Context {
                     answers.insert(e.clone(), answer);
                     Ok(answer)
                 };
+                // Rounding errors grow with a small pivot, to the whole value.
+                if solving && let Some(i) = largest_of_floats(col) {
+                    let known = ask(&col[i], false)?;
+                    if decided(&col[i], known)? == Some(false) {
+                        return Ok((Some((i, col[i].clone())), vec![]));
+                    }
+                }
                 let first = self.find_pivot_naive(col, &mut ask)?;
                 let Some((offset, _)) = first else {
                     return Ok((None, vec![]));

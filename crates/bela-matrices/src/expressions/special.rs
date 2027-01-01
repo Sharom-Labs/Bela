@@ -137,6 +137,8 @@ pub(crate) fn eval_power(e: &Expr, exp: &Expr) -> Result<Option<Expr>> {
     // SymPy's `(exp < 0) == True`: the relational's own evaluation, so
     // `-oo` counts (it is not `negative`, which implies finite).
     let negative = || ctx.is_lt(exp, &ctx.zero()) == Some(true);
+    // The power 0 is the identity, and a negative one doesn't exist.
+    let positive = || ctx.is_lt(&ctx.zero(), exp) == Some(true);
     Ok(match class(e) {
         Some(MatClass::Identity | MatClass::GenericIdentity) => Some(e.clone()),
         Some(MatClass::ZeroMatrix) => {
@@ -145,7 +147,7 @@ pub(crate) fn eval_power(e: &Expr, exp: &Expr) -> Result<Option<Expr>> {
                     "Matrix det == 0; not invertible".into(),
                 ));
             }
-            Some(e.clone())
+            positive().then(|| e.clone())
         }
         Some(MatClass::OneMatrix) => {
             let (m, n) = (&e.args()[0], &e.args()[1]);
@@ -157,7 +159,7 @@ pub(crate) fn eval_power(e: &Expr, exp: &Expr) -> Result<Option<Expr>> {
                     "Matrix det == 0; not invertible".into(),
                 ));
             }
-            if crate::assume::ask(exp, crate::assume::Fact::Integer) == Some(true) {
+            if positive() && crate::assume::ask(exp, crate::assume::Fact::Integer) == Some(true) {
                 let k = ctx.pow_(m, &ctx.sub_(exp, &ctx.one()));
                 return Ok(Some(super::matmul::new(&ctx, vec![k, e.clone()], true)?));
             }

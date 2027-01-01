@@ -436,8 +436,7 @@ fn bc_inverse(e: &Expr) -> Result<Expr> {
     let ctx = e.context();
     let arg = &e.args()[0];
     if is(arg, MatClass::BlockDiagMatrix) {
-        // `expr.inverse()`: an Inverse's inverse is its argument.
-        return Ok(arg.clone());
+        return super::doit::inverse(arg);
     }
     let one = blockinverse_1x1(e)?;
     if one != *e {

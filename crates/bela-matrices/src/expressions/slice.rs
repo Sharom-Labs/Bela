@@ -103,10 +103,13 @@ fn slice_of_slice(ctx: &Context, s: &[Expr], t: &[Expr; 3]) -> Result<[Expr; 3]>
         start1.clone(),
         ctx.mul_(vec![step1.clone(), t[1].clone()]),
     ]);
-    if is_true(ctx, Compound::StrictGreaterThan, &stop, stop1)? {
-        return Err(Error::Index(String::new()));
-    }
-    Ok([start, stop, step])
+    // `new` has compared `t` with the length of the inner slice. The end of
+    // its last step can still lie beyond `stop1`.
+    let zero = ctx.zero();
+    let (up, down) = (Compound::StrictGreaterThan, Compound::StrictLessThan);
+    let beyond = (is_true(ctx, up, step1, &zero)? && is_true(ctx, up, &stop, stop1)?)
+        || (is_true(ctx, down, step1, &zero)? && is_true(ctx, down, &stop, stop1)?);
+    Ok([start, if beyond { stop1.clone() } else { stop }, step])
 }
 
 /// `MatrixSlice.shape`.
@@ -117,7 +120,7 @@ pub fn shape_of(e: &Expr) -> Result<(Expr, Expr)> {
         if s[2].is_one() {
             Ok(n)
         } else {
-            ctx.func(crate::Func::Floor, &[ctx.div_(&n, &s[2])])
+            ctx.func(crate::Func::Ceiling, &[ctx.div_(&n, &s[2])])
         }
     };
     Ok((dim(e.args()[1].args())?, dim(e.args()[2].args())?))

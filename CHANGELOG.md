@@ -95,6 +95,33 @@ that you already have is affected.
 
 - Constant and linear polynomials are factored modulo any large prime, such as in
   `Poly(3*x - 1, x, modulus=2**89 - 1).factor_list()`, which raised `NotImplementedError`.
+- `diagonalize`, `jordan_form`, and `eigenvects` took one eigenvalue in two forms for two,
+  such as `log(6)` and `log(2) + log(3)`, or `sin(x)**2` and `1 - cos(x)**2`: they gave a
+  singular matrix, or a vector with a division by zero. This is in 0.1.5 and 0.1.6, as are
+  the next ones.
+- `block_collapse(Inverse(BlockDiagMatrix(A, B)))` gave `BlockDiagMatrix(A, B)`, without
+  the inverse.
+- A slice of a matrix expression with a step lost the last row or column where the step
+  doesn't divide the length: `MatrixSymbol('G', 4, 5)[:, ::2]` had 2 columns instead of 3.
+- `(X**2)**S.Half` of a matrix `X` gave `X`, which is false where `X` has a negative
+  eigenvalue. Exponents are multiplied only if the outer one is an integer.
+- `OneMatrix(3, 3)**k` and `ZeroMatrix(3, 3)**k` stay powers unless `k` is known to be
+  positive: for `k = 0` the value is the identity.
+- `HadamardPower(2, C).T.doit()` is `HadamardPower(2, C.T)`; the transpose was lost.
+- `ask` gave definite answers about matrix expressions where none follows: for slices of
+  invertible, orthogonal, or unitary matrices, sums of matrices, block matrices, powers with
+  an exponent that may not be real, and `OneMatrix(n, n)`. `OneMatrix(1, 5)` has full rank,
+  and sums, inverses, transposes, and integer powers of Hermitian matrices are Hermitian.
+- `solve` and `eigenvals` gave 0/0 for a cubic with a triple root whose coefficients
+  hide a zero, such as `expand((z - 1 - sqrt(2))**3)`.
+- `Matrix.project` uses the complex inner product: `Matrix([1, I])` projected on itself
+  gave `nan`.
+- `Matrix.LUsolve` and `inv(method='LU')` with floats take the largest pivot: for
+  `Matrix([[1e-20, 1], [1, 1]])` rounding errors gave a wrong solution.
+- `condition_number` and `norm(-2)` of a matrix with more columns than rows counted
+  zeros that aren't singular values, and gave `zoo` and 0 for full rank.
+- `row_insert` and `col_insert` keep the shape of a matrix without entries:
+  `Matrix(2, 0, []).row_insert(0, Matrix(1, 0, []))` has 3 rows.
 
 ## 0.1.6 (2026-12-31)
 
