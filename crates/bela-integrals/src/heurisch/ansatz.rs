@@ -525,6 +525,13 @@ impl HeurischAnsatzContextInternal for crate::Context {
         if too_many(vs.len(), d) {
             return Ok(None);
         }
+        // The derivative of `sinh` has `cosh`, which can be no variable. The ansatz
+        // has each variable, so its equations would have `cosh` too, and aren't
+        // polynomial.
+        let polynomial = |e| self.heurisch_polynomial_like(e, &[], vs);
+        if d >= 1 && !s.numers.iter().all(polynomial) {
+            return Ok(None);
+        }
         let mut reducibles: Vec<Expr> = vec![];
         let mut sorted_polys = polys.clone();
         ordered(&mut sorted_polys);

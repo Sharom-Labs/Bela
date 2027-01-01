@@ -68,20 +68,21 @@ fn work_without_an_answer(source: &str) -> u64 {
 }
 
 /// Terms with other powers than the integrand aren't tried, and a problem that
-/// another order of the replacements gives again is solved once. Without that the
-/// work was 5,900,000, 38,300,000, 7,500,000, and 18,100,000.
+/// another order of the replacements gives again is solved once. No ansatz is made
+/// where the derivatives have functions that aren't variables. Without that the work
+/// was 5,900,000, 38,300,000, 7,500,000, and 18,100,000.
 #[test]
 fn products_of_symbolic_powers_take_little_work() {
     for (source, most) in [
         (
             "(e + f*x)**m*csch(c + d*x)**2*(a + b*coth(c + d*x))**n",
-            2_400_000,
+            50_000,
         ),
         (
             "(e + f*x)**m*csc(c + d*x)**2*(a + b*cot(c + d*x))**n",
             600_000,
         ),
-        ("(c + d*x)**m*csch(a + b*x)**n*coth(a + b*x)**p", 3_000_000),
+        ("(c + d*x)**m*csch(a + b*x)**n*coth(a + b*x)**p", 40_000),
         ("(c + d*x)**m*sin(a + b*x)**n*tan(a + b*x)**p", 130_000),
     ] {
         let work = work_without_an_answer(source);
