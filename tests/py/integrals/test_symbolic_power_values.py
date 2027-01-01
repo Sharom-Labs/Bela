@@ -37,8 +37,9 @@ VALUES = {
         ("sin(x)**m/(a*cos(x) + b*sin(x))", "0.2", "0.9"),
         ("cos(x)**m/(a*cos(x) + b*sin(x))", "0.5", "0.9"),
         ("(g*cos(x))**p*(a + b*sin(x))**m*(c + d*sin(x))", "0.2", "0.9"),
-        ("sin(x)**m*(a*cos(x) + b*sin(x))**n", "0.2", "1.0"),
-        ("cos(x)**m*(a*cos(x) + b*sin(x))**n", "0.2", "1.0"),
+        # The antiderivative jumps at atan(b/a) = 0.46, the maximum of the sum.
+        ("sin(x)**m*(a*cos(x) + b*sin(x))**n", "0.5", "1.0"),
+        ("cos(x)**m*(a*cos(x) + b*sin(x))**n", "0.5", "1.0"),
         ("sin(x)**m*(a*cos(x) + b*sin(x))", "0.2", "1.0"),
         ("sin(x)**m/(a*cos(x) + b*sin(x))**2", "0.2", "0.9"),
         ("cos(x)**m/(a*cos(x) + b*sin(x))**2", "0.5", "0.9"),
