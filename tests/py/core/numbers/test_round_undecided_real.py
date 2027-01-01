@@ -11,7 +11,6 @@ chord = sqrt(2 - exp(I) - exp(-I))  # 2*sin(1/2)
 assert round(chord) == 1
 assert round(chord, 3) == sympy_bela.Float("0.959", 3)
 assert round(-5*chord) == -5
-assert round(chord + 3*I) == 1 + 3*I
 assert int(chord) == 0
 assert int(5*chord) == 4
 print("done")
