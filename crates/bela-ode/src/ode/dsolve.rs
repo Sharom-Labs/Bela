@@ -875,18 +875,17 @@ fn radial_principal_potential(c: &Context, residual: &Expr, f: &Expr) -> Result<
     let dy = diff(c, f, x)?;
     let reciprocal = expand_mul(c, &a2(c, &div(c, x, &dy), &sub(c, f, &radius)));
     let radius_rate = div(c, &a2(c, x, &m2(c, f, &dy)), &radius);
-    let parameters: Vec<_> = free(c, residual).into_iter().filter(|s| s != x).collect();
+    let rate = expand_mul(c, &radius_rate);
     for signed in [residual.clone(), neg(c, residual)] {
         let expanded = expand_mul(c, &signed);
         if expanded == reciprocal {
             return Ok(Some(super::util::eq(c, &sub(c, &radius, f), &k[0])?));
         }
-        // Compare the original quotient, before reconstructing or squaring the radius.
-        if let [drift] = parameters.as_slice()
-            && is_symbol(drift)
-            && expanded == expand_mul(c, &sub(c, &radius_rate, drift))
-        {
-            let line = a2(c, &m2(c, x, drift), &k[0]);
+        // Cancel the exact differentiated radius, retaining only a drift
+        // independent of the ODE variable and of the dependent function.
+        let drift = sub(c, &rate, &expanded);
+        if !has(&drift, x) && !has(&drift, f) && !drift.is_zero() {
+            let line = a2(c, &m2(c, x, &drift), &k[0]);
             return Ok(Some(super::util::eq(c, &radius, &line)?));
         }
     }
