@@ -37,10 +37,27 @@ fn simpdep(c: &Context, term: &Expr, wrt1: &[Expr]) -> Result<Expr> {
 /// with the roots of a cubic can take much more, and get longer by it.
 const ROOTS: u64 = 4_000_000;
 
+/// Whether `e` has the roots of a cubic as Cardano's formula gives them: a cube
+/// root of a sum with another root.
+fn has_roots_of_cubics(c: &Context, e: &Expr) -> bool {
+    let is_root = |e: &Expr| match e.node() {
+        Node::Pow([_, n]) => crate::assume::facts(n).integer() == Some(false),
+        _ => false,
+    };
+    has_where(e, |e| match e.node() {
+        Node::Pow([base, n]) => {
+            crate::assume::facts(&m2(c, n, &int(c, 2))).integer() == Some(false)
+                && has_where(base, |inner| is_add(inner) && has_where(inner, is_root))
+        }
+        _ => false,
+    })
+}
+
 /// `ratsimp(radsimp(coeff))`, or `None` if it takes more than what is `left` of
-/// the work.
+/// the work. The roots of a cubic stay: the norm of a denominator with them has
+/// numbers of thousands of digits.
 fn without_roots(c: &Context, coeff: &Expr, left: &Cell<u64>) -> Result<Option<Expr>> {
-    if left.get() == 0 {
+    if left.get() == 0 || has_roots_of_cubics(c, coeff) {
         return Ok(None);
     }
     let found = bela_par::work::limited(left.get(), || {
