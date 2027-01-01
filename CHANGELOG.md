@@ -28,6 +28,10 @@ that you already have is affected.
   `x + 2`; it is `x**4 - 2*x**3 + 4*x**2 - 8*x + 16`. Such a multiple of the generator is now
   also accepted as an element of the field, as in
   `Poly(x + 2*root(-1, 5), x, extension=root(-1, 5))`. This is in 0.1.6.
+- `count_roots` over a rectangle miscounted a repeated root on its edge:
+  `Poly((x + 1)**2*(x - 5)).count_roots(-1 - I, 1 + I)` gave 1, and it is 2, as for a
+  repeated root inside. A rectangle without width or height, such as from `-I` to `I`,
+  now gives the count instead of an error. This is in 0.1.5 and 0.1.6.
 
 ## 0.1.6 (2026-12-31)
 
