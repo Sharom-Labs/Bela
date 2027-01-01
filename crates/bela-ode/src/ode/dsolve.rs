@@ -2524,6 +2524,12 @@ fn dsolve_impl(
         if let Some(solution) = clairaut_principal_slope(c, &eq, &func)? {
             return Ok(DsolveOut::Sols(vec![solution]));
         }
+        if ode_order(&eq, &func) == 1
+            && has_func(&eq, Func::Log)
+            && let Ok(Some(solution)) = logarithmic_first_integral(c, &eq, &func)
+        {
+            return Ok(DsolveOut::Sols(vec![solution]));
+        }
         if let Ok(Some(solution)) = homogeneous_principal_chart(c, &eq, &func) {
             return Ok(DsolveOut::Sols(vec![solution]));
         }
@@ -3102,6 +3108,45 @@ fn dependent_principal_root(c: &Context, residual: &Expr, f: &Expr) -> bool {
         residual,
         |e| matches!(e.node(), Node::Pow([base, exponent]) if (*exponent == half || *exponent == third) && has(base, f)),
     )
+}
+
+/// Inverse-linear charts with first integral k*y + q(x)*Log(y).
+/// Preserve the principal logarithm instead of inverting the chart through
+/// independently chosen branches of Lambert W.
+fn logarithmic_first_integral(c: &Context, residual: &Expr, f: &Expr) -> Result<Option<Expr>> {
+    let logarithm = log(c, f)?;
+    if !has(residual, &logarithm) {
+        return Ok(None);
+    }
+    let x = &f.args()[0];
+    let dy = diff(c, f, x)?;
+    let a = coeff(c, residual, &dy);
+    let b = coeff(c, residual, &logarithm);
+    if a.is_zero() || b.is_zero() || *residual != a2(c, &m2(c, &a, &dy), &m2(c, &b, &logarithm)) {
+        return Ok(None);
+    }
+    let u = dummy(c, "value");
+    let ratio = cancel(c, &xreplace(&div(c, &a, &b), &[(f.clone(), u.clone())])?)?;
+    let l = cancel(c, &neg(c, &m2(c, &powi(c, &u, 2), &diff(c, &ratio, &u)?)))?;
+    let m = div(c, &l, x);
+    if !is_rational_lit(&m) || m.is_zero() {
+        return Ok(None);
+    }
+    let q = pow(c, x, &div(c, &c.one(), &m));
+    let k = cancel(
+        c,
+        &m2(c, &diff(c, &q, x)?, &sub(c, &ratio, &div(c, &l, &u))),
+    )?;
+    if has(&k, x) || has(&k, &u) {
+        return Ok(None);
+    }
+    let constant = OdeProblem::new(c, residual, f, x, false).numbered_constants(1);
+    let relation = super::util::eq(
+        c,
+        &a2(c, &m2(c, &k, f), &m2(c, &q, &logarithm)),
+        &constant[0],
+    )?;
+    Ok(verified_first_integral(c, residual, f, &relation)?.then_some(relation))
 }
 
 fn verified_first_integral(

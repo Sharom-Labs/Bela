@@ -51,6 +51,8 @@ that you already have is affected.
   first-order equations with affine radicands.
 - **`dsolve(..., hint="nth_order_reducible")`** restricts sine charts to
   the principal slope of the reduced derivative equation.
+- **`dsolve`** reports a checked first integral for inverse-linear
+  logarithmic charts instead of admitting an incompatible Lambert W branch.
 
 ### Hangs and errors fixed
 

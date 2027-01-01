@@ -14,6 +14,7 @@ from sympy_bela.sympy import (
     cos,
     dsolve,
     exp,
+    log,
     pi,
     sqrt,
     symbols,
@@ -226,3 +227,15 @@ def test_nth_order_reduction_keeps_the_principal_sine_chart():
         else:
             assert rest.subs(x, pi) == 0
     assert moving
+
+
+@pytest.mark.parametrize("scale", [1, 3])
+def test_logarithmic_inverse_chart_keeps_the_original_logarithm(scale):
+    y = f(x)
+    equation = (2 * x**Rational(3, 2) * scale * y + 2 * x) * y.diff(x) - y * log(y)
+    solution = dsolve(equation, y)
+    u = symbols("u")
+    relation = (solution.lhs - solution.rhs).subs(y, u)
+    slope = -relation.diff(x) / relation.diff(u)
+    rest = equation.xreplace({y: u, y.diff(x): slope})
+    assert rest.simplify() == 0
