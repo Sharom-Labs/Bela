@@ -178,3 +178,26 @@ def test_inverse_besseli_after_cancelling_the_exponential():
     normalized = s.expand(found.removeO() / s.sqrt(2 * s.pi * x))
     assert normalized.coeff(x, 0) == 1
     assert s.expand(normalized.coeff(x, -1) - (4 * p**2 - 1) / 8) == 0
+
+
+@pytest.mark.parametrize("terms", [2, 3, 4])
+@pytest.mark.parametrize("power", [1, 2])
+@pytest.mark.parametrize("order", [0, 1])
+def test_every_term_of_an_inverse_besseli_is_right(order, power, terms):
+    # exp(-x)*I_v(x)*sqrt(2*pi*x) = sum (-1)**k*a_k(v)/x**k (DLMF 10.40.1).
+    s = sympy_bela
+    x, h = s.symbols("x h", positive=True)
+    v = 4 * s.Integer(order) ** 2
+    base = sum(
+        (-1) ** k * s.prod([v - (2 * j + 1) ** 2 for j in range(k)]) / (s.factorial(k) * 8**k) * h**k
+        for k in range(7)
+    )
+    inverse = s.Poly(s.series(base**-power, h, 0, 7).removeO(), h)
+    found = (s.exp(power * x) / s.besseli(order, x) ** power).series(x, s.oo, terms)
+    half = s.Rational(power, 2)
+    expected = sum(
+        (2 * s.pi) ** half * inverse.coeff_monomial(h**k) * x ** (half - k)
+        for k in range(7)
+        if k - half < terms
+    )
+    assert s.simplify(found.removeO() - expected) == 0

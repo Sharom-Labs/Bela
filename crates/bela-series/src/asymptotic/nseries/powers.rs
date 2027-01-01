@@ -102,11 +102,34 @@ impl AsymptoticNseriesPowersContextInternal for crate::Context {
                 Err(err) if matches!(exc(&err), Exc::Value | Exc::NotImpl | Exc::Pole) => {
                     let two = self.int(2);
                     let nn = if self.py_gt(&two, n)? { two } else { n.clone() };
-                    b = self.remove_o(&self.asymptotic_eval_nseries(&b, x, &nn, logx, cdir)?);
-                    if has_special(&b, Special::NaN) || has_special(&b, Special::ComplexInfinity) {
-                        return Err(not_impl(""));
-                    }
-                    self.asymptotic_leadterm(&b, x, None, &self.zero())?.1
+                    let whole = b.clone();
+                    let expand = |order: &Expr| -> Result<(Expr, Expr)> {
+                        let b = self
+                            .remove_o(&self.asymptotic_eval_nseries(&whole, x, order, logx, cdir)?);
+                        if has_special(&b, Special::NaN)
+                            || has_special(&b, Special::ComplexInfinity)
+                        {
+                            return Err(not_impl(""));
+                        }
+                        let m = self.asymptotic_leadterm(&b, x, None, &self.zero())?.1;
+                        Ok((b, m))
+                    };
+                    let (first, m) = expand(&nn)?;
+                    // For `b ~ x**m` an error x**k in `b` is one of
+                    // x**(k + m*(ex - 1)) in the power. With a negative
+                    // exponent that is larger than x**k.
+                    let need = self.ceiling_(&self.add_r(vec![
+                        n.clone(),
+                        m.clone(),
+                        self.mul_r(vec![self.int(-1), m.clone(), ex.clone()])?,
+                    ])?)?;
+                    let (expanded, m) = if need.as_number().is_some() && self.py_gt(&need, &nn)? {
+                        expand(&need)?
+                    } else {
+                        (first, m)
+                    };
+                    b = expanded;
+                    m
                 }
                 Err(err) => return Err(err),
             }
