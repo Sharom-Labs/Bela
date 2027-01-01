@@ -4,7 +4,7 @@ What changed for users of bela, newest version first. Wrong answers come first
 in each version, with the versions that have them: check there whether a result
 that you already have is affected.
 
-## 0.1.7 (not released yet)
+## 0.1.7 (2027-01-01)
 
 ### Wrong answers corrected
 
