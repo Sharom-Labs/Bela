@@ -115,8 +115,7 @@ CASES = [
     "solve(Max(erf(z/o), 1), x)",
     "Max(fresnelc(z/o), 1).is_constant(simplify=False)",
     "Max(fresnelc(z/o), I).is_constant()",
-    # _solve's Piecewise branch unpacks the args of what simplification
-    # left, Piecewise or not.
+    # A Piecewise that simplification leaves without pieces.
     "solve(Piecewise(((Float('-0.0', 60)*y), Eq(y, Float('-0.0'))), ((y*E*x), True)), x)",
     "solve(Piecewise((0, Eq(y, 0)), (x*y, True)), x)",
     "solve(Piecewise((0, Eq(y, 1)), (x**2*(y-1), True)), x)",
@@ -273,6 +272,16 @@ def run(M, src):
         return f"ERR {type(e).__name__}"
 
 
+# Simplification leaves an expression without pieces, whose arguments SymPy takes
+# for pieces.
+LEFT_AS_ONE_PIECE = {
+    "solve(Piecewise(((Float('-0.0', 60)*y), Eq(y, Float('-0.0'))), ((y*E*x), True)), x)",
+    "solve(Piecewise((0, Eq(y, 0)), (x*y, True)), x)",
+    "solve(Piecewise((0, Eq(y, 1)), (x**2*(y-1), True)), x)",
+    "solve(Piecewise((0, Eq(x, 0)), (x, True)), x)",
+}
+
+
 @pytest.mark.parametrize("src", CASES)
 def test_same_as_sympy(src, stored_sympy_reference):
     if src == "solve(exp(re(x)/x) - 1, x)":
@@ -303,6 +312,9 @@ def test_same_as_sympy(src, stored_sympy_reference):
         # A function has no value at its argument, for which SymPy raises.
         assert expected in {"ERR ValueError", "ERR TypeError"}
         expected = WITHOUT_A_VALUE[src]
+    if src in LEFT_AS_ONE_PIECE:
+        assert expected in {"ERR TypeError", "[]"}
+        expected = "[0]"
     if src in ENDLESS_IN_SYMPY:
         assert expected == "ERR RecursionError"
         expected = ENDLESS_IN_SYMPY[src]

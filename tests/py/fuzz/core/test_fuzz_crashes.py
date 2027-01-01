@@ -126,7 +126,7 @@ CASES = [
     "Complement(Complement(S.Naturals,Union(Interval(-1,0),FiniteSet(0,1))),SymmetricDifference(Interval(-oo,0),FiniteSet(1)))",
     "SymmetricDifference(Interval(-1,2),FiniteSet(0,1))",
     "Complement(Interval(-oo,0),FiniteSet(-1))",
-    # Sorting SCC characteristic factors in CC has no ordering relation.
+    # Characteristic factors over CC: SymPy compares complex numbers.
     "Matrix(3,3,[-1,0,0,1,Float('0.5'),I,0,0,0]).charpoly(Symbol('lamda')).as_expr()",
     "diag(Float('0.5'),I).charpoly().as_expr()",
     # Risch's non-elementary remainder can evaluate to NaN. Accessing its
@@ -138,7 +138,7 @@ CASES = [
     "integrate(0**p,p)",
     "integrate(0**Symbol('n',negative=True),x)",
     # logcombine's numerator and denominator pops address the same key when
-    # its coefficient equals its negative. SymPy raises KeyError(zoo).
+    # its coefficient equals its negative. Only SymPy raises KeyError(zoo).
     "logcombine(log(p)*zoo)",
     "simplify(log(p)*zoo)",
     "simplify(log(p)/0)",
@@ -247,7 +247,7 @@ CASES = [
     # RecursionError).
     "solveset(x**Symbol('n', negative=True) + 1, x)",
     # Characteristic factors over CC[x] compare their sort keys, which
-    # reach complex coefficients: no ordering relation.
+    # reach complex coefficients, for which SymPy has no order.
     "Matrix(2,2,[1,0,x*Float('1.0',60)*I,-1]).charpoly(Symbol('lamda')).as_expr()",
     "Matrix(3,3,[-1,0,0,1,Float('0.5'),I,0,0,x]).charpoly(Symbol('lamda')).as_expr()",
     "Matrix(2,2,[1,0,x*Float('1.0')*I,2]).charpoly(Symbol('lamda')).as_expr()",
@@ -514,6 +514,51 @@ EXACT_FIRST = {
         "*(y*x + (p + Float('-2.5')) + z*pi), x)"
     ),
 }
+
+
+# A factor that is its own negative (zoo), and complex floats put in order.
+ENDED_ERRORS = {
+    "logcombine(log(p)*zoo)": (
+        "ERR KeyError",
+        "Mul(zoo, log(Symbol('p', positive=True)))",
+    ),
+    "simplify(log(p)*zoo)": (
+        "ERR KeyError",
+        "Mul(zoo, log(Symbol('p', positive=True)))",
+    ),
+    "simplify(log(p)/0)": ("ERR KeyError", "Mul(zoo, log(Symbol('p', positive=True)))"),
+    "expand(polylog(2,log(p)*factorial(-1)))": (
+        "ERR KeyError",
+        "polylog(Integer(2), Mul(zoo, log(Symbol('p', positive=True))))",
+    ),
+    "solve(sin(log(p)/x),x)": ("ERR KeyError", "ERR NotImplementedError"),
+    "solve(log(Symbol('w',nonzero=True)**2)/0,x)": ("ERR KeyError", "[]"),
+    "solve(Symbol('k',integer=True)+(-1)**x,x)": (
+        "ERR KeyError",
+        "[Mul(Integer(-1), I, Pow(pi, Integer(-1)), log(Mul(Integer(-1), Symbol('k', integer=True))))]",
+    ),
+    "Matrix(3,3,[-1,0,0,1,Float('0.5'),I,0,0,0]).charpoly(Symbol('lamda')).as_expr()": (
+        "ERR TypeError",
+        "Add(Mul(Float('1.0', precision=53), Pow(Symbol('lamda'), Integer(3))), Mul(Float('0.5', precision=53), Pow(Symbol('lamda'), Integer(2))), Mul(Integer(-1), Float('0.5', precision=53), Symbol('lamda')))",
+    ),
+    "diag(Float('0.5'),I).charpoly().as_expr()": (
+        "ERR TypeError",
+        "Add(Mul(Float('1.0', precision=53), Pow(Symbol('lambda'), Integer(2))), Mul(Symbol('lambda'), Add(Float('-0.5', precision=53), Mul(Integer(-1), Float('1.0', precision=53), I))), Mul(Float('0.5', precision=53), I))",
+    ),
+    "Matrix(2,2,[1,0,x*Float('1.0',60)*I,-1]).charpoly(Symbol('lamda')).as_expr()": (
+        "ERR TypeError",
+        "Add(Mul(Float('1.0', precision=203), Pow(Symbol('lamda'), Integer(2))), Float('-1.0', precision=203))",
+    ),
+    "Matrix(3,3,[-1,0,0,1,Float('0.5'),I,0,0,x]).charpoly(Symbol('lamda')).as_expr()": (
+        "ERR TypeError",
+        "Add(Mul(Float('1.0', precision=53), Pow(Symbol('lamda'), Integer(3))), Mul(Pow(Symbol('lamda'), Integer(2)), Add(Float('0.5', precision=53), Mul(Integer(-1), Float('1.0', precision=53), Symbol('x')))), Mul(Symbol('lamda'), Add(Mul(Integer(-1), Float('0.5', precision=53), Symbol('x')), Float('-0.5', precision=53))), Mul(Float('0.5', precision=53), Symbol('x')))",
+    ),
+    "Matrix(2,2,[1,0,x*Float('1.0')*I,2]).charpoly(Symbol('lamda')).as_expr()": (
+        "ERR TypeError",
+        "Add(Mul(Float('1.0', precision=53), Pow(Symbol('lamda'), Integer(2))), Mul(Integer(-1), Float('3.0', precision=53), Symbol('lamda')), Float('2.0', precision=53))",
+    ),
+}
+REVIEWED |= ENDED_ERRORS
 
 
 def pinned_reference_inputs():
