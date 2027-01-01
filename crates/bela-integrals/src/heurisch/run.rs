@@ -223,7 +223,13 @@ impl HeurischRunContextInternal for crate::Context {
                 .collect::<Result<_>>()?,
             denom,
         };
-        match self.heurisch_solve(&setup, &f, opts.degree_offset)? {
+        let problem = setup.problem(self, &f, opts.degree_offset)?;
+        let solution = if mappings.unsolved.contains(&problem) {
+            None
+        } else {
+            self.heurisch_solve(&setup, &f, opts.degree_offset)?
+        };
+        match solution {
             Some(solution) => {
                 let antideriv = self.subs_dict(&solution, &rev_mapping)?;
                 let mut antideriv = self.expand(&self.mcancel(&antideriv)?)?;
@@ -235,6 +241,7 @@ impl HeurischRunContextInternal for crate::Context {
                 Ok(Some(self.mul_(vec![indep, antideriv])))
             }
             None => {
+                mappings.unsolved.push(problem);
                 if opts.retries >= 0 {
                     let o = HeurischOpts {
                         rewrite,

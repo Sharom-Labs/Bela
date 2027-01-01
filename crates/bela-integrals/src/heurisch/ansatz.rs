@@ -31,6 +31,7 @@ use crate::number::{Integer, Number};
 use crate::order::ordered;
 
 use super::super::has;
+use super::grading::{Exponents, Field, Grading};
 use super::size::{MOST_MONOMIALS, monomials};
 
 /// What the candidate is built from: the variables `V` standing for the
@@ -43,6 +44,19 @@ pub(crate) struct Setup {
     pub mapping: Vec<(Expr, Expr)>,
     pub numers: Vec<Expr>,
     pub denom: Expr,
+}
+
+impl Setup {
+    /// All that [`HeurischAnsatzContextInternal::heurisch_solve`] depends on,
+    /// for the integrand `f`, apart from the terms themselves.
+    pub(super) fn problem(&self, c: &Context, f: &Expr, degree_offset: i64) -> Result<Expr> {
+        let mut parts = vec![c.int(degree_offset), c.hsub(self, f)?, self.denom.clone()];
+        for (term, numer) in self.terms.iter().zip(&self.numers) {
+            parts.push(c.hsub(self, term)?);
+            parts.push(numer.clone());
+        }
+        Ok(c.tuple_(parts))
+    }
 }
 
 /// `_exponent(g)`: the degree of the ansatz a radical asks for (a Python
@@ -74,34 +88,122 @@ fn exponent(g: &Expr) -> Integer {
 /// place in the order.
 const MONOMIAL: usize = 200;
 
-/// `itermonomials(V, d)`: the monomials of total degree at most `d`.
-///
-/// `None` for too many, before any is made, and once the work is used up: many
-/// variables at a high degree have millions, and each is an unknown of the
-/// linear system.
-fn itermonomials(c: &Context, vs: &[Expr], d: i64) -> Option<Vec<Expr>> {
+/// Whether `itermonomials(V, d)`, the monomials of total degree at most `d`, are
+/// too many to make: many variables at a high degree have millions.
+fn too_many(variables: usize, d: i64) -> bool {
     let degree = u64::try_from(d).unwrap_or(0);
-    if monomials(vs.len(), degree).is_none_or(|n| n > MOST_MONOMIALS) {
+    monomials(variables, degree).is_none_or(|n| n > MOST_MONOMIALS)
+}
+
+/// The monomials in `vs` of total degree at most `d` that the ansatz needs: each
+/// is an unknown of the linear system. `None` for too many, and once the work is
+/// used up.
+fn itermonomials(
+    c: &Context,
+    vs: &[Expr],
+    d: i64,
+    needs: impl Fn(&Exponents) -> bool,
+) -> Option<Vec<Expr>> {
+    if too_many(vs.len(), d) {
         return None;
     }
-    let mut out = vec![c.one()];
-    let mut frontier = vec![(c.one(), 0usize)];
-    for _ in 0..d.max(0) {
+    let made = |m: &Exponents| {
+        bela_par::work::charge(MONOMIAL);
+        let factors = vs.iter().zip(m).filter(|(_, k)| **k > 0);
+        c.mul_(factors.map(|(v, k)| c.pow_(v, &c.int(*k as i64))).collect())
+    };
+    let mut out = vec![];
+    let mut frontier = vec![(vec![0; vs.len()], 0usize)];
+    for degree in 0..=d.max(0) {
         let mut next = vec![];
         for (m, start) in &frontier {
-            for (i, v) in vs.iter().enumerate().skip(*start) {
-                bela_par::work::charge(MONOMIAL);
-                if bela_par::work::stop() {
-                    return None;
+            if bela_par::work::stop() {
+                return None;
+            }
+            if needs(m) {
+                out.push(made(m));
+            }
+            for i in *start..vs.len() {
+                if degree < d {
+                    let mut m = m.clone();
+                    m[i] += 1;
+                    next.push((m, i));
                 }
-                let nm = c.mul_(vec![m.clone(), v.clone()]);
-                out.push(nm.clone());
-                next.push((nm, i));
             }
         }
         frontier = next;
     }
     Some(out)
+}
+
+/// `diff(e, v)` for an ansatz, a sum of up to thousands of unknowns times
+/// monomials in symbols: the general derivative finds the free symbols of each
+/// part first.
+fn slope(c: &Context, e: &Expr, v: &Expr) -> Result<Expr> {
+    if e == v {
+        return Ok(c.one());
+    }
+    match e.node() {
+        Node::Number(_) | Node::Symbol(_) => Ok(c.zero()),
+        Node::Add(args) => {
+            let slopes = args.iter().map(|a| slope(c, a, v));
+            Ok(c.add_(slopes.collect::<Result<_>>()?))
+        }
+        Node::Mul(args) => {
+            let mut products = vec![];
+            for (i, a) in args.iter().enumerate() {
+                let d = slope(c, a, v)?;
+                if !d.is_zero() {
+                    let mut factors = args.to_vec();
+                    factors[i] = d;
+                    products.push(c.mul_(factors));
+                }
+            }
+            Ok(c.add_(products))
+        }
+        Node::Pow([b, n]) if matches!(n.as_number(), Some(Number::Integer(_))) => {
+            let d = slope(c, b, v)?;
+            if d.is_zero() {
+                return Ok(d);
+            }
+            let less = c.sub_(n, &c.one());
+            Ok(c.mul_(vec![n.clone(), c.pow_(b, &less), d]))
+        }
+        _ => c.mdiff(e, v),
+    }
+}
+
+/// The monomials of a polynomial in the variables `vs`.
+fn exponents(c: &Context, e: &Expr, vs: &[Expr]) -> Option<Vec<Exponents>> {
+    let p = c.as_poly_opt(e, vs).ok()??;
+    let constant = |k: &Expr| !vs.iter().any(|v| has(k, v));
+    let terms = c.poly_terms(&p).into_iter().filter(|(_, k)| !k.is_zero());
+    terms.map(|(m, k)| constant(&k).then_some(m)).collect()
+}
+
+/// The weights of the integrand `p/q` (see [`super::grading`]), for an ansatz with
+/// the denominator `poly_denom` and the factors `reducibles`. Rounded coefficients
+/// keep the whole ansatz.
+fn grading(
+    c: &Context,
+    s: &Setup,
+    (p, q): (&Expr, &Expr),
+    poly_denom: &Expr,
+    reducibles: &[Expr],
+) -> Option<Grading> {
+    let mut all = [p, q, poly_denom, &s.denom].into_iter().chain(&s.numers);
+    if all.any(crate::traverse::has_float) {
+        return None;
+    }
+    let of = |e: &Expr| exponents(c, e, &s.vs);
+    let each = |es: &[Expr]| es.iter().map(of).collect::<Option<Vec<_>>>();
+    Grading::new(&Field {
+        derivatives: &each(&s.numers)?,
+        denominator: &of(&s.denom)?,
+        integrand: (&of(p)?, &of(q)?),
+        below: &of(poly_denom)?,
+        factors: &each(reducibles)?,
+    })
 }
 
 /// What `_integrate` shares between its calls.
@@ -110,6 +212,8 @@ pub(crate) struct Parts<'a> {
     pub poly_denom: &'a Expr,
     pub reducibles: &'a [Expr],
     pub f: &'a Expr,
+    /// Whether an antiderivative can have logarithms and arctangents.
+    pub logarithms: bool,
 }
 
 /// The nodes of `e` in which one of the symbols `known` is free: the free
@@ -254,7 +358,7 @@ impl HeurischAnsatzContextInternal for crate::Context {
     fn derivation(&self, s: &Setup, h: &Expr) -> Result<Expr> {
         let mut terms = vec![];
         for (d, v) in s.numers.iter().zip(&s.vs) {
-            terms.push(self.mul_(vec![d.clone(), self.mdiff(h, v)?]));
+            terms.push(self.mul_(vec![d.clone(), slope(self, h, v)?]));
         }
         Ok(self.add_(terms))
     }
@@ -418,18 +522,16 @@ impl HeurischAnsatzContextInternal for crate::Context {
                 "Python int too large to convert to C ssize_t".into(),
             ));
         };
-        let Some(mut monoms) = itermonomials(self, vs, d) else {
+        if too_many(vs.len(), d) {
             return Ok(None);
-        };
-        ordered(&mut monoms);
-        let mut poly_coeffs = self.heurisch_symbols("A", monoms.len(), s.symbol_index)?;
-        let poly_part = self.add_(
-            poly_coeffs
-                .iter()
-                .zip(&monoms)
-                .map(|(k, m)| self.mul_(vec![k.clone(), m.clone()]))
-                .collect(),
-        );
+        }
+        // The derivative of `sinh` has `cosh`, which can be no variable. The ansatz
+        // has each variable, so its equations would have `cosh` too, and aren't
+        // polynomial.
+        let polynomial = |e| self.heurisch_polynomial_like(e, &[], vs);
+        if d >= 1 && !s.numers.iter().all(polynomial) {
+            return Ok(None);
+        }
         let mut reducibles: Vec<Expr> = vec![];
         let mut sorted_polys = polys.clone();
         ordered(&mut sorted_polys);
@@ -464,11 +566,30 @@ impl HeurischAnsatzContextInternal for crate::Context {
                 }
             }
         }
+        let grading = grading(self, s, (&p, &q), &poly_denom, &reducibles);
+        let needs = |m: &Exponents| grading.as_ref().is_none_or(|g| g.needs(m));
+        let Some(mut monoms) = itermonomials(self, vs, d, needs) else {
+            return Ok(None);
+        };
+        let logarithms = grading.as_ref().is_none_or(|g| g.logarithms);
+        if monoms.is_empty() && !logarithms {
+            return Ok(None);
+        }
+        ordered(&mut monoms);
+        let mut poly_coeffs = self.heurisch_symbols("A", monoms.len(), s.symbol_index)?;
+        let poly_part = self.add_(
+            poly_coeffs
+                .iter()
+                .zip(&monoms)
+                .map(|(k, m)| self.mul_(vec![k.clone(), m.clone()]))
+                .collect(),
+        );
         let parts = Parts {
             poly_part: &poly_part,
             poly_denom: &poly_denom,
             reducibles: &reducibles,
             f: &ff,
+            logarithms,
         };
         let more_free = self.free_symbols(&ff).iter().any(|e| !vs.contains(e));
         if !more_free {
@@ -500,7 +621,9 @@ impl HeurischAnsatzContextInternal for crate::Context {
                 v.push(e);
             }
         };
-        if field_q {
+        if !parts.logarithms {
+            // Nothing to factor.
+        } else if field_q {
             for r in parts.reducibles {
                 push(&mut irreducibles, r.clone());
             }

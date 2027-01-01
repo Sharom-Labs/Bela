@@ -20,6 +20,8 @@ use crate::traverse::post_order;
 
 mod by_place;
 
+use std::cell::RefCell;
+
 use super::integral::EvalKw;
 
 const UNDEFINED_REGION: &str = "Can't integrate across undefined region.";
@@ -52,7 +54,9 @@ type Done = (Expr, Expr, i64);
 
 /// How `_handle_irel` treats each specialized Piecewise.
 pub(crate) enum Handler<'a> {
-    Integral(&'a EvalKw),
+    /// With the antiderivatives found so far: several truth values can choose
+    /// the same piece.
+    Integral(&'a EvalKw, &'a RefCell<ExprMap<Expr>>),
     Interval(&'a Expr, &'a Expr),
 }
 
@@ -244,12 +248,16 @@ impl PiecewiseContextInternal for crate::Context {
     }
     fn pw_handle(&self, ipw: &Expr, x: &Expr, h: &Handler) -> Result<Expr> {
         match h {
-            Handler::Integral(kw) => {
+            Handler::Integral(kw, found) => {
                 if is_piecewise(ipw) {
-                    self.piecewise_eval_integral_(ipw, x, kw, false)
-                } else {
-                    self.integrate_kw(ipw, x, kw)
+                    return self.piecewise_eval_integral_(ipw, x, kw, false);
                 }
+                if let Some(known) = found.borrow().get(ipw) {
+                    return Ok(known.clone());
+                }
+                let value = self.integrate_kw(ipw, x, kw)?;
+                found.borrow_mut().insert(ipw.clone(), value.clone());
+                Ok(value)
             }
             Handler::Interval(lo, hi) => {
                 if is_piecewise(ipw) {
@@ -479,7 +487,18 @@ impl PiecewiseContextInternal for crate::Context {
         first: bool,
     ) -> Result<Expr> {
         if first {
-            if let Some(r) = self.pw_handle_irel(pw, x, &Handler::Integral(kw))? {
+            let mut found = ExprMap::default();
+            let pairs = self.ipw_pairs(pw);
+            if super::dispatch::is_whole() && pairs.iter().all(|(_, cond)| !super::has(cond, x)) {
+                let pieces = pairs.into_iter().map(|(e, _)| e).collect();
+                let value = |e: &Expr| self.integrate_kw(e, x, kw);
+                match super::dispatch::all_or_none(pieces, value)? {
+                    Some(values) => found = values,
+                    None => return self.integral_indef(pw, x),
+                }
+            }
+            let handler = Handler::Integral(kw, &RefCell::new(found));
+            if let Some(r) = self.pw_handle_irel(pw, x, &handler)? {
                 return Ok(r);
             }
         }

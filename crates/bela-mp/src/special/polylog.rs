@@ -5,9 +5,10 @@
 use std::collections::HashMap;
 use std::sync::{Mutex, OnceLock};
 
-use super::ctx::{Er, PrecGuard, R, RND, go_on, prec, set_prec, value_err};
+use super::ctx::{Er, Kw, PrecGuard, R, RND, go_on, prec, set_prec, value_err};
 use super::elem::{bernoulli, exp, fac, fadd, fneg_exact, gamma, harmonic, ln, sin, wrap};
 use super::gammainc::gammainc_v;
+use super::hyper::hyper;
 use super::value::V;
 use super::wrapped;
 use super::zeta::{altzeta, bernpoly, sum_accurately, zeta};
@@ -422,6 +423,12 @@ fn lerchphi_inner(z: &V, s: &V, a: &V) -> R<V> {
         && let Some(phi) = lerch_series(z, s, a)?
     {
         return Ok(phi);
+    }
+    // The Gauss function is a few series or a transformation of it, and an
+    // integration hundreds of values of several functions.
+    if s.eqi(1) {
+        let gauss = hyper(&[V::int(1), a.clone()], &[a + 1], z, &Kw::default())?;
+        return gauss.div(a);
     }
     let g = ln(z)?;
     let t1 = V::int(1).div(&(2 * a.pow(s)?))?;
