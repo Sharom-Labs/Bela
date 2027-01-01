@@ -8,6 +8,8 @@ that you already have is affected.
 
 ### Wrong answers corrected
 
+- **`subs`** preserves factor order when substituting matrices for noncommutative symbols.
+
 - **`integrate`** retains the double-pole branch of a parameterized reciprocal quadratic.
 
 - **`solve`** does not advertise zero as an unconditional root when the power can specialize to zero.

@@ -31,3 +31,13 @@ def test_collect_keeps_a_standalone_order_term(evaluate):
     term = s.O(x)
     got = s.collect(term, s.I, evaluate=evaluate)
     assert got == (term if evaluate else {s.S.One: term})
+
+
+@pytest.mark.parametrize("simultaneous", [False, True])
+def test_collect_const_keeps_noncommutative_matrix_products_in_order(simultaneous):
+    a, b = s.symbols("A B", commutative=False)
+    f = s.collect_const(-a * b**2 * a - b * a**2 * b)
+    values = {a: s.Matrix([[1, 0], [0, 2]]), b: s.Matrix([[0, 1], [1, 1]])}
+    assert f.subs(values, simultaneous=simultaneous).doit() == s.Matrix(
+        [[-5, -6], [-6, -13]]
+    )

@@ -337,6 +337,16 @@ pub fn is_class(e: &Expr, c: MatClass) -> bool {
 /// beside the sum of the matrices; a product absorbs them into an explicit
 /// matrix, if there is one.
 pub fn postprocess(ctx: &crate::Context, args: Vec<Expr>, mul: bool) -> Result<Expr> {
+    if mul
+        && args
+            .iter()
+            .any(|arg| !is_matrix(arg) && !crate::assume::commutes(arg))
+    {
+        // During successive substitutions, a noncommutative factor may
+        // not have its matrix value yet. Absorbing it into explicit matrix
+        // entries both changes factor order and prevents later matrix multiplication.
+        return Ok(ctx.raw_mul(args));
+    }
     let (mut matrices, nonmatrices): (Vec<Expr>, Vec<Expr>) = args.into_iter().partition(is_matrix);
     if !mul {
         let sum = super::matadd::new(ctx, matrices, true)?;
