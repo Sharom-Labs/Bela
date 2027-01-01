@@ -150,6 +150,7 @@ fn flag(c: &Ctx<'_>, v: &Value, name: &str) -> Result<bool> {
             "is_Pow" => matches!(e.node(), Node::Pow(_)),
             "is_infinite" => ask(e, Fact::Infinite) == Some(true),
             "is_finite" => ask(e, Fact::Finite) == Some(true),
+            "is_real" => ask(e, Fact::Real) == Some(true),
             _ => unreachable!(),
         });
     }
@@ -193,27 +194,19 @@ fn evaluate(c: &Ctx<'_>, a: &Args, f: bela_core::Func) -> Result<Value> {
             Ok(Value::None)
         }
         Func::Log2 | Func::Log10 => {
-            if flag(c, &x, "is_number")? {
+            if matches!(x, Value::Expr(_)) || flag(c, &x, "is_number")? {
                 return evaluated(c, f, &x);
             }
             if !flag(c, &x, "is_Pow")? {
                 return Ok(Value::None);
             }
-            let (base, exponent) = if let Value::Expr(e) = &x {
-                let Node::Pow([b, e]) = e.node() else {
-                    unreachable!()
-                };
-                (Value::Expr(b.clone()), Value::Expr(e.clone()))
-            } else {
-                (
-                    c.host.borrow_attr(&x, "base")?,
-                    c.host.borrow_attr(&x, "exp")?,
-                )
-            };
+            let base = c.host.borrow_attr(&x, "base")?;
+            let exponent = c.host.borrow_attr(&x, "exp")?;
             if c.host.eq(
                 &base,
                 &Value::Expr(c.core.integer(if f == Func::Log2 { 2 } else { 10 })),
-            )? {
+            )? && flag(c, &exponent, "is_real")?
+            {
                 Ok(exponent)
             } else {
                 Ok(Value::None)

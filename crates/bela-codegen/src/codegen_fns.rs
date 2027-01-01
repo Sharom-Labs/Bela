@@ -186,16 +186,30 @@ impl CodegenFnsContextInternal for crate::Context {
             Exp2 => is_number(a).then(|| self.cg_exp2(a)),
             Log2 | Log10 => {
                 let b = if f == Log2 { 2 } else { 10 };
+                if let Node::Pow([base, e]) = a.node()
+                    && base.as_number() == Some(&Number::int(b))
+                {
+                    if is(e, Fact::Real) == Some(true) {
+                        return Some(e.clone());
+                    }
+                    if is_number(e) {
+                        // A full turn of the argument has no effect on the
+                        // power. Divide the principal logarithm back by log(b).
+                        let angle =
+                            self.mul_(vec![self.im_(e), self.func_(Log, vec![self.int(b)])]);
+                        let full_turns =
+                            self.div_(&angle, &self.mul_(vec![self.int(2), self.pi()]));
+                        if is(&full_turns, Fact::Integer) == Some(true) {
+                            return Some(self.re_(e));
+                        }
+                    }
+                    return None;
+                }
                 if is_number(a) {
                     let r = self.log_base(a, &self.int(b)).ok()?;
                     return crate::order::sympy_args(&r).is_empty().then_some(r);
                 }
-                match a.node() {
-                    Node::Pow([base, e]) if base.as_number() == Some(&Number::int(b)) => {
-                        Some(e.clone())
-                    }
-                    _ => None,
-                }
+                None
             }
             Isnan => {
                 if matches!(a.node(), Node::Special(Special::NaN)) {

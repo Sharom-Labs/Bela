@@ -119,15 +119,24 @@ def test_hurwitz_infinity_stays_symbolic_until_order_is_known(order, expected):
     assert sr.zeta(parameter, sr.oo).subs(parameter, order) == expected
 
 
-def test_log2_of_a_power_keeps_sympys_value(stored_sympy_reference):
+def test_logarithms_of_powers_keep_the_principal_branch(stored_sympy_reference):
     def outcome(lib):
         cf = importlib.import_module(f"{lib.__name__}.codegen.cfunctions")
         x = lib.Symbol("x")
         return [str(cf.log2(2**x)), str(cf.log10(10**x))]
 
-    assert_same_as_sympy(
+    assert stored_outcome(
         stored_sympy_reference, "[str(log2(2**x)), str(log10(10**x))]", {}, outcome
-    )
+    ) == ["x", "x"]
+    functions = importlib.import_module(f"{sr.__name__}.codegen.cfunctions")
+    x = sr.Symbol("x")
+    r = sr.Symbol("r", real=True)
+    for base, log_base in ((2, functions.log2), (10, functions.log10)):
+        assert log_base(base**r) == r
+        expression = log_base(base**x)
+        turn = 2 * sr.pi * sr.I / sr.log(base)
+        assert expression.subs(x, turn) == 0
+        assert expression.subs(x, 3 - turn) == 3
 
 
 def xi_near(s):
