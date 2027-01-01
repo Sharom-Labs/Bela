@@ -1,0 +1,69 @@
+>>> solveset(Abs(Abs(x) - 1) - 5, x, S.Reals)
+{-6, 6}
+# 0.0006 s
+>>> solve([sqrt(x + y) + 2, x - y], [x, y])
+[]
+# 0.0006 s
+>>> integrate((x**p - 1)/log(x), (x, 0, 1))
+log(p + 1)
+# 0.0381 s
+>>> integrate(1/(2 + I*cos(x)), (x, 0, 2*pi))
+2*sqrt(5)*pi/5
+# 0.2868 s
+>>> integrate(1/(x*(x**2 + 1)), (x, -oo, 0))
+-oo
+# 0.0082 s
+>>> factor(A*B - B*A + 1/A)
+A**(-1) + A*B - B*A
+# 0.0007 s
+>>> resultant(x, x**3 + 1, x)
+1
+# 0.0003 s
+>>> solve(exp(x) - 10*x, x)
+[-LambertW(-1/10), -LambertW(-1/10, -1)]
+# 0.0070 s
+>>> solveset(x**3 - 3*x + 1 > Abs(x), x, S.Reals)
+Union(Interval.open(-sqrt(5)/2 - 1/2, -sin(atan(sqrt(687)/9)/3) - 4*re(1/((-1/2 - sqrt(3)*I/2)*(27/2 + 3*sqrt(687)*I/2)**(1/3))) + sqrt(3)*cos(atan(sqrt(687)/9)/3)/3), Interval.open(sin(atan(sqrt(687)/9)/3) + sqrt(3)*cos(atan(sqrt(687)/9)/3)/3 - 4*re(1/((-1/2 + sqrt(3)*I/2)*(27/2 + 3*sqrt(687)*I/2)**(1/3))), oo))
+# 0.0355 s
+>>> limit(Ei(x)**(1/x), x, oo)
+E
+# 0.0003 s
+>>> Triangle((0, 0), (0, 2), (6, 0)).inradius
+4 - sqrt(10)
+# 0.0016 s
+>>> nroots(x**2 - Rational(1, 10**40))
+[-1.00000000000000e-20, 1.00000000000000e-20]
+# 0.0008 s
+>>> pdsolve(u(x, y).diff(x) + u(x, y).diff(y), u(x, y), ics={u(x, 0): sin(x)})
+Eq(u(x, y), sin(x - y))
+# 0.0012 s
+>>> integrate(log(x)/(x**2 + 1), x)
+log(x)*atan(x) - I*polylog(2, -I*x)/2 + I*polylog(2, I*x)/2
+# 0.3404 s
+>>> integrate(1/(1 + sqrt(x) + sqrt(x + 1)), x)
+sqrt(x)/2 + sqrt(x + 1)/2 - log(sqrt(x) + sqrt(x + 1))/2 - 1/(2*(sqrt(x) + sqrt(x + 1))) + 1/(4*(sqrt(x) + sqrt(x + 1))**2)
+# 0.3206 s
+>>> integrate(sqrt(1 + sqrt(x + 1)), x)
+4*(sqrt(x + 1) + 1)**(5/2)/5 - 4*(sqrt(x + 1) + 1)**(3/2)/3
+# 0.2730 s
+>>> integrate(sqrt(tan(x)), x)
+-sqrt(2)*log(-sqrt(2)*sqrt(tan(x)) - tan(x) - 1)/4 + sqrt(2)*log(sqrt(2)*sqrt(tan(x)) - tan(x) - 1)/4 + sqrt(2)*atan(sqrt(2)*sqrt(tan(x)) - 1)/2 + sqrt(2)*atan(sqrt(2)*sqrt(tan(x)) + 1)/2
+# 0.2957 s
+>>> dsolve(f(x)*f(x).diff(x, 2) - f(x).diff(x)**2 - 1, f(x))
+[Eq(f(x), -sqrt(sinh(C1*(C2 + x))**2)*coth(C1*(C2 + x))/C1), Eq(f(x), sqrt(sinh(C1*(C2 + x))**2)*coth(C1*(C2 + x))/C1)]
+# 0.3302 s
+>>> dsolve(f(x).diff(x, 2) + 2*f(x)*f(x).diff(x), f(x), ics={f(0): 0, f(x).diff(x).subs(x, 0): 1})
+Eq(f(x), tanh(x))
+# 0.2913 s
+>>> dsolve(f(x).diff(x, 2) - 2*x*f(x).diff(x) + 8*f(x), f(x))
+Eq(f(x), C1*(2*x*(5 - 2*x**2)*exp(x**2) + sqrt(pi)*(4*x**4 - 12*x**2 + 3)*erfi(x))/3 + C2*(4*x**4 - 12*x**2 + 3))
+# 0.2878 s
+>>> pdsolve(u(x, t).diff(t, 2) - 4*u(x, t).diff(x, 2), u(x, t))
+Eq(u(x, t), F(2*t + x) + G(2*t - x))
+# 0.0027 s
+>>> cyclic(5)
+20 polynomials
+# 0.0050 s
+>>> cyclic(6)
+45 polynomials
+# 0.0245 s
