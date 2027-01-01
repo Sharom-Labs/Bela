@@ -38,6 +38,11 @@ that you already have is affected.
   them again with more digits if they aren't good to the digits asked for. This is in 0.1.5
   and 0.1.6.
 
+### Fixed
+
+- Constant and linear polynomials are factored modulo any large prime, such as in
+  `Poly(3*x - 1, x, modulus=2**89 - 1).factor_list()`, which raised `NotImplementedError`.
+
 ## 0.1.6 (2026-12-31)
 
 ### Wrong answers corrected
