@@ -12,7 +12,7 @@ use super::series::{self, PowerSeries1, PowerSeriesOrdinary, PowerSeriesRegular}
 use super::simp::{handle_integral, ode_sol_simplicity, odesimp, remove_redundant_solutions};
 use super::single::{Matched, general_solution_for_hint, try_match};
 use super::util::*;
-use crate::expr::{Compound, Context, Expr, Node};
+use crate::expr::{Compound, Context, Expr, Func, Node};
 use crate::hash::ExprSet;
 use crate::solve::SolveFlags;
 use crate::solve::SolveOutput;
