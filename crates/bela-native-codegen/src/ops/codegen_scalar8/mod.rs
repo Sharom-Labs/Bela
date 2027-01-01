@@ -164,7 +164,7 @@ fn evaluated(c: &Ctx<'_>, f: bela_core::Func, x: &Value) -> Result<Value> {
         .map_or(Value::None, Value::Expr))
 }
 fn evaluate(c: &Ctx<'_>, a: &Args, f: bela_core::Func) -> Result<Value> {
-    use bela_core::{Func, Node, Special};
+    use bela_core::{Func, Special};
     let x = a.value(1);
     match f {
         Func::Isinf => {
