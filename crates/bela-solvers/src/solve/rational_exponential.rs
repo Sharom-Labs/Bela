@@ -1,5 +1,6 @@
 //! Lambert inversion before a rational base can split into two generators.
 use crate::assume::facts;
+use crate::build::evalf::EvalfOptions;
 use crate::error::Result;
 use crate::expr::{Context, Expr, Func, Node};
 use crate::number::Number;
@@ -13,6 +14,36 @@ fn rational(e: &Expr) -> bool {
         e.as_number(),
         Some(Number::Integer(_) | Number::Rational(_))
     )
+}
+
+/// The value of `e` in double precision, for a real constant.
+fn approximate(c: &Context, e: &Expr) -> Option<f64> {
+    let value = c.evalf(e, 15, &EvalfOptions::default()).ok()?;
+    value.as_number().map(Number::to_f64)
+}
+
+/// The root near `approximation` at which the power `b**(u*x+v)` has an
+/// integer exponent, when that solves `f = 0` exactly. Lambert W has no
+/// closed form for its argument there, such as for `(2/3)**x - x - 1` at 0.
+fn exact_root(
+    c: &Context,
+    f: &Expr,
+    x: &Expr,
+    approximation: Option<f64>,
+    (u, v): (&Expr, &Expr),
+) -> Result<Option<Expr>> {
+    let (Some(near), Some(slope), Some(start)) =
+        (approximation, approximate(c, u), approximate(c, v))
+    else {
+        return Ok(None);
+    };
+    let exponent = (slope * near + start).round();
+    // Also leaves out NaN.
+    if !(exponent.abs() <= 1000.0) {
+        return Ok(None);
+    }
+    let candidate = c.div(&c.sub(&c.int(exponent as i64), v)?, u)?;
+    Ok(c.subs(f, x, &candidate)?.is_zero().then_some(candidate))
 }
 
 /// A*b**(u*x+v) + p*x + q = 0 with exact rational coefficients,
@@ -79,6 +110,11 @@ pub(super) fn solve(c: &Context, f: &Expr, x: &Expr) -> Result<Option<Vec<Sol>>>
         for branch in branches {
             let w = c.func(Func::LambertW, &[argument.clone(), c.int(branch)])?;
             let root = c.sub(&shift, &c.div(&w, &rate)?)?;
+            let near = (|| {
+                let w = approximate(c, &w)?;
+                Some(approximate(c, &shift)? - w / approximate(c, &rate)?)
+            })();
+            let root = exact_root(c, f, x, near, (u, v))?.unwrap_or(root);
             roots.push(vec![(x.clone(), root)]);
         }
         return Ok(Some(roots));
