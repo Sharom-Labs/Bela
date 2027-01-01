@@ -7,9 +7,9 @@ use bela_sets::prelude::ConditionContext as _;
 use bela_sets::prelude::*;
 
 use super::verify::solutions_among;
-use crate::assume::Fact;
 use crate::error::{Error, Result};
 use crate::expr::{Compound, Expr, Func};
+use crate::set_node::is_finiteset;
 use crate::unrad::Unrad;
 
 /// `Context` methods of this module (an extension trait: inherent
@@ -17,15 +17,24 @@ use crate::unrad::Unrad;
 pub(crate) trait SolvesetRadicalContextInternal {
     /// `_solve_radical(f, unradf, symbol, solveset_solver)`.
     fn solve_radical(&self, f: &Expr, u: &Unrad, symbol: &Expr, domain: &Expr) -> Result<Expr>;
+    /// The solutions of `f = 0` by those `y` of `eq = 0`, where `y` is a root
+    /// of an expression in `symbol`, as `yeq = 0` says: `(y, yeq, eq)`.
+    fn solve_for_root(
+        &self,
+        f: &Expr,
+        change: (&Expr, &Expr, &Expr),
+        symbol: &Expr,
+        domain: &Expr,
+    ) -> Result<Expr>;
     /// `_solve_abs(f, symbol, domain)`.
     fn solve_abs(&self, f: &Expr, symbol: &Expr, domain: &Expr) -> Result<Expr>;
 }
 
 impl SolvesetRadicalContextInternal for crate::Context {
     fn solve_radical(&self, f: &Expr, u: &Unrad, symbol: &Expr, domain: &Expr) -> Result<Expr> {
-        let solver = |e: &Expr, x: &Expr| self.solveset_inner(e, x, domain, false);
         let result = match &u.cov {
             None => {
+                let solver = |e: &Expr, x: &Expr| self.solveset_inner(e, x, domain, false);
                 let a = solver(&u.eq, symbol)?;
                 let mut parts = vec![];
                 for g in self.denoms_of(f, std::slice::from_ref(symbol)) {
@@ -34,28 +43,50 @@ impl SolvesetRadicalContextInternal for crate::Context {
                 let b = self.set_union(parts, true)?;
                 self.set_complement(&a, &b, true)?
             }
-            Some((y, yeq)) => {
-                let (mut y, mut yeq, mut eq) = (y.clone(), yeq.clone(), u.eq.clone());
-                let yi = solver(&self.sub(&y, &self.imaginary_unit())?, &y)?;
-                if self.set_is_falsy(&yi) {
-                    let yreal = self.dummy(Some("yreal"), &[(Fact::Real, true)], None)?;
-                    yeq = self.xreplace1(&yeq, &y, &yreal);
-                    eq = self.xreplace1(&eq, &y, &yreal);
-                    y = yreal;
-                }
-                let g_y_s = solver(&yeq, symbol)?;
-                let f_y_sols = solver(&eq, &y)?;
-                // Source iterates g_y_s: finite intersections can be iterable
-                // too, and undecidable membership must retain its TypeError.
-                let candidates = self.set_elements(&g_y_s)?;
-                let mut parts = vec![];
-                for g_y in candidates {
-                    parts.push(self.img(&y, &g_y, &f_y_sols)?);
-                }
-                self.set_union(parts, true)?
-            }
+            Some((y, yeq)) => return self.solve_for_root(f, (y, yeq, &u.eq), symbol, domain),
         };
         solutions_among(self, f, symbol, &result, domain, true)
+    }
+    fn solve_for_root(
+        &self,
+        f: &Expr,
+        (y, yeq, eq): (&Expr, &Expr, &Expr),
+        symbol: &Expr,
+        domain: &Expr,
+    ) -> Result<Expr> {
+        // The root of a negative number isn't real: cbrt(-8) = 1 + sqrt(3)*I.
+        let over = self.complexes();
+        let unsolved = || -> Result<Expr> {
+            let equation = self.relational(Compound::Equality, f, &self.zero())?;
+            self.condition_set(symbol, &equation, domain)
+        };
+        let of_root = self.solveset_inner(yeq, symbol, &over, false)?;
+        let roots = self.solveset_inner(eq, y, &over, false)?;
+        // Whether a formula in `y` is a member of a set can be undecided.
+        let formulas = match self.set_elements(&of_root) {
+            Err(Error::Type(_)) => return unsolved(),
+            formulas => formulas?,
+        };
+        let mut parts = vec![];
+        for formula in formulas {
+            parts.push(self.img(y, &formula, &roots)?);
+        }
+        let mut candidates = self.set_union(parts, true)?;
+        if *domain != over && is_finiteset(&candidates) {
+            let mut members = vec![];
+            for member in self.elements(&candidates) {
+                let expanded = self.expand(member)?;
+                let short = expanded.as_number().is_some();
+                members.push(if short { expanded } else { member.clone() });
+            }
+            candidates = self.finite_set(members, true)?;
+        }
+        let solutions = solutions_among(self, f, symbol, &candidates, domain, true)?;
+        if *domain == over {
+            return Ok(solutions);
+        }
+        // What solves for the root says nothing about the domain of the symbol.
+        self.set_intersection(vec![solutions, domain.clone()], true)
     }
     fn solve_abs(&self, f: &Expr, symbol: &Expr, domain: &Expr) -> Result<Expr> {
         if !self.is_real_domain(domain)? {

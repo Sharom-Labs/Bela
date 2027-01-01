@@ -178,3 +178,33 @@ fn imaginary_parts_that_cancel() {
     assert_eq!(contains(None, one), Some(true));
     assert_eq!(contains(None, "(-1)**(1/3)"), Some(false));
 }
+
+/// The root that an equation is solved for isn't in the domain of the symbol,
+/// and isn't real where the symbol is negative.
+#[test]
+fn a_root_outside_the_domain_of_the_symbol() {
+    let eight = "x**2 + x**(1/3) + 1/x**(1/3) - 133/2";
+    check(eight, Some((5, 10)), &["8"], &["6"]);
+    check(eight, Some((9, 10)), &[], &["8", "9"]);
+    check("sqrt(x + 1) + x**(1/3) - 5", Some((5, 10)), &["8"], &["6"]);
+    let negative = "x**(2/3) - 2*x**(1/3) + 4";
+    check(negative, None, &["-8"], &["8", "0"]);
+    check(negative, Some((-10, -5)), &["-8"], &["-9"]);
+    check(negative, Some((0, 10)), &[], &["8"]);
+}
+
+/// With a parameter `p`, `-p**3` solves the equation for positive `p`. The
+/// condition on it can stay open, but must not exclude it.
+#[test]
+fn a_root_that_is_not_real_with_a_parameter() {
+    crate::test_support::install_subsystems();
+    let c = Context::new();
+    let f = parse(&c, "x**(2/3) - p*x**(1/3) + p**2");
+    let solutions = c.solveset(&f, &c.symbol("x"), &c.reals()).unwrap();
+    let at_two = c.subs(&solutions, &c.symbol("p"), &c.int(2)).unwrap();
+    let member = c.set_contains(&at_two, &c.int(-8)).unwrap();
+    assert!(
+        !crate::ode_helpers::is_false(&member),
+        "{solutions}: {member}"
+    );
+}

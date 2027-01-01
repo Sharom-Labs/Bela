@@ -6,7 +6,6 @@ import sympy_bela.sympy as sympy_bela
 from module_namespace import public
 
 SOURCES = [
-    "solveset(diff(tan(r)**Rational(1,3)-tan(r),r),r,Interval.open(-pi/2,pi/2))",
     # Verified principal-branch discrepancy; see test_solveset_principal_branches.py.
     "solveset(x**Rational(2,3)-1,x,Interval(0,2))",
     "solveset(x**Rational(2,3)-1,x,Interval(2,3))",
@@ -33,6 +32,30 @@ def test_same_as_reference(source):
         return outcome(M, lambda: eval(source, ns))
 
     assert run(sympy_bela) == run(sympy)
+
+
+def test_root_variable_outside_the_domain():
+    # The derivative is 0 where tan(r)**(2/3) = 1/3. SymPy raises TypeError, as
+    # it can't decide whether the root variable is in the domain of r.
+    r = sympy_bela.Symbol("r", real=True)
+    f = sympy_bela.tan(r) ** sympy_bela.Rational(1, 3) - sympy_bela.tan(r)
+    domain = sympy_bela.Interval.open(-sympy_bela.pi / 2, sympy_bela.pi / 2)
+    expected = sympy_bela.FiniteSet(sympy_bela.atan(sympy_bela.sqrt(3) / 9))
+    assert sympy_bela.solveset(f.diff(r), r, domain) == expected
+
+
+@pytest.mark.parametrize(
+    "domain, expected",
+    [((None, None), {-8}), ((-10, -5), {-8}), ((0, 10), set())],
+)
+def test_root_that_is_not_real(domain, expected):
+    # cbrt(-8) = 1 + sqrt(3)*I is a root of y**2 - 2*y + 4.
+    x = sympy_bela.Symbol("x")
+    y = sympy_bela.cbrt(x)
+    low, high = domain
+    over = sympy_bela.S.Reals if low is None else sympy_bela.Interval(low, high)
+    solutions = sympy_bela.solveset(y**2 - 2 * y + 4, x, over)
+    assert solutions == sympy_bela.FiniteSet(*expected)
 
 
 def test_principal_two_thirds_power_has_one_real_root():

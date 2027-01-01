@@ -41,6 +41,10 @@ that you already have is affected.
 - `solveset` over an interval lost solutions of a polynomial in one trigonometric function
   where the function's value isn't in the interval: `2*cos(x)**2 - cos(x) - 1` gave only
   `{0, 2*pi}` over `Interval(0, 10)`. This is in 0.1.5 and 0.1.6, and in SymPy.
+- `solveset` over the real numbers lost negative solutions of equations in a root, which
+  isn't real there: `cbrt(x)**2 - 2*cbrt(x) + 4` gave `EmptySet` for `-8`, where `cbrt(x)`
+  is `1 + sqrt(3)*I`. Over an interval, many equations in a root raised `TypeError`. This is
+  in 0.1.6, and in SymPy.
 - `solveset` gave `EmptySet` for a constant that is zero in another form, such as
   `log(6) - log(2) - log(3)`. This is in 0.1.5 and 0.1.6, and in SymPy.
 - `solveset` of a periodic inequality that holds wherever it has a value included the
@@ -369,6 +373,8 @@ that you already have is affected.
 - `expand_complex`, `re`, `conjugate`, and others of a sum with a `CRootOf` raised
   `PolynomialError`, and so did `solve(sqrt(x) + x**2 + 1/sqrt(x) - 4, x)`.
 - Generated Python code gives `pi/2` for `acot(0)`, where it raised `ZeroDivisionError`.
+- `series` at infinity of a sum with a `Min` or `Max` beside a logarithm, such as
+  `Min(x, c)/p - log(y)`, raised `ValueError`.
 - `series` of a function of a very small power, such as `exp(x**Rational(1, 1000))`,
   raises `NotImplementedError` where it would need thousands of terms.
 - `pdsolve` refused the wave equation with a large speed, such as `299792458`.
