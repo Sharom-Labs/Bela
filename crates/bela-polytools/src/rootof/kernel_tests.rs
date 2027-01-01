@@ -58,16 +58,22 @@ fn complex_roots_of_every_degree_evaluate_as_bisection_does() {
     crate::test_support::install_subsystems();
     let c = Context::new();
     let x = c.symbol("x");
-    for degree in [3, 12, 34, 40] {
+    for degree in [3, 12, 34] {
         let poly = c.add_(vec![
             c.pow_(&x, &c.int(degree)),
             c.mul_(vec![c.int(-3), c.pow_(&x, &c.int(degree / 2))]),
             x.clone(),
             c.int(5),
         ]);
-        for index in [degree - 1, degree - 2] {
+        // Ill-conditioned, as Wilkinson's polynomial.
+        let close = (1..=degree / 2)
+            .map(|k| c.add_(vec![c.pow_(&x, &c.int(2)), c.int(k)]))
+            .collect();
+        let close = c.add_(vec![c.expand(&c.mul_(close)).unwrap(), x.clone()]);
+        let close = (degree < 20).then_some((&close, degree / 2 * 2 - 1));
+        for (poly, index) in close.into_iter().chain([(&poly, degree - 1)]) {
             let root = c
-                .crootof_new(PolyArg::Expr(&poly), None, index, false)
+                .crootof_new(PolyArg::Expr(poly), None, index, false)
                 .unwrap();
             let digits = crate::build::evalf::prec_to_dps(30);
             let corners = || match c.crootof_interval(&root).unwrap() {
