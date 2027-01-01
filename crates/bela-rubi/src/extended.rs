@@ -233,6 +233,118 @@ fn a_symbolic_power_of_a_sine_times_a_sum_of_two() {
     }
 }
 
+/// What the rules give for `f` by themselves, where no check of the derivative
+/// follows; `None` where no rule holds.
+fn by_rules_alone(f: &str) -> Option<String> {
+    bela_engine::install_all();
+    let c = Context::new();
+    let (rubi, extension) = (Rubi::shared(&c), Rubi::extension(&c));
+    let (rubi, extension) = (rubi.unwrap().unwrap(), extension.unwrap().unwrap());
+    let found =
+        crate::shared::integrate(&rubi, Some(&extension), &c, &parse(&c, f), &c.symbol("x"));
+    found.ok().map(|e| e.to_string())
+}
+
+/// Zero, in a form that isn't 0 at once, in a place where a rule would divide
+/// by it: no answer by `find`, or one that has a value with 0 itself.
+fn no_division_by(find: impl Fn(&str) -> Option<String>, zero_in: impl Fn(&str) -> String) {
+    let known = [
+        ("((k + 1)**2 - k**2 - 2*k - 1)", "k", "3"),
+        (
+            "(sin(1)**2 + cos(1)**2 - 1)",
+            "sin(1)**2",
+            "(1 - cos(1)**2)",
+        ),
+    ];
+    for (zero, part, value) in known {
+        let Some(found) = find(&zero_in(zero)) else {
+            continue;
+        };
+        let c = Context::new();
+        // For the parser, an integral that is left is a function of two
+        // arguments, which keeps a bad part.
+        let text = found.replace(part, value).replace("Integral(", "besselj(");
+        let at_zero = parse(&c, &text).to_string();
+        for bad in ["nan", "zoo"] {
+            assert!(!at_zero.contains(bad), "{}: {found}", zero_in(zero));
+        }
+    }
+}
+
+#[test]
+fn a_zero_beside_the_cosine_and_a_power_of_a_sine() {
+    no_division_by(by_rules_alone, |a| {
+        format!("sin(x)**m*({a}*cos(x) + b*sin(x))**n")
+    });
+}
+
+#[test]
+fn a_zero_beside_the_sine_and_a_power_of_a_cosine() {
+    no_division_by(by_rules_alone, |b| {
+        format!("cos(x)**m*(a*cos(x) + {b}*sin(x))**n")
+    });
+}
+
+#[test]
+fn a_zero_beside_the_cosine_in_a_denominator() {
+    no_division_by(by_rules_alone, |a| {
+        format!("sin(x)**m/({a}*cos(x) + b*sin(x))**2")
+    });
+}
+
+#[test]
+fn a_zero_beside_the_sine_in_a_denominator() {
+    no_division_by(by_rules_alone, |b| {
+        format!("cos(x)**m/(a*cos(x) + {b}*sin(x))**2")
+    });
+}
+
+#[test]
+fn a_zero_in_the_exponent_of_a_sum() {
+    no_division_by(by_rules_alone, |q| {
+        format!("sin(x)**m*(a*cos(x) + b*sin(x))**({q} - 1)")
+    });
+    no_division_by(by_rules_alone, |q| {
+        format!("cos(x)**m*(a*cos(x) + b*sin(x))**({q} - 1)")
+    });
+}
+
+#[test]
+fn a_zero_in_the_exponent_beside_a_denominator() {
+    // Other rules take about 60 steps here: too many for the stack of a test
+    // without optimization.
+    let both = || {
+        no_division_by(by_rules_alone, |q| {
+            format!("sin(x)**({q} - 1)/(a*cos(x) + b*sin(x))**2")
+        });
+        no_division_by(by_rules_alone, |q| {
+            format!("cos(x)**({q} - 1)/(a*cos(x) + b*sin(x))**2")
+        });
+    };
+    let thread = std::thread::Builder::new().stack_size(64 << 20);
+    thread.spawn(both).unwrap().join().unwrap();
+}
+
+/// The whole integration, where 0 is found before the power rules, which
+/// have no condition on it.
+fn answered(f: &str) -> Option<String> {
+    Some(integrated(&Context::new(), f))
+}
+
+#[test]
+fn a_zero_inside_of_a_power_of_a_sine() {
+    no_division_by(answered, |d| {
+        format!("({d}*sin(x))**m*(a*cos(x) + b*sin(x))")
+    });
+}
+
+#[test]
+fn a_zero_inside_of_a_power_of_a_cosine() {
+    no_division_by(answered, |d| {
+        format!("({d}*cos(x))**m*(a*cos(x) + b*sin(x))")
+    });
+}
+
 /// The arctangent is a difference of two logarithms.
 #[test]
 fn an_inverse_tangent_times_a_logarithm() {

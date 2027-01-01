@@ -1430,33 +1430,33 @@ sum of two integrals with one power."""
 added = '''
 Int[(d_.*Sin[e_.+f_.*x_])^m_*(a_.*Cos[e_.+f_.*x_]+b_.*Sin[e_.+f_.*x_]),x_Symbol] :=
   a \[Star] Int[Cos[e+f*x]*(d*Sin[e+f*x])^m,x] + b/d \[Star] Int[(d*Sin[e+f*x])^(m+1),x] /;
-  FreeQ[{a,b,d,e,f,m},x] && Not[IntegerQ[m]]
+  FreeQ[{a,b,d,e,f,m},x] && NeQ[Simplify[d],0] && Not[IntegerQ[m]]
 
 Int[(d_.*Cos[e_.+f_.*x_])^m_*(a_.*Cos[e_.+f_.*x_]+b_.*Sin[e_.+f_.*x_]),x_Symbol] :=
   a/d \[Star] Int[(d*Cos[e+f*x])^(m+1),x] + b \[Star] Int[Sin[e+f*x]*(d*Cos[e+f*x])^m,x] /;
-  FreeQ[{a,b,d,e,f,m},x] && Not[IntegerQ[m]]
+  FreeQ[{a,b,d,e,f,m},x] && NeQ[Simplify[d],0] && Not[IntegerQ[m]]
 
 Int[(d_.*Sin[e_.+f_.*x_])^m_*(a_.*Cos[e_.+f_.*x_]+b_.*Sin[e_.+f_.*x_])^n_,x_Symbol] :=
   With[{r=a*Cos[e+f*x]+b*Sin[e+f*x],u=Cos[e+f*x]-I*Sin[e+f*x]},
     (d*Sin[e+f*x])^m*r^(n+1)*u*(1-2*I*r*u/(b+I*a))^((m+n)/2)/(f*(n+1)*(b+I*a)*(1-r*u/a)^m)*
       AppellF1[n+1,(m+n)/2+1,-m,n+2,2*I*r*u/(b+I*a),r*u/a]] /;
-  FreeQ[{a,b,d,e,f,m,n},x] && NeQ[a^2+b^2,0] && NeQ[n,1] && Not[ILtQ[n,0]] && Not[IntegerQ[m] && IntegerQ[n]]
+  FreeQ[{a,b,d,e,f,m,n},x] && NeQ[Simplify[a],0] && NeQ[Simplify[a^2+b^2],0] && NeQ[n,1] && Not[ILtQ[Simplify[n],0]] && Not[IntegerQ[m] && IntegerQ[n]]
 
 Int[(d_.*Cos[e_.+f_.*x_])^m_*(a_.*Cos[e_.+f_.*x_]+b_.*Sin[e_.+f_.*x_])^n_,x_Symbol] :=
   With[{r=a*Cos[e+f*x]+b*Sin[e+f*x],u=Cos[e+f*x]-I*Sin[e+f*x]},
     (d*Cos[e+f*x])^m*r^(n+1)*u*(1-2*I*r*u/(b+I*a))^((m+n)/2)/(f*(n+1)*(b+I*a)*(1-I*r*u/b)^m)*
       AppellF1[n+1,(m+n)/2+1,-m,n+2,2*I*r*u/(b+I*a),I*r*u/b]] /;
-  FreeQ[{a,b,d,e,f,m,n},x] && NeQ[a^2+b^2,0] && NeQ[n,1] && Not[ILtQ[n,0]] && Not[IntegerQ[m] && IntegerQ[n]]
+  FreeQ[{a,b,d,e,f,m,n},x] && NeQ[Simplify[b],0] && NeQ[Simplify[a^2+b^2],0] && NeQ[n,1] && Not[ILtQ[Simplify[n],0]] && Not[IntegerQ[m] && IntegerQ[n]]
 
 Int[(d_.*Sin[e_.+f_.*x_])^m_*(a_.*Cos[e_.+f_.*x_]+b_.*Sin[e_.+f_.*x_])^n_,x_Symbol] :=
   With[{s=Sin[e+f*x],r=a*Cos[e+f*x]+b*Sin[e+f*x],u=Cos[e+f*x]-I*Sin[e+f*x]},
     (d*s)^(m+1)*r^n*u*(1-2*I*s*u)^((m+n)/2)/(d*f*(m+1)*(1-(I*a-b)*s*u/a)^n)*
       AppellF1[m+1,(m+n)/2+1,-n,m+2,2*I*s*u,(I*a-b)*s*u/a]] /;
-  FreeQ[{a,b,d,e,f,m},x] && NeQ[a^2+b^2,0] && ILtQ[n,-1] && Not[IntegerQ[m]]
+  FreeQ[{a,b,d,e,f,m},x] && NeQ[Simplify[a],0] && NeQ[Simplify[a^2+b^2],0] && ILtQ[n,-1] && Not[IntegerQ[Simplify[m]]]
 
 Int[(d_.*Cos[e_.+f_.*x_])^m_*(a_.*Cos[e_.+f_.*x_]+b_.*Sin[e_.+f_.*x_])^n_,x_Symbol] :=
   With[{s=Cos[e+f*x],r=a*Cos[e+f*x]+b*Sin[e+f*x],u=Cos[e+f*x]-I*Sin[e+f*x]},
     -I*(d*s)^(m+1)*r^n*u*(1-2*s*u)^((m+n)/2)/(d*f*(m+1)*(1-(b-I*a)*s*u/b)^n)*
       AppellF1[m+1,(m+n)/2+1,-n,m+2,2*s*u,(b-I*a)*s*u/b]] /;
-  FreeQ[{a,b,d,e,f,m},x] && NeQ[a^2+b^2,0] && ILtQ[n,-1] && Not[IntegerQ[m]]
+  FreeQ[{a,b,d,e,f,m},x] && NeQ[Simplify[b],0] && NeQ[Simplify[a^2+b^2],0] && ILtQ[n,-1] && Not[IntegerQ[Simplify[m]]]
 '''
