@@ -1684,6 +1684,34 @@ impl IntegralDoitContextInternal for crate::Context {
                 others.push(f);
             }
         }
+        // What the evaluated terms alone are an antiderivative of: the rest of
+        // an integration by parts keeps its own integral. `None` if an
+        // integral has a factor that depends on `x`.
+        let evaluated_part = integrals
+            .iter()
+            .map(|f| {
+                let factors = self.make_mul_args(f);
+                let (kept, constant): (Vec<_>, Vec<_>) = factors.into_iter().partition(is_indef);
+                let [kept] = &kept[..] else {
+                    return None;
+                };
+                (kept.args().len() == 2 && constant.iter().all(|g| !has(g, x))).then(|| {
+                    self.mul_(
+                        constant
+                            .into_iter()
+                            .chain([kept.args()[0].clone()])
+                            .collect(),
+                    )
+                })
+            })
+            .collect::<Option<Vec<_>>>()
+            .map(|kept| {
+                if kept.is_empty() {
+                    integrand.clone()
+                } else {
+                    self.sub_(integrand, &self.add_(kept))
+                }
+            });
         let mut uneval = vec![];
         for f in integrals {
             let mut args = vec![];
@@ -1704,9 +1732,10 @@ impl IntegralDoitContextInternal for crate::Context {
                 (self.eval_interval(&others, x, a, Some(b))?, None)
             }
             _ => {
-                let followed = match a {
-                    Some(a) if uneval.is_zero() && pws.is_empty() => {
-                        self.eval_followed(integrand, &others, x, a, b)?
+                // A jump of `others` counts also where an integral is left.
+                let followed = match (a, &evaluated_part) {
+                    (Some(a), Some(part)) if pws.is_empty() => {
+                        self.eval_followed(part, &others, x, a, b)?
                     }
                     _ => Followed::Real,
                 };
@@ -1721,8 +1750,9 @@ impl IntegralDoitContextInternal for crate::Context {
                         let found =
                             self.expr_eval_interval_cond(&others, x, a, Some(b), &placed)?;
                         let wrong = a.is_some_and(|a| {
+                            let part = evaluated_part.as_ref().unwrap_or(integrand);
                             let check =
-                                || super::definite::compare(self, integrand, x, (a, b), &found.0);
+                                || super::definite::compare(self, part, x, (a, b), &found.0);
                             match unfollowed {
                                 Followed::Unknown => check() == Checked::Refuted,
                                 Followed::Crossing => {

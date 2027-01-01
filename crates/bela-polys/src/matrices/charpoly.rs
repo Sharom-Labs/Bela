@@ -9,6 +9,7 @@ use crate::densearith::dup_mul;
 use crate::densebasic::dup_convert;
 use crate::densetools::dup_transform;
 use crate::domain::{Coef, Dom};
+use crate::floats as fl;
 
 pub type Factors = Vec<(Vec<Coef>, usize)>;
 
@@ -120,10 +121,9 @@ fn over_cc(k: &Dom) -> bool {
     }
 }
 
-/// Python's `a < b` for unequal elements of `k` where that can raise:
-/// complex scalars reject ordering, also where a polynomial's `sort_key`
-/// (`(len(f), f.terms())`) reaches two unequal coefficients; symbolic
-/// EXRAW relations can reject bool().
+/// `a < b` for unequal elements of `k` where `Dom::lt` has no answer:
+/// complex scalars, also as the coefficients of polynomials, which compare by
+/// `(len(f), f.terms())`. Symbolic EXRAW relations can reject bool().
 fn raw_lt(k: &Dom, a: &Coef, b: &Coef) -> DMResult<bool> {
     match (k, a, b) {
         (Dom::EXRAW(domain), Coef::Ex(a), Coef::Ex(b)) => Ok(domain.0.raw_lt(a, b)?),
@@ -141,9 +141,10 @@ fn raw_lt(k: &Dom, a: &Coef, b: &Coef) -> DMResult<bool> {
             }
             Ok(false)
         }
-        (Dom::CC(_), _, _) => Err(DMError::PyType(
-            "no ordering relation is defined for complex numbers".into(),
-        )),
+        // As the Gaussian numbers: by the imaginary part, then the real one.
+        (Dom::CC(_), Coef::Cplx(a, _), Coef::Cplx(b, _)) => Ok(fl::r_cmp(&a.1, &b.1)
+            .then_with(|| fl::r_cmp(&a.0, &b.0))
+            .is_lt()),
         _ => Ok(k.lt(a, b)),
     }
 }
@@ -162,8 +163,8 @@ pub fn collect_factors(fs: Factors, k: &Dom) -> DMResult<Factors> {
     // must not attempt an ordered comparison of their coefficients (#28805).
     if matches!(k, Dom::CC(_)) || over_cc(k) {
         // Python's list comparison skips equal elements, then compares the
-        // raw scalars. Complex scalars reject ordering; symbolic EXRAW
-        // relations can reject bool(). Neither uses EX's structural keys.
+        // raw scalars. Symbolic EXRAW relations can reject bool(), and
+        // don't use EX's structural keys.
         // Keep the fallible sort local to these exceptional domains.
         for i in 1..out.len() {
             let mut j = i;

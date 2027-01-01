@@ -34,9 +34,7 @@ impl Evaluator<'_> {
         // `bad = (i <= -pi or i > pi)` inside `try ... except TypeError`,
         // then `if bad:`. These are actual comparisons, not finite-sign
         // facts: oo is not positive in the assumptions system, but it is
-        // greater than pi. `or` makes the first comparison a bool (an
-        // undecided relational raises the caught TypeError) and returns
-        // the second as it is, so an undecided `i > pi` raises outside.
+        // greater than pi.
         let f = self.boolean(false);
         let t = self.boolean(true);
         let bad = match self.relational(kernel::Compound::LessThan, &i, &self.neg_(&pi)) {
@@ -44,10 +42,8 @@ impl Evaluator<'_> {
                 match self.relational(kernel::Compound::StrictGreaterThan, &i, &pi) {
                     Ok(gt) if gt == f => false,
                     Ok(gt) if gt == t => true,
-                    Ok(gt) => {
-                        kernel::build::defer_error(kernel::Error::RelationalTruth(gt));
-                        return None;
-                    }
+                    // The sheet is not known.
+                    Ok(_) => true,
                     Err(kernel::Error::Type(_)) => true,
                     Err(error) => {
                         kernel::build::defer_error(error);

@@ -20,15 +20,6 @@ impl SimplifyFloatingContext for crate::Context {
         use crate::build::evalf::EvalfOptions;
         use crate::number::Number;
         let ev = |x: &Expr| -> Result<Expr> {
-            // nfloat calls the object's `n`, not the general evaluator.
-            // Non-atomic Boolean functions do not inherit EvalfMixin.
-            // Relationals are processed elementwise before this call.
-            if matches!(x.node(), Node::Compound(k, _) if k.is_boolean() && !k.is_relational()) {
-                return Err(Error::Attribute(format!(
-                    "'{}' object has no attribute 'n'",
-                    crate::order::class_name(x)
-                )));
-            }
             self.evalf(x, n, &EvalfOptions::default())
                 .map_err(|err| unsupported(&format!("nfloat: {err:?}")))
         };
@@ -39,9 +30,12 @@ impl SimplifyFloatingContext for crate::Context {
                 None => Err(unsupported("nfloat of an infinity")),
             }
         };
-        // an iterable (a Tuple, or the ExprCondPair of a Piecewise): each
-        // element
-        if let Node::Compound(Compound::Tuple | Compound::ExprCondPair, a) = e.node() {
+        // an iterable (a Tuple, or the ExprCondPair of a Piecewise) or a
+        // Boolean function: each element
+        if let Node::Compound(k, a) = e.node()
+            && (matches!(k, Compound::Tuple | Compound::ExprCondPair)
+                || k.is_boolean() && !k.is_relational())
+        {
             let args = a
                 .iter()
                 .map(|x| self.nfloat_opts(x, n, exponent))

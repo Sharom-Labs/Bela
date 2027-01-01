@@ -250,13 +250,7 @@ impl Evaluator<'_> {
             let errv = match ev.node() {
                 Node::Number(Number::Float(f)) => Some(f.mpf().clone()),
                 Node::Number(nn) if nn.is_zero() => None,
-                Node::Special(Special::NaN) => return Err(Fail::NotImpl),
-                _ => {
-                    return Err(EvalfError::Type(
-                        "cannot determine truth value of Relational".into(),
-                    )
-                    .into());
-                }
+                _ => return Err(Fail::NotImpl),
             };
             let small = match &errv {
                 None => true,
@@ -604,12 +598,10 @@ impl Evaluator<'_> {
             let p = self.add_(vec![a.clone(), self.int(k)]);
             self.subs_(&f, i, &p).map_err(|_| Fail::NotImpl)
         };
-        let eps_expr = self.float_mpf(eps.clone(), 53, true);
         // The largest term so far, at most 1: `eps` is relative to it.
         let mut largest = Mpf::zero();
-        // `abs(t.evalf(3)) < eps`: a truth value, or the unevaluated
-        // relational.
-        let below = |t: &Expr, largest: &mut Mpf| -> Result<Result<bool, Expr>, Fail> {
+        // `abs(t.evalf(3)) < eps`, for a term without a symbol.
+        let below = |t: &Expr, largest: &mut Mpf| -> Result<bool, Fail> {
             let v = self
                 .evalf(t, 3, &EvalfOptions::default())
                 .map_err(Fail::Err)?;
@@ -625,19 +617,16 @@ impl Evaluator<'_> {
                             Mpf::one()
                         };
                     }
-                    Ok(mp::mpf_lt(size, eps)
+                    mp::mpf_lt(size, eps)
                         && (largest.is_zero()
-                            || mp::mpf_lt(size, &mp::mpf_mul(eps, largest, 53, RND))))
+                            || mp::mpf_lt(size, &mp::mpf_mul(eps, largest, 53, RND)))
                 }
-                Node::Number(nn) => Ok(nn.is_zero() || nn.is_negative()),
-                Node::Special(Special::Infinity | Special::ComplexInfinity) => Ok(false),
+                Node::Number(nn) => nn.is_zero() || nn.is_negative(),
+                Node::Special(Special::Infinity | Special::ComplexInfinity) => false,
                 Node::Special(Special::NaN) => {
                     return Err(EvalfError::Type("Invalid NaN comparison".into()).into());
                 }
-                _ => Err(self.intern(Node::Compound(
-                    kernel::expr::Compound::StrictLessThan,
-                    vec![av.clone(), eps_expr.clone()].into(),
-                ))),
+                _ => return Err(Fail::NotImpl),
             })
         };
         let poly = self.is_expr_kind(
@@ -657,12 +646,9 @@ impl Evaluator<'_> {
             } else {
                 let term = at(0)?;
                 if kernel::build::summation_support::truthy(&term) {
-                    match below(&term, &mut largest)? {
-                        // With no accumulated terms there is no scale for
-                        // a relative stop, and the rest could be larger.
-                        Ok(_) => {}
-                        Err(_) => return Ok(done(term, self.zero())),
-                    }
+                    // With no accumulated terms there is no scale for
+                    // a relative stop, and the rest could be larger.
+                    below(&term, &mut largest)?;
                 }
                 s = term;
                 let later = LaterTerms {
@@ -679,21 +665,12 @@ impl Evaluator<'_> {
                 while k < direct {
                     super::evalf_integral::poll_interrupt()?;
                     let term = at(k)?;
-                    match below(&term, &mut largest)? {
-                        Ok(true)
-                            if power.is_none()
-                                && !term.is_zero()
-                                && later.vanish(k, eps_bits(eps, &largest)) =>
-                        {
-                            return Ok(done(s, self.func_(Func::Abs, vec![term])));
-                        }
-                        Ok(_) => {}
-                        Err(rel) => {
-                            return Err(EvalfError::Type(format!(
-                                "cannot determine truth value of Relational: {rel}"
-                            ))
-                            .into());
-                        }
+                    if below(&term, &mut largest)?
+                        && power.is_none()
+                        && !term.is_zero()
+                        && later.vanish(k, eps_bits(eps, &largest))
+                    {
+                        return Ok(done(s, self.func_(Func::Abs, vec![term])));
                     }
                     s = self.add_(vec![s, term]);
                     k += 1;
@@ -760,15 +737,8 @@ impl Evaluator<'_> {
                     // `(nan, nan)`: the caller's `err` is nan
                     return Err(Fail::NotImpl);
                 }
-                match below(&term, &mut largest)? {
-                    Ok(true) => break,
-                    Ok(false) => {}
-                    Err(rel) => {
-                        return Err(EvalfError::Type(format!(
-                            "cannot determine truth value of Relational: {rel}"
-                        ))
-                        .into());
-                    }
+                if below(&term, &mut largest)? {
+                    break;
                 }
             }
             s = self.add_(vec![s, term.clone()]);

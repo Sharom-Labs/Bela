@@ -961,7 +961,8 @@ impl AsymptoticLimitsContextInternal for crate::Context {
                 let undefined = is_nan(v)
                     || any(v, &|n| {
                         matches!(n.node(), Node::Func(f, args) if *f != Func::Piecewise
-                            && args.iter().any(|a| has_special(a, Special::ComplexInfinity)))
+                            && args.iter().any(|a| has_special(a, Special::ComplexInfinity)
+                                || has_special(a, Special::NaN)))
                     })
                     || unfounded(Some(v))?;
                 // `oo*sign(AccumBounds(1, 2))`

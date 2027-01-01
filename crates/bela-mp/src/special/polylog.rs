@@ -462,6 +462,39 @@ fn stieltjes_cache() -> &'static Mutex<Cache> {
     C.get_or_init(|| Mutex::new(HashMap::new()))
 }
 
+/// The generalized Stieltjes constant for an `a` off the positive axis.
+///
+/// The integral of `stieltjes` keeps a real part only, which is right for
+/// `a > 0` alone. Here it is the formula of Abel and Plana with both of its
+/// terms, `i*(f(a + i*x) - f(a - i*x))` with `f(t) = log(t)**n/t`. It needs
+/// `re(a) > 0`, which the recurrence `f(a) + stieltjes(n, a + 1)` reaches.
+/// An order above 50 would need more digits than it works with.
+fn stieltjes_plane(n: &V, a: &V) -> R<V> {
+    const MAX_SHIFT: i64 = 1000;
+    const MAX_ORDER: i64 = 50;
+    if a.re().lti(-MAX_SHIFT) || n.gti(MAX_ORDER) {
+        return Err(Er::NotImpl);
+    }
+    let g = PrecGuard::new();
+    let sq = crate::mpf::to_float(&n.mpf().ok_or(Er::NotImpl)?, RND).sqrt() as i64;
+    set_prec(g.orig() + 20 + 2 * sq);
+    let f = |t: &V| -> R<V> { ln(t)?.pow(n)?.div(t) };
+    let mut a = a.clone();
+    let mut v = V::int(0);
+    while a.re().lti(1) {
+        v = v + f(&a)?;
+        a = a + 1;
+    }
+    let s = quad_0_inf(|x: &V| {
+        let ix = V::j() * x;
+        (f(&(&a + &ix))? - f(&(&a - &ix))?).div(&expm1(&(2 * V::pi() * x))?)
+    })?;
+    let la = ln(&a)?;
+    v = v + f(&a)?.div(&V::int(2))? - la.pow(&(n + 1))?.div(&(n + 1))? + V::j() * s;
+    drop(g);
+    Ok(v.pos())
+}
+
 /// `ctx.stieltjes(n, a)`. mpmath caches the values for `a = 1` (and
 /// returns a cached value computed at a higher precision, rounded); the
 /// cache is mirrored.
@@ -472,6 +505,9 @@ pub(crate) fn stieltjes(n: &V, a: &V) -> R<V> {
     }
     if n.is_complex() {
         return Err(Er::NotImpl);
+    }
+    if a.is_complex() || a.re().lti(0) {
+        return stieltjes_plane(&n, &a);
     }
     let key = if n.isint() { n.to_i64().ok() } else { None };
     if a.eqi(1) {

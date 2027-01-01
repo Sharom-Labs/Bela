@@ -641,16 +641,14 @@ impl Context {
                     coeff = coeff.mul(&c);
                 } else {
                     // This is the same numeric-power reduction as below.
-                    // Every remaining non-Number factor must be a Pow;
-                    // e.g. sqrt(-oo) produces I here and trips SymPy's assert.
                     for factor in self.make_mul_args(&p) {
                         if let Some(c) = Coeff::of(&factor).filter(Coeff::is_number_class) {
                             coeff = coeff.mul(&c);
-                        } else if matches!(factor.node(), Node::Pow(_)) {
-                            c_part.push(factor);
+                        } else if matches!(factor.node(), Node::Special(Special::ImaginaryUnit)) {
+                            // `sqrt(-oo)` is `oo*I`.
+                            neg1e = neg1e.add(&half()).unwrap();
                         } else {
-                            super::defer_error(crate::Error::Assertion(String::new()));
-                            return Err(self.nan());
+                            c_part.push(factor);
                         }
                     }
                 }

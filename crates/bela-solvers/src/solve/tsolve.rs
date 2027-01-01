@@ -461,10 +461,13 @@ impl SolveTsolveContextInternal for crate::Context {
                 if d == BigInt::from(1) {
                     continue;
                 }
-                let (e, t) = self.integer_log(
+                let Some((e, t)) = self.integer_log(
                     &self.integer(Integer::from_big(p.clone())),
                     &self.integer(Integer::from_big(d.clone())),
-                )?;
+                )?
+                else {
+                    continue;
+                };
                 if !t {
                     continue;
                 }

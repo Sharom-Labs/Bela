@@ -4,6 +4,33 @@ What changed for users of bela, newest version first. Wrong answers come first
 in each version, with the versions that have them: check there whether a result
 that you already have is affected.
 
+## 0.1.8 (unreleased)
+
+### Wrong answers corrected
+
+- `integrate(log(1 + 2*exp(I*x)), (x, 0, 2*pi))` was off by `2*I*pi**2`: an integration by
+  parts that leaves an integral did not count the jumps of the part that it evaluates.
+  This is in 0.1.5, 0.1.6, and 0.1.7.
+- The numerical value of `stieltjes(n, a)` was wrong for every `a` that isn't a positive
+  number, such as `stieltjes(1, 1 + I)`. This is in every version before. An order above
+  50 stays unevaluated there.
+- `limit(polylog(3, sin(x)/x - Rational(1, 2)), x, oo)` gave `polylog(3, nan)`. A limit
+  with `nan` in an argument of a function stays unevaluated now. This is in every version
+  before, and in SymPy.
+
+### Fixed
+
+- Limits of Bessel functions with a symbolic order have a value:
+  `limit(besseli(p, x)*exp(-x)*sqrt(x), x, oo)` raised `TypeError`.
+- These raised an error of the implementation, as in SymPy, and have a result now:
+  `evalf` of `exp_polar(I*p)` and of a finite sum with a symbol; `sin`, `cos`, and `tan`
+  of an `AccumBounds` with a symbol; the intersection of `Integers` or `Naturals` and an
+  interval with a symbolic end; `eigenvals` of a matrix with a long float; `charpoly` with
+  floats and `I`; `sqrt(-oo*Abs(x))`; `gammasimp` and `hyperexpand` with a float parameter;
+  `expand` of a power of `laguerre(1.0, 0)`; `logcombine(log(p)*zoo)`; `nfloat` of a
+  `Piecewise` with `And` or `Or`; and `solve` of a `Piecewise` that simplifies to one
+  expression.
+
 ## 0.1.7 (2027-01-01)
 
 ### Wrong answers corrected

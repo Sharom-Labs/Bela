@@ -177,6 +177,7 @@ def zeta_family():
         (0.25, 1 + 1j, 2.5),
     ]:
         emit("lerchphi", mpmath.lerchphi, [num(z), num(s), num(a)], precs=[53, 100])
+    # mpmath is right for a positive `a` only.
     for n, a in [
         (0, 1),
         (1, 1),
@@ -185,7 +186,6 @@ def zeta_family():
         (1, 1),
         (1, 0.5),
         (2, 2.5),
-        (0, 3 + 1j),
         (3, 1.5),
     ]:
         emit("stieltjes", mpmath.stieltjes, [num(n), num(a)], precs=[53, 100])

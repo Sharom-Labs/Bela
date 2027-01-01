@@ -152,8 +152,9 @@ pub(crate) trait SolvesetInvertContextInternal {
     /// `real_root(n, expo)`: the `Piecewise` of `real_root` with a given
     /// index, evaluated.
     fn real_root_body(&self, n: &Expr, expo: &Expr) -> Result<Expr>;
-    /// `integer_log(n, b)`: `(e, True)` with `n == b**e`, else `(e, False)`.
-    fn integer_log(&self, n: &Expr, b: &Expr) -> Result<(Expr, bool)>;
+    /// The integer `e` with `n == b**e`, and whether there is one. `None`
+    /// unless `b` or `1/b` is an integer and `n` is rational.
+    fn integer_log(&self, n: &Expr, b: &Expr) -> Result<Option<(Expr, bool)>>;
     /// `_invert_complex(f, g_ys, symbol)`.
     fn invert_complex_(&self, f: &Expr, g_ys: &Expr, symbol: &Expr) -> Result<(Expr, Expr)>;
     /// `_invert_abs(f, g_ys, symbol)`.
@@ -430,7 +431,10 @@ impl SolvesetInvertContextInternal for crate::Context {
                     let one = |y: &Expr| self.invert_real_(f, y, symbol);
                     return one_by_one(self, g_ys, &one).map(Some);
                 }
-                let (s, ok) = self.integer_log(&rhs, base)?;
+                // A power with a negative base is real at the integers alone.
+                let Some((s, ok)) = self.integer_log(&rhs, base)? else {
+                    return Ok(None);
+                };
                 if ok {
                     let fs = self.finite_set(vec![s], true)?;
                     return self.invert_real_(expo, &fs, symbol).map(Some);
@@ -499,17 +503,33 @@ impl SolvesetInvertContextInternal for crate::Context {
             .collect::<Result<Vec<_>>>()?;
         self.func(Func::Piecewise, &pairs)
     }
-    fn integer_log(&self, n: &Expr, b: &Expr) -> Result<(Expr, bool)> {
-        let (Some(Number::Integer(n)), Some(Number::Integer(b))) = (n.as_number(), b.as_number())
-        else {
-            return Err(Error::InvalidArgument(format!(
-                "{} is not an integer",
-                crate::display::to_str(n)
-            )));
+    fn integer_log(&self, n: &Expr, b: &Expr) -> Result<Option<(Expr, bool)>> {
+        // An integer as it is, and `1/k` as `k` with the exponent's sign.
+        let whole = |v: &Expr| {
+            let (numer, denom) = v.as_number()?.as_fraction()?;
+            if denom.is_one() {
+                Some(Some((numer.to_big(), 1)))
+            } else if numer.abs().is_one() {
+                Some(Some((numer.to_big() * denom.to_big(), -1)))
+            } else {
+                Some(None)
+            }
         };
-        let (n, b) = (n.to_big(), b.to_big());
+        let (Some(n), Some(Some((b, side)))) = (whole(n), whole(b)) else {
+            return Ok(None);
+        };
+        // No power of an integer is a fraction such as 2/3.
+        let Some((n, sign)) = n else {
+            return Ok(Some((self.zero(), false)));
+        };
+        if n.is_zero() {
+            return Ok(Some((self.zero(), false)));
+        }
         let (e, ok) = integer_log_big(&n, &b)?;
-        Ok((self.integer(Integer::from_big(e)), ok))
+        Ok(Some((
+            self.integer(Integer::from_big(e * (side * sign))),
+            ok,
+        )))
     }
     fn invert_complex_(&self, f: &Expr, g_ys: &Expr, symbol: &Expr) -> Result<(Expr, Expr)> {
         if f == symbol || set_kind(g_ys) == Some(Compound::EmptySet) {
