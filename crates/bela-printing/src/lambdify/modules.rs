@@ -48,7 +48,7 @@ pub const MODULES: &[Module] = &[
             ("FallingFactorial", "ff"),
             ("betainc_regularized", "betainc"),
         ],
-        &["from mpmath import *"],
+        &["from mpmath import *; from sympy_bela._numeric import mpmath_owens_t as owens_t"],
     ),
     (
         "numpy",
@@ -60,7 +60,9 @@ pub const MODULES: &[Module] = &[
         "scipy",
         true,
         &[("jn", "spherical_jn"), ("yn", "spherical_yn")],
-        &["import scipy; import numpy; from scipy.special import *"],
+        &[
+            "import scipy; import numpy; from scipy.special import *; from sympy_bela._numeric import owens_t",
+        ],
     ),
     ("cupy", true, &[], &["import cupy"]),
     ("jax", true, &[], &["import jax"]),
@@ -71,7 +73,7 @@ pub const MODULES: &[Module] = &[
         false,
         &[],
         &[
-            "from sympy_bela.sympy import *",
+            "from sympy_bela.sympy import *; from sympy_bela import owens_t",
             "from sympy_bela.sympy import pi, oo, nan, zoo, E, I",
         ],
     ),

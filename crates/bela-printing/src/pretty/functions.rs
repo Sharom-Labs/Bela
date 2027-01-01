@@ -277,6 +277,7 @@ impl PrettyPrinter<'_> {
                 let p = Pict::laid_atom(p.parens());
                 Pict::laid_atom(p.left1(n.as_str()))
             }
+            "owens_t" => self.named(e, "T"),
             "mathieuc" => self.named(e, "C"),
             "mathieus" => self.named(e, "S"),
             "mathieucprime" => self.named(e, "C'"),

@@ -25,8 +25,9 @@ const FADED: f64 = 1e-11;
 const REACH: f64 = 4.47;
 /// The finest step is `1/2**LEVELS`.
 const LEVELS: u32 = 6;
-/// How many values one check may ask `evalf` for.
-const EVALUATIONS: usize = 400;
+/// How many values one check may ask `evalf` for, for each of the two pieces of a
+/// range, or the four of the whole line.
+const EVALUATIONS: usize = 200;
 /// Largest value `evalf` may leave unevaluated at a point.
 const UNEVALUATED_NODES: usize = 64;
 /// The precision in bits past which a value is given up.
@@ -276,7 +277,7 @@ fn over_pieces(
             pieces.push((c.sub_(b, &step), half));
         }
     }
-    let mut left = EVALUATIONS;
+    let mut left = EVALUATIONS * pieces.len();
     for (at, slope) in pieces {
         let g = c.subs_(f, x, &at).ok()?;
         let mut values = Values {

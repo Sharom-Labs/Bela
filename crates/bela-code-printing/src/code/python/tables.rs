@@ -135,6 +135,7 @@ const SCIPY: &[(&str, &str)] = &[
     ("Ei", "expi"),
     ("erf", "erf"),
     ("erfc", "erfc"),
+    ("owens_t", "owens_t"),
     ("besselj", "jv"),
     ("bessely", "yv"),
     ("besseli", "iv"),

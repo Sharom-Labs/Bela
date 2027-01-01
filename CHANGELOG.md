@@ -4,7 +4,7 @@ What changed for users of bela, newest version first. Wrong answers come first
 in each version, with the versions that have them: check there whether a result
 that you already have is affected.
 
-## Unreleased
+## 0.1.9 (Unreleased)
 
 ### Wrong answers corrected
 
@@ -28,6 +28,19 @@ that you already have is affected.
   and `erf`, `erfc`, or `erfi` of `c*x + d`: `integrate(exp(x)*erf(x), x)` is
   `exp(x)*erf(x) - exp(1/4)*erf(x - 1/2)`. Where `a` or `c` may be zero, there is a case
   for it.
+- `owens_t(h, a)`, Owen's T function of the normal distribution, which SymPy doesn't have:
+  `from sympy_bela import owens_t`. It has exact values, both derivatives, numerical values
+  to any precision for real and complex arguments, and `rewrite(Integral)`. `lambdify` uses
+  `scipy.special.owens_t` for real numbers, and `sympify` and `parse_expr` read it.
+- `integrate` has closed forms with `owens_t` for two families that had none:
+  - `exp`, `sin`, `cos`, `sinh`, or `cosh` of a quadratic over a linear factor, such as
+    `exp(x**2)/(x + 1)`, `cosh(a + b*x + c*x**2)/x`, and `cos(x**2 + x)**2/x`, and
+    `f**(c/(a + b*x)**2)/x**2`.
+  - `exp` of a quadratic times `erf`, `erfc`, or `erfi` of a linear term, also times a
+    polynomial, such as `exp(-x**2)*erf(a + b*x)`.
+
+  Definite integrals of these without parameters have closed forms too. With `risch=True`
+  you still get the proof that there is no elementary antiderivative.
 
 ### Changed
 

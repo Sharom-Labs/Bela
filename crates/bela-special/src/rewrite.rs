@@ -545,6 +545,21 @@ impl RewriteContextInternal for crate::Context {
                     self.sub_(&self.sf1(F::Shi, &args[1]), &self.sf1(F::Chi, &args[1]))
                 }
             }
+            (F::OwensT, Target::Integral, _) => {
+                let a = sympy_args(e);
+                let square = |x: &Expr| self.a2(&one, &self.sqr(x));
+                let integral = self.integral_rw(
+                    &a,
+                    |t| {
+                        let exponent = self.m2(&self.sqr(&a[0]), &square(t));
+                        let exponent = self.div_(&exponent, &self.int(-2));
+                        self.div_(&self.exp1(&exponent), &square(t))
+                    },
+                    self.zero(),
+                    a[1].clone(),
+                )?;
+                self.div_(&integral, &self.m2(&self.int(2), &self.pi_()))
+            }
             (F::Expint, Target::Integral, _) => {
                 let a = sympy_args(e);
                 let (n, x) = (a[0].clone(), a[1].clone());

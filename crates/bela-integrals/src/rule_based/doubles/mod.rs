@@ -54,7 +54,7 @@ fn known(f: Func) -> bool {
     use Func::*;
     matches!(
         f,
-        Hyper | Appellf1 | EllipticK | EllipticF | EllipticE | EllipticPi | Polylog
+        Hyper | Appellf1 | EllipticK | EllipticF | EllipticE | EllipticPi | Polylog | OwensT
     )
 }
 
@@ -102,7 +102,11 @@ pub(super) fn value(e: &Expr, values: &[(Expr, Expr)]) -> Option<Value> {
         }
     };
     let near = args.iter().map(|a| argument(a, values));
-    let near: Vec<Value> = near.collect::<Option<_>>()?;
+    let mut near: Vec<Value> = near.collect::<Option<_>>()?;
+    if *f == Func::OwensT && turned(&args[1], values) == Some(true) {
+        // On a cut, or between the two: not on a side of it by rounding.
+        near[1].z.re = 0.0;
+    }
     let mut zs: Vec<Complex64> = near.iter().map(|v| v.z).collect();
     let mut found = at(&zs)?;
     // The errors of the arguments, as far as they reach the value.
@@ -275,6 +279,7 @@ pub(super) fn exists(e: &Expr, values: &[(Expr, Expr)]) -> bool {
         }
         (Func::EllipticK | Func::EllipticE, &[m]) => away(m, one),
         (Func::Polylog, &[_, z]) => away(z, one),
+        (Func::OwensT, &[_, a]) => away(a * a, -one),
         (Func::EllipticPi, &[n, m]) => away(n, one) && away(m, one),
         (Func::EllipticF | Func::EllipticE | Func::EllipticPi, &[.., phi, m]) => {
             let square = phi.sin() * phi.sin();
@@ -307,6 +312,7 @@ pub(super) fn on_a_cut(e: &Expr, values: &[(Expr, Expr)]) -> bool {
     match (f, &args[..]) {
         (Func::Hyper, &[z]) | (Func::Polylog, &[_, z]) => negative(one - z),
         (Func::Appellf1, &[.., x, y]) => negative(one - x) || negative(one - y),
+        (Func::OwensT, &[_, a]) => negative(one + a * a),
         (Func::EllipticK | Func::EllipticE, &[m]) => negative(one - m),
         (Func::EllipticPi, &[n, m]) => negative(one - n) || negative(one - m),
         (Func::EllipticF | Func::EllipticE | Func::EllipticPi, &[.., phi, m]) => {
@@ -317,6 +323,30 @@ pub(super) fn on_a_cut(e: &Expr, values: &[(Expr, Expr)]) -> bool {
         }
         _ => true,
     }
+}
+
+/// Owen's T function by its multiprecision evaluation.
+fn owens_t(h: Complex64, a: Complex64) -> Option<Value> {
+    use bela_mp::mpf::{Mpf, Rnd, from_float, to_float};
+    use bela_mp::special::Num;
+    let exact = |x: f64| from_float(x, 53, Rnd::Nearest);
+    let number = |z: Complex64| {
+        if z.im == 0.0 {
+            Num::R(exact(z.re))
+        } else {
+            Num::C((exact(z.re), exact(z.im)))
+        }
+    };
+    let double = |x: &Mpf| to_float(x, Rnd::Nearest);
+    let z = match bela_mp::special::owens_t_quickly(&number(h), &number(a), 53).ok()? {
+        Num::R(x) => double(&x).into(),
+        Num::C((re, im)) => Complex64::new(double(&re), double(&im)),
+    };
+    // It is 0 for a = 0 only, and else too small for a double.
+    (z.is_finite() && z != Complex64::from(0.0)).then(|| Value {
+        z,
+        error: 2.0 * f64::EPSILON * z.norm(),
+    })
 }
 
 /// The functions other than `hyper`.
@@ -333,6 +363,7 @@ fn by_quadrature(f: Func, args: &[Complex64]) -> Option<Value> {
         (Func::EllipticPi, &[n, m]) => elliptic::third(n, half_turn, m),
         (Func::EllipticPi, &[n, phi, m]) => elliptic::third(n, phi, m),
         (Func::Polylog, &[s, z]) => polylog::value(s, z),
+        (Func::OwensT, &[h, a]) => owens_t(h, a),
         _ => None,
     }
 }

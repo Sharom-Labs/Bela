@@ -279,6 +279,11 @@ impl Table<'_> {
             (Func::Polylog, [s, w]) if only(1) => {
                 self.by_exponent(c.sub_(w, &one), &c.sub_(s, &one));
             }
+            // That of `atan(a)`.
+            (Func::OwensT, [_, a]) => {
+                self.logarithm(c.add2_(&one, &c.pow_(a, &c.int(2))));
+                self.complete &= is_real(a);
+            }
             // Exponential integrals.
             (Func::Ei | Func::Ci | Func::Chi, [w]) => self.logarithm(w.clone()),
             (Func::Expint, [n, w]) if only(1) => self.by_exponent(w.clone(), &c.sub_(n, &one)),

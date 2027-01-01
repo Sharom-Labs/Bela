@@ -104,6 +104,7 @@ pub(crate) fn fact(c: &Context, func: Func, args: &[Expr], f: Fact) -> Option<Op
         (F::Erfi | F::Fresnels | F::Fresnelc, ExtendedReal) => is(z, ExtendedReal),
         (F::Fresnels | F::Fresnelc, Finite) => is(z, ExtendedReal),
         (F::Erfi | F::Erfinv | F::Fresnels | F::Fresnelc, Zero) => is(z, Zero),
+        (F::OwensT, _) => return crate::owens_t::fact(z, &args[1], f),
         // erf2
         (F::Erf2, ExtendedReal) => py_and(is(z, ExtendedReal), || is(&args[1], ExtendedReal)),
         (F::Erf2, Zero) => c.is_eq(z, &args[1]),

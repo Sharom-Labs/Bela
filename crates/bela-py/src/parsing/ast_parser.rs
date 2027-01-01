@@ -124,9 +124,10 @@ fn _ast_parse_expr<'py>(s: &Obj<'py>, local_dict: &Obj<'py>) -> PyResult<Obj<'py
     let py = s.py();
     let builtins = PyModule::import(py, "builtins")?;
     let global_dict = PyDict::new(py);
-    builtins
-        .getattr("exec")?
-        .call1(("from sympy_bela.sympy import *", &global_dict))?;
+    builtins.getattr("exec")?.call1((
+        "from sympy_bela.sympy import *; from sympy_bela import owens_t",
+        &global_dict,
+    ))?;
     let ast = PyModule::import(py, "ast")?;
     let kw = PyDict::new(py);
     kw.set_item("mode", "eval")?;

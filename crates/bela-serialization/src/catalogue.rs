@@ -265,7 +265,7 @@ mod tests {
 
     #[test]
     fn every_row_has_its_own_class() {
-        assert_eq!(CLASSES.len(), 259);
+        assert_eq!(CLASSES.len(), 260);
         assert_eq!(BY_HEAD.len(), CLASSES.len());
         assert_eq!(BY_NAME.len(), CLASSES.len());
     }

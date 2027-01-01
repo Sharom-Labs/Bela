@@ -174,6 +174,33 @@ type(result.subs(a, 0))                     # Integral: no claim for a special v
 - Whatever changes the integral loses the claim, except for a new name of a symbol.
   SymPy keeps it for any substitution, also where it is false then.
 
+`owens_t(h, a)` is Owen's T function,
+`Integral(exp(-h**2*(1 + t**2)/2)/(1 + t**2), (t, 0, a))/(2*pi)`, with the name and the
+arguments of `scipy.special.owens_t`. It is a wedge of the two-dimensional normal
+distribution: for `h >= 0` and `a > 0` the probability that `x > h` and `0 < y < a*x`.
+`integrate` uses it for `exp`, `sin`, `cos`, `sinh`, and `cosh` of a quadratic over a linear
+factor, and for `exp` of a quadratic times `erf`, `erfc`, or `erfi` of a linear term. Except
+in special cases, these have no elementary antiderivative.
+
+```python
+from sympy import erf, exp, integrate, symbols
+from sympy_bela import owens_t
+
+a, x = symbols("a x")
+owens_t(1, 2).evalf()               # 0.0784681869930841
+owens_t(x, a).diff(a)               # exp(-x**2*(a**2 + 1)/2)/(2*pi*(a**2 + 1))
+integrate(exp(x**2)/(x + 1), x)     # has Ei and owens_t
+```
+
+SymPy has no such function, so `from sympy import *` doesn't bring it. `sympify` and
+`parse_expr` do know the name, and read a printed answer back. For a complex `a`, the
+function has the branch cuts of `atan(a)`, and the same side on them.
+
+On these cuts, an antiderivative with `owens_t` can jump by a constant, as one with `log` or
+`atan` can: that of `exp(x**2)/(x + 1)` has another imaginary part for `x > 1` than for
+`x < 1`. So don't subtract its values at two points, but ask for the definite integral:
+`integrate(exp(x**2)/(x + 1), (x, 0, 2))` counts the jumps, and is checked numerically.
+
 `F.jacobian(X, bela={"minimize": "operations"})` and
 `hessian(f, X, bela={"minimize": "operations"})` are for matrices that you are
 going to evaluate. They build the matrix in two ways and return the one that

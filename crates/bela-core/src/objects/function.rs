@@ -552,6 +552,7 @@ impl crate::Func {
             | F::Laguerre
             | F::Erf2
             | F::Erf2inv
+            | F::OwensT
             | F::Expint
             | F::Lowergamma
             | F::Uppergamma

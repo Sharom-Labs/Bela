@@ -8,6 +8,7 @@ import json
 import re
 from pathlib import Path
 
+import sympy_bela
 import sympy_bela.sympy as s
 from sympy_bela.sympy import FiniteSet, Function, Integer, Interval, Lambda, S, Symbol, Tuple
 from sympy_bela.sympy.core.symbol import Str
@@ -44,7 +45,9 @@ BIG = s.Integer(2) ** 10800
 def functions():
     """Each function of symbols, held, with each number of arguments."""
     for name, shapes in ROWS.items():
-        cls = {"marcumq": marcumq, "udivisor_sigma": udivisor_sigma}.get(name) or getattr(s, name, None)
+        cls = {
+            "marcumq": marcumq, "udivisor_sigma": udivisor_sigma, "owens_t": sympy_bela.owens_t,
+        }.get(name) or getattr(s, name, None)  # fmt: skip
         if not isinstance(cls, type) or not issubclass(cls, (Function, s.Max, s.Min)):
             continue
         for shape in shapes:

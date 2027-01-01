@@ -5,7 +5,7 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 use num_complex::Complex64;
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 
 use crate::assume::facts;
 use crate::expr::{Context, Expr, Node};
@@ -89,6 +89,8 @@ const REAL: [Point; 7] = [
     (9, 0, 10),
     (-51, 0, 7),
 ];
+/// Further ones for a variable that is never positive.
+const NEGATIVE: [Point; 4] = [(-3, 0, 11), (-17, 0, 11), (-41, 0, 7), (-9, 0, 10)];
 const COMPLEX: [Point; 4] = [(5, 4, 13), (-7, 9, 11), (12, -7, 9), (-4, -3, 17)];
 /// Near the imaginary axis, where `x**4` has gone around zero, and with an
 /// imaginary part of `exp(x)` below `-pi`. Values are large there, or have none:
@@ -160,6 +162,24 @@ thread_local! {
     /// The variable of the definite integral for which an antiderivative is
     /// looked for, and its limits.
     static RANGE: RefCell<Option<[Expr; 3]>> = const { RefCell::new(None) };
+}
+
+thread_local! {
+    static MORE_NEGATIVE: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Run `f` with [`NEGATIVE`] among the points for a variable that is never
+/// positive. Without them, too few points are left to confirm an answer, which
+/// suits the rules that the other methods have shorter answers than.
+pub(super) fn with_negative_points<T>(f: impl FnOnce() -> T) -> T {
+    struct Restore(bool);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            MORE_NEGATIVE.set(self.0);
+        }
+    }
+    let _restore = Restore(MORE_NEGATIVE.replace(true));
+    f()
 }
 
 /// The range that [`within_range`] has set, for another thread.
@@ -625,6 +645,9 @@ fn outcome(
     // and complex points in turn, so that the first few are a fair sample.
     let points = REAL.iter().chain(&COMPLEX).enumerate();
     let mut points: Vec<(usize, &Point)> = points.filter(|(_, p)| allowed(x, p)).collect();
+    if MORE_NEGATIVE.get() && facts(x).nonpositive() == Some(true) {
+        points.extend(NEGATIVE.iter().enumerate());
+    }
     points.sort_by_key(|(i, _)| match i.checked_sub(REAL.len()) {
         Some(complex) => 2 * complex + 1,
         None => 2 * i,

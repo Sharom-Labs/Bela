@@ -11,7 +11,7 @@ accepts that only for an answer that
 
 import cmath
 
-from sympy_bela import sympy
+from sympy_bela import owens_t, sympy
 
 REAL = ["3/11", "17/11", "41/7", "-5/13", "-19/11", "-51/7"]
 COMPLEX = [("5/13", "4/13"), ("-7/11", "9/11"), ("4/3", "-7/9")]
@@ -140,7 +140,7 @@ def _expression(outcome):
             return None
         outcome = sympy.sympify(
             without_claims(outcome).replace("dummy_index=N", "dummy_index=1"),
-            locals={"TupleArg": sympy.Tuple},
+            locals={"TupleArg": sympy.Tuple, "owens_t": owens_t},
         )
     return None if isinstance(outcome, sympy.Integral) else outcome
 

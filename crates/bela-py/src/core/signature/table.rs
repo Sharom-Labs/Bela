@@ -295,6 +295,7 @@ const SIGNATURES: &[(&str, &[&str])] = &[
         &["functions.combinatorial._number_theory.legendre_symbol"],
     ),
     ("(a, x)", &["functions.special.gamma_functions.lowergamma"]),
+    ("(h, a)", &["functions.special.error_functions.owens_t"]),
     ("(a, z)", &["functions.special.gamma_functions.uppergamma"]),
     ("(ap, bq, z)", &["functions.special.hyper.hyper"]),
     (

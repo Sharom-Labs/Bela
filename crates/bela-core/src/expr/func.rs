@@ -208,10 +208,11 @@ pub enum Func {
     JacobiDn,
     JacobiAmplitude,
     TruncatedFrac,
+    OwensT,
 }
 
 impl Func {
-    pub const ALL: [Func; 202] = [
+    pub const ALL: [Func; 203] = [
         Func::Sin,
         Func::Cos,
         Func::Tan,
@@ -414,6 +415,7 @@ impl Func {
         Func::JacobiDn,
         Func::JacobiAmplitude,
         Func::TruncatedFrac,
+        Func::OwensT,
     ];
 
     /// The SymPy name of the function.
@@ -621,6 +623,7 @@ impl Func {
             Func::JacobiDn => "jacobi_dn",
             Func::JacobiAmplitude => "jacobi_amplitude",
             Func::TruncatedFrac => "TruncatedFrac",
+            Func::OwensT => "owens_t",
         }
     }
 
@@ -653,6 +656,7 @@ impl Func {
             | Func::KroneckerDelta
             | Func::Erf2
             | Func::Erf2inv
+            | Func::OwensT
             | Func::Expint
             | Func::Lowergamma
             | Func::Uppergamma
@@ -788,7 +792,7 @@ impl Func {
             )
     }
 
-    /// Heads introduced by the native special-function API, with no SymPy class.
+    /// Functions of Bela that SymPy doesn't have.
     pub fn is_native_special(self) -> bool {
         matches!(
             self,
@@ -797,6 +801,7 @@ impl Func {
                 | Func::JacobiDn
                 | Func::JacobiAmplitude
                 | Func::TruncatedFrac
+                | Func::OwensT
         )
     }
 

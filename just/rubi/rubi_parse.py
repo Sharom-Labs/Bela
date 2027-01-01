@@ -724,6 +724,7 @@ BUILTINS: dict[str, str | None] = {
     "Hypergeometric1F1": "Func::Hyper",
     "HypergeometricU": None,
     "AppellF1": "Func::Appellf1",
+    "OwenT": "Func::OwensT",
     "EllipticE": "Func::EllipticE",
     "EllipticF": "Func::EllipticF",
     "EllipticPi": "Func::EllipticPi",

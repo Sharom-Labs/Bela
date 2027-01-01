@@ -1529,3 +1529,99 @@ Int[(d_.*Cos[e_.+f_.*x_])^m_*(a_.*Cos[e_.+f_.*x_]+b_.*Sin[e_.+f_.*x_])^n_,x_Symb
       AppellF1[m+1,(m+n)/2+1,-n,m+2,2*s*u,(b-I*a)*s*u/b]] /;
   FreeQ[{a,b,d,e,f,m},x] && NeQ[Simplify[b],0] && NeQ[Simplify[a^2+b^2],0] && ILtQ[n,-1] && Not[IntegerQ[Simplify[m]]]
 '''
+
+# Integrals of the normal distribution, with Owen's T function.
+
+[[extension]]
+rule = "06_07NormalizeLinearCosh"
+reason = """
+Rubi leaves exp(v)/w and exp(v)*erf(w) open for a quadratic v and a linear w. Both
+are integrals of the normal distribution over a wedge, which Owen's T function gives:
+with u = x + b/(2*c) the quadratic is c*u**2 and a constant, and w is u - s, so
+  exp(c*u**2)/(u - s) = (u + s)*exp(c*u**2)/(u**2 - s**2),
+of which the part with u gives Ei, and the part with s is the derivative of
+2*pi*I*exp(c*s**2)*T(s*sqrt(2*c), I*u/s). For erf it is an integration over a
+half plane that doesn't contain the origin. There the sum of the two arctangents
+is constant, except that it jumps where T does, at x = 0. Where b**2 = d, the first
+argument of T is infinite, and the limit of T is an exponential integral. Through the
+origin, erf(b*x) needs one T only, the derivative by its first argument. The others
+lead to these two: sin, cos, sinh, and cosh by exponentials, a polynomial or a linear
+term by a shift of x, and a quadratic in 1/w by w -> 1/w."""
+added = '''
+Int[F_^(a_.+b_.*x_+c_.*x_^2)/(d_.+e_.*x_),x_Symbol] :=
+  With[{q=b*e-2*c*d,l=Log[F]},
+    F^(a-b*d/e+c*d^2/e^2)/e*(ExpIntegralEi[l*(d+e*x)*(b*e-c*d+c*e*x)/e^2]/2+
+      2*Pi*I*OwenT[q*Sqrt[l/(2*c)]/e,I*e*(b+2*c*x)/q])] /;
+  FreeQ[{F,a,b,c,d,e},x] && NeQ[Simplify[b*e-2*c*d],0]
+
+Int[F_^(a_.+c_.*x_^2)/(d_+e_.*x_),x_Symbol] :=
+  With[{l=Log[F]},
+    F^(a+c*d^2/e^2)/e*(ExpIntegralEi[l*c*(x^2-d^2/e^2)]/2-2*Pi*I*OwenT[d*Sqrt[2*c*l]/e,I*e*x/d])] /;
+  FreeQ[{F,a,c,d,e},x] && NeQ[Simplify[d],0]
+
+Int[Sin[v_]/(d_.+e_.*x_),x_Symbol] :=
+  I/2 \[Star] Int[E^ExpandToSum[-I*v,x]/(d+e*x),x] - I/2 \[Star] Int[E^ExpandToSum[I*v,x]/(d+e*x),x] /;
+  FreeQ[{d,e},x] && PolyQ[v,x,2]
+
+Int[Cos[v_]/(d_.+e_.*x_),x_Symbol] :=
+  1/2 \[Star] Int[E^ExpandToSum[-I*v,x]/(d+e*x),x] + 1/2 \[Star] Int[E^ExpandToSum[I*v,x]/(d+e*x),x] /;
+  FreeQ[{d,e},x] && PolyQ[v,x,2]
+
+Int[Sinh[v_]/(d_.+e_.*x_),x_Symbol] :=
+  1/2 \[Star] Int[E^ExpandToSum[v,x]/(d+e*x),x] - 1/2 \[Star] Int[E^ExpandToSum[-v,x]/(d+e*x),x] /;
+  FreeQ[{d,e},x] && PolyQ[v,x,2]
+
+Int[Cosh[v_]/(d_.+e_.*x_),x_Symbol] :=
+  1/2 \[Star] Int[E^ExpandToSum[v,x]/(d+e*x),x] + 1/2 \[Star] Int[E^ExpandToSum[-v,x]/(d+e*x),x] /;
+  FreeQ[{d,e},x] && PolyQ[v,x,2]
+
+Int[F_^(a_.+b_.*(c_.+d_.*x_)^n_)*(e_.+f_.*x_)^m_.,x_Symbol] :=
+  With[{g=d*e-c*f},
+    -1/d^(m+1) \[Star] Subst[Int[ExpandIntegrand[F^(a+b*x^2),x^(-m-2)*(f+g*x)^m,x],x],x,1/(c+d*x)]] /;
+  FreeQ[{F,a,b,c,d,e,f},x] && EqQ[n,-2] && ILtQ[m,0] && NeQ[Simplify[d*e-c*f],0]
+
+Int[E^(c_.+d_.*x_^2)*Erf[a_+b_.*x_],x_Symbol] :=
+  With[{r=Sqrt[-d]},
+    2*Sqrt[Pi]*E^c/r*(OwenT[a*Sqrt[2*d/(d-b^2)],((d-b^2)*x-a*b)/(a*r)]-OwenT[Sqrt[2]*r*x,(a+b*x)/(r*x)]+
+      (ArcTan[a/(r*x)]+ArcTan[r*x/a])/(2*Pi))] /;
+  FreeQ[{a,b,c,d},x] && NeQ[Simplify[a],0] && NeQ[Simplify[d-b^2],0]
+
+Int[E^(c_.+d_.*x_^2)*Erf[a_+b_.*x_],x_Symbol] :=
+  2*Sqrt[Pi]*E^c*I/b*(I*ExpIntegralEi[-a*(a+2*b*x)]/(4*Pi)-OwenT[I*Sqrt[2]*b*x,I*(a+b*x)/(b*x)]+
+    (ArcTan[I*a/(b*x)]-ArcTan[I*b*x/a])/(2*Pi)) /;
+  FreeQ[{a,b,c,d},x] && NeQ[Simplify[a],0] && EqQ[d-b^2,0]
+
+Int[E^(c_.+d_.*x_^2)*Erfi[a_+b_.*x_],x_Symbol] :=
+  With[{r=Sqrt[d]},
+    2*Sqrt[Pi]*E^c/r*(OwenT[I*a*Sqrt[2*d/(d+b^2)],((d+b^2)*x+a*b)/(a*r)]+OwenT[I*Sqrt[2]*r*x,(a+b*x)/(r*x)]-
+      (ArcTan[a/(r*x)]+ArcTan[r*x/a])/(2*Pi))] /;
+  FreeQ[{a,b,c,d},x] && NeQ[Simplify[a],0] && NeQ[Simplify[d+b^2],0]
+
+Int[E^(c_.+d_.*x_^2)*Erfi[a_+b_.*x_],x_Symbol] :=
+  2*Sqrt[Pi]*E^c/b*(ExpIntegralEi[a*(a+2*b*x)]/(4*Pi)+I*OwenT[Sqrt[2]*b*x,I*(a+b*x)/(b*x)]-
+    I*(ArcTan[I*a/(b*x)]-ArcTan[I*b*x/a])/(2*Pi)) /;
+  FreeQ[{a,b,c,d},x] && NeQ[Simplify[a],0] && EqQ[d+b^2,0]
+
+Int[E^(c_.+d_.*x_^2)*Erf[b_.*x_],x_Symbol] :=
+  With[{r=Sqrt[-d]},-2*Sqrt[Pi]*E^c/r*OwenT[Sqrt[2]*r*x,b/r]] /;
+  FreeQ[{b,c,d},x] && NeQ[Simplify[d-b^2],0]
+
+Int[E^(c_.+d_.*x_^2)*Erfi[b_.*x_],x_Symbol] :=
+  With[{r=Sqrt[d]},2*Sqrt[Pi]*E^c/r*OwenT[I*Sqrt[2]*r*x,b/r]] /;
+  FreeQ[{b,c,d},x] && NeQ[Simplify[d+b^2],0]
+
+Int[E^(c_.+d_.*x_^2)*Erfc[a_.+b_.*x_],x_Symbol] :=
+  Int[E^(c+d*x^2),x] - Int[E^(c+d*x^2)*Erf[a+b*x],x] /;
+  FreeQ[{a,b,c,d},x]
+
+Int[u_.*F_^v_*f_[w_],x_Symbol] :=
+  Int[u*F^v*f[ExpandToSum[w,x]],x] /;
+  FreeQ[F,x] && MemberQ[{Erf,Erfc,Erfi},f] && PolynomialQ[u,x] && PolyQ[v,x,2] &&
+    LinearQ[w,x] && Not[LinearMatchQ[w,x]]
+
+Int[u_.*F_^v_*f_[a_.+b_.*x_],x_Symbol] :=
+  With[{l=Log[F]},With[{c=Coeff[v,x,0]*l,d=Coeff[v,x,1]*l,e=Coeff[v,x,2]*l},With[{s=d/(2*e)},
+    Subst[Int[ExpandIntegrand[E^(c-d*s/2+e*x^2)*f[a-b*s+b*x],(u/.x->x-s),x],x],x,x+s]]]] /;
+  FreeQ[{F,a,b},x] && MemberQ[{Erf,Erfc,Erfi},f] && PolynomialQ[u,x] && QuadraticQ[v,x] &&
+    (NeQ[Coeff[v,x,1],0] || NeQ[F,E] || SumQ[Expand[u]])
+'''

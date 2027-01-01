@@ -46,6 +46,7 @@ from sympy_bela.assumptions.ask import AssumptionKeys
 from sympy_bela.core import Basic, Function, Symbol
 from sympy_bela.core.function import _func_name
 from sympy_bela.functions.elementary.miscellaneous import Max, Min
+from sympy_bela.functions.special.error_functions import owens_t
 
 __all__ = [
     "T",
@@ -728,8 +729,8 @@ _default_globals: DICT | None = None
 
 def _global_namespace() -> DICT:
     """A fresh copy of the default ``global_dict``: the names of
-    ``from sympy import *``, the builtin functions, and ``max``/``min`` as
-    ``Max``/``Min``."""
+    ``from sympy import *``, ``owens_t``, the builtin functions, and
+    ``max``/``min`` as ``Max``/``Min``."""
     global _default_globals
     if _default_globals is None:
         g: DICT = {}
@@ -737,6 +738,8 @@ def _global_namespace() -> DICT:
         for name, obj in vars(builtins).items():
             if isinstance(obj, types.BuiltinFunctionType):
                 g[name] = obj
+        # Printed answers have it, and SymPy has no such name.
+        g["owens_t"] = owens_t
         g["max"] = Max
         g["min"] = Min
         g.setdefault("Lambda", _no_lambda)
@@ -754,8 +757,8 @@ def parse_expr(
     """Parse the string ``s`` into an expression, as SymPy's ``parse_expr``.
 
     ``local_dict`` and ``global_dict`` are the namespaces the code runs in
-    (by default, everything ``from sympy_bela.sympy import *`` gives). The
-    ``transformations`` rewrite the tokens first; ``"all"`` is ``T[:]``
+    (by default, everything ``from sympy_bela.sympy import *`` gives, and
+    ``owens_t``). The ``transformations`` rewrite the tokens first; ``"all"`` is ``T[:]``
     and ``"implicit"`` is ``T[:6]``. With ``evaluate=False`` the operators
     build unevaluated ``Add``, ``Mul``, ``Pow`` and relationals.
     """

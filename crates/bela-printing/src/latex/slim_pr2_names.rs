@@ -269,6 +269,7 @@ pub const LATEX: &[&str] = &[
     "mobius",
     "mpq",
     "mpz",
+    "owens_t",
     "polar_lift",
     "polylog",
     "primenu",

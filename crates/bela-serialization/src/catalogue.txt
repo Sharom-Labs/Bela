@@ -187,6 +187,7 @@ LeviCivita 1 0.1.4 : indices*
 hyper 1 0.1.4 standard : ap:TupleArg bq:TupleArg x
 meijerg 1 0.1.4 standard : as:Parameters bs:Parameters x
 appellf1 1 0.1.4 : a b1 b2 c x y
+owens_t 1 0.1.9 : h a
 
 # Constants
 Pi 1 0.1.4 :

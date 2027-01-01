@@ -1024,10 +1024,12 @@ impl IntervalContextInternal for crate::Context {
                 }
                 _ => {}
             }
-            // `atan(u)` and `acot(u)` are infinite at `u = +-I`, which
-            // `sqrt(x)` reaches for a negative `x`.
-            if matches!(n.node(), Node::Func(Func::Atan | Func::Acot, _))
-                && crate::assume::facts(&self.xreplace1(u, x, &real)).extended_real() != Some(true)
+            // `atan(u)`, `acot(u)`, and `owens_t(h, u)` are infinite at
+            // `u = +-I`, which `sqrt(x)` reaches for a negative `x`.
+            if matches!(
+                n.node(),
+                Node::Func(Func::Atan | Func::Acot | Func::OwensT, _)
+            ) && crate::assume::facts(&self.xreplace1(u, x, &real)).extended_real() != Some(true)
             {
                 let square = self.expand_(&self.mul_(vec![u.clone(), u.clone()]));
                 zeros.push(self.add2_(&square, &one));

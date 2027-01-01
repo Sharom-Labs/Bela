@@ -125,6 +125,7 @@ pub(super) fn function(h: &str) -> Option<Func> {
         "PolyGamma" => Func::Polygamma,
         "ProductLog" => Func::LambertW,
         "Erfi" => Func::Erfi,
+        "OwenT" => Func::OwensT,
         "ExpIntegralEi" => Func::Ei,
         "LogIntegral" => Func::LogIntegral,
         "BesselJ" => Func::Besselj,
