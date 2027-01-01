@@ -97,6 +97,4 @@ def test_lower_incomplete_gamma_pole_cancels_in_product(endpoint):
     assert value.getO() == s.O(x**2, x)
     polynomial = value.removeO().expand()
     assert polynomial.subs(x, 0) == 1
-    assert (
-        polynomial.coeff(x) + s.EulerGamma - s.Ei(-endpoint)
-    ).simplify() == 0
+    assert (polynomial.coeff(x) + s.EulerGamma - s.Ei(-endpoint)).simplify() == 0

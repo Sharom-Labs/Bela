@@ -15,11 +15,15 @@ def test_nonfinite_ground_coefficients_cannot_produce_finite_linear_solutions(
     value = eval(coefficient, public(sympy_bela))
     with pytest.raises(TypeError):
         if api == "matrix":
-            sympy_bela.solve_linear_system(sympy_bela.Matrix([[value, 1, 0], [1, -1, 1]]), x, y)
+            sympy_bela.solve_linear_system(
+                sympy_bela.Matrix([[value, 1, 0], [1, -1, 1]]), x, y
+            )
         else:
             sympy_bela.solve([value * x + y, x - y - 1], [x, y])
     assert sympy_bela.Integer(2).is_finite is True
-    assert sympy_bela.solve_linear_system(sympy_bela.Matrix([[2, 1, 0], [1, -1, 1]]), x, y) == {
+    assert sympy_bela.solve_linear_system(
+        sympy_bela.Matrix([[2, 1, 0], [1, -1, 1]]), x, y
+    ) == {
         x: sympy_bela.Rational(1, 3),
         y: -sympy_bela.Rational(2, 3),
     }
