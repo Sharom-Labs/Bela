@@ -94,7 +94,6 @@ SAME_AS_SYMPY = [
     "hermite_prob(n, oo)",
     "atan2(y, oo)",
     "elliptic_pi(1, z, m)",
-    "elliptic_pi(n, z, 0)",
 ]
 
 
@@ -165,6 +164,15 @@ def test_gegenbauer_at_minus_one_keeps_the_unknown_degree(k, expected):
     n = sr.Symbol("n", integer=True, nonnegative=True)
     # The generating function at x=3 is 1 - 6*t + t**2.
     assert sr.gegenbauer(n, -1, 3).subs(n, k) == expected
+
+
+def test_elliptic_pi_zero_parameter_can_specialize_beyond_first_half_period():
+    n, z = sr.symbols("n z")
+    value = sr.elliptic_pi(n, z, 0).subs({n: sr.S.Half, z: sr.Rational(5, 2)})
+    with mpmath.workdps(40):
+        # Integrate the defining kernel directly, not the branch-local formula.
+        expected = mpmath.quad(lambda t: 1 / (1 - mpmath.sin(t)**2 / 2), [0, 2.5])
+        assert abs(mpmath.mpf(str(value.evalf(30))) - expected) < mpmath.mpf("1e-28")
 
 
 @settings(max_examples=20, deadline=None)

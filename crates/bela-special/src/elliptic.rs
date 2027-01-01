@@ -25,7 +25,7 @@ pub trait EllipticContextInternal {
     /// A real number `z` with `|z| > pi/2`, where `atan(c*tan(z))/c`
     /// misses the `2*k*elliptic_pi(n, 0)` that the integral gains per
     /// half turn (`tan` is periodic, the integral is not).
-    fn beyond_principal_strip(&self, z: &Expr) -> bool;
+    fn in_principal_real_interval(&self, z: &Expr) -> bool;
     fn ell_k(&self, m: &Expr) -> Expr;
     fn ell_e1(&self, m: &Expr) -> Expr;
     fn ell_e2(&self, z: &Expr, m: &Expr) -> Expr;
@@ -68,21 +68,16 @@ pub trait EllipticContextInternal {
 }
 
 impl EllipticContextInternal for crate::Context {
-    fn beyond_principal_strip(&self, z: &Expr) -> bool {
-        if !crate::build::is_comparable(z) {
+    fn in_principal_real_interval(&self, z: &Expr) -> bool {
+        if !t(z, Fact::Real) {
             return false;
         }
         let half_pi = self.div_(&self.pi_(), &self.int(2));
-        let outside = |k, lhs: &Expr, rhs: &Expr| {
-            self.relational(k, lhs, rhs)
-                .is_ok_and(|t| t == self.boolean(true))
+        let below = |lhs: &Expr, rhs: &Expr| {
+            self.relational(crate::expr::Compound::StrictLessThan, lhs, rhs)
+                .is_ok_and(|r| r == self.boolean(true))
         };
-        outside(crate::expr::Compound::StrictGreaterThan, z, &half_pi)
-            || outside(
-                crate::expr::Compound::StrictLessThan,
-                z,
-                &self.neg_(&half_pi),
-            )
+        below(&self.neg_(&half_pi), z) && below(z, &half_pi)
     }
     fn ell_k(&self, m: &Expr) -> Expr {
         self.sf1(Func::EllipticK, m)
@@ -207,14 +202,16 @@ impl EllipticContextInternal for crate::Context {
             if (n.is_one() || n == m) && (m.as_number().is_none() || m.is_one()) {
                 return None;
             }
-            // The m=0 formula uses tan(z) and would lose periods on
-            // substitution, or have a zero denominator at n=1.
-            if m.is_zero() && (z.as_number().is_none() || n.as_number().is_none()) {
-                return None;
-            }
         }
         if t(n, Fact::Zero) {
             return Some(self.ell_f(z, m));
+        }
+        if t(m, Fact::Zero) && is_int_one(n) {
+            // The integrand is sec(z)**2 here; tan is valid before the
+            // first pole but cannot be continued as a definite real integral.
+            return self
+                .in_principal_real_interval(z)
+                .then(|| self.sf1(Func::Tan, z));
         }
         if is_int_one(n) {
             // elliptic_f(z, m) + (sqrt(1 - m*sin(z)**2)*tan(z) - elliptic_e(z, m))/(1 - m)
@@ -228,7 +225,10 @@ impl EllipticContextInternal for crate::Context {
         if t(&k, Fact::Integer) {
             return Some(self.m2(&k, &self.sf2(Func::EllipticPi, n, m)));
         }
-        if t(m, Fact::Zero) && !self.beyond_principal_strip(z) {
+        if t(m, Fact::Zero)
+            && t(&self.sub_(n, &one), Fact::Negative)
+            && self.in_principal_real_interval(z)
+        {
             // atanh(sqrt(n - 1)*tan(z))/sqrt(n - 1)
             let s = self.sqrt1(&self.sub_(n, &one));
             let a = self.sf1(Func::Atanh, &self.m2(&s, &self.sf1(Func::Tan, z)));

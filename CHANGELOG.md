@@ -32,6 +32,8 @@ that you already have is affected.
   specialization at degree 0, 1, or 2 gives the correct polynomial.
 - **`log2(2**x)` and `log10(10**x)`** no longer discard the principal
   branch for an unrestricted exponent.
+- **`elliptic_pi(n, z, 0)`** uses the tangent formula only on its proven
+  interval, so later specialization no longer loses whole periods.
 
 ### Hangs and errors fixed
 
