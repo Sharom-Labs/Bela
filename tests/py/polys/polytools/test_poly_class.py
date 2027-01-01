@@ -294,3 +294,20 @@ def test_root_power_representative_keeps_its_sign():
     lib = sympy_bela
     x = lib.Symbol("x")
     assert lib.Poly(x - 2, x).nth_power_roots_poly(3) == lib.Poly(x - 8, x)
+
+
+@pytest.mark.parametrize("cls", [sympy_bela.Poly, sympy_bela.PurePoly])
+@pytest.mark.parametrize("factory", ["constructor", "from_list"])
+def test_symbolic_tuple_of_coefficients_keeps_degree_and_real_roots(cls, factory):
+    s = sympy_bela
+    x = s.Symbol("x")
+    data = s.Tuple(4, 30, 80, 66)
+    p = (cls if factory == "constructor" else cls.from_list)(data, x)
+    assert p.as_expr() == 4 * x**3 + 30 * x**2 + 80 * x + 66
+    assert s.real_roots(p) == [-s.Rational(3, 2)]
+
+
+def test_polynomial_dictionary_accepts_symbolic_exponent_tuples():
+    s = sympy_bela
+    x, y = s.symbols("x y")
+    assert s.Poly.from_dict({s.Tuple(1, 2): 3}, x, y).as_expr() == 3 * x * y**2

@@ -10,7 +10,7 @@ use bela_polytools::prelude::OptionsConstructContext as _;
 #[allow(unused_imports)]
 use bela_polytools::prelude::*;
 
-use bela_core::{Error, Expr};
+use bela_core::{Compound, Error, Expr, Node};
 use bela_polys::domain::{Coef, Dom};
 
 use super::options::Options;
@@ -124,14 +124,30 @@ fn from_poly(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
 fn from_expr(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
     let pure = pure_class(ctx, &a.value(0))?;
     let rep = ctx.sympify(&a.value(1))?;
+    if symbolic_tuple(&rep).is_some() {
+        return Err(poly_error(
+            "PolynomialError",
+            "expression must be of type Expr",
+        ));
+    }
     let (gens, kw) = gens_of(a);
     new(ctx, &rep, &gens, &kw, pure)
+}
+
+fn symbolic_tuple(v: &Value) -> Option<Vec<Value>> {
+    if let Value::Expr(e) = v
+        && let Node::Compound(Compound::Tuple, items) = e.node()
+    {
+        return Some(items.iter().cloned().map(Value::Expr).collect());
+    }
+    None
 }
 
 fn items(ctx: &Ctx<'_>, v: &Value) -> Result<Vec<Value>> {
     match v {
         Value::List(xs) | Value::Tuple(xs) | Value::Set(xs) => Ok(xs.clone()),
         Value::Dict(kv) => Ok(kv.iter().map(|(k, _)| k.clone()).collect()),
+        v if let Some(xs) = symbolic_tuple(v) => Ok(xs),
         v => ctx.host.iter_items(v, false)?.ok_or_else(|| {
             NativeError::Core(Error::Type(format!(
                 "'{}' object is not iterable",
@@ -310,6 +326,7 @@ pub fn new(
     let (dict, seq) = match rep {
         Value::Dict(kv) => (Some(kv.clone()), None),
         Value::List(xs) | Value::Tuple(xs) | Value::Set(xs) => (None, Some(xs.clone())),
+        v if let Some(xs) = symbolic_tuple(v) => (None, Some(xs)),
         Value::Foreign(_) if ctx.string_value(rep).is_none() => match ctx.items(rep)? {
             Some(Items::Mapping(kv)) => (Some(kv), None),
             Some(Items::Sequence(xs) | Items::Set(xs)) => (None, Some(xs)),
@@ -334,7 +351,7 @@ pub fn new(
                 .map(|(m, c)| {
                     let m = match m {
                         Value::Tuple(xs) => xs,
-                        m => vec![m],
+                        m => symbolic_tuple(&m).unwrap_or_else(|| vec![m]),
                     };
                     (m, c)
                 })
