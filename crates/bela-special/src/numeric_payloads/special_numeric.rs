@@ -505,7 +505,9 @@ impl NumericPayloadsSpecialNumericContextInternal for crate::Context {
             }
             // jn._eval_evalf: self.rewrite(besselj)._eval_evalf(prec)
             F::Jn | F::Yn | F::Hn1 | F::Hn2 => {
-                if !crate::build::func_util::is_integer_lit(&args[0]) {
+                // The Jn-to-J identity is valid at noninteger orders too;
+                // in particular an integer I order rewrites to half-integer jn.
+                if f != F::Jn && !crate::build::func_util::is_integer_lit(&args[0]) {
                     return None;
                 }
                 let g = if f == F::Yn { F::Bessely } else { F::Besselj };
