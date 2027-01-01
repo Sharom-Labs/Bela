@@ -429,7 +429,16 @@ fn parameter_product_zero_scale(ctx: &Context, f: &Expr, x: &Expr) -> bool {
                                 })
                         })
             });
-        if !matches_quartic {
+        let constant_quartic = f.args().contains(x)
+            && f.args().iter().any(|term| {
+                let (offset, leading) = ctx.indep_add(term, x);
+                leading == quartic
+                    && offset
+                        .as_number()
+                        .is_some_and(|a| a.is_exact() && !a.is_zero())
+                    && facts(&offset).finite() == Some(true)
+            });
+        if !matches_quartic && !constant_quartic {
             return false;
         }
     }

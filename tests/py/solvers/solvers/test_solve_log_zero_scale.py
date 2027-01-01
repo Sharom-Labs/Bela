@@ -43,10 +43,11 @@ def test_log_scaled_binomial_with_no_numeric_offset():
         s.solve(expr, x)
 
 
-def test_polygamma_product_does_not_drop_explicit_zero_scale():
+@pytest.mark.parametrize("use_polygamma", [False, True])
+def test_polygamma_product_does_not_drop_explicit_zero_scale(use_polygamma):
     x, y = s.symbols("x y")
     r = s.Symbol("r", real=True)
-    expr = r * s.polygamma(r, y) * (x**4 + x)
+    expr = (r * s.polygamma(r, y) * (x**4 + x) if use_polygamma else r * x * (x**4 + 1))
     assert expr.subs({r: 0, y: 1, x: 2}) == 0
     with pytest.raises(NotImplementedError, match="parameter product scale"):
         s.solve(expr, x)
