@@ -21,8 +21,9 @@ that you already have is affected.
 - `solveset` gave no solution for equations that are a polynomial in an exponential or a
   logarithm whose roots aren't all radicals: `EmptySet` for `exp(5*x) - exp(x) - 1` over
   the real numbers, which `x = 0.1546...` solves. It uses the `CRootOf` roots now, and
-  gives a `ConditionSet` where the roots can't be found, such as with a parameter. This is
-  in 0.1.5 and 0.1.6, and in SymPy.
+  gives a `ConditionSet` where the roots can't be found, such as with a parameter, or where
+  the degree is above 500 (50 over the complex numbers). This is in 0.1.5 and 0.1.6, and
+  in SymPy.
 - `solveset` over the real numbers lost the solutions `pi + 2*pi*n` of trigonometric
   equations without other solutions that it solves by the tangent of the half angle, such
   as the expanded `(cos(x) + 1)*(sin(x)**5 - sin(x) - 3)`. This is in 0.1.6.

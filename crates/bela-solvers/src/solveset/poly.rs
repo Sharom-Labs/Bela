@@ -18,11 +18,26 @@ use bela_sets::prelude::*;
 
 use crate::assume::{Fact, facts};
 use crate::error::{Error, Result};
-use crate::expr::{Compound, Expr, Func, Node};
+use crate::expr::{Compound, Expr, Func, Node, Special};
 use crate::set_node::is_finiteset;
 use crate::util::{has, has_where, is_symbol};
 use bela_polytools::poly::Poly;
 use bela_polytools::roots::RootsOpts;
+
+/// The highest degree in a generator whose real roots are isolated: the work
+/// grows with the cube of the degree, and takes about half a second here.
+const MAX_REAL_DEGREE: i64 = 500;
+/// The same for all complex roots, which take about two seconds here.
+const MAX_COMPLEX_DEGREE: i64 = 50;
+
+fn is_not_finite(e: &Expr) -> bool {
+    matches!(
+        e.node(),
+        Node::Special(
+            Special::ComplexInfinity | Special::Infinity | Special::NegativeInfinity | Special::NaN
+        )
+    )
+}
 
 fn opts() -> RootsOpts {
     RootsOpts {
@@ -78,8 +93,14 @@ impl SolvesetPolyContextInternal for crate::Context {
                     let eq = self.relational(Compound::Equality, &t, &self.zero())?;
                     self.condition_set(symbol, &eq, domain)
                 }
+                // A sum with an infinite term is never 0. Another coefficient
+                // without a domain says nothing about the solutions.
                 Err(Error::Polynomial(m)) if m.starts_with("CoercionFailed") => {
-                    Ok(self.empty_set())
+                    if has_where(&g, is_not_finite) {
+                        return Ok(self.empty_set());
+                    }
+                    let eq = self.relational(Compound::Equality, &t, &self.zero())?;
+                    self.condition_set(symbol, &eq, domain)
                 }
                 Err(e) => Err(e),
             };
@@ -102,6 +123,14 @@ impl SolvesetPolyContextInternal for crate::Context {
             let at = self.dummy(Some("x"), &[(Fact::Real, true)], None)?;
             facts(&self.subs(gen0, symbol, &at)?).real() == Some(true)
         };
+        let limit = if only_real {
+            MAX_REAL_DEGREE
+        } else {
+            MAX_COMPLEX_DEGREE
+        };
+        if degree > limit {
+            return Ok(None);
+        }
         let roots = if only_real {
             self.rootof_real_roots(poly, true)
         } else {

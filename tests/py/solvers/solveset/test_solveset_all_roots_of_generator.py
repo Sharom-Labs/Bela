@@ -60,3 +60,11 @@ def test_polynomial_in_a_logarithm():
     # The real root t of t**5 - t - 1 gives x = exp(t).
     solution = exp(CRootOf(x**5 - x - 1, 0))
     assert solution in solveset(log(x) ** 5 - log(x) - 1, x, S.Reals)
+
+
+@pytest.mark.parametrize("degree, domain", [(501, S.Reals), (51, S.Complexes)])
+def test_degree_past_the_work_limit_is_left_unsolved(degree, domain):
+    # There are solutions: t**degree - t - 1 changes sign between t = 1 and 2.
+    result = solveset(exp(degree * x) - exp(x) - 1, x, domain)
+    assert result is not S.EmptySet
+    assert result.has(ConditionSet)
