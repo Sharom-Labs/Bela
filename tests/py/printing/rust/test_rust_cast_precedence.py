@@ -39,6 +39,12 @@ def cases(group):
             ((x + y) * z, lambda x, y, z, m, n, modulus: (x + y) * z),
             (s.Float(1.5) * (x - y), lambda x, y, z, m, n, modulus: 1.5 * (x - y)),
         ]
+    if group == "float_method":
+        t = s.Symbol("x")
+        return [
+            (s.sqrt(t + 1) - 1, lambda x, *_: math.sqrt(x + 1) - 1),
+            (3 * s.sqrt(t + 1), lambda x, *_: 3 * math.sqrt(x + 1)),
+        ]
     return [
         ((m + n) * x, lambda x, y, z, m, n, modulus: (m + n) * x),
         (m * n + x, lambda x, y, z, m, n, modulus: m * n + x),
@@ -47,7 +53,7 @@ def cases(group):
     ]
 
 
-@pytest.mark.parametrize("group", ["transparent", "explicit"])
+@pytest.mark.parametrize("group", ["transparent", "explicit", "float_method"])
 def test_compiled_casts_preserve_independent_values(tmp_path, group):
     compiler = shutil.which("rustc")
     assert compiler, "the project's Rust compiler is required for this certificate"
@@ -92,7 +98,7 @@ def test_compiled_casts_preserve_independent_values(tmp_path, group):
     rows = subprocess.check_output(
         [str(executable)], text=True, timeout=10
     ).splitlines()
-    assert len(rows) == len(expected) == 12
+    assert len(rows) == len(expected)
     for row, value in zip(rows, expected):
         if isinstance(value, bool):
             assert row == str(value).lower()

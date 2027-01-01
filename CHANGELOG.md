@@ -8,6 +8,8 @@ that you already have is affected.
 
 ### Wrong answers corrected
 
+- **`rust_code`** casts integer operands when mixed with a floating-point power, even if the power has no realness assumption.
+
 - **`evalf`** uses exact integration for Dirac delta terms instead of missing their mass in pointwise quadrature.
 
 - Strict inequalities against an infinite endpoint now retain cases where an extended-real operand can equal the endpoint.
