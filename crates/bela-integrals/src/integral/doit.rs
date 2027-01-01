@@ -1376,6 +1376,17 @@ fn by_antiderivatives(c: &Context, function: Expr, search: &Search<'_>) -> Resul
             && let Some(a) = &antideriv
             && !is_integral(a)
         {
+            if l.len() == 3 && super::settle::jumps_on_real_line(c, a, x, &l[1..])? {
+                // As in SymPy, the value for real ends, without that condition.
+                function = match super::settle::for_real_ends(c, &function, xab, hints)? {
+                    Some(value) => value,
+                    None => {
+                        undone.push(xab.clone());
+                        c.limits_new_(kind, &function, vec![xab.clone()], 1)?
+                    }
+                };
+                continue;
+            }
             antideriv = Some(c.atan_tan_continuity(a, x)?);
         }
         let Some(antideriv) = antideriv else {
@@ -1752,7 +1763,14 @@ impl IntegralDoitContextInternal for crate::Context {
         let mut order = vec![];
         let mut symbolic = false;
         for t in self.make_mul_args(f) {
-            let value = self.subs_(&t, x, at)?;
+            let value = match self.subs_(&t, x, at) {
+                // A condition such as `x <= 1/x` says nothing at 0.
+                Err(Error::Type(_)) if has_func(&t, &[Func::Piecewise]) => {
+                    let _ = crate::build::take_pending_error();
+                    return Ok(None);
+                }
+                value => value?,
+            };
             let (base, power) = self.as_base_exp(&t);
             if !has(&power, x)
                 && has(&base, x)

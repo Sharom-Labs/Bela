@@ -238,6 +238,24 @@ that you already have is affected.
   them. The fault is also in 0.1.5 and 0.1.6.
 - `summation(1/k**2, (k, -oo, oo))` gave `zeta(2, -oo)`, which has no value. This is
   also in 0.1.5 and 0.1.6.
+- `integrate(1/(2 + cos(x)), (x, 0, a))` with an undeclared `a` left out the jumps of the
+  antiderivative: at `a = 4` it gave `-1.039...` for `2.587...`. It now has the
+  value for every real `a`, with a `floor`. `1/(b + cos(x))` was wrong in the same way, and
+  now has the conditions that it has for a declared real `a`. This is also in 0.1.5.
+- `integrate((exp(a*x) - 1)/x, (x, 0, 1))` had an extra `-I*pi` for negative `a`, also for
+  one declared real. This is also in 0.1.5.
+- `integrate(log(3*exp(I*a*x)), (x, 0, 2))` with a real `a` was wrong where the argument
+  of the logarithm turns past the negative axis, and for negative `a`. This is also in 0.1.5.
+- A definite integral with parameters is compared with a quadrature for negative
+  parameters too, where their sign isn't known, and isn't given if it is wrong for
+  some. One that agrees for positive parameters was taken before.
+
+### Errors corrected
+
+- `integrate(Min(x, 1/x), (x, 0, 3))` raised `TypeError`, as did other pieces whose
+  condition has no value at an end of the range. It is `1/2 + log(3)`.
+- `integrate(log(1 + I*x)/x, (x, 1, 3))` had a polar number in its `polylog`, for which
+  `N` gave no number.
 
 ## 0.1.6 (2026-12-31)
 

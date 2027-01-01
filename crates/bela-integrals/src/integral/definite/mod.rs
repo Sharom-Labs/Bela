@@ -120,24 +120,34 @@ pub(super) fn affine_log_phase(
         let turns = c.sf1(Func::Floor, &c.div_(&c.add2_(phase, &pi), &period));
         c.sub_(phase, &c.m2(&period, &turns))
     };
-    let imaginary = match facts(&rate).zero() {
-        Some(true) => {
-            // At the cut itself the principal value is +pi, not -pi.
-            let turns = c.sf1(Func::Ceiling, &c.div_(&c.sub_(&phase, &pi), &period));
-            c.m2(&width, &c.sub_(&phase, &c.m2(&period, &turns)))
-        }
-        Some(false) => {
-            let squared = |end: &Expr| c.pow_(&wrap(&c.add2_(&phase, &c.m2(&rate, end))), &two);
-            c.div_(&c.sub_(&squared(b), &squared(a)), &c.m2(&two, &rate))
-        }
-        None => return Ok(None),
+    let fixed = || {
+        // At the cut itself the principal value is +pi, not -pi.
+        let turns = c.sf1(Func::Ceiling, &c.div_(&c.sub_(&phase, &pi), &period));
+        c.m2(&width, &c.sub_(&phase, &c.m2(&period, &turns)))
     };
-    Ok(Some(c.add2_(&real, &c.m2(&c.imaginary_unit(), &imaginary))))
+    let turning = || {
+        let squared = |end: &Expr| c.pow_(&wrap(&c.add2_(&phase, &c.m2(&rate, end))), &two);
+        c.div_(&c.sub_(&squared(b), &squared(a)), &c.m2(&two, &rate))
+    };
+    let value = |imaginary: Expr| c.add2_(&real, &c.m2(&c.imaginary_unit(), &imaginary));
+    Ok(Some(match facts(&rate).zero() {
+        Some(true) => value(fixed()),
+        Some(false) => value(turning()),
+        None => {
+            let still = c.relational(crate::Compound::Equality, &rate, &c.zero())?;
+            c.piecewise(
+                vec![(value(fixed()), still), (value(turning()), c.boolean(true))],
+                true,
+            )
+        }
+    }))
 }
 
 /// The removable exponential quotient `A*(exp(k*x) - 1)/x` on a
 /// finite real interval. Using the real Ei and log together keeps the
-/// same constant of integration on both sides of the removable point.
+/// same constant of integration on both sides of the removable point. For a
+/// rate `k` that may be complex, `Chi(z) + Shi(z) - log(z)` is the entire
+/// function that `Ei(z) - log(z)` is not on the negative axis.
 pub(super) fn removable_exponential(
     c: &Context,
     f: &Expr,
@@ -177,16 +187,22 @@ pub(super) fn removable_exponential(
         return Ok(None);
     };
     if !line[1].is_zero()
-        || facts(&line[0]).real() != Some(true)
-        || facts(&line[0]).zero() != Some(false)
+        || facts(&line[0]).zero() == Some(true)
+        || facts(&line[0]).finite() == Some(false)
     {
         return Ok(None);
     }
+    let real_rate = facts(&line[0]).real() == Some(true);
     let at = |end: &Expr| -> Result<Expr> {
         let z = c.m2(&line[0], end);
         let gamma = c.special(Special::EulerGamma);
-        let absolute = c.sf1(Func::Abs, &z);
-        let value = c.sub_(&c.sf1(Func::Ei, &z), &c.sf1(Func::Log, &absolute));
+        let value = if real_rate {
+            let absolute = c.sf1(Func::Abs, &z);
+            c.sub_(&c.sf1(Func::Ei, &z), &c.sf1(Func::Log, &absolute))
+        } else {
+            let both = c.add2_(&c.sf1(Func::Chi, &z), &c.sf1(Func::Shi, &z));
+            c.sub_(&both, &c.sf1(Func::Log, &z))
+        };
         if facts(&z).zero() == Some(true) {
             Ok(gamma)
         } else if facts(&z).zero() == Some(false) {
@@ -196,7 +212,11 @@ pub(super) fn removable_exponential(
             Ok(c.piecewise(vec![(gamma, at_zero), (value, c.boolean(true))], true))
         }
     };
-    Ok(Some(c.m2(&scale, &c.sub_(&at(b)?, &at(a)?))))
+    let value = c.m2(&scale, &c.sub_(&at(b)?, &at(a)?));
+    if has_func(&value, &[Func::Piecewise]) {
+        return c.piecewise_fold(&value, None).map(Some);
+    }
+    Ok(Some(value))
 }
 
 /// `Integral(f, (x, a, b))` and what must hold for it to converge, as far as
@@ -349,31 +369,45 @@ pub(crate) fn plainer(c: &Context, e: &Expr) -> Result<Expr> {
     with_exponentials(c, &without_polar_arguments(c, e)?)
 }
 
-/// `-r` for the product `r*exp_polar(I*pi)` with a positive number `r`. More
-/// turns are on another sheet, and a sum doesn't turn as a whole.
-fn after_half_turn(c: &Context, z: &Expr) -> Result<Option<Expr>> {
-    let half_turn = c.func(
-        Func::ExpPolar,
-        &[c.mul([c.pi(), c.special(Special::ImaginaryUnit)])?],
-    )?;
+/// The plain number for the product `r*exp_polar(I*t)` with a positive number
+/// `r` and a rational multiple `t` of `pi`, positive and less than a full turn.
+/// On the way out from zero at such an angle there is no cut of a
+/// polylogarithm. A full turn is on the cut, and a sum doesn't turn as a whole.
+fn within_a_turn(c: &Context, z: &Expr) -> Result<Option<Expr>> {
     let factors = match z.node() {
         Node::Mul(factors) => factors.to_vec(),
         _ => vec![z.clone()],
     };
-    let (turns, rest): (Vec<_>, Vec<_>) = factors.into_iter().partition(|f| *f == half_turn);
     let polar = |n: &Expr| matches!(n.node(), Node::Func(Func::ExpPolar | Func::PolarLift, _));
-    if turns.len() != 1 || post_order(&rest).iter().any(polar) {
+    let (turns, rest): (Vec<_>, Vec<_>) = factors
+        .into_iter()
+        .partition(|f| matches!(f.node(), Node::Func(Func::ExpPolar, _)));
+    let [turn] = &turns[..] else {
+        return Ok(None);
+    };
+    if post_order(&rest).iter().any(polar) {
+        return Ok(None);
+    }
+    let angle = &turn.args()[0];
+    let half_turn = c.mul([c.pi(), c.special(Special::ImaginaryUnit)])?;
+    let half_turns = c.div_(angle, &half_turn);
+    let Some(half_turns) = half_turns.as_number().and_then(|n| n.to_big_rational()) else {
+        return Ok(None);
+    };
+    if !half_turns.is_positive() || half_turns >= BigRational::from_integer(2.into()) {
         return Ok(None);
     }
     let r = c.mul(rest)?;
-    let positive = c.free_symbols(&r).is_empty() && facts(&r).positive() == Some(true);
-    Ok(if positive { Some(c.neg(&r)?) } else { None })
+    if !c.free_symbols(&r).is_empty() || facts(&r).positive() != Some(true) {
+        return Ok(None);
+    }
+    Ok(Some(c.m2(&r, &c.exp_(angle)?)))
 }
 
 /// `e` without polar numbers in the inverse functions, which have only their
 /// principal value: a polar argument says nothing more to them than the number
-/// itself. The polylogarithm has more values, but a negative number is a
-/// half turn away from its cut.
+/// itself. The polylogarithm has more values, but only the principal one on a
+/// ray from zero beside its cut.
 fn without_polar_arguments(c: &Context, e: &Expr) -> Result<Expr> {
     use Func::{Acos, Acosh, Asin, Asinh, Atan, Atanh};
     let mut map: ExprMap<Expr> = ExprMap::default();
@@ -385,7 +419,7 @@ fn without_polar_arguments(c: &Context, e: &Expr) -> Result<Expr> {
                 map.insert(n, value);
             }
         } else if let Node::Func(Func::Polylog, u) = n.node()
-            && let Some(plain) = after_half_turn(c, &u[1])?
+            && let Some(plain) = within_a_turn(c, &u[1])?
         {
             let value = c.func(Func::Polylog, &[u[0].clone(), plain])?;
             map.insert(n, value);

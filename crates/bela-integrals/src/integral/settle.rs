@@ -9,7 +9,7 @@ use crate::prelude::*;
 
 use crate::assume::{Fact, facts};
 use crate::error::Result;
-use crate::expr::{Compound, Context, Expr, Node, Special};
+use crate::expr::{Compound, Context, Expr, Func, Node, Special};
 use crate::hash::ExprMap;
 use crate::integration::{Singular, singular_points};
 use crate::is_integral;
@@ -126,6 +126,78 @@ pub(super) fn again(
         }
     }
     Ok(None)
+}
+
+/// Whether the antiderivative `anti` may jump on the real line, at the poles of
+/// a tangent in an arctangent or a logarithm, where it isn't known whether the
+/// `ends` of the range are there.
+pub(super) fn jumps_on_real_line(
+    c: &Context,
+    anti: &Expr,
+    x: &Expr,
+    ends: &[Expr],
+) -> Result<bool> {
+    if facts(x).extended_real() == Some(true)
+        || ends.iter().all(|e| unknown_symbols(c, e).is_empty())
+            && ends.iter().any(|e| crate::has(e, &c.imaginary_unit()))
+        || ends.iter().any(|e| facts(e).extended_real() == Some(false))
+    {
+        return Ok(false);
+    }
+    let tangent =
+        |e: &Expr| matches!(e.node(), Node::Func(Func::Tan | Func::Cot, _)) && crate::has(e, x);
+    let in_logarithm =
+        |e: &Expr| matches!(e.node(), Node::Func(Func::Log, _)) && crate::has_node(e, tangent);
+    if crate::has_node(anti, in_logarithm) {
+        return Ok(true);
+    }
+    let line = c.dummy(None, &[(Fact::Real, true)], None)?;
+    let there = c.xreplace1(anti, x, &line);
+    Ok(c.atan_tan_continuity(&there, &line)? != there)
+}
+
+/// The symbols in `e` that may be real or not.
+fn unknown_symbols(c: &Context, e: &Expr) -> Vec<Expr> {
+    let mut symbols: Vec<Expr> = c
+        .free_symbols(e)
+        .into_iter()
+        .filter(|s| facts(s).extended_real().is_none())
+        .collect();
+    symbols.sort_by_cached_key(crate::order::sort_key);
+    symbols
+}
+
+/// The value of `Integral(f, limit)` for real symbols in the ends of the range.
+/// `None` if there is no value, or if all of them are known to be real.
+pub(super) fn for_real_ends(
+    c: &Context,
+    f: &Expr,
+    limit: &Expr,
+    hints: &IntegralHints,
+) -> Result<Option<Expr>> {
+    let [x, a, b] = limit.args() else {
+        return Ok(None);
+    };
+    let (mut there, mut back) = (ExprMap::<Expr>::default(), ExprMap::<Expr>::default());
+    for s in unknown_symbols(c, &c.tuple(&[a.clone(), b.clone()])?) {
+        let real = c.dummy(None, &[(Fact::Real, true)], None)?;
+        back.insert(real.clone(), s.clone());
+        there.insert(s, real);
+    }
+    if there.is_empty() {
+        return Ok(None);
+    }
+    let [f, x, a, b] = [f, x, a, b].map(|e| c.xreplace_one(e, &there));
+    let limits = c.tuple(&[x, a, b])?;
+    let mut value = c.limits_new_(Compound::Integral, &f, vec![limits], 1)?;
+    if is_integral(&value) {
+        value = c.integral_doit(&value, hints)?;
+    }
+    // Pieces with conditions of their own may have an integral in the last one.
+    if is_integral(&value) {
+        return Ok(None);
+    }
+    Ok(Some(c.xreplace_one(&value, &back)))
 }
 
 /// `Integral(f, (x, a, b))` by the methods of `hints`, unless it stays.
