@@ -30,6 +30,10 @@ that you already have is affected.
 - `scalar_potential` ignored the scale factors of cylindrical, spherical, and other
   curvilinear systems: for the gradient of `r**2*theta` it gave `r*theta`. This is in
   0.1.6, and may be in versions before it.
+- The derivative of a `Piecewise` with a value at one point was wrong at that point:
+  `Piecewise((0, Eq(x, 0)), (x, True))` is `x`, and had the derivative 0 at 0. It is 1
+  now. This is corrected for polynomials, `exp`, `sin`, `cos`, `sinh`, and `cosh` of
+  them. The fault is also in 0.1.5 and 0.1.6.
 - `summation(1/k**2, (k, -oo, oo))` gave `zeta(2, -oo)`, which has no value. This is
   also in 0.1.5 and 0.1.6.
 
