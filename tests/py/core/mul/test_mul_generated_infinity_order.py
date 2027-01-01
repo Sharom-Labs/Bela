@@ -39,7 +39,20 @@ def test_mul_generated_infinity_order(assumptions, constant, numerator, denomina
         except Exception as error:  # noqa: BLE001 - compare the error
             return "err", type(error).__name__
 
-    assert run(sympy_bela) == run(sympy), (assumptions, constant, numerator, denominator)
+    expected = run(sympy)
+    if expected == ("err", "AssertionError"):
+        # sqrt(-oo*m) and (-oo*m)**(3/2) with m >= 0: the root of -oo is oo*I.
+        assert constant == "-oo" and assumptions.get("nonnegative")
+        M = sympy_bela
+        m = M.Symbol("m", **assumptions)
+        power = M.Rational(numerator, denominator)
+        value = (-M.oo * m) ** power
+        assert value == (-M.oo) ** power * m**power
+        assert value.func(*value.args) == value
+        assert value.subs(m, 2) == (-M.oo) ** power == M.I ** (2 * power) * M.oo
+        assert value.subs(m, 0) is M.nan
+        return
+    assert run(sympy_bela) == expected, (assumptions, constant, numerator, denominator)
 
 
 @pytest.mark.parametrize("coefficient", [1, -1, 2, -2])

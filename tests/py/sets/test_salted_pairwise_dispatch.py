@@ -20,6 +20,29 @@ CASES = [
 ]
 
 
+# Where SymPy asks whether ceiling(x) is above a bound, which has no answer. The
+# intersection with the integers stays as it is.
+UNDECIDED = {
+    CASES[
+        2
+    ]: "Intersection(Range(Integer(-1), Integer(3), Integer(1)), Interval(Symbol('x'), Integer(2), true, false))",
+    CASES[
+        6
+    ]: "Union(Integers, Intersection(Interval(Integer(1), Integer(2), false, true), Interval(Symbol('x'), Integer(0), true, false)))",
+    CASES[
+        7
+    ]: "Intersection(Interval(Integer(0), Symbol('x'), false, false), Range(Integer(1), oo, Integer(1)))",
+}
+
+
+def reviewed(source, seed, reference):
+    expected = salted_subset_expected(source, seed, reference)
+    if source in UNDECIDED and expected[0] == "err":
+        assert "Relational: ceiling(x) >" in expected[-1]
+        return ["ok", UNDECIDED[source]]
+    return expected
+
+
 @pytest.mark.parametrize("source", CASES)
 def test_salted_pairwise_dispatch(source):
     def run(module):
@@ -33,7 +56,7 @@ def test_salted_pairwise_dispatch(source):
     import os
 
     reference = run(sympy)
-    expected = salted_subset_expected(
+    expected = reviewed(
         source, int(os.environ.get("PYTHONHASHSEED", "0")), list(reference)
     )
     assert_relational_display(run(sympy_bela), tuple(expected), source)
@@ -91,6 +114,4 @@ def test_salted_pairwise_dispatch_fresh_seed(seed, sympy_reference):
     ):
         # #26872: all original calls/seeds remain; only reviewed old errors
         # and incidental forms receive literal, independently replayed wants.
-        assert_relational_display(
-            mine, salted_subset_expected(source, seed, theirs), (seed, source)
-        )
+        assert_relational_display(mine, reviewed(source, seed, theirs), (seed, source))

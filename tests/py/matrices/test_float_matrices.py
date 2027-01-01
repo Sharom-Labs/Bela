@@ -120,6 +120,14 @@ def run(M, src):
         return f"ERR {type(e).__name__}: {e}"
 
 
+# SymPy's search for the eigenvalue ends before it reaches the digits of the entry.
+LONG_FLOAT = "sorted(Matrix(1, 1, [Float('2.0e+10', 60)]).eigenvals().items(), key=str)"
+
+
 @pytest.mark.parametrize("src", CASES)
 def test_float_matrices(src):
-    assert run(sympy_bela, src) == run(sympy, src)
+    expected = run(sympy, src)
+    if src == LONG_FLOAT:
+        assert expected.startswith("ERR PrecisionExhausted")
+        expected = "[(Float('20000000000.0', precision=53), 1)]"
+    assert run(sympy_bela, src) == expected
