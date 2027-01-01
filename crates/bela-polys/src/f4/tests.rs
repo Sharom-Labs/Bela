@@ -109,8 +109,8 @@ fn compare(seed: u64, trials: usize) {
         let order = ORDERS[trial / PRIMES.len() % 3];
         let ring = ring(1 + trial % 4, p, order);
         let polys = random(&mut state, &ring, p);
-        let (expected, finished) = bela_par::work::limited(20_000, || buchberger(&polys, &ring));
-        if finished.is_some() {
+        let found = bela_par::work::limited(20_000, || buchberger(&polys, &ring));
+        if let Some((expected, _)) = found {
             compared += 1;
             let context = format!("{order:?} modulo {p}: {polys:?}");
             assert_eq!(f4(&ring, &polys), expected.unwrap(), "{context}");
@@ -285,8 +285,9 @@ fn a_work_limit_stops_it() {
     for order in ORDERS {
         let ring = ring(7, 32_003, order);
         let polys = self::system(&ring, &system);
-        let (result, finished) = bela_par::work::limited(200, || groebner_in(&ring, &polys));
-        assert!(finished.is_none() && result.is_err());
+        let mut result = None;
+        let found = bela_par::work::limited(200, || result = Some(groebner_in(&ring, &polys)));
+        assert!(found.is_none() && result.is_some_and(|result| result.is_err()));
     }
 }
 
