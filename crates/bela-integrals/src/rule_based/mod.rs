@@ -59,6 +59,8 @@ pub type RuleEngine = fn(&Context, &Expr, &Expr) -> Option<RuleAnswer>;
 
 static ENGINE: OnceLock<RuleEngine> = OnceLock::new();
 static EXTENSION: OnceLock<RuleEngine> = OnceLock::new();
+/// One rule of the extension for the whole integrand.
+static WHOLE: OnceLock<RuleEngine> = OnceLock::new();
 static FALLBACK: OnceLock<RuleEngine> = OnceLock::new();
 
 /// Install the rule engine (idempotent; the first one stays).
@@ -70,6 +72,12 @@ pub fn register(engine: RuleEngine) {
 /// the first one (idempotent; the first one stays).
 pub fn register_extension(engine: RuleEngine) {
     let _ = EXTENSION.set(engine);
+}
+
+/// The same with only one rule of the extension, for the whole integrand. It is
+/// asked before them: in parts they can run out of work, or have a longer answer.
+pub fn register_whole_extension(engine: RuleEngine) {
+    let _ = WHOLE.set(engine);
 }
 
 /// Install the engine for integrands without an answer by the rules
@@ -402,7 +410,17 @@ fn has_root(e: &Expr, x: &Expr) -> bool {
 /// functions, whose values take most of the time: so the short form is checked
 /// first, and the one it comes from only where that fails.
 fn attempt_extended(c: &Context, f: &Expr, x: &Expr, right: Check) -> Option<Expr> {
-    let engine = *EXTENSION.get()?;
+    let mut engines = [&WHOLE, &EXTENSION].into_iter().filter_map(OnceLock::get);
+    engines.find_map(|engine| attempt_extended_by(c, f, x, right, *engine))
+}
+
+fn attempt_extended_by(
+    c: &Context,
+    f: &Expr,
+    x: &Expr,
+    right: Check,
+    engine: RuleEngine,
+) -> Option<Expr> {
     let collected = || within(SPECIAL, || linear::collected(c, f, x)).flatten();
     let mut answer = by_engine(c, f, x, engine, None)
         .or_else(|| by_engine(c, f, x, engine, Some(collected()?)))?;

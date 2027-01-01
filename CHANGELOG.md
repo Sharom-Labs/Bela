@@ -45,6 +45,11 @@ that you already have is affected.
   work where plain `integrate` returns an integral unevaluated. The checks are the same.
   It can take minutes. `Integral(f, x).doit(bela={"effort": "max"})` does the same, and
   `doit` of an integral no longer ignores unknown options in `bela`.
+- `integrate` has closed forms that Rubi doesn't know:
+  - `(c + d*x)**m*(b*sinh(e + f*x))**n` with any whole `m > 0`, the same with `cosh`,
+    and `(e*x)**(2*n - 1)*(b*sinh(c + d*x**n))**p`, with `hyper`.
+  - Powers of `x` beside powers of `asinh` and `acosh`, such as `(a + b*asinh(x))**4/sqrt(x)`,
+    and `(d + e*x**r)**q*log(x)**2/x`, with `hyper`.
 
 ### Changed
 

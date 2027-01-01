@@ -75,6 +75,22 @@ pub fn integrate(
     };
     result
 }
+/// The antiderivative of `u` by one rule of the `extension` for all of it.
+pub(crate) fn whole(
+    r: &Rubi,
+    extension: &Rubi,
+    c: &Context,
+    u: &Expr,
+    x: &Expr,
+) -> Result<Expr, Fail> {
+    let mut s = Session::with_context(c.clone());
+    attach(&mut s, r, Some(extension));
+    runtime(&mut s).stack.push(u.clone());
+    let a = [Value::Expr(u.clone()), Value::Expr(x.clone())];
+    let found = by_extension(&mut s, &a, x).map_err(Fail::Unsupported)?;
+    let found = found.ok_or_else(|| Fail::NoRule(u.to_string()))?;
+    s.native_expression(&found).map_err(Fail::NoRule)
+}
 fn hook(s: &mut Session, h: &str, a: &[Value]) -> Result<Option<Value>, String> {
     if h == "Int" {
         if a.len() != 2 {
