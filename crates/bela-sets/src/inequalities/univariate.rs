@@ -19,6 +19,23 @@ pub trait InequalitiesUnivariateContext {
     ) -> Result<Expr>;
 }
 
+/// `set`, a bounded interval without the points of a periodic family, with only
+/// those points taken out that are in the interval.
+fn without_outer_points(c: &crate::Context, set: Expr) -> Result<Expr> {
+    if set_kind(&set) != Some(Compound::Complement) {
+        return Ok(set);
+    }
+    let (from, points) = (&set.args()[0], &set.args()[1]);
+    if set_kind(points) == Some(Compound::FiniteSet) || !c.is_bounded_interval(from)? {
+        return Ok(set);
+    }
+    let inner = c.intersect2(from, points)?;
+    match set_kind(&inner) {
+        Some(Compound::EmptySet | Compound::FiniteSet) => c.set_complement(from, &inner, true),
+        _ => Ok(set),
+    }
+}
+
 impl InequalitiesUnivariateContext for crate::Context {
     fn ineq_pt(&self, start: &Expr, end: &Expr) -> Result<Expr> {
         crate::install();
@@ -92,7 +109,7 @@ impl InequalitiesUnivariateContext for crate::Context {
             };
         if set_kind(domain) != Some(Compound::Reals) && !bounded_periodic {
             let rv = self.solve_univariate_inequality_full(expr, gv, false, &reals, continuous)?;
-            let rv = self.intersect2(&rv, domain)?;
+            let rv = without_outer_points(self, self.intersect2(&rv, domain)?)?;
             return if relational {
                 self.set_as_relational(&rv, gv)
             } else {
@@ -110,6 +127,7 @@ impl InequalitiesUnivariateContext for crate::Context {
             None => Ok(vec![]),
         };
         let finish = |rv: Expr| -> Result<Expr> {
+            let rv = without_outer_points(self, rv)?;
             if relational
                 && set_kind(&rv) == Some(Compound::Complement)
                 && set_kind(&rv.args()[1]) != Some(Compound::FiniteSet)

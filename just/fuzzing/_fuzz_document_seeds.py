@@ -178,6 +178,29 @@ def source(node, bindings):
 # Examples embedded as prose or tables rather than as declarative calls.
 # Keep the stated assumptions, even when a fully numeric case is cheaper.
 INLINE_CASES = {
+    "diophantine-permutes-points-into-no-solutions": [
+        ("diophantine", ("x**2+y**2+3*x-5",)),
+    ],
+    "generated-code-computes-another-value": [
+        ("pycode", ("2*frac(x)+frac(y)**2",)),
+        ("ccode", ("Mod(x,3)",)),
+    ],
+    "powers-and-slices-of-matrices-of-symbolic-size": [
+        ("MatPow.doit", ("MatPow(OneMatrix(2,2),Symbol('k',integer=True))",)),
+    ],
+    "residues-at-essential-singularities": [
+        ("residue", ("z**2*exp(1/z)", "z", "0")),
+    ],
+    "rewrites-of-exponential-integrals-and-bessel-functions-hold-on-part-of-the-plane": [
+        ("Basic.rewrite", ("Ei(3*z)", "expint")),
+        ("Basic.rewrite", ("besseli(Rational(1,3),z)", "besselj")),
+    ],
+    "second-moments-depend-on-the-order-of-the-vertices": [
+        ("Polygon.second_moment_of_area", ("Polygon((0,4),(4,4),(4,0),(0,0))",)),
+    ],
+    "smallest-singular-value-of-a-wide-matrix-is-zero": [
+        ("MatrixBase.norm", ("Matrix([[1,3,5],[2,4,6]])", "-2")),
+    ],
     "checkodesol-confirms-solutions-valid-only-for-positive-symbols": [
         ("dsolve", ("x*Derivative(f(x),x)-a*f(x)", "f(x)")),
         ("dsolve", ("Derivative(f(x),x)-sqrt(x**3)", "f(x)")),

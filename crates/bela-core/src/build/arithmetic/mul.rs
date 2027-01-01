@@ -489,10 +489,7 @@ impl Context {
                             }
                             continue;
                         }
-                        // The power of a Float is a Float. Kept as a power, the
-                        // search for common divisors of the bases below would
-                        // not end.
-                        if en.is_negative() || matches!(bn, Coeff::Num(Number::Float(_))) {
+                        if en.is_negative() {
                             let p = self.pow_(&b, &e);
                             if p == o {
                                 c_powers.push((b.clone(), e.clone()));
@@ -703,7 +700,12 @@ impl Context {
                             );
                             e = Number::rational(ep, q).unwrap();
                         }
-                        grow.push((g.clone(), e));
+                        // The common divisor with a Float is 1.0, whose powers
+                        // are 1.0. Two of them have another one as theirs, so
+                        // adding it for them would never end.
+                        if !(is_float_one(&bi) || is_float_one(&bj)) {
+                            grow.push((g.clone(), e));
+                        }
                     }
                     num_rat[j] = (rational_div(&bj, &g), ej);
                     bi = rational_div(&bi, &g);
@@ -871,6 +873,10 @@ fn number_of(e: &Expr) -> Number {
 
 /// `Rational.gcd`: `Rational(igcd(p1, p2), ilcm(q1, q2))`. With a float the
 /// gcd is the float 1.0 (`Number.gcd` through the polys module).
+fn is_float_one(n: &Number) -> bool {
+    matches!(n, Number::Float(f) if *f.mpf() == bela_mp::Mpf::one())
+}
+
 fn rational_gcd(a: &Number, b: &Number) -> Number {
     if !(a.is_exact() && b.is_exact()) {
         // construct_domain uses the maximum Float precision, ignoring exact

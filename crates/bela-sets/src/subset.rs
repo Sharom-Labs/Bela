@@ -94,6 +94,8 @@ pub(crate) trait SubsetContextInternal {
     fn is_subset_sets(&self, a: &Expr, b: &Expr) -> Result<Option<bool>>;
     /// The same for an `a` with elements.
     fn nonempty_is_subset(&self, a: &Expr, b: &Expr) -> Result<Option<bool>>;
+    /// Whether `s` is an interval with two finite numbers as ends.
+    fn is_bounded_interval(&self, s: &Expr) -> Result<bool>;
     /// `is_subset_sets(Interval, Union)`.
     fn interval_subset_union(&self, ia: &super::Iv, b: &Expr) -> Result<Option<bool>>;
 }
@@ -171,6 +173,14 @@ impl SubsetContextInternal for crate::Context {
                     None
                 }
             }
+            Some(Compound::Complement) if self.is_bounded_interval(other)? => {
+                // Only finitely many members of a periodic family are in a
+                // bounded interval.
+                let apart = self.set_is_subset(other, &s.args()[0])? == Some(true)
+                    && set_kind(&self.intersect2(other, &s.args()[1])?)
+                        == Some(Compound::EmptySet);
+                apart.then_some(true)
+            }
             Some(Compound::Union) => {
                 let mut contains = false;
                 for part in s.args() {
@@ -187,6 +197,12 @@ impl SubsetContextInternal for crate::Context {
             }
             _ => None,
         })
+    }
+    fn is_bounded_interval(&self, s: &Expr) -> Result<bool> {
+        Ok(is_interval(s)
+            && [self.set_inf(s)?, self.set_sup(s)?].iter().all(|end| {
+                facts(end).finite() == Some(true) && self.free_symbols(end).is_empty()
+            }))
     }
     fn range_of_singleton(&self, k: Compound) -> Result<Expr> {
         let (a, b) = match k {

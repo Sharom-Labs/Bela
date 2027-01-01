@@ -46,6 +46,13 @@ def test_sampled_points_agree_with_the_inequality(lhs, op, start, width):
             s.Interval(-4, 0),
             s.Union(s.Interval(-4, -s.pi), s.FiniteSet(0)),
         ),
+        # Only the poles inside of the domain are taken out.
+        (s.tan(x) ** 2 + 1 >= 0, s.Interval(0, 1), s.Interval(0, 1)),
+        (
+            s.tan(x) ** 2 + 1 >= 0,
+            s.Interval(0, 5),
+            s.Interval(0, 5) - s.FiniteSet(s.pi / 2, 3 * s.pi / 2),
+        ),
     ],
 )
 def test_bounded_domain_examples(rel, domain, expected):
@@ -98,3 +105,10 @@ def test_reduced_inequality_leaves_out_the_poles():
 
 def test_inequality_that_holds_everywhere():
     assert s.solveset(s.sin(x) > -2, x, s.S.Reals) == s.S.Reals
+
+
+def test_an_interval_between_two_poles_is_inside_the_set_without_poles():
+    defined = s.solveset(s.tan(x) ** 2 + 1 >= 0, x, s.S.Reals)
+    assert s.Interval(0, 1).is_subset(defined) is True
+    assert s.Interval.open(-s.pi / 2, s.pi / 2).is_subset(defined) is True
+    assert s.Interval(0, 2).is_subset(defined) is not True
