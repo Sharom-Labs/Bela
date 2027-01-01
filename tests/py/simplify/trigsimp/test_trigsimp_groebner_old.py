@@ -41,3 +41,14 @@ def test_groebner_trigsimp_preserves_imaginary_unit_under_principal_powers():
     expr = (-s.I / m ** s.Rational(3, 2)) ** s.Rational(2, 3)
     result = s.trigsimp(expr, method="groebner")
     assert result.subs(m, -2).evalf() == s.Float(0.5)
+
+
+def test_groebner_trigsimp_simplifies_beside_a_principal_power_of_i():
+    s = sympy_bela
+    x = s.Symbol("x")
+    one = s.sin(x) ** 2 + s.cos(x) ** 2
+    for expr, expected in (
+        (one + s.sqrt(s.I), 1 + s.sqrt(s.I)),
+        (one * s.sqrt(s.I), s.sqrt(s.I)),
+    ):
+        assert s.trigsimp(expr, method="groebner") == expected

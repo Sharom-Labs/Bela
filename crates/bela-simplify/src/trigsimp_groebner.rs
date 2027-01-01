@@ -52,18 +52,36 @@ const ALLFUNCS: [Func; 6] = [
 ];
 
 /// Replacing `I` with a polynomial generator is not valid under a
-/// principal power unless its exponent is an integer. Leave the original
-/// expression alone rather than dropping its branch information in cancel.
-fn has_branch_sensitive_i(expr: &Expr) -> bool {
-    crate::traverse::has_where(expr, |e| {
-        let Node::Pow([base, exponent]) = e.node() else {
-            return false;
-        };
-        crate::assume::ask(exponent, crate::assume::Fact::Integer) != Some(true)
+/// principal power unless its exponent is an integer. Such powers stand as
+/// symbols of their own during the reduction: `expr` with them replaced, and
+/// the replacements to undo.
+fn hide_branch_sensitive_i(c: &Context, expr: &Expr) -> Result<(Expr, Vec<(Expr, Expr)>)> {
+    fn collect(e: &Expr, found: &mut Vec<Expr>) {
+        if let Node::Pow([base, exponent]) = e.node()
+            && crate::assume::ask(exponent, crate::assume::Fact::Integer) != Some(true)
             && crate::traverse::has_where(base, |x| {
                 matches!(x.node(), Node::Special(Special::ImaginaryUnit))
             })
-    })
+        {
+            push_unique(found, e.clone());
+            return;
+        }
+        for arg in e.args() {
+            collect(arg, found);
+        }
+    }
+    let mut powers = vec![];
+    collect(expr, &mut powers);
+    let mut hide = Vec::with_capacity(powers.len());
+    for power in powers {
+        hide.push((power, c.dummy(Some("power"), &[], None)?));
+    }
+    let hidden = c.xreplace_pairs_pub(expr, &hide);
+    let undo = hide
+        .into_iter()
+        .map(|(power, name)| (name, power))
+        .collect();
+    Ok((hidden, undo))
 }
 
 fn push_unique<T: PartialEq>(v: &mut Vec<T>, x: T) {
@@ -109,8 +127,10 @@ impl TrigsimpGroebnerContext for crate::Context {
         order: MonomialOrder,
         polynomial: bool,
     ) -> Result<Expr> {
-        if has_branch_sensitive_i(e) {
-            return Ok(e.clone());
+        let (hidden, undo) = hide_branch_sensitive_i(self, e)?;
+        if !undo.is_empty() {
+            let reduced = self.trigsimp_groebner_deep(&hidden, hints, quick, order, polynomial)?;
+            return Ok(self.xreplace_pairs_pub(&reduced, &undo));
         }
         fn traverse(c: &Context, e: &Expr, g: &dyn Fn(&Expr) -> Result<Expr>) -> Result<Expr> {
             let args = crate::order::sympy_args(e);
@@ -138,9 +158,7 @@ impl TrigsimpGroebnerContext for crate::Context {
     }
     fn trigsimp_groebner_reaches_groebner(&self, expr: &Expr, hints: &[TrigHint]) -> Result<bool> {
         self.check(expr)?;
-        if has_branch_sensitive_i(expr) {
-            return Ok(false);
-        }
+        let (expr, _) = &hide_branch_sensitive_i(self, expr)?;
         let my_i = self.dummy(Some("I"), &[], None)?;
         let iu = self.special(Special::ImaginaryUnit);
         let expr = self.subs_(expr, &iu, &my_i)?;
@@ -162,8 +180,10 @@ impl TrigsimpGroebnerContext for crate::Context {
         polynomial: bool,
     ) -> Result<Expr> {
         self.check(expr)?;
-        if has_branch_sensitive_i(expr) {
-            return Ok(expr.clone());
+        let (hidden, undo) = hide_branch_sensitive_i(self, expr)?;
+        if !undo.is_empty() {
+            let reduced = self.trigsimp_groebner(&hidden, hints, quick, order, polynomial)?;
+            return Ok(self.xreplace_pairs_pub(&reduced, &undo));
         }
         let my_i = self.dummy(Some("I"), &[], None)?;
         let iu = self.special(Special::ImaginaryUnit);
