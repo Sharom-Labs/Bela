@@ -405,6 +405,7 @@ fn has_cut(f: Func) -> bool {
             | Func::Lowergamma
             | Func::Polylog
             | Func::Hyper
+            | Func::Appellf1
             | Func::Meijerg
             | Func::Bessely
             | Func::Besselk
