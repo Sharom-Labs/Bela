@@ -24,6 +24,8 @@ that you already have is affected.
   or reports insufficient precision with `strict=True`.
 - **`besseli.rewrite("jn")`** constructs the spherical Bessel form directly,
   avoiding a recursive rewrite through the cylindrical function.
+- **`series`** at infinity handles reciprocal modified Bessel I functions by
+  separating out the decaying exponential before expanding the reciprocal.
 
 ## 0.1.8 (2027-01-01)
 

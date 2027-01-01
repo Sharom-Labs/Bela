@@ -15,9 +15,11 @@ pub mod functions;
 pub mod multiplication;
 pub mod powers;
 
-/// Expose scaled Bessel I before expanding products. Expanding the decaying
-/// exponential on its own discards it to all algebraic orders, even though
-/// it cancels the growth of I. This is an equality on the real expansion ray.
+/// Expose scaled Bessel I before expanding products or reciprocals. A
+/// reciprocal then has a decaying exponential outside an algebraic power,
+/// rather than a growing exponential that the inner series cannot expand.
+/// Cancel any matching exponentials before they can be discarded as flat.
+/// The scaling is an equality on the real expansion ray.
 fn scale_bessel_i(c: &Context, e: &Expr, x: &Expr, end: &Expr) -> Result<Expr> {
     let mut result = e.clone();
     let positive_x = c.new_dummy(None, &[(crate::assume::Fact::Positive, true)]);
@@ -26,7 +28,43 @@ fn scale_bessel_i(c: &Context, e: &Expr, x: &Expr, end: &Expr) -> Result<Expr> {
     } else {
         c.neg_(&positive_x)
     };
-    for product in post_order(std::slice::from_ref(e)) {
+    let at_positive_infinity = |u: &Expr| -> Result<bool> {
+        let near = c.subs1(u, x, &ray)?;
+        Ok(facts(&near).extended_real() == Some(true)
+            && c.asymptotic_limit(u, x, end, "+").ok().as_ref() == Some(&c.oo()))
+    };
+    for power in post_order(std::slice::from_ref(e)) {
+        let Node::Pow([base, exponent]) = power.node() else {
+            continue;
+        };
+        let Node::Func(Func::Besseli, args) = base.node() else {
+            continue;
+        };
+        let (order, arg) = (&args[0], &args[1]);
+        if !matches!(exponent.as_number(), Some(Number::Integer(n)) if n.is_negative())
+            || c.has_free(order, x)
+            || !c.has_free(arg, x)
+        {
+            continue;
+        }
+        for reflect in [false, true] {
+            let u = if reflect { c.neg_(arg) } else { arg.clone() };
+            if !at_positive_infinity(&u)? {
+                continue;
+            }
+            let rate = c.mul_r(vec![exponent.clone(), u.clone()])?;
+            let decay = c.func_r(Func::Exp, vec![rate])?;
+            let scaled = c.func_r(Func::BesseliTractable, vec![order.clone(), u])?;
+            let mut factors = vec![decay, c.pow_r(&scaled, exponent)?];
+            if reflect {
+                let phase = c.mul_r(vec![order.clone(), exponent.clone()])?;
+                factors.push(c.pow_r(&c.int(-1), &phase)?);
+            }
+            result = c.xreplace1(&result, &power, &c.mul_r(factors)?);
+            break;
+        }
+    }
+    for product in post_order(std::slice::from_ref(&result)) {
         let Node::Mul(factors) = product.node() else {
             continue;
         };
@@ -45,10 +83,7 @@ fn scale_bessel_i(c: &Context, e: &Expr, x: &Expr, end: &Expr) -> Result<Expr> {
                 let Some(j) = retained.iter().position(|a| *a == decay) else {
                     continue;
                 };
-                let near = c.subs1(&u, x, &ray)?;
-                if facts(&near).extended_real() != Some(true)
-                    || c.asymptotic_limit(&u, x, end, "+").ok().as_ref() != Some(&c.oo())
-                {
+                if !at_positive_infinity(&u)? {
                     continue;
                 }
                 retained.remove(j);

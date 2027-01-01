@@ -84,7 +84,6 @@ def test_bessel_asymptotic_order(family, order, point, sympy_reference):
 # expansions with an error are refused, such as for an order with x.
 SYMBOLIC_ORDERS = {
     "series(x/besseli(x,x),x,oo,4)": ("err", "NotImplementedError"),
-    "series(1/besseli(p,x),x,oo,6)": ("err", "PoleError"),
     "series(x/besselk(x,x),x,oo,4)": ("err", "NotImplementedError"),
     "series(1/besselk(p,x),x,oo,6)": ("err", "PoleError"),
     "limit(besseli(y,x**x),x,oo)": ("ok", "oo"),
@@ -101,7 +100,6 @@ SYMBOLIC_ORDERS = {
     "source",
     [
         "series(x/besseli(x,x),x,oo,4)",
-        "series(1/besseli(p,x),x,oo,6)",
         "series(x/besselk(x,x),x,oo,4)",
         "series(1/besselk(p,x),x,oo,6)",
         "limit(besseli(y,x**x),x,oo)",
@@ -138,3 +136,22 @@ def test_bessel_asymptotic_order_callers(source, sympy_reference):
         assert expected == ("err", "TypeError")
         expected = SYMBOLIC_ORDERS[source]
     assert run(sympy_bela) == expected, source
+
+
+@pytest.mark.parametrize("composed", [False, True])
+def test_inverse_besseli_is_smaller_than_every_power(composed):
+    s = sympy_bela
+    x, p = s.symbols("x p", positive=True)
+    arg = 2 * x + 1 if composed else x
+    found = (1 / s.besseli(p, arg)).series(x, s.oo, 6)
+    assert found.removeO() == 0
+    assert found.getO().contains(x**-6)
+
+
+def test_inverse_besseli_after_cancelling_the_exponential():
+    s = sympy_bela
+    x, p = s.symbols("x p", positive=True)
+    found = (s.exp(x) / s.besseli(p, x)).series(x, s.oo, 2)
+    normalized = s.expand(found.removeO() / s.sqrt(2 * s.pi * x))
+    assert normalized.coeff(x, 0) == 1
+    assert s.expand(normalized.coeff(x, -1) - (4 * p**2 - 1) / 8) == 0
