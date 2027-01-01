@@ -30,5 +30,7 @@ def test_mellin_difference_of_decaying_exponentials_includes_zero():
     value, strip, condition = s.mellin_transform(s.exp(-x) - s.exp(-2 * x), x, z)
     assert strip == (-1, s.oo)
     assert condition == s.true
-    assert s.simplify(value.subs(z, 0) - s.log(2)) == 0
+    # The singularity at z = 0 is removable and needs no case of its own.
+    assert not value.has(s.Piecewise)
+    assert s.simplify(s.limit(value, z, 0) - s.log(2)) == 0
     assert value.subs(z, 1) == s.S.Half

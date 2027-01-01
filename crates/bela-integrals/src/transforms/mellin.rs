@@ -54,8 +54,8 @@ fn has_interior_pole(c: &Context, f: &Expr, x: &Expr) -> bool {
 
 /// Integrate a difference without splitting away its zero at x = 0.
 /// For distinct nonnegative rates a and b, the linear term is nonzero.
-/// Integration by parts proves the gamma formula on the whole strip, with
-/// a removable value at s = 0 when both rates are positive (Frullani).
+/// Integration by parts proves the gamma formula on the whole strip. Its
+/// singularity at s = 0 is removable when both rates are positive.
 fn exponential_difference(c: &Context, f: &Expr, x: &Expr, s: &Expr) -> TResult<Option<Transform>> {
     let (scale, body) = c.as_independent(f, std::slice::from_ref(x), Some(false));
     let Node::Add(terms) = body.node() else {
@@ -101,17 +101,12 @@ fn exponential_difference(c: &Context, f: &Expr, x: &Expr, s: &Expr) -> TResult<
     let difference = c.sub(&power(&a)?, &power(&b)?)?;
     let gamma = c.func(Func::Gamma, std::slice::from_ref(s))?;
     let formula = c.mul([weight.clone(), gamma, difference])?;
-    let (value, hi) = if a.is_zero() || b.is_zero() {
-        (formula, zero)
+    let hi = if a.is_zero() || b.is_zero() {
+        zero
     } else {
-        let at_zero = c.relational(Compound::Equality, s, &zero)?;
-        let limit = c.mul([weight, c.func(Func::Log, &[c.div(&b, &a)?])?])?;
-        (
-            c.piecewise(vec![(limit, at_zero), (formula, truth.clone())], true),
-            c.oo(),
-        )
+        c.oo()
     };
-    Ok(Some((value, (c.int(-1), hi), truth)))
+    Ok(Some((formula, (c.int(-1), hi), truth)))
 }
 
 /// `Context` methods of this module (an extension trait: inherent
