@@ -13,6 +13,8 @@ use crate::expr::{Context, Expr};
 /// The work after which the other methods get their turn. If they fail, the
 /// first one goes on.
 const PATIENCE: u64 = 8_000_000;
+/// The work for the first one then, a few minutes.
+const LAST: u64 = 16 * PATIENCE;
 /// The work for these methods where a power series answers an initial value
 /// problem at once.
 const BEFORE_SERIES: u64 = 500_000;
@@ -118,7 +120,12 @@ pub(super) fn in_turn(
         solve(c, eq, func, ics)?
     };
     let Some(found) = found else {
-        let result = usual();
+        let result = bela_par::work::limited(LAST, usual);
+        bela_core::interrupt::check_work()?;
+        let Some((result, _)) = result else {
+            let _ = crate::build::take_pending_error();
+            return not_impl("The methods for this equation take too much work.");
+        };
         return Ok(Turn::Usual(result, by_these.get()));
     };
     if !series && found.iter().any(has_integral) {
