@@ -47,6 +47,9 @@ that you already have is affected.
   `Ei(x).rewrite(expint)` was wrong for negative `x`. The short forms stay for positive and
   polar arguments, and others get the terms or factors that are missing. This is in every
   version before, and in SymPy.
+- **`sqrtdenest`** gave another branch for roots with symbols: `sqrt(x - sqrt(x**2 - 1))`
+  had the wrong sign for `x = -2`. It leaves a root whose signs aren't known. This is in
+  every version before, and in SymPy.
 
 ### Fixed
 
