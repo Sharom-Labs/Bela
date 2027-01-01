@@ -77,7 +77,7 @@ fn exponential_difference(c: &Context, f: &Expr, x: &Expr, s: &Expr) -> TResult<
         if term.is_one() {
             return Some(c.zero());
         }
-        let exponent = crate::util::exp_arg(term)?;
+        let exponent = crate::build::exp::exp_arg(term)?;
         let (coefficient, dependent) =
             c.as_independent(exponent, std::slice::from_ref(x), Some(false));
         (dependent == *x && facts(&coefficient).negative() == Some(true))
