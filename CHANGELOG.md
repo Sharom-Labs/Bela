@@ -40,6 +40,9 @@ that you already have is affected.
 - `simplify` of conditions such as `Eq(x, 0) & (1/x < 2)` raised `TypeError`.
 - `refine(1/(1 - sqrt(2)))` raised `RecursionError`.
 - `simplify(Xor(r**2 <= 1, r > 0))` raised `AttributeError`.
+- `expand` and `factor` of a `Piecewise` with a condition such as
+  `Eq(r*(r - 1), sqrt(2) - 2*r)` raised `RecursionError`, and `simplify` of one whose
+  conditions compare two symbols `TypeError`.
 
 ### Faster
 
