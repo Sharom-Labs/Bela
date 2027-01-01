@@ -270,7 +270,9 @@ impl Evaluator<'_> {
         }
         // The smaller part of a complex value also loses bits to rounding
         // that is the same at both precisions.
-        let guard = if f == Func::Atanh || inexact.iter().any(|x| self.has_imaginary_part(x)) {
+        let guard = if matches!(f, Func::Atanh | Func::Acoth)
+            || inexact.iter().any(|x| self.has_imaginary_part(x))
+        {
             self.conditioning_guard_bits(f, args)
         } else {
             0
@@ -811,12 +813,21 @@ impl Evaluator<'_> {
         let Some(parts) = self.measured_value(x, 16).map(parts_of) else {
             return 0;
         };
-        if parts.iter().any(|x| x.is_zero() || is_inf_nan(x)) {
+        if parts.iter().any(is_inf_nan) {
             return 0;
         }
-        let [re, im] = [0, 1].map(|i| fastlog(Some(&parts[i])));
-        let large = re.clone().max(im.clone()).max(0.into());
-        accuracy_bound(&(large - re.min(im))).min(1 << 14)
+        // A part that is zero has no bits to lose, but the other one may
+        // still be tiny beside 1, as in the order of `lowergamma(I/10**50, 2)`.
+        let sizes = || {
+            parts
+                .iter()
+                .filter(|x| !x.is_zero())
+                .map(|x| fastlog(Some(x)))
+        };
+        let (Some(large), Some(small)) = (sizes().max(), sizes().min()) else {
+            return 0;
+        };
+        accuracy_bound(&(large.max(0.into()) - small)).min(1 << 14)
     }
 
     fn has_imaginary_part(self, x: &Expr) -> bool {
