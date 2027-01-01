@@ -149,7 +149,7 @@ fn samples(c: &Context, f: &Expr, x: &Expr) -> Vec<Vec<(Expr, Expr)>> {
     if parameters.is_empty() {
         return vec![vec![]];
     }
-    [[2, 3, 5], [7, 4, 3]]
+    [[2_i64, 3, 5], [7, 4, 3]]
         .iter()
         .map(|numbers| {
             let value = |(i, s): (usize, &Expr)| {
