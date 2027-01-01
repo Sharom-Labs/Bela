@@ -30,6 +30,10 @@ that you already have is affected.
   `(g*cos(x))**p*(a + b*sin(x))**m*(c + d*sin(x))`; and for `atan(c*x)` or
   `atanh(c*x)` times `log(f + g*x**2)/x`. These rules have no proof yet; like all
   others, their answers are checked.
+- **`integrate`** has rules for logarithms and for a linear factor beside symbolic
+  powers: `(d + e*x**2)**q*(a + b*log(c*x**n))`, `x**m*log(x)**2*(1 + x)**q`,
+  and `(c + d*x)*(b*sin(e + f*x))**n`, with `hyper` of more parameters in the answers.
+  These rules have no proof yet either.
 
 ## 0.1.6 (2026-12-31)
 

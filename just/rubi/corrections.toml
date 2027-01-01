@@ -1353,3 +1353,65 @@ Int[Log[f_+g_.*x_^2]*ArcTanh[c_.*x_]/x_,x_Symbol] :=
 [[credit]]
 rule = "08_08DilogarithmByParts"
 text = "Proposed by Ben Ruijl, https://github.com/RuleBasedIntegration/Rubi/issues/63"
+
+[[extension]]
+rule = "04_07TrigAppellSecNegativeMode"
+reason = """
+Powers times logarithms, which Rubi leaves open for symbolic exponents. The
+term-by-term integral of x**(m + k*r)*log(c*x**n) has the denominators m + 1 + k*r,
+once more for each logarithm, so each gives the next hypergeometric function. The
+product rule takes the other logarithms, and a linear factor beside a power of a
+sine, to these."""
+added = '''
+Int[(a_.+b_.*Log[c_.*x_^n_.])*(d_+e_.*x_^r_.)^q_,x_Symbol] :=
+  x*(d+e*x^r)^q/(1+e*x^r/d)^q*((a+b*Log[c*x^n])*Hypergeometric2F1[-q,1/r,1/r+1,-e*x^r/d]-
+    b*n*HypergeometricPFQ[{-q,1/r,1/r},{1/r+1,1/r+1},-e*x^r/d]) /;
+  FreeQ[{a,b,c,d,e,n,q,r},x] && Not[RationalQ[q]]
+
+Int[(f_.*x_)^m_*(a_.+b_.*Log[c_.*x_^n_.])*(d_+e_.*x_^r_.)^q_,x_Symbol] :=
+  (f*x)^(m+1)*(d+e*x^r)^q/(f*(m+1)*(1+e*x^r/d)^q)*((a+b*Log[c*x^n])*Hypergeometric2F1[-q,(m+1)/r,(m+1)/r+1,-e*x^r/d]-
+    b*n/(m+1)*HypergeometricPFQ[{-q,(m+1)/r,(m+1)/r},{(m+1)/r+1,(m+1)/r+1},-e*x^r/d]) /;
+  FreeQ[{a,b,c,d,e,f,m,n,q,r},x] && NeQ[m,-1] && Not[RationalQ[m] && RationalQ[q]] && Not[IntegerQ[q] && GtQ[q,0]]
+
+Int[(a_.+b_.*Log[c_.*x_^n_.])^2*(d_+e_.*x_^r_.)^q_,x_Symbol] :=
+  x*(d+e*x^r)^q/(1+e*x^r/d)^q*((a+b*Log[c*x^n])^2*Hypergeometric2F1[-q,1/r,1/r+1,-e*x^r/d]-
+    2*b*n*(a+b*Log[c*x^n])*HypergeometricPFQ[{-q,1/r,1/r},{1/r+1,1/r+1},-e*x^r/d]+
+    2*b^2*n^2*HypergeometricPFQ[{-q,1/r,1/r,1/r},{1/r+1,1/r+1,1/r+1},-e*x^r/d]) /;
+  FreeQ[{a,b,c,d,e,n,q,r},x] && Not[RationalQ[q]]
+
+Int[(f_.*x_)^m_*(a_.+b_.*Log[c_.*x_^n_.])^2*(d_+e_.*x_^r_.)^q_,x_Symbol] :=
+  (f*x)^(m+1)*(d+e*x^r)^q/(f*(m+1)*(1+e*x^r/d)^q)*((a+b*Log[c*x^n])^2*Hypergeometric2F1[-q,(m+1)/r,(m+1)/r+1,-e*x^r/d]-
+    2*b*n/(m+1)*(a+b*Log[c*x^n])*HypergeometricPFQ[{-q,(m+1)/r,(m+1)/r},{(m+1)/r+1,(m+1)/r+1},-e*x^r/d]+
+    2*b^2*n^2/(m+1)^2*HypergeometricPFQ[{-q,(m+1)/r,(m+1)/r,(m+1)/r},{(m+1)/r+1,(m+1)/r+1,(m+1)/r+1},-e*x^r/d]) /;
+  FreeQ[{a,b,c,d,e,f,m,n,q,r},x] && NeQ[m,-1] && Not[RationalQ[m] && RationalQ[q]] && Not[IntegerQ[q] && GtQ[q,0]]
+
+Int[(h_.*x_)^m_*(a_.+b_.*Log[c_.*(d_+e_.*x_)^n_.])*(f_.+g_.*Log[c_.*(d_+e_.*x_)^n_.]),x_Symbol] :=
+  g/b \[Star] Int[(h*x)^m*(a+b*Log[c*(d+e*x)^n])^2,x] +
+  (b*f-a*g)/b \[Star] Int[(h*x)^m*(a+b*Log[c*(d+e*x)^n]),x] /;
+  FreeQ[{a,b,c,d,e,f,g,h,m,n},x] && Not[RationalQ[m]]
+
+Int[(h_.*x_)^m_*(a_.+b_.*Log[c_.*(d_+e_.*x_)^n_.])^2,x_Symbol] :=
+  1/e \[Star] Subst[Int[(-d*h/e+h*x/e)^m*(a+b*Log[c*x^n])^2,x],x,d+e*x] /;
+  FreeQ[{a,b,c,d,e,h,m,n},x] && Not[RationalQ[m]]
+
+Int[(g_.*x_)^q_*Log[f_.*x_^m_.]*(a_.+b_.*Log[c_.*(d_+e_.*x_)^n_.]),x_Symbol] :=
+  (g*x)^(q+1)/(g*(q+1))*(Log[f*x^m]-m/(q+1))*(a+b*Log[c*(d+e*x)^n]) -
+  b*e*n/(g*(q+1)) \[Star] Int[(g*x)^(q+1)*Log[f*x^m]/(d+e*x),x] +
+  b*e*m*n/(g*(q+1)^2) \[Star] Int[(g*x)^(q+1)/(d+e*x),x] /;
+  FreeQ[{a,b,c,d,e,f,g,m,n,q},x] && NeQ[q,-1] && Not[RationalQ[q]]
+
+Int[(c_.+d_.*x_)*(b_.*Sin[e_.+f_.*x_])^n_,x_Symbol] :=
+  (c+d*x)*Cos[e+f*x]*(b*Sin[e+f*x])^(n+1)/(b*f*(n+1))*Hypergeometric2F1[1,(n+2)/2,(n+3)/2,Sin[e+f*x]^2] -
+  d*(b*Sin[e+f*x])^(n+2)/(b^2*f^2*(n+1)*(n+2))*HypergeometricPFQ[{1,(n+2)/2,(n+2)/2},{(n+3)/2,(n+4)/2},Sin[e+f*x]^2] /;
+  FreeQ[{b,c,d,e,f,n},x] && Not[IntegerQ[2*n]]
+
+Int[(c_.+d_.*x_)*(b_.*Cos[e_.+f_.*x_])^n_,x_Symbol] :=
+  -(c+d*x)*Sin[e+f*x]*(b*Cos[e+f*x])^(n+1)/(b*f*(n+1))*Hypergeometric2F1[1,(n+2)/2,(n+3)/2,Cos[e+f*x]^2] -
+  d*(b*Cos[e+f*x])^(n+2)/(b^2*f^2*(n+1)*(n+2))*HypergeometricPFQ[{1,(n+2)/2,(n+2)/2},{(n+3)/2,(n+4)/2},Cos[e+f*x]^2] /;
+  FreeQ[{b,c,d,e,f,n},x] && Not[IntegerQ[2*n]]
+
+Int[(c_.+d_.*x_)*(b_.*Sinh[e_.+f_.*x_])^n_,x_Symbol] :=
+  (c+d*x)*Cosh[e+f*x]*(b*Sinh[e+f*x])^(n+1)/(b*f*(n+1))*Hypergeometric2F1[1,(n+2)/2,(n+3)/2,-Sinh[e+f*x]^2] -
+  d*(b*Sinh[e+f*x])^(n+2)/(b^2*f^2*(n+1)*(n+2))*HypergeometricPFQ[{1,(n+2)/2,(n+2)/2},{(n+3)/2,(n+4)/2},-Sinh[e+f*x]^2] /;
+  FreeQ[{b,c,d,e,f,n},x] && Not[IntegerQ[2*n]]
+'''

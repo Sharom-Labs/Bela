@@ -137,6 +137,28 @@ fn a_product_of_powers_with_three_symbolic_parameters() {
     assert!(!found.contains("Integral"), "{found}");
 }
 
+/// Logarithms and a linear factor beside symbolic powers. The sum over the
+/// terms of a binomial series has a repeated denominator for each of them.
+#[test]
+fn logarithms_and_linear_factors_times_symbolic_powers() {
+    let c = Context::new();
+    for (f, parameters) in [
+        ("(d + e*x**2)**q*(a + b*log(c*x**n))", "(3/2, 3/2)"),
+        ("x**m*log(x)**2*(1 + x)**q", "(m + 2, m + 2, m + 2)"),
+        (
+            "x**m*(a + b*log(c*(d + e*x)**n))*(f + g*log(c*(d + e*x)**n))",
+            "(2, 2, 2)",
+        ),
+        ("(c + d*x)*(b*sin(e + f*x))**n", "(n/2 + 3/2, n/2 + 2)"),
+        ("(c + d*x)*(b*cos(e + f*x))**n", "(n/2 + 3/2, n/2 + 2)"),
+        ("(c + d*x)*(b*sinh(e + f*x))**n", "(n/2 + 3/2, n/2 + 2)"),
+    ] {
+        let found = integrated(&c, f);
+        assert!(found.contains(parameters), "{f}: {found}");
+        assert!(!found.contains("Integral"), "{f}: {found}");
+    }
+}
+
 /// Far from zero the values of this answer overflow, which says nothing.
 #[test]
 fn an_answer_that_overflows() {
