@@ -42,6 +42,23 @@ fn has_infinite_part(c: &Context, e: &Expr) -> bool {
     })
 }
 
+/// Whether `e` has a root, such as `x**(3/2)`, of something that is 0 or
+/// singular at `x = 0`. Its series there may have fractional powers.
+fn has_root_at_zero(c: &Context, e: &Expr, x: &Expr) -> bool {
+    bela_core::traverse::has_where(e, |p| {
+        let Node::Pow([base, exponent]) = p.node() else {
+            return false;
+        };
+        exponent
+            .as_number()
+            .is_some_and(|q| !matches!(q, Number::Integer(_)))
+            && c.has_free(base, x)
+            && c.subs1(base, x, &c.zero()).map_or(true, |at_zero| {
+                has_illegal(&at_zero) || zero(&at_zero) != Some(false)
+            })
+    })
+}
+
 /// `Context` methods of this module (an extension trait: inherent
 /// methods cannot be added to the kernel's type from this crate).
 pub trait AsymptoticNseriesFunctionsContext {
@@ -97,6 +114,18 @@ pub trait AsymptoticNseriesFunctionsContextInternal {
         logx: Logx,
         cdir: &Expr,
     ) -> Result<Expr>;
+    /// The series of a function with value `at_zero` at `x = 0` if the series
+    /// of its argument has fractional powers: a Taylor series in the argument,
+    /// as derivatives in `x` don't show such powers. `None` where the argument
+    /// has integer powers only, or where more than one argument has `x`.
+    fn fractional_argument_series(
+        &self,
+        e: &Expr,
+        at_zero: &Expr,
+        x: &Expr,
+        n: &Expr,
+        logx: Logx,
+    ) -> Result<Option<Expr>>;
 }
 
 impl AsymptoticNseriesFunctionsContextInternal for crate::Context {
@@ -189,6 +218,106 @@ impl AsymptoticNseriesFunctionsContextInternal for crate::Context {
             result,
             self.asymptotic_order_x(&self.pow_r(x, n)?, x)?,
         ])?))
+    }
+    fn fractional_argument_series(
+        &self,
+        e: &Expr,
+        at_zero: &Expr,
+        x: &Expr,
+        n: &Expr,
+        logx: Logx,
+    ) -> Result<Option<Expr>> {
+        // These have no Taylor series in a complex argument.
+        if matches!(
+            e.node(),
+            Node::Func(
+                Func::Re
+                    | Func::Im
+                    | Func::Abs
+                    | Func::Arg
+                    | Func::Sign
+                    | Func::Conjugate
+                    | Func::Min
+                    | Func::Max
+                    | Func::Piecewise
+                    | Func::Floor
+                    | Func::Ceiling
+                    | Func::Heaviside,
+                _
+            )
+        ) {
+            return Ok(None);
+        }
+        let args = sympy_args(e);
+        let mut varying = args.iter().enumerate().filter(|(_, a)| self.has_free(a, x));
+        let (Some((place, arg)), None) = (varying.next(), varying.next()) else {
+            return Ok(None);
+        };
+        if matches!(arg.node(), Node::Compound(Compound::TupleArg, _))
+            || positive(n) != Some(true)
+            || !has_root_at_zero(self, arg, x)
+        {
+            return Ok(None);
+        }
+        let center = self.series_arg_limit(arg, x, &self.zero(), "+")?;
+        let inner = self.asymptotic_eval_nseries(arg, x, n, logx, &self.zero())?;
+        let inner_order = self.get_o(&inner);
+        // All other terms tend to 0 (see `exponent`), so those without `x`
+        // are the value `center`.
+        let shift = self.expand_r(&self.remove_o(&inner))?;
+        let shift: Vec<Expr> = self
+            .make_add_args(&shift)
+            .iter()
+            .filter(|t| has(t, x) || logx.is_some_and(|lx| has(t, lx)))
+            .cloned()
+            .collect();
+        let shift = self.add_r(shift)?;
+        if self.is_polynomial(&shift, x) {
+            return Ok(None);
+        }
+        let order = self.asymptotic_order_x(&self.pow_r(x, n)?, x)?;
+        let leading = self.asymptotic_lterm(&shift, x, logx, &self.zero())?;
+        let exponent = self
+            .asymptotic_getn(&self.asymptotic_order_x(&leading, x)?)?
+            .filter(|p| positive(p) == Some(true))
+            .ok_or_else(|| not_impl("series cannot certify the order of an argument"))?;
+        let count = self.ceiling_(&self.div_r(n, &exponent)?)?;
+        let mut count = self.to_int(&count)?;
+        if has_func(&shift, Func::Log) || logx.is_some_and(|lx| has(&shift, lx)) {
+            // `x**n*log(x)` is larger than `x**n`.
+            count = count
+                .checked_add(1)
+                .ok_or_else(|| not_impl("too many terms"))?;
+        }
+        let xi = self.uniquely_named_symbol("xi", e);
+        let mut outer = args.clone();
+        outer[place] = xi.clone();
+        let mut derivative = self.rebuild_r(e, outer)?;
+        let mut series = at_zero.clone();
+        let mut power = self.one();
+        let mut factorial = self.one();
+        for i in 1..count {
+            factorial = self.mul_r(vec![factorial, self.int_(i)])?;
+            derivative = self.diff1(&derivative, &xi)?;
+            let mut value = self.subs1(&derivative, &xi, &center)?;
+            if is_nan(&value) {
+                value = self.asymptotic_limit(&derivative, &xi, &center, "+")?;
+            }
+            if is_nan(&value) || has_infinite_part(self, &value) {
+                return Err(pole(format!("Cannot expand {} around 0", Excerpt(e))));
+            }
+            power = self.expand_r(&self.mul_r(vec![power, shift.clone()])?)?;
+            power = self.remove_o(&self.add_r(vec![power, order.clone()])?);
+            if power.is_zero() {
+                break;
+            }
+            let term = self.mul_r(vec![self.div_r(&value, &factorial)?, power.clone()])?;
+            series = self.py_add(&series, &self.expand_r(&term)?)?;
+        }
+        if let Some(inner_order) = inner_order {
+            series = self.py_add(&series, &inner_order)?;
+        }
+        Ok(Some(self.py_add(&series, &order)?))
     }
     fn function_eval_nseries_direction(
         &self,
@@ -323,6 +452,11 @@ impl AsymptoticNseriesFunctionsContextInternal for crate::Context {
                     && let Some(jet) = self.regular_argument_jet(e, &args0[0], x, n, logx, cdir)?
                 {
                     return Ok(jet);
+                }
+                if regular_point
+                    && let Some(series) = self.fractional_argument_series(&ex, &term, x, n, logx)?
+                {
+                    return Ok(series);
                 }
                 let order = self.to_int(n)?;
                 if order > 1 && extremum_can_switch_at_zero(self, &ex, x) {

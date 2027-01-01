@@ -224,7 +224,8 @@ impl SummationsContext for crate::Context {
                 )
             })?;
         }
-        if !is_special(b, Special::Infinity) {
+        // `zeta(s, q)` is the sum from a finite lower limit.
+        if !is_special(b, Special::Infinity) || is_special(a, Special::NegativeInfinity) {
             return Ok(None);
         }
         let w = self.wild("w", &[], vec![i.clone()], vec![])?;

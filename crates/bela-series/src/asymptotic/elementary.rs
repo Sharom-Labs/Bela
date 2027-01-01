@@ -68,6 +68,42 @@ fn euler(n: usize) -> BigInt {
     es[n / 2].clone()
 }
 
+/// The series of `sign(arg) = arg/Abs(arg)` on the way to 0 in the direction
+/// `cdir`, where `arg` isn't 0 at 0 and is known not to stay real. `None` where
+/// it stays real, or where that isn't known.
+fn complex_sign_nseries(
+    c: &Context,
+    arg: &Expr,
+    x: &Expr,
+    n: &Expr,
+    logx: Logx,
+    cdir: &Expr,
+) -> Result<Option<Expr>> {
+    let direction = if cdir.is_zero() {
+        c.one()
+    } else {
+        cdir.clone()
+    };
+    if has(&direction, x) || finite(&direction) != Some(true) || zero(&direction) != Some(false) {
+        return Ok(None);
+    }
+    let radius = c.new_dummy(None, &[(crate::assume::Fact::Positive, true)]);
+    let path = c.mul_r(vec![direction.clone(), radius.clone()])?;
+    let on_path = c.expand_r(&c.subs1(arg, x, &path)?)?;
+    let (re, im) = (c.re_(&on_path), c.im_(&on_path));
+    let unresolved = |e: &Expr| has_func(e, Func::Re) || has_func(e, Func::Im);
+    if unresolved(&re) || unresolved(&im) || !has(&im, &radius) {
+        return Ok(None);
+    }
+    let two = c.int(2);
+    let square = c.add_r(vec![c.pow_r(&re, &two)?, c.pow_r(&im, &two)?])?;
+    let size = c.pow_r(&square, &c.div_r(&c.int(-1), &two)?)?;
+    let value = c.mul_r(vec![on_path, size])?;
+    let series = c.asymptotic_eval_nseries(&value, &radius, n, logx, &c.zero())?;
+    let back = c.div_r(x, &direction)?;
+    Ok(Some(c.expand_r(&c.subs1(&series, &radius, &back)?)?))
+}
+
 /// `Context` methods of this module (an extension trait: inherent
 /// methods cannot be added to the kernel's type from this crate).
 pub trait AsymptoticElementaryContext {
@@ -507,6 +543,9 @@ impl AsymptoticElementaryContextInternal for crate::Context {
             Sign => {
                 let x0 = self.subs1(arg, x, &self.zero())?;
                 if x0 != self.zero() {
+                    if let Some(series) = complex_sign_nseries(self, arg, x, n, logx, cdir)? {
+                        return Ok(series);
+                    }
                     return self.func_r(Sign, vec![x0]);
                 }
                 let mut cd = cdir.clone();

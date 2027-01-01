@@ -18,6 +18,20 @@ that you already have is affected.
   an imaginary part is zero, also for a function of that value and for a power such as
   `x**Rational(1, 3)` with `x = -2 + I*(sin(1)**2 + cos(1)**2 - 1)`, and `complex` raises
   an error. It chose a side by rounding error. This is in 0.1.5 and 0.1.6.
+- `series` dropped terms with fractional powers inside a function: for
+  `sin(sqrt(x) + 1)` up to `O(x)` it gave `sin(1)`, without `sqrt(x)*cos(1)`. This is
+  the same for `erf`, `gamma`, Bessel functions, and others, also in 0.1.5 and 0.1.6,
+  and in SymPy. Some of these series raised `PoleError`, and have an answer now.
+- `series` of `sign` took every argument for a real one: for `sign(1 + I*x)` it gave 1.
+  This is also in 0.1.5 and 0.1.6, and in SymPy.
+- The derivative of `meijerg` in a parameter dropped a part where the gamma functions
+  of the other parameters don't cancel, such as in `meijerg([[x], []], [[0], []], 2)`.
+  It is not evaluated there now. This is also in 0.1.5 and 0.1.6.
+- `scalar_potential` ignored the scale factors of cylindrical, spherical, and other
+  curvilinear systems: for the gradient of `r**2*theta` it gave `r*theta`. This is in
+  0.1.6, and may be in versions before it.
+- `summation(1/k**2, (k, -oo, oo))` gave `zeta(2, -oo)`, which has no value. This is
+  also in 0.1.5 and 0.1.6.
 
 ## 0.1.6 (2026-12-31)
 

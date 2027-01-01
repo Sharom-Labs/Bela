@@ -385,6 +385,13 @@ impl HyperContextInternal for crate::Context {
                 pairs.push((x, y));
             }
         }
+        if !bq.is_empty() || !bm.is_empty() {
+            // Their gamma functions don't cancel, and the derivative has a
+            // part with polygamma functions.
+            return Err(Error::Unsupported(
+                "Derivative not expressible as G-function?".into(),
+            ));
+        }
         let z = &a[2];
         let mut res = self.m2(&self.log1(z), e);
         let push = |v: &[Expr], x: Expr| {
