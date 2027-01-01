@@ -112,3 +112,12 @@ def test_hyperbolic_tangent_respects_symbolic_sign_before_inverting(sign):
     a = symbols("a", positive=True)
     assert solve(tanh(y) + sign * a, y) == []
     assert solve(tanh(y) - sign * Rational(1, 2), y)
+
+
+def test_principal_square_root_requires_a_sign_for_a_real_parameter():
+    k = Symbol("k", integer=True)
+    equation = k - sqrt(x)
+    with pytest.raises(NotImplementedError, match="principal power inversion"):
+        solve(equation, x)
+    assert solve(equation.subs(k, -1), x) == []
+    assert solve(equation.subs(k, 2), x) == [4]

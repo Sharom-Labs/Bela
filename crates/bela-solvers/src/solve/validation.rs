@@ -21,13 +21,15 @@ use bela_polytools::prelude::{
 /// nonnegative real a gives a valid principal inverse of x**p = a. If
 /// the assumptions do not establish that range for these parameterized
 /// equations, leave the equation unsolved rather than publishing a root.
-/// Only for solvers that call solve internally and build on the root, such
-/// as dsolve: the public operation answers for generic parameters.
+/// The public compatibility check covers real targets whose possible signs
+/// disagree about existence. Internal solvers also require a proof for
+/// complex targets before treating the inverse as unconditional.
 pub(super) fn unproved_principal_power_inverse(
     c: &Context,
     equation: &Expr,
     symbol: &Expr,
     check: bool,
+    real_root_only: bool,
 ) -> bool {
     let (constant, dependent) = c.indep_add(equation, symbol);
     let (coefficient, power) = c.indep_mul(&dependent, symbol);
@@ -56,7 +58,8 @@ pub(super) fn unproved_principal_power_inverse(
         // The existing concrete branch checks already decide this case.
         return false;
     }
-    facts(&rhs).nonnegative() != Some(true)
+    (!real_root_only || (root && facts(&rhs).real() == Some(true)))
+        && facts(&rhs).nonnegative() != Some(true)
         // Checked square-root solving already rejects a provably negative
         // real RHS. Keep its empty-set result instead of a refusal.
         && !(root && check && facts(&rhs).negative() == Some(true))
