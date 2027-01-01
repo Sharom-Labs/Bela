@@ -8,6 +8,8 @@ that you already have is affected.
 
 ### Wrong answers corrected
 
+- **Mutable arrays** support entrywise conjugation and preserve their array type.
+
 - **`uniq`** raises `TypeError` on a non-iterable input when iteration begins.
 
 - **`collect`** retains a standalone series order term.

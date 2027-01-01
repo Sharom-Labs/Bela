@@ -32,7 +32,7 @@ def test_signatures(name):
 @pytest.mark.parametrize("shape", [(2, 2), (1, 4), (4,), (), (1, 2, 2)])
 @pytest.mark.parametrize("method", ["adjoint", "conjugate"])
 def test_canonical_arrays(kind, shape, method):
-    def run(root):
+    def run(root, kind):
         lib = import_compat(root)
         data = [1 + lib.I, lib.Symbol("z"), 0, 2 - lib.I] if shape else [lib.I]
         array = getattr(lib, kind)(data, shape)
@@ -42,4 +42,10 @@ def test_canonical_arrays(kind, shape, method):
             return type(error).__name__, str(error)
         return type(result).__name__, str(result), result.shape
 
-    assert run("sympy_bela") == run("sympy")
+    # Conjugation must not depend on mutability. SymPy's mutable arrays
+    # lack the `func` attribute its conjugation implementation uses.
+    reference_kind = kind.replace("Mutable", "Immutable")
+    expected = run("sympy", reference_kind)
+    if expected[0] == reference_kind:
+        expected = (kind, *expected[1:])
+    assert run("sympy_bela", kind) == expected

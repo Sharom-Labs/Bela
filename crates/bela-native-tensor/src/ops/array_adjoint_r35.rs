@@ -58,7 +58,16 @@ fn conjugate(c: &Ctx<'_>, a: &Args) -> Result<Value> {
     if c.host.exports_containers() {
         // The local import is retained before evaluating the constructor.
         let flatten = base::global_value(c, "sympy.tensor.array.arrayop", "Flatten", Value::None)?;
-        let constructor = attr::get(c, &object, "func")?;
+        let constructor = if super::arrays::array_of(c, &object)?
+            .snapshot
+            .class
+            .mutable()
+        {
+            // Mutable arrays are not Basic and have no `func` property.
+            c.host.class_of(&object)?
+        } else {
+            attr::get(c, &object, "func")?
+        };
         let flattened = c.host.call_object(&flatten, vec![object.clone()])?;
         let iterator = c.host.iterator(&flattened)?;
         let mut values = vec![];
@@ -71,13 +80,6 @@ fn conjugate(c: &Ctx<'_>, a: &Args) -> Result<Value> {
             .call_object(&constructor, vec![Value::List(values), shape]);
     }
     let array = super::arrays::array_of(c, &object)?;
-    if array.snapshot.class.mutable() {
-        return Err(bela_core::Error::Attribute(format!(
-            "'{}' object has no attribute 'func'",
-            array.snapshot.class.name()
-        ))
-        .into());
-    }
     // The source passes a concrete list to its constructor, not the lazy
     // map used by applyfunc (which has different rank-zero boundary errors).
     let mut result = array.materialize(c)?;
