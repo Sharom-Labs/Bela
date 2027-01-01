@@ -99,3 +99,10 @@ def test_real_trigonometric_argument_need_not_avoid_a_pole(name, pole, regular):
     assert y.is_extended_real is None
     assert y.subs(x, pole).is_extended_real is False
     assert y.subs(x, regular).is_extended_real is True
+
+
+@pytest.mark.parametrize("f", [sympy_bela.tan, sympy_bela.cot])
+def test_tan_and_cot_are_not_real_off_the_real_line(f):
+    z = sympy_bela.Symbol("z", real=False, finite=True)
+    assert f(z).is_real is False
+    assert f(z).is_extended_real is False

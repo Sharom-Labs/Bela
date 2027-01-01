@@ -136,7 +136,7 @@ pub(super) fn function(e: &Expr, func: Func, args: &[Expr], f: Fact) -> R {
         (Func::Asech | Func::Acsch, Fact::Finite) => fuzzy_not(is(a, Fact::Zero)),
         (Func::Acsch, Fact::Zero) => is(a, Fact::Infinite),
         (Func::Acsch, Fact::ExtendedReal) => is(a, Fact::ExtendedReal),
-        (Func::Cot, Fact::Complex) | (Func::Cot, Fact::Real) => cot_regular(&c, a),
+        (Func::Cot, Fact::Complex) => cot_regular(&c, a),
         (Func::Cot, Fact::Finite) => {
             if cot_regular(&c, a) == Some(true) || t(a, Fact::Imaginary) {
                 Some(true)
@@ -144,7 +144,15 @@ pub(super) fn function(e: &Expr, func: Func, args: &[Expr], f: Fact) -> R {
                 None
             }
         }
-        (Func::Cot, Fact::ExtendedReal) => cot_regular(&c, a),
+        (Func::Cot, Fact::Real | Fact::ExtendedReal) => {
+            if t(a, Fact::Finite) && fl(a, Fact::Real) {
+                // The imaginary part of tan (and cot) is nonzero off
+                // the real line: its numerator is ±sinh(2*im(a)).
+                Some(false)
+            } else {
+                cot_regular(&c, a)
+            }
+        }
         (Func::Cot, Fact::Zero) => {
             let (rest, m) = c.peeloff_pi_pub(a);
             if !m.is_zero() && t(&rest, Fact::Zero) {
@@ -218,7 +226,7 @@ pub(super) fn function(e: &Expr, func: Func, args: &[Expr], f: Fact) -> R {
                 None
             }
         }
-        (Func::Tan, Fact::Complex) | (Func::Tan, Fact::Real) => tan_regular(&c, a),
+        (Func::Tan, Fact::Complex) => tan_regular(&c, a),
         (Func::Tan, Fact::Finite) => {
             if tan_regular(&c, a) == Some(true) || t(a, Fact::Imaginary) {
                 Some(true)
@@ -226,7 +234,15 @@ pub(super) fn function(e: &Expr, func: Func, args: &[Expr], f: Fact) -> R {
                 None
             }
         }
-        (Func::Tan, Fact::ExtendedReal) => tan_regular(&c, a),
+        (Func::Tan, Fact::Real | Fact::ExtendedReal) => {
+            if t(a, Fact::Finite) && fl(a, Fact::Real) {
+                // The imaginary part of tan (and cot) is nonzero off
+                // the real line: its numerator is ±sinh(2*im(a)).
+                Some(false)
+            } else {
+                tan_regular(&c, a)
+            }
+        }
 
         (Func::Asin | Func::Acos, Fact::ExtendedReal) => asin_real(&c, a),
         (Func::Asin, Fact::Negative) => py_and(asin_real(&c, a), || is(a, Fact::Negative)),
