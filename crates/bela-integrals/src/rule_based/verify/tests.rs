@@ -118,6 +118,32 @@ fn a_choice_of_parameters_without_values_is_made_again() {
     assert!(!antiderivative_by_rules(&c, &parse("b"), &x, &nowhere));
 }
 
+/// Gigantic numbers are no good for exact powers: a product of two exponents has
+/// a denominator of 101**2 at most, and no few of them add up to an integer.
+#[test]
+fn a_second_choice_has_small_numbers() {
+    let c = Context::new();
+    let s = c.symbol("s");
+    for direction in 0..REAL_DIRECTIONS {
+        let chosen: Vec<i64> = (0..6)
+            .map(|i| {
+                let first = as_exponent(&s, i, direction).unwrap();
+                let (re, im, d) = chosen_again(first);
+                assert_eq!((im, d, re.signum()), (0, 101, first.0.signum()));
+                re
+            })
+            .collect();
+        for (i, a) in chosen.iter().enumerate() {
+            assert_ne!(a % 101, 0);
+            for b in &chosen[i + 1..] {
+                assert_ne!((a + b) % 101, 0, "{direction} {a} {b}");
+            }
+        }
+    }
+    assert_eq!(chosen_again((-3, 0, 1)), (-3, 0, 1));
+    assert_eq!(chosen_again((21, 0, 7)), (304, 0, 101));
+}
+
 /// The size of the integrand makes no difference: a wrong derivative of 1e-12
 /// is as wrong as one of 1.
 #[test]
