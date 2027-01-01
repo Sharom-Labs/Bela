@@ -27,6 +27,11 @@ that you already have is affected.
   `log(6) - log(2) - log(3) = 0` undecided beside `{1}`, and `solve` gave `[1]`. Every `x`
   is a solution: `solveset` gives all complex numbers, and `solve` gives `[]`, as for
   `solve(0, x)`. This is in every version before, and in SymPy.
+- **`evalf`** of a sum could leave out a term with a divisor that cancels to a tiny number:
+  `(pi + exp(-2*w)/(3 - 3*coth(w))).evalf()` with `w = Rational(8017, 63)` gave
+  `3.14159265358979`, and is `2.97492598692313`. This is in every version before, and in
+  SymPy. Because of it, `integrate` could also turn down a right answer with `acoth` of a
+  `coth`, for some builds of the same version since 0.1.7.
 - `Beam.max_bmoment` and `max_shear_force` gave a wrong largest value where the equation for
   it can't be solved, such as 0 on the whole of a beam with a load of a high order that has
   a symbol in it. They raise `NotImplementedError` now. This is in 0.1.7.

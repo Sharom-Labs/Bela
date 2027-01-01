@@ -280,6 +280,20 @@ impl Evaluator<'_> {
         Ok((value, complex_factors.len() > 1))
     }
 
+    /// The value `known` of a divisor, or a better one where it has no digit.
+    /// Such a divisor may be smaller by any factor, and the quotient larger: no
+    /// accuracy of the quotient tells a sum that it is more than a tiny term.
+    fn with_a_digit(self, divisor: &Expr, prec: i64, known: Res, o: &mut Opts) -> R {
+        let maxprec = o.maxprec;
+        if complex_accuracy(&known) >= 1 || o.maxprec() >= o.allowed {
+            return Ok(known);
+        }
+        o.maxprec = Some(o.allowed);
+        let better = self.evalf_(divisor, prec, o);
+        o.maxprec = maxprec;
+        better
+    }
+
     pub(super) fn evalf_pow(self, base: &Expr, exp: &Expr, prec: i64, o: &mut Opts) -> R {
         let target_prec = prec;
         let mut prec = prec;
@@ -291,7 +305,11 @@ impl Evaluator<'_> {
             let loss = log2_floor(&pb);
             prec += loss;
             let carried = |acc: i64| carried_accuracy(acc, &loss.into(), target_prec);
-            let Res::Val(q) = self.evalf_(base, prec + 5, o)? else {
+            let mut known = self.evalf_(base, prec + 5, o)?;
+            if p.is_negative() {
+                known = self.with_a_digit(base, prec + 5, known, o)?;
+            }
+            let Res::Val(q) = known else {
                 return Ok(if p.is_negative() { zero() } else { Res::Zoo });
             };
             if [&q.re, &q.im].into_iter().flatten().any(Mpf::is_nan) {

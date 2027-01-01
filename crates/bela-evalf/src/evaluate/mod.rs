@@ -166,6 +166,8 @@ fn unpack(r: Res) -> Result<Quad, Fail> {
 #[derive(Clone, Default)]
 struct Opts {
     maxprec: Option<i64>,
+    /// `maxprec` as the caller set it: a sum allows its terms less.
+    allowed: i64,
     chop: Option<Chop>,
     strict: bool,
     subs: Option<std::rc::Rc<Vec<(Expr, Expr)>>>,
@@ -379,8 +381,10 @@ impl Evaluator<'_> {
 
     fn evalf_top(self, e: &Expr, n: i64, options: &EvalfOptions) -> Result<Expr, EvalfError> {
         let prec = dps_to_prec(n);
+        let maxprec = prec.max((options.maxn as f64 * LG10) as i64);
         let mut o = Opts {
-            maxprec: Some(prec.max((options.maxn as f64 * LG10) as i64)),
+            maxprec: Some(maxprec),
+            allowed: maxprec,
             chop: (options.chop != Chop::Off).then_some(options.chop),
             strict: options.strict,
             subs: options.subs.clone().map(std::rc::Rc::new),
