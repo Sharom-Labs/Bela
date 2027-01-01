@@ -22,6 +22,8 @@ that you already have is affected.
   pairs, lists of pairs, and sparse dictionaries.
 - **`solveset`** keeps all complex periods when equating exponentials of
   affine exponents and excludes spurious `nan` roots.
+- **`tan`, `cot`, `sec`, `csc`** no longer infer an extended-real result
+  from a real argument that might be a pole.
 
 ### Hangs and errors fixed
 

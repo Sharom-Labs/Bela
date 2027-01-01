@@ -76,4 +76,23 @@ def test_reciprocal_trig(source, sympy_reference):
         )
         assert actual == ("ok", WITHOUT_A_METHOD_IN_SYMPY[source])
         return
+    if source == "sec(r, evaluate=False).is_extended_real":
+        # A real r need not avoid the poles.
+        assert actual == ("ok", "None")
+        return
     assert actual == tuple(expected)
+
+
+@pytest.mark.parametrize("name, pole, regular", [
+    ("tan", sympy_bela.pi / 2, 1),
+    ("cot", 0, 1),
+    ("sec", sympy_bela.pi / 2, 1),
+    ("csc", 0, 1),
+])
+def test_real_trigonometric_argument_need_not_avoid_a_pole(name, pole, regular):
+    f = getattr(sympy_bela, name)
+    x = sympy_bela.Symbol("x", real=True)
+    y = f(x)
+    assert y.is_extended_real is None
+    assert y.subs(x, pole).is_extended_real is False
+    assert y.subs(x, regular).is_extended_real is True

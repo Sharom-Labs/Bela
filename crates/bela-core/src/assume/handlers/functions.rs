@@ -59,24 +59,25 @@ pub(super) fn function(e: &Expr, func: Func, args: &[Expr], f: Fact) -> R {
             Func::Sin | Func::Cos | Func::Tan | Func::Cot | Func::Sec | Func::Csc,
             Fact::Algebraic,
         ) => trig_algebraic(&c, func, a),
-        // ReciprocalTrigonometricFunction: the reciprocal's own handler
         (Func::Sec | Func::Csc, Fact::ExtendedReal) => {
-            let r = c.func_(reciprocal_of(func), vec![a.clone()]);
-            match r.node() {
-                // A constant, or what the angle was the inverse of.
-                Node::Number(_) | Node::Symbol(_) | Node::Func(Func::Cosh, _) => {
-                    if t(&r, Fact::Zero) {
-                        return Some(Some(false));
-                    }
-                    let real = fl(&r, Fact::Zero) && t(&r, Fact::ExtendedReal);
-                    return Some(real.then_some(true));
-                }
-                Node::Special(_) | Node::Compound(crate::expr::Compound::AccumBounds, _) => {
-                    return Some(None);
-                }
-                _ => {}
+            // It is not enough for the denominator to be real: at a zero
+            // the reciprocal is complex infinity, not an extended real.
+            let regular = if func == Func::Sec {
+                tan_regular(&c, a)
+            } else {
+                cot_regular(&c, a)
+            };
+            if regular == Some(true) {
+                return Some(Some(true));
             }
-            handler(&r, Fact::ExtendedReal).flatten()
+            let r = c.func_(reciprocal_of(func), vec![a.clone()]);
+            if t(&r, Fact::Zero) {
+                Some(false)
+            } else if fl(&r, Fact::Zero) {
+                is(&r, Fact::ExtendedReal)
+            } else {
+                None
+            }
         }
         (Func::Sec | Func::Csc | Func::Sech | Func::Csch, Fact::Finite) => {
             let r = c.func_(reciprocal_of(func), vec![a.clone()]);
@@ -143,7 +144,7 @@ pub(super) fn function(e: &Expr, func: Func, args: &[Expr], f: Fact) -> R {
                 None
             }
         }
-        (Func::Cot, Fact::ExtendedReal) => is(a, Fact::ExtendedReal),
+        (Func::Cot, Fact::ExtendedReal) => cot_regular(&c, a),
         (Func::Cot, Fact::Zero) => {
             let (rest, m) = c.peeloff_pi_pub(a);
             if !m.is_zero() && t(&rest, Fact::Zero) {
@@ -225,7 +226,7 @@ pub(super) fn function(e: &Expr, func: Func, args: &[Expr], f: Fact) -> R {
                 None
             }
         }
-        (Func::Tan, Fact::ExtendedReal) => is(a, Fact::ExtendedReal),
+        (Func::Tan, Fact::ExtendedReal) => tan_regular(&c, a),
 
         (Func::Asin | Func::Acos, Fact::ExtendedReal) => asin_real(&c, a),
         (Func::Asin, Fact::Negative) => py_and(asin_real(&c, a), || is(a, Fact::Negative)),
