@@ -250,6 +250,11 @@ def test_handpicked_same_as_sympy(src, sympy_reference):
     case = ["handpicked", src]
     got = sympy_reference.measure("sympy_bela", case, lambda: run(sympy_bela, src))
     expected = sympy_reference.expected(case, lambda: run(sympy, src))
+    if src == "risch_integrate(sqrt(x)*exp(x), x)":
+        # SymPy's algorithm has no roots. The integral is not elementary.
+        assert expected == "ERR NotImplementedError"
+        assert str(got).startswith("NonElementaryIntegral(")
+        return
     check_integral(src, got, expected)
 
 
