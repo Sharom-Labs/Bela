@@ -235,7 +235,7 @@ fn first_order(c: &Context, equation: &Expr, f: &Expr, k: &Expr) -> Result<Vec<E
 
 /// The solution with the constant `k`, and not `exp(k)`, where that is all
 /// that it has of the constant.
-fn plain_constant(c: &Context, value: &Expr, constant: &Expr, k: &Expr) -> Result<Expr> {
+pub(super) fn plain_constant(c: &Context, value: &Expr, constant: &Expr, k: &Expr) -> Result<Expr> {
     if has_where(value, |e| {
         is_func(e, crate::expr::Func::Exp) && has(e, constant)
     }) {

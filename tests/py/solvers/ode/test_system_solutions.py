@@ -8,10 +8,13 @@ import pytest
 from sympy_bela.sympy import (
     Eq,
     Function,
+    Matrix,
     Rational,
     Symbol,
     dsolve,
+    exp,
     log,
+    sin,
     sqrt,
 )
 
@@ -69,12 +72,44 @@ def test_the_functions_of_a_solution_belong_together(equations):
         assert_holds(equations, one)
 
 
+def independent_constants(one):
+    """How many constants change the values of the functions at a point: the rank
+    of their derivatives with respect to the constants."""
+    constants = sorted({s for r in one.values() for s in r.free_symbols - {x}}, key=str)
+    values = {s: CONSTANTS[s.name] for s in constants} | {x: POINTS[0]}
+    rows = [[r.diff(s).subs(values) for s in constants] for r in one.values()]
+    return Matrix(rows).evalf(30).rank(iszerofunc=lambda e: abs(e) < 1e-12)
+
+
+@pytest.mark.parametrize(
+    "equations",
+    [
+        [Eq(df, f * g * sin(x)), Eq(dg, g**2 * sin(x))],
+        [Eq(df, x * f**2), Eq(dg, x * g**2)],
+        [Eq(df, x * f * g**2), Eq(dg, x * g**3)],
+        [Eq(df, x * (f + 1) * g), Eq(dg, x * g**2)],
+        [Eq(df, x * exp(f) * g), Eq(dg, x * g**2)],
+        [Eq(df, x * f**2 * g), Eq(dg, x * f * g**2)],
+        [Eq(df, f * g), Eq(dg, -f * g)],
+        [Eq(df, f**2 + g**2), Eq(dg, 2 * f * g)],
+    ],
+)
+def test_nonlinear_systems_have_a_constant_for_each_order(equations):
+    found = solutions(dsolve(equations), [f, g])
+    for one in found:
+        assert_holds(equations, one)
+    # Singular solutions, beside the general one, have fewer.
+    assert max(map(independent_constants, found)) == 2
+
+
 @pytest.mark.parametrize(
     "equations, start",
     [
         ([Eq(df, f * g), Eq(dg, -f * g)], (1, 1)),
         ([Eq(df, f * g), Eq(dg, -(g**2))], (1, 0)),
         ([Eq(df, f**2), Eq(dg, g**2)], (0, 1)),
+        ([Eq(df, x * f**2), Eq(dg, x * g**2)], (1, 2)),
+        ([Eq(df, f * g * sin(x)), Eq(dg, g**2 * sin(x))], (3, 2)),
         ([Eq(df, 1 / g), Eq(dg, 1 / f)], (1, 2)),
         ([Eq(df, 1 / g), Eq(dg, 1 / f)], (1, -2)),
     ],

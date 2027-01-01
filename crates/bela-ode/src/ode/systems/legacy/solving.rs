@@ -9,6 +9,28 @@ pub(super) fn constants(c: &Context, eqs: &[Expr], n: usize) -> Vec<Expr> {
     numbered_symbols(c, "C", 1, &constant_exclusions(c, eqs), n)
 }
 
+/// The solution of `equation` with `name` for the constant that it has more than
+/// the equation. Its own name is only new in the equation: a constant of the
+/// system that isn't in the equation can have the same.
+pub(super) fn with_constant(
+    c: &Context,
+    equation: &Expr,
+    solution: &Expr,
+    t: &Expr,
+    name: &Expr,
+) -> Result<Expr> {
+    let known = free(c, equation);
+    let new: Vec<Expr> = free(c, solution)
+        .into_iter()
+        .filter(|s| s != t && !known.contains(s))
+        .collect();
+    match new.as_slice() {
+        [] => Ok(solution.clone()),
+        [constant] => xreplace(solution, &[(constant.clone(), name.clone())]),
+        _ => not_impl("An equation of the first order has more than one constant."),
+    }
+}
+
 pub(super) fn dsolve_rhs(c: &Context, eq_: &Expr, hint: &str) -> Result<Expr> {
     let opts = OdeOpts {
         hint: hint.to_string(),
@@ -423,7 +445,7 @@ mod nonlinear_2eq {
 
     fn type3(c: &Context, xt: &Expr, yt: &Expr, t: &Expr, eq_: &[Expr]) -> Result<Vec<Expr>> {
         let cs = constants(c, eq_, 4);
-        let c2 = &cs[1];
+        let (c1, c2) = (&cs[0], &cs[1]);
         let vh = FunctionHead::undefined("v", &[])?;
         let u = symbol(c, "u");
         let vu = apply(c, &vh, std::slice::from_ref(&u))?;
@@ -455,6 +477,7 @@ mod nonlinear_2eq {
             if lhs(s2) != vu || has(&rhs(s2), &vu) {
                 return not_impl("The orbits of the system have no explicit form.");
             }
+            let s2 = &with_constant(c, &deq, s2, &u, c1)?;
             let integ = doit(
                 c,
                 &integral(c, &div(c, &c.one(), &subs(c, &ff, &vu, &rhs(s2))?), &u)?,
@@ -477,7 +500,7 @@ mod nonlinear_2eq {
 
     fn type4(c: &Context, xt: &Expr, yt: &Expr, t: &Expr, eq_: &[Expr]) -> Result<Vec<Expr>> {
         let cs = constants(c, eq_, 2);
-        let c1 = &cs[0];
+        let (c1, c2) = (&cs[0], &cs[1]);
         let u = symbol(c, "u");
         let v = symbol(c, "v");
         let f = wild(c, "f", &[])?;
@@ -524,8 +547,11 @@ mod nonlinear_2eq {
                     if lhs(&one) != *there || has(&rhs(&one), there) {
                         return not_impl("A function of the system has no explicit form.");
                     }
-                    sol.push(eq(c, here, &subs(c, &s, other, &rhs(&one))?)?);
-                    sol.push(one);
+                    let one = rhs(&with_constant(c, &e, &one, t, c2)?);
+                    let both = tuple(c, vec![subs(c, &s, other, &one)?, one]);
+                    let both = crate::ode::reduction::plain_constant(c, &both, c1, c1)?;
+                    sol.push(eq(c, here, &both.args()[0])?);
+                    sol.push(eq(c, there, &both.args()[1])?);
                 }
             }
             if sol.is_empty() {

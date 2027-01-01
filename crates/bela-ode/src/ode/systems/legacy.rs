@@ -67,4 +67,4 @@ use nonlinear::check_nonlinear_3eq_order1;
 use nonlinear::check_type5;
 use solving::constants;
 pub use solving::dsolve_legacy;
-use solving::dsolve_rhs;
+use solving::{dsolve_rhs, with_constant};
