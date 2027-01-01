@@ -410,6 +410,9 @@ fn dsolve_one(c: &Context, eq: &Expr, func: &Expr, hint: &str) -> Result<Expr> {
         ..OdeOpts::default()
     };
     match dsolve(c, eq, Some(func), true, &opts)? {
+        DsolveOut::Sols(s) if s.first().is_some_and(|s| !is_eq(s)) => {
+            not_impl("Cannot solve the partial differential equation: no solution along x or y")
+        }
         DsolveOut::Sols(s) if s.len() == 1 => Ok(s[0].clone()),
         DsolveOut::Sols(s) => Ok(s
             .first()

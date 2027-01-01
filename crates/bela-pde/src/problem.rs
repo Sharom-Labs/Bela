@@ -21,8 +21,8 @@ pub struct Problem {
 }
 
 impl Problem {
-    /// `None` when the function occurs in another way than by itself and
-    /// under plain derivatives.
+    /// `None` when the function has one variable, or occurs in another way
+    /// than by itself and under plain derivatives.
     pub fn new(c: &Context, equation: &Expr, function: &Expr) -> Result<Option<Problem>> {
         let equation = if is_eq(equation) {
             sub(c, &lhs(equation), &rhs(equation))
@@ -30,7 +30,7 @@ impl Problem {
             equation.clone()
         };
         let variables = function.args().to_vec();
-        if variables.is_empty() || variables.iter().any(|v| !is_symbol(v)) {
+        if variables.len() < 2 || variables.iter().any(|v| !is_symbol(v)) {
             return Ok(None);
         }
         let value = dummy(c, "u");

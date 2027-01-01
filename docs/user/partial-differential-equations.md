@@ -100,6 +100,13 @@ sign, with concrete functions for the arbitrary ones and constants of either sig
 It does not return a solution that fails at one of these points. This is a numerical
 check, not a proof.
 
+The check has no numbers for some functions, such as `totient`, and too few digits for
+some very large coefficients. SymPy's methods then return their solution unchecked;
+Bela's own methods return none.
+
+Initial data are checked in the same way, where they are real numbers, and all of them
+have to hold.
+
 For an infinite `Sum`, Bela checks the first three terms in the equation and at the
 ends, and compares coefficients in closed form with numerical integrals for the first
 four `n`. It does not check that the sum converges.
@@ -114,6 +121,8 @@ four `n`. It does not check that the sum converges.
 - one of SymPy's hints whose answer fails the check, where `pdsolve` without a hint may
   have a solution (with `hint="all"` the error is the entry for that hint);
 - initial data for nonlinear equations that are not quasilinear, and with SymPy's hints;
+- data that the solution meets in part only, such as `u(x, 0) = x` for
+  `y*u_x - x*u_y = 0`, where `sqrt(x**2 + y**2)` is right for positive `x`;
 - data on a characteristic, such as `u(x, x)` for `u_x + u_y = 0`;
 - values other than zero at the ends of the interval, and a source term together with
   conditions at the ends.

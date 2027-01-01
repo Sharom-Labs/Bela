@@ -3,7 +3,7 @@
 //! of the characteristics.
 
 use bela_core::function::FunctionHead;
-use bela_core::{Context, Expr, Result};
+use bela_core::{Context, Error, Expr, Result};
 use bela_ode::ode::util::*;
 
 use super::characteristics::first_integrals;
@@ -71,6 +71,7 @@ pub fn solve_quasilinear(
 ) -> Result<Vec<Candidate>> {
     // With positive variables roots and logarithms combine. The answer has
     // to hold for the others too; if not, repeat without.
+    let mut missed = None;
     for positive in [true, false] {
         let mut new = vec![];
         for v in &problem.variables {
@@ -98,13 +99,26 @@ pub fn solve_quasilinear(
         let Some(integrals) = first_integrals(c, &all, &rates, &problem.value)? else {
             continue;
         };
-        if let Some(data) = data.first() {
+        if !data.is_empty() {
             let integrals = integrals
                 .iter()
                 .map(|e| xreplace(e, &back))
                 .collect::<Result<Vec<_>>>()?;
-            if let Some(s) = through_curve(c, problem, &integrals, data)? {
-                return Ok(vec![s]);
+            for one in data {
+                let Some(s) = through_curve(c, problem, &integrals, one)? else {
+                    continue;
+                };
+                let mut open = None;
+                for other in data {
+                    if !other.holds(c, problem, &s)? {
+                        open = Some(other);
+                        break;
+                    }
+                }
+                let Some(other) = open else {
+                    return Ok(vec![s]);
+                };
+                missed.get_or_insert((one, other));
             }
             continue;
         }
@@ -124,6 +138,13 @@ pub fn solve_quasilinear(
             }
             return Ok(out);
         }
+    }
+    if let Some((one, other)) = missed {
+        return Err(Error::NotImplemented(format!(
+            "pdsolve: the solution with {} does not meet {}",
+            one.text(c, problem)?,
+            other.text(c, problem)?
+        )));
     }
     Ok(vec![])
 }

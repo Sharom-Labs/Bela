@@ -6,7 +6,7 @@ use bela_ode::ode::deutils::preprocess;
 use bela_ode::ode::util::*;
 use bela_ode::pde::{self, PDE_ALLHINTS, PdeAllValue, PdeMatch, PdsolveOut};
 
-use crate::check::{Candidate, Verdict, holds, verdict};
+use crate::check::{Candidate, Verdict, verdict};
 use crate::constant::{ConstantCoefficients, solve_constant_coefficients};
 use crate::first::{Quasilinear, solve_nonlinear, solve_quasilinear};
 use crate::hints::{CHARACTERISTICS, COMPLETE_INTEGRAL, FACTORED, OWN, REDUCED, SEPARATED};
@@ -191,12 +191,13 @@ pub fn pdsolve(
     Ok(PdeAnswer::All(out))
 }
 
-/// An error where the answer of SymPy's method `hint` fails in the equation.
+/// An error where the answer of SymPy's method `hint` fails in the equation,
+/// or is no equation: `False`, from a division by zero.
 fn not_wrong(c: &Context, problem: Option<&Problem>, hint: &str, s: &Expr) -> Result<()> {
     if let Some(p) = problem
-        && is_eq(s)
-        && lhs(s) == p.function
-        && verdict(c, p, &Candidate::Explicit(rhs(s)))? == Verdict::Fails
+        && (!is_eq(s)
+            || lhs(s) == p.function
+                && verdict(c, p, &Candidate::Explicit(rhs(s)))? == Verdict::Fails)
     {
         return not_impl(format!(
             "pdsolve: the hint {hint} gives no right solution of {}. \
@@ -255,7 +256,8 @@ fn within<T>(limit: u64, f: impl FnOnce() -> T) -> Result<Option<T>> {
     Ok(None)
 }
 
-/// SymPy's answer where it has a right one.
+/// SymPy's answer where it has a right one, or one that the check cannot
+/// decide and no method here replaces.
 fn solve_default(
     c: &Context,
     eq: &Expr,
@@ -265,21 +267,25 @@ fn solve_default(
 ) -> Result<Solutions> {
     let problem = Problem::new(c, eq, function)?;
     let mut failure = None;
+    let mut undecided = None;
     if function.args().len() == 2 && data.is_empty() {
         let found = within(SYMPY_WORK, || {
             pde::pdsolve(c, eq, Some(function), "default", solvefun)
         })?
         .unwrap_or_else(|| Err(cannot_solve(eq)));
         match found {
-            Ok(PdsolveOut::Sol(s)) => {
+            Ok(PdsolveOut::Sol(s)) if is_eq(&s) => {
                 let right = match &problem {
-                    Some(p) => holds(c, p, &Candidate::Explicit(rhs(&s)))?,
-                    None => true,
+                    Some(p) => verdict(c, p, &Candidate::Explicit(rhs(&s)))?,
+                    None => Verdict::Holds,
                 };
-                if right {
-                    return Ok(Solutions::One(s));
+                match right {
+                    Verdict::Holds => return Ok(Solutions::One(s)),
+                    Verdict::Unknown => undecided = Some(s),
+                    Verdict::Fails => {}
                 }
             }
+            Ok(PdsolveOut::Sol(_)) => {}
             Ok(PdsolveOut::All(_)) => {}
             // An equation without derivatives of the function, for one.
             Err(e @ (Error::NotImplemented(_) | Error::InvalidArgument(_) | Error::Index(_))) => {
@@ -294,10 +300,16 @@ fn solve_default(
             hints.push(SEPARATED);
         }
         for hint in hints {
-            if let Some(s) = own_solution(c, p, hint, solvefun, data)? {
-                return Ok(s);
+            match own_solution(c, p, hint, solvefun, data) {
+                Ok(Some(s)) => return Ok(s),
+                Ok(None) => {}
+                Err(Error::NotImplemented(_)) if undecided.is_some() => {}
+                Err(e) => return Err(e),
             }
         }
+    }
+    if let Some(s) = undecided {
+        return Ok(Solutions::One(s));
     }
     match failure {
         Some(e @ Error::InvalidArgument(_)) => Err(e),
