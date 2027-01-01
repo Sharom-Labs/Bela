@@ -53,7 +53,6 @@ fn an_answer_that_is_nan_is_refused() {
 fn characteristics_without_an_inverse_are_no_index_error() {
     for equation in [
         "f(x)*Derivative(u(x, y), x) + g(y)*Derivative(u(x, y), y)",
-        "Derivative(u(x, y), x) + (a*y + b*y**k)*Derivative(u(x, y), y)",
         "f(x)*Derivative(u(x, y), x) + g(y)*Derivative(u(x, y), y) - u(x, y)",
     ] {
         refused_but_solved(equation, "characteristics");

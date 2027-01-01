@@ -4,8 +4,8 @@
 use bela_core::{Compound, Context, Expr, Result};
 use bela_ode::ode::util::*;
 
-use crate::algebra::{antiderivative, isolate, tidy};
-use crate::check::{Candidate, holds, vanishes};
+use crate::algebra::{antiderivative, is_even, isolate, tidy};
+use crate::check::{Candidate, agrees, holds};
 use crate::constant::Waves;
 use crate::problem::Problem;
 
@@ -86,21 +86,35 @@ impl Data {
         xreplace(e, &names)
     }
 
-    fn holds(&self, c: &Context, problem: &Problem, solution: &Candidate) -> Result<bool> {
-        let rest = match solution {
+    /// The data as an equation, for a message.
+    pub fn text(&self, c: &Context, problem: &Problem) -> Result<String> {
+        let at = match head(&problem.function) {
+            Some(f) => sstr(&apply(c, &f, &self.place)?),
+            None => String::new(),
+        };
+        let value = sstr(&self.value);
+        Ok(match &self.derivative {
+            Some(by) => format!("{at} = {value} for the derivative by {}", sstr(by)),
+            None => format!("{at} = {value}"),
+        })
+    }
+
+    /// Whether the solution meets the data wherever these are defined.
+    pub fn holds(&self, c: &Context, problem: &Problem, solution: &Candidate) -> Result<bool> {
+        match solution {
             Candidate::Explicit(u) => {
                 let u = match &self.derivative {
                     Some(v) => diff(c, u, v)?,
                     None => u.clone(),
                 };
-                sub(c, &self.at(problem, &u)?, &self.value)
+                agrees(c, &self.at(problem, &u)?, &self.value)
             }
+            Candidate::Implicit(..) if self.derivative.is_some() => Ok(false),
             Candidate::Implicit(l, r) => {
-                let whole = subs(c, &sub(c, l, r), &problem.value, &self.value)?;
-                self.at(problem, &whole)?
+                let side = |e: &Expr| self.at(problem, &subs(c, e, &problem.value, &self.value)?);
+                agrees(c, &side(l)?, &side(r)?)
             }
-        };
-        vanishes(c, &rest)
+        }
     }
 }
 
@@ -153,10 +167,18 @@ pub fn through_curve(
         let zero = dummy(c, "o");
         let mut candidates = vec![];
         if let Some(value) = isolate(c, &sub(c, &integrals[last], &right), &zero, u)? {
-            let value = subs(c, &value, &zero, &c.zero())?;
-            candidates.push(Candidate::Explicit(tidy(c, &value)));
+            let value = tidy(c, &subs(c, &value, &zero, &c.zero())?);
+            // `x` for `sqrt(x**2)`: the data tell which one is meant.
+            let branch = tidy(c, &c.powdenest_opts(&value, true, false)?);
+            candidates.push(Candidate::Explicit(value.clone()));
+            if branch != value {
+                candidates.push(Candidate::Explicit(branch));
+            }
+        } else if !is_even(c, &sub(c, &integrals[last], &right), u)? {
+            // A relation for `u` and `-u`, or one with a branch that misses
+            // the data, leaves open which one is the solution.
+            candidates.push(relation);
         }
-        candidates.push(relation);
         for s in candidates {
             if holds(c, problem, &s)? && data.holds(c, problem, &s)? {
                 return Ok(Some(s));

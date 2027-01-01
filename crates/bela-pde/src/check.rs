@@ -35,8 +35,10 @@ const POINTS: usize = 14;
 const POSITIVE: usize = 5;
 const ENOUGH: usize = 3;
 const TOLERANCE: f64 = 1e-7;
-/// Terms this large leave nothing of a small sum.
+/// Terms this large leave nothing of a small sum: a point shows no more than
+/// that an answer fails, by [`COARSE`] of the terms.
 const LARGE: f64 = 1e9;
+const COARSE: f64 = 1e-4;
 
 /// Whether the candidate holds: at each point where the equation has a value,
 /// with its roots as they are, for constants and arbitrary functions of
@@ -68,8 +70,9 @@ pub fn verdict(c: &Context, problem: &Problem, candidate: &Candidate) -> Result<
     let mut out = Verdict::Holds;
     for sample in samples {
         match count(c, problem, candidate, *sample)? {
-            Some((_, bad)) if bad > 0 => return Ok(Verdict::Fails),
-            Some((good, _)) if good >= ENOUGH => {}
+            Some(points) if points.bad > 0 => return Ok(Verdict::Fails),
+            Some(points) if points.good >= ENOUGH => {}
+            Some(points) if points.far_off >= ENOUGH => return Ok(Verdict::Fails),
             _ => out = Verdict::Unknown,
         }
     }
@@ -129,6 +132,50 @@ enum Sample {
     Negative,
 }
 
+/// Whether an expression meets initial data: at points of either sign where
+/// the data are real numbers.
+pub fn agrees(c: &Context, e: &Expr, data: &Expr) -> Result<bool> {
+    let (e, data) = (concrete(c, e)?, concrete(c, data)?);
+    let mut symbols: Vec<Expr> = free(c, &tuple(c, vec![e.clone(), data.clone()]))
+        .into_iter()
+        .collect();
+    bela_core::order::ordered(&mut symbols);
+    let (Some(e), Some(data)) = (
+        Values::compile(c, &symbols, &[e])?,
+        Values::compile(c, &symbols, &[data])?,
+    ) else {
+        return Ok(false);
+    };
+    let (mut good, mut missing) = (0, 0);
+    for k in 0..POINTS {
+        let at: Vec<Complex64> = symbols
+            .iter()
+            .enumerate()
+            .map(|(i, s)| Complex64::new(value_of(s, coordinate(k, i)), 0.0))
+            .collect();
+        let Some(right) = data.at(&at).filter(|z| z[0].im == 0.0) else {
+            continue;
+        };
+        let Some(left) = e.at(&at) else {
+            missing += 1;
+            continue;
+        };
+        if (left[0] - right[0]).norm() > TOLERANCE * right[0].norm().max(1.0) {
+            return Ok(false);
+        }
+        good += 1;
+    }
+    Ok(good >= ENOUGH && good > missing)
+}
+
+/// Coordinate `i` of point `k`: the first points are positive, the others
+/// have signs in turn.
+fn coordinate(k: usize, i: usize) -> f64 {
+    let x = COORDINATES[(k * 3 + i * 4 + k / 4) % COORDINATES.len()];
+    let down = k >= POSITIVE && (k - POSITIVE + 1) >> (i % 3) & 1 == 1;
+    if down { -x } else { x }
+}
+
 /// Whether the expression is zero at the points, with the symbols' values.
 pub fn vanishes(c: &Context, e: &Expr) -> Result<bool> {
     let e = concrete(c, e)?;
@@ -159,14 +206,22 @@ pub fn vanishes(c: &Context, e: &Expr) -> Result<bool> {
     Ok(good >= ENOUGH)
 }
 
-/// The numbers of points where the candidate holds and where it does not;
-/// `None` when it has no numerical value.
+/// The numbers of points where the candidate holds and where it does not.
+#[derive(Default)]
+struct Points {
+    good: usize,
+    bad: usize,
+    /// It does not, by far, where the terms are [`LARGE`].
+    far_off: usize,
+}
+
+/// `None` when the candidate has no numerical value.
 fn count(
     c: &Context,
     problem: &Problem,
     candidate: &Candidate,
     sample: Sample,
-) -> Result<Option<(usize, usize)>> {
+) -> Result<Option<Points>> {
     let known: Vec<String> = applied_undefs(&problem.equation)
         .iter()
         .filter_map(head)
@@ -226,16 +281,11 @@ fn count(
     };
     let given = c.free_symbols(&problem.equation);
     let n = problem.variables.len();
-    let (mut good, mut bad) = (0, 0);
+    let mut points = Points::default();
     for round in PARAMETERS {
         for k in 0..POINTS {
             let mut at: Vec<Complex64> = (0..own)
-                .map(|i| {
-                    let x = COORDINATES[(k * 3 + i * 4 + k / 4) % COORDINATES.len()];
-                    let down = k >= POSITIVE && (k - POSITIVE + 1) >> (i % 3) & 1 == 1;
-                    let x = value_of(&inputs[i], if down { -x } else { x });
-                    Complex64::new(x, 0.0)
-                })
+                .map(|i| Complex64::new(value_of(&inputs[i], coordinate(k, i)), 0.0))
                 .collect();
             at.extend(parameters.iter().enumerate().map(|(i, p)| {
                 let x = if given.contains(p) {
@@ -255,20 +305,20 @@ fn count(
                 continue;
             };
             let size: f64 = parts.iter().map(|z| z.norm()).sum();
+            let rest = parts.iter().sum::<Complex64>().norm();
             if size > LARGE {
-                continue;
-            }
-            if parts.iter().sum::<Complex64>().norm() <= TOLERANCE * size.max(1.0) {
-                good += 1;
+                points.far_off += usize::from(rest > COARSE * size);
+            } else if rest <= TOLERANCE * size.max(1.0) {
+                points.good += 1;
             } else {
-                bad += 1;
+                points.bad += 1;
             }
         }
-        if bad > POINTS / 2 {
+        if points.bad > POINTS / 2 {
             break;
         }
     }
-    Ok(Some((good, bad)))
+    Ok(Some(points))
 }
 
 /// `x`, or a value near it that the assumptions on `symbol` allow.
@@ -326,9 +376,12 @@ fn sample_function(c: &Context, call: &Expr) -> Result<Expr> {
     let name = head(call).map(|h| h.name().to_string()).unwrap_or_default();
     let seed = name.bytes().fold(7i64, |s, b| (s * 31 + i64::from(b)) % 97);
     let args = call.args();
-    let first = &args[0];
+    let constant = rat(c, 150 + seed, 100);
+    let Some(first) = args.first() else {
+        return Ok(constant);
+    };
     let mut terms = vec![
-        rat(c, 150 + seed, 100),
+        constant,
         div(c, &f1(c, Func::Sin, first)?, &int(c, 3)),
         div(c, &powi(c, first, 2), &int(c, 7 + seed % 5)),
     ];
