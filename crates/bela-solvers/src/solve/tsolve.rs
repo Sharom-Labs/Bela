@@ -17,7 +17,7 @@ use crate::error::{Error, Result};
 use crate::expr::{Expr, Func, Node, Special};
 use crate::number::{Integer, Number};
 use crate::rewrite::Target;
-use crate::util::{has, is_func};
+use crate::util::{has, is_func, not_finite};
 
 /// The number of subexpressions satisfying `p`, with repeats.
 fn count_where(e: &Expr, p: &impl Fn(&Expr) -> bool) -> usize {
@@ -434,6 +434,7 @@ impl SolveTsolveContextInternal for crate::Context {
         }
         // f(x)**g(x) == c
         let mut sol = vec![];
+        let mut unsolved = false;
         let logform = self.sub(
             &self.mul([
                 ex.clone(),
@@ -444,7 +445,7 @@ impl SolveTsolveContextInternal for crate::Context {
         if logform != self.sub(lhs, rhs)? {
             match vs(&logform) {
                 Ok(v) => sol.extend(v),
-                Err(Error::NotImplemented(_)) => {}
+                Err(Error::NotImplemented(_)) => unsolved = true,
                 Err(e) => return Err(e),
             }
         }
@@ -509,6 +510,10 @@ impl SolveTsolveContextInternal for crate::Context {
                 sol.push(s);
             }
         }
+        // That no guess was right says nothing about other solutions.
+        if unsolved && sol.is_empty() {
+            return Err(Error::NotImplemented(String::new()));
+        }
         let mut out = vec![];
         for s in sol {
             if !out.contains(&s) {
@@ -543,14 +548,20 @@ impl SolveTsolveContextInternal for crate::Context {
         let mut spow: Option<Expr> = None;
         for j in &logs {
             for i in crate::util::atoms_where(j, |e| matches!(e.node(), Node::Pow(_))) {
-                if i.args()[0] == *sym {
+                // `x**x` is no power of `x` to put another unknown for.
+                if i.args()[0] == *sym && !has(&i.args()[1], sym) {
                     let e = i.args()[1].clone();
                     spow = Some(match spow {
                         None => e,
                         Some(m) => {
                             let lt =
                                 self.relational(crate::expr::Compound::StrictLessThan, &e, &m)?;
-                            if self.rel_truth(&lt)? { e } else { m }
+                            // Where that isn't known, either is a try.
+                            if matches!(self.rel_truth(&lt), Ok(true)) {
+                                e
+                            } else {
+                                m
+                            }
                         }
                     });
                 }
@@ -606,6 +617,10 @@ impl SolveTsolveContextInternal for crate::Context {
             self.sub(eq, &eq_down)?,
         ])?;
         let eq2 = self.expand_with(&eq2, &power_exp_hints());
+        // Where `exp(x)` is put to 0, `exp(-x)` has no value.
+        if not_finite(&eq2) {
+            return Ok(None);
+        }
         let (rhs, lhs) = self.solve_invert(&eq2, std::slice::from_ref(sym))?;
         *rhs_out = rhs.clone();
         *lhs_out = lhs.clone();

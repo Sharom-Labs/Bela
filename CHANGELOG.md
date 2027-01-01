@@ -37,6 +37,11 @@ that you already have is affected.
   four for `r**4 + r + 1`. Where the assumptions of a number are open, its value decides
   now. `solveset` over an interval raised `TypeError` for the same reason. This is in every
   version before, and in SymPy.
+- **`solve`** gave `[]`, no solution, for equations that it can't solve, such as
+  `x**x - 2*x` and `cos(x) - x**2 - x`. It raises `NotImplementedError` now, also for a
+  polynomial without radicals in a symbol, such as `a*x**5 - x + 1`. With algebraic
+  coefficients, such as in `x**5 - sqrt(2)*x + 1`, it gives the roots as `CRootOf`. This is
+  in every version before, and in SymPy.
 
 ### Fixed
 

@@ -30,6 +30,16 @@ pub fn has_new_dummies(key: &Expr, out: &[Expr]) -> bool {
 
 pub use crate::traverse::{atoms_where, has_where};
 
+/// Whether a division by 0, or what became of it, is in `e`.
+pub(crate) fn not_finite(e: &Expr) -> bool {
+    has_where(e, |n| {
+        matches!(
+            n.node(),
+            Node::Special(Special::ComplexInfinity | Special::NaN)
+        )
+    })
+}
+
 pub(crate) fn is_kind(e: &Expr, k: Compound) -> bool {
     matches!(e.node(), Node::Compound(c, _) if *c == k)
 }
