@@ -8,7 +8,7 @@ use std::sync::Arc;
 use bela_par::work::charge;
 
 use super::{key, monomial_div, monomial_lcm, monomial_mul, sort_desc, spoly};
-use crate::domain::{PResult, within_work};
+use crate::domain::{Coef, PResult, within_work};
 use crate::rings::{PolyRing, SPoly};
 
 /// The working set: the polynomials found so far, by index.
@@ -154,6 +154,15 @@ impl Completion {
             at: 0,
             pairs: None,
         }
+    }
+
+    /// The bits of the longest coefficient there is.
+    pub(crate) fn longest(&self) -> u64 {
+        let given = self.given.iter().chain(&self.round);
+        let all = given.chain(self.pairs.iter().flat_map(|p| &p.basis.f));
+        let bits = |c: &Coef| c.as_rat().numer().bits().max(c.as_rat().denom().bits());
+        let terms = all.flat_map(|f| f.terms.values());
+        terms.map(bits).max().unwrap_or(0)
     }
 
     /// Go on to the reduced basis. After a limit or an interrupt the next call

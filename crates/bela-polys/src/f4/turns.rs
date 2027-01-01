@@ -18,8 +18,13 @@ use crate::domain::{PResult, PolyError, within_work};
 use crate::groebnertools::Completion;
 use crate::rings::SPoly;
 
-/// About the nanoseconds that a unit of work of Buchberger's algorithm takes.
-const UNIT: u64 = 300;
+/// About the nanoseconds that a unit of work of Buchberger's algorithm takes,
+/// for coefficients of so many bits at most. Measured: 200 to 400 up to 1,400
+/// bits, 100 with 3,000 bits, and 40 to 70 with 5,000 to 10,000 bits, where
+/// most units are parts of long products.
+fn unit(bits: u64) -> u64 {
+    (300_000 / bits.max(1)).clamp(50, 300)
+}
 
 /// The first turn comes after so many nanoseconds of F4.
 const FIRST: u64 = 5_000_000;
@@ -56,7 +61,7 @@ pub(super) fn charge(nanoseconds: usize) -> PResult<()> {
 /// caller's limit too: fail if that or the user ends the work.
 pub(super) fn long(nanoseconds: usize) -> PResult<()> {
     charge(nanoseconds)?;
-    bela_par::work::charge(nanoseconds / UNIT as usize);
+    bela_par::work::charge(nanoseconds / 300);
     // Steps that take long are too few to ask the host only now and then.
     if nanoseconds > 1_000_000 {
         bela_par::work::stop_now();
@@ -96,9 +101,10 @@ fn turn() -> PResult<()> {
         return Ok(());
     };
     turns.spent += turns.interval;
-    let budget = share(turns.spent).saturating_sub(turns.used) / UNIT;
+    let unit = unit(turns.other.longest());
+    let budget = share(turns.spent).saturating_sub(turns.used) / unit;
     let (basis, used) = bela_par::work::limited(budget, || turns.other.go_on());
-    turns.used += budget * UNIT;
+    turns.used += budget * unit;
     turns.interval = (turns.spent / 4).max(FIRST);
     LEFT.set(turns.interval);
     let result = match (basis, used) {

@@ -149,13 +149,15 @@ fn over_rationals(ring: &Arc<PolyRing>, polys: &[SPoly]) -> PResult<Option<Vec<S
 /// the factors in its proof, and time that grows faster than their number. It
 /// wins where the basis has short coefficients, as many systems with short ones
 /// have. With long ones that depend on nothing it loses nearly always, by up to
-/// a thousand times. So the budget grows with the coefficients, up to about a
-/// second. The factor is measured, with random systems of 3 to 1,300 bits.
+/// a thousand times. So the budget grows with the coefficients: at least some
+/// tenths of a second from 17 bits on, and up to some seconds. The factor is
+/// measured, with random systems of 3 to 1,300 bits.
 fn budget(polys: &[SPoly]) -> u64 {
     let coefficients = polys.iter().flat_map(|f| f.terms.values());
     let bits = |c: &Coef| c.as_rat().numer().bits().max(c.as_rat().denom().bits());
     let longest = coefficients.map(bits).max().unwrap_or(0).min(400);
-    10_000 + longest.pow(3) / 4
+    let least = if longest > 16 { 1_500_000 } else { 10_000 };
+    least.max(10_000 + longest.pow(3) / 4)
 }
 
 /// The basis over the rational numbers, by Buchberger's algorithm if that takes
