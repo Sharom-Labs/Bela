@@ -56,7 +56,13 @@ that you already have is affected.
 - **Definite logarithmic tails** retain the divergence at a pole even
   when the lower endpoint is supplied after integration.
 - **`solve`** excludes a hyperbolic-tangent inverse whose sign conflicts
-  with the specified domain of the unknown.
+  with the specified domain of the unknown. It also refuses to give a
+  finite unguarded list when a parameter can erase the equation or take a
+  real target outside the principal square-root range.
+- **`diophantine`** retains signed and nonsquare multiples in the integer
+  parametrization of the symmetric ternary quadratic `x*y + y*z + z*x`.
+- **`dsolve`** keeps the principal radius in the first integral of radial
+  equations with constant drift, rather than introducing a second sign.
 
 - **`series`** exposes the simple pole of the lower incomplete gamma at zero
   order, so multiplication by the order gives a regular expansion.
@@ -76,7 +82,8 @@ that you already have is affected.
   distinguish its divisor from zero. It leaves the expression unevaluated,
   or reports insufficient precision with `strict=True`.
 - **`besseli.rewrite("jn")`** constructs the spherical Bessel form directly,
-  avoiding a recursive rewrite through the cylindrical function.
+  avoiding a recursive rewrite through the cylindrical function. Numerical
+  evaluation handles the noninteger spherical orders that this produces.
 - **`series`** at infinity handles reciprocal modified Bessel I functions by
   separating out the decaying exponential before expanding the reciprocal.
 - **`solve`** rejects a reciprocal's formally infinite root before
