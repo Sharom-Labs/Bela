@@ -42,6 +42,8 @@ that you already have is affected.
   root that comes to 1 had the same fault, also in 0.1.6, and in SymPy.
 - `Integral.principal_value` ignored jumps of the antiderivative if the integrand has a
   pole too, such as in `1/x + 1/(2 + cos(x))` from -1 to `2*pi`. This is also in 0.1.6.
+- `(AccumBounds(0, 1) + r*AccumBounds(0, 1)).subs(r, -1)` has numbers for ends, and not
+  bounds: it is `AccumBounds(-1, 1)`.
 
 ## 0.1.6 (2026-12-31)
 

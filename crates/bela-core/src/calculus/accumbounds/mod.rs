@@ -60,6 +60,13 @@ pub fn bounds(e: &Expr) -> (&Expr, &Expr) {
 impl Context {
     /// `AccumBounds(min, max)`: `max` itself when the bounds are equal.
     pub fn accum_new(&self, min: &Expr, max: &Expr) -> Result<Expr> {
+        // `AccumBounds(r*B, r*B + 1)` with bounds `B` has bounds for ends as soon
+        // as `r` is a number: it reaches from their lowest to their highest end.
+        let end = |e: &Expr, i: usize| match e.node() {
+            Node::Compound(Compound::AccumBounds, ends) => ends[i].clone(),
+            _ => e.clone(),
+        };
+        let (min, max) = (&end(min, 0), &end(max, 1));
         if !t(min, Fact::ExtendedReal) || !t(max, Fact::ExtendedReal) {
             return Err(Error::InvalidArgument(
                 "Only real AccumulationBounds are supported".into(),
