@@ -369,6 +369,22 @@ impl Context {
     }
 }
 
+/// The number of terms of the `n`th power of a sum of `m` terms, `usize::MAX`
+/// if it is larger.
+fn multinomial_count(m: usize, n: u32) -> usize {
+    let (n, others) = (n as usize, m.saturating_sub(1));
+    let (small, large) = (n.min(others), n.max(others));
+    let mut count = 1usize;
+    for k in 1..=small {
+        // `count * (large + k)` is divisible by `k`.
+        let Some(next) = count.checked_mul(large.saturating_add(k)) else {
+            return usize::MAX;
+        };
+        count = next / k;
+    }
+    count
+}
+
 /// The most terms of a power of a noncommutative sum that are made, also where
 /// the work has no limit: at 600 to 850 bytes each they take gigabytes.
 const MOST_WORDS: usize = 1 << 22;
@@ -424,38 +440,9 @@ fn words_that_stay_apart(terms: &[Expr]) -> usize {
         .count()
 }
 
-/// The number of terms of the `n`th power of a sum of `m` terms, `usize::MAX`
-/// if it is larger.
-fn multinomial_count(m: usize, n: u32) -> usize {
-    let (n, others) = (n as usize, m.saturating_sub(1));
-    let (small, large) = (n.min(others), n.max(others));
-    let mut count = 1usize;
-    for k in 1..=small {
-        // `count * (large + k)` is divisible by `k`.
-        let Some(next) = count.checked_mul(large.saturating_add(k)) else {
-            return usize::MAX;
-        };
-        count = next / k;
-    }
-    count
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn a_power_too_large_to_hold_stays_when_work_is_limited() {
-        assert_eq!(multinomial_count(3, 4), 15);
-        assert_eq!(multinomial_count(1, 9), 1);
-        assert_eq!(multinomial_count(12, 30), 3_159_461_968);
-        let c = Context::new();
-        let terms = (0..12).map(|i| c.symbol(&format!("x{i}"))).collect();
-        let power = c.pow_(&c.add_(terms), &c.int(30));
-        let (same, used) = bela_par::work::limited(100_000, || c.expand_(&power));
-        assert!(used.is_none());
-        assert_eq!(same, power);
-    }
 
     #[test]
     fn a_noncommutative_power_too_large_to_hold_stays() {
@@ -475,5 +462,18 @@ mod tests {
         let (same, used) = bela_par::work::limited(10_000, || c.expand_(&limited));
         assert!(used.is_none());
         assert_eq!(same, limited);
+    }
+
+    #[test]
+    fn a_power_too_large_to_hold_stays_when_work_is_limited() {
+        assert_eq!(multinomial_count(3, 4), 15);
+        assert_eq!(multinomial_count(1, 9), 1);
+        assert_eq!(multinomial_count(12, 30), 3_159_461_968);
+        let c = Context::new();
+        let terms = (0..12).map(|i| c.symbol(&format!("x{i}"))).collect();
+        let power = c.pow_(&c.add_(terms), &c.int(30));
+        let (same, used) = bela_par::work::limited(100_000, || c.expand_(&power));
+        assert!(used.is_none());
+        assert_eq!(same, power);
     }
 }

@@ -826,6 +826,10 @@ pub fn dup_zz_cyclotomic_poly(n: u64) -> PResult<Dup> {
     Ok(h)
 }
 
+#[cfg(test)]
+#[path = "factortools/cyclotomic_tests.rs"]
+mod cyclotomic_tests;
+
 /// Whether `f` is a cyclotomic polynomial, which is irreducible. It can split
 /// into many factors modulo each prime, so that Zassenhaus' search for a true
 /// factor tries exponentially many products of them.
@@ -2195,7 +2199,3 @@ pub fn dup_irreducible_p(f: &[Coef], k: &Dom) -> PResult<bool> {
 #[cfg(test)]
 #[path = "factortools/modular_monic_division_tests.rs"]
 mod modular_monic_division_tests;
-
-#[cfg(test)]
-#[path = "factortools/cyclotomic_tests.rs"]
-mod cyclotomic_tests;
