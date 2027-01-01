@@ -702,7 +702,10 @@ fn outcome(
                 covered == Outcome::Right
             })
     } else {
-        agreed.len() >= CONFIRMATIONS && agreed.len() > open + beside
+        // With a costly complex point, no other point may be open, and one that
+        // is complex too must agree.
+        let sure = open == 0 && agreed.len() >= 8 && agreed.iter().any(|(_, p)| p.1 != 0);
+        agreed.len() >= CONFIRMATIONS && agreed.len() > open + beside && (beside == 0 || sure)
     };
     if unfinished && !imprecise {
         return Outcome::Unfinished;
