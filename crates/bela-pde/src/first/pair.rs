@@ -6,6 +6,7 @@ use bela_ode::ode::util::*;
 
 use super::riccati::riccati;
 use crate::algebra::{antiderivative, exponential, ratio, without_logarithms};
+use crate::work::attempt;
 
 /// A function of `t` and `v` that is constant along the solutions, by
 /// separation, or a linear, Bernoulli, or homogeneous form in either
@@ -33,7 +34,7 @@ pub fn integral_of(
     if let Some(r) = shifted(c, rate, t, v, constants)? {
         return Ok(Some(r));
     }
-    if let Some(r) = riccati(c, rate, t, v, constants)? {
+    if let Some(r) = attempt(riccati(c, rate, t, v, constants))? {
         return Ok(Some(r));
     }
     by_dsolve(c, rate, t, v)

@@ -14,7 +14,7 @@ use crate::initial::Data;
 use crate::problem::Problem;
 use crate::reduction::{Reduced, solve_reduced};
 use crate::separation::solve_separated;
-use crate::work::within;
+use crate::work::{attempt, within};
 
 /// The most work for SymPy's method; then the ones here take over.
 const SYMPY_WORK: u64 = 10_000_000;
@@ -295,7 +295,16 @@ fn solve_default(
             hints.push(SEPARATED);
         }
         for hint in hints {
-            match own_solution(c, p, hint, solvefun, data) {
+            let mut found = if shorter.is_some() {
+                // There is a right answer already.
+                within(SYMPY_WORK, || own_solution(c, p, hint, solvefun, data))?.unwrap_or(Ok(None))
+            } else {
+                own_solution(c, p, hint, solvefun, data)
+            };
+            if undecided.is_some() {
+                found = Ok(attempt(found)?);
+            }
+            match found {
                 Ok(Some(s)) => {
                     let size: i64 = s.list().iter().map(|e| c.count_ops(e)).sum();
                     if shorter.is_none_or(|most| size <= most) {
@@ -303,7 +312,6 @@ fn solve_default(
                     }
                 }
                 Ok(None) => {}
-                Err(Error::NotImplemented(_)) if undecided.is_some() => {}
                 Err(e) => return Err(e),
             }
         }
