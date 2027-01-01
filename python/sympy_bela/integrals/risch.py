@@ -95,8 +95,8 @@ class NonElementaryIntegral(Integral):
     even one with special functions, and there is a proof. A plain ``Integral``
     makes no claim: there may be an elementary antiderivative or not.
 
-    It is equal to the ``Integral`` with the same arguments; ``isinstance``
-    tells them apart. Anything that changes the integral, such as a value for a
+    It is equal to the ``Integral`` with the same arguments; ``is_elementary``,
+    which is ``False`` here, tells them apart. Anything that changes the integral, such as a value for a
     parameter, gives an ``Integral`` without the claim.
     """
 
@@ -106,6 +106,13 @@ class NonElementaryIntegral(Integral):
     def func(self):
         """``Integral``: other arguments don't have the claim."""
         return Integral
+
+    @property
+    def is_elementary(self):
+        """``False`` for an indefinite integral, and ``None`` for a definite one:
+        see ``Integral.is_elementary``.
+        """
+        return False if all(len(xab) == 1 for xab in self.limits) else None
 
 
 _r._register_more({"NonElementaryIntegral": NonElementaryIntegral})

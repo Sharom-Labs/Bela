@@ -153,7 +153,8 @@ from sympy.integrals.risch import NonElementaryIntegral
 a, x = symbols("a x")
 f = exp(a*x**2 + exp(x))
 result = integrate(f, x)                    # Integral(exp(a*x**2 + exp(x)), x)
-isinstance(result, NonElementaryIntegral)   # True: there is a proof
+result.is_elementary                        # False: there is a proof
+isinstance(result, NonElementaryIntegral)   # True
 result == Integral(f, x)                    # True
 type(result.subs(a, 0))                     # Integral: no claim for a special value
 ```
@@ -162,10 +163,13 @@ type(result.subs(a, 0))                     # Integral: no claim for a special v
   elementary antiderivative.
 - A plain `Integral` says nothing: the attempt does a limited amount of work, and some
   proofs are out of its reach. `bela={"effort": "max"}` allows more.
-- Where the answer is a sum of several integrals, each one that is left can have the claim.
-  Such a part can still have an answer with special functions when you integrate it alone.
+- Where the answer is a sum of several integrals, each one is tried once more by itself,
+  and then each one that is left can have the claim.
 - In Bela a `NonElementaryIntegral` is equal to the `Integral` with the same arguments,
-  and has the same hash. In SymPy the two differ. Use `isinstance` to tell them apart.
+  and has the same hash. In SymPy the two differ. `is_elementary` tells them apart.
+- `is_elementary` is an attribute of integrals that SymPy doesn't have: `False` with such
+  a proof, and `None` where nothing is known, as for every definite integral. It is no
+  assumption, and doesn't start a computation.
 - Whatever changes the integral loses the claim, except for a new name of a symbol.
   SymPy keeps it for any substitution, also where it is false then.
 

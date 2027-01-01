@@ -70,6 +70,7 @@ pub(crate) fn stated(
     if !every_method || bela_par::work::is_limited() {
         return Ok(value);
     }
+    let value = crate::integral::rest::with_rest_done(c, value, highest)?;
     let mut left = 0;
     c.with_claims(&value, &mut |_, _| {
         left += 1;

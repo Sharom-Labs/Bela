@@ -33,6 +33,7 @@ mod collapse;
 mod decimals;
 pub(crate) mod deltafunctions;
 pub(crate) mod dispatch;
+mod error_functions;
 mod exp_polynomial;
 mod exponential_trig_rational;
 mod exponentials;

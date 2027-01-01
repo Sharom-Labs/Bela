@@ -122,5 +122,6 @@ impl crate::ext::lifecycle::Subsystem for Lifecycle {
     fn clear_thread_memos(&self) {
         super::meijer::clear_memo();
         super::risch::proof::clear_memo();
+        super::integral::rest::clear();
     }
 }

@@ -20,9 +20,14 @@ that you already have is affected.
   finds an antiderivative, not even one with special functions, it looks for a proof, and
   returns a `NonElementaryIntegral` if there is one: for instance for
   `integrate(exp(a*x**2 + exp(x)), x)`. Before, this needed `risch=True`. It prints like an
-  `Integral`; `isinstance` tells them apart. The claim is for general values of the
+  `Integral`; the new property `Integral.is_elementary` is `False` for it, and `None` for an
+  integral of which nothing is known. The claim is for general values of the
   parameters. The proof gets a small amount of work, and more with
   `bela={"effort": "max"}`. There is no claim for definite integrals.
+- **`integrate`** has answers for products of an exponential `exp(a*x + b)`, a polynomial,
+  and `erf`, `erfc`, or `erfi` of `c*x + d`: `integrate(exp(x)*erf(x), x)` is
+  `exp(x)*erf(x) - exp(1/4)*erf(x - 1/2)`. Where `a` or `c` may be zero, there is a case
+  for it.
 
 ### Changed
 
@@ -37,6 +42,9 @@ that you already have is affected.
 
 ### Fixed
 
+- `integrate` left integrals in an answer with several terms that it can find by themselves:
+  `integrate(exp(x) + x*exp(x)*log(exp(x) - 1), x)` had `Integral(exp(x)/(exp(x) - 1), x)`
+  in it, which is `log(exp(x) - 1)`. Each of them is tried once more now.
 - `pprint` and `pretty` write a `NonElementaryIntegral` with an integral sign. It was
   plain text before.
 

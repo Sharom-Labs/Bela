@@ -28,4 +28,4 @@ only says what is known about it. Plain `integrate` in Bela looks for the proof 
 itself, where SymPy does so only with `risch=True` or in one of its methods. Without
 the equality, `integrate(f, x) == Integral(f, x)` and
 `integrate(f, x) - Integral(f, x)` would depend on whether there is a proof. Use
-`isinstance` to tell the two apart.
+`is_elementary` to tell the two apart: it is `False` with the claim, and else `None`.

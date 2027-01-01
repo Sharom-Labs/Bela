@@ -515,6 +515,11 @@ impl DispatchContextInternal for crate::Context {
                             parts.push(self.py_mul(&coeff, &r)?);
                             continue;
                         }
+                        if !special && let Some(r) = super::error_functions::integrate(self, &g, x)?
+                        {
+                            parts.push(self.py_mul(&coeff, &r)?);
+                            continue;
+                        }
                         return unported_none();
                     }
                     (Attempt::Failed, fallback) => meijer_fallback = fallback,
@@ -571,6 +576,13 @@ impl DispatchContextInternal for crate::Context {
             {
                 // bela: `b**f(x)` as `exp(f(x)*log(b))` (power_exp.rs),
                 // once every method has failed.
+                parts.push(self.py_mul(&coeff, &r)?);
+                continue;
+            }
+            if h.is_none()
+                && !special
+                && let Some(r) = super::error_functions::integrate(self, &g, x)?
+            {
                 parts.push(self.py_mul(&coeff, &r)?);
                 continue;
             }

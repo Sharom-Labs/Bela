@@ -22,7 +22,13 @@ def is_claim(e):
 
 @pytest.mark.parametrize(
     "f",
-    [S.exp(S.exp(x) + x**2), S.exp(x**4 + x), S.sin(x**3 + x), S.exp(x) / S.log(x), x**x],
+    [
+        S.exp(S.exp(x) + x**2),
+        S.exp(x**4 + x),
+        S.sin(x**3 + x),
+        S.exp(x) / S.log(x),
+        x**x,
+    ],
 )
 def test_integrate_states_that_there_is_no_elementary_antiderivative(f):
     assert is_claim(S.integrate(f, x))
@@ -158,7 +164,11 @@ def test_it_works_like_the_integral(operation):
 
 
 def test_a_copy_keeps_the_claim():
-    for copied in [pickle.loads(pickle.dumps(CLAIM)), copy.copy(CLAIM), copy.deepcopy(CLAIM)]:
+    for copied in [
+        pickle.loads(pickle.dumps(CLAIM)),
+        copy.copy(CLAIM),
+        copy.deepcopy(CLAIM),
+    ]:
         assert is_claim(copied) and copied == CLAIM
 
 
@@ -175,3 +185,44 @@ def test_dsolve_has_the_same_answers():
     answer = S.dsolve(u(x).diff(x) - u(x) - S.exp(S.exp(x) + x + x**2), u(x))
     assert answer.has(S.Integral)
     assert S.checkodesol(u(x).diff(x) - u(x) - S.exp(S.exp(x) + x + x**2), answer)[0]
+
+
+def test_a_part_with_an_answer_of_its_own_is_not_left():
+    f = S.exp(x) + x * S.exp(x) * S.log(S.exp(x) - 1)
+    answer = S.integrate(f, x)
+    rest = answer.atoms(S.Integral)
+    assert rest == {S.Integral(x * S.exp(2 * x) / (S.exp(x) - 1), x)}
+    assert all(is_claim(i) for i in rest)
+    difference = answer.diff(x) - f
+    assert abs(difference.subs(x, 2).evalf()) < 1e-10
+
+
+def test_is_elementary_says_what_is_known():
+    found = S.integrate(F, x)
+    assert found.is_elementary is False
+    assert CLAIM.is_elementary is False
+    assert PLAIN.is_elementary is None
+    assert S.Integral(x, x).is_elementary is None
+    for limits in ((x, 0, 1), (x, 1)):
+        assert S.Integral(F, limits).is_elementary is None
+        assert NonElementaryIntegral(F, limits).is_elementary is None
+
+
+def test_is_elementary_after_a_change_and_a_round_trip():
+    found = S.integrate(F, x)
+    assert found.subs(a, 0).is_elementary is None
+    assert found.diff(a).is_elementary is None
+    assert found.subs(a, b).is_elementary is False
+    for e, known in ((found, False), (PLAIN, None)):
+        assert pickle.loads(pickle.dumps(e)).is_elementary is known
+        assert copy.deepcopy(e).is_elementary is known
+        assert sb.from_bytes(sb.to_bytes(e)).is_elementary is known
+
+
+def test_is_elementary_is_no_assumption():
+    for e in (CLAIM, PLAIN):
+        assert "elementary" not in e.assumptions0
+    for e in (x, S.exp(x), S.Sum(x, (x, 1, a)), S.Integer(1)):
+        assert not hasattr(e, "is_elementary")
+    with pytest.raises(AttributeError):
+        PLAIN.is_elementary = True

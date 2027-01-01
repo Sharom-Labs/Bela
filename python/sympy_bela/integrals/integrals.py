@@ -32,6 +32,28 @@ class Integral(AddWithLimits):
     def __getnewargs__(self):
         return (self.function,) + tuple(tuple(xab) for xab in self.limits)
 
+    @property
+    def is_elementary(self):
+        """``False`` if it is proved that there is no elementary antiderivative,
+        and ``None`` if that isn't known.
+
+        ``False`` is for a ``NonElementaryIntegral``, as ``integrate`` returns it
+        where it has a proof. There may still be an antiderivative with special
+        functions. With symbols as parameters, the proof is for general values of
+        them: for special ones there may be an elementary antiderivative.
+
+        A definite integral has ``None``: its value is another question. This
+        property only reads what is known, and doesn't look for a proof.
+
+        >>> from sympy import Integral, exp, integrate
+        >>> from sympy.abc import x
+        >>> integrate(exp(x**2 + exp(x)), x).is_elementary
+        False
+        >>> Integral(exp(x**2 + exp(x)), x).is_elementary is None
+        True
+        """
+        return None
+
 
 integrate = _r._native_function("integrate", sys.modules[__name__])
 
