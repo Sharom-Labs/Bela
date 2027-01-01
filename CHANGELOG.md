@@ -53,8 +53,6 @@ that you already have is affected.
   unrestricted argument could make the extremum infinite.
 - **`zeta(s, oo)`** keeps an unknown order instead of assuming
   `re(s) > 1`; specializing to a real order below one gives `-oo`.
-- **`gegenbauer(n, -1, x)`** keeps a symbolic degree so that later
-  specialization at degree 0, 1, or 2 gives the correct polynomial.
 - **`log2(2**x)` and `log10(10**x)`** no longer discard the principal
   branch for an unrestricted exponent.
 - **`elliptic_pi(n, z, 0)`** uses the tangent formula only on its proven

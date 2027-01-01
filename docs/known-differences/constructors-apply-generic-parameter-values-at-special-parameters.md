@@ -37,12 +37,12 @@ itself for the Gegenbauer case: `gegenbauer(2, a, x).subs(a, -1)` is `1`.
 
 SymPy's own suite asserts the values in the generic form
 (`test_spec_polynomials.py`, `test_gamma_functions.py`,
-`test_trigonometric.py`, `test_cfunctions.py`), but bela preserves the unresolved Gegenbauer degree and corrects the
-Hermite normalization. The identity
-`He_n(x) = 2**(-n/2)*H_n(x/sqrt(2))` gives
+`test_trigonometric.py`, `test_cfunctions.py`), so the SymPy dialect keeps
+most of them for a symbolic parameter. It corrects the Hermite normalization:
+the identity `He_n(x) = 2**(-n/2)*H_n(x/sqrt(2))` gives
 `He_n(0) = 2**(n/2)*sqrt(pi)/gamma((1-n)/2)`, including `He_2(0) = -1`.
-Some of these other generic forms remain for a symbolic parameter.
-For exceptional numeric inputs see
+Where the parameter is a given number bela returns the defined value instead;
+that half is on the page
 [constructors give wrong values at exceptional numbers](constructors-give-wrong-values-at-exceptional-numbers.md).
 The native API must not reproduce any of the generic rules: T0414 and T0415
 record each one as a native requirement.
