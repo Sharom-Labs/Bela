@@ -161,10 +161,20 @@ impl FunctionsContext for crate::Context {
         let field = self.express(field, system, None, true)?;
         let dims = self.base_vectors(system);
         let scalars = self.base_scalars(system);
-        let mut f = self.integrate_poly(&self.vec_dot(&field, &dims[0])?, &scalars[0])?;
+        // A component of the gradient is the partial derivative divided by
+        // the Lame coefficient of its coordinate.
+        let lame = self.lame_coefficients(system)?;
+        let partial = |i: usize| -> Result<Expr> {
+            let component = self.vec_dot(&field, &dims[i])?;
+            if lame[i].is_one() {
+                return Ok(component);
+            }
+            self.expand(&self.mul_(vec![lame[i].clone(), component]))
+        };
+        let mut f = self.integrate_poly(&partial(0)?, &scalars[0])?;
         for i in 1..3 {
             let pd = self.diff1(&f, &scalars[i])?;
-            let pd = self.sub_(&self.vec_dot(&field, &dims[i])?, &pd);
+            let pd = self.sub_(&partial(i)?, &pd);
             f = self.add_(vec![f, self.integrate_poly(&pd, &scalars[i])?]);
         }
         Ok(f)

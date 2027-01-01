@@ -220,6 +220,24 @@ that you already have is affected.
 - `entropy` of a finite variable with an outcome of probability 0 is a number, such as 0
   for `Bernoulli('B', 1)`. It was `nan`.
 - `E(Zeta('Z', 2))` is infinite. It raised `PoleError`.
+- `series` dropped terms with fractional powers inside a function: for
+  `sin(sqrt(x) + 1)` up to `O(x)` it gave `sin(1)`, without `sqrt(x)*cos(1)`. This is
+  the same for `erf`, `gamma`, Bessel functions, and others, also in 0.1.5 and 0.1.6,
+  and in SymPy. Some of these series raised `PoleError`, and have an answer now.
+- `series` of `sign` took every argument for a real one: for `sign(1 + I*x)` it gave 1.
+  This is also in 0.1.5 and 0.1.6, and in SymPy.
+- The derivative of `meijerg` in a parameter dropped a part where the gamma functions
+  of the other parameters don't cancel, such as in `meijerg([[x], []], [[0], []], 2)`.
+  It is not evaluated there now. This is also in 0.1.5 and 0.1.6.
+- `scalar_potential` ignored the scale factors of cylindrical, spherical, and other
+  curvilinear systems: for the gradient of `r**2*theta` it gave `r*theta`. This is in
+  0.1.6, and may be in versions before it.
+- The derivative of a `Piecewise` with a value at one point was wrong at that point:
+  `Piecewise((0, Eq(x, 0)), (x, True))` is `x`, and had the derivative 0 at 0. It is 1
+  now. This is corrected for polynomials, `exp`, `sin`, `cos`, `sinh`, and `cosh` of
+  them. The fault is also in 0.1.5 and 0.1.6.
+- `summation(1/k**2, (k, -oo, oo))` gave `zeta(2, -oo)`, which has no value. This is
+  also in 0.1.5 and 0.1.6.
 
 ## 0.1.6 (2026-12-31)
 

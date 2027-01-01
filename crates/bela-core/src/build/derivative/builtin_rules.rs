@@ -189,6 +189,7 @@ impl Context {
                     let (pe, pc) = super::super::piecewise::pair(p).expect("pairs");
                     pairs.push((self.diff1(pe, s)?, pc.clone()));
                 }
+                self.derivative_at_lone_point(a, &mut pairs, s)?;
                 Some(self.piecewise(pairs, true))
             }
             Func::Abs => {
@@ -256,5 +257,63 @@ impl Context {
             }
             _ => Some(self.function_eval_derivative(e, s)?),
         })
+    }
+
+    /// Corrects the derivative at the point of `Piecewise((v, Eq(x, c)), (w, True))`
+    /// and of `Piecewise((w, Ne(x, c)), (v, True))`, where `derivatives` has those
+    /// of the branches. A value at one point has no derivative of its own: where the
+    /// function is continuous and `w` is smooth, the derivative there is that of `w`.
+    fn derivative_at_lone_point(
+        &self,
+        branches: &[Expr],
+        derivatives: &mut [(Expr, Expr)],
+        x: &Expr,
+    ) -> Result<()> {
+        let [first, second] = branches else {
+            return Ok(());
+        };
+        let split = |p: &Expr| {
+            super::super::piecewise::pair(p)
+                .map(|(value, condition)| (value.clone(), condition.clone()))
+        };
+        let (Some((e1, c1)), Some((e2, c2))) = (split(first), split(second)) else {
+            return Ok(());
+        };
+        if c2 != self.boolean(true) {
+            return Ok(());
+        }
+        let (point, value, around, sides) = match c1.node() {
+            Node::Compound(Compound::Equality, sides) => (0, &e1, &e2, sides),
+            Node::Compound(Compound::Unequality, sides) => (1, &e2, &e1, sides),
+            _ => return Ok(()),
+        };
+        let center = match (&sides[0], &sides[1]) {
+            (a, c) if a == x && !self.has_free_expr(c, x) => c,
+            (c, a) if a == x && !self.has_free_expr(c, x) => c,
+            _ => return Ok(()),
+        };
+        // Sums, products, and powers with a positive whole exponent, also of
+        // functions without singular points.
+        let smooth = post_order(std::slice::from_ref(around))
+            .iter()
+            .all(|e| match e.node() {
+                Node::Number(_) | Node::Symbol(_) | Node::Add(_) | Node::Mul(_) => true,
+                Node::Pow([_, n]) => {
+                    facts(n).integer() == Some(true) && facts(n).positive() == Some(true)
+                }
+                Node::Func(Func::Exp | Func::Sin | Func::Cos | Func::Sinh | Func::Cosh, _) => true,
+                _ => !self.has_free_expr(e, x),
+            });
+        if !smooth || self.subs_(around, x, center)? != self.subs_(value, x, center)? {
+            return Ok(());
+        }
+        let slope = self.subs_(&derivatives[1 - point].0, x, center)?;
+        if facts(&slope).finite() == Some(false)
+            || self.subs_(&derivatives[point].0, x, center)? == slope
+        {
+            return Ok(());
+        }
+        derivatives[point].0 = slope;
+        Ok(())
     }
 }
