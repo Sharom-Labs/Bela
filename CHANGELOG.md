@@ -19,6 +19,8 @@ that you already have is affected.
   of decaying exponentials (including an exponential minus a constant).
 - **`linprog`** honors bounds that permit negative coordinates, for single
   pairs, lists of pairs, and sparse dictionaries.
+- **`solveset`** keeps all complex periods when equating exponentials of
+  affine exponents and excludes spurious `nan` roots.
 
 ### Hangs and errors fixed
 

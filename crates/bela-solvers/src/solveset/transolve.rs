@@ -59,6 +59,94 @@ fn lattice(c: &crate::Context, offset: &Expr, log: &Expr, domain: &Expr) -> Resu
     }
 }
 
+/// On finite complex arguments exp(u) and exp(v) agree exactly when
+/// u - v belongs to 2*pi*i*Integers. Solve the affine difference there,
+/// without taking separate principal logarithms of the two sides.
+fn affine_exponential_fibers(
+    c: &crate::Context,
+    f: &Expr,
+    x: &Expr,
+    domain: &Expr,
+) -> Result<Option<Expr>> {
+    let Node::Add(terms) = f.node() else {
+        return Ok(None);
+    };
+    let [l, r] = terms.as_ref() else {
+        return Ok(None);
+    };
+    let (l, r) = if exp_arg(l).is_some() { (l, r) } else { (r, l) };
+    let Some(u) = exp_arg(l) else {
+        return Ok(None);
+    };
+    let Node::Mul(factors) = r.node() else {
+        return Ok(None);
+    };
+    let [first, second] = factors.as_ref() else {
+        return Ok(None);
+    };
+    let minus = c.int(-1);
+    let negative = if *first == minus {
+        second
+    } else if *second == minus {
+        first
+    } else {
+        return Ok(None);
+    };
+    let Some(v) = exp_arg(negative) else {
+        return Ok(None);
+    };
+    if !c.is_complexes(domain) {
+        return Ok(None);
+    }
+    let (Some(first), Some(second)) = (
+        c.linear_coeffs(&u, std::slice::from_ref(x)),
+        c.linear_coeffs(&v, std::slice::from_ref(x)),
+    ) else {
+        return Ok(None);
+    };
+    let [a, b] = first.as_slice() else {
+        return Ok(None);
+    };
+    let [d, e] = second.as_slice() else {
+        return Ok(None);
+    };
+    let m = c.sub(a, d)?;
+    let k = c.sub(b, e)?;
+    let zero = c.zero();
+
+    let finite = c.and_or(
+        true,
+        [a, b, d, e]
+            .into_iter()
+            .map(|coefficient| c.contains_new(coefficient, domain, true))
+            .collect::<Result<Vec<_>>>()?,
+    )?;
+    let equal = c.relational(Compound::Equality, &m, &zero)?;
+    let guard = |condition: &Expr, region: &Expr| c.condition_set(x, condition, region);
+    let mut answers = vec![];
+    let regular = c.and_or(true, vec![finite.clone(), c.not(&equal)?])?;
+    if !crate::set_node::is_false(&regular) {
+        let offset = c.div(&c.neg(&k)?, &m)?;
+        answers.push(guard(&regular, &lattice(c, &offset, &m, domain)?)?);
+    }
+    if !crate::set_node::is_false(&equal) {
+        let periods = lattice(c, &zero, &c.one(), domain)?;
+        let constant_equal = c.set_contains(&periods, &k)?;
+        answers.push(guard(
+            &c.and_or(true, vec![finite.clone(), equal, constant_equal])?,
+            domain,
+        )?);
+    }
+    if !crate::set_node::is_true(&finite) {
+        let equation = c.relational(Compound::Equality, f, &zero)?;
+        answers.push(guard(
+            &c.and_or(true, vec![c.not(&finite)?, equation])?,
+            domain,
+        )?);
+    }
+    c.set_union(answers, true).map(Some)
+}
+
 /// Solve the repeated-exponent and unit-target cases before inversion can
 /// erase the divisor `log(base)` (as in `log(1)/log(base)`).
 pub(super) fn solve_power_fibers(
@@ -75,6 +163,9 @@ pub(super) fn solve_power_fibers(
     } else {
         f
     };
+    if let Some(solution) = affine_exponential_fibers(c, f, x, domain)? {
+        return Ok(Some(solution));
+    }
     let Some((base, rhs)) = power_sides(c, f, x) else {
         return Ok(None);
     };

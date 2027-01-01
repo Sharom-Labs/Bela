@@ -132,3 +132,24 @@ def test_scaled_equal_exponentials_guard_the_log_difference():
     result = s.solveset(2 * u**x - 4 * v**x, x, s.S.Reals)
     assert result.subs(u, v) == s.EmptySet
     assert result.subs({u: 2, v: 1}).contains(1) == s.true
+
+
+@pytest.mark.parametrize("slope, offset", [(3, 2), (-2, 1), (2, -1)])
+def test_equal_exponentials_keep_complex_periods(slope, offset):
+    symbolic = s.solveset(s.exp(x) - s.exp(a * x + offset), x)
+    concrete = s.solveset(s.exp(x) - s.exp(slope * x + offset), x)
+    first = s.Rational(-offset, slope - 1)
+    period = 2 * s.pi * s.I / (slope - 1)
+    for result in (concrete, symbolic.subs(a, slope)):
+        assert isinstance(result, s.ImageSet)
+        assert result.base_set == s.S.Integers
+        assert result.lamda(0) == first
+        assert result.lamda(1) - first in (period, -period)
+        assert not result.has(s.nan)
+    assert symbolic.subs(a, 1) == s.S.EmptySet
+
+
+def test_equal_exponentials_cover_the_equal_slope_and_intercept_fiber():
+    result = s.solveset(s.exp(x) - s.exp(a * x + b), x)
+    assert result.subs({a: 1, b: 0}) == s.S.Complexes
+    assert result.subs({a: 1, b: 2 * s.pi * s.I}) == s.S.Complexes
