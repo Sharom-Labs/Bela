@@ -303,7 +303,7 @@ fn log_scaled_binomial(ctx: &Context, f: &Expr, x: &Expr) -> bool {
     else {
         return false;
     };
-    if !matches!(sum.node(), Node::Add(_)) || !(2..=3).contains(&sum.args().len()) {
+    if !matches!(sum.node(), Node::Add(_)) || sum.args().len() != 3 {
         return false;
     }
     let Some(log) = sum
@@ -315,11 +315,8 @@ fn log_scaled_binomial(ctx: &Context, f: &Expr, x: &Expr) -> bool {
     };
     let r = &log.args()[0];
     matches!(r.node(), Node::Symbol(s) if s.given() == [(Fact::Real, true)])
-        && sum.args().iter().filter(|term| *term != log).all(|term| {
-            matches!(term.node(), Node::Symbol(s) if s.given().is_empty() || s.given() == [(Fact::Integer, true)])
-                || term.as_number().is_some_and(|_| crate::assume::facts(term).finite() == Some(true)
-                    && crate::assume::facts(term).real() == Some(true))
-        })
+        && sum.args().iter().any(|term| term.as_number().is_some())
+        && sum.args().iter().any(|term| matches!(term.node(), Node::Symbol(s) if s.given() == [(Fact::Integer, true)]))
         && terms.iter().all(|term| term == sum || matches!(term.node(), Node::Pow([base, exp]) if base == r && exp.as_number().is_some()))
 }
 
@@ -340,7 +337,7 @@ fn affine_log_needs_slope_split(ctx: &Context, f: &Expr, x: &Expr) -> bool {
     let (slope, dependent) = ctx.indep_mul(linear, x);
     dependent == *x
         && matches!(slope.node(), Node::Add(_))
-        && slope.args().len() >= 2
+        && slope.args().len() == 3
         && slope.args().contains(&half)
         && slope
             .args()
@@ -429,16 +426,7 @@ fn parameter_product_zero_scale(ctx: &Context, f: &Expr, x: &Expr) -> bool {
                                 })
                         })
             });
-        let constant_quartic = f.args().contains(x)
-            && f.args().iter().any(|term| {
-                let (offset, leading) = ctx.indep_add(term, x);
-                leading == quartic
-                    && offset
-                        .as_number()
-                        .is_some_and(|a| a.is_exact() && !a.is_zero())
-                    && facts(&offset).finite() == Some(true)
-            });
-        if !matches_quartic && !constant_quartic {
+        if !matches_quartic {
             return false;
         }
     }
@@ -639,18 +627,6 @@ impl SolveSingleContextInternal for crate::Context {
                     .any(|degree| dependent == self.pow_(symbol, &self.int(degree)))
                     && matches!(shift.node(), Node::Symbol(s) if s.given() == [(crate::assume::Fact::Integer, true)])
                 {
-                    if matches!(scale.node(), Node::Add(_))
-                        && scale.args().iter().all(|arg| {
-                            matches!(arg.node(), Node::Symbol(s)
-                            if s.given() == [(crate::assume::Fact::Integer, true)])
-                        })
-                    {
-                        // The scale vanishes when all its free integer
-                        // symbols are zero, with no undefined factors.
-                        return Err(Error::NotImplemented(
-                            "solve cannot represent the non-isolated roots of a vanishing tangent scale; specialize the parameters and use solveset".into(),
-                        ));
-                    }
                     let others = self.free_symbols(&scale);
                     for r in &others {
                         if !matches!(r.node(), Node::Symbol(s) if s.given() == [(crate::assume::Fact::Real, true)])

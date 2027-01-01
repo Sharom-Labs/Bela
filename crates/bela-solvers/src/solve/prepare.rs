@@ -58,16 +58,15 @@ fn nested_sinh_exp(ctx: &Context, f: &Expr, x: &Expr) -> bool {
         return false;
     }
     let (offset, dependent) = ctx.indep_add(&f.args()[0], x);
-    let finite_offset = facts(&offset).finite() == Some(true);
-    let acos_offset = is_func(&offset, Func::Acos)
-        && matches!(ctx.neg_(&offset.args()[0]).node(), Node::Symbol(s)
-            if s.given() == [(Fact::Negative, true)]);
-    if !finite_offset && !acos_offset {
+    if !is_func(&offset, Func::Acos) {
+        return false;
+    }
+    let n = ctx.neg_(&offset.args()[0]);
+    if !matches!(n.node(), Node::Symbol(s) if s.given() == [(Fact::Negative, true)]) {
         return false;
     }
     let (scale, exponential) = ctx.indep_mul(&dependent, x);
     scale.as_number().is_some_and(|a| !a.is_zero())
-        && facts(&scale).finite() == Some(true)
         && is_func(&exponential, Func::Exp)
         && exponential.args() == std::slice::from_ref(x)
 }
