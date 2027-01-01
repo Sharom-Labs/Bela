@@ -71,6 +71,63 @@ fn outer_bounds(cond: &Expr, t: &Expr) -> Option<(Expr, Expr)> {
     low.zip(high)
 }
 
+/// Transform a cosine difference as a whole: splitting it would introduce
+/// integrals divergent at the origin. Differentiation in the real frequency
+/// gives the transform of sin(w*t); integrating back from w = 0 gives the
+/// principal log below, analytic in the open right half-plane.
+fn cosine_difference(c: &crate::Context, f: &Expr, t: &Expr, s: &Expr) -> Result<Option<Lt>> {
+    use crate::assume::facts;
+
+    let (scale, body) = c.as_independent(f, std::slice::from_ref(t), Some(false));
+    let Node::Mul(factors) = body.node() else {
+        return Ok(None);
+    };
+    let [first, second] = factors.as_ref() else {
+        return Ok(None);
+    };
+    let (quotient, numerator) = if matches!(first.node(), Node::Pow(_)) {
+        (first, second)
+    } else {
+        (second, first)
+    };
+    if !matches!(quotient.node(), Node::Pow([base, e]) if base == t && *e == c.int(-1)) {
+        return Ok(None);
+    }
+    let Node::Add(terms) = numerator.node() else {
+        return Ok(None);
+    };
+    let [first, second] = terms.as_ref() else {
+        return Ok(None);
+    };
+    let (constant, cosine) = if first.is_one() || *first == c.int(-1) {
+        (first, second)
+    } else {
+        (second, first)
+    };
+    if !constant.is_one() && *constant != c.int(-1) {
+        return Ok(None);
+    }
+    let cosine = if constant.is_one() {
+        c.neg(cosine)?
+    } else {
+        cosine.clone()
+    };
+    let Node::Func(Func::Cos, args) = cosine.node() else {
+        return Ok(None);
+    };
+    let (frequency, dependent) = c.as_independent(&args[0], std::slice::from_ref(t), Some(false));
+    if dependent != *t
+        || facts(&frequency).real() != Some(true)
+        || facts(&frequency).zero() != Some(false)
+    {
+        return Ok(None);
+    }
+    let square = c.pow(&c.div(&frequency, s)?, &c.int(2))?;
+    let log = c.func(Func::Log, &[c.add([c.one(), square])?])?;
+    let value = c.mul([scale, constant.clone(), c.half(), log])?;
+    Ok(Some((value, c.zero(), c.special(Special::True))))
+}
+
 /// `Context` methods of this module (an extension trait: inherent
 /// methods cannot be added to the kernel's type from this crate).
 pub trait TransformsLaplaceContext {
@@ -87,6 +144,9 @@ pub trait TransformsLaplaceContext {
 
 impl TransformsLaplaceContext for crate::Context {
     fn laplace_transform_(&self, f: &Expr, t: &Expr, s: &Expr, simplify: bool) -> Result<Lt> {
+        if let Some(result) = cosine_difference(self, f, t, s)? {
+            return Ok(result);
+        }
         let mut terms: Vec<(Expr, Expr)> = vec![];
         let heaviside_t = self.heaviside1(t)?;
         let delta_t = self.func(Func::DiracDelta, std::slice::from_ref(t))?;

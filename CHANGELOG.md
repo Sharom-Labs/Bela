@@ -12,6 +12,9 @@ that you already have is affected.
   of a complex unknown. For example, `solve([x - 1, re(x) - 2], x)` gives `[]`.
 - **`polys.polyconfig.using`** resets temporary polynomial settings even if
   the block raises an exception.
+- **`laplace_transform`** transforms cosine differences divided by time as a
+  whole, giving the right half-plane of convergence instead of splitting
+  the difference into divergent integrals.
 
 ### Hangs and errors fixed
 
