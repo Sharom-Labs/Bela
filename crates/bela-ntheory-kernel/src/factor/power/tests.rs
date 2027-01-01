@@ -32,3 +32,15 @@ fn residues_never_rule_out_a_power() {
     let ruled_out = (3..200u64).step_by(2).filter(|&k| !may_be_power(&base, k));
     assert!(ruled_out.count() > 90);
 }
+
+#[test]
+fn roots_of_huge_numbers_count_as_work() {
+    let n: BigInt = num_traits::pow(BigInt::from(10), 40_000) + 1;
+    let (_, used) = bela_par::work::limited(1_000, || perfect_power_max(&n, 2));
+    assert!(used.is_none());
+    // Small ones are as good as free.
+    let n = num_traits::pow(BigInt::from(1_000_003), 7);
+    let (found, used) = bela_par::work::limited(1_000, || perfect_power_max(&n, 2));
+    assert_eq!(found, Some((BigInt::from(1_000_003), 7)));
+    assert!(used.is_some());
+}

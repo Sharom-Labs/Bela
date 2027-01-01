@@ -18,6 +18,27 @@ that you already have is affected.
   an imaginary part is zero, also for a function of that value and for a power such as
   `x**Rational(1, 3)` with `x = -2 + I*(sin(1)**2 + cos(1)**2 - 1)`, and `complex` raises
   an error. It chose a side by rounding error. This is in 0.1.5 and 0.1.6.
+- `dsolve` of nonlinear systems of two equations of first order gave false solutions, such
+  as `f = -2*exp(C1)/(C2*exp(C1) + x**2)` with `g = -2/(C1 + x**2)` for
+  `f' = x*f*g, g' = x*g**2`, or mixed the branches of two solutions. Every solution is now
+  put into the system. With initial conditions, such systems raised an error even where
+  there is a solution. This is in 0.1.6, and probably in every version before.
+- `dsolve` gave a solution of `y'' = 1/sqrt(y)` solved for `y` that is right only for some
+  values of the constants; it now gives the relation that holds for all. The solution of
+  `y*y'' - y'**2 = 1` has no jump any more where the slope is zero. This is in 0.1.6.
+
+### New
+
+- `dsolve` solves linear equations of an order above two with rational coefficients that
+  have a factor of the first order, on the right or on the left, such as
+  `x*y''' - y'' - x*y' + y = 1 - x**2`. It tries this after the other methods.
+- `dsolve` solves linear systems in which some equations have no derivatives, such as
+  `f' = g, g = x`, or in which the matrix of the derivatives is singular.
+
+### Faster
+
+- Factoring of polynomials with huge coefficients, and the search for perfect powers of
+  huge numbers, count as work, so the methods of `dsolve` that have a limit keep it.
 
 ## 0.1.6 (2026-12-31)
 

@@ -99,6 +99,11 @@ pub(crate) fn sort_dmp_factors(fs: &mut [(Dmp, usize)]) {
     });
 }
 
+/// The error where the work is used up or the user stopped the computation.
+fn stopped() -> PolyError {
+    PolyError::NotImplemented("work limit reached".into())
+}
+
 // -- GF(p) for a large prime, for Wang's diophantine step ------------------------------------
 
 mod gfz {
@@ -184,10 +189,20 @@ mod gfz {
         }
     }
 
+    /// Count `products` of residues as work.
+    fn charge(products: usize, p: &BigInt) {
+        bela_par::work::charge_with(|| {
+            let words = usize::try_from(p.bits() / 64).unwrap_or(usize::MAX);
+            let one = words.saturating_mul(words).saturating_add(10);
+            products.saturating_mul(one) / 64
+        });
+    }
+
     pub fn mul(f: &[BigInt], g: &[BigInt], p: &BigInt) -> G {
         if f.is_empty() || g.is_empty() {
             return vec![];
         }
+        charge(f.len() * g.len(), p);
         let (df, dg) = (f.len() - 1, g.len() - 1);
         let mut h = Vec::with_capacity(df + dg + 1);
         for i in 0..=df + dg {
@@ -215,6 +230,10 @@ mod gfz {
             return Ok((vec![], f.to_vec()));
         }
         let (df, dg) = (f.len() - 1, g.len() - 1);
+        charge((df - dg + 1) * g.len(), p);
+        if bela_par::work::stop() {
+            return Err(stopped());
+        }
         let inv = invert(&g[0], p)?;
         let mut h = f.to_vec();
         let dq = df - dg;
@@ -737,7 +756,7 @@ pub fn dup_zz_zassenhaus(f: &[Coef]) -> PResult<Vec<Dup>> {
             // There may be exponentially many of them.
             bela_par::work::charge(subset.len() * n);
             if bela_par::work::stop_now() {
-                return Err(PolyError::NotImplemented("work limit reached".into()));
+                return Err(stopped());
             }
             let mut gg;
             if b.is_one() {
@@ -2135,3 +2154,7 @@ pub fn dup_irreducible_p(f: &[Coef], k: &Dom) -> PResult<bool> {
 #[cfg(test)]
 #[path = "factortools/modular_monic_division_tests.rs"]
 mod modular_monic_division_tests;
+
+#[cfg(test)]
+#[path = "factortools/limit_tests.rs"]
+mod limit_tests;
