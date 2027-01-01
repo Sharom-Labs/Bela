@@ -348,3 +348,31 @@ print(f(0, 2))
 """
     run = subprocess.run([sys.executable, "-W", "error", "-c", code], capture_output=True, text=True, check=True)
     assert run.stdout.strip() == "[0.0, Matrix([[0.0, 2.0]])]"
+
+
+@pytest.mark.parametrize("f", [s.zeta, s.loggamma])
+def test_a_point_without_a_value_says_nothing_about_the_next(f):
+    points = [2.0, 1.0, -3.0, 3.0, 4.0]
+    g = by_bela(x, f(x))
+    alone = [g(p) for p in points]
+    assert alone[3] == pytest.approx(float(s.N(f(3))), rel=1e-14)
+    np.testing.assert_array_equal(g(np.array(points)), alone)
+    # Nor about another function at the same point.
+    both = by_bela(x, [f(x), s.besselj(0, x)])(1.0)
+    assert both[1] == pytest.approx(float(s.N(s.besselj(0, 1))), rel=1e-14)
+    e = s.Piecewise((s.zeta(x), x > 1), (s.erf(x), True))
+    assert by_bela(x, e)(1.0) == pytest.approx(math.erf(1.0), rel=1e-14)
+
+
+@pytest.mark.parametrize("number, array", [("longdouble", "float64"), ("clongdouble", "complex128")])
+def test_long_doubles(number, array):
+    kind = getattr(np, number)
+    f = s.lambdify((x, y), x * y + 1, "bela")
+    with warnings.catch_warnings():
+        # Where they have more digits than a double, the ordinary function.
+        warnings.simplefilter("ignore", LambdifyFallbackWarning)
+        assert f(kind(2), 1) == f(kind(2), kind(1)) == 3
+        found = f(np.array([2, 3], dtype=kind), 1)
+    np.testing.assert_array_equal(found, [3, 4])
+    if np.dtype(kind).itemsize == np.dtype(array).itemsize:
+        assert found.dtype.char == np.dtype(array).char
