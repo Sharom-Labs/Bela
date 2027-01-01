@@ -2,7 +2,8 @@
 //! an iterable of pairs), the order SymPy gives an unordered collection,
 //! then one engine step per pair (or all at once through dummies).
 
-use bela_core::{Error, Expr, Node, Special};
+use bela_core::raw::FunctionRef;
+use bela_core::{Error, Expr, Func, Node, Special};
 
 use crate::bind::Args;
 use crate::context::{Ctx, Items, SympifyOptions};
@@ -18,6 +19,7 @@ fn value_error(msg: String) -> NativeError {
 pub fn is_function_class(ctx: &Ctx<'_>, v: &Value) -> bool {
     match v {
         Value::Expr(e) => bela_core::raw::as_function_class(e).is_some(),
+        Value::Function(_) => true,
         Value::Foreign(_) => ctx.host.function_class(v).is_some(),
         _ => false,
     }
@@ -206,7 +208,43 @@ pub fn subs(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
     if simultaneous {
         let m = c.dummy(Some("subs_m"), &[], None)?;
         let mut placeholders = bela_core::build::Placeholders::default();
+        let mut heads = Vec::new();
         for (old, new) in &seq {
+            let old_exp =
+                matches!(old, Value::Expr(o) if matches!(o.node(), Node::Special(Special::E)));
+            if is_function_class(ctx, old) || (old_exp && is_function_class(ctx, new)) {
+                let source = if old_exp {
+                    Some(FunctionRef::Builtin(Func::Exp))
+                } else {
+                    ctx.host.function_reference(old)?
+                };
+                let target = if let Some(head) = ctx.host.function_reference(new)? {
+                    Some(HeadTarget::Function(head))
+                } else if let Value::Expr(e) = new
+                    && bela_core::lambda::is_lambda(e)
+                {
+                    Some(HeadTarget::Lambda(
+                        e.clone(),
+                        c.lambda_signature(e)?.args().len(),
+                    ))
+                } else {
+                    None
+                };
+                let (Some(source), Some(target)) = (source, target) else {
+                    return Err(NativeError::Core(Error::Type(
+                        "simultaneous function substitution requires a function or Lambda".into(),
+                    )));
+                };
+                heads.push((source, target));
+                continue;
+            }
+            if is_function_class(ctx, new) {
+                return Err(NativeError::Core(Error::Type(format!(
+                    "cannot substitute the function {} for the expression {}",
+                    ctx.host.to_str(new)?,
+                    ctx.host.to_str(old)?
+                ))));
+            }
             let com = match new {
                 Value::Expr(e) => {
                     bela_core::assume::ask(e, bela_core::assume::Fact::Commutative) != Some(false)
@@ -229,14 +267,73 @@ pub fn subs(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
         }
         placeholders.insert(m, c.one(), None);
         let root = ctx.convert(&rv)?;
-        return Ok(Value::Expr(
-            ctx.detached(|| placeholders.release(&root, true))?,
-        ));
+        return Ok(Value::Expr(ctx.detached(|| {
+            let root = replace_heads(c, root, &heads)?;
+            placeholders.release(&root, true)
+        })?));
     }
     for (old, new) in &seq {
         rv = step(ctx, &rv, old, new, hack2)?;
     }
     Ok(rv)
+}
+
+enum HeadTarget {
+    Function(FunctionRef),
+    Lambda(Expr, usize),
+}
+
+impl HeadTarget {
+    fn accepts(&self, n: usize) -> bool {
+        match self {
+            Self::Function(f) => f.accepts(n),
+            Self::Lambda(_, arity) => n == *arity,
+        }
+    }
+}
+
+/// Replace heads on the input tree, never on applications produced by a
+/// replacement. Expression slots are still masked, so their new contents
+/// are not visited either.
+fn replace_heads(
+    c: &bela_core::Context,
+    mut root: Expr,
+    heads: &[(FunctionRef, HeadTarget)],
+) -> bela_core::Result<Expr> {
+    use bela_core::build::binder::NewFunction;
+    if heads.is_empty() {
+        return Ok(root);
+    }
+    for (old, new) in heads {
+        let new = match new {
+            HeadTarget::Function(f) => NewFunction::Function(f),
+            HeadTarget::Lambda(l, _) => NewFunction::Lambda(l),
+        };
+        root = c.function_scopes_apart(&root, old, new)?;
+    }
+    let mut rebuilt = std::collections::HashMap::<Expr, Expr>::new();
+    for node in bela_core::traverse::post_order(std::slice::from_ref(&root)) {
+        let original = bela_core::order::sympy_args(&node);
+        let args: Vec<_> = original
+            .iter()
+            .map(|a| rebuilt.get(a).unwrap_or(a).clone())
+            .collect();
+        let replacement = heads.iter().find_map(|(old, new)| {
+            let exp_power = matches!(old, FunctionRef::Builtin(Func::Exp))
+                && matches!(node.node(), Node::Pow([b, _]) if matches!(b.node(), Node::Special(Special::E)));
+            let applied_args = if exp_power { &args[1..] } else { &args[..] };
+            (new.accepts(applied_args.len()) && (exp_power || old.applied_in(&node)))
+                .then_some((new, applied_args))
+        });
+        let result = match replacement {
+            Some((HeadTarget::Function(f), a)) => f.apply(c, a)?,
+            Some((HeadTarget::Lambda(l, _), a)) => c.lambda_call(l, a)?,
+            None if args != original => c.rebuild(node.node(), args)?,
+            None => node.clone(),
+        };
+        rebuilt.insert(node, result);
+    }
+    Ok(rebuilt.remove(&root).unwrap_or(root))
 }
 
 /// `e` with the variables of binders kept apart from what the replacement
@@ -254,9 +351,7 @@ fn scopes_apart(ctx: &Ctx<'_>, e: &Value, old: &Value, new: &Value) -> Result<Va
     let class = ctx.host.function_reference(new)?;
     let new = match (&class, new) {
         (Some(f), _) => NewFunction::Function(f),
-        (None, Value::Expr(l)) if bela_core::lambda::is_lambda(l) => {
-            NewFunction::Lambda(l)
-        }
+        (None, Value::Expr(l)) if bela_core::lambda::is_lambda(l) => NewFunction::Lambda(l),
         _ => NewFunction::Other,
     };
     let apart = ctx.detached(|| ctx.core.function_scopes_apart(root, &old, new))?;

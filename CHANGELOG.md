@@ -28,6 +28,8 @@ that you already have is affected.
   separating out the decaying exponential before expanding the reciprocal.
 - **`solve`** rejects a reciprocal's formally infinite root before
   substituting it into the original equation.
+- **`subs(..., simultaneous=True)`** replaces function classes without
+  treating them as scalar expressions or revisiting newly inserted calls.
 
 ## 0.1.8 (2027-01-01)
 

@@ -105,11 +105,25 @@ def test_nonsymbol_replacements_and_integral_scope():
 def test_imageset_substitution_does_not_capture_free_replacement():
     x, y = sympy_bela.symbols("x y")
     i = sympy_bela.Dummy(integer=True)
-    q = sympy_bela.imageset(x, x + sympy_bela.I * y / x, sympy_bela.S.Integers).intersection(
-        sympy_bela.S.Reals
-    )
+    q = sympy_bela.imageset(
+        x, x + sympy_bela.I * y / x, sympy_bela.S.Integers
+    ).intersection(sympy_bela.S.Reals)
     result = q.subs(y, sympy_bela.I * i * x).intersection(sympy_bela.S.Integers)
     assert result.free_symbols == {x, i}
     assert str(result).replace(str(i), "i") == (
         "Intersection(ImageSet(Lambda(_x, -i*x/_x + _x), Integers), Integers)"
     )
+
+
+def test_simultaneous_substitution_of_function_classes():
+    s = sympy_bela
+    x, y = s.symbols("x y")
+    f, g, h = map(s.Function, ("f", "g", "h"))
+    assert f(x).subs({f: g}, simultaneous=True) == g(x)
+    assert f(g(x)).subs({f: g, g: h, x: y}, simultaneous=True) == g(h(y))
+    assert f(x).subs({f: g, x: f(y)}, simultaneous=True) == g(f(y))
+    assert f(g(x)).subs({f: s.sin, g: f}, simultaneous=True) == s.sin(f(x))
+    assert s.Derivative(f(x), x).subs({f: g}, simultaneous=True) == s.Derivative(
+        g(x), x
+    )
+    assert f(x, y).subs({f: s.sin}, simultaneous=True) == f(x, y)
