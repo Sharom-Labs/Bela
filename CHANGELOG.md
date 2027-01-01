@@ -18,6 +18,16 @@ that you already have is affected.
   an imaginary part is zero, also for a function of that value and for a power such as
   `x**Rational(1, 3)` with `x = -2 + I*(sin(1)**2 + cos(1)**2 - 1)`, and `complex` raises
   an error. It chose a side by rounding error. This is in 0.1.5 and 0.1.6.
+- A coefficient such as `2*a`, a symbol with a rational factor, became 0 with
+  `extension=`: `factor(x**2 + 2*a, x, extension=I)` gave `x**2`, and `cancel`, `apart`,
+  `factor_list`, `sqf_list`, `Poly`, and `to_number_field` lost it too. They now raise the
+  error that they raise for `a` alone. `minimal_polynomial(a/2, x, domain=QQ)` raises
+  `NotAlgebraic`. This is in 0.1.5 and 0.1.6.
+- `minimal_polynomial` of a rational number or a root times a root of -1 could be reducible:
+  `minimal_polynomial(2*(-1)**Rational(1, 5), x)` gave `x**5 + 32`, which has the factor
+  `x + 2`; it is `x**4 - 2*x**3 + 4*x**2 - 8*x + 16`. Such a multiple of the generator is now
+  also accepted as an element of the field, as in
+  `Poly(x + 2*root(-1, 5), x, extension=root(-1, 5))`. This is in 0.1.6.
 
 ## 0.1.6 (2026-12-31)
 

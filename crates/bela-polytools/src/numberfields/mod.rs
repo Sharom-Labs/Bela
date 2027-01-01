@@ -443,18 +443,25 @@ pub(crate) trait NumberfieldsContextInternal {
 
 impl NumberfieldsContextInternal for crate::Context {
     fn nf_qq_coeffs(&self, e: &Expr, x: &Expr) -> Result<Vec<Q>> {
+        let not_over_qq = || {
+            crate::error::Error::Polynomial(format!(
+                "NotAlgebraic: {} is not a polynomial over QQ",
+                crate::display::to_str(e)
+            ))
+        };
         let p = match self.poly_from_expr(e, std::slice::from_ref(x))? {
             Ok(p) => p,
-            Err(_) => return Ok(vec![]),
+            Err(_) => return Err(not_over_qq()),
         };
-        let v = p.rep.leaf().clone();
-        let dom = p.dom.clone();
-        Ok(v.iter()
-            .map(|c| match Dom::QQ.convert_from(c, &dom) {
-                Ok(Coef::Rat(q)) => q,
-                _ => Q::zero(),
+        // A coefficient that isn't rational (a symbol) is no zero.
+        p.rep
+            .leaf()
+            .iter()
+            .map(|c| match Dom::QQ.convert_from(c, &p.dom) {
+                Ok(Coef::Rat(q)) => Ok(q),
+                _ => Err(not_over_qq()),
             })
-            .collect())
+            .collect()
     }
     fn nf_poly_expr(&self, f: &[Q], x: &Expr) -> Expr {
         let n = f.len();

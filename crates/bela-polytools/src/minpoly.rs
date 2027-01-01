@@ -556,8 +556,6 @@ pub(crate) trait MinpolyContextInternal {
     fn mp_series_of(&self, p: &Expr) -> Result<Series>;
     /// `Poly(p).degree(x)`.
     fn mp_degree_any(&self, p: &Expr, x: &Expr) -> Result<i64>;
-    /// `minimal_polynomial(ex, x)` with the default options.
-    fn minimal_polynomial_x(&self, ex: &Expr, x: &Expr) -> Result<Expr>;
     fn mp_domain_name(&self, d: &MinpolyDomain) -> String;
     /// `minimal_polynomial(self).is_Symbol` for the assumption system:
     /// `Some(true)` when `e` is proved zero, `Some(false)` when not, `None`
@@ -700,10 +698,6 @@ impl MinpolyContextInternal for crate::Context {
             Error::Polynomial(format!("{} doesn't contain {}", to_str(p), to_str(x)))
         })?;
         Ok(self.poly_degree(&poly, i).unwrap_or(-1))
-    }
-    fn minimal_polynomial_x(&self, ex: &Expr, x: &Expr) -> Result<Expr> {
-        self.minimal_polynomial(ex, Some(x), true, None)
-            .map(|r| r.0)
     }
     fn mp_domain_name(&self, d: &MinpolyDomain) -> String {
         if d.is_qq() {
