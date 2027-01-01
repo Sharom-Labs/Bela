@@ -1,19 +1,27 @@
 """Ctrl-C stops the number sequences, and an index whose value no memory holds
 is an error."""
 
+import signal
+
 import pytest
 from pristine_python import run_bela
-from sympy_bela.sympy import andre, bell, euler, fibonacci, partition, symbols, tribonacci
+from sympy_bela.sympy import (
+    andre,
+    bell,
+    euler,
+    fibonacci,
+    partition,
+    symbols,
+    tribonacci,
+)
 
+# A timer gives the signal: a thread of Python can't run during the loop.
 CODE = """
-import os, signal, threading, time
+import signal
 from sympy_bela.sympy import andre, euler, fibonacci, partition, symbols, tribonacci
 x = symbols("x")
-signal.signal(signal.SIGINT, signal.default_int_handler)
-def interrupt():
-    time.sleep(0.2)
-    os.kill(os.getpid(), signal.SIGINT)
-threading.Thread(target=interrupt, daemon=True).start()
+signal.signal(signal.SIGALRM, signal.default_int_handler)
+signal.setitimer(signal.ITIMER_REAL, 0.2)
 try:
     CALL
 except KeyboardInterrupt:
@@ -24,6 +32,7 @@ print("fine")
 """
 
 
+@pytest.mark.skipif(not hasattr(signal, "setitimer"), reason="needs a timer signal")
 @pytest.mark.parametrize(
     "call",
     [

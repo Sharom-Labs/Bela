@@ -489,7 +489,10 @@ impl Context {
                             }
                             continue;
                         }
-                        if en.is_negative() {
+                        // The power of a Float is a Float. Kept as a power, the
+                        // search for common divisors of the bases below would
+                        // not end.
+                        if en.is_negative() || matches!(bn, Coeff::Num(Number::Float(_))) {
                             let p = self.pow_(&b, &e);
                             if p == o {
                                 c_powers.push((b.clone(), e.clone()));

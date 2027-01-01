@@ -70,6 +70,26 @@ fn has_dependent_kinds(e: &Expr) -> bool {
         })
 }
 
+/// `e` with a symbol for each function without a value, like
+/// `besselj(0, nan)`: such a part is an unknown constant.
+fn unknown_constants(c: &crate::Context, e: &Expr) -> crate::Result<Expr> {
+    use crate::Node;
+    use crate::expr::Special;
+    let undefined = |part: &Expr| {
+        matches!(
+            part.node(),
+            Node::Special(Special::NaN | Special::ComplexInfinity)
+        )
+    };
+    let mut map = crate::hash::ExprMap::default();
+    for part in crate::traverse::atoms_where(e, |part| {
+        matches!(part.node(), Node::Func(_, args) if args.iter().any(undefined))
+    }) {
+        map.insert(part, c.dummy(Some("c"), &[], None)?);
+    }
+    Ok(c.xreplace_one(e, &map))
+}
+
 #[cfg(test)]
 #[path = "eigen/tests.rs"]
 mod tests;
@@ -204,7 +224,8 @@ impl EigenContext for crate::Context {
             }
             for (i, x) in values.iter().enumerate() {
                 for y in &values[..i] {
-                    if self.vanishes(&self.sub_(x, y))? != Some(false) {
+                    let difference = unknown_constants(self, &self.sub_(x, y))?;
+                    if self.vanishes(&difference)? != Some(false) {
                         return Ok(None);
                     }
                 }

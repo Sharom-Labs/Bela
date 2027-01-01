@@ -298,6 +298,11 @@ that you already have is affected.
 
 ### Fixed
 
+- **Roots of products with a floating-point number**, such as
+  `(0.125*sqrt(2)*gamma(Rational(1, 4))**2/sqrt(pi))**Rational(1, 4)`, never ended and
+  filled the memory.
+- **`dsolve`** solves Clairaut's equation for any function of the slope, such as
+  `y = x*y' + 1/sqrt(y'**2 + 1)`.
 - `ConditionSet(x, x > 1, Range(0))` is `EmptySet` and raises no `TypeError`.
 - Constant and linear polynomials are factored modulo any large prime, such as in
   `Poly(3*x - 1, x, modulus=2**89 - 1).factor_list()`, which raised `NotImplementedError`.
