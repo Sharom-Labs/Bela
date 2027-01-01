@@ -1,0 +1,6 @@
+{
+  "kind": "expr",
+  "op": "series",
+  "arg": ["0", 2],
+  "desc": ["pow", ["add", ["sym", "x"], ["pow", ["sym", "x"], ["int", 2]]], ["const", "I"]]
+}

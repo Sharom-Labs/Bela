@@ -11,6 +11,7 @@ values differ:
 | `lowergamma(a, 0)` | `0` | `re(a) <= 0` | `lowergamma(a, x) ~ x**a/a` near 0 with poles at `a = 0, -1, ...` (DLMF 8.2.6, 8.2.7) |
 | `chebyshevt(n, oo)`, `chebyshevu(n, oo)`, `legendre(n, oo)`, `hermite(n, oo)`, `hermite_prob(n, oo)`; the same at `-oo`, and `laguerre(n, oo)` | `oo`; `(-1)**n*oo` at `-oo` and for `laguerre` | `n = 0` | `1` (also `0` for `chebyshevu` at `n = -1`) |
 | `gegenbauer(n, -1, x)` | `0` | `n = 0, 1, 2` | `1`, `-2*x`, `1`: the generating function of `C^(-1)_n` is `1 - 2*x*r + r**2` |
+| `hermite_prob(n, 0)` | `sqrt(pi)/gamma((1-n)/2)` | `n = 2` | `-1`, as `hermite_prob(2, x) = x**2 - 1` |
 | `atan2(y, oo)` | `0` | `y = oo`, `-oo`, `nan` | undefined (`nan`) |
 | `log2(2**x)`, `log10(10**x)` (`sympy.codegen.cfunctions`) | `x` | `abs(im(x))*log(2) > pi` | at `x = 2*pi*I/log(2)`, `2**x = 1` and `log2(1) = 0` |
 | `elliptic_pi(1, z, m)` | `elliptic_f(z, m) + (sqrt(1 - m*sin(z)**2)*tan(z) - elliptic_e(z, m))/(1 - m)` | `m = 1` | `(sec(z)*tan(z) + log(sec(z) + tan(z)))/2`, finite for `abs(z) < pi/2` |
@@ -36,9 +37,12 @@ itself for the Gegenbauer case: `gegenbauer(2, a, x).subs(a, -1)` is `1`.
 
 SymPy's own suite asserts the values in the generic form
 (`test_spec_polynomials.py`, `test_gamma_functions.py`,
-`test_trigonometric.py`, `test_cfunctions.py`), so the SymPy dialect keeps
-them for a symbolic parameter. Where the parameter is a given number bela
-returns the defined value instead; that half is on the page
+`test_trigonometric.py`, `test_cfunctions.py`), but bela preserves the unresolved Gegenbauer degree and corrects the
+Hermite normalization. The identity
+`He_n(x) = 2**(-n/2)*H_n(x/sqrt(2))` gives
+`He_n(0) = 2**(n/2)*sqrt(pi)/gamma((1-n)/2)`, including `He_2(0) = -1`.
+Some of these other generic forms remain for a symbolic parameter.
+For exceptional numeric inputs see
 [constructors give wrong values at exceptional numbers](constructors-give-wrong-values-at-exceptional-numbers.md).
 The native API must not reproduce any of the generic rules: T0414 and T0415
 record each one as a native requirement.

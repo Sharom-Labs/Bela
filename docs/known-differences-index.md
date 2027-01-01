@@ -250,6 +250,7 @@ and leave existing names and legacy anchors unchanged.
 - <a id="series-denests-a-principal-square-root-inside-an-exponent"></a>[`series` denests a principal square root inside an exponent](known-differences/series-denests-a-principal-square-root-inside-an-exponent.md)
 - <a id="series-drops-a-flat-numerator-before-exponential-cancellation"></a>[`series` drops a flat numerator before exponential cancellation](known-differences/series-drops-a-flat-numerator-before-exponential-cancellation.md)
 - <a id="series-drops-a-positive-parameter-monomial"></a>[`series` drops a positive-parameter monomial below the cutoff](known-differences/series-drops-a-positive-parameter-monomial.md)
+- <a id="series-of-imaginary-powers-use-real-orders"></a>[Series of imaginary powers use real orders](known-differences/series-of-imaginary-powers-use-real-orders.md)
 - <a id="series-taylor-term-count-needs-a-number"></a>[A symbolic Taylor term count crashes `series` and `nseries`](known-differences/series-taylor-term-count-needs-a-number.md)
 - <a id="seriesdoit-drops-state-space-components-after-the-second"></a>[`Series.doit` drops state-space components after the second](known-differences/seriesdoit-drops-state-space-components-after-the-second.md)
 - <a id="set-ends-written-in-two-forms"></a>[Set ends that are the same number in two forms](known-differences/set-ends-written-in-two-forms.md)
