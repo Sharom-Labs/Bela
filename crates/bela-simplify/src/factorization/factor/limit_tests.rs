@@ -25,6 +25,10 @@ fn factors_where_the_work_ends() {
             let _ = crate::build::take_pending_error();
         }
         let whole = c.factor_terms_r_run(&e, false, false, true, true);
-        assert!(c.expand_(&c.sub_(&whole, &e)).is_zero());
+        assert_ne!(
+            whole, e,
+            "an interrupted call must not cache an unfactored result"
+        );
+        assert!(c.cancel(&c.sub_(&whole, &e), &[]).unwrap().is_zero());
     }
 }
