@@ -165,6 +165,9 @@ that you already have is affected.
 
 ### Fixed
 
+- `dsolve` goes on to the power series if the closed form of a linear equation of the
+  second order has no value at the point of the initial conditions, and says that
+  conditions contradict a solution only where they do.
 - `dsolve` returns all solutions that meet an initial condition, if it sees that each
   solves the equation there: two lines for `y = x*y' + y'**2` with `y(0) = 2`. It said
   that there were too many.

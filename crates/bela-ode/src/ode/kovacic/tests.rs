@@ -200,3 +200,35 @@ proptest! {
         solved(&c, &x, &r);
     }
 }
+
+// That `dsolve` goes on to the power series then needs crates above this one: it
+// is tested from Python, in `tests/py/solvers/ode/test_kovacic.py`.
+#[test]
+fn a_closed_form_without_a_value_contradicts_no_condition() {
+    use crate::ode::dsolve::solve_ics;
+    let (c, x) = setup();
+    let y = parse(&c, "f(x)");
+    let slope = subs(&c, &diff(&c, &y, &x).unwrap(), &x, &c.zero()).unwrap();
+    let ics = [(parse(&c, "f(0)"), c.one()), (slope, int(&c, 2))];
+    let constants = [c.symbol("C1"), c.symbol("C2")];
+    let fitted = |closed: &str| {
+        let closed = eq(&c, &y, &parse(&c, closed)).unwrap();
+        solve_ics(&c, &[closed], std::slice::from_ref(&y), &constants, &ics)
+    };
+    for closed in [
+        "(C1 + C2*lowergamma(1/3, x**3/3))*exp(x**3/3)",
+        "(C1 + C2*uppergamma(1/4, x**4/2))*exp(x**4/4)",
+        "C1*x + C2*(sqrt(2)*(x**4)**(1/4)*uppergamma(3/4, x**4/4)/2 - exp(-x**4/4))",
+    ] {
+        let fitted = fitted(closed);
+        assert!(
+            matches!(fitted, Err(bela_core::Error::NotImplemented(_))),
+            "{closed}: {fitted:?}"
+        );
+    }
+    let fitted = fitted("C1*x + C2*x**2");
+    assert!(
+        matches!(fitted, Err(bela_core::Error::InvalidArgument(_))),
+        "{fitted:?}"
+    );
+}

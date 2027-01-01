@@ -99,6 +99,35 @@ fn families_with_the_sign_of_another_equation() {
 }
 
 #[test]
+fn several_lines_through_a_point() {
+    use crate::ode::dsolve::{DsolveOut, OdeOpts, dsolve};
+    let c = Context::new();
+    for (text, start, slopes) in [
+        ("y - x*p - sqrt(4 + p**2)", int(&c, 3), "5"),
+        ("y - x*p - sqrt(1 - p**2)", rat(&c, 1, 2), "3/4"),
+    ] {
+        let (equation, y) = equation(&c, text);
+        let x = c.symbol("x");
+        let at = subs(&c, &y, &x, &c.zero()).unwrap();
+        let opts = OdeOpts {
+            ics: vec![(at, start.clone())],
+            n: Some(6),
+            ..OdeOpts::default()
+        };
+        let Ok(DsolveOut::Sols(found)) = dsolve(&c, &equation, Some(&y), true, &opts) else {
+            panic!("{text}");
+        };
+        assert_eq!(found.len(), 2, "{text}: {found:?}");
+        for s in &found {
+            let slope = diff(&c, &rhs(s), &x).unwrap();
+            assert_eq!(sstr(&powi(&c, &slope, 2)), slopes, "{text}: {found:?}");
+            assert_eq!(subs(&c, &rhs(s), &x, &c.zero()).unwrap(), start);
+        }
+        assert_ne!(found[0], found[1]);
+    }
+}
+
+#[test]
 fn the_envelope_has_the_sign_of_the_equation() {
     use crate::ode::dsolve::dsolve_default;
     let c = Context::new();

@@ -2660,6 +2660,13 @@ fn dsolve_impl(
             }
             Err(error) => {
                 bela_core::interrupt::check_work()?;
+                if h == KOVACIC && !opts.ics.is_empty() && opts.hint() == "default" {
+                    let shown = matches!(error, Error::InvalidArgument(_));
+                    if let Some(found) = initial_series(c, &eq, &func, opts, shown) {
+                        return Ok(found);
+                    }
+                    bela_core::interrupt::check_work()?;
+                }
                 if let Ok(Some(solution)) =
                     super::riccati::linearization::solve(c, &eq, &func, &opts.ics)
                 {
@@ -3651,6 +3658,36 @@ fn by_kovacic(
     found.ok().filter(|_| !failed)
 }
 
+/// The power series of a linear equation of the second order that meets initial
+/// conditions for which the closed form has no value, as the derivative of
+/// `lowergamma(1/3, x**3/3)` at zero. At a regular point of the equation every
+/// value can be met; at a singular one not if a contradiction is `shown`.
+fn initial_series(
+    c: &Context,
+    eq: &Expr,
+    func: &Expr,
+    opts: &OdeOpts,
+    shown: bool,
+) -> Option<DsolveOut> {
+    let hints = ["2nd_power_series_ordinary", "2nd_power_series_regular"];
+    for hint in &hints[..if shown { 1 } else { 2 }] {
+        let opts = OdeOpts {
+            hint: (*hint).into(),
+            ..opts.clone()
+        };
+        let _ = crate::build::take_pending_error();
+        let found = dsolve(c, eq, Some(func), true, &opts);
+        let failed = crate::build::take_pending_error().is_some();
+        if let Ok(DsolveOut::Sols(found)) = found
+            && !failed
+            && !found.is_empty()
+        {
+            return Some(DsolveOut::Sols(found));
+        }
+    }
+    None
+}
+
 use super::first_order::Turn;
 use super::reduction::HINT as REDUCTION;
 
@@ -4327,6 +4364,15 @@ fn constants_from_ics(
                     }
                 }
                 if is_false(&sol2) {
+                    let none =
+                        |e: &Expr| matches!(e.node(), Node::Special(crate::expr::Special::NaN));
+                    let there = subs(c, &rhs(sol), &x, &x0)?;
+                    if has_where(&there, none) {
+                        // That says nothing about the condition.
+                        return not_impl(
+                            "The solution has no value at the point of an initial condition",
+                        );
+                    }
                     return value_err("Initial conditions contradict the solution");
                 }
                 if is_true(&sol2) {
