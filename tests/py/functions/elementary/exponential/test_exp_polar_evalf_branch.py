@@ -1,6 +1,6 @@
-"""``exp_polar._eval_evalf``: ``bad = (i <= -pi or i > pi)`` is caught
-only while it is computed; ``or`` returns an undecided ``i > pi`` as it
-is, and ``if bad:`` then raises TypeError."""
+"""The numerical value of ``exp_polar``: a number on the principal sheet, and
+the same ``exp_polar`` on another sheet or where the sheet isn't known, for
+which SymPy can raise TypeError."""
 
 import pytest
 import sympy
@@ -42,4 +42,9 @@ def test_exp_polar_evalf(source, sympy_reference):
     expected = sympy_reference.expected_value(
         ("test_exp_polar_evalf", source), lambda: run(sympy)
     )
-    assert_relational_display(run(sympy_bela), tuple(expected))
+    found = run(sympy_bela)
+    if expected[0] == "err":
+        assert expected[1] == "TypeError"
+        assert found[0] == "ok" and "exp_polar" in found[1]
+        return
+    assert_relational_display(found, tuple(expected))

@@ -1,4 +1,5 @@
-"""Preserve the upstream numeric-power reduction assertion (not a Rust panic)."""
+"""Powers of an infinity times a factor of known sign, for some of which SymPy
+raises AssertionError."""
 
 import pytest
 import sympy
@@ -27,4 +28,14 @@ def test_infinite_numeric_power_assertion(source):
         except Exception as error:  # noqa: BLE001 - compare the error
             return "err", type(error).__name__, str(error)
 
-    assert run(sympy_bela) == run(sympy), source
+    found, expected = run(sympy_bela), run(sympy)
+    if expected[:2] == ("err", "AssertionError"):
+        assert found[0] == "ok"
+        # The same power with a number for the symbol.
+        at = {sympy_bela.Symbol("x"): 2, sympy_bela.Symbol("k", integer=True): 2}
+        number = source.replace('Symbol("x")', "Integer(2)")
+        number = number.replace('Symbol("k",integer=True)', "Integer(2)")
+        names = public(sympy_bela)
+        assert eval(source, names).subs(at) == eval(number, names)
+        return
+    assert found == expected, source
