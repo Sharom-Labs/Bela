@@ -153,7 +153,13 @@ fn logarithms_and_linear_factors_times_symbolic_powers() {
             "x**m*(a + b*log(c*(d + e*x)**n))*(f + g*log(c*(d + e*x)**n))",
             "(2, 2, 2)",
         ),
+        ("x*log(x)**2*(d + e*x)**q", "(3, 3, 3)"),
+        (
+            "(g*x)**q*log(f*x**m)*(a + b*log(c*(d + e*x)**n))",
+            "(q + 3, q + 3)",
+        ),
         ("(c + d*x)*(b*sin(e + f*x))**n", "(n/2 + 3/2, n/2 + 2)"),
+        ("(c + d*x)*sin(x)**n", "(n/2 + 3/2, n/2 + 2)"),
         ("(c + d*x)*(b*cos(e + f*x))**n", "(n/2 + 3/2, n/2 + 2)"),
         ("(c + d*x)*(b*sinh(e + f*x))**n", "(n/2 + 3/2, n/2 + 2)"),
     ] {
@@ -173,8 +179,7 @@ fn an_answer_that_overflows() {
     assert!(!found.contains("Integral"), "{found}");
 }
 
-/// Rules that are not proved yet, for what Rubi has with whole and half exponents
-/// only.
+/// For what Rubi has with whole and half exponents only.
 #[test]
 fn symbolic_powers_of_sines_and_cosines() {
     let c = Context::new();
