@@ -546,29 +546,6 @@ impl SolveTsolveContextInternal for crate::Context {
         rhs_out: &mut Expr,
         lhs_out: &mut Expr,
     ) -> Result<Option<Vec<Expr>>> {
-        // Expanding a positive rational base splits it into two apparent
-        // generators. Preserve it as one exponential for Lambert inversion:
-        // b**u = exp(log(b)*u), including for complex u.
-        let normalized = self.replace_bottom_up(eq, &mut |term| {
-            if let Node::Pow([base, exponent]) = term.node()
-                && matches!(base.as_number(), Some(Number::Rational(_)))
-                && crate::assume::facts(base).positive() == Some(true)
-                && self.has_free_expr(exponent, sym)
-            {
-                let log = self.func(Func::Log, std::slice::from_ref(base))?;
-                let argument = self.mul([log, exponent.clone()])?;
-                return self.func(Func::Exp, &[argument]).map(Some);
-            }
-            Ok(None)
-        })?;
-        if normalized != *eq {
-            let generators = crate::util::atoms_where(&normalized, |term| is_func(term, Func::Exp));
-            match self.solve_lambert(&normalized, sym, &generators) {
-                Ok(sols) => return self.nsimplify_lambert(eq, sym, sols).map(Some),
-                Err(Error::NotImplemented(_)) => {}
-                Err(e) => return Err(e),
-            }
-        }
         // the generator in a log with exponent 1
         let logs = crate::util::atoms_where(eq, |e| is_func(e, Func::Log));
         let mut spow: Option<Expr> = None;

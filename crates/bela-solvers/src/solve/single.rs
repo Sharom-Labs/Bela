@@ -592,6 +592,11 @@ impl SolveSingleContextInternal for crate::Context {
             return self.solve_one_multi(f, symbols, flags);
         }
         let symbol = &symbols[0];
+        if !flags.implicit
+            && let Some(roots) = super::rational_exponential::solve(self, f, symbol)?
+        {
+            return Ok(roots);
+        }
         if flags.check
             && !flags.implicit
             && let Some(roots) = crate::power_products::roots(self, f, symbol, &self.complexes())?

@@ -18,6 +18,7 @@ pub(crate) use memo::clear_memo;
 pub mod prepare;
 mod pythagorean_linsys;
 mod pythagorean_zero;
+mod rational_exponential;
 mod rational_square_root;
 pub mod single;
 pub mod system;
