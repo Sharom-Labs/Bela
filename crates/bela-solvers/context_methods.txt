@@ -78,7 +78,6 @@ filtered_gens_pub	BivariateApiContext	pub
 find_dn	DiophantineQuadraticContext	pub
 gcd_list	SolvesetTrigContextInternal	crate
 guarded_values	SolvesetInvertContextInternal	crate
-handle_bounds	SimplexLinprogContextInternal	crate
 handle_poly	NonlinsolveContextInternal	crate
 has_imag_unit	NsolveContextInternal	crate
 has_xfree	LinsolveContextInternal	crate

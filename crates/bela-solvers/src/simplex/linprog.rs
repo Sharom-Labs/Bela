@@ -38,7 +38,15 @@ impl SimplexLinprogContext for crate::Context {
         let cols = c.len();
         let mut a: Mat = a.clone();
         let mut b: Vec<Expr> = b.to_vec();
-        if a.iter().any(|r| r.len() != cols) {
+        if a.len() != b.len() || eq.is_some_and(|(ae, be)| ae.len() != be.len()) {
+            return Err(Error::InvalidArgument(
+                "constraint matrix and RHS must have the same number of rows".into(),
+            ));
+        }
+        if a.iter()
+            .chain(eq.into_iter().flat_map(|(ae, _)| ae))
+            .any(|r| r.len() != cols)
+        {
             return Err(Error::InvalidArgument(
                 "number of columns in A and C must match".into(),
             ));
@@ -49,98 +57,88 @@ impl SimplexLinprogContext for crate::Context {
             b.extend(be.iter().cloned());
             b.extend(be.iter().map(|e| self.neg_(e)));
         }
-        let mut c = c.to_vec();
-        let aux = match bounds {
-            Some(bounds) => {
-                let (a_, b_) = self.handle_bounds(bounds)?;
-                let aux = a_.first().map_or(cols, Vec::len).saturating_sub(cols);
-                if !a.is_empty() {
-                    for r in a.iter_mut() {
-                        r.resize(cols + aux, self.zero());
-                    }
-                    a.extend(a_);
-                    b.extend(b_);
-                } else {
-                    a = a_;
-                    b = b_;
-                }
-                c.resize(cols + aux, self.zero());
-                aux
-            }
-            None => 0,
+        let Some(bounds) = bounds else {
+            let (value, point, _) = self.simplex(&a, &b, c, &self.zero(), false)?;
+            return Ok((value, point));
         };
-        let (o, p, _) = self.simplex(&a, &b, &c, &self.zero(), false)?;
-        let keep = p.len() - aux;
-        Ok((o, p[..keep].to_vec()))
-    }
-}
+        if bounds.len() != cols {
+            return Err(Error::InvalidArgument(
+                "expected one bound per variable".into(),
+            ));
+        }
+        if !bounds
+            .iter()
+            .flat_map(|(lo, hi)| lo.iter().chain(hi))
+            .all(|v| v.as_number().is_some())
+        {
+            return Err(Error::Type(
+                "\nOnly rationals and floats are allowed.".into(),
+            ));
+        }
 
-/// `Context` methods of this module (an extension trait: inherent
-/// methods cannot be added to the kernel's type from this crate).
-pub(crate) trait SimplexLinprogContextInternal {
-    /// `_handle_bounds(bounds)`: the rows of the bound constraints (with
-    /// their auxiliary columns) and their right-hand sides.
-    fn handle_bounds(&self, bounds: &[Bound]) -> Result<(Mat, Vec<Expr>)>;
-}
-
-impl SimplexLinprogContextInternal for crate::Context {
-    fn handle_bounds(&self, bounds: &[Bound]) -> Result<(Mat, Vec<Expr>)> {
-        let make = |len: usize, pairs: &[(isize, i64)]| -> Vec<Expr> {
-            let mut li = vec![self.zero(); len];
-            for &(idx, val) in pairs {
-                let i = if idx < 0 {
-                    (len as isize + idx) as usize
-                } else {
-                    idx as usize
-                };
-                li[i] = self.integer(val);
-            }
-            li
-        };
-        let mut unbound = vec![];
-        let mut row: Vec<Vec<Expr>> = vec![];
-        let mut row2: Vec<Expr> = vec![];
-        let mut b_len = bounds.len();
-        for (x, (a, b)) in bounds.iter().enumerate() {
-            let x = x as isize;
-            match (a, b) {
-                (None, None) => unbound.push(x),
-                (None, Some(b)) => {
-                    b_len += 1;
-                    row.push(make(b_len, &[(x, 1), (-1, 1)]));
-                    row.push(make(b_len, &[(x, -1), (-1, -1)]));
-                    row2.extend([b.clone(), self.neg_(b)]);
-                }
-                (Some(a), None) => {
-                    if !a.is_zero() {
-                        b_len += 1;
-                        row.push(make(b_len, &[(x, 1), (-1, -1)]));
-                        row.push(make(b_len, &[(x, -1), (-1, 1)]));
-                        row2.extend([a.clone(), self.neg_(a)]);
-                    }
-                }
-                (Some(a), Some(b)) => {
-                    b_len += 1;
-                    row.push(make(b_len, &[(x, 1), (-1, -1)]));
-                    row.push(make(b_len, &[(x, -1), (-1, 1)]));
-                    row.push(make(b_len, &[(-1, 1)]));
-                    row2.extend([a.clone(), self.neg_(a), self.sub(b, a)?]);
-                }
+        // Parametrize the original coordinate, rather than constraining it
+        // as a nonnegative simplex variable. Depending on the bounds it is
+        // lo + u, hi - u, or u - v, where u and v are nonnegative.
+        let mut shifts = Vec::with_capacity(cols);
+        let mut objective = c.to_vec();
+        for (j, (lo, hi)) in bounds.iter().enumerate() {
+            shifts.push(
+                lo.as_ref()
+                    .or(hi.as_ref())
+                    .cloned()
+                    .unwrap_or_else(|| self.zero()),
+            );
+            if lo.is_none() && hi.is_some() {
+                objective[j] = self.neg(&objective[j])?;
             }
         }
-        for x in unbound {
-            b_len += 2;
-            row.push(make(b_len, &[(x, 1), (-1, 1), (-2, -1)]));
-            row.push(make(b_len, &[(x, -1), (-1, -1), (-2, 1)]));
-            row2.extend([self.zero(), self.zero()]);
-        }
-        let m = row
-            .into_iter()
-            .map(|mut r| {
-                r.resize(b_len, self.zero());
-                r
-            })
+        let free: Vec<_> = bounds
+            .iter()
+            .enumerate()
+            .filter_map(|(j, (lo, hi))| (lo.is_none() && hi.is_none()).then_some(j))
             .collect();
-        Ok((m, row2))
+        let dot_shift = |row: &[Expr]| {
+            self.add(
+                row.iter()
+                    .zip(&shifts)
+                    .map(|(a, b)| self.mul([a.clone(), b.clone()]))
+                    .collect::<Result<Vec<_>>>()?,
+            )
+        };
+        for (row, rhs) in a.iter_mut().zip(&mut b) {
+            *rhs = self.sub(rhs, &dot_shift(row)?)?;
+            for (v, (lo, hi)) in row.iter_mut().zip(bounds) {
+                if lo.is_none() && hi.is_some() {
+                    *v = self.neg(v)?;
+                }
+            }
+            for &j in &free {
+                row.push(self.neg(&row[j])?);
+            }
+        }
+        for &j in &free {
+            objective.push(self.neg(&objective[j])?);
+        }
+        for (j, (lo, hi)) in bounds.iter().enumerate() {
+            if let (Some(lo), Some(hi)) = (lo, hi) {
+                let mut row = vec![self.zero(); objective.len()];
+                row[j] = self.one();
+                a.push(row);
+                b.push(self.sub(hi, lo)?);
+            }
+        }
+        let (value, point, _) = self.simplex(&a, &b, &objective, &self.zero(), false)?;
+        let mut original = point[..cols].to_vec();
+        for (j, ((lo, hi), shift)) in bounds.iter().zip(&shifts).enumerate() {
+            original[j] = if lo.is_none() && hi.is_some() {
+                self.sub(shift, &original[j])?
+            } else {
+                self.add([shift.clone(), original[j].clone()])?
+            };
+        }
+        for (k, &j) in free.iter().enumerate() {
+            original[j] = self.sub(&original[j], &point[cols + k])?;
+        }
+        Ok((self.add([value, dot_shift(c)?])?, original))
     }
 }

@@ -341,7 +341,6 @@ pub fn linprog(c: &Ctx<'_>, a: &Args) -> Result<Value> {
             &bounds,
             &Value::Tuple(vec![integer(0), Value::None]),
         )?)?;
-    let aux;
     if !default {
         if exact(c, &bounds, "tuple")? && c.host.len_object(&bounds)? == 2 {
             bounds = Value::List(vec![bounds; cols as usize]);
@@ -369,38 +368,43 @@ pub fn linprog(c: &Ctx<'_>, a: &Args) -> Result<Value> {
             ))
             .into());
         }
-        let (bound_lhs, bound_rhs) = pair(c, &global(c, "_handle_bounds", vec![bounds])?)?;
-        aux = dim(c, &bound_lhs, "cols")? - dim(c, &lhs, "cols")?;
-        if c.truthy(&lhs)? {
-            let padding = zeros(c, dim(c, &lhs, "rows")?, aux)?;
-            lhs = matrix(
-                c,
-                Value::List(vec![
-                    Value::List(vec![lhs, padding]),
-                    Value::List(vec![bound_lhs]),
-                ]),
-            )?;
-            rhs = method(c, &rhs, "col_join", vec![bound_rhs])?;
-        } else {
-            lhs = bound_lhs;
-            rhs = bound_rhs;
+        let it = iter::of(c, &bounds)?;
+        let mut parsed = vec![];
+        let scalar = |v: &Value| {
+            if none(c, v)? {
+                Ok(None)
+            } else {
+                c.sympify_expr(v).map(Some)
+            }
+        };
+        while let Some(bound) = c.host.next_object(&it)? {
+            let (lo, hi) = pair(c, &bound)?;
+            parsed.push((scalar(&lo)?, scalar(&hi)?));
         }
-        objective = method(c, &objective, "row_join", vec![zeros(c, 1, aux)?])?;
-    } else {
-        aux = -dim(c, &lhs, "cols")?;
+        let lhs = c.host.matrix(&lhs)?;
+        let rhs = c.host.matrix(&rhs)?;
+        let objective = c.host.matrix(&objective)?;
+        if rhs.cols != 1 || lhs.rows != rhs.rows {
+            return Err(Error::InvalidArgument(
+                "constraint matrix and RHS shapes do not match".into(),
+            )
+            .into());
+        }
+        let rows = (0..lhs.rows)
+            .map(|i| (0..lhs.cols).map(|j| lhs.get(i, j).clone()).collect())
+            .collect();
+        let (value, point) = c.detached(|| {
+            c.core
+                .linprog(&objective.data, &rows, &rhs.data, None, Some(&parsed))
+        })?;
+        return Ok(Value::Tuple(vec![
+            Value::Expr(value),
+            Value::List(point.into_iter().map(Value::Expr).collect()),
+        ]));
     }
     let result = global(c, "_simplex", vec![lhs, rhs, objective])?;
     let result = unpack(c, &result, 3)?;
-    let index = Value::Slice(std::sync::Arc::new(crate::slice::Slice {
-        start: Value::None,
-        stop: integer(-aux),
-        step: Value::None,
-        original: None,
-    }));
-    Ok(Value::Tuple(vec![
-        result[0].clone(),
-        slot::get_item(c, &result[1], &index)?,
-    ]))
+    Ok(Value::Tuple(vec![result[0].clone(), result[1].clone()]))
 }
 
 /// Source _make_list, with rows padded only after all auxiliary columns exist.

@@ -17,6 +17,8 @@ that you already have is affected.
   the difference into divergent integrals.
 - **`mellin_transform`** accounts for cancellation at zero in differences
   of decaying exponentials (including an exponential minus a constant).
+- **`linprog`** honors bounds that permit negative coordinates, for single
+  pairs, lists of pairs, and sparse dictionaries.
 
 ### Hangs and errors fixed
 

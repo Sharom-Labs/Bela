@@ -36,3 +36,14 @@ def test_nonbasic_values_are_native_zero_singletons():
     assert value == 0
     assert point[x] is S.Zero
     assert point[y] is S.Zero
+
+
+@pytest.mark.parametrize("bounds", [(-3, 8), [(-3, 8)], {0: (-3, 8)}])
+def test_linprog_negative_lower_bound(bounds):
+    assert linprog([2], [[1]], [5], bounds=bounds) == (-6, [-3])
+
+
+def test_linprog_negative_upper_bound_and_free_variable():
+    # Minimize -x + y with x <= -2 and x + y = 1; x = -2 is optimal.
+    optimum = linprog([-1, 1], A_eq=[[1, 1]], b_eq=[1], bounds=[(None, -2), (None, None)])
+    assert optimum == (5, [-2, 3])

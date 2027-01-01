@@ -44,7 +44,6 @@ pub(crate) use crate::recurr::RecurrContextInternal;
 pub use crate::simplex::SimplexContext;
 pub(crate) use crate::simplex::SimplexContextInternal;
 pub use crate::simplex::linprog::SimplexLinprogContext;
-pub(crate) use crate::simplex::linprog::SimplexLinprogContextInternal;
 pub use crate::simplex::lp::SimplexLpContext;
 pub(crate) use crate::simplex::lp::SimplexLpContextInternal;
 pub use crate::simplex::primal_dual::SimplexPrimalDualContext;
