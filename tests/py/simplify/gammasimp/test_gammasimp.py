@@ -175,7 +175,12 @@ def test_same_as_sympy(src):
 
 @pytest.mark.parametrize("src", EXCEPTIONS)
 def test_same_exception_as_sympy(src):
-    assert run(sympy_bela, src) == run(sympy, src)
+    expected = run(sympy, src)
+    if src == "gammasimp(gamma(x + S.Half)*gamma(x + 0.25))":
+        # Only SymPy takes the Float for a fraction; there is nothing to combine.
+        assert expected.startswith("ERR AttributeError")
+        expected = run(sympy, "gamma(x + S.Half)*gamma(x + 0.25)")
+    assert run(sympy_bela, src) == expected
 
 
 @pytest.mark.parametrize("multiple, with_binomial", [(1, False), (2, False), (1, True)])

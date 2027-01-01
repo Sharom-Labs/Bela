@@ -496,6 +496,10 @@ def test_same_as_sympy(mode, src, sympy_reference):
         assert expected == run(sympy, mode, legacy)
         expected = run(sympy, mode, corrected)
     actual = sympy_reference.measure("sympy_bela", case, lambda: run(sympy_bela, mode, src))
+    if src == "Sum(x**i, (i, 0, 2)).evalf()":
+        # SymPy compares Abs(x) with a number. Sums with a symbol stay.
+        assert expected.startswith("ERR TypeError")
+        expected = run(sympy, mode, src.removesuffix(".evalf()"))
     if src == "Product(0, (i, 1, n)).is_zero":
         # Empty for n = 0, and then 1.
         assert expected == run(sympy, mode, "True")

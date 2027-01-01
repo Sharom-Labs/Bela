@@ -28,6 +28,15 @@ SOURCES = [
 ]
 
 
+# SymPy takes the coefficient, infinite or a Float, for a fraction. Nothing can be
+# combined in these products.
+UNCHANGED = {
+    "gamma(x+oo)*gamma(x)",
+    "gamma(x-oo)*gamma(x)",
+    'gamma(x+Float("0.5"))*gamma(x+1)',
+}
+
+
 @pytest.mark.parametrize("source", SOURCES)
 @pytest.mark.parametrize("operation", ["gammasimp", "combsimp", "simplify"])
 def test_gammasimp_number_coefficients(source, operation, sympy_reference):
@@ -47,4 +56,8 @@ def test_gammasimp_number_coefficients(source, operation, sympy_reference):
         ),
         lambda: run(sympy),
     )
+    if source in UNCHANGED:
+        assert expected == ("err", "AttributeError")
+        ns = public(sympy_bela) | {"x": sympy_bela.Symbol("x")}
+        expected = "ok", sympy_bela.srepr(eval(source, ns))
     assert run(sympy_bela) == expected, (source, operation)

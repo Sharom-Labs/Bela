@@ -28,6 +28,15 @@ def outcome(module, source):
         return f"ERR {type(error).__name__}"
 
 
+# Bela says that an integral is not elementary only with a proof, and has none for
+# Float exponents.
+WITHOUT_PROOF = {
+    "risch_integrate(1/(log(x)*y**Float('1.5')), x)",
+    "risch_integrate(y**Float('0.5')/(log(x)*y**Float('2.5')), x)",
+    "risch_integrate(1/(log(x)*y**Float('2.5')) + 1/(x*y**Float('5.0')), x)",
+}
+
+
 @pytest.mark.parametrize(
     "source",
     [
@@ -42,4 +51,7 @@ def outcome(module, source):
 )
 def test_float_power_generators(source, sympy_reference):
     expected = expected_outcome(sympy_reference, source, lambda: outcome(sympy, source))
+    if source in WITHOUT_PROOF:
+        assert expected.startswith("NonElementaryIntegral(")
+        expected = expected.removeprefix("NonElementary")
     assert outcome(sympy_bela, source) == expected

@@ -1,10 +1,30 @@
-"""Bessel asymptotic coefficients use Rational(), not symbolic division."""
+"""Bessel functions at infinity, with orders that are numbers or symbols."""
 
+import mpmath
 import pytest
 import sympy
 import sympy_bela.sympy as sympy_bela
 import verified_sympy_bugs
 from module_namespace import public
+
+
+def check_expansion(family, order, point):
+    """The error of three terms falls as x**-3, in comparison with mpmath."""
+    M = sympy_bela
+    x, p = M.Symbol("x"), M.Symbol("p", positive=True)
+    nu = eval(order, public(M) | {"p": p})
+    found = getattr(M, family)(nu, x).series(x, M.oo if point == "oo" else -M.oo, 3)
+    found = found.replace(lambda e: isinstance(e, M.Order), lambda e: M.S.Zero)
+    with mpmath.workdps(30):
+        number = {"p": mpmath.mpf("1.3"), "pi": +mpmath.pi, "I": mpmath.j}[order]
+        errors = []
+        for size in (80, 160):
+            at = size if point == "oo" else -size
+            value = found.subs(p, M.Rational(13, 10)).subs(x, at).evalf(25)
+            value = mpmath.mpc(*(str(part) for part in value.as_real_imag()))
+            errors.append(abs(value / getattr(mpmath, family)(number, at) - 1))
+    assert errors[0] < 2e-5
+    assert errors[1] < errors[0] / 7
 
 
 @pytest.mark.parametrize("family", ["besseli", "besselk"])
@@ -45,11 +65,36 @@ def test_bessel_asymptotic_order(family, order, point, sympy_reference):
         lambda: run(sympy),
     )
     actual = run(sympy_bela)
+    if expected == ("err", "TypeError"):
+        # SymPy wants a number for the order.
+        if order == "x":
+            assert actual == ("err", "NotImplementedError")
+        else:
+            check_expansion(family, order, point)
+        return
     # docs/known-differences/bessel-asymptotic-series-have-wrong-signs.md
     expected = verified_sympy_bugs.replaced(
         ("test_bessel_asymptotic_order", family, order, point), expected, actual
     )
     assert actual == expected, (family, order, point)
+
+
+# SymPy wants a number for the order, and raises a TypeError. I(y, t) grows with t
+# for every y, and the power besselk(pi, x)**x falls to 0, where T(0, x) = 1. The
+# expansions with an error are refused, such as for an order with x.
+SYMBOLIC_ORDERS = {
+    "series(x/besseli(x,x),x,oo,4)": ("err", "NotImplementedError"),
+    "series(1/besseli(p,x),x,oo,6)": ("err", "PoleError"),
+    "series(x/besselk(x,x),x,oo,4)": ("err", "NotImplementedError"),
+    "series(1/besselk(p,x),x,oo,6)": ("err", "PoleError"),
+    "limit(besseli(y,x**x),x,oo)": ("ok", "oo"),
+    "limit(chebyshevt(besselk(pi,x)**x,x),x,-oo)": ("ok", "Integer(1)"),
+    "series((besselk(tan(1),x)+1)*x,x,oo,4)": ("err", "PoleError"),
+    "assoc_legendre(1,1,besselk(x,-oo)).nseries(x,0,3)": ("err", "NotImplementedError"),
+    "besselk(x,-1/x).nseries(x,0,3)": ("err", "NotImplementedError"),
+    "series(besselk(r,x)**x,x,oo,3)": ("err", "PoleError"),
+    "series(Abs(exp(besseli(r,x))),x,oo,3)": ("err", "NotImplementedError"),
+}
 
 
 @pytest.mark.parametrize(
@@ -89,4 +134,7 @@ def test_bessel_asymptotic_order_callers(source, sympy_reference):
         ),
         lambda: run(sympy),
     )
+    if source in SYMBOLIC_ORDERS:
+        assert expected == ("err", "TypeError")
+        expected = SYMBOLIC_ORDERS[source]
     assert run(sympy_bela) == expected, source
