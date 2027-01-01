@@ -112,7 +112,8 @@ def test_matrix_equality_preserves_callback_after_undecided_entry():
             raise ComparisonFailed("second coefficient")
 
     x = sr.Symbol("x")
-    first, other = sr.sqrt(x**2), sr.Abs(x)
-    assert first.equals(other) is False
+    f = sr.Function("f")
+    first, other = f(x), f(2 * x)
+    assert first.equals(other) is None
     with pytest.raises(ComparisonFailed, match="second coefficient"):
         sr.Matrix([[first, Entry(x)]]).equals(sr.Matrix([[other, 0]]))

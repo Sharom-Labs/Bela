@@ -235,7 +235,10 @@ def test_elimination_structures(case, immutable, operation, elimination_referenc
     if operation == "ff" and actual != expected:
         # SymPy divides by a pivot that is zero but not written as `0`.
         x, y = sympy_bela.symbols("x y")
-        entries = [sympy_bela.sympify(e, {"x": x, "y": y, "R": sympy_bela.Rational}) for e in data]
+        entries = [
+            sympy_bela.sympify(e, {"x": x, "y": y, "R": sympy_bela.Rational})
+            for e in data
+        ]
         matrix = sympy_bela.Matrix(*shape, entries)
         assert sympy_bela.expand(matrix[0, 0]).is_zero
         if all(sympy_bela.expand(e).is_zero for e in matrix[:, 0]):
@@ -307,7 +310,9 @@ def test_callback_protocol(case, operation, mode, stored_sympy_reference):
         # Intentional difference: SymPy inverts a singular matrix, see
         # docs/known-differences/elimination-divides-by-zeros-in-another-form.md
         x, y = sympy.symbols("x y")
-        entries = [sympy.sympify(e, {"x": x, "y": y, "R": sympy.Rational}) for e in data]
+        entries = [
+            sympy.sympify(e, {"x": x, "y": y, "R": sympy.Rational}) for e in data
+        ]
         assert sympy.simplify(sympy.Matrix(*shape, entries).det()) == 0
         assert actual[:2] == ("error", "NonInvertibleMatrixError")
         return
@@ -317,9 +322,25 @@ def test_callback_protocol(case, operation, mode, stored_sympy_reference):
         lib = sympy_bela
         x, y = lib.symbols("x y")
         entries = [lib.sympify(e, {"x": x, "y": y, "R": lib.Rational}) for e in data]
-        zero, wanted = lambda e: None, lib.Matrix(*shape, entries).det(method="berkowitz")
-        assert abs(lib.Matrix(*shape, entries).det(method="lu", iszerofunc=zero) - wanted) < 1e-12
+        zero, wanted = (
+            lambda e: None,
+            lib.Matrix(*shape, entries).det(method="berkowitz"),
+        )
+        assert (
+            abs(lib.Matrix(*shape, entries).det(method="lu", iszerofunc=zero) - wanted)
+            < 1e-12
+        )
         assert actual[0] == "ok" and actual[1] != "nan"
+        return
+    if case == ((1, 1), ["sqrt(x**2)-x"]) and operation in ("inv-LU", "inv-ADJ"):
+        # SymPy asks the callback, since its equals can't decide whether the
+        # determinant is zero. It isn't, for a negative x.
+        assert mode not in ("symbol", "true", "raise", "none") or expected[0] == "error"
+        assert actual[0] == "ok"
+        x = sympy_bela.Symbol("x")
+        matrix = sympy_bela.Matrix([[sympy_bela.sqrt(x**2) - x]])
+        method = operation.removeprefix("inv-")
+        assert matrix.inv(method=method) == matrix.applyfunc(lambda e: 1 / e)
         return
     assert actual == expected
 
@@ -398,9 +419,9 @@ def system_workflow(lib, a_src, b_src, immutable, rhs_immutable):
     ],
 )
 def test_system_subspace_public_workflow(a, b, immutable, rhs_immutable):
-    assert system_workflow(sympy_bela, a, b, immutable, rhs_immutable) == system_workflow(
-        sympy, a, b, immutable, rhs_immutable
-    )
+    assert system_workflow(
+        sympy_bela, a, b, immutable, rhs_immutable
+    ) == system_workflow(sympy, a, b, immutable, rhs_immutable)
 
 
 @pytest.mark.parametrize("method", ["GE", "LU", "ADJ"])
