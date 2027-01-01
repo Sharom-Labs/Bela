@@ -12,8 +12,12 @@ fn large_and_no_power(n: &Integer, k: u32) -> bool {
 /// The power `x**e`, whose work counts as about that of its last product.
 /// `None` where a limit on the work doesn't allow it.
 fn counted_power(x: &Integer, e: u32) -> Option<Integer> {
+    if e <= 1 || x.bit_length() <= 1 {
+        return Some(x.pow(e));
+    }
     bela_par::work::charge_with(|| {
-        let words = (x.to_big().bits() as usize).saturating_mul(e as usize) / 64;
+        let bits = usize::try_from(x.bit_length()).unwrap_or(usize::MAX);
+        let words = bits.saturating_mul(e as usize) / 64;
         words.saturating_mul(words.isqrt()) / 256
     });
     (!bela_par::work::stop()).then(|| x.pow(e))
@@ -282,7 +286,10 @@ impl Context {
                 let k = k.to_u32()?;
                 // p**k and q**k are coprime as p and q are: no gcd (SymPy's
                 // `Rational(p**k, q**k, 1)` does not reduce either).
-                return Some(self.number(Number::rational_coprime(p.pow(k), q.pow(k))));
+                return Some(self.number(Number::rational_coprime(
+                    counted_power(&p, k)?,
+                    counted_power(&q, k)?,
+                )));
             }
             Some(Coeff::Num(Number::Rational(r))) => {
                 let (ep, eq) = (r.numer().clone(), r.denom().clone());
@@ -291,7 +298,10 @@ impl Context {
                 let (ratfracpart, den) = if !intpart.is_zero() {
                     let intpart = intpart.add(&Integer::ONE);
                     let rem = intpart.mul(&eq).sub(&ep);
-                    (self.rat(rem, eq.clone()), q.pow(intpart.to_u32()?))
+                    (
+                        self.rat(rem, eq.clone()),
+                        counted_power(&q, intpart.to_u32()?)?,
+                    )
                 } else {
                     (self.rat(eq.sub(&ep), eq.clone()), q.clone())
                 };
@@ -393,21 +403,4 @@ impl Context {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// Without a limit, the first power has all its digits; within one, a power
-    /// of a billion digits isn't started.
-    #[test]
-    fn a_huge_root_power_stops_at_the_limit() {
-        let c = Context::new();
-        let power = |e: i64| c.pow_(&c.int(2), &c.rat(Integer::from(e), Integer::from(2)));
-        let half = c.pow_(&c.int(2), &c.half());
-        let small = c.mul_(vec![c.pow_(&c.int(2), &c.int(100)), half]);
-        assert_eq!(power(201), small);
-        let found = bela_par::work::limited(100_000, || power(8_000_000_001));
-        assert!(found.is_none());
-        let (value, _) = bela_par::work::limited(100_000, || power(203)).expect("a small power");
-        assert_eq!(value, c.mul_(vec![c.int(2), power(201)]));
-    }
-}
+mod tests;
