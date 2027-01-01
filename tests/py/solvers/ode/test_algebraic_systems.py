@@ -4,7 +4,17 @@ the derivatives is singular."""
 from random import Random
 
 import pytest
-from sympy_bela.sympy import Derivative, Eq, Function, Symbol, simplify, symbols
+from sympy_bela.sympy import (
+    Derivative,
+    Eq,
+    Function,
+    Symbol,
+    cos,
+    simplify,
+    sin,
+    sqrt,
+    symbols,
+)
 from sympy_bela.sympy.solvers.ode.systems import dsolve_system
 
 x = Symbol("x")
@@ -68,6 +78,25 @@ def test_contradictory_equations_have_no_solution():
 def test_systems_without_one_solution_are_refused(equations):
     with pytest.raises(NotImplementedError):
         solve(equations)
+
+
+@pytest.mark.parametrize(
+    "one",
+    [sin(x) ** 2 + cos(x) ** 2, sqrt(5 + 2 * sqrt(6)) - sqrt(2) - sqrt(3) + 1],
+)
+def test_a_zero_that_is_not_proved_decides_nothing(one):
+    # Both are 1. The first system has many solutions, as any with f + g = x, and
+    # the second one has f = g = C1*exp(x/2).
+    with pytest.raises(NotImplementedError):
+        solve([df + dg - one, df + dg - 1])
+    try:
+        found = solve([one * df + dg - f, df + dg - g])
+    except NotImplementedError:
+        return
+    for solution in found:
+        values = {s.lhs: s.rhs for s in solution}
+        assert simplify(values[f] - values[g]) == 0
+        assert simplify(values[f].diff(x) - values[f] / 2) == 0
 
 
 def test_conditions_have_to_agree_with_the_equations():

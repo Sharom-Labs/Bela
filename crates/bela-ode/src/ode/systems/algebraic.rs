@@ -11,7 +11,7 @@
 //! then has its own equation, for its derivative of an order that is the lowest
 //! possible, and the sum of these orders is the number of free constants.
 use super::*;
-use crate::ode::branches::{never_equal, vanishes_somewhere};
+use crate::ode::branches::{never_equal, seems_zero, vanishes_somewhere};
 use crate::ode::residual::proves_zero;
 #[allow(unused_imports)]
 use bela_polytools::prelude::*;
@@ -46,6 +46,14 @@ fn plain(c: &Context, e: &Expr) -> Result<Expr> {
     })
 }
 
+/// Refuse to divide by what can be zero without a proof.
+fn divisor(c: &Context, e: &Expr) -> Result<()> {
+    if seems_zero(c, e) {
+        return not_impl("It isn't decided whether a coefficient of the system is zero.");
+    }
+    Ok(())
+}
+
 impl Row {
     fn terms(&self) -> impl Iterator<Item = Term> + '_ {
         self.coefficients
@@ -67,6 +75,7 @@ impl Row {
     /// `leading`.
     fn reduce(&mut self, c: &Context, at: Term, by: &Row, leading: Term, t: &Expr) -> Result<()> {
         bela_core::interrupt::check_work()?;
+        divisor(c, by.at(leading))?;
         let factor = div(c, self.at(at), by.at(leading));
         let shift = at.order - leading.order;
         // `factor * D**shift * (a*D**k)`, by the rule of Leibniz.
@@ -203,6 +212,7 @@ fn reduce_all(c: &Context, eqs: &[Expr], funcs: &[Expr], t: &Expr) -> Result<Opt
             return not_impl("The equations of the system depend on each other.");
         };
         let (row, first) = (&rows[i], leading[i]);
+        divisor(c, row.at(first))?;
         let mut value = vec![row.rest.clone()];
         for term in row.terms().filter(|term| *term != first) {
             let d = diffn(c, &funcs[term.index], t, term.order)?;

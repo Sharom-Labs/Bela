@@ -835,16 +835,21 @@ fn principal_triangular_system(
 /// [`canonical_odes`], also for linear systems that can't be solved for all
 /// highest derivatives. Functions whose derivatives aren't in the system, or
 /// which it gives without solving a differential equation, have equations for
-/// themselves.
-fn explicit_systems(c: &Context, eqs: &[Expr], funcs: &[Expr], t: &Expr) -> Result<Vec<Vec<Expr>>> {
+/// themselves. Also whether the solutions have to be checked.
+fn explicit_systems(
+    c: &Context,
+    eqs: &[Expr],
+    funcs: &[Expr],
+    t: &Expr,
+) -> Result<(Vec<Vec<Expr>>, bool)> {
     match canonical_odes(c, eqs, funcs, t) {
-        Ok(systems) if !systems.is_empty() => return Ok(systems),
+        Ok(systems) if !systems.is_empty() => return Ok((systems, false)),
         Ok(_) | Err(Error::Key(_)) => (),
         Err(e) => return Err(e),
     }
     match algebraic::reduced(c, eqs, funcs, t)? {
-        Some(system) if system.is_empty() => Ok(vec![]),
-        Some(system) => Ok(vec![system]),
+        Some(system) if system.is_empty() => Ok((vec![], true)),
+        Some(system) => Ok((vec![system], true)),
         None => not_impl("The system can't be solved for the highest derivatives."),
     }
 }
@@ -897,19 +902,19 @@ pub fn dsolve_system(
         return Ok(branches);
     }
     let mut sols = vec![];
-    for canon in explicit_systems(c, &eqs, &funcs, &t)? {
-        let derived = canon.iter().zip(&funcs).all(|(e, f)| lhs(e) != *f);
+    let (systems, unchecked) = explicit_systems(c, &eqs, &funcs, &t)?;
+    for canon in systems {
         let sol = algebraic::solve_explicit(c, &canon, &funcs, &t)?;
-        sols.push((sol, derived, canon));
+        sols.push((sol, canon));
     }
     let mut variables = ExprSet::default();
     for e in &eqs {
         variables.extend(free(c, e));
     }
     let mut finals = vec![];
-    for (sol, derived, canon) in sols {
+    for (sol, canon) in sols {
         let sol = select_equations(c, &sol, &funcs, &funcs)?;
-        if !derived && algebraic::holds(c, &eqs, &sol, &t) != Some(true) {
+        if unchecked && algebraic::holds(c, &eqs, &sol, &t) != Some(true) {
             return not_impl("The solution of the system can't be confirmed.");
         }
         let tup = constant_renumber(c, &tuple(c, sol), Some(&variables), None)?;

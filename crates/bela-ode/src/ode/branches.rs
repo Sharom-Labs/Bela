@@ -548,6 +548,32 @@ fn left_at(
     })
 }
 
+/// A value below this is the rounding error of a sum that cancels: the sum is
+/// evaluated with a hundred digits or more until one of its own is known.
+const NOISE: f64 = 1e-60;
+
+/// Whether `e` has a value at one or more choices of its symbols, and none that
+/// is seen to differ from zero. It can be a zero that isn't proved, as
+/// `sin(x)**2 + cos(x)**2 - 1`.
+pub(super) fn seems_zero(c: &Context, e: &Expr) -> bool {
+    if e.as_number().is_some() {
+        return e.is_zero();
+    }
+    let mut parameters: Vec<Expr> = free(c, e).into_iter().collect();
+    crate::order::ordered(&mut parameters);
+    let mut seen = false;
+    for n in 0..CONSTANTS.len() + SIGNS {
+        let at: Vec<(Expr, Expr)> = sample(c, &parameters, n).into_iter().collect();
+        if let Some(value) = super::riccati::linearization::numeric(c, e, &at) {
+            if value.norm() > NOISE {
+                return false;
+            }
+            seen = true;
+        }
+    }
+    seen
+}
+
 /// Whether two values differ at every choice of their parameters where they
 /// have a value, and at one at least.
 pub(super) fn never_equal(c: &Context, a: &Expr, b: &Expr) -> bool {
@@ -566,7 +592,8 @@ pub(super) fn never_equal(c: &Context, a: &Expr, b: &Expr) -> bool {
         let (Some(a), Some(b)) = (value(a), value(b)) else {
             continue;
         };
-        if (a - b).norm() <= 1e-9 * (a.norm() + b.norm()) {
+        let apart = (a - b).norm();
+        if apart <= NOISE || apart <= 1e-9 * (a.norm() + b.norm()) {
             return false;
         }
         differ = true;
@@ -807,5 +834,12 @@ mod tests {
         assert!(!never_equal(&c, &a, &a));
         assert!(never_equal(&c, &a, &c.zero()));
         assert!(never_equal(&c, &c.one(), &c.zero()));
+        // sin(a)**2 + cos(a)**2 - 1, a zero that only its value shows
+        let [sine, cosine] = [Func::Sin, Func::Cos].map(|f| c.func_(f, vec![a.clone()]));
+        let squares = a2(&c, &powi(&c, &sine, 2), &powi(&c, &cosine, 2));
+        let hidden = sub(&c, &squares, &c.one());
+        assert!(!never_equal(&c, &hidden, &c.zero()));
+        assert!(seems_zero(&c, &hidden) && seems_zero(&c, &c.zero()));
+        assert!(!seems_zero(&c, &squares) && !seems_zero(&c, &a));
     }
 }
