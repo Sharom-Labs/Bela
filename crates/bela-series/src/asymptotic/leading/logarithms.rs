@@ -49,6 +49,11 @@ impl AsymptoticLeadingLogarithmsContextInternal for crate::Context {
             Ok(r) => r,
             Err(e) if exc(&e) == Exc::Value => {
                 let a = self.asymptotic_lterm(&arg0, x, logx, &cdir)?;
+                if a.is_one() {
+                    // The logarithm is as small as the rest, and not 0.
+                    let rest = self.sub_r(&arg0, &self.one())?;
+                    return self.asymptotic_lterm(&rest, x, logx, &cdir);
+                }
                 return self.log_(&a);
             }
             Err(e) if exc(&e) == Exc::NotImpl && cdir.is_one() => {

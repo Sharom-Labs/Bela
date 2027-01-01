@@ -38,6 +38,8 @@ that you already have is affected.
   `NotImplementedError`.
   These faults of `series`, `limit`, and `residue` are also in 0.1.6 and in versions
   before it.
+- `limit(log(sqrt((x - 3)**2)/3)/x, x, 0)` was 0, and is `-1/3`. Other logarithms of a
+  root that comes to 1 had the same fault, also in 0.1.6, and in SymPy.
 
 ## 0.1.6 (2026-12-31)
 
