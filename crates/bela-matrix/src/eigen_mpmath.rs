@@ -124,7 +124,7 @@ impl EigenMpmathContextInternal for crate::Context {
         let mut v1: Option<Mpf> = None;
         // Long and large entries need more bits: `eps` is an absolute error.
         let first = prec;
-        let mut limit = MAXPREC;
+        let mut limit = MAXPREC.max(4 * first + 1);
         while prec < limit {
             let n = prec_to_dps(prec);
             let entries = m
