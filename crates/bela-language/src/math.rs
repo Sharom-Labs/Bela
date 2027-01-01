@@ -83,6 +83,7 @@ pub fn func_name(f: Func) -> &'static str {
         Func::EllipticF => "EllipticF",
         Func::EllipticPi => "EllipticPi",
         Func::Appellf1 => "AppellF1",
+        Func::OwensT => "OwenT",
         _ => f.name(),
     }
 }

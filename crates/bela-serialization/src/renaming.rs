@@ -375,6 +375,7 @@ fn is_quick_constant(f: Func) -> bool {
             | F::KroneckerDelta
             | F::Lowergamma
             | F::Mod
+            | F::OwensT
             | F::Polygamma
             | F::RisingFactorial
             | F::Uppergamma

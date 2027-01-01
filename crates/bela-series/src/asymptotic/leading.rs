@@ -66,6 +66,38 @@ pub trait AsymptoticLeadingContext {
     fn asymptotic_is_meromorphic(&self, e: &Expr, x: &Expr, a: &Expr) -> Result<Option<bool>>;
 }
 
+/// The leading term of `owens_t(h, a)` where both have finite values at `x = 0`:
+/// `a*exp(-h**2/2)/(2*pi)` for a vanishing `a`, and else the value, except at the
+/// singular points `I` and `-I` of `a`.
+fn owens_t(c: &Context, args: &[Expr], x: &Expr, logx: Logx, cdir: &Expr) -> Result<Option<Expr>> {
+    let (h, a) = (
+        c.subs1(&args[0], x, &c.zero())?,
+        c.subs1(&args[1], x, &c.zero())?,
+    );
+    if has_illegal(&h) || has_illegal(&a) {
+        return Ok(None);
+    }
+    if zero(&a) == Some(true) {
+        let first = c.asymptotic_lterm(&args[1], x, logx, cdir)?;
+        let normal = c.func_r(
+            Func::Exp,
+            vec![c.div_r(&c.pow_r(&h, &c.int(2))?, &c.int(-2))?],
+        )?;
+        let turn = c.mul_r(vec![c.int(2), c.pi()])?;
+        return Ok(Some(c.mul_r(vec![
+            first,
+            normal,
+            c.div_r(&c.one(), &turn)?,
+        ])?));
+    }
+    let square = c.expand_r(&c.pow_r(&a, &c.int(2))?)?;
+    if zero(&c.add_r(vec![c.one(), square])?) != Some(false) {
+        return Ok(None);
+    }
+    let value = c.func_r(Func::OwensT, vec![h, a])?;
+    Ok((!has_illegal(&value) && zero(&value) != Some(true)).then_some(value))
+}
+
 impl AsymptoticLeadingContext for crate::Context {
     fn asymptotic_as_leading_term(
         &self,
@@ -133,6 +165,11 @@ impl AsymptoticLeadingContext for crate::Context {
             Node::Pow([b, ex]) => self.pow_eval_as_leading_term(e, b, ex, x, logx, cdir),
             Node::Func(f, args) => match super::branch_cuts::leading_value(self, e, x, cdir)? {
                 Some(value) => Ok(value),
+                None if *f == Func::OwensT
+                    && let Some(term) = owens_t(self, args, x, logx, cdir)? =>
+                {
+                    Ok(term)
+                }
                 None => self.func_eval_as_leading_term(e, *f, args, x, logx, cdir),
             },
             Node::Apply(h, a) if h.base().is_some() => {

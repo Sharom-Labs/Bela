@@ -81,6 +81,7 @@ const RENAMES: &[(Func, &str, Form)] = &[
     (Uppergamma, "gamma_upper", Parameter("s")),
     (TruncatedFrac, "fractional_part", Custom),
     (EllipticPi, "elliptic_integral_third_kind", Custom),
+    (OwensT, "owens_t", Direct),
     (JacobiSn, "jacobi_sn", Custom),
     (JacobiCn, "jacobi_cn", Custom),
     (JacobiDn, "jacobi_dn", Custom),

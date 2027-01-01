@@ -56,6 +56,7 @@ pub fn func_of(name: &str) -> Option<Func> {
         "EllipticF" => Func::EllipticF,
         "EllipticPi" => Func::EllipticPi,
         "AppellF1" => Func::Appellf1,
+        "OwenT" => Func::OwensT,
         _ => return None,
     })
 }

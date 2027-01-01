@@ -197,6 +197,10 @@ impl LatexPrinter<'_> {
                 };
                 LatexPrinter::letter(g, exp, &tex)
             }
+            "owens_t" => {
+                let tex = format!("\\left({}, {}\\right)", p.print(&a[0]), p.print(&a[1]));
+                LatexPrinter::letter("T", exp, &tex)
+            }
             "Chi" => {
                 let t = p.paren_arg(&a[0]);
                 LatexPrinter::letter(r"\operatorname{Chi}", exp, &t)

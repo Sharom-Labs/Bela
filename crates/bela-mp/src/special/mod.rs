@@ -52,6 +52,7 @@ pub mod jacobi_elliptic;
 mod lambertw;
 mod meijerg;
 mod orthogonal;
+mod owens_t;
 mod polylog;
 mod positive_series;
 pub use positive_series::{ConditionedSeries, positive_2f1, positive_meijer_0f0};
@@ -179,6 +180,18 @@ pub fn erf(z: &Num, prec: i64) -> MpResult<Num> {
 /// `mpmath.erfc(z)`.
 pub fn erfc(z: &Num, prec: i64) -> MpResult<Num> {
     at(prec, || erf::erfc(&z.v()))
+}
+
+/// Owen's T function `T(h, a)`, on a cut of `a` from the side that `atan(a)`
+/// takes there.
+pub fn owens_t(h: &Num, a: &Num, prec: i64) -> MpResult<Num> {
+    at(prec, || owens_t::owens_t(&h.v(), &a.v()))
+}
+
+/// [`owens_t`] with an error next to the size of the whole value, not of each part.
+/// An error where too many digits cancel for that.
+pub fn owens_t_quickly(h: &Num, a: &Num, prec: i64) -> MpResult<Num> {
+    at(prec, || owens_t::quickly(&h.v(), &a.v()))
 }
 
 /// `mpmath.erfi(z)`.

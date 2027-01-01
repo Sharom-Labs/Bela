@@ -280,7 +280,7 @@ fn sympy_module(f: Func) -> R<&'static str> {
             )));
         }
         Erf | Erfc | Erfi | Erf2 | Erfinv | Erfcinv | Erf2inv | Ei | Expint | LogIntegral
-        | OffsetLogIntegral | Si | Ci | Shi | Chi | Fresnels | Fresnelc | Erfs | Eis => {
+        | OwensT | OffsetLogIntegral | Si | Ci | Shi | Chi | Fresnels | Fresnelc | Erfs | Eis => {
             "sympy.functions.special.error_functions"
         }
         Lowergamma | Uppergamma => "sympy.functions.special.gamma_functions",

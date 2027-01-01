@@ -25,6 +25,7 @@ __all__ = [
     "install_as_sympy",
     "integrate_many",
     "limit_many",
+    "owens_t",
     "series_many",
     "set_num_threads",
     "simplify_many",
@@ -41,6 +42,7 @@ if not _deferred.defer(globals()):
 
     from sympy_bela._batch import function as _batch_function
     from sympy_bela._parallel import set_num_threads as set_num_threads
+    from sympy_bela.functions.special.error_functions import owens_t as owens_t
 
     sympy = _import_module("sympy_bela.sympy")
     for _name in __all__:

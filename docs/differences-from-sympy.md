@@ -141,6 +141,35 @@ What the second attempt finds out is remembered like other intermediate results,
 plain call later in the same session can find an answer that it doesn't find alone.
 The answer is checked in the same way.
 
+`owens_t(h, a)` is Owen's T function,
+`Integral(exp(-h**2*(1 + t**2)/2)/(1 + t**2), (t, 0, a))/(2*pi)`, with the name and the
+arguments of `scipy.special.owens_t`. It is a wedge of the two-dimensional normal
+distribution: for `h >= 0` and `a > 0` the probability that `x > h` and `0 < y < a*x`.
+`integrate` uses it for `exp`, `sin`, `cos`, `sinh`, and `cosh` of a quadratic over a linear
+factor, and for `exp` of a quadratic times `erf`, `erfc`, or `erfi` of a linear term. Except
+in special cases, these have no elementary antiderivative.
+
+```python
+from sympy import erf, exp, integrate, symbols
+from sympy_bela import owens_t
+
+a, x = symbols("a x")
+owens_t(1, 2).evalf()               # 0.0784681869930841
+owens_t(x, a).diff(a)               # exp(-x**2*(a**2 + 1)/2)/(2*pi*(a**2 + 1))
+integrate(exp(x**2)/(x + 1), x)     # has Ei and owens_t
+```
+
+SymPy has no such function, so `from sympy import *` doesn't bring it, and
+`sympify("owens_t(x, a)")` makes an undefined function of that name. Use
+`sympify("owens_t(x, a)", locals={"owens_t": owens_t})` to read such a text, or
+[`to_bytes`](user/saving.md) to save an expression. For a complex `a`, the function has the
+branch cuts of `atan(a)`, and the same side on them.
+
+On these cuts, an antiderivative with `owens_t` can jump by a constant, as one with `log` or
+`atan` can: that of `exp(x**2)/(x + 1)` has another imaginary part for `x > 1` than for
+`x < 1`. So don't subtract its values at two points, but ask for the definite integral:
+`integrate(exp(x**2)/(x + 1), (x, 0, 2))` counts the jumps, and is checked numerically.
+
 `F.jacobian(X, bela={"minimize": "operations"})` and
 `hessian(f, X, bela={"minimize": "operations"})` are for matrices that you are
 going to evaluate. They build the matrix in two ways and return the one that

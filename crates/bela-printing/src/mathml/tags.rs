@@ -101,6 +101,7 @@ const PRESENTATION_TAGS: &[(&str, &str)] = &[
     ("reduced_totient", "&#x3BB;"),
     ("primenu", "&#x3BD;"),
     ("primeomega", "&#x3A9;"),
+    ("owens_t", "T"),
     ("fresnels", "S"),
     ("fresnelc", "C"),
     ("LambertW", "W"),

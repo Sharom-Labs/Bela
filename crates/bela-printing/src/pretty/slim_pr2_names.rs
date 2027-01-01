@@ -219,6 +219,7 @@ pub const PRETTY: &[&str] = &[
     "mathieus",
     "mathieusprime",
     "meijerg",
+    "owens_t",
     "polylog",
     "primenu",
     "primeomega",

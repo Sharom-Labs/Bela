@@ -291,6 +291,7 @@ impl NumericPayloadsSpecialNumericContextInternal for crate::Context {
                     sp::betainc(&a[0], &a[1], &a[2], &a[3], reg, prec)
                 }
             }
+            F::OwensT => sp::owens_t(&a[0], &a[1], prec),
             F::Besselj => sp::besselj(&a[0], &a[1], prec),
             F::Bessely => sp::bessely(&a[0], &a[1], prec),
             F::Besseli => sp::besseli(&a[0], &a[1], prec),

@@ -110,7 +110,7 @@ pub const SCIPY: &str = "\
     bernoulli besseli besselj besselk bessely beta betainc betainc_regularized \
     chebyshevt chebyshevu cosm1 digamma erf erfc factorial fresnelc fresnels gamma \
     gegenbauer harmonic hermite jacobi laguerre legendre loggamma lowergamma polygamma \
-    powm1 uppergamma";
+    powm1 owens_t uppergamma";
 
 /// SymPy 1.14's `CuPyPrinter`.
 pub const CUPY: &str = "\
