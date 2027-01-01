@@ -529,9 +529,7 @@ impl PspaceContextInternal for crate::Context {
                 if contains_extremum(expr) {
                     // The equation `expr = z` isn't solved for a variable
                     // inside of Max and Min, and its solutions would be lost.
-                    return Err(not_implemented(
-                        "the density of an expression with Max or Min of random variables",
-                    ));
+                    return Err(extremum_refusal());
                 }
             }
             let d = self.func(Func::DiracDelta, &[self.sub(expr, &z)?])?;
@@ -776,8 +774,12 @@ impl PspaceContextInternal for crate::Context {
     }
 }
 
+pub(crate) fn extremum_refusal() -> Error {
+    not_implemented("the density of an expression with Max or Min of random variables")
+}
+
 /// Whether random variables occur inside of a `Max` or `Min`.
-fn contains_extremum(expr: &Expr) -> bool {
+pub(crate) fn contains_extremum(expr: &Expr) -> bool {
     match expr.node() {
         Node::Func(Func::Max | Func::Min, _) => !random_symbols(expr).is_empty(),
         _ => expr.args().iter().any(contains_extremum),

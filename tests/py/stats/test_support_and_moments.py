@@ -15,6 +15,7 @@ from sympy_bela.sympy import (
     sqrt,
 )
 from sympy_bela.sympy.stats import (
+    Bernoulli,
     BoundedPareto,
     E,
     Exponential,
@@ -39,6 +40,7 @@ from sympy_bela.sympy.stats import (
     Zeta,
     cdf,
     density,
+    entropy,
     variance,
 )
 
@@ -150,3 +152,7 @@ def test_mass_outside_of_the_support():
 def test_infinite_mean_of_zeta():
     # The terms are 1/(x*zeta(2)).
     assert E(Zeta("Z", 2)) == oo
+
+
+def test_entropy_of_a_certain_outcome():
+    assert entropy(Bernoulli("B", 1)) == 0

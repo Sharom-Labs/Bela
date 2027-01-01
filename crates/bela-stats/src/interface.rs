@@ -236,6 +236,10 @@ impl InterfaceContext for crate::Context {
             Density::Finite(d) => {
                 let mut total = self.zero();
                 for (_, p) in d {
+                    // p*log(p) goes to 0 with p.
+                    if p.is_zero() {
+                        continue;
+                    }
                     let t = self.neg(&self.mul([p.clone(), self.stats_log_base(&p, &base)?])?)?;
                     total = self.add([total, t])?;
                 }

@@ -123,6 +123,9 @@ impl CrvContextInternal for crate::Context {
         if let Some(law) = super::transformed::normal_combination(self, expr)? {
             return self.lambda1(&z, &self.call_density(&law, std::slice::from_ref(&z))?);
         }
+        if super::pspace::contains_extremum(expr) {
+            return Err(super::pspace::extremum_refusal());
+        }
         let d = self.func(Func::DiracDelta, &[self.sub(expr, &z)?])?;
         let e = self.cont_expectation(ps, &d, None)?;
         self.lambda1(&z, &e)

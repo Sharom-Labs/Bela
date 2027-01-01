@@ -46,6 +46,8 @@ that you already have is affected.
 - Moments of `LogNormal`, `StudentT`, `FDistribution`, and `GammaInverse` are computed from
   the density. `E` raised `NotImplementedError` since these distributions have no moment
   generating function.
+- `entropy` of a finite variable with an outcome of probability 0 is a number, such as 0
+  for `Bernoulli('B', 1)`. It was `nan`.
 - `E(Zeta('Z', 2))` is infinite. It raised `PoleError`.
 
 ## 0.1.6 (2026-12-31)
