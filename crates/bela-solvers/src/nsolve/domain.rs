@@ -54,7 +54,7 @@ fn validated(
     for (v, x) in root.iter_mut().zip(vars) {
         if declared(x) && ask(x, Fact::Integer) == Some(true) {
             let r = real_part(v);
-            if r.is_special() || matches!(v, MpN::C((_, im)) if !im.is_zero()) {
+            if r.is_special() || matches!(&*v, MpN::C((_, im)) if !im.is_zero()) {
                 return Ok(None);
             }
             let Ok(n) = mp::to_int(r, Some(Rnd::Nearest)) else {
