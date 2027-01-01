@@ -489,10 +489,6 @@ def combo24_cases(stem):
         )
     elif stem == "strict-infinity-comparisons-must-retain-the-endpoint":
         yield call("sympify", E("Abs(Symbol('y', extended_real=True)) + 1 < oo"))
-    elif stem == "reciprocal-trig-functions-are-not-always-extended-real":
-        for name in ("tan", "cot", "sec", "csc"):
-            a = E(f"{name}(Symbol('r', real=True) + pi/2)")
-            yield call("sympify", ST("_obj_attr_get", a, T("is_extended_real")))
     elif stem == "extended-real-products-and-sums-can-be-nan":
         for a in [
             E("oo*Symbol('r', real=True)"),

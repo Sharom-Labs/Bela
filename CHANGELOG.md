@@ -51,8 +51,6 @@ that you already have is affected.
   pairs, lists of pairs, and sparse dictionaries.
 - **`solveset`** keeps all complex periods when equating exponentials of
   affine exponents and excludes spurious `nan` roots.
-- **`tan`, `cot`, `sec`, `csc`** no longer infer an extended-real result
-  from a real argument that might be a pole.
 - **`Min` and `Max`** leave finiteness and realness undecided when an
   unrestricted argument could make the extremum infinite.
 - **`zeta(s, oo)`** keeps an unknown order instead of assuming

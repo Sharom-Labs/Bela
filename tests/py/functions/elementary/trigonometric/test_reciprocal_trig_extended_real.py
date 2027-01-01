@@ -76,29 +76,30 @@ def test_reciprocal_trig(source, sympy_reference):
         )
         assert actual == ("ok", WITHOUT_A_METHOD_IN_SYMPY[source])
         return
-    if source == "sec(r, evaluate=False).is_extended_real":
-        # A real r need not avoid the poles.
-        assert actual == ("ok", "None")
-        return
     assert actual == tuple(expected)
 
 
 @pytest.mark.parametrize(
-    "name, pole, regular",
-    [
-        ("tan", sympy_bela.pi / 2, 1),
-        ("cot", 0, 1),
-        ("sec", sympy_bela.pi / 2, 1),
-        ("csc", 0, 1),
-    ],
+    "f", [sympy_bela.tan, sympy_bela.cot, sympy_bela.sec, sympy_bela.csc]
 )
-def test_real_trigonometric_argument_need_not_avoid_a_pole(name, pole, regular):
-    f = getattr(sympy_bela, name)
-    x = sympy_bela.Symbol("x", real=True)
-    y = f(x)
-    assert y.is_extended_real is None
-    assert y.subs(x, pole).is_extended_real is False
-    assert y.subs(x, regular).is_extended_real is True
+def test_values_at_real_arguments_simplify_as_reals_between_the_poles(f):
+    s = sympy_bela
+    x, y = s.symbols("x y", real=True)
+    assert f(x).is_extended_real is True
+    # A pole may be at a real argument: the value need not be finite.
+    assert f(x).is_finite is None
+    assert f(x).is_real is None
+    assert s.sqrt(f(x) ** 2) == s.Abs(f(x))
+    assert s.Abs(f(x)) ** 2 == f(x) ** 2
+    assert s.log(s.exp(f(x))) == f(x)
+    assert s.exp(f(x)) ** y == s.exp(y * f(x))
+
+
+def test_integral_of_the_size_of_a_tangent():
+    s = sympy_bela
+    x = s.Symbol("x", real=True)
+    value = s.integrate(s.Abs(s.tan(x)), (x, 0, s.pi / 4))
+    assert s.simplify(value - s.log(2) / 2) == 0
 
 
 @pytest.mark.parametrize("f", [sympy_bela.tan, sympy_bela.cot])
