@@ -102,8 +102,7 @@ fn sparse_polynomials_are_left_to_the_remainder_sequence() {
     assert!(resultant(&f, &g, 1, &k).unwrap().is_none());
     // For f = x**3 + a and g = x**3 + x + b it is (b - a)**3 - a.
     let (f, g) = pair(2000);
-    let (new, used) = bela_par::work::limited(1_000_000, || dmp_resultant(&f, &g, 1, &k));
-    assert!(used.is_some());
+    let (new, _) = bela_par::work::limited(1_000_000, || dmp_resultant(&f, &g, 1, &k)).unwrap();
     let a = integral(&[(&[2000], 1), (&[0], 1)], 0);
     let c = integral(&[(&[2000], -1), (&[1000], 1), (&[0], -1)], 0);
     let cube = dmp_mul(&c, &dmp_mul(&c, &c, 0, &k), 0, &k);
@@ -121,8 +120,7 @@ fn sparse_polynomials_are_left_to_the_remainder_sequence() {
         2,
     );
     assert!(resultant(&f, &g, 2, &k).unwrap().is_none());
-    let (new, used) = bela_par::work::limited(1_000_000, || dmp_resultant(&f, &g, 2, &k));
-    assert!(used.is_some());
+    let (new, _) = bela_par::work::limited(1_000_000, || dmp_resultant(&f, &g, 2, &k)).unwrap();
     let mut power = integral(&[(&[0, 40], 1), (&[0, 0], 1)], 1);
     for _ in 0..3 {
         power = dmp_mul(&power, &power, 1, &k);
@@ -135,8 +133,7 @@ fn a_limit_ends_a_resultant() {
     let mut random = Random(6);
     let k = Dom::ZZ;
     let (f, g) = (random.polynomial(4, 2, &k), random.polynomial(4, 2, &k));
-    let (result, used) = bela_par::work::limited(50, || resultant(&f, &g, 2, &k));
-    assert!(result.is_err() && used.is_none());
+    assert!(bela_par::work::limited(50, || resultant(&f, &g, 2, &k)).is_none());
 }
 
 #[test]

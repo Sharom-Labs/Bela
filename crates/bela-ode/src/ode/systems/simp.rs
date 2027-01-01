@@ -43,16 +43,16 @@ fn without_roots(c: &Context, coeff: &Expr, left: &Cell<u64>) -> Result<Option<E
     if left.get() == 0 {
         return Ok(None);
     }
-    let (found, used) = bela_par::work::limited(left.get(), || {
+    let found = bela_par::work::limited(left.get(), || {
         c.radsimp(coeff, true, 4).and_then(|e| c.ratsimp(&e))
     });
-    left.set(used.map_or(0, |used| left.get() - used));
-    if used.is_none() {
+    left.set(found.as_ref().map_or(0, |(_, used)| left.get() - used));
+    let Some((found, _)) = found else {
         let _ = crate::build::take_pending_error();
         // It can also have been the user who stopped it.
         bela_core::interrupt::check_work()?;
         return Ok(None);
-    }
+    };
     found.map(Some)
 }
 

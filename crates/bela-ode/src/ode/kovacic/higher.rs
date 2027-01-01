@@ -481,12 +481,12 @@ pub(in crate::ode) fn solve(
         return Ok(None);
     };
     let run = || solve_operator(&f, &operator, std::slice::from_ref(&forcing));
-    let (found, used) = bela_par::work::limited(WORK, run);
+    let found = bela_par::work::limited(WORK, run);
     bela_core::interrupt::check_work()?;
-    if used.is_none() {
+    let Some((found, _)) = found else {
         let _ = crate::build::take_pending_error();
         return Ok(None);
-    }
+    };
     let Some(found) = found? else {
         return Ok(None);
     };

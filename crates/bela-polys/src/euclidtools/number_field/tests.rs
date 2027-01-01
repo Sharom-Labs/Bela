@@ -158,8 +158,7 @@ fn a_limit_ends_a_gcd() {
     let mut new = || random.polynomial(3, 3, k);
     let (a, b, c) = (new(), new(), new());
     let (f, g) = (dmp_mul(&a, &c, 2, k), dmp_mul(&b, &c, 2, k));
-    let (result, used) = bela_par::work::limited(50, || cofactors(&f, &g, 2, k));
-    assert!(result.is_err() && used.is_none());
+    assert!(bela_par::work::limited(50, || cofactors(&f, &g, 2, k)).is_none());
 }
 
 /// A polynomial in `x` and `y` from its terms `(i, j, c)` for `c*x**i*y**j`.

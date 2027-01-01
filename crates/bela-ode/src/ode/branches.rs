@@ -295,7 +295,7 @@ pub(super) fn holds_near(
 /// zero somewhere (`Some(true)`) or not zero at any of enough points
 /// (`Some(false)`). `None` if that isn't decided.
 pub(super) fn vanishes_somewhere(c: &Context, e: &Expr, x: &Expr) -> Option<bool> {
-    let (verdict, used) = bela_par::work::limited(INVERTED, || {
+    let found = bela_par::work::limited(INVERTED, || {
         if e.is_zero() || c.expand_(e).is_zero() {
             Verdict::Holds
         } else if is_nonzero_number(e) || is_infinite(e) {
@@ -305,10 +305,10 @@ pub(super) fn vanishes_somewhere(c: &Context, e: &Expr, x: &Expr) -> Option<bool
         }
     });
     let failed = crate::build::take_pending_error().is_some();
-    if used.is_none() || failed {
+    if failed {
         return None;
     }
-    match verdict {
+    match found?.0 {
         Verdict::Holds => Some(true),
         Verdict::Never | Verdict::False => Some(false),
         Verdict::Undefined | Verdict::Open => None,

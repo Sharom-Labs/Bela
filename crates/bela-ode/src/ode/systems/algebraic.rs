@@ -150,11 +150,10 @@ pub(super) fn reduced(
     funcs: &[Expr],
     t: &Expr,
 ) -> Result<Option<Vec<Expr>>> {
-    let (found, used) = bela_par::work::limited(WORK, || reduce_all(c, eqs, funcs, t));
-    if used.is_none() {
+    let Some((found, _)) = bela_par::work::limited(WORK, || reduce_all(c, eqs, funcs, t)) else {
         let _ = crate::build::take_pending_error();
         return not_impl("The system takes too much work to be solved for its derivatives.");
-    }
+    };
     found
 }
 

@@ -592,7 +592,7 @@ impl PspaceContextInternal for crate::Context {
                 return Ok(None);
             }
             let space = rv_pspace(item);
-            if class(space) != C::SingleContinuousPSpace || spaces.contains(&space) {
+            if class(space)? != C::SingleContinuousPSpace || spaces.contains(&space) {
                 return Ok(None);
             }
             spaces.push(space);
