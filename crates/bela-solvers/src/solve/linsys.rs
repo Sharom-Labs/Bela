@@ -66,13 +66,23 @@ impl SolveLinsysContext for crate::Context {
             return Ok(Some(s0));
         }
         if quick {
+            // The coefficients may have symbols of their own: only the
+            // unknowns can be chosen.
+            let unknowns_in = |e: &Expr| -> Vec<Expr> {
+                let free = self.free_symbols(e);
+                symbols
+                    .iter()
+                    .filter(|s| free.contains(*s))
+                    .cloned()
+                    .collect()
+            };
             let mut s = s0;
             let mut determined: Sol = vec![];
             let update = |determined: &mut Sol, s: &mut Sol| -> Result<()> {
                 let mut keep = vec![];
                 for (k, v) in s.iter() {
                     let nv = self.subs_dict(v, determined)?;
-                    if self.free_symbols(&nv).is_empty() {
+                    if unknowns_in(&nv).is_empty() {
                         determined.push((k.clone(), nv));
                     } else {
                         keep.push((k.clone(), nv));
@@ -86,9 +96,9 @@ impl SolveLinsysContext for crate::Context {
                 let k = s
                     .iter()
                     .map(|(_, v)| v.clone())
-                    .max_by_key(|x| (self.free_symbols(x).len(), crate::order::sort_key(x)))
+                    .max_by_key(|x| (unknowns_in(x).len(), crate::order::sort_key(x)))
                     .expect("nonempty");
-                let mut kfree: Vec<Expr> = self.free_symbols(&k).into_iter().collect();
+                let mut kfree = unknowns_in(&k);
                 crate::order::ordered(&mut kfree);
                 let index_error = || Error::Index("list index out of range".into());
                 let x = kfree.last().ok_or_else(index_error)?.clone();
