@@ -272,7 +272,9 @@ pub fn opt_cse(exprs: &[Expr]) -> Result<Opt> {
             };
             opt.subs.insert(m.clone(), Val::E(new_obj));
         }
-        if c.len() > 1 {
+        // Evaluation can leave something else than a product, such as `x**2`
+        // for `x*x`, whose arguments aren't factors.
+        if c.len() > 1 && matches!(c_mul.node(), Node::Mul(_)) {
             commutative_muls.insert(c_mul);
         }
     }

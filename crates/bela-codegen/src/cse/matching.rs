@@ -10,9 +10,12 @@ use indexmap::IndexSet;
 use super::opt::{Opt, UnevalFunc, Val, args_of};
 
 /// The mapping from functions to argument numbers and back. Every argument
-/// gets a value number, so arguments are compared once.
+/// gets a value number, so arguments are compared once. An unevaluated sum
+/// or product can hold an argument several times: each repetition has a
+/// number of its own, so that a set of numbers keeps how many there are.
 struct FuncArgTracker {
-    value_numbers: HashMap<Val, usize>,
+    /// By the argument and how many equal ones precede it in the function.
+    value_numbers: HashMap<(Val, usize), usize>,
     values: Vec<Val>,
     arg_to_funcset: Vec<IndexSet<usize>>,
     func_to_argset: Vec<IndexSet<usize>>,
@@ -28,8 +31,11 @@ impl FuncArgTracker {
         };
         for (i, f) in funcs.iter().enumerate() {
             let mut argset = IndexSet::new();
+            let mut repeats: HashMap<Expr, usize> = HashMap::new();
             for a in args_of(f) {
-                let n = t.number(Val::E(a));
+                let repeat = repeats.entry(a.clone()).or_insert(0);
+                let n = t.number(&Val::E(a), *repeat);
+                *repeat += 1;
                 argset.insert(n);
                 t.arg_to_funcset[n].insert(i);
             }
@@ -38,15 +44,35 @@ impl FuncArgTracker {
         t
     }
 
-    /// `get_or_add_value_number`.
-    fn number(&mut self, v: Val) -> usize {
+    /// `get_or_add_value_number`, for the repetition `repeat` of `v`.
+    fn number(&mut self, v: &Val, repeat: usize) -> usize {
         let n = self.values.len();
-        let k = *self.value_numbers.entry(v.clone()).or_insert(n);
+        let k = *self.value_numbers.entry((v.clone(), repeat)).or_insert(n);
         if k == n {
-            self.values.push(v);
+            self.values.push(v.clone());
             self.arg_to_funcset.push(IndexSet::new());
         }
         k
+    }
+
+    /// The number of the first repetition of `v` that `argset` doesn't have.
+    fn number_outside(&mut self, v: &Val, argset: &IndexSet<usize>) -> usize {
+        let mut repeat = 0;
+        loop {
+            let n = self.number(v, repeat);
+            if !argset.contains(&n) {
+                return n;
+            }
+            repeat += 1;
+        }
+    }
+
+    /// Put `common` in the place of the arguments `com_args` of function `i`.
+    fn replace(&mut self, i: usize, com_args: &IndexSet<usize>, common: &Val) {
+        let mut args = difference(&self.func_to_argset[i], com_args);
+        let n = self.number_outside(common, &args);
+        args.insert(n);
+        self.update(i, args);
     }
 
     /// `get_args_in_value_order`.
@@ -121,11 +147,6 @@ fn difference(a: &IndexSet<usize>, b: &IndexSet<usize>) -> IndexSet<usize> {
     a.iter().copied().filter(|x| !b.contains(x)).collect()
 }
 
-fn with(mut s: IndexSet<usize>, n: usize) -> IndexSet<usize> {
-    s.insert(n);
-    s
-}
-
 /// SymPy's `match_common_args(func_class, funcs, opt_subs)`: replace the
 /// arguments common to several of `funcs` (sums, or products, all
 /// commutative) by an unevaluated `func` of them, recording the changed
@@ -152,24 +173,20 @@ pub(crate) fn match_common_args(func: UnevalFunc, funcs: &[Expr], opt: &mut Opt)
                 // Combined in an earlier iteration already.
                 continue;
             }
-            let diff_i = difference(&t.func_to_argset[i], &com_args);
-            let com_number = if diff_i.is_empty() {
+            let common = if t.func_to_argset[i].len() == com_args.len() {
                 // The whole function is the common subexpression: an
                 // unevaluated copy would not compare equal to it.
-                t.number(Val::E(func_i.clone()))
+                Val::E(func_i.clone())
             } else {
-                let u = opt.uneval(func, t.args_in_value_order(&com_args));
-                let n = t.number(Val::U(u));
-                t.update(i, with(diff_i, n));
+                let common = Val::U(opt.uneval(func, t.args_in_value_order(&com_args)));
+                t.replace(i, &com_args, &common);
                 changed.insert(i);
-                n
+                common
             };
-            let diff_j = difference(&t.func_to_argset[j], &com_args);
-            t.update(j, with(diff_j, com_number));
+            t.replace(j, &com_args, &common);
             changed.insert(j);
             for k in t.subset_candidates(&com_args, &candidates) {
-                let diff_k = difference(&t.func_to_argset[k], &com_args);
-                t.update(k, with(diff_k, com_number));
+                t.replace(k, &com_args, &common);
                 changed.insert(k);
             }
         }

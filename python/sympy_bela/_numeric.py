@@ -26,7 +26,7 @@ def lambdified(args, expr, otherwise, refused=None):
         in_shape = _shape(args, inputs, "argument")
         out_shape = _shape(expr, outputs, "result")
         program = compile_numeric(inputs, outputs, any_function=True)
-    except (NotImplementedError, TypeError, ValueError) as error:
+    except (NotImplementedError, OverflowError, TypeError, ValueError) as error:
         _warn(str(error), 4)
         return otherwise()
     in_shape = [None] if in_shape is None else list(in_shape)

@@ -337,6 +337,15 @@ def test_a_number_beyond_doubles_goes_to_the_ordinary_function(value):
     assert f(2) == 3
 
 
+@pytest.mark.parametrize("constant", [s.factorial(200), s.Integer(10) ** 400])
+def test_a_constant_beyond_doubles_makes_the_ordinary_function(constant):
+    with pytest.warns(LambdifyFallbackWarning, match="not finite") as caught:
+        f = s.lambdify(x, x + constant, "bela")
+    assert len(caught) == 1 and caught[0].filename == __file__
+    # Python's integers have no limit.
+    assert f(1) == int(constant) + 1
+
+
 def test_plain_numbers_need_no_numpy():
     code = """
 import sys

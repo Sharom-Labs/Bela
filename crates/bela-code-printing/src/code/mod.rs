@@ -52,7 +52,7 @@ mod text;
 #[cfg(test)]
 mod tests;
 
-use crate::expr::Expr;
+use crate::expr::{Expr, Func, Node};
 
 pub use classes::{Class, resolve};
 pub use settings::{CodeSettings, Known};
@@ -567,7 +567,12 @@ impl<'a> CodePrinter<'a> {
             e
         };
         let s = self.print(e)?;
-        let precedence = crate::display::precedence(e);
+        let precedence = if matches!(e.node(), Node::Func(Func::Frac, _)) && s.ends_with(" % 1") {
+            // Printed as the remainder `x % 1`, not as a call.
+            crate::display::precedence::MUL
+        } else {
+            crate::display::precedence(e)
+        };
         Ok(if precedence < level || (!strict && precedence == level) {
             format!("({s})")
         } else {
@@ -623,7 +628,7 @@ impl<'a> CodePrinter<'a> {
 /// `Contains(x, S)` for the integers, or those from 0 or 1 on, as a
 /// comparison, which every language has.
 fn integer_test(e: &Expr) -> Option<Expr> {
-    use crate::expr::{Compound, Func, Node};
+    use crate::expr::Compound;
     let Node::Compound(Compound::Contains, args) = e.node() else {
         return None;
     };

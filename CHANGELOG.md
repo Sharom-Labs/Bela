@@ -138,6 +138,29 @@ that you already have is affected.
   factors modulo a prime, whose number grows exponentially.
 - **`TR8`** leaves powers of a sine or cosine above `2**20` as they are, where a list of
   all factors filled the memory.
+- `cse`, and `lambdify` with `cse=True`, lost repeated arguments of unevaluated sums:
+  `y + 2 + pi + (2 + pi + pi)`, made with `evaluate=False`, became `2*x0 + y` with
+  `x0 = 2 + pi`, which has one `pi` too few. `cse` also took the exponent of an
+  unevaluated `x*x` for a factor, so that `2*x*y` beside it became `x**2*y`. SymPy
+  1.14 gives wrong values for the sums too. This is in 0.1.6 and before.
+- `pycode`, and `lambdify` with the module `math`, left out the brackets around `frac`:
+  `z*frac(z)` became `z*z % 1`, which is 0.25 at 1.5, and not 0.75. It is `z*(z % 1)`
+  now. This is in 0.1.5 and 0.1.6.
+- `lambdify` with an argument that has the name of a constant or function in the
+  expression, such as `Symbol("pi")` beside `pi`, used the argument for both:
+  `lambdify([Symbol("pi"), x], pi*x + Symbol("pi"))(2, 0.5)` was 3.0, and is 3.5707...
+  now. The arguments get other names in the generated source there. This is in 0.1.6.
+- `rust_code` puts a negative number with a method call in brackets: `(-2)**x` is
+  `(-2.0_f64).powf(x)`. It was `-2.0_f64.powf(x)`, which Rust reads as `-(2**x)`. This
+  is in 0.1.6.
+
+### Errors corrected
+
+- `lambdify(x, x + factorial(200), "bela")`, and any other expression with a constant
+  beyond double precision, gives the ordinary function with a `LambdifyFallbackWarning`.
+  It raised `OverflowError` in 0.1.6.
+- `rust_code(sqrt(n))` with an integer symbol `n` is `(n as f64).sqrt()`. It raised
+  `TypeError`, as in SymPy.
 
 ## 0.1.6 (2026-12-31)
 
