@@ -48,6 +48,9 @@ that you already have is affected.
   answer was `nan`.
 - `inverse_laplace_transform` finds products of a root and a rational function with
   several poles, such as `1/(s*(s - 1)*sqrt(s + 2))`, which it left as they are.
+- `N` gives a number for `hyper((1, 1, 1), (2, 2), -1)` and others with one more
+  numerator parameter than denominator ones, where the argument has the absolute value 1
+  or slightly more and is not near 1. It left them as they are.
 
 ## 0.1.6 (2026-12-31)
 
