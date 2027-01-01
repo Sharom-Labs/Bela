@@ -18,6 +18,7 @@ use crate::prelude::*;
 
 mod cases;
 mod field;
+pub(in crate::ode) mod higher;
 mod poles;
 mod solution;
 #[cfg(test)]
@@ -122,9 +123,10 @@ pub(super) fn solve(c: &Context, x: &Expr, a: &[Expr], forcing: &Expr) -> Result
 /// at two at least. An integral left in `y` has any value: the equation holds
 /// for each if it holds.
 fn confirmed(c: &Context, x: &Expr, a: &[Expr], forcing: &Expr, y: &Expr) -> Result<bool> {
-    let first = diff(c, y, x)?;
-    let second = diff(c, &first, x)?;
-    let mut parts = [y.clone(), first, second];
+    let mut parts = vec![y.clone()];
+    for _ in 1..a.len() {
+        parts.push(diff(c, &parts[parts.len() - 1], x)?);
+    }
     let mut at: Vec<(Expr, Expr)> = vec![];
     loop {
         let mut integrals: Vec<Expr> = parts

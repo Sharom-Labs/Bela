@@ -2578,6 +2578,11 @@ fn dsolve_impl(
     let cl = classify_ode(c, &eq, Some(&func), false, opts, true)?;
     bela_core::interrupt::check_work()?;
     if cl.default.is_none() {
+        if hint == "default"
+            && let Some(found) = by_factors(c, &eq, &func, cl.order, &opts.ics)?
+        {
+            return Ok(DsolveOut::Sols(found));
+        }
         return Err(hint_error(c, &cl, &hint));
     }
     if hint == "default" {
@@ -2697,6 +2702,9 @@ fn dsolve_impl(
                     return Ok(DsolveOut::Sols(found));
                 }
                 bela_core::interrupt::check_work()?;
+                if let Some(found) = by_factors(c, &eq, &func, cl.order, &opts.ics)? {
+                    return Ok(DsolveOut::Sols(found));
+                }
                 if first_order
                     && let Ok(Some(found)) = super::first_order::solve(c, &eq, &func, &opts.ics)
                 {
@@ -3730,6 +3738,36 @@ fn by_reduction(c: &Context, eq: &Expr, func: &Expr, ics: &[(Expr, Expr)]) -> Re
         bela_core::interrupt::check_work()?;
     }
     Ok(meeting(c, eq, func, &k, found, ics))
+}
+
+/// The solution of a linear equation of an order above two from its factors.
+fn by_factors(
+    c: &Context,
+    eq: &Expr,
+    func: &Expr,
+    order: usize,
+    ics: &[(Expr, Expr)],
+) -> Result<Option<Sols>> {
+    if order < 3 {
+        return Ok(None);
+    }
+    let k = super::problem::numbered_symbols(
+        c,
+        "C",
+        1,
+        &super::problem::constant_exclusions(c, std::slice::from_ref(eq)),
+        order,
+    );
+    let found = super::kovacic::higher::solve(c, eq, func, order, &k);
+    let failed = crate::build::take_pending_error().is_some();
+    bela_core::interrupt::check_work()?;
+    let Some(found) = found.ok().flatten().filter(|_| !failed) else {
+        return Ok(None);
+    };
+    if ics.is_empty() {
+        return Ok(Some(vec![found]));
+    }
+    Ok(meeting(c, eq, func, &k, vec![found], ics))
 }
 
 /// The solutions with the constants `k` for which they meet the conditions.

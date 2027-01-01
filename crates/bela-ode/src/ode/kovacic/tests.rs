@@ -232,3 +232,46 @@ fn a_closed_form_without_a_value_contradicts_no_condition() {
         "{fitted:?}"
     );
 }
+
+#[test]
+fn factors_of_equations_of_higher_order() {
+    let (c, x) = setup();
+    let y = parse(&c, "y(x)");
+    let k: Vec<Expr> = (1..5).map(|n| c.symbol(&format!("C{n}"))).collect();
+    let solved = |text: &str, order: usize| {
+        let mut equation = parse(&c, text);
+        for n in (0..=order).rev() {
+            let name = c.symbol(&format!("y{n}"));
+            equation = subs(&c, &equation, &name, &diffn(&c, &y, &x, n).unwrap()).unwrap();
+        }
+        higher::solve(&c, &equation, &y, order, &k).unwrap()
+    };
+    // From the collection of N. M. Abbasi, https://www.12000.org.
+    for (text, order) in [
+        // y = x is a solution (14216).
+        ("x*y3 - y2 - x*y1 + y0 + x**2 - 1", 3),
+        // Two polynomials (14869).
+        (
+            "x**3*y3 - x**2*(x + 3)*y2 + 2*x*(x + 3)*y1 - (2*x + 6)*y0",
+            3,
+        ),
+        // (12783)
+        ("x**2*(x + 3)*y3 - 3*x*(x + 2)*y2 + (6*x + 6)*y1 - 6*y0", 3),
+        // ((x**2 + 2)*D - 2*x)*(D**2 + 1) (6697).
+        ("(x**2 + 2)*y3 - 2*x*y2 + (x**2 + 2)*y1 - 2*x*y0", 3),
+        // (D*x)*(D**2 + 1), with no right factor.
+        ("x*y3 + y2 + x*y1 + y0", 3),
+        // Exact (14233).
+        ("(x**3 + 1)*y3 + 9*x**2*y2 + 18*x*y1 + 6*y0", 3),
+        ("x**2*y4 + 8*x*y3 + 12*y2", 4),
+    ] {
+        let found = solved(text, order).unwrap_or_else(|| panic!("{text}"));
+        assert_eq!(lhs(&found), y);
+        let value = rhs(&found);
+        assert!(k[..order].iter().all(|k| has_free(&c, &value, k)), "{text}");
+    }
+    // Products of two Airy functions, and a hypergeometric series.
+    for text in ["y3 + 2*x*y1 + y0", "y3 + x*y0"] {
+        assert!(solved(text, 3).is_none(), "{text}");
+    }
+}
