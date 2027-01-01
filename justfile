@@ -47,5 +47,9 @@ examples-sync *args:
 gen-known-differences *args:
     uv run --no-sync python just/reference/sympy_bugs.py generate {{args}}
 
+# Make the list of SymPy's bugs, with its counts, from docs/sympy-bugs.json.
+gen-sympy-bug-list *args:
+    uv run --no-sync python just/reference/sympy_bug_list.py {{args}}
+
 add-known-difference $bug_slug $bug_title="" $bug_evidence="":
     uv run --no-sync python just/reference/sympy_bugs.py add-from-recipe

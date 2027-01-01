@@ -5,7 +5,8 @@ unchanged. Its answers are not always the same. Where SymPy's answer is wrong
 or incomplete, bela aims for the right one, and where bela finds a shorter or
 more general result it may return that. This page summarizes the differences,
 and why they exist. For a case-by-case reference, see the
-[evidence index](known-differences-index.md).
+[evidence index](known-differences-index.md). The
+[list of bugs in SymPy](sympy-bugs.md) has a short input for each.
 
 ## Switching
 
