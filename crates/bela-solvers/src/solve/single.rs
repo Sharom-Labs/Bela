@@ -303,7 +303,7 @@ fn log_scaled_binomial(ctx: &Context, f: &Expr, x: &Expr) -> bool {
     else {
         return false;
     };
-    if !matches!(sum.node(), Node::Add(_)) || sum.args().len() != 3 {
+    if !matches!(sum.node(), Node::Add(_)) || !(2..=3).contains(&sum.args().len()) {
         return false;
     }
     let Some(log) = sum
@@ -315,8 +315,11 @@ fn log_scaled_binomial(ctx: &Context, f: &Expr, x: &Expr) -> bool {
     };
     let r = &log.args()[0];
     matches!(r.node(), Node::Symbol(s) if s.given() == [(Fact::Real, true)])
-        && sum.args().iter().any(|term| term.as_number().is_some())
-        && sum.args().iter().any(|term| matches!(term.node(), Node::Symbol(s) if s.given() == [(Fact::Integer, true)]))
+        && sum.args().iter().filter(|term| *term != log).all(|term| {
+            matches!(term.node(), Node::Symbol(s) if s.given().is_empty() || s.given() == [(Fact::Integer, true)])
+                || term.as_number().is_some_and(|_| crate::assume::facts(term).finite() == Some(true)
+                    && crate::assume::facts(term).real() == Some(true))
+        })
         && terms.iter().all(|term| term == sum || matches!(term.node(), Node::Pow([base, exp]) if base == r && exp.as_number().is_some()))
 }
 

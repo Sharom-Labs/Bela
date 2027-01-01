@@ -34,6 +34,15 @@ def test_log_scaled_binomial_does_not_drop_the_zero_scale(degree, exponent):
         s.solve(expr, x)
 
 
+def test_log_scaled_binomial_with_no_numeric_offset():
+    x, z, k = s.symbols("x z k")
+    r = s.Symbol("r", real=True)
+    expr = (k + s.log(r)) * (x**4 + z * x)
+    assert expr.subs({k: 0, r: 1, z: 1, x: 2}) == 0
+    with pytest.raises(NotImplementedError, match="logarithmic scale"):
+        s.solve(expr, x)
+
+
 def test_polygamma_product_does_not_drop_explicit_zero_scale():
     x, y = s.symbols("x y")
     r = s.Symbol("r", real=True)
