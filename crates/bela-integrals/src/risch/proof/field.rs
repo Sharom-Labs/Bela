@@ -40,6 +40,19 @@ fn spend(a: &SPoly, b: &SPoly) -> R<()> {
     if work::stop() { Err(WORK) } else { Ok(()) }
 }
 
+/// A greatest common divisor is found in one step that can't be stopped, and
+/// its time grows fast with the degrees. So it is paid for in advance.
+fn spend_gcd(a: &SPoly, b: &SPoly) -> R<()> {
+    if a.is_ground() || b.is_ground() {
+        return Ok(());
+    }
+    let degrees: usize = (0..a.ring.ngens())
+        .map(|v| a.degree_in(v).unwrap_or(0).min(b.degree_in(v).unwrap_or(0)))
+        .sum();
+    work::charge(a.terms.len() * b.terms.len() * (1 + degrees * degrees));
+    if work::stop() { Err(WORK) } else { Ok(()) }
+}
+
 /// `p` in `ring`, which has the generators of its own ring and more.
 pub(super) fn lifted(p: &SPoly, ring: &Arc<PolyRing>) -> R<SPoly> {
     if Arc::ptr_eq(&p.ring, ring) {
@@ -90,6 +103,7 @@ impl El {
         if d.is_zero() {
             return Err("a denominator is zero");
         }
+        spend_gcd(&n, &d)?;
         SFrac::new(n, d).map(El).map_err(|_| FAILED)
     }
 
