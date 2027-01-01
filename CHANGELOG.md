@@ -51,6 +51,8 @@ that you already have is affected.
 - `N` gives a number for `hyper((1, 1, 1), (2, 2), -1)` and others with one more
   numerator parameter than denominator ones, where the argument has the absolute value 1
   or slightly more and is not near 1. It left them as they are.
+- Generated C++ and NumPy code gives `pi/2` for `acot(-0.0)`, and not `-pi/2`. Generated
+  Python code gives it for `acot(0)`, where it raised `ZeroDivisionError`.
 
 ## 0.1.6 (2026-12-31)
 

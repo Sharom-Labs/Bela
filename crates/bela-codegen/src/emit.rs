@@ -201,8 +201,9 @@ fn helper_source(lang: Lang, name: &str) -> &'static str {
         (Lang::Cpp { .. }, "bela_coth") => {
             "template <typename T> inline T bela_coth(T x) { using std::tanh; return T(1) / tanh(x); }\n"
         }
+        // `acot(0)` is `pi/2`, also where the 0 is a -0.0, which `+ 0` makes a 0.
         (Lang::Cpp { .. }, "bela_acot") => {
-            "template <typename T> inline T bela_acot(T x) { using std::atan; return atan(T(1) / x); }\n"
+            "template <typename T> inline T bela_acot(T x) { using std::atan; return atan(T(1) / (x + T(0))); }\n"
         }
         (Lang::Cpp { .. }, "bela_acoth") => {
             "template <typename T> inline T bela_acoth(T x) { using std::atanh; return atanh(T(1) / x); }\n"
@@ -240,7 +241,7 @@ fn helper_source(lang: Lang, name: &str) -> &'static str {
         (_, "_asech") => "def _asech(x):\n    return acosh(1 / x)\n",
         (_, "_acsch") => "def _acsch(x):\n    return asinh(1 / x)\n",
         (_, "_cot") => "def _cot(x):\n    return 1 / tan(x)\n",
-        (_, "_acot") => "def _acot(x):\n    return atan(1 / x)\n",
+        (_, "_acot") => "def _acot(x):\n    return atan(1 / x) if x else 2 * atan(1)\n",
         (_, "_acoth") => "def _acoth(x):\n    return atanh(1 / x)\n",
         (_, "_coth") => "def _coth(x):\n    return 1 / tanh(x)\n",
         (Lang::Cpp { .. }, "bela_frac") => {
@@ -476,7 +477,7 @@ impl Emitter<'_> {
                     Func::Frac => return "(lambda x: x - np.floor(x))".into(),
                     Func::Cot => return "1 / np.tan".into(),
                     Func::Coth => return "1 / np.tanh".into(),
-                    Func::Acot => return "(lambda x: np.arctan(1 / x))".into(),
+                    Func::Acot => return "(lambda x: np.arctan(1 / (x + 0.0)))".into(),
                     Func::Acoth => return "(lambda x: np.arctanh(1 / x))".into(),
                     Func::Sec => return "1 / np.cos".into(),
                     Func::Csc => return "1 / np.sin".into(),
