@@ -83,8 +83,9 @@ that you already have is affected.
 - **`dsolve`** keeps the principal radius in the first integral of radial
   equations with constant drift, rather than introducing a second sign.
 
-- **`series`** exposes the simple pole of the lower incomplete gamma at zero
-  order, so multiplication by the order gives a regular expansion.
+- **`series` and `limit`** expose the simple pole of the lower incomplete
+  gamma at each order 0, -1, -2, ..., so multiplication by the distance from
+  the pole gives a regular expansion.
 
 - **`linsolve`** refuses nonfinite coefficients instead of returning tuples
   with an undefined coordinate.

@@ -379,18 +379,21 @@ impl AsymptoticNseriesFunctionsContextInternal for crate::Context {
         if matches!(e.node(), Node::Func(Func::Lowergamma, _))
             && let [order, endpoint] = args.as_slice()
             && has(order, x)
-            && args0[0].is_zero()
+            && let Some(pole) = gamma_pole(&args0[0])
             && !has(endpoint, x)
-            && positive(endpoint) == Some(true)
-            && finite(endpoint) == Some(true)
+            && zero(endpoint) != Some(true)
+            && finite(endpoint) != Some(false)
         {
-            // Gamma(a) = Gamma(1+a)/a, while the upper incomplete
-            // gamma at a fixed positive endpoint is entire in a. Expose
-            // the single pole to the Laurent-series multiplication code.
-            let shifted = self.add_r(vec![self.one(), order.clone()])?;
+            // Gamma(a) = Gamma(a+n+1)/(a*(a+1)*...*(a+n)), while the upper
+            // incomplete gamma at a fixed nonzero endpoint is entire in a.
+            // Expose the single pole to the Laurent-series multiplication.
+            let shifted = self.add_r(vec![self.int_(pole + 1), order.clone()])?;
             let regular = self.func(Func::Gamma, &[shifted])?;
             let upper = self.func(Func::Uppergamma, &args)?;
-            let laurent = self.sub_r(&self.div_r(&regular, order)?, &upper)?;
+            let factors = (0..=pole)
+                .map(|j| self.add_r(vec![order.clone(), self.int_(j)]))
+                .collect::<Result<Vec<_>>>()?;
+            let laurent = self.sub_r(&self.div_r(&regular, &self.mul_r(factors)?)?, &upper)?;
             return self.asymptotic_eval_nseries(&laurent, x, n, logx, cdir);
         }
         if args0.iter().any(|t| finite(t) == Some(false)) {

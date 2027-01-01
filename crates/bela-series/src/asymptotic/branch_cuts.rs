@@ -368,7 +368,11 @@ fn regular_value(c: &Context, e: &Expr, args: &[Expr], at: &[Expr]) -> Result<Op
                 && facts(to).zero() == Some(false)
                 && !(singular_at_one && facts(&c.sub_(to, &c.one())).zero() != Some(false))
     });
-    if !regular {
+    // The lower incomplete gamma has a pole at each order 0, -1, -2, ...
+    let at_pole = matches!(e.node(), Node::Func(Lowergamma, _))
+        && facts(&at[0]).integer() == Some(true)
+        && positive(&at[0]) != Some(true);
+    if !regular || at_pole {
         return Ok(None);
     }
     let value = c.rebuild_r(e, at.to_vec())?;

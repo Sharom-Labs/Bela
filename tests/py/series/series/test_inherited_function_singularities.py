@@ -98,3 +98,12 @@ def test_lower_incomplete_gamma_pole_cancels_in_product(endpoint):
     polynomial = value.removeO().expand()
     assert polynomial.subs(x, 0) == 1
     assert (polynomial.coeff(x) + s.EulerGamma - s.Ei(-endpoint)).simplify() == 0
+
+
+@pytest.mark.parametrize("pole", [0, 1, 2, 5])
+@pytest.mark.parametrize("endpoint", ["2", "I", "-1 + I", "a"])
+def test_lower_incomplete_gamma_residue_at_each_pole(pole, endpoint):
+    s = sympy_bela
+    x = s.Symbol("x")
+    value = s.limit(x * s.lowergamma(x - pole, s.S(endpoint)), x, 0)
+    assert value == s.Rational((-1) ** pole, s.factorial(pole))

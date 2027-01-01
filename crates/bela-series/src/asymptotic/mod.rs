@@ -57,6 +57,15 @@ fn nonnegative_integer_literal(e: &Expr) -> bool {
     matches!(e.as_number(), Some(Number::Integer(n)) if !n.is_negative())
 }
 
+/// `n` for an order `-n` at which the incomplete gamma function has a pole.
+/// The expansion has a factor for each pole up to it: only nearby ones.
+fn gamma_pole(order: &Expr) -> Option<i64> {
+    match order.as_number() {
+        Some(Number::Integer(Integer::Small(k))) if (-20..=0).contains(k) => Some(-k),
+        _ => None,
+    }
+}
+
 thread_local! {
     /// The nesting depth of the recursive series and limit functions.
     static DEPTH: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };

@@ -39,13 +39,18 @@ impl AsymptoticLeadingFunctionsContextInternal for crate::Context {
             Lowergamma
                 if has(arg, x)
                     && !has(&args[1], x)
-                    && positive(&args[1]) == Some(true)
-                    && finite(&args[1]) == Some(true)
-                    && self.subs1(arg, x, &self.zero())?.is_zero() =>
+                    && zero(&args[1]) != Some(true)
+                    && finite(&args[1]) != Some(false)
+                    && let order = self.subs1(arg, x, &self.zero())?
+                    && let Some(n) = gamma_pole(&order) =>
             {
-                // At zero order the residue is 1, regardless of the
-                // positive endpoint. This also budgets product series.
-                self.asymptotic_lterm(&self.div_r(&self.one(), arg)?, x, logx, cdir)
+                // The residue at the order -n is (-1)**n/n!, whatever the
+                // endpoint. This also budgets product series.
+                let sign = self.int_(if n % 2 == 0 { 1 } else { -1 });
+                let residue =
+                    self.div_r(&sign, &self.func_r(Func::Factorial, vec![self.int_(n)])?)?;
+                let distance = self.sub_r(arg, &order)?;
+                self.asymptotic_lterm(&self.div_r(&residue, &distance)?, x, logx, cdir)
             }
             Exp => {
                 let arg = self.asymptotic_lterm(&self.cancel_(arg)?, x, logx, &self.zero())?;
