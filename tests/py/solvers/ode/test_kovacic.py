@@ -103,3 +103,23 @@ def test_short_particular_solution():
     equation = x**2 * d2 - 2 * x * df + (x**2 + 2) * f(x) - x**3
     solution = dsolve(equation).rhs
     assert solution.subs({"C1": 0, "C2": 0}) == x
+
+
+@pytest.mark.parametrize(
+    "equation, value, slope",
+    [
+        # The closed forms have an incomplete gamma function without a value at 0.
+        (d2 - x**2 * df - 2 * x * f(x), 1, 2),
+        (d2 - (x**4 + 2 * x) * f(x), 1, 0),
+        (d2 + x**3 * df - x**2 * f(x), 1, 1),
+        (d2 - (x**6 + 3 * x**2) * f(x), 1, 1),
+    ],
+)
+def test_conditions_where_the_closed_form_has_no_value(equation, value, slope):
+    solution = dsolve(equation, f(x), ics={f(0): value, df.subs(x, 0): slope}).rhs
+    part = solution.removeO()
+    assert part.subs(x, 0) == value
+    assert part.diff(x).subs(x, 0) == slope
+    if solution.has(Order):
+        rest = equation.subs(f(x), part).doit().expand()
+        assert all(rest.coeff(x, n) == 0 for n in range(4))

@@ -132,7 +132,7 @@ pub(super) fn solve(
 
 /// Whether a solution fits on at least one side of the point of the condition
 /// `at`, `f(x0)`: with a root it can belong to another branch there.
-fn fits_near(c: &Context, eq: &Expr, func: &Expr, solution: &Expr, at: &Expr) -> bool {
+pub(super) fn fits_near(c: &Context, eq: &Expr, func: &Expr, solution: &Expr, at: &Expr) -> bool {
     if at.args().len() != 1 || lhs(solution) != *func || has(&rhs(solution), func) {
         return true;
     }

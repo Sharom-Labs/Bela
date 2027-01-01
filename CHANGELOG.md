@@ -80,6 +80,10 @@ that you already have is affected.
   noncommutative symbols: `A*B - B*A + 1/A` gave `1/A`.
 - **`cse`** gave commutative symbols to noncommutative parts, so that putting them
   back changed the order of the factors.
+- `dsolve` gave false solutions for equations with a root of the derivative that
+  solve it with the other sign only, such as `-sqrt(1 - x**2)` beside `sqrt(1 - x**2)`
+  for `y = x*y' + sqrt(y'**2 + 1)`. It leaves them out where it finds them false on the
+  whole real line, and next to the point of an initial condition.
 
 ### New
 
@@ -174,6 +178,12 @@ that you already have is affected.
 - `round` and `int` of a number that is real, but not known to be, such as
   `round(sqrt(2 - exp(I) - exp(-I)))`, crashed the process. This is in every version
   from 0.1.0 to 0.1.5; SymPy ends with a `RecursionError`.
+- `dsolve` goes on to the power series if the closed form of a linear equation of the
+  second order has no value at the point of the initial conditions, and says that
+  conditions contradict a solution only where they do.
+- `dsolve` returns all solutions that meet an initial condition, if it sees that each
+  solves the equation there: two lines for `y = x*y' + y'**2` with `y(0) = 2`. It said
+  that there were too many.
 - `N` gives a number for `hyper` of a polar number past the unit circle, and for a
   sum with a polar number in it. It left both unevaluated, so an answer of `integrate` such as
   `x*hyper((-1/2, 1/4), (5/4,), x**4*exp_polar(2*I*pi))` had no value for `x = 2`.
