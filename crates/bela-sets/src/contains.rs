@@ -100,7 +100,21 @@ impl ContainsContext for crate::Context {
                     (false, true) => self.relational(Compound::StrictLessThan, &iv.start, other)?,
                     (false, false) => self.relational(Compound::LessThan, &iv.start, other)?,
                 };
-                Some(self.and_or(true, vec![left, right])?)
+                let inside = self.and_or(true, vec![left, right])?;
+                // The imaginary parts of the terms of a number can cancel.
+                if fuzzy_bool(&inside).is_none()
+                    && f.real().is_none()
+                    && crate::assume::is_number(other)
+                {
+                    let (re, im) = self.as_real_imag_pub(other)?;
+                    if (facts(&im).zero() == Some(true) || self.vanishes(&im)? == Some(true))
+                        && re != *other
+                        && facts(&re).real() == Some(true)
+                    {
+                        return self.set_contains_raw(s, &re);
+                    }
+                }
+                Some(inside)
             }
             Compound::FiniteSet => {
                 if self.elements(s).iter().any(|e| self.hash_eq(e, other)) {
