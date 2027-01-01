@@ -7,6 +7,14 @@ use super::util::*;
 use crate::assume::facts;
 use crate::expr::{Expr, Func};
 
+/// The largest order for which a call gives its sum: it has as many terms as
+/// the order says, and floats lose all digits in a long one. (SymPy, whose
+/// tests have order 70, always gives it.)
+const MAX_SUM_ORDER: i64 = 100;
+
+/// The largest order for which `expand_func` gives the sum.
+const MAX_EXPANDED_ORDER: i64 = 10_000;
+
 // Python range requires __index__, not merely an integer-valued Float.
 fn range_bound(e: &Expr) -> Option<i64> {
     if !is_integer_lit(e) {
@@ -39,8 +47,15 @@ pub trait GammaIncContextInternal {
     fn gamma_inc_fdiff(&self, f: Func, args: &[Expr], i: usize) -> Option<Expr>;
     /// `_eval_conjugate` of `lowergamma` and `uppergamma`.
     fn gamma_inc_conjugate(&self, f: Func, a: &[Expr]) -> Option<Expr>;
-    /// The incomplete gamma functions have no `_eval_expand_func`.
-    fn gamma_inc_expand_func(&self, _f: Func, _a: &[Expr]) -> Option<Expr>;
+    /// The sum for an integer or half-integer order that the constructor keeps.
+    fn gamma_inc_expand_func(&self, f: Func, a: &[Expr]) -> Option<Expr>;
+    /// Whether the order is so large that the constructor keeps the function.
+    fn long_gamma_sum(&self, a: &Expr) -> bool;
+    /// `lowergamma(a, x)` with powers of `x`, `exp(-x)`, and `erf(sqrt(x))`,
+    /// for an integer `a > 1` and for a half-integer.
+    fn lowergamma_sum(&self, a: &Expr, x: &Expr) -> Option<Expr>;
+    /// The same for `uppergamma`.
+    fn uppergamma_sum(&self, a: &Expr, z: &Expr) -> Option<Expr>;
 }
 
 impl GammaIncContextInternal for crate::Context {
@@ -127,58 +142,10 @@ impl GammaIncContextInternal for crate::Context {
             } else if is_half(a) {
                 return Some(self.m2(&self.sqrt_pi(), &self.sf1(Func::Erf, &self.sqrt1(x))));
             }
-            let two_a = self.m2(&self.int(2), a);
-            if is_integer_lit(a) || is_integer_lit(&two_a) {
-                let b = self.sub_(a, &self.one());
-                if facts(&b).positive() == Some(true) {
-                    if let Some(ai) = as_int(a) {
-                        let fb = self.sf1(Func::Factorial, &b);
-                        let s = self.exp_partial_sum(x, ai);
-                        return Some(self.sub_(&fb, &self.mul_(vec![ex(), fb.clone(), s])));
-                    }
-                    // gamma(a)*(lowergamma(S.Half, x)/sqrt(pi) - exp(-x)*Add(...))
-                    let top = range_bound(&self.a2(a, &self.half()))?;
-                    let terms = (1..top)
-                        .map(|k| {
-                            let p = self.pow_(x, &self.sub_(&self.int(k), &self.half()));
-                            let g = self.sf1(Func::Gamma, &self.a2(&self.half(), &self.int(k)));
-                            self.div_(&p, &g)
-                        })
-                        .collect();
-                    let lg = self.div_(
-                        &self.sf2(Func::Lowergamma, &self.half(), x),
-                        &self.sqrt_pi(),
-                    );
-                    let inner = self.sub_(&lg, &self.m2(&ex(), &self.add_(terms)));
-                    return Some(self.m2(&self.sf1(Func::Gamma, a), &inner));
-                }
-                if !is_integer_lit(a) {
-                    // (-1)**(S.Half - a)*pi*erf(sqrt(x))/gamma(1 - a)
-                    //     + exp(-x)*Add(*[x**(k + a - 1)*gamma(a)/gamma(a + k) ...])
-                    let top = range_bound(&self.sub_(&self.ratq(3, 2), a))?;
-                    let t1 = self.mul_(vec![
-                        self.pow_(&self.int(-1), &self.sub_(&self.half(), a)),
-                        self.pi_(),
-                        self.sf1(Func::Erf, &self.sqrt1(x)),
-                        self.pow_(
-                            &self.sf1(Func::Gamma, &self.sub_(&self.one(), a)),
-                            &self.int(-1),
-                        ),
-                    ]);
-                    let terms = (1..top)
-                        .map(|k| {
-                            let k = self.int(k);
-                            let p =
-                                self.pow_(x, &self.add_(vec![k.clone(), a.clone(), self.int(-1)]));
-                            let g = self.div_(
-                                &self.sf1(Func::Gamma, a),
-                                &self.sf1(Func::Gamma, &self.a2(a, &k)),
-                            );
-                            self.m2(&p, &g)
-                        })
-                        .collect();
-                    return Some(self.a2(&t1, &self.m2(&ex(), &self.add_(terms))));
-                }
+            if !self.long_gamma_sum(a)
+                && let Some(sum) = self.lowergamma_sum(a, x)
+            {
+                return Some(sum);
             }
         }
         (facts(x).zero() == Some(true)).then(|| self.zero())
@@ -223,71 +190,14 @@ impl GammaIncContextInternal for crate::Context {
             } else if is_half(a) {
                 return Some(self.m2(&self.sqrt_pi(), &self.sf1(Func::Erfc, &self.sqrt1(z))));
             }
-            let two_a = self.m2(&self.int(2), a);
-            if is_integer_lit(a) || is_integer_lit(&two_a) {
-                let b = self.sub_(a, &self.one());
-                if facts(&b).positive() == Some(true) {
-                    if let Some(ai) = as_int(a) {
-                        let s = self.exp_partial_sum(z, ai);
-                        return Some(self.mul_(vec![ez(), self.sf1(Func::Factorial, &b), s]));
-                    }
-                    // gamma(a)*erfc(sqrt(z)) + (-1)**(a - 3/2)*exp(-z)*sqrt(z)
-                    //     * Add(*[gamma(-S.Half - k)*(-z)**k/gamma(1-a) ...])
-                    let top = range_bound(&self.sub_(a, &self.half()))?;
-                    let g1a = self.sf1(Func::Gamma, &self.sub_(&self.one(), a));
-                    let terms = (0..top)
-                        .map(|k| {
-                            let g =
-                                self.sf1(Func::Gamma, &self.sub_(&self.ratq(-1, 2), &self.int(k)));
-                            let p = self.pow_(&self.neg_(z), &self.int(k));
-                            self.div_(&self.m2(&g, &p), &g1a)
-                        })
-                        .collect();
-                    let t1 = self.m2(
-                        &self.sf1(Func::Gamma, a),
-                        &self.sf1(Func::Erfc, &self.sqrt1(z)),
-                    );
-                    let t2 = self.mul_(vec![
-                        self.pow_(&self.int(-1), &self.sub_(a, &self.ratq(3, 2))),
-                        ez(),
-                        self.sqrt1(z),
-                        self.add_(terms),
-                    ]);
-                    return Some(self.a2(&t1, &t2));
-                } else if is_integer_lit(&b) {
-                    let e = self.sf2(Func::Expint, &self.neg_(&b), z);
-                    let p = self.pow_(&self.unpolarify_(z), &self.a2(&b, &self.one()));
-                    return Some(self.m2(&e, &p));
-                }
-                if !is_integer_lit(a) {
-                    // (-1)**(S.Half - a)*pi*erfc(sqrt(z))/gamma(1-a)
-                    //     - z**a*exp(-z)*Add(*[z**k*gamma(a)/gamma(a+k+1) ...])
-                    let top = range_bound(&self.sub_(&self.half(), a))?;
-                    let t1 = self.mul_(vec![
-                        self.pow_(&self.int(-1), &self.sub_(&self.half(), a)),
-                        self.pi_(),
-                        self.sf1(Func::Erfc, &self.sqrt1(z)),
-                        self.pow_(
-                            &self.sf1(Func::Gamma, &self.sub_(&self.one(), a)),
-                            &self.int(-1),
-                        ),
-                    ]);
-                    let terms = (0..top)
-                        .map(|k| {
-                            let k = self.int(k);
-                            let g = self.div_(
-                                &self.sf1(Func::Gamma, a),
-                                &self.sf1(
-                                    Func::Gamma,
-                                    &self.add_(vec![a.clone(), k.clone(), self.one()]),
-                                ),
-                            );
-                            self.m2(&self.pow_(z, &k), &g)
-                        })
-                        .collect();
-                    let t2 = self.mul_(vec![self.pow_(z, a), ez(), self.add_(terms)]);
-                    return Some(self.sub_(&t1, &t2));
-                }
+            if is_integer_lit(a) && facts(a).negative() == Some(true) {
+                let e = self.sf2(Func::Expint, &self.sub_(&self.one(), a), z);
+                return Some(self.m2(&e, &self.pow_(&self.unpolarify_(z), a)));
+            }
+            if !self.long_gamma_sum(a)
+                && let Some(sum) = self.uppergamma_sum(a, z)
+            {
+                return Some(sum);
             }
         }
         if fa.zero() == Some(true) && facts(z).positive() == Some(true) {
@@ -347,7 +257,139 @@ impl GammaIncContextInternal for crate::Context {
         }
         Some(self.sf2(f, &self.conjugate_(&a[0]), &self.conjugate_(x)))
     }
-    fn gamma_inc_expand_func(&self, _f: Func, _a: &[Expr]) -> Option<Expr> {
+    fn gamma_inc_expand_func(&self, f: Func, a: &[Expr]) -> Option<Expr> {
+        let (order, x) = (&a[0], &a[1]);
+        let twice = as_int(&self.m2(&self.int(2), order))?;
+        if !is_number_class(order) || twice.abs() > 2 * MAX_EXPANDED_ORDER {
+            return None;
+        }
+        match f {
+            Func::Lowergamma => self.lowergamma_sum(order, x),
+            _ => self.uppergamma_sum(order, x),
+        }
+    }
+    fn long_gamma_sum(&self, a: &Expr) -> bool {
+        as_int(&self.m2(&self.int(2), a)).is_some_and(|twice| twice.abs() > 2 * MAX_SUM_ORDER)
+    }
+    fn lowergamma_sum(&self, a: &Expr, x: &Expr) -> Option<Expr> {
+        let ex = || self.exp1(&self.neg_(x));
+        let two_a = self.m2(&self.int(2), a);
+        if is_integer_lit(a) || is_integer_lit(&two_a) {
+            let b = self.sub_(a, &self.one());
+            if facts(&b).positive() == Some(true) {
+                if let Some(ai) = as_int(a) {
+                    let fb = self.sf1(Func::Factorial, &b);
+                    let s = self.exp_partial_sum(x, ai);
+                    return Some(self.sub_(&fb, &self.mul_(vec![ex(), fb.clone(), s])));
+                }
+                // gamma(a)*(lowergamma(S.Half, x)/sqrt(pi) - exp(-x)*Add(...))
+                let top = range_bound(&self.a2(a, &self.half()))?;
+                let terms = (1..top)
+                    .map(|k| {
+                        let p = self.pow_(x, &self.sub_(&self.int(k), &self.half()));
+                        let g = self.sf1(Func::Gamma, &self.a2(&self.half(), &self.int(k)));
+                        self.div_(&p, &g)
+                    })
+                    .collect();
+                let lg = self.div_(
+                    &self.sf2(Func::Lowergamma, &self.half(), x),
+                    &self.sqrt_pi(),
+                );
+                let inner = self.sub_(&lg, &self.m2(&ex(), &self.add_(terms)));
+                return Some(self.m2(&self.sf1(Func::Gamma, a), &inner));
+            }
+            if !is_integer_lit(a) {
+                // (-1)**(S.Half - a)*pi*erf(sqrt(x))/gamma(1 - a)
+                //     + exp(-x)*Add(*[x**(k + a - 1)*gamma(a)/gamma(a + k) ...])
+                let top = range_bound(&self.sub_(&self.ratq(3, 2), a))?;
+                let t1 = self.mul_(vec![
+                    self.pow_(&self.int(-1), &self.sub_(&self.half(), a)),
+                    self.pi_(),
+                    self.sf1(Func::Erf, &self.sqrt1(x)),
+                    self.pow_(
+                        &self.sf1(Func::Gamma, &self.sub_(&self.one(), a)),
+                        &self.int(-1),
+                    ),
+                ]);
+                let terms = (1..top)
+                    .map(|k| {
+                        let k = self.int(k);
+                        let p = self.pow_(x, &self.add_(vec![k.clone(), a.clone(), self.int(-1)]));
+                        let g = self.div_(
+                            &self.sf1(Func::Gamma, a),
+                            &self.sf1(Func::Gamma, &self.a2(a, &k)),
+                        );
+                        self.m2(&p, &g)
+                    })
+                    .collect();
+                return Some(self.a2(&t1, &self.m2(&ex(), &self.add_(terms))));
+            }
+        }
+        None
+    }
+    fn uppergamma_sum(&self, a: &Expr, z: &Expr) -> Option<Expr> {
+        let ez = || self.exp1(&self.neg_(z));
+        let two_a = self.m2(&self.int(2), a);
+        if is_integer_lit(a) || is_integer_lit(&two_a) {
+            let b = self.sub_(a, &self.one());
+            if facts(&b).positive() == Some(true) {
+                if let Some(ai) = as_int(a) {
+                    let s = self.exp_partial_sum(z, ai);
+                    return Some(self.mul_(vec![ez(), self.sf1(Func::Factorial, &b), s]));
+                }
+                // gamma(a)*erfc(sqrt(z)) + (-1)**(a - 3/2)*exp(-z)*sqrt(z)
+                //     * Add(*[gamma(-S.Half - k)*(-z)**k/gamma(1-a) ...])
+                let top = range_bound(&self.sub_(a, &self.half()))?;
+                let g1a = self.sf1(Func::Gamma, &self.sub_(&self.one(), a));
+                let terms = (0..top)
+                    .map(|k| {
+                        let g = self.sf1(Func::Gamma, &self.sub_(&self.ratq(-1, 2), &self.int(k)));
+                        let p = self.pow_(&self.neg_(z), &self.int(k));
+                        self.div_(&self.m2(&g, &p), &g1a)
+                    })
+                    .collect();
+                let t1 = self.m2(
+                    &self.sf1(Func::Gamma, a),
+                    &self.sf1(Func::Erfc, &self.sqrt1(z)),
+                );
+                let t2 = self.mul_(vec![
+                    self.pow_(&self.int(-1), &self.sub_(a, &self.ratq(3, 2))),
+                    ez(),
+                    self.sqrt1(z),
+                    self.add_(terms),
+                ]);
+                return Some(self.a2(&t1, &t2));
+            }
+            if !is_integer_lit(a) {
+                // (-1)**(S.Half - a)*pi*erfc(sqrt(z))/gamma(1-a)
+                //     - z**a*exp(-z)*Add(*[z**k*gamma(a)/gamma(a+k+1) ...])
+                let top = range_bound(&self.sub_(&self.half(), a))?;
+                let t1 = self.mul_(vec![
+                    self.pow_(&self.int(-1), &self.sub_(&self.half(), a)),
+                    self.pi_(),
+                    self.sf1(Func::Erfc, &self.sqrt1(z)),
+                    self.pow_(
+                        &self.sf1(Func::Gamma, &self.sub_(&self.one(), a)),
+                        &self.int(-1),
+                    ),
+                ]);
+                let terms = (0..top)
+                    .map(|k| {
+                        let k = self.int(k);
+                        let g = self.div_(
+                            &self.sf1(Func::Gamma, a),
+                            &self.sf1(
+                                Func::Gamma,
+                                &self.add_(vec![a.clone(), k.clone(), self.one()]),
+                            ),
+                        );
+                        self.m2(&self.pow_(z, &k), &g)
+                    })
+                    .collect();
+                let t2 = self.mul_(vec![self.pow_(z, a), ez(), self.add_(terms)]);
+                return Some(self.sub_(&t1, &t2));
+            }
+        }
         None
     }
 }

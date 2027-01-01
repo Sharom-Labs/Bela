@@ -54,6 +54,12 @@ that you already have is affected.
   wrong digits: `0.99999997...` and `1.00000002...` for `(x - 1)**2*(x - sqrt(2))`.
   This is in every version before, and in SymPy.
 
+### Changed
+
+- `lowergamma` and `uppergamma` of an order above 100 stay as they are; before, they
+  became sums of as many terms, in which floats lose all digits. `expand_func` gives the
+  sum.
+
 ### Fixed
 
 - A computation that reached an inner work limit could end with `RuntimeError`, from
