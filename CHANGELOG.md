@@ -37,7 +37,8 @@ that you already have is affected.
 - `pdsolve` refused the wave equation with a large speed, such as `299792458`.
 - `pdsolve` left the integral in the coefficients of the series for the heat, wave, and
   Laplace equations with `Abs`, `Min`, `Max`, `sign`, `Heaviside`, or `Piecewise` in the
-  data. They have a closed form now where the corners are at known parts of the interval.
+  data. They have a closed form now where the corners are at known parts of the interval
+  and the arguments are real. `Abs(x - I)`, for one, keeps its integral.
 - `pdsolve` gave a long complex expression for `u_x + a*cos(k*x)*cos(n*y)*u_y = 0`. It
   returns a much shorter solution where it has one.
 

@@ -63,11 +63,9 @@ pub fn pieces(
             places.push(part);
         }
     }
-    places.sort_by(|a, b| match sign(&sub(c, a, b)) {
-        Some(true) => std::cmp::Ordering::Greater,
-        Some(false) => std::cmp::Ordering::Less,
-        None => std::cmp::Ordering::Equal,
-    });
+    let Some(places) = in_order(c, places) else {
+        return Ok(None);
+    };
     let at = |part: &Expr| expand(c, &a2(c, from, &m2(c, part, length)));
     let mut out = vec![];
     for pair in places.windows(2) {
@@ -97,9 +95,31 @@ fn switch(e: &Expr) -> bool {
     .any(|f| is_func(e, *f))
 }
 
-/// `Some(false)` for zero too.
+/// Whether a real number is positive: `Some(false)` for zero too, `None` for
+/// a number that isn't known as real.
 fn sign(e: &Expr) -> Option<bool> {
-    bela_core::assume::facts(e).positive()
+    let known = bela_core::assume::facts(e);
+    if known.extended_real() == Some(true) {
+        known.positive()
+    } else {
+        None
+    }
+}
+
+/// The places from left to right; `None` where the order of two is unknown.
+fn in_order(c: &Context, places: Vec<Expr>) -> Option<Vec<Expr>> {
+    let mut out: Vec<Expr> = vec![];
+    for p in places {
+        let mut at = out.len();
+        for (i, q) in out.iter().enumerate() {
+            if sign(&sub(c, q, &p))? {
+                at = i;
+                break;
+            }
+        }
+        out.insert(at, p);
+    }
+    Some(out)
 }
 
 /// The differences whose signs decide a condition.
@@ -211,4 +231,35 @@ fn decide(
         }
         _ => None,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The functions on the parts of the interval from 0 to 1.
+    fn bodies(text: &str) -> Option<Vec<String>> {
+        bela_engine::install_all();
+        let c = Context::new();
+        let read = |text: &str| {
+            bela_parsing::sympy::parse_expr(&c, text)
+                .unwrap_or_else(|_| panic!("cannot read {text}"))
+        };
+        let found = pieces(&c, &read(text), &read("x"), &c.zero(), &c.one()).expect("no error");
+        found.map(|all| all.iter().map(|p| p.body.to_string()).collect())
+    }
+
+    #[test]
+    fn a_number_that_is_not_real_has_no_side() {
+        for text in ["Abs(x - I)", "Abs(x + I*(1 - x))", "sign(x - I)"] {
+            assert_eq!(bodies(text), None, "{text}");
+        }
+    }
+
+    #[test]
+    fn parts_come_from_left_to_right() {
+        let found = bodies("Heaviside(x - 2/3) + 2*Heaviside(x - 1/3)");
+        let expected = ["0", "2", "3"].map(String::from).to_vec();
+        assert_eq!(found, Some(expected));
+    }
 }
