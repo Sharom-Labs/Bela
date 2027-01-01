@@ -150,13 +150,17 @@ fn over_rationals(ring: &Arc<PolyRing>, polys: &[SPoly]) -> PResult<Option<Vec<S
 /// wins where the basis has short coefficients, as many systems with short ones
 /// have. With long ones that depend on nothing it loses nearly always, by up to
 /// a thousand times. So the budget grows with the coefficients: at least some
-/// tenths of a second from 17 bits on, and up to some seconds. The factor is
+/// tenths of a second from 17 bits on, and a second or more from 65 bits on. The factor is
 /// measured, with random systems of 3 to 1,300 bits.
 fn budget(polys: &[SPoly]) -> u64 {
     let coefficients = polys.iter().flat_map(|f| f.terms.values());
     let bits = |c: &Coef| c.as_rat().numer().bits().max(c.as_rat().denom().bits());
     let longest = coefficients.map(bits).max().unwrap_or(0).min(400);
-    let least = if longest > 16 { 1_500_000 } else { 10_000 };
+    let least = match longest {
+        0..=16 => 10_000,
+        17..=64 => 1_500_000,
+        _ => 12_000_000,
+    };
     least.max(10_000 + longest.pow(3) / 4)
 }
 
