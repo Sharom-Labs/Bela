@@ -29,6 +29,10 @@ const AGAIN: usize = 16;
 /// The largest product of the roots in a number whose minimal polynomial is
 /// computed.
 const DEGREE: i64 = 24;
+/// The largest exponent that a form may have if the input has no larger one.
+/// The sine of `77*x` is a polynomial of degree 77 in those of `x`, and no
+/// limit of work above sees how long the steps take with that.
+const EXPONENT: i64 = 16;
 
 /// `plain` (the ordinary result for `source`), or something shorter by the
 /// measure in use. `again` is ordinary simplification. A `source` with sums
@@ -171,11 +175,13 @@ impl Search<'_> {
         // A step may lengthen it, but not without limit. The time of the
         // polynomial steps grows fast with the number of functions.
         let functions = functions(e);
+        let highest = highest_exponent(e).max(EXPONENT);
         let new = |form: &Expr, forms: &[Expr]| {
             form != e
                 && !forms.contains(form)
                 && size(form).is_some_and(|size| size <= longer(nodes))
                 && self::functions(form) <= functions + 6
+                && highest_exponent(form) <= highest
         };
         forms.extend(self.simplified(e)?.filter(|form| new(form, &[])));
         for step in steps(&self.c, e) {
@@ -274,6 +280,65 @@ fn size(e: &Expr) -> Option<usize> {
     (size <= NODES).then_some(size)
 }
 
+/// The largest size of a number in an exponent, rounded down.
+fn highest_exponent(e: &Expr) -> i64 {
+    let highest = |exponent: &Expr| {
+        let (p, q) = exponent.as_number()?.as_fraction()?;
+        Some(p.to_i64()?.checked_abs()? / q.to_i64()?)
+    };
+    bela_core::traverse::post_order(std::slice::from_ref(e))
+        .iter()
+        .filter_map(|n| match n.node() {
+            Node::Pow([_, exponent]) => {
+                exponent.as_number()?;
+                Some(highest(exponent).unwrap_or(i64::MAX))
+            }
+            _ => None,
+        })
+        .max()
+        .unwrap_or(0)
+}
+
+/// Whether it is an exponential, trigonometric, or hyperbolic function of a
+/// sum or product with a number above [`EXPONENT`].
+fn large_argument(e: &Expr) -> bool {
+    let Node::Func(f, args) = e.node() else {
+        return false;
+    };
+    let large = |term: &Expr| {
+        let coefficient = match term.node() {
+            Node::Mul(factors) => factors[0].as_number(),
+            _ => term.as_number(),
+        };
+        coefficient
+            .and_then(|n| n.as_fraction())
+            .is_some_and(|(p, _)| {
+                p.to_i64()
+                    .is_none_or(|p| p.unsigned_abs() > EXPONENT as u64)
+            })
+    };
+    let periodic = [
+        Func::Exp,
+        Func::Sin,
+        Func::Cos,
+        Func::Tan,
+        Func::Cot,
+        Func::Sec,
+        Func::Csc,
+        Func::Sinh,
+        Func::Cosh,
+        Func::Tanh,
+        Func::Coth,
+        Func::Sech,
+        Func::Csch,
+    ];
+    periodic.contains(f)
+        && match args[0].node() {
+            Node::Add(terms) => terms.iter().any(large),
+            _ => large(&args[0]),
+        }
+}
+
 /// How many different functions are in it.
 fn functions(e: &Expr) -> usize {
     bela_core::traverse::post_order(std::slice::from_ref(e))
@@ -332,11 +397,16 @@ fn steps(c: &Context, e: &Expr) -> Vec<Apply> {
         step(bela_core::ext::simplify::factor_nc);
         return steps;
     }
+    // `exp(100)` and `sin(100*x)` are polynomials of degree 100 for the steps
+    // that write functions in terms of others.
+    let small = !nodes.iter().any(large_argument);
     let exact = nodes
         .iter()
         .all(|n| n.as_number().is_none_or(|n| n.is_exact()));
     if exact {
-        step(|c, e| c.factor(e, &[]));
+        if small {
+            step(|c, e| c.factor(e, &[]));
+        }
         step(|c, e| c.cancel(e, &[]));
         step(|c, e| Ok(c.together_(e)));
         step(|c, e| c.ratsimp(e));
@@ -366,22 +436,24 @@ fn steps(c: &Context, e: &Expr) -> Vec<Apply> {
         step(|c, e| c.expand_log_full(e, true, false, false));
         step(|c, e| c.expand_log_full(e, true, false, true));
     }
-    let circular = has(&[
-        Func::Sin,
-        Func::Cos,
-        Func::Tan,
-        Func::Cot,
-        Func::Sec,
-        Func::Csc,
-    ]);
-    let hyperbolic = has(&[
-        Func::Sinh,
-        Func::Cosh,
-        Func::Tanh,
-        Func::Coth,
-        Func::Sech,
-        Func::Csch,
-    ]);
+    let circular = small
+        && has(&[
+            Func::Sin,
+            Func::Cos,
+            Func::Tan,
+            Func::Cot,
+            Func::Sec,
+            Func::Csc,
+        ]);
+    let hyperbolic = small
+        && has(&[
+            Func::Sinh,
+            Func::Cosh,
+            Func::Tanh,
+            Func::Coth,
+            Func::Sech,
+            Func::Csch,
+        ]);
     if circular || hyperbolic {
         step(|c, e| c.trigsimp(e, "matching", false));
         step(|c, e| c.trigsimp(e, "fu", false));
@@ -400,10 +472,11 @@ fn steps(c: &Context, e: &Expr) -> Vec<Apply> {
     if circular {
         step(|c, e| c.rewrite(e, Target::Sincos));
     }
-    if has(&[Func::Exp]) || circular || hyperbolic {
+    let exponential = small && has(&[Func::Exp]);
+    if exponential || circular || hyperbolic {
         step(|c, e| c.exptrigsimp(e));
     }
-    if has(&[Func::Exp]) {
+    if exponential {
         step(|c, e| c.rewrite(e, Target::Cos));
     }
     let factorials = has(&[

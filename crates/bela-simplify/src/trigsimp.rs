@@ -11,6 +11,7 @@ use super::fu::{
     nodes, trig_count,
 };
 use crate::Result;
+use crate::assume::facts;
 use crate::expr::{Compound, Context, Expr, Func, Node, Special};
 use crate::fu::product_rules::Tr8Memo;
 use crate::order::sympy_args;
@@ -568,6 +569,12 @@ impl TrigsimpContextInternal for crate::Context {
                 continue;
             };
             if x.is_zero() {
+                continue;
+            }
+            // `(c*y)**m` is `c**m*y**m` only for an integer `m` or a positive
+            // factor: `(E - 1)**(1/3)` is not `(-1)**(1/3)*(1 - E)**(1/3)`.
+            let whole = facts(&m).integer() == Some(true);
+            if !whole && facts(&c).positive() != Some(true) {
                 continue;
             }
             add_to(&mut newd, k.clone(), &self.neg_(&m));

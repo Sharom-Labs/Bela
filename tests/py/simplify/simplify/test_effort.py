@@ -1,6 +1,8 @@
 """`simplify(e, bela={"effort": "max"})`: the shortest form that all
 simplifying functions find together."""
 
+import time
+
 import pytest
 import sympy_bela.sympy as s
 from hypothesis import assume, given, settings
@@ -100,3 +102,14 @@ def test_a_product_of_zeros_can_be_empty():
             result = s.simplify(s.Product(factor, (t, a, b)), **effort)
             assert result == 0 ** (b - a + 1)
     assert s.simplify(s.Product(2 + zero, (t, a, b)), bela=MAX) == 2 ** (b - a + 1)
+
+
+@pytest.mark.parametrize(
+    "e",
+    [s.exp(s.Rational(125, 8)), s.exp(100), s.cosh(x + 155), s.cos(77 * x + 155), x * s.exp(-s.Rational(125, 8))],
+)
+def test_large_numbers_in_functions(e):
+    # No step may write these as polynomials of degree 155 in functions of x.
+    start = time.process_time()
+    assert s.simplify(e, bela=MAX) == s.simplify(e)
+    assert time.process_time() - start < 5

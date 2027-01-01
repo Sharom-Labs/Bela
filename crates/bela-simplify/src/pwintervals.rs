@@ -420,10 +420,18 @@ impl PwintervalsContext for crate::Context {
         // `x**2 <= 0` holds at a point that no interval has.
         let mut found = self.and_or(false, args)?;
         for p in points {
-            if self.subs_is_true(expr, &x, &p)? && !self.subs_is_true(&found, &x, &p)? {
-                let point = self.relational(Compound::Equality, &x, &p)?;
-                found = self.and_or(false, vec![found, point])?;
+            let holds = self.subs_is_true(expr, &x, &p)?;
+            if holds == self.subs_is_true(&found, &x, &p)? {
+                continue;
             }
+            // Its negation doesn't, though the intervals on both sides do.
+            found = if holds {
+                let point = self.relational(Compound::Equality, &x, &p)?;
+                self.and_or(false, vec![found, point])?
+            } else {
+                let others = self.relational(Compound::Unequality, &x, &p)?;
+                self.and_or(true, vec![found, others])?
+            };
         }
         Ok(found)
     }

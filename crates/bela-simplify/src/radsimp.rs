@@ -163,7 +163,13 @@ impl RadsimpContext for crate::Context {
                 None => terms.push((k, vec![t])),
             };
             for m in self.make_add_args(&expr) {
-                let f = self.gfactors(&m);
+                // The factors are a dictionary, which has no order: several
+                // noncommutative ones stay apart.
+                let (scalar, ordered) = match m.maybe_nc().then(|| self.args_cnc_split(&m)) {
+                    Some((scalars, nc)) if nc.len() > 1 => (self.mul_(scalars), nc),
+                    _ => (m.clone(), vec![]),
+                };
+                let f = self.gfactors(&scalar);
                 let (q, r) = self.gfactors_div(&f, &fv)?;
                 if r.is_one() {
                     let changed = q.0.iter().any(|(k, now)| {
@@ -173,7 +179,9 @@ impl RadsimpContext for crate::Context {
                         })
                     });
                     if !changed {
-                        push(v.clone(), self.gfactors_expr(&q));
+                        let mut factors = vec![self.gfactors_expr(&q)];
+                        factors.extend(ordered);
+                        push(v.clone(), self.mul_(factors));
                         continue;
                     }
                 }
