@@ -427,6 +427,13 @@ that you already have is affected.
   powers: `(d + e*x**2)**q*(a + b*log(c*x**n))`, `x**m*log(x)**2*(1 + x)**q`,
   and `(c + d*x)*(b*sin(e + f*x))**n`, with `hyper` of more parameters in the answers.
   These rules have no proof yet either.
+- **`integrate`** has closed forms for `(c + d*x)**m*(b*sinh(e + f*x))**n` with any whole
+  `m > 0`, the same with `cosh`, `sin`, and `cos`, powers of `x` beside powers of
+  `asinh`, `acosh`, `asin`, and `acos`, such as `(a + b*asinh(x))**4/sqrt(x)`, and
+  `(d + e*x**r)**q*log(x)**2/x`. The answers have `hyper`.
+  `(c + d*x)**2*sqrt(b*tanh(e + f*x))` and the same with `coth`, `tan`, and `cot` give
+  `polylog(3, ...)`. Rubi leaves all of these as integrals. These rules have no proof in
+  Lean either.
 
 ## 0.1.6 (2026-12-31)
 
