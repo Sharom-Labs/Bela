@@ -98,9 +98,39 @@ fn dyadic_dominates_linear(f: &Key, center: &C, radius: &Q) -> Option<bool> {
     Some(rest < linear)
 }
 
-pub(super) fn approximate(f: &Key, rect: &ComplexInterval, prec: i64) -> Option<(C, Q)> {
-    // Keep difficult/high-degree/high-precision cases on the established path.
-    if !(2..=33).contains(&f.len()) || !(8..=4096).contains(&prec) {
+/// The root of `f` in `rect` and a radius around it in which it certainly lies.
+/// Where Newton's iteration from the center of `rect` may leave it,
+/// exact bisections bring the start closer to the root until it stays.
+/// `None` if `enough` holds for a rectangle first.
+pub(super) fn approximate_closer(
+    f: &Key,
+    rect: &ComplexInterval,
+    prec: i64,
+    enough: impl Fn(&ComplexInterval) -> bool,
+) -> Option<(C, Q)> {
+    if !in_reach(f, prec) {
+        return None;
+    }
+    let mut closer = rect.clone();
+    while !enough(&closer) {
+        if let Some(found) = approximate(f, &closer, prec) {
+            return Some(found);
+        }
+        if bela_par::work::stop() {
+            return None;
+        }
+        closer = closer.inner_refine().ok()?;
+    }
+    None
+}
+
+/// Very high precision stays on the established path.
+fn in_reach(f: &Key, prec: i64) -> bool {
+    f.len() >= 2 && (8..=4096).contains(&prec)
+}
+
+fn approximate(f: &Key, rect: &ComplexInterval, prec: i64) -> Option<(C, Q)> {
+    if !in_reach(f, prec) {
         return None;
     }
     let wp = prec + 32;

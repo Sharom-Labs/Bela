@@ -51,3 +51,37 @@ fn root_dependent_dags_keep_original_prefix_and_rounding_history() {
         &c, &root,
     );
 }
+
+#[test]
+fn complex_roots_of_every_degree_evaluate_as_bisection_does() {
+    use super::evalf::{Interval, RootofEvalfContext};
+    crate::test_support::install_subsystems();
+    let c = Context::new();
+    let x = c.symbol("x");
+    for degree in [3, 12, 34, 40] {
+        let poly = c.add_(vec![
+            c.pow_(&x, &c.int(degree)),
+            c.mul_(vec![c.int(-3), c.pow_(&x, &c.int(degree / 2))]),
+            x.clone(),
+            c.int(5),
+        ]);
+        for index in [degree - 1, degree - 2] {
+            let root = c
+                .crootof_new(PolyArg::Expr(&poly), None, index, false)
+                .unwrap();
+            let digits = crate::build::evalf::prec_to_dps(30);
+            let corners = || match c.crootof_interval(&root).unwrap() {
+                Interval::Complex(z) => z.as_tuple(),
+                Interval::Real(_) => panic!("a real root"),
+            };
+            let start = corners();
+            let fast = c.crootof_evalf(&root, 30).unwrap();
+            let near = corners();
+            c.crootof_reset(&root).unwrap();
+            assert_eq!(corners(), start);
+            let slow = c.crootof_eval_rational(&root, None, None, digits).unwrap();
+            assert!(corners() == near && near != start, "{degree} {index}");
+            assert_eq!(c.eval_evalf_at(&slow, 30).unwrap(), fast);
+        }
+    }
+}
