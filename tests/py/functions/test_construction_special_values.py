@@ -84,7 +84,6 @@ WRONG_IN_SYMPY = [
 SAME_AS_SYMPY = [
     "arg(exp(10**20*I))",
     "arg(exp(Integer(10)**40*I + 1))",
-    "zeta(s, oo)",
     "lowergamma(a, 0)",
     "hyper([a, 1], [a], x)",
     "hyper([-2, 1], [-2], x)",
@@ -113,6 +112,12 @@ def test_numbers_get_the_defined_value(stored_sympy_reference, source, value):
 @pytest.mark.parametrize("source", SAME_AS_SYMPY)
 def test_same_value_as_sympy(stored_sympy_reference, source):
     assert_same_as_sympy(stored_sympy_reference, f"str({source})", {}, source_outcome(source))
+
+
+@pytest.mark.parametrize("order, expected", [(sr.S.Half, -sr.oo), (sr.Rational(9, 5), 0)])
+def test_hurwitz_infinity_stays_symbolic_until_order_is_known(order, expected):
+    parameter = sr.Symbol("s")
+    assert sr.zeta(parameter, sr.oo).subs(parameter, order) == expected
 
 
 def test_log2_of_a_power_keeps_sympys_value(stored_sympy_reference):

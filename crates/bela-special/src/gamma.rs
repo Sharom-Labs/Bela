@@ -235,12 +235,6 @@ pub(crate) trait GammaContextInternal {
 
 impl GammaContextInternal for crate::Context {
     fn zeta_at_infinity(&self, s: &Expr) -> Option<Expr> {
-        if !crate::assume::is_number(s) {
-            // SymPy's 0 holds only for re(s) > 1; kept for a symbolic order
-            // as documented in
-            // docs/known-differences/constructors-apply-generic-parameter-values-at-special-parameters.md.
-            return (!bela_core::build::memo::profile::is_native()).then(|| self.zero());
-        }
         if facts(s).finite() != Some(true) {
             return None;
         }
@@ -256,10 +250,10 @@ impl GammaContextInternal for crate::Context {
         } else if holds(crate::expr::Compound::StrictLessThan) {
             // The modulus grows like a**(1 - re(s)); a real order fixes
             // the sign of 1/(s - 1), a complex one turns the phase forever.
-            if facts(s).extended_real() == Some(true) {
-                Some(self.special(Special::NegativeInfinity))
-            } else {
-                Some(self.zoo())
+            match facts(s).extended_real() {
+                Some(true) => Some(self.special(Special::NegativeInfinity)),
+                Some(false) => Some(self.zoo()),
+                None => None,
             }
         } else {
             // re(s) = 1 with s != 1 oscillates like a**(-i*im(s)) without
