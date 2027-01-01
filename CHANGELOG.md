@@ -8,6 +8,8 @@ that you already have is affected.
 
 ### Wrong answers corrected
 
+- **`solve`** can use Lambert W on equations with a positive rational exponential base.
+
 - **`solve`** keeps scalar roots when the equation and unknown are supplied as singleton lists.
 
 - **`subs`** preserves factor order when substituting matrices for noncommutative symbols.

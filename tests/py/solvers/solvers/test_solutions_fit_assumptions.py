@@ -131,3 +131,13 @@ def test_solve_cannot_return_an_unconditional_root_for_a_vanishing_power():
     with pytest.raises(NotImplementedError, match="parameter-dependent exponent"):
         solve(f, x)
     assert solve(f.subs(k, -4), x) == [0]
+
+
+@pytest.mark.parametrize(("base", "slope"), [(Rational(3, 2), 4), (Rational(5, 3), 2)])
+def test_lambert_solve_preserves_a_positive_rational_base(base, slope):
+    t = Symbol("t", real=True)
+    equation = base**t - slope * t
+    roots = sorted(solve(equation, t), key=float)
+    assert len(roots) == 2
+    assert 0 < float(roots[0]) < 1 < float(roots[1])
+    assert all(abs(complex(equation.subs(t, root).evalf(50))) < 1e-40 for root in roots)
