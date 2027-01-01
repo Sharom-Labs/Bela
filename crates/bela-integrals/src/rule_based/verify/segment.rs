@@ -13,6 +13,8 @@ use crate::prelude::*;
 
 /// The lengths to try, next to the size of the starting point.
 const LENGTHS: [f64; 3] = [0.05, 0.2, 0.6];
+/// The same in the other direction, where a jump of the answer is close ahead.
+const BACK: [f64; 2] = [-0.05, -0.2];
 /// The relative difference that is taken for rounding.
 const SAME: f64 = 10.0 * CLOSE;
 
@@ -23,8 +25,8 @@ const GAUSS: [(f64, f64); 3] = [
     (0.906_179_845_938_664, 0.236_926_885_056_189_1),
 ];
 
-/// Whether the difference over a segment that starts at `p` agrees. No is no
-/// answer: the segment may cross a cut, or a value be missing.
+/// Whether the difference over a segment from `p`, one way or the other, agrees.
+/// No is no answer: the segment may cross a cut, or a value be missing.
 pub(super) fn agrees(
     check: &Check,
     p: Point,
@@ -36,6 +38,7 @@ pub(super) fn agrees(
     let size = 0.2 + (p.0 as f64).hypot(p.1 as f64) / p.2 as f64;
     let found = LENGTHS
         .iter()
+        .chain(&BACK)
         .any(|length| agree(check, p, length * size, &mut at.clone(), evaluated) == Some(true));
     (evaluated.cheaply, evaluated.expensive) = before;
     evaluated.accepted = ACCEPTED;

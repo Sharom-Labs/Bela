@@ -420,6 +420,10 @@ fn error_of(n: &Number, x: f64) -> f64 {
     }
 }
 
+/// The relative error of a value that is only asked to be finite: beside a pole
+/// of a factor few digits are left.
+const FINITE: f64 = 1e-4;
+
 /// Whether the value of `e` exists: that of a special function away from its
 /// singular points does, however long it takes to find.
 pub(super) fn has_value(
@@ -445,7 +449,7 @@ pub(super) fn has_value(
     let Some(around) = around.ok().and_then(|mut e| e.pop()) else {
         return false;
     };
-    crate::meijer::probe_float::value_at(&around, &values, &mut |_| None).is_some()
+    crate::meijer::probe_float::value_within(&around, &values, &mut |_| None, FINITE).is_some()
         || value(c, e, at, evaluated).is_some()
 }
 

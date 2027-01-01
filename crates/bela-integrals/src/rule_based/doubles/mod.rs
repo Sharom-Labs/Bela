@@ -8,6 +8,7 @@ use crate::expr::{Compound, Expr, Func, Node, Special};
 mod elliptic;
 mod euler;
 mod polylog;
+mod repeated;
 pub(super) mod root_sum;
 mod series;
 mod tanh_sinh;
@@ -120,7 +121,8 @@ fn hypergeometric(upper: &[Complex64], lower: &[Complex64], z: Complex64) -> Opt
         .flatten()
         .or_else(|| match (upper, lower) {
             ([a, b], [c]) => euler::hyper(*a, *b, *c, z),
-            _ => None,
+            _ => repeated::hyper(upper, lower, z)
+                .or_else(|| series::near_the_circle(upper, lower, z)),
         })
 }
 
@@ -339,7 +341,7 @@ fn by_quadrature(f: Func, args: &[Complex64]) -> Option<Value> {
 mod tests {
     use super::*;
 
-    /// About 1,800 values from mpmath: parameters of both signs, close to
+    /// About 2,300 values from mpmath: parameters of both signs, close to
     /// integers, and complex; arguments inside the disk of the series, close
     /// to 1, and past it beside and on the cut. The error is never more than its
     /// bound, which is small for most of them.
@@ -353,6 +355,8 @@ mod tests {
             let wanted = z.pop().unwrap();
             let value = match name {
                 "2F1" => euler::hyper(z[0], z[1], z[2], z[3]),
+                "3F2" => repeated::hyper(&z[..3], &z[3..5], z[5]),
+                "4F3" => repeated::hyper(&z[..4], &z[4..7], z[7]),
                 "F1" => euler::appell(z[0], z[1], z[2], z[3], z[4], z[5]),
                 "EF" => by_quadrature(Func::EllipticF, &z),
                 "EE" => by_quadrature(Func::EllipticE, &z),

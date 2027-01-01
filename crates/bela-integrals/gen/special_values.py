@@ -15,7 +15,10 @@ from mpmath import (
     ellipe,
     ellipf,
     ellippi,
+    factorial,
     hyp2f1,
+    hyper,
+    log,
     mp,
     mpc,
     mpf,
@@ -217,3 +220,50 @@ for _ in range(60):
     show("EP", [n, 1.4, m], ellippi(n, 1.4, m))
 for _ in range(20):
     show("LI", [order := mpc(rng.randint(2, 6)), z := pick(CUT)], polylog(order, z))
+
+
+def repeated(a, s, j, z):
+    """`hyper` with `s` over `s + 1`, `j` times, by the integral along the cut
+    from below, continued in `s` by the series."""
+    with workdps(50):
+        a, s, z = mpc(a), mpc(s), mpc(z)
+        terms = max(0, int(-s.real) + 2)
+        head, rest, g = mpc(0), [], mpc(1)
+        for k in range(terms):
+            head += g * (s / (s + k)) ** j
+            rest.append(g)
+            g *= (a + k) / (k + 1) * z
+
+        # The terms after those, for small t.
+        further = []
+        for k in range(terms, terms + 24):
+            further.append(g)
+            g *= (a + k) / (k + 1) * z
+
+        def f(t):
+            if abs(z * t) < 1e-3:
+                part = sum(g * t ** (terms + k) for k, g in enumerate(further))
+            else:
+                part = (1 - z * t) ** -a - sum(g * t**k for k, g in enumerate(rest))
+            return t ** (s - 1) * (-log(t)) ** (j - 1) * part
+
+        beside = (1 / z).real if z.imag != 0 else 0
+        way = [0, 0.01, 0.1, 0.3, 0.7, 0.9, 0.99, 1]
+        if z.imag == 0 and z.real > 1:
+            way = [0, 0.1 - 0.05j, 0.3 - 0.21j, 0.7 - 0.21j, 0.9 - 0.05j, 1]
+        elif 0 < beside < 1:
+            way = sorted([*way, beside])
+        return head + s**j / factorial(j - 1) * quad(f, way)
+
+
+rng = random.Random(21)
+for _ in range(500):
+    a, s = pick(PLAIN, NEGATIVE, COMPLEX), pick(PLAIN, NEGATIVE, NEARLY, COMPLEX)
+    z, j = pick(FAR, PAST, NEAR_ONE, CUT), rng.choice([2, 2, 3])
+    lower = double(s + 1)
+    if abs(s) < 1e-9 or (s.imag == 0 and s.real <= 0 and s.real == int(s.real)):
+        continue
+    value = repeated(a, s, j, z)
+    if abs(z) < 0.8:
+        assert abs(value - hyper([a] + [s] * j, [s + 1] * j, z)) < 1e-15 * abs(value)
+    show(f"{j + 1}F{j}", [a, *[s] * j, *[lower] * j, z], value)
