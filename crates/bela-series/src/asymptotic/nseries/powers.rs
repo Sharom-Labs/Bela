@@ -264,6 +264,12 @@ impl AsymptoticNseriesPowersContextInternal for crate::Context {
             } else {
                 coeff_exp(&self.pow_r(&f, &ex)?)?
             }
+        } else if facts(&ex).integer() != Some(true)
+            && super::super::branch_side::is_below(self, &b, &f, x, logx, cdir)?
+        {
+            let turn = self.pow_r(&self.int(-1), &self.mul_r(vec![self.int(-2), ex.clone()])?)?;
+            let (coeff, exp) = coeff_exp(&self.pow_r(&f, &ex)?)?;
+            (self.mul_r(vec![coeff, turn])?, exp)
         } else {
             coeff_exp(&self.pow_r(&f, &ex)?)?
         };
@@ -287,6 +293,12 @@ impl AsymptoticNseriesPowersContextInternal for crate::Context {
                 .and_then(|o| evaluation_result(self.py_add(&res, &o)))
             {
                 Ok(r) => res = r,
+                Err(err) if exc(&err) == Exc::NotImpl && !inex.is_zero() && has_symbol(&inex) => {
+                    // All terms have the power `x**inex` of the leading one,
+                    // and are complete up to `n` more.
+                    let o = self.pow_r(x, &self.add_r(vec![n.clone(), inex.clone()])?)?;
+                    res = self.py_add(&res, &self.asymptotic_order_x(&o, x)?)?;
+                }
                 Err(err) if exc(&err) == Exc::NotImpl => {
                     let el = self.exp_(&self.mul_r(vec![ex.clone(), self.log_(&b)?])?)?;
                     return self.asymptotic_eval_nseries(&el, x, n, logx, cdir);
@@ -312,7 +324,7 @@ impl AsymptoticNseriesPowersContextInternal for crate::Context {
         }
         let e0 = self.asymptotic_limit(&self.remove_o(&e_series), x, &self.zero(), "+")?;
         if e0 == self.neg_oo() {
-            return self.asymptotic_order_x(&self.pow_r(x, n)?, x);
+            return super::super::vanishing_exponential::series(self, e, ex, x, n, logx);
         }
         if e0 == self.oo() {
             return Ok(e.clone());
@@ -320,14 +332,20 @@ impl AsymptoticNseriesPowersContextInternal for crate::Context {
         let t = self.sub_r(&e_series, &e0)?;
         let mut term = self.exp_(&e0)?;
         let mut exp_series = term.clone();
-        for i in 1..self.to_int(n)? {
+        // `exp(sqrt(x))` needs twice as many terms.
+        let terms = match super::super::elementary::slow_exponent(self, &t, x, logx)? {
+            Some(cf) => super::super::elementary::terms_up_to(self, n, &cf)?,
+            None => n.clone(),
+        };
+        for i in 1..self.to_int(&terms)? {
+            bela_core::interrupt::check()?;
             term = self.mul_r(vec![term, self.div_r(&t, &self.int_(i))?])?;
             term = self.asymptotic_nser(&term, x, n, logx, &self.zero())?;
             exp_series = self.add_r(vec![exp_series, term.clone()])?;
         }
         exp_series = self.add_r(vec![
             exp_series,
-            self.asymptotic_order_x(&self.pow_r(&t, n)?, x)?,
+            self.asymptotic_order_x(&self.pow_r(&t, &terms)?, x)?,
         ])?;
         Ok(self.powsimp_e(&exp_series))
     }

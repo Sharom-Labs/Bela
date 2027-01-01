@@ -31,6 +31,8 @@ pub fn positive_parameter_series(
     let n_expr = c.int_(n);
     let mut exact = vec![];
     let mut regular = vec![];
+    // Terms with their own remainder, such as `O(x**(a + n))`.
+    let mut nested = vec![];
     let mut dropped = false;
     for term in c.make_add_args(e) {
         let (scale, dependent) = c.indep_mul(&term, x);
@@ -46,17 +48,26 @@ pub fn positive_parameter_series(
             }
         } else {
             if has_where(&term, |part| find_degree(part).is_some()) {
+                nested.push(term);
+            } else {
+                regular.push(term);
+            }
+        }
+    }
+    let zero = c.zero();
+    for term in nested {
+        match in_powers(c, &term, x, n, dir, cdir)? {
+            Some(series) => exact.extend(c.make_add_args(&series)),
+            None => {
                 return Err(Error::NotImplemented(
                     "series cannot certify the order of a nested positive symbolic power".into(),
                 ));
             }
-            regular.push(term);
         }
     }
     if exact.is_empty() && !dropped {
         return Ok(None);
     }
-    let zero = c.zero();
     let rest = if regular.is_empty() {
         zero.clone()
     } else {
@@ -79,4 +90,31 @@ pub fn positive_parameter_series(
         exact.extend(c.make_add_args(&rest));
     }
     Ok(Some(c.raw_add(exact)))
+}
+
+/// The series of a product with powers `x**a` for symbols `a`: that of the
+/// other factors times `x**a`.
+fn in_powers(
+    c: &Context,
+    term: &Expr,
+    x: &Expr,
+    n: i64,
+    dir: &str,
+    cdir: &Expr,
+) -> Result<Option<Expr>> {
+    if dir != "+" {
+        return Ok(None);
+    }
+    let symbolic = |e: &Expr| {
+        matches!(e.node(), Node::Pow([base, p])
+        if base == x && !c.has_free(p, x) && !c.free_symbols(p).is_empty())
+    };
+    let (powers, others): (Vec<_>, Vec<_>) = c.make_mul_args(term).into_iter().partition(symbolic);
+    let others = c.mul(others)?;
+    if powers.is_empty() || has_where(&others, symbolic) {
+        return Ok(None);
+    }
+    let series = c.series(&others, Some(x), &c.zero(), n, dir, None, cdir)?;
+    let power = c.mul(powers)?;
+    c.expand(&c.mul(vec![power, series])?).map(Some)
 }

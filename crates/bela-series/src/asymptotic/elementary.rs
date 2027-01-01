@@ -686,7 +686,7 @@ impl AsymptoticElementaryContextInternal for crate::Context {
         }
         let arg0 = self.asymptotic_limit(&self.remove_o(&arg_series), x, &self.zero(), "+")?;
         if arg0 == self.neg_oo() {
-            return self.asymptotic_order_x(&self.pow_r(x, n)?, x);
+            return super::vanishing_exponential::series(self, e, arg, x, n, logx);
         }
         if arg0 == self.oo() {
             return Ok(e.clone());
@@ -709,14 +709,19 @@ impl AsymptoticElementaryContextInternal for crate::Context {
             Err(err) if matches!(exc(&err), Exc::NotImpl | Exc::Pole) => self.zero(),
             Err(err) => return Err(err),
         };
-        if truthy(&cf) && self.py_gt(&cf, &self.zero())? {
+        // `exp(sqrt(x))` needs twice as many terms, and so does
+        // `exp(1 + sqrt(x))`.
+        let shift = self.sub_r(&arg_series, &arg0)?;
+        let slow = slow_exponent(self, &shift, x, logx)?;
+        if let Some(cf) = &slow {
+            nterms = terms_up_to(self, n, cf)?;
+        } else if truthy(&cf) && self.py_gt(&cf, &self.zero())? {
             nterms = self.ceiling_(&self.div_r(n, &cf)?)?;
         }
         if let Some(r) = self.exp_nseries_rational(&arg_series, &arg0, &cf, x, n) {
             return r;
         }
         let exp_series = self.exp_taylor(&t, self.to_int(&nterms)?)?;
-        let shift = self.sub_r(&arg_series, &arg0)?;
         let mut r = self.mul_r(vec![
             self.exp_(&arg0)?,
             self.subs1(&exp_series, &t, &shift)?,
@@ -728,7 +733,8 @@ impl AsymptoticElementaryContextInternal for crate::Context {
         if back == *e {
             return Ok(r);
         }
-        let o = self.asymptotic_order_x(&self.pow_r(&shift, n)?, x)?;
+        let power = if slow.is_some() { &nterms } else { n };
+        let o = self.asymptotic_order_x(&self.pow_r(&shift, power)?, x)?;
         if truthy(&cf) && self.py_gt(&cf, &self.one())? {
             let p = self.mul_r(vec![self.sub_r(&cf, &self.one())?, n.clone()])?;
             r = self.add_r(vec![r, self.div_r(&o, &self.pow_r(x, &p)?)?])?;
@@ -872,6 +878,7 @@ impl AsymptoticElementaryContextInternal for crate::Context {
             Ok((coeff, exp))
         };
         let mut n = n.clone();
+        let in_x = |e: &Expr| self.subs1(e, &t, &self.div_r(x, &cdir)?);
         let (a, b) = match self.asymptotic_leadterm(&z, &t, logx, &self.one()) {
             Ok(r) => r,
             Err(err) if matches!(exc(&err), Exc::Value | Exc::NotImpl | Exc::Pole) => {
@@ -927,6 +934,8 @@ impl AsymptoticElementaryContextInternal for crate::Context {
                 trig: false,
                 factor: false,
             };
+            // The coefficient `log(t)` of `log(log(t))`.
+            let res = in_x(&res)?;
             let expr = self.expand_with(&self.log_(arg)?, &force);
             let real_log = self.log_(x)?;
             let _res =
@@ -941,6 +950,14 @@ impl AsymptoticElementaryContextInternal for crate::Context {
             if _res == expr {
                 return Ok(res);
             }
+            let res = if super::branch_side::is_negative(self, &a) && self.im_(&z) != self.zero() {
+                // The terms beyond the order still say on which side of the
+                // branch cut the argument is.
+                let side = self.log_branch_term(&z, &t)?;
+                self.add_r(vec![res, side])?
+            } else {
+                res
+            };
             return self.py_add(&res, &self.asymptotic_order_x(&self.pow_r(x, &n)?, x)?);
         }
         let mul = |d1: &OrderedDict, d2: &OrderedDict, n: &Expr| -> Result<OrderedDict> {
@@ -982,7 +999,7 @@ impl AsymptoticElementaryContextInternal for crate::Context {
             let term = self.py_mul(&self.cancel_(v)?, &self.pow_r(&t, ex)?)?;
             res = self.py_add(&res, &term)?;
         }
-        if negative(&a) == Some(true) && self.im_(&z) != self.zero() {
+        if super::branch_side::is_negative(self, &a) && self.im_(&z) != self.zero() {
             res = self.add_r(vec![res, self.log_branch_term(&z, &t)?])?;
         }
         res = self.subs1(&res, &t, &self.div_r(x, &cdir)?)?;
@@ -1002,7 +1019,7 @@ impl AsymptoticElementaryContextInternal for crate::Context {
         let pi = self.special(Special::Pi);
         let pi2 = self.div_r(&pi, &self.int(2))?;
         let one = self.one();
-        let arg0 = self.subs1(arg, x, &self.zero())?;
+        let arg0 = value_at_zero(self, arg, x)?;
         if arg0 == one || arg0 == self.int(-1) {
             let t = self.new_dummy(Some("t"), &[(crate::assume::Fact::Positive, true)]);
             let t2 = self.pow_r(&t, &self.int(2))?;
@@ -1015,16 +1032,16 @@ impl AsymptoticElementaryContextInternal for crate::Context {
                 )
             };
             let ser = self.rewrite(&self.func_r(f, vec![inner])?, crate::rewrite::Target::Log)?;
+            let fl = self.asymptotic_lt0(&arg1, x)?;
             let ser = self.asymptotic_nseries(
                 &ser,
                 Some(&t),
                 &self.zero(),
-                self.to_int(&self.mul_r(vec![self.int(2), n.clone()])?)?,
+                self.to_int(&terms_of_root(self, &fl, x, n)?)?,
                 "+",
                 None,
                 &self.zero(),
             )?;
-            let fl = self.asymptotic_lt0(&arg1, x)?;
             let g = self.div_r(&self.sub_r(&arg1, &fl)?, &fl)?;
             if self.asymptotic_is_meromorphic(&g, x, &self.zero())? != Some(true) {
                 if n.is_zero() {
@@ -1101,7 +1118,7 @@ impl AsymptoticElementaryContextInternal for crate::Context {
         let pi = self.special(Special::Pi);
         let i = self.imaginary_unit();
         let one = self.one();
-        let arg0 = self.subs1(arg, x, &self.zero())?;
+        let arg0 = value_at_zero(self, arg, x)?;
         if arg0 == i || arg0 == self.neg_(&i) {
             let r = self.rewrite(e, crate::rewrite::Target::Log)?;
             return self.asymptotic_eval_nseries(&r, x, n, logx, cdir);
@@ -1183,7 +1200,7 @@ impl AsymptoticElementaryContextInternal for crate::Context {
         let ipi = self.mul_r(vec![i.clone(), pi.clone()])?;
         let one = self.one();
         let m1 = self.int(-1);
-        let arg0 = self.subs1(arg, x, &self.zero())?;
+        let arg0 = value_at_zero(self, arg, x)?;
         let log_form = || -> Result<Expr> {
             let r = self.rewrite(e, crate::rewrite::Target::Log)?;
             self.asymptotic_eval_nseries(&r, x, n, logx, cdir)
@@ -1279,4 +1296,71 @@ impl AsymptoticElementaryContextInternal for crate::Context {
             }
         }
     }
+}
+
+/// The exponent of the leading power of `x` in `shift` if it's between 0 and 1:
+/// `shift**n` is larger than `x**n` then.
+pub(super) fn slow_exponent(
+    c: &Context,
+    shift: &Expr,
+    x: &Expr,
+    logx: Logx,
+) -> Result<Option<Expr>> {
+    let root = |e: &Expr| {
+        matches!(e.node(), Node::Pow([_, p])
+            if p.as_number().is_some_and(|p| !matches!(p, Number::Integer(_))) && has(e, x))
+    };
+    if !crate::traverse::any_post_order(std::slice::from_ref(shift), root) {
+        return Ok(None);
+    }
+    let exponent = match c
+        .asymptotic_lterm(&c.remove_o(shift), x, logx, &c.zero())
+        .and_then(|l| c.asymptotic_order_x(&l, x))
+        .and_then(|o| c.asymptotic_getn(&o))
+    {
+        Ok(Some(exponent)) => exponent,
+        Ok(None) => return Ok(None),
+        Err(err) if matches!(exc(&err), Exc::NotImpl | Exc::Pole) => return Ok(None),
+        Err(err) => return Err(err),
+    };
+    let between =
+        positive(&exponent) == Some(true) && positive(&c.sub_r(&c.one(), &exponent)?) == Some(true);
+    Ok(between.then_some(exponent))
+}
+
+/// The most terms for an argument that starts with a small power of `x`.
+const MOST_TERMS: i64 = 500;
+
+/// How many powers of an argument that starts with `x**exponent` there are below
+/// `x**n`. An error for too many, as for `exp(x**(1/1000))`.
+pub(super) fn terms_up_to(c: &Context, n: &Expr, exponent: &Expr) -> Result<Expr> {
+    let terms = c.ceiling_(&c.div_r(n, exponent)?)?;
+    if positive(&c.sub_r(&terms, &c.int(MOST_TERMS))?) == Some(true) {
+        return Err(not_impl(format!("a series with {terms} terms")));
+    }
+    Ok(terms)
+}
+
+/// How far the series in `t = sqrt(u)` has to go for one up to `x**n`, where
+/// `leading` is the leading term of `u`: up to `t**(2*n)` if that's `x`.
+pub(super) fn terms_of_root(c: &Context, leading: &Expr, x: &Expr, n: &Expr) -> Result<Expr> {
+    let twice = c.mul_r(vec![c.int(2), n.clone()])?;
+    match slow_exponent(c, leading, x, None)? {
+        Some(exponent) => terms_up_to(c, &twice, &exponent),
+        None => c.ceiling_(&twice),
+    }
+}
+
+/// `arg` at 0. A number is multiplied out, so that `(-E + E*(1 + 2*I))*exp(-1)`
+/// is seen to lie on a branch cut.
+pub(super) fn value_at_zero(c: &Context, arg: &Expr, x: &Expr) -> Result<Expr> {
+    let value = c.subs1(arg, x, &c.zero())?;
+    if value.as_number().is_none()
+        && matches!(value.node(), Node::Add(_) | Node::Mul(_))
+        && !has_illegal(&value)
+        && crate::assume::is_number(&value)
+    {
+        return Ok(c.powsimp_e(&c.expand_r(&value)?));
+    }
+    Ok(value)
 }

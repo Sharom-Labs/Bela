@@ -41,6 +41,7 @@ mod fresnel;
 mod gammainc;
 mod gammaprod;
 mod hyp2f1;
+mod hyp_euler;
 mod hypasym;
 mod hyper;
 mod hypercomb;

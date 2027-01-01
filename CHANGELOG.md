@@ -320,6 +320,50 @@ that you already have is affected.
 - `simplify(..., bela={"effort": "max"})` of short input that it doesn't change, such as
   `exp(p/(x**2 + 1))`: questions about the sign of `cosh` and gcds over the Gaussian
   numbers took most of the time.
+- `series` dropped terms that are larger than its `O` where the inner function
+  starts with a fractional power: `1/(exp(sqrt(x)) - 1)`, `log(1 + exp(sqrt(x)))`,
+  `acos(1 - sqrt(x))`. Some limits were wrong because of it.
+- `series` gave only `O(x**n)` for powers whose exponent has the variable or a
+  symbol, such as `x**(1 + x)`, `sin(x)**cos(x)`, and `(x + x**2)**a`.
+- `series` of `log(log(x))` held an internal symbol.
+- `limit` picked one case without saying so where the answer depends on the size of a
+  parameter: `(x**a + x)/x**a` for `x -> oo` was `oo` for every positive `a`. It
+  gives a `Piecewise` with the condition now, or `NotImplementedError` where it can't.
+- Limits and series of roots and logarithms that come to the negative axis from
+  below: `sqrt(-x**2 - I*x)` tends to `-oo*I` for `x -> oo`, not `oo*I`, and
+  `log(-3 - I*x**2)` starts with `-I*pi`.
+- Limits of differences of waves that come together, `sin(sqrt(x + 1)) -
+  sin(sqrt(x))`, are 0 and not an interval. Limits of `x*(2 + sin(x))` are `oo`.
+- `residue` gave 0 at some essential singularities (`x**2*exp(1/x)`), at some poles
+  whose place is an irrational number (`1/(x**2 + x + 1)` at `exp(2*I*pi/3)`), and
+  where the function has no residue (`sqrt(x)`, and `atan(1/x)`, whose branch cut goes
+  through 0; for `atan(1/x)/x` it gave `pi/2`). It gives the right value, or
+  `NotImplementedError`.
+  These faults of `series`, `limit`, and `residue` are also in 0.1.6 and in versions
+  before it.
+- `limit(log(sqrt((x - 3)**2)/3)/x, x, 0)` was 0, and is `-1/3`. Other logarithms of a
+  root that comes to 1 had the same fault, also in 0.1.6, and in SymPy.
+- `Integral.principal_value` ignored jumps of the antiderivative if the integrand has a
+  pole too, such as in `1/x + p/(2 + cos(x))` from -1 to `2*pi`. This is also in 0.1.6.
+- `(AccumBounds(0, 1) + r*AccumBounds(0, 1)).subs(r, -1)` has numbers for ends, and not
+  bounds: it is `AccumBounds(-1, 1)`. This is also in 0.1.6.
+- `integrate(log(Abs(x)), (x, a, b))` with real limits has a value for `a = 0` or `b = 0`,
+  or both, where its answer was `nan`. This is also in 0.1.6.
+- Generated C++ and NumPy code gives `pi/2` for `acot(-0.0)`, and not `-pi/2`.
+
+### New
+
+- `inverse_laplace_transform` finds products of a root and a rational function with
+  several poles, such as `1/(s*(s - 1)*sqrt(s + 2))`, which it left as they are.
+- `N` gives a number for `hyper((1, 1, 1), (2, 2), -1)` and others with one more
+  numerator parameter than denominator ones, where the argument has the absolute value 1
+  or slightly more and is not near 1. It left them as they are.
+
+### Fixed
+
+- Generated Python code gives `pi/2` for `acot(0)`, where it raised `ZeroDivisionError`.
+- `series` of a function of a very small power, such as `exp(x**Rational(1, 1000))`,
+  raises `NotImplementedError` where it would need thousands of terms.
 
 ## 0.1.6 (2026-12-31)
 

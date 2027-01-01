@@ -411,7 +411,7 @@ impl AsymptoticSpecialContextInternal for crate::Context {
                         self.add_r(vec![r, self.one()])
                     }
                 } else {
-                    Err(not_impl(format!("Not sure of sign of {ndir}")))
+                    Err(parameter_signs::undecided(&ndir))
                 };
             }
             return Ok(r);
@@ -478,7 +478,7 @@ impl AsymptoticSpecialContextInternal for crate::Context {
                     self.add_r(vec![r, self.one()])
                 }
             } else {
-                Err(not_impl(format!("Not sure of sign of {ndir}")))
+                Err(parameter_signs::undecided(&ndir))
             };
         }
         Ok(r)

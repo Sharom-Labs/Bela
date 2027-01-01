@@ -49,6 +49,11 @@ impl AsymptoticLeadingLogarithmsContextInternal for crate::Context {
             Ok(r) => r,
             Err(e) if exc(&e) == Exc::Value => {
                 let a = self.asymptotic_lterm(&arg0, x, logx, &cdir)?;
+                if a.is_one() {
+                    // The logarithm is as small as the rest, and not 0.
+                    let rest = self.sub_r(&arg0, &self.one())?;
+                    return self.asymptotic_lterm(&rest, x, logx, &cdir);
+                }
                 return self.log_(&a);
             }
             Err(e) if exc(&e) == Exc::NotImpl && cdir.is_one() => {
@@ -110,7 +115,7 @@ impl AsymptoticLeadingLogarithmsContextInternal for crate::Context {
             None => self.log_(x)?,
         };
         res = self.add_r(vec![res, self.mul_r(vec![ex, lx])?])?;
-        if negative(&c) == Some(true) && self.im_(&z) != self.zero() {
+        if branch_side::is_negative(self, &c) && self.im_(&z) != self.zero() {
             res = self.add_r(vec![res, self.log_branch_term(&z, &t)?])?;
         }
         Ok(res)
@@ -128,6 +133,14 @@ impl AsymptoticLeadingLogarithmsContextInternal for crate::Context {
         Ok(if expand { self.expand_(&r) } else { r })
     }
     fn log_branch_term(&self, z: &Expr, t: &Expr) -> Result<Expr> {
+        match branch_side::side(self, z, t, &self.one()) {
+            Some(-1) => {
+                let pi = self.special(Special::Pi);
+                return self.mul_r(vec![self.int(-2), self.imaginary_unit(), pi]);
+            }
+            Some(_) => return Ok(self.zero()),
+            None => {}
+        }
         let terms = self.lseries_first(z, t, 6)?;
         let mut pick = None;
         for (i, term) in terms.iter().enumerate() {
@@ -149,10 +162,9 @@ impl AsymptoticLeadingLogarithmsContextInternal for crate::Context {
             return Ok(self.zero());
         }
         let (coeff, _) = self.asymptotic_as_coeff_exponent(&term, t)?;
-        let h = self.func_r(
-            Func::Heaviside,
-            vec![self.neg_(&self.im_(&coeff)), self.zero()],
-        )?;
+        // Multiplied out: `(1 - I)**2` has no real part.
+        let below = self.expand_r(&self.neg_(&self.im_(&self.expand_r(&coeff)?)))?;
+        let h = self.func_r(Func::Heaviside, vec![below, self.zero()])?;
         let pi = self.special(Special::Pi);
         self.mul_r(vec![self.int(-2), self.imaginary_unit(), pi, h])
     }

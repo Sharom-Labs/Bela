@@ -1,13 +1,14 @@
 //! `ctx._hypq1fq` (`3F2`, `4F3`, ...) and `ctx._hyp_borel` (`p > q+1`)
 //! of `mpmath/functions/hypergeometric.py`.
 //!
-//! Not ported: the convergence-accelerated summation (`nsum`, Euler-
-//! Maclaurin) that mpmath uses for `q+1Fq` on `1 <= |z| < 1.1`, and the
-//! Borel-sum quadrature for divergent series; those cases return
-//! `NotImplementedError` and `NoConvergence` respectively.
+//! For `q+1Fq` on `1 <= |z| < 1.1` mpmath uses a convergence-accelerated
+//! summation (`nsum`, Euler-Maclaurin). Here it is [`by_euler_transform`], and
+//! `NotImplementedError` near 1. The Borel-sum quadrature for divergent series
+//! isn't ported, and those cases return `NoConvergence`.
 
 use super::ctx::{Er, Kw, PrecGuard, R, add_prec, prec};
 use super::elem::fneg_exact;
+use super::hyp_euler::by_euler_transform;
 use super::hyper::{hyper, hypsum_params};
 use super::hypercomb::{Term, hypercomb, term};
 use super::hypsum::Param;
@@ -43,7 +44,7 @@ pub(crate) fn hypq1fq(a_p: &[Param], b_p: &[Param], z: &V, kw: &Kw) -> R<V> {
     }
     if absz.lt(&V::f(1.1)) && z.re_().lei(1) {
         // mpmath uses nsum / Euler-Maclaurin summation here.
-        return Err(Er::NotImpl);
+        return by_euler_transform(&a_s, &b_s, z);
     }
     // 1/z transformation.
     let h = |args: &[V]| -> R<Vec<Term>> {

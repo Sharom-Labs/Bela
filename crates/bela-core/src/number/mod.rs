@@ -20,6 +20,7 @@ static UNREDUCED: AtomicBool = AtomicBool::new(false);
 
 pub mod decimal;
 mod gcd;
+pub(crate) mod hyperbolic;
 pub mod python_complex_scalar;
 pub mod python_float;
 pub mod python_float_hex;

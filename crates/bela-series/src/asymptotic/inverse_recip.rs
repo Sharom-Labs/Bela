@@ -115,10 +115,10 @@ impl AsymptoticInverseRecipContextInternal for crate::Context {
             &self.func_r(f, vec![inner(&t)?])?,
             crate::rewrite::Target::Log,
         )?;
-        let n2 = self.to_int(&self.mul_r(vec![self.int(2), n.clone()])?)?;
+        let fl = self.asymptotic_lt0(arg1, x)?;
+        let n2 = self.to_int(&super::elementary::terms_of_root(self, &fl, x, n)?)?;
         let ser =
             self.asymptotic_nseries(&ser, Some(&t), &self.zero(), n2, "+", None, &self.zero())?;
-        let fl = self.asymptotic_lt0(arg1, x)?;
         let g = self.div_r(&self.sub_r(arg1, &fl)?, &fl)?;
         if let Some(c) = not_meromorphic {
             if self.asymptotic_is_meromorphic(&g, x, &self.zero())? != Some(true) {
@@ -157,7 +157,7 @@ impl AsymptoticInverseRecipContextInternal for crate::Context {
         let i = self.imaginary_unit();
         let one = self.one();
         let m1 = self.int(-1);
-        let arg0 = self.subs1(arg, x, &self.zero())?;
+        let arg0 = super::elementary::value_at_zero(self, arg, x)?;
         let t2 = |t: &Expr| self.pow_r(t, &self.int(2));
         let ipi = self.mul_r(vec![i.clone(), pi.clone()])?;
         let log_form = || -> Result<Expr> {

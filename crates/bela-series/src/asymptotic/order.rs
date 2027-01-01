@@ -789,7 +789,9 @@ impl AsymptoticOrderContextInternal for crate::Context {
             let ratio = self.powsimp_e(&self.py_div(&oe, &ee)?);
             for s in &common {
                 let l = self.limit_obj(&ratio, s, &point, None)?;
-                let l = if !is_limit(&l) {
+                // It has another value for other parameters.
+                let varies = matches!(l.node(), Node::Func(Func::Piecewise, _));
+                let l = if !is_limit(&l) && !varies {
                     Some(l != self.zero())
                 } else {
                     None
@@ -851,7 +853,9 @@ impl AsymptoticOrderContextInternal for crate::Context {
             return Ok(None);
         };
         let rv = if point.is_zero() {
-            let nonpositive = facts(&d).nonpositive();
+            let nonpositive = facts(&d)
+                .nonpositive()
+                .or_else(|| parameter_signs::sign_of(self, &d).map(|sign| sign <= 0));
             if commutative
                 && nonpositive.is_none()
                 && facts(&d).real() == Some(true)
@@ -860,7 +864,7 @@ impl AsymptoticOrderContextInternal for crate::Context {
                 // Only the d <= 0 fibers have a nonzero limit for the
                 // ratio x**d. A conditional limit is not proof that the
                 // term belongs to this Order for every parameter value.
-                return Err(not_impl(format!("Not sure of sign of {d}")));
+                return Err(parameter_signs::undecided(&d));
             }
             // Away from the undecidable symbolic comparison, preserve
             // the original fast path only for two genuine powers. The

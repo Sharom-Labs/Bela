@@ -3,7 +3,7 @@
 
 mod common;
 
-use bela_mp::mpf::{MpError, MpResult, Mpf};
+use bela_mp::mpf::{MpError, MpResult, Mpf, Rnd, mpf_sub, to_float};
 use bela_mp::special::{self as sp, Num};
 
 fn mpf(s: &str) -> Mpf {
@@ -251,4 +251,31 @@ fn special_vectors() {
         "{} of {n} vectors differ",
         failures.len()
     );
+}
+
+/// `3F2`, `4F3` beside the circle of convergence, where the series doesn't
+/// converge or does so slowly.
+#[test]
+fn hypergeometric_on_the_unit_circle() {
+    let one = || num("0,1,0,1");
+    let two = || num("0,1,1,1");
+    let half = || num("0,1,-1,1");
+    let minus_one = num("1,1,0,1");
+    let real = |n: Num| match n {
+        Num::R(x) => x,
+        Num::C(_) => panic!("complex"),
+    };
+    for (a, b, value) in [
+        // pi**2/12, 3*zeta(3)/4, and (2*K(m)/pi)**2 for m = (1 - sqrt(2))/2.
+        (vec![one(); 3], vec![two(); 2], 0.822_467_033_424_113_2),
+        (vec![one(); 4], vec![two(); 3], 0.901_542_677_369_695_7),
+        (vec![half(); 3], vec![one(); 2], 0.909_172_794_546_929_7),
+    ] {
+        let short = real(sp::hyper(&a, &b, &minus_one, 53).unwrap());
+        assert!((to_float(&short, Rnd::Nearest) - value).abs() < 1e-15);
+        let long = real(sp::hyper(&a, &b, &minus_one, 400).unwrap());
+        let longer = real(sp::hyper(&a, &b, &minus_one, 500).unwrap());
+        let difference = mpf_sub(&long, &longer, 53, Rnd::Nearest);
+        assert!(to_float(&difference, Rnd::Nearest).abs() < 1e-118);
+    }
 }

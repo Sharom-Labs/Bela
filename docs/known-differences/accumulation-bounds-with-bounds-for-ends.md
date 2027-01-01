@@ -27,4 +27,6 @@ two terms keeps them as a sum, which is right.
 bela keeps the sum when the product isn't known to be real. That covers
 unbounded bounds times a factor that may be zero (`0*oo` is `nan`, see
 [products that can be `nan`](extended-real-products-and-sums-can-be-nan.md)).
-With finite bounds and a real factor it still follows SymPy.
+With finite bounds and a real factor it shifts the other bounds as SymPy does, and
+gives `AccumBounds(-1, 1)` as soon as `r` is `-1`: bounds for ends are replaced by
+their lowest and highest end.

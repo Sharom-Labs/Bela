@@ -17,9 +17,11 @@ use crate::prelude::*;
 
 mod auxiliary;
 pub mod branch_cuts;
+mod branch_side;
 mod cache;
 pub mod elementary;
 pub mod gruntz;
+mod hidden_zeros;
 pub mod install;
 pub mod inverse_recip;
 pub mod leading;
@@ -29,6 +31,7 @@ pub mod lseries;
 pub mod nseries;
 pub mod order;
 mod order_at_zero;
+mod parameter_signs;
 pub mod perturbation;
 
 mod positive_monomials;
@@ -38,6 +41,7 @@ pub mod relations;
 pub mod residue;
 pub mod special;
 pub mod truncated;
+mod vanishing_exponential;
 pub use install::install_asymptotic;
 
 use crate::assume::facts;
@@ -70,6 +74,11 @@ impl Drop for DepthGuard {
     fn drop(&mut self) {
         DEPTH.with(|d| d.set(d.get() - 1));
     }
+}
+
+/// Whether a series or limit is being computed.
+fn is_nested() -> bool {
+    DEPTH.get() > 0
 }
 
 /// Enter one level of recursion, or fail with `RecursionError`.

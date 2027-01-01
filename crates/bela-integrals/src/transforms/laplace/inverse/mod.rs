@@ -151,6 +151,16 @@ pub(crate) trait TransformsLaplaceInverseContextInternal {
         t: &Expr,
         plane: Option<&Expr>,
     ) -> Result<Option<Ilt>>;
+    /// The transforms of `f` for each pole of its rational factor alone:
+    /// `1/(s*(s - 1)*sqrt(s + 2))` is a difference of two known ones. None unless
+    /// all of them are known.
+    fn inverse_laplace_by_poles(
+        &self,
+        f: &Expr,
+        s: &Expr,
+        t: &Expr,
+        plane: Option<&Expr>,
+    ) -> Result<Option<Ilt>>;
 }
 
 impl TransformsLaplaceInverseContextInternal for crate::Context {
@@ -218,6 +228,13 @@ impl TransformsLaplaceInverseContextInternal for crate::Context {
                 r
             } else {
                 self.ilt_unevaluated(&f, s, t, plane)?
+            };
+            let r = if u::has_func(&r.0, Func::InverseLaplaceTransform)
+                && let Some(parts) = self.inverse_laplace_by_poles(&f, s, t, plane)?
+            {
+                parts
+            } else {
+                r
             };
             terms_t.push(self.mul_(vec![k, r.0]));
             conditions.push(r.1);
@@ -592,5 +609,40 @@ impl TransformsLaplaceInverseContextInternal for crate::Context {
             return go(&r);
         }
         Ok(None)
+    }
+    fn inverse_laplace_by_poles(
+        &self,
+        f: &Expr,
+        s: &Expr,
+        t: &Expr,
+        plane: Option<&Expr>,
+    ) -> Result<Option<Ilt>> {
+        let Node::Mul(factors) = f.node() else {
+            return Ok(None);
+        };
+        let (rational, rest): (Vec<Expr>, Vec<Expr>) = factors
+            .iter()
+            .cloned()
+            .partition(|e| self.is_rational_function_in(e, s));
+        if rational.is_empty() || rest.is_empty() {
+            return Ok(None);
+        }
+        let parts = self.doit(&self.apart(&self.mul_(rational), Some(s), false)?)?;
+        let Node::Add(parts) = parts.node() else {
+            return Ok(None);
+        };
+        let rest = self.mul_(rest);
+        let (mut sum, mut conditions) = (vec![], vec![]);
+        for part in parts.iter() {
+            let part = self.mul_(vec![part.clone(), rest.clone()]);
+            let (value, condition) =
+                self.inverse_laplace_transform_(&part, s, t, plane, false, false)?;
+            if u::has_func(&value, Func::InverseLaplaceTransform) {
+                return Ok(None);
+            }
+            sum.push(value);
+            conditions.push(condition);
+        }
+        Ok(Some((self.add_(sum), self.and_or(true, conditions)?)))
     }
 }
