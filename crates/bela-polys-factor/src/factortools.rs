@@ -826,6 +826,60 @@ pub fn dup_zz_cyclotomic_poly(n: u64) -> PResult<Dup> {
     Ok(h)
 }
 
+/// Whether `f` is a cyclotomic polynomial, which is irreducible. It can split
+/// into many factors modulo each prime, so that Zassenhaus' search for a true
+/// factor tries exponentially many products of them.
+///
+/// With `r` the product of the primes of `n`, `Phi_n(x) = Phi_r(x**(n/r))`,
+/// where `Phi_r` has the degree `phi(r)` and the second coefficient `-mu(r)`,
+/// not zero. So `f` determines `n/r`, and few `r` are left to compare.
+fn dup_zz_is_cyclotomic(f: &[Coef]) -> PResult<bool> {
+    /// Above this degree the table below is too large.
+    const MOST: usize = 1 << 20;
+    let k = &ZZ;
+    let one = |c: &Coef| k.is_one(c);
+    if f.len() < 2 || !one(&f[0]) || !one(&f[f.len() - 1]) {
+        return Ok(false);
+    }
+    if f.iter().ne(f.iter().rev()) {
+        return Ok(false);
+    }
+    // f(x) = h(x**m) with the largest m.
+    let m = (1..f.len())
+        .filter(|i| !f[*i].is_zero())
+        .fold(0usize, |m, i| m.gcd(&i));
+    let h: Dup = f.iter().step_by(m).cloned().collect();
+    let degree = h.len() - 1;
+    let odd = one(&h[1]);
+    if degree > MOST || !(odd || one(&k.neg(&h[1]))) {
+        return Ok(false);
+    }
+    // r < 7*phi(r) for each r below 10**9.
+    let size = 7 * degree + 1;
+    let mut phi: Vec<usize> = (0..size).collect();
+    for p in 2..size {
+        if phi[p] == p {
+            for multiple in (p..size).step_by(p) {
+                phi[multiple] -= phi[multiple] / p;
+            }
+        }
+    }
+    let primes_of_m = factorint(m as u64);
+    for r in 2..size as u64 {
+        if phi[r as usize] != degree || primes_of_m.iter().any(|(p, _)| r % p != 0) {
+            continue;
+        }
+        let primes = factorint(r);
+        if primes.iter().any(|(_, e)| *e != 1) || (primes.len() % 2 == 1) != odd {
+            continue;
+        }
+        if dup_zz_cyclotomic_poly(r)? == h {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
 /// `dup_zz_cyclotomic_factor(f, K)`: the factors of `x**n - 1` or
 /// `x**n + 1`, or `None` for other polynomials.
 pub fn dup_zz_cyclotomic_factor(f: &[Coef]) -> PResult<Option<Vec<Dup>>> {
@@ -968,6 +1022,9 @@ pub fn dup_zz_factor_sqf(f: &[Coef]) -> PResult<(Coef, Vec<Dup>)> {
     if cfg::flag("USE_IRREDUCIBLE_IN_FACTOR") && dup_zz_irreducible_p(&g) {
         return Ok((cont, vec![g]));
     }
+    if cfg::flag("USE_CYCLOTOMIC_FACTOR") && dup_zz_is_cyclotomic(&g)? {
+        return Ok((cont, vec![g]));
+    }
     let cyclotomic = if cfg::flag("USE_CYCLOTOMIC_FACTOR") {
         dup_zz_cyclotomic_factor(&g)?
     } else {
@@ -996,6 +1053,9 @@ fn dup_zz_factor_unordered(f: &[Coef]) -> PResult<(Coef, Factors<Dup>)> {
 
 fn dup_zz_factor_with(f: &[Coef], roots_first: bool) -> PResult<(Coef, Factors<Dup>)> {
     use crate::integer_backend::{self, IntegerPoly};
+    if cfg::flag("USE_CYCLOTOMIC_FACTOR") && dup_zz_is_cyclotomic(f)? {
+        return Ok((ZZ.one(), vec![(f.to_vec(), 1)]));
+    }
     let (c, factors) = integer_backend::factor(IntegerPoly::Uni(f), roots_first)?;
     Ok((
         c,
@@ -2135,3 +2195,7 @@ pub fn dup_irreducible_p(f: &[Coef], k: &Dom) -> PResult<bool> {
 #[cfg(test)]
 #[path = "factortools/modular_monic_division_tests.rs"]
 mod modular_monic_division_tests;
+
+#[cfg(test)]
+#[path = "factortools/cyclotomic_tests.rs"]
+mod cyclotomic_tests;

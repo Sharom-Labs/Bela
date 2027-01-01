@@ -29,6 +29,12 @@ that you already have is affected.
 - **`is_extended_real`** of a secant or cosecant whose reciprocal is another function, such
   as `sech(x).rewrite(sec)`, raised `AttributeError`, and so did rewriting a power of a
   sum with it.
+- **`factor`** sees at once that a cyclotomic polynomial such as
+  `x**320 - x**240 + x**160 - x**80 + 1` is irreducible. It tried the products of its many
+  factors modulo a prime, whose number grows exponentially. `trigsimp(sin(x)**n + 1)` and
+  `simplify` factor such polynomials.
+- **`TR8`** leaves powers of a sine or cosine above `2**20` as they are, where a list of
+  all factors filled the memory.
 
 ## 0.1.6 (2026-12-31)
 

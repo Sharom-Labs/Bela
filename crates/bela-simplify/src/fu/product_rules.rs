@@ -172,6 +172,12 @@ impl FuProductRulesContextInternal for crate::Context {
                                                 .into(),
                                         )
                                     })?;
+                                // One argument for each factor: a longer
+                                // list fills the memory.
+                                if k > 1 << 20 {
+                                    args.push(a.clone());
+                                    continue;
+                                }
                                 let dst = if is_f(b, Func::Cos) { &mut c } else { &mut s };
                                 for _ in 0..k {
                                     dst.push(arg0(b));
