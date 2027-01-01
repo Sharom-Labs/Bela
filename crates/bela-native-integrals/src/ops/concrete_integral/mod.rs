@@ -178,11 +178,12 @@ fn doit_integral(ctx: &Ctx<'_>, e: &Expr, flags: &[(String, Value)]) -> Result<V
     let facts = ctx.host.global_assumptions().unwrap_or_default();
     let r = ctx.detached(|| {
         bela_integrals::integral::with_assumptions(&facts, c, || {
-            if option(flags, EFFORT).is_some() {
-                bela_integrals::integral::with_highest_effort(c, e, &hints)
+            let value = if option(flags, EFFORT).is_some() {
+                bela_integrals::integral::with_highest_effort(c, e, &hints)?
             } else {
-                c.integral_doit(e, &hints)
-            }
+                c.integral_doit(e, &hints)?
+            };
+            bela_integrals::confirmed(c, value)
         })
     })?;
     if hints.conds == Conds::Separate

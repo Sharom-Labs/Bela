@@ -93,7 +93,14 @@ pub fn integrate(c: &Context, f: &Expr, limits: &[Expr]) -> Result<Expr> {
         deep: false,
         ..Default::default()
     };
-    risch::integrate::confirmed_in(c, c.integral_doit(&e, &hints)?)
+    confirmed(c, c.integral_doit(&e, &hints)?)
+}
+
+/// The answer `value` of [`IntegralDoitContext::integral_doit`], where each
+/// `NonElementaryIntegral` without a proof is an `Integral`. What gives an
+/// answer to a user needs this step.
+pub fn confirmed(c: &Context, value: Expr) -> Result<Expr> {
+    risch::integrate::confirmed_in(c, value)
 }
 
 /// Drop the evaluation errors an earlier computation left behind, before

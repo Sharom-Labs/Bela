@@ -36,7 +36,7 @@ fn doit(c: &Ctx<'_>, a: &Args) -> Result<Value> {
         integrals: a.truthy(c, 8)?,
     };
     bela_integrals::clear_stale_errors();
-    let r = c.detached(|| c.core.integral_doit(&e, &hints))?;
+    let r = c.detached(|| bela_integrals::confirmed(c.core, c.core.integral_doit(&e, &hints)?))?;
     Ok(separate(r, conds))
 }
 pub fn separate(r: Expr, conds: Conds) -> Value {

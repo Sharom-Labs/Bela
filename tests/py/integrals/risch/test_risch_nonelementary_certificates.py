@@ -7,9 +7,10 @@ the remainder as non-elementary.
 """
 
 import pytest
-from hypothesis import given, strategies as st
-
 import sympy_bela.sympy as S
+from hypothesis import given
+from hypothesis import strategies as st
+from sympy_bela import integrate_many
 from sympy_bela.sympy.integrals.prde import (
     limited_integrate,
     param_rischDE,
@@ -308,6 +309,8 @@ def test_no_claim_for_an_elementary_part(f):
         S.integrate(f, x),
         S.integrate(f, x, risch=True),
         S.integrate(f, (x, 2, 3)),
+        S.Integral(f, x).doit(),
+        integrate_many([(f, x)])[0],
     ):
         for claim in result.atoms(NonElementaryIntegral):
             for part in elementary:
