@@ -3,9 +3,12 @@
 import pytest
 from sympy_bela.sympy import (
     And,
+    Eq,
+    Ne,
     Or,
     Piecewise,
     Rational,
+    log,
     piecewise_exclusive,
     simplify,
     sqrt,
@@ -36,6 +39,23 @@ def test_conditions_with_poles(condition):
         except TypeError:  # 1/0 < 2 isn't true
             right = False
         assert bool(simple.subs(symbol, p)) == right, p
+
+
+@pytest.mark.parametrize(
+    ("condition", "right"),
+    [
+        (And(Eq(r, 0), 1 / r < 0), False),
+        (And(Eq(r - 1, 0), 1 / (r - 1) < 2, r < 5), False),
+        (
+            Or(Ne(r**2 - 1, Rational(1, 2)), And(Eq(r, 0), 1 / r > -1)),
+            simplify(Ne(r**2 - 1, Rational(1, 2))),
+        ),
+        (And(Eq(r, 0), r * log(r) < 1), False),
+        (And(Eq(r, 2), 1 / r < 1), Eq(r, 2)),
+    ],
+)
+def test_an_equation_gives_the_pole(condition, right):
+    assert simplify(condition) == right
 
 
 def test_exclusive_pieces_with_an_undefined_end():

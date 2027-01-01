@@ -25,6 +25,7 @@ that you already have is affected.
   the values that stand in for what was not computed. Such an attempt counts as one
   without an answer now.
 - Ctrl-C during such a computation gives `KeyboardInterrupt`, never `RuntimeError`.
+- `simplify` of conditions such as `Eq(x, 0) & (1/x < 2)` raised `TypeError`.
 
 ## 0.1.6 (2026-12-31)
 

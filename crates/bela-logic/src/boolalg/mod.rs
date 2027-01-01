@@ -485,7 +485,11 @@ impl BoolalgContext for crate::Context {
                 .collect::<Result<Vec<_>>>()?;
             // This is the method call rv.to_anf(), not the top-level
             // to_anf(rv), whose literal fast path can bypass the method.
-            let rv = self.anf_method(&self.xor(args)?, true)?;
+            let rv = self.xor(args)?;
+            if !is_boolean_function(&rv) {
+                return Ok(rv);
+            }
+            let rv = self.anf_method(&rv, true)?;
             if !is_kind(&rv, Compound::Xor) {
                 return Ok(rv);
             }
@@ -731,9 +735,18 @@ impl BoolalgContextInternal for crate::Context {
             }
         };
         let nonlineqs = nonlineqs.iter().map(subs_all).collect::<Result<Vec<_>>>()?;
-        let other = other.iter().map(subs_all).collect::<Result<Vec<_>>>()?;
+        let mut inequalities = vec![];
+        for e in &other {
+            let found = subs_all(e);
+            match crate::build::take_deferred_error().map_or(found, Err) {
+                Ok(e) => inequalities.push(e),
+                // `1/x < 0` isn't true at `x = 0`: a side has no real value.
+                Err(Error::Type(_)) => return Ok(self.boolean(false)),
+                Err(e) => return Err(e),
+            }
+        }
         let mut all = vec![];
-        for i in eqs.iter().chain(&nonlineqs).chain(&other) {
+        for i in eqs.iter().chain(&nonlineqs).chain(&inequalities) {
             all.push(self.rel_canonical(i)?);
         }
         all.extend(non_rel);
