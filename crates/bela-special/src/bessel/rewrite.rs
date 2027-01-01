@@ -220,10 +220,10 @@ impl BesselRewriteContextInternal for crate::Context {
         let i = self.i_unit();
         let pl = self.sf1(Func::PolarLift, &i);
         let a = self.div_(&self.mul_(vec![i, self.pi_(), nu.clone()]), &self.int(2));
-        self.m2(
+        Ok(self.m2(
             &self.exp1(&self.neg_(&a)),
             &self.sf2(Func::Besselj, nu, &self.m2(&pl, z)),
-        )
+        ))
     }
     fn besselk_as_besseli(&self, nu: &Expr, z: &Expr) -> Option<Expr> {
         if ask(nu, Fact::Integer) != Some(false) {
