@@ -11,6 +11,7 @@ use bela_matrix::prelude::JordanContext as _;
 #[allow(unused_imports)]
 use bela_matrix::prelude::*;
 
+mod algebraic;
 pub mod check;
 pub mod components;
 pub mod dict;
@@ -748,7 +749,9 @@ pub fn component_solver(c: &Context, eqs: &[Expr], funcs: &[Expr], t: &Expr) -> 
     Ok(sol)
 }
 
-/// `_extract_funcs(eqs)`.
+/// `_extract_funcs(eqs)`: the functions with derivatives. If these are fewer than
+/// the equations, also the others of the same variable, where that gives each
+/// equation one.
 pub fn extract_funcs(eqs: &[Expr]) -> Vec<Expr> {
     let mut funcs: Vec<Expr> = vec![];
     for e in eqs {
@@ -760,7 +763,18 @@ pub fn extract_funcs(eqs: &[Expr]) -> Vec<Expr> {
             }
         }
     }
-    funcs
+    if funcs.is_empty() || funcs.len() >= eqs.len() {
+        return funcs;
+    }
+    let mut all = funcs.clone();
+    for e in eqs {
+        for f in preorder(e).into_iter().filter(is_applied_undef) {
+            if f.args() == funcs[0].args() && !all.contains(&f) {
+                all.push(f);
+            }
+        }
+    }
+    if all.len() == eqs.len() { all } else { funcs }
 }
 
 /// The triangular sine system uses one chart for both components. The
@@ -831,6 +845,28 @@ fn principal_triangular_system(
     Ok(None)
 }
 
+/// [`canonical_odes`], also for linear systems that can't be solved for all
+/// highest derivatives. Functions whose derivatives aren't in the system, or
+/// which it gives without solving a differential equation, have equations for
+/// themselves. Also whether the solutions have to be checked.
+fn explicit_systems(
+    c: &Context,
+    eqs: &[Expr],
+    funcs: &[Expr],
+    t: &Expr,
+) -> Result<(Vec<Vec<Expr>>, bool)> {
+    match canonical_odes(c, eqs, funcs, t) {
+        Ok(systems) if !systems.is_empty() => return Ok((systems, false)),
+        Ok(_) | Err(Error::Key(_)) => (),
+        Err(e) => return Err(e),
+    }
+    match algebraic::reduced(c, eqs, funcs, t)? {
+        Some(system) if system.is_empty() => Ok((vec![], true)),
+        Some(system) => Ok((vec![system], true)),
+        None => not_impl("The system can't be solved for the highest derivatives."),
+    }
+}
+
 /// `dsolve_system(eqs, funcs, t, ics, doit, simplify)`: the solution
 /// sets.
 pub fn dsolve_system(
@@ -863,7 +899,7 @@ pub fn dsolve_system(
     let t = match t {
         Some(t) => t.clone(),
         None => {
-            let ds = derivatives(&eqs[0]);
+            let ds: Vec<Expr> = eqs.iter().flat_map(derivatives).collect();
             let d = ds
                 .first()
                 .ok_or_else(|| Error::Index("list index out of range".into()))?;
@@ -879,21 +915,22 @@ pub fn dsolve_system(
         return Ok(branches);
     }
     let mut sols = vec![];
-    for canon in canonical_odes(c, &eqs, &funcs, &t)? {
-        let sol = match strong_component_solver(c, &canon, &funcs, &t) {
-            Ok(Some(s)) => s,
-            Ok(None) | Err(Error::NotImplemented(_)) => component_solver(c, &canon, &funcs, &t)?,
-            Err(e) => return Err(e),
-        };
-        sols.push(sol);
+    let (systems, unchecked) = explicit_systems(c, &eqs, &funcs, &t)?;
+    for canon in systems {
+        let unchecked = unchecked || canon.iter().zip(&funcs).any(|(e, f)| lhs(e) == *f);
+        let sol = algebraic::solve_explicit(c, &canon, &funcs, &t)?;
+        sols.push((sol, unchecked, canon));
     }
     let mut variables = ExprSet::default();
     for e in &eqs {
         variables.extend(free(c, e));
     }
     let mut finals = vec![];
-    for sol in sols {
+    for (sol, unchecked, canon) in sols {
         let sol = select_equations(c, &sol, &funcs, &funcs)?;
+        if unchecked && algebraic::holds(c, &eqs, &sol, &t) != Some(true) {
+            return not_impl("The solution of the system can't be confirmed.");
+        }
         let tup = constant_renumber(c, &tuple(c, sol), Some(&variables), None)?;
         let mut sol: Vec<Expr> = tup.args().to_vec();
         if !ics.is_empty() {
@@ -902,7 +939,23 @@ pub fn dsolve_system(
                 .filter(|s| !variables.contains(s))
                 .collect();
             crate::order::ordered(&mut cons);
-            let solved = super::dsolve::solve_ics(c, &sol, &funcs, &cons, ics)?;
+            let solved = if cons.is_empty() {
+                // The equations leave no choice, and the conditions hold or not.
+                super::dsolve::constants_from_ics(c, &sol, &funcs, &cons, ics)?;
+                vec![]
+            } else {
+                match super::dsolve::solve_ics(c, &sol, &funcs, &cons, ics) {
+                    Ok(solved) => solved,
+                    Err(e @ Error::InvalidArgument(_)) => {
+                        let Some(other) = algebraic::one_by_one(c, &canon, &funcs, &t, ics)? else {
+                            return Err(e);
+                        };
+                        finals.push(select_equations(c, &other, &funcs, &funcs)?);
+                        continue;
+                    }
+                    Err(e) => return Err(e),
+                }
+            };
             sol = sol
                 .iter()
                 .map(|s| subs_dict(c, s, &solved))

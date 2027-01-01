@@ -119,6 +119,9 @@ pub(crate) struct FtOpts {
 }
 
 #[cfg(test)]
+#[path = "factor/limit_tests.rs"]
+mod limit_tests;
+#[cfg(test)]
 #[path = "factor/pure_hooks_tests.rs"]
 mod pure_hooks_tests;
 
@@ -296,6 +299,13 @@ pub(crate) trait FactorContextInternal {
     ) -> Expr;
 }
 
+/// The number that `e`, a power of a number, is. It stays a power where a limit
+/// on the work ends or the user stops the computation, and then its result
+/// isn't used.
+fn number_or_nan(e: &Expr) -> Coeff {
+    Coeff::of(e).unwrap_or(Coeff::NaN)
+}
+
 impl FactorContextInternal for crate::Context {
     fn term(&self, t: &Expr) -> Term {
         if let Some(c) = Coeff::of(t).filter(Coeff::is_rational) {
@@ -329,7 +339,7 @@ impl FactorContextInternal for crate::Context {
                     &self.number(cont),
                     &self.number(Number::Integer(exp.clone())),
                 );
-                coeff = coeff.mul(&Coeff::of(&ce).expect("number"));
+                coeff = coeff.mul(&number_or_nan(&ce));
             }
             if exp > Integer::ZERO {
                 let cur = numer.get(&base).cloned().unwrap_or(Integer::ZERO);
@@ -359,7 +369,7 @@ impl FactorContextInternal for crate::Context {
     fn term_inv(&self, a: &Term) -> Term {
         let inv = self.div_(&self.one(), &a.coeff.expr(self));
         Term {
-            coeff: Coeff::of(&inv).expect("number"),
+            coeff: number_or_nan(&inv),
             numer: a.denom.clone(),
             denom: a.numer.clone(),
         }

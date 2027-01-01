@@ -57,12 +57,22 @@ pub fn may_be_power(n: &BigInt, k: u64) -> bool {
     })
 }
 
+/// Count the root of `n` as work, and tell whether a limit still allows it.
+pub fn allows_root(n: &BigInt) -> bool {
+    bela_par::work::charge_with(|| {
+        let words = usize::try_from(n.bits() / 64).unwrap_or(usize::MAX);
+        words.saturating_mul(words.isqrt()) / 12
+    });
+    !bela_par::work::stop()
+}
+
 /// `_perfect_power(n, next_p)`: `(b, e)` with `b**e == n` and `e > 1` as
 /// large as possible, or None. `n` has no prime factor below `next_p`.
 /// SymPy's steps in order: small `n` by trial division; the power of two
 /// from the low bits; square roots while `n % 8 == 1`; trial division up to
 /// `bits/27 + 24`, trying the root as soon as the exponent gcd shrinks; then
-/// the roots for the remaining prime exponents.
+/// the roots for the remaining prime exponents. Where a limit on the work ends,
+/// the answer is `None`, which the caller doesn't use then.
 pub fn perfect_power_max(n: &BigInt, next_p: u64) -> Option<(BigInt, u64)> {
     if *n <= big(3) {
         return None;
@@ -131,6 +141,9 @@ pub fn perfect_power_max(n: &BigInt, next_p: u64) -> Option<(BigInt, u64)> {
     }
 
     while (&n & BigInt::from(7)).is_one() && may_be_power(&n, 2) {
+        if !allows_root(&n) {
+            return None;
+        }
         let (m, exact) = iroot(&n, 2);
         if !exact {
             break;
@@ -208,6 +221,9 @@ pub fn perfect_power_max(n: &BigInt, next_p: u64) -> Option<(BigInt, u64)> {
             }
         } else {
             while may_be_power(&n, p) {
+                if !allows_root(&n) {
+                    return None;
+                }
                 let (m, exact) = iroot(&n, p as u32);
                 if !exact {
                     break;

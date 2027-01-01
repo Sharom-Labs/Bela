@@ -166,7 +166,7 @@ fn ode_lie_group(
         let Some((found, _)) = found else {
             // Cut short, so it says nothing.
             let _ = crate::build::take_pending_error();
-            crate::interrupt::check()?;
+            crate::interrupt::check_work()?;
             continue;
         };
         if let Some(sol) = found?

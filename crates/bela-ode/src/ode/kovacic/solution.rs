@@ -53,7 +53,7 @@ impl Factored {
         Ok(self)
     }
 
-    fn with_polynomial(mut self, f: &Field, p: &Poly, power: &Expr) -> Result<Factored> {
+    pub fn with_polynomial(mut self, f: &Field, p: &Poly, power: &Expr) -> Result<Factored> {
         for (base, n) in f.factors(p)? {
             self = self.with(f, &base, &m2(f.c, power, &int(f.c, n as i64)))?;
         }
@@ -62,7 +62,7 @@ impl Factored {
 
     /// Multiplied by `exp(scale*of)`; a logarithm of a rational function
     /// becomes a power.
-    fn with_exponential(mut self, f: &Field, of: &Expr, scale: &Expr) -> Result<Factored> {
+    pub fn with_exponential(mut self, f: &Field, of: &Expr, scale: &Expr) -> Result<Factored> {
         let c = f.c;
         for term in add_args(c, &expand_mul(c, of)) {
             let factors = mul_args(c, &term);

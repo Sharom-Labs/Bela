@@ -120,14 +120,14 @@ impl Context {
 
 /// The work for one term of a product of sums: to make it and to collect it,
 /// about 40,000 instructions.
-const TERM: usize = 4;
+pub(super) const TERM: usize = 4;
 
 /// The work for one factor of such a term, about 10,000 instructions.
-const FACTOR: usize = 1;
+pub(super) const FACTOR: usize = 1;
 
 /// The most terms of one product where the work is limited. A term takes 600 to
 /// 850 bytes, so these are most of a gigabyte.
-const MOST_TERMS: usize = 1_000_000;
+pub(super) const MOST_TERMS: usize = 1_000_000;
 
 /// The work to multiply out two sums, known before any term is made. More than
 /// any limit if the terms would fill the memory.

@@ -18,7 +18,7 @@ pub fn classify_sysode_match(
             }
         })
         .collect();
-    let t = first_t(c, &eq[0])?;
+    let t = first_t(c, &eq)?;
     let n = eq.len();
     if n == 1 {
         return value_err(

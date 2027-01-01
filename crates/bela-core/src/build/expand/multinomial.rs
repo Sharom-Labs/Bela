@@ -199,6 +199,7 @@ impl Context {
             return e;
         }
         let mut terms = Vec::new();
+        bela_par::work::charge_with(|| power_work(m, n));
         if bela_par::work::stop() {
             return self.pow_(&self.add_(p.to_vec()), &self.int(i64::from(n)));
         }
@@ -373,6 +374,17 @@ impl Context {
     }
 }
 
+/// The work to make the terms of a power one by one, as that of a product of
+/// sums: a term has as many factors as there are bases in it.
+fn power_work(m: usize, n: u32) -> usize {
+    use super::products::{FACTOR, MOST_TERMS, TERM};
+    let count = multinomial_count(m, n);
+    if count > MOST_TERMS {
+        return usize::MAX;
+    }
+    count * (TERM + FACTOR * m.min(n as usize))
+}
+
 /// The number of terms of the `n`th power of a sum of `m` terms, `usize::MAX`
 /// if it is larger.
 fn multinomial_count(m: usize, n: u32) -> usize {
@@ -480,5 +492,19 @@ mod tests {
         let found = bela_par::work::limited(100_000, || same = Some(c.expand_(&power)));
         assert!(found.is_none());
         assert_eq!(same, Some(power));
+    }
+
+    #[test]
+    fn the_terms_of_a_power_count_before_they_are_made() {
+        let c = Context::new();
+        let y = c.symbol("y");
+        // Not monomials, so each term is a product of its own: 6,188 of them.
+        let terms = (0..6)
+            .map(|i| c.pow_(&c.symbol(&format!("x{i}")), &y))
+            .collect();
+        let power = c.pow_(&c.add_(terms), &c.int(12));
+        let (same, used) = bela_par::work::limited(20_000, || c.expand_(&power));
+        assert!(used.is_none());
+        assert_eq!(same, power);
     }
 }

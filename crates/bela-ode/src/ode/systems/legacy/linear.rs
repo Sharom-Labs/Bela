@@ -27,7 +27,7 @@ pub(super) fn check_linear_2eq_order1(
         .get(1)
         .and_then(single)
         .ok_or_else(|| Error::Attribute("'list' object has no attribute 'func'".into()))?;
-    let t = first_t(c, &eq[0])?;
+    let t = first_t(c, &eq)?;
     let a1 = fc(m, 0, xt, 1)?;
     let a2_ = fc(m, 1, yt, 1)?;
     let mut b1 = div(c, &neg(c, &fc(m, 0, xt, 0)?), &a1);
@@ -106,7 +106,7 @@ pub(super) fn sysode_linear_2eq_order1(c: &Context, mt: &mut SysMatch) -> Result
     let yt = mt.func[1][0].clone();
     let x = head(&xt).unwrap();
     let y = head(&yt).unwrap();
-    let t = first_t(c, &mt.eq[0])?;
+    let t = first_t(c, &mt.eq)?;
     for i in 0..2 {
         let co = fc(&mt.func_coeff, i, &mt.func[i][0], 1)?;
         mt.eq[i] = add(

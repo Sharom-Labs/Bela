@@ -59,7 +59,16 @@ fn a_limit_ends_the_search_for_a_power() {
     let n = (BigInt::from(1) << 2_000_003) - 1;
     for all in [true, false] {
         let search = || perfect_power(&n, None, all, false);
-        let (_, used) = bela_par::work::limited(2_000, search);
-        assert!(used.is_none());
+        assert!(bela_par::work::limited(2_000, search).is_none());
     }
+}
+
+#[test]
+fn roots_of_huge_numbers_count_as_work() {
+    let n: BigInt = num_traits::pow(BigInt::from(10), 40_000) + 1;
+    assert!(bela_par::work::limited(1_000, || perfect_power_max(&n, 2)).is_none());
+    // Small ones are as good as free.
+    let n = num_traits::pow(BigInt::from(1_000_003), 7);
+    let (found, _) = bela_par::work::limited(1_000, || perfect_power_max(&n, 2)).unwrap();
+    assert_eq!(found, Some((BigInt::from(1_000_003), 7)));
 }

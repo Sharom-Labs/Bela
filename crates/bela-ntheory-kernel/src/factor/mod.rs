@@ -37,7 +37,7 @@ pub use misc::{
     abundance, dra, drm, is_abundant, is_amicable, is_deficient, is_perfect,
     multiplicity_in_factorial, smoothness,
 };
-pub use power::{may_be_power, perfect_power, perfect_power_max};
+pub use power::{allows_root, may_be_power, perfect_power, perfect_power_max};
 pub use power_rational::{Ratio, perfect_power_rational};
 pub use rho::{pollard_pm1, pollard_rho};
 
