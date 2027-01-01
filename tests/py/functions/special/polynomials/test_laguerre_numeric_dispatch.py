@@ -1,11 +1,44 @@
-"""Laguerre's numeric fallback calls mpmath with SymPy's two arguments, but
-a failure at a nonfinite argument is no error."""
+"""Ordinary Laguerre uses its normalized confluent hypergeometric form."""
 
+import mpmath
 import pytest
 import sympy
 import sympy_bela.sympy as sympy_bela
 from module_namespace import public
 from numeric_failures import same_unless_numeric_failure
+
+
+def check_normalized_laguerre(value, degree, argument, operation):
+    """The 1.14 fallback forgets mpmath's middle argument (alpha=0)."""
+    s = sympy_bela
+    ns = public(s)
+    ns["x"] = s.Symbol("x")
+    degree = eval(degree, ns)
+    argument = eval(argument, ns)
+    if "subs" in operation:
+        argument = argument.subs(ns["x"], 0) if hasattr(argument, "subs") else argument
+    degree, argument = s.sympify(degree), s.sympify(argument)
+    unchanged = s.laguerre(degree, argument, evaluate=False)
+    if getattr(value, "is_Relational", False):
+        assert "Eq" in operation
+        assert set(value.args) == {s.S.Zero, unchanged}
+        return
+    if value == unchanged:
+        # An unevaluated value retains the exact arguments and their meaning.
+        assert argument != 0
+        return
+    with mpmath.workdps(60):
+
+        def convert(e):
+            if e.is_Float:
+                e = s.Rational(e)
+            return mpmath.mpf(str(e.evalf(60)))
+
+        expected = mpmath.hyp1f1(-convert(degree), 1, convert(argument))
+        if "Eq" in operation:
+            assert value == (s.true if expected == 0 else s.false)
+        else:
+            assert mpmath.almosteq(convert(value), expected, rel_eps=2e-5, abs_eps=2e-5)
 
 
 @pytest.mark.parametrize(
@@ -34,13 +67,23 @@ def test_laguerre_numeric_dispatch(degree, argument, operation):
         ns = public(module)
         ns.update(x=module.Symbol("x"), n=module.Symbol("n"))
         try:
-            return module.srepr(eval(source, ns))
+            return eval(source, ns)
         except NameError:
             raise
         except Exception as error:  # noqa: BLE001 - compare the error
             return type(error).__name__, str(error)
 
     ours, theirs = run(sympy_bela), run(sympy)
+    if theirs == (
+        "TypeError",
+        "laguerre() missing 1 required positional argument: 'z'",
+    ):
+        check_normalized_laguerre(ours, degree, argument, operation)
+        return
+    if not isinstance(ours, tuple):
+        ours = sympy_bela.srepr(ours)
+    if not isinstance(theirs, tuple):
+        theirs = sympy.srepr(theirs)
     if argument in ("oo", "-oo", "nan"):
         assert same_unless_numeric_failure(ours, theirs, evaluated="evalf" in operation)
     else:

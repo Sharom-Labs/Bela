@@ -22,6 +22,7 @@ import pytest
 import sympy_bela.sympy as sympy_bela
 from core_adoption_expectations import adopted_expected, load_adoptions
 from integral_answers import assert_rounds_exact, plain_integral
+from module_namespace import public
 
 FINITE_DOMAIN_ADOPTIONS = load_adoptions("finite_solver_domain_adoptions.json")
 POWER_EXP_EXTENSIONS = load_adoptions("power_exp_extensions.json")
@@ -463,6 +464,19 @@ ZERO_BASE_INTEGRALS = {
 # Reviewed answers, as (SymPy's, ours). With w = acos(4)**(1/3) SymPy gives
 # sqrt(z**w)/z**w, which has the opposite sign at z = -3
 # (docs/known-differences/radsimp-rewrites-half-integer-powers-as-square-roots.md).
+# Algebraic expectations for the three callers: neither apart expression
+# has an x-dependent denominator, and the Poly has the coefficient list [1, constant].
+_LAGUERRE_CONSTANT = "laguerre(catalan(Rational(2,3)),exp(2))"
+_LAGUERRE_PIECEWISE = (
+    "-Piecewise((0,Symbol('r',real=True)),(Symbol('c',complex=True,finite=True),True))"
+    "*exp(Symbol('r',real=True))+1296*" + _LAGUERRE_CONSTANT + "/625"
+)
+LAGUERRE_EXACT_ORIGINALS = {
+    f"apart({_LAGUERRE_PIECEWISE},x)": _LAGUERRE_PIECEWISE,
+    f"apart(x+{_LAGUERRE_CONSTANT},x)": f"x+{_LAGUERRE_CONSTANT}",
+    f"Poly(x+{_LAGUERRE_CONSTANT},x)": f"Poly.from_list([1,{_LAGUERRE_CONSTANT}],x)",
+}
+
 REVIEWED = {
     "cancel(Piecewise((Integer(0), Ge(x + 1/x, -x + z)), (Integer(-7), True)))": (
         "ERR RecursionError",
@@ -597,6 +611,20 @@ def test_fuzz_crash(case, bela_batch, stored_sympy_reference, sympy_process):
         assert expected == "ERR TypeError"
         got = bela_outcome(bela_batch, case, lambda r: r.startswith("Limit("))
         assert got.startswith("Limit(")
+        return
+    if expected == "ERR TypeError" and case in LAGUERRE_EXACT_ORIGINALS:
+        # The upstream fallback calls mpmath.laguerre with too few arguments.
+        # These apart cases have no x-denominator and the Poly is linear.
+        expression = LAGUERRE_EXACT_ORIGINALS[case]
+        ns = public(sympy_bela)
+        ns["x"] = sympy_bela.Symbol("x")
+        reviewed = normalize(sympy_bela.srepr(eval(expression, ns)))
+        assert (
+            normalize(
+                bela_outcome(bela_batch, case, lambda r: normalize(r) == reviewed)
+            )
+            == reviewed
+        )
         return
     if case in EXACT_FIRST:
         assert_exact_first(case)

@@ -46,6 +46,43 @@ class CmathFloatLiteralOracle(mod(sympy, "pycode").CmathPrinter):
 CmathFloatLiteralOracle.__name__ = "CmathPrinter"
 
 
+class MathAcotZeroOracle(mod(sympy, "pycode").PythonCodePrinter):
+    """The real arccotangent convention at zero, outside the 1.14 printer."""
+
+    def _print_acot(self, expr):
+        atan = self._module_format("math.atan")
+        pi = self._module_format("math.pi")
+        u = self._print(expr.args[0])
+        return f"(lambda u: {atan}(1/u) if u else {pi}/2)({u})"
+
+
+_MATH_ACOT_SETTINGS = {
+    "pycode": {},
+    "python": {},
+    "lambdify-python": None,
+    "unstrict": {"strict": False},
+    "unqualified": {"fully_qualified_modules": False},
+    "not-inline": {"inline": False},
+    "full-prec": {"full_prec": True},
+    "user-functions": {"user_functions": {"sin": "mysin", "f": "F"}},
+}
+
+
+def math_acot_code(expr, printer, expected):
+    if printer not in _MATH_ACOT_SETTINGS or not expr.has(sympy.acot):
+        return expected
+    settings = (
+        LAMBDIFY_SETTINGS
+        if printer == "lambdify-python"
+        else _MATH_ACOT_SETTINGS[printer]
+    )
+    try:
+        output = MathAcotZeroOracle(settings).doprint(expr)
+    except Exception as exc:  # noqa: BLE001 - compare errors from unrelated nodes
+        return printing_error(sympy, exc)
+    return re.sub(r"_-?\d{10,}", "_<dummy>", output)
+
+
 class _CmathFloatCycle(tuple):
     """The unchanged reference error, tagged by its actual recursion site."""
 
@@ -198,6 +235,8 @@ def check_printed(reference, src, printer):
     if expected == "2*x % 1 + y % 1**2":
         # `%` binds no tighter than `*`, and less than `**`.
         expected = "2*(x % 1) + (y % 1)**2"
+    if "acot" in src:
+        expected = math_acot_code(eval(src, namespace(sympy)), printer, expected)
     assert got == expected
 
 
@@ -590,6 +629,20 @@ def _check_lambdify(args, src, modules, kw, points):
             points,
         )
         assert isinstance(want, list), want
+    if (
+        modules == "math"
+        and not kw
+        and "acot" in src
+        and eval(src, namespace(sympy)).has(sympy.acot)
+    ):
+        want = lambdify_result(
+            sympy,
+            args,
+            src,
+            modules,
+            {"printer": MathAcotZeroOracle(LAMBDIFY_SETTINGS)},
+            points,
+        )
     want = expected_lambdify(("lambdify", args, src, repr(modules), repr(kw)), want)
     if isinstance(want, list):
         for old, new in _LAMBDIFY_EXPRESSION_DISPLAY.items():
@@ -801,6 +854,8 @@ def check_fuzz(prog, reference):
         )
         if p == "cmath" and cmath_float_cycle(expected):
             expected = corrected_cmath_fuzz(prog, theirs())
+        if p in _MATH_ACOT_SETTINGS and ours.has(sympy_bela.acot):
+            expected = math_acot_code(theirs(), p, expected)
         assert code == expected_lambdify(("fuzz", prog, p), expected), p
 
 
@@ -879,6 +934,12 @@ def _check_lambdify_random(prog, modules):
             sympy, theirs, modules, printer=CmathFloatLiteralOracle(LAMBDIFY_SETTINGS)
         )
         assert isinstance(want, list), want
+    if (
+        modules == "math" or isinstance(modules, list) and modules[0] == "math"
+    ) and theirs.has(sympy.acot):
+        want = random_lambdify_result(
+            sympy, theirs, modules, printer=MathAcotZeroOracle(LAMBDIFY_SETTINGS)
+        )
     want = expected_lambdify(("random_lambdify", prog, modules), want)
     assert random_lambdify_result(sympy_bela, ours, modules) == want
 

@@ -16,7 +16,11 @@ def check_expansion(family, order, point):
     found = getattr(M, family)(nu, x).series(x, M.oo if point == "oo" else -M.oo, 3)
     found = found.replace(lambda e: isinstance(e, M.Order), lambda e: M.S.Zero)
     with mpmath.workdps(30):
-        number = {"p": mpmath.mpf("1.3"), "pi": +mpmath.pi, "I": mpmath.j}[order]
+        if nu.is_Float:
+            exact = M.Rational(nu)
+            number = mpmath.mpf(int(exact.p)) / int(exact.q)
+        else:
+            number = {"p": mpmath.mpf("1.3"), "pi": +mpmath.pi, "I": mpmath.j}[order]
         errors = []
         for size in (80, 160):
             at = size if point == "oo" else -size
@@ -77,12 +81,19 @@ def test_bessel_asymptotic_order(family, order, point, sympy_reference):
         lambda: run(sympy),
     )
     actual = run(sympy_bela)
+    if (family, order, point) == ("besseli", "I", "-oo"):
+        assert expected == ("err", "NotImplementedError")
+        check_expansion(family, order, point)
+        return
     if expected == ("err", "TypeError"):
         # SymPy wants a number for the order.
         if order == "x":
             assert actual == ("err", "NotImplementedError")
         else:
             check_expansion(family, order, point)
+        return
+    if order.startswith("Float") and (family == "besseli" or point == "oo"):
+        check_expansion(family, order, point)
         return
     # docs/known-differences/bessel-asymptotic-series-have-wrong-signs.md
     expected = verified_sympy_bugs.replaced(
