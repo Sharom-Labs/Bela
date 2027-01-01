@@ -123,14 +123,15 @@ def test_principal_square_root_requires_a_sign_for_a_real_parameter():
     assert solve(equation.subs(k, 2), x) == [4]
 
 
-def test_solve_cannot_return_an_unconditional_root_for_a_vanishing_power():
-    x = Symbol("x")
-    k = Symbol("k", integer=True)
-    f = x ** sqrt(-k)
-    assert f.subs(k, 0) == 1
-    with pytest.raises(NotImplementedError, match="parameter-dependent exponent"):
-        solve(f, x)
-    assert solve(f.subs(k, -4), x) == [0]
+def test_zero_root_of_a_symbolic_power_keeps_its_exponent():
+    # 0**(1/a) is 0 for a positive a, and has no finite value for a = 0 or a < 0.
+    x, a = symbols("x a")
+    assert solve(x**a, x) == [0 ** (1 / a)]
+    assert solve(x**a * (x - 1), x) == [1, 0 ** (1 / a)]
+    (root,) = solve(x**a, x)
+    assert root.subs(a, 3) == 0
+    assert not root.subs(a, -3).is_finite
+    assert not root.subs(a, 0).is_finite
 
 
 @pytest.mark.parametrize(("base", "slope"), [(Rational(3, 2), 4), (Rational(5, 3), 2)])

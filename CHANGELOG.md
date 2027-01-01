@@ -18,8 +18,6 @@ that you already have is affected.
 
 - **`integrate`** retains the double-pole branch of a parameterized reciprocal quadratic.
 
-- **`solve`** does not advertise zero as an unconditional root when the power can specialize to zero.
-
 - **Bessel asymptotics** keep the exact binary value of a floating-point order.
 
 - **`trigsimp`** preserves the imaginary unit inside principal powers in Gröbner mode.

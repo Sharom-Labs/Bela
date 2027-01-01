@@ -785,21 +785,6 @@ impl SolveSingleContextInternal for crate::Context {
                 "solve cannot discard a potentially vanishing beta exponent; use solveset".into(),
             ));
         }
-        if flags.check
-            && let Node::Pow([base, exponent]) = f.node()
-            && base == symbol
-            && !has(exponent, symbol)
-            && !self.free_symbols(exponent).is_empty()
-            && crate::assume::ask(exponent, crate::assume::Fact::Positive) != Some(true)
-            && crate::assume::ask(exponent, crate::assume::Fact::Negative) != Some(true)
-        {
-            // A root at zero for a positive power does not survive the
-            // exponent-zero fiber (where the power evaluates to one). A
-            // solve list cannot express the missing condition on the power.
-            return Err(Error::NotImplemented(
-                "solve cannot decide whether zero is a root for this parameter-dependent exponent; use solveset".into(),
-            ));
-        }
         let checkdens = flags.check;
         let mut check = flags.check;
         let mut result: Option<Vec<Sol>>;
