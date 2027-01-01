@@ -92,3 +92,14 @@ def test_hyperexpand_formulae(src, sympy_reference):
         assert_same_or_as_good(*integral, actual, expected)
     else:
         assert actual == expected
+
+
+@pytest.mark.parametrize(("a", "b"), [(2.0, 3), (2, 3.0), (2.0, 3.0)])
+def test_hyperexpand_with_integral_float_parameters(a, b):
+    s = sympy_bela
+    z = s.Symbol("z", nonzero=True)
+    result = s.hyperexpand(s.hyper([a], [b], z))
+    # (2)_n / (3)_n = 2/(n+2). Integrating t*exp(z*t) from 0 to 1
+    # and multiplying by 2 gives this entire function off its removable point.
+    expected = 2 * ((z - 1) * s.exp(z) + 1) / z**2
+    assert s.expand(result - expected) == 0

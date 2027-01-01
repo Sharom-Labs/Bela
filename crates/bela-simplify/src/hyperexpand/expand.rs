@@ -228,7 +228,29 @@ impl HyperexpandExpandContext for crate::Context {
         let zd = self.hx_zd(z0);
         let opts = crate::settings::SimplifyOpts::default();
 
-        // First reduce order as much as possible.
+        // An integral Float has the same rising factorial as the exact
+        // integer. Normalize it before bucketing, choosing series ranges or
+        // searching integer shifts (which cannot reach a Float structurally).
+        let integral_float =
+            |p: &Expr| matches!(p.as_number(), Some(Number::Float(f)) if f.is_integer_valued());
+        let normalized;
+        let func = if func.ap.iter().chain(&func.bq).any(integral_float) {
+            let exact = |p: &Expr| -> Result<Expr> {
+                if let Some(n @ Number::Float(f)) = p.as_number()
+                    && f.is_integer_valued()
+                {
+                    return Ok(self.number(Number::Integer(n.truncated()?)));
+                }
+                Ok(p.clone())
+            };
+            normalized = HyperFn {
+                ap: func.ap.iter().map(exact).collect::<Result<_>>()?,
+                bq: func.bq.iter().map(exact).collect::<Result<_>>()?,
+            };
+            &normalized
+        } else {
+            func
+        };
         let (mut func, mut ops) = self.hx_reduce_order(func, &x)?;
 
         // Now try polynomial cases

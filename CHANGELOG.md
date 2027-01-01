@@ -15,6 +15,8 @@ that you already have is affected.
 
 - **`solve`** with inequalities no longer gets stuck simplifying powers whose
   exponents may be infinite. Unsupported equations report `NotImplementedError`.
+- **`hyperexpand`** uses the exact values of integral Float parameters when
+  finding formulas that require integer shifts.
 
 ## 0.1.8 (2027-01-01)
 
