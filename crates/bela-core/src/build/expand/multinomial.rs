@@ -186,6 +186,7 @@ impl Context {
             return e;
         }
         let mut terms = Vec::new();
+        bela_par::work::charge_with(|| power_work(m, n));
         if bela_par::work::stop() {
             return self.pow_(&self.add_(p.to_vec()), &self.int(i64::from(n)));
         }
@@ -358,6 +359,17 @@ impl Context {
             .collect::<Option<_>>()?;
         Some(self.add_(terms))
     }
+}
+
+/// The work to make the terms of a power one by one, as that of a product of
+/// sums: a term has as many factors as there are bases in it.
+fn power_work(m: usize, n: u32) -> usize {
+    use super::products::{FACTOR, MOST_TERMS, TERM};
+    let count = multinomial_count(m, n);
+    if count > MOST_TERMS {
+        return usize::MAX;
+    }
+    count * (TERM + FACTOR * m.min(n as usize))
 }
 
 /// The number of terms of the `n`th power of a sum of `m` terms, `usize::MAX`
