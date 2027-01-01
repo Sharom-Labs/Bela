@@ -481,7 +481,8 @@ impl SolveContextInternal for crate::Context {
                 Some(s) if !s.is_empty() => (false, s),
                 _ => {
                     let solution = self.solve_one(&f[0], &symbols, &flags)?;
-                    if solution.is_empty() && flags.check {
+                    // With `implicit`, no solution only means that no form was found.
+                    if solution.is_empty() && flags.check && !flags.implicit {
                         self.masked_equations(&f, &symbols, &flags, &p.non_inverts)?;
                     }
                     (false, solution)
@@ -489,7 +490,7 @@ impl SolveContextInternal for crate::Context {
             }
         } else {
             let (linear, solution) = self.solve_system(&f, &symbols, &flags)?;
-            if solution.is_empty() && flags.check {
+            if solution.is_empty() && flags.check && !flags.implicit {
                 self.masked_equations(&f, &symbols, &flags, &p.non_inverts)?;
             }
             (linear, solution)
