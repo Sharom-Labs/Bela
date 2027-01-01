@@ -717,7 +717,8 @@ impl Context {
                 let ct1 = self.as_independent_mul(&oarg);
                 let le = self.mul_(vec![e.clone(), self.func_(Func::Log, vec![b.clone()])]);
                 let ct2 = self.as_independent_mul(&le);
-                if let Some((p, _)) = self.combines(&ct1.0, &[ct1.1], &ct2.0, &[ct2.1], old) {
+                // `b**e` is `exp(e*log(b))`: its exponent over that of `old`.
+                if let Some((p, _)) = self.combines(&ct2.0, &[ct2.1], &ct1.0, &[ct1.1], old) {
                     return Ok(Some(self.pow_(new, &p)));
                 }
             }

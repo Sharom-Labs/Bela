@@ -27,6 +27,9 @@ that you already have is affected.
 - **`solveset`** over the real numbers gave families with members that aren't real:
   those of `sin(exp(x))` held `log(0)` and logarithms of negative numbers. It also lost
   solutions of a power of a negative number. This is in every version before.
+- **`subs`** of an exponential in a power of another base had the exponent upside down:
+  `(4**r).subs(exp(r), t)` with a real `r`. So `solve(4**r - 2*exp(r), r)` found no
+  solution. This is in every version before.
 
 ### Fixed
 
