@@ -22,7 +22,9 @@ that you already have is affected.
   as `f = -2*exp(C1)/(C2*exp(C1) + x**2)` with `g = -2/(C1 + x**2)` for
   `f' = x*f*g, g' = x*g**2`, or mixed the branches of two solutions. Every solution is now
   put into the system. With initial conditions, such systems raised an error even where
-  there is a solution. This is in 0.1.6, and probably in every version before.
+  there is a solution. This is in 0.1.6.
+- `dsolve` of a linear system in which one equation has no derivatives gave false solutions:
+  `g = C2*exp(-x) + x - 1` for `f' = g, g = x` with the functions `[f, g]`. This is in 0.1.6.
 - `dsolve` gave a solution of `y'' = 1/sqrt(y)` solved for `y` that is right only for some
   values of the constants; it now gives the relation that holds for all. The solution of
   `y*y'' - y'**2 = 1` has no jump any more where the slope is zero. This is in 0.1.6.
@@ -33,7 +35,8 @@ that you already have is affected.
   have a factor of the first order, on the right or on the left, such as
   `x*y''' - y'' - x*y' + y = 1 - x**2`. It tries this after the other methods.
 - `dsolve` solves linear systems in which some equations have no derivatives, such as
-  `f' = g, g = x`, or in which the matrix of the derivatives is singular.
+  `f' = g, g = x`, or in which the matrix of the derivatives is singular. It finds the
+  functions without derivatives itself if there are as many functions as equations.
 
 ### Faster
 

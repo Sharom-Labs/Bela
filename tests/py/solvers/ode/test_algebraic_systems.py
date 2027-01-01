@@ -10,6 +10,7 @@ from sympy_bela.sympy import (
     Function,
     Symbol,
     cos,
+    dsolve,
     simplify,
     sin,
     sqrt,
@@ -59,6 +60,16 @@ def constants(equations, conditions=None):
 )
 def test_equations_without_derivatives(equations, count):
     assert constants(equations) == count
+
+
+def test_the_functions_are_found_without_naming_them():
+    for equations in ([Eq(df, g), Eq(g, x)], [Eq(g, x), Eq(df, g)]):
+        values = {s.lhs: s.rhs for s in dsolve(equations)}
+        assert values[g] == x
+        assert values[f].diff(x) == x and len(values[f].free_symbols) == 2
+    # Here `g` can be a given function or an unknown one.
+    with pytest.raises(ValueError):
+        dsolve([Eq(df, f), Eq(df, 2 * f - g * h)])
 
 
 def test_contradictory_equations_have_no_solution():

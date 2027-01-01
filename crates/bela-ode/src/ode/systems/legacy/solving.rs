@@ -28,7 +28,7 @@ pub fn dsolve_legacy(
     ics: &[(Expr, Expr)],
 ) -> Result<(bool, Vec<Expr>)> {
     let mut mt = classify_sysode_match(c, eqs, funcs)?;
-    let t = first_t(c, &mt.eq[0])?;
+    let t = first_t(c, &mt.eq)?;
     let flat: Vec<Expr> = mt.func.iter().flatten().cloned().collect();
     for i in 0..mt.eq.len() {
         for fe in mt.func.clone() {
@@ -167,7 +167,7 @@ mod nonlinear_2eq {
         mt: &mut SysMatch,
         ty: &str,
     ) -> Result<(bool, Vec<Expr>)> {
-        let t = first_t(c, &mt.eq[0])?;
+        let t = first_t(c, &mt.eq)?;
         if ty == "type5" {
             return Ok((true, type5(c, &mt.func, &t, &mt.eq)?));
         }
@@ -443,7 +443,7 @@ mod nonlinear_3eq {
         let xt = mt.func[0][0].clone();
         let yt = mt.func[1][0].clone();
         let zt = mt.func[2][0].clone();
-        let t = first_t(c, &mt.eq[0])?;
+        let t = first_t(c, &mt.eq)?;
         match ty {
             "type1" | "type2" => type1_2(c, &xt, &yt, &zt, &t, &mt.eq, ty == "type2"),
             _ => not_impl(format!("sysode_nonlinear_3eq_order1 {ty}")),

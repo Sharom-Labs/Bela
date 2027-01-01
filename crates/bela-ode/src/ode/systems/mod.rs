@@ -749,7 +749,9 @@ pub fn component_solver(c: &Context, eqs: &[Expr], funcs: &[Expr], t: &Expr) -> 
     Ok(sol)
 }
 
-/// `_extract_funcs(eqs)`.
+/// `_extract_funcs(eqs)`: the functions with derivatives. If these are fewer than
+/// the equations, also the others of the same variable, where that gives each
+/// equation one.
 pub fn extract_funcs(eqs: &[Expr]) -> Vec<Expr> {
     let mut funcs: Vec<Expr> = vec![];
     for e in eqs {
@@ -761,7 +763,18 @@ pub fn extract_funcs(eqs: &[Expr]) -> Vec<Expr> {
             }
         }
     }
-    funcs
+    if funcs.is_empty() || funcs.len() >= eqs.len() {
+        return funcs;
+    }
+    let mut all = funcs.clone();
+    for e in eqs {
+        for f in preorder(e).into_iter().filter(is_applied_undef) {
+            if f.args() == funcs[0].args() && !all.contains(&f) {
+                all.push(f);
+            }
+        }
+    }
+    if all.len() == eqs.len() { all } else { funcs }
 }
 
 /// The triangular sine system uses one chart for both components. The
@@ -886,7 +899,7 @@ pub fn dsolve_system(
     let t = match t {
         Some(t) => t.clone(),
         None => {
-            let ds = derivatives(&eqs[0]);
+            let ds: Vec<Expr> = eqs.iter().flat_map(derivatives).collect();
             let d = ds
                 .first()
                 .ok_or_else(|| Error::Index("list index out of range".into()))?;

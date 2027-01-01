@@ -41,9 +41,9 @@ fn fc(m: &FuncCoeff, j: usize, f: &Expr, k: usize) -> Result<Expr> {
         .ok_or_else(|| Error::Key(format!("({j}, {}, {k})", sstr(f))))
 }
 
-fn first_t(c: &Context, eq0: &Expr) -> Result<Expr> {
+fn first_t(c: &Context, eqs: &[Expr]) -> Result<Expr> {
     let _ = c;
-    let ds = derivatives(eq0);
+    let ds: Vec<Expr> = eqs.iter().flat_map(derivatives).collect();
     let d = ds
         .first()
         .ok_or_else(|| Error::Index("list index out of range".into()))?;

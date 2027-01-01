@@ -55,7 +55,7 @@ pub(super) fn check_nonlinear_2eq_order1(
     func: &[FuncEntry],
     m: &FuncCoeff,
 ) -> Result<Option<String>> {
-    let t = first_t(c, &eq[0])?;
+    let t = first_t(c, &eq)?;
     let u = dummy(c, "u");
     let v = dummy(c, "v");
     if func.iter().any(|f| f.len() > 1) {
@@ -155,7 +155,7 @@ pub(super) fn check_nonlinear_3eq_order1(
         return Ok(None);
     };
     let (xt, yt, zt) = (xt.clone(), yt.clone(), zt.clone());
-    let t = first_t(c, &eq[0])?;
+    let t = first_t(c, &eq)?;
     let (u, v, w) = (dummy(c, "u"), dummy(c, "v"), dummy(c, "w"));
     let ex = [xt.clone(), yt.clone(), zt.clone(), t.clone()];
     let a = wild(c, "a", &ex)?;
