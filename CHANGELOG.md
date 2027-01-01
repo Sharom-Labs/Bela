@@ -24,6 +24,9 @@ that you already have is affected.
 - `gcd` and `factor` over algebraic extensions, such as `factor(f, extension=sqrt(2))`:
   the gcd is found modulo primes and checked by exact division. Before, its coefficients
   could grow without need, in one variable and even more in several.
+- `resultant` of polynomials in several variables with integer or rational coefficients,
+  and of polynomials in one variable with rational ones. Those in several variables are
+  found modulo primes, as many as the size of the result needs.
 
 ## 0.1.6 (2026-12-31)
 
