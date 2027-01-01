@@ -352,6 +352,14 @@ def test_same_as_sympy(setup, call, stored_sympy_reference):
     if (setup, call) in nonfinite_legacy:
         assert expected == nonfinite_legacy[setup, call]
         expected = "EmptySet"
+    if (setup, call) == ("sin(AccumBounds(-p, p))", "E.diff(p)"):
+        # Whether the bounds reach a peak depends on p: the sine stays.
+        assert expected == "ERR TypeError"
+        bounds = "AccumulationBounds(Mul(Integer(-1), Symbol('p', positive=True)), Symbol('p', positive=True))"
+        assert run(sympy_bela, setup, call).startswith(
+            f"Mul(cos({bounds}), Derivative("
+        )
+        return
     actual = run(sympy_bela, setup, call)
     # Verified SymPy bugs bela declines (docs/known-differences.md).
     expected = replaced(("test_fuzz_campaign3_findings", setup, call), expected, actual)

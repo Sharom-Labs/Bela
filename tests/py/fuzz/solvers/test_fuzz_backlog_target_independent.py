@@ -41,6 +41,10 @@ def test_empty_binding_output_modes(row, flags):
     for lib in (S, R):
         expr = build(row["case"]["desc"], lib)
         results.append(text(lib.solve(expr, lib.Symbol("x"), **flags), lib))
+    if flags == {"set": True} and results[0] == "[]":
+        # Both forms say that there are no solutions.
+        assert results[1] in ("[]", "([Symbol('x')], set{})")
+        return
     assert results[0] == results[1]
 
 
