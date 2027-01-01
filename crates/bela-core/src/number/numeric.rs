@@ -25,8 +25,9 @@ pub fn complex_value_evalf(c: &crate::expr::Context, e: &Expr) -> Option<Complex
 }
 
 /// Whether the value of a number refutes one of `facts` (that it is real, or
-/// has a given sign) where the assumptions don't know. Only a part that is far
-/// from 0 counts: rounding doesn't make one of 30 digits.
+/// has a given sign) where the assumptions don't know. Only a part with digits
+/// counts: one without can be a zero that rounding hides, as in
+/// `log(2 + I) + log(2 - I) - log(5)`.
 pub fn refuted_by_value(e: &Expr, facts: &[crate::assume::Fact]) -> bool {
     use crate::assume::Fact;
     let signs: Vec<f64> = facts
@@ -51,12 +52,21 @@ pub fn refuted_by_value(e: &Expr, facts: &[crate::assume::Fact]) -> bool {
         .context()
         .evalf(e, 30, &crate::build::evalf::EvalfOptions::default())
         .ok()
-        .and_then(|v| complex_value(&v));
+        .filter(|v| complex_value(v).is_some())
+        .and_then(|v| e.context().as_real_imag(&v, true, None));
     let _ = crate::build::take_deferred_error();
-    value.is_some_and(|z| {
-        let small = 1e-12 * z.norm();
-        z.im.abs() > small || signs.iter().any(|sign| z.re * sign < -small)
-    })
+    let Some((re, im)) = value else {
+        return false;
+    };
+    let with_digits = |part: &Expr| match part.as_number() {
+        Some(Number::Float(f)) if f.prec() <= 1 => None,
+        number => number.map(Number::to_f64),
+    };
+    let (re, im) = (with_digits(&re), with_digits(&im));
+    // Beside the other part this one can be its rounding.
+    let small = |other: Option<f64>| 1e-12 * other.unwrap_or(0.0).abs();
+    im.is_some_and(|im| im.abs() > small(re))
+        || re.is_some_and(|re| signs.iter().any(|sign| re * sign < -small(im)))
 }
 
 /// [`complex_value_evalf`], except that `None` is returned, undecided,

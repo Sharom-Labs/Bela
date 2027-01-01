@@ -4,11 +4,13 @@ symbol that is declared real or positive."""
 import pytest
 from sympy_bela.sympy import (
     CRootOf,
+    Contains,
     FiniteSet,
     I,
     Interval,
     LambertW,
     Rational,
+    S,
     Symbol,
     cbrt,
     exp,
@@ -49,6 +51,22 @@ def test_values(equation, values):
 def test_a_symbol_without_assumptions_keeps_them():
     assert len(solve(x**4 + x + 1)) == 4
     assert solve(x * log(x) + 3) == [exp(LambertW(-3))]
+
+
+@pytest.mark.parametrize(
+    "zero",
+    [
+        # (2 + I)*(2 - I) = 5, and the cube root of -1 is exp(I*pi/3).
+        log(2 + I) + log(2 - I) - log(5),
+        (-1) ** Rational(1, 3) - Rational(1, 2) - sqrt(3) * I / 2,
+    ],
+)
+def test_a_zero_that_rounding_hides_is_real(zero):
+    nonnegative = Symbol("s", nonnegative=True)
+    assert solve(r - zero, r) == [zero]
+    assert solve(nonnegative - zero, nonnegative) == [zero]
+    assert Interval(-1, 1).contains(zero) != False
+    assert Contains(zero, S.Reals) != False
 
 
 def test_membership():
