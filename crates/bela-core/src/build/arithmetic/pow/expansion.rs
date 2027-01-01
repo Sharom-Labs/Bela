@@ -60,12 +60,15 @@ impl Context {
             super::super::deferred_error_pending() || super::super::func::eval_error_pending();
         for x in cargs {
             let real = facts(&x).extended_real();
-            // A query that can't be answered leaves the factor in doubt.
-            if !pending
-                && let Some(err) = super::super::take_deferred_error()
-                && !matches!(err, crate::Error::Type(_))
-            {
-                super::super::func::raise_eval(err);
+            // `sift(cargs, ..., binary=True)` turns a TypeError the query
+            // raises into "keyfunc gave non-binary output".
+            if !pending && let Some(err) = super::super::take_deferred_error() {
+                super::super::func::raise_eval(match err {
+                    crate::Error::Type(_) => {
+                        crate::Error::InvalidArgument("keyfunc gave non-binary output".into())
+                    }
+                    err => err,
+                });
                 return self.raw_pow(b, e);
             }
             if real == Some(false) && !is_special(&x, Special::ImaginaryUnit) {

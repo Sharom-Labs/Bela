@@ -10,6 +10,7 @@ that you already have is affected.
 
 - `integrate(log(1 + 2*exp(I*x)), (x, 0, 2*pi))` was off by `2*I*pi**2`: an integration by
   parts that leaves an integral did not count the jumps of the part that it evaluates.
+  With a parameter that decides whether there is a jump, the integral stays as it is.
   This is in 0.1.5, 0.1.6, and 0.1.7.
 - The numerical value of `stieltjes(n, a)` was wrong for every `a` that isn't a positive
   number, such as `stieltjes(1, 1 + I)`. This is in every version before. An order above
@@ -26,8 +27,8 @@ that you already have is affected.
   `evalf` of `exp_polar(I*p)` and of a finite sum with a symbol; `sin`, `cos`, and `tan`
   of an `AccumBounds` with a symbol; the intersection of `Integers` or `Naturals` and an
   interval with a symbolic end; `eigenvals` of a matrix with a long float; `charpoly` with
-  floats and `I`; `sqrt(-oo*Abs(x))`; `gammasimp` and `hyperexpand` with a float parameter;
-  `expand` of a power of `laguerre(1.0, 0)`; `logcombine(log(p)*zoo)`; `nfloat` of a
+  floats and `I`; `sqrt(-oo*Abs(x))`; `gammasimp` with a float; `solveset` of `(-2)**x - Rational(1, 4)`
+  over the real numbers; `logcombine(log(p)*zoo)`; `nfloat` of a
   `Piecewise` with `And` or `Or`; and `solve` of a `Piecewise` that simplifies to one
   expression.
 

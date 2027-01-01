@@ -42,6 +42,6 @@ def test_limits_in_either_order():
         (x * log(1 + 2 * exp(I * x)), 2 * pi),
     ):
         there, back = integrate(f, (x, 0, end)), integrate(f, (x, end, 0))
-        if there.is_Integral or back.is_Integral:
+        if isinstance(there, Integral) or isinstance(back, Integral):
             continue
         assert abs(complex((there + back).evalf())) < 1e-9
