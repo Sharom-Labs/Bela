@@ -487,6 +487,8 @@ def combo24_cases(stem):
         yield call(
             "nsimplify", E("Float('1e-40', 70)"), rational=False, tolerance=1e-45
         )
+    elif stem == "strict-infinity-comparisons-must-retain-the-endpoint":
+        yield call("sympify", E("Abs(Symbol('y', extended_real=True)) + 1 < oo"))
     elif stem == "reciprocal-trig-functions-are-not-always-extended-real":
         for name in ("tan", "cot", "sec", "csc"):
             a = E(f"{name}(Symbol('r', real=True) + pi/2)")

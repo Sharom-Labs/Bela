@@ -299,6 +299,7 @@ and leave existing names and legacy anchors unchanged.
 - <a id="sqrtdenest-orders-nonreal-nested-radicands"></a>[Square-root denesting attempts to order nonreal radicands](known-differences/sqrtdenest-orders-nonreal-nested-radicands.md)
 - <a id="square-free-list-can-merge-coincident-finite-field-factors"></a>[`sqf_list` can return a repeated factor as square-free over GF(p)](known-differences/square-free-list-can-merge-coincident-finite-field-factors.md)
 - <a id="stirling-with-distance-and-few-sets"></a>[`stirling` with a distance and too few sets](known-differences/stirling-with-distance-and-few-sets.md)
+- <a id="strict-infinity-comparisons-must-retain-the-endpoint"></a>[Strict comparisons with infinity must retain the endpoint](known-differences/strict-infinity-comparisons-must-retain-the-endpoint.md)
 - <a id="substitution-captures-bound-variables"></a>[Substitution captures bound variables and replaces a binder's own variable](known-differences/substitution-captures-bound-variables.md)
 - <a id="symbolic-infinite-products-and-sums-lose-their-domains"></a>[Symbolic infinite products and sums lose their domains](known-differences/symbolic-infinite-products-and-sums-lose-their-domains.md)
 - <a id="symbolicsystemconstant-symbols-fails-when-time-is-absent"></a>[`SymbolicSystem.constant_symbols` fails when time is absent](known-differences/symbolicsystemconstant-symbols-fails-when-time-is-absent.md)

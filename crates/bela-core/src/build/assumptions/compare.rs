@@ -338,6 +338,21 @@ impl Context {
             {
                 return (Some(true), false);
             }
+            // The other two endpoint cases ask for equality with the
+            // endpoint. Subtraction is not order-preserving there: the
+            // difference may be indeterminate at an allowed specialization.
+            if fr.infinite() == Some(true) && fr.extended_positive() == Some(true) {
+                return (
+                    crate::assume::fuzzy_and([fl.infinite(), fl.extended_positive()]),
+                    false,
+                );
+            }
+            if fl.infinite() == Some(true) && fl.extended_negative() == Some(true) {
+                return (
+                    crate::assume::fuzzy_and([fr.infinite(), fr.extended_negative()]),
+                    false,
+                );
+            }
             let diff = self.sub_(lhs, rhs);
             if !matches!(diff.node(), crate::expr::Node::Special(Special::NaN)) {
                 return (facts(&diff).extended_nonnegative(), false);

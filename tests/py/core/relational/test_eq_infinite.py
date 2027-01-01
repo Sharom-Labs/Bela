@@ -53,10 +53,16 @@ def test_affine_expression_can_specialize_to_directionless_infinity():
 def test_zoo_comparison_does_not_assume_an_unrestricted_symbol_is_finite():
     x = sympy_bela.Symbol("x")
     r = sympy_bela.Symbol("r", real=True)
-    for comparison in (sympy_bela.Eq(x, sympy_bela.zoo), sympy_bela.Eq(sympy_bela.zoo, x)):
+    for comparison in (
+        sympy_bela.Eq(x, sympy_bela.zoo),
+        sympy_bela.Eq(sympy_bela.zoo, x),
+    ):
         assert comparison.xreplace({x: sympy_bela.zoo}) is sympy_bela.true
         assert comparison.xreplace({x: sympy_bela.S.Zero}) is sympy_bela.false
-    assert sympy_bela.Ne(x, sympy_bela.zoo).xreplace({x: sympy_bela.zoo}) is sympy_bela.false
+    assert (
+        sympy_bela.Ne(x, sympy_bela.zoo).xreplace({x: sympy_bela.zoo})
+        is sympy_bela.false
+    )
     assert sympy_bela.Eq(r, sympy_bela.zoo) is sympy_bela.false
 
 
@@ -69,8 +75,15 @@ def test_simplify_keeps_the_directionless_infinity_branch():
         sympy_bela.false,
         sympy_bela.Ne(x - k, p / 0),
     )
-    answer = sympy_bela.simplify(sympy_bela.Implies(antecedent, sympy_bela.sin(p) > 100))
-    subs = {x: sympy_bela.zoo, z: sympy_bela.S.Zero, k: sympy_bela.S.One, p: sympy_bela.S.One}
+    answer = sympy_bela.simplify(
+        sympy_bela.Implies(antecedent, sympy_bela.sin(p) > 100)
+    )
+    subs = {
+        x: sympy_bela.zoo,
+        z: sympy_bela.S.Zero,
+        k: sympy_bela.S.One,
+        p: sympy_bela.S.One,
+    }
     assert answer.xreplace(subs) is sympy_bela.true
     assert answer.xreplace({**subs, x: sympy_bela.S.Zero}) is sympy_bela.false
 
@@ -89,9 +102,18 @@ def test_simplify_boolean_formula_preserves_shared_zoo_comparison():
     x, y, z = sympy_bela.symbols("x y z")
     w = sympy_bela.Symbol("w", nonzero=True)
     expr = sympy_bela.Not(
-        sympy_bela.Equivalent(z, sympy_bela.Ne(w + y, -y / 2), sympy_bela.Ne(sympy_bela.sin(sympy_bela.oo), -x))
+        sympy_bela.Equivalent(
+            z,
+            sympy_bela.Ne(w + y, -y / 2),
+            sympy_bela.Ne(sympy_bela.sin(sympy_bela.oo), -x),
+        )
     )
-    point = {x: sympy_bela.I, y: sympy_bela.zoo, z: sympy_bela.true, w: sympy_bela.S.One}
+    point = {
+        x: sympy_bela.I,
+        y: sympy_bela.zoo,
+        z: sympy_bela.true,
+        w: sympy_bela.S.One,
+    }
     assert expr.xreplace(point) is sympy_bela.true
     assert sympy_bela.simplify(expr).xreplace(point) is sympy_bela.true
 
@@ -170,3 +192,16 @@ def test_nonfinite_safety_still_respects_the_complexity_ratio():
     r = sympy_bela.Symbol("r", real=True)
     expr = -sympy_bela.oo * sympy_bela.I * x < r
     assert sympy_bela.simplify(expr, ratio=0) == expr
+
+
+@pytest.mark.parametrize("direction", [1, -1])
+def test_strict_comparison_with_an_infinite_endpoint_keeps_equality_possible(direction):
+    s = sympy_bela
+    y = s.Symbol("y", extended_real=True)
+    value = direction * s.Abs(y)
+    relation = value < s.oo if direction == 1 else value > -s.oo
+    assert relation.doit().subs(y, 0) == s.true
+    for endpoint in (s.oo, -s.oo):
+        assert relation.doit().subs(y, endpoint) == s.false
+    r = s.Symbol("r", real=True)
+    assert relation.subs(y, r) == s.true

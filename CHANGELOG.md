@@ -8,6 +8,8 @@ that you already have is affected.
 
 ### Wrong answers corrected
 
+- Strict inequalities against an infinite endpoint now retain cases where an extended-real operand can equal the endpoint.
+
 - **`solve`** can use Lambert W on equations with a positive rational exponential base.
 
 - **`solve`** keeps scalar roots when the equation and unknown are supplied as singleton lists.
