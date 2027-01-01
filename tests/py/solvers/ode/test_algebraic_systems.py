@@ -75,6 +75,9 @@ def test_conditions_have_to_agree_with_the_equations():
     assert constants([df - g, g - x], {f0: 1, g0: 0}) == 0
     with pytest.raises((ValueError, NotImplementedError)):
         solve([df - g, g - x], {f0: 1, g0: 5})
+    with pytest.raises((ValueError, NotImplementedError)):
+        solve([df - f, g - f - x], {f0: 1, g0: 5})
+    assert constants([df - f, g - f - x], {f0: 1, g0: 1}) == 0
     assert constants([df - g, f - x], {f0: 0}) == 0
     with pytest.raises((ValueError, NotImplementedError)):
         solve([df - g, f - x], {f0: 1})

@@ -325,6 +325,13 @@ pub(super) fn one_by_one(
     for (e, f) in &without {
         known.push(eq(c, f, &with_values(c, &rhs(e), &derived, t)?)?);
     }
+    // The equations alone give these functions, so their conditions hold or not.
+    let given: Vec<(Expr, Expr)> = ics
+        .iter()
+        .filter(|(e, _)| without.iter().any(|(_, f)| is_about(e, f)))
+        .cloned()
+        .collect();
+    crate::ode::dsolve::constants_from_ics(c, &known, funcs, &[], &given)?;
     Ok((holds(c, eqs, &known, t) == Some(true)).then_some(known))
 }
 
