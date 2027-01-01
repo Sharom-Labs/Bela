@@ -427,54 +427,34 @@ pub fn risch_integrate_or_proof(
     }
 }
 
-/// What the algorithm left of the integral of `f`, as an `Integral` where it
-/// isn't proved that `i` isn't elementary. The algorithm takes constants as
-/// independent of each other, but the coefficient in `(2**m -
-/// exp(m*log(2)))*exp(x**2)` is zero. So where there are any but rational
-/// numbers, [`super::proof`] has to confirm it.
+/// What the algorithm left of the integral of `f`, as an `Integral` where
+/// [`super::proof`] doesn't confirm that `i` isn't elementary. The algorithm
+/// takes constants as independent of each other, but the coefficient in
+/// `(2**m - exp(m*log(2)))*exp(x**2)` is zero, and a term of a sum that it
+/// takes apart can be elementary on its own.
 pub(crate) fn confirmed(c: &Context, f: &Expr, x: &Expr, i: Expr) -> crate::error::Result<Expr> {
-    use crate::expr::{Compound, Node, Special};
+    use crate::expr::{Compound, Node};
     let Node::Compound(Compound::NonElementaryIntegral, args) = i.node() else {
         return Ok(i);
     };
-    let constant = |e: &Expr| match e.node() {
-        Node::Symbol(_) => e != x,
-        Node::Special(s) => *s != Special::ImaginaryUnit,
-        Node::Pow([b, n]) => {
-            let whole = n.as_number().and_then(Number::to_big_rational);
-            !crate::traverse::has(b, x) && !whole.is_some_and(|q| q.is_integer())
-        }
-        Node::Func(_, args) => !args.iter().any(|a| crate::traverse::has(a, x)),
-        _ => false,
-    };
-    let known = !crate::traverse::post_order(std::slice::from_ref(f))
-        .iter()
-        .any(constant);
-    if known
-        || super::proof::not_elementary(c, &args[0], x).is_ok()
-        || super::proof::not_elementary(c, f, x).is_ok()
+    if super::proof::not_elementary(c, &args[0], x).is_ok()
+        || (args[0] != *f && super::proof::not_elementary(c, f, x).is_ok())
     {
         return Ok(i);
     }
-    c.limits_new_(
-        Compound::Integral,
-        &args[0],
-        vec![c.tuple_(vec![x.clone()])],
-        1,
-    )
+    c.limits_new_(Compound::Integral, &args[0], args[1..].to_vec(), 1)
 }
 
-/// [`confirmed`] for each indefinite integral in the answer `value` of a
-/// caller outside of this crate.
+/// [`confirmed`] for each integral in the answer `value` of a caller outside
+/// of this crate, also the definite ones.
 pub(crate) fn confirmed_in(c: &Context, value: Expr) -> crate::error::Result<Expr> {
     use crate::expr::{Compound, Node};
     let mut map = crate::hash::ExprMap::default();
     for i in crate::traverse::post_order(std::slice::from_ref(&value)) {
         if let Node::Compound(Compound::NonElementaryIntegral, args) = i.node()
-            && let [f, limits] = &args[..]
-            && let [x] = limits.args()
+            && let Some(x) = args.get(1).and_then(|limits| limits.args().first())
         {
-            let found = confirmed(c, f, x, i.clone())?;
+            let found = confirmed(c, &args[0], x, i.clone())?;
             if found != i {
                 map.insert(i, found);
             }

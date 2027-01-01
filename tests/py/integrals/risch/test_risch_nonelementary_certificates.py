@@ -281,3 +281,39 @@ def test_a_relation_between_constants_is_no_proof(f):
     f = S.sympify(f)
     for result in (risch_integrate(f, x), S.integrate(f, x, risch=True)):
         assert not result.has(NonElementaryIntegral)
+
+
+@pytest.mark.parametrize(
+    "f",
+    [
+        # Terms of a sum that are elementary on their own.
+        S.exp(x) + x * S.exp(x) * S.log(S.exp(x) - 1),
+        S.log(x) * S.log(3 * x)
+        + 2 * x / (x + 1)
+        - x * S.exp(x) * S.log(S.log(x**2)) / (x + 1),
+        # Sums of logarithms that are zero.
+        (S.log(6 * x) + S.log(x) - S.log(2 * x) - S.log(3 * x)) * S.exp(x**2) + 1,
+        (S.log(x + 1) + S.log(x - 1) - S.log(x**2 - 1)) * S.exp(x**2),
+    ],
+)
+def test_no_claim_for_an_elementary_part(f):
+    elementary = [
+        S.exp(x) / (S.exp(x) - 1),
+        S.exp(2 * x) / (S.exp(x) - 1),
+        x / (x + 1),
+        (S.log(6 * x) + S.log(x) - S.log(2 * x) - S.log(3 * x)) * S.exp(x**2),
+        (S.log(x + 1) + S.log(x - 1) - S.log(x**2 - 1)) * S.exp(x**2),
+    ]
+    for result in (
+        S.integrate(f, x),
+        S.integrate(f, x, risch=True),
+        S.integrate(f, (x, 2, 3)),
+    ):
+        for claim in result.atoms(NonElementaryIntegral):
+            for part in elementary:
+                assert not (claim.function / part).simplify().is_number
+
+
+def test_claims_that_are_proved_stay():
+    for f in (S.exp(x**2) / x**2, x / (S.exp(x) + 1), S.log(x) / S.sqrt(x**2 + 1)):
+        assert risch_integrate(f, x).has(NonElementaryIntegral)

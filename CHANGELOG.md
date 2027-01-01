@@ -41,11 +41,12 @@ that you already have is affected.
   with `nan` in an argument of a function stays unevaluated now. This is in every version
   before, and in SymPy.
 - `risch_integrate` and `integrate` could return a `NonElementaryIntegral`, a
-  proof that there is no elementary antiderivative, for integrands that are zero or
-  elementary by a relation between constants: `(2**m - exp(m*log(2)))*exp(x**2)` is zero.
-  Where the integrand has parameters or other constants, such a claim now needs a second
-  proof. Without one the rest is an `Integral`, which claims nothing. This is in all
-  earlier versions, and in SymPy.
+  proof that there is no elementary antiderivative, for integrands that have one:
+  `integrate(exp(x) + x*exp(x)*log(exp(x) - 1), x)` had one of `exp(x)/(exp(x) - 1)`, which
+  is the derivative of `log(exp(x) - 1)`. Others were zero by a relation between constants,
+  as `(2**m - exp(m*log(2)))*exp(x**2)` is. Every such claim now needs a second proof.
+  Without one the rest is an `Integral`, which claims nothing. This is in all earlier
+  versions, and in SymPy.
 
 ### New
 
