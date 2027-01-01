@@ -15,6 +15,8 @@ that you already have is affected.
 - **`laplace_transform`** transforms cosine differences divided by time as a
   whole, giving the right half-plane of convergence instead of splitting
   the difference into divergent integrals.
+- **`mellin_transform`** accounts for cancellation at zero in differences
+  of decaying exponentials (including an exponential minus a constant).
 
 ### Hangs and errors fixed
 

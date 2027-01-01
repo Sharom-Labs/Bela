@@ -52,6 +52,68 @@ fn has_interior_pole(c: &Context, f: &Expr, x: &Expr) -> bool {
         && facts(&c.div_(&c.neg_(intercept), slope)).positive() == Some(true)
 }
 
+/// Integrate a difference without splitting away its zero at x = 0.
+/// For distinct nonnegative rates a and b, the linear term is nonzero.
+/// Integration by parts proves the gamma formula on the whole strip, with
+/// a removable value at s = 0 when both rates are positive (Frullani).
+fn exponential_difference(c: &Context, f: &Expr, x: &Expr, s: &Expr) -> TResult<Option<Transform>> {
+    let (scale, body) = c.as_independent(f, std::slice::from_ref(x), Some(false));
+    let Node::Add(terms) = body.node() else {
+        return Ok(None);
+    };
+    let [u, v] = terms.as_ref() else {
+        return Ok(None);
+    };
+    let (pu, eu) = c.as_independent(u, std::slice::from_ref(x), Some(false));
+    let (pv, ev) = c.as_independent(v, std::slice::from_ref(x), Some(false));
+    let weight = c.mul([scale, pu.clone()])?;
+    if !c.add([pu, pv])?.is_zero()
+        || facts(&weight).finite() != Some(true)
+        || facts(&weight).zero() != Some(false)
+    {
+        return Ok(None);
+    }
+    let rate = |term: &Expr| {
+        if term.is_one() {
+            return Some(c.zero());
+        }
+        let exponent = crate::util::exp_arg(term)?;
+        let (coefficient, dependent) =
+            c.as_independent(exponent, std::slice::from_ref(x), Some(false));
+        (dependent == *x && facts(&coefficient).negative() == Some(true))
+            .then(|| c.neg_(&coefficient))
+    };
+    let (Some(a), Some(b)) = (rate(&eu), rate(&ev)) else {
+        return Ok(None);
+    };
+    if facts(&c.sub(&a, &b)?).zero() != Some(false) {
+        return Ok(None);
+    }
+    let zero = c.zero();
+    let truth = c.boolean(true);
+    let power = |r: &Expr| {
+        if r.is_zero() {
+            Ok(zero.clone())
+        } else {
+            c.pow(r, &c.neg_(s))
+        }
+    };
+    let difference = c.sub(&power(&a)?, &power(&b)?)?;
+    let gamma = c.func(Func::Gamma, std::slice::from_ref(s))?;
+    let formula = c.mul([weight.clone(), gamma, difference])?;
+    let (value, hi) = if a.is_zero() || b.is_zero() {
+        (formula, zero)
+    } else {
+        let at_zero = c.relational(Compound::Equality, s, &zero)?;
+        let limit = c.mul([weight, c.func(Func::Log, &[c.div(&b, &a)?])?])?;
+        (
+            c.piecewise(vec![(limit, at_zero), (formula, truth.clone())], true),
+            c.oo(),
+        )
+    };
+    Ok(Some((value, (c.int(-1), hi), truth)))
+}
+
 /// `Context` methods of this module (an extension trait: inherent
 /// methods cannot be added to the kernel's type from this crate).
 pub(crate) trait TransformsMellinContextInternal {
@@ -96,6 +158,11 @@ impl TransformsMellinContextInternal for crate::Context {
         let err = |m: &str| TErr::Transform("Mellin", m.into());
         if matches!(integrator, Integrator::Default) && has_interior_pole(self, f, x) {
             return Err(err("could not compute integral"));
+        }
+        if matches!(integrator, Integrator::Default)
+            && let Some(value) = exponential_difference(self, f, x, s_)?
+        {
+            return Ok(value);
         }
         let s = crate::meijer::dummy(self, "s", "mellin-transform", f, &[])?;
         let integrand = self.mul_(vec![self.pow_(x, &self.sub_(&s, &self.one())), f.clone()]);
