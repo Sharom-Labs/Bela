@@ -71,6 +71,30 @@ that you already have is affected.
   `diophantine(z - 2*x - 3*y, syms=(z, x, y))`, and with `permute=True` tuples that don't
   solve the equation, such as `(2, 0)` for `x**2 + x + y**2 - 2`. This is in 0.1.5 and
   0.1.6, and in SymPy.
+- A coefficient such as `2*a`, a symbol with a rational factor, became 0 with
+  `extension=`: `factor(x**2 + 2*a, x, extension=I)` gave `x**2`, and `cancel`, `apart`,
+  `factor_list`, `sqf_list`, `Poly`, and `to_number_field` lost it too. They now raise the
+  error that they raise for `a` alone. `minimal_polynomial(a/2, x, domain=QQ)` raises
+  `NotAlgebraic`. This is in 0.1.5 and 0.1.6.
+- `minimal_polynomial` of a rational number or a root times a root of -1 could be reducible:
+  `minimal_polynomial(2*(-1)**Rational(1, 5), x)` gave `x**5 + 32`, which has the factor
+  `x + 2`; it is `x**4 - 2*x**3 + 4*x**2 - 8*x + 16`. Such a multiple of the generator is now
+  also accepted as an element of the field, as in
+  `Poly(x + 2*root(-1, 5), x, extension=root(-1, 5))`. This is in 0.1.6.
+- `count_roots` over a rectangle miscounted a repeated root on its edge:
+  `Poly((x + 1)**2*(x - 5)).count_roots(-1 - I, 1 + I)` gave 1, and it is 2, as for a
+  repeated root inside. A rectangle without width or height, such as from `-I` to `I`,
+  now gives the count instead of an error. This is in 0.1.5 and 0.1.6.
+- `nroots` gave wrong digits, or a complex pair, for close real roots of a polynomial with
+  rational coefficients: for `(x - 1)*(x - 1 - Rational(1, 10**12))` it gave
+  `1.0000000000005 - 1.35e-11*I` and its counterpart. It now checks the roots, and computes
+  them again with more digits if they aren't good to the digits asked for. This is in 0.1.5
+  and 0.1.6.
+
+### Fixed
+
+- Constant and linear polynomials are factored modulo any large prime, such as in
+  `Poly(3*x - 1, x, modulus=2**89 - 1).factor_list()`, which raised `NotImplementedError`.
 
 ## 0.1.6 (2026-12-31)
 

@@ -384,6 +384,34 @@ fn sub(x: &Num, y: &Num, prec: i64) -> Num {
     }
 }
 
+/// Whether the approximations `roots` of all roots of the polynomial are
+/// good to `prec` bits, relative to the larger of 1 and the root: one more
+/// step of the iteration, at the precision `wp`, barely moves any of them.
+/// The stop test of the iteration can't tell this, as its rounding errors
+/// are large for close roots.
+pub fn settled(coeffs: &[Num], roots: &[Num], prec: i64, wp: i64) -> bool {
+    let one = mp::from_int(1, wp, RND);
+    roots.iter().enumerate().all(|(i, root)| {
+        bela_par::work::leave_if_stopped();
+        let value = polyval(coeffs, root, wp);
+        // Equal approximations of close roots have no quotient: skip them, as
+        // the iteration does.
+        let distances = roots
+            .iter()
+            .enumerate()
+            .filter(|(j, _)| *j != i)
+            .map(|(_, other)| sub(root, other, wp))
+            .filter(|d| !d.is_zero());
+        let product = distances.fold(coeffs[0].clone(), |p, d| mul(&p, &d, wp));
+        let Some(step) = div(&value, &product, wp) else {
+            return false;
+        };
+        let size = root.abs(wp);
+        let scale = if mp::mpf_lt(&size, &one) { &one } else { &size };
+        !mp::mpf_lt(&mp::mpf_shift(scale, 3 - prec), &step.abs(wp))
+    })
+}
+
 /// The smallest absolute value among `roots`.
 pub fn smallest(roots: &[Num], prec: i64) -> Option<Mpf> {
     let sizes = roots.iter().map(|r| r.abs(prec));

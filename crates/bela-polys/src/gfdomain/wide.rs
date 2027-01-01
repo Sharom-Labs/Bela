@@ -18,7 +18,9 @@ pub(super) fn factor(f: &[Coef], k: &Dom, field: &FFDom) -> PResult<(Coef, Facto
     // (the first strong pseudoprime to the first 13 prime bases). Don't
     // assume field identities on a probable prime outside that range.
     const PRIME_PROOF_LIMIT: u128 = 3_317_044_064_679_887_385_961_981;
-    if field.p.to_u128().is_none_or(|n| n >= PRIME_PROOF_LIMIT) {
+    let f = dup_strip(f.to_vec());
+    // A constant or linear polynomial has nothing to split.
+    if dup_degree(&f) > 1 && field.p.to_u128().is_none_or(|n| n >= PRIME_PROOF_LIMIT) {
         return Err(PolyError::NotImplemented(format!(
             "GF({}) exceeds the certified wide factorization modulus range",
             field.p
@@ -31,12 +33,14 @@ pub(super) fn factor(f: &[Coef], k: &Dom, field: &FFDom) -> PResult<(Coef, Facto
         )));
     }
     let p = field.p.to_biguint().expect("positive prime");
-    let f = dup_strip(f.to_vec());
     let c = dup_lc(&f, k);
     if dup_degree(&f) <= 0 {
         return Ok((c, vec![]));
     }
     let f = dup_monic(&f, k)?;
+    if dup_degree(&f) == 1 {
+        return Ok((c, vec![(f, 1)]));
+    }
     let mut repeated = dup_gcd(&f, &dup_diff(&f, 1, k), k)?;
     let mut remaining = dup_exquo(&f, &repeated, k)?;
     let mut factors = vec![];

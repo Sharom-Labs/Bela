@@ -98,7 +98,11 @@ impl MinpolyCompositionContextInternal for crate::Context {
             })
             .collect();
         let ex2 = self.mul_(nums);
-        let mp1 = self.minimal_polynomial_x(&ex1, x)?;
+        // Over `dom`, not over the field of the symbols of `ex1`: a symbol
+        // isn't algebraic over `QQ`, with or without a rational factor.
+        let mp1 = self
+            .minimal_polynomial(&ex1, Some(x), true, Some(dom.clone()))?
+            .0;
         let (p2, q2) = fraction(&ex2).ok_or_else(|| not_impl("non-rational ex2".into()))?;
         let lcm_e = self.mp_int(lcmdens.clone());
         let mp2 = self.sub_(
@@ -112,6 +116,14 @@ impl MinpolyCompositionContextInternal for crate::Context {
             &self.pow_(&neg1, &expn1),
             &self.pow_(&ex2, &self.rat(Integer::ONE, Integer::from_big(lcmdens))),
         );
+        // `x**5 + 32` has the root `2*(-1)**(1/5)`, and the factor `x + 2`.
+        // With a real root of the number, and a sign, it is irreducible.
+        let mp2 = if fraction(&expn1).is_some_and(|(_, q)| q.is_one()) {
+            mp2
+        } else {
+            let factors = self.mp_factor_list(&mp2)?;
+            self.mp_choose_factor(&factors, x, &ex2, dom)?
+        };
         self.mp_op_algebraic_element(Op::Mul, &ex1, &ex2, x, dom, Some(mp1), Some(mp2))
     }
 }

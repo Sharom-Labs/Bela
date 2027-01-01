@@ -8,12 +8,15 @@ use num_traits::{Signed, Zero};
 use super::bisect::{RealImag, Rect, isolate_side, reverse_intervals};
 use super::interval::{ComplexInterval, RealInterval};
 use super::quadrants::{Exclude, intervals_to_quadrants, traverse_quadrants, winding_number};
-use super::real::{dup_isolate_real_roots_sqf, dup_isolate_real_roots_sqf_blackbox};
+use super::real::{
+    dup_count_real_roots, dup_isolate_real_roots_sqf, dup_isolate_real_roots_sqf_blackbox,
+};
 use super::{Interval, Point};
 use bela_polys::densearith::dup_div;
 use bela_polys::densebasic::{dup_convert, dup_degree};
 use bela_polys::densetools::dup_real_imag;
 use bela_polys::domain::{Coef, Dom, PResult, PolyError};
+use bela_polys::euclidtools::dup_gcd;
 use bela_polys::sqfreetools::dup_sqf_list;
 
 /// `f` over `QQ`, for the complex algorithms.
@@ -117,7 +120,36 @@ pub fn dup_count_complex_roots(
         }
         return Ok(n);
     }
-    Ok(boundary(&real_imag(&f), &a, &c, exclude)?.n)
+    if !matches!(exclude, Exclude::Nothing) || dup_degree(&f) <= 0 {
+        return Ok(boundary(&real_imag(&f), &a, &c, exclude)?.n);
+    }
+    // The rules for a root on the boundary hold for simple roots only.
+    let (_, parts) = dup_sqf_list(&f, &Dom::QQ, false)?;
+    let mut n = 0;
+    for (part, multiplicity) in &parts {
+        let parts = real_imag(part);
+        let count = if a.0 == c.0 || a.1 == c.1 {
+            count_on_segment(&parts, &a, &c)?
+        } else {
+            boundary(&parts, &a, &c, Exclude::Nothing)?.n
+        };
+        n += count * *multiplicity as i64;
+    }
+    Ok(n)
+}
+
+/// The number of roots of the square-free `f` on the horizontal or vertical
+/// segment from `a` to `b`, which has no inside to wind around: the common
+/// real roots of the real and the imaginary part on it.
+fn count_on_segment(f: &RealImag, a: &Point, b: &Point) -> PResult<i64> {
+    let ([re, im], s, t) = if a.0 == b.0 {
+        (f.eval_in(&a.0, 0)?, &a.1, &b.1)
+    } else {
+        (f.eval_in(&a.1, 1)?, &a.0, &b.0)
+    };
+    let common = dup_gcd(&re, &im, &Dom::QQ)?;
+    let n = dup_count_real_roots(&common, &Dom::QQ, Some(s.min(t)), Some(s.max(t)))?;
+    Ok(n as i64)
 }
 
 /// The rectangles each holding one root (in the upper half-plane), sorted

@@ -32,7 +32,7 @@ fn root_order(
 impl RootsNumericalContext for crate::Context {
     fn poly_nroots(&self, f: &Poly, n: i64, maxsteps: usize, cleanup: bool) -> Result<Vec<Expr>> {
         use bela_mp::mpf::{self as mp, Mpf, Rnd};
-        use bela_mp::polyroots::{Num, polyroots, polyroots_relative, smallest};
+        use bela_mp::polyroots::{Num, polyroots, polyroots_relative, settled, smallest};
         if f.gens.len() > 1 {
             return Err(Error::Polynomial(format!(
                 "MultivariatePolynomialError: Cannot compute numerical roots of {}",
@@ -99,6 +99,10 @@ impl RootsNumericalContext for crate::Context {
                 return Ok(roots.into_iter().map(|(_, root)| root).collect());
             }
         }
+        // The size of exact coefficients.
+        let exact_bits = integral
+            .as_ref()
+            .map(|cs| cs.iter().map(|c| c.bits() as i64).max().unwrap_or(0));
         let mut nums: Vec<Num> = match integral {
             Some(cs) => cs
                 .into_iter()
@@ -139,7 +143,45 @@ impl RootsNumericalContext for crate::Context {
         };
         let roots = polyroots(&nums, prec, maxsteps, cleanup, deg * 10)
             .or_else(|_| polyroots(&nums, prec, maxsteps, cleanup, deg * 15));
+        // Close roots need more guard bits than the degree tells, and more
+        // steps until they separate. Only exact coefficients define them so
+        // well.
+        let check = |roots: &[Num], guard: i64| {
+            exact_bits.is_none_or(|bits| {
+                settled(&nums, roots, prec, 2 * (prec + guard + deg * 15) + bits)
+            })
+        };
         let roots = match roots {
+            Ok(roots) if !small(&roots) && !check(&roots, 0) => {
+                let steps = maxsteps.saturating_mul(4);
+                let bound = mp::mpf_shift(&mp::from_int(BigInt::from(1), 0, rnd), 1 - prec);
+                let negligible =
+                    |x: &Mpf| cleanup && mp::mpf_lt(&mp::mpf_abs(x, prec, rnd), &bound);
+                [1, 2, 4, 8]
+                    .into_iter()
+                    .find_map(|k| {
+                        let guard = k * (prec + deg * 10);
+                        polyroots(&nums, prec + guard, steps, cleanup, deg * 10 + guard)
+                            .ok()
+                            .filter(|roots| check(roots, guard))
+                    })
+                    .map(|roots| {
+                        let round = |x: &Mpf| mp::mpf_pos(x, prec, rnd);
+                        roots
+                            .iter()
+                            .map(|r| match (r.re(), r.im()) {
+                                (re, im) if negligible(&im) => Num::Real(round(&re)),
+                                (re, im) if negligible(&re) => {
+                                    Num::Complex((Mpf::zero(), round(&im)))
+                                }
+                                (re, im) => Num::Complex((round(&re), round(&im))),
+                            })
+                            .collect()
+                    })
+                    .ok_or_else(|| {
+                        bela_mp::polyroots::NoConvergence("close roots don't separate".into())
+                    })
+            }
             Ok(roots) if !small(&roots) => Ok(roots),
             _ => polyroots_relative(&nums, prec, maxsteps, deg * 10 + 20)
                 .or_else(|_| polyroots_relative(&nums, prec, maxsteps, deg * 30 + prec)),

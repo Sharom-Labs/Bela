@@ -53,7 +53,6 @@ minimal_polynomial	MinpolyContext	pub
 minimal_polynomial_in_field	MinpolyContext	pub
 minpoly_groebner	MinpolyContext	pub
 minpoly_op_algebraic_element	MinpolyContext	pub
-minimal_polynomial_x	MinpolyContextInternal	crate
 minpoly_is_zero	MinpolyContextInternal	crate
 mp_a2	MinpolyContextInternal	crate
 mp_degree	MinpolyContextInternal	crate
