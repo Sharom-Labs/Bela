@@ -140,11 +140,12 @@ def _arrays(shape, values):
         # A long double of eight bytes equals `float64` but is another type.
         if a.dtype.char == "d" and a.dtype.isnative and a.flags.aligned:
             pass
-        elif a.dtype.kind in "iub" and (
-            a.size == 0 or -_EXACT <= a.min() and a.max() <= _EXACT
+        elif (
+            a.dtype.kind in "iub"
+            and (a.size == 0 or -_EXACT <= a.min() and a.max() <= _EXACT)
+            or a.dtype.kind == "f"
+            and a.itemsize <= 8
         ):
-            a = a.astype(np.float64)
-        elif a.dtype.kind == "f" and a.itemsize <= 8:
             a = a.astype(np.float64)
         elif a.dtype.kind == "c" and a.itemsize <= 16:
             a = a.astype(np.complex128, copy=a.dtype.char != "D")
