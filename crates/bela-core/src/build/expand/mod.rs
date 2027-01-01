@@ -326,8 +326,12 @@ impl Context {
         }
         let mut hit = false;
         let mut expr = e.clone();
-        // `not expr.is_Atom`: a random symbol's space is not expanded.
-        if !e.args().is_empty() && !crate::ext::operations::is_random_symbol(e) {
+        // `not expr.is_Atom`: a random symbol's space is not expanded, nor is
+        // the polynomial of a root: its symbol stands for nothing outside.
+        if !e.args().is_empty()
+            && !crate::ext::operations::is_random_symbol(e)
+            && !matches!(e.node(), Node::Compound(crate::expr::Compound::CRootOf, _))
+        {
             let mut sargs = Vec::with_capacity(e.args().len());
             for a in sympy_args(e) {
                 let (na, h) = self.expand_hint_rec(&a, hint, hints, memo);

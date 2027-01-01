@@ -46,6 +46,8 @@ that you already have is affected.
 - `expand` and `factor` of a `Piecewise` with a condition such as
   `Eq(r*(r - 1), sqrt(2) - 2*r)` raised `RecursionError`, and `simplify` of one whose
   conditions compare two symbols `TypeError`.
+- `expand_complex`, `re`, `conjugate`, and others of a sum with a `CRootOf` raised
+  `PolynomialError`, and so did `solve(sqrt(x) + x**2 + 1/sqrt(x) - 4, x)`.
 
 ### Faster
 
