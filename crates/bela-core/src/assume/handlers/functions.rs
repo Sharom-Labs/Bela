@@ -62,22 +62,19 @@ pub(super) fn function(e: &Expr, func: Func, args: &[Expr], f: Fact) -> R {
         // ReciprocalTrigonometricFunction: the reciprocal's own handler
         (Func::Sec | Func::Csc, Fact::ExtendedReal) => {
             let r = c.func_(reciprocal_of(func), vec![a.clone()]);
-            // `self._reciprocal_of(arg)._eval_is_extended_real()`: an
-            // evaluated reciprocal whose class has no such method (a
-            // number, a symbol, cosh, AccumBounds) raises AttributeError.
-            if matches!(
-                r.node(),
-                Node::Number(_)
-                    | Node::Special(_)
-                    | Node::Symbol(_)
-                    | Node::Func(Func::Cosh, _)
-                    | Node::Compound(crate::expr::Compound::AccumBounds, _)
-            ) {
-                crate::build::defer_error(crate::Error::Attribute(format!(
-                    "'{}' object has no attribute '_eval_is_extended_real'",
-                    crate::order::class_name(&r)
-                )));
-                return Some(None);
+            match r.node() {
+                // A constant, or what the angle was the inverse of.
+                Node::Number(_) | Node::Symbol(_) | Node::Func(Func::Cosh, _) => {
+                    if t(&r, Fact::Zero) {
+                        return Some(Some(false));
+                    }
+                    let real = fl(&r, Fact::Zero) && t(&r, Fact::ExtendedReal);
+                    return Some(real.then_some(true));
+                }
+                Node::Special(_) | Node::Compound(crate::expr::Compound::AccumBounds, _) => {
+                    return Some(None);
+                }
+                _ => {}
             }
             handler(&r, Fact::ExtendedReal).flatten()
         }

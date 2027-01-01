@@ -252,9 +252,24 @@ fn expand_with(
     // fails this attribute lookup, not the conversions below.
     let method = h.get_method(&e, "expand")?;
     if crate::owner::boolean_host(h, "matrix.call.is_explicit_matrix", &e) {
-        let mut args = vec![std.deep.clone(), modulus.clone()];
-        args.extend(std.flags.iter().cloned());
-        return h.call_kw(&method, args, hints.0);
+        // By name, as SymPy does: a matrix expression takes its hints only so.
+        let names = [
+            "power_base",
+            "power_exp",
+            "mul",
+            "log",
+            "multinomial",
+            "basic",
+        ];
+        let mut named = vec![
+            ("deep".into(), std.deep.clone()),
+            ("modulus".into(), modulus.clone()),
+        ];
+        for (name, flag) in names.into_iter().zip(&std.flags) {
+            named.push((name.into(), flag.clone()));
+        }
+        named.extend(hints.0);
+        return h.call_kw(&method, vec![], named);
     }
     let exact = match hints.get("exact") {
         Some(v) => ctx.truthy(v)?,

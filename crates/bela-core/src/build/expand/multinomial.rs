@@ -46,26 +46,7 @@ impl Context {
                     return e.clone();
                 };
                 if !crate::assume::commutes(base) {
-                    // Multiply out term by term, keeping the order.
-                    let args = sympy_args(base);
-                    let multi = if n == 2 {
-                        base.clone()
-                    } else {
-                        let m = self.pow_(base, &self.int(n as i64 - 1));
-                        match m.node() {
-                            Node::Pow([b2, x2]) => {
-                                self.expand_multinomial_method(&m, &b2.clone(), &x2.clone())
-                            }
-                            _ => m,
-                        }
-                    };
-                    let mut terms = Vec::new();
-                    for f in &args {
-                        for g in self.make_add_args(&multi) {
-                            terms.push(self.mul_(vec![f.clone(), g]));
-                        }
-                    }
-                    return self.add_(terms);
+                    return self.power_in_order(e, base, n);
                 }
                 // (f(x) + O(x^n))^m -> f(x)^m + m*f(x)^{m-1} *O(x^n)
                 let (orders, others): (Vec<Expr>, Vec<Expr>) = sympy_args(base)
@@ -127,6 +108,34 @@ impl Context {
             }
         }
         e.clone()
+    }
+
+    /// The `n`th power `e` of a sum with noncommutative terms, multiplied out
+    /// term by term in order; `e` itself if it has too many terms to hold.
+    fn power_in_order(&self, e: &Expr, base: &Expr, n: u32) -> Expr {
+        let args = sympy_args(base);
+        let words = words_that_stay_apart(&args);
+        if words > 1 && words.checked_pow(n).is_none_or(|count| count > MOST_WORDS) {
+            return e.clone();
+        }
+        let mut power = args.clone();
+        for _ in 1..n {
+            if args.len().saturating_mul(power.len()) > MOST_WORDS {
+                return e.clone();
+            }
+            bela_par::work::charge_with(|| super::products::product_work(&args, &power));
+            let mut terms = Vec::with_capacity(args.len() * power.len());
+            for f in &args {
+                for g in &power {
+                    if bela_par::work::stop() {
+                        return e.clone();
+                    }
+                    terms.push(self.mul_(vec![f.clone(), g.clone()]));
+                }
+            }
+            power = self.make_add_args(&self.add_(terms));
+        }
+        self.add_(power)
     }
 
     /// `(a + b*I)**n` for rationals `a`, `b`, as `c + I*d` (the `base.is_number`
@@ -360,6 +369,61 @@ impl Context {
     }
 }
 
+/// The most terms of a power of a noncommutative sum that are made, also where
+/// the work has no limit: at 600 to 850 bytes each they take gigabytes.
+const MOST_WORDS: usize = 1 << 22;
+
+/// A number `k` such that the `n`th power of the sum of `terms` has at least
+/// `k**n` terms, or 0 if none is known. Words of noncommutative symbols with
+/// the same length make different products in each different order, and the
+/// products of the longest words can't cancel with those of shorter ones.
+fn words_that_stay_apart(terms: &[Expr]) -> usize {
+    // The noncommutative factors of each term, equal neighbors as one power.
+    let mut words: Vec<(u64, Vec<(Expr, u64)>)> = Vec::with_capacity(terms.len());
+    for t in terms {
+        let factors = match t.node() {
+            Node::Mul(factors) => &factors[..],
+            _ => std::slice::from_ref(t),
+        };
+        let (mut length, mut word) = (0u64, Vec::<(Expr, u64)>::new());
+        for f in factors {
+            if crate::assume::commutes(f) {
+                continue;
+            }
+            let (symbol, k) = match f.node() {
+                Node::Symbol(_) => (f, 1),
+                Node::Pow([b, x]) if matches!(b.node(), Node::Symbol(_)) => {
+                    let Node::Number(Number::Integer(k)) = x.node() else {
+                        return 0;
+                    };
+                    let Some(k) = k.to_u32().filter(|k| *k > 0) else {
+                        return 0;
+                    };
+                    (b, u64::from(k))
+                }
+                _ => return 0,
+            };
+            length += k;
+            match word.last_mut() {
+                Some((last, count)) if last == symbol => *count += k,
+                _ => word.push((symbol.clone(), k)),
+            }
+        }
+        words.push((length, word));
+    }
+    let longest = words.iter().map(|(length, _)| *length).max().unwrap_or(0);
+    let longest: Vec<_> = words
+        .iter()
+        .filter(|(length, _)| *length == longest && longest > 0)
+        .map(|(_, word)| word)
+        .collect();
+    // Terms with the same word could cancel each other: only the others count.
+    longest
+        .iter()
+        .filter(|word| longest.iter().filter(|other| other == word).count() == 1)
+        .count()
+}
+
 /// The number of terms of the `n`th power of a sum of `m` terms, `usize::MAX`
 /// if it is larger.
 fn multinomial_count(m: usize, n: u32) -> usize {
@@ -391,5 +455,25 @@ mod tests {
         let (same, used) = bela_par::work::limited(100_000, || c.expand_(&power));
         assert!(used.is_none());
         assert_eq!(same, power);
+    }
+
+    #[test]
+    fn a_noncommutative_power_too_large_to_hold_stays() {
+        let c = Context::new();
+        let nc = |name: &str| {
+            c.symbol_with(name, &[(crate::assume::Fact::Commutative, false)])
+                .unwrap()
+        };
+        let (a, b) = (nc("A"), nc("B"));
+        let sum = c.add_(vec![a.clone(), b.clone()]);
+        let power = c.pow_(&sum, &c.int(1_000_000_000));
+        assert_eq!(c.expand_(&power), power);
+        // One noncommutative symbol: its powers collect.
+        let one = c.pow_(&c.add_(vec![c.int(1), a]), &c.int(40));
+        assert_eq!(sympy_args(&c.expand_(&one)).len(), 41);
+        let limited = c.pow_(&sum, &c.int(16));
+        let (same, used) = bela_par::work::limited(10_000, || c.expand_(&limited));
+        assert!(used.is_none());
+        assert_eq!(same, limited);
     }
 }

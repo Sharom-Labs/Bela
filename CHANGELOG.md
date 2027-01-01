@@ -19,6 +19,17 @@ that you already have is affected.
   `x**Rational(1, 3)` with `x = -2 + I*(sin(1)**2 + cos(1)**2 - 1)`, and `complex` raises
   an error. It chose a side by rounding error. This is in 0.1.5 and 0.1.6.
 
+### Fixed
+
+- **`expand`** of a high power of a sum with noncommutative symbols, such as
+  `(A + B)**(10**9)`, ended the process, also inside of `simplify` and `cancel`. A power
+  with more than about 4 million terms now stays as it is.
+- **`expand(M*K + M*L)`** and `expand(M*(K + L))` of matrix symbols raised `TypeError`.
+  Only the method `expand` worked.
+- **`is_extended_real`** of a secant or cosecant whose reciprocal is another function, such
+  as `sech(x).rewrite(sec)`, raised `AttributeError`, and so did rewriting a power of a
+  sum with it.
+
 ## 0.1.6 (2026-12-31)
 
 ### Wrong answers corrected

@@ -131,7 +131,7 @@ const MOST_TERMS: usize = 1_000_000;
 
 /// The work to multiply out two sums, known before any term is made. More than
 /// any limit if the terms would fill the memory.
-fn product_work(left: &[Expr], right: &[Expr]) -> usize {
+pub(super) fn product_work(left: &[Expr], right: &[Expr]) -> usize {
     let count = left.len().saturating_mul(right.len());
     if count > MOST_TERMS {
         return usize::MAX;
