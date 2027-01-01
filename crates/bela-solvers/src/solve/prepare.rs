@@ -315,6 +315,20 @@ impl SolvePrepareContextInternal for crate::Context {
                 i += 1;
                 continue;
             }
+            if !flags.generic_affine
+                && !flags.implicit
+                && flags.check
+                && f.len() == 1
+                && let [symbol] = symbols.as_slice()
+                && has_where(&fi, |node| is_func(node, Func::Tanh))
+                && super::validation::misses_tanh_sign(self, &fi, symbol)?
+            {
+                return Ok(Prepared::Done(if as_set {
+                    SolveOutput::Set(symbols, vec![])
+                } else {
+                    SolveOutput::Exprs(vec![])
+                }));
+            }
             f[i] = self.rewrite_hyperbolics(&f[i], &symbols)?;
             // a matrix: its entries are equations of their own
             if crate::matrix_node::is_matrix(&f[i]) {

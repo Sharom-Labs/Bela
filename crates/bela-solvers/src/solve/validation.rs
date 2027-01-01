@@ -62,6 +62,25 @@ pub(super) fn unproved_principal_power_inverse(
         && !(root && check && facts(&rhs).negative() == Some(true))
 }
 
+/// Reject opposite signs before a hyperbolic rewrite hides the sign of tanh.
+pub(super) fn misses_tanh_sign(c: &Context, equation: &Expr, symbol: &Expr) -> Result<bool> {
+    let (constant, dependent) = c.indep_add(equation, symbol);
+    let (coefficient, main) = c.indep_mul(&dependent, symbol);
+    if !matches!(main.node(), Node::Func(crate::expr::Func::Tanh, _))
+        || facts(&coefficient).zero() != Some(false)
+        || facts(&coefficient).finite() != Some(true)
+    {
+        return Ok(false);
+    }
+    let target = c.neg_(&c.div_r(&constant, &coefficient)?);
+    let primal = facts(&main);
+    let image = facts(&target);
+    Ok(
+        (primal.positive() == Some(true) && image.nonpositive() == Some(true))
+            || (primal.negative() == Some(true) && image.nonnegative() == Some(true)),
+    )
+}
+
 /// Whether `equation` is `F(g(x)) = target` with a principal root or inverse
 /// function `F` and a real target that the assumptions place outside the
 /// values of `F`: `asin(x) = 2`, or `sqrt(x) = n` with `n` negative. No `x`
@@ -76,22 +95,10 @@ pub(super) fn misses_principal_range(c: &Context, equation: &Expr, symbol: &Expr
         }
         _ => None,
     };
-    if range.is_none() && !matches!(main.node(), Node::Func(_, _)) {
-        return Ok(false);
-    }
-    let target = c.neg_(&c.div_r(&constant, &coefficient)?);
-    if facts(&coefficient).zero() == Some(false) && facts(&coefficient).finite() == Some(true) {
-        let primal = facts(&main);
-        let image = facts(&target);
-        if (primal.positive() == Some(true) && image.nonpositive() == Some(true))
-            || (primal.negative() == Some(true) && image.nonnegative() == Some(true))
-        {
-            return Ok(true);
-        }
-    }
     let Some(range) = range else {
         return Ok(false);
     };
+    let target = c.neg_(&c.div_r(&constant, &coefficient)?);
     Ok(facts(&target).real() == Some(true) && is_false(&c.contains_new(&target, &range, true)?))
 }
 
