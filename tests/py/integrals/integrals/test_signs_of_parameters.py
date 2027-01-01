@@ -29,6 +29,12 @@ def test_two_undeclared_ends():
     assert abs(value(answer, {a: -5, b: 8}) - complex(wanted)) < 1e-9
 
 
+def test_an_undeclared_parameter_beside_an_undeclared_end():
+    answer = s.integrate(1 / (b + s.cos(x)), (x, 0, a))
+    wanted = mpmath.quad(lambda t: 1 / (2 + mpmath.cos(t)), [0, 2, 4])
+    assert abs(value(answer, {a: 4, b: 2}) - complex(wanted)) < 1e-9
+
+
 def test_an_undeclared_end_off_the_real_line_has_no_floor():
     answer = s.integrate(1 / (2 + s.cos(x)), (x, 0, a))
     assert answer.subs(a, 4 + s.I).has(s.Integral)

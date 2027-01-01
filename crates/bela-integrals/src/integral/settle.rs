@@ -9,7 +9,7 @@ use crate::prelude::*;
 
 use crate::assume::{Fact, facts};
 use crate::error::Result;
-use crate::expr::{Compound, Context, Expr, Node, Special};
+use crate::expr::{Compound, Context, Expr, Func, Node, Special};
 use crate::hash::ExprMap;
 use crate::integration::{Singular, singular_points};
 use crate::is_integral;
@@ -128,8 +128,9 @@ pub(super) fn again(
     Ok(None)
 }
 
-/// Whether the antiderivative `anti` jumps on the real line, where it isn't
-/// known whether the `ends` of the range are there.
+/// Whether the antiderivative `anti` may jump on the real line, at the poles of
+/// a tangent in an arctangent or a logarithm, where it isn't known whether the
+/// `ends` of the range are there.
 pub(super) fn jumps_on_real_line(
     c: &Context,
     anti: &Expr,
@@ -142,6 +143,13 @@ pub(super) fn jumps_on_real_line(
         || ends.iter().any(|e| facts(e).extended_real() == Some(false))
     {
         return Ok(false);
+    }
+    let tangent =
+        |e: &Expr| matches!(e.node(), Node::Func(Func::Tan | Func::Cot, _)) && crate::has(e, x);
+    let in_logarithm =
+        |e: &Expr| matches!(e.node(), Node::Func(Func::Log, _)) && crate::has_node(e, tangent);
+    if crate::has_node(anti, in_logarithm) {
+        return Ok(true);
     }
     let line = c.dummy(None, &[(Fact::Real, true)], None)?;
     let there = c.xreplace1(anti, x, &line);
@@ -185,9 +193,15 @@ pub(super) fn for_real_ends(
         return Ok(None);
     }
     let [f, x, a, b] = [f, x, a, b].map(|e| c.xreplace_one(e, &there));
-    let Some(value) = integral(c, &f, &x, (&a, &b), hints)? else {
+    let limits = c.tuple(&[x, a, b])?;
+    let mut value = c.limits_new_(Compound::Integral, &f, vec![limits], 1)?;
+    if is_integral(&value) {
+        value = c.integral_doit(&value, hints)?;
+    }
+    // Pieces with conditions of their own may have an integral in the last one.
+    if is_integral(&value) {
         return Ok(None);
-    };
+    }
     let condition = c.and_or(true, conditions)?;
     Ok(Some((c.xreplace_one(&value, &back), condition)))
 }
