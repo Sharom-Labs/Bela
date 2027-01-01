@@ -38,6 +38,8 @@ that you already have is affected.
   patterns even when their old integer labels collided.
 - **`Dagger`** retains a formal power of a tensor product instead of
   receiving `None` from the unsupported power expansion.
+- **`li(x).series(x, 0, n)`** no longer uses the expansion in powers of
+  `log(x)` around `x = 1` at the unrelated point `x = 0`.
 
 ### Hangs and errors fixed
 

@@ -369,6 +369,11 @@ impl SeriesContextInternal for crate::Context {
                     let r = self.sf1(F::Ei, &self.log1(z));
                     return self.lterm(&r, x, logx, cdir).map(Some);
                 }
+                if z0.is_zero() && facts(z).positive() == Some(true) {
+                    // Along a positive argument, Ei(log(z)) ~ z/log(z).
+                    // This scale is needed when comparing to a power order.
+                    return Ok(Some(self.div_(z, &self.log1(z))));
+                }
                 return Ok(None);
             }
             F::Eis => {
@@ -515,44 +520,22 @@ impl SeriesContextInternal for crate::Context {
                 }
             }
             F::LogIntegral => {
-                // SymPy expands li(z) as EulerGamma + log(log(z)) + the
-                // first terms of sum(log(z)**k/(k*k!)) wherever z goes. The
-                // sum converges for every z, but its truncation is a series
-                // only where log(z) -> 0. At a regular point z0 (finite,
-                // not 0 or 1) li is analytic: take its Taylor series (series
-                // of li(2 + x) gave log(x + 2) + log(log(x + 2)) +
-                // EulerGamma). As z -> oo, li(z) ~ z/log(z)*sum(k!/log(z)**k)
-                // has no series in x: say so, instead of a truncation that
-                // made `limit(log(x)*li(x)/x - 1, x, oo)` -1, not 0. z0 = 0
-                // keeps SymPy's form (its tests check it).
                 let z0 = self.limit(z, x, &self.zero(), "+")?;
                 if crate::build::expr_series_support::infinite(&z0) == Some(true) || is_nan(&z0) {
                     return Err(crate::build::expr_series_support::pole(format!(
                         "Cannot expand {e} around 0"
                     )));
                 }
-                if self.free_symbols(&z0).is_empty()
-                    && facts(&z0).zero() == Some(false)
-                    && facts(&self.sub_(&z0, &self.one())).zero() == Some(false)
-                {
-                    return Ok(None);
+                // Ei's expansion in powers of log(z) is local to z = 1,
+                // not z = 0. At zero a finite inverse-log truncation cannot
+                // certify an arbitrary power remainder; leave li intact.
+                if z0.is_zero() {
+                    return Ok(Some(e.clone()));
                 }
-                // At z0 = 1, li(z) = Ei(log(z)) (on every branch) with
-                // log(z) -> 0: Ei's expansion there is the series. SymPy's
-                // truncation in powers of log(z) (`li(1 + x).series(x)` gave
-                // `log(x + 1)**3/18 + ... + log(log(x + 1)) + EulerGamma`,
-                // no power series and no order term) is kept only at z0 = 0.
                 if facts(&self.sub_(&z0, &self.one())).zero() == Some(true) {
                     return Ok(Some(along(&self.sf1(F::Ei, &self.log1(z)))?));
                 }
-                let n = self.to_int(n)?;
-                let lz = self.log1(z);
-                let mut s = vec![self.special(Special::EulerGamma), self.log1(&lz)];
-                for k in 1..n {
-                    let d = self.m2(&self.fact_int(k), &self.int(k));
-                    s.push(self.div_(&self.pow_(&lz, &self.int(k)), &d));
-                }
-                self.add_(s)
+                return Ok(None);
             }
             F::OffsetLogIntegral => {
                 let r = self.sub_(
