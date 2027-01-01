@@ -10,7 +10,7 @@ use bela_sets::prelude::*;
 
 use num_complex::Complex64;
 
-use crate::assume::Fact;
+use crate::assume::{Fact, facts};
 use crate::build::compare::is_comparable;
 use crate::error::{Error, Result};
 use crate::expr::{Compound, Context, Expr, Func, Node, Special};
@@ -90,27 +90,49 @@ impl IntegralPrincipalValueContext for crate::Context {
                 return Ok(value);
             }
         }
-        let expected = estimate(self, f, x, (a, b), &sing);
-        let agrees = |value: &Expr| match (&expected, number(self, value)) {
-            (Some((v, size)), Some(w)) => (w - v).norm() <= ACCURACY * size,
-            _ => true,
+        let mut expected = vec![];
+        for at in samples(self, f, x) {
+            if let Some(value) = estimate(self, &put(self, f, &at)?, x, (a, b), &sing) {
+                expected.push((at, value));
+            }
+        }
+        let agrees = |value: &Expr| -> Result<bool> {
+            for (at, (v, size)) in &expected {
+                if number(self, &put(self, value, at)?)
+                    .is_some_and(|w| (w - v).norm() > ACCURACY * size)
+                {
+                    return Ok(false);
+                }
+            }
+            Ok(true)
         };
+        let taken_apart = || -> Result<Option<Expr>> {
+            for apart in [by_terms, by_principal_parts] {
+                if let Some(value) = apart(self, f, x, (a, b), &sing)?
+                    && value != self.nan()
+                    && !has_integral(&value)
+                    && agrees(&value)?
+                {
+                    return Ok(Some(value));
+                }
+            }
+            Ok(None)
+        };
+        // Nothing would show a jump of the antiderivative.
+        let unchecked = expected.is_empty() && !sing.is_empty();
+        if unchecked && let Some(value) = taken_apart()? {
+            return Ok(value);
+        }
         let big_f = self.integrate_kw(f, x, &EvalKw::default_kw(super::Conds::Piecewise))?;
         if !has_integral(&big_f) {
             let value = across(self, &big_f, x, (a, b), &sing)?;
-            if agrees(&value) {
+            if agrees(&value)? {
                 return Ok(value);
             }
         }
         // The antiderivative isn't known, or it jumps between the poles.
-        for apart in [by_terms, by_principal_parts] {
-            if let Some(value) = apart(self, f, x, (a, b), &sing)?
-                && value != self.nan()
-                && !has_integral(&value)
-                && agrees(&value)
-            {
-                return Ok(value);
-            }
+        if !unchecked && let Some(value) = taken_apart()? {
+            return Ok(value);
         }
         Ok(e.clone())
     }
@@ -118,6 +140,32 @@ impl IntegralPrincipalValueContext for crate::Context {
 
 /// The accuracy of [`estimate`], of which a jump is far outside.
 const ACCURACY: f64 = 1e-6;
+
+/// Numbers for the parameters of `f`, as far as their signs allow them: an
+/// antiderivative jumps for these too. One empty list without parameters.
+fn samples(c: &Context, f: &Expr, x: &Expr) -> Vec<Vec<(Expr, Expr)>> {
+    let symbols = c.free_symbols_sorted(f);
+    let parameters: Vec<_> = symbols.into_iter().filter(|s| s != x).collect();
+    if parameters.is_empty() {
+        return vec![vec![]];
+    }
+    [[2, 3, 5], [7, 4, 3]]
+        .iter()
+        .map(|numbers| {
+            let value = |(i, s): (usize, &Expr)| {
+                let n = numbers[i % numbers.len()] + (i / numbers.len()) as i64;
+                let negative = facts(s).extended_positive() == Some(false);
+                (s.clone(), c.int(if negative { -n } else { n }))
+            };
+            parameters.iter().enumerate().map(value).collect()
+        })
+        .collect()
+}
+
+fn put(c: &Context, e: &Expr, at: &[(Expr, Expr)]) -> Result<Expr> {
+    at.iter()
+        .try_fold(e.clone(), |e, (symbol, value)| c.subs_(&e, symbol, value))
+}
 
 /// The principal value from an antiderivative `big_f` that is continuous between
 /// the poles `sing`.
@@ -216,7 +264,9 @@ fn by_terms(
     for term in terms.iter() {
         let mut finite = true;
         for s in sing {
-            finite &= number(c, &c.subs_(term, x, s)?).is_some();
+            let there = c.subs_(term, x, s)?;
+            finite &= number(c, &there).is_some()
+                || !c.free_symbols(&there).is_empty() && !crate::interval::has_illegal(&there);
         }
         if finite { &mut regular } else { &mut singular }.push(term.clone());
     }

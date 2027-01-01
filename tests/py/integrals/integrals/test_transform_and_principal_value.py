@@ -62,3 +62,18 @@ def test_transform_keeps_the_value(integral, change):
 )
 def test_principal_value(integral, value):
     assert abs(s.N(integral.principal_value() - value)) < 1e-12
+
+
+@pytest.mark.parametrize("at", [1, 3])
+def test_principal_value_with_a_parameter_and_a_jump(at):
+    # The integral of 1/(2 + cos(x)) over a period is 2*pi/sqrt(3).
+    a = s.Symbol("a", positive=True)
+    part = 2 * s.pi / s.sqrt(3) + 2 * s.atan(s.tan(s.Rational(1, 2)) / s.sqrt(3)) / s.sqrt(3)
+    pole = s.log(2 * s.pi)
+    for f, expected in [
+        (1 / x + a / (2 + s.cos(x)), pole + at * part),
+        (a / x + 1 / (2 + s.cos(x)), at * pole + part),
+    ]:
+        value = s.Integral(f, (x, -1, 2 * s.pi)).principal_value()
+        assert not value.has(s.Integral)
+        assert abs(s.N(value.subs(a, at) - expected)) < 1e-12
