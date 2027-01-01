@@ -10,19 +10,24 @@ use crate::prelude::*;
 use std::cell::RefCell;
 use std::collections::HashMap;
 
-use crate::error::{Error, Result};
+use crate::error::Result;
 use crate::expr::{Compound, Context, Expr, Node};
 use crate::hash::ExprMap;
 
 /// The work for all integrals left in a usual answer together.
-const WORK: u64 = 20_000_000;
+const WORK: u64 = 5_000_000;
+
+/// So many of them, the shortest, have the rules as well. The search for a rule
+/// takes most of the time where there is none, and isn't limited by [`WORK`].
+const WITH_RULES: usize = 6;
 
 /// Entries kept before all are dropped.
 const ENTRIES: usize = 1000;
 
 thread_local! {
-    /// The answer for an integral, if it has one, with the work allowed for it.
-    static KNOWN: RefCell<HashMap<Expr, (u64, Option<Expr>)>> = RefCell::new(HashMap::new());
+    /// The answer for an integral, if it has one, with the work allowed for it and
+    /// whether the rules were used.
+    static KNOWN: RefCell<HashMap<(Expr, bool), (u64, Option<Expr>)>> = RefCell::new(HashMap::new());
 }
 
 pub(crate) fn clear() {
@@ -44,22 +49,31 @@ fn parts(e: &Expr, in_sum: bool, found: &mut Vec<Expr>) {
     }
 }
 
-/// The integral `i` without an integral left in it.
-fn solved(c: &Context, i: &Expr, limit: u64) -> Result<Option<Expr>> {
-    let hit = KNOWN.with_borrow(|known| known.get(i).cloned());
+/// The integral `i` without an integral left in it, and the work done.
+fn solved(c: &Context, i: &Expr, limit: u64, rules: bool) -> Result<(Option<Expr>, u64)> {
+    let key = (i.clone(), rules);
+    let hit = KNOWN.with_borrow(|known| known.get(&key).cloned());
     if let Some((tried, found)) = hit
         && (found.is_some() || tried >= limit)
     {
-        return Ok(found);
+        return Ok((found, 0));
     }
     let (f, x) = (&i.args()[0], &i.args()[1].args()[0]);
-    let found = crate::rule_based::within(limit, || {
-        crate::integrate_part(c, f, std::slice::from_ref(x))
+    let found = bela_par::work::limited(limit, || {
+        let integral = || crate::integrate_part(c, f, std::slice::from_ref(x));
+        if rules {
+            integral()
+        } else {
+            crate::rule_based::suspended(integral)
+        }
     });
+    let (found, used) = match found {
+        Some((found, used)) => (Some(found), used),
+        None => (None, limit),
+    };
     let found = match found {
         Some(Ok(e)) if !crate::has_integral(&e) && !crate::undefined(&e) => Some(e),
-        // The user stopped it.
-        Some(Err(e @ Error::Foreign(_))) => return Err(e),
+        Some(Err(e)) if super::effort::is_stop(&e) => return Err(e),
         Some(Err(e)) if crate::recursion::is_recursion_error(&e) => return Err(e),
         _ => {
             let _ = crate::build::take_pending_error();
@@ -70,9 +84,9 @@ fn solved(c: &Context, i: &Expr, limit: u64) -> Result<Option<Expr>> {
         if known.len() >= ENTRIES {
             known.clear();
         }
-        known.insert(i.clone(), (limit, found.clone()));
+        known.insert(key, (limit, found.clone()));
     });
-    Ok(found)
+    Ok((found, used))
 }
 
 /// `value`, the answer of all methods, with the answers of its integrals. One
@@ -83,14 +97,20 @@ pub(crate) fn with_rest_done(c: &Context, value: Expr, highest: bool) -> Result<
     if left.is_empty() {
         return Ok(value);
     }
-    let limit = if highest {
+    let mut work = if highest {
         bela_par::work::MOST_ALLOWED
     } else {
-        WORK / left.len() as u64
+        WORK
     };
+    // The short ones first, which need the least.
+    left.sort_by_cached_key(crate::rule_based::choose::size);
     let mut done: ExprMap<Expr> = ExprMap::default();
-    for i in left {
-        if let Some(e) = solved(c, &i, limit)? {
+    let count = left.len();
+    for (before, i) in left.into_iter().enumerate() {
+        let rules = highest || before < WITH_RULES;
+        let (found, used) = solved(c, &i, work / (count - before) as u64, rules)?;
+        work -= used.min(work);
+        if let Some(e) = found {
             done.insert(i, e);
         }
     }

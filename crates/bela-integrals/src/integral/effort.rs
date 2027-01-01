@@ -43,7 +43,7 @@ fn is_better(found: &Expr, usual: &Expr) -> bool {
 
 /// Whether the user stopped the computation: by an exception of the host, or by
 /// C's `bela_interrupt`.
-fn is_stop(e: &Error) -> bool {
+pub(super) fn is_stop(e: &Error) -> bool {
     match e {
         Error::Foreign(_) => true,
         Error::Runtime(message) => *message == bela_core::par::INTERRUPTED_MSG,
