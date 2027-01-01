@@ -80,6 +80,28 @@ fn is_kind(v: &Value, kind: Compound) -> bool {
     matches!(v, Value::Expr(e) if matches!(e.node(), Node::Compound(k, _) if *k == kind))
 }
 
+/// The flag for `bela={"effort": "max"}`. No hint of SymPy's has such a name.
+const EFFORT: &str = "bela effort";
+
+/// The options of `integrate` in `bela=`: whether it asks for the highest effort.
+fn highest_effort(ctx: &Ctx<'_>, options: &Value) -> Result<bool> {
+    let Some(Items::Mapping(items)) = ctx.host.items(options)? else {
+        return Err(Error::Type("bela must be a mapping of options".into()).into());
+    };
+    let invalid = |message: &str| NativeError::Core(Error::InvalidArgument(message.into()));
+    let mut highest = false;
+    for (name, value) in items {
+        if ctx.string_value(&name).as_deref() != Some("effort") {
+            return Err(invalid("unknown bela integrate option"));
+        }
+        if ctx.string_value(&value).as_deref() != Some("max") {
+            return Err(invalid("bela option 'effort' must be \"max\""));
+        }
+        highest = true;
+    }
+    Ok(highest)
+}
+
 /// `Integral.doit(**hints)`'s options.
 fn integral_hints(ctx: &Ctx<'_>, hints: &[(String, Value)]) -> Result<IntegralHints> {
     let flag = |name: &str| -> Result<Option<bool>> {
@@ -138,8 +160,8 @@ fn integral_hints(ctx: &Ctx<'_>, hints: &[(String, Value)]) -> Result<IntegralHi
 
 /// The integral `e` done with `hints` (a `(result, conditions)` tuple for
 /// `conds='separate'`).
-fn doit_integral(ctx: &Ctx<'_>, e: &Expr, hints: &[(String, Value)]) -> Result<Value> {
-    let hints = integral_hints(ctx, hints)?;
+fn doit_integral(ctx: &Ctx<'_>, e: &Expr, flags: &[(String, Value)]) -> Result<Value> {
+    let hints = integral_hints(ctx, flags)?;
     if !hints.integrals {
         return Ok(Value::Expr(e.clone()));
     }
@@ -155,7 +177,13 @@ fn doit_integral(ctx: &Ctx<'_>, e: &Expr, hints: &[(String, Value)]) -> Result<V
     }
     let facts = ctx.host.global_assumptions().unwrap_or_default();
     let r = ctx.detached(|| {
-        bela_integrals::integral::with_assumptions(&facts, c, || c.integral_doit(e, &hints))
+        bela_integrals::integral::with_assumptions(&facts, c, || {
+            if option(flags, EFFORT).is_some() {
+                bela_integrals::integral::with_highest_effort(c, e, &hints)
+            } else {
+                c.integral_doit(e, &hints)
+            }
+        })
     })?;
     if hints.conds == Conds::Separate
         && let Node::Compound(Compound::Tuple, args) = r.node()
@@ -171,7 +199,13 @@ fn doit_integral(ctx: &Ctx<'_>, e: &Expr, hints: &[(String, Value)]) -> Result<V
 
 fn integral_doit(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
     let e = a.basic(ctx, 0)?;
-    doit_integral(ctx, &e, &a.varkw)
+    let mut flags = a.varkw.clone();
+    if let Some(options) = option(&a.varkw, "bela")
+        && highest_effort(ctx, options)?
+    {
+        flags.push((EFFORT.to_owned(), Value::Bool(true)));
+    }
+    doit_integral(ctx, &e, &flags)
 }
 
 /// SymPy's `integrate(*args, meijerg, conds, risch, heurisch, manual,
@@ -267,13 +301,8 @@ fn integrate(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
     let mut kwargs = Vec::new();
     for (name, value) in &a.varkw {
         if name == "bela" {
-            let Some(Items::Mapping(items)) = ctx.host.items(value)? else {
-                return Err(Error::Type("bela must be a mapping of options".into()).into());
-            };
-            if !items.is_empty() {
-                return Err(
-                    Error::Type("integrate does not support any bela options yet".into()).into(),
-                );
+            if highest_effort(ctx, value)? {
+                flags.push((EFFORT.to_owned(), Value::Bool(true)));
             }
         } else {
             kwargs.push((name.clone(), value.clone()));

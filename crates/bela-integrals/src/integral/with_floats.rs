@@ -15,6 +15,7 @@ use crate::rule_based::verify::{
 };
 use crate::traverse::post_order;
 use crate::{has, is_integral};
+use bela_par::work::as_limit;
 
 /// The least work for the answer with Floats throughout, next to a small multiple
 /// of that of the exact one.
@@ -75,7 +76,7 @@ pub(super) fn definite(c: &Context, e: &Expr, hints: &IntegralHints) -> Option<E
     let rounded = decimals.rounded(c, &value)?;
     // With Floats throughout, the value has them wherever SymPy has: taken when it
     // is the same number.
-    let floats = bela_par::work::limited(FLOATS.max(4 * used), || {
+    let floats = bela_par::work::limited(FLOATS.max(as_limit(4 * used)), || {
         as_they_are(|| c.integral_doit(e, hints))
     });
     let failed = crate::build::take_pending_error().is_some();
@@ -179,7 +180,7 @@ pub(super) fn antiderivative(
     // Rounded coefficients don't cancel, so polynomials over them grow where the
     // exact ones stay small. What was in vain exactly, or took too long, isn't
     // worth much more with Floats.
-    let limit = WORK.max(2 * used.unwrap_or(WORK));
+    let limit = WORK.max(used.map_or(2 * WORK, |used| as_limit(2 * used)));
     let found = usable_within(limit, f)?.map(|a| plain_conditions(c, &a));
     // Not the integral itself with rounded coefficients, unless it is known to
     // have no elementary answer.
@@ -221,5 +222,31 @@ mod tests {
         let found = antiderivative(&c, &f, &x, method).unwrap();
         assert!(exact_first.get());
         assert_eq!(found, Some(expected.clone()));
+    }
+
+    #[test]
+    fn the_second_attempt_with_decimals_has_no_allowance_on_the_allowance() {
+        crate::test_support::install_subsystems();
+        let c = Context::new();
+        let x = c.symbol("x");
+        let slope = c.number(crate::Number::float(1.5).unwrap());
+        let f = c.func_(Func::Exp, vec![c.mul_(vec![slope, x.clone()])]);
+        let spent = std::cell::Cell::new(0u64);
+        let method = |f: &Expr| {
+            if !has_float(f) {
+                bela_par::work::charge(50_000_000);
+                return Ok(None);
+            }
+            while !bela_par::work::stop_now() {
+                bela_par::work::charge(1_000_000);
+                spent.set(spent.get() + 1_000_000);
+            }
+            Ok(None)
+        };
+        let found = bela_par::work::with_allowance(30, || antiderivative(&c, &f, &x, method));
+        assert_eq!(found.unwrap(), None);
+        // The usual 4 million with the allowance, up to 60 million. Twice the
+        // work of the exact attempt, taken as a usual limit, would be 100.
+        assert!(spent.get() <= 61_000_000, "{}", spent.get());
     }
 }

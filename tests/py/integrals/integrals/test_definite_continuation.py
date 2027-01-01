@@ -113,7 +113,7 @@ def test_symbolic_pole_inside():
 
 
 @pytest.mark.parametrize("method", [False, True])
-def test_extension_options_are_reserved_without_changing_integration(method):
+def test_extension_options_do_not_change_integration(method):
     def integrate(limit, **kwargs):
         f = x**2
         if method:
@@ -121,7 +121,7 @@ def test_extension_options_are_reserved_without_changing_integration(method):
         return s.integrate(f, limit, **kwargs)
 
     assert integrate((x, 0, 3), bela={}) == integrate((x, 0, 3)) == 9
-    with pytest.raises(TypeError, match="does not support any bela options"):
+    with pytest.raises(ValueError, match="unknown bela integrate option"):
         integrate((x, 0, 3), bela={"rubi": True})
     with pytest.raises(TypeError, match="mapping"):
         integrate((x, 0, 3), bela=True)
