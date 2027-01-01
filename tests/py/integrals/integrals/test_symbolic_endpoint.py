@@ -22,3 +22,16 @@ def test_an_end_that_makes_the_interval_a_point(integrand):
     for number in (2, -3):
         expected = sp.Integral(integrand.subs(end, number), (r, 0, number)).evalf()
         assert abs(sp.N(value.subs(end, number)) - expected) < 1e-9
+
+
+@pytest.mark.parametrize("scale,power", [(1, 2), (2, 4)])
+@pytest.mark.parametrize("assumptions", [{}, {"positive": True}])
+def test_symbolic_tail_preserves_the_interior_logarithmic_pole(scale, power, assumptions):
+    x = sp.Symbol("x")
+    a = sp.Symbol("a", **assumptions)
+    integrand = 1 / (x * sp.log(scale * x)**power)
+    value = sp.integrate(integrand, (x, a, sp.oo))
+    assert value.subs(a, sp.Rational(1, 2 * scale)) == sp.oo
+    assert value.subs(a, sp.Rational(1, scale)) == sp.oo
+    regular = value.subs(a, sp.Rational(2, scale))
+    assert sp.simplify(regular * (power - 1) * sp.log(2)**(power - 1)) == 1

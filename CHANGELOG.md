@@ -53,6 +53,8 @@ that you already have is affected.
   the principal slope of the reduced derivative equation.
 - **`dsolve`** reports a checked first integral for inverse-linear
   logarithmic charts instead of admitting an incompatible Lambert W branch.
+- **Definite logarithmic tails** retain the divergence at a pole even
+  when the lower endpoint is supplied after integration.
 
 ### Hangs and errors fixed
 

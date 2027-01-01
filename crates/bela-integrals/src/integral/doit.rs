@@ -144,6 +144,86 @@ fn power_branch_at_zero(c: &Context, e: &Expr, x: &Expr) -> Result<bool> {
 /// `x = s*t`: `sqrt(s**2 - x**2)` is `sqrt(s**2)*sqrt(1 - t**2)` for every `s`,
 /// as the second base is positive in between. The limits of the new integral
 /// are numbers, and `s` must leave its integrand.
+/// Substitute u = log(k*x) on the positive real ray. Evaluating the
+/// primitive at the endpoints alone would miss the even-order pole at u=0.
+fn even_log_power_tail(c: &Context, f: &Expr, limit: &Expr) -> Result<Option<Expr>> {
+    let [x, a, b] = limit.args() else {
+        return Ok(None);
+    };
+    if *b != c.oo() {
+        return Ok(None);
+    }
+    let factors = c.make_mul_args(f);
+    for (i, factor) in factors.iter().enumerate() {
+        let Node::Pow([log, power]) = factor.node() else {
+            continue;
+        };
+        let Node::Func(Func::Log, args) = log.node() else {
+            continue;
+        };
+        if facts(power).even() != Some(true)
+            || facts(power).negative() != Some(true)
+            || !power.as_number().is_some_and(|p| p.is_exact())
+        {
+            continue;
+        }
+        let Some(coeffs) = c.linear_coeffs(&args[0], std::slice::from_ref(x)) else {
+            continue;
+        };
+        let [k, shift] = coeffs.as_slice() else {
+            continue;
+        };
+        if !shift.is_zero() || facts(k).positive() != Some(true) || !finite_constant(k) {
+            continue;
+        }
+        let scale = c.mul_(
+            [x.clone()]
+                .into_iter()
+                .chain(
+                    factors
+                        .iter()
+                        .enumerate()
+                        .filter(|(j, _)| *j != i)
+                        .map(|(_, f)| f.clone()),
+                )
+                .collect(),
+        );
+        if has(&scale, x)
+            || !finite_constant(&scale)
+            || (facts(&scale).positive() != Some(true) && facts(&scale).negative() != Some(true))
+        {
+            continue;
+        }
+        let held = c.limits_new_(Compound::Integral, f, vec![limit.clone()], 1)?;
+        let real = c.relational(Compound::Equality, &c.im_(a), &c.zero())?;
+        let start = c.mul_(vec![k.clone(), c.re_(a)]);
+        let gt = c.relational(Compound::StrictLessThan, &c.one(), &start)?;
+        let regular = c.and_or(true, vec![real.clone(), gt])?;
+        let le = c.relational(Compound::LessThan, &start, &c.one())?;
+        let nonnegative = c.relational(Compound::LessThan, &c.zero(), &start)?;
+        let singular = c.and_or(true, vec![real, nonnegative, le])?;
+        let exponent = c.add2_(power, &c.one());
+        let value = c.mul_(vec![
+            c.div_(&scale, &c.neg_(&exponent)),
+            c.pow_(&c.func_(Func::Log, vec![start]), &exponent),
+        ]);
+        let infinity = if facts(&scale).positive() == Some(true) {
+            c.oo()
+        } else {
+            c.neg_oo()
+        };
+        return Ok(Some(c.piecewise(
+            vec![
+                (value, regular),
+                (infinity, singular),
+                (held, c.boolean(true)),
+            ],
+            true,
+        )));
+    }
+    Ok(None)
+}
+
 fn by_scale(
     c: &Context,
     f: &Expr,
@@ -1013,6 +1093,13 @@ impl IntegralDoitContext for crate::Context {
                     let _ = crate::build::take_pending_error();
                 }
             }
+        }
+        if kind == Compound::Integral
+            && chosen == 0
+            && let [limit] = limits
+            && let Some(value) = even_log_power_tail(self, &function, limit)?
+        {
+            return Ok(value);
         }
         // Logarithms on the half line and over a quarter of a period: the
         // other methods have long forms for some of these.
