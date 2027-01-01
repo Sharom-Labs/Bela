@@ -4,6 +4,10 @@ use bela_ball::{Ball, ComplexBall as C, Precision};
 use bela_core::{Compound, Expr, Func, Node, Number, Special};
 use std::collections::HashMap;
 
+/// The fractions that a power takes a root for.
+const MAX_DEGREE: u32 = 12;
+const MAX_NUMERATOR: i64 = 64;
+
 pub(crate) fn evaluate(
     root: &Expr,
     p: Precision,
@@ -82,20 +86,35 @@ pub(crate) fn evaluate(
                     )?
                 } else {
                     let base = get(a)?;
-                    if principal_at_cut
+                    let on_the_axis = principal_at_cut
                         && base.im.is_exact()
                         && base.im.midpoint().is_zero()
-                        && crate::ball_sign(&base.re)? == crate::Sign::Negative
-                    {
-                        // A rectangle known to lie on the negative axis uses
-                        // Arg = pi; one merely overlapping the cut cannot.
-                        let log = C {
-                            re: base.re.neg().log(p)?,
-                            im: Ball::pi(p)?,
-                        };
-                        log.mul(get(b)?, p)?.exp(p)?
-                    } else {
-                        base.pow(get(b)?, p)?
+                        && crate::ball_sign(&base.re)? == crate::Sign::Negative;
+                    // A root takes a few products, and a logarithm with its
+                    // exponential a series each.
+                    let fraction = match b.node() {
+                        Node::Number(Number::Rational(r)) => r
+                            .numer()
+                            .to_i64()
+                            .zip(r.denom().to_i64().and_then(|q| u32::try_from(q).ok()))
+                            .filter(|(n, q)| n.abs() <= MAX_NUMERATOR && *q <= MAX_DEGREE),
+                        _ => None,
+                    };
+                    match fraction {
+                        Some((n, q)) if on_the_axis => {
+                            C::root_of_negative(&base.re, q, p)?.pow_integer(n, p)?
+                        }
+                        Some((n, q)) => base.root(q, p)?.pow_integer(n, p)?,
+                        None if on_the_axis => {
+                            // A rectangle known to lie on the negative axis uses
+                            // Arg = pi; one merely overlapping the cut cannot.
+                            let log = C {
+                                re: base.re.neg().log(p)?,
+                                im: Ball::pi(p)?,
+                            };
+                            log.mul(get(b)?, p)?.exp(p)?
+                        }
+                        None => base.pow(get(b)?, p)?,
                     }
                 }
             }
@@ -133,16 +152,14 @@ pub(crate) fn evaluate(
                     Func::Csc => C::integer(1)?.div(&x.sin(p)?, p)?,
                     Func::Cot => x.cos(p)?.div(&x.sin(p)?, p)?,
                     Func::Sinh | Func::Cosh | Func::Tanh | Func::Coth | Func::Sech | Func::Csch => {
-                        let a = x.exp(p)?;
-                        let b = x.neg().exp(p)?;
-                        let two = C::integer(2)?;
+                        let one = || C::integer(1);
                         match f {
-                            Func::Sinh => a.sub(&b, p)?.div(&two, p)?,
-                            Func::Cosh => a.add(&b, p)?.div(&two, p)?,
-                            Func::Tanh => a.sub(&b, p)?.div(&a.add(&b, p)?, p)?,
-                            Func::Coth => a.add(&b, p)?.div(&a.sub(&b, p)?, p)?,
-                            Func::Sech => two.div(&a.add(&b, p)?, p)?,
-                            _ => two.div(&a.sub(&b, p)?, p)?,
+                            Func::Sinh => x.sinh(p)?,
+                            Func::Cosh => x.cosh(p)?,
+                            Func::Tanh => x.sinh(p)?.div(&x.cosh(p)?, p)?,
+                            Func::Coth => x.cosh(p)?.div(&x.sinh(p)?, p)?,
+                            Func::Sech => one()?.div(&x.cosh(p)?, p)?,
+                            _ => one()?.div(&x.sinh(p)?, p)?,
                         }
                     }
                     _ => return Err(Failure::Unsupported("complex function head")),

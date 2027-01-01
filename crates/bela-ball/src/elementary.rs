@@ -1,6 +1,7 @@
 //! Independently derived Taylor algorithms with explicit geometric tails.
 //! Mathematical sources/proofs: ../../../docs/design/ball-arithmetic-stage2.md.
-use crate::{Ball, Dyadic, Error, Int, Precision, Result};
+use crate::coarse::{Coarse, NARROW, is_narrow};
+use crate::{Ball, Dyadic, Error, Int, Precision, Result, fixed};
 use std::cmp::Ordering;
 
 const MAX_TERMS: u32 = 100_000;
@@ -10,9 +11,6 @@ fn work(p: Precision, extra: i128) -> Result<Precision> {
     let bits = i128::from(p.bits()) + i128::from(guard) + extra.max(0);
     let bits = u32::try_from(bits).map_err(|_| Error::ResourceLimit)?;
     Precision::new(bits).map_err(|_| Error::ResourceLimit)
-}
-fn magnitude(x: &Dyadic) -> i128 {
-    i128::from(x.exponent()) + i128::from(x.coefficient().bits()) - 1
 }
 fn scaled(x: &Dyadic, exponent: i128) -> Result<Dyadic> {
     Dyadic::from_wide(x.coefficient().clone(), i128::from(x.exponent()) + exponent)
@@ -48,6 +46,17 @@ fn monotone(x: &Ball, p: Precision, f: fn(&Dyadic, Precision) -> Result<Ball>) -
     Ball::rounded(a.bounds()?.0, b.bounds()?.1, p)
 }
 
+/// Whether the radius is so small that it changes `exp` only a little.
+fn is_steady(x: &Ball, p: Precision) -> bool {
+    p.bits() >= 64 && (x.radius.is_zero() || x.radius.magnitude() < -NARROW)
+}
+
+/// `value` at the midpoint of a narrow ball with the `error` to first order.
+fn widened(value: Ball, error: Coarse, p: Precision) -> Result<Ball> {
+    let error = error.and_more().plus(Coarse::above(&value.radius));
+    Ball::around(value.midpoint, error, p)
+}
+
 /// atan(z), or 2*atanh(z), for a ball entirely within [-1/2,1/2].
 /// With t the first omitted odd term, the absolute tail is <=2|t|
 /// for atan and <=3|t| for 2*atanh. Arithmetic uncertainty is additional.
@@ -78,43 +87,21 @@ fn odd_series(z: &Ball, alternating: bool, p: Precision) -> Result<Ball> {
     Err(Error::ResourceLimit)
 }
 
+/// The exponent range ends before `exp` of a larger number.
+const LARGEST: i128 = 63;
+/// Closer than `2**-CLOSE` to a zero of a function its series is short, and
+/// keeps the relative error small.
+const CLOSE: i128 = 32;
+
 fn exp_point(x: &Dyadic, p: Precision) -> Result<Ball> {
     if x.is_zero() {
         return Ball::integer(1);
     }
-    let negative = x.negative();
-    let x = if negative { x.neg() } else { x.clone() };
-    let reductions = (magnitude(&x) + 4).max(0);
-    // Beyond this, exp(x)'s binary exponent exceeds our finite exponent range.
-    // This conservative limit also bounds repeated squaring work.
-    if reductions > 67 {
+    if x.magnitude() > LARGEST {
         return Err(Error::ExponentOverflow);
     }
-    let wp = work(p, reductions)?;
-    let reduced = Ball::exact(scaled(&x, -reductions)?);
-    let mut sum = Ball::integer(1)?;
-    let mut term = sum.clone();
-    let mut result = None;
-    for n in 1..MAX_TERMS {
-        term = term.mul(&reduced, wp)?.div(&Ball::integer(n)?, wp)?;
-        let tail = absolute_upper(&term)?;
-        if small(&tail, wp)? {
-            // |reduced|<1/8, so the omitted tail is less than twice
-            // its first term, including at every input in the reduced ball.
-            result = Some(inflate(sum, &tail, 2)?);
-            break;
-        }
-        sum = sum.add(&term, wp)?;
-    }
-    let mut result = result.ok_or(Error::ResourceLimit)?;
-    for _ in 0..reductions {
-        result = result.mul(&result, wp)?;
-    }
-    if negative {
-        Ball::integer(1)?.div(&result, wp)
-    } else {
-        Ok(result)
-    }
+    let (value, k) = fixed::exp(x, p.bits())?;
+    value.ball(k)
 }
 
 fn log_point(x: &Dyadic, p: Precision) -> Result<Ball> {
@@ -126,8 +113,14 @@ fn log_point(x: &Dyadic, p: Precision) -> Result<Ball> {
         return Ball::integer(0);
     }
     let delta = x.sub(&one)?;
-    let wp = work(p, (-magnitude(&delta)).max(0))?;
-    let k = magnitude(x);
+    let near = (-delta.magnitude()).max(0);
+    let wp = work(p, near)?;
+    if near < CLOSE
+        && let Some(value) = fixed::log(x, wp.bits())?
+    {
+        return value.ball(0);
+    }
+    let k = x.magnitude();
     let u = Ball::exact(scaled(x, -k)?);
     let one = Ball::integer(1)?;
     let z = u.sub(&one, wp)?.div(&u.add(&one, wp)?, wp)?;
@@ -190,9 +183,17 @@ fn pi_work(p: Precision) -> Result<Ball> {
 }
 
 /// log 2 = 2*atanh(1/3).
-fn log_two(p: Precision) -> Result<Ball> {
+pub(crate) fn log_two(p: Precision) -> Result<Ball> {
     constant(Constant::LogTwo, p, |p| {
         odd_series(&Ball::rational(Int::from(1), Int::from(3), p)?, false, p)
+    })
+}
+
+pub(crate) fn half_pi(p: Precision) -> Result<Ball> {
+    let Ball { midpoint, radius } = pi_work(p)?;
+    Ok(Ball {
+        midpoint: scaled(&midpoint, -1)?,
+        radius: scaled(&radius, -1)?,
     })
 }
 
@@ -211,6 +212,13 @@ fn atan_point(x: &Dyadic, p: Precision) -> Result<Ball> {
     let wp = work(p, 0)?;
     let negative = x.negative();
     let x = if negative { x.neg() } else { x.clone() };
+    if x.magnitude().abs() < CLOSE {
+        let bits = wp.bits() + u32::try_from((-x.magnitude()).max(0)).expect("small");
+        if let Some(value) = fixed::atan(&x, bits)? {
+            let value = value.ball(0)?;
+            return Ok(if negative { value.neg() } else { value });
+        }
+    }
     let one = Ball::integer(1)?;
     let reciprocal = x.compare(one.midpoint())? == Ordering::Greater;
     let mut z = Ball::exact(x);
@@ -235,80 +243,74 @@ fn atan_point(x: &Dyadic, p: Precision) -> Result<Ball> {
     Ok(if negative { result.neg() } else { result })
 }
 
-fn nearest_integer(x: &Dyadic) -> Result<Int> {
-    if x.exponent() >= 0 {
-        return crate::shift(x.coefficient(), x.exponent());
-    }
-    let count = x.exponent().checked_neg().ok_or(Error::ResourceLimit)?;
-    if count as u64 > crate::MAX_BITS {
-        return Err(Error::ResourceLimit);
-    }
-    // floor(x+1/2); ties need not follow any particular rule for range reduction.
-    Ok((x.coefficient() + (Int::from(1) << (count - 1) as usize)) >> count as usize)
-}
-
-fn trig_point(x: &Dyadic, cosine: bool, p: Precision) -> Result<Ball> {
+/// The sine and the cosine of a number.
+fn trig_point(x: &Dyadic, p: Precision) -> Result<(Ball, Ball)> {
     if x.is_zero() {
-        return Ball::integer(u32::from(cosine));
+        return Ok((Ball::integer(0)?, Ball::integer(1)?));
     }
-    let wp = work(p, magnitude(x).max(0))?;
-    let absolute = if x.negative() { x.neg() } else { x.clone() };
-    let reduced = if absolute.compare(&Dyadic::integer(4)?)? != Ordering::Greater {
-        Ball::exact(x.clone())
-    } else {
-        let period = pi_work(wp)?.mul(&Ball::integer(2)?, wp)?;
-        let ratio = Ball::exact(x.clone()).div(&period, wp)?;
-        let k = nearest_integer(ratio.midpoint())?;
-        Ball::exact(x.clone()).sub(&period.mul(&Ball::integer(k)?, wp)?, wp)?
+    let size = x.magnitude();
+    let wp = work(p, if size < 0 { CLOSE.min(-size) } else { size })?;
+    let (sin, cos, error) = fixed::sin_cos(x, wp.bits())?;
+    let ball = |n: Int| {
+        let w = wp.bits();
+        fixed::Fixed { n, error, w }.ball(0)
     };
-    if absolute_upper(&reduced)?.compare(&Dyadic::integer(4)?)? == Ordering::Greater {
-        return Err(Error::ResourceLimit);
+    let (sin, cos) = (ball(sin)?, ball(cos)?);
+    if size >= -CLOSE {
+        return Ok((sin, cos));
     }
-    let square = reduced.mul(&reduced, wp)?;
-    let mut term = if cosine { Ball::integer(1)? } else { reduced };
-    let mut sum = term.clone();
+    // `x - x**3/6 + x**5/120 - ...` with a small relative error.
+    let x = Ball::exact(x.clone());
+    let square = x.mul(&x, wp)?;
+    let (mut term, mut sum) = (x.clone(), x.clone());
     for j in 1..MAX_TERMS {
-        let n = if cosine { 2 * j } else { 2 * j + 1 };
+        let n = 2 * j + 1;
         term = term
             .mul(&square, wp)?
-            .div(&Ball::integer(u64::from(n) * u64::from(n - 1))?, wp)?;
+            .div(&Ball::integer(u64::from(n) * u64::from(n - 1))?, wp)?
+            .neg();
         let tail = absolute_upper(&term)?;
-        // Once n>=8, all later term ratios are <=16/((n+1)(n+2))<1/2.
-        if n >= 8 && small(&tail, wp)? {
-            return inflate(sum, &tail, 2);
+        if tail.magnitude() < size - i128::from(wp.bits()) {
+            return Ok((inflate(sum, &tail, 2)?, cos));
         }
-        sum = if j % 2 == 1 {
-            sum.sub(&term, wp)?
-        } else {
-            sum.add(&term, wp)?
-        };
+        sum = sum.add(&term, wp)?;
     }
     Err(Error::ResourceLimit)
 }
 
-fn trig(x: &Ball, cosine: bool, p: Precision) -> Result<Ball> {
+/// The sine and the cosine of a ball.
+pub(crate) fn sin_cos(x: &Ball, p: Precision) -> Result<(Ball, Ball)> {
     let one = Dyadic::integer(1)?;
     if x.radius.compare(&Dyadic::integer(2)?)? != Ordering::Less {
-        return Ball::new(Dyadic::integer(0)?, one);
+        let any = Ball::new(Dyadic::integer(0)?, one)?;
+        return Ok((any.clone(), any));
     }
-    let point = trig_point(&x.midpoint, cosine, p)?;
     // Global derivative bound |sin'|, |cos'| <=1 handles every interior
     // extremum, including intervals crossing pi/2 or a reduction boundary.
-    let result = inflate(point, &x.radius, 1)?;
-    let (mut lo, mut hi) = result.bounds()?;
-    if lo.compare(&one.neg())? == Ordering::Less {
-        lo = one.neg();
-    }
-    if hi.compare(&one)? == Ordering::Greater {
-        hi = one;
-    }
-    Ball::rounded(lo, hi, p)
+    let within = |point: Ball| {
+        let (mut lo, mut hi) = inflate(point, &x.radius, 1)?.bounds()?;
+        if lo.compare(&one.neg())? == Ordering::Less {
+            lo = one.neg();
+        }
+        if hi.compare(&one)? == Ordering::Greater {
+            hi = one.clone();
+        }
+        Ball::rounded(lo, hi, p)
+    };
+    let (sin, cos) = trig_point(&x.midpoint, p)?;
+    Ok((within(sin)?, within(cos)?))
 }
 
 impl Ball {
     /// Certified exponential; endpoints are evaluated using monotonicity.
     pub fn exp(&self, p: Precision) -> Result<Self> {
-        monotone(self, p, exp_point)
+        if !is_steady(self, p) {
+            return monotone(self, p, exp_point);
+        }
+        // For `r < 2**-16`: `exp(r) - 1 < r*(1 + r)`.
+        let value = exp_point(&self.midpoint, p)?;
+        let error = Coarse::above(&value.midpoint).times(Coarse::above(&self.radius));
+        widened(value, error, p)
     }
     /// Certified natural logarithm. The whole input must be strictly positive.
     pub fn log(&self, p: Precision) -> Result<Self> {
@@ -316,11 +318,26 @@ impl Ball {
         if lo.is_zero() || lo.negative() {
             return Err(Error::NonPositiveLogarithm);
         }
-        monotone(self, p, log_point)
+        if !is_narrow(self, p) {
+            return monotone(self, p, log_point);
+        }
+        let value = log_point(&self.midpoint, p)?;
+        let error = Coarse::above(&self.radius).over(Coarse::below(&self.midpoint));
+        widened(value, error, p)
     }
     /// Certified principal real arctangent.
     pub fn atan(&self, p: Precision) -> Result<Self> {
-        monotone(self, p, atan_point)
+        if !is_narrow(self, p) {
+            return monotone(self, p, atan_point);
+        }
+        // The derivative `1/(1 + x**2)` at the midpoint.
+        let value = atan_point(&self.midpoint, p)?;
+        let mut error = Coarse::above(&self.radius);
+        if self.midpoint.magnitude() > 0 {
+            let size = Coarse::below(&self.midpoint);
+            error = error.over(size).over(size);
+        }
+        widened(value, error, p)
     }
     /// Principal arcsine on the open real branch (-1, 1).
     pub fn asin(&self, p: Precision) -> Result<Self> {
@@ -347,11 +364,11 @@ impl Ball {
 
     /// Certified sine, including uncertain inputs and interior extrema.
     pub fn sin(&self, p: Precision) -> Result<Self> {
-        trig(self, false, p)
+        Ok(sin_cos(self, p)?.0)
     }
     /// Certified cosine, including uncertain inputs and interior extrema.
     pub fn cos(&self, p: Precision) -> Result<Self> {
-        trig(self, true, p)
+        Ok(sin_cos(self, p)?.1)
     }
     /// Machin's identity, evaluated with certified arctangent series.
     pub fn pi(p: Precision) -> Result<Self> {
