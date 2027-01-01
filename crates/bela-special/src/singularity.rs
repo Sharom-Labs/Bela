@@ -206,8 +206,11 @@ impl SingularityContextInternal for crate::Context {
         let x = free.iter().next().unwrap().clone();
         let flags = crate::ext::solve::SolveFlags::default();
         let eq = vec![args[0].clone()];
-        let a = match crate::ext::solve::solve(self, eq, true, vec![x.clone()], false, flags)? {
-            crate::ext::solve::SolveOutput::Exprs(v) if !v.is_empty() => v[0].clone(),
+        let a = match crate::ext::solve::solve(self, eq, true, vec![x.clone()], false, flags) {
+            Ok(crate::ext::solve::SolveOutput::Exprs(v)) if !v.is_empty() => v[0].clone(),
+            // Nothing tells where the singularity is.
+            Err(Error::NotImplemented(_)) => return Ok(None),
+            Err(e) => return Err(e),
             _ => return Err(Error::Index("list index out of range".into())),
         };
         let n = if !dirac {

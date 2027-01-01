@@ -36,6 +36,11 @@ pub struct BeamCurveInput {
 /// `max_shear_force()` / `max_bmoment()`: `(point or Interval, value)`.
 pub type BeamMaxCurve = (Expr, Expr);
 
+/// Whether `solve` says with `message` that a curve is zero on a region.
+fn zero_on_region(message: &str) -> bool {
+    message.contains("An expression is already zero when")
+}
+
 fn need(e: &Option<Expr>, what: &str) -> Result<Expr> {
     e.clone()
         .ok_or_else(|| Error::InvalidArgument(format!("the beam's {what} is needed")))
@@ -238,7 +243,8 @@ impl ContinuumBeamCurvesContext for crate::Context {
                     values.push(best);
                     intervals.push(at);
                 }
-                Err(e) if not_implemented(&e).is_some() => {
+                // The slope is zero on a whole region, so the curve is constant there.
+                Err(e) if not_implemented(&e).is_some_and(zero_on_region) => {
                     let initial = self.limit(curve, x, prev, "+")?;
                     let fin = self.limit(curve, x, s, "-")?;
                     let mid_at = self.div(&self.add([prev.clone(), s.clone()])?, &self.int(2))?;
@@ -278,8 +284,7 @@ impl ContinuumBeamCurvesContext for crate::Context {
         let rewritten = self.rewrite(&curve, Target::Piecewise)?;
         match self.beam_solve(&rewritten, x) {
             Err(e)
-                if not_implemented(&e)
-                    .is_some_and(|m| m.contains("An expression is already zero when")) =>
+                if not_implemented(&e).is_some_and(zero_on_region) =>
             {
                 Err(Error::NotImplemented(
                     "This method cannot be used when a whole region of the bending moment line is equal to 0.".into(),

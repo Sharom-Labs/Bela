@@ -44,10 +44,10 @@ same. Corrections that Bela took over from SymPy's own development are not in th
 
 | Kind | Corrected | Partly | Same fault | All |
 | --- | ---: | ---: | ---: | ---: |
-| Wrong answers | 440 | 16 | 21 | 477 |
+| Wrong answers | 442 | 16 | 21 | 479 |
 | Crashes and hangs | 114 | 8 | 40 | 162 |
 | Lost solutions and results | 35 | 3 | 1 | 39 |
-| **All** | **589** | **27** | **62** | **678** |
+| **All** | **591** | **27** | **62** | **680** |
 
 | Area | Wrong answers | Crashes and hangs | Lost results | All |
 | --- | ---: | ---: | ---: | ---: |
@@ -55,7 +55,7 @@ same. Corrections that Bela took over from SymPy's own development are not in th
 | Integral transforms | 22 | 3 | 0 | 25 |
 | Limits and series | 67 | 15 | 3 | 85 |
 | Sums and products | 10 | 3 | 0 | 13 |
-| Equations and inequalities | 38 | 15 | 23 | 76 |
+| Equations and inequalities | 40 | 15 | 23 | 78 |
 | Differential equations and recurrences | 36 | 12 | 6 | 54 |
 | Simplification | 20 | 18 | 0 | 38 |
 | Assumptions | 62 | 3 | 0 | 65 |
@@ -75,7 +75,7 @@ same. Corrections that Bela took over from SymPy's own development are not in th
 | --- | ---: |
 | Fails | 613 |
 | Corrected | 61 |
-| Not run | 4 |
+| Not run | 6 |
 
 The 46 conventions at the end are not in these tables.
 
@@ -387,6 +387,8 @@ The 46 conventions at the end are not in these tables.
 | <a id="substitution-ignores-an-impossible-equation"></a>`from sympy.solvers.solveset import substitution`<br>`substitution([x + y + z, S.One], [x, y, z])` | `{(-y - z, y, z)}` | EmptySet: 1 is not 0 | `EmptySet` | corrected | fails |
 | <a id="linprog-ignores-a-single-pair-of-bounds"></a>`from sympy.solvers.simplex import linprog`<br>`linprog([1], [[1]], [2], bounds=(-1, 2))` | `(0, [0])` | (-1, [-1]) (The documentation allows one pair for all variables.) | `(0, [0])` | same fault | fails |
 | <a id="solve-triangulated-without-generators"></a>`from sympy.solvers.polysys import solve_triangulated`<br>`solve_triangulated([x**2 - 1, y - x])` | `[(-1,), (1,)]` | [(-1, -1), (1, 1)] | `[(-1, -1), (1, 1)]` | corrected | fails |
+| <a id="solve-leaves-out-equations"></a>`solve([a*x - 1, (x**2)**y + x - 5], x)` | `[(1/a,)]` | no solution for general a and y: the second equation does not hold | `[]` | [corrected](known-differences/solve-leaves-out-equations.md) | not run |
+| <a id="solve-leaves-out-equations-2"></a>`solve([x + y - 1, x + y - 2, sin(x) - y], [x, y])` | `[(x, sin(x))]` | no solution: the first two equations contradict each other | `[]` | [corrected](known-differences/solve-leaves-out-equations.md) | not run |
 
 ### Wrong answers: Differential equations and recurrences
 

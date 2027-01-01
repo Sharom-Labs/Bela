@@ -58,15 +58,15 @@
   "date": "2026-11-15"
  },
  "counts": {
-  "bugs": 678,
+  "bugs": 680,
   "conventions": 46,
   "kind": {
-   "wrong answer": 477,
+   "wrong answer": 479,
    "crash or hang": 162,
    "lost result": 39
   },
   "status": {
-   "corrected": 589,
+   "corrected": 591,
    "partly": 27,
    "same fault": 62
   },
@@ -75,7 +75,7 @@
    "Integral transforms": 25,
    "Limits and series": 85,
    "Sums and products": 13,
-   "Equations and inequalities": 76,
+   "Equations and inequalities": 78,
    "Differential equations and recurrences": 54,
    "Simplification": 38,
    "Assumptions": 65,
@@ -94,7 +94,7 @@
   "development": {
    "fails": 613,
    "corrected": 61,
-   "not run": 4
+   "not run": 6
   }
  },
  "rows": [
@@ -9204,6 +9204,28 @@
    "setup": "from sympy.ntheory.elliptic_curve import EllipticCurve\nc_ = EllipticCurve(1, 1, a1=1, modulus=7)",
    "note": "SymPy has no answer in 60 seconds either.",
    "development": "corrected"
+  },
+  {
+   "id": "solve-leaves-out-equations",
+   "area": "Equations and inequalities",
+   "kind": "wrong answer",
+   "input": "solve([a*x - 1, (x**2)**y + x - 5], x)",
+   "sympy": "[(1/a,)]",
+   "right": "no solution for general a and y: the second equation does not hold",
+   "bela": "[]",
+   "status": "corrected",
+   "page": "known-differences/solve-leaves-out-equations.md"
+  },
+  {
+   "id": "solve-leaves-out-equations-2",
+   "area": "Equations and inequalities",
+   "kind": "wrong answer",
+   "input": "solve([x + y - 1, x + y - 2, sin(x) - y], [x, y])",
+   "sympy": "[(x, sin(x))]",
+   "right": "no solution: the first two equations contradict each other",
+   "bela": "[]",
+   "status": "corrected",
+   "page": "known-differences/solve-leaves-out-equations.md"
   }
  ],
  "other_rows": [

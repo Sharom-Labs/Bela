@@ -281,7 +281,12 @@ impl RatsimpmodprimeContextInternal for crate::Context {
             ..SolveFlags::default()
         };
         let (s, unknowns) = (s.to_vec(), unknowns.to_vec());
-        let out = crate::ext::solve::solve(self, s, false, unknowns, true, flags)?;
+        let out = match crate::ext::solve::solve(self, s, false, unknowns, true, flags) {
+            Ok(out) => out,
+            // No shorter form of these degrees is known.
+            Err(crate::Error::NotImplemented(_)) => return Ok(vec![]),
+            Err(e) => return Err(e),
+        };
         Ok(match out {
             SolveOutput::Dict(d) => d,
             SolveOutput::Dicts(v) => v.into_iter().next().unwrap_or_default(),

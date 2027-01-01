@@ -12,7 +12,7 @@ use bela_polytools::prelude::PolytoolsFactorContext as _;
 #[allow(unused_imports)]
 use bela_polytools::prelude::*;
 
-use super::{Sol, SolveFlags};
+use super::{Sol, SolveFlags, single, validation};
 use crate::checksol::CheckOpts;
 use crate::error::{Error, Result};
 use crate::expr::{Expr, Node, Special};
@@ -90,6 +90,15 @@ pub(crate) trait SolveSystemContextInternal {
         flags: &SolveFlags,
         check: bool,
     ) -> Result<Vec<Sol>>;
+    /// Whether `equation` holds with `solution`, where `zero` is what
+    /// `check_candidate` says: an error if that can't be decided.
+    fn holds_with(
+        &self,
+        equation: &Expr,
+        solution: &Sol,
+        zero: Option<bool>,
+        symbols: &[Expr],
+    ) -> Result<bool>;
     /// `g.as_poly(*symbols, extension=True)`: `None` for a polynomial
     /// error, other errors (a `TypeError` building the domain) raised.
     fn extension_poly(
@@ -309,7 +318,9 @@ impl SolveSystemContextInternal for crate::Context {
                 };
                 result = match r {
                     Some(r) if !r.is_empty() => vec![r],
-                    _ => vec![],
+                    Some(_) => vec![],
+                    // What these equations exclude, others can't bring back.
+                    None => return Ok((failed.is_empty(), vec![])),
                 };
             } else {
                 linear = false;
@@ -371,7 +382,7 @@ impl SolveSystemContextInternal for crate::Context {
                                 }
                             }
                         }
-                        Ok(None) => {}
+                        Ok(None) => return Ok((false, vec![])),
                         Err(e) if crate::polysys::algebraic::is_inexpressible(&e) => {
                             return Err(e);
                         }
@@ -495,10 +506,8 @@ impl SolveSystemContextInternal for crate::Context {
                     if holds && algebraic {
                         continue;
                     }
-                    if self.check_candidate(e, &mut r, opts, !flags.implicit, &mut None)?
-                        == Some(false)
-                        && !holds
-                    {
+                    let zero = self.check_candidate(e, &mut r, opts, !flags.implicit, &mut None)?;
+                    if !holds && !self.holds_with(e, &r, zero, symbols)? {
                         bad = true;
                         break;
                     }
@@ -577,7 +586,6 @@ impl SolveSystemContextInternal for crate::Context {
             let mut newresult: Vec<Sol> = vec![];
             let mut bad_results: Vec<Sol> = vec![];
             let mut hit = false;
-            let mut broke = false;
             for r in &result {
                 let mut got_s: Vec<Expr> = vec![];
                 let eq2 = self.subs_dict(eq, r)?;
@@ -627,11 +635,10 @@ impl SolveSystemContextInternal for crate::Context {
                 }
                 let oks = ok_syms(&eq2, true)?;
                 if oks.is_empty() {
-                    if !r.is_empty() {
-                        newresult.push(r.clone());
-                    }
-                    broke = true;
-                    break;
+                    // Nothing is left to solve for. Whether the equation
+                    // holds is decided with the finished solutions.
+                    newresult.push(r.clone());
+                    continue;
                 }
                 for s in &oks {
                     let soln = match self.vsolve_f(&eq2, s, flags) {
@@ -680,14 +687,43 @@ impl SolveSystemContextInternal for crate::Context {
                     )));
                 }
             }
-            if !broke {
-                result = newresult;
-                for b in bad_results {
-                    result.retain(|r| *r != b);
-                }
+            result = newresult;
+            for b in bad_results {
+                result.retain(|r| *r != b);
             }
         }
         Ok(result)
+    }
+    fn holds_with(
+        &self,
+        equation: &Expr,
+        solution: &Sol,
+        zero: Option<bool>,
+        symbols: &[Expr],
+    ) -> Result<bool> {
+        if zero == Some(true) {
+            return Ok(true);
+        }
+        let residual = self.subs_dict(equation, solution)?;
+        if zero == Some(false) {
+            let on_region = !self.free_symbols(&residual).is_empty()
+                && symbols.iter().any(|s| single::has_branches(equation, s))
+                && validation::vanishes_on_region(self, &residual)?;
+            return if on_region {
+                Err(validation::holds_on_region())
+            } else {
+                Ok(false)
+            };
+        }
+        let free = self.free_symbols(&residual);
+        let verdict = if symbols.iter().any(|s| free.contains(s)) {
+            None
+        } else {
+            single::verdict_by_values(self, &residual)?
+        };
+        // As for one equation, a solution for some values of the parameters
+        // stays, and one for none of those that were tried does not.
+        verdict.ok_or_else(|| single::not_impl(equation))
     }
     fn extension_poly(
         &self,

@@ -2,7 +2,9 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 
-use crate::expr::{Compound, Expr, Func, Node, Special};
+use crate::error::Result;
+use crate::expr::{Compound, Context, Expr, Func, Node, Special};
+use crate::hash::ExprMap;
 use crate::traverse::{any_post_order, post_order};
 
 /// `e.has(x)`.
@@ -37,6 +39,30 @@ pub(crate) fn not_finite(e: &Expr) -> bool {
             n.node(),
             Node::Special(Special::ComplexInfinity | Special::NaN)
         )
+    })
+}
+
+/// `e` with 0 for the sums of numbers in it that are zero in another form, such
+/// as `log(6) - log(2) - log(3)`: nothing may be divided by one, and it is no
+/// factor to drop.
+pub(crate) fn without_hidden_zeros(c: &Context, e: &Expr) -> Result<Expr> {
+    let mut zeros = ExprMap::default();
+    let mut pending = vec![e];
+    while let Some(part) = pending.pop() {
+        if !matches!(part.node(), Node::Add(_)) || !crate::assume::is_number(part) {
+            pending.extend(part.args());
+        } else if !zeros.contains_key(part) && !crate::traverse::has_float(part) {
+            if c.vanishes(part)? == Some(true) {
+                zeros.insert(part.clone(), c.zero());
+            } else {
+                pending.extend(part.args());
+            }
+        }
+    }
+    Ok(if zeros.is_empty() {
+        e.clone()
+    } else {
+        c.xreplace_one(e, &zeros)
     })
 }
 

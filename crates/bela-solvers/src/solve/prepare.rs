@@ -17,7 +17,7 @@ use crate::expr::{Compound, Context, Expr, Func, Node, Special};
 use crate::hash::ExprMap;
 use crate::number::Number;
 use crate::rewrite::Target;
-use crate::util::{atoms_where, has, has_where, is_func, is_symbol};
+use crate::util::{atoms_where, has, has_where, is_func, is_symbol, without_hidden_zeros};
 
 pub(crate) enum Prepared {
     Done(SolveOutput),
@@ -452,6 +452,14 @@ impl SolvePrepareContextInternal for crate::Context {
         let swap_sym: Vec<(Expr, Expr)> =
             swap.iter().map(|(a, b)| (b.clone(), a.clone())).collect();
         // equations without symbols of interest
+        for fi in f.iter_mut().filter(|fi| crate::build::logic::is_expr(fi)) {
+            let plain = without_hidden_zeros(self, fi)?;
+            if plain.is_zero() && !fi.is_zero() && !self.simple_dens(fi, &symbols).is_empty() {
+                // It holds wherever it has a value.
+                return Err(super::single::not_impl(fi));
+            }
+            *fi = plain;
+        }
         let mut newf = vec![];
         for fi in &f {
             let fs = self.free_symbols(fi);
@@ -471,6 +479,20 @@ impl SolvePrepareContextInternal for crate::Context {
                     return Ok(Prepared::Done(SolveOutput::Exprs(vec![])));
                 }
                 true
+            } else if f.len() > 1 && crate::build::logic::is_expr(fi) {
+                // It can't be left out: the values of the unknowns solve the
+                // system only where it holds.
+                match self.vanishes(fi)? {
+                    Some(true) => false,
+                    Some(false) => {
+                        return Ok(Prepared::Done(if as_set {
+                            SolveOutput::Set(symbols, vec![])
+                        } else {
+                            SolveOutput::Exprs(vec![])
+                        }));
+                    }
+                    None => return Err(super::single::not_impl(fi)),
+                }
             } else {
                 self.is_constant_wrt(fi, &[], true)?
             };

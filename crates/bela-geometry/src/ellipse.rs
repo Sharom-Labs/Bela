@@ -996,13 +996,14 @@ impl EllipseContextInternal for crate::Context {
             // What was cut short may have left an error behind.
             let _ = bela_core::build::take_pending_error();
         })?;
-        match solved? {
+        match solved.map_err(crate::unsolved)? {
             SolveOutput::Set(_, v) => Ok(v),
             _ => Ok(vec![]),
         }
     }
     fn solve_tuples(&self, eqs: Vec<Expr>, syms: &[Expr]) -> Result<Vec<Vec<Expr>>> {
-        match self.solve(eqs, false, syms.to_vec(), true, SolveFlags::default())? {
+        let solved = self.solve(eqs, false, syms.to_vec(), true, SolveFlags::default());
+        match solved.map_err(crate::unsolved)? {
             SolveOutput::Tuples(v) => Ok(v),
             SolveOutput::Dicts(v) => Ok(v
                 .iter()
