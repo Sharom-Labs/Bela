@@ -168,8 +168,7 @@ fn unknown_symbols(c: &Context, e: &Expr) -> Vec<Expr> {
 }
 
 /// The value of `Integral(f, limit)` for real symbols in the ends of the range.
-/// `None` if there is no value, or if all
-/// of them are known to be real.
+/// `None` if there is no value, or if all of them are known to be real.
 pub(super) fn for_real_ends(
     c: &Context,
     f: &Expr,
@@ -180,12 +179,10 @@ pub(super) fn for_real_ends(
         return Ok(None);
     };
     let (mut there, mut back) = (ExprMap::<Expr>::default(), ExprMap::<Expr>::default());
-    for s in [a, b].into_iter().flat_map(|e| unknown_symbols(c, e)) {
-        if !there.contains_key(&s) {
-            let real = c.dummy(None, &[(Fact::Real, true)], None)?;
-            back.insert(real.clone(), s.clone());
-            there.insert(s, real);
-        }
+    for s in unknown_symbols(c, &c.tuple(&[a.clone(), b.clone()])?) {
+        let real = c.dummy(None, &[(Fact::Real, true)], None)?;
+        back.insert(real.clone(), s.clone());
+        there.insert(s, real);
     }
     if there.is_empty() {
         return Ok(None);
