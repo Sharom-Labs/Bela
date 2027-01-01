@@ -16,10 +16,12 @@ use bela_sets::prelude::ConditionContext as _;
 #[allow(unused_imports)]
 use bela_sets::prelude::*;
 
+use crate::assume::{Fact, facts};
 use crate::error::{Error, Result};
 use crate::expr::{Compound, Expr, Func, Node};
 use crate::set_node::is_finiteset;
 use crate::util::{has, has_where, is_symbol};
+use bela_polytools::poly::Poly;
 use bela_polytools::roots::RootsOpts;
 
 fn opts() -> RootsOpts {
@@ -41,6 +43,17 @@ pub(crate) trait SolvesetPolyContextInternal {
     fn solve_as_rational(&self, f: &Expr, symbol: &Expr, domain: &Expr) -> Result<Expr>;
     /// `_solve_as_poly(f, symbol, domain)`.
     fn solve_as_poly(&self, f: &Expr, symbol: &Expr, domain: &Expr) -> Result<Expr>;
+    /// The roots of `poly`, of degree `degree` in the generator `gen0`, that
+    /// `gen0` can take for `symbol` in `domain`, where radicals don't give all
+    /// of them; `None` if they can't be told.
+    fn remaining_roots(
+        &self,
+        poly: &Poly,
+        degree: i64,
+        gen0: &Expr,
+        symbol: &Expr,
+        domain: &Expr,
+    ) -> Result<Option<Vec<Expr>>>;
 }
 
 impl SolvesetPolyContextInternal for crate::Context {
@@ -74,6 +87,31 @@ impl SolvesetPolyContextInternal for crate::Context {
         let valid = self.solveset_inner(&g, symbol, domain, false)?;
         let invalid = self.solveset_inner(&h, symbol, domain, false)?;
         self.set_complement(&valid, &invalid, true)
+    }
+    fn remaining_roots(
+        &self,
+        poly: &Poly,
+        degree: i64,
+        gen0: &Expr,
+        symbol: &Expr,
+        domain: &Expr,
+    ) -> Result<Option<Vec<Expr>>> {
+        // A generator such as `exp(x)` is real at every real point; one such
+        // as `sqrt(x)` is not.
+        let only_real = self.is_real_domain(domain)? && {
+            let at = self.dummy(Some("x"), &[(Fact::Real, true)], None)?;
+            facts(&self.subs(gen0, symbol, &at)?).real() == Some(true)
+        };
+        let roots = if only_real {
+            self.rootof_real_roots(poly, true)
+        } else {
+            self.rootof_all_roots(poly, true)
+        };
+        match roots {
+            Ok(roots) if only_real || degree <= roots.len() as i64 => Ok(Some(roots)),
+            Ok(_) | Err(Error::NotImplemented(_) | Error::Polynomial(_)) => Ok(None),
+            Err(e) => Err(e),
+        }
     }
     fn solve_as_poly(&self, f: &Expr, symbol: &Expr, domain: &Expr) -> Result<Expr> {
         let unsolved = || -> Result<Expr> {
@@ -117,9 +155,18 @@ impl SolvesetPolyContextInternal for crate::Context {
                 let deg = self.poly_degree(&pg, 0).unwrap_or(-1);
                 let raw = self.roots_poly(&pg, opts(), true)?;
                 let merged = self.roots_merge(raw);
-                let sols = self.finite_set(merged.into_iter().map(|(r, _)| r).collect(), true)?;
-                let nsols = self.elements(&sols).len() as i64;
-                let mut result = if nsols < deg { Some(unsolved()?) } else { None };
+                let total: usize = merged.iter().map(|(_, m)| *m).sum();
+                let found = if deg <= total as i64 {
+                    merged.into_iter().map(|(r, _)| r).collect()
+                } else {
+                    // Without all the roots there is no complete answer.
+                    match self.remaining_roots(&pg, deg, &gen0, symbol, domain)? {
+                        Some(all) => all,
+                        None => return unsolved(),
+                    }
+                };
+                let sols = self.finite_set(found, true)?;
+                let mut result = None;
                 if gen0 != *symbol {
                     let y = self.dummy(Some("y"), &[], None)?;
                     let dom = if self.is_real_domain(domain)? {
@@ -158,7 +205,7 @@ impl SolvesetPolyContextInternal for crate::Context {
         if is_finiteset(&result) {
             let plain = self.elements(&result).iter().all(|s| {
                 !has_where(s, |n| is_symbol(n) || matches!(n.node(), Node::Apply(..)))
-                    && !self.is_rootof(s)
+                    && !has_where(s, |n| self.is_rootof(n))
             });
             if plain {
                 let s = self.dummy(Some("s"), &[], None)?;
