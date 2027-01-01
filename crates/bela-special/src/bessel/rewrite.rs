@@ -16,7 +16,7 @@ fn t(e: &Expr, f: Fact) -> bool {
 
 /// Whether the short forms with `polar_lift` hold for `z`.
 fn on_main_sheet(z: &Expr) -> bool {
-    t(z, Fact::Positive) || t(z, Fact::Polar)
+    t(z, Fact::Positive) || t(z, Fact::Polar) || crate::rewrite::partly_polar(z)
 }
 
 /// `Context` methods of this module (an extension trait: inherent
@@ -117,11 +117,6 @@ impl BesselRewriteContextInternal for crate::Context {
         let integer_false = ask(nu, Fact::Integer) == Some(false);
         let pinu = self.m2(&pi, nu);
         Ok(match (f, g) {
-            (F::Besselj, F::Besseli) | (F::Besseli, F::Besselj | F::Bessely | F::Jn)
-                if crate::rewrite::partly_polar(z) =>
-            {
-                None
-            }
             // exp(I*pi*nu/2)*besseli(nu, polar_lift(-I)*z)
             (F::Besselj, F::Besseli) => {
                 if !on_main_sheet(z) {

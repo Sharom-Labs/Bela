@@ -293,7 +293,12 @@ impl AsymptoticNseriesPowersContextInternal for crate::Context {
                 .and_then(|o| evaluation_result(self.py_add(&res, &o)))
             {
                 Ok(r) => res = r,
-                Err(err) if exc(&err) == Exc::NotImpl && !inex.is_zero() && has_symbol(&inex) => {
+                Err(err)
+                    if exc(&err) == Exc::NotImpl
+                        && logx.is_none()
+                        && !inex.is_zero()
+                        && has_symbol(&inex) =>
+                {
                     // All terms have the power `x**inex` of the leading one,
                     // and are complete up to `n` more.
                     let o = self.pow_r(x, &self.add_r(vec![n.clone(), inex.clone()])?)?;

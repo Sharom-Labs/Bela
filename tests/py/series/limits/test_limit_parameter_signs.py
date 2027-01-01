@@ -30,7 +30,11 @@ def test_positive_exponent(f, at, values):
     [
         (s.sqrt(p**2 * x**2 + x) - p * x, s.oo, {2: R(1, 4), 0: s.oo, -1: s.oo}),
         (x**p * s.log(x), 0, {1: 0, 0: -s.oo, -1: -s.oo}),
-        ((s.exp(p * x) + 1) / (s.exp(p * x) + 2), s.oo, {1: 1, 0: R(2, 3), -1: R(1, 2)}),
+        (
+            (s.exp(p * x) + 1) / (s.exp(p * x) + 2),
+            s.oo,
+            {1: 1, 0: R(2, 3), -1: R(1, 2)},
+        ),
     ],
 )
 def test_real_parameter(f, at, values):
@@ -97,3 +101,10 @@ def test_a_floor_does_not_depend_on_what_was_computed_before():
         general = s.limit(s.floor(p * x), x, 0)
         for value, expected in values.items():
             assert general.subs(p, value).doit() == expected
+
+
+def test_a_parameter_that_cannot_be_zero():
+    # Mod(x, 0) has no value.
+    a = s.symbols("a", real=True)
+    with pytest.raises(NotImplementedError, match="sign of"):
+        s.limit(s.Mod(s.Symbol("x"), a), s.Symbol("x"), a)

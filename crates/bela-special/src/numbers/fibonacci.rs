@@ -52,7 +52,9 @@ impl NumbersFibonacciContextInternal for crate::Context {
                 if ni.unsigned_abs() > 1 << 36 {
                     return func_err(Error::Memory);
                 }
-                let v = self.big(unless_stopped(|| seq::fibonacci_checked(ni.unsigned_abs()))?);
+                let v = self.big(unless_stopped(|| {
+                    seq::fibonacci_checked(ni.unsigned_abs())
+                })?);
                 // (-1)**(n + 1) * fibonacci(-n)
                 Some(if ni < 0 && ni % 2 == 0 {
                     self.neg_(&v)

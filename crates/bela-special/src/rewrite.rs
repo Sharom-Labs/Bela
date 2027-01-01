@@ -21,8 +21,8 @@ fn tuple_first(e: &Expr) -> Expr {
 }
 
 /// Whether `z` has a polar factor but isn't polar, like `x*exp_polar(I*pi)` with
-/// a plain `x`. Its winding adds to the argument of `x`, so neither the forms
-/// for a point of the Riemann surface nor those for the plane hold for all `x`.
+/// a plain `x`. The factor says that the function is meant on the Riemann surface,
+/// continued from `x` by that turn, so the forms of a polar argument hold.
 pub(crate) fn partly_polar(z: &Expr) -> bool {
     use crate::assume::{Fact, ask};
     ask(z, Fact::Polar) != Some(true)
@@ -162,6 +162,7 @@ impl RewriteContextInternal for crate::Context {
         [Fact::Positive, Fact::Polar]
             .iter()
             .any(|&fact| ask(z, fact) == Some(true))
+            || partly_polar(z)
     }
     fn minus_logarithms(&self, z: &Expr) -> Expr {
         let log = |e: &Expr| self.sf1(Func::Log, e);
@@ -443,7 +444,6 @@ impl RewriteContextInternal for crate::Context {
             }
             // Ei
             (F::Ei, Target::Tractable, _) => self.m2(&self.exp1(z), &self.sf1(F::Eis, z)),
-            (F::Ei, _, Some(F::Uppergamma | F::Expint)) if partly_polar(z) => e.clone(),
             (F::Ei, _, Some(g @ (F::Uppergamma | F::Expint))) if !self.on_main_sheet(z) => {
                 let minus = self.neg_(z);
                 let u = match g {
@@ -508,7 +508,6 @@ impl RewriteContextInternal for crate::Context {
                     &self.sf2(F::Uppergamma, &self.sub_(&one, nu), x),
                 )
             }
-            (F::Expint, _, Some(F::Ei)) if partly_polar(&args[1]) => e.clone(),
             (F::Expint, _, Some(F::Ei)) => {
                 let (nu, x) = (&args[0], &args[1]);
                 if is_int_one(nu) && !self.on_main_sheet(x) {
@@ -640,11 +639,6 @@ impl RewriteContextInternal for crate::Context {
                 self.rewrite(&r, Target::Tractable)?
             }
             // the trigonometric integrals
-            (F::Si | F::Ci | F::Shi | F::Chi, _, Some(F::Expint | F::Ei | F::Uppergamma))
-                if partly_polar(z) =>
-            {
-                e.clone()
-            }
             (F::Si | F::Ci | F::Shi | F::Chi, _, Some(F::Expint)) => {
                 self.trig_integral_as_expint(f, z)
             }

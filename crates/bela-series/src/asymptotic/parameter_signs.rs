@@ -311,10 +311,19 @@ pub(super) fn by_cases(
     for (value, back) in values {
         match case(value, back) {
             Ok(Some(value)) => found.push(value),
-            Err(e) if !matches!(exc(&e), Exc::NotImpl | Exc::Pole | Exc::Value | Exc::Type) => {
+            // `Mod(x, a)` has no value for `a = 0`.
+            Err(e)
+                if !matches!(
+                    exc(&e),
+                    Exc::NotImpl | Exc::Pole | Exc::Value | Exc::Type | Exc::ZeroDiv
+                ) =>
+            {
                 return Err(e);
             }
-            _ => return Err(error),
+            _ => {
+                let _ = crate::build::take_pending_error();
+                return Err(error);
+            }
         }
     }
     let [more, equal, less] = &found[..] else {

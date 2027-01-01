@@ -45,3 +45,11 @@ def test_pow_logx_dispatch(constant, power, order, explicit_logx, sympy_referenc
         lambda: run(sympy),
     )
     assert run(sympy_bela) == expected
+
+
+def test_a_symbolic_power_uses_the_given_logarithm():
+    x, y, logx = sympy_bela.symbols("x y logx")
+    series = (sympy_bela.sin(x) ** y).nseries(x, n=1, logx=logx)
+    assert series == sympy_bela.exp(y * logx) + sympy_bela.O(
+        x * sympy_bela.exp(y * logx), x
+    )

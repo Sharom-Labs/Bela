@@ -14,6 +14,7 @@ from sympy_bela.sympy import (
     besselj,
     besselk,
     bessely,
+    besselsimp,
     exp,
     exp_polar,
     expint,
@@ -48,7 +49,9 @@ def agree(f, g):
 
 
 @pytest.mark.parametrize("target", [expint, Ei, uppergamma])
-@pytest.mark.parametrize("f", [Ei, Si, Ci, Shi, Chi, lambda z: expint(1, z), lambda z: expint(3, z)])
+@pytest.mark.parametrize(
+    "f", [Ei, Si, Ci, Shi, Chi, lambda z: expint(1, z), lambda z: expint(3, z)]
+)
 def test_exponential_integrals(f, target):
     given = f(z)
     found = given.rewrite(target)
@@ -69,8 +72,18 @@ def test_bessel_functions(f, order, target):
 @pytest.mark.parametrize(
     "f, target, point, value",
     [
-        (expint(1, z * exp_polar(I * pi)), Ei, 1 - I, -1.76462598556385 - 0.753822802079271 * I),
-        (besselj(third, z * polar_lift(I)), besseli, 1 + I, 0.414024921925766 + 0.940286347895262 * I),
+        (
+            expint(1, z * exp_polar(I * pi)),
+            Ei,
+            1 - I,
+            -1.76462598556385 - 0.753822802079271 * I,
+        ),
+        (
+            besselj(third, z * polar_lift(I)),
+            besseli,
+            1 + I,
+            0.414024921925766 + 0.940286347895262 * I,
+        ),
     ],
 )
 def test_a_polar_factor_beside_a_plain_symbol(f, target, point, value):
@@ -91,7 +104,9 @@ def test_the_incomplete_gamma_function_of_order_zero():
 
 def test_short_forms_where_they_hold():
     assert Ei(p).rewrite(expint) == -expint(1, p * polar_lift(-1)) - I * pi
-    assert besseli(n, p).rewrite(besselj) == exp(-I * n * pi / 2) * besselj(n, polar_lift(I) * p)
+    assert besseli(n, p).rewrite(besselj) == exp(-I * n * pi / 2) * besselj(
+        n, polar_lift(I) * p
+    )
     lifted = p * exp_polar(I * pi)
     assert Ei(lifted).rewrite(expint) == -expint(1, lifted * polar_lift(-1)) - I * pi
 
@@ -99,4 +114,15 @@ def test_short_forms_where_they_hold():
 def test_back_again():
     assert Ei(z).rewrite(expint).rewrite(Ei) == Ei(z)
     assert expint(1, z).rewrite(Ei).rewrite(expint) == expint(1, z)
-    assert besselj(n, I * p).rewrite(besseli) == (I * p) ** n * p ** (-n) * besseli(n, p)
+    assert besselj(n, I * p).rewrite(besseli) == (I * p) ** n * p ** (-n) * besseli(
+        n, p
+    )
+
+
+def test_a_polar_factor_gets_the_short_form():
+    assert besselsimp(besseli(n, z * polar_lift(I))) == exp(I * pi * n / 2) * besselj(
+        n, z
+    )
+    assert besselsimp(besseli(n, z * polar_lift(-I))) == exp(-I * pi * n / 2) * besselj(
+        n, z
+    )
