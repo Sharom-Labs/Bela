@@ -116,6 +116,10 @@ fn answers_with_arguments_that_are_hard_to_evaluate() {
             "appellf1",
         ),
         ("(A + B*sin(x)**2)*(a + b*sin(x)**2)**p", "appellf1"),
+        (
+            "(d*sin(x))**n*(A + B*sin(x) + C*sin(x)**2)/(a + b*sin(x))",
+            "appellf1",
+        ),
         ("sqrt(a + c*x**2)/((d + e*x)*sqrt(f + g*x))", "elliptic_pi"),
         (
             "(a - c*x**4)**(3/2)/(x**4*(d + e*x**2)**(3/2))",
