@@ -18,16 +18,19 @@ fn t(e: &Expr, f: Fact) -> bool {
 }
 
 /// `p/2`, with a finite Float made exact.
-fn exact_half(c: &Context, p: &Expr) -> Result<Expr> {
-    let Some(number) = p.as_number() else {
-        return Ok(c.div_(p, &c.int(2)));
+/// Use the binary value of a Float as the order throughout the expansion;
+/// rounding its phase or its rising-factorial arguments would change the
+/// leading term or the recurrence at the Float's input precision.
+fn exact_order(c: &Context, p: &Expr) -> Result<Expr> {
+    let Some(bela_core::number::Number::Float(number)) = p.as_number() else {
+        return Ok(p.clone());
     };
-    let q = number
+    let q = bela_core::number::Number::Float(number.clone())
         .exact_value()
         .ok_or_else(bela_core::number::too_large)?;
     c.rational(
         crate::Integer::from_big(q.numer().clone()),
-        crate::Integer::from_big(q.denom() * 2),
+        crate::Integer::from_big(q.denom().clone()),
     )
 }
 
@@ -114,6 +117,7 @@ pub(crate) fn bessel_aseries(
             f.name()
         )));
     }
+    let nu = &exact_order(c, nu)?;
     if f == F::Besseli && is_neg_oo(point) {
         // The expansion below holds for `re(z) > 0`.
         let (sign, minus_z) = bessel_i_reflected(c, nu, z);
@@ -128,12 +132,11 @@ pub(crate) fn bessel_aseries(
         -2
     };
     let mut s = vec![];
+    // (1/2 - nu)_k*(1/2 + nu)_k. SymPy has nu - 1/2 for the first, which
+    // changes the sign of every term after the leading one.
+    let a1 = c.div_(&c.sub_(&c.one(), &c.m2(&two, nu)), &two);
+    let a2 = c.div_(&c.a2(&c.m2(&two, nu), &c.one()), &two);
     for k in 0..n {
-        // (1/2 - nu)_k*(1/2 + nu)_k. SymPy has nu - 1/2 for the first, which
-        // changes the sign of every term after the leading one. It also
-        // refuses a symbolic order, for which the expansion is the same.
-        let a1 = exact_half(c, &c.sub_(&c.one(), &c.m2(&two, nu)))?;
-        let a2 = exact_half(c, &c.a2(&c.m2(&two, nu), &c.one()))?;
         let num = c.m2(
             &c.sf2(F::RisingFactorial, &a1, &c.int(k)),
             &c.sf2(F::RisingFactorial, &a2, &c.int(k)),

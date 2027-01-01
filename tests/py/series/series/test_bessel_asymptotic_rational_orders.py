@@ -27,6 +27,18 @@ def check_expansion(family, order, point):
     assert errors[1] < errors[0] / 7
 
 
+def test_reflected_besseli_does_not_round_a_low_precision_orders_phase():
+    s = sympy_bela
+    x = s.Symbol("x")
+    nu = s.Float("1.1", 5)
+    exact = s.Rational(nu)
+    series = s.besseli(nu, x).series(x, -s.oo, 3).removeO()
+    with mpmath.workdps(45):
+        reference = mpmath.besseli(mpmath.mpf(int(exact.p)) / int(exact.q), -200)
+        actual = complex(series.subs(x, -200).evalf(35))
+        assert abs(actual / reference - 1) < 5e-7
+
+
 @pytest.mark.parametrize("family", ["besseli", "besselk"])
 @pytest.mark.parametrize(
     "order",

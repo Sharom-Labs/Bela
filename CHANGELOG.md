@@ -8,6 +8,8 @@ that you already have is affected.
 
 ### Wrong answers corrected
 
+- **Bessel asymptotics** keep the exact binary value of a floating-point order.
+
 - **`trigsimp`** preserves the imaginary unit inside principal powers in Gröbner mode.
 
 - **`atan`** uses the sign of the real part of a ray to choose its limit at infinity.
