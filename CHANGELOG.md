@@ -40,6 +40,8 @@ that you already have is affected.
   receiving `None` from the unsupported power expansion.
 - **`li(x).series(x, 0, n)`** no longer uses the expansion in powers of
   `log(x)` around `x = 1` at the unrelated point `x = 0`.
+- **`limit(log(...))`** checks which side approaches the negative real
+  axis, rather than automatically choosing the value on the cut.
 
 ### Hangs and errors fixed
 

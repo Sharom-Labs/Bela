@@ -1140,6 +1140,11 @@ impl AsymptoticLimitsContextInternal for crate::Context {
         if has_illegal(&e) {
             return Ok(l.clone());
         }
+        match branch_cuts::logarithm_limit(self, &e, &z, &z0, &dir)? {
+            branch_cuts::Approach::Continuous => {}
+            branch_cuts::Approach::Value(value) => return Ok(value),
+            branch_cuts::Approach::Undecided => return Ok(l.clone()),
+        }
         if a[2] == self.oo()
             && z0 == self.oo()
             && matches!(z.node(), Node::Symbol(_))

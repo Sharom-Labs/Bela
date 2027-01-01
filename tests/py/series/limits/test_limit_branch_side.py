@@ -58,3 +58,18 @@ def test_limits_through_fractional_series():
         ((s.log(1 + e) - s.log(2) - s.sqrt(x) / 2 - x / 8) / x / s.sqrt(x), "0"),
     ]:
         assert s.limit(f, x, 0) == s.Rational(value)
+
+
+@pytest.mark.parametrize("scale,power", [(1, 1), (3, 2), (4, 3), (7, 4), (3, 5)])
+def test_logarithm_of_bounded_oscillation_stays_on_the_lower_bank(scale, power):
+    arg = -scale - s.I * (2 + s.sin(x)) / x**power
+    assert s.limit(s.log(arg), x, s.oo) == s.log(scale) - s.I * s.pi
+
+
+@pytest.mark.parametrize("side,sign", [("+", -1), ("-", 1)])
+def test_logarithm_on_either_bank_of_a_bessel_constant(side, sign):
+    arg = -s.besselj(0, 1) - s.I * x
+    value = s.limit(s.log(arg), x, 0, dir=side)
+    assert s.im(value).simplify() == sign * s.pi
+    with mp.workdps(30):
+        assert abs(complex(value.evalf(30)) - (mp.log(mp.besselj(0, 1)) + sign * mp.j * mp.pi)) < 1e-14

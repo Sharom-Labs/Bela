@@ -131,19 +131,134 @@ fn has_cut(f: Func) -> bool {
     )
 }
 
-/// The sign of the imaginary part of `u` for small `t > 0` (for large ones
-/// if `at_infinity`): zero, one, minus one, or `None` if it isn't known.
-fn imaginary_side(c: &Context, u: &Expr, t: &Expr, at_infinity: bool) -> Result<Option<i32>> {
-    let sign = |e: &Expr| match (facts(e).zero(), positive(e), negative(e)) {
+/// Certify the sign of a product containing bounded real oscillations.
+/// Replacing each sine/cosine by [-1, 1] in an affine sum deliberately
+/// forgets their correlations, so any strict sign it proves is uniform.
+fn oscillatory_sign(c: &Context, e: &Expr) -> Option<i32> {
+    if let Some(s) = strict_sign(e) {
+        return Some(s);
+    }
+    match e.node() {
+        Node::Mul(factors) => factors
+            .iter()
+            .try_fold(1, |sign, f| Some(sign * oscillatory_sign(c, f)?)),
+        Node::Add(terms) => {
+            let mut low = vec![];
+            let mut high = vec![];
+            for term in terms.iter() {
+                let (coeff, kernel) = c.as_coeff_mul_rational(term);
+                let coeff = coeff.expr(c);
+                if matches!(kernel.node(), Node::Func(Func::Sin | Func::Cos, a) if facts(&a[0]).real() == Some(true))
+                {
+                    let magnitude = if negative(&coeff) == Some(true) {
+                        c.neg_(&coeff)
+                    } else {
+                        coeff
+                    };
+                    low.push(c.neg_(&magnitude));
+                    high.push(magnitude);
+                } else if facts(term).real() == Some(true) {
+                    low.push(term.clone());
+                    high.push(term.clone());
+                } else {
+                    return None;
+                }
+            }
+            if positive(&c.add_(low)) == Some(true) {
+                Some(1)
+            } else if negative(&c.add_(high)) == Some(true) {
+                Some(-1)
+            } else {
+                None
+            }
+        }
+        _ => None,
+    }
+}
+
+fn strict_sign(e: &Expr) -> Option<i32> {
+    match (facts(e).zero(), positive(e), negative(e)) {
         (Some(true), ..) => Some(0),
         (_, Some(true), _) => Some(1),
         (_, _, Some(true)) => Some(-1),
         _ => None,
+    }
+}
+
+/// A principal logarithm is discontinuous at a finite negative real
+/// argument. Inspect its approach *before* substituting its argument limit.
+/// This is separate from `has_cut`, so ordinary real logarithms retain their
+/// leading-term and limit paths.
+pub(super) fn logarithm_limit(
+    c: &Context,
+    e: &Expr,
+    x: &Expr,
+    x0: &Expr,
+    dir: &str,
+) -> Result<Approach> {
+    let Node::Func(Func::Log, args) = e.node() else {
+        return Ok(Approach::Continuous);
     };
+    let arg = &args[0];
+    if !crate::build::expr_series_support::has_special(arg, Special::ImaginaryUnit) || !has(arg, x)
+    {
+        return Ok(Approach::Continuous);
+    }
+    let at_infinity = *x0 == c.oo();
+    if !at_infinity && finite(x0) != Some(true) {
+        return Ok(Approach::Continuous);
+    }
+    let at = if at_infinity {
+        c.asymptotic_limit(arg, x, x0, dir)?
+    } else {
+        c.subs1(arg, x, x0)?
+    };
+    let negative_real = (finite(&at) == Some(true) && negative(&at) == Some(true))
+        || (c.free_symbols(&at).is_empty()
+            && bela_ball_eval::evaluate_at(&at, 64)
+                .and_then(|b| bela_ball_eval::ball_sign(&b))
+                .is_ok_and(|sign| sign == bela_ball_eval::Sign::Negative));
+    if !negative_real {
+        return Ok(Approach::Continuous);
+    }
+    let t = c.dummy(None, &[(Fact::Positive, true)], None)?;
+    let near = if at_infinity {
+        t.clone()
+    } else if dir == "+" {
+        c.add_r(vec![x0.clone(), t.clone()])?
+    } else {
+        c.sub_r(x0, &t)?
+    };
+    let arg_near = c.subs1(arg, x, &near)?;
+    let im = c.im_(&arg_near);
+    let side = oscillatory_sign(c, &im)
+        .or_else(|| oscillatory_sign(c, &c.factor_terms(&im, false, false, true)));
+    let Some(side) = side else {
+        return Ok(if at_infinity {
+            Approach::Undecided
+        } else {
+            Approach::Continuous
+        });
+    };
+    if !at_infinity && c.asymptotic_limit(arg, x, x0, dir)? != at {
+        return Ok(Approach::Continuous);
+    }
+    let real = c.func_r(Func::Log, vec![c.neg_r(&at)?])?;
+    let im = c.mul_r(vec![
+        c.int(if side < 0 { -1 } else { 1 }),
+        c.pi(),
+        c.imaginary_unit(),
+    ])?;
+    Ok(Approach::Value(c.add_r(vec![real, im])?))
+}
+
+/// The sign of the imaginary part of `u` for small `t > 0` (for large ones
+/// if `at_infinity`): zero, one, minus one, or `None` if it isn't known.
+fn imaginary_side(c: &Context, u: &Expr, t: &Expr, at_infinity: bool) -> Result<Option<i32>> {
     if facts(u).extended_real() == Some(true) {
         return Ok(Some(0));
     }
-    if let Some(s) = sign(&c.im_(&c.expand_r(u)?)) {
+    if let Some(s) = strict_sign(&c.im_(&c.expand_r(u)?)) {
         return Ok(Some(s));
     }
     if at_infinity {
@@ -154,7 +269,7 @@ fn imaginary_side(c: &Context, u: &Expr, t: &Expr, at_infinity: bool) -> Result<
     if has_illegal(&slope) {
         return Ok(None);
     }
-    Ok(sign(&c.im_(&slope)).filter(|s| *s != 0))
+    Ok(strict_sign(&c.im_(&slope)).filter(|s| *s != 0))
 }
 
 /// Whether the limit of the function `e` is its value at the limits `at` of
