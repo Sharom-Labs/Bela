@@ -19,6 +19,13 @@ that you already have is affected.
   `x**Rational(1, 3)` with `x = -2 + I*(sin(1)**2 + cos(1)**2 - 1)`, and `complex` raises
   an error. It chose a side by rounding error. This is in 0.1.5 and 0.1.6.
 
+### Fixed
+
+- A computation that reached an inner work limit could end with `RuntimeError`, from
+  the values that stand in for what was not computed. Such an attempt counts as one
+  without an answer now.
+- Ctrl-C during such a computation gives `KeyboardInterrupt`, never `RuntimeError`.
+
 ## 0.1.6 (2026-12-31)
 
 ### Wrong answers corrected

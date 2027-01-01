@@ -189,3 +189,20 @@ fn a_budgeted_call_leaves_no_memo_entry() {
     }
     assert!(failures.is_empty(), "{failures:#?}");
 }
+
+/// What stands in for a value after an interrupt can make a later step panic.
+#[test]
+fn a_panic_after_an_interrupt_is_the_interrupt() {
+    interrupt::install(host_signal_check);
+    let expected = bela_core::Error::Runtime("KeyboardInterrupt".into());
+    let interrupted = || {
+        INTERRUPT_IN.set(Some(0));
+        let _ = interrupt::check();
+        assert!(!interrupt::cut_short(), "a stand-in");
+    };
+    assert_eq!(interrupt::watched(interrupted), Err(expected.clone()));
+    assert_eq!(interrupt::stoppable(interrupted), Err(expected));
+    assert_eq!(interrupt::check(), Ok(()));
+    let fault = std::panic::catch_unwind(|| interrupt::watched(|| panic!("a fault")));
+    assert!(fault.is_err());
+}

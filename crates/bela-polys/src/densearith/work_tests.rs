@@ -5,7 +5,7 @@ use crate::rings::{Gen, PolyRing, SPoly};
 use bela_par::work::limited;
 
 fn used<T>(f: impl FnOnce() -> T) -> u64 {
-    limited(1 << 40, f).1.unwrap()
+    limited(1 << 40, f).unwrap().1
 }
 
 #[test]
@@ -42,7 +42,7 @@ fn a_product_of_mostly_zero_rows_ends_at_the_work_limit() {
     ] {
         let (f, g) = (sparse(&k, 5).to_dense(), sparse(&k, 4).to_dense());
         for product in [dmp_mul, |f: &Dmp, _: &Dmp, u, k: &Dom| dmp_sqr(f, u, k)] {
-            assert!(limited(30, || product(&f, &g, 6, &k)).1.is_none());
+            assert!(limited(30, || product(&f, &g, 6, &k)).is_none());
         }
     }
 }
@@ -63,7 +63,7 @@ fn a_gcd_may_end_at_any_work_limit() {
         let g = common.mul(&poly(&[([1, 0, 1], 4), ([0, 2, 0], 1), ([0, 0, 0], -1)]));
         let whole = f.cofactors(&g).unwrap();
         let mut limit = 1;
-        while limited(limit, || f.cofactors(&g).is_ok()).1.is_none() {
+        while limited(limit, || f.cofactors(&g).is_ok()).is_none() {
             assert_eq!(f.cofactors(&g).unwrap(), whole);
             limit += 1 + limit / 6;
         }

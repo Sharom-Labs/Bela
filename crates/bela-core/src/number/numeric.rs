@@ -127,11 +127,11 @@ fn exactly_zero(e: &Expr, axes: [bool; 2]) -> bool {
     {
         return false;
     }
-    let (exact, used) = bela_par::work::limited(16_384, || e.context().as_real_imag(e, true, None));
-    if used.is_none() {
+    let exact = bela_par::work::limited(16_384, || e.context().as_real_imag(e, true, None));
+    let Some((exact, _)) = exact else {
         let _ = crate::build::take_pending_error();
         return false;
-    }
+    };
     exact.is_some_and(|(re, im)| (!axes[0] || re.is_zero()) && (!axes[1] || im.is_zero()))
 }
 

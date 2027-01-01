@@ -319,11 +319,11 @@ fn known_convergence(c: &Context, cond: &Expr) -> Result<bool> {
         return Ok(true);
     }
     // Refining a long condition can take very long.
-    let (refined, used) = bela_par::work::limited(REFINE_WORK, || scope::refine(c, cond, &[]));
-    if used.is_none() {
+    let refined = bela_par::work::limited(REFINE_WORK, || scope::refine(c, cond, &[]));
+    let Some((refined, _)) = refined else {
         let _ = crate::build::take_pending_error();
         return Ok(false);
-    }
+    };
     let refined = refined?;
     if scope::ask_all(c, std::slice::from_ref(&refined))? == Some(true) {
         return Ok(true);

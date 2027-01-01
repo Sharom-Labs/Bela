@@ -203,17 +203,13 @@ pub(crate) fn within_work<T>(f: impl FnOnce() -> T) -> Result<T, Fail> {
     if undecided() {
         return Err(unknown());
     }
-    let f = std::panic::AssertUnwindSafe(f);
-    let (result, used) = bela_par::work::limited(PROOF, || std::panic::catch_unwind(f));
-    if used.is_none() {
-        // What stands in for the values that were not computed can contradict
-        // itself, so a panic is the same.
+    let Some((value, _)) = bela_par::work::limited(PROOF, f) else {
         // Errors deferred by what was stopped.
         let _ = bela_core::build::take_pending_error();
         ANSWERS.with_borrow_mut(|a| a.as_mut().map(|a| a.undecided = true));
         return Err(unknown());
-    }
-    Ok(result.unwrap_or_else(|panic| std::panic::resume_unwind(panic)))
+    };
+    Ok(value)
 }
 
 /// Whether a question during this [`remembering`] had no answer.

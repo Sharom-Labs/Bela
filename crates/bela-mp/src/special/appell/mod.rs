@@ -255,9 +255,10 @@ mod tests {
                 &V::q(19, 20),
             )
         };
-        let (stopped, used) = bela_par::work::limited(100, value);
-        assert!(stopped.is_err() && used.is_none());
-        let (finished, used) = bela_par::work::limited(100_000_000, value);
-        assert!(finished.is_ok() && used.is_some_and(|used| used > 100));
+        let mut stopped = None;
+        let found = bela_par::work::limited(100, || stopped = Some(value()));
+        assert!(found.is_none() && stopped.is_some_and(|value| value.is_err()));
+        let finished = bela_par::work::limited(100_000_000, value);
+        assert!(finished.is_some_and(|(value, used)| value.is_ok() && used > 100));
     }
 }

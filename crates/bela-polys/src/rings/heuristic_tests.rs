@@ -35,6 +35,7 @@ fn the_heuristic_ends_at_the_work_limit() {
         SPoly::from_terms(&ring, terms.collect::<Vec<_>>())
     };
     let (f, g) = (poly(1), poly(2));
-    let (result, used) = bela_par::work::limited(1000, || heugcd_heuristic(&f, &g));
-    assert!(used.is_none() && matches!(result, Err(PolyError::NotImplemented(_))));
+    let mut result = None;
+    let found = bela_par::work::limited(1000, || result = Some(heugcd_heuristic(&f, &g)));
+    assert!(found.is_none() && matches!(result, Some(Err(PolyError::NotImplemented(_)))));
 }

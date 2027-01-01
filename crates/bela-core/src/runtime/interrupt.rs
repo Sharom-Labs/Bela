@@ -14,6 +14,7 @@
 //! signal handlers between polls and cancels the region when one raises.
 
 use std::cell::Cell;
+use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
 use std::sync::OnceLock;
 use std::time::{Duration, Instant};
 
@@ -237,6 +238,19 @@ pub(crate) fn host_error_pending() -> bool {
     RAISED.with_borrow(|raised| raised.as_ref().is_some_and(Option::is_some))
 }
 
+/// Whether this thread's computation was cut short, by the user or by a limit
+/// on its work. A panic after that is no error: it is caught, and its message
+/// is not shown. This is asked while a panic starts, so it never panics.
+pub fn cut_short() -> bool {
+    bela_par::work::at_limit()
+        || RAISED
+            .try_with(|raised| {
+                let raised = raised.try_borrow();
+                raised.is_ok_and(|raised| raised.as_ref().is_some_and(Option::is_some))
+            })
+            .unwrap_or(false)
+}
+
 /// The result of `f`, and the host's error (`KeyboardInterrupt`) if one was
 /// raised meanwhile: for a caller that takes any failure of `f` as "no
 /// answer", which must still end when the user stops it.
@@ -290,10 +304,16 @@ pub fn watched<T>(f: impl FnOnce() -> T) -> Result<T> {
     if RAISED.with_borrow(Option::is_some) {
         return Ok(f());
     }
-    match with_host_error(f) {
+    match with_host_error(|| caught(f)) {
         (_, Some(error)) => Err(error),
-        (value, None) => Ok(value),
+        (value, None) => Ok(value.unwrap_or_else(|panic| resume_unwind(panic))),
     }
+}
+
+/// `f()`, or what it panics with. Once the user stopped it, stand-ins for what
+/// wasn't computed can contradict each other; the interrupt is the result then.
+fn caught<T>(f: impl FnOnce() -> T) -> std::thread::Result<T> {
+    catch_unwind(AssertUnwindSafe(f))
 }
 
 /// `f()`, ended when the host stops it (`KeyboardInterrupt`), also where only
@@ -309,11 +329,13 @@ pub fn stoppable<T>(f: impl FnOnce() -> T) -> Result<T> {
         };
     }
     let errors_were_pending = crate::build::errors_pending();
-    let (value, stopped) = with_host_error(|| bela_par::work::leaving(f));
-    match (value, stopped) {
-        (Some(value), None) => Ok(value),
-        (_, Some(error)) => Err(error),
-        (None, None) => {
+    let (value, stopped) = with_host_error(|| caught(|| bela_par::work::leaving(f)));
+    if let Some(error) = stopped {
+        return Err(error);
+    }
+    match value.unwrap_or_else(|panic| resume_unwind(panic)) {
+        Some(value) => Ok(value),
+        None => {
             if !errors_were_pending {
                 crate::build::clear_pending_errors();
                 bela_mp::mpf::clear_error_maybe_pending();

@@ -388,8 +388,9 @@ mod tests {
         let c = Context::new();
         let terms = (0..12).map(|i| c.symbol(&format!("x{i}"))).collect();
         let power = c.pow_(&c.add_(terms), &c.int(30));
-        let (same, used) = bela_par::work::limited(100_000, || c.expand_(&power));
-        assert!(used.is_none());
-        assert_eq!(same, power);
+        let mut same = None;
+        let found = bela_par::work::limited(100_000, || same = Some(c.expand_(&power)));
+        assert!(found.is_none());
+        assert_eq!(same, Some(power));
     }
 }

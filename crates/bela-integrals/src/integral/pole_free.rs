@@ -48,14 +48,13 @@ pub(crate) fn pole_free(c: &Context, f: &Expr, x: &Expr, a: &Expr, b: &Expr) -> 
         if !has(&base, x) || c.is_ge(&power, &c.one()) != Some(true) {
             continue;
         }
-        let (condition, used) = bela_par::work::limited(WORK, || without_zero(c, &base, x, a, b));
-        match condition {
-            Ok(Some(condition)) if used.is_some() => found.push(PoleFree {
+        match bela_par::work::limited(WORK, || without_zero(c, &base, x, a, b)) {
+            Some((Ok(Some(condition)), _)) => found.push(PoleFree {
                 factor: base,
                 condition,
             }),
-            Ok(_) => {}
-            Err(_) => {
+            Some((Ok(None), _)) => {}
+            Some((Err(_), _)) | None => {
                 let _ = crate::build::take_pending_error();
             }
         }

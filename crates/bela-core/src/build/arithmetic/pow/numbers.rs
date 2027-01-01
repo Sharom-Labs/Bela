@@ -389,9 +389,9 @@ mod tests {
         let half = c.pow_(&c.int(2), &c.half());
         let small = c.mul_(vec![c.pow_(&c.int(2), &c.int(100)), half]);
         assert_eq!(power(201), small);
-        let (_, work) = bela_par::work::limited(100_000, || power(8_000_000_001));
-        assert_eq!(work, None);
-        let (value, work) = bela_par::work::limited(100_000, || power(203));
-        assert!(work.is_some() && value == c.mul_(vec![c.int(2), power(201)]));
+        let found = bela_par::work::limited(100_000, || power(8_000_000_001));
+        assert!(found.is_none());
+        let (value, _) = bela_par::work::limited(100_000, || power(203)).expect("a small power");
+        assert_eq!(value, c.mul_(vec![c.int(2), power(201)]));
     }
 }

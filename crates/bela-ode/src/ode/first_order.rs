@@ -99,21 +99,21 @@ pub(super) fn in_turn(
         }
     };
     if !series {
-        let (result, used) = {
+        let result = {
             let _waiting = Waiting::new();
             bela_par::work::limited(PATIENCE, usual)
         };
         bela_core::interrupt::check_work()?;
-        if used.is_some() {
+        if let Some((result, _)) = result {
             return Ok(Turn::Usual(result, by_these.get()));
         }
         let _ = crate::build::take_pending_error();
     }
     let found = if series && !ics.is_empty() {
-        let (found, used) = bela_par::work::limited(BEFORE_SERIES, || solve(c, eq, func, ics));
+        let found = bela_par::work::limited(BEFORE_SERIES, || solve(c, eq, func, ics));
         bela_core::interrupt::check_work()?;
         let _ = crate::build::take_pending_error();
-        found.ok().filter(|_| used.is_some()).flatten()
+        found.and_then(|(found, _)| found.ok()).flatten()
     } else {
         solve(c, eq, func, ics)?
     };
@@ -123,12 +123,12 @@ pub(super) fn in_turn(
     };
     if !series && found.iter().any(has_integral) {
         // The first one can have an answer without.
-        let (result, used) = {
+        let result = {
             let _waiting = Waiting::new();
             bela_par::work::limited(2 * PATIENCE, usual)
         };
         bela_core::interrupt::check_work()?;
-        if used.is_some() && result.is_ok() {
+        if let Some((result @ Ok(_), _)) = result {
             return Ok(Turn::Usual(result, by_these.get()));
         }
         let _ = crate::build::take_pending_error();

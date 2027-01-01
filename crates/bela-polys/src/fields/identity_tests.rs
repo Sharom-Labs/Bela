@@ -120,8 +120,8 @@ fn fractions_past_the_work_limit_have_a_stand_in() {
     let (a, b) = (over(x.clone()), over(x.add(&one)));
     for operation in [Dom::add, Dom::sub, Dom::mul] {
         // Any value will do: it isn't used.
-        let (_, used) = bela_par::work::limited(1, || operation(&field, &a, &b));
-        assert!(used.is_none());
+        let found = bela_par::work::limited(1, || operation(&field, &a, &b));
+        assert!(found.is_none());
     }
 }
 
@@ -140,9 +140,9 @@ fn polynomials_over_fractions_convert_past_the_work_limit() {
     };
     convert();
     // Any value will do past the limit: it isn't used.
-    let (_, used) = bela_par::work::limited(1, || {
+    let found = bela_par::work::limited(1, || {
         bela_par::work::charge(2);
         convert();
     });
-    assert!(used.is_none());
+    assert!(found.is_none());
 }

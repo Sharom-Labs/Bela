@@ -270,17 +270,17 @@ fn by_evalf_within(
 ) -> Result<Option<Complex64>, Unknown> {
     // Exact powers of the numbers can be the slowest part.
     let most = limit.min(evaluated.work);
-    let (replaced, used) = bela_par::work::limited(most, || {
+    let replaced = bela_par::work::limited(most, || {
         let e = super::super::doubles::root_sum::at_roots(e, at)?;
         let e = crate::subs::xreplace(std::slice::from_ref(&e), at)
             .ok()?
             .pop()?;
         Some(without_false_cases(c, e))
     });
-    evaluated.work -= used.unwrap_or(most);
-    if used.is_none() {
+    evaluated.work -= replaced.as_ref().map_or(most, |(_, used)| *used);
+    let Some((replaced, _)) = replaced else {
         return Err(Unknown::Expensive);
-    }
+    };
     let Some(e) = replaced else {
         return Ok(None);
     };
@@ -299,26 +299,25 @@ fn by_evalf_within(
     }
     let precision = evaluated.precision;
     let digits = if precision > PRECISION { 30 } else { 15 };
-    let (found, used) = bela_par::work::limited(most, || {
-        crate::build::evalf::with_precision_ceiling(precision, || accurate(c, &e, digits))
+    let mut imprecise = false;
+    let found = bela_par::work::limited(most, || {
+        let (z, capped) =
+            crate::build::evalf::with_precision_ceiling(precision, || accurate(c, &e, digits));
+        imprecise = capped || z == Err(Unknown::Imprecise);
+        z
     });
-    evaluated.work -= used.unwrap_or(most);
+    evaluated.work -= found.as_ref().map_or(most, |(_, used)| *used);
     let failed = crate::build::take_pending_error().is_some();
-    if used.is_none() && limit < VALUE {
+    if found.is_none() && limit < VALUE {
         return Err(Unknown::Expensive);
     }
     evaluated.left -= 1;
-    let (z, capped) = found;
-    let imprecise = capped || z == Err(Unknown::Imprecise);
     evaluated.imprecise |= imprecise;
-    let z = if used.is_none() {
-        Err(Unknown::Expensive)
-    } else if imprecise {
-        Err(Unknown::Imprecise)
-    } else if failed {
-        Ok(None)
-    } else {
-        z
+    let z = match found {
+        None => Err(Unknown::Expensive),
+        Some(_) if imprecise => Err(Unknown::Imprecise),
+        Some(_) if failed => Ok(None),
+        Some((z, _)) => z,
     };
     evaluated.known.insert(e, z);
     z

@@ -6,13 +6,15 @@
 //! the same on every machine and under any load; the computation runs on the
 //! calling thread, so it doesn't depend on the number of threads either.
 //!
-//! Once the limit is reached [`stop`] stays true until the scope ends, and the
-//! caller of [`limited`] is told, so nothing computed after that is used.
+//! Once the limit is reached [`stop`] stays true until the scope ends, and
+//! [`limited`] has no value for its caller, so nothing computed after that is
+//! used.
 //!
 //! The host's check for an interrupt ([`install_poll`]) runs every so often in
 //! [`stop`]. Once the user stopped the computation, that is like a limit that is
 //! reached, until [`resume`]; no scope is needed for it.
 use std::cell::Cell;
+use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 
@@ -52,7 +54,7 @@ pub fn leave_if_stopped() {
         && !std::thread::panicking()
         && INTERRUPTED.get().is_some_and(|interrupted| interrupted())
     {
-        std::panic::resume_unwind(Box::new(Stopped));
+        resume_unwind(Box::new(Stopped));
     }
 }
 
@@ -81,10 +83,10 @@ impl Drop for Leaves {
 /// Run `f`, where [`leave_if_stopped`] may end it: `None` if it did.
 pub fn leaving<T>(f: impl FnOnce() -> T) -> Option<T> {
     let _restore = Leaves(LEAVES.replace(true));
-    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(f)) {
+    match catch_unwind(AssertUnwindSafe(f)) {
         Ok(value) => Some(value),
         Err(payload) if payload.is::<Stopped>() => None,
-        Err(payload) => std::panic::resume_unwind(payload),
+        Err(payload) => resume_unwind(payload),
     }
 }
 
@@ -195,6 +197,12 @@ fn used_up() -> bool {
     stopped
 }
 
+/// Whether this thread's innermost scope has no work left. Unlike [`stop`] it
+/// asks nobody.
+pub fn at_limit() -> bool {
+    LEFT.try_with(Cell::get).is_ok_and(|left| left == Some(0))
+}
+
 /// How often something was stopped in this thread's open scopes. What was
 /// computed while this changed was cut short and must not be remembered.
 #[inline]
@@ -207,8 +215,10 @@ pub fn stops() -> u64 {
 }
 
 /// Run `f` with at most `limit` units of work (a scope inside another spends
-/// that one's too). Returns also the work done, or `None` when it was more.
-pub fn limited<T>(limit: u64, f: impl FnOnce() -> T) -> (T, Option<u64>) {
+/// that one's too). Returns its value and the work done, or `None` when it was
+/// more. The values that stand in for what was not computed can contradict each
+/// other, so a panic after the limit is the same.
+pub fn limited<T>(limit: u64, f: impl FnOnce() -> T) -> Option<(T, u64)> {
     struct Scope {
         outer: Option<u64>,
         start: u64,
@@ -235,41 +245,53 @@ pub fn limited<T>(limit: u64, f: impl FnOnce() -> T) -> (T, Option<u64>) {
         start,
         threads: crate::set_thread_override(Some(1)),
     };
-    let result = f();
+    let result = catch_unwind(AssertUnwindSafe(f));
     let left = LEFT.get().unwrap_or(0);
-    (result, (left > 0).then_some(start - left))
+    match result {
+        Ok(value) => (left > 0).then(|| (value, start - left)),
+        Err(payload) if left > 0 || payload.is::<Stopped>() => resume_unwind(payload),
+        Err(_) => None,
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    fn work<T>(limit: u64, f: impl FnOnce() -> T) -> Option<u64> {
+        limited(limit, f).map(|(_, used)| used)
+    }
+
     #[test]
     fn scopes_count_and_nest() {
         charge(5);
         assert!(!stop());
-        let (_, used) = limited(10, || charge(4));
-        assert_eq!(used, Some(4));
-        let ((inner, after), outer) = limited(10, || {
-            let (_, inner) = limited(3, || charge(7));
+        assert_eq!(work(10, || charge(4)), Some(4));
+        let used = work(10, || {
+            assert_eq!(work(3, || charge(7)), None);
             assert!(!stop());
-            (inner, limited(100, || charge(6)).1)
+            assert_eq!(work(100, || charge(6)), Some(6));
         });
-        assert_eq!(inner, None);
-        assert_eq!(after, Some(6));
-        assert_eq!(outer, Some(9));
+        assert_eq!(used, Some(9));
     }
 
     #[test]
     fn a_used_up_scope_stays_so_until_it_ends() {
-        let (_, used) = limited(2, || {
+        let used = work(2, || {
             assert_eq!(stops(), 0);
             charge(3);
-            assert!(stop() && stop());
+            assert!(at_limit() && stop() && stop());
             assert_eq!(stops(), 2);
+            panic!("stand-ins that contradict each other");
         });
         assert_eq!(used, None);
-        assert!(!stop());
+        assert!(!stop() && !at_limit());
         assert_eq!(stops(), 0);
+    }
+
+    #[test]
+    #[should_panic(expected = "a fault")]
+    fn a_panic_within_the_limit_goes_on() {
+        limited(2, || panic!("a fault"));
     }
 }

@@ -156,18 +156,14 @@ pub(crate) const OTHERS: u64 = 60_000_000;
 /// Theirs is better only without special functions.
 const BRIEF: u64 = 2_000_000;
 
-/// Run `f` with at most `limit` work; `None` when that was not enough. The
-/// values that stand in for what was not computed can contradict each other, so
-/// a panic after the limit is the same.
+/// Run `f` with at most `limit` work; `None` when that was not enough.
 pub(crate) fn within<T>(limit: u64, f: impl FnOnce() -> T) -> Option<T> {
-    let f = std::panic::AssertUnwindSafe(f);
-    let (result, used) = bela_par::work::limited(limit, || std::panic::catch_unwind(f));
-    if used.is_none() {
+    let result = bela_par::work::limited(limit, f);
+    if result.is_none() {
         // Errors deferred by what was stopped.
         let _ = crate::build::take_pending_error();
-        return None;
     }
-    Some(result.unwrap_or_else(|panic| std::panic::resume_unwind(panic)))
+    result.map(|(value, _)| value)
 }
 
 /// The largest integrand given to the rules.

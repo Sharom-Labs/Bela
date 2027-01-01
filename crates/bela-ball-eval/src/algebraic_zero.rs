@@ -582,11 +582,9 @@ mod tests {
         let z = c.add_(vec![part(5, c.int(1)), part(4, c.imaginary_unit())]);
         let e = c.pow_(&z, &c.rational(27, 1009).unwrap());
         let im = c.intern(Node::Func(Func::Im, vec![e].into()));
-        let (zero, used) = bela_par::work::limited(100_000, || algebraic_zero(&im));
-        assert_eq!(zero, Ok(Some(false)));
-        assert!(used.is_some());
-        let (_, used) = bela_par::work::limited(10, || algebraic_zero(&im));
-        assert!(used.is_none());
+        let zero = bela_par::work::limited(100_000, || algebraic_zero(&im));
+        assert_eq!(zero.map(|(zero, _)| zero), Some(Ok(Some(false))));
+        assert!(bela_par::work::limited(10, || algebraic_zero(&im)).is_none());
     }
 
     #[test]

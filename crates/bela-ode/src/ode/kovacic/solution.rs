@@ -130,11 +130,10 @@ impl Factored {
 
 /// The integral, evaluated if that succeeds within the limit.
 pub(super) fn primitive(c: &Context, of: &Expr, x: &Expr) -> Result<Expr> {
-    let (found, used) = bela_par::work::limited(INTEGRAL, || integrate(c, of, x));
+    let found = bela_par::work::limited(INTEGRAL, || integrate(c, of, x));
     bela_core::interrupt::check_work()?;
     let failed = crate::build::take_pending_error().is_some();
-    if let Ok(found) = found
-        && used.is_some()
+    if let Some((Ok(found), _)) = found
         && !failed
         && !has_integral(&found)
         && !has_infinity(&found)

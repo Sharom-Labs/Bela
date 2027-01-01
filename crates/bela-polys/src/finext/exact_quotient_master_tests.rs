@@ -65,9 +65,9 @@ fn zero_divisors_and_nonfield_rings_do_not_take_invalid_inverse_shortcuts() {
 fn products_past_the_work_limit_have_a_stand_in() {
     let e = extension(&[1, 0, -2], Dom::QQ);
     let a = polynomial(&[1, 1], &e.dom);
-    let (_, used) = bela_par::work::limited(1, || {
+    let found = bela_par::work::limited(1, || {
         bela_par::work::charge(2);
         (e.mul(&a, &a), e.pow(&a, 5))
     });
-    assert!(used.is_none());
+    assert!(found.is_none());
 }

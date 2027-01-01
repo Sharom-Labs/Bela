@@ -70,8 +70,11 @@ pub(crate) fn install_hook() {
     ONCE.call_once(|| {
         let previous = std::panic::take_hook();
         std::panic::set_hook(Box::new(move |info| {
+            let expected = bela_core::interrupt::cut_short();
             recover();
-            previous(info);
+            if !expected {
+                previous(info);
+            }
         }));
     });
 }

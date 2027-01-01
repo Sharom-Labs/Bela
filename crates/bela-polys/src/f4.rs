@@ -165,8 +165,7 @@ fn budget(polys: &[SPoly]) -> u64 {
 /// this goes the same way on every machine.
 fn rational_basis(ring: &Arc<PolyRing>, polys: &[SPoly]) -> PResult<Vec<SPoly>> {
     let mut completion = Completion::new(polys, ring);
-    let (basis, used) = bela_par::work::limited(budget(polys), || completion.go_on());
-    if used.is_some() {
+    if let Some((basis, _)) = bela_par::work::limited(budget(polys), || completion.go_on()) {
         return basis;
     }
     // The user or a caller's limit may have ended it, which holds from here on.

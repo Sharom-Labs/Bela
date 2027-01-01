@@ -62,10 +62,10 @@ pub(super) fn without_content(c: &Context, integral: &Expr) -> Result<Option<Exp
 /// Floats, and when the exact integral stays as it is.
 pub(super) fn definite(c: &Context, e: &Expr, hints: &IntegralHints) -> Option<Expr> {
     let decimals = exact_whole(c, e)?;
-    let (value, used) = bela_par::work::limited(WORK, || c.integral_doit(&decimals.exact, hints));
-    let found = value.ok().zip(used);
+    let found = bela_par::work::limited(WORK, || c.integral_doit(&decimals.exact, hints));
     let _ = crate::build::take_pending_error();
     let (value, used) = found?;
+    let value = value.ok()?;
     if crate::undefined(&value) {
         return Some(value);
     }
@@ -75,14 +75,13 @@ pub(super) fn definite(c: &Context, e: &Expr, hints: &IntegralHints) -> Option<E
     let rounded = decimals.rounded(c, &value)?;
     // With Floats throughout, the value has them wherever SymPy has: taken when it
     // is the same number.
-    let (floats, used) = bela_par::work::limited(FLOATS.max(4 * used), || {
+    let floats = bela_par::work::limited(FLOATS.max(4 * used), || {
         as_they_are(|| c.integral_doit(e, hints))
     });
     let failed = crate::build::take_pending_error().is_some();
-    let same = |v: &Expr| {
-        !failed && used.is_some() && solved(v) && !crate::undefined(v) && same_value(c, &value, v)
-    };
-    Some(floats.ok().filter(same).unwrap_or(rounded))
+    let same = |v: &Expr| !failed && solved(v) && !crate::undefined(v) && same_value(c, &value, v);
+    let floats = floats.and_then(|(floats, _)| floats.ok());
+    Some(floats.filter(same).unwrap_or(rounded))
 }
 
 /// A value under a condition, where the integral itself is the other case.
@@ -122,7 +121,7 @@ pub(crate) fn with_its_floats(
     if has_float(&answer) {
         return answer;
     }
-    let (found, used) = bela_par::work::limited(FLOATS, || {
+    let found = bela_par::work::limited(FLOATS, || {
         let found = as_they_are(|| methods(f))?;
         let plain = without_floats(c, &found);
         let good = solved(&found)
@@ -133,7 +132,9 @@ pub(crate) fn with_its_floats(
         good.then_some(found)
     });
     let failed = crate::build::take_pending_error().is_some();
-    if let Some(found) = found.filter(|_| !failed && used.is_some()) {
+    if let Some((Some(found), _)) = found
+        && !failed
+    {
         return found;
     }
     if !crate::has(&without_floats(c, f), x) {
@@ -161,12 +162,12 @@ pub(super) fn antiderivative(
     let Some(decimals) = exact(c, f, x) else {
         return usable(f);
     };
-    let (answer, used) = bela_par::work::limited(WORK, || usable(&decimals.exact));
+    let answer = bela_par::work::limited(WORK, || usable(&decimals.exact));
+    let used = answer.as_ref().map(|(_, used)| *used);
     let right = |f: &Expr, a: &Expr| {
         !decimals.can_be_checked() || !wrong_everywhere(c, f, x, &without_floats(c, a))
     };
-    if let Ok(Some(a)) = answer
-        && used.is_some()
+    if let Some((Ok(Some(a)), _)) = answer
         && solved(&a)
         && let Some(a) = decimals.rounded(c, &a)
         && right(&decimals.exact, &a)

@@ -601,8 +601,16 @@ pub fn solve_undetermined_coefficients(
     let mut coeffsdict: Vec<(Expr, Expr)> =
         trialset.iter().map(|t| (t.clone(), c.zero())).collect();
     let eqs = mexpand(c, &eqs);
+    let fail = || {
+        not_impl(format!(
+            "Could not solve `{}` using the method of undetermined coefficients (unable to solve for coefficients).",
+            sstr(eq)
+        ))
+    };
     for i in add_args(c, &eqs) {
-        let s = separatevars_dict(c, &i, std::slice::from_ref(x))?.unwrap();
+        let Some(s) = separatevars_dict(c, &i, std::slice::from_ref(x))? else {
+            return fail();
+        };
         let (sx, scoeff) = (s[0].clone(), s[1].clone());
         match coeffsdict.iter_mut().find(|(k, _)| *k == sx) {
             Some(e) => e.1 = a2(c, &e.1, &scoeff),
@@ -610,12 +618,6 @@ pub fn solve_undetermined_coefficients(
         }
     }
     let values: Vec<Expr> = coeffsdict.into_iter().map(|(_, v)| v).collect();
-    let fail = || {
-        not_impl(format!(
-            "Could not solve `{}` using the method of undetermined coefficients (unable to solve for coefficients).",
-            sstr(eq)
-        ))
-    };
     let coeffvals = match c.solve(values, false, coefflist, true, SolveFlags::default()) {
         Ok(SolveOutput::Dict(d)) if !d.is_empty() => d,
         Ok(SolveOutput::Dicts(mut ds)) if !ds.is_empty() => ds.remove(0),

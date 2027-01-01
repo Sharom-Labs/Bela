@@ -139,11 +139,10 @@ impl RationaltoolsContext for crate::Context {
         // The logarithmic part tests resultants for zero, which rounding
         // errors make impossible: whole logarithms were lost with Floats.
         if let Some(decimals) = crate::decimals::exact(self, f, x) {
-            let (answer, used) = bela_par::work::limited(crate::decimals::WORK, || {
+            let answer = bela_par::work::limited(crate::decimals::WORK, || {
                 self.ratint(&decimals.exact, x, flags)
             });
-            if let Ok(answer) = answer
-                && used.is_some()
+            if let Some((Ok(answer), _)) = answer
                 && let Some(answer) = decimals.rounded(self, &answer)
             {
                 return Ok(decimals.whole(self, answer));
@@ -453,17 +452,17 @@ impl RationaltoolsContext for crate::Context {
             let m: ExprMap<Expr> = [(u.clone(), r_u.clone()), (v.clone(), r_v.clone())]
                 .into_iter()
                 .collect();
-            let (pair, used) = bela_par::work::limited(AT_A_ROOT_WORK, || -> Result<_> {
+            let pair = bela_par::work::limited(AT_A_ROOT_WORK, || -> Result<_> {
                 Ok((
                     self.rat_poly_x(&self.xreplace_one(&a, &m), x)?,
                     self.rat_poly_x(&self.xreplace_one(&b, &m), x)?,
                 ))
             });
-            if used.is_none() {
+            let Some((pair, _)) = pair else {
                 // The rest would take far longer still.
                 bela_par::work::charge(REAL_FORM_WORK as usize);
                 return Ok(None);
-            }
+            };
             let (ap, bp) = pair?;
             let ab = self.poly_add(&self.poly_pow(&ap, 2), &self.poly_pow(&bp, 2))?;
             let ab = self.poly_as_expr(&ab);
@@ -759,8 +758,8 @@ impl RationaltoolsContextInternal for crate::Context {
         }
         // Residues in nested radicals can make the real form so large that
         // it is never done.
-        let (form, used) = bela_par::work::limited(REAL_FORM_WORK, || self.log_to_real(h, q, x, t));
-        if used.is_some() {
+        let form = bela_par::work::limited(REAL_FORM_WORK, || self.log_to_real(h, q, x, t));
+        if let Some((form, _)) = form {
             return match form? {
                 Some(form) => Ok(form),
                 None => self.ratint_rootsum(q, h, t),

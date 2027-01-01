@@ -36,13 +36,11 @@ fn candidate_work<T>(work: u64, f: impl FnOnce() -> Result<T>) -> Result<Option<
     if crate::build::deferred_error_pending() {
         return f().map(Some);
     }
-    let (result, used) = bela_par::work::limited(work, f);
-    if used.is_none() {
+    let Some((result, _)) = bela_par::work::limited(work, f) else {
         let _ = crate::build::take_pending_error();
-        Ok(None)
-    } else {
-        result.map(Some)
-    }
+        return Ok(None);
+    };
+    result.map(Some)
 }
 
 /// Whether `sol` solves `f`, from the numeric value of the candidate alone:

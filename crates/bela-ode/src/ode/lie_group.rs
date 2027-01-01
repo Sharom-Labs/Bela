@@ -160,15 +160,15 @@ fn ode_lie_group(
     }
     let ode = eq(c, &df, s)?;
     for heuristic in heuristics {
-        let (found, used) = bela_par::work::limited(HEURISTIC_WORK, || {
+        let found = bela_par::work::limited(HEURISTIC_WORK, || {
             try_heuristic(c, &ode, heuristic, func, &h, &y, &inf)
         });
-        if used.is_none() {
+        let Some((found, _)) = found else {
             // Cut short, so it says nothing.
             let _ = crate::build::take_pending_error();
             crate::interrupt::check()?;
             continue;
-        }
+        };
         if let Some(sol) = found?
             && !sol.is_empty()
         {
