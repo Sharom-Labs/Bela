@@ -177,10 +177,12 @@ fn random_systems_have_the_basis_of_buchberger() {
             polys.push(SPoly::from_terms(&ring, terms));
         }
         polys.retain(|f| !f.is_zero());
-        let Some((expected, _)) = bela_par::work::limited(20_000, || buchberger(&polys, &ring)) else {
+        let Some((expected, _)) = bela_par::work::limited(20_000, || buchberger(&polys, &ring))
+        else {
             continue;
         };
-        let Some((result, _)) = bela_par::work::limited(10_000_000, || proved(&ring, &polys)) else {
+        let Some((result, _)) = bela_par::work::limited(10_000_000, || proved(&ring, &polys))
+        else {
             continue;
         };
         compared += 1;
