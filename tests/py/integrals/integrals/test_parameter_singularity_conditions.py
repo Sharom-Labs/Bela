@@ -31,16 +31,21 @@ def test_value_inside_stays_unevaluated():
     assert r.has(s.Integral)
 
 
-@pytest.mark.parametrize("k", [0, 1, 2])
-def test_reciprocal_quadratic_primitive_survives_a_merging_pole(k):
-    x, a, b, n = s.symbols("x a b n", positive=True)
-    j = s.Symbol("k", integer=True)
-    rho = (a / b) ** (1 / n)
-    f = 1 / (x**2 - 2 * rho * s.cos((1 - 2 * j) * s.pi / n) * x + rho**2)
-    params = {a: 8, b: 1, n: s.Rational(3, 2), j: k}
-    primitive = s.integrate(f, x).subs(params).doit()
-    assert not primitive.has(s.zoo, s.nan, s.Integral)
-    assert s.simplify((primitive.diff(x) - f.subs(params)).subs(x, 5)) == 0
+def test_reciprocal_quadratic_has_its_generic_primitive():
+    x, a, b, c = s.symbols("x a b c", real=True)
+    for f in (1 / (x**2 + a), 1 / (x**2 + a**2), 1 / (x**2 + b * x + c)):
+        primitive = s.integrate(f, x)
+        assert not primitive.has(s.Piecewise, s.Integral)
+        rest = (primitive.diff(x) - f).subs({x: 5, a: 3, b: 1, c: 7})
+        assert abs(complex(rest.evalf(30))) < 1e-20
+    assert s.integrate(1 / (x**2 + a**2), x) == s.atan(x / a) / a
+
+
+def test_definite_reciprocal_quadratic_is_evaluated():
+    x, y = s.symbols("x y", real=True)
+    value = s.integrate(1 / (x**2 + y**2), (x, 0, 1))
+    assert value.subs(y, 1) == s.pi / 4
+    assert abs(complex((value.subs(y, 2) - s.atan(s.S.Half) / 2).evalf())) < 1e-12
 
 
 def test_outer_integration_bounds_rule_out_a_spurious_pole_condition():

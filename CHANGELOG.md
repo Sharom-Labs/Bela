@@ -16,8 +16,6 @@ that you already have is affected.
 
 - **`subs`** preserves factor order when substituting matrices for noncommutative symbols.
 
-- **`integrate`** retains the double-pole branch of a parameterized reciprocal quadratic.
-
 - **Bessel asymptotics** keep the exact binary value of a floating-point order.
 
 - **`trigsimp`** preserves the imaginary unit inside principal powers in Gröbner mode.
