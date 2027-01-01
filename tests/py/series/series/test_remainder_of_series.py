@@ -130,3 +130,9 @@ def test_random_compositions(seed):
 )
 def test_no_variable_of_the_method_is_left(f):
     assert s.series(f, x, 0, 2).free_symbols == {x}
+
+
+def test_too_many_terms_of_a_small_power():
+    # Up to x**6 there are 6000 powers of x**(1/1000).
+    with pytest.raises(NotImplementedError):
+        s.series(s.exp(x ** R(1, 1000)), x, 0, 6)

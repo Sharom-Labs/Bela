@@ -675,7 +675,7 @@ impl AsymptoticElementaryContextInternal for crate::Context {
         let shift = self.sub_r(&arg_series, &arg0)?;
         let slow = slow_exponent(self, &shift, x, logx)?;
         if let Some(cf) = &slow {
-            nterms = self.ceiling_(&self.div_r(n, cf)?)?;
+            nterms = terms_up_to(self, n, cf)?;
         } else if truthy(&cf) && self.py_gt(&cf, &self.zero())? {
             nterms = self.ceiling_(&self.div_r(n, &cf)?)?;
         }
@@ -1289,12 +1289,25 @@ pub(super) fn slow_exponent(
     Ok(between.then_some(exponent))
 }
 
+/// The most terms for an argument that starts with a small power of `x`.
+const MOST_TERMS: i64 = 500;
+
+/// How many powers of an argument that starts with `x**exponent` there are below
+/// `x**n`. An error for too many, as for `exp(x**(1/1000))`.
+pub(super) fn terms_up_to(c: &Context, n: &Expr, exponent: &Expr) -> Result<Expr> {
+    let terms = c.ceiling_(&c.div_r(n, exponent)?)?;
+    if positive(&c.sub_r(&terms, &c.int(MOST_TERMS))?) == Some(true) {
+        return Err(not_impl(format!("a series with {terms} terms")));
+    }
+    Ok(terms)
+}
+
 /// How far the series in `t = sqrt(u)` has to go for one up to `x**n`, where
 /// `leading` is the leading term of `u`: up to `t**(2*n)` if that's `x`.
 pub(super) fn terms_of_root(c: &Context, leading: &Expr, x: &Expr, n: &Expr) -> Result<Expr> {
     let twice = c.mul_r(vec![c.int(2), n.clone()])?;
     match slow_exponent(c, leading, x, None)? {
-        Some(exponent) => c.ceiling_(&c.div_r(&twice, &exponent)?),
+        Some(exponent) => terms_up_to(c, &twice, &exponent),
         None => c.ceiling_(&twice),
     }
 }

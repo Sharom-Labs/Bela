@@ -334,10 +334,11 @@ impl AsymptoticNseriesPowersContextInternal for crate::Context {
         let mut exp_series = term.clone();
         // `exp(sqrt(x))` needs twice as many terms.
         let terms = match super::super::elementary::slow_exponent(self, &t, x, logx)? {
-            Some(cf) => self.ceiling_(&self.div_r(n, &cf)?)?,
+            Some(cf) => super::super::elementary::terms_up_to(self, n, &cf)?,
             None => n.clone(),
         };
         for i in 1..self.to_int(&terms)? {
+            bela_core::interrupt::check()?;
             term = self.mul_r(vec![term, self.div_r(&t, &self.int_(i))?])?;
             term = self.asymptotic_nser(&term, x, n, logx, &self.zero())?;
             exp_series = self.add_r(vec![exp_series, term.clone()])?;
