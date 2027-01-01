@@ -6,6 +6,9 @@ that you already have is affected.
 
 ## Unreleased
 
+**Numerical code generation:** Pass `sqrtm1_opt` to `codegen.rewriting.optimize` before calling `lambdify`, `ccode`, or `fcode` to avoid cancellation in `sqrt(u) - 1` for finite inputs near `u = 1`.
+
+
 ### Wrong answers corrected
 
 - **`rust_code`** casts integer operands when mixed with a floating-point power, even if the power has no realness assumption.

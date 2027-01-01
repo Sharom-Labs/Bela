@@ -6,6 +6,7 @@ optimizations' rules and ``optimize`` are Rust
 predefined instances."""
 
 import sys as _sys
+from functools import partial as _partial
 
 import sympy_bela._sympy_bela as _r
 import sympy_bela._sympy_bela.codegen as _cg
@@ -100,6 +101,14 @@ _r._native_install(FuncMinusOneOptim, "FuncMinusOneOptim")
 expm1_opt = FuncMinusOneOptim(exp, expm1)
 cosm1_opt = FuncMinusOneOptim(cos, cosm1)
 powm1_opt = FuncMinusOneOptim(Pow, powm1)
+
+# Opt in for finite numerical inputs: a small radicand correction must
+# survive separately in the numerator, even if sqrt rounds to exactly 1.
+_rewrite_callback = _r._native_function("_slim_vc1_codegen_rewriting", _sys.modules[__name__])
+sqrtm1_opt = ReplaceOptim(
+    _partial(_rewrite_callback, "sqrtm1_query"),
+    _partial(_rewrite_callback, "sqrtm1_value"),
+)
 
 log1p_opt = ReplaceOptim(_cg.rw_is_log, _cg.rw_log1p_value)
 
