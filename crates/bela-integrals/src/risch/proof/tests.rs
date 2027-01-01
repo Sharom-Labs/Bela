@@ -44,6 +44,100 @@ fn a_root_of_an_exponential_is_no_proof() {
     }
 }
 
+/// With parameters, symbolic powers, roots, and functions of all supported
+/// kinds.
+#[test]
+fn integrals_that_are_not_elementary() {
+    for f in [
+        "1/((a + b*exp(c + d*x))*x)",
+        "sqrt(c + d*x)/(a + b*exp(x))**3",
+        "f**(c/(a + b*x)**2)/x**2",
+        "x**2/sqrt(exp(x) + x)",
+        "1/((a*g + b*g*x)*(A + B*log(e*(a + b*x)/(c + d*x)))**2)",
+        "1/((f + g*x)*(A + B*log(e*(a + b*x)**2/(c + d*x)**2))**2)",
+        "(h + i*x)**q*(a + b*log(c*(e + f*x)))**p/(d*e + d*f*x)",
+        "1/((d*x + e*x**2)*log(c*(a + b*x)**n))",
+        "1/((f + g*x**2)**2*log(c*(d + e*x**2)**p))",
+        "(e + f*x)**m*sec(c + d*x)/(a + a*sin(c + d*x))",
+        "1/(x**3*(a + b*sin(c + d*x**3)))",
+        "sin(a + b*x + c*x**2)/(d + e*x)",
+        "cos(1/4 + x + x**2)**2/x",
+        "(a + b*tan(e + f*x))/(c + d*x)**2",
+        "(a + b*tan(c + d*sqrt(x)))/x**2",
+        "1/(x**2*(a + b*tan(c + d*sqrt(x)))**2)",
+        "(c + d*x)**m*(a + a*sec(e + f*x))**n",
+        "(c + d*x)**m*(a + b*sec(e + f*x))",
+        "(a + b*sec(c + d*sqrt(x)))/x**2",
+        "(a + b*csc(c + d*x**2))**2/x",
+        "(c + d*x)**m*csc(a + b*x)**2*sec(a + b*x)",
+        "1/((d*x)**(1/2)*(a + b*asin(c*x))**2)",
+        "(d - c**2*d*x**2)/(x*(a + b*asin(c*x))**(3/2))",
+        "(c + a**2*c*x**2)**(3/2)/atan(a*x)**(5/2)",
+        "(a + b*acot(sqrt(1 - c*x)/sqrt(1 + c*x)))**n/(1 - c**2*x**2)",
+        "acot(coth(a + b*x))/(e + f*x)",
+        "x/(a + b*asec(c*x))**2",
+        "x**6*(a + b*asec(c*x))/(d + e*x**2)**(5/2)",
+        "(e*x)**(-1 + 2*n)*(b*sinh(c + d*x**n))**p",
+        "sinh(1/4 + x + x**2)**2/x",
+        "cosh(a + b*x + c*x**2)/x",
+        "(c + d*x)**2*(b*tanh(e + f*x))**(1/2)",
+        "coth(a + b*x)**2/x**2",
+        "1/((c + d*x)*(a + b*coth(e + f*x)))",
+        "csc(coth(a + b*x))",
+        "1/(x**2*(a + b*sech(c + d*x**2))**2)",
+        "x**4*(a + b*csch(c + d*x**2))**2",
+        "(a + b*csch(c + d*x**2))**2/x",
+        "(a + b*csch(c + d*sqrt(x)))**2/x**(5/2)",
+        "(a + b*asinh(c + d*x))**4/sqrt(c*e + d*e*x)",
+        "exp(c + d*x**2)*erf(b*x)/x**5",
+        "erfc(a + b*x)/(c + d*x)",
+        "exp(c + d*x**2)*x**4*erfi(a + b*x)",
+        "expint(n,a + b*x)/(c + d*x)",
+        "x**m*Ci(a + b*x)",
+        "zeta(2,a + b*x)/x**3",
+    ] {
+        assert!(verdict(f).is_ok(), "{f}: {:?}", verdict(f));
+    }
+}
+
+/// Each has an antiderivative, where a small change has none.
+#[test]
+fn elementary_integrals_are_no_proof() {
+    for f in [
+        "x*sin(x)",
+        "x*tan(x)**2",
+        "exp(x)*(1/x - 1/x**2)",
+        "(1 + 2*x**2)*exp(x**2)",
+        "x**a*log(x)",
+        "sin(log(x))",
+        "sin(x)*exp(a*x)",
+        "x/cosh(x)**2",
+        "asin(x)**2",
+        "atan(sqrt(x))",
+        "x*erf(x)",
+        "x*Ci(x)",
+        "2**x*3**x",
+        "x**x*(log(x) + 1)",
+        "1/(x*sqrt(log(x)))",
+        "(1 + exp(x))/sqrt(exp(x) + x)",
+    ] {
+        assert!(verdict(f).is_err(), "{f}: {:?}", verdict(f));
+    }
+}
+
+/// An integer stands for special values, and some have an antiderivative.
+#[test]
+fn special_symbols_are_no_proof() {
+    crate::test_support::install_subsystems();
+    let c = Context::new();
+    let x = c.symbol("x");
+    let n = c
+        .symbol_with("n", &[(crate::assume::Fact::Integer, true)])
+        .unwrap();
+    let f = c.mul_(vec![c.pow_(&x, &n), c.func_(Func::Exp, vec![x.clone()])]);
+    assert!(not_elementary(&c, &f, &x).is_err());
+}
+
 /// A generator with a fixed sequence.
 struct Numbers(u64);
 
@@ -142,6 +236,7 @@ fn derivatives_are_never_called_not_elementary() {
         let reason = match not_elementary(&c, &f, &x) {
             Ok(o) => {
                 wrong.push(format!("{source}: {f} {o:?}"));
+                println!("{wrong:#?}");
                 "WRONG"
             }
             Err(e) => e,
