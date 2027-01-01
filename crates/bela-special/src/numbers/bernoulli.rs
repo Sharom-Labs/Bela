@@ -176,7 +176,7 @@ impl NumbersBernoulliContextInternal for crate::Context {
                     return None;
                 }
                 let k = u64::try_from(int_value(n)?).ok()?;
-                Some(self.big(super::unless_stopped(seq::euler_number(k))?))
+                Some(self.big(super::unless_stopped(|| seq::euler_number(k))?))
             }
             Some(x) => {
                 if !is_int_or_float(n) {
@@ -251,7 +251,7 @@ impl NumbersBernoulliContextInternal for crate::Context {
         }
         if k >= 0 && k % 2 == 0 {
             // abs(euler(n))
-            return Some(self.big(super::unless_stopped(seq::andre_number(k as u64))?));
+            return Some(self.big(super::unless_stopped(|| seq::andre_number(k as u64))?));
         }
         if k % 2 != 0 {
             // I**m * Rational(1 - 2**m, 4**m) * zeta(-n)

@@ -369,6 +369,10 @@ impl NewContextInternal for crate::Context {
         }
         let set = self.finite_set(flat, true)?;
         let ds = set.args().to_vec();
+        for d in &ds {
+            // Fails for what is no domain.
+            self.domain_symbols(d)?;
+        }
         let all = |f: fn(StatsClass) -> bool| ds.iter().all(|d| class_of(d).is_some_and(f));
         let mut cls = C::ProductDomain;
         if all(StatsClass::is_finite_domain) {

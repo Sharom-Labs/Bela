@@ -121,6 +121,15 @@ impl Evaluator<'_> {
             if conjugate == *e || self.expand_mul_(&conjugate) == self.expand_mul_(e) {
                 return true;
             }
+            // Or on the other side of a quotient, as in `2*I/(exp(5*I) - exp(-5*I))`.
+            let (top, bottom) = self.fraction(e, true);
+            if bottom != self.one() {
+                let left = self.mul_(vec![top.clone(), self.conjugate_(&bottom)]);
+                let right = self.mul_(vec![self.conjugate_(&top), bottom]);
+                if self.expand_mul_(&left) == self.expand_mul_(&right) {
+                    return true;
+                }
+            }
         }
         self.algebraic_imaginary_part_is_zero(e) || self.is_real_termwise(e)
     }

@@ -308,7 +308,10 @@ impl SimplifyPipelineContextInternal for crate::Context {
                         doit: false,
                         ..opts
                     };
-                    e = self.piecewise_simplify(&e, no_doit)?;
+                    // It can also be inside, such as in an integral.
+                    if matches!(e.node(), Node::Func(Func::Piecewise, _)) {
+                        e = self.piecewise_simplify(&e, no_doit)?;
+                    }
                     if has_pw(&e) {
                         return Ok(
                             self.shorter(&[e.clone(), self.factor_terms(&e, false, false, true)])

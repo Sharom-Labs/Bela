@@ -76,15 +76,18 @@ fn func_err(e: Error) -> Option<Expr> {
     None
 }
 
-/// The value of a computation of `seq` that can be stopped; `None` with the
-/// error raised if it was.
-fn unless_stopped<T>(value: Option<T>) -> Option<T> {
-    if value.is_none()
-        && let Err(e) = crate::recursion::go_on()
-    {
-        raise_eval(e);
+/// The value of a computation of `seq` that can be stopped, by the user also
+/// where nothing else watches for it; `None` with the error raised if it was.
+fn unless_stopped<T>(f: impl FnOnce() -> Option<T>) -> Option<T> {
+    let error = match crate::interrupt::watched(f) {
+        Ok(Some(value)) => return Some(value),
+        Ok(None) => crate::recursion::go_on().err(),
+        Err(error) => Some(error),
+    };
+    if let Some(error) = error {
+        raise_eval(error);
     }
-    value
+    None
 }
 
 /// `Context` methods of this module (an extension trait: inherent

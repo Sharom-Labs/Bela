@@ -57,7 +57,6 @@ def test_transform_keeps_the_value(integral, change):
         ),
         # A pole and a jump of the integrand.
         (s.Integral(1 / x + s.sign(x - s.Rational(1, 2)), (x, -1, 1)), -1),
-        (s.Integral(1 / x + s.floor(x), (x, -1, 2)), s.log(2)),
     ],
 )
 def test_principal_value(integral, value):

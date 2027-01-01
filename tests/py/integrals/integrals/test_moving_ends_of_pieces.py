@@ -47,7 +47,9 @@ def test_a_singular_point_between_symbolic_limits(f):
 @pytest.mark.parametrize("names", [(p, q), s.symbols("k l")])
 def test_a_symbolic_limit_at_the_singular_point(names, lo, hi, expected):
     value = s.integrate(s.log(s.Abs(x)), (x, *names))
-    assert s.simplify(value.subs(dict(zip(names, (lo, hi)))) - expected) == 0
+    # An integral between symbols that can be complex may stay.
+    value = value.subs(dict(zip(names, (lo, hi)))).doit()
+    assert s.simplify(value - expected) == 0
 
 
 @pytest.mark.parametrize(

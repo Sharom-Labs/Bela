@@ -55,3 +55,21 @@ def test_point_with_infinite_derivative_is_no_taylor_center():
         return
     point = s.Float("1e-12", 30)
     assert abs(s.N((f - result).subs(x, point))) < 1e-9
+
+
+@pytest.mark.parametrize(
+    "f",
+    [
+        s.besselj(0, 1 + s.sqrt(x)),
+        s.besseli(0, 1 + x ** R(3, 2)),
+        s.airyai(1 + s.sqrt(x)),
+        s.Ei(1 + s.sqrt(x)),
+        s.hyper([1], [2], 1 + s.sqrt(x)),
+        s.Si(1 + s.sqrt(x)),
+    ],
+)
+def test_functions_whose_values_are_not_known_to_be_finite(f):
+    point = R(1, 10**8)
+    difference = (s.series(f, x, 0, 2).removeO() - f).subs(x, point)
+    # The terms up to x**(3/2) leave a multiple of x**2.
+    assert abs(s.N(difference, 25)) < 1e-14

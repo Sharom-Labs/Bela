@@ -458,7 +458,9 @@ impl AsymptoticNseriesFunctionsContextInternal for crate::Context {
                 {
                     return Ok(jet);
                 }
-                if regular_point
+                // Nothing is known of `besselj(0, 1)` here. An infinite value or
+                // derivative is an error there.
+                if finite(&term) != Some(false)
                     && let Some(series) = self.fractional_argument_series(&ex, &term, x, n, logx)?
                 {
                     return Ok(series);

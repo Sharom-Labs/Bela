@@ -52,7 +52,7 @@ impl NumbersFibonacciContextInternal for crate::Context {
                 if ni.unsigned_abs() > 1 << 36 {
                     return func_err(Error::Memory);
                 }
-                let v = self.big(unless_stopped(seq::fibonacci_checked(ni.unsigned_abs()))?);
+                let v = self.big(unless_stopped(|| seq::fibonacci_checked(ni.unsigned_abs()))?);
                 // (-1)**(n + 1) * fibonacci(-n)
                 Some(if ni < 0 && ni % 2 == 0 {
                     self.neg_(&v)
@@ -66,7 +66,7 @@ impl NumbersFibonacciContextInternal for crate::Context {
                         "Fibonacci polynomials are defined only for positive integer indices.",
                     );
                 }
-                Some(self.int_poly_expr(&unless_stopped(seq::fibonacci_poly(ni as u64))?, x))
+                Some(self.int_poly_expr(&unless_stopped(|| seq::fibonacci_poly(ni as u64))?, x))
             }
         }
     }
@@ -93,8 +93,8 @@ impl NumbersFibonacciContextInternal for crate::Context {
         }
         let ni = ni.to_i64()? as u64;
         Some(match sym {
-            None => self.big(unless_stopped(seq::tribonacci(ni))?),
-            Some(x) => self.int_poly_expr(&unless_stopped(seq::tribonacci_poly(ni))?, x),
+            None => self.big(unless_stopped(|| seq::tribonacci(ni))?),
+            Some(x) => self.int_poly_expr(&unless_stopped(|| seq::tribonacci_poly(ni))?, x),
         })
     }
     fn fibonacci_as_sqrt(&self, n: &Expr) -> Expr {

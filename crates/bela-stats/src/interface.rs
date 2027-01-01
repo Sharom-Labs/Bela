@@ -226,7 +226,16 @@ impl InterfaceContext for crate::Context {
     ) -> Result<Expr> {
         let e = self.func(Func::Exp, &[self.one()])?;
         let base = base.cloned().unwrap_or(e);
-        match self.stats_density(expr, condition, true)? {
+        let mut density = self.stats_density(expr, condition, true)?;
+        if let Density::Expr(law) = &density
+            && !base.is_one()
+            && class_of(law).is_some_and(StatsClass::is_single_finite)
+            && let super::frv::DistDict::Dict(d) = self.finite_dist_dict(law)?
+        {
+            // By the outcomes, so that those of probability 0 can be left out.
+            density = Density::Finite(d);
+        }
+        match density {
             // A finite density with `b` given comes from a single random
             // symbol: SymPy's `density` returns its distribution, not a
             // dict, and `entropy` takes `expectation(-log(pmf(X), 1))`, the
