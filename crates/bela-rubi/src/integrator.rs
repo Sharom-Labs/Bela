@@ -19,20 +19,32 @@ const EXTENDED: usize = 2_500_000;
 pub fn install() {
     bela_integrals::rule_based::register(antiderivative);
     bela_integrals::rule_based::register_extension(extended_antiderivative);
+    bela_integrals::rule_based::register_whole_extension(whole_antiderivative);
 }
 
 /// The antiderivative of `f` by the rules, unchecked; `None` when they leave
 /// an integral, run out of work, or need an answer that takes too much of it.
 fn antiderivative(c: &Context, f: &Expr, x: &Expr) -> Option<RuleAnswer> {
-    by_rules(c, f, x, None)
+    by_rules(c, f, x, None, false)
 }
 
 /// The same with the rules that extend Rubi.
 fn extended_antiderivative(c: &Context, f: &Expr, x: &Expr) -> Option<RuleAnswer> {
-    by_rules(c, f, x, Some(&Rubi::extension(c)?.ok()?))
+    by_rules(c, f, x, Some(&Rubi::extension(c)?.ok()?), false)
 }
 
-fn by_rules(c: &Context, f: &Expr, x: &Expr, extension: Option<&Rubi>) -> Option<RuleAnswer> {
+/// The same with one of them for all of `f`.
+fn whole_antiderivative(c: &Context, f: &Expr, x: &Expr) -> Option<RuleAnswer> {
+    by_rules(c, f, x, Some(&Rubi::extension(c)?.ok()?), true)
+}
+
+fn by_rules(
+    c: &Context,
+    f: &Expr,
+    x: &Expr,
+    extension: Option<&Rubi>,
+    whole: bool,
+) -> Option<RuleAnswer> {
     // Share only the compiled deck. Each call gets a new Rubi driver and
     // language session, and the rule assumptions and work scopes are local.
     let rubi = Rubi::shared(c)?.ok()?;
@@ -41,7 +53,10 @@ fn by_rules(c: &Context, f: &Expr, x: &Expr, extension: Option<&Rubi>) -> Option
     let ((found, exhausted), mut found_and_assumed) = crate::assumed::recording(|| {
         interrupt::with_work_limit(work, || {
             crate::identity::remembering(|| {
-                let rules = || crate::shared::integrate(&rubi, extension, c, &f, &x);
+                let rules = || match extension {
+                    Some(e) if whole => crate::shared::whole(&rubi, e, c, &f, &x),
+                    _ => crate::shared::integrate(&rubi, extension, c, &f, &x),
+                };
                 let found = crate::signs::with_signs(c, &f, &x, rules);
                 let found = found.map(|e| match extension {
                     Some(_) => crate::gathered::gathered(c, &e, &x).unwrap_or(e),

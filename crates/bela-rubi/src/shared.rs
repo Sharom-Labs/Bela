@@ -62,11 +62,6 @@ pub fn integrate(
 ) -> Result<Expr, Fail> {
     let mut s = Session::with_context(c.clone());
     attach(&mut s, r, extension);
-    if extension.is_some()
-        && let Some(whole) = whole_by_extension(&mut s, u, x)
-    {
-        return Ok(whole);
-    }
     let call = s.call_value("Int", vec![Value::Expr(u.clone()), Value::Expr(x.clone())]);
     let result = s
         .evaluate_value(call)
@@ -80,14 +75,21 @@ pub fn integrate(
     };
     result
 }
-/// The antiderivative of all of `u` by one of the rules that extend Rubi, which
-/// has no answer itself: in parts it may run out of work before it asks them.
-fn whole_by_extension(s: &mut Session, u: &Expr, x: &Expr) -> Option<Expr> {
+/// The antiderivative of `u` by one rule of the `extension` for all of it.
+pub(crate) fn whole(
+    r: &Rubi,
+    extension: &Rubi,
+    c: &Context,
+    u: &Expr,
+    x: &Expr,
+) -> Result<Expr, Fail> {
+    let mut s = Session::with_context(c.clone());
+    attach(&mut s, r, Some(extension));
+    runtime(&mut s).stack.push(u.clone());
     let a = [Value::Expr(u.clone()), Value::Expr(x.clone())];
-    runtime(s).stack.push(u.clone());
-    let found = by_extension(s, &a, x);
-    runtime(s).stack.pop();
-    s.native_expression(&found.ok()??).ok()
+    let found = by_extension(&mut s, &a, x).map_err(Fail::Unsupported)?;
+    let found = found.ok_or_else(|| Fail::NoRule(u.to_string()))?;
+    s.native_expression(&found).map_err(Fail::NoRule)
 }
 fn hook(s: &mut Session, h: &str, a: &[Value]) -> Result<Option<Value>, String> {
     if h == "Int" {
