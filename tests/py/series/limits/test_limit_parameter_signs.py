@@ -87,3 +87,13 @@ def test_a_zero_that_is_not_written_as_one():
     assert s.limit((x - s.sqrt(3 + 2 * s.sqrt(2))) / (x - r), x, r) == 1
     slope = s.limit((x**2 - 2 * x * s.cos(1) + 1) / (x - s.exp(s.I)), x, s.exp(s.I))
     assert abs(s.N(slope - 2 * s.I * s.sin(1))) < 1e-14
+
+
+def test_a_floor_does_not_depend_on_what_was_computed_before():
+    values = {2: 0, 0: 0, -2: -1}
+    for before in (None, x**a / x):
+        if before is not None:
+            s.limit(before, x, s.oo)
+        general = s.limit(s.floor(p * x), x, 0)
+        for value, expected in values.items():
+            assert general.subs(p, value).doit() == expected
