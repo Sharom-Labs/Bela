@@ -9,7 +9,7 @@ use num_traits::ToPrimitive as _;
 
 use crate::expr::{Expr, Func, Node, Special};
 use crate::hash::ExprMap;
-use crate::number::Number;
+use crate::number::{Number, hyperbolic};
 use crate::traverse::post_order;
 
 /// The value of `e` as a complex number, or `None` if `e` has free symbols,
@@ -301,13 +301,13 @@ fn node_value(e: &Expr, memo: &ExprMap<Complex64>) -> Option<Complex64> {
                 }
                 Func::Sin => x.sin(),
                 Func::Cos => x.cos(),
-                Func::Tan => x.tan(),
+                Func::Tan => hyperbolic::tan(x),
                 Func::Asin => x.asin(),
                 Func::Acos => x.acos(),
                 Func::Atan => x.atan(),
                 Func::Sinh => x.sinh(),
                 Func::Cosh => x.cosh(),
-                Func::Tanh => x.tanh(),
+                Func::Tanh => hyperbolic::tanh(x),
                 Func::Exp => x.exp(),
                 Func::Log => {
                     if x == Complex64::new(0.0, 0.0) {
@@ -319,8 +319,8 @@ fn node_value(e: &Expr, memo: &ExprMap<Complex64>) -> Option<Complex64> {
                 Func::Asinh => x.asinh(),
                 Func::Acosh => x.acosh(),
                 Func::Atanh => x.atanh(),
-                Func::Cot => x.tan().inv(),
-                Func::Coth => x.tanh().inv(),
+                Func::Cot => hyperbolic::tan(x).inv(),
+                Func::Coth => hyperbolic::tanh(x).inv(),
                 Func::Acot => {
                     if x == Complex64::new(0.0, 0.0) {
                         real(std::f64::consts::FRAC_PI_2)
@@ -329,10 +329,10 @@ fn node_value(e: &Expr, memo: &ExprMap<Complex64>) -> Option<Complex64> {
                     }
                 }
                 Func::Acoth => x.inv().atanh(),
-                Func::Sec => x.cos().inv(),
-                Func::Csc => x.sin().inv(),
-                Func::Sech => x.cosh().inv(),
-                Func::Csch => x.sinh().inv(),
+                Func::Sec => hyperbolic::sec(x),
+                Func::Csc => hyperbolic::csc(x),
+                Func::Sech => hyperbolic::sech(x),
+                Func::Csch => hyperbolic::csch(x),
                 Func::Asec => x.inv().acos(),
                 Func::Acsc => x.inv().asin(),
                 Func::Asech => x.inv().acosh(),
