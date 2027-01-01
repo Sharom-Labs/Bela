@@ -123,6 +123,22 @@ that you already have is affected.
 - `row_insert` and `col_insert` keep the shape of a matrix without entries:
   `Matrix(2, 0, []).row_insert(0, Matrix(1, 0, []))` has 3 rows.
 
+### Fixed
+
+- **`expand`** of a high power of a sum with noncommutative symbols, such as
+  `(A + B)**(10**9)`, ended the process, also inside of `simplify` and `cancel`. A power
+  with more than about 4 million terms now stays as it is.
+- **`expand(M*K + M*L)`** and `expand(M*(K + L))` of matrix symbols raised `TypeError`.
+  Only the method `expand` worked.
+- **`is_extended_real`** of a secant or cosecant whose reciprocal is another function, such
+  as `sech(x).rewrite(sec)`, raised `AttributeError`, and so did rewriting a power of a
+  sum with it.
+- **`factor`** sees at once that a cyclotomic polynomial such as
+  `x**320 - x**240 + x**160 - x**80 + 1` is irreducible. It tried the products of its many
+  factors modulo a prime, whose number grows exponentially.
+- **`TR8`** leaves powers of a sine or cosine above `2**20` as they are, where a list of
+  all factors filled the memory.
+
 ## 0.1.6 (2026-12-31)
 
 ### Wrong answers corrected
