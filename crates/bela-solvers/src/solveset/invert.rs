@@ -161,6 +161,9 @@ pub(crate) trait SolvesetInvertContextInternal {
     /// `values` under conditions on the parameters, as a `ConditionSet` over
     /// `g_x`, or over a placeholder when that is not a symbol.
     fn guarded_values(&self, g_x: &Expr, conditions: Vec<Expr>, values: &Expr) -> Result<Expr>;
+    /// The positive members of `set`, whose logarithms are real. A finite set
+    /// or one with a parameter stays: its members are looked at later.
+    fn positive_part(&self, set: &Expr) -> Result<Expr>;
 }
 
 /// The union of what `invert` gives for each member of the finite set `ys`.
@@ -182,6 +185,12 @@ fn one_by_one(
 }
 
 impl SolvesetInvertContextInternal for crate::Context {
+    fn positive_part(&self, set: &Expr) -> Result<Expr> {
+        if crate::set_node::is_finiteset_flag(set) || !self.free_symbols(set).is_empty() {
+            return Ok(set.clone());
+        }
+        self.intersect2(set, &self.interval(&self.zero(), &self.oo(), true, true)?)
+    }
     fn img(&self, n: &Expr, body: &Expr, set: &Expr) -> Result<Expr> {
         let lam = self.lambda1(n, body)?;
         self.imageset(&lam, vec![set.clone()])
@@ -250,7 +259,7 @@ impl SolvesetInvertContextInternal for crate::Context {
                 return Ok(inverted);
             }
             let ln = self.func(Func::Log, std::slice::from_ref(&n))?;
-            return self.invert_real_(&e, &self.img(&n, &ln, g_ys)?, symbol);
+            return self.invert_real_(&e, &self.img(&n, &ln, &self.positive_part(g_ys)?)?, symbol);
         }
         if let Node::Func(func, args) = f.node()
             && let Some(inv) = func_inverse(*func)
@@ -399,7 +408,7 @@ impl SolvesetInvertContextInternal for crate::Context {
                     let ln = self.func(Func::Log, std::slice::from_ref(n))?;
                     let lb = self.func(Func::Log, std::slice::from_ref(base))?;
                     let body = self.div(&ln, &lb)?;
-                    self.img(n, &body, g_ys)?
+                    self.img(n, &body, &self.positive_part(g_ys)?)?
                 };
                 return self.invert_real_(expo, &ys, symbol).map(Some);
             } else if fb.negative() == Some(true) {
@@ -414,13 +423,25 @@ impl SolvesetInvertContextInternal for crate::Context {
                     ])?;
                     return self.invert_real_periodic(f, &phase, g_ys, symbol);
                 }
+                if !is_finiteset(g_ys) {
+                    return Ok(None);
+                }
+                if self.elements(g_ys).len() > 1 {
+                    let one = |y: &Expr| self.invert_real_(f, y, symbol);
+                    return one_by_one(self, g_ys, &one).map(Some);
+                }
                 let (s, ok) = self.integer_log(&rhs, base)?;
                 if ok {
                     let fs = self.finite_set(vec![s], true)?;
                     return self.invert_real_(expo, &fs, symbol).map(Some);
                 }
                 return Ok(Some((expo.clone(), self.empty_set())));
-            } else if fb.zero() == Some(true) {
+            } else if fb.zero() == Some(true)
+                && is_finiteset(g_ys)
+                && self.elements(g_ys).len() == 1
+                && facts(&rhs).zero() == Some(false)
+            {
+                // `0**g = 0` holds for all positive `g`.
                 let one = self.relational(Compound::Equality, &rhs, &self.one())?;
                 if crate::set_node::is_true(&one) {
                     let fs = self.finite_set(vec![self.zero()], true)?;

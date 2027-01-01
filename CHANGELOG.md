@@ -24,6 +24,9 @@ that you already have is affected.
 - **`N`** of a root or a logarithm of a real number written with complex exponentials,
   such as `tan(2).rewrite(exp)**Rational(1, 3)`, could take the wrong side of the cut.
   This is in every version before, and in SymPy.
+- **`solveset`** over the real numbers gave families with members that aren't real:
+  those of `sin(exp(x))` held `log(0)` and logarithms of negative numbers. It also lost
+  solutions of a power of a negative number. This is in every version before.
 
 ### Fixed
 
