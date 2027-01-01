@@ -337,7 +337,7 @@ fn affine_log_needs_slope_split(ctx: &Context, f: &Expr, x: &Expr) -> bool {
     let (slope, dependent) = ctx.indep_mul(linear, x);
     dependent == *x
         && matches!(slope.node(), Node::Add(_))
-        && slope.args().len() == 3
+        && slope.args().len() >= 2
         && slope.args().contains(&half)
         && slope
             .args()
