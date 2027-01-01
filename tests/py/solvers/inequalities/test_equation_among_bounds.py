@@ -25,3 +25,9 @@ def test_infinity_equals_a_sum_of_extended_reals_only_perhaps(sign):
     assert isinstance(held, s.Eq)
     assert held.subs(p, sign * s.oo).subs(q, 0) == s.true
     assert s.Eq(sign * s.oo, r + t) == s.false
+
+
+def test_unsupported_symbolic_power_equation_among_bounds():
+    x, y = s.symbols("x y")
+    with pytest.raises(NotImplementedError, match="cannot be solved"):
+        s.solve([(x**2)**y + x - 5, x > 0], x)

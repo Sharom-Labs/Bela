@@ -11,6 +11,11 @@ that you already have is affected.
 - **`solve`** no longer gives nonreal values to the real or imaginary components
   of a complex unknown. For example, `solve([x - 1, re(x) - 2], x)` gives `[]`.
 
+### Hangs and errors fixed
+
+- **`solve`** with inequalities no longer gets stuck simplifying powers whose
+  exponents may be infinite. Unsupported equations report `NotImplementedError`.
+
 ## 0.1.8 (2027-01-01)
 
 ### Wrong answers corrected

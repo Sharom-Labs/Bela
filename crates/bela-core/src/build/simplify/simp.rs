@@ -112,15 +112,15 @@ impl Context {
             std::mem::swap(&mut n, &mut d);
             exp = self.neg_(&exp);
         }
-        if facts(&exp).infinite() == Some(true) {
-            if n.is_one() && !d.is_one() {
-                return (n, self.pow_(&d, &exp));
-            }
-            if !n.is_one() && d.is_one() {
-                return (self.pow_(&n, &exp), d);
-            }
+        // An absent factor stays absent even if the exponent may be
+        // infinite. Inserting a held 1**exp here can change definedness and
+        // make a subsequent fraction split return its own input as numerator.
+        match (n.is_one(), d.is_one()) {
+            (true, true) => (e.clone(), d),
+            (true, false) => (n, self.pow_(&d, &exp)),
+            (false, true) => (self.pow_(&n, &exp), d),
+            (false, false) => (self.pow_(&n, &exp), self.pow_(&d, &exp)),
         }
-        (self.pow_(&n, &exp), self.pow_(&d, &exp))
     }
 
     /// `Add.primitive()`: `(content, primitive)` with rational content.
