@@ -221,9 +221,31 @@ pub(super) fn defined(
     Ok(out)
 }
 
+/// Whether the function is below a root that is below a power, or in several
+/// logarithms: a polynomial for it without the roots has a high degree.
+fn has_tangled_roots(relation: &Expr, func: &Expr) -> bool {
+    let root = |e: &Expr| {
+        matches!(e.node(), Node::Pow([base, n])
+            if has(base, func) && crate::assume::facts(n).integer() != Some(true))
+    };
+    let mut functions = 0;
+    for e in crate::traverse::post_order(std::slice::from_ref(relation)) {
+        match e.node() {
+            Node::Pow([base, _]) if has_where(base, root) => return true,
+            Node::Func(_, a) if a.iter().any(|a| has_where(a, root)) => functions += 1,
+            _ => (),
+        }
+    }
+    functions > 1
+}
+
 /// The relation solved for the function, if that is possible.
 fn explicit(c: &Context, j: &Jet, func: &Expr, relation: &Expr) -> Result<Vec<Expr>> {
     if has_integral(relation) || lhs(relation) == *func && !has(&rhs(relation), func) {
+        return Ok(vec![relation.clone()]);
+    }
+    // For these there is a power series, with less work than for the inverse.
+    if super::first_order::has_conditions() && has_tangled_roots(relation, func) {
         return Ok(vec![relation.clone()]);
     }
     let known = a2(c, &j.e, func);

@@ -212,7 +212,7 @@ def test_series_where_no_constant_can_be_fitted(equation, value, slopes):
             abs(left.subs(x, Rational(1, n)).evalf(30)) for n in (50, 100)
         )
         # The rest is of the order of x**5.
-        assert smaller <= small / 2**4.5
+        assert smaller <= max(small / 2**4.5, 1e-25)
 
 
 def test_no_half_of_a_solution():

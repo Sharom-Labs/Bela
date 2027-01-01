@@ -2623,11 +2623,21 @@ fn dsolve_impl(
             })
         };
         let first_order = cl.order == 1 && simplify_flag;
+        let covering = |found| {
+            let series = || match power_series(c, &eq, &func, 1, "", opts)? {
+                DsolveOut::Sols(series) => Some(series),
+                _ => None,
+            };
+            super::first_order::covering(c, &eq, &func, &opts.ics, found, series)
+        };
         let s = if first_order {
             let series = matches!(m, HintMatch::Series1(_));
             match super::first_order::in_turn(c, &eq, &func, &opts.ics, series, solve)? {
-                Turn::Other(found) => return Ok(DsolveOut::Sols(found)),
-                Turn::Usual(s) => s,
+                Turn::Other(found) => return Ok(DsolveOut::Sols(covering(found))),
+                Turn::Usual(Ok(s), true) if !s.is_empty() && !opts.ics.is_empty() => {
+                    return Ok(DsolveOut::Sols(covering(s)));
+                }
+                Turn::Usual(s, _) => s,
             }
         } else {
             solve()
@@ -2690,7 +2700,7 @@ fn dsolve_impl(
                 if first_order
                     && let Ok(Some(found)) = super::first_order::solve(c, &eq, &func, &opts.ics)
                 {
-                    return Ok(DsolveOut::Sols(found));
+                    return Ok(DsolveOut::Sols(covering(found)));
                 }
                 bela_core::interrupt::check_work()?;
                 if let Some(found) = power_series(c, &eq, &func, cl.order, &h, opts) {
