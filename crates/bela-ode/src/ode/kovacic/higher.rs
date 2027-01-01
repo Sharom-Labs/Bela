@@ -27,8 +27,9 @@ use crate::ode::util::*;
 use bela_polys::domain::Coef;
 use bela_polytools::poly::Poly;
 
-/// The work for one equation.
-const WORK: u64 = 12_000_000;
+/// The work for one equation, estimated as a second. Most equations have no such factor,
+/// and wait for this before they are refused.
+const WORK: u64 = 1_000_000;
 /// The largest order, so that the binomials of the adjoint equation and their
 /// products fit in 64 bits.
 const ORDER: usize = 61;
