@@ -203,9 +203,14 @@ impl El {
             .map(|(r, _)| r)
     }
 
-    pub(super) fn as_integer(&self) -> Option<i64> {
-        let q = self.as_rational()?;
-        q.is_integer().then(|| q.to_integer().to_i64()).flatten()
+    /// The value of an integer. One that is too large for any use is an error,
+    /// so that it isn't taken for something else.
+    pub(super) fn as_integer(&self) -> R<Option<i64>> {
+        let Some(q) = self.as_rational().filter(BigRational::is_integer) else {
+            return Ok(None);
+        };
+        let n = q.to_integer().to_i64();
+        n.map(Some).ok_or("an integer is too large")
     }
 }
 

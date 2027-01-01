@@ -1,14 +1,13 @@
 //! An integrand as a rational function of monomials, with radicals.
 //!
 //! The parameters are generators of the field of constants, so what is proved
-//! holds for algebraically independent ones. Other constants (`exp(a)`,
-//! `log(c)`, `c**m`) are generators too. They are independent of the
-//! parameters and of each other by Ax's theorem (J. Ax, "On Schanuel's
-//! conjectures", 1971), because their exponents have no rational relation and
-//! their logarithms are the ones of different primes. Of numbers, only what is
-//! known to be independent is accepted: one logarithm of a prime number, or
-//! `pi`, or powers of `E` with independent algebraic exponents
-//! (Lindemann-Weierstrass).
+//! holds for algebraically independent ones. The logarithms of constants
+//! (`log(c)`) are generators too. They are independent of the parameters and of
+//! each other by Ax's theorem (J. Ax, "On Schanuel's conjectures", 1971),
+//! because they are the ones of different primes. Of numbers, only one
+//! generator is accepted: the logarithm of a prime number, or `pi`. An
+//! exponential of a constant (`exp(a)`, `a**m`, `sin(a)`) ends the proof, as its
+//! relations to other constants aren't known.
 use std::collections::{BTreeMap, BTreeSet};
 
 use num_bigint::BigInt;
@@ -52,7 +51,8 @@ pub(super) struct Builder<'a> {
     /// The logarithms that are monomials: the coefficients of the primes.
     logs: Vec<(usize, BTreeMap<usize, El>)>,
     root_of_pi: Option<usize>,
-    number_exponentials: bool,
+    /// The constant primes below a root, and the base of the root.
+    branches: BTreeMap<usize, Expr>,
     /// A function that solves no algebraic differential equation.
     pub(super) hypertranscendental: Option<usize>,
 }
@@ -93,7 +93,7 @@ impl<'a> Builder<'a> {
             constant_logs: BTreeMap::new(),
             logs: vec![],
             root_of_pi: None,
-            number_exponentials: false,
+            branches: BTreeMap::new(),
             hypertranscendental: None,
         })
     }
@@ -153,8 +153,9 @@ impl<'a> Builder<'a> {
             }
             self.add_functions(&ready)?;
         }
+        // Before the constants are counted: `pi` can be outside of all functions.
+        let value = self.resolve(f)?;
         let constants = usize::from(self.root_of_pi.is_some())
-            + usize::from(self.number_exponentials)
             + self
                 .constant_logs
                 .keys()
@@ -163,7 +164,11 @@ impl<'a> Builder<'a> {
         if constants > 1 {
             return Err("it isn't known whether numbers are independent");
         }
-        self.resolve(f)
+        // Another branch adds a multiple of `2*pi*I` to a logarithm.
+        if self.root_of_pi.is_some() && !self.constant_logs.is_empty() {
+            return Err("it isn't known whether numbers are independent");
+        }
+        Ok(value)
     }
 
     /// The functions in `e` and in what is needed for them.
@@ -282,8 +287,11 @@ impl<'a> Builder<'a> {
             }
             Node::Pow([b, n]) => {
                 let n = rational_of(n).ok_or("an exponent isn't rational")?;
-                let b = self.resolve(b)?;
-                self.power(&b, &n)
+                let value = self.resolve(b)?;
+                if !n.is_integer() {
+                    self.check_branches(b, &value)?;
+                }
+                self.power(&value, &n)
             }
             _ => Err("a part of the integrand isn't supported"),
         }
@@ -387,6 +395,29 @@ impl<'a> Builder<'a> {
             found.push((i, k));
         }
         Ok(found)
+    }
+
+    /// Whether the roots of `b`, with the value `value`, have the same
+    /// relations to other roots for all values of the parameters. In
+    /// `sqrt(a**2) + a` and in `sqrt(a*b) + sqrt(a)*sqrt(b)` they depend on the
+    /// signs: for some, the sum is zero. So each constant factor may be in one
+    /// base alone, and only once.
+    fn check_branches(&mut self, b: &Expr, value: &Graded) -> R<()> {
+        const REFUSED: Refusal = "roots of parameters may have several branches";
+        for (roots, e) in &value.0 {
+            let roots = roots.iter().map(|(p, _)| (*p, 2));
+            let all: Vec<(usize, i64)> = roots.chain(self.primes_of(e)?).collect();
+            for (p, k) in all {
+                if !self.is_constant_prime(p) || self.primes[p].poly.is_ground() {
+                    continue;
+                }
+                let base = self.branches.entry(p).or_insert_with(|| b.clone());
+                if k.abs() != 1 || base != b {
+                    return Err(REFUSED);
+                }
+            }
+        }
+        Ok(())
     }
 
     /// `b**n` for a rational number `n`.
@@ -555,24 +586,24 @@ impl<'a> Builder<'a> {
                 return Err("an exponent of a power isn't constant");
             }
             if constant {
-                self.check_constant(&e)?;
+                // It can have a relation to another constant, such as `a**m` to
+                // `exp(m*log(a))`, that nothing later would find.
+                return Err("a constant is an exponential");
             }
             let value = self.exponent_value(&e)?;
-            let v = self.add_variable(if constant { "k" } else { "e" }, value)?;
+            let v = self.add_variable("e", value)?;
             let e = e.lift(&self.tower.ring)?;
-            if !constant {
-                let mut eta = self.tower.derivative(&e.plain)?;
-                for (p, k) in &e.logs {
-                    let p = super::field::lifted(&self.primes[*p].poly, &self.tower.ring)?;
-                    eta = eta.add(&self.tower.dlog(&p)?.mul(k)?)?;
-                }
-                self.tower.add_monomial(Monomial {
-                    var: v,
-                    kind: Kind::Exponential,
-                    eta,
-                    elementary: true,
-                })?;
+            let mut eta = self.tower.derivative(&e.plain)?;
+            for (p, k) in &e.logs {
+                let p = super::field::lifted(&self.primes[*p].poly, &self.tower.ring)?;
+                eta = eta.add(&self.tower.dlog(&p)?.mul(k)?)?;
             }
+            self.tower.add_monomial(Monomial {
+                var: v,
+                kind: Kind::Exponential,
+                eta,
+                elementary: true,
+            })?;
             self.exponents.insert(v, e);
             generators.push(v);
         }
@@ -586,37 +617,6 @@ impl<'a> Builder<'a> {
             found.push(product.mul(&Graded::of(r), &self.primes)?);
         }
         Ok(found)
-    }
-
-    /// Whether the exponential of a constant is known to be independent of the
-    /// other constants.
-    fn check_constant(&mut self, e: &Exponent) -> R<()> {
-        let symbols: BTreeSet<usize> = self.parameters.values().copied().collect();
-        let only_symbols =
-            |e: &El| (0..self.values.len()).all(|v| symbols.contains(&v) || !e.has(v));
-        let primes = e
-            .logs
-            .keys()
-            .map(|&p| El::poly(self.primes[p].poly.clone()));
-        let primes = primes.collect::<R<Vec<_>>>()?;
-        if !only_symbols(&e.plain)
-            || !e.logs.values().all(only_symbols)
-            || !primes
-                .iter()
-                .all(|p| (0..p.ring().ngens()).all(|v| symbols.contains(&v) || !p.has(v)))
-        {
-            return Err("a constant is a function of another one");
-        }
-        let numbers = e.plain.as_number().is_some()
-            && e.logs.values().all(|k| k.as_number().is_some())
-            && e.logs.keys().all(|&p| self.primes[p].poly.is_ground());
-        if numbers {
-            if !e.logs.is_empty() {
-                return Err("it isn't known whether numbers are independent");
-            }
-            self.number_exponentials = true;
-        }
-        Ok(())
     }
 
     fn add_functions(&mut self, ready: &[Expr]) -> R<()> {

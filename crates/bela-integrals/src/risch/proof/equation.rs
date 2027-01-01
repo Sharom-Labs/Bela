@@ -192,7 +192,7 @@ impl Tower {
                     let found = self.solve(level - 1, &self.zero(), &[lead, top.eta.clone()])?;
                     for s in found.iter().filter(|s| !s.constants[0].is_zero()) {
                         let n = s.constants[1].div(&s.constants[0])?;
-                        most = most.max(n.as_integer().unwrap_or(0));
+                        most = most.max(n.as_integer()?.unwrap_or(0));
                     }
                 }
                 Some(most)
@@ -213,7 +213,7 @@ impl Tower {
                 1 => {
                     let residue = self.residue(f, &p, v)?;
                     let n = if residue.deg() <= 0 {
-                        residue.coeff(0, ring).as_integer()
+                        residue.coeff(0, ring).as_integer()?
                     } else {
                         None
                     };

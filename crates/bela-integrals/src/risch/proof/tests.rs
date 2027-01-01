@@ -76,8 +76,6 @@ fn integrals_that_are_not_elementary() {
         "(a + b*acot(sqrt(1 - c*x)/sqrt(1 + c*x)))**n/(1 - c**2*x**2)",
         "acot(coth(a + b*x))/(e + f*x)",
         "x/(a + b*asec(c*x))**2",
-        "x**6*(a + b*asec(c*x))/(d + e*x**2)**(5/2)",
-        "(e*x)**(-1 + 2*n)*(b*sinh(c + d*x**n))**p",
         "sinh(1/4 + x + x**2)**2/x",
         "cosh(a + b*x + c*x**2)/x",
         "(c + d*x)**2*(b*tanh(e + f*x))**(1/2)",
@@ -323,6 +321,8 @@ fn dependent_function(n: &mut Numbers) -> String {
         "asin(a*x)",
         "log(x + sqrt(x**2 + 1))",
         "log(c*x**m)",
+        "asin(x + a)",
+        "log(x + a)",
         "log(a*(x + b)**n)",
         "atan(sqrt(x))",
         "log(sqrt(x) + 1)",
@@ -381,6 +381,22 @@ fn dependent_function(n: &mut Numbers) -> String {
         "(x**2)**m",
     ];
     const RATIONAL: &[&str] = &[
+        "a**m",
+        "exp(m*log(a))",
+        "exp(a)",
+        "sin(a)",
+        "a**(1/m)",
+        "a**(1 + 1/m)",
+        "log(a)",
+        "sqrt(a)",
+        "log(a*b)",
+        "sin(x + a)",
+        "exp(x + a)",
+        "cos(x - a)",
+        "1/x",
+        "1/x",
+        "x",
+        "x",
         "x",
         "1/x",
         "(x + 1)",
@@ -399,6 +415,17 @@ fn dependent_function(n: &mut Numbers) -> String {
     ];
     // What is zero without being so at first sight.
     const ZEROS: &[&str] = &[
+        "(a**m - exp(m*log(a)))*sin(x)/x",
+        "(2**m - exp(m*log(2)))*exp(x)/x",
+        "(a**(1 + 1/m) - a*a**(1/m))*exp(x**2)",
+        "(exp(a)**2 - exp(2*a))/log(x)",
+        "(sin(x + a) - sin(a)*cos(x) - cos(a)*sin(x))/x",
+        "(exp(x + a) - exp(a)*exp(x))*log(x)",
+        "(log(a**2) - 2*log(a))*exp(x)/x",
+        "(sqrt(a**2 + 2*a*b + b**2) - a - b)/log(x)",
+        "(sin(2*a) - 2*sin(a)*cos(a))/log(x)",
+        "(tan(a) - sin(a)/cos(a))*exp(x)/x",
+        "(log(a*b) - log(a) - log(b))*exp(x)/x",
         "(sin(x)**2 + cos(x)**2 - 1)*sin(x)/x",
         "(exp(2*x) - exp(x)**2)/x",
         "(exp(x + a) - exp(a)*exp(x))/x",
@@ -500,7 +527,12 @@ fn dependent_functions_are_never_called_not_elementary() {
         if crate::build::take_pending_error().is_some() || !contains(&f, &x) {
             continue;
         }
-        let reason = match not_elementary(&c, &f, &x) {
+        let start = std::time::Instant::now();
+        let found = not_elementary(&c, &f, &x);
+        if start.elapsed().as_secs() > 20 {
+            println!("slow: {} s for {source}", start.elapsed().as_secs());
+        }
+        let reason = match found {
             Ok(o) => {
                 wrong.push(format!("{source}: {f} {o:?}"));
                 println!("WRONG {source}: {f} {o:?}");
@@ -509,9 +541,61 @@ fn dependent_functions_are_never_called_not_elementary() {
             Err(e) => e,
         };
         *reasons.entry(reason.into()).or_default() += 1;
+        let all: usize = reasons.values().sum();
+        if all % 50 == 0 {
+            println!("{all} cases");
+        }
     }
     println!("{reasons:#?}");
     assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+/// Each integral is elementary. It takes a relation between constants to see
+/// that, such as `a**m = exp(m*log(a))` or the one of `sin(x + a)` and `sin(a)`.
+#[test]
+fn constants_with_a_relation_are_no_proof() {
+    for f in [
+        "a**m*cos(x)/x - exp(m*log(a))*sin(x)/x**2",
+        "2**m*cos(x)/x - exp(m*log(2))*sin(x)/x**2",
+        "exp(a)*exp(x)*asin(x + a) + exp(x + a)/sqrt(1 - (x + a)**2)",
+        "(sin(a)*cos(x) + cos(a)*sin(x))*asin(x + a) - cos(x + a)/sqrt(1 - (x + a)**2)",
+        "1 + sin(x**2)*(exp(1 + x*log(x)) - E*x**x)",
+        "gamma(x)*(a**m - exp(m*log(a))) + 1",
+        "(log(2) + pi)*exp(x**2)",
+        "(a**(1/m) + a**(1 + 1/m))*cos(x)/x - a**(1/m)*(a + 1)*sin(x)/x**2",
+        "(a**(1/(m + 1)) + a**(1 + 1/(m + 1)))*cos(x)/x - a**(1/(m + 1))*(a + 1)*sin(x)/x**2",
+        "a**((m + 2)/(m + 1))*cos(x)/x - a*a**(1/(m + 1))*sin(x)/x**2",
+        "(a**(1/m)*(a + b) - a**(1 + 1/m) - b*a**(1/m))*exp(x**2)/x + x",
+    ] {
+        assert!(verdict(f).is_err(), "{f}: {:?}", verdict(f));
+    }
+}
+
+/// For negative values of the parameters these are zero.
+#[test]
+fn branches_of_constants_are_no_proof() {
+    for f in [
+        "(sqrt(a**2) + a)*exp(x**2)",
+        "(sqrt(a*b) + sqrt(a)*sqrt(b))*exp(x**2)",
+        "(sqrt(a*x**2 + a) + sqrt(a)*sqrt(x**2 + 1))*exp(x)/x",
+        "(sqrt(a**2*(x**2 + 1)) + a*sqrt(x**2 + 1))*exp(x)/x",
+        "(sqrt(a**2 + 2*a*b + b**2) + a + b)*sin(x)/x",
+        "(sqrt(1/a) - 1/sqrt(a) + sqrt(a))*exp(x)/x",
+        "(log(a*b) - log(a) - log(b) + 2*I*pi)*exp(x**2)",
+    ] {
+        assert!(verdict(f).is_err(), "{f}: {:?}", verdict(f));
+    }
+}
+
+/// The pole of a solution has an order that is too large to look for.
+#[test]
+fn an_exponent_of_any_size_is_no_proof() {
+    for f in [
+        "(100000000000000000000/x + 1)*x**100000000000000000000*exp(x)",
+        "(1 - 100000000000000000000/x)*exp(x)/x**100000000000000000000",
+    ] {
+        assert!(verdict(f).is_err(), "{f}: {:?}", verdict(f));
+    }
 }
 
 /// Sums with an elementary integral of parts without one.

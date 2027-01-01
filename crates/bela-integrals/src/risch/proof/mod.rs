@@ -21,6 +21,9 @@
 //! special values only, so there is no proof with one. Where the integrand has
 //! several branches (`sqrt(x**2)`), it is proved for one of them.
 //!
+//! Constants whose relations aren't certain (`exp(a)`, `a**m`, `sqrt(a**2)`) end
+//! the attempt as well, see [`rewrite`].
+//!
 //! Every step that isn't certain ends the attempt. An independent check at
 //! some points compares the integrand with what it was rewritten to, so that a
 //! proof is one for the integrand itself, on the branches of its functions
@@ -58,7 +61,7 @@ use crate::prelude::*;
 use crate::traverse::{has as contains, post_order};
 
 /// The work for one integrand.
-const WORK: u64 = 40_000_000;
+const WORK: u64 = 10_000_000;
 
 /// The largest integrand.
 const NODES: usize = 300;

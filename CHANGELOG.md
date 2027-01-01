@@ -15,8 +15,9 @@ that you already have is affected.
   `x*tan(x)`, `sin(x**2)`, `sqrt(x)/(a + b*exp(x))`, `1/(x*(a + b*sin(c + d*x)))`, and
   `erf(a + b*x)/x`. With parameters, the proof holds for general values of them. Special
   values can have an antiderivative, such as `m = 2` in `x**m*exp(x)`, so there is no proof
-  with a symbol that is declared to be an integer or rational. Where nothing is proved,
-  they answer as before.
+  with a symbol that is declared to be an integer or rational, nor where constants such as
+  `exp(a)`, `a**m`, or `sin(a)` occur on their own. Where nothing is proved, they answer as
+  before.
 
 ## 0.1.7 (2027-01-01)
 
