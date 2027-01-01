@@ -190,7 +190,7 @@ impl GammaIncContextInternal for crate::Context {
             } else if is_half(a) {
                 return Some(self.m2(&self.sqrt_pi(), &self.sf1(Func::Erfc, &self.sqrt1(z))));
             }
-            if is_integer_lit(a) && facts(a).negative() == Some(true) {
+            if is_integer_lit(a) && facts(a).nonpositive() == Some(true) {
                 let e = self.sf2(Func::Expint, &self.sub_(&self.one(), a), z);
                 return Some(self.m2(&e, &self.pow_(&self.unpolarify_(z), a)));
             }

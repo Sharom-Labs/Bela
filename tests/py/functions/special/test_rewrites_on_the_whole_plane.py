@@ -6,6 +6,7 @@ from sympy_bela.sympy import (
     Ci,
     Ei,
     I,
+    Piecewise,
     Rational,
     Shi,
     Si,
@@ -61,6 +62,32 @@ def test_exponential_integrals(f, target):
 def test_bessel_functions(f, order, target):
     if f is not target:
         agree(f(order, z), f(order, z).rewrite(target))
+
+
+# From the series of E1 and of J at the point itself: the turn by pi or pi/2
+# keeps the argument within (-pi, pi].
+@pytest.mark.parametrize(
+    "f, target, point, value",
+    [
+        (expint(1, z * exp_polar(I * pi)), Ei, 1 - I, -1.76462598556385 - 0.753822802079271 * I),
+        (besselj(third, z * polar_lift(I)), besseli, 1 + I, 0.414024921925766 + 0.940286347895262 * I),
+    ],
+)
+def test_a_polar_factor_beside_a_plain_symbol(f, target, point, value):
+    assert abs(f.rewrite(target).subs(z, point).n() - value) < 1e-12
+
+
+@pytest.mark.parametrize("f, target", [(besselj, besseli), (besseli, besselj)])
+def test_bessel_functions_at_zero(f, target):
+    # Both are (z/2)**n/gamma(n + 1) near 0.
+    assert f(third, z).rewrite(target).subs(z, 0) == 0
+    assert f(0, z).rewrite(target).subs(z, 0) == 1
+    assert not f(2, z).rewrite(target).has(Piecewise)
+
+
+def test_the_incomplete_gamma_function_of_order_zero():
+    assert uppergamma(0, z) == expint(1, z)
+    assert uppergamma(0, p) == -Ei(-p)
 
 
 def test_short_forms_where_they_hold():

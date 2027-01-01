@@ -20,6 +20,19 @@ fn tuple_first(e: &Expr) -> Expr {
     e.args()[0].clone()
 }
 
+/// Whether `z` has a polar factor but isn't polar, like `x*exp_polar(I*pi)` with
+/// a plain `x`. Its winding adds to the argument of `x`, so neither the forms
+/// for a point of the Riemann surface nor those for the plane hold for all `x`.
+pub(crate) fn partly_polar(z: &Expr) -> bool {
+    use crate::assume::{Fact, ask};
+    ask(z, Fact::Polar) != Some(true)
+        && bela_core::traverse::has_where(z, |e| match e.node() {
+            Node::Func(Func::ExpPolar | Func::PolarLift, _) => true,
+            Node::Symbol(_) => ask(e, Fact::Polar) == Some(true),
+            _ => false,
+        })
+}
+
 /// `Context` methods of this module (an extension trait: inherent
 /// methods cannot be added to the kernel's type from this crate).
 pub trait RewriteContextInternal {
@@ -430,6 +443,7 @@ impl RewriteContextInternal for crate::Context {
             }
             // Ei
             (F::Ei, Target::Tractable, _) => self.m2(&self.exp1(z), &self.sf1(F::Eis, z)),
+            (F::Ei, _, Some(F::Uppergamma | F::Expint)) if partly_polar(z) => e.clone(),
             (F::Ei, _, Some(g @ (F::Uppergamma | F::Expint))) if !self.on_main_sheet(z) => {
                 let minus = self.neg_(z);
                 let u = match g {
@@ -494,6 +508,7 @@ impl RewriteContextInternal for crate::Context {
                     &self.sf2(F::Uppergamma, &self.sub_(&one, nu), x),
                 )
             }
+            (F::Expint, _, Some(F::Ei)) if partly_polar(&args[1]) => e.clone(),
             (F::Expint, _, Some(F::Ei)) => {
                 let (nu, x) = (&args[0], &args[1]);
                 if is_int_one(nu) && !self.on_main_sheet(x) {
@@ -625,6 +640,11 @@ impl RewriteContextInternal for crate::Context {
                 self.rewrite(&r, Target::Tractable)?
             }
             // the trigonometric integrals
+            (F::Si | F::Ci | F::Shi | F::Chi, _, Some(F::Expint | F::Ei | F::Uppergamma))
+                if partly_polar(z) =>
+            {
+                e.clone()
+            }
             (F::Si | F::Ci | F::Shi | F::Chi, _, Some(F::Expint)) => {
                 self.trig_integral_as_expint(f, z)
             }
