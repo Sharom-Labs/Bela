@@ -109,6 +109,9 @@ impl TrigsimpGroebnerContext for crate::Context {
         order: MonomialOrder,
         polynomial: bool,
     ) -> Result<Expr> {
+        if has_branch_sensitive_i(e) {
+            return Ok(e.clone());
+        }
         fn traverse(c: &Context, e: &Expr, g: &dyn Fn(&Expr) -> Result<Expr>) -> Result<Expr> {
             let args = crate::order::sympy_args(e);
             if args.is_empty() {
