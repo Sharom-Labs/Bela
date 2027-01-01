@@ -212,7 +212,6 @@ CASES += [
     "gegenbauer(2.5, a, x)",
     "gegenbauer(n, S.Half, x)",
     "gegenbauer(n, 1, x)",
-    "gegenbauer(n, -1, x)",
     "gegenbauer(n, 0.5, x)",
     "gegenbauer(n, a, -x)",
     "gegenbauer(n, a, 0)",

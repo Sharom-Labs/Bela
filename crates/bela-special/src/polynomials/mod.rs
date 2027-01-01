@@ -472,11 +472,10 @@ impl PolynomialsContextInternal for crate::Context {
         }
         // C_n^(-1) vanishes only for n >= 3 (generating function
         // 1 - 2*x*r + r**2): a given integer order takes the polynomial
-        // branch, giving 1, -2*x and 1 at n = 0, 1, 2. SymPy's 0 for a
-        // symbolic order is kept, as documented in
-        // docs/known-differences/constructors-apply-generic-parameter-values-at-special-parameters.md.
+        // branch, giving 1, -2*x and 1 at n = 0, 1, 2. A symbolic
+        // order might later be specialized to any of those values.
         if *a == self.int(-1) && crate::gamma::int_of(n).is_none() {
-            return Ok((!bela_core::build::memo::profile::is_native()).then(|| self.zero()));
+            return Ok(None);
         }
         if !is_number_class(n) {
             let two_a = self.o_mul(&self.int(2), a);

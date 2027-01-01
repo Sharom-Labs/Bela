@@ -92,7 +92,6 @@ SAME_AS_SYMPY = [
     "legendre(n, oo)",
     "hermite(n, oo)",
     "hermite_prob(n, oo)",
-    "gegenbauer(n, -1, x)",
     "atan2(y, oo)",
     "elliptic_pi(1, z, m)",
     "elliptic_pi(n, z, 0)",
@@ -150,6 +149,13 @@ def test_riemann_xi_at_trivial_zeros_matches_the_defining_product(k):
 def test_gegenbauer_minus_one_agrees_with_substitution(k):
     a, x = sr.symbols("a x")
     assert sr.expand(sr.gegenbauer(k, -1, x) - sr.gegenbauer(k, a, x).subs(a, -1)) == 0
+
+
+@pytest.mark.parametrize("k, expected", [(0, 1), (1, -6), (2, 1), (3, 0)])
+def test_gegenbauer_at_minus_one_keeps_the_unknown_degree(k, expected):
+    n = sr.Symbol("n", integer=True, nonnegative=True)
+    # The generating function at x=3 is 1 - 6*t + t**2.
+    assert sr.gegenbauer(n, -1, 3).subs(n, k) == expected
 
 
 @settings(max_examples=20, deadline=None)
