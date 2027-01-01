@@ -400,6 +400,93 @@ fn integrate_with_held_float_powers(
     }
 }
 
+/// [`risch_integrate_separate`] for a caller who asks for this algorithm and no
+/// other. Where it gives up, [`super::proof`] may still prove that there is no
+/// elementary integral: then `i` is the whole integral.
+pub fn risch_integrate_or_proof(
+    c: &Context,
+    f: &Expr,
+    x: &Expr,
+    extension: Option<DiffExt>,
+    opts: &RischOptions,
+) -> RResult<(Expr, Expr)> {
+    let given = extension.is_some();
+    let found = risch_integrate_separate(c, f, x, extension, opts);
+    match found {
+        Err(RischError::Err(Error::NotImplemented(_))) if !given => {
+            match super::proof::not_elementary(c, f, x) {
+                Ok(_) => Ok((
+                    c.zero(),
+                    super::nonelementary::non_elementary_integral(c, f, x)?,
+                )),
+                Err(_) => found,
+            }
+        }
+        Ok((r, i)) if !given => Ok((r, confirmed(c, f, x, i)?)),
+        _ => found,
+    }
+}
+
+/// What the algorithm left of the integral of `f`, as an `Integral` where it
+/// isn't proved that `i` isn't elementary. The algorithm takes constants as
+/// independent of each other, but the coefficient in `(2**m -
+/// exp(m*log(2)))*exp(x**2)` is zero. So where there are any but rational
+/// numbers, [`super::proof`] has to confirm it.
+pub(crate) fn confirmed(c: &Context, f: &Expr, x: &Expr, i: Expr) -> crate::error::Result<Expr> {
+    use crate::expr::{Compound, Node, Special};
+    let Node::Compound(Compound::NonElementaryIntegral, args) = i.node() else {
+        return Ok(i);
+    };
+    let constant = |e: &Expr| match e.node() {
+        Node::Symbol(_) => e != x,
+        Node::Special(s) => *s != Special::ImaginaryUnit,
+        Node::Pow([b, n]) => {
+            let whole = n.as_number().and_then(Number::to_big_rational);
+            !crate::traverse::has(b, x) && !whole.is_some_and(|q| q.is_integer())
+        }
+        Node::Func(_, args) => !args.iter().any(|a| crate::traverse::has(a, x)),
+        _ => false,
+    };
+    let known = !crate::traverse::post_order(std::slice::from_ref(f))
+        .iter()
+        .any(constant);
+    if known
+        || super::proof::not_elementary(c, &args[0], x).is_ok()
+        || super::proof::not_elementary(c, f, x).is_ok()
+    {
+        return Ok(i);
+    }
+    c.limits_new_(
+        Compound::Integral,
+        &args[0],
+        vec![c.tuple_(vec![x.clone()])],
+        1,
+    )
+}
+
+/// [`confirmed`] for each indefinite integral in the answer `value` of a
+/// caller outside of this crate.
+pub(crate) fn confirmed_in(c: &Context, value: Expr) -> crate::error::Result<Expr> {
+    use crate::expr::{Compound, Node};
+    let mut map = crate::hash::ExprMap::default();
+    for i in crate::traverse::post_order(std::slice::from_ref(&value)) {
+        if let Node::Compound(Compound::NonElementaryIntegral, args) = i.node()
+            && let [f, limits] = &args[..]
+            && let [x] = limits.args()
+        {
+            let found = confirmed(c, f, x, i.clone())?;
+            if found != i {
+                map.insert(i, found);
+            }
+        }
+    }
+    Ok(if map.is_empty() {
+        value
+    } else {
+        c.xreplace_one(&value, &map)
+    })
+}
+
 /// `risch_integrate(f, x, ...)`: the integral as one expression.
 pub fn risch_integrate(
     c: &Context,

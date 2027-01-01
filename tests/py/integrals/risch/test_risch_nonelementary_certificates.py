@@ -227,3 +227,57 @@ def test_derivatives_over_log_towers_are_never_certified_nonelementary(
         return
     assert not result.has(NonElementaryIntegral)
     assert exactly_zero(S.diff(result, x) - f)
+
+
+@pytest.mark.parametrize(
+    "f",
+    [
+        "sin(x)/x",
+        "x*tan(x)",
+        "sinh(x**2)",
+        "x/(a + b*acos(c*x))**2",
+        "(c + d*x)**m*csc(a + b*x)",
+        "x**2/sqrt(exp(x) + x)",
+        "sqrt(c + d*x)/(a + b*exp(x))**3",
+        "1/(x*log(c*(a + b*x)**n))",
+        "erf(a + b*x)/x",
+        "zeta(2, x)/x",
+    ],
+)
+def test_no_antiderivative_is_proved(f):
+    f = S.sympify(f)
+    for result in (risch_integrate(f, x), S.integrate(f, x, risch=True)):
+        assert isinstance(result, NonElementaryIntegral)
+        assert result.args[0] == f
+
+
+def test_special_values_of_a_symbol_are_no_proof():
+    n = S.Symbol("n", integer=True)
+    with pytest.raises(NotImplementedError):
+        risch_integrate(x**n * S.sin(x), x)
+
+
+@pytest.mark.parametrize(
+    "f",
+    ["x*tan(x)**2", "1/sqrt(1 + cos(x))", "sin(log(x))", "asin(x)**2", "x*Ci(x)"],
+)
+def test_an_elementary_integral_is_never_called_nonelementary(f):
+    try:
+        result = risch_integrate(S.sympify(f), x)
+    except NotImplementedError:
+        return
+    assert not result.has(NonElementaryIntegral)
+
+
+@pytest.mark.parametrize(
+    "f",
+    [
+        "(2**m - exp(m*log(2)))*exp(x**2)",
+        "a**m*exp(x)/x - exp(m*log(a))*exp(x)/x**2",
+        "(sqrt(a**2) + a)*exp(x**2)",
+    ],
+)
+def test_a_relation_between_constants_is_no_proof(f):
+    f = S.sympify(f)
+    for result in (risch_integrate(f, x), S.integrate(f, x, risch=True)):
+        assert not result.has(NonElementaryIntegral)

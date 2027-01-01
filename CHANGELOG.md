@@ -40,6 +40,12 @@ that you already have is affected.
 - `limit(polylog(3, sin(x)/x - Rational(1, 2)), x, oo)` gave `polylog(3, nan)`. A limit
   with `nan` in an argument of a function stays unevaluated now. This is in every version
   before, and in SymPy.
+- `risch_integrate` and `integrate` could return a `NonElementaryIntegral`, a
+  proof that there is no elementary antiderivative, for integrands that are zero or
+  elementary by a relation between constants: `(2**m - exp(m*log(2)))*exp(x**2)` is zero.
+  Where the integrand has parameters or other constants, such a claim now needs a second
+  proof. Without one the rest is an `Integral`, which claims nothing. This is in all
+  earlier versions, and in SymPy.
 
 ### New
 
@@ -60,6 +66,16 @@ that you already have is affected.
     and `(e*x)**(2*n - 1)*(b*sinh(c + d*x**n))**p`, with `hyper`.
   - Powers of `x` beside powers of `asinh` and `acosh`, such as `(a + b*asinh(x))**4/sqrt(x)`,
     and `(d + e*x**r)**q*log(x)**2/x`, with `hyper`.
+- `risch_integrate(f, x)` and `integrate(f, x, risch=True)` prove for many more integrands
+  that there is no elementary antiderivative, and then return a `NonElementaryIntegral`.
+  Until now they gave up on trigonometric, hyperbolic, and inverse functions, on symbolic
+  powers such as `(c + d*x)**m`, on roots, and on special functions: examples are
+  `x*tan(x)`, `sin(x**2)`, `sqrt(x)/(a + b*exp(x))`, `1/(x*(a + b*sin(c + d*x)))`, and
+  `erf(a + b*x)/x`. With parameters, the proof holds for general values of them. Special
+  values can have an antiderivative, such as `m = 2` in `x**m*exp(x)`, so there is no proof
+  with a symbol that is declared to be an integer or rational, nor where constants such as
+  `exp(a)`, `a**m`, or `sin(a)` occur on their own. Where nothing is proved, they answer as
+  before.
 
 ### Changed
 
