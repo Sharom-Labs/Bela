@@ -159,7 +159,12 @@ pub(super) fn findroot(
             if fb.is_zero() {
                 return Ok(b);
             }
-            for _ in 0..limit(if solver == "bisect" { 100 } else { 30 }) {
+            // Halving the interval gains one bit per step: as many steps as
+            // the precision has bits, and some more for a wide interval.
+            let halving = matches!(solver, "bisect" | "ridder");
+            let bits = usize::try_from(wp).unwrap_or(0) + 64;
+            let mut previous: Option<MpN> = None;
+            for _ in 0..limit(if halving { bits.max(100) } else { 30 }) {
                 crate::interrupt::check()?;
                 let width = b.sub(&a, wp);
                 if width.is_zero() {
@@ -180,6 +185,19 @@ pub(super) fn findroot(
                     let r = sqrt(&fm.mul(&fm, wp).sub(&fa.mul(&fb, wp), wp), wp)?;
                     let z = m.add(&m.sub(&a, wp).mul(&s, wp).mul(&fm, wp).div(&r, wp)?, wp);
                     let fz = f(&z)?;
+                    // The points z converge quickly, while only one end of
+                    // the interval may move.
+                    if previous.is_some_and(|p| close(&z, &z.sub(&p, wp).abs(wp))) {
+                        last = Some(z);
+                        break;
+                    }
+                    previous = Some(z.clone());
+                    // The midpoint keeps the interval shrinking.
+                    if sign(&fm)? == sign(&fa)? {
+                        (a, fa) = (m, fm);
+                    } else {
+                        (b, fb) = (m, fm);
+                    }
                     (z, fz)
                 } else {
                     let slope = fb.sub(&fa, wp).div(&width, wp)?;

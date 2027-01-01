@@ -135,3 +135,14 @@ def test_nsolve_mdnewton_accepts_a_named_system_solver():
     x, y = sympy_bela.symbols("x y")
     root = sympy_bela.nsolve([x + y - 3, x - y - 1], [x, y], [0, 0], solver="mdnewton")
     assert list(map(float, root)) == [2, 1]
+
+
+@pytest.mark.parametrize("prec", [15, 50, 100, 400])
+@pytest.mark.parametrize(
+    "solver", ["bisect", "illinois", "anderson", "pegasus", "ridder"]
+)
+def test_interval_solvers_reach_the_requested_precision(solver, prec):
+    x = sympy_bela.Symbol("x")
+    root = sympy_bela.nsolve(x**2 - 2, x, (1, 2), solver=solver, prec=prec)
+    error = root.n(prec + 10) - sympy_bela.sqrt(2).n(prec + 10)
+    assert abs(error) < sympy_bela.Float(10, prec) ** (2 - prec)
