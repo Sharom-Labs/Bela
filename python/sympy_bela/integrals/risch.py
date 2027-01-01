@@ -95,6 +95,9 @@ class NonElementaryIntegral(Integral):
     even one with special functions, and there is a proof. A plain ``Integral``
     makes no claim: there may be an elementary antiderivative or not.
 
+    One that you make yourself, as ``NonElementaryIntegral(f, x)``, is your own
+    claim: nothing checks it.
+
     It is equal to the ``Integral`` with the same arguments; ``is_elementary``,
     which is ``False`` here, tells them apart. Anything that changes the integral, such as a value for a
     parameter, gives an ``Integral`` without the claim.

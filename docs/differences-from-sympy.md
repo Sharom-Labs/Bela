@@ -169,7 +169,8 @@ type(result.subs(a, 0))                     # Integral: no claim for a special v
   and has the same hash. In SymPy the two differ. `is_elementary` tells them apart.
 - `is_elementary` is an attribute of integrals that SymPy doesn't have: `False` with such
   a proof, and `None` where nothing is known, as for every definite integral. It is no
-  assumption, and doesn't start a computation.
+  assumption, and doesn't start a computation. A `NonElementaryIntegral` that you make
+  yourself has `False` too: nothing checks that claim.
 - Whatever changes the integral loses the claim, except for a new name of a symbol.
   SymPy keeps it for any substitution, also where it is false then.
 

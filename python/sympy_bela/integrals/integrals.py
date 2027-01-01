@@ -42,6 +42,9 @@ class Integral(AddWithLimits):
         functions. With symbols as parameters, the proof is for general values of
         them: for special ones there may be an elementary antiderivative.
 
+        This relies on the class. A ``NonElementaryIntegral`` that you make yourself
+        is your own claim, and has ``False`` without a proof.
+
         A definite integral has ``None``: its value is another question. This
         property only reads what is known, and doesn't look for a proof.
 
