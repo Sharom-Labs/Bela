@@ -4,7 +4,7 @@
 use bela_core::{Compound, Context, Expr, Result};
 use bela_ode::ode::util::*;
 
-use crate::algebra::{antiderivative, isolate, tidy};
+use crate::algebra::{antiderivative, is_even, isolate, tidy};
 use crate::check::{Candidate, agrees, holds};
 use crate::constant::Waves;
 use crate::problem::Problem;
@@ -174,9 +174,9 @@ pub fn through_curve(
             if branch != value {
                 candidates.push(Candidate::Explicit(branch));
             }
-        } else {
-            // Where a branch of it misses the data, the relation leaves open
-            // which one is the solution.
+        } else if !is_even(c, &sub(c, &integrals[last], &right), u)? {
+            // A relation for `u` and `-u`, or one with a branch that misses
+            // the data, leaves open which one is the solution.
             candidates.push(relation);
         }
         for s in candidates {

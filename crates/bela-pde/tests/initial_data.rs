@@ -43,10 +43,8 @@ fn a_root_takes_the_branch_of_the_data() {
 fn a_rotation_in_three_variables_has_no_root() {
     let equation = "y*Derivative(u(x, y, z), x) - x*Derivative(u(x, y, z), y) \
                     + Derivative(u(x, y, z), z)";
-    match solve(equation, &[("u(x, y, 0)", "x")]) {
-        Ok(answer) => assert!(!answer.contains("sqrt"), "{answer}"),
-        Err(e) => assert!(matches!(e, Error::NotImplemented(_)), "{e:?}"),
-    }
+    // A relation between squares would leave the sign open.
+    refused(equation, &[("u(x, y, 0)", "x")]);
 }
 
 #[test]
