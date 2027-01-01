@@ -27,6 +27,10 @@ pub fn stirling(n: u64, k: u64, first_kind: bool) -> Option<BigInt> {
     if short > MAX_STIRLING_SIDE {
         return None;
     }
+    if short == 0 {
+        // All items apart, or no sets for them.
+        return Some(BigInt::from(u8::from(r == 0)));
+    }
     let along_r = r <= k;
     let mut line: Vec<BigInt> = (0..=short)
         .map(|i| BigInt::from(u8::from(!along_r || i == 0)))
