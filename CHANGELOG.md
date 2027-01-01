@@ -16,6 +16,10 @@ that you already have is affected.
   - `x**m*(d + e*x**r)**q` times `a + b*log(c*x**n)` or its square, with `hyper`.
   - `x**m` times two logarithms, of `x` and `d + e*x` or both of `d + e*x`, with `hyper`.
   - `(c + d*x)*(b*sin(e + f*x))**n`, the same with `cos` and with `sinh`, with `hyper`.
+- `integrate(f, x, bela={"effort": "max"})` lets each method do up to 30 times as much
+  work where plain `integrate` returns an integral unevaluated. The checks are the same.
+  It can take minutes. `Integral(f, x).doit(bela={"effort": "max"})` does the same, and
+  `doit` of an integral no longer ignores unknown options in `bela`.
 
 ### Changed
 
@@ -29,6 +33,9 @@ that you already have is affected.
 - `Expr.equals` decides numbers that have floats in them by their value. Before, it could
   take a minute to look for an algebraic proof for a complex one, also within `subs` and
   the constructor of `polylog`.
+- `integrate` gives up much sooner on many integrals without an answer, such as products of
+  symbolic powers of `x` and of trigonometric or hyperbolic functions: often in under a
+  second, where it took 4 to 18 seconds.
 
 ## 0.1.7 (2027-01-01)
 
@@ -415,13 +422,6 @@ that you already have is affected.
   and the arguments are real. `Abs(x - I)`, for one, keeps its integral.
 - `pdsolve` gave a long complex expression for `u_x + a*cos(k*x)*cos(n*y)*u_y = 0`. It
   returns a much shorter solution where it has one.
-
-### New
-
-- `integrate(f, x, bela={"effort": "max"})` lets each method do up to 30 times as much
-  work where plain `integrate` returns an integral unevaluated. The checks are the same.
-  It can take minutes. `Integral(f, x).doit(bela={"effort": "max"})` does the same, and
-  `doit` of an integral no longer ignores unknown options in `bela`.
 
 ### Faster
 
