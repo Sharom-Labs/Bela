@@ -4,6 +4,13 @@ What changed for users of bela, newest version first. Wrong answers come first
 in each version, with the versions that have them: check there whether a result
 that you already have is affected.
 
+## Unreleased
+
+### Wrong answers corrected
+
+- **`solve`** no longer gives nonreal values to the real or imaginary components
+  of a complex unknown. For example, `solve([x - 1, re(x) - 2], x)` gives `[]`.
+
 ## 0.1.8 (2027-01-01)
 
 ### Wrong answers corrected

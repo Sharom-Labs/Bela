@@ -681,9 +681,11 @@ impl SolveContextInternal for crate::Context {
     }
     fn check_assumptions_of(&self, val: &Expr, symb: &Expr) -> Option<bool> {
         let Node::Symbol(s) = symb.node() else {
-            // The value of `re(x)` is real.
-            let differs = crate::assume::ask(symb, Fact::Real) == Some(true)
-                && crate::assume::ask(val, Fact::Real) == Some(false);
+            // The auxiliary unknowns introduced by the complex split must
+            // be real, even when assumptions cannot establish that fact.
+            let real = matches!(symb.node(), Node::Func(Func::Re | Func::Im, _))
+                || ask(symb, Fact::Real) == Some(true);
+            let differs = real && ask(val, Fact::Real) == Some(false);
             return Some(!differs);
         };
         let mut known = Some(true);

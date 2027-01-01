@@ -14,8 +14,10 @@ from sympy_bela.sympy import (
     Symbol,
     cbrt,
     exp,
+    im,
     log,
     oo,
+    re,
     solve,
     solveset,
     sqrt,
@@ -46,6 +48,14 @@ q = Symbol("q", negative=True)
 def test_values(equation, values):
     found = sorted(complex(s.n()).real for s in solve(equation))
     assert found == pytest.approx(values, abs=1e-5)
+
+
+@pytest.mark.parametrize(("value", "component"), [(1, re), (1 + I, im)])
+def test_solve_rejects_nonreal_values_for_complex_components(value, component):
+    assert solve([x - value, component(x) - 2], x) == []
+    assert solve([x - (1 + I), component(x) - 1], x) == [
+        {x: 1 + I, re(x): 1, im(x): 1}
+    ]
 
 
 def test_a_symbol_without_assumptions_keeps_them():
