@@ -148,12 +148,34 @@ pub fn nonzero(a: &Asker, cls: &str, e: &Expr) -> Result<Step> {
             yes(true)
         }
         "Mul" => {
-            for arg in crate::order::sympy_args(e) {
-                let r = a.askp(Pred::NonZero, &arg)?;
-                if r == Some(true) {
-                    continue;
+            let margs = crate::order::sympy_args(e);
+            let mut all = true;
+            for arg in &margs {
+                if a.askp(Pred::NonZero, arg)? != Some(true) {
+                    all = false;
+                    break;
                 }
-                return Ok(Value(r));
+            }
+            if all {
+                return yes(true);
+            }
+            // A factor that isn't real and nonzero decides nothing: I*I is
+            // -1. The product is zero, or not real, or it is real and no
+            // factor is zero.
+            if a.askp(Pred::Zero, e)? == Some(true) || a.askp(Pred::Finite, e)? == Some(false) {
+                return yes(false);
+            }
+            let real = a.askp(Pred::Real, e)?;
+            if real != Some(true) {
+                return Ok(Value(real));
+            }
+            for arg in &margs {
+                // An imaginary number isn't zero.
+                if a.askp(Pred::Zero, arg)? != Some(false)
+                    && a.askp(Pred::Imaginary, arg)? != Some(true)
+                {
+                    return unknown();
+                }
             }
             yes(true)
         }

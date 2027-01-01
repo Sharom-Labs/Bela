@@ -582,7 +582,14 @@ fn pow_algebraic(c: &Context, b: &Expr, x: &Expr) -> Option<bool> {
             return None;
         }
         if fl(b, Fact::Algebraic) {
-            return is(x, Fact::Zero);
+            // log(-k) for an integer k >= 0 isn't algebraic, but may be
+            // infinite, where its reciprocal is 0.
+            return is(x, Fact::Zero).filter(|zero| {
+                *zero
+                    || t(x, Fact::Positive)
+                    || t(b, Fact::Finite)
+                    || matches!(b.node(), Node::Symbol(_))
+            });
         }
         if fl(b, Fact::Zero) {
             if t(x, Fact::Nonzero) {
