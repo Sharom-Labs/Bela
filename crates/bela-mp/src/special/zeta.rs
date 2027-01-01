@@ -101,6 +101,10 @@ fn hurwitz(s: &V, a: &V, d: i64) -> R<V> {
     }
 }
 
+/// The most terms that are summed one by one to get past the terms
+/// beside zero, where `a + k` changes its sign.
+pub(crate) const MAX_SHIFT: i64 = 1 << 16;
+
 /// `_hurwitz_reflection(ctx, s, a, d=0, atype)`.
 fn hurwitz_reflection(s: &V, a: &V, atype: Ty) -> R<V> {
     let res = s.re();
@@ -112,6 +116,13 @@ fn hurwitz_reflection(s: &V, a: &V, atype: Ty) -> R<V> {
         }
     }
     if !(atype == Ty::Q || atype == Ty::Z) {
+        return Err(Er::NotImpl);
+    }
+    // Each step below moves `a` by 1, and the sum has a term for each part of
+    // the denominator.
+    if (!a.isnan() && a.abs().gti(MAX_SHIFT))
+        || matches!(a, V::Q(_, q) if *q > crate::int::Int::from(MAX_SHIFT))
+    {
         return Err(Er::NotImpl);
     }
     let t = 1 - s;
@@ -241,6 +252,16 @@ fn hurwitz_em(s: &V, a: &V, d: i64, wprec: i64) -> R<(V, V)> {
     let mut m1: i64 = 0;
     let mut m2: i64 = wprec.div_euclid(3);
     let mut n = m2;
+    // The expansion holds to the right of zero only. To the left its terms get
+    // small as well, and the terms of the sum beside zero would be missing.
+    let below = -&a.re_();
+    if !below.isnan() && below.gti(MAX_SHIFT) {
+        return Err(Er::NotImpl);
+    }
+    if !below.isnan() && below.gti(0) {
+        let below = below.to_int()?.to_i64().ok_or(Er::NotImpl)?;
+        m2 += below + 1;
+    }
     let mut lsum = V::int(0);
     let s = if s.isint() {
         V::Z(s.re_().to_int()?)

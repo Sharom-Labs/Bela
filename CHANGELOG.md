@@ -24,6 +24,14 @@ that you already have is affected.
   in 0.1.5 and 0.1.6.
 - `//` by an Integer dropped the fraction of a Rational, float, or Decimal on the left
   first: `Rational(3, 4)//Integer(-1)` gave 0, where it is -1. This is in 0.1.5 and 0.1.6.
+- `N` of `zeta(s, a)` left out the terms beside zero where `a` is far to the left of it:
+  `N(zeta(3, -Rational(1003, 10)))` gave `4.92e-5`, where it is `-34.4187...`. `sign`,
+  `floor`, and comparisons, and `N` of `harmonic` and `lerchphi`, were wrong with it. Where
+  `a` is below -65536, `N` now leaves the function as it is. This is in 0.1.5 and 0.1.6.
+- `N` lost the smaller part of some values at an argument that is tiny beside 1:
+  `N(acoth(Rational(1, 10**25)))` had the real part 0, where it is `1.0e-25`, and
+  `N(lowergamma(I/10**50, 2))` had the real part `0.693...`, where it is `-0.626...`. This
+  is in 0.1.5 and 0.1.6.
 
 ## 0.1.6 (2026-12-31)
 
