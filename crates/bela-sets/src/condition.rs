@@ -182,7 +182,11 @@ impl ConditionContext for crate::Context {
         if is_true(&condition) {
             return Ok(base_set);
         }
-        if is_false(&condition) || set_kind(&base_set) == Some(Compound::EmptySet) {
+        if is_false(&condition)
+            || set_kind(&base_set) == Some(Compound::EmptySet)
+            || (set_kind(&base_set) == Some(Compound::Range)
+                && self.set_is_empty(&base_set)? == Some(true))
+        {
             return Ok(self.empty_set());
         }
         for i in &flat {
