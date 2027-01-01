@@ -628,7 +628,7 @@ impl<'a> CodePrinter<'a> {
 /// `Contains(x, S)` for the integers, or those from 0 or 1 on, as a
 /// comparison, which every language has.
 fn integer_test(e: &Expr) -> Option<Expr> {
-    use crate::expr::{Compound, Func, Node};
+    use crate::expr::Compound;
     let Node::Compound(Compound::Contains, args) = e.node() else {
         return None;
     };
