@@ -636,8 +636,13 @@ impl CollectContextInternal for crate::Context {
             }
         }
         if let Some(o) = order_term {
-            for (_, v) in out.iter_mut() {
-                *v = self.add_(vec![v.clone(), o.clone()]);
+            if out.is_empty() {
+                // The expression may consist solely of its order term.
+                out.push((self.one(), o));
+            } else {
+                for (_, v) in out.iter_mut() {
+                    *v = self.add_(vec![v.clone(), o.clone()]);
+                }
             }
         }
         Ok(out)

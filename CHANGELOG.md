@@ -8,6 +8,8 @@ that you already have is affected.
 
 ### Wrong answers corrected
 
+- **`collect`** retains a standalone series order term.
+
 - **`Poly` and `PurePoly`** interpret a symbolic `Tuple` of coefficients
   in descending degree, just like a list. Dictionary monomial keys may
   also be symbolic tuples.

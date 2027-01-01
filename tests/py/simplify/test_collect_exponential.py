@@ -24,3 +24,10 @@ def test_collect_keeps_the_value(f):
 def test_collect_still_groups_powers_of_an_exponential():
     e = s.exp(y)
     assert s.collect(x * e**2 + 3 * e**2 + x * e, e) == (x + 3) * e**2 + x * e
+
+
+@pytest.mark.parametrize("evaluate", [True, False])
+def test_collect_keeps_a_standalone_order_term(evaluate):
+    term = s.O(x)
+    got = s.collect(term, s.I, evaluate=evaluate)
+    assert got == (term if evaluate else {s.S.One: term})
