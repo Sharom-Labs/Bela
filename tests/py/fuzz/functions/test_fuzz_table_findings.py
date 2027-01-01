@@ -117,18 +117,13 @@ def assert_p11(stored_sympy_reference, src):
 @pytest.mark.parametrize(
     "src",
     [
-        # `_stirling1`/`_stirling2` return `row[k]` of `row = [0, 1]`: Python
-        # indexing for a negative k (1, 0, then IndexError), after the
-        # special values; a reduced number (`d`) can make n negative.
-        "stirling(10, -1)",
+        # Not k = -1 and k <= -3: SymPy's `row[k]` of `row = [0, 1]` gives 1
+        # and IndexError there, where the number is 0
+        # (`test_stirling_negative_k.py`).
         "stirling(10, -2)",
-        "stirling(10, -3)",
-        "stirling(4, -1, kind=1)",
         "stirling(4, -2, kind=1)",
         "stirling(2, -1, kind=1)",
         "stirling(1, -1, kind=1)",
-        "stirling(1, -5, kind=1)",
-        "stirling(4, -1, signed=True)",
         "stirling(0, -1)",
         "stirling(2, 2, d=5)",
         "stirling(10, -1, kind=3)",
