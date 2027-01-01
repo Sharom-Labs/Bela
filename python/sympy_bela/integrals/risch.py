@@ -80,7 +80,17 @@ def _z(z):
 
 
 class NonElementaryIntegral(Integral):
-    """An ``Integral`` proven to have no elementary antiderivative."""
+    """An ``Integral`` proven to have no elementary antiderivative.
+
+    An antiderivative made from elementary functions and the functions in the
+    integrand is excluded. One with other functions may exist: the integral of
+    ``sin(x)/x`` is ``Si(x)``.
+
+    With symbols as parameters, the proof is for general values of them: for
+    values without an algebraic relation between them. It says nothing about
+    special values: ``x**m*exp(x)`` has no elementary antiderivative for a
+    general ``m``, but it has one for ``m = 2``.
+    """
 
     __slots__ = ()
 

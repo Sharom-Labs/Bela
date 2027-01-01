@@ -247,6 +247,338 @@ fn derivatives_are_never_called_not_elementary() {
     assert!(wrong.is_empty(), "{wrong:#?}");
 }
 
+/// An elementary function that is hard for the proofs: with exponentials,
+/// logarithms, and roots that depend on each other, in parts that are often not
+/// elementary on their own.
+fn dependent_function(n: &mut Numbers) -> String {
+    const EXPONENTIALS: &[&str] = &[
+        "exp(x)",
+        "exp(2*x)",
+        "exp(x/2)",
+        "exp(-x)",
+        "exp(x/3)",
+        "exp(a*x)",
+        "exp(b*x)",
+        "exp((a + b)*x)",
+        "exp(a*x/2)",
+        "2**x",
+        "4**x",
+        "a**x",
+        "exp(x + log(x))",
+        "exp(x**2)",
+        "exp(x**2 + x)",
+        "exp(1/x)",
+        "x**x",
+        "exp(exp(x))",
+        "exp(2*exp(x))",
+        "sin(x)",
+        "cos(x)",
+        "sin(2*x)",
+        "tan(x)",
+        "tan(x/2)",
+        "tanh(x)",
+        "tanh(x/2)",
+        "cosh(x)",
+        "sinh(2*x)",
+        "exp(I*x)",
+        "sec(x)",
+        "coth(a*x)",
+        "tan(a*x + b)",
+        "sin(a*x)",
+        "cos(b*x)",
+        "sin(a*x + b)",
+        "sech(x)",
+        "csch(x/2)",
+        "exp(x)*tan(x)",
+        "exp(sin(x))",
+        "exp(tan(x))",
+    ];
+    const LOGARITHMS: &[&str] = &[
+        "log(x)",
+        "log(2*x)",
+        "log(x**2)",
+        "log(a*x)",
+        "log(x + 1)",
+        "log(x**2 - 1)",
+        "log(x - 1)",
+        "log(x/(x + 1))",
+        "log(a*x + b)",
+        "log(x**2 + 1)",
+        "atan(x)",
+        "atan(1/x)",
+        "acot(x)",
+        "atanh(x)",
+        "log(log(x))",
+        "log(2*log(x))",
+        "log(exp(x) + 1)",
+        "log(exp(2*x) - 1)",
+        "log(exp(x) - 1)",
+        "log(sin(x))",
+        "log(cos(x))",
+        "log(tan(x))",
+        "asin(x)",
+        "acos(x)",
+        "asinh(x)",
+        "acosh(x)",
+        "asin(a*x)",
+        "log(x + sqrt(x**2 + 1))",
+        "log(c*x**m)",
+        "log(a*(x + b)**n)",
+        "atan(sqrt(x))",
+        "log(sqrt(x) + 1)",
+        "log(tanh(x))",
+    ];
+    const ROOTS: &[&str] = &[
+        "sqrt(x)",
+        "x**(1/3)",
+        "sqrt(x + 1)",
+        "sqrt(x - 1)",
+        "sqrt(x**2 - 1)",
+        "sqrt(1 - x**2)",
+        "sqrt(1 - x)",
+        "sqrt(x**2 + x)",
+        "sqrt(a*x + b)",
+        "sqrt(a**2 - x**2)",
+        "sqrt(a - x)",
+        "sqrt(exp(x))",
+        "sqrt(exp(x) + 1)",
+        "sqrt(exp(2*x) - 1)",
+        "sqrt(exp(x) - 1)",
+        "sqrt(log(x))",
+        "sqrt(log(x) + 1)",
+        "log(x)**(1/3)",
+        "sqrt(1 + cos(x))",
+        "sqrt(1 - cos(x))",
+        "sqrt(1 + sin(x))",
+        "sqrt(a + a*sin(x))",
+        "sqrt(sin(x))",
+        "sqrt(tan(x))",
+        "sqrt(1 + tan(x)**2)",
+        "sqrt(sec(x))",
+        "sqrt(a + b*cos(x))",
+        "sqrt(cosh(x) + 1)",
+        "sqrt(cosh(x)**2)",
+        "sqrt(tanh(x))",
+        "sqrt(1 + sqrt(x))",
+        "sqrt(x + sqrt(x))",
+        "sqrt(1 + sqrt(1 + x))",
+        "sqrt(1 + exp(x/2))",
+        "sqrt(exp(x) + x)",
+        "sqrt(x*exp(x))",
+        "sqrt(x*log(x))",
+        "sqrt(log(x)/x)",
+        "(exp(x) + 1)**(1/3)",
+        "x**m",
+        "(x + 1)**m",
+        "(a*x + b)**m",
+        "x**(m + 1)",
+        "x**(2*m)",
+        "exp(x)**m",
+        "sin(x)**m",
+        "log(x)**m",
+        "(exp(x) + 1)**m",
+        "(1 + cos(x))**m",
+        "(x**2)**m",
+    ];
+    const RATIONAL: &[&str] = &[
+        "x",
+        "1/x",
+        "(x + 1)",
+        "1/(x + 1)",
+        "x**2",
+        "1/x**2",
+        "(x - a)",
+        "1/(x - a)",
+        "1/(x**2 + 1)",
+        "a",
+        "b",
+        "2",
+        "(a - b)",
+        "1/(a*x + b)",
+        "m",
+    ];
+    // What is zero without being so at first sight.
+    const ZEROS: &[&str] = &[
+        "(sin(x)**2 + cos(x)**2 - 1)*sin(x)/x",
+        "(exp(2*x) - exp(x)**2)/x",
+        "(exp(x + a) - exp(a)*exp(x))/x",
+        "((x + 1)**2 - x**2 - 2*x - 1)*exp(x**2)",
+        "(tan(x) - sin(x)/cos(x))*x",
+        "(cosh(x) - exp(x)/2 - exp(-x)/2)/x",
+        "(sin(2*x) - 2*sin(x)*cos(x))/log(x)",
+        "(sqrt(x + 1)**2 - x - 1)/log(x)",
+        "(x**(m + 1) - x*x**m)*exp(x)",
+        "(1/cos(x)**2 - tan(x)**2 - 1)*x",
+    ];
+    let atom = |n: &mut Numbers| -> String {
+        let all = [EXPONENTIALS, LOGARITHMS, ROOTS, RATIONAL][n.below(4)];
+        n.of(all).into()
+    };
+    let product = |n: &mut Numbers| -> String {
+        let mut r = atom(n);
+        for _ in 0..n.below(3) {
+            r = format!("{r}{}({})", n.of(&["*", "*", "*", "/"]), atom(n));
+        }
+        r
+    };
+    let mut sum = product(n);
+    for _ in 0..n.below(3) {
+        sum = format!(
+            "{sum} + ({})*{}",
+            n.of(&["1", "-1", "2", "a", "b", "-1/2"]),
+            product(n)
+        );
+    }
+    let mut r = match n.below(8) {
+        0 => format!("1/({sum})"),
+        1 => format!("log({sum})"),
+        2 => format!("({sum})**2"),
+        3 => format!("sqrt({sum})"),
+        4 => format!("atan({sum})"),
+        _ => sum,
+    };
+    // Special values of the parameters.
+    for (from, to) in [
+        ("b", "a"),
+        ("c", "1"),
+        ("b", "0"),
+        ("a", "1"),
+        ("a", "-1"),
+        ("m", "1/2"),
+    ] {
+        if n.below(8) == 0 {
+            r = with_value(&r, from, to);
+        }
+    }
+    if n.below(6) == 0 {
+        // The derivative of this term is added as it is.
+        r = format!("{r}|{}", n.of(ZEROS));
+    }
+    r
+}
+
+/// `source` with `to` in place of the symbol `from`.
+fn with_value(source: &str, from: &str, to: &str) -> String {
+    let all: Vec<char> = source.chars().collect();
+    let mut r = String::new();
+    for (i, c) in all.iter().enumerate() {
+        let letter = |i: Option<usize>| {
+            i.and_then(|i| all.get(i))
+                .is_some_and(|c| c.is_ascii_alphabetic())
+        };
+        if c.to_string() == from && !letter(i.checked_sub(1)) && !letter(Some(i + 1)) {
+            r.push_str(&format!("({to})"));
+        } else {
+            r.push(*c);
+        }
+    }
+    r
+}
+
+/// The derivatives of these, as they are or expanded, and with a hidden zero.
+#[test]
+fn dependent_functions_are_never_called_not_elementary() {
+    crate::test_support::install_subsystems();
+    let mut n = Numbers(seed() + 200);
+    let mut reasons: BTreeMap<String, usize> = BTreeMap::new();
+    let mut wrong = vec![];
+    for _ in 0..count(20) {
+        let source = dependent_function(&mut n);
+        let (first, zero) = source.split_once('|').unwrap_or((&source, "0"));
+        let c = Context::new();
+        let x = c.symbol("x");
+        let (Ok(e), Ok(zero)) = (parse_expr(&c, first), parse_expr(&c, zero)) else {
+            let _ = crate::build::take_pending_error();
+            *reasons.entry("unread".into()).or_default() += 1;
+            continue;
+        };
+        let Ok(f) = derivative(&e, &x) else { continue };
+        let mut f = c.add2_(&f, &zero);
+        if n.below(2) == 0 {
+            f = c.expand(&f).unwrap_or(f);
+        }
+        if crate::build::take_pending_error().is_some() || !contains(&f, &x) {
+            continue;
+        }
+        let reason = match not_elementary(&c, &f, &x) {
+            Ok(o) => {
+                wrong.push(format!("{source}: {f} {o:?}"));
+                println!("WRONG {source}: {f} {o:?}");
+                "WRONG"
+            }
+            Err(e) => e,
+        };
+        *reasons.entry(reason.into()).or_default() += 1;
+    }
+    println!("{reasons:#?}");
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+/// Sums with an elementary integral of parts without one.
+#[test]
+fn parts_are_not_taken_for_the_sum() {
+    for f in [
+        "exp(x)/x - exp(x)/x**2",
+        "1/log(x) - 1/log(x)**2",
+        "log(log(x)) + 1/log(x)",
+        "x*tan(x) - log(cos(x))",
+        "exp(x**2) + 2*x**2*exp(x**2)",
+        "log(x)/(x + 1) + log(x + 1)/x",
+        "sin(x)/x + log(x)*cos(x)",
+        "x**x*log(x) + x**x",
+        "erf(x) + 2*x*exp(-x**2)/sqrt(pi)",
+        "sqrt(cos(x))/(sin(x) + 1) - sqrt(cos(x))/(sin(x) + 1)",
+    ] {
+        assert!(verdict(f).is_err(), "{f}: {:?}", verdict(f));
+    }
+}
+
+/// The same for what `risch_integrate` returns, which has a second algorithm.
+#[test]
+fn risch_integrate_makes_no_false_claim() {
+    crate::test_support::install_subsystems();
+    let mut n = Numbers(seed() + 100);
+    let mut wrong = vec![];
+    let (mut all, mut solved, mut stopped) = (0, 0, 0);
+    for _ in 0..count(40) {
+        let depth = 1 + n.below(2);
+        let source = match n.below(2) {
+            0 => function(&mut n, depth),
+            _ => dependent_function(&mut n)
+                .split('|')
+                .next()
+                .unwrap_or("x")
+                .into(),
+        };
+        let c = Context::new();
+        let x = c.symbol("x");
+        let Ok(e) = parse_expr(&c, &source) else {
+            continue;
+        };
+        let Ok(f) = derivative(&e, &x) else { continue };
+        if !contains(&f, &x) {
+            continue;
+        }
+        all += 1;
+        let options = super::super::integrate::RischOptions::default();
+        let run = || super::super::integrate::risch_integrate_or_proof(&c, &f, &x, None, &options);
+        let Some(found) = crate::rule_based::within(WORK / 4, run) else {
+            stopped += 1;
+            continue;
+        };
+        let _ = crate::build::take_pending_error();
+        let Ok((_, i)) = found else { continue };
+        solved += usize::from(i.is_zero());
+        let claim = |e: &Expr| matches!(e.node(), Node::Compound(k, _) if *k == crate::expr::Compound::NonElementaryIntegral);
+        if post_order(&[i]).iter().any(claim) {
+            wrong.push(format!("{source}: {f}"));
+            println!("{wrong:#?}");
+        }
+    }
+    println!("{all} integrands, {solved} solved, {stopped} stopped");
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
 /// A file with one integrand in a line, all with elementary integrals.
 #[test]
 #[ignore = "needs a file"]
@@ -260,13 +592,15 @@ fn a_list_of_elementary_integrals() {
         let (id, source) = line.split_once('\t').unwrap();
         let c = Context::new();
         let start = std::time::Instant::now();
-        let found = match parse_expr(&c, source) {
+        let run = || match parse_expr(&c, source) {
             Ok(f) => match not_elementary(&c, &f, &c.symbol("x")) {
                 Ok(o) => format!("PROVED {o:?}"),
                 Err(e) => e.to_string(),
             },
-            Err(e) => format!("unread {e:?}"),
+            Err(_) => "unread".into(),
         };
+        let found = std::panic::catch_unwind(std::panic::AssertUnwindSafe(run))
+            .unwrap_or_else(|_| "PANIC".into());
         println!(
             "{id}\t{found}\t{:.1}\t{source}",
             start.elapsed().as_secs_f64()
