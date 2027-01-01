@@ -86,12 +86,16 @@ def test_empty_output_errors(source, flags, sympy_reference):
     assert run(sympy_bela) == expected, (source, flags)
 
 
-def test_solve_leaves_a_held_integral_opaque():
+def test_solve_does_not_claim_that_a_held_integral_has_no_root():
     import sympy_bela.sympy as s
 
-    x, a = s.symbols("x a")
-    f, g = s.Function("f"), s.Function("g")
-    assert s.solve(s.Integral(a * g(x) + f(x), (x, 0, s.oo)), a) == []
+    x, a, t = s.symbols("x a t")
     held = s.Integral(a + 2, (x, 0, 3))
-    assert s.solve(held, a) == []
+    # An empty list would deny the root a = -2, and x = 0 below.
     assert s.solve(held.doit(), a) == [-2]
+    for equation, unknown in (
+        (held, a),
+        (s.Integral(s.exp(s.cos(t) + t**3), (t, 0, x)), x),
+    ):
+        with pytest.raises(NotImplementedError):
+            s.solve(equation, unknown)
