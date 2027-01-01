@@ -167,7 +167,10 @@ def test_evalf_raw_parts(source, prec):
 @pytest.mark.parametrize("ints", [False, True])
 def test_get_integer_part(source, no, ints):
     expected = _ev(sympy).get_integer_part(sympy.sympify(source), no, {}, ints)
-    assert _ev(sympy_bela).get_integer_part(sympy_bela.sympify(source), no, {}, ints) == expected
+    assert (
+        _ev(sympy_bela).get_integer_part(sympy_bela.sympify(source), no, {}, ints)
+        == expected
+    )
 
 
 def test_evalf_options_substitutions_and_no_input_mutation():

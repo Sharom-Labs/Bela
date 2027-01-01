@@ -38,7 +38,7 @@ def test_even_root_expands_on_its_local_positive_branch(power, offset):
     s = sympy_bela
     x = s.Symbol("x")
     u = s.sin(x) - offset
-    root = (u**power)**s.Rational(1, power)
+    root = (u**power) ** s.Rational(1, power)
     # u is negative near zero. The real principal root is -u there.
     assert root.nseries(x, 0, 4).removeO().expand() == offset - x + x**3 / 6
     assert s.limit((root - offset) / x, x, 0) == -1
@@ -62,10 +62,13 @@ def test_complex_power_series_respects_its_real_magnitude_order(case):
     with mp.workdps(40):
         for denominator in (1000, 10000):
             t = mp.mpf(1) / denominator
-            expected = {
-                "quadratic": lambda: (t + t**2) ** (3 * mp.j),
-                "sine": lambda: mp.sin(t) ** mp.j,
-                "square_root": lambda: (mp.sqrt(1 + t) - 1) ** mp.j,
-            }[case]()
-            value = complex(series.removeO().subs(x, s.Rational(1, denominator)).evalf(30))
+            if case == "quadratic":
+                expected = (t + t**2) ** (3 * mp.j)
+            elif case == "sine":
+                expected = mp.sin(t) ** mp.j
+            else:
+                expected = (mp.sqrt(1 + t) - 1) ** mp.j
+            value = complex(
+                series.removeO().subs(x, s.Rational(1, denominator)).evalf(30)
+            )
             assert abs(value - expected) < 10 * t**n

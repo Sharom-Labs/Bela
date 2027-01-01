@@ -57,7 +57,9 @@ def test_half_line_transform_against_quadrature(at):
         ):
             got = transform(f, x, k).subs(k, at)
             want = factor * mpmath.quadosc(
-                lambda t: t**power * kernel(at * t) / (1 + t*t),
+                lambda t, power=power, kernel=kernel: (
+                    t**power * kernel(at * t) / (1 + t * t)
+                ),
                 [0, mpmath.inf],
                 omega=abs(at),
             )
@@ -73,6 +75,8 @@ def test_lorentzian_is_even():
 def test_angular_fourier_helper_accepts_both_normalizations(amplitude, exponent):
     from sympy_bela.sympy.integrals.transforms import _fourier_transform
 
-    value, condition = _fourier_transform(s.DiracDelta(x - 2), x, k, amplitude, exponent, "Fourier")
+    value, condition = _fourier_transform(
+        s.DiracDelta(x - 2), x, k, amplitude, exponent, "Fourier"
+    )
     assert condition is s.S.true
     assert value == amplitude * s.exp(2 * exponent * s.I * k)

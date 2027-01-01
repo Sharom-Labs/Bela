@@ -3,8 +3,8 @@ symbol that is declared real or positive."""
 
 import pytest
 from sympy_bela.sympy import (
-    CRootOf,
     Contains,
+    CRootOf,
     FiniteSet,
     I,
     Interval,
@@ -53,9 +53,7 @@ def test_values(equation, values):
 @pytest.mark.parametrize(("value", "component"), [(1, re), (1 + I, im)])
 def test_solve_rejects_nonreal_values_for_complex_components(value, component):
     assert solve([x - value, component(x) - 2], x) == []
-    assert solve([x - (1 + I), component(x) - 1], x) == [
-        {x: 1 + I, re(x): 1, im(x): 1}
-    ]
+    assert solve([x - (1 + I), component(x) - 1], x) == [{x: 1 + I, re(x): 1, im(x): 1}]
 
 
 def test_a_symbol_without_assumptions_keeps_them():
@@ -84,9 +82,14 @@ def test_membership():
     for number in (root**3, exp(LambertW(-3))):
         assert Interval.open(0, oo).contains(number) == False
         assert Interval(-9, 9).contains(number) == False
-    assert Interval(0, 2).contains((-1) ** Rational(1, 3) + (-1) ** Rational(-1, 3)) == True
+    assert (
+        Interval(0, 2).contains((-1) ** Rational(1, 3) + (-1) ** Rational(-1, 3))
+        == True
+    )
     equation = x**2 + x - 3 - 1 / cbrt(x)
-    assert solveset(equation, x, Interval.open(0, oo)) == FiniteSet(CRootOf(x**7 + x**4 - 3 * x - 1, 2) ** 3)
+    assert solveset(equation, x, Interval.open(0, oo)) == FiniteSet(
+        CRootOf(x**7 + x**4 - 3 * x - 1, 2) ** 3
+    )
 
 
 @pytest.mark.parametrize(

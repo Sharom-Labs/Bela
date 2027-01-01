@@ -26,7 +26,9 @@ DPS = 50
 
 def build(lib, source):
     names = {name: getattr(lib, name) for name in dir(lib) if not name.startswith("_")}
-    names.update({name: lib.Symbol(name) for name in ("a", "m", "n", "s", "x", "y", "z")})
+    names.update(
+        {name: lib.Symbol(name) for name in ("a", "m", "n", "s", "x", "y", "z")}
+    )
     return eval(source, names)
 
 
@@ -109,10 +111,14 @@ def test_numbers_get_the_defined_value(stored_sympy_reference, source, value):
 
 @pytest.mark.parametrize("source", SAME_AS_SYMPY)
 def test_same_value_as_sympy(stored_sympy_reference, source):
-    assert_same_as_sympy(stored_sympy_reference, f"str({source})", {}, source_outcome(source))
+    assert_same_as_sympy(
+        stored_sympy_reference, f"str({source})", {}, source_outcome(source)
+    )
 
 
-@pytest.mark.parametrize("order, expected", [(sr.S.Half, -sr.oo), (sr.Rational(9, 5), 0)])
+@pytest.mark.parametrize(
+    "order, expected", [(sr.S.Half, -sr.oo), (sr.Rational(9, 5), 0)]
+)
 def test_hurwitz_infinity_stays_symbolic_until_order_is_known(order, expected):
     parameter = sr.Symbol("s")
     assert sr.zeta(parameter, sr.oo).subs(parameter, order) == expected
@@ -142,7 +148,14 @@ def xi_near(s):
     """The defining product of xi just off s, where it is regular."""
     with mpmath.workdps(2 * DPS):
         t = mpmath.mpf(s) + mpmath.mpf(10) ** (-DPS - 10)
-        return t * (t - 1) / 2 * mpmath.pi ** (-t / 2) * mpmath.gamma(t / 2) * mpmath.zeta(t)
+        return (
+            t
+            * (t - 1)
+            / 2
+            * mpmath.pi ** (-t / 2)
+            * mpmath.gamma(t / 2)
+            * mpmath.zeta(t)
+        )
 
 
 @pytest.mark.parametrize("k", [1, 2, 5])
@@ -171,7 +184,7 @@ def test_elliptic_pi_zero_parameter_can_specialize_beyond_first_half_period():
     value = sr.elliptic_pi(n, z, 0).subs({n: sr.S.Half, z: sr.Rational(5, 2)})
     with mpmath.workdps(40):
         # Integrate the defining kernel directly, not the branch-local formula.
-        expected = mpmath.quad(lambda t: 1 / (1 - mpmath.sin(t)**2 / 2), [0, 2.5])
+        expected = mpmath.quad(lambda t: 1 / (1 - mpmath.sin(t) ** 2 / 2), [0, 2.5])
         assert abs(mpmath.mpf(str(value.evalf(30))) - expected) < mpmath.mpf("1e-28")
 
 
@@ -181,10 +194,20 @@ def test_elliptic_pi_zero_parameter_can_specialize_beyond_first_half_period():
     z=st.fractions(min_value=-7, max_value=7, max_denominator=8),
 )
 def test_elliptic_pi_with_zero_parameter_is_the_integral(n, z):
-    value = sr.elliptic_pi(sr.Rational(n.numerator, n.denominator), sr.Rational(z.numerator, z.denominator), 0).evalf(30)
+    value = sr.elliptic_pi(
+        sr.Rational(n.numerator, n.denominator),
+        sr.Rational(z.numerator, z.denominator),
+        0,
+    ).evalf(30)
     with mpmath.workdps(40):
-        expected = mpmath.ellippi(mpmath.mpf(n.numerator) / n.denominator, mpmath.mpf(z.numerator) / z.denominator, 0)
-    assert abs(complex(value) - complex(expected)) < 1e-25 * (1 + abs(complex(expected)))
+        expected = mpmath.ellippi(
+            mpmath.mpf(n.numerator) / n.denominator,
+            mpmath.mpf(z.numerator) / z.denominator,
+            0,
+        )
+    assert abs(complex(value) - complex(expected)) < 1e-25 * (
+        1 + abs(complex(expected))
+    )
 
 
 @settings(max_examples=60, deadline=None)

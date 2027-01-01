@@ -72,4 +72,10 @@ def test_logarithm_on_either_bank_of_a_bessel_constant(side, sign):
     value = s.limit(s.log(arg), x, 0, dir=side)
     assert s.im(value).simplify() == sign * s.pi
     with mp.workdps(30):
-        assert abs(complex(value.evalf(30)) - (mp.log(mp.besselj(0, 1)) + sign * mp.j * mp.pi)) < 1e-14
+        assert (
+            abs(
+                complex(value.evalf(30))
+                - (mp.log(mp.besselj(0, 1)) + sign * mp.j * mp.pi)
+            )
+            < 1e-14
+        )

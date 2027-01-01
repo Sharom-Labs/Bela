@@ -28,8 +28,12 @@ def test_tensor_product_none_arguments(position, value):
         assert run(sympy_bela) == run(sympy)
     else:
         Q = importlib.import_module(sympy_bela.__name__ + ".physics.quantum")
-        power = (Q.TensorProduct(Q.Ket("phi"), Q.Bra("phi")) ** -1 if value == "inverse"
-                 else Q.TensorProduct(Q.Ket("psi"), Q.Operator("A")) ** sympy_bela.Symbol("x"))
+        power = (
+            Q.TensorProduct(Q.Ket("phi"), Q.Bra("phi")) ** -1
+            if value == "inverse"
+            else Q.TensorProduct(Q.Ket("psi"), Q.Operator("A"))
+            ** sympy_bela.Symbol("x")
+        )
         assert isinstance(power, sympy_bela.Pow)
         args = [Q.Operator("B")]
         args.insert(position, power)
@@ -55,7 +59,9 @@ def test_expand_reads_the_sympified_objects_method(value, hints):
         Q = importlib.import_module(sympy_bela.__name__ + ".physics.quantum")
         product = Q.TensorProduct(Q.Ket("psi"), Q.Operator("A"))
         x = sympy_bela.Symbol("x")
-        assert sympy_bela.expand(product**x, **hints) == sympy_bela.Pow(product, x, evaluate=False)
+        assert sympy_bela.expand(product**x, **hints) == sympy_bela.Pow(
+            product, x, evaluate=False
+        )
 
 
 def test_expand_reads_matrix_method_once():

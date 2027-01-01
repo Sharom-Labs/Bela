@@ -73,7 +73,11 @@ def test_deltaproduct_without_simple_delta(f, limit):
     # SymPy bug 23 (docs/known-differences-index.md): with no simple delta in the
     # variable SymPy recurses until RecursionError; the product is the plain
     # product.
-    ns = {"x": sympy_bela.Symbol("x"), "y": sympy_bela.Symbol("y"), "n": sympy_bela.Symbol("n")}
+    ns = {
+        "x": sympy_bela.Symbol("x"),
+        "y": sympy_bela.Symbol("y"),
+        "n": sympy_bela.Symbol("n"),
+    }
     fe, le = sympy_bela.sympify(f, locals=ns), sympy_bela.sympify(limit, locals=ns)
     assert sympy_bela.concrete.delta.deltaproduct(fe, le) == sympy_bela.product(fe, le)
 

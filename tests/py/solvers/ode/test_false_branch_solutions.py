@@ -207,7 +207,7 @@ def test_translated_autonomous_square_root_preserves_its_principal_slope(rate, s
     (constant,) = solution.free_symbols - {x}
     for point in (-4, 4):
         # The same squared value is on the wrong branch when x < 0.
-        value = (rate * Rational(point, 2))**2 - shift
+        value = (rate * Rational(point, 2)) ** 2 - shift
         accepted = solution.xreplace({y: value}).subs({x: point, constant: 0})
         assert bool(accepted) == (point > 0)
     relation = solution.lhs - solution.rhs
@@ -218,7 +218,7 @@ def test_translated_autonomous_square_root_preserves_its_principal_slope(rate, s
 
 def test_nth_order_reduction_keeps_the_principal_sine_chart():
     y = f(x)
-    equation = y.diff(x, 2) - sqrt(1 - y.diff(x)**2)
+    equation = y.diff(x, 2) - sqrt(1 - y.diff(x) ** 2)
     solutions = dsolve(equation, y, hint="nth_order_reducible")
     moving = []
     for solution in solutions:
@@ -236,7 +236,7 @@ def test_nth_order_reduction_keeps_the_principal_sine_chart():
 @pytest.mark.parametrize("scale", [1, 3])
 def test_logarithmic_inverse_chart_keeps_the_original_logarithm(scale):
     y = f(x)
-    equation = (2 * x**Rational(3, 2) * scale * y + 2 * x) * y.diff(x) - y * log(y)
+    equation = (2 * x ** Rational(3, 2) * scale * y + 2 * x) * y.diff(x) - y * log(y)
     solution = dsolve(equation, y)
     u = symbols("u")
     relation = (solution.lhs - solution.rhs).subs(y, u)

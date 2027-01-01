@@ -45,5 +45,7 @@ def test_linprog_negative_lower_bound(bounds):
 
 def test_linprog_negative_upper_bound_and_free_variable():
     # Minimize -x + y with x <= -2 and x + y = 1; x = -2 is optimal.
-    optimum = linprog([-1, 1], A_eq=[[1, 1]], b_eq=[1], bounds=[(None, -2), (None, None)])
+    optimum = linprog(
+        [-1, 1], A_eq=[[1, 1]], b_eq=[1], bounds=[(None, -2), (None, None)]
+    )
     assert optimum == (5, [-2, 3])

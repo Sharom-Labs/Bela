@@ -18,7 +18,10 @@ SHARED_ADOPTIONS = load_adoptions("shared_kernel_alias_adoptions.json")
 # it.
 # Independent continuation values are checked in test_orthopoly_evalf.py.
 NONINTEGER_DEGREE_ADOPTIONS = json.loads(
-    Path(__file__).with_name("data").joinpath("noninteger_degree_adoptions.json").read_text()
+    Path(__file__)
+    .with_name("data")
+    .joinpath("noninteger_degree_adoptions.json")
+    .read_text()
 )
 
 N = range(11)

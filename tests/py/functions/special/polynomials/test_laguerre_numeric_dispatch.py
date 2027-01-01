@@ -59,5 +59,5 @@ def test_laguerre_at_nonzero_float_arguments():
     s = sympy_bela
     z = s.Rational(1, 4)
     # L_2(z) = 1 - 2*z + z**2/2, and L_{-1}(z) = exp(z).
-    assert s.laguerre(2.0, z).evalf() == (1 - 2*z + z**2/2).evalf()
+    assert s.laguerre(2.0, z).evalf() == (1 - 2 * z + z**2 / 2).evalf()
     assert abs(s.laguerre(-1.0, z).evalf(30) - s.exp(z).evalf(30)) < s.Float("1e-28")

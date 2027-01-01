@@ -1,9 +1,9 @@
 """Independent and shared generators in sums of reciprocal exponentials."""
 
 import pytest
-from hypothesis import given, strategies as st
-
 import sympy_bela.sympy as s
+from hypothesis import given
+from hypothesis import strategies as st
 
 x = s.Symbol("x")
 r = s.Symbol("r", real=True)
