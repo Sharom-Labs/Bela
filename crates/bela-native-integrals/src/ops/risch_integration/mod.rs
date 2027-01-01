@@ -193,7 +193,7 @@ fn risch_integrate(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
         conds: conds(ctx, &a.value(6))?,
     };
     let (r, i) = ctx
-        .detached(|| R::integrate::risch_integrate_separate(ctx.core, &f, &x, extension, &opts))
+        .detached(|| R::integrate::risch_integrate_or_proof(ctx.core, &f, &x, extension, &opts))
         .map_err(risch_error)?;
     Ok(if a.truthy(ctx, 4)? {
         Value::Tuple(vec![

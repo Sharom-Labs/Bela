@@ -13,6 +13,7 @@
 //! - [`primitive`], [`hyperexponential`], [`hypertangent`]: the
 //!   integration of each kind of monomial;
 //! - [`nonelementary`] has `NonElementaryIntegral`;
+//! - [`proof`]: proofs that there is no elementary integral, for more integrands;
 //! - [`check`]: a quick check of the answers;
 //! - [`constants`]: constants of the integrand as parameters;
 //! - [`integrate`] has `risch_integrate`.
@@ -38,6 +39,7 @@ mod logpow;
 pub mod nonelementary;
 pub mod poly;
 pub mod primitive;
+pub(crate) mod proof;
 pub mod residue;
 pub mod rootsum;
 pub mod split;

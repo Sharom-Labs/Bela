@@ -400,6 +400,32 @@ fn integrate_with_held_float_powers(
     }
 }
 
+/// [`risch_integrate_separate`] for a caller who asks for this algorithm and no
+/// other. Where it gives up, [`super::proof`] may still prove that there is no
+/// elementary integral: then `i` is the whole integral.
+pub fn risch_integrate_or_proof(
+    c: &Context,
+    f: &Expr,
+    x: &Expr,
+    extension: Option<DiffExt>,
+    opts: &RischOptions,
+) -> RResult<(Expr, Expr)> {
+    let given = extension.is_some();
+    let found = risch_integrate_separate(c, f, x, extension, opts);
+    match &found {
+        Err(RischError::Err(Error::NotImplemented(_))) if !given => {}
+        _ => return found,
+    }
+    if super::proof::not_elementary(c, f, x).is_err() {
+        return found;
+    }
+    let i = super::nonelementary::non_elementary_integral(c, f, x)?;
+    if !crate::is_integral(&i) {
+        return found;
+    }
+    Ok((c.zero(), i))
+}
+
 /// `risch_integrate(f, x, ...)`: the integral as one expression.
 pub fn risch_integrate(
     c: &Context,

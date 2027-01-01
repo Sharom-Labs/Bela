@@ -190,6 +190,11 @@ impl DispatchContextInternal for crate::Context {
         if kw.risch == Some(true) {
             return Ok(match self.risch_integrate_hook(f, x, kw.conds)? {
                 Attempt::Done((r, i)) => Some(self.add_(vec![r, i])),
+                // Without an integral there may still be a proof of that.
+                _ if super::risch::proof::not_elementary(self, f, x).is_ok() => {
+                    let i = super::risch::nonelementary::non_elementary_integral(self, f, x)?;
+                    is_integral(&i).then_some(i)
+                }
                 _ => None,
             });
         }

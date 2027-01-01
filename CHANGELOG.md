@@ -4,6 +4,20 @@ What changed for users of bela, newest version first. Wrong answers come first
 in each version, with the versions that have them: check there whether a result
 that you already have is affected.
 
+## 0.1.8 (unreleased)
+
+### New
+
+- `risch_integrate(f, x)` and `integrate(f, x, risch=True)` prove for many more integrands
+  that there is no elementary antiderivative, and then return a `NonElementaryIntegral`.
+  Until now they gave up on trigonometric, hyperbolic, and inverse functions, on symbolic
+  powers such as `(c + d*x)**m`, on roots, and on special functions: examples are
+  `x*tan(x)`, `sin(x**2)`, `sqrt(x)/(a + b*exp(x))`, `1/(x*(a + b*sin(c + d*x)))`, and
+  `erf(a + b*x)/x`. With parameters, the proof holds for general values of them. Special
+  values can have an antiderivative, such as `m = 2` in `x**m*exp(x)`, so there is no proof
+  with a symbol that is declared to be an integer or rational. Where nothing is proved,
+  they answer as before.
+
 ## 0.1.7 (2027-01-01)
 
 ### Wrong answers corrected
