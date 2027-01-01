@@ -224,6 +224,37 @@ impl Context {
                 _ => {}
             }
         }
+        if let Node::Mul(factors) = arg.node()
+            && let Some(i) = factors.iter().position(|e| {
+                is_special(e, Special::Infinity) || is_special(e, Special::NegativeInfinity)
+            })
+        {
+            // For principal atan(t*z) with t -> +oo, every ray strictly
+            // inside a real half-plane selects the limit on that side.
+            let z = self.mul_(
+                factors
+                    .iter()
+                    .enumerate()
+                    .filter(|(j, _)| *j != i)
+                    .map(|(_, e)| e.clone())
+                    .collect(),
+            );
+            if facts(&z).finite() == Some(true)
+                && let Some((re, _)) = self.as_real_imag(&z, false, None)
+            {
+                let direction = if is_special(&factors[i], Special::NegativeInfinity) {
+                    -1
+                } else {
+                    1
+                };
+                if facts(&re).positive() == Some(true) {
+                    return Some(self.pi_frac(direction, 2));
+                }
+                if facts(&re).negative() == Some(true) {
+                    return Some(self.pi_frac(-direction, 2));
+                }
+            }
+        }
         if self.could_extract_minus_sign(arg) {
             return Some(self.reflect(Func::Atan, arg, true));
         }

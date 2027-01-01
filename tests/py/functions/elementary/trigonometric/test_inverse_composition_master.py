@@ -39,6 +39,12 @@ def test_atan_complex_infinity_is_not_a_real_interval():
     assert s.atan(-s.oo) == -s.pi / 2
 
 
+@pytest.mark.parametrize("re", [-8, 8])
+@pytest.mark.parametrize("im", [-1, 1])
+def test_atan_at_infinity_along_a_ray_with_nonzero_real_part(re, im):
+    assert s.atan(s.oo * (re + im * s.I)) == (s.pi / 2 if re > 0 else -s.pi / 2)
+
+
 @pytest.mark.parametrize("digits", [15, 50, 100])
 def test_atan_indeterminate_numeric_value_stays_symbolic(digits):
     # 1.14 raises TypeError; pinned master returns zoo. Neither is a valid

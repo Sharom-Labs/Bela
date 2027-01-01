@@ -8,6 +8,8 @@ that you already have is affected.
 
 ### Wrong answers corrected
 
+- **`atan`** uses the sign of the real part of a ray to choose its limit at infinity.
+
 - **Mutable arrays** support entrywise conjugation and preserve their array type.
 
 - **`uniq`** raises `TypeError` on a non-iterable input when iteration begins.
