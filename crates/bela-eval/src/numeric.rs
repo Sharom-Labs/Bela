@@ -62,8 +62,6 @@ impl Numeric {
             let values = (0..numeric.inputs.len()).map(at).collect::<Vec<_>>();
             numeric.at(&values).is_some()
         });
-        // What the trial left behind is no error of the caller's.
-        let _ = bela_core::take_pending_error();
         if known {
             Ok(numeric)
         } else {
@@ -84,6 +82,14 @@ impl Numeric {
         if values.iter().any(|z| z.is_nan()) {
             return None;
         }
+        let result = self.evaluated(values);
+        // An error that `evalf` has set aside belongs to these inputs. It must not
+        // reach the next ones, which would have no value either.
+        let failed = bela_core::take_pending_error().is_some();
+        result.filter(|_| !failed)
+    }
+
+    fn evaluated(&self, values: &[Complex64]) -> Option<Complex64> {
         let c = self.expr.context();
         let pairs = self.inputs.iter().zip(values);
         let pairs: Vec<_> = pairs
