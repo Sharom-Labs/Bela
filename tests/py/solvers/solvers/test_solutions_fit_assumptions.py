@@ -141,3 +141,14 @@ def test_lambert_solve_preserves_a_positive_rational_base(base, slope):
     assert len(roots) == 2
     assert 0 < float(roots[0]) < 1 < float(roots[1])
     assert all(abs(complex(equation.subs(t, root).evalf(50))) < 1e-40 for root in roots)
+
+
+def test_lambert_solve_with_rational_base_and_shifted_affine_terms():
+    t = Symbol("t", real=True)
+    base = Rational(3, 2)
+    equation = 3 * base ** (2 * t + 1) - 20 * t + 1
+    roots = sorted(solve(equation, t), key=float)
+    assert len(roots) == 2
+    assert 0 < float(roots[0]) < 1 < float(roots[1])
+    assert all(abs(complex(equation.subs(t, root).evalf(50))) < 1e-40 for root in roots)
+    assert solve(base**t - t / 2, t) == []
