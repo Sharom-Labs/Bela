@@ -13,12 +13,14 @@ use crate::hash::ExprMap;
 
 mod along_cuts;
 mod everywhere;
+mod parameters;
 mod regions;
 mod segment;
 mod slope;
 mod steady;
 mod thorough;
 mod value;
+use parameters::{as_exponent, chosen_again, parameter};
 pub(crate) use regions::simplest;
 use value::{Evaluated, has_value, value};
 
@@ -110,88 +112,6 @@ const SPREAD: [(i64, i64, i64); 6] = [
     (-38, 3, 10),
 ];
 
-/// The size of parameter number `k` with a known sign: the directions can't
-/// differ in signs, so they do in the order and in the ratios of the sizes.
-fn signed_size(k: i64, direction: usize) -> Point {
-    match (direction, k % 2 == 0) {
-        (0, _) => (9 + 4 * k, 0, 7),
-        (1, _) => (41, 0, 5 + 6 * k),
-        (2, true) => (5 + 2 * k, 0, 11),
-        (2, false) => (23 + 4 * k, 0, 5),
-        (3, true) => (25 + 4 * k, 0, 6),
-        (3, false) => (3 + 2 * k, 0, 13),
-        _ => (29, 0, 8 + 3 * k),
-    }
-}
-
-/// The value of parameter number `i`, or `None` when no value modelled here
-/// agrees with its assumptions.
-fn parameter(s: &Expr, i: usize, direction: usize) -> Option<Point> {
-    let known = facts(s);
-    let k = i as i64;
-    let positive = (9 + 4 * k, 0, 7);
-    let negative = (-(8 + 5 * k), 0, 9);
-    let integer = known.integer() == Some(true);
-    if integer {
-        let v = if (direction + i) % 2 == 0 {
-            2 + k
-        } else {
-            // Of a sign that is known, these are in another order.
-            -3 - (3 * k) % 5
-        };
-        let v = match (known.positive(), known.negative()) {
-            (Some(true), _) => v.abs(),
-            (_, Some(true)) => -v.abs(),
-            _ if known.nonnegative() == Some(true) => v.abs(),
-            _ if known.nonpositive() == Some(true) => -v.abs(),
-            _ => v,
-        };
-        let parity_known = known.even().is_some() || known.odd().is_some();
-        return (!parity_known && known.prime() != Some(true)).then_some((v, 0, 1));
-    }
-    if known.positive() == Some(true) || known.nonnegative() == Some(true) {
-        return Some(signed_size(k, direction));
-    }
-    if known.negative() == Some(true) || known.nonpositive() == Some(true) {
-        let (size, _, d) = signed_size(k, direction);
-        return Some((-size, 0, d));
-    }
-    if known.imaginary() == Some(true) {
-        return Some((0, 9 + 4 * k, 7));
-    }
-    if known.rational() == Some(false) || known.algebraic() == Some(false) {
-        return None;
-    }
-    let real = known.real() == Some(true);
-    Some(match direction {
-        0 => positive,
-        1 => negative,
-        2 if i % 2 == 0 => positive,
-        2 => negative,
-        3 if i % 2 == 0 => negative,
-        3 => positive,
-        _ if real => positive,
-        _ if i % 2 == 0 => (6 + 2 * k, 5 + k, 7),
-        _ => (-(5 + k), 7 + 2 * k, 9),
-    })
-}
-
-/// The value of parameter number `i` where it is part of an exponent: with the
-/// same sign, but small, for large powers overflow and cancel. `None` where
-/// its assumptions ask for something else.
-fn as_exponent(s: &Expr, i: usize, direction: usize) -> Option<Point> {
-    if facts(s).integer() == Some(true) {
-        return None;
-    }
-    let k = i as i64;
-    let (re, im, d) = parameter(s, i, direction)?;
-    match (im, re > 0) {
-        (0, true) => Some((3 + 4 * k, 0, 17)),
-        (0, false) => Some((-(7 + 5 * k), 0, 23)),
-        _ => Some((re, im, 3 * d)),
-    }
-}
-
 /// A value for parameter number `i` by its size, with the sign that its
 /// assumptions ask for.
 fn spread(s: &Expr, i: usize, (even, odd, d): (i64, i64, i64)) -> Option<Point> {
@@ -206,17 +126,6 @@ fn spread(s: &Expr, i: usize, (even, odd, d): (i64, i64, i64)) -> Option<Point> 
         || known.negative() == Some(true)
         || known.nonpositive() == Some(true);
     Some((if signed { v.abs() * n.signum() } else { v }, 0, d))
-}
-
-/// The value `v` of parameter number `i`, a little smaller and with a prime of
-/// its own in the denominator, so that no sum of a few of them is an integer.
-fn unrelated(c: &Context, s: &Expr, v: &Expr, i: usize) -> Expr {
-    const PRIMES: [i64; 12] = [29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73];
-    if facts(s).integer() == Some(true) {
-        return v.clone();
-    }
-    let prime = PRIMES[i % PRIMES.len()];
-    c.mul_(vec![number(c, (prime - 1, 0, prime)), v.clone()])
 }
 
 fn number(c: &Context, (re, im, d): Point) -> Expr {
@@ -691,20 +600,25 @@ fn outcome(
         })
         .flatten()
         .collect();
-    let mut choices = vec![];
-    for direction in 0..directions {
+    let chosen = |direction: usize, again: bool| -> Option<ExprMap<Expr>> {
         let mut at: ExprMap<Expr> = ExprMap::default();
         for (i, s) in parameters.iter().enumerate() {
-            let Some(p) = parameter(s, i, direction) else {
-                return Outcome::Refused;
-            };
+            let p = parameter(s, i, direction)?;
             let p = if exponents.contains(s) {
                 as_exponent(s, i, direction).unwrap_or(p)
             } else {
                 p
             };
+            let p = if again { chosen_again(p) } else { p };
             at.insert(s.clone(), number(c, p));
         }
+        Some(at)
+    };
+    let mut choices = vec![];
+    for direction in 0..directions {
+        let Some(at) = chosen(direction, false) else {
+            return Outcome::Refused;
+        };
         choices.push(at);
     }
     // Every choice of the parameters at one point before the next point, real
@@ -730,7 +644,9 @@ fn outcome(
     let (mut imprecise, mut expensive) = (false, false);
     let mut agreed: Vec<(usize, Point)> = vec![];
     let mut asked: Vec<usize> = (0..choices.len()).collect();
-    let mut again = false;
+    // Without parameters, or with fewer choices at a special value of one, the
+    // first choice decides.
+    let mut again = directions < DIRECTIONS;
     while !asked.is_empty() {
         for (i, p) in &points {
             for &direction in &asked {
@@ -766,10 +682,8 @@ fn outcome(
         again = true;
         for &direction in &asked {
             (open[direction], without[direction]) = (0, 0);
-            for (i, s) in parameters.iter().enumerate() {
-                if let Some(v) = choices[direction].get_mut(s) {
-                    *v = unrelated(c, s, v, i);
-                }
+            if let Some(at) = chosen(direction, true) {
+                choices[direction] = at;
             }
         }
     }
