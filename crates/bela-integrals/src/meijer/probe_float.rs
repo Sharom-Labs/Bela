@@ -333,6 +333,26 @@ pub(crate) fn value_within(
     evaluate(e, &values, other)?.accepted(accepted)
 }
 
+/// The value with the bound on its error, whatever that is. The `known` symbols
+/// have values with errors of their own.
+pub(crate) fn value_and_error(
+    e: &Expr,
+    values: &[(Expr, Expr)],
+    known: &[(Expr, Complex64, f64)],
+    other: &mut dyn FnMut(&Expr) -> Option<Complex64>,
+) -> Option<(Complex64, f64)> {
+    let mut all = Vec::with_capacity(values.len() + known.len());
+    for (s, p) in values {
+        all.push((s.clone(), evaluate(p, &[], &mut |_| None)?));
+    }
+    for (s, z, err) in known {
+        let near = Near::new(*z, *err, z.im == 0.0)?;
+        all.push((s.clone(), near));
+    }
+    let Near { z, err, .. } = evaluate(e, &all, other)?;
+    Some((z, err))
+}
+
 /// [`value_at`] for one expression at many values of one symbol: what doesn't
 /// contain it is evaluated only once.
 pub(crate) struct Along {
