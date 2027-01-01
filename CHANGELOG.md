@@ -18,6 +18,9 @@ that you already have is affected.
   an imaginary part is zero, also for a function of that value and for a power such as
   `x**Rational(1, 3)` with `x = -2 + I*(sin(1)**2 + cos(1)**2 - 1)`, and `complex` raises
   an error. It chose a side by rounding error. This is in 0.1.5 and 0.1.6.
+- **`hyperexpand`, `expand_func`, and `simplify`** combined powers in the argument of a
+  hypergeometric function: `hyper([], [], sqrt(x**2))` gave `exp(x)`, which is wrong for
+  negative `x`. This is in every version before, and in SymPy.
 
 ### Fixed
 

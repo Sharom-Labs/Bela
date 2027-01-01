@@ -34,6 +34,39 @@ use crate::order::SortKeys;
 
 use crate::build::summation_support::unsupported;
 
+/// `z` with dummies for the powers in it that depend on the sheet of a
+/// product or of another power, and the way back. A series has one value for
+/// each `z`, but polar numbers would combine `(x**2)**(1/3)` to `x**(2/3)`.
+fn closed_powers(z: &Expr) -> Result<(Expr, crate::hash::ExprMap<Expr>)> {
+    let c = z.context();
+    let mut back = crate::hash::ExprMap::default();
+    let mut there = crate::hash::ExprMap::default();
+    let mut pending = vec![z.clone()];
+    while let Some(e) = pending.pop() {
+        let closed = match e.node() {
+            Node::Pow([base, exponent]) => {
+                !matches!(base.node(), Node::Symbol(_))
+                    && facts(base).positive() != Some(true)
+                    && facts(exponent).integer() != Some(true)
+            }
+            Node::Func(Func::Exp, a) => facts(&a[0]).extended_real() != Some(true),
+            _ => false,
+        };
+        if !closed || crate::assume::is_number(&e) {
+            pending.extend(e.args().iter().cloned());
+        } else if !there.contains_key(&e) {
+            let d = c.dummy(Some("power"), &[], None)?;
+            back.insert(d.clone(), e.clone());
+            there.insert(e, d);
+        }
+    }
+    Ok(if there.is_empty() {
+        (z.clone(), back)
+    } else {
+        (c.xreplace_one(z, &there), back)
+    })
+}
+
 /// These confluent bases cancel fractional monodromy between a power and
 /// a special function. After polar denesting the two factors need not see
 /// the same lifted argument on complex substitution. Do not publish that
@@ -434,6 +467,7 @@ impl HyperexpandContext for crate::Context {
     }
     fn hyperexpand_hyper_run(&self, ap: &[Expr], bq: &[Expr], z: &Expr) -> Result<Expr> {
         let func = self.hx_fn(ap.to_vec(), bq.to_vec());
+        let (z, back) = &closed_powers(z)?;
         let z0 = self.dummy(Some("z0"), &[], None)?;
         let nonrep = crate::ext::hyperexpand::nonrep();
         let rewrite = if nonrep {
@@ -446,10 +480,16 @@ impl HyperexpandContext for crate::Context {
         if expand::has_hyper(&r) {
             return Err(unsupported("hyperexpand without a formula (hyper)"));
         }
-        if nonrep {
-            return self.hx_rewrite_rep(&r, true);
-        }
-        Ok(r)
+        let r = if nonrep {
+            self.hx_rewrite_rep(&r, true)?
+        } else {
+            r
+        };
+        Ok(if back.is_empty() {
+            r
+        } else {
+            self.xreplace_one(&r, back)
+        })
     }
     fn hyperexpand_hyper_full_run(
         &self,
@@ -459,9 +499,15 @@ impl HyperexpandContext for crate::Context {
         rewrite: Rewrite,
     ) -> Result<Expr> {
         let func = self.hx_fn(ap.to_vec(), bq.to_vec());
+        let (z, back) = &closed_powers(z)?;
         let z0 = self.dummy(Some("z0"), &[], None)?;
         let expanded = self.hx_expand(&func, z, &[], &z0, &self.one(), &self.zero(), rewrite)?;
-        check_confluent_chart(ap, bq, z, expanded)
+        let expanded = check_confluent_chart(ap, bq, z, expanded)?;
+        Ok(if back.is_empty() {
+            expanded
+        } else {
+            self.xreplace_one(&expanded, back)
+        })
     }
     fn hx_special_value(&self, ap: &[Expr], bq: &[Expr], z: &Expr) -> Result<Option<Expr>> {
         if z.is_zero() {
