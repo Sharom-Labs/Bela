@@ -128,6 +128,71 @@ fn at_the_left_out_value(c: &crate::Context, result: &Expr) -> Result<Expr> {
     Ok(c.xreplace_one(result, &single))
 }
 
+thread_local! {
+    /// Whether an answer with an integral left in it is of no use.
+    static WHOLE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Run `f`, whose caller has no use for an answer with an integral left in it.
+fn whole<T>(f: impl FnOnce() -> T) -> T {
+    struct Restore(bool);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            WHOLE.set(self.0);
+        }
+    }
+    let _restore = Restore(WHOLE.replace(true));
+    f()
+}
+
+pub(super) fn is_whole() -> bool {
+    WHOLE.get()
+}
+
+/// `parts`, all of which must have an antiderivative, in the order to try them:
+/// the largest is the one most likely to have none, and then the others, which can
+/// take long to work out, aren't needed.
+fn largest_first(mut parts: Vec<Expr>) -> Vec<Expr> {
+    parts.sort_by_cached_key(|e| std::cmp::Reverse(crate::rule_based::choose::size(e)));
+    parts
+}
+
+/// The values of `parts` by `value`, or `None` once one of them keeps an integral.
+pub(super) fn all_or_none(
+    parts: Vec<Expr>,
+    mut value: impl FnMut(&Expr) -> Result<Expr>,
+) -> Result<Option<crate::hash::ExprMap<Expr>>> {
+    let mut found = crate::hash::ExprMap::default();
+    for part in largest_first(parts) {
+        if found.contains_key(&part) {
+            continue;
+        }
+        let v = value(&part)?;
+        if super::has_integral(&v) {
+            return Ok(None);
+        }
+        found.insert(part, v);
+    }
+    Ok(Some(found))
+}
+
+/// The integrals in `e` that are in no other one.
+fn outermost_integrals(e: &Expr) -> Vec<Expr> {
+    let (mut found, mut stack) = (vec![], vec![e.clone()]);
+    let mut seen = crate::hash::ExprSet::default();
+    while let Some(e) = stack.pop() {
+        if !seen.insert(e.clone()) {
+            continue;
+        }
+        if is_integral(&e) {
+            found.push(e);
+        } else {
+            stack.extend(crate::order::sympy_args(&e));
+        }
+    }
+    found
+}
+
 /// Whether `e` is infinite or undefined, or has a part that is.
 fn infinite_part(e: &Expr) -> bool {
     crate::assume::facts(e).finite() == Some(false)
@@ -161,10 +226,12 @@ pub(crate) trait DispatchContextInternal {
     /// `result.func(*[arg.doit(**eval_kwargs, final=False) if
     /// arg.has(Integral) else arg for arg in result.args]).expand(
     /// multinomial=False, log=False, power_exp=False, power_base=False)`;
-    /// `None` when an unported method was reached.
+    /// `None` when an unported method was reached. Where an integral has no
+    /// answer, `result` itself: nothing else in it is then evaluated.
     fn doit_integral_args(&self, result: &Expr, kw: &EvalKw) -> Result<Option<Expr>>;
-    /// `e.doit(**hints)`: the integrals in `e` done with `hints`.
-    fn doit_deep(&self, e: &Expr, hints: &IntegralHints) -> Result<Expr>;
+    /// `e` with the values `done` of its integrals, everything around them
+    /// rebuilt.
+    fn with_integrals_done(&self, e: &Expr, done: &crate::hash::ExprMap<Expr>) -> Result<Expr>;
     /// The Wild match used by Integral's elementary power rule. In
     /// particular, this is not structural linear-coefficient extraction.
     fn integral_power_match_coefficient(&self, base: &Expr, x: &Expr) -> Result<Option<Expr>>;
@@ -292,7 +359,7 @@ impl DispatchContextInternal for crate::Context {
             }
         }
         let args = match f.node() {
-            Node::Add(_) => crate::order::sympy_args(f),
+            Node::Add(_) => largest_first(crate::order::sympy_args(f)),
             _ => vec![f.clone()],
         };
         // `manual` remains the original parameter; only the recursive
@@ -521,10 +588,15 @@ impl DispatchContextInternal for crate::Context {
         let mut hints = kw.hints();
         hints.deep = true;
         hints.final_ = false;
+        let integrals = outermost_integrals(result);
+        let done = whole(|| all_or_none(integrals, |i| self.integral_doit(i, &hints)))?;
+        let Some(done) = done else {
+            return Ok((unported_hits() == before).then(|| result.clone()));
+        };
         let mut args = vec![];
         for a in crate::order::sympy_args(result) {
             if super::has_integral(&a) {
-                args.push(self.doit_deep(&a, &hints)?);
+                args.push(self.with_integrals_done(&a, &done)?);
             } else {
                 args.push(a);
             }
@@ -540,9 +612,9 @@ impl DispatchContextInternal for crate::Context {
         let r = self.expand_hints(&r, &eh)?;
         Ok((unported_hits() == before).then_some(r))
     }
-    fn doit_deep(&self, e: &Expr, hints: &IntegralHints) -> Result<Expr> {
-        if is_integral(e) {
-            return self.integral_doit(e, hints);
+    fn with_integrals_done(&self, e: &Expr, done: &crate::hash::ExprMap<Expr>) -> Result<Expr> {
+        if let Some(value) = done.get(e) {
+            return Ok(value.clone());
         }
         let args = crate::order::sympy_args(e);
         if args.is_empty() {
@@ -550,7 +622,7 @@ impl DispatchContextInternal for crate::Context {
         }
         let new = args
             .iter()
-            .map(|a| self.doit_deep(a, hints))
+            .map(|a| self.with_integrals_done(a, done))
             .collect::<Result<Vec<_>>>()?;
         self.rebuild(e.node(), new)
     }
@@ -629,3 +701,7 @@ impl DispatchContextInternal for crate::Context {
         Ok(self.piecewise(pairs, true))
     }
 }
+
+#[cfg(test)]
+#[path = "dispatch/tests.rs"]
+mod tests;

@@ -109,11 +109,11 @@ fn monomials_are_counted_before_they_are_made() {
     let variables: Vec<Expr> = (0..12).map(|i| c.symbol(&format!("v{i}"))).collect();
     for n in 0..5 {
         for degree in 0..5 {
-            let made = itermonomials(&c, &variables[..n], degree).unwrap();
+            let made = itermonomials(&c, &variables[..n], degree, |_| true).unwrap();
             assert_eq!(monomials(n, degree as u64), Some(made.len()));
         }
     }
     // Billions of them, outside of any limit on the work.
-    assert!(itermonomials(&c, &variables, 40).is_none());
-    assert!(itermonomials(&c, &variables, i64::MAX).is_none());
+    assert!(itermonomials(&c, &variables, 40, |_| true).is_none());
+    assert!(itermonomials(&c, &variables, i64::MAX, |_| true).is_none());
 }

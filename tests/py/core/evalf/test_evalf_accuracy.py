@@ -1,10 +1,12 @@
 """evalf accuracy against independent numerical certificates: the original
 #28790/#30591 inputs and ill-conditioned special-function arguments."""
 
+from fractions import Fraction
+
 import mpmath as mp
 import pytest
 import sympy_bela.sympy as s
-from hypothesis import example, given
+from hypothesis import assume, example, given
 from hypothesis import strategies as st
 
 
@@ -333,6 +335,30 @@ def test_lerchphi_keeps_relative_precision_for_small_arguments(
         # The defining series Phi(z, s, a) = sum z**k / (k + a)**s.
         expected = mp.fsum(w**k / (k + b) ** float(order) for k in range(60))
         assert _relative_error(got, expected) < mp.mpf(10) ** (2 - digits)
+
+
+@given(
+    re=st.integers(-60, 60),
+    im=st.integers(-60, 60),
+    a=st.fractions(Fraction(1, 9), 12, max_denominator=9),
+    digits=st.sampled_from((15, 30)),
+)
+@example(re=33, im=0, a=Fraction(7, 3), digits=15)  # on the cut
+@example(re=10, im=1, a=Fraction(7, 3), digits=30)  # near the singularity
+@example(re=-60, im=0, a=Fraction(1, 2), digits=30)
+def test_lerchphi_of_order_one_matches_its_integral(re, im, a, digits):
+    assume((re, im) not in ((0, 0), (10, 0)))
+    z = s.Rational(re, 10) + s.I * s.Rational(im, 10)
+    got = s.lerchphi(z, 1, s.Rational(a.numerator, a.denominator)).evalf(digits)
+    with mp.workdps(digits + 15):
+        w, b = mp.mpc(re, im) / 10, mp.mpf(a.numerator) / a.denominator
+        # Phi(z, 1, a) = 1/a + z*Phi(z, 1, a + 1), and the second function is
+        # the integral of t**a/(1 - z*t) from 0 to 1. On the cut the value is
+        # the one from below, where the singularity 1/z is above the path.
+        path = [0, mp.mpc(0.5, 0.5 if im > 0 else -0.5), 1]
+        expected = 1 / b + w * mp.quad(lambda t: t**b / (1 - w * t), path)
+        value = mp.mpc(*(_exact(part) for part in got.as_real_imag()))
+        assert abs(value / expected - 1) < mp.mpf(10) ** (3 - digits)
 
 
 @given(

@@ -279,3 +279,16 @@ fn hypergeometric_on_the_unit_circle() {
         assert!(to_float(&difference, Rnd::Nearest).abs() < 1e-118);
     }
 }
+
+/// Away from the unit disk, where the function of order 1 was an integral over
+/// hundreds of points.
+#[test]
+fn lerchphi_of_order_one_is_cheap() {
+    let (z, a) = (num("0,7,-1,3"), num("0,5,-1,3"));
+    let work = |s: Num| {
+        let value = || sp::lerchphi(&z, &s, &a, 53).unwrap();
+        bela_par::work::limited(u64::MAX / 2, value).unwrap().1
+    };
+    let (one, two) = (work(num("0,1,0,1")), work(num("0,1,1,1")));
+    assert!(20 * one < two, "{one} {two}");
+}

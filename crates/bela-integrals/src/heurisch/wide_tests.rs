@@ -54,3 +54,37 @@ fn a_power_too_large_for_the_polynomials_is_not_integrated() {
         assert!(crate::has_integral(&found.unwrap()), "{source}");
     }
 }
+
+/// The work of the method for `source`, which has no antiderivative that it finds.
+fn work_without_an_answer(source: &str) -> u64 {
+    crate::test_support::install_subsystems();
+    let c = Context::new();
+    let x = c.symbol("x");
+    let f = bela_parsing::sympy::parse_expr(&c, source).unwrap();
+    let method = || c.heurisch(&f, &x, &HeurischOpts::default()).unwrap();
+    let (answer, work) = bela_par::work::limited(u64::MAX / 2, method).unwrap();
+    assert!(answer.is_none(), "{source}");
+    work
+}
+
+/// Terms with other powers than the integrand aren't tried, and a problem that
+/// another order of the replacements gives again is solved once. Without that the
+/// work was 5,900,000, 38,300,000, 7,500,000, and 18,100,000.
+#[test]
+fn products_of_symbolic_powers_take_little_work() {
+    for (source, most) in [
+        (
+            "(e + f*x)**m*csch(c + d*x)**2*(a + b*coth(c + d*x))**n",
+            2_400_000,
+        ),
+        (
+            "(e + f*x)**m*csc(c + d*x)**2*(a + b*cot(c + d*x))**n",
+            600_000,
+        ),
+        ("(c + d*x)**m*csch(a + b*x)**n*coth(a + b*x)**p", 3_000_000),
+        ("(c + d*x)**m*sin(a + b*x)**n*tan(a + b*x)**p", 130_000),
+    ] {
+        let work = work_without_an_answer(source);
+        assert!(work < most, "{source}: {work}");
+    }
+}

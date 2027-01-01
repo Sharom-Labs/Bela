@@ -12,6 +12,7 @@
 //! - [`hints`]: the special-function terms `hints=[]` adds;
 //! - [`ansatz`]: the splitting of denominators, the candidate and the
 //!   linear system ([`linsys`]);
+//! - [`grading`]: the part of the candidate that the integrand can need;
 //! - [`run`]: the body of `heurisch`, with its retries;
 //! - [`wrapper`]: `heurisch_wrapper`, which adds the special cases of the
 //!   parameters as a `Piecewise`.
@@ -28,6 +29,7 @@ use crate::prelude::*;
 
 pub(crate) mod ansatz;
 pub mod bessel;
+mod grading;
 pub(crate) mod hints;
 pub mod linnumer;
 pub(crate) mod linsys;
@@ -82,12 +84,20 @@ pub(crate) struct Mappings {
     groups: Vec<Vec<(Expr, Expr)>>,
     /// The next permutation of group indices, `None` when exhausted.
     next: Option<Vec<usize>>,
+    /// The problems without a solution so far ([`ansatz::Setup::problem`]). The
+    /// order of the replacements matters for few integrands, so the next
+    /// mapping mostly gives the same one again.
+    unsolved: Vec<Expr>,
 }
 
 impl Mappings {
     fn new(groups: Vec<Vec<(Expr, Expr)>>) -> Mappings {
         let next = Some((0..groups.len()).collect());
-        Mappings { groups, next }
+        Mappings {
+            groups,
+            next,
+            unsolved: vec![],
+        }
     }
 
     /// The next mapping: the groups in the permutation's order, each in
