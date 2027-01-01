@@ -161,3 +161,64 @@ fn a_limit_ends_a_gcd() {
     let (result, used) = bela_par::work::limited(50, || cofactors(&f, &g, 2, k));
     assert!(result.is_err() && used.is_none());
 }
+
+/// A polynomial in `x` and `y` from its terms `(i, j, c)` for `c*x**i*y**j`.
+fn rational(terms: &[(usize, usize, BigRational)], k: &Dom) -> Dmp {
+    let mut terms: Vec<(Monom, Coef)> = terms
+        .iter()
+        .map(|(i, j, c)| {
+            let c = match k {
+                Dom::QQ_I => Coef::GRat(Box::new((c.clone(), BigRational::zero()))),
+                _ => Coef::Alg(Arc::new(vec![c.clone()])),
+            };
+            (vec![*i, *j], c)
+        })
+        .collect();
+    terms.sort_by(|a, b| a.0.cmp(&b.0));
+    dmp_from_dict(&terms, 1, k)
+}
+
+#[test]
+fn unlucky_primes_change_no_gcd() {
+    let p = Primes::new().next().unwrap() as i64;
+    assert_eq!(p, 2_147_483_647);
+    let whole = |c: i64| BigRational::from(BigInt::from(c));
+    let part = || BigRational::new(BigInt::one(), p.into());
+    let mut fields = fields();
+    // With a double factor modulo the first prime.
+    fields.push(field("sqrt(p)", &[1, 0, -p]));
+    // Without its leading term modulo the first prime.
+    fields.push(field("p*a**2 = 2", &[p, 0, -2]));
+    for k in fields {
+        let new = |terms: &[(usize, usize, BigRational)]| rational(terms, &k);
+        let sum = new(&[(1, 0, whole(1)), (0, 1, whole(1))]);
+        let one = new(&[(1, 0, whole(1)), (0, 0, whole(1))]);
+        // (a, b, c) with coprime a and b, and a monic c: the gcd of a*c and b*c.
+        let cases = [
+            // a and b are equal modulo the first prime.
+            (
+                one.clone(),
+                new(&[(1, 0, whole(1)), (0, 0, whole(1 + p))]),
+                sum.clone(),
+            ),
+            (
+                one.clone(),
+                new(&[(1, 0, whole(1)), (0, 0, whole(1 + p))]),
+                dmp_one(1, &k),
+            ),
+            // The leading coefficient of a vanishes modulo it.
+            (new(&[(1, 0, whole(p)), (0, 0, whole(1))]), one.clone(), sum),
+            // The gcd has it in a denominator.
+            (
+                one,
+                new(&[(1, 0, whole(1)), (0, 0, whole(2))]),
+                new(&[(1, 0, whole(1)), (0, 1, part())]),
+            ),
+        ];
+        for (a, b, c) in cases {
+            let (f, g) = (dmp_mul(&a, &c, 1, &k), dmp_mul(&b, &c, 1, &k));
+            let found = cofactors(&f, &g, 1, &k).unwrap().expect("small enough");
+            assert_eq!(found, (c, a, b));
+        }
+    }
+}

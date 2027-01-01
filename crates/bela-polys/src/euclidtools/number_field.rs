@@ -311,6 +311,8 @@ impl Ring {
                 failures += 1;
                 continue;
             }
+            bela_par::work::charge((f.len() + g.len()) / 16);
+            within_work()?;
             let at = |f: &[u64]| -> Vec<u64> {
                 f.chunks_exact(size)
                     .flat_map(|a| self.value(a, t))
@@ -338,6 +340,7 @@ impl Ring {
             }
             let h = self.scaled(&h, &s);
             let count = product.len() - 1;
+            bela_par::work::charge(cells * count * n / 16);
             let weight = product.iter().rev().fold(0, |v, c| (v * t + c) % p);
             let weight = inv(weight, p);
             for (new, old) in h.chunks_exact(n).zip(sum.chunks_exact_mut(points * n)) {
