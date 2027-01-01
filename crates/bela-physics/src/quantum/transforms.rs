@@ -73,9 +73,8 @@ pub trait QuantumTransformsContext {
     /// The postprocessors of a power with a state or tensor product
     /// argument (base or exponent): `_postprocess_state_pow` raises for a
     /// bra or ket base, and `_postprocess_tp_pow` multiplies out a tensor
-    /// product of operators to a positive integer power. Both return None
-    /// otherwise, which makes SymPy's `Pow(...)` itself None: that is the
-    /// error [`POW_IS_NONE`].
+    /// product of operators to a positive integer power. A tensor-product
+    /// power not covered by that rule stays unevaluated.
     fn q_postprocess_pow(&self, e: &Expr) -> Result<Expr>;
 }
 
@@ -130,7 +129,6 @@ impl QuantumTransformsContext for crate::Context {
                 let new = base.args().iter().map(|a| self.pow_(a, exp)).collect();
                 return self.q_role_new(QRole::TensorProduct, new);
             }
-            return Err(Error::Type(POW_IS_NONE.into()));
         }
         Ok(e.clone())
     }

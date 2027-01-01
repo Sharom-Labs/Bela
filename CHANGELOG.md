@@ -36,6 +36,8 @@ that you already have is affected.
   interval, so later specialization no longer loses whole periods.
 - **`measure_partial`** separates outcomes with different measured bit
   patterns even when their old integer labels collided.
+- **`Dagger`** retains a formal power of a tensor product instead of
+  receiving `None` from the unsupported power expansion.
 
 ### Hangs and errors fixed
 

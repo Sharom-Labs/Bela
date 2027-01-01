@@ -10,16 +10,10 @@ import sympy_bela.sympy as sympy_bela
 @pytest.mark.parametrize(
     "operation", ["raw", "double", "triple", "conjugate", "transpose", "adjoint"]
 )
-@pytest.mark.parametrize("source", ["none", "tensor_power"])
-def test_none_hook_protocol(operation, source):
+def test_none_hook_protocol(operation):
     def run(M):
         Q = importlib.import_module(M.__name__ + ".physics.quantum")
-        value = (
-            None
-            if source == "none"
-            else Q.TensorProduct(Q.Bra("psi"), Q.Ket("psi")) ** M.Symbol("x")
-        )
-        assert value is None
+        value = None
         try:
             d = Q.Dagger(value)
             result = {
@@ -47,3 +41,12 @@ def test_held_none_is_not_an_evaluation(name):
             return "err", type(error).__name__, str(error), repr(error.args)
 
     assert run(sympy_bela) == run(sympy)
+
+
+def test_dagger_preserves_a_formal_tensor_power():
+    quantum = importlib.import_module(sympy_bela.__name__ + ".physics.quantum")
+    x = sympy_bela.Symbol("x")
+    product = quantum.TensorProduct(quantum.Ket("phi"), quantum.Bra("phi"))
+    power = product**x
+    assert power == sympy_bela.Pow(product, x, evaluate=False)
+    assert quantum.Dagger(quantum.Dagger(power)) == power
