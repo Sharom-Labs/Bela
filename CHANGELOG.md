@@ -18,6 +18,11 @@ that you already have is affected.
   an imaginary part is zero, also for a function of that value and for a power such as
   `x**Rational(1, 3)` with `x = -2 + I*(sin(1)**2 + cos(1)**2 - 1)`, and `complex` raises
   an error. It chose a side by rounding error. This is in 0.1.5 and 0.1.6.
+- `cse`, and `lambdify` with `cse=True`, lost repeated arguments of unevaluated sums:
+  `y + 2 + pi + (2 + pi + pi)`, made with `evaluate=False`, became `2*x0 + y` with
+  `x0 = 2 + pi`, which has one `pi` too few. `cse` also took the exponent of an
+  unevaluated `x*x` for a factor, so that `2*x*y` beside it became `x**2*y`. SymPy
+  1.14 gives wrong values for the sums too. This is in 0.1.6 and before.
 
 ## 0.1.6 (2026-12-31)
 
