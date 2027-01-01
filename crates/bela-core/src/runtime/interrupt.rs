@@ -91,7 +91,8 @@ fn note_out_of_work() {
 
 /// Bound a cooperative computation by work checkpoints rather than elapsed
 /// time. Exhaustion is sticky even when a speculative algorithm catches an
-/// interrupt and falls back. Nested scopes also spend their parent's fuel.
+/// interrupt and falls back. Nested scopes also spend their parent's fuel. The
+/// limit is multiplied by the [allowance](bela_par::work::allowance).
 pub fn with_work_limit<T>(limit: usize, f: impl FnOnce() -> T) -> (T, bool) {
     struct Restore {
         outer: Option<Work>,
@@ -111,6 +112,7 @@ pub fn with_work_limit<T>(limit: usize, f: impl FnOnce() -> T) -> (T, bool) {
             }));
         }
     }
+    let limit = limit.saturating_mul(bela_par::work::allowance() as usize);
     let outer = WORK.get();
     let start = outer.map_or(limit, |outer| limit.min(outer.remaining));
     WORK.set(Some(Work {

@@ -390,6 +390,12 @@ that you already have is affected.
 - `pdsolve` gave a long complex expression for `u_x + a*cos(k*x)*cos(n*y)*u_y = 0`. It
   returns a much shorter solution where it has one.
 
+### New
+
+- `integrate(f, x, bela={"effort": "max"})` lets each method do 30 times as much work
+  where plain `integrate` returns an integral unevaluated. Checks and conditions are the
+  same. It can take minutes.
+
 ### Faster
 
 - `gcd` and `factor` over algebraic extensions, such as `factor(f, extension=sqrt(2))`:

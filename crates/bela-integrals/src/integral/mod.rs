@@ -14,6 +14,7 @@ pub mod atan_continuity;
 pub(crate) mod binomial;
 pub(crate) mod definite;
 pub mod doit;
+mod effort;
 mod endpoint_germs;
 pub(crate) mod exceptional;
 mod function_singularities;
@@ -35,6 +36,7 @@ use crate::error::Result;
 use crate::expr::Expr;
 
 pub use crate::integration::{Conds, IntegralHints};
+pub use effort::with_highest_effort;
 
 /// Let explicitly supplied assumptions discharge convergence conditions during
 /// an integral call. If the host facts are not usable, leave the result guarded.

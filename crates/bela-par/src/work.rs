@@ -214,8 +214,31 @@ pub fn stops() -> u64 {
     }
 }
 
-/// Run `f` with at most `limit` units of work (a scope inside another spends
-/// that one's too). Returns its value and the work done, or `None` when it was
+thread_local! {
+    /// How many times as much work as usual every limit allows.
+    static ALLOWANCE: Cell<u32> = const { Cell::new(1) };
+}
+
+/// How many times as much work as usual a limit allows on this thread.
+#[inline]
+pub fn allowance() -> u32 {
+    ALLOWANCE.get()
+}
+
+/// Run `f`, in which every limit on work allows `times` as much.
+pub fn with_allowance<T>(times: u32, f: impl FnOnce() -> T) -> T {
+    struct Restore(u32);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            ALLOWANCE.set(self.0);
+        }
+    }
+    let _restore = Restore(ALLOWANCE.replace(times));
+    f()
+}
+
+/// Run `f` with at most `limit` units of work, times the [`allowance`] (a scope
+/// inside another spends that one's too). Returns its value and the work done, or `None` when it was
 /// more. The values that stand in for what was not computed can contradict each
 /// other, so a panic after the limit is the same.
 pub fn limited<T>(limit: u64, f: impl FnOnce() -> T) -> Option<(T, u64)> {
@@ -236,6 +259,7 @@ pub fn limited<T>(limit: u64, f: impl FnOnce() -> T) -> Option<(T, u64)> {
             SCOPES.fetch_sub(1, Relaxed);
         }
     }
+    let limit = limit.saturating_mul(u64::from(allowance()));
     let outer = LEFT.get();
     let start = outer.map_or(limit, |left| left.min(limit));
     LEFT.set(Some(start));
@@ -273,6 +297,15 @@ mod tests {
             assert_eq!(work(100, || charge(6)), Some(6));
         });
         assert_eq!(used, Some(9));
+    }
+
+    #[test]
+    fn an_allowance_multiplies_the_limits_inside() {
+        assert_eq!(with_allowance(10, || work(3, || charge(20))), Some(20));
+        assert_eq!(work(3, || charge(20)), None);
+        // The scope around it stays the limit.
+        let used = work(5, || with_allowance(10, || work(3, || charge(20))));
+        assert_eq!(used, None);
     }
 
     #[test]
