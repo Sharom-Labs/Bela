@@ -10,10 +10,6 @@ import re
 from itertools import product
 from pathlib import Path
 
-import sympy_bela.sympy as sympy_bela
-import sympy_bela.sympy.printing.lambdarepr as _bela_sympy_printing_lambdarepr  # noqa: F401 - load the submodule
-import sympy_bela.sympy.printing.numpy as _bela_sympy_printing_numpy  # noqa: F401 - load the submodule
-import sympy_bela.sympy.printing.pycode as _bela_sympy_printing_pycode  # noqa: F401 - load the submodule
 import code_exprs
 import mpmath
 import numpy
@@ -22,17 +18,21 @@ import sympy
 import sympy.printing.lambdarepr
 import sympy.printing.numpy
 import sympy.printing.pycode
+import sympy_bela.sympy as sympy_bela
+import sympy_bela.sympy.printing.lambdarepr as _bela_sympy_printing_lambdarepr  # noqa: F401 - load the submodule
+import sympy_bela.sympy.printing.numpy as _bela_sympy_printing_numpy  # noqa: F401 - load the submodule
+import sympy_bela.sympy.printing.pycode as _bela_sympy_printing_pycode  # noqa: F401 - load the submodule
 import sympy_exact
-from sympy_bela.sympy.utilities.lambdify import (
-    _imp_namespace,
-    implemented_function,
-    lambdastr,
-)
 from case_batches import case_batches, run_cases
 from code_exprs import EXPRS, error, mod, namespace
 from code_printer_adoptions import DIGEST as CODEGEN_DIGEST
 from code_printer_adoptions import expected_lambdify
 from reference_cache import source_digest
+from sympy_bela.sympy.utilities.lambdify import (
+    _imp_namespace,
+    implemented_function,
+    lambdastr,
+)
 from sympy_exact import COMPLEX_FUNCS, FUNCS, build, program
 
 

@@ -374,7 +374,7 @@ that you already have is affected.
   `PolynomialError`, and so did `solve(sqrt(x) + x**2 + 1/sqrt(x) - 4, x)`.
 - Generated Python code gives `pi/2` for `acot(0)`, where it raised `ZeroDivisionError`.
 - Comparing a number without a numeric value with another one could run without end:
-  `abs((-0.3 + 1.5*I)**0.1666666*jn(Rational(-1, 6), 1 + I) + 1.5) < 1e-12`.
+  `abs((-0.3 + 1.5*I)**0.1666666*jn(Rational(-1, 6), 3*I/2 - Rational(1, 3)) + 1.5) < 1e-12`.
 - `series` at infinity of a sum with a `Min` or `Max` beside a logarithm, such as
   `Min(x, c)/p - log(y)`, raised `ValueError`.
 - `series` of a function of a very small power, such as `exp(x**Rational(1, 1000))`,
