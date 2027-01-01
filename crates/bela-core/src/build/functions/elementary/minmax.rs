@@ -115,13 +115,17 @@ impl Context {
         Some(self.minmax_raw(f, zeros))
     }
 
-    /// `walk(e, Min, Max)`: `e` and its Min/Max descendants through Min/Max
-    /// nodes only.
-    fn walk_minmax(e: &Expr, out: &mut Vec<Expr>) {
-        if let Node::Func(Func::Min | Func::Max, args) = e.node() {
+    /// `e` and the functions `f` inside of it, reached through `f` only: a
+    /// number in one of those bounds an `f` of `e`. SymPy takes the numbers
+    /// behind the other function too, but the 3 in `Max(x, Min(3, y))` is no
+    /// bound of that `Max`.
+    fn walk_minmax(f: Func, e: &Expr, out: &mut Vec<Expr>) {
+        if let Node::Func(g, args) = e.node()
+            && *g == f
+        {
             out.push(e.clone());
             for a in args.iter() {
-                Self::walk_minmax(a, out);
+                Self::walk_minmax(f, a, out);
             }
         }
     }
@@ -138,7 +142,7 @@ impl Context {
             let (mut mins, mut maxs) = (vec![], vec![]);
             for i in &args {
                 let mut w = vec![];
-                Self::walk_minmax(i, &mut w);
+                Self::walk_minmax(f, i, &mut w);
                 for v in w {
                     if super::compare::is_comparable(&v.args()[0]) {
                         if matches!(v.node(), Node::Func(Func::Max, _)) {
