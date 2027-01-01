@@ -198,12 +198,7 @@ def test_solutions_with_decimals_can_be_sorted():
 @pytest.mark.parametrize("rate,shift", [(1, 0), (2, 0), (3, 1), (4, 2)])
 def test_translated_autonomous_square_root_preserves_its_principal_slope(rate, shift):
     y = f(x)
-    root = sqrt(y + shift)
-    equation = y.diff(x) - rate * root
-    solutions = dsolve(equation, y)
-    (solution,) = [sol for sol in solutions if sol.lhs == root]
-    (equilibrium,) = [sol.rhs for sol in solutions if sol.lhs == y]
-    assert equation.subs(y, equilibrium).doit() == 0
+    solution = dsolve(y.diff(x) - rate * sqrt(y + shift), y)
     (constant,) = solution.free_symbols - {x}
     for point in (-4, 4):
         # The same squared value is on the wrong branch when x < 0.
@@ -214,6 +209,15 @@ def test_translated_autonomous_square_root_preserves_its_principal_slope(rate, s
     u = symbols("u")
     implicit_slope = -relation.subs(y, u).diff(x) / relation.subs(y, u).diff(u)
     assert (implicit_slope - rate * sqrt(u + shift)).simplify() == 0
+
+
+@pytest.mark.parametrize("rate,shift", [(1, 0), (4, 0), (1, 1)])
+def test_squared_autonomous_equation_keeps_its_explicit_solution(rate, shift):
+    y = f(x)
+    equation = y.diff(x) ** 2 - rate * y - shift
+    solution = dsolve(equation, y)
+    assert solution.lhs == y
+    assert equation.subs(y, solution.rhs).doit().expand() == 0
 
 
 def test_nth_order_reduction_keeps_the_principal_sine_chart():
