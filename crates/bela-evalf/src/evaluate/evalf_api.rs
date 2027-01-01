@@ -30,9 +30,10 @@ fn parts(re: Option<Mpf>, im: Option<Mpf>, re_acc: i64, im_acc: i64) -> EvalfPar
     }
 }
 
-fn fail(f: Fail) -> EvalfError {
+fn fail(f: Fail, x: &Expr) -> EvalfError {
     match f {
         Fail::Err(e) => e,
+        Fail::MagnitudeUnknown => super::precision_exhausted(x),
         Fail::NotImpl => EvalfError::NotImplemented("evalf of this expression".into()),
     }
 }
@@ -49,7 +50,7 @@ impl Evaluator<'_> {
         self.check_owned(x)
             .map_err(|_| EvalfError::Value("an expression of another context".into()))?;
         let mut o = opts(options);
-        match self.evalf_result(x, prec, &mut o).map_err(fail)? {
+        match self.evalf_result(x, prec, &mut o).map_err(|f| fail(f, x))? {
             Res::Zoo => Ok(EvalfQuad::Zoo),
             Res::Val(q) => Ok(EvalfQuad::Parts(parts(q.re, q.im, q.re_acc, q.im_acc))),
         }
@@ -66,7 +67,9 @@ impl Evaluator<'_> {
         self.check_owned(expr)
             .map_err(|_| EvalfError::Value("an expression of another context".into()))?;
         let mut o = opts(options);
-        let (re, im, re_acc, im_acc) = self.get_integer_part(expr, no, &mut o).map_err(fail)?;
+        let (re, im, re_acc, im_acc) = self
+            .get_integer_part(expr, no, &mut o)
+            .map_err(|f| fail(f, expr))?;
         Ok(EvalfParts {
             re_acc: re.is_some().then_some(re_acc),
             im_acc: im.is_some().then_some(im_acc),

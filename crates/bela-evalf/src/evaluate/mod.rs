@@ -134,6 +134,9 @@ fn zero() -> Res {
 enum Fail {
     /// SymPy's `NotImplementedError`: fall back to `_eval_evalf`.
     NotImpl,
+    /// An unresolved divisor left no bound on a reciprocal's magnitude.
+    /// This must not take the direct evalf fallback, which has no error bound.
+    MagnitudeUnknown,
     Err(EvalfError),
 }
 
@@ -396,8 +399,19 @@ impl Evaluator<'_> {
             converges: false,
             fallback: false,
         };
+        let unknown = || {
+            if options.strict {
+                Err(precision_exhausted(e))
+            } else {
+                Ok(match &options.subs {
+                    Some(subs) => self.subs_all(e, subs),
+                    None => e.clone(),
+                })
+            }
+        };
         let result = match self.evalf_result(e, prec + OUTPUT_GUARD_BITS, &mut o) {
             Ok(r) => r,
+            Err(Fail::MagnitudeUnknown) => return unknown(),
             Err(Fail::Err(err)) => return Err(err),
             Err(Fail::NotImpl) => {
                 let base = match &options.subs {
@@ -413,6 +427,7 @@ impl Evaluator<'_> {
                 match self.evalf_result(&v, prec, &mut o) {
                     Ok(r) => r,
                     Err(Fail::NotImpl) => return Ok(v),
+                    Err(Fail::MagnitudeUnknown) => return unknown(),
                     Err(Fail::Err(err)) => return Err(err),
                 }
             }

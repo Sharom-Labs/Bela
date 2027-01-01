@@ -97,7 +97,7 @@ impl Evaluator<'_> {
                 };
                 Some(MpNum::C((part(&re)?, part(&im)?)))
             }
-            Err(Fail::Err(_)) => None,
+            Err(Fail::Err(_) | Fail::MagnitudeUnknown) => None,
         }
     }
 }

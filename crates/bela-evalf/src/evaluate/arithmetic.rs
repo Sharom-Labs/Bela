@@ -280,18 +280,25 @@ impl Evaluator<'_> {
         Ok((value, complex_factors.len() > 1))
     }
 
-    /// The value `known` of a divisor, or a better one where it has no digit.
-    /// Such a divisor may be smaller by any factor, and the quotient larger: no
-    /// accuracy of the quotient tells a sum that it is more than a tiny term.
-    fn with_a_digit(self, divisor: &Expr, prec: i64, known: Res, o: &mut Opts) -> R {
+    /// A divisor compatible with zero may be smaller by any factor. Its
+    /// reciprocal has no bounded size: do not pass a spurious small number
+    /// to a sum or turn an accuracy sentinel into a precision request.
+    fn evalf_divisor(self, divisor: &Expr, prec: i64, o: &mut Opts) -> R {
+        let strict = std::mem::replace(&mut o.strict, false);
         let maxprec = o.maxprec;
-        if complex_accuracy(&known) >= 1 || o.maxprec() >= o.allowed {
-            return Ok(known);
+        let known = self.evalf_(divisor, prec, o).and_then(|known| {
+            if complex_accuracy(&known) < 1 && o.maxprec() < o.allowed {
+                o.maxprec = Some(o.allowed);
+                self.evalf_(divisor, prec, o)
+            } else {
+                Ok(known)
+            }
+        });
+        (o.strict, o.maxprec) = (strict, maxprec);
+        match known? {
+            known if complex_accuracy(&known) < 1 => Err(Fail::MagnitudeUnknown),
+            known => Ok(known),
         }
-        o.maxprec = Some(o.allowed);
-        let better = self.evalf_(divisor, prec, o);
-        o.maxprec = maxprec;
-        better
     }
 
     pub(super) fn evalf_pow(self, base: &Expr, exp: &Expr, prec: i64, o: &mut Opts) -> R {
@@ -305,10 +312,11 @@ impl Evaluator<'_> {
             let loss = log2_floor(&pb);
             prec += loss;
             let carried = |acc: i64| carried_accuracy(acc, &loss.into(), target_prec);
-            let mut known = self.evalf_(base, prec + 5, o)?;
-            if p.is_negative() {
-                known = self.with_a_digit(base, prec + 5, known, o)?;
-            }
+            let known = if p.is_negative() {
+                self.evalf_divisor(base, prec + 5, o)?
+            } else {
+                self.evalf_(base, prec + 5, o)?
+            };
             let Res::Val(q) = known else {
                 return Ok(if p.is_negative() { zero() } else { Res::Zoo });
             };
@@ -340,7 +348,15 @@ impl Evaluator<'_> {
                 }
             }
         }
-        let result = self.evalf_(base, prec + 5, o)?;
+        let reciprocal = exp.as_number().is_some_and(Number::is_negative);
+        let evaluate_base = |prec, o: &mut Opts| {
+            if reciprocal {
+                self.evalf_divisor(base, prec, o)
+            } else {
+                self.evalf_(base, prec, o)
+            }
+        };
+        let result = evaluate_base(prec + 5, o)?;
         let Res::Val(bq) = result else {
             if let Some(n) = exp.as_number().filter(|n| n.is_exact()) {
                 return Ok(if n.is_negative() { zero() } else { Res::Zoo });
@@ -488,7 +504,13 @@ impl Evaluator<'_> {
             let acc = carried_accuracy(y.re_acc, &fastlog(Some(&yre)), target_prec);
             return Ok(real(ef::mpf_exp(&yre, target_prec, FAST), acc));
         }
-        let Res::Val(mut xq) = self.evalf_(base, prec + 5, o)? else {
+        let negative_real_part = y.re_acc >= 1 && y.re.as_ref().is_some_and(|re| re.sign == 1);
+        let value = if !reciprocal && negative_real_part {
+            self.evalf_divisor(base, prec + 5, o)?
+        } else {
+            evaluate_base(prec + 5, o)?
+        };
+        let Res::Val(mut xq) = value else {
             return Err(Fail::NotImpl);
         };
         if xq.im.is_some() && xq.im_acc < 1 && xq.re_acc >= 1 && self.has_zero_imaginary_part(base)

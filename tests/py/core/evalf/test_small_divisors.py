@@ -4,6 +4,7 @@ import pytest
 from sympy_bela.sympy import (
     Integral,
     N,
+    PrecisionExhausted,
     Rational,
     Symbol,
     acoth,
@@ -55,6 +56,17 @@ def test_more_digits_find_a_smaller_divisor():
     w = 1000
     e = pi + exp(-2 * w) / (coth(w) - 1)
     assert abs(e.evalf(15, maxn=2000) - (pi + Rational(1, 2)).evalf(15)) < 1e-12
+
+
+@pytest.mark.parametrize("power", [1, Rational(1, 2)])
+def test_a_divisor_below_maxn_does_not_lose_its_term(power):
+    w = 1000
+    e = pi + exp(-2 * power * w) / (coth(w) - 1) ** power
+    assert e.evalf() == e
+    with pytest.raises(PrecisionExhausted):
+        e.evalf(strict=True)
+    # coth(w)-1 = 2*exp(-2*w)/(1-exp(-2*w)); exp(-2000) is negligible here.
+    assert abs(e.evalf(maxn=2000) - (pi + 2 ** (-Rational(power))).evalf()) < 1e-12
 
 
 def test_a_divisor_that_is_zero_ends():

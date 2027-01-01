@@ -19,6 +19,9 @@ that you already have is affected.
   finding formulas that require integer shifts.
 - **`laguerre`** uses the normalized confluent hypergeometric series for
   numeric values, including when power expansion asks whether a factor is real.
+- **`evalf`** no longer drops a term when the available precision cannot
+  distinguish its divisor from zero. It leaves the expression unevaluated,
+  or reports insufficient precision with `strict=True`.
 
 ## 0.1.8 (2027-01-01)
 
