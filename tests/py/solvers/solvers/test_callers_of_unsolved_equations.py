@@ -18,8 +18,8 @@ from sympy_bela.sympy import (
 )
 from sympy_bela.sympy.diffgeom import CoordSystem, Manifold, Patch
 from sympy_bela.sympy.physics.continuum_mechanics.beam import Beam
-from sympy_bela.sympy.simplify.simplify import nthroot
 from sympy_bela.sympy.polys.partfrac import apart_undetermined_coeffs
+from sympy_bela.sympy.simplify.simplify import nthroot
 
 t, u, x = symbols("t u x")
 a, b = symbols("a b")
