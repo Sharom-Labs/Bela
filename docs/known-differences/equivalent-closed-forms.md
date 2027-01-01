@@ -76,3 +76,16 @@ with intercepts `1.5`, `1.25`, and `2`, where SymPy returns `nan`. The
 volume is `(3/2)*(5/4)*2/6 = 5/8`; the centroid has `x = 3/8`. The
 mean of an affine function equals its value at the centroid, so the integral
 is `(5/8)*(11/8) = 55/64`, up to rounding of the floating result.
+
+
+## More terms, and other names for constants
+
+- `exp(1 + sqrt(x)).nseries(x, n=3)` has all terms below `x**3`; SymPy stops at
+  `O(x**(3/2))`.
+- The series of `1/(1 - x - x**2)` at the inverse of the golden ratio is factored
+  with other numbers in it, whose values agree.
+- The integral of `a` over the part of `(0, z)` below `y` has a case for `z < 0`
+  instead of the term `a*Min(0, z)`. Both agree for every order of the parameters.
+- The nonlinear system in the documentation of `dsolve` has the solution
+  `x = -C1/(C2 - cos(t))`, `y = -1/(C2 - cos(t))`. `C1` can be zero or negative,
+  which `exp(C1)` in SymPy's answer leaves out.

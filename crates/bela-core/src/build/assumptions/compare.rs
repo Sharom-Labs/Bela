@@ -87,6 +87,39 @@ fn comparison_evalf(e: &Expr, dps: i64) -> Option<Expr> {
     }
 }
 
+/// Whether `e` has a root or another power of a sum that has no numeric
+/// value, such as `sqrt(jn(1/3, I) + 2)`. The real and imaginary parts of
+/// such a power grow with every attempt to evaluate them.
+fn has_power_without_value(e: &Expr) -> bool {
+    use crate::expr::Node;
+    let has_function = |e: &Expr| {
+        let mut stack = vec![e.clone()];
+        while let Some(e) = stack.pop() {
+            if matches!(e.node(), Node::Func(..)) {
+                return true;
+            }
+            stack.extend(e.node().args().iter().cloned());
+        }
+        false
+    };
+    let mut seen = std::collections::HashSet::new();
+    let mut stack = vec![e.clone()];
+    while let Some(e) = stack.pop() {
+        if !seen.insert(e.clone()) {
+            continue;
+        }
+        if let Node::Pow([base, _]) = e.node()
+            && matches!(base.node(), Node::Add(_))
+            && has_function(base)
+            && comparison_evalf(base, 2).is_some_and(|value| has_function(&value))
+        {
+            return true;
+        }
+        stack.extend(e.node().args().iter().cloned());
+    }
+    false
+}
+
 /// `e.is_comparable`: a real number whose value can be computed with
 /// significance (`Expr.is_comparable`, using `evalf(2)`).
 pub fn is_comparable(e: &Expr) -> bool {
@@ -114,6 +147,9 @@ pub fn is_comparable(e: &Expr) -> bool {
     ) && facts(e).extended_real() == Some(true)
     {
         return true;
+    }
+    if has_power_without_value(e) {
+        return false;
     }
     let c = e.context();
     // as_real_imag(), evaluating the parts that aren't already numbers

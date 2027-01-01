@@ -464,6 +464,15 @@ ZERO_BASE_INTEGRALS = {
 # sqrt(z**w)/z**w, which has the opposite sign at z = -3
 # (docs/known-differences/radsimp-rewrites-half-integer-powers-as-square-roots.md).
 REVIEWED = {
+    "cancel(Piecewise((Integer(0), Ge(x + 1/x, -x + z)), (Integer(-7), True)))": (
+        "ERR RecursionError",
+        (
+            "Piecewise(ExprCondPair(Integer(0), GreaterThan(Add(Symbol('x'), "
+            "Mul(Integer(-1), Symbol('z'))), Mul(Integer(-1), Pow(Symbol('x'), "
+            "Integer(-1)), Add(Pow(Symbol('x'), Integer(2)), Integer(1))))), "
+            "ExprCondPair(Integer(-7), true))"
+        ),
+    ),
     "radsimp((z**Rational(-1,2))**(acos(4)**Rational(1,3)))": (
         (
             "Mul(Pow(Symbol('z'), Mul(Integer(-1), Pow(acos(Integer(4)), Rational(1, 3)))), "

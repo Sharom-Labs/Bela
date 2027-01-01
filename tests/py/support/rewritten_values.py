@@ -19,6 +19,14 @@ POINTS = [
 ]
 
 
+def _jn(order, x):
+    return sp.sqrt(sp.pi / 2) / sp.sqrt(x) * sp.besselj(order + sp.S.Half, x)
+
+
+def _yn(order, x):
+    return sp.sqrt(sp.pi / 2) / sp.sqrt(x) * sp.bessely(order + sp.S.Half, x)
+
+
 def _value(symbol, point, k):
     if symbol.is_integer:
         return 2
@@ -38,7 +46,8 @@ def assert_same_values(source, namespace):
     function = eval(SOURCE.fullmatch(source)["function"], namespace)
     form = eval(source, namespace)
     assert form != function, source
-    difference = function - form
+    # Spherical functions of a fractional order have no numeric value.
+    difference = function - form.replace(sp.jn, _jn).replace(sp.yn, _yn)
     symbols = sorted(difference.free_symbols, key=str)
     assert symbols, source
     for point in POINTS:

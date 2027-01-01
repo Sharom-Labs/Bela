@@ -63,3 +63,19 @@ For `QuadraticU('Y', 1, 2)` the moment generating function at 1 is
 `12*Integral((x - 3/2)**2*exp(x), (x, 1, 2)) = 15*exp(2) - 39*E`, about 4.82.
 SymPy's formula gives `-15*exp(2) + 27*E`, a negative number, although the
 integrand is positive. Bela integrates the density.
+
+
+## The noncentral beta distribution at 2
+
+`cdf(BetaNoncentral('x', 1, 1, 1), evaluate=False)(2).doit()` is `2*exp(1/2)` in
+SymPy, more than 1. The values lie in `[0, 1]`, so the probability is 1.
+
+
+## An infinite mean, and a transform with the wrong sign
+
+`E(LogLogistic('x', 1, 1))` is the integral of `x/(x + 1)**2` over the positive
+numbers, which is infinite; SymPy gives `nan` for `b <= 1`.
+
+The moment generating function of `Gompertz('X', 2, 3)` at 7/10 is about 1.0993,
+also by numerical integration. SymPy's `b*exp(b)*expint(t/a, b)` gives 0.9149:
+the order is `-t/a`.

@@ -43,6 +43,9 @@ WITHOUT_A_METHOD_IN_SYMPY = {
         "Mul(Integer(-1), sec(Add(Symbol('x'), Mul(Integer(-1), "
         "sec(Mul(I, Symbol('r', real=True)))))))"
     ),
+    "(sec(pi + x - sech(r)).func.__name__, sec(pi + x - sech(r)).args)": (
+        "('Mul', (-1, sec(x - sec(I*r))))"
+    ),
     "sec(pi + x - cosh(y))": (
         "Mul(Integer(-1), sec(Add(Symbol('x'), Mul(Integer(-1), "
         "Pow(sec(Mul(I, Symbol('y'))), Integer(-1))))))"

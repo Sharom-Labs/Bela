@@ -766,6 +766,7 @@ def run(M, src):
 # the whole number -56.
 WHOLE_QUOTIENTS = {
     "S(7) // Rational(-1, 8)": "S(-56)",
+    "(6 - (Rational(-1,2) + Rational(-2,4))) // (Rational(-1,2)**3)": "S(-56)",
     "Rational(41472, 9) // Rational(-1, 4)": "S(-18432)",
 }
 ADOPTED_MOD_FORMS = {

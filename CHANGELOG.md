@@ -242,7 +242,7 @@ that you already have is affected.
   1.14 gives wrong values for the sums too. This is in 0.1.6 and before.
 - `pycode`, and `lambdify` with the module `math`, left out the brackets around `frac`:
   `z*frac(z)` became `z*z % 1`, which is 0.25 at 1.5, and not 0.75. It is `z*(z % 1)`
-  now. This is in 0.1.5 and 0.1.6.
+  now. So did `lambdarepr` in powers. This is in 0.1.5 and 0.1.6.
 - `lambdify` with an argument that has the name of a constant or function in the
   expression, such as `Symbol("pi")` beside `pi`, used the argument for both:
   `lambdify([Symbol("pi"), x], pi*x + Symbol("pi"))(2, 0.5)` was 3.0, and is 3.5707...
@@ -373,6 +373,8 @@ that you already have is affected.
 - `expand_complex`, `re`, `conjugate`, and others of a sum with a `CRootOf` raised
   `PolynomialError`, and so did `solve(sqrt(x) + x**2 + 1/sqrt(x) - 4, x)`.
 - Generated Python code gives `pi/2` for `acot(0)`, where it raised `ZeroDivisionError`.
+- Comparing a number without a numeric value with another one could run without end:
+  `abs((-0.3 + 1.5*I)**0.1666666*jn(Rational(-1, 6), 1 + I) + 1.5) < 1e-12`.
 - `series` at infinity of a sum with a `Min` or `Max` beside a logarithm, such as
   `Min(x, c)/p - log(y)`, raised `ValueError`.
 - `series` of a function of a very small power, such as `exp(x**Rational(1, 1000))`,

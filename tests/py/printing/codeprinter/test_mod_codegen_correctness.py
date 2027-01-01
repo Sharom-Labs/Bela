@@ -91,3 +91,29 @@ def test_the_remainder_in_c_has_the_sign_of_the_divisor():
         code = s.ccode(s.Mod(a, b))
         value = eval(code, {"fmod": math.fmod, "a": top, "b": bottom})
         assert value == top % bottom
+
+
+@pytest.mark.parametrize(
+    "expression",
+    [
+        "frac(u)**2",
+        "2**frac(u)",
+        "1/frac(u)",
+        "sqrt(frac(u))",
+        "1/sqrt(frac(u))",
+        "frac(u)**frac(v)",
+        "2*frac(u) + frac(v)**2",
+        "v/frac(u)",
+        "-frac(u)**(-3)",
+    ],
+)
+@pytest.mark.parametrize("name", ["pycode", "lambdarepr"])
+def test_fractional_part_in_python_code(expression, name):
+    from sympy_bela.sympy.printing.lambdarepr import lambdarepr
+
+    u, v = s.symbols("u v")
+    expression = eval(expression, {**vars(s), "u": u, "v": v})
+    code = {"pycode": pycode, "lambdarepr": lambdarepr}[name](expression)
+    values = {"u": 1.75, "v": 2.5}
+    got = eval(code, {"math": math, "sqrt": math.sqrt, **values})
+    assert math.isclose(got, float(expression.subs({u: 1.75, v: 2.5})))

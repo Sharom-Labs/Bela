@@ -175,7 +175,29 @@ fn lambda(p: &mut CodePrinter, name: &str, e: &Expr) -> R<String> {
             p.print(&a[2])?
         )),
         "NumberSymbol" => Ok(crate::display::to_str(e)),
-        "Pow" => p.str_method("Pow", e),
+        "Pow" => {
+            // `frac(x)` prints as `x % 1`, which binds weaker than a call.
+            let is_remainder = |e: &Expr| matches!(e.node(), Node::Func(Func::Frac, _));
+            let [base, exponent] = a else {
+                return p.str_method("Pow", e);
+            };
+            if !is_remainder(base) && !is_remainder(exponent) {
+                return p.str_method("Pow", e);
+            }
+            let level = crate::display::precedence::POW;
+            let c = e.context();
+            if exponent == &c.int(-1) {
+                return Ok(format!("1/{}", p.parenthesize(base, level)?));
+            }
+            if [c.rational(1, 2)?, c.rational(-1, 2)?].contains(exponent) {
+                return p.str_method("Pow", e);
+            }
+            Ok(format!(
+                "{}**{}",
+                p.parenthesize(base, level)?,
+                p.parenthesize(exponent, level)?
+            ))
+        }
         _ => p.not_supported(e),
     }
 }

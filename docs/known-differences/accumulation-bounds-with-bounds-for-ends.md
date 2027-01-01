@@ -30,3 +30,11 @@ unbounded bounds times a factor that may be zero (`0*oo` is `nan`, see
 With finite bounds and a real factor it shifts the other bounds as SymPy does, and
 gives `AccumBounds(-1, 1)` as soon as `r` is `-1`: bounds for ends are replaced by
 their lowest and highest end.
+
+
+## Bounds that contain values the function doesn't reach
+
+`limit(sin(x) - sin(x + 1), x, oo)` is `AccumBounds(-2, 2)` in SymPy, from the
+bounds of each term. The difference is `-2*sin(1/2)*cos(x + 1/2)`, so it stays
+between `-2*sin(1/2)` and `2*sin(1/2)`, about 0.9589 in size. The answer here has
+these bounds.

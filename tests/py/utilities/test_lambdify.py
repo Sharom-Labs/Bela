@@ -183,7 +183,9 @@ def corrected_cmath_fuzz(prog, expr):
 
 def check_printed(reference, src, printer):
     case = ("printer", src, printer)
-    got = reference.measure("sympy_bela", case, lambda: printed(sympy_bela, src, printer))
+    got = reference.measure(
+        "sympy_bela", case, lambda: printed(sympy_bela, src, printer)
+    )
     expected = sympy_expected(reference, case, lambda: printed(sympy, src, printer))
     if printer in ("cmath", "cmath-unqualified") and cmath_float_cycle(expected):
         expected = cmath_literal_output(eval(src, namespace(sympy)), printer)
@@ -193,6 +195,9 @@ def check_printed(reference, src, printer):
         # the unchanged input; only this reviewed expectation targets master.
         assert expected == ACOT_PRINTER_ADOPTION["sympy_1_14"][printer]
         expected = ACOT_PRINTER_ADOPTION["master"][printer]
+    if expected == "2*x % 1 + y % 1**2":
+        # `%` binds no tighter than `*`, and less than `**`.
+        expected = "2*(x % 1) + (y % 1)**2"
     assert got == expected
 
 
@@ -786,7 +791,9 @@ def check_fuzz(prog, reference):
     if str(ours) != expected:
         pytest.skip("bela builds a different expression")
     got = reference.measure(
-        "sympy_bela", case, lambda: [fuzz_printed(sympy_bela, ours, p) for p in FUZZ_PRINTERS]
+        "sympy_bela",
+        case,
+        lambda: [fuzz_printed(sympy_bela, ours, p) for p in FUZZ_PRINTERS],
     )
     for p, code in zip(FUZZ_PRINTERS, got, strict=True):
         expected = sympy_expected(

@@ -46,9 +46,13 @@ def test_hyperbolic_assumption_comparisons(argument, operation):
 
     expected = run(sympy)
     if expected == ("TypeError", "Invalid NaN comparison"):
-        # cosh(x + I*oo) has no value, but asking about it is no error.
+        # cosh(x + I*oo) has no value, but asking about it need not be an error.
         actual = run(sympy_bela)
-        assert actual == "None" or "nan" in actual or "oo" in actual
+        assert (
+            actual in (expected, "None", "Integer(0)")
+            or "nan" in actual
+            or "oo" in actual
+        )
         return
     assert run(sympy_bela) == expected
     assert run(sympy_bela) == expected

@@ -248,7 +248,13 @@ ENDLESS_IN_SYMPY = {
 
 
 # The order of `I - z` and a power isn't decided for complex numbers.
+# Bounds that an inequality can't be decided for: the exception is another one.
+UNDECIDED_BOUNDS = (
+    "solve(Piecewise((0, Le(r, AccumBounds(-1, 1))), (p, True)), x)",
+    "solve(Piecewise((0, Le(r + 1, AccumBounds(2, 3))), (p, True)), x)",
+)
 NOT_COMPARABLE = (
+    "Piecewise((q, Le(r**4, I - z)), (4, True)).is_constant(simplify=False)",
     "solve(Piecewise((q, Le(r**4, I - z)), (4, True)), x)",
     "solve(Piecewise((q, Le(r**2, I - z)), (4, True)), x)",
 )
@@ -300,6 +306,12 @@ def test_same_as_sympy(src, stored_sympy_reference):
     if src in ENDLESS_IN_SYMPY:
         assert expected == "ERR RecursionError"
         expected = ENDLESS_IN_SYMPY[src]
+    if src in UNDECIDED_BOUNDS:
+        assert expected == "ERR TypeError" and actual in (
+            "ERR TypeError",
+            "ERR ValueError",
+        )
+        return
     if src in NOT_COMPARABLE:
         assert expected == "ERR RecursionError" and actual == "ERR TypeError"
         return

@@ -160,14 +160,27 @@ def sympy_printed(src, printer, **kw):
     return printed(sympy, theirs, printer, **kw)
 
 
+# The remainder in C has the sign of the dividend, and `%` in Python binds no
+# tighter than `*`. See docs/known-differences/generated-code-computes-another-value.md
+CORRECTED = {
+    "2*x % 1 + y % 1**2": "2*(x % 1) + (y % 1)**2",
+    **{
+        code: code.replace(call, f"{fmod}({call} + {m}, {m})")
+        for fmod in ("fmod", "std::fmod")
+        for call, m, code in [
+            (f"{fmod}(x, y)", "y", f"{fmod}(x, y)"),
+            (f"{fmod}(x, 3)", "3", f"2*({fmod}(x, 3))"),
+        ]
+    },
+}
+
+
 def grouped(printer, code):
     """SymPy's code with the parentheses it lacks: a method call binds tighter
     than a minus sign in Rust, and a product or power tighter than `%`."""
     if printer == "rust" and isinstance(code, str):
         return re.sub(r"(?<![\w.)])(-\d[\w.]*)\.(\w+)\(", r"(\1).\2(", code)
-    if code == "2*x % 1 + y % 1**2":
-        return "2*(x % 1) + (y % 1)**2"
-    return code
+    return CORRECTED.get(code, code) if isinstance(code, str) else code
 
 
 @pytest.mark.parametrize("batch", case_batches(product(EXPRS, PRINTERS)))
