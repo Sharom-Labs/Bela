@@ -2,7 +2,8 @@
 
 use super::{Fact, is};
 use crate::expr::{Compound, Context, Expr, Special};
-use crate::number::Integer;
+use crate::number::{Integer, Number};
+use crate::traverse::{has, has_where};
 
 fn compare(c: &Context, kind: Compound, a: &Expr, b: &Expr) -> Option<bool> {
     match c.relational(kind, a, b) {
@@ -18,12 +19,27 @@ fn compare(c: &Context, kind: Compound, a: &Expr, b: &Expr) -> Option<bool> {
     }
 }
 
+/// The remainder of `angle` by a multiple of pi, where something can be known
+/// about it: of an angle with symbols, that takes a pi in it. Without one the
+/// common divisor with the period, which can take long to find, says nothing.
+pub(super) fn remainder(c: &Context, angle: &Expr, period: &Expr) -> Option<Expr> {
+    let known = is(angle, Fact::Zero) == Some(true)
+        || has(angle, &c.special(Special::Pi))
+        || has_where(angle, |n| matches!(n.as_number(), Some(Number::Float(_))))
+        || c.free_symbols(angle).is_empty();
+    if known {
+        c.mod_eval(angle, period)
+    } else {
+        None
+    }
+}
+
 pub(super) fn cosh_sign(a: &Expr, fact: Fact) -> Option<bool> {
     let c = a.context();
     let pi = c.special(Special::Pi);
     let (x, y) = c.as_real_imag_full(a, true);
     let two_pi = c.mul_(vec![c.int(2), pi.clone()]);
-    let ymod = c.mod_eval(&y, &two_pi)?;
+    let ymod = remainder(&c, &y, &two_pi)?;
     let yzero = is(&ymod, Fact::Zero);
     if yzero == Some(true) {
         return Some(true);

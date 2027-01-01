@@ -2,7 +2,9 @@
 //!
 //! Substitute mixed-radix powers of t (Kronecker substitution), then reduce
 //! modulo a Gaussian prime. A degree-preserving image with gcd 1 proves
-//! coprimality; every inconclusive image falls back to the ordinary PRS.
+//! coprimality. Where there are too many monomials for that, all generators but
+//! one are replaced by numbers. Every inconclusive image falls back to the
+//! ordinary PRS.
 
 use num_bigint::BigInt;
 use num_integer::Integer as _;
@@ -21,9 +23,86 @@ pub(super) fn coprime(f: &Dmp, g: &Dmp, u: usize) -> bool {
     if degrees_f.iter().any(|d| *d < 0) || degrees_g.iter().any(|d| *d < 0) {
         return false;
     }
+    by_monomials(f, g, u, &degrees_f, &degrees_g)
+        || (u > 0 && by_values(f, g, u, &degrees_f, &degrees_g))
+}
+
+/// `c` modulo `p`, where `i` is a square root of -1. None if a denominator
+/// vanishes.
+fn residue(c: &Coef, p: u64, i: u64) -> Option<u64> {
+    let Coef::GRat(z) = c else { return None };
+    let modulo = |n: &BigInt| n.mod_floor(&BigInt::from(p)).to_u64().unwrap();
+    let component = |q: &num_rational::BigRational| -> Option<u64> {
+        let d = modulo(q.denom());
+        if d.is_zero() {
+            return None;
+        }
+        Some(modulo(q.numer()) * invert(d, p).ok()? % p)
+    };
+    Some((component(&z.0)? + i * component(&z.1)?) % p)
+}
+
+/// How often other values are tried for one generator.
+const TRIES: u64 = 3;
+
+/// A common divisor that contains a generator still does, and still divides
+/// both, when the others get values where the leading coefficients don't vanish.
+/// So the two are coprime if the images are, for each generator in turn.
+fn by_values(f: &Dmp, g: &Dmp, u: usize, degrees_f: &[i64], degrees_g: &[i64]) -> bool {
+    // 256**2 == -1 (mod 65537).
+    let (p, i) = (65_537, 256);
+    let terms = |f: &Dmp| -> Option<Vec<(Vec<usize>, u64)>> {
+        dmp_to_dict(f, u)
+            .into_iter()
+            .map(|(m, c)| Some((m.to_vec(), residue(&c, p, i)?)))
+            .collect()
+    };
+    let (Some(f), Some(g)) = (terms(f), terms(g)) else {
+        return false;
+    };
+    let power = |base: u64, exponent: usize| {
+        let (mut result, mut base, mut exponent) = (1, base, exponent);
+        while exponent > 0 {
+            if exponent % 2 == 1 {
+                result = result * base % p;
+            }
+            base = base * base % p;
+            exponent /= 2;
+        }
+        result
+    };
+    (0..=u).all(|own| {
+        if degrees_f[own] == 0 || degrees_g[own] == 0 {
+            return true;
+        }
+        let image = |terms: &[(Vec<usize>, u64)], degree: i64, attempt: u64| {
+            let degree = degree as usize;
+            let mut out = vec![0; degree + 1];
+            for (monomial, c) in terms {
+                let mut value = *c;
+                for (k, &e) in monomial.iter().enumerate() {
+                    if k != own && e > 0 {
+                        let at = 2 + (7_919 * (k as u64 + 1) + 104_729 * attempt) % (p - 2);
+                        value = value * power(at, e) % p;
+                    }
+                }
+                let slot = &mut out[degree - monomial[own]];
+                *slot = (*slot + value) % p;
+            }
+            (out[0] != 0).then_some(out)
+        };
+        (0..TRIES).any(|attempt| {
+            let a = image(&f, degrees_f[own], attempt);
+            let b = image(&g, degrees_g[own], attempt);
+            matches!((a, b), (Some(a), Some(b)) if gf_gcd(&a, &b, p).is_ok_and(|h| h.len() == 1))
+        })
+    })
+}
+
+fn by_monomials(f: &Dmp, g: &Dmp, u: usize, degrees_f: &[i64], degrees_g: &[i64]) -> bool {
     let mut weights = vec![];
     let mut size = 1usize;
-    for (a, b) in degrees_f.iter().zip(&degrees_g) {
+    for (a, b) in degrees_f.iter().zip(degrees_g) {
         weights.push(size);
         let Some(next) = size.checked_mul((*a).max(*b) as usize + 1) else {
             return false;
@@ -47,16 +126,7 @@ pub(super) fn coprime(f: &Dmp, g: &Dmp, u: usize) -> bool {
             let degree = terms.iter().map(|(e, _)| *e).max()?;
             let mut out = vec![0; degree + 1];
             for (e, c) in terms {
-                let Coef::GRat(z) = c else { return None };
-                let modulo = |n: &BigInt| n.mod_floor(&BigInt::from(p)).to_u64().unwrap();
-                let component = |q: &num_rational::BigRational| -> Option<u64> {
-                    let d = modulo(q.denom());
-                    if d.is_zero() {
-                        return None;
-                    }
-                    Some(modulo(q.numer()) * invert(d, p).ok()? % p)
-                };
-                out[degree - e] = (component(&z.0)? + i * component(&z.1)?) % p;
+                out[degree - e] = residue(c, p, i)?;
             }
             (out[0] != 0).then_some(out)
         };

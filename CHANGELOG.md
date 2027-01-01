@@ -27,6 +27,12 @@ that you already have is affected.
 - Ctrl-C during such a computation gives `KeyboardInterrupt`, never `RuntimeError`.
 - `simplify` of conditions such as `Eq(x, 0) & (1/x < 2)` raised `TypeError`.
 
+### Faster
+
+- `simplify(..., bela={"effort": "max"})` of short input that it doesn't change, such as
+  `exp(p/(x**2 + 1))`: questions about the sign of `cosh` and gcds over the Gaussian
+  numbers took most of the time.
+
 ## 0.1.6 (2026-12-31)
 
 ### Wrong answers corrected

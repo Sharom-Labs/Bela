@@ -1,6 +1,6 @@
-use super::qq_i_prs_gcd;
+use super::{by_values, coprime, qq_i_prs_gcd};
 use crate::densearith::dmp_mul;
-use crate::densebasic::{Dmp, dmp_degree, dmp_from_dict};
+use crate::densebasic::{Dmp, dmp_degree, dmp_degree_list, dmp_from_dict};
 use crate::domain::{Coef, Dom};
 use crate::euclidtools::dmp_ff_prs_gcd;
 use num_bigint::BigInt;
@@ -48,4 +48,39 @@ proptest! {
         let field = dmp_ff_prs_gcd(&f, &g, u, &Dom::QQ_I).unwrap();
         prop_assert_eq!(qq_i_prs_gcd(&f, &g, u).unwrap(), field);
     }
+    /// A common factor is never missed.
+    #[test]
+    fn no_values_hide_a_common_factor(a in raw(), b in raw(), common in raw()) {
+        let u = 1;
+        let h = poly(&common, u);
+        prop_assume!(dmp_degree_list(&h, u).iter().any(|d| *d > 0));
+        let (f, g) = (poly(&a, u), poly(&b, u));
+        let degrees = |f: &Dmp| dmp_degree_list(f, u);
+        prop_assume!(degrees(&f)[0] >= 0 && degrees(&g)[0] >= 0);
+        let (f, g) = (dmp_mul(&f, &h, u, &Dom::QQ_I), dmp_mul(&g, &h, u, &Dom::QQ_I));
+        prop_assert!(!by_values(&f, &g, u, &degrees(&f), &degrees(&g)));
+    }
+}
+
+/// `x_0 + ... + x_7 + n*I`: too many monomials for one image in t.
+#[test]
+fn many_generators_are_coprime_by_values() {
+    let u = 7;
+    let sum = |n: i64| {
+        let coefficient = |re: i64, im: i64| {
+            let q = |n: i64| BigRational::from(BigInt::from(n));
+            Coef::GRat(Box::new((q(re), q(im))))
+        };
+        let mut terms = vec![(vec![0; u + 1], coefficient(0, n))];
+        for k in 0..=u {
+            let mut monomial = vec![0; u + 1];
+            monomial[k] = 1;
+            terms.push((monomial, coefficient(1, 0)));
+        }
+        dmp_from_dict(&terms, u, &Dom::QQ_I)
+    };
+    let square = |f: &Dmp| dmp_mul(f, f, u, &Dom::QQ_I);
+    assert!(coprime(&square(&sum(1)), &square(&sum(2)), u));
+    let shared = dmp_mul(&sum(1), &sum(2), u, &Dom::QQ_I);
+    assert!(!coprime(&square(&sum(1)), &shared, u));
 }
