@@ -69,7 +69,11 @@ _MATH_ACOT_SETTINGS = {
 
 
 def math_acot_code(expr, printer, expected):
-    if printer not in _MATH_ACOT_SETTINGS or not expr.has(sympy.acot):
+    if (
+        printer not in _MATH_ACOT_SETTINGS
+        or not expr.has(sympy.acot)
+        or not isinstance(expected, str)
+    ):
         return expected
     settings = (
         LAMBDIFY_SETTINGS
@@ -236,7 +240,13 @@ def check_printed(reference, src, printer):
         # `%` binds no tighter than `*`, and less than `**`.
         expected = "2*(x % 1) + (y % 1)**2"
     if "acot" in src:
-        expected = math_acot_code(eval(src, namespace(sympy)), printer, expected)
+        if src == "acot(-x)":
+            # The 1.14 constructor applies oddness even at zero, where
+            # acot(-0) = pi/2. Print the original call in the corrected oracle.
+            original = sympy.acot(-sympy.Symbol("x"), evaluate=False)
+        else:
+            original = eval(src, namespace(sympy))
+        expected = math_acot_code(original, printer, expected)
     assert got == expected
 
 
