@@ -14,15 +14,21 @@ use num_bigint::BigInt;
 use num_rational::BigRational;
 use num_traits::{Signed as _, Zero as _};
 
-use super::modres::{interpolate, res_mod};
+use super::modres::{interpolate_while, res_mod};
 use crate::densebasic::{Dmp, dmp_from_dict, dmp_to_dict};
 use crate::densetools::dmp_clear_denoms;
-use crate::domain::{Coef, Dom, PResult, within_work};
+use crate::domain::{Coef, Dom, PResult, PolyError, within_work};
 use crate::zmod::{Crt, Primes, add, mul, pow, residue, sub, symmetric};
 
-/// More points than this, times the steps for one: leave it to the remainder
-/// sequence, which knows what is sparse.
+/// More steps than this ([`steps`]): leave it to the remainder sequence.
 const LARGEST: usize = 1 << 27;
+
+/// With more steps than this, what is sparse is left to the remainder sequence,
+/// which may need next to nothing where the grid is large.
+const LARGEST_SPARSE: usize = 1 << 20;
+
+/// Sparse: less than one in so many coefficients isn't zero.
+const SPARSE: usize = 8;
 
 /// The coefficients of the powers of the first variable, the constant one
 /// first, each dense in the other variables, the next one outermost.
@@ -31,6 +37,8 @@ struct Dense {
     degrees: Vec<usize>,
     /// The degree in all variables together.
     total: usize,
+    /// The number of coefficients that aren't zero.
+    terms: usize,
 }
 
 impl Dense {
@@ -49,6 +57,7 @@ impl Dense {
             .iter()
             .try_fold(n + 1, |s, d| usize::checked_mul(s, d + 1));
         let size = size.filter(|s| *s <= LARGEST / 64)? / (n + 1);
+        let count = terms.len();
         let mut rows = vec![vec![BigInt::zero(); size]; n + 1];
         for (monom, c) in terms {
             let others = monom[1..].iter().zip(&degrees);
@@ -59,11 +68,16 @@ impl Dense {
             rows,
             degrees,
             total,
+            terms: count,
         })
     }
 
     fn degree(&self) -> usize {
         self.rows.len() - 1
+    }
+
+    fn is_sparse(&self) -> bool {
+        self.terms < self.rows.len() * self.rows[0].len() / SPARSE
     }
 
     /// The square of the norm of a row of the matrix, with the sum of the
@@ -96,9 +110,12 @@ impl Image<'_> {
             return Ok(vec![self.value(f, g)]);
         };
         let points: Vec<u64> = (0..=degree as u64).collect();
+        let size = f.len() * f[0].len() + g.len() * g[0].len();
         let values: Vec<Vec<u64>> = points
             .iter()
             .map(|&t| {
+                bela_par::work::charge(size / 16);
+                within_work()?;
                 let f = self.at(f, self.f[level], t);
                 self.resultant(&f, &self.at(g, self.g[level], t), level + 1)
             })
@@ -108,10 +125,13 @@ impl Image<'_> {
         for i in 0..inner {
             let column: Vec<u64> = values.iter().map(|v| v[i]).collect();
             if column.iter().any(|c| *c != 0) {
-                for (e, c) in interpolate(&points, &column, self.p)
-                    .into_iter()
-                    .enumerate()
-                {
+                let go_on = || {
+                    bela_par::work::charge(1 + points.len() / 16);
+                    !bela_par::work::stop()
+                };
+                let coefficients = interpolate_while(&points, &column, self.p, go_on)
+                    .ok_or_else(|| PolyError::NotImplemented("work limit reached".into()))?;
+                for (e, c) in coefficients.into_iter().enumerate() {
                     out[e * inner + i] = c;
                 }
             }
@@ -162,6 +182,27 @@ impl Image<'_> {
     }
 }
 
+/// About how many steps the resultant modulo one prime takes, with these bounds
+/// of its degrees: at each level the values at the points, and for each
+/// coefficient in the further variables an interpolation, which is quadratic.
+fn steps(f: &Dense, g: &Dense, degrees: &[usize]) -> usize {
+    let grid = |degrees: &[usize]| {
+        let points = degrees.iter().map(|d| d + 1);
+        points.fold(1, usize::saturating_mul)
+    };
+    let size = |f: &Dense, level: usize| f.rows.len().saturating_mul(grid(&f.degrees[level..]));
+    let mut all = grid(degrees).saturating_mul(f.degree() * g.degree() + 20);
+    for (level, d) in degrees.iter().enumerate() {
+        let points = d + 1;
+        let values = points.saturating_mul(size(f, level).saturating_add(size(g, level)));
+        let passes = points.saturating_mul(points).saturating_mul(2);
+        let interpolation = passes.saturating_mul(grid(&degrees[level + 1..]));
+        let once = values.saturating_add(interpolation);
+        all = all.saturating_add(once.saturating_mul(grid(&degrees[..level])));
+    }
+    all
+}
+
 /// The resultant of two polynomials in `u + 1` variables, or `None` if it is
 /// left to the remainder sequence.
 pub(super) fn resultant(f: &Dmp, g: &Dmp, u: usize, k: &Dom) -> PResult<Option<Dmp>> {
@@ -190,10 +231,8 @@ pub(super) fn resultant(f: &Dmp, g: &Dmp, u: usize, k: &Dom) -> PResult<Option<D
         .collect();
     let bound = f.norm().pow(m as u32) * g.norm().pow(n as u32);
     let primes = bound.bits() as usize / 62 + 1;
-    let work = degrees
-        .iter()
-        .try_fold(primes * (n * m + 20), |w, d| usize::checked_mul(w, d + 1));
-    if work.is_none_or(|w| w > LARGEST) {
+    let work = primes.saturating_mul(steps(&f, &g, &degrees));
+    if work > LARGEST || (work > LARGEST_SPARSE && (f.is_sparse() || g.is_sparse())) {
         return Ok(None);
     }
     let mut crt = Crt::new();

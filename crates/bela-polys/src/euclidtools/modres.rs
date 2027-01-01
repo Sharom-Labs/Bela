@@ -269,6 +269,17 @@ fn eval_mod(c: &[u64], x: u64, p: u64) -> u64 {
 /// The coefficients (lowest degree first) of the polynomial of degree at
 /// most `xs.len() - 1` through the points, over `GF(p)` (Newton form).
 pub fn interpolate(xs: &[u64], ys: &[u64], p: u64) -> Vec<u64> {
+    interpolate_while(xs, ys, p, || true).expect("nothing stops it")
+}
+
+/// [`interpolate`], or `None` once `go_on` is false. It is asked before each
+/// of the `2*xs.len()` passes over the points.
+pub(super) fn interpolate_while(
+    xs: &[u64],
+    ys: &[u64],
+    p: u64,
+    mut go_on: impl FnMut() -> bool,
+) -> Option<Vec<u64>> {
     let n = xs.len();
     // The points ascend, so the differences are at most the last one:
     // their inverses by `inv(i) = -(p / i) * inv(p mod i)`.
@@ -283,6 +294,9 @@ pub fn interpolate(xs: &[u64], ys: &[u64], p: u64) -> Vec<u64> {
     }
     let mut d = ys.to_vec();
     for j in 1..n {
+        if !go_on() {
+            return None;
+        }
         for i in (j..n).rev() {
             let num = zmod::sub(d[i], d[i - 1], p);
             d[i] = zmod::mul(num, invs[(xs[i] - xs[i - j]) as usize], p);
@@ -291,6 +305,9 @@ pub fn interpolate(xs: &[u64], ys: &[u64], p: u64) -> Vec<u64> {
     // Horner on the Newton form.
     let mut c = vec![0u64; n];
     for i in (0..n).rev() {
+        if !go_on() {
+            return None;
+        }
         // c = c*(x - xs[i]) + d[i]
         let xi = xs[i];
         let mut prev = 0u64;
@@ -301,7 +318,7 @@ pub fn interpolate(xs: &[u64], ys: &[u64], p: u64) -> Vec<u64> {
         }
         c[0] = zmod::add(c[0], d[i], p);
     }
-    c
+    Some(c)
 }
 
 /// Scalar resultant over ZZ, via exact images and a certified CRT bound.
