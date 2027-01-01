@@ -98,6 +98,8 @@ def lambdify(
     dummify=False,
     cse=False,
     docstring_limit=1000,
+    *,
+    broadcast_constants=False,
 ):
     """Convert an expression into a function for fast numerical evaluation,
     as SymPy's ``lambdify``.
@@ -109,7 +111,9 @@ def lambdify(
     2.0
 
     ``modules="bela"`` runs on Bela's own evaluator, without generated
-    Python code. It takes numbers and NumPy arrays.
+    Python code. It takes numbers and NumPy arrays. Set
+    ``broadcast_constants=True`` with this backend to make a constant
+    numerical result fill the common shape of the input arrays.
 
     >>> f = lambdify([x, y], sin(x) + y, 'bela')
     >>> f(0, 2)
@@ -121,8 +125,18 @@ def lambdify(
     if modules == "bela" or type(modules) in (list, tuple) and "bela" in modules:
         rest = [m for m in modules if m != "bela"] if modules != "bela" else []
         return _by_bela(
-            args, expr, rest, printer, use_imps, dummify, cse, docstring_limit
+            args,
+            expr,
+            rest,
+            printer,
+            use_imps,
+            dummify,
+            cse,
+            docstring_limit,
+            broadcast_constants=broadcast_constants,
         )
+    if broadcast_constants:
+        raise ValueError('broadcast_constants requires modules="bela"')
     if modules is None:
         try:
             _import("scipy")
@@ -244,7 +258,18 @@ def _globals_used(code):
     return used
 
 
-def _by_bela(args, expr, rest, printer, use_imps, dummify, cse, docstring_limit):
+def _by_bela(
+    args,
+    expr,
+    rest,
+    printer,
+    use_imps,
+    dummify,
+    cse,
+    docstring_limit,
+    *,
+    broadcast_constants=False,
+):
     """``lambdify(modules="bela")``, or with ``rest``, the other modules."""
     from sympy_bela._numeric import lambdified
 
@@ -262,11 +287,17 @@ def _by_bela(args, expr, rest, printer, use_imps, dummify, cse, docstring_limit)
     )
 
     def otherwise():
+        if broadcast_constants:
+            raise NotImplementedError(
+                "broadcast_constants requires a compiled Bela function"
+            )
         return lambdify(
             args, expr, rest or None, printer, use_imps, dummify, cse, docstring_limit
         )
 
-    return lambdified(args, expr, otherwise, refused)
+    return lambdified(
+        args, expr, otherwise, refused, broadcast_constants=broadcast_constants
+    )
 
 
 def _cse(expr):

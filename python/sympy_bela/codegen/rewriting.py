@@ -104,7 +104,9 @@ powm1_opt = FuncMinusOneOptim(Pow, powm1)
 
 # Opt in for finite numerical inputs: a small radicand correction must
 # survive separately in the numerator, even if sqrt rounds to exactly 1.
-_rewrite_callback = _r._native_function("_slim_vc1_codegen_rewriting", _sys.modules[__name__])
+_rewrite_callback = _r._native_function(
+    "_slim_vc1_codegen_rewriting", _sys.modules[__name__]
+)
 sqrtm1_opt = ReplaceOptim(
     _partial(_rewrite_callback, "sqrtm1_query"),
     _partial(_rewrite_callback, "sqrtm1_value"),

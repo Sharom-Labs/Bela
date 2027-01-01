@@ -6,6 +6,8 @@ that you already have is affected.
 
 ## Unreleased
 
+**Numerical arrays:** `lambdify(..., modules="bela", broadcast_constants=True)` fills the broadcast input shape for constant results. The default scalar result is unchanged.
+
 **Numerical code generation:** Pass `sqrtm1_opt` to `codegen.rewriting.optimize` before calling `lambdify`, `ccode`, or `fcode` to avoid cancellation in `sqrt(u) - 1` for finite inputs near `u = 1`.
 
 
