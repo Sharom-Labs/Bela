@@ -35,12 +35,20 @@ that you already have is affected.
   the degree is above 500 (50 over the complex numbers). This is in 0.1.5 and 0.1.6, and
   in SymPy.
 - `solveset` over the real numbers lost the solutions `pi + 2*pi*n` of trigonometric
-  equations without other solutions that it solves by the tangent of the half angle, such
-  as the expanded `(cos(x) + 1)*(sin(x)**5 - sin(x) - 3)`. This is in 0.1.6.
+  equations that it solves by the tangent of the half angle, such as
+  `cos(x)**5 + sin(x)**3 + 1` and the expanded `(cos(x) + 1)*(sin(x)**5 - sin(x) - 3)`.
+  This is in 0.1.5 and 0.1.6, and in SymPy.
+- `solveset` over an interval lost solutions of a polynomial in one trigonometric function
+  where the function's value isn't in the interval: `2*cos(x)**2 - cos(x) - 1` gave only
+  `{0, 2*pi}` over `Interval(0, 10)`. This is in 0.1.5 and 0.1.6, and in SymPy.
+- `solveset` gave `EmptySet` for a constant that is zero in another form, such as
+  `log(6) - log(2) - log(3)`. This is in 0.1.5 and 0.1.6, and in SymPy.
 - `solveset` of a periodic inequality that holds wherever it has a value included the
-  poles: `1/sin(x)**2 > 0` and `tan(x)**2 >= 0` gave all real numbers. This is in 0.1.6.
-- `solveset` of an inequality lost single points where a root is 0, such as `x = 0` in
-  `sqrt(x)*sqrt(x - 1) >= 0`. This is in 0.1.5 and 0.1.6, and in SymPy.
+  poles: `1/sin(x)**2 > 0` and `tan(x)**2 >= 0` gave all real numbers.
+  `reduce_inequalities` gave `True` for the latter. This is in 0.1.5 and 0.1.6, and in SymPy.
+- `solveset` of an inequality lost single points where a root is 0 or is multiplied by 0,
+  such as `x = 0` in `sqrt(x)*sqrt(x - 1) >= 0` and `x*sqrt(x - 1) >= 0`.
+  This is in 0.1.5 and 0.1.6, and in SymPy.
 - **`solveset`** over the real numbers gave families with members that aren't real:
   those of `sin(exp(x))` held `log(0)` and logarithms of negative numbers. It also lost
   solutions of a power of a negative number. This is in every version before.
@@ -107,9 +115,9 @@ that you already have is affected.
 - **`rewrite`** of `Ei`, `Si`, `Ci`, `Shi`, `Chi`, `expint`, `besseli`, `besselj`,
   `besselk`, and `bessely` into each other held in a part of the plane only:
   `Ei(x).rewrite(expint)` was wrong for negative `x`. The short forms stay for positive and
-  polar arguments, and plain ones get the terms or factors that are missing. With a polar factor beside a plain symbol, such as
-  `x*exp_polar(I*pi)`, the function stays. This is in every
-  version before, and in SymPy.
+  polar arguments, also for one with a polar factor such as `x*exp_polar(I*pi)`, and plain
+  ones get the terms or factors that are missing. This is in every version before, and in
+  SymPy.
 - **`sqrtdenest`** gave another branch for roots with symbols: `sqrt(x - sqrt(x**2 - 1))`
   had the wrong sign for `x = -2`. It leaves a root whose signs aren't known. This is in
   every version before, and in SymPy.

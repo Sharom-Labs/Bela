@@ -72,6 +72,22 @@ pub fn rel_parts(e: &Expr) -> Option<(Compound, Expr, Expr)> {
     }
 }
 
+/// What vanishes at the poles of `sides`. A relation that holds wherever it
+/// has a value, such as `tan(x)**2 >= 0`, doesn't hold there.
+pub fn poles_of(c: &crate::Context, sides: &[Expr], symbol: &Expr) -> Result<Vec<Expr>> {
+    let mut poles = c.strict_rational_poles(sides, symbol);
+    if poles.is_empty() {
+        for side in sides {
+            for divisor in crate::undefined::divisors(c, side, symbol)?.0 {
+                if !poles.contains(&divisor) {
+                    poles.push(divisor);
+                }
+            }
+        }
+    }
+    Ok(poles)
+}
+
 /// `Context` methods of this module (an extension trait: inherent
 /// methods cannot be added to the kernel's type from this crate).
 pub trait InequalitiesContext {

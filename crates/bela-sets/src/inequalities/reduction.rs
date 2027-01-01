@@ -131,8 +131,13 @@ impl InequalitiesReductionContext for crate::Context {
             }
             if let Some((_, left, right)) = rel_parts(raw) {
                 for original in &gens {
-                    for pole in self.strict_rational_poles(&[left.clone(), right.clone()], original)
-                    {
+                    let sides = [left.clone(), right.clone()];
+                    let found = if is_true(&i) {
+                        poles_of(self, &sides, original)?
+                    } else {
+                        self.strict_rational_poles(&sides, original)
+                    };
+                    for pole in found {
                         let entry = (
                             self.xreplace_one(original, &recast),
                             self.xreplace_one(&pole, &recast),

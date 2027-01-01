@@ -2,7 +2,7 @@
 
 import pytest
 from sympy_bela.sympy import (
-    ConditionSet, CRootOf, E, Interval, S, Symbol, cos, exp, expand, log, pi, sin, solveset,
+    ConditionSet, CRootOf, E, FiniteSet, Interval, S, Symbol, cos, exp, expand, log, pi, sin, solveset,
 )
 
 x = Symbol("x")
@@ -54,6 +54,24 @@ def test_solution_at_the_pole_of_the_half_angle_tangent():
     assert pi in solutions
     assert 3 * pi in solutions
     assert 0 not in solutions
+
+
+def test_solutions_at_both_ends_of_the_half_angle_tangent():
+    solutions = solveset(cos(x) ** 5 + sin(x) ** 3 + 1, x, S.Reals)
+    assert pi in solutions
+    assert 3 * pi / 2 in solutions
+    assert 0 not in solutions
+
+
+def test_values_of_the_function_outside_the_interval_of_the_symbol():
+    # (2*cos(x) + 1)*(cos(x) - 1): the cosine is -1/2 or 1.
+    solutions = solveset(2 * cos(x) ** 2 - cos(x) - 1, x, Interval(0, 10))
+    assert solutions == FiniteSet(0, 2 * pi / 3, 4 * pi / 3, 2 * pi, 8 * pi / 3)
+
+
+def test_constant_that_is_zero_in_another_form():
+    assert solveset(log(6) - log(2) - log(3), x, S.Reals) == S.Reals
+    assert solveset(log(6) - log(2) - 1, x, S.Reals) is S.EmptySet
 
 
 def test_polynomial_in_a_logarithm():

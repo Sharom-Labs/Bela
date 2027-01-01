@@ -13,6 +13,8 @@ x = Symbol("x")
         (sqrt(x) * sqrt(x - 1) >= 0, Union(FiniteSet(0), Interval(1, oo))),
         (sqrt(x**2 * (x - 1)) >= 0, Union(FiniteSet(0), Interval(1, oo))),
         (sqrt(x**2 * (x - 1)) > 0, Interval.open(1, oo)),
+        (x * sqrt(x - 1) + 1 > 0, Union(FiniteSet(0), Interval(1, oo))),
+        (x * (x + 1) * sqrt(x - 1) <= 0, FiniteSet(-1, 0, 1)),
         (sqrt(x - 1) >= 0, Interval(1, oo)),
     ],
 )

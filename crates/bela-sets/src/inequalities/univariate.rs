@@ -104,8 +104,18 @@ impl InequalitiesUnivariateContext for crate::Context {
         let poles = rel_parts(expr).map_or_else(Vec::new, |(_, l, r)| {
             self.strict_rational_poles(&[l, r], gv)
         });
+        // All of them, for a relation of which nothing is left.
+        let all_poles = || match rel_parts(expr) {
+            Some((_, l, r)) => poles_of(self, &[l, r], gv),
+            None => Ok(vec![]),
+        };
         let finish = |rv: Expr| -> Result<Expr> {
-            if relational {
+            if relational
+                && set_kind(&rv) == Some(Compound::Complement)
+                && set_kind(&rv.args()[1]) != Some(Compound::FiniteSet)
+            {
+                self.contains_new(&gen0, &rv, false)
+            } else if relational {
                 self.set_as_relational(&rv, &gen0)
             } else {
                 Ok(rv)
@@ -138,7 +148,7 @@ impl InequalitiesUnivariateContext for crate::Context {
             Ok(rv)
         };
         if is_true(&expr) {
-            return finish(exclude(domain.clone(), &poles)?);
+            return finish(exclude(domain.clone(), &all_poles()?)?);
         }
         if is_false(&expr) {
             return finish(self.empty_set());
@@ -173,7 +183,7 @@ impl InequalitiesUnivariateContext for crate::Context {
                 let e2 = self.expand_mul_deep(&e);
                 let c = self.relational(k, &e2, &self.zero())?;
                 if is_true(&c) {
-                    return finish(exclude(domain, &poles)?);
+                    return finish(exclude(domain, &all_poles()?)?);
                 }
                 if is_false(&c) {
                     return finish(self.empty_set());
@@ -214,9 +224,6 @@ impl InequalitiesUnivariateContext for crate::Context {
                     let mut defined = self.continuous_domain(&e, &gv, &domain)?;
                     if gv != gen0 {
                         defined = self.subs(&defined, &gv, &gen0)?;
-                    }
-                    if relational && set_kind(&defined) == Some(Compound::Complement) {
-                        return self.contains_new(&gen0, &defined, false);
                     }
                     finish(defined)
                 };
@@ -506,20 +513,35 @@ impl InequalitiesUnivariateContextInternal for crate::Context {
         if valid(&self.ineq_pt(&start, &end)?)? {
             sol_sets.push(self.interval(&start, &end, true, true)?);
         }
-        // A root has a value where its radicand is 0, also where that point is
-        // no end of an interval of the domain.
+        // Outside the domain a root is imaginary. It still has a real value where
+        // its radicand is 0, and a term with it where another factor is 0.
         let radicands = crate::traverse::atoms_where(&expanded_e, |n| {
             matches!(n.node(), Node::Pow([b, p])
                 if crate::traverse::has(b, gv)
                     && matches!(p.as_number(), Some(crate::number::Number::Rational(_)))
                     && facts(p).positive() == Some(true))
         });
-        for root in radicands.iter().filter(|_| !continuous) {
-            let zeros = match crate::ext::solve::solvify_full(self, &root.args()[0], gv, domain0) {
-                Ok(zeros) => zeros.unwrap_or_default(),
-                Err(Error::NotImplemented(_) | Error::InvalidArgument(_)) => vec![],
-                Err(e) => return Err(e),
-            };
+        if !continuous && !radicands.is_empty() {
+            let mut factors: Vec<Expr> = vec![];
+            factors.extend(radicands.iter().map(|root| root.args()[0].clone()));
+            for term in crate::traverse::atoms_where(&expanded_e, |n| {
+                matches!(n.node(), Node::Mul(_))
+                    && radicands.iter().any(|root| crate::traverse::has(n, root))
+            }) {
+                for factor in term.args() {
+                    if crate::traverse::has(factor, gv) && !factors.contains(factor) {
+                        factors.push(factor.clone());
+                    }
+                }
+            }
+            let mut zeros = solns;
+            for factor in &factors {
+                match crate::ext::solve::solvify_full(self, factor, gv, domain0) {
+                    Ok(more) => zeros.extend(more.unwrap_or_default()),
+                    Err(Error::NotImplemented(_) | Error::InvalidArgument(_) | Error::Type(_)) => {}
+                    Err(e) => return Err(e),
+                }
+            }
             for zero in zeros {
                 if facts(&zero).real() == Some(true)
                     && !self.set_in(&domain, &zero)?

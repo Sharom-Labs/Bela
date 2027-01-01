@@ -90,5 +90,11 @@ def test_poles_solve_no_inequality(rel, pole, inside):
         assert inside in solutions
 
 
+def test_reduced_inequality_leaves_out_the_poles():
+    condition = s.reduce_inequalities(s.tan(x) ** 2 >= 0, x)
+    assert condition.subs(x, s.pi / 2) == False
+    assert condition.subs(x, s.pi) == True
+
+
 def test_inequality_that_holds_everywhere():
     assert s.solveset(s.sin(x) > -2, x, s.S.Reals) == s.S.Reals

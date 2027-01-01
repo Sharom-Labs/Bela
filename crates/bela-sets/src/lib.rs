@@ -53,6 +53,7 @@ pub mod setexpr;
 pub mod slim_t1;
 mod solve;
 mod subset;
+pub mod undefined;
 mod union;
 
 #[cfg(test)]

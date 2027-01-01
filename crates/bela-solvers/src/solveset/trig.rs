@@ -12,6 +12,7 @@ use bela_sets::prelude::ConditionContext as _;
 use bela_sets::prelude::*;
 
 use super::FuncClass;
+use crate::assume::Fact;
 use crate::build::expand::Hints;
 use crate::error::{Error, Result};
 use crate::expr::{Compound, Expr, Func, Node};
@@ -145,7 +146,13 @@ impl SolvesetTrigContextInternal for crate::Context {
             let t = trig_expr.unwrap();
             let y = self.dummy(Some("y"), &[], None)?;
             let f_cov = self.subs(f, &t, &y)?;
-            let sol_cov = self.solveset(&f_cov, &y, domain)?;
+            // The domain is that of `symbol`, not of the function's values.
+            let values = if self.is_real_domain(domain)? {
+                self.reals()
+            } else {
+                self.complexes()
+            };
+            let sol_cov = self.solveset(&f_cov, &y, &values)?;
             if is_finiteset(&sol_cov) {
                 let mut parts = vec![];
                 for s in self.elements(&sol_cov).to_vec() {
@@ -337,6 +344,9 @@ impl SolvesetTrigContextInternal for crate::Context {
         if has(&g, &x) || has(&h, &x) {
             return unsolved();
         }
+        // A common zero of both comes from the rewriting, for example where the
+        // tangent of half an argument has a pole: the quotient decides there.
+        let (g, h) = self.fraction(&self.cancel_(&self.div(&g, &h)?)?, false);
         // The tangent is real only at real points. Other values of it belong to
         // complex points, which this method doesn't find.
         let real = self.is_real_domain(domain)?;
@@ -362,8 +372,12 @@ impl SolvesetTrigContextInternal for crate::Context {
                 }
                 let mut result = self.set_union(parts, true)?;
                 if self.degree_of(&h, &y)? > self.degree_of(&g, &y)? {
-                    let dsol = self.invert_real(&tan_s, &self.oo(), symbol)?.1;
-                    result = self.union2(&result, &dsol)?;
+                    // The equation holds at the poles of the tangent.
+                    let n = self.dummy(Some("n"), &[(Fact::Integer, true)], None)?;
+                    let turns = self.add([n.clone(), self.rational(1, 2)?])?;
+                    let pole = self.expand(&self.mul([mu.clone(), self.pi(), turns])?)?;
+                    let poles = self.img(&n, &pole, &self.set_singleton(Compound::Integers))?;
+                    result = self.union2(&result, &poles)?;
                 }
                 self.set_intersection(vec![result, domain.clone()], true)
             }

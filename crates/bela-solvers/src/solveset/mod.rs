@@ -68,8 +68,8 @@ fn has_nonfinite_addend(e: &Expr) -> bool {
     term(e) || (is_add(e) && e.args().iter().any(term))
 }
 
-/// Restore the poles erased when a real rational relation was rebuilt.
-/// Conditional and non-rational expressions never enter this lane.
+/// Restore the poles erased when a real relation was rebuilt: those of a
+/// rational one, and all known ones where nothing is left of the relation.
 fn preserve_inequality_poles(
     c: &Context,
     original: &Expr,
@@ -88,7 +88,12 @@ fn preserve_inequality_poles(
     let retained =
         rel_parts(rebuilt).map_or_else(Vec::new, |(_, l, r)| c.strict_rational_poles(&[l, r], to));
     let mut result = result;
-    for pole in c.strict_rational_poles(&[l, r], from) {
+    let poles = if crate::set_node::is_true(rebuilt) {
+        bela_sets::inequalities::poles_of(c, &[l, r], from)?
+    } else {
+        c.strict_rational_poles(&[l, r], from)
+    };
+    for pole in poles {
         if !retained.contains(&c.xreplace1(&pole, from, to)) {
             let excluded = c.solveset_full(&pole, Some(from), &c.reals())?;
             result = c.set_complement(&result, &excluded, true)?;
@@ -97,6 +102,8 @@ fn preserve_inequality_poles(
     Ok(result)
 }
 
+#[cfg(test)]
+mod lost_points_tests;
 #[cfg(test)]
 mod nonfinite_tests;
 
@@ -618,6 +625,15 @@ impl SolvesetContextInternal for crate::Context {
                     }
                 }
             }
+            // A number that is zero in another form is no factor to drop.
+            match hidden_zero(self, &coeff)? {
+                Some(false) => {}
+                Some(true) if entire_expr(&rest) => return Ok(domain.clone()),
+                _ => {
+                    let eq = self.relational(Compound::Equality, f0, &self.zero())?;
+                    return self.condition_set(symbol, &eq, domain);
+                }
+            }
             f = rest;
             if is_infinite_special(&coeff) {
                 f = self.together_(f0);
@@ -641,7 +657,14 @@ impl SolvesetContextInternal for crate::Context {
             return Ok(domain.clone());
         }
         if !has(&f, symbol) {
-            return Ok(self.empty_set());
+            return match hidden_zero(self, &f)? {
+                Some(false) => Ok(self.empty_set()),
+                Some(true) => Ok(domain.clone()),
+                None => {
+                    let eq = self.relational(Compound::Equality, f0, &self.zero())?;
+                    self.condition_set(symbol, &eq, domain)
+                }
+            };
         }
         let mul_finite = is_mul(&f) && {
             let mut all = true;
@@ -886,6 +909,20 @@ fn guarded_targets(set: &Expr) -> Option<(Expr, Expr)> {
         && is_finiteset(base)
         && !has(condition, variable))
     .then(|| (condition.clone(), base.clone()))
+}
+
+/// Whether the number `e`, which isn't written as zero, is zero; `None` if it
+/// can't be told. An expression with parameters counts as not zero.
+fn hidden_zero(c: &Context, e: &Expr) -> Result<Option<bool>> {
+    if !crate::build::logic::is_expr(e)
+        || !crate::assume::is_number(e)
+        || crate::assume::ask(e, Fact::Zero).is_some()
+        || crate::assume::ask(e, Fact::Finite) == Some(false)
+        || crate::traverse::has_float(e)
+    {
+        return Ok(Some(false));
+    }
+    c.vanishes(e)
 }
 
 /// Whether a coefficient can be zero at some value of its parameters. A
