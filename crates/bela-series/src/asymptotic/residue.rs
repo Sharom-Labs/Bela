@@ -75,11 +75,8 @@ fn has_cut_through_zero(c: &Context, e: &Expr, x: &Expr) -> Result<bool> {
             continue;
         }
         let at = c.subs1(&a[0], x, &c.zero())?;
-        if if of_inverse {
-            zero(&at) == Some(true)
-        } else {
-            infinite(&at) == Some(true)
-        } {
+        let on_cut = if of_inverse { zero(&at) } else { infinite(&at) };
+        if on_cut == Some(true) {
             return Ok(true);
         }
     }
