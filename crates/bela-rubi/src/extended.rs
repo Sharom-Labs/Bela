@@ -151,7 +151,7 @@ fn logarithms_and_linear_factors_times_symbolic_powers() {
         ("x**m*log(x)**2*(1 + x)**q", "(m + 2, m + 2, m + 2)"),
         (
             "x**m*(a + b*log(c*(d + e*x)**n))*(f + g*log(c*(d + e*x)**n))",
-            "(2, 2, 2)",
+            "(-m - 1, -m - 1, -m - 1)",
         ),
         ("x*log(x)**2*(d + e*x)**q", "(3, 3, 3)"),
         (

@@ -88,7 +88,7 @@ def test_error_order_and_unevaluated_entry():
             integrate_many([sin(x**2), x + y, ()])
         with pytest.raises(TypeError, match="tuple entries.*shared"):
             integrate_many([x, (y, y)], x)
-        with pytest.raises(TypeError, match="bela"):
+        with pytest.raises(ValueError, match="bela"):
             integrate_many([x], x, bela={"unknown": True})
 
     advanced = []

@@ -45,3 +45,9 @@ def test_unequal_sides_do_not_disprove_equivalence_of_relations():
     assert lhs.equals(rhs) is False
     # Both relations hold only at x = 0, even though their sides differ.
     assert m.Eq(lhs, 0).equals(m.Eq(rhs, 0)) is not False
+    # Nor do 2*x and x, which are both 0 at x = 0.
+    y = m.Symbol("y")
+    assert m.Eq(2 * x, 0).equals(m.Eq(x, 0)) is not False
+    assert m.Ne(x + 1, 2).equals(m.Ne(x, 1)) is not False
+    assert m.Eq(x, 1).equals(m.Eq(x, 2)) is False
+    assert m.Eq(x, y).equals(m.Eq(x, 2 * y)) is False

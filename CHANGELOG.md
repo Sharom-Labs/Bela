@@ -40,6 +40,10 @@ that you already have is affected.
 - `limit(polylog(3, sin(x)/x - Rational(1, 2)), x, oo)` gave `polylog(3, nan)`. A limit
   with `nan` in an argument of a function stays unevaluated now. This is in every version
   before, and in SymPy.
+- `equals` of two equations gave `False` whenever their sides differ, also for
+  `Eq(x, 0)` and `Eq(2*x, 0)`, which say the same. It gives `False` now where it finds a
+  solution of one that isn't one of the other, and `None` where it doesn't. The same holds
+  for `Ne`. This is in every version before, and in SymPy.
 - `risch_integrate` and `integrate` could return a `NonElementaryIntegral`, a
   proof that there is no elementary antiderivative, for integrands that have one:
   `integrate(exp(x) + x*exp(x)*log(exp(x) - 1), x)` had one of `exp(x)/(exp(x) - 1)`, which

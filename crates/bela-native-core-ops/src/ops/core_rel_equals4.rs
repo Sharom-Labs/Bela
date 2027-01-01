@@ -13,6 +13,39 @@ fn kind(e: &Expr) -> Option<Compound> {
         _ => None,
     }
 }
+/// Whether a solution of the equation `e`, found where `e` is linear in one of
+/// its symbols with a number as the slope, doesn't solve `other`.
+fn solution_fails(c: &Ctx<'_>, e: &Expr, other: &Expr) -> Result<bool> {
+    if [e, other]
+        .iter()
+        .flat_map(|e| e.args())
+        .any(|side| !bela_core::build::logic::is_expr(side))
+    {
+        return Ok(false);
+    }
+    let difference = |e: &Expr| c.core.sub(&e.args()[0], &e.args()[1]);
+    let left = c.core.expand(&difference(e)?)?;
+    let (zero, one) = (c.core.integer(0), c.core.integer(1));
+    for s in c.core.free_symbols_sorted(&left) {
+        let constant = c.core.subs(&left, &s, &zero)?;
+        let slope = c
+            .core
+            .expand(&c.core.sub(&c.core.subs(&left, &s, &one)?, &constant)?)?;
+        if slope.is_zero() || slope.as_number().is_none() {
+            continue;
+        }
+        let line = c
+            .core
+            .add([c.core.mul([slope.clone(), s.clone()])?, constant.clone()])?;
+        if !c.core.expand(&c.core.sub(&left, &line)?)?.is_zero() {
+            continue;
+        }
+        let solution = c.core.neg(&c.core.div(&constant, &slope)?)?;
+        let residual = c.core.subs(&difference(other)?, &s, &solution)?;
+        return Ok(c.core.equals(&residual, &zero)? == Some(false));
+    }
+    Ok(false)
+}
 fn equals(c: &Ctx<'_>, a: &Args) -> Result<Value> {
     let e = a.basic(c, 0)?;
     let Some(mut other) = c.host.basic_expr(&a.value(1))? else {
@@ -73,7 +106,13 @@ fn equals(c: &Ctx<'_>, a: &Args) -> Result<Value> {
         }
         let values = [left, right, lr, rl];
         if values.iter().all(|v| matches!(v, Value::Bool(false))) {
-            return Ok(Value::Bool(false));
+            // Other sides prove nothing: x = 0 and 2*x = 0 are the same.
+            let refuted = solution_fails(c, &e, &other)? || solution_fails(c, &other, &e)?;
+            return Ok(if refuted {
+                Value::Bool(false)
+            } else {
+                Value::None
+            });
         }
         return Ok(values
             .into_iter()
