@@ -36,4 +36,9 @@ def test_native_constructor_structure(name, args):
             str(rv.pspace.domain),
         )
 
-    assert_relational_display(result(sympy_bela), result(sympy))
+    actual, expected = result(sympy_bela), result(sympy)
+    if name == "Kumaraswamy":
+        # Its values end at 1, where SymPy's domain goes on.
+        assert expected[3] == "Domain: (0 <= X) & (X < oo)"
+        expected = (*expected[:3], "Domain: 0 <= X <= 1")
+    assert_relational_display(actual, expected)

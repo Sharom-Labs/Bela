@@ -55,6 +55,9 @@ def test_hurwitz_numeric_errors(degree, argument, operation):
         # At a finite argument this is a pole, not a missing number.
         assert run(sympy_bela, original) == run(sympy)
         return
+    if operation == "({e}).evalf(15)" and run(sympy)[0] == "NoConvergence":
+        assert run(sympy_bela, original).startswith("zeta(")
+        return
     assert same_unless_numeric_failure(
         run(sympy_bela, original), run(sympy), evaluated="evalf" in operation
     )

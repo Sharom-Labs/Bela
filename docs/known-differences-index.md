@@ -229,6 +229,7 @@ and leave existing names and legacy anchors unchanged.
 - <a id="reciprocal-trigonometric-zero-candidates-are-undefined-not-roots"></a>[Reciprocal-trigonometric zero candidates are undefined, not roots](known-differences/reciprocal-trigonometric-zero-candidates-are-undefined-not-roots.md)
 - <a id="refine-principal-power-can-drop-imaginary-factor"></a>[`refine` can drop the imaginary factor of a principal square root](known-differences/refine-principal-power-can-drop-imaginary-factor.md)
 - <a id="resultant-loses-sign-after-odd-degree-swap"></a>[`resultant` loses the sign after swapping two odd degrees](known-differences/resultant-loses-sign-after-odd-degree-swap.md)
+- <a id="rewrites-of-exponential-integrals-and-bessel-functions-hold-on-part-of-the-plane"></a>[Rewrites of exponential integrals and Bessel functions hold on part of the plane](known-differences/rewrites-of-exponential-integrals-and-bessel-functions-hold-on-part-of-the-plane.md)
 - <a id="risch-integrate-reads-logab-as-bloga"></a>[`risch_integrate` reads `log(a**b)` as `b*log(a)`](known-differences/risch-integrate-reads-logab-as-bloga.md)
 - <a id="risch-laurent-principal-part-has-the-wrong-residue"></a>[Laurent principal parts at nonunit derivation speeds](known-differences/risch-laurent-principal-part-has-the-wrong-residue.md)
 - <a id="risch-log-dependence-loses-principal-branch"></a>[Risch log dependence loses the principal branch](known-differences/risch-log-dependence-loses-principal-branch.md)

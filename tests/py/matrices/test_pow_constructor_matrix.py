@@ -74,4 +74,10 @@ def test_same_as_sympy(src, stored_sympy_reference):
         {"source": src},
         refresh,
     )
+    if src in ("Pow(ZeroMatrix(2, 2), n)", "Pow(ZeroMatrix(2, 2), 1/(x + 1))"):
+        # The power is the identity for the exponent 0, so it stays a power.
+        assert expected == "ZeroMatrix(Integer(2), Integer(2))"
+        power = run(sympy_bela, src)
+        assert power.startswith("MatPow(ZeroMatrix(Integer(2), Integer(2)), ")
+        return
     assert run(sympy_bela, src) == expected

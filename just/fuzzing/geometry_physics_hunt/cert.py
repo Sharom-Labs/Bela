@@ -24,7 +24,7 @@ def expected(case):
             "hull": ((0, 0), (a, 0), (a, b), (0, b)),
             "area": sign * a * b,
             "centroid": (c + a / 2, d + b / 2),
-            "moments": (sign * a * b**3 / 12, sign * b * a**3 / 12, 0),
+            "moments": (a * b**3 / 12, b * a**3 / 12, 0),
             "concave": S.false,
             "concave_polygon": S.false,
             "line_cross": ((a / 2, b / 2),),

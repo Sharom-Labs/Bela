@@ -247,6 +247,13 @@ ENDLESS_IN_SYMPY = {
 }
 
 
+# The order of `I - z` and a power isn't decided for complex numbers.
+NOT_COMPARABLE = (
+    "solve(Piecewise((q, Le(r**4, I - z)), (4, True)), x)",
+    "solve(Piecewise((q, Le(r**2, I - z)), (4, True)), x)",
+)
+
+
 def run(M, src):
     ns = public(M)
     ns.update({n: M.Symbol(n, **a) for n, a in SYMBOLS.items()})
@@ -293,6 +300,9 @@ def test_same_as_sympy(src, stored_sympy_reference):
     if src in ENDLESS_IN_SYMPY:
         assert expected == "ERR RecursionError"
         expected = ENDLESS_IN_SYMPY[src]
+    if src in NOT_COMPARABLE:
+        assert expected == "ERR RecursionError" and actual == "ERR TypeError"
+        return
     if src in OPEN_LIMITS:
         # The condition can't be decided near -oo.
         assert expected == "ERR NotImplementedError"

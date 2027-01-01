@@ -116,14 +116,10 @@ CASES = [
     ],
     "erfinv(x).rewrite('erfcinv')",
     "erfcinv(x).rewrite('erfinv')",
-    *[
-        f"Ei(x).rewrite({t!r})"
-        for t in ["uppergamma", "expint", "li", "Si", "tractable"]
-    ],
+    *[f"Ei(x).rewrite({t!r})" for t in ["li", "Si", "tractable"]],
     "Ei(log(x)).rewrite('li')",
     "Ei(-p).rewrite('Si')",
     *[f"expint(n, x).rewrite({t!r})" for t in ["uppergamma", "Ei", "Si"]],
-    *[f"expint({k}, x).rewrite('Ei')" for k in [1, 2, 3, 5]],
     *[
         f"li(x).rewrite({t!r})"
         for t in [
@@ -139,11 +135,6 @@ CASES = [
         ]
     ],
     "Li(x).rewrite('li')",
-    *[
-        f"{f}(x).rewrite({t!r})"
-        for f in ["Si", "Ci", "Shi", "Chi"]
-        for t in ["expint", "Ei", "uppergamma"]
-    ],
     *[
         f"{f}(x).rewrite({t!r})"
         for f in ["fresnels", "fresnelc"]
@@ -279,6 +270,28 @@ MASTER_EXPECTATIONS = {
     "li(x).rewrite('Shi')": "Chi(log(x)) + Shi(log(x)) - log(1/log(x))/2 - log(log(x))/2",
     "li(x).rewrite('Chi')": "Chi(log(x)) + Shi(log(x)) - log(1/log(x))/2 - log(log(x))/2",
 }
+
+
+# SymPy's forms hold for positive x only.
+# docs/known-differences/rewrites-of-exponential-integrals-and-bessel-functions-hold-on-part-of-the-plane.md
+@pytest.mark.parametrize(
+    "src, target",
+    [
+        (src, target)
+        for src in ["Si", "Ci", "Shi", "Chi"]
+        for target in ["expint", "Ei", "uppergamma"]
+    ]
+    + [("Ei", "expint"), ("Ei", "uppergamma")]
+    + [(k, "Ei") for k in (1, 2, 3, 5)],
+)
+def test_rewrites_hold_for_every_x(src, target):
+    b = sympy_bela
+    x = b.Symbol("x")
+    f = b.expint(src, x) if isinstance(src, int) else getattr(b, src)(x)
+    form = f.rewrite(target)
+    assert form != f
+    for point in (b.Rational(3, 2), -2, 2 * b.I, -2 * b.I, -1 + b.I, -1 - b.I):
+        assert abs((f - form).subs(x, point).n(20)) < 1e-15
 
 
 @pytest.mark.parametrize("src", CASES)

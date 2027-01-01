@@ -762,6 +762,12 @@ def run(M, src):
 # Reviewed #28744/#29769 corrections. Pin the old oracle too, so these
 # exceptions fail closed if the reference changes. Held outer nodes avoid
 # re-running 1.14's buggy Mod constructor while spelling the master form.
+# SymPy multiplies by the inverse's floor for a negative fraction: 7/(-1/8) is
+# the whole number -56.
+WHOLE_QUOTIENTS = {
+    "S(7) // Rational(-1, 8)": "S(-56)",
+    "Rational(41472, 9) // Rational(-1, 4)": "S(-18432)",
+}
 ADOPTED_MOD_FORMS = {
     "Mod(2*Mod(n, 5), 7)": (
         "Mod(2*Mod(n,5)**2,7,evaluate=False)",
@@ -781,6 +787,9 @@ ADOPTED_MOD_FORMS = {
 @pytest.mark.parametrize("src", CASES)
 def test_same_as_sympy(src):
     expected = run(sympy, src)
+    if src in WHOLE_QUOTIENTS:
+        assert run(sympy_bela, src) == run(sympy, WHOLE_QUOTIENTS[src]) != expected
+        return
     if src in ADOPTED_MOD_FORMS:
         old, corrected = ADOPTED_MOD_FORMS[src]
         assert expected == run(sympy, old)

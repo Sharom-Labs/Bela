@@ -1,0 +1,46 @@
+"""Rewrites of exponential integrals and Bessel functions against the function.
+
+SymPy's forms hold on a part of the plane only, see
+docs/known-differences/rewrites-of-exponential-integrals-and-bessel-functions-hold-on-part-of-the-plane.md
+"""
+
+import re
+
+import sympy_bela.sympy as sp
+
+SOURCE = re.compile(
+    r"(?P<function>(?:Ei|Si|Ci|Shi|Chi|expint|bessel[ijky])\(.*\))\.rewrite\((?P<target>[^()]*)\)"
+)
+POINTS = [
+    sp.Rational(3, 2) + sp.I / 3,
+    sp.Rational(-7, 5) + sp.I / 4,
+    sp.Rational(-6, 5) - sp.I / 3,
+    sp.Rational(4, 5) - sp.I,
+]
+
+
+def _value(symbol, point, k):
+    if symbol.is_integer:
+        return 2
+    if symbol.is_positive:
+        return abs(sp.re(point))
+    if symbol.is_real:
+        return sp.re(point)
+    return point + sp.Rational(k, 3)
+
+
+def is_rewrite_on_the_plane(source):
+    return SOURCE.fullmatch(source) is not None
+
+
+def assert_same_values(source, namespace):
+    """The rewritten form is another form, with the function's values."""
+    function = eval(SOURCE.fullmatch(source)["function"], namespace)
+    form = eval(source, namespace)
+    assert form != function, source
+    difference = function - form
+    symbols = sorted(difference.free_symbols, key=str)
+    assert symbols, source
+    for point in POINTS:
+        values = {s: _value(s, point, k) for k, s in enumerate(symbols)}
+        assert abs(difference.subs(values).n(20)) < 1e-12, (source, values)

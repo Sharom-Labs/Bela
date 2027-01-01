@@ -132,6 +132,11 @@ def _call(f):
 
 @pytest.mark.parametrize("case", list(_cases(sympy)))
 def test_same_code(case):
+    if case == "pow-symbolic-base":
+        # SymPy takes the symbol for a number.
+        assert _run(sympy, case) == ("TypeError", "cannot create mpf from n")
+        assert _run(sympy_bela, case) == "(n as f64).powf(x)"
+        return
     assert _run(sympy_bela, case) == _run(sympy, case)
 
 

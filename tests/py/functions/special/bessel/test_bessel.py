@@ -13,6 +13,7 @@ import verified_sympy_bugs
 from case_batches import case_batches, run_cases
 from core_adoption_expectations import adopted_expected, load_adoptions
 from module_namespace import public
+from rewritten_values import assert_same_values, is_rewrite_on_the_plane
 
 SHARED_ADOPTIONS = load_adoptions("shared_kernel_alias_adoptions.json")
 # Last digits that SymPy rounds wrong.
@@ -220,7 +221,7 @@ for _f in BESSEL + AIRY + ["marcumq"]:
     ]
 
 
-def run(M, c):
+def _namespace(M):
     ns = public(M)
     ns.update(
         upretty=lambda e: M.pretty(e, use_unicode=True),
@@ -231,6 +232,11 @@ def run(M, c):
         p=M.Symbol("p", positive=True),
         n=M.Symbol("n", integer=True),
     )
+    return ns
+
+
+def run(M, c):
+    ns = _namespace(M)
     try:
         v = eval(c, ns)
     except Exception as e:  # noqa: BLE001 - compare the error
@@ -278,6 +284,9 @@ def _test_same_as_sympy(src, bessel_references):
     expected = adopted_expected(SHARED_ADOPTIONS, src, expected)
     # docs/known-differences/bessel-asymptotic-series-have-wrong-signs.md
     expected = verified_sympy_bugs.replaced(("test_bessel", src), expected, got)
+    if got != expected and is_rewrite_on_the_plane(src):
+        assert_same_values(src, _namespace(sympy_bela))
+        return
     assert got == expected
 
 

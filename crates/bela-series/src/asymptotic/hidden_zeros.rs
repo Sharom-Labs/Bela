@@ -39,7 +39,15 @@ pub(super) fn centered(c: &Context, e: &Expr, x: &Expr, x0: &Expr) -> Result<Opt
         if !is_add(n) || !has(n, x) {
             return Ok(None);
         }
-        let at = c.subs1(n, x, &zero_point)?;
+        let at = match c.subs1(n, x, &zero_point) {
+            Ok(at) => at,
+            // `Min(1/x, 2)` has no value at 0.
+            Err(e) if matches!(exc(&e), Exc::Value | Exc::Type | Exc::ZeroDiv) => {
+                let _ = crate::build::take_pending_error();
+                return Ok(None);
+            }
+            Err(e) => return Err(e),
+        };
         if at.is_zero()
             || at.as_number().is_some()
             || has_illegal(&at)

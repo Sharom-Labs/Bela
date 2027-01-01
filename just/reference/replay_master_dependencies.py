@@ -174,13 +174,13 @@ for node in ast.walk(ast.Module(body=body, type_ignores=[])):
         and (node.module == "sympy" or node.module.startswith("sympy."))
         and not node.module.startswith("sympy.testing")
     ):
-        node.module = "sympy_bela" + node.module[5:]
+        node.module = "sympy_bela.sympy" + node.module[5:]
     elif isinstance(node, ast.Import):
         for alias in node.names:
             if alias.name == "sympy" or alias.name.startswith("sympy."):
                 if alias.asname is None:
                     alias.asname = alias.name.split(".")[0]
-                alias.name = "sympy_bela" + alias.name[5:]
+                alias.name = "sympy_bela.sympy" + alias.name[5:]
 # Import transport can occur inside test bodies; assert test AST equality after
 # restoring only those module roots, never changing assertion expressions.
 restored = ast.parse(original_function_source)
@@ -207,7 +207,7 @@ assert (
 namespace = {
     "__file__": str(source),
     "__name__": "dependency_sliced_master_diagnostic",
-    "__package__": ".".join(("sympy_bela", *Path(relative).parent.parts)),
+    "__package__": ".".join(("sympy_bela.sympy", *Path(relative).parent.parts)),
 }
 row = {
     "id": identifier,
@@ -230,8 +230,8 @@ try:
 
     sys.path.insert(0, str(ROOT / "bench"))
     from sympy_suite import (
-        accept_raises_arguments,
         accept_bela_deprecations,
+        accept_raises_arguments,
         param_cases,
     )
 

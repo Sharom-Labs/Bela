@@ -1,6 +1,6 @@
-"""``sec``/``csc``: ``_eval_is_extended_real`` calls the evaluated
+"""``sec``/``csc``: SymPy's ``_eval_is_extended_real`` calls the evaluated
 reciprocal's own method, which numbers, symbols, ``cosh`` and AccumBounds
-lack (AttributeError); and ``sec.eval``'s ``rewrite(sec)`` rewrites the
+lack (AttributeError); bela answers there. And ``sec.eval``'s ``rewrite(sec)`` rewrites the
 hyperbolic functions too, so such an unevaluated ``sec`` can appear."""
 
 import pytest
@@ -32,6 +32,23 @@ CASES = [
     "(sec(pi + x - sech(r)).func.__name__, sec(pi + x - sech(r)).args)",
 ]
 
+WITHOUT_A_METHOD_IN_SYMPY = {
+    "sec(I*y, evaluate=False).is_extended_real": "None",
+    "sec(0, evaluate=False).is_extended_real": "True",
+    "sec(pi/3, evaluate=False).is_extended_real": "True",
+    "sec(acos(y), evaluate=False).is_real": "None",
+    "sec(oo, evaluate=False).is_finite": "None",
+    "csc(nan, evaluate=False).is_extended_real": "None",
+    "sec(pi + x - sech(r))": (
+        "Mul(Integer(-1), sec(Add(Symbol('x'), Mul(Integer(-1), "
+        "sec(Mul(I, Symbol('r', real=True)))))))"
+    ),
+    "sec(pi + x - cosh(y))": (
+        "Mul(Integer(-1), sec(Add(Symbol('x'), Mul(Integer(-1), "
+        "Pow(sec(Mul(I, Symbol('y'))), Integer(-1))))))"
+    ),
+}
+
 
 @pytest.mark.parametrize("source", CASES)
 def test_reciprocal_trig(source, sympy_reference):
@@ -49,4 +66,11 @@ def test_reciprocal_trig(source, sympy_reference):
     expected = sympy_reference.expected_value(
         ("test_reciprocal_trig", source), lambda: run(sympy)
     )
-    assert run(sympy_bela) == tuple(expected)
+    actual = run(sympy_bela)
+    if expected[0] == "err":
+        assert expected[1] == "AttributeError" and expected[2].endswith(
+            "extended_real'"
+        )
+        assert actual == ("ok", WITHOUT_A_METHOD_IN_SYMPY[source])
+        return
+    assert actual == tuple(expected)

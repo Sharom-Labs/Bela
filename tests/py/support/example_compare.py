@@ -283,6 +283,9 @@ def _value(text: str) -> dict:
 
 
 KNOWN_DIFFERENCES = {
+    # `simplify` gives other forms of some entries of the inverse metrics, with
+    # the same values.
+    "scripts/advanced/curvilinear_coordinates.py": {(0, "events"): ...},
     "jupyter/sympy_in_10_minutes.ipynb": {
         (20, "result"): _value(_ATAN),
         (20, "shown"): ...,  # the same value, typeset
@@ -317,7 +320,10 @@ _ABOUT_THE_PACKAGE = [
         re.compile(r"console for SymPy \S+ (\(Python \S+\)) \(ground types: \w+\)"),
         r"console for SymPy \1",
     ),
-    (re.compile(r"(?m)^>>> from sympy_bela\.sympy import \*$"), ">>> from sympy import *"),
+    (
+        re.compile(r"(?m)^>>> from sympy_bela\.sympy import \*$"),
+        ">>> from sympy import *",
+    ),
     (re.compile(r"https://docs\.sympy\.org/[\w.]+/"), "https://docs.sympy.org/"),
 ]
 

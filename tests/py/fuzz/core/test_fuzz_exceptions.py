@@ -395,6 +395,10 @@ def test_the_argument_of_an_imaginary_error_function():
 # terms cancel more digits than its Floats have, the next two have none. For
 # the last three, SymPy raises an AttributeError where the Floats of a quotient
 # don't cancel exactly.
+ROUNDINGS_OF_A_LARGE_VALUE = {
+    "str(ceiling(erfi(Integer(100))))": "'ceiling(erfi(100))'",
+    "floor(erfi(Integer(100)))": "floor(erfi(Integer(100)))",
+}
 LEFT_UNEVALUATED = (
     'integrate(log(x+Float("2.0e+10"))/x**Float("-2.5",5),x)',
     'integrate(exp(x*x)/(x+Float("1e-20")),x)',
@@ -479,6 +483,10 @@ def test_same_as_sympy(src, stored_sympy_reference):
         # Finite, so it's kept instead of expanded.
         assert expected == "ERR OverflowError"
         expected = "zeta(Integer(-18446744073709551617))"
+    if src in ROUNDINGS_OF_A_LARGE_VALUE:
+        # Whole, but with more digits than are computed.
+        assert expected == "ERR ValueError"
+        expected = ROUNDINGS_OF_A_LARGE_VALUE[src]
     actual = run(sympy_bela, src)
     # Verified SymPy bugs bela fixes (docs/known-differences-index.md, bugs 9 and 27).
     integral = plain_integral(src, names(sympy_bela))
