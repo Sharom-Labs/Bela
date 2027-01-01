@@ -21,7 +21,7 @@ pub trait InequalitiesUnivariateContext {
 
 /// `set`, a bounded interval without the points of a periodic family, with only
 /// those points taken out that are in the interval.
-fn without_outer_points(c: &crate::Context, set: Expr) -> Result<Expr> {
+pub fn without_outer_points(c: &crate::Context, set: Expr) -> Result<Expr> {
     if set_kind(&set) != Some(Compound::Complement) {
         return Ok(set);
     }

@@ -99,7 +99,7 @@ fn preserve_inequality_poles(
             result = c.set_complement(&result, &excluded, true)?;
         }
     }
-    Ok(result)
+    bela_sets::inequalities::univariate::without_outer_points(c, result)
 }
 
 #[cfg(test)]

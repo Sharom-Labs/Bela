@@ -177,8 +177,7 @@ impl SubsetContextInternal for crate::Context {
                 // Only finitely many members of a periodic family are in a
                 // bounded interval.
                 let apart = self.set_is_subset(other, &s.args()[0])? == Some(true)
-                    && set_kind(&self.intersect2(other, &s.args()[1])?)
-                        == Some(Compound::EmptySet);
+                    && set_kind(&self.intersect2(other, &s.args()[1])?) == Some(Compound::EmptySet);
                 apart.then_some(true)
             }
             Some(Compound::Union) => {
@@ -200,9 +199,9 @@ impl SubsetContextInternal for crate::Context {
     }
     fn is_bounded_interval(&self, s: &Expr) -> Result<bool> {
         Ok(is_interval(s)
-            && [self.set_inf(s)?, self.set_sup(s)?].iter().all(|end| {
-                facts(end).finite() == Some(true) && self.free_symbols(end).is_empty()
-            }))
+            && [self.set_inf(s)?, self.set_sup(s)?]
+                .iter()
+                .all(|end| facts(end).finite() == Some(true) && self.free_symbols(end).is_empty()))
     }
     fn range_of_singleton(&self, k: Compound) -> Result<Expr> {
         let (a, b) = match k {
