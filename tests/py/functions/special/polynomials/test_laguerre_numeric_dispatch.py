@@ -27,6 +27,11 @@ def check_normalized_laguerre(value, degree, argument, operation):
         # An unevaluated value retains the exact arguments and their meaning.
         assert argument != 0
         return
+    if argument == s.S.NaN:
+        # mpmath may short-circuit 1F1 with a NaN argument to 1. A
+        # nonconstant Laguerre function has no numerical value at NaN.
+        assert s.srepr(value) == s.srepr(s.S.NaN)
+        return
     with mpmath.workdps(60):
 
         def convert(e):

@@ -489,7 +489,7 @@ def combo24_cases(stem):
         )
     elif stem == "reciprocal-trig-functions-are-not-always-extended-real":
         for name in ("tan", "cot", "sec", "csc"):
-            a = E(f"{name}(Symbol('r', real=True))")
+            a = E(f"{name}(Symbol('r', real=True) + pi/2)")
             yield call("sympify", ST("_obj_attr_get", a, T("is_extended_real")))
     elif stem == "extended-real-products-and-sums-can-be-nan":
         for a in [
