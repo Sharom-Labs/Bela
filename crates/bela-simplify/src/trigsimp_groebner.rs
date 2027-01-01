@@ -51,6 +51,21 @@ const ALLFUNCS: [Func; 6] = [
     Func::Tanh,
 ];
 
+/// Replacing `I` with a polynomial generator is not valid under a
+/// principal power unless its exponent is an integer. Leave the original
+/// expression alone rather than dropping its branch information in cancel.
+fn has_branch_sensitive_i(expr: &Expr) -> bool {
+    crate::util::has_where(expr, |e| {
+        let Node::Pow([base, exponent]) = e.node() else {
+            return false;
+        };
+        crate::assume::ask(exponent, crate::assume::Fact::Integer) != Some(true)
+            && crate::util::has_where(base, |x| {
+                matches!(x.node(), Node::Special(Special::ImaginaryUnit))
+            })
+    })
+}
+
 fn push_unique<T: PartialEq>(v: &mut Vec<T>, x: T) {
     if !v.contains(&x) {
         v.push(x);
@@ -120,6 +135,9 @@ impl TrigsimpGroebnerContext for crate::Context {
     }
     fn trigsimp_groebner_reaches_groebner(&self, expr: &Expr, hints: &[TrigHint]) -> Result<bool> {
         self.check(expr)?;
+        if has_branch_sensitive_i(expr) {
+            return Ok(false);
+        }
         let my_i = self.dummy(Some("I"), &[], None)?;
         let iu = self.special(Special::ImaginaryUnit);
         let expr = self.subs_(expr, &iu, &my_i)?;
@@ -141,6 +159,9 @@ impl TrigsimpGroebnerContext for crate::Context {
         polynomial: bool,
     ) -> Result<Expr> {
         self.check(expr)?;
+        if has_branch_sensitive_i(expr) {
+            return Ok(expr.clone());
+        }
         let my_i = self.dummy(Some("I"), &[], None)?;
         let iu = self.special(Special::ImaginaryUnit);
         let expr = self.subs_(expr, &iu, &my_i)?;

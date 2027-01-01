@@ -33,3 +33,12 @@ def run(M, c):
 @pytest.mark.parametrize("src", CASES)
 def test_same_as_sympy(src):
     assert run(sympy_bela, src) == run(sympy, src)
+
+
+
+def test_groebner_trigsimp_preserves_imaginary_unit_under_principal_powers():
+    s = sympy_bela
+    m = s.Symbol("m", negative=True)
+    expr = (-s.I / m ** s.Rational(3, 2)) ** s.Rational(2, 3)
+    result = s.trigsimp(expr, method="groebner")
+    assert result.subs(m, -2).evalf() == s.Float(0.5)

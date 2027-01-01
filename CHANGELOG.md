@@ -8,6 +8,8 @@ that you already have is affected.
 
 ### Wrong answers corrected
 
+- **`trigsimp`** preserves the imaginary unit inside principal powers in Gröbner mode.
+
 - **`atan`** uses the sign of the real part of a ray to choose its limit at infinity.
 
 - **Mutable arrays** support entrywise conjugation and preserve their array type.
