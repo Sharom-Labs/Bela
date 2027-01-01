@@ -190,6 +190,29 @@ fn symbolic_powers_of_sines_and_cosines() {
     }
 }
 
+/// Two sines of the same angle have four singular points in `exp(-2*I*x)`. At a
+/// negative integer exponent the distance is from the zero of the other sine.
+#[test]
+fn products_of_symbolic_powers_of_two_sines() {
+    let c = Context::new();
+    for (f, first) in [
+        (
+            "sin(c + d*x)**m*(a*cos(c + d*x) + b*sin(c + d*x))**n",
+            "n + 1",
+        ),
+        ("cos(x)**m*(a*cos(x) + b*sin(x))**n", "n + 1"),
+        ("(d*sin(x))**m/(a*cos(x) + b*sin(x))**2", "m + 1"),
+        ("cos(x)**m/(a*cos(x) + b*sin(x))**3", "m + 1"),
+    ] {
+        let found = integrated(&c, f);
+        assert!(
+            found.contains(&format!("appellf1({first}, ")),
+            "{f}: {found}"
+        );
+        assert!(!found.contains("Integral"), "{f}: {found}");
+    }
+}
+
 /// The arctangent is a difference of two logarithms.
 #[test]
 fn an_inverse_tangent_times_a_logarithm() {
