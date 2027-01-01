@@ -1,7 +1,6 @@
 """collect keeps the exponent of an exponential inside it."""
 
 import pytest
-
 import sympy_bela.sympy as s
 
 x, y = s.symbols("x y")
