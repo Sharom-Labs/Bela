@@ -16,11 +16,25 @@ pub(crate) fn zz_mul(f: &[&BigInt], g: &[&BigInt]) -> Vec<BigInt> {
     if f.is_empty() || g.is_empty() {
         return vec![];
     }
-    let bf = f.iter().map(|c| c.bits()).max().unwrap_or(0);
-    let bg = g.iter().map(|c| c.bits()).max().unwrap_or(0);
+    let size = |coeffs: &[&BigInt]| {
+        coeffs.iter().fold((0, 0usize), |(max, nonzero), c| {
+            let bits = c.bits();
+            (max.max(bits), nonzero + usize::from(bits != 0))
+        })
+    };
+    let (bf, nf) = size(f);
+    let (bg, ng) = size(g);
     let terms = f.len().min(g.len()) as u64;
     let column_bits = bf + bg + 64 - terms.leading_zeros() as u64;
     if column_bits < 127 {
+        let span = f.len().saturating_add(g.len());
+        let sparse_work = span.saturating_add(nf.saturating_mul(ng));
+        if sparse_work < f.len().saturating_mul(g.len()) / 8 {
+            // High-degree resultants can have only a handful of terms.
+            // Count the scans as well as the nonzero coefficient products.
+            charge_short(sparse_work, 1);
+            return small_sparse_mul(f, g);
+        }
         charge_short(f.len(), g.len());
         return small_mul(f, g);
     }
@@ -52,6 +66,25 @@ fn small_mul(f: &[&BigInt], g: &[&BigInt]) -> Vec<BigInt> {
             continue;
         }
         for (j, &b) in gs.iter().enumerate() {
+            h[i + j] += a * b;
+        }
+    }
+    h.into_iter().map(BigInt::from).collect()
+}
+
+fn small_sparse_mul(f: &[&BigInt], g: &[&BigInt]) -> Vec<BigInt> {
+    fn nonzero(coeffs: &[&BigInt]) -> Vec<(usize, i128)> {
+        coeffs
+            .iter()
+            .enumerate()
+            .filter(|(_, c)| !c.is_zero())
+            .map(|(i, c)| (i, c.to_i128().expect("fits")))
+            .collect()
+    }
+    let mut h = vec![0i128; f.len() + g.len() - 1];
+    let right = nonzero(g);
+    for (i, a) in nonzero(f) {
+        for &(j, b) in &right {
             h[i + j] += a * b;
         }
     }

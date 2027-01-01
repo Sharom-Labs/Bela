@@ -30,6 +30,8 @@ that you already have is affected.
   substituting it into the original equation.
 - **`subs(..., simultaneous=True)`** replaces function classes without
   treating them as scalar expressions or revisiting newly inserted calls.
+- **Sparse polynomial resultants** avoid spending the multiplication work
+  allowance on products of zero coefficients.
 
 ## 0.1.8 (2027-01-01)
 
