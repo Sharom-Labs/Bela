@@ -168,6 +168,9 @@ def test_initial_conditions():
         (y - x * p - x * sqrt(1 + p**2), {f(1): -1}, 0),
         (y - x * p - x * sqrt(1 + p**2), {f(1): 1}, 1),
         (y - x * p - p**2, {f(0): 2}, 2),
+        (sqrt(p) - y, {f(0): -1}, 0),
+        # Each parabola solves it on one side of 0 only.
+        (p - sqrt(y + x**2), {f(0): 0}, 0),
     ],
 )
 def test_initial_conditions_choose_the_branch(equation, conditions, count):
@@ -182,6 +185,40 @@ def test_initial_conditions_choose_the_branch(equation, conditions, count):
         assert (s.rhs.subs(x, at.args[0]) - value).simplify() == 0
         left = equation.subs(y, s.rhs).doit().subs(x, at.args[0] + Rational(1, 50))
         assert abs(complex(left.evalf())) < 1e-9
+
+
+@pytest.mark.parametrize(
+    "equation, value, slopes",
+    [
+        (y - 2 * x * p - p**2, 1, {-1, 1}),
+        (y - 2 * x * p - p**2, 4, {-2, 2}),
+        (y + x * p - p**2, 1, {-1, 1}),
+        (y - 2 * x * p + p**2, -1, {-1, 1}),
+        (y - 3 * x * p - p**2, 1, {-1, 1}),
+        (p**2 - y - x**2, 1, {-1, 1}),
+        (p - sqrt(y + 4 * x**2), 1, {1}),
+    ],
+)
+def test_series_where_no_constant_can_be_fitted(equation, value, slopes):
+    found = dsolve(equation, y, ics={f(0): value})
+    found = found if isinstance(found, list) else [found]
+    parts = [s.rhs.removeO() for s in found]
+    assert {s.diff(x).subs(x, 0) for s in parts} == slopes
+    assert len(parts) == len(slopes)
+    for part in parts:
+        assert part.subs(x, 0) == value
+        left = equation.subs(y, part).doit()
+        small, smaller = (
+            abs(left.subs(x, Rational(1, n)).evalf(30)) for n in (50, 100)
+        )
+        # The rest is of the order of x**5.
+        assert smaller <= small / 2**4.5
+
+
+def test_no_half_of_a_solution():
+    found = dsolve(p - sqrt(y + x**2), y)
+    found = found if isinstance(found, list) else [found]
+    assert found and all(s.has(C1) for s in found)
 
 
 def test_unsolved_equations_are_still_refused():
