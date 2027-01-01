@@ -49,6 +49,8 @@ that you already have is affected.
 - **`lambdify(..., "math")`** returns π/2 for `acot` at either signed zero.
 - **`dsolve`** keeps the unsquared principal-root relation for autonomous
   first-order equations with affine radicands.
+- **`dsolve(..., hint="nth_order_reducible")`** restricts sine charts to
+  the principal slope of the reduced derivative equation.
 
 ### Hangs and errors fixed
 

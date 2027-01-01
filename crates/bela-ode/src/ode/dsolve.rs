@@ -2394,6 +2394,14 @@ fn dsolve_impl(
     if let Ok(Some(solution)) = super::impulse_native::solve_at_anchor(c, &eq, &func, opts) {
         return Ok(DsolveOut::Sols(vec![solution]));
     }
+    // Solve the reduced derivative on its principal chart. Substituting
+    // an unrestricted sine for the derivative loses the sign of its slope.
+    if hint == "nth_order_reducible"
+        && opts.ics.is_empty()
+        && let Ok(Some(solutions)) = principal_derivative_sine(c, &eq, &func)
+    {
+        return Ok(DsolveOut::Sols(solutions));
+    }
     if hint == "default" && opts.ics.is_empty() {
         if ode_order(&eq, &func) == 1
             && dependent_principal_root(c, &eq, &func)

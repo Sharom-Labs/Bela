@@ -9,10 +9,12 @@ from sympy_bela.sympy import (
     Order,
     Piecewise,
     Rational,
+    S,
     atan,
     cos,
     dsolve,
     exp,
+    pi,
     sqrt,
     symbols,
 )
@@ -207,3 +209,20 @@ def test_translated_autonomous_square_root_preserves_its_principal_slope(rate, s
     u = symbols("u")
     implicit_slope = -relation.subs(y, u).diff(x) / relation.subs(y, u).diff(u)
     assert (implicit_slope - rate * sqrt(u + shift)).simplify() == 0
+
+
+def test_nth_order_reduction_keeps_the_principal_sine_chart():
+    y = f(x)
+    equation = y.diff(x, 2) - sqrt(1 - y.diff(x)**2)
+    solutions = dsolve(equation, y, hint="nth_order_reducible")
+    moving = []
+    for solution in solutions:
+        constants = {c: 0 for c in solution.free_symbols - {x}}
+        value = solution.rhs.subs(constants)
+        rest = equation.subs(y, value).doit()
+        assert rest.subs(x, 0) == 0
+        if value.subs(x, pi) is S.NaN:
+            moving.append(value)
+        else:
+            assert rest.subs(x, pi) == 0
+    assert moving
