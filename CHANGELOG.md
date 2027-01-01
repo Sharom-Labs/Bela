@@ -19,6 +19,12 @@ that you already have is affected.
   `x**Rational(1, 3)` with `x = -2 + I*(sin(1)**2 + cos(1)**2 - 1)`, and `complex` raises
   an error. It chose a side by rounding error. This is in 0.1.5 and 0.1.6.
 
+### Faster
+
+- `gcd` and `factor` over algebraic extensions, such as `factor(f, extension=sqrt(2))`:
+  the gcd is found modulo primes and checked by exact division. Before, its coefficients
+  could grow without need, in one variable and even more in several.
+
 ## 0.1.6 (2026-12-31)
 
 ### Wrong answers corrected

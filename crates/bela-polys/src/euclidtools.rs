@@ -34,6 +34,7 @@ mod gaussian;
 pub(crate) mod modgcd_zz;
 #[doc(hidden)]
 pub mod modres;
+mod number_field;
 
 pub type Gcd<P> = (P, P, P);
 
@@ -757,6 +758,13 @@ pub fn dup_inner_gcd(f: &[Coef], g: &[Coef], k: &Dom) -> PResult<Gcd<Vec<Coef>>>
                 r => return r,
             }
         }
+        // The remainders of short polynomials have no time to grow.
+        if matches!(k, Dom::Alg(_)) && f.len().min(g.len()) > 3 {
+            let (a, b) = (Dmp::L(f.to_vec()), Dmp::L(g.to_vec()));
+            if let Some((h, a, b)) = number_field::cofactors(&a, &b, 0, k)? {
+                return Ok((h.into_leaf(), a.into_leaf(), b.into_leaf()));
+            }
+        }
         // For larger number fields the subresultant coefficients swell.
         // Keep small inputs on PRS; the modular function-field algorithm
         // reconstructs and trial-divides before accepting a monic gcd.
@@ -850,6 +858,14 @@ fn dmp_inner_gcd_raw(f: &Dmp, g: &Dmp, u: usize, k: &Dom) -> PResult<Gcd<Dmp>> {
             match dmp_qq_heu_gcd(f, g, u, k) {
                 Err(PolyError::HeuristicGCDFailed) => {}
                 r => return r,
+            }
+        }
+        if matches!(k, Dom::Alg(_)) {
+            if let Some(r) = dmp_ff_trivial_gcd(f, g, u, k)? {
+                return Ok(r);
+            }
+            if let Some(r) = number_field::cofactors(f, g, u, k)? {
+                return Ok(r);
             }
         }
         dmp_ff_prs_gcd(f, g, u, k)
