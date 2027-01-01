@@ -24,7 +24,18 @@ fn _extract_delta(e: &Bound<'_, PyAny>, index: &Bound<'_, PyAny>) -> PyResult<(O
     Ok((d.map(Out), Out(rest)))
 }
 
+/// `_simplify_delta(expr)`: normalize the equality of the delta's indices.
+#[pyfunction]
+#[pyo3(signature = (expr))]
+fn _simplify_delta(expr: &Bound<'_, PyAny>) -> PyResult<Out> {
+    let e = crate::core::sympify::sympify_expr(expr)?;
+    bela_concrete::delta::simplify_delta(&ctx(), &e)
+        .map(Out)
+        .map_err(err)
+}
+
 pub(super) fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(_extract_delta, m)?)?;
+    m.add_function(wrap_pyfunction!(_simplify_delta, m)?)?;
     Ok(())
 }

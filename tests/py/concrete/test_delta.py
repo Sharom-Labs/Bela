@@ -76,3 +76,13 @@ def test_deltaproduct_without_simple_delta(f, limit):
     ns = {"x": sympy_bela.Symbol("x"), "y": sympy_bela.Symbol("y"), "n": sympy_bela.Symbol("n")}
     fe, le = sympy_bela.sympify(f, locals=ns), sympy_bela.sympify(limit, locals=ns)
     assert sympy_bela.concrete.delta.deltaproduct(fe, le) == sympy_bela.product(fe, le)
+
+
+def test_simplify_delta_reduces_the_index_equality_without_losing_a_range():
+    from sympy_bela.sympy.concrete.delta import _simplify_delta
+
+    s = sympy_bela
+    i = s.Symbol("i", integer=True)
+    assert _simplify_delta(s.KroneckerDelta(i, 2 * i)) == s.KroneckerDelta(0, i)
+    ranged = s.KroneckerDelta(i, 2 * i - 4, (0, 3), evaluate=False)
+    assert _simplify_delta(ranged).subs(i, 4) == 0

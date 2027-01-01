@@ -33,6 +33,11 @@ pub(crate) fn has_delta(e: &Expr) -> bool {
     post_order(std::slice::from_ref(e)).iter().any(is_delta)
 }
 
+/// Compatibility helper for a single Kronecker delta.
+pub fn simplify_delta(c: &crate::Context, e: &Expr) -> Result<Expr> {
+    c.simplify_delta(e)
+}
+
 /// `Context` methods of this module (an extension trait: inherent
 /// methods cannot be added to the kernel's type from this crate).
 pub trait DeltaContext {
@@ -191,7 +196,8 @@ impl DeltaContextInternal for crate::Context {
         }
     }
     fn simplify_delta(&self, e: &Expr) -> Result<Expr> {
-        if is_delta(e) {
+        // Solving the equality alone does not preserve a supplied range.
+        if is_delta(e) && e.args().len() == 2 {
             let eq = self.sub_(&e.args()[0], &e.args()[1]);
             match self.delta_solve_dicts(vec![eq], true) {
                 Ok(slns) if slns.len() == 1 => {

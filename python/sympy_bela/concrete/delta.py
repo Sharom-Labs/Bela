@@ -1,9 +1,9 @@
 """SymPy's ``sympy.concrete.delta``: sums and products containing the
 Kronecker delta (in Rust, ``sympy_bela._sympy_bela.concrete``)."""
 
-from sympy_bela._sympy_bela.concrete import _extract_delta
+from sympy_bela._sympy_bela.concrete import _extract_delta, _simplify_delta
 
-__all__ = ["_extract_delta", "deltaproduct", "deltasummation"]
+__all__ = ["_extract_delta", "_simplify_delta", "deltaproduct", "deltasummation"]
 
 import sys as _r4sys
 

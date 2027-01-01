@@ -61,6 +61,8 @@ that you already have is affected.
   integral, rather than raising an unsupported-inversion error.
 - **`evalf`** ignores an unmatched undefined function class used as a
   substitution key; an applied function remains a valid key.
+- **`sympy.concrete.delta._simplify_delta`** is available to callers of
+  the compatibility helper.
 
 ### Hangs and errors fixed
 
