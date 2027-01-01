@@ -54,7 +54,12 @@ fn has_root_at_zero(c: &Context, e: &Expr, x: &Expr) -> bool {
             .is_some_and(|q| !matches!(q, Number::Integer(_)))
             && c.has_free(base, x)
             && c.subs1(base, x, &c.zero()).map_or(true, |at_zero| {
-                has_illegal(&at_zero) || zero(&at_zero) != Some(false)
+                // A symbol stands for a generic value: `sqrt(a + x)` is regular.
+                has_illegal(&at_zero)
+                    || match zero(&at_zero) {
+                        Some(is_zero) => is_zero,
+                        None => c.free_symbols(&at_zero).is_empty(),
+                    }
             })
     })
 }
