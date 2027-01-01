@@ -9,7 +9,7 @@ A, B = sp.symbols("A B", commutative=False)
 x = sp.Symbol("x")
 
 
-@pytest.mark.parametrize("base", [A + B, x * A + B + 1, A * B + B * A + x])
+@pytest.mark.parametrize("base", [A + B, A + 1, x * A + B + 1, A * B + B * A + x])
 def test_a_power_too_large_to_hold_stays(base):
     power = base ** (10**9)
     assert sp.expand(power) == power

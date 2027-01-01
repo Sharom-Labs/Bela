@@ -114,6 +114,10 @@ impl Context {
     /// term by term in order; `e` itself if it has too many terms to hold.
     fn power_in_order(&self, e: &Expr, base: &Expr, n: u32) -> Expr {
         let args = sympy_args(base);
+        // One round for each factor: so many never end.
+        if n as usize > MOST_WORDS {
+            return e.clone();
+        }
         let words = words_that_stay_apart(&args);
         if words > 1 && words.checked_pow(n).is_none_or(|count| count > MOST_WORDS) {
             return e.clone();
