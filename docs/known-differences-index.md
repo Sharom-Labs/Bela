@@ -229,6 +229,7 @@ and leave existing names and legacy anchors unchanged.
 - <a id="real-nonzero-tanh-overflows-an-unneeded-zero-probe"></a>[Real nonzero tanh overflows an unneeded zero probe](known-differences/real-nonzero-tanh-overflows-an-unneeded-zero-probe.md)
 - <a id="real-parameter-limits-need-all-three-sign-fibers"></a>[Real parameter limits need all three sign fibers](known-differences/real-parameter-limits-need-all-three-sign-fibers.md)
 - <a id="reciprocal-binomial-solveset-loses-zero-offset"></a>[Reciprocal binomial solution set loses the zero-offset case](known-differences/reciprocal-binomial-solveset-loses-zero-offset.md)
+- <a id="reciprocal-trig-functions-are-not-always-extended-real"></a>[Trigonometric functions with poles are not always extended real](known-differences/reciprocal-trig-functions-are-not-always-extended-real.md)
 - <a id="reciprocal-trigonometric-zero-candidates-are-undefined-not-roots"></a>[Reciprocal-trigonometric zero candidates are undefined, not roots](known-differences/reciprocal-trigonometric-zero-candidates-are-undefined-not-roots.md)
 - <a id="refine-principal-power-can-drop-imaginary-factor"></a>[`refine` can drop the imaginary factor of a principal square root](known-differences/refine-principal-power-can-drop-imaginary-factor.md)
 - <a id="residues-at-essential-singularities"></a>[Residues at essential singularities](known-differences/residues-at-essential-singularities.md)
