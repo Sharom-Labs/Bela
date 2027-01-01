@@ -109,20 +109,6 @@ pub fn stirling2_row(n: u64) -> Vec<BigInt> {
     row
 }
 
-/// The Stirling numbers of the first kind (unsigned) `c(n, 0..=n)`.
-pub fn stirling1_row(n: u64) -> Vec<BigInt> {
-    let n = n as usize;
-    let mut row = vec![BigInt::zero(); n + 1];
-    row[0] = BigInt::one();
-    for i in 1..=n {
-        for j in (1..=i).rev() {
-            row[j] = BigInt::from(i - 1) * &row[j] + &row[j - 1];
-        }
-        row[0] = BigInt::zero();
-    }
-    row
-}
-
 /// The Bell number `B_n`.
 pub fn bell(n: u64) -> BigInt {
     stirling2_row(n).into_iter().sum()
