@@ -71,7 +71,8 @@ fn mag(x: f64) -> i64 {
         return 0;
     }
     let mut digits = xpos.log10().ceil() as i64;
-    if xpos / 10f64.powi(i32::try_from(digits).expect("binary64 decimal exponent fits i32")) >= 1.0 {
+    if xpos / 10f64.powi(i32::try_from(digits).expect("binary64 decimal exponent fits i32")) >= 1.0
+    {
         digits += 1;
     }
     digits
@@ -164,9 +165,23 @@ fn evalf(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
     let strict = ctx.truthy(&a.value(5))?;
     let subs = subs
         .map(|l| {
-            l.iter()
-                .map(|(k, v)| Ok((ctx.convert(k)?, ctx.convert(v)?)))
-                .collect::<Result<Vec<_>>>()
+            let mut expressions = Vec::with_capacity(l.len());
+            for (k, v) in &l {
+                // A function class does not match an application, and evalf
+                // accepts numerical substitutions, not replacement heads.
+                let undefined_head = match k {
+                    Value::Function(bela_core::raw::FunctionRef::Head(h)) => h.is_undefined(),
+                    Value::Foreign(_) | Value::ClassIdentity(_) => ctx.host.instance_of(
+                        k,
+                        &Value::Class("sympy.core.function.UndefinedFunction".into()),
+                    )?,
+                    _ => false,
+                };
+                if !undefined_head {
+                    expressions.push((ctx.convert(k)?, ctx.convert(v)?));
+                }
+            }
+            Ok::<_, NativeError>(expressions)
         })
         .transpose()?;
     let quad_osc = match a.value(6) {

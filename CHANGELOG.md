@@ -59,6 +59,8 @@ that you already have is affected.
   with the specified domain of the unknown.
 - **`solve`** returns its compatibility empty list for a single opaque
   integral, rather than raising an unsupported-inversion error.
+- **`evalf`** ignores an unmatched undefined function class used as a
+  substitution key; an applied function remains a valid key.
 
 ### Hangs and errors fixed
 

@@ -342,3 +342,11 @@ def test_infinity_evalf_ignores_options(negative):
         return value.evalf("ignored", arbitrary=object()) is value
 
     assert run(sympy_bela) == run(sympy) == True
+
+
+def test_evalf_substitutions_distinguish_an_undefined_class_from_its_application():
+    s = sympy_bela
+    x = s.Symbol("x")
+    f = s.Function("f")
+    assert f(x).evalf(subs={f: 1}) == f(x)
+    assert f(x).evalf(subs={f: 1, f(x): 2}) == s.Float(2)
