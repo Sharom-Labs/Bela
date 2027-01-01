@@ -406,6 +406,9 @@ fn lerchphi_inner(z: &V, s: &V, a: &V) -> R<V> {
         let Some(m) = num_traits::ToPrimitive::to_i64(&m) else {
             return Err(Er::NotImpl);
         };
+        if m > super::zeta::MAX_SHIFT {
+            return Err(Er::NotImpl);
+        }
         let mut v = V::zero();
         let mut zpow = V::one();
         for n in 0..m {

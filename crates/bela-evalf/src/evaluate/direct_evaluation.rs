@@ -367,6 +367,8 @@ impl Evaluator<'_> {
                 // At 0 the real part is tiny beside the imaginary pi/2.
                 points.extend([one.clone(), minus_one(), Mpf::zero()]);
             }
+            // The same at 0, with the parts exchanged.
+            F::Acot => points.push(Mpf::zero()),
             F::Erfcinv => points.push(mp::mpf_add(&one, &one, PROBE, RND)),
             _ => {}
         }
