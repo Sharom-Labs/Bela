@@ -719,6 +719,7 @@ const NAMES: &[&str] = &[
     "ord",
     "ord0",
     "ordered",
+    "owens_t",
     "pager_print",
     "parallel_poly_from_expr",
     "parse_expr",

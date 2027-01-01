@@ -11,7 +11,7 @@ that you already have is affected.
 - `owens_t(h, a)`, Owen's T function of the normal distribution, which SymPy doesn't have:
   `from sympy_bela import owens_t`. It has exact values, both derivatives, numerical values
   to any precision for real and complex arguments, and `rewrite(Integral)`. `lambdify` uses
-  `scipy.special.owens_t` for real numbers.
+  `scipy.special.owens_t` for real numbers, and `sympify` and `parse_expr` read it.
 - `integrate` has closed forms with `owens_t` for two families that had none:
   - `exp`, `sin`, `cos`, `sinh`, or `cosh` of a quadratic over a linear factor, such as
     `exp(x**2)/(x + 1)`, `cosh(a + b*x + c*x**2)/x`, and `cos(x**2 + x)**2/x`, and

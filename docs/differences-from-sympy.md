@@ -159,11 +159,9 @@ owens_t(x, a).diff(a)               # exp(-x**2*(a**2 + 1)/2)/(2*pi*(a**2 + 1))
 integrate(exp(x**2)/(x + 1), x)     # has Ei and owens_t
 ```
 
-SymPy has no such function, so `from sympy import *` doesn't bring it, and
-`sympify("owens_t(x, a)")` makes an undefined function of that name. Use
-`sympify("owens_t(x, a)", locals={"owens_t": owens_t})` to read such a text, or
-[`to_bytes`](user/saving.md) to save an expression. For a complex `a`, the function has the
-branch cuts of `atan(a)`, and the same side on them.
+SymPy has no such function, so `from sympy import *` doesn't bring it. `sympify` and
+`parse_expr` do know the name, and read a printed answer back. For a complex `a`, the
+function has the branch cuts of `atan(a)`, and the same side on them.
 
 On these cuts, an antiderivative with `owens_t` can jump by a constant, as one with `log` or
 `atan` can: that of `exp(x**2)/(x + 1)` has another imaginary part for `x > 1` than for

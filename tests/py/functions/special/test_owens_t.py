@@ -26,18 +26,21 @@ from sympy_bela.sympy import (
     erfc,
     erfi,
     exp,
+    integrate,
     lambdify,
     latex,
     limit,
     mathematica_code,
     nan,
     oo,
+    parse_expr,
     pi,
     pretty,
     series,
     sqrt,
     srepr,
     symbols,
+    sympify,
     zoo,
 )
 from sympy_bela.sympy.printing.numpy import SciPyPrinter
@@ -223,3 +226,15 @@ def test_sizes():
     assert math.isclose(
         float(owens_t(Rational(1, 10**9), 10**12).evalf()), 0.25, rel_tol=1e-8
     )
+
+
+@pytest.mark.parametrize("text", [str, srepr])
+def test_printed_answers_are_read_back(text):
+    for e in (owens_t(h, a), integrate(exp(x**2) / (x + 1), x), owens_t(1, 2) + h):
+        assert sympify(text(e)) == e
+        assert sympify(text(e), locals={"unused": x}) == e
+        assert parse_expr(text(e)) == e
+        assert parse_expr(text(e), local_dict={"x": x}) == e
+        assert parse_expr(text(e), evaluate=False).has(owens_t)
+    assert parse_expr("2 owens_t(h, a)", transformations="all") == 2 * owens_t(h, a)
+    assert sympify("owens_t(-h, -a)") == -owens_t(h, a)
