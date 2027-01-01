@@ -2,7 +2,7 @@
  "introduction": [
   "SymPy is a large and careful library, and Bela builds upon it: Bela has its API, and",
   "is tested with its test suite. While comparing the two, Bela's authors found the faults",
-  "below in SymPy 1.14.0. This page lists them with what Bela 0.1.7 does instead, and says",
+  "below in SymPy 1.14.0. This page lists them with what Bela 0.1.8 does instead, and says",
   "where Bela still has the same fault.",
   "",
   "**What counts as a bug.** An answer that is false for values that the input allows, a",
@@ -15,13 +15,14 @@
   "[section of their own](#conventions-not-counted-as-bugs) near the end. So are",
   "[computations that are slow or differ from run to run](#slow-or-nondeterministic-not-counted-as-bugs).",
   "",
-  "**How each was checked.** Every input was run in SymPy 1.14.0 and in Bela 0.1.7 on",
-  "CPython 3.14, with 10 seconds for each, and the outputs are copied from there. Long ones",
-  "are cut, which ` ...` shows. Rows that say \"From the record\" take SymPy's output from the",
-  "evidence page, because the input needs more time, more memory, or a longer session. The",
-  "link in the status column leads to the evidence page, which has the proof or the numerical",
-  "check of the right answer. The rows without a link have no such page: their right answers",
-  "were checked by hand, by another exact method, or by a separate numerical calculation.",
+  "**How each was checked.** Every input was run in SymPy 1.14.0 on CPython 3.14 and in",
+  "Bela 0.1.8 on CPython 3.15, with 10 seconds for each, and the outputs are copied from",
+  "there. Long ones are cut, which ` ...` shows. Rows that say \"From the record\" take",
+  "SymPy's output from the evidence page, because the input needs more time, more memory,",
+  "or a longer session. The link in the status column leads to the evidence page, which has",
+  "the proof or the numerical check of the right answer. The rows without a link have no",
+  "such page: their right answers were checked by hand, by another exact method, or by a",
+  "separate numerical calculation.",
   "",
   "**SymPy's development version.** The last column says what the same input does in SymPy's",
   "development version, commit `c015c249bb` of November 15, 2026. *Fails* means that the",
@@ -35,7 +36,7 @@
   "",
   "**Status.** *Corrected*: Bela gives a right answer, or leaves the input unevaluated where",
   "that is right. *Partly*: Bela has corrected some of the cases only, or no longer gives the",
-  "false answer but has none to offer where one exists. *Same fault*: Bela 0.1.7 does the",
+  "false answer but has none to offer where one exists. *Same fault*: Bela 0.1.8 does the",
   "same. Corrections that Bela took over from SymPy's own development are not in this list."
  ],
  "conventions": [
@@ -52,7 +53,7 @@
   "of `PYTHONHASHSEED`; the development version differs too unless the row says otherwise."
  ],
  "sympy_version": "1.14.0",
- "bela_version": "0.1.7",
+ "bela_version": "0.1.8",
  "development_version": {
   "commit": "c015c249bb7f92a6581dac2041cb0fd1e86817b8",
   "date": "2026-11-15"
@@ -66,9 +67,9 @@
    "lost result": 39
   },
   "status": {
-   "corrected": 591,
-   "partly": 27,
-   "same fault": 62
+   "corrected": 606,
+   "partly": 29,
+   "same fault": 45
   },
   "area": {
    "Integrals": 72,
@@ -2341,10 +2342,9 @@
    "input": "limit(polylog(3, sin(x)/x - S.Half), x, oo)",
    "sympy": "no answer within 10 s",
    "right": "polylog(3, -1/2)",
-   "bela": "polylog(3, nan)",
-   "status": "same fault",
+   "bela": "Limit(polylog(3, -1/2 + sin(x)/x), x, oo, dir='-')",
+   "status": "partly",
    "page": "",
-   "note": "Bela answers `polylog(3, nan)` at once, which is wrong too.",
    "development": "fails"
   },
   {
@@ -2417,8 +2417,8 @@
    "input": "limit(besseli(p, x)*exp(-x)*sqrt(x), x, oo)",
    "sympy": "TypeError: invalid input: 2*p - 1",
    "right": "sqrt(2)/(2*sqrt(pi))",
-   "bela": "TypeError: invalid input: 1 - 2*p",
-   "status": "same fault",
+   "bela": "sqrt(2)/(2*sqrt(pi))",
+   "status": "corrected",
    "page": "",
    "setup": "p = Symbol('p', positive=True)",
    "development": "fails"
@@ -3396,8 +3396,8 @@
    "input": "solveset((-2)**x - Rational(1, 4), x, S.Reals)",
    "sympy": "ValueError: 1/4 is not an integer",
    "right": "{-2}",
-   "bela": "ValueError: 1/4 is not an integer",
-   "status": "same fault",
+   "bela": "{-2}",
+   "status": "corrected",
    "page": "",
    "development": "fails"
   },
@@ -3749,8 +3749,8 @@
    "input": "solve(sin(log(p)/x), x)",
    "sympy": "KeyError: zoo",
    "right": "[log(p)/pi], as for solve(sin(1/x), x)",
-   "bela": "KeyError: zoo",
-   "status": "same fault",
+   "bela": "NotImplementedError: an equation holds on a region, or for some values of the parameters only, which solve cannot represent; use solveset",
+   "status": "partly",
    "page": "",
    "setup": "p = Symbol('p', positive=True)",
    "note": "`solve(k + (-1)**x, x)` with an integer `k` raises too.",
@@ -3776,8 +3776,8 @@
    "input": "solve(Piecewise((0, Eq(y, 0)), (x*y, True)), x)",
    "sympy": "TypeError: cannot unpack non-iterable Symbol object",
    "right": "[0]",
-   "bela": "TypeError: cannot unpack non-iterable Symbol object",
-   "status": "same fault",
+   "bela": "[0]",
+   "status": "corrected",
    "page": "",
    "development": "fails"
   },
@@ -4994,8 +4994,8 @@
    "input": "logcombine(log(p)*zoo)",
    "sympy": "KeyError: zoo",
    "right": "zoo*log(p)",
-   "bela": "KeyError: zoo",
-   "status": "same fault",
+   "bela": "zoo*log(p)",
+   "status": "corrected",
    "page": "",
    "setup": "p = Symbol('p', positive=True)",
    "development": "fails"
@@ -5007,8 +5007,8 @@
    "input": "gammasimp(gamma(x + S.Half)*gamma(x + 0.25))",
    "sympy": "AttributeError: 'Float' object has no attribute 'p'",
    "right": "the product, unchanged",
-   "bela": "AttributeError: 'Float' object has no attribute 'p'",
-   "status": "same fault",
+   "bela": "gamma(x + 0.25)*gamma(x + 1/2)",
+   "status": "corrected",
    "page": "",
    "development": "fails"
   },
@@ -6359,8 +6359,8 @@
    "input": "Matrix([[Float('20000000001.5', 30), 0], [0, 1]]).eigenvals()",
    "sympy": "PrecisionExhausted:",
    "right": "{20000000001.5: 1, 1: 1}",
-   "bela": "PrecisionExhausted:",
-   "status": "same fault",
+   "bela": "{20000000001.5000: 1, 1.00000000000000: 1}",
+   "status": "corrected",
    "page": "",
    "development": "fails"
   },
@@ -6371,8 +6371,8 @@
    "input": "Matrix([[0.5, 0], [0, I]]).charpoly(x).as_expr()",
    "sympy": "TypeError: no ordering relation is defined for complex numbers",
    "right": "x**2 - (0.5 + I)*x + 0.5*I",
-   "bela": "TypeError: no ordering relation is defined for complex numbers",
-   "status": "same fault",
+   "bela": "1.0*x**2 + x*(-0.5 - 1.0*I) + 0.5*I",
+   "status": "corrected",
    "page": "",
    "development": "fails"
   },
@@ -6557,7 +6557,7 @@
    "input": "DMP([1, 2], ZZ).sub_ground(0)",
    "sympy": "TypeError: bad operand type for unary -: 'list'",
    "right": "DMP([1, 2], ZZ)",
-   "bela": "DMP_Python([1, 2], ZZ)",
+   "bela": "DUP_Flint([1, 2], ZZ)",
    "status": "corrected",
    "page": null,
    "setup": "from sympy.polys.polyclasses import DMP",
@@ -7015,8 +7015,8 @@
    "input": "nfloat(Piecewise((x, (x > 1) & (y < 2)), (1, True)))",
    "sympy": "AttributeError: 'And' object has no attribute 'n'",
    "right": "the Piecewise with Float numbers",
-   "bela": "AttributeError: 'And' object has no attribute 'n'",
-   "status": "same fault",
+   "bela": "Piecewise((x, (1.0 < x) & (y < 2.0)), (1.0, True))",
+   "status": "corrected",
    "page": "",
    "development": "fails"
   },
@@ -7064,10 +7064,10 @@
    "input": "stieltjes(1, 1 + I).evalf()",
    "sympy": "no answer within 10 s",
    "right": "0.561019 - 0.134474*I",
-   "bela": "7.13199205282805 - 6.763122721623*I",
-   "status": "same fault",
+   "bela": "0.561018681057867 - 0.134473518969878*I",
+   "status": "corrected",
    "page": "",
-   "note": "Bela gives a false number. SymPy has no answer in 60 seconds either.",
+   "note": "SymPy has no answer in 60 seconds either.",
    "development": "fails"
   },
   {
@@ -7102,8 +7102,8 @@
    "input": "exp_polar(I*p).evalf()",
    "sympy": "TypeError: cannot determine truth value of Relational: p > pi",
    "right": "unevaluated",
-   "bela": "TypeError: cannot determine truth value of Relational: pi < p",
-   "status": "same fault",
+   "bela": "exp_polar(I*p)",
+   "status": "corrected",
    "page": "",
    "setup": "p = Symbol('p', positive=True)",
    "development": "fails"
@@ -7115,8 +7115,8 @@
    "input": "Sum(x**i, (i, 0, 2)).evalf()",
    "sympy": "TypeError: cannot determine truth value of Relational: Abs(x) < 6.93889390390723e-18",
    "right": "x**2 + x + 1, or unevaluated as for other sums with a symbol",
-   "bela": "TypeError: cannot determine truth value of Relational: Abs(x) < 6.93889390390723e-18",
-   "status": "same fault",
+   "bela": "Sum(x**i, (i, 0, 2))",
+   "status": "corrected",
    "page": "",
    "setup": "i = Symbol('i', integer=True)",
    "development": "fails"
@@ -7607,8 +7607,8 @@
    "input": "sqrt(-oo*Abs(x))",
    "sympy": "AssertionError:",
    "right": "a value or an unevaluated root",
-   "bela": "AssertionError:",
-   "status": "same fault",
+   "bela": "oo*I*sqrt(Abs(x))",
+   "status": "corrected",
    "page": "",
    "development": "fails"
   },
@@ -7619,8 +7619,8 @@
    "input": "sin(AccumBounds(-p, p))",
    "sympy": "TypeError: input failed to evaluate",
    "right": "bounds, or unevaluated",
-   "bela": "TypeError: input failed to evaluate",
-   "status": "same fault",
+   "bela": "sin(AccumBounds(-p, p))",
+   "status": "corrected",
    "page": "",
    "setup": "p = Symbol('p', positive=True)",
    "development": "fails"
@@ -7907,8 +7907,8 @@
    "input": "Intersection(S.Naturals, Interval(p, oo))",
    "sympy": "TypeError: cannot determine truth value of Relational: p > 1",
    "right": "the intersection, unevaluated",
-   "bela": "TypeError: cannot determine truth value of Relational: 1 < ceiling(p)",
-   "status": "same fault",
+   "bela": "Intersection(Interval(p, oo), Naturals)",
+   "status": "corrected",
    "page": "",
    "setup": "p = Symbol('p', positive=True)",
    "development": "fails"
@@ -7945,8 +7945,8 @@
    "input": "Intersection(S.Integers, Interval(x, 2))",
    "sympy": "TypeError: cannot determine truth value of Relational: ceiling(x) > -oo",
    "right": "unevaluated",
-   "bela": "TypeError: cannot determine truth value of Relational: -oo < ceiling(x)",
-   "status": "same fault",
+   "bela": "Intersection(Integers, Interval(x, 2))",
+   "status": "corrected",
    "page": "",
    "development": "fails"
   },
