@@ -27,16 +27,19 @@ pub(super) fn growing(x: &Expr) -> Growing {
     Growing(GROWING.replace(Some(x.clone())))
 }
 
+/// The variable that grows, if `e` has it: a leading term of `e` in another
+/// variable can depend on it, by [`is_negative`].
+pub(super) fn growing_in(e: &Expr) -> Option<Expr> {
+    GROWING.with_borrow(Clone::clone).filter(|x| has(e, x))
+}
+
 /// Whether a leading coefficient is negative: a number, or `1/x - 1` for an `x`
 /// that grows.
 pub(super) fn is_negative(c: &Context, coefficient: &Expr) -> bool {
     if negative(coefficient).is_some() {
         return negative(coefficient) == Some(true);
     }
-    let Some(x) = GROWING
-        .with_borrow(Clone::clone)
-        .filter(|x| has(coefficient, x))
-    else {
+    let Some(x) = growing_in(coefficient) else {
         return false;
     };
     let sign = c.gz_sign(coefficient, &x);

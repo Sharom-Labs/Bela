@@ -608,6 +608,7 @@ impl AsymptoticLimitsContextInternal for crate::Context {
             Some(z.clone()),
             Some(a[2].clone()),
             Some(a[3].clone()),
+            branch_side::growing_in(&a[0]),
         ];
         let key = key.into_iter().chain([deep_key]).collect();
         let value = super::cache::memo((30, key), || {

@@ -74,7 +74,12 @@ impl AsymptoticLeadingContext for crate::Context {
         logx: Logx,
         cdir: &Expr,
     ) -> Result<Expr> {
-        let mut key = vec![Some(e.clone()), logx.cloned(), Some(cdir.clone())];
+        let mut key = vec![
+            Some(e.clone()),
+            logx.cloned(),
+            Some(cdir.clone()),
+            super::branch_side::growing_in(e),
+        ];
         key.extend(symbols.iter().cloned().map(Some));
         match super::cache::memo((3, key), || {
             super::with_stack(|| self.as_leading_term_uncached(e, symbols, logx, cdir))
