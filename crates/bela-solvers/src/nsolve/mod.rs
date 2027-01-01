@@ -8,6 +8,7 @@ use crate::prelude::*;
 mod findroot;
 mod lu;
 mod mpnum;
+mod scalar;
 
 use bela_mp::mpf::{self as mp, Mpf, Rnd};
 
@@ -91,14 +92,26 @@ impl NsolveContext for crate::Context {
                     "\nexpected a one-dimensional and numerical function".into(),
                 ));
             }
-            if solver != "secant" {
-                return Err(Error::NotImplemented(format!(
-                    "nsolve with solver={solver:?}"
-                )));
-            }
             let x = &fargs[0];
-            let fun =
-                |v: &MpN| self.mp_eval(f, std::slice::from_ref(x), std::slice::from_ref(v), wp);
+            let vars = std::slice::from_ref(x);
+            let eval = |e: &Expr, v: &MpN| self.mp_eval(e, vars, std::slice::from_ref(v), wp);
+            let fun = |v: &MpN| eval(f, v);
+            if solver != "secant" {
+                // Keep derivative computation lazy: bracketing and Muller
+                // need none, and no solver needs it at an exact initial root.
+                let first = std::cell::OnceCell::new();
+                let second = std::cell::OnceCell::new();
+                let derivative = || first.get_or_init(|| crate::diff::diff(f, x));
+                let df = |v: &MpN| eval(derivative().as_ref().map_err(Clone::clone)?, v);
+                let d2f = |v: &MpN| {
+                    let e = second.get_or_init(|| {
+                        crate::diff::diff(derivative().as_ref().map_err(Clone::clone)?, x)
+                    });
+                    eval(e.as_ref().map_err(Clone::clone)?, v)
+                };
+                let root = scalar::findroot(solver, &fun, &df, &d2f, &x0, &opts, wp)?;
+                return Ok(vec![self.mp_to_expr(&root, a.prec)?]);
+            }
             let mut r = findroot_secant(&fun, &x0, &opts, wp)?;
             if a.tol.is_none()
                 && a.verify

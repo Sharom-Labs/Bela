@@ -92,3 +92,46 @@ def test_multiple_root_is_found_to_the_requested_accuracy(multiplicity, prec):
     assert abs(root - sympy_bela.sqrt(2).evalf(40)) < sympy_bela.Rational(
         1, 10 ** (prec - 2)
     )
+
+
+@pytest.mark.parametrize(
+    ("solver", "start"),
+    [
+        ("newton", 1),
+        ("mnewton", 1),
+        ("halley", 1),
+        ("anewton", 1),
+        ("muller", (1, 2, 3)),
+        ("bisect", (1, 2)),
+        ("illinois", (1, 2)),
+        ("anderson", (1, 2)),
+        ("pegasus", (1, 2)),
+        ("ridder", (1, 2)),
+    ],
+)
+def test_named_scalar_solver_finds_positive_root(solver, start):
+    x = sympy_bela.Symbol("x")
+    root = sympy_bela.nsolve(x**2 - 2, x, start, solver=solver)
+    assert float(root) == pytest.approx(2**0.5, rel=1e-13, abs=0)
+
+
+def test_bisection_checks_residual_when_step_limit_is_reached():
+    x = sympy_bela.Symbol("x")
+    with pytest.raises(ValueError, match="within given tolerance"):
+        sympy_bela.nsolve(x**2 - 2, (1, 2), solver="bisect", maxsteps=1)
+    assert (
+        sympy_bela.nsolve(x**2 - 2, (1, 2), solver="bisect", maxsteps=1, verify=False)
+        == 1.25
+    )
+
+
+def test_muller_can_step_from_real_guesses_to_a_complex_root():
+    x = sympy_bela.Symbol("x")
+    root = sympy_bela.nsolve(x**2 + 1, (0, 1, 2), solver="muller")
+    assert complex(root) ** 2 == pytest.approx(-1)
+
+
+def test_nsolve_mdnewton_accepts_a_named_system_solver():
+    x, y = sympy_bela.symbols("x y")
+    root = sympy_bela.nsolve([x + y - 3, x - y - 1], [x, y], [0, 0], solver="mdnewton")
+    assert list(map(float, root)) == [2, 1]

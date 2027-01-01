@@ -12,6 +12,9 @@ that you already have is affected.
   in descending degree, just like a list. Dictionary monomial keys may
   also be symbolic tuples.
 
+- **`nsolve`** now uses the selected named numerical method, including
+  `bisect`, Newton variants, Muller, and false-position variants.
+
 - **`solve`** no longer gives nonreal values to the real or imaginary components
   of a complex unknown. For example, `solve([x - 1, re(x) - 2], x)` gives `[]`.
 - **`polys.polyconfig.using`** resets temporary polynomial settings even if

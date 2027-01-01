@@ -42,9 +42,12 @@ pub fn findroot_secant(
     wp: i64,
 ) -> Result<MpN> {
     let tol = opts.tol.clone().unwrap_or_else(|| pow2(11 - wp));
-    let fx = f(&x0[0])?;
+    let first = x0
+        .first()
+        .ok_or_else(|| value_error("expected at least one starting point"))?;
+    let fx = f(first)?;
     if fx.abs(wp).is_zero() {
-        return Ok(x0[0].clone());
+        return Ok(first.clone());
     }
     let (mut a, mut b) = match x0.len() {
         1 => {
@@ -100,9 +103,9 @@ pub fn findroot_secant(
 }
 
 /// `verify`: `norm(f(x))**2 > tol` fails.
-fn verify(r: &Mpf, tol: &Mpf, wp: i64) -> Result<()> {
+pub(super) fn verify(r: &Mpf, tol: &Mpf, wp: i64) -> Result<()> {
     let sq = mp::mpf_mul(r, r, wp, Rnd::Nearest);
-    if mp::mpf_gt(&sq, tol) {
+    if sq.is_special() || mp::mpf_gt(&sq, tol) {
         let dps = mp::prec_to_dps(wp);
         return Err(value_error(&format!(
             "Could not find root within given tolerance. ({} > {})\nTry another starting point or tweak arguments.",
