@@ -57,6 +57,8 @@ that you already have is affected.
   when the lower endpoint is supplied after integration.
 - **`solve`** excludes a hyperbolic-tangent inverse whose sign conflicts
   with the specified domain of the unknown.
+- **`solve`** returns its compatibility empty list for a single opaque
+  integral, rather than raising an unsupported-inversion error.
 
 ### Hangs and errors fixed
 

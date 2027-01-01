@@ -667,6 +667,17 @@ impl SolveContextInternal for crate::Context {
         flags: &SolveFlags,
         masks: &[(Expr, Expr)],
     ) -> Result<()> {
+        if !flags.generic_affine
+            && let [equation] = f
+            && masks.iter().any(|(dummy, original)| {
+                equation == dummy
+                    && matches!(original.node(), Node::Compound(Compound::Integral, _))
+            })
+        {
+            // Public solve uses [] when the only equation is a held
+            // integral; this is not a proof that its integrand has no roots.
+            return Ok(());
+        }
         let (masked, plain): (Vec<Expr>, Vec<Expr>) = f
             .iter()
             .cloned()

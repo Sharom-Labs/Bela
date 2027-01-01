@@ -84,3 +84,14 @@ def test_empty_output_errors(source, flags, sympy_reference):
         nothing = "([x], set())" if flags == "set=True" else "[]"
         expected = ("ok", nothing), expected[1]
     assert run(sympy_bela) == expected, (source, flags)
+
+
+def test_solve_leaves_a_held_integral_opaque():
+    import sympy_bela.sympy as s
+
+    x, a = s.symbols("x a")
+    f, g = s.Function("f"), s.Function("g")
+    assert s.solve(s.Integral(a * g(x) + f(x), (x, 0, s.oo)), a) == []
+    held = s.Integral(a + 2, (x, 0, 3))
+    assert s.solve(held, a) == []
+    assert s.solve(held.doit(), a) == [-2]
