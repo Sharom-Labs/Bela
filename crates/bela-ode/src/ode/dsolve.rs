@@ -2395,6 +2395,12 @@ fn dsolve_impl(
         return Ok(DsolveOut::Sols(vec![solution]));
     }
     if hint == "default" && opts.ics.is_empty() {
+        if ode_order(&eq, &func) == 1
+            && dependent_principal_root(c, &eq, &func)
+            && let Ok(Some(solution)) = autonomous_square_root_chart(c, &eq, &func)
+        {
+            return Ok(DsolveOut::Sols(vec![solution]));
+        }
         if let Ok(Some(solution)) = translated_square_root_velocity(c, &eq, &func) {
             return Ok(DsolveOut::Sols(vec![solution]));
         }
@@ -3453,6 +3459,43 @@ fn rational_bernoulli_potential(c: &Context, residual: &Expr, f: &Expr) -> Resul
     Ok(None)
 }
 
+/// For an autonomous affine radicand, differentiate the principal root
+/// instead of squaring its separated first integral.
+fn autonomous_square_root_chart(c: &Context, residual: &Expr, f: &Expr) -> Result<Option<Expr>> {
+    let x = &f.args()[0];
+    let dy = diff(c, f, x)?;
+    let half = rat(c, 1, 2);
+    let roots = atoms_where(
+        residual,
+        |e| matches!(e.node(), Node::Pow([base, exponent]) if exponent == &half && has(base, f)),
+    );
+    let [root] = roots.as_slice() else {
+        return Ok(None);
+    };
+    let radicand = &root.args()[0];
+    let slope = coeff(c, radicand, f);
+    if !is_rational_lit(&slope) || slope.is_zero() {
+        return Ok(None);
+    }
+    let shift = sub(c, radicand, &m2(c, &slope, f));
+    if has(&shift, x) {
+        return Ok(None);
+    }
+    let a = coeff(c, residual, &dy);
+    let b = coeff(c, residual, root);
+    if !is_rational_lit(&a)
+        || !is_rational_lit(&b)
+        || a.is_zero()
+        || b.is_zero()
+        || *residual != add(c, vec![m2(c, &a, &dy), m2(c, &b, root)])
+    {
+        return Ok(None);
+    }
+    let rate = div(c, &neg(c, &m2(c, &slope, &b)), &m2(c, &int(c, 2), &a));
+    let constant = OdeProblem::new(c, residual, f, x, false).numbered_constants(1);
+    super::util::eq(c, root, &a2(c, &m2(c, &rate, x), &constant[0])).map(Some)
+}
+
 /// Preserve the principal-root constraint lost by squaring the separated
 /// equation for f' = sqrt(f). Only repair the verified quadratic family;
 /// leave other forms (including unevaluated integral hints) untouched.
@@ -3960,6 +4003,12 @@ fn simplified_solutions(
         && rest.is_zero()
     {
         return Ok(vec![super::util::eq(c, func, value)?]);
+    }
+    if principal
+        && ics.is_empty()
+        && let Ok(Some(chart)) = autonomous_square_root_chart(c, eq, func)
+    {
+        return Ok(vec![chart]);
     }
     if principal
         && hint == "Bernoulli"

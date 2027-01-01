@@ -190,3 +190,20 @@ def test_solutions_with_decimals_can_be_sorted():
     found = dsolve(f(x).diff(x, 2) - 2 * a * x * (df**2 + 1) ** 1.5, f(x))
     for solution in found if isinstance(found, list) else [found]:
         assert solution.has(f(x))
+
+
+@pytest.mark.parametrize("rate,shift", [(1, 0), (2, 0), (3, 1), (4, 2)])
+def test_translated_autonomous_square_root_preserves_its_principal_slope(rate, shift):
+    y = f(x)
+    root = sqrt(y + shift)
+    solution = dsolve(y.diff(x) - rate * root, y)
+    (constant,) = solution.free_symbols - {x}
+    for point in (-4, 4):
+        # The same squared value is on the wrong branch when x < 0.
+        value = (rate * Rational(point, 2))**2 - shift
+        accepted = solution.xreplace({y: value}).subs({x: point, constant: 0})
+        assert bool(accepted) == (point > 0)
+    relation = solution.lhs - solution.rhs
+    u = symbols("u")
+    implicit_slope = -relation.subs(y, u).diff(x) / relation.subs(y, u).diff(u)
+    assert (implicit_slope - rate * sqrt(u + shift)).simplify() == 0
