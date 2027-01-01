@@ -200,32 +200,27 @@ fn symbolic_powers_of_sines_and_cosines() {
 fn polynomials_times_powers_of_hyperbolic_functions() {
     let c = Context::new();
     for (f, parameters) in [
-        ("(c + d*x)**2*(b*sinh(e + f*x))**n", "(1 - n/2, 1 - n/2, 1 - n/2)"),
+        (
+            "(c + d*x)**2*(b*sinh(e + f*x))**n",
+            "(1 - n/2, 1 - n/2, 1 - n/2)",
+        ),
         ("(c + d*x)*(b*cosh(e + f*x))**n", "(1 - n/2, 1 - n/2)"),
-        ("x**(3*n - 1)*sinh(c + d*x**n)**p", "(1 - p/2, 1 - p/2, 1 - p/2)"),
-        ("(e*x)**(2*n - 1)*(b*sinh(c + d*x**n))**p", "(p/2 + 3/2, p/2 + 2)"),
+        (
+            "x**(3*n - 1)*sinh(c + d*x**n)**p",
+            "(1 - p/2, 1 - p/2, 1 - p/2)",
+        ),
+        (
+            "(e*x)**(2*n - 1)*(b*sinh(c + d*x**n))**p",
+            "(p/2 + 3/2, p/2 + 2)",
+        ),
         ("(h + i*x)**q*log(c*x)**2/x", "(1 - q, 1 - q, 1 - q)"),
-        ("(a + b*asinh(c + d*x))**4/sqrt(c*e + d*e*x)", "(3/4, 3/4, 3/4, 3/4)"),
+        (
+            "(a + b*asinh(c + d*x))**4/sqrt(c*e + d*e*x)",
+            "(3/4, 3/4, 3/4, 3/4)",
+        ),
     ] {
         let found = integrated(&c, f);
         assert!(found.contains(parameters), "{f}: {found}");
-        assert!(!found.contains("Integral"), "{f}: {found}");
-    }
-}
-
-/// A square beside the root of a tangent needs trilogarithms.
-#[test]
-fn a_square_times_the_root_of_a_tangent() {
-    let c = Context::new();
-    for f in [
-        "(c + d*x)**2*sqrt(b*tanh(e + f*x))",
-        "x**2/sqrt(coth(x))",
-        "x**2*tanh(x)**(3/2)",
-        "x**2*sqrt(tan(x))",
-        "x**2/sqrt(b*cot(x))",
-    ] {
-        let found = integrated(&c, f);
-        assert!(found.contains("polylog(3"), "{f}: {found}");
         assert!(!found.contains("Integral"), "{f}: {found}");
     }
 }

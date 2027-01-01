@@ -1356,11 +1356,7 @@ times exp(n*t)*(1 - v)**n, and by the binomial series each power of t beside it 
 one more factor 1/(n - 2*k), which is a pair of parameters -n/2, 1 - n/2 of hyper. The
 same holds for cosh, for powers of a logarithm beside (d + e*x**r)**q/x, and by
 substitution for powers of x beside powers of asinh and acosh. It would for sin and cos
-too, but there |v| is 1, where evalf doesn't find all values. With w = sqrt(tanh(t)), t is a sum of logarithms of 1 - w**4, and in
-(1 - w)/(1 + w) and (1 - I*w)/(1 + I*w) a square of t beside w needs trilogarithms of
-four arguments. tan(t) = -I*tanh(I*t) gives the rest; its
-antiderivative jumps where tan(t) is -1, so that a negative number b is taken out with
-the sign of t, and there is no jump where the integrand is real."""
+too, but there |v| is 1, where evalf doesn't find all values."""
 added = '''
 Int[(c_.+d_.*x_)^m_.*(b_.*Sinh[e_.+f_.*x_])^n_,x_Symbol] :=
   With[{v=E^(-2*(e+f*x))},
@@ -1419,60 +1415,6 @@ Int[(a_.+b_.*Log[c_.*x_^n_.])^p_.*(d_+e_.*x_^r_.)^q_/x_,x_Symbol] :=
     (d+e*x^r)^q/(1-v)^q*Sum[(-1)^j*Binomial[p,j]*j!*(b*n)^j*(a+b*Log[c*x^n])^(p-j)/(q*r)^(j+1)*
       HypergeometricPFQ[Append[Table[-q,{k,0,j}],-q],Table[1-q,{k,0,j}],v],{j,0,p}]] /;
   FreeQ[{a,b,c,d,e,n,q,r},x] && IGtQ[p,0] && Not[IntegerQ[2*q]]
-
-Int[(c_.+d_.*x_)^m_*(b_.*Tanh[e_.+f_.*x_])^n_,x_Symbol] :=
-  With[{w=Sqrt[b*Tanh[e+f*x]]/Rt[b,2]},
-  With[{p=(1-1*w)/(1+1*w),r=(1-I*w)/(1+I*w)},
-  With[{k=Log[p],q=p^2,l=Log[r],s=r^2},
-  With[{mq=Log[1+q],ms=Log[1+s]},
-    Rt[b,2]^(2*n)/f*(-1/2*
-      ((c+d*x)^2*k-2*(d/f)*(c+d*x)*(k*mq/2+PolyLog[2,-q]/4-k^2/4)+
-      2*(d/f)^2*(((mq-k)/2)^2*k/2+(mq-k)/2*(PolyLog[2,-q]+k^2)/4+((mq^3/3+mq^2*Log[q/(1+q)]-2*mq*PolyLog[2,1/(1+q)]-2*PolyLog[3,1/(1+q)])/2+k*PolyLog[2,-q]-PolyLog[3,-q]/2+k^3/3)/8)) -
-      n*I*
-      ((c+d*x)^2*l-2*(-d/f)*(c+d*x)*(l*ms/2+PolyLog[2,-s]/4-l^2/4)+
-      2*(-d/f)^2*(((ms-l)/2)^2*l/2+(ms-l)/2*(PolyLog[2,-s]+l^2)/4+((ms^3/3+ms^2*Log[s/(1+s)]-2*ms*PolyLog[2,1/(1+s)]-2*PolyLog[3,1/(1+s)])/2+l*PolyLog[2,-s]-PolyLog[3,-s]/2+l^3/3)/8)))]]]] /;
-  FreeQ[{b,c,d,e,f},x] && EqQ[m,2] && EqQ[n^2,1/4]
-
-Int[(c_.+d_.*x_)^m_*(b_.*Coth[e_.+f_.*x_])^n_,x_Symbol] :=
-  With[{w=Sqrt[b*Coth[e+f*x]]/Rt[b,2]},
-  With[{p=(w-1)/(w+1),r=(w-I)/(w+I)},
-  With[{k=Log[p],q=p^2,l=Log[r],s=r^2},
-  With[{mq=Log[1+q],ms=Log[1+s]},
-    Rt[b,2]^(2*n)/f*(-1/2*
-      ((c+d*x)^2*k-2*(d/f)*(c+d*x)*(k*mq/2+PolyLog[2,-q]/4-k^2/4)+
-      2*(d/f)^2*(((mq-k)/2)^2*k/2+(mq-k)/2*(PolyLog[2,-q]+k^2)/4+((mq^3/3+mq^2*Log[q/(1+q)]-2*mq*PolyLog[2,1/(1+q)]-2*PolyLog[3,1/(1+q)])/2+k*PolyLog[2,-q]-PolyLog[3,-q]/2+k^3/3)/8)) +
-      n*I*
-      ((c+d*x)^2*l-2*(-d/f)*(c+d*x)*(l*ms/2+PolyLog[2,-s]/4-l^2/4)+
-      2*(-d/f)^2*(((ms-l)/2)^2*l/2+(ms-l)/2*(PolyLog[2,-s]+l^2)/4+((ms^3/3+ms^2*Log[s/(1+s)]-2*ms*PolyLog[2,1/(1+s)]-2*PolyLog[3,1/(1+s)])/2+l*PolyLog[2,-s]-PolyLog[3,-s]/2+l^3/3)/8)))]]]] /;
-  FreeQ[{b,c,d,e,f},x] && EqQ[m,2] && EqQ[n^2,1/4]
-
-Int[(c_.+d_.*x_)^m_*(b_.*Tan[e_.+f_.*x_])^n_,x_Symbol] :=
-  With[{h=If[LtQ[b,0],Rt[-b,2],Rt[b,2]],g=If[LtQ[b,0],-f,f]},
-  With[{w=Sqrt[b*Tan[e+f*x]]/h},
-  With[{p=(1-(1+I)/Sqrt[2]*w)/(1+(1+I)/Sqrt[2]*w),r=(1-(1-I)/Sqrt[2]*w)/(1+(1-I)/Sqrt[2]*w)},
-  With[{k=Log[p],q=p^2,l=Log[r],s=r^2},
-  With[{mq=Log[1+q],ms=Log[1+s]},
-    h^(2*n)*((1+I)/Sqrt[2])^(-2*n)/(I*g)*(-1/2*
-      ((c+d*x)^2*k-2*(-I*d/g)*(c+d*x)*(k*mq/2+PolyLog[2,-q]/4-k^2/4)+
-      2*(-I*d/g)^2*(((mq-k)/2)^2*k/2+(mq-k)/2*(PolyLog[2,-q]+k^2)/4+((mq^2*Log[-q]+2*mq*PolyLog[2,1+q]-2*PolyLog[3,1+q])/2+k*PolyLog[2,-q]-PolyLog[3,-q]/2+k^3/3)/8)) +
-      n*I*
-      ((c+d*x)^2*l-2*(I*d/g)*(c+d*x)*(l*ms/2+PolyLog[2,-s]/4-l^2/4)+
-      2*(I*d/g)^2*(((ms-l)/2)^2*l/2+(ms-l)/2*(PolyLog[2,-s]+l^2)/4+((ms^2*Log[-s]+2*ms*PolyLog[2,1+s]-2*PolyLog[3,1+s])/2+l*PolyLog[2,-s]-PolyLog[3,-s]/2+l^3/3)/8)))]]]]] /;
-  FreeQ[{b,c,d,e,f},x] && EqQ[m,2] && EqQ[n^2,1/4]
-
-Int[(c_.+d_.*x_)^m_*(b_.*Cot[e_.+f_.*x_])^n_,x_Symbol] :=
-  With[{h=If[LtQ[b,0],Rt[-b,2],Rt[b,2]],g=If[LtQ[b,0],-f,f]},
-  With[{w=Sqrt[b*Cot[e+f*x]]/h},
-  With[{p=(w-(1+I)/Sqrt[2])/(w+(1+I)/Sqrt[2]),r=(w-(1-I)/Sqrt[2])/(w+(1-I)/Sqrt[2])},
-  With[{k=Log[p],q=p^2,l=Log[r],s=r^2},
-  With[{mq=Log[1+q],ms=Log[1+s]},
-    h^(2*n)*((1+I)/Sqrt[2])^(2*n)/(I*g)*(-1/2*
-      ((c+d*x)^2*k-2*(-I*d/g)*(c+d*x)*(k*mq/2+PolyLog[2,-q]/4-k^2/4)+
-      2*(-I*d/g)^2*(((mq-k)/2)^2*k/2+(mq-k)/2*(PolyLog[2,-q]+k^2)/4+((mq^2*Log[-q]+2*mq*PolyLog[2,1+q]-2*PolyLog[3,1+q])/2+k*PolyLog[2,-q]-PolyLog[3,-q]/2+k^3/3)/8)) -
-      n*I*
-      ((c+d*x)^2*l-2*(I*d/g)*(c+d*x)*(l*ms/2+PolyLog[2,-s]/4-l^2/4)+
-      2*(I*d/g)^2*(((ms-l)/2)^2*l/2+(ms-l)/2*(PolyLog[2,-s]+l^2)/4+((ms^2*Log[-s]+2*ms*PolyLog[2,1+s]-2*PolyLog[3,1+s])/2+l*PolyLog[2,-s]-PolyLog[3,-s]/2+l^3/3)/8)))]]]]] /;
-  FreeQ[{b,c,d,e,f},x] && EqQ[m,2] && EqQ[n^2,1/4]
 '''
 
 # Who proposed a rule. It stands before the rule in extension.m.

@@ -1,5 +1,5 @@
-"""Values of antiderivatives with hyper of many parameters and with trilogarithms, and
-of definite integrals over points where such an antiderivative may jump."""
+"""Values of antiderivatives with hyper of many parameters, and of
+definite integrals over points where such an antiderivative may jump."""
 
 import mpmath
 import pytest
@@ -27,12 +27,6 @@ def parsed(text):
         "(e*x)**(2*n - 1)*(b*sinh(c + d*x**n))**p",
         "(a + b*asinh(c + d*x))**4/sqrt(c*e + d*e*x)",
         "(a + b*x)**p*log(c*x)**2/x",
-        "(c + d*x)**2*sqrt(b*tanh(e + f*x))",
-        "(c + d*x)**2/sqrt(b*tanh(e + f*x))",
-        "(c + d*x)**2*sqrt(b*coth(e + f*x))",
-        "x**2*sqrt(tan(x))",
-        "x**2/sqrt(tan(x))",
-        "x**2*sqrt(cot(x))",
     ],
 )
 def test_difference_of_the_antiderivative_is_the_integral(integrand):
@@ -74,14 +68,6 @@ def test_values_where_the_argument_of_hyper_is_past_1(integrand, low, high):
     [
         ("x**2*sinh(x)**(2/3)", -1, 2, [0]),
         ("x**2*cosh(x)**(1/3)", -1, 2, []),
-        ("x**2*sqrt(tanh(x))", -1, 2, [0]),
-        ("x**2*sqrt(coth(x))", -1, 2, [0]),
-        ("x**2*sqrt(tan(x))", 0, 1, []),
-        ("x**2*sqrt(tan(x))", 1, 2, ["pi/2"]),
-        ("x**2*sqrt(tan(x))", 2, 4, ["pi"]),
-        ("x**2*sqrt(cot(x))", 1, 2, ["pi/2"]),
-        ("x**2*sqrt(-tan(x))", -1, 1, [0]),
-        ("x**2/sqrt(-2*tan(x))", 1, 2, ["pi/2"]),
         ("asinh(x)**3*sqrt(x)", -1, 2, [0]),
     ],
 )
