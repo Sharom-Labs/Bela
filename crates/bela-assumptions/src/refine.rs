@@ -183,6 +183,11 @@ impl Asker<'_> {
             }
             Node::Pow(_) => {
                 let (b, x) = c.as_base_exp(e);
+                // The sign of a real number is known; `refine_pow` takes it,
+                // and the two would undo each other.
+                if is_number(&b) && self.is(Pred::Real, &b)? {
+                    return Ok(None);
+                }
                 if self.is(Pred::Integer, &x)? && c.could_extract_minus_sign(&b) {
                     let nb = c.neg_(&b);
                     if self.is(Pred::Even, &x)? {

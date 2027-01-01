@@ -20,6 +20,19 @@ fn tuple_first(e: &Expr) -> Expr {
     e.args()[0].clone()
 }
 
+/// Whether `z` has a polar factor but isn't polar, like `x*exp_polar(I*pi)` with
+/// a plain `x`. Its winding adds to the argument of `x`, so neither the forms
+/// for a point of the Riemann surface nor those for the plane hold for all `x`.
+pub(crate) fn partly_polar(z: &Expr) -> bool {
+    use crate::assume::{Fact, ask};
+    ask(z, Fact::Polar) != Some(true)
+        && bela_core::traverse::has_where(z, |e| match e.node() {
+            Node::Func(Func::ExpPolar | Func::PolarLift, _) => true,
+            Node::Symbol(_) => ask(e, Fact::Polar) == Some(true),
+            _ => false,
+        })
+}
+
 /// `Context` methods of this module (an extension trait: inherent
 /// methods cannot be added to the kernel's type from this crate).
 pub trait RewriteContextInternal {
@@ -39,6 +52,12 @@ pub trait RewriteContextInternal {
     /// `E1(x)`.
     fn e1(&self, x: &Expr) -> Expr;
     /// `TrigonometricIntegral._eval_rewrite_as_expint(z)`.
+    /// Whether the short forms with `exp_polar` hold for `z`: it is positive,
+    /// or a point of the Riemann surface of the logarithm.
+    fn on_main_sheet(&self, z: &Expr) -> bool;
+    /// `(log(z) - log(1/z))/2 - log(-z)`: what `Ei(z)` and `-E1(-z)` differ by.
+    fn minus_logarithms(&self, z: &Expr) -> Expr;
+    fn trig_integral_as_principal_expint(&self, f: Func, z: &Expr) -> Expr;
     fn trig_integral_as_expint(&self, f: Func, z: &Expr) -> Expr;
     /// `Integral(f, (t, a, b))` with `t` a dummy named after
     /// `uniquely_named_symbol('t', args)`.
@@ -138,7 +157,62 @@ impl RewriteContextInternal for crate::Context {
     fn e1(&self, x: &Expr) -> Expr {
         self.sf2(Func::Expint, &self.one(), x)
     }
+    fn on_main_sheet(&self, z: &Expr) -> bool {
+        use crate::assume::{Fact, ask};
+        [Fact::Positive, Fact::Polar]
+            .iter()
+            .any(|&fact| ask(z, fact) == Some(true))
+    }
+    fn minus_logarithms(&self, z: &Expr) -> Expr {
+        let log = |e: &Expr| self.sf1(Func::Log, e);
+        let half = self.div_(
+            &self.sub_(&log(z), &log(&self.div_(&self.one(), z))),
+            &self.int(2),
+        );
+        self.sub_(&half, &log(&self.neg_(z)))
+    }
+    /// The same with arguments on the principal branch. `E1(z) + log(z)` is
+    /// entire, so `E1(-z)` with logarithms holds on the whole plane.
+    fn trig_integral_as_principal_expint(&self, f: Func, z: &Expr) -> Expr {
+        let i = self.i_unit();
+        let turned = match f {
+            Func::Si | Func::Ci => self.m2(&i, z),
+            _ => z.clone(),
+        };
+        let back = self.neg_(&turned);
+        let log = |e: &Expr| self.sf1(Func::Log, e);
+        let odd = matches!(f, Func::Si | Func::Shi);
+        let (first, second) = (self.e1(&turned), self.e1(&back));
+        let mut terms = if odd {
+            vec![
+                first,
+                self.neg_(&second),
+                log(&turned),
+                self.neg_(&log(&back)),
+            ]
+        } else {
+            vec![
+                self.neg_(&first),
+                self.neg_(&second),
+                self.neg_(&log(&turned)),
+                self.neg_(&log(&back)),
+            ]
+        };
+        if !odd {
+            // `Ci(z) - log(z)` and `Chi(z) - log(z)` are entire.
+            terms.push(self.m2(&self.int(2), &log(z)));
+        }
+        let half = self.div_(&self.add_(terms), &self.int(2));
+        if f == Func::Si {
+            self.div_(&half, &i)
+        } else {
+            half
+        }
+    }
     fn trig_integral_as_expint(&self, f: Func, z: &Expr) -> Expr {
+        if !self.on_main_sheet(z) {
+            return self.trig_integral_as_principal_expint(f, z);
+        }
         let i = self.i_unit();
         let pl = |x: &Expr| self.polar_lift_(x);
         let two = self.int(2);
@@ -369,6 +443,15 @@ impl RewriteContextInternal for crate::Context {
             }
             // Ei
             (F::Ei, Target::Tractable, _) => self.m2(&self.exp1(z), &self.sf1(F::Eis, z)),
+            (F::Ei, _, Some(F::Uppergamma | F::Expint)) if partly_polar(z) => e.clone(),
+            (F::Ei, _, Some(g @ (F::Uppergamma | F::Expint))) if !self.on_main_sheet(z) => {
+                let minus = self.neg_(z);
+                let u = match g {
+                    F::Expint => self.e1(&minus),
+                    _ => self.sf2(F::Uppergamma, &self.zero(), &minus),
+                };
+                self.sub_(&self.minus_logarithms(z), &u)
+            }
             (F::Ei, _, Some(F::Uppergamma)) => {
                 let u = self.sf2(
                     F::Uppergamma,
@@ -425,9 +508,14 @@ impl RewriteContextInternal for crate::Context {
                     &self.sf2(F::Uppergamma, &self.sub_(&one, nu), x),
                 )
             }
+            (F::Expint, _, Some(F::Ei)) if partly_polar(&args[1]) => e.clone(),
             (F::Expint, _, Some(F::Ei)) => {
                 let (nu, x) = (&args[0], &args[1]);
-                if is_int_one(nu) {
+                if is_int_one(nu) && !self.on_main_sheet(x) {
+                    let minus = self.neg_(x);
+                    let logarithms = self.minus_logarithms(&minus);
+                    self.sub_(&logarithms, &self.sf1(F::Ei, &minus))
+                } else if is_int_one(nu) {
                     // -Ei(z*exp_polar(-I*pi)) - I*pi
                     let a = self.m2(x, &self.exp_polar_(&self.neg_(&self.i_pi())));
                     self.sub_(&self.neg_(&self.sf1(F::Ei, &a)), &self.i_pi())
@@ -552,6 +640,11 @@ impl RewriteContextInternal for crate::Context {
                 self.rewrite(&r, Target::Tractable)?
             }
             // the trigonometric integrals
+            (F::Si | F::Ci | F::Shi | F::Chi, _, Some(F::Expint | F::Ei | F::Uppergamma))
+                if partly_polar(z) =>
+            {
+                e.clone()
+            }
             (F::Si | F::Ci | F::Shi | F::Chi, _, Some(F::Expint)) => {
                 self.trig_integral_as_expint(f, z)
             }

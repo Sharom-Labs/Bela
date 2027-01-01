@@ -24,6 +24,51 @@ pub fn complex_value_evalf(c: &crate::expr::Context, e: &Expr) -> Option<Complex
     complex_value_evalf_bounded(c, e, usize::MAX)
 }
 
+/// Whether the value of a number refutes one of `facts` (that it is real, or
+/// has a given sign) where the assumptions don't know. Only a part with digits
+/// counts: one without can be a zero that rounding hides, as in
+/// `log(2 + I) + log(2 - I) - log(5)`.
+pub fn refuted_by_value(e: &Expr, facts: &[crate::assume::Fact]) -> bool {
+    use crate::assume::Fact;
+    let signs: Vec<f64> = facts
+        .iter()
+        .filter_map(|fact| match fact {
+            Fact::Real | Fact::ExtendedReal => Some(0.0),
+            Fact::Positive
+            | Fact::Nonnegative
+            | Fact::ExtendedPositive
+            | Fact::ExtendedNonnegative => Some(1.0),
+            Fact::Negative
+            | Fact::Nonpositive
+            | Fact::ExtendedNegative
+            | Fact::ExtendedNonpositive => Some(-1.0),
+            _ => None,
+        })
+        .collect();
+    if signs.is_empty() || !crate::assume::is_number(e) || crate::build::deferred_error_pending() {
+        return false;
+    }
+    let value = e
+        .context()
+        .evalf(e, 30, &crate::build::evalf::EvalfOptions::default())
+        .ok()
+        .filter(|v| complex_value(v).is_some())
+        .and_then(|v| e.context().as_real_imag(&v, true, None));
+    let _ = crate::build::take_deferred_error();
+    let Some((re, im)) = value else {
+        return false;
+    };
+    let with_digits = |part: &Expr| match part.as_number() {
+        Some(Number::Float(f)) if f.prec() <= 1 => None,
+        number => number.map(Number::to_f64),
+    };
+    let (re, im) = (with_digits(&re), with_digits(&im));
+    // Beside the other part this one can be its rounding.
+    let small = |other: Option<f64>| 1e-12 * other.unwrap_or(0.0).abs();
+    im.is_some_and(|im| im.abs() > small(re))
+        || re.is_some_and(|re| signs.iter().any(|sign| re * sign < -small(im)))
+}
+
 /// [`complex_value_evalf`], except that `None` is returned, undecided,
 /// when `evalf` leaves an expression of more than `max_nodes` distinct
 /// nodes: splitting that into real and imaginary parts is symbolic work
@@ -127,11 +172,11 @@ fn exactly_zero(e: &Expr, axes: [bool; 2]) -> bool {
     {
         return false;
     }
-    let (exact, used) = bela_par::work::limited(16_384, || e.context().as_real_imag(e, true, None));
-    if used.is_none() {
+    let exact = bela_par::work::limited(16_384, || e.context().as_real_imag(e, true, None));
+    let Some((exact, _)) = exact else {
         let _ = crate::build::take_pending_error();
         return false;
-    }
+    };
     exact.is_some_and(|(re, im)| (!axes[0] || re.is_zero()) && (!axes[1] || im.is_zero()))
 }
 

@@ -196,10 +196,10 @@ fn unknown(c: &Context, name: &str, of: &Expr) -> Result<Expr> {
 
 /// `f` within the limit; an error of a method means that it found nothing.
 pub(super) fn attempt<T>(limit: u64, f: impl FnOnce() -> Result<T>) -> Result<Option<T>> {
-    let (found, used) = bela_par::work::limited(limit, f);
+    let found = bela_par::work::limited(limit, f);
     bela_core::interrupt::check_work()?;
     let failed = crate::build::take_pending_error().is_some();
-    Ok(found.ok().filter(|_| used.is_some() && !failed))
+    Ok(found.and_then(|(found, _)| found.ok()).filter(|_| !failed))
 }
 
 /// The explicit solutions of an equation of the first order for `f`, with the

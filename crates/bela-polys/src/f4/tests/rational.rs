@@ -60,8 +60,8 @@ fn katsura(n: usize) -> (Arc<PolyRing>, Vec<SPoly>) {
 fn long_coefficients_are_left_to_buchberger() {
     let (ring, polys) = long_coefficients();
     // Measured: 2.35 million, 0.2 seconds where F4 took 102.
-    let (basis, used) = bela_par::work::limited(3_000_000, || groebner_in(&ring, &polys));
-    let used = used.expect("F4 was started");
+    let found = bela_par::work::limited(3_000_000, || groebner_in(&ring, &polys));
+    let (basis, used) = found.expect("F4 was started");
     assert!(
         used > 1_000_000,
         "{used} show nothing about long coefficients"
@@ -106,8 +106,9 @@ fn an_interrupt_ends_the_trial_and_what_follows() {
     // The trial asks a few times, F4 more often.
     assert!(stopped > 9, "{stopped}");
     // So does a limit of the caller, which is not taken for the trial's.
-    let (result, used) = bela_par::work::limited(500, || groebner_in(&ring, &polys));
-    assert!(result.is_err() && used.is_none());
+    let mut failed = false;
+    let found = bela_par::work::limited(500, || failed = groebner_in(&ring, &polys).is_err());
+    assert!(failed && found.is_none());
 }
 
 /// Buchberger's algorithm can be stopped anywhere, and F4 is given up for it.
@@ -120,7 +121,7 @@ fn turns_give_the_first_basis() {
         let mut turns = 0;
         let basis = loop {
             let budget = 1 + step * turns;
-            if let (basis, Some(_)) = bela_par::work::limited(budget, || completion.go_on()) {
+            if let Some((basis, _)) = bela_par::work::limited(budget, || completion.go_on()) {
                 break basis.unwrap();
             }
             turns += 1;
@@ -142,8 +143,10 @@ fn turns_give_the_first_basis() {
     let first = || Ok(Some(vec![]));
     assert_eq!(turns::against(completion(), first).unwrap(), []);
     // A limit ends both.
-    let (result, used) = bela_par::work::limited(2_000, || turns::against(completion(), endless));
-    assert!(result.is_err() && used.is_none());
+    let mut failed = false;
+    let against = || failed = turns::against(completion(), endless).is_err();
+    assert!(bela_par::work::limited(2_000, against).is_none());
+    assert!(failed);
 }
 
 #[test]

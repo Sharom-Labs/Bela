@@ -125,15 +125,16 @@ fn limited_to<T>(
     if limit == 0 {
         return Err(Unknown::Expensive);
     }
-    let ((found, capped), used) = bela_par::work::limited(limit, || {
-        crate::build::evalf::with_precision_ceiling(evaluated.precision, f)
+    let found = bela_par::work::limited(limit, || {
+        let (found, capped) = crate::build::evalf::with_precision_ceiling(evaluated.precision, f);
+        evaluated.imprecise |= capped;
+        (found, capped)
     });
-    evaluated.work -= used.unwrap_or(limit);
-    evaluated.imprecise |= capped;
     let failed = crate::build::take_pending_error().is_some();
-    if used.is_none() {
+    evaluated.work -= found.as_ref().map_or(limit, |(_, used)| *used);
+    let Some(((found, capped), _)) = found else {
         return Err(Unknown::Expensive);
-    }
+    };
     if capped {
         return Err(Unknown::Imprecise);
     }

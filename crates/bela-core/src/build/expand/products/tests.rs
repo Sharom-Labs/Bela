@@ -19,9 +19,9 @@ fn the_work_of_a_product_grows_with_what_is_built() {
     let c = Context::new();
     let used = |n: usize| {
         let product = c.mul_(vec![sum(&c, Func::Sin, n), sum(&c, Func::Cos, n)]);
-        let (expanded, used) = limited(1 << 40, || c.expand_mul_method(&product));
+        let (expanded, used) = limited(1 << 40, || c.expand_mul_method(&product)).unwrap();
         assert_eq!(terms(&expanded), n * n);
-        used.unwrap() as usize
+        used as usize
     };
     for n in [2, 5, 20] {
         assert!(used(n) >= (TERM + 2 * FACTOR) * n * n);
@@ -33,14 +33,13 @@ fn a_product_too_large_to_hold_is_refused_only_where_work_is_limited() {
     let c = Context::new();
     let (a, b) = (sum(&c, Func::Sin, 1001), sum(&c, Func::Cos, 1001));
     let product = c.mul_(vec![a, b]);
-    let (same, used) = limited(u64::MAX - 1, || c.expand_mul_method(&product));
-    assert!(used.is_none());
+    let mut same = c.zero();
+    assert!(limited(u64::MAX - 1, || same = c.expand_mul_method(&product)).is_none());
     assert!(same == product);
     // Without a limit nothing is refused.
     let (a, b) = (sum(&c, Func::Sin, 40), sum(&c, Func::Cos, 40));
     let small = c.mul_(vec![a, b]);
-    let (same, used) = limited(100, || c.expand_mul_method(&small));
-    assert!(used.is_none());
+    assert!(limited(100, || same = c.expand_mul_method(&small)).is_none());
     assert!(same == small);
     assert_eq!(terms(&c.expand_mul_method(&small)), 1600);
 }

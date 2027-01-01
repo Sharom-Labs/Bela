@@ -401,11 +401,14 @@ impl BivariateContextInternal for crate::Context {
         let ok = |v: &Expr, c: &Expr| -> Result<Option<Expr>> {
             let n = self.mexpand_rec(&self.subs(&fe, v, c)?);
             let fs = self.free_symbols(&n);
-            Ok(if fs.contains(x) || fs.contains(y) {
-                None
-            } else {
-                Some(n)
-            })
+            // A coefficient of the pattern that is 0 leaves a division by it.
+            Ok(
+                if crate::util::not_finite(&n) || fs.contains(x) || fs.contains(y) {
+                    None
+                } else {
+                    Some(n)
+                },
+            )
         };
         let d = self.poly_degree(&p, 0).unwrap_or(0);
         if self.poly_degree(&p, 1).unwrap_or(0) == d {

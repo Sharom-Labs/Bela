@@ -45,9 +45,9 @@ impl Evaluator<'_> {
         let (deferred, raised) = (take_deferred_error(), take_eval_error());
         let maxprec = o.maxprec;
         let find = || self.find_integer_part(expr, no, o);
-        let (found, used) = bela_par::work::limited(ROUNDING_WORK, find);
+        let found = bela_par::work::limited(ROUNDING_WORK, find);
         o.maxprec = maxprec;
-        if used.is_none() {
+        if found.is_none() {
             // Errors for want of digits are not those of the expression.
             let _ = (take_deferred_error(), take_eval_error());
         }
@@ -57,10 +57,10 @@ impl Evaluator<'_> {
         if let Some(error) = raised {
             raise_eval(error);
         }
-        if used.is_none() {
-            return Err(precision_exhausted(expr).into());
+        match found {
+            Some((found, _)) => found,
+            None => Err(precision_exhausted(expr).into()),
         }
-        found
     }
 
     #[allow(clippy::type_complexity)]

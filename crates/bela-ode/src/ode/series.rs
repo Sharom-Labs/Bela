@@ -548,10 +548,11 @@ pub fn ordinary_solution(
     );
     let Some([p, q, r]) = ordinary_taylor(c, x, m)? else {
         // The error of the older recurrence can say more.
-        bela_par::work::limited(LEGACY_FORM, || {
+        if let Some((older, _)) = bela_par::work::limited(LEGACY_FORM, || {
             ordinary_solution_legacy(c, eq_, f, order, m)
-        })
-        .0?;
+        }) {
+            older?;
+        }
         return Err(Error::NotImplemented(
             "the coefficients have no known Taylor series at the point".into(),
         ));
@@ -571,11 +572,11 @@ pub fn ordinary_solution(
     if !m.x0.is_zero() || n == 0 {
         return shown(&own);
     }
-    let (old, used) = bela_par::work::limited(LEGACY_FORM, || {
+    let old = bela_par::work::limited(LEGACY_FORM, || {
         ordinary_solution_legacy(c, eq_, f, order, m)
     });
     let failed = crate::build::take_pending_error().is_some();
-    let (Ok(old), Some(_), false) = (old, used, failed) else {
+    let (Some((Ok(old), _)), false) = (old, failed) else {
         return shown(&own);
     };
     let body = c.remove_o(&rhs(&old));

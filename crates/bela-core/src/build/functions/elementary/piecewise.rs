@@ -139,11 +139,7 @@ impl Context {
                 } else {
                     self.relational(*k, &args[0], &args[1])?
                 };
-                if matches!(r.node(), Node::Compound(k, _) if k.is_relational()) {
-                    self.canonical_coeff(&r)
-                } else {
-                    Ok(r)
-                }
+                self.settled_relational(r)
             }
             Node::Compound(k, a) if k.is_boolean() => {
                 let args: Vec<Expr> = a
@@ -158,6 +154,24 @@ impl Context {
             }
             _ => Ok(c.clone()),
         }
+    }
+
+    /// The form of `rel` that `canonical_coeff` keeps. Where it has none, as
+    /// when each side has a minus sign to extract for the other's, `rel`
+    /// stays: a `Piecewise` would be rewritten for ever.
+    fn settled_relational(&self, rel: Expr) -> Result<Expr> {
+        let mut form = rel.clone();
+        for _ in 0..8 {
+            if !matches!(form.node(), Node::Compound(k, _) if k.is_relational()) {
+                return Ok(form);
+            }
+            let next = self.canonical_coeff(&form)?;
+            if next == form {
+                return Ok(form);
+            }
+            form = next;
+        }
+        Ok(rel)
     }
 
     /// `_canonical_coeff(rel)`: `-2*x + 1 < 0` as `x > 1/2`.

@@ -1,0 +1,93 @@
+"""A solution whose value isn't real, or has another sign, is none for a
+symbol that is declared real or positive."""
+
+import pytest
+from sympy_bela.sympy import (
+    CRootOf,
+    Contains,
+    FiniteSet,
+    I,
+    Interval,
+    LambertW,
+    Rational,
+    S,
+    Symbol,
+    cbrt,
+    exp,
+    log,
+    oo,
+    solve,
+    solveset,
+    sqrt,
+    symbols,
+    tanh,
+)
+
+x = symbols("x")
+r = Symbol("r", real=True)
+p = Symbol("p", positive=True)
+q = Symbol("q", negative=True)
+
+
+@pytest.mark.parametrize(
+    "equation, values",
+    [
+        (r**4 + r + 1, []),
+        (r**4 - r - 1, [-0.724491959000516, 1.22074408460576]),
+        (p**3 + 3 * p + 1, []),
+        (p**4 - 5 * p + 1, [0.200322, 1.637306]),
+        (q**3 - 3 * q - 1, [-1.532089, -0.347296]),
+        (p**2 / 2 + p / 2 - 1 - 1 / cbrt(p), [1.499353]),
+        (p * log(p) + 3, []),
+        (r ** sqrt(2) + 1, []),
+        (p**p - Rational(1, 3), []),
+    ],
+)
+def test_values(equation, values):
+    found = sorted(complex(s.n()).real for s in solve(equation))
+    assert found == pytest.approx(values, abs=1e-5)
+
+
+def test_a_symbol_without_assumptions_keeps_them():
+    assert len(solve(x**4 + x + 1)) == 4
+    assert solve(x * log(x) + 3) == [exp(LambertW(-3))]
+
+
+@pytest.mark.parametrize(
+    "zero",
+    [
+        # (2 + I)*(2 - I) = 5, and the cube root of -1 is exp(I*pi/3).
+        log(2 + I) + log(2 - I) - log(5),
+        (-1) ** Rational(1, 3) - Rational(1, 2) - sqrt(3) * I / 2,
+    ],
+)
+def test_a_zero_that_rounding_hides_is_real(zero):
+    nonnegative = Symbol("s", nonnegative=True)
+    assert solve(r - zero, r) == [zero]
+    assert solve(nonnegative - zero, nonnegative) == [zero]
+    assert Interval(-1, 1).contains(zero) != False
+    assert Contains(zero, S.Reals) != False
+
+
+def test_membership():
+    root = CRootOf(x**7 + x**4 - 3 * x - 1, 3)
+    for number in (root**3, exp(LambertW(-3))):
+        assert Interval.open(0, oo).contains(number) == False
+        assert Interval(-9, 9).contains(number) == False
+    assert Interval(0, 2).contains((-1) ** Rational(1, 3) + (-1) ** Rational(-1, 3)) == True
+    equation = x**2 + x - 3 - 1 / cbrt(x)
+    assert solveset(equation, x, Interval.open(0, oo)) == FiniteSet(CRootOf(x**7 + x**4 - 3 * x - 1, 2) ** 3)
+
+
+@pytest.mark.parametrize(
+    "equation",
+    [
+        log(x**2) + tanh(x) / 2,
+        1 + x**x * exp(-x / 2) / x,
+        tanh(x) / log(log(x)) - Rational(1, 3),
+    ],
+)
+def test_powers_with_the_unknown_in_the_exponent(equation):
+    with pytest.raises(NotImplementedError):
+        solve(equation, x)
+    assert solve(log(x**2) - 2 * I, x) == [-exp(I), exp(I)]

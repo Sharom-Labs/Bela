@@ -103,20 +103,20 @@ fn turn() -> PResult<()> {
     turns.spent += turns.interval;
     let unit = unit(turns.other.longest());
     let budget = share(turns.spent).saturating_sub(turns.used) / unit;
-    let (basis, used) = bela_par::work::limited(budget, || turns.other.go_on());
+    let basis = bela_par::work::limited(budget, || turns.other.go_on());
     turns.used += budget * unit;
     turns.interval = (turns.spent / 4).max(FIRST);
     LEFT.set(turns.interval);
-    let result = match (basis, used) {
-        (Ok(basis), Some(_)) => {
+    let result = match basis {
+        Some((Ok(basis), _)) => {
             turns.basis = Some(basis);
             Err(PolyError::NotImplemented(
                 "another algorithm was faster".into(),
             ))
         }
-        (Err(e), Some(_)) => Err(e),
+        Some((Err(e), _)) => Err(e),
         // The user or a caller's limit may have ended the turn.
-        (_, None) => {
+        None => {
             bela_par::work::stop_now();
             within_work()
         }

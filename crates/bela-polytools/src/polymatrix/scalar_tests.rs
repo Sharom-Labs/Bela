@@ -33,9 +33,10 @@ fn scaling_ends_once_the_work_is_used_up() {
         .unwrap();
     let a = c.pm_to_ring(&a, &[y], &field).unwrap();
     assert!(c.pm_scale(&a, &scalar).is_ok());
-    let (scaled, used) = bela_par::work::limited(1, || {
+    let mut scaled = None;
+    let found = bela_par::work::limited(1, || {
         bela_par::work::charge(1);
-        c.pm_scale(&a, &scalar)
+        scaled = Some(c.pm_scale(&a, &scalar));
     });
-    assert!(scaled.is_err() && used.is_none());
+    assert!(found.is_none() && scaled.is_some_and(|scaled| scaled.is_err()));
 }

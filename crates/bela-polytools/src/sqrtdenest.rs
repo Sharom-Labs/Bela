@@ -188,6 +188,17 @@ impl SqrtdenestContext for crate::Context {
     fn poly_sqrt_numeric_denest(&self, a: &Expr, b: &Expr, r: &Expr, d2: &Expr) -> Option<Expr> {
         let d = self.sd_sqrt(d2);
         let s = self.sd_a2(a, &d);
+        // With symbols the two roots below multiply to `abs(b)*sqrt(r)`, and
+        // not to its negative, only where neither radicand is negative.
+        let nonnegative = |e: &Expr| facts(e).nonnegative() == Some(true);
+        if [a, b, r].iter().any(|e| !self.free_symbols(e).is_empty())
+            && !(nonnegative(&s)
+                && nonnegative(&self.sub_(a, &d))
+                && nonnegative(r)
+                && facts(b).real() == Some(true))
+        {
+            return None;
+        }
         if sqrt_depth(&s) < sqrt_depth(r) + 1 || is_rational(&self.sd_sq(&s)) {
             let mut s1 = self.func_(Func::Sign, vec![s.clone()]);
             let mut s2 = self.func_(Func::Sign, vec![b.clone()]);

@@ -377,10 +377,13 @@ impl UnradContextInternal for crate::Context {
                                 if sol.is_empty() {
                                     return Err(not_impl(""));
                                 }
+                                // What stands beside the radical holds the
+                                // symbol too.
+                                let there = |e: &Expr| self.subs(e, &x, &sol[0]);
                                 let neweq = self.add([
-                                    self.subs(&r0, &x, &sol[0])?,
-                                    self.div(&self.mul([covsym.clone(), r1.clone()])?, &rads1)?,
-                                    others.clone(),
+                                    there(&r0)?,
+                                    self.mul([covsym.clone(), there(&self.div(&r1, &rads1)?)?])?,
+                                    there(&others)?,
                                 ])?;
                                 let mut sub = Flags::default();
                                 match self.unrad_(

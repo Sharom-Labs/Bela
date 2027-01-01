@@ -205,13 +205,14 @@ impl Completion {
             let mut g1: Vec<usize> = pairs.g.iter().copied().collect();
             g1.sort_by_cached_key(|&i| key(&ring, &basis.lm(i)));
             let new = basis.normal(&h, &g1)?;
-            pairs.waiting.remove(&pair);
             if let Some(ih) = new {
-                let (g, waiting) = (
-                    std::mem::take(&mut pairs.g),
-                    std::mem::take(&mut pairs.waiting),
-                );
-                (pairs.g, pairs.waiting) = basis.update(g, waiting, ih);
+                // From copies: a panic past a limit is caught, and the next
+                // call must not find the sets half done.
+                let mut waiting = pairs.waiting.clone();
+                waiting.remove(&pair);
+                (pairs.g, pairs.waiting) = basis.update(pairs.g.clone(), waiting, ih);
+            } else {
+                pairs.waiting.remove(&pair);
             }
         }
         // reduce the basis

@@ -36,13 +36,11 @@ fn candidate_work<T>(work: u64, f: impl FnOnce() -> Result<T>) -> Result<Option<
     if crate::build::deferred_error_pending() {
         return f().map(Some);
     }
-    let (result, used) = bela_par::work::limited(work, f);
-    if used.is_none() {
+    let Some((result, _)) = bela_par::work::limited(work, f) else {
         let _ = crate::build::take_pending_error();
-        Ok(None)
-    } else {
-        result.map(Some)
-    }
+        return Ok(None);
+    };
+    result.map(Some)
 }
 
 /// Whether `sol` solves `f`, from the numeric value of the candidate alone:
@@ -493,6 +491,12 @@ fn is_eq(e: &Expr) -> bool {
     matches!(e.node(), Node::Compound(Compound::Equality, _))
 }
 
+const ROOTS_NOT_FOUND: &str = "the roots of a polynomial whose coefficients have symbols or transcendental numbers in them, and that has no solution in radicals, are not supported; to see numerical values of roots for univariate expressions, use nroots.";
+
+fn roots_not_found(error: &Error) -> bool {
+    matches!(error, Error::NotImplemented(message) if message == ROOTS_NOT_FOUND)
+}
+
 /// `Context` methods of this module (an extension trait: inherent
 /// methods cannot be added to the kernel's type from this crate).
 pub(crate) trait SolveSingleContextInternal {
@@ -747,6 +751,7 @@ impl SolveSingleContextInternal for crate::Context {
         } else if let Node::Mul(_) = f.node() {
             let mut vals: Vec<Expr> = vec![];
             let mut stop = false;
+            let mut missing = None;
             let factors = crate::order::sympy_args(&f);
             for m in &factors {
                 if matches!(
@@ -758,11 +763,27 @@ impl SolveSingleContextInternal for crate::Context {
                     stop = true;
                     break;
                 }
-                for v in self.vsolve_f(m, symbol, &flags)? {
+                let roots = match self.vsolve_f(m, symbol, &flags) {
+                    Ok(roots) => roots,
+                    // As for the expanded product: the roots that are found
+                    // are given, if there are any.
+                    Err(error) if roots_not_found(&error) => {
+                        missing = Some(error);
+                        continue;
+                    }
+                    Err(error) => return Err(error),
+                };
+                for v in roots {
                     if !vals.contains(&v) {
                         vals.push(v);
                     }
                 }
+            }
+            if let Some(error) = missing
+                && vals.is_empty()
+                && !stop
+            {
+                return Err(error);
             }
             if stop {
                 vals.clear();
@@ -1443,9 +1464,25 @@ impl SolveSingleContextInternal for crate::Context {
         let total: usize = merged.iter().map(|(_, m)| *m).sum();
         let mut soln: Vec<Expr> = merged.into_iter().map(|(r, _)| r).collect();
         if (total as i64) < deg {
-            match self.rootof_all_roots(&poly, true) {
+            let mut all = self.rootof_all_roots(&poly, true);
+            if matches!(all, Err(Error::NotImplemented(_))) {
+                // Coefficients like sqrt(2) need their field.
+                let opts = bela_polytools::options::PolyOpts {
+                    extension: true,
+                    ..bela_polytools::options::PolyOpts::with_gens(std::slice::from_ref(gen0))
+                };
+                let poly = self.poly_new_opts(f_num, &opts)?;
+                if matches!(poly.dom, bela_polys::domain::Dom::Alg(_)) {
+                    all = self.rootof_all_roots(&poly, true);
+                }
+            }
+            match all {
                 Ok(all) => soln = all,
-                Err(Error::NotImplemented(_)) if flags.incomplete => {}
+                Err(Error::NotImplemented(_)) if flags.incomplete => {
+                    if soln.is_empty() {
+                        return Err(Error::NotImplemented(ROOTS_NOT_FOUND.into()));
+                    }
+                }
                 Err(Error::NotImplemented(_)) => {
                     return Err(Error::NotImplemented(
                     "Neither high-order multivariate polynomials nor sorting of EX-domain polynomials is supported. If you want to see any results, pass keyword incomplete=True to solve; to see numerical values of roots for univariate expressions, use nroots."

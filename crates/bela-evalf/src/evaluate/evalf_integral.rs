@@ -25,8 +25,9 @@ impl Evaluator<'_> {
         // The integrals beside its singular points count for the whole.
         let pending = kernel::build::deferred_error_pending();
         let _values = bela_mp::gammazeta::ZetaValues::new();
-        let (result, used) = bela_par::work::limited(MOST_WORK, || self.integral(expr, prec, o));
-        if used.is_some() {
+        if let Some((result, _)) =
+            bela_par::work::limited(MOST_WORK, || self.integral(expr, prec, o))
+        {
             return result;
         }
         // What was cut short has no value; only the user's own stop is one.

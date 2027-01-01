@@ -487,7 +487,15 @@ impl PwintervalsContext for crate::Context {
                 Err(Error::NotImplemented(_)) => {}
                 Err(e) => return Err(e),
             }
-            let a_cov = |s: &Self| s.set_in(&covered, &a);
+            // With another symbol in the ends that can be open.
+            let undecided = std::cell::Cell::new(false);
+            let a_cov = |s: &Self| match s.set_in(&covered, &a) {
+                Err(Error::Type(_) | Error::RelationalTruth(_)) => {
+                    undecided.set(true);
+                    Ok(false)
+                }
+                decided => decided,
+            };
             let le = |p: &Expr, q: &Expr| self.py_rel(Compound::LessThan, p, q);
             let lt = |p: &Expr, q: &Expr| self.py_rel(Compound::StrictLessThan, p, q);
             let and = |p: Expr, q: Expr| self.and_or(true, vec![p, q]);
@@ -526,6 +534,9 @@ impl PwintervalsContext for crate::Context {
             } else {
                 and(lt(&a, x)?, lt(x, &b)?)?
             };
+            if undecided.get() {
+                return Ok(None);
+            }
             covered = self.union2(&covered, &iv)?;
             if matches!(a.node(), Node::Special(Special::NegativeInfinity)) && incl_a {
                 let f = self.finite_set(vec![self.neg_oo()], true)?;

@@ -287,11 +287,10 @@ pub fn remove_redundant_solutions(
 const REDUNDANCY: u64 = 100_000;
 
 fn within(f: impl FnOnce() -> Result<bool>) -> Result<bool> {
-    let (found, used) = bela_par::work::limited(REDUNDANCY, f);
-    if used.is_none() {
+    let Some((found, _)) = bela_par::work::limited(REDUNDANCY, f) else {
         let _ = crate::build::take_pending_error();
         return Ok(false);
-    }
+    };
     found
 }
 

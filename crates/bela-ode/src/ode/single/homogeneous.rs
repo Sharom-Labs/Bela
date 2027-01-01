@@ -56,8 +56,9 @@ pub fn homogeneous_order(c: &Context, eq: &Expr, symbols: &[Expr]) -> Result<Opt
     let t = c.dummy(Some("t"), &[(crate::assume::Fact::Positive, true)], None)?;
     let reps: Vec<(Expr, Expr)> = symset.iter().map(|i| (i.clone(), m2(c, &t, i))).collect();
     let scaled = subs_seq(c, &eq, &reps)?;
-    let parts = separatevars_dict(c, &scaled, std::slice::from_ref(&t))?
-        .expect("one symbol always separates");
+    let Some(parts) = separatevars_dict(c, &scaled, std::slice::from_ref(&t))? else {
+        return Ok(None);
+    };
     let eqs = &parts[0];
     if eqs.is_one() {
         return Ok(Some(c.zero()));

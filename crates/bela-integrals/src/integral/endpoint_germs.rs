@@ -106,15 +106,15 @@ pub(super) fn missing_divergence(
         return Ok(None);
     }
     // Placing the singularities of a component can take very long.
-    let (found, used) = bela_par::work::limited(COMPONENT_WORK, || {
+    let found = bela_par::work::limited(COMPONENT_WORK, || {
         other_component(c, anti, x, (a, b), value)
     });
-    if used.is_none() {
+    let Some((found, _)) = found else {
         let _ = crate::build::take_pending_error();
         return Err(Error::NotImplemented(
             "could not compare the parts of an infinite value".into(),
         ));
-    }
+    };
     found
 }
 

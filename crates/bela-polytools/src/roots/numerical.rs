@@ -29,6 +29,94 @@ fn root_order(
         .then_with(|| mp::mpf_cmp(&a.1, &zero).cmp(&mp::mpf_cmp(&b.1, &zero)))
 }
 
+/// Whether two roots are so close that they can be one repeated root: its
+/// rounding error grows to a root of the precision, by the multiplicity.
+fn crowded(roots: &[bela_mp::polyroots::Num], prec: i64) -> bool {
+    use bela_mp::mpf::{Rnd, to_float};
+    let float = |x: bela_mp::mpf::Mpf| to_float(&x, Rnd::Nearest);
+    let values: Vec<(f64, f64)> = roots
+        .iter()
+        .map(|r| (float(r.re()), float(r.im())))
+        .collect();
+    let near = 2f64.powf(4.0 - prec as f64 / values.len() as f64).min(0.5);
+    let size = |a: &(f64, f64)| a.0.hypot(a.1);
+    values.iter().enumerate().any(|(i, a)| {
+        values[..i]
+            .iter()
+            .any(|b| (a.0 - b.0).hypot(a.1 - b.1) <= near * size(a).max(size(b)))
+    })
+}
+
+/// The work for a square-free factorization that only adds digits.
+const PARTS_WORK: u64 = 1 << 22;
+
+/// `Context` methods of this module (an extension trait: inherent
+/// methods cannot be added to the kernel's type from this crate).
+trait RootsNumericalContextInternal {
+    /// The square-free parts of `f` over the field of its coefficients, if
+    /// they are found with little work.
+    fn sqf_parts_over_field(&self, f: &Poly) -> Option<Vec<(Poly, usize)>>;
+    /// The roots of the square-free `parts`, repeated. `None` when `f` has no
+    /// repeated ones.
+    fn nroots_of_parts(
+        &self,
+        f: &Poly,
+        parts: &[(Poly, usize)],
+        n: i64,
+        maxsteps: usize,
+        cleanup: bool,
+    ) -> Result<Option<Vec<Expr>>>;
+}
+
+impl RootsNumericalContextInternal for crate::Context {
+    fn sqf_parts_over_field(&self, f: &Poly) -> Option<Vec<(Poly, usize)>> {
+        let parts = || -> Result<_> {
+            let f = if matches!(f.dom, Dom::EX(_)) {
+                let opts = crate::options::PolyOpts {
+                    extension: true,
+                    ..crate::options::PolyOpts::with_gens(&f.gens)
+                };
+                self.poly_new_opts(&self.poly_as_expr(f), &opts)?
+            } else {
+                f.clone()
+            };
+            Ok(self.poly_sqf_list_pub(&f)?.1)
+        };
+        if crate::build::deferred_error_pending() {
+            return None;
+        }
+        let found = bela_par::work::limited(PARTS_WORK, parts);
+        let failed = crate::build::take_deferred_error().is_some();
+        found.and_then(|(parts, _)| parts.ok()).filter(|_| !failed)
+    }
+    fn nroots_of_parts(
+        &self,
+        f: &Poly,
+        parts: &[(Poly, usize)],
+        n: i64,
+        maxsteps: usize,
+        cleanup: bool,
+    ) -> Result<Option<Vec<Expr>>> {
+        if parts.iter().all(|(_, multiplicity)| *multiplicity == 1) {
+            return Ok(None);
+        }
+        let prec = crate::build::evalf::dps_to_prec(n);
+        let mut roots = vec![];
+        for (part, multiplicity) in parts {
+            for root in self.poly_nroots(part, n, maxsteps, cleanup)? {
+                let (re, im) = self.as_real_imag_full(&root, true);
+                let value = |e: &Expr| self.as_mpf_val(e, prec);
+                let (Some(re), Some(im)) = (value(&re), value(&im)) else {
+                    return Err(self.numerical_expected(f));
+                };
+                roots.extend(std::iter::repeat_n(((re, im), root), *multiplicity));
+            }
+        }
+        roots.sort_by(|(a, _), (b, _)| root_order(a, b, prec));
+        Ok(Some(roots.into_iter().map(|(_, root)| root).collect()))
+    }
+}
+
 impl RootsNumericalContext for crate::Context {
     fn poly_nroots(&self, f: &Poly, n: i64, maxsteps: usize, cleanup: bool) -> Result<Vec<Expr>> {
         use bela_mp::mpf::{self as mp, Mpf, Rnd};
@@ -81,22 +169,11 @@ impl RootsNumericalContext for crate::Context {
         }
         // The iteration converges slowly, or not at all, to a repeated root,
         // and gives few digits of it: each square-free part has simple ones.
-        if integral.is_some() {
+        let exact = integral.is_some();
+        if exact {
             let (_, parts) = self.poly_sqf_list_pub(f)?;
-            if parts.iter().any(|(_, multiplicity)| *multiplicity > 1) {
-                let mut roots = vec![];
-                for (part, multiplicity) in &parts {
-                    for root in self.poly_nroots(part, n, maxsteps, cleanup)? {
-                        let (re, im) = self.as_real_imag_full(&root, true);
-                        let value = |e: &Expr| self.as_mpf_val(e, prec);
-                        let (Some(re), Some(im)) = (value(&re), value(&im)) else {
-                            return Err(self.numerical_expected(f));
-                        };
-                        roots.extend(std::iter::repeat_n(((re, im), root), *multiplicity));
-                    }
-                }
-                roots.sort_by(|(a, _), (b, _)| root_order(a, b, prec));
-                return Ok(roots.into_iter().map(|(_, root)| root).collect());
+            if let Some(roots) = self.nroots_of_parts(f, &parts, n, maxsteps, cleanup)? {
+                return Ok(roots);
             }
         }
         // The size of exact coefficients.
@@ -185,8 +262,18 @@ impl RootsNumericalContext for crate::Context {
             Ok(roots) if !small(&roots) => Ok(roots),
             _ => polyroots_relative(&nums, prec, maxsteps, deg * 10 + 20)
                 .or_else(|_| polyroots_relative(&nums, prec, maxsteps, deg * 30 + prec)),
+        };
+        // For other coefficients the parts take long, so they are found only
+        // where the roots look repeated.
+        if !exact
+            && f.dom.is_exact()
+            && roots.as_ref().map_or(true, |roots| crowded(roots, prec))
+            && let Some(parts) = self.sqf_parts_over_field(f)
+            && let Some(roots) = self.nroots_of_parts(f, &parts, n, maxsteps, cleanup)?
+        {
+            return Ok(roots);
         }
-        .map_err(|_| {
+        let roots = roots.map_err(|_| {
             Error::NoConvergence(format!(
                 "convergence to root failed; try n < {n} or maxsteps > {maxsteps}"
             ))

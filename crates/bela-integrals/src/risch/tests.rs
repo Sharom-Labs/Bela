@@ -74,8 +74,9 @@ fn a_system_for_constants_ends_once_the_work_is_used_up() {
     let u = c.pm_zeros(1, 1, &t);
     assert!(constant_system(&c, &a, &u, &mut de).is_ok());
     let stops = |limit: u64, de: &mut DiffExt| {
-        let (found, _) = bela_par::work::limited(limit, || constant_system(&c, &a, &u, de));
-        found.is_err_and(|e| format!("{e:?}").contains("constant_system"))
+        let mut found = None;
+        let _ = bela_par::work::limited(limit, || found = constant_system(&c, &a, &u, de).err());
+        found.is_some_and(|e| format!("{e:?}").contains("constant_system"))
     };
     assert!((0..200).any(|limit| stops(limit, &mut de)));
 }

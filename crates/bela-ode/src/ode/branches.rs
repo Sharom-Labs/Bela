@@ -146,10 +146,13 @@ pub(super) fn without_false(
         } else {
             INVERTED
         };
-        let (verdict, used) = bela_par::work::limited(work, || judge(c, equation, func, &s));
+        let found = bela_par::work::limited(work, || judge(c, equation, func, &s));
         let _ = crate::build::take_pending_error();
+        let Some((verdict, _)) = found else {
+            kept.solutions.push(s);
+            continue;
+        };
         match verdict {
-            _ if used.is_none() => kept.solutions.push(s),
             Verdict::Never => (),
             Verdict::Undefined if plain => kept.solutions.push(s),
             Verdict::False | Verdict::Undefined => kept.refuted_everywhere = false,
@@ -179,11 +182,10 @@ pub(super) fn holding(
     let given = free(c, equation);
     let known = |s: &Expr| free(c, &rhs(s)).iter().all(|k| given.contains(k));
     let holds = |s: &Expr| {
-        let (verdict, used) = bela_par::work::limited(INVERTED, || judge(c, equation, func, s));
+        let found = bela_par::work::limited(INVERTED, || judge(c, equation, func, s));
         let failed = crate::build::take_pending_error().is_some();
-        used.is_some()
-            && !failed
-            && matches!(verdict, Verdict::Holds)
+        !failed
+            && matches!(found, Some((Verdict::Holds, _)))
             && !false_on_line(c, equation, func, s, known(s))
     };
     solutions
@@ -262,9 +264,9 @@ fn false_on_line(c: &Context, equation: &Expr, func: &Expr, solution: &Expr, hal
         }
         fits == [false; 2] && refuted[0] + refuted[1] >= ENOUGH
     };
-    let (is_false, used) = bela_par::work::limited(INVERTED, look);
+    let is_false = bela_par::work::limited(INVERTED, look);
     let _ = crate::build::take_pending_error();
-    is_false && used.is_some()
+    is_false.is_some_and(|(is_false, _)| is_false)
 }
 
 /// Whether an explicit solution is seen to satisfy the equation next to `point`

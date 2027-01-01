@@ -32,10 +32,11 @@ fn values_agree_with_quadrature() {
         let prec = (f64::from(digits) * std::f64::consts::LOG2_10) as i64 + 4;
         let v: Vec<Num> = words[2..8].iter().map(|w| number(w, prec + 80)).collect();
         let start = Instant::now();
-        let (value, used) = bela_par::work::limited(1 << 40, || {
+        let found = bela_par::work::limited(1 << 40, || {
             appellf1(&v[0], &v[1], &v[2], &v[3], &v[4], &v[5], prec)
         });
         let time = start.elapsed();
+        let (value, used) = found.expect("within the limit");
         count += 1;
         let (re, im) = match value {
             Ok(Num::R(re)) => (re, Mpf::zero()),
@@ -57,7 +58,7 @@ fn values_agree_with_quadrature() {
         )));
         let error = off / f(&r).hypot(f(&i));
         if std::env::var_os("APPELL_GRID").is_some() {
-            println!("{time:?} {} {error:.1e} {line}", used.unwrap_or(0));
+            println!("{time:?} {} {error:.1e} {line}", used);
         }
         if error.is_nan() || error > 0.5 * 10f64.powi(-digits) {
             wrong.push(format!("error {error:.1e}: {line}"));

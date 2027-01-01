@@ -290,13 +290,15 @@ pub(super) fn function(e: &Expr, func: Func, args: &[Expr], f: Fact) -> R {
             let (re, im) = c.as_real_imag_full(a, true);
             if func == Func::Tanh {
                 let half_pi = c.div_(&pi, &c.int(2));
-                if re.is_zero() && c.mod_eval(&im, &pi) == Some(half_pi.clone()) {
+                if re.is_zero()
+                    && super::hyperbolic::remainder(&c, &im, &pi) == Some(half_pi.clone())
+                {
                     return Some(None);
                 }
-                c.mod_eval(&im, &half_pi).and_then(|m| is(&m, Fact::Zero))
+                super::hyperbolic::remainder(&c, &im, &half_pi).and_then(|m| is(&m, Fact::Zero))
             } else {
                 // The imaginary part of cosh has the factor sinh(re) too.
-                c.mod_eval(&im, &pi)
+                super::hyperbolic::remainder(&c, &im, &pi)
                     .and_then(|m| is(&m, Fact::Zero))
                     .filter(|real| *real || func == Func::Sinh || fl(&re, Fact::Zero))
             }

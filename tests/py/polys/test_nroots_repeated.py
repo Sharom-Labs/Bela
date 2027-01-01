@@ -1,8 +1,7 @@
 """Numerical roots of polynomials with repeated roots."""
 
 import pytest
-
-from sympy_bela.sympy import I, Poly, Rational, nroots, sqrt, symbols
+from sympy_bela.sympy import I, Poly, Rational, nroots, pi, sqrt, symbols
 
 x = symbols("x")
 
@@ -17,6 +16,11 @@ x = symbols("x")
         ((x**2 + 1) ** 3, [-I] * 3 + [I] * 3),
         ((x**2 - 2) ** 4 * (x - 3), [-sqrt(2)] * 4 + [sqrt(2)] * 4 + [3]),
         ((3 * x - 1) ** 5 * (x**2 + x + 1) ** 2, [Rational(1, 3)] * 5 + [-Rational(1, 2) - sqrt(3) * I / 2] * 2 + [-Rational(1, 2) + sqrt(3) * I / 2] * 2),
+        # Coefficients that aren't rational.
+        ((x - 1) ** 2 * (x - sqrt(2)), [1, 1, sqrt(2)]),
+        ((x - sqrt(2)) ** 3 * (x + 1), [-1] + [sqrt(2)] * 3),
+        ((x - pi) ** 2 * (x + 1), [-1, pi, pi]),
+        ((x - I) ** 4, [I] * 4),
         (Poly(x**5 * (x - 0.5), x), [0] * 5 + [Rational(1, 2)]),
         (Poly(x**5 * (x - I), x), [0] * 5 + [I]),
     ],

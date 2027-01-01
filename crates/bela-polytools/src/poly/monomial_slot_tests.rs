@@ -95,11 +95,15 @@ fn conversion_fails_once_the_work_is_used_up() {
     let sum = [c.raw_add((0..100).map(|k| c.pow_(&x, &c.int(k))).collect())];
     let within = |limit| {
         let gens = std::slice::from_ref(&x);
-        bela_par::work::limited(limit, || c.parallel_dict_if_gens(&sum, gens))
+        let mut found = None;
+        let done = bela_par::work::limited(limit, || {
+            found = Some(c.parallel_dict_if_gens(&sum, gens));
+        });
+        (found.expect("no panic"), done.is_some())
     };
-    let (found, used) = within(50);
-    assert!(found.is_err() && used.is_none());
-    let (found, used) = within(100_000);
+    let (found, done) = within(50);
+    assert!(found.is_err() && !done);
+    let (found, done) = within(100_000);
     assert_eq!(found.unwrap()[0].len(), 100);
-    assert!(used.is_some());
+    assert!(done);
 }

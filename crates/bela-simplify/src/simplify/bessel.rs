@@ -60,9 +60,17 @@ impl SimplifyBesselContext for crate::Context {
                 }
             })?;
         }
-        let z0 = self.new_dummy(Some("z"), &[]);
+        let plain = self.new_dummy(Some("z"), &[]);
+        // `I` and `K` of half an integer go through `J`, which is short for a
+        // positive argument. The elementary result has the same branch cut, so
+        // it holds for the others too.
+        let positive = self.new_dummy(Some("z"), &[(bela_core::assume::Fact::Positive, true)]);
         for f in [Func::Besselj, Func::Bessely, Func::Besseli, Func::Besselk] {
-            e = self.bs_replace_fn(&e, f, &mut |nu, z| self.bessel_expander(f, nu, z, &z0))?;
+            let z0 = match f {
+                Func::Besseli | Func::Besselk => &positive,
+                _ => &plain,
+            };
+            e = self.bs_replace_fn(&e, f, &mut |nu, z| self.bessel_expander(f, nu, z, z0))?;
         }
         e = self.bessel_simp_recursion(&e)?;
         if e != orig {

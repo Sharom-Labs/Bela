@@ -256,6 +256,70 @@ that you already have is affected.
   condition has no value at an end of the range. It is `1/2 + log(3)`.
 - `integrate(log(1 + I*x)/x, (x, 1, 3))` had a polar number in its `polylog`, for which
   `N` gave no number.
+- **`hyperexpand`, `expand_func`, and `simplify`** combined powers in the argument of a
+  hypergeometric function: `hyper([], [], sqrt(x**2))` gave `exp(x)`, which is wrong for
+  negative `x`. This is in every version before, and in SymPy.
+- **`N`** of a root or a logarithm of a real number written with complex exponentials,
+  such as `tan(2).rewrite(exp)**Rational(1, 3)`, could take the wrong side of the cut.
+  This is in every version before, and in SymPy.
+- **`solveset`** over the real numbers gave families with members that aren't real:
+  those of `sin(exp(x))` held `log(0)` and logarithms of negative numbers. It also lost
+  solutions of a power of a negative number. This is in every version before.
+- **`subs`** of an exponential in a power of another base had the exponent upside down:
+  `(4**r).subs(exp(r), t)` with a real `r`. So `solve(4**r - 2*exp(r), r)` found no
+  solution. This is in every version before.
+- **`solve`** lost the roots of equations with roots of two kinds, such as
+  `-x**Rational(3, 2) + cbrt(3*x - 1)/2 + Rational(1, 2)`, for which it gave `[]`. This is
+  in every version before.
+- **`solve`** gave solutions that aren't real for a symbol declared real or positive:
+  four for `r**4 + r + 1`. Where the assumptions of a number are open, its value decides
+  now. `solveset` over an interval raised `TypeError` for the same reason. This is in every
+  version before, and in SymPy.
+- **`solve`** gave `[]`, no solution, for equations that it can't solve, such as
+  `x**x - 2*x` and `cos(x) - x**2 - x`. It raises `NotImplementedError` now, also for a
+  polynomial without radicals in a symbol, such as `a*x**5 - x + 1`. With algebraic
+  coefficients, such as in `x**5 - sqrt(2)*x + 1`, it gives the roots as `CRootOf`. This is
+  in every version before, and in SymPy.
+- **`rewrite`** of `Ei`, `Si`, `Ci`, `Shi`, `Chi`, `expint`, `besseli`, `besselj`,
+  `besselk`, and `bessely` into each other held in a part of the plane only:
+  `Ei(x).rewrite(expint)` was wrong for negative `x`. The short forms stay for positive and
+  polar arguments, and plain ones get the terms or factors that are missing, for the Bessel
+  functions with a case for 0. With a polar factor beside a plain symbol, such as
+  `x*exp_polar(I*pi)`, the function stays. This is in every
+  version before, and in SymPy.
+- **`sqrtdenest`** gave another branch for roots with symbols: `sqrt(x - sqrt(x**2 - 1))`
+  had the wrong sign for `x = -2`. It leaves a root whose signs aren't known. This is in
+  every version before, and in SymPy.
+- **`nroots`** of polynomials with irrational coefficients and a repeated root showed
+  wrong digits: `0.99999997...` and `1.00000002...` for `(x - 1)**2*(x - sqrt(2))`.
+  This is in every version before, and in SymPy.
+
+### Changed
+
+- `lowergamma` and `uppergamma` of an order above 100 stay as they are; before, they
+  became sums of as many terms, in which floats lose all digits. `expand_func` gives the
+  sum.
+
+### Fixed
+
+- A computation that reached an inner work limit could end with `RuntimeError`, from
+  the values that stand in for what was not computed. Such an attempt counts as one
+  without an answer now.
+- Ctrl-C during such a computation gives `KeyboardInterrupt`, never `RuntimeError`.
+- `simplify` of conditions such as `Eq(x, 0) & (1/x < 2)` raised `TypeError`.
+- `refine(1/(1 - sqrt(2)))` raised `RecursionError`.
+- `simplify(Xor(r**2 <= 1, r > 0))` raised `AttributeError`.
+- `expand` and `factor` of a `Piecewise` with a condition such as
+  `Eq(r*(r - 1), sqrt(2) - 2*r)` raised `RecursionError`, and `simplify` of one whose
+  conditions compare two symbols `TypeError`.
+- `expand_complex`, `re`, `conjugate`, and others of a sum with a `CRootOf` raised
+  `PolynomialError`, and so did `solve(sqrt(x) + x**2 + 1/sqrt(x) - 4, x)`.
+
+### Faster
+
+- `simplify(..., bela={"effort": "max"})` of short input that it doesn't change, such as
+  `exp(p/(x**2 + 1))`: questions about the sign of `cosh` and gcds over the Gaussian
+  numbers took most of the time.
 
 ## 0.1.6 (2026-12-31)
 

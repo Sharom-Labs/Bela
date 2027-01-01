@@ -131,13 +131,13 @@ fn products_of_laurent_polynomials_count_as_work() {
     }];
     let p =
         |shift: i64| Laurent::from_terms((0..60).map(|n| (vec![n * n + shift], Gaussian::one())));
-    let (_, used) = bela_par::work::limited(1_000_000, || p(0).times(&p(1)));
-    assert!(used.unwrap() >= 3_600);
+    let (_, used) = bela_par::work::limited(1_000_000, || p(0).times(&p(1))).unwrap();
+    assert!(used >= 3_600);
     // Every pair of these is multiplied, unless the work runs out.
     let field = Field { c: &c, variables };
     let factors: Vec<_> = (0..40).map(|n| (p(n), 1)).collect();
-    let (all, used) = bela_par::work::limited(20_000, || field.merged(factors));
-    assert!(used.is_none());
+    let mut all = vec![];
+    assert!(bela_par::work::limited(20_000, || all = field.merged(factors)).is_none());
     assert_eq!(all.len(), 40);
 }
 
