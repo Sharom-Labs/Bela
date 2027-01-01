@@ -55,12 +55,12 @@ const ALLFUNCS: [Func; 6] = [
 /// principal power unless its exponent is an integer. Leave the original
 /// expression alone rather than dropping its branch information in cancel.
 fn has_branch_sensitive_i(expr: &Expr) -> bool {
-    crate::util::has_where(expr, |e| {
+    crate::traverse::has_where(expr, |e| {
         let Node::Pow([base, exponent]) = e.node() else {
             return false;
         };
         crate::assume::ask(exponent, crate::assume::Fact::Integer) != Some(true)
-            && crate::util::has_where(base, |x| {
+            && crate::traverse::has_where(base, |x| {
                 matches!(x.node(), Node::Special(Special::ImaginaryUnit))
             })
     })
