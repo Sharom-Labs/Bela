@@ -18,6 +18,26 @@ that you already have is affected.
   an imaginary part is zero, also for a function of that value and for a power such as
   `x**Rational(1, 3)` with `x = -2 + I*(sin(1)**2 + cos(1)**2 - 1)`, and `complex` raises
   an error. It chose a side by rounding error. This is in 0.1.5 and 0.1.6.
+- `series` dropped terms that are larger than its `O` where the inner function
+  starts with a fractional power: `1/(exp(sqrt(x)) - 1)`, `log(1 + exp(sqrt(x)))`,
+  `acos(1 - sqrt(x))`. Some limits were wrong because of it.
+- `series` gave only `O(x**n)` for powers whose exponent has the variable or a
+  symbol, such as `x**(1 + x)`, `sin(x)**cos(x)`, and `(x + x**2)**a`.
+- `series` of `log(log(x))` held an internal symbol.
+- `limit` picked one case without saying so where the answer depends on the size of a
+  parameter: `(x**a + x)/x**a` for `x -> oo` was `oo` for every positive `a`. It
+  gives a `Piecewise` with the condition now, or `NotImplementedError` where it can't.
+- Limits and series of roots and logarithms that come to the negative axis from
+  below: `sqrt(-x**2 - I*x)` tends to `-oo*I` for `x -> oo`, not `oo*I`, and
+  `log(-3 - I*x**2)` starts with `-I*pi`.
+- Limits of differences of waves that come together, `sin(sqrt(x + 1)) -
+  sin(sqrt(x))`, are 0 and not an interval. Limits of `x*(2 + sin(x))` are `oo`.
+- `residue` gave 0 at some essential singularities (`x**2*exp(1/x)`), at some poles
+  whose place is an irrational number (`1/(x**2 + x + 1)` at `exp(2*I*pi/3)`), and
+  where the function has no residue (`sqrt(x)`). It gives the right value, or
+  `NotImplementedError`.
+  These faults of `series`, `limit`, and `residue` are also in 0.1.6 and in versions
+  before it.
 
 ## 0.1.6 (2026-12-31)
 

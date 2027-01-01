@@ -12,7 +12,6 @@ from relational_display import assert_relational_display
 def test_order_commutativity_and_print_order(case):
     def outcome(module):
         x = module.Symbol("x")
-        p = module.Symbol("p", positive=True)
         order = module.Order(x**-4, (x, module.oo))
         piecewise = module.Piecewise((order, x > 1), (module.zoo, True))
         if case == "order":
@@ -27,7 +26,7 @@ def test_order_commutativity_and_print_order(case):
             value = x * (1 + order)
         else:
             value = module.series(
-                module.root(module.Piecewise((x, x > 1), (0, True)), -p) + 1,
+                module.Piecewise((x, x > 1), (0, True)) ** -5 + 1,
                 x,
                 module.oo,
                 4,
@@ -37,6 +36,18 @@ def test_order_commutativity_and_print_order(case):
     actual, reference = outcome(sympy_bela), outcome(sympy)
     assert actual[:2] == reference[:2]
     assert_relational_display(actual[2], reference[2])
+
+
+def test_a_power_with_a_parameter_stays_in_the_series():
+    # SymPy gives `1 + O(x**-4)` for `x > 1`. That drops `x**(-1/p)`, which is
+    # larger than `x**-4` for every `p` above 1/4.
+    x = sympy_bela.Symbol("x")
+    p = sympy_bela.Symbol("p", positive=True)
+    f = sympy_bela.Piecewise((x, x > 1), (0, True))
+    value = sympy_bela.series(sympy_bela.root(f, -p) + 1, x, sympy_bela.oo, 4)
+    assert value.is_commutative
+    there = value.removeO().subs({x: 9, p: 2})
+    assert there == sympy_bela.Rational(4, 3)
 
 
 @pytest.mark.parametrize("op", ["transpose", "adjoint", "conjugate"])

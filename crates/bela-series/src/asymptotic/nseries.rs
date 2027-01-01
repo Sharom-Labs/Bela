@@ -289,6 +289,10 @@ impl AsymptoticNseriesContext for crate::Context {
                 Err(err) => Err(err),
             };
         }
+        if let Some(near) = super::hidden_zeros::centered(self, e, &x, x0)? {
+            let s = self.asymptotic_series(&near, Some(&x), &self.zero(), n, "+", logx, &cdir)?;
+            return self.subs_map(&s, &[(x.clone(), self.sub_r(&x, x0)?)]);
+        }
         if truthy(x0) || !cdir.is_one() {
             let to = self.add_r(vec![x0.clone(), self.mul_r(vec![cdir.clone(), x.clone()])?])?;
             let s = if let Node::Compound(Compound::Derivative, a) = e.node()
@@ -337,6 +341,11 @@ impl AsymptoticNseriesContext for crate::Context {
         let mut o = self.get_o(&s1);
         if let Some(oo) = o.clone() {
             let ngot = self.asymptotic_getn(&oo)?.expect("an Order term");
+            if !has(&ngot, &x) && self.sub_r(&ngot, &ni)?.as_number().is_none() && has_symbol(&ngot)
+            {
+                // `x**a*(1 + ...)`: no more terms reach a fixed power of `x`.
+                return Ok(s1);
+            }
             if self.py_gt(&ngot, &ni)? {
                 if n != 0 {
                     // Expr.series uses Rational(n, ngot), not n/ngot.
@@ -411,7 +420,9 @@ impl AsymptoticNseriesContext for crate::Context {
                         Some(oo)
                     };
                 }
-                Err(err) if exc(&err) == Exc::NotImpl => return Ok(s1),
+                // Whether the terms are in the `O` isn't known, or can't be
+                // asked in a branch that is `zoo`: they stay.
+                Err(err) if matches!(exc(&err), Exc::NotImpl | Exc::Type) => return Ok(s1),
                 Err(err) => return Err(err),
             }
         }

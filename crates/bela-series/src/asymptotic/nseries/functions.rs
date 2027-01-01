@@ -364,6 +364,28 @@ impl AsymptoticNseriesFunctionsContextInternal for crate::Context {
                 }
                 return self.py_add(&series, &self.asymptotic_order_x(&self.pow_r(x, n)?, x)?);
             }
+            // The callers of these look after the side of the branch cut. Asked
+            // for the series of `e1` as a whole, they would do it twice.
+            if let (Node::Func(f, _), Node::Func(expanded, _)) = (e.node(), e1.node())
+                && f == expanded
+                && matches!(
+                    f,
+                    Func::Asin
+                        | Func::Acos
+                        | Func::Atan
+                        | Func::Acot
+                        | Func::Asec
+                        | Func::Acsc
+                        | Func::Asinh
+                        | Func::Acosh
+                        | Func::Atanh
+                        | Func::Acoth
+                        | Func::Asech
+                        | Func::Acsch
+                )
+            {
+                return self.function_eval_nseries_direction(&e1, x, n, logx, cdir);
+            }
             return self.asymptotic_nser(&e1, x, n, logx, &self.zero());
         }
         let arg = &args[0];

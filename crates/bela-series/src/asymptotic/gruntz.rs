@@ -202,13 +202,6 @@ fn exp_arg(e: &Expr) -> &Expr {
 /// `(dummy, rewrite)` pairs.
 pub use crate::build::asymptotic::SubsSetParts;
 
-/// Whether `error` says that a step needs the sign of a number on another sheet,
-/// such as `-1 - exp_polar(I*pi)`. It has none.
-fn needs_a_polar_sign(error: &Error) -> bool {
-    matches!(error, Error::NotImplemented(m)
-        if m.starts_with("Not sure of sign of ") && m.contains("exp_polar("))
-}
-
 /// `Context` methods of this module (an extension trait: inherent
 /// methods cannot be added to the kernel's type from this crate).
 pub trait AsymptoticGruntzContext {
@@ -757,6 +750,17 @@ impl AsymptoticGruntzContextInternal for crate::Context {
             return Ok(self.zero());
         }
         if !has(e, x) {
+            if let Some(sign) = parameter_signs::sign_of(self, e) {
+                return Ok(self.int(sign));
+            }
+            // A number that is 0 without being written so, such as
+            // `1 - log(sqrt(2)**(2/log(2)))`.
+            if crate::assume::is_number(e)
+                && !has_func(e, Func::ExpPolar)
+                && self.vanishes(e)? == Some(true)
+            {
+                return Ok(self.zero());
+            }
             let e = self.logcombine(e, false);
             return self.func_r(Func::Sign, vec![e]);
         }
@@ -847,7 +851,14 @@ impl AsymptoticGruntzContextInternal for crate::Context {
             if self.pattern_match(&c0, &pat, false)?.is_some() {
                 return self.mul_r(vec![c0, self.oo()]);
             }
-            let s = self.gz_sign(&c0, &x)?;
+            let s = if has(&c0, &x) {
+                self.gz_sign(&c0, &x)?
+            } else {
+                match parameter_signs::sign_of_coefficient(self, &c0)? {
+                    s if matches!(s.node(), Node::Func(Func::Sign, _)) => self.gz_sign(&c0, &x)?,
+                    s => s,
+                }
+            };
             if s.is_zero() {
                 return Err(value_err("Leading term should not be 0"));
             }
@@ -856,6 +867,11 @@ impl AsymptoticGruntzContextInternal for crate::Context {
         if sig.is_zero() {
             let c0 = if c0 == old { self.cancel_(&c0)? } else { c0 };
             return self.limitinf(&c0, &x);
+        }
+        if matches!(sig.node(), Node::Func(Func::Sign, a)
+            if has_symbol(&a[0]) && facts(&a[0]).real() == Some(true))
+        {
+            return Err(parameter_signs::undecided_result(&sig));
         }
         Err(value_err(format!("{sig} could not be evaluated")))
     }
@@ -1010,62 +1026,54 @@ impl AsymptoticGruntzContextInternal for crate::Context {
         })?;
         let f = self.gz_exact_log(&f, &w, &logw)?;
         let (f, back) = self.gz_constant_pows_as_exp(&f, x, &w)?;
+        let _growing = branch_side::growing(x);
         let lt = match self.asymptotic_leadterm(&f, &w, Some(&logw), &self.one()) {
             Ok(lt) => lt,
+            Err(err) if parameter_signs::is_undecided(&err) => return Err(err),
             Err(err) if matches!(exc(&err), Exc::NotImpl | Exc::Pole | Exc::Value) => {
-                let by_series = || -> Result<(Expr, Expr)> {
-                    let n0 = self.one();
-                    let mut series = self.asymptotic_order(&self.one(), None)?;
-                    let mut incr = self.one();
-                    if super::order_at_zero::has_nonzero_value(self, &f, &w)
-                        && let Some(linear) = super::order_at_zero::has_linear_term(self, &f, &w)?
-                    {
-                        // The value at 0 is all that counts here. The next
-                        // coefficient has a term for each path to `w` once it is
-                        // expanded: `w` alone stands for it.
-                        let value =
-                            self.asymptotic_eval_nseries(&f, &w, &n0, Some(&logw), &self.one())?;
-                        if !is_order(&value) {
-                            series = self.remove_o(&value);
-                            if linear {
-                                series = self.add_r(vec![series, w.clone()])?;
-                            }
+                let n0 = self.one();
+                let mut series = self.asymptotic_order(&self.one(), None)?;
+                let mut incr = self.one();
+                if super::order_at_zero::has_nonzero_value(self, &f, &w)
+                    && let Some(linear) = super::order_at_zero::has_linear_term(self, &f, &w)?
+                {
+                    // The value at 0 is all that counts here. The next
+                    // coefficient has a term for each path to `w` once it is
+                    // expanded: `w` alone stands for it.
+                    let value =
+                        self.asymptotic_eval_nseries(&f, &w, &n0, Some(&logw), &self.one())?;
+                    if !is_order(&value) {
+                        series = self.remove_o(&value);
+                        if linear {
+                            series = self.add_r(vec![series, w.clone()])?;
                         }
                     }
-                    while is_order(&series) {
-                        bela_core::interrupt::check()?;
-                        // An expansion can fail to get past its Order term.
-                        if self.is_lt(&self.int(64), &incr) == Some(true) {
-                            return Err(not_impl("no leading term found by the series"));
+                }
+                while is_order(&series) {
+                    bela_core::interrupt::check()?;
+                    // An expansion can fail to get past its Order term.
+                    if self.is_lt(&self.int(64), &incr) == Some(true) {
+                        return Err(not_impl("no leading term found by the series"));
+                    }
+                    let n = self.add_r(vec![n0.clone(), incr.clone()])?;
+                    // PR #28562: the inherited Expr method requires cdir.
+                    series = self.asymptotic_eval_nseries(&f, &w, &n, Some(&logw), &self.one())?;
+                    incr = self.mul_r(vec![incr, self.int(2)])?;
+                }
+                let series = self.remove_o(&self.expand_r(&series)?);
+                match self.asymptotic_leadterm(&series, &w, Some(&logw), &self.one()) {
+                    Ok(lt) => lt,
+                    Err(err) if parameter_signs::is_undecided(&err) => return Err(err),
+                    Err(err) if matches!(exc(&err), Exc::NotImpl | Exc::Pole | Exc::Value) => {
+                        let mut lt = self.asymptotic_as_coeff_exponent(&f, &w)?;
+                        if has(&lt.0, &w) {
+                            let (fb, fe) = self.as_base_exp(&f);
+                            let base = self.asymptotic_as_coeff_exponent(&fb, &w)?;
+                            lt = (self.pow_r(&base.0, &fe)?, self.mul_r(vec![base.1, fe])?);
                         }
-                        let n = self.add_r(vec![n0.clone(), incr.clone()])?;
-                        // PR #28562: the inherited Expr method requires cdir.
-                        series =
-                            self.asymptotic_eval_nseries(&f, &w, &n, Some(&logw), &self.one())?;
-                        incr = self.mul_r(vec![incr, self.int(2)])?;
+                        lt
                     }
-                    let series = self.remove_o(&self.expand_r(&series)?);
-                    match self.asymptotic_leadterm(&series, &w, Some(&logw), &self.one()) {
-                        Ok(lt) => Ok(lt),
-                        Err(err) if matches!(exc(&err), Exc::NotImpl | Exc::Pole | Exc::Value) => {
-                            let mut lt = self.asymptotic_as_coeff_exponent(&f, &w)?;
-                            if has(&lt.0, &w) {
-                                let (fb, fe) = self.as_base_exp(&f);
-                                let base = self.asymptotic_as_coeff_exponent(&fb, &w)?;
-                                lt = (self.pow_r(&base.0, &fe)?, self.mul_r(vec![base.1, fe])?);
-                            }
-                            Ok(lt)
-                        }
-                        Err(err) => Err(err),
-                    }
-                };
-                match by_series() {
-                    // The terms of the series can't be put in order either.
-                    Err(Error::Type(_)) if needs_a_polar_sign(&err) => {
-                        let _ = crate::build::take_pending_error();
-                        return Err(err);
-                    }
-                    found => found?,
+                    Err(err) => return Err(err),
                 }
             }
             Err(err) => return Err(err),
@@ -1221,7 +1229,7 @@ impl AsymptoticGruntzContextInternal for crate::Context {
                 .iter()
                 .any(crate::calculus::accumbounds::is_accum);
             if !sig.is_one() && sig != self.int(-1) && !accum {
-                return Err(not_impl(format!("Result depends on the sign of {sig}")));
+                return Err(parameter_signs::undecided_result(&sig));
             }
         }
         let g = sorted.last().expect("nonempty").0.clone();

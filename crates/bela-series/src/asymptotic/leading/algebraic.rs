@@ -168,6 +168,10 @@ impl AsymptoticLeadingAlgebraicContextInternal for crate::Context {
                 }
             }
         }
+        if facts(ex).integer() != Some(true) && branch_side::is_below(self, b, &f, x, logx, cdir)? {
+            let turn = self.pow_r(&self.int(-1), &self.mul_r(vec![self.int(-2), ex.clone()])?)?;
+            return self.mul_r(vec![self.pow_r(&f, ex)?, turn]);
+        }
         self.pow_r(&f, ex)
     }
 }
