@@ -159,53 +159,64 @@ impl Vars {
 /// Mathematica evaluates a rule's left-hand side when the rule is defined:
 /// `1/(u^(3/2) v^(3/2))` is stored as `u^(-3/2) v^(-3/2)` and `1/u^m` as
 /// `u^(-m)`. Rubi's patterns rely on that, so normalize the same way.
-pub fn normalize(t: &Term) -> Term {
-    let t = match t {
-        Term::App(h, a) => Term::App(h.clone(), a.iter().map(normalize).collect()),
-        _ => t.clone(),
+pub fn normalize(t: Term) -> Term {
+    let Term::App(head, args) = t else {
+        return t;
     };
-    match t.head() {
-        Some("Sqrt") => Term::app("Power", vec![t.args()[0].clone(), half()]),
-        Some("Power") => {
-            let (b, e) = (&t.args()[0], &t.args()[1]);
-            if let Some(k) = int_lit(e) {
-                if b.is("Times") {
-                    let fs = b
-                        .args()
-                        .iter()
-                        .map(|f| normalize(&Term::app("Power", vec![f.clone(), e.clone()])))
-                        .collect();
-                    return flatten_times(Term::app("Times", fs));
-                }
-                if b.is("Power") {
-                    let (bb, be) = (&b.args()[0], &b.args()[1]);
-                    let ne = if let Some(j) = int_lit(be) {
-                        Term::Num((j * k).to_string())
-                    } else if be.is("Times") && be.args().first().and_then(int_lit).is_some() {
-                        let j = int_lit(&be.args()[0]).unwrap();
-                        let mut a = be.args().to_vec();
-                        a[0] = Term::Num((j * k).to_string());
-                        Term::app("Times", a)
-                    } else {
-                        Term::app("Times", vec![Term::Num(k.to_string()), be.clone()])
-                    };
-                    return Term::app("Power", vec![bb.clone(), ne]);
-                }
-            }
-            t
+    let args: Vec<Term> = args.into_iter().map(normalize).collect();
+    match (head.sym(), args.len()) {
+        (Some("Sqrt"), 1) => {
+            let mut args = args;
+            args.push(half());
+            Term::app("Power", args)
         }
-        Some("Times") => flatten_times(t),
-        _ => t,
+        (Some("Power"), 2) => {
+            let [b, e] = <[Term; 2]>::try_from(args).expect("two arguments");
+            power(b, e)
+        }
+        (Some("Times"), _) => times(args),
+        _ => Term::App(head, args),
     }
 }
 
-fn flatten_times(t: Term) -> Term {
-    let mut out = Vec::new();
-    for a in t.args() {
-        if a.is("Times") {
-            out.extend(a.args().iter().cloned());
-        } else {
-            out.push(a.clone());
+/// `b^e` of normalized terms.
+fn power(b: Term, e: Term) -> Term {
+    let Some(k) = int_lit(&e) else {
+        return Term::app("Power", vec![b, e]);
+    };
+    match b {
+        Term::App(head, args) if head.sym() == Some("Times") => {
+            times(args.into_iter().map(|f| power(f, e.clone())).collect())
+        }
+        Term::App(head, mut args) if head.sym() == Some("Power") && args.len() == 2 => {
+            let inner = args.pop().expect("an exponent");
+            args.push(match inner {
+                Term::App(head, mut factors)
+                    if head.sym() == Some("Times")
+                        && factors.first().and_then(int_lit).is_some() =>
+                {
+                    let j = int_lit(&factors[0]).expect("an integer");
+                    factors[0] = Term::Num((j * k).to_string());
+                    Term::App(head, factors)
+                }
+                inner => match int_lit(&inner) {
+                    Some(j) => Term::Num((j * k).to_string()),
+                    None => Term::app("Times", vec![Term::Num(k.to_string()), inner]),
+                },
+            });
+            Term::App(head, args)
+        }
+        b => Term::app("Power", vec![b, e]),
+    }
+}
+
+/// A product with the factors of products in it.
+fn times(args: Vec<Term>) -> Term {
+    let mut out = Vec::with_capacity(args.len());
+    for a in args {
+        match a {
+            Term::App(head, inner) if head.sym() == Some("Times") => out.extend(inner),
+            a => out.push(a),
         }
     }
     Term::app("Times", out)

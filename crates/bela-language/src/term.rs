@@ -83,13 +83,14 @@ impl Term {
     }
 
     pub fn contains_pattern(&self) -> bool {
-        let mut found = false;
-        self.walk(&mut |t| {
-            if t.is("Pattern") || t.is("Blank") || t.is("Optional") {
-                found = true;
+        match self {
+            Term::App(h, a) => {
+                matches!(self.head(), Some("Pattern" | "Blank" | "Optional"))
+                    || a.iter().any(Term::contains_pattern)
+                    || h.contains_pattern()
             }
-        });
-        found
+            _ => false,
+        }
     }
 }
 
@@ -186,6 +187,24 @@ fn parse_at(b: &[u8], i: &mut usize) -> Result<Term, String> {
     Ok(t)
 }
 
+/// The left-hand side of a definition `SetDelayed[lhs,rhs]`, and the text of
+/// its right-hand side.
+pub fn parse_definition(s: &str) -> Result<(Term, &str), String> {
+    let inner = s
+        .trim()
+        .strip_prefix("SetDelayed[")
+        .and_then(|s| s.strip_suffix(']'))
+        .ok_or_else(|| format!("no definition: {s}"))?;
+    let b = inner.as_bytes();
+    let mut i = 0;
+    let lhs = parse_at(b, &mut i)?;
+    skip_ws(b, &mut i);
+    match b.get(i) {
+        Some(b',') => Ok((lhs, &inner[i + 1..])),
+        _ => Err(format!("expected , at {i}")),
+    }
+}
+
 /// Parse a generated file: one term per line, `(* ... *)` lines skipped.
 pub fn parse_lines(src: &str) -> Result<Vec<Term>, String> {
     src.lines()
@@ -204,5 +223,8 @@ mod tests {
         let s =
             "SetDelayed[Int[Times[Optional[Pattern[u,Blank[]]],x],Pattern[x,Blank[Symbol]]],-1]";
         assert_eq!(parse(s).unwrap().to_string(), s);
+        let (lhs, rhs) = parse_definition(s).unwrap();
+        assert_eq!(format!("SetDelayed[{lhs},{rhs}]"), s);
+        assert!(lhs.contains_pattern() && !parse(rhs).unwrap().contains_pattern());
     }
 }
