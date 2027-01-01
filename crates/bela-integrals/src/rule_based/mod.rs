@@ -408,8 +408,11 @@ fn has_root(e: &Expr, x: &Expr) -> bool {
 fn attempt_extended(c: &Context, f: &Expr, x: &Expr, right: Check) -> Option<Expr> {
     let engine = *EXTENSION.get()?;
     let collected = || within(SPECIAL, || linear::collected(c, f, x)).flatten();
-    let answer = by_engine(c, f, x, engine, None)
+    let mut answer = by_engine(c, f, x, engine, None)
         .or_else(|| by_engine(c, f, x, engine, Some(collected()?)))?;
+    if let Some(plain) = within(SPECIAL, || arguments::plain(c, &answer.primitive)) {
+        answer.primitive = plain;
+    }
     let short = within(SPECIAL, || shorter::simplified(c, x, &answer.primitive)).flatten();
     let failed = crate::build::take_pending_error().is_some();
     let short = short.filter(|e| {
