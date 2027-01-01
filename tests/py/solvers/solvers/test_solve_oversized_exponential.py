@@ -71,10 +71,9 @@ def test_oversized_power_does_not_expand_an_infinite_coefficient():
             (0.724859000422363 * p + 461.638532977748 * p / t - 101419.64390802) / t
         )
     )
-    with pytest.raises(
-        NotImplementedError, match="No algorithms are implemented to solve equation"
-    ):
-        s.solve(s.Eq(f, g / t**344.113039591901), x)
+    # The right side is infinite or undefined for all p and t, so no number x
+    # is a solution.
+    assert s.solve(s.Eq(f, g / t**344.113039591901), x) == []
 
 
 def test_mixed_affine_and_hyperbolic_equation_declines_without_degree_error():

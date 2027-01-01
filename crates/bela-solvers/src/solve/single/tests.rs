@@ -88,3 +88,28 @@ fn positive_power_equation_keeps_only_the_principal_root() {
     // has one positive root. At y=1 that root is 2**8.
     assert_eq!(c.subs(&roots[0], &y, &c.one()).unwrap(), c.int(256));
 }
+
+/// A term with an infinite factor is infinite or undefined for all values of
+/// the symbols, so the sum is never 0. Without one, an equation that no method
+/// solves is an error.
+#[test]
+fn an_infinite_term_leaves_no_solution() {
+    crate::test_support::install_subsystems();
+    let c = Context::new();
+    let x = c.symbol("x");
+    let read = |source: &str| bela_parsing::sympy::parse_expr(&c, source).unwrap();
+    for source in [
+        "y + (x + zoo)*(x**2)**y",
+        "x*sqrt(1 - x/2) - oo*p*(x**2)**y",
+    ] {
+        assert!(solve_for(&c, &read(source), &x).is_empty(), "{source}");
+    }
+    let unsolved = c.solve(
+        vec![read("y + (x + 1)*(x**2)**y")],
+        true,
+        vec![x],
+        false,
+        SolveFlags::default(),
+    );
+    assert!(matches!(unsolved, Err(crate::Error::NotImplemented(_))));
+}

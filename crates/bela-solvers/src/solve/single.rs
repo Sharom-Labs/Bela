@@ -491,6 +491,19 @@ fn is_eq(e: &Expr) -> bool {
     matches!(e.node(), Node::Compound(Compound::Equality, _))
 }
 
+/// Whether `e` is infinite or undefined for all values of its symbols: a sum
+/// with an infinite term, or a product with an infinite factor. No value of a
+/// symbol makes it 0.
+fn never_finite(e: &Expr) -> bool {
+    match e.node() {
+        Node::Special(
+            Special::Infinity | Special::NegativeInfinity | Special::ComplexInfinity | Special::NaN,
+        ) => true,
+        Node::Add(parts) | Node::Mul(parts) => parts.iter().any(never_finite),
+        _ => false,
+    }
+}
+
 const ROOTS_NOT_FOUND: &str = "the roots of a polynomial whose coefficients have symbols or transcendental numbers in them, and that has no solution in radicals, are not supported; to see numerical values of roots for univariate expressions, use nroots.";
 
 fn roots_not_found(error: &Error) -> bool {
@@ -976,6 +989,9 @@ impl SolveSingleContextInternal for crate::Context {
             }
         }
         let Some(result) = result else {
+            if never_finite(&f) {
+                return Ok(vec![]);
+            }
             let mut m = msg;
             if !m.is_empty() {
                 m.push('\n');
@@ -1042,6 +1058,23 @@ impl SolveSingleContextInternal for crate::Context {
                         None if r.iter().any(|(s, v)| has(v, s)) => None,
                         None => checked(SYMBOLIC_CHECK_WORK, &mut r)?,
                     };
+                }
+                if verdict.is_none() {
+                    // With parameters, values of them decide: the root can
+                    // belong to one branch of a radical only.
+                    let residual = self.subs_dict(&f_num, &r)?;
+                    verdict = candidate_work(SYMBOLIC_CHECK_WORK, || {
+                        if self.free_symbols(&residual).contains(symbol) {
+                            Ok(None)
+                        } else if self.zero_at_some_point(&residual)? {
+                            Ok(Some(None))
+                        } else if self.has_value_other_than_zero(&residual)? {
+                            Ok(Some(Some(false)))
+                        } else {
+                            Ok(None)
+                        }
+                    })?
+                    .flatten();
                 }
                 let Some(zero) = verdict else {
                     return Err(not_impl(&f));
