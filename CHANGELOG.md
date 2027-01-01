@@ -22,6 +22,8 @@ that you already have is affected.
 - **`evalf`** no longer drops a term when the available precision cannot
   distinguish its divisor from zero. It leaves the expression unevaluated,
   or reports insufficient precision with `strict=True`.
+- **`besseli.rewrite("jn")`** constructs the spherical Bessel form directly,
+  avoiding a recursive rewrite through the cylindrical function.
 
 ## 0.1.8 (2027-01-01)
 

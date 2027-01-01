@@ -18,6 +18,7 @@ from sympy_bela.sympy import (
     exp,
     exp_polar,
     expint,
+    jn,
     pi,
     polar_lift,
     symbols,
@@ -65,6 +66,15 @@ def test_exponential_integrals(f, target):
 def test_bessel_functions(f, order, target):
     if f is not target:
         agree(f(order, z), f(order, z).rewrite(target))
+
+
+@pytest.mark.parametrize("order", [0, 3, third])
+def test_modified_bessel_in_spherical_form(order):
+    original = besseli(order, z)
+    rewritten = original.rewrite("jn")
+    assert rewritten.has(jn)
+    agree(original, rewritten)
+    assert rewritten.subs(z, 0) == original.subs(z, 0)
 
 
 # From the series of E1 and of J at the point itself: the turn by pi or pi/2

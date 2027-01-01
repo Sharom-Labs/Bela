@@ -19,6 +19,26 @@ fn on_main_sheet(z: &Expr) -> bool {
     t(z, Fact::Positive) || t(z, Fact::Polar) || crate::rewrite::partly_polar(z)
 }
 
+/// The multiplier and argument of `I_nu(z)` in terms of `J_nu`.
+fn i_to_j(c: &crate::Context, nu: &Expr, z: &Expr) -> (Expr, Expr) {
+    if on_main_sheet(z) {
+        let i = c.i_unit();
+        let pl = c.sf1(Func::PolarLift, &i);
+        let a = c.div_(&c.mul_(vec![i, c.pi_(), nu.clone()]), &c.int(2));
+        return (c.exp1(&c.neg_(&a)), c.m2(&pl, z));
+    }
+    imaginary_turn(c, nu, z)
+}
+
+/// The rotation in `z**nu * w**(-nu) * f(nu, w)` with `w = ±I*z`.
+fn imaginary_turn(c: &crate::Context, nu: &Expr, z: &Expr) -> (Expr, Expr) {
+    let mut w = c.m2(&c.i_unit(), z);
+    if c.could_extract_minus_sign(&w) {
+        w = c.neg_(&w);
+    }
+    (c.m2(&c.pow_(z, nu), &c.pow_(&w, &c.neg_(nu))), w)
+}
+
 /// `Context` methods of this module (an extension trait: inherent
 /// methods cannot be added to the kernel's type from this crate).
 pub trait BesselRewriteContextInternal {
@@ -50,7 +70,6 @@ pub trait BesselRewriteContextInternal {
 
 impl BesselRewriteContextInternal for crate::Context {
     fn bs_rw_to(&self, e: &Expr, g: Func) -> Result<Expr> {
-        // `besseli(3, x).rewrite(jn)` recurses forever, as in SymPy.
         crate::recursion::nested_n(8, || self.rewrite(e, Target::Fn(g)))?
     }
     fn sqrt_2z_pi(&self, z: &Expr) -> Expr {
@@ -150,10 +169,31 @@ impl BesselRewriteContextInternal for crate::Context {
                 &self.sf2(F::Yn, &self.sub_(nu, &half), &e.args()[1]),
             )),
             (F::Besseli, F::Besselj) => Some(self.besseli_as_besselj(nu, z)),
-            (F::Besseli, F::Bessely | F::Jn) => {
-                // self._eval_rewrite_as_besselj(*self.args).rewrite(g)
-                let a = e.args();
-                Some(self.bs_rw_to(&self.besseli_as_besselj(&a[0], &a[1]), g)?)
+            (F::Besseli, F::Jn) if !t(z, Fact::Zero) => {
+                // Construct the spherical function directly. Evaluating
+                // J_nu(±I*z) first can reconstruct I_nu(z) and restart rewrite.
+                let (factor, w) = i_to_j(self, nu, z);
+                let form = self.mul_(vec![
+                    factor,
+                    self.sqrt_2z_pi(&w),
+                    self.sf2(F::Jn, &self.sub_(nu, &half), &w),
+                ]);
+                if ask(z, Fact::Zero) == Some(false) {
+                    Some(form)
+                } else {
+                    let at_zero = self.sf2(F::Besseli, nu, &self.zero());
+                    let zero = self.relational(crate::expr::Compound::Equality, z, &self.zero())?;
+                    Some(
+                        self.piecewise_new(
+                            vec![(at_zero, zero), (form, self.boolean(true))],
+                            true,
+                        )?,
+                    )
+                }
+            }
+            (F::Besseli, F::Bessely) if integer_false => {
+                // The cylindrical J-to-Y rewrite needs a nonintegral order.
+                Some(self.bs_rw_to(&self.besseli_as_besselj(nu, z), g)?)
             }
             (F::Besselk, F::Besseli) => self.besselk_as_besseli(nu, z),
             (F::Besselk, F::Besselj | F::Bessely | F::Yn) => {
@@ -189,24 +229,15 @@ impl BesselRewriteContextInternal for crate::Context {
         if z.is_zero() {
             return self.sf2(f, nu, z);
         }
-        let mut turned = self.m2(&self.i_unit(), z);
-        if self.could_extract_minus_sign(&turned) {
-            turned = self.neg_(&turned);
-        }
-        let factor = self.m2(&self.pow_(z, nu), &self.pow_(&turned, &self.neg_(nu)));
-        self.m2(&factor, &self.sf2(f, nu, &turned))
+        let (factor, w) = imaginary_turn(self, nu, z);
+        self.m2(&factor, &self.sf2(f, nu, &w))
     }
     fn besseli_as_besselj(&self, nu: &Expr, z: &Expr) -> Expr {
-        if !on_main_sheet(z) {
-            return self.bessel_on_imaginary_axis(Func::Besselj, nu, z);
+        if z.is_zero() {
+            return self.sf2(Func::Besselj, nu, z);
         }
-        let i = self.i_unit();
-        let pl = self.sf1(Func::PolarLift, &i);
-        let a = self.div_(&self.mul_(vec![i, self.pi_(), nu.clone()]), &self.int(2));
-        self.m2(
-            &self.exp1(&self.neg_(&a)),
-            &self.sf2(Func::Besselj, nu, &self.m2(&pl, z)),
-        )
+        let (factor, w) = i_to_j(self, nu, z);
+        self.m2(&factor, &self.sf2(Func::Besselj, nu, &w))
     }
     fn besselk_as_besseli(&self, nu: &Expr, z: &Expr) -> Option<Expr> {
         if ask(nu, Fact::Integer) != Some(false) {
