@@ -121,7 +121,31 @@ fn slice_on_diag(a: &Asker, p: Pred, e: &Expr) -> Result<Step> {
     if !on_diag(e) {
         return unknown();
     }
-    val(a.askp(p, &e.args()[0])?)
+    // The slice can have the property without the parent.
+    if_true(a.askp(p, &e.args()[0])? == Some(true))
+}
+
+/// Whether a dimension is certainly larger than 1.
+fn above_one(n: &Expr) -> bool {
+    let ctx = n.context();
+    crate::assume::ask(&ctx.sub_(n, &ctx.one()), crate::assume::Fact::Positive) == Some(true)
+}
+
+/// Whether a dimension is certainly not 0.
+fn at_least_one(n: &Expr) -> bool {
+    crate::assume::ask(n, crate::assume::Fact::Positive) == Some(true)
+}
+
+/// Whether a `OneMatrix`, of rank 1, is invertible and positive definite.
+fn ones_regular(e: &Expr) -> Result<Step> {
+    let (r, c) = shape(e)?;
+    if is_1x1(e) {
+        return yes(true);
+    }
+    if is_square(e) == Some(false) || above_one(&r) || above_one(&c) {
+        return yes(false);
+    }
+    unknown()
 }
 
 /// `True` when the condition holds, else unknown.
@@ -167,7 +191,7 @@ pub fn symmetric(a: &Asker, cls: &str, e: &Expr) -> Result<Step> {
             unknown()
         }
         "MatPow" => matpow(a, Pred::Symmetric, e),
-        "MatAdd" => yes(all(a, Pred::Symmetric, args)?),
+        "MatAdd" => if_true(all(a, Pred::Symmetric, args)?),
         "MatrixSymbol" => {
             if is_square(e) != Some(true) {
                 return yes(false);
@@ -236,9 +260,11 @@ pub fn invertible(a: &Asker, cls: &str, e: &Expr) -> Result<Step> {
         }
         "Identity" | "Inverse" => yes(true),
         "ZeroMatrix" => yes(false),
-        "OneMatrix" => yes(is_1x1(e)),
+        "OneMatrix" => ones_regular(e),
         "Transpose" => val(a.askp(Pred::Invertible, &args[0])?),
-        "MatrixSlice" => slice_on_diag(a, Pred::Invertible, e),
+        // [[0, 1], [1, 0]] is invertible, orthogonal, and unitary; its first
+        // entry is not.
+        "MatrixSlice" => unknown(),
         "MatrixBase" => {
             if is_square(e) != Some(true) {
                 return yes(false);
@@ -357,7 +383,7 @@ fn unitary_like(a: &Asker, p: Pred, cls: &str, e: &Expr) -> Result<Step> {
         "DFT" if p == Pred::Unitary => yes(true),
         "ZeroMatrix" => yes(false),
         "Inverse" | "Transpose" => val(a.askp(p, &args[0])?),
-        "MatrixSlice" => slice_on_diag(a, p, e),
+        "MatrixSlice" => unknown(),
         "Factorization" => factorization(p, e),
         _ => Ok(Next),
     }
@@ -387,9 +413,28 @@ pub fn fullrank(a: &Asker, cls: &str, e: &Expr) -> Result<Step> {
         }
         "Identity" => yes(true),
         "ZeroMatrix" => yes(false),
-        "OneMatrix" => yes(is_1x1(e)),
+        "OneMatrix" => {
+            // The rank is 1.
+            let (r, c) = shape(e)?;
+            if r.is_one() || c.is_one() {
+                yes(true)
+            } else if above_one(&r) && above_one(&c) {
+                yes(false)
+            } else {
+                unknown()
+            }
+        }
         "Inverse" | "Transpose" => val(a.askp(Pred::FullRank, &args[0])?),
-        "MatrixSlice" => if_true(a.askp(Pred::Orthogonal, &args[0])? == Some(true)),
+        "MatrixSlice" => {
+            // Whole rows or columns of an invertible matrix are independent.
+            let (r, c) = shape(e)?;
+            let (rows, cols) = shape(&args[0])?;
+            if_true(
+                (r == rows || c == cols)
+                    && (a.askp(Pred::Invertible, &args[0])? == Some(true)
+                        || a.askp(Pred::Orthogonal, &args[0])? == Some(true)),
+            )
+        }
         _ => Ok(Next),
     }
 }
@@ -431,7 +476,9 @@ pub fn positive_definite(a: &Asker, cls: &str, e: &Expr) -> Result<Step> {
             }
             unknown()
         }
-        "MatPow" => if_true(a.askp(p, &args[0])? == Some(true)),
+        "MatPow" => if_true(
+            a.askp(Pred::Real, &args[1])? == Some(true) && a.askp(p, &args[0])? == Some(true),
+        ),
         "MatAdd" => if_true(all(a, p, args)?),
         "MatrixSymbol" => {
             if is_square(e) != Some(true) {
@@ -441,7 +488,7 @@ pub fn positive_definite(a: &Asker, cls: &str, e: &Expr) -> Result<Step> {
         }
         "Identity" => yes(true),
         "ZeroMatrix" => yes(false),
-        "OneMatrix" => yes(is_1x1(e)),
+        "OneMatrix" => ones_regular(e),
         "Inverse" | "Transpose" => val(a.askp(p, &args[0])?),
         "MatrixSlice" => slice_on_diag(a, p, e),
         _ => Ok(Next),
@@ -465,7 +512,16 @@ pub fn triangular(a: &Asker, upper: bool, cls: &str, e: &Expr) -> Result<Step> {
         "MatPow" => matpow(a, p, e),
         "MatrixSymbol" => if_true(assumed(a, p, e)),
         "Identity" | "ZeroMatrix" => yes(true),
-        "OneMatrix" => yes(is_1x1(e)),
+        "OneMatrix" => {
+            let (r, c) = shape(e)?;
+            if is_1x1(e) {
+                yes(true)
+            } else if above_one(&r) && above_one(&c) {
+                yes(false)
+            } else {
+                unknown()
+            }
+        }
         "Transpose" => val(a.askp(other, &args[0])?),
         "Inverse" => val(a.askp(p, &args[0])?),
         "MatrixSlice" => slice_on_diag(a, p, e),
@@ -493,7 +549,16 @@ pub fn diagonal(a: &Asker, cls: &str, e: &Expr) -> Result<Step> {
             }
             if_true(assumed(a, p, e))
         }
-        "OneMatrix" => yes(is_1x1(e)),
+        "OneMatrix" => {
+            let (r, c) = shape(e)?;
+            if is_1x1(e) {
+                yes(true)
+            } else if (above_one(&r) && at_least_one(&c)) || (above_one(&c) && at_least_one(&r)) {
+                yes(false)
+            } else {
+                unknown()
+            }
+        }
         "Inverse" | "Transpose" => val(a.askp(p, &args[0])?),
         "MatrixSlice" => {
             if empty_or_1x1(e) {
@@ -550,10 +615,10 @@ pub fn elements(a: &Asker, p: Pred, cls: &str, e: &Expr) -> Result<Step> {
             }
             if_true(all(a, p, &mats)?)
         }
-        "MatrixSlice" => val(a.askp(p, &args[0])?),
+        "MatrixSlice" => if_true(a.askp(p, &args[0])? == Some(true)),
         "BlockMatrix" => {
             let b = blockmatrix::blocks(e)?;
-            yes(all(a, p, &b.data)?)
+            if_true(all(a, p, &b.data)?)
         }
         _ => Ok(Next),
     }
@@ -634,7 +699,8 @@ pub fn invertible_plain(a: &Asker, e: &Expr) -> Result<Option<bool>> {
     a.ask_plain(&a.q(Pred::Invertible, e))
 }
 
-/// `Q.hermitian` and `Q.antihermitian` (`anti`) of an explicit matrix:
+/// `Q.hermitian` and `Q.antihermitian` (`anti`) of a matrix. For an
+/// expression, what its operands are known to be; for an explicit matrix,
 /// whether `M[i, j] == conjugate(M[j, i])` (or its negative) for every
 /// entry; `None` for the classes these handlers don't cover.
 pub fn hermitian(a: &Asker, anti: bool, cls: &str, e: &Expr) -> Result<Option<Step>> {
@@ -657,7 +723,31 @@ pub fn hermitian(a: &Asker, anti: bool, cls: &str, e: &Expr) -> Result<Option<St
         return Ok(Some(if_true(holds)?));
     }
     if !mx::is_explicit(e) {
-        return Ok(None);
+        if !is_matrix(e) {
+            return Ok(None);
+        }
+        let p = if anti {
+            Pred::Antihermitian
+        } else {
+            Pred::Hermitian
+        };
+        let args = e.args();
+        // The rules for scalars, where Hermitian means real, don't hold for
+        // matrices: what isn't known here stays open.
+        return Ok(Some(match cls {
+            "MatAdd" => if_true(all(a, p, args)?)?,
+            "Inverse" | "Transpose" | "Adjoint" => if_true(a.askp(p, &args[0])? == Some(true))?,
+            "MatPow" => if_true(
+                !anti
+                    && a.askp(Pred::Integer, &args[1])? == Some(true)
+                    && a.askp(p, &args[0])? == Some(true),
+            )?,
+            "Identity" => if_true(!anti)?,
+            "ZeroMatrix" => if_true(is_square(e) == Some(true))?,
+            "OneMatrix" => if_true(!anti && is_square(e) == Some(true))?,
+            "MatrixExpr" => unknown()?,
+            _ => Next,
+        }));
     }
     match cls {
         "MatrixBase" => {

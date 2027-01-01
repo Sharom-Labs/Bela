@@ -753,10 +753,14 @@ fn normalized(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
 fn project(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
     let (s, vv) = (a.value(0), a.value(1));
     let dot = |x: &Value, y: &Value| -> Result<Value> { run_dot(ctx, x.clone(), y.clone()) };
-    let num = dot(&s, &vv)?;
-    let den = dot(&vv, &vv)?;
-    let q = ctx.host.div(ctx.core, &num, &den)?;
     let v = ctx.host.matrix(&vv)?;
+    // The inner product of complex vectors conjugates one of them.
+    let conjugated = v.data.iter().map(|x| ctx.core.conjugate_(x)).collect();
+    let conjugated = Matrix::new(v.rows, v.cols, conjugated);
+    let conjugated = ctx.host.matrix_like(ctx.core, &vv, conjugated)?;
+    let num = dot(&s, &conjugated)?;
+    let den = dot(&vv, &conjugated)?;
+    let q = ctx.host.div(ctx.core, &num, &den)?;
     let q = ctx.convert(&q)?;
     let r = ctx.core.matrix_scalar_mul(&v, &q, false);
     ctx.host.matrix_like(ctx.core, &vv, r)

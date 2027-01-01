@@ -40,7 +40,11 @@ pub fn inverse(ctx: &Context, mat: &Expr, exp: Option<&Expr>) -> Result<Expr> {
 pub fn doit_shallow(e: &Expr) -> Result<Expr> {
     let ctx = e.context();
     let (mut base, mut exp) = (e.args()[0].clone(), e.args()[1].clone());
-    while matches!(class(&base), Some(MatClass::MatPow | MatClass::Inverse)) {
+    // (X**a)**b is X**(a*b) for integers b only: (X**2)**(1/2) is not X
+    // where X has a negative eigenvalue.
+    while matches!(class(&base), Some(MatClass::MatPow | MatClass::Inverse))
+        && crate::assume::ask(&exp, crate::assume::Fact::Integer) == Some(true)
+    {
         exp = ctx.mul_(vec![exp, base.args()[1].clone()]);
         base = base.args()[0].clone();
     }

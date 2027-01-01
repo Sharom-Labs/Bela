@@ -18,6 +18,27 @@ that you already have is affected.
   an imaginary part is zero, also for a function of that value and for a power such as
   `x**Rational(1, 3)` with `x = -2 + I*(sin(1)**2 + cos(1)**2 - 1)`, and `complex` raises
   an error. It chose a side by rounding error. This is in 0.1.5 and 0.1.6.
+- `diagonalize`, `jordan_form`, and `eigenvects` took one eigenvalue in two forms for two,
+  such as `log(6)` and `log(2) + log(3)`, or `sin(x)**2` and `1 - cos(x)**2`: they gave a
+  singular matrix, or a vector with a division by zero. This is in 0.1.5 and 0.1.6, as are
+  the next ones.
+- `block_collapse(Inverse(BlockDiagMatrix(A, B)))` gave `BlockDiagMatrix(A, B)`, without
+  the inverse.
+- A slice of a matrix expression with a step lost the last row or column where the step
+  doesn't divide the length: `MatrixSymbol('G', 4, 5)[:, ::2]` had 2 columns instead of 3.
+- `(X**2)**S.Half` of a matrix `X` gave `X`, which is false where `X` has a negative
+  eigenvalue. Exponents are multiplied only if the outer one is an integer.
+- `OneMatrix(3, 3)**k` and `ZeroMatrix(3, 3)**k` stay powers unless `k` is known to be
+  positive: for `k = 0` the value is the identity.
+- `HadamardPower(2, C).T.doit()` is `HadamardPower(2, C.T)`; the transpose was lost.
+- `ask` gave definite answers about matrix expressions where none follows: for slices of
+  invertible, orthogonal, or unitary matrices, sums of matrices, block matrices, powers with
+  an exponent that may not be real, and `OneMatrix(n, n)`. `OneMatrix(1, 5)` has full rank,
+  and sums, inverses, transposes, and integer powers of Hermitian matrices are Hermitian.
+- `solve` and `eigenvals` gave 0/0 for a cubic with a triple root whose coefficients
+  hide a zero, such as `expand((z - 1 - sqrt(2))**3)`.
+- `Matrix.project` uses the complex inner product: `Matrix([1, I])` projected on itself
+  gave `nan`.
 
 ## 0.1.6 (2026-12-31)
 

@@ -55,6 +55,19 @@ fn nullspace(k: &Dom, a: Vec<Vec<Coef>>, cols: usize) -> MResult<Vec<Vec<Coef>>>
     Ok(dm.nullspace(true).map_err(super::dm::dm_err)?.to_dense().a)
 }
 
+/// Whether `e` has a part other than numbers, symbols, and integer powers:
+/// such parts can satisfy relations that the domain doesn't know.
+fn has_dependent_kinds(e: &Expr) -> bool {
+    use crate::Node;
+    crate::traverse::post_order(std::slice::from_ref(e))
+        .iter()
+        .any(|part| match part.node() {
+            Node::Add(_) | Node::Mul(_) | Node::Symbol(_) => false,
+            Node::Pow([_, x]) => !matches!(x.node(), Node::Number(crate::Number::Integer(_))),
+            _ => part.as_number().is_none(),
+        })
+}
+
 #[cfg(test)]
 #[path = "eigen/tests.rs"]
 mod tests;
@@ -169,6 +182,27 @@ impl EigenContext for crate::Context {
         }
         let cp = berk_coeffs(&a, &k);
         let (_, factors) = dup_factor_list(&cp, &k).map_err(poly_err)?;
+        // The domain takes log(2), log(3), and log(6) for independent
+        // generators. Two of its eigenvalues can be the same number then, and
+        // a pivot can be zero: only the general elimination tests for that.
+        if matches!(dom, Dom::Poly(_) | Dom::Frac(_)) && exprs.iter().any(has_dependent_kinds) {
+            let mut values = vec![];
+            for (base, _) in factors.iter().filter(|(base, _)| base.len() == 2) {
+                let ev = k.exquo(&k.neg(&base[1]), &base[0]).map_err(poly_err)?;
+                values.push(if ev.is_zero() {
+                    self.zero()
+                } else {
+                    dom_coef_to_expr(self, &ev, &k)
+                });
+            }
+            for (i, x) in values.iter().enumerate() {
+                for y in &values[..i] {
+                    if self.vanishes(&self.sub_(x, y))? != Some(false) {
+                        return Ok(None);
+                    }
+                }
+            }
+        }
         let to_expr = |c: &Coef| {
             if c.is_zero() {
                 self.zero()

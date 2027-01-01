@@ -241,6 +241,15 @@ impl RootsFormulasContextInternal for crate::Context {
             &self.py_sub(&c, &self.o_idiv(&self.py_mul(&a, &b)?, 3)?)?,
             &self.o_idiv(&self.o_imul(2, &self.o_pow_i(&a, 3)?)?, 27)?,
         )?;
+        // A zero in another form would lead to a division by zero below.
+        let settled = |e: Expr| {
+            if !e.is_zero() && self.vanishes(&e) == Ok(Some(true)) {
+                self.zero()
+            } else {
+                e
+            }
+        };
+        let (p, q) = (settled(p), settled(q));
         let pon3 = self.o_idiv(&p, 3)?;
         let aon3 = self.o_idiv(&a, 3)?;
         let mut u1 = None;
