@@ -123,3 +123,11 @@ def test_the_rest_of_sympys_test_with_an_equation_without_unknowns():
     circle = (sqrt(x**2 + y**2) - sqrt(10), x + y - 4)
     assert solve(circle, set=True) == ([x, y], {(1, 3), (3, 1)})
     assert set(solve(circle, x, y)) == {(1, 3), (3, 1)}
+
+
+def test_an_unknown_without_a_value_is_a_parameter():
+    # log(1/b) + log(b) is 0 except for some b, as where a alone is the unknown.
+    equation = log(a) + log(b)
+    assert solve([equation], a) == [(1 / b,)]
+    assert solve([equation], [a, b]) == [(1 / b, b)]
+    assert solve([equation**2], dict=True) == [{a: 1 / b}]

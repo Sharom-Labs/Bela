@@ -716,7 +716,8 @@ impl SolveSystemContextInternal for crate::Context {
             };
         }
         let free = self.free_symbols(&residual);
-        let verdict = if symbols.iter().any(|s| free.contains(s)) {
+        // An unknown without a value of its own is a parameter of the solution.
+        let verdict = if solution.iter().any(|(s, _)| free.contains(s)) {
             None
         } else {
             single::verdict_by_values(self, &residual)?
