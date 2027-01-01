@@ -55,8 +55,8 @@ that you already have is affected.
   `re(s) > 1`; specializing to a real order below one gives `-oo`.
 - **`log2(2**x)` and `log10(10**x)`** no longer discard the principal
   branch for an unrestricted exponent.
-- **`elliptic_pi(n, z, 0)`** uses the tangent formula only on its proven
-  interval, so later specialization no longer loses whole periods.
+- **`elliptic_pi(n, z, 0)`** uses the tangent formula only where no pole
+  lies before `z`, so later specialization no longer loses whole periods.
 - **`measure_partial`** separates outcomes with different measured bit
   patterns even when their old integer labels collided.
 - **`Dagger`** retains a formal power of a tensor product instead of

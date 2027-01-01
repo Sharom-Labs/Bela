@@ -182,6 +182,26 @@ def test_elliptic_pi_zero_parameter_can_specialize_beyond_first_half_period():
         assert abs(mpmath.mpf(str(value.evalf(30))) - expected) < mpmath.mpf("1e-28")
 
 
+@pytest.mark.parametrize(
+    "n, z", [("2", "1/2"), ("3", "-3/5"), ("1/2", "I"), ("1/3", "1 - 2*I")]
+)
+def test_elliptic_pi_with_zero_parameter_has_a_closed_form_before_a_pole(n, z):
+    value = sr.elliptic_pi(sr.S(n), sr.S(z), 0)
+    assert not value.has(sr.elliptic_pi)
+    re, im = (Fraction(str(part)) for part in sr.S(z).as_real_imag())
+    with mpmath.workdps(30):
+        end = mpmath.mpc(mpmath.mpf(re.numerator) / re.denominator, int(im))
+        pole = mpmath.mpf(Fraction(n).numerator) / Fraction(n).denominator
+        expected = mpmath.quad(lambda t: 1 / (1 - pole * mpmath.sin(t) ** 2), [0, end])
+    assert abs(complex(value.evalf(30)) - complex(expected)) < 1e-12
+
+
+def test_elliptic_pi_with_zero_parameter_is_kept_beyond_a_pole():
+    # 1 - 2*sin(t)**2 vanishes at t = pi/4, and 1 + 2*sin(t)**2 before t = I.
+    assert sr.elliptic_pi(2, 1, 0).has(sr.elliptic_pi)
+    assert sr.elliptic_pi(-2, sr.I, 0).has(sr.elliptic_pi)
+
+
 @settings(max_examples=20, deadline=None)
 @given(
     n=st.fractions(min_value=-3, max_value=Fraction(7, 8), max_denominator=8),

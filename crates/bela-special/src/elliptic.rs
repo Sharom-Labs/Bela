@@ -25,6 +25,9 @@ pub trait EllipticContextInternal {
     /// Whether `-pi/2 < z < pi/2` is known. Outside this real interval,
     /// the tangent substitution can lose whole periods of the integral.
     fn in_principal_real_interval(&self, z: &Expr) -> bool;
+    /// Whether `atanh(sqrt(n - 1)*tan(z))/sqrt(n - 1)` is the integral of
+    /// `1/(1 - n*sin(t)**2)` from 0 to `z`: the path must meet no pole.
+    fn meets_no_elliptic_pole(&self, n: &Expr, z: &Expr) -> bool;
     fn ell_k(&self, m: &Expr) -> Expr;
     fn ell_e1(&self, m: &Expr) -> Expr;
     fn ell_e2(&self, z: &Expr, m: &Expr) -> Expr;
@@ -77,6 +80,23 @@ impl EllipticContextInternal for crate::Context {
                 .is_ok_and(|r| r == self.boolean(true))
         };
         below(&self.neg_(&half_pi), z) && below(z, &half_pi)
+    }
+    fn meets_no_elliptic_pole(&self, n: &Expr, z: &Expr) -> bool {
+        let below_one = t(&self.sub_(n, &self.one()), Fact::Negative);
+        if self.in_principal_real_interval(z) {
+            // The poles are at sin(t)**2 = 1/n, which no real t has for n < 1.
+            return below_one || {
+                let s = self.sf1(Func::Sin, z);
+                let rest = self.sub_(&self.m2(n, &self.m2(&s, &s)), &self.one());
+                t(n, Fact::Real) && t(&rest, Fact::Negative)
+            };
+        }
+        // For 0 <= n < 1 every pole has an odd multiple of pi/2 as its real
+        // part. For n < 0 there are poles on the imaginary axis.
+        below_one
+            && t(n, Fact::Nonnegative)
+            && t(z, Fact::Finite)
+            && self.in_principal_real_interval(&self.sf1(Func::Re, z))
     }
     fn ell_k(&self, m: &Expr) -> Expr {
         self.sf1(Func::EllipticK, m)
@@ -224,10 +244,7 @@ impl EllipticContextInternal for crate::Context {
         if t(&k, Fact::Integer) {
             return Some(self.m2(&k, &self.sf2(Func::EllipticPi, n, m)));
         }
-        if t(m, Fact::Zero)
-            && t(&self.sub_(n, &one), Fact::Negative)
-            && self.in_principal_real_interval(z)
-        {
+        if t(m, Fact::Zero) && self.meets_no_elliptic_pole(n, z) {
             // atanh(sqrt(n - 1)*tan(z))/sqrt(n - 1)
             let s = self.sqrt1(&self.sub_(n, &one));
             let a = self.sf1(Func::Atanh, &self.m2(&s, &self.sf1(Func::Tan, z)));
