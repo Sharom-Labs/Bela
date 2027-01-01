@@ -288,7 +288,13 @@ impl CoordsysCurvilinearContextInternal for crate::Context {
             unknowns[2].clone(),
         ];
         let eqs = self.transformation_at(sys, &u)?;
-        let solved = crate::ext::solve::solve_dicts(self, &unknowns, v, &eqs)?
+        let solved = match crate::ext::solve::solve_dicts(self, &unknowns, v, &eqs) {
+            Err(Error::NotImplemented(_)) => Err(Error::NotImplemented(
+                "the transformation of the coordinate system can't be inverted".into(),
+            )),
+            solved => solved,
+        };
+        let solved = solved?
             .into_iter()
             .next()
             .ok_or_else(|| Error::Index("list index out of range".into()))?;

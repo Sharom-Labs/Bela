@@ -27,7 +27,7 @@ pub mod trig;
 mod undefined;
 pub(crate) mod verify;
 
-use super::util::{has, is_add, is_func, is_kind, is_mul, is_symbol};
+use super::util::{has, is_add, is_func, is_kind, is_mul, is_symbol, without_hidden_zeros};
 use crate::assume::Fact;
 use crate::error::{Error, Result};
 use crate::expr::{Compound, Context, Expr, Func, Node, Special};
@@ -241,7 +241,7 @@ impl SolvesetContext for crate::Context {
             };
         }
         let original = f;
-        let f = self.solveset_prepare(&original)?;
+        let f = self.solveset_prepare(&without_hidden_zeros(self, &original)?)?;
         let result = self.solveset_inner(&f, &symbol, domain, true)?;
         let result = undefined::without_undefined(self, &original, &symbol, result, domain)?;
         if is_finiteset(&result) {
@@ -487,6 +487,8 @@ impl SolvesetContextInternal for crate::Context {
             Node::Compound(Compound::Equality, sides) => self.sub(&sides[0], &sides[1])?,
             _ => f.clone(),
         };
+        let difference = without_hidden_zeros(self, &difference)?;
+        let may_vanish = |e: &Expr| may_vanish(self, e);
         let zero = self.zero();
         let vanishes = |e: &Expr| self.relational(Compound::Equality, e, &zero);
         if is_mul(&difference) {
@@ -927,7 +929,7 @@ fn hidden_zero(c: &Context, e: &Expr) -> Result<Option<bool>> {
 
 /// Whether a coefficient can be zero at some value of its parameters. A
 /// negative power of a finite expression cannot.
-fn may_vanish(coeff: &Expr) -> bool {
+fn may_vanish(c: &Context, coeff: &Expr) -> bool {
     let factors = match coeff.node() {
         Node::Mul(factors) => &factors[..],
         _ => std::slice::from_ref(coeff),
@@ -939,6 +941,7 @@ fn may_vanish(coeff: &Expr) -> bool {
             && factor.as_number().is_none()
             && !is_infinite_special(factor)
             && crate::assume::ask(factor, Fact::Zero).is_none()
+            && !matches!(hidden_zero(c, factor), Ok(Some(false)) if crate::assume::is_number(factor))
     })
 }
 

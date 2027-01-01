@@ -23,7 +23,12 @@ impl Dg<'_> {
         name1: &Expr,
         name2: &Expr,
     ) -> Result<ExprMap<Expr>> {
-        let solutions = self.c.solve_dicts(sym1, sym2, exprs)?;
+        // Equations that can't be solved count as no solution.
+        let solutions = match self.c.solve_dicts(sym1, sym2, exprs) {
+            Ok(solutions) => solutions,
+            Err(Error::NotImplemented(_)) => vec![],
+            Err(e) => return Err(e),
+        };
         let (n1, n2) = (str_name(name1)?, str_name(name2)?);
         match solutions.len() {
             0 => Err(Error::NotImplemented(format!(

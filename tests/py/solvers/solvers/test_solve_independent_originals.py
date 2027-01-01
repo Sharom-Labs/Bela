@@ -71,8 +71,6 @@ def test_exact_original_unknown_is_x(row, sympy_reference):
         "solve(x**2-1, x)",
         "solve(Eq(x, True, evaluate=False), x)",
         "solve(x<q, x)",
-        "solve([q, x-1], x)",
-        "solve(Matrix([q, x-1]), x)",
         "solve(MatrixSymbol('A', q, q), x)",
         "solve(x, x, x)",
         "solve(q, x, quick=True)",
@@ -84,6 +82,16 @@ def test_scope_format_and_validation_controls(source, sympy_reference):
         ("solve_independent_scope_controls", source), lambda: outcome(sympy, source)
     )
     assert outcome(sympy_bela, source) == expected
+
+
+@pytest.mark.parametrize("source", ["solve([q, x-1], x)", "solve(Matrix([q, x-1]), x)"])
+def test_an_equation_without_the_unknown_counts(source, sympy_reference):
+    # SymPy leaves it out. For a general q, nothing solves the system.
+    old = sympy_reference.expected_value(
+        ("solve_independent_scope_controls", source), lambda: outcome(sympy, source)
+    )
+    assert old == ("ok", "{Symbol('x'): Integer(1)}")
+    assert outcome(sympy_bela, source) == ("ok", "[]")
 
 
 def test_independent_integer_solutions_have_canonical_dictionary_order():

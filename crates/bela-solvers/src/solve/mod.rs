@@ -348,6 +348,16 @@ pub(crate) trait SolveContextInternal {
         ordered_symbols: bool,
         flags: SolveFlags,
     ) -> Result<SolveOutput>;
+    /// No solution was found for a system in which `masks`, `(dummy, object)`,
+    /// count as parameters, though the unknowns are in the objects: an error
+    /// unless the equations without them have no solution either.
+    fn masked_equations(
+        &self,
+        f: &[Expr],
+        symbols: &[Expr],
+        flags: &SolveFlags,
+        masks: &[(Expr, Expr)],
+    ) -> Result<()>;
     /// `check_assumptions(val, **symb.assumptions0)`.
     fn check_assumptions_of(&self, val: &Expr, symb: &Expr) -> Option<bool>;
 }
@@ -469,10 +479,20 @@ impl SolveContextInternal for crate::Context {
             }
             match solution {
                 Some(s) if !s.is_empty() => (false, s),
-                _ => (false, self.solve_one(&f[0], &symbols, &flags)?),
+                _ => {
+                    let solution = self.solve_one(&f[0], &symbols, &flags)?;
+                    if solution.is_empty() && flags.check {
+                        self.masked_equations(&f, &symbols, &flags, &p.non_inverts)?;
+                    }
+                    (false, solution)
+                }
             }
         } else {
-            self.solve_system(&f, &symbols, &flags)?
+            let (linear, solution) = self.solve_system(&f, &symbols, &flags)?;
+            if solution.is_empty() && flags.check {
+                self.masked_equations(&f, &symbols, &flags, &p.non_inverts)?;
+            }
+            (linear, solution)
         };
         let as_dict = flags.dict;
         // restore masked-off objects
@@ -639,9 +659,31 @@ impl SolveContextInternal for crate::Context {
         }
         Ok(SolveOutput::Dicts(solution))
     }
+    fn masked_equations(
+        &self,
+        f: &[Expr],
+        symbols: &[Expr],
+        flags: &SolveFlags,
+        masks: &[(Expr, Expr)],
+    ) -> Result<()> {
+        let (masked, plain): (Vec<Expr>, Vec<Expr>) = f
+            .iter()
+            .cloned()
+            .partition(|e| masks.iter().any(|(dummy, _)| crate::util::has(e, dummy)));
+        let Some(first) = masked.first() else {
+            return Ok(());
+        };
+        if !plain.is_empty() && self.solve_system(&plain, symbols, flags)?.1.is_empty() {
+            return Ok(());
+        }
+        Err(single::not_impl(&self.put_back_dict(first, masks)?))
+    }
     fn check_assumptions_of(&self, val: &Expr, symb: &Expr) -> Option<bool> {
         let Node::Symbol(s) = symb.node() else {
-            return Some(true);
+            // The value of `re(x)` is real.
+            let differs = crate::assume::ask(symb, Fact::Real) == Some(true)
+                && crate::assume::ask(val, Fact::Real) == Some(false);
+            return Some(!differs);
         };
         let mut known = Some(true);
         let mut open = vec![];

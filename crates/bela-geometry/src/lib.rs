@@ -454,6 +454,17 @@ pub(crate) fn not_implemented(msg: impl Into<String>) -> Error {
     Error::NotImplemented(msg.into())
 }
 
+/// The error for points whose equations `solve` can't solve. Its own message
+/// shows an equation in symbols that the user has never seen.
+pub(crate) fn unsolved(error: Error) -> Error {
+    match error {
+        Error::NotImplemented(_) => {
+            not_implemented("the equations for the points that are asked for can't be solved")
+        }
+        error => error,
+    }
+}
+
 thread_local! {
     static WARNINGS: RefCell<Vec<String>> = const { RefCell::new(Vec::new()) };
 }

@@ -37,10 +37,10 @@ same. Corrections that Bela took over from SymPy's own development are not in th
 
 | Kind | Corrected | Partly | Same fault | All |
 | --- | ---: | ---: | ---: | ---: |
-| Wrong answers | 260 | 8 | 7 | 275 |
+| Wrong answers | 262 | 8 | 7 | 277 |
 | Crashes and hangs | 46 | 2 | 1 | 49 |
 | Lost solutions and results | 20 | 1 | 0 | 21 |
-| **All** | **326** | **11** | **8** | **345** |
+| **All** | **328** | **11** | **8** | **347** |
 
 | Area | Wrong answers | Crashes and hangs | Lost results | All |
 | --- | ---: | ---: | ---: | ---: |
@@ -48,7 +48,7 @@ same. Corrections that Bela took over from SymPy's own development are not in th
 | Integral transforms | 11 | 2 | 0 | 13 |
 | Limits and series | 42 | 6 | 3 | 51 |
 | Sums and products | 7 | 2 | 0 | 9 |
-| Equations and inequalities | 24 | 1 | 10 | 35 |
+| Equations and inequalities | 26 | 1 | 10 | 37 |
 | Differential equations and recurrences | 23 | 1 | 2 | 26 |
 | Simplification | 11 | 3 | 0 | 14 |
 | Assumptions | 23 | 1 | 0 | 24 |
@@ -213,6 +213,8 @@ The 46 conventions at the end are not in these tables.
 | <a id="inequality-solvers-discard-held-denominator-poles"></a>`x = Symbol('x', real=True)`<br>`reduce_inequalities(Gt(Mul((x - 2)*(x - 3)**2, Pow(x - 2, -1, evaluate=False), evaluate=False), 0, evaluate=False), x).subs(x, 2)` | `True` | False | `False` | [corrected](known-differences/inequality-solvers-discard-held-denominator-poles.md) |
 | <a id="nested-absolute-values-lose-real-solutions-2"></a>`solveset(Abs(Abs(x) - 3) < 4, x, S.Reals)` | `Interval(-oo, oo)` | Interval.open(-7, 7) | `Interval.open(-7, 7)` | [corrected](known-differences/nested-absolute-values-lose-real-solutions.md) |
 | <a id="nonlinsolve-discards-parameter-only-equations"></a>`nonlinsolve([x], [k])` | `{(EmptySet,)}` | EmptySet, or the condition x = 0 (SymPy's set has one tuple whose entry is the empty set.) | `ConditionSet((k,), Eq(x, 0), ProductSet(Complexes))` | [corrected](known-differences/nonlinsolve-discards-parameter-only-equations.md) |
+| <a id="solve-leaves-out-equations"></a>`solve([a*x - 1, (x**2)**y + x - 5], x)` | `[(1/a,)]` | no solution for general a and y: the second equation does not hold | `[]` | [corrected](known-differences/solve-leaves-out-equations.md) |
+| <a id="solve-leaves-out-equations-2"></a>`solve([x + y - 1, x + y - 2, sin(x) - y], [x, y])` | `[(x, sin(x))]` | no solution: the first two equations contradict each other | `[]` | [corrected](known-differences/solve-leaves-out-equations.md) |
 | <a id="nonlinsolve-drops-equations-it-cannot-solve"></a>`nonlinsolve([asin(x) - 2, y], [x, y])` | `{(sin(2), 0)}` | EmptySet: asin has no value 2 | `EmptySet` | [corrected](known-differences/nonlinsolve-drops-equations-it-cannot-solve.md) |
 | <a id="nonlinsolve-drops-equations-it-cannot-solve-2"></a>`nonlinsolve([2**x + 2**y - 3, 4**x + 9**y - 5], x, y)` | `{(log(3 - 2**y)/log(2), y)}` | not all y: y = 1 gives x = 0 and 4\*\*0 + 9 - 5 = 5 | `ConditionSet((x, y), Eq(2**x + 2**y - 3, 0) & Eq(4**x + 9**y - 5, 0), ProductSet(Complexes, Complexes))` | [corrected](known-differences/nonlinsolve-drops-equations-it-cannot-solve.md) |
 | <a id="periodic-inequalities-are-cut-to-one-period-2"></a>`solveset(sin(x) < 0, x, Interval(-1, 1))` | `EmptySet` | Interval.Ropen(-1, 0) | `Interval.Ropen(-1, 0)` | [corrected](known-differences/periodic-inequalities-are-cut-to-one-period.md) |

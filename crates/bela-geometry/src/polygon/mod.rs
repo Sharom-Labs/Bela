@@ -577,11 +577,17 @@ impl PolygonContext for crate::Context {
                 dict: true,
                 ..SolveFlags::default()
             };
-            let sols =
-                match self.solve(diff.args().to_vec(), false, vec![tt.clone()], true, flags)? {
-                    SolveOutput::Dicts(v) => v,
-                    _ => vec![],
-                };
+            let solved = self.solve(diff.args().to_vec(), false, vec![tt.clone()], true, flags);
+            let sols = match solved {
+                Ok(SolveOutput::Dicts(v)) => v,
+                Ok(_) => vec![],
+                // The point can still be seen to be on another side.
+                Err(crate::error::Error::NotImplemented(_)) => {
+                    unknown = true;
+                    continue;
+                }
+                Err(e) => return Err(e),
+            };
             if sols.is_empty() {
                 continue;
             }

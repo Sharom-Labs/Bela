@@ -97,6 +97,19 @@ fn solves_by_value(c: &Context, f: &Expr, sol: &Sol) -> Result<Option<bool>> {
     Ok(bela_result_checkers::closed_residual_nonzero(&exact).then_some(false))
 }
 
+/// Whether `residual` is zero for some of a few values of its parameters, or
+/// has another value for all of them: `None` if neither is seen.
+pub(super) fn verdict_by_values(c: &Context, residual: &Expr) -> Result<Option<bool>> {
+    let verdict = candidate_work(SYMBOLIC_CHECK_WORK, || {
+        Ok(if c.zero_at_some_point(residual)? {
+            Some(true)
+        } else {
+            c.has_value_other_than_zero(residual)?.then_some(false)
+        })
+    })?;
+    Ok(verdict.flatten())
+}
+
 /// `sum` is `f`, a function of sines and cosines, with its products reduced to
 /// one harmonic of the symbol. The harmonic may repeat several times within the
 /// period of `f`: its own period, and how often it does. `None` when `sum`
@@ -195,7 +208,7 @@ pub(super) fn oversized_polynomial(error: &Error) -> bool {
 }
 
 /// Whether `f` has a function of `symbol` with several branches.
-fn has_branches(f: &Expr, symbol: &Expr) -> bool {
+pub(super) fn has_branches(f: &Expr, symbol: &Expr) -> bool {
     has_where(f, |e| match e.node() {
         Node::Pow([base, exponent]) => {
             has(base, symbol) && crate::assume::facts(exponent).integer() != Some(true)
@@ -1063,18 +1076,9 @@ impl SolveSingleContextInternal for crate::Context {
                     // With parameters, values of them decide: the root can
                     // belong to one branch of a radical only.
                     let residual = self.subs_dict(&f_num, &r)?;
-                    verdict = candidate_work(SYMBOLIC_CHECK_WORK, || {
-                        if self.free_symbols(&residual).contains(symbol) {
-                            Ok(None)
-                        } else if self.zero_at_some_point(&residual)? {
-                            Ok(Some(None))
-                        } else if self.has_value_other_than_zero(&residual)? {
-                            Ok(Some(Some(false)))
-                        } else {
-                            Ok(None)
-                        }
-                    })?
-                    .flatten();
+                    if !self.free_symbols(&residual).contains(symbol) {
+                        verdict = verdict_by_values(self, &residual)?.map(Some);
+                    }
                 }
                 let Some(zero) = verdict else {
                     return Err(not_impl(&f));

@@ -144,13 +144,15 @@ impl LinearIntersectContext for crate::Context {
             dict: true,
             ..SolveFlags::default()
         };
-        let sols = self.solve(
-            diff.args().to_vec(),
-            false,
-            vec![t.clone(), u.clone()],
-            true,
-            flags,
-        )?;
+        let sols = self
+            .solve(
+                diff.args().to_vec(),
+                false,
+                vec![t.clone(), u.clone()],
+                true,
+                flags,
+            )
+            .map_err(crate::unsolved)?;
         let sol = match sols {
             SolveOutput::Dicts(v) if !v.is_empty() => v[0].clone(),
             _ => return Err(crate::Error::Index("list index out of range".into())),

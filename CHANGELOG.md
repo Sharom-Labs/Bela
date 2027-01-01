@@ -4,6 +4,42 @@ What changed for users of bela, newest version first. Wrong answers come first
 in each version, with the versions that have them: check there whether a result
 that you already have is affected.
 
+## 0.1.8 (not released yet)
+
+### Wrong answers corrected
+
+- **`solve`** of several equations left out an equation that it could not solve or check:
+  `solve([a*x - 1, (x**2)**y + x - 5], x)` gave `[(1/a,)]`, and `solve([x - a, sin(x) - b], x)`
+  gave `[(a,)]`. Every solution is now put into every equation. One that fails for general
+  parameters is not given, as before for `[x - a, x - b]`, so both are `[]`. Where it can't be
+  decided, as for `[x - a, f(x) - 1]` with an unknown function `f`, `solve` raises
+  `NotImplementedError`. This is in every version before, and in SymPy.
+- **`solve`** ignored an equation without any of the unknowns: `solve([x - 1, a - b], x)` gave
+  `{x: 1}`, and is `[]` now. This is in every version before, and in SymPy.
+- **`solve`** forgot equations that contradict each other when there was another one that is
+  not a polynomial: `solve([x + y - 1, x + y - 2, sin(x) - y], [x, y])` gave `[(x, sin(x))]`,
+  and is `[]` now. This is in every version before, and in SymPy.
+- **`solve`** gave `[]` for equations with a derivative or an integral that depends on the
+  unknown, such as `f(x).diff(x) - 1` for `x`. It raises `NotImplementedError` now. This is
+  in every version before, and in SymPy.
+- `solve([x - 1, re(x) - 2], x)` gave an imaginary part `I`. It is `[]` now. This is in
+  every version before, and in SymPy.
+- **`solveset`** and **`solve`** divided by numbers that are zero in another form, or dropped
+  them as factors: `solveset((log(6) - log(2) - log(3))*(x - 1), x)` left the condition
+  `log(6) - log(2) - log(3) = 0` undecided beside `{1}`, and `solve` gave `[1]`. Every `x`
+  is a solution: `solveset` gives all complex numbers, and `solve` gives `[]`, as for
+  `solve(0, x)`. This is in every version before, and in SymPy.
+- `Beam.max_bmoment` and `max_shear_force` gave a wrong largest value where the equation for
+  it can't be solved, such as 0 on the whole of a beam with a load of a high order that has
+  a symbol in it. They raise `NotImplementedError` now. This is in 0.1.7.
+
+### Changed
+
+- Functions that use `solve` say what they can't find when an equation can't be solved:
+  intersections and parameter values in `geometry`, and inverse transformations in
+  `diffgeom` and `vector`. `nthroot` and `ratsimpmodprime` return what they have, and
+  `rewrite(SingularityFunction)` leaves the function as it is.
+
 ## 0.1.7 (2027-01-01)
 
 ### Wrong answers corrected

@@ -604,7 +604,7 @@ impl PlaneContext for crate::Context {
             let delta = self.psub(&ap, &p.args()[0])?;
             let unit = self.point_unit(&self.psub(&other, &p.args()[0])?)?;
             let eq = self.psub(&delta, &unit)?;
-            self.solve(eq.args().to_vec(), false, vec![u], true, flags)?
+            self.solve(eq.args().to_vec(), false, vec![u], true, flags)
         } else if is_sym(u) && is_sym(v) {
             let (uu, vv) = (
                 u.expr().expect("symbol").clone(),
@@ -612,11 +612,11 @@ impl PlaneContext for crate::Context {
             );
             let ap = self.plane_arbitrary_point(p, u, v)?;
             let eq = self.psub(&ap, &other)?;
-            self.solve(eq.args().to_vec(), false, vec![uu, vv], true, flags)?
+            self.solve(eq.args().to_vec(), false, vec![uu, vv], true, flags)
         } else {
             return Err(value_error("expecting 1 or 2 symbols"));
         };
-        let sols = match sols {
+        let sols = match sols.map_err(crate::unsolved)? {
             bela_solvers::solve::SolveOutput::Dicts(v) => v,
             _ => vec![],
         };

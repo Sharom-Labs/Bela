@@ -458,7 +458,12 @@ impl Dg<'_> {
             .iter()
             .map(|s| self.as_dummy(s))
             .collect::<Result<Vec<_>>>()?;
-        let solutions = self.c.solve_dicts(from, &inv_from, to)?;
+        let solutions = match self.c.solve_dicts(from, &inv_from, to) {
+            Err(Error::NotImplemented(_)) => Err(Error::NotImplemented(
+                "Cannot solve inverse relation.".into(),
+            )),
+            solved => solved,
+        }?;
         let first = solutions
             .first()
             .ok_or_else(|| Error::Index("list index out of range".into()))?;

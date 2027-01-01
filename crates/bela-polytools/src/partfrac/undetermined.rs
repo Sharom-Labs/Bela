@@ -98,7 +98,12 @@ impl PartfracUndeterminedContext for crate::Context {
         let solution: Vec<(Expr, Expr)> =
             match crate::ext::solve::solve(self, system, false, symbols, true, flags)? {
                 SolveOutput::Dict(s) => s,
-                _ => vec![],
+                // The unknown coefficients must not stay in the result.
+                _ => {
+                    return Err(crate::Error::NotImplemented(
+                        "the coefficients of the partial fractions are not known".into(),
+                    ));
+                }
             };
         let mut result = self.zero();
         for (h, f, k) in hs {

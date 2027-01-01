@@ -173,7 +173,8 @@ impl CallContext for crate::Context {
             dict: true,
             ..Default::default()
         };
-        let sols = match self.solve(diff.args().to_vec(), false, vec![tt.clone()], true, flags)? {
+        let solved = self.solve(diff.args().to_vec(), false, vec![tt.clone()], true, flags);
+        let sols = match solved.map_err(crate::unsolved)? {
             bela_solvers::solve::SolveOutput::Dicts(v) => v,
             _ => vec![],
         };

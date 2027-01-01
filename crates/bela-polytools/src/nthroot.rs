@@ -158,9 +158,11 @@ impl NthrootContextInternal for crate::Context {
             vec![x.clone()],
             false,
             crate::ext::solve::SolveFlags::default(),
-        )? {
-            crate::ext::solve::SolveOutput::Exprs(v) => v,
-            _ => return Ok(None),
+        ) {
+            Ok(crate::ext::solve::SolveOutput::Exprs(v)) => v,
+            // Without the roots, the root stays as it is.
+            Ok(_) | Err(crate::Error::NotImplemented(_)) => return Ok(None),
+            Err(e) => return Err(e),
         };
         let tol = 1.0 / 10f64.powi(prec as i32);
         for sol in sols {

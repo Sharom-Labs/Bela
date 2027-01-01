@@ -272,6 +272,7 @@ and leave existing names and legacy anchors unchanged.
 - <a id="solve-hides-a-region-of-solutions"></a>[Solve returns no solution for an equation that holds on a region](known-differences/solve-hides-a-region-of-solutions.md)
 - <a id="solve-includes-an-undefined-zero-in-log-and-complex-power-products"></a>[`solve` includes an undefined zero in logarithm and complex-power products](known-differences/solve-includes-an-undefined-zero-in-log-and-complex-power-products.md)
 - <a id="solve-keeps-false-solutions-of-inverted-systems"></a>[`solve` keeps false solutions of inverted systems](known-differences/solve-keeps-false-solutions-of-inverted-systems.md)
+- <a id="solve-leaves-out-equations"></a>[`solve` leaves out equations that it can't solve](known-differences/solve-leaves-out-equations.md)
 - <a id="solve-loses-the-zero-tangent-scale-fiber"></a>[Solve loses the zero tangent scale fiber](known-differences/solve-loses-the-zero-tangent-scale-fiber.md)
 - <a id="solve-max-drops-the-active-branch-condition"></a>[`solve` drops the active branch condition for `Max`](known-differences/solve-max-drops-the-active-branch-condition.md)
 - <a id="solve-misses-the-root-of-parallel-min-branches"></a>[`solve` misses the root of two parallel `Min` branches](known-differences/solve-misses-the-root-of-parallel-min-branches.md)

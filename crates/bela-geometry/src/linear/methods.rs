@@ -732,13 +732,14 @@ impl LinearMethodsContextInternal for crate::Context {
         ])
     }
     fn vsolve_default(&self, e: &Expr, x: &Expr) -> Result<Vec<Expr>> {
-        match self.solve(
+        let solved = self.solve(
             vec![e.clone()],
             true,
             vec![x.clone()],
             false,
             Default::default(),
-        )? {
+        );
+        match solved.map_err(crate::unsolved)? {
             bela_solvers::solve::SolveOutput::Exprs(v) => Ok(v),
             bela_solvers::solve::SolveOutput::Dicts(v) => Ok(v
                 .iter()

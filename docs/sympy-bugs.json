@@ -39,15 +39,15 @@
  "sympy_version": "1.14.0",
  "bela_version": "0.1.6",
  "counts": {
-  "bugs": 345,
+  "bugs": 347,
   "conventions": 46,
   "kind": {
-   "wrong answer": 275,
+   "wrong answer": 277,
    "crash or hang": 49,
    "lost result": 21
   },
   "status": {
-   "corrected": 326,
+   "corrected": 328,
    "partly": 11,
    "same fault": 8
   },
@@ -56,7 +56,7 @@
    "Integral transforms": 13,
    "Limits and series": 51,
    "Sums and products": 9,
-   "Equations and inequalities": 35,
+   "Equations and inequalities": 37,
    "Differential equations and recurrences": 26,
    "Simplification": 14,
    "Assumptions": 24,
@@ -1628,6 +1628,28 @@
    "status": "different",
    "page": "known-differences/nonlinsolve-discards-parameter-only-equations.md",
    "note": "Solving for an expression can be read in two ways."
+  },
+  {
+   "id": "solve-leaves-out-equations",
+   "area": "Equations and inequalities",
+   "kind": "wrong answer",
+   "input": "solve([a*x - 1, (x**2)**y + x - 5], x)",
+   "sympy": "[(1/a,)]",
+   "right": "no solution for general a and y: the second equation does not hold",
+   "bela": "[]",
+   "status": "corrected",
+   "page": "known-differences/solve-leaves-out-equations.md"
+  },
+  {
+   "id": "solve-leaves-out-equations-2",
+   "area": "Equations and inequalities",
+   "kind": "wrong answer",
+   "input": "solve([x + y - 1, x + y - 2, sin(x) - y], [x, y])",
+   "sympy": "[(x, sin(x))]",
+   "right": "no solution: the first two equations contradict each other",
+   "bela": "[]",
+   "status": "corrected",
+   "page": "known-differences/solve-leaves-out-equations.md"
   },
   {
    "id": "nonlinsolve-drops-equations-it-cannot-solve",

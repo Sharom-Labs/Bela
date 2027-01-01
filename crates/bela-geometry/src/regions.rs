@@ -68,21 +68,33 @@ impl RegionsContextInternal for crate::Context {
         let def = self.linear_point_at(s, &t)?;
         let (p1, p2) = (&s.args()[0], &s.args()[1]);
         let mut bounds = None;
+        let mut unsolved = None;
         for i in 0..3 {
             let (Some(d), Some(a), Some(b)) =
                 (def.args().get(i), p1.args().get(i), p2.args().get(i))
             else {
                 return Err(crate::Error::Index("tuple index out of range".into()));
             };
-            let lower = self.vsolve_default(&self.sub(d, a)?, &t)?;
-            let upper = self.vsolve_default(&self.sub(d, b)?, &t)?;
+            let ends = [a, b].map(|end| self.vsolve_default(&self.sub(d, end)?, &t));
+            let [lower, upper] = match ends {
+                [Ok(lower), Ok(upper)] => [lower, upper],
+                // Another coordinate can tell.
+                [Err(error @ crate::Error::NotImplemented(_)), _]
+                | [_, Err(error @ crate::Error::NotImplemented(_))] => {
+                    unsolved = Some(error);
+                    continue;
+                }
+                [Err(error), _] | [_, Err(error)] => return Err(error),
+            };
             if lower.len() == 1 && upper.len() == 1 {
                 bounds = Some(self.tuple(&[t.clone(), lower[0].clone(), upper[0].clone()])?);
                 break;
             }
         }
         let bounds = bounds.ok_or_else(|| {
-            crate::Error::Unsupported("cannot access local variable 'bounds'".into())
+            unsolved.unwrap_or_else(|| {
+                crate::Error::Unsupported("cannot access local variable 'bounds'".into())
+            })
         })?;
         let def = self.linear_arbitrary_point(s, parameter)?;
         self.parametric_region(def.args().to_vec(), &[bounds])
