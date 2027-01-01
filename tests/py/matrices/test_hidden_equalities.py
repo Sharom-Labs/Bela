@@ -65,6 +65,12 @@ def test_a_jordan_block_is_not_diagonalizable(a, b):
     assert abs(complex(p.det().subs(x, Rational(1, 3)))) > 1e-9
 
 
+def test_eigenvectors_of_a_zero_matrix_in_another_form():
+    m = Matrix([[0, log(6) - log(2) - log(3)], [0, 0]])
+    ((value, multiplicity, vectors),) = m.eigenvects()
+    assert (value, multiplicity, len(vectors)) == (0, 2, 2)
+
+
 def test_exponential_of_a_zero_matrix_in_another_form():
     m = Matrix([[log(6) - log(2) - log(3), 0], [0, 0]])
     difference = m.exp() - Matrix([[1, 0], [0, 1]])

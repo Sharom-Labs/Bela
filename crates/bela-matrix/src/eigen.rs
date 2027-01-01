@@ -188,6 +188,11 @@ impl EigenContext for crate::Context {
         // generators. Two of its eigenvalues can be the same number then, and
         // a pivot can be zero: only the general elimination tests for that.
         if matches!(dom, Dom::Poly(_) | Dom::Frac(_)) && exprs.iter().any(has_dependent_kinds) {
+            for entry in exprs.iter().filter(|e| has_dependent_kinds(e)) {
+                if self.vanishes(entry)? == Some(true) {
+                    return Ok(None);
+                }
+            }
             let mut values = vec![];
             for (base, _) in factors.iter().filter(|(base, _)| base.len() == 2) {
                 let ev = k.exquo(&k.neg(&base[1]), &base[0]).map_err(poly_err)?;
