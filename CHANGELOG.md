@@ -54,6 +54,23 @@ that you already have is affected.
 ### Errors corrected
 
 - `ConditionSet(x, x > 1, Range(0))` is `EmptySet` and raises no `TypeError`.
+- `solveset` gave no solution for equations that are a polynomial in an exponential or a
+  logarithm whose roots aren't all radicals: `EmptySet` for `exp(5*x) - exp(x) - 1` over
+  the real numbers, which `x = 0.1546...` solves. It uses the `CRootOf` roots now, and
+  gives a `ConditionSet` where the roots can't be found, such as with a parameter, or where
+  the degree is above 500 (50 over the complex numbers). This is in 0.1.5 and 0.1.6, and
+  in SymPy.
+- `solveset` over the real numbers lost the solutions `pi + 2*pi*n` of trigonometric
+  equations without other solutions that it solves by the tangent of the half angle, such
+  as the expanded `(cos(x) + 1)*(sin(x)**5 - sin(x) - 3)`. This is in 0.1.6.
+- `solveset` of a periodic inequality that holds wherever it has a value included the
+  poles: `1/sin(x)**2 > 0` and `tan(x)**2 >= 0` gave all real numbers. This is in 0.1.6.
+- `solveset` of an inequality lost single points where a root is 0, such as `x = 0` in
+  `sqrt(x)*sqrt(x - 1) >= 0`. This is in 0.1.5 and 0.1.6, and in SymPy.
+- `diophantine` with `syms` could give the values in the wrong order, such as for
+  `diophantine(z - 2*x - 3*y, syms=(z, x, y))`, and with `permute=True` tuples that don't
+  solve the equation, such as `(2, 0)` for `x**2 + x + y**2 - 2`. This is in 0.1.5 and
+  0.1.6, and in SymPy.
 
 ## 0.1.6 (2026-12-31)
 

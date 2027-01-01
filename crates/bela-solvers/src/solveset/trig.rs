@@ -345,7 +345,8 @@ impl SolvesetTrigContextInternal for crate::Context {
         let sh = self.solveset(&h, &y, &values)?;
         let solns = self.set_complement(&sg, &sh, true)?;
         match set_kind(&solns) {
-            Some(Compound::FiniteSet) => {
+            // Without a value of the tangent, its pole can still solve it.
+            Some(Compound::FiniteSet | Compound::EmptySet) => {
                 if !real
                     && !self
                         .elements(&solns)
@@ -360,13 +361,12 @@ impl SolvesetTrigContextInternal for crate::Context {
                     parts.push(self.invert_real(&tan_s, &s, symbol)?.1);
                 }
                 let mut result = self.set_union(parts, true)?;
-                let dsol = self.invert_real(&tan_s, &self.oo(), symbol)?.1;
                 if self.degree_of(&h, &y)? > self.degree_of(&g, &y)? {
+                    let dsol = self.invert_real(&tan_s, &self.oo(), symbol)?.1;
                     result = self.union2(&result, &dsol)?;
                 }
                 self.set_intersection(vec![result, domain.clone()], true)
             }
-            Some(Compound::EmptySet) => Ok(self.empty_set()),
             _ => unsolved(),
         }
     }

@@ -73,3 +73,22 @@ def test_unbounded_domain_gives_the_union_of_all_periods(rel, period):
         point = s.Rational(j, 4)
         if point < period:
             assert bool(one_period.contains(point)) == bool(rel.subs(x, point)), point
+
+
+@pytest.mark.parametrize(
+    "rel, pole, inside",
+    [
+        (1 / s.sin(x) ** 2 > 0, s.pi, s.pi / 2),
+        (s.tan(x) ** 2 >= 0, s.pi / 2, s.pi),
+        (s.sec(x) ** 2 > 0, s.pi / 2, s.pi),
+    ],
+)
+def test_poles_solve_no_inequality(rel, pole, inside):
+    for domain in (s.S.Reals, s.Interval(0, 10)):
+        solutions = s.solveset(rel, x, domain)
+        assert pole not in solutions
+        assert inside in solutions
+
+
+def test_inequality_that_holds_everywhere():
+    assert s.solveset(s.sin(x) > -2, x, s.S.Reals) == s.S.Reals
