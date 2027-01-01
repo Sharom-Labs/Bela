@@ -90,29 +90,35 @@ fn equals(c: &Ctx<'_>, a: &Args) -> Result<Value> {
         }
         let left = side(&e.args()[0], &other.args()[0])?;
         let right = side(&e.args()[1], &other.args()[1])?;
+        // Other sides prove nothing: x = 0 and 2*x = 0 are the same.
+        let checked = |found: Value| -> Result<Value> {
+            if !matches!(found, Value::Bool(false)) {
+                return Ok(found);
+            }
+            let refuted = solution_fails(c, &e, &other)? || solution_fails(c, &other, &e)?;
+            Ok(if refuted {
+                Value::Bool(false)
+            } else {
+                Value::None
+            })
+        };
         if matches!(left, Value::Bool(true)) {
-            return Ok(right);
+            return checked(right);
         }
         if matches!(right, Value::Bool(true)) {
-            return Ok(left);
+            return checked(left);
         }
         let lr = side(&e.args()[0], &other.args()[1])?;
         let rl = side(&e.args()[1], &other.args()[0])?;
         if matches!(lr, Value::Bool(true)) {
-            return Ok(rl);
+            return checked(rl);
         }
         if matches!(rl, Value::Bool(true)) {
-            return Ok(lr);
+            return checked(lr);
         }
         let values = [left, right, lr, rl];
         if values.iter().all(|v| matches!(v, Value::Bool(false))) {
-            // Other sides prove nothing: x = 0 and 2*x = 0 are the same.
-            let refuted = solution_fails(c, &e, &other)? || solution_fails(c, &other, &e)?;
-            return Ok(if refuted {
-                Value::Bool(false)
-            } else {
-                Value::None
-            });
+            return checked(Value::Bool(false));
         }
         return Ok(values
             .into_iter()
