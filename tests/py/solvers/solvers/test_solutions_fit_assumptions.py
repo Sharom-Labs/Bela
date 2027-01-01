@@ -114,13 +114,15 @@ def test_hyperbolic_tangent_respects_symbolic_sign_before_inverting(sign):
     assert solve(tanh(y) - sign * Rational(1, 2), y)
 
 
-def test_principal_square_root_requires_a_sign_for_a_real_parameter():
-    k = Symbol("k", integer=True)
-    equation = k - sqrt(x)
-    with pytest.raises(NotImplementedError, match="principal power inversion"):
-        solve(equation, x)
-    assert solve(equation.subs(k, -1), x) == []
-    assert solve(equation.subs(k, 2), x) == [4]
+@pytest.mark.parametrize("assumption", [{"real": True}, {"integer": True}, {}])
+def test_principal_square_root_has_its_generic_inverse(assumption):
+    k = Symbol("k", **assumption)
+    assert solve(k - sqrt(x), x) == [k**2]
+    assert solve([k - sqrt(x)], [x]) == [(k**2,)]
+    assert solve(k - sqrt(x), x, dict=True) == [{x: k**2}]
+    # A parameter known to be out of range still has no root.
+    assert solve(-1 - sqrt(x), x) == []
+    assert solve(Symbol("n", negative=True) - sqrt(x), x) == []
 
 
 def test_zero_root_of_a_symbolic_power_keeps_its_exponent():

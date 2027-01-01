@@ -445,17 +445,8 @@ impl SolveContextInternal for crate::Context {
             if !flags.generic_affine {
                 no_solution =
                     flags.check && validation::misses_principal_range(self, equation, symbol)?;
-            }
-            if !no_solution
-                && !flags.any_branch
-                && (flags.generic_affine || flags.check)
-                && validation::unproved_principal_power_inverse(
-                    self,
-                    equation,
-                    symbol,
-                    flags.check,
-                    !flags.generic_affine,
-                )
+            } else if !flags.any_branch
+                && validation::unproved_principal_power_inverse(self, equation, symbol, flags.check)
             {
                 return Err(Error::NotImplemented(
                     "principal power inversion requires parameter conditions; specialize the parameters".into(),

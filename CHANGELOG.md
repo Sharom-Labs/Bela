@@ -85,9 +85,7 @@ that you already have is affected.
 - **Definite logarithmic tails** retain the divergence at a pole even
   when the lower endpoint is supplied after integration.
 - **`solve`** excludes a hyperbolic-tangent inverse whose sign conflicts
-  with the specified domain of the unknown. It also refuses to give a
-  finite unguarded list when a parameter can erase the equation or take a
-  real target outside the principal square-root range.
+  with the specified domain of the unknown.
 - **`diophantine`** retains signed and nonsquare multiples in the integer
   parametrization of the symmetric ternary quadratic `x*y + y*z + z*x`.
 - **`dsolve`** keeps the principal radius in the first integral of radial
