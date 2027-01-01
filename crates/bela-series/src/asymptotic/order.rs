@@ -689,8 +689,14 @@ impl AsymptoticOrderContextInternal for crate::Context {
                 continue;
             };
             let (b, q) = (b.clone(), q.clone());
-            if is_x(&b) && real(&q) && !has(&q, x) {
-                *t = self.pow_r(x, &q)?;
+            if is_x(&b) && !has(&q, x) {
+                if real(&q) {
+                    *t = self.pow_r(x, &q)?;
+                } else if crate::assume::is_number(&q) && finite(&q) == Some(true) {
+                    // A fixed imaginary exponent contributes a bounded phase
+                    // and bank-dependent constant, not a power of |x|.
+                    *t = self.pow_r(x, &self.re_(&q))?;
+                }
             } else if let Node::Pow([bb, r]) = b.node() {
                 if !has(r, x) && is_x(bb) && real(r) {
                     *t = self.pow_r(x, &self.mul_r(vec![r.clone(), q.clone()])?)?;

@@ -115,8 +115,12 @@ impl AsymptoticNseriesPowersContextInternal for crate::Context {
         if has_func(&ex, Func::Log) {
             ex = self.cancel_(&self.logcombine(&ex, false))?;
         }
+        let numeric_complex = crate::assume::is_number(&ex)
+            && finite(&ex) == Some(true)
+            && facts(&ex).real() == Some(false);
         if !(zero(&m) == Some(true)
-            || crate::assume::is_number(&ex) && facts(&ex).real() == Some(true))
+            || crate::assume::is_number(&ex) && facts(&ex).real() == Some(true)
+            || numeric_complex && facts(&m).real() == Some(true))
         {
             let lt = self.asymptotic_eval_as_leading_term(&selfp, x, logx, cdir)?;
             if selfp == lt {
@@ -136,15 +140,19 @@ impl AsymptoticNseriesPowersContextInternal for crate::Context {
         if !crate::assume::is_number(&m) {
             return Err(not_impl(""));
         }
-        let mut maxpow = self.sub_r(n, &self.mul_r(vec![m.clone(), ex.clone()])?)?;
+        // The imaginary part changes phase, not the size on a fixed ray.
+        let power = self.mul_r(vec![m.clone(), ex.clone()])?;
+        let magnitude_power = if numeric_complex {
+            self.re_(&power)
+        } else {
+            power
+        };
+        let mut maxpow = self.sub_r(n, &magnitude_power)?;
         if has_symbol(&maxpow) {
             maxpow = n.clone();
         }
         if negative(&maxpow) == Some(true) {
-            return self.asymptotic_order_x(
-                &self.pow_r(x, &self.mul_r(vec![m.clone(), ex.clone()])?)?,
-                x,
-            );
+            return self.asymptotic_order_x(&self.pow_r(x, &magnitude_power)?, x);
         }
         if zero(&g) == Some(true) {
             let mut r = self.pow_r(&f, &ex)?;
@@ -270,6 +278,18 @@ impl AsymptoticNseriesPowersContextInternal for crate::Context {
             let turn = self.pow_r(&self.int(-1), &self.mul_r(vec![self.int(-2), ex.clone()])?)?;
             let (coeff, exp) = coeff_exp(&self.pow_r(&f, &ex)?)?;
             (self.mul_r(vec![coeff, turn])?, exp)
+        } else if numeric_complex {
+            let (coefficient, order) = self.asymptotic_leadterm(&f, x, logx, cdir)?;
+            if positive(&coefficient) != Some(true) {
+                coeff_exp(&self.pow_r(&f, &ex)?)?
+            } else {
+                // On the positive expansion variable, the positive leading
+                // coefficient can be split off without crossing a cut.
+                (
+                    self.pow_r(&coefficient, &ex)?,
+                    self.mul_r(vec![order, ex.clone()])?,
+                )
+            }
         } else {
             coeff_exp(&self.pow_r(&f, &ex)?)?
         };

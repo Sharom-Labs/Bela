@@ -43,3 +43,29 @@ def test_even_root_expands_on_its_local_positive_branch(power, offset):
     assert root.nseries(x, 0, 4).removeO().expand() == offset - x + x**3 / 6
     assert s.limit((root - offset) / x, x, 0) == -1
     assert s.limit(((x**power) ** s.Rational(1, power) - 1), x, -1) == 0
+
+
+@pytest.mark.parametrize("case", ["quadratic", "sine", "square_root"])
+def test_complex_power_series_respects_its_real_magnitude_order(case):
+    from mpmath import mp
+
+    s = sympy_bela
+    x = s.Symbol("x")
+    if case == "quadratic":
+        base, power, n = x + x**2, 3 * s.I, 2
+    elif case == "sine":
+        base, power, n = s.sin(x), s.I, 3
+    else:
+        base, power, n = s.sqrt(1 + x) - 1, s.I, 2
+    series = (base**power).series(x, 0, n)
+    assert series.getO() == s.Order(x**n, x)
+    with mp.workdps(40):
+        for denominator in (1000, 10000):
+            t = mp.mpf(1) / denominator
+            expected = {
+                "quadratic": lambda: (t + t**2) ** (3 * mp.j),
+                "sine": lambda: mp.sin(t) ** mp.j,
+                "square_root": lambda: (mp.sqrt(1 + t) - 1) ** mp.j,
+            }[case]()
+            value = complex(series.removeO().subs(x, s.Rational(1, denominator)).evalf(30))
+            assert abs(value - expected) < 10 * t**n

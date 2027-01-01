@@ -42,6 +42,8 @@ that you already have is affected.
   `log(x)` around `x = 1` at the unrelated point `x = 0`.
 - **`limit(log(...))`** checks which side approaches the negative real
   axis, rather than automatically choosing the value on the cut.
+- **Power series with complex exponents** use the real part of the
+  leading power to decide which correction terms belong in the expansion.
 
 ### Hangs and errors fixed
 
