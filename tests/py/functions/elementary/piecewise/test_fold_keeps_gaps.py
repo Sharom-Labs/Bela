@@ -32,3 +32,14 @@ def test_simplify_keeps_the_gap():
         e = simplify(Piecewise((0, condition)))
         assert e.subs({x: 2, y: 1}) == 0
         assert e.subs({x: 0, y: 1}) is nan
+
+
+def test_a_pair_that_covers_the_outer_condition_stays_first():
+    z = symbols("z", real=True)
+    either = (x > 0) | (y > 0)
+    inner = Piecewise((1, either), (2, z > 1))
+    e = Piecewise((inner, either & (z > 0)), (5, True))
+    for evaluate in (True, None):
+        folded = piecewise_fold(e, evaluate=evaluate)
+        assert folded.subs({x: 1, y: 1, z: 2}) == 1
+        assert folded.subs({x: 1, y: 1, z: -1}) == 5

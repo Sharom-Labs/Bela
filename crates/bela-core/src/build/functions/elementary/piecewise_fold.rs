@@ -306,7 +306,11 @@ impl Context {
                         let ej = self.piecewise_fold(&ej, Some(true))?;
                         new_args.push((ej, self.and_or(true, vec![cj, c.clone()])?));
                     }
-                    if let Some(gap) = gap {
+                    // A pair that has this condition already leaves no gap, and
+                    // repeating the condition would move that pair back.
+                    if let Some(gap) = gap
+                        && !new_args.iter().any(|(_, seen)| *seen == gap)
+                    {
                         new_args.push((self.special(Special::NaN), gap));
                     }
                 } else {
