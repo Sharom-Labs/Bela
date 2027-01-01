@@ -79,3 +79,13 @@ def test_bad_rows_are_refused(tmp_path, bug_list, rows, message):
     write(tmp_path, rows)
     with pytest.raises(ValueError, match=message):
         bug_list.generate(tmp_path)
+
+
+def test_development_version_is_counted_and_checked(tmp_path, bug_list):
+    write(tmp_path, [row(development="fails"), row(id="two")])
+    bug_list.generate(tmp_path)
+    total = json.loads((tmp_path / "docs/sympy-bugs.json").read_text())["counts"]
+    assert total["development"] == {"fails": 1, "corrected": 0, "not run": 1}
+    write(tmp_path, [row(development="maybe")])
+    with pytest.raises(ValueError, match="development"):
+        bug_list.generate(tmp_path)
