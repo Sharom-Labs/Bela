@@ -4,6 +4,19 @@ What changed for users of bela, newest version first. Wrong answers come first
 in each version, with the versions that have them: check there whether a result
 that you already have is affected.
 
+## Unreleased
+
+### Faster
+
+- The first `integrate` of a process reads much less of the integration rules: the body of a
+  rule is read when the rule first matches.
+- `integrate` checks its answers faster, most of all those with many logarithms, arctangents,
+  and roots. Enclosures of a value evaluate narrow intervals by their midpoint and an error,
+  with the elementary functions in fixed point, and the special functions in an answer are
+  counted with their errors in one evaluation instead of one for each of them.
+- Complex roots of polynomials of degree over 32, as in `solve` of trigonometric equations
+  with high powers, are approximated by a certified iteration, as those of lower degree.
+
 ## 0.1.8 (2027-01-01)
 
 ### Wrong answers corrected
