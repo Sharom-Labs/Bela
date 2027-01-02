@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from pristine_python import run_bela
+from pristine_python import PristinePython
 
 CASES = [
     pytest.param(
@@ -49,12 +49,16 @@ print(json.dumps([str(result), instructions]))
 def test_integration_has_seed_independent_result_and_work(source, budget):
     runs = [
         json.loads(
-            run_bela(
+            # Each in a new process: in a forked one, the system needs more
+            # instructions for the memory of a table that grows.
+            PristinePython(seed, preload_bela=True, force_exec=True)
+            .run(
                 CHILD,
                 [str(COUNTERS), source],
-                env=dict(os.environ, PYTHONHASHSEED=seed, BELA_THREADS="1"),
+                env=dict(os.environ, BELA_THREADS="1"),
                 cpu=15,
-            ).stdout
+            )
+            .stdout
         )
         for seed in ("0", "1", "2", "3")
     ]

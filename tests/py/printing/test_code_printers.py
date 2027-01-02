@@ -133,6 +133,10 @@ HELPERS = source_digest(code_exprs, sympy_exact, code_printer_adoptions) + [
 RUST_DECIMALS = json.loads(
     (Path(__file__).parent / "data/rust_decimals.json").read_text()
 )
+# The same for random expressions, by SymPy's code. Both codes have equal values.
+RUST_DECIMALS_RANDOM = json.loads(
+    (Path(__file__).parent / "data/rust_decimals_random.json").read_text()
+)
 CANT_BUILD = ("SymPy can't build it",)
 
 
@@ -316,7 +320,10 @@ def check_fuzz(prog, reference):
             # SymPy takes an integer symbol under a root for a number.
             assert " as f64)" in code
             continue
-        assert code == grouped(p, expected), p
+        expected = grouped(p, expected)
+        if p == "rust" and isinstance(expected, str):
+            expected = RUST_DECIMALS_RANDOM.get(expected, expected)
+        assert code == expected, p
 
 
 @pytest.mark.slow  # generated corpus across every code printer
