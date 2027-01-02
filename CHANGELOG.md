@@ -60,8 +60,6 @@ that you already have is affected.
   pairs, lists of pairs, and sparse dictionaries.
 - **`solveset`** keeps all complex periods when equating exponentials of
   affine exponents and excludes spurious `nan` roots.
-- **`Min` and `Max`** leave finiteness and realness undecided when an
-  unrestricted argument could make the extremum infinite.
 - **`zeta(s, oo)`** keeps an unknown order instead of assuming
   `re(s) > 1`; specializing to a real order below one gives `-oo`.
 - **`log2(2**x)` and `log10(10**x)`** no longer discard the principal

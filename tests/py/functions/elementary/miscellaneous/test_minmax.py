@@ -138,33 +138,15 @@ def run(M, c):
 
 @pytest.mark.parametrize("src", CASES)
 def test_same_as_sympy(src):
-    if src in {"Max(p, x).is_positive", "Min(n, x).is_negative"}:
-        # Substituting an infinity into the unrestricted argument can make
-        # the result infinite, while substituting zero gives a finite extremum.
-        assert run(sympy_bela, src) == "None"
-    else:
-        assert run(sympy_bela, src) == run(sympy, src)
+    assert run(sympy_bela, src) == run(sympy, src)
 
 
 @pytest.mark.parametrize("name, sign", [("Max", 1), ("Min", -1)])
-def test_extrema_of_unrestricted_arguments_are_not_known_finite(name, sign):
-    x = sympy_bela.Symbol("x")
-    op = getattr(sympy_bela, name)
-    expr = op(2 * sign, x)
-    assert expr.is_finite is None
-    assert expr.is_real is None
-    assert expr.subs(x, sign * sympy_bela.oo).is_finite is False
-    assert expr.subs(x, 0).is_finite is True
-    r = sympy_bela.Symbol("r", real=True)
-    assert op(2 * sign, r).is_finite is True
-
-
-def test_extrema_keep_their_extended_sign_for_unrestricted_arguments():
+def test_a_plain_argument_of_an_extremum_is_finite(name, sign):
     s = sympy_bela
-    x = s.Symbol("x")
-    largest, smallest = s.Max(0, x), s.Min(-1, x)
-    assert largest.is_extended_nonnegative is True
-    assert smallest.is_extended_negative is True
-    assert s.sqrt(largest**2) == s.Abs(largest) == largest
-    assert s.Abs(smallest) == -smallest
-    assert (s.Max(1, x) > 0) == s.true
+    extremum = getattr(s, name)(sign, s.Symbol("x"))
+    assert extremum.is_real is True
+    assert extremum.is_finite is True
+    assert s.Abs(extremum) == sign * extremum
+    extended = getattr(s, name)(sign, s.Symbol("y", extended_real=True))
+    assert extended.is_finite is None
