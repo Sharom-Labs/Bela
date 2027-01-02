@@ -6,6 +6,7 @@ from pinned SymPy references; bela always runs live."""
 
 import re
 
+import mpmath
 import pytest
 import sympy
 import sympy_bela.sympy as sympy_bela
@@ -213,7 +214,6 @@ CASES = [
     'integrate(1/(x**Rational(1,3)+Float("0.1")),x)',
     "integrate(Abs(x+zoo),x)",
     "integrate(Abs((x+zoo)/6),x)",
-    'integrate(exp(x*x)/(x+Float("1e-20")),x)',
     'integrate(binomial(x,5)/(x+Float("0.1")),x)',
     "integrate(1/(x**Rational(1,3)+Rational(1,10)),x)",
     "integrate(binomial(x,5)/(x+1),x)",
@@ -337,8 +337,6 @@ UNDECIDED_INVERSE_INEQUALITIES = {
 # has no expansion at 0 that holds for every integer k.
 SINGULAR_TAYLOR_POINTS = {
     'series(exp(lowergamma(Symbol("k",integer=True),x)),x,0,4)': "ERR ValueError",
-    "series(lowergamma(x,1),x,0,3)": "ERR AttributeError",
-    "lowergamma(x,1).nseries(x,0,3)": "ERR AttributeError",
 }
 
 
@@ -401,7 +399,6 @@ ROUNDINGS_OF_A_LARGE_VALUE = {
 }
 LEFT_UNEVALUATED = (
     'integrate(log(x+Float("2.0e+10"))/x**Float("-2.5",5),x)',
-    'integrate(exp(x*x)/(x+Float("1e-20")),x)',
     'integrate(binomial(x,5)/(x+Float("0.1")),x)',
     "integrate(root(x,x-sqrt(2)),x)",
     "integrate(log(-1-(Symbol('p',positive=True)*Float('1e-20',30)*x),tan(x)),x)",
@@ -433,6 +430,41 @@ def assert_left_unevaluated(f, x, actual):
     for point in (0.7, 1.9, 3.4):
         value = sympy_bela.N(ratio.subs(values).subs(x, point))
         assert abs(value - 1) < 1e-12
+
+
+# SymPy raises for these. Each has the values of a function of mpmath, for a
+# series up to its order.
+VALUES = {
+    "series(lowergamma(x,1),x,0,3)": lambda x: mpmath.gammainc(x, 0, 1),
+    "lowergamma(x,1).nseries(x,0,3)": lambda x: mpmath.gammainc(x, 0, 1),
+    "expand((laguerre(Float('1.0',60),0)/x)**x)": lambda x: (1 / x) ** x,
+    "expand((laguerre(Float('1.0'),0)*x)**Symbol('y'))": lambda x: x**1.25,
+    "expand_power_base((laguerre(Float('1.0'),0)*x)**Symbol('y'))": lambda x: x**1.25,
+    "hyperexpand(hyper([2.0],[3],x))": lambda x: mpmath.hyp1f1(2, 3, x),
+    "hyperexpand(hyper([3],[2.0],x))": lambda x: mpmath.hyp1f1(3, 2, x),
+    "hyperexpand(meijerg([[-1.0,S.Half],[]],[[0],[-2.0]],x))": lambda x: mpmath.meijerg(
+        [[-1, 0.5], []], [[0], [-2]], x
+    ),
+}
+
+
+def assert_has_values(src):
+    answer = eval(src, names(sympy_bela))
+    series = answer.has(sympy_bela.Order)
+    answer = answer.removeO().subs(sympy_bela.Symbol("y"), 1.25)
+    for point in (0.01, 0.001) if series else (0.4, 2.5):
+        value = complex(answer.subs(sympy_bela.Symbol("x"), point).evalf())
+        allowed = 2 * point**3 if series else 1e-12
+        assert abs(value - complex(VALUES[src](point))) < allowed
+
+
+def test_integral_with_a_tiny_shift():
+    x = sympy_bela.Symbol("x")
+    f = sympy_bela.exp(x * x) / (x + sympy_bela.Float("1e-20"))
+    answer = sympy_bela.integrate(f, x)
+    assert not answer.has(sympy_bela.Integral)
+    for point in (0.7, -1.3):
+        assert abs(sympy_bela.N((answer.diff(x) / f).subs(x, point)) - 1) < 1e-12
 
 
 NUMERIC_FAILURES = {"ERR NoConvergence", "ERR TypeError", "ERR ValueError"}
@@ -488,6 +520,10 @@ def test_same_as_sympy(src, stored_sympy_reference):
         assert expected == "ERR ValueError"
         expected = ROUNDINGS_OF_A_LARGE_VALUE[src]
     actual = run(sympy_bela, src)
+    if src in VALUES:
+        assert expected.startswith("ERR")
+        assert_has_values(src)
+        return
     # Verified SymPy bugs bela fixes (docs/known-differences-index.md, bugs 9 and 27).
     integral = plain_integral(src, names(sympy_bela))
     expected = replaced(("test_fuzz_exceptions", src), expected, actual, integral)

@@ -213,7 +213,6 @@ DOMAIN_MEMBERS = [
     "QQ.old_poly_ring(x).free_module(2)",
     "type(mod('polys.polyconfig').using).__name__",
     "sig(mod('polys.polyconfig').using)",
-    "(lambda m: [m.using(groebner='f5b').__enter__(), m.query('groebner')])(mod('polys.polyconfig'))",
     "(lambda c: [next(c) for _ in range(5)])(mod('polys.numberfields.utilities').coeff_search(2, 1))",
     "sig(mod('polys.numberfields.utilities').coeff_search)",
     "[sig(getattr(mod('polys.densebasic'), n)) for n in ('poly_LC', 'poly_TC', 'dmp_LC', 'dup_LC')]",

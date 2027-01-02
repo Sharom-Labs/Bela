@@ -23,8 +23,6 @@ CASES = [
     ("inverse_transform_poly", [P("x"), P("x"), E("0")], {}),
     ("inverse_transform_poly", [P("x"), P("oo"), E("x")], {}),
     ("limit_at_inf", [P("x"), P("x"), E("0")], {}),
-    # _solve_lin_sys: _vsolve(...)[0] of no solution is an IndexError.
-    ("ratsimpmodprime", [E("y**5/t"), [E("x*y**5 - x - y")], E("x"), E("y")], {}),
     # Eq(f(x), f(x)) is true, which has no lhs.
     ("checkodesol", [E("x"), E("f(x)")], {}),
     # The minors of a non-square matrix index past its shape.
@@ -88,19 +86,33 @@ def test_dsolve_factorable_without_a_dependent_factor():
         sympy_bela.dsolve(sympy_bela.exp(f(x).diff(x) - x))
 
 
-def test_linsolve_nonfinite_coefficients_follow_master(stored_sympy_reference):
-    # docs/known-differences.md (nonfinite coefficient domains): with the
-    # adopted EX domain, pinned master's _linsolve; `zoo*x` has no constant
-    # term (1.14: nan) and SymPy's sdm_irref order decides the result
-    # (1.14 {(nan, nan)}; bela was {(0, 1)}, from neither).
+def test_ratsimpmodprime_without_a_solution_of_one_degree():
+    # SymPy takes the first of no solutions, an IndexError.
+    x, y, t = sympy_bela.symbols("x y t")
+    modulus = x * y**5 - x - y
+    answer = sympy_bela.ratsimpmodprime(y**5 / t, [modulus], x, y)
+    top, _ = sympy_bela.fraction(sympy_bela.together(answer - y**5 / t))
+    assert sympy_bela.rem(top, modulus, x) == 0
+
+
+def test_linsolve_refuses_nonfinite_coefficients(stored_sympy_reference):
+    # `zoo*x` has no value at x = 0, so elimination doesn't hold.
     x, y = sympy_bela.symbols("x y")
-    zoo, nan, oo = sympy_bela.zoo, sympy_bela.nan, sympy_bela.oo
-    assert sympy_bela.linsolve([zoo * x, x + y - 1], [x, y]) == sympy_bela.FiniteSet((1, nan))
-    assert sympy_bela.linsolve([oo * x - 2, x + y - 1], [x, y]) == sympy_bela.FiniteSet((1, nan))
-    assert sympy_bela.linsolve([zoo * x], [x, y]) == sympy_bela.FiniteSet((0, y))
-    assert sympy_bela.linsolve([zoo * x + 1, y], [x, y]) == sympy_bela.FiniteSet((nan, 0))
+    zoo, oo = sympy_bela.zoo, sympy_bela.oo
+    Matrix = sympy_bela.Matrix
+    for system in (
+        [zoo * x, x + y - 1],
+        [oo * x - 2, x + y - 1],
+        [zoo * x],
+        [zoo * x + 1, y],
+        [zoo * x + y - 2, y],
+        Matrix([[zoo, 1, 2], [0, 1, 0]]),
+        Matrix([[oo, 1, 2], [0, 1, 0]]),
+    ):
+        with pytest.raises(TypeError, match="finite coefficients"):
+            sympy_bela.linsolve(system, [x, y])
     _A, b = sympy_bela.linear_eq_to_matrix([zoo * x, x + y - 1], [x, y])
-    assert b == sympy_bela.Matrix([0, 1])
+    assert b == Matrix([0, 1])
 
     # Finite systems are unchanged.
     def finite(lib):
@@ -204,9 +216,6 @@ def _p11_outcome(lib, src):
     [
         # The matrix form solves `solve_lin_sys(*sympy_eqs_to_ring(...))`,
         # not `_linsolve` as the equation list does.
-        "linsolve(Matrix([[zoo, 1, 2], [0, 1, 0]]), [x, y])",
-        "linsolve(Matrix([[oo, 1, 2], [0, 1, 0]]), [x, y])",
-        "linsolve([zoo*x + y - 2, y], [x, y])",
         "linsolve(Matrix([[1, 1, 2], [1, -1, 0]]), [x, y])",
         "linsolve(Matrix([[1, 1, 2], [2, 2, 4]]), [x, y])",
         "linsolve(Matrix([[1, 1, 2], [1, 1, 3]]), [x, y])",

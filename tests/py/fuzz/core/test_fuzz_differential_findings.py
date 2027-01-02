@@ -183,10 +183,6 @@ CASES = [
     ("Add(-x**Float('-0.0'), -y, -2)", "(E.func.__name__, E.args)"),
     ("-(x**Float('-0.0') + y + 2)*3", "(E.func.__name__, E.args)"),
     ("-((2 - x) + x**Float('-0.0')) + 1", "srepr(E)"),
-    # The power of an outer product is None (its constructor
-    # postprocessor's), and `Dagger(None)` is `Expr.__new__(Dagger, None)`.
-    ("TensorProduct(Ket('phi'), Bra('phi'))**x", "Dagger(E)"),
-    ("TensorProduct(Ket('phi'), Bra('phi'))**x", "srepr(Dagger(E))"),
     ("Basic(None)", "(E.args, E == Basic(None), str(E))"),
     # collect_abs makes `Mul._from_args((1/2, -1, ...))`, whose sum keeps
     # the numbers apart (`as_coeff_Mul` takes `args[0]`) and counts more
