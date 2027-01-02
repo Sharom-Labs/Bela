@@ -205,3 +205,13 @@ def test_strict_comparison_with_an_infinite_endpoint_keeps_equality_possible(dir
         assert relation.doit().subs(y, endpoint) == s.false
     r = s.Symbol("r", real=True)
     assert relation.subs(y, r) == s.true
+
+
+def test_a_symbol_without_assumptions_is_finite_next_to_infinity():
+    s = sympy_bela
+    x, y = s.symbols("x y")
+    assert (s.Abs(y) < s.oo) == s.true
+    assert (-s.Abs(y) > -s.oo) == s.true
+    assert s.S.Reals.contains(s.Abs(y)) == s.true
+    roots = s.solveset(s.Abs(x - 1) - s.Abs(y), x, s.S.Reals)
+    assert roots == s.FiniteSet(1 - s.Abs(y), 1 + s.Abs(y))

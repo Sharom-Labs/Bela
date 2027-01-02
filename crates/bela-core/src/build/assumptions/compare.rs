@@ -340,14 +340,21 @@ impl Context {
             }
             // The other two endpoint cases ask for equality with the
             // endpoint. Subtraction is not order-preserving there: the
-            // difference may be indeterminate at an allowed specialization.
-            if fr.infinite() == Some(true) && fr.extended_positive() == Some(true) {
+            // difference may be indeterminate at an allowed specialization. A
+            // symbol without an assumption stands for a finite number.
+            if fr.infinite() == Some(true)
+                && fr.extended_positive() == Some(true)
+                && lhs.has_extended_symbol()
+            {
                 return (
                     crate::assume::fuzzy_and([fl.infinite(), fl.extended_positive()]),
                     false,
                 );
             }
-            if fl.infinite() == Some(true) && fl.extended_negative() == Some(true) {
+            if fl.infinite() == Some(true)
+                && fl.extended_negative() == Some(true)
+                && rhs.has_extended_symbol()
+            {
                 return (
                     crate::assume::fuzzy_and([fr.infinite(), fr.extended_negative()]),
                     false,
