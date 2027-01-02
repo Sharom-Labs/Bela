@@ -19,6 +19,7 @@ from sympy_bela.sympy import (
     elliptic_pi,
     erf,
     exp,
+    exp_polar,
     im,
     log,
     lowergamma,
@@ -133,6 +134,8 @@ def test_a_part_beside_an_undecided_side_ends():
     assert part.is_zero is None
     assert part.is_positive is None
     assert (ZERO + 1 / sin(ZERO)).is_positive is None
+    # An exact zero is a value.
+    assert re(exp_polar(-I * pi / 2), evaluate=False).is_zero is True
 
 
 def test_a_part_that_both_sides_share_keeps_its_digits():

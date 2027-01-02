@@ -126,8 +126,11 @@ fn sign_probe(e: &Expr) -> SignProbe {
         Some(n @ Number::Float(_)) => (Coeff::Num(n.clone()), Coeff::int(0)),
         _ => match c.pure_complex(&f) {
             Some(m) => m,
-            // nan and the infinity without a direction have no sign.
-            None if matches!(f.node(), Node::Special(_)) => return SignProbe::Both(false),
+            // An exact zero, nan, and the infinity without a direction have
+            // no sign.
+            None if matches!(f.node(), Node::Number(_) | Node::Special(_)) => {
+                return SignProbe::Both(false);
+            }
             // The evaluation ended without a value, which says nothing.
             None => return SignProbe::Unknown,
         },
