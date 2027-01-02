@@ -133,6 +133,9 @@ that you already have is affected.
   Fourier kernel normalization, including angular frequencies.
 - **`residue`** of a gamma or polygamma function at a pole with a symbolic number,
   such as `residue(gamma(z), z, -n)`, was 0. It is `(-1)**n/gamma(n + 1)`.
+- **`integrate`** lost the mass of a `DiracDelta` with an absolute value, `Max`,
+  or `Min` in its argument, or with a scale of unknown sign, and gave 0.
+  `DiracDelta(...).expand(diracdelta=True)` was 0 where not all roots are known.
 
 ## 0.1.8 (2027-01-01)
 

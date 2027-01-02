@@ -36,6 +36,29 @@ fn has_func(e: &Expr, fs: &[Func]) -> bool {
         .any(|n| matches!(n.node(), Node::Func(f, _) if fs.contains(f)))
 }
 
+/// `f.rewrite(Piecewise)` with the deltas kept: as a function of the points,
+/// `DiracDelta(u)` is 0 but for some of them, and its integral would be 0. The
+/// pieces of `u` become those of the delta.
+fn pieces_beside_deltas(c: &Context, f: &Expr) -> Result<Expr> {
+    let rewrite = |e: &Expr| c.rewrite(e, crate::rewrite::Target::Piecewise);
+    let (mut hidden, mut shown) = (ExprMap::default(), ExprMap::default());
+    for n in post_order(std::slice::from_ref(f)) {
+        let Node::Func(Func::DiracDelta, args) = n.node() else {
+            continue;
+        };
+        let mut args = args.to_vec();
+        args[0] = rewrite(&args[0])?;
+        let name = c.dummy(Some("delta"), &[(Fact::Real, true)], None)?;
+        shown.insert(name.clone(), c.func(Func::DiracDelta, &args)?);
+        hidden.insert(n, name);
+    }
+    if hidden.is_empty() {
+        return rewrite(f);
+    }
+    let rest = rewrite(&c.xreplace_one(f, &hidden))?;
+    Ok(c.xreplace_one(&rest, &shown))
+}
+
 fn ends_real(a: Option<&Expr>, b: &Expr) -> bool {
     let real = |e: &Expr| facts(e).extended_real() == Some(true);
     a.is_some_and(real) && real(b)
@@ -1467,7 +1490,7 @@ fn by_antiderivatives(c: &Context, function: Expr, search: &Search<'_>) -> Resul
         {
             let xr = c.dummy(Some("xr"), &[(Fact::Real, true)], None)?;
             let f = c.xreplace1(&function, x, &xr);
-            let f = c.rewrite(&f, crate::rewrite::Target::Piecewise)?;
+            let f = pieces_beside_deltas(c, &f)?;
             function = c.xreplace1(&f, &xr, x);
         } else if l.len() == 3
             && has_func(&function, &[Func::Heaviside])
@@ -1487,7 +1510,7 @@ fn by_antiderivatives(c: &Context, function: Expr, search: &Search<'_>) -> Resul
                 function = c.xreplace1(&f, &xr, x);
             }
         } else if has_func(&function, &[Func::Min, Func::Max]) {
-            function = c.rewrite(&function, crate::rewrite::Target::Piecewise)?;
+            function = pieces_beside_deltas(c, &function)?;
         }
         if has_func(&function, &[Func::Piecewise]) && !is_piecewise(&function) {
             function = c.piecewise_fold(&function, None)?;

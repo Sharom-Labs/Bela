@@ -24,6 +24,11 @@ impl DeltaExpandContext for crate::Context {
             return Ok(d.clone());
         };
         let roots = self.roots_dict(&p, false)?;
+        // A root that isn't known has its share of the mass too.
+        let found: usize = roots.iter().map(|(_, m)| *m).sum();
+        if self.poly_degree(&p, 0) != i64::try_from(found).ok() {
+            return Ok(d.clone());
+        }
         let darg = self.func_(Func::Abs, vec![self.diff1(&args[0], x)?]);
         let mut result = vec![];
         for (r, m) in roots {
