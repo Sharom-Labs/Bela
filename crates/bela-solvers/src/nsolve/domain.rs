@@ -68,7 +68,24 @@ fn validated(
             *v = rounded;
         }
         if !permits(c, v, x, wp)? {
-            return Ok(None);
+            // The iteration may stop a little off the real axis, or beyond
+            // the end of the domain at zero.
+            let close = mpnum::pow2(-wp / 3);
+            let on_the_edge = [MpN::R(real_part(v).clone()), MpN::from_int(0, wp)];
+            let mut found = None;
+            for candidate in on_the_edge {
+                if mp::mpf_lt(&v.sub(&candidate, wp).abs(wp), &close)
+                    && permits(c, &candidate, x, wp)?
+                {
+                    found = Some(candidate);
+                    break;
+                }
+            }
+            let Some(candidate) = found else {
+                return Ok(None);
+            };
+            projected = true;
+            *v = candidate;
         }
     }
     if vars.iter().all(|x| ask(x, Fact::Integer) == Some(true)) {
@@ -80,7 +97,20 @@ fn validated(
             .collect::<Result<Vec<_>>>()?;
         let assignment = vars.iter().cloned().zip(values).collect::<Vec<_>>();
         for equation in f {
-            if !c.subs_dict(equation, &assignment)?.is_zero() {
+            let residual = c.subs_dict(equation, &assignment)?;
+            if residual.is_zero() {
+                continue;
+            }
+            // A rounded equation holds within the tolerance of the search,
+            // an exact one (`3*log(2) - log(8)`) at any precision.
+            let (precision, tol) = if crate::traverse::has_float(equation) {
+                let tol = opts.tol.clone().unwrap_or_else(|| mpnum::pow2(11 - wp));
+                (wp, tol)
+            } else {
+                (4 * wp, mpnum::pow2(-4 * wp))
+            };
+            let size = c.mp_eval(&residual, &[], &[], precision)?.abs(precision);
+            if findroot::verify(&size, &tol, precision).is_err() {
                 return Ok(None);
             }
         }
@@ -96,7 +126,9 @@ fn validated(
 }
 
 /// Make a bounded collection of local (reflected/projected) and small
-/// interior starting points. A failed search is not a proof of nonexistence.
+/// interior starting points. Without `retry`, as for an interval that has to
+/// contain the root, only the given ones are tried. A failed search is not a
+/// proof of nonexistence.
 pub(super) fn solve(
     c: &Context,
     initial: &[MpN],
@@ -104,12 +136,14 @@ pub(super) fn solve(
     equations: &[Expr],
     opts: &FindRootOpts,
     wp: i64,
+    retry: bool,
     attempt: impl Fn(&[MpN]) -> Result<Vec<MpN>>,
 ) -> Result<Vec<MpN>> {
     if !vars.iter().any(declared) {
         return attempt(initial);
     }
     let original = attempt(initial);
+    let failure = original.as_ref().err().cloned();
     match original {
         Ok(root) => {
             if let Some(root) = validated(c, root, vars, equations, opts, wp)? {
@@ -121,7 +155,7 @@ pub(super) fn solve(
         Err(e) => return Err(e),
     }
     let mut choices = Vec::with_capacity(initial.len());
-    for (i, start) in initial.iter().enumerate() {
+    for (i, start) in initial.iter().enumerate().filter(|_| retry) {
         let x = &vars[i % vars.len()];
         let real = MpN::R(real_part(start).clone());
         let mut seeds = vec![start.clone(), real.clone(), real.neg(wp)];
@@ -165,6 +199,9 @@ pub(super) fn solve(
                 Err(e) => return Err(e),
             }
         }
+    }
+    if let Some(failure) = failure {
+        return Err(failure);
     }
     Err(Error::InvalidArgument(
         "Could not find root consistent with the declared assumptions. Try another starting point or tweak arguments.".into(),

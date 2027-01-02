@@ -108,7 +108,11 @@ impl NsolveContext for crate::Context {
                 });
                 eval(e.as_ref().map_err(Clone::clone)?, v)
             };
-            let roots = domain::solve(self, &x0, vars, &a.f, &opts, wp, |start| {
+            let retry = !matches!(
+                solver,
+                "bisect" | "illinois" | "pegasus" | "anderson" | "ridder"
+            );
+            let roots = domain::solve(self, &x0, vars, &a.f, &opts, wp, retry, |start| {
                 if solver != "secant" {
                     return scalar::findroot(solver, &fun, &df, &d2f, start, &opts, wp)
                         .map(|root| vec![root]);
@@ -144,7 +148,7 @@ impl NsolveContext for crate::Context {
                 .map(|row| row.iter().map(|e| self.mp_eval(e, &fargs, v, wp)).collect())
                 .collect()
         };
-        let r = domain::solve(self, &x0, &fargs, &a.f, &opts, wp, |start| {
+        let r = domain::solve(self, &x0, &fargs, &a.f, &opts, wp, true, |start| {
             findroot_mdnewton(&fun, &jfun, start, &opts, wp)
         })?;
         r.iter().map(|x| self.mp_to_expr(x, a.prec)).collect()

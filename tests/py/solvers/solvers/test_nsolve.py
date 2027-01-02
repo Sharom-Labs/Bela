@@ -183,3 +183,32 @@ def test_nsolve_does_not_return_an_imaginary_root_for_a_real_unknown():
     r = s.Symbol("r", real=True)
     with pytest.raises(ValueError, match="declared assumptions"):
         s.nsolve(r**2 + 1, r, s.I)
+
+
+@pytest.mark.parametrize("rounded", [False, True])
+def test_nsolve_finds_an_integer_root_of_an_equation_with_logarithms(rounded):
+    s = sympy_bela
+    i = s.Symbol("i", integer=True)
+    exact = i * s.log(2) - s.log(8)
+    assert int(s.nsolve(exact.evalf() if rounded else exact, i, 2.5)) == 3
+    near = s.Rational(1, 10**30)
+    if not rounded:
+        with pytest.raises(ValueError, match="declared assumptions"):
+            s.nsolve(exact + near, i, 2.5)
+
+
+def test_nsolve_keeps_a_root_at_the_end_of_the_declared_domain():
+    s = sympy_bela
+    r = s.Symbol("r", nonnegative=True)
+    assert abs(s.nsolve(s.sin(r), r, 0.1)) < 1e-15
+    assert abs(s.nsolve(r**2, r, 1)) < 1e-6
+    real = s.Symbol("t", real=True)
+    assert float(s.nsolve(real**3 - 1, real, 1 + s.I)) == 1
+
+
+def test_nsolve_looks_for_the_root_in_the_given_interval_only():
+    s = sympy_bela
+    p = s.Symbol("p", positive=True)
+    assert abs(s.nsolve(p**2 - 2, p, (1, 2), solver="bisect") - s.sqrt(2)) < 1e-12
+    with pytest.raises(ValueError, match="declared assumptions"):
+        s.nsolve(p**2 - 2, p, (-2, -1), solver="bisect")
