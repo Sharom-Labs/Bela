@@ -1520,6 +1520,7 @@ version = "0.1.8"
 dependencies = [
  "bela-codegen",
  "bela-core",
+ "bela-evalf",
  "bela-logic",
  "bela-matrices",
  "bela-matrix",
