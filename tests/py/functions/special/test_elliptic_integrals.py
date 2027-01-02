@@ -158,7 +158,17 @@ COVERED_UPSTREAM = {
     "str(elliptic_pi(y, x).rewrite('Integral'))",
     "str(elliptic_pi(y, z, x).rewrite('Integral'))",
 }
-CASES = [c for c in CASES if c not in COVERED_UPSTREAM]
+# The closed forms hold only before the first pole on the way to z: see
+# test_a_circular_integral_past_a_pole.
+WRONG_PAST_A_POLE = {
+    "elliptic_pi(1, z, 0)",
+    "elliptic_pi(1, -z, 0)",
+    "elliptic_pi(1, pi, 0)",
+    "elliptic_pi(x, -z, 0)",
+    "elliptic_pi(2, z, 0)",
+    "elliptic_pi(2, -z, 0)",
+}
+CASES = [c for c in CASES if c not in COVERED_UPSTREAM | WRONG_PAST_A_POLE]
 
 
 def _numeric_cases():
@@ -334,3 +344,15 @@ def test_elliptic_pi_keeps_digits_at_turning_point(digits, numerator, turns, m, 
         target = M.Rational(expected)
         ulp = M.Integer(10) ** ((0 if abs(target) >= 1 else -1) - digits + 1)
         assert abs(M.Rational(value) - target) <= ulp
+
+
+def test_a_circular_integral_past_a_pole():
+    from sympy_bela.sympy import Rational, Symbol, elliptic_pi, pi, tan, zoo
+
+    z = Symbol("z")
+    # The integral of sec(t)**2 is tan(z) before t = pi/2, and diverges there.
+    assert elliptic_pi(1, Rational(3, 2), 0) == tan(Rational(3, 2))
+    assert elliptic_pi(1, pi / 2, 0) == elliptic_pi(1, pi, 0) == zoo
+    assert elliptic_pi(1, 0, 0) == 0
+    assert elliptic_pi(1, z, 0).has(elliptic_pi)
+    assert elliptic_pi(2, z, 0).has(elliptic_pi)

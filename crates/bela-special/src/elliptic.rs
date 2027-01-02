@@ -228,9 +228,13 @@ impl EllipticContextInternal for crate::Context {
         if t(m, Fact::Zero) && is_int_one(n) {
             // The integrand is sec(z)**2 here; tan is valid before the
             // first pole but cannot be continued as a definite real integral.
-            return self
-                .in_principal_real_interval(z)
-                .then(|| self.sf1(Func::Tan, z));
+            if self.in_principal_real_interval(z) {
+                return Some(self.sf1(Func::Tan, z));
+            }
+            // At a multiple of pi/2 the path ends at a pole or has passed one.
+            let quarters = self.div_(&self.m2(&self.int(2), z), &self.pi_());
+            return (t(&quarters, Fact::Integer) && t(&quarters, Fact::Nonzero))
+                .then(|| self.zoo());
         }
         if is_int_one(n) {
             // elliptic_f(z, m) + (sqrt(1 - m*sin(z)**2)*tan(z) - elliptic_e(z, m))/(1 - m)
