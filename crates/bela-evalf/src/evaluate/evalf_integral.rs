@@ -46,8 +46,8 @@ impl Evaluator<'_> {
             return Err(Fail::NotImpl);
         }
         let distribution = |e: &Expr| {
-            kernel::util::has_where(e, |a| {
-                kernel::util::is_func(a, kernel::expr::Func::DiracDelta)
+            kernel::traverse::has_where(e, |a| {
+                matches!(a.node(), Node::Func(kernel::expr::Func::DiracDelta, _))
             })
         };
         if distribution(&expr.args()[0]) {
@@ -60,7 +60,7 @@ impl Evaluator<'_> {
             let area = self.doit(&exact).map_err(|_| Fail::NotImpl)?;
             if area == exact
                 || distribution(&area)
-                || kernel::util::has_where(&area, |a| {
+                || kernel::traverse::has_where(&area, |a| {
                     matches!(
                         a.node(),
                         Node::Compound(
