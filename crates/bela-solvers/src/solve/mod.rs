@@ -493,6 +493,7 @@ impl SolveContextInternal for crate::Context {
             && !flags.manual
             && !flags.implicit
             && let ([equation], [symbol]) = (f.as_slice(), symbols.as_slice())
+            && !self.is_linear_in(equation, &symbols)
         {
             // A one-by-one system has exactly the scalar equation's roots.
             // Inverting it as a system row can lose branch information
