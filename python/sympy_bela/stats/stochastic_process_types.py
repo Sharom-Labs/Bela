@@ -4,6 +4,9 @@ objects are bela expressions built in Rust (``bela_stats``)."""
 
 import sympy_bela._sympy_bela as _r
 import sympy_bela._sympy_bela.stats as _st
+
+# Installs the class of the probability spaces that the processes have.
+import sympy_bela.stats.stochastic_process  # noqa: F401
 from sympy_bela.core import Basic, S, Symbol
 from sympy_bela.core import sympify as _sympify
 from sympy_bela.logic.boolalg import Boolean
