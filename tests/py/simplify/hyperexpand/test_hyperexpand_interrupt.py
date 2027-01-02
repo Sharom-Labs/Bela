@@ -1,7 +1,6 @@
-"""devise_plan's shift loop never ends for a Float parameter whose bucket
-origin is an Integer (SymPy 1.13+: ``Float(3.0) != 3``), in SymPy as in
-bela. SymPy can be interrupted there; so must the native loop, which
-runs the host's signal handlers once per shift."""
+"""devise_plan takes one shift after the other, which is long for parameters
+far from those of a known formula. The native loop runs the host's signal
+handlers once per shift."""
 
 import signal
 import threading
@@ -16,7 +15,7 @@ import sympy_bela.sympy as sympy_bela
     or threading.current_thread() is not threading.main_thread(),
     reason="needs SIGALRM on the main thread",
 )
-def test_endless_devise_plan_is_interruptible():
+def test_long_devise_plan_is_interruptible():
     class Stop(Exception):
         pass
 
@@ -29,8 +28,18 @@ def test_endless_devise_plan_is_interruptible():
     try:
         signal.setitimer(signal.ITIMER_REAL, 0.5)
         with pytest.raises(Stop):
-            sympy_bela.hyperexpand(sympy_bela.hyper([1.0, 2], [3.0], x))
+            sympy_bela.hyperexpand(sympy_bela.hyper([1, 2], [2000], x))
     finally:
         signal.setitimer(signal.ITIMER_REAL, 0)
         signal.signal(signal.SIGALRM, old)
     assert time.monotonic() - start < 30
+
+
+def test_a_plan_for_integral_decimals_ends():
+    x = sympy_bela.Symbol("x")
+    value = sympy_bela.hyperexpand(sympy_bela.hyper([1.0, 2], [3.0], x))
+    # -6 - 18*log(2/3) at x = 1/3.
+    assert (
+        abs(float(value.subs(x, sympy_bela.Rational(1, 3))) - 1.2983719459469601)
+        < 1e-12
+    )
