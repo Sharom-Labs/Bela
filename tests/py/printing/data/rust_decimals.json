@@ -1,0 +1,74 @@
+{
+ "('printer', 'x/sqrt(y)', 'rust')": {
+  "before": "x/y.sqrt()",
+  "after": "x*y.sqrt().recip()"
+ },
+ "('printer', 'asech(x)', 'rust')": {
+  "before": "((-1 + x.recip()).sqrt()*(1 + x.recip()).sqrt() + x.recip()).ln()",
+  "after": "((1.0 + x.recip()).sqrt()*(-1.0 + x.recip()).sqrt() + x.recip()).ln()"
+ },
+ "('settings', 'asech(x)', 'rust', 'assign')": {
+  "before": "res = ((-1 + x.recip()).sqrt()*(1 + x.recip()).sqrt() + x.recip()).ln();",
+  "after": "res = ((1.0 + x.recip()).sqrt()*(-1.0 + x.recip()).sqrt() + x.recip()).ln();"
+ },
+ "('settings', 'asech(x)', 'rust', 'unstrict')": {
+  "before": "((-1 + x.recip()).sqrt()*(1 + x.recip()).sqrt() + x.recip()).ln()",
+  "after": "((1.0 + x.recip()).sqrt()*(-1.0 + x.recip()).sqrt() + x.recip()).ln()"
+ },
+ "('settings', 'asech(x)', 'rust', 'not-human')": {
+  "before": [
+   [],
+   [],
+   "((-1 + x.recip()).sqrt()*(1 + x.recip()).sqrt() + x.recip()).ln()"
+  ],
+  "after": [
+   [],
+   [],
+   "((1.0 + x.recip()).sqrt()*(-1.0 + x.recip()).sqrt() + x.recip()).ln()"
+  ]
+ },
+ "('printer', 'acsch(x)', 'rust')": {
+  "before": "((1 + x.powi(-2)).sqrt() + x.recip()).ln()",
+  "after": "(x.recip() + (1.0 + x.powi(-2)).sqrt()).ln()"
+ },
+ "('printer', 'acot(asin(x))', 'rust')": {
+  "before": "((1_f64/2.0)*(x/((1 - x.powi(2)).sqrt() + 1)).atan().recip()).atan()",
+  "after": "((1_f64/2.0)*(x/(1.0 + (-x.powi(2) + 1.0).sqrt())).atan().recip()).atan()"
+ },
+ "('settings', 'acot(asin(x))', 'rust', 'assign')": {
+  "before": "res = ((1_f64/2.0)*(x/((1 - x.powi(2)).sqrt() + 1)).atan().recip()).atan();",
+  "after": "res = ((1_f64/2.0)*(x/(1.0 + (-x.powi(2) + 1.0).sqrt())).atan().recip()).atan();"
+ },
+ "('settings', 'acot(asin(x))', 'rust', 'unstrict')": {
+  "before": "((1_f64/2.0)*(x/((1 - x.powi(2)).sqrt() + 1)).atan().recip()).atan()",
+  "after": "((1_f64/2.0)*(x/(1.0 + (-x.powi(2) + 1.0).sqrt())).atan().recip()).atan()"
+ },
+ "('settings', 'acot(asin(x))', 'rust', 'not-human')": {
+  "before": [
+   [],
+   [],
+   "((1_f64/2.0)*(x/((1 - x.powi(2)).sqrt() + 1)).atan().recip()).atan()"
+  ],
+  "after": [
+   [],
+   [],
+   "((1_f64/2.0)*(x/(1.0 + (-x.powi(2) + 1.0).sqrt())).atan().recip()).atan()"
+  ]
+ },
+ "('printer', 'acot(acos(x)) + acot(atan(x))', 'rust')": {
+  "before": "(((1_f64/2.0)*PI*(-x*(x.powi(-2)).sqrt() + 1) + ((1 - x.powi(2)).sqrt()/x).atan()).recip()).atan() + (x.atan().recip()).atan()",
+  "after": "(((1_f64/2.0)*PI*(-x*(x.powi(-2)).sqrt() + 1) + (x.recip()*(-x.powi(2) + 1.0).sqrt()).atan()).recip()).atan() + (x.atan().recip()).atan()"
+ },
+ "('printer', 'asec(atan(x))', 'rust')": {
+  "before": "(x/((x.powi(2)).sqrt()*((x.powi(2) + 1).sqrt().recip()).acos())).acos()",
+  "after": "(x*(x.powi(2)).sqrt().recip()*((1.0 + x.powi(2)).sqrt().recip()).acos().recip()).acos()"
+ },
+ "('printer', 'acoth(asinh(x) + atanh(x))', 'rust')": {
+  "before": "-(1_f64/2.0)*(1 - 1/(-(1_f64/2.0)*(1 - x).ln() + (1_f64/2.0)*(x + 1).ln() + (x + (x.powi(2) + 1).sqrt()).ln())).ln() + (1_f64/2.0)*(1 + (-(1_f64/2.0)*(1 - x).ln() + (1_f64/2.0)*(x + 1).ln() + (x + (x.powi(2) + 1).sqrt()).ln()).recip()).ln()",
+  "after": "-(1_f64/2.0)*(1 - 1/(-(1_f64/2.0)*(1 - x).ln() + (1_f64/2.0)*(x + 1).ln() + (x + (1.0 + x.powi(2)).sqrt()).ln())).ln() + (1_f64/2.0)*(1 + (-(1_f64/2.0)*(1 - x).ln() + (1_f64/2.0)*(x + 1).ln() + (x + (1.0 + x.powi(2)).sqrt()).ln()).recip()).ln()"
+ },
+ "('printer', 'acsch(acosh(x))', 'rust')": {
+  "before": "((1 + (x + (x - 1).sqrt()*(x + 1).sqrt()).ln().powi(-2)).sqrt() + (x + (x - 1).sqrt()*(x + 1).sqrt()).ln().recip()).ln()",
+  "after": "((1.0 + (x + (x + 1.0).sqrt()*(x - 1.0).sqrt()).ln().powi(-2)).sqrt() + (x + (x + 1.0).sqrt()*(x - 1.0).sqrt()).ln().recip()).ln()"
+ }
+}

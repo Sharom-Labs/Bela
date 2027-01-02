@@ -2,9 +2,11 @@
 printers against SymPy's: the same code for the same expressions, with
 and without assignments, and the same errors."""
 
+import json
 import random
 import re
 from itertools import product
+from pathlib import Path
 
 import code_exprs
 import code_printer_adoptions
@@ -128,6 +130,9 @@ def evaluated(M, src):
 HELPERS = source_digest(code_exprs, sympy_exact, code_printer_adoptions) + [
     code_printer_adoptions.DIGEST
 ]
+RUST_DECIMALS = json.loads(
+    (Path(__file__).parent / "data/rust_decimals.json").read_text()
+)
 CANT_BUILD = ("SymPy can't build it",)
 
 
@@ -197,6 +202,19 @@ def test_printer(batch, sympy_reference):
     run_cases(batch, lambda row: _check_printer(*row, sympy_reference))
 
 
+def rust_expected(case, code):
+    """SymPy's code, or the reviewed one with decimals beside decimals.
+
+    Rust adds no integer to an `f64`: `1.0 + x.recip()`, not `1 + x.recip()`.
+    """
+    record = RUST_DECIMALS.get(repr(case))
+    if record is None:
+        return code
+    assert json.loads(json.dumps(code)) == record["before"], case
+    after = record["after"]
+    return tuple(after) if isinstance(after, list) else after
+
+
 def _check_printer(src, printer, sympy_reference):
     case = ("printer", src, printer)
     expected = reviewed_or_sympy(sympy_reference, case, src, printer)
@@ -206,8 +224,8 @@ def _check_printer(src, printer, sympy_reference):
     def ours():
         return printed(sympy_bela, evaluated(sympy_bela, src), printer)
 
-    assert sympy_reference.measure("sympy_bela", case, ours) == grouped(
-        printer, expected
+    assert sympy_reference.measure("sympy_bela", case, ours) == rust_expected(
+        case, grouped(printer, expected)
     )
 
 
@@ -226,8 +244,8 @@ def _check_printer_settings(src, printer, variant, sympy_reference):
     def ours():
         return printed(sympy_bela, evaluated(sympy_bela, src), printer, **kw)
 
-    assert sympy_reference.measure("sympy_bela", case, ours) == grouped(
-        printer, expected
+    assert sympy_reference.measure("sympy_bela", case, ours) == rust_expected(
+        case, grouped(printer, expected)
     )
 
 
