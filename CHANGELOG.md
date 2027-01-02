@@ -4,96 +4,66 @@ What changed for users of sympy-Bela, newest version first. Wrong answers come f
 in each version, with the versions that have them: check there whether a result
 that you already have is affected.
 
-## 0.1.9 (Unreleased)
+## 0.1.9 (2027-01-02)
 
 ### Wrong answers corrected
 
+These are in every version before, unless a line says something else.
+
+- **`solve`** gave false solutions for the real or the imaginary part of an unknown:
+  `solve([x - 1, re(x) - 2], x)` gave `[{x: 1, re(x): 2, im(x): I}]`, and is `[]` now.
+- **`integrate`** of a `DiracDelta` lost its mass where the argument has an absolute value,
+  `Max`, or `Min`, or a factor of unknown sign: `integrate(DiracDelta(Abs(x) - 1), (x, -5, 5))`
+  was 0, and is 2. `evalf` of an integral with a `DiracDelta` was 0 too, and
+  `DiracDelta(...).expand(diracdelta=True)` where not all roots are known.
+- **`sympy.stats.P`** was 0 for events with the absolute value or an even power of a function of
+  several variables. For two uniform variables, `P(Abs(X - Y) > 1/2)` is 1/4.
+- **`residue`** of a gamma or polygamma function at a pole `-n` was 0 for a symbol `n` that is a
+  nonnegative integer. `residue(gamma(z), z, -n)` is `(-1)**n/gamma(n + 1)`. Poles of `beta`,
+  `binomial`, `ff`, `lowergamma`, `harmonic`, and `catalan` have their residues too, also at
+  numbers: `residue(beta(z, w), z, -2)` was 0. Where an integer symbol makes a pole only for some
+  of its values, as in `residue(gamma(z/2), z, -n)`, there is a `NotImplementedError` instead of 0.
+- **`elliptic_pi(n, z, 0)`** has its form with the tangent only up to the first pole. Past it the
+  form lost whole periods: `elliptic_pi(Rational(1, 2), x, 0).subs(x, 5)` was -1.66 and is 7.22.
+- **`hermite_prob(n, 0)`** had a wrong factor for a symbol `n`: with 4 for `n` it gave 3/4, and the
+  value is 3.
+- **`zeta(s, oo)`** was 0 for every `s`. It stays as it is where the real part of `s` isn't known.
+- **`log2(2**x)` and `log10(10**x)`** were `x`, which is false for complex `x`. They need a real `x` now.
+- **`linprog`** ignored negative lower bounds: with `bounds=(-3, 4)`, the minimum of `x` was 0.
+- **`laplace_transform`** of a difference divided by `t`, such as `(1 - exp(-t))/t`, was split into
+  integrals that diverge, with a false half-plane of convergence. It is `log(1 + 1/s)`.
+  **`mellin_transform`** of `exp(-x) - 1` had a false strip of convergence for the same reason.
+- **`diophantine(x*y + y*z + z*x)`** left out multiples of its solutions.
+- **`solveset`** of two equal exponentials could have `nan` among the solutions, and now has all
+  complex periods.
+- **`solve`** with the hyperbolic tangent excludes a solution whose sign contradicts the
+  assumptions on the unknown.
+- **`nsolve`** gave roots that contradict the assumptions on the unknown, such as 2 for a negative one.
+  It tries other starting points, and raises an error if none of them leads to an allowed root.
+- **`linsolve`** gave solutions with `nan` for coefficients that are infinite. It raises a `TypeError` now.
+- **`dsolve`** keeps to the branch of a square root, a logarithm, or an inverse sine for which the
+  solution is right, in equations such as `f'' = sqrt(1 - f'**2)`. Some answers are
+  relations between `x` and `f(x)` now.
+- **`limit`** of a logarithm whose argument tends to the negative real axis looks at the side it
+  comes from, and **`atan`** at infinity at the real part of the direction.
+- A definite integral with a logarithm in the denominator keeps its divergence where a lower
+  end with a parameter can lie before the pole.
+- **`series`** of a power whose exponent isn't real, such as `(x + x**2)**(3*I)`, left out terms that belong to it.
+- A strict inequality against `oo` is no longer decided where the other side can be infinite too:
+  `Max(r, 1) < oo` was `True` for an extended real `r`.
+- **`evalf`** of a sum no longer leaves out a term whose divisor is too small for its digits:
+  `(pi + exp(-2000)/(coth(1000) - 1)).evalf()` gave pi. It stays as it is now, and has its value
+  with `maxn=2000`. This was the known issue of 0.1.8.
+- A number that `evalf` can't determine no longer counts as neither positive nor negative.
+- **`subs`** of matrices for noncommutative symbols multiplies the matrices, in their order.
+  A matrix could become an entry of the other one before.
+- **`Poly` and `PurePoly`** read a `Tuple` of coefficients like a list. It was taken for one coefficient before, unlike in SymPy.
+- **`measure_partial`** mixed up results with different bits if their numbers were the same.
 - **`NonElementaryIntegral`** kept its claim when it was changed: with
   `i = risch_integrate(a*exp(x**2) + 2*x, x)`, the part of `i.subs(a, 0)` that stays
   unevaluated still claimed to have no elementary antiderivative. After a substitution, a
   derivative with respect to a parameter, or any other change, it is a plain `Integral`
-  now, except for a new name of a symbol. This is in every version before, and in SymPy.
-- A number that `evalf` can't determine is no longer taken for neither positive
-  nor negative.
-- **`residue`** of a gamma or polygamma function at a pole with a symbolic number,
-  such as `residue(gamma(z), z, -n)`, was 0. It is `(-1)**n/gamma(n + 1)`.
-  Poles of `beta`, `binomial`, `ff`, `lowergamma`, `harmonic`, and `catalan` also
-  have their residues, at numbers too: `residue(beta(z, w), z, -2)` was 0. A point
-  that is a pole only for some values of its symbols, as `-n` of `gamma(z/2)`,
-  raises `NotImplementedError` instead of giving 0.
-- **`integrate`** lost the mass of a `DiracDelta` with an absolute value, `Max`,
-  or `Min` in its argument, or with a scale of unknown sign, and gave 0.
-  `DiracDelta(...).expand(diracdelta=True)` was 0 where not all roots are known.
-- **`sympy.stats.P`** of an event with the absolute value or an even power of a
-  function of several variables, such as `P(Abs(X - Y) > 1/2)`, was 0.
-- **`nsolve`** rejects roots that contradict declared assumptions and retries from admissible starting points before reporting no convergence.
-- **`rust_code`** casts integer operands when mixed with a floating-point power, even if the power has no realness assumption.
-- **`evalf`** uses exact integration for Dirac delta terms instead of missing their mass in pointwise quadrature.
-- Strict inequalities against an infinite endpoint now retain cases where an extended-real operand can equal the endpoint.
-- **`solve`** can use Lambert W on equations with a positive rational exponential base.
-- **`solve`** keeps scalar roots when the equation and unknown are supplied as singleton lists.
-- **`subs`** preserves factor order when substituting matrices for noncommutative symbols.
-- **Bessel asymptotics** keep the exact binary value of a floating-point order.
-- **`trigsimp`** preserves the imaginary unit inside principal powers in Gröbner mode.
-- **`atan`** uses the sign of the real part of a ray to choose its limit at infinity.
-- **Mutable arrays** support entrywise conjugation and preserve their array type.
-- **`uniq`** raises `TypeError` on a non-iterable input when iteration begins.
-- **`collect`** retains a standalone series order term.
-- **`Poly` and `PurePoly`** interpret a symbolic `Tuple` of coefficients
-  in descending degree, just like a list. Dictionary monomial keys may
-  also be symbolic tuples.
-- **`nsolve`** now uses the selected named numerical method, including
-  `bisect`, Newton variants, Muller, and false-position variants.
-- **`solve`** no longer gives nonreal values to the real or imaginary components
-  of a complex unknown. For example, `solve([x - 1, re(x) - 2], x)` gives `[]`.
-- **`polys.polyconfig.using`** resets temporary polynomial settings even if
-  the block raises an exception, restoring the previous values rather than
-  the defaults.
-- **`laplace_transform`** transforms differences of constants, exponentials,
-  and cosines divided by time as a whole, giving the right half-plane of convergence instead of splitting
-  the difference into divergent integrals.
-- **`mellin_transform`** accounts for cancellation at zero in differences
-  of decaying exponentials (including an exponential minus a constant).
-- **`linprog`** honors bounds that permit negative coordinates, for single
-  pairs, lists of pairs, and sparse dictionaries.
-- **`solveset`** keeps all complex periods when equating exponentials of
-  affine exponents and excludes spurious `nan` roots.
-- **`zeta(s, oo)`** keeps an unknown order instead of assuming
-  `re(s) > 1`; specializing to a real order below one gives `-oo`.
-- **`log2(2**x)` and `log10(10**x)`** no longer discard the principal
-  branch for an unrestricted exponent.
-- **`elliptic_pi(n, z, 0)`** uses the tangent formula only where no pole
-  lies before `z`, so later specialization no longer loses whole periods.
-- **`measure_partial`** separates outcomes with different measured bit
-  patterns even when their old integer labels collided.
-- **`Dagger`** retains a formal power of a tensor product instead of
-  receiving `None` from the unsupported power expansion.
-- **`limit(log(...))`** checks which side approaches the negative real
-  axis, rather than automatically choosing the value on the cut.
-- **Power series with complex exponents** use the real part of the
-  leading power to decide which correction terms belong in the expansion.
-- **`hermite_prob(n, 0)`** retains the normalization needed when the
-  degree is supplied after construction.
-- **`lambdify(..., "math")`** returns π/2 for `acot` at either signed zero.
-- **`dsolve(..., hint="nth_order_reducible")`** restricts sine charts to
-  the principal slope of the reduced derivative equation.
-- **`dsolve`** reports a checked first integral for inverse-linear
-  logarithmic charts instead of admitting an incompatible Lambert W branch.
-- **Definite logarithmic tails** retain the divergence at a pole even
-  when the lower endpoint is supplied after integration.
-- **`solve`** excludes a hyperbolic-tangent inverse whose sign conflicts
-  with the specified domain of the unknown.
-- **`diophantine`** retains signed and nonsquare multiples in the integer
-  parametrization of the symmetric ternary quadratic `x*y + y*z + z*x`.
-- **`dsolve`** keeps the principal radius in the first integral of radial
-  equations with constant drift, rather than introducing a second sign.
-- **`series` and `limit`** expose the simple pole of the lower incomplete
-  gamma at each order 0, -1, -2, ..., so multiplication by the distance from
-  the pole gives a regular expansion.
-- **Ctrl-C** during an integral could make the program run on without end, with
-  more and more memory, instead of stopping it.
-- **`linsolve`** refuses nonfinite coefficients instead of returning tuples
-  with an undefined coordinate.
+  now, except for a new name of a symbol.
 
 ### New
 
@@ -122,8 +92,14 @@ that you already have is affected.
 
   Definite integrals of these without parameters have closed forms too. With `risch=True`
   you still get the proof that there is no elementary antiderivative.
-- **Numerical arrays:** `lambdify(..., modules="bela", broadcast_constants=True)` fills the broadcast input shape for constant results. The default scalar result is unchanged.
-- **Numerical code generation:** Pass `sqrtm1_opt` to `codegen.rewriting.optimize` before calling `lambdify`, `ccode`, or `fcode` to avoid cancellation in `sqrt(u) - 1` for finite inputs near `u = 1`.
+- **Numerical arrays:** `lambdify(..., modules="bela", broadcast_constants=True)` gives an array in the shape of the inputs also where the result is a constant. Without the option, that is a single number, as before.
+- **Numerical code generation:** `codegen.rewriting.optimize` with `sqrtm1_opt` rewrites `sqrt(u) - 1`, so that code of `lambdify`, `ccode`, or `fcode` keeps its digits near `u = 1`.
+- `nsolve` uses the method that `solver=` names, such as `bisect` or `muller`, where it raised
+  `NotImplementedError`.
+- `solve` finds solutions with `LambertW` for a base that is a rational number:
+  `solve(Rational(5, 2)**x + x, x)`.
+- `series` of powers with a complex exponent, such as `x**I*exp(x)`.
+- `series` and `limit` of `lowergamma(s, z)` at its poles `s = 0, -1, -2, ...`.
 
 ### Changed
 
@@ -155,44 +131,34 @@ that you already have is affected.
   plain text before.
 - Parts of a computation that run on other threads keep the raised limits on work of
   `bela={"effort": "max"}`. They had the usual ones before.
-- **`solve(..., particular=True)`** chooses values for the unknowns only, not
-  for symbols in the coefficients.
-- **`trigsimp(..., method="groebner")`** no longer raises `IndexError` on an
-  expression with a radical in its denominator, such as `sin(x)/sqrt(y)`.
-- **`solve`** with inequalities no longer gets stuck simplifying powers whose
-  exponents may be infinite. Unsupported equations report `NotImplementedError`.
-- **`hyperexpand`** uses the exact values of integral Float parameters when
-  finding formulas that require integer shifts.
-- **`laguerre`** uses the normalized confluent hypergeometric series for
-  numeric values, including when power expansion asks whether a factor is real.
-- **`evalf`** no longer drops a term when the available precision cannot
-  distinguish its divisor from zero. It leaves the expression unevaluated,
-  or reports insufficient precision with `strict=True`.
-- **`besseli.rewrite("jn")`** constructs the spherical Bessel form directly,
-  avoiding a recursive rewrite through the cylindrical function. Numerical
-  evaluation handles the noninteger spherical orders that this produces.
-- **`series`** at infinity handles reciprocal modified Bessel I functions by
-  separating out the decaying exponential before expanding the reciprocal.
-- **`solve`** rejects a reciprocal's formally infinite root before
-  substituting it into the original equation.
-- **`subs(..., simultaneous=True)`** replaces function classes without
-  treating them as scalar expressions or revisiting newly inserted calls.
-- **Sparse polynomial resultants** avoid spending the multiplication work
-  allowance on products of zero coefficients.
-- **`dsolve`** work limits now bound exact powers of rational numbers used
-  while checking symbolic first-order solutions.
-- **`evalf`** ignores an unmatched undefined function class used as a
-  substitution key; an applied function remains a valid key.
-- **`sympy.concrete.delta._simplify_delta`** is available to callers of
-  the compatibility helper.
-- **`sympy.integrals.transforms._fourier_transform`** accepts the caller's
-  Fourier kernel normalization, including angular frequencies.
-- Comparisons with a root of a sum of function values no longer expand its real
-  and imaginary parts, which could take forever.
-- **`evalf`** of `re(...)` or `im(...)` of a value beside a cut whose side can't
-  be decided, and `complex` of functions of it, no longer run without end.
-- **`sympy.stats`**: the probability space of a stochastic process is a `Basic`
-  without importing `sympy.stats.stochastic_process` first.
+- `solve(..., particular=True)` chooses values for the unknowns only, and not for symbols in
+  the coefficients.
+- `solve` with inequalities no longer runs without end for powers whose exponents may be
+  infinite, and raises `NotImplementedError` for equations that it can't solve.
+- `trigsimp(..., method="groebner")` of an expression with a root in its denominator, such as
+  `sin(x)/sqrt(y)`, raised `IndexError`.
+- `hyperexpand` and `laguerre` with floats, and the values of `laguerre` at numbers.
+- `besseli(1, x).rewrite("jn")` raised `RecursionError`.
+- `series` of `1/besseli(0, x)` at infinity raised `PoleError`.
+- `subs(..., simultaneous=True)` can swap functions, as in
+  `(sin(x) + cos(x)).subs({sin: cos, cos: sin}, simultaneous=True)`.
+- `evalf` with `subs=` ignores a function without arguments that isn't in the expression.
+- `dsolve` and resultants of sparse polynomials keep to the limits on their work.
+- `sympy.concrete.delta._simplify_delta` and `sympy.integrals.transforms._fourier_transform`
+  exist, for code that imports them.
+- Comparisons with a root of a sum of function values could take forever. So could `evalf` of
+  the real or the imaginary part of a value beside a branch cut.
+- A stochastic process in `sympy.stats` no longer needs an import of
+  `sympy.stats.stochastic_process` first.
+- Ctrl-C during an integral could make the program run on without end, with more and more
+  memory, instead of stopping it.
+- `rust_code` writes `2.0` and not `2` beside a power with a float, which Rust needs to compile it.
+- `lambdify` of `acot` with `modules="math"` has the value pi/2 at 0, where it divided by zero.
+- `conjugate` works for mutable arrays, and `Dagger` for powers of tensor products.
+- The asymptotic series of a Bessel function keeps all digits of an order that is a float.
+- `collect` keeps the order term of a series if nothing else is left.
+- `uniq` raises `TypeError` for something that can't be iterated, and `polyconfig.using` sets back the
+  earlier options also after an error.
 
 ## 0.1.8 (2027-01-01)
 

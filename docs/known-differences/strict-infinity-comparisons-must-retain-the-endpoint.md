@@ -12,5 +12,5 @@ assert comparison.subs(y, 0) == true
 assert comparison.subs(y, oo) == false
 ```
 
-SymPy 1.14 returns `True` before substitution. bela retains the comparison
+SymPy 1.14 returns `True` before substitution. sympy-Bela retains the comparison
 until it can rule out equality with the endpoint or prove that equality.
