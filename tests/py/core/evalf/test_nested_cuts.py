@@ -126,8 +126,13 @@ def test_no_digit_is_claimed_on_an_undecided_side(inner, sign):
 def test_a_part_beside_an_undecided_side_ends():
     # No precision tells the side of the cut.
     assert abs(float(re(atanh(-2 + I * ZERO))) + 0.549306144334055) < 1e-14
+    part = im(atanh(-2 + I * ZERO), evaluate=False)
     with pytest.raises(TypeError):
-        float(im(atanh(-2 + I * ZERO)))
+        float(part)
+    # That no value was found doesn't prove a zero: it is pi/2 or -pi/2.
+    assert part.is_zero is None
+    assert part.is_positive is None
+    assert (ZERO + 1 / sin(ZERO)).is_positive is None
 
 
 def test_a_part_that_both_sides_share_keeps_its_digits():

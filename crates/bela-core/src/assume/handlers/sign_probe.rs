@@ -126,7 +126,10 @@ fn sign_probe(e: &Expr) -> SignProbe {
         Some(n @ Number::Float(_)) => (Coeff::Num(n.clone()), Coeff::int(0)),
         _ => match c.pure_complex(&f) {
             Some(m) => m,
-            None => return SignProbe::Both(false),
+            // nan and the infinity without a direction have no sign.
+            None if matches!(f.node(), Node::Special(_)) => return SignProbe::Both(false),
+            // The evaluation ended without a value, which says nothing.
+            None => return SignProbe::Unknown,
         },
     };
     let prec = |c: &Coeff| c.as_number().map_or(-1, Number::prec);

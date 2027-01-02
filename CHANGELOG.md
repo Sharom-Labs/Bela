@@ -12,6 +12,8 @@ that you already have is affected.
 
 ### Wrong answers corrected
 
+- A number that `evalf` can't determine is no longer taken for neither positive
+  nor negative.
 - **`residue`** of a gamma or polygamma function at a pole with a symbolic number,
   such as `residue(gamma(z), z, -n)`, was 0. It is `(-1)**n/gamma(n + 1)`.
 - **`integrate`** lost the mass of a `DiracDelta` with an absolute value, `Max`,
