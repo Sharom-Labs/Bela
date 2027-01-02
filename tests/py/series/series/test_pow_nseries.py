@@ -72,3 +72,27 @@ def test_complex_power_series_respects_its_real_magnitude_order(case):
                 series.removeO().subs(x, s.Rational(1, denominator)).evalf(30)
             )
             assert abs(value - expected) < 10 * t**n
+
+
+@pytest.mark.parametrize(
+    "text, n",
+    [
+        ("x**I*(1 + x)", 2),
+        ("x**I/(1 + x)", 2),
+        ("x**I*exp(x)", 3),
+        ("x**(1 + I)*exp(x)", 3),
+        ("x**(2*I)*cos(x)", 4),
+        ("x**(1/2 + I)*sin(x)", 3),
+        ("x**(-1 - 2*I)*log(1 + x)", 2),
+    ],
+)
+def test_a_factor_with_a_complex_exponent_keeps_every_term(text, n):
+    s = sympy_bela
+    x = s.Symbol("x")
+    f = s.sympify(text, rational=True)
+    series = f.series(x, 0, n)
+    assert series.getO() == s.Order(x**n, x)
+    for denominator in (100, 1000):
+        at = s.Rational(1, denominator)
+        difference = (series.removeO() - f).subs(x, at).evalf(30)
+        assert abs(complex(difference)) < 10 * float(at) ** n

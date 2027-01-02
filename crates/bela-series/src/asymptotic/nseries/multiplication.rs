@@ -38,6 +38,16 @@ fn flat_exp_quotient(c: &Context, args: &[Expr], x: &Expr, cdir: &Expr) -> Resul
     Ok(false)
 }
 
+/// The power of `|x|` that `x**power` grows like: an imaginary part of a number
+/// only turns the value.
+fn size(c: &Context, power: &Expr) -> Expr {
+    if crate::assume::is_number(power) && facts(power).real() == Some(false) {
+        c.re_(power)
+    } else {
+        power.clone()
+    }
+}
+
 /// `Context` methods of this module (an extension trait: inherent
 /// methods cannot be added to the kernel's type from this crate).
 pub trait AsymptoticNseriesMultiplicationContextInternal {
@@ -78,7 +88,7 @@ impl AsymptoticNseriesMultiplicationContextInternal for crate::Context {
             let terms: Vec<Expr> = ords
                 .iter()
                 .filter(|(_, m)| crate::assume::is_number(m))
-                .map(|(_, m)| m.clone())
+                .map(|(_, m)| size(self, m))
                 .collect();
             self.add_r(terms)
         };
@@ -95,7 +105,7 @@ impl AsymptoticNseriesMultiplicationContextInternal for crate::Context {
             let mut facs = vec![];
             for (t, m) in ords.clone() {
                 let mm = if crate::assume::is_number(&m) {
-                    m.clone()
+                    size(self, &m)
                 } else {
                     self.zero()
                 };
@@ -160,7 +170,7 @@ impl AsymptoticNseriesMultiplicationContextInternal for crate::Context {
                 // symbolic exponent of unknown sign (x**a*exp(x)) the term
                 // stays, and the remainder below either absorbs it or
                 // declines; dropping it returned a bare O(x**n).
-                if negative(&self.sub_r(&power, &n)?) != Some(false) {
+                if negative(&self.sub_r(&size(self, &power), &n)?) != Some(false) {
                     // Mul(*coeffs) is an explicit constructor; multiplying
                     // it by x**power and accumulating it are operators.
                     let t = self.py_mul(&self.mul_r(coeffs)?, &self.pow_r(x, &power)?)?;
