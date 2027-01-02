@@ -58,7 +58,7 @@ between its parts:
 
 - `releases/` has a list for each release that writes anything differently from the one before: a name, the file
   in hexadecimal, and the value written out. Every later Bela reads all of them. (0.1.5 to 0.1.8
-  write what 0.1.4 does.) These texts were written from the values before they were stored, not from the files.
+  write what 0.1.4 does, and 0.1.9 adds only `owens_t`.) These texts were written from the values before they were stored, not from the files.
 - `valid.txt` has the same three parts, for files that Bela itself would write in another way or not at all: named
   values, extras, and other orders.
 - `roots.txt` says which root of a polynomial [each number means](file-format-classes.md#rules-for-single-classes).
