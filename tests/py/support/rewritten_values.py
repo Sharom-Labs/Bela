@@ -27,6 +27,10 @@ def _yn(order, x):
     return sp.sqrt(sp.pi / 2) / sp.sqrt(x) * sp.bessely(order + sp.S.Half, x)
 
 
+# bessely needs an order that is not an integer.
+KEPT = {f"besseli({order}, x).rewrite('bessely')" for order in ("y", "n", "3")}
+
+
 def _value(symbol, point, k):
     if symbol.is_integer:
         return 2
@@ -45,9 +49,14 @@ def assert_same_values(source, namespace):
     """The rewritten form is another form, with the function's values."""
     function = eval(SOURCE.fullmatch(source)["function"], namespace)
     form = eval(source, namespace)
-    assert form != function, source
+    if form == function:
+        # No form of the asked kind holds for every order and argument.
+        assert source in KEPT, source
+        return
     # Spherical functions of a fractional order have no numeric value.
     difference = function - form.replace(sp.jn, _jn).replace(sp.yn, _yn)
+    if difference == 0:
+        return
     symbols = sorted(difference.free_symbols, key=str)
     assert symbols, source
     for point in POINTS:
