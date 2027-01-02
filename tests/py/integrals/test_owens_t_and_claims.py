@@ -4,7 +4,7 @@ elementary antiderivative.
 
 import pytest
 from sympy_bela import owens_t
-from sympy_bela.sympy import Integral, erf, exp, integrate, symbols
+from sympy_bela.sympy import Integral, Rational, erf, exp, integrate, log, symbols
 from sympy_bela.sympy.integrals.risch import NonElementaryIntegral
 
 x = symbols("x")
@@ -28,3 +28,12 @@ def test_the_claim_is_about_elementary_functions():
 def test_exponentials_of_linear_functions_need_no_owens_t():
     answer = integrate(exp(x) * erf(x + 1), x)
     assert not answer.has(Integral, owens_t)
+
+
+def test_a_part_of_a_sum_may_need_owens_t():
+    f = x * log(x) * exp(x) + exp(x**2) / (x + 1)
+    answer = integrate(f, x)
+    assert answer.has(owens_t) and not answer.has(Integral)
+    point = Rational(3, 7)
+    difference = (answer.diff(x) - f).subs(x, point).evalf(20)
+    assert abs(difference) < 1e-15
