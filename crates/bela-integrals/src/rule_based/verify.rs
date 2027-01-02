@@ -165,7 +165,8 @@ thread_local! {
 }
 
 thread_local! {
-    static MORE_NEGATIVE: Cell<bool> = const { Cell::new(false) };
+    /// Whether the points of [`with_negative_points`] are used.
+    pub(crate) static MORE_NEGATIVE: Cell<bool> = const { Cell::new(false) };
 }
 
 /// Run `f` with [`NEGATIVE`] among the points for a variable that is never

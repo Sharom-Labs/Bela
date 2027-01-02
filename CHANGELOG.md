@@ -70,6 +70,8 @@ that you already have is affected.
   in it, which is `log(exp(x) - 1)`. Each of them is tried once more now.
 - `pprint` and `pretty` write a `NonElementaryIntegral` with an integral sign. It was
   plain text before.
+- Parts of a computation that run on other threads keep the raised limits on work of
+  `bela={"effort": "max"}`. They had the usual ones before.
 
 ## 0.1.8 (2027-01-01)
 

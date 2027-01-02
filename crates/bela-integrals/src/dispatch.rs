@@ -130,7 +130,7 @@ fn at_the_left_out_value(c: &crate::Context, result: &Expr) -> Result<Expr> {
 
 thread_local! {
     /// Whether an answer with an integral left in it is of no use.
-    static WHOLE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    pub(crate) static WHOLE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 /// Run `f`, whose caller has no use for an answer with an integral left in it.

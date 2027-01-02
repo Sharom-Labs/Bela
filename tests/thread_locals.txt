@@ -222,3 +222,23 @@ crates/bela-native-core-ops/src/ops/doit_args.rs	RUNNING	memo	scoped: the result
 crates/bela-par/src/work.rs	HALTED	memo	the user stopped the computation of this thread; never set on workers
 crates/bela-series/src/asymptotic/auxiliary.rs	KNOWN	memo	auxiliary variables for reuse
 crates/bela-simplify/src/fu/rule_memo.rs	RESULTS	memo
+crates/bela-core/src/ext/simplify.rs	FOR_ENGINE	setting	captured
+crates/bela-par/src/work.rs	ALLOWANCE	setting	captured
+crates/bela-integrals/src/dispatch.rs	WHOLE	setting	captured (bela-integrals install)
+crates/bela-integrals/src/integral/reorder.rs	ACTIVE	setting	captured (bela-integrals install)
+crates/bela-integrals/src/rule_based/verify.rs	MORE_NEGATIVE	setting	captured (bela-integrals install)
+crates/bela-integrals/src/integral/rest.rs	KNOWN	memo	answers for the integrals left in a sum
+crates/bela-integrals/src/risch/proof/memo.rs	KNOWN	memo	results of proofs
+crates/bela-evalf/src/evaluate/argument_sides.rs	ON_AXES	memo	the arguments of the measurement in progress, emptied with it
+crates/bela-ode/src/ode/first_order.rs	WAITING	memo	scoped: one equation that is tried with patience; no region solves an equation for another
+crates/bela-ode/src/ode/first_order.rs	HELPED	memo	scoped: what the attempt in progress reports to its caller
+crates/bela-ode/src/ode/first_order.rs	CONDITIONS	memo	scoped: the equation being solved has initial conditions; no region solves an equation for another
+crates/bela-polys/src/f4/tests/rational.rs	PATIENCE	memo	test
+crates/bela-polys/src/f4/tests/rational.rs	TOLD	memo	test
+crates/bela-polys/src/f4/turns.rs	TURNS	memo	scoped: the other algorithm of the F4 run in progress; workers have no turns
+crates/bela-polys/src/f4/turns.rs	LEFT	memo	scoped: F4's work until the next turn; none on workers
+crates/bela-py/src/native/codecs/numeric_scalars.rs	SCRATCH	memo	buffers of one conversion
+crates/bela-rubi/src/signs.rs	PARAMETERS	setting	set only inside a limited scope, which keeps its work on the calling thread
+crates/bela-series/src/asymptotic/branch_side.rs	GROWING	memo	scoped: the variable of the limit in progress; no region computes a part of a limit
+crates/bela-series/src/asymptotic/parameter_signs.rs	UNKNOWN	memo	the sign that the last undecided limit needed, read with its error
+crates/bela-series/src/asymptotic/parameter_signs.rs	OPEN	memo	scoped: the cases that the limit in progress is split into; no region computes a part of a limit

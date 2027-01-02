@@ -230,6 +230,11 @@ pub fn allowance() -> u32 {
     ALLOWANCE.get()
 }
 
+/// Set the [`allowance`] of this thread; the value before.
+pub fn replace_allowance(times: u32) -> u32 {
+    ALLOWANCE.replace(times)
+}
+
 /// No allowance raises a limit above this. An expression that grows without bound
 /// uses gigabytes with so much work, so a limit also protects the memory.
 pub const MOST_ALLOWED: u64 = 60_000_000;

@@ -76,6 +76,11 @@ pub fn for_engine<T>(f: impl FnOnce() -> T) -> T {
     f()
 }
 
+/// Set whether `simplify` serves the engine on this thread; the value before.
+pub(crate) fn replace_for_engine(on: bool) -> bool {
+    FOR_ENGINE.replace(on)
+}
+
 /// Whether a call of the public `simplify` comes from the user.
 pub fn for_user() -> bool {
     !FOR_ENGINE.get()
