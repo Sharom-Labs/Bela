@@ -2,6 +2,8 @@
 //! an iterable of pairs), the order SymPy gives an unordered collection,
 //! then one engine step per pair (or all at once through dummies).
 
+use bela_core::assume::{Fact, ask};
+use bela_core::matrix_node::is_explicit;
 use bela_core::raw::FunctionRef;
 use bela_core::{Error, Expr, Func, Node, Special};
 
@@ -272,10 +274,54 @@ pub fn subs(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
             placeholders.release(&root, true)
         })?));
     }
+    let for_matrix = |(old, new): &(Value, Value)| {
+        matches!(old, Value::Expr(o) if matches!(o.node(), Node::Symbol(_))
+            && ask(o, Fact::Commutative) == Some(false))
+            && matches!(new, Value::Expr(n) if is_explicit(n))
+    };
+    if seq.iter().filter(|pair| for_matrix(pair)).count() > 1 {
+        return matrices_together(ctx, rv, &seq, for_matrix, hack2);
+    }
     for (old, new) in &seq {
         rv = step(ctx, &rv, old, new, hack2)?;
     }
     Ok(rv)
+}
+
+/// The substitution with matrices for several noncommutative symbols. A
+/// matrix takes the other factors of its product into its entries, where the
+/// next matrix would come in as an entry: symbols stand for the matrices until
+/// all are there.
+fn matrices_together(
+    ctx: &Ctx<'_>,
+    mut rv: Value,
+    seq: &[(Value, Value)],
+    for_matrix: impl Fn(&(Value, Value)) -> bool,
+    hack2: bool,
+) -> Result<Value> {
+    let c = ctx.core;
+    let mut held: Vec<(Expr, Value)> = vec![];
+    for pair in seq {
+        let (old, new) = pair;
+        for (_, matrix) in &mut held {
+            *matrix = step(ctx, matrix, old, new, hack2)?;
+        }
+        if for_matrix(pair) {
+            let placeholder = c.dummy(Some("M"), &[(Fact::Commutative, false)], None)?;
+            rv = step(ctx, &rv, old, &Value::Expr(placeholder.clone()), hack2)?;
+            held.push((placeholder, new.clone()));
+        } else {
+            rv = step(ctx, &rv, old, new, hack2)?;
+        }
+    }
+    let mut placeholders = bela_core::build::Placeholders::default();
+    for (placeholder, matrix) in held {
+        placeholders.insert(placeholder, ctx.basic(&matrix)?, None);
+    }
+    let root = ctx.convert(&rv)?;
+    Ok(Value::Expr(
+        ctx.detached(|| placeholders.release(&root, true))?,
+    ))
 }
 
 enum HeadTarget {

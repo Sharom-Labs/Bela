@@ -40,3 +40,20 @@ def test_collect_const_keeps_noncommutative_matrix_products_in_order(simultaneou
     assert f.subs(values, simultaneous=simultaneous).doit() == s.Matrix(
         [[-5, -6], [-6, -13]]
     )
+
+
+def test_matrix_takes_in_the_remaining_noncommutative_factor():
+    a, b = s.symbols("A B", commutative=False)
+    x = s.Symbol("x")
+    product = (a * b).subs(b, s.Matrix([[1, 0], [0, 2]]))
+    assert product.shape == (2, 2)
+    assert product == s.Matrix([[a, 0], [0, 2 * a]])
+    assert product.diff(x) == s.zeros(2)
+
+
+def test_matrices_for_several_symbols_multiply_in_order_with_later_pairs():
+    a, b = s.symbols("A B", commutative=False)
+    x = s.Symbol("x")
+    left, right = s.Matrix([[1, x], [3, 1]]), s.Matrix([[0, 1], [1, 1]])
+    pairs = [(b, right), (x, 3), (a, left), (x, 5)]
+    assert (x * a * b).subs(pairs) == 3 * left.subs(x, 5) * right
