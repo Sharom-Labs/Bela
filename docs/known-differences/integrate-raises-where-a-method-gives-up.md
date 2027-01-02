@@ -13,7 +13,7 @@ polynomials or to elements of a ring. Where that fails, a conversion raises,
 or returns `None` and the next step fails on that. The integrands are fine,
 but `integrate` goes on to its next method only after a `NotImplementedError`.
 
-In Bela the next method follows, and an integral that none of them finds stays
+In sympy-Bela the next method follows, and an integral that none of them finds stays
 unevaluated, as both of these do. The same holds where a number in a step is
 too large to evaluate, and where the constant that joins the pieces of a
 `Piecewise` antiderivative can't be found. With `risch=True` the error is

@@ -13,7 +13,7 @@ not the same specialization as fixing the order first and using the
 finite product (or its reciprocal). `rf(2*n, n)` and products containing
 `rf(n, n)` can lose the same value at zero.
 
-bela keeps the expression with a rising factorial intact when its base
+sympy-Bela keeps the expression with a rising factorial intact when its base
 and order are positive integer multiples of the same integer symbol
 and the symbol is not known positive. This does not disable the
 combinatorial transformations of independently varying base and order.

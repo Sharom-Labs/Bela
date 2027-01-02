@@ -4,4 +4,4 @@ SymPy 1.14.0 returns 1 for `stirling(7, 0, d=2)`, the number of partitions of se
 elements into no sets. With a distance `d`, the first `d` elements are in different
 sets, so for `k < d` there is no partition of more than `k` elements.
 
-bela returns 0 there.
+sympy-Bela returns 0 there.

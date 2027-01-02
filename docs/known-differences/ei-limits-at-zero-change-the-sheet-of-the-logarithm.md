@@ -11,6 +11,6 @@ An integral with a logarithm across zero gets a wrong value from it. The
 imaginary part of `integrate(log(x)*exp(-x), (x, -1, 1))` is the integral of
 `pi*exp(-x)` from -1 to 0, which is `pi*(E - 1)`. SymPy has `pi*(E + 1)`.
 
-Bela takes the leading term of the logarithm of the whole argument in the
+sympy-Bela takes the leading term of the logarithm of the whole argument in the
 direction of the limit. The term `I*pi` is taken off only where the argument
 comes along the negative axis, and not beside it, as for `Ei((-1 + I)*x)`.

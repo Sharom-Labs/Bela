@@ -13,4 +13,4 @@ integrate(x*log(x)/sqrt(x**2 - 1), x)
 The second expression is the related Stewart #323 case, where secant
 substitution originally left only a partial real chart.
 
-bela keeps the original principal values and integrates by parts on the first expression. Its primitive is `2*x*sqrt(x)*(log(x) - 2/3)/3`; direct differentiation gives `sqrt(x)*log(x)` without the reciprocal-log identity. On the cut itself the derivative check compares the principal boundary values, not a derivative across the cut.
+sympy-Bela keeps the original principal values and integrates by parts on the first expression. Its primitive is `2*x*sqrt(x)*(log(x) - 2/3)/3`; direct differentiation gives `sqrt(x)*log(x)` without the reciprocal-log identity. On the cut itself the derivative check compares the principal boundary values, not a derivative across the cut.

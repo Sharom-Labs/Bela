@@ -5,7 +5,7 @@ negative integer into a Bernoulli number at construction. An order such as
 `-2**64 - 1` then raises `OverflowError`, and `1 - 2**61` a `MemoryError`,
 although the function is finite and rational there.
 
-Bela keeps the call unevaluated above a fixed order. It can still be
+sympy-Bela keeps the call unevaluated above a fixed order. It can still be
 evaluated numerically where the result can be represented; `zeta(10**6)`
 differs from 1 by less than `2**(2 - 10**6)`.
 

@@ -1,6 +1,6 @@
-# Get started with bela
+# Get started with sympy-Bela
 
-bela is a Rust symbolic mathematics engine with a Python API modeled on
+Bela is a Rust symbolic mathematics engine with a Python API modeled on
 SymPy. It is alpha software, not a complete replacement. Check the
 [differences from SymPy](../differences-from-sympy.md) before migrating a project.
 

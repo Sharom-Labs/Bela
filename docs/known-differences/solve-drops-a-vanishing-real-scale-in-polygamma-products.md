@@ -25,7 +25,7 @@ strictly below one, so the list misses `x=2`, irrespective of last-bit rounding.
 The source is seeded in
 `tests/py/fuzz/document_seeds/solve-polygamma-zero-scale.json`.
 
-Both bela interfaces now decline the finite-list request when the
+Both sympy-Bela interfaces now decline the finite-list request when the
 other factors are certified finite on the zero-scale specialization.
 
 The standalone document replay substitutes an unrestricted symbol `a` for
@@ -33,5 +33,5 @@ that independent coefficient. For both `s=1` and `s=10**20`,
 `solve(a*r*x*(x**4 + s/sqrt(m) - Float('0.1')), x)` then misses `x=10**6`
 at `r=0, m=1, a=1`. All factors are finite there; exact ball bounds on
 all returned candidates give modulus strictly below `10**6`. The failure
-also occurred on both bela interfaces before extending the zero-scale check.
+also occurred on both Bela interfaces before extending the zero-scale check.
 The specialized equation has solution set `Complexes`.

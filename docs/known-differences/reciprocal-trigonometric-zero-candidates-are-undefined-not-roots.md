@@ -15,7 +15,7 @@ argument cannot create a defined zero, including when an inner expression
 is itself undefined. In particular nan is not a complex point and substituting
 it into each original expression remains undefined.
 
-bela already returns `EmptySet` through its solution-domain validation.
+sympy-Bela already returns `EmptySet` through its solution-domain validation.
 `RECIPROCAL_TRIG_ZERO_CORRECTIONS` now records the exact four reviewed live
 reference outcomes and corrected outputs; reference drift fails closed.
 The regression preserves all three original backlog inputs, verifies the

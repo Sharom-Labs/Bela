@@ -20,6 +20,6 @@ assert p.subs(p, oo) + n.subs(n, -oo) is nan
 that may be zero and the factor that may be infinite must be different ones:
 `-x` is extended real for every extended real `x`.
 
-bela answers `None` unless the facts exclude `nan`. A product is extended
+sympy-Bela answers `None` unless the facts exclude `nan`. A product is extended
 real when no factor that may be zero meets another that may be infinite, and
 a sum when infinities of both signs cannot meet.

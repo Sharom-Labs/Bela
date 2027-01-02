@@ -14,7 +14,7 @@ limit(sqrt(n**2 + n) + n, n, -oo)  # -oo
 be 1; it is -1. The third is `-1/2`, from `n/(sqrt(n**2 + n) - n)`. A limit
 at `-oo` is taken as one at `oo` after `n -> -n`. This leaves an expression
 in a variable that tends to `oo` and is still known to be negative, so that
-`sqrt(n**2)` becomes `-n`. bela continues with a variable without
+`sqrt(n**2)` becomes `-n`. sympy-Bela continues with a variable without
 assumptions.
 
 Regression: `tests/py/series/limits/test_limit_signed_variable.py`.

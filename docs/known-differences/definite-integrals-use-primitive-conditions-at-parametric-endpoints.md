@@ -1,6 +1,6 @@
 # Definite integrals use primitive conditions at parametric endpoints
 
-SymPy 1.14.0 (and earlier bela) substitutes endpoints into a conditional
+SymPy 1.14.0 (and earlier sympy-Bela) substitutes endpoints into a conditional
 primitive without replacing its conditions by conditions for the integral.
 With unrestricted `a, x = symbols('a x')`:
 
@@ -37,7 +37,7 @@ ordered comparison on the rate cannot guard them.
 The primitive difference for `b/(1+a*x)**2` can miss an interior pole:
 `a=-1`, `b=1`, `H=2` gives a divergent positive integral, although its
 endpoint primitive difference is finite. At `a=0` the answer is `b*H`,
-not a primitive pole. bela leaves the original integral pending if the
+not a primitive pole. Bela leaves the original integral pending if the
 pole can move into the interval. It also preserves `b*x**a*log(x)` as a
 whole: moving `b` outside a held integral does not preserve the zero
 fiber reliably when the improper integral diverges before scaling.
@@ -57,7 +57,7 @@ poles, the removable zero-rate fiber, and the logarithmic boundary.
 At `y = -1/2` that is `-4`, but the integrand is positive and the integral
 diverges at `x = 1/2`. Likewise
 `integrate(1/(pi*(1 + (x - a)**2)), (x, -oo, oo))` has its poles
-`x = a +- I` on the real line when `im(a) = +-1`. bela returns the value on
+`x = a +- I` on the real line when `im(a) = +-1`. Bela returns the value on
 the region where no pole lies on the path, and the integral otherwise.
 Adopted: `integrals/tests/test_integrals.py::test_issue_14096` (first
 assertion) and `::test_issue_21721`.

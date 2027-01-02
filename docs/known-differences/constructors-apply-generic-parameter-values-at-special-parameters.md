@@ -37,7 +37,7 @@ itself for the Gegenbauer case: `gegenbauer(2, a, x).subs(a, -1)` is `1`.
 SymPy's own suite asserts the values in the generic form
 (`test_spec_polynomials.py`, `test_gamma_functions.py`,
 `test_trigonometric.py`, `test_cfunctions.py`), so the SymPy dialect keeps
-them for a symbolic parameter. Where the parameter is a given number bela
+them for a symbolic parameter. Where the parameter is a given number sympy-Bela
 returns the defined value instead; that half is on the page
 [constructors give wrong values at exceptional numbers](constructors-give-wrong-values-at-exceptional-numbers.md).
 The native API must not reproduce any of the generic rules: T0414 and T0415

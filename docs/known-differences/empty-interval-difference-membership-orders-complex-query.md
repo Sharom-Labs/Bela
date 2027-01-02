@@ -18,7 +18,7 @@ interval is empty. Thus the difference is empty for every real `r`, and
 membership is false even for nonreal finite queries. The returned predicate
 is false on real queries but fails to represent membership on the full
 stated domain. Replacing `2` with `3` exhibits the same defect. The seed-877
-`contains` replay certified `false` on both bela interfaces for both inputs.
+`contains` replay certified `false` on both sympy-Bela interfaces for both inputs.
 The exact replay also refutes all three pinned-reference predicates at
 `c=I`: they fail on a defined query. It records the result as undefined,
 not as an incorrect returned Boolean.

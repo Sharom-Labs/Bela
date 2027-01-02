@@ -17,7 +17,7 @@ Choosing `z = 0` gives the same exact root `x = 1` for the tangent
 variant. On the regular real domain the unique root is obtained by
 selecting the lower branch according to the sign of `y`.
 
-Both bela interfaces return conditional candidates. Exact branch
+Both sympy-Bela interfaces return conditional candidates. Exact branch
 selection certifies those outputs for the two constant-offset equations,
 including the seam at `y=0`. The seed-877 replay also verifies the
 tangent variant (`findings-500aa6a54.jsonl:486`) on the regular real

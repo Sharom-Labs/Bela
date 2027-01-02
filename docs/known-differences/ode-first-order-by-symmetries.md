@@ -1,7 +1,7 @@
 # Equations of the first order that SymPy refuses
 
 When the methods of SymPy 1.14.0 for an equation of the first order find
-nothing, give only a power series, or take very long, bela tries these:
+nothing, give only a power series, or take very long, sympy-Bela tries these:
 
 | Equation | Reason | Solution |
 | --- | --- | --- |

@@ -16,7 +16,7 @@ The two terms are equal for every positive `x` and differ by a sign on a part
 of the rest, so the equation has infinitely many solutions, and `[]` says that
 there are none. In the same way SymPy returns `[]` for
 `solve(sqrt(x**2) - x, x)`, which holds on the right half plane. A list of solutions can't represent a region:
-bela raises `NotImplementedError` and points to `solveset`, which returns the
+sympy-Bela raises `NotImplementedError` and points to `solveset`, which returns the
 condition set. For a positive `x`, where the equation is an identity, both
 return `[]`, as `solve` does for every identity.
 

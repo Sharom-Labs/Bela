@@ -21,7 +21,7 @@ are those of the nonnegative branch only. SymPy's own complex domain and
 `solve` agree; only the real-domain inversion differs. SymPy's suite
 already expects `x**Rational(3, 5) + 1` to have no real solution.
 
-bela restricts the targets of an odd-denominator rational power to
+sympy-Bela restricts the targets of an odd-denominator rational power to
 `[0, oo)` (`(0, oo)` for a negative exponent) before inverting.
 
 Regression: `tests/py/solvers/solveset/test_solveset_principal_branches.py::test_real_rational_power_is_the_principal_power`.
@@ -31,12 +31,12 @@ Regression: `tests/py/solvers/solveset/test_solveset_principal_branches.py::test
 `continuous_domain(x**Rational(1, 3), x, S.Reals)` gives `Reals`, and the
 inequality solver builds on it: `solveset(x**Rational(1, 3) < 1, x, S.Reals)`
 gives `(-oo, 1)`. At `x = -1` the power is `1/2 + sqrt(3)*I/2`, which is not
-below 1. bela gives `[0, oo)` and `[0, 1)`. `real_root(x, 3)` is the real
+below 1. Bela gives `[0, oo)` and `[0, 1)`. `real_root(x, 3)` is the real
 root and keeps the whole line.
 
 For `tan(r)**Rational(1, 3) <= tan(r)` SymPy looks for roots where `tan(r)` is
 negative and raises `TypeError`, also when the condition is only a part of a
-`Piecewise`. bela leaves these points out; `as_set` raises
+`Piecewise`. Bela leaves these points out; `as_set` raises
 `NotImplementedError` and the `Piecewise` keeps its condition.
 
 Regression: `tests/py/calculus/test_rational_power_domains.py`.

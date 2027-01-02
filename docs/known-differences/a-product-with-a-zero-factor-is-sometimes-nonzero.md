@@ -18,4 +18,4 @@ sees an even integer, and compares the powers of 2 in the denominator with
 `trailing(n.p)`. `trailing(0)` is 0, so the test passes and it returns
 False: zero is called not even. Whether `is_zero` comes out wrong then
 depends on the random order in which `_ask` tries the prerequisite facts
-(see bug 1). bela skips this rule for a zero numerator.
+(see bug 1). sympy-Bela skips this rule for a zero numerator.

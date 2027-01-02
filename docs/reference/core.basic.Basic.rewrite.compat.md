@@ -19,7 +19,7 @@ No independent result checker is listed for this operation. A related scalar or 
 
 ## SymPy differences
 
-bela adopts the corrected signs for the `li` and `erfi` rewrites in [upstream corrections reproduced against SymPy 1.14](../known-differences/upstream-reported-correction-adopted-by-bela.md).
+sympy-Bela adopts the corrected signs for the `li` and `erfi` rewrites in [upstream corrections reproduced against SymPy 1.14](../known-differences/upstream-reported-correction-adopted-by-bela.md).
 
 ## Python — native-backed SymPy dialect
 

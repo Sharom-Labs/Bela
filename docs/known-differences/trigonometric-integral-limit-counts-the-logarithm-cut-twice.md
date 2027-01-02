@@ -9,7 +9,7 @@ the remaining Taylor series starts with the constant `EulerGamma`.
 This can also change a definite integral. The imaginary part of
 `integrate(log(2*x)*sinh(x), (x, -1, 0))` must be
 `pi*(1 - cosh(1))`, since the principal log has imaginary part `pi` on
-that interval. SymPy gives `-pi*(1 + cosh(1))` instead. Bela uses the
+that interval. SymPy gives `-pi*(1 + cosh(1))` instead. sympy-Bela uses the
 one-sided logarithm germ for the endpoint of the primitive, just as it
 does for a standalone limit.
 

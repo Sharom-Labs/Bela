@@ -22,6 +22,6 @@ Two independent checks agree:
   the size of the next term of the series.
 
 The phase `pi*z**2/2` is about `6.3e20`, so reducing it takes about 70 bits
-beyond the digits asked for. bela adds them for large arguments and gives
+beyond the digits asked for. sympy-Bela adds them for large arguments and gives
 `0.49999999998408451`. The correction is recorded in
 `tests/py/core/evalf/data/evalf_digits_adoptions.json`.

@@ -1,4 +1,4 @@
-"""bela, a SymPy-compatible mathematics backend."""
+"""sympy-Bela, a SymPy-compatible mathematics backend."""
 
 from sympy_bela import _naming
 

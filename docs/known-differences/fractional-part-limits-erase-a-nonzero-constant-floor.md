@@ -56,8 +56,8 @@ substitution into `frac` cannot certify the symbolic two-sided limit.
 
 The reduced replay descriptor is
 `tests/py/series/limits/data/fractional_part_parameter_hunt4.json`.
-The seed-877 pre-fix replay refuted both bela interfaces as well as pinned
-SymPy on this original. In bela the leading-term fallback discarded
+The seed-877 pre-fix replay refuted both sympy-Bela interfaces as well as pinned
+SymPy on this original. In Bela the leading-term fallback discarded
 `frac` when the argument's finiteness could not be established.
 
 
@@ -66,12 +66,12 @@ numerator coefficient 16 by 24 in `24*frac(E*x**2/r)/(k**x*r)`.
 At `k=1, r=2`, its limit at `x=1` is `12*(E/2 - 1)` because the
 floor is 1 throughout a neighborhood. Pinned SymPy 1.14.0 returns
 `24*E/(k*r**2)`, which is 12 too large at this point. This witness
-does not settle either bela output over all parameter values.
+does not settle either Bela output over all parameter values.
 
 The original multiplier 16 and the variant 24 also expose a different
-pre-fix bela error. With `k=1, r=E`, the argument `x**2` approaches 1
+pre-fix Bela error. With `k=1, r=E`, the argument `x**2` approaches 1
 from opposite sides as `x` approaches 1. The left limit is respectively
-`16/E` or `24/E`, and the right limit is 0. bela substituted the center
+`16/E` or `24/E`, and the right limit is 0. Bela substituted the center
 inside `frac` and returned a formula specializing to 0, even for the
 requested two-sided limit. A smaller reproducer is
 `limit(2*frac(E*x**2/r), x, 1, dir='+-')`. The standalone fractional-part
@@ -83,7 +83,7 @@ In history record `:1490`, the right-hand series of
 center but is strictly less than 1 just to the right. Indeed,
 `pi/2 < E < pi`, so the derivative `cos(E)-sin(E)/E` is negative.
 The correct constant term is `sinc(E)`, not zero. This also refutes the
-unexpanded expression returned by SymPy 1.14.0. Both bela interfaces now
+unexpanded expression returned by SymPy 1.14.0. Both Bela interfaces now
 report that the symbolic series is unsupported rather than freeze the
 floor; specializing the divisor first gives the correct right-hand series.
 
@@ -92,7 +92,7 @@ expose a related conditional divisor. At `k=7, y=z=p=o=1`, the
 selected divisor is `EulerGamma*x`. For every sufficiently small `x>0`,
 `Mod(1, EulerGamma*x)` is finite and lies in `[0, EulerGamma*x)`.
 SymPy 1.14.0 instead uses the other branch's divisor, `EulerGamma/x`,
-and retains `floor(zoo)` in the result. Before the fix bela retained
-the correct divisor but also used `floor(zoo)`. Both bela interfaces
+and retains `floor(zoo)` in the result. Before the fix Bela retained
+the correct divisor but also used `floor(zoo)`. Both Bela interfaces
 now reject the unresolved symbolic expansion; specializing the guard
 first gives an accumulation enclosure on the shrinking-divisor branch.

@@ -1,4 +1,4 @@
-# bela
+# sympy-Bela
 
 > Offline symbolic mathematics through a SymPy-compatible Python API.
 
@@ -9,7 +9,7 @@ For an explicit per-module backend, use `import sympy_bela.sympy as sympy`.
 - [Fast numeric functions](user/numeric-functions.md)
 - [Partial differential equations](user/partial-differential-equations.md)
 - [Saving expressions](user/saving.md)
-- [Using Bela in SageMath](user/sage.md)
+- [Using sympy-Bela in SageMath](user/sage.md)
 - [The file format of to_bytes](file-format.md)
 - [Compatibility and known differences](differences-from-sympy.md)
 - [Evidence for known differences](known-differences-index.md)

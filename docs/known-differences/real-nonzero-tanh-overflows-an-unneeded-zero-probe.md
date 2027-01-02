@@ -1,6 +1,6 @@
 # Real nonzero tanh overflows an unneeded zero probe
 
-bela formerly raised `OverflowError: too many digits in integer` on
+sympy-Bela formerly raised `OverflowError: too many digits in integer` on
 `simplify(tanh(exp(2**64+1)))`, as well as an associated Legendre expression
 containing it. The original constructors are supported and unchanged.
 SymPy 1.14 can either return that unchanged expression or raise the same
@@ -25,7 +25,7 @@ comes from the exact identity `1-2/(exp(2*t)+1)`, not an unseparated ball.
 The tanh zero handler previously reported only the zero-argument true case,
 leaving a known nonzero real argument to optional numeric sign inference.
 That inference can attempt an exponential outside the numeric exponent
-range. bela now returns false directly when the argument is extended-real
+range. Bela now returns false directly when the argument is extended-real
 and known nonzero. The unchanged zero case and unresolved complex cases
 retain their previous behavior. The real guard is essential: nonzero
 imaginary multiples of pi are tanh zeros. The separate inverse-function

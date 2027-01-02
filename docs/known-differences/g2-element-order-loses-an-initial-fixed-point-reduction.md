@@ -7,7 +7,7 @@ square to `eye(3)`, so their order is one. The count of reflections remains
 unreduced when the first `delete_doubles` result is already a fixed point:
 `reflections` is assigned only inside the subsequent while loop.
 
-**bela fixes the reduction**, in both the core helper and shared operation,
+**sympy-Bela fixes the reduction**, in both the core helper and shared operation,
 by retaining the initial reduced word before that loop. Other G2 results keep
 the source's int/float families and live reducer calls. A-F retain repeated
 live matrix composition, with the corrected E reflections of bug 29.
@@ -22,7 +22,7 @@ is changed; `TEST_EDITS` is unchanged.
 
 Seed 883 also refuted the result `2.0` for `r1*r1*r2*r1*r1*r1`.
 Cancelling the adjacent squares leaves `r2*r1`, a rotation of order six.
-Both bela interfaces returned the correct order. Three other appended
+Both Bela interfaces returned the correct order. Three other appended
 square variants were certified on all three interfaces.
 
 Three-backend replay seed: `tests/py/fuzz/document_seeds/g2-element-order-loses-an-initial-fixed-point-reduction.json`.

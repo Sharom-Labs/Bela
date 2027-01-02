@@ -10,7 +10,7 @@ For `summation(1/(k*(k+a)), (k,1,oo))`, a formula obtained by partial
 fractions divides by `a` and inherits poles at negative integers. At
 `a=0` the sum is the convergent Basel series `pi**2/6`; at `a=-1` its
 first term is undefined. The generic formula must not stand in for both
-fibers. bela preserves the original sum or product when the symbolic
+fibers. sympy-Bela preserves the original sum or product when the symbolic
 parameter prevents a valid unconditional evaluation. The pinned suite
 witnesses are in `just/reference/sympy_adoptions.py`.
 

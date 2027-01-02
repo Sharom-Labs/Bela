@@ -17,7 +17,7 @@ one (here the delta does not involve `y`), `delta` stays None and
 the same arguments until RecursionError. Such a sum does not depend on the
 position of a delta in the variable, so the product is the plain
 `product(f, limit)`: `(1 + KroneckerDelta(2, x))**3`, as multiplying out the
-three equal factors gives. bela returns the plain product (it raised an
+three equal factors gives. sympy-Bela returns the plain product (it raised an
 AttributeError before). Tested by `test_deltaproduct_without_simple_delta`
 in `tests/py/concrete/test_delta.py`.
 

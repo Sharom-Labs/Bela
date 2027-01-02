@@ -14,7 +14,7 @@ p = Symbol('p', integer=True, positive=True)
 series(x**p, x, 0, 2)
 ```
 
-In the strict dialect bela keeps the pinned result. The correctness
+In the strict dialect sympy-Bela keeps the pinned result. The correctness
 paths keep exact positive-parameter monomials at zero unless the exponent
 is proved at least the requested order. Indeed for a fixed finite
 coefficient `a` and real exponent `p >= n`, the ratio in magnitude is

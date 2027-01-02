@@ -37,7 +37,7 @@ for `f' - f*log(f)/tan(x) = 0`. The residual is
 leave residuals such as `sqrt((f - x)*f) - f*sqrt((f - x)/f)`. These vanish for
 `f > 0` (respectively `x > 0`) but not on the unrestricted domain.
 
-bela drops the positivity step. Only a residual that simplifies to zero
+sympy-Bela drops the positivity step. Only a residual that simplifies to zero
 verifies a solution; otherwise `checkodesol` returns `(False, residual)`, the
 existing convention for an unproved residual. Numeric sampling is not used to
 answer `True`: agreement at sample points is not a proof of an identity
@@ -47,7 +47,7 @@ are declared positive.
 
 The same assumption picks a wrong primitive inside `dsolve`:
 `dsolve(f(x).diff(x) - sqrt(x**3))` gives `C1 + 2*x**(5/2)/5`, whose slope is
-`x**(3/2)`; at `x = -1` that is `-I`, while `sqrt(x**3)` is `I`. bela returns
+`x**(3/2)`; at `x = -1` that is `-I`, while `sqrt(x**3)` is `I`. Bela returns
 `C1 + 2*x*sqrt(x**3)/5`, which solves the equation for every `x`.
 
 Adopted pinned data (`just/reference/sympy_adoptions.py`), each with the

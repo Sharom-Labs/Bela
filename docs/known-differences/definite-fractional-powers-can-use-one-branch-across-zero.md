@@ -7,7 +7,7 @@ on the positive half. The integral is the positive real half-integral
 of `x**(1/3)*cos(x)` times `1 + exp(I*pi/3)`, approximately
 `0.9114 + 0.5262*I`.
 
-Bela splits at zero when a noninteger power can change branches there,
+sympy-Bela splits at zero when a noninteger power can change branches there,
 checks each half separately, and leaves the integral unevaluated if a
 half cannot be computed. For an odd real integrand such as
 `(x**2)**(1/3)*sin(x)`, the two halves cancel.

@@ -23,7 +23,7 @@ zero columns still attempt `mat[i*cols]`.
 
 Independent expected results are respectively matrices of shape `(0, 0)`,
 `(0, 4)`, and `(4, 0)`, each with no entries. These follow directly from the
-product dimension rule, not from either program's observed output. bela uses
+product dimension rule, not from either program's observed output. sympy-Bela uses
 the native explicit-matrix tensor kernel and returns these results instead
 of reproducing the exceptions.
 

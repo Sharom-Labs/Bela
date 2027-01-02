@@ -5,7 +5,7 @@ For a real approach to positive infinity, `limit(0**x, x, oo)` is zero:
 pinned implementation instead returns `exp(Limit(zoo*x, x, oo, dir='-'))`.
 Rewriting the power as `exp(x*log(0))` is not valid.
 
-bela returns zero when the exponent is affine and is provably eventually
+sympy-Bela returns zero when the exponent is affine and is provably eventually
 positive on the real approach ray. For example, the exponent `-2*x - 3` is
 positive eventually as `x` tends to negative infinity:
 

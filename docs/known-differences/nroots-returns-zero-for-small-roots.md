@@ -10,4 +10,4 @@ nroots(x**2 - Rational(1, 10**40))
 ```
 
 The iteration stops at an absolute error, and roots below it are replaced with
-zero. bela computes the digits relative to each root if one is small.
+zero. sympy-Bela computes the digits relative to each root if one is small.

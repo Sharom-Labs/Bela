@@ -1,6 +1,6 @@
-# Use bela from Python
+# Use sympy-Bela from Python
 
-For a calculation that uses bela only in the current module, import its
+For a calculation that uses Bela only in the current module, import its
 compatibility API explicitly:
 
 ```python

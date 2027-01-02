@@ -12,7 +12,7 @@ At `y = 2*pi` the input is `x**2 - x` and the result is `x**2 + x`.
 `collect` reads `exp(I*y/2)` as the power 1/2 of `exp(I*y)` and writes back
 that principal root. Residues are found through a series that uses
 `collect`, so `inverse_laplace_transform(1/(2*s**2 + 3)**2, s, t)` had the
-wrong sign over half of its period. bela keeps the exponent inside the
+wrong sign over half of its period. sympy-Bela keeps the exponent inside the
 exponential.
 
 Regression: `tests/py/simplify/test_collect_exponential.py`.

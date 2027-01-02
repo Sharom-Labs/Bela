@@ -1,6 +1,6 @@
 # Changes
 
-What changed for users of bela, newest version first. Wrong answers come first
+What changed for users of sympy-Bela, newest version first. Wrong answers come first
 in each version, with the versions that have them: check there whether a result
 that you already have is affected.
 

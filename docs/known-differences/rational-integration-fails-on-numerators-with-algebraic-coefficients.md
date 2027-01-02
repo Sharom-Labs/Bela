@@ -16,7 +16,7 @@ out as a rational function of `t` and `Poly(res, t)` raises. A resultant
 of polynomials is a polynomial, so this is a failure on valid input, not a
 convention.
 
-When `ratint` raises `PolynomialError`, bela now writes the numerator as
+When `ratint` raises `PolynomialError`, sympy-Bela now writes the numerator as
 `sum_j c_j*p_j(x)` with distinct non-rational constants `c_j` and
 rational polynomials `p_j`, and, when the denominator is rational too,
 returns `sum_j c_j*ratint(p_j/q)`, each term integrated over QQ

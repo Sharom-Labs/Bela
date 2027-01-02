@@ -18,7 +18,7 @@ At this parameter value both numerator Gamma factors are finite but
 Gamma(-1) in the denominator has a pole, so the beta function has a
 zero. The proposed root makes the base zero as well and the resulting
 power is `0**0 = 1`, not zero. Historical record `:1603` and its degree-four
-mutation both exhibit the defect. The pre-fix bela outputs also propose
+mutation both exhibit the defect. The pre-fix sympy-Bela outputs also propose
 this invalid root. `solveset` can retain the original equation as a
 membership predicate instead of returning unconditional base roots.
 

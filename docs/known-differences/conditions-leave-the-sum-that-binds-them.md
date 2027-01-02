@@ -13,7 +13,7 @@ integrate(integrate(summation(sin(n*x), (n, 1, N)), x), x)
 ```
 
 The sum runs over `n`, so its value can't depend on an `n` outside of it. This
-answer does: for `n = 0` it is 0, whatever `x` and `N` are. bela keeps the
+answer does: for `n = 0` it is 0, whatever `x` and `N` are. sympy-Bela keeps the
 condition inside of the sum:
 
 ```python

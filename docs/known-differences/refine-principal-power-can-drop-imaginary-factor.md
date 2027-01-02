@@ -19,7 +19,7 @@ is needed for a negative real base with an odd inner power, for example
 `sqrt(x**3)` at `x=-4`.
 
 The original nested-power rule used the inner power's realness as
-permission to insert `Abs` around its base. bela now also requires a
+permission to insert `Abs` around its base. sympy-Bela now also requires a
 positive real base with real exponent, or a real base with even exponent,
 before applying this particular rewrite. The real `sqrt(x**2)` control
 still reduces to `Abs(x)`.

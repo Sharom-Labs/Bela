@@ -50,7 +50,7 @@ factored first. Both are `3*x` here. A substitution that SymPy refuses because
 it would capture (`Sum(x*f(y), (x, 0, oo), (y, 0, oo)).subs(f(y), x + y)`,
 "substitution cannot create dummy dependencies") is carried out.
 
-bela never replaces a bound variable, replaces free symbols in limits, points
+sympy-Bela never replaces a bound variable, replaces free symbols in limits, points
 and conditions, and renames the variable when a replacement would be captured:
 `Integral(x*y, (x, 0, z)).subs(y, x)` is `Integral(_x*x, (_x, 0, z))`, with
 `_x` a `Dummy` that has the name and assumptions of `x`. This holds for `subs`

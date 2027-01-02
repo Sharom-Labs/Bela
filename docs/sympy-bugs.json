@@ -1,6 +1,6 @@
 {
  "introduction": [
-  "SymPy is a large and careful library, and Bela builds upon it: Bela has its API, and",
+  "SymPy is a large and careful library, and sympy-Bela builds upon it: Bela has its API, and",
   "is tested with its test suite. While comparing the two, Bela's authors found the faults",
   "below in SymPy 1.14.0. This page lists them with what Bela 0.1.8 does instead, and says",
   "where Bela still has the same fault.",

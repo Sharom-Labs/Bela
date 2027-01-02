@@ -7,7 +7,7 @@ inside its radius of convergence, so the full sum is `0`.
 
 A hypergeometric term ratio specifies a recurrence only where it is
 finite. In this example, the recurrence cannot reach the first term
-after the zero at `n = 0`. Bela reads the terms through the singular
+after the zero at `n = 0`. sympy-Bela reads the terms through the singular
 index directly and starts the tail with a new term from the summand.
 
 ```python

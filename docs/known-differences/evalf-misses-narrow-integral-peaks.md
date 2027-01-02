@@ -21,7 +21,7 @@ The first two integrals are `1.0005604991216397928699...` and
 below the digits shown. The last integral is
 `(atan(2*10**6/3) + atan(10**6/3))/10**6`, about `3.14158815358979e-6`.
 
-Numerical samples can agree even though none are near the peak. bela
+Numerical samples can agree even though none are near the peak. sympy-Bela
 uses the corresponding definite primitives for these explicit profiles.
 `tests/py/core/evalf/test_evalf_integral_narrow_peak.py` records the
 independent reference values rather than the sampled ones.

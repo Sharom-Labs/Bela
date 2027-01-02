@@ -2,7 +2,7 @@
 
 Replay seed: `tests/py/fuzz/document_seeds/dsolve-hinted-inverses-lose-principal-orientation.json`.
 
-The following pinned 1.14.0 answers match the original bela default
+The following pinned 1.14.0 answers match the original sympy-Bela default
 `candidate_srepr` byte for byte. The named calls reproduce the returns
 without waiting on default hint discovery. Each check substitutes into
 the original ODE; there are no initial conditions.
@@ -26,7 +26,7 @@ For `m*y''/sqrt(1+(y')**2)+(y')**2+1=0`, the pinned
 `C1=C2=0`; the first branch is `-sqrt(1-x**2)` near zero. The
 radicand and every original divisor are regular there, but `y'=0`
 and `y''=1` at zero, so the residual is `2`. The corresponding
-bela default branch differs in its parameterization but has the
+Bela default branch differs in its parameterization but has the
 same refutation at this specialization. The exact pinned witness is in
 `tests/py/solvers/ode/test_curvature_principal_circle.py`.
 
@@ -40,7 +40,7 @@ already integrated principal power. The test checks the differentiated
 first integral before calling `odesimp`, then substitutes returned
 branches into the original ODE. At `x=2`, `C1=(24-3*log(3))/32`, one
 returned sibling gives `2*2**(2/3)*(-1+sqrt(3)*I)`; the matching
-bela refutation has the conjugate residual. Both are off the cut
+Bela refutation has the conjugate residual. Both are off the cut
 with a positive local real base before the sibling multiplier is applied.
 See `tests/py/solvers/ode/test_bernoulli_principal_potential.py`.
 
@@ -48,7 +48,7 @@ See `tests/py/solvers/ode/test_bernoulli_principal_potential.py`.
 
 For `x*y**2+y-x*(2*x*y+1)*y'=0`, pinned SymPy 1.14.0's
 `AlmostLinear` matcher and `odesimp(..., "almost_linear")` give the
-same two quadratic branches, byte for byte, as bela default before
+same two quadratic branches, byte for byte, as Bela default before
 this repair. This witnesses the named pipeline, not a successful
 pinned default run (which chooses `factorable`). The substitution
 `b=x*y**2+y` depends on `x`: its total derivative contains the extra
@@ -60,7 +60,7 @@ two equilibria separately. Reproduce with
 
 ## Algebraic inversion after clearing a slope divisor (11812 and 20749)
 
-The bela compatibility path cleared the denominators of two slope
+The Bela compatibility path cleared the denominators of two slope
 children. Pinned SymPy 1.14.0 `NthAlgebraic` plus `odesimp` on those
 same numerators returns byte-identical wrong curves in both cases.
 This isolates the named numerator inversion, not a successful pinned

@@ -23,7 +23,7 @@ and `roots` lists only those it can write with radicals. The docstring of
 `[]` for `x**5 - x + 1` and note that the solutions should ideally use
 `CRootOf`.
 
-bela lists every solution of a system with finitely many: with radicals where
+sympy-Bela lists every solution of a system with finitely many: with radicals where
 it can, and otherwise with each value a polynomial in one `CRootOf`. When a
 parameter in the coefficients rules that out, `solve_poly_system` and `solve`
 raise `NotImplementedError`, and `nonlinsolve` returns the condition.

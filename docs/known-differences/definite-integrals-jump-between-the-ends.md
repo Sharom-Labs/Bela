@@ -13,7 +13,7 @@ antiderivative `F` jumps, or is infinite, between the ends.
 - `integrate(x*Heaviside(x - 1), (x, -3, 2))` is wrong because the Meijer G
   antiderivative has a polar variable, which loses the sign of `x`.
 
-bela follows the logarithms, powers and inverse tangents of `F` along the
+sympy-Bela follows the logarithms, powers and inverse tangents of `F` along the
 interval with rigorous complex rectangles, and adds the whole turns to the
 exact answer. A polynomial times a power of a binomial is split at the zeros
 of the binomial. A pole inside the interval gives an infinite or undefined
@@ -24,7 +24,7 @@ factor and `x0` the step.
 
 A pole can also lie between the ends for some values of a parameter only. SymPy's
 `integrate(1/(x**2 + a), (x, 0, 1))` has no condition, and gives a complex number
-at `a = -1/2`, where the integral diverges. For numeric ends bela solves the
+at `a = -1/2`, where the integral diverges. For numeric ends Bela solves the
 denominator for the parameter, and the closed form holds for `a` outside
 `[-1, 0]`: `(0 < re(a)) | (re(a) < -1) | Ne(im(a), 0)`. A single value at which only
 the form fails gets a piece of its own: the integral of `1/(a*x**2 + 1)` is 1 at

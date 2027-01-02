@@ -13,9 +13,9 @@ Integrals of `x**y*...` from 0 to 1 also come without their condition. The
 moment of the beta distribution, `gamma(a + b)*gamma(a + y)/(gamma(a)*gamma(a +
 b + y))`, needs `re(y) > -a`.
 
-bela replaces the pair by its first member.
+sympy-Bela replaces the pair by its first member.
 
 The substitution `t = x**b` in the same algorithm gives the factor
 `1/Abs(b)`, which needs a real `b`. `integrate(1/(x**y + 1), (x, 0, oo))` at
-`y = 2 + I` is `1.159 - 0.339*I`, not `1.188 + 0.215*I`. bela adds
+`y = 2 + I` is `1.159 - 0.339*I`, not `1.188 + 0.215*I`. Bela adds
 `Eq(im(y), 0)` to the condition.

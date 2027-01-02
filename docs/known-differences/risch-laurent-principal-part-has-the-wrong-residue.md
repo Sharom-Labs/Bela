@@ -19,7 +19,7 @@ In unit-speed coordinates the double-pole coefficients are `-3` at
 `t=-1` and `-9` at `t=1`; the residues are `-4` and `0`. With derivation
 speed `s`, the two orders scale by `1/s**2` and `1/s`, respectively.
 Thus the expected principal fraction at `t=0` is `(-4*s-12)/s**2`.
-The reference differs by exactly `8/s`. Both bela interfaces passed
+The reference differs by exactly `8/s`. Both sympy-Bela interfaces passed
 exact checks of the returned fraction and of both jet polynomials in
 the seed-883 historical replay.
 

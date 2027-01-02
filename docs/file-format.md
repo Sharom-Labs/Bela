@@ -3,7 +3,7 @@
 `sympy_bela.to_bytes` writes this format, and `sympy_bela.from_bytes` reads it.
 [Saving expressions](user/saving.md) says how to use them. This page is for
 people who want to read or write such files with another program, and for
-changes to Bela itself.
+changes to sympy-Bela itself.
 
 ## What stays the same
 

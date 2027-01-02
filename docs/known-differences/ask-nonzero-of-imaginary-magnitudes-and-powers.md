@@ -12,7 +12,7 @@ assert ask(Q.nonzero(x**4), Q.imaginary(x)) is False
 The witness `x=I` satisfies `Q.imaginary(x)` (nonzero imaginary axis).
 Both expressions evaluate to exactly `1`, a finite, nonzero real number.
 The universal proofs are `abs(I*t)=abs(t)` and `(I*t)**4=t**4` for nonzero
-real `t`. bela already answers true for the two queries.
+real `t`. sympy-Bela already answers true for the two queries.
 
 Conversely, for `Q.nonzero(x)` as the assumption,
 `ask(Q.nonzero(Pow(x, S.Half, evaluate=False)), Q.nonzero(x))` can report

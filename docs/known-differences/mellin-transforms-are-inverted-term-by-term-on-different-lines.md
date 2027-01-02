@@ -17,8 +17,8 @@ G-function of the first term belongs to a line left of `1`, that of the second t
 one right of it, so the residue between them is lost. The same happens in
 `inverse_mellin_transform`.
 
-bela takes a part of the strip where no term has a pole. Where only some poles
-of a gamma function are left of it, bela shifts the function, here
+sympy-Bela takes a part of the strip where no term has a pole. Where only some poles
+of a gamma function are left of it, Bela shifts the function, here
 `gamma(s - 1) = gamma(s)/(s - 1)`, so that every pole is on its own side.
 
 ```python

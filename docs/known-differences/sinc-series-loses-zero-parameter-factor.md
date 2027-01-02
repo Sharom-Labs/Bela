@@ -16,7 +16,7 @@ has a zero denominator throughout the punctured neighborhood, so it
 is not a germ on this parameter fiber.
 
 Record `:966` and its scale mutation reproduce this issue at
-`p=1, y=-1-GoldenRatio`. Both bela interfaces previously produced
+`p=1, y=-1-GoldenRatio`. Both sympy-Bela interfaces previously produced
 Taylor coefficients that also specialize to `nan`. They now decline
 the unresolved expansion; specializing first gives the correct
 constant series.

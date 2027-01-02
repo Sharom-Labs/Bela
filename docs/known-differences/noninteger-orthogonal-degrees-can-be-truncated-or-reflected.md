@@ -7,7 +7,7 @@ not `1`. Reflection of the argument using `(-1)**n` is a polynomial identity for
 integer degree, not an analytic continuation in degree. It can give a
 wrong value for Legendre, Hermite, Jacobi, Gegenbauer and Chebyshev U.
 
-Bela leaves degrees known not to be integers for the numerical
+sympy-Bela leaves degrees known not to be integers for the numerical
 continuation, without truncation or reflection. For a symbolic degree about
 which nothing is known it uses the forms of the polynomial, as SymPy does.
 Associated Laguerre additionally has a symbolic continuation when the

@@ -1,7 +1,7 @@
 # The classes in files of `to_bytes`
 
 Part of [the file format](file-format.md): 260 classes, each with revision 1, all
-read since Bela 0.1.4 where no other release is given. A class row in a file has one of these names.
+read since sympy-Bela 0.1.4 where no other release is given. A class row in a file has one of these names.
 
 Conventions:
 

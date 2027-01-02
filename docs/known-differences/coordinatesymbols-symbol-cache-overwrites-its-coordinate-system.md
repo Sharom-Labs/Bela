@@ -13,9 +13,9 @@ These are coordinates on different charts: their printed names may coincide,
 but `(A, 0) != (B, 0)`. This directly and independently proves that reusing
 and mutating one object for both is invalid. The regression pins the observed
 1.14 alias corruption before checking the correct native behavior; it does
-not replace a reference answer with an answer obtained from bela.
+not replace a reference answer with an answer obtained from sympy-Bela.
 
-**bela preserves the correct identity.** The existing native core includes
+**Bela preserves the correct identity.** The existing native core includes
 the coordinate system and index in the symbol's structural key. The shared
 constructor and metadata-only Python publication retain that domain, including
 when a native symbol was constructed before Python published its class.

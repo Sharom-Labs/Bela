@@ -1,7 +1,7 @@
 # Nonlinear equations of the second order that SymPy refuses
 
 SymPy 1.14.0 has two methods for nonlinear equations of the second order: one
-for `y'' = f(y)`, and one for equations without `y`. When none matches, bela
+for `y'' = f(y)`, and one for equations without `y`. When none matches, sympy-Bela
 looks for a reduction to an equation of the first order. The method has the
 hint `2nd_nonlinear_reducible`, and `classify_ode` lists it only when nothing
 else matches.

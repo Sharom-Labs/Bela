@@ -1,4 +1,4 @@
-# bela artwork
+# sympy-Bela artwork
 
 - `bela-logo-light.svg`: wordmark for light backgrounds.
 - `bela-logo-dark-transparent.svg`: transparent wordmark for dark backgrounds.

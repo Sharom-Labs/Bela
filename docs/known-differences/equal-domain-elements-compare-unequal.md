@@ -9,4 +9,4 @@ In SymPy 1.14.0 equal elements of some domains compare as unequal:
 - For `p = Poly(x*y + x + z**2, x, y, z, modulus=2)`, `p*p` is not equal to
   the polynomial with the same terms, since it contains a zero in another form.
 
-bela makes the denominator of such a fraction monic, and keeps no zero terms.
+sympy-Bela makes the denominator of such a fraction monic, and keeps no zero terms.

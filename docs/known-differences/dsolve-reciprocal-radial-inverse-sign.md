@@ -28,7 +28,7 @@ radial sign after squaring. In the first pinned SymPy 1.14.0 return,
 `m=1, C1=-2` gives `y=-sqrt(2)*sqrt(2-4*x)/2`. At `x=1/4`, its value
 is `-sqrt(2)/2` and slope `sqrt(2)`, so the radius is `3/4` and the
 original residual is `-2`. The substitution is regular. The pinned
-return is byte-identical to the archived bela return on this row.
+return is byte-identical to the archived sympy-Bela return on this row.
 Regenerate with `just cas-ode --only 15389 --engine sympy --jobs 1
 --timeout 180 --verify-timeout 8` (input digest
 `adf34516057edf9306d1fb56089c075f5db5ef8d385f041215e7c34636836fca`).

@@ -19,7 +19,7 @@ for _ in range(4):
 
 There are no explicit arguments to `super()` in this source method; its caller
 always supplies the same receiver and name. The first message is a cold-call
-interpreter artifact, not different initializer semantics. bela consistently
+interpreter artifact, not different initializer semantics. sympy-Bela consistently
 uses the subsequent receiver-validation error. The exact reference correction
 for this single fixture checks the cold-call message before substituting the
 stable result; other inputs and errors remain live-reference checked.

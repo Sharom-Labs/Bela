@@ -26,7 +26,7 @@ The checker does not rely on numerical evaluation of the large power.
 The full historical shape is seeded in
 `tests/py/fuzz/document_seeds/solve-log-binomial-scale.json`.
 
-Both bela interfaces now decline the finite-list `solve` request for
+Both sympy-Bela interfaces now decline the finite-list `solve` request for
 these shapes. Specialize the parameters first and use `solveset` to
 represent the full complex plane. The regression also covers the
 quadratic mutation of the document seed.

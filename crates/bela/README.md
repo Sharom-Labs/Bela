@@ -1,6 +1,6 @@
-# bela for Rust
+# sympy-Bela for Rust
 
-bela is a symbolic mathematics engine. The typed Rust facade currently
+Bela is a symbolic mathematics engine. The typed Rust facade currently
 supports a bounded univariate rational-polynomial fragment. It does not require
 Python. Cargo users will be able to use `bela = "0.2"` after this release;
 `0.1.0` on crates.io is an unrelated older project.

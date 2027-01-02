@@ -13,7 +13,7 @@ series (about `-337685 + 15625 I` before expansion).
 The fractional power and incomplete gamma factor need the same lifted
 argument. Keeping a rotation in one factor, but selecting the principal
 power separately in the other, does not preserve the entire function.
-bela leaves this fractional, polar incomplete-gamma representation
+sympy-Bela leaves this fractional, polar incomplete-gamma representation
 unexpanded outside a certified chart. Correct formulas not using that
 polar representation are unaffected.
 

@@ -2,7 +2,7 @@
 
 For these calls, SymPy 1.14.0 returns a value that differs from the indicated
 limit or exact value, returns `nan`, or raises an exception. The table gives
-the value used by both bela interfaces and the evidence for it.
+the value used by both sympy-Bela interfaces and the evidence for it.
 
 | Call | SymPy 1.14 | Correct | Why |
 |---|---|---|---|

@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "sympy-bela"
-description = "bela: a SymPy-compatible backend in Rust. Not affiliated with the SymPy project."
+description = "sympy-Bela: a SymPy-compatible backend in Rust. Not affiliated with the SymPy project."
 authors = [{ name = "The bela developers" }]
 keywords = ["computer algebra", "symbolic mathematics", "sympy"]
 readme = "python/README.md"

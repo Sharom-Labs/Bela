@@ -19,6 +19,6 @@ neither distinction.
 
 Seed 883 reproduced the same issue in historical case `:1396`, with
 the offset `Min(0, cos(q))` for rational `q`. At `q=0` the offset is zero.
-Both bela interfaces now preserve the unevaluated limit until the slope
+Both sympy-Bela interfaces now preserve the unevaluated limit until the slope
 is specified. The [regression](../../tests/py/series/limits/test_oscillatory_unit_circle.py)
 checks both infinities and both slope specializations.

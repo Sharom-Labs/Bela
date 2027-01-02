@@ -8,7 +8,7 @@ x = Symbol('x', real=True)
 print(integrate(1/Abs(x), (x, -1, 1)))  # oo + I*pi, not oo
 ```
 
-bela applies the correction on ordinary real integration paths with
+sympy-Bela applies the correction on ordinary real integration paths with
 finite real literals or infinite bounds and default options. The sign
 of a finite floating-point bound is sufficient to decide whether the path
 reaches zero. A path reaching zero or infinity gives signed infinity

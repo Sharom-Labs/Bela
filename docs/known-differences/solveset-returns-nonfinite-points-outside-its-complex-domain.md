@@ -15,7 +15,7 @@ For finite x and y, x+y is finite and adding complex infinity cannot give
 zero. Nonfinite parameter specializations make the arithmetic undefined,
 not additional zeros. Thus the example has no finite complex solution.
 The returned point fails domain membership independently of either solver.
-bela already returns EmptySet, including seven original legacy inputs with
+sympy-Bela already returns EmptySet, including seven original legacy inputs with
 linear/quadratic formal roots containing infinity or NaN.
 
 The project shrinker takes 60 attempts (description cost 13 to 7) to retain
@@ -99,17 +99,17 @@ Hunt 4 replayed `solveset(cot(x) - zoo, x)` on pinned SymPy 1.14.0. Its
 returned integer image `ImageSet(Lambda(n, n*pi), Integers)` includes
 `x=0`, a pole of `cot`, not a zero of the equation. At every finite complex
 point where cotangent is defined it is finite, so subtracting `zoo` cannot
-produce zero. Both bela interfaces returned the exact empty set.
+produce zero. Both Bela interfaces returned the exact empty set.
 
 Five seed-877 replays (record `:1562`, its power mutation, and the
 linked addend fixtures) also certify the actual `Complement` output:
 setting the unconstrained multiplier `y=0` makes `zoo*y` undefined and
 the returned singleton reciprocal candidate `nan`. Excluding zero does
-not remove `nan`. Both bela interfaces returned the empty set.
+not remove `nan`. Both Bela interfaces returned the empty set.
 
 The seed-887 argument-scale mutations reproduce the defect with
 `sin(2*x) - oo`, `cos(2*x) - zoo`, and `cot(2*x) - zoo`. The first
 returns nonfinite image-set members (evaluate the index at zero),
 the second returns `{nan}`, and the third includes `x=0`, a pole and
-not a root. Both bela interfaces return `EmptySet` for these three
+not a root. Both Bela interfaces return `EmptySet` for these three
 inputs.

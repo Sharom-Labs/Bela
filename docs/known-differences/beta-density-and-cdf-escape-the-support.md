@@ -20,7 +20,7 @@ assert s.integrate(12*x*(1-x)**2, (x, 0, 1)) == 1
 ```
 
 The normalized density is `12*x*(1-x)**2` on `[0,1]` and zero off it.
-The CDF is 0 below the support and 1 above it. bela guards the density
+The CDF is 0 below the support and 1 above it. sympy-Bela guards the density
 and integrates the kernel only on the CDF's interior branch.
 
 

@@ -1,6 +1,6 @@
 # Independent calls
 
-Bela exports `integrate_many`, `solve_many`, `simplify_many`, `limit_many`,
+sympy-Bela exports `integrate_many`, `solve_many`, `simplify_many`, `limit_many`,
 `summation_many`, `dsolve_many`, `diff_many`, `expand_many`, `factor_many`,
 and `series_many` from `sympy_bela`. Each takes an iterable of requests
 and returns a list in the order the iterable yields its items.

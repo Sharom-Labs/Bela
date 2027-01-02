@@ -10,7 +10,7 @@ rounds `z` and gets the value of either side, depending on the number of digits:
 elliptic_f(asin(Rational(1229, 1000)), Rational(25, 3)).evalf(15)
 ```
 
-bela finds from the exact argument that it is on the cut, and gives the same
+sympy-Bela finds from the exact argument that it is on the cut, and gives the same
 value at every precision: that of the side where `1 - m*sin(z)**2` is above
 the negative real axis, as for the principal root. So
 
@@ -23,7 +23,7 @@ Mathematica has the same values for `EllipticF` and `EllipticE`. For
 Elsewhere on its cuts it often has a value of neither side: the mean of both if
 `1 - n*sin(z)**2` is negative, and another one at `z = pi/2 + I*y` with `m > 1`.
 
-If bela can't find out whether an argument is on the cut or beside it, the value
+If Bela can't find out whether an argument is on the cut or beside it, the value
 is printed without digits (`0.e+0`).
 
 ## In antiderivatives

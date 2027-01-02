@@ -18,7 +18,7 @@ but Cardano's formula writes them with imaginary parts that cancel, and
 which turns the solutions of the equation into a list, takes the finite sets
 of a union and leaves out everything else in it.
 
-bela isolates the real roots of a polynomial with rational coefficients, and
+sympy-Bela isolates the real roots of a polynomial with rational coefficients, and
 so knows which of the formulas stand for them: the intersection becomes a
 finite set of real expressions, also for the equation alone. `solvify` returns
 no list for a union with a part that isn't one, and the inequality then stays

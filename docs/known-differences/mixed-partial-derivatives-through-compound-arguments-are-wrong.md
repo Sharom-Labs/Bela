@@ -39,10 +39,10 @@ sp.N(d.subs(h, hh).doit().subs(pt))  # still depends on _sqrt(x)
 
 Higher derivatives such as `diff(diff(h(sqrt(z), sqrt(x)), z, 2), x, 2)`
 leak `_sqrt(z)` the same way. Derivatives by a single variable
-(`diff(h(sqrt(z), sqrt(x)), z, 2)`) are correct. bela gives the correct
+(`diff(h(sqrt(z), sqrt(x)), z, 2)`) are correct. sympy-Bela gives the correct
 form above.
 
-The hunt-4 replay reproduced the escaped argument on both bela interfaces
+The hunt-4 replay reproduced the escaped argument on both Bela interfaces
 as well as pinned SymPy. An exact separating specialization is
 `h(u, v) = u**2*v**2`: the original composition becomes `x*z`, so its
 mixed partial is `1`. The malformed result at `x=z=1` instead becomes

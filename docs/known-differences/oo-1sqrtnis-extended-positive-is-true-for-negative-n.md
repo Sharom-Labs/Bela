@@ -34,12 +34,12 @@ if saw_INF:
 A term that is not real, here an imaginary one, should make the sum not
 positive, or at least unknown.
 
-bela originally ported this rule unchanged.
+sympy-Bela originally ported this rule unchanged.
 
-Hunt 4 reproduced this in both bela and black-box SymPy 1.14.0, for
+Hunt 4 reproduced this in both Bela and black-box SymPy 1.14.0, for
 both signs of infinity. Querying the dominant sign first returns `True`
 and subsequently makes `is_extended_real` return `True`. The real part
-cannot remove the nonzero imaginary part. bela now requires any term of
+cannot remove the nonzero imaginary part. Bela now requires any term of
 otherwise unknown sign to be extended real before it uses the infinity
 shortcut. The guard does not require other terms to have a known sign.
 See `tests/py/core/add/test_add_infinite_sign.py`.

@@ -21,7 +21,7 @@ t = exp(-1/x**2)
 print(((exp(t) - 1)/t).series(x, 0, 4))  # O(x**4*exp(x**(-2)))
 ```
 
-The bela suite witness is in the `test_exp` adoption in
+The sympy-Bela suite witness is in the `test_exp` adoption in
 `just/reference/sympy_adoptions.py`; its native counterpart tests both
 series APIs and both real sides. The production rule requires a matched
 reciprocal and a provably decaying rational inverse monomial on the

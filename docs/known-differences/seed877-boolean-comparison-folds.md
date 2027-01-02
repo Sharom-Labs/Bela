@@ -19,7 +19,7 @@ numbers, not an already-folded `Eq` or `Ne`.
 | 28, 29 | `Not(Xor(9/2<z, Eq(x+a,x)))`, `a=5/6,1/2`, `z=x=+oo` | `True`: both predicates are true | `False` |
 | 34, 35 | `Equivalent(ITE(Eq(x+2,x), x<0, -3.14159<=x+1), False)`, `x=-oo` | `False`: the ITE selects `x<0`, which is true | `True` |
 
-bela already retains these comparisons in both interfaces; the new
+sympy-Bela already retains these comparisons in both interfaces; the new
 regressions exercise the original forms with the same witnesses. This is
 the same premature cancellation defect as the [Piecewise example](piecewise-affine-equality-loses-infinity-branch.md).
 
@@ -37,7 +37,7 @@ The mutation replaces 10 with 8. The two products at `(1,zoo)` are
 exactly `zoo`, and `Eq(zoo,zoo)` is true; at `(1,0)` the equality is
 false. A finite nonzero scalar times `zoo` is `zoo`, while zero times
 `zoo` is `nan`, and neither directed real infinity equals `zoo`.
-The constant `False` therefore loses a defined input. bela retains the
+The constant `False` therefore loses a defined input. Bela retains the
 symbolic equality, but its old comparison of `zoo` to a partially
 substituted `2*z` could also fold prematurely. The engine fix preserves
 that comparison until the other operand's domain is known, including

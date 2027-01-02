@@ -16,7 +16,7 @@ represent this rotation. The old formula multiplies each vector magnitude
 by the sign of a skew entry difference; all three differences are zero
 for an exact half turn, irrespective of the direction of its axis.
 
-bela adopts a correction in both frontends for verified exact rational
+sympy-Bela adopts a correction in both frontends for verified exact rational
 half turns. Write `B = M + I`. For these rotations, `B = 2*u*u.T` for
 a unit axis `u`. Choose a positive diagonal pivot `B[k,k]` and require
 `B[k,k]*B[i,j] == B[i,k]*B[j,k]` exactly for every `i,j`. Together with

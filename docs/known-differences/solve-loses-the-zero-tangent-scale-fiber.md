@@ -19,13 +19,13 @@ Every finite complex number solves the specialized equation, which no
 finite list of point expressions can represent. The returned candidates
 also have a vanishing denominator at that specialization. Historical
 record `:593` reproduces this defect on the pinned reference and both
-pre-fix bela interfaces.
+pre-fix sympy-Bela interfaces.
 
 Replay seed: `tests/py/fuzz/document_seeds/solve-tangent-scale-zero.json`.
 
 The degree-four mutation has the same full-plane fiber at the same
 parameter point; SymPy 1.14 returns four candidates for it.
 
-Both fixed bela interfaces explicitly decline the finite-list request
+Both fixed Bela interfaces explicitly decline the finite-list request
 for the cubic and quartic inputs. The regression verifies that
 specializing first and calling `solveset` returns `Complexes`.

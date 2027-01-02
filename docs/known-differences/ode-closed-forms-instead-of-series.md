@@ -2,7 +2,7 @@
 
 For a linear equation of the second order with rational coefficients, SymPy
 1.14.0 gives a power series when none of its methods for a closed form
-matches. bela decides with Kovacic's algorithm whether there is a solution in
+matches. sympy-Bela decides with Kovacic's algorithm whether there is a solution in
 closed form, and gives it. The method has the hint `2nd_linear_kovacic`, before
 the hints of the series.
 

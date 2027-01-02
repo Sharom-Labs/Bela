@@ -16,7 +16,7 @@ sqrt(x**2 - 1)*log(x) - Piecewise((sqrt(x**2 - 1) - acos(1/x), (x > -1) & (x < 1
 Inside the stated condition the first is wrong at `x = -5/13` (relative
 error 1.584) and `x = -1/13` (1.979); the second at `x = -1/11` (0.990) and
 `x = -5/13` (0.913). Both are right for every tested `x > c` (and happen to
-be right for `0 < x < c` too). bela uses the restriction `x > c` for
+be right for `0 < x < c` too). sympy-Bela uses the restriction `x > c` for
 manual secant substitution. Default `integrate` no longer uses that
 partial real chart for the second example: writing `S = sqrt(x**2 - 1)`,
 it returns `S*(log(x) - 1) + atan(S)`. Since `S' = x/S` and

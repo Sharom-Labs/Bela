@@ -5,7 +5,7 @@ The floor is `1` throughout `1 < x < 2`, so the left limit is `2`. For the
 left limit of `frac(x)**x` at `1`, it gives `exp(-1)` instead of `1`:
 `frac(x)` equals `x` throughout `0 < x < 1`.
 
-Bela selects the rounded expression on the requested side before
+sympy-Bela selects the rounded expression on the requested side before
 computing the limit of the power. It retains the varying part of the
 fractional part, so that, for example, `frac(x)**(1/x)` tends to `E` from
 below at zero: there it is `(1+x)**(1/x)`.
@@ -36,7 +36,7 @@ sympy.limit(3**sympy.Mod(x, 2), x, 2, dir='-')
 infinity. SymPy finds `-pi/2` for `acot(x)` left of `0`, but `exp(pi/2)` for
 `exp(acot(x))`, whose limit is `exp(-pi/2)`. So the integral of the positive
 `exp(atan(1/x))/(x**2 + 1)` from `-oo` to `0` came out as `1 - exp(pi/2)`, and is
-`1 - exp(-pi/2)`. bela writes `sign(u)*pi/2 - atan(u)` for `acot(u)` there.
+`1 - exp(-pi/2)`. Bela writes `sign(u)*pi/2 - atan(u)` for `acot(u)` there.
 
 ```python
 sympy.limit(sympy.exp(sympy.acot(x)), x, 0, dir='-')

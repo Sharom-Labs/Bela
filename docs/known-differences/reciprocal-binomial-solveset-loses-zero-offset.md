@@ -16,7 +16,7 @@ At `z=-3` the equation is `x**(-6) = 0`, which has no finite complex
 solutions. At nonzero `z+3`, multiplying by `x**6` gives
 `x**6 = -1/(z+3)`; its nonzero roots are all solutions. Seed 883
 reproduced the bug for historical record `:691` and its degree-nine
-mutation. bela now guards the finite-root formula with `Ne(z+3, 0)`.
+mutation. sympy-Bela now guards the finite-root formula with `Ne(z+3, 0)`.
 The [regression](../../tests/py/solvers/solveset/test_solveset_zero_fibers.py)
 checks both the zero and a nonzero offset.
 

@@ -10,7 +10,7 @@ solveset(Abs(Abs(x) - 1) - 5, x, S.Reals)   # SymPy: EmptySet;  right: {-6, 6}
 solveset(Abs(Abs(x) - 3) < 4, x, S.Reals)   # SymPy: Reals;     right: Interval.open(-7, 7)
 ```
 
-`Abs(x)` can't be -4, but it can be 6. Bela drops only the negative values. Where the
+`Abs(x)` can't be -4, but it can be 6. sympy-Bela drops only the negative values. Where the
 sign isn't known, each value has its own condition. For real `a` and `b`,
 `Abs(Abs(x + 3) - a) - b` has solutions with `Abs(x + 3) = a + b` and with
 `Abs(x + 3) = a - b`. SymPy asks for `a - b >= 0` for all four, and loses `x = 1` and

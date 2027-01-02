@@ -17,7 +17,7 @@ assert comparison.xreplace(witness) is false  # fails: returns true
 Subtracting the finite integer leaves `zoo` unchanged. Its undefined
 argument cannot serve as evidence of inequality with an expression
 that could also become `zoo`. This also affects plain `Eq(x, zoo)`.
-Both bela interfaces now keep those comparisons undecided while still
+Both sympy-Bela interfaces now keep those comparisons undecided while still
 rejecting equality when the other operand is known finite.
 
 In historical `simplify` record `:298`, the premature unequality

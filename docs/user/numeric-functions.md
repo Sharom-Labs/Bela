@@ -1,7 +1,7 @@
 # Fast numeric functions
 
 `lambdify` turns an expression into a function of numbers. With
-`modules="bela"` the function runs on Bela's own evaluator, and not as
+`modules="bela"` the function runs on sympy-Bela's own evaluator, and not as
 generated Python code:
 
 ```python

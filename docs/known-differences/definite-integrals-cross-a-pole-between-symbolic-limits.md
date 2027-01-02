@@ -15,7 +15,7 @@ The first integral diverges for every real `w` except 0, and the others as soon
 as the pole is between the limits, for `p >= 1` and `p >= pi/2`. The value is
 negative there although the integrands are positive.
 
-bela compares each pole (or jump) of the antiderivative with the limits:
+sympy-Bela compares each pole (or jump) of the antiderivative with the limits:
 
 - If the limits are real, the value gets the condition under which the pole is
   outside, such as `p < 1`, and the integral stays unevaluated otherwise.

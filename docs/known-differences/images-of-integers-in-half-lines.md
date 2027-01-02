@@ -17,9 +17,9 @@ the odd numbers nor the last interval. SymPy inverts the map at both ends of
 the interval. If a result is not a real number, as for an infinite end, it
 intersects the zeros of the map with the interval instead.
 
-bela pulls the interval back to the parameter:
+sympy-Bela pulls the interval back to the parameter:
 
-| Image of the integers | Interval | bela |
+| Image of the integers | Interval | Bela |
 | --- | --- | --- |
 | `3*n` | `Interval.open(0, oo)` | `ImageSet(Lambda(n, 3*n + 3), Range(0, oo, 1))` |
 | `log(n)` | `Interval.open(0, oo)` | `ImageSet(Lambda(n, log(n)), Range(2, oo, 1))` |
@@ -39,7 +39,7 @@ SymPy's own `test_solve_abs` depends on this. It compares the real solutions
 of `sin(Abs(x)) = 1`, which are `pi/2 + 2*n*pi` and `-pi/2 - 2*n*pi` for
 `n >= 0`, with a set that has only the first half of them. The comparison
 replaces the bound symbol in both sets, and with a symbol that isn't known to be
-real, both become `{0}`, which isn't a solution at all. bela gives
+real, both become `{0}`, which isn't a solution at all. Bela gives
 
 ```python
 Union(ImageSet(Lambda(n, -2*n*pi - pi/2), Range(0, oo, 1)),

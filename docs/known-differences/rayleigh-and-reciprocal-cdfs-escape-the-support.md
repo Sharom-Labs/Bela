@@ -15,6 +15,6 @@ A Rayleigh variable is nonnegative. Integrating its density from zero to
 `x > 0` gives `1 - exp(-x**2/(2*sigma**2))`; on `x <= 0` the CDF is zero.
 The reciprocal variable is supported on `[a, b]`. Its CDF is zero up to `a`,
 `(log(x) - log(a))/(log(b) - log(a))` for `a < x < b`, and one from `b`
-onward. bela restricts both formulas to their domains and saturates the
+onward. sympy-Bela restricts both formulas to their domains and saturates the
 integrated reciprocal CDF too. This correction concerns cumulative
 probabilities, not the separate `density` operation.

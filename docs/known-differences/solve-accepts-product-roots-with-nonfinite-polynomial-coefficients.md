@@ -18,10 +18,10 @@ at zero the product includes zoo*0, and at zoo subtraction includes
 zoo-zoo. This follows from the definitions, not from agreement between
 solvers or a branch convention.
 
-bela's pre-fix product validator already rejects the zoo candidate for
+sympy-Bela's pre-fix product validator already rejects the zoo candidate for
 the tangent witness, but incorrectly retains zero. Its polynomial-factor
 shortcut skips zoo-x because it is polynomial in the solved variable,
-despite its nonfinite coefficient. bela now retains that shortcut only
+despite its nonfinite coefficient. Bela now retains that shortcut only
 when the factor has no literal nonfinite scalar; otherwise it substitutes
 and checks finiteness exactly as for non-polynomial factors. The answer is
 `[]`. Unknown parameter finiteness and inactive Piecewise infinities are
@@ -60,10 +60,10 @@ power of `tan` to zero. For any finite `x`, the affine factor is complex
 infinity. Multiplying by a finite nonzero factor leaves it nonfinite;
 a zero factor instead gives an undefined product. In particular, at
 `x=0, r=1` the original product is undefined, and `zoo` is outside the
-finite complex solution domain. Both bela interfaces return no roots.
+finite complex solution domain. Both Bela interfaces return no roots.
 
 A seed-877 literal-free mutation gives `solve(2*x*x**I, x)`. Pinned
 SymPy 1.14 returns `[0]`, but `0**I` has no scalar value: along the
 positive real axis the power oscillates. At each nonzero finite `x`,
 `x**I = exp(I*log(x))` is nonzero, so the finite solution list is empty.
-Both bela interfaces return the empty list.
+Both Bela interfaces return the empty list.

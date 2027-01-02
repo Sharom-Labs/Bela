@@ -12,7 +12,7 @@ c.change_support('B', ('C', 8, 10))  # TypeError: str >= Integer
 ```
 
 Independently, the load's x coordinate satisfies `0 < 5 < 8`, so it is still
-between the proposed supports. bela iterates the mapping's **values**,
+between the proposed supports. sympy-Bela iterates the mapping's **values**,
 retaining the source's strict endpoint comparisons and diagnostics. This
 also rejects a genuinely out-of-range move before mutating supports. Exact
 reviewed wrong/correct outcomes are pinned in `CABLE_CORRECTIONS`; ordinary

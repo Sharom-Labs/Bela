@@ -2,7 +2,7 @@
 
 Found in the cached Abbasi Summer 2024 suite, `Hebisch_Problems#7449`.
 Here is a smaller witness, reproduced with pinned SymPy 1.14.0 and with
-bela `27b22faf7`:
+sympy-Bela `27b22faf7`:
 
 ```python
 from sympy import I, Symbol, diff, exp, integrate, log, pi

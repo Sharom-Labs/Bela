@@ -23,7 +23,7 @@ imaginary part in `(-pi, pi]`; `log(1) = 0`, not `2*pi*I`, and `log(x) =
 `acsc`, `asech`, `acoth`, `acsch` (real ranges) and `asinh`, `atanh`
 (imaginary part in `[-pi/2, pi/2]`).
 
-bela drops targets that provably lie outside the range. A symbolic
+sympy-Bela drops targets that provably lie outside the range. A symbolic
 target of a function with a restricted real range is kept under the
 condition `Contains(target, range)` (a `ConditionSet`); see
 [the complex logarithm page](solveset-complex-log-ignores-the-principal-strip.md)
@@ -37,7 +37,7 @@ and `::test_target_outside_principal_range_has_no_root`.
 `solveset(asin(x) - a, x)` gives `{sin(a)}` and `solveset(sqrt(x) - a, x)`
 gives `{a**2}` without a condition. At `a = 2` the first is `{sin(2)}`, but
 `asin(sin(2)) = pi - 2`; at `a = -1` the second is `{1}`, but `sqrt(1) = 1`.
-bela keeps the condition: `Eq(asin(sin(a)), a)` for a complex target, the
+Bela keeps the condition: `Eq(asin(sin(a)), a)` for a complex target, the
 range for a real one, or the equation itself when no simpler form is known.
 
 `solve` returns a list, which can't carry a condition. It answers for generic

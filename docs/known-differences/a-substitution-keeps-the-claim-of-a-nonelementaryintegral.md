@@ -12,7 +12,7 @@ integral with the class of the old one, so the false claim stays. The same
 happens in `xreplace`, in a derivative with respect to a parameter, and in
 whatever else calls `e.func(*args)`.
 
-In Bela an integral that is changed is a plain `Integral`, which makes no claim.
+In sympy-Bela an integral that is changed is a plain `Integral`, which makes no claim.
 Only a new name for a symbol keeps the class: `i.subs(a, b)` is a
 `NonElementaryIntegral`. So `e.func` of one is `Integral`.
 

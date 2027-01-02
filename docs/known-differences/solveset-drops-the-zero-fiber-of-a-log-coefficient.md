@@ -10,7 +10,7 @@ solveset(a*log(b)*x**2 + x - 1, x)  # two roots divided by 2*a*log(b)
 
 At `b=1`, the coefficient of `x**2` vanishes and the original
 equation is `x - 1 = 0`; its solution is `{1}`. Neither expression in
-the unconditional quadratic formula is valid there. bela guards the
+the unconditional quadratic formula is valid there. sympy-Bela guards the
 quadratic formula and solves the equation again where a denominator
 factor, including `log(b)`, vanishes.
 
@@ -22,7 +22,7 @@ For unrestricted `a, b, c, x = symbols('a b c x')`, SymPy 1.14.0
 returns only the two quadratic-formula roots from
 `solveset(a*x**2 + b*x + c, x)`, without requiring `a != 0`.
 For example, at `a=0, b=2, c=-6` the equation has the single root `3`,
-but the returned formulas divide by zero. bela returns the full split:
+but the returned formulas divide by zero. Bela returns the full split:
 
 | Parameters | Solution set over the complex numbers |
 | --- | --- |

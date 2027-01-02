@@ -15,6 +15,6 @@ term. Its value is about `2.10974280123689e-20` (the unscaled series is
 OEIS A115563). An absolute cutoff must not discard terms solely because
 all of them are smaller than the requested tolerance.
 
-bela estimates the tail of the unscaled sum first and applies the scale
+sympy-Bela estimates the tail of the unscaled sum first and applies the scale
 afterward. `tests/py/core/evalf/test_evalf_slow_sum_tail.py` checks this
 with powers of ten against the unscaled reference.

@@ -11,7 +11,7 @@ Integral(x, (x, a, b)).transform(x, -s)
 ```
 
 It solves `x = -s` with positive symbols for both, which has no solution. The
-change is one-to-one. bela solves the equation without that assumption then, and
+change is one-to-one. sympy-Bela solves the equation without that assumption then, and
 returns `Integral(s, (s, -a, -b))`. Both integrals are `b**2/2 - a**2/2`.
 
 Regression: `tests/py/integrals/integrals/test_transform_and_principal_value.py`.

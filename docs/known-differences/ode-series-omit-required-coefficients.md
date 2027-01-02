@@ -57,7 +57,7 @@ FIXME about it. The adopted assertion states both.
 
 This is general. For other equations at such a point, SymPy 1.14.0 has wrong
 coefficients, or an answer with its internal `r(3)`, and also at zero if a
-coefficient has a function such as `exp(x)`. bela computes the coefficients one
+coefficient has a function such as `exp(x)`. sympy-Bela computes the coefficients one
 after another from the Taylor series of `p`, `q`, and `r` in
 `p*y'' + q*y' + r*y = 0`. Where SymPy's series is the same, its form is kept.
 
@@ -71,7 +71,7 @@ assertion puts the answer into the equation.
 
 Abbasi report rows 410–412 reproduce the ordinary defect for
 `y'' - a*y = 0` with `a = 1, 4, -9`. Both SymPy 1.14.0 and the
-bela compatibility `dsolve` return the same printed expression and
+Bela compatibility `dsolve` return the same printed expression and
 `srepr` for each row. With `C1 = 1, C2 = 0`, the returned polynomial is
 `x + a*x**3/6`; the missing coefficient is `a**2/120` at degree five.
 The omitted term leaves `-a**2*x**3/6` below the required residual
@@ -96,7 +96,7 @@ for a in (1, 4, -9):
 
 The same cutoff check catches a different error in the default answer to
 `y'' - (1 + 2*tan(x)**2)*y = 0` (row 12319). With `C1 = 0, C2 = 1`,
-both pinned SymPy and bela compatibility return a jet whose expansion is
+both pinned SymPy and Bela compatibility return a jet whose expansion is
 `1 + x**2/2 + 25*x**4/24 + O(x**6)`. Its residual is `10*x**2 + O(x**4)`.
 The even coefficient at degree four must be `5/24`, not `25/24`.
 
@@ -116,7 +116,7 @@ assert (p.diff(x, 2) - a*p).series(x, 0, 4).removeO() == 10*x**2
 ## Kamke ordinary-series witnesses
 
 These are all 13 formal refutations from the Kamke campaign in issue #12.
-SymPy 1.14.0 returned the same printed answer and `srepr` as bela for each
+SymPy 1.14.0 returned the same printed answer and `srepr` as Bela for each
 input. Each equation is written as a residual equal to zero; `y1` and `y2`
 stand for the first and second derivatives. Use `dsolve(residual, y)`
 with no explicit hint. The returned tail is `O(x**6)` for each row. After
@@ -164,7 +164,7 @@ assert residual.series(x, 0, 4).removeO().as_leading_term(x) == expected_term
 ## Other ordinary-series and initial-condition witnesses
 
 The 48 occurrences below from the other books in the Abbasi report all
-have byte-identical SymPy 1.14.0 and bela compatibility returns.
+have byte-identical SymPy 1.14.0 and Bela compatibility returns.
 Repeated input occurrences are grouped. The same `y1`, `y2` notation
 applies; `ordinary` means `hint="2nd_power_series_ordinary", x0=0, n=6`,
 while `default` leaves the hint and series options unspecified. Where
@@ -227,7 +227,7 @@ assert p.subs(x, 0) == 2
 ### Additional series cases
 
 The next 65 ordinary-series refutations are also byte-identical between
-bela and pinned SymPy. Use the same reproduction procedure and notation
+Bela and pinned SymPy. Use the same reproduction procedure and notation
 as above.
 
 | Rows | Input residual | Hint | Initial data | C2 | Check | Witness |
@@ -299,7 +299,7 @@ as above.
 ### Default IVP dispatch: pinned residuals on rows 1742 and 1788
 
 Both solvers return wrong sixth-order jets for these default-hint IVPs.
-In addition, the measured bela compatibility build dropped the initial
+In addition, the measured Bela compatibility build dropped the initial
 conditions, while pinned SymPy applied them and still had a nonzero ODE
 residual. With the explicit ordinary hint, both solvers instead leave
 the constants free. Do not conflate applying the initial data with
@@ -330,7 +330,7 @@ More repeated occurrences of `y'' + x*y' + y = 0` are rows 2363, 2413,
 Rows 2413 and 2611 have no initial data: specialize the returned 6th-order
 jet to `C1=1, C2=0` for residual `-4*x**3/3`. Rows 2363 and 2544 prescribe
 `y(0)=0, y'(0)=1`: pinned default `dsolve` applies that data but returns
-the same wrong odd polynomial `x - x**3/3`. The measured bela default
+the same wrong odd polynomial `x - x**3/3`. The measured Bela default
 returned the unconstrained family, even for the IVP. This is another
 witness for the default data dispatch distinction described above.
 
@@ -351,10 +351,10 @@ with the `O(x**6)` tail removed:
 For `(2*x+1)*y'' - (4*x+4)*y' + 4*y = 0`, pinned SymPy 1.14.0
 returns a sixth-order jet containing the unresolved function application
 `r(3)` in the degree-four and degree-five terms. It is not the same
-expression as the measured bela result. At `C1=1, C2=2`, the pinned jet
+expression as the measured Bela result. At `C1=1, C2=2`, the pinned jet
 has residual `-8` at `x=0`, regardless of the value of `r(3)` (terms of
 those degrees cannot contribute to the constant after two derivatives).
-The same specialization of the bela jet has a different first wrong
+The same specialization of the Bela jet has a different first wrong
 term, `16*x**3/3`. This mismatch concerns general recurrence elimination,
 not just whether the solver applies the initial data.
 
@@ -678,7 +678,7 @@ remaining rows in the table use default dispatch.
 For row 15181, solve `(x**2+1)*y2+(x-1)*y1+y=0` with
 `y(0)=0, y'(0)=1`. Pinned default applies the data and gives
 `x+x**2/2-x**3/6-x**4/4+O(x**6)`, with residual `-2*x**3/3` below degree
-four. The measured bela answer was a general jet and dropped the data;
+four. The measured Bela answer was a general jet and dropped the data;
 the separate default-IVP patch matches pinned output and both conditions.
 
 Rows 16453 and 16454 have the same default-hint sixth-order result for
@@ -738,7 +738,7 @@ as the sign-reflected counterpart of 14989: for
 | 18401 | `-y*exp(x) + y2` | ordinary | — | 2 | ODE | `4*x` |
 
 Row 18768 repeats the `x**3/3` residual of 14989 with identical
-pinned and measured bela answers.
+pinned and measured Bela answers.
 
 ### Other repeated and translated ordinary-series cases
 
@@ -843,7 +843,7 @@ For the following repeats and variants, use the explicit ordinary hint,
 Row 23308 is the IVP `(1-x)*y2-x*y1+exp(x)*y=0`, `y(0)=0`,
 `y'(0)=4`. The pinned default returns a sixth-order jet satisfying
 those data, but its residual still starts at `-4*x**2`. The measured
-bela jet did not apply the data and its residual starts at `-4*x`
+Bela jet did not apply the data and its residual starts at `-4*x`
 for `C1=1,C2=2`. The separate patch restores the default initial-data
 behavior without changing the pinned recurrence.
 
@@ -918,7 +918,7 @@ The leading coefficient is 5 at zero, and the exact solution
 Direct substitution gives zero. The returned `O(1)` specifies not one
 Taylor coefficient, although default ordinary dispatch requests six.
 This is a loss-of-precision witness, not a nonzero residual of a pinned
-polynomial. bela's old `O(x**6)` return is independently refuted at
+polynomial. Bela's old `O(x**6)` return is independently refuted at
 degree three; its current two-constant jet has zero residual below
 degree four. Both claims are covered by
 `test_default_ordinary_jet_does_not_collapse_to_vacuous_order` in

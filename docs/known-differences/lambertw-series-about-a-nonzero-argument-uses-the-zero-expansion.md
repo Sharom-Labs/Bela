@@ -23,5 +23,5 @@ mpmath's `taylor(lambertw, 1, 2)` gives the coefficients
 `0.567143290409784, 0.361896256634889, -0.107270323141072`.
 A constant term of zero cannot be right since `W(1) > 0`.
 
-bela uses the `z = 0` series only when the argument tends to 0 and otherwise
+sympy-Bela uses the `z = 0` series only when the argument tends to 0 and otherwise
 expands by Taylor through the derivative, declining at `-1/e` (T0451 F25).

@@ -16,7 +16,7 @@ be symbolic (`3/p` here), but the expansion calls the Number method
 
 There is no finite term count uniform in all positive `p`: as `p` tends to
 zero, arbitrarily many terms of the cosine still lie below order three.
-bela declines an uncertified count with `NotImplementedError` rather than
+sympy-Bela declines an uncertified count with `NotImplementedError` rather than
 crashing or guessing. Exact numeric counts still produce the requested
 truncated expansion. The same decline applies to a nonliteral numeric
 quotient if the engine has not proved its ceiling.

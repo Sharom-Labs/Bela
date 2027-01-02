@@ -3,7 +3,7 @@
 Pinned SymPy 1.14.0 rewrites `atan(zoo)` to `AccumBounds(-pi/2, pi/2)`.
 There is no single scalar value at directionless infinity: on the positive
 and negative real axes, `atan(t)` tends to `pi/2` and `-pi/2`, respectively.
-The interval is not a scalar result. bela holds `atan(zoo)` unevaluated;
+The interval is not a scalar result. sympy-Bela holds `atan(zoo)` unevaluated;
 upstream SymPy PR 28361 also holds it.
 
 In the historical `together` descriptor, choosing `m = 11` and

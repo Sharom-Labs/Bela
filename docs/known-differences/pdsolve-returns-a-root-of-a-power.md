@@ -12,6 +12,6 @@ pdsolve(y**2*u(x, y).diff(x) + x*u(x, y).diff(y) - x*(u(x, y) - 2*y))
 
 `(y**3)**(1/3)` is `y` for `y > 0` only, and the result is no solution for
 `y < 0`. It comes from solving `eta = y**3/3 - x**2/2` for `y` and substituting
-`eta` again. bela puts `y` back.
+`eta` again. sympy-Bela puts `y` back.
 
 Regression: `tests/py/solvers/test_pde_characteristic_roots.py`.

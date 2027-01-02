@@ -16,7 +16,7 @@ Examples of what counts:
 - memory unsafety or a crash reachable through the Python API;
 - parsing untrusted input through a parser that promises not to execute code, read files,
   or use the network;
-- unbounded memory or time from small inputs where bela promises a limit
+- unbounded memory or time from small inputs where sympy-Bela promises a limit
   (for example a work limit or deadline that is not enforced);
 - problems in the released wheels or crates.
 
@@ -25,5 +25,5 @@ report it in a public issue so it gets fixed quickly.
 
 ## Supported versions
 
-bela is pre-1.0. Fixes go into the next release; only the latest release is
+Bela is pre-1.0. Fixes go into the next release; only the latest release is
 supported.

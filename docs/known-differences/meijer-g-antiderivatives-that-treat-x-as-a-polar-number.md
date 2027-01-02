@@ -1,7 +1,7 @@
 # Meijer-G antiderivatives that treat `x` as a polar number
 
 Found by the CAS integration benchmark (Stewart #138), SymPy's own
-`test_branch_bug` and `test_messy`, and bela's comparisons. **bela fixes
+`test_branch_bug` and `test_messy`, and sympy-Bela's comparisons. **Bela fixes
 this one.** `_meijerint_indefinite_1` works as if `x` were polar (on the
 positive real axis): it denests `sqrt(x**2)` to `x`
 (`powdenest(..., polar=True)`) and reads the
@@ -22,7 +22,7 @@ wrong sign for every real `x < 0` (`x = -3/11`: 2; `x = -9/55 + 12*I/55`:
 2). Bug 8's branch check declines (or, for a single expression, keeps only
 as a last resort) many of these, leaving the integral unevaluated.
 
-bela now repairs such a result
+Bela now repairs such a result
 (`crates/bela-core/src/integrals/meijer/repair.rs`) by one of four routes
 that avoid the polar assumption, accepting the repaired result only when
 every piece differentiates back to the integrand at every probe point
@@ -63,7 +63,7 @@ are not repaired and stay identical to SymPy's.
 Witnesses (30 digits, relative error `|F' - f|/max(1, |F'|, |f|)`, SymPy
 1.14's `integrate`):
 
-| Integrand | Witnesses: error | bela result |
+| Integrand | Witnesses: error | Bela result |
 |---|---|---|
 | `1/(x*sqrt(x**2 + 3))` (Stewart #138) | `-3/11`: 2; `-29/11`: 0.240; `-9/55 + 12*I/55`: 2 | `Piecewise((-sqrt(3)*acoth(sqrt(3)*sqrt(x**2 + 3)/3)/3, Abs(x**2 + 3) > 3), (-sqrt(3)*atanh(sqrt(3)*sqrt(x**2 + 3)/3)/3, True))` |
 | `exp(x**3)` | `-3/11`: 1.697; `-9/55 + 12*I/55`: 1.732 | `x*gamma(1/3)*lowergamma(1/3, -x**3)/(9*(-x**3)**(1/3)*gamma(4/3))` |
@@ -78,7 +78,7 @@ Witnesses (30 digits, relative error `|F' - f|/max(1, |F'|, |f|)`, SymPy
 | `asec(x)`, `acsc(x)` (Apostol #83, #84) | bug 8 table | `x*asec(x) - acosh(sqrt(x**2))`, `x*acsc(x) + acosh(sqrt(x**2))` |
 | `asin(x)/x**2` (Apostol #86), `acos(x)/x**2` | bug 8 table | `-acosh(1/sqrt(x**2)) - asin(x)/x`, `acosh(1/sqrt(x**2)) - acos(x)/x` |
 | `1/(x**3*sqrt(x**2 - 16))` (Stewart #132) | bug 8 table | `sqrt(1 - 16/x**2)/(32*sqrt(x**2)) - asin(4/sqrt(x**2))/128` (was manualintegrate's, for `x > 4` only) |
-| `erfc(x**2)` | `-3/11`: 0.334; `-9/55 + 12*I/55`: 0.191 | `3*x**3*gamma(3/4)*lowergamma(3/4, x**4)/(4*sqrt(pi)*(x**4)**(3/4)*gamma(7/4)) - 3*x*erf(x**2)*gamma(3/4)/(4*gamma(7/4)) + x*gamma(1/4)/(4*gamma(5/4))` (bela hung here before; see below) |
+| `erfc(x**2)` | `-3/11`: 0.334; `-9/55 + 12*I/55`: 0.191 | `3*x**3*gamma(3/4)*lowergamma(3/4, x**4)/(4*sqrt(pi)*(x**4)**(3/4)*gamma(7/4)) - 3*x*erf(x**2)*gamma(3/4)/(4*gamma(7/4)) + x*gamma(1/4)/(4*gamma(5/4))` (Bela hung here before; see below) |
 | `x**4/sqrt(x**10 - 2)` (Stewart #363) | bug 8 table | `log(2*x**5 + 2*sqrt(x**10 - 2))/5` |
 | `1/(x*sqrt(x**8 + 1))` (Bronstein #3) | complex only: `9/55 + 12*I/55`: 2; `-3/7 - 5*I/7`: 2 | `log(sqrt(x**8 + 1) - 1)/8 - log(sqrt(x**8 + 1) + 1)/8` |
 | `log(t)/(1 + t)` (Apostol #156) | `1/3`: 0.985; `29/11`: 0.988 (SymPy's four-piece result; declined by bug 8) | `log(t)*log(t + 1) + polylog(2, -t)` |
@@ -86,7 +86,7 @@ Witnesses (30 digits, relative error `|F' - f|/max(1, |F'|, |f|)`, SymPy
 | `sqrt(-x**2 + sqrt(x**4 + 1))/sqrt(x**4 + 1)` (Welz #15) | complex only, as Welz #14 | `sqrt(2)*atan(sqrt(2)*x/sqrt(-x**2 + sqrt(x**4 + 1)))/2` |
 | `sqrt(9*x**2 - 4)/x` (Stewart #134) | (SymPy's Meijer-G result declined by bug 8) | `2*asin(2/(3*sqrt(x**2))) + 3*sqrt(x**2)/sqrt(1 - 4/(9*x**2)) - 4/(3*sqrt(1 - 4/(9*x**2))*sqrt(x**2))` (was manualintegrate's, for `x > 2/3` only) |
 
-Every bela result above was checked at 400 random real and complex points
+Every Bela result above was checked at 400 random real and complex points
 (and, for `exp(y*x**3)`, real and complex `y`): the largest relative error
 away from the integrand's own singular points is below `1e-30`.
 
@@ -106,7 +106,7 @@ checked points), but also declines two parametric results kept today
 (SymPy's `test_issue_10681` and `exp((x/2)**((-7)**c))`); that change
 awaits review.
 
-`integrate(erfc(x**2), x)` used to hang in bela (not in SymPy, which
+`integrate(erfc(x**2), x)` used to hang in Bela (not in SymPy, which
 answers in 2.5 s with the wrong result above): the branch check probed
 the antiderivative at `x = -97/7`, where its derivative sums to
 `1 - erf(192) ~ 1e-16016`, and `evalf` raised its working precision to
@@ -121,9 +121,9 @@ is right on the whole plane off the cuts of `f` (its derivative uses only
 `u**(p + 1) = u*u**p` for principal powers); like SymPy's generic results
 it is not guarded for `a = 0`. meijerint's results there are wrong for `x < 0`:
 `1/sqrt(1 + 1/x**2)` gets `sqrt(x**2 + 1)` (relative error 2 at 101 of 200
-real points; bela used to keep it as a last resort) and `1/sqrt(1 -
+real points; Bela used to keep it as a last resort) and `1/sqrt(1 -
 1/x**2)` gets `Piecewise((sqrt(x**2 - 1), Abs(x**2) > 1), (I*sqrt(1 - x**2),
-True))`, both pieces wrong (bela declined it). bela now gives
+True))`, both pieces wrong (Bela declined it). Bela now gives
 `x*sqrt(1 + x**(-2))` and `x*sqrt(1 - 1/x**2)`, and `x*sqrt(a + b/x**2)/a`
 for `1/sqrt(a + b/x**2)` (which meijerint gets right only for positive
 parameters), each right at 600 real and complex points
@@ -141,7 +141,7 @@ An exact off-cut witness for `exp(x**3)` is `x = I`. There, `x**3 = -I`
 and the lifted argument of `lowergamma` has angle `pi/2`. The gamma
 recurrence reduces the derivative of the reference result, divided by
 `exp(x**3)`, to `x**2/(x**3)**(2/3) = -1/2 - I*sqrt(3)/2`, not 1.
-For the bela primitive, `x*(-x**3)**(-1/3)` is locally constant on each
+For the Bela primitive, `x*(-x**3)**(-1/3)` is locally constant on each
 regular sector, and the gamma derivative cancels the remaining powers.
 
 The `test_old_issues` adoption now also retains the defined `y=0` branch.
@@ -159,7 +159,7 @@ corrected result on the original integrand.
 `1 + w*exp_polar(-I*pi)`. For `y > -1` and `x > 0`, `w` is larger than 1, and the
 answer is right only for a square root that keeps the side of the cut that the polar
 number has. `N` takes the principal value and gives the other sign: at
-`y = 7/10` and `x = 3/10` the derivative evaluates to `-sqrt(x)*(x + y + 1)`. bela
+`y = 7/10` and `x = 3/10` the derivative evaluates to `-sqrt(x)*(x + y + 1)`. Bela
 returns no answer that evaluates to a wrong value, so `meijerint_indefinite` gives
 `None`, and `integrate` finds `2*x**(5/2)/5 + 2*x**(3/2)*(y + 1)/3` by another method.
 
@@ -168,9 +168,9 @@ repair makes right is no longer an answer of `integrate`. SymPy's antiderivative
 `1/(x**2*sqrt(x**2 + sqrt(x**4 + 1)))` is a constant times
 `hyper((1/4, 1/2, 3/4), (3/2, 3/2), exp_polar(I*pi)/x**4)/x**2`. It is even in
 `x`, as the integrand is, so its derivative has the wrong sign for every
-`x < 0`. bela leaves the integral unevaluated. The same holds for an
+`x < 0`. Bela leaves the integral unevaluated. The same holds for an
 answer of any other method if the value of its derivative differs from that of
 the integrand at one of twelve real and complex points, on all sides of the usual
 cuts and on them. SymPy's antiderivative of `sqrt(x**2 + sqrt(x**4 + 1))` is right on
-the real line and wrong for a large imaginary part of `x`, so bela gives it for
+the real line and wrong for a large imaginary part of `x`, so Bela gives it for
 a real `x` only.

@@ -21,7 +21,7 @@ and 42; at seeds 0, 1, 2, 4, and 5 both returned radical expressions
 instead. The seed-877 exact replay checks the valid radical pair using
 its Gram trace and discriminant as polynomial identities; it does not
 assume that a result is correct merely because it is free of NaNs.
-The minimized bela seed is
+The minimized sympy-Bela seed is
 `tests/py/matrices/data/singular_values_lambertw_hunt4.json`.
 
 Hash seed 3 is sufficient for the standalone script above, but is not
@@ -43,5 +43,5 @@ descriptor below with literal mutations enabled:
 ```
 
 Use `just fuzz-adversarial --seed 877 --keep-all --corpus <descriptor-file>`
-with the same pinned reference and environment. Both bela interfaces
+with the same pinned reference and environment. Both Bela interfaces
 passed the exact Gram certificate on both zero-diagonal descriptors.

@@ -24,7 +24,7 @@ Upstream [commit afb25b0d7](https://github.com/sympy/sympy/commit/afb25b0d7db12d
 adds `Expr.sort_key()` to precisely that key path. Its separate repeated-root
 multiplicity changes are not part of this correction.
 
-bela already computes the determinant polynomial. The two explicit
+sympy-Bela already computes the determinant polynomial. The two explicit
 regression inputs are registered in `CHARPOLY_SORT_CORRECTIONS`, pinning
 both the exception class and complete reviewed message; unexpected reference
 drift fails closed. Dense/sparse mutable/immutable adapters compare complete

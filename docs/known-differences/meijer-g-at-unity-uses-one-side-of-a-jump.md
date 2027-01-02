@@ -9,7 +9,7 @@ agree on the unit circle only if the real part of the sum of the lower
 parameters minus the sum of the upper ones is less than -1, and here it
 is -1 or more.
 
-Bela leaves the function unevaluated at unity where that condition is
+sympy-Bela leaves the function unevaluated at unity where that condition is
 known to fail. With symbolic parameters it uses the generic formula.
 
 ```python

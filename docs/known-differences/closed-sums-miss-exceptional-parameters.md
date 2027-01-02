@@ -18,7 +18,7 @@ The sum of `1/((c*n + 2)*(c*n + 7))` over `n >= 0` is a `Piecewise` with the val
 `zoo*gamma(1 + 2/c)/gamma(2/c) - zoo*gamma(1 + 7/c)/gamma(7/c)` in its first
 pieces.
 
-bela finds the sum again at each exceptional value and returns a `Piecewise`
+sympy-Bela finds the sum again at each exceptional value and returns a `Piecewise`
 when it can represent the cases. It leaves a sum unevaluated if its value
 would be undefined.
 
@@ -31,8 +31,8 @@ lattice point.
 The closed form of a power series can have a gap where the series converges:
 `Sum(x**k/(k + 1), (k, 0, oo)).doit()` is `-log(1 - x)/x`, which is `nan` at
 `x = 0`, where the sum is `1`. SymPy gives the closed form for `Abs(x) <= 1` and
-`x != 1`. bela leaves out `x = 0`, too, and the sum stays there. If the gap goes
-away when the form is simplified, bela gives the simpler form: `atan(x)` instead of
+`x != 1`. Bela leaves out `x = 0`, too, and the sum stays there. If the gap goes
+away when the form is simplified, Bela gives the simpler form: `atan(x)` instead of
 `x*(atan(x)/x)`.
 
 The odd series `sum(x**(2*i+1)/(2*i+1), i >= 0)` and its alternating

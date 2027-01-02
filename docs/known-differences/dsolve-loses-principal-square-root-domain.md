@@ -7,7 +7,7 @@ that expression must be nonnegative. At the points below all radicands
 are positive and all terms in the original ODE are regular, but direct
 substitution gives the listed nonzero residual. The displayed families
 can be valid on restricted charts, not as unrestricted expressions.
-bela compatibility returns the same printed form and `srepr` on these
+sympy-Bela compatibility returns the same printed form and `srepr` on these
 rows.
 
 ```python

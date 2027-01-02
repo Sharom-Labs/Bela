@@ -16,6 +16,6 @@ The ceiling has the same monotonicity law.
 
 The reverse weak direction holds as well on an interval confined to one
 step. For example `floor` is constant on `[0, 1)` but not on `[0, 1]`.
-bela uses this order argument for rational affine floor and ceiling on
+sympy-Bela uses this order argument for rational affine floor and ceiling on
 real intervals with rational or infinite bounds rather than invoking
 its derivative and singularity machinery.

@@ -35,9 +35,9 @@ Other answers with the same cause, or found in the same code:
   independent periods: `y = 2*n*I*pi - log(3)`, and then for every such `y`
   its own `x = log(sin(y)) + 2*k*I*pi`.
 
-bela keeps the three outcomes apart. An equation without solution gives
+sympy-Bela keeps the three outcomes apart. An equation without solution gives
 `EmptySet`. An equation it can't solve becomes the condition of a
 `ConditionSet`. `test_issue_13961` and `test_substitution_redundant` list
-solutions twice, in equal forms; bela lists them once.
+solutions twice, in equal forms; Bela lists them once.
 
 Regression: `tests/py/solvers/solveset/test_nonlinsolve_equation_outcomes.py`.

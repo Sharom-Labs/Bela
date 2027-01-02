@@ -6,5 +6,5 @@ SymPy 1.14.0 gives `oo` for `limit(2**(1/x), x, 0, '-')`. The exponent tends to
 from the right, whatever side is asked for. A sum such as `1 + 2**(1/x)` goes
 another way and is right.
 
-Bela takes the limits of the base and of the exponent from the side of the
+sympy-Bela takes the limits of the base and of the exponent from the side of the
 limit.

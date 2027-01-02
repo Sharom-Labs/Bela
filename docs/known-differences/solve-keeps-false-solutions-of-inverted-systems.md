@@ -11,7 +11,7 @@ solve([sqrt(x + y) + 2, x - y], [x, y])   # SymPy: {x: 2, y: 2};  right: []
 solve([asin(x + y) - 4, x - y], [x, y])   # SymPy: {x: sin(4)/2, y: sin(4)/2};  right: []
 ```
 
-At `x = y = 2` the first equation is `4 = 0`, and `asin` has no value 4. Bela
+At `x = y = 2` the first equation is `4 = 0`, and `asin` has no value 4. sympy-Bela
 puts the solution into every equation that had to be inverted.
 
 A condition made of several relations was taken for an equation.

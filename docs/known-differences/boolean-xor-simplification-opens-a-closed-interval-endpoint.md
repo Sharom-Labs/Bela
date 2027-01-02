@@ -13,7 +13,7 @@ simplify(f).subs(y, -1)        # False
 Independently of either implementation, `Xor(A, True, B)` means `A == B`.
 At y=-1, both `A = (y>=0)` and `B = (y>-1)` are false, so the result is
 true. For real y, the complete region is `y>=0 or y<=-1`: both endpoints
-are included. bela already preserves the closed endpoint. The shrinker
+are included. sympy-Bela already preserves the closed endpoint. The shrinker
 found this integer witness from the original floating nested-Xor backlog
 input `1794743903:230`; that original also has a direct defined
 counterexample at its 103-bit Float boundary, with both values of its
@@ -35,5 +35,5 @@ The seed-877 historical original `:478` has the two thresholds
 Both offsets (`b = Float('3.14159', 30) + 4` or `+ 2`) give an exact
 dyadic boundary `1-b < -epsilon`. At `x=False, y=1-b`, both `A` and `B`
 are false, so the original outer XOR is true. The reference changes
-`y <= 1-b` to `y < 1-b`, giving false. Both bela interfaces preserve
+`y <= 1-b` to `y < 1-b`, giving false. Both Bela interfaces preserve
 the closed edge in both replays.

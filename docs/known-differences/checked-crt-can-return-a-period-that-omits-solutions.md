@@ -22,6 +22,6 @@ An integer is a solution iff it is divisible by both 4 and 6,
 equivalently by `lcm(4, 6) = 12`. The pinned answer omits 12 and every
 other odd multiple of 12.
 
-bela returns the exact period and reduces the witness modulo that
+sympy-Bela returns the exact period and reduces the witness modulo that
 period before applying `symmetric`. The unchecked, explicitly
 coprime-only path and the low-level `gf_crt`, `crt1`, and `crt2` are unchanged.

@@ -14,7 +14,7 @@ print(asinh(x).rewrite(atanh).subs(x, 2*I).evalf())
 print(asinh(2*I).evalf())
 ```
 
-bela keeps the short formula for known-real arguments. For unrestricted
+sympy-Bela keeps the short formula for known-real arguments. For unrestricted
 arguments it uses `2*atanh(x/(1 + sqrt(1 + x**2)))`. If `A` is the principal
 `asinh(x)`, then `cosh(A) = sqrt(1 + x**2)` on that branch and the argument
 of `atanh` is `tanh(A/2)`. Since `|Im(A)| <= pi/2`, `A/2` stays in the

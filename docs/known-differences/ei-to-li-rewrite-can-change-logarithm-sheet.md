@@ -17,6 +17,6 @@ with ctx.workprec(160):
     assert not v.ei().overlaps(v.exp().log().ei())
 ```
 
-bela keeps the original `Ei` outside the open strip `abs(im(z)) < pi`,
+sympy-Bela keeps the original `Ei` outside the open strip `abs(im(z)) < pi`,
 including at ambiguous endpoints; it still uses `li(exp(z))` inside.
 The direct rewrite of `Ei(log(w))` to `li(w)` is unchanged.

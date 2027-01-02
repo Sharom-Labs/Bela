@@ -8,7 +8,7 @@ then gives `{3, 6}`. Run the witness in
 By definition, `6` cannot be a member of a set difference with `{6}` on
 the right: `{6, 3, 6} - {6}` is `{3}`. For `z=7` the result is `{3, 7}`.
 Dropping `6` from the left is safe only if the exclusion survives for
-all remaining elements of unknown equality. bela keeps the difference
+all remaining elements of unknown equality. sympy-Bela keeps the difference
 unevaluated in this case, so substitution gives the correct result.
 
 Two parity fixtures exhibit the same issue. For `{1, 2, x} - {2, y}`,

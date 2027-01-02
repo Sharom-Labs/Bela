@@ -18,7 +18,7 @@ attains this lower bound. The squared distance is `2116/73`, strictly
 less than 29.
 
 The rotating-calipers implementation advances both polygons together and
-can miss the minimizing vertex-edge pair. bela checks the two possible
+can miss the minimizing vertex-edge pair. sympy-Bela checks the two possible
 vertex-to-edge directions exactly for convex polygons with rational
 coordinates and nonintersecting boundaries. Other inputs retain the
 compatibility path.

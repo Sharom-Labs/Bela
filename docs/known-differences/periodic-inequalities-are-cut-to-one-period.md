@@ -20,9 +20,9 @@ answer on `[-1, 1]` is empty; `cos(-1) > 0`, yet `(-pi/2, 0)` is missing on
 `[-2, 2]`. The same holds for `reduce_inequalities` and `solve`
 (`solve(sin(x) > 1/2)` gives `pi/6 < x < 5*pi/6`), and for `simplify`:
 `simplify(And(sin(x) > 0, x < 3))` gives `(x > 0) & (x < 3)`, which is false
-at `x = -5`, where `sin(-5) > 0`. bela leaves that condition as it is.
+at `x = -5`, where `sin(-5) > 0`. sympy-Bela leaves that condition as it is.
 
-bela solves a periodic inequality on a bounded interval directly on that
+Bela solves a periodic inequality on a bounded interval directly on that
 interval. Over the reals it returns the union of all translates of the
 one-period solution `S`, as
 `ImageSet(Lambda((t, n), t + n*period), ProductSet(S, Integers))`; the

@@ -21,7 +21,7 @@ out a root. Evaluating the already-rounded expressions at higher
 precision cannot repair the cancellation. Replacing `tan(1)` with
 `tan(-1)` gives the same failure (historical record `:766`).
 
-Both bela interfaces instead preserve the shared dyadic slope in the
+Both sympy-Bela interfaces instead preserve the shared dyadic slope in the
 quadratic discriminant. Their four expressions reconstruct a polynomial
 with relative coefficient errors below `2**(-45)`; this is a backward
 error certificate, not a uniform bound on individual root errors.

@@ -1,6 +1,6 @@
 # `equals` can disprove equality at an admissible point
 
-Bela returns `False` from `Expr.equals` when it certifies that the two
+sympy-Bela returns `False` from `Expr.equals` when it certifies that the two
 expressions are defined and different at the same point. The point must
 satisfy the assumptions of every symbol. For example, with an unrestricted
 `x`, `sqrt(x**2).equals(Abs(x))` is `False`: at `x = I` the principal

@@ -13,7 +13,7 @@ AttributeError: 'LazyExceptionMessage' object has no attribute 'startswith'
 comparison raises `TypeError`, and `cacheit`'s handler around
 `_rewrite_single` calls `args[0].startswith` on SymPy's lazy relational
 message, raising `AttributeError` out of `integrate`. A transform whose
-strip cannot be chosen is no transform: bela raises the documented
+strip cannot be chosen is no transform: sympy-Bela raises the documented
 `IntegralTransformError('Mellin', ...)`, so `mellin_transform` stays
 unevaluated and `_rewrite_single` moves on
 (`crates/bela-core/src/integrals/transforms/mellin.rs`). The integral above

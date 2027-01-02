@@ -16,7 +16,7 @@ nonzero, so the entire analytic germ is 1. The reference instead uses
 `B=log(-7/3)+1/6`. Since `Im(B)=pi>0`, its modulus is
 `exp(-pi*arg(B))<1`; in particular the coefficient is not 1.
 
-Strict bela retains the pinned reference output. The correctness path
+Strict sympy-Bela retains the pinned reference output. The correctness path
 refuses this unsafe exponent normalization instead of returning a Taylor
 series on the wrong branch. Specializing the exponent first avoids the
 ambiguous square root; proved positive and negative symbol controls still

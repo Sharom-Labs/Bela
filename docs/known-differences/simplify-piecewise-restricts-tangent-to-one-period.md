@@ -19,7 +19,7 @@ Take `x=atan(4)-pi`, `y=3`, `k=0`, `z=1`. By periodicity,
 selecting the fallback gives `12+pi-atan(4)<16`. The discrepancy requires
 neither an approximate sample nor a choice of branch at a pole.
 
-Strict bela retains the pinned reference simplification. On correctness
+Strict sympy-Bela retains the pinned reference simplification. On correctness
 paths, simplification leaves the input unchanged when a Piecewise guard
 contains an ordered tangent comparison. Preserving the predicate retains
 all periods and does not extend its domain to poles. The full and compact

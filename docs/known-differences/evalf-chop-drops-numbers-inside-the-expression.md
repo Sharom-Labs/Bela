@@ -18,7 +18,7 @@ evaluation meets, so a small factor or argument becomes 0:
 In the second one the factor `1/10**20` is dropped, and the term with it. What
 is left is `sqrt(2)`, with 15 digits, for a value of `-3.5e-41`.
 
-bela compares only the parts of the result with the threshold, which has the
+sympy-Bela compares only the parts of the result with the threshold, which has the
 same size as before. If a part has no correct digit but is too large to drop,
 the working precision is raised. The answers above are `1.`, `0`, and
 `-203.831460987802`.

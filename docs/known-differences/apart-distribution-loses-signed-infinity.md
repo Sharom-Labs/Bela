@@ -17,11 +17,11 @@ denominator to decompose, so the factored input should be preserved.
 In historical case `1794843287:57`, specialize the input at `p = 2`,
 `k = -2`, `x = 1`, `y = pi/2`. The finite factors are both one, but
 the expanded output contains opposing infinities. Seed 877 refuted
-pinned SymPy 1.14.0 and both pre-fix bela interfaces with that witness.
+pinned SymPy 1.14.0 and both pre-fix sympy-Bela interfaces with that witness.
 Lane C commit `bde54c8fd` extended the existing protection to products
 with multiple free symbols. The exact-output guard in
 `tests/py/fuzz/polys/test_fuzz_backlog_inexact_factor_adoptions.py` retains
-the pinned SymPy bytes but requires the entire factored result from bela.
+the pinned SymPy bytes but requires the entire factored result from Bela.
 This is a documented dialect correction, not an inexact-domain exception:
 restoring the reference's inexact-domain conversion still yields the wrong
 expansion.
@@ -31,7 +31,7 @@ The minimized replay descriptor is `tests/py/polys/data/apart_signed_infinity_hu
 The seed-883 literal-free mutation changes the first factor's `x` term to
 `3*x`. At the same assignment that factor is three rather than one;
 the input still equals positive infinity, while the reference output
-still sums opposing infinities. Both bela interfaces retain the factored
+still sums opposing infinities. Both Bela interfaces retain the factored
 value.
 
 The seed-877 mutation that instead scales the first factor's `k` term

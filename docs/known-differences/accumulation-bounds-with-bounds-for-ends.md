@@ -24,7 +24,7 @@ assert unbounded == AccumBounds(r * AccumBounds(0, oo), oo)
 For `r = -1` the sum of the two sets is `AccumBounds(-1, 1)`, which has 1. `Add` of the same
 two terms keeps them as a sum, which is right.
 
-bela keeps the sum when the product isn't known to be real. That covers
+sympy-Bela keeps the sum when the product isn't known to be real. That covers
 unbounded bounds times a factor that may be zero (`0*oo` is `nan`, see
 [products that can be `nan`](extended-real-products-and-sums-can-be-nan.md)).
 With finite bounds and a real factor it shifts the other bounds as SymPy does, and

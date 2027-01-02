@@ -10,7 +10,7 @@ simplify(And(r**2 <= 0, r < 1))                     # SymPy: False;  right: Eq(r
 simplify(Piecewise((5, r**2 <= 0), (r + 1, True)))  # SymPy: r + 1, which is 1 at r = 0
 ```
 
-`(r**2 <= 0) & (r < 1)` is true at `r = 0`. Bela tries the single points of each
+`(r**2 <= 0) & (r < 1)` is true at `r = 0`. sympy-Bela tries the single points of each
 inequality too, and leaves a `Piecewise` as it is where a condition has one.
 
 At a pole, a relation isn't true. `simplify(And(1/x > 1, x < 3))` raises `TypeError`

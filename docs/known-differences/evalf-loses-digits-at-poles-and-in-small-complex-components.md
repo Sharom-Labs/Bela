@@ -42,7 +42,7 @@ For `elliptic_pi(Q(2,7), Q(19,17) + 3*I/11).evalf(30)`, SymPy
 Arb's complete third-kind integral encloses that component in
 `[2.40890111308212700940162247596648497045417925 +/- 4.26e-47]`.
 The error exceeds `2e-26`, more than four orders of magnitude above
-half a decimal unit at 30 significant digits. The measured base bela
+half a decimal unit at 30 significant digits. The measured base sympy-Bela
 path leaves this input unevaluated. mpmath 1.3.0 reproduces the loss at
 103 working bits when called with the arguments converted at 108 bits.
 
@@ -68,7 +68,7 @@ stops at an absolute tolerance, so for very negative orders it drops the
 second term: `mpmath.polylog(-60, mpf('1e-20'))` is `1.0e-20`, where
 `z + 2**60*z**2 + ...` is `1.0115e-20`.
 
-bela deliberately does not reproduce these in any dialect, native or C:
+Bela deliberately does not reproduce these in any dialect, native or C:
 the shared evaluator rounds `1 - z` with as many extra bits as `z` is small
 (and uses `z + z**2/2` below the working precision), and for `|z| < 2**-8`
 sums the defining series with a relative stopping rule. The verified ball
@@ -93,7 +93,7 @@ at 120 and 200 decimal digits gives `1.772811617175290423925e-15`,
 `6.844007906291871524335e-30`, and `-2.264447938313325068592e-20`.
 For the large arguments, rounding before reducing the oscillatory phase
 can move the phase across a zero. For the last argument it moves the
-point across a zero of `Ci` itself. bela accounts for the argument's
+point across a zero of `Ci` itself. Bela accounts for the argument's
 conditioning before taking digits or deciding a branch; the reference
 values are stored in `tests/py/core/evalf/test_evalf_function_accuracy.py`.
 

@@ -95,7 +95,7 @@ Eq(u(x, t), 3*exp(-4*pi**2*k*t)*sin(2*pi*x))
 
 ## What is checked
 
-Bela puts each solution into the equation, at points where the variables have either
+sympy-Bela puts each solution into the equation, at points where the variables have either
 sign, with concrete functions for the arbitrary ones and constants of either sign.
 It does not return a solution that fails at one of these points. This is a numerical
 check, not a proof.

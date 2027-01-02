@@ -1,7 +1,7 @@
 # `dsolve` loses the principal slope root in a d’Alembert equation
 
 For `x*y' + y - 4*sqrt(y') = 0` (Abbasi row 4394), pinned SymPy 1.14.0
-and the measured bela dialect give identical printed answers and
+and the measured sympy-Bela dialect give identical printed answers and
 `srepr`. Put `z = sqrt(4 - x*y)`. The first reported curve is
 `z/2 - log(x) + log(z - 2) = C1`. At `x=1, y=-5` the logarithms are
 regular (`z=3`), and the partial derivative with respect to `y` is

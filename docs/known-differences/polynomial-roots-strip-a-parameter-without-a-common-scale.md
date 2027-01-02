@@ -11,7 +11,7 @@ At `a = 2` the real root of `x**3 + 2*x + 8` is about `-1.670245`, while
 twice the real root of `y**3 + y + 1` is about `-1.364656`. The sums over
 pairs of roots are 2 and 4 by Vieta's formulas.
 
-Bela strips a parameter only where one scale fits every term.
+sympy-Bela strips a parameter only where one scale fits every term.
 
 ```python
 from sympy import RootSum, symbols, tan

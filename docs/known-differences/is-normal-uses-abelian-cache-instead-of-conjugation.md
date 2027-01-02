@@ -13,7 +13,7 @@ its generator `(0 1 2)` by `(2 3)` gives `(0 1 3)`, which moves point 3
 and therefore lies outside the subgroup. A subgroup being abelian is
 not a substitute for testing ambient conjugation. The seed-883 replay
 enumerated both groups from their generators and verified `False` on
-native bela and on the SymPy dialect.
+native sympy-Bela and on the SymPy dialect.
 
 Replay descriptor: `tests/py/combinatorics/data/is_normal_cache.json`.
 

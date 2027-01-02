@@ -31,7 +31,7 @@ The values are 1 and 0: `li(x) = x/L*(1 + 1/L + 2/L**2 + O(1/L**3))` with
   Order then sees `_eis(-log(w)) -> 0` beside a constant and drops the whole
   term against `-1`, although the product tends to 1.
 
-bela writes `log(w)` as `logx` inside `_eis`'s leading term when its
+sympy-Bela writes `log(w)` as `logx` inside `_eis`'s leading term when its
 argument is a function of `log(w)` alone (the constant `_eis(-logx)`, as
 `_eval_nseries` already treats it), and `li`'s series raises `PoleError` when
 its argument tends to infinity (`Limit.doit` then uses `gruntz`) and is the
@@ -47,7 +47,7 @@ EulerGamma`, with no order term and no power of `x`, and from below
 (`dir='-'`, where `li` is real) its `log(log(x + 1))` adds `I*pi`
 (`li(0.999) = -6.3310` against `-6.3310 + 3.1416*I`). With
 `li(z) = Ei(log(z))` (equal on every branch, checked with mpmath at real
-and complex points) and `log(z) -> 0`, bela expands `Shi + Chi` of
+and complex points) and `log(z) -> 0`, Bela expands `Shi + Chi` of
 `log(z)`, less `I*pi` when the leading term of `z - 1` is negative:
 `EulerGamma + log(x) + x/2 - x**2/24 + x**3/72 + O(x**4)`, and
 `EulerGamma + log(-x) + x/2 - x**2/24 + O(x**3)` from below (both checked

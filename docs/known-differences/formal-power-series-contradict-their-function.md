@@ -22,7 +22,7 @@ fps(a*exp(x) + b*sin(x), x).truncate(6)
   first one, here `a` for `b`. Powers such as `x**(n - 2)` and `x**n` in
   one sum are mixed up in the same way.
 
-bela corrects these four causes. It also compares the first terms of a
+sympy-Bela corrects these four causes. It also compares the first terms of a
 series with the function at a tiny `x`, and tries another method, or
 returns the function itself, when they disagree. At infinity, where the
 series is asymptotic, the series of `exp(x)` at `-oo` stays 0.

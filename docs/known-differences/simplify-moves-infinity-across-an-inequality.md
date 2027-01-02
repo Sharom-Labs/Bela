@@ -14,7 +14,7 @@ f.simplify().xreplace(point)  # TypeError: Invalid NaN comparison
 
 The input evaluates to `-oo <= -oo`, which is true. The simplified
 form is `1.0*x + 25.0*y <= oo` and its left side at the same point is
-`-oo + oo`, which is undefined. Both bela interfaces instead reverse
+`-oo + oo`, which is undefined. Both sympy-Bela interfaces instead reverse
 both sides and the order together, preserving the domain of definition.
 
 This is historical record `:361` (seed 877); the coefficient-20
@@ -37,6 +37,6 @@ f.simplify().xreplace(point)  # TypeError: Invalid NaN comparison
 
 In the full seed the guard selects the XOR branch at `k=0`; with
 `x=y=oo, n=-1, o=1`, its inputs are true and false. Moving `y` across
-the second comparison introduces the undefined `oo-oo`. Both bela
+the second comparison introduces the undefined `oo-oo`. Both Bela
 interfaces preserve the ordered comparisons. Full replay seed:
 `tests/py/fuzz/document_seeds/nested-ite-ordered-infinity.json`.

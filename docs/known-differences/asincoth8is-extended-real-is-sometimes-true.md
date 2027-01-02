@@ -70,9 +70,9 @@ True, `is_real` is still False, which would make the expression infinite,
 though it is finite.
 
 Hunt 4 replayed the warmed query on three isolated interfaces (seed 883):
-both pre-fix bela interfaces returned `True` at 8, and this particular
+both pre-fix sympy-Bela interfaces returned `True` at 8, and this particular
 pinned SymPy 1.14.0 run returned `False`. The exact inequality above
-refutes the two `True` answers. bela now checks the domain of `coth`
+refutes the two `True` answers. Bela now checks the domain of `coth`
 exactly for finite nonzero real arguments before trying the numeric sign
 probe. The regression also covers `acos`, which shares the same real
 domain restriction, and both signs of the input.

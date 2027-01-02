@@ -17,7 +17,7 @@ cannot have four orthonormal columns: `rank(Q.H*Q) <= 3`, while
 `rank(I_4) = 4`. This refutation does not depend on a tolerance or on a
 particular choice of signs for the factors.
 
-bela used to disable its bounded minor witness whenever the input had
+sympy-Bela used to disable its bounded minor witness whenever the input had
 more than three columns, even though the witness only reads the selected
 columns. It now permits those wide inputs and retains the same three-row
 and selected-column bounds. The existing full-span path then computes the
@@ -28,4 +28,4 @@ Two additional pinned 1.14.0 examples in the same campaign return a
 `Matrix([[3,3,3],[x,4,3]])` for an unconstrained `x`. In the first, the
 prefix determinant is 1; in the second, the last two columns have
 constant determinant -3. Their three-column outputs have the same exact
-Gram-rank obstruction. bela already returned two columns on these inputs.
+Gram-rank obstruction. Bela already returned two columns on these inputs.

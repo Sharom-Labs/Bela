@@ -17,7 +17,7 @@ G-function, and some belong to another branch or miss a jump:
   antiderivative of the conjugate of the integrand, so that all differences of
   its values are wrong.
 
-Bela compares the value with a numeric quadrature, for sample values of the
+sympy-Bela compares the value with a numeric quadrature, for sample values of the
 parameters that agree with their assumptions. Where these clearly differ at each
 sample that decides anything, it tries again without Meijer G-functions, with
 `-x` for a negative `x`, from one singular point of the integrand to the next,

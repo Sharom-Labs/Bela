@@ -11,7 +11,7 @@ powdenest(((x + 1)*exp(sqrt(3)))**y)   # SymPy: 3**(y/2)
 ```
 
 The base is `x**2*exp(sqrt(2))`, whose logarithm is `2*log(x) + sqrt(2)`, and
-`sqrt(2)` is not the logarithm of 2. Bela uses the step only if `log(b)` is a single
+`sqrt(2)` is not the logarithm of 2. sympy-Bela uses the step only if `log(b)` is a single
 logarithm. An atomic `log(b)`, which has no parts at all, raises `IndexError` in SymPy,
 as in `limit(besseli(m, sin(x)*tan(12)), x, -oo)`, and is left alone in Bela.
 

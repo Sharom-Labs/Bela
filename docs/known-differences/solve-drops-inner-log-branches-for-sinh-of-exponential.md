@@ -26,6 +26,6 @@ coefficient `a`. Directed ball bounds on the stored phases at `n=-1`
 put their magnitudes in `(1/2, 2)`, so `abs(Log(u)) < 4`; the omitted
 `log(10*pi*I/a)` still has `abs(exp(x)) > 6`.
 
-Both bela interfaces now decline this finite-list request before rewriting
+Both sympy-Bela interfaces now decline this finite-list request before rewriting
 `sinh` in terms of exponentials. The regression is in
 `tests/py/solvers/solvers/test_solve_nested_sinh_exp.py`.

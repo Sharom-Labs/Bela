@@ -15,7 +15,7 @@ ecm(1)       # Same error, despite 1 having no prime factors
 ecm(-6)      # SymPy raises ValueError from randint(6, -2)
 ```
 
-bela deliberately returns the distinct positive prime divisors of the
+sympy-Bela deliberately returns the distinct positive prime divisors of the
 input's magnitude, as `primefactors` does. In these examples the sets are
 `{2, 3}`, `set()`, and `{2, 3}`. This also applies with zero permitted curves
 when trial division alone is enough. Zero has no finite prime factorization

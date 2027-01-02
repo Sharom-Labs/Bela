@@ -8,4 +8,4 @@ SymPy 1.14.0 expands `Abs(z)` as `z*sign(z)`, which holds for a real `z`.
   it is `re(y)/Abs(y)`.
 - `Abs(x - a).nseries(x, 1)` has `sign(1 - a)*(x - a)`, also for a complex `a`.
 
-bela uses `sqrt(z*conjugate(z))` unless the argument is known to be real.
+sympy-Bela uses `sqrt(z*conjugate(z))` unless the argument is known to be real.

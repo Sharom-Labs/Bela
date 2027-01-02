@@ -21,15 +21,15 @@ without a condition is not a valid solution claim for all allowed inputs.
 
 The same counterexample works with `sqrt(y)` instead of `1/sqrt(y)`.
 These are original and mutated inputs from historical record 100, replayed
-with seed 877 on both bela interfaces and black-box SymPy. bela retained
+with seed 877 on both sympy-Bela interfaces and black-box SymPy. Bela retained
 a conditional expression; this witness refutes the unconditional reference
 answer, not certifies completeness of the native result.
 
-A second witness detects incompleteness in the previously guarded bela
+A second witness detects incompleteness in the previously guarded Bela
 result. Write `a = Rational(5, 6)`. At `y = a**2` for `sqrt(y)`, or
 `y = a**-2` for `1/sqrt(y)`, the equation becomes `Max(-a, x) - (-a) = 0`.
 Its real solution set is `Interval(-oo, -a)`, including the endpoint.
 The old strict guard returned no root there; even a non-strict guard
 would give only the endpoint. Specializing the parameter before calling
-`solveset` preserves the full interval. The bela `solve` fix
+`solveset` preserves the full interval. The Bela `solve` fix
 explicitly declines this non-isolated family rather than returning a list.

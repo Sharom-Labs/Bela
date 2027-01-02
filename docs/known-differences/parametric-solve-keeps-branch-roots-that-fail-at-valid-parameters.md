@@ -1,7 +1,7 @@
 # Parametric `solve` keeps branch roots that fail at valid parameters
 
 Found by the Arb referee and confirmed independently with
-SymPy 1.14's own substitution and `N(..., 20)` at the witnesses. bela
+SymPy 1.14's own substitution and `N(..., 20)` at the witnesses. sympy-Bela
 reproduces SymPy's answers; **not corrected yet** (no comparison test
 pins these, so no verified-bug entry is needed until a correction lands).
 
@@ -36,12 +36,12 @@ shape; it is a policy decision for the solve owner, recorded here.
 in all three cases above, the validity of the kept roots depends on the
 parameters' values allowed by their assumptions (unrestricted `k`, `p`, `y`,
 `r`: complex), so each root is a solution for some parameter values and SymPy's
-convention of returning candidates stands; dropping them would make bela wrong
+convention of returning candidates stands; dropping them would make Bela wrong
 elsewhere. Where the assumptions do decide it, SymPy's `checksol` already drops
 the invalid branches (`solve(x**(3/2) - a, x)` with `a` positive gives only
-`a**(2/3)`), and bela agrees. One related case is bela-specific: with `b`
+`a**(2/3)`), and Bela agrees. One related case is specific to Bela: with `b`
 real and nonzero, `solve(x**(3/2) - a - 1/b**2, x)` gives SymPy 1.14's single
-correct root `(a*b**2 + 1)**(2/3)/Abs(b)**(4/3)`, while bela (like pinned
+correct root `(a*b**2 + 1)**(2/3)/Abs(b)**(4/3)`, while Bela (like pinned
 master) returns three candidates built from `b**(4/3)`, because the adopted
 master `roots_binomial` (#28189, see `docs/known-differences.md`) factors the
 coefficient ratio before taking the cube root; for each sign of `b` exactly
@@ -57,6 +57,6 @@ root `x=3/2`. All four stored formulas specialize to `nan`, because
 Lambert inversion divides by the slope. This was refuted on all three
 pre-fix interfaces in the seed-883 replay.
 
-Both bela interfaces now decline the unspecialized finite-list request
+Both Bela interfaces now decline the unspecialized finite-list request
 for this equation. After specialization, `solveset` returns `{3/2}`; see
 `tests/py/solvers/solvers/test_solve_affine_log_zero_slope.py`.

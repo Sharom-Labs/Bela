@@ -20,7 +20,7 @@ Path("answer.bela").write_bytes(data)
 answer = from_bytes(Path("answer.bela").read_bytes())
 ```
 
-**Every later version of Bela can read them.** What you get back is the same in
+**Every later version of sympy-Bela can read them.** What you get back is the same in
 every detail: the assumptions, the order of the arguments, the precision of
 floating-point numbers, and expressions that are held unevaluated. A `Dummy`
 stays the same symbol, so expressions from two files that share one still cancel.

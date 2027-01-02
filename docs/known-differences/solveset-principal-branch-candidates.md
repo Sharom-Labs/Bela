@@ -1,6 +1,6 @@
 # Principal-branch conditions on `solveset` candidates
 
-Verified on pinned SymPy 1.14.0. Both examples also affected bela before
+Verified on pinned SymPy 1.14.0. Both examples also affected sympy-Bela before
 `solve-hunt-1`.
 
 | Input | Domain | Pinned result | Correct solution set |
@@ -31,7 +31,7 @@ logarithms sum to 0. At the other point both arguments are negative; the real
 parts of the logs sum to 0, but the imaginary parts sum to `2*pi`. The log
 product rewrite lost this branch information. Neither point is a pole.
 
-bela now rejects a finite branch-sensitive candidate if substituting it into
+Bela now rejects a finite branch-sensitive candidate if substituting it into
 the original expression proves that the residual is not real (and therefore
 not zero). An undecidable residual is not grounds for rejection. This covers
 both domains without rejecting valid complex solutions on sight.
@@ -82,7 +82,7 @@ solveset(log(x) + log(y) - log(x*y), x)        # EmptySet; 0 for positive x, y
 solve(log(x**2) - 2*log(x), x)                 # []; every x > 0 is a root
 ```
 
-bela returns the equation as a `ConditionSet`, and `solve` raises
+Bela returns the equation as a `ConditionSet`, and `solve` raises
 `NotImplementedError`. The pinned `test_logarithmic` and
 `test_solve_logarithm` expect `Reals` for `log(x**y) - y*log(x)`; at `y = 2`
 and `x = -1` the left side is `-2*I*pi`.

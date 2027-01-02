@@ -132,14 +132,14 @@ itself certify either competing factorization. The replay deliberately
 excludes explicit NaN and infinity inputs from the scalar QR obligation.
 
 In a follow-up seed-877 replay of historical descriptor `:1148`, both
-bela interfaces passed exact checks for the original and the mutation
+sympy-Bela interfaces passed exact checks for the original and the mutation
 changing the **top-right** entry from `0` to `1`. The second residual is
 proportional to `2*k + 3`; it never vanishes for integer `k`. Exact
 norm and projection identities certify both factorizations, and the
 pinned reference still returns three columns on both inputs.
 
 The seed-883 `:1759` replays with first entry 5 and 4 now have an
-entry-by-entry certificate for both bela interfaces. With
+entry-by-entry certificate for both Bela interfaces. With
 `g = EulerGamma` and first entry `h`, the first column has squared norm
 `d = h**2 + g**(-4)`. The second residual has a nonzero second coordinate
 `-5*h/(g**2*d)`, so the two normalized columns span the plane. The
@@ -148,14 +148,14 @@ projections, including the expanded positive denominators. SymPy's
 third column still contradicts the dimension bound.
 
 The seed-883 `:1857` replays with last column `(z**3, 0)` and `(z**2, 0)`
-now have exact certificates for both bela outputs. The leading columns
+now have exact certificates for both Bela outputs. The leading columns
 are `(3, 2*r)` and `(o, pi)`, so on the chart `3*pi != 2*r*o` they give
 two nonzero orthogonalized columns. The certificate checks each entry
 of `R`, including the last coefficient with its denominators expanded.
 SymPy still returns three purported orthonormal columns. The certificate
 does not claim that the reduced factors specialize at a vanishing pivot.
 
-For history record `:379` and its `exp(102)` mutation, both bela
+For history record `:379` and its `exp(102)` mutation, both Bela
 interfaces now pass an exact check of every factor entry. On `z != 0`,
 the second Gram residual's first coordinate is
 `75*Abs(z)**2/(4*Abs(x)**2 + 100*Abs(z)**2)`, strictly positive. The two
@@ -167,7 +167,7 @@ still returns three columns and fails the dimension bound.
 
 Hunt 4 revisited the original `:76` input with
 `z = (5 - 5*sqrt(3))/2 + 1/10**6`. The exact leading determinant is
-`1/10**6`, so the generic QR chart applies. The earlier two-column bela
+`1/10**6`, so the generic QR chart applies. The earlier two-column Bela
 outputs had a reconstruction error exceeding 2,000 in the top-right
 entry, independently enclosed by Arb. This is separate from the rank
 obstruction in the three-column SymPy output. Expanding the Float offset
@@ -175,7 +175,7 @@ rounds the projection numerator and the norm differently; the repair
 retains the exact stored dyadic `-5/2` throughout the affected symbolic
 factorization.
 
-The post-fix replay certifies both bela factorizations on the generic
+The post-fix replay certifies both Bela factorizations on the generic
 nonzero-pivot chart. A regression checks both a real and an imaginary
 perturbation of the singular pivot; it does not claim correctness at
 the singular pivot itself.
