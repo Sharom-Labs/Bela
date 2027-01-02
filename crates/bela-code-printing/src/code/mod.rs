@@ -247,6 +247,8 @@ pub struct CodePrinter<'a> {
     skip_hook: bool,
     /// Print the next power with `rational=True`.
     pub(crate) rational: bool,
+    /// The current Rust arithmetic expression is a floating-point receiver.
+    pub(crate) rust_float_arithmetic: bool,
     /// The Fortran printer's `_context['result_name']` (the name a
     /// `Return` assigns to).
     pub(crate) result_name: Option<String>,
@@ -271,6 +273,7 @@ impl<'a> CodePrinter<'a> {
             skip_hook: false,
             depth: 0,
             rational: false,
+            rust_float_arithmetic: false,
             result_name: None,
         }
     }

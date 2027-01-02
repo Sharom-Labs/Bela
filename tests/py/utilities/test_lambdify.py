@@ -69,11 +69,7 @@ _MATH_ACOT_SETTINGS = {
 
 
 def math_acot_code(expr, printer, expected):
-    if (
-        printer not in _MATH_ACOT_SETTINGS
-        or not expr.has(sympy.acot)
-        or not isinstance(expected, str)
-    ):
+    if printer not in _MATH_ACOT_SETTINGS or not expr.has(sympy.acot):
         return expected
     settings = (
         LAMBDIFY_SETTINGS
@@ -83,7 +79,7 @@ def math_acot_code(expr, printer, expected):
     try:
         output = MathAcotZeroOracle(settings).doprint(expr)
     except Exception as exc:  # noqa: BLE001 - compare errors from unrelated nodes
-        return printing_error(sympy, exc)
+        return expected if not isinstance(expected, str) else printing_error(sympy, exc)
     return re.sub(r"_-?\d{10,}", "_<dummy>", output)
 
 

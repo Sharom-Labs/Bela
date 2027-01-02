@@ -100,7 +100,7 @@ fn print_arg(p: &mut CodePrinter, a: &Arg, level: u32) -> R<String> {
 /// `_print_Mul`.
 pub(super) fn mul(p: &mut CodePrinter, e: &Expr) -> R<String> {
     let args = sympy_args(e);
-    if !contains_floats(&args) {
+    if !p.rust_float_arithmetic && !contains_floats(&args) {
         return super::super::base::mul(p, e);
     }
     let c = e.context();
@@ -201,7 +201,7 @@ pub(super) fn mul(p: &mut CodePrinter, e: &Expr) -> R<String> {
 /// sort-key order of their non-commutative parts).
 pub(super) fn add(p: &mut CodePrinter, e: &Expr) -> R<String> {
     let args = sympy_args(e);
-    if !contains_floats(&args) {
+    if !p.rust_float_arithmetic && !contains_floats(&args) {
         return p.str_method("Add", e);
     }
     let mut casts: Vec<Arg> = Vec::new();
