@@ -229,6 +229,7 @@ def test_unsolved_equations_are_still_refused():
 def test_no_infinite_solution():
     # sin(x/y) is zero for y = x/pi, and not for y = zoo*x (9143).
     found = dsolve(x * sin(x / y) * p / y**2 - sin(x / y) / y, y)
+    found = found if isinstance(found, list) else [found]
     assert Eq(y, C1 * x) in found
     assert not any(s.rhs.has(zoo) for s in found)
 

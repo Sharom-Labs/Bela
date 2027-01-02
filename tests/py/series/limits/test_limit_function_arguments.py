@@ -12,6 +12,7 @@ from sympy_bela.sympy import (
     beta,
     erf,
     exp,
+    factorial,
     hankel1,
     hankel2,
     hn1,
@@ -35,15 +36,22 @@ x, y = symbols("x y")
 
 
 @pytest.mark.parametrize("order", [2, 6])
-@pytest.mark.parametrize(
-    "e", [uppergamma(x, x), uppergamma(x, x) + 1, lowergamma(x, 1), beta(x, y)]
-)
+@pytest.mark.parametrize("e", [uppergamma(x, x), uppergamma(x, x) + 1, beta(x, y)])
 def test_series_stops_at_a_singular_constant_term(e, order):
     # uppergamma(x, x) ~ -log(x) - EulerGamma at 0, and the others ~ 1/x: none
     # has a Taylor series. An infinite constant term used to come out
     # as zoo in the answer.
     with pytest.raises(PoleError):
         series(e, x, 0, order)
+
+
+@pytest.mark.parametrize("pole", [0, 1, 2])
+def test_series_of_the_lower_gamma_function_at_its_poles(pole):
+    at, bound = Rational(1, 1000), 1
+    answer = series(lowergamma(x - pole, bound), x, 0, 3).removeO().subs(x, at)
+    # The sum over k of (-1)**k/(k!*(s + k)) at s = x - pole.
+    expected = sum((-1) ** k / (factorial(k) * (at - pole + k)) for k in range(25))
+    assert abs(answer.evalf(25) - expected) < 1e-8
 
 
 @pytest.mark.parametrize(

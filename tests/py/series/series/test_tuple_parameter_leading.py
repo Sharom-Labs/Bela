@@ -49,12 +49,9 @@ def test_tuple_parameter_leading(source, operation, sympy_reference):
 
 
 # SymPy asks the parameter lists for an expression's methods here. bela says
-# what is missing: hyper has no leading-term rule, and lowergamma(x, 1) has a
-# pole at x = 0.
+# what is missing: hyper has no leading-term rule.
 PARAMETER_LIST_CRASHES = {
     ("hyper((x,),(),1)", "f.as_leading_term(x)"): "NotImplementedError",
-    ("lowergamma(x,1)", "f.nseries(x,0,3)"): "PoleError",
-    ("lowergamma(x,1)", "series(f,x,0,3)"): "PoleError",
 }
 
 
@@ -65,7 +62,6 @@ PARAMETER_LIST_CRASHES = {
         "hyper((1+x,),(),1)",
         "hyper((x,),(),x)",
         "hyper((1,),(),x)",
-        "lowergamma(x,1)",
         "uppergamma(x,1)",
     ],
 )
