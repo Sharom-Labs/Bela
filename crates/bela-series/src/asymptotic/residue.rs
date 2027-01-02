@@ -27,6 +27,7 @@ impl AsymptoticResidueContext for crate::Context {
             None if x0.is_zero() => expr.clone(),
             None => self.subs_(expr, x, &self.add_(vec![x.clone(), x0.clone()]))?,
         };
+        let near = reflected_at_poles(self, &near, x)?;
         if has_cut_through_zero(self, &near, x)? {
             return Err(Error::NotImplemented(format!(
                 "the residue at a point of a branch cut: {}",
@@ -57,6 +58,87 @@ impl AsymptoticResidueContext for crate::Context {
         parts.push(by_series(self, &self.add_r(meromorphic)?, x)?);
         self.add_r(parts)
     }
+}
+
+/// `e` with the gamma functions that have a pole at `x = 0` with a symbolic
+/// number, as `gamma(x - n)` for a nonnegative integer `n`, reflected to the
+/// right half-plane. Their series needs the number of steps to the pole.
+fn reflected_at_poles(c: &Context, e: &Expr, x: &Expr) -> Result<Expr> {
+    let args = sympy_args(e);
+    if args.is_empty() || !has(e, x) {
+        return Ok(e.clone());
+    }
+    // The reciprocal gamma function is entire.
+    let entire = |e: &Expr| matches!(e.node(), Node::Func(Func::Gamma | Func::Factorial, _));
+    if let Node::Pow([base, power]) = e.node()
+        && entire(base)
+        && matches!(power.as_number(), Some(v) if v.is_negative())
+    {
+        return Ok(e.clone());
+    }
+    let new = args
+        .iter()
+        .map(|a| reflected_at_poles(c, a, x))
+        .collect::<Result<Vec<_>>>()?;
+    let e = if new == args {
+        e.clone()
+    } else {
+        c.rebuild(e.node(), new)?
+    };
+    let Node::Func(f, a) = e.node() else {
+        return Ok(e);
+    };
+    let (argument, order) = match f {
+        Func::Gamma => (a[0].clone(), None),
+        Func::Factorial => (c.add_(vec![a[0].clone(), c.one()]), None),
+        Func::Digamma => (a[0].clone(), Some(0)),
+        Func::Polygamma => match a[0].as_number() {
+            Some(Number::Integer(m)) => (a[1].clone(), m.to_i64()),
+            _ => return Ok(e),
+        },
+        _ => return Ok(e),
+    };
+    let at = c.subs1(&argument, x, &c.zero())?;
+    if !has(&argument, x) || at.as_number().is_some() || facts(&at).integer() != Some(true) {
+        return Ok(e);
+    }
+    if facts(&at).nonpositive() != Some(true) {
+        // At `n >= 0` only `n = 0` is a pole.
+        if facts(&at).nonnegative() == Some(true) {
+            return Ok(e);
+        }
+        return Err(Error::NotImplemented(format!(
+            "the residue at a point that can be a pole or not: {}",
+            Excerpt(&e)
+        )));
+    }
+    let pi = c.special(Special::Pi);
+    let beyond = c.sub_(&c.one(), &argument);
+    let turned = |f: Func, u: &Expr| -> Result<Expr> {
+        let shift = c.expand_r(&c.sub_(u, &at))?;
+        Ok(c.func_(f, vec![c.mul_(vec![pi.clone(), shift])]))
+    };
+    let Some(order) = order else {
+        // gamma(u)*gamma(1 - u) = pi/sin(pi*u)
+        let sign = c.pow_(&c.int(-1), &c.neg_(&at));
+        let below = c.mul_(vec![
+            turned(Func::Sin, &argument)?,
+            c.func_(Func::Gamma, vec![beyond]),
+        ]);
+        return Ok(c.div_(&c.mul_(vec![sign, pi.clone()]), &below));
+    };
+    // polygamma(m, u) = (-1)**m*polygamma(m, 1 - u) - diff(pi*cot(pi*u), (u, m))
+    let u = c.dummy(Some("u"), &[], None)?;
+    let mut poles = c.mul_(vec![pi.clone(), turned(Func::Cot, &u)?]);
+    for _ in 0..order {
+        poles = c.diff1(&poles, &u)?;
+    }
+    let sign = c.int(if order % 2 == 0 { 1 } else { -1 });
+    let regular = c.func_(Func::Polygamma, vec![c.int(order), beyond]);
+    Ok(c.sub_(
+        &c.mul_(vec![sign, regular]),
+        &c.subs1(&poles, &u, &argument)?,
+    ))
 }
 
 /// Whether the branch cut of an inverse function in `e` goes through `x = 0`, as

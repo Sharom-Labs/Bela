@@ -131,6 +131,8 @@ that you already have is affected.
   the compatibility helper.
 - **`sympy.integrals.transforms._fourier_transform`** accepts the caller's
   Fourier kernel normalization, including angular frequencies.
+- **`residue`** of a gamma or polygamma function at a pole with a symbolic number,
+  such as `residue(gamma(z), z, -n)`, was 0. It is `(-1)**n/gamma(n + 1)`.
 
 ## 0.1.8 (2027-01-01)
 
