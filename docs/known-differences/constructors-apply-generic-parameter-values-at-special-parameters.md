@@ -41,6 +41,8 @@ SymPy's own suite asserts the values in the generic form
 most of them for a symbolic parameter. It corrects the Hermite normalization:
 the identity `He_n(x) = 2**(-n/2)*H_n(x/sqrt(2))` gives
 `He_n(0) = 2**(n/2)*sqrt(pi)/gamma((1-n)/2)`, including `He_2(0) = -1`.
+It also keeps `elliptic_pi(n, z, 0)` for a `z` that may lie past `pi/2`, as the
+tangent formula is wrong there for every `n`, not only for special ones.
 Where the parameter is a given number bela returns the defined value instead;
 that half is on the page
 [constructors give wrong values at exceptional numbers](constructors-give-wrong-values-at-exceptional-numbers.md).
