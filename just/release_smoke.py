@@ -93,7 +93,15 @@ def check():
     version = project["project"]["version"]
     assert importlib.metadata.version("sympy-bela") == version
     many = "diff dsolve expand factor integrate limit series simplify solve summation"
-    public = {"LambdifyFallbackWarning", "from_bytes", "install_as_sympy", "set_num_threads", "sympy", "to_bytes"}
+    public = {
+        "LambdifyFallbackWarning",
+        "from_bytes",
+        "install_as_sympy",
+        "owens_t",
+        "set_num_threads",
+        "sympy",
+        "to_bytes",
+    }
     assert set(sympy_bela.__all__) == public | {f"{name}_many" for name in many.split()}
     leaked = [name for name in NATIVE_EXPORTS if hasattr(sympy_bela, name)]
     assert not leaked, f"native root exports in the release: {leaked}"
