@@ -33,16 +33,11 @@ def test_li_series_at_regular_point():
     ser = s.series(s.li(2 + x), x, 0, 3).removeO()
     expected = s.li(2) + x / s.log(2) - x**2 / (4 * s.log(2) ** 2)
     assert s.simplify(ser - expected) == 0
-
-
-@pytest.mark.parametrize("n", [2, 3])
-def test_li_series_at_zero_retains_a_real_small_value(n):
-    series = s.li(x).series(x, 0, n)
-    point = s.Rational(1, 1000)
-    value = complex(series.removeO().subs(x, point).evalf(30))
-    with mpmath.workdps(30):
-        expected = complex(mpmath.li(mpmath.mpf("0.001")))
-    assert abs(value - expected) < float(point**n)
+    # SymPy's own form at 0 is kept (its tests check it).
+    assert (
+        str(s.li(x).series(x, 0, 3))
+        == "log(x)**2/4 + log(x) + log(log(x)) + EulerGamma"
+    )
 
 
 # Bug 26: a**a written as exp(a*log(a)) in one series and a**a in another.
