@@ -84,7 +84,40 @@ def run(M, src):
     return v if isinstance(v, str) else M.srepr(v)
 
 
-@pytest.mark.parametrize("src", CASES)
+# SymPy makes None of a power of a tensor product that no rule expands, and
+# fails on it or drops terms. Here it stays a power.
+KEPT_POWERS = {
+    "TensorProduct(Operator('A'), Operator('B'))**-1": "AxB**(-1)",
+    "TensorProduct(Operator('A'), Operator('B'))**x": "AxB**x",
+    "TensorProduct(Operator('A'), Operator('B'))**S.Half": "sqrt(AxB)",
+    "x**TensorProduct(Operator('A'), Operator('B'))": "x**AxB",
+    "2**TensorProduct(Operator('A'), Operator('B'))": "2**AxB",
+    "Pow(TensorProduct(Operator('A'), Operator('B')), -1, evaluate=False)": "AxB**(-1)",
+    "(2*TensorProduct(Operator('A'), Operator('B')))**-1": "AxB**(-1)/2",
+    "TensorProduct(Ket('a'), Ket('b'))**2": "|a>x|b>**2",
+    "TensorProduct(Ket('a'), Operator('B'))**2": "|a>xB**2",
+    "latex(TensorProduct(Commutator(Operator('B'), Operator('A')), Operator('A'))**-1)": "- \\left({\\left[A,B\\right]}\\otimes {A}\\right)^{-1}",
+    "expand(TensorProduct(Dagger(Bra('psi')), AntiCommutator(Ket('phi'), x))**2)": "4*x**2*|psi>x|phi>**2",
+    "represent(TensorProduct(HermitianOperator('H'), Ket('psi'))**-1)": "ERR NotImplementedError",
+    "Commutator(Ket('psi'), TensorProduct(Ket('phi'), HermitianOperator('H'))**3)": "-[|phi>xH**3,|psi>]",
+    "Commutator(Operator('B'), TensorProduct(UnitaryOperator('U'), HermitianOperator('H'))**-1)": "-[UxH**(-1),B]",
+}
+
+
+@pytest.mark.parametrize("src", [src for src in CASES if src not in KEPT_POWERS])
 def test_same_as_sympy(src, sympy_reference):
     expected = expected_outcome(sympy_reference, src, lambda: run(sympy, src))
     assert run(sympy_bela, src) == expected
+
+
+@pytest.mark.parametrize("src", KEPT_POWERS)
+def test_a_power_of_a_tensor_product_stays(src):
+    namespace = {}
+    exec("from sympy_bela.sympy import *", namespace)  # noqa: S102
+    exec("from sympy_bela.sympy.physics.quantum import *", namespace)  # noqa: S102
+    namespace["x"] = sympy_bela.Symbol("x")
+    try:
+        outcome = str(eval(src, namespace))
+    except NotImplementedError:
+        outcome = "ERR NotImplementedError"
+    assert outcome == KEPT_POWERS[src]

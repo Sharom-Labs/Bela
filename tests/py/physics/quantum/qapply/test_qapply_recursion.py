@@ -33,7 +33,27 @@ def run(M, src):
         return f"ERR {type(e).__name__}"
 
 
-@pytest.mark.parametrize("src", CASES)
+# SymPy makes None of a power of a tensor product that no rule expands, and
+# fails on it or drops terms. Here it stays a power.
+KEPT_POWERS = {
+    "qapply(TensorProduct(Ket('phi'), Ket('psi'))**-1)": "|phi>x|psi>**(-1)",
+}
+
+
+@pytest.mark.parametrize("src", [src for src in CASES if src not in KEPT_POWERS])
 def test_same_as_sympy(src, sympy_reference):
     expected = expected_outcome(sympy_reference, src, lambda: run(sympy, src))
     assert run(sympy_bela, src) == expected
+
+
+@pytest.mark.parametrize("src", KEPT_POWERS)
+def test_a_power_of_a_tensor_product_stays(src):
+    namespace = {}
+    exec("from sympy_bela.sympy import *", namespace)  # noqa: S102
+    exec("from sympy_bela.sympy.physics.quantum import *", namespace)  # noqa: S102
+    namespace["x"] = sympy_bela.Symbol("x")
+    try:
+        outcome = str(eval(src, namespace))
+    except NotImplementedError:
+        outcome = "ERR NotImplementedError"
+    assert outcome == KEPT_POWERS[src]
