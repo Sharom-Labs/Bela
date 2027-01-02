@@ -19,11 +19,11 @@ fn integrated(c: &Context, f: &str) -> String {
 fn every_rule_is_understood() {
     bela_engine::install_all();
     let c = Context::new();
-    let extension = Rubi::extension(&c).unwrap().unwrap();
+    let extension = Rubi::load(&c, crate::EXTENSION).unwrap();
     assert_eq!(extension.skipped, []);
     let named = |line: &&str| line.starts_with("(* rule ");
     let rules = crate::EXTENSION.lines().filter(named).count();
-    assert!(rules >= 384 && extension.rules.len() >= rules);
+    assert!(rules >= 384 && extension.rules >= rules);
 }
 
 /// One integral for each kind of rule; the last one takes an exponent that

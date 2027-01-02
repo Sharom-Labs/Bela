@@ -25,6 +25,13 @@ fn function_names(lhs: &Term, names: &mut Vec<String>) {
     }
 }
 
+/// Whether `lhs` has a pattern that stands for a function.
+pub(crate) fn has_any(lhs: &Term) -> bool {
+    let mut names = vec![];
+    function_names(lhs, &mut names);
+    !names.is_empty()
+}
+
 /// The functions that `condition` allows for `name`; `None` when it says
 /// nothing about it.
 fn allowed(condition: &Term, name: &str) -> Option<Vec<String>> {

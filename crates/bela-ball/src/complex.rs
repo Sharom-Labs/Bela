@@ -1,4 +1,5 @@
 //! Finite complex rectangles. Every component is an outward-rounded real ball.
+use crate::elementary::sin_cos;
 use crate::{Ball, Dyadic, Error, Precision, Result};
 
 #[derive(Clone, Debug)]
@@ -83,9 +84,13 @@ impl ComplexBall {
     }
     pub fn exp(&self, p: Precision) -> Result<Self> {
         let r = self.re.exp(p)?;
+        if self.is_real() {
+            return Self::real(r);
+        }
+        let (sin, cos) = sin_cos(&self.im, p)?;
         Ok(Self {
-            re: self.im.cos(p)?.mul(&r, p)?,
-            im: self.im.sin(p)?.mul(&r, p)?,
+            re: cos.mul(&r, p)?,
+            im: sin.mul(&r, p)?,
         })
     }
     /// Principal log on rectangles wholly off the nonpositive real axis.
@@ -134,23 +139,50 @@ impl ComplexBall {
     pub fn sqrt(&self, p: Precision) -> Result<Self> {
         self.root(2, p)
     }
+    /// `exp(y)` and `exp(-y)`, half of their sum, and half of their difference.
+    fn hyperbolic(y: &Ball, p: Precision) -> Result<(Ball, Ball)> {
+        let grows = y.exp(p)?;
+        let falls = Ball::integer(1)?.div(&grows, p)?;
+        Ok((grows.add(&falls, p)?.half()?, grows.sub(&falls, p)?.half()?))
+    }
+    /// `sin(a + b*I) = sin(a)*cosh(b) + I*cos(a)*sinh(b)`.
     pub fn sin(&self, p: Precision) -> Result<Self> {
         if self.is_real() {
             return Self::real(self.re.sin(p)?);
         }
-        let iz = self.mul(&Self::i()?, p)?;
-        iz.exp(p)?
-            .sub(&iz.neg().exp(p)?, p)?
-            .div(&Self::i()?.scale(&Ball::integer(2)?, p)?, p)
+        let (sin, cos) = sin_cos(&self.re, p)?;
+        let (cosh, sinh) = Self::hyperbolic(&self.im, p)?;
+        Ok(Self {
+            re: sin.mul(&cosh, p)?,
+            im: cos.mul(&sinh, p)?,
+        })
     }
+    /// `cos(a + b*I) = cos(a)*cosh(b) - I*sin(a)*sinh(b)`.
     pub fn cos(&self, p: Precision) -> Result<Self> {
         if self.is_real() {
             return Self::real(self.re.cos(p)?);
         }
-        let iz = self.mul(&Self::i()?, p)?;
-        iz.exp(p)?
-            .add(&iz.neg().exp(p)?, p)?
-            .scale(&Ball::rational(1.into(), 2.into(), p)?, p)
+        let (sin, cos) = sin_cos(&self.re, p)?;
+        let (cosh, sinh) = Self::hyperbolic(&self.im, p)?;
+        Ok(Self {
+            re: cos.mul(&cosh, p)?,
+            im: sin.mul(&sinh, p)?.neg(),
+        })
+    }
+    /// `sinh(z) = -I*sin(I*z)`.
+    pub fn sinh(&self, p: Precision) -> Result<Self> {
+        let turned = self.times_i().sin(p)?;
+        Ok(turned.times_i().neg())
+    }
+    /// `cosh(z) = cos(I*z)`.
+    pub fn cosh(&self, p: Precision) -> Result<Self> {
+        self.times_i().cos(p)
+    }
+    fn times_i(&self) -> Self {
+        Self {
+            re: self.im.neg(),
+            im: self.re.clone(),
+        }
     }
     pub fn atan(&self, p: Precision) -> Result<Self> {
         if self.is_real() {

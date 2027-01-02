@@ -42,12 +42,20 @@ pub(super) fn within(
     other: &mut dyn FnMut(&Expr) -> Option<Complex64>,
     accepted: f64,
 ) -> Option<Complex64> {
-    use crate::meijer::probe_float::value_within;
-    let z = value_within(e, values, other, accepted)?;
-    if z.norm() >= 1.0 {
-        return Some(z);
-    }
-    value_within(e, values, other, accepted * z.norm())
+    within_with(e, values, &[], other, accepted)
+}
+
+/// [`within`] with further symbols whose values have errors: those count too.
+pub(super) fn within_with(
+    e: &Expr,
+    values: &[(Expr, Expr)],
+    known: &[(Expr, Complex64, f64)],
+    other: &mut dyn FnMut(&Expr) -> Option<Complex64>,
+    accepted: f64,
+) -> Option<Complex64> {
+    use crate::meijer::probe_float::value_and_error;
+    let (z, error) = value_and_error(e, values, known, other)?;
+    (error <= accepted * z.norm()).then_some(z)
 }
 
 fn known(f: Func) -> bool {
@@ -146,20 +154,21 @@ fn moved(z: Complex64) -> Complex64 {
 /// function has a value on a cut only for arguments that are real by form.
 fn argument(e: &Expr, values: &[(Expr, Expr)]) -> Option<Value> {
     let number = |e: &Expr| {
-        ARGUMENT.into_iter().find_map(|accepted| {
-            let mut z = within(e, values, &mut |_| None, accepted)?;
-            if z.im == 0.0 && !real(e, values) {
-                // The parts of the terms cancel here, but rounding decides
-                // the sign: this keeps the value off a cut.
-                z.im = f64::EPSILON / 16.0 * z.re;
-            }
-            let error = if accepted > ARGUMENT[0] {
-                accepted * z.norm()
-            } else {
-                0.0
-            };
-            Some(Value { z, error })
-        })
+        use crate::meijer::probe_float::value_and_error;
+        let (mut z, error) = value_and_error(e, values, &[], &mut |_| None)?;
+        let accepted = |bound: &f64| error <= bound * z.norm();
+        let accepted = ARGUMENT.into_iter().find(accepted)?;
+        if z.im == 0.0 && !real(e, values) {
+            // The parts of the terms cancel here, but rounding decides
+            // the sign: this keeps the value off a cut.
+            z.im = f64::EPSILON / 16.0 * z.re;
+        }
+        let error = if accepted > ARGUMENT[0] {
+            accepted * z.norm()
+        } else {
+            0.0
+        };
+        Some(Value { z, error })
     };
     number(e).or_else(|| match e.node() {
         Node::Func(Func::Asin, args) if real(&args[0], values) => {

@@ -51,3 +51,43 @@ fn root_dependent_dags_keep_original_prefix_and_rounding_history() {
         &c, &root,
     );
 }
+
+#[test]
+fn complex_roots_of_every_degree_evaluate_as_bisection_does() {
+    use super::evalf::{Interval, RootofEvalfContext};
+    crate::test_support::install_subsystems();
+    let c = Context::new();
+    let x = c.symbol("x");
+    for degree in [3, 12, 34] {
+        let poly = c.add_(vec![
+            c.pow_(&x, &c.int(degree)),
+            c.mul_(vec![c.int(-3), c.pow_(&x, &c.int(degree / 2))]),
+            x.clone(),
+            c.int(5),
+        ]);
+        // Ill-conditioned, as Wilkinson's polynomial.
+        let close = (1..=degree / 2)
+            .map(|k| c.add_(vec![c.pow_(&x, &c.int(2)), c.int(k)]))
+            .collect();
+        let close = c.add_(vec![c.expand(&c.mul_(close)).unwrap(), x.clone()]);
+        let close = (degree < 20).then_some((&close, degree / 2 * 2 - 1));
+        for (poly, index) in close.into_iter().chain([(&poly, degree - 1)]) {
+            let root = c
+                .crootof_new(PolyArg::Expr(poly), None, index, false)
+                .unwrap();
+            let digits = crate::build::evalf::prec_to_dps(30);
+            let corners = || match c.crootof_interval(&root).unwrap() {
+                Interval::Complex(z) => z.as_tuple(),
+                Interval::Real(_) => panic!("a real root"),
+            };
+            let start = corners();
+            let fast = c.crootof_evalf(&root, 30).unwrap();
+            let near = corners();
+            c.crootof_reset(&root).unwrap();
+            assert_eq!(corners(), start);
+            let slow = c.crootof_eval_rational(&root, None, None, digits).unwrap();
+            assert!(corners() == near && near != start, "{degree} {index}");
+            assert_eq!(c.eval_evalf_at(&slow, 30).unwrap(), fast);
+        }
+    }
+}

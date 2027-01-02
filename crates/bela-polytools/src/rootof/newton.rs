@@ -98,12 +98,61 @@ fn dyadic_dominates_linear(f: &Key, center: &C, radius: &Q) -> Option<bool> {
     Some(rest < linear)
 }
 
-pub(super) fn approximate(f: &Key, rect: &ComplexInterval, prec: i64) -> Option<(C, Q)> {
-    // Keep difficult/high-degree/high-precision cases on the established path.
-    if !(2..=33).contains(&f.len()) || !(8..=4096).contains(&prec) {
+/// The root of `f` in `rect` and a radius around it in which it certainly lies.
+/// Where Newton's iteration from the center of `rect` may leave it,
+/// exact bisections bring the start closer to the root until it stays.
+/// `None` if `enough` holds for a rectangle first.
+pub(super) fn approximate_closer(
+    f: &Key,
+    rect: &ComplexInterval,
+    prec: i64,
+    enough: impl Fn(&ComplexInterval) -> bool,
+) -> Option<(C, Q)> {
+    if !in_reach(f, prec) {
         return None;
     }
-    let wp = prec + 32;
+    let mut closer = rect.clone();
+    while !enough(&closer) {
+        if let Some(found) = approximate(f, &closer, prec) {
+            return Some(found);
+        }
+        if bela_par::work::stop() {
+            return None;
+        }
+        closer = closer.inner_refine().ok()?;
+    }
+    None
+}
+
+/// Very high precision stays on the established path.
+fn in_reach(f: &Key, prec: i64) -> bool {
+    f.len() >= 2 && (8..=4096).contains(&prec)
+}
+
+/// The bits of a root beyond those asked for that the radius around it leaves:
+/// so many that the disk hardly ever touches a line that bisects a rectangle
+/// of the size asked for, where the sides would need an exact analysis.
+const RADIUS: i64 = 24;
+/// The same for the center. Further bits only make the certificate longer.
+const CENTER: i64 = 32;
+
+/// `x` to the nearest multiple of `2**-bits`.
+fn rounded(x: &Q, bits: i64) -> Q {
+    let unit = BigInt::one() << bits.unsigned_abs() as usize;
+    if bits >= 0 {
+        Q::new((x * &unit).round().to_integer(), unit)
+    } else {
+        Q::from_integer((x / &unit).round().to_integer() * unit)
+    }
+}
+
+fn approximate(f: &Key, rect: &ComplexInterval, prec: i64) -> Option<(C, Q)> {
+    if !in_reach(f, prec) {
+        return None;
+    }
+    // An ill-conditioned polynomial needs more digits than its root, and
+    // those of high degree often are.
+    let wp = prec + CENTER + 16 + 2 * f.len() as i64;
     let (cx, cy) = rect.center();
     let convert = |q: &Q| mp::from_rational(q.numer(), q.denom(), wp, Rnd::Nearest).ok();
     let mut z = (convert(&cx)?, convert(&cy)?);
@@ -122,12 +171,17 @@ pub(super) fn approximate(f: &Key, rect: &ComplexInterval, prec: i64) -> Option<
         z = mc::mpc_sub(&z, &delta, wp, Rnd::Nearest);
         if iteration % 8 == 0 {
             let center = (rational(&z.0)?, rational(&z.1)?);
-            // Bound each component's relative error, with eight guard bits.
+            // Bound each component's relative error.
             let size = center.0.abs().min(center.1.abs());
             if size.is_zero() {
                 return None;
             }
-            let radius = size / Q::from_integer(BigInt::one() << (prec + 8) as usize);
+            let bits = size.denom().bits() as i64 - size.numer().bits() as i64;
+            let center = (
+                rounded(&center.0, bits + prec + CENTER),
+                rounded(&center.1, bits + prec + CENTER),
+            );
+            let radius = size / Q::from_integer(BigInt::one() << (prec + RADIUS) as usize);
             if certified(f, &center, &radius, rect) {
                 return Some((center, radius));
             }

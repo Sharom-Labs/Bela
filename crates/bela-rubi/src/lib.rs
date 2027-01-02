@@ -50,24 +50,13 @@ use std::sync::{Arc, OnceLock};
 use bela_core::build::memo::Setting;
 use bela_core::{Context, Expr};
 
-use bela_language::pattern::{Binds, Class, Matcher, Pat, Vars, compile, normalize};
+use bela_language::pattern::{Binds, Matcher, Pat, Vars, compile, normalize};
+use bela_language::source::{Body, LazyBody, NativeDefinition};
 use bela_language::term::Term;
 use eval::{Ev, Val};
 
 pub use bela_language::NativeFail as Fail;
 pub use integrator::install;
-
-pub struct Rule {
-    pub section: String,
-    pub ordinal: usize,
-    pub lhs: Pat,
-    pub vars: Vars,
-    pub x: usize,
-    pub cond: Option<Term>,
-    pub rhs: Term,
-    /// Index level 1 (see `Pat::required_factor_classes`).
-    pub needs: Vec<Vec<Class>>,
-}
 
 pub struct Helper {
     pub vars: Vars,
@@ -88,7 +77,8 @@ pub struct Stats {
 #[derive(Default)]
 pub struct CompiledDeck {
     pub definition_source: Arc<bela_language::source::DefinitionSource>,
-    pub rules: Vec<Rule>,
+    /// How many rules for `Int` there are.
+    pub rules: usize,
     pub helpers: HashMap<String, Vec<Helper>>,
     /// Rules the compiler could not translate, with the reason.
     pub skipped: Vec<(String, String)>,
@@ -541,14 +531,16 @@ impl Rubi {
     /// They hold expressions evaluated under the default settings, so under
     /// others the caller compiles its own.
     pub fn embedded(c: &Context) -> Result<Self, String> {
-        Self::shared(c).unwrap_or_else(|| Self::load(c, RULES))
+        Self::shared(c).unwrap_or_else(|| Self::load_as(c, RULES, "Int", 0, Bodies::Later))
     }
 
     /// The rules compiled once per process; `None` when `c` or the current
     /// settings differ from the ones they were compiled under.
     pub(crate) fn shared(c: &Context) -> Option<Result<Self, String>> {
         static EMBEDDED: OnceLock<Result<Embedded, String>> = OnceLock::new();
-        let compiled = EMBEDDED.get_or_init(|| Embedded::compile(|c| Self::load(c, RULES)));
+        let compiled = EMBEDDED.get_or_init(|| {
+            Embedded::compile(|c| Self::load_as(c, RULES, "Int", 0, Bodies::Later))
+        });
         for_context(compiled, c)
     }
 
@@ -557,21 +549,29 @@ impl Rubi {
         /// Above the numbers of Rubi's rules.
         const FIRST: usize = 100_000;
         static EXTENDING: OnceLock<Result<Embedded, String>> = OnceLock::new();
-        let compiled = EXTENDING
-            .get_or_init(|| Embedded::compile(|c| Self::load_as(c, EXTENSION, EXTENDED, FIRST)));
+        let compiled = EXTENDING.get_or_init(|| {
+            Embedded::compile(|c| Self::load_as(c, EXTENSION, EXTENDED, FIRST, Bodies::Later))
+        });
         for_context(compiled, c)
     }
 
     /// Compile the FullForm rule text produced by `just/rubi/rubi_parse.py`.
     pub fn load(c: &Context, src: &str) -> Result<Rubi, String> {
-        Self::load_as(c, src, "Int", 0)
+        Self::load_as(c, src, "Int", 0, Bodies::Now)
     }
 
     /// Compile rules for `Int` and keep them under the name `kept`. A line
     /// `(* rule ... *)` names the rule after it, which is its section then. The
     /// rules are numbered from `first`.
-    fn load_as(c: &Context, src: &str, kept: &str, first: usize) -> Result<Rubi, String> {
+    fn load_as(
+        c: &Context,
+        src: &str,
+        kept: &str,
+        first: usize,
+        bodies: Bodies,
+    ) -> Result<Rubi, String> {
         let mut rubi = Self::from_deck(Arc::default());
+        let mut source = bela_language::source::DefinitionSource::default();
         let mut section = String::new();
         for line in src.lines() {
             let line = line.trim();
@@ -585,80 +585,84 @@ impl Rubi {
             if line.is_empty() || line.starts_with("(*") {
                 continue;
             }
-            let t = trig::qualify(bela_language::term::parse(line)?);
-            let lhs = &t.args()[0];
+            let (lhs, text) = bela_language::term::parse_definition(line)?;
+            let lhs = trig::qualify(lhs);
+            let read = || Ok::<_, String>(trig::qualify(bela_language::term::parse(text)?));
+            let ordinal = first + rubi.rules + rubi.skipped.len();
             if lhs.is("Int") {
-                for t in function_patterns::instances(t) {
-                    let lhs = &t.args()[0];
-                    let ordinal = first + rubi.rules.len() + rubi.skipped.len();
-                    match rubi.compile_rule(c, &t, &section, ordinal) {
-                        Ok(r) => {
-                            let def = bela_language::source::NativeDefinition {
-                                lhs: lhs.clone(),
-                                rhs: r.rhs.clone(),
-                                guard: r.cond.clone(),
-                                patterns: vec![
-                                    r.lhs.clone(),
-                                    Pat::Var {
-                                        id: r.x,
-                                        default: None,
-                                        head: Some(bela_language::pattern::HeadTest::Symbol),
-                                    },
-                                ],
-                                vars: r.vars.clone(),
-                                prebind: vec![1],
-                                needs: r.needs.clone(),
-                                constant: constant_names(&r.vars, r.x, r.cond.as_ref()),
-                                section: section.clone(),
-                                ordinal,
-                            };
-                            let deck = Arc::get_mut(&mut rubi.deck).unwrap();
-                            Arc::get_mut(&mut deck.definition_source)
-                                .unwrap()
-                                .down_values
-                                .entry(kept.into())
-                                .or_default()
-                                .push(def);
-                            deck.rules.push(r);
-                        }
-                        Err(e) => Arc::get_mut(&mut rubi.deck)
-                            .unwrap()
-                            .skipped
-                            .push((format!("{section} #{ordinal}"), format!("{e:?}"))),
-                    }
+                let several = function_patterns::has_any(&lhs);
+                if bodies == Bodies::Later && !several {
+                    let later = LazyBody::later(text, later_body);
+                    let compiled = rubi.compile_rule(c, lhs, later, &section, ordinal);
+                    rubi.keep(&mut source, kept, &section, ordinal, compiled);
+                    continue;
                 }
-            } else if let Some(name) = lhs.head() {
-                match rubi.compile_helper(c, &t) {
+                let t = Term::app("SetDelayed", vec![lhs, read()?]);
+                for (i, t) in function_patterns::instances(t).into_iter().enumerate() {
+                    let Term::App(_, parts) = t else { continue };
+                    let [lhs, rhs] = <[Term; 2]>::try_from(parts).expect("two sides");
+                    let ordinal = ordinal + i;
+                    let compiled = rubi.compile_checked(c, lhs, &rhs, &section, ordinal);
+                    rubi.keep(&mut source, kept, &section, ordinal, compiled);
+                }
+            } else if let Some(name) = lhs.head().map(str::to_owned) {
+                let t = Term::app("SetDelayed", vec![lhs, read()?]);
+                let compiled = rubi.compile_helper(c, &t);
+                let deck = Arc::get_mut(&mut rubi.deck).unwrap();
+                match compiled {
                     Ok(h) => {
-                        let def = bela_language::source::NativeDefinition {
-                            lhs: lhs.clone(),
+                        let body = Body {
                             rhs: h.body.clone(),
                             guard: h.cond.clone(),
+                            constant: vec![],
+                        };
+                        let def = NativeDefinition {
+                            lhs: t.args()[0].clone(),
+                            body: body.into(),
+                            accepts: h.pats.first().and_then(Pat::classes),
                             patterns: h.pats.clone(),
                             vars: h.vars.clone(),
                             prebind: vec![],
                             needs: vec![],
-                            constant: vec![],
                             section: section.clone(),
                             ordinal: usize::MAX,
                         };
-                        let deck = Arc::get_mut(&mut rubi.deck).unwrap();
-                        Arc::get_mut(&mut deck.definition_source)
-                            .unwrap()
+                        source
                             .down_values
-                            .entry(name.into())
+                            .entry(name.clone())
                             .or_default()
                             .push(def);
-                        deck.helpers.entry(name.to_string()).or_default().push(h);
+                        deck.helpers.entry(name).or_default().push(h);
                     }
-                    Err(e) => Arc::get_mut(&mut rubi.deck)
-                        .unwrap()
-                        .skipped
-                        .push((name.to_string(), format!("{e:?}"))),
+                    Err(e) => deck.skipped.push((name, format!("{e:?}"))),
                 }
             }
         }
+        Arc::get_mut(&mut rubi.deck).unwrap().definition_source = Arc::new(source);
         Ok(rubi)
+    }
+
+    /// Keep a compiled rule under the name `kept`, or the reason why there is
+    /// none.
+    fn keep(
+        &mut self,
+        source: &mut bela_language::source::DefinitionSource,
+        kept: &str,
+        section: &str,
+        ordinal: usize,
+        compiled: Result<NativeDefinition, Fail>,
+    ) {
+        let deck = Arc::get_mut(&mut self.deck).expect("the deck is not shared yet");
+        match compiled {
+            Ok(def) => {
+                deck.rules += 1;
+                let rules = source.down_values.entry(kept.into()).or_default();
+                rules.push(def);
+            }
+            Err(e) => deck
+                .skipped
+                .push((format!("{section} #{ordinal}"), format!("{e:?}"))),
+        }
     }
 
     fn literal(&self, c: &Context, t: &Term) -> Result<Expr, Fail> {
@@ -678,41 +682,46 @@ impl Rubi {
     fn compile_rule(
         &self,
         c: &Context,
-        t: &Term,
+        lhs: Term,
+        body: LazyBody,
         section: &str,
         ordinal: usize,
-    ) -> Result<Rule, Fail> {
-        let lhs = &t.args()[0];
-        let (integrand, xpat) = (&lhs.args()[0], &lhs.args()[1]);
+    ) -> Result<NativeDefinition, Fail> {
         let mut vars = Vars::default();
-        let xname = xpat
-            .args()
-            .first()
-            .and_then(Term::sym)
-            .ok_or_else(|| Fail::Unsupported("x pattern".into()))?;
-        let x = vars.id(xname);
-        let integrand = normalize(integrand);
-        let lit = |t: &Term| self.literal(c, t);
-        let pat = compile(&integrand, &mut vars, None, c, &lit)?;
-        let (rhs, cond) = split_condition(&t.args()[1]);
-        let rhs = conditional::generic(rhs, xname, cond.as_ref());
-        validate_power_bindings(&integrand, &rhs, cond.as_ref())?;
-        validate_trig_trinomial_bindings(&integrand, &rhs, cond.as_ref())?;
-        validate_reciprocal_trig_branches(&integrand, &rhs, cond.as_ref())?;
-        validate_subintegral_names(&rhs, &vars.names)?;
-        // After validation: a guard added here is no use of the exponent.
-        let cond = with_constant_exponents(&integrand, xname, cond);
-        let needs = pat.required_factor_classes();
-        Ok(Rule {
+        let x = vars.id(variable(&lhs)?);
+        let integrand = normalize(lhs.args()[0].clone());
+        let pat = compile(&integrand, &mut vars, None, c, &|t| self.literal(c, t))?;
+        let typed = Pat::Var {
+            id: x,
+            default: None,
+            head: Some(bela_language::pattern::HeadTest::Symbol),
+        };
+        Ok(NativeDefinition {
+            lhs,
+            body,
+            accepts: pat.classes(),
+            needs: pat.required_factor_classes(),
+            patterns: vec![pat, typed],
+            vars,
+            prebind: vec![1],
             section: section.to_string(),
             ordinal,
-            lhs: pat,
-            vars,
-            x,
-            cond,
-            rhs,
-            needs,
         })
+    }
+
+    /// The same with the right-hand side `rhs`, which has to be valid.
+    fn compile_checked(
+        &self,
+        c: &Context,
+        lhs: Term,
+        rhs: &Term,
+        section: &str,
+        ordinal: usize,
+    ) -> Result<NativeDefinition, Fail> {
+        let none = LazyBody::later("", later_body);
+        let mut def = self.compile_rule(c, lhs, none, section, ordinal)?;
+        def.body = rule_body(&def, rhs)?.into();
+        Ok(def)
     }
 
     fn compile_helper(&self, c: &Context, t: &Term) -> Result<Helper, Fail> {
@@ -722,7 +731,7 @@ impl Rubi {
         let pats = lhs
             .args()
             .iter()
-            .map(|a| compile(&normalize(a), &mut vars, None, c, &lit))
+            .map(|a| compile(&normalize(a.clone()), &mut vars, None, c, &lit))
             .collect::<Result<_, _>>()?;
         let (body, cond) = split_condition(&t.args()[1]);
         Ok(Helper {
@@ -775,6 +784,54 @@ impl Rubi {
     }
 }
 
+/// When the right-hand sides of rules are read and checked.
+#[derive(Clone, Copy, PartialEq)]
+enum Bodies {
+    Now,
+    /// When a rule first matches: for the embedded rules, which are all valid.
+    Later,
+}
+
+/// The name of the variable in `Int[f, x_Symbol]`.
+fn variable(lhs: &Term) -> Result<&str, Fail> {
+    lhs.args()
+        .get(1)
+        .and_then(|x| x.args().first()?.sym())
+        .ok_or_else(|| Fail::Unsupported("x pattern".into()))
+}
+
+/// The body of the rule `def` with the right-hand side `rhs`, if it is valid.
+fn rule_body(def: &NativeDefinition, rhs: &Term) -> Result<Body, Fail> {
+    let xname = variable(&def.lhs)?;
+    let integrand = normalize(def.lhs.args()[0].clone());
+    let (rhs, cond) = split_condition(rhs);
+    let rhs = conditional::generic(rhs, xname, cond.as_ref());
+    validate_power_bindings(&integrand, &rhs, cond.as_ref())?;
+    validate_trig_trinomial_bindings(&integrand, &rhs, cond.as_ref())?;
+    validate_reciprocal_trig_branches(&integrand, &rhs, cond.as_ref())?;
+    validate_subintegral_names(&rhs, &def.vars.names)?;
+    // After validation: a guard added here is no use of the exponent.
+    let guard = with_constant_exponents(&integrand, xname, cond);
+    Ok(Body {
+        constant: constant_names(&def.vars, 0, guard.as_ref()),
+        rhs,
+        guard,
+    })
+}
+
+/// [`rule_body`] from the text of the right-hand side. One that isn't valid
+/// never applies.
+fn later_body(def: &NativeDefinition, text: &str) -> Body {
+    let rhs = bela_language::term::parse(text).map(trig::qualify);
+    let body = rhs.map_err(Fail::Unsupported);
+    body.and_then(|rhs| rule_body(def, &rhs))
+        .unwrap_or_else(|_| Body {
+            rhs: Term::Sym("False".into()),
+            guard: Some(Term::Sym("False".into())),
+            constant: vec![false; def.vars.names.len()],
+        })
+}
+
 pub(crate) fn split_condition(t: &Term) -> (Term, Option<Term>) {
     if t.is("Condition") {
         (t.args()[0].clone(), Some(t.args()[1].clone()))
@@ -817,6 +874,35 @@ fn leaf_count(e: &Expr) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The rules whose right-hand sides are read later are the same, and those
+    /// that are found not to be supported only then never apply.
+    #[test]
+    fn rules_read_later_are_the_rules() {
+        bela_engine::install_all();
+        let c = Context::new();
+        for (text, kept) in [(RULES, "Int"), (EXTENSION, EXTENDED)] {
+            let [now, later] = [Bodies::Now, Bodies::Later]
+                .map(|bodies| Rubi::load_as(&c, text, kept, 7, bodies).unwrap());
+            let rules = |r: &Rubi| r.definition_source.down_values[kept].clone();
+            let now_rules = rules(&now);
+            let mut expected = now_rules.iter().peekable();
+            let mut unsupported = 0;
+            for late in rules(&later) {
+                let body = late.body();
+                let Some(rule) = expected.next_if(|r| r.ordinal == late.ordinal) else {
+                    assert_eq!(body.guard, Some(Term::Sym("False".into())));
+                    unsupported += 1;
+                    continue;
+                };
+                assert_eq!((&rule.section, &rule.lhs), (&late.section, &late.lhs));
+                let b = rule.body();
+                assert!(b.rhs == body.rhs && b.guard == body.guard && b.constant == body.constant);
+            }
+            assert!(expected.next().is_none() && now_rules.len() > 300);
+            assert_eq!(now.skipped.len(), later.skipped.len() + unsupported);
+        }
+    }
 
     #[test]
     fn only_a_required_freedom_marks_a_constant() {
