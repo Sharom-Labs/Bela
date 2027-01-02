@@ -198,7 +198,11 @@ mod tests {
         let problem = Problem::new(&c, &read(&c, wave), &read(&c, "u(x, y)"))
             .expect("no error")
             .expect("a problem");
-        let second = |at: &str| read(&c, &format!("Subs(Derivative(F(s), s, s), s, {at})"));
+        let (second, s) = (read(&c, "Derivative(F(s), s, s)"), c.symbol("s"));
+        let second = |at: &str| {
+            c.subs_node(&second, std::slice::from_ref(&s), &[read(&c, at)])
+                .expect("a derivative at a point")
+        };
         // F'' of a wave is a wave; of x**2*y it is none, as F = s**3 shows:
         // 6*x**2*y has the second derivatives 12*y and 0.
         assert!(cancels(&c, &problem, &second("x + y")).expect("a decision"));

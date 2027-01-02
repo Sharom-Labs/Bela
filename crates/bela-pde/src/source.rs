@@ -168,7 +168,9 @@ mod tests {
         let whole = repeated(&c, &h, &s, 23).expect("an integral");
         // Cauchy's formula: the integral of (s - r)**22*h(r)/22! over r. The
         // part with r**0 has the factor 1/22!.
-        let part = read("s**22*Integral(h(s), s)/1124000727777607680000");
+        let factor = read("s**22/1124000727777607680000");
+        let integral = c.integral_indef(&h, &s).expect("an integral");
+        let part = c.mul([factor, integral]).expect("a product");
         assert!(terms(&c, &whole).contains(&part), "{whole}");
     }
 }
