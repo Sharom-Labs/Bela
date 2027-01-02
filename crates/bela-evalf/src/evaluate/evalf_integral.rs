@@ -45,6 +45,36 @@ impl Evaluator<'_> {
         if limits.len() != 1 || limits[0].args().len() != 3 {
             return Err(Fail::NotImpl);
         }
+        let distribution = |e: &Expr| {
+            kernel::traverse::has_where(e, |a| {
+                matches!(a.node(), Node::Func(kernel::expr::Func::DiracDelta, _))
+            })
+        };
+        if distribution(&expr.args()[0]) {
+            // Pointwise samples miss the entire mass of a distribution.
+            // Only proceed once symbolic integration has eliminated it.
+            let exact = match &o.subs {
+                Some(subs) => self.subs_all(expr, subs),
+                None => expr.clone(),
+            };
+            let area = self.doit(&exact).map_err(|_| Fail::NotImpl)?;
+            if area == exact
+                || distribution(&area)
+                || kernel::traverse::has_where(&area, |a| {
+                    matches!(
+                        a.node(),
+                        Node::Compound(
+                            kernel::expr::Compound::Integral
+                                | kernel::expr::Compound::NonElementaryIntegral,
+                            _
+                        )
+                    )
+                })
+            {
+                return Err(Fail::NotImpl);
+            }
+            return self.evalf_(&area, prec, o);
+        }
         if o.quad_osc
             && prec <= 256
             && o.subs.as_ref().is_none_or(|subs| subs.is_empty())

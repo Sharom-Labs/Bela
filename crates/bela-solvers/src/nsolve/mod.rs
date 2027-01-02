@@ -5,6 +5,7 @@
 #[allow(unused_imports)]
 use crate::prelude::*;
 
+mod domain;
 mod findroot;
 mod lu;
 mod mpnum;
@@ -96,30 +97,32 @@ impl NsolveContext for crate::Context {
             let vars = std::slice::from_ref(x);
             let eval = |e: &Expr, v: &MpN| self.mp_eval(e, vars, std::slice::from_ref(v), wp);
             let fun = |v: &MpN| eval(f, v);
-            if solver != "secant" {
-                // Keep derivative computation lazy: bracketing and Muller
-                // need none, and no solver needs it at an exact initial root.
-                let first = std::cell::OnceCell::new();
-                let second = std::cell::OnceCell::new();
-                let derivative = || first.get_or_init(|| crate::diff::diff(f, x));
-                let df = |v: &MpN| eval(derivative().as_ref().map_err(Clone::clone)?, v);
-                let d2f = |v: &MpN| {
-                    let e = second.get_or_init(|| {
-                        crate::diff::diff(derivative().as_ref().map_err(Clone::clone)?, x)
-                    });
-                    eval(e.as_ref().map_err(Clone::clone)?, v)
-                };
-                let root = scalar::findroot(solver, &fun, &df, &d2f, &x0, &opts, wp)?;
-                return Ok(vec![self.mp_to_expr(&root, a.prec)?]);
-            }
-            let mut r = findroot_secant(&fun, &x0, &opts, wp)?;
-            if a.tol.is_none()
-                && a.verify
-                && let Ok(Some(better)) = self.multiple_root(f, x, &r, wp)
-            {
-                r = better;
-            }
-            return Ok(vec![self.mp_to_expr(&r, a.prec)?]);
+            // Keep derivative computation lazy across all starts.
+            let first = std::cell::OnceCell::new();
+            let second = std::cell::OnceCell::new();
+            let derivative = || first.get_or_init(|| crate::diff::diff(f, x));
+            let df = |v: &MpN| eval(derivative().as_ref().map_err(Clone::clone)?, v);
+            let d2f = |v: &MpN| {
+                let e = second.get_or_init(|| {
+                    crate::diff::diff(derivative().as_ref().map_err(Clone::clone)?, x)
+                });
+                eval(e.as_ref().map_err(Clone::clone)?, v)
+            };
+            let roots = domain::solve(self, &x0, vars, &a.f, &opts, wp, |start| {
+                if solver != "secant" {
+                    return scalar::findroot(solver, &fun, &df, &d2f, start, &opts, wp)
+                        .map(|root| vec![root]);
+                }
+                let mut root = findroot_secant(&fun, start, &opts, wp)?;
+                if a.tol.is_none()
+                    && a.verify
+                    && let Ok(Some(better)) = self.multiple_root(f, x, &root, wp)
+                {
+                    root = better;
+                }
+                Ok(vec![root])
+            })?;
+            return roots.iter().map(|r| self.mp_to_expr(r, a.prec)).collect();
         }
         let fargs = a.fargs.clone().unwrap_or_default();
         if fargs.len() > a.f.len() {
@@ -141,7 +144,9 @@ impl NsolveContext for crate::Context {
                 .map(|row| row.iter().map(|e| self.mp_eval(e, &fargs, v, wp)).collect())
                 .collect()
         };
-        let r = findroot_mdnewton(&fun, &jfun, &x0, &opts, wp)?;
+        let r = domain::solve(self, &x0, &fargs, &a.f, &opts, wp, |start| {
+            findroot_mdnewton(&fun, &jfun, start, &opts, wp)
+        })?;
         r.iter().map(|x| self.mp_to_expr(x, a.prec)).collect()
     }
 }

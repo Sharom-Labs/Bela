@@ -16,6 +16,7 @@ use crate::assume::{Fact, ask};
 use crate::display::precedence::precedence;
 use crate::display::precedence::{self};
 use crate::expr::{Expr, Node};
+use crate::number::Number;
 use crate::order::{SortKeys, sympy_args};
 
 /// An argument of the rebuilt expression.
@@ -60,8 +61,14 @@ impl Arg {
 
 /// `any(arg.is_real and not arg.is_integer for arg in expr.args)`.
 fn contains_floats(args: &[Expr]) -> bool {
-    args.iter()
-        .any(|a| ask(a, Fact::Real) == Some(true) && ask(a, Fact::Integer) != Some(true))
+    args.iter().any(|a| {
+        (ask(a, Fact::Real) == Some(true) && ask(a, Fact::Integer) != Some(true))
+            // In emitted Rust these powers use a floating-point method
+            // even if symbolic assumptions do not prove a real result.
+            || matches!(a.node(), Node::Pow([_, exponent])
+                if matches!(exponent.as_number(), Some(Number::Rational(_)|Number::Float(_)))
+                    && ask(exponent, Fact::Integer) != Some(true))
+    })
 }
 
 /// The printed cast: `_print_TypeCast`.
@@ -93,7 +100,7 @@ fn print_arg(p: &mut CodePrinter, a: &Arg, level: u32) -> R<String> {
 /// `_print_Mul`.
 pub(super) fn mul(p: &mut CodePrinter, e: &Expr) -> R<String> {
     let args = sympy_args(e);
-    if !contains_floats(&args) {
+    if !p.rust_float_arithmetic && !contains_floats(&args) {
         return super::super::base::mul(p, e);
     }
     let c = e.context();
@@ -194,7 +201,7 @@ pub(super) fn mul(p: &mut CodePrinter, e: &Expr) -> R<String> {
 /// sort-key order of their non-commutative parts).
 pub(super) fn add(p: &mut CodePrinter, e: &Expr) -> R<String> {
     let args = sympy_args(e);
-    if !contains_floats(&args) {
+    if !p.rust_float_arithmetic && !contains_floats(&args) {
         return p.str_method("Add", e);
     }
     let mut casts: Vec<Arg> = Vec::new();

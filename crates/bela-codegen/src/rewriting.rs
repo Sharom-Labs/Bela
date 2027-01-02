@@ -142,6 +142,44 @@ pub fn log1p_value(ctx: &Context, l: &Expr) -> Result<Expr> {
     })
 }
 
+fn sqrtm1_parts(ctx: &Context, e: &Expr) -> Option<(Expr, Expr, Expr)> {
+    let Node::Add(terms) = e.node() else {
+        return None;
+    };
+    let [left, right] = terms.as_ref() else {
+        return None;
+    };
+    let (constant, term) = if left.as_number().is_some() {
+        (left, right)
+    } else {
+        (right, left)
+    };
+    constant.as_number()?;
+    let (coeff, power) = ctx.as_coeff_mul(term);
+    let coeff = coeff.expr(ctx);
+    let Node::Pow([base, exponent]) = power.node() else {
+        return None;
+    };
+    if *exponent != ctx.rat(1.into(), 2.into()) || ctx.neg_(constant) != coeff {
+        return None;
+    }
+    Some((coeff, base.clone(), power))
+}
+
+pub fn sqrtm1_query(ctx: &Context, e: &Expr) -> bool {
+    sqrtm1_parts(ctx, e).is_some()
+}
+
+/// c*sqrt(a) - c = c*(a - 1)/(sqrt(a) + 1), for finite inputs.
+pub fn sqrtm1_value(ctx: &Context, e: &Expr) -> Result<Expr> {
+    let Some((coeff, base, power)) = sqrtm1_parts(ctx, e) else {
+        return Ok(e.clone());
+    };
+    let numerator = ctx.mul([coeff, ctx.sub(&base, &ctx.one())?])?;
+    let denominator = ctx.add([power, ctx.one()])?;
+    ctx.div(&numerator, &denominator)
+}
+
 /// `FuncMinusOneOptim._group_Add_terms(add)`: the sum of the numbers, the
 /// terms with the function and the others.
 pub fn group_add_terms(

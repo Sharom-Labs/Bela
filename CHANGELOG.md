@@ -6,7 +6,18 @@ that you already have is affected.
 
 ## Unreleased
 
+**Numerical arrays:** `lambdify(..., modules="bela", broadcast_constants=True)` fills the broadcast input shape for constant results. The default scalar result is unchanged.
+
+**Numerical code generation:** Pass `sqrtm1_opt` to `codegen.rewriting.optimize` before calling `lambdify`, `ccode`, or `fcode` to avoid cancellation in `sqrt(u) - 1` for finite inputs near `u = 1`.
+
+
 ### Wrong answers corrected
+
+- **`nsolve`** rejects roots that contradict declared assumptions and retries from admissible starting points before reporting no convergence.
+
+- **`rust_code`** casts integer operands when mixed with a floating-point power, even if the power has no realness assumption.
+
+- **`evalf`** uses exact integration for Dirac delta terms instead of missing their mass in pointwise quadrature.
 
 - Strict inequalities against an infinite endpoint now retain cases where an extended-real operand can equal the endpoint.
 

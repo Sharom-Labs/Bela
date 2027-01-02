@@ -97,6 +97,15 @@ pub(super) fn print_function(p: &mut CodePrinter, e: &Expr) -> R<String> {
 /// [`print_function`]; with `cast`, the first argument is an integer that
 /// the `f64` method needs as a float.
 fn print_call(p: &mut CodePrinter, e: &Expr, cast: bool) -> R<String> {
+    // A receiver's float context does not apply to the arguments of
+    // nested calls, such as the integer exponent of `.powi(...)`.
+    let outer = std::mem::take(&mut p.rust_float_arithmetic);
+    let result = print_call_inner(p, e, cast);
+    p.rust_float_arithmetic = outer;
+    result
+}
+
+fn print_call_inner(p: &mut CodePrinter, e: &Expr, cast: bool) -> R<String> {
     let name = super::super::base::func_name(e);
     let args = sympy_args(e);
     let pick = match p.s.known(&name).cloned() {
@@ -126,9 +135,11 @@ fn print_call(p: &mut CodePrinter, e: &Expr, cast: bool) -> R<String> {
         args.get(i)
             .ok_or_else(|| PrintError::Index("tuple index out of range".into()))
     };
+    let float_arithmetic =
+        name == "Pow" && matches!(func.as_str(), "sqrt" | "sqrt().recip" | "cbrt" | "powf");
     Ok(match style {
         1 => {
-            let var = receiver(p, arg(0)?, cast)?;
+            let var = receiver(p, arg(0)?, cast, float_arithmetic)?;
             let rest = if args.len() > 1 {
                 p.print_args(&args[1..], ", ")?
             } else {
@@ -136,19 +147,22 @@ fn print_call(p: &mut CodePrinter, e: &Expr, cast: bool) -> R<String> {
             };
             format!("{var}.{func}({rest})")
         }
-        2 => format!("{}.{func}()", receiver(p, arg(0)?, cast)?),
+        2 => format!("{}.{func}()", receiver(p, arg(0)?, cast, float_arithmetic)?),
         3 => format!("{}.{func}()", caller_var(p, arg(1)?)?),
         _ => format!("{func}({})", p.print_args(&args, ", ")?),
     })
 }
 
 /// The receiver of a method call, cast to a float with `cast`.
-fn receiver(p: &mut CodePrinter, e: &Expr, cast: bool) -> R<String> {
+fn receiver(p: &mut CodePrinter, e: &Expr, cast: bool, float_arithmetic: bool) -> R<String> {
     if cast {
         let s = p.parenthesize(e, crate::display::precedence::MUL + 1)?;
         return Ok(format!("({s} as f64)"));
     }
-    caller_var(p, e)
+    let previous = std::mem::replace(&mut p.rust_float_arithmetic, float_arithmetic);
+    let result = caller_var(p, e);
+    p.rust_float_arithmetic = previous;
+    result
 }
 
 /// `_print_caller_var`: parenthesized when it has arguments, a number
