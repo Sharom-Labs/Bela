@@ -5,15 +5,11 @@ use bela_codegen::rewriting as rw;
 use bela_core::Error;
 
 fn call(c: &Ctx<'_>, name: &str, value: Value, function: &str) -> Result<Value> {
-    if matches!(
-        name,
-        "exp2_query" | "logsumexp_query" | "is_log" | "sqrtm1_query"
-    ) {
+    if matches!(name, "exp2_query" | "logsumexp_query" | "is_log") {
         return Ok(Value::Bool(c.convert(&value).is_ok_and(
             |expression| match name {
                 "exp2_query" => rw::exp2_query(&expression),
                 "logsumexp_query" => rw::logsumexp_query(&expression),
-                "sqrtm1_query" => rw::sqrtm1_query(c.core, &expression),
                 _ => rw::is_log(&expression),
             },
         )));
@@ -23,7 +19,6 @@ fn call(c: &Ctx<'_>, name: &str, value: Value, function: &str) -> Result<Value> 
         "exp2_value" => Value::Expr(rw::exp2_value(c.core, &expression)?),
         "log2_cost" => Value::int(rw::log2_cost(&expression)),
         "logsumexp_value" => Value::Expr(rw::logsumexp_value(c.core, &expression)?),
-        "sqrtm1_value" => Value::Expr(rw::sqrtm1_value(c.core, &expression)?),
         "log1p_value" => Value::Expr(rw::log1p_value(c.core, &expression)?),
         "func_m1_cost" => Value::int(rw::func_minus_one_cost(
             c.core,

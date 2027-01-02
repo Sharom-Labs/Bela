@@ -385,12 +385,3 @@ def test_long_doubles(number, array):
     np.testing.assert_array_equal(found, [3, 4])
     if np.dtype(kind).itemsize == np.dtype(array).itemsize:
         assert found.dtype.char == np.dtype(array).char
-
-
-def test_broadcast_constants_uses_the_common_shape_only_when_requested():
-    a, b = np.arange(3)[:, None], np.arange(4)[None, :]
-    assert by_bela((x, y), s.S.One)(a, b) == 1
-    fn = by_bela((x, y), s.S.One, broadcast_constants=True)
-    np.testing.assert_array_equal(fn(a, b), np.ones((3, 4)))
-    assert fn(2, 7) == 1
-    assert fn(a[:0], b).shape == (0, 4)

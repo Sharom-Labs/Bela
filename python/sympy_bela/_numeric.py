@@ -9,7 +9,7 @@ class LambdifyFallbackWarning(UserWarning):
     """``lambdify(modules="bela")`` used ordinary ``lambdify`` instead."""
 
 
-def lambdified(args, expr, otherwise, refused=None, *, broadcast_constants=False):
+def lambdified(args, expr, otherwise, refused=None):
     """The function of ``lambdify(args, expr, modules="bela")``.
 
     ``otherwise()`` makes the ordinary one, for what Bela has no compiled
@@ -30,7 +30,7 @@ def lambdified(args, expr, otherwise, refused=None, *, broadcast_constants=False
         _warn(str(error), 4)
         return otherwise()
     in_shape = [None] if in_shape is None else list(in_shape)
-    function = _function(program, in_shape, out_shape, otherwise, broadcast_constants)
+    function = _function(program, in_shape, out_shape, otherwise)
     _describe(function, args, expr)
     return function
 
@@ -64,7 +64,7 @@ def _shape(value, found, role):
     raise NotImplementedError(f"{type(value).__name__} as {role}")
 
 
-def _function(program, in_shape, out_shape, otherwise, broadcast_constants):
+def _function(program, in_shape, out_shape, otherwise):
     plain = program.scalar_function(in_shape, out_shape)
     count = len(in_shape)
     ordinary = None
@@ -87,7 +87,7 @@ def _function(program, in_shape, out_shape, otherwise, broadcast_constants):
         if all(a.ndim == 0 for a in arrays):
             numbers = iter([a.item() for a in arrays])
             return plain(*(_filled(shape, numbers) for shape in in_shape))
-        return _on_arrays(program, arrays, out_shape, broadcast_constants)
+        return _on_arrays(program, arrays, out_shape)
 
     return _lambdifygenerated
 
@@ -160,7 +160,7 @@ def _arrays(shape, values):
 _EXACT = 2**53
 
 
-def _on_arrays(program, arrays, out_shape, broadcast_constants=False):
+def _on_arrays(program, arrays, out_shape):
     import numpy as np
 
     complex = program.requires_complex or any(a.dtype.kind == "c" for a in arrays)
@@ -183,8 +183,6 @@ def _on_arrays(program, arrays, out_shape, broadcast_constants=False):
     def number(k):
         """Result ``k`` in the shape of the arguments that it depends on."""
         value = out[k].real if complex and real[k] else out[k]
-        if broadcast_constants and not used[k]:
-            return value
         if all(arrays[j].shape != shape for j in used[k]):
             own = np.broadcast_shapes(*(arrays[j].shape for j in used[k]))
             if not points:

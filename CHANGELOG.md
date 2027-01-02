@@ -92,8 +92,6 @@ These are in every version before, unless a line says something else.
 
   Definite integrals of these without parameters have closed forms too. With `risch=True`
   you still get the proof that there is no elementary antiderivative.
-- **Numerical arrays:** `lambdify(..., modules="bela", broadcast_constants=True)` gives an array in the shape of the inputs also where the result is a constant. Without the option, that is a single number, as before.
-- **Numerical code generation:** `codegen.rewriting.optimize` with `sqrtm1_opt` rewrites `sqrt(u) - 1`, so that code of `lambdify`, `ccode`, or `fcode` keeps its digits near `u = 1`.
 - `nsolve` uses the method that `solver=` names, such as `bisect` or `muller`, where it raised
   `NotImplementedError`.
 - `solve` finds solutions with `LambertW` for a base that is a rational number:

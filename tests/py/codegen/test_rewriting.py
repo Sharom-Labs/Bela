@@ -173,17 +173,3 @@ def test_cheapest_and_reentrant_optimization():
             return old
 
     assert optimize(original, [Optim()]) is original
-
-
-def test_sqrtm1_rewrite_preserves_digits_in_a_lorentz_ratio():
-    s = sympy_bela
-    rw = rewriting(s)
-    x = s.Symbol("x", real=True)
-    e = 51 * (s.sqrt(1 + 408 * x**3 / 103 + 4 * x**6 / 10609) - 1) / x**3
-    stable = rw.optimize(e, [rw.sqrtm1_opt])
-    f = s.lambdify(x, stable, "math")
-    for point in (s.Rational(1, 10**9), -s.Rational(1, 10**6), s.Integer(1)):
-        # At 60 digits the original subtraction still retains at least
-        # 30 digits, even at the closest test point to the cancellation.
-        exact = float(e.subs(x, point).evalf(60))
-        assert f(float(point)) == pytest.approx(exact, rel=3e-15)
