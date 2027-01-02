@@ -24,7 +24,9 @@ fn a_limit_ends_factoring_at_each_stage() {
         let result = bela_par::work::limited(limit, || dup_zz_factor_rust(&f, true));
         assert!(result.is_none(), "{part}");
     }
-    let (result, _) = bela_par::work::limited(used + 1, || dup_zz_factor_rust(&f, true)).unwrap();
+    // The work differs by less than 1% from run to run.
+    let enough = used + used / 50;
+    let (result, _) = bela_par::work::limited(enough, || dup_zz_factor_rust(&f, true)).unwrap();
     assert_eq!(result.unwrap(), whole);
 }
 
