@@ -354,8 +354,27 @@ fn owens_t(h: Complex64, a: Complex64) -> Option<Value> {
     // It is 0 for a = 0 only, and else too small for a double.
     (z.is_finite() && z != Complex64::from(0.0)).then(|| Value {
         z,
-        error: 2.0 * f64::EPSILON * z.norm(),
+        error: 2.0 * f64::EPSILON * z.norm() + ARGUMENT[0] * owens_t_changes(h, a),
     })
+}
+
+/// A bound on `|h*dT/dh| + |a*dT/da|` for `T(h, a)`: how much its value changes
+/// next to the relative changes of its arguments.
+fn owens_t_changes(h: Complex64, a: Complex64) -> f64 {
+    use std::f64::consts::PI;
+    let (square, one) = (h * h, Complex64::from(1.0));
+    let near = (-square / 2.0).exp().norm();
+    let far = (-square * (one + a * a) / 2.0).exp().norm();
+    // `dT/dh` is `-exp(-h**2/2)*erf(w)/sqrt(8*pi)` with `w = a*h/sqrt(2)`, and
+    // `|erf(w)|` is at most `2*|w|/sqrt(pi)` times the larger of 1 and
+    // `|exp(-w**2)|`, and at most 2 where the real part of `w**2` isn't negative.
+    let mut along_h = (a * square).norm() * near.max(far) / (2.0 * PI);
+    if (a * a * square).re >= 0.0 {
+        along_h = along_h.min(h.norm() * near / (2.0 * PI).sqrt());
+    }
+    let along_a = a.norm() * far / (2.0 * PI * (one + a * a).norm());
+    let both = along_h + along_a;
+    if both.is_nan() { f64::INFINITY } else { both }
 }
 
 /// The functions other than `hyper`.
@@ -538,5 +557,43 @@ mod tests {
         for s in ["1 + I", "(-2)**(1/3)", "log(-2)", "asin(3)"] {
             assert_eq!(turn(s), None, "{s}");
         }
+    }
+
+    /// The bound of a value holds for arguments with a rounding error, also for
+    /// large ones, where that counts much more than the rounding of the value.
+    #[test]
+    fn owens_t_counts_the_rounding_of_its_arguments() {
+        let parts = [-7.5, -1.25, -0.3, 0.0, 0.6, 2.5, 6.0];
+        let all = || {
+            let pairs = parts.iter().flat_map(|re| parts.map(|im| (*re, im)));
+            pairs.map(|(re, im)| Complex64::new(re, im))
+        };
+        let mut values = 0;
+        for (h, a) in all().flat_map(|h| all().map(move |a| (h, a))) {
+            let Some(there) = owens_t(h, a) else {
+                continue;
+            };
+            values += 1;
+            // A turn would leave the cut, where the value jumps.
+            let cut = a.re == 0.0 && a.im.abs() > 1.0;
+            for turn in [Complex64::from(1.0), Complex64::i()] {
+                let moved = |z: Complex64| z * (1.0 + 1e-6 * turn);
+                for (h, a) in [
+                    (moved(h), a),
+                    (h, if cut { a * (1.0 + 1e-6) } else { moved(a) }),
+                ] {
+                    let Some(near) = owens_t(h, a) else {
+                        continue;
+                    };
+                    let change = (near.z - there.z).norm() * ARGUMENT[0] / 1e-6;
+                    assert!(
+                        change <= 1.01 * there.error + 1e-24 * there.z.norm(),
+                        "{h} {a}: {change} {}",
+                        there.error
+                    );
+                }
+            }
+        }
+        assert!(values > 1_500, "{values}");
     }
 }
