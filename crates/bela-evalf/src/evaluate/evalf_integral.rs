@@ -57,7 +57,9 @@ impl Evaluator<'_> {
                 Some(subs) => self.subs_all(expr, subs),
                 None => expr.clone(),
             };
-            let area = self.doit(&exact).map_err(|_| Fail::NotImpl)?;
+            let area = self
+                .quietly(|| self.doit(&exact).ok())
+                .ok_or(Fail::NotImpl)?;
             if area == exact
                 || distribution(&area)
                 || kernel::traverse::has_where(&area, |a| {

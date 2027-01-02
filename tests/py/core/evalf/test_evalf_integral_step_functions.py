@@ -34,3 +34,9 @@ def test_delta_mass_is_not_lost_by_numeric_integration(stretch, point, expected)
     x = s.Symbol("x", real=True)
     value = s.Integral(x**3 * s.DiracDelta(stretch * (x - point)), (x, 0, 3)).evalf(30)
     assert abs(value - expected) < s.Rational(1, 10**29)
+
+
+def test_delta_integral_that_raises_when_evaluated_exactly_is_kept():
+    x = s.Symbol("x")
+    integral = s.Integral(s.DiracDelta(x - s.I), (x, -1, 1))
+    assert integral.evalf() == integral
