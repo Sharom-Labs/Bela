@@ -11,7 +11,7 @@ factor(A**2 + 2*A*B + B**2)   # SymPy: (A + B)**2
 ```
 
 `A*B - B*A` isn't 0 for noncommutative symbols, and `(A + B)**2` is
-`A**2 + A*B + B*A + B**2`. Bela multiplies the power out and compares it with the
+`A**2 + A*B + B*A + B**2`. sympy-Bela multiplies the power out and compares it with the
 sum, as SymPy does for products. Both sums stay as they are. `factor_nc`,
 `separatevars`, and `combsimp` have the same fault in SymPy.
 

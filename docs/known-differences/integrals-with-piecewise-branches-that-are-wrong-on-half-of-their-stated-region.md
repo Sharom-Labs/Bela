@@ -3,7 +3,7 @@
 These examples from the CAS integration benchmark compare the derivative
 of each returned Piecewise branch with the integrand over its stated domain.
 See the [compatibility ledger](../differences-from-sympy.md) for the corresponding
-bela behavior.
+sympy-Bela behavior.
 
 `meijerint_indefinite` expands its G-function through `hyperexpand`, whose
 `HyperRep` classes return `Piecewise((big, Abs(z) > 1), (small, True))`.
@@ -26,14 +26,14 @@ Piecewise((-2*I*x*sqrt(3*x - 2)/9 - 8*I*sqrt(3*x - 2)/27, Abs(x) > 2/3),
 first piece's derivative is `1.30903 - 0.0899629*I` while the integrand is
 `-1.30903 + 0.0899629*I`: exactly `F' = -f`. On the real ray (`x = -29/11`)
 it is `0.837507` against `-0.837507`. The `True` piece is an antiderivative
-everywhere, and bela returns it alone.
+everywhere, and Bela returns it alone.
 
 An exact witness is `x = -5/3`: multiplying the integrand and the
 active branch's derivative by `sqrt(2 - 3*x)` gives `-5/3` and `5/3`
 respectively. Mutating the slope from 3 to 4 gives the same sign error at
 `x = -3/2` (scaled values `-3/2` and `3/2`). Both points lie strictly
 inside the reported `Abs(x)` branch. The exact replay verifies the
-bela primitive on both inputs by multiplying its derivative by the
+Bela primitive on both inputs by multiplying its derivative by the
 same square root and comparing the resulting polynomials.
 
 Every case below was checked at the benchmark's witness and at a second
@@ -41,7 +41,7 @@ witness off the real and imaginary axes (30 digits; relative error
 `|F' - f|/max(1, |F'|, |f|)`; the fixed result's derivative simplifies to
 the integrand or agrees at 400 random real and complex points):
 
-| Integrand | Wrong piece (SymPy 1.14) | Witnesses: error | bela result |
+| Integrand | Wrong piece (SymPy 1.14) | Witnesses: error | Bela result |
 |---|---|---|---|
 | `x/sqrt(2 - 3*x)` | `Abs(x) > 2/3` | `-29/11`: 1.675; `-40/7 + 5*I/7`: 2 | `-2*x*sqrt(2 - 3*x)/9 - 8*sqrt(2 - 3*x)/27` |
 | `x**2/sqrt(x - 1)` | `True` (uses `I*sqrt(1 - x)`) | `-3/11 - 6*I/13`: 0.494; `-3/7 - 5*I/7`: 1.098 | `2*x**2*sqrt(x - 1)/5 + 8*x*sqrt(x - 1)/15 + 16*sqrt(x - 1)/15` |
@@ -53,8 +53,8 @@ the integrand or agrees at 400 random real and complex points):
 | `sqrt(4 - 3*x**2)/x` | `Abs(x**2) > 4/3` | `-35/11`: 0.233; `-40/7 - 31*I/7`: 1.987 | `sqrt(4 - 3*x**2) + log(x**2) - 2*log(sqrt(1 - 3*x**2/4) + 1)` |
 | `1/(x*sqrt(2*x - 25))` | `1/Abs(x) > 2/25` | `19/11 - 17*I/13`: 0.198; `-20/7 - 13*I/7`: 0.106 | `-2*asin(5*sqrt(2)/(2*sqrt(x)))/5` |
 | `sqrt(x)*(x + 1)` (SymPy's `test_issue_4884`) | `True` (uses `I*sqrt(-x)`) | `-1/2 - I/3`: 0.932 | `2*sqrt(x)*(x + 1)**2/5 - 2*sqrt(x)*(x + 1)/15 - 4*sqrt(x)/15` |
-| `x**4*sqrt(1 - x**2)` (bela `test_hyperexpand_formulae`) | `Abs(x**2) > 1` | `-17/11`: 0.0155; `51/55 + 68*I/55`: 2.0; `-51/55 - 68*I/55`: 1.993 | the `True` piece (`... + asin(x)/16`) |
-| `sqrt(sqrt(x) - 1)` (bela `test_hyperexpand_formulae`) | `True` (uses `I*sqrt(1 - sqrt(x))`) | `9/55 - 12*I/55`: 1.526; `-9/55 - 12*I/55`: 1.895 | the `Abs(sqrt(x)) > 1` piece |
+| `x**4*sqrt(1 - x**2)` (Bela `test_hyperexpand_formulae`) | `Abs(x**2) > 1` | `-17/11`: 0.0155; `51/55 + 68*I/55`: 2.0; `-51/55 - 68*I/55`: 1.993 | the `True` piece (`... + asin(x)/16`) |
+| `sqrt(sqrt(x) - 1)` (Bela `test_hyperexpand_formulae`) | `True` (uses `I*sqrt(1 - sqrt(x))`) | `9/55 - 12*I/55`: 1.526; `-9/55 - 12*I/55`: 1.895 | the `Abs(sqrt(x)) > 1` piece |
 | `x**(1/3)*(x + 1)`, `x**(1/3)*(x + pi)`, `x**(2/3)*(x + pi)`, `(I*x - 1)**(1/3)` (`meijerint_indefinite`) | `True` (uses `(-x)**(1/3)*exp(I*pi/3)`) | `-1/2 - I/3`: 0.878; others up to `sqrt(3)` | the `Abs(...) > 1` piece |
 
 The fix (`crates/bela-core/src/integrals/meijer/branch_check.rs`) checks a
@@ -68,7 +68,7 @@ pieces are not demonstrably wrong are unchanged.
 where integration by parts hands the algebraic part of an inverse secant
 or cosecant to `meijerint_indefinite` (Rubi 5.6.1 #85, 5.6.2 #14):
 
-| Integrand | Wrong piece (SymPy 1.14) | Witness: error | bela result |
+| Integrand | Wrong piece (SymPy 1.14) | Witness: error | Bela result |
 |---|---|---|---|
 | `1/sqrt(1 - 1/(c**2*x**2))` | `I*x*sqrt(-1 + 1/(c**2*x**2))` under `1/Abs(c**2*x**2) > 1` | `c = 9/7, x = 9/55 - 12*I/55`: 0.69 | `x*sqrt(1 - 1/(c**2*x**2))` |
 | `x*acsc(c*x)`, `x*asec(c*x)`, `x*(d + e*x**2)*acsc(c*x)` | the same piece inside the result | as above | `x**2*acsc(c*x)/2 + x*sqrt(1 - 1/(c**2*x**2))/(2*c)` (and likewise) |
@@ -85,6 +85,6 @@ check now tests whether the integrand jumps across such a probe (its values
 at `x*(1 + I/10**7)` and `x*(1 - I/10**7)` differ relatively by more than
 `1e-3`) and, if so, does not count a failure there against a piece's
 validity. This applies to probes with parameters only; parameter-free
-results keep their verdicts and repairs. Each bela result above agrees
+results keep their verdicts and repairs. Each Bela result above agrees
 with the integrand at 200 complex points with real parameters of random
 signs and 200 with complex parameters (largest relative error `3e-41`).

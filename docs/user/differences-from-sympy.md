@@ -1,14 +1,14 @@
 # Differences from SymPy
 
-bela offers the API of SymPy 1.14. It aims to match the shape of expressions,
+sympy-Bela offers the API of SymPy 1.14. It aims to match the shape of expressions,
 argument order, and printing wherever SymPy's answer is right, and departs from
 it to correct or complete an answer. That is a goal, not a guarantee of full
 coverage. For case-by-case details, see the
 [known differences](../differences-from-sympy.md).
 
-## What bela adds
+## What Bela adds
 
-bela has a z-transform and its inverse, which SymPy 1.14 lacks:
+Bela has a z-transform and its inverse, which SymPy 1.14 lacks:
 
 ```python
 from sympy_bela.sympy import symbols
@@ -25,7 +25,7 @@ Without `noconds=True`, the result also gives the radius outside which the sum
 converges, here `abs(z) > abs(a)`, and any further condition.
 
 Extra options on SymPy's own functions use the `bela=` keyword. See
-[what bela adds](../differences-from-sympy.md#what-bela-adds-without-changing-sympy-behavior).
+[what Bela adds](../differences-from-sympy.md#what-bela-adds-without-changing-sympy-behavior).
 
 ## What is not native, and what falls back?
 
@@ -40,7 +40,7 @@ Extra options on SymPy's own functions use the `bela=` keyword. See
   `sympy.testing`, raise `ImportError` by default. To use a missing module
   from an installed copy of SymPy, you must explicitly allow that module
   subtree through the helper's `fallback` option. Additional dependencies
-  without bela twins also need to be allowed. This mixes the libraries and
+  without Bela twins also need to be allowed. This mixes the libraries and
   can produce incompatible objects; keeping the two in separate processes
   is safer for comparisons.
 - **Not all results look the same.** Object identity and hash values are not
@@ -52,7 +52,7 @@ Extra options on SymPy's own functions use the `bela=` keyword. See
 
 ## Verified corrections
 
-bela intentionally differs when an independent mathematical check supports
+Bela intentionally differs when an independent mathematical check supports
 a different result. For example, a proposed root can fall outside
 the original domain, or a purported antiderivative can differentiate to a
 different expression. Each case note explains the scope and evidence. This
@@ -113,7 +113,7 @@ what these checks can and cannot establish.
 - [The degenerate piece of a Risch antiderivative drops a constant factor](../known-differences/the-degenerate-piece-of-a-risch-antiderivative-drops-a-constant-factor.md)
 - [Domain conditions for the secant substitution in `manualintegrate`](../known-differences/the-sec-substitution-restriction-in-manualintegrate-is-wrong.md)
 - [Unbounded real accumulation bounds erase complex factors](../known-differences/unbounded-real-accumulation-bounds-erase-complex-factors.md)
-- [Upstream-reported correction adopted by bela](../known-differences/upstream-reported-correction-adopted-by-bela.md)
+- [Upstream-reported correction adopted by Bela](../known-differences/upstream-reported-correction-adopted-by-bela.md)
 - [The zero quantum matrix is scalar](../known-differences/zero-quantum-matrix-is-scalar.md)
 
 ### Investigation and reporting notes

@@ -13,7 +13,7 @@ c.apply_length(4)
 assert c.length == 4  # wrong: shorter than the support separation
 ```
 
-bela uses the sum of squares, retaining the original floating exponent,
+sympy-Bela uses the sum of squares, retaining the original floating exponent,
 operation order, comparison and raw length assignment. It rejects this
 length with the method's documented `ValueError`. Tests pin the wrong
 reference and corrected result in `verified_sympy_bugs.CABLE_CORRECTIONS`.

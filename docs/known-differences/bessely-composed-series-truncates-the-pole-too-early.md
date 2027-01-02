@@ -5,5 +5,5 @@ In `bessely(1, sin(x)).series(x, n=4)`, SymPy 1.14 replaces the pole
 coefficient, the denominator needs the quintic term `x**5/240`:
 inverting a series with a simple zero lowers the order of its error
 by two. Omitting that term changes the answer by `x**3/(60*pi)`,
-which is not absorbed by `O(x**4*log(x))`. Bela keeps the extra term
+which is not absorbed by `O(x**4*log(x))`. sympy-Bela keeps the extra term
 in the denominator.

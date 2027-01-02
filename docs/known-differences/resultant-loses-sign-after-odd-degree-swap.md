@@ -14,7 +14,7 @@ assert Matrix([[1, 0, 0, 0], [0, 1, 0, 0],
 
 The ordered Sylvester determinant is `1` (equivalently, evaluate `g`
 at the root of `f`). Sorting the degrees swaps two row blocks; the
-required correction is `(-1)**(deg(f)*deg(g))`. bela restores the scalar
+required correction is `(-1)**(deg(f)*deg(g))`. sympy-Bela restores the scalar
 sign for dense and CRT paths without changing the descending-degree PRS.
 
 The same defect occurs below `Poly.resultant`, in these dense APIs:

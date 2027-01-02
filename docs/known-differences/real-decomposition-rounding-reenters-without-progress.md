@@ -2,7 +2,7 @@
 
 SymPy 1.14 raises RecursionError while simplifying a defined Bessel Y
 expression whose numeric order is `sqrt(2-exp(I)-exp(-I))`. Both libraries'
-original constructors are identical. bela preserves that expression.
+original constructors are identical. sympy-Bela preserves that expression.
 
 ## Exact failing algorithm step
 

@@ -42,19 +42,27 @@ pub(super) fn within(
     other: &mut dyn FnMut(&Expr) -> Option<Complex64>,
     accepted: f64,
 ) -> Option<Complex64> {
-    use crate::meijer::probe_float::value_within;
-    let z = value_within(e, values, other, accepted)?;
-    if z.norm() >= 1.0 {
-        return Some(z);
-    }
-    value_within(e, values, other, accepted * z.norm())
+    within_with(e, values, &[], other, accepted)
+}
+
+/// [`within`] with further symbols whose values have errors: those count too.
+pub(super) fn within_with(
+    e: &Expr,
+    values: &[(Expr, Expr)],
+    known: &[(Expr, Complex64, f64)],
+    other: &mut dyn FnMut(&Expr) -> Option<Complex64>,
+    accepted: f64,
+) -> Option<Complex64> {
+    use crate::meijer::probe_float::value_and_error;
+    let (z, error) = value_and_error(e, values, known, other)?;
+    (error <= accepted * z.norm()).then_some(z)
 }
 
 fn known(f: Func) -> bool {
     use Func::*;
     matches!(
         f,
-        Hyper | Appellf1 | EllipticK | EllipticF | EllipticE | EllipticPi | Polylog
+        Hyper | Appellf1 | EllipticK | EllipticF | EllipticE | EllipticPi | Polylog | OwensT
     )
 }
 
@@ -102,7 +110,11 @@ pub(super) fn value(e: &Expr, values: &[(Expr, Expr)]) -> Option<Value> {
         }
     };
     let near = args.iter().map(|a| argument(a, values));
-    let near: Vec<Value> = near.collect::<Option<_>>()?;
+    let mut near: Vec<Value> = near.collect::<Option<_>>()?;
+    if *f == Func::OwensT && turned(&args[1], values) == Some(true) {
+        // On a cut, or between the two: not on a side of it by rounding.
+        near[1].z.re = 0.0;
+    }
     let mut zs: Vec<Complex64> = near.iter().map(|v| v.z).collect();
     let mut found = at(&zs)?;
     // The errors of the arguments, as far as they reach the value.
@@ -142,20 +154,21 @@ fn moved(z: Complex64) -> Complex64 {
 /// function has a value on a cut only for arguments that are real by form.
 fn argument(e: &Expr, values: &[(Expr, Expr)]) -> Option<Value> {
     let number = |e: &Expr| {
-        ARGUMENT.into_iter().find_map(|accepted| {
-            let mut z = within(e, values, &mut |_| None, accepted)?;
-            if z.im == 0.0 && !real(e, values) {
-                // The parts of the terms cancel here, but rounding decides
-                // the sign: this keeps the value off a cut.
-                z.im = f64::EPSILON / 16.0 * z.re;
-            }
-            let error = if accepted > ARGUMENT[0] {
-                accepted * z.norm()
-            } else {
-                0.0
-            };
-            Some(Value { z, error })
-        })
+        use crate::meijer::probe_float::value_and_error;
+        let (mut z, error) = value_and_error(e, values, &[], &mut |_| None)?;
+        let accepted = |bound: &f64| error <= bound * z.norm();
+        let accepted = ARGUMENT.into_iter().find(accepted)?;
+        if z.im == 0.0 && !real(e, values) {
+            // The parts of the terms cancel here, but rounding decides
+            // the sign: this keeps the value off a cut.
+            z.im = f64::EPSILON / 16.0 * z.re;
+        }
+        let error = if accepted > ARGUMENT[0] {
+            accepted * z.norm()
+        } else {
+            0.0
+        };
+        Some(Value { z, error })
     };
     number(e).or_else(|| match e.node() {
         Node::Func(Func::Asin, args) if real(&args[0], values) => {
@@ -275,6 +288,7 @@ pub(super) fn exists(e: &Expr, values: &[(Expr, Expr)]) -> bool {
         }
         (Func::EllipticK | Func::EllipticE, &[m]) => away(m, one),
         (Func::Polylog, &[_, z]) => away(z, one),
+        (Func::OwensT, &[_, a]) => away(a * a, -one),
         (Func::EllipticPi, &[n, m]) => away(n, one) && away(m, one),
         (Func::EllipticF | Func::EllipticE | Func::EllipticPi, &[.., phi, m]) => {
             let square = phi.sin() * phi.sin();
@@ -307,6 +321,7 @@ pub(super) fn on_a_cut(e: &Expr, values: &[(Expr, Expr)]) -> bool {
     match (f, &args[..]) {
         (Func::Hyper, &[z]) | (Func::Polylog, &[_, z]) => negative(one - z),
         (Func::Appellf1, &[.., x, y]) => negative(one - x) || negative(one - y),
+        (Func::OwensT, &[_, a]) => negative(one + a * a),
         (Func::EllipticK | Func::EllipticE, &[m]) => negative(one - m),
         (Func::EllipticPi, &[n, m]) => negative(one - n) || negative(one - m),
         (Func::EllipticF | Func::EllipticE | Func::EllipticPi, &[.., phi, m]) => {
@@ -317,6 +332,49 @@ pub(super) fn on_a_cut(e: &Expr, values: &[(Expr, Expr)]) -> bool {
         }
         _ => true,
     }
+}
+
+/// Owen's T function by its multiprecision evaluation.
+fn owens_t(h: Complex64, a: Complex64) -> Option<Value> {
+    use bela_mp::mpf::{Mpf, Rnd, from_float, to_float};
+    use bela_mp::special::Num;
+    let exact = |x: f64| from_float(x, 53, Rnd::Nearest);
+    let number = |z: Complex64| {
+        if z.im == 0.0 {
+            Num::R(exact(z.re))
+        } else {
+            Num::C((exact(z.re), exact(z.im)))
+        }
+    };
+    let double = |x: &Mpf| to_float(x, Rnd::Nearest);
+    let z = match bela_mp::special::owens_t_quickly(&number(h), &number(a), 53).ok()? {
+        Num::R(x) => double(&x).into(),
+        Num::C((re, im)) => Complex64::new(double(&re), double(&im)),
+    };
+    // It is 0 for a = 0 only, and else too small for a double.
+    (z.is_finite() && z != Complex64::from(0.0)).then(|| Value {
+        z,
+        error: 2.0 * f64::EPSILON * z.norm() + ARGUMENT[0] * owens_t_changes(h, a),
+    })
+}
+
+/// A bound on `|h*dT/dh| + |a*dT/da|` for `T(h, a)`: how much its value changes
+/// next to the relative changes of its arguments.
+fn owens_t_changes(h: Complex64, a: Complex64) -> f64 {
+    use std::f64::consts::PI;
+    let (square, one) = (h * h, Complex64::from(1.0));
+    let near = (-square / 2.0).exp().norm();
+    let far = (-square * (one + a * a) / 2.0).exp().norm();
+    // `dT/dh` is `-exp(-h**2/2)*erf(w)/sqrt(8*pi)` with `w = a*h/sqrt(2)`, and
+    // `|erf(w)|` is at most `2*|w|/sqrt(pi)` times the larger of 1 and
+    // `|exp(-w**2)|`, and at most 2 where the real part of `w**2` isn't negative.
+    let mut along_h = (a * square).norm() * near.max(far) / (2.0 * PI);
+    if (a * a * square).re >= 0.0 {
+        along_h = along_h.min(h.norm() * near / (2.0 * PI).sqrt());
+    }
+    let along_a = a.norm() * far / (2.0 * PI * (one + a * a).norm());
+    let both = along_h + along_a;
+    if both.is_nan() { f64::INFINITY } else { both }
 }
 
 /// The functions other than `hyper`.
@@ -333,6 +391,7 @@ fn by_quadrature(f: Func, args: &[Complex64]) -> Option<Value> {
         (Func::EllipticPi, &[n, m]) => elliptic::third(n, half_turn, m),
         (Func::EllipticPi, &[n, phi, m]) => elliptic::third(n, phi, m),
         (Func::Polylog, &[s, z]) => polylog::value(s, z),
+        (Func::OwensT, &[h, a]) => owens_t(h, a),
         _ => None,
     }
 }
@@ -498,5 +557,43 @@ mod tests {
         for s in ["1 + I", "(-2)**(1/3)", "log(-2)", "asin(3)"] {
             assert_eq!(turn(s), None, "{s}");
         }
+    }
+
+    /// The bound of a value holds for arguments with a rounding error, also for
+    /// large ones, where that counts much more than the rounding of the value.
+    #[test]
+    fn owens_t_counts_the_rounding_of_its_arguments() {
+        let parts = [-7.5, -1.25, -0.3, 0.0, 0.6, 2.5, 6.0];
+        let all = || {
+            let pairs = parts.iter().flat_map(|re| parts.map(|im| (*re, im)));
+            pairs.map(|(re, im)| Complex64::new(re, im))
+        };
+        let mut values = 0;
+        for (h, a) in all().flat_map(|h| all().map(move |a| (h, a))) {
+            let Some(there) = owens_t(h, a) else {
+                continue;
+            };
+            values += 1;
+            // A turn would leave the cut, where the value jumps.
+            let cut = a.re == 0.0 && a.im.abs() > 1.0;
+            for turn in [Complex64::from(1.0), Complex64::i()] {
+                let moved = |z: Complex64| z * (1.0 + 1e-6 * turn);
+                for (h, a) in [
+                    (moved(h), a),
+                    (h, if cut { a * (1.0 + 1e-6) } else { moved(a) }),
+                ] {
+                    let Some(near) = owens_t(h, a) else {
+                        continue;
+                    };
+                    let change = (near.z - there.z).norm() * ARGUMENT[0] / 1e-6;
+                    assert!(
+                        change <= 1.01 * there.error + 1e-24 * there.z.norm(),
+                        "{h} {a}: {change} {}",
+                        there.error
+                    );
+                }
+            }
+        }
+        assert!(values > 1_500, "{values}");
     }
 }

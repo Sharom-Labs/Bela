@@ -17,7 +17,7 @@ assert roots.xreplace(witness).contains(0)  # fails
 The multiplier vanishes at the witness and the remaining factor is
 finite, so every finite complex `x` solves the specialized equation.
 Historical record `:676` and its literal mutation exhibit the same
-problem at `k=o=p=y=1, r=E-1/2`. Both bela interfaces now retain the
+problem at `k=o=p=y=1, r=E-1/2`. Both sympy-Bela interfaces now retain the
 original predicate as a `ConditionSet` instead of dropping the
 multiplier; the fix does not presume the remaining factor is defined
 at every specialization.
@@ -48,7 +48,7 @@ solveset(sin(a*x), x)            # requires a != 0; at a = 0 every x
 solveset(log(a*x), x)            # {1/a}; at a = 0 there is no solution
 ```
 
-bela looks for polynomials in the parameters that the answer divides by,
+Bela looks for polynomials in the parameters that the answer divides by,
 solves the equation again where each is zero, and returns both parts under
 their conditions. Roots that all parts share stay unconditional:
 `solveset(a*x**2 + x, x)` is `{0}` and, for `a != 0`, `-1/a`. Divisors that are

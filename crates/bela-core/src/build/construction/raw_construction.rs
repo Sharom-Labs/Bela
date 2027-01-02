@@ -90,6 +90,11 @@ impl Context {
                 args.push(old[3].clone());
                 self.intern(Node::Compound(*k, args.into()))
             }
+            Node::Compound(crate::Compound::NonElementaryIntegral, old)
+                if !crate::integration::claim_holds(old, &args) =>
+            {
+                self.intern(Node::Compound(crate::Compound::Integral, args.into()))
+            }
             Node::Compound(k, _) => self.intern(Node::Compound(*k, args.into())),
             Node::Opaque(c, _) => self.intern(Node::Opaque(c.clone(), args.into())),
         }

@@ -1,6 +1,6 @@
-# Contributing to bela
+# Contributing to sympy-Bela
 
-bela is a Rust computer algebra engine. The 0.1 release exposes the SymPy-compatible Python API. Contributions to the dialect, its engine, and the build are welcome.
+Bela is a Rust computer algebra engine. The 0.1 release exposes the SymPy-compatible Python API. Contributions to the dialect, its engine, and the build are welcome.
 
 ## Start here
 
@@ -17,6 +17,6 @@ Only copy or consult permissively licensed source. Do not read or port GPL sourc
 
 ## Licensing and conduct
 
-Contributions are accepted under the same terms as bela: MIT OR Apache-2.0 OR BSD-3-Clause. Add `Signed-off-by:` with `git commit -s` to certify the [Developer Certificate of Origin](https://developercertificate.org/). There is no separate agreement to sign.
+Contributions are accepted under the same terms as sympy-Bela: MIT OR Apache-2.0 OR BSD-3-Clause. Add `Signed-off-by:` with `git commit -s` to certify the [Developer Certificate of Origin](https://developercertificate.org/). There is no separate agreement to sign.
 
 Follow the [Code of Conduct](CODE_OF_CONDUCT.md) in issues, pull requests, and discussions.

@@ -33,6 +33,7 @@ mod collapse;
 mod decimals;
 pub(crate) mod deltafunctions;
 pub(crate) mod dispatch;
+mod error_functions;
 mod exp_polynomial;
 mod exponential_trig_rational;
 mod exponentials;
@@ -79,6 +80,23 @@ use crate::integral::doit::IntegralDoitContext as _;
 /// Evaluate `Integral(f, *limits).doit(deep=False)` with the default options.
 /// A limit is a symbol or a tuple such as `(x,)` or `(x, a, b)`.
 pub fn integrate(c: &Context, f: &Expr, limits: &[Expr]) -> Result<Expr> {
+    stated(c, integrate_part(c, f, limits)?, &NOT_DEEP, false)
+}
+
+const NOT_DEEP: IntegralHints = IntegralHints {
+    deep: false,
+    meijerg: None,
+    risch: None,
+    manual: None,
+    heurisch: None,
+    conds: Conds::Piecewise,
+    final_: true,
+    integrals: true,
+};
+
+/// [`integrate`] for a part of another integral: without a proof for what stays
+/// unevaluated.
+pub(crate) fn integrate_part(c: &Context, f: &Expr, limits: &[Expr]) -> Result<Expr> {
     // A defined function (haversine, a formula function) is integrated
     // through its definition.
     let f = &c.unfold_all_definitions(f)?;
@@ -89,18 +107,15 @@ pub fn integrate(c: &Context, f: &Expr, limits: &[Expr]) -> Result<Expr> {
     if let Some(primitive) = principal_integral(c, &e)? {
         return Ok(primitive);
     }
-    let hints = IntegralHints {
-        deep: false,
-        ..Default::default()
-    };
-    confirmed(c, c.integral_doit(&e, &hints)?)
+    c.integral_doit(&e, &NOT_DEEP)
 }
 
-/// The answer `value` of [`IntegralDoitContext::integral_doit`], where each
-/// `NonElementaryIntegral` without a proof is an `Integral`. What gives an
-/// answer to a user needs this step.
-pub fn confirmed(c: &Context, value: Expr) -> Result<Expr> {
-    risch::integrate::confirmed_in(c, value)
+/// The answer `value` of [`IntegralDoitContext::integral_doit`] with `hints`,
+/// where an integral is a `NonElementaryIntegral` if that is proved, and only
+/// then. What gives an answer to a user needs this step. It does little work
+/// for a proof, and more for the `highest` effort.
+pub fn stated(c: &Context, value: Expr, hints: &IntegralHints, highest: bool) -> Result<Expr> {
+    risch::claims::stated(c, value, hints, highest)
 }
 
 /// Drop the evaluation errors an earlier computation left behind, before

@@ -20,7 +20,7 @@ terms `exp(a*log(a)) - a**a` of numerator and denominator count as nonzero
 leading coefficients (their ratio is the `-1`).
 
 When the expression being expanded has a power with a varying exponent,
-bela writes every power with a symbolic exponent free of the variable,
+sympy-Bela writes every power with a symbolic exponent free of the variable,
 `b**e`, as `exp(e*log(b))` (its definition) before the expansion, so equal
 values cancel, and writes `exp(e*log(B(0)))` back as `B(0)**e` in the
 coefficient (`gz_constant_pows_as_exp` in
@@ -33,6 +33,6 @@ starts at order two with coefficient `a**a/(2*a)`. The numerator still
 starts at order one with coefficient `2*a**a`. Thus the quotient is
 asymptotic to `4*a/(x-a)`: the right limit is `oo`, the left `-oo`.
 In the seed-883 pre-fix replay, pinned SymPy returned `-1` and both
-bela interfaces returned a generic rational expression that specialized
-to `zoo` from either side. The bela quotient path now retains the
+Bela interfaces returned a generic rational expression that specialized
+to `zoo` from either side. The Bela quotient path now retains the
 stationary branch, separate from its ordinary-center formula.

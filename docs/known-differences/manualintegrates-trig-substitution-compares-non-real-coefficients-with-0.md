@@ -12,7 +12,7 @@ TypeError: Invalid comparison of non-real -I
 ```
 
 A non-real number is neither positive nor negative, so the rule doesn't
-apply. bela skips the comparison for such coefficients and goes on to the
+apply. sympy-Bela skips the comparison for such coefficients and goes on to the
 next rule and method; this integral stays unevaluated (no method finds
 its closed form), as does Welz #11 (the same integrand with `x**2 + I`
 added).
@@ -26,7 +26,7 @@ has an infinite coefficient, as in `integrate(besseli(0, zoo*x), x)`:
 TypeError: Invalid comparison of non-real zoo
 ```
 
-Neither has a sign, so bela goes on here too. Where no other rule finds an
+Neither has a sign, so Bela goes on here too. Where no other rule finds an
 antiderivative, the result is the unevaluated `Integral`, or `nan` for an
 integrand such as `log(zoo*x + x**2/k)` that has no finite value.
 

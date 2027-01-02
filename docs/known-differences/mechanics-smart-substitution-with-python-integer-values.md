@@ -9,7 +9,7 @@ values are valid substitution values. Ordinary simultaneous substitution and
 the independent exact quotient `Rational(6, 3)` both give `2`; the denominator
 is nonzero and the expression is defined.
 
-**bela fixes the defect.** Box the local integer denominator for the numeric
+**sympy-Bela fixes the defect.** Box the local integer denominator for the numeric
 zero probe and exact quotient, leaving the dictionary and ordinary substitution
 identity semantics intact. Both public and private witnesses pin the complete old
 exception and corrected result through the verified-bug registry; generated

@@ -6,7 +6,7 @@ nonzero imaginary part. Their principal roots exist and are the roots
 with positive real part; the real-order comparison made during recursive
 surd denesting doesn't apply.
 
-bela keeps the outer square root rather than picking an unproved branch
+sympy-Bela keeps the outer square root rather than picking an unproved branch
 or raising an ordering error. It can still denest a real square root
 inside it: `sqrt(5 + 2*sqrt(6))` becomes `sqrt(2) + sqrt(3)`. Simple exact
 complex roots such as `sqrt(3 + 4*I) = 2 + I` still evaluate.

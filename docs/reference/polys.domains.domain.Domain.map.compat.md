@@ -9,7 +9,7 @@ Hand-written compatibility reference (not a typed declaration).
 
 ## Domain and assumptions
 
-Values must be convertible into the target domain; for example a nonintegral rational cannot be converted exactly to `ZZ`. Results are domain elements, not necessarily bela expression objects.
+Values must be convertible into the target domain; for example a nonintegral rational cannot be converted exactly to `ZZ`. Results are domain elements, not necessarily sympy-Bela expression objects.
 
 ## Evidence and availability
 

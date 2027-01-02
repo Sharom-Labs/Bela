@@ -11,7 +11,7 @@ accepts that only for an answer that
 
 import cmath
 
-from sympy_bela import sympy
+from sympy_bela import owens_t, sympy
 
 REAL = ["3/11", "17/11", "41/7", "-5/13", "-19/11", "-51/7"]
 COMPLEX = [("5/13", "4/13"), ("-7/11", "9/11"), ("4/3", "-7/9")]
@@ -122,6 +122,12 @@ def assert_as_good(f, x, answer, reference):
             )
 
 
+def without_claims(text):
+    """The `srepr` of an answer with an ``Integral`` for each
+    ``NonElementaryIntegral``. `integrate` proves more of them than SymPy does."""
+    return text.replace("NonElementaryIntegral(", "Integral(")
+
+
 def _expression(outcome):
     """The answer in an outcome: an expression, its `str` or `srepr`, or one of
     these after "ok". None for an error and for an integral left as it is."""
@@ -133,8 +139,8 @@ def _expression(outcome):
         if outcome.startswith("ERR") or outcome in ("None", "UNEVALUATED"):
             return None
         outcome = sympy.sympify(
-            outcome.replace("dummy_index=N", "dummy_index=1"),
-            locals={"TupleArg": sympy.Tuple},
+            without_claims(outcome).replace("dummy_index=N", "dummy_index=1"),
+            locals={"TupleArg": sympy.Tuple, "owens_t": owens_t},
         )
     return None if isinstance(outcome, sympy.Integral) else outcome
 

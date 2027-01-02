@@ -15,6 +15,7 @@
 //!    after turning by at most `2*d/q`.
 use std::f64::consts::LN_2;
 
+use crate::coarse::is_narrow;
 use crate::{Ball, ComplexBall, Dyadic, Error, Precision, Result};
 
 /// Larger degrees take the logarithm.
@@ -125,6 +126,34 @@ fn newton(z: &ComplexBall, q: u32, p: Precision) -> Result<Option<ComplexBall>> 
     }))
 }
 
+/// The principal square root `u + v*I` of a narrow rectangle off the cut, from
+/// `2*u**2 = abs(z) + re(z)` and `2*u*v = im(z)`, or `2*v**2 = abs(z) - re(z)`
+/// on the left, where no digits cancel. `None` for a wide one.
+fn square_root(z: &ComplexBall, p: Precision) -> Result<Option<ComplexBall>> {
+    if !(is_narrow(&z.im, p) && (is_narrow(&z.re, p) || z.re.is_zero())) {
+        return Ok(None);
+    }
+    let wp = Precision::new(p.bits() + 8)?;
+    let size = z.abs(wp)?;
+    let larger = size.add(&z.re.abs()?, wp)?.half()?.sqrt(wp)?;
+    let smaller = z.im.abs()?.half()?.div(&larger, wp)?;
+    let (re, im) = if z.re.midpoint().negative() {
+        (smaller, larger)
+    } else {
+        (larger, smaller)
+    };
+    let im = if z.im.midpoint().negative() {
+        im.neg()
+    } else {
+        im
+    };
+    let zero = Ball::integer(0)?;
+    Ok(Some(ComplexBall {
+        re: re.add(&zero, p)?,
+        im: im.add(&zero, p)?,
+    }))
+}
+
 impl ComplexBall {
     /// The principal `q`-th root on rectangles wholly off the nonpositive
     /// real axis.
@@ -137,6 +166,11 @@ impl ComplexBall {
         }
         if q == 2 && self.is_real() {
             return Self::real(self.re.sqrt(p)?);
+        }
+        if q == 2
+            && let Some(root) = square_root(self, p)?
+        {
+            return Ok(root);
         }
         if (2..=MAX_DEGREE).contains(&q)
             && let Ok(Some(root)) = newton(self, q, p)

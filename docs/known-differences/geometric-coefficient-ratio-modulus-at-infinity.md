@@ -1,6 +1,6 @@
 # Modulus of a geometric coefficient ratio at infinity
 
-bela finds the three radii of this rational generating function:
+sympy-Bela finds the three radii of this rational generating function:
 
 ```python
 from sympy_bela.sympy import limit, oo, roots, simplify, symbols
@@ -23,7 +23,7 @@ and `0.7741084921` for each of the two complex roots. SymPy 1.14.0 instead
 returns zero for the real root and reports a sign-dependent limit for
 the complex roots.
 
-bela compares growth moduli with certified bounds. It does not choose
+Bela compares growth moduli with certified bounds. It does not choose
 between terms with indistinguishable moduli; their phases can interfere
 and prevent a limit. The returned value in the supported case is an exact
 expression, not the numerical enclosure used to order growth rates.

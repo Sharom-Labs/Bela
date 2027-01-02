@@ -24,7 +24,7 @@ that node. The exact mass is `2**(alpha+beta+1)*beta_function(beta+1,
 alpha+1)`, approximately `1.4142135623730950488e+40`. The reported
 weights sum to only about 24.47% of that mass.
 
-Native bela, C and `sympy-correct` use locally refined root intervals and
+Native sympy-Bela, C and `sympy-correct` use locally refined root intervals and
 preserve the endpoint distance when both exponents are exact rationals
 above −1 and either is within 1/10 of −1. `sympy-strict` keeps its existing
 producer. The pinned oracle inputs (seed `230241`) are replayed by

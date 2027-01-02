@@ -1099,7 +1099,7 @@ impl Session {
         };
         let c = self.context.clone();
         let mut vars = Vars::default();
-        let t = pattern::normalize(&self.term(p));
+        let t = pattern::normalize(self.term(p));
         let pat = match pattern::compile(&t, &mut vars, None, &c, &|t| {
             self.native(&self.lower_runtime(t).map_err(NativeFail::Unsupported)?)
                 .map_err(NativeFail::Unsupported)

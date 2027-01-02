@@ -15,6 +15,7 @@ and leave existing names and legacy anchors unchanged.
 ## Evidence pages
 
 - <a id="a-product-with-a-zero-factor-is-sometimes-nonzero"></a>[A product with a zero factor is sometimes nonzero](known-differences/a-product-with-a-zero-factor-is-sometimes-nonzero.md)
+- <a id="a-substitution-keeps-the-claim-of-a-nonelementaryintegral"></a>[A substitution keeps the claim of a `NonElementaryIntegral`](known-differences/a-substitution-keeps-the-claim-of-a-nonelementaryintegral.md)
 - <a id="aa-and-expaloga-are-not-matched-in-gruntzs-leading-terms"></a>[`a**a` and `exp(a*log(a))` are not matched in Gruntz's leading terms](known-differences/aa-and-expaloga-are-not-matched-in-gruntzs-leading-terms.md)
 - <a id="absolute-reciprocal-improper-integral-adds-imaginary-part"></a>[An improper integral of a nonnegative reciprocal acquires an imaginary part](known-differences/absolute-reciprocal-improper-integral-adds-imaginary-part.md)
 - <a id="accumulation-bounds-with-bounds-for-ends"></a>[Adding a multiple of accumulation bounds puts bounds inside bounds](known-differences/accumulation-bounds-with-bounds-for-ends.md)
@@ -314,7 +315,7 @@ and leave existing names and legacy anchors unchanged.
 - <a id="trigsimp-groebner-leaves-a-symbol-for-i"></a>[`trigsimp` with the Groebner method leaves a symbol for `I`](known-differences/trigsimp-groebner-leaves-a-symbol-for-i.md)
 - <a id="unbounded-real-accumulation-bounds-erase-complex-factors"></a>[Unbounded real accumulation bounds erase complex factors](known-differences/unbounded-real-accumulation-bounds-erase-complex-factors.md)
 - <a id="upstream-report-candidates"></a>[Integration witnesses with independent derivative checks](known-differences/upstream-report-candidates.md)
-- <a id="upstream-reported-correction-adopted-by-bela"></a>[Upstream-reported correction adopted by bela](known-differences/upstream-reported-correction-adopted-by-bela.md)
+- <a id="upstream-reported-correction-adopted-by-bela"></a>[Upstream-reported correction adopted by sympy-Bela](known-differences/upstream-reported-correction-adopted-by-bela.md)
 - <a id="zero-quantum-matrix-is-scalar"></a>[The zero quantum matrix is scalar](known-differences/zero-quantum-matrix-is-scalar.md)
 - <a id="zeta-of-a-very-large-order-raises"></a>[The zeta function of a very large order raises an error](known-differences/zeta-of-a-very-large-order-raises.md)
 - <a id="zoo-equality-treats-undefined-argument-as-unequal"></a>[Equality with complex infinity is decided before specialization](known-differences/zoo-equality-treats-undefined-argument-as-unequal.md)

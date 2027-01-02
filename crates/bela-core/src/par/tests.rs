@@ -56,6 +56,23 @@ fn flags_reach_workers() {
 }
 
 #[test]
+fn the_allowance_and_the_caller_of_simplify_reach_workers() {
+    let c = Context::global();
+    let items: Vec<Expr> = (1..8).map(|k| c.int(k)).collect();
+    let seen = || {
+        map_exprs(&items, |_| {
+            let user = crate::ext::simplify::for_user();
+            Ok(c.int(2 * i64::from(bela_par::work::allowance()) + i64::from(user)))
+        })
+        .unwrap()
+    };
+    let inside = || crate::ext::simplify::for_engine(seen);
+    let found = at(4, || bela_par::work::with_allowance(3, inside));
+    assert!(found.iter().all(|e| *e == c.int(6)), "{found:?}");
+    assert!(at(4, seen).iter().all(|e| *e == c.int(3)));
+}
+
+#[test]
 fn a_serial_rerun_never_reissues_another_threads_dummy() {
     // while a region runs, another thread numbers Dummies; the
     // region's serial rerun must not number its own Dummies the same.

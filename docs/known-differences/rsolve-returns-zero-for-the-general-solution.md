@@ -9,5 +9,5 @@ SymPy also returns 0 when it finds no solution but 0, as for
 SymPy asks its linear solver for the constants, and takes the empty answer to
 equations without a condition for an unsolvable system.
 
-bela keeps these constants free. `rsolve` returns `None` when it finds nothing but
+sympy-Bela keeps these constants free. `rsolve` returns `None` when it finds nothing but
 0 and no initial values are given.

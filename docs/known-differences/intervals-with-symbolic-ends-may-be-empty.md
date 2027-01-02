@@ -9,7 +9,7 @@ interval had more than one element:
 | `Eq(Interval(r, s), FiniteSet(1))` | False | `r = s = 1` |
 | `Eq(Interval(0, r), Interval(s, 1))` | `Eq(0, s) & Eq(r, 1)` | `r = -1`, `s = 2`: both are empty |
 
-bela answers None, or keeps the equation, unless it can tell that the
+sympy-Bela answers None, or keeps the equation, unless it can tell that the
 interval has elements (or, against a finite set, a length). With `p`
 positive, `Interval(0, p).is_subset(Interval(1, 5))` is still False.
 

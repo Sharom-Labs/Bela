@@ -1,6 +1,6 @@
-# Getting started with bela
+# Getting started with sympy-Bela
 
-bela is an alpha symbolic mathematics library with a Python API modeled on
+Bela is an alpha symbolic mathematics library with a Python API modeled on
 SymPy 1.14. Install the release with `python -m pip install sympy-bela`, or
 follow the [source setup guide](../contributing/setup.md) to build it.
 
@@ -9,7 +9,7 @@ name without replacing the real SymPy in other modules. Don't pass objects
 between the two libraries as if they were interchangeable.
 
 For an existing application, [import `sympy_bela.auto` first](../../README.md#opt-in-sympy-imports)
-to make later `sympy` imports use bela throughout the process.
+to make later `sympy` imports use Bela throughout the process.
 
 Each example is standalone. For a short tour of the import options, see the
 [quick start](../guide/getting-started.md).
@@ -103,7 +103,7 @@ conventions and threading behavior.
 ## 4. Solve a linear system exactly
 
 Use `Rational` for an exact fraction; `1/3` on its own is already a Python
-float by the time bela receives it.
+float by the time Bela receives it.
 
 ```python
 import sympy_bela.sympy as sympy

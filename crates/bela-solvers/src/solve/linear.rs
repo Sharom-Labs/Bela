@@ -142,7 +142,11 @@ impl SolveLinearContext for crate::Context {
                         // simplify any trivial integral (of a number)
                         let mut irep = crate::hash::ExprMap::default();
                         for i in crate::traverse::post_order(std::slice::from_ref(&vi)) {
-                            if let Node::Compound(Compound::Integral, a) = i.node() {
+                            if let Node::Compound(
+                                Compound::Integral | Compound::NonElementaryIntegral,
+                                a,
+                            ) = i.node()
+                            {
                                 if crate::assume::is_number(&a[0]) {
                                     let done = self.doit(&i)?;
                                     irep.insert(i.clone(), done);

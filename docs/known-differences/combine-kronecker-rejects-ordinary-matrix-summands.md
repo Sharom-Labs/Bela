@@ -2,7 +2,7 @@
 
 In SymPy 1.14, `combine_kronecker` can raise `TypeError` on a valid
 matrix sum: after combining the Kronecker terms, it tries to add a Python
-list containing the remaining terms. bela instead constructs a matrix sum
+list containing the remaining terms. sympy-Bela instead constructs a matrix sum
 of both sets of summands. Distributivity gives
 `A ⊗ D + B ⊗ D + M = (A + B) ⊗ D + M`.
 
@@ -16,7 +16,7 @@ expr = KroneckerProduct(A, D) + KroneckerProduct(B, D) + M
 combine_kronecker(expr)  # SymPy 1.14 raises TypeError
 ```
 
-The bela regression also checks that if neither slot is shared, both
+The Bela regression also checks that if neither slot is shared, both
 Kronecker products and the ordinary summand are retained.
 
 Replay input: [mixed Kronecker sum](../../tests/py/fuzz/document_seeds/combine-kronecker-rejects-ordinary-matrix-summands.json).

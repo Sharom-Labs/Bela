@@ -47,6 +47,10 @@ pub(super) fn critical(c: &Context, e: &Expr, x: &Expr) -> Vec<Expr> {
                 Func::Cot | Func::Csc => add(vec![c.func_(Func::Sin, vec![a[0].clone()])]),
                 Func::Hyper => add(vec![a[2].clone(), less(&a[2], &one)]),
                 Func::Appellf1 => add(vec![less(&a[4], &one), less(&a[5], &one)]),
+                Func::OwensT => {
+                    let square = c.pow_(&a[1], &c.integer(2));
+                    add(vec![a[1].clone(), c.add_(vec![one.clone(), square])]);
+                }
                 Func::Polylog => add(vec![a[1].clone(), less(&a[1], &one)]),
                 Func::EllipticF | Func::EllipticE | Func::EllipticPi if a.len() >= 2 => {
                     let (phi, m) = (&a[a.len() - 2], &a[a.len() - 1]);

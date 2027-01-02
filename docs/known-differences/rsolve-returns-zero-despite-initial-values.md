@@ -15,7 +15,7 @@ uniquely from the two initial data. Forward substitution gives
 `1, 0, -1, -2, -7, ...`. In particular, the returned expression gives `0`
 at index zero instead of `1`.
 
-bela returns `None` for this input: the hypergeometric search does not
+sympy-Bela returns `None` for this input: the hypergeometric search does not
 find a closed form satisfying the conditions. A zero solution of the
 homogeneous equation alone cannot stand in for a solution of the
 initial-value problem.

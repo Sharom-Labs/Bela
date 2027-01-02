@@ -14,6 +14,7 @@ pub(crate) mod check;
 mod exponentials;
 mod mellin;
 mod narrow;
+mod owen;
 pub(super) mod quadrature;
 mod reflection;
 
@@ -569,9 +570,9 @@ fn by_exponential(c: &Context, f: &Expr, x: &Expr, a: &Expr, b: &Expr) -> Result
     Ok(None)
 }
 
-/// The difference of the one-sided limits of an antiderivative by rules. It
-/// may jump inside of the range, which only the quadrature shows: so there
-/// must be no parameters.
+/// The difference of the one-sided limits of an antiderivative by rules. It may
+/// jump inside of the range, which only the quadrature shows: so there must be no
+/// parameters. Then [`owen::difference`] takes the jumps out.
 fn by_primitive(c: &Context, f: &Expr, x: &Expr, a: &Expr, b: &Expr) -> Result<Option<Found>> {
     if c.free_symbols(f).iter().any(|s| s != x)
         || !crate::assume::is_number(a)
@@ -588,20 +589,17 @@ fn by_primitive(c: &Context, f: &Expr, x: &Expr, a: &Expr, b: &Expr) -> Result<O
     else {
         return Ok(None);
     };
-    let Some(upper) = settled(c.limit(&primitive, x, b, "-").map(Some))? else {
-        return Ok(None);
+    let agrees = |e: &Expr| {
+        !illegal(e) && !has(e, x) && number(c, e).is_some_and(|z| quadrature::agrees(z, wanted))
     };
-    let Some(lower) = settled(c.limit(&primitive, x, a, "+").map(Some))? else {
-        return Ok(None);
+    let plain = difference(c, [&primitive, &primitive], x, [a, b])?.filter(agrees);
+    let value = match plain {
+        Some(value) => value,
+        None => match owen::difference(c, &primitive, x, [a, b])?.filter(agrees) {
+            Some(value) => value,
+            None => return Ok(None),
+        },
     };
-    let value = c.sub_(&upper, &lower);
-    if illegal(&value) || has(&value, x) {
-        return Ok(None);
-    }
-    let agrees = |e: &Expr| number(c, e).is_some_and(|z| quadrature::agrees(z, wanted));
-    if !agrees(&value) {
-        return Ok(None);
-    }
     let better = simple_polylogarithms(c, &value)?;
     let mut value = if agrees(&better) { better } else { value };
     if let Some(shorter) = settled(c.simplify(&value, SimplifyOpts::default()).map(Some))?
@@ -614,6 +612,21 @@ fn by_primitive(c: &Context, f: &Expr, x: &Expr, a: &Expr, b: &Expr) -> Result<O
         value,
         conditions: vec![],
     }))
+}
+
+/// The limit of the second function at `b` from the left less that of the first at
+/// `a` from the right.
+fn difference(
+    c: &Context,
+    [first, second]: [&Expr; 2],
+    x: &Expr,
+    [a, b]: [&Expr; 2],
+) -> Result<Option<Expr>> {
+    let Some(upper) = settled(c.limit(second, x, b, "-").map(Some))? else {
+        return Ok(None);
+    };
+    let lower = settled(c.limit(first, x, a, "+").map(Some))?;
+    Ok(lower.map(|lower| c.sub_(&upper, &lower)))
 }
 
 pub(super) fn number(c: &Context, e: &Expr) -> Option<num_complex::Complex64> {

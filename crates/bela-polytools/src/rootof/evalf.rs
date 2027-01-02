@@ -156,21 +156,23 @@ impl RootofEvalfContext for crate::Context {
     fn crootof_evalf(&self, e: &Expr, prec: i64) -> Result<Expr> {
         let n = crate::build::evalf::prec_to_dps(prec);
         if let Interval::Complex(rect) = self.crootof_interval(e)? {
-            let (cx, cy) = rect.center();
             let tolerance = BigRational::new(
                 BigInt::one(),
                 num_traits::pow(BigInt::from(10), (n + 2).max(0) as usize),
             );
             // Repeated evaluation at the same precision must leave an already
             // sufficient interval unchanged, just like eval_rational below.
-            let sufficient =
-                rect.dx() < (&cx * &tolerance).abs() && rect.dy() < (&cy * &tolerance).abs();
+            let sufficient = |rect: &ComplexInterval| {
+                let (cx, cy) = rect.center();
+                rect.dx() < (&cx * &tolerance).abs() && rect.dy() < (&cy * &tolerance).abs()
+            };
             // A certified approximation of the root guides eval_rational's
             // bisection to SymPy's rectangle (see `guided`); eval_rational
             // then takes its center.
-            if !sufficient && !self.crootof_is_imaginary(e)? {
+            if !sufficient(&rect) && !self.crootof_is_imaginary(e)? {
                 let (key, _) = self.rootof_key(e)?;
-                if let Some((root, radius)) = super::newton::approximate(&key, &rect, prec)
+                if let Some((root, radius)) =
+                    super::newton::approximate_closer(&key, &rect, prec, sufficient)
                     && let Some(z) =
                         super::guided::refine_to_tolerance(&rect, &root, &radius, &tolerance)
                 {

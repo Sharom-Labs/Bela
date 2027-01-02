@@ -73,6 +73,11 @@ def test_source_callbacks_capture_and_bytes():
         line.replace("from sympy_bela import ", "from sympy_bela.sympy import ", 1)
         for line in imports
     ]
+    # SymPy has no Owen's T function.
+    tables = expected["module_tables"]
+    tables["sympy"][2][0] += "; from sympy_bela import owens_t"
+    tables["scipy"][2][0] += "; from sympy_bela._numeric import owens_t"
+    tables["mpmath"][2][0] += "; from sympy_bela._numeric import mpmath_owens_t as owens_t"
     # Dict mutation by a callback is Python's ordinary during-iteration
     # RuntimeError, not the old retained Rust cursor's panic.
     expected["namespace_finalizer"][1] = "RuntimeError"

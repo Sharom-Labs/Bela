@@ -27,12 +27,12 @@ At `x=15/2`, let `t=atan(2/5)`, so `0<t<1/2`. The original
 `T_n(-t)` is real. The reflected answer multiplies `T_n(t)` by
 `(-1)**n`, purely imaginary for `n=5/2` and `9/2`. The factor
 `T_n(t)` is nonzero: `acos(t)` lies strictly between `pi/3` and `pi/2`,
-and neither scaled interval contains a zero of cosine. Both bela
+and neither scaled interval contains a zero of cosine. Both sympy-Bela
 interfaces retain the original branch.
 
 The endpoint mutation `chebyshevt(y, -1)` also fails: SymPy 1.14
 returns `(-1)**y`. At `y = 1/2`, this is `I`, but the principal
-half-angle formula gives `sqrt((1-1)/2) = 0`. Both bela interfaces
+half-angle formula gives `sqrt((1-1)/2) = 0`. Both Bela interfaces
 retain `chebyshevt(y, -1)`.
 
 The suite guard now checks that the original symbolic `T_n(-x)` stays held,

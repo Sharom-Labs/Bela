@@ -14,7 +14,7 @@ N(hyper((1, 1), (2, 2), -1))                # 0.796599599297053
 `pi`, so their difference is not the entire function that the series
 defines. The same holds for sums such as
 `Sum(x**k/(k*factorial(k)), (k, 1, oo))`. `Chi(x)` has the jump of `log(x)`,
-so bela writes `Shi(x) + Chi(x)` for `Ei(x)` in these results, unless `x`
+so sympy-Bela writes `Shi(x) + Chi(x)` for `Ei(x)` in these results, unless `x`
 is known to be positive or not real.
 
 Regression: `tests/py/simplify/test_hyperexpand_exponential_integral.py`.

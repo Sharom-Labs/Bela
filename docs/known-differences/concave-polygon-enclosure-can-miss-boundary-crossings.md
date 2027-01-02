@@ -19,6 +19,6 @@ assert 2 < mid.x < 4 and mid.y > 2  # the open notch is outside
 assert set(outer.intersection(segment)) == {Point(2, 3), Point(4, 3)}
 ```
 
-bela requires both strict interior vertices and no intersection of the
+sympy-Bela requires both strict interior vertices and no intersection of the
 boundaries. Starting inside, a continuous edge cannot leave the interior
 without meeting the boundary. Touches also fail strict enclosure.

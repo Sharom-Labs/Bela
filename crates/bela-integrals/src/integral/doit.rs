@@ -996,9 +996,9 @@ impl IntegralDoitContext for crate::Context {
         };
         let args = e.args();
         let limits = &args[1..];
-        // `self.func`: the class of `e` (`NonElementaryIntegral` stays one).
+        // A claim about `e` changes nothing here.
         let kind = match e.node() {
-            Node::Compound(k, _) => *k,
+            Node::Compound(k, _) => k.without_claim(),
             _ => Compound::Integral,
         };
         if h.risch == Some(true) && limits.iter().any(|l| l.args().len() > 1) {
@@ -1135,7 +1135,8 @@ impl IntegralDoitContext for crate::Context {
                     others,
                 );
             }
-            let by_rest = |g: &Expr, u: &Expr| crate::integrate(self, g, std::slice::from_ref(u));
+            let by_rest =
+                |g: &Expr, u: &Expr| crate::integrate_part(self, g, std::slice::from_ref(u));
             if let Some(value) = crate::undefined_functions::integrate(self, &function, x, by_rest)
             {
                 return Ok(value);

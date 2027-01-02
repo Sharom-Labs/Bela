@@ -12,7 +12,7 @@ laplace_transform(DiracDelta(t-2*a), t, s)
 The unilateral integral includes the support point when `a >= 0` is
 real (including the endpoint under the transform's `0^-` convention),
 and yields zero when `a < 0`. Ordering `re(a)` as a Boolean does not
-establish support on the real integration ray. bela retains a
+establish support on the real integration ray. sympy-Bela retains a
 piecewise transform for real `a`, or the original transform when the
 location is not known to be real.
 

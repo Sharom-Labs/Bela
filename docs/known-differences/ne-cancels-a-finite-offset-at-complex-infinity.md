@@ -19,7 +19,7 @@ by `cos(y**n)`. At `y=zoo, k=r=1, n=-1`, the cosine is 1 and the
 fallback contributes `exp(-4)` (mutant: `exp(-8)`). The eager comparison
 discards the fallback and the upstream result instead gives 1.
 
-Both bela interfaces preserve the comparison and the fallback. The raw
+Both sympy-Bela interfaces preserve the comparison and the fallback. The raw
 seed is `tests/py/fuzz/collect_complex_infinity_piecewise.json`.
 
 The same cancellation also fails at *signed* infinity. In the seed-877
@@ -32,7 +32,7 @@ behaves the same way. Replay seed:
 Record `:1346` subtracts `Piecewise((x - N, Ne(z, z + 100)),
 (j*c*k, True))` from `tan(-2)`, for `N = 18446744073709551617`.
 At `z=oo, x=0, c=k=1`, the correct value is `-tan(2) - j`; SymPy
-returns `-tan(2) + N` for both `j=2` and `j=4`. Both bela interfaces
+returns `-tan(2) + N` for both `j=2` and `j=4`. Both Bela interfaces
 keep the fallback in all four replays.
 
 The seed-877 `subs` record `:993` loses a nested fallback in the same
@@ -41,7 +41,7 @@ comparison `Ne(x + Float('2.0e+10'), x + GoldenRatio)`. At `e=20`,
 the outer comparison selects the nested Piecewise, because
 `12 - (1/2 + 20) < -2 < sec(1) + csc(5)`. At `x=oo`, the two shifted
 values are equal, so the inner fallback returns `zoo`. Pinned SymPy
-returns `sqrt(I)` instead. Both bela interfaces preserve the fallback,
+returns `sqrt(I)` instead. Both Bela interfaces preserve the fallback,
 including the mutant that rescales `zoo` by another nonzero rational.
 
 A related failure in `simplify` record `:1573` collects opposite slopes
@@ -84,10 +84,10 @@ assert collapsed.xreplace(point) is not false
 
 Both operands of `Ne` become `oo`. The antecedent `oo` is accepted as
 true by `Implies`, so the selected branch is false, not true. The original
-and its literal mutation preserve this guard on both bela interfaces.
+and its literal mutation preserve this guard on both Bela interfaces.
 Replay seed: `tests/py/fuzz/document_seeds/subs-infinite-implication.json`.
 
 The seed-883 document mutation uses `Ne(w + y, -y/3)`. The same
 `w=1, y=zoo` witness refutes the collected `Ne(3*w, -4*y)`, which
-compares a finite value with `zoo`. Both bela interfaces return
+compares a finite value with `zoo`. Both Bela interfaces return
 `Ne(y/3, -w-y)`, which preserves the original comparison.

@@ -2,7 +2,7 @@
 
 A difference alone does not establish what result to expect. Search the
 [evidence index](../known-differences-index.md) and existing issues before
-adding a page. A documentation-only contribution need not change bela
+adding a page. A documentation-only contribution need not change sympy-Bela
 behavior or build its extension.
 
 1. Minimize the input. Explain the correct result from definitions, exact
@@ -24,6 +24,6 @@ behavior or build its extension.
    ```
    Review the individual page and generated index diff. The index check verifies
    structure, not the mathematical witness: report the witness result separately.
-4. If this accompanies a bela behavior change, also document the narrow
+4. If this accompanies a Bela behavior change, also document the narrow
    exception in [known differences](../differences-from-sympy.md), and test the exact
    correction and neighboring cases without weakening compatibility guards.

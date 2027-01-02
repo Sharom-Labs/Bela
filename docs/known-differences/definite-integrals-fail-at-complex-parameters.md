@@ -15,7 +15,7 @@ single parameter over the real numbers, although nothing says that `a` is real.
 The formula also holds for complex `a`, where the comparison with `oo` is an
 error.
 
-bela solves such a condition only if the parameter is real, or if an inequality
+sympy-Bela solves such a condition only if the parameter is real, or if an inequality
 or an end of the interval implies it, and otherwise keeps `Ne(a, 0)`. Fourier
 coefficients have the shorter condition, too.
 

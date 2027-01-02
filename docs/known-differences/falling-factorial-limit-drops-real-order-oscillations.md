@@ -3,7 +3,7 @@
 Pinned SymPy 1.14.0 can return an expression containing an internal
 Gruntz dummy for the limit of
 `p**sinc(ff(10, x) + x + n + 1/r**2)` as `x -> oo`, with `p` positive,
-`n` negative and `r` real. The bela interfaces formerly returned 1.
+`n` negative and `r` real. The sympy-Bela interfaces formerly returned 1.
 Neither is the limit. For the counterexample choose `p=2, n=-2, r=1`:
 
 ```python
@@ -23,7 +23,7 @@ large such half-integer and its neighboring integer. The original expression
 is exactly 2 at those zeros, so the limit does not exist.
 
 Replacing the factorial by its integer-order asymptotic rule suppresses
-these excursions. bela now refuses that rule for real-order limits with
+these excursions. Bela now refuses that rule for real-order limits with
 nonnegative integer bases and retains the unevaluated limit.
 Historical seed-877 replay: `:253` and the `1/r` mutant. The documentation
 seed is `tests/py/fuzz/falling_factorial_sinc_limit.json`.

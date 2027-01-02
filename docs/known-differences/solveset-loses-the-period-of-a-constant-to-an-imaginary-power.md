@@ -12,7 +12,7 @@ solveset(2**(I*x) - 1, x, S.Reals)   # {0}
 inversion takes one logarithm of the target, which is right only for a real
 exponent.
 
-bela inverts such a power as the exponential it is, with all logarithms of
+sympy-Bela inverts such a power as the exponential it is, with all logarithms of
 the target, and keeps the real solutions.
 
 Regression: `tests/py/solvers/solveset/test_solveset_principal_branches.py::test_constant_to_a_nonreal_power_keeps_the_period`.

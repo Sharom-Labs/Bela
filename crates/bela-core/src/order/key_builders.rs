@@ -92,7 +92,7 @@ pub(super) fn class_key(e: &Expr) -> Key {
             k(3, 1, c.name())
         }
         // Basic.class_key
-        Node::Compound(c, _) => k(5, 0, c.name()),
+        Node::Compound(c, _) => k(5, 0, c.without_claim().name()),
         // `Number.class_key()` is `(1, 0, 'Number')` for its subclasses too.
         Node::Opaque(c, _) if c.is_number_class() && c.spec().class_key == (1, 0) => {
             k(1, 0, "Number")

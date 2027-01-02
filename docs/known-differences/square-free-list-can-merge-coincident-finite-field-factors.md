@@ -14,5 +14,5 @@ assert Poly(f, x, modulus=3).sqf_list()[1] == [(Poly(x-1, x, modulus=3), 2)]
 Both linear factors reduce to `x-1` modulo 3. The expression-level
 routine decomposes the factors separately, then multiplies factors of
 the same multiplicity into one block. The block has a nontrivial gcd
-with its derivative. bela detects overlap and recomputes the
+with its derivative. sympy-Bela detects overlap and recomputes the
 square-free decomposition on the whole univariate modular polynomial.

@@ -20,6 +20,6 @@ vanishes at `2`; cancellation only establishes the value on its complement.
 The root at `3` is defined but fails the strict inequality. The exact
 certificate isolates both boundaries and checks the open cells too.
 
-bela retains the guards of strict rational arithmetic when normalizing
+sympy-Bela retains the guards of strict rational arithmetic when normalizing
 inequalities, including at the constant fast path and the assumption recast.
 The guard collection does not hoist poles from conditional expressions.

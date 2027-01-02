@@ -9,7 +9,7 @@ at `a=0`, where every finite complex number solves the equation.
 The off-zero formulas follow directly by division and are valid for
 nonreal as well as real nonzero coefficients.
 
-bela's `solveset` preserves the original affine predicate in a
+sympy-Bela's `solveset` preserves the original affine predicate in a
 `ConditionSet` when it cannot unconditionally divide by this coefficient.
 Scoped assumptions can establish nonvanishing, as can expressions such
 as reciprocals and exponentials.

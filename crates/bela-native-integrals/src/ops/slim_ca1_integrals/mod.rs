@@ -36,7 +36,9 @@ fn doit(c: &Ctx<'_>, a: &Args) -> Result<Value> {
         integrals: a.truthy(c, 8)?,
     };
     bela_integrals::clear_stale_errors();
-    let r = c.detached(|| bela_integrals::confirmed(c.core, c.core.integral_doit(&e, &hints)?))?;
+    let r = c.detached(|| {
+        bela_integrals::stated(c.core, c.core.integral_doit(&e, &hints)?, &hints, false)
+    })?;
     Ok(separate(r, conds))
 }
 pub fn separate(r: Expr, conds: Conds) -> Value {
@@ -79,11 +81,7 @@ pub fn indexed(c: &Ctx<'_>, limits: &Value) -> Result<Value> {
     ]))
 }
 /// Live manual-rule dataclass fields, visited in schema order.
-pub fn rule_named(
-    c: &Ctx<'_>,
-    object: &Value,
-    name: &str,
-) -> Result<bela_integrals::manual::Rule> {
+pub fn rule_named(c: &Ctx<'_>, object: &Value, name: &str) -> Result<bela_integrals::manual::Rule> {
     use bela_integrals::manual::construct::{Slot, Value as Field, schema};
     let slots = schema(name).ok_or_else(|| Error::Type(format!("no rule class {name}")))?;
     let optional = |v: Value| -> Result<Option<Expr>> {

@@ -85,7 +85,9 @@ impl Context {
         // assumptions, and nodes with such symbols. While every live node
         // is its class's representative, equal children are identical, so
         // only symbols and dimensions with display-only metadata can be.
+        // An integral with a claim about it equals the one without.
         let variant = matches!(node, Node::Symbol(_))
+            || matches!(node, Node::Compound(k, _) if k.is_integral())
             || matches!(&node, Node::Compound(Compound::Ext(h), _) if h.public_args().is_some())
             || assoc_state != AssocState::Raw
             || matches!(node, Node::Add(_) | Node::Mul(_))

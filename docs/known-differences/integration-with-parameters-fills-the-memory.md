@@ -15,7 +15,7 @@ are expressions, the quotient doesn't cancel, and `Poly` raises. `integrate`
 catches only `NotImplementedError` there, although the methods after it have
 an answer.
 
-Bela limits the work of each method, and of all together. The limit counts
+sympy-Bela limits the work of each method, and of all together. The limit counts
 steps and the size of what they make (the terms of a power before any of them
 is made), so it is the same on every machine. `ratint` past its limit
 starts again with rational functions of the parameters as coefficients, whose

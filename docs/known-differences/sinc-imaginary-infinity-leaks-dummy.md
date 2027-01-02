@@ -18,7 +18,7 @@ change the limit. Seed 883 reproduced the error on historical case
 `:1471` and its literal mutation, with `EulerGamma*x` in place of `x`
 and an offset polynomial in the parameters.
 
-Before the fix both bela interfaces returned `sinc(I*oo)` in the
+Before the fix both sympy-Bela interfaces returned `sinc(I*oo)` in the
 result. The shared limit engine now uses the hyperbolic form for known
 nonzero imaginary slopes at infinity. See
 [`test_limit_sinc.py`](../../tests/py/series/limits/test_limit_sinc.py).

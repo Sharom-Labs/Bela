@@ -23,13 +23,13 @@ by parts with `d/dx log(x**x) = log(x) + 1` (true everywhere), is
 0.749 at `x = -29/11`). `log(x**y)` happens to come out right, because
 the back-substitution `y*log(x) -> log(x**y)` restores it.
 
-bela (`crates/bela-core/src/integrals/risch/logpow.rs`) replaces such a
+sympy-Bela (`crates/bela-core/src/integrals/risch/logpow.rs`) replaces such a
 `log(a**b)` by `b*log(a) + C`, `C` a fresh constant, integrates in `x`
 with `C` held constant, and puts `C = log(a**b) - b*log(a)` back. Since
 that difference is locally constant, the result differentiates to the
 integrand wherever `k` is continuous:
 
-| Integrand | bela result |
+| Integrand | Bela result |
 |---|---|
 | `log(x**x)` | `-x**2*log(x)/2 - x**2/4 + x*log(x**x)` |
 | `x*log(x**x)` | `-x**3*log(x)/6 - x**3/9 + x**2*log(x**x)/2` |
@@ -48,7 +48,7 @@ between `pi` and `2*pi`: integrating `1/t` from `1` to `2` gives
 `1/2 < log(2) < 3/4`. The principal logarithm of `x**x` therefore
 subtracts `2*pi*I`. The derivative of the pinned result exceeds the
 integrand by `2*pi*I` in the first case and differs by `-8*pi` in the
-weighted case. The seed-883 replay certified both bela primitives on
+weighted case. The seed-883 replay certified both Bela primitives on
 regular branch cells and refuted both pinned results.
 
 ## Logarithms that depend on earlier ones
@@ -59,7 +59,7 @@ combination of the monomials before it: with `log(x)` in the tower,
 and `log(3*x*exp(-x))` becomes `log(x) - x + log(3)`. All of these hold up to
 a multiple of `2*I*pi`. For `x < 0`, `log(x**2)` is `2*log(x) - 2*I*pi`, so
 SymPy's `2*log(x)**3/3` is not an antiderivative of `log(x)*log(x**2)/x`
-there. With `risch=True`, bela gives
+there. With `risch=True`, Bela gives
 `-log(x)**3/3 + log(x)**2*log(x**2)/2`: it keeps the difference as a held
 constant, as above, unless the two are equal for every value of the symbols.
 
@@ -79,15 +79,15 @@ The part that is left as an integral keeps the difference too. In
 SymPy takes `I*pi` for `log(-1/y) - log(1/y)`, which is `-I*pi` for `y < 0`.
 At `y = -3` the integrand is about `0.1155 + 0.5236*I`, and the derivative of
 SymPy's result, with the integrand of its `NonElementaryIntegral` for that
-integral, is about `0.1155 - 0.5236*I`. bela leaves both logarithms in the
+integral, is about `0.1155 - 0.5236*I`. Bela leaves both logarithms in the
 remaining integral, and its derivative has the value of the integrand there.
 
 Holding the difference is of no use where the answer divides by it. On the main
 branch `log(exp(x)) - x` is zero, and the antiderivative of `1/(x*log(exp(x)))`
-is `-1/x`; on any other branch it is a logarithm. bela gives `-1/x` for a real
+is `-1/x`; on any other branch it is a logarithm. Bela gives `-1/x` for a real
 `x` and leaves the integral unevaluated otherwise. The usual form is also
 given where it is much shorter and right on every branch.
 
 Likewise `exp(-x)` next to `exp(2*x)` is `1/sqrt(exp(2*x))` in the tower,
 which is `-exp(-x)` where the imaginary part of `x` is between `pi/2` and
-`3*pi/2`. bela keeps `exp(-x)`.
+`3*pi/2`. Bela keeps `exp(-x)`.

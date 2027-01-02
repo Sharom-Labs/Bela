@@ -7,7 +7,7 @@ where `r = sqrt(x**2 + a**2)`. The default exact solver in pinned SymPy
 1.14.0 returns a quotient with denominator
 `exp(asinh(x/a)) - Integral(exp(asinh(x/a))/r, x)`. For `a=1`, the
 integral evaluates to `exp(asinh(x))`; the denominator is identically
-zero even around the regular point `x=0`. The bela baseline instead
+zero even around the regular point `x=0`. The sympy-Bela baseline instead
 returned an incorrect explicit factor (residual 3 at `a=1, x=0, C1=0`).
 
 ```python

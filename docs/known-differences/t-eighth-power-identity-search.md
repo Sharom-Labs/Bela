@@ -19,7 +19,7 @@ single-gate breadth-first search must discover the eight-T identity at
 depth eight. The source's structural trace quotient comparison misses the
 unsimplified radical expression; this is not an approximation policy.
 
-bela's existing scalar predicate already evaluates this matrix correctly.
+sympy-Bela's existing scalar predicate already evaluates this matrix correctly.
 The shared breadth-first search preserves that mathematical correction.
 `tests/py/physics/quantum/identitysearch/test_identitysearch.py::test_bfs_finds_eighth_t_power_identity`
 verifies the matrix witness and genuine returned GateIdentity. The

@@ -1,7 +1,7 @@
 # `dsolve` returns unchecked explicit branches after separation and inversion
 
 The following outputs on the Abbasi report match between pinned SymPy
-1.14.0 and bela compatibility. A residual on one sibling is sufficient
+1.14.0 and sympy-Bela compatibility. A residual on one sibling is sufficient
 for verification; these witnesses assess the specific branches shown below.
 
 - **5135:** For `x**2*acot(y/x) + x*y*y' - y**2 = 0`, `y=0` is not a
@@ -41,14 +41,14 @@ for ode, k, expected in cases:
 
 ## Squaring a slope relation drops its sign (rows 5689 and 5691)
 
-For `a*y' - x + sqrt(1+y'**2) = 0` (5689), pinned SymPy and bela
+For `a*y' - x + sqrt(1+y'**2) = 0` (5689), pinned SymPy and Bela
 return identical branches. At `a=2, x=1`, the derivative of the second
 branch is `4/3`; `sqrt(1+y'**2)=5/3`, so the original residual is `10/3`.
 Here the sign of `x-a*y'` is negative, even though it equals the
 nonnegative square root in the unsquared equation.
 
 For `sqrt(1+y'**2) - x*y' = 0` (5691), the two engines differ in the
-reported domain, but both include a wrong sign. bela selects `x>1`:
+reported domain, but both include a wrong sign. Bela selects `x>1`:
 its minus-log branch has `y'=-4/3` at `x=5/4`, hence residual `10/3`.
 Pinned SymPy selects `-1<x<1`: its plus-log branch has `y'=-5*I/4`
 at `x=3/5`, so the original principal square root is `3*I/4` and
@@ -82,7 +82,7 @@ Row 6898 returns both signs of `sqrt(x*(C1-x))` for
 
 For row **6821**, let `v=y''` and `v'=y'''`. The equation is
 `(1-v')*sqrt(1+v**2)-v*v'=0`. Pinned SymPy's result has
-`v=(z-1/z)/2`, `v'=(1+1/z**2)/2`, where `z=x+C2`. bela prints a
+`v=(z-1/z)/2`, `v'=(1+1/z**2)/2`, where `z=x+C2`. Bela prints a
 renumbered and differently arranged family with `z=x-C3`. At `z=-2`
 (on a regular complex log chart), `v=-3/4` and `v'=5/8`; the original
 residual is **15/16**. This is not a disagreement on the value of the
@@ -107,7 +107,7 @@ assert ode.xreplace({v: a, dv: b}).subs(x, 0) == s.Rational(15, 16)
 ## Additional principal-power and inverse-branch witnesses
 
 The following six occurrences have the same printed answer and `srepr`
-in SymPy 1.14.0 and the measured bela build. Denote the dependent
+in SymPy 1.14.0 and the measured Bela build. Denote the dependent
 variable by `y`, `d=y'`, and `k=C1`. The residual column uses the original
 ODE as written, not a squared or cubed reformulation.
 
@@ -143,7 +143,7 @@ other witnesses have positive arguments and the ODEs are regular there.
 
 ### A singular initial condition (row 10344)
 
-For `x*y' - x + y = 0` with `y(0)=5`, pinned SymPy 1.14.0 and bela
+For `x*y' - x + y = 0` with `y(0)=5`, pinned SymPy 1.14.0 and Bela
 both return `y=x/2`. The returned family fails the initial datum, and
 no differentiable solution on a neighborhood of zero can meet it:
 the original equation at zero directly implies `y(0)=0`. Unlike a
@@ -197,12 +197,12 @@ Rows 16323 and 16354 match pinned SymPy 1.14.0:
   `8*(x-1)**3`; at `x=0` the residual is `24*(1-(-1)**(2/3))`, not zero
   for the principal power. This repeats the left-chart defect of 8675.
 - **17108**, `x*sin(x**2)-cos(sqrt(y))*y'/sqrt(y)=0`: take the direct
-  arcsine-squared branch at `x=sqrt(pi/2)` and `C1=1/2` in bela or
+  arcsine-squared branch at `x=sqrt(pi/2)` and `C1=1/2` in Bela or
   `C1=-1/2` in pinned SymPy. The branches differ (the cosine term has
   opposite signs) but both have `y=pi**2/36`, `y'=-pi*x/(3*sqrt(3))`,
   and residual `2*x`. The point does not lie on a branch cut or pole.
 - **17272**, `y'-2*y-cos(x)/sqrt(y)=0`: use the plus-imaginary branch
-  with `x=0` and `C1=29` in bela or `C1=29/20` in pinned SymPy.
+  with `x=0` and `C1=29` in Bela or `C1=29/20` in pinned SymPy.
   The two printed families use differently scaled constants and branch
   order, but at these choices both have `y=exp(2*pi*I/3)` and `y'=3*y`.
   Since the principal `1/sqrt(y)=-y`, the residual is `2*y`.

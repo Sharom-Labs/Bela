@@ -1,9 +1,11 @@
 //! The value of an expression at one of the points of the check.
 #[allow(unused_imports)]
 use crate::prelude::*;
+use bela_ball_eval::ComplexBall;
 use num_complex::Complex64;
+use std::rc::Rc;
 
-use super::super::doubles::{Value, within};
+use super::super::doubles::{Value, within, within_with};
 use crate::expr::{Compound, Context, Expr, Node, Special};
 use crate::hash::ExprMap;
 use crate::number::Number;
@@ -32,12 +34,6 @@ const STEP: f64 = 1e-5;
 const SAME: f64 = 1e-9;
 /// The work `evalf` may do for one value.
 const VALUE: u64 = 250_000;
-/// After so many enclosures without a value no other one is tried: they fail
-/// for the same reason at most points.
-const UNENCLOSED: usize = 2;
-/// The work it may do before an enclosure is tried: that takes as long as this
-/// or less, but several times as long as `evalf` for a short expression.
-const BRIEF: u64 = 3_000;
 
 /// The values of the subexpressions `evalf` was asked for, at one point or
 /// with only some of the symbols, and how often it may still be asked.
@@ -45,6 +41,8 @@ pub(super) struct Evaluated {
     known: ExprMap<Result<Option<Complex64>, Unknown>>,
     /// The special functions found by themselves.
     functions: apart::Functions,
+    /// The expressions with their special functions apart.
+    split: ExprMap<Option<Rc<Split>>>,
     left: usize,
     /// The work `evalf` may still do.
     work: u64,
@@ -61,8 +59,6 @@ pub(super) struct Evaluated {
     /// Whether an expression with special functions took too much work as a
     /// whole. It would at the other points too.
     hopeless: bool,
-    /// How many enclosures in a row have shown no value.
-    unenclosed: usize,
     /// Whether a value was given up for its work since this was last reset.
     pub(super) expensive: bool,
 }
@@ -72,6 +68,7 @@ impl Evaluated {
         Evaluated {
             known: ExprMap::default(),
             functions: ExprMap::default(),
+            split: ExprMap::default(),
             left: evaluations,
             work,
             precision,
@@ -80,13 +77,46 @@ impl Evaluated {
             cheaply: false,
             accepted: ACCEPTED,
             hopeless: false,
-            unenclosed: 0,
             expensive: false,
         }
     }
 }
 
+/// An expression with its special functions apart.
+struct Split {
+    /// The expression with a symbol for each of them.
+    around: Expr,
+    functions: Vec<(Expr, Expr)>,
+}
+
+impl Split {
+    fn new(c: &Context, e: &Expr) -> Option<Rc<Split>> {
+        let mut functions = vec![];
+        for h in super::super::doubles::functions(e) {
+            functions.push((h, c.dummy(Some("h"), &[], None).ok()?));
+        }
+        let around = if functions.is_empty() {
+            e.clone()
+        } else {
+            let placeholders: ExprMap<Expr> = functions.iter().cloned().collect();
+            crate::subs::xreplace(std::slice::from_ref(e), &placeholders)
+                .ok()?
+                .pop()?
+        };
+        Some(Rc::new(Split { around, functions }))
+    }
+}
+
 impl Evaluated {
+    /// The same for every point.
+    fn split(&mut self, c: &Context, e: &Expr) -> Option<Rc<Split>> {
+        if let Some(known) = self.split.get(e) {
+            return known.clone();
+        }
+        let split = Split::new(c, e);
+        self.split.insert(e.clone(), split.clone());
+        split
+    }
     /// Whether nothing is left for a further value.
     pub(super) fn used_up(&self) -> bool {
         self.work == 0 || self.left == 0
@@ -108,43 +138,35 @@ pub(super) fn value(
             evaluated.expensive = true;
             return None;
         }
-        evalf_or_enclosed(evaluated, e, at, |evaluated, limit| {
+        enclosed_or_evalf(evaluated, e, at, |evaluated, limit| {
             by_evalf_within(c, e, at, evaluated, limit)
         })
     };
     if evaluated.exactly {
         return by_evalf(evaluated, e);
     }
-    let mut values: Vec<(Expr, Expr)> = at.iter().map(|(s, v)| (s.clone(), v.clone())).collect();
-    let functions = super::super::doubles::functions(e);
+    let values: Vec<(Expr, Expr)> = at.iter().map(|(s, v)| (s.clone(), v.clone())).collect();
+    let split = evaluated.split(c, e)?;
+    let Split { around, functions } = &*split;
     if functions.is_empty() {
-        return double_or_evalf(accepted, e, &values, &mut |e| by_evalf(evaluated, e));
+        return within(e, &values, &mut |e| by_evalf(evaluated, e), accepted)
+            .or_else(|| by_evalf(evaluated, e));
     }
     // Each special function by itself, and then the rest around them.
-    let symbols = values.len();
-    let mut placeholders: ExprMap<Expr> = ExprMap::default();
-    let mut there: Vec<(Expr, Expr, Option<Value>)> = vec![];
-    for h in functions {
-        let placeholder = c.dummy(Some("h"), &[], None).ok()?;
-        placeholders.insert(h.clone(), placeholder.clone());
-        let z = super::super::doubles::value(&h, &values[..symbols]);
-        there.push((h, placeholder, z));
-    }
-    let around = crate::subs::xreplace(std::slice::from_ref(e), &placeholders)
-        .ok()?
-        .pop()?;
-    let mut put = |zs: &[Complex64], by_evalf: &mut dyn FnMut(&Expr) -> Option<Complex64>| {
-        values.truncate(symbols);
-        for ((_, placeholder, _), z) in there.iter().zip(zs) {
-            let z = c.add_(vec![
-                c.number(Number::float(z.re)?),
-                c.mul_(vec![c.number(Number::float(z.im)?), c.imaginary_unit()]),
-            ]);
-            values.push((placeholder.clone(), z));
-        }
-        within(&around, &values, by_evalf, accepted)
+    let there: Vec<Option<Value>> = functions
+        .iter()
+        .map(|(h, _)| super::super::doubles::value(h, &values))
+        .collect();
+    let all_at = |zs: &[Value]| -> Vec<(Expr, Complex64, f64)> {
+        let placeholders = functions.iter().map(|(_, p)| p.clone());
+        let values = placeholders.zip(zs);
+        values.map(|(p, v)| (p, v.z, v.error)).collect()
     };
-    if there.iter().any(|(.., z)| z.is_none()) {
+    let put = |zs: &[Complex64], by_evalf: &mut dyn FnMut(&Expr) -> Option<Complex64>| {
+        let exact: Vec<Value> = zs.iter().map(|z| Value { z: *z, error: 0.0 }).collect();
+        within_with(around, &values, &all_at(&exact), by_evalf, accepted)
+    };
+    if there.iter().any(Option::is_none) {
         // The factor of such a function is often constant between two jumps.
         // Its derivative vanishes, and whatever the function is, the result is
         // the same.
@@ -157,7 +179,7 @@ pub(super) fn value(
             };
             let all = there.iter().enumerate();
             let zs: Vec<_> = all
-                .map(|(k, (.., z))| z.map_or_else(|| any(k), |v| v.z))
+                .map(|(k, z)| z.map_or_else(|| any(k), |v| v.z))
                 .collect();
             put(&zs, &mut |_| None)
         });
@@ -169,7 +191,8 @@ pub(super) fn value(
     }
     let zs: Option<Vec<_>> = there
         .iter()
-        .map(|(h, _, v)| {
+        .zip(functions)
+        .map(|(v, (h, _))| {
             v.or_else(|| {
                 let z = by_evalf(evaluated, h)?;
                 let error = DIGITS * z.norm();
@@ -178,6 +201,18 @@ pub(super) fn value(
         })
         .collect();
     let errors = zs?;
+    // Nearly always the errors are small enough to be counted in any way.
+    let known = all_at(&errors);
+    let found = within_with(
+        around,
+        &values,
+        &known,
+        &mut |e| by_evalf(evaluated, e),
+        accepted,
+    );
+    if found.is_some() {
+        return found;
+    }
     let zs: Vec<Complex64> = errors.iter().map(|v| v.z).collect();
     let found = put(&zs, &mut |e| by_evalf(evaluated, e)).filter(|found| {
         // The errors of the special functions, as far as they reach the value.
@@ -196,10 +231,9 @@ pub(super) fn value(
     if found.is_some() {
         return found;
     }
-    let functions: Vec<_> = there.iter().map(|(h, p, _)| (h, p)).collect();
     let apart = |evaluated: &mut Evaluated| {
         let before = std::mem::take(&mut evaluated.expensive);
-        let found = apart::value(c, &around, &functions, at, evaluated);
+        let found = apart::value(c, around, functions, at, evaluated);
         evaluated.expensive |= before;
         found
     };
@@ -234,28 +268,20 @@ enum Unknown {
     Imprecise,
 }
 
-/// The value of `e` by `evalf`, which gets a limit, or by an enclosure where a
-/// brief `evalf` can't tell.
-fn evalf_or_enclosed(
+/// The value of `e` by an enclosure, which has no trouble with terms that
+/// cancel and takes less than `evalf` for most expressions, or else by `evalf`.
+fn enclosed_or_evalf(
     evaluated: &mut Evaluated,
     e: &Expr,
     at: &ExprMap<Expr>,
-    mut by_evalf: impl FnMut(&mut Evaluated, u64) -> Result<Option<Complex64>, Unknown>,
+    by_evalf: impl FnOnce(&mut Evaluated, u64) -> Result<Option<Complex64>, Unknown>,
 ) -> Option<Complex64> {
-    let before = evaluated.imprecise;
-    let try_enclosure = evaluated.unenclosed < UNENCLOSED;
-    let mut found = by_evalf(evaluated, if try_enclosure { BRIEF } else { VALUE });
-    if found.is_err() && try_enclosure {
-        if let Some(z) = enclosed(e, at) {
-            evaluated.unenclosed = 0;
-            evaluated.imprecise = before;
-            return Some(z);
-        }
-        evaluated.unenclosed += 1;
-        if found == Err(Unknown::Expensive) {
-            found = by_evalf(evaluated, VALUE);
-        }
+    if is_elementary(e)
+        && let Some(z) = enclosed(e, at, &[], DIGITS)
+    {
+        return Some(z);
     }
+    let found = by_evalf(evaluated, VALUE);
     evaluated.expensive |= found == Err(Unknown::Expensive);
     found.ok().flatten()
 }
@@ -308,9 +334,6 @@ fn by_evalf_within(
     });
     evaluated.work -= found.as_ref().map_or(most, |(_, used)| *used);
     let failed = crate::build::take_pending_error().is_some();
-    if found.is_none() && limit < VALUE {
-        return Err(Unknown::Expensive);
-    }
     evaluated.left -= 1;
     evaluated.imprecise |= imprecise;
     let z = match found {
@@ -354,20 +377,27 @@ fn without_false_cases(c: &Context, e: Expr) -> Expr {
 /// The precision in bits of [`enclosed`].
 const ENCLOSED: u32 = 160;
 
-/// The value of an elementary `e` by an enclosure, which has no trouble with
-/// parts that cancel; `None` where that is wider than the last digits of a double, meets
-/// a pole or a branch cut, or has no end. A power on the negative axis has its
-/// principal value.
-fn enclosed(e: &Expr, at: &ExprMap<Expr>) -> Option<Complex64> {
+/// Whether [`enclosed`] knows all functions in `e`.
+fn is_elementary(e: &Expr) -> bool {
     let elementary = |n: &Expr| match n.node() {
         Node::Func(f, _) => super::super::elementary(*f),
         Node::Compound(..) => false,
         _ => true,
     };
-    let unknown = super::super::super::has_node(e, |n| !elementary(n));
-    if unknown {
-        return None;
-    }
+    !super::super::super::has_node(e, |n| !elementary(n))
+}
+
+/// The value of an elementary `e` by an enclosure, which has no trouble with
+/// parts that cancel; `None` where that is wider than `accepted` next to the
+/// value, meets a pole or a branch cut, or has no end. A power on the negative
+/// axis has its principal value. The symbols of `known` have values that are
+/// enclosures themselves.
+fn enclosed(
+    e: &Expr,
+    at: &ExprMap<Expr>,
+    known: &[(Expr, ComplexBall)],
+    accepted: f64,
+) -> Option<Complex64> {
     let point: Option<Vec<_>> = at
         .iter()
         .map(|(s, v)| {
@@ -375,10 +405,12 @@ fn enclosed(e: &Expr, at: &ExprMap<Expr>) -> Option<Complex64> {
             Some((s.clone(), v.ok()?))
         })
         .collect();
-    let z = bela_ball_eval::evaluate_principal_at(e, &point?, ENCLOSED).ok()?;
+    let mut point = point?;
+    point.extend(known.iter().cloned());
+    let z = bela_ball_eval::evaluate_principal_at(e, &point, ENCLOSED).ok()?;
     let value = Complex64::new(z.re.midpoint().round_f64(), z.im.midpoint().round_f64());
     let error = z.re.radius().round_f64().max(z.im.radius().round_f64());
-    (value.re.is_finite() && value.im.is_finite() && error <= DIGITS * value.norm())
+    (value.re.is_finite() && value.im.is_finite() && error <= accepted * value.norm())
         .then_some(value)
 }
 
@@ -453,15 +485,6 @@ pub(super) fn has_value(
         || value(c, e, at, evaluated).is_some()
 }
 
-fn double_or_evalf(
-    accepted: f64,
-    e: &Expr,
-    values: &[(Expr, Expr)],
-    by_evalf: &mut dyn FnMut(&Expr) -> Option<Complex64>,
-) -> Option<Complex64> {
-    within(e, values, by_evalf, accepted).or_else(|| by_evalf(e))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -485,7 +508,7 @@ mod tests {
             let e = parse(e);
             let there = crate::subs::xreplace(std::slice::from_ref(&e), &at).unwrap();
             let expected = accurate(&c, &there[0], 15).unwrap().unwrap();
-            let found = enclosed(&e, &at).unwrap();
+            let found = enclosed(&e, &at, &[], DIGITS).unwrap();
             assert!((found - expected).norm() <= 1e-13 * expected.norm(), "{e}");
         }
         let [pole, zero, special] = [
@@ -494,9 +517,36 @@ mod tests {
             "gamma(x)",
         ]
         .map(parse);
-        assert_eq!(enclosed(&pole, &at), None);
-        assert_eq!(enclosed(&zero, &at), None);
-        assert_eq!(enclosed(&special, &at), None);
+        assert_eq!(enclosed(&pole, &at, &[], DIGITS), None);
+        assert_eq!(enclosed(&zero, &at, &[], DIGITS), None);
+        assert!(is_elementary(&zero) && !is_elementary(&special));
+    }
+
+    /// On their branch cuts the functions have the values that `evalf` gives.
+    #[test]
+    fn enclosed_values_on_cuts_are_those_of_evalf() {
+        let c = Context::new();
+        crate::test_support::install_subsystems();
+        let parse = |s: &str| bela_parsing::sympy::parse_expr(&c, s).unwrap();
+        let x = parse("x");
+        let functions = "log atanh acoth atan acot asin acos asinh acosh asec acsc arg";
+        for f in functions.split(' ') {
+            for z in ["7/3", "-7/3", "3/7", "-3/7"] {
+                for unit in ["1", "I"] {
+                    // Not one number, so that nothing is evaluated by form.
+                    let e = parse(&format!("{f}(x + exp(1)*{unit}) + 1/9"));
+                    let at = std::iter::once((x.clone(), parse(&format!("{z}*{unit}"))));
+                    let at: ExprMap<Expr> = at.collect();
+                    let there = crate::subs::xreplace(std::slice::from_ref(&e), &at).unwrap();
+                    let expected = accurate(&c, &there[0], 15).unwrap().unwrap();
+                    let found = enclosed(&e, &at, &[], DIGITS).unwrap();
+                    assert!(
+                        (found - expected).norm() <= 1e-13 * expected.norm(),
+                        "{e} {z}"
+                    );
+                }
+            }
+        }
     }
 
     /// Without a value in double precision for `polylog(1/2, ..)`, the value of

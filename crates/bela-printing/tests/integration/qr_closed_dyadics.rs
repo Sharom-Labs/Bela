@@ -5,6 +5,8 @@ use bela_matrix::prelude::*;
 
 #[test]
 fn finite_closed_roots_and_small_dyadics_never_add_a_third_orthonormal_column() -> Result<()> {
+    bela_simplify::install();
+    bela_evalf::install();
     let c = Context::new();
     let z = c.symbol("z");
     let half = c.rational(1, 2)?;

@@ -47,6 +47,7 @@ pub const KNOWN: &[(&str, &str)] = &[
     ("erfinv", "InverseErf"),
     ("erfcinv", "InverseErfc"),
     ("erf2inv", "InverseErf"),
+    ("owens_t", "OwenT"),
     ("expint", "ExpIntegralE"),
     ("Ei", "ExpIntegralEi"),
     ("fresnelc", "FresnelC"),

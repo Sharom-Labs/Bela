@@ -4,7 +4,7 @@ Abbasi October 2025 report row 11623 (Kamke). With SymPy 1.14.0, the
 candidate is `Eq(y(x), C1*x)`. Direct substitution into the original ODE
 gives `C1*(1 + C1**3)*x**4`. The slope is therefore not arbitrary. The
 point `x=1, C1=1` has exact residual 2, with no domain restriction that
-would exclude it. The bela compatibility output is byte-exact here.
+would exclude it. The sympy-Bela compatibility output is byte-exact here.
 
 ```python
 import sympy as s

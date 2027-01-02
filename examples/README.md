@@ -1,11 +1,11 @@
-# bela examples
+# sympy-Bela examples
 
-SymPy's own example notebooks and demo scripts, set up to run on bela. They
+SymPy's own example notebooks and demo scripts, set up to run on Bela. They
 are generated from a vendored copy of SymPy's examples repository (see
 [Where they come from](#where-they-come-from) and
 [Attribution](#attribution)) and changed as little as possible: the code
 imports `bela` where it imported `sympy`, and selected demo scripts call an
-expression variable `expr`, not `e`. The original examples remain intact. bela aims to give
+expression variable `expr`, not `e`. The original examples remain intact. Bela aims to give
 exactly SymPy 1.14's results, and `tests/py/examples/test_examples*.py` check that it
 does, cell by cell.
 
@@ -38,7 +38,7 @@ uv run python examples/scripts/beginner/basic.py
 with matplotlib's off-screen Agg backend, and reports cells that raise.
 
 The notebooks are stored **without outputs**: what they show is whatever the
-installed bela computes, and the conformance tests (below) are what prove it
+installed Bela computes, and the conformance tests (below) are what prove it
 is SymPy's output, so stored outputs would only go stale.
 
 ## Where they come from
@@ -82,7 +82,7 @@ upstream's README, environment file and stylesheet.
 Mechanical, for every file:
 
 * the name `sympy` in code (not in strings, comments or markdown) becomes
-  `bela`: `import sympy`/`from sympy...` import bela, and a bare
+  `bela`: `import sympy`/`from sympy...` import Bela, and a bare
   `import sympy` that the code uses as `sympy.X` reads `sympy_bela.X`;
 * scripts listed under `expression-alias-scripts` use `expr` instead of the
   Python variable `e`; names inside strings do not change;
@@ -103,7 +103,7 @@ code at all, each a recorded fix in `patches.toml`:
   `IPython.core.pylabtools` instead of `matplotlib.pyplot` (fresnel_integrals).
 * `from sympy.matrices.matrices import Matrix` (moved): `from sympy_bela.matrices
   import Matrix` (qubits, trace).
-* `from sympy.physics.quantum.tests.test_sho1d import *` dropped: bela ships
+* `from sympy.physics.quantum.tests.test_sho1d import *` dropped: Bela ships
   no SymPy test modules and the notebook uses nothing from it (sho1d_example).
 * `N().rewrite('a')` and the like: `N.rewrite('a')`, since operators are no
   longer callable (sho1d_example).
@@ -132,14 +132,14 @@ Still failing exactly as in SymPy 1.14: in IntegrationOverPolytopes,
 `plot_polytope` raises `NotImplementedError`, so the first demo cell and the
 plotting cell stop there (`just examples` reports them as known).
 
-Where bela shows itself, a cell cannot be SymPy's, and
+Where Bela shows itself, a cell cannot be SymPy's, and
 `KNOWN_DIFFERENCES` in `tests/py/support/example_compare.py` lists those parts
 (each must differ; everything else in the notebook must match):
 sympy_in_10_minutes's `init_session()` banner (it names the package and
-version), `help(integrate)` and `integrate??` (bela's docstring and source),
-and plot_intro's `help(plot)` and the like. One is a bela bug: in
+version), `help(integrate)` and `integrate??` (Bela's docstring and source),
+and plot_intro's `help(plot)` and the like. One is a Bela bug: in
 plot_colors, SymPy raises `AttributeError` when a `line_color` lambda applies
-`sin` to the sampled array, and bela plots it (as in
+`sin` to the sampled array, and Bela plots it (as in
 `scripts/beginner/plot_examples.py`; the marimo version is a strict xfail).
 
 ### marimo versions
@@ -169,7 +169,7 @@ and `init_printing()`.
 ## Conformance tests
 
 `tests/py/examples/test_examples.py` (Jupyter), `test_examples_marimo.py` and
-`test_examples_scripts.py` run every example with bela and with SymPy (the
+`test_examples_scripts.py` run every example with Bela and with SymPy (the
 same source with its `bela` imports importing `sympy`) in fresh processes,
 and compare each cell: printed text, displays and paged help (`name?`) in order (the text/plain
 and text/latex forms; whether an image is shown), warnings, the error's type

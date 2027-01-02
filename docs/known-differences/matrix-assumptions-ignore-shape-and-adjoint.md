@@ -24,9 +24,9 @@ matrix has determinant -1, not +1. Over complex entries orthogonality
 
 A principal submatrix of an invertible, orthogonal, or unitary matrix need not
 have that property: the first entry of `[[0,1],[1,0]]` is 0. SymPy answers true
-for `ask(Q.invertible(X[1:3, 1:3]), Q.invertible(X))`; bela leaves it open.
+for `ask(Q.invertible(X[1:3, 1:3]), Q.invertible(X))`; sympy-Bela leaves it open.
 
-bela uses transpose for orthogonal cancellation and the adjoint for
+Bela uses transpose for orthogonal cancellation and the adjoint for
 unitary cancellation. Its inference checks shape and scalar conditions
 and leaves undecided cases alone. Public reference fact tables still
 report the original table; inference does not use its invalid clauses.

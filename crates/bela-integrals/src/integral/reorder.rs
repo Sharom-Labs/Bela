@@ -23,7 +23,7 @@ const WORK: u64 = 5_000_000;
 
 thread_local! {
     /// Whether the integral is already one in another order.
-    static ACTIVE: Cell<bool> = const { Cell::new(false) };
+    pub(crate) static ACTIVE: Cell<bool> = const { Cell::new(false) };
 }
 
 struct Active(bool);

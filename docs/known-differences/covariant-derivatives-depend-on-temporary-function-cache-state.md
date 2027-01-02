@@ -15,13 +15,13 @@ Here `Γ^x_yy = -x`, `Γ^y_xy = Γ^y_yx = 1/x`, so the two components are
 calculation. The standalone regression constructs only real public charts,
 fields, tensor products, metrics and covariant operators; it pins the wrong
 1.14 result after replaying the public-call sequence from a cold cache.
-It does not use replacement objects or derive its oracle from bela.
+It does not use replacement objects or derive its oracle from sympy-Bela.
 
 Temporary vector-application heads must both avoid existing function names
 and remain stable for a particular scalar field when subsequent calls see a
 subset of those fields. Otherwise chain-rule derivatives obtain different
 bound Dummies: their `Subs` objects compare equal but structural `subs`
-does not remove the covariant placeholder. bela assigns field-keyed fresh
+does not remove the covariant placeholder. Bela assigns field-keyed fresh
 heads to actual scalar fields; ordinary caller protocol objects keep the
 source naming path. The independent regression also checks all eighteen
 flat/polar combinations of three directions and three vector fields against

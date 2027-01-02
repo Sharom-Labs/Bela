@@ -145,7 +145,7 @@ Hunt 4 combined an earlier order test with an isolated equality at the same
 boundary. For `p = Piecewise((x, x < 0), (1, Eq(x, 0)), (x + 5, True))`,
 the left germ is `x` and the right germ is `x + 5`, so the respective limits
 are exactly 0 and 5. The point value 1 is irrelevant to either germ. Pinned
-SymPy 1.14.0 returned 1 in both directions in the replay. Pre-fix bela
+SymPy 1.14.0 returned 1 in both directions in the replay. Pre-fix sympy-Bela
 returned 5 on the left as well as the right: after failing to decide the
 preceding order test, its fallback chose the wrong germ. The engine now
 uses the signed affine comparison on the requested ray before deciding an
@@ -165,7 +165,7 @@ part `-pi/(2*(r+36))` on the principal `atanh` sheet for `r>1`; the
 returned fallback is real. This proves the discrepancy without relying
 on either limit solver or the archived numerical enclosure.
 
-bela already declines the unspecialized limit and obtains the first
+Bela already declines the unspecialized limit and obtains the first
 branch after this exact specialization. For the additional minimized
 replay `Piecewise((0,x>=k),(x,True))`, `k=0` gives 0 and `k=1` gives 1
 from the left. The reference's generic answer of 1 misses the first

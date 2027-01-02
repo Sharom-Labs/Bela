@@ -14,7 +14,7 @@ Requiring the identity instead correctly returns `False`. The source tests
 `trace(matrix)/matrix[0] == 2**nqubits`; the all-zero matrix yields `0/0`,
 which is undefined rather than evidence that the matrix is nonscalar.
 
-bela keeps the source call order and fixes this concrete matrix case when
+sympy-Bela keeps the source call order and fixes this concrete matrix case when
 identity-only is false. Its existing closed quantum helper gets the same
 correction, so composition through reducibility and random searches agrees
 across adapters. No generic exception or tolerance change is introduced.

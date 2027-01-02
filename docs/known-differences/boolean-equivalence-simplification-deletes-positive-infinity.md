@@ -79,7 +79,7 @@ assert simplify(f).xreplace(point) is S.true
 
 At the witness the left predicate is false, but all the right-hand
 conjuncts are true. The simplification incorrectly acts as if the
-right operand is always false. Both bela interfaces preserve the
+right operand is always false. Both sympy-Bela interfaces preserve the
 operand in disjunctive normal form. Changing `log(4)` to `log(3)`
 keeps the same counterexample. The full input is seeded in
 `tests/py/fuzz/document_seeds/simplify-equivalence-unbounded-operand.json`.
@@ -88,5 +88,5 @@ The seed-883 document replay also preserves this witness when the left
 side of the inner equality is shifted by another finite integer, or
 when the last guard uses `pi/x` instead of `pi*x**2`. At `x=y=1, z=oo`
 both guards involving the power of `x` give the same defined truth
-value. SymPy still loses the unbounded operand; both bela interfaces
+value. SymPy still loses the unbounded operand; both Bela interfaces
 keep it in the Boolean expansion.

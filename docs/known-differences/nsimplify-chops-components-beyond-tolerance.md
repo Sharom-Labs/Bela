@@ -9,7 +9,7 @@ about 100,000 times the requested tolerance. At `1 + I*Float('1e-100',
 PSLQ when the fixed-point tolerance rounds down to zero.
 
 The heuristic evaluates and chops at 30 digits before attempting
-recognition. bela declines recognition when the explicit positive
+recognition. sympy-Bela declines recognition when the explicit positive
 tolerance is tighter than the working precision, preserving the
 input. This does not change explicit rational conversion.
 

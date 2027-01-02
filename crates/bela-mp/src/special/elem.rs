@@ -71,6 +71,7 @@ wrapped!(expj, |_, _, _| Err(MpError::ComplexResult), |z, p, r| Ok(
 wrapped!(expjpi, |_, _, _| Err(MpError::ComplexResult), |z, p, r| Ok(
     mpc_expjpi(z, p, r)
 ));
+wrapped!(atan, |x, p, r| ok_f(mpf_atan)(x, p, r), mpc_atan);
 wrapped!(gamma, mpf_gamma, mpc_gamma);
 wrapped!(rgamma, mpf_rgamma, mpc_rgamma);
 wrapped!(digamma, mpf_psi0, mpc_psi0);

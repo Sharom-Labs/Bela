@@ -16,10 +16,10 @@ from the upper half-plane. The value at the endpoint is `pi`, but it is
 not the left-hand limit. Moreover, for `x < 0`, the phase is
 `-pi - atan(x)`, so `(f + pi)/x` tends to `-1`, not zero.
 
-For a rational polynomial path with nonzero limiting real part, bela
+For a rational polynomial path with nonzero limiting real part, sympy-Bela
 checks the first nonzero imaginary coefficient along the requested side.
 It keeps the exact local arctangent expression, including the appropriate
 multiple of π, so the phase's varying part remains available in larger
 expressions. If the two one-sided limits disagree at such a crossing,
-bela leaves the two-sided limit unevaluated rather than returning the
+Bela leaves the two-sided limit unevaluated rather than returning the
 value at the cut.

@@ -13,7 +13,7 @@ The equation's free-symbol set is exactly `{a}`. The source unconditionally
 calls `constants.remove(dynamicsymbols._t)`, although an autonomous equation
 need not mention time. The same failure occurs for an implicit identity mass
 matrix and an entirely constant-zero right-hand side (whose result is `()`).
-bela discards time if present and otherwise leaves the set alone. This does
+sympy-Bela discards time if present and otherwise leaves the set alone. This does
 not change the existing time-dependent case or hide invalid/unhashable time
 objects. The independent witnesses and exact unchanged wrong reference
 outcomes are pinned in `SYMSYS_CONSTANT_CORRECTIONS` in

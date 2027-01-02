@@ -26,7 +26,7 @@ This also applies to a zero Schur-complement pivot in the middle, e.g.
 If the pivot is zero and the residual is a nonzero exact number, there
 is no solution in this scalar-pivot order. For `B`, the first pivot must
 be zero, so either reconstruction would force `B[1,0] = 0`, contrary to
-`B[1,0] = 1`. bela reports this obstruction rather than returning
+`B[1,0] = 1`. sympy-Bela reports this obstruction rather than returning
 non-factors. It does not silently pivot, return a block LDL, or relax
 positive-definiteness checks in the Hermitian path.
 

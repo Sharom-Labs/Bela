@@ -87,6 +87,11 @@ fn cut(c: &Context, f: Func, at: &[Expr]) -> Option<(usize, Side)> {
             found(above(z, 1), Side::Below)
         }
         Func::Lerchphi => above(&at[0], 1).then_some((0, Side::Below)),
+        // [`along_an_arctangent`] knows the side.
+        Func::OwensT => {
+            let w = turned(c, &at[1]);
+            (above(&w, 1) || below(&w, c.int(-1))).then_some((1, Side::Unknown))
+        }
         Func::Zeta if at.len() == 2 && !whole(&at[0]) => found(below(z, c.zero()), Side::Above),
         Func::LambertW => {
             let principal = at.get(1).is_none_or(Expr::is_zero);
@@ -99,6 +104,11 @@ fn cut(c: &Context, f: Func, at: &[Expr]) -> Option<(usize, Side)> {
         }
         _ => None,
     }
+}
+
+/// `-I*a`: real on the cuts of `atan(a)`, past 1 and -1.
+fn turned(c: &Context, a: &Expr) -> Expr {
+    c.neg_(&c.mul_(vec![c.imaginary_unit(), a.clone()]))
 }
 
 /// Whether `f` is one of the functions that [`cut`] knows.
@@ -128,6 +138,7 @@ fn has_cut(f: Func) -> bool {
             | Lerchphi
             | Zeta
             | LambertW
+            | OwensT
     )
 }
 
@@ -413,8 +424,14 @@ pub fn cut_crossings(c: &Context, e: &Expr, x: &Expr) -> Result<Vec<Expr>> {
         if !has_cut(*f) || *f == Func::Hyper && args[0].args().len() != args[1].args().len() + 1 {
             continue;
         }
-        for u in args.iter().filter(|u| has(u, x)) {
-            let u = c.subs1(u, x, &real)?;
+        for (i, u) in args.iter().enumerate().filter(|(_, u)| has(u, x)) {
+            let mut u = c.subs1(u, x, &real)?;
+            if *f == Func::OwensT {
+                if i == 0 {
+                    continue;
+                }
+                u = turned(c, &u);
+            }
             if facts(&u).extended_real() == Some(true) || c.free_symbols(&u).len() != 1 {
                 continue;
             }
@@ -452,12 +469,32 @@ pub fn reaches_cut(c: &Context, e: &Expr, x: &Expr, at: &Expr) -> Result<bool> {
             continue;
         };
         if let Some((index, _)) = cut(c, *f, &values)
-            && facts(&c.subs1(&args[index], x, &real)?).extended_real() != Some(true)
+            && (*f == Func::OwensT
+                || facts(&c.subs1(&args[index], x, &real)?).extended_real() != Some(true))
         {
             return Ok(true);
         }
     }
     Ok(false)
+}
+
+/// The value of `owens_t` on a cut, for `-I*a` tending to it `from` a side. As for
+/// `atan(a)/(2*pi)`, that is the value there, or differs from it by 1/2.
+fn along_an_arctangent(c: &Context, e: &Expr, at: &[Expr], from: Side) -> Result<Approach> {
+    let w = turned(c, &at[1]);
+    let (own, step) = if c.is_gt(&w, &c.one()) == Some(true) {
+        (Side::Below, c.neg_(&c.half()))
+    } else if c.is_lt(&w, &c.int(-1)) == Some(true) {
+        (Side::Above, c.half())
+    } else {
+        return Ok(Approach::Undecided);
+    };
+    let value = c.rebuild_r(e, at.to_vec())?;
+    Ok(Approach::Value(if from == own {
+        value
+    } else {
+        c.add_r(vec![value, step])?
+    }))
 }
 
 /// As [`approach`], for `z` replaced by `near`, a function of `t > 0`.
@@ -475,12 +512,19 @@ fn along(
     let Some((index, side)) = cut(c, *f, at) else {
         return Ok(Approach::Continuous);
     };
-    let from = match imaginary_side(c, &c.subs1(&args[index], z, near)?, t, at_infinity)? {
+    let mut moved = c.subs1(&args[index], z, near)?;
+    if *f == Func::OwensT {
+        moved = turned(c, &moved);
+    }
+    let from = match imaginary_side(c, &moved, t, at_infinity)? {
         Some(0) => return Ok(Approach::Continuous),
         Some(s) if s > 0 => Side::Above,
         Some(_) => Side::Below,
         None => return Ok(Approach::Undecided),
     };
+    if *f == Func::OwensT {
+        return along_an_arctangent(c, e, at, from);
+    }
     if side == Side::Unknown {
         return Ok(Approach::Undecided);
     }

@@ -4,14 +4,14 @@ To see where time goes inside a workload (`just sample`, `kill -USR1`, the
 Kerr case tool), see [docs/notes/profiling.md](../../docs/notes/profiling.md).
 
 Scripts modelled on how real projects use SymPy for heavy work, where SymPy's
-speed is a known bottleneck. Each runs on SymPy or on bela (`--backend`),
+speed is a known bottleneck. Each runs on SymPy or on sympy-Bela (`--backend`),
 times its phases, and prints a fingerprint of its results so the two can be
-compared: bela must print exactly SymPy's results.
+compared: Bela must print exactly SymPy's results.
 
 | Script | Modelled on | Heavy operations | `--size` |
 |---|---|---|---|
 | `torch_shapes.py` | PyTorch's `ShapeEnv` tracing a ResNet with dynamic batch and image size | a `FloorDiv` `Function` subclass, `expand`, `xreplace`, value-range checks, guards, `solve` | ResNet depth: 18, 34, 50, 101, 152 |
-| `torch_export.py` | **real** PyTorch `torch.export`, with SymPy redirected to bela (needs `uv run --with torch`) | everything PyTorch's shape code does | model: `resnet`, `transformer`, `datadep[:N]` |
+| `torch_export.py` | **real** PyTorch `torch.export`, with SymPy redirected to Bela (needs `uv run --with torch`) | everything PyTorch's shape code does | model: `resnet`, `transformer`, `datadep[:N]` |
 | `kane_pendulum.py` | robotics and multibody dynamics (`sympy.physics.mechanics`, PyDy, SymForce) | Kane's method, `cse`, linearization | links |
 | `relativity.py` | general relativity (EinsteinPy, OGRePy) | derivatives, per-component `simplify` | metric: `schwarzschild`, `reissner_nordstrom`, `kerr` |
 | `stencil.py` | finite-difference code generation (Devito, pystencils/lbmpy) | `finite_diff_weights`, `expand`, `solve`, `collect`, `cse` | spatial order |
@@ -33,7 +33,7 @@ which all three backends must share.
 
 They are synthetic but faithful: the operations and expression shapes follow
 the projects named above (see each script's docstring). They are written by
-bela, not taken from those projects, so unlike `examples/upstream/` they are
+Bela, not taken from those projects, so unlike `examples/upstream/` they are
 ours to change. `tests/py/examples/test_workloads.py` runs each at a small
 size on both libraries and checks the fingerprints agree.
 

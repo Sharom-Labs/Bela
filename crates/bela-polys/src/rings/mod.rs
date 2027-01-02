@@ -29,6 +29,7 @@ mod line_gcd;
 mod ordered;
 #[cfg(test)]
 mod product_tests;
+mod real_gcd;
 mod sparse_gcd;
 mod structure;
 #[cfg(test)]
@@ -921,6 +922,7 @@ impl SPoly {
         match self.k() {
             Dom::ZZ => crate::integer_backend::sparse_gcd(self, g),
             Dom::QQ => self.gcd_qq(g),
+            Dom::ZZ_I | Dom::QQ_I if let Some(found) = real_gcd::gcd(self, g) => found,
             Dom::ZZ_I if self.ring.ngens() >= 2 && coprime::coprime(self, g) => {
                 let (h, a, b) = self.extract_ground(g)?;
                 Ok((Self::ground(&self.ring, h), a, b))

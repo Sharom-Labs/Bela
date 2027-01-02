@@ -50,6 +50,7 @@ mod jacobi_elliptic;
 mod lambertw;
 mod mathieu;
 mod multigamma;
+mod owens_t;
 mod rewrite;
 mod series;
 mod singularity;
@@ -116,6 +117,7 @@ impl RootContextInternal for crate::Context {
             JacobiSn | JacobiCn | JacobiDn | JacobiAmplitude => {
                 jacobi_elliptic::special_value(self, f, &args[0], &args[1])
             }
+            OwensT => owens_t::value(self, &args[0], &args[1]),
             Subfactorial => self.eval_subfactorial(&args[0]),
             Multigamma => self.eval_or_raise(self.eval_multigamma(&args[0], &args[1])),
             Mathieus | Mathieuc | Mathieusprime | Mathieucprime => {
@@ -151,6 +153,7 @@ impl RootContextInternal for crate::Context {
             JacobiSn | JacobiCn | JacobiDn | JacobiAmplitude => {
                 jacobi_elliptic::fdiff(self, f, a, i)
             }
+            OwensT => owens_t::fdiff(self, &a[0], &a[1], i),
             RiemannXi => None,
             Subfactorial | LeviCivita | Znm => None,
             Multigamma => self.multigamma_fdiff(e, a, i),
@@ -167,6 +170,7 @@ impl RootContextInternal for crate::Context {
         match f {
             Erf | Erfc | Erfi | Fresnels | Fresnelc => Some(self.func_(f, vec![c(&a[0])])),
             Erf2 => Some(self.func_(f, vec![c(&a[0]), c(&a[1])])),
+            OwensT => owens_t::conjugate(self, &a[0], &a[1]),
             LogIntegral => {
                 // Exclude values on the branch cut (-oo, 0).
                 (crate::assume::facts(&a[0]).extended_negative() == Some(false))

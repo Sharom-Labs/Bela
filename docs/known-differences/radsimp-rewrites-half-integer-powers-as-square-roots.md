@@ -16,10 +16,10 @@ assert radsimp(sqrt(x)/sqrt(y)**3) == sqrt(x)*sqrt(y**3)/y**3
 the radicand `b**(2*e)` and rebuilds it as `sqrt(b**(2*e))`. The principal
 branches agree only when `|2*e*arg(b)| <= pi`: for `e = 3/2` and
 `b = -1 + 2i`, `b**(3/2)` and `sqrt(b**3)` differ in sign, and at `y = -1`
-`y**(-3/2)` is `i` while `sqrt(y**3)/y**3` is `-i`. bela uses the radicand
+`y**(-3/2)` is `i` while `sqrt(y**3)/y**3` is `-i`. sympy-Bela uses the radicand
 only for a rational exponent in `(0, 1/2]` or a provably nonnegative base
 with a real exponent; any other such factor is kept as it is, so
 `radsimp(sqrt(x)/sqrt(y)**3)` returns its input. The same holds for a
 symbolic multiple of a half: with `w = acos(4)**(1/3)`, `radsimp(z**(-w/2))`
 is `sqrt(z**w)/z**w` in SymPy, which has the opposite sign at `z = -3`, and
-`z**(-w/2)` in bela.
+`z**(-w/2)` in Bela.

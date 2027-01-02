@@ -13,12 +13,16 @@
 //! # Ok::<(), bela_ball::Error>(())
 //! ```
 mod asymptotic;
+mod coarse;
 mod complex;
 mod elementary;
+mod fixed;
 mod jacobi_elliptic;
 mod roots;
 mod special;
 pub use complex::ComplexBall;
+
+use coarse::{Coarse, is_narrow};
 
 pub use bela_mp::int::Int;
 use std::cmp::Ordering;
@@ -298,7 +302,7 @@ impl Dyadic {
             (n, shift(&b, -scale)?)
         };
         let mut q = &n / &d;
-        if &n % &d != Int::from(0) {
+        if &q * &d != n {
             if up && n > Int::from(0) {
                 q += 1;
             }
@@ -364,19 +368,9 @@ fn shift(value: &Int, count: i64) -> Result<Int> {
     }
     Ok(value << count as usize)
 }
-/// Integer Newton iteration; final result satisfies r² <= n < (r+1)².
+/// The result satisfies r² <= n < (r+1)².
 fn integer_sqrt(n: &Int) -> Int {
-    if n <= &Int::from(1) {
-        return n.clone();
-    }
-    let mut x = Int::from(1) << n.bits().div_ceil(2) as usize;
-    loop {
-        let y = (&x + n / &x) >> 1usize;
-        if y >= x {
-            return x;
-        }
-        x = y;
-    }
+    bela_mp::int::isqrt(n)
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -416,6 +410,10 @@ impl Ball {
     }
     pub fn radius(&self) -> &Dyadic {
         &self.radius
+    }
+    /// Whether this is the number 0 alone.
+    fn is_zero(&self) -> bool {
+        self.midpoint.is_zero() && self.radius.is_zero()
     }
     pub fn is_exact(&self) -> bool {
         self.radius.is_zero()
@@ -461,6 +459,14 @@ impl Ball {
             Self::endpoints(Dyadic::integer(0)?, upper)
         }
     }
+    fn half(&self) -> Result<Self> {
+        let half =
+            |x: &Dyadic| Dyadic::from_wide(x.coefficient.clone(), i128::from(x.exponent) - 1);
+        Ok(Self {
+            midpoint: half(&self.midpoint)?,
+            radius: half(&self.radius)?,
+        })
+    }
     pub fn neg(&self) -> Self {
         Self {
             midpoint: self.midpoint.neg(),
@@ -468,6 +474,15 @@ impl Ball {
         }
     }
     pub fn add(&self, other: &Self, p: Precision) -> Result<Self> {
+        for (zero, x) in [(self, other), (other, self)] {
+            if zero.is_zero() && is_narrow(x, p) {
+                return Self::around(x.midpoint.clone(), Coarse::above(&x.radius), p);
+            }
+        }
+        if is_narrow(self, p) && is_narrow(other, p) {
+            let error = Coarse::above(&self.radius).plus(Coarse::above(&other.radius));
+            return Self::around(self.midpoint.add(&other.midpoint)?, error, p);
+        }
         let (a, b) = self.bounds()?;
         let (c, d) = other.bounds()?;
         Self::rounded(a.add(&c)?, b.add(&d)?, p)
@@ -476,6 +491,15 @@ impl Ball {
         self.add(&other.neg(), p)
     }
     pub fn mul(&self, other: &Self, p: Precision) -> Result<Self> {
+        if self.is_zero() || other.is_zero() {
+            return Self::integer(0);
+        }
+        if is_narrow(self, p) && is_narrow(other, p) {
+            let size = |x: &Self| (Coarse::above(&x.midpoint), Coarse::above(&x.radius));
+            let ((a, r), (b, s)) = (size(self), size(other));
+            let error = a.times(s).plus(b.times(r)).plus(r.times(s));
+            return Self::around(self.midpoint.mul(&other.midpoint)?, error, p);
+        }
         let (a, b) = self.bounds()?;
         let (c, d) = other.bounds()?;
         if a == b && c == d {
@@ -498,6 +522,16 @@ impl Ball {
         Self::rounded(lo, hi, p)
     }
     pub fn div(&self, other: &Self, p: Precision) -> Result<Self> {
+        if is_narrow(other, p) && (is_narrow(self, p) || self.radius.is_zero()) {
+            // `abs(x/y - a/b) <= (r + abs(a/b)*s)/(abs(b) - s)`.
+            let (q, rounding) = self.midpoint.quotient(&other.midpoint, p)?;
+            let quotient = Coarse::above(&q).plus(rounding);
+            let error = quotient
+                .times(Coarse::above(&other.radius))
+                .plus(Coarse::above(&self.radius))
+                .over(Coarse::below(&other.midpoint));
+            return Self::around(q, error.and_more().plus(rounding), p);
+        }
         let (a, b) = self.bounds()?;
         let (c, d) = other.bounds()?;
         if d.negative() {
@@ -513,6 +547,13 @@ impl Ball {
         Self::endpoints(a.div_round(least, p, false)?, b.div_round(most, p, true)?)
     }
     pub fn sqrt(&self, p: Precision) -> Result<Self> {
+        if is_narrow(self, p) && !self.midpoint.negative() {
+            // The derivative at the midpoint is `1/(2*sqrt(a))`.
+            let (root, rounding) = self.midpoint.root(p)?;
+            let twice = Coarse::below(&root).times(Coarse::power_of_two(1));
+            let error = Coarse::above(&self.radius).over(twice);
+            return Self::around(root, error.and_more().plus(rounding), p);
+        }
         let (a, b) = self.bounds()?;
         if a.negative() {
             return Err(Error::NegativeSquareRoot);

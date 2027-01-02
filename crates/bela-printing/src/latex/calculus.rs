@@ -164,7 +164,7 @@ impl LatexPrinter<'_> {
                 tex
             }
             Compound::Order => self.print_order(a),
-            Compound::Integral => self.print_integral(e, a),
+            Compound::Integral | Compound::NonElementaryIntegral => self.print_integral(e, a),
             // `_print_Predicate` and `_print_AppliedPredicate`
             Compound::Predicate(p) => predicate(p.name()),
             Compound::UndefinedPredicate => predicate(&super::super::to_str(&a[0])),

@@ -22,13 +22,13 @@ a Piecewise exponent, with `k` integer. The exponent in that branch is
 the fractional part of an integer, i.e. zero. At `x=zoo, k=o=w=1`, the
 first branch is taken and the positive integer base raised to zero is 1.
 The simplified output drops the branch, so its exponent is complex
-infinity and it returns `nan` instead. Both bela interfaces retain the
+infinity and it returns `nan` instead. Both sympy-Bela interfaces retain the
 branch. The two raw seeds and regression observations are recorded in
 `tests/py/fuzz/core/data/relational_nonfinite_composed.json`.
 
 A separate Boolean entry point, `Not(Ne(zoo*x, pi - y)).simplify()`,
 also returns false in SymPy. At `x=1, y=zoo`, `pi-y` and `zoo*x` are
-both `zoo`, so the negated unequality must be true. Both bela interfaces
+both `zoo`, so the negated unequality must be true. Both Bela interfaces
 preserve the equality. Raw replay: `tests/py/fuzz/simplify_negated_ne_zoo.json`.
 
 Eager equality cancellation also affects `subs` when the substitution
@@ -37,13 +37,13 @@ false at finite values for negative `n`, but true at `x=oo, n=-1`.
 With `y=True` and `p=1`, the surrounding Boolean expression is true
 there; pinned SymPy returns false. In record `:789`, the relevant
 branch is `Eq(x, x + 1/2)`. At `x=oo` and `z=False` that branch
-must return true; SymPy discards it and returns `z`. Both bela
+must return true; SymPy discards it and returns `z`. Both Bela
 interfaces preserved both equalities, including their historical mutants.
 
 The seed-877 `simplify_logic` replay `:932` returns false for
 `Eq(a*x*zoo, z+z)` at `a=10` and at the mutant `a=8`. With `x=1`
 and `z=zoo` both sides are `zoo`, so the predicate is true.
-Both bela interfaces retain the equality.
+Both Bela interfaces retain the equality.
 
 The same issue occurs before real/imaginary decomposition in the
 historical `as_real_imag` replay (`findings-500aa6a54.jsonl:1226`, seed
@@ -61,7 +61,7 @@ assert Eq(oo, oo + 0 - S.Half) is S.true
 
 At `x=oo, k=0` the intended branch is 3, not 0. In the full expression,
 choose also `y=2, q=1, c=0`. The real coordinate is too small by 12 in
-the original and by 4 in the branch-literal mutation. Both bela
+the original and by 4 in the branch-literal mutation. Both Bela
 interfaces retain the branch and pass the exact decomposition check.
 
 

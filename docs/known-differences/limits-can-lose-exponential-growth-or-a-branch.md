@@ -2,7 +2,7 @@
 
 Pinned SymPy 1.14.0 gives `1` for `limit(Ei(x)**(1/x), x, oo)`.
 On the positive ray `Ei(x)` is asymptotic to `exp(x)/x`, so
-`log(Ei(x))/x` tends to `1` and the power tends to `E`. Bela uses this
+`log(Ei(x))/x` tends to `1` and the power tends to `E`. sympy-Bela uses this
 logarithmic growth even when the argument and exponent are composed.
 
 The same release gives `0` for the limit of `li(x)` from below at zero.

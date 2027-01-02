@@ -9,7 +9,7 @@ A, B = symbols('A B', commutative=False)
 cse(A**-1*B**-1*A**-1)   # SymPy: ([(x0, 1/A)], [x0**2*B**(-1)])
 ```
 
-Put back, that is `A**(-2)*B**(-1)`, another value. In Bela the symbol of a
+Put back, that is `A**(-2)*B**(-1)`, another value. In sympy-Bela the symbol of a
 noncommutative part is noncommutative, with the same name, and the result here is
 `x0*B**(-1)*x0`.
 

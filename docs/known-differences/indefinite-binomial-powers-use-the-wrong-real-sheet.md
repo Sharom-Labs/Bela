@@ -41,9 +41,9 @@ charts. The general checker does not claim an exact proof for those charts.
 
 To reproduce the isolated audit, run
 `python -m just.reference.integral_branch_witnesses --produce` with the built
-bela and save stdout as JSON. Pass that JSON on stdin to
+sympy-Bela and save stdout as JSON. Pass that JSON on stdin to
 `python -m just.reference.integral_branch_witnesses` in a separate environment
-with SymPy 1.14.0 and python-flint, without bela. The audit differentiates the
+with SymPy 1.14.0 and python-flint, without Bela. The audit differentiates the
 actual output, checks the real charts and the off-cut witnesses with Arb,
 and confirms that a scaled derivative is rejected. It also checks that the
 pinned primitive still fails at each recorded witness.

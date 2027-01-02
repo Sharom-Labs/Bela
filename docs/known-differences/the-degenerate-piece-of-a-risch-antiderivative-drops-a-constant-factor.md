@@ -23,12 +23,12 @@ At `b = 0` the integrand is `x*exp(a)`, so the second piece should be
 The piece exists only when `Dt/t` is free of `x`. For the function `T(x)`
 that `t` stands for (after `DE.backsubs`, as the final result writes it),
 `T'/T = k` free of `x` and `Dt = 0` mean `k = 0`, so `T` is constant and
-equals `T(0)`. bela substitutes `t = T(0)` (`exp(a)`, `sqrt(exp(a))`)
+equals `T(0)`. sympy-Bela substitutes `t = T(0)` (`exp(a)`, `sqrt(exp(a))`)
 when `T'/T` is free of `x` and `T(0)` is finite, and keeps SymPy's 1
 otherwise (`crates/bela-core/src/integrals/risch/hyperexponential.rs`).
 `exp(a/2)` would be wrong for `sqrt(exp(a))` with `Abs(im(a)) > pi`.
 
-| Integrand | bela `b = 0` piece |
+| Integrand | Bela `b = 0` piece |
 |---|---|
 | `x*exp(a + b*x)` | `x**2*exp(a)/2` |
 | `x*exp(-a - b*x)` | `x**2*exp(-a)/2` |
@@ -44,4 +44,4 @@ unchanged.
 The seed-883 replay also reproduced the error after adding `1` to the
 exponential phase. For `integrate(x*exp(a + 1 + b*x), x)`, the pinned
 fallback still differentiates to `1` at `a=x=1, b=0`, instead of `exp(2)`.
-Both bela interfaces passed the exact checks for both parameter branches.
+Both Bela interfaces passed the exact checks for both parameter branches.

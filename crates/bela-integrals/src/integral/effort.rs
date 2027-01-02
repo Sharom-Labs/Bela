@@ -14,7 +14,12 @@ const TIMES: u32 = 30;
 fn open(e: &Expr) -> usize {
     crate::traverse::post_order(std::slice::from_ref(e))
         .iter()
-        .filter(|n| matches!(n.node(), Node::Compound(Compound::Integral, _)))
+        .filter(|n| {
+            matches!(
+                n.node(),
+                Node::Compound(Compound::Integral | Compound::NonElementaryIntegral, _)
+            )
+        })
         .count()
 }
 
@@ -38,7 +43,7 @@ fn is_better(found: &Expr, usual: &Expr) -> bool {
 
 /// Whether the user stopped the computation: by an exception of the host, or by
 /// C's `bela_interrupt`.
-fn is_stop(e: &Error) -> bool {
+pub(super) fn is_stop(e: &Error) -> bool {
     match e {
         Error::Foreign(_) => true,
         Error::Runtime(message) => *message == bela_core::par::INTERRUPTED_MSG,

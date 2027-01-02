@@ -427,6 +427,18 @@ fn attempt_extended_by(
     if let Some(plain) = within(SPECIAL, || arguments::plain(c, &answer.primitive)) {
         answer.primitive = plain;
     }
+    let has_owens_t =
+        |e: &Expr| super::has_node(e, |n| matches!(n.node(), Node::Func(Func::OwensT, _)));
+    if has_owens_t(&answer.primitive) {
+        // The parts of a sum may have terms that cancel.
+        let expanded = within(SPECIAL, || c.expand_mul_(&answer.primitive));
+        let failed = crate::build::take_pending_error().is_some();
+        if let Some(expanded) = expanded.filter(|_| !failed)
+            && 2 * choose::size(&expanded) <= choose::size(&answer.primitive)
+        {
+            answer.primitive = expanded;
+        }
+    }
     let short = within(SPECIAL, || shorter::simplified(c, x, &answer.primitive)).flatten();
     let failed = crate::build::take_pending_error().is_some();
     let short = short.filter(|e| {
@@ -435,7 +447,14 @@ fn attempt_extended_by(
     // Where the check can't find the values of one form, it can't for the other.
     let again = short.is_none() || is_elementary(&answer.primitive);
     let mut forms = short.into_iter().chain(again.then_some(answer.primitive));
-    let primitive = forms.find(|e| within(CHECK, || right(c, f, x, e)) == Some(Checked::Right))?;
+    let passes = |e: &Expr| within(CHECK, || right(c, f, x, e)) == Some(Checked::Right);
+    let primitive = forms.find(|e| {
+        if has_owens_t(e) {
+            verify::with_negative_points(|| passes(e))
+        } else {
+            passes(e)
+        }
+    })?;
     let tidied = within(SPECIAL, || tidy::tidy(c, f, x, &primitive)).unwrap_or(primitive);
     match completed(c, f, x, tidied, &answer.nonzero) {
         Attempt::Answer(e) | Attempt::Candidate(e, ..) | Attempt::Compared(e) => Some(e),
@@ -717,6 +736,7 @@ fn special(f: Func) -> bool {
             | EllipticPi
             | Hyper
             | Appellf1
+            | OwensT
     )
 }
 

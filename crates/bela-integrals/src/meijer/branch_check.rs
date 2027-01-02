@@ -579,7 +579,14 @@ impl MeijerBranchCheckContextInternal for crate::Context {
         // an unevaluated integral is not.
         let unevaluable = |e: &Expr| {
             has_node(e, |n| {
-                matches!(n.node(), Node::Compound(crate::expr::Compound::Integral, _))
+                matches!(
+                    n.node(),
+                    Node::Compound(
+                        crate::expr::Compound::Integral
+                            | crate::expr::Compound::NonElementaryIntegral,
+                        _
+                    )
+                )
             })
         };
         let Some((probes, parametric)) = self.branch_probes(f, x) else {
@@ -703,7 +710,11 @@ impl MeijerBranchCheckContextInternal for crate::Context {
             matches!(
                 n.node(),
                 Node::Func(Func::Hyper | Func::Meijerg, _)
-                    | Node::Compound(crate::expr::Compound::Integral, _)
+                    | Node::Compound(
+                        crate::expr::Compound::Integral
+                            | crate::expr::Compound::NonElementaryIntegral,
+                        _
+                    )
             )
         }) {
             return false;

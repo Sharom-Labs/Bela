@@ -33,7 +33,7 @@ corrected forward rows are:
   `exp(b*(s - sqrt(s**2 + a**2))/2)/sqrt(s**2 + a**2)`.
 
 The form `-Ei(-z)` equals `expint(1, z)` only for positive `z`; elsewhere
-in the half-plane it is off by `I*pi`, so bela returns `expint`.
+in the half-plane it is off by `I*pi`, so sympy-Bela returns `expint`.
 
 The inverse rows with a wrong value are `(sqrt(s) + b)**-2`,
 `(sqrt(s) + b)**-4`, `sqrt(s)/((s - b)*(sqrt(s) + a))` (an `erfc` for an
@@ -43,7 +43,7 @@ only for `b = 0`.
 
 SymPy also applies a row where it doesn't hold, such as
 `bessely(0, a*t)` for a negative `a`, and `1/sqrt(3 - 4*s**2)`, where the
-square root of a negative leading coefficient is pulled out. bela applies
+square root of a negative leading coefficient is pulled out. Bela applies
 a row only on parameters for which it holds in the whole half-plane of
 convergence, and otherwise leaves the transform unevaluated.
 

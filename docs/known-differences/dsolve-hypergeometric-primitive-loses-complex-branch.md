@@ -1,7 +1,7 @@
 # `dsolve` uses a real-chart hypergeometric primitive as an unrestricted complex solution
 
 For `y' = x*(y**2 - 1)**(2/3)` (Abbasi row 1617), SymPy 1.14.0
-returns the relation below and bela compatibility prints it byte-exactly.
+returns the relation below and sympy-Bela compatibility prints it byte-exactly.
 The primitive has a phase appropriate to the real `|y| < 1` chart, but the
 returned equality states no domain restriction. At a regular complex
 point the principal slope requires the opposite phase.

@@ -20,6 +20,6 @@ slope `-2401`. Both points are interior to the defined domain, so neither
 branch conventions nor a constant of integration explains the error.
 
 The seed-877 replay of historical record 284 retained the logarithmic
-term on both bela interfaces. Its literal mutation replaces 2401 by 6561
+term on both sympy-Bela interfaces. Its literal mutation replaces 2401 by 6561
 and has the same exact residual. Independent Arb checks first separated
 both reference residuals; the substitutions above give rational witnesses.

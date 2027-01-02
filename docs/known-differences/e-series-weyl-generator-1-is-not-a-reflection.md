@@ -8,7 +8,7 @@ A generating reflection must have order two. The published simple root is
 `I - 2*alpha*alpha.T/(alpha.T*alpha)`. This independently determines every
 entry, reverses alpha, fixes its orthogonal complement, and squares to I.
 
-**bela fixes the defect**, not its output alone: both matrix products and
+**sympy-Bela fixes the defect**, not its output alone: both matrix products and
 element orders use that exact rational reflection. The Rust regression checks
 symmetry and involution of every E6/E7/E8 generator and reversal of alpha.
 Reference comparisons pin the old wrong generator before applying the reviewed
@@ -17,7 +17,7 @@ changing the oracle. No numerical approximation or disabled assertion is used.
 
 Seed 883 tested `r1*r1*r1` and `r1*r1*r1*r1` on all three E ranks.
 An exact reflection's odd powers equal itself and its even powers equal
-the identity. Both bela interfaces passed the entrywise checks; pinned
+the identity. Both Bela interfaces passed the entrywise checks; pinned
 SymPy failed all six mutations.
 
 Three-backend replay seed: `tests/py/fuzz/document_seeds/e-series-weyl-generator-1-is-not-a-reflection.json`.

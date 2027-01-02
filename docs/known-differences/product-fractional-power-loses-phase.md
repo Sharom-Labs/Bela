@@ -7,7 +7,7 @@ this gives `6*sqrt(6)`. The actual factors are `-2*sqrt(2)*I` and
 `-3*sqrt(3)*I`; their product is `-6*sqrt(6)`.
 
 The shortcut is valid for integer exponents or provably positive
-bases. Otherwise bela keeps the symbolic product instead of losing
+bases. Otherwise sympy-Bela keeps the symbolic product instead of losing
 phase information; finite specialization then evaluates the original
 factors. This applies to both `product` and `Product.doit`.
 

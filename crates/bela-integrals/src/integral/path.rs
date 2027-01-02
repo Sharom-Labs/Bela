@@ -415,6 +415,7 @@ fn has_cut(f: Func) -> bool {
             | Func::EllipticE
             | Func::EllipticK
             | Func::EllipticPi
+            | Func::OwensT
     )
 }
 

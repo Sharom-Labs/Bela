@@ -103,7 +103,8 @@ fn integral_new<'py>(
     let function = crate::native::to_value(function)?;
     let r = crate::native::with_ctx(py, |c| match kind {
         Compound::Integral => run_constructor(c, &concrete::INTEGRAL_NEW, function, symbols, kw),
-        _ => concrete::integral_new(c, kind, function, &symbols, kw),
+        _ => concrete::integral_new(c, kind, function, &symbols, kw)
+            .map(|made| bela_native::ops::slim_t1_limits::claimed(c.core, kind, made)),
     })?;
     crate::native::value_to_py(py, r, None)
 }

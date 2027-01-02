@@ -18,7 +18,7 @@ pub(super) type Refusal = &'static str;
 pub(super) type R<T> = Result<T, Refusal>;
 
 const FAILED: Refusal = "the arithmetic failed";
-const WORK: Refusal = "it takes too much work";
+pub(super) const WORK: Refusal = "it takes too much work";
 
 /// The ring without generators.
 pub(super) fn no_variables() -> Arc<PolyRing> {

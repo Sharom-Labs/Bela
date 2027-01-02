@@ -1,7 +1,7 @@
 # Integrals, products, and solutions in another closed form
 
 An antiderivative is determined up to a constant on every interval, and the
-same function has many closed forms. bela looks for an antiderivative by
+same function has many closed forms. sympy-Bela looks for an antiderivative by
 Rubi's rules before SymPy's methods, and evaluates some products and sums that
 SymPy 1.14.0 leaves as they are. SymPy's own tests compare with one form.
 

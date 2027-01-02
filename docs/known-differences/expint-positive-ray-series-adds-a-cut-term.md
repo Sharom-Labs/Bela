@@ -6,5 +6,5 @@ for positive real `z`. In particular the recurrence
 `n*expint(n+1, z) = exp(-z) - z*expint(n, z)` gives
 `expint(4, z) = (2 - z + z**2)*exp(-z)/6 - z**3*expint(1, z)/6`.
 On the positive ray, `expint(1, z)` starts with `-EulerGamma - log(z)`,
-not with an imaginary constant. Bela obtains the cubic term from this
+not with an imaginary constant. sympy-Bela obtains the cubic term from this
 recurrence on the principal sheet.

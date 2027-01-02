@@ -4,4 +4,4 @@ In SymPy 1.14.0 `QQ.algebraic_field(sqrt(2))` takes the sign of an element from 
 leading coefficient of its representation, so `is_negative` is `True` for
 `2 - sqrt(2)`.
 
-bela returns the sign of the number in a real field.
+sympy-Bela returns the sign of the number in a real field.

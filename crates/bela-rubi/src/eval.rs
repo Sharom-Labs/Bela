@@ -1080,7 +1080,7 @@ impl Ev<'_> {
                 };
                 let mut vars = bela_language::pattern::Vars::default();
                 let pat = bela_language::pattern::compile(
-                    &bela_language::pattern::normalize(&pt),
+                    &bela_language::pattern::normalize(pt.clone()),
                     &mut vars,
                     None,
                     c,

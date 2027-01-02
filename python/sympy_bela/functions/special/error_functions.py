@@ -56,6 +56,37 @@ class erf2(_SpecialFunction):
     __slots__ = ()
 
 
+class owens_t(_SpecialFunction):
+    """Owen's T function of the normal distribution, which SymPy doesn't have.
+
+    ``owens_t(h, a)`` is ``Integral(exp(-h**2*(1 + t**2)/2)/(1 + t**2), (t, 0, a))/(2*pi)``.
+    For ``h >= 0`` and ``a > 0`` it is the probability that ``x > h`` and
+    ``0 < y < a*x`` for two independent standard normal variables. It is even in
+    ``h`` and odd in ``a``.
+
+    As a function of a complex ``a`` it has the branch cuts of ``atan(a)``, on the
+    imaginary axis from ``I`` to ``I*oo`` and from ``-I`` to ``-I*oo``. On a cut it is
+    continuous from the same side as ``atan``: from the right for ``I*b`` and from
+    the left for ``-I*b``, with ``b > 1``. In ``h`` it has no cuts.
+
+    The name and the arguments are those of ``scipy.special.owens_t``.
+
+    >>> from sympy_bela import owens_t
+    >>> from sympy_bela.sympy import Symbol, oo
+    >>> h, a = Symbol("h"), Symbol("a")
+    >>> owens_t(0, a)
+    atan(a)/(2*pi)
+    >>> owens_t(h, -a)
+    -owens_t(h, a)
+    >>> owens_t(2, oo)
+    erfc(sqrt(2))/4
+    >>> owens_t(1, 2).evalf()
+    0.0784681869930841
+    """
+
+    __slots__ = ()
+
+
 class erfinv(_SpecialFunction):
     """The inverse error function."""
 
@@ -171,6 +202,7 @@ _r._register_more(
             erfinv,
             erfcinv,
             erf2inv,
+            owens_t,
             Ei,
             expint,
             li,

@@ -281,3 +281,35 @@ def compiled_function(args, expr):
         return outputs if multiple else outputs[0]
 
     return evaluate
+
+
+#: The compiled ``owens_t``, once it is needed.
+_owens_t = None
+
+
+def owens_t(h, a):
+    """``scipy.special.owens_t``, which takes real numbers only, and for complex
+    ones Bela's own."""
+    import numpy as np
+    from scipy import special
+
+    if not (np.iscomplexobj(h) or np.iscomplexobj(a)):
+        return special.owens_t(h, a)
+    global _owens_t
+    if _owens_t is None:
+        import sympy_bela
+        from sympy_bela.sympy import lambdify, symbols
+
+        names = symbols("h a")
+        _owens_t = lambdify(names, sympy_bela.owens_t(*names), modules="bela")
+    return _owens_t(h, a)
+
+
+def mpmath_owens_t(h, a):
+    """Owen's T function with the numbers and the precision of mpmath."""
+    import sympy_bela
+    from mpmath import mp
+    from sympy_bela.sympy import sympify
+
+    value = sympy_bela.owens_t(sympify(mp.mpmathify(h)), sympify(mp.mpmathify(a)))
+    return mp.mpmathify(value.evalf(mp.dps + 3))

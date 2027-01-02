@@ -1,17 +1,18 @@
 # Changes
 
-What changed for users of bela, newest version first. Wrong answers come first
+What changed for users of sympy-Bela, newest version first. Wrong answers come first
 in each version, with the versions that have them: check there whether a result
 that you already have is affected.
 
-## Unreleased
-
-**Numerical arrays:** `lambdify(..., modules="bela", broadcast_constants=True)` fills the broadcast input shape for constant results. The default scalar result is unchanged.
-
-**Numerical code generation:** Pass `sqrtm1_opt` to `codegen.rewriting.optimize` before calling `lambdify`, `ccode`, or `fcode` to avoid cancellation in `sqrt(u) - 1` for finite inputs near `u = 1`.
+## 0.1.9 (Unreleased)
 
 ### Wrong answers corrected
 
+- **`NonElementaryIntegral`** kept its claim when it was changed: with
+  `i = risch_integrate(a*exp(x**2) + 2*x, x)`, the part of `i.subs(a, 0)` that stays
+  unevaluated still claimed to have no elementary antiderivative. After a substitution, a
+  derivative with respect to a parameter, or any other change, it is a plain `Integral`
+  now, except for a new name of a symbol. This is in every version before, and in SymPy.
 - A number that `evalf` can't determine is no longer taken for neither positive
   nor negative.
 - **`residue`** of a gamma or polygamma function at a pole with a symbolic number,
@@ -22,38 +23,23 @@ that you already have is affected.
 - **`sympy.stats.P`** of an event with the absolute value or an even power of a
   function of several variables, such as `P(Abs(X - Y) > 1/2)`, was 0.
 - **`nsolve`** rejects roots that contradict declared assumptions and retries from admissible starting points before reporting no convergence.
-
 - **`rust_code`** casts integer operands when mixed with a floating-point power, even if the power has no realness assumption.
-
 - **`evalf`** uses exact integration for Dirac delta terms instead of missing their mass in pointwise quadrature.
-
 - Strict inequalities against an infinite endpoint now retain cases where an extended-real operand can equal the endpoint.
-
 - **`solve`** can use Lambert W on equations with a positive rational exponential base.
-
 - **`solve`** keeps scalar roots when the equation and unknown are supplied as singleton lists.
-
 - **`subs`** preserves factor order when substituting matrices for noncommutative symbols.
-
 - **Bessel asymptotics** keep the exact binary value of a floating-point order.
-
 - **`trigsimp`** preserves the imaginary unit inside principal powers in Gröbner mode.
-
 - **`atan`** uses the sign of the real part of a ray to choose its limit at infinity.
-
 - **Mutable arrays** support entrywise conjugation and preserve their array type.
-
 - **`uniq`** raises `TypeError` on a non-iterable input when iteration begins.
-
 - **`collect`** retains a standalone series order term.
-
 - **`Poly` and `PurePoly`** interpret a symbolic `Tuple` of coefficients
   in descending degree, just like a list. Dictionary monomial keys may
   also be symbolic tuples.
-
 - **`nsolve`** now uses the selected named numerical method, including
   `bisect`, Newton variants, Muller, and false-position variants.
-
 - **`solve`** no longer gives nonreal values to the real or imaginary components
   of a complex unknown. For example, `solve([x - 1, re(x) - 2], x)` gives `[]`.
 - **`polys.polyconfig.using`** resets temporary polynomial settings even if
@@ -97,16 +83,72 @@ that you already have is affected.
   parametrization of the symmetric ternary quadratic `x*y + y*z + z*x`.
 - **`dsolve`** keeps the principal radius in the first integral of radial
   equations with constant drift, rather than introducing a second sign.
-
 - **`series` and `limit`** expose the simple pole of the lower incomplete
   gamma at each order 0, -1, -2, ..., so multiplication by the distance from
   the pole gives a regular expansion.
-
 - **`linsolve`** refuses nonfinite coefficients instead of returning tuples
   with an undefined coordinate.
 
-### Hangs and errors fixed
+### New
 
+- **`integrate`** says by itself when there is no elementary antiderivative. Where no method
+  finds an antiderivative, not even one with special functions, it looks for a proof, and
+  returns a `NonElementaryIntegral` if there is one: for instance for
+  `integrate(exp(a*x**2 + exp(x)), x)`. Before, this needed `risch=True`. It prints like an
+  `Integral`; the new property `Integral.is_elementary` is `False` for it, and `None` for an
+  integral of which nothing is known. The claim is for general values of the
+  parameters. The proof gets a small amount of work, and more with
+  `bela={"effort": "max"}`. There is no claim for definite integrals.
+- **`integrate`** has answers for products of an exponential `exp(a*x + b)`, a polynomial,
+  and `erf`, `erfc`, or `erfi` of `c*x + d`: `integrate(exp(x)*erf(x), x)` is
+  `exp(x)*erf(x) - exp(1/4)*erf(x - 1/2)`. Where `a` or `c` may be zero, there is a case
+  for it.
+- `owens_t(h, a)`, Owen's T function of the normal distribution, which SymPy doesn't have:
+  `from sympy_bela import owens_t`. It has exact values, both derivatives, numerical values
+  to any precision for real and complex arguments, and `rewrite(Integral)`. `lambdify` uses
+  `scipy.special.owens_t` for real numbers, and `sympify` and `parse_expr` read it.
+- `integrate` has closed forms with `owens_t` for two families that had none:
+  - `exp`, `sin`, `cos`, `sinh`, or `cosh` of a quadratic over a linear factor, such as
+    `exp(x**2)/(x + 1)`, `cosh(a + b*x + c*x**2)/x`, and `cos(x**2 + x)**2/x`, and
+    `f**(c/(a + b*x)**2)/x**2`.
+  - `exp` of a quadratic times `erf`, `erfc`, or `erfi` of a linear term, also times a
+    polynomial, such as `exp(-x**2)*erf(a + b*x)`.
+
+  Definite integrals of these without parameters have closed forms too. With `risch=True`
+  you still get the proof that there is no elementary antiderivative.
+- **Numerical arrays:** `lambdify(..., modules="bela", broadcast_constants=True)` fills the broadcast input shape for constant results. The default scalar result is unchanged.
+- **Numerical code generation:** Pass `sqrtm1_opt` to `codegen.rewriting.optimize` before calling `lambdify`, `ccode`, or `fcode` to avoid cancellation in `sqrt(u) - 1` for finite inputs near `u = 1`.
+
+### Changed
+
+- A `NonElementaryIntegral` is equal to the `Integral` with the same arguments, and has the
+  same hash, so that code such as `integrate(f, x) == Integral(f, x)` works as before.
+
+### Faster
+
+- The greatest common divisor of polynomials over the Gaussian integers or rationals
+  (`gaussian=True`, `extension=I`) takes the fast way for real polynomials. It takes
+  about half the time off the proof that an integral isn't elementary.
+- The first `integrate` of a process, which reads the integration rules, takes less than half
+  of the work: the body of a rule is read when the rule first matches.
+- `integrate` checks its answers faster, most of all long ones with square roots and elliptic
+  integrals: some take a tenth of the work. Enclosures of a value evaluate narrow intervals by
+  their midpoint and an error, with the elementary functions in fixed point, and the errors of
+  the special functions in an answer are counted in one evaluation instead of one for each of
+  them.
+- Complex roots of polynomials of degree over 32, as in `solve` of trigonometric equations
+  with high powers, are approximated by a certified iteration, as those of lower degree, and
+  for all degrees it needs an exact analysis less often.
+
+### Fixed
+
+- `integrate` left integrals in an answer with several terms that it can find by themselves:
+  `integrate(exp(x) + x*exp(x)*log(exp(x) - 1), x)` had `Integral(exp(x)/(exp(x) - 1), x)`
+  in it, which is `log(exp(x) - 1)`. Each of them is tried once more now.
+- `pprint` and `pretty` write a `NonElementaryIntegral` with an integral sign. It was
+  plain text before.
+- Parts of a computation that run on other threads keep the raised limits on work of
+  `bela={"effort": "max"}`. They had the usual ones before.
 - **`solve(..., particular=True)`** chooses values for the unknowns only, not
   for symbols in the coefficients.
 - **`trigsimp(..., method="groebner")`** no longer raises `IndexError` on an

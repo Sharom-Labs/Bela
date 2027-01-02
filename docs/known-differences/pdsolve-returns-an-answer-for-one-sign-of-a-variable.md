@@ -13,7 +13,7 @@ pdsolve(y*u(x, y).diff(x) - x*u(x, y).diff(y) - u(x, y))
 ```
 
 For real `x` and `y` the second branch applies, and its exponent has the wrong
-sign for `y > 0`. bela puts each answer into the equation at points where the
+sign for `y > 0`. sympy-Bela puts each answer into the equation at points where the
 variables have either sign, and returns `F(x**2 + y**2)*exp(atan(x/y))`.
 
 Regression: `tests/py/solvers/pde/test_first_order.py`.

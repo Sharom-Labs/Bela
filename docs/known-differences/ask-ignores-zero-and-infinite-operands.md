@@ -38,7 +38,7 @@ and `Q.imaginary((2*I)**x)` for imaginary `x`
 (`(2*I)**(I*t) = exp(-pi*t/2)*exp(I*t*log(2))` is imaginary at
 `t = pi/(2*log(2))`).
 
-bela answers `None` unless the facts exclude the witness: with
+sympy-Bela answers `None` unless the facts exclude the witness: with
 `Q.nonzero(x)`, `Q.imaginary(I*x)` is true, and with `Q.finite(y)` as well as
 `Q.zero(x)`, `Q.zero(x*y)` is true.
 
@@ -48,6 +48,6 @@ from `Q.complex(x)`, but both expressions are `zoo` at `x=0`. It also
 claims `Q.complex(exp(x))` given `Q.positive_infinite(x)`, despite
 `exp(oo) = oo`, and that `log(x)` is finite given `Q.extended_positive(x)`,
 which admits `oo`. The real part of a real infinity is infinite; sine
-and cosine do not have a complex value there. bela leaves the output
+and cosine do not have a complex value there. Bela leaves the output
 undecided where the assumptions do not exclude these cases, and knows
 that `exp(-oo) = 0`.

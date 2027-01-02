@@ -21,7 +21,7 @@ p.apply_load(5, -3, -1, end=0)  # Accepted, though end is only for distributed l
 The bounded load is `5*SingularityFunction(x, -3, 0) -
 5*SingularityFunction(x, 0, 0)`. A point load (`order=-1`) or moment
 (`order=-2`) is not a distributed load and cannot take an end coordinate.
-bela distinguishes an omitted endpoint from zero for both cases.
+sympy-Bela distinguishes an omitted endpoint from zero for both cases.
 
 The Python cases in
 `tests/py/physics/continuum_mechanics/test_beam_zero_load_end.py` check the

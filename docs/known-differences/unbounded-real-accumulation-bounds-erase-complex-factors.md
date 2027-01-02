@@ -34,7 +34,7 @@ output likewise excludes a valid positive real image.
 Absorb a scalar into the full real bounds only when it is known extended
 real. Otherwise use the existing multiplication fallthrough, which holds
 unknown/complex products and retains the existing Order behavior. Keep the
-established zero and real-infinity conventions unchanged. bela applies
+established zero and real-infinity conventions unchanged. sympy-Bela applies
 this guard in its core bounds arithmetic; no adapter special cases are used.
 
 The scoped reference helper changes only this source branch, with the
@@ -132,4 +132,4 @@ while its reciprocal-square-root counterpart is smaller than every
 positive value in the returned reciprocal-square-root range. Negative
 inputs to the clipped reciprocal square root give imaginary values
 instead. These are one-sided refutations of the pinned reference,
-not exactness certificates for the wider bela bounds.
+not exactness certificates for the wider Bela bounds.

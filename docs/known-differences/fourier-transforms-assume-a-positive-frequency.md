@@ -5,6 +5,6 @@ With a real `k`, SymPy 1.14.0 gives `pi*exp(-2*pi*k)` for
 `pi*exp(-2*pi*Abs(k))`. The integral itself comes with the condition
 `0 < k`, which the transform drops.
 
-bela finds the transform for a positive and for a negative frequency. It
+sympy-Bela finds the transform for a positive and for a negative frequency. It
 keeps one formula if that is right for both, and otherwise writes `Abs(k)` or
 a `Piecewise` on the sign of `k`.

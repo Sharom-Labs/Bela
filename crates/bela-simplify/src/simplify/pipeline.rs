@@ -89,7 +89,7 @@ impl SimplifyPipelineContextInternal for crate::Context {
                 }
                 return self.finite_set(new, true);
             }
-            Node::Compound(Compound::Integral, _) => {
+            Node::Compound(Compound::Integral | Compound::NonElementaryIntegral, _) => {
                 return self.integral_eval_simplify(expr, opts);
             }
             Node::Compound(Compound::Sum, _) => return self.sum_eval_simplify(expr, opts),
@@ -357,7 +357,12 @@ impl SimplifyPipelineContextInternal for crate::Context {
         // `expr.xreplace({i: factor_terms(i) for i in expr.atoms(Integral)})`
         let integrals: Vec<Expr> = post_order(std::slice::from_ref(&e))
             .into_iter()
-            .filter(|n| matches!(n.node(), Node::Compound(Compound::Integral, _)))
+            .filter(|n| {
+                matches!(
+                    n.node(),
+                    Node::Compound(Compound::Integral | Compound::NonElementaryIntegral, _)
+                )
+            })
             .collect();
         if !integrals.is_empty() {
             let map: crate::hash::ExprMap<Expr> = integrals

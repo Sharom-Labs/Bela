@@ -100,4 +100,9 @@ def test_integrate_noncommutative_factor_fallback(
                 difference = (derivative - f).subs(at).evalf(20, chop=1e-15)
                 assert abs(difference) < 1e-12
         return
+    # SymPy leaves the integral of 1 in a sum.
+    one = "Integral(Integer(1), Tuple(Symbol('x')))"
+    if commutative and expression == "1/B+Abs(x)":
+        assert one in expected
+        expected = expected.replace(one, "Symbol('x')")
     assert found == expected

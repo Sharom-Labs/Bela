@@ -13,7 +13,7 @@ complex x the argument of the principal power is in `(-p*pi, p*pi]` and
 cannot reach the negative real axis. At `x=0` the power is zero. Thus on
 this valid parameter fiber the equation again has no root.
 
-bela keeps these generic answers in `solve`, which is used most to rearrange
+sympy-Bela keeps these generic answers in `solve`, which is used most to rearrange
 formulas and returns a list that can't carry a condition. `solveset` states
 the condition. `solve` gives no answer when the assumptions or the numbers
 settle that the right hand side is never a value of the root or inverse

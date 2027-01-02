@@ -28,6 +28,8 @@ pub(crate) struct ThreadState {
     host_digits_limit: usize,
     fixed_seed: bool,
     depth: u32,
+    allowance: u32,
+    for_engine: bool,
     /// The region's [`super::DummiesMade`].
     dummies: Option<std::sync::Arc<std::sync::atomic::AtomicU64>>,
 }
@@ -46,6 +48,8 @@ pub(crate) fn capture() -> Option<Box<dyn bela_par::Captured>> {
         host_digits_limit: crate::display::digits::host_limit(),
         fixed_seed: crate::python_hash::fixed_seed(),
         depth: crate::recursion::depth(),
+        allowance: bela_par::work::allowance(),
+        for_engine: !crate::ext::simplify::for_user(),
         dummies: crate::expr::dummy_counter(),
     }))
 }
@@ -87,6 +91,8 @@ impl bela_par::Captured for ThreadState {
             )),
             fixed_seed: crate::python_hash::replace_fixed_seed(self.fixed_seed),
             depth: crate::recursion::replace_depth(self.depth),
+            allowance: bela_par::work::replace_allowance(self.allowance),
+            for_engine: crate::ext::simplify::replace_for_engine(self.for_engine),
             dummies: crate::expr::replace_dummy_counter(self.dummies.clone()),
         })
     }
@@ -104,6 +110,8 @@ struct Installed {
     host_digits_limit: Option<usize>,
     fixed_seed: bool,
     depth: u32,
+    allowance: u32,
+    for_engine: bool,
     dummies: Option<std::sync::Arc<std::sync::atomic::AtomicU64>>,
 }
 
@@ -119,6 +127,8 @@ impl Drop for Installed {
         crate::display::digits::replace_host_limit_snapshot(self.host_digits_limit);
         crate::python_hash::replace_fixed_seed(self.fixed_seed);
         crate::recursion::replace_depth(self.depth);
+        bela_par::work::replace_allowance(self.allowance);
+        crate::ext::simplify::replace_for_engine(self.for_engine);
         crate::expr::replace_dummy_counter(self.dummies.take());
         crate::build::clear_pending_errors();
         crate::ext::lifecycle::clear_channels();

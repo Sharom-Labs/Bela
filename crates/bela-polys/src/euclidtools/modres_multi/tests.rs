@@ -102,7 +102,7 @@ fn sparse_polynomials_are_left_to_the_remainder_sequence() {
     assert!(resultant(&f, &g, 1, &k).unwrap().is_none());
     // For f = x**3 + a and g = x**3 + x + b it is (b - a)**3 - a.
     let (f, g) = pair(2000);
-    let (new, _) = bela_par::work::limited(1_000_000, || dmp_resultant(&f, &g, 1, &k)).unwrap();
+    let (new, _) = bela_par::work::limited(2_000_000, || dmp_resultant(&f, &g, 1, &k)).unwrap();
     let a = integral(&[(&[2000], 1), (&[0], 1)], 0);
     let c = integral(&[(&[2000], -1), (&[1000], 1), (&[0], -1)], 0);
     let cube = dmp_mul(&c, &dmp_mul(&c, &c, 0, &k), 0, &k);

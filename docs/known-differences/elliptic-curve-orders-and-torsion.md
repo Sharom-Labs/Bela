@@ -12,5 +12,5 @@ SymPy 1.14.0 has these errors for elliptic curves:
 - `order` of a curve over a finite field doesn't count the point at infinity:
   it is 19 for `EllipticCurve(1, 0, modulus=19)`, whose group has 20 elements.
 
-bela adds a point until the sum is the point at infinity, applies the theorem of
+sympy-Bela adds a point until the sum is the point at infinity, applies the theorem of
 Nagell and Lutz to the short Weierstrass form, and counts the point at infinity.

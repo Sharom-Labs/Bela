@@ -17,7 +17,7 @@ pub fn install() {
     static ONCE: std::sync::Once = std::sync::Once::new();
     ONCE.call_once(|| {
         crate::integration::register_doit(|c, e, hints| {
-            crate::risch::integrate::confirmed_in(c, c.integral_doit(e, hints)?)
+            crate::stated(c, c.integral_doit(e, hints)?, hints, false)
         });
         crate::integration::register_singular_points(crate::integral::singular_points::find);
         crate::ext::lifecycle::register(&Lifecycle);
@@ -40,6 +40,9 @@ struct Methods {
     special_cases: usize,
     single_values_suspended: bool,
     density: bool,
+    more_negative: bool,
+    whole: bool,
+    reordered: bool,
 }
 
 impl Methods {
@@ -53,6 +56,9 @@ impl Methods {
             special_cases: NESTED.get(),
             single_values_suspended: exceptional::SUSPENDED.get(),
             density: is_density(),
+            more_negative: verify::MORE_NEGATIVE.get(),
+            whole: crate::dispatch::WHOLE.get(),
+            reordered: crate::integral::reorder::ACTIVE.get(),
         }
     }
 
@@ -65,6 +71,9 @@ impl Methods {
         NESTED.set(self.special_cases);
         exceptional::SUSPENDED.set(self.single_values_suspended);
         set_density(self.density);
+        verify::MORE_NEGATIVE.set(self.more_negative);
+        crate::dispatch::WHOLE.set(self.whole);
+        crate::integral::reorder::ACTIVE.set(self.reordered);
     }
 }
 
@@ -87,6 +96,17 @@ mod tests {
     use super::*;
     use crate::par::Captured;
 
+    fn narrow() -> [bool; 3] {
+        let m = Methods::current();
+        [m.more_negative, m.whole, m.reordered]
+    }
+
+    fn set_narrow(on: bool) {
+        verify::MORE_NEGATIVE.set(on);
+        crate::dispatch::WHOLE.set(on);
+        crate::integral::reorder::ACTIVE.set(on);
+    }
+
     #[test]
     fn another_thread_follows_the_methods_of_the_caller() {
         KEPT.set(true);
@@ -95,15 +115,18 @@ mod tests {
         WITHOUT_OTHERS.set(true);
         NESTED.set(2);
         set_density(true);
+        set_narrow(true);
         let methods = Methods::current();
         std::thread::scope(|scope| {
             scope.spawn(|| {
                 let guard = methods.install();
                 assert!(KEPT.get() && SUSPENDED.get() && NESTED.get() == 2);
                 assert!(COMPARED.get() && WITHOUT_OTHERS.get() && is_density());
+                assert!(narrow() == [true; 3]);
                 drop(guard);
                 assert!(!KEPT.get() && !SUSPENDED.get() && NESTED.get() == 0);
                 assert!(!COMPARED.get() && !WITHOUT_OTHERS.get() && !is_density());
+                assert!(narrow() == [false; 3]);
             });
         });
         KEPT.set(false);
@@ -112,6 +135,7 @@ mod tests {
         WITHOUT_OTHERS.set(false);
         NESTED.set(0);
         set_density(false);
+        set_narrow(false);
     }
 }
 
@@ -121,5 +145,7 @@ struct Lifecycle;
 impl crate::ext::lifecycle::Subsystem for Lifecycle {
     fn clear_thread_memos(&self) {
         super::meijer::clear_memo();
+        super::risch::proof::clear_memo();
+        super::integral::rest::clear();
     }
 }

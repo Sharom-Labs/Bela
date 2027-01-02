@@ -43,7 +43,7 @@ the identity `He_n(x) = 2**(-n/2)*H_n(x/sqrt(2))` gives
 `He_n(0) = 2**(n/2)*sqrt(pi)/gamma((1-n)/2)`, including `He_2(0) = -1`.
 It also keeps `elliptic_pi(n, z, 0)` for a `z` that may lie past `pi/2`, as the
 tangent formula is wrong there for every `n`, not only for special ones.
-Where the parameter is a given number bela returns the defined value instead;
+Where the parameter is a given number sympy-Bela returns the defined value instead;
 that half is on the page
 [constructors give wrong values at exceptional numbers](constructors-give-wrong-values-at-exceptional-numbers.md).
 The native API must not reproduce any of the generic rules: T0414 and T0415

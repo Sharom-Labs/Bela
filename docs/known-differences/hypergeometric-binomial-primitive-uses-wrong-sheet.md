@@ -1,6 +1,6 @@
 # Branch selection in a hypergeometric binomial primitive
 
-SymPy 1.14.0 and the bela strict profile return
+SymPy 1.14.0 and the sympy-Bela strict profile return
 `x*exp(I*pi/3)*hyper((-1/3, 1/2), (3/2,), x**2)` for the integral of
 `(x**2 - 1)**(1/3)` with unrestricted `x`. This was minimized from
 `9_Blake_problems/BlakeProblems#1695` (`x**10*(x**3-1)**(1/3)`).

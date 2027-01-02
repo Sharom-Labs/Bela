@@ -11,7 +11,7 @@ c.apply_load(0, ('w', 9))
 c.remove_loads('w')  # KeyError: 'disrtibuted'
 ```
 
-The load remains present after the error. bela pops from the same
+The load remains present after the error. sympy-Bela pops from the same
 `'distributed'` mapping used by `apply_load` and the membership check, so
 the load is removed. Missing-load diagnostics and point-load removal retain
 the source behavior. Exact reviewed outcomes are pinned in

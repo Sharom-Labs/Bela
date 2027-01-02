@@ -11,7 +11,7 @@ constant produces degree at most one. So `y = p*n + q` is forced. Its
 residual has coefficients `p-1`, `p+q`, and `p`, requiring both `p=1`
 and `p=0`.
 
-bela treats an empty coefficient solution with a nonzero residual as
+sympy-Bela treats an empty coefficient solution with a nonzero residual as
 inconsistent rather than returning the unspecialized ansatz.
 
 The C parity fixture also exercises forcing `n**2+3` with a shifted

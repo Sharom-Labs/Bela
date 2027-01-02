@@ -130,7 +130,7 @@ fn at_the_left_out_value(c: &crate::Context, result: &Expr) -> Result<Expr> {
 
 thread_local! {
     /// Whether an answer with an integral left in it is of no use.
-    static WHOLE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    pub(crate) static WHOLE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 /// Run `f`, whose caller has no use for an answer with an integral left in it.
@@ -257,7 +257,7 @@ impl DispatchContextInternal for crate::Context {
         if kw.risch == Some(true) {
             return Ok(match self.risch_integrate_hook(f, x, kw.conds)? {
                 Attempt::Done((r, i)) => {
-                    let i = super::risch::integrate::confirmed(self, f, x, i)?;
+                    let i = super::risch::claims::confirmed(self, f, x, i)?;
                     Some(self.add_(vec![r, i]))
                 }
                 // Without an integral there may still be a proof of that.
@@ -515,6 +515,11 @@ impl DispatchContextInternal for crate::Context {
                             parts.push(self.py_mul(&coeff, &r)?);
                             continue;
                         }
+                        if !special && let Some(r) = super::error_functions::integrate(self, &g, x)?
+                        {
+                            parts.push(self.py_mul(&coeff, &r)?);
+                            continue;
+                        }
                         return unported_none();
                     }
                     (Attempt::Failed, fallback) => meijer_fallback = fallback,
@@ -571,6 +576,13 @@ impl DispatchContextInternal for crate::Context {
             {
                 // bela: `b**f(x)` as `exp(f(x)*log(b))` (power_exp.rs),
                 // once every method has failed.
+                parts.push(self.py_mul(&coeff, &r)?);
+                continue;
+            }
+            if h.is_none()
+                && !special
+                && let Some(r) = super::error_functions::integrate(self, &g, x)?
+            {
                 parts.push(self.py_mul(&coeff, &r)?);
                 continue;
             }

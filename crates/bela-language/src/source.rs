@@ -2,23 +2,69 @@
 //! AC matcher, substitution, guard continuations and evaluator as user definitions.
 use super::*;
 use crate::pattern::{Binds, Class, Pat, Vars, class_of};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 #[derive(Clone)]
 pub struct NativeDefinition {
     pub lhs: T,
-    pub rhs: T,
-    pub guard: Option<T>,
+    pub body: LazyBody,
     pub patterns: Vec<Pat>,
+    /// The classes of subject that the first pattern can match; `None` for any.
+    pub accepts: Option<Vec<Class>>,
     pub vars: Vars,
     /// Bind typed variables first (e.g. the integration variable), before AC search.
     pub prebind: Vec<usize>,
     pub needs: Vec<Vec<Class>>,
-    /// For each name of `vars` whether the guard is false unless its value is
-    /// free of the first typed variable.
-    pub constant: Vec<bool>,
     pub section: String,
     pub ordinal: usize,
+}
+
+/// What a definition says once its patterns match.
+#[derive(Clone)]
+pub struct Body {
+    pub rhs: T,
+    pub guard: Option<T>,
+    /// For each name of the variables whether the guard is false unless its
+    /// value is free of the first typed variable.
+    pub constant: Vec<bool>,
+}
+
+/// A [`Body`], or its text until it is first asked for: of thousands of rules
+/// few ever match, and most of their text is in the bodies.
+#[derive(Clone)]
+pub struct LazyBody {
+    known: OnceLock<Body>,
+    text: Option<(Box<str>, ReadBody)>,
+}
+
+/// Reads the body of a definition from its text.
+pub type ReadBody = fn(&NativeDefinition, &str) -> Body;
+
+impl From<Body> for LazyBody {
+    fn from(body: Body) -> Self {
+        Self {
+            known: OnceLock::from(body),
+            text: None,
+        }
+    }
+}
+
+impl LazyBody {
+    pub fn later(text: &str, read: ReadBody) -> Self {
+        Self {
+            known: OnceLock::new(),
+            text: Some((text.into(), read)),
+        }
+    }
+}
+
+impl NativeDefinition {
+    pub fn body(&self) -> &Body {
+        self.body.known.get_or_init(|| {
+            let (text, read) = self.body.text.as_ref().expect("a body or its text");
+            read(self, text)
+        })
+    }
 }
 #[derive(Default)]
 pub struct DefinitionSource {
@@ -88,10 +134,11 @@ impl Session {
     pub fn source_down_values(&self, head: &str) -> Vec<T> {
         self.source_definitions(head)
             .map(|d| {
-                let rhs = if let Some(g) = &d.guard {
-                    T::app("Condition", vec![d.rhs.clone(), g.clone()])
+                let body = d.body();
+                let rhs = if let Some(g) = &body.guard {
+                    T::app("Condition", vec![body.rhs.clone(), g.clone()])
                 } else {
-                    d.rhs.clone()
+                    body.rhs.clone()
                 };
                 T::app(
                     "RuleDelayed",
@@ -129,8 +176,9 @@ impl Session {
                 Ok(value)
             };
             let lhs = Self::lower_tree(&d.lhs, &mut atom)?;
-            let mut rhs = Self::lower_tree(&d.rhs, &mut atom)?;
-            if let Some(guard) = &d.guard {
+            let body = d.body();
+            let mut rhs = Self::lower_tree(&body.rhs, &mut atom)?;
+            if let Some(guard) = &body.guard {
                 rhs = Value::Call(
                     Box::new(condition.clone()),
                     vec![rhs, Self::lower_tree(guard, &mut atom)?],
@@ -182,6 +230,7 @@ impl Session {
                 _ => vec![class_of(x)],
             })
             .unwrap_or_default();
+        let class = xs.first().map(class_of);
         for source in self.definition_sources.clone() {
             let Some(defs) = source.down_values.get(head) else {
                 continue;
@@ -190,10 +239,10 @@ impl Session {
                 if def.patterns.len() != xs.len() {
                     continue;
                 }
-                if let (Some(p), Some(x)) = (def.patterns.first(), xs.first()) {
-                    if p.classes().is_some_and(|cs| !cs.contains(&class_of(x))) {
-                        continue;
-                    }
+                if let (Some(accepts), Some(class)) = (&def.accepts, class)
+                    && !accepts.contains(&class)
+                {
+                    continue;
                 }
                 if !def
                     .needs
@@ -205,6 +254,7 @@ impl Session {
                 // A rule whose guard ran out of work is only declined; stop here.
                 bela_core::interrupt::check_work().map_err(|e| e.to_string())?;
                 self.source_stats.attempts += 1;
+                let body = def.body();
                 let mut bs = vec![None; def.vars.names.len()];
                 let mut order = def.prebind.clone();
                 order.extend((0..xs.len()).filter(|i| !def.prebind.contains(i)));
@@ -214,7 +264,7 @@ impl Session {
                 let (mut lowered_guard, mut lowered_rhs) = (None, None);
                 let mut matcher = Matcher::new(&c);
                 if let Some(&i) = def.prebind.first() {
-                    matcher = matcher.with_constant(&def.constant, &xs[i]);
+                    matcher = matcher.with_constant(&body.constant, &xs[i]);
                 }
                 match_arguments(&matcher, def, &xs, &order, 0, &mut bs, &mut |bs| {
                     let b = def
@@ -226,7 +276,7 @@ impl Session {
                             v.as_ref().map(|v| (n.clone(), Value::Expr(v.clone())))
                         })
                         .collect();
-                    if let Some(g) = &def.guard {
+                    if let Some(g) = &body.guard {
                         let guard = self.lowered(&mut lowered_guard, g)?;
                         let guard = self.substitute(guard, &b);
                         self.native_source_depth += 1;
@@ -241,7 +291,7 @@ impl Session {
                             }
                         }
                     }
-                    let rhs = self.lowered(&mut lowered_rhs, &def.rhs)?;
+                    let rhs = self.lowered(&mut lowered_rhs, &body.rhs)?;
                     let rhs = self.substitute(rhs, &b);
                     self.native_source_depth += 1;
                     let out = self.eval(rhs);

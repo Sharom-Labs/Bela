@@ -29,6 +29,11 @@ fn factors_where_the_work_ends() {
             whole, e,
             "an interrupted call must not cache an unfactored result"
         );
-        assert!(c.cancel(&c.sub_(&whole, &e), &[]).unwrap().is_zero());
+        for (p, q) in [(1, 1), (3, 5), (-7, 2)] {
+            let at = [(x.clone(), c.int(p)), (y.clone(), c.int(q))];
+            let there = crate::subs::xreplace(&[c.sub_(&whole, &e)], &at.into_iter().collect());
+            let there = there.unwrap().remove(0);
+            assert!(there.is_zero(), "{whole}");
+        }
     }
 }

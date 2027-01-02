@@ -103,8 +103,13 @@ pub fn change_index(c: &Ctx<'_>, a: &Args) -> Result<Value> {
     if !c.host.exports_containers()
         && let Value::Expr(expr) = &value
     {
-        let Node::Compound(kind @ (Compound::Sum | Compound::Product | Compound::Integral), _) =
-            expr.node()
+        let Node::Compound(
+            kind @ (Compound::Sum
+            | Compound::Product
+            | Compound::Integral
+            | Compound::NonElementaryIntegral),
+            _,
+        ) = expr.node()
         else {
             return Err(Error::Type("expected an expression with limits".into()).into());
         };

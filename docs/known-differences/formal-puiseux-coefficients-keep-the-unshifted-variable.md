@@ -5,7 +5,7 @@ Pinned SymPy 1.14.0 puts `sqrt(x)*(x - 1)` in the cubic truncation of
 of the local variable. The leading terms, with `t = x - 1 > 0`, are
 `sqrt(2)*sqrt(t)*(1 - t/12 + 3*t**2/160)`.
 
-Bela transforms both coefficient and monomial sequences back to the
+sympy-Bela transforms both coefficient and monomial sequences back to the
 requested variable, preserving fractional powers of the local coordinate.
 
 ```python

@@ -1,8 +1,8 @@
-# How bela differs from SymPy
+# How sympy-Bela differs from SymPy
 
-bela offers the API of SymPy 1.14, and code written for SymPy should run
+Bela offers the API of SymPy 1.14, and code written for SymPy should run
 unchanged. Its answers are not always the same. Where SymPy's answer is wrong
-or incomplete, bela aims for the right one, and where bela finds a shorter or
+or incomplete, Bela aims for the right one, and where Bela finds a shorter or
 more general result it may return that. This page summarizes the differences,
 and why they exist. For a case-by-case reference, see the
 [evidence index](known-differences-index.md). The
@@ -16,7 +16,7 @@ import sympy
 ```
 
 The alias reports its version as `1.14.0+bela` and never falls back to the
-real SymPy. To use bela only in one module, use
+real SymPy. To use Bela only in one module, use
 `import sympy_bela.sympy as sympy` instead. Do not mix objects from the two
 engines. Bela supports CPython 3.11 and newer.
 
@@ -27,7 +27,7 @@ engines. Bela supports CPython 3.11 and newer.
   expected failures, skips and slow tests), and 256 were optional,
   explicitly skipped or excluded infrastructure. Of the 14 eligible for a
   paired probe, **four** passed upstream in under a second and reproducibly
-  failed under bela. The other ten were not confirmed fast failures.
+  failed under Bela. The other ten were not confirmed fast failures.
   The suite also tracks 4,404 passing doctests.
 - The test suites of eight projects built on SymPy (51,345 tests) give
   unchanged results.
@@ -54,17 +54,17 @@ their text.
 
 **4. Implementation details that rarely matter.**
 - **Deterministic results.** A few SymPy algorithms give different answers
-  depending on `PYTHONHASHSEED`; bela gives one deterministic answer.
+  depending on `PYTHONHASHSEED`; Bela gives one deterministic answer.
 - **Object identity.** Equal expressions compare equal, but `a is b` may differ
   from SymPy, which depends on its cache state. Compare with `==`.
 - **Symbol names are immutable.** Renaming a `Symbol` after creation raises
   `AttributeError`; in SymPy it can silently corrupt dictionaries and sets.
-- **Error messages** can name bela classes, and some internal orderings (for
+- **Error messages** can name Bela classes, and some internal orderings (for
   example sparse matrix storage) differ where SymPy does not promise an order.
 - **User `Expr` subclasses** without `is_commutative` are treated as
   commutative in `Mul`, where SymPy treats them as noncommutative.
 
-**5. Numeric range limits.** bela's arbitrary-precision floats keep the binary
+**5. Numeric range limits.** Bela's arbitrary-precision floats keep the binary
 exponent in a 64-bit integer. Results beyond about `exp(2**62)` stay
 unevaluated instead of becoming astronomically large floats, and a few
 assumptions SymPy decides numerically there answer `None`.
@@ -87,7 +87,7 @@ shorter by the measure in use, so `x**2 + 2*x + 1` gives `(x + 1)**2`, and
 `x**5 - 1` stays. Very large expressions are left as SymPy has them. Other
 functions that simplify inside, such as `solve` and `integrate`, are unchanged.
 
-## What bela adds without changing SymPy behavior
+## What Bela adds without changing SymPy behavior
 
 Extra options on SymPy operations use `bela=`. For example,
 `simplify(expr, bela={"effort": "max"})` looks for the shortest form with every
@@ -140,6 +140,66 @@ integrate(f, x, bela={"effort": "max"})    # solved, with elliptic integrals
 What the second attempt finds out is remembered like other intermediate results, so a
 plain call later in the same session can find an answer that it doesn't find alone.
 The answer is checked in the same way.
+
+Where no method finds an indefinite integral, not even one with special functions,
+`integrate` tries to prove that no elementary antiderivative exists. With a proof it
+returns a `NonElementaryIntegral`, which SymPy only does for `risch=True`. It is a
+subclass of `Integral`, prints like one, and has the same methods:
+
+```python
+from sympy import Integral, exp, integrate, symbols
+from sympy.integrals.risch import NonElementaryIntegral
+
+a, x = symbols("a x")
+f = exp(a*x**2 + exp(x))
+result = integrate(f, x)                    # Integral(exp(a*x**2 + exp(x)), x)
+result.is_elementary                        # False: there is a proof
+isinstance(result, NonElementaryIntegral)   # True
+result == Integral(f, x)                    # True
+type(result.subs(a, 0))                     # Integral: no claim for a special value
+```
+
+- The proof is for general values of the parameters. For special ones there can be an
+  elementary antiderivative.
+- A plain `Integral` says nothing: the attempt does a limited amount of work, and some
+  proofs are out of its reach. `bela={"effort": "max"}` allows more.
+- Where the answer is a sum of several integrals, each one is tried once more by itself,
+  and then each one that is left can have the claim.
+- In Bela a `NonElementaryIntegral` is equal to the `Integral` with the same arguments,
+  and has the same hash. In SymPy the two differ. `is_elementary` tells them apart.
+- `is_elementary` is an attribute of integrals that SymPy doesn't have: `False` with such
+  a proof, and `None` where nothing is known, as for every definite integral. It is no
+  assumption, and doesn't start a computation. A `NonElementaryIntegral` that you make
+  yourself has `False` too: nothing checks that claim.
+- Whatever changes the integral loses the claim, except for a new name of a symbol.
+  SymPy keeps it for any substitution, also where it is false then.
+
+`owens_t(h, a)` is Owen's T function,
+`Integral(exp(-h**2*(1 + t**2)/2)/(1 + t**2), (t, 0, a))/(2*pi)`, with the name and the
+arguments of `scipy.special.owens_t`. It is a wedge of the two-dimensional normal
+distribution: for `h >= 0` and `a > 0` the probability that `x > h` and `0 < y < a*x`.
+`integrate` uses it for `exp`, `sin`, `cos`, `sinh`, and `cosh` of a quadratic over a linear
+factor, and for `exp` of a quadratic times `erf`, `erfc`, or `erfi` of a linear term. Except
+in special cases, these have no elementary antiderivative.
+
+```python
+from sympy import erf, exp, integrate, symbols
+from sympy_bela import owens_t
+
+a, x = symbols("a x")
+owens_t(1, 2).evalf()               # 0.0784681869930841
+owens_t(x, a).diff(a)               # exp(-x**2*(a**2 + 1)/2)/(2*pi*(a**2 + 1))
+integrate(exp(x**2)/(x + 1), x)     # has Ei and owens_t
+```
+
+SymPy has no such function, so `from sympy import *` doesn't bring it. `sympify` and
+`parse_expr` do know the name, and read a printed answer back. For a complex `a`, the
+function has the branch cuts of `atan(a)`, and the same side on them.
+
+On these cuts, an antiderivative with `owens_t` can jump by a constant, as one with `log` or
+`atan` can: that of `exp(x**2)/(x + 1)` has another imaginary part for `x > 1` than for
+`x < 1`. So don't subtract its values at two points, but ask for the definite integral:
+`integrate(exp(x**2)/(x + 1), (x, 0, 2))` counts the jumps, and is checked numerically.
 
 `F.jacobian(X, bela={"minimize": "operations"})` and
 `hessian(f, X, bela={"minimize": "operations"})` are for matrices that you are

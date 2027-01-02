@@ -18,7 +18,7 @@ positive, `r` real, and `w` any complex number:
 `FiniteSet(e/3).intersect(S.Integers)` is then empty, and equations with
 solutions become `False`.
 
-In bela these facts are None unless a proof gives True or False. Its answer
+In sympy-Bela these facts are None unless a proof gives True or False. Its answer
 is less definite there, and never contradicts a value that the assumptions
 allow. A property test puts such values into every True and False fact of
 about 8,000 expressions.
@@ -44,7 +44,7 @@ base. On `(-4, -7/2]`, `Gamma(t)` tends to `+oo` at the left end and is
 those endpoints has `Gamma(t) = 1`. Then `ff(0, 1 - t) = 1/Gamma(t) = 1`
 with noninteger order. This disproves the inference used by the guarded
 assertions, not specifically the claim for orders `k + pi` with integer
-`k`; bela has no proof for that narrower family either.
+`k`; Bela has no proof for that narrower family either.
 
 An unknown lower argument also does not turn `binomial(-1, x)` into a
 pole. At `x = 1`, its value is `-1`. An unevaluated integral of

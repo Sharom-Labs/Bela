@@ -15,7 +15,7 @@ solveset(sin(1/x), x, S.Reals)
 real numbers. The same happens for other functions and negative powers, such
 as `tan(1/x)` and `sin(1/x**2)`.
 
-bela removes 0 from the targets of a negative power; here `n = 0` is taken
+sympy-Bela removes 0 from the targets of a negative power; here `n = 0` is taken
 out of the integers.
 
 Regression: `tests/py/solvers/solveset/test_solveset_principal_branches.py::test_zero_is_no_value_of_a_negative_power`.

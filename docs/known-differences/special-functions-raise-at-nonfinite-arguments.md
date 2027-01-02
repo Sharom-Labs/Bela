@@ -14,7 +14,7 @@ The same errors come out of operations that only look at a value on the way:
 and assumption queries.
 
 There is no number at such an argument, and asking for one is not a mistake of
-the caller. In bela `evalf` gives `nan`, relations and roundings stay as they
+the caller. In sympy-Bela `evalf` gives `nan`, relations and roundings stay as they
 are written, and assumption queries answer `None`. Where the function has a
 limit that mpmath returns, that value is unchanged: `erf(oo)` is `1`, and
 `LambertW(oo*I).evalf()` is `oo + 1.5707963267949*I`.

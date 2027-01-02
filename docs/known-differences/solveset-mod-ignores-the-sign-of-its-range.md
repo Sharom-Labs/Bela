@@ -14,7 +14,7 @@ and in `(m, 0]` for `m < 0`. So `Mod(x, 3) = -1` and `Mod(x, -3) = 1` have
 no solution; for example `Mod(2, 3) = 2`, not `-1`. `invert_modular` only
 rejects targets with `|rhs| >= |m|`.
 
-bela also returns `EmptySet` when the target and the modulus have
+sympy-Bela also returns `EmptySet` when the target and the modulus have
 opposite strict signs.
 
 Regression: `tests/py/solvers/solveset/test_solveset_modular.py::test_mod_solution_set_matches_brute_force`.

@@ -18,7 +18,7 @@ a.remove_load('D')  # KeyError: 2; D remains in _conc_loads but not _loads_appli
 The distributed case similarly fails with two loads starting at `3`.
 Independently, coincident forces superpose (`15 + 10 = 25`), and removing
 `15` must leave the `10` contribution at that coordinate until it too is
-removed. bela retains each x/y discontinuity while another corresponding
+removed. sympy-Bela retains each x/y discontinuity while another corresponding
 concentrated/distributed load still uses it, then removes it with the final
 load. Tests verify both label removal and that the final load/moment expressions
 simplify to zero. Exact wrong reference errors are pinned in

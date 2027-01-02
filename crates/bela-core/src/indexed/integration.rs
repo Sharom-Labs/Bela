@@ -83,7 +83,7 @@ pub fn without_index_parameters(e: &Expr) -> Option<(Expr, ExprMap<Expr>)> {
     for n in &nodes {
         bound.extend(crate::build::binder::bound_names(n).ok()?);
         // The variable of an indefinite integral is free in it.
-        if let Node::Compound(Compound::Integral, a) = n.node() {
+        if let Node::Compound(Compound::Integral | Compound::NonElementaryIntegral, a) = n.node() {
             variables.extend(
                 a[1..]
                     .iter()

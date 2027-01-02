@@ -10,7 +10,7 @@ Matrix([Matrix(2, 0, []), Matrix(3, 0, [])])
 
 The flattened data are empty, but the result has five rows and no columns.
 Recovering the row count from the number of entries divided by the column
-count cannot work when the column count is zero. bela uses the explicit
+count cannot work when the column count is zero. sympy-Bela uses the explicit
 heights of the blocks instead. This does not make ragged raw inputs such
 as `Matrix([[1, 2], []])` valid; they still raise, like the pinned constructor.
 

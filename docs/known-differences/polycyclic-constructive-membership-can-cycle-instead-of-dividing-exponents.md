@@ -15,7 +15,7 @@ This bounds the reference defect without a hanging subprocess or changing its
 mathematical results. The target is
 `tests/py/combinatorics/test_pc_groups.py`.
 
-**bela fixes the defect.** Both the typed Rust collector and its shared native
+**sympy-Bela fixes the defect.** Both the typed Rust collector and its shared native
 operation solve `leading * coordinate = target (mod relative_order)` using
 extended GCD. This also handles a nonunit leading exponent when the target is
 in its cyclic subgroup, and returns nonmembership when the congruence has no

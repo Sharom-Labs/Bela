@@ -2,7 +2,7 @@
 
 SymPy 1.14 simplifies
 `ff(zoo*(n + S.Half), 1 + sqrt(p))`, with negative n and positive p,
-to 1. bela formerly simplified it to NaN. **Neither answer is correct**
+to 1. sympy-Bela formerly simplified it to NaN. **Neither answer is correct**
 throughout the expression's supported parameter specializations.
 
 ## Independent definition and witness
@@ -30,7 +30,7 @@ rules and still turn the held function into NaN.
 
 ## Correction and limits
 
-bela preserves the existing rising/falling factorial when a gamma rewrite
+Bela preserves the existing rising/falling factorial when a gamma rewrite
 encounters explicit scalar nonfinite base arithmetic. Gamma and
 combinatorial normalization likewise avoid finite-field transformations
 across such factorials, including nested occurrences. The shared predicate
@@ -60,7 +60,7 @@ assertion or TEST_EDITS is changed.
 The same issue occurs for reciprocal order `1 + 1/sqrt(p)` (historical
 record `:1569`). With `n=-2, p=1, y=1`, the unsimplified historical
 inputs `digamma(0)*(n + 1/2)` and `y/y + 1/sqrt(p)` give `zoo` and 2
-respectively. Pinned SymPy returns 1 after simplification; both bela
+respectively. Pinned SymPy returns 1 after simplification; both Bela
 interfaces retain the factorial. The raw seed is
 `tests/py/fuzz/factorial_reciprocal_order.json`.
 

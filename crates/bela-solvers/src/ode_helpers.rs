@@ -39,7 +39,7 @@ pub fn is_func(e: &Expr, f: Func) -> bool {
 }
 
 pub fn is_kind(e: &Expr, k: Compound) -> bool {
-    matches!(e.node(), Node::Compound(j, _) if *j == k)
+    matches!(e.node(), Node::Compound(j, _) if j.without_claim() == k)
 }
 
 #[doc(hidden)]

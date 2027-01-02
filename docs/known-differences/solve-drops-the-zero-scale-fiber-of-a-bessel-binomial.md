@@ -25,12 +25,12 @@ literal mutation (seed 883, record `:1468`). The original is seeded in
 the document corpus mutator changes the order from `9/16` to `25/16`.
 The three-way document replay refutes SymPy on both inputs.
 
-Both bela interfaces now decline the finite-list request for these
+Both sympy-Bela interfaces now decline the finite-list request for these
 shapes. Regression: `tests/py/solvers/solvers/test_solve_bessel_zero_scale.py`.
 
 The seed-883 document mutations also cover order `27/64` and argument
 `Float(3)/y` (in separate inputs). For argument `c/y`, the same sign-change
 certificate gives a missing root `x=1` on `r=0, y=-c*I/t`. Both mutations
-produced divided lists on all three pre-fix interfaces. The extended bela
+produced divided lists on all three pre-fix interfaces. The extended Bela
 guard matches the mutated order and argument scale before inversion;
 the regression covers exact and floating representations of the scale.

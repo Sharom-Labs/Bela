@@ -1,4 +1,4 @@
-# Using Bela in SageMath
+# Using sympy-Bela in SageMath
 
 Bela supports SageMath since version 0.1.3. You need SageMath itself, with
 Python 3.11 or newer, installed in [the usual

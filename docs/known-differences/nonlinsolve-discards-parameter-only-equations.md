@@ -5,11 +5,11 @@ However, at `x=0` every `k` is valid and at `x=1` none is. The result
 cannot represent both fibers without a condition on `x`.
 
 The suite's `nonlinsolve([x, y-x-5], [y])` has exactly one solution,
-`(5,)`, when `x=0`, and no solution otherwise. bela returns a set
+`(5,)`, when `x=0`, and no solution otherwise. sympy-Bela returns a set
 of tuples that retains both equations; specializing its free parameter
 selects the correct fiber.
 
-For an expression target, bela returns the values the expression takes
+For an expression target, Bela returns the values the expression takes
 on the solutions of the original system (its image), wrapped in solution
 tuples. For `x**2 - 1 = 0`, the only roots over the complex numbers are
 `-1` and `1`, since the equation factors as `(x-1)*(x+1) = 0`. The target
@@ -36,7 +36,7 @@ to `1`. On the all-zero specialization (including the targets and all
 other parameters), every equation vanishes. Setting only the target `m0`
 to `1` then violates the first equation.
 
-bela returns a `ConditionSet` over the ordered tuple of targets,
+Bela returns a `ConditionSet` over the ordered tuple of targets,
 with the conjunction of the original equations as its membership
 predicate. This representation is exact without claiming to have
 parametrized the branches: a tuple is in the set if and only if every

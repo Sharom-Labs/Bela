@@ -34,6 +34,7 @@ mod exponent;
 mod field;
 mod graded;
 mod linear;
+mod memo;
 mod rewrite;
 mod tower;
 
@@ -50,6 +51,7 @@ pub(crate) use decide::Obstruction;
 use decide::{Radical, Verdict};
 use field::{El, R, Refusal};
 use graded::{Graded, Roots};
+pub(crate) use memo::clear as clear_memo;
 use rewrite::Builder;
 use tower::Kind;
 
@@ -61,7 +63,7 @@ use crate::prelude::*;
 use crate::traverse::{has as contains, post_order};
 
 /// The work for one integrand.
-const WORK: u64 = 10_000_000;
+pub(crate) const WORK: u64 = 10_000_000;
 
 /// The largest integrand.
 const NODES: usize = 300;
@@ -81,15 +83,30 @@ struct Form {
 
 /// Why `f` has no elementary integral, or why that isn't proved.
 pub(crate) fn not_elementary(c: &Context, f: &Expr, x: &Expr) -> Result<Obstruction, Refusal> {
+    not_elementary_within(c, f, x, WORK)
+}
+
+/// [`not_elementary`] with at most `limit` units of work.
+pub(crate) fn not_elementary_within(
+    c: &Context,
+    f: &Expr,
+    x: &Expr,
+    limit: u64,
+) -> Result<Obstruction, Refusal> {
+    let limit = limit.min(WORK);
+    memo::known(f, x, limit, || proved(c, f, x, limit))
+}
+
+fn proved(c: &Context, f: &Expr, x: &Expr, limit: u64) -> Result<Obstruction, Refusal> {
     if post_order(std::slice::from_ref(f)).len() > NODES {
         return Err("the integrand is too large");
     }
-    let found = crate::rule_based::within(WORK, || attempts(c, f, x));
+    let found = crate::rule_based::within(limit, || attempts(c, f, x));
     let failed = crate::build::take_pending_error().is_some();
     match found {
         Some(Ok(_)) if failed => Err("a function has no value"),
         Some(found) => found,
-        None => Err("it takes too much work"),
+        None => Err(field::WORK),
     }
 }
 

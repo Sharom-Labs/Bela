@@ -12,7 +12,7 @@ Both cubics are irreducible by the rational root test. The third root is
 `-4 - 27*b**2` is not a rational square, so the splitting field of each
 irreducible cubic has degree six.
 
-bela accepts both roots in `QQ.algebraic_field(r + 2*s)`. The adopted
+sympy-Bela accepts both roots in `QQ.algebraic_field(r + 2*s)`. The adopted
 suite tests compare domain inference with this explicit field, confirm
 its degree is six, and check that the coefficient images satisfy `p`
 exactly. The direct number-field regression also checks that trying to

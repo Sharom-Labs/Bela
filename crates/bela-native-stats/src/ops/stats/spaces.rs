@@ -1,9 +1,9 @@
 //! Probability-space queries return ordinary expressions or domain records.
+use crate::op::{pos, varkw};
+use crate::{Args, Ctx, Op, Result, Ty, Value};
 use bela_stats::prelude::PspaceContext as _;
 #[allow(unused_imports)]
 use bela_stats::prelude::*;
-use crate::op::{pos, varkw};
-use crate::{Args, Ctx, Op, Result, Ty, Value};
 
 fn query(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
     let ps = ctx.sympify_expr(&a.value(0))?;
@@ -70,7 +70,11 @@ fn query(ctx: &Ctx<'_>, a: &Args) -> Result<Value> {
                     .any(|e| {
                         matches!(
                             e.node(),
-                            bela_core::Node::Compound(bela_core::Compound::Integral, _)
+                            bela_core::Node::Compound(
+                                bela_core::Compound::Integral
+                                    | bela_core::Compound::NonElementaryIntegral,
+                                _
+                            )
                         )
                     })
             {

@@ -11,9 +11,9 @@ which is the convergent sum of `-cos(2*k)/k`, is reported divergent, and so is
 From this, `Sum(tan(k)/k**2, (k, 1, oo)).is_convergent()` is `True`, which isn't
 known.
 
-bela uses the bound to prove divergence only if the term divided by it has a
+sympy-Bela uses the bound to prove divergence only if the term divided by it has a
 finite nonzero limit. Dirichlet's test is applied to the term and not to its
 order. For a term `g(k)*u(k)`, with `g` decreasing to 0 and `u` a polynomial in
-sines, cosines and powers of -1, bela splits off the mean of `u` over the
+sines, cosines and powers of -1, Bela splits off the mean of `u` over the
 integers. The rest converges, so a nonzero mean leaves the sum of `g` to decide.
 An `Order` keeps a function that has poles arbitrarily near the point.

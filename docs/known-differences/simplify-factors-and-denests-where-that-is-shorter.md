@@ -1,6 +1,6 @@
 # `simplify` factors, rationalizes, and denests where that is shorter
 
-Bela's `simplify` takes further steps after those that SymPy 1.14.0 has:
+sympy-Bela's `simplify` takes further steps after those that SymPy 1.14.0 has:
 factoring, also inside of functions, rationalizing and denesting numbers, and
 recognizing zero. A step is taken only if the result is shorter by the measure in
 use. The value is the same, but the form can differ:

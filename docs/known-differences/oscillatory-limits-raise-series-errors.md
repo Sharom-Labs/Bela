@@ -20,7 +20,7 @@ In the three power limits, the exponent equals 1 and −1 on two unbounded
 sequences of extrema. The base grows without bound on both, so the values
 tend to infinity and zero, respectively. For the logarithmic product,
 cosine extrema give positive and negative infinity. None has a limit.
-bela keeps the original `Limit` unevaluated instead of leaking an internal
+sympy-Bela keeps the original `Limit` unevaluated instead of leaking an internal
 series error or returning a value.
 
 The same holds for every limit that ends in such an error, or in the

@@ -16,7 +16,7 @@ otherwise: at `a = 2*pi*I` the claimed root is `exp(2*pi*I) = 1`, and
 `log(1) = 0`. An unconditional `{exp(a)}` is wrong for every `a` outside
 the strip.
 
-bela returns `ConditionSet(x, Contains(im(a), Interval.Lopen(-pi, pi)),
+sympy-Bela returns `ConditionSet(x, Contains(im(a), Interval.Lopen(-pi, pi)),
 {exp(a)})` (the condition may print in relational form). Numeric targets
 are decided directly.
 

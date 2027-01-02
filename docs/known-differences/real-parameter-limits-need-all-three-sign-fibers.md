@@ -5,7 +5,7 @@ Pinned SymPy 1.14.0 raises `NotImplementedError` for
 symbol `a`. These families have a limit on every real parameter fiber:
 zero for positive `a`, one for `a=0`, and positive infinity for
 negative `a`. For the second family, write the power as
-`exp(a*log(x))` on the positive axis. bela returns a Piecewise with
+`exp(a*log(x))` on the positive axis. sympy-Bela returns a Piecewise with
 these three cases; the live `test_basic1` adoption checks both families
 on all three sign fibers. Unrestricted complex exponents do not have
 this three-way real sign partition.

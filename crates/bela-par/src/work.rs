@@ -203,6 +203,11 @@ pub fn at_limit() -> bool {
     LEFT.try_with(Cell::get).is_ok_and(|left| left == Some(0))
 }
 
+/// Whether this thread is in a scope of [`limited`].
+pub fn is_limited() -> bool {
+    LEFT.get().is_some()
+}
+
 /// How often something was stopped in this thread's open scopes. What was
 /// computed while this changed was cut short and must not be remembered.
 #[inline]
@@ -223,6 +228,11 @@ thread_local! {
 #[inline]
 pub fn allowance() -> u32 {
     ALLOWANCE.get()
+}
+
+/// Set the [`allowance`] of this thread; the value before.
+pub fn replace_allowance(times: u32) -> u32 {
+    ALLOWANCE.replace(times)
 }
 
 /// No allowance raises a limit above this. An expression that grows without bound

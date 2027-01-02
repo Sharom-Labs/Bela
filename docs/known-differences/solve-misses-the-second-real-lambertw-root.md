@@ -17,7 +17,7 @@ assumptions `log(exp(x))` does not simplify to `x`, so the equation is not
 recognized. It is solved with an unknown right-hand side `u` instead, and the
 branch -1 is dropped because it isn't known to be real for every `u`.
 
-bela uses `x` as the logarithm of `exp(x)`. Two numbers are equal when any of
+sympy-Bela uses `x` as the logarithm of `exp(x)`. Two numbers are equal when any of
 their logarithms are, so no wrong root results from it.
 
 Regression: `tests/py/solvers/bivariate/test_lambert_branches.py`.

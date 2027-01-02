@@ -1,6 +1,6 @@
 # `rsolve` lets the recurrence index leak into a fitted constant
 
-bela evaluates each initial-value expression at the index of its own key
+sympy-Bela evaluates each initial-value expression at the index of its own key
 before fitting the solution or verifying the recurrence. For example,
 `{f(1): binomial(2*n + 1, 3)}` means `f(1) = 1`. Symbols other than the
 recurrence index are not substituted.

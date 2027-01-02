@@ -12,6 +12,6 @@ assert decompose(f) == [f]
 A nontrivial decomposition over the integers is `[x**2 + 1, 2*x**2 + x]`:
 substitution and expansion give `f` exactly. The monic candidate
 `x**2 + x/2` is not integral, but clearing its denominators produces the
-primitive integer candidate. bela checks that the outer component has
+primitive integer candidate. sympy-Bela checks that the outer component has
 integer coefficients before accepting the result. The regression verifies
 composition, not the reference library's one-component answer (T0510).

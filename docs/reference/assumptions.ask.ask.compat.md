@@ -19,7 +19,7 @@ No independent result checker is listed for this operation. A related scalar or 
 
 ## SymPy differences
 
-bela corrects [wrong nonzero answers on the imaginary axis](../known-differences/ask-nonzero-of-imaginary-magnitudes-and-powers.md) from SymPy 1.14; `Q.nonzero` is a real predicate.
+sympy-Bela corrects [wrong nonzero answers on the imaginary axis](../known-differences/ask-nonzero-of-imaginary-magnitudes-and-powers.md) from SymPy 1.14; `Q.nonzero` is a real predicate.
 
 ## Python — native-backed SymPy dialect
 

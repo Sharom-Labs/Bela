@@ -12,7 +12,7 @@ Rewriting `0**x` as an exponential with `log(0)` is not valid. In
 particular, `0**0 = 2**0 = 1`, so zero solves the equation on both the
 real and complex domains. For a fixed finite nonzero opposing base it
 is the only root: off zero the zero-base power is either zero or
-undefined, while the other power is finite and nonzero. bela also
+undefined, while the other power is finite and nonzero. sympy-Bela also
 keeps the original condition when a symbolic base might specialize
 to zero.
 
