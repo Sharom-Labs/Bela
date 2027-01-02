@@ -19,10 +19,12 @@ from sympy_bela.sympy import (
     elliptic_pi,
     erf,
     exp,
+    im,
     log,
     lowergamma,
     pi,
     polylog,
+    re,
     sin,
     sqrt,
 )
@@ -73,7 +75,10 @@ OUTER = {
     [
         # From mpmath, at -8*exp(-9/10).
         (elliptic_f(asin(U), THIRD), -0.571236211379388 + 2.02895910274881j),
-        (elliptic_pi(Rational(5, 2), asin(U), THIRD), 0.00779663662717331 + 0.661472923548116j),
+        (
+            elliptic_pi(Rational(5, 2), asin(U), THIRD),
+            0.00779663662717331 + 0.661472923548116j,
+        ),
         (elliptic_e(asin(U), THIRD), -2.06467075382444 + 0.76777315300621j),
         (asin(asin(U)), -0.663600625449201 + 1.58843835490502j),
         (polylog(2, asin(U)), -1.39348905825007 + 1.04404302092805j),
@@ -92,7 +97,9 @@ def test_the_way_a_real_number_is_written_does_not_count(inner, outer):
         value, expected = (OUTER[outer](INNER[inner](x)) for x in (hidden, plain))
         for digits in (15, 30):
             reference = complex(N(expected, digits))
-            assert abs(complex(N(value, digits)) - reference) < 1e-12 * (1 + abs(reference))
+            assert abs(complex(N(value, digits)) - reference) < 1e-12 * (
+                1 + abs(reference)
+            )
 
 
 @pytest.mark.parametrize("sign", [1, -1])
@@ -103,10 +110,24 @@ def test_no_digit_is_claimed_on_an_undecided_side(inner, sign):
         # Not on a cut: the value is the same from both sides.
         assert abs(complex(INNER[inner](x)) - complex(INNER[inner](2 * sign))) < 1e-13
         return
-    for name in ("elliptic_f", "elliptic_k", "polylog", "lowergamma", "besselj", "three levels"):
+    for name in (
+        "elliptic_f",
+        "elliptic_k",
+        "polylog",
+        "lowergamma",
+        "besselj",
+        "three levels",
+    ):
         value = OUTER[name](INNER[inner](x))
         with pytest.raises(TypeError):
             complex(value)
+
+
+def test_a_part_beside_an_undecided_side_ends():
+    # No precision tells the side of the cut.
+    assert abs(float(re(atanh(-2 + I * ZERO))) + 0.549306144334055) < 1e-14
+    with pytest.raises(TypeError):
+        float(im(atanh(-2 + I * ZERO)))
 
 
 def test_a_part_that_both_sides_share_keeps_its_digits():

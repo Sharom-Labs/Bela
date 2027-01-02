@@ -139,6 +139,10 @@ that you already have is affected.
   Fourier kernel normalization, including angular frequencies.
 - Comparisons with a root of a sum of function values no longer expand its real
   and imaginary parts, which could take forever.
+- **`evalf`** of `re(...)` or `im(...)` of a value beside a cut whose side can't
+  be decided, and `complex` of functions of it, no longer run without end.
+- **`sympy.stats`**: the probability space of a stochastic process is a `Basic`
+  without importing `sympy.stats.stochastic_process` first.
 
 ## 0.1.8 (2027-01-01)
 

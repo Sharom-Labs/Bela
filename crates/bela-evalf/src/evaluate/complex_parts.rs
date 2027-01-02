@@ -62,8 +62,12 @@ impl Evaluator<'_> {
     }
 
     pub(super) fn get_complex_part(self, expr: &Expr, no: usize, prec: i64, o: &mut Opts) -> R {
+        // Where no digit can be known, as for a value beside a cut whose side
+        // stays open, a higher precision doesn't make the value more accurate.
+        const PRECISION_WITHOUT_GAIN: i64 = 1 << 13;
         let mut workprec = prec;
         let mut i = 0u32;
+        let mut best = i64::MIN;
         loop {
             let Res::Val(q) = self.evalf_(expr, workprec, o)? else {
                 return Ok(real(Mpf::nan(), prec));
@@ -78,8 +82,17 @@ impl Evaluator<'_> {
                 Some(v) if accuracy >= prec || -v.exp.clone() > prec || workprec > 1 << 20 => {
                     return Ok(real(v, accuracy));
                 }
+                Some(_)
+                    if accuracy < 1 && accuracy <= best && workprec > PRECISION_WITHOUT_GAIN =>
+                {
+                    return Err(Fail::MagnitudeUnknown);
+                }
+                Some(v) if accuracy <= best && workprec > PRECISION_WITHOUT_GAIN => {
+                    return Ok(real(v, accuracy));
+                }
                 _ => {}
             }
+            best = best.max(accuracy);
             workprec += 30i64.max(1i64 << i.min(40));
             i += 1;
         }
