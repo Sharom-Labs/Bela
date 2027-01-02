@@ -17,7 +17,7 @@ use bela_polys::rings::{PolyRing, SPoly};
 
 use crate::Result;
 use crate::error::Error;
-use crate::expr::Expr;
+use crate::expr::{Expr, Node};
 use crate::ext::solve::{SolveFlags, SolveOutput};
 use crate::options::PolyOpts;
 use crate::poly::{Poly, poly_err};
@@ -130,6 +130,35 @@ impl RatsimpmodprimeContext for crate::Context {
         }
         let field = domain.get_field();
         let gens = polys[0].gens.clone();
+        if gens.iter().any(|g| matches!(g.node(), Node::Pow(_))) {
+            // `sqrt(y)*sqrt(y)` is `y` as an expression, which is no longer a
+            // polynomial in the generator `sqrt(y)`: symbols stand for such
+            // generators.
+            let symbols = gens
+                .iter()
+                .map(|g| match g.node() {
+                    Node::Pow(_) => self.dummy(Some("g"), &[], None),
+                    _ => Ok(g.clone()),
+                })
+                .collect::<Result<Vec<_>>>()?;
+            let renamed: Vec<Expr> = polys
+                .iter()
+                .map(|p| {
+                    let mut p = p.clone();
+                    p.gens.clone_from(&symbols);
+                    self.poly_as_expr(&p)
+                })
+                .collect();
+            let options = PolyOpts {
+                gens: symbols.clone(),
+                ..opts.clone()
+            };
+            let quotient = self.div_(&renamed[0], &renamed[1]);
+            let reduced =
+                self.ratsimpmodprime(&quotient, &renamed[2..], &options, order, quick, polynomial)?;
+            let back: Vec<(Expr, Expr)> = symbols.into_iter().zip(gens).collect();
+            return Ok(self.xreplace_pairs_pub(&reduced, &back));
+        }
         // compute only once
         let lms: Vec<Vec<usize>> = polys[2..]
             .iter()

@@ -94,6 +94,8 @@ that you already have is affected.
 
 - **`solve(..., particular=True)`** chooses values for the unknowns only, not
   for symbols in the coefficients.
+- **`trigsimp(..., method="groebner")`** no longer raises `IndexError` on an
+  expression with a radical in its denominator, such as `sin(x)/sqrt(y)`.
 - **`solve`** with inequalities no longer gets stuck simplifying powers whose
   exponents may be infinite. Unsupported equations report `NotImplementedError`.
 - **`hyperexpand`** uses the exact values of integral Float parameters when
