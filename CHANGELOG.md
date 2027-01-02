@@ -17,6 +17,10 @@ that you already have is affected.
   nor negative.
 - **`residue`** of a gamma or polygamma function at a pole with a symbolic number,
   such as `residue(gamma(z), z, -n)`, was 0. It is `(-1)**n/gamma(n + 1)`.
+  Poles of `beta`, `binomial`, `ff`, `lowergamma`, `harmonic`, and `catalan` also
+  have their residues, at numbers too: `residue(beta(z, w), z, -2)` was 0. A point
+  that is a pole only for some values of its symbols, as `-n` of `gamma(z/2)`,
+  raises `NotImplementedError` instead of giving 0.
 - **`integrate`** lost the mass of a `DiracDelta` with an absolute value, `Max`,
   or `Min` in its argument, or with a scale of unknown sign, and gave 0.
   `DiracDelta(...).expand(diracdelta=True)` was 0 where not all roots are known.
