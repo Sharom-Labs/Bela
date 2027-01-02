@@ -10,9 +10,15 @@ that you already have is affected.
 
 **Numerical code generation:** Pass `sqrtm1_opt` to `codegen.rewriting.optimize` before calling `lambdify`, `ccode`, or `fcode` to avoid cancellation in `sqrt(u) - 1` for finite inputs near `u = 1`.
 
-
 ### Wrong answers corrected
 
+- **`residue`** of a gamma or polygamma function at a pole with a symbolic number,
+  such as `residue(gamma(z), z, -n)`, was 0. It is `(-1)**n/gamma(n + 1)`.
+- **`integrate`** lost the mass of a `DiracDelta` with an absolute value, `Max`,
+  or `Min` in its argument, or with a scale of unknown sign, and gave 0.
+  `DiracDelta(...).expand(diracdelta=True)` was 0 where not all roots are known.
+- **`sympy.stats.P`** of an event with the absolute value or an even power of a
+  function of several variables, such as `P(Abs(X - Y) > 1/2)`, was 0.
 - **`nsolve`** rejects roots that contradict declared assumptions and retries from admissible starting points before reporting no convergence.
 
 - **`rust_code`** casts integer operands when mixed with a floating-point power, even if the power has no realness assumption.
@@ -131,13 +137,8 @@ that you already have is affected.
   the compatibility helper.
 - **`sympy.integrals.transforms._fourier_transform`** accepts the caller's
   Fourier kernel normalization, including angular frequencies.
-- **`residue`** of a gamma or polygamma function at a pole with a symbolic number,
-  such as `residue(gamma(z), z, -n)`, was 0. It is `(-1)**n/gamma(n + 1)`.
-- **`integrate`** lost the mass of a `DiracDelta` with an absolute value, `Max`,
-  or `Min` in its argument, or with a scale of unknown sign, and gave 0.
-  `DiracDelta(...).expand(diracdelta=True)` was 0 where not all roots are known.
-- **`sympy.stats.P`** of an event with the absolute value or an even power of a
-  function of several variables, such as `P(Abs(X - Y) > 1/2)`, was 0.
+- Comparisons with a root of a sum of function values no longer expand its real
+  and imaginary parts, which could take forever.
 
 ## 0.1.8 (2027-01-01)
 

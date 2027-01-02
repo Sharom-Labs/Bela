@@ -239,7 +239,7 @@ def test_a_rising_factorial_far_below_one_is_rounded_right(x, k, digits):
 def test_an_unresolved_value_claims_nothing():
     # A zero that no precision proves: not even its sign is known.
     hidden = sqrt(2) + sqrt(3) - sqrt(5 + 2 * sqrt(6))
-    assert (1 / hidden).evalf()._prec == 1
+    assert (1 / hidden).evalf() == 1 / hidden
     # Beside 1 the difference of algebraic numbers is proved to be zero.
     assert log(1 + hidden).evalf() == 0
     assert sign(hidden).evalf() == sign(hidden)

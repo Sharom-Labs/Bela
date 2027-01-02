@@ -87,37 +87,20 @@ fn comparison_evalf(e: &Expr, dps: i64) -> Option<Expr> {
     }
 }
 
-/// Whether `e` has a root or another power of a sum that has no numeric
-/// value, such as `sqrt(jn(1/3, I) + 2)`. The real and imaginary parts of
-/// such a power grow with every attempt to evaluate them.
-fn has_power_without_value(e: &Expr) -> bool {
+fn has_function(e: &Expr) -> bool {
+    crate::traverse::has_where(e, |e| matches!(e.node(), crate::expr::Node::Func(..)))
+}
+
+/// Whether `e` has a root or another power of a sum with a function value,
+/// such as `sqrt(jn(1/3, I) + 2)`. The real and imaginary parts of such a
+/// power are large expressions, which grow with every attempt to evaluate
+/// them: only the value of the whole tells whether it is real.
+fn has_power_of_function_sum(e: &Expr) -> bool {
     use crate::expr::Node;
-    let has_function = |e: &Expr| {
-        let mut stack = vec![e.clone()];
-        while let Some(e) = stack.pop() {
-            if matches!(e.node(), Node::Func(..)) {
-                return true;
-            }
-            stack.extend(e.node().args().iter().cloned());
-        }
-        false
-    };
-    let mut seen = std::collections::HashSet::new();
-    let mut stack = vec![e.clone()];
-    while let Some(e) = stack.pop() {
-        if !seen.insert(e.clone()) {
-            continue;
-        }
-        if let Node::Pow([base, _]) = e.node()
-            && matches!(base.node(), Node::Add(_))
-            && has_function(base)
-            && comparison_evalf(base, 2).is_some_and(|value| has_function(&value))
-        {
-            return true;
-        }
-        stack.extend(e.node().args().iter().cloned());
-    }
-    false
+    crate::traverse::has_where(e, |e| {
+        matches!(e.node(), Node::Pow([base, _])
+            if matches!(base.node(), Node::Add(_)) && has_function(base))
+    })
 }
 
 /// `e.is_comparable`: a real number whose value can be computed with
@@ -148,10 +131,16 @@ pub fn is_comparable(e: &Expr) -> bool {
     {
         return true;
     }
-    if has_power_without_value(e) {
-        return false;
-    }
     let c = e.context();
+    let whole = has_power_of_function_sum(e);
+    let value = if whole {
+        match comparison_evalf(e, 2) {
+            Some(value) if !has_function(&value) => value,
+            _ => return false,
+        }
+    } else {
+        e.clone()
+    };
     // as_real_imag(), evaluating the parts that aren't already numbers
     let ev = |p: Expr| -> Option<Coeff> {
         let p = if Coeff::of(&p).is_some_and(|c| c.is_number_class()) {
@@ -161,10 +150,13 @@ pub fn is_comparable(e: &Expr) -> bool {
         };
         Coeff::of(&p).filter(Coeff::is_number_class)
     };
-    let (Some(n), Some(i)) = (ev(c.re_(e)), ev(c.im_(e))) else {
+    let (Some(n), Some(i)) = (ev(c.re_(&value)), ev(c.im_(&value))) else {
         return false;
     };
     if !i.is_zero() {
+        if whole {
+            return false;
+        }
         // A part without any digits may be zero.
         let im = || c.intern(crate::expr::Node::Func(Func::Im, Box::new([e.clone()])));
         if i.as_number().map_or(-1, Number::prec) != 1
