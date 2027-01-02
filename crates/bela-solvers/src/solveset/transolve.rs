@@ -118,6 +118,11 @@ fn affine_exponential_fibers(
         true,
         [a, b, d, e]
             .into_iter()
+            // A symbol without assumptions stands for a complex number.
+            .filter(|coefficient| {
+                coefficient.has_extended_symbol()
+                    || crate::assume::ask(coefficient, crate::assume::Fact::Finite) == Some(false)
+            })
             .map(|coefficient| c.contains_new(coefficient, domain, true))
             .collect::<Result<Vec<_>>>()?,
     )?;

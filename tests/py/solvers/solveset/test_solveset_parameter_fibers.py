@@ -153,3 +153,12 @@ def test_equal_exponentials_cover_the_equal_slope_and_intercept_fiber():
     result = s.solveset(s.exp(x) - s.exp(a * x + b), x)
     assert result.subs({a: 1, b: 0}) == s.S.Complexes
     assert result.subs({a: 1, b: 2 * s.pi * s.I}) == s.S.Complexes
+
+
+def test_exponential_coefficients_without_assumptions_are_finite():
+    result = s.solveset(s.exp(x) - s.exp(a * x + 2), x)
+    assert isinstance(result, s.ConditionSet)
+    assert not result.has(s.Contains)
+    assert result.condition == s.Ne(1 - a, 0)
+    y = s.Symbol("y", extended_real=True)
+    assert s.solveset(s.exp(x) - s.exp(y * x + 2), x).has(s.Contains)

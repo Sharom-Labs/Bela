@@ -253,7 +253,7 @@ impl Expr {
 
     /// Whether the expression contains a symbol that is an extended real
     /// number and not known to be finite (computed at construction).
-    pub(crate) fn has_extended_symbol(&self) -> bool {
+    pub fn has_extended_symbol(&self) -> bool {
         self.0.descendant_flags & HAS_EXTENDED_SYMBOL != 0
     }
 
