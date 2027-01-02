@@ -6,6 +6,7 @@ use bela_core::{Compound, Context, Expr, Func, Node};
 
 fn install_integral_services() {
     bela_logic::install();
+    bela_evalf::install();
     bela_sets::install();
     bela_special::install();
     bela_simplify::install();

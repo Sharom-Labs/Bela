@@ -6,6 +6,7 @@
 
 pub(crate) fn install_subsystems() {
     bela_logic::install();
+    bela_evalf::install();
     bela_sets::install();
     bela_concrete::install();
     bela_polys_factor::install();

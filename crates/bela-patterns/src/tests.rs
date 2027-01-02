@@ -216,6 +216,7 @@ proptest! {
     /// The bindings of a match, substituted into the pattern, rebuild the subject.
     #[test]
     fn match_bindings_rebuild_the_subject(seed in prop::collection::vec(any::<u8>(), 1..9), mask in prop::collection::vec(prop::bool::weighted(0.3), 0..40)) {
+        bela_evalf::install();
         let c = Context::new();
         let e = expr(&c, &seed);
         let p = generalize(&c, &e, &mut mask.into_iter(), &mut 0);
@@ -233,6 +234,7 @@ proptest! {
     /// subject's terms matches the pattern's terms in place.
     #[test]
     fn ac_matching_finds_a_match_when_a_permutation_does(heads in prop::collection::vec(0u8..4, 2..5), seeds in prop::collection::vec(prop::collection::vec(any::<u8>(), 1..4), 4)) {
+        bela_evalf::install();
         let c = Context::new();
         let f = bela_core::function::FunctionHead::undefined("F", &[]).unwrap();
         let terms: Vec<Expr> = heads.iter().enumerate().map(|(i, h)| {

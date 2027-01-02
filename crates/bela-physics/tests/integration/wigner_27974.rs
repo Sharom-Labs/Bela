@@ -56,6 +56,7 @@ fn half_args(c: &Context, doubled: [i64; 9]) -> Result<[Expr; 9]> {
 
 #[test]
 fn both_original_doc_examples_round_to_nearest_at_every_precision() -> Result<()> {
+    bela_evalf::install();
     let c = Context::new();
     // Independent factorial/Racah certificates: sums 0+1/18 and 1/9+1/18.
     for (doubled, denominator) in [

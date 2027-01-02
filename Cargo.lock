@@ -77,6 +77,7 @@ dependencies = [
  "bela-assumptions",
  "bela-concrete",
  "bela-core",
+ "bela-evalf",
  "bela-geometry",
  "bela-integrals",
  "bela-logic",
@@ -1373,6 +1374,7 @@ name = "bela-patterns"
 version = "0.1.8"
 dependencies = [
  "bela-core",
+ "bela-evalf",
  "bela-result-checkers",
  "proptest",
 ]
@@ -1400,6 +1402,7 @@ dependencies = [
  "bela-ball",
  "bela-concrete",
  "bela-core",
+ "bela-evalf",
  "bela-geometry",
  "bela-integrals",
  "bela-logic",

@@ -12,6 +12,7 @@ bela-core.workspace = true
 bela-result-checkers.workspace = true
 
 [dev-dependencies]
+bela-evalf.workspace = true
 proptest = "1"
 
 [lints]
